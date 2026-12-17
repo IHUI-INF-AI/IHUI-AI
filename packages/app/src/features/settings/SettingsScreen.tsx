@@ -167,7 +167,6 @@ export function SettingsScreen({
       <ScrollView style={styles.bodyScroll} contentContainerStyle={styles.body}>
         {user && onEditProfile ? (
           <PressableCard
-            accessibilityRole="button"
             style={styles.userCard}
             onPress={onEditProfile}
             colorScheme={colorScheme}

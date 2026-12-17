@@ -5,8 +5,6 @@
 'use client'
 
 import * as React from 'react'
-import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
 import { useToast } from '@/hooks/use-toast'

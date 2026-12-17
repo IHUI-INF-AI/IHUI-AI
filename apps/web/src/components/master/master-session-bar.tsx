@@ -15,7 +15,7 @@
  * 删除两段式（点一次进待删态，3 秒内再点才真删）。
  */
 import { useCallback, useEffect, useState } from 'react'
-import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query'
 import { History, Plus, Search, X } from 'lucide-react'
 
 import type { MasterSessionSummary } from './master-chat-panel-types'
@@ -95,7 +95,13 @@ export function MasterSessionBar({
   }, [open])
 
   /** 历史列表：只在抽屉打开时拉，避免每次打开面板都扫一遍会话空间；一次 30 条，可继续加载更早。 */
-  const sessionsQuery = useInfiniteQuery({
+  const sessionsQuery = useInfiniteQuery<
+    { sessions: MasterSessionSummary[]; total: number },
+    Error,
+    InfiniteData<{ sessions: MasterSessionSummary[]; total: number }>,
+    string[],
+    number
+  >({
     queryKey: ['master-chat-sessions'],
     enabled: open,
     staleTime: 10_000,
