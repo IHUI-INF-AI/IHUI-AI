@@ -29,7 +29,7 @@ export type FieldInlineStyle = { borderWidth?: string; borderStyle?: string; bor
 
 /**
  * 调用方这一串 class 里是否已经自己画了描边(有 ⇒ 常态不得覆盖它,否则可见边框会消失)。
- * 工具类可能带变体前缀(`focus:border-stroke-focus`)、染色后缀(`border-stroke-selected/20`)、裸 rpx 任意值
+ * 工具类可能带变体前缀(`focus:border-stroke-focus`)、染色后缀(`border-stroke-selected-soft`)、裸 rpx 任意值
  * (不带 `length:` 提示的那种),所以按 `:` 切段后判"某段以 border 开头";`rounded-*`/`divide-*` 不是本元素的描边。
  */
 export function hasRestingBorder(className?: string): boolean {
@@ -44,7 +44,7 @@ export function hasRestingBorder(className?: string): boolean {
 
 /**
  * 常态:没画过描边的输入框先占 1px 透明位 —— weapp 全局 `box-sizing: border-box` 由 preflight 给定,
- * 预留后聚焦只换颜色 ⇒ 不产生 1px 布局跳动(与 web `border border-stroke-field` → 聚焦 2px outline 墨环同形)。
+ * 预留后聚焦只换颜色 ⇒ 不产生 1px 布局跳动(与 web `border border-stroke-default` → 聚焦 2px outline 墨环同形)。
  * 聚焦:换成墨档。已画描边的调用方:两种情况下都**只**在聚焦时改颜色。
  */
 export function computeFocusStyle(

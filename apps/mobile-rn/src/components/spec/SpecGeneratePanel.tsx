@@ -762,7 +762,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                 style={{
                   backgroundColor: tokens.surface.inputBg,
                   borderColor:
-                    focusedField === 'requirement' ? tokens.stroke.focus : tokens.stroke.field,
+                    focusedField === 'requirement' ? tokens.stroke.focus : tokens.stroke.default,
                 }}
                 className="mt-1 min-h-28 rounded-md border border-stroke-default px-3 py-2 text-sm text-foreground"
               />

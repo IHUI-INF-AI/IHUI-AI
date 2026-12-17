@@ -390,7 +390,7 @@ export function AdminAnswerOnline({ colorScheme }: AdminPageProps) {
                             activeBorder: tk.stroke.selected,
                             activeText: tk.brand.ctaForeground,
                             inactiveBg: tk.surface.inputBg,
-                            inactiveBorder: tk.stroke.field,
+                            inactiveBorder: tk.stroke.default,
                             inactiveText: tk.text.primary,
                           }}
                         />

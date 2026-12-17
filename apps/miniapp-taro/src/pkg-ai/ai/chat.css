@@ -1180,7 +1180,7 @@
   padding: 10rpx 15rpx 10rpx 25rpx;
   /* 与 web .ai-input-shell 同档:常态 1px field 灰描边(聚焦只加紫辉光,不换墨色)。
      聚焦辉光由 InputArea.tsx 的 --color-ai-input-glow-* 内联样式叠加。 */
-  border: 2rpx solid var(--color-stroke-field);
+  border: 2rpx solid var(--color-stroke-default);
 }
 
 /* 放大态 search-box 子容器(对齐原 .search_boxa:height 100% + space-between + flex-end) */

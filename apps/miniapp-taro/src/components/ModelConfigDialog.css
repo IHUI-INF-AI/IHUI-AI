@@ -136,7 +136,7 @@
   flex: 1;
   min-width: 0;
   box-sizing: border-box;
-  border: 2rpx solid var(--color-stroke-field);
+  border: 2rpx solid var(--color-stroke-default);
   border-radius: var(--radius-md);
   background: var(--color-background);
 }
@@ -191,7 +191,7 @@
   width: 100%;
   margin-top: var(--spacing-xs);
   box-sizing: border-box;
-  border: 2rpx solid var(--color-stroke-field);
+  border: 2rpx solid var(--color-stroke-default);
   border-radius: var(--radius-md);
   background: var(--color-background);
   line-height: 1.5;

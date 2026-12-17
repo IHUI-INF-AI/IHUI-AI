@@ -15,14 +15,7 @@ import type { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { Button, Sheet } from '@ihui/ui-native'
 import { getTokens } from '@ihui/rn-app'
-import {
-  STROKE_WIDTH,
-  FONT_WEIGHTS,
-  RN_FONT_FAMILIES,
-  rnRadiusFor,
-  rnSpacing,
-  rnType,
-} from '@ihui/design-tokens'
+import { STROKE_WIDTH, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useTheme } from '../../context/ThemeContext'
 import { DIALOG_HEIGHT_RATIOS } from '../../lib/dialog-geometry'
 
@@ -78,72 +71,16 @@ function makePanelStyles(tk: AppTokens) {
       gap: rnSpacing.sm,
       alignItems: 'center',
     },
-    groupTitle: {
-      ...rnType.caption,
-      color: tk.text.secondary,
-    },
-    hintText: {
-      ...rnType.bodySm,
-      color: tk.text.secondary,
-    },
-    itemTitle: {
-      ...rnType.bodySm,
-      color: tk.text.primary,
-      fontWeight: FONT_WEIGHTS.semibold,
-    },
-    itemMeta: {
-      ...rnType.caption,
-      color: tk.text.tertiary,
-    },
-    listCard: {
-      gap: rnSpacing.xs,
-      padding: rnSpacing.sm,
-      borderRadius: rnRadiusFor.card,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.card,
-    },
-    fieldLabel: {
-      ...rnType.caption,
-      color: tk.text.secondary,
-    },
     field: {
       borderRadius: rnRadiusFor.control,
       borderWidth: STROKE_WIDTH.base,
       backgroundColor: tk.surface.inputBg,
-      borderColor: tk.stroke.field,
+      borderColor: tk.stroke.default,
       color: tk.text.primary,
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.lineHeight,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
-    },
-    fieldTall: {
-      minHeight: 110,
-      textAlignVertical: 'top',
-    },
-    fieldMono: {
-      fontFamily: RN_FONT_FAMILIES.mono,
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-    },
-    banner: {
-      gap: rnSpacing.xs,
-      padding: rnSpacing.sm,
-      borderRadius: rnRadiusFor.popover,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.danger,
-      backgroundColor: tk.surface.card,
-    },
-    bannerText: {
-      ...rnType.bodySm,
-      color: tk.danger.deepText,
-    },
-    dangerDot: {
-      width: 6,
-      height: 6,
-      borderRadius: rnRadiusFor.full,
-      backgroundColor: tk.danger.DEFAULT,
     },
   })
 }

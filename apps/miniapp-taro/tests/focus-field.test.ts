@@ -16,7 +16,9 @@ import {
 
 describe('聚焦描边取档', () => {
   it('聚焦色只认 `var(--color-stroke-focus)`(聚焦墨档,亮纯黑/暗纯白)—— 与 web/RN 同档', () => {
-    expect(computeFocusStyle(true, 'flex-1 px-3 text-sm')?.borderColor).toBe('var(--color-stroke-focus)')
+    expect(computeFocusStyle(true, 'flex-1 px-3 text-sm')?.borderColor).toBe(
+      'var(--color-stroke-focus)',
+    )
     expect(FOCUS_INK_BORDER).toBe('var(--color-stroke-focus)')
   })
 
@@ -38,13 +40,13 @@ describe('聚焦描边取档', () => {
   })
 
   it('调用方已自己画描边:常态**不得**被涂成透明(那会让可见边框消失)', () => {
-    expect(computeFocusStyle(false, 'border border-stroke-field rounded-md')).toBeUndefined()
+    expect(computeFocusStyle(false, 'border border-stroke-default rounded-md')).toBeUndefined()
     expect(computeFocusStyle(false, 'focus:border-stroke-focus')).toBeUndefined()
     expect(computeFocusStyle(false, 'border-stroke-selected/20')).toBeUndefined()
   })
 
   it('调用方已画描边时,聚焦只补颜色、不补宽度', () => {
-    const f = computeFocusStyle(true, 'border border-stroke-field')
+    const f = computeFocusStyle(true, 'border border-stroke-default')
     expect(f?.borderColor).toBe(FOCUS_INK_BORDER)
     expect(f?.borderWidth).toBeUndefined()
   })
@@ -71,7 +73,9 @@ describe('与调用方 style 的合并次序', () => {
     expect((merged as string).endsWith('color:red')).toBe(true)
   })
   it('本组件无话可说时不得凭空产出 style(常态已画描边的输入框应逐字不变)', () => {
-    expect(mergeFocusStyle(undefined, 'border border-stroke-field')).toBe('border border-stroke-field')
+    expect(mergeFocusStyle(undefined, 'border border-stroke-default')).toBe(
+      'border border-stroke-default',
+    )
     expect(mergeFocusStyle(undefined, undefined)).toBeUndefined()
   })
 })
@@ -85,7 +89,7 @@ describe('hasRestingBorder 的边界', () => {
     for (const c of [
       'border',
       'border-2',
-      'border-stroke-field',
+      'border-stroke-default',
       'border-primary/20',
       'dark:border-x',
       '!border-y',

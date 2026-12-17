@@ -39,7 +39,7 @@ export function useAdminUi(colorScheme: AdminColorScheme) {
 export function inputStyleOf(tk: AdminTk, multiline = false) {
   return {
     backgroundColor: tk.surface.inputBg,
-    borderColor: tk.stroke.field,
+    borderColor: tk.stroke.default,
     borderRadius: rnRadiusFor.control,
     borderWidth: STROKE_WIDTH.base,
     color: tk.text.primary,
@@ -154,7 +154,8 @@ export function LabeledInput({
   multiline?: boolean
   keyboardType?: 'default' | 'numeric' | 'email-address'
 }) {
-  const colorScheme: AdminColorScheme = tk.surface.bg === getTokens('dark').surface.bg ? 'dark' : 'light'
+  const colorScheme: AdminColorScheme =
+    tk.surface.bg === getTokens('dark').surface.bg ? 'dark' : 'light'
   return (
     <LabeledField
       colorScheme={colorScheme}

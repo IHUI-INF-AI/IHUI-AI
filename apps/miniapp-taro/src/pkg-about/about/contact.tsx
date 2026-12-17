@@ -238,7 +238,7 @@ export default function ContactPage() {
         {info.phone ? (
           <View className="pt-[16rpx] pb-[16rpx]">
             <Button
-              className="w-full h-[100rpx] leading-[100rpx] bg-primary text-[var(--color-primary-foreground)] text-title font-semibold rounded-md m-none border-stroke-field after:border-0"
+              className="w-full h-[100rpx] leading-[100rpx] bg-primary text-[var(--color-primary-foreground)] text-title font-semibold rounded-md m-none border-stroke-default after:border-0"
               onClick={() => call(info.phone)}
             >
               {tt('about.contact.callNow', '立即拨打客服')}

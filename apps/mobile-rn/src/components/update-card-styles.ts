@@ -22,7 +22,7 @@ export const UPDATE_CARD_STYLES = StyleSheet.create({
     borderRadius: UPDATE_PROMPT.card.radius,
     backgroundColor: tokens.surface.card,
     borderWidth: STROKE_WIDTH.hairline,
-    borderColor: tokens.stroke.field,
+    borderColor: tokens.stroke.default,
   },
   /** 图标在左，右侧是“标题行 + 说明/动作行”。 */
   header: {
