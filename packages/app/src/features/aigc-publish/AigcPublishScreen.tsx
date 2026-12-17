@@ -194,7 +194,7 @@ export function AigcPublishScreen({
                 value={clampProgress(uploadProgress)}
                 height={4}
                 radius={rnRadius.md}
-                fillColor={tk.success.DEFAULT}
+                fillColor={tk.success.deepText}
                 style={styles.uploadProgress}
               />
             ) : null}

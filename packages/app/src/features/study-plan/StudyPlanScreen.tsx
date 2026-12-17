@@ -131,7 +131,7 @@ export function StudyPlanScreen({
                   <ProgressBar
                     value={clamped}
                     radius={rnRadiusFor.panel}
-                    fillColor={tk.success.DEFAULT}
+                    fillColor={tk.success.deepText}
                     style={styles.progressBar}
                   />
                   <View style={styles.cardFoot}>

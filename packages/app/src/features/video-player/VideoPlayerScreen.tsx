@@ -320,7 +320,7 @@ export function VideoPlayerScreen({
                   value={progressBarWidth}
                   height={8}
                   radius={rnRadiusFor.panel}
-                  fillColor={tk.success.DEFAULT}
+                  fillColor={tk.success.deepText}
                   trackColor={tk.surface.card}
                 />
                 {progress ? (

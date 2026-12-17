@@ -306,7 +306,7 @@ export function VipScreen({
                 <Checkbox
                   checked={overlay.agree.checked}
                   onCheckedChange={overlay.agree.onToggle}
-                  checkedColor={baseTokens.vip.gold}
+                  checkedColor={tk.vip.goldText}
                   checkColor={tk.surface.light}
                   accessibilityLabel={overlay.agree.label}
                 />

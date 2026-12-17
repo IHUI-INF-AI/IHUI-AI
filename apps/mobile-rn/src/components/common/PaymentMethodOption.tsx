@@ -38,7 +38,7 @@ export function PaymentMethodOption({ method, active, onPress }: PaymentMethodOp
         </Text>
       </View>
       <Text style={styles.name}>{method.name}</Text>
-      <Radio checked={active} checkedColor={tokens.success.DEFAULT} />
+      <Radio checked={active} checkedColor={tokens.success.deepText} />
     </Tappable>
   )
 }

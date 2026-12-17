@@ -134,7 +134,7 @@ export function VipPlansSection({ plans, colorScheme = 'light' }: VipPlansSectio
           <Checkbox
             checked={plans.autoRenew}
             onCheckedChange={() => plans.onToggleAutoRenew?.()}
-            checkedColor={baseTokens.vip.gold}
+            checkedColor={tk.vip.goldText}
             checkColor={tk.surface.light}
             accessibilityLabel={plans.autoRenewLabel}
           />

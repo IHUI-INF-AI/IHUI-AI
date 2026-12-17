@@ -114,7 +114,7 @@ export function LearnDevelopScreen({
                     <ProgressBar
                       value={entry.progress}
                       radius={rnRadiusFor.popover}
-                      fillColor={tk.success.DEFAULT}
+                      fillColor={tk.success.deepText}
                       style={styles.entryProgress}
                     />
                   ) : null}

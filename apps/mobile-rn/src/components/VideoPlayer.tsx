@@ -352,7 +352,7 @@ export function VideoPlayer({
             height={VP_TRACK_HEIGHT_PX}
             radius={rnRadius.lg}
             trackColor="rgba(255,255,255,0.2)"
-            fillColor={tokens.success.DEFAULT}
+            fillColor={tokens.success.deepText}
           />
         </Pressable>
       </View>

@@ -451,7 +451,7 @@ export function TenantAppsScreen() {
                     disabled={isBusy}
                     style={styles.action}
                   >
-                    <Text style={{ color: tk.danger.DEFAULT }}>删除</Text>
+                    <Text style={{ color: tk.danger.deepText }}>删除</Text>
                   </Button>
                 ) : null}
                 <Text style={[styles.meta, { color: tk.text.tertiary }]}>

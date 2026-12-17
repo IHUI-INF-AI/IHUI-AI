@@ -143,7 +143,7 @@ export function TaskCenterScreen({
                     <ProgressBar
                       value={progressPct}
                       radius={rnRadiusFor.card}
-                      fillColor={done ? tk.success.DEFAULT : tk.brandAccent.deep}
+                      fillColor={done ? tk.success.deepText : tk.brandAccent.deep}
                       style={styles.progressBarBg}
                       testID={`task-progress-${task.id}`}
                     />
