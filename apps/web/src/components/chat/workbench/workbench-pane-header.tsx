@@ -32,7 +32,9 @@ export function WorkbenchPaneHeader({
   immersive = false,
   onToggleImmersive,
 }: WorkbenchPaneHeaderProps) {
-  const { currentModel, isStreaming } = useChat()
+  // 性能(2026-12-17 对标 Chrome):顶栏只需要模型与流式态,不再订阅 messages,
+  // 否则流式每来一个 token 整个顶栏(含上下文环)都会跟着重渲染。
+  const { currentModel, isStreaming } = useChat({ subscribeMessages: false })
   const t = useTranslations('chat')
   return (
     <header
