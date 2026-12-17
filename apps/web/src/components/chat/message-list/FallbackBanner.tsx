@@ -97,10 +97,19 @@ export function FallbackBanner({
           primary: fallbackNotice.primaryModel,
           backup: fallbackNotice.backupModel,
         })
-  const resumeTitle = t('resumeRecoveredTitle')
-  const resumeConfirm = t('resumeConfirm')
-  const resumeDismiss = t('resumeDismiss')
-  const resumeFreeHint = t('resumeFreeHint')
+  // D56① 英文过渡(词表释放后换中文键):packages/i18n 词表被占用,fallback 先用英文过渡
+  // (见 D56 键清单 en 列),词表可用后换回中文;过渡串不得暗示必须充值。
+  const pickText = (key: string, fallback: string): string => {
+    const raw: string = t(key)
+    return raw === key ? fallback : raw
+  }
+  const resumeTitle = pickText(
+    'resumeRecoveredTitle',
+    'Quota restored, resume the interrupted task?',
+  )
+  const resumeConfirm = pickText('resumeConfirm', 'Resume')
+  const resumeDismiss = pickText('resumeDismiss', 'Later')
+  const resumeFreeHint = pickText('resumeFreeHint', 'Free quota remains available')
   const showResume = resumePrompt?.visible === true
   return (
     <div className="flex flex-col gap-2">

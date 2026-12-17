@@ -109,7 +109,7 @@ export function UserFansScreen({
             {rows.map((fan) => (
               <View key={fan.id} style={styles.row}>
                 <Avatar
-                  size={'md'}
+                  size={44}
                   name={fan.nickname}
                   source={fan.avatarUrl ? { uri: fan.avatarUrl } : undefined}
                 />

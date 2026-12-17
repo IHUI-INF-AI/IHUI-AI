@@ -38,7 +38,7 @@ export function RankingDetailScreen({
       <View style={styles.card}>
         <View style={styles.row1}>
           <Avatar
-            size={'xl'}
+            size={64}
             name={detail.title}
             source={detail.avatar ? { uri: detail.avatar } : undefined}
             textColor={tk.text.primary}

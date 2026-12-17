@@ -384,7 +384,7 @@ export default function AdminRelayDiscoveryPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="d-config">配置编号</Label>
+                <Label htmlFor="d-config">Config ID</Label>
                 <Input
                   id="d-config"
                   type="number"

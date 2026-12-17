@@ -180,7 +180,11 @@ export function ShareLandingScreen({
             {content.userName ? (
               <View style={styles.authorRow}>
                 {content.userAvatar ? (
-                  <Avatar size={'xs'} name={content.userName} source={{ uri: content.userAvatar }} />
+                  <Avatar
+                    size={'xs'}
+                    name={content.userName}
+                    source={{ uri: content.userAvatar }}
+                  />
                 ) : null}
                 <Text style={styles.meta} numberOfLines={1}>
                   {content.userName}
@@ -379,7 +383,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     thinkingBlock: {
       borderRadius: rnRadiusFor.popover,
-      backgroundColor: tk.surface.muted,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
     },

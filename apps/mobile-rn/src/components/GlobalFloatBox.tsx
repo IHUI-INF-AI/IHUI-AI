@@ -126,14 +126,14 @@ export function GlobalFloatBox({ onPromote, onConsult, onFeedback }: GlobalFloat
       >
         {isOpen ? (
           <ChevronsRight
-            size={ICON_SIZES.md}
+            size={ICON_SIZES['2xl']}
             strokeWidth={2}
             color={ARROW_GRAY}
             style={styles.arrowIcon}
           />
         ) : (
           <ChevronsLeft
-            size={ICON_SIZES.md}
+            size={ICON_SIZES['2xl']}
             strokeWidth={2}
             color={ARROW_GRAY}
             style={styles.arrowIcon}

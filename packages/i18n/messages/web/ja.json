@@ -3785,9 +3785,7 @@
     },
     "extraCharts": {
       "abilityRadar": "レーダーチャート",
-      "weeklyTrend": "トレンド",
-      "expected": "予測",
-      "actual": "実績"
+      "weeklyTrend": "トレンド"
     },
     "feedbacks": {
       "actions": "操作",
@@ -12176,10 +12174,6 @@
     },
     "fallbackNotice": "バックアップモデル {backup} に切り替えました(元モデル {primary} は一時的に利用不可)",
     "fallbackAccountSwitch": "予備アカウント {backup} が応答({primary} はレート制限または枠不足のため自動切替)",
-    "resumeRecoveredTitle": "クォータが回復しました。中断したタスクを再開しますか？",
-    "resumeConfirm": "タスクを再開",
-    "resumeDismiss": "後で",
-    "resumeFreeHint": "無料枠は引き続き利用可能です",
     "fallbackNoticeQuota": "今回の回答は {backup} が生成しました（{primary} を提供する事業者のアカウント利用枠が上限に達したため、同一系列の利用可能なモデルに自動で切り替えました）。",
     "feedbackRecorded": "フィードバックを記録しました",
     "foldPolicy": {
@@ -12582,21 +12576,7 @@
       "vipDiscount": "VIP{level} · {rate}% 料金",
       "promotionHint": "キャンペーン期間は追加 20% オフ",
       "quotaUsedPercent": "月間クォータ使用率 {percent}%",
-      "estimateHint": "使用量はローカル推定です。請求が正確な値です",
-      "expressLane": "高速レーン",
-      "expressLaneDetail": "高速レーン有効中、混雑時間帯も待ち時間なし",
-      "billingToken": "トークン課金",
-      "billingPerRequest": "従量課金",
-      "billingDetailToken": "トークン単位で課金、使用量は推定で請求が基準",
-      "billingDetailPerRequest": "1回あたり {price} で課金、使用量は推定で請求が基準",
-      "billingDetailPerRequestNoPrice": "1回あたりで課金、使用量は推定で請求が基準",
-      "enterpriseTitle": "企業利用量",
-      "freeHint": "無料枠は引き続き利用可能です",
-      "enterprisePersonal": "個人",
-      "enterpriseTeam": "チーム",
-      "enterpriseFree": "無料モデル",
-      "enterpriseBillingGroup": "請求グループ",
-      "perRequestUnit": "回"
+      "estimateHint": "使用量はローカル推定です。請求が正確な値です"
     },
     "showReasoning": "推論過程を表示",
     "skillLibrary": {
@@ -14473,8 +14453,7 @@
       "testOk": "接続正常。利用可能なモデルは {count} 個です",
       "testInsufficientBalance": "キーは有効ですが、残高が不足しています。「チャージ」をクリックしてから使用してください。",
       "testHttpFailed": "接続失敗（HTTP {status}）。リセット後に再試行するか、サポートにお問い合わせください。",
-      "testNetworkError": "ネットワーク異常：{message}",
-      "secretLabel": "シークレット"
+      "testNetworkError": "ネットワーク異常：{message}"
     },
     "relayUsage": {
       "title": "使用量の詳細",
@@ -14517,9 +14496,7 @@
       "allApiKeys": "すべての API Key",
       "cacheRead": "読み込み {count}",
       "cacheWrite": "書き込み {count}",
-      "needLogin": "ログイン後、利用量と分析を表示します",
-      "colPromptTokens": "入力 Token",
-      "colCompletionTokens": "出力 Token"
+      "needLogin": "ログイン後、利用量と分析を表示します"
     }
   },
   "developerApiDocsPage": {
@@ -22652,10 +22629,7 @@
       "runSuccess": "実行成功",
       "titleLabel": "タイトル",
       "titlePlaceholder": "記事タイトルを入力してください",
-      "validate": "22項目自己検証",
-      "requestFailed": "リクエストに失敗しました",
-      "networkError": "ネットワークエラーです。接続を確認して再試行してください",
-      "validateFailed": "自己点検に失敗しました：{error}"
+      "validate": "22項目自己検証"
     }
   },
   "settings": {
@@ -22841,8 +22815,7 @@
         "empty": "Comboチェーンがありません。「新規Combo作成」をクリックして作成してください",
         "judge": "Judgeモデル(fusion戦略)",
         "name": "チェーン名",
-        "strategy": "戦略",
-        "requestFailed": "操作に失敗しました"
+        "strategy": "戦略"
       },
       "compaction": {
         "compressed": "圧縮後Token",
@@ -22861,8 +22834,7 @@
         "rtkMapSize": "RTKマップサイズ",
         "run": "圧縮実行",
         "showDecompressed": "解凍結果を表示",
-        "strategy": "圧縮戦略",
-        "requestFailed": "操作に失敗しました"
+        "strategy": "圧縮戦略"
       },
       "modelSync": {
         "all": "すべて",
@@ -27367,8 +27339,7 @@
     "matchHit": "マッチ命中",
     "pageTitle": "ルール管理",
     "metaDescription": "ユーザー定義ルールを管理し、AI agent の実行時挙動を制約",
-    "pageSubtitle": "ユーザーが編集できるルールセット。agent 実行時にマッチ条件に応じて system prompt へ動的に注入されます",
-    "scopeAgent": "エージェント"
+    "pageSubtitle": "ユーザーが編集できるルールセット。agent 実行時にマッチ条件に応じて system prompt へ動的に注入されます"
   },
   "automations": {
     "delete": "削除",
@@ -28040,7 +28011,6 @@
     }
   },
   "playground": {
-    "pageTitle": "API プレイグラウンド",
     "needApiKey": "先に API Key を入力してください",
     "needModel": "モデルを選択または入力してください",
     "needValidMessage": "有効なメッセージを1件以上入力してください",

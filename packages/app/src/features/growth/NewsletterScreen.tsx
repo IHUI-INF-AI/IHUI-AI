@@ -272,24 +272,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing.sm,
     },
-    badge: {
-      ...badgeBox,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing['2xs'],
-      backgroundColor: tk.surface.muted,
-    },
-    badgeText: {
-      ...badgeTextStyle,
-      color: tk.text.secondary,
-    },
-    h1: {
-      fontSize: rnType.headline.size,
-      lineHeight: rnType.headline.lineHeight,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
-      textAlign: 'center',
-    },
     subtitle: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.size * 1.6,
@@ -369,7 +351,7 @@ function createStyles(tk: AppThemeTokens) {
     errorText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
-      color: tk.danger.deepText,
+      color: tk.danger.DEFAULT,
     },
     cta: {
       gap: rnSpacing['2xs'],
@@ -419,7 +401,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       padding: rnSpacing.sm,
       borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.surface.muted,
     },
     noteText: {
       flex: 1,

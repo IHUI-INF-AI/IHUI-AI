@@ -78,7 +78,7 @@ export function AgentMyApps({
                 accessibilityLabel={rawName}
               >
                 <Avatar
-                  size={'md'}
+                  size={40}
                   name={rawName}
                   source={avatar ? { uri: avatar } : undefined}
                   backgroundColor={getTokens(colorScheme).surface.card}

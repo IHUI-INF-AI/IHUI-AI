@@ -4056,9 +4056,7 @@
     },
     "extraCharts": {
       "abilityRadar": "能力雷达图",
-      "weeklyTrend": "周度趋势对比",
-      "expected": "预期",
-      "actual": "实际"
+      "weeklyTrend": "周度趋势对比"
     },
     "feedbacks": {
       "actions": "操作",
@@ -12244,10 +12242,6 @@
     },
     "fallbackNotice": "已切换到备用模型 {backup}(原模型 {primary} 暂时不可用)",
     "fallbackAccountSwitch": "本次由备用账号 {backup} 作答(账号 {primary} 出现限流或额度不足，已自动换号)",
-    "resumeRecoveredTitle": "额度已恢复，继续刚才中断的任务吗？",
-    "resumeConfirm": "继续任务",
-    "resumeDismiss": "稍后再试",
-    "resumeFreeHint": "免费额度仍可使用",
     "fallbackNoticeQuota": "本次由 {backup} 作答({primary} 所属厂商账号额度已用尽，已自动改道同族可用模型)",
     "interruptedNotice": "此回答已中断，内容可能不完整",
     "interruptedNoticeUserCancelled": "你取消了此回答，内容可能不完整",
@@ -12659,21 +12653,7 @@
       "vipDiscount": "VIP{level} · {rate}% 计费",
       "promotionHint": "促销期额外 8 折",
       "quotaUsedPercent": "月配额已用 {percent}%",
-      "estimateHint": "用量为本地估算，以账单为准",
-      "expressLane": "极速通道",
-      "expressLaneDetail": "极速通道生效中，高峰期免排队",
-      "billingToken": "按 Token 计费",
-      "billingPerRequest": "按次计费",
-      "billingDetailToken": "按 Token 计费，用量为估算，以账单为准",
-      "billingDetailPerRequest": "按次计费 {price}/次，用量为估算，以账单为准",
-      "billingDetailPerRequestNoPrice": "按次计费，用量为估算，以账单为准",
-      "enterpriseTitle": "企业用量",
-      "freeHint": "免费额度仍可使用",
-      "enterprisePersonal": "个人",
-      "enterpriseTeam": "团队",
-      "enterpriseFree": "免费模型",
-      "enterpriseBillingGroup": "计费组",
-      "perRequestUnit": "次"
+      "estimateHint": "用量为本地估算，以账单为准"
     },
     "showReasoning": "显示推理过程",
     "skillLibrary": {
@@ -14453,8 +14433,7 @@
       "testOk": "连接正常，平台可用模型 {count} 个",
       "testInsufficientBalance": "密钥有效，但余额不足：请先点「充值」再使用",
       "testHttpFailed": "连接失败（HTTP {status}），请重置后重试或联系客服",
-      "testNetworkError": "网络异常：{message}",
-      "secretLabel": "密钥明文"
+      "testNetworkError": "网络异常：{message}"
     },
     "relayUsage": {
       "title": "用量明细",
@@ -14497,9 +14476,7 @@
       "allApiKeys": "全部 API Key",
       "cacheRead": "读 {count}",
       "cacheWrite": "写 {count}",
-      "needLogin": "请先登录后查看用量明细与分析",
-      "colPromptTokens": "输入 Token",
-      "colCompletionTokens": "输出 Token"
+      "needLogin": "请先登录后查看用量明细与分析"
     }
   },
   "developerApiDocsPage": {
@@ -22830,10 +22807,7 @@
       "runSuccess": "运行成功",
       "titleLabel": "标题",
       "titlePlaceholder": "请输入文章标题",
-      "validate": "22 项自检",
-      "requestFailed": "请求失败",
-      "networkError": "网络异常，请检查连接后重试",
-      "validateFailed": "自检失败：{error}"
+      "validate": "22 项自检"
     }
   },
   "settings": {
@@ -23019,8 +22993,7 @@
         "empty": "暂无 Combo 链，点击「新建 Combo」创建第一个",
         "judge": "Judge 模型(fusion 策略)",
         "name": "链名",
-        "strategy": "策略",
-        "requestFailed": "操作失败"
+        "strategy": "策略"
       },
       "compaction": {
         "compressed": "压缩后 Token",
@@ -23039,8 +23012,7 @@
         "rtkMapSize": "RTK 映射表大小",
         "run": "开始压缩",
         "showDecompressed": "显示解压结果",
-        "strategy": "压缩策略",
-        "requestFailed": "操作失败"
+        "strategy": "压缩策略"
       },
       "modelSync": {
         "all": "全部",
@@ -27545,8 +27517,7 @@
     "matchHit": "匹配命中",
     "pageTitle": "规则管理",
     "metaDescription": "管理用户自定义规则，约束 AI agent 运行时行为",
-    "pageSubtitle": "用户可编辑的规则集，在 agent 运行时按匹配条件动态注入到 system prompt",
-    "scopeAgent": "智能体"
+    "pageSubtitle": "用户可编辑的规则集，在 agent 运行时按匹配条件动态注入到 system prompt"
   },
   "automations": {
     "delete": "删除",
@@ -28218,7 +28189,6 @@
     }
   },
   "playground": {
-    "pageTitle": "接口调试台",
     "needApiKey": "请先填写 API Key",
     "needModel": "请选择或输入模型",
     "needValidMessage": "请至少输入一条有效消息",
@@ -28252,7 +28222,7 @@
     "unknownModel": "未知模型",
     "restoreAria": "恢复",
     "emptyResponse": "(空响应)",
-    "metaTitle": "接口调试台 — 智汇 AI",
+    "metaTitle": "API Playground — 智汇 AI",
     "metaDescription": "在线测试 OpenAI 兼容 API:模型选择、多轮消息构造、参数调节、流式 SSE 渲染、代码生成(cURL/Python/Node.js)与历史记录。",
     "pageDesc": "用你的 API Key 直接调用 /v1/chat/completions,支持流式渲染、参数调节与代码生成，无需跳转到 /chat。"
   },

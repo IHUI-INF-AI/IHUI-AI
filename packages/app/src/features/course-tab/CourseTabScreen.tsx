@@ -324,7 +324,7 @@ export function CourseTabScreen({
                       color={tk.text.primary}
                       style={page <= 1 ? styles.pageBtnDisabled : null}
                     />
-                  </Tappable>
+                  </Button>
                   <Text style={styles.pageIndicator}>
                     {page} / {totalPages}
                   </Text>

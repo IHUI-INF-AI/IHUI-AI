@@ -306,7 +306,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     summaryBox: {
       borderRadius: rnRadiusFor.card,
-      backgroundColor: tk.surface.muted,
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.sm,
       fontSize: rnType.label.size,

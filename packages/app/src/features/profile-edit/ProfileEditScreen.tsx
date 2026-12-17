@@ -60,7 +60,7 @@ export function AvatarEditor({
         accessibilityLabel={t('profileEdit.avatar')}
       >
         <Avatar
-          size={'xl'}
+          size={96}
           name={nickname}
           source={currentUrl ? { uri: currentUrl } : undefined}
           backgroundColor={tk.surface.card}

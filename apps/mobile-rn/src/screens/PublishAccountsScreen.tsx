@@ -366,7 +366,7 @@ export default function PublishAccountsScreen() {
             >
               <View style={styles.itemHead}>
                 <Avatar
-                  size={'sm'}
+                  size={36}
                   name={platformNames[a.platform] ?? a.platform}
                   textColor={tokens.text.secondary}
                 />

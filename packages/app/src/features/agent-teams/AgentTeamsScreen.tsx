@@ -39,6 +39,7 @@ import {
   Button,
   buttonForeground,
   cardSurface,
+  cardSurfaceRaised,
   Input,
   Loading,
   Tappable,
@@ -292,7 +293,7 @@ export function AgentTeamsScreen({
                   accessibilityLabel={`${member.label} ${t('common.remove')}`}
                   onPress={() => onRemoveMember(member)}
                 >
-                  <X size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
+                  <X size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={2} />
                 </Button>
               )}
             </View>
@@ -552,6 +553,17 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.sm,
     },
+    errorBar: {
+      marginBottom: rnSpacing.sm,
+      padding: rnSpacing.sm,
+      borderRadius: rnRadius.md,
+      backgroundColor: tk.surface.card,
+    },
+    errorText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.danger.deepText,
+    },
     noticeBar: {
       marginBottom: rnSpacing.sm,
       padding: rnSpacing.sm,
@@ -592,11 +604,13 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
+    chipActive: { borderColor: tk.stroke.selected, backgroundColor: tk.surface.card },
     chipText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
       color: tk.text.medium,
     },
+    chipTextActive: { color: tk.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold },
     memberRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -614,6 +628,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
     },
+    iconBtn: { padding: rnSpacing.xs },
     entryRow: {
       paddingVertical: rnSpacing.sm,
       paddingHorizontal: rnSpacing.sm,
@@ -676,7 +691,7 @@ function createStyles(tk: AppThemeTokens) {
     btnDisabled: { opacity: 0.5 },
     teamCard: {
       // 2026-12-14 收编:原 stroke.subtle 描边保留观感,走 raised 的 subtle 档
-      ...cardSurface(tk),
+      ...cardSurfaceRaised(tk, 'subtle'),
       padding: rnSpacing['md-loose'],
       gap: rnSpacing.xs,
     },

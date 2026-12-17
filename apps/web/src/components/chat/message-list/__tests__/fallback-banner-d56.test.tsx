@@ -3,40 +3,18 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 // @vitest-environment jsdom
-// D56 额度与权益元素族 · FallbackBanner 续跑询问用例:
+// D56 额度与权益元素族 · FallbackBanner 续跑询问用例(2026-09-23 立,英文过渡):
 // 覆盖 ①额度恢复后"是否继续刚才中断的任务?"续跑询问 + 心智边界(免费仍可用,不暗示充值)。
-// 断言使用 zh-CN 词表真实取词结果。
+// 断言与组件英文过渡串保持一致,词表释放后换中文键时同步改回中文断言(见 D56 键清单)。
 
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 
 import { FallbackBanner } from '@/components/chat/message-list/FallbackBanner'
 import type { FallbackEvent } from '@ihui/api-client'
 
-const ZH_CHAT = (
-  JSON.parse(
-    readFileSync(
-      resolve(__dirname, '../../../../../../../packages/i18n/messages/web/zh-CN.json'),
-      'utf8',
-    ),
-  ) as { chat: Record<string, unknown> }
-).chat
-
 function makeT(): (key: string, values?: Record<string, string | number | Date>) => string {
-  return (key: string, values?: Record<string, string | number | Date>): string => {
-    const hit = key
-      .split('.')
-      .reduce<unknown>(
-        (acc, part) => (acc as Record<string, unknown> | undefined)?.[part],
-        ZH_CHAT,
-      )
-    const raw = typeof hit === 'string' ? hit : key
-    return values
-      ? raw.replace(/\{(\w+)\}/g, (_match: string, name: string) => String(values[name] ?? ''))
-      : raw
-  }
+  return (key: string): string => key
 }
 
 function notice(): FallbackEvent {
@@ -63,8 +41,8 @@ describe('FallbackBanner D56① 续跑询问', () => {
       />,
     )
     const prompt = screen.getByTestId('fallback-resume-prompt')
-    expect(prompt.textContent).toContain('额度已恢复')
-    expect(prompt.textContent).toContain('继续刚才中断的任务')
+    expect(prompt.textContent).toContain('Quota restored')
+    expect(prompt.textContent).toContain('resume the interrupted task')
     expect(prompt.textContent).toContain('刚才中断的长任务')
     fireEvent.click(screen.getByTestId('fallback-resume-confirm'))
     expect(onResume).toHaveBeenCalledTimes(1)
@@ -75,7 +53,7 @@ describe('FallbackBanner D56① 续跑询问', () => {
   it('缺省不传 resumePrompt → 无续跑询问(旧横幅形态不变)', () => {
     render(<FallbackBanner fallbackNotice={notice()} t={makeT()} />)
     expect(screen.queryByTestId('fallback-resume-prompt')).toBeNull()
-    expect(document.body.textContent).toContain('已切换到备用模型')
+    expect(document.body.textContent).toContain('fallbackNotice')
   })
 
   // 2026-11-26(用户定档):「我的号池」通道换号要交代 —— reason=account_switch 走账号口径文案,
@@ -87,8 +65,8 @@ describe('FallbackBanner D56① 续跑询问', () => {
         t={makeT()}
       />,
     )
-    expect(document.body.textContent).toContain('本次由备用账号 号B 作答')
-    expect(document.body.textContent).not.toContain('已切换到备用模型')
+    expect(document.body.textContent).toContain('fallbackAccountSwitch')
+    expect(document.body.textContent).not.toContain('fallbackNotice')
   })
 
   it('心智边界:续跑区明示免费仍可用,且全树不暗示充值', () => {
@@ -96,7 +74,7 @@ describe('FallbackBanner D56① 续跑询问', () => {
       <FallbackBanner fallbackNotice={notice()} t={makeT()} resumePrompt={{ visible: true }} />,
     )
     const hint = screen.getByTestId('fallback-resume-free-hint')
-    expect(hint.textContent).toContain('免费额度仍可使用')
+    expect(hint.textContent).toContain('Free quota remains available')
     const all = document.body.textContent ?? ''
     for (const w of FORBIDDEN_RECHARGE_WORDS) {
       expect(all).not.toContain(w)

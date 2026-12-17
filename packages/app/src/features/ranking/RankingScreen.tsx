@@ -152,7 +152,7 @@ export function RankingScreen({
               testID={`ranking-podium-${item.rank}`}
             >
               <Avatar
-                size={'lg'}
+                size={48}
                 name={item.nickname}
                 source={item.avatar ? { uri: item.avatar } : undefined}
               />
@@ -191,7 +191,7 @@ export function RankingScreen({
               {rankBadgeText(item.rank)}
             </Text>
             <Avatar
-              size={'md'}
+              size={44}
               name={item.nickname}
               source={item.avatar ? { uri: item.avatar } : undefined}
             />

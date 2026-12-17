@@ -26,7 +26,7 @@ import {
   rnType,
   TYPE_TRACKING,
 } from '@ihui/design-tokens'
-import { cardSurfaceRaised, Tappable, Button } from '@ihui/ui-native'
+import { cardSurface, Tappable, Button } from '@ihui/ui-native'
 import { fetchApi } from '@ihui/api-client'
 
 import type { TFunction } from '../../types'
@@ -313,7 +313,7 @@ const createStyles = (tk: AppThemeTokens) =>
       lineHeight: rnType.bodySm.size * 1.6,
     },
     card: {
-      ...cardSurfaceRaised(tk),
+      ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,
       gap: rnSpacing.xs,
     },
@@ -369,7 +369,6 @@ const createStyles = (tk: AppThemeTokens) =>
     },
     codeBlock: {
       marginTop: rnSpacing.xs,
-      backgroundColor: tk.surface.muted,
       borderRadius: rnRadiusFor.control,
       padding: rnSpacing.sm,
     },

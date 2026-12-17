@@ -160,9 +160,9 @@ export function StudyIndexScreen() {
                 accessibilityLabel="搜索"
               >
                 {showSearch ? (
-                  <X size={ICON_SIZES.md} color={tk.text.medium} />
+                  <X size={ICON_SIZES.xl} color={tk.text.medium} />
                 ) : (
-                  <Search size={ICON_SIZES.md} color={tk.text.medium} />
+                  <Search size={ICON_SIZES.xl} color={tk.text.medium} />
                 )}
               </Button>
             </View>

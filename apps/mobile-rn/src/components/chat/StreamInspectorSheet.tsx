@@ -298,7 +298,7 @@ function FrameRow({
 
           accessibilityLabel={t('chat.streamInspectorCopyOne')}
         >
-          <Copy size={ICON_SIZES.md} color={tokens.text.secondary} />
+          <Copy size={ICON_SIZES.xs} color={tokens.text.secondary} />
         </Button>
       </Tappable>
       {expanded ? (

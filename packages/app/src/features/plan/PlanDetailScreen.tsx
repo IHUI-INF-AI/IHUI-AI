@@ -701,7 +701,7 @@ export function PlanDetailScreen({
                           accessibilityLabel={t('planPage.removeStep')}
                           onPress={() => onRemoveStep(step.id)}
                         >
-                          <Trash2 size={ICON_SIZES.md} color={tk.error.onBg} strokeWidth={2} />
+                          <Trash2 size={ICON_SIZES.sm} color={tk.error.onBg} strokeWidth={2} />
                         </Button>
                       </View>
                     ) : null}

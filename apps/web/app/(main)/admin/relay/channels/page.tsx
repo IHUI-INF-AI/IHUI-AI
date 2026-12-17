@@ -840,7 +840,7 @@ export default function AdminRelayChannelsPage() {
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="t-prompt">提示词</Label>
+                <Label htmlFor="t-prompt">Prompt</Label>
                 <Input
                   id="t-prompt"
                   value={testForm.prompt}
@@ -868,7 +868,7 @@ export default function AdminRelayChannelsPage() {
                   </div>
                   {testResult.success && (
                     <div className="flex items-center justify-between">
-                      <span className="text-muted-foreground">Token 用量</span>
+                      <span className="text-muted-foreground">Tokens</span>
                       <span className="tabular-nums font-medium">{testResult.tokensUsed}</span>
                     </div>
                   )}

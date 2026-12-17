@@ -393,8 +393,8 @@ export default function RelayUsagePage() {
                 </th>
                 <th className="px-3 py-2 text-right">{tu('calls')}</th>
                 <th className="px-3 py-2 text-right">{tu('totalTokens')}</th>
-                <th className="px-3 py-2 text-right">{tu('colPromptTokens')}</th>
-                <th className="px-3 py-2 text-right">{tu('colCompletionTokens')}</th>
+                <th className="px-3 py-2 text-right">Prompt</th>
+                <th className="px-3 py-2 text-right">Completion</th>
                 <th className="px-3 py-2 text-right">{tu('colSuccess')}</th>
                 <th className="px-3 py-2 text-right">{tu('colFailure')}</th>
                 <th className="px-3 py-2 text-left">{tu('callMode')}</th>

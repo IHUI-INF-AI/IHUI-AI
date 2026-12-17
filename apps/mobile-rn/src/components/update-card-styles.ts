@@ -100,7 +100,6 @@ export const UPDATE_CARD_STYLES = StyleSheet.create({
     paddingHorizontal: UPDATE_PROMPT.notes.paddingX,
     paddingVertical: UPDATE_PROMPT.notes.paddingY,
     borderRadius: UPDATE_PROMPT.notes.radius,
-    backgroundColor: tokens.surface.muted,
   },
   notesText: {
     color: tokens.text.secondary,

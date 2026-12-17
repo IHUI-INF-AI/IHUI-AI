@@ -3785,9 +3785,7 @@
     },
     "extraCharts": {
       "abilityRadar": "능력 레이더 차트",
-      "weeklyTrend": "주간 트렌드 비교",
-      "expected": "예상",
-      "actual": "실제"
+      "weeklyTrend": "주간 트렌드 비교"
     },
     "feedbacks": {
       "actions": "작업",
@@ -12176,10 +12174,6 @@
     },
     "fallbackNotice": "백업 모델 {backup}(으)로 전환됨(원본 모델 {primary} 일시 사용 불가)",
     "fallbackAccountSwitch": "백업 계정 {backup}이(가) 응답했습니다({primary} 계정의 레이트 리밋 또는 한도 소진으로 자동 전환)",
-    "resumeRecoveredTitle": "할당량이 회복되었습니다. 중단된 작업을 계속할까요?",
-    "resumeConfirm": "작업 계속",
-    "resumeDismiss": "나중에",
-    "resumeFreeHint": "무료 할당량은 계속 사용할 수 있습니다",
     "fallbackNoticeQuota": "이번 답변은 {backup} 모델이 생성했습니다({primary} 모델의 제공사 계정 한도가 모두 소진되어 동일 계열의 사용 가능한 모델로 자동 전환했습니다).",
     "feedbackRecorded": "피드백이 기록되었습니다",
     "foldPolicy": {
@@ -12582,21 +12576,7 @@
       "vipDiscount": "VIP{level} · {rate}% 과금",
       "promotionHint": "프로모션 기간 추가 20% 할인",
       "quotaUsedPercent": "월 할당량 {percent}% 사용",
-      "estimateHint": "사용량은 로컬 추정이며, 청구 내역이 기준입니다",
-      "expressLane": "고속 레인",
-      "expressLaneDetail": "고속 레인 활성화, 혼잡 시간에도 대기 없음",
-      "billingToken": "토큰당 과금",
-      "billingPerRequest": "요청당 과금",
-      "billingDetailToken": "토큰당 과금, 사용량은 추정이며 청구가 기준",
-      "billingDetailPerRequest": "요청당 {price} 과금, 사용량은 추정이며 청구가 기준",
-      "billingDetailPerRequestNoPrice": "요청당 과금, 사용량은 추정이며 청구가 기준",
-      "enterpriseTitle": "기업 사용량",
-      "freeHint": "무료 할당량은 계속 사용할 수 있습니다",
-      "enterprisePersonal": "개인",
-      "enterpriseTeam": "팀",
-      "enterpriseFree": "무료 모델",
-      "enterpriseBillingGroup": "과금 그룹",
-      "perRequestUnit": "회"
+      "estimateHint": "사용량은 로컬 추정이며, 청구 내역이 기준입니다"
     },
     "showReasoning": "추론 표시",
     "skillLibrary": {
@@ -14473,8 +14453,7 @@
       "testOk": "연결 정상. 사용 가능한 모델 {count}개",
       "testInsufficientBalance": "키는 유효하지만 잔액이 부족합니다. '충전'을 클릭한 후 사용하세요.",
       "testHttpFailed": "연결 실패(HTTP {status}). 재설정 후 다시 시도하거나 고객 지원에 문의하세요.",
-      "testNetworkError": "네트워크 오류: {message}",
-      "secretLabel": "시크릿"
+      "testNetworkError": "네트워크 오류: {message}"
     },
     "relayUsage": {
       "title": "사용량 상세",
@@ -14517,9 +14496,7 @@
       "allApiKeys": "모든 API 키",
       "cacheRead": "읽기 {count}",
       "cacheWrite": "쓰기 {count}",
-      "needLogin": "로그인 후 사용량 확인",
-      "colPromptTokens": "프롬프트 Token",
-      "colCompletionTokens": "완성 Token"
+      "needLogin": "로그인 후 사용량 확인"
     }
   },
   "developerApiDocsPage": {
@@ -22646,10 +22623,7 @@
       "runSuccess": "실행 성공",
       "titleLabel": "제목",
       "titlePlaceholder": "글 제목을 입력하세요",
-      "validate": "22항목 자체 검증",
-      "requestFailed": "요청에 실패했습니다",
-      "networkError": "네트워크 오류입니다. 연결을 확인한 후 다시 시도하세요.",
-      "validateFailed": "자가 점검 실패: {error}"
+      "validate": "22항목 자체 검증"
     }
   },
   "settings": {
@@ -22835,8 +22809,7 @@
         "empty": "Combo 체인이 없습니다. \"새 Combo 만들기\"를 클릭하여 첫 번째를 만드세요",
         "judge": "Judge 모델 (fusion 전략)",
         "name": "체인 이름",
-        "strategy": "전략",
-        "requestFailed": "작업에 실패했습니다"
+        "strategy": "전략"
       },
       "compaction": {
         "compressed": "압축 후 Token",
@@ -22855,8 +22828,7 @@
         "rtkMapSize": "RTK 맵 크기",
         "run": "압축 실행",
         "showDecompressed": "압축 해제 표시",
-        "strategy": "압축 전략",
-        "requestFailed": "작업에 실패했습니다"
+        "strategy": "압축 전략"
       },
       "modelSync": {
         "all": "전체",
@@ -27361,8 +27333,7 @@
     "matchHit": "일치 적중",
     "pageTitle": "규칙 관리",
     "metaDescription": "사용자 정의 규칙을 관리해 AI agent의 실행 시 행동 제한",
-    "pageSubtitle": "사용자가 편집할 수 있는 규칙 세트. agent 실행 시 조건에 따라 system prompt에 동적 주입",
-    "scopeAgent": "에이전트"
+    "pageSubtitle": "사용자가 편집할 수 있는 규칙 세트. agent 실행 시 조건에 따라 system prompt에 동적 주입"
   },
   "automations": {
     "delete": "삭제",
@@ -28034,7 +28005,6 @@
     }
   },
   "playground": {
-    "pageTitle": "API 플레이그라운드",
     "needApiKey": "먼저 API Key를 입력하세요",
     "needModel": "모델을 선택하거나 입력하세요",
     "needValidMessage": "유효한 메시지를 1개 이상 입력하세요",

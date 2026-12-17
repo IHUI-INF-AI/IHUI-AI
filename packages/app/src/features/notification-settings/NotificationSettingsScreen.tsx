@@ -214,6 +214,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
     },
     ringtoneName: { flex: 1 },
+    previewBtn: { padding: rnSpacing.xs },
     linkRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -268,7 +269,7 @@ function RingtoneRow({
         accessibilityLabel={previewLabel}
         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
       >
-        <Play size={ICON_SIZES.md} color={tk.text.medium} />
+        <Play size={ICON_SIZES.lg} color={tk.text.medium} />
       </Button>
       <Radio checked={selected} />
     </Tappable>

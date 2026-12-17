@@ -114,7 +114,7 @@ export function TeamDetailScreen({
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
         <View style={styles.memberCard}>
           <Avatar
-            size={'lg'}
+            size={48}
             name={member.nickname}
             backgroundColor={tk.brand.cta}
             textColor={tk.brand.ctaForeground}

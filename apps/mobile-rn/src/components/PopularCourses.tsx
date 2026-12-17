@@ -36,7 +36,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
-import { Avatar, badgeTextStyle, badgeBox, cardSurface, Tappable } from '@ihui/ui-native'
+import { Avatar, badgeTextStyle, badgeBox, cardSurfaceRaised, Tappable } from '@ihui/ui-native'
 import { BookOpen } from 'lucide-react-native'
 // 卡宽按应用框架实际宽(430 壳)取而非视口宽(2026-10-15 修溢出):web 预览 #root 被壳约束
 // 430,useWindowDimensions 返回整窗 ~586 → 双卡行按 562 算总宽超壳被 #root 裁掉右侧一张;
@@ -124,7 +124,7 @@ function CourseCard({ item, width, onPress }: CourseCardProps): React.JSX.Elemen
 
         {/* 讲师行:头像 + 讲师名 + 课时数 */}
         <View style={styles.instructorRow}>
-          <Avatar size={'xs'} name={item.instructor} textColor={tokens.text.primary} />
+          <Avatar size={16} name={item.instructor} textColor={tokens.text.primary} />
           <Text style={styles.instructorName} numberOfLines={1}>
             {item.instructor}
           </Text>
@@ -261,7 +261,7 @@ const styles = StyleSheet.create({
     height: rnSpacingFor.cardGap,
   },
   card: {
-    ...cardSurface(tokens),
+    ...cardSurfaceRaised(tokens, 'subtle'),
     overflow: 'hidden',
   },
   thumb: {

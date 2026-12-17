@@ -146,7 +146,7 @@ function RuleEditDialog() {
                     {t(opt.labelKey)}
                   </option>
                 ))}
-                <option value="agent">{t('scopeAgent')}</option>
+                <option value="agent">Agent</option>
               </NativeSelect>
             </div>
             <div className="w-24">

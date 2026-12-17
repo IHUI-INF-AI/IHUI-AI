@@ -515,7 +515,7 @@ async function loadMonacoEditor(): Promise<React.ComponentType<MonacoEditorProps
 
 const MonacoEditor = dynamic(loadMonacoEditor, {
   ssr: false,
-  loading: () => <div className="p-2 text-label text-muted-foreground">编辑器加载中…</div>,
+  loading: () => <div className="p-2 text-label text-muted-foreground">Loading editor...</div>,
 })
 
 export function CodeEditor({
@@ -1217,7 +1217,7 @@ export function CodeEditor({
         theme={theme}
         onChange={(v) => onChange?.(v ?? '')}
         onMount={handleMount}
-        loading={<div className="p-2 text-label text-muted-foreground">编辑器加载中…</div>}
+        loading={<div className="p-2 text-label text-muted-foreground">Loading editor...</div>}
         options={{
           fontSize,
           readOnly,

@@ -190,7 +190,7 @@ export function DistributionScreen({
           {overviewCard ? (
             <View style={styles.overviewCard}>
               <Avatar
-                size={'lg'}
+                size={48}
                 name={overviewCard.nickname || 'U'}
                 source={overviewCard.avatar ? { uri: overviewCard.avatar } : undefined}
                 backgroundColor={tk.brand.cta}
@@ -499,6 +499,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     // 弹层容器交给共享 Dialog;本层只留内容间距与卡片内网格
     qrBody: { gap: rnSpacing.sm },
+    qrCloseBtn: { padding: rnSpacing.sm },
     qrCodeBox: { alignItems: 'center', justifyContent: 'center', minHeight: 180 },
     qrImage: {
       width: 180,

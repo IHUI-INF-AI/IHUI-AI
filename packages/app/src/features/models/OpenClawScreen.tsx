@@ -212,7 +212,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     cliHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['2xs'] },
     code: {
-      backgroundColor: tk.surface.muted,
       borderRadius: rnRadiusFor.control,
       padding: rnSpacing.sm,
       gap: rnSpacing['2xs'],
