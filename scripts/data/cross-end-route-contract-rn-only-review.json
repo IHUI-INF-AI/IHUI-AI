@@ -435,6 +435,20 @@
       "disposition": "decided-not-applicable"
     },
     {
+      "rn": "apps/mobile-rn/src/screens/AgreementByTypeScreen.tsx",
+      "routes": [
+        "agreement/[type]"
+      ],
+      "priorVerdicts": [],
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: 小程序 pkg-about/about/agreement/index 只渲染静态 AgreementScreen，没有路由 type 与 GET /api/agreements/current 取当前版协议；Web/RN 的按类型协议页不冒充同一页 ⇒ 平台差。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
+    },
+    {
       "rn": "apps/mobile-rn/src/screens/AiCareerScreen.tsx",
       "routes": [
         "ai-career"
@@ -2326,20 +2340,6 @@
       "decision": {
         "verdict": "not-applicable",
         "evidence": "2026-11-27 逐屏裁决: 小程序 pkg-user/ai-workspace-project 是 AI 工作区项目页，RN WorkspaceScreen 是 /workspace 工作区列表 + /workspace/permissions 权限页 ⇒ 平台差。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
-        "at": "2026-11-27",
-        "source": "cross-end-2026-11-27-closure"
-      },
-      "disposition": "decided-not-applicable"
-    },
-    {
-      "rn": "apps/mobile-rn/src/screens/AgreementByTypeScreen.tsx",
-      "routes": [
-        "agreement/[type]"
-      ],
-      "priorVerdicts": [],
-      "decision": {
-        "verdict": "not-applicable",
-        "evidence": "2026-11-27 逐屏裁决: 小程序 pkg-about/about/agreement/index 只渲染静态 AgreementScreen，没有路由 type 与 GET /api/agreements/current 取当前版协议；Web/RN 的按类型协议页不冒充同一页 ⇒ 平台差。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
         "at": "2026-11-27",
         "source": "cross-end-2026-11-27-closure"
       },
