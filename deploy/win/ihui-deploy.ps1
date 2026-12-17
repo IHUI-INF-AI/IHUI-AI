@@ -4307,6 +4307,16 @@ function Invoke-GitWithTimeout {
     return @{ ExitCode = $proc.ExitCode; Output = $text; TimedOut = $false }
 }
 
+# 2026-12-18 根治取源卡顿: 本机 origin(gitee) 直连实测 2-4 秒可达,而 Clash 代理取源
+# 反复 25 秒超时→退回旧镜像导致本轮目标 SHA 漂移;先实测直连 ls-remote,可达就不绕代理。
+try {
+    $directProbe = Invoke-GitWithTimeout -GitArgs @('-C', $Root, 'ls-remote', 'origin', 'refs/heads/main') -TimeoutSec 8
+    if ($directProbe.ExitCode -eq 0 -and $directProbe.Output) {
+        if ($gitNet.Count -gt 0) { Log "git 网络直连 origin 可达(8 秒内返回)⇒ 不绕代理(避免代理 25 秒超时拖死取源)" }
+        $gitNet = @()
+    }
+} catch {}
+
 # ── 隧道服务自愈调用(2026-11-20 立;实现见同目录 heal-tunnel-service.ps1)──────────
 # 位置刻意排在"取源"之前:即使本轮 fetch/merge/构建全失败,公网入口也先被拉起来。
 # 子脚本自带幂等 + 全程 try/catch;取不到子脚本只打一行,不影响本轮部署判定。
@@ -4688,6 +4698,28 @@ if ($behind -gt 0) {
                 }
             }
             if (-not $ffRecovered) {
+                # 2026-12-18 根治并发部署卡点(机主偏好:生产签出出现未入仓改动时直接落仓,不再询问):
+                # 共享签出里其他会话的在飞改动挡住 ff 时,不再干等/告警;把被跟踪文件的改动直接落成
+                # 一枚本地提交,本轮优雅让路,下一轮交给既有分叉自动收敛机制把远端合并进来。
+                if ($env:IHUI_DEPLOY_AUTOLAND_WIP -ne '0') {
+                    $autolandDirty = Get-TrackedDirtyEntry
+                    if ($autolandDirty.Count -gt 0) {
+                        $autolandBefore = (& git -C $Root rev-parse --short HEAD 2>$null | Out-String).Trim()
+                        & git -C $Root add -u 2>&1 | Out-Null
+                        $autolandOut = (& git -C $Root -c user.name='IHUI Prod Autoland' -c user.email='bot@aizhs.top' -c core.hooksPath=NUL commit -m "chore(prod): 自动落仓生产签出在飞改动($($autolandDirty.Count) files)" 2>&1 | Out-String)
+                        if ($LASTEXITCODE -eq 0) {
+                            $autolandAfter = (& git -C $Root rev-parse --short HEAD 2>$null | Out-String).Trim()
+                            Log "WIP-AUTOLAND 已按机主偏好把 $($autolandDirty.Count) 个生产签出在飞改动直接落仓为本地提交 $autolandAfter(基线 $autolandBefore);本轮让路,下轮收敛后继续部署"
+                            if ($script:DeployWindowEnabled -and $script:DeployWindowRunId) {
+                                try { Close-IhuiDeployWindow -Path $script:DeployWindowFile -RunId $script:DeployWindowRunId -Result 'noop' -Reason '在飞改动已自动落仓,下轮收敛后继续' | Out-Null } catch {}
+                            }
+                            try { Release-DeployLock } catch {}
+                            exit 0
+                        } else {
+                            Log "WARN  WIP-AUTOLAND 落仓失败,回落原有阻断流程:$(($autolandOut -split "`r?`n" | Where-Object { $_.Trim() } | Select-Object -Last 1))"
+                        }
+                    }
+                }
                 # 明细只进邮件正文(理由见 Invoke-FailNotify 那条"明细绝不进签名")。给这一格的目的是
                 # §5e-1 出口①:收信人必须能当场分清"等一会自己就好"与"有人得去动手"。此前信里只有
                 # 一句"有未提交文件挡住 ff",而 2026-10-11 那次它挡了 90 分钟,期间信上看不出是谁的
