@@ -177,7 +177,7 @@ const NEUTRAL_EXACT_TOKENS = new Set([
   'stroke-subtle',
   'stroke-default',
   'stroke-strong',
-  'stroke-field',
+  'stroke-default',
   'master-line',
   'master-soft-3',
   'master-soft-4',
@@ -705,7 +705,7 @@ const GAP_LINE_BG_TOKENS = new Set([
   'stroke-subtle',
   'stroke-default',
   'stroke-strong',
-  'stroke-field',
+  'stroke-default',
   'master-line',
   'gen-border',
 ])

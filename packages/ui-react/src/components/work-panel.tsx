@@ -352,7 +352,7 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
                 onAddressSubmit?.()
               }}
             >
-              <div className="flex w-full items-center gap-1.5 rounded-md border border-stroke-default bg-background px-2 py-1">
+              <div className="flex w-full items-center gap-1.5 rounded-md bg-background px-2 py-1">
                 {isSecure === false ? null : isSecure ? (
                   <Lock className="h-3 w-3 shrink-0 text-emerald-500" />
                 ) : null}
