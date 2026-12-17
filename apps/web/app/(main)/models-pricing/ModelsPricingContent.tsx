@@ -27,8 +27,8 @@ import { formatFrom, getActiveCurrency } from '@/lib/display-currency'
 import { CurrencySwitcher } from '@/components/common/CurrencySwitcher'
 import { resolveVendorBrand } from '@/lib/vendor-brand'
 import { PageShell } from '@/components/common'
-import { BillingRules } from '../developer/pricing/BillingRules'
-import { CodeExamples } from '../developer/pricing/CodeExamples'
+import { BillingRules } from './BillingRules'
+import { CodeExamples } from './CodeExamples'
 
 interface RegionPricing {
   cn?: number | null
