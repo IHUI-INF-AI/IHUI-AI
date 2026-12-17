@@ -860,4 +860,18 @@ describe('页面冗余、失效引导与旧开始页残留清理守卫', () => {
     expect(llmPack).not.toContain('"modeDesc":')
     expect(llmPack).not.toContain('"viewGuide": "查看引导"')
   })
+
+  it('已删除的 /home 路由不得残留无人消费的 loading 骨架文件', () => {
+    expect(existsSync(join(repoRoot, 'apps/web/app/(main)/home/loading.tsx'))).toBe(false)
+  })
+
+  it('充值结果页无凭据时不再假转圈、不再重复给两个同去向按钮，也不残留英文加载文案', () => {
+    const page = read('apps/web/app/(main)/wallet/recharge/success/PageClient.tsx')
+    expect(page).toContain('未找到待确认的订单')
+    expect(page).toContain('支付二维码不可用')
+    expect(page).toContain('加载中…')
+    expect(page).not.toContain('Loading...')
+    expect(page).not.toContain('订单已创建,正在等待支付结果')
+    expect(page.match(/href="\/assets\?tab=wallet"/g)?.length ?? 0).toBe(3)
+  })
 })
