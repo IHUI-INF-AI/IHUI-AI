@@ -63,6 +63,7 @@ export const NAVBAR_ACTION_HEIGHT_PX = 32
  * 侧按钮图标墨迹 28:取 ICON_SIZES['3xl'](顶栏大号档)。
  * 2026-12-17 李总真机反馈「顶部标题栏图标太小」:原 glyphMd=20 偏弱,先抬到 24;
  * 李总复评仍嫌小,再抬一档到 28(3xl),与 18px 标题、32dp 按钮盒成比例。
+ * 顶栏所有图标(含返回键 backChevronGlyphPx)统一取本档 ICON_SIZES['3xl'],不再另分档位。
  */
 export const NAVBAR_ACTION_GLYPH_PX = ICON_SIZES['3xl']
 
