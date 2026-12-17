@@ -26,6 +26,7 @@ import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
+import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import type { CategoryItem } from '../../components/category/types'
@@ -294,7 +295,7 @@ export function ResourceEditScreen({
         testID="resources-hero"
       />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        {loading ? <Text style={styles.hint}>{t('resourceEdit.loading')}</Text> : null}
+        {loading ? <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} /> : null}
 
         {field(t('resourceEdit.fields.title'), title, setTitle, t('resourceEdit.fields.titlePh'))}
         {field(t('resourceEdit.fields.intro'), intro, setIntro, t('resourceEdit.fields.introPh'))}
@@ -312,7 +313,13 @@ export function ResourceEditScreen({
               triggerA11yLabel={t('resourceEdit.fields.category')}
             />
           ) : (
-            <Text style={styles.hint}>{t('resourceEdit.emptyCategories')}</Text>
+            <EmptyState
+              bare
+              barePadding="none"
+              bareTone="secondary"
+              title={t('resourceEdit.emptyCategories')}
+              colorScheme={colorScheme}
+            />
           )}
         </View>
 

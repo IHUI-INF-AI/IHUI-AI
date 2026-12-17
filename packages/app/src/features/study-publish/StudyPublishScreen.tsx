@@ -4,10 +4,11 @@
 
 import { useMemo } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { AppImage, Button, Loading, Tappable } from '@ihui/ui-native'
+import { AppImage, Button } from '@ihui/ui-native'
 import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../theme/tokens'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
+import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import {
   ICON_SIZES,
@@ -233,18 +234,19 @@ function CategoryPicker({
 }) {
   const tk = getTokens(colorScheme)
   const fieldStyles = useMemo(() => createFieldStyles(tk), [tk])
-  const chipStyles = useMemo(() => createChipStyles(tk), [tk])
   return (
     <View style={fieldStyles.wrap}>
       <Text style={fieldStyles.label}>{title}</Text>
       {loading ? (
-        <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} style={chipStyles.loading} />
+        <ScreenSkeleton variant="list" count={1} colorScheme={colorScheme} />
       ) : options.length === 0 ? (
-        <Tappable onPress={onAskAi || undefined} accessibilityRole={onAskAi ? 'button' : undefined}>
-          <Text style={chipStyles.empty}>
-            暂无赛道{onAskAi && askAiLabel ? `，${askAiLabel}` : ''}
-          </Text>
-        </Tappable>
+        <EmptyState
+          dense
+          title="暂无赛道"
+          askAiLabel={onAskAi && askAiLabel ? askAiLabel : false}
+          onAskAi={onAskAi}
+          colorScheme={colorScheme}
+        />
       ) : (
         <CategoryMenu
           items={options.map((o) => ({ id: o.id, label: o.name }))}
@@ -670,18 +672,6 @@ function createCoverStyles(tk: AppThemeTokens) {
     },
     hint: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
     pressed: { opacity: 0.6 },
-  })
-}
-
-function createChipStyles(tk: AppThemeTokens) {
-  return StyleSheet.create({
-    loading: { paddingVertical: rnSpacing.sm },
-    empty: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.medium,
-      paddingVertical: rnSpacing.xs,
-    },
   })
 }
 
