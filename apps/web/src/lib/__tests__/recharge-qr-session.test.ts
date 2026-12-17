@@ -100,7 +100,6 @@ describe('充值扫码凭据会话暂存(W-07)', () => {
 
   it('下单页只把 orderNo 写进 URL,二维码凭据不进 URL query', () => {
     for (const rel of [
-      '../../../app/(main)/wallet/recharge/page.tsx',
       '../../../app/(main)/purchase/TopupTab.tsx',
     ]) {
       const src = readFileSync(resolve(__dirname, rel), 'utf8')

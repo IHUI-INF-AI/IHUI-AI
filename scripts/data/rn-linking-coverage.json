@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-17T12:25:59.687Z",
+  "generatedAt": "2026-12-17T12:36:26.263Z",
   "inputSha256": {
-    "contract": "8aceb07f8e4559e9a8455228217c9104e6a9a1b0b2f7f3244bfa46a025be1b98",
+    "contract": "c23fa08ad51d968a350d2225a11b057568a62d5e908bb775f0868b1b96830de6",
     "navigator": "9b82db6eca1d20a1d99271320fdc33ea0a5da480aec1a40bf9d5c43136702f8b",
     "overrides": "64cd15297952a212bde00e4558ee2f1b300b7634e5baf553c8b0e86e275e59a0"
   },
-  "contractRowsWithRn": 800,
-  "coveredRows": 800,
-  "resolvedRows": 799,
+  "contractRowsWithRn": 799,
+  "coveredRows": 799,
+  "resolvedRows": 798,
   "aliasMerged": 1,
   "unresolvedRows": 0,
   "screenCount": 330,
-  "aliasRows": 469,
+  "aliasRows": 468,
   "nestedTabs": 2,
   "unresolved": [],
   "screens": {
@@ -157,7 +157,6 @@
         "admin/exam-marking",
         "admin/exchange-rates",
         "admin/feedbacks",
-        "finance-accounting",
         "admin/gen-apps/reports",
         "admin/gen-ui",
         "admin/gen-ui/ai",
@@ -332,6 +331,7 @@
         "admin/withdrawal",
         "admin/workflows",
         "admin/zhs",
+        "finance-accounting",
         "mobile-dashboard"
       ]
     },
@@ -788,8 +788,7 @@
     "Purchase": {
       "path": "purchase",
       "alias": [
-        "learn/buyconfirm",
-        "wallet/recharge"
+        "learn/buyconfirm"
       ]
     },
     "Payment": "learn/payment/confirm",

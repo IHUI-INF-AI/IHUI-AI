@@ -267,7 +267,7 @@ const FAMILIES: Family[] = [
     ariaLabelKey: 'walletNavAria',
     items: [
       { href: '/assets?tab=wallet', label: '钱包', labelKey: 'walletNav' },
-      { href: '/wallet/recharge', label: '充值', labelKey: 'rechargeNav' },
+      { href: '/purchase?tab=topup', label: '充值', labelKey: 'rechargeNav' },
       { href: '/wallet/withdraw', label: '提现', labelKey: 'withdrawNav' },
       { href: '/wallet/withdraw/records', label: '提现记录', labelKey: 'withdrawRecordsNav' },
       { href: '/wallet/bank-cards', label: '银行卡', labelKey: 'bankCards' },
@@ -302,7 +302,8 @@ function stripLocale(pathname: string): string {
 }
 
 function matches(pathname: string, href: string): boolean {
-  return pathname === href || pathname.startsWith(`${href}/`)
+  const baseHref = href.split('?')[0] ?? href
+  return pathname === baseHref || pathname.startsWith(`${baseHref}/`)
 }
 
 function isActive(pathname: string, item: FamilyItem): boolean {

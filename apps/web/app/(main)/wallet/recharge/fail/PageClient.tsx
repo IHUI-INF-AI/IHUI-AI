@@ -30,7 +30,7 @@ function FailContent() {
       t={t}
       colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
       reason={orderNo ? `充值未完成，订单号 ${orderNo}，请稍后重试` : undefined}
-      onRetry={() => router.push('/wallet/recharge')}
+      onRetry={() => router.push('/purchase?tab=topup')}
       onContactService={() => router.push('/help')}
       onBack={() => router.back()}
     />

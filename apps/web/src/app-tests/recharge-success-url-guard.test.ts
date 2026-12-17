@@ -15,7 +15,6 @@ function read(rel: string): string {
 
 describe('充值成功页不接受 URL 里的金额/二维码(W-07)', () => {
   const success = read('../../app/(main)/wallet/recharge/success/PageClient.tsx')
-  const recharge = read('../../app/(main)/wallet/recharge/page.tsx')
   const topup = read('../../app/(main)/purchase/TopupTab.tsx')
 
   it('成功页只从 URL 取 orderNo,金额/支付方式来自服务端订单详情', () => {
@@ -29,8 +28,8 @@ describe('充值成功页不接受 URL 里的金额/二维码(W-07)', () => {
     expect(success).toContain('order?.paymentMethod')
   })
 
-  it('两个下单页不再把二维码/金额拼进 URL,只写 sessionStorage + orderNo', () => {
-    for (const src of [recharge, topup]) {
+  it('唯一充值下单页不再把二维码/金额拼进 URL,只写 sessionStorage + orderNo', () => {
+    for (const src of [topup]) {
       expect(src).toContain('saveRechargeQr')
       expect(src).not.toContain("params.set('codeUrl'")
       expect(src).not.toContain("params.set('payUrl'")

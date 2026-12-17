@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=8aceb07f8e4559e9a8455228217c9104e6a9a1b0b2f7f3244bfa46a025be1b98 navigator=9b82db6eca1d20a1d99271320fdc33ea0a5da480aec1a40bf9d5c43136702f8b overrides=64cd15297952a212bde00e4558ee2f1b300b7634e5baf553c8b0e86e275e59a0
+// inputSha256: contract=c23fa08ad51d968a350d2225a11b057568a62d5e908bb775f0868b1b96830de6 navigator=9b82db6eca1d20a1d99271320fdc33ea0a5da480aec1a40bf9d5c43136702f8b overrides=64cd15297952a212bde00e4558ee2f1b300b7634e5baf553c8b0e86e275e59a0
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -144,7 +144,6 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
       'admin/exam-marking',
       'admin/exchange-rates',
       'admin/feedbacks',
-      'finance-accounting',
       'admin/gen-apps/reports',
       'admin/gen-ui',
       'admin/gen-ui/ai',
@@ -319,6 +318,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
       'admin/withdrawal',
       'admin/workflows',
       'admin/zhs',
+      'finance-accounting',
       'mobile-dashboard',
     ],
   },
@@ -679,7 +679,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   PublishAnalytics: 'publish/analytics',
   PublishCalendar: 'publish/calendar',
   PublishNew: 'publish/new',
-  Purchase: { path: 'purchase', alias: ['learn/buyconfirm', 'wallet/recharge'] },
+  Purchase: { path: 'purchase', alias: ['learn/buyconfirm'] },
   QrCode: 'user/qr-code',
   Ranking: 'ranking',
   ReaCapabilities: 'rea-capabilities',
