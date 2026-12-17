@@ -43,9 +43,10 @@ export function rewriteUrlToDirect(
   primaryBase: string,
   directBase: string,
 ): string | null {
+  if (typeof primaryBase !== 'string' || typeof directBase !== 'string') return null
+  if (!primaryBase || !directBase || primaryBase === directBase) return null
   const primary = trimTrailingSlash(primaryBase)
   const direct = trimTrailingSlash(directBase)
-  if (!primary || !direct || primary === direct) return null
   if (url !== primary && !url.startsWith(`${primary}/`)) return null
   return `${direct}${url.slice(primary.length)}`
 }
@@ -95,10 +96,27 @@ export function createDirectFetchFallback(options: DirectFetchFallbackOptions) {
   }
 }
 
-export const fetchWithDirectFallback = createDirectFetchFallback({
-  primaryBase: API_BASE_URL,
-  directBase: DIRECT_API_BASE_URL,
-})
+export type DirectFetchFallback = (
+  url: string,
+  init?: DirectFetchInit,
+  fetchImpl?: DirectFetchImpl,
+) => Promise<Response>
+
+let defaultDirectFetchFallback: DirectFetchFallback | null = null
+
+/**
+ * 默认实例延迟到首次调用时再读取 config：测试里常见只 mock 部分配置导出，
+ * 模块加载期直接读 DIRECT_API_BASE_URL 会让无关单测在 import 阶段报错。
+ */
+export const fetchWithDirectFallback: DirectFetchFallback = (url, init, fetchImpl) => {
+  if (!defaultDirectFetchFallback) {
+    defaultDirectFetchFallback = createDirectFetchFallback({
+      primaryBase: API_BASE_URL,
+      directBase: DIRECT_API_BASE_URL,
+    })
+  }
+  return defaultDirectFetchFallback(url, init, fetchImpl)
+}
 
 let directTransportsInstalled = false
 

@@ -24,6 +24,7 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 import { formatTimeOnly } from '../utils/date-utils'
 import { getToken } from '../lib/token'
 import { WS_BASE_URL } from '../lib/config'
+import { rnDirectWsOptions } from '../lib/direct-ws'
 import { LiveChatClient, type ChatMessage, type ChatStatus } from '../lib/ws/chat-client'
 import { NavChrome } from '../components/NavChrome'
 import { LiveVideoWebView } from '../components/LiveVideoWebView'
@@ -100,6 +101,7 @@ export function LiveDetailScreen() {
     const client = new LiveChatClient({
       baseUrl: WS_BASE_URL,
       tokenProvider: () => getToken(),
+      ...rnDirectWsOptions,
     })
     clientRef.current = client
     const unsub = client.subscribe({
