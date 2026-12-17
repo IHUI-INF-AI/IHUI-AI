@@ -137,6 +137,22 @@ test('M6 runtimeVersion 三臂:真件 found / 桶随显示版本漂移 missing /
   )
 })
 
+test('M6b runtimeVersion 探针必须成对注入两枚显示版本环境变量且用后还原', () => {
+  const beforeNative = process.env.IHUI_MOBILE_VERSION
+  const beforePublic = process.env.EXPO_PUBLIC_IHUI_MOBILE_VERSION
+  const parity = probeRuntimeVersion(
+    `module.exports = ({ config }) => {
+      const a = process.env.IHUI_MOBILE_VERSION
+      const b = process.env.EXPO_PUBLIC_IHUI_MOBILE_VERSION
+      if (!a || !b || a !== b) throw new Error('版本号双写不一致')
+      return { version: a, runtimeVersion: '1.34.2' }
+    }`,
+  )
+  assert.equal(parity.status, STATUS.FOUND, `成对注入判据未过:${parity.detail}`)
+  assert.equal(process.env.IHUI_MOBILE_VERSION, beforeNative, '探针不得污染外部环境变量')
+  assert.equal(process.env.EXPO_PUBLIC_IHUI_MOBILE_VERSION, beforePublic, '探针不得污染外部环境变量')
+})
+
 test('M7 腿注册表形状:id 唯一、每条 checks 三键齐、blocked 腿必须自带出路命令', () => {
   const ev = {
     whoami: { status: STATUS.FOUND, detail: 'x' },

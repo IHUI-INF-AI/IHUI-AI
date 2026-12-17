@@ -189,8 +189,11 @@ export function probeRuntimeVersion(readText, { a = '0.0.5.20261101', b = '0.0.5
     const m = new Module(CONFIG_JS, undefined)
     m.filename = CONFIG_JS
     m.paths = Module._nodeModulePaths(join(RN_DIR))
-    const prev = process.env.IHUI_MOBILE_VERSION
-    process.env.IHUI_MOBILE_VERSION = displayVersion // app.config.js 从 env 读显示版本,不注入两臂就是同一个值
+    const prevNative = process.env.IHUI_MOBILE_VERSION
+    const prevPublic = process.env.EXPO_PUBLIC_IHUI_MOBILE_VERSION
+    // app.config.js 对两枚版本变量做双写一致性校验:只注入一侧会被判失败,必须成对注入同值
+    process.env.IHUI_MOBILE_VERSION = displayVersion
+    process.env.EXPO_PUBLIC_IHUI_MOBILE_VERSION = displayVersion
     try {
       m._compile(readText, CONFIG_JS)
       const exported = m.exports
@@ -200,8 +203,10 @@ export function probeRuntimeVersion(readText, { a = '0.0.5.20261101', b = '0.0.5
       // 必须在 env 生效期间完成调用:app.config 的导出是闭包,process.env 在**调用时**才读
       return exported({ config: structuredClone(base) })
     } finally {
-      if (prev === undefined) delete process.env.IHUI_MOBILE_VERSION
-      else process.env.IHUI_MOBILE_VERSION = prev
+      if (prevNative === undefined) delete process.env.IHUI_MOBILE_VERSION
+      else process.env.IHUI_MOBILE_VERSION = prevNative
+      if (prevPublic === undefined) delete process.env.EXPO_PUBLIC_IHUI_MOBILE_VERSION
+      else process.env.EXPO_PUBLIC_IHUI_MOBILE_VERSION = prevPublic
     }
   }
   let A, B
