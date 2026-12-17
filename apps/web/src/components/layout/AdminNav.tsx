@@ -255,7 +255,6 @@ const REDUNDANT_ADMIN_HREFS = new Set([
   '/admin/shop/products',
   '/admin/shop/funds',
   '/admin/oauth/apps',
-  '/admin/oauth-audit-dashboard',
   '/admin/oauth/tokens',
   '/admin/monitor/funnel',
   '/admin/monitor/alerts',

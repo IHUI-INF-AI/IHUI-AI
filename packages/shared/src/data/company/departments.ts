@@ -127,10 +127,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             summary: '管理操作、系统操作与授权审计统一检索。',
             href: '/admin/logs',
             adminOnly: true,
-            pages: [
-              p('系统操作日志', '/admin/system/operation-logs'),
-              p('授权审计', '/admin/oauth-audit-dashboard'),
-            ],
+            pages: [p('系统操作日志', '/admin/system/operation-logs')],
           },
           {
             name: '主题与品牌',
@@ -1163,9 +1160,9 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             ],
           },
           {
-            name: '授权审计',
-            summary: 'OAuth 审计、应用与令牌。',
-            href: '/admin/oauth-audit-dashboard',
+            name: '授权应用',
+            summary: 'OAuth 授权应用与令牌。',
+            href: '/admin/oauth/apps',
             adminOnly: true,
             pages: [p('授权应用', '/admin/oauth/apps'), p('授权令牌', '/admin/oauth/tokens')],
           },
