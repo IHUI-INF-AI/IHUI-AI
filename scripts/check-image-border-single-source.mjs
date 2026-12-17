@@ -670,10 +670,21 @@ function analyzeText(text, file = '') {
       // 嵌套的非媒体元素:这张卡片有标题/按钮/占位图标等业务语义,不算纯媒体容器
       state.hasOther = true
     }
-    function scanExpr(expr, depth = 0) {
+    function isConditionalStatusBranch(el) {
+      const tag = tagNameOf(el)
+      const base = tag.split('.').pop()
+      if (base !== 'span' && base !== 'p') return false
+      const open = openElOf(el)
+      if (attrText(open, 'role') === 'alert') return true
+      const cls = getClassText(open)
+      return /(?:muted-foreground|destructive|loading|error|hint|placeholder|status)/i.test(cls)
+    }
+    function scanExpr(expr, depth = 0, conditional = false) {
       const e = unwrapExpr(expr)
       if (!e || depth > 8) return
       if (ts.isJsxElement(e) || ts.isJsxSelfClosingElement(e)) {
+        // 媒体容器里的条件状态文案(加载中/加载失败)不是业务内容,不把纯媒体容器降级成卡片
+        if (conditional && isConditionalStatusBranch(e)) return
         scanElement(e)
         return
       }
@@ -694,15 +705,15 @@ function analyzeText(text, file = '') {
       )
         return
       if (ts.isConditionalExpression(e)) {
-        scanExpr(e.whenTrue, depth + 1)
-        scanExpr(e.whenFalse, depth + 1)
+        scanExpr(e.whenTrue, depth + 1, true)
+        scanExpr(e.whenFalse, depth + 1, true)
         return
       }
       if (ts.isBinaryExpression(e)) {
         const k = e.operatorToken.kind
         if (k === ts.SyntaxKind.AmpersandAmpersandToken) {
           // 条件表达式左侧是布尔条件(如 expired && 遮罩),不是业务内容
-          scanExpr(e.right, depth + 1)
+          scanExpr(e.right, depth + 1, true)
           return
         }
         if (k === ts.SyntaxKind.BarBarToken || k === ts.SyntaxKind.QuestionQuestionToken) {
@@ -964,22 +975,27 @@ function analyzeText(text, file = '') {
     const checkQrImageObjects = (n) => {
       if (
         ts.isPropertyAssignment(n) &&
-        /^qr(?:Image|Img)$/.test(n.name.getText(sf).replace(/['"]/g, '')) &&
         n.initializer &&
         ts.isObjectLiteralExpression(n.initializer)
       ) {
-        let bg = null
-        for (const prop of n.initializer.properties) {
-          if (
-            ts.isPropertyAssignment(prop) &&
-            prop.name.getText(sf).replace(/['"]/g, '') === 'backgroundColor'
-          ) {
-            bg = prop.initializer
-            break
+        const styleName = n.name.getText(sf).replace(/['"]/g, '')
+        if (/^qr(?:Image|Img)$/.test(styleName)) {
+          let bg = null
+          for (const prop of n.initializer.properties) {
+            if (
+              ts.isPropertyAssignment(prop) &&
+              prop.name.getText(sf).replace(/['"]/g, '') === 'backgroundColor'
+            ) {
+              bg = prop.initializer
+              break
+            }
           }
-        }
-        if (!bg || !isWhiteRnColorExpr(bg)) {
-          push('I5', bg || n.initializer, `styles.${n.name.getText(sf)} 缺少恒白底`)
+          if (!bg || !isWhiteRnColorExpr(bg)) {
+            push('I5', bg || n.initializer, `styles.${styleName} 缺少恒白底`)
+          }
+        } else if (/canvas(?:surface|container|wrap|view|box|frame|stage|area)/i.test(styleName)) {
+          const toks = rnStyleTokens(n.initializer)
+          if (toks.length > 0) push('I3', n.initializer, `styles.${styleName} ${toks.join(',')}`)
         }
       }
       ts.forEachChild(n, checkQrImageObjects)
@@ -1268,6 +1284,27 @@ function selfTest() {
       name: 'I5 RN qrImage 样式恒白底不误报',
       text: 'const styles = StyleSheet.create({ qrImage: { width: 180, height: 180, backgroundColor: rnCssLight.surfaceLight } })\nconst A = () => <Image source={x} style={styles.qrImage} />',
       rule: 'I5',
+      want: 0,
+      file: 'apps/mobile-rn/src/screens/Test.tsx',
+    },
+    {
+      name: 'I2 捕获含条件加载/报错状态的画布容器描边',
+      text: 'const A = ({ loading, err }) => <div className="rounded-lg border border-stroke-default bg-muted/40 p-2"><canvas width={200} height={200} />{loading && <span className="text-muted-foreground">加载中</span>}{err && <span role="alert" className="text-destructive">加载失败</span>}</div>',
+      rule: 'I2',
+      want: 1,
+      file: 'apps/web/src/components/Test.tsx',
+    },
+    {
+      name: 'I3 捕获 RN 画布 Surface 样式描边',
+      text: 'const styles = StyleSheet.create({ canvasSurface: { flex: 1, borderRadius: 8, borderWidth: STROKE_WIDTH.base, borderColor: tk.stroke.default } })\nconst A = () => <View style={styles.canvasSurface}><Svg /></View>',
+      rule: 'I3',
+      want: 1,
+      file: 'apps/mobile-rn/src/screens/Test.tsx',
+    },
+    {
+      name: 'I3 RN 画布 Surface 无描边不误报',
+      text: 'const styles = StyleSheet.create({ canvasSurface: { flex: 1, borderRadius: 8, backgroundColor: tk.surface.card } })\nconst A = () => <View style={styles.canvasSurface}><Svg /></View>',
+      rule: 'I3',
       want: 0,
       file: 'apps/mobile-rn/src/screens/Test.tsx',
     },

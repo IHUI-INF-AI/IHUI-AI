@@ -1067,8 +1067,6 @@ function makeStyles(tk: AppTokens) {
       position: 'relative',
       overflow: 'hidden',
       borderRadius: rnRadiusFor.card,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
     hintOverlay: {

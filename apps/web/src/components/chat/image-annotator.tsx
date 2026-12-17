@@ -502,7 +502,7 @@ export function ImageAnnotator({ open, imageUrl, onClose, onApply }: ImageAnnota
           data-testid="image-annotator-surface"
           data-status={status}
           data-annotation-count={shapes.length}
-          className="flex min-h-40 items-center justify-center overflow-auto rounded-lg border border-stroke-default bg-muted/40 p-2"
+          className="flex min-h-40 items-center justify-center overflow-auto rounded-lg bg-muted/40 p-2"
         >
           {status === 'loading' && (
             <span className="flex items-center gap-2 text-body text-muted-foreground">

@@ -988,8 +988,6 @@ const styles = StyleSheet.create({
   },
   thumbDoc: {
     backgroundColor: tokens.surface.muted,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.default,
     alignItems: 'center',
     justifyContent: 'center',
   },
