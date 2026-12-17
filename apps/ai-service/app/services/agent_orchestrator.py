@@ -913,36 +913,6 @@ class AgentOrchestrator:
         finally:
             self._accepting_steer = False
             unregister_task(run_key, task)
-        if (
-            result.status == "failed"
-            and not result.tool_calls
-            and not self._stop_requested
-            and not self._pause_requested
-        ):
-            # 2026-12-17:零工具调用就判失败 ⇒ 还没产生任何工具副作用，自动整轮重试一次。
-            # 与模型层 auto 兜底正交：模型全通道瞬时故障、空输出等都能再救一轮，
-            # 避免单个子智能体偶发失败把整支团队/并行批次带成 failed。
-            logger.warning(
-                "子智能体零工具调用失败，自动整轮重试一次(agent=%s, error=%s)",
-                agent.name,
-                str(result.error or result.error_code or "")[:200],
-            )
-            result = await self._run_agent(
-                agent,
-                user_input,
-                session_id,
-                model_override,
-                progress_callback,
-                chat_mode=chat_mode,
-                permission_mode=permission_mode,
-                tool_allow=tool_allow,
-                tool_deny=tool_deny,
-                resume_messages=None,
-                resume_iteration=0,
-                resume_output="",
-                user_id=user_id,
-                user_role=user_role,
-            )
         if runtime is not None:
             result.definition_id = runtime.id
             result.definition_version = runtime.version
@@ -2991,7 +2961,7 @@ class AgentOrchestrator:
         task = asyncio.current_task()
         register_task(key, task)
         try:
-            return await self._run_agent_impl(
+            result = await self._run_agent_impl(
                 agent,
                 user_input,
                 session_id,
@@ -3007,6 +2977,36 @@ class AgentOrchestrator:
                 user_id=user_id,
                 user_role=user_role,
             )
+            if (
+                result.status == "failed"
+                and not result.tool_calls
+                and not self._stop_requested
+                and not self._pause_requested
+            ):
+                # 2026-12-17:零工具调用就判失败 ⇒ 还没产生任何工具副作用，自动整轮重试一次。
+                # 下沉到统一执行入口后,单派发/并行/团队/辩论/评审/流水线等所有模式一致生效。
+                logger.warning(
+                    "子智能体零工具调用失败，自动整轮重试一次(agent=%s, error=%s)",
+                    getattr(agent, "name", ""),
+                    str(result.error or result.error_code or "")[:200],
+                )
+                result = await self._run_agent_impl(
+                    agent,
+                    user_input,
+                    session_id,
+                    model_override,
+                    progress_callback,
+                    chat_mode=chat_mode,
+                    permission_mode=permission_mode,
+                    tool_allow=tool_allow,
+                    tool_deny=tool_deny,
+                    resume_messages=None,
+                    resume_iteration=0,
+                    resume_output="",
+                    user_id=user_id,
+                    user_role=user_role,
+                )
+            return result
         finally:
             unregister_task(key, task)
 

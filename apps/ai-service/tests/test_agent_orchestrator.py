@@ -231,7 +231,7 @@ class TestInvoke:
                 status="completed",
             )
 
-        monkeypatch.setattr(AgentOrchestrator, "_run_agent", fake_run_agent)
+        monkeypatch.setattr(AgentOrchestrator, "_run_agent_impl", fake_run_agent)
         result = await AgentOrchestrator().invoke(
             agent_name="researcher",
             user_input="再试一次把事办完",
