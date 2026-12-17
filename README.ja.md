@@ -2225,6 +2225,8 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-18**
+- ♻️ リファクタ:描边并档为 11 基础 + 6 状态淡边并去区域容器描边(存量迁移 1/30·30文件) (040d5afc6f)
+- 🐞 修正:水墨山河皮肤不再染 CTA 档（与 Web/小程序同口径）修暗档 CTA 白底白字 + 收编 bg-cta 底上的 brand.foreground 错配 + 回归单测 (080c241c76)
 - 🐞 修正:上下文租约改独立池并设10s持有上限，根治主池被长请求占满 (f20cc55175)
 - 🔧 その他:重封根护栏清单对齐 HEAD guardian-runner(修复合并后哈希不一致) (c306645213)
 - 🐞 修正:AI 输入卡内层 Textarea 去掉默认描边，避免双圈 (5b1287a2e3)

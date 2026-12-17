@@ -134,7 +134,7 @@ export default function AiFeedHealthPage() {
       />
 
       {isError && (
-        <Card className="border-stroke-danger/50">
+        <Card className="border-stroke-danger-soft">
           <CardContent className="flex items-center gap-2 py-4 text-body text-destructive">
             <AlertTriangle className="h-4 w-4" /> 加载统计数据失败，请确认 API 可用后重试。
           </CardContent>
@@ -201,7 +201,7 @@ export default function AiFeedHealthPage() {
 
 function SummaryCard({ label, value, danger }: { label: string; value: number; danger?: boolean }) {
   return (
-    <Card className={danger ? 'border-stroke-danger/60' : undefined}>
+    <Card className={danger ? 'border-stroke-danger-soft' : undefined}>
       <CardContent className="py-3">
         <p className="text-label text-muted-foreground">{label}</p>
         <p className={`mt-1 text-display font-semibold ${danger ? 'text-destructive' : ''}`}>

@@ -19,7 +19,8 @@ import type { EChartsOption } from 'echarts'
 import { fetchApi } from '@/lib/api'
 import { EChart } from '@/components/charts/EChart'
 import { formatNumber } from '@/lib/date-utils'
-import { PageShell, AdminPageTitle } from '@/components/common'
+import { PageShell } from '@/components/common'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 interface BiTrend {
   date: string
@@ -286,7 +287,7 @@ export default function BiDashboardPage() {
       </div>
 
       {error && (
-        <div className="rounded-md border border-stroke-danger/30 bg-destructive/5 p-3 text-body text-destructive">
+        <div className="rounded-md border border-stroke-danger-soft bg-destructive/5 p-3 text-body text-destructive">
           BI 数据加载失败:{(error as Error).message}
         </div>
       )}

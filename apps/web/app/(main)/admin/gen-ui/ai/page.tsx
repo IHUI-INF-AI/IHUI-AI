@@ -64,7 +64,8 @@ import {
 } from '@/gen-ui/spec/store'
 import { webSpecStore } from '@/gen-ui/spec/store-web'
 import { useAuth } from '@/hooks/use-auth'
-import { PageShell, AdminPageTitle } from '@/components/common'
+import { PageShell } from '@/components/common'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 const MagicIcon = semanticIconComponent('aiMagic')
 
 /** AI 页能产出的来源；rollback 只发生在管理台，不在本页 */
@@ -91,7 +92,7 @@ const SAMPLE_REQUIREMENT = [
 ].join('\n')
 
 const AREA_CLASS =
-  'w-full resize-y rounded-md border border-stroke-field bg-transparent p-3 font-mono text-xs leading-relaxed shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'w-full resize-y rounded-md border border-stroke-default bg-transparent p-3 font-mono text-xs leading-relaxed shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
 
 /** 从 spec 的 list 能力反推来源表；只有 gen.<AdminTable>.list 才能回读 gen_table 详情 */
 function generatedTableFromSpec(spec: { list: { capability: string } }): string | null {
@@ -570,17 +571,14 @@ export default function GenUiAiPage() {
         </p>
       </header>
 
-      <section
-        data-testid="gen-ui-ai-existing-panel"
-        className="space-y-2 rounded-lg border border-stroke-field p-4"
-      >
+      <section data-testid="gen-ui-ai-existing-panel" className="space-y-2 rounded-lg p-4">
         <FieldLabel hint={'从 admin_page_spec.<id> 读取，加载后可直接 AI 增量修改'}>
           编辑已有 spec
         </FieldLabel>
         <div className="flex flex-wrap items-center gap-2">
           <input
             id="gen-ui-ai-existing-spec"
-            className="font-[weight:inherit] min-w-48 flex-1 rounded-md border border-stroke-field bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+            className="font-[weight:inherit] min-w-48 flex-1 rounded-md border border-stroke-default bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
             value={existingSpecId}
             onChange={(event) => setExistingSpecId(event.target.value)}
             placeholder="例如 ai.e2e_gen_widget"
@@ -590,7 +588,7 @@ export default function GenUiAiPage() {
             id="gen-ui-ai-load-variant"
             value={loadVariant}
             onChange={(event) => setLoadVariant(event.target.value as 'published' | 'draft')}
-            className="font-[weight:inherit] h-9 rounded-md border border-stroke-field bg-transparent px-2 text-label"
+            className="font-[weight:inherit] h-9 rounded-md border border-stroke-default bg-transparent px-2 text-label"
             aria-label="加载版本"
           >
             <option value="published">已发布</option>
@@ -616,20 +614,20 @@ export default function GenUiAiPage() {
         {loadStatus && (
           <div
             data-testid="gen-ui-ai-load-status"
-            className="rounded-md border border-stroke-selected/30 bg-primary/5 px-2 py-1 text-size-caption text-primary"
+            className="rounded-md border border-stroke-selected-soft bg-primary/5 px-2 py-1 text-size-caption text-primary"
           >
             {loadStatus}
           </div>
         )}
       </section>
 
-      <section className="space-y-2 rounded-lg border border-stroke-field p-4">
+      <section className="space-y-2 rounded-lg p-4">
         <FieldLabel hint="已导入 gen_table 的业务表；读取会把真实列名/类型/非空/注释写进提示词">
           来源表
         </FieldLabel>
         <div className="flex flex-wrap items-center gap-2">
           <input
-            className="font-[weight:inherit] min-w-48 flex-1 rounded-md border border-stroke-field bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+            className="font-[weight:inherit] min-w-48 flex-1 rounded-md border border-stroke-default bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
             value={sourceTable}
             onChange={(event) => {
               setSourceTable(event.target.value)
@@ -666,7 +664,7 @@ export default function GenUiAiPage() {
 
         <FieldLabel hint="可选：字段名与类型，模型据此对齐列 key">表结构提示</FieldLabel>
         <input
-          className="font-[weight:inherit] w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+          className="font-[weight:inherit] w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
           value={tableHint}
           onChange={(event) => setTableHint(event.target.value)}
           spellCheck={false}
@@ -701,7 +699,7 @@ export default function GenUiAiPage() {
           </span>
         </div>
 
-        <details className="rounded-md border border-stroke-field bg-muted/20">
+        <details className="rounded-md border border-stroke-default bg-muted/20">
           <summary className="font-[weight:inherit] cursor-pointer px-3 py-2 text-label text-muted-foreground">
             查看完整提示词（{prompt.length} 字符）
           </summary>
@@ -711,7 +709,7 @@ export default function GenUiAiPage() {
         </details>
       </section>
 
-      <section className="space-y-2 rounded-lg border border-stroke-field p-4">
+      <section className="space-y-2 rounded-lg p-4">
         <FieldLabel hint="整个 JSON、```json 代码块、前后带解释都能解析">模型输出</FieldLabel>
         <Textarea
           className={cn(AREA_CLASS, 'h-56')}
@@ -813,7 +811,7 @@ export default function GenUiAiPage() {
         )}
 
         {pendingDiff && (
-          <div className="space-y-2 rounded-md border border-stroke-warning/40 bg-amber-500/5 p-3">
+          <div className="space-y-2 rounded-md border border-stroke-warning-soft bg-amber-500/5 p-3">
             <p className="flex items-center gap-1 text-label font-medium">
               <AlertCircle className="h-4 w-4 text-amber-600" />
               发布前确认：{summarizeDiff(pendingDiff)}
@@ -865,7 +863,7 @@ export default function GenUiAiPage() {
         )}
 
         {parsed && (
-          <div className="space-y-2 rounded-md border border-stroke-field p-3">
+          <div className="space-y-2 rounded-md p-3">
             <p className="flex items-center gap-1 text-label font-medium">
               {parsed.ok ? (
                 <CheckCircle2 className="h-4 w-4 text-emerald-500" />
@@ -892,10 +890,10 @@ export default function GenUiAiPage() {
                 className={cn(
                   'rounded-md border border-stroke-default px-2 py-1.5 text-size-caption',
                   drift.report.status === 'error'
-                    ? 'border-stroke-danger/40 bg-destructive/10 text-destructive'
+                    ? 'border-stroke-danger-soft bg-destructive/10 text-destructive'
                     : drift.report.status === 'warning' || drift.report.status === 'unavailable'
-                      ? 'border-stroke-warning/40 bg-amber-500/5 text-amber-700'
-                      : 'border-stroke-selected/30 bg-primary/5 text-primary',
+                      ? 'border-stroke-warning-soft bg-amber-500/5 text-amber-700'
+                      : 'border-stroke-selected-soft bg-primary/5 text-primary',
                 )}
               >
                 <span className="font-medium">
@@ -987,7 +985,7 @@ export default function GenUiAiPage() {
         {parsed?.ok && parsed.spec && (
           <div
             data-testid="gen-ui-ai-revision-panel"
-            className="space-y-2 rounded-md border border-stroke-selected/30 bg-primary/5 p-3"
+            className="space-y-2 rounded-md border border-stroke-selected-soft bg-primary/5 p-3"
           >
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <span className="text-label font-medium">AI 增量修改（基于当前通过校验的 spec）</span>

@@ -25,7 +25,7 @@ export function AuthAccountsFilter({
 }: AuthAccountsFilterProps) {
   const t = useTranslations('adminAuthAccounts')
   return (
-    <div className="flex flex-wrap items-end gap-3 rounded-lg border border-stroke-default p-3">
+    <div className="flex flex-wrap items-end gap-3 rounded-lg p-3">
       <div className="space-y-1">
         <Label className="text-label">{t('labelUserUuid')}</Label>
         <Input

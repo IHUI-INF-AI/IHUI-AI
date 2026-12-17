@@ -287,13 +287,13 @@ export default function ExamMarkingPage() {
                 ))}
               </div>
               {aiLoading ? (
-                <div className="flex items-center gap-2 rounded-md border border-stroke-default p-6 text-body text-muted-foreground">
+                <div className="flex items-center gap-2 rounded-md p-6 text-body text-muted-foreground">
                   <Loader2 className="h-4 w-4 animate-spin" />
                   AI 正在逐题批改(题干、答案、分值由系统自动读取)…
                 </div>
               ) : aiError ? (
                 <div className="space-y-3">
-                  <p className="rounded-md border border-stroke-danger/40 bg-destructive/5 p-3 text-body text-destructive">
+                  <p className="rounded-md border border-stroke-danger-soft bg-destructive/5 p-3 text-body text-destructive">
                     AI 批改失败：{aiError}
                   </p>
                   <p className="text-label text-muted-foreground">
@@ -304,7 +304,7 @@ export default function ExamMarkingPage() {
                       {current.answers.map((a, idx) => (
                         <div
                           key={a.questionId}
-                          className="flex items-center justify-between gap-3 rounded-md border border-stroke-default p-2"
+                          className="flex items-center justify-between gap-3 rounded-md p-2"
                         >
                           <span className="text-body">
                             题目 {idx + 1}
@@ -348,10 +348,7 @@ export default function ExamMarkingPage() {
                   ) : null}
                   <div className="max-h-[400px] space-y-3 overflow-y-auto p-1">
                     {aiItems.map((it, idx) => (
-                      <div
-                        key={it.id}
-                        className="space-y-2 rounded-md border border-stroke-default p-3"
-                      >
+                      <div key={it.id} className="space-y-2 rounded-md p-3">
                         <div className="flex items-start justify-between gap-2">
                           <span className="text-body font-medium">
                             题目 {idx + 1}

@@ -110,7 +110,7 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
                   className={cn(
                     'rounded-md border border-stroke-default px-1.5 py-0.5',
                     row?.enabled
-                      ? 'border-stroke-success/30 text-emerald-700'
+                      ? 'border-stroke-success-soft text-emerald-700'
                       : 'border-stroke-default text-muted-foreground',
                   )}
                 >
@@ -240,7 +240,7 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
                               <span className="truncate font-mono">{item.model}</span>
                             )}
                             {item.isRelayPublic && (
-                              <span className="rounded border border-stroke-success/30 px-1 text-emerald-700 dark:text-emerald-400">
+                              <span className="rounded border border-stroke-success-soft px-1 text-emerald-700 dark:text-emerald-400">
                                 公开
                               </span>
                             )}
@@ -250,7 +250,7 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
                               </span>
                             )}
                             {item.configured === false && (
-                              <span className="rounded border border-stroke-warning/30 px-1 text-amber-700 dark:text-amber-400">
+                              <span className="rounded border border-stroke-warning-soft px-1 text-amber-700 dark:text-amber-400">
                                 未登记
                               </span>
                             )}
@@ -356,8 +356,8 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
                         className={cn(
                           'inline-flex rounded-md border border-stroke-default px-1.5 py-0.5 text-size-caption',
                           call.status === 'success'
-                            ? 'border-stroke-success/30 text-emerald-700 dark:text-emerald-400'
-                            : 'border-stroke-danger/30 text-destructive',
+                            ? 'border-stroke-success-soft text-emerald-700 dark:text-emerald-400'
+                            : 'border-stroke-danger-soft text-destructive',
                         )}
                       >
                         {call.status}
@@ -403,7 +403,7 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
 
 function Metric({ label, value, tone }: { label: string; value: string; tone?: string }) {
   return (
-    <div className="rounded-md border border-stroke-default bg-muted/30 px-3 py-2">
+    <div className="rounded-md bg-muted/30 px-3 py-2">
       <div className="text-label text-muted-foreground">{label}</div>
       <div className={cn('mt-1 text-title font-semibold tabular-nums', tone)}>{value}</div>
     </div>
@@ -412,7 +412,7 @@ function Metric({ label, value, tone }: { label: string; value: string; tone?: s
 
 function Empty({ text, action }: { text: string; action?: React.ReactNode }) {
   return (
-    <div className="rounded-md border border-dashed border-stroke-default px-3 py-6 text-center text-label text-muted-foreground">
+    <div className="rounded-md px-3 py-6 text-center text-label text-muted-foreground">
       {text}
       {action ? <div className="mt-2 flex justify-center">{action}</div> : null}
     </div>

@@ -23,8 +23,9 @@ import type { EChartsOption } from 'echarts'
 import { fetchApi } from '@/lib/api'
 import { EChart } from '@/components/charts/EChart'
 import { DOWNLOADS_CONFIG, PLATFORM_META } from '@/config/downloads.config'
-import { PageShell, AdminPageTitle } from '@/components/common'
+import { PageShell } from '@/components/common'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 type PlatformKey =
   'web' | 'desktop' | 'ios' | 'android-apk' | 'mobile' | 'wechat-miniapp' | 'extension' | 'cli'
@@ -290,11 +291,11 @@ export default function DownloadsPage() {
           <Loader2 className="h-5 w-5 animate-spin" />
         </div>
       ) : error ? (
-        <div className="rounded-md border border-stroke-danger/30 bg-destructive/5 p-3 text-body text-destructive">
+        <div className="rounded-md border border-stroke-danger-soft bg-destructive/5 p-3 text-body text-destructive">
           {(error as Error).message}
         </div>
       ) : total === 0 ? (
-        <div className="rounded-md border border-stroke-default bg-muted/30 p-3 text-center text-body text-muted-foreground">
+        <div className="rounded-md bg-muted/30 p-3 text-center text-body text-muted-foreground">
           {t('noData')}
         </div>
       ) : (

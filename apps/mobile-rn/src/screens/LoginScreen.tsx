@@ -1511,7 +1511,7 @@ const styles = StyleSheet.create({
   tokenLoginError: {
     fontSize: rnType.caption.size,
     lineHeight: rnType.caption.lineHeight,
-    color: tokens.danger.deepText,
+    color: tokens.danger.DEFAULT,
   },
 
   tokenLoginBtnText: {

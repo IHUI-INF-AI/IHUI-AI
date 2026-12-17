@@ -35,7 +35,7 @@ export function EduSettingsFilter({
         : 'text-muted-foreground hover:text-foreground',
     )
   return (
-    <div className="flex flex-wrap items-center gap-1 rounded-lg border border-stroke-default bg-muted/30 p-1">
+    <div className="flex flex-wrap items-center gap-1 rounded-lg bg-muted/30 p-1">
       <button onClick={() => setGroup('all')} className={tabCls(group === 'all')}>
         {t('allGroups')}
       </button>
@@ -49,7 +49,7 @@ export function EduSettingsFilter({
           value={groupInput}
           onChange={(e) => setGroupInput(e.target.value)}
           placeholder={t('addGroupPlaceholder')}
-          className="h-7 w-32 rounded-md border border-stroke-field bg-transparent px-2 text-label"
+          className="h-7 w-32 rounded-md border border-stroke-default bg-transparent px-2 text-label"
         />
         <Button size="sm" variant="outline" onClick={onAddGroup}>
           {t('filter')}

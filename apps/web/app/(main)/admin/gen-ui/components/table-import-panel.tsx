@@ -22,7 +22,6 @@ import {
   type GenTableRow,
 } from '../gen-ui-shared'
 import { DataTable } from '@/components/data/DataTable'
-import { LogPager } from '@/components/common'
 
 const TABLE_PAGE_SIZE = 100
 
@@ -195,7 +194,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
   })
 
   return (
-    <div className="space-y-3 rounded-lg border border-dashed border-stroke-field bg-muted/20 p-4">
+    <div className="space-y-3 rounded-lg bg-muted/20 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 text-body font-medium">
           <Table2 className="h-4 w-4" />从 gen_table 导入（生成 gen.&lt;表名&gt; 草稿）
@@ -206,12 +205,12 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
       </div>
 
       {notice && (
-        <div className="font-[weight:inherit] rounded-md border border-stroke-selected/30 bg-primary/10 px-3 py-2 text-label text-primary">
+        <div className="font-[weight:inherit] rounded-md border border-stroke-selected-soft bg-primary/10 px-3 py-2 text-label text-primary">
           {notice}
         </div>
       )}
       {panelError && (
-        <div className="font-[weight:inherit] rounded-md border border-stroke-danger/40 bg-destructive/10 px-3 py-2 text-label text-destructive">
+        <div className="font-[weight:inherit] rounded-md border border-stroke-danger-soft bg-destructive/10 px-3 py-2 text-label text-destructive">
           {panelError}
         </div>
       )}
@@ -224,7 +223,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
             if (event.key === 'Enter') importTable.mutate()
           }}
           placeholder="直接输入业务表名，如 e2e_gen_widget"
-          className="font-[weight:inherit] h-9 w-64 rounded-md border border-stroke-field bg-transparent px-3 text-body"
+          className="font-[weight:inherit] h-9 w-64 rounded-md border border-stroke-default bg-transparent px-3 text-body"
         />
         <Button
           variant="outline"
@@ -255,7 +254,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
             const value = event.target.value
             setImportTableId(value ? Number(value) : null)
           }}
-          className="font-[weight:inherit] h-9 w-full max-w-md rounded-md border border-stroke-field bg-transparent px-3 text-body"
+          className="font-[weight:inherit] h-9 w-full max-w-md rounded-md border border-stroke-default bg-transparent px-3 text-body"
         >
           <option value="">选择一张已导入的表</option>
           {tablesQuery.data.list.map((table) => (
@@ -272,15 +271,29 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
       )}
 
       {tablesQuery.data && tablesQuery.data.total > TABLE_PAGE_SIZE && (
-        <LogPager
-          summary={`共 ${tablesQuery.data.total} 张表，第 ${tablePage} / ${tableTotalPages} 页`}
-          page={tablePage}
-          totalPages={tableTotalPages}
-          onPrev={() => setTablePage((p) => Math.max(1, p - 1))}
-          onNext={() => setTablePage((p) => Math.min(tableTotalPages, p + 1))}
-          prevLabel="上一页"
-          nextLabel="下一页"
-        />
+        <div className="flex flex-wrap items-center justify-between gap-2 text-label text-muted-foreground">
+          <span>
+            共 {tablesQuery.data.total} 张表，第 {tablePage} / {tableTotalPages} 页
+          </span>
+          <div className="flex items-center gap-1">
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={tablePage <= 1}
+              onClick={() => setTablePage((p) => Math.max(1, p - 1))}
+            >
+              上一页
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={tablePage >= tableTotalPages}
+              onClick={() => setTablePage((p) => Math.min(tableTotalPages, p + 1))}
+            >
+              下一页
+            </Button>
+          </div>
+        </div>
       )}
 
       {detailQuery.isFetching && (
@@ -300,7 +313,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
               改完立即保存；表结构本身仍以数据库为准
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-3 rounded-md border border-stroke-field bg-muted/20 px-3 py-2">
+          <div className="flex flex-wrap items-center gap-3 rounded-md bg-muted/20 px-3 py-2">
             <label className="flex items-center gap-2 text-label font-medium">
               <input
                 id="gen-ui-table-readonly"
@@ -319,14 +332,14 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
           {saveReadOnly.isSuccess && saveReadOnly.data && (
             <div
               data-testid="gen-ui-readonly-save-status"
-              className="rounded-md border border-stroke-selected/30 bg-primary/5 px-2 py-1 text-size-caption text-primary"
+              className="rounded-md border border-stroke-selected-soft bg-primary/5 px-2 py-1 text-size-caption text-primary"
             >
               只读保护已{saveReadOnly.data.readOnly ? '开启' : '关闭'}：
               {saveReadOnly.data.tableName}
             </div>
           )}
           {saveReadOnly.isError && (
-            <div className="rounded-md border border-stroke-danger/40 bg-destructive/10 px-2 py-1 text-size-caption text-destructive">
+            <div className="rounded-md border border-stroke-danger-soft bg-destructive/10 px-2 py-1 text-size-caption text-destructive">
               保存只读保护失败：{saveReadOnly.error.message}
             </div>
           )}
@@ -376,7 +389,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
                       value={dictType}
                       disabled={saveColumn.isPending}
                       onChange={(event) => patchColumn(column, { dictType: event.target.value })}
-                      className="font-[weight:inherit] h-8 w-full min-w-[180px] rounded-md border border-stroke-field bg-transparent px-2 text-label"
+                      className="font-[weight:inherit] h-8 w-full min-w-[180px] rounded-md border border-stroke-default bg-transparent px-2 text-label"
                     >
                       <option value="">自动/未设置</option>
                       {dictTypesQuery.data?.map((item) => (
@@ -416,7 +429,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
           {saveColumn.isSuccess && saveColumn.variables && (
             <div
               data-testid="gen-ui-column-save-status"
-              className="rounded-md border border-stroke-selected/30 bg-primary/5 px-2 py-1 text-size-caption text-primary"
+              className="rounded-md border border-stroke-selected-soft bg-primary/5 px-2 py-1 text-size-caption text-primary"
             >
               字段设置已保存：{saveColumn.variables.columnName}（
               {Object.entries(saveColumn.variables.patch)
@@ -426,7 +439,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
             </div>
           )}
           {saveColumn.isError && (
-            <div className="rounded-md border border-stroke-danger/40 bg-destructive/10 px-2 py-1 text-size-caption text-destructive">
+            <div className="rounded-md border border-stroke-danger-soft bg-destructive/10 px-2 py-1 text-size-caption text-destructive">
               保存字段失败：{saveColumn.error.message}
             </div>
           )}
@@ -439,7 +452,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
       )}
 
       {importTableId !== null && (
-        <div className="space-y-2 rounded-md border border-stroke-field bg-background p-3">
+        <div className="space-y-2 rounded-md bg-background p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-label font-medium">最近写入（审计）</span>
             <Button
@@ -447,7 +460,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
               type="button"
               onClick={() => void auditQuery.refetch()}
               disabled={auditQuery.isFetching}
-              className="inline-flex items-center gap-1 rounded-md border border-stroke-field px-2 py-1 text-size-caption text-muted-foreground hover:text-foreground disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-md border border-stroke-default px-2 py-1 text-size-caption text-muted-foreground hover:text-foreground disabled:opacity-50"
             >
               <RefreshCw className={cn('h-3 w-3', auditQuery.isFetching && 'animate-spin')} />
               刷新
@@ -573,8 +586,8 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
                 className={cn(
                   'rounded-md border border-stroke-default px-2 py-1',
                   generatedCheck.ok
-                    ? 'border-stroke-selected/30 bg-primary/5 text-primary'
-                    : 'border-stroke-danger/40 bg-destructive/10 text-destructive',
+                    ? 'border-stroke-selected-soft bg-primary/5 text-primary'
+                    : 'border-stroke-danger-soft bg-destructive/10 text-destructive',
                 )}
               >
                 校验{generatedCheck.ok ? '通过' : '未通过'} · 错误 {generatedCheck.errors.length}
@@ -595,7 +608,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
             </Button>
           </div>
         ) : (
-          <div className="font-[weight:inherit] rounded-md border border-stroke-danger/40 bg-destructive/10 px-2 py-1 text-label text-destructive">
+          <div className="font-[weight:inherit] rounded-md border border-stroke-danger-soft bg-destructive/10 px-2 py-1 text-label text-destructive">
             生成失败：{generated.error}
           </div>
         ))}

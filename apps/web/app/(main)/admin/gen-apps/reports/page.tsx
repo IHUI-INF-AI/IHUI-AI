@@ -1,4 +1,3 @@
-import { AdminPageTitle } from '@/components/common'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
@@ -12,6 +11,7 @@ import { toast } from 'sonner'
 
 import { fetchApi } from '@/lib/api'
 import { Button, SelectableChip } from '@ihui/ui-react'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { useConfirm } from '@/hooks/use-confirm'
 
@@ -233,11 +233,11 @@ export default function GenAppReportsPage() {
       ) : null}
 
       {isLoading ? (
-        <div className="font-[weight:inherit] rounded-xl border border-stroke-default bg-white p-8 text-body text-slate-500">
+        <div className="font-[weight:inherit] rounded-xl bg-white p-8 text-body text-slate-500">
           加载中…
         </div>
       ) : (data?.items.length ?? 0) === 0 ? (
-        <div className="rounded-xl border border-dashed border-stroke-strong bg-white p-10 text-center">
+        <div className="rounded-xl bg-white p-10 text-center">
           <AlertTriangle className="mx-auto h-8 w-8 text-slate-300" />
           <p className="font-[weight:inherit] mt-3 text-body text-slate-500">
             当前没有{status === 'pending' ? '待处置' : ''}举报。

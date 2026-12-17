@@ -13,11 +13,11 @@ import type { AiModelGovernance, GovernanceIssue } from './types'
 const SEVERITY_STYLE: Record<GovernanceIssue['severity'], { chip: string; icon: React.ReactNode }> =
   {
     critical: {
-      chip: 'border-stroke-danger/30 bg-destructive/10 text-destructive',
+      chip: 'border-stroke-danger-soft bg-destructive/10 text-destructive',
       icon: <TriangleAlert className="h-3.5 w-3.5" />,
     },
     warning: {
-      chip: 'border-stroke-warning/30 bg-amber-500/10 text-amber-700 dark:text-amber-400',
+      chip: 'border-stroke-warning-soft bg-amber-500/10 text-amber-700 dark:text-amber-400',
       icon: <TriangleAlert className="h-3.5 w-3.5" />,
     },
     info: {
@@ -45,8 +45,8 @@ export function AiModelHealth({ governance }: { governance: AiModelGovernance })
             className={cn(
               'inline-flex items-center gap-1 rounded-md border border-stroke-default px-2 py-0.5 text-size-caption',
               actionable.length > 0
-                ? 'border-stroke-warning/30 bg-amber-500/10 text-amber-700 dark:text-amber-400'
-                : 'border-stroke-success/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+                ? 'border-stroke-warning-soft bg-amber-500/10 text-amber-700 dark:text-amber-400'
+                : 'border-stroke-success-soft bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
             )}
           >
             {actionable.length > 0 ? (

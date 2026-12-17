@@ -88,7 +88,7 @@ export function CertTemplateDialog({
                   {t('placeholderBackgroundImage')}
                 </div>
               )}
-              <div className="space-y-1 rounded-md border border-stroke-default p-3 text-body">
+              <div className="space-y-1 rounded-md p-3 text-body">
                 <div className="text-base font-semibold">{form.name || t('labelName')}</div>
                 {form.description && (
                   <div className="text-muted-foreground">{form.description}</div>

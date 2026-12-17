@@ -27,7 +27,8 @@ import {
 } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { PageShell, AdminPageTitle } from '@/components/common'
+import { PageShell } from '@/components/common'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 import { DataTable, type Column } from '@/components/data/DataTable'
 
 type DriftStatus = 'ok' | 'warning' | 'error' | 'unavailable'
@@ -232,7 +233,7 @@ export default function GenUiDriftPage() {
           type="button"
           onClick={() => void patrolQuery.refetch()}
           disabled={patrolQuery.isFetching}
-          className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-stroke-field px-3 py-1.5 text-body text-muted-foreground hover:bg-muted disabled:opacity-50"
+          className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-stroke-default px-3 py-1.5 text-body text-muted-foreground hover:bg-muted disabled:opacity-50"
         >
           {patrolQuery.isFetching ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -251,7 +252,7 @@ export default function GenUiDriftPage() {
             ? 'border-stroke-danger'
             : last?.warningCount
               ? 'border-stroke-warning'
-              : 'border-stroke-field',
+              : 'border-stroke-default',
         )}
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -261,7 +262,7 @@ export default function GenUiDriftPage() {
                 <Clock className="h-4 w-4 text-muted-foreground" />
                 自动巡检
               </h2>
-              <span className="inline-flex rounded-md border border-stroke-field bg-muted px-2 py-0.5 text-caption text-muted-foreground">
+              <span className="inline-flex rounded-md border border-stroke-default bg-muted px-2 py-0.5 text-caption text-muted-foreground">
                 {patrolQuery.isLoading
                   ? '读取中'
                   : patrol?.enabled
@@ -279,7 +280,7 @@ export default function GenUiDriftPage() {
             data-testid="gen-ui-drift-patrol-run"
             onClick={() => runPatrol.mutate()}
             disabled={runPatrol.isPending}
-            className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-stroke-field px-3 py-1.5 text-body text-muted-foreground hover:bg-muted disabled:opacity-50"
+            className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-stroke-default px-3 py-1.5 text-body text-muted-foreground hover:bg-muted disabled:opacity-50"
           >
             {runPatrol.isPending ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -383,14 +384,14 @@ export default function GenUiDriftPage() {
       {last?.items.length ? (
         <>
           <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-lg border border-stroke-field bg-shell-panel p-4">
+            <div className="rounded-lg bg-shell-panel p-4">
               <div className="font-[weight:inherit] flex items-center gap-2 text-label text-muted-foreground">
                 <Database className="h-3.5 w-3.5" />
                 已发布页面
               </div>
               <p className="mt-2 text-display font-semibold">{last.databasePages}</p>
             </div>
-            <div className="rounded-lg border border-stroke-field bg-shell-panel p-4">
+            <div className="rounded-lg bg-shell-panel p-4">
               <div className="font-[weight:inherit] flex items-center gap-2 text-label text-muted-foreground">
                 <Table2 className="h-3.5 w-3.5" />
                 适用页面
@@ -411,7 +412,7 @@ export default function GenUiDriftPage() {
                   ? 'border-stroke-danger bg-red-50'
                   : last.warningCount
                     ? 'border-stroke-warning bg-amber-50'
-                    : 'border-stroke-field bg-shell-panel',
+                    : 'border-stroke-default bg-shell-panel',
               )}
             >
               <div
@@ -442,7 +443,7 @@ export default function GenUiDriftPage() {
             </div>
           </section>
 
-          <section className="rounded-lg border border-stroke-field bg-shell-panel">
+          <section className="rounded-lg border border-stroke-default bg-shell-panel">
             <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
               <div>
                 <h2 className="section-title-sm">页面明细</h2>
@@ -472,7 +473,7 @@ export default function GenUiDriftPage() {
       ) : (
         !patrolQuery.isLoading &&
         !patrolQuery.isError && (
-          <div className="font-[weight:inherit] rounded-lg border border-stroke-field bg-shell-panel px-4 py-8 text-body text-muted-foreground">
+          <div className="font-[weight:inherit] rounded-lg bg-shell-panel px-4 py-8 text-body text-muted-foreground">
             还没有可展示的巡检结果。已发布页面里没有{' '}
             <code className="font-mono">gen.&lt;table&gt;.list</code> 形态的 spec，或尚未运行巡检。
           </div>

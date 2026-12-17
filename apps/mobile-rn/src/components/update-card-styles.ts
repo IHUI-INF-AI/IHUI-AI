@@ -45,16 +45,6 @@ export const UPDATE_CARD_STYLES = StyleSheet.create({
     gap: rnSpacing.sm,
     marginTop: UPDATE_PROMPT.mobile.titleGap,
   },
-  actionSlot: {
-    height: UPDATE_PROMPT.action.height,
-    borderRadius: UPDATE_PROMPT.action.radius,
-    paddingHorizontal: UPDATE_PROMPT.action.paddingX,
-  },
-  laterSlot: {
-    height: UPDATE_PROMPT.later.height,
-    borderRadius: UPDATE_PROMPT.later.radius,
-    paddingHorizontal: UPDATE_PROMPT.later.paddingX,
-  },
   actionsRow: {
     flexDirection: 'row',
     alignItems: 'center',

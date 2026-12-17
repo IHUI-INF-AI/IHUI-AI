@@ -147,7 +147,7 @@ export default function AdminCommentsPage() {
       {loadFailed && (
         <div
           role="alert"
-          className="rounded-md border border-stroke-danger/30 bg-red-50 px-3 py-2 text-label text-red-700 dark:bg-red-950/30 dark:text-red-400"
+          className="rounded-md border border-stroke-danger-soft bg-red-50 px-3 py-2 text-label text-red-700 dark:bg-red-950/30 dark:text-red-400"
         >
           {t('loadFailed')}
         </div>

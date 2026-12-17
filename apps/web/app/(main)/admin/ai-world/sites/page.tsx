@@ -136,10 +136,7 @@ export default function AdminAiWorldSitesPage() {
             <CardContent>
               <div className="grid grid-cols-1 gap-2 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">
                 {categories.map((cat) => (
-                  <div
-                    key={cat.id}
-                    className="flex items-center gap-2 rounded-lg border border-stroke-default bg-muted/30 p-3"
-                  >
+                  <div key={cat.id} className="flex items-center gap-2 rounded-lg bg-muted/30 p-3">
                     <span className="flex h-8 w-8 items-center justify-center rounded-md bg-primary/10 text-label font-medium text-primary">
                       {isIconKey(cat.icon) ? t(ICON_LABEL_KEY[cat.icon]) : cat.icon}
                     </span>

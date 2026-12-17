@@ -171,14 +171,7 @@ import {
   resendTargetText,
   conversationMetaLedger,
 } from '@ihui/shared/chat'
-import {
-  Button,
-  CloseButton,
-  badgeBox,
-  badgeTextStyle,
-  cardSurface,
-  cardSurfaceRaised,
-} from '@ihui/ui-native'
+import { Button, CloseButton, badgeBox, badgeTextStyle, cardSurface } from '@ihui/ui-native'
 import type { ModelConfigType } from '@ihui/ui-native'
 import {
   ChatScreen as SharedChatScreen,
@@ -250,7 +243,6 @@ import { changedModelConfigKeys, resolveModelConfig } from '../lib/model-config'
 import { MATERIAL_DETAIL_FIELDS } from '../lib/material-detail-fields'
 import { useModelConfigStore } from '../stores/model-config-store'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
-import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import ModelPickerList, { type ModelListItem } from '../components/ModelPickerList'
 import type { AgentListItem } from '../components/AgentList'
 import { BottomPops, appAlert } from '../components/BottomPops'
@@ -314,9 +306,7 @@ import {
   rnSpacing,
   rnType,
   FONT_WEIGHTS,
-  RN_FONT_FAMILIES,
   rnRadiusFor,
-  rnRadius,
 } from '@ihui/design-tokens'
 import { ELEVATION_STEPS } from '@ihui/design-tokens'
 import type { ChatModelType, OnToast } from '@ihui/types'
@@ -3312,7 +3302,7 @@ export function ChatScreen() {
                 style={styles.materialCardClose}
                 accessibilityLabel={t('chat.matDeleteA11y')}
               >
-                <X size={ICON_SIZES.xs} color={tokens.text.secondary} />
+                <X size={ICON_SIZES.md} color={tokens.text.secondary} />
               </Button>
               <Text style={styles.materialCardTitle} numberOfLines={1}>
                 {card.title}
@@ -3345,7 +3335,7 @@ export function ChatScreen() {
                 style={styles.imgsListClose}
                 accessibilityLabel={t('chat.imageDelete')}
               >
-                <X size={ICON_SIZES.xs} color={tokens.surface.light} />
+                <X size={ICON_SIZES.md} color={tokens.surface.light} />
               </Button>
             </View>
           ))}
@@ -4025,7 +4015,7 @@ export function ChatScreen() {
                 onPress={() => setChatSearchVisible(true)}
                 accessibilityLabel={t('chat.searchMessages')}
               >
-                <Search size={NAVBAR_ACTION_GLYPH_PX} color={tokens.text.medium} />
+                <Search size={ICON_SIZES['4xl']} color={tokens.text.medium} />
               </Button>
               <Button
                 variant="icon-muted"
@@ -4034,7 +4024,7 @@ export function ChatScreen() {
                 onPress={() => setDrawerVisible(true)}
                 accessibilityLabel={t('chat.topBarMenu')}
               >
-                <PanelLeftRounded size={NAVBAR_ACTION_GLYPH_PX} color={tokens.text.medium} />
+                <PanelLeftRounded size={ICON_SIZES['4xl']} color={tokens.text.medium} />
               </Button>
               <Button
                 variant="icon-muted"
@@ -4043,7 +4033,7 @@ export function ChatScreen() {
                 onPress={showAgentList}
                 accessibilityLabel={t('chat.topBarAgent')}
               >
-                <Bot size={NAVBAR_ACTION_GLYPH_PX} color={tokens.text.medium} />
+                <Bot size={ICON_SIZES['4xl']} color={tokens.text.medium} />
               </Button>
               {/* 2026-12-16 真机 v382:「我的」按钮(Share2→goToMyPage)从顶栏撤掉 —— 5 枚 20dp 图标
                   (间隔 16dp=164dp 宽)在 360dp 屏上从屏心 180dp 起排,把绝对居中的「智汇AI」标题压住。
@@ -4055,7 +4045,7 @@ export function ChatScreen() {
                 onPress={showQrCode}
                 accessibilityLabel={t('chat.topBarCommunity')}
               >
-                <QrCode size={NAVBAR_ACTION_GLYPH_PX} color={tokens.text.medium} />
+                <QrCode size={ICON_SIZES['4xl']} color={tokens.text.medium} />
               </Button>
             </View>
           }
@@ -4804,7 +4794,7 @@ export function ChatScreen() {
             accessibilityLabel={t('chat.menuAnnotateImage')}
           >
             {/* D124:图片标注编辑器入口(与关闭钮同一行,左移一个按钮位) */}
-            <PenLine size={ICON_SIZES.xl} color={tokens.text.primary} />
+            <PenLine size={ICON_SIZES.md} color={tokens.text.primary} />
           </Button>
         </View>
       </AppModal>
@@ -4875,11 +4865,6 @@ const getConversationMetaVersion = (): number => conversationMetaLedger.version(
 
 // ── 样式(StyleSheet + tokens,禁用 rounded-full / 禁用分割线,compact 紧凑) ──
 
-// 代码块恒用暗底(gray[800]/gray[700]),不随明暗主题翻面 —— 仿 IDE 暗色代码块的固定观感。
-// 语言标签取固定语法高亮蓝(VSCode 默认),压暗底对比度 ≥4.5:1。收为命名常量避免散写 hex。
-// color-literal-exempt: IDE 暗色代码块的固定语法高亮蓝,不随明暗主题翻面(压暗底对比度 ≥4.5:1)
-const CODE_BLOCK_LANG_COLOR = '#9cdcfe'
-
 const styles = StyleSheet.create({
   root: {
     flex: 1,
@@ -4899,46 +4884,8 @@ const styles = StyleSheet.create({
     gap: rnSpacing.md,
   },
   // ── 对话页顶部「查看卡片」折叠区(对齐 Uniapp ai_index2.vue tishi_block) ──
-  tishiBlock: {
-    marginBottom: rnSpacing.sm,
-  },
-  tishiBtnText: {
-    fontSize: rnType.badge.size,
-    lineHeight: rnType.badge.lineHeight,
-    color: tokens.text.secondary,
-  },
-  tishiCardWrap: {
-    borderRadius: rnRadiusFor.popover,
-    overflow: 'hidden',
-  },
   // ── 上下文自动压缩提示条(chatAlert.compaction.*) ──
-  compactionBanner: {
-    marginBottom: rnSpacing.sm,
-    padding: rnSpacing['xs-loose'],
-    borderRadius: rnRadiusFor.popover,
-    backgroundColor: tokens.surface.card,
-  },
-  compactionTitle: {
-    fontSize: rnType.badge.size,
-    lineHeight: rnType.badge.lineHeight,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.text.primary,
-    marginBottom: rnSpacing['2xs'],
-  },
-  compactionMessage: {
-    fontSize: rnType.badge.size,
-    color: tokens.text.secondary,
-  },
   // ── D135 执行/交互帧最小可视态 ──
-  execRows: {
-    marginTop: rnSpacing.xs,
-    gap: rnSpacing['2xs'],
-  },
-  execRowText: {
-    fontSize: rnType.badge.size,
-    lineHeight: rnType.badge.lineHeight,
-    color: tokens.text.medium,
-  },
   interactionCard: {
     ...cardSurface(tokens),
     marginBottom: rnSpacing.sm,
@@ -5056,207 +5003,12 @@ const styles = StyleSheet.create({
     color: tokens.text.medium,
     marginLeft: 'auto',
   },
-  interactionRow: {
-    gap: rnSpacing['2xs'],
-  },
-  interactionTitle: {
-    fontSize: rnType.badge.size,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.text.primary,
-  },
   // ── 消息列表 ──
-  msgRow: {
-    marginVertical: rnSpacing['sm-loose'],
-    flexDirection: 'row',
-  },
-  msgRowUser: {
-    justifyContent: 'flex-end',
-  },
-  msgRowAi: {
-    justifyContent: 'flex-start',
-  },
-  msgContent: {
-    flexDirection: 'column',
-  },
-  msgActions: {
-    flexDirection: 'row',
-    gap: rnSpacing.sm,
-    marginTop: rnSpacing.xs,
-    paddingLeft: rnSpacing.md,
-  },
-  msgActionBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: rnSpacing.xs,
-  },
-  msgActionText: {
-    fontSize: rnType.label.size,
-    lineHeight: rnType.label.lineHeight,
-    color: tokens.text.secondary,
-  },
-  msgBubble: {
-    maxWidth: '78%',
-    paddingHorizontal: rnSpacing['md-loose'],
-    paddingVertical: rnSpacing['sm-loose'],
-    borderRadius: rnRadius['2xl'],
-  },
-  msgBubbleUser: {
-    backgroundColor: tokens.brand.cta,
-  },
-  msgBubbleAi: {
-    backgroundColor: tokens.surface.card,
-  },
   // 失败轮错误卡片(与 web D22 / miniapp 同形态:警示头 + 正文 + 重试出口)
-  msgErrorCard: {
-    width: '100%',
-    borderRadius: rnRadiusFor.card,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.danger,
-    backgroundColor: tokens.error.bg,
-    overflow: 'hidden',
-  },
-  msgErrorHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: rnSpacing['xs-loose'],
-    paddingHorizontal: rnSpacing.md,
-    paddingVertical: rnSpacing.sm,
-    backgroundColor: tokens.danger.light,
-  },
-  msgErrorTitle: {
-    fontSize: rnType.label.size,
-    fontWeight: FONT_WEIGHTS.medium,
-    color: tokens.error.onBg,
-  },
-  msgErrorBody: {
-    paddingHorizontal: rnSpacing.md,
-    paddingVertical: rnSpacing.sm,
-    fontSize: rnType.body.size,
-    lineHeight: rnType.body.lineHeight,
-    color: tokens.error.onBg,
-  },
-  msgErrorRetry: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: rnSpacing.xs,
-    alignSelf: 'flex-start',
-    marginHorizontal: rnSpacing.sm,
-    marginBottom: rnSpacing.sm,
-    paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing.xs,
-  },
-  msgErrorRetryText: {
-    fontSize: rnType.label.size,
-    color: tokens.error.onBg,
-  },
-  msgText: {
-    fontSize: rnType.strong.size,
-    lineHeight: rnType.body.lineHeight,
-  },
-  msgTextUser: {
-    color: tokens.brand.ctaForeground,
-  },
-  msgTextAi: {
-    color: tokens.text.primary,
-  },
   // ── 消息富内容:图片(点击全屏预览) ──
-  msgImageWrap: {
-    marginVertical: rnSpacing.xs,
-    borderRadius: rnRadiusFor.card,
-    overflow: 'hidden',
-    alignSelf: 'flex-start',
-    maxWidth: 220,
-  },
-  msgImage: {
-    width: 180,
-    height: 140,
-    backgroundColor: tokens.surface.muted,
-  },
   // ── 消息富内容:代码块(展开/收起 + 复制,对齐 ai_index2 code-block) ──
-  codeBlock: {
-    marginVertical: rnSpacing['xs-loose'],
-    borderRadius: rnRadiusFor.card,
-    backgroundColor: tokens.gray[800],
-    overflow: 'hidden',
-  },
-  codeBlockHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: rnSpacing['sm-loose'],
-    paddingVertical: rnSpacing['xs-loose'],
-    backgroundColor: tokens.gray[700],
-  },
-  codeBlockLang: {
-    fontSize: rnType.caption.size,
-    lineHeight: rnType.caption.lineHeight,
-    // 代码块恒用暗底(gray[800]/gray[700],不随主题翻面),语言标签取固定语法高亮蓝。
-    // 原为内联散写 hex,现收敛为语义常量(全仓唯一一处,见文件顶部 CODE_BLOCK_* 区)。
-    color: CODE_BLOCK_LANG_COLOR,
-    fontWeight: FONT_WEIGHTS.semibold,
-    flexShrink: 1,
-    marginRight: rnSpacing.sm,
-  },
-  codeBlockActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: rnSpacing.md,
-  },
-  codeBlockBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: rnSpacing.xs,
-    paddingVertical: rnSpacing['2xs'],
-  },
-  codeBlockBtnText: {
-    fontSize: rnType.caption.size,
-    color: tokens.gray['200'],
-  },
-  codeBlockContent: {
-    padding: rnSpacing['sm-loose'],
-    fontSize: rnType.label.size,
-    lineHeight: rnType.label.lineHeight,
-    color: tokens.gray['200'],
-    fontFamily: Platform.select({
-      ios: RN_FONT_FAMILIES.monoIos,
-      android: RN_FONT_FAMILIES.mono,
-      default: RN_FONT_FAMILIES.mono,
-    }),
-  },
   // ── 消息富内容:思考过程(推理 reasoning,对齐 ai_index2 thinking-process) ──
   // 用浅灰/中性色区分代码块(深色底):思考过程是半成品,别和最终代码混淆
-  thinkingBlock: {
-    marginBottom: rnSpacing['xs-loose'],
-    borderRadius: rnRadiusFor.card,
-    backgroundColor: tokens.surface.muted,
-    overflow: 'hidden',
-  },
-  thinkingHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: rnSpacing['sm-loose'],
-    paddingVertical: rnSpacing.sm,
-  },
-  thinkingTitle: {
-    fontSize: rnType.label.size,
-    lineHeight: rnType.label.lineHeight,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.text.secondary,
-    flexShrink: 1,
-  },
-  thinkingToggle: {
-    fontSize: rnType.caption.size,
-    color: tokens.text.medium,
-    marginLeft: rnSpacing.sm,
-  },
-  thinkingContent: {
-    paddingHorizontal: rnSpacing['sm-loose'],
-    paddingBottom: rnSpacing['sm-loose'],
-    fontSize: rnType.label.size,
-    lineHeight: rnType.label.lineHeight,
-    color: tokens.text.secondary,
-  },
   // ── 消息图片全屏预览 ──
   imagePreviewOverlay: {
     flex: 1,
@@ -5302,7 +5054,7 @@ const styles = StyleSheet.create({
     gap: rnSpacing.sm,
   },
   materialCard: {
-    ...cardSurfaceRaised(tokens, 'subtle'),
+    ...cardSurface(tokens),
     width: 120,
     height: 56,
     paddingHorizontal: rnSpacing.sm,
@@ -5368,10 +5120,6 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.medium,
   },
   // ── 功能开关组(ToggleButtonGroup 容器) ──
-  toggleGroupWrap: {
-    paddingHorizontal: rnSpacing.md,
-    paddingVertical: rnSpacing['2xs'],
-  },
   // ── 二维码弹窗 ──
   modalMask: {
     flex: 1,
@@ -5512,33 +5260,7 @@ const styles = StyleSheet.create({
     marginTop: rnSpacing.sm,
   },
   // ── P1.1 转语音 Modal ──
-  ttsLoadingWrap: {
-    paddingVertical: rnSpacing['3xl'],
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ttsLoadingText: {
-    fontSize: rnType.body.size,
-    lineHeight: rnType.body.lineHeight,
-    color: tokens.text.secondary,
-  },
-  ttsOptions: {
-    paddingVertical: rnSpacing.sm,
-    gap: rnSpacing.xs,
-  },
   // 守门 131 改型:ttsOptionBtn 的 marginHorizontal 搬到外层槽位档,可视盒原样留内层。
-  ttsOptionBtnSlot: {
-    marginHorizontal: rnSpacing.lg,
-  },
-  ttsOptionText: {
-    fontSize: rnType.strong.size,
-    lineHeight: rnType.strong.lineHeight,
-    color: tokens.text.primary,
-  },
-  ttsCancelBtn: {
-    marginTop: rnSpacing.md,
-    marginBottom: rnSpacing.lg,
-  },
   // ── P1.4 网页链接输入 Modal ──
   urlInputBody: {
     padding: rnSpacing.lg,

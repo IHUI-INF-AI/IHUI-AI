@@ -58,7 +58,7 @@ export function GradesDialog({
         ) : (
           <div className="space-y-3">
             {subjectiveQs.map((q, idx) => (
-              <div key={q.id} className="rounded-md border border-stroke-default p-3">
+              <div key={q.id} className="rounded-md p-3">
                 <div className="text-label text-muted-foreground">
                   {t('subjectiveInfo', { index: idx + 1, score: Number(q.score) })}
                 </div>

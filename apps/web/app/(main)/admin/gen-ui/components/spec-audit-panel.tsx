@@ -72,10 +72,7 @@ export function SpecAuditPanel({
   const integrity = audit?.integrity
 
   return (
-    <div
-      data-testid="gen-ui-audit-panel"
-      className="space-y-2 rounded-xl border border-stroke-field p-3"
-    >
+    <div data-testid="gen-ui-audit-panel" className="space-y-2 rounded-xl p-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <span className="text-label font-medium">
           变更审计
@@ -88,13 +85,13 @@ export function SpecAuditPanel({
             value={filter}
             onChange={(event) => onFilterChange(event.target.value)}
             placeholder="筛选操作者/动作/指令"
-            className="w-40 rounded-md border border-stroke-field bg-background px-2 py-1 text-size-caption outline-none focus:border-stroke-focus"
+            className="w-40 rounded-md border border-stroke-default bg-background px-2 py-1 text-size-caption outline-none focus:border-stroke-focus"
           />
           <Button
             variant="outline"
             type="button"
             data-testid="gen-ui-audit-export"
-            className="rounded-md border border-stroke-field px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted disabled:opacity-50"
+            className="rounded-md border border-stroke-default px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted disabled:opacity-50"
             disabled={!audit}
             onClick={onExport}
           >
@@ -104,12 +101,12 @@ export function SpecAuditPanel({
             variant="outline"
             type="button"
             data-testid="gen-ui-audit-export-all"
-            className="rounded-md border border-stroke-field px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted"
+            className="rounded-md border border-stroke-default px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted"
             onClick={onExportAll}
           >
             导出全部
           </Button>
-          <label className="cursor-pointer rounded border border-stroke-field px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted">
+          <label className="cursor-pointer rounded border border-stroke-default px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted">
             <input
               data-testid="gen-ui-audit-verify-import"
               type="file"
@@ -128,7 +125,7 @@ export function SpecAuditPanel({
             href="/gen-ui-audit-verify"
             target="_blank"
             rel="noreferrer"
-            className="rounded border border-stroke-field px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted"
+            className="rounded border border-stroke-default px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted"
           >
             公开验签页
           </a>
@@ -203,7 +200,7 @@ export function SpecAuditPanel({
               <li
                 key={event.version}
                 data-testid={`gen-ui-audit-entry-${event.version}`}
-                className="rounded-md border border-stroke-field px-2 py-1.5 text-size-caption"
+                className="rounded-md border border-stroke-default px-2 py-1.5 text-size-caption"
               >
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span className="font-mono text-muted-foreground">#{event.version}</span>

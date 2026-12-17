@@ -59,9 +59,7 @@ export function DictTable({
 
   if (list.length === 0) {
     return (
-      <div className="rounded-lg border border-stroke-default border-dashed py-8 text-center text-muted-foreground">
-        {t('dict.noData')}
-      </div>
+      <div className="rounded-lg py-8 text-center text-muted-foreground">{t('dict.noData')}</div>
     )
   }
 

@@ -174,17 +174,17 @@ export function AiModelsTable({
               if (meta.duplicateName)
                 badges.push({
                   text: '重名配置',
-                  tone: 'border-stroke-warning/30 text-amber-700 dark:text-amber-400',
+                  tone: 'border-stroke-warning-soft text-amber-700 dark:text-amber-400',
                 })
               if (meta.aliasConflictModels.length > 0)
                 badges.push({
                   text: `别名冲突 ${meta.aliasConflictModels.length}`,
-                  tone: 'border-stroke-danger/30 text-destructive',
+                  tone: 'border-stroke-danger-soft text-destructive',
                 })
               if (meta.publicModelCount > 0 && !item.enabled)
                 badges.push({
                   text: '公开但停用',
-                  tone: 'border-stroke-danger/30 text-destructive',
+                  tone: 'border-stroke-danger-soft text-destructive',
                 })
               if (
                 meta.publicModelCount > 0 &&
@@ -193,7 +193,7 @@ export function AiModelsTable({
               )
                 badges.push({
                   text: '无运营号',
-                  tone: 'border-stroke-danger/30 text-destructive',
+                  tone: 'border-stroke-danger-soft text-destructive',
                 })
               if (badges.length === 0) return null
               return (

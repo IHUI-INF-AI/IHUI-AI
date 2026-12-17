@@ -162,7 +162,7 @@ export function DeveloperKeyDialog({
           <div className="space-y-2">
             <Label>{t('developer.permissionLabel')}</Label>
             <p className="text-label text-muted-foreground">{t('developer.permissionHint')}</p>
-            <div className="grid grid-cols-2 gap-3 rounded-md border border-stroke-default p-3">
+            <div className="grid grid-cols-2 gap-3 rounded-md p-3">
               {API_KEY_PERMISSIONS.map((perm) => (
                 <label key={perm} className="flex cursor-pointer items-center gap-2 text-body">
                   <Checkbox

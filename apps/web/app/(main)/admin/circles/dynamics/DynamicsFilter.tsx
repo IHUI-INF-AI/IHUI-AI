@@ -37,7 +37,7 @@ export function DynamicsFilter({ filter, onFilterChange, onSearch, onReset }: Pr
         </AdminPageTitle>
         <p className="page-subtitle">{t('subtitle')}</p>
       </div>
-      <div className="flex flex-wrap items-end gap-3 rounded-lg border border-stroke-default p-3">
+      <div className="flex flex-wrap items-end gap-3 rounded-lg p-3">
         <div className="space-y-1.5">
           <Label className="text-label">{t('keywordLabel')}</Label>
           <Input

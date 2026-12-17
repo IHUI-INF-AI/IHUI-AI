@@ -186,7 +186,7 @@ export function ExamineChatDialog({ open, target, onClose }: ExamineChatDialogPr
               </Button>
             </div>
           </div>
-          <div className="flex flex-col border border-stroke-default rounded-lg p-3 space-y-3 overflow-y-auto">
+          <div className="flex flex-col rounded-lg p-3 space-y-3 overflow-y-auto">
             <div className="space-y-1 text-body">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">{t('fieldAgentId')}</span>

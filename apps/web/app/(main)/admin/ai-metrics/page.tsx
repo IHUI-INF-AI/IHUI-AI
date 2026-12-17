@@ -16,7 +16,8 @@ import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
 import { formatNumber as fmtNum } from '@/lib/date-utils'
 import { fimRowKey, fimScene } from './fim-metrics'
-import { AdminPageTitle, AdminPageContainer } from '@/components/common'
+import { AdminPageContainer } from '@/components/common/AdminPageContainer'
+import { AdminPageTitle } from '@/components/common'
 
 interface SseMetrics {
   timeouts: number
@@ -67,7 +68,7 @@ interface MetricItem {
 
 function MetricCell({ label, value, danger }: MetricItem) {
   return (
-    <div className="rounded-md border border-stroke-default p-3">
+    <div className="rounded-md p-3">
       <p className="text-label text-muted-foreground">{label}</p>
       <p className={cn('mt-1 text-heading font-semibold tabular-nums', danger && 'text-red-600')}>
         {value}
@@ -227,7 +228,7 @@ export default function AiMetricsPage() {
         </div>
         <Link
           href="/admin/ai-cost"
-          className="inline-flex h-9 items-center gap-1.5 rounded-md border border-stroke-field bg-transparent px-3 text-body shadow-elevation-sm hover:bg-muted/50"
+          className="inline-flex h-9 items-center gap-1.5 rounded-md border border-stroke-default bg-transparent px-3 text-body shadow-elevation-sm hover:bg-muted/50"
         >
           <span>{t('backToCost')}</span>
         </Link>
@@ -328,7 +329,7 @@ export default function AiMetricsPage() {
             </CardHeader>
             <CardContent className="space-y-3">
               {fimAlerts.length > 0 && (
-                <div className="flex items-start gap-2 rounded-md border border-stroke-danger/40 bg-red-600/5 p-3 text-body text-red-600">
+                <div className="flex items-start gap-2 rounded-md border border-stroke-danger-soft bg-red-600/5 p-3 text-body text-red-600">
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                   <div className="space-y-1">
                     <p>{t('fimAlert')}</p>

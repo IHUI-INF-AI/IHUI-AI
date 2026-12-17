@@ -132,7 +132,7 @@ export function DeveloperCards({
             ) : (
               <div className="space-y-2">
                 {keysList.map((k) => (
-                  <div key={k.id} className="rounded-md border border-stroke-default p-3">
+                  <div key={k.id} className="rounded-md p-3">
                     <div className="flex items-start justify-between">
                       <div>
                         <div className="font-medium">{k.name}</div>
@@ -205,7 +205,7 @@ export function DeveloperCards({
             ) : (
               <div className="space-y-2">
                 {webhooksList.map((w) => (
-                  <div key={w.id} className="rounded-md border border-stroke-default p-3">
+                  <div key={w.id} className="rounded-md p-3">
                     <div className="flex items-center justify-between">
                       <code className="break-all font-mono text-label">{w.url}</code>
                       <span
@@ -249,7 +249,7 @@ export function DeveloperCards({
           {t('developer.sdkDownloads')}
         </h2>
         {sdksList.length === 0 ? (
-          <div className="rounded-lg border border-stroke-default border-dashed py-8 text-center text-muted-foreground">
+          <div className="rounded-lg py-8 text-center text-muted-foreground">
             {t('developer.noData')}
           </div>
         ) : (
@@ -315,7 +315,7 @@ export function DeveloperCards({
             <p className="text-body text-amber-600 dark:text-amber-400">
               ⚠ 此密钥仅显示一次，请立即保存，关闭后无法找回。旧密钥已失效。
             </p>
-            <div className="flex items-center gap-2 rounded-md border border-stroke-default bg-muted/50 p-3">
+            <div className="flex items-center gap-2 rounded-md bg-muted/50 p-3">
               <code className="flex-1 break-all font-mono text-body">{resetSecret}</code>
               <Button
                 size="sm"

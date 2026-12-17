@@ -367,7 +367,7 @@ export function KnowledgeRagScreen() {
                   <Tappable
                     onPress={() => onDelete(item)}
                     disabled={deleting}
-                    className="mt-2 self-start rounded-md border border-stroke-danger/40 px-2 py-1"
+                    className="mt-2 self-start rounded-md border border-stroke-danger-soft px-2 py-1"
                   >
                     <Text className="text-xs text-danger-text">
                       {t('knowledgeRag.manage.singleDelete')}
