@@ -52,7 +52,7 @@ function AuthorAppCard({
             type="button"
             onClick={() => onToggleFavorite(item)}
             className={cn(
-              'shrink-0 rounded-full p-1.5 transition',
+              'shrink-0 rounded-md p-1.5 transition',
               item.favorited ? 'text-rose-500' : 'text-slate-300 hover:text-rose-400',
             )}
             title={item.favorited ? '取消收藏' : '收藏'}
@@ -145,10 +145,10 @@ export function AppSquareAuthorPage() {
               <img
                 src={data.user.avatar}
                 alt={data.user.name || '应用作者头像'}
-                className="h-16 w-16 rounded-full object-cover"
+                className="h-16 w-16 rounded-2xl object-cover"
               />
             ) : (
-              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-slate-100 text-slate-500">
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
                 <UserRound className="h-8 w-8" />
               </div>
             )}

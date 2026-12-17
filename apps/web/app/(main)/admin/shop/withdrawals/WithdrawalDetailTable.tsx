@@ -111,7 +111,7 @@ export function WithdrawalDetailTable(props: Props) {
               STATUS_STYLE[w.status],
             )}
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-current" />
+            <span className="h-1.5 w-1.5 rounded-xs bg-current" />
             {t(STATUS_LABEL[w.status])}
           </span>
           {(w.status === 'failed' || w.status === 'rejected') && w.notes && (

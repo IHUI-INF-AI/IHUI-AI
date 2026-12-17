@@ -3145,7 +3145,7 @@ export function AISidePanel() {
               >
                 <span
                   aria-hidden="true"
-                  className="h-1 w-10 rounded-full bg-border/70 transition-[width,background-color] duration-150 group-hover:w-12 group-hover:bg-foreground/30 group-active:w-12 group-active:bg-foreground/45"
+                  className="h-1 w-10 rounded-xs bg-border/70 transition-[width,background-color] duration-150 group-hover:w-12 group-hover:bg-foreground/30 group-active:w-12 group-active:bg-foreground/45"
                 />
                 {/* 收起态的解释(2026-12-10 立,2026-12-11 改为常驻):面板被拉近满高会**自动**
                     收成这条输入条,这时必须一直有句话告诉用户"它没坏、点箭头能回去"。
@@ -3628,7 +3628,7 @@ export function AISidePanel() {
               {isMobileSmall && floatMode && (
                 <span
                   aria-hidden
-                  className="pointer-events-none absolute left-1/2 top-1.5 h-1 w-10 -translate-x-1/2 rounded-full bg-foreground/25"
+                  className="pointer-events-none absolute left-1/2 top-1.5 h-1 w-10 -translate-x-1/2 rounded-xs bg-foreground/25"
                 />
               )}
               {/* 图标:使用当前模型对应的厂商图标(替代通用 Sparkles)
@@ -4112,7 +4112,7 @@ export function AISidePanel() {
                 aria-hidden="true"
                 data-testid="ai-float-snap-edge"
                 className={cn(
-                  'pointer-events-none fixed top-2 bottom-2 z-sticky w-[3px] rounded-full bg-brand-accent-deep',
+                  'pointer-events-none fixed top-2 bottom-2 z-sticky w-[3px] rounded-xs bg-brand-accent-deep',
                   dragSnap === 'left' ? 'left-1.5' : 'right-1.5',
                 )}
               />

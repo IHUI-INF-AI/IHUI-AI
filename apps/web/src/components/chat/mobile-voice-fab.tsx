@@ -58,7 +58,7 @@ export function MobileVoiceFab({ className }: { className?: string }) {
           // 底部输入框里 —— 桌面浏览器视口下测不出来(那种页面底部没有输入框),
           // 手机真机上一眼就是「输入框右下角多了个黑圆」而不是语音入口。
           // 抬到 11rem(176px,高于输入框 160px 的顶边)+ z-50,保证浮在输入框之上。
-          'group fixed bottom-[11rem] right-4 z-50 flex h-12 w-12 items-center justify-center rounded-full',
+          'group fixed bottom-[11rem] right-4 z-50 flex h-12 w-12 items-center justify-center rounded-md',
           'min-[640px]:hidden',
           className,
         )}
@@ -66,9 +66,9 @@ export function MobileVoiceFab({ className }: { className?: string }) {
         {/* 底下那层柔光:不抢眼,但让黑圆"浮"起来,不是贴纸 */}
         <span
           aria-hidden
-          className="absolute inset-0 rounded-full bg-cta/25 blur-md transition-opacity duration-200 group-active:opacity-60"
+          className="absolute inset-0 rounded-md bg-cta/25 blur-md transition-opacity duration-200 group-active:opacity-60"
         />
-        <span className="relative flex h-12 w-12 items-center justify-center rounded-full bg-cta text-cta-foreground shadow-elevation-lg ring-1 ring-stroke-subtle transition-transform duration-200 group-active:scale-95">
+        <span className="relative flex h-12 w-12 items-center justify-center rounded-md bg-cta text-cta-foreground shadow-elevation-lg ring-1 ring-stroke-subtle transition-transform duration-200 group-active:scale-95">
           <AudioLines className="h-5 w-5" aria-hidden="true" />
         </span>
       </button>

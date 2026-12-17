@@ -61,7 +61,7 @@ export function ThemeCard() {
       onClick: () => apply('pearl'),
       swatch: (
         <span
-          className="block h-4 w-4 shrink-0 rounded-full bg-white ring-1 ring-black/20"
+          className="block h-4 w-4 shrink-0 rounded-lg bg-white ring-1 ring-black/20"
           aria-hidden="true"
         />
       ),
@@ -73,7 +73,7 @@ export function ThemeCard() {
       onClick: () => apply('obsidian'),
       swatch: (
         <span
-          className="block h-4 w-4 shrink-0 rounded-full ring-1 ring-black/40"
+          className="block h-4 w-4 shrink-0 rounded-lg ring-1 ring-black/40"
           style={{ background: '#141416' }}
           aria-hidden="true"
         />
@@ -86,7 +86,7 @@ export function ThemeCard() {
       onClick: () => apply('pink'),
       swatch: (
         <span
-          className="block h-4 w-4 shrink-0 rounded-full ring-1 ring-black/10"
+          className="block h-4 w-4 shrink-0 rounded-lg ring-1 ring-black/10"
           style={{ background: 'linear-gradient(135deg, #f9a8c8, #c23a72)' }}
           aria-hidden="true"
         />
@@ -99,7 +99,7 @@ export function ThemeCard() {
       onClick: () => apply('ink'),
       swatch: (
         <span
-          className="block h-4 w-4 shrink-0 rounded-full ring-1 ring-black/10"
+          className="block h-4 w-4 shrink-0 rounded-lg ring-1 ring-black/10"
           style={{
             background:
               'linear-gradient(135deg, #F6F2E7 0%, #707A7D 52%, #2A322F 78%, #9E3B2E 100%)',

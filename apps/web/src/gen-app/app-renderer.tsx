@@ -129,7 +129,7 @@ export function AppRenderer({
             <a
               key={item.id}
               href={item.path ? `${base}/${normalizePath(item.path)}` : base}
-              className="font-[weight:inherit] rounded-full border border-[var(--gen-border)] bg-white px-3 py-1.5 text-body text-slate-600 hover:bg-[var(--gen-primary-soft)]"
+              className="font-[weight:inherit] rounded-md border border-[var(--gen-border)] bg-white px-3 py-1.5 text-body text-slate-600 hover:bg-[var(--gen-primary-soft)]"
             >
               {item.title}
             </a>

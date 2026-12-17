@@ -139,7 +139,7 @@ export function Panel({
     >
       <header className="flex shrink-0 items-center gap-2 px-3 pt-2 pb-1">
         {/* 豁免类别:大屏面板标题色条的状态灯效果光(取 --color-info 同色 8px 扩散,非层级投影) */}
-        <span className="h-3 w-[3px] rounded-full bg-info shadow-[0_0_8px_color-mix(in_srgb,var(--color-info)_80%,transparent)]" />
+        <span className="h-3 w-[3px] rounded-xs bg-info shadow-[0_0_8px_color-mix(in_srgb,var(--color-info)_80%,transparent)]" />
         {icon ? <span className="text-info-text/70">{icon}</span> : null}
         <h2 className="wb-display text-size-body-sm font-semibold tracking-[0.18em] text-foreground uppercase">
           {title}
@@ -173,10 +173,10 @@ export function sourceTone(state: string | undefined): StatusTone | 'idle' {
 export function MiniBar({ pct, tone }: { pct: number; tone?: 'ok' | 'warn' | 'bad' }) {
   const t = tone ?? (pct >= 90 ? 'bad' : pct >= 70 ? 'warn' : 'ok')
   return (
-    <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+    <div className="h-1.5 w-full overflow-hidden rounded-xs bg-muted">
       <div
         className={cn(
-          'h-full rounded-full transition-[width] duration-700',
+          'h-full rounded-xs transition-[width] duration-700',
           t === 'bad'
             ? 'bg-gradient-to-r from-destructive to-warning'
             : t === 'warn'

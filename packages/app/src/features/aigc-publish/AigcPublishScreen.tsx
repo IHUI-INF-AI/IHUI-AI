@@ -173,7 +173,7 @@ export function AigcPublishScreen({
             >
               {uploading ? (
                 <View style={styles.pickerBtnInner}>
-                  <Loading size={ICON_SIZES.xl} color={tk.surface.light} />
+                  <Loading size={ICON_SIZES.xl} color={tk.text.primary} />
                   <Text style={styles.pickerBtnTextUploading}>
                     {typeof uploadProgress === 'number'
                       ? t('aigcPublish.uploading', {
@@ -391,7 +391,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
     },
     pickerBtnTextUploading: {
-      color: tk.surface.light,
+      color: tk.text.primary,
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
     },

@@ -369,10 +369,10 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
             className="mt-2 flex-row items-center"
           >
             <View
-              className={`h-5 w-9 rounded-full px-0.5 ${autoCommit ? 'bg-success' : 'bg-muted'}`}
+              className={`h-5 w-9 rounded-md px-0.5 ${autoCommit ? 'bg-success' : 'bg-muted'}`}
             >
               <View
-                className={`mt-0.5 h-4 w-4 rounded-full bg-cta-foreground ${autoCommit ? 'self-end' : 'self-start'}`}
+                className={`mt-0.5 h-4 w-4 rounded-md bg-cta-foreground ${autoCommit ? 'self-end' : 'self-start'}`}
               />
             </View>
             <Text className="ml-2 text-xs text-foreground">{t('spec.pipelineAutoCommit')}</Text>

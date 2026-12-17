@@ -415,7 +415,7 @@ export function SidebarUserRow({
         <span className="flex w-full min-w-0 items-start gap-2.5">
           <span
             className={cn(
-              'mt-px flex h-8 w-8 shrink-0 items-center justify-center rounded-full',
+              'mt-px flex h-8 w-8 shrink-0 items-center justify-center rounded-md',
               Meta.tone,
             )}
           >
@@ -480,7 +480,7 @@ export function SidebarUserRow({
     icon: Bell,
     trailing:
       unreadCount > 0 ? (
-        <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-badge font-medium text-white">
+        <span className="flex h-4 min-w-4 items-center justify-center rounded-md bg-red-500 px-1 text-badge font-medium text-white">
           {unreadCount > 99 ? '99+' : unreadCount}
         </span>
       ) : null,

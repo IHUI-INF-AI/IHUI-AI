@@ -1260,7 +1260,7 @@ export function WebWorkPanel() {
           >
             <Download className="h-3.5 w-3.5" />
             {downloadingCount ? (
-              <span className="absolute -right-0.5 -top-0.5 flex h-3 min-w-3 items-center justify-center rounded-full bg-brand px-0.5 text-[8px] leading-none text-white">
+              <span className="absolute -right-0.5 -top-0.5 flex h-3 min-w-3 items-center justify-center rounded-md bg-brand px-0.5 text-[8px] leading-none text-white">
                 {downloadingCount > 9 ? '9+' : downloadingCount}
               </span>
             ) : null}
@@ -1671,7 +1671,7 @@ export function WebWorkPanel() {
                 <Download className="h-4 w-4" />
                 下载
                 {downloadingCount ? (
-                  <span className="rounded-full bg-brand/10 px-1.5 py-0.5 text-[10px] text-brand">
+                  <span className="rounded-md bg-brand/10 px-1.5 py-0.5 text-[10px] text-brand">
                     {downloadingCount} 个进行中
                   </span>
                 ) : null}
@@ -1723,9 +1723,9 @@ export function WebWorkPanel() {
                         </div>
                         {d.state === 'progress' ? (
                           <div className="mt-1.5 flex items-center gap-2">
-                            <div className="h-1 flex-1 overflow-hidden rounded-full bg-muted">
+                            <div className="h-1 flex-1 overflow-hidden rounded-xs bg-muted">
                               <div
-                                className="h-full rounded-full bg-brand transition-all"
+                                className="h-full rounded-xs bg-brand transition-all"
                                 style={{ width: `${percent}%` }}
                               />
                             </div>
@@ -1857,8 +1857,8 @@ export function WebWorkPanel() {
                             className={cn(
                               'h-auto',
                               allowed
-                                ? 'rounded-full bg-brand px-2.5 py-1 text-[10px] text-white'
-                                : 'rounded-full bg-muted px-2.5 py-1 text-[10px] text-muted-foreground',
+                                ? 'rounded-md bg-brand px-2.5 py-1 text-[10px] text-white'
+                                : 'rounded-md bg-muted px-2.5 py-1 text-[10px] text-muted-foreground',
                             )}
                           >
                             {allowed ? '允许' : '阻止'}

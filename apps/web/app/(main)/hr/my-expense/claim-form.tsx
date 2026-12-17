@@ -249,7 +249,7 @@ export function ClaimForm({ roster, onSubmitted }: { roster?: Roster; onSubmitte
                   variant="outline"
                   selected={on}
                   onClick={() => toggleApprover(c.userId)}
-                  className="rounded-full px-2 py-0.5 text-label"
+                  className="rounded-md px-2 py-0.5 text-label"
                 >
                   {c.name}
                   {c.source === 'admin' ? ` · ${t('expApproverAdmin')}` : ''}

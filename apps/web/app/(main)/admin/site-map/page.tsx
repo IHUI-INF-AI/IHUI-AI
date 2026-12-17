@@ -138,7 +138,7 @@ export default function AdminSiteMapPage() {
                 variant="cta"
                 selected={active}
                 onClick={() => setBucket(item.id)}
-                className="rounded-full text-label"
+                className="rounded-md text-label"
               >
                 {item.label}
                 <span className="ml-1 tabular-nums opacity-80">{count}</span>

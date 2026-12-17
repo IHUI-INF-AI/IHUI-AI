@@ -210,7 +210,7 @@ export function CapabilityLibrary() {
           variant="cta"
           selected={deptId === 'all'}
           onClick={() => setDeptId('all')}
-          className="shrink-0 rounded-full px-3 py-1.5 text-label"
+          className="shrink-0 rounded-md px-3 py-1.5 text-label"
         >
           <span>全部部门</span>
           <span className="tabular-nums opacity-80">
@@ -229,7 +229,7 @@ export function CapabilityLibrary() {
               variant="cta"
               selected={active}
               onClick={() => setDeptId(dept.id)}
-              className="shrink-0 rounded-full px-3 py-1.5 text-label"
+              className="shrink-0 rounded-md px-3 py-1.5 text-label"
             >
               <span>{dept.name}</span>
               <span className="tabular-nums opacity-80">{count}</span>

@@ -455,7 +455,7 @@ function SwipeableConversationItem({
           android_ripple={{ color: tokens.surface.muted }}
         >
           {selected ? (
-            <View className="mr-2 h-4 w-4 items-center justify-center rounded-full bg-success">
+            <View className="mr-2 h-4 w-4 items-center justify-center rounded-md bg-success">
               <Check size={rnGeometry.glyphSm} color={tokens.surface.light} />
             </View>
           ) : null}

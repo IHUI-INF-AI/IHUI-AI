@@ -131,7 +131,7 @@ function assertPass(r) {
 }
 
 // ─── 违规检测:rounded-full / rounded-pill / 9999px / 50% ──
-// 注:全量模式始终 exit 0(warn-only),通过 stdout 判断违规
+// 2026-12-17 李总定档:全量模式从 warn-only 升为 blocking(有违规则 exit 1)
 
 test('违规: className 含 rounded-full → stdout 报告违规', () => {
   const dir = createTempScanDir({
@@ -139,7 +139,7 @@ test('违规: className 含 rounded-full → stdout 报告违规', () => {
   })
   try {
     const r = runScript(dir)
-    assert.equal(r.status, 0, '全量模式应 exit 0(warn-only)')
+    assert.equal(r.status, 1, '全量模式已升 blocking:有违规必须 exit 1')
     assertHasViolation(r, /rounded-full/)
     assert.match(r.stdout, /Button\.tsx/)
   } finally {
@@ -159,7 +159,7 @@ test('违规: className 含 rounded-pill → stdout 报告违规', () => {
   }
 })
 
-test('违规: 宽扁盒上的 border-radius: 9999px = 胶囊 → 报告违规(方形盒上的正圆不再算违规)', () => {
+test('违规: 宽扁盒上的 border-radius: 9999px = 胶囊 → 报告违规', () => {
   const dir = createTempScanDir({
     'apps/web/styles.css': `.pill {\n  border-radius: 9999px;\n  width: 180px;\n  height: 40px;\n}\n`,
   })
@@ -268,32 +268,27 @@ test('合法: rounded-md → 无违规', () => {
 // 注:源脚本 isExempt() 豁免 <img>/<Image>/AvatarImage(非 <Avatar>),
 // Switch Thumb 特征串,小尺寸装饰点(w/h ≤ 3.5),红点(bg-red-500+小尺寸),animate-spin
 
-test('豁免: <img className="rounded-full"> 头像图片(32px,等效半径 16px)⇒ 仍在上限内,豁免族照旧成立', () => {
+test('违规: <img className="rounded-full"> 头像图片已禁纯圆 → 报告违规且 exit 1', () => {
   const dir = createTempScanDir({
     'apps/web/Avatar.tsx': `export function Avatar() {\n  return <img className="rounded-full w-8 h-8" src="/avatar.png" alt="avatar" />\n}\n`,
   })
   try {
     const r = runScript(dir)
-    assertPass(r)
+    assert.equal(r.status, 1, '头像禁纯圆后必须 exit 1')
+    assertHasViolation(r, /rounded-full/)
   } finally {
     rmScratch(dir)
   }
 })
 
-/**
- * 2026-11-04 用户裁定「正方盒(宽=高)且半径 = 边长一半 ⇒ 正圆,不属于『圆角过大』的定档约束」。
- * 这条把边界钉在**几何关系**上,而不是钉在"是不是 img"上:40px 见方的圆头像等效半径 20px,
- * 但它是可证的正圆(50% 恒等于半边)⇒ 放行。旧用例(2026-09-29 定档)断言它必须判红,
- * 那条断言描述的正是被本次裁定取代的口径 —— 原地翻转,并保留下一条非正方头像的反例。
- */
-test('几何正圆:40px 见方的圆头像(等效半径 20px)按 2026-11-04 裁定豁免', () => {
+test('违规: 40px 见方圆头像不再按几何正圆豁免 → 报告违规且 exit 1', () => {
   const dir = createTempScanDir({
     'apps/web/Avatar40.tsx': `export function Avatar() {\n  return <img className="rounded-full w-10 h-10" src="/avatar.png" alt="avatar" />\n}\n`,
   })
   try {
     const r = runScript(dir)
-    assertPass(r)
-    assert.ok(!/Avatar40\.tsx:\d+/.test(r.stdout), '已判成正圆的站点不得同时进"未判定"名单')
+    assert.equal(r.status, 1, '头像禁纯圆后必须 exit 1')
+    assertHasViolation(r, /rounded-full/)
   } finally {
     rmScratch(dir)
   }
@@ -311,23 +306,22 @@ test('非正方:56×40 的圆头像不是正圆 ⇒ 仍判"圆角超过上限"(�
   }
 })
 
-test('豁免: <Image className="rounded-full"> next/image(24px,半径 12px 在上限内)→ 无违规', () => {
+test('违规: <Image className="rounded-full"> next/image 头像已禁纯圆 → 报告违规且 exit 1', () => {
   const dir = createTempScanDir({
-    // 这条测的是"Image 族豁免仍然成立"那一维,所以把盒留在上限之内(12px ≤ 16px),
-    // 不让它和 2026-11-04 的正圆豁免混在一起看。
     'apps/web/NextImage.tsx': `import Image from 'next/image'\nexport function Profile() {\n  return <Image className="rounded-full w-6 h-6" src="/me.png" alt="me" width={24} height={24} />\n}\n`,
   })
   try {
     const r = runScript(dir)
-    assertPass(r)
+    assert.equal(r.status, 1, '头像禁纯圆后必须 exit 1')
+    assertHasViolation(r, /rounded-full/)
   } finally {
     rmScratch(dir)
   }
 })
 
-test('豁免: 装饰点 rounded-full w-2 h-2 → 无违规', () => {
+test('豁免: 装饰点 rounded-full w-2 h-2 与 size-1.5 → 无违规', () => {
   const dir = createTempScanDir({
-    'apps/web/StatusDot.tsx': `export function StatusDot() {\n  return <span className="rounded-full bg-green-500 w-2 h-2" />\n}\n`,
+    'apps/web/StatusDot.tsx': `export function StatusDot() {\n  return <div><span className="rounded-full bg-green-500 w-2 h-2" /><span className="size-1.5 rounded-full bg-primary" /></div>\n}\n`,
   })
   try {
     const r = runScript(dir)
@@ -337,13 +331,26 @@ test('豁免: 装饰点 rounded-full w-2 h-2 → 无违规', () => {
   }
 })
 
-test('豁免: 红点 bg-red-500 rounded-full h-4 w-4 → 无违规', () => {
+test('豁免: 纯红点 bg-red-500 rounded-full h-2 w-2(无数字文本)→ 无违规', () => {
   const dir = createTempScanDir({
-    'apps/web/UnreadBadge.tsx': `export function UnreadBadge() {\n  return <span className="bg-red-500 rounded-full h-4 w-4 text-xs">3</span>\n}\n`,
+    'apps/web/UnreadDot.tsx': `export function UnreadDot() {\n  return <span className="bg-red-500 rounded-full h-2 w-2" />\n}\n`,
   })
   try {
     const r = runScript(dir)
     assertPass(r)
+  } finally {
+    rmScratch(dir)
+  }
+})
+
+test('违规: 带数字的红色徽章(bg-red-500 + rounded-full + min-w/px/text)→ 按容器判红', () => {
+  const dir = createTempScanDir({
+    'apps/web/UnreadBadge.tsx': `export function UnreadBadge() {\n  return <span className="bg-red-500 rounded-full h-4 min-w-4 px-1 text-xs">3</span>\n}\n`,
+  })
+  try {
+    const r = runScript(dir)
+    assert.equal(r.status, 1, '数字徽章是容器,不再借红点豁免')
+    assertHasViolation(r, /rounded-full/)
   } finally {
     rmScratch(dir)
   }
@@ -417,14 +424,15 @@ test('非豁免: 宽扁容器 rounded-full + w-[690rpx] h-[220rpx] → 违规(�
   }
 })
 
-test('豁免: 方形头像容器 rounded-full + w-[140rpx] h-[140rpx] → 无违规(收紧不得做成恒红)', () => {
+test('违规: 方形头像容器 rounded-full + w-[140rpx] h-[140rpx] → 已禁圆,判红', () => {
   const dir = createTempScanDir({
     'apps/miniapp-taro/SquareAvatar.tsx':
       `export function SquareAvatar() {\n  return <View className="rounded-full bg-muted w-[140rpx] h-[140rpx]" />\n}\n`,
   })
   try {
     const r = runScript(dir)
-    assert.equal(r.status, 0, `方形头像应放行,实际:\n${r.stdout}\n${r.stderr}`)
+    assert.equal(r.status, 1, '方形头像容器不再享受几何正圆豁免,必须 exit 1')
+    assertHasViolation(r, /rounded-full/)
   } finally {
     rmScratch(dir)
   }
@@ -646,7 +654,7 @@ test('C7:注释里写 rounded-full 是"门在解释自己",不得计入判定面
   }
 })
 
-test('C7 覆盖面:RN camelCase `borderRadius: 50%` 正方盒正圆豁免、非正方盒仍受上限约束', () => {
+test('C7 覆盖面:RN camelCase `borderRadius: 50%` 方形盒不再豁免,非正方盒仍受上限约束', () => {
   const dir = createTempScanDir({
     'apps/mobile-rn/src/x.tsx':
       'const st = StyleSheet.create({\n' +
@@ -664,14 +672,15 @@ test('C7 覆盖面:RN camelCase `borderRadius: 50%` 正方盒正圆豁免、非�
   })
   try {
     const r = runScript(dir)
+    assert.equal(r.status, 1, '两处全圆写法都必须判违规')
     assert.match(
       r.stdout,
       /圆角超过上限/,
       "把这一族交给本门之后,camelCase 写法必须看得见 —— 否则'判据接手'是空话",
     )
     assert.ok(
-      !r.stdout.includes("borderRadius: '50%'"),
-      '正方盒(宽=高)的 50% 是几何正圆豁免,不得进违规明细',
+      r.stdout.includes("borderRadius: '50%'"),
+      '方形盒的 50% 已按禁圆定档判红,必须进违规明细',
     )
   } finally {
     rmScratch(dir)
@@ -721,7 +730,7 @@ test('C7 阳性对照(跨行属性区):尺寸写在 className 的上一行、半
   }
 })
 
-test('C7 正圆豁免(跨行属性区):48×48 的盒 + style borderRadius:50% ⇒ 判成正圆,不红也不计未判定', () => {
+test('C7 跨行属性区:48×48 的盒 + style borderRadius:50% ⇒ 已禁圆判违规', () => {
   const dir = createTempScanDir({
     'apps/web/CrossLineSquare.tsx':
       'export function CrossLineSquare() {\n' +
@@ -735,11 +744,8 @@ test('C7 正圆豁免(跨行属性区):48×48 的盒 + style borderRadius:50% �
   })
   try {
     const r = runScript(dir)
-    assert.doesNotMatch(r.stdout, /圆角超过上限/, '48×48 见方 + 50% ⇒ 几何正圆,不属"圆角过大"')
-    assert.ok(
-      !/CrossLineSquare\.tsx:\d+/.test(r.stdout),
-      '正圆有结论,不得同时进"量不到自己那个盒"的未判定名单',
-    )
+    assert.equal(r.status, 1, '方形盒 50% 已不再走几何正圆豁免,必须 exit 1')
+    assert.match(r.stdout, /borderRadius:50%/, '跨行 style 里的 50% 必须进违规明细')
   } finally {
     rmScratch(dir)
   }
@@ -787,18 +793,15 @@ test('C7 结构锁:上限必须排在豁免通道之前,且数值族不重复计
   assert.ok(!/radiusPxInLine\([^\n]*cap/i.test(src), '数值/档位形态的半径上限归守门 77 的 B9,本门不重复计同一笔债')
 })
 
-test('正圆豁免:正方盒的 50% 放行,非正方盒的 9999px 仍判违规', () => {
+test('已禁圆:正方盒的 50% 与宽扁盒的 9999px 都判违规(RN camelCase 写法同管)', () => {
   const dir = createTempScanDir({
     'apps/web/Circle.tsx': `const fab = {\n  width: 56,\n  height: 56,\n  borderRadius: '50%',\n}\nconst card = {\n  width: 320,\n  height: 120,\n  borderRadius: '9999px',\n}\n`,
   })
   try {
     const r = runScript(dir)
-    assertHasViolation(r, /9999px/)
-    assert.ok(
-      !r.stdout.includes("borderRadius: '50%'"),
-      '正方盒的 50% 是几何正圆豁免,不得进违规明细',
-    )
-    assert.ok(!/Circle\.tsx:4/.test(r.stdout), '第 4 行(正方盒正圆)不得被点名')
+    assert.equal(r.status, 1, '两处全圆写法都必须 exit 1')
+    assert.match(r.stdout, /borderRadius:50%/, '方形盒 50% 必须进违规明细')
+    assert.match(r.stdout, /9999px/, '宽扁盒 9999px 必须进违规明细')
   } finally {
     rmScratch(dir)
   }

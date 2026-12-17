@@ -14,7 +14,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { cardSurface, AppImage, Button, ProgressBar, Tappable } from '@ihui/ui-native'
-import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { LearnDevelopEntry, LearnDevelopScreenProps } from '../../types'
 
 import {
@@ -184,7 +184,9 @@ export function LearnDevelopScreen({
             style={[styles.detailsButtonBox, styles.detailsButton]}
             pressedStyle={styles.detailsButtonPressed}
           >
-            {t('learnDevelop.contactLabel', { fallback: '直接联系李总' })}
+            <Text style={styles.detailsButtonText}>
+              {t('learnDevelop.contactLabel', { fallback: '直接联系李总' })}
+            </Text>
           </Button>
         ) : null}
       </ScrollView>
@@ -250,6 +252,13 @@ function createStyles(tk: AppThemeTokens) {
       shadowOpacity: 0.4,
       shadowRadius: 5,
     } as ViewStyle,
+    detailsButtonText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      fontWeight: FONT_WEIGHTS.medium,
+      // 琥珀底在亮暗两档都是高亮色,文字固定用深墨,避免深色主题继承 text-foreground 变成白字压琥珀
+      color: baseTokens.gray['800'],
+    } as TextStyle,
     detailsButtonPressed: { opacity: 0.6 } as ViewStyle,
     sectionTitle: {
       fontSize: rnType.title.size,

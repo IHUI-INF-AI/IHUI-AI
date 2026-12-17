@@ -230,7 +230,7 @@ export function DocumentAnnotationsPanel({
           <div className="flex items-center gap-1.5 section-title-sm">
             <MessageSquare className="h-4 w-4 text-violet-600 dark:text-violet-400" />
             文档批注
-            <span className="rounded-full bg-muted px-1.5 py-0.5 text-size-badge font-medium text-muted-foreground">
+            <span className="rounded-md bg-muted px-1.5 py-0.5 text-size-badge font-medium text-muted-foreground">
               {roots.length}
             </span>
           </div>

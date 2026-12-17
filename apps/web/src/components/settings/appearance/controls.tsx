@@ -149,7 +149,7 @@ export function RangeField({
         aria-label={label}
         data-testid={testId}
         onChange={(event) => onChange(Number(event.target.value))}
-        className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-muted accent-[var(--color-primary)]"
+        className="h-1.5 w-full cursor-pointer appearance-none rounded-md bg-muted accent-[var(--color-primary)]"
       />
       {hint ? <p className="text-size-caption leading-snug text-muted-foreground">{hint}</p> : null}
     </div>

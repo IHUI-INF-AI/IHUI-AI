@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import Link from 'next/link'
-import { ArrowRight, ArrowUpRight, Check, ShieldCheck, Sparkles, XCircle } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Check, Loader2, ShieldCheck, Sparkles, XCircle } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 
@@ -103,7 +103,7 @@ export function OAuthStatusView({ status, providerName, message, onAskAi }: OAut
           {status === 'error' && <XCircle className="h-7 w-7" />}
           {status === 'success' && <Check className="h-7 w-7" />}
           {status === 'loading' && (
-            <span className="h-7 w-7 animate-spin rounded-full border-2 border-stroke-default border-t-brand-accent" />
+            <Loader2 className="h-7 w-7 animate-spin text-brand-accent-deep" aria-hidden="true" />
           )}
         </span>
         <div className="min-w-0 flex-1 pt-0.5">
@@ -345,8 +345,8 @@ export function OAuthStatusSkeleton() {
     <div aria-busy="true" className="mx-auto flex w-full max-w-[712px] flex-col">
       <div className="flex items-start gap-4">
         <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-muted">
-          <span
-            className="h-7 w-7 animate-spin rounded-full border-2 border-stroke-default border-t-brand-accent"
+          <Loader2
+            className="h-7 w-7 animate-spin text-brand-accent-deep"
             aria-hidden="true"
           />
         </span>

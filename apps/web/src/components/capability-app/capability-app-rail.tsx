@@ -87,12 +87,12 @@ export function CapabilityAppRail() {
         variant="bare"
         type="button"
         onClick={() => setOpen((value) => !value)}
-        className="h-auto pointer-events-auto gap-1.5 rounded-full border border-border bg-background px-3 py-2 text-body shadow-elevation-lg hover:bg-muted"
+        className="h-auto pointer-events-auto gap-1.5 rounded-md border border-border bg-background px-3 py-2 text-body shadow-elevation-lg hover:bg-muted"
         aria-expanded={open}
       >
         <LayoutGrid className="h-4 w-4" aria-hidden />
         {t('railTitle')}
-        <span className="rounded-full bg-cta px-1.5 text-size-caption font-medium text-cta-foreground">
+        <span className="rounded-md bg-cta px-1.5 text-size-caption font-medium text-cta-foreground">
           {railApps.length}
         </span>
         <ChevronDown

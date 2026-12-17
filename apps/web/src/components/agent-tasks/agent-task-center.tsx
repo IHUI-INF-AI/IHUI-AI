@@ -435,7 +435,7 @@ export function AgentTaskCenter({ variant = 'page', onToggleTechnical }: AgentTa
                   >
                     {t('currentTab')}
                     {!historyMode ? (
-                      <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-badge font-semibold text-primary">
+                      <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-badge font-semibold text-primary">
                         {count}
                       </span>
                     ) : null}
@@ -455,7 +455,7 @@ export function AgentTaskCenter({ variant = 'page', onToggleTechnical }: AgentTa
                   >
                     {t('historyTab')}
                     {historyMode ? (
-                      <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-badge font-semibold text-primary">
+                      <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-badge font-semibold text-primary">
                         {count}
                       </span>
                     ) : null}
@@ -616,7 +616,7 @@ export function AgentTaskCenter({ variant = 'page', onToggleTechnical }: AgentTa
                     key={example}
                     type="button"
                     onClick={() => setGoal(example)}
-                    className="h-auto rounded-full border border-border bg-muted/30 px-2.5 py-1 text-caption text-muted-foreground hover:border-stroke-strong hover:text-foreground"
+                    className="h-auto rounded-md border border-border bg-muted/30 px-2.5 py-1 text-caption text-muted-foreground hover:border-stroke-strong hover:text-foreground"
                   >
                     {example}
                   </Button>

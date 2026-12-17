@@ -39,10 +39,9 @@ export function TerminalStatusIndicators({
       <span className="flex shrink-0 items-center gap-1.5">
         <span
           className={cn(
-            'inline-block h-1.5 w-1.5',
+            'inline-block h-1.5 w-1.5 rounded-xs',
             connected ? 'bg-green-500' : wsError ? 'bg-red-500' : 'bg-muted-foreground',
           )}
-          style={{ borderRadius: '50%' }}
         />
         <span>
           {connected

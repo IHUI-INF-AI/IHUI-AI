@@ -261,7 +261,7 @@ export default function MessageTypePage() {
                   <div className="flex items-center gap-2">
                     <p className="truncate text-body font-medium">{item.title}</p>
                     {!item.isRead && (
-                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+                      <span className="h-1.5 w-1.5 shrink-0 rounded-xs bg-primary" />
                     )}
                   </div>
                   <p className="mt-0.5 line-clamp-2 break-words text-label text-muted-foreground">

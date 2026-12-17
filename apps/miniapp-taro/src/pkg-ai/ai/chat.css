@@ -661,7 +661,7 @@
   height: 30rpx;
   z-index: 10;
   background: var(--color-card);
-  border-radius: 50%; /* 30rpx 见方盒 + 相对式 ⇒ 几何真圆(门 77 量得出等值宽高,不需标记) */
+  border-radius: var(--radius-md);
 }
 .imgs-list-item-img {
   width: 100%;

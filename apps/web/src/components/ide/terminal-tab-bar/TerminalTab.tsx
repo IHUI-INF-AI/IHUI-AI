@@ -88,8 +88,7 @@ export function TerminalTab({
       {isRecording && (
         <Tooltip content={t('terminalTabBar.recording')}>
           <span
-            className="inline-block h-1.5 w-1.5 shrink-0 animate-status-breathe bg-red-500"
-            style={{ borderRadius: '50%' }}
+            className="inline-block h-1.5 w-1.5 shrink-0 animate-status-breathe rounded-xs bg-red-500"
             aria-label={t('terminalTabBar.recording')}
           />
         </Tooltip>

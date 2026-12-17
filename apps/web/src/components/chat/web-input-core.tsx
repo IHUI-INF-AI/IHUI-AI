@@ -275,7 +275,7 @@ export const WebInputCore = React.forwardRef<WebInputCoreHandle, WebInputCorePro
             onPointerUp={handleResizeEnd}
             onPointerCancel={handleResizeEnd}
             onKeyDown={handleResizeKeyDown}
-            className="absolute top-[-3.5px] left-1/2 z-10 h-1.5 w-14 -translate-x-1/2 cursor-ns-resize touch-none select-none rounded-full border border-input bg-card p-0 transition-colors hover:bg-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+            className="absolute top-[-3.5px] left-1/2 z-10 h-1.5 w-14 -translate-x-1/2 cursor-ns-resize touch-none select-none rounded-md border border-input bg-card p-0 transition-colors hover:bg-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
           />
         </Tooltip>
         {/* Predictive Edit 建议条(2026-10-25 接线):仅 suggested 且草稿未变时出现。

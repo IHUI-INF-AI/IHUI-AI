@@ -515,7 +515,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                     <div>
                       <div className="flex items-center gap-2 text-body font-medium text-slate-800">
                         {page.title}
-                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-caption text-slate-500">
+                        <span className="rounded-md bg-slate-100 px-2 py-0.5 text-caption text-slate-500">
                           {page.kind}
                         </span>
                       </div>
@@ -787,7 +787,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                       <span className="font-[weight:inherit] font-mono text-label text-slate-700">
                         {item.userId}
                       </span>
-                      <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-caption text-slate-500">
+                      <span className="ml-2 rounded-md bg-slate-100 px-2 py-0.5 text-caption text-slate-500">
                         {item.role === 'data_manager' ? '数据协作者' : item.role}
                       </span>
                     </div>
@@ -875,7 +875,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                                 )
                               }
                               className={cn(
-                                'rounded-full border px-3 py-1.5 text-label font-medium',
+                                'rounded-md border px-3 py-1.5 text-label font-medium',
                                 existing?.enabled
                                   ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
                                   : 'border-slate-200 bg-white text-slate-500',
@@ -1075,7 +1075,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                     <div>
                       <span className="font-medium text-slate-800">v{version.version}</span>
                       {version.version === app.publishedVersion && (
-                        <span className="ml-2 rounded-full bg-emerald-50 px-2 py-0.5 text-caption text-emerald-700">
+                        <span className="ml-2 rounded-md bg-emerald-50 px-2 py-0.5 text-caption text-emerald-700">
                           当前线上
                         </span>
                       )}
@@ -1210,12 +1210,12 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                           <span className="font-[weight:inherit] font-mono text-label text-slate-700">
                             {block.blockId}
                           </span>
-                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-caption text-slate-500">
+                          <span className="rounded-md bg-slate-100 px-2 py-0.5 text-caption text-slate-500">
                             {block.kind === 'html' ? 'HTML' : 'React'}
                           </span>
                           <span
                             className={cn(
-                              'rounded-full px-2 py-0.5 text-caption',
+                              'rounded-md px-2 py-0.5 text-caption',
                               block.checkStatus === 'passed'
                                 ? 'bg-emerald-50 text-emerald-700'
                                 : 'bg-rose-50 text-rose-700',
@@ -1276,7 +1276,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                     <div className="font-[weight:inherit] flex flex-wrap items-center gap-2 text-body">
                       <span
                         className={cn(
-                          'rounded-full border px-2 py-0.5 text-caption',
+                          'rounded-md border px-2 py-0.5 text-caption',
                           item.status === 'pending'
                             ? 'border-amber-200 bg-amber-50 text-amber-700'
                             : item.status === 'approved'

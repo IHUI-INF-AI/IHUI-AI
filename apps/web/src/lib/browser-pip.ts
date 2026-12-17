@@ -253,7 +253,7 @@ export async function openBrowserPipMonitor(
   const dot = makeEl(
     doc,
     'span',
-    'width:7px;height:7px;border-radius:50%;background:#9aa3af;flex:none',
+    'width:7px;height:7px;border-radius:var(--radius-xs, 2px);background:#9aa3af;flex:none',
   )
   const statusText = makeEl(
     doc,

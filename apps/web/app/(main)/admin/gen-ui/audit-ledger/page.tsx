@@ -181,7 +181,7 @@ export default function GenUiAuditLedgerPage() {
         return (
           <span
             className={cn(
-              'inline-flex whitespace-nowrap rounded-full border px-2 py-0.5 text-caption',
+              'inline-flex whitespace-nowrap rounded-md border px-2 py-0.5 text-caption',
               meta.className,
             )}
             data-testid="gen-ui-ledger-overview-status"
@@ -251,7 +251,7 @@ export default function GenUiAuditLedgerPage() {
                 <Clock className="h-4 w-4 text-muted-foreground" />
                 自动巡检
               </h2>
-              <span className="inline-flex rounded-full border border-stroke-field bg-muted px-2 py-0.5 text-caption text-muted-foreground">
+              <span className="inline-flex rounded-md border border-stroke-field bg-muted px-2 py-0.5 text-caption text-muted-foreground">
                 {patrolQuery.isLoading
                   ? '读取中'
                   : patrol?.enabled

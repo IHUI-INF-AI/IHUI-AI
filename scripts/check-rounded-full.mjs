@@ -26,7 +26,7 @@
  *
  * 用法:
  *   node scripts/check-rounded-full.mjs --staged   (pre-commit, 新增违规则 exit 1)
- *   node scripts/check-rounded-full.mjs             (全量扫描报告, exit 0)
+ *   node scripts/check-rounded-full.mjs             (全量扫描 HEAD blob 面，发现违规则 exit 1 阻塞)
  */
 import { readFileSync, existsSync } from 'node:fs'
 import { join, relative } from 'node:path'
@@ -65,6 +65,10 @@ const VIOLATION_PATTERNS = [
   { re: /rounded-pill\b/, label: 'rounded-pill' },
   { re: /border-radius\s*:\s*9999px/i, label: 'border-radius:9999px' },
   { re: /border-radius\s*:\s*50%/i, label: 'border-radius:50%' },
+  // 2026-12-17 补:RN StyleSheet/camelCase 写法 —— 旧版正则只认带连字符的 CSS 形态,
+  // 导致 Square 盒上的 `borderRadius: '50%'` / `'9999px'` 经 checkCap 正圆放行后再无第二条判据接住。
+  { re: /\bborderRadius\s*:\s*['"]?9999px['"]?/i, label: 'borderRadius:9999px' },
+  { re: /\bborderRadius\s*:\s*['"]?50%['"]?/i, label: 'borderRadius:50%' },
 ]
 
 /**
@@ -112,14 +116,14 @@ function isExempt(line, file, allLines, idx) {
      */
     if (hard === 'square') {
       /**
-       * 几何是**规则**,不是豁免:非头像的方盒 `rounded-full`(装饰点/加载环/骨架圆)才保留放行;
-       * 头像组件(<Avatar> 开标签 6 行窗口内)或 avatar 命名文件不享受方盒免死,继续走下方语义判据。
-       * 2026-12-17 李总定档:头像不能是圆形/胶囊,方盒正圆头像同样是违规。
+       * 2026-12-17 李总定档:删除「正方盒自动算真圆装饰件」整条放行 —— 16–64px 的方形图标底板、
+       * 头像占位盒、按钮、徽章容器在几何上都是正方盒,旧写法只要量出宽=高就一律放行,
+       * 于是圆形头像/圆形图标框/圆形按钮全部绕过本门。正方盒现在继续走下方语义判据:
+       * 只有 Switch/Radio/≤14px 装饰点/红点底/animate-spin 等非容器装饰件可豁免,其余一律判红。
        */
       const near = allLines.slice(Math.max(0, idx - 6), idx + 1).join('\n')
       const avatarTag = /<Avatar\b/.test(near) || /(?:^|\/)Avatar[^/]*\.(?:tsx|jsx)$/i.test(file || '')
       if (avatarTag) return false
-      return true
     }
     if (hard === 'wide') return false
   }
@@ -208,16 +212,20 @@ function isExempt(line, file, allLines, idx) {
 
   // 2026-12-17 李总定档:已删除原「豁免 4(Avatar 组件内部 shape=circle 的 conditional)」。
 
-  // 豁免 5: 极小尺寸纯装饰状态点(<= 14px,w-1/h-1/w-1.5/h-1.5/w-2/h-2/w-2.5/h-2.5/w-3/h-3/w-3.5/h-3.5)
+  // 豁免 5: 极小尺寸纯装饰状态点(<= 14px: w/h/size-1..3.5 或 <=14px / <=28rpx 字面量)
   // 仅当:rounded-full + 小尺寸 + 不含大容器特征(flex-1, px-3+, py-3+, p-[3-9], p-\d{2}, text-base+)
+  const tinyStepDims =
+    (/\bw-(?:1(?:\.5)?|2(?:\.5)?|3(?:\.5)?)\b/.test(trimmed) &&
+      /\bh-(?:1(?:\.5)?|2(?:\.5)?|3(?:\.5)?)\b/.test(trimmed)) ||
+    /\bsize-(?:1(?:\.5)?|2(?:\.5)?|3(?:\.5)?)\b/.test(trimmed)
+  const tinyArbDims =
+    (/\bw-\[(?:[1-9]|1[0-4])px\]/.test(trimmed) && /\bh-\[(?:[1-9]|1[0-4])px\]/.test(trimmed)) ||
+    (/\bw-\[(?:[1-9]|1\d|2[0-8])rpx\]/.test(trimmed) && /\bh-\[(?:[1-9]|1\d|2[0-8])rpx\]/.test(trimmed))
+  const isTinyDotBox = tinyStepDims || tinyArbDims
   if (/\brounded-full\b/.test(trimmed)) {
-    const smallSize = /\b(?:w|h)-(?:1(?:\.5)?|2(?:\.5)?|3(?:\.5)?)\b/.test(trimmed)
-    const bothDims =
-      /\bw-(?:1(?:\.5)?|2(?:\.5)?|3(?:\.5)?)\b/.test(trimmed) &&
-      /\bh-(?:1(?:\.5)?|2(?:\.5)?|3(?:\.5)?)\b/.test(trimmed)
     const noLargeContainer = !/\b(?:flex-1|px-[3-9]|px-\d{2}|py-[3-9]|py-\d{2}|p-[3-9]|p-\d{2}|text-base|text-lg|text-xl)\b/.test(trimmed)
-    if (smallSize && bothDims && noLargeContainer) return true
-    // w-0.5 / h-0.5 极窄装饰条(2px,语音波形等)
+    if (isTinyDotBox && noLargeContainer) return true
+    // 极窄装饰条(2px,语音波形等)
     if (/\b(?:w|h)-0\.5\b/.test(trimmed)) return true
     // 竖向装饰指示器(分页指示器 active 胶囊):width <= 8px 且 height >= 12px
     // 例: PageIndicator active 态 h-4 w-1.5 (16x6)、h-5 w-2 (20x8)、h-6 w-2 (24x8,2026-08-13 v10)
@@ -231,33 +239,22 @@ function isExempt(line, file, allLines, idx) {
     }
   }
 
-  // 豁免 6: 未读红点底(bg-red-500/bg-destructive + 小尺寸 + px-1 或绝对定位 -top/-right)
-  // 同步支持 Taro rpx 单位(w-[28rpx], w-[32rpx] 等 <= 64 rpx 装饰点)
+  // 豁免 6: 未读红点底(bg-red-500/bg-destructive + <=14px 真点 + 非数字徽章)
+  // 2026-12-17 收紧:带 px-/min-w-/text- 的是「数字徽章容器」,不是装饰点,不再豁免。
   if (/\bbg-(?:red-500|destructive)\b/.test(trimmed) && /\brounded-full\b/.test(trimmed)) {
-    if (/\b(?:min-w-\[?\d+r?px?\]?|h-\[?\d+r?px?\]?|w-\[?\d+r?px?\]?|h-4|w-4|h-5|min-w-5|min-h-5)\b/.test(trimmed)) return true
-    if (/\bpx-1\b/.test(trimmed) && /\b(?:absolute|top|right|left|bottom)/.test(trimmed)) return true
-    // Taro: -top-1 / -top-[8rpx] + w-[28rpx] 装饰红点
-    if (/(?:min-w-\[\d+rpx\]|w-\[\d+rpx\]|h-\[\d+rpx\])/.test(trimmed) && /absolute/.test(trimmed)) return true
+    const looksLikeCountBadge = /\b(?:px-|min-w-|text-|leading-)/.test(trimmed)
+    if (isTinyDotBox && !looksLikeCountBadge) return true
   }
 
-  // 豁免 6b: 通用小尺寸绝对定位装饰点(<= 64px 或 <= 64rpx,任意背景色)
-  // 装饰点典型: 绝对定位 top-right + 圆形背景 + 尺寸小(通知红点/状态徽章)
-  if (
-    /\brounded-full\b/.test(trimmed) &&
-    /\babsolute\b/.test(trimmed) &&
-    (/\b(?:min-w-\[?\d+r?px?\]?|w-\[?\d+r?px?\]?|h-\[?\d+r?px?\]?|h-4|w-4|h-5|min-w-5|min-h-5)\b/.test(trimmed))
-  ) {
-    // 尺寸 <= 64 rpx 或 <= 64 px
-    const sizeMatch = trimmed.match(/(?:min-w-|w-|h-|min-h-)(\[\d+rpx\]|\[?\d+px?\]?|4|5|6|7|8|9|10|12|14|16|20|24|28|32|40|48|56|64)/)
-    if (sizeMatch) {
-      const raw = sizeMatch[1]
-      const numMatch = raw.match(/\d+/)
-      if (numMatch && parseInt(numMatch[0]) <= 64) return true
-    }
-  }
+  // 2026-12-17 李总定档:已删除原「豁免 6b: 通用小尺寸绝对定位装饰点(<=64px/rpx)」——
+  // 该条把 48–64px 的悬浮圆按钮、定位圆头像、数字徽章一并算作装饰点,现只保留豁免 5 的 <=14px 真点。
 
-  // 豁免 7: 纯装饰动画(border + animate-spin / animate-bounce / animate-ping / animate-pulse + rounded-full)
-  if (/\banimate-(?:spin|bounce|ping|pulse)\b/.test(trimmed) && /\brounded-full\b/.test(trimmed)) return true
+  // 豁免 7: 装饰动画(spin 加载环 / ping·pulse 呼吸点)
+  // 2026-12-17 收紧:只有 animate-spin(加载环)与 <=14px 真点可豁免;大尺寸 animate-ping/pulse 容器不再豁免。
+  if (/\brounded-full\b/.test(trimmed)) {
+    if (/\banimate-spin\b/.test(trimmed)) return true
+    if (/\banimate-(?:bounce|ping|pulse)\b/.test(trimmed) && isTinyDotBox) return true
+  }
 
   // 豁免 8: 进度环 / LoadingSpinner 的 border + animate-spin(纯装饰动画)
   if (/\banimate-spin\b/.test(trimmed) && /\bborder\b/.test(trimmed)) return true
@@ -268,8 +265,9 @@ function isExempt(line, file, allLines, idx) {
 /**
  * CSS/SCSS 上下文感知豁免 — 返回 true 表示该 50% 行可豁免。
  * 仅对 .css/.scss 文件生效,基于选择器名 + 块内属性判断。
- * 覆盖:小装饰点(≤14px/rpx)、装饰动画(pulse/spin/ping/bounce)、
- *       ::before/::after 伪元素(≤20 或有动画)、头像图片选择器。
+ * 覆盖:<=14px/rpx 装饰点、装饰动画(pulse/spin/ping/bounce)、::before/::after 伪元素(<=20)。
+ * 2026-12-17 李总定档:已删除「<=64rpx 一律放行」与「.dot/.badge 绝对定位一律放行」两条宽口径,
+ * 圆形头像、图标框、数字徽章不再借尺寸或选择器名套豁免。
  */
 function isCssExempt(lines, idx, file) {
   if (!file.endsWith('.css') && !file.endsWith('.scss')) return false
@@ -318,15 +316,11 @@ function isCssExempt(lines, idx, file) {
   }
 
   // 2026-12-17 李总定档:已删除原「规则 4:头像图片选择器(.avatar 等)」—— 头像不能是圆形。
-  // 规则 5: 装饰点/红点底选择器(.dot / .badge / .unread / .notice / .indicator / .marker)
-  // 红点底典型: 8-32 px/rpx,绝对定位,圆形
-  if (/(?:\.dot|\.badge|\.unread|\.notice|\.indicator|\.marker|\.bubble)\b/.test(selectorLine)) {
-    if (/\bposition\s*:\s*absolute\b/i.test(blockText)) return true
-  }
+  // 2026-12-17 李总定档:已删除原「规则 5:.dot/.badge 等绝对定位选择器放行」与
+  // 「规则 6:<=64rpx 任意盒放行」—— 圆头像/图标框/数字徽章不再借尺寸或选择器名套豁免。
 
-  // 规则 6: rpx 物理小尺寸(<= 64 rpx 装饰点,约 21 物理像素,iPhone 1.5px 比例适配)
-  // 排除容器型选择器(无具体尺寸 = 容器/卡片,不豁免)
-  if (w <= 64 && h <= 64 && w !== Infinity && h !== Infinity) return true
+  // 规则 4(对齐 JS 端豁免 2):Switch 滑块本身,仅限选择器明确的 switch-thumb 类
+  if (/switch[-_]thumb\b/i.test(selectorLine)) return true
 
   return false
 }
@@ -863,7 +857,7 @@ console.log(
   `     哪类元素取哪档见 radius.js 的 RADIUS_ROLES(卡片 = lg);胶囊/正圆容器一律不得用 rounded-full 表达`,
 )
 console.log(
-  `  2. 确认是否属于非容器装饰豁免(Switch Thumb/<=8px 装饰点/红点底/animate-spin);头像与容器一律不豁免,请改规范圆角`,
+  `  2. 确认是否属于非容器装饰豁免(Switch/Radio/<=14px 装饰点/红点底/animate-spin 加载环);头像与容器一律不豁免,请改规范圆角`,
 )
 console.log(
   `  3. 详细规则见 AGENTS.md 第 4 节"前端 UI 约束"`,
@@ -872,9 +866,8 @@ console.log('')
 
 if (isStaged) {
   console.log(`${C.red}${C.bold}❌ 容器圆角守门失败 — 提交已阻止${C.reset}`)
-  process.exit(1)
 } else {
-  console.log(`${C.yellow}${C.bold}⚠️  全量模式仅警告(exit 0)${C.reset}`)
-  process.exit(0)
+  console.log(`${C.red}${C.bold}❌ 容器圆角守门失败 — 阻塞(blocking)${C.reset}`)
 }
+process.exit(1)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

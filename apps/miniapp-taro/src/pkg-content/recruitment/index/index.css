@@ -71,7 +71,7 @@
 .req-dot {
   width: var(--spacing-xs-loose);
   height: var(--spacing-xs-loose);
-  border-radius: 50%;
+  border-radius: var(--radius-xs);
   background: var(--color-primary);
   margin-top: var(--spacing-xs-loose);
   margin-right: var(--spacing-sm);

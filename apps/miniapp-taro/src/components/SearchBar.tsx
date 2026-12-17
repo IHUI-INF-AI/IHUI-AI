@@ -125,7 +125,7 @@ export default function SearchBar({
             {history.map((item) => (
               <View
                 key={item}
-                className="px-md py-xs bg-muted rounded-full"
+                className="px-md py-xs bg-muted rounded-md"
                 hoverClass="opacity-60"
                 onClick={() => chooseHistory(item)}
               >

@@ -329,7 +329,7 @@ export function GuideCard() {
           ['3', t('guide3Title'), t('guide3Desc')],
         ].map(([number, title, desc]) => (
           <div key={number} className="flex gap-3">
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-caption font-semibold text-muted-foreground">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-muted text-caption font-semibold text-muted-foreground">
               {number}
             </span>
             <div className="min-w-0">
@@ -394,7 +394,7 @@ function Timeline({ task }: { task: AgentTaskView }) {
           <div key={`${task.taskId}-${step.type}-${index}`} className="relative flex gap-3">
             <span
               className={cn(
-                'relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-card',
+                'relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-card',
                 stepIconTone(kind),
               )}
             >
@@ -647,7 +647,7 @@ export function EmptyState({ mode, onNew }: { mode: Mode; onNew: () => void }) {
   const isCurrent = mode === 'current'
   return (
     <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-muted/15 px-6 py-16 text-center">
-      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-background text-muted-foreground shadow-elevation-sm">
+      <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-background text-muted-foreground shadow-elevation-sm">
         <ListChecks className="h-5 w-5" />
       </span>
       <h2 className="mt-4 section-title-sm">

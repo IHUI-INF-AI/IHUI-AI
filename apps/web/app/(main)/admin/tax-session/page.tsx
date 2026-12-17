@@ -242,7 +242,7 @@ export default function TaxSessionPage() {
                 {primary.companyName ?? primary.displayName ?? '吉林省电子税务局'}
               </div>
               <span
-                className={`font-[weight:inherit] inline-flex items-center rounded-full border px-2 py-0.5 text-label ${
+                className={`font-[weight:inherit] inline-flex items-center rounded-md border px-2 py-0.5 text-label ${
                   STATE_CLASS[primary.sessionState] ?? STATE_CLASS.unknown
                 }`}
               >

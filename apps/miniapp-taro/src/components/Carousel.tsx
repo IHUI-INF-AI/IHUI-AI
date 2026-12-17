@@ -5,7 +5,7 @@
 import { useTt } from '@/i18n'
 import { View, ScrollView, Image, Text } from '@tarojs/components'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { cn, TARO_RPX_PER_PX } from '@ihui/design-tokens'
+import { cn, rnRadiusFor, TARO_RPX_PER_PX } from '@ihui/design-tokens'
 import {
   carouselDefaultHeightPx,
   carouselIndicatorWrapStyle,
@@ -271,7 +271,7 @@ export default function Carousel({
                       top: '-26px',
                       width: '88px',
                       height: '88px',
-                      borderRadius: '50%',
+                      borderRadius: rnRadiusFor.hero,
                       borderWidth: '1px',
                       borderStyle: 'solid',
                       borderColor: 'rgba(255,255,255,0.16)',
@@ -287,7 +287,7 @@ export default function Carousel({
                       top: '26px',
                       width: '46px',
                       height: '46px',
-                      borderRadius: '50%',
+                      borderRadius: rnRadiusFor.panel,
                       borderWidth: '1px',
                       borderStyle: 'solid',
                       borderColor: 'rgba(255,255,255,0.12)',

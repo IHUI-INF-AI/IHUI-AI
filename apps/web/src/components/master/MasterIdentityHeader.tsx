@@ -209,7 +209,7 @@ export function MasterPixelAvatar() {
     >
       <span className="absolute left-[14px] top-[15px] h-[7px] w-[7px] rounded-xs bg-master-soft-2" />
       <span className="absolute left-[30px] top-[15px] h-[7px] w-[7px] rounded-xs bg-master-soft-2" />
-      <span className="absolute left-[20px] top-[31px] h-[2px] w-[12px] rounded-full bg-master-avatar-accent" />
+      <span className="absolute left-[20px] top-[31px] h-[2px] w-[12px] rounded-xs bg-master-avatar-accent" />
     </span>
   )
 }

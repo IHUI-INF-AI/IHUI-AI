@@ -66,7 +66,7 @@ export function MasterPaneHandle({
         }
       }}
       className={cn(
-        'master-pane-handle group relative hidden w-2 shrink-0 -mx-2 cursor-col-resize touch-none select-none rounded-full outline-none lg:block',
+        'master-pane-handle group relative hidden w-2 shrink-0 -mx-2 cursor-col-resize touch-none select-none rounded-xs outline-none lg:block',
         className,
       )}
     >

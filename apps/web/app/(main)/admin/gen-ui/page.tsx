@@ -483,7 +483,7 @@ export default function GenUiConsolePage() {
                         {id}
                       </span>
                       {hasDraft && (
-                        <span className="rounded-full border border-dashed border-primary/50 px-1.5 py-0.5 text-size-badge text-primary">
+                        <span className="rounded-md border border-dashed border-primary/50 px-1.5 py-0.5 text-size-badge text-primary">
                           草稿
                         </span>
                       )}
@@ -507,12 +507,12 @@ export default function GenUiConsolePage() {
                   {pageSpecKey(selected)}
                 </span>
                 {draftRow && (
-                  <span className="rounded-full border border-dashed border-primary/50 px-2 py-0.5 text-size-badge text-primary">
+                  <span className="rounded-md border border-dashed border-primary/50 px-2 py-0.5 text-size-badge text-primary">
                     有草稿
                   </span>
                 )}
                 {!publishedRow && (
-                  <span className="rounded-full border border-stroke-field px-2 py-0.5 text-size-badge text-muted-foreground">
+                  <span className="rounded-md border border-stroke-field px-2 py-0.5 text-size-badge text-muted-foreground">
                     尚未发布
                   </span>
                 )}

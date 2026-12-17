@@ -117,7 +117,7 @@ export function CompactionStatusBar() {
         {/* 扫光动效(仅压缩中显示) */}
         {isCompacting && (
           <span className="relative inline-flex h-2 w-2 shrink-0" aria-hidden>
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-xs bg-primary opacity-75" />
             <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
           </span>
         )}

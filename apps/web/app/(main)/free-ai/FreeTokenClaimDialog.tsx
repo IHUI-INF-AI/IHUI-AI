@@ -182,9 +182,9 @@ export function FreeTokenClaimDialog({ offer, onClose, onClaimed }: Props) {
               <span>{t('claimAgentStep', { done: run.stepIndex, total: run.stepTotal })}</span>
               {run.stepLabel && <span className="truncate pl-2">{run.stepLabel}</span>}
             </div>
-            <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
+            <div className="mt-1 h-1.5 overflow-hidden rounded-xs bg-muted">
               <div
-                className="h-full rounded-full bg-violet-400 transition-all"
+                className="h-full rounded-xs bg-violet-400 transition-all"
                 style={{
                   width: `${Math.min(100, Math.round((run.stepIndex / Math.max(1, run.stepTotal)) * 100))}%`,
                 }}

@@ -311,7 +311,7 @@ function toolPages(name: string, prompt: string): GenAppPage[] {
 /* 豁免类别:生成页独立样式(无设计令牌上下文) */
 body{margin:0;display:grid;place-items:center;min-height:100vh;background:#0f172a;color:#e2e8f0;font-family:system-ui}
 #stage{position:relative;width:min(92vw,560px);height:320px;border-radius:18px;background:linear-gradient(135deg,#134e4a,#0f172a);overflow:hidden;box-shadow:0 20px 60px color-mix(in srgb, #000 53%, transparent)}
-#ball{position:absolute;width:44px;height:44px;border-radius:50%;background:#2dd4bf;left:20px;top:140px;transition:transform .06s}
+#ball{position:absolute;width:44px;height:44px;border-radius:12px;background:#2dd4bf;left:20px;top:140px;transition:transform .06s}
 #score{position:absolute;left:16px;top:12px;font-weight:700}
 #hint{position:absolute;bottom:12px;left:0;right:0;text-align:center;font-size:12px;color:#94a3b8}
 </style></head><body><div id="stage"><div id="score">得分 0</div><div id="ball"></div><div id="hint">点击/空格让小球向上跳，穿过右侧缝隙</div></div>

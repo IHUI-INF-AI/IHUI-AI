@@ -333,7 +333,7 @@ export function GenAppWorkspaceHost() {
           onClick={() => activeTab && setFullscreen(activeTab.key, false)}
           className="group fixed inset-x-0 top-0 z-[9999] flex h-2 items-center justify-center bg-transparent hover:h-9 hover:bg-slate-950/85"
         >
-          <span className="pointer-events-none inline-flex items-center gap-1.5 rounded-full bg-slate-950/90 px-3 py-1 text-size-caption font-medium text-white opacity-0 transition group-hover:opacity-100">
+          <span className="pointer-events-none inline-flex items-center gap-1.5 rounded-md bg-slate-950/90 px-3 py-1 text-size-caption font-medium text-white opacity-0 transition group-hover:opacity-100">
             <Minimize2 className="h-3 w-3" />
             {t('exitFullscreenEsc')}
           </span>
@@ -418,7 +418,7 @@ export function GenAppWorkspaceHost() {
           <span className="max-w-[240px] truncate section-title-sm text-slate-900">{app.name}</span>
           <span
             className={cn(
-              'rounded-full border px-2 py-0.5 text-size-badge font-medium',
+              'rounded-md border px-2 py-0.5 text-size-badge font-medium',
               app.status === 'published'
                 ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
                 : 'border-amber-200 bg-amber-50 text-amber-700',

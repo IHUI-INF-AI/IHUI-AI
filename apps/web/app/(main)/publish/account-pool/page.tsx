@@ -251,7 +251,7 @@ export default function AccountPoolPage() {
         <div className="flex flex-wrap items-center gap-2">
           <div
             className={cn(
-              'font-[weight:inherit] flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-label',
+              'font-[weight:inherit] flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-label',
               keeper?.active
                 ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
                 : 'border-amber-200 bg-amber-50 text-amber-700',
@@ -318,7 +318,7 @@ export default function AccountPoolPage() {
                           </span>
                           <span
                             className={cn(
-                              'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-size-caption',
+                              'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-size-caption',
                               meta.className,
                             )}
                           >
@@ -386,14 +386,14 @@ export default function AccountPoolPage() {
                                 </span>
                                 <span
                                   className={cn(
-                                    'rounded-full px-2 py-0.5 text-size-caption',
+                                    'rounded-md px-2 py-0.5 text-size-caption',
                                     s.className,
                                   )}
                                 >
                                   {s.label}
                                 </span>
                                 {member.accountStatus !== 'active' ? (
-                                  <span className="rounded-full bg-muted px-2 py-0.5 text-size-caption text-muted-foreground">
+                                  <span className="rounded-md bg-muted px-2 py-0.5 text-size-caption text-muted-foreground">
                                     账号已停用
                                   </span>
                                 ) : null}

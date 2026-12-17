@@ -560,12 +560,10 @@ export default function DrawerComponent(props: DrawerComponentProps) {
               }}
             >
               <View className="flex items-center">
-                {/* 头像 = 真圆族:与 RN 端 rounded-full 同形;正方盒(48×48=24)与 web h-6 / RN USER_AVATAR_SIZE 同值。
-                    圆角必须等于盒子半边(12),此前写 rnRadius['2xl'](16) 是「方上加圆角」,24 的盒子切 16 仍留 8 个直角边,
-                    注释说真圆、量出来不是 —— 门 128 按档集合比对时这一枚 16 与 RN 侧的 full 分叉即源于此。 */}
+                {/* 头像=圆角方块:外层容器禁正圆/胶囊,48rpx(24px)盒取 card 档 8px(rnRadiusFor.card)。 */}
                 <Image
                   src={userinfo.avatar || daixaodimingPng}
-                  style={{ width: rpx(taroSpacing['2xl']), height: rpx(taroSpacing['2xl']), borderRadius: rpx(taroSpacing['2xl'] / 2) }}
+                  style={{ width: rpx(taroSpacing['2xl']), height: rpx(taroSpacing['2xl']), borderRadius: rpx(rnRadiusFor.card) }}
                   mode="aspectFill"
                 />
                 <Text

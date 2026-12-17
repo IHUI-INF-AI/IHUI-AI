@@ -177,7 +177,7 @@
   flex: none;
   width: var(--spacing-2xl);
   height: var(--spacing-2xl);
-  border-radius: 50%;
+  border-radius: var(--radius-lg);
   background: var(--color-muted);
   overflow: hidden;
   display: flex;

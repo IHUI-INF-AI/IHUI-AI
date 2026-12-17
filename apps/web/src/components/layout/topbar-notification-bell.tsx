@@ -47,7 +47,7 @@ export function TopBarNotificationBell() {
         {total > 0 && (
           <span
             aria-hidden="true"
-            className="bg-destructive text-destructive-foreground absolute -right-1 -top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-size-badge font-semibold leading-none tabular-nums"
+            className="bg-destructive text-destructive-foreground absolute -right-1 -top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-md px-1 text-size-badge font-semibold leading-none tabular-nums"
           >
             {total > 99 ? '99+' : total}
           </span>

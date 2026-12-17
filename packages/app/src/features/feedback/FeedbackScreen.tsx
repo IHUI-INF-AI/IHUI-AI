@@ -326,7 +326,7 @@ function createStyles(tk: AppThemeTokens) {
       right: -6,
       width: 20,
       height: 20,
-      borderRadius: '50%',
+      borderRadius: rnRadiusFor.control,
       backgroundColor: tk.overlay.modal,
       alignItems: 'center',
       justifyContent: 'center',

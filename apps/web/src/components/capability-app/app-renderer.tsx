@@ -390,7 +390,7 @@ function BadgeBlock({ block }: BlockProps) {
   return (
     <span
       className={cn(
-        'font-[weight:inherit] inline-flex items-center rounded-full border px-2 py-0.5 text-label',
+        'font-[weight:inherit] inline-flex items-center rounded-md border px-2 py-0.5 text-label',
         TONE_CLASS[tone],
       )}
     >
@@ -463,9 +463,9 @@ function ProgressBlock({ block }: BlockProps) {
           {block.value}/{max}
         </span>
       </div>
-      <div className="h-2 overflow-hidden rounded-full bg-muted">
+      <div className="h-2 overflow-hidden rounded-xs bg-muted">
         <div
-          className="h-full rounded-full bg-primary transition-all"
+          className="h-full rounded-xs bg-primary transition-all"
           style={{ width: `${pct}%` }}
         />
       </div>

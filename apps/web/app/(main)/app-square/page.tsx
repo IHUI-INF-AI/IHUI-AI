@@ -63,7 +63,7 @@ function AppCard({
             </div>
           )}
           {item.category && (
-            <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2 py-0.5 text-caption font-medium text-slate-700">
+            <span className="absolute left-3 top-3 rounded-md bg-white/90 px-2 py-0.5 text-caption font-medium text-slate-700">
               {item.category}
             </span>
           )}
@@ -81,7 +81,7 @@ function AppCard({
             type="button"
             onClick={() => onFavorite(item)}
             className={cn(
-              'shrink-0 rounded-full p-1.5 transition',
+              'shrink-0 rounded-md p-1.5 transition',
               item.favorited ? 'text-rose-500' : 'text-slate-300 hover:text-rose-400',
             )}
             title={item.favorited ? '取消收藏' : '收藏'}
@@ -91,7 +91,7 @@ function AppCard({
           <button
             type="button"
             onClick={() => onReport(item)}
-            className="shrink-0 rounded-full p-1.5 text-slate-300 transition hover:text-amber-500"
+            className="shrink-0 rounded-md p-1.5 text-slate-300 transition hover:text-amber-500"
             title="举报应用"
           >
             <Flag className="h-4 w-4" />
@@ -106,7 +106,7 @@ function AppCard({
           {item.tags.slice(0, 3).map((tag) => (
             <span
               key={tag}
-              className="rounded-full bg-slate-100 px-2 py-0.5 text-badge text-slate-500"
+              className="rounded-md bg-slate-100 px-2 py-0.5 text-badge text-slate-500"
             >
               {tag}
             </span>
@@ -266,7 +266,7 @@ export default function AppSquarePage() {
           variant="cta"
           selected={!category}
           onClick={() => setCategory('')}
-          className="rounded-full text-label"
+          className="rounded-md text-label"
         >
           全部
         </SelectableChip>
@@ -276,7 +276,7 @@ export default function AppSquarePage() {
             variant="cta"
             selected={category === item}
             onClick={() => setCategory(item)}
-            className="rounded-full text-label"
+            className="rounded-md text-label"
           >
             {item}
           </SelectableChip>
