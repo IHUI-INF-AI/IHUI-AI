@@ -22,12 +22,14 @@ const SESSIONS = [
     session_id: 'master-1',
     title: '整理周报',
     last_message: '已整理完',
+    search_text: '整理周报 帮我把蓝色钥匙的故事写进去 已整理完',
     updated_at: '2026-12-02T10:00:00Z',
   },
   {
     session_id: 'master-2',
     title: '核对运行账本',
     last_message: '三个任务在跑',
+    search_text: '核对运行账本 三个任务在跑',
     updated_at: '2026-12-01T10:00:00Z',
   },
 ]
@@ -80,6 +82,20 @@ describe('MasterSessionBar 打磨（2026-12-16）', () => {
     })
     expect(screen.getByRole('button', { name: '删除「整理周报」' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: '再点一次确认删除「整理周报」' })).toBeNull()
+  })
+
+  it('搜索能命中早期正文里的关键词，而不是只看标题和末条消息', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => okEnvelope({ total: 2, sessions: SESSIONS })),
+    )
+    renderBar()
+    fireEvent.click(screen.getByText('历史对话'))
+    await screen.findByText('整理周报')
+
+    fireEvent.change(screen.getByLabelText('搜索历史对话'), { target: { value: '蓝色钥匙' } })
+    expect(screen.getByText('整理周报')).toBeTruthy()
+    expect(screen.queryByText('核对运行账本')).toBeNull()
   })
 
   it('按 Esc 只收起历史下拉，不把正在改名的输入态留在后台', async () => {

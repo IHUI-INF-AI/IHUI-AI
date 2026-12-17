@@ -1451,6 +1451,7 @@ async def master_chat_sessions(
         custom_title = ""
         last_message = ""
         updated_at: str | None = None
+        search_parts: list[str] = []
         for row in rows:
             role = str(row.get("role") or "")
             text = " ".join(str(row.get("content") or "").split())
@@ -1468,6 +1469,9 @@ async def master_chat_sessions(
                 title = text[:40]
             if text:
                 last_message = text[:60]
+                # 会话内搜索:前端下拉框此前只搜标题与末条消息,早期聊过的关键词
+                # 明明在正文里却搜不到;这里把命中的正文一并带回,列表仍零额外请求。
+                search_parts.append(text)
             stamp = _history_timestamp(row.get("timestamp"))
             if stamp:
                 updated_at = stamp
@@ -1479,6 +1483,7 @@ async def master_chat_sessions(
                 "session_id": sid,
                 "title": custom_title or title or fallback_title,
                 "last_message": last_message,
+                "search_text": " ".join(search_parts)[:2000],
                 "updated_at": updated_at,
             }
         )
