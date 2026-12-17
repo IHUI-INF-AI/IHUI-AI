@@ -150,7 +150,8 @@ export function AiInputBar({
           }
         }}
         className={cn(
-          'min-h-[52px] w-full resize-none bg-transparent text-body leading-relaxed',
+          // 外层输入条已有唯一 1px 描边与圆角;这里清零共享 Textarea 的默认描边/阴影/聚焦环,避免双圈。
+          'min-h-[52px] w-full resize-none rounded-none border-0 bg-transparent text-body leading-relaxed shadow-none',
           'placeholder:text-muted-foreground focus-visible:outline-none',
         )}
       />

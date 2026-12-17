@@ -375,7 +375,10 @@ export const WebInputCore = React.forwardRef<WebInputCoreHandle, WebInputCorePro
           // 默认三行由 CSS 3lh 直接给出(字号缩放自动跟随);拖拽后改用 px 覆盖。
           style={{ height: customHeight ?? '3lh', maxHeight: MAX_HEIGHT_PX }}
           className={cn(
-            'thin-scroll block w-full resize-none overflow-y-auto bg-transparent text-body leading-snug outline-none',
+            // 外层 .ai-input-shell 已承担唯一 1px 描边/聚焦环;共享 Textarea 默认带
+            // border-stroke-default + shadow-elevation-sm + focus-visible outline,
+            // 这里必须全部清零,否则输入卡里会套出第二个圆角框(双圈)。
+            'thin-scroll block w-full resize-none overflow-y-auto rounded-none border-0 bg-transparent text-body leading-snug shadow-none outline-none focus-visible:outline-none',
             'placeholder:text-muted-foreground/70',
             // pr-3 给滚动条留位(原生滑块约 10px),正文不钻到滑块下面。
             'pr-3',
