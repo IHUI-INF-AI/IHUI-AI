@@ -23,7 +23,6 @@
 import * as React from 'react'
 import { ChevronRight, CircleCheck, RefreshCw, Sparkles, UserPlus, X } from 'lucide-react'
 
-import { isAgentRole, masterAgentSlug, type AgentRegistryRole } from '@ihui/shared'
 import { toast } from '@/components/common/Toaster'
 import { useMasterLedger } from '@/hooks/use-master-ledger'
 import { useAiPanelStore } from '@/stores/ai-panel'
@@ -35,60 +34,17 @@ import { describeMasterError } from './master-error-text'
 import {
   EXPAND_PROMPT,
   MASTER_EXPAND_KITS,
+  TEAM_MAX_AGENTS,
+  buildKitRoleDefinition,
+  buildTeamRoleDefinition,
+  firstOrderPrompt,
   kitExistingNames,
   kitMissingRoles,
-  withSafetyBoundary,
+  teamProposalsOf,
+  type ExpandHireResult,
   type ExpandKit,
+  type TeamProposal,
 } from './master-expand-kits'
-
-/** 一套班组上一次补岗的结果：建成了哪些、哪些没建成及原因。 */
-interface ExpandHireResult {
-  created: string[]
-  failed: Array<{ name: string; reason: string }>
-}
-
-/** 按目标拆出来的一个候选岗位（形状与注册表定义对齐，录用时直接拼请求体）。 */
-interface TeamProposal {
-  displayName: string
-  role: AgentRegistryRole
-  goal: string
-  systemPrompt: string
-}
-
-/** 「自动拆岗位」一次最多要几个岗（与服务端默认上限一致）。 */
-const TEAM_MAX_AGENTS = 6
-
-/**
- * 把 `/api/subagents/auto-plan`（purpose='team'）返回的 agents 收成候选岗位：
- * 缺展示名、缺提示词或重名的整条丢掉；role 不在注册表封闭集里的按 custom 落。
- */
-function teamProposalsOf(raw: unknown): TeamProposal[] {
-  if (!Array.isArray(raw)) return []
-  const seen = new Set<string>()
-  const list: TeamProposal[] = []
-  for (const entry of raw) {
-    if (!entry || typeof entry !== 'object') continue
-    const row = entry as Record<string, unknown>
-    const displayName = typeof row.displayName === 'string' ? row.displayName.trim() : ''
-    const systemPrompt = typeof row.systemPrompt === 'string' ? row.systemPrompt.trim() : ''
-    if (!displayName || !systemPrompt || seen.has(displayName)) continue
-    seen.add(displayName)
-    const roleText = typeof row.role === 'string' ? row.role : ''
-    list.push({
-      displayName,
-      role: isAgentRole(roleText) ? roleText : 'custom',
-      goal: typeof row.goal === 'string' ? row.goal.trim() : '',
-      systemPrompt,
-    })
-    if (list.length >= TEAM_MAX_AGENTS) break
-  }
-  return list
-}
-
-/** 建完岗位后递给总管的派活话术：先试单，再问排班。 */
-function firstOrderPrompt(created: readonly string[]): string {
-  return `我刚扩编了这些新岗位：${created.join('、')}。请先给每个新岗位派第一单试跑（用异步派活），跑完汇报结果；再告诉我各自适合的长期职责，并问我要不要给它们排定时任务。`
-}
 
 export function MasterExpandBoard({
   onClose,
@@ -128,16 +84,7 @@ export function MasterExpandBoard({
         try {
           await masterApi('/api/agent-registry/definitions', {
             method: 'POST',
-            body: JSON.stringify({
-              scope: 'personal',
-              name: masterAgentSlug(item.displayName),
-              displayName: item.displayName,
-              description: item.summary,
-              role: item.role,
-              systemPrompt: item.systemPrompt,
-              tools: [],
-              skills: [],
-            }),
+            body: JSON.stringify(buildKitRoleDefinition(item)),
           })
           made.push(item.displayName)
         } catch (err) {
@@ -230,16 +177,7 @@ export function MasterExpandBoard({
       try {
         await masterApi('/api/agent-registry/definitions', {
           method: 'POST',
-          body: JSON.stringify({
-            scope: 'personal',
-            name: masterAgentSlug(item.displayName),
-            displayName: item.displayName,
-            description: item.goal || `按经营目标自动拆出的岗位：${item.displayName}`,
-            role: item.role,
-            systemPrompt: withSafetyBoundary(item.systemPrompt),
-            tools: [],
-            skills: [],
-          }),
+          body: JSON.stringify(buildTeamRoleDefinition(item)),
         })
         made.push(item.displayName)
       } catch (err) {

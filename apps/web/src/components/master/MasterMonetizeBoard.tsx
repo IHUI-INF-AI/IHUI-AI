@@ -42,128 +42,33 @@ import {
 
 import { toast } from '@/components/common/Toaster'
 import { useMasterLedger } from '@/hooks/use-master-ledger'
+import {
+  applyListingMetric,
+  buildFollowupPrompt,
+  buildMetricsPrompt,
+  buildMonetizePrompt,
+  draftPriceRangeText as priceRangeText,
+  draftToText,
+  EMPTY_LISTING_METRICS,
+  marketCaption,
+  metricsSummaryText,
+  normalizeListingMetrics,
+  parseArtifactSummary,
+  parseMarketSummary,
+  removeListingMetric,
+  type ArtifactSummary,
+  type DraftState,
+  type ListingDraft,
+  type ListingMetricsStore,
+  type LoadState,
+  type MarketSummary,
+} from '@ihui/shared/master'
+import { checkListingDraft, saveListingDraftPrefill } from '@/lib/listing-draft-prefill'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useMasterFollowupStore } from '@/stores/master-followup'
-import {
-  checkListingDraft,
-  draftPriceRangeText as priceRangeText,
-  saveListingDraftPrefill,
-} from '@/lib/listing-draft-prefill'
 import { cn } from '@/lib/utils'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Button, Input, TapTarget } from '@ihui/ui-react'
 import { masterApi } from './master-api'
-
-/** 递给总管的变现方案话术：要能落地、只出方案、不替他执行对外动作。 */
-const MONETIZE_PROMPT_BASE =
-  '帮我出变现方案：先读经营账本和我的产物，从最近做出来的东西和在编的智能体里挑 1 个最容易卖出去的，写清卖点、建议定价区间与依据、交付清单、发布文案，以及收款与交付步骤。只出方案，不要替我发送、上架或收款；涉及对外动作的地方告诉我该去哪个页面点什么。'
-
-type LoadState<T> = { status: 'loading' } | { status: 'ok'; data: T } | { status: 'error' }
-
-interface ArtifactItem {
-  name: string
-  kind: string
-  createdAt: string
-}
-
-interface ArtifactSummary {
-  total: number
-  latestName: string
-  items: ArtifactItem[]
-}
-
-interface MarketSummary {
-  published: number
-  pending: number
-}
-
-/** 上架草案：与后端 /api/master/monetize-draft 的归一化形状同一份字段。 */
-interface ListingDraft {
-  title: string
-  summary: string
-  priceMinYuan: number | null
-  priceMaxYuan: number | null
-  priceBasis: string
-  tags: string[]
-  copy: string
-  delivery: string[]
-}
-
-type DraftState =
-  | { status: 'idle' }
-  | { status: 'loading' }
-  | { status: 'ok'; data: ListingDraft }
-  | { status: 'empty' }
-  | { status: 'error' }
-
-/** 把草案拼成一段可直接粘贴进上架页的纯文本（一键复制用）。 */
-function draftToText(draft: ListingDraft): string {
-  const lines: string[] = []
-  if (draft.title) lines.push(`【上架名称】${draft.title}`)
-  if (draft.summary) lines.push(`【一句话简介】${draft.summary}`)
-  const price = priceRangeText(draft)
-  if (price) {
-    lines.push(`【建议定价】${price}${draft.priceBasis ? `（依据：${draft.priceBasis}）` : ''}`)
-  } else if (draft.priceBasis) {
-    lines.push(`【定价依据】${draft.priceBasis}`)
-  }
-  if (draft.tags.length > 0) lines.push(`【标签】${draft.tags.join(' / ')}`)
-  if (draft.copy) lines.push(`【发布文案】${draft.copy}`)
-  if (draft.delivery.length > 0) {
-    lines.push('【交付清单】')
-    draft.delivery.forEach((item, index) => lines.push(`${index + 1}. ${item}`))
-  }
-  return lines.join('\n')
-}
-
-/**
- * 把面板里已经现读到的真实数字附在话术后面（2026-12-17）。
- *
- * 总管的工具面里没有「列我全部产物」这一项，光说「读我的产物」它可能拿不到；
- * 面板这边刚读到的清单原样递过去，方案才落在真东西上。
- * 读不到的那一节整段不写，不拿 0 或猜测顶上。
- */
-function buildMonetizePrompt(input: {
-  artifacts: LoadState<ArtifactSummary>
-  staffTotal: number | null
-  market: LoadState<MarketSummary>
-  focusName?: string
-}): string {
-  const lines: string[] = []
-  if (input.staffTotal !== null) lines.push(`- 在编数字员工：${input.staffTotal} 个`)
-  if (input.focusName) lines.push(`- 我点名主推的产物：《${input.focusName}》，请优先围绕它出方案`)
-  if (input.artifacts.status === 'ok') {
-    const { total, items } = input.artifacts.data
-    if (total === 0) {
-      lines.push('- 产物库：暂时还是空的，先别硬推变现')
-    } else if (items.length > 0) {
-      lines.push(`- 产物库共 ${total} 份，最近几份是：`)
-      items.forEach((item, index) => {
-        const meta = [item.kind, item.createdAt ? item.createdAt.slice(0, 10) : '']
-          .filter(Boolean)
-          .join('，')
-        lines.push(`  ${index + 1}.《${item.name}》${meta ? `（${meta}）` : ''}`)
-      })
-    } else {
-      lines.push(`- 产物库里有 ${total} 份交付物`)
-    }
-  }
-  if (input.market.status === 'ok') {
-    lines.push(
-      `- 智能体市场：已上架 ${input.market.data.published} 个，待审 ${input.market.data.pending} 个`,
-    )
-  }
-  if (lines.length === 0) return MONETIZE_PROMPT_BASE
-  return `${MONETIZE_PROMPT_BASE}\n\n【我这边的真实情况】\n${lines.join('\n')}`
-}
-
-/**
- * 上架后跟进话术：让总管排每天 20:00 的复盘提醒。
- * 只建提醒，不替老板发消息、上架或收款。
- */
-function buildFollowupPrompt(productName: string): string {
-  const name = productName.trim() || '刚上架的智能体'
-  return `我刚给《${name}》做完了上架准备。请用定时任务（schedule）工具建一个每天 20:00 的提醒，标题「上架跟进」，提醒内容：复盘《${name}》今天的曝光、咨询与成交，并给我今天能做的 1 个改进动作。不要替我发消息、上架或收款；建完告诉我建了什么、以后怎么改时间或关掉。`
-}
 
 /** 落地入口：四条现成页面，文案写清「这条是干什么去的」，不堆空话。 */
 interface LandingLink {
@@ -174,14 +79,9 @@ interface LandingLink {
 }
 
 function landingLinks(market: LoadState<MarketSummary>): LandingLink[] {
-  const marketCaption =
-    market.status === 'ok'
-      ? `已上架 ${market.data.published} 个 · 待审 ${market.data.pending} 个`
-      : market.status === 'loading'
-        ? '正在读上架记录…'
-        : '上架记录暂时读不到，进去看看'
+  const caption = marketCaption(market)
   return [
-    { href: '/agents/my', label: '智能体市场 · 我的上架', caption: marketCaption, icon: Store },
+    { href: '/agents/my', label: '智能体市场 · 我的上架', caption, icon: Store },
     {
       href: '/publish/new',
       label: '内容发布',
@@ -210,11 +110,37 @@ export function MasterMonetizeBoard({
   const [draftState, setDraftState] = React.useState<DraftState>({ status: 'idle' })
   // 老板在「最近交付物」里点的那一份（主推）；不点默认最近一份。
   const [pinIndex, setPinIndex] = React.useState<number | null>(null)
+  // 上架后真实数据（老板手工记，跟着账号跨端走；不伪装成平台后台自动同步）。
+  const [metrics, setMetrics] = React.useState<LoadState<ListingMetricsStore>>({
+    status: 'loading',
+  })
+  const [metricName, setMetricName] = React.useState('')
+  const [metricExposure, setMetricExposure] = React.useState('')
+  const [metricInquiries, setMetricInquiries] = React.useState('')
+  const [metricOrders, setMetricOrders] = React.useState('')
+  const [metricRevenue, setMetricRevenue] = React.useState('')
+  const [metricSaving, setMetricSaving] = React.useState(false)
+  const [metricMsg, setMetricMsg] = React.useState<{
+    tone: 'ok' | 'error'
+    text: string
+  } | null>(null)
 
   React.useEffect(() => {
     let alive = true
     setArtifacts({ status: 'loading' })
     setMarket({ status: 'loading' })
+    setMetrics({ status: 'loading' })
+    setMetricMsg(null)
+
+    // 上架后真实数据：读不到就明确写读不到，不拿空 store 冒充「没记过」。
+    masterApi<{ store?: unknown }>('/api/master/monetize-metrics')
+      .then((res) => {
+        if (!alive) return
+        setMetrics({ status: 'ok', data: normalizeListingMetrics(res?.store) })
+      })
+      .catch(() => {
+        if (alive) setMetrics({ status: 'error' })
+      })
 
     // 产物库：取总数 + 最近几份的名字，既用来提醒「你手上已经有能卖的东西」，
     // 也原样附进递给总管的话术里（它工具面里没有「列我全部产物」这一项）。
@@ -224,19 +150,7 @@ export function MasterMonetizeBoard({
     }>('/api/artifacts?page=1&pageSize=6')
       .then((res) => {
         if (!alive) return
-        const total = typeof res?.total === 'number' ? res.total : 0
-        const rows = Array.isArray(res?.list) ? res.list : []
-        const items: ArtifactItem[] = rows
-          .map((row) => ({
-            name: typeof row?.name === 'string' ? row.name : '',
-            kind: typeof row?.kind === 'string' ? row.kind : '',
-            createdAt: typeof row?.created_at === 'string' ? row.created_at : '',
-          }))
-          .filter((item) => item.name)
-        setArtifacts({
-          status: 'ok',
-          data: { total, latestName: items[0]?.name ?? '', items },
-        })
+        setArtifacts({ status: 'ok', data: parseArtifactSummary(res) })
       })
       .catch(() => {
         if (alive) setArtifacts({ status: 'error' })
@@ -246,14 +160,7 @@ export function MasterMonetizeBoard({
     masterApi<{ list?: Array<{ status?: unknown }> }>('/api/agents/my?page=1&pageSize=100')
       .then((res) => {
         if (!alive) return
-        const rows = Array.isArray(res?.list) ? res.list : []
-        let published = 0
-        let pending = 0
-        for (const row of rows) {
-          if (row?.status === 'published') published += 1
-          else if (row?.status === 'pending') pending += 1
-        }
-        setMarket({ status: 'ok', data: { published, pending } })
+        setMarket({ status: 'ok', data: parseMarketSummary(res) })
       })
       .catch(() => {
         if (alive) setMarket({ status: 'error' })
@@ -337,6 +244,87 @@ export function MasterMonetizeBoard({
       toast.error('没复制上，请手动选中复制')
     }
   }, [])
+
+  // 在售名称默认跟着当前主推/草案走；老板自己改过就不再覆盖。
+  const [metricNameTouched, setMetricNameTouched] = React.useState(false)
+  React.useEffect(() => {
+    if (metricNameTouched || metricName.trim()) return
+    const suggested = draftState.status === 'ok' ? draftState.data.title : focusName
+    if (suggested) setMetricName(suggested)
+  }, [draftState, focusName, metricName, metricNameTouched])
+
+  const saveMetric = React.useCallback(async () => {
+    if (metricSaving) return
+    if (metrics.status !== 'ok') {
+      setMetricMsg({
+        tone: 'error',
+        text:
+          metrics.status === 'loading'
+            ? '还在读取之前记的上架数据，稍等片刻再点保存。'
+            : '上架数据暂时读不到：先点右上角刷新再记，免得把之前记的覆盖掉。',
+      })
+      return
+    }
+    const base = metrics.data
+    const applied = applyListingMetric(base, {
+      name: metricName,
+      exposure: metricExposure,
+      inquiries: metricInquiries,
+      orders: metricOrders,
+      revenueYuan: metricRevenue,
+    })
+    if (!applied.ok) {
+      setMetricMsg({ tone: 'error', text: applied.error })
+      return
+    }
+    setMetricSaving(true)
+    setMetricMsg(null)
+    try {
+      const res = await masterApi<{ store?: unknown }>('/api/master/monetize-metrics', {
+        method: 'PUT',
+        body: JSON.stringify({ store: applied.store }),
+      })
+      setMetrics({ status: 'ok', data: normalizeListingMetrics(res?.store ?? applied.store) })
+      setMetricMsg({ tone: 'ok', text: `已记下《${applied.entry.name}》这一笔真实数据` })
+      toast.success('已记下这一笔', { description: '让总管分析时会带上这些真实数字' })
+      setMetricExposure('')
+      setMetricInquiries('')
+      setMetricOrders('')
+      setMetricRevenue('')
+    } catch {
+      setMetricMsg({ tone: 'error', text: '没保存上：网络或服务暂时连不上，稍后再点一次。' })
+    } finally {
+      setMetricSaving(false)
+    }
+  }, [
+    metricSaving,
+    metrics,
+    metricName,
+    metricExposure,
+    metricInquiries,
+    metricOrders,
+    metricRevenue,
+  ])
+
+  const deleteMetric = React.useCallback(
+    async (name: string) => {
+      if (metrics.status !== 'ok') return
+      const previous = metrics.data
+      const next = removeListingMetric(previous, name)
+      setMetrics({ status: 'ok', data: next })
+      try {
+        await masterApi('/api/master/monetize-metrics', {
+          method: 'PUT',
+          body: JSON.stringify({ store: next }),
+        })
+        toast.success('已删掉这条记录', { description: `《${name}》` })
+      } catch {
+        setMetrics({ status: 'ok', data: previous })
+        setMetricMsg({ tone: 'error', text: '没删掉：网络或服务暂时连不上，稍后再试。' })
+      }
+    },
+    [metrics],
+  )
   const staffValue = rosterReady ? String(ledger.roster?.total ?? 0) : ledger.settled ? '—' : '…'
   const artifactValue =
     artifacts.status === 'ok'
@@ -387,6 +375,9 @@ export function MasterMonetizeBoard({
   const dataPartial = artifacts.status === 'error' || market.status === 'error'
 
   const links = landingLinks(market)
+  const metricsReady = metrics.status === 'ok'
+  const metricsStore = metricsReady ? metrics.data : EMPTY_LISTING_METRICS
+  const metricItems = metricsReady ? metricsStore.items : []
 
   return (
     <div className={cn('flex h-full min-h-0 flex-col bg-master-surface', className)}>
@@ -742,6 +733,139 @@ export function MasterMonetizeBoard({
                 让总管排每天跟进提醒
               </Button>
             </div>
+          </li>
+
+          <li className="rounded-lg border border-master-soft-4 bg-master-surface px-3 py-2.5">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <h3 className="text-size-label font-medium text-master-ink">
+                  ④ 上架后记一笔真实数据
+                </h3>
+                <p className="mt-0.5 text-size-badge leading-4 text-master-ink-subtle">
+                  曝光、咨询、成交、收入由你自己填，不连平台后台；记录跟着账号跨端保存，
+                  总管分析时只读这些真数。
+                </p>
+              </div>
+            </div>
+            <div className="mt-2 grid grid-cols-2 gap-1.5">
+              <label className="col-span-2 text-size-badge text-master-ink-subtle">
+                在售名称
+                <Input
+                  value={metricName}
+                  onChange={(event) => {
+                    setMetricName(event.target.value)
+                    setMetricNameTouched(true)
+                  }}
+                  maxLength={120}
+                  placeholder="例如：口播稿代写助手"
+                  aria-label="在售名称"
+                  className="mt-0.5 h-7 text-size-label"
+                />
+              </label>
+              {[
+                { label: '曝光量', value: metricExposure, set: setMetricExposure },
+                { label: '咨询数', value: metricInquiries, set: setMetricInquiries },
+                { label: '成交数', value: metricOrders, set: setMetricOrders },
+                { label: '收入（元）', value: metricRevenue, set: setMetricRevenue },
+              ].map((field) => (
+                <label key={field.label} className="text-size-badge text-master-ink-subtle">
+                  {field.label}
+                  <Input
+                    value={field.value}
+                    onChange={(event) => field.set(event.target.value)}
+                    inputMode="decimal"
+                    placeholder="0"
+                    aria-label={field.label}
+                    className="mt-0.5 h-7 text-size-label tabular-nums"
+                  />
+                </label>
+              ))}
+            </div>
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+              <Button
+                variant="default"
+                size="xs"
+                type="button"
+                disabled={metricSaving || metrics.status === 'loading'}
+                onClick={() => void saveMetric()}
+                aria-label="记下这笔上架真实数据"
+                className="gap-1 px-2 text-size-caption"
+              >
+                {metricSaving ? (
+                  <>
+                    <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+                    保存中…
+                  </>
+                ) : (
+                  '记下这笔真实数据'
+                )}
+              </Button>
+              <span className="text-size-badge leading-4 text-master-ink-faint">
+                同一名称再记一次会覆盖成最新一笔
+              </span>
+            </div>
+            {metricMsg ? (
+              <p
+                role="status"
+                className={cn(
+                  'mt-1.5 text-size-badge leading-4',
+                  metricMsg.tone === 'error' ? 'text-master-gold' : 'text-master-green',
+                )}
+              >
+                {metricMsg.text}
+              </p>
+            ) : null}
+            {metrics.status === 'error' ? (
+              <p className="mt-1.5 text-size-badge leading-4 text-master-gold" role="status">
+                上架数据暂时读不到 —— 这不是没记过；先点右上角刷新再试。
+              </p>
+            ) : null}
+            {metricsReady ? (
+              <div className="mt-2 rounded-md bg-master-soft px-2 py-1.5">
+                <p className="text-size-badge leading-4 text-master-ink-subtle">
+                  {metricsSummaryText(metrics.data)}
+                </p>
+                {metricItems.length > 0 ? (
+                  <ul className="mt-1 space-y-1" aria-label="已记的上架真实数据">
+                    {metricItems.map((item) => (
+                      <li
+                        key={item.name}
+                        className="flex items-start justify-between gap-2 text-size-badge leading-4"
+                      >
+                        <span className="min-w-0 text-master-ink">
+                          <span className="block truncate font-medium">《{item.name}》</span>
+                          <span className="block tabular-nums text-master-ink-subtle">
+                            {`曝光 ${item.exposure} · 咨询 ${item.inquiries} · 成交 ${item.orders} · 收入 ¥${item.revenueYuan}${item.recordedAt ? ` · ${item.recordedAt.slice(0, 10)}` : ''}`}
+                          </span>
+                        </span>
+                        <Button
+                          variant="ghost"
+                          size="2xs"
+                          type="button"
+                          onClick={() => void deleteMetric(item.name)}
+                          aria-label={`删掉《${item.name}》这条真实数据`}
+                          className="shrink-0 px-1.5 text-size-badge text-master-ink-faint hover:text-master-ink"
+                        >
+                          删掉
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                <Button
+                  variant="ghost"
+                  size="2xs"
+                  type="button"
+                  disabled={metricItems.length === 0}
+                  onClick={() => askMaster(buildMetricsPrompt(metrics.data, focusName))}
+                  aria-label="让总管按真实数据给下一步"
+                  className="mt-1 gap-1 px-1.5 text-size-caption text-master-ink-muted hover:bg-master-surface hover:text-master-ink"
+                >
+                  <Sparkles className="h-3 w-3" aria-hidden />
+                  让总管按真实数据给下一步
+                </Button>
+              </div>
+            ) : null}
           </li>
         </ol>
       </div>

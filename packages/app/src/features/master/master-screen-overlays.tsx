@@ -80,6 +80,13 @@ export function MasterScreenOverlays({
     healthCriticalCount = null,
     onOpenOrg,
     orgLabel = '组织',
+    onOpenLedger,
+    ledgerLabel = '经营账本',
+    onOpenExpand,
+    expandLabel = '扩编',
+    onOpenMonetize,
+    monetizeLabel = '变现',
+    opsGroupLabel = '一人公司',
     onOpenAgentChat,
     memory,
     memoryLabel = '记忆',
@@ -141,6 +148,13 @@ export function MasterScreenOverlays({
         healthCriticalCount={healthCriticalCount}
         onOpenOrg={onOpenOrg}
         orgLabel={orgLabel}
+        onOpenLedger={onOpenLedger}
+        ledgerLabel={ledgerLabel}
+        onOpenExpand={onOpenExpand}
+        expandLabel={expandLabel}
+        onOpenMonetize={onOpenMonetize}
+        monetizeLabel={monetizeLabel}
+        opsGroupLabel={opsGroupLabel}
         onOpenMemory={memory ? toggleMemory : undefined}
         onOpenPersona={persona ? togglePersona : undefined}
         onOpenHistory={onRefreshAgents || onOpenSession ? toggleHistory : undefined}

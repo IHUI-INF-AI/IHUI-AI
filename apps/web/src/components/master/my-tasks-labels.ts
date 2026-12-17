@@ -11,23 +11,7 @@ import { agentDisplayName, masterStatusLabel, stripInternalIds } from '@ihui/sha
  * 这里只保留 Web 的兜底称呼「执行者」，其余原样委托。
  */
 
-export const MODE_LABELS: Record<string, string> = {
-  single: '单任务',
-  parallel: '并行',
-  pipeline: '流水线',
-  debate: '辩论',
-  vote: '投票',
-  critique: '评审',
-  team: '团队',
-  hierarchical: '两级编排',
-  decomposed: '任务拆解',
-  recursive: '递归',
-}
-
-export function modeLabel(mode?: string): string {
-  if (!mode) return ''
-  return MODE_LABELS[mode] ?? '任务'
-}
+export { MODE_LABELS, modeLabel } from '@ihui/shared/master'
 
 export function statusLabel(status?: string | null): string {
   return masterStatusLabel(status)

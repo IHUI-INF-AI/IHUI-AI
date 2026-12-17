@@ -238,6 +238,17 @@ export interface SharedMasterScreenProps {
   onOpenOrg?: () => void
   orgLabel?: string
   /**
+   * 一人公司运营三屏（2026-12-17 立，与 Web 驾驶舱运营抽屉同源判据）：
+   * 经营账本 / 扩编 / 变现。不注入就不出对应入口。
+   */
+  onOpenLedger?: () => void
+  ledgerLabel?: string
+  onOpenExpand?: () => void
+  expandLabel?: string
+  onOpenMonetize?: () => void
+  monetizeLabel?: string
+  opsGroupLabel?: string
+  /**
    * 总管三态（2026-12-09）：与 Web 侧栏胶囊、悬浮窗同一条判据
    * （@ihui/shared 的 judgeMasterPulse）。不传就不显示，窄屏宿主可以只留对话。
    */

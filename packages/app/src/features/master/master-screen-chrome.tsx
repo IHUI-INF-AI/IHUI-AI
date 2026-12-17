@@ -16,7 +16,11 @@ export const AGENT_DELETE_COLOR = '#d9534f'
 /** 总管三态小徽章：与 Web 侧栏、悬浮窗同一判据，说人话不甩数字堆。 */
 export function MasterPulseInline({ pulse, tk }: { pulse: MasterPulseCounts; tk: AppThemeTokens }) {
   const state = judgeMasterPulse(pulse)
-  const textStyle = { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.secondary }
+  const textStyle = {
+    fontSize: rnType.badge.size,
+    lineHeight: rnType.badge.lineHeight,
+    color: tk.text.secondary,
+  }
   if (state === 'unknown') {
     return <Text style={textStyle}>未同步</Text>
   }
@@ -46,8 +50,8 @@ export function MasterPulseInline({ pulse, tk }: { pulse: MasterPulseCounts; tk:
 
 export const DEFAULT_WELCOME = [
   '你专心做你的，有进展或需要你拿主意的事，我会回来找你。',
-  '可以这样开口：看看我现在有哪些智能体。',
-  '也可以说：建一个专写小红书文案的智能体。',
+  '可以这样开口：跑一遍一人公司样板，从拆岗位、派活到上架草案走通一遍。',
+  '也可以说：看看我现在有哪些智能体，或建一个专写小红书文案的智能体。',
 ]
 
 /**

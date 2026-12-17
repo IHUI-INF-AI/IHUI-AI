@@ -813,6 +813,8 @@ export interface AgentCreateScreenProps {
   isPublic: boolean
   saving: boolean
   error: string
+  /** 带入提示（2026-12-17 立）：从总管变现路径带草案来上架时，在表单顶上交代已填了什么、还有什么在剪贴板 */
+  notice?: string
   onNameChange: (v: string) => void
   onDescriptionChange: (v: string) => void
   onSystemPromptChange: (v: string) => void

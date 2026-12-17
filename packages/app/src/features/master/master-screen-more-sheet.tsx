@@ -12,9 +12,11 @@
 import type { ReactNode } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import {
+  BookOpen,
   Brain,
   ChevronRight,
   Clock,
+  Coins,
   History,
   ListTodo,
   Network,
@@ -22,6 +24,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   Stethoscope,
+  Users,
 } from 'lucide-react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import type { createMasterStyles } from './master-styles'
@@ -52,10 +55,17 @@ export function MasterMoreSheet({
   onOpenHealth,
   orgLabel = '组织',
   onOpenOrg,
+  ledgerLabel = '经营账本',
+  onOpenLedger,
+  expandLabel = '扩编',
+  onOpenExpand,
+  monetizeLabel = '变现',
+  onOpenMonetize,
   onOpenMemory,
   onOpenPersona,
   onOpenHistory,
   groupExecLabel = '执行',
+  opsGroupLabel = '一人公司',
   groupReviewLabel = '审批与体检',
   groupObserveLabel = '观察与设置',
 }: {
@@ -82,10 +92,17 @@ export function MasterMoreSheet({
   onOpenHealth?: () => void
   orgLabel?: string
   onOpenOrg?: () => void
+  ledgerLabel?: string
+  onOpenLedger?: () => void
+  expandLabel?: string
+  onOpenExpand?: () => void
+  monetizeLabel?: string
+  onOpenMonetize?: () => void
   onOpenMemory?: () => void
   onOpenPersona?: () => void
   onOpenHistory?: () => void
   groupExecLabel?: string
+  opsGroupLabel?: string
   groupReviewLabel?: string
   groupObserveLabel?: string
 }) {
@@ -140,6 +157,38 @@ export function MasterMoreSheet({
         scheduleText,
         <Clock size={ICON_SIZES.lg} color={tk.text.secondary} />,
         onOpenSchedule,
+      ),
+    )
+  }
+
+  const opsRows: MoreRow[] = []
+  if (onOpenLedger) {
+    opsRows.push(
+      row(
+        'ledger',
+        ledgerLabel,
+        <BookOpen size={ICON_SIZES.lg} color={tk.text.secondary} />,
+        onOpenLedger,
+      ),
+    )
+  }
+  if (onOpenExpand) {
+    opsRows.push(
+      row(
+        'expand',
+        expandLabel,
+        <Users size={ICON_SIZES.lg} color={tk.text.secondary} />,
+        onOpenExpand,
+      ),
+    )
+  }
+  if (onOpenMonetize) {
+    opsRows.push(
+      row(
+        'monetize',
+        monetizeLabel,
+        <Coins size={ICON_SIZES.lg} color={tk.text.secondary} />,
+        onOpenMonetize,
       ),
     )
   }
@@ -215,6 +264,7 @@ export function MasterMoreSheet({
 
   const sections = [
     { key: 'exec', title: groupExecLabel, rows: execRows },
+    { key: 'ops', title: opsGroupLabel, rows: opsRows },
     { key: 'review', title: groupReviewLabel, rows: reviewRows },
     { key: 'observe', title: groupObserveLabel, rows: observeRows },
   ].filter((section) => section.rows.length > 0)

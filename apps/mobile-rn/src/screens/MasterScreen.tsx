@@ -267,6 +267,9 @@ export function MasterScreen() {
       healthCriticalCount={healthCriticalCount}
       onOpenOrg={() => navigation.navigate('MasterOrg')}
       orgLabel={t('masterOrg.title')}
+      onOpenLedger={() => navigation.navigate('MasterLedger')}
+      onOpenExpand={() => navigation.navigate('MasterExpand')}
+      onOpenMonetize={() => navigation.navigate('MasterMonetize')}
       onOpenAgentChat={(definitionId, name) =>
         navigation.navigate('MasterAgentChat', { agentId: definitionId, name })
       }

@@ -7,6 +7,8 @@
  *
  * 路径（index.ts 用 prefix:'/api/master' 注册 → 最终 /api/master/monetize-draft）：
  *  - POST /monetize-draft 把老板的产物清单 + 在编/上架数字交给模型，要一份可直接复制上架的草案。
+ *  - GET  /monetize-metrics 读回老板手工记的上架后真实数据（曝光/咨询/成交/收入）。
+ *  - PUT  /monetize-metrics 覆盖保存同一份真实数据（清洗判据在 @ihui/shared/master 单一真相源）。
  *
  * 设计：
  *  - 复用 subagents-extended-routes 的 callAiService / safeParseLlmJson（同一份 LLM 调用与
@@ -24,6 +26,19 @@ import { authenticate } from '../plugins/auth.js'
 import { success, error } from '../utils/response.js'
 import { MONETIZE_DRAFT_SYSTEM_PROMPT, normalizeListingDraft } from '../utils/monetize-draft.js'
 import { callAiService, safeParseLlmJson } from './subagents-extended-routes.js'
+import {
+  findUserPreferences,
+  upsertUserPreference,
+  USER_PREFERENCE_GROUPS,
+} from '../db/user-preferences-queries.js'
+import {
+  LISTING_METRICS_MAX,
+  normalizeListingMetrics,
+  type ListingMetricsStore,
+} from '@ihui/shared/master'
+
+const METRICS_GROUP = USER_PREFERENCE_GROUPS.masterMonetizeMetrics
+const METRICS_KEY = 'store'
 
 /** 请求体只收面板现读到的真实数字与产物名，拒绝多余的猜测字段。 */
 const monetizeDraftSchema = z.object({
@@ -70,6 +85,43 @@ export const masterMonetizeRoutes: FastifyPluginAsync = async (server) => {
     )
     const draft = llmText ? normalizeListingDraft(safeParseLlmJson<unknown>(llmText)) : null
     return reply.send(success({ draft }))
+  })
+
+  /** 读回老板手工记的上架后真实数据；没记过就返回空 store（不伪造条目）。 */
+  server.get('/monetize-metrics', async (request, reply) => {
+    await requireAuth(request, reply)
+    if (!request.userId) return
+
+    const { list } = await findUserPreferences(request.userId, METRICS_GROUP)
+    const raw = list.find((item) => item.key === METRICS_KEY)?.value ?? null
+    const store: ListingMetricsStore = normalizeListingMetrics(raw)
+    return reply.send(success({ store }))
+  })
+
+  /**
+   * 覆盖保存真实数据（整份 store 提交，清洗/去重/限长都在 shared 的 normalizeListingMetrics）。
+   * 只存老板亲手填的数字；不做估算、不替老板对外动作。
+   */
+  server.put('/monetize-metrics', async (request, reply) => {
+    await requireAuth(request, reply)
+    if (!request.userId) return
+
+    const parsed = z.object({ store: z.unknown() }).safeParse(request.body ?? {})
+    if (!parsed.success || parsed.data.store === undefined) {
+      return reply.status(400).send(error(400, '缺少要保存的上架数据'))
+    }
+    try {
+      if (JSON.stringify(parsed.data.store ?? null).length > 60_000) {
+        return reply
+          .status(400)
+          .send(error(400, `上架数据太多：最多保留 ${LISTING_METRICS_MAX} 条在售记录`))
+      }
+    } catch {
+      return reply.status(400).send(error(400, '上架数据格式不对'))
+    }
+    const store = normalizeListingMetrics(parsed.data.store)
+    await upsertUserPreference(request.userId, METRICS_GROUP, METRICS_KEY, JSON.stringify(store))
+    return reply.send(success({ store }))
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

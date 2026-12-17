@@ -72,6 +72,9 @@ import { MasterArtifactsScreen } from '../screens/MasterArtifactsScreen'
 import { MasterHealthScreen } from '../screens/MasterHealthScreen'
 import { MasterOrgScreen } from '../screens/MasterOrgScreen'
 import { MasterScheduleScreen } from '../screens/MasterScheduleScreen'
+import { MasterLedgerScreen } from '../screens/MasterLedgerScreen'
+import { MasterExpandScreen } from '../screens/MasterExpandScreen'
+import { MasterMonetizeScreen } from '../screens/MasterMonetizeScreen'
 import { MasterAgentChatScreen } from '../screens/MasterAgentChatScreen'
 import { PersonalHubScreen } from '../screens/PersonalHubScreen'
 import SecurityCenterScreen from '../screens/SecurityCenterScreen'
@@ -640,6 +643,12 @@ export type RootStackParamList = {
   MasterOrg: undefined
   /** 定时任务（2026-12-16 立）：总管提醒/到点派活的移动端管理屏 */
   MasterSchedule: undefined
+  /** 一人公司 · 经营账本（2026-12-17 立）：与 Web 驾驶舱同一份账本判据 */
+  MasterLedger: undefined
+  /** 一人公司 · 扩编（2026-12-17 立）：现成班组补岗 + 一句话自动拆岗位 */
+  MasterExpand: undefined
+  /** 一人公司 · 变现路径（2026-12-17 立）：上架草案 / 检查清单 / 预填上架页 / 跟进提醒 */
+  MasterMonetize: undefined
   /** 子智能体单聊（2026-12-16 立）：直接问某只智能体，不派单不改配置 */
   MasterAgentChat: { agentId: string; name?: string }
   PersonalHub: undefined
@@ -920,7 +929,12 @@ export type RootStackParamList = {
   AgentChat: { agentId: string; name: string }
   AgentMarket: undefined
   Community: undefined
-  AgentCreate: undefined
+  AgentCreate:
+    | {
+        /** 带草案来上架：名称与简介直接填好，整份草案文案（备注）一并带入提示 */
+        prefill?: { name?: string; description?: string; remark?: string }
+      }
+    | undefined
   AgentEdit: { id: string }
   ArticleDetail: { id: string }
   ArticleList: undefined
@@ -1446,6 +1460,21 @@ function RootNavigatorInner() {
               options={{ headerShown: false }}
             />
             <RootStack.Screen
+              name="MasterLedger"
+              component={MasterLedgerScreen}
+              options={{ headerShown: false }}
+            />
+            <RootStack.Screen
+              name="MasterExpand"
+              component={MasterExpandScreen}
+              options={{ headerShown: false }}
+            />
+            <RootStack.Screen
+              name="MasterMonetize"
+              component={MasterMonetizeScreen}
+              options={{ headerShown: false }}
+            />
+            <RootStack.Screen
               name="MasterAgentChat"
               component={MasterAgentChatScreen}
               options={{ headerShown: false }}
@@ -1663,7 +1692,7 @@ function RootNavigatorInner() {
             <RootStack.Screen name="Help" component={HelpScreen} />
             <RootStack.Screen name="Feedback" component={FeedbackScreen} />
             <RootStack.Screen name="CustomerService" component={CustomerServiceScreen} />
-        <RootStack.Screen name="Enterprise" component={EnterpriseScreen} />
+            <RootStack.Screen name="Enterprise" component={EnterpriseScreen} />
             <RootStack.Screen name="Announcement" component={AnnouncementScreen} />
             <RootStack.Screen name="Activity" component={ActivityScreen} />
             <RootStack.Screen name="Promotion" component={PromotionScreen} />

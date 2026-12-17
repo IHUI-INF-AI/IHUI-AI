@@ -91,9 +91,10 @@ function routeApi(
     artifacts?: () => Promise<unknown>
     market?: () => Promise<unknown>
     draft?: () => Promise<unknown>
+    metrics?: (init?: { method?: string; body?: string }) => Promise<unknown>
   } = {},
 ) {
-  masterApiMock.mockImplementation((path: string) => {
+  masterApiMock.mockImplementation((path: string, init?: { method?: string; body?: string }) => {
     if (path.startsWith('/api/artifacts')) {
       return over.artifacts ? over.artifacts() : Promise.resolve(ARTIFACTS_OK)
     }
@@ -102,6 +103,11 @@ function routeApi(
     }
     if (path === '/api/master/monetize-draft') {
       return over.draft ? over.draft() : Promise.resolve({ draft: DRAFT_OK })
+    }
+    if (path === '/api/master/monetize-metrics') {
+      return over.metrics
+        ? over.metrics(init)
+        : Promise.resolve({ store: { version: 1, items: [] } })
     }
     return Promise.reject(new Error(`unexpected path ${path}`))
   })
@@ -226,7 +232,7 @@ describe('MasterMonetizeBoard', () => {
       market: () => Promise.reject(new Error('boom')),
     })
     render(<MasterMonetizeBoard onClose={() => {}} />)
-    await waitFor(() => expect(masterApiMock).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(masterApiMock).toHaveBeenCalledTimes(3))
 
     fireEvent.click(screen.getByRole('button', { name: '让总管根据产物与账本写变现方案' }))
 
@@ -235,13 +241,13 @@ describe('MasterMonetizeBoard', () => {
     expect(prompt).not.toContain('【我这边的真实情况】')
   })
 
-  it('点刷新会把产物/上架记录与花名册一起重读', async () => {
+  it('点刷新会把产物/上架记录、上架真实数据与花名册一起重读', async () => {
     render(<MasterMonetizeBoard onClose={() => {}} />)
-    await waitFor(() => expect(masterApiMock).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(masterApiMock).toHaveBeenCalledTimes(3))
 
     fireEvent.click(screen.getByRole('button', { name: '重新读产物与上架记录' }))
     expect(refresh).toHaveBeenCalledTimes(1)
-    await waitFor(() => expect(masterApiMock).toHaveBeenCalledTimes(4))
+    await waitFor(() => expect(masterApiMock).toHaveBeenCalledTimes(6))
   })
 
   it('点「生成上架草案」把现读到的产物与在编数交给后端，草案卡展示各字段', async () => {
@@ -382,6 +388,121 @@ describe('MasterMonetizeBoard', () => {
     fireEvent.click(screen.getByRole('button', { name: '一键生成上架草案' }))
     await waitFor(() => expect(container.textContent).toContain('草案没生成出来'))
     expect(screen.queryByText('上架草案（模型建议，上架前请核对）')).toBeNull()
+  })
+
+  it('上架后记一笔真实数据：GET 读回、表单保存走 PUT，列表与汇总跟着更新', async () => {
+    let saved: { store: unknown } = { store: { version: 1, items: [] } }
+    routeApi({
+      metrics: (init) => {
+        if (init?.method === 'PUT') {
+          saved = JSON.parse(String(init.body ?? '{}'))
+          return Promise.resolve(saved)
+        }
+        return Promise.resolve(saved)
+      },
+    })
+    const { container } = render(<MasterMonetizeBoard onClose={() => {}} />)
+    await screen.findByRole('list', { name: '最近交付物' })
+
+    // 名称默认跟着当前主推走
+    expect((screen.getByLabelText('在售名称') as HTMLInputElement).value).toBe('口播稿第 3 版')
+    fireEvent.change(screen.getByLabelText('曝光量'), { target: { value: '1200' } })
+    fireEvent.change(screen.getByLabelText('咨询数'), { target: { value: '15' } })
+    fireEvent.change(screen.getByLabelText('成交数'), { target: { value: '2' } })
+    fireEvent.change(screen.getByLabelText('收入（元）'), { target: { value: '58' } })
+    fireEvent.click(screen.getByRole('button', { name: '记下这笔上架真实数据' }))
+
+    await waitFor(() =>
+      expect(container.textContent).toContain('已记下《口播稿第 3 版》这一笔真实数据'),
+    )
+    const put = masterApiMock.mock.calls.find(
+      (call) =>
+        call[0] === '/api/master/monetize-metrics' &&
+        (call[1] as { method?: string })?.method === 'PUT',
+    )
+    const body = JSON.parse(String((put?.[1] as { body?: string })?.body ?? '{}'))
+    expect(body.store.items[0]).toMatchObject({
+      name: '口播稿第 3 版',
+      exposure: 1200,
+      inquiries: 15,
+      orders: 2,
+      revenueYuan: 58,
+    })
+    expect(container.textContent).toContain('曝光 1200 · 咨询 15 · 成交 2 · 收入 ¥58')
+    expect(container.textContent).toContain('共 1 条在售 · 曝光 1200 · 咨询 15 · 成交 2 · 收入 ¥58')
+  })
+
+  it('真实数据填了乱码：明确报错，不发 PUT，不把脏数字存进去', async () => {
+    render(<MasterMonetizeBoard onClose={() => {}} />)
+    await screen.findByRole('list', { name: '最近交付物' })
+
+    fireEvent.change(screen.getByLabelText('曝光量'), { target: { value: '-5' } })
+    fireEvent.click(screen.getByRole('button', { name: '记下这笔上架真实数据' }))
+
+    expect(await screen.findByText('曝光量要填 0 或正整数')).toBeTruthy()
+    const put = masterApiMock.mock.calls.find(
+      (call) =>
+        call[0] === '/api/master/monetize-metrics' &&
+        (call[1] as { method?: string })?.method === 'PUT',
+    )
+    expect(put).toBeUndefined()
+  })
+
+  it('上架真实数据读不到时明说读不到，不冒充「没记过」', async () => {
+    routeApi({ metrics: () => Promise.reject(new Error('boom')) })
+    render(<MasterMonetizeBoard onClose={() => {}} />)
+    expect(await screen.findByText(/上架数据暂时读不到 —— 这不是没记过/)).toBeTruthy()
+  })
+
+  it('已经记过数据后，能删掉一条，也能让总管按真实数据给下一步', async () => {
+    const onClose = vi.fn()
+    let saved: { store: { version: number; items: Array<Record<string, unknown>> } } = {
+      store: {
+        version: 1,
+        items: [
+          {
+            name: '口播稿代写助手',
+            exposure: 1200,
+            inquiries: 15,
+            orders: 2,
+            revenueYuan: 58,
+            recordedAt: '2026-12-17T12:00:00.000Z',
+          },
+        ],
+      },
+    }
+    routeApi({
+      metrics: (init) => {
+        if (init?.method === 'PUT') {
+          saved = JSON.parse(String(init.body ?? '{}'))
+          return Promise.resolve(saved)
+        }
+        return Promise.resolve(saved)
+      },
+    })
+    render(<MasterMonetizeBoard onClose={onClose} />)
+    await waitFor(() =>
+      expect(screen.getByText('曝光 1200 · 咨询 15 · 成交 2 · 收入 ¥58 · 2026-12-17')).toBeTruthy(),
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: '让总管按真实数据给下一步' }))
+    const prompt = String(enqueue.mock.calls[0]?.[0] ?? '')
+    expect(prompt).toContain('不是平台后台自动同步的')
+    expect(prompt).toContain('《口播稿代写助手》：曝光 1200、咨询 15、成交 2、收入 ¥58')
+    expect(prompt).toContain('别替我对外发送或改价')
+    expect(onClose).toHaveBeenCalledTimes(1)
+
+    cleanup()
+    enqueue.mockClear()
+    render(<MasterMonetizeBoard onClose={() => {}} />)
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: '删掉《口播稿代写助手》这条真实数据' }),
+      ).toBeTruthy(),
+    )
+    fireEvent.click(screen.getByRole('button', { name: '删掉《口播稿代写助手》这条真实数据' }))
+    await waitFor(() => expect(saved.store.items).toHaveLength(0))
+    await waitFor(() => expect(screen.queryByText('《口播稿代写助手》')).toBeNull())
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

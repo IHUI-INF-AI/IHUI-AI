@@ -30,6 +30,15 @@ export type { MasterArtifactsScreenProps } from './features/master/MasterArtifac
 // 全员体检共享屏(2026-12-16):Web 驾驶舱体检结论的移动端原生承载
 export { MasterHealthScreen } from './features/master/MasterHealthScreen'
 export type { MasterHealthScreenProps } from './features/master/MasterHealthScreen'
+// 一人公司 · 运营三屏(2026-12-17):经营账本 / 扩编 / 变现路径,与 Web 驾驶舱共用 @ihui/shared/master 判据
+export { MasterLedgerScreen } from './features/master/MasterLedgerScreen'
+export type { MasterLedgerScreenProps } from './features/master/MasterLedgerScreen'
+export { MasterExpandScreen } from './features/master/MasterExpandScreen'
+export type { MasterExpandScreenProps } from './features/master/MasterExpandScreen'
+export { MasterMonetizeScreen } from './features/master/MasterMonetizeScreen'
+export type { MasterMonetizeScreenProps } from './features/master/MasterMonetizeScreen'
+export { useMasterLedger as useMasterLedgerRemote } from './features/master/use-master-ledger'
+export type { UseMasterLedgerResult } from './features/master/use-master-ledger'
 // 定时任务共享屏(2026-12-16):总管提醒/到点派活的移动端原生管理屏
 export { MasterScheduleScreen } from './features/master/MasterScheduleScreen'
 export type {

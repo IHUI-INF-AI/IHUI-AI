@@ -32,7 +32,15 @@ import {
 } from 'lucide-react'
 
 import { toast } from '@/components/common/Toaster'
-import { useMasterLedger, type LedgerEmployee } from '@/hooks/use-master-ledger'
+import { useMasterLedger } from '@/hooks/use-master-ledger'
+import {
+  costText,
+  employeeText,
+  EMPLOYEE_LIMIT,
+  LEDGER_PROMPT,
+  percentText,
+  tokenText,
+} from '@ihui/shared/master'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useMasterFollowupStore } from '@/stores/master-followup'
 import { cn } from '@/lib/utils'
@@ -42,41 +50,6 @@ import { EXPAND_PROMPT } from './master-expand-kits'
 import { formatMonthDayTime } from '@/lib/format'
 
 const timeText = formatMonthDayTime
-
-/** 递话给总管：要它用账本真数字算账，再给能当场动手的增收动作，不许编。 */
-const LEDGER_PROMPT =
-  '把经营账本读一遍：用 run_summary 和每只智能体的战绩数字，说清近 7 天派了多少活、成功率多少、花了多少积分和 Token，谁产出最高、谁在拖后腿；再给最多三条能当场执行的下一步（该加谁、该停谁、该把什么排成定时任务）。取不到就直说取不到，不要编。'
-
-/** 积分：整数直接千分位；不足 100 的保留至多两位小数，不摆 4 位尾巴。 */
-function costText(value: number): string {
-  if (!Number.isFinite(value) || value <= 0) return '0'
-  if (value >= 100) return Math.round(value).toLocaleString('zh-CN')
-  const rounded = Math.round(value * 100) / 100
-  return rounded.toLocaleString('zh-CN')
-}
-
-/** Token 体积：过万按「万」、过亿按「亿」，不上屏一长串原始数字。 */
-function tokenText(value: number): string {
-  if (!Number.isFinite(value) || value <= 0) return '0'
-  if (value >= 100_000_000) return `${(value / 100_000_000).toFixed(1)} 亿`
-  if (value >= 10_000) return `${(value / 10_000).toFixed(1)} 万`
-  return Math.round(value).toLocaleString('zh-CN')
-}
-
-function percentText(rate: number): string {
-  return `${Math.round(rate * 100)}%`
-}
-
-/** 员工一行的人话摘要：没派过活的不写成功率，派过的三个数一起给。 */
-function employeeText(emp: LedgerEmployee): string {
-  if (emp.runs7d <= 0) {
-    return emp.runsTotal > 0 ? `近 7 天没派过活（累计 ${emp.runsTotal} 次）` : '还没派过活'
-  }
-  return `派 ${emp.runs7d} 次 · 成功率 ${percentText(emp.successRate)} · 消耗 ${costText(emp.costPoints7d)} 积分`
-}
-
-/** 员工账本最多列 20 行，再多滚屏也没人看，其余用一行尾注交代。 */
-const EMPLOYEE_LIMIT = 20
 
 export function MasterLedgerBoard({
   onClose,

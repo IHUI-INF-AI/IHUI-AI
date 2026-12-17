@@ -5,7 +5,7 @@
 import { useRef, useState } from 'react'
 import { Text, View } from 'react-native'
 import { useTheme } from '../context/ThemeContext'
-import { useNavigation } from '@react-navigation/native'
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi, fetchChatModels } from '@ihui/api-client'
 import { apiFailureToText } from '@ihui/shared/utils'
@@ -29,8 +29,10 @@ export function AgentCreateScreen() {
   const { resolvedTheme } = useTheme()
   const { t } = useI18n()
   const navigation = useNavigation<NavigationProp>()
-  const [name, setName] = useState('')
-  const [description, setDescription] = useState('')
+  const route = useRoute<RouteProp<RootStackParamList, 'AgentCreate'>>()
+  const prefill = route.params?.prefill
+  const [name, setName] = useState(prefill?.name ?? '')
+  const [description, setDescription] = useState(prefill?.description ?? '')
   const [systemPrompt, setSystemPrompt] = useState('')
   const [category, setCategory] = useState('')
   const [isPublic, setIsPublic] = useState(true)
@@ -123,6 +125,11 @@ export function AgentCreateScreen() {
         onPressModel={openModelPicker}
         saving={saving}
         error={error}
+        notice={
+          prefill
+            ? '已带入总管生成的上架草案：名称已填好；完整草案（定价、发布文案、交付清单）也已复制到剪贴板，可粘贴到系统提示词或备注里，逐项核对后再提交。'
+            : undefined
+        }
         onNameChange={setName}
         onDescriptionChange={setDescription}
         onSystemPromptChange={setSystemPrompt}
@@ -133,12 +140,7 @@ export function AgentCreateScreen() {
         colorScheme={resolvedTheme}
       />
 
-      <Sheet
-        open={modelOpen}
-        onOpenChange={setModelOpen}
-        scroll={false}
-        contentGap={false}
-      >
+      <Sheet open={modelOpen} onOpenChange={setModelOpen} scroll={false} contentGap={false}>
         {modelLoading ? (
           <View className="items-center py-12">
             <Loading />
