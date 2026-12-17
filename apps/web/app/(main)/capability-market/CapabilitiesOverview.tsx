@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { BadgeCheck, Code, Copy, ExternalLink, Filter } from 'lucide-react'
+import { BadgeCheck, Check, Code, Copy, ExternalLink, Filter, X } from 'lucide-react'
 
 import {
   IHUI_CAPABILITIES,
@@ -15,6 +15,7 @@ import {
 } from '@/data/ihui-capabilities'
 import { Badge } from '@/components/data'
 import { Button, SearchInput, NativeSelect } from '@ihui/ui-react'
+import { copyTextToClipboard } from '@/lib/clipboard'
 
 /** 成熟度 → 标签 + 颜色(@/components/data Badge 的 variant:default|primary|success|warning|danger) */
 const MATURITY_META: Record<
@@ -62,8 +63,27 @@ export function CapabilitiesOverview() {
     })
   }, [q, category])
 
-  const copyTarget = (target: string) => {
-    void navigator.clipboard.writeText(target)
+  const [copiedTarget, setCopiedTarget] = React.useState<string | null>(null)
+  const [copyErrorTarget, setCopyErrorTarget] = React.useState<string | null>(null)
+  const copyTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null)
+  React.useEffect(
+    () => () => {
+      if (copyTimer.current) clearTimeout(copyTimer.current)
+    },
+    [],
+  )
+  const copyTarget = async (target: string) => {
+    const ok = await copyTextToClipboard(target)
+    if (copyTimer.current) clearTimeout(copyTimer.current)
+    if (ok) {
+      setCopiedTarget(target)
+      setCopyErrorTarget(null)
+      copyTimer.current = setTimeout(() => setCopiedTarget(null), 1500)
+    } else {
+      setCopiedTarget(null)
+      setCopyErrorTarget(target)
+      copyTimer.current = setTimeout(() => setCopyErrorTarget(null), 3000)
+    }
   }
 
   return (
@@ -143,10 +163,22 @@ export function CapabilitiesOverview() {
                       <Button
                         variant="ghost"
                         size="icon-sm"
-                        aria-label={`复制落位路径 ${c.target}`}
-                        onClick={() => copyTarget(c.target)}
+                        aria-label={
+                          copiedTarget === c.target
+                            ? `已复制落位路径 ${c.target}`
+                            : copyErrorTarget === c.target
+                              ? `复制失败，请手动复制 ${c.target}`
+                              : `复制落位路径 ${c.target}`
+                        }
+                        onClick={() => void copyTarget(c.target)}
                       >
-                        <Copy className="h-3.5 w-3.5" />
+                        {copiedTarget === c.target ? (
+                          <Check className="h-3.5 w-3.5 text-green-600" />
+                        ) : copyErrorTarget === c.target ? (
+                          <X className="h-3.5 w-3.5 text-red-600" />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5" />
+                        )}
                       </Button>
                     </div>
                   </div>
