@@ -100,11 +100,13 @@ const FOOTNOTE_RE = /\[\^[^\]]+\]/
 const BLOCK_HTML_RE = /^ {0,3}(?:<\/?[A-Za-z][\w:-]*|<!--|<!\[CDATA\[|<!)/m
 
 function mustNotSplitAcrossParses(content: string): boolean {
+  // 性能(2026-12-17 对标 Chrome):四条全文正则各带必需字面量;先做 O(N) 无分配
+  // indexOf 预判,典型正文(无 $ / 无 < / 无 [^)直接跳过对应正则整篇扫描。
   return (
-    LINK_REFERENCE_DEFINITION_RE.test(content) ||
-    DISPLAY_MATH_OPEN_RE.test(content) ||
-    FOOTNOTE_RE.test(content) ||
-    BLOCK_HTML_RE.test(content)
+    (content.includes('[') && LINK_REFERENCE_DEFINITION_RE.test(content)) ||
+    (content.includes('$') && DISPLAY_MATH_OPEN_RE.test(content)) ||
+    (content.includes('[^') && FOOTNOTE_RE.test(content)) ||
+    (content.includes('<') && BLOCK_HTML_RE.test(content))
   )
 }
 
@@ -130,49 +132,51 @@ export interface MarkdownSplit {
 function collectSafeCutPoints(content: string): number[] {
   const cuts: number[] = []
   let fenceOpen = false
-  const lines = content.split('\n')
-  let offset = 0
   /** 上一个空行(行首到行尾)的 [start, end) 信息;遇到"下一行安全"时才落地切点。 */
   let pendingBlank: { end: number } | null = null
 
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i] ?? ''
-    const lineEnd = offset + line.length
+  // 性能(2026-12-17 对标 Chrome):不再整篇 split('\n') 造行数组,按 indexOf 顺序切片
+  // 逐行走同一状态机;围栏行先用 includes 预判(绝大多数正文行不可能是围栏),避免
+  // 每行两次正则调用。切点索引与原 split 版逐字节一致(含末尾空行语义)。
+  let start = 0
+  while (start <= content.length) {
+    const nl = content.indexOf('\n', start)
+    const lineEnd = nl === -1 ? content.length : nl
+    const line = content.slice(start, lineEnd)
 
-    // 代码围栏状态机(行首 ``` 或 ~~~;容错缩进 ≤3 空格)
-    if (/^\s{0,3}(```|~~~)/.test(line)) {
-      // 落围栏边界:先看这个围栏前的空行是否可作切点(围栏是独立块,前面空行安全)
-      if (!fenceOpen && pendingBlank) {
-        cuts.push(pendingBlank.end)
-        pendingBlank = null
+    if (line.includes('```') || line.includes('~~~')) {
+      // 代码围栏状态机(行首 ``` 或 ~~~;容错缩进 ≤3 空格)
+      if (/^\s{0,3}(```|~~~)/.test(line)) {
+        if (!fenceOpen && pendingBlank) {
+          cuts.push(pendingBlank.end)
+          pendingBlank = null
+        }
+        fenceOpen = !fenceOpen
+        if (nl === -1) break
+        start = nl + 1
+        continue
       }
-      fenceOpen = !fenceOpen
-      offset = lineEnd + 1
-      continue
     }
 
     if (!fenceOpen) {
       if (line.trim() === '') {
-        // 空行:暂记为候选切点,等"下一行安全"确认
         pendingBlank = { end: lineEnd + 1 }
       } else if (pendingBlank) {
-        // 空行后的第一个非空行:列表/缩进延续 → 该空行不安全,弃用
         if (LIST_CONTINUATION_RE.test(line) || /^\s/.test(line)) {
           pendingBlank = null
         } else if (isUndecidableListMarker(line)) {
-          // 列表标记可能只写了一半(流式逐字符到达)—— 本拍判不了:
-          // 既不落地切点,也不丢弃候选,留给下一拍。见 isUndecidableListMarker 注记。
+          // 列表标记可能只写了一半:本拍判不了,保留候选等下一拍
         } else {
           cuts.push(pendingBlank.end)
           pendingBlank = null
         }
       }
     } else {
-      // 围栏内部:空行是代码内容,清掉候选
       pendingBlank = null
     }
 
-    offset = lineEnd + 1
+    if (nl === -1) break
+    start = nl + 1
   }
 
   return cuts
