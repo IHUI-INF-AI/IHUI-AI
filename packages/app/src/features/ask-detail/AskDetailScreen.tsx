@@ -6,6 +6,7 @@ import { useMemo } from 'react'
 import { ScrollView, Text, View, StyleSheet } from 'react-native'
 import { Check } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { EmptyState } from '../../components/ScreenStates'
 import type { AskDetailScreenProps } from '../../types'
 
 import {
@@ -81,7 +82,12 @@ export function AskDetailScreen({
           {t('askDetail.answers', { count: item.answers.length })}
         </Text>
         {item.answers.length === 0 ? (
-          <Text style={styles.muted}>{t('askDetail.empty')}</Text>
+          <EmptyState
+            bare
+            title={t('askDetail.empty')}
+            colorScheme={colorScheme}
+            barePadding="sm"
+          />
         ) : (
           item.answers.map((a) => (
             <View key={a.id} style={[styles.answer, a.isAccepted && styles.accepted]}>

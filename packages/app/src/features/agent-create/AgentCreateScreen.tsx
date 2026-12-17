@@ -6,6 +6,7 @@ import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { ChevronRight } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { ScreenSkeleton } from '../../components/ScreenStates'
 import type { AgentCreateScreenProps } from '../../types'
 
 import {
@@ -23,7 +24,7 @@ import { BrandHero } from '../../components/BrandHero'
 
 import { TextField } from '../../components/TextField'
 
-import { Button, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
+import { Button, buttonForeground, Tappable } from '@ihui/ui-native'
 /** Agent 创建共享屏 — props 注入式跨端组件(表单,状态由 wrapper 管理) */
 export type { AgentCreateScreenProps }
 
@@ -37,6 +38,7 @@ export function AgentCreateScreen({
   isPublic,
   saving,
   error,
+  notice,
   onNameChange,
   onDescriptionChange,
   onSystemPromptChange,
@@ -54,8 +56,7 @@ export function AgentCreateScreen({
   if (saving) {
     return (
       <View style={styles.center}>
-        <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} />
-        <Text style={styles.muted}>{t('common.loading')}</Text>
+        <ScreenSkeleton variant="list" count={3} colorScheme={colorScheme} />
       </View>
     )
   }
@@ -77,6 +78,11 @@ export function AgentCreateScreen({
         testID="agent-create-hero"
       />
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
+        {notice ? (
+          <View style={styles.noticeBox} testID="agent-create-prefill-notice">
+            <Text style={styles.noticeText}>{notice}</Text>
+          </View>
+        ) : null}
         {error ? <Text style={styles.error}>{error}</Text> : null}
         <Text style={styles.label}>{t('agent.fieldName')}</Text>
         <TextField
@@ -156,6 +162,18 @@ export function AgentCreateScreen({
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
+    noticeBox: {
+      borderRadius: rnRadiusFor.control,
+      backgroundColor: tk.surface.muted,
+      paddingHorizontal: rnSpacing.sm,
+      paddingVertical: rnSpacing.xs,
+      marginBottom: rnSpacing.sm,
+    },
+    noticeText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     container: {
       flex: 1,
       backgroundColor: tk.surface.bg,

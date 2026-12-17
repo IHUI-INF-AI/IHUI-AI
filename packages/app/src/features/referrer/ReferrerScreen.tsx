@@ -8,7 +8,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ReferrerInfo, ReferrerScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
-import { ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -66,14 +66,13 @@ export function ReferrerScreen({
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
         <View style={styles.body}>
           {!info && error ? (
-            <View style={styles.card}>
-              <Text style={styles.muted}>{error}</Text>
-              {onRetry && retryLabel ? (
-                <Button variant="outline" size="sm" style={styles.retryBtn} onPress={onRetry}>
-                  <Text style={styles.retryText}>{retryLabel}</Text>
-                </Button>
-              ) : null}
-            </View>
+            <ErrorState
+              message={error}
+              onRetry={onRetry}
+              retryLabel={retryLabel}
+              colorScheme={colorScheme}
+              dense
+            />
           ) : (
             <>
               <View style={styles.card}>

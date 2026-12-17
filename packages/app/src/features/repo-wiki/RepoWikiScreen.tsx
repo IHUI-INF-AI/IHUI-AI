@@ -41,6 +41,7 @@ import {
   badgeTextStyle,
 } from '@ihui/ui-native'
 import { BrandHero } from '../../components/BrandHero'
+import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 export type RepoWikiKind = 'overview' | 'module'
 
 export interface RepoWikiDocView {
@@ -230,10 +231,7 @@ export function RepoWikiScreen({
               </View>
             </View>
             {loadingDetail ? (
-              <View style={styles.stateBox}>
-                <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
-                <Text style={styles.muted}>{t('repoWiki.loadingDetail')}</Text>
-              </View>
+              <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
             ) : renderDetail ? (
               renderDetail(detail)
             ) : (
@@ -277,14 +275,9 @@ export function RepoWikiScreen({
             {shownError ? <Text style={styles.error}>{shownError}</Text> : null}
 
             {loading && docs.length === 0 ? (
-              <View style={styles.stateBox}>
-                <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
-                <Text style={styles.muted}>{t('repoWiki.loadingDocs')}</Text>
-              </View>
+              <ScreenSkeleton variant="list" count={3} colorScheme={colorScheme} />
             ) : docs.length === 0 ? (
-              <View style={styles.stateBox}>
-                <Text style={styles.muted}>{t('repoWiki.emptyList')}</Text>
-              </View>
+              <EmptyState bare title={t('repoWiki.emptyList')} colorScheme={colorScheme} />
             ) : (
               <>
                 <Text style={styles.listTitle}>{t('repoWiki.listTitle')}</Text>

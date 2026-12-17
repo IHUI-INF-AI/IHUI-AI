@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { ScreenSkeleton } from '../../components/ScreenStates'
 import type { AskCreateScreenProps } from '../../types'
 
 import {
@@ -126,8 +127,7 @@ export function AskCreateScreen({
   if (saving) {
     return (
       <View style={styles.center}>
-        <Loading size={ICON_SIZES.xl} />
-        <Text style={styles.muted}>{t('common.loading')}</Text>
+        <ScreenSkeleton variant="list" count={3} colorScheme={colorScheme} />
       </View>
     )
   }

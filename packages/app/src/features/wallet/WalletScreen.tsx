@@ -23,7 +23,7 @@ import {
 } from '@ihui/design-tokens'
 import { BrandHero } from '../../components/BrandHero'
 import { SectionHeader } from '../../components/SectionHeader'
-import { ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { TextField } from '../../components/TextField'
 
@@ -261,10 +261,7 @@ export function WalletScreen({
                 ) : null}
               </View>
             ) : flows.loading ? (
-              <View style={styles.flowState}>
-                <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
-                <Text style={styles.muted}>{t('wallet.loading')}</Text>
-              </View>
+              <ScreenSkeleton variant="list" count={3} colorScheme={colorScheme} />
             ) : flows.error ? (
               <View style={styles.flowState}>
                 <Text style={styles.flowErrorText}>{flows.error}</Text>
@@ -280,9 +277,7 @@ export function WalletScreen({
                 ) : null}
               </View>
             ) : flows.items.length === 0 ? (
-              <View style={styles.flowState}>
-                <Text style={styles.muted}>{t('wallet.flowsEmpty')}</Text>
-              </View>
+              <EmptyState bare title={t('wallet.flowsEmpty')} colorScheme={colorScheme} />
             ) : (
               flows.items.map((item) => <FlowRow key={item.id} item={item} t={t} styles={styles} />)
             )}

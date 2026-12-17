@@ -6,6 +6,7 @@ import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { AiCareerReportFormat } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { EmptyState } from '../../components/ScreenStates'
 import type { AiCareerScreenProps } from '../../types'
 
 import {
@@ -199,7 +200,12 @@ export function AiCareerScreen({
             {result ? (
               <Text style={styles.reportBody}>{result}</Text>
             ) : (
-              <Text style={styles.emptyHint}>{t('career.exportEmptyHint')}</Text>
+              <EmptyState
+                bare
+                title={t('career.exportEmptyHint')}
+                colorScheme={colorScheme}
+                barePadding="sm"
+              />
             )}
           </View>
         ) : null}

@@ -5,6 +5,7 @@
 import { useMemo } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { ScreenSkeleton } from '../../components/ScreenStates'
 import type { PostCreateScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
@@ -77,7 +78,7 @@ export function PostCreateScreen({
   if (saving) {
     return (
       <View style={styles.center}>
-        <Text style={styles.muted}>{t('common.loading')}</Text>
+        <ScreenSkeleton variant="list" count={3} colorScheme={colorScheme} />
       </View>
     )
   }

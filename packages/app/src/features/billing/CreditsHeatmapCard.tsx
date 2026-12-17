@@ -17,6 +17,7 @@ import {
 import type { TFunction } from '../../types'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
+import { EmptyState } from '../../components/ScreenStates'
 
 import { cardSurfaceRaised, Tappable } from '@ihui/ui-native'
 /**
@@ -155,7 +156,12 @@ export function CreditsHeatmapCard({
       ) : (
         <View style={styles.sessions}>
           {sessionEntries.length === 0 ? (
-            <Text style={styles.muted}>{t('usage.creditsHeatmapSessionsEmpty')}</Text>
+            <EmptyState
+              bare
+              title={t('usage.creditsHeatmapSessionsEmpty')}
+              colorScheme={colorScheme}
+              barePadding="sm"
+            />
           ) : (
             sessionEntries.map(([key, count]) => (
               <View key={key} style={styles.sessionRow}>
@@ -208,7 +214,11 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.medium,
     },
     legend: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: rnSpacing.xs },
-    legendLabel: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    legendLabel: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     legendChip: {
       paddingHorizontal: rnSpacing.xs,
       paddingVertical: rnSpacing['2xs'],
@@ -221,7 +231,11 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.muted,
     },
-    detailText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.primary },
+    detailText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.primary,
+    },
     sessions: { gap: rnSpacing.xs },
     sessionRow: {
       flexDirection: 'row',
@@ -232,13 +246,22 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.muted,
     },
-    sessionName: { flex: 1, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.primary },
+    sessionName: {
+      flex: 1,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.primary,
+    },
     sessionCount: {
       fontSize: rnType.caption.size,
       color: tk.text.secondary,
       fontVariant: ['tabular-nums'],
     },
-    muted: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    muted: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

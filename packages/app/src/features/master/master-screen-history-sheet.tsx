@@ -8,6 +8,7 @@
 import { FlatList, Text, View } from 'react-native'
 import { X } from 'lucide-react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
+import { EmptyState } from '../../components/ScreenStates'
 import { InlineAiAsk } from '../../components/InlineAiAsk'
 import { MasterSessionRow } from './master-screen-items'
 import type { MasterSessionSummary } from './master-screen-types'
@@ -66,7 +67,7 @@ export function MasterHistorySheet({
         ) : null}
         {!sessionsLoading && (sessions?.length ?? 0) === 0 ? (
           <View style={styles.sheetEmpty}>
-            <Text style={styles.sheetEmptyText}>{emptySessionsLabel}</Text>
+            <EmptyState dense title={emptySessionsLabel} colorScheme={mode} askAiLabel={false} />
             <InlineAiAsk
               prompt="我还没有历史对话,想开始第一轮,帮我看看总管能帮我做什么"
               colorScheme={mode}

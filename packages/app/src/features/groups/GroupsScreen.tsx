@@ -39,6 +39,7 @@ import {
 import type { TFunction } from '@ihui/types'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { EmptyState } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
@@ -333,10 +334,7 @@ export function GroupsScreen({
           ) : null}
         </View>
       ) : visible.length === 0 ? (
-        <View style={styles.stateBox}>
-          <Users size={ICON_SIZES['3xl']} color={tk.text.secondary} />
-          <Text style={styles.muted}>{t('eduAi.groups.empty')}</Text>
-        </View>
+        <EmptyState dense icon={Users} title={t('eduAi.groups.empty')} colorScheme={colorScheme} />
       ) : (
         <View style={styles.grid}>
           {visible.map((group) => {

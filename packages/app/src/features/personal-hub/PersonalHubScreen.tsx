@@ -30,6 +30,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
+import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import { Input, Loading, Button, Tappable, Refreshable } from '@ihui/ui-native'
 type Translator = (key: string, values?: Record<string, string | number>) => string
@@ -195,18 +196,14 @@ export function PersonalHubScreen({
           </View>
         ) : null}
 
-        {loading ? (
-          <View style={styles.loadingBlock}>
-            <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} />
-            <Text style={styles.mutedText}>{t('hub.loading')}</Text>
-          </View>
-        ) : null}
+        {loading ? <ScreenSkeleton variant="list" count={3} colorScheme={colorScheme} /> : null}
 
         {view !== null && view.counts.total === 0 ? (
-          <View style={styles.emptyBlock}>
-            <Text style={styles.emptyTitle}>{t('hub.emptyTitle')}</Text>
-            <Text style={styles.mutedText}>{t('hub.emptyBody')}</Text>
-          </View>
+          <EmptyState
+            title={t('hub.emptyTitle')}
+            desc={t('hub.emptyBody')}
+            colorScheme={colorScheme}
+          />
         ) : null}
 
         {view !== null && view.counts.total > 0 ? (

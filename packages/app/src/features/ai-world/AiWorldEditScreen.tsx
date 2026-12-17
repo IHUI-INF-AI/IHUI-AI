@@ -16,6 +16,7 @@ import {
   rnControlHeight,
 } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
+import { EmptyState } from '../../components/ScreenStates'
 import { getTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
@@ -204,7 +205,12 @@ export function AiWorldEditScreen({
                   testID="ai-world-edit-category-bar"
                 />
                 {categories.length === 0 ? (
-                  <Text style={styles.muted}>{t('aiWorldEditPage.categoryEmpty')}</Text>
+                  <EmptyState
+                    bare
+                    title={t('aiWorldEditPage.categoryEmpty')}
+                    colorScheme={colorScheme}
+                    barePadding="sm"
+                  />
                 ) : null}
               </>
             )}

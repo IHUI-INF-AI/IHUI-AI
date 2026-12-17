@@ -33,6 +33,7 @@ import {
 
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
@@ -121,7 +122,9 @@ export function DownloadHubScreen({
           testID="download-hero"
         />
 
-        {state === 'loading' ? <Text style={styles.hint}>{t('downloadHub.loading')}</Text> : null}
+        {state === 'loading' ? (
+          <ScreenSkeleton variant="list" count={3} colorScheme={colorScheme} />
+        ) : null}
         {state === 'failed' ? (
           <Tappable accessibilityRole="button" style={styles.errorBar} onPress={onRetry}>
             <Text style={styles.errorText}>{t('downloadHub.loadFailed')}</Text>
@@ -196,7 +199,7 @@ export function DownloadHubScreen({
         })}
 
         {state === 'ready' && info && Object.keys(info).length === 0 ? (
-          <Text style={styles.hint}>{t('downloadHub.empty')}</Text>
+          <EmptyState dense title={t('downloadHub.empty')} colorScheme={colorScheme} />
         ) : null}
       </ScrollView>
     </PageShell>

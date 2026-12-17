@@ -31,6 +31,7 @@ import {
 
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
+import { EmptyState } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
@@ -165,7 +166,7 @@ export function FunctionCatalogScreen({
         showsVerticalScrollIndicator={false}
       >
         {groups.length === 0 ? (
-          <Text style={styles.empty}>{t('functionCatalog.empty')}</Text>
+          <EmptyState dense title={t('functionCatalog.empty')} colorScheme={colorScheme} />
         ) : (
           groups.map(({ group, items }) => (
             <View key={group.id}>

@@ -5,6 +5,7 @@
 import { useMemo } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { EmptyState } from '../../components/ScreenStates'
 import type { StudyProgressData, StudyProgressScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
@@ -86,7 +87,12 @@ export function StudyProgressScreen({
         </View>
         <Text style={styles.sectionTitle}>{t('studyProgress.courseProgress')}</Text>
         {progress.courses.length === 0 ? (
-          <Text style={styles.muted}>{t('eduProgressPage.noData')}</Text>
+          <EmptyState
+            bare
+            title={t('eduProgressPage.noData')}
+            colorScheme={colorScheme}
+            barePadding="sm"
+          />
         ) : (
           progress.courses.map((c) => (
             <View key={c.id} style={styles.card}>

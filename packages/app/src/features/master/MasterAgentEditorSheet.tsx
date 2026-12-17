@@ -15,6 +15,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { X } from 'lucide-react-native'
 import { getTokens } from '../../theme/tokens'
+import { EmptyState } from '../../components/ScreenStates'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { createMasterStyles } from './master-styles'
 import { createMasterEditorStyles } from './master-styles-editor'
@@ -262,7 +263,7 @@ export function MasterAgentEditorSheet({
                 <Text style={styles.sheetHint}>正在读取版本…</Text>
               </View>
             ) : versions.length === 0 ? (
-              <Text style={styles.editorEmptyText}>还没有历史版本。</Text>
+              <EmptyState bare title="还没有历史版本。" colorScheme={mode} barePadding="sm" />
             ) : (
               versions.map((item) => {
                 const current = item.version === version

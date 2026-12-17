@@ -14,6 +14,7 @@ import {
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import type { TFunction } from '../../types'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -146,10 +147,20 @@ export function HrAttendanceScreen({
 
         <Text style={styles.sectionTitle}>{t('hrAttendance.tabRecords')}</Text>
         {loading ? (
-          <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT ?? tk.text.secondary} />
+          <ScreenSkeleton
+            variant="list"
+            count={2}
+            colorScheme={colorScheme}
+            testID="hr-attendance-skeleton"
+          />
         ) : records.length === 0 ? (
           <View style={styles.card}>
-            <Text style={styles.muted}>{t('hrAttendance.noData')}</Text>
+            <EmptyState
+              bare
+              title={t('hrAttendance.noData')}
+              colorScheme={colorScheme}
+              barePadding="sm"
+            />
           </View>
         ) : (
           records.map((r) => (

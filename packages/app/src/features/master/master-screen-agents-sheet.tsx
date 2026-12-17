@@ -10,6 +10,7 @@ import { Plus, X } from 'lucide-react-native'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 import { InlineAiAsk } from '../../components/InlineAiAsk'
 import type { AppThemeTokens } from '../../theme/tokens'
+import { EmptyState } from '../../components/ScreenStates'
 import { MasterAgentRow } from './master-screen-items'
 import type { MasterAgentSummary } from './master-screen-types'
 import type { createMasterStyles } from './master-styles'
@@ -102,9 +103,12 @@ export function MasterAgentsSheet({
         ) : null}
         {!agentsLoading && (agents?.length ?? 0) === 0 ? (
           <View style={styles.sheetEmpty}>
-            <Text style={styles.sheetEmptyText}>
-              还没有智能体。跟总管说一句就能建一个,建好会出现在这里。
-            </Text>
+            <EmptyState
+              dense
+              title="还没有智能体。跟总管说一句就能建一个,建好会出现在这里。"
+              colorScheme={mode}
+              askAiLabel={false}
+            />
             <InlineAiAsk
               prompt="我还没有智能体,帮我看看怎么让总管给我建一个、它能做什么"
               colorScheme={mode}

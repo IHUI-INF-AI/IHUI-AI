@@ -8,7 +8,7 @@ import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
-import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { InlineAiAsk } from '../../components/InlineAiAsk'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -100,7 +100,7 @@ export function ReferralCenterScreen({
           {error ? (
             <ErrorState message={error} onRetry={onRetry} colorScheme={colorScheme} />
           ) : (
-            <Text style={styles.muted}>暂时取不到推广数据，请稍后再试</Text>
+            <EmptyState title="暂时取不到推广数据，请稍后再试" colorScheme={colorScheme} dense />
           )}
         </View>
       </PageShell>

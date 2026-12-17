@@ -20,11 +20,11 @@ vi.mock('react-native', async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>
   const el =
     (tag: string) =>
-    ({ children }: { children?: ReactNode }) =>
-      createElement(tag, null, children)
+    ({ children, testID }: { children?: ReactNode; testID?: string }) =>
+      createElement(tag, testID ? { 'data-testid': testID } : null, children)
   return {
-
-    ...actual,    useColorScheme: () => 'light',
+    ...actual,
+    useColorScheme: () => 'light',
     View: el('div'),
     Text: el('span'),
     ScrollView: el('div'),
@@ -109,11 +109,11 @@ describe('HrAttendanceScreen 共享屏(RN 端薄壳的 UI 承载面)', () => {
     getByText('hrAttendance.noData')
   })
 
-  it('加载态:loading 时给 spinner,不抢先出空态', () => {
+  it('加载态:loading 时给骨架屏占位,不抢先出空态', () => {
     const { container, queryByText } = render(
       createElement(HrAttendanceScreen, mkProps({ loading: true })),
     )
-    expect(container.querySelector('[data-test="spinner"]')).not.toBeNull()
+    expect(container.querySelector('[data-testid="hr-attendance-skeleton"]')).not.toBeNull()
     expect(queryByText('hrAttendance.noData')).toBeNull()
   })
 

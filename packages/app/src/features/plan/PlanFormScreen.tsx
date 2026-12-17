@@ -10,6 +10,7 @@ import type { PlanPriority, PlanStepStatus } from '@ihui/shared/plan'
 import { PLAN_PRIORITY_OPTIONS, PLAN_STEP_STATUS_OPTIONS, moveStepInList } from '@ihui/shared/plan'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
+import { EmptyState } from '../../components/ScreenStates'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { createPlanStyles } from './plan-styles'
@@ -311,7 +312,12 @@ export function PlanFormScreen({
             </View>
           ))}
           {steps.length === 0 ? (
-            <Text style={styles.emptyDesc}>{t('planPage.stepEmpty')}</Text>
+            <EmptyState
+              bare
+              title={t('planPage.stepEmpty')}
+              colorScheme={colorScheme}
+              barePadding="sm"
+            />
           ) : null}
 
           <View style={styles.formActions}>

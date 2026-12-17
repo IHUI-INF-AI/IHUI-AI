@@ -11,6 +11,7 @@ import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/t
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
+import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import { Button, Loading, Tappable } from '@ihui/ui-native'
 /**
@@ -99,17 +100,15 @@ export function SearchHistoryScreen({
         {loginRequiredText ? (
           <Text style={styles.loginHint}>{loginRequiredText}</Text>
         ) : loading ? (
-          <View style={styles.centerBlock}>
-            <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} />
-            <Text style={styles.muted}>{t('searchHistoryPage.loading')}</Text>
-          </View>
+          <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
         ) : error ? (
           <Text style={styles.error}>{error}</Text>
         ) : rows.length === 0 ? (
-          <View style={styles.centerBlock}>
-            <Search size={ICON_SIZES['4xl']} color={tk.text.secondary} />
-            <Text style={styles.muted}>{t('searchHistoryPage.empty')}</Text>
-          </View>
+          <EmptyState
+            icon={Search}
+            title={t('searchHistoryPage.empty')}
+            colorScheme={colorScheme}
+          />
         ) : (
           <View style={styles.listCard}>
             {rows.map((item) => (

@@ -5,6 +5,7 @@
 import { useMemo } from 'react'
 import { ScrollView, Text, View, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { ScreenSkeleton } from '../../components/ScreenStates'
 import type { ShareScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
@@ -82,7 +83,7 @@ export function ShareScreen({
               {loading ? t('common.loading') : t('share.create')}
             </Text>
           </Button>
-          {loading ? <Text style={styles.muted}>{t('common.loading')}</Text> : null}
+          {loading ? <ScreenSkeleton variant="card" count={1} colorScheme={colorScheme} /> : null}
           {error ? <Text style={styles.error}>{error}</Text> : null}
           {result ? (
             <View style={styles.card}>

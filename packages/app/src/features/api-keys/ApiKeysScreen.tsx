@@ -43,6 +43,7 @@ import {
   badgeTextStyle,
 } from '@ihui/ui-native'
 import { BrandHero } from '../../components/BrandHero'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 /** ApiKeys 共享屏:RN / 小程序 / web 三端同源渲染;平台件全部由宿主注入 */
 export type { ApiKeyUsage }
 
@@ -333,24 +334,20 @@ export function ApiKeysScreen({
           <Text style={styles.cardTitle}>{t('apiKeys.listTitle')}</Text>
         </View>
         {loading ? (
-          <Loading size={ICON_SIZES.xl} style={styles.loading} color={tk.text.secondary} />
+          <ScreenSkeleton variant="list" count={3} colorScheme={colorScheme} />
         ) : error ? (
-          <View style={styles.centerBox}>
-            <Text style={styles.error}>{error}</Text>
-            <Button
-              variant="outline"
-              size="regular"
-              style={styles.outlineButton}
-              onPress={onReload}
-            >
-              <Text style={styles.outlineText}>{t('apiKeys.retry')}</Text>
-            </Button>
-          </View>
+          <ErrorState
+            message={error}
+            onRetry={onReload}
+            retryLabel={t('apiKeys.retry')}
+            colorScheme={colorScheme}
+          />
         ) : list.length === 0 ? (
-          <View style={styles.centerBox}>
-            <Text style={styles.emptyTitle}>{t('apiKeys.emptyTitle')}</Text>
-            <Text style={styles.muted}>{t('apiKeys.emptyHint')}</Text>
-          </View>
+          <EmptyState
+            title={t('apiKeys.emptyTitle')}
+            desc={t('apiKeys.emptyHint')}
+            colorScheme={colorScheme}
+          />
         ) : (
           list.map((key) => {
             const active = key.status === 'active'

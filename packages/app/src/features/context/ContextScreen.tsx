@@ -10,7 +10,7 @@ import { TextField } from '../../components/TextField'
 import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
@@ -192,9 +192,14 @@ export function ContextScreen({
             style={styles.searchInput}
           />
           {searching ? (
-            <Text style={styles.hintText}>{t('common.loading')}</Text>
+            <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
           ) : mentions.length === 0 ? (
-            <Text style={styles.hintText}>{t('context.empty')}</Text>
+            <EmptyState
+              bare
+              title={t('context.empty')}
+              colorScheme={colorScheme}
+              barePadding="sm"
+            />
           ) : (
             <View style={styles.mentionList}>
               {mentions.map((m) => (

@@ -10,6 +10,7 @@ import { useMemo } from 'react'
 import { ScrollView, Text, View, StyleSheet } from 'react-native'
 import { ChevronLeft } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { EmptyState } from '../../components/ScreenStates'
 import type { VipCompareScreenProps } from '../../types'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
@@ -56,7 +57,7 @@ export function VipCompareScreen({
   if (rows.length === 0) {
     return (
       <View style={styles.center}>
-        <Text style={styles.muted}>{t('common.empty')}</Text>
+        <EmptyState dense title={t('common.empty')} colorScheme={colorScheme} />
         <Tappable
           accessibilityRole="button"
           style={styles.backBtn}

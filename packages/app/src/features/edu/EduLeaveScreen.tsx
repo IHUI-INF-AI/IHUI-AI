@@ -7,7 +7,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import { FONT_WEIGHTS, rnControlHeight, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
-import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { InlineAiAsk } from '../../components/InlineAiAsk'
 import type { TFunction } from '../../types'
 import { PageShell } from '../../components/PageShell'
@@ -100,7 +100,12 @@ export function EduLeaveScreen({
         <ErrorState message={error} onRetry={onRetry} colorScheme={colorScheme} />
       ) : items.length === 0 ? (
         <>
-          <Text style={styles.empty}>{t('eduAttendance.leaveEmpty') || '暂无请假记录'}</Text>
+          <EmptyState
+            dense
+            title={t('eduAttendance.leaveEmpty') || '暂无请假记录'}
+            colorScheme={colorScheme}
+            askAiLabel={false}
+          />
           <InlineAiAsk
             prompt="还没有请假记录,帮我看看怎么发起请假申请、需要哪些材料"
             label={askAiLabel}

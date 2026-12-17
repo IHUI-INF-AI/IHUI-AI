@@ -9,7 +9,7 @@ import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
-import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { cardSurface, ProgressBar } from '@ihui/ui-native'
@@ -169,7 +169,12 @@ export function UsageScreen({
 
             {!hasData ? (
               <View style={styles.card}>
-                <Text style={styles.muted}>{t('usage.noData')}</Text>
+                <EmptyState
+                  bare
+                  title={t('usage.noData')}
+                  colorScheme={colorScheme}
+                  barePadding="none"
+                />
               </View>
             ) : (
               <>
@@ -204,7 +209,12 @@ export function UsageScreen({
                     <Text style={styles.cardTitle}>{t('usage.dailyTitle')}</Text>
                   </View>
                   {dailyEntries.length === 0 ? (
-                    <Text style={styles.muted}>{t('usage.noData')}</Text>
+                    <EmptyState
+                      bare
+                      title={t('usage.noData')}
+                      colorScheme={colorScheme}
+                      barePadding="none"
+                    />
                   ) : (
                     dailyEntries.map(([day, row]) => (
                       <View key={day} style={styles.barRow}>
@@ -229,7 +239,12 @@ export function UsageScreen({
                     <Text style={styles.cardTitle}>{t('usage.modelTitle')}</Text>
                   </View>
                   {modelEntries.length === 0 ? (
-                    <Text style={styles.muted}>{t('usage.noData')}</Text>
+                    <EmptyState
+                      bare
+                      title={t('usage.noData')}
+                      colorScheme={colorScheme}
+                      barePadding="none"
+                    />
                   ) : (
                     modelEntries.map(([model, row]) => (
                       <View key={model} style={styles.modelRow}>
@@ -290,11 +305,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
       color: tk.text.medium,
-    },
-    muted: {
-      fontSize: rnType.bodySm.size,
-      color: tk.text.secondary,
-      lineHeight: rnType.bodySm.lineHeight,
     },
     quotaRow: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing.xs },
     quotaCell: { flex: 1, gap: rnSpacing['2xs'] },

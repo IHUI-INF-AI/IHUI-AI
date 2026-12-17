@@ -49,6 +49,7 @@ import {
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 import type { DeviceTaskExecutionPayload, DeviceTaskFileDiff, OnToast } from '@ihui/types'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
@@ -418,17 +419,18 @@ export function DevicesScreen({
           {loading ? (
             <Loading size={ICON_SIZES.xl} style={styles.loading} color={tk.text.secondary} />
           ) : loadError ? (
-            <View style={styles.centerBox}>
-              <Text style={styles.error}>{loadError}</Text>
-              <Button variant="outline" style={styles.outlineButton} onPress={() => void load()}>
-                <Text style={styles.outlineText}>{t('devices.retry')}</Text>
-              </Button>
-            </View>
+            <ErrorState
+              message={loadError}
+              onRetry={() => void load()}
+              retryLabel={t('devices.retry')}
+              colorScheme={colorScheme}
+            />
           ) : devices.length === 0 ? (
-            <View style={styles.centerBox}>
-              <Text style={styles.emptyTitle}>{t('devices.emptyTitle')}</Text>
-              <Text style={styles.muted}>{t('devices.emptyHint')}</Text>
-            </View>
+            <EmptyState
+              title={t('devices.emptyTitle')}
+              desc={t('devices.emptyHint')}
+              colorScheme={colorScheme}
+            />
           ) : (
             devices.map((device) => {
               const online = device.online === true
@@ -522,9 +524,13 @@ export function DevicesScreen({
                         </View>
                       </Tappable>
                       {convLoading ? (
-                        <Text style={styles.muted}>{t('devices.delegateLoading')}</Text>
+                        <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
                       ) : conversations.length === 0 ? (
-                        <Text style={styles.muted}>{t('devices.delegateEmpty')}</Text>
+                        <EmptyState
+                          bare
+                          title={t('devices.delegateEmpty')}
+                          colorScheme={colorScheme}
+                        />
                       ) : (
                         conversations.map((conv) => (
                           <Tappable
@@ -553,11 +559,15 @@ export function DevicesScreen({
                     <View style={styles.panel}>
                       <Text style={styles.panelTitle}>{t('devices.tasksTitle')}</Text>
                       {tasksLoading ? (
-                        <Text style={styles.muted}>{t('devices.tasksLoading')}</Text>
+                        <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
                       ) : tasksError ? (
                         <Text style={styles.error}>{tasksError}</Text>
                       ) : tasks.length === 0 ? (
-                        <Text style={styles.muted}>{t('devices.tasksEmpty')}</Text>
+                        <EmptyState
+                          bare
+                          title={t('devices.tasksEmpty')}
+                          colorScheme={colorScheme}
+                        />
                       ) : (
                         tasks.map((task) => (
                           <View key={task.id} style={styles.taskRow}>

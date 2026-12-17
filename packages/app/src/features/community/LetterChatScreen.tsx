@@ -19,6 +19,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
+import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import { cardSurface, Button, Loading, Tappable } from '@ihui/ui-native'
 /**
@@ -97,17 +98,11 @@ export function LetterChatScreen({
         testID="community-hero"
       />
       {loading ? (
-        <View style={styles.centerBlock}>
-          <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} />
-          <Text style={styles.muted}>{t('lettersPage.loading')}</Text>
-        </View>
+        <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
       ) : error ? (
         <Text style={styles.error}>{error}</Text>
       ) : messages.length === 0 ? (
-        <View style={styles.centerBlock}>
-          <MessageSquare size={ICON_SIZES['4xl']} color={tk.text.secondary} />
-          <Text style={styles.muted}>{t('lettersPage.empty')}</Text>
-        </View>
+        <EmptyState icon={MessageSquare} title={t('lettersPage.empty')} colorScheme={colorScheme} />
       ) : (
         <FlatList<LetterChatMessageRow>
           data={messages}

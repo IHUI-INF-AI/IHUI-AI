@@ -19,6 +19,7 @@ import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/t
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
+import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import { badgeBox, cardSurface, Button, Loading } from '@ihui/ui-native'
 /**
@@ -134,10 +135,7 @@ export function InvitationsScreen({
 
           <Text style={styles.sectionTitle}>{t('invitationsPage.myCodes')}</Text>
           {codesLoading ? (
-            <View style={styles.centerRow}>
-              <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} />
-              <Text style={styles.muted}>{t('invitationsPage.loading')}</Text>
-            </View>
+            <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
           ) : codesError ? (
             <Text style={styles.error}>{codesError}</Text>
           ) : codes.length === 0 ? (
@@ -193,10 +191,7 @@ export function InvitationsScreen({
             <Text style={styles.sectionTitle}>{t('invitationsPage.invitees')}</Text>
           </View>
           {inviteesLoading ? (
-            <View style={styles.centerRow}>
-              <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} />
-              <Text style={styles.muted}>{t('invitationsPage.loading')}</Text>
-            </View>
+            <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
           ) : inviteesError ? (
             <Text style={styles.error}>{inviteesError}</Text>
           ) : invitees.length === 0 ? (
@@ -244,14 +239,8 @@ function EmptyBlock({
   text: string
   colorScheme: AppThemeMode
 }) {
-  const tk = getTokens(colorScheme)
-  const styles = useMemo(() => createStyles(tk), [tk])
-  return (
-    <View style={styles.emptyBlock}>
-      {icon}
-      <Text style={styles.muted}>{text}</Text>
-    </View>
-  )
+  // 2026-12-17 美化细化:原手写 emptyBlock 收编到共享 EmptyState 紧凑档(暖纸底 + 金线图标砖)
+  return <EmptyState dense icon={icon} title={text} colorScheme={colorScheme} />
 }
 
 function createStyles(tk: AppThemeTokens) {

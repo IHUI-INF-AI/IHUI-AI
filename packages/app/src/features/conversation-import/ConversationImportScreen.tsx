@@ -14,6 +14,7 @@ import {
   Sparkles,
 } from 'lucide-react-native'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
+import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import {
   ICON_SIZES,
@@ -492,11 +493,16 @@ export function ConversationImportScreen({
             <Text style={styles.sectionTitle}>{t('conversationImport.historyTitle')}</Text>
           </View>
           {historyLoading ? (
-            <Text style={styles.hint}>{t('conversationImport.parsing')}</Text>
+            <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
           ) : historyError ? (
             <Text style={styles.errorText}>{historyError}</Text>
           ) : history.length === 0 ? (
-            <Text style={styles.hint}>{t('conversationImport.historyEmpty')}</Text>
+            <EmptyState
+              bare
+              title={t('conversationImport.historyEmpty')}
+              colorScheme={colorScheme}
+              barePadding="sm"
+            />
           ) : (
             history.map((h) => (
               <View key={h.id} style={styles.historyRow}>

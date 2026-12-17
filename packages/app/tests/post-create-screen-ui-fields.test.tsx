@@ -85,6 +85,23 @@ vi.mock('react-native', () => {
     StyleSheet: { flatten, create: (s: unknown) => s, hairlineWidth: 1 },
     Platform: { OS: 'web' },
     PixelRatio: { getFontScale: () => 1 },
+    Animated: {
+      View: passThrough('div'),
+      Value: class {
+        interpolate() {
+          return this
+        }
+      },
+      timing: () => ({ start: () => {} }),
+      sequence: () => ({}),
+      loop: () => ({ start: () => {}, stop: () => {} }),
+    },
+    Easing: {
+      out: (f: unknown) => f,
+      inOut: (f: unknown) => f,
+      quad: (f: unknown) => f,
+      ease: (f: unknown) => f,
+    },
   }
 })
 
