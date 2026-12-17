@@ -1416,6 +1416,7 @@ async def _load_report_rows(user_id: str | None, scan_limit: int = 300) -> list[
 async def master_chat_sessions(
     request: Request,
     limit: int = Query(30, ge=1, le=100),
+    offset: int = Query(0, ge=0),
 ) -> dict[str, Any]:
     """列出当前用户的总管会话(2026-12-04 立)。
 
@@ -1489,10 +1490,12 @@ async def master_chat_sessions(
         )
 
     sessions.sort(key=lambda item: str(item.get("updated_at") or ""), reverse=True)
+    # 单测直接调函数时不走 FastAPI 参数注入，offset 会是 Query 默认对象；这里兜底成 0。
+    start = offset if isinstance(offset, int) else 0
     return {
         "code": 0,
         "message": "ok",
-        "data": {"sessions": sessions[:limit], "total": len(sessions)},
+        "data": {"sessions": sessions[start : start + limit], "total": len(sessions)},
     }
 
 

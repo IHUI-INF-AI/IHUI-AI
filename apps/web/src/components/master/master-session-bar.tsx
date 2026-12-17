@@ -15,7 +15,7 @@
  * 删除两段式（点一次进待删态，3 秒内再点才真删）。
  */
 import { useCallback, useEffect, useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
 import { History, Plus, Search, X } from 'lucide-react'
 
 import type { MasterSessionSummary } from './master-chat-panel-types'
@@ -25,6 +25,9 @@ import { describeMasterError } from './master-error-text'
 import { Button } from '@ihui/ui-react'
 import { apiOrThrow } from '@ihui/api-client'
 import { toast } from '@/components/common/Toaster'
+
+/** 每次加载多少条历史会话；用户滚到底可继续读更早的，不再只看最近 30 条。 */
+const SESSION_PAGE_SIZE = 30
 
 export interface MasterSessionBarProps {
   /** 当前会话；行高亮与「删的就是当前这条」都按它判。 */
@@ -83,18 +86,29 @@ export function MasterSessionBar({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [open])
 
-  /** 历史列表：只在抽屉打开时拉，避免每次打开面板都扫一遍会话空间。 */
-  const sessionsQuery = useQuery({
+  /** 历史列表：只在抽屉打开时拉，避免每次打开面板都扫一遍会话空间；一次 30 条，可继续加载更早。 */
+  const sessionsQuery = useInfiniteQuery({
     queryKey: ['master-chat-sessions'],
     enabled: open,
     staleTime: 10_000,
-    queryFn: async (): Promise<MasterSessionSummary[]> => {
-      const data = await apiOrThrow<{ sessions?: MasterSessionSummary[] }>(
-        '/api/master/chat/sessions',
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, allPages) => {
+      if (lastPage.sessions.length === 0) return undefined
+      const loaded = allPages.reduce((count, page) => count + page.sessions.length, 0)
+      return loaded < lastPage.total ? loaded : undefined
+    },
+    queryFn: async ({
+      pageParam,
+    }): Promise<{ sessions: MasterSessionSummary[]; total: number }> => {
+      const data = await apiOrThrow<{ sessions?: MasterSessionSummary[]; total?: number }>(
+        `/api/master/chat/sessions?limit=${SESSION_PAGE_SIZE}&offset=${pageParam}`,
       )
-      return data.sessions ?? []
+      const sessions = data.sessions ?? []
+      return { sessions, total: data.total ?? sessions.length }
     },
   })
+  const allSessions = sessionsQuery.data?.pages.flatMap((page) => page.sessions) ?? []
+  const totalSessions = sessionsQuery.data?.pages[0]?.total ?? allSessions.length
 
   /** O74 改一段总管会话的标题：PATCH 成功后失效列表；空标题不发，失败保持原样。 */
   const renameSession = useCallback(
@@ -170,7 +184,7 @@ export function MasterSessionBar({
 
   // O74 搜索：客户端按标题 + 末条消息 + 服务端带回的会话正文过滤（大小写不敏感），零额外接口。
   const sessionKeyword = sessionFilter.trim().toLowerCase()
-  const visibleSessions = (sessionsQuery.data ?? []).filter((item) =>
+  const visibleSessions = allSessions.filter((item) =>
     sessionKeyword
       ? `${item.title} ${item.last_message} ${item.search_text ?? ''}`
           .toLowerCase()
@@ -223,7 +237,7 @@ export function MasterSessionBar({
                     重新读取
                   </Button>
                 </div>
-              ) : (sessionsQuery.data?.length ?? 0) === 0 ? (
+              ) : allSessions.length === 0 ? (
                 <p className="font-[weight:inherit] px-3 py-6 text-center text-label leading-5 text-master-ink-muted">
                   还没有历史对话。从这里开始，你跟我说过的每一段都会记在这。
                 </p>
@@ -271,6 +285,24 @@ export function MasterSessionBar({
                     onDelete={(sid) => void deleteSession(sid)}
                     onSwitch={switchTo}
                   />
+                  {sessionsQuery.hasNextPage ? (
+                    <div className="mt-1 rounded-md bg-master-canvas px-2 py-1.5 text-center">
+                      <Button
+                        variant="bare"
+                        type="button"
+                        disabled={sessionsQuery.isFetchingNextPage}
+                        onClick={() => void sessionsQuery.fetchNextPage()}
+                        className="h-auto rounded-md px-2 py-0.5 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink disabled:opacity-60"
+                      >
+                        {sessionsQuery.isFetchingNextPage
+                          ? '正在读取更早的对话…'
+                          : '加载更早的对话'}
+                      </Button>
+                      <p className="font-[weight:inherit] mt-0.5 text-size-caption text-master-ink-faint">
+                        已加载 {allSessions.length} / 共 {totalSessions} 条
+                      </p>
+                    </div>
+                  ) : null}
                 </div>
               )}
             </div>

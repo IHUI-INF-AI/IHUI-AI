@@ -590,6 +590,50 @@ async def test_sessions_list_carries_history_text_for_in_session_search(
 
 
 @pytest.mark.asyncio
+async def test_sessions_list_supports_offset_pagination(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """历史对话要能一页页往前翻：offset 跳过已加载条目，total 始终是全部数量。"""
+    from app.api.v1.master_chat import master_chat_sessions
+
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    async def fake_list(user_id: str | None = None) -> list[str]:
+        return ["master-1", "master-2", "master-3"]
+
+    rows: dict[str, list[dict[str, Any]]] = {
+        "master-1": [
+            {"role": "user", "content": "第一件事", "timestamp": "2026-12-01T10:00:00"},
+        ],
+        "master-2": [
+            {"role": "user", "content": "第二件事", "timestamp": "2026-12-02T10:00:00"},
+        ],
+        "master-3": [
+            {"role": "user", "content": "第三件事", "timestamp": "2026-12-03T10:00:00"},
+        ],
+    }
+
+    async def fake_get(
+        session_id: str, limit: int = 100, *, user_id: str | None = None
+    ) -> list[dict[str, Any]]:
+        return rows.get(session_id, [])
+
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+    monkeypatch.setattr(module.memory_store, "list_sessions", fake_list)
+    monkeypatch.setattr(module.memory_store, "get", fake_get)
+
+    request = Request({"type": "http", "method": "GET", "path": "/api/v1/ai/master/chat/sessions"})
+    first = await master_chat_sessions(request, limit=2, offset=0)
+    second = await master_chat_sessions(request, limit=2, offset=2)
+
+    assert [item["session_id"] for item in first["data"]["sessions"]] == ["master-3", "master-2"]
+    assert first["data"]["total"] == 3
+    assert [item["session_id"] for item in second["data"]["sessions"]] == ["master-1"]
+    assert second["data"]["total"] == 3
+
+
+@pytest.mark.asyncio
 async def test_sessions_list_names_notify_inbox_as_duty_report(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

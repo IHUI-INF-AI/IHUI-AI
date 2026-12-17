@@ -98,6 +98,40 @@ describe('MasterSessionBar 打磨（2026-12-16）', () => {
     expect(screen.queryByText('核对运行账本')).toBeNull()
   })
 
+  it('历史对话超过一页时可以继续加载更早的会话', async () => {
+    const pageOne = Array.from({ length: 30 }, (_, index) => ({
+      session_id: `master-page1-${index}`,
+      title: `旧对话 ${index}`,
+      last_message: `内容 ${index}`,
+      updated_at: '2026-12-02T10:00:00Z',
+    }))
+    const pageTwo = [
+      {
+        session_id: 'master-old',
+        title: '很久以前的一段',
+        last_message: '更早的消息',
+        updated_at: '2026-11-01T10:00:00Z',
+      },
+    ]
+    const fetchMock = vi.fn((url: string) =>
+      okEnvelope(
+        String(url).includes('offset=30')
+          ? { total: 31, sessions: pageTwo }
+          : { total: 31, sessions: pageOne },
+      ),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    renderBar()
+    fireEvent.click(screen.getByText('历史对话'))
+    await screen.findByText('旧对话 0')
+    expect(screen.getByText('已加载 30 / 共 31 条')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: '加载更早的对话' }))
+    await screen.findByText('很久以前的一段')
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes('offset=30'))).toBe(true)
+    expect(screen.queryByRole('button', { name: '加载更早的对话' })).toBeNull()
+  })
+
   it('按 Esc 只收起历史下拉，不把正在改名的输入态留在后台', async () => {
     vi.stubGlobal(
       'fetch',
