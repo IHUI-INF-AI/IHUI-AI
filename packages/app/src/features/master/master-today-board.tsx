@@ -135,10 +135,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
     },
     head: { flex: 1, gap: rnSpacing['2xs'] },
-    refreshBtn: {
-      padding: rnSpacing['2xs'],
-      borderRadius: rnRadiusFor.control,
-    },
     title: {
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.lineHeight,
