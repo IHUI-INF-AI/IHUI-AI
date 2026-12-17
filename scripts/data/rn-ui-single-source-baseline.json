@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-15T02:02:37.183Z",
-  "fileCount": 1290,
+  "generatedAt": "2026-12-17T07:04:45.863Z",
+  "fileCount": 1359,
   "rules": [
     {
       "id": "R1",
@@ -131,8 +131,8 @@
     },
     {
       "id": "R26",
-      "label": "手写按钮外观块(底色 + 高度 + 圆角三件套,未经 buttonAppearance)",
-      "fix": "按钮容器一律展开 @ihui/ui-native 的 buttonAppearance(tk, variant, size):变体只有 primary / secondary / tertiary / ghost / outline / danger,尺寸取 rnControlHeight 的 mini / compact / regular / medium / touch;方形图标钮与状态叠加(Pressed/Disabled/Active/Hover/Face)不在此档,原文件行内留痕 button-exempt: 原因"
+      "label": "手写按钮外观块(底色 + 圆角 + 高度或上下内边距,未经 buttonAppearance)",
+      "fix": "<Button> 一律用 variant / size 属性;其余自绘按钮容器展开 @ihui/ui-native 的 buttonAppearance(tk, variant, size):变体只有 primary / secondary / tertiary / ghost / outline / danger,尺寸取 rnControlHeight 的 mini / compact / regular / medium / touch;方形图标钮与状态叠加(Pressed/Disabled/Active/Hover/Face)不在此档,原文件行内留痕 button-exempt: 原因"
     },
     {
       "id": "R27",
@@ -158,6 +158,36 @@
       "id": "R31",
       "label": "手搓空态(自绘 emptyText/emptyWrap 等样式键,未走 ScreenStates.EmptyState)",
       "fix": "空态一律走共享层 ScreenStates.EmptyState:整屏用完整档(icon/title/desc/actionLabel+onAction),列表行内紧凑文案用 bare 档(bareSize 取 caption|bodySm|body|label,barePadding 按外层留白选 none|lg|xl|2xl…);禁在屏内自绘 emptyWrap/emptyText/emptyItem 一套"
+    },
+    {
+      "id": "R32",
+      "label": "手搓徽标几何(未走 badgeBox / badgeTextStyle)",
+      "fix": "只读徽标盒一律展开 @ihui/ui-native 的 badgeBox(横向 8 / 纵向 2 / chip 圆角),徽标文字一律展开 badgeTextStyle(caption 11 / medium),颜色由调用点按语义叠加;方形计数角标/图标圆徽与纯色叠加不在此档,特殊场景行内留痕 badge-exempt: 原因"
+    },
+    {
+      "id": "R33",
+      "label": "本地同名组件影子实现(与共享组件同名却另写一份)",
+      "fix": "共享组件一律直接 import(@ihui/ui-native 的 Avatar / Badge / Button / Card 等,ScreenStates 的 EmptyState/ErrorState/ScreenSkeleton,RatingStars 的评分星星);确需封装就另起语义名(如 ToneBadge),不得与共享组件同名"
+    },
+    {
+      "id": "R34",
+      "label": "Button 仍叠 buttonAppearance 外观块(两套按钮外观打架)",
+      "fix": "Button 外观只走 variant(default/secondary/tertiary/ghost/outline/destructive)与 size(mini/sm/regular/md/lg/touch),样式键只留布局;只有 Tappable/PressScale 等遗留容器才展开 buttonAppearance"
+    },
+    {
+      "id": "R35",
+      "label": "Button 仍叠手写视觉覆盖(底色/描边/圆角/字号)",
+      "fix": "Button 外观只走 variant/size,样式键只留定位/尺寸/间距/flex/gap;品类身份色等确需例外时在样式键或标签上方写 `button-exempt: 原因`"
+    },
+    {
+      "id": "R36",
+      "label": "头像框带描边(任何 borderWidth/borderColor/伪描边环)",
+      "fix": "头像框一律不画描边:删除 avatar 样式块与头像组件上的 borderWidth/borderColor(含各边)与 padding+backgroundColor 伪环;需要区分层次靠底色/间距,状态改右下角小圆角方点,名称/名次色只进徽章"
+    },
+    {
+      "id": "R37",
+      "label": "头像成圆/胶囊(full、半径≥短边一半、rounded-full)",
+      "fix": "头像圆角取小于短边一半的档位:12~16px 取 control(6) 或 tiny(2),22~32px 取 card(8) 或 panel(12),≥48px 取 hero(16);禁止 rnRadiusFor.full / RADIUS_FULL / rnRadius['2xl'] 压 32px 及以下小盒、禁止 AVATAR_SIZE / 2、禁止 rounded-full"
     }
   ],
   "totals": {
@@ -186,12 +216,18 @@
     "R23": 0,
     "R24": 0,
     "R25": 0,
-    "R26": 0,
+    "R26": 1,
     "R27": 0,
     "R28": 0,
     "R29": 0,
     "R30": 0,
-    "R31": 0
+    "R31": 0,
+    "R32": 0,
+    "R33": 0,
+    "R34": 0,
+    "R35": 0,
+    "R36": 0,
+    "R37": 0
   },
   "files": {
     "R1": {},
@@ -219,11 +255,19 @@
     "R23": {},
     "R24": {},
     "R25": {},
-    "R26": {},
+    "R26": {
+      "packages/app/src/features/master/master-styles-reports.ts": 1
+    },
     "R27": {},
     "R28": {},
     "R29": {},
     "R30": {},
-    "R31": {}
+    "R31": {},
+    "R32": {},
+    "R33": {},
+    "R34": {},
+    "R35": {},
+    "R36": {},
+    "R37": {}
   }
 }
