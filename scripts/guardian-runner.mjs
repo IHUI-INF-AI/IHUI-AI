@@ -5915,7 +5915,8 @@ const checks = [
   // --- 计划/台账(1 项,blocking)---
   {
     id: '234',
-    label: '计划台账侧车字段一致性(新增行有侧车 ∧ 标头==侧车投影)',
+    label:
+      '计划台账侧车字段一致性(新增行有侧车 ∧ 标头==侧车投影)',
     script: 'check-plan-fields.mjs',
     args: [],
     mode: 'blocking',

@@ -86,6 +86,7 @@ export function Dialog({
           ) : null}
           {scroll ? (
             <ScrollView
+              keyboardShouldPersistTaps="handled"
               className="shrink"
               contentContainerClassName="gap-md"
               showsVerticalScrollIndicator={false}

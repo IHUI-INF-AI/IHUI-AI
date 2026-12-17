@@ -99,6 +99,7 @@ export function WalletScreen({
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       <ScrollView
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.body}
         refreshControl={<Refreshable refreshing={loading && !!balance} onRefresh={onRefresh} />}
       >

@@ -186,7 +186,7 @@ it('反向锁:等分格里的读数不被 V3 误报(父有 flex:1)', () => {
 })
 
 it('真实仓库存量必须归零(整族不变量,不是逐处形状锁)', () => {
-  const files = execFileSync('git', ['-c', 'core.quotePath=false', 'ls-files'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+  const files = execFileSync('git', ['-c', 'core.quotePath=false', 'ls-files'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] })
     .split('\n')
     .filter((f) => inScope(f))
   if (files.length < 500) throw new Error(`射程文件只取到 ${files.length} 枚,取材面异常 ⇒ 未判定`)

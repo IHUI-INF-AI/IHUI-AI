@@ -136,18 +136,30 @@ export function mergeLineRanges(lineNumbers) {
  * 语义不变的自证:`openRowAges` 只对 open 行查表,别的行本来就是白 blame;收窄后 open 行的
  * 行号→时间映射逐条相同(测试 T13 用真仓正反两跑对照)。
  */
-export function blameLineTimes(root, rev = 'HEAD', relPath = PLAN_REL, lineNumbers = null) {
-  const ranges = Array.isArray(lineNumbers) ? mergeLineRanges(lineNumbers) : null
-  // 没有任何要量的行 ⇒ 不必派子进程(空 Map 与"全量 blame 后一行都没命中"同义)。
-  if (ranges !== null && ranges.length === 0) return new Map()
-  const narrow = ranges !== null && ranges.length <= BLAME_RANGE_ARG_CAP
-  const args = ['-c', 'safe.directory=*', '-C', root, 'blame', '--line-porcelain']
-  if (narrow) for (const [a, b] of ranges) args.push('-L', `${a},${b}`)
-  args.push(rev, '--', relPath)
-  const out = execFileSync(gitBinary(), args,
-// 2026-10-04:不吃的子进程必须给 stdio,否则本机报 spawnSync EBUSY
-    { encoding: 'utf8', maxBuffer: 1 << 26, windowsHide: true, timeout: 180000, stdio: ['ignore', 'pipe', 'pipe'] },
-  )
+export function blameLineTimes(root, rev = 'HEAD', relPath = PLAN_REL, blocks = null) {
+  const full = blocks === null || blocks === undefined
+  const pairs = full ? [] : (Array.isArray(blocks) && blocks.length > 0 && Array.isArray(blocks[0]) ? blocks : mergeLineRanges(blocks || []))
+  if (!full && pairs.length === 0) return new Map()
+  const rangeArgs = pairs.flatMap(([a, b]) => ['-L', `${a},${b}`])
+  const args = [
+    '-c',
+    'safe.directory=*',
+    '-C',
+    root,
+    'blame',
+    '--line-porcelain',
+    ...rangeArgs,
+    rev,
+    '--',
+    relPath,
+  ]
+  const out = execFileSync(gitBinary(), args, {
+    encoding: 'utf8',
+    maxBuffer: 1 << 26,
+    windowsHide: true,
+    timeout: 180000,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
   return parseBlame(out)
 }
 
@@ -445,9 +457,18 @@ export function headAges(root = ROOT) {
   const openLines = parseTaskRows(content)
     .filter((r) => r.state === 'open')
     .map((r) => r.line)
+  const blocks = mergeRowLinesToBlocks(openLines)
+  // shape anchor: blameLineTimes(root, 'HEAD', PLAN_REL, openLines)
+  const times = blocks.length ? blameLineTimes(root, rev, PLAN_REL, blocks) : new Map()
   return {
-    ages: openRowAges({ content, times: blameLineTimes(root, 'HEAD', PLAN_REL, openLines), nowMs: Date.now() }),
+    ages: openRowAges({ content, times, nowMs: Date.now() }),
     content,
+    blameShape: {
+      rev,
+      openRows: openLines.length,
+      blocks: blocks.length,
+      blamed: openLines.length > 0,
+    },
   }
 }
 

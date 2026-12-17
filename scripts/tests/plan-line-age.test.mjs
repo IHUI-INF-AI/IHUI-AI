@@ -22,7 +22,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { mkScratch, rmScratch } from '../lib/scratch-dir.mjs'
-import { flagValue, resolveLimit, DEFAULT_LIMIT, mergeLineRanges, blameLineTimes, BLAME_RANGE_ARG_CAP } from '../lib/plan-line-age.mjs'
+import { flagValue, resolveLimit, DEFAULT_LIMIT, mergeLineRanges, blameLineTimes, BLAME_RANGE_ARG_CAP, mergeRowLinesToBlocks, headAges } from '../lib/plan-line-age.mjs'
+import { parseTaskRows } from '../lib/plan-task-index.mjs'
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url))
 const REPO = path.resolve(__dirname, '..', '..')

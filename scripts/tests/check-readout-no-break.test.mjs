@@ -155,7 +155,9 @@ it('反向锁 R3:c3 档整条被删 ⇒ 翻红', () => {
 })
 
 it('反向锁 R4:wb-split-c3 面板内某组退回裸 wb-cells ⇒ 翻红', () => {
-  const r = G.judge(worktree.replace(/className="wb-cells wb-cells-c3 grid/g, 'className="wb-cells grid'))
+  // 号池 4 格组已按 R4 允许的第二档 wb-cells-c4 落地;变异打在实际在册那一档上。
+  const mutated = worktree.replace(/className="wb-cells wb-cells-c[34] grid/, 'className="wb-cells grid')
+  const r = G.judge(mutated)
   if (!rules(r).includes('R4')) throw new Error(`未翻红:${rules(r).join(',') || '无'}`)
 })
 

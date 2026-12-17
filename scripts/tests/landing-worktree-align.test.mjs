@@ -84,8 +84,13 @@ test('X1 崩型夹具:超龄 index.lock ⇒ 不抛 TypeError,RC 正常且点名�
     assert.deepEqual(r.aligned, [], '让路时一条也不许冒充已对齐')
     const line = JSON.stringify(r)
     assert.match(line, /锁龄超上限/, 'failed 点名行必须可 grep')
-    assert.match(line, /形态不是数组/, '下层桶形态异常必须落「未判定」而不是静默 0 条')
-    assert.match(line, /alignSharedIndex 的 moved 桶/, '必须点名是哪个桶(便于归因到那档出口)')
+    // Z69 已把下层 alignSharedIndex 的让路/耗尽桶改回数组;形态守卫仍在 bucketList(X1b 钉),
+    // 但真跑不应再产生"形态不是数组"的未判定点名(Z4 同口径)。
+    assert.deepEqual(
+      r.undetermined.filter((u) => /形态不是数组/.test(u.reason)),
+      [],
+      '治本后真让路场景不应再触发桶形态未判定',
+    )
     assert.equal(existsSync(join(dir, path)), false, '让路档不得顺手 checkout 他人可能在写的路径')
     utimesSync(lock, new Date(), new Date())
   } finally {
