@@ -416,6 +416,124 @@ function RootConversationStream(props: RootConversationStreamProps) {
   return <ChatStreamPanel {...props} messages={messages} isStreaming={isStreaming} />
 }
 
+
+/**
+ * WebSocket 多端同步桥(2026-12-17 对标 Chrome):
+ * 旧实现把 useWebSocket() 放在 4200+ 行的 AISidePanel 根组件里 —— 每来一帧设备通知
+ * (ai_response / ai_question / chat_message 等),根组件整树 120+ 状态与几十个 effect
+ * 全部重跑一次。本组件常驻在各返回分支(与原 effect 无条件执行等价),自身只负责
+ * 消费 lastMessage 写 store,返回 null;通知帧再多也只重渲染这一个空组件。
+ */
+function AISidePanelWsBridge(): null {
+  const { lastMessage } = useWebSocket()
+  const lastWsRef = React.useRef<WSNotification | null>(null)
+
+  // WebSocket 多端同步:统一处理 ai_response / ai_question / chat_question_answered / chat_message 四种事件
+  // - ai_response:其他端 AI 回复 → append/replace assistant 消息(原有逻辑)
+  // - ai_question:其他端 AI 主动提问 → setPendingQuestion 弹窗(P2 新增)
+  // - chat_question_answered:其他端用户已回答 → clearPendingQuestion 关闭弹窗(P2 新增)
+  // - chat_message:其他端聊天消息(用户消息/落盘回答)→ 按 id 去重追加(V2 #23 新增)
+  React.useEffect(() => {
+    if (!lastMessage || lastMessage === lastWsRef.current) return
+    lastWsRef.current = lastMessage
+    const currentConv = useChatStore.getState().conversationId
+
+    // P2 多端同步:AI 主动提问(其他端收到 ai_question → 弹窗)
+    if (isAIQuestion(lastMessage)) {
+      const { conversationId, question } = lastMessage.data
+      // 仅处理当前会话的事件(其他会话的提问不弹窗,避免干扰)
+      if (conversationId && currentConv && conversationId !== currentConv) return
+      // 运行时 Zod 校验:WS payload 可能因客户端版本差异 / 中间件篡改而异常,
+      // 校验失败时不弹窗(避免脏数据进 store 导致 UI 崩溃)
+      const pending = parsePendingQuestion(question)
+      if (pending) {
+        useChatStore.getState().setPendingQuestion(pending)
+      }
+      return
+    }
+
+    // P2 多端同步:AI 提问已回答(其他端收到 chat_question_answered → 关闭弹窗)
+    if (isAIQuestionAnswered(lastMessage)) {
+      const { conversationId, questionId } = lastMessage.data
+      if (conversationId && currentConv && conversationId !== currentConv) return
+      const pending = useChatStore.getState().pendingQuestion
+      // 仅关闭匹配 questionId 的弹窗(避免误关其他提问)
+      if (pending && pending.questionId === questionId) {
+        useChatStore.getState().clearPendingQuestion()
+      }
+      return
+    }
+
+    // V2 #23 多端同步:聊天消息同步(其他端发送/保存的消息 → 本端追加或校正)
+    // - 用户消息:其他端发出的 user 消息 → 按 id 去重后追加(本端乐观渲染用的是
+    //   crypto.randomUUID 临时 id,与后端 DB id 必不相同,无重复风险)
+    // - assistant 消息:chat_question_answered 场景的落盘回答 → 按 id 去重追加
+    //   (流式中的占位由 ai_response 路径校正,这里只补「本端没流过」的持久化消息)
+    if (isChatMessage(lastMessage)) {
+      const { conversationId, message } = lastMessage.data
+      if (conversationId && currentConv && conversationId !== currentConv) return
+      if (!message?.id) return
+      const store = useChatStore.getState()
+      // id 已存在(本端已渲染)→ 零操作,防重复
+      if (store.messages.some((m) => m.id === message.id)) return
+      useChatStore.setState({
+        messages: [
+          ...store.messages,
+          {
+            id: message.id,
+            role: message.role === 'assistant' ? ('assistant' as const) : ('user' as const),
+            content: message.content,
+            createdAt: message.createdAt ? new Date(message.createdAt).getTime() : Date.now(),
+          },
+        ],
+      })
+      return
+    }
+
+    // AI 回复多端同步(原有逻辑)
+    if (!isAIResponse(lastMessage)) return
+    const { conversationId, message, clientMessageId } = lastMessage.data
+    if (conversationId && currentConv && conversationId !== currentConv) return
+
+    if (message) {
+      const store = useChatStore.getState()
+      const placeholderId = clientMessageId ?? message.id
+      const existing = store.messages.find((m) => m.id === placeholderId)
+      if (existing) {
+        useChatStore.setState({
+          messages: store.messages.map((m) =>
+            m.id === placeholderId
+              ? {
+                  id: message.id,
+                  role: 'assistant' as const,
+                  content: message.content,
+                  createdAt: message.createdAt
+                    ? new Date(message.createdAt).getTime()
+                    : m.createdAt,
+                  error: false,
+                }
+              : m,
+          ),
+        })
+      } else if (message.role === 'assistant') {
+        useChatStore.setState({
+          messages: [
+            ...store.messages,
+            {
+              id: message.id,
+              role: 'assistant' as const,
+              content: message.content,
+              createdAt: message.createdAt ? new Date(message.createdAt).getTime() : Date.now(),
+            },
+          ],
+        })
+      }
+    }
+  }, [lastMessage])
+
+  return null
+}
+
 export function AISidePanel() {
   const t = useTranslations('chat')
   const tc = useTranslations('aiChat')
@@ -1132,8 +1250,6 @@ export function AISidePanel() {
   // 父组件 AISidePanel 也订阅 isLoginOpen,登录弹窗打开时不渲染 AgentTaskProgressPane,
   // 双重保险确保 pane 不会浮在 z-modal(2000) 遮罩之上清晰高亮显示。
   const isLoginOpen = useLoginDialogStore((s) => s.isOpen)
-  const { lastMessage } = useWebSocket()
-  const lastWsRef = React.useRef<WSNotification | null>(null)
 
   // 2026-08-17 环境信息 / 终端 / 工作展示区三按钮(用户需求,遵循统一工程规范)
   const toggleEnvInfo = useEnvironmentInfoStore((s) => s.togglePopover)
@@ -1286,108 +1402,6 @@ export function AISidePanel() {
   // 改为下推到 <WorkspaceNameSync> 子组件,pathname 订阅只触发子组件(渲染 null,无开销)。
   // 父组件通过 setWorkspaceName callback 接收项目名,不订阅 pathname。
 
-  // WebSocket 多端同步:统一处理 ai_response / ai_question / chat_question_answered / chat_message 四种事件
-  // - ai_response:其他端 AI 回复 → append/replace assistant 消息(原有逻辑)
-  // - ai_question:其他端 AI 主动提问 → setPendingQuestion 弹窗(P2 新增)
-  // - chat_question_answered:其他端用户已回答 → clearPendingQuestion 关闭弹窗(P2 新增)
-  // - chat_message:其他端聊天消息(用户消息/落盘回答)→ 按 id 去重追加(V2 #23 新增)
-  React.useEffect(() => {
-    if (!lastMessage || lastMessage === lastWsRef.current) return
-    lastWsRef.current = lastMessage
-    const currentConv = useChatStore.getState().conversationId
-
-    // P2 多端同步:AI 主动提问(其他端收到 ai_question → 弹窗)
-    if (isAIQuestion(lastMessage)) {
-      const { conversationId, question } = lastMessage.data
-      // 仅处理当前会话的事件(其他会话的提问不弹窗,避免干扰)
-      if (conversationId && currentConv && conversationId !== currentConv) return
-      // 运行时 Zod 校验:WS payload 可能因客户端版本差异 / 中间件篡改而异常,
-      // 校验失败时不弹窗(避免脏数据进 store 导致 UI 崩溃)
-      const pending = parsePendingQuestion(question)
-      if (pending) {
-        useChatStore.getState().setPendingQuestion(pending)
-      }
-      return
-    }
-
-    // P2 多端同步:AI 提问已回答(其他端收到 chat_question_answered → 关闭弹窗)
-    if (isAIQuestionAnswered(lastMessage)) {
-      const { conversationId, questionId } = lastMessage.data
-      if (conversationId && currentConv && conversationId !== currentConv) return
-      const pending = useChatStore.getState().pendingQuestion
-      // 仅关闭匹配 questionId 的弹窗(避免误关其他提问)
-      if (pending && pending.questionId === questionId) {
-        useChatStore.getState().clearPendingQuestion()
-      }
-      return
-    }
-
-    // V2 #23 多端同步:聊天消息同步(其他端发送/保存的消息 → 本端追加或校正)
-    // - 用户消息:其他端发出的 user 消息 → 按 id 去重后追加(本端乐观渲染用的是
-    //   crypto.randomUUID 临时 id,与后端 DB id 必不相同,无重复风险)
-    // - assistant 消息:chat_question_answered 场景的落盘回答 → 按 id 去重追加
-    //   (流式中的占位由 ai_response 路径校正,这里只补「本端没流过」的持久化消息)
-    if (isChatMessage(lastMessage)) {
-      const { conversationId, message } = lastMessage.data
-      if (conversationId && currentConv && conversationId !== currentConv) return
-      if (!message?.id) return
-      const store = useChatStore.getState()
-      // id 已存在(本端已渲染)→ 零操作,防重复
-      if (store.messages.some((m) => m.id === message.id)) return
-      useChatStore.setState({
-        messages: [
-          ...store.messages,
-          {
-            id: message.id,
-            role: message.role === 'assistant' ? ('assistant' as const) : ('user' as const),
-            content: message.content,
-            createdAt: message.createdAt ? new Date(message.createdAt).getTime() : Date.now(),
-          },
-        ],
-      })
-      return
-    }
-
-    // AI 回复多端同步(原有逻辑)
-    if (!isAIResponse(lastMessage)) return
-    const { conversationId, message, clientMessageId } = lastMessage.data
-    if (conversationId && currentConv && conversationId !== currentConv) return
-
-    if (message) {
-      const store = useChatStore.getState()
-      const placeholderId = clientMessageId ?? message.id
-      const existing = store.messages.find((m) => m.id === placeholderId)
-      if (existing) {
-        useChatStore.setState({
-          messages: store.messages.map((m) =>
-            m.id === placeholderId
-              ? {
-                  id: message.id,
-                  role: 'assistant' as const,
-                  content: message.content,
-                  createdAt: message.createdAt
-                    ? new Date(message.createdAt).getTime()
-                    : m.createdAt,
-                  error: false,
-                }
-              : m,
-          ),
-        })
-      } else if (message.role === 'assistant') {
-        useChatStore.setState({
-          messages: [
-            ...store.messages,
-            {
-              id: message.id,
-              role: 'assistant' as const,
-              content: message.content,
-              createdAt: message.createdAt ? new Date(message.createdAt).getTime() : Date.now(),
-            },
-          ],
-        })
-      }
-    }
-  }, [lastMessage])
 
   const setConversationId = useChatStore((s) => s.setConversationId)
   // 从 store 订阅当前会话(取代原 URL ?conversationId= 同步逻辑)
@@ -2942,7 +2956,10 @@ export function AISidePanel() {
   // 已登录用户与非文档路由的条件项各自为假 ⇒ 行为逐字节不变。
   const guestQuietDocs = ready && !allow && isMobileSmall && publicDocsRoute
   const workspaceNameSync = (
-    <WorkspaceNameSync onNameChange={setWorkspaceName} onPublicDocsRoute={handlePublicDocsRoute} />
+    <>
+      <WorkspaceNameSync onNameChange={setWorkspaceName} onPublicDocsRoute={handlePublicDocsRoute} />
+      <AISidePanelWsBridge />
+    </>
   )
 
   // ─── D73 多任务窗格宿主侧:Hook 取值(2026-09-27 提到无条件位置)───
@@ -3145,7 +3162,7 @@ export function AISidePanel() {
               >
                 <span
                   aria-hidden="true"
-                  className="h-1 w-10 rounded-xs bg-border/70 transition-[width,background-color] duration-150 group-hover:w-12 group-hover:bg-foreground/30 group-active:w-12 group-active:bg-foreground/45"
+                  className="h-1 w-10 rounded-full bg-border/70 transition-[width,background-color] duration-150 group-hover:w-12 group-hover:bg-foreground/30 group-active:w-12 group-active:bg-foreground/45"
                 />
                 {/* 收起态的解释(2026-12-10 立,2026-12-11 改为常驻):面板被拉近满高会**自动**
                     收成这条输入条,这时必须一直有句话告诉用户"它没坏、点箭头能回去"。
@@ -3628,7 +3645,7 @@ export function AISidePanel() {
               {isMobileSmall && floatMode && (
                 <span
                   aria-hidden
-                  className="pointer-events-none absolute left-1/2 top-1.5 h-1 w-10 -translate-x-1/2 rounded-xs bg-foreground/25"
+                  className="pointer-events-none absolute left-1/2 top-1.5 h-1 w-10 -translate-x-1/2 rounded-full bg-foreground/25"
                 />
               )}
               {/* 图标:使用当前模型对应的厂商图标(替代通用 Sparkles)
@@ -4112,7 +4129,7 @@ export function AISidePanel() {
                 aria-hidden="true"
                 data-testid="ai-float-snap-edge"
                 className={cn(
-                  'pointer-events-none fixed top-2 bottom-2 z-sticky w-[3px] rounded-xs bg-brand-accent-deep',
+                  'pointer-events-none fixed top-2 bottom-2 z-sticky w-[3px] rounded-full bg-brand-accent-deep',
                   dragSnap === 'left' ? 'left-1.5' : 'right-1.5',
                 )}
               />

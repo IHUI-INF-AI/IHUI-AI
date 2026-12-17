@@ -180,6 +180,28 @@ function useVoicePlayback(): { speaking: boolean; muted: boolean } {
   return state
 }
 
+/**
+ * 播报字幕专用订阅层(2026-12-17 对标 Chrome):
+ * 只在实际播报(speaking)时挂载,才订阅「最后一条 assistant 内容」。
+ * 此前该 selector 常驻每个输入区,流式每来一个 token 都会让整个 VoiceCompanion
+ * (含隐藏 VoiceInput + 字幕条)重渲染一次,而 99% 时间并没有在播报 —— 纯空转。
+ */
+function selectLastAssistantContent(state: { messages: ReadonlyArray<{ role: string; content?: string }> }): string {
+  const msgs = state.messages
+  for (let i = msgs.length - 1; i >= 0; i--) {
+    const msg = msgs[i]
+    if (msg && msg.role === 'assistant') return msg.content ?? ''
+  }
+  return ''
+}
+
+function SpeakingSubtitleBar(
+  props: Omit<React.ComponentProps<typeof VoiceSubtitleBar>, 'subtitle'>,
+): React.JSX.Element {
+  const subtitleText = useChatStore(selectLastAssistantContent)
+  return <VoiceSubtitleBar {...props} subtitle={subtitleText || undefined} />
+}
+
 export function VoiceCompanion({
   voiceId,
   onTranscript,
@@ -195,14 +217,6 @@ export function VoiceCompanion({
   const { recording, micError } = useVoiceState(voiceId)
 
   const { speaking, muted } = useVoicePlayback()
-  const subtitleText = useChatStore((s) => {
-    const msgs = s.messages
-    for (let i = msgs.length - 1; i >= 0; i--) {
-      const msg = msgs[i]
-      if (msg && msg.role === 'assistant') return msg.content ?? ''
-    }
-    return ''
-  })
 
   // 常驻标记:记录当前活跃引擎,供 store actions(快捷键/行点击)打到同一实例
   React.useEffect(() => {
@@ -272,15 +286,25 @@ export function VoiceCompanion({
       <VoiceInput ref={voiceRef} onTranscript={onTranscript} disabled={disabled} hidden />
       {/* D62 装车点:字幕条常驻生产树 —— 播报中可见、四类麦克风错误逐类呈现、
           录音纪要 × 播报双激活时呈现互斥提示。 */}
-      <VoiceSubtitleBar
-        speaking={speaking}
-        muted={muted}
-        subtitle={subtitleText || undefined}
-        micError={micError}
-        summaryRecording={recording}
-        view={summaryView}
-        onViewChange={setSummaryView}
-      />
+      {speaking ? (
+        <SpeakingSubtitleBar
+          speaking={speaking}
+          muted={muted}
+          micError={micError}
+          summaryRecording={recording}
+          view={summaryView}
+          onViewChange={setSummaryView}
+        />
+      ) : (
+        <VoiceSubtitleBar
+          speaking={speaking}
+          muted={muted}
+          micError={micError}
+          summaryRecording={recording}
+          view={summaryView}
+          onViewChange={setSummaryView}
+        />
+      )}
     </>
   )
 }

@@ -29,47 +29,53 @@ export function SrStreamAnnouncer() {
   const t = useTranslations('a11y')
   // 票60 步序四:窗格寻址。根窗格无 Provider ⇒ 单例;非根窗格读各自实例。
   const chatStore = usePaneChatStore()
-  // 只订阅两个叶子值(引用稳定),避免流式高频 set 触发无谓渲染
+  // 2026-12-17 对标 Chrome(流式零空转):只订阅 isStreaming 布尔叶子。
+  // 旧写法还订阅「最后一条 assistant 字数」——每个 token 都重渲染本组件并重跑
+  // effect(尽管实际播报节流是 3 秒一次)。现在流式期间用低频定时器主动读 store,
+  // 完成边沿再读精确终值;逐 token 零渲染、零 selector 扫描。
   const isStreaming = chatStore((s) => s.isStreaming)
-  const contentLength = chatStore((s) => {
-    const msgs = s.messages
-    for (let i = msgs.length - 1; i >= 0; i--) {
-      const msg = msgs[i]
-      if (msg && msg.role === 'assistant') return (msg.content ?? '').length
-    }
-    return 0
-  })
 
   const [announcement, setAnnouncement] = React.useState('')
   const lastAnnouncedRef = React.useRef<{ at: number; chars: number }>({ at: 0, chars: 0 })
   const wasStreamingRef = React.useRef(false)
+  const tRef = React.useRef(t)
+  tRef.current = t
 
   React.useEffect(() => {
-    const now = Date.now()
-    if (isStreaming && !wasStreamingRef.current) {
-      // 流式开始
-      setAnnouncement(buildStreamAnnouncement('start', 0, t))
-      lastAnnouncedRef.current = { at: now, chars: 0 }
-    } else if (isStreaming && wasStreamingRef.current) {
-      // 输出中:节流 + 字数有增长才播报
-      const last = lastAnnouncedRef.current
-      if (
-        shouldAnnounceProgress(
-          now - last.at,
-          contentLength - last.chars,
-          STREAM_ANNOUNCE_INTERVAL_MS,
-        )
-      ) {
-        setAnnouncement(buildStreamAnnouncement('streaming', contentLength, t))
-        lastAnnouncedRef.current = { at: now, chars: contentLength }
+    const readContentLength = (): number => {
+      const msgs = chatStore.getState().messages
+      for (let i = msgs.length - 1; i >= 0; i--) {
+        const msg = msgs[i]
+        if (msg && msg.role === 'assistant') return (msg.content ?? '').length
       }
-    } else if (!isStreaming && wasStreamingRef.current) {
-      // 流式结束
-      setAnnouncement(buildStreamAnnouncement('done', contentLength, t))
+      return 0
+    }
+
+    if (isStreaming) {
+      wasStreamingRef.current = true
+      const now = Date.now()
+      setAnnouncement(buildStreamAnnouncement('start', 0, tRef.current))
+      lastAnnouncedRef.current = { at: now, chars: 0 }
+      const timer = window.setInterval(() => {
+        const chars = readContentLength()
+        const last = lastAnnouncedRef.current
+        const at = Date.now()
+        if (shouldAnnounceProgress(at - last.at, chars - last.chars, STREAM_ANNOUNCE_INTERVAL_MS)) {
+          setAnnouncement(buildStreamAnnouncement('streaming', chars, tRef.current))
+          lastAnnouncedRef.current = { at, chars }
+        }
+      }, 1000)
+      return () => window.clearInterval(timer)
+    }
+
+    if (wasStreamingRef.current) {
+      // 流式结束:读 store 精确终值,播报完成字数
+      setAnnouncement(buildStreamAnnouncement('done', readContentLength(), tRef.current))
       lastAnnouncedRef.current = { at: 0, chars: 0 }
     }
-    wasStreamingRef.current = isStreaming
-  }, [isStreaming, contentLength, t])
+    wasStreamingRef.current = false
+    return undefined
+  }, [isStreaming, chatStore])
 
   return (
     <div
