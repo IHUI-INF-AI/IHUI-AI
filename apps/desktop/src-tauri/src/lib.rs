@@ -8094,6 +8094,9 @@ pub fn run() {
             // 应用启动时恢复上次窗口状态(位置/尺寸/最大化)
             // 2026-07-27 立:仅恢复 main 窗口,admin 窗口在 open_admin_window 时恢复
             let _ = restore_window_state(Some("main".to_string()), app.handle().clone());
+            // 2026-12-17 税局会话常驻保活：启动即拉起隐藏保活窗（不依赖用户打开内置浏览器标签），
+            // 有号池票就自动补种并每 8 分钟同源心跳 + 续 Cookie + 回写号池。
+            crate::tax_session_keepalive::ensure_started(app.handle());
             // 2026-12-14 根治启动烟囱:restore 之后立刻按物理可用区铺满，不能等
             // 2s 兜底线程——那一等会让用户先看到 1843 宽(右侧露出其他窗口/桌面)，
             // 再“漂移”到 1920。这里在首次 show 之前把几何一次定死。
