@@ -2273,7 +2273,23 @@ function Export-CleanBuildSource {
         if (-not (Test-Path -LiteralPath $idx)) { throw "read-tree 没产出临时索引:$idx" }
         # 2026-12-08:全量检出同样改"改名覆盖写入"。checkout-index 在本机对已存在文件恒报
         # File exists(unlink 被挂成 DeletePending),全量导出因此永远失败并 FALLBACK。
-        if (-not (Write-TreeFilesByRename -Wt $Wt -Sha $Sha -RelPaths @())) { throw "改名写入失败(逐枚校验不通过)" }
+        # 2026-12-17:新建空目录优先走 git 原生 checkout-index 批量导出(实测 29840 文件 16.5 秒);
+        # 旧路径逐枚起 cmd/git cat-file 实测 2 枚/秒,整树要 2 小时。批量失败再回退逐枚改名兜底。
+        $fastOk = $false
+        try {
+            $ckOut = @(& git @gitFace -C $Root -c core.longpaths=true checkout-index --force --all --prefix="$prefix" 2>&1)
+            if ($LASTEXITCODE -eq 0) {
+                $fastOk = $true
+                Log '[clean-out] checkout-index 批量导出完成'
+            } else {
+                Log ("[clean-out] checkout-index 批量导出失败(exit={0})，回退逐枚改名:{1}" -f $LASTEXITCODE, (($ckOut | Select-Object -First 3) -join ' | '))
+            }
+        } catch {
+            Log "[clean-out] checkout-index 批量导出异常，回退逐枚改名:$_"
+        }
+        if (-not $fastOk) {
+            if (-not (Write-TreeFilesByRename -Wt $Wt -Sha $Sha -RelPaths @())) { throw "改名写入失败(逐枚校验不通过)" }
+        }
         $files = @(Get-ChildItem -LiteralPath $Wt -Recurse -File -Force -ErrorAction SilentlyContinue).Count
         if ($files -le 0) { throw "改名写入后源码层为空 ⇒ 拒绝用来构建" }
         Log ("[clean-out] 源码检出完成:{0} 个文件 @ {1}" -f $files, $Sha.Substring(0, 10))
@@ -2954,8 +2970,9 @@ function Build-Web {
                 $bldProc = Start-Process -FilePath (Join-Path $DevEnvRoot 'tools\npm-global\pnpm.cmd') -ArgumentList 'build' `
                     -WorkingDirectory $bwd -NoNewWindow -PassThru `
                     -RedirectStandardOutput $bldOut -RedirectStandardError $bldErr
-                if (-not $bldProc.WaitForExit(30 * 60 * 1000)) {
-                    Log "构建 try$try 超 30 分钟墙钟(pid=$($bldProc.Id))判挂死,taskkill /T 整树"
+                # 2026-12-17:生产 webpack 冷构建实测超过 27 分钟(30 分钟墙钟在编译尾段误杀),放宽到 55 分钟。
+                if (-not $bldProc.WaitForExit(55 * 60 * 1000)) {
+                    Log "构建 try$try 超 55 分钟墙钟(pid=$($bldProc.Id))判挂死,taskkill /T 整树"
                     & taskkill /PID $bldProc.Id /T /F 2>&1 | Out-Null
                     $exitCode = 124
                 } else {
