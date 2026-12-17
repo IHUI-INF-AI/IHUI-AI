@@ -153,7 +153,7 @@ export function FreeTokenCards() {
       )}
 
       {cards && cards.length === 0 && (
-        <div className="rounded-lg border border-stroke-default border-dashed p-5 text-center">
+        <div className="rounded-lg p-5 text-center">
           <Sparkles className="mx-auto mb-2 h-5 w-5 text-muted-foreground" />
           <p className="text-label text-muted-foreground">{t('cardsEmpty')}</p>
         </div>
@@ -165,7 +165,7 @@ export function FreeTokenCards() {
             <div
               key={card.id}
               className={cn(
-                'group ui-lift relative overflow-hidden rounded-lg border border-stroke-default p-3',
+                'group ui-lift relative overflow-hidden rounded-lg p-3',
                 LEVEL_CARD[card.level],
                 card.ended && 'opacity-70 grayscale-[0.6]',
               )}

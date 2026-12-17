@@ -378,13 +378,13 @@ export function FreeTokenRadar() {
       {/* 汇总条 */}
       {summary && (
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <div className="rounded-lg border border-stroke-default bg-background p-2.5">
+          <div className="rounded-lg bg-background p-2.5">
             <div className="text-size-badge text-muted-foreground">{t('radarToday')}</div>
             <div className="mt-0.5 section-title-sm text-amber-300">
               ¥{fmtYuan(summary.todayCents)}
             </div>
           </div>
-          <div className="rounded-lg border border-stroke-default bg-background p-2.5">
+          <div className="rounded-lg bg-background p-2.5">
             <div className="text-size-badge text-muted-foreground">{t('radarActive')}</div>
             <div className="mt-0.5 section-title-sm">
               {summary.activeCount}
@@ -393,7 +393,7 @@ export function FreeTokenRadar() {
               </span>
             </div>
           </div>
-          <div className="rounded-lg border border-stroke-default bg-background p-2.5">
+          <div className="rounded-lg bg-background p-2.5">
             <div className="text-size-badge text-muted-foreground">{t('radarUnpriced')}</div>
             <div className="mt-0.5 section-title-sm">
               {summary.unpricedCount}
@@ -402,7 +402,7 @@ export function FreeTokenRadar() {
               </span>
             </div>
           </div>
-          <div className="rounded-lg border border-stroke-default bg-background p-2.5">
+          <div className="rounded-lg bg-background p-2.5">
             <div className="text-size-badge text-muted-foreground">{t('radarMonth')}</div>
             <div className="mt-0.5 section-title-sm text-emerald-300">
               ¥{fmtYuan(summary.myMonthCents)}
@@ -522,7 +522,7 @@ export function FreeTokenRadar() {
 
       {/* 空态 */}
       {!loading && data && offers.length === 0 && (
-        <div className="mt-4 rounded-lg border border-stroke-default border-dashed p-6 text-center">
+        <div className="mt-4 rounded-lg p-6 text-center">
           <Gift className="mx-auto mb-2 h-6 w-6 text-muted-foreground" />
           <div className="text-body font-medium">{t('radarEmptyTitle')}</div>
           <p className="mx-auto mt-1 max-w-md text-label text-muted-foreground">
@@ -764,7 +764,7 @@ export function FreeTokenRadar() {
             {endedOffers.map((offer) => (
               <article
                 key={offer.id}
-                className="flex flex-col rounded-lg border border-stroke-default bg-background p-3 opacity-70"
+                className="flex flex-col rounded-lg bg-background p-3 opacity-70"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">

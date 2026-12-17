@@ -196,7 +196,7 @@ function DetailPanel({
       </div>
 
       {symbol && (
-        <div className="rounded-md border border-stroke-default p-2.5 text-label">
+        <div className="rounded-md p-2.5 text-label">
           <p className="font-medium">{symbol.name}</p>
           <p className="mt-0.5 text-muted-foreground">
             {symbol.filePath}:{symbol.line}

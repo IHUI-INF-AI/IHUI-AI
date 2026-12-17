@@ -248,10 +248,7 @@ export function AddAccountDialog({
           <div className="space-y-4">
             {/* 智能导入(2026-10-13):打开即自动检测本机全部平台登录态,勾选一键导入,零 token 零平台选择 */}
             {desktop ? (
-              <div
-                data-testid="smart-scan-block"
-                className="space-y-2 rounded-md border border-stroke-default bg-muted/40 p-3"
-              >
+              <div data-testid="smart-scan-block" className="space-y-2 rounded-md bg-muted/40 p-3">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-body font-medium">{t('addSmartTitle')}</p>
                   <Button

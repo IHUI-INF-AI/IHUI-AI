@@ -212,7 +212,7 @@ export function TemplateDialog({
                   return (
                     <div
                       key={name}
-                      className="flex items-center justify-between rounded-md border border-stroke-default px-3 py-2"
+                      className="flex items-center justify-between rounded-md px-3 py-2"
                     >
                       <div className="flex items-center gap-2">
                         <ClipboardList className="h-4 w-4 text-muted-foreground" />

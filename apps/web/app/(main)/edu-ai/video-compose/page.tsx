@@ -470,7 +470,7 @@ export default function EduAiVideoComposePage() {
                       )}
 
                       {isExpanded && step.status === 'succeeded' && (
-                        <div className="mt-2 rounded-md border border-stroke-default bg-muted/40 p-3">
+                        <div className="mt-2 rounded-md bg-muted/40 p-3">
                           <StepResultView step={step} />
                         </div>
                       )}

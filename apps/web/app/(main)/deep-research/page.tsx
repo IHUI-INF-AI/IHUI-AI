@@ -111,7 +111,7 @@ export default function DeepResearchPage() {
       </div>
 
       {/* 输入区 */}
-      <div className="mb-6 rounded-xl border border-stroke-default p-3">
+      <div className="mb-6 rounded-xl p-3">
         <Textarea
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -149,7 +149,7 @@ export default function DeepResearchPage() {
 
       {/* 子问题清单 */}
       {state?.subquestions && state.subquestions.length > 0 && (
-        <div className="mb-6 rounded-xl border border-stroke-default p-3">
+        <div className="mb-6 rounded-xl p-3">
           <h2 className="mb-2 flex items-center gap-2 section-title-sm">
             <FileText className="h-4 w-4" /> {t('subquestionsTitle')}
           </h2>
@@ -163,7 +163,7 @@ export default function DeepResearchPage() {
 
       {/* 已检索证据 */}
       {state?.evidence && state.evidence.length > 0 && (
-        <div className="mb-6 rounded-xl border border-stroke-default p-3">
+        <div className="mb-6 rounded-xl p-3">
           <h2 className="mb-2 section-title-sm">
             {t('evidenceTitle', { count: state.evidence.length })}
           </h2>

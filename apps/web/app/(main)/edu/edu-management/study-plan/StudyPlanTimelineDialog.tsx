@@ -37,7 +37,7 @@ export function StudyPlanTimelineDialog({
           ) : query.data ? (
             <>
               {/* Plan summary */}
-              <div className="flex items-center justify-between rounded-md border border-stroke-default p-3">
+              <div className="flex items-center justify-between rounded-md p-3">
                 <div>
                   <p className="text-body font-medium">{query.data.plan.title}</p>
                   <p className="text-label text-muted-foreground">
@@ -72,7 +72,7 @@ export function StudyPlanTimelineDialog({
                         {day.items.map((item) => (
                           <div
                             key={item.id}
-                            className="rounded-md border border-stroke-default bg-muted/20 px-3 py-1.5 text-body"
+                            className="rounded-md bg-muted/20 px-3 py-1.5 text-body"
                           >
                             <p>{item.content}</p>
                             {item.completedAt && (

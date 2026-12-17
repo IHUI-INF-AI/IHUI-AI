@@ -8,10 +8,7 @@ export default function Loading() {
       <div className="skeleton h-8 w-32 rounded" />
       <div className="space-y-3">
         {Array.from({ length: 6 }).map((_, i) => (
-          <div
-            key={i}
-            className="flex items-start gap-3 rounded-xl border border-stroke-default p-3"
-          >
+          <div key={i} className="flex items-start gap-3 rounded-xl p-3">
             <div className="skeleton h-8 w-8 rounded-lg" />
             <div className="flex-1 space-y-2">
               <div className="skeleton h-4 w-48 rounded-xs" />

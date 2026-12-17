@@ -86,7 +86,7 @@ export default function ChildCoursesPage() {
           description={tc('loadFailed')}
         />
       ) : courses.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
           <BookOpen className="h-8 w-8 text-muted-foreground" />
           <p className="text-body text-muted-foreground">{t('child.empty')}</p>
         </div>

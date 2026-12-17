@@ -93,7 +93,7 @@ export function CoursesSection() {
                 {phase.courses.map((course) => (
                   <div
                     key={course.name}
-                    className="flex items-center gap-2 rounded-md border border-stroke-default bg-muted/30 px-3 py-2"
+                    className="flex items-center gap-2 rounded-md bg-muted/30 px-3 py-2"
                   >
                     <span className="rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
                       {course.duration}

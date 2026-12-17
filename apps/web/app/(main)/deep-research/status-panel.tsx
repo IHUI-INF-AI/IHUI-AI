@@ -47,7 +47,7 @@ export function RunStatusPanel({ state, activeId }: RunStatusPanelProps) {
   }, [state])
 
   return (
-    <div className="mb-6 rounded-xl border border-stroke-default p-3">
+    <div className="mb-6 rounded-xl p-3">
       <div className="mb-3 flex items-center justify-between">
         <span className="text-body text-muted-foreground">
           Research ID:{' '}

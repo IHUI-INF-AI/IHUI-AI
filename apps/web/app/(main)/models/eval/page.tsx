@@ -8,16 +8,7 @@ import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import {
-  FlaskConical,
-  Database,
-  Play,
-  BarChart3,
-  Plus,
-  Trash2,
-  Eye,
-  Loader2,
-} from 'lucide-react'
+import { FlaskConical, Database, Play, BarChart3, Plus, Trash2, Eye, Loader2 } from 'lucide-react'
 
 import {
   Button,
@@ -38,7 +29,14 @@ import { AuthGatePrompt, PageShell } from '@/components/common'
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
-import { timeFmt, durationFmt, scoreCls, type Dataset, type DatasetItem, type EvalRun } from './eval-shared'
+import {
+  timeFmt,
+  durationFmt,
+  scoreCls,
+  type Dataset,
+  type DatasetItem,
+  type EvalRun,
+} from './eval-shared'
 import { CreateDatasetDialog } from './CreateDatasetDialog'
 import { CreateRunDialog } from './CreateRunDialog'
 import { RunDetailDialog } from './RunDetailDialog'
@@ -378,7 +376,7 @@ export default function EvalPage() {
               </div>
               <div className="max-h-80 space-y-2 overflow-y-auto">
                 {viewDataset.items.map((item: DatasetItem, i: number) => (
-                  <div key={i} className="rounded-lg border border-stroke-subtle p-3 text-label">
+                  <div key={i} className="rounded-lg p-3 text-label">
                     <p className="mb-1 font-medium text-muted-foreground">
                       {t('eval.datasets.detail.item', { index: i + 1 })}
                     </p>

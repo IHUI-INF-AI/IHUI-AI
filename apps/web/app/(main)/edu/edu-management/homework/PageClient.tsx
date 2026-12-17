@@ -202,7 +202,7 @@ function GradeDialog({
         </DialogHeader>
         {submission && (
           <div className="space-y-3 py-2">
-            <div className="space-y-1 rounded-md border border-stroke-default p-3 text-body">
+            <div className="space-y-1 rounded-md p-3 text-body">
               <p>
                 <span className="text-muted-foreground">{t('studentLabel')}</span>
                 {submission.studentName}
@@ -220,17 +220,15 @@ function GradeDialog({
             <p className="text-label text-muted-foreground">{t('aiHint')}</p>
 
             {loading ? (
-              <div className="flex items-center gap-2 rounded-md border border-stroke-default border-dashed p-3 text-body text-muted-foreground">
+              <div className="flex items-center gap-2 rounded-md p-3 text-body text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin" />
                 {t('aiGrading')}
               </div>
             ) : error ? (
-              <div className="rounded-md border border-stroke-default border-dashed p-3 text-body text-rose-600">
-                {error}
-              </div>
+              <div className="rounded-md p-3 text-body text-rose-600">{error}</div>
             ) : result ? (
               <div className="space-y-3">
-                <div className="flex items-center gap-3 rounded-md border border-stroke-default p-3">
+                <div className="flex items-center gap-3 rounded-md p-3">
                   <span className="text-label text-muted-foreground">{t('score')}</span>
                   <span className="text-display font-bold tabular-nums">{result.score}</span>
                   <span className="text-label text-muted-foreground">/ 100</span>

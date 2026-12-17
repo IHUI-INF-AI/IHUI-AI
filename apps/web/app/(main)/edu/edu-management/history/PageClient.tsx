@@ -524,7 +524,7 @@ export default function PageClient() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="grid gap-3 md:grid-cols-2">
-                <div className="rounded-lg border border-stroke-default p-3">
+                <div className="rounded-lg p-3">
                   <p className="text-body font-medium">最近归一化批次</p>
                   <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
                     {overview?.latestBatch
@@ -537,7 +537,7 @@ export default function PageClient() {
                     </div>
                   )}
                 </div>
-                <div className="rounded-lg border border-stroke-default p-3">
+                <div className="rounded-lg p-3">
                   <p className="text-body font-medium">金额口径</p>
                   <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
                     已确认 ¥{money(overview?.acceptedAmount)}；待复核 ¥
@@ -588,7 +588,7 @@ export default function PageClient() {
               </CardHeader>
               <CardContent className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                 {(overview?.categories ?? []).map((c) => (
-                  <div key={c.category} className="rounded-lg border border-stroke-default p-3">
+                  <div key={c.category} className="rounded-lg p-3">
                     <p className="text-body font-medium">
                       {CATEGORY_NAMES[c.category] ?? c.category}
                     </p>

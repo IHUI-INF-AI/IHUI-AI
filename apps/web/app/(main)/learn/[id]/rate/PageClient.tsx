@@ -187,7 +187,7 @@ export default function CourseRatePage() {
       <div className="space-y-3">
         <h2 className="section-title">{t('allRates', { n: list.length })}</h2>
         {list.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8">
+          <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
             <MessageSquare className="h-8 w-8 text-muted-foreground" />
             <p className="text-body text-muted-foreground">{t('noRates')}</p>
           </div>

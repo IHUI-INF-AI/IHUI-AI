@@ -258,7 +258,7 @@ export default function OutboundPage() {
             description={(error as Error).message}
           />
         ) : campaigns.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-10">
+          <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-10">
             <PhoneOutgoing className="h-8 w-8 text-muted-foreground" />
             <p className="text-body text-muted-foreground">{t('noCampaigns')}</p>
           </div>
@@ -353,10 +353,7 @@ export default function OutboundPage() {
           ) : stats ? (
             <div className="grid grid-cols-2 gap-3">
               {statItems.map((s) => (
-                <div
-                  key={s.label}
-                  className="flex flex-col gap-1 rounded-lg border border-stroke-default p-3"
-                >
+                <div key={s.label} className="flex flex-col gap-1 rounded-lg p-3">
                   <span className="text-label text-muted-foreground">{s.label}</span>
                   <span className="section-title">{s.value}</span>
                 </div>

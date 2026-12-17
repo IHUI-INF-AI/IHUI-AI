@@ -28,7 +28,7 @@ export function AsksFilter({ search, setSearch, filter, setFilter }: Props) {
         onChange={(e) => setSearch(e.target.value)}
         placeholder={t('searchPlaceholder')}
       />
-      <div className="flex gap-1 rounded-lg border border-stroke-default bg-muted/30 p-1">
+      <div className="flex gap-1 rounded-lg bg-muted/30 p-1">
         {(['all', 'unresolved', 'resolved'] as Filter[]).map((f) => (
           <TapTarget
             key={f}

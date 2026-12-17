@@ -102,7 +102,7 @@ export default function MyPerfPage() {
       ) : (
         <div className="space-y-2">
           {rows.map((r) => (
-            <div key={r.id} className="rounded-lg border border-stroke-subtle p-3">
+            <div key={r.id} className="rounded-lg p-3">
               <div className="font-[weight:inherit] flex flex-wrap items-center gap-2 text-label">
                 <b>{r.id.slice(0, 8)}</b>
                 <span className="text-muted-foreground">{r.status}</span>

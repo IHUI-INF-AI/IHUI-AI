@@ -227,7 +227,7 @@ export default function AskDetailPage() {
             {t('loading')}
           </div>
         ) : answers.length === 0 ? (
-          <div className="rounded-lg border border-stroke-default border-dashed py-10 text-center text-body text-muted-foreground">
+          <div className="rounded-lg py-10 text-center text-body text-muted-foreground">
             {tc('noAnswers')}
           </div>
         ) : (

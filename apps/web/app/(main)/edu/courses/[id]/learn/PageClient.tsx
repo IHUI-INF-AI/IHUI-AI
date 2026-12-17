@@ -325,7 +325,7 @@ export default function EduCourseLearnPage() {
                   <p className="py-4 text-center meta-text">{t('qaEmpty')}</p>
                 ) : (
                   (qaList ?? []).map((qa) => (
-                    <div key={qa.id} className="rounded-md border border-stroke-default p-2">
+                    <div key={qa.id} className="rounded-md p-2">
                       <p className="text-label font-medium">{qa.question}</p>
                       {qa.answer && <p className="mt-1 meta-text">{qa.answer}</p>}
                       <p className="mt-1 meta-text">

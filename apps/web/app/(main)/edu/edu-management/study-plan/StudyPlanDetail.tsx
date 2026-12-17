@@ -161,7 +161,7 @@ export function StudyPlanDetail({
           </div>
           <div className="flex flex-col items-end gap-2">
             {/* Mode toggle */}
-            <div className="flex items-center gap-1 rounded-md border border-stroke-default p-0.5">
+            <div className="flex items-center gap-1 rounded-md p-0.5">
               <Button
                 variant={!isStudentMode ? 'default' : 'ghost'}
                 size="xs"
@@ -484,7 +484,7 @@ export function StudyPlanDetail({
                         <div
                           key={child.id}
                           className={cn(
-                            'flex items-start gap-2 rounded-md border border-stroke-default p-2',
+                            'flex items-start gap-2 rounded-md p-2',
                             child.completed && 'bg-muted/20',
                           )}
                         >

@@ -237,7 +237,7 @@ export function AiCaptureTab({ onGoLedger }: { onGoLedger: (id: string) => void 
               {AI_STEP_KEYS.map((stepKey) => (
                 <div
                   key={stepKey}
-                  className="flex items-center gap-3 rounded-md border border-stroke-default bg-muted/30 px-4 py-3 text-body"
+                  className="flex items-center gap-3 rounded-md bg-muted/30 px-4 py-3 text-body"
                 >
                   <Loader2 className="h-4 w-4 animate-spin text-primary" />
                   {t(stepKey)}
@@ -286,7 +286,7 @@ export function AiCaptureTab({ onGoLedger }: { onGoLedger: (id: string) => void 
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-md border border-stroke-default bg-muted/30 p-4 text-body">
+              <div className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-md bg-muted/30 p-4 text-body">
                 <div>
                   <span className="text-muted-foreground">{t('detail.supplierLabel')}</span>{' '}
                   {p.supplierName ?? '—'}

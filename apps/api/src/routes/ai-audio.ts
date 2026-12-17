@@ -348,15 +348,52 @@ export const aiAudioRoutes: FastifyPluginAsync = async (server) => {
   // 2026-10-28 DDoS P2:音频 base64 上限 ~33.3MB(zod MAX_AUDIO_BASE64_LENGTH),显式放开脱离全局 2MiB,
   // 使 zod 校验先于 Fastify 413 生效。
   server.post('/audio/recognize', { bodyLimit: 34 * 1024 * 1024 }, async (request, reply) => {
-    if (!requireDsKey(reply)) return
-    if (!(await ensureMediaPointsBalance(request, reply, 'paraformer-v2', 'audio', 1))) return
     const parsed = asrBody.safeParse(request.body)
     if (!parsed.success || (!parsed.data.audio_url && !parsed.data.audio_base64)) {
       reply.status(400).send(error(400, '请提供 audio_url 或 audio_base64'))
       return
     }
     const body = parsed.data
-    const model = body.model ?? 'paraformer-v2'
+    const model = (body.model ?? 'paraformer-v2').trim()
+
+    // Gemini Transcribe（2026-12-18）：谷歌原生 generateContent + 账号池 key + 出站代理；
+    // 免费额度 300 次/天，429/上游故障自动回落本机 faster-whisper（见 services/gemini-transcribe.ts）。
+    // 不依赖 DASHSCOPE_API_KEY，也不在 requireDsKey 前置拦截之内。
+    if (model.toLowerCase() === 'gemini-transcribe-1') {
+      if (!(await ensureMediaPointsBalance(request, reply, 'gemini-transcribe-1', 'audio', 1))) {
+        return
+      }
+      const gemini = await import('../services/gemini-transcribe.js')
+      try {
+        const result = await gemini.transcribeWithGemini({
+          model: 'gemini-transcribe-1',
+          audioBase64: body.audio_base64,
+          audioUrl: body.audio_url,
+          language: body.language,
+          timeoutMs: 120_000,
+        })
+        await chargeMediaPoints(request, 'gemini-transcribe-1', 'audio', 1, request.id)
+        reply.send(
+          success({
+            transcription: result.text,
+            model: 'gemini-transcribe-1',
+            language: result.language ?? body.language ?? '',
+            engine: result.engine,
+            audio_url: body.audio_url ?? '',
+          }),
+        )
+      } catch (e) {
+        logOutboundFailure(request, e)
+        const status =
+          e instanceof gemini.TranscribeError && e.status >= 400 && e.status < 600 ? e.status : 502
+        const msg = (e as Error).message || '语音识别失败'
+        reply.status(status).send(error(status, `语音识别失败: ${msg}`))
+      }
+      return
+    }
+
+    if (!requireDsKey(reply)) return
+    if (!(await ensureMediaPointsBalance(request, reply, 'paraformer-v2', 'audio', 1))) return
     const audioRef = body.audio_url ?? `data:audio/wav;base64,${body.audio_base64}`
 
     // qwen3-asr 走多模态对话端点

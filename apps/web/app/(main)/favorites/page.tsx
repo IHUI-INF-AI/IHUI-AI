@@ -6,7 +6,6 @@
 
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import Link from 'next/link'
 import { useTranslations, useLocale } from 'next-intl'
 import { Star, Folder, FileText, Trash2, Loader2 } from 'lucide-react'
 
@@ -17,7 +16,7 @@ import { cn } from '@/lib/utils'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
-type ResourceType = 'project' | 'file' | 'doc' | 'post' | 'comment' | 'aiworld' | 'agent'
+type ResourceType = 'project' | 'file' | 'doc' | 'post' | 'comment'
 
 interface Favorite {
   id: string
@@ -34,31 +33,18 @@ const TYPE_ICON: Record<ResourceType, React.ComponentType<{ className?: string }
   doc: FileText,
   post: FileText,
   comment: FileText,
-  aiworld: Star,
-  agent: Star,
 }
 
-const TABS: { value: 'all' | ResourceType; labelKey: 'all' | ResourceType }[] = [
+const TABS: { value: 'all' | ResourceType; labelKey: 'all' | 'project' | 'file' }[] = [
   { value: 'all', labelKey: 'all' },
   { value: 'project', labelKey: 'project' },
   { value: 'file', labelKey: 'file' },
-  { value: 'doc', labelKey: 'doc' },
-  { value: 'post', labelKey: 'post' },
-  { value: 'comment', labelKey: 'comment' },
-  { value: 'aiworld', labelKey: 'aiworld' },
-  { value: 'agent', labelKey: 'agent' },
 ]
 
 const TAB_KEY: Record<string, string> = {
   all: 'tabs.all',
   project: 'tabs.project',
   file: 'tabs.file',
-  doc: 'tabs.doc',
-  post: 'tabs.post',
-  comment: 'tabs.comment',
-  aiworld: 'tabs.aiworld',
-  agent: 'tabs.agent',
-  other: 'tabs.other',
 }
 
 export default function FavoritesPage() {
@@ -109,7 +95,7 @@ export default function FavoritesPage() {
         <p className="page-subtitle">{t('subtitle')}</p>
       </div>
 
-      <div className="flex flex-wrap gap-1 rounded-lg border border-stroke-default bg-muted/30 p-1">
+      <div className="flex flex-wrap gap-1 rounded-lg bg-muted/30 p-1">
         {TABS.map((tabItem) => (
           <TapTarget
             key={tabItem.value}
@@ -124,22 +110,6 @@ export default function FavoritesPage() {
             {t(TAB_KEY[tabItem.labelKey] ?? `tabs.${tabItem.labelKey}`)}
           </TapTarget>
         ))}
-      </div>
-
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-label text-muted-foreground">
-        <span>{t('moreTitle')}:</span>
-        <Link href="/chat/favorites" className="text-primary hover:underline">
-          {t('otherChat')}
-        </Link>
-        <Link href="/image-gen/favorites" className="text-primary hover:underline">
-          {t('otherImage')}
-        </Link>
-        <Link href="/business-card/favorites" className="text-primary hover:underline">
-          {t('otherCard')}
-        </Link>
-        <Link href="/ai-world/favorites" className="text-primary hover:underline">
-          {t('otherAiWorld')}
-        </Link>
       </div>
 
       {!allow ? (
@@ -157,10 +127,9 @@ export default function FavoritesPage() {
           <p className="text-body">{t('empty')}</p>
         </div>
       ) : (
-        <ul className="space-y-2 rounded-lg border border-stroke-default p-3">
+        <ul className="space-y-2 rounded-lg p-3">
           {items.map((item) => {
             const Icon = TYPE_ICON[item.resourceType] ?? FileText
-            const typeLabel = t(TAB_KEY[item.resourceType] ?? 'tabs.other')
             return (
               <li
                 key={item.id}
@@ -168,10 +137,10 @@ export default function FavoritesPage() {
               >
                 <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
                 <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
-                  {typeLabel}
+                  {item.resourceType}
                 </span>
                 <span className="min-w-0 flex-1 break-words text-body font-medium">
-                  {item.title || typeLabel}
+                  {item.title || item.resourceId}
                 </span>
                 <span className="shrink-0 text-label text-muted-foreground">
                   {dateFmt.format(new Date(item.createdAt))}

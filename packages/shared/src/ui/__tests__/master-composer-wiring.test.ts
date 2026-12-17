@@ -112,6 +112,13 @@ describe('master tier picker single implementation', () => {
     expect(src).toContain('SPEC.panel.width')
   })
 
+  it('档位选择器不得用 Pressable 函数式 style（NativeWind interop 会吞掉整份内联样式）', () => {
+    const src = stripComments(read(SHARED_PICKER))
+    expect(src).toContain("from '@ihui/ui-native'")
+    expect(src).toContain('<Tappable')
+    expect(src).not.toMatch(/style=\{\s*\(/)
+  })
+
   it('Web 与 RN 都只保留薄壳，不再各自画一套档位界面', () => {
     const web = stripComments(read(WEB_PICKER))
     const rn = stripComments(read(RN_PICKER))

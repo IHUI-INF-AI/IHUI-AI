@@ -260,7 +260,7 @@ export default function EduAiLearnMapPage() {
             description={(mapQuery.error as Error).message}
           />
         ) : maps.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8">
+          <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
             <MapIcon className="h-8 w-8 text-muted-foreground" />
             <p className="text-body text-muted-foreground">{t('empty')}</p>
           </div>
@@ -344,7 +344,7 @@ export default function EduAiLearnMapPage() {
             description={(topicQuery.error as Error).message}
           />
         ) : topics.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8">
+          <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
             <Layers className="h-8 w-8 text-muted-foreground" />
             <p className="text-body text-muted-foreground">{t('empty')}</p>
           </div>
@@ -553,7 +553,7 @@ export default function EduAiLearnMapPage() {
                     description={(topicLessonsQuery.error as Error).message}
                   />
                 ) : topicLessons.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-6">
+                  <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-6">
                     <Info className="h-6 w-6 text-muted-foreground" />
                     <p className="text-label text-muted-foreground">{t('noCourses')}</p>
                   </div>

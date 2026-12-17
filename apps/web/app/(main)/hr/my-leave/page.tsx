@@ -277,7 +277,7 @@ export default function MyLeavePage() {
             ) : leavesQuery.error ? (
               <div className="form-error-box">{(leavesQuery.error as Error).message}</div>
             ) : rows.length === 0 ? (
-              <div className="flex items-center justify-center rounded-lg border border-stroke-default border-dashed py-6 text-body text-muted-foreground">
+              <div className="flex items-center justify-center rounded-lg py-6 text-body text-muted-foreground">
                 {t('noData')}
               </div>
             ) : (

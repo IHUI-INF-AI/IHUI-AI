@@ -136,7 +136,7 @@ function BuyConfirmContent() {
       ) : error ? (
         <div className="form-error-box">{(error as Error)?.message ?? t('loadFailed')}</div>
       ) : !course ? (
-        <div className="rounded-lg border border-stroke-default border-dashed py-10 text-center text-body text-muted-foreground">
+        <div className="rounded-lg py-10 text-center text-body text-muted-foreground">
           {t('courseNotFound')}
         </div>
       ) : (

@@ -27,8 +27,8 @@ import { formatFrom, getActiveCurrency } from '@/lib/display-currency'
 import { CurrencySwitcher } from '@/components/common/CurrencySwitcher'
 import { resolveVendorBrand } from '@/lib/vendor-brand'
 import { PageShell } from '@/components/common'
-import { BillingRules } from './BillingRules'
-import { CodeExamples } from './CodeExamples'
+import { BillingRules } from '../developer/pricing/BillingRules'
+import { CodeExamples } from '../developer/pricing/CodeExamples'
 
 interface RegionPricing {
   cn?: number | null
@@ -388,7 +388,7 @@ export function ModelsPricingContent(): React.JSX.Element {
             </Button>
           </div>
         ) : grouped.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 rounded-md border border-stroke-default border-dashed py-8 text-center text-body text-muted-foreground">
+          <div className="flex flex-col items-center gap-3 rounded-md py-8 text-center text-body text-muted-foreground">
             <span>{keyword.trim() ? t('noMatch', { keyword: keyword.trim() }) : t('empty')}</span>
             <AiAssistButton
               ctx={{

@@ -49,7 +49,7 @@ export function ClaimList({ rows }: { rows: Claim[] }) {
         const reject = (r.steps ?? []).filter((s) => s.action === 'reject').pop()
         const approver = r.currentApproverName ?? (r.approverChain[r.currentStep] ?? '').slice(0, 8)
         return (
-          <div key={r.id} className="rounded-lg border border-stroke-subtle p-3">
+          <div key={r.id} className="rounded-lg p-3">
             <div className="font-[weight:inherit] flex flex-wrap items-center gap-2 text-label">
               <b>{r.title}</b>
               <span className="text-muted-foreground">{categoryWord(t, r.category)}</span>

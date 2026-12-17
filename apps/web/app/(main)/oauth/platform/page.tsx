@@ -95,10 +95,7 @@ export default function OauthPlatformPage() {
           {steps.map((s, i) => {
             const Icon = s.icon
             return (
-              <div
-                key={s.title}
-                className="relative space-y-3 rounded-lg border border-stroke-default p-3"
-              >
+              <div key={s.title} className="relative space-y-3 rounded-lg p-3">
                 <div className="absolute right-4 top-4 text-display min-[768px]:text-3xl font-bold text-muted/30">
                   {i + 1}
                 </div>

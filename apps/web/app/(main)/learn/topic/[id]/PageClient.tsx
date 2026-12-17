@@ -43,29 +43,20 @@ export default function LearnTopicDetailPage() {
 
   const [premiumLessons, setPremiumLessons] = React.useState<TopicLesson[]>([])
   const [premiumError, setPremiumError] = React.useState(false)
-  const premiumSeqRef = React.useRef(0)
 
   React.useEffect(() => {
     if (data?.source === 'premium') {
-      const mine = ++premiumSeqRef.current
       setPremiumError(false)
       fetchPremiumLessons(id)
-        .then((list) => {
-          if (premiumSeqRef.current !== mine) return
-          setPremiumLessons(list)
-        })
+        .then(setPremiumLessons)
         .catch(() => {
-          if (premiumSeqRef.current !== mine) return
           setPremiumLessons([])
           setPremiumError(true)
         })
-      return () => {
-        premiumSeqRef.current += 1
-      }
+    } else {
+      setPremiumLessons([])
+      setPremiumError(false)
     }
-    premiumSeqRef.current += 1
-    setPremiumLessons([])
-    setPremiumError(false)
   }, [data, id])
 
   if (isLoading)
@@ -170,7 +161,7 @@ export default function LearnTopicDetailPage() {
       <section className="space-y-3">
         <h2 className="section-title">{t('includes')}</h2>
         {lessons.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8">
+          <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
             <PlayCircle className="h-8 w-8 text-muted-foreground" />
             <p className="text-body text-muted-foreground">
               {source === 'premium' && premiumError ? t('premiumLoadFailed') : t('noLessons')}

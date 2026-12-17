@@ -66,7 +66,7 @@ export function NewsletterContent(): React.JSX.Element {
     <PageShell as="main" className="mx-auto w-full max-w-3xl">
       {/* Hero */}
       <section className="text-center">
-        <div className="inline-flex items-center gap-2 ui-card rounded-lg border border-stroke-default bg-card px-3 py-1 text-label font-medium text-muted-foreground">
+        <div className="inline-flex items-center gap-2 ui-card rounded-lg bg-card px-3 py-1 text-label font-medium text-muted-foreground">
           <Mail className="h-3.5 w-3.5 text-primary" />
           {t('hero.badge')}
         </div>
