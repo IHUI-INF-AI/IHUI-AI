@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-17T14:47:17.521Z",
+  "generatedAt": "2026-12-17T15:17:51.135Z",
   "inputSha256": {
-    "contract": "24e7e3fa2630e240e7e15afbee78cec38c059f63da6e719035128cce40ad5972",
-    "navigator": "9249d9479bc378f10fbde51f18bb2f160a187aac8be2e776a3e9a6dc703f0873",
+    "contract": "5449aa594c012bfaa326ccac581548e35e50d20be6cd5f7275f26d94821cf859",
+    "navigator": "24fec049a2a29833c1b661a504a48f78e2ab10b3149f9588046f2fc0a9f2dcbc",
     "overrides": "d9dbe4e00052cdc8232c20a1e07cba17f7535c5851d4529f4b36475ccef151ab"
   },
-  "contractRowsWithRn": 798,
-  "coveredRows": 798,
-  "resolvedRows": 797,
+  "contractRowsWithRn": 797,
+  "coveredRows": 797,
+  "resolvedRows": 796,
   "aliasMerged": 1,
   "unresolvedRows": 0,
-  "screenCount": 327,
-  "aliasRows": 470,
+  "screenCount": 328,
+  "aliasRows": 468,
   "nestedTabs": 3,
   "unresolved": [],
   "screens": {
@@ -466,13 +466,7 @@
       ]
     },
     "ChatSettings": "chat/settings",
-    "ShareLanding": {
-      "path": "share/:code",
-      "alias": [
-        "chat/share/:id",
-        "h5/share/:code"
-      ]
-    },
+    "ChatShare": "chat/share/:id",
     "ChatTemplates": "chat/templates",
     "ChatWorkbench": "chat/workbench",
     "CheckinAssistant": "checkin",
@@ -733,6 +727,7 @@
     "FundData": "fund-data",
     "GenUiAuditVerify": "gen-ui-audit-verify",
     "Groups": "groups",
+    "ShareLanding": "h5/share/:code",
     "DeveloperWebhooks": "hooks",
     "HrAttendance": "hr/my-attendance",
     "HrSelfService": {

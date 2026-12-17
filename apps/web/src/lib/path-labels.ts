@@ -514,7 +514,7 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/settings/preferences', spec: { ns: 'settings', key: 'cacheCleanSuccess' } },
   { href: '/settings/privacy', spec: { ns: 'settings', key: 'privacyLoadFailed' } },
   // 2026-12-13 删除:旧 /share 根页只是 redirect('/'),不再保留标签项。
-  { href: '/share/[code]', spec: { ns: 'share', key: 'detail' } },
+  // 2026-12-17 删除:/share/[code] 重复分享页已合并到 /h5/share/[code]（旧地址 404）。
   { href: '/skills/market', spec: { ns: 'admin.skills', key: 'title' } },
   { href: '/spec/[id]', spec: { ns: 'spec', key: 'detail' } },
   { href: '/spec/generate', spec: { ns: 'spec', key: 'generate' } },

@@ -627,3 +627,91 @@ describe('i18n 路由词库映射与真实路由大小写一致', () => {
     expect('/zh-tw/use-cases/ai-edu' in routeNsMap).toBe(false)
   })
 })
+
+describe('分享落地页合并与邀请/会话分享链路', () => {
+  const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+  const read = (rel: string) => readFileSync(join(repoRoot, rel), 'utf8')
+
+  it('/share/[code] 重复分享页已物理删除，旧路由与跨端 active 行零保留', () => {
+    expect(existsSync(join(repoRoot, 'apps/web/app/(main)/share'))).toBe(false)
+    expect(UI_ROUTES.some((r) => r.path === '/share/:code')).toBe(false)
+    const routeNsMap = JSON.parse(read('apps/web/src/i18n/route-ns-map.json')) as Record<
+      string,
+      string[]
+    >
+    expect('/h5/share/*' in routeNsMap).toBe(true)
+    expect(routeNsMap['/h5/share/*']).toEqual(
+      expect.arrayContaining(['shareContentPage', 'traceReplay', 'taskStatus']),
+    )
+    const contractRows = read('scripts/data/cross-end-route-contract.jsonl')
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line) as { web: string; retiredAt?: string })
+    expect(contractRows.some((r) => r.web === 'share/[code]' && !r.retiredAt)).toBe(false)
+    expect(contractRows.some((r) => r.web === 'share/[code]' && !!r.retiredAt)).toBe(true)
+    const mapRows = read('scripts/data/web-rn-screen-map.jsonl')
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line) as { web: string })
+    expect(mapRows.some((r) => r.web === 'share/[code]')).toBe(false)
+  })
+
+  it('/h5/share 共享落地页承接轨迹回放与审计导出插槽', () => {
+    const page = read('apps/web/app/h5/share/[code]/PageClient.tsx')
+    expect(page).toContain('TraceReplay')
+    expect(page).toContain('ExportAuditReport')
+    expect(page).toContain('renderTraceReplay')
+    expect(page).toContain('renderAuditReport')
+    const shared = read('packages/app/src/features/share-landing/ShareLandingScreen.tsx')
+    expect(shared).toContain('renderTraceReplay')
+    expect(shared).toContain('renderAuditReport')
+    expect(shared).toContain('toolCalls')
+    const text = read('apps/web/app/h5/share/[code]/ShareText.tsx')
+    expect(text).toContain('singleTilde: false')
+  })
+
+  it('邀请二维码与 RN 邀请链接统一落到 /sso/register?inviteCode= 并接归因', () => {
+    const extras = read('apps/api/src/routes/user-extras.ts')
+    expect(extras).toContain('/sso/register?inviteCode=')
+    expect(extras).not.toContain('return `/share/${code}`')
+    const sso = read('apps/web/app/sso/register/PageClient.tsx')
+    expect(sso).toContain("searchParams.get('inviteCode')")
+    expect(sso).toContain("'/api/user/referrer'")
+    expect(sso).toContain('bindInviter')
+    for (const rel of [
+      'apps/mobile-rn/src/screens/DistributionScreen.tsx',
+      'apps/mobile-rn/src/screens/EarnCommissionScreen.tsx',
+      'apps/mobile-rn/src/screens/InviteScreen.tsx',
+    ]) {
+      const src = read(rel)
+      expect(src).toContain('/sso/register?inviteCode=')
+      expect(src).not.toContain('top/register?inviteCode=')
+    }
+    const plan = read('apps/web/app/(main)/commission/plan/page.tsx')
+    expect(plan).toContain('/sso/register?inviteCode=')
+  })
+
+  it('RN 会话分享独立原生屏承接 /chat/share/:id，不再误映射 ShareLanding', () => {
+    expect(existsSync(join(repoRoot, 'apps/mobile-rn/src/screens/ChatShareScreen.tsx'))).toBe(true)
+    const nav = read('apps/mobile-rn/src/navigation/RootNavigator.tsx')
+    expect(nav).toContain('ChatShare: { id: string }')
+    expect(nav).toContain('name="ChatShare" component={ChatShareScreen}')
+    const linking = read('apps/mobile-rn/src/navigation/linking.screens.generated.ts')
+    expect(linking).toContain("ChatShare: 'chat/share/:id'")
+    expect(linking).toContain("ShareLanding: 'h5/share/:code'")
+    expect(linking).not.toContain("ShareLanding: { path: 'share/:code'")
+    const row = read('scripts/data/cross-end-route-contract.jsonl')
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line) as { web: string; rn?: string; shared?: string | null })
+      .find((r) => r.web === 'chat/share/[id]')
+    expect(row?.rn).toBe('apps/mobile-rn/src/screens/ChatShareScreen.tsx')
+    expect(row?.shared).toBeNull()
+    const mapRow = read('scripts/data/web-rn-screen-map.jsonl')
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line) as { web: string; rn?: string })
+      .find((r) => r.web === 'chat/share/[id]')
+    expect(mapRow?.rn).toBe('apps/mobile-rn/src/screens/ChatShareScreen.tsx')
+  })
+})

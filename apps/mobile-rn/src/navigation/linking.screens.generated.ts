@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=24e7e3fa2630e240e7e15afbee78cec38c059f63da6e719035128cce40ad5972 navigator=9249d9479bc378f10fbde51f18bb2f160a187aac8be2e776a3e9a6dc703f0873 overrides=d9dbe4e00052cdc8232c20a1e07cba17f7535c5851d4529f4b36475ccef151ab
+// inputSha256: contract=5449aa594c012bfaa326ccac581548e35e50d20be6cd5f7275f26d94821cf859 navigator=24fec049a2a29833c1b661a504a48f78e2ab10b3149f9588046f2fc0a9f2dcbc overrides=d9dbe4e00052cdc8232c20a1e07cba17f7535c5851d4529f4b36475ccef151ab
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -381,6 +381,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   ChannelStatus: 'channel-status',
   Chat: { path: 'chat', alias: ['chat/history'] },
   ChatSettings: 'chat/settings',
+  ChatShare: 'chat/share/:id',
   ChatTemplates: 'chat/templates',
   ChatWorkbench: 'chat/workbench',
   CheckinAssistant: 'checkin',
@@ -699,7 +700,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   SelfMedia: { path: 'self-media/koubo', alias: ['self-media/automation', 'self-media/wechat'] },
   Services: 'services',
   Settings: { path: 'settings', alias: ['settings/preferences'] },
-  ShareLanding: { path: 'share/:code', alias: ['chat/share/:id', 'h5/share/:code'] },
+  ShareLanding: 'h5/share/:code',
   SignUp: 'user/sign-up',
   SkillEarnings: 'skills/market/earnings',
   SkillMarketList: 'skills/market',

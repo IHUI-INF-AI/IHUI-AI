@@ -31,9 +31,13 @@ const bindReferrerSchema = z.object({
   code: z.string().min(1).max(32, '邀请码格式不正确'),
 })
 
-/** 站点分享路径前缀(生产环境建议配置 CDN/域名后改为绝对链接) */
+/**
+ * 邀请二维码落点：统一到注册页并携带邀请码。
+ * 2026-12-17 修复：旧落点 `/share/${code}` 走 /share/[code] 分享内容接口（只认分享 UUID），
+ * 用户邀请码不是 UUID 会直接 404；改为 /sso/register?inviteCode=... 由注册页识别并绑定推荐人。
+ */
 function sharePath(code: string): string {
-  return `/share/${code}`
+  return `/sso/register?inviteCode=${encodeURIComponent(code)}`
 }
 
 export const userExtraRoutes: FastifyPluginAsync = async (server) => {

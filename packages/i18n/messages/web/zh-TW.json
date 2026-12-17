@@ -23630,6 +23630,8 @@
     "registerBtn": "注冊並授權",
     "registerFailed": "注冊失敗",
     "registerSuccess": "注冊成功",
+    "inviteBound": "邀請關係已綁定",
+    "inviteBindFailed": "邀請關係綁定失敗，可稍後在個人中心重試",
     "registerTitle": "統一注冊",
     "sendCodeFailed": "驗證碼發送失敗",
     "sessionExpired": "登入狀態已失效，請重新登入",

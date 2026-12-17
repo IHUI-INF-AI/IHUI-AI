@@ -23460,6 +23460,8 @@
     "registerBtn": "登録して認証",
     "registerFailed": "登録失敗",
     "registerSuccess": "登録成功",
+    "inviteBound": "招待関係を連携しました",
+    "inviteBindFailed": "招待関係の連携に失敗しました。後でもう一度お試しください",
     "registerTitle": "統合登録",
     "sendCodeFailed": "認証コードの送信に失敗しました",
     "sessionExpired": "セッションの有効期限が切れました。再度ログインしてください。",

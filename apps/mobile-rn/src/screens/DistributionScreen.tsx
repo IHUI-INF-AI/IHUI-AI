@@ -96,9 +96,9 @@ export function DistributionScreen() {
     setFloatType(type)
     setFloatVisible(true)
   }, [])
-  // 邀请链接 = 域名/register?inviteCode=user.inviteCode(对齐 Uniapp 分销页分享链接)
+  // 邀请链接 = 域名/sso/register?inviteCode=user.inviteCode（旧 /register 路由不存在，统一到现有 SSO 注册页）
   const inviteCode = user?.inviteCode
-  const inviteLink = inviteCode ? `${INVITE_BASE_URL}/register?inviteCode=${inviteCode}` : ''
+  const inviteLink = inviteCode ? `${INVITE_BASE_URL}/sso/register?inviteCode=${encodeURIComponent(inviteCode)}` : ''
 
   /** 复制邀请链接到剪贴板(对齐 Uniapp 分销页 copyInviteLink,非阻断 Toast 反馈) */
   const handleCopyInviteLink = useCallback(() => {
