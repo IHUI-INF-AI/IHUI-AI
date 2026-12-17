@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 
 const { routerPushMock } = vi.hoisted(() => ({ routerPushMock: vi.fn() }))
 vi.mock('next/navigation', () => ({
@@ -211,6 +211,7 @@ describe('MasterMonetizeBoard', () => {
 
     const prompt = String(enqueue.mock.calls[0]?.[0] ?? '')
     expect(prompt).toContain('【我这边的真实情况】')
+    expect(prompt).toContain('我点名主推的产物：《口播稿第 3 版》')
     expect(prompt).toContain('在编数字员工：5 个')
     expect(prompt).toContain('产物库共 3 份')
     expect(prompt).toContain('《口播稿第 3 版》（docx，2026-12-16）')
@@ -255,6 +256,7 @@ describe('MasterMonetizeBoard', () => {
     expect(call).toBeTruthy()
     const sent = JSON.parse(String((call?.[1] as { body?: string })?.body ?? '{}'))
     expect(sent.artifacts[0].name).toBe('口播稿第 3 版')
+    expect(sent.focusName).toBe('口播稿第 3 版')
     expect(sent.staffTotal).toBe(5)
     expect(sent.published).toBe(2)
     expect(sent.pending).toBe(1)
@@ -268,6 +270,38 @@ describe('MasterMonetizeBoard', () => {
     expect(text).toContain('一版口播稿')
     expect(text).toContain('一次修改')
     expect(container.querySelector('a[href="/agents/create"]')).toBeTruthy()
+  })
+
+  it('点一份产物设为主推：主推标识与提示跟着换，草案请求带新 focusName', async () => {
+    const { container } = render(<MasterMonetizeBoard onClose={() => {}} />)
+    const list = await screen.findByRole('list', { name: '最近交付物' })
+
+    fireEvent.click(within(list).getByRole('button', { name: '设为主推产物：报价表模板' }))
+
+    expect(container.textContent).toContain('当前主推：《报价表模板》')
+    fireEvent.click(screen.getByRole('button', { name: '一键生成上架草案' }))
+    await screen.findByText('上架草案（模型建议，上架前请核对）')
+    const call = masterApiMock.mock.calls.find((c) => c[0] === '/api/master/monetize-draft')
+    const sent = JSON.parse(String((call?.[1] as { body?: string })?.body ?? '{}'))
+    expect(sent.focusName).toBe('报价表模板')
+  })
+
+  it('「让总管排每天跟进提醒」把定时复盘话术递给总管并收起面板', async () => {
+    const onClose = vi.fn()
+    render(<MasterMonetizeBoard onClose={onClose} />)
+    fireEvent.click(screen.getByRole('button', { name: '一键生成上架草案' }))
+    await screen.findByText('上架草案（模型建议，上架前请核对）')
+
+    fireEvent.click(screen.getByRole('button', { name: '让总管排上架后每天跟进提醒' }))
+
+    expect(openMaster).toHaveBeenCalledTimes(1)
+    expect(enqueue).toHaveBeenCalledTimes(1)
+    const prompt = String(enqueue.mock.calls[0]?.[0] ?? '')
+    expect(prompt).toContain('每天 20:00')
+    expect(prompt).toContain('上架跟进')
+    expect(prompt).toContain('《口播稿代写助手》')
+    expect(prompt).toContain('不要替我发消息、上架或收款')
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 
   it('「复制草案」把整份草案按粘贴格式写进剪贴板并提示', async () => {

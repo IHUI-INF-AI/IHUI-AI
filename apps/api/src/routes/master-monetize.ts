@@ -36,6 +36,8 @@ const monetizeDraftSchema = z.object({
     )
     .max(10)
     .optional(),
+  /** 老板在产物清单里点名主推的那一份；不给就由模型自己挑。 */
+  focusName: z.string().trim().min(1).max(120).optional(),
   staffTotal: z.number().int().min(0).max(100000).optional(),
   published: z.number().int().min(0).max(100000).optional(),
   pending: z.number().int().min(0).max(100000).optional(),

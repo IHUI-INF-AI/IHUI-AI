@@ -58,6 +58,7 @@ describe('POST /api/master/monetize-draft', () => {
       url: '/api/master/monetize-draft',
       payload: {
         artifacts: [{ name: '口播稿第 3 版', kind: 'docx' }],
+        focusName: '口播稿第 3 版',
         staffTotal: 5,
         published: 2,
         pending: 1,
@@ -77,10 +78,27 @@ describe('POST /api/master/monetize-draft', () => {
     expect(callAiServiceMock).toHaveBeenCalledTimes(1)
     const [sysPrompt, userMessage] = callAiServiceMock.mock.calls[0]!
     expect(String(sysPrompt)).toContain('只返回 JSON')
+    expect(String(sysPrompt)).toContain('focusName')
     const sent = JSON.parse(String(userMessage))
     expect(sent.artifacts[0].name).toBe('口播稿第 3 版')
+    expect(sent.focusName).toBe('口播稿第 3 版')
     expect(sent.staffTotal).toBe(5)
     expect(sent.published).toBe(2)
+    await app.close()
+  })
+
+  it('focusName 是空白串 → 400，不白调模型', async () => {
+    authenticateMock.mockImplementation(async (req: { userId?: string }) => {
+      req.userId = 'u-1'
+    })
+    const app = await buildApp()
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/master/monetize-draft',
+      payload: { focusName: '   ' },
+    })
+    expect(res.statusCode).toBe(400)
+    expect(callAiServiceMock).not.toHaveBeenCalled()
     await app.close()
   })
 

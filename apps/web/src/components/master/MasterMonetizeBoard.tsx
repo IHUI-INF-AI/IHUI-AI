@@ -35,6 +35,7 @@ import {
   RefreshCw,
   Sparkles,
   Store,
+  Timer,
   Users,
   X,
 } from 'lucide-react'
@@ -125,9 +126,11 @@ function buildMonetizePrompt(input: {
   artifacts: LoadState<ArtifactSummary>
   staffTotal: number | null
   market: LoadState<MarketSummary>
+  focusName?: string
 }): string {
   const lines: string[] = []
   if (input.staffTotal !== null) lines.push(`- 在编数字员工：${input.staffTotal} 个`)
+  if (input.focusName) lines.push(`- 我点名主推的产物：《${input.focusName}》，请优先围绕它出方案`)
   if (input.artifacts.status === 'ok') {
     const { total, items } = input.artifacts.data
     if (total === 0) {
@@ -151,6 +154,15 @@ function buildMonetizePrompt(input: {
   }
   if (lines.length === 0) return MONETIZE_PROMPT_BASE
   return `${MONETIZE_PROMPT_BASE}\n\n【我这边的真实情况】\n${lines.join('\n')}`
+}
+
+/**
+ * 上架后跟进话术：让总管排每天 20:00 的复盘提醒。
+ * 只建提醒，不替老板发消息、上架或收款。
+ */
+function buildFollowupPrompt(productName: string): string {
+  const name = productName.trim() || '刚上架的智能体'
+  return `我刚给《${name}》做完了上架准备。请用定时任务（schedule）工具建一个每天 20:00 的提醒，标题「上架跟进」，提醒内容：复盘《${name}》今天的曝光、咨询与成交，并给我今天能做的 1 个改进动作。不要替我发消息、上架或收款；建完告诉我建了什么、以后怎么改时间或关掉。`
 }
 
 /** 落地入口：四条现成页面，文案写清「这条是干什么去的」，不堆空话。 */
@@ -196,6 +208,8 @@ export function MasterMonetizeBoard({
   })
   const [market, setMarket] = React.useState<LoadState<MarketSummary>>({ status: 'loading' })
   const [draftState, setDraftState] = React.useState<DraftState>({ status: 'idle' })
+  // 老板在「最近交付物」里点的那一份（主推）；不点默认最近一份。
+  const [pinIndex, setPinIndex] = React.useState<number | null>(null)
 
   React.useEffect(() => {
     let alive = true
@@ -253,6 +267,7 @@ export function MasterMonetizeBoard({
   const refreshAll = React.useCallback(() => {
     setReloadKey((key) => key + 1)
     setDraftState({ status: 'idle' })
+    setPinIndex(null)
     ledger.refresh()
   }, [ledger])
 
@@ -270,7 +285,20 @@ export function MasterMonetizeBoard({
 
   const rosterReady = ledger.settled && ledger.roster !== null
   const rosterTotal = rosterReady ? (ledger.roster?.total ?? 0) : null
-  const monetizePrompt = buildMonetizePrompt({ artifacts, staffTotal: rosterTotal, market })
+  const artifactItems = artifacts.status === 'ok' ? artifacts.data.items : []
+  const focusIndex =
+    artifactItems.length === 0
+      ? -1
+      : pinIndex !== null && pinIndex < artifactItems.length
+        ? pinIndex
+        : 0
+  const focusName = focusIndex >= 0 ? (artifactItems[focusIndex]?.name ?? '') : ''
+  const monetizePrompt = buildMonetizePrompt({
+    artifacts,
+    staffTotal: rosterTotal,
+    market,
+    focusName,
+  })
 
   // 上架草案（2026-12-17）：把面板现读到的真实数字交给 /api/master/monetize-draft，
   // 模型只出文案与定价建议；没生成出来就明说，不拿半成品冒充草案。
@@ -282,6 +310,7 @@ export function MasterMonetizeBoard({
         name: item.name,
         ...(item.kind ? { kind: item.kind } : {}),
       }))
+      if (focusName) payload.focusName = focusName
     }
     if (rosterTotal !== null) payload.staffTotal = rosterTotal
     if (market.status === 'ok') {
@@ -298,7 +327,7 @@ export function MasterMonetizeBoard({
     } catch {
       setDraftState({ status: 'error' })
     }
-  }, [artifacts, market, rosterTotal])
+  }, [artifacts, focusName, market, rosterTotal])
 
   const copyDraft = React.useCallback(async (draft: ListingDraft) => {
     try {
@@ -432,6 +461,9 @@ export function MasterMonetizeBoard({
                 </h3>
                 <p className="mt-0.5 text-size-badge leading-4 text-master-ink-subtle">
                   方案、表格、页面都在产物库里；自用是工具，挂出去就是商品。
+                  {artifactItems.length > 1
+                    ? '点一份设为「主推」，草案就围绕它写；不点默认最近一份。'
+                    : ''}
                 </p>
               </div>
               <Button
@@ -445,22 +477,45 @@ export function MasterMonetizeBoard({
                 <ChevronRight className="h-3 w-3" aria-hidden />
               </Button>
             </div>
-            {artifacts.status === 'ok' && artifacts.data.items.length > 0 ? (
+            {artifacts.status === 'ok' && artifactItems.length > 0 ? (
               <ul className="mt-1.5 space-y-1" aria-label="最近交付物">
-                {artifacts.data.items.map((item, index) => (
-                  <li
-                    key={`${item.name}-${index}`}
-                    className="flex items-center justify-between gap-2 rounded-md bg-master-soft px-2 py-1"
-                  >
-                    <span className="inline-flex min-w-0 items-center gap-1">
-                      <FileText className="h-3 w-3 shrink-0 text-master-ink-faint" aria-hidden />
-                      <span className="truncate text-size-badge text-master-ink">{item.name}</span>
-                    </span>
-                    <span className="shrink-0 text-size-badge tabular-nums text-master-ink-faint">
-                      {item.createdAt ? item.createdAt.slice(0, 10) : ''}
-                    </span>
-                  </li>
-                ))}
+                {artifactItems.map((item, index) => {
+                  const focused = index === focusIndex
+                  return (
+                    <li key={`${item.name}-${index}`}>
+                      <Button
+                        variant="ghost"
+                        size="2xs"
+                        type="button"
+                        onClick={() => setPinIndex(index)}
+                        aria-pressed={focused}
+                        aria-label={`设为主推产物：${item.name}`}
+                        className={cn(
+                          'w-full justify-between gap-2 rounded-md px-2 py-1 hover:bg-master-surface',
+                          focused ? 'bg-master-surface' : 'bg-master-soft',
+                        )}
+                      >
+                        <span className="inline-flex min-w-0 items-center gap-1">
+                          <FileText
+                            className="h-3 w-3 shrink-0 text-master-ink-faint"
+                            aria-hidden
+                          />
+                          <span className="truncate text-size-badge text-master-ink">
+                            {item.name}
+                          </span>
+                          {focused ? (
+                            <span className="inline-flex shrink-0 items-center rounded-md bg-master-green-soft px-1.5 py-0.5 text-size-badge leading-none text-master-green">
+                              主推
+                            </span>
+                          ) : null}
+                        </span>
+                        <span className="shrink-0 text-size-badge tabular-nums text-master-ink-faint">
+                          {item.createdAt ? item.createdAt.slice(0, 10) : ''}
+                        </span>
+                      </Button>
+                    </li>
+                  )
+                })}
               </ul>
             ) : null}
           </li>
@@ -473,6 +528,11 @@ export function MasterMonetizeBoard({
                   把产物、在编员工和账本数字一起交给总管：卖点、定价区间与依据、交付清单、发布文案、
                   收款与交付步骤，一次写全。
                 </p>
+                {focusName ? (
+                  <p className="mt-0.5 text-size-badge leading-4 text-master-ink-faint">
+                    当前主推：《{focusName}》—— 生成草案和递话都会带上这一份。
+                  </p>
+                ) : null}
               </div>
               <Button
                 variant="ghost"
@@ -657,6 +717,31 @@ export function MasterMonetizeBoard({
                 )
               })}
             </ul>
+            <div className="mt-2 rounded-md bg-master-soft px-2 py-1.5">
+              <p className="text-size-badge font-medium text-master-ink-subtle">
+                上架之后：每天跟进，别挂上去就不管
+              </p>
+              <p className="mt-0.5 text-size-badge leading-4 text-master-ink-faint">
+                让总管建一个每天 20:00 的定时提醒：复盘曝光、咨询、成交，并给当天 1 个改进动作。
+              </p>
+              <Button
+                variant="ghost"
+                size="2xs"
+                type="button"
+                onClick={() =>
+                  askMaster(
+                    buildFollowupPrompt(
+                      draftState.status === 'ok' ? draftState.data.title : focusName,
+                    ),
+                  )
+                }
+                aria-label="让总管排上架后每天跟进提醒"
+                className="mt-1 gap-1 px-1.5 text-size-caption text-master-ink-muted hover:bg-master-surface hover:text-master-ink"
+              >
+                <Timer className="h-3 w-3" aria-hidden />
+                让总管排每天跟进提醒
+              </Button>
+            </div>
           </li>
         </ol>
       </div>
