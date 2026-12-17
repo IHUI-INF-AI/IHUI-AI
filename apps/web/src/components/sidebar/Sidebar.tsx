@@ -420,6 +420,33 @@ const Sidebar = React.memo(function Sidebar({ id, mobileOpen, onCloseMobile }: S
         {/* 侧边栏任务列表卡片(展开态显示) */}
         <SidebarChatHistoryMemo collapsed={collapsedState} />
 
+        {/* 2026-12-18 李总定稿侧栏顺序:热门(生态市场/全部功能) → 自定义 → 下方菜单栏(主导航四格与各域入口) */}
+        {hotGroups.map((group, gi) => (
+          <NavGroupSection
+            key={group.label || 'hot-group'}
+            group={group}
+            collapsed={collapsedState}
+            activeHref={activeHref}
+            onCloseMobile={onCloseMobile}
+            registerRef={registerRef}
+            t={t}
+            scope={scope}
+            isFirst={gi === 0}
+            onBeforeNav={handleBeforeNav}
+          />
+        ))}
+
+        {/* 自定义栏(2026-10-16 立):登录态专属,未登录时组件内部返回 null */}
+        <CustomNavSectionMemo
+          collapsed={collapsedState}
+          onCloseMobile={onCloseMobile}
+          registerRef={registerRef}
+          onBeforeNav={handleBeforeNav}
+          groups={visibleGroups}
+          allItems={flatVisibleItems}
+          domainGroups={visibleDomainGroups}
+        />
+
         {primaryGroups.map((group, gi) => (
           <NavGroupSection
             key={group.label || `group-${gi}`}
@@ -430,7 +457,7 @@ const Sidebar = React.memo(function Sidebar({ id, mobileOpen, onCloseMobile }: S
             registerRef={registerRef}
             t={t}
             scope={scope}
-            isFirst={gi === 0}
+            isFirst={false}
             onBeforeNav={handleBeforeNav}
           />
         ))}
@@ -478,32 +505,6 @@ const Sidebar = React.memo(function Sidebar({ id, mobileOpen, onCloseMobile }: S
             ))}
         </div>
 
-        {/* 热门组(生态市场/全部功能):放在「更多」之后,避免低频域入口把它挤到首屏外 */}
-        {hotGroups.map((group) => (
-          <React.Fragment key={group.label || 'hot-group'}>
-            {/* 自定义栏(2026-10-16 立):登录态专属,未登录时组件内部返回 null */}
-            <CustomNavSectionMemo
-              collapsed={collapsedState}
-              onCloseMobile={onCloseMobile}
-              registerRef={registerRef}
-              onBeforeNav={handleBeforeNav}
-              groups={visibleGroups}
-              allItems={flatVisibleItems}
-              domainGroups={visibleDomainGroups}
-            />
-            <NavGroupSection
-              group={group}
-              collapsed={collapsedState}
-              activeHref={activeHref}
-              onCloseMobile={onCloseMobile}
-              registerRef={registerRef}
-              t={t}
-              scope={scope}
-              isFirst={false}
-              onBeforeNav={handleBeforeNav}
-            />
-          </React.Fragment>
-        ))}
       </nav>
     )
   }
