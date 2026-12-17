@@ -127,6 +127,8 @@ export interface MasterComposerSlotState {
   onVoiceHandsFreeToggle?: () => void
   voiceHandsFree: boolean
   voiceHandsFreeLabel: string
+  /** 语音连续对话态的中性提示（如「在听，说完自动发送」），供统一输入卡在录音态就地显示 */
+  voiceStatusText?: string
 }
 
 /**
@@ -352,12 +354,13 @@ export interface SharedMasterScreenProps {
   voiceErrorText?: string
   /**
    * 连续对话（2026-12-09）：开启后说完一句自动转写发送、回答结束自动接着听，
-   * 不用每句都点麦克风。传了才显示「连续」按钮；录音实现与断句策略归各宿主
-   * （RN 靠录音音量自动断句，小程序受平台限制需用户点一下结束）。
+   * 不用每句都点麦克风。录音实现与断句策略归各宿主（RN 靠录音音量自动断句）。
+   * 2026-12-17：RN 统一输入卡不再单占一行放「连续对话」按钮，改由输入卡麦克风短按切换；
+   * 默认旧输入栏（未注入 renderComposer 的宿主）仍按此回调显示独立按钮。
    */
   onVoiceHandsFreeToggle?: () => void
   voiceHandsFree?: boolean
-  /** 连续按钮读法（默认「连续对话」）；退出时拼成「退出<label>」。 */
+  /** 连续对话读法（默认「连续对话」）；无障碍文案退出时拼成「退出<label>」。 */
   voiceHandsFreeLabel?: string
   /** 中性状态提示（如「在听，说完自动发送」）；与 voiceErrorText 同位置，错误优先。 */
   voiceStatusText?: string

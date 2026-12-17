@@ -102,8 +102,10 @@ export function useMasterVoiceLoop(options: {
     if (handsFreeRef.current) {
       handsFreeRef.current = false
       setHandsFree(false)
-      // 退出即停：正在录的半句不发送（退出是「别听了」，不是「把半句发出去」）
+      // 退出即停：正在录的半句不发送（退出是「别听了」，不是「把半句发出去」）；
+      // 正在播回复也一起停掉，否则退出后还在念。
       if (voice.recording) void voice.cancel()
+      tts.stop()
       return
     }
     handsFreeRef.current = true

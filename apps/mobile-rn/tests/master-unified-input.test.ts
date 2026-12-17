@@ -37,4 +37,15 @@ describe('总管 / 智能体单聊统一 AI 输入卡', () => {
     expect(source).not.toContain('TextField')
     expect(source).not.toContain('TextInput')
   })
+
+  it('连续对话不再占输入卡上方一行，改由短按输入卡麦克风进入', () => {
+    const source = read('src/components/chat/MasterInputSlot.tsx')
+    expect(source).not.toContain('OptionChip')
+    expect(source).not.toContain('toggleRow')
+    expect(source).not.toContain('Repeat')
+    expect(source).toContain('state.onVoiceHandsFreeToggle ?? state.onVoiceToggle')
+    expect(source).toContain(
+      'voiceRecordingLabel={state.voiceHandsFree ? state.voiceStatusText : undefined}',
+    )
+  })
 })

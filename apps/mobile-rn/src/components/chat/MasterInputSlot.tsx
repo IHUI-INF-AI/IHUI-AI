@@ -7,16 +7,15 @@
  *
  * 李总真机指出：总管页底部是共享层自绘的四格输入行（麦克风/连续对话/输入框/发送），
  * 不是项目唯一统一的 AI 输入卡。本文件把这两屏的输入区统一换成首页那张
- * `InputDock + InputArea`（showVoiceMic 大输入框分支），「连续对话」沿用会话屏
- * 同一套卡外 chip 样式，不再在共享层维护第二张输入框外观。
+ * `InputDock + InputArea`（showVoiceMic 大输入框分支）。
+ *
+ * 2026-12-17 再修：原先在输入卡上方单独放一行「连续对话」chip，既占高度又没人看得懂。
+ * 现在不再保留独立按钮：「连续对话」收进输入卡自己的麦克风短按语义 ——
+ * 点一下麦克风直接开始免手语音对话（说完自动发送、答完自动接着听，再点一下退出），
+ * 与主对话屏「短按麦克风切语音模式、长按按住说话」保持同一套交互；
+ * 没有连续对话能力的宿主（如子智能体单聊）仍回落为原来的点按开停转写。
  */
-import { StyleSheet, Text, View } from 'react-native'
-import { Repeat } from 'lucide-react-native'
 import type { MasterComposerSlotState } from '@ihui/rn-app'
-import { OptionChip } from '@ihui/ui-native'
-import { FONT_WEIGHTS, ICON_SIZES, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
-import { BOTTOM_ACTION_BAR_CHIP_FONT_PX } from '@ihui/shared/ui/bottom-action-bar-spec'
-import { tokens } from '../../theme/active-tokens'
 import { InputArea } from '../InputArea'
 import { InputDock } from '../InputDock'
 
@@ -36,96 +35,37 @@ export function MasterInputSlot({
   onVoiceEnd,
   voiceDuration,
 }: MasterInputSlotProps) {
-  const { onVoiceToggle, onVoiceHandsFreeToggle } = state
-  const handsFreeLabel = state.voiceHandsFree
-    ? `退出${state.voiceHandsFreeLabel}`
-    : state.voiceHandsFreeLabel
+  const onMicPress = state.onVoiceHandsFreeToggle ?? state.onVoiceToggle
+  const micLabel = state.onVoiceHandsFreeToggle
+    ? state.voiceHandsFree
+      ? `退出${state.voiceHandsFreeLabel}`
+      : state.voiceLabel
+    : undefined
 
   return (
-    <>
-      {onVoiceHandsFreeToggle ? (
-        <View style={styles.toggleRow}>
-          <OptionChip
-            selected={state.voiceHandsFree}
-            role="button"
-            onPress={onVoiceHandsFreeToggle}
-            disabled={state.voiceBusy}
-            hitSlop={4}
-            accessibilityLabel={handsFreeLabel}
-            label={
-              <>
-                <Repeat
-                  size={ICON_SIZES.sm}
-                  color={state.voiceHandsFree ? tokens.brand.ctaForeground : tokens.text.secondary}
-                />
-                <Text
-                  style={[
-                    styles.toggleChipText,
-                    state.voiceHandsFree ? styles.toggleChipTextActive : null,
-                  ]}
-                >
-                  {handsFreeLabel}
-                </Text>
-              </>
-            }
-            variant="solid"
-            bordered={false}
-            palette={{
-              activeBg: tokens.brand.cta,
-              activeBorder: 'transparent',
-              activeText: tokens.brand.ctaForeground,
-              activeWeight: FONT_WEIGHTS.medium,
-              inactiveBg: tokens.surface.muted,
-              inactiveBorder: 'transparent',
-              inactiveText: tokens.text.secondary,
-              inactiveWeight: FONT_WEIGHTS.medium,
-            }}
-            style={styles.toggleChip}
-          />
-        </View>
-      ) : null}
-      <InputDock>
-        <InputArea
-          value={state.draft}
-          onChangeText={state.setDraft}
-          placeholder={state.placeholder}
-          onSubmit={(text) => state.onSubmit(text)}
-          disabled={state.sending}
-          loading={state.sending}
-          sendLabel={state.sendLabel}
-          showVoiceMic
-          transparentBackground
-          voiceRecording={state.voiceRecording}
-          voiceTranscribing={state.voiceBusy}
-          voiceDuration={voiceDuration}
-          onMicPress={onVoiceToggle}
-          micActive={state.voiceRecording}
-          onVoiceStart={onVoiceStart}
-          onVoiceEnd={onVoiceEnd}
-          onFocus={() => state.setInputFocused(true)}
-          onBlur={() => state.setInputFocused(false)}
-        />
-      </InputDock>
-    </>
+    <InputDock>
+      <InputArea
+        value={state.draft}
+        onChangeText={state.setDraft}
+        placeholder={state.placeholder}
+        onSubmit={(text) => state.onSubmit(text)}
+        disabled={state.sending}
+        loading={state.sending}
+        sendLabel={state.sendLabel}
+        showVoiceMic
+        transparentBackground
+        voiceRecording={state.voiceRecording}
+        voiceTranscribing={state.voiceBusy}
+        voiceDuration={voiceDuration}
+        voiceRecordingLabel={state.voiceHandsFree ? state.voiceStatusText : undefined}
+        onMicPress={onMicPress}
+        micAccessibilityLabel={micLabel}
+        micActive={state.voiceHandsFree || state.voiceRecording}
+        onVoiceStart={onVoiceStart}
+        onVoiceEnd={onVoiceEnd}
+        onFocus={() => state.setInputFocused(true)}
+        onBlur={() => state.setInputFocused(false)}
+      />
+    </InputDock>
   )
 }
-
-const styles = StyleSheet.create({
-  toggleRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: rnSpacing.xs,
-    paddingHorizontal: rnSpacingFor.pagePadX,
-  },
-  toggleChip: {
-    paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing.xs,
-  },
-  toggleChipText: {
-    fontSize: BOTTOM_ACTION_BAR_CHIP_FONT_PX,
-    color: tokens.text.secondary,
-  },
-  toggleChipTextActive: {
-    color: tokens.brand.ctaForeground,
-  },
-})
