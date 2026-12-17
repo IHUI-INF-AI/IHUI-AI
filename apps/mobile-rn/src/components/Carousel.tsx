@@ -31,6 +31,7 @@ import {
   carouselDefaultHeightPx,
   carouselIndicatorWrapStyle,
   carouselDotStyle,
+  carouselIndicatorRowHeightPx,
 } from '@ihui/shared/ui/carousel-spec'
 
 import { FONT_WEIGHTS, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
@@ -172,14 +173,17 @@ const styles = StyleSheet.create({
     fontSize: rnType.label.size,
     color: tokens.brand.cta,
   },
-  /** banner 标题条:压在图上,两档(图在/图挂)都读得出来;实底取半透黑,不取页底色 */
+  /** banner 标题条:压在图上,两档(图在/图挂)都读得出来;实底取半透黑,不取页底色。
+   *  底部留白 = 指示点整行实占高度(底距+点高)+ 一档呼吸:指示点行居中压在图上,
+   *  标题若贴底会被白点/胶囊盖住(2026-12-18 真机实拍),故把标题抬到点行上方。 */
   bannerOverlay: {
     position: 'absolute',
     left: 0,
     right: 0,
     bottom: 0,
     paddingHorizontal: rnSpacing.md,
-    paddingVertical: rnSpacing.sm,
+    paddingTop: rnSpacing.sm,
+    paddingBottom: carouselIndicatorRowHeightPx() + rnSpacing.xs,
     backgroundColor: rnCssLight.black50,
   },
   bannerTitle: {

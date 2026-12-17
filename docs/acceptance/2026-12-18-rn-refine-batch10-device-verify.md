@@ -19,6 +19,7 @@
 - 守门 `node scripts/check-rn-interaction-hygiene.mjs`（HEAD 面）→ 命中 `<36` 为 0、无按压反馈 0、档位漂移 0、`keyboardShouldPersistTaps` 0。
 - 守门 `node scripts/check-rn-ui-single-source.mjs --report` → 仅 R23 2 处（`packages/app/src/features/master/use-master-reports.ts`，在基线 `scripts/data/rn-ui-single-source-baseline.json` 内）。
 - 守门 `check-rn-page-spacing-roles` / `check-rn-type-floor` / `check-web-rn-style-tiers` / `check-rn-accent-surface` / `check-rn-readout-cell` / `check-rn-double-header` / `check-rn-host-shell-coverage` → 均 0。
+- 第 12 批（轮播标题被指示点压住）：`apps/mobile-rn/tests/carousel-image-source-resilience.test.tsx` 15 例通过（含新增 2 例：标题条底部留白 ≥ 指示点行实占高度、指示点行实占高度口径单一源）；守门 `check-rn-page-spacing-roles` / `check-rn-type-floor` / `check-rn-surface-layers` 仍 0 违规（`carouselIndicatorRowHeightPx() + rnSpacing.xs` 派生表达式通过 R12）。
 - 真实设备：见下节「真机实拍验收」（2026-12-18 01:0x–01:2x 实拍 16 张，取自真机 `screencap`，非模拟器/非合成图）。
 
 ## 真机实拍验收
@@ -47,6 +48,8 @@
 | `15-company-light.png` | 我的公司·浅色 | BrandHero 卡 + 部门网格（浅色） |
 | `16-news-error-light.png` | AI 资讯·浅色·错误态 | 顶栏 + 搜索 + 错误态（重试 + 问 AI） |
 | `17-home-ink-dark-cta-fixed.png` | AI 应用首页·水墨暗档（修复后真机复拍） | 「充值」按钮白底 + 黑字，可读（与 09 图同屏同皮肤对照） |
+| `18-home-ink-dark-carousel-title-clearance.png` | AI 应用首页·水墨暗档（第 12 批修复后真机重拍） | 轮播标题「单词闯关游戏-IHUI AI」在黑色标题条内、指示点行在标题下方不再压字；「充值」按钮白底黑字（同屏复验 CTA 修复） |
+| `19-home-ink-dark-carousel-long-title.png` | AI 应用首页·水墨暗档（长标题轮播项） | 长标题「[视频]生成治愈视频-IHUI AI」完整可读，与居中指示点行上下分离 |
 
 ## 发现的问题（真机实拍发现；同批追补修复并真机复验）
 
@@ -57,6 +60,13 @@
 - 同型面：凡 `<Button variant="default">`（底色走 CSS 变量）内部用 `tokens.brand.ctaForeground` 显式给文字/图标着色的地方（如 `GoalCard` 的创建/继续、`ToolApprovalSheet` 的批准、`VoiceNote` 的开始），在「水墨 + 深色」下都会白底白字。基准浅色/深色档不受影响（13 图对照正常）。
 - 修复（同批，采方向②）：`applySkinOverrides()` 不再改写 `brand.cta` / `brand.ctaForeground`，CTA 两枚 token 保持基准档（亮=黑底白字，暗=白底黑字），与 Web 的 `--custom-*` 通道、小程序的 `.skin-ink` 同口径——两者都只染 primary/background/foreground/card/muted/border，从不动 CTA 档。同时把 `bg-cta` 底上误用 `brand.foreground` 的 4 处（`ProfileScreen` 音频播放图标、`LoginScreen` 的 `onBrandText`、`TeamScreen` 的 `viewSubordinatesText`、`ConnectorsScreen` 的 `actionSolidText`）改为 `brand.ctaForeground`，并新增回归单测 `apps/mobile-rn/tests/theme-active-tokens.test.ts`「水墨山河皮肤:CTA 档不随皮肤染」（明、暗两档断言 cta/ctaForeground 等于基准档）。
 - 真机复验（2026-12-18 03:19，同机同皮肤深色档）：按 `scripts/build-mobile-rn-release.ps1 -Abi arm64-v8a -SkipGate -NoPublish -ApiBaseUrl https://fast.aizhs.top:8443 -WebBaseUrl https://fast.aizhs.top:8443 -WsBaseUrl https://fast.aizhs.top:8443` 重打 1.34.2 APK 覆盖安装后进 AI 应用首页，「充值」按钮为白底 + 黑字、清晰可读（`17-home-ink-dark-cta-fixed.png`；像素采样按钮区 minLuma=0 为黑字笔画、2502 个浅色底像素），问候卡标题仍为朱砂色。
+
+**「AI 应用首页」轮播图：标题条与指示点行上下重叠，标题尾字被白点盖住**（证据：`13-home-light.png`、`17-home-ink-dark-cta-fixed.png` 同屏可见；2026-12-18 04:19 复拍 `$TEMP\rn-b12-home.png` 仍复现，如「[音乐]万能音乐创作-智汇AI」的尾字被激活胶囊盖住）。
+
+- 直接原因：`apps/mobile-rn/src/components/Carousel.tsx` 的 `bannerOverlay` 贴底（`bottom: 0`）且只留 `paddingVertical: rnSpacing.sm`（8），13px/行高 18 的标题文字垂直占 bottom 8..26；而指示点行由 `carouselIndicatorWrapStyle` 定位在 `bottom: 12`、点高 6（占 bottom 12..18，激活胶囊宽 16 居中），两段垂直空间相交，居中的白点/胶囊直接压在标题尾部文字上（标题越长越明显）。
+- 修法（单一源）：`packages/shared/src/ui/carousel-spec.ts` 新增导出 `carouselIndicatorRowHeightPx()`（= 指示器底距 `rnSpacing.md` + 点高 6 = 18，由该文件既有两个常量推导，不另写数字）；RN `Carousel.tsx` 的 `bannerOverlay` 改为 `paddingTop: rnSpacing.sm` + `paddingBottom: carouselIndicatorRowHeightPx() + rnSpacing.xs`（22），把标题抬到指示点行上方并留 4dp 呼吸。`courseOverlay` 价格左对齐且 RN 端无调用方，未动。
+- 回归锁：`apps/mobile-rn/tests/carousel-image-source-resilience.test.tsx` 新增 2 例——渲染带标题 banner 后断言标题条 `padding-bottom` ≥（指示器底距 + 点高）且等于 `carouselIndicatorRowHeightPx() + rnSpacing.xs`；断言该口径函数恒等于 `carouselIndicatorWrapStyle` 的 bottom + `carouselDotStyle` 的高度（单一源）。整套 15 例通过。
+- 真机复验（2026-12-18 04:41 重打 1.34.2 APK、04:42 覆盖安装，同机同「水墨山河」暗档）：轮播标题在黑色标题条内完整可读，指示点行位于标题下方不再压字（`18`、`19` 图）；同屏复验「充值」按钮白底黑字，皮肤 CTA 修复在新包上仍成立。
 
 ## AI 增量
 
@@ -83,4 +93,5 @@
 ## 后续工作
 
 - 无遗留项：上文「水墨山河 × 深色 CTA 撞色」已按方向②修复（皮肤不染 CTA 档 + 4 处同型面收编 + 回归单测），并用新 APK 在真机同皮肤深色档复拍确认（17 图）。
+- 第 12 批「轮播标题被指示点压住」已修复（`carousel-spec` 新增指示点行实占高度 + RN 标题条底部留白派生 + 2 例回归单测），并用 04:41 新 APK 在真机水墨暗档复拍确认（18、19 图）；无遗留项。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
