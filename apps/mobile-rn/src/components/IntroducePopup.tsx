@@ -380,7 +380,7 @@ const styles = StyleSheet.create({
     gap: rnSpacing.md,
   } as ViewStyle,
 
-  // button-exempt: 推广弹窗主钮沿用 panel 圆角(xl,守门 150 旧锚点)+ 1px 描边 + 投影 md,六变体无此外观
+  // button-exempt: 推广弹窗主钮沿用 panel 圆角(xl,守门 150 旧锚点)+ 1px 描边 + 投影 md,共享 Button 变体无此外观
   primaryButton: {
     flex: 1,
     height: BUTTON_HEIGHT,
@@ -393,7 +393,7 @@ const styles = StyleSheet.create({
     // 投影:弹层内行动按钮 → 档位 md(原 2/.1/6 + elevation 3)
     ...ELEVATION_STEPS.md,
   } as ViewStyle,
-  // button-exempt: 推广弹窗副钮为 gray800 深色底 + panel 圆角(xl)且无描边,六变体(card 底描边)无此行
+  // button-exempt: 推广弹窗副钮为 gray800 深色底 + panel 圆角(xl)且无描边,共享 Button 变体无此行
   secondaryButton: {
     flex: 1,
     height: BUTTON_HEIGHT,
