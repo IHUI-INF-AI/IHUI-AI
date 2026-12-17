@@ -28,7 +28,7 @@ import {
   rnType,
 } from '@ihui/design-tokens'
 import type { CategoryItem, ColorSchemeName } from './types'
-import { AppModal, Tappable } from '@ihui/ui-native'
+import { AppModal, Tappable, useReduceMotionEnabled } from '@ihui/ui-native'
 import { CategoryItemContent, categoryItemA11yLabel } from './category-bar-core'
 import { renderRnCategoryIcon, rnCategoryPrimitives } from './rn-primitives'
 
@@ -208,6 +208,8 @@ export function CategoryMenu({
   const fade = useRef(new Animated.Value(0)).current
   const scale = useRef(new Animated.Value(0.96)).current
   const spin = useRef(new Animated.Value(0)).current
+  // 系统开了「减弱动态效果」:面板直接开合,不播淡入/缩放/旋转补间
+  const reduceMotion = useReduceMotionEnabled()
 
   const isControlled = visible !== undefined
   const open = isControlled ? visible : internalOpen
@@ -277,6 +279,12 @@ export function CategoryMenu({
   }, [open])
 
   useEffect(() => {
+    if (reduceMotion) {
+      fade.setValue(open ? 1 : 0)
+      scale.setValue(open ? 1 : 0.96)
+      spin.setValue(open ? 1 : 0)
+      return
+    }
     Animated.parallel([
       Animated.timing(fade, {
         toValue: open ? 1 : 0,
@@ -295,7 +303,7 @@ export function CategoryMenu({
         useNativeDriver: true,
       }),
     ]).start()
-  }, [open, fade, scale, spin])
+  }, [open, fade, scale, spin, reduceMotion])
 
   useEffect(() => {
     if (!open) return undefined
