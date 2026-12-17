@@ -91,7 +91,8 @@ export function unionLines(a, b) {
 /** 按键并集的数组(纯函数):同键以 ours 为准;找不到唯一键返回 null(交给 escalate)。 */
 export function unionKeyedArray(oursArr, theirsArr, keys = ['name', 'id', 'key']) {
   if (!Array.isArray(oursArr) || !Array.isArray(theirsArr)) return null
-  const pickKey = (item) => keys.find((k) => item && typeof item === 'object' && item[k] != null)
+  const pickKey = (item) =>
+    keys.find((k) => item && typeof item === 'object' && item[k] !== null && item[k] !== undefined)
   const out = []
   const idx = new Map()
   for (const item of oursArr) {
@@ -158,7 +159,14 @@ export function arbitrateOne(path, text) {
 }
 
 function git(repo, args, opts = {}) {
-  return execFileSync('git', args, { windowsHide: true, cwd: repo, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, ...opts })
+  return execFileSync('git', args, {
+    windowsHide: true,
+    cwd: repo,
+    encoding: 'utf8',
+    maxBuffer: 32 * 1024 * 1024,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    ...opts,
+  })
 }
 
 function conflictedFiles(repo) {
@@ -181,7 +189,7 @@ function main() {
     if (!existsSync(abs)) { results.push({ path: rel, kind: 'skip', ok: true, why: '工作树无此文件(可能在索引侧)' }); continue }
     const text = readFileSync(abs, 'utf8')
     const r = arbitrateOne(rel, text)
-    if (apply && r.ok && r.content != null && r.kind !== 'skip') {
+    if (apply && r.ok && r.content !== null && r.content !== undefined && r.kind !== 'skip') {
       writeFileSync(abs, r.content, 'utf8')
       const residual = readFileSync(abs, 'utf8')
       if (MARK.test(residual)) {

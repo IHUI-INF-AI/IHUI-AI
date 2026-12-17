@@ -45,6 +45,7 @@ function git(a) {
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
     windowsHide: true,
+    stdio: ['ignore', 'pipe', 'pipe'],
   })
   return { ok: r.status === 0, out: (r.stdout || '').trim(), err: (r.stderr || '').trim() }
 }
