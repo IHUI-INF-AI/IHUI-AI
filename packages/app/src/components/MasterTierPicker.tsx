@@ -1,4 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * 总管模型档位选择器（跨端唯一实现，2026-12-18）。
@@ -18,8 +20,10 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native'
+import type { ViewStyle } from 'react-native'
 import { Check, ChevronDown, Gauge } from 'lucide-react-native'
 import { rnCssDark, rnCssLight, getRnTokens, rnSpacing } from '@ihui/design-tokens'
+import { Tappable } from '@ihui/ui-native'
 import {
   MODEL_TIER_OPTIONS,
   MODEL_TIER_PANEL_HINT,
@@ -56,6 +60,9 @@ export function MasterTierPicker({
 }: MasterTierPickerProps) {
   const [open, setOpen] = useState(false)
   const [anchor, setAnchor] = useState<AnchorRect | null>(null)
+  const [triggerHovered, setTriggerHovered] = useState(false)
+  const [triggerFocused, setTriggerFocused] = useState(false)
+  const [hoveredTier, setHoveredTier] = useState<MasterModelTier | null>(null)
   const triggerRef = useRef<View>(null)
   const { width: viewportWidth, height: viewportHeight } = useWindowDimensions()
   const palette = colorScheme === 'dark' ? rnCssDark : rnCssLight
@@ -94,6 +101,25 @@ export function MasterTierPicker({
 
   const vw = viewportWidth || 1024
   const vh = viewportHeight || 768
+  // NativeWind 的 css-interop 会把 `<Pressable style={函数}>` 的整份内联样式吃成空对象
+  // （布局退化成一列，2026-12-18 真机复现）；统一走 `Tappable` + 数组 style，按压/悬停/聚焦
+  // 状态由本地 state 驱动，Web 与 RN 同一份。
+  const triggerStyle: ViewStyle[] = [
+    styles.trigger,
+    {
+      backgroundColor: triggerHovered && !blocked ? palette.masterSoft : palette.masterSurface,
+      borderColor: triggerFocused ? tk.stroke.focus : tk.stroke.subtle,
+      opacity: blocked ? 0.5 : 1,
+    },
+  ]
+  if (triggerFocused && Platform.OS === 'web') {
+    triggerStyle.push({
+      outlineStyle: 'solid',
+      outlineWidth: 2,
+      outlineOffset: 0,
+      outlineColor: tk.stroke.focus,
+    } as ViewStyle)
+  }
   const panelLeft = anchor
     ? Math.max(
         SPEC.panel.edge,
@@ -107,7 +133,7 @@ export function MasterTierPicker({
 
   return (
     <>
-      <Pressable
+      <Tappable
         ref={triggerRef}
         testID="master-tier-picker-trigger"
         role="button"
@@ -117,25 +143,11 @@ export function MasterTierPicker({
         onPress={() => {
           if (!blocked) setOpen((current) => !current)
         }}
-        style={(state) => {
-          const s = state as typeof state & { hovered?: boolean; focused?: boolean }
-          return [
-            styles.trigger,
-            {
-              backgroundColor: s.hovered && !blocked ? palette.masterSoft : palette.masterSurface,
-              borderColor: s.focused ? tk.stroke.focus : tk.stroke.subtle,
-              opacity: blocked ? 0.5 : 1,
-            },
-            s.focused && Platform.OS === 'web'
-              ? {
-                  outlineStyle: 'solid',
-                  outlineWidth: 2,
-                  outlineOffset: 0,
-                  outlineColor: tk.stroke.focus,
-                }
-              : null,
-          ]
-        }}
+        onHoverIn={() => setTriggerHovered(true)}
+        onHoverOut={() => setTriggerHovered(false)}
+        onFocus={() => setTriggerFocused(true)}
+        onBlur={() => setTriggerFocused(false)}
+        style={triggerStyle}
       >
         <Gauge size={SPEC.trigger.icon} color={palette.masterGold} />
         <Text style={[styles.triggerText, { color: palette.masterInkMuted }]} numberOfLines={1}>
@@ -144,7 +156,7 @@ export function MasterTierPicker({
         <View style={open ? styles.chevronOpen : undefined}>
           <ChevronDown size={SPEC.trigger.chevron} color={palette.masterInkFaint} />
         </View>
-      </Pressable>
+      </Tappable>
 
       <Modal
         visible={open}
@@ -155,7 +167,7 @@ export function MasterTierPicker({
       >
         <View style={styles.modalRoot}>
           <Pressable
-            style={StyleSheet.absoluteFill}
+            style={[StyleSheet.absoluteFill]}
             onPress={close}
             accessibilityLabel="关闭模型档位选择"
           />
@@ -179,26 +191,28 @@ export function MasterTierPicker({
             <View style={styles.optionList}>
               {MODEL_TIER_OPTIONS.map((option) => {
                 const active = tier === option.value
+                const hovered = hoveredTier === option.value
                 return (
-                  <Pressable
+                  <Tappable
                     key={option.value}
                     role="option"
                     aria-selected={active}
                     onPress={() => choose(option.value)}
-                    style={(state) => {
-                      const s = state as typeof state & { hovered?: boolean }
-                      return [
-                        styles.option,
-                        {
-                          backgroundColor: s.hovered
-                            ? palette.masterSoft
-                            : active
-                              ? palette.masterGoldSoft
-                              : palette.masterSurface,
-                          borderColor: active ? tk.stroke.warning : tk.stroke.subtle,
-                        },
-                      ]
-                    }}
+                    onHoverIn={() => setHoveredTier(option.value)}
+                    onHoverOut={() =>
+                      setHoveredTier((current) => (current === option.value ? null : current))
+                    }
+                    style={[
+                      styles.option,
+                      {
+                        backgroundColor: hovered
+                          ? palette.masterSoft
+                          : active
+                            ? palette.masterGoldSoft
+                            : palette.masterSurface,
+                        borderColor: active ? tk.stroke.warning : tk.stroke.subtle,
+                      },
+                    ]}
                   >
                     <View style={styles.optionTitleRow}>
                       <Text
@@ -216,7 +230,7 @@ export function MasterTierPicker({
                     <Text style={[styles.optionHint, { color: palette.masterInkSubtle }]}>
                       {option.hint}
                     </Text>
-                  </Pressable>
+                  </Tappable>
                 )
               })}
             </View>
@@ -285,3 +299,4 @@ const styles = StyleSheet.create({
     lineHeight: SPEC.option.hintLineHeight,
   },
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
