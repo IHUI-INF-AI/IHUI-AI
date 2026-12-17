@@ -660,11 +660,40 @@ export function MasterReportsSheet({
             ) : null}
 
             {digest.total === 0 ? (
-              <Text style={styles.reportFilterEmpty}>
-                {trimmedSearch
-                  ? `没有找到匹配「${trimmedSearch}」的值班汇报，换个关键词，或加载更早的历史再找找。`
-                  : '这个筛选下没有值班汇报，切回「全部」看看。'}
-              </Text>
+              <View style={styles.reportFilterEmptyBox}>
+                <Text style={styles.reportFilterEmpty}>
+                  {trimmedSearch
+                    ? `没有找到匹配「${trimmedSearch}」的值班汇报，换个关键词，或加载更早的历史再找找。`
+                    : '这个筛选下没有值班汇报，切回「全部」看看。'}
+                </Text>
+                {trimmedSearch ? (
+                  <Button
+                    variant="outline"
+                    size="mini"
+                    onPress={() => {
+                      setSearch('')
+                      setExpandedKey(null)
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel="清空搜索"
+                  >
+                    清空搜索
+                  </Button>
+                ) : filter !== 'all' ? (
+                  <Button
+                    variant="outline"
+                    size="mini"
+                    onPress={() => {
+                      setFilter('all')
+                      setExpandedKey(null)
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel="切回全部"
+                  >
+                    切回「全部」
+                  </Button>
+                ) : null}
+              </View>
             ) : (
               <ScrollView
                 style={styles.reportList}

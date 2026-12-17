@@ -949,11 +949,40 @@ export function MasterReportInbox({
               ) : null}
 
               {digest.total === 0 ? (
-                <p className="px-3 py-6 text-center text-label leading-5 text-master-ink-muted">
-                  {trimmedSearch
-                    ? `没有找到匹配「${trimmedSearch}」的值班汇报，换个关键词，或加载更早的历史再找找。`
-                    : '这个筛选下没有值班汇报，切回「全部」看看。'}
-                </p>
+                <div className="px-3 py-5 text-center">
+                  <p className="text-label leading-5 text-master-ink-muted">
+                    {trimmedSearch
+                      ? `没有找到匹配「${trimmedSearch}」的值班汇报，换个关键词，或加载更早的历史再找找。`
+                      : '这个筛选下没有值班汇报，切回「全部」看看。'}
+                  </p>
+                  {trimmedSearch ? (
+                    <Button
+                      variant="bare"
+                      type="button"
+                      size="2xs"
+                      onClick={() => {
+                        setSearch('')
+                        setExpandedKey(null)
+                      }}
+                      className="mt-1.5 border border-stroke-default px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
+                    >
+                      清空搜索
+                    </Button>
+                  ) : filter !== 'all' ? (
+                    <Button
+                      variant="bare"
+                      type="button"
+                      size="2xs"
+                      onClick={() => {
+                        setFilter('all')
+                        setExpandedKey(null)
+                      }}
+                      className="mt-1.5 border border-stroke-default px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
+                    >
+                      切回「全部」
+                    </Button>
+                  ) : null}
+                </div>
               ) : (
                 <ul className="space-y-1">
                   {digest.groups.map((group) => {
