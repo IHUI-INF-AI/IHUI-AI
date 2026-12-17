@@ -10,7 +10,11 @@
  */
 import type { ReactNode } from 'react'
 import type { MasterPulseCounts } from '@ihui/shared'
-import type { MasterReportExecutionBudget, MasterReportItem } from '@ihui/shared/master'
+import type {
+  MasterReportExecuting,
+  MasterReportExecutionBudget,
+  MasterReportItem,
+} from '@ihui/shared/master'
 import type { MasterMemoryDistilled } from './master-chat-types'
 import type {
   MasterAgentCreateInput,
@@ -394,6 +398,7 @@ export interface SharedMasterScreenProps {
     items: MasterReportItem[]
     unread: number
     execution?: MasterReportExecutionBudget | null
+    executing?: MasterReportExecuting[]
     loading?: boolean
     refreshing?: boolean
     marking?: boolean

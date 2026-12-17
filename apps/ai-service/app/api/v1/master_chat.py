@@ -219,10 +219,32 @@ _AUTO_FOLLOWUP_TASKS: set[asyncio.Task[Any]] = set()
 _AUTO_FOLLOWUP_MAX_CHARS = 2000
 _REPORT_EXECUTION_TASKS: set[asyncio.Task[Any]] = set()
 _REPORT_EXECUTION_RUNNING: set[str] = set()
+_REPORT_EXECUTION_STARTED: dict[str, str] = {}
 _REPORT_FOLLOWUP_TASKS: set[asyncio.Task[Any]] = set()
 _REPORT_FOLLOWUP_RUNNING: set[str] = set()
 _REPORT_EXECUTION_DAILY_LIMIT = 5
 _REPORT_EXECUTION_MAX_ITERATIONS = 6
+
+
+def _executing_reports(user_id: str | None) -> list[dict[str, Any]]:
+    """当前用户正在执行的总管建议（内存即时态，用于前端显示执行中与用时）。"""
+    if not user_id:
+        return []
+    prefix = f"{user_id}:"
+    entries: list[dict[str, Any]] = []
+    for run_key, started_raw in list(_REPORT_EXECUTION_STARTED.items()):
+        if not run_key.startswith(prefix):
+            continue
+        report_id = run_key[len(prefix) :]
+        if not report_id:
+            continue
+        entries.append(
+            {
+                "reportId": report_id,
+                "startedAt": _history_timestamp(started_raw),
+            }
+        )
+    return entries
 
 
 def _execution_budget(rows: list[dict[str, Any]]) -> dict[str, int]:
@@ -449,6 +471,7 @@ async def _run_master_report_execution(
             logger.warning("[master-report-execute] 失败回报写入也失败 report=%s", report_id)
     finally:
         _REPORT_EXECUTION_RUNNING.discard(run_key)
+        _REPORT_EXECUTION_STARTED.pop(run_key, None)
 
 
 async def _master_model_for(user_id: str | None, explicit: str | None) -> str:
@@ -1333,6 +1356,7 @@ async def master_chat_reports(
             "unread": unread,
             "seen_at": _history_timestamp(seen_raw) if seen_raw else None,
             "execution": _execution_budget(rows),
+            "executing": _executing_reports(user_id),
         },
     }
 
@@ -1531,6 +1555,9 @@ async def master_chat_report_execute(
         ) from exc
 
     _REPORT_EXECUTION_RUNNING.add(run_key)
+    _REPORT_EXECUTION_STARTED[run_key] = datetime.now(UTC).replace(tzinfo=None).isoformat(
+        timespec="seconds"
+    )
     try:
         _spawn_master_report_execution(
             user_id=user_id,
@@ -1540,6 +1567,7 @@ async def master_chat_report_execute(
         )
     except Exception as exc:  # noqa: BLE001
         _REPORT_EXECUTION_RUNNING.discard(run_key)
+        _REPORT_EXECUTION_STARTED.pop(run_key, None)
         raise HTTPException(
             status_code=500, detail=f"总管执行任务排队失败: {type(exc).__name__}"
         ) from exc

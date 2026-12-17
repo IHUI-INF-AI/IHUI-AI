@@ -266,5 +266,90 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
       '已请总管支招，想好后会生成一条「总管跟进」建议，到时候可以交给总管执行',
     )
   })
+
+  it('总管执行中显示禁用按钮与用时说明，不重复触发执行', async () => {
+    const now = Date.now()
+    const onExecute = vi.fn(async () => ({ ok: true, message: '不该被调用' }))
+    render(
+      <MasterReportsSheet
+        open
+        onClose={() => {}}
+        styles={styles}
+        tk={tk}
+        items={[
+          {
+            id: 'f1',
+            title: '总管跟进 · 每日早报',
+            kind: 'master_auto_followup',
+            ok: true,
+            status: 'success',
+            summary: '建议把日报发到群里。',
+            detail: '建议把日报发到群里，并同步给运营组。',
+            created_at: new Date(now).toISOString(),
+          },
+        ]}
+        unread={0}
+        executing={[{ reportId: 'f1', startedAt: new Date(now - 5_000).toISOString() }]}
+        onExecute={onExecute}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: '总管跟进 · 每日早报' }))
+    const runningButton = await screen.findByRole('button', {
+      name: '总管执行中：总管跟进 · 每日早报',
+    })
+    expect(
+      screen.getByText(/总管正在后台执行这条建议（已用时 \d+ 秒），完成后结果会自动出现在这里。/),
+    ).toBeTruthy()
+    fireEvent.click(runningButton)
+    expect(onExecute).not.toHaveBeenCalled()
+  })
+
+  it('上次执行失败时显示原因并允许再让总管试一次', async () => {
+    const now = new Date().toISOString()
+    const onExecute = vi.fn(async () => ({ ok: true, message: '已交给总管执行' }))
+    render(
+      <MasterReportsSheet
+        open
+        onClose={() => {}}
+        styles={styles}
+        tk={tk}
+        items={[
+          {
+            id: 'f1',
+            title: '总管跟进 · 每日早报',
+            kind: 'master_auto_followup',
+            ok: true,
+            status: 'success',
+            summary: '建议把日报发到群里。',
+            detail: '建议把日报发到群里。',
+            created_at: now,
+          },
+          {
+            id: 'exec-fail',
+            title: '总管执行结果 · 每日早报',
+            kind: 'master_auto_execution',
+            ok: false,
+            status: 'failed',
+            summary: '总管执行没跑成：模型超时',
+            detail: '总管执行没跑成：模型超时，请稍后再试。',
+            created_at: now,
+            execution_of: 'f1',
+          },
+        ]}
+        unread={0}
+        onExecute={onExecute}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: '总管执行结果 · 每日早报' }))
+    await screen.findByText('总管执行没跑成：模型超时，请稍后再试。')
+    fireEvent.click(screen.getByRole('button', { name: '总管执行结果 · 每日早报' }))
+
+    fireEvent.click(screen.getByRole('button', { name: '总管跟进 · 每日早报' }))
+    await screen.findByText('上次执行没跑成：模型超时')
+    fireEvent.click(
+      await screen.findByRole('button', { name: '再让总管试一次：总管跟进 · 每日早报' }),
+    )
+    await waitFor(() => expect(onExecute).toHaveBeenCalledWith('f1'))
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

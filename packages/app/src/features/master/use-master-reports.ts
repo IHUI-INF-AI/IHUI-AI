@@ -11,6 +11,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type {
+  MasterReportExecuting,
   MasterReportExecutionBudget,
   MasterReportItem,
   MasterReportsPayload,
@@ -27,6 +28,7 @@ export interface MasterReportsState {
   total: number
   unread: number
   execution: MasterReportExecutionBudget | null
+  executing: MasterReportExecuting[]
   loading: boolean
   refreshing: boolean
   marking: boolean
@@ -56,6 +58,7 @@ export function useMasterReports({
   const [total, setTotal] = useState(0)
   const [unread, setUnread] = useState(0)
   const [execution, setExecution] = useState<MasterReportExecutionBudget | null>(null)
+  const [executing, setExecuting] = useState<MasterReportExecuting[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [marking, setMarking] = useState(false)
@@ -94,6 +97,7 @@ export function useMasterReports({
       setTotal(Number.isFinite(payload.total) ? payload.total : 0)
       setUnread(Number.isFinite(payload.unread) ? Math.max(0, payload.unread) : 0)
       setExecution(payload.execution ?? null)
+      setExecuting(Array.isArray(payload.executing) ? payload.executing : [])
       setErrorText('')
     } catch (err) {
       if (aliveRef.current) {
@@ -114,6 +118,14 @@ export function useMasterReports({
     const timer = setInterval(() => void load(), pollMs)
     return () => clearInterval(timer)
   }, [enabled, load, pollMs, request])
+
+  const hasExecuting = executing.length > 0
+  // 有总管正在执行时加密轮询，让「总管执行中 → 结果/失败原因」尽快出现在界面上。
+  useEffect(() => {
+    if (!request || !enabled || !hasExecuting) return
+    const timer = setInterval(() => void load(), Math.min(pollMs, 5_000))
+    return () => clearInterval(timer)
+  }, [enabled, hasExecuting, load, pollMs, request])
 
   const refresh = useCallback(() => {
     void load(true)
@@ -228,6 +240,7 @@ export function useMasterReports({
     total,
     unread,
     execution,
+    executing,
     loading,
     refreshing,
     marking,

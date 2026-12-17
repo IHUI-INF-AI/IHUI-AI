@@ -136,6 +136,11 @@ export function createMasterReportStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
+    reportItemError: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.danger.deepText,
+    },
     reportFooter: {
       flexDirection: 'row',
       alignItems: 'center',

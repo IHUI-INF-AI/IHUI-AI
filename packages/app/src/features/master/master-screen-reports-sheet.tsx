@@ -16,10 +16,15 @@ import {
   REPORT_INBOX_TITLE,
   buildReportDigest,
   canRequestReportFollowup,
+  executionElapsedLabel,
+  executionFailureReason,
   isExecutableReport,
+  latestFailedExecutionByReportIds,
   reportKindLabel,
   reportStatusLabel,
+  showsReportDetail,
   successfullyExecutedReportIds,
+  type MasterReportExecuting,
   type MasterReportExecutionBudget,
   type MasterReportItem,
 } from '@ihui/shared/master'
@@ -39,6 +44,7 @@ export function MasterReportsSheet({
   items,
   unread,
   execution = null,
+  executing = [],
   loading = false,
   refreshing = false,
   marking = false,
@@ -59,6 +65,7 @@ export function MasterReportsSheet({
   items: MasterReportItem[]
   unread: number
   execution?: MasterReportExecutionBudget | null
+  executing?: MasterReportExecuting[]
   loading?: boolean
   refreshing?: boolean
   marking?: boolean
@@ -76,6 +83,11 @@ export function MasterReportsSheet({
   const [executeNotice, setExecuteNotice] = useState<{ ok: boolean; text: string } | null>(null)
   const digest = useMemo(() => buildReportDigest(items, new Date()), [items])
   const executedIds = useMemo(() => successfullyExecutedReportIds(items), [items])
+  const failedExecutions = useMemo(() => latestFailedExecutionByReportIds(items), [items])
+  const executingByReport = useMemo(
+    () => new Map(executing.map((entry) => [entry.reportId, entry])),
+    [executing],
+  )
   if (!open) return null
 
   const handleExecute = async (item: MasterReportItem) => {
@@ -227,66 +239,98 @@ export function MasterReportsSheet({
                     </Tappable>
                     {expanded && recent.length > 0 ? (
                       <View style={styles.reportItems}>
-                        {recent.map((item) => (
-                          <View key={item.id} style={styles.reportItem}>
-                            <View style={styles.reportItemHead}>
-                              <Text
-                                style={
-                                  item.ok ? styles.reportItemStatusOk : styles.reportItemStatusFail
-                                }
-                              >
-                                {reportStatusLabel(item.ok)}
-                              </Text>
-                              <Text style={styles.reportItemTime}>
-                                {formatRunTime(item.created_at)}
-                              </Text>
+                        {recent.map((item) => {
+                          const executed = executedIds.has(item.id)
+                          const liveExecution = executingByReport.get(item.id) ?? null
+                          const liveRunning = Boolean(liveExecution) && !executed
+                          const running = executingId === item.id || liveRunning
+                          const failedExecution = failedExecutions.get(item.id) ?? null
+                          const failedReason =
+                            !running && !executed && failedExecution
+                              ? executionFailureReason(failedExecution)
+                              : ''
+                          const elapsed = liveRunning
+                            ? executionElapsedLabel(liveExecution?.startedAt)
+                            : ''
+                          return (
+                            <View key={item.id} style={styles.reportItem}>
+                              <View style={styles.reportItemHead}>
+                                <Text
+                                  style={
+                                    item.ok
+                                      ? styles.reportItemStatusOk
+                                      : styles.reportItemStatusFail
+                                  }
+                                >
+                                  {reportStatusLabel(item.ok)}
+                                </Text>
+                                <Text style={styles.reportItemTime}>
+                                  {formatRunTime(item.created_at)}
+                                </Text>
+                              </View>
+                              <Text style={styles.reportItemSummary}>{item.summary}</Text>
+                              {showsReportDetail(item) && item.detail ? (
+                                <Text style={styles.reportItemSummary}>{item.detail}</Text>
+                              ) : null}
+                              {isExecutableReport(item) && onExecute ? (
+                                <Button
+                                  variant="outline"
+                                  size="mini"
+                                  style={
+                                    running || executed ? styles.reportActionDisabled : undefined
+                                  }
+                                  onPress={() => void handleExecute(item)}
+                                  disabled={running || executed}
+                                  accessibilityRole="button"
+                                  accessibilityLabel={
+                                    running
+                                      ? `总管执行中：${item.title}`
+                                      : executed
+                                        ? `总管已执行：${item.title}`
+                                        : failedReason
+                                          ? `再让总管试一次：${item.title}`
+                                          : `交给总管执行：${item.title}`
+                                  }
+                                >
+                                  {executingId === item.id
+                                    ? '正在交给总管…'
+                                    : liveRunning
+                                      ? '总管执行中…'
+                                      : executed
+                                        ? '总管已执行'
+                                        : failedReason
+                                          ? '再让总管试一次'
+                                          : '交给总管执行'}
+                                </Button>
+                              ) : null}
+                              {isExecutableReport(item) && liveRunning ? (
+                                <Text style={styles.reportItemSummary}>
+                                  {`总管正在后台执行这条建议${elapsed ? `（${elapsed}）` : ''}，完成后结果会自动出现在这里。`}
+                                </Text>
+                              ) : null}
+                              {isExecutableReport(item) && failedReason ? (
+                                <Text style={styles.reportItemError}>
+                                  {`上次执行没跑成：${failedReason}`}
+                                </Text>
+                              ) : null}
+                              {canRequestReportFollowup(item) && onRequestFollowup ? (
+                                <Button
+                                  variant="outline"
+                                  size="mini"
+                                  style={
+                                    followupId !== null ? styles.reportActionDisabled : undefined
+                                  }
+                                  onPress={() => void handleRequestFollowup(item)}
+                                  disabled={followupId !== null}
+                                  accessibilityRole="button"
+                                  accessibilityLabel={`请总管支招：${item.title}`}
+                                >
+                                  {followupId === item.id ? '总管正在支招…' : '请总管支招'}
+                                </Button>
+                              ) : null}
                             </View>
-                            <Text style={styles.reportItemSummary}>{item.summary}</Text>
-                            {isExecutableReport(item) && item.detail ? (
-                              <Text style={styles.reportItemSummary}>{item.detail}</Text>
-                            ) : null}
-                            {isExecutableReport(item) && onExecute ? (
-                              <Button
-                                variant="outline"
-                                size="mini"
-                                style={
-                                  executingId !== null || executedIds.has(item.id)
-                                    ? styles.reportActionDisabled
-                                    : undefined
-                                }
-                                onPress={() => void handleExecute(item)}
-                                disabled={executingId !== null || executedIds.has(item.id)}
-                                accessibilityRole="button"
-                                accessibilityLabel={
-                                  executedIds.has(item.id)
-                                    ? `总管已执行：${item.title}`
-                                    : `交给总管执行：${item.title}`
-                                }
-                              >
-                                {executingId === item.id
-                                  ? '正在交给总管…'
-                                  : executedIds.has(item.id)
-                                    ? '总管已执行'
-                                    : '交给总管执行'}
-                              </Button>
-                            ) : null}
-                            {canRequestReportFollowup(item) && onRequestFollowup ? (
-                              <Button
-                                variant="outline"
-                                size="mini"
-                                style={
-                                  followupId !== null ? styles.reportActionDisabled : undefined
-                                }
-                                onPress={() => void handleRequestFollowup(item)}
-                                disabled={followupId !== null}
-                                accessibilityRole="button"
-                                accessibilityLabel={`请总管支招：${item.title}`}
-                              >
-                                {followupId === item.id ? '总管正在支招…' : '请总管支招'}
-                              </Button>
-                            ) : null}
-                          </View>
-                        ))}
+                          )
+                        })}
                       </View>
                     ) : null}
                   </View>

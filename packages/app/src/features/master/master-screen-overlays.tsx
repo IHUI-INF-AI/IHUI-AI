@@ -233,6 +233,7 @@ export function MasterScreenOverlays({
           items={reports.items}
           unread={reports.unread}
           execution={reports.execution ?? null}
+          executing={reports.executing ?? []}
           loading={reports.loading ?? false}
           refreshing={reports.refreshing ?? false}
           marking={reports.marking ?? false}

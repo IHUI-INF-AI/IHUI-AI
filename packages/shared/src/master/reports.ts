@@ -30,6 +30,12 @@ export interface MasterReportItem {
   execution_of?: string | null
 }
 
+export interface MasterReportExecuting {
+  reportId: string
+  /** 后台开始执行的时间（ISO，UTC 带 Z）。 */
+  startedAt: string | null
+}
+
 export interface MasterReportsPayload {
   items: MasterReportItem[]
   total: number
@@ -37,6 +43,8 @@ export interface MasterReportsPayload {
   seen_at: string | null
   /** 当天总管执行预算（后端按 report_execution 次数行现算）。 */
   execution?: MasterReportExecutionBudget
+  /** 当前用户正在执行的总管建议（内存即时态）。 */
+  executing?: MasterReportExecuting[]
 }
 
 export interface ReportGroup {
@@ -160,6 +168,45 @@ export function successfullyExecutedReportIds(items: readonly MasterReportItem[]
     }
   }
   return ids
+}
+
+/** 总管执行/跟进两类报告在展开项里展示正文；执行失败原因也靠它完整露出。 */
+export function showsReportDetail(item: Pick<MasterReportItem, 'kind'>): boolean {
+  return item.kind === 'master_auto_followup' || item.kind === 'master_auto_execution'
+}
+
+/** 每条「总管跟进」最近一次执行失败的结果报告，供两端显示失败原因与重试入口。 */
+export function latestFailedExecutionByReportIds(
+  items: readonly MasterReportItem[],
+): Map<string, MasterReportItem> {
+  const sorted = [...items].sort((a, b) => timeOf(a.created_at) - timeOf(b.created_at))
+  const failures = new Map<string, MasterReportItem>()
+  for (const item of sorted) {
+    if (item.kind === 'master_auto_execution' && !item.ok && item.execution_of) {
+      failures.set(item.execution_of, item)
+    }
+  }
+  return failures
+}
+
+/** 从失败执行报告里抽出人话原因，去掉固定前缀避免和界面标题重复。 */
+export function executionFailureReason(item: Pick<MasterReportItem, 'summary' | 'detail'>): string {
+  const raw = (item.summary || item.detail || '').trim()
+  if (!raw) return '原因未记录'
+  return raw.replace(/^总管执行没跑成[：:]\s*/, '').trim() || '原因未记录'
+}
+
+/** 执行中用时文案（随轮询刷新），让用户不用盲等。 */
+export function executionElapsedLabel(
+  startedAt: string | null | undefined,
+  now: Date = new Date(),
+): string {
+  if (!startedAt) return ''
+  const start = Date.parse(startedAt)
+  if (!Number.isFinite(start)) return ''
+  const seconds = Math.max(0, Math.floor((now.getTime() - start) / 1000))
+  if (seconds < 60) return `已用时 ${seconds} 秒`
+  return `已用时 ${Math.floor(seconds / 60)} 分钟`
 }
 
 export function reportStatusLabel(ok: boolean): string {

@@ -249,5 +249,100 @@ describe('MasterReportInbox 值班汇报收件箱', () => {
     expect(JSON.parse(String(followupCall?.[1]?.body))).toEqual({ report_id: 'r3' })
     expect(screen.queryByRole('button', { name: '交给总管执行' })).toBeNull()
   })
+
+  it('总管执行中显示实时状态与用时且按钮不可重复点', async () => {
+    const now = new Date()
+    const payload = {
+      items: [
+        {
+          id: 'f1',
+          title: '总管跟进 · 每日早报',
+          kind: 'master_auto_followup',
+          ok: true,
+          status: 'success',
+          summary: '建议把日报发到群里。',
+          detail: '建议把日报发到群里，并同步给运营组。',
+          created_at: now.toISOString(),
+        },
+      ],
+      total: 1,
+      unread: 0,
+      seen_at: null,
+      executing: [{ reportId: 'f1', startedAt: new Date(now.getTime() - 5_000).toISOString() }],
+    }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => okEnvelope(payload)),
+    )
+    renderInbox()
+
+    fireEvent.click(await screen.findByRole('button', { name: '值班汇报' }))
+    await screen.findByRole('dialog', { name: '值班汇报' })
+    fireEvent.click(screen.getByRole('button', { name: /总管跟进 · 每日早报/ }))
+
+    const runningButton = await screen.findByRole('button', { name: '总管执行中…' })
+    expect((runningButton as HTMLButtonElement).disabled).toBe(true)
+    expect(
+      screen.getByText(/总管正在后台执行这条建议（已用时 \d+ 秒），完成后结果会自动出现在这里。/),
+    ).toBeTruthy()
+  })
+
+  it('上次执行失败后在跟进建议上显示原因并允许再试一次', async () => {
+    const now = new Date().toISOString()
+    const payload = {
+      items: [
+        {
+          id: 'f1',
+          title: '总管跟进 · 每日早报',
+          kind: 'master_auto_followup',
+          ok: true,
+          status: 'success',
+          summary: '建议把日报发到群里。',
+          detail: '建议把日报发到群里。',
+          created_at: now,
+        },
+        {
+          id: 'exec-fail',
+          title: '总管执行结果 · 每日早报',
+          kind: 'master_auto_execution',
+          ok: false,
+          status: 'failed',
+          summary: '总管执行没跑成：模型超时',
+          detail: '总管执行没跑成：模型超时，请稍后再试。',
+          created_at: now,
+          execution_of: 'f1',
+        },
+      ],
+      total: 2,
+      unread: 0,
+      seen_at: null,
+      executing: [],
+    }
+    const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+      if (String(url).includes('/chat/reports/execute') && init?.method === 'POST') {
+        return okEnvelope({ queued: true, remaining: 3 })
+      }
+      return okEnvelope(payload)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    renderInbox()
+
+    fireEvent.click(await screen.findByRole('button', { name: '值班汇报' }))
+    await screen.findByRole('dialog', { name: '值班汇报' })
+
+    fireEvent.click(screen.getByRole('button', { name: /总管执行结果 · 每日早报/ }))
+    await screen.findByText('总管执行没跑成：模型超时，请稍后再试。')
+    fireEvent.click(screen.getByRole('button', { name: /总管执行结果 · 每日早报/ }))
+
+    fireEvent.click(screen.getByRole('button', { name: /总管跟进 · 每日早报/ }))
+    await screen.findByText('上次执行没跑成：模型超时')
+    const retryButton = await screen.findByRole('button', { name: '再让总管试一次' })
+    fireEvent.click(retryButton)
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some((call) => String(call[0]).includes('/chat/reports/execute')),
+      ).toBe(true),
+    )
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

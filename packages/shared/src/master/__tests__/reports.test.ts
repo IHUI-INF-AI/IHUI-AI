@@ -6,9 +6,13 @@ import { describe, expect, it } from 'vitest'
 import {
   buildReportDigest,
   canRequestReportFollowup,
+  executionElapsedLabel,
+  executionFailureReason,
   isExecutableReport,
+  latestFailedExecutionByReportIds,
   reportKindLabel,
   reportStatusLabel,
+  showsReportDetail,
   successfullyExecutedReportIds,
   type MasterReportItem,
 } from '../index'
@@ -111,5 +115,54 @@ describe('report labels', () => {
     expect(canRequestReportFollowup(item({ kind: 'always_on' }))).toBe(true)
     expect(canRequestReportFollowup(item({ kind: 'schedule' }))).toBe(true)
     expect(canRequestReportFollowup(item({ kind: 'master_auto_execution' }))).toBe(true)
+  })
+
+  it('跟进与执行两类报告展开时展示正文，其余只留摘要', () => {
+    expect(showsReportDetail(item({ kind: 'master_auto_followup' }))).toBe(true)
+    expect(showsReportDetail(item({ kind: 'master_auto_execution' }))).toBe(true)
+    expect(showsReportDetail(item({ kind: 'always_on' }))).toBe(false)
+  })
+
+  it('按跟进报告取最近一次失败执行，并抽出人话失败原因', () => {
+    const failures = latestFailedExecutionByReportIds([
+      item({
+        id: 'fail-old',
+        kind: 'master_auto_execution',
+        ok: false,
+        execution_of: 'f1',
+        summary: '总管执行没跑成：旧错误',
+        created_at: '2026-12-17T08:00:00Z',
+      }),
+      item({
+        id: 'fail-new',
+        kind: 'master_auto_execution',
+        ok: false,
+        execution_of: 'f1',
+        summary: '总管执行没跑成：模型超时',
+        created_at: '2026-12-17T09:00:00Z',
+      }),
+      item({
+        id: 'ok-run',
+        kind: 'master_auto_execution',
+        ok: true,
+        execution_of: 'f2',
+        summary: '完成',
+        created_at: '2026-12-17T09:30:00Z',
+      }),
+      item({ id: 'fail-other', kind: 'master_auto_execution', ok: false, execution_of: null }),
+    ])
+    expect([...failures.keys()]).toEqual(['f1'])
+    expect(failures.get('f1')?.id).toBe('fail-new')
+    expect(executionFailureReason(failures.get('f1')!)).toBe('模型超时')
+    expect(executionFailureReason({ summary: '', detail: '' })).toBe('原因未记录')
+  })
+
+  it('执行中用时文案随时间变化且坏时间不报错', () => {
+    const now = new Date('2026-12-17T10:00:30Z')
+    expect(executionElapsedLabel('2026-12-17T10:00:00Z', now)).toBe('已用时 30 秒')
+    expect(executionElapsedLabel('2026-12-17T09:58:00Z', now)).toBe('已用时 2 分钟')
+    expect(executionElapsedLabel('2026-12-17T10:01:00Z', now)).toBe('已用时 0 秒')
+    expect(executionElapsedLabel(null, now)).toBe('')
+    expect(executionElapsedLabel('not-a-date', now)).toBe('')
   })
 })

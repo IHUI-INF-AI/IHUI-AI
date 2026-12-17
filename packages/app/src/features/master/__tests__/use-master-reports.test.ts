@@ -147,5 +147,35 @@ describe('useMasterReports', () => {
       report_id: 'r1',
     })
   })
+
+  it('读取当前执行中的总管建议与开始时间', async () => {
+    const request = vi.fn(async () => ({
+      success: true,
+      data: {
+        items: [
+          {
+            id: 'f1',
+            title: '总管跟进 · 每日早报',
+            kind: 'master_auto_followup',
+            ok: true,
+            status: 'success',
+            summary: '建议把日报发到群里。',
+            detail: '',
+            created_at: new Date().toISOString(),
+          },
+        ],
+        total: 1,
+        unread: 0,
+        seen_at: null,
+        executing: [{ reportId: 'f1', startedAt: '2026-12-17T09:00:00Z' }],
+      },
+    })) as unknown as MasterRequest
+    const { result } = renderHook(() => useMasterReports({ request, enabled: true }))
+    await waitFor(() =>
+      expect(result.current.executing).toEqual([
+        { reportId: 'f1', startedAt: '2026-12-17T09:00:00Z' },
+      ]),
+    )
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
