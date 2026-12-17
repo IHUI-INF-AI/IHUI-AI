@@ -846,7 +846,8 @@ def _team_multi_round_to_orchestration(data: dict[str, Any]) -> Any:
         for item in contributors
         if isinstance(item, dict)
     ]
-    aggregate = last.get("aggregate") if isinstance(last.get("aggregate"), dict) else {}
+    raw_aggregate = last.get("aggregate")
+    aggregate = raw_aggregate if isinstance(raw_aggregate, dict) else {}
     merged = str(aggregate.get("merged_text") or last.get("summary_context") or "")
     recommendation = str(aggregate.get("recommendation") or "")
     if recommendation:
