@@ -9,19 +9,21 @@ import { FONT_WEIGHTS, ICON_SIZES, rnSpacing, rnType } from '@ihui/design-tokens
 import { tokens } from '../../theme/active-tokens'
 
 /**
- * 购买/权益条目清单唯一实现(ConfirmPurchasePopUp / HandPlatePops 共用):
- * 每条「✓ + 文案」,最后一条用 brandAccent.deep 加粗高亮。
+ * 购买/权益条目清单唯一实现(ConfirmPurchasePopUp / HandPlatePops / PurchaseNoticePopUp 共用):
+ * 每条「✓ + 文案」;默认最后一条用 brandAccent.deep 加粗高亮。
  */
 export interface CheckBenefitListProps {
   items: string[]
+  /** 是否高亮最后一条(默认 true;购买须知类逐条平铺时传 false) */
+  highlightLast?: boolean
 }
 
-export function CheckBenefitList({ items }: CheckBenefitListProps) {
+export function CheckBenefitList({ items, highlightLast = true }: CheckBenefitListProps) {
   if (items.length === 0) return null
   return (
     <View style={styles.list}>
       {items.map((item, index) => {
-        const highlight = index === items.length - 1
+        const highlight = highlightLast && index === items.length - 1
         return (
           <View key={`${item}-${index}`} style={styles.row}>
             <Check size={ICON_SIZES.sm} color={tokens.success.deep} />

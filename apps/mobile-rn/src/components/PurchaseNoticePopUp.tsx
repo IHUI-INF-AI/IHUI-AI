@@ -2,12 +2,13 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { rnType, FONT_WEIGHTS, rnSpacing } from '@ihui/design-tokens'
+import { rnType, rnSpacing } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { useI18n } from '../i18n'
 import { Button } from '@ihui/ui-native'
 import BottomPops from './BottomPops'
+import { CheckBenefitList } from './common/CheckBenefitList'
 
 /**
  * PurchaseNoticePopUp 购买通知 / 赚取佣金弹窗 (mobile-rn 端)
@@ -32,10 +33,6 @@ export interface PurchaseNoticePopUpProps {
 }
 
 const SUBTITLE_FONT_SIZE = rnType.bodySm.size
-const BULLET_MARK_FONT_SIZE = rnType.title.size
-const BULLET_TEXT_FONT_SIZE = rnType.bodySm.size
-const BULLET_GAP = rnSpacing.sm
-const CHECK_MARK = '\u2713'
 const BULLET_LIST_MARGIN_TOP = rnSpacing.lg
 const SUBTITLE_MARGIN_TOP = rnSpacing.xs
 const ACTION_MARGIN_TOP = rnSpacing.xl
@@ -60,14 +57,7 @@ export function PurchaseNoticePopUp({
       <Text style={styles.subtitle}>{subtitle}</Text>
       {hasBullets ? (
         <View style={styles.bulletList}>
-          {bullets.map((line, index) => (
-            <View key={`bullet-${index.toString()}`} style={styles.bulletRow}>
-              <Text style={styles.bulletMark} allowFontScaling={false}>
-                {CHECK_MARK}
-              </Text>
-              <Text style={styles.bulletText}>{line}</Text>
-            </View>
-          ))}
+          <CheckBenefitList items={bullets} highlightLast={false} />
         </View>
       ) : null}
       <View style={styles.actionRow}>
@@ -93,26 +83,7 @@ const styles = StyleSheet.create({
   } as TextStyle,
   bulletList: {
     marginTop: BULLET_LIST_MARGIN_TOP,
-    gap: BULLET_GAP,
   } as ViewStyle,
-  bulletRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  } as ViewStyle,
-  bulletMark: {
-    width: 18,
-    fontSize: BULLET_MARK_FONT_SIZE,
-    lineHeight: BULLET_MARK_FONT_SIZE + 2,
-    color: tokens.success.deepText,
-    textAlign: 'center',
-    fontWeight: FONT_WEIGHTS.bold,
-  } as TextStyle,
-  bulletText: {
-    flex: 1,
-    fontSize: BULLET_TEXT_FONT_SIZE,
-    color: tokens.text.secondary,
-    lineHeight: BULLET_TEXT_FONT_SIZE + 6,
-  } as TextStyle,
   actionRow: {
     marginTop: ACTION_MARGIN_TOP,
     flexDirection: 'row',

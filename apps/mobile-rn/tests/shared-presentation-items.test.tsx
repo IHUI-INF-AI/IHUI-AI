@@ -54,4 +54,15 @@ describe('CheckBenefitList 共享权益清单', () => {
     rerender(<CheckBenefitList items={[]} />)
     expect(container.textContent).toBe('')
   })
+
+  it('highlightLast=false 时逐条平铺渲染(购买须知口径)', () => {
+    const { container } = render(
+      <CheckBenefitList
+        items={['虚拟商品不支持退款', '支付即视为同意协议']}
+        highlightLast={false}
+      />,
+    )
+    expect(container.textContent).toContain('虚拟商品不支持退款')
+    expect(container.textContent).toContain('支付即视为同意协议')
+  })
 })

@@ -41,6 +41,7 @@ import { modalSurface, modalScrim } from '../theme/modal-surface'
 import { useI18n } from '../i18n'
 import { Button, Checkbox, Tappable } from '@ihui/ui-native' // 共享基座:按钮/勾选/可点层
 import { PaymentMethodOption } from './common/PaymentMethodOption'
+import { DEFAULT_PAYMENT_METHODS } from './common/payment-method-defaults'
 import { CheckBenefitList } from './common/CheckBenefitList'
 import { formatYuanAmount, formatYuanCny } from '@ihui/shared/utils/format'
 export interface ConfirmPurchaseProduct {
@@ -112,9 +113,6 @@ const BUTTON_FONT_SIZE = rnType.body.size
  * 会员金色 #FFD700(任务约定可用)。权益高亮沿用 brandAccent.deep 灰蓝,
  * 更贴近原版 highlight 色 #ff5722;如改纯金可替换为 tokens.vip.gold。
  */
-const DEFAULT_PAYMENT_METHODS: ConfirmPaymentMethod[] = [
-  { id: 'wxpay', name: 'purchase.wechat', icon: '微' },
-]
 
 export function ConfirmPurchasePopUp({
   visible,

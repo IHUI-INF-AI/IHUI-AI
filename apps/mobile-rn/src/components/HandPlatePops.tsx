@@ -11,6 +11,7 @@ import { StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-na
 import BottomPops from './BottomPops'
 import { Button, Checkbox, Tappable } from '@ihui/ui-native' // 共享基座:按钮/勾选/可点层
 import { PaymentMethodOption } from './common/PaymentMethodOption'
+import { DEFAULT_PAYMENT_METHODS } from './common/payment-method-defaults'
 import { CheckBenefitList } from './common/CheckBenefitList'
 import { useI18n } from '../i18n'
 import { formatYuanAmount } from '@ihui/shared/utils/format'
@@ -79,9 +80,6 @@ export interface HandPlatePopsProps {
 }
 
 /** 默认微信支付单选(会员购买模式) */
-const DEFAULT_PAYMENT_METHODS: HandPlatePaymentMethod[] = [
-  { id: 'wxpay', name: 'purchase.wechat', icon: '微' },
-]
 
 export function HandPlatePops({
   visible,
