@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Button, Tappable } from '@ihui/ui-native'
+import { Button, Checkbox, Tappable } from '@ihui/ui-native'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import {
@@ -219,7 +219,7 @@ export default function ArticleEditScreen() {
               disabled={saving}
             >
               <Text style={styles.label}>{t('articleEdit.publishNow')}</Text>
-              <View style={[styles.radio, publish && styles.radioOn]} />
+              <Checkbox checked={publish} />
             </Tappable>
             <Button
               style={{ marginTop: rnSpacing.xl }}
@@ -276,18 +276,6 @@ function makeStyles() {
       alignItems: 'center',
       justifyContent: 'space-between',
       marginTop: rnSpacing['md-loose'],
-    },
-    radio: {
-      width: 20,
-      height: 20,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: STROKE_WIDTH.emphasis,
-      borderColor: tokens.stroke.strong,
-    },
-    radioOn: {
-      backgroundColor: tokens.brand.cta,
-      borderColor: tokens.stroke.selected,
-      color: tokens.brand.ctaForeground,
     },
     submitDisabled: { opacity: 0.5 },
     submitText: {
