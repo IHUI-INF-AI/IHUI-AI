@@ -25,7 +25,7 @@ export function createMasterBarStyles(tk: AppThemeTokens) {
     noticeStack: {
       gap: rnSpacing.sm,
       paddingTop: rnSpacing.sm,
-      paddingBottom: rnSpacing.lg,
+      paddingBottom: rnSpacing.xs,
     },
     originBar: {
       paddingHorizontal: rnSpacing.sm,
