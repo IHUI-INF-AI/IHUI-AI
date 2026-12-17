@@ -53,7 +53,6 @@ const fmtYuan = (cents: number) => formatCnyCents(cents, { digits: 2 })
 
 export default function DistributionHomePage() {
   const t = useTranslations('distribution')
-  const tc = useTranslations('common')
 
   // 2026-09-30 登录态门
   const { allow } = useAuthGate()
@@ -183,7 +182,7 @@ export default function DistributionHomePage() {
                   href="/distribution/team"
                   className="inline-flex items-center gap-1 text-body text-primary hover:underline"
                 >
-                  {tc('back')}
+                  {t('distributionTeam')}
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>

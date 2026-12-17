@@ -126,7 +126,7 @@ describe('收藏字段口径:FavoriteItem 必须等于后端真实回传键', ()
     for (const rel of [
       // 2026-10-28 跨端重复屏合并:RN 侧收藏取数只剩这一份模型
       // (Favorites 路由复用 useFavoriteScreenModel;见 scripts/tests/cross-end-collection-screen-merge.test.mjs)
-      'apps/mobile-rn/src/screens/FavoriteScreen.tsx',
+      'apps/mobile-rn/src/screens/useFavoriteScreenModel.ts',
       'apps/extension/entrypoints/sidepanel/pages/FavoritesPage.tsx',
     ]) {
       expect(read(rel)).toMatch(/resourceType/)

@@ -715,3 +715,50 @@ describe('分享落地页合并与邀请/会话分享链路', () => {
     expect(mapRow?.rn).toBe('apps/mobile-rn/src/screens/ChatShareScreen.tsx')
   })
 })
+
+describe('页面冗余、失效引导与旧开始页残留清理守卫', () => {
+  const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+  const read = (rel: string) => readFileSync(join(repoRoot, rel), 'utf8')
+
+  it('分销中心邀请统计卡片去团队页使用「分销团队」文案，不再误写成返回', () => {
+    const page = read('apps/web/app/(main)/distribution/PageClient.tsx')
+    expect(page).toContain("/distribution/team")
+    expect(page).toContain("{t('distributionTeam')}")
+    expect(page).not.toContain("{tc('back')}")
+  })
+
+  it('五个无消费者的重复 *-shared.tsx 死文件已从页面目录物理删除', () => {
+    for (const rel of [
+      'apps/web/app/(main)/admin/gen-ui/ai/gen-ui-ai-shared.tsx',
+      'apps/web/app/(main)/admin/model-pricing-console/pricing-console-shared.tsx',
+      'apps/web/app/(main)/edu/edu-management/history/history-shared.tsx',
+      'apps/web/app/(main)/feature-center/documents/documents-shared.tsx',
+      'apps/web/app/(main)/tools/exchange-rates/exchange-rates-shared.tsx',
+    ]) {
+      expect(existsSync(join(repoRoot, rel)), rel).toBe(false)
+    }
+  })
+
+  it('/all 空态与说明引导到现行 /master，不再指向已删除的 /start', () => {
+    const page = read('apps/web/app/(main)/all/page.tsx')
+    expect(page).not.toContain('/start')
+    expect(page).toContain('href="/master"')
+    expect(page).toContain('AI 总管')
+  })
+
+  it('旧 /start 开始页整条无人引用的组件/配置/模型与测试残留不得回潮', () => {
+    for (const rel of [
+      'apps/web/app/(main)/start',
+      'apps/web/app/(main)/start/StartClient.tsx',
+      'apps/web/src/components/start',
+      'apps/web/src/config/start-services.ts',
+      'apps/web/src/config/__tests__/start-services.test.ts',
+      'apps/web/src/lib/pool-auto-model.ts',
+      'apps/web/e2e/start-cards-autosend.spec.ts',
+    ]) {
+      expect(existsSync(join(repoRoot, rel)), rel).toBe(false)
+    }
+    const playwright = read('apps/web/playwright.config.ts')
+    expect(playwright).not.toContain('start-cards-autosend')
+  })
+})
