@@ -122,9 +122,11 @@ function isSurfaceSpread(text) {
 /**
  * 判一个 Screen 源码里 PageShell/PageFrame 正文顶层透明包装容器自带水平留白的位置。
  * @param {string} source TSX 源码
+ * @param {{ resolveSource?: (specifier: string) => string | null }} [options]
+ *   可选:resolveSource 按 import 的相对说明符(specifier)回源码正文(2026-12-17 起用来穿透独立样式模块)。
  * @returns {{line:number, tag:string, detail:string}[]}
  */
-export function pageFrameWrapperSpacingViolations(source) {
+export function pageFrameWrapperSpacingViolations(source, options = {}) {
   if (!ts) throw new Error('typescript 不可用,无法解析 TSX AST')
   if (typeof source !== 'string' || source.length === 0) return []
   if (!/<PageShell\b|<PageFrame\b/.test(source)) return []
@@ -132,45 +134,110 @@ export function pageFrameWrapperSpacingViolations(source) {
   const sf = ts.createSourceFile('Screen.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   const lines = source.split(/\r?\n/)
   const lineOf = (pos) => sf.getLineAndCharacterOfPosition(pos).line + 1
-  const lineHasExempt = (pos) => EXEMPT_MARK.test(lines[lineOf(pos) - 1] || '')
 
-  /** 样式表:样式名 → { props: Map<属性名,{text,line}>, surface:boolean } */
+  /** 样式表:样式名 → { props: Map<属性名,{text,line,exempt}>, surface:boolean } */
   const styles = new Map()
-  const collectStyleSheet = (node) => {
-    if (ts.isCallExpression(node) && /StyleSheet\.create$/.test(node.expression.getText(sf))) {
-      // 兼容 `StyleSheet.create({...} satisfies Record<string, ViewStyle>)` / `as const` 与括号包裹
-      const arg = unwrapExpression(node.arguments[0])
-      if (arg && ts.isObjectLiteralExpression(arg)) {
-        for (const p of arg.properties) {
-          if (!ts.isPropertyAssignment(p)) continue
-          const nm = propName(p.name)
-          if (!nm) continue
-          const init = unwrapExpression(p.initializer)
-          const set = { props: new Map(), surface: false }
-          if (ts.isObjectLiteralExpression(init)) {
-            for (const q of init.properties) {
-              if (ts.isPropertyAssignment(q)) {
-                const qn = propName(q.name)
-                if (!qn) continue
-                const text = q.initializer.getText(sf)
-                if (SURFACE_PROPS.has(qn)) {
-                  if (qn === 'backgroundColor' && isTransparentColor(text)) continue
-                  if ((qn === 'borderWidth' || qn === 'borderRadius') && isZeroValue(text, qn)) continue
+  const collectStyleSheet = (rootSf, target, lineOfFn, srcLines, overwrite) => {
+    const visit = (node) => {
+      if (ts.isCallExpression(node) && /StyleSheet\.create$/.test(node.expression.getText(rootSf))) {
+        // 兼容 `StyleSheet.create({...} satisfies Record<string, ViewStyle>)` / `as const` 与括号包裹
+        const arg = unwrapExpression(node.arguments[0])
+        if (arg && ts.isObjectLiteralExpression(arg)) {
+          for (const p of arg.properties) {
+            if (!ts.isPropertyAssignment(p)) continue
+            const nm = propName(p.name)
+            if (!nm) continue
+            if (!overwrite && target.has(nm)) continue
+            const init = unwrapExpression(p.initializer)
+            const set = { props: new Map(), surface: false }
+            if (ts.isObjectLiteralExpression(init)) {
+              for (const q of init.properties) {
+                if (ts.isPropertyAssignment(q)) {
+                  const qn = propName(q.name)
+                  if (!qn) continue
+                  const text = q.initializer.getText(rootSf)
+                  if (SURFACE_PROPS.has(qn)) {
+                    if (qn === 'backgroundColor' && isTransparentColor(text)) continue
+                    if ((qn === 'borderWidth' || qn === 'borderRadius') && isZeroValue(text, qn)) continue
+                    set.surface = true
+                  }
+                  const ln = lineOfFn(q.getStart(rootSf))
+                  set.props.set(qn, { text, line: ln, exempt: EXEMPT_MARK.test(srcLines[ln - 1] || '') })
+                } else if (ts.isSpreadAssignment(q) && isSurfaceSpread(q.expression.getText(rootSf))) {
                   set.surface = true
                 }
-                set.props.set(qn, { text, line: lineOf(q.getStart(sf)) })
-              } else if (ts.isSpreadAssignment(q) && isSurfaceSpread(q.expression.getText(sf))) {
-                set.surface = true
               }
             }
+            target.set(nm, set)
           }
-          styles.set(nm, set)
+        }
+      }
+      ts.forEachChild(node, visit)
+    }
+    visit(rootSf)
+  }
+  collectStyleSheet(sf, styles, lineOf, lines, true)
+
+  // 2026-12-17 补漏:页面把样式抽进独立模块(`*-styles.ts` 的 createXxxStyles)、(styles.field
+  // 引用不在本文件)时,原判据只看本文件 StyleSheet.create ⇒ 导入样式全成盲区。实测漏网:
+  // master 系列 7 屏自带 12dp 叠在骨架 16dp 上成 28dp、快捷笔记 4 处 12dp 同类叠层。
+  // 现在只追踪本文件 `styles` 变量初始化式里真正调用到的那个导入绑定(如
+  // `const styles = useMemo(() => createXxxStyles(tk, cs), [...])` → createXxxStyles 的说明符),
+  // 让调用方给该模块源码(resolveSource);同页导入的无关样式模块(如只要一个调色板常量)
+  // 不并进来,避免同名键(`scroll`/`header` 等)互相冒充造成误报。同名以本文件为准。
+  if (typeof options.resolveSource === 'function') {
+    const importBindings = new Map()
+    for (const st of sf.statements) {
+      if (!ts.isImportDeclaration(st)) continue
+      const specNode = st.moduleSpecifier
+      if (!specNode || !ts.isStringLiteral(specNode)) continue
+      const spec = specNode.text
+      if (!spec.startsWith('.')) continue
+      const clause = st.importClause
+      if (!clause) continue
+      if (clause.name) importBindings.set(clause.name.text, spec)
+      const nb = clause.namedBindings
+      if (nb && ts.isNamespaceImport(nb)) importBindings.set(nb.name.text, spec)
+      else if (nb && ts.isNamedImports(nb)) {
+        for (const el of nb.elements) importBindings.set(el.name.text, spec)
+      }
+    }
+    const styleSpecs = new Set()
+    if (importBindings.has('styles')) styleSpecs.add(importBindings.get('styles'))
+    for (const st of sf.statements) {
+      if (!ts.isVariableStatement(st)) continue
+      for (const decl of st.declarationList.declarations) {
+        if (!ts.isIdentifier(decl.name) || decl.name.text !== 'styles' || !decl.initializer) continue
+        const stack = [decl.initializer]
+        let guard = 0
+        while (stack.length > 0 && guard++ < 20000) {
+          const n = stack.pop()
+          if (ts.isIdentifier(n)) {
+            const spec = importBindings.get(n.text)
+            if (spec) styleSpecs.add(spec)
+            continue
+          }
+          // 注意用块体 { stack.push(c) }:forEachChild 把回调返回的真值当"短路",箭头表达式返回的数字会截断遍历
+          ts.forEachChild(n, (c) => {
+            stack.push(c)
+          })
         }
       }
     }
-    ts.forEachChild(node, collectStyleSheet)
+    for (const spec of styleSpecs) {
+      let modSrc = null
+      try {
+        modSrc = options.resolveSource(spec)
+      } catch {
+        modSrc = null
+      }
+      if (typeof modSrc !== 'string' || modSrc.length === 0) continue
+      const msf = ts.createSourceFile(spec.replace(/[\\/]/g, '_') + '.tsx', modSrc, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+      const mlines = modSrc.split(/\r?\n/)
+      const mlineOf = (pos) => msf.getLineAndCharacterOfPosition(pos).line + 1
+      collectStyleSheet(msf, styles, mlineOf, mlines, false)
+    }
   }
-  collectStyleSheet(sf)
 
   /** 文件内局部渲染函数/JSX 变量表:`const renderX = () => <View/>`、`function renderX(){}`、`const x = <View/>`。
    *  页面把区块抽成 renderX() 或 {x} 再挂进 PageShell 时,仍要沿真实渲染结果往下一层层判。 */
@@ -258,7 +325,7 @@ export function pageFrameWrapperSpacingViolations(source) {
         if ((qn === 'flexDirection' && /row/.test(info.text))) row = true
         if (!WRAPPER_HORIZONTAL_PROPS.includes(qn)) continue
         if (isZeroValue(info.text, qn)) continue
-        props.push({ prop: qn, text: info.text, styleName: nm, line: info.line, exempt: EXEMPT_MARK.test(lines[info.line - 1] || '') })
+        props.push({ prop: qn, text: info.text, styleName: nm, line: info.line, exempt: info.exempt === true })
       }
     }
     const walk = (e) => {

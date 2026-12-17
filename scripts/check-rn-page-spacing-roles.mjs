@@ -65,8 +65,8 @@
  * 应急:HUSKY_SKIP_RN_PAGE_SPACING_ROLES=1(判据误报时用,须在提交信息写定向说明)。
  */
 import { execFileSync } from 'node:child_process'
-import { readFileSync, readdirSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { pageFrameWrapperSpacingViolations } from './lib/rn-page-wrapper-spacing.mjs'
 import {
@@ -155,6 +155,31 @@ function ensureStaged(paths) {
     }
   }
   for (const p of missing) if (!stagedBlob.has(p)) stagedBlob.set(p, null)
+}
+
+/** R11 穿透独立样式模块(2026-12-17):Screen 里 `styles.x` 定义在 `*-styles.ts` 等相对导入
+ *  模块时,按 import 说明符找同目录/子目录候选(与 Metro 解析同序: .tsx/.ts/index),返回该模块正文。
+ *  只对带 style 字样的说明符调用(独立样式模块命名约定),避免把普通组件导入也读一遍拖慢 pre-commit。 */
+function resolveLocalStyleModule(fromRel, spec) {
+  if (!/style/i.test(spec)) return null
+  const base = join(ROOT, dirname(fromRel), spec)
+  const candidates = [`${base}.tsx`, `${base}.ts`, join(base, 'index.tsx'), join(base, 'index.ts')]
+    .map((abs) => relative(ROOT, abs).replaceAll('\\', '/'))
+    .filter((r2) => !r2.startsWith('..') && existsSync(join(ROOT, r2)))
+  if (candidates.length === 0) return null
+  if (STAGED) {
+    ensureStaged(candidates)
+    for (const c of candidates) {
+      const s = stagedBlob.get(c)
+      if (s) return s
+    }
+    return null
+  }
+  try {
+    return readFileSync(join(ROOT, candidates[0]), 'utf8')
+  } catch {
+    return null
+  }
 }
 
 function readFace(relPath) {
@@ -825,6 +850,30 @@ function runSelfTest() {
       ).length === 1,
     ],
     [
+      'R11 导入样式模块(createXxxStyles)里的水平留白同样判红',
+      pageFrameWrapperSpacingViolations(
+        "<PageShell><View style={styles.hero} /></PageShell>\nimport { createXStyles } from './x-styles'\nconst styles = useMemo(() => createXStyles(tk), [tk])",
+        {
+          resolveSource: (spec) =>
+            spec === './x-styles'
+              ? 'export const createXStyles = (tk) => StyleSheet.create({ hero: { paddingHorizontal: rnSpacing.md } })'
+              : null,
+        },
+      ).length === 1,
+    ],
+    [
+      'R11 同页导入的无关样式模块同名键不冒充(不误报)',
+      pageFrameWrapperSpacingViolations(
+        "<PageShell><ScrollView style={styles.scroll} /></PageShell>\nimport { STUDENT_PALETTE } from './student-styles'\nimport { createXStyles } from './x-styles'\nconst styles = createXStyles()",
+        {
+          resolveSource: (spec) =>
+            spec === './x-styles'
+              ? 'export const createXStyles = () => StyleSheet.create({ scroll: { paddingVertical: rnSpacing.md } })'
+              : "export const STUDENT_PALETTE = {}\nexport const createStudentStyles = () => StyleSheet.create({ scroll: { padding: rnSpacing.md } })",
+        },
+      ).length === 0,
+    ],
+    [
       'R11 主滚动体 contentContainerStyle 单边 paddingLeft 判红',
       pageFrameWrapperSpacingViolations(
         '<PageShell><ScrollView contentContainerStyle={styles.sc} /></PageShell>\nconst s=StyleSheet.create({ sc: { paddingLeft: rnSpacing.sm } })',
@@ -1150,7 +1199,9 @@ for (const rel of screenFiles) {
     // R11(2026-12-16 第十三轮):结构判据 —— PageFrame 正文顶层透明包装容器(沿竖向流穿过
     // Fragment/条件/map/局部 renderX/FlatList 渲染项/className)禁再自写水平留白;不认样式名,
     // 单行样式块、内联对象、NativeWind className 全判。详见 scripts/lib/rn-page-wrapper-spacing.mjs。
-    const wrapperHits = pageFrameWrapperSpacingViolations(src)
+    const wrapperHits = pageFrameWrapperSpacingViolations(src, {
+      resolveSource: (spec) => resolveLocalStyleModule(rel, spec),
+    })
     for (const hit of wrapperHits) {
       r11Count++
       if (r11Count <= R3_LIMIT) {

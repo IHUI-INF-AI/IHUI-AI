@@ -52,7 +52,8 @@ export function createChatWorkbenchStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
       flexShrink: 0,
     },
-    /** 头部轻按钮(2026-12-17 顶栏纯图标:36×36 方形盒 + 24dp 图标) */
+    /** 头部轻按钮(新建会话) */
+    // 2026-12-17 顶栏纯图标按钮:36×36 方形盒(regular 高度)+ 24dp 图标,去文字后仍保持 36 命中区
     headBtn: {
       width: rnControlHeight.regular,
       height: rnControlHeight.regular,
@@ -61,7 +62,7 @@ export function createChatWorkbenchStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     /** 会话栏容器(web railClass ⇒ 移动端整屏主体) */
-    rail: { flex: 1, paddingHorizontal: rnSpacing.sm },
+    rail: { flex: 1 },
     searchBox: { paddingBottom: rnSpacing.sm },
     list: { gap: rnSpacing.xs },
     /** 栏标题(web sticky 分组头在移动端只留一枚标签,不做 sticky) */

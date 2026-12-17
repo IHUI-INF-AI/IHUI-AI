@@ -34,7 +34,8 @@ export function createTopicDetailStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.md,
-      padding: rnSpacing.md,
+      // 水平留白由 PageFrame 骨架(固定顶部区 gut=pagePadX)统一给(2026-12-17),这里只留垂直呼吸。
+      paddingVertical: rnSpacing.md,
     },
     headerInfo: { flex: 1, gap: rnSpacing.xs },
     topicName: {

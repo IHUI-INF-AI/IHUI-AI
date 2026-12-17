@@ -2,7 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 /**
  * PageFrame 正文透明包装零水平留白回归锁(2026-12-16 第十三轮,李总「那得根治啊,不能再犯」)。
  *
@@ -62,16 +61,22 @@ describe('PageFrame 正文透明包装零水平留白(R11 结构判据)', () => 
   })
 
   it('padding 简写与 marginHorizontal 同判,0 与 margin auto 放行;连 pagePadX 也不许在包装上再给一份', () => {
-    expect(v(`<PageShell><View style={styles.box}/></PageShell>
-      const styles = StyleSheet.create({ box: { padding: rnSpacing.lg } })`)).toHaveLength(1)
-    expect(v(`<PageShell><View style={styles.box}/></PageShell>
-      const styles = StyleSheet.create({ box: { marginHorizontal: rnSpacing.md } })`)).toHaveLength(1)
-    expect(v(`<PageShell><View style={styles.a}/><View style={styles.b}/><View style={styles.cpage}/></PageShell>
+    expect(
+      v(`<PageShell><View style={styles.box}/></PageShell>
+      const styles = StyleSheet.create({ box: { padding: rnSpacing.lg } })`),
+    ).toHaveLength(1)
+    expect(
+      v(`<PageShell><View style={styles.box}/></PageShell>
+      const styles = StyleSheet.create({ box: { marginHorizontal: rnSpacing.md } })`),
+    ).toHaveLength(1)
+    expect(
+      v(`<PageShell><View style={styles.a}/><View style={styles.b}/><View style={styles.cpage}/></PageShell>
       const styles = StyleSheet.create({
         a: { paddingHorizontal: 0 },
         b: { marginHorizontal: 'auto' },
         cpage: { paddingHorizontal: rnSpacingFor.pagePadX },
-      })`)).toHaveLength(1)
+      })`),
+    ).toHaveLength(1)
   })
 
   it('有面色块(backgroundColor / cardSurface / cardSurfaceRaised)是合法边界,不判且不往下钻', () => {
@@ -81,10 +86,14 @@ describe('PageFrame 正文透明包装零水平留白(R11 结构判据)', () => 
         inner: { paddingHorizontal: rnSpacing.lg },
       })`
     expect(v(bg)).toHaveLength(0)
-    expect(v(`<PageShell><View style={styles.card}/></PageShell>
-      const styles = StyleSheet.create({ card: { ...cardSurface(tk), paddingHorizontal: rnSpacing.md } })`)).toHaveLength(0)
-    expect(v(`<PageShell><View style={styles.card}/></PageShell>
-      const styles = StyleSheet.create({ card: { ...cardSurfaceRaised(tokens, 'subtle'), paddingHorizontal: rnSpacing.md } })`)).toHaveLength(0)
+    expect(
+      v(`<PageShell><View style={styles.card}/></PageShell>
+      const styles = StyleSheet.create({ card: { ...cardSurface(tk), paddingHorizontal: rnSpacing.md } })`),
+    ).toHaveLength(0)
+    expect(
+      v(`<PageShell><View style={styles.card}/></PageShell>
+      const styles = StyleSheet.create({ card: { ...cardSurfaceRaised(tokens, 'subtle'), paddingHorizontal: rnSpacing.md } })`),
+    ).toHaveLength(0)
   })
 
   it('横向行只判自己不钻子项,子卡片自己的内距不算叠层', () => {
@@ -196,5 +205,27 @@ describe('PageFrame 正文透明包装零水平留白(R11 结构判据)', () => 
     const standalone = `export function Screen() { return <View style={styles.box}><Text>x</Text></View> }
       const styles = StyleSheet.create({ box: { paddingHorizontal: rnSpacing.md } })`
     expect(v(standalone)).toHaveLength(0)
+  })
+
+  it('独立样式模块(*-styles.ts 的 createXxxStyles)里的水平留白同样判红,同页无关样式模块同名键不冒充', () => {
+    const screen = `<PageShell><View style={styles.hero}/></PageShell>
+      import { createXStyles } from './x-styles'
+      import { PALETTE } from './palette-styles'
+      const styles = useMemo(() => createXStyles(tk), [tk])
+    `
+    const hit = pageFrameWrapperSpacingViolations(screen, {
+      resolveSource: (spec: string) =>
+        spec === './x-styles'
+          ? 'export const createXStyles = () => StyleSheet.create({ hero: { paddingHorizontal: rnSpacing.md } })'
+          : 'export const PALETTE = {}\nexport const createPaletteStyles = () => StyleSheet.create({ hero: { paddingHorizontal: rnSpacing.lg } })',
+    })
+    expect(hit).toHaveLength(1)
+    const clean = pageFrameWrapperSpacingViolations(screen, {
+      resolveSource: (spec: string) =>
+        spec === './x-styles'
+          ? 'export const createXStyles = () => StyleSheet.create({ hero: { paddingVertical: rnSpacing.md } })'
+          : 'export const PALETTE = {}\nexport const createPaletteStyles = () => StyleSheet.create({ hero: { paddingHorizontal: rnSpacing.lg } })',
+    })
+    expect(clean).toHaveLength(0)
   })
 })
