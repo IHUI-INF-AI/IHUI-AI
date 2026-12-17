@@ -20,6 +20,7 @@ from app.services.agent_loop_v2 import (
     ToolCall,
     ToolDefinition,
     _has_protocol_residue,
+    _is_ambiguous_reference_goal,
     _strip_protocol_residue,
 )
 
@@ -251,7 +252,7 @@ def test_noninteractive_tool_round_budget_forces_final_answer(monkeypatch) -> No
         max_iterations=10,
         interactive_user=False,
     )
-    result = asyncio.run(loop.run([{"role": "user", "content": "把那个文件改一下"}]))
+    result = asyncio.run(loop.run([{"role": "user", "content": "列出 src 目录下的文件"}]))
 
     assert result.success is True
     assert result.stop_reason == "completed"
@@ -291,7 +292,7 @@ def test_noninteractive_budget_fallback_appends_clarification(monkeypatch) -> No
         executor=_list_executor,
     )
     loop = AgentLoopV2(_mock_llm, tools=[tool], max_iterations=5, interactive_user=False)
-    result = asyncio.run(loop.run([{"role": "user", "content": "把那个文件改一下"}]))
+    result = asyncio.run(loop.run([{"role": "user", "content": "列出 src 目录下的文件"}]))
 
     assert result.success is True
     assert result.stop_reason == "completed"
@@ -320,4 +321,13 @@ def test_strip_closing_only_dsml_residue() -> None:
     raw = "</｜｜DSML｜｜ invoke>\n</｜｜DSML｜｜ calls>"
     assert _has_protocol_residue(raw) is True
     assert _strip_protocol_residue(raw) == ""
+
+
+def test_ambiguous_reference_goal_detector() -> None:
+    """2026-12-17:纯指代不明且无具体文件名/路径 ⇒ 非交互前置澄清触发。"""
+    assert _is_ambiguous_reference_goal("把那个文件改一下") is True
+    assert _is_ambiguous_reference_goal("把这个目录整理一下") is True
+    assert _is_ambiguous_reference_goal("把 README.md 里的旧名字改一下") is False
+    assert _is_ambiguous_reference_goal("把那个文件 src/app.py 改一下") is False
+    assert _is_ambiguous_reference_goal("搜索项目里的 TODO 注释") is False
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

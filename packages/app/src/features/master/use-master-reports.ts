@@ -13,6 +13,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { MasterReportItem, MasterReportsPayload } from '@ihui/shared/master'
 import type { MasterRequest } from './master-chat-types'
 
+export interface MasterReportExecuteResult {
+  ok: boolean
+  message: string
+}
+
 export interface MasterReportsState {
   items: MasterReportItem[]
   total: number
@@ -20,9 +25,11 @@ export interface MasterReportsState {
   loading: boolean
   refreshing: boolean
   marking: boolean
+  executingId: string | null
   errorText: string
   refresh: () => void
   markAllRead: () => Promise<boolean>
+  executeReport: (reportId: string) => Promise<MasterReportExecuteResult>
 }
 
 export interface UseMasterReportsOptions {
@@ -44,6 +51,7 @@ export function useMasterReports({
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [marking, setMarking] = useState(false)
+  const [executingId, setExecutingId] = useState<string | null>(null)
   const [errorText, setErrorText] = useState('')
   const aliveRef = useRef(true)
   const enabledRef = useRef(enabled)
@@ -126,6 +134,47 @@ export function useMasterReports({
     }
   }, [load, marking])
 
+  const executeReport = useCallback(
+    async (reportId: string): Promise<MasterReportExecuteResult> => {
+      const req = requestRef.current
+      if (!req || executingId) return { ok: false, message: '总管手头还有一条在排队，稍等一下' }
+      setExecutingId(reportId)
+      try {
+        const res = await req<{ queued?: boolean; reason?: string; remaining?: number }>(
+          '/api/master/chat/reports/execute',
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ report_id: reportId }),
+          },
+        )
+        if (!res.success) {
+          return { ok: false, message: res.message || '没交给总管执行，稍后再试一次' }
+        }
+        await load()
+        const remaining = Number.isFinite(Number(res.data?.remaining))
+          ? Math.max(0, Number(res.data?.remaining))
+          : 0
+        if (res.data?.queued === false && res.data?.reason === 'running') {
+          return { ok: true, message: '总管正在执行这条建议，完成后结果会出现在值班汇报里' }
+        }
+        return {
+          ok: true,
+          message: `已交给总管执行，完成后结果会出现在值班汇报里（今天还能执行 ${remaining} 次）`,
+        }
+      } catch (err) {
+        return {
+          ok: false,
+          message:
+            err instanceof Error && err.message ? err.message : '没交给总管执行，稍后再试一次',
+        }
+      } finally {
+        if (aliveRef.current) setExecutingId(null)
+      }
+    },
+    [executingId, load],
+  )
+
   return {
     items,
     total,
@@ -133,9 +182,11 @@ export function useMasterReports({
     loading,
     refreshing,
     marking,
+    executingId,
     errorText,
     refresh,
     markAllRead,
+    executeReport,
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

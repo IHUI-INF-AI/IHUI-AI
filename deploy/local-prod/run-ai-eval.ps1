@@ -61,6 +61,12 @@ $env:SCHEDULE_ENABLED = 'false'
 $env:CHECKIN_SCHEDULER_ENABLED = 'false'
 $env:DB_SYNC_SCHEDULER_ENABLED = 'false'
 $env:IHUI_EVAL_PORT = "$Port"
+# 2026-12-17(P0-1 评测影子沙箱):via-agent 产品分评测要覆盖写盘/执行类用例而不碰仓库 ——
+# 影子工作区由 golden runner 每用例清空重建;只有评测实例开这个开关,生产(8803)不开。
+$env:AGENT_EVAL_SHADOW = '1'
+if (-not $env:AGENT_EVAL_SHADOW_WORKSPACE) {
+  $env:AGENT_EVAL_SHADOW_WORKSPACE = Join-Path $Root '.ihui-agent\state\fc-eval-workspace'
+}
 
 $args = @(
   '-m', 'uvicorn', 'app.main:app',

@@ -157,5 +157,42 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
     expect(onClose).toHaveBeenCalled()
     expect(onOpenHistory).toHaveBeenCalledTimes(1)
   })
+
+  it('总管跟进建议可展开看全文并一键交给总管执行', async () => {
+    const now = new Date().toISOString()
+    const onExecute = vi.fn(async () => ({
+      ok: true,
+      message: '已交给总管执行，完成后结果会出现在值班汇报里（今天还能执行 4 次）',
+    }))
+    render(
+      <MasterReportsSheet
+        open
+        onClose={() => {}}
+        styles={styles}
+        tk={tk}
+        items={[
+          {
+            id: 'f1',
+            title: '总管跟进 · 全队研讨 · 内容组',
+            kind: 'master_auto_followup',
+            ok: true,
+            status: 'success',
+            summary: '建议先让内容组出 3 个选题，再交接给设计组。',
+            detail: '建议先让内容组出 3 个选题，再交接给设计组，并把结果写进交付物。',
+            created_at: now,
+          },
+        ]}
+        unread={1}
+        onExecute={onExecute}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: '总管跟进 · 全队研讨 · 内容组' }))
+    await screen.findByText('建议先让内容组出 3 个选题，再交接给设计组，并把结果写进交付物。')
+    fireEvent.click(
+      screen.getByRole('button', { name: '交给总管执行：总管跟进 · 全队研讨 · 内容组' }),
+    )
+    await waitFor(() => expect(onExecute).toHaveBeenCalledWith('f1'))
+    await screen.findByText('已交给总管执行，完成后结果会出现在值班汇报里（今天还能执行 4 次）')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

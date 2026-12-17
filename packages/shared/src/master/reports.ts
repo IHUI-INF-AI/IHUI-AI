@@ -127,7 +127,13 @@ export function reportKindLabel(kind: string): string {
   if (kind === 'automation') return '自动化'
   if (kind === 'team_discussion') return '协作团队'
   if (kind === 'master_auto_followup') return '总管跟进'
+  if (kind === 'master_auto_execution') return '总管执行'
   return '值班回报'
+}
+
+/** 只有总管自动生成的「总管跟进」建议可以一键交给总管带工具执行。 */
+export function isExecutableReport(item: Pick<MasterReportItem, 'kind'>): boolean {
+  return item.kind === 'master_auto_followup'
 }
 
 export function reportStatusLabel(ok: boolean): string {

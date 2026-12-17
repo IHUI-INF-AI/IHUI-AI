@@ -130,6 +130,7 @@ from app.routers.checkpoint_rewind import router as checkpoint_rewind_router
 from app.routers.cloud_runs import router as cloud_runs_router
 from app.routers.computer_use import router as computer_use_router
 from app.routers.context_compaction import router as context_compaction_router
+from app.routers.decision_discipline import router as decision_discipline_router
 
 # 教育食堂采购小票 AI 三轮核对(抽取/交叉核对/仲裁,2026-09-19 立)
 from app.routers.edu_canteen_receipt import router as edu_canteen_receipt_router
@@ -1590,6 +1591,7 @@ def create_app() -> FastAPI:
     app.include_router(ai_code_attribution_router, prefix="/api", tags=["ai-code-attribution"])
     app.include_router(computer_use_router, prefix="/api", tags=["computer-use"])
     app.include_router(context_compaction_router, prefix="/api", tags=["context-compaction"])
+    app.include_router(decision_discipline_router, prefix="/api", tags=["decision-discipline"])
 
     # 2026-09-07 立:Best-of-N 同任务多副本自动择优(遵循统一工程规范)
     from app.routers import best_of_n as best_of_n_router
@@ -1715,6 +1717,7 @@ def create_app() -> FastAPI:
     # 导致 ihui_compaction_* 指标在 /metrics 完全缺失(连 HELP 都没有)。
     # 此处启动期顶层注册,保证指标对象始终存在(无事件时诚实显示 0 / 无序列)。
     from app.services import compaction_metrics  # noqa: F401  - 仅用于注册 Prometheus 指标
+    from app.services import decision_discipline_metrics  # noqa: F401  - P2-9 指标注册
 
     Instrumentator(
         should_group_status_codes=True,

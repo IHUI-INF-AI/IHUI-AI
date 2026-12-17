@@ -15,6 +15,7 @@ import { CheckCheck, ChevronDown, ChevronRight, Inbox, RefreshCw, X } from 'luci
 import {
   REPORT_INBOX_TITLE,
   buildReportDigest,
+  isExecutableReport,
   reportKindLabel,
   reportStatusLabel,
   type MasterReportItem,
@@ -37,9 +38,11 @@ export function MasterReportsSheet({
   loading = false,
   refreshing = false,
   marking = false,
+  executingId = null,
   errorText = '',
   onRefresh,
   onMarkAllRead,
+  onExecute,
   onOpenHistory,
   titleLabel = REPORT_INBOX_TITLE,
 }: {
@@ -52,15 +55,25 @@ export function MasterReportsSheet({
   loading?: boolean
   refreshing?: boolean
   marking?: boolean
+  executingId?: string | null
   errorText?: string
   onRefresh?: () => void
   onMarkAllRead?: () => Promise<boolean>
+  onExecute?: (reportId: string) => Promise<{ ok: boolean; message: string }>
   onOpenHistory?: () => void
   titleLabel?: string
 }) {
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
+  const [executeNotice, setExecuteNotice] = useState<{ ok: boolean; text: string } | null>(null)
   const digest = useMemo(() => buildReportDigest(items, new Date()), [items])
   if (!open) return null
+
+  const handleExecute = async (item: MasterReportItem) => {
+    if (!onExecute || executingId) return
+    setExecuteNotice(null)
+    const result = await onExecute(item.id)
+    setExecuteNotice({ ok: result.ok, text: result.message })
+  }
 
   const hasItems = digest.total > 0
   const openHistory = () => {
@@ -117,6 +130,16 @@ export function MasterReportsSheet({
         </View>
 
         {errorText ? <Text style={styles.reportBodyHint}>{`读取失败：${errorText}`}</Text> : null}
+        {executeNotice ? (
+          <Text
+            style={[
+              styles.reportExecuteNotice,
+              executeNotice.ok ? styles.reportExecuteNoticeOk : styles.reportExecuteNoticeFail,
+            ]}
+          >
+            {executeNotice.text}
+          </Text>
+        ) : null}
         {!errorText && loading && !hasItems ? (
           <Text style={styles.reportBodyHint}>正在读取…</Text>
         ) : null}
@@ -197,6 +220,24 @@ export function MasterReportsSheet({
                               </Text>
                             </View>
                             <Text style={styles.reportItemSummary}>{item.summary}</Text>
+                            {isExecutableReport(item) && item.detail ? (
+                              <Text style={styles.reportItemSummary}>{item.detail}</Text>
+                            ) : null}
+                            {isExecutableReport(item) && onExecute ? (
+                              <Button
+                                variant="outline"
+                                size="mini"
+                                style={
+                                  executingId !== null ? styles.reportActionDisabled : undefined
+                                }
+                                onPress={() => void handleExecute(item)}
+                                disabled={executingId !== null}
+                                accessibilityRole="button"
+                                accessibilityLabel={`交给总管执行：${item.title}`}
+                              >
+                                {executingId === item.id ? '正在交给总管…' : '交给总管执行'}
+                              </Button>
+                            ) : null}
                           </View>
                         ))}
                       </View>

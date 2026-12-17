@@ -2780,6 +2780,16 @@ class AgentExecuteRequest(BaseModel):
             "与发起时刻,停手等人回来时可按 #84 续期闸补差额;省略 = 非耐久任务"
         ),
     )
+    # 2026-12-17(P0-1 评测影子沙箱):只在评测实例(env AGENT_EVAL_SHADOW=1)可用 ——
+    # 工作区切到影子目录 + 真副作用工具走模拟回执,让 via-agent 产品分能覆盖写盘/
+    # 执行类用例而不产生任何副作用。生产实例未设该 env ⇒ 带 eval_shadow=true 一律 400。
+    eval_shadow: bool = Field(
+        default=False,
+        description=(
+            "评测影子沙箱:仅评测实例(AGENT_EVAL_SHADOW=1)可用;工作区切到影子目录,"
+            "生图/记忆/定时/终端等副作用工具回模拟成功回执"
+        ),
+    )
 
 
 def _resolved_permission_mode(raw: str | None) -> str | None:
@@ -3273,6 +3283,25 @@ async def execute_agent(
         record_ownership(req.session_id, current_user)
         owned.append(req.session_id)
 
+    # 2026-12-17(P0-1 评测影子沙箱):进程级开关未开 ⇒ 请求级 eval_shadow 一律 400,
+    # 绝不放行;开启时工作区根在 _new_v2_loop / loop.run 的 await 链内切到影子目录。
+    _shadow_ws = ""
+    if req.eval_shadow:
+        from ..core import eval_shadow as _eval_shadow_mod
+
+        if not _eval_shadow_mod.env_enabled():
+            raise HTTPException(
+                status_code=400,
+                detail="eval_shadow 仅在评测实例可用(需进程 env AGENT_EVAL_SHADOW=1)",
+            )
+        _shadow_ws = _eval_shadow_mod.env_workspace()
+        if not _shadow_ws:
+            raise HTTPException(
+                status_code=400,
+                detail="评测实例未配置 AGENT_EVAL_SHADOW_WORKSPACE(影子工作区目录)",
+            )
+        os.makedirs(_shadow_ws, exist_ok=True)
+
     if _is_loop_v2_enabled():
         # D144③ 主路径:与 execute/stream 同一份构造、同一个 run 控制面登记口径
         # (owner 取令牌主体 current_user,不是 req.session_id 之类的自报值)。
@@ -3281,6 +3310,11 @@ async def execute_agent(
             record_ownership(session_id, current_user)
             owned.append(session_id)
         registered = False
+        _shadow_tokens = None
+        if req.eval_shadow:
+            from ..core import eval_shadow as _eval_shadow_mod
+
+            _shadow_tokens = _eval_shadow_mod.activate(_shadow_ws)
         try:
             loop = await _new_v2_loop(
                 model=req.model,
@@ -3322,6 +3356,10 @@ async def execute_agent(
                 )
             v2_result = await loop.run([{"role": "user", "content": req.goal}])
         finally:
+            if _shadow_tokens is not None:
+                from ..core import eval_shadow as _eval_shadow_mod
+
+                _eval_shadow_mod.reset(_shadow_tokens)
             if registered:
                 await detach_run(session_id, owner_user_id=current_user)
             for sid in owned:

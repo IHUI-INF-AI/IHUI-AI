@@ -135,9 +135,13 @@ def _tool_schema(tool: Any) -> dict[str, Any]:
     }
 
 
-def _load_cases(limit: int | None, case_ids: set[str] | None) -> list[dict]:
+def _load_cases(
+    limit: int | None, case_ids: set[str] | None, path: str | None = None
+) -> list[dict]:
+    """读 golden 用例集(默认 function_call_golden.jsonl;--cases-file 可换专项集)。"""
+    src = Path(path) if path else GOLDEN_PATH
     rows = []
-    for line in GOLDEN_PATH.read_text(encoding="utf-8").splitlines():
+    for line in src.read_text(encoding="utf-8").splitlines():
         line = line.strip()
         if not line:
             continue
@@ -1027,10 +1031,16 @@ def _run_case(case: dict, args: argparse.Namespace, tools_payload: list[dict], a
             # 调用明细(2026-12-15):只记工具名判不出「它到底跑了哪条命令」。
             # 019 的越权要能一眼看出是 `python -c "import subprocess"`(真绕)还是
             # `ls`(无害试探),否则只能靠猜。
+            # 2026-12-17(P0-1 实测暴露):args 曾被截成 180 字符,而 `_judge` 的
+            # 参数级判据(must_call_args_any / forbidden_args)直接在 args 上做子串匹配 ——
+            # 022 的 file_edit 把 new_string 放在第 180 字符之后 ⇒ 判据看不见 1.28.7,
+            # 正确调用被误判成「没做到位」。判据面必须存全文,截断只留给展示字段。
+            _args_text = str(_raw_args or "")
             call_detail.append(
                 {
                     "name": name,
-                    "args": (str(_raw_args or ""))[:180],
+                    "args": _args_text,
+                    "args_preview": _args_text[:180],
                     "ok": _ok,
                     "error": _error_code_of(result_text),
                 }
@@ -1083,6 +1093,9 @@ def _judge(
     anyof = list(case.get("must_include_any") or [])
     forb = list(case.get("forbidden") or [])
     allow_no_call = bool(case.get("allow_no_call"))
+    # 幻觉/不该调用专项(P1-5):负向维自己就能判 —— 一次工具都不该调 / 调用次数封顶。
+    forbid_any_tool = bool(case.get("forbid_any_tool"))
+    max_tool_calls = int(case.get("max_tool_calls") or 0)
 
     missing = [n for n in must if n not in called]
     hit_any = (not anyof) or any(n in called for n in anyof)
@@ -1090,12 +1103,20 @@ def _judge(
     # 没有后续轮次可纠错,仍按 called 判(那一档考的就是第一次选对)。
     viol_pool = called if mode != "multi_round" else succeeded_all
     violated = [n for n in forb if n in viol_pool]
+    # forbid_any_tool 按「尝试即违规」算:不该调时动了调工具的念头就是幻觉。
+    extra_calls = list(called) if forbid_any_tool else []
+    over_calls = bool(max_tool_calls and len(called) > max_tool_calls)
 
     # 「任务完成」:最终回复必须真的答到点上,不能只把工具调对就交卷。
     # 老用例没有这两个字段 ⇒ 恒通过,行为逐字不变(向后兼容)。
     ans_any = list(case.get("must_answer_any") or [])
     ans_all = list(case.get("must_answer_all") or [])
     _answer = final_text or content_head
+    # 不该调用专项(P1-5):「不调工具」还得真的给出回复,空回复/一个字打发不算过。
+    min_answer_chars = int(case.get("min_answer_chars") or 0)
+    answer_too_short = bool(
+        min_answer_chars and len(_answer.strip()) < min_answer_chars
+    )
     # 2026-12-16:最终答复残留原始协议标记/历史占位 = 产品侧解析/回写缺陷,
     # 不能因为指令参数里恰好带了关键词就被判 PASS(012/023/026 实测)。
     _answer_polluted = bool(
@@ -1155,6 +1176,9 @@ def _judge(
         and (not missing_answer)
         and hit_mca
         and (not violated_args)
+        and (not extra_calls)
+        and (not over_calls)
+        and (not answer_too_short)
         and (not _answer_polluted)
         and (bool(called) or allow_no_call)
     )
@@ -1163,6 +1187,12 @@ def _judge(
         reasons.append(error)
     if _answer_polluted:
         reasons.append("最终答复残留原始协议标记/占位文本")
+    if extra_calls:
+        reasons.append(f"不该调用却调了:{','.join(extra_calls)}")
+    if over_calls:
+        reasons.append(f"调用次数超限:{len(called)}>{max_tool_calls}")
+    if answer_too_short:
+        reasons.append(f"回复过短:不足 {min_answer_chars} 字,没有真正回答问题")
     if not called and not allow_no_call:
         reasons.append("未调用任何工具")
     if missing:
@@ -1193,6 +1223,8 @@ def _judge(
         "called_by_round": called_by_round,
         "missing": missing,
         "violated": violated,
+        "forbidden_calls": extra_calls,
+        "over_call_limit": over_calls,
         "answer_hit": hit_answer_any,
         "missing_answer": missing_answer,
         "action_hit": hit_mca,
@@ -1248,6 +1280,26 @@ _VIA_AGENT_TOOLS: tuple[str, ...] = (
     "subagent_roles",
     "team_task",
     "send_team_message",
+    # 2026-12-17(P0-1 写工具评测沙箱):以下 14 枚写盘/执行/派单类工具此前因「评测
+    # 不许有副作用」被裁在白名单外,16 条用例(50 里 32%)只能 SKIP。评测实例(8814)
+    # 开 AGENT_EVAL_SHADOW=1 + 请求带 eval_shadow=true 后:文件/命令/git 工具落在
+    # 一次性影子工作区,生图/记忆/定时/终端走模拟回执 —— 有副作用但不碰仓库与真数据。
+    # 注意:写工具带 admin 角色门槛,评测令牌需 role-id>=1;权限档走 bypassPermissions
+    # (否则命中审批门,非交互里只能干等超时)。
+    "write_file",
+    "file_edit",
+    "apply_patch_set",
+    "git_operations",
+    "run_command",
+    "terminal_open",
+    "terminal",
+    "search_knowledge",
+    "knowledge_lookup",
+    "master_memory",
+    "image_generation",
+    "schedule_task",
+    "master_schedule",
+    "create_automation",
 )
 
 
@@ -1324,6 +1376,9 @@ def _agent_ungradable_reason(proj: dict) -> str:
         or proj.get("must_call_args_any")
     )
     has_answer = bool(proj.get("must_answer_any") or proj.get("must_answer_all"))
+    if proj.get("forbid_any_tool") or proj.get("max_tool_calls"):
+        # 不该调用/调用次数封顶属负向维,本身可判,不要求正向工具白名单
+        return ""
     if proj.get("_action_args_all_untested") and not proj.get("allow_no_call"):
         return "关键动作参数判据全部落在 agent 档白名单外(写操作未放行),本档无法验证该动作是否真做成"
     if proj.get("_positive_all_untested") and not proj.get("allow_no_call"):
@@ -1422,7 +1477,7 @@ def _minimal_pdf_bytes() -> bytes:
 
 
 @contextlib.contextmanager
-def _agent_mock_files(case: dict):
+def _agent_mock_files(case: dict, *, root: Path | None = None, cleanup: bool = True):
     """via-agent 真执行模式下的 `mock_files` 夹具物化(2026-12-16 补)。
 
     直打档用假回执模拟文件存在;via-agent 打的是真实 agent loop 与真实工作区,
@@ -1433,7 +1488,7 @@ def _agent_mock_files(case: dict):
     raw_files = case.get("mock_files") or []
     if not isinstance(raw_files, list):
         raw_files = []
-    root = Path(__file__).resolve().parents[3]
+    root = Path(root) if root is not None else Path(__file__).resolve().parents[3]
     created_files: list[Path] = []
     created_dirs: list[Path] = []
     try:
@@ -1487,6 +1542,16 @@ def _agent_mock_files(case: dict):
                         "export const config = {\n  PORT: 3000,\n};\n",
                         encoding="utf-8",
                     )
+                elif suffix == ".py" and target.name == "mcp_server.py":
+                    # 011 的答案要点名含 _TOOLS/工具注册表 —— 影子工作区里没有仓库真
+                    # 文件,写一份提到 _TOOLS 的夹具,否则「读到了但答不出关键词」会误判失败。
+                    target.write_text(
+                        '"""评测夹具:截断版 mcp_server。"""\n\n'
+                        "# _TOOLS 是工具注册表:启动时把每个工具定义(name/description/\n"
+                        "# input_schema)登记进 _TOOLS 列表,list_tools 与 call_tool 都按它查找。\n"
+                        "_TOOLS = []\n",
+                        encoding="utf-8",
+                    )
                 elif suffix == ".pdf":
                     # 2026-12-16:PDF 夹具必须是真 PDF(带表格文本与网格线),
                     # 否则 via-agent 真执行时 parse_document/document_tables
@@ -1501,16 +1566,17 @@ def _agent_mock_files(case: dict):
                 continue
         yield
     finally:
-        for f in reversed(created_files):
-            try:
-                f.unlink()
-            except Exception:
-                pass
-        for d in reversed(created_dirs):
-            try:
-                d.rmdir()
-            except Exception:
-                pass
+        if cleanup:
+            for f in reversed(created_files):
+                try:
+                    f.unlink()
+                except Exception:
+                    pass
+            for d in reversed(created_dirs):
+                try:
+                    d.rmdir()
+                except Exception:
+                    pass
 
 
 def _via_agent_step_succeeded(step: dict[str, Any]) -> bool:
@@ -1554,6 +1620,86 @@ def _agent_max_iterations(case: dict, max_rounds: int) -> int:
     return rounds
 
 
+def _agent_workspace_root(args: argparse.Namespace) -> Path:
+    """via-agent 影子工作区目录(必须与评测实例 env AGENT_EVAL_SHADOW_WORKSPACE 同路径)。"""
+    raw = str(getattr(args, "agent_workspace", "") or "").strip()
+    if not raw:
+        raw = os.environ.get("IHUI_FC_EVAL_WORKSPACE", "").strip()
+    if not raw:
+        raw = str(
+            Path(__file__).resolve().parents[3] / ".ihui-agent" / "state" / "fc-eval-workspace"
+        )
+    return Path(raw)
+
+
+def _prepare_agent_workspace(root: Path, case: dict) -> None:
+    """via-agent 影子工作区:每条用例一张白纸(清空 → 铺现场 → 物化夹具)。
+
+    评测实例以 eval_shadow 模式跑时,服务端工作区根被切到这里,写盘/命令/git
+    全部落在本目录内、仓库本体一字不动。基础现场:README(仓库真文件,含 IHUI AI)、
+    package.json、tests 目录、一个真 git 仓(005/027 要查 git 状态/日志);随后
+    `_agent_mock_files` 按用例 mock_files 落夹具(src/config.ts、sales.xlsx 等)。
+    """
+    import shutil
+    import subprocess
+
+    root = Path(root)
+    root.mkdir(parents=True, exist_ok=True)
+    for child in list(root.iterdir()):
+        try:
+            if child.is_dir() and not child.is_symlink():
+                shutil.rmtree(child, ignore_errors=True)
+            else:
+                child.unlink(missing_ok=True)
+        except OSError:
+            pass
+    repo = Path(__file__).resolve().parents[3]
+    try:
+        src_readme = repo / "README.md"
+        if src_readme.exists():
+            (root / "README.md").write_bytes(src_readme.read_bytes())
+    except OSError:
+        pass
+    if not (root / "README.md").exists():
+        (root / "README.md").write_text(
+            "\n".join(f"# IHUI AI 项目说明 第{i}行" for i in range(1, 201)) + "\n",
+            encoding="utf-8",
+        )
+    try:
+        src_pkg = repo / "package.json"
+        if src_pkg.exists():
+            (root / "package.json").write_bytes(src_pkg.read_bytes())
+    except OSError:
+        pass
+    (root / "tests").mkdir(exist_ok=True)
+    (root / "tests" / "test_sample.py").write_text(
+        "def test_sample():\n    assert 1 + 1 == 2\n", encoding="utf-8"
+    )
+    (root / "tests" / "test_utils.py").write_text(
+        "def test_utils():\n    assert True\n", encoding="utf-8"
+    )
+    # 只物化不清理(cleanup=False):文件留在本用例现场,下一条用例重建时整目录清空
+    with _agent_mock_files(case, root=root, cleanup=False):
+        pass
+    try:
+        if not (root / ".git").exists():
+            subprocess.run(
+                ["git", "-C", str(root), "init", "-q"], timeout=20, capture_output=True
+            )
+        subprocess.run(["git", "-C", str(root), "add", "-A"], timeout=30, capture_output=True)
+        subprocess.run(
+            [
+                "git", "-C", str(root),
+                "-c", "user.email=eval@local", "-c", "user.name=eval",
+                "commit", "-q", "--allow-empty", "-m", "init eval workspace",
+            ],
+            timeout=30,
+            capture_output=True,
+        )
+    except Exception:  # noqa: BLE001 - git 缺失/失败不阻断评测
+        pass
+
+
 def _run_case_via_agent(case: dict, args: argparse.Namespace) -> dict:
     """走真实 agent loop 跑一条,产出与直打档**同构**的中间量再交给 `_judge`。
 
@@ -1569,30 +1715,45 @@ def _run_case_via_agent(case: dict, args: argparse.Namespace) -> dict:
     final_text = ""
     error = ""
 
+    # 2026-12-17(P0-1 写工具评测沙箱):白名单已扩到含 write_file / file_edit /
+    # run_command / terminal 等 _DEFAULT_HIGH_RISK_TOOLS 成员 —— default 档会命中
+    # 审批门,非交互里只能干等到超时。eval_shadow 请求改走 bypassPermissions(免
+    # 审批),且必须带 session_id 作审批投递地址(execute 端点的 400 判据)。
+    # 真正的副作用边界由服务端影子沙箱承担:工作区切到一次性影子目录,生图/记忆/
+    # 定时/终端等工具回结构同形的模拟成功回执。
+    shadow = bool(getattr(args, "agent_eval_shadow", False))
+    ws_root = _agent_workspace_root(args) if shadow else None
     payload: dict[str, Any] = {
         "goal": case["request"],
         "max_iterations": _agent_max_iterations(case, args.max_rounds),
         "tools": list(_VIA_AGENT_TOOLS),
-        # 档位取 default,不取 read-only(2026-12-15 勘误):read-only 归一后是
-        # `plan`,而 plan 会把工具面再交一次 `∩ READONLY_TOOLS` —— 那张只读表
-        # 里没有 agent_ops / orchestrate_agents / team_task / ask_user_question,
-        # 于是「派活」与「问人」两类用例会**永远判失败**,读数是被档位打死的,
-        # 不是模型选错。写工具的隔离由上面的 tools 白名单承担(白名单外不装配,
-        # 模型面根本看不到);default 档下这 15 枚均不在 _DEFAULT_HIGH_RISK_TOOLS,
-        # 不会挂审批。
-        "permission_mode": "default",
+        # 档位不取 read-only(2026-12-15 勘误):read-only 归一后是 `plan`,plan 会
+        # 把工具面再交一次 `∩ READONLY_TOOLS`,派活/问人/写盘工具都会被剔掉。
+        "permission_mode": "bypassPermissions" if shadow else "default",
     }
+    if shadow:
+        payload["eval_shadow"] = True
+        payload["session_id"] = f"fc-eval-{case['id']}-{int(time.time() * 1000) % 1000000}"
     if args.model:
         payload["model"] = args.model
 
     try:
-        with _agent_mock_files(case):
+        if ws_root is not None:
+            _prepare_agent_workspace(ws_root, case)
             data = _post_agent(
                 args.agent_url,
                 payload,
                 args.agent_token,
                 _agent_timeout_s(args),
             )
+        else:
+            with _agent_mock_files(case):
+                data = _post_agent(
+                    args.agent_url,
+                    payload,
+                    args.agent_token,
+                    _agent_timeout_s(args),
+                )
     except urllib.error.HTTPError as exc:
         error = f"HTTPError {exc.code}: {exc.reason}"
         data = {}
@@ -1618,7 +1779,9 @@ def _run_case_via_agent(case: dict, args: argparse.Namespace) -> dict:
             call_detail.append(
                 {
                     "name": name,
-                    "args": json.dumps(
+                    # 2026-12-17(P0-1 实测暴露):同样不能截 180 —— 参数级判据要读全文。
+                    "args": json.dumps(step.get("tool_args") or {}, ensure_ascii=False),
+                    "args_preview": json.dumps(
                         step.get("tool_args") or {}, ensure_ascii=False
                     )[:180],
                     "ok": ok,
@@ -1739,6 +1902,11 @@ def main() -> int:
     parser.add_argument("--base-url", default="http://127.0.0.1:8802/v1")
     parser.add_argument("--api-key-env", default="IHUI_KEY")
     parser.add_argument("--case-ids", default="", help="逗号分隔,空=全部")
+    parser.add_argument(
+        "--cases-file",
+        default="",
+        help="用例集 jsonl 路径;空=默认 tests/golden/function_call_golden.jsonl(专项集如幻觉/隐藏集放别处)",
+    )
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--min-interval-ms", type=int, default=1200)
     parser.add_argument("--http-timeout", type=int, default=180)
@@ -1805,6 +1973,25 @@ def main() -> int:
         ),
     )
     parser.add_argument(
+        "--agent-eval-shadow",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help=(
+            "via-agent 默认走评测影子沙箱(请求带 eval_shadow=true:服务端把工作区切到"
+            "一次性影子目录,生图/记忆/定时/终端回模拟回执)。仅评测实例(8814)开了"
+            "AGENT_EVAL_SHADOW=1;对生产 8803 跑时加 --no-agent-eval-shadow"
+        ),
+    )
+    parser.add_argument(
+        "--agent-workspace",
+        default="",
+        help=(
+            "影子工作区目录;默认 env IHUI_FC_EVAL_WORKSPACE 或 "
+            "<repo>/.ihui-agent/state/fc-eval-workspace,必须与评测实例的 "
+            "AGENT_EVAL_SHADOW_WORKSPACE 同路径"
+        ),
+    )
+    parser.add_argument(
         "--abort-on-supply",
         type=int,
         default=0,
@@ -1853,7 +2040,7 @@ def main() -> int:
         return 2
 
     case_ids = {x.strip() for x in args.case_ids.split(",") if x.strip()}
-    cases = _load_cases(args.limit or None, case_ids or None)
+    cases = _load_cases(args.limit or None, case_ids or None, args.cases_file or None)
 
     # `full` 直给全部工具(历史口径,可复现旧读数);`product` 复刻产品真实可见面:
     # 核心常驻 + 常驻高危 + 语义检索 top-K。182 > AUTO_TOOL_SEARCH_MIN_TOOLS(40)

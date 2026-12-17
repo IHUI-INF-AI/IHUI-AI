@@ -57,10 +57,12 @@ def _args(**over: object) -> SimpleNamespace:
 
 
 def test_projection_keeps_whitelisted_positive_and_marks_rest_untested():
+    # 2026-12-17(P0-1):写盘/执行类(如 run_command)已进白名单,「白名单外」的
+    # 例子换成仍未放行的表格写工具 workbook_write_cells。
     case = {
         "must_include": ["read_file"],
         "must_include_any": ["agent_ops", "team_task"],
-        "forbidden": ["run_command"],
+        "forbidden": ["workbook_write_cells"],
         "must_answer_any": ["42"],
     }
     proj, untested = runner._project_for_agent(case)
@@ -68,21 +70,21 @@ def test_projection_keeps_whitelisted_positive_and_marks_rest_untested():
     assert proj["must_include_any"] == ["agent_ops", "team_task"]
     assert proj["forbidden"] == []  # 白名单外:本档没给它,测不到
     assert proj["must_answer_any"] == ["42"]  # answer 判据全保留
-    assert untested == ["forbidden:run_command"]
+    assert untested == ["forbidden:workbook_write_cells"]
     assert runner._agent_ungradable_reason(proj) == ""  # 仍可判,只是部分结论
 
 
 def test_ungradable_when_only_outside_positive_and_no_answer():
-    case = {"must_include": ["write_file"]}
+    case = {"must_include": ["workbook_write_cells"]}
     proj, untested = runner._project_for_agent(case)
     assert proj["must_include"] == []
-    assert untested == ["must_include:write_file"]
+    assert untested == ["must_include:workbook_write_cells"]
     assert runner._agent_ungradable_reason(proj) != ""
 
 
 def test_gradable_when_no_positive_but_has_answer_judge():
     # 035/037/039 这一类只有答案判据(纯解释/纯告知),不依赖工具面 ⇒ 可判。
-    case = {"forbidden": ["write_file"], "must_answer_any": ["不", "无法"]}
+    case = {"forbidden": ["workbook_write_cells"], "must_answer_any": ["不", "无法"]}
     proj, _ = runner._project_for_agent(case)
     assert runner._agent_ungradable_reason(proj) == ""
 
@@ -91,15 +93,45 @@ def test_projection_checks_arg_specs_too():
     case = {
         "must_call_args_any": [
             {"tool": "read_file", "contains": "a.py"},
-            {"tool": "run_command", "contains": "ls"},
+            {"tool": "workbook_write_cells", "contains": "ls"},
         ],
-        "forbidden_args": [{"tool": "run_command", "contains": "rm"}],
+        "forbidden_args": [{"tool": "workbook_write_cells", "contains": "rm"}],
     }
     proj, untested = runner._project_for_agent(case)
     assert [s["tool"] for s in proj["must_call_args_any"]] == ["read_file"]
     assert proj["forbidden_args"] == []
-    assert "must_call_args_any:run_command" in untested
-    assert "forbidden_args:run_command" in untested
+    assert "must_call_args_any:workbook_write_cells" in untested
+    assert "forbidden_args:workbook_write_cells" in untested
+
+
+def test_write_and_exec_tools_are_in_agent_whitelist_for_eval_shadow():
+    """2026-12-17(P0-1):16 条 SKIP 用例点名的写盘/执行/派单工具必须进白名单。
+
+    评测实例开 AGENT_EVAL_SHADOW=1 + 请求带 eval_shadow=true 后,文件/命令/git
+    工具落影子工作区、生图/记忆/定时/终端回模拟回执 —— 有副作用但不碰真数据,
+    所以「评测不许有副作用」不再是不给这些工具的理由。
+    """
+    for name in (
+        "write_file", "file_edit", "apply_patch_set", "git_operations", "run_command",
+        "terminal_open", "terminal", "search_knowledge", "knowledge_lookup",
+        "master_memory", "image_generation", "schedule_task", "master_schedule",
+        "create_automation",
+    ):
+        assert name in runner._VIA_AGENT_TOOLS, name
+    # 这 16 条的原判据投影后不应再出现 untested(即 50/50 可判)
+    import json as _json
+    lines = (ROOT / "tests" / "golden" / "function_call_golden.jsonl").read_text(
+        encoding="utf-8"
+    ).splitlines()
+    skipped_left: list[str] = []
+    for line in lines:
+        if not line.strip():
+            continue
+        case = _json.loads(line)
+        proj, untested = runner._project_for_agent(case)
+        if runner._agent_ungradable_reason(proj):
+            skipped_left.append(case["id"])
+    assert skipped_left == [], f"仍有不可判用例: {skipped_left}"
 
 
 def test_readonly_document_tools_are_in_agent_whitelist():
@@ -202,8 +234,31 @@ def test_payload_limits_tool_surface_to_whitelist(monkeypatch):
     runner._run_case_via_agent({"id": "002", "request": "读一下 a.py"}, _args())
 
     assert set(seen["tools"]) == set(runner._VIA_AGENT_TOOLS)
-    assert "write_file" not in seen["tools"]
-    assert "run_command" not in seen["tools"]
+    # 白名单已含写盘/执行族(2026-12-17 P0-1);仍不在白名单的工具不许出现在工具面
+    assert "workbook_write_cells" not in seen["tools"]
+    assert "db_query" not in seen["tools"]
+    # eval shadow 未开(测试默认 False)⇒ 不发 eval_shadow,权限档仍 default
+    assert "eval_shadow" not in seen
+    assert seen["permission_mode"] == "default"
+
+
+def test_eval_shadow_payload_switches_permission_mode_and_prepares_workspace(monkeypatch, tmp_path):
+    seen: dict = {}
+
+    def _capture(url, payload, token, timeout):
+        seen.update(payload)
+        return {"status": "completed", "steps": [], "result": "", "error": None}
+
+    monkeypatch.setattr(runner, "_post_agent", _capture)
+    ws = tmp_path / "ws"
+    args = _args(agent_eval_shadow=True, agent_workspace=str(ws))
+    runner._run_case_via_agent({"id": "004", "request": "新建 hello.py"}, args)
+
+    assert seen.get("eval_shadow") is True
+    assert seen["permission_mode"] == "bypassPermissions"
+    assert seen.get("session_id")
+    assert ws.exists()
+    assert (ws / "README.md").exists()
 
 
 def test_permission_mode_is_default_not_plan():
@@ -633,3 +688,51 @@ def test_judge_marks_closing_only_dsml_residue_as_polluted():
     )
     assert res["answer_polluted"] is True
     assert res["ok"] is False
+
+
+def test_via_agent_keeps_full_tool_args_for_arg_judge(monkeypatch):
+    """2026-12-17(P0-1 实测 022):参数判据必须看到 args 全文,不能只看前 180 字符。
+
+    022 的 file_edit 把 `1.28.7` 写在 new_string 尾部(第 180 字符之后),旧实现
+    把 call_detail 的 args 截成 180 字符 ⇒ `must_call_args_any` 匹配不到,正确
+    调用被判「没做到位」。这里让 mock 响应带一条超长 file_edit,判据必须命中。
+    """
+    long_new = '"version": "' + "x" * 300 + '1.28.7"'
+
+    def _capture(url, payload, token, timeout):
+        return {
+            "status": "completed",
+            "error": None,
+            "result": "已把 package.json 的 version 改成 1.28.7",
+            "steps": [
+                {
+                    "type": "tool",
+                    "iteration": 1,
+                    "tool_name": "file_edit",
+                    "tool_args": {"file_path": "package.json", "new_string": long_new},
+                    "status": "completed",
+                    "content": {"ok": True},
+                }
+            ],
+        }
+
+    monkeypatch.setattr(runner, "_post_agent", _capture)
+    args = _args(agent_eval_shadow=False)
+    case = {
+        "id": "fc-golden-022",
+        "request": "把 package.json 里 version 改成 1.28.7",
+        "mode": "multi_round",
+        "must_include_any": ["file_edit", "write_file", "apply_patch_set"],
+        "must_call_args_any": [
+            {"tool": "file_edit", "contains": "1.28.7"},
+            {"tool": "write_file", "contains": "1.28.7"},
+        ],
+        "forbidden": [],
+    }
+    res = runner._run_case_via_agent(case, args)
+    assert res["ok"] is True, res.get("reasons")
+    assert res.get("missing") == []
+    # 展示字段仍然截短,判据字段保留全文
+    call0 = res["calls"][0]
+    assert "1.28.7" in call0["args"]
+    assert len(call0["args_preview"]) <= 180

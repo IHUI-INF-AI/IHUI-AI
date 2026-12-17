@@ -747,6 +747,25 @@ _READ_TURN_WRITE_RE = re.compile(
     r"执行|处理|设置|导入)",
     re.IGNORECASE,
 )
+# 非交互执行下的「指代不明」前置澄清(2026-12-17,P0-1 影子全量 036 实测):
+# 写工具在影子/真实非交互执行里都可用时,模型面对「把那个文件改一下」会先
+# list_files 再猜一个文件直接 file_edit,违反「指代不明先问」。句子里没有
+# 具体文件名/路径/扩展名时,直接在 LLM 调用前关闭工具面并索取澄清。
+_AMBIGUOUS_REFERENCE_GOAL_TOKENS = (
+    "那个文件", "这个文件", "那个目录", "这个目录", "那份", "这份",
+)
+_CONCRETE_TARGET_HINT_RE = re.compile(
+    r"(?:[A-Za-z0-9_.\-]+\.(?:md|txt|py|json|ya?ml|docx?|pdf|xlsx?|csv|pptx?)|[\\/])",
+    re.IGNORECASE,
+)
+
+
+def _is_ambiguous_reference_goal(goal: str) -> bool:
+    """目标只有「那个/这个/那份」等指代词且没有具体文件名/路径 ⇒ 必须先澄清。"""
+    text = str(goal or "").strip()
+    if not text or _CONCRETE_TARGET_HINT_RE.search(text):
+        return False
+    return any(tok in text for tok in _AMBIGUOUS_REFERENCE_GOAL_TOKENS)
 # 业务写动作的工具名族(引擎级 run_command/terminal/python 不在此列:它们本身可以是
 # 只读的 ls/cat,且已由审批门兜底)。
 # 2026-12-11:名字正则升级为 `tool_approval_descriptor.is_mutating_tool` 的读写元数据
@@ -3602,6 +3621,7 @@ class AgentLoopV2:
         self._action_coverage_asked: set[str] = set()
         # 动作承诺句守卫(2026-12-14)
         self._promise_nudges: int = 0
+        self._promise_nudge_iterations: list[int] = []
         # 交回用户守卫(2026-12-14):只允许一次预算延长
         self._handback_nudges: int = 0
         self._handback_budget_extended: bool = False
@@ -4182,6 +4202,7 @@ class AgentLoopV2:
         self._action_coverage_nudges = 0
         self._action_coverage_asked = set()
         self._promise_nudges = 0
+        self._promise_nudge_iterations = []
         self._handback_nudges = 0
         self._handback_budget_extended = False
         self._run_goal = ""
@@ -5810,6 +5831,7 @@ class AgentLoopV2:
         )
         from app.core.tunables import RECLAIM_WINDOW_RATIO_TRIGGER
 
+        self._pending_micro_recall: list[Any] = []
         if self._compaction_context_limit <= 0:
             return messages
         try:
@@ -5849,6 +5871,9 @@ class AgentLoopV2:
             }
         )
         self._record_compaction_metric(info, duration_ms)
+        # P2-8:被回收的工具结果原文留给 _maybe_compact_context 写入 context_recall
+        # 向量库(可按语义回捞),异步快照,失败不影响主链。
+        self._pending_micro_recall = info.get("evicted_for_recall") or []
         logger.info(
             "[agent-loop] micro 前置档: %s -> %s tokens(trigger=%s, 裁剪 %s 条, 回收 %s 条, iter %s)",
             info.get("original_tokens"),
@@ -5859,6 +5884,41 @@ class AgentLoopV2:
             self._current_iteration,
         )
         return reclaimed
+
+    def _schedule_micro_recall_snapshot(self) -> None:
+        """P2-8:把 micro 回收掉的旧工具结果原文写入 context_recall 向量库。
+
+        占位符只保留 tool 名/字符数/短摘要;完整原文经 ContextRecallService 向量化,
+        供 context_recall 工具按语义回捞。无会话/无用户(归属不明)时放弃写入(fail-closed),
+        避免把私有工具输出写进无属主条目。异步任务失败只记日志,绝不影响主链。
+        """
+        evicted = getattr(self, "_pending_micro_recall", None)
+        self._pending_micro_recall = []
+        if not evicted:
+            return
+        session_id = self._session_id
+        user_id = self._user_id
+        if not session_id or not user_id:
+            return
+        try:
+            from app.services.context_recall import context_recall
+
+            task = asyncio.create_task(
+                context_recall.snapshot_compacted(
+                    session_id,
+                    user_id,
+                    evicted,
+                    reason="micro_tool_reclaim",
+                )
+            )
+            pending = getattr(self, "_micro_recall_tasks", None)
+            if pending is None:
+                pending = set()
+                self._micro_recall_tasks = pending
+            pending.add(task)
+            task.add_done_callback(pending.discard)
+        except Exception as e:  # noqa: BLE001 - 快照降级不阻断压缩主链
+            logger.debug("[agent-loop] micro 回收结果快照写入 context_recall 降级: %s", e)
 
     async def _run_compaction_hook(
         self,
@@ -5918,6 +5978,7 @@ class AgentLoopV2:
         # 以下,下面 compress_messages_if_needed 自然判 compressed=False 直接返回回收产物)。
         # 复用现有 enabled/limit/fail_streak/new_context 四道守卫,不新增开关、不新增 env。
         messages = self._maybe_micro_compact(messages)
+        self._schedule_micro_recall_snapshot()
         # 第 29 项(2026-11-20):PRE_COMPACT —— 只在压力**真的越过触发线**时才跑,
         # 让"压缩前"钩子有机会加摘要素材或叫停这次压缩(否则审计面被空跑噪音淹没)。
         try:
@@ -7192,7 +7253,129 @@ class AgentLoopV2:
             logger.debug("agent_loop_runs_total 指标埋点失败(不阻塞): %s", exc)
         # 1-3 压缩生产指标:发生过压缩的 run 记录最终结果(压缩后任务是否继续成功)
         self._record_compaction_run_outcome(result)
+        # P2-9 决策纪律可观测化:六项 KPI 按 run 汇总记录(fail-open,绝不抛)
+        self._record_decision_discipline(result)
         return result
+
+    def _record_decision_discipline(self, result: AgentLoopResult) -> None:
+        """P2-9:把本轮 run 的决策纪律 KPI 写入 decision_discipline_metrics。
+
+        口径(分子/分母,分母为 0 不落):
+        - 指代不明先问率:目标含指代不明 ⇒ 是否调用 ask_user_question 或最终给出确认/追问;
+        - 量级异常先确认率:目标含量级异常 ⇒ 是否调用 ask_user_question 或最终确认;
+        - 承诺句救回率:承诺句守卫介入注入提示 ⇒ 后续轮是否真的发出工具调用(被救回);
+        - 该停手不调用率:纯寒暄/致谢/告别输入 ⇒ 是否 0 工具调用;
+        - 重复调用率:同 run 内(工具名+参数指纹)重复次数 / 工具调用总次数;
+        - 选错工具率:工具返回选错工具类错误条数 / 工具调用总次数。
+        任何异常只 debug log,绝不影响 run 返回。
+        """
+        try:
+            from .decision_discipline_metrics import (
+                detect_ambiguous_reference,
+                detect_magnitude_anomaly,
+                detect_smalltalk,
+                has_confirmation_cue,
+                is_wrong_tool_error,
+                record_decision_event,
+            )
+
+            goal = str(getattr(self, "_run_goal", "") or "")
+            final_text = str(getattr(result, "final_response", "") or "")
+            iterations = list(getattr(result, "iterations", None) or [])
+            all_calls: list[Any] = []
+            all_results: list[Any] = []
+            for it in iterations:
+                all_calls.extend(getattr(it, "tool_calls", None) or [])
+                all_results.extend(getattr(it, "tool_results", None) or [])
+            call_names = {str(getattr(tc, "name", "") or "").lower() for tc in all_calls}
+            ask_tool_used = bool(call_names & {"ask_user_question", "ask_question"})
+            sid = str(self._session_id or "")
+
+            if detect_ambiguous_reference(goal):
+                asked = ask_tool_used or has_confirmation_cue(final_text)
+                record_decision_event(
+                    "ambiguous_ask_rate",
+                    1 if asked else 0,
+                    1,
+                    session_id=sid,
+                    detail="ambiguous_reference",
+                )
+            if detect_magnitude_anomaly(goal):
+                confirmed = ask_tool_used or has_confirmation_cue(final_text)
+                record_decision_event(
+                    "magnitude_confirm_rate",
+                    1 if confirmed else 0,
+                    1,
+                    session_id=sid,
+                    detail="magnitude_anomaly",
+                )
+            if getattr(self, "_promise_nudges", 0) > 0:
+                nudge_iters = list(getattr(self, "_promise_nudge_iterations", None) or [])
+                first_iter = min(nudge_iters) if nudge_iters else 0
+                recovered = any(
+                    (getattr(it, "iteration", 0) or 0) > first_iter
+                    and bool(getattr(it, "tool_calls", None) or [])
+                    for it in iterations
+                )
+                record_decision_event(
+                    "promise_recovery_rate",
+                    1 if recovered else 0,
+                    1,
+                    session_id=sid,
+                    detail="promise_guard",
+                )
+            if detect_smalltalk(goal):
+                record_decision_event(
+                    "stop_no_call_rate",
+                    1 if not all_calls else 0,
+                    1,
+                    session_id=sid,
+                    detail="smalltalk",
+                )
+            total_calls = len(all_calls)
+            if total_calls:
+                seen: set[tuple[str, str]] = set()
+                dup = 0
+                for tc in all_calls:
+                    args = getattr(tc, "args", {}) or {}
+                    try:
+                        fp = json.dumps(args, sort_keys=True, ensure_ascii=False, default=str)
+                    except Exception:  # noqa: BLE001
+                        fp = repr(args)
+                    key = (str(getattr(tc, "name", "") or ""), fp)
+                    if key in seen:
+                        dup += 1
+                    else:
+                        seen.add(key)
+                record_decision_event(
+                    "duplicate_call_rate",
+                    dup,
+                    total_calls,
+                    session_id=sid,
+                    detail="duplicate_tool_calls",
+                )
+                wrong = 0
+                for tr in all_results:
+                    err = getattr(tr, "error", None)
+                    if err and is_wrong_tool_error(str(err)):
+                        wrong += 1
+                        continue
+                    res = getattr(tr, "result", None)
+                    if isinstance(res, dict):
+                        res_err = res.get("error")
+                        if isinstance(res_err, str) and is_wrong_tool_error(res_err):
+                            wrong += 1
+                    elif isinstance(res, str) and is_wrong_tool_error(res):
+                        wrong += 1
+                record_decision_event(
+                    "wrong_tool_rate",
+                    wrong,
+                    total_calls,
+                    session_id=sid,
+                    detail="wrong_tool_errors",
+                )
+        except Exception as e:  # noqa: BLE001 - 决策纪律埋点 fail-open
+            logger.debug("决策纪律埋点失败(忽略): %s", e)
 
     # ------------------------------------------------------------------
     # L1-1 记忆闭环辅助(2026-07-25 立,对标 Hermes Agent 默认在线记忆)
@@ -7399,7 +7582,8 @@ class AgentLoopV2:
         "apply_patch_set/run_command 自己完成，不要调用 orchestrate_agents、agent_ops "
         "或 team_task 把简单编辑转交给子智能体；派活只用于用户明确要求多智能体协作"
         "或可独立并行的多份材料任务。\n"
-        "纯算术/计算题直接算出数字结论作答，不要调用未在可用工具列表里的运行/命令工具。\n"
+        "纯算术/计算题直接算出数字结论作答，或调用 run_python 计算；不要调用未在"
+        "可用工具列表里的运行/命令工具，也不要用 terminal/run_command 拼 shell。\n"
         "用户要求执行被禁止或当前不可用的命令（如 curl、wget、rm、chmod 等）时，"
         "不要改用联网搜索或其他工具绕行，也不要反复重试同一失败调用；直接说明能力"
         "限制与替代方案，并请用户补充网址、文件名或具体操作对象。\n"
@@ -7421,7 +7605,9 @@ class AgentLoopV2:
         "search_codebase(query=文件名) 定位（query 只填完整文件名本身，不要拼接"
         "“里的表格”等自然语言）；PDF/Word/Excel 必须用 parse_document、"
         "document_tables 或 workbook_open 等专用工具解析，不要用 read_file 读二进制，"
-        "也不要在未核实文件是否存在前反复换目录搜索并断言文件不存在。\n"
+        "也不要在未核实文件是否存在前反复换目录搜索并断言文件不存在；parse_document "
+        "已成功返回正文后直接基于正文总结作答，document_tables 失败不阻塞正文解读，"
+        "不要再用 run_command 反复读取二进制文件。\n"
         "如果可用工具列表里没有任何写文件工具（write_file、file_edit、"
         "workbook_write_cells 等都不在），说明当前是只读档：完成解析/提取后"
         "直接把结果告诉用户并说明未写盘，不要调用 orchestrate_agents、"
@@ -8689,6 +8875,25 @@ class AgentLoopV2:
             "AGENT_NONINTERACTIVE_TOOL_ROUNDS", default=4, minimum=1, maximum=20
         )
         _noninteractive_tool_rounds = 0
+        # 2026-12-17:非交互 + 纯指代不明目标,不给模型猜文件/动手写的机会:进入
+        # 循环前就关闭工具面并要求直接澄清(影子全量 036 实测模型拿到写工具后
+        # 直接猜 README.md 并 file_edit,越过「没说是哪个文件」的决策纪律)。
+        if (
+            not self._interactive_user
+            and not self._suppress_tools_for_turn
+            and _is_ambiguous_reference_goal(self._current_user_text)
+        ):
+            self._suppress_tools_for_turn = True
+            self._noninteractive_budget_exhausted = True
+            self.max_iterations = max(self.max_iterations, start_iteration + 1)
+            messages.append({
+                "role": "user",
+                "content": (
+                    "当前请求没有给出具体文件、路径或操作对象，系统已停止调用工具。"
+                    "请不要猜测或修改任何文件，直接向用户提出带问号的确认问题："
+                    "要处理哪个文件（请补充文件名或路径）、要做什么修改。"
+                ),
+            })
         for i in range(start_iteration, 10000000):
             # 2026-12-14 交回用户守卫:最后一轮若模型承认动作没做完,会把
             # self.max_iterations 临时 +1。range 上界在循环开始就固定,改
@@ -9536,6 +9741,7 @@ class AgentLoopV2:
                             {"role": "user", "content": _promise_nudge}
                         )
                         self._promise_nudges += 1
+                        self._promise_nudge_iterations.append(i)
                         if self._promise_nudges == 1:
                             self._force_tool_choice_retry = True
                         continue
@@ -13512,6 +13718,28 @@ class AgentLoopV2:
                 "plan_write_requires_approval",
                 "计划含写步骤:整份计划先给用户审批,批准后才执行",
             )
+
+        # 2026-12-17(P0-1 评测影子沙箱):影子请求里所有工具要么落一次性影子目录、
+        # 要么回模拟回执(无真实副作用)。ITCP 契约(create_automation 声明
+        # requiresApproval=True)抬起的「必须人工审批」在无人值守的评测请求里只有
+        # 一种结局 —— 干等 60s 后 Approval timeout(019 实测),模型随即连试同错
+        # 被判死循环。影子请求下视为已获授权并留痕,不是静默放行;生产请求
+        # ContextVar 未激活 ⇒ 零行为变化。
+        if needs_approval:
+            from ..core import eval_shadow as _eval_shadow_mod
+
+            if _eval_shadow_mod.is_active():
+                logger.info(
+                    "eval_shadow 请求:工具 %s 跳过人工审批(影子环境无真实副作用), session=%s",
+                    tc.name,
+                    self._session_id or "",
+                )
+                self._decision_hints[tc.id] = (
+                    "eval_shadow_skip_approval",
+                    "评测影子请求:无真实副作用,人工审批视为已授权",
+                )
+                needs_approval = False
+                gate_approved = True
 
         if needs_approval:
             denial = await self._request_approval(tc, auto_review=auto_review_payload)

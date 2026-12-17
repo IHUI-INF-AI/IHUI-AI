@@ -283,6 +283,13 @@ def _workspace_roots() -> list[str]:
     "空=用当前工作目录"回落到进程 cwd —— 回落目标仍是服务端自身工作区的有界
     根,不是"放行任意路径";只有显式配置了根目录才按配置收敛。
     """
+    # 2026-12-17(P0-1 评测影子沙箱):影子请求里与 mcp_server._get_workspace_roots
+    # 同源取影子目录;生产请求 ContextVar 为空 ⇒ 零行为变化。
+    from ..core.eval_shadow import workspace_override
+
+    _shadow_root = workspace_override()
+    if _shadow_root:
+        return [_shadow_root]
     raw = os.environ.get("MCP_WORKSPACE_ROOTS", "") or ""
     roots = [os.path.abspath(root) for root in raw.split(os.pathsep) if root.strip()]
     return roots or [os.path.abspath(os.getcwd())]
