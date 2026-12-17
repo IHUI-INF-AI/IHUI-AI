@@ -23,7 +23,7 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import {
   CloseButton,
   badgeBox,
@@ -184,18 +184,12 @@ export function ImageGenTemplatesScreen({
             {loading ? (
               <ScreenSkeleton variant="grid" count={4} colorScheme={colorScheme} />
             ) : errorText ? (
-              <View style={styles.errorBox}>
-                <Text style={styles.errorText}>{errorText}</Text>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  style={styles.retryBtn}
-                  onPress={onRetry}
-                  accessibilityLabel={t('imageGenTemplates.retry')}
-                >
-                  <Text style={styles.retryText}>{t('imageGenTemplates.retry')}</Text>
-                </Button>
-              </View>
+              <ErrorState
+                message={errorText}
+                onRetry={onRetry}
+                retryLabel={t('imageGenTemplates.retry')}
+                colorScheme={colorScheme}
+              />
             ) : null}
             {empty ? (
               <EmptyState title={t('imageGenTemplates.empty')} colorScheme={colorScheme} />
@@ -293,29 +287,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.secondary,
-    },
-    errorBox: {
-      paddingVertical: rnSpacing.lg,
-      paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadiusFor.card,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.danger,
-      backgroundColor: tk.surface.card,
-      gap: rnSpacing.sm,
-    },
-    errorText: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      color: tk.danger.deepText,
-    },
-    retryBtn: {
-      alignSelf: 'flex-start',
-      paddingHorizontal: rnSpacing['md-loose'],
-    },
-    retryText: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      color: tk.text.primary,
     },
     card: {
       ...cardSurface(tk),

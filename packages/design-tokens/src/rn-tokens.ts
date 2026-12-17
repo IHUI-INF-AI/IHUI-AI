@@ -85,7 +85,6 @@ export type RnStrokeTokens = {
   default: string
   strong: string
   inverse: string
-  field: string
   focus: string
   selected: string
   danger: string
@@ -93,6 +92,12 @@ export type RnStrokeTokens = {
   success: string
   info: string
   brandAi: string
+  selectedSoft: string
+  dangerSoft: string
+  warningSoft: string
+  successSoft: string
+  infoSoft: string
+  brandAiSoft: string
 }
 
 /**
@@ -228,10 +233,9 @@ export const rnTokens = {
   /* 描边角色档:值与 rnCssLight.stroke* 同源,由 sync-rn-tokens.mjs 派生 */
   stroke: {
     subtle: 'rgba(0, 0, 0, 0.06)',
-    default: 'rgba(0, 0, 0, 0.1)',
-    strong: 'rgba(0, 0, 0, 0.18)',
+    default: 'rgba(0,0,0,0.12)',
+    strong: 'rgba(0,0,0,0.2)',
     inverse: 'rgba(255, 255, 255, 0.2)',
-    field: 'rgba(0, 0, 0, 0.14)',
     focus: '#000000',
     selected: '#456f88',
     danger: '#dc2626',
@@ -239,6 +243,12 @@ export const rnTokens = {
     success: '#21c45d',
     info: '#0da2e7',
     brandAi: '#7c3aed',
+    selectedSoft: 'rgba(69, 111, 136, 0.35)',
+    dangerSoft: 'rgba(220, 38, 38, 0.35)',
+    warningSoft: 'rgba(245, 159, 10, 0.35)',
+    successSoft: 'rgba(33, 196, 93, 0.35)',
+    infoSoft: 'rgba(13, 162, 231, 0.35)',
+    brandAiSoft: 'rgba(124, 58, 237, 0.35)',
   },
   /* AI 输入卡聚焦紫辉光:唯一效果源 --color-ai-input-glow-*;明暗同值 */
   aiInputGlow: {
@@ -434,10 +444,9 @@ export const rnLightTokens: RnThemeTokens = {
   /* 描边角色档:值与 rnCssLight.stroke* 同源,由 sync-rn-tokens.mjs 派生(--color-stroke-*),勿手改 */
   stroke: {
     subtle: 'rgba(0, 0, 0, 0.06)',
-    default: 'rgba(0, 0, 0, 0.1)',
-    strong: 'rgba(0, 0, 0, 0.18)',
+    default: 'rgba(0,0,0,0.12)',
+    strong: 'rgba(0,0,0,0.2)',
     inverse: 'rgba(255, 255, 255, 0.2)',
-    field: 'rgba(0, 0, 0, 0.14)',
     focus: '#000000',
     selected: '#456f88',
     danger: '#dc2626',
@@ -445,6 +454,12 @@ export const rnLightTokens: RnThemeTokens = {
     success: '#21c45d',
     info: '#0da2e7',
     brandAi: '#7c3aed',
+    selectedSoft: 'rgba(69, 111, 136, 0.35)',
+    dangerSoft: 'rgba(220, 38, 38, 0.35)',
+    warningSoft: 'rgba(245, 159, 10, 0.35)',
+    successSoft: 'rgba(33, 196, 93, 0.35)',
+    infoSoft: 'rgba(13, 162, 231, 0.35)',
+    brandAiSoft: 'rgba(124, 58, 237, 0.35)',
   },
   /* AI 输入卡聚焦紫辉光(明暗同值,派生自 tokens.css) */
   aiInputGlow: {
@@ -557,10 +572,9 @@ export const rnDarkTokens: RnThemeTokens = {
   /* 描边角色档:值与 rnCssDark.stroke* 同源,由 sync-rn-tokens.mjs 派生(--color-stroke-*),勿手改 */
   stroke: {
     subtle: 'rgba(255, 255, 255, 0.08)',
-    default: 'rgba(255, 255, 255, 0.12)',
-    strong: 'rgba(255, 255, 255, 0.22)',
+    default: 'rgba(255,255,255,0.14)',
+    strong: 'rgba(255,255,255,0.24)',
     inverse: 'rgba(0, 0, 0, 0.3)',
-    field: 'rgba(255, 255, 255, 0.16)',
     focus: '#FFFFFF',
     selected: '#a3c4d6',
     danger: '#ef4444',
@@ -568,6 +582,12 @@ export const rnDarkTokens: RnThemeTokens = {
     success: '#2dd269',
     info: '#30aee8',
     brandAi: '#a78bfa',
+    selectedSoft: 'rgba(163, 196, 214, 0.35)',
+    dangerSoft: 'rgba(239, 68, 68, 0.35)',
+    warningSoft: 'rgba(238, 166, 43, 0.35)',
+    successSoft: 'rgba(45, 210, 105, 0.35)',
+    infoSoft: 'rgba(48, 174, 232, 0.35)',
+    brandAiSoft: 'rgba(167, 139, 250, 0.35)',
   },
   /* AI 输入卡聚焦紫辉光(明暗同值,派生自 tokens.css) */
   aiInputGlow: {
@@ -663,10 +683,9 @@ export const rnCssLight = {
   aiInputGlowSoft: 'rgba(139, 92, 246, 0.1)',
   aiInputGlowStrong: 'rgba(139, 92, 246, 0.18)',
   strokeSubtle: 'rgba(0, 0, 0, 0.06)',
-  strokeDefault: 'rgba(0, 0, 0, 0.1)',
-  strokeStrong: 'rgba(0, 0, 0, 0.18)',
+  strokeDefault: 'rgba(0, 0, 0, 0.12)',
+  strokeStrong: 'rgba(0, 0, 0, 0.2)',
   strokeInverse: 'rgba(255, 255, 255, 0.2)',
-  strokeField: 'rgba(0, 0, 0, 0.14)',
   strokeFocus: '#000000',
   strokeSelected: '#456f88',
   strokeDanger: '#dc2626',
@@ -674,6 +693,12 @@ export const rnCssLight = {
   strokeSuccess: '#21c45d',
   strokeInfo: '#0da2e7',
   strokeBrandAi: '#7c3aed',
+  strokeSelectedSoft: 'rgba(69, 111, 136, 0.35)',
+  strokeDangerSoft: 'rgba(220, 38, 38, 0.35)',
+  strokeWarningSoft: 'rgba(245, 159, 10, 0.35)',
+  strokeSuccessSoft: 'rgba(33, 196, 93, 0.35)',
+  strokeInfoSoft: 'rgba(13, 162, 231, 0.35)',
+  strokeBrandAiSoft: 'rgba(124, 58, 237, 0.35)',
   successForeground: '#fafafa',
   warningForeground: '#fafafa',
   info: '#0da2e7',
@@ -801,7 +826,6 @@ export const rnCssLight = {
   white90: 'rgba(255, 255, 255, 0.9)',
   white95: 'rgba(255, 255, 255, 0.95)',
   white98: 'rgba(255, 255, 255, 0.98)',
-  white100: '#ffffff',
   black2: 'rgba(0, 0, 0, 0.02)',
   black3: 'rgba(0, 0, 0, 0.03)',
   black4: 'rgba(0, 0, 0, 0.04)',
@@ -910,10 +934,9 @@ export const rnCssDark = {
   aiInputGlowSoft: 'rgba(139, 92, 246, 0.1)',
   aiInputGlowStrong: 'rgba(139, 92, 246, 0.18)',
   strokeSubtle: 'rgba(255, 255, 255, 0.08)',
-  strokeDefault: 'rgba(255, 255, 255, 0.12)',
-  strokeStrong: 'rgba(255, 255, 255, 0.22)',
+  strokeDefault: 'rgba(255, 255, 255, 0.14)',
+  strokeStrong: 'rgba(255, 255, 255, 0.24)',
   strokeInverse: 'rgba(0, 0, 0, 0.3)',
-  strokeField: 'rgba(255, 255, 255, 0.16)',
   strokeFocus: '#ffffff',
   strokeSelected: '#a3c4d6',
   strokeDanger: '#ef4444',
@@ -921,6 +944,12 @@ export const rnCssDark = {
   strokeSuccess: '#2dd269',
   strokeInfo: '#30aee8',
   strokeBrandAi: '#a78bfa',
+  strokeSelectedSoft: 'rgba(163, 196, 214, 0.35)',
+  strokeDangerSoft: 'rgba(239, 68, 68, 0.35)',
+  strokeWarningSoft: 'rgba(238, 166, 43, 0.35)',
+  strokeSuccessSoft: 'rgba(45, 210, 105, 0.35)',
+  strokeInfoSoft: 'rgba(48, 174, 232, 0.35)',
+  strokeBrandAiSoft: 'rgba(167, 139, 250, 0.35)',
   successForeground: '#fafafa',
   warningForeground: '#fafafa',
   info: '#30aee8',
@@ -1048,7 +1077,6 @@ export const rnCssDark = {
   white90: 'rgba(255, 255, 255, 0.9)',
   white95: 'rgba(255, 255, 255, 0.95)',
   white98: 'rgba(255, 255, 255, 0.98)',
-  white100: '#ffffff',
   black2: 'rgba(0, 0, 0, 0.02)',
   black3: 'rgba(0, 0, 0, 0.03)',
   black4: 'rgba(0, 0, 0, 0.04)',

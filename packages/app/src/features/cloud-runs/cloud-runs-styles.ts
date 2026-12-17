@@ -11,7 +11,6 @@
  */
 
 import {
-  STROKE_WIDTH,
   FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
@@ -147,18 +146,6 @@ export function createCloudRunsStyles(tk: AppThemeTokens) {
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.medium,
-    },
-    errorBox: {
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.card,
-      borderWidth: STROKE_WIDTH.hairline,
-      borderColor: 'transparent',
-      padding: rnSpacing.md,
-    },
-    errorText: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      color: tk.text.primary,
     },
   })
 }

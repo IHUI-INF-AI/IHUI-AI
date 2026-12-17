@@ -7,6 +7,7 @@ import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { ChevronDown, ChevronRight } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
+import { ErrorToast } from '../../components/ErrorToast'
 import type {
   TeamMemberStatus,
   TeamRelation,
@@ -288,11 +289,7 @@ export function TeamScreen({
         </View>
       ) : null}
 
-      {error ? (
-        <View style={styles.errorBar}>
-          <Text style={styles.errorText}>{error}</Text>
-        </View>
-      ) : null}
+      <ErrorToast message={error} />
 
       <FlatList<TeamMember>
         data={filtered}
@@ -622,11 +619,6 @@ function TreeNodeRow({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    errorText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
-    },
     backBtn: { marginBottom: rnSpacing.sm },
     title: {
       fontSize: rnType.display.size,
@@ -679,7 +671,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     tabSwitch: { marginBottom: rnSpacing['sm-loose'] },
     searchRow: { paddingBottom: rnSpacing.sm },
-    errorBar: { paddingVertical: rnSpacing.sm },
     listTitleRow: { paddingBottom: rnSpacing.sm },
     listTitleText: {
       fontSize: rnType.body.size,

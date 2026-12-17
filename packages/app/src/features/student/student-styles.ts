@@ -263,26 +263,6 @@ export function createStudentStyles(tk: AppThemeTokens) {
     },
     // —— 空态 / 错误 / 骨架 ——
     /* 空态 2026-12-15 迁 EmptyState(student 四屏统一图标砖 + 标题) */
-    errorBox: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing['2xl'] },
-    errorText: {
-      fontSize: rnType.body.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
-    errorSub: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      color: tk.text.secondary,
-    },
-    refreshBtn: {
-      alignSelf: 'center',
-    },
-    refreshText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
-    },
     // —— 表单(线下学习记录)——
     formLabel: {
       fontSize: rnType.label.size,

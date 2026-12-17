@@ -117,7 +117,7 @@ export function HubInboxPanel(): React.ReactElement {
   const failure = inbox.failure
 
   return (
-    <section className="rounded-xl border border-stroke-default p-4" data-testid="hub-panel">
+    <section className="rounded-xl p-4" data-testid="hub-panel">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="space-y-1">
           <h2 className="section-title-sm">{t('title')}</h2>
@@ -204,6 +204,7 @@ export function HubInboxPanel(): React.ReactElement {
             const rows = view[group.key]
             if (rows.length === 0) return null
             return (
+              // stroke-exempt: 收件箱分组状态卡,描边色随 group.tone 语义状态映射
               <div
                 key={group.key}
                 className={`rounded-md border border-stroke-default px-3 py-2 ${group.tone}`}

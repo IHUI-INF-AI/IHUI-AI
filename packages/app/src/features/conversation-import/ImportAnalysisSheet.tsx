@@ -7,9 +7,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
-import { AlertTriangle, Sparkles } from 'lucide-react-native'
+import { Sparkles } from 'lucide-react-native'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
-import { ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import {
   STROKE_WIDTH,
@@ -172,12 +172,11 @@ export function ImportAnalysisSheet({
       )}
 
       {catalog.phase === 'error' && (
-        <View style={styles.errorBox}>
-          <AlertTriangle size={ICON_SIZES.sm} color={tk.danger.DEFAULT} />
-          <Text style={styles.errorText}>
-            {t('conversationImport.analysisLoadFailed', { error: catalog.message })}
-          </Text>
-        </View>
+        <ErrorState
+          dense
+          message={t('conversationImport.analysisLoadFailed', { error: catalog.message })}
+          colorScheme={colorScheme}
+        />
       )}
 
       {catalog.phase === 'ready' && (
@@ -364,20 +363,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.caption.size,
       lineHeight: rnType.label.lineHeight,
       color: tk.text.medium,
-    },
-    errorBox: {
-      flexDirection: 'row',
-      alignItems: 'flex-start',
-      gap: rnSpacing['xs-loose'],
-      padding: rnSpacing.sm,
-      borderRadius: rnRadiusFor.card,
-      backgroundColor: tk.danger.DEFAULT + '22',
-    },
-    errorText: {
-      flex: 1,
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.label.lineHeight,
-      color: tk.danger.deepText,
     },
     scenarioRow: {
       ...cardSurfaceRaised(tk),

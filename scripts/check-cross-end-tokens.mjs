@@ -591,8 +591,9 @@ const MAPPINGS = [
   // 2026-12-06:glass.bg 不再走手工 MAPPINGS —— RN 原生 blur 与 CSS 回退面的感知透明度
   // 已分叉成两条合同,登记在 BASE_CONFLICTS(见 R4),由 R4 按同名 CSS 变量推导对账;
   // 留在这里会让"手工映射"和"登记分歧"互相打架,且每次 sync 都想把 RN 改回 CSS 值。
-  // 2026-11-15 容器描边角色层(stroke.*):web tokens.css 首次落角色档,RN 同步 8 档。
-  // 角色值多是 var() 链(subtle/default/strong/field/focus/selected/danger),守门按 CSS 变量链解析后比对。
+  // 2026-11-15 容器描边角色层(stroke.*):web tokens.css 首次落角色档,RN 同步。
+  // 2026-12-18 并档:field 并入 default(输入控件不再独占一档),新增 6 个状态淡边档(*-soft,固定 35%)。
+  // 角色值多是 var() 链(subtle/default/strong/focus/selected/danger),守门按 CSS 变量链解析后比对。
   {
     label: 'stroke.subtle ↔ --color-stroke-subtle',
     rn: {
@@ -609,7 +610,8 @@ const MAPPINGS = [
       dark: ['rnDarkTokens', 'stroke', 'default'],
     },
     css: { light: '--color-stroke-default', dark: '--color-stroke-default' },
-    basis: '2026-11-15 立:卡片/面板/表格默认描边(亮 10% 黑 / 暗 12% 白,2026-12-17 与旧别名解耦)',
+    basis:
+      '2026-11-15 立:唯一常规描边(容器/浮起卡片/弹层/输入框/表格);2026-12-18 并档吸收原 field,亮 12% 黑 / 暗 14% 白',
   },
   {
     label: 'stroke.strong ↔ --color-stroke-strong',
@@ -618,7 +620,8 @@ const MAPPINGS = [
       dark: ['rnDarkTokens', 'stroke', 'strong'],
     },
     css: { light: '--color-stroke-strong', dark: '--color-stroke-strong' },
-    basis: '2026-11-15 立:弹层/菜单/选中候选档(亮 18% 黑 / 暗 22% 白,2026-12-17 与旧别名解耦)',
+    basis:
+      '2026-11-15 立:悬停/强调/更强边界档(亮 20% 黑 / 暗 24% 白,2026-12-18 拉大与 default 差距)',
   },
   {
     label: 'stroke.inverse ↔ --color-stroke-inverse',
@@ -627,13 +630,7 @@ const MAPPINGS = [
       dark: ['rnDarkTokens', 'stroke', 'inverse'],
     },
     css: { light: '--color-stroke-inverse', dark: '--color-stroke-inverse' },
-    basis: '2026-11-15 立:玻璃/深色浮层描边,亮 20% 白 / 暗 30% 黑(与表面反极)',
-  },
-  {
-    label: 'stroke.field ↔ --color-stroke-field',
-    rn: { light: ['rnLightTokens', 'stroke', 'field'], dark: ['rnDarkTokens', 'stroke', 'field'] },
-    css: { light: '--color-stroke-field', dark: '--color-stroke-field' },
-    basis: '2026-12-17 立:输入控件描边(亮 14% 黑 / 暗 16% 白,旧别名已全量清零)',
+    basis: '2026-11-15 立:深色/反色表面上的线,亮 20% 白 / 暗 30% 黑(与表面反极)',
   },
   {
     label: 'stroke.focus ↔ --color-stroke-focus',
@@ -695,6 +692,66 @@ const MAPPINGS = [
     },
     css: { light: '--color-stroke-brand-ai', dark: '--color-stroke-brand-ai' },
     basis: '2026-12-17 立:AI 能力/智能生成选中描边(亮 #7c3aed / 暗 #a78bfa)',
+  },
+  {
+    label: 'stroke.selectedSoft ↔ --color-stroke-selected-soft',
+    rn: {
+      light: ['rnLightTokens', 'stroke', 'selectedSoft'],
+      dark: ['rnDarkTokens', 'stroke', 'selectedSoft'],
+    },
+    css: { light: '--color-stroke-selected-soft', dark: '--color-stroke-selected-soft' },
+    basis:
+      '2026-12-18 立:选中态淡边档(固定 35%,亮 rgba(69,111,136,.35) / 暗 rgba(163,196,214,.35)),替代页面自写 /N',
+  },
+  {
+    label: 'stroke.dangerSoft ↔ --color-stroke-danger-soft',
+    rn: {
+      light: ['rnLightTokens', 'stroke', 'dangerSoft'],
+      dark: ['rnDarkTokens', 'stroke', 'dangerSoft'],
+    },
+    css: { light: '--color-stroke-danger-soft', dark: '--color-stroke-danger-soft' },
+    basis:
+      '2026-12-18 立:错误态淡边档(固定 35%,亮 rgba(220,38,38,.35) / 暗 rgba(239,68,68,.35)),替代页面自写 /N',
+  },
+  {
+    label: 'stroke.warningSoft ↔ --color-stroke-warning-soft',
+    rn: {
+      light: ['rnLightTokens', 'stroke', 'warningSoft'],
+      dark: ['rnDarkTokens', 'stroke', 'warningSoft'],
+    },
+    css: { light: '--color-stroke-warning-soft', dark: '--color-stroke-warning-soft' },
+    basis:
+      '2026-12-18 立:警告态淡边档(固定 35%,亮 rgba(245,159,10,.35) / 暗 rgba(238,166,43,.35)),替代页面自写 /N',
+  },
+  {
+    label: 'stroke.successSoft ↔ --color-stroke-success-soft',
+    rn: {
+      light: ['rnLightTokens', 'stroke', 'successSoft'],
+      dark: ['rnDarkTokens', 'stroke', 'successSoft'],
+    },
+    css: { light: '--color-stroke-success-soft', dark: '--color-stroke-success-soft' },
+    basis:
+      '2026-12-18 立:成功态淡边档(固定 35%,亮 rgba(33,196,93,.35) / 暗 rgba(45,210,105,.35)),替代页面自写 /N',
+  },
+  {
+    label: 'stroke.infoSoft ↔ --color-stroke-info-soft',
+    rn: {
+      light: ['rnLightTokens', 'stroke', 'infoSoft'],
+      dark: ['rnDarkTokens', 'stroke', 'infoSoft'],
+    },
+    css: { light: '--color-stroke-info-soft', dark: '--color-stroke-info-soft' },
+    basis:
+      '2026-12-18 立:信息态淡边档(固定 35%,亮 rgba(13,162,231,.35) / 暗 rgba(48,174,232,.35)),替代页面自写 /N',
+  },
+  {
+    label: 'stroke.brandAiSoft ↔ --color-stroke-brand-ai-soft',
+    rn: {
+      light: ['rnLightTokens', 'stroke', 'brandAiSoft'],
+      dark: ['rnDarkTokens', 'stroke', 'brandAiSoft'],
+    },
+    css: { light: '--color-stroke-brand-ai-soft', dark: '--color-stroke-brand-ai-soft' },
+    basis:
+      '2026-12-18 立:AI 品牌淡边档(固定 35%,亮 rgba(124,58,237,.35) / 暗 rgba(167,139,250,.35)),替代页面自写 /N',
   },
   {
     label: 'vip.gold ↔ --color-vip-gold-start',

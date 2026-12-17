@@ -15,7 +15,6 @@ import {
   Loader2,
   RefreshCw,
   Subtitles,
-  XCircle,
 } from 'lucide-react-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
@@ -26,6 +25,7 @@ import { createEduAiStyles, EDU_AI_PALETTE, type EduAiTone } from './edu-ai-styl
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { EmptyState } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 
 import { Button, Tappable, openExternal } from '@ihui/ui-native'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
@@ -375,12 +375,9 @@ export function EduAiVideoComposeScreen({
               </Text>
             </Button>
           </View>
-          {createError ? (
-            <View style={styles.errorBox}>
-              <XCircle size={ICON_SIZES.md} color={EDU_AI_PALETTE.rose.fg} strokeWidth={2} />
-              <Text style={styles.errorText}>{`${t('eduAiPage.videoError')}: ${createError}`}</Text>
-            </View>
-          ) : null}
+          <ErrorToast
+            message={createError ? `${t('eduAiPage.videoError')}: ${createError}` : null}
+          />
         </View>
 
         {/* 流程展示 */}
@@ -497,22 +494,15 @@ export function EduAiVideoComposeScreen({
                 </View>
               )
             })}
-            {regenerateError ? (
-              <View style={styles.errorBox}>
-                <XCircle size={ICON_SIZES.md} color={EDU_AI_PALETTE.rose.fg} strokeWidth={2} />
-                <Text style={styles.errorText}>
-                  {`${t('eduAiPage.videoError')}: ${regenerateError}`}
-                </Text>
-              </View>
-            ) : null}
-            {viewTask.status === 'failed' && !regenerateError ? (
-              <View style={styles.errorBox}>
-                <XCircle size={ICON_SIZES.md} color={EDU_AI_PALETTE.rose.fg} strokeWidth={2} />
-                <Text style={styles.errorText}>
-                  {`${t('eduAiPage.videoError')}: ${failedStep?.error ?? t('eduAiPage.videoError')}`}
-                </Text>
-              </View>
-            ) : null}
+            <ErrorToast
+              message={
+                regenerateError
+                  ? `${t('eduAiPage.videoError')}: ${regenerateError}`
+                  : viewTask.status === 'failed'
+                    ? `${t('eduAiPage.videoError')}: ${failedStep?.error ?? t('eduAiPage.videoError')}`
+                    : null
+              }
+            />
           </View>
         ) : null}
 

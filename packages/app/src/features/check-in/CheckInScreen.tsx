@@ -18,6 +18,7 @@ import {
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 import { BrandHero } from '../../components/BrandHero'
 import { PageShell } from '../../components/PageShell'
 import { SectionHeader } from '../../components/SectionHeader'
@@ -154,7 +155,7 @@ export function CheckInScreen({
               ))}
             </View>
 
-            {error ? <Text style={styles.errorInline}>{error}</Text> : null}
+            <ErrorToast message={error} />
           </>
         ) : (
           <EmptyState title={t('checkIn.empty')} colorScheme={colorScheme} />
@@ -236,12 +237,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.badge.size,
       lineHeight: rnType.badge.lineHeight,
       color: tk.text.secondary,
-    },
-    errorInline: {
-      marginTop: rnSpacing.sm,
-      textAlign: 'center',
-      fontSize: rnType.body.size,
-      color: tk.danger.deepText,
     },
   })
 }

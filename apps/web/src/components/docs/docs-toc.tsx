@@ -53,7 +53,7 @@ export function DocsToc({ items, heading, className }: DocsTocProps) {
   return (
     <nav
       aria-label={heading ?? 'table of contents'}
-      className={`rounded-lg border border-stroke-default bg-card p-3 ${className ?? ''}`.trim()}
+      className={`rounded-lg bg-card p-3 ${className ?? ''}`.trim()}
     >
       {heading ? <p className="text-label font-medium text-foreground">{heading}</p> : null}
       <ul className="space-y-1">

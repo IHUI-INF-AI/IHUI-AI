@@ -172,7 +172,6 @@ export function themeStyle(spec: GenAppSpec): CSSProperties {
     // 但所有边框类只认 stroke 角色,不再允许任意值 class 直接引用 --gen-* 变量散落。
     // (勿在注释里写方括号任意值类名,Tailwind 会扫描注释并生成非法 CSS var(--gen-*)。)
     '--color-stroke-default': palette.border,
-    '--color-stroke-field': palette.border,
     '--color-stroke-focus': palette.primary,
     '--color-stroke-selected': palette.primary,
   } as CSSProperties

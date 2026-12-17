@@ -19,9 +19,8 @@ import {
   rnSpacing,
   rnType,
   rnControlHeight,
-  rnRadiusFor,
 } from '@ihui/design-tokens'
-import { BrandHero, TextField } from '@ihui/rn-app'
+import { BrandHero, ErrorState, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -178,17 +177,12 @@ export default function AskEditScreen() {
         </View>
       ) : loadError ? (
         <View style={styles.body}>
-          <View style={styles.errorBox}>
-            <Text style={styles.errorText}>{loadError}</Text>
-            <Button
-              variant="outline"
-              size="sm"
-              style={styles.retryBtn}
-              onPress={() => void loadDetail()}
-            >
-              <Text style={styles.retryText}>{t('askEdit.retry')}</Text>
-            </Button>
-          </View>
+          <ErrorState
+            message={loadError}
+            onRetry={() => void loadDetail()}
+            retryLabel={t('askEdit.retry')}
+            colorScheme={resolvedTheme}
+          />
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
@@ -285,23 +279,7 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: rnType.label.size, color: tokens.text.medium },
   stateBox: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing.sm },
   muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
-  errorBox: {
-    padding: rnSpacing.md,
-    gap: rnSpacing.sm,
-    borderRadius: rnRadiusFor.card,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.danger,
-    backgroundColor: tokens.surface.card,
-  },
   errorText: { fontSize: rnType.label.size, color: tokens.danger.deepText },
-  retryBtn: {
-    alignSelf: 'flex-start',
-  },
-  retryText: {
-    fontSize: rnType.label.size,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.text.primary,
-  },
   card: {
     ...cardSurface(tokens),
     gap: rnSpacing.md,

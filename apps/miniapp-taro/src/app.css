@@ -544,10 +544,9 @@ progress {
   /* 以下 9 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
   --color-muted-soft: #f0f0f0;
   --color-stroke-subtle: rgba(0, 0, 0, 0.06);
-  --color-stroke-default: rgba(0, 0, 0, 0.1);
-  --color-stroke-strong: rgba(0, 0, 0, 0.18);
+  --color-stroke-default: rgba(0, 0, 0, 0.12);
+  --color-stroke-strong: rgba(0, 0, 0, 0.2);
   --color-stroke-inverse: rgba(255, 255, 255, 0.2);
-  --color-stroke-field: rgba(0, 0, 0, 0.14);
   --color-stroke-focus: #000000;
   --color-stroke-selected: #456f88;
   --color-stroke-danger: #dc2626;
@@ -649,6 +648,14 @@ progress {
   --color-stroke-success: #21c45d;
   --color-stroke-info: #0da2e7;
   --color-stroke-brand-ai: #7c3aed;
+
+  /* 以下 6 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
+  --color-stroke-selected-soft: rgba(69, 111, 136, 0.35);
+  --color-stroke-danger-soft: rgba(220, 38, 38, 0.35);
+  --color-stroke-warning-soft: rgba(245, 159, 10, 0.35);
+  --color-stroke-success-soft: rgba(33, 196, 93, 0.35);
+  --color-stroke-info-soft: rgba(13, 162, 231, 0.35);
+  --color-stroke-brand-ai-soft: rgba(124, 58, 237, 0.35);
 }
 
 /* ===== 阿里妈妈方圆体 VF — 统一项目字体 (对齐原项目) =====
@@ -927,10 +934,9 @@ iframe#webpack-dev-server-client-overlay {
   /* 以下 9 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
   --color-muted-soft: #f0f0f0;
   --color-stroke-subtle: rgba(0, 0, 0, 0.06);
-  --color-stroke-default: rgba(0, 0, 0, 0.1);
-  --color-stroke-strong: rgba(0, 0, 0, 0.18);
+  --color-stroke-default: rgba(0, 0, 0, 0.12);
+  --color-stroke-strong: rgba(0, 0, 0, 0.2);
   --color-stroke-inverse: rgba(255, 255, 255, 0.2);
-  --color-stroke-field: rgba(0, 0, 0, 0.14);
   --color-stroke-focus: #000000;
   --color-stroke-selected: #456f88;
   --color-stroke-danger: #dc2626;
@@ -1001,6 +1007,14 @@ iframe#webpack-dev-server-client-overlay {
   --color-stroke-success: #21c45d;
   --color-stroke-info: #0da2e7;
   --color-stroke-brand-ai: #7c3aed;
+
+  /* 以下 6 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
+  --color-stroke-selected-soft: rgba(69, 111, 136, 0.35);
+  --color-stroke-danger-soft: rgba(220, 38, 38, 0.35);
+  --color-stroke-warning-soft: rgba(245, 159, 10, 0.35);
+  --color-stroke-success-soft: rgba(33, 196, 93, 0.35);
+  --color-stroke-info-soft: rgba(13, 162, 231, 0.35);
+  --color-stroke-brand-ai-soft: rgba(124, 58, 237, 0.35);
   /* ===== Tailwind v3 alpha 通道三元组(自动同步自 tokens.css,勿手动编辑;
      给 bg/text/border-*-/<透明度> 用,见 packages/design-tokens/src/tailwind-alpha-plugin.ts)===== */
   --color-foreground-rgb: 10, 10, 10;
@@ -1210,10 +1224,9 @@ iframe#webpack-dev-server-client-overlay {
   /* 以下 9 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
   --color-muted-soft: #262626;
   --color-stroke-subtle: rgba(255, 255, 255, 0.08);
-  --color-stroke-default: rgba(255, 255, 255, 0.12);
-  --color-stroke-strong: rgba(255, 255, 255, 0.22);
+  --color-stroke-default: rgba(255, 255, 255, 0.14);
+  --color-stroke-strong: rgba(255, 255, 255, 0.24);
   --color-stroke-inverse: rgba(0, 0, 0, 0.3);
-  --color-stroke-field: rgba(255, 255, 255, 0.16);
   --color-stroke-focus: #ffffff;
   --color-stroke-selected: #a3c4d6;
   --color-stroke-danger: #ef4444;
@@ -1282,6 +1295,14 @@ iframe#webpack-dev-server-client-overlay {
 
   /* 以下 1 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
   --color-stroke-danger-rgb: 239, 68, 68;
+
+  /* 以下 6 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
+  --color-stroke-selected-soft: rgba(163, 196, 214, 0.35);
+  --color-stroke-danger-soft: rgba(239, 68, 68, 0.35);
+  --color-stroke-warning-soft: rgba(238, 166, 43, 0.35);
+  --color-stroke-success-soft: rgba(45, 210, 105, 0.35);
+  --color-stroke-info-soft: rgba(48, 174, 232, 0.35);
+  --color-stroke-brand-ai-soft: rgba(167, 139, 250, 0.35);
 }
 
 /* ===== 通用工具类 ===== */
@@ -1736,7 +1757,7 @@ image {
    登录页 与 「我的」里的登录弹窗兜底(2026-10-23 机主定档:小程序不该有登录页,
    账号密码是微信一键验证拿不到时的退路,必须住在弹窗里)。两端共用同一份字段样式,
    不在端内出现第二套输入框视觉(§0.6);页面侧标记与类名一行未改。
-   取色只用 token:描边取中性 --color-stroke-field(§4 描边不得取墨档),圆角取角色档 control→sm。 */
+   取色只用 token:描边取中性 --color-stroke-default(§4 描边不得取墨档),圆角取角色档 control→sm。 */
 .login-field {
   display: flex;
   flex-direction: column;
@@ -1765,7 +1786,7 @@ image {
 
 .login-input {
   height: 80rpx;
-  border: 2rpx solid var(--color-stroke-field);
+  border: 2rpx solid var(--color-stroke-default);
   border-radius: var(--radius-md);
   padding: 0 24rpx;
   font-size: var(--text-body);
@@ -1826,7 +1847,6 @@ image {
   --color-stroke-subtle: rgba(32, 38, 35, 0.06);
   --color-stroke-default: #c7c0af;
   --color-stroke-strong: rgba(32, 38, 35, 0.18);
-  --color-stroke-field: rgba(32, 38, 35, 0.14);
   --color-stroke-focus: #9e3b2e;
   --color-stroke-selected: #9e3b2e;
   --color-muted-foreground: #59625f;
@@ -1880,7 +1900,6 @@ image {
   --color-stroke-subtle: rgba(233, 228, 216, 0.08);
   --color-stroke-default: #3a4348;
   --color-stroke-strong: rgba(233, 228, 216, 0.22);
-  --color-stroke-field: rgba(233, 228, 216, 0.16);
   --color-stroke-focus: #c25a49;
   --color-stroke-selected: #c25a49;
   --color-muted-foreground: #b6b1a5;

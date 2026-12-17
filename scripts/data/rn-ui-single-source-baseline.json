@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-17T18:04:43.214Z",
-  "fileCount": 1376,
+  "generatedAt": "2026-12-17T18:54:30.979Z",
+  "fileCount": 1377,
   "rules": [
     {
       "id": "R1",
@@ -279,9 +279,9 @@
     "R41": 0,
     "R42": 0,
     "R43": 0,
-    "R44": 1,
+    "R44": 0,
     "R45": 0,
-    "R46": 118
+    "R46": 105
   },
   "files": {
     "R1": {},
@@ -327,9 +327,7 @@
     "R41": {},
     "R42": {},
     "R43": {},
-    "R44": {
-      "packages/app/src/features/course-tab/CourseTabScreen.tsx": 1
-    },
+    "R44": {},
     "R45": {},
     "R46": {
       "apps/mobile-rn/src/screens/ArticleHotScreen.tsx": 2,
@@ -346,14 +344,12 @@
       "packages/app/src/features/agent-teams/AgentTeamsScreen.tsx": 1,
       "packages/app/src/features/ai-assistant/AiAssistantScreen.tsx": 1,
       "packages/app/src/features/aigc-list/AigcListScreen.tsx": 1,
-      "packages/app/src/features/cert-list/CertListScreen.tsx": 2,
       "packages/app/src/features/chat/ChatScreen.tsx": 2,
       "packages/app/src/features/check-in/CheckInScreen.tsx": 2,
       "packages/app/src/features/cloud-runs/CloudRunsScreen.tsx": 2,
       "packages/app/src/features/cloud-runs/cloud-runs-styles.ts": 1,
       "packages/app/src/features/conversation-import/ImportAnalysisSheet.tsx": 2,
       "packages/app/src/features/coupon/CouponScreen.tsx": 2,
-      "packages/app/src/features/course-filter/CourseFilterScreen.tsx": 2,
       "packages/app/src/features/course-tab/CourseTabScreen.tsx": 2,
       "packages/app/src/features/dashboard/DashboardScreen.tsx": 2,
       "packages/app/src/features/download/DownloadHubScreen.tsx": 4,
@@ -362,20 +358,15 @@
       "packages/app/src/features/edu-ai/EduAiVideoComposeScreen.tsx": 3,
       "packages/app/src/features/edu-ai/edu-ai-styles.ts": 1,
       "packages/app/src/features/edu-teacher-study-plan/EduTeacherStudyPlanScreen.tsx": 6,
-      "packages/app/src/features/help/HelpScreen.tsx": 2,
       "packages/app/src/features/home/HomeScreen.tsx": 6,
       "packages/app/src/features/image-gen-gallery/ImageGenGalleryScreen.tsx": 2,
       "packages/app/src/features/image-gen-templates/ImageGenTemplatesScreen.tsx": 2,
       "packages/app/src/features/live-host/LiveHostScreen.tsx": 2,
       "packages/app/src/features/login/LoginScreen.tsx": 2,
-      "packages/app/src/features/master/MasterScheduleScreen.tsx": 1,
-      "packages/app/src/features/master/master-screen-body.tsx": 2,
-      "packages/app/src/features/model-plaza/ModelPlazaScreen.tsx": 2,
       "packages/app/src/features/order-refund/OrderRefundScreen.tsx": 2,
       "packages/app/src/features/payment/PaymentScreen.tsx": 2,
       "packages/app/src/features/personal-hub/PersonalHubScreen.tsx": 2,
       "packages/app/src/features/profile-edit/ProfileEditScreen.tsx": 2,
-      "packages/app/src/features/promotion/PromotionScreen.tsx": 2,
       "packages/app/src/features/status/StatusScreen.tsx": 2,
       "packages/app/src/features/status/status-styles.ts": 2,
       "packages/app/src/features/student/MyCommentsScreen.tsx": 1,

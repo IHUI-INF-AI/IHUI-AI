@@ -28,7 +28,7 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { SearchInput } from '../../components/SearchInput'
 import { createCourseSectionHeader } from '../../components/CourseSectionHeader'
-import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import type { TFunction } from '../../types'
 import { formatYuanOrFree } from '@ihui/shared/utils/format'
 import type {
@@ -251,9 +251,7 @@ export function CourseTabScreen({
             colorScheme={colorScheme}
           />
           {error ? (
-            <View style={styles.errorWrap}>
-              <Text style={styles.errorText}>{error}</Text>
-            </View>
+            <ErrorState dense message={error} colorScheme={colorScheme} />
           ) : loading ? (
             <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
           ) : courses.length === 0 ? (
@@ -508,16 +506,6 @@ function createStyles(tk: AppThemeTokens) {
     } as TextStyle,
 
     // 全部课程
-    errorWrap: {
-      alignItems: 'center',
-      gap: rnSpacing.sm,
-      paddingVertical: rnSpacing.lg,
-    } as ViewStyle,
-    errorText: {
-      fontSize: rnType.body.size,
-      color: tk.danger.deepText,
-      textAlign: 'center',
-    } as TextStyle,
     courseList: {
       gap: rnSpacing.md,
     } as ViewStyle,

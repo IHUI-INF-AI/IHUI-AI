@@ -15,7 +15,7 @@
  */
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { ImagePlus, Sparkles, XCircle } from 'lucide-react-native'
+import { ImagePlus, Sparkles } from 'lucide-react-native'
 import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { ReactNode } from 'react'
 import type { TFunction } from '../../types'
@@ -24,6 +24,7 @@ import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { EmptyState } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 import { createEduAiStyles, EDU_AI_PALETTE } from './edu-ai-styles'
 
 /** 逐题明细(与 api 代理 AiMarkingItem 同形) */
@@ -267,12 +268,7 @@ export function EduAiMarkingScreen({
           <Text style={styles.cardBody}>{t('eduMarking.photoHint')}</Text>
         </View>
 
-        {error ? (
-          <View style={styles.errorBox}>
-            <XCircle size={ICON_SIZES.md} color={EDU_AI_PALETTE.rose.fg} strokeWidth={2} />
-            <Text style={styles.errorText}>{`${t('eduMarking.failed')}: ${error}`}</Text>
-          </View>
-        ) : null}
+        <ErrorToast message={error ? `${t('eduMarking.failed')}: ${error}` : null} />
 
         {result ? (
           <>

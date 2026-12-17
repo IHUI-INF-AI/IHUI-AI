@@ -14,7 +14,7 @@ import { Download, Eye, FileText, Trash2 } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
-import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { BackChevron } from '../../components/BackChevron'
 import { createStudentStyles, STUDENT_PALETTE, type StudentTone } from './student-styles'
 import { ListPager } from './ListPager'
@@ -101,19 +101,12 @@ export function MyResourcesScreen({
   if (error && !loading) {
     return (
       <PageShell style={styles.container} header={header}>
-        <View style={[styles.card, styles.errorBox]}>
-          <Text style={styles.errorText}>{error}</Text>
-          {onRefresh ? (
-            <Button
-              variant="default"
-              style={styles.refreshBtn}
-              accessibilityLabel={t('studentPage.retry')}
-              onPress={onRefresh}
-            >
-              <Text style={styles.refreshText}>{t('studentPage.retry')}</Text>
-            </Button>
-          ) : null}
-        </View>
+        <ErrorState
+          message={error}
+          onRetry={onRefresh}
+          retryLabel={t('studentPage.retry')}
+          colorScheme={colorScheme}
+        />
       </PageShell>
     )
   }

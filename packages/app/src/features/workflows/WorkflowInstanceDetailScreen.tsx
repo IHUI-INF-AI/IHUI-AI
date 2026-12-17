@@ -4,7 +4,6 @@
 
 import {
   badgeTextStyle,
-  Button,
   Refreshable,
   Tappable,
   badgeBox,
@@ -35,7 +34,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
-import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 /** 实例/任务状态(与后端 instance status 同域)。 */
@@ -163,18 +162,12 @@ export function WorkflowInstanceDetailScreen({
           style={{ marginBottom: rnSpacing.sm }}
           testID="workflow-instance-detail-hero"
         />
-        <View style={[styles.card, styles.errorBox]}>
-          <Text style={styles.errorText}>{error}</Text>
-          <Button
-            variant="secondary"
-            size="regular"
-            style={styles.secondaryBtn}
-            accessibilityRole="button"
-            onPress={onRefresh}
-          >
-            <Text style={styles.secondaryBtnText}>{t('common.retry')}</Text>
-          </Button>
-        </View>
+        <ErrorState
+          message={error}
+          onRetry={onRefresh}
+          retryLabel={t('common.retry')}
+          colorScheme={colorScheme}
+        />
       </PageShell>
     )
   }
@@ -375,21 +368,6 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       fontSize: rnType.label.size,
       color: tk.danger.deepText,
       lineHeight: rnType.label.lineHeight,
-    },
-    errorBox: {
-      flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: rnSpacing['sm-loose'],
-      padding: rnSpacing['2xl'],
-    },
-    secondaryBtn: {
-      alignSelf: 'center',
-    },
-    secondaryBtnText: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      color: tk.text.medium,
     },
     sectionHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
     sectionTitle: {

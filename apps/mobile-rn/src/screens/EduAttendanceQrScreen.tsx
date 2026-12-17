@@ -33,6 +33,7 @@ import {
   BackChevron,
   CategoryMenu,
   EmptyState,
+  ErrorState,
   PageShell,
 } from '@ihui/rn-app'
 import { Button, Loading, openAppSettings } from '@ihui/ui-native'
@@ -278,13 +279,20 @@ export function EduAttendanceQrScreen() {
               <Text style={styles.refreshBtnText}>{t('eduAttendanceQr.refresh')}</Text>
             </Button>
           </>
+        ) : qrError ? (
+          <>
+            <ErrorState
+              message={qrError}
+              onRetry={classId ? () => void fetchQr(classId) : undefined}
+              retryLabel={t('eduAttendanceQr.refresh')}
+              colorScheme={resolvedTheme}
+            />
+            <Text style={styles.hintNext}>{t('eduAttendanceQr.nextStepHint')}</Text>
+          </>
         ) : (
-          <View style={styles.errorBox}>
+          <View style={styles.hintBox}>
             <ScanLine size={ICON_SIZES['3xl']} color={tk.text.secondary} />
-            <Text style={styles.errorText}>{qrError ?? t('eduAttendanceQr.pickClassFirst')}</Text>
-            {qrError ? (
-              <Text style={styles.errorNext}>{t('eduAttendanceQr.nextStepHint')}</Text>
-            ) : null}
+            <Text style={styles.hintText}>{t('eduAttendanceQr.pickClassFirst')}</Text>
           </View>
         )}
       </View>
@@ -492,14 +500,14 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
       fontWeight: FONT_WEIGHTS.semibold,
     },
     emptyPad: { paddingVertical: rnSpacing.xl, alignItems: 'center' },
-    errorBox: { alignItems: 'center', gap: rnSpacing.sm },
-    errorText: {
-      color: tk.error.onBg,
+    hintBox: { alignItems: 'center', gap: rnSpacing.sm },
+    hintText: {
+      color: tk.text.secondary,
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       textAlign: 'center',
     },
-    errorNext: {
+    hintNext: {
       color: tk.text.secondary,
       fontSize: rnType.caption.size,
       textAlign: 'center',

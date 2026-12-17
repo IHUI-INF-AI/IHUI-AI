@@ -129,7 +129,7 @@ border-radius: 50%    ❌
 | ----------------------------------- | -------------------------- | --------------------------------------------------------------------------------- |
 | `<img>` / `<Image>` / `AvatarImage` | 头像图片本身               | `<img ... rounded-full`                                                           |
 | Switch Thumb                        | Radix Switch 拇指          | `block rounded-full bg-background shadow-lg` / `data-[state=checked]:translate-x` |
-| Radio                               | Radix RadioGroup Indicator | `flex h-4 w-4 items-center justify-center rounded-full border border-stroke-field`       |
+| Radio                               | Radix RadioGroup Indicator | `flex h-4 w-4 items-center justify-center rounded-full border border-stroke-default`       |
 | `<=14px` 装饰点                     | 纯装饰状态点               | `w-2 h-2` / `h-1.5 w-1.5`                                                         |
 | 未读红点底                          | 红点背景                   | `bg-red-500` + `min-w-[16px] h-4`                                                 |
 | `animate-spin`                      | 进度环 / LoadingSpinner    | `border` + `animate-spin`                                                         |
@@ -261,17 +261,18 @@ import { CenteredText } from '@/components/common/CenteredText'
 
 ## 5. 禁止分割线
 
-| 禁止                                 | 替代方案                                     |
-| ------------------------------------ | -------------------------------------------- |
-| `<hr>`                               | 容器背景色对比(`bg-card` vs `bg-background`) |
-| `divide-y` / `divide-x`              | 间距分隔(`gap-*`)                            |
-| 单边 `border-t`/`b`/`l`/`r` 当分割线 | 容器完整描边(`border border-stroke-default`) |
+| 禁止                                 | 替代方案                                                                 |
+| ------------------------------------ | ------------------------------------------------------------------------ |
+| `<hr>`                               | 区块间距(`gap-*`/`space-y-*`)或容器背景色对比(`bg-card` vs `bg-background`) |
+| `divide-y` / `divide-x`              | 间距分隔(`gap-*`)                                                        |
+| 区域容器四边框(圆角+描边+内边距三件套) | 间距 + 区块标题分区;确需断开用单条 `border-t border-stroke-subtle` 分隔线 |
 
 **允许**:
 
-- 容器完整描边(`border border-stroke-default`)
-- 容器背景色对比(`bg-card` vs `bg-background`)
-- 间距分隔(`gap-*`)
+- 区块间距(`gap-*` / `space-y-*`)与区块标题分区
+- 容器背景色对比(`bg-card` vs `bg-background`;L2 卡片无描边)
+- 确需断开时的单条 `border-t border-stroke-subtle` 分隔线
+- 浮层/控件 1px `border-stroke-default`(聚焦 `stroke-focus`、选中 `stroke-selected`)
 
 ---
 
@@ -323,10 +324,10 @@ import { CenteredText } from '@/components/common/CenteredText'
   --color-accent: hsl(0 0% 22%); /* 暗色:hover 提到 22% */
   --color-muted: hsl(0 0% 22%);
 }
-.login-scope .border-stroke-field:hover {
+.login-scope .border-stroke-default:hover {
   border-color: hsl(0 0% 3.9% / 0.2); /* 亮色:hover 边框微微变深 */
 }
-.dark .login-scope .border-stroke-field:hover {
+.dark .login-scope .border-stroke-default:hover {
   border-color: hsl(0 0% 98% / 0.2); /* 暗色:hover 边框微微变浅 */
 }
 ```
@@ -367,7 +368,7 @@ import { CenteredText } from '@/components/common/CenteredText'
 
 ## 9. 输入框规则
 
-- **亮色/暗色**:输入框统一走语义角色 `--color-stroke-field`(亮 `rgba(0, 0, 0, 0.14)` / 暗 `rgba(255, 255, 255, 0.16)`)
+- **亮色/暗色**:输入框统一走语义角色 `--color-stroke-default`(亮 `rgba(0, 0, 0, 0.12)` / 暗 `rgba(255, 255, 255, 0.14)`;原 `stroke-field` 已并入)
 - **不要其他颜色**
 
 ### 9.1 CSS 颜色 token 嵌套守门
@@ -376,11 +377,11 @@ import { CenteredText } from '@/components/common/CenteredText'
 
 ```css
 /* ❌ 禁止 */
-border-color: hsl(var(--color-stroke-field));
+border-color: hsl(var(--color-stroke-default));
 background: rgb(var(--color-muted));
 
 /* ✅ 正确 */
-border-color: var(--color-stroke-field);
+border-color: var(--color-stroke-default);
 /* 需要透明度用 color-mix */
 background: color-mix(in srgb, var(--color-muted) 60%, transparent);
 ```
@@ -482,7 +483,7 @@ export function UserCard() {
 - [ ] 无 `<hr>` / `divide-y` / `divide-x` / 单边 border 当分割线(§5)
 - [ ] 无 `mask-image` / `linear-gradient` 渐变遮罩(§6)
 - [ ] 圆角容器内 absolute 子元素用 `top-<radius> bottom-<radius>` 避让(§8)
-- [ ] 输入框描边用 `var(--color-stroke-field)`,无 `hsl(var(--xxx))` 嵌套(§9)
+- [ ] 输入框描边用 `var(--color-stroke-default)`,无 `hsl(var(--xxx))` 嵌套(§9)
 - [ ] hover 用 subtle 颜色变化,无蓝色发光边框(§2.2)
 - [ ] 用 `<Tooltip>` 替代原生 `title`(§10)
 - [ ] className 模板字面量用 `cn()` 合并,无 BASE/BRANCH size 冲突(§11)
@@ -501,7 +502,7 @@ export function UserCard() {
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
 | 基础面     | background / foreground / card / popover / muted / secondary / accent / sidebar 族 / shell-panel / chrome / screen-canvas / surface-light / glass-bg / muted-soft | ✅            |
 | 品牌主色   | primary / primary-foreground / brand-accent-deep / cta / cta-foreground / link / link-bg / selection / selection-foreground                                       | ✅            |
-| 描边       | 随肤:stroke-subtle/default/strong/field/selected;全局固定:stroke-inverse/focus/danger/warning/success/info/brand-ai                                               | 部分          |
+| 描边       | 随肤:stroke-subtle/default/strong/selected/selected-soft;全局固定:stroke-inverse/focus/danger/warning/success/info/brand-ai 及其 *-soft 淡边档 | 部分          |
 | 容器底     | streamed-container-bg(+hover) / float-indicator-bg / tag-inactive-bg / pinned-tag-bg / track-active-bg                                                            | ✅            |
 | 文字       | text-medium / text-tertiary / muted-foreground                                                                                                                    | ✅            |
 | 语义       | success / warning / danger / destructive / info 全族                                                                                                              | ❌ 语义恒定   |

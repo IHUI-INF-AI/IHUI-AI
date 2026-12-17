@@ -31,7 +31,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
-import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import { Input, Loading, Button, Tappable, Refreshable } from '@ihui/ui-native'
 type Translator = (key: string, values?: Record<string, string | number>) => string
@@ -189,12 +189,12 @@ export function PersonalHubScreen({
         ) : null}
 
         {error !== null && view === null && !loading ? (
-          <View style={styles.errorBlock}>
-            <Text style={styles.errorText}>{t('hub.readFailed', { message: error })}</Text>
-            <Tappable accessibilityRole="button" onPress={onRefresh} hitSlop={styles.hitSlop}>
-              <Text style={styles.retryText}>{t('common.retry')}</Text>
-            </Tappable>
-          </View>
+          <ErrorState
+            message={t('hub.readFailed', { message: error })}
+            onRetry={onRefresh}
+            retryLabel={t('common.retry')}
+            colorScheme={colorScheme}
+          />
         ) : null}
 
         {loading ? <ScreenSkeleton variant="list" count={3} colorScheme={colorScheme} /> : null}
@@ -351,26 +351,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.warning.amberText,
-    },
-    errorBlock: {
-      marginTop: rnSpacing.sm,
-      padding: rnSpacing.lg,
-      borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.hairline,
-      borderColor: tk.stroke.danger,
-      alignItems: 'center',
-      gap: rnSpacing.sm,
-    },
-    errorText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
-      textAlign: 'center',
-    },
-    retryText: {
-      fontSize: rnType.body.size,
-      color: tk.brand.DEFAULT,
-      fontWeight: FONT_WEIGHTS.semibold,
     },
     loadingBlock: { paddingVertical: rnSpacing.lg, alignItems: 'center', gap: rnSpacing.sm },
     emptyBlock: {

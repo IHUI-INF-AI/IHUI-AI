@@ -4,7 +4,6 @@
 
 import { useMemo, type ReactNode } from 'react'
 import {
-  AlertTriangle,
   Award,
   BadgeCheck,
   BookOpen,
@@ -30,7 +29,7 @@ import { useWrapFocus } from '../../hooks/use-wrap-focus'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { RatingStars } from '../../components/RatingStars'
-import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
@@ -390,15 +389,6 @@ function LinkText({
   )
 }
 
-function ErrorBox({ message, styles }: { message: string; styles: Styles }) {
-  return (
-    <View style={styles.errorBox}>
-      <AlertTriangle size={ICON_SIZES.md} color={EDU_AI_PALETTE.rose.fg} strokeWidth={2} />
-      <Text style={styles.errorText}>{message}</Text>
-    </View>
-  )
-}
-
 function Pager({
   t,
   styles,
@@ -558,7 +548,11 @@ export function EduAiHubScreen({
       {s.loading && s.rows.length === 0 ? (
         <ScreenSkeleton variant="card" count={2} colorScheme={colorScheme} />
       ) : s.error && s.rows.length === 0 ? (
-        <ErrorBox message={s.error} styles={styles} />
+        <ErrorState
+          message={s.error}
+          onRetry={() => onRefresh(tab)}
+          colorScheme={colorScheme}
+        />
       ) : s.rows.length === 0 ? (
         <EmptyState colorScheme={colorScheme} icon={EmptyIcon} title={emptyText} />
       ) : (
@@ -593,7 +587,11 @@ export function EduAiHubScreen({
       {s.detailLoading ? (
         <ScreenSkeleton variant="card" count={2} colorScheme={colorScheme} />
       ) : s.detailError ? (
-        <ErrorBox message={s.detailError} styles={styles} />
+        <ErrorState
+          message={s.detailError}
+          onRetry={() => onRefresh(tab)}
+          colorScheme={colorScheme}
+        />
       ) : !s.detail ? (
         <EmptyState
           bare

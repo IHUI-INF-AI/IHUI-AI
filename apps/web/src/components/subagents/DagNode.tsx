@@ -52,6 +52,7 @@ function DagNodeComponent({ data }: NodeProps) {
   const label = ROLE_LABEL[role] ?? role
 
   return (
+    // stroke-exempt: 流程图画布节点卡,描边色由 accent.border 按节点状态动态给
     <div
       className={`group relative w-[180px] ui-control rounded-md border border-stroke-default bg-card p-3 shadow-elevation-sm transition-colors hover:bg-accent ${accent.border}`}
     >

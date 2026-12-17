@@ -6,22 +6,20 @@ import { useMemo } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { ImageOff, Images } from 'lucide-react-native'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnSpacing,
   rnSpacingFor,
   rnType,
-  rnRadiusFor,
 } from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
-import { EmptyState } from '../../components/ScreenStates'
+import { EmptyState, ErrorState } from '../../components/ScreenStates'
 
-import { cardSurface, AppImage, Button, Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { cardSurface, AppImage, Loading, Tappable, Refreshable } from '@ihui/ui-native'
 /**
  * ImageGenGalleryScreen — 跨端共享「公开图库屏」(门 39 六屏共享化第一批)。
  *
@@ -115,18 +113,12 @@ export function ImageGenGalleryScreen({
       {loading ? (
         <Loading size={ICON_SIZES.xl} style={styles.loading} color={tk.text.secondary} />
       ) : error ? (
-        <View style={styles.errorBox}>
-          <Text style={styles.errorText}>{error}</Text>
-          <Button
-            variant="outline"
-            size="sm"
-            style={styles.retryBtn}
-            onPress={onRetry}
-            accessibilityLabel={t('imageGenGallery.retry')}
-          >
-            <Text style={styles.retryText}>{t('imageGenGallery.retry')}</Text>
-          </Button>
-        </View>
+        <ErrorState
+          message={error}
+          onRetry={onRetry}
+          retryLabel={t('imageGenGallery.retry')}
+          colorScheme={colorScheme}
+        />
       ) : items.length === 0 ? (
         // 2026-12-14 收编到共享 EmptyState 裸图标档:原「32 图标 + 一行灰字」与 bare 档逐项等形(居中/gap sm/4xl 留白)。
         <EmptyState
@@ -229,29 +221,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     loading: { paddingVertical: rnSpacing['2xl'] },
-    errorBox: {
-      paddingVertical: rnSpacing.lg,
-      paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadiusFor.card,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.danger,
-      backgroundColor: tk.surface.card,
-      gap: rnSpacing.sm,
-    },
-    errorText: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      color: tk.danger.deepText,
-    },
-    retryBtn: {
-      alignSelf: 'flex-start',
-      paddingHorizontal: rnSpacing['md-loose'],
-    },
-    retryText: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      color: tk.text.primary,
-    },
     // 空态样式已收编到共享 EmptyState bare 档(2026-12-14),本屏不再自建 emptyBox/emptyText。
     card: {
       ...cardSurface(tk),

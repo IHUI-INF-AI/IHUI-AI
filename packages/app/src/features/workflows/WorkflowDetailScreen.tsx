@@ -29,7 +29,7 @@ import { getTokens } from '../../theme/tokens'
 import { INST_STATUS_KEYS, instBadgeBg, instBadgeFg } from './instance-status'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
-import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import type { WorkflowListRow } from './WorkflowListScreen'
 import { TRIGGER_KEYS, TRIGGER_OPTIONS, type WfTriggerType } from './workflow-triggers'
 import type { WorkflowInstanceRow } from './WorkflowInstanceDetailScreen'
@@ -160,17 +160,12 @@ export function WorkflowDetailScreen({
           style={{ marginBottom: rnSpacing.sm }}
           testID="workflows-hero"
         />
-        <View style={[styles.card, styles.errorBox]}>
-          <Text style={styles.errorText}>{error}</Text>
-          <Button
-            variant="secondary"
-            size="regular"
-            style={styles.secondaryBtn}
-            onPress={onRefresh}
-          >
-            <Text style={styles.secondaryBtnText}>{t('common.retry')}</Text>
-          </Button>
-        </View>
+        <ErrorState
+          message={error}
+          onRetry={onRefresh}
+          retryLabel={t('common.retry')}
+          colorScheme={colorScheme}
+        />
       </PageShell>
     )
   }
@@ -737,13 +732,6 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       fontSize: rnType.label.size,
       color: tk.danger.deepText,
       lineHeight: rnType.label.lineHeight,
-    },
-    errorBox: {
-      flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: rnSpacing['sm-loose'],
-      padding: rnSpacing['2xl'],
     },
     secondaryBtn: {
       alignSelf: 'center',

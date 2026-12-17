@@ -260,15 +260,6 @@ html[data-i18n-pending] {
  *   ② 字体守门 scripts/check-typography-face-coverage.mjs 可据此对账「每个被请求的字重都有面」;
  *   ③ 日后若补入真 Semibold 面,必须把本行收窄回 700 并同步档位表,否则 600 会被这里继续抢走。 */
 
-/* Light 300 沿用同源 Light 子集,补齐 UI 主族显式字重面(避免请求 300 时落到 400 面)。 */
-@font-face {
-  font-family: 'HarmonyOS Sans SC UI';
-  font-weight: 300;
-  font-style: normal;
-  font-display: swap;
-  src: url('/fonts/HarmonyOS_SansSC_Light.subset.woff2') format('woff2');
-}
-
 /* 2026-12-13 首屏字体分片：按 unicode-range 拆成「核心 651 字 + 剩余 2,301 字」。
    首页/工作区首屏只下载核心片(约 78KB/面)；核心片未覆盖的汉字才按需补下剩余片。
    两片同源同字面、范围互斥，不换脸、不重复。 */
@@ -1175,6 +1166,22 @@ html[data-reduce-motion='true'] *::after {
   scroll-behavior: auto !important; /* -- ihui-allow-important: 同上,关掉平滑滚动是「减弱动效」的一部分 */
 }
 
+html[data-high-contrast='true'] {
+  --color-stroke-subtle: rgba(0, 0, 0, 0.3);
+  --color-stroke-default: hsl(0 0% 55%);
+  --color-stroke-strong: hsl(0 0% 45%);
+  --color-stroke-inverse: rgba(255, 255, 255, 0.5);
+  --color-muted-foreground: hsl(0 0% 30%);
+}
+
+html.dark[data-high-contrast='true'] {
+  --color-stroke-subtle: rgba(255, 255, 255, 0.3);
+  --color-stroke-default: hsl(0 0% 55%);
+  --color-stroke-strong: hsl(0 0% 65%);
+  --color-stroke-inverse: rgba(0, 0, 0, 0.5);
+  --color-muted-foreground: hsl(0 0% 82%);
+}
+
 html[data-link-underline='true'] a {
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -1274,6 +1281,7 @@ html[data-accent],
 html.dark[data-accent],
 html.dark [data-accent-preview] {
   --color-stroke-selected: var(--color-brand-accent-deep);
+  --color-stroke-selected-soft: color-mix(in srgb, var(--color-brand-accent-deep) 35%, transparent);
 }
 
 /* ---- v3:全量自定义主题(2026-11-15)--------------------------------------
@@ -1308,15 +1316,11 @@ html[data-custom-theme='true'] {
   --color-stroke-default: var(--custom-light-border);
   --color-stroke-strong: color-mix(
     in srgb,
-    var(--custom-light-foreground) 18%,
-    var(--custom-light-card)
-  );
-  --color-stroke-field: color-mix(
-    in srgb,
-    var(--custom-light-foreground) 14%,
+    var(--custom-light-foreground) 20%,
     var(--custom-light-card)
   );
   --color-stroke-selected: var(--color-brand-accent-deep);
+  --color-stroke-selected-soft: color-mix(in srgb, var(--color-brand-accent-deep) 35%, transparent);
   --color-secondary: var(--custom-light-muted);
   --color-secondary-foreground: var(--custom-light-foreground);
   --color-accent: var(--custom-light-muted);
@@ -1367,15 +1371,11 @@ html.dark[data-custom-theme='true'] {
   --color-stroke-default: var(--custom-dark-border);
   --color-stroke-strong: color-mix(
     in srgb,
-    var(--custom-dark-foreground) 22%,
-    var(--custom-dark-card)
-  );
-  --color-stroke-field: color-mix(
-    in srgb,
-    var(--custom-dark-foreground) 16%,
+    var(--custom-dark-foreground) 24%,
     var(--custom-dark-card)
   );
   --color-stroke-selected: var(--color-brand-accent-deep);
+  --color-stroke-selected-soft: color-mix(in srgb, var(--color-brand-accent-deep) 35%, transparent);
   --color-secondary: var(--custom-dark-muted);
   --color-secondary-foreground: var(--custom-dark-foreground);
   --color-accent: var(--custom-dark-muted);
@@ -1405,24 +1405,6 @@ html.dark[data-custom-theme='true'] {
   --color-shell-panel: var(--custom-dark-card);
 }
 
-html[data-high-contrast='true'] {
-  --color-stroke-subtle: rgba(0, 0, 0, 0.3);
-  --color-stroke-default: hsl(0 0% 55%);
-  --color-stroke-strong: hsl(0 0% 45%);
-  --color-stroke-field: hsl(0 0% 50%);
-  --color-stroke-inverse: rgba(255, 255, 255, 0.5);
-  --color-muted-foreground: hsl(0 0% 30%);
-}
-
-html.dark[data-high-contrast='true'] {
-  --color-stroke-subtle: rgba(255, 255, 255, 0.3);
-  --color-stroke-default: hsl(0 0% 55%);
-  --color-stroke-strong: hsl(0 0% 65%);
-  --color-stroke-field: hsl(0 0% 60%);
-  --color-stroke-inverse: rgba(0, 0, 0, 0.5);
-  --color-muted-foreground: hsl(0 0% 82%);
-}
-
 /* ---- v3b:AI 总管暖纸主题作用域(2026-12-17 收敛) ----
  * 总管区不再使用独立的 border-master-* 描边 API;暖纸区只需在容器作用域内覆盖
  * 核心 --color-stroke-* 角色值,所有子组件照常写 border-stroke-* 即可自动呈现暖纸边界。
@@ -1431,11 +1413,14 @@ html.dark[data-high-contrast='true'] {
   --color-stroke-default: var(--color-master-line);
   --color-stroke-subtle: var(--color-master-line-3);
   --color-stroke-strong: var(--color-master-line);
-  --color-stroke-field: var(--color-master-line-2);
   --color-stroke-warning: var(--color-master-gold);
   --color-stroke-danger: var(--color-master-red);
   --color-stroke-success: var(--color-master-green);
   --color-stroke-selected: var(--color-master-gold);
+  --color-stroke-warning-soft: color-mix(in srgb, var(--color-master-gold) 35%, transparent);
+  --color-stroke-danger-soft: color-mix(in srgb, var(--color-master-red) 35%, transparent);
+  --color-stroke-success-soft: color-mix(in srgb, var(--color-master-green) 35%, transparent);
+  --color-stroke-selected-soft: color-mix(in srgb, var(--color-master-gold) 35%, transparent);
 }
 
 /* ---- v2:阅读辅助 --------------------------------------------------------
@@ -1845,7 +1830,6 @@ iframe::-webkit-scrollbar {
     --color-stroke-subtle: rgba(0, 0, 0, 0.6);
     --color-stroke-default: hsl(0 0% 0%);
     --color-stroke-strong: hsl(0 0% 0%);
-    --color-stroke-field: hsl(0 0% 0%);
     --color-stroke-inverse: rgba(255, 255, 255, 0.6);
     --color-foreground: hsl(0 0% 0%);
     --color-background: hsl(0 0% 100%);
@@ -1854,7 +1838,6 @@ iframe::-webkit-scrollbar {
     --color-stroke-subtle: rgba(255, 255, 255, 0.6);
     --color-stroke-default: hsl(0 0% 100%);
     --color-stroke-strong: hsl(0 0% 100%);
-    --color-stroke-field: hsl(0 0% 100%);
     --color-stroke-inverse: rgba(0, 0, 0, 0.6);
     --color-foreground: hsl(0 0% 100%);
     --color-background: hsl(0 0% 0%);
@@ -1865,7 +1848,6 @@ iframe::-webkit-scrollbar {
   --color-stroke-subtle: rgba(0, 0, 0, 0.6);
   --color-stroke-default: hsl(0 0% 0%);
   --color-stroke-strong: hsl(0 0% 0%);
-  --color-stroke-field: hsl(0 0% 0%);
   --color-stroke-inverse: rgba(255, 255, 255, 0.6);
   --color-foreground: hsl(0 0% 0%);
   --color-background: hsl(0 0% 100%);
@@ -1874,7 +1856,6 @@ iframe::-webkit-scrollbar {
   --color-stroke-subtle: rgba(255, 255, 255, 0.6);
   --color-stroke-default: hsl(0 0% 100%);
   --color-stroke-strong: hsl(0 0% 100%);
-  --color-stroke-field: hsl(0 0% 100%);
   --color-stroke-inverse: rgba(0, 0, 0, 0.6);
   --color-foreground: hsl(0 0% 100%);
   --color-background: hsl(0 0% 0%);
@@ -2285,11 +2266,11 @@ html[data-workbench-immersive='true'] aside[data-main-sidebar] {
 /* ============================================================
  * AI 输入卡描边四态(2026-09-30)
  * ============================================================
- * 为什么必须是原生 CSS 而不是 Tailwind 的 `border-stroke-field` / `border-stroke-strong` /
+ * 为什么必须是原生 CSS 而不是 Tailwind 的 `border-stroke-default` / `border-stroke-strong` /
  * `border-stroke-selected`:本文件上方那条 `* { border-color: transparent }` 是
  * **未分层**规则,而 Tailwind v4 的工具类在 `@layer utilities` 内 —— 按 CSS 级联规范,
  * 未分层声明恒胜过任何分层声明(与 specificity 无关)。实测编译产物里
- * `* => transparent` 在 unlayered 顶层,`.border-stroke-field` / `.focus-within:border-*`
+ * `* => transparent` 在 unlayered 顶层,`.border-stroke-default` / `.focus-within:border-*`
  * 全在 @layer utilities ⇒ 这四态描边写上去一条都不渲染,输入卡长期只有 `*` 的兜底色。
  * 同一条结论本文件 Checkbox 一处(2026-08-13)已落地过,处置姿势也照它:用语义类 + 未分层规则,
  * 不写 !important(项目禁令)。
@@ -2310,15 +2291,15 @@ html[data-workbench-immersive='true'] aside[data-main-sidebar] {
  * 与 RN 的 fieldShell / BottomActionBar、小程序的 .search-box-bor 同一条规则。
  */
 .ai-input-shell {
-  border-color: var(--color-stroke-field);
+  border-color: var(--color-stroke-default);
 }
 /* AI 输入卡聚焦反馈(2026-11-23 用户定档,回到 web 旧档「灰描边 + 紫色辉光」):
- * - 常态与聚焦都保留 1px field 灰描边(--color-stroke-field,与 RN stroke-field 同值),不做变色;
+ * - 常态与聚焦都保留 1px field 灰描边(--color-stroke-default,与 RN stroke-default 同值),不做变色;
  * - 聚焦只加对称双层紫光:近层 8px / 10%,远层 22px -2px / 18%;
  * - 紫取 --color-ai-input-glow-soft / --color-ai-input-glow-strong 单源 token,
  *   三端共用同一组值,端内不得另写 rgba 或回取 --chart-5。 */
 .ai-input-shell--idle:focus-within {
-  border-color: var(--color-stroke-field);
+  border-color: var(--color-stroke-default);
   /* 豁免类别:输入框聚焦双层紫光(效果光,非层级投影;取 --color-ai-input-glow-* 单源 token) */
   box-shadow:
     0 0 8px 0 var(--color-ai-input-glow-soft),
@@ -3505,7 +3486,7 @@ html.dark[data-skin='ink'] nav a.bg-cta:hover {
 /* 输入框:白卡 → 宣纸卷(1px 墨边 + 纸边高光 + 底部压痕);聚焦时朱砂细边（内阴影豁免） */
 html[data-skin='ink'] .ai-input-shell {
   border-radius: var(--radius-xs);
-  border-color: var(--color-stroke-field);
+  border-color: var(--color-stroke-default);
   box-shadow:
     inset 0 0 0 1px color-mix(in srgb, #fff 55%, transparent),
     0 1px 0 color-mix(in srgb, var(--ink-ink) 8%, transparent);
@@ -3662,7 +3643,6 @@ html.dark[data-skin='ink'] {
   --color-stroke-subtle: color-mix(in srgb, var(--ink-ink) 12%, transparent);
   --color-stroke-default: color-mix(in srgb, var(--ink-ink) 14%, transparent);
   --color-stroke-strong: color-mix(in srgb, var(--ink-ink) 24%, transparent);
-  --color-stroke-field: color-mix(in srgb, var(--ink-ink) 20%, transparent);
   --color-stroke-focus: var(--ink-vermilion);
   --color-stroke-danger: color-mix(in srgb, var(--ink-vermilion) 48%, transparent);
 }

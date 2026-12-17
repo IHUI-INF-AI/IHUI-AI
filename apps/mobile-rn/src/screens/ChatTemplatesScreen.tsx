@@ -34,7 +34,7 @@ import {
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { BrandHero, CategoryMenu, SearchInput } from '@ihui/rn-app'
+import { BrandHero, CategoryMenu, ErrorState, SearchInput } from '@ihui/rn-app'
 import Empty from '../components/common/Empty'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -263,20 +263,15 @@ export default function ChatTemplatesScreen() {
             {loading ? (
               <Loading size={ICON_SIZES.xl} style={styles.loading} color={tokens.text.secondary} />
             ) : error ? (
-              <View style={styles.errorBox}>
-                <Text style={styles.errorText}>{error}</Text>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  style={styles.retryBtn}
-                  onPress={() => {
-                    setLoading(true)
-                    void load()
-                  }}
-                >
-                  <Text style={styles.retryText}>{t('chatTemplates.retry')}</Text>
-                </Button>
-              </View>
+              <ErrorState
+                message={error}
+                onRetry={() => {
+                  setLoading(true)
+                  void load()
+                }}
+                retryLabel={t('chatTemplates.retry')}
+                colorScheme={resolvedTheme}
+              />
             ) : isEmpty ? (
               <Empty
                 bare
@@ -347,20 +342,6 @@ const styles = StyleSheet.create({
   header: { gap: rnSpacing['sm-loose'] },
   subtitle: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
   loading: { paddingVertical: rnSpacing['2xl'] },
-  errorBox: {
-    paddingVertical: rnSpacing.lg,
-    paddingHorizontal: rnSpacing.md,
-    borderRadius: rnRadiusFor.card,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.danger,
-    backgroundColor: tokens.surface.card,
-    gap: rnSpacing.sm,
-  },
-  errorText: { fontSize: rnType.bodySm.size, color: tokens.danger.deepText },
-  retryBtn: {
-    alignSelf: 'flex-start',
-  },
-  retryText: { fontSize: rnType.bodySm.size, color: tokens.text.primary },
   card: {
     ...cardSurface(tokens),
     padding: rnSpacing.lg,
