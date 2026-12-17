@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-17T05:31:35.438Z",
+  "generatedAt": "2026-12-17T07:16:24.619Z",
   "inputSha256": {
-    "contract": "215ba17807f4305a154e18d1174cea4b047667b8db050463ea0522a9a9b516a8",
+    "contract": "c3c4bec8d89aea975b4d83ba825424b31d5527c922e87d431186389073761953",
     "navigator": "6914ef4b46d53c9acbd02c723a5d2bde566caca9195616b03db9f97dd0db8e4c",
     "overrides": "64cd15297952a212bde00e4558ee2f1b300b7634e5baf553c8b0e86e275e59a0"
   },
-  "contractRowsWithRn": 820,
-  "coveredRows": 820,
-  "resolvedRows": 819,
+  "contractRowsWithRn": 819,
+  "coveredRows": 819,
+  "resolvedRows": 818,
   "aliasMerged": 1,
   "unresolvedRows": 0,
   "screenCount": 332,
-  "aliasRows": 487,
+  "aliasRows": 486,
   "nestedTabs": 2,
   "unresolved": [],
   "screens": {
@@ -661,12 +661,7 @@
         "domains/trade"
       ]
     },
-    "DownloadHub": {
-      "path": "download",
-      "alias": [
-        "download/:platform"
-      ]
-    },
+    "DownloadHub": "download/:platform",
     "Drama": "drama",
     "EarningsHub": "earnings",
     "EcosystemHub": "ecosystem",
