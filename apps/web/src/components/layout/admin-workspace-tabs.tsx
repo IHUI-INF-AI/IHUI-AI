@@ -4,6 +4,8 @@
 
 'use client'
 
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
+import { ChevronDown } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
@@ -378,34 +380,84 @@ const WORKSPACES: AdminWorkspaceTab[][] = [
   SUPPORT_TABS,
 ]
 
+/** 页签超过该数量时折叠：直显前 N 项，其余收进「更多」下拉，避免 20+ 项横向长条滚动找不着北。 */
+const MAX_VISIBLE_TABS = 9
+
+const TAB_CLASS = 'rounded-md px-3 py-1.5 text-label transition-colors'
+const TAB_ACTIVE_CLASS = 'bg-cta text-cta-foreground'
+const TAB_IDLE_CLASS = 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
+
 export function AdminWorkspaceTabs({ items }: { items?: AdminWorkspaceTab[] }) {
   const pathname = usePathname()
   const tabs = items ?? WORKSPACES.find((group) => group.some((item) => item.href === pathname))
   if (!tabs) return null
+
+  // 超过阈值才折叠（10 项及以内原样平铺）；当前页若落在折叠区，提到可见区末尾，保证用户始终看得见自己在哪一页。
+  let visible = tabs
+  let hidden: AdminWorkspaceTab[] = []
+  if (tabs.length > MAX_VISIBLE_TABS + 1) {
+    const activeIndex = tabs.findIndex((item) => item.href === pathname)
+    if (activeIndex >= MAX_VISIBLE_TABS) {
+      visible = [...tabs.slice(0, MAX_VISIBLE_TABS - 1), tabs[activeIndex]!]
+      hidden = tabs.filter((tab) => !visible.some((item) => item.href === tab.href))
+    } else {
+      visible = tabs.slice(0, MAX_VISIBLE_TABS)
+      hidden = tabs.slice(MAX_VISIBLE_TABS)
+    }
+  }
+
   return (
     <nav
       aria-label="工作台分区"
       className="border-stroke-default bg-background sticky top-0 z-20 -mx-4 mb-4 overflow-x-auto border-b px-4"
     >
       <div className="flex min-w-max items-center gap-1 py-2">
-        {tabs.map((item) => {
+        {visible.map((item) => {
           const active = pathname === item.href
           return (
             <Link
               key={item.href}
               href={item.href}
               aria-current={active ? 'page' : undefined}
-              className={cn(
-                'rounded-md px-3 py-1.5 text-label transition-colors',
-                active
-                  ? 'bg-cta text-cta-foreground'
-                  : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-              )}
+              className={cn(TAB_CLASS, active ? TAB_ACTIVE_CLASS : TAB_IDLE_CLASS)}
             >
               {item.label}
             </Link>
           )
         })}
+        {hidden.length > 0 && (
+          <DropdownMenu.Root modal={false}>
+            <DropdownMenu.Trigger asChild>
+              <button
+                type="button"
+                aria-label={`更多分区（${hidden.length} 项）`}
+                className={cn(TAB_CLASS, TAB_IDLE_CLASS, 'inline-flex items-center gap-1')}
+              >
+                更多
+                <ChevronDown className="size-3.5" aria-hidden />
+              </button>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content
+                align="start"
+                sideOffset={6}
+                className="z-[2200] max-h-[60vh] min-w-[10rem] overflow-y-auto rounded-md border border-stroke-strong bg-popover p-1 text-popover-foreground shadow-elevation-md"
+              >
+                {hidden.map((item) => (
+                  <DropdownMenu.Item key={item.href} asChild>
+                    <Link
+                      href={item.href}
+                      aria-current={pathname === item.href ? 'page' : undefined}
+                      className="flex items-center rounded-sm px-2 py-1.5 text-label text-popover-foreground outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent"
+                    >
+                      {item.label}
+                    </Link>
+                  </DropdownMenu.Item>
+                ))}
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
+        )}
       </div>
     </nav>
   )
