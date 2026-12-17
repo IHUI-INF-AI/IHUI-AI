@@ -99,6 +99,7 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-17**
+- 🔧 Chore/Other:init eval workspace (0b6e1c7644)
 - 🚀 Feature/Improvement:值班汇报搜索支持空格分隔多关键词 (4063ac7dfd)
 - ♻️ Refactor:关闭按钮统一走共享 CloseButton 并新增 R43 守门 (071fb8be0c)
 - 🐞 Fix:移动端发布流水线与构建守卫统一 fast.aizhs.top:8443 (83a2834f0e)
