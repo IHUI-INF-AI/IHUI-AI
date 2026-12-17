@@ -7,7 +7,7 @@
  *
  * 为什么单独成文件:`messages/[type]` 的静态导出参数与客户端 tab 校验必须同源。
  * 2026-12-09 实锤:page.tsx 的 generateStaticParams 只返回 `{ type: '1' }`,
- * 而 PageClient 支持 notice/like/favorite/comment/fans/private-letter 六类 ⇒
+ * 而 PageClient 支持 notice/like/favorite/comment/fans 五类 ⇒
  * 静态导出只生成 /messages/1,公司能力库「站内消息」指向的 /messages/notice 会 404。
  */
 export const MESSAGE_TYPES = [
@@ -16,7 +16,6 @@ export const MESSAGE_TYPES = [
   'favorite',
   'comment',
   'fans',
-  'private-letter',
 ] as const
 
 export type MessageType = (typeof MESSAGE_TYPES)[number]

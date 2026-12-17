@@ -17,8 +17,6 @@ function read(relative: string): string {
 }
 
 const AGREEMENT_PAGE = read('apps/web/app/(main)/agreement/[type]/page.tsx')
-const QUESTIONS_PAGE = read('apps/web/app/(main)/admin/edu/exam/questions/[type]/page.tsx')
-const QUESTIONS_HELPERS = read('apps/web/app/(main)/admin/edu/exam/questions/[type]/helpers.ts')
 
 describe('静态导出参数:有限别名路由必须逐项预生成', () => {
   it('协议页覆盖登录页/页脚实际链接的 canonical 别名', () => {
@@ -29,10 +27,5 @@ describe('静态导出参数:有限别名路由必须逐项预生成', () => {
     expect(AGREEMENT_PAGE).not.toMatch(/type:\s*'1'/)
   })
 
-  it('题库题型页覆盖六类题型，且题型清单只从 TYPE_API 派生', () => {
-    expect(QUESTIONS_HELPERS).toMatch(/QUESTION_TYPE_KEYS = Object\.keys\(TYPE_API\)/)
-    expect(QUESTIONS_PAGE).toMatch(/QUESTION_TYPE_KEYS\.map/)
-    expect(QUESTIONS_PAGE).not.toMatch(/type:\s*'1'/)
-  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -28,7 +28,6 @@ describe('站内消息:静态导出参数与类型同源', () => {
       'favorite',
       'comment',
       'fans',
-      'private-letter',
     ])
     expect(PAGE).toMatch(/MESSAGE_TYPES\.map/)
     expect(PAGE).not.toMatch(/type:\s*'1'/)
@@ -41,7 +40,7 @@ describe('站内消息:静态导出参数与类型同源', () => {
 
   it('类型守卫只认六类，拒绝未知段', () => {
     expect(isMessageType('notice')).toBe(true)
-    expect(isMessageType('private-letter')).toBe(true)
+    expect(isMessageType('private-letter')).toBe(false)
     expect(isMessageType('unknown')).toBe(false)
     expect(isMessageType(undefined)).toBe(false)
   })

@@ -9,7 +9,7 @@ import { useParams } from 'next/navigation'
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
 import { toast } from 'sonner'
-import { Loader2, Bell, Heart, Star, MessageSquare, Users, Mail } from 'lucide-react'
+import { Loader2, Bell, Heart, Star, MessageSquare, Users } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { Avatar } from '@/components/data'
 import { cn } from '@/lib/utils'
@@ -24,7 +24,7 @@ import { useChatStore } from '@/stores/chat'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { isMessageType, type MessageType } from '@/lib/message-types'
 
-const NOTI_API_TYPE: Record<Exclude<MessageType, 'private-letter'>, string> = {
+const NOTI_API_TYPE: Record<MessageType, string> = {
   notice: 'system',
   like: 'like',
   favorite: 'favorite',
@@ -34,7 +34,7 @@ const NOTI_API_TYPE: Record<Exclude<MessageType, 'private-letter'>, string> = {
 
 /**
  * i18n 静态映射表 — 用于消除 `t(`tab.${type === 'fans' ? 'follow' : type}`)` 动态拼接
- * 'fans' 在 UI tab 中映射为 'follow',其余原样;'private-letter' 不会到达(isPrivateLetter 时走 tp('title')),兜底 'tab.unknown'
+ * 'fans' 在 UI tab 中映射为 'follow',其余原样,兜底 'tab.unknown'
  */
 const TAB_LABEL_KEY: Record<MessageType, string> = {
   notice: 'tab.notice',
@@ -42,7 +42,6 @@ const TAB_LABEL_KEY: Record<MessageType, string> = {
   favorite: 'tab.favorite',
   comment: 'tab.comment',
   fans: 'tab.follow',
-  'private-letter': 'tab.unknown',
 }
 
 const TYPE_ICON: Record<MessageType, React.ComponentType<{ className?: string }>> = {
@@ -51,16 +50,6 @@ const TYPE_ICON: Record<MessageType, React.ComponentType<{ className?: string }>
   favorite: Star,
   comment: MessageSquare,
   fans: Users,
-  'private-letter': Mail,
-}
-
-interface Conversation {
-  id: string
-  peerName: string
-  peerAvatar: string | null
-  lastMessage: string
-  lastTime: string
-  unread: number
 }
 
 interface UnifiedItem {
@@ -70,7 +59,7 @@ interface UnifiedItem {
   avatar?: string | null
   isRead: boolean
   createdAt: string
-  /** 原始通知类型(通知类才有;私信会话没有) */
+  /** 原始通知类型 */
   rawType?: string
   /** 视觉严重档(与侧栏二级菜单同源;通知类暂按 info,后续跟随 NotificationCenter) */
   level?: 'info' | 'success' | 'warning' | 'error'
@@ -85,7 +74,6 @@ export default function MessageTypePage() {
   const locale = useLocale()
   const qc = useQueryClient()
   const t = useTranslations('messages')
-  const tp = useTranslations('privateMessages')
   const tGate = useTranslations('chatHistory')
   const tm = useTranslations('messageDetail')
   const tc = useTranslations('common')
@@ -96,7 +84,6 @@ export default function MessageTypePage() {
   const [detail, setDetail] = React.useState<NoticeDetailData | null>(null)
 
   const isValid = isMessageType(rawType)
-  const isPrivateLetter = type === 'private-letter'
 
   const PAGE_SIZE = 10
   // 分页:原实现固定 page=1&pageSize=10 且页面上没有任何"加载更多" ⇒ 第 11 条起永远看不到,
@@ -108,22 +95,7 @@ export default function MessageTypePage() {
       initialPageParam: 1,
       queryFn: async ({ pageParam }): Promise<{ items: UnifiedItem[]; hasMore: boolean }> => {
         const page = pageParam
-        if (isPrivateLetter) {
-          const res = await apiOrThrow<{ list: Conversation[] }>(
-            `/api/messages/list?page=${page}&pageSize=${PAGE_SIZE}`,
-          )
-          const items = (res.list ?? []).map((c): UnifiedItem => ({
-            id: c.id,
-            title: c.peerName,
-            content: c.lastMessage,
-            avatar: c.peerAvatar,
-            isRead: c.unread === 0,
-            createdAt: c.lastTime,
-          }))
-          // 私信接口不回 total ⇒ 以"这一页是否满"作为可能还有下一页的判据
-          return { items, hasMore: items.length === PAGE_SIZE }
-        }
-        const apiType = NOTI_API_TYPE[type as Exclude<MessageType, 'private-letter'>]
+        const apiType = NOTI_API_TYPE[type]
         // 「赞」「收藏」两类的 apiType 是 like / favorite,而后端通知类型 enum 只有
         // system / order / project / comment / mention / follow ⇒ querystring schema 直接判 400,
         // 页面只剩一段技术错误文案,永远看不到内容。这两类目前没有数据来源,按空态处理,
@@ -151,12 +123,8 @@ export default function MessageTypePage() {
   const items = data?.pages.flatMap((p) => p.items) ?? []
 
   const readMut = useMutation({
-    mutationFn: (id: string) => {
-      if (isPrivateLetter) {
-        return apiOrThrow(`/api/messages/${id}/read`, { method: 'POST' })
-      }
-      return apiOrThrow(`/api/notifications/${id}/read`, { method: 'PATCH' })
-    },
+    mutationFn: (id: string) =>
+      apiOrThrow(`/api/notifications/${id}/read`, { method: 'PATCH' }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['messages-type', type] })
       qc.invalidateQueries({ queryKey: ['unread-count'] })
@@ -192,7 +160,7 @@ export default function MessageTypePage() {
   }
 
   const Icon = TYPE_ICON[type]
-  const headerLabel = isPrivateLetter ? tp('title') : t(TAB_LABEL_KEY[type] ?? 'tab.unknown')
+  const headerLabel = t(TAB_LABEL_KEY[type] ?? 'tab.unknown')
 
   return (
     <PageShell className="mx-auto max-w-3xl space-y-4">
@@ -215,11 +183,11 @@ export default function MessageTypePage() {
       ) : items.length === 0 ? (
         <div className="mx-auto flex max-w-sm flex-col items-center justify-center gap-2 py-8 text-center text-muted-foreground">
           <Icon className="h-8 w-8 opacity-40" />
-          <p className="text-body">{isPrivateLetter ? tp('noConversations') : t('empty')}</p>
+          <p className="text-body">{t('empty')}</p>
           <AiAssistButton
             ctx={{
               channel: 'list',
-              errorCode: isPrivateLetter ? 'messages.no_conversations' : `messages.${type}_empty`,
+              errorCode: `messages.${type}_empty`,
             }}
           />
         </div>
@@ -230,12 +198,6 @@ export default function MessageTypePage() {
               <TapTarget
                 type="button"
                 onClick={() => {
-                  // 私信区是会话列表:点行进会话(与 RN/小程序同义),不在通知详情里伪造全文
-                  if (isPrivateLetter) {
-                    setConversationId(item.id)
-                    navigate('/')
-                    return
-                  }
                   if (!item.isRead) readMut.mutate(item.id)
                   // 通知类:行点击 = 打开全文弹窗
                   setDetail(
@@ -294,7 +256,7 @@ export default function MessageTypePage() {
       <NoticeDetailDialog
         detail={detail}
         onClose={() => setDetail(null)}
-        onDelete={isPrivateLetter ? undefined : (id) => deleteMut.mutate(id)}
+        onDelete={(id) => deleteMut.mutate(id)}
         onOpenSession={(sessionId) => {
           setDetail(null)
           setConversationId(sessionId)

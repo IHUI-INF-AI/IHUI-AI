@@ -184,12 +184,6 @@ const MESSAGES_CHILDREN: NavItem[] = [
   { href: '/messages/notice', labelKey: 'messagesNotice', icon: Bell, badge: 'notification' },
   { href: '/messages/comment', labelKey: 'messagesComment', icon: MessageSquare },
   { href: '/messages/fans', labelKey: 'messagesFans', icon: Users },
-  {
-    href: '/messages/private-letter',
-    labelKey: 'messagesPrivateLetter',
-    icon: Mail,
-    badge: 'messages',
-  },
 ]
 
 /** /user 13 项作为 /user/profile 的三级子菜单 */

@@ -101,8 +101,8 @@ describe('FamilyNavBar', () => {
     expect(current[0]?.textContent).toBe('知识库管理')
   })
 
-  it('/messages/private-letter 这类动态子页归收件箱族,当前页为「站内消息」', () => {
-    mockPathname.value = '/messages/private-letter'
+  it('/messages/comment 这类动态子页归收件箱族,当前页为「站内消息」', () => {
+    mockPathname.value = '/messages/comment'
     const { container } = render(<FamilyNavBar />)
     expect(container.querySelector('nav')?.getAttribute('aria-label')).toBe('收件箱导航')
     expect(container.querySelector('[aria-current="page"]')?.textContent).toBe('站内消息')
