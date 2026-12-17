@@ -32085,7 +32085,9 @@
     "refresh": "更新",
     "openFailed": "このリンクを開けません",
     "pdfDesc": "PDF の結合・分割・変換・透かし入れ",
-    "sttDesc": "音声の文字起こしと字幕生成"
+    "sttDesc": "音声の文字起こしと字幕生成",
+    "exchangeRatesTitle": "為替換算",
+    "exchangeRatesDesc": "リアルタイム為替レートと多通貨換算"
   },
   "skillsMarket": {
     "title": "スキルマーケット",

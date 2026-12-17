@@ -1572,7 +1572,7 @@
       "title": "API 설정"
     }
   },
-  "businessCard": {
+  "businessCardEditor": {
     "title": "내 명함",
     "uploaded": "명함이 업로드되었습니다",
     "savedToAlbum": "앨범에 저장되었습니다",

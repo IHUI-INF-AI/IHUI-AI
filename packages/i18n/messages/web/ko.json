@@ -32079,7 +32079,9 @@
     "refresh": "새로고침",
     "openFailed": "이 링크를 열 수 없습니다",
     "pdfDesc": "PDF 병합, 분할, 변환 및 워터마크",
-    "sttDesc": "음성 텍스트 변환 및 자막 생성"
+    "sttDesc": "음성 텍스트 변환 및 자막 생성",
+    "exchangeRatesTitle": "환율 변환",
+    "exchangeRatesDesc": "실시간 환율 조회 및 다중 통화 변환"
   },
   "skillsMarket": {
     "title": "스킬 마켓",

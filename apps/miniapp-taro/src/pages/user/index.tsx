@@ -1193,7 +1193,7 @@ export default function UserIndex() {
               setUserInfo({ ...userInfo, nickname })
               onToast(tt('about.apiSettings.savedTip', '保存成功'), { kind: 'success' })
             } catch {
-              onToast(tt('businessCard.saveFailed', '保存失败'), { kind: 'error' })
+              onToast(tt('businessCardEditor.saveFailed', '保存失败'), { kind: 'error' })
             }
           }}
         />

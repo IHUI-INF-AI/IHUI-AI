@@ -1572,7 +1572,7 @@
       "title": "API 設定"
     }
   },
-  "businessCard": {
+  "businessCardEditor": {
     "title": "マイ名刺",
     "uploaded": "名刺をアップロードしました",
     "savedToAlbum": "アルバムに保存しました",

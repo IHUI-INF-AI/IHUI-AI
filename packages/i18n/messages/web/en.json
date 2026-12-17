@@ -32095,7 +32095,9 @@
     "refresh": "Refresh",
     "openFailed": "Unable to open this link",
     "pdfDesc": "Merge, split, convert and watermark PDF files",
-    "sttDesc": "Speech-to-text and subtitle generation"
+    "sttDesc": "Speech-to-text and subtitle generation",
+    "exchangeRatesTitle": "Currency Converter",
+    "exchangeRatesDesc": "Live exchange rates and multi-currency conversion"
   },
   "skillsMarket": {
     "title": "Skill Market",
