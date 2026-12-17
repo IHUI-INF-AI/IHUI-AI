@@ -1037,6 +1037,13 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       },
       { href: '/admin/edu/student', labelKey: 'dashboard', icon: Users, dynamicLabel: '学员管理' },
       { href: '/admin/edu/finance', labelKey: 'dashboard', icon: Wallet, dynamicLabel: '教育财务' },
+      // 2026-12-18:学习报表四页(报名/课程/会员/企业)后端接口均真实存在,此前工作台页签只能手输 URL 到达,补总入口。
+      {
+        href: '/admin/edu/reports/signup',
+        labelKey: 'dashboard',
+        icon: BarChart3,
+        dynamicLabel: '学习报表',
+      },
     ],
   },
   // 监控 BI
@@ -1192,6 +1199,13 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         labelKey: 'dashboard',
         icon: Activity,
         dynamicLabel: '健康检查',
+      },
+      // 2026-12-18:安全异常 / IP 信誉 / 威胁看板三页后端接口均真实存在,此前工作台页签只能手输 URL 到达,补总入口。
+      {
+        href: '/admin/security/threat-dashboard',
+        labelKey: 'dashboard',
+        icon: Shield,
+        dynamicLabel: '安全中心',
       },
     ],
   },

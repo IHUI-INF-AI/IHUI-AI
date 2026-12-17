@@ -13004,7 +13004,6 @@
       "triggerAria": "Open sampling parameters",
       "personalityCustom": "Custom"
     },
-    "editComingSoon": "Message editing is coming soon",
     "personalityPresets": {
       "default": {
         "label": "Default assistant",
@@ -13694,7 +13693,6 @@
     "cancelTime": "Cancel Time",
     "close": "Close",
     "closeAll": "Close All",
-    "comingSoon": "Coming Soon",
     "confirm": "Confirm",
     "confirmTitle": "Confirm",
     "copyPath": "Copy Path",
@@ -14455,7 +14453,8 @@
       "testOk": "Connection OK; {count} models available",
       "testInsufficientBalance": "The key is valid, but the balance is insufficient. Top up before using it.",
       "testHttpFailed": "Connection failed (HTTP {status}). Reset the key and retry, or contact support.",
-      "testNetworkError": "Network error: {message}"
+      "testNetworkError": "Network error: {message}",
+      "secretLabel": "Secret"
     },
     "relayUsage": {
       "title": "Usage details",
@@ -14498,7 +14497,9 @@
       "allApiKeys": "All API Keys",
       "cacheRead": "Read {count}",
       "cacheWrite": "Write {count}",
-      "needLogin": "Please sign in to view usage details and analysis"
+      "needLogin": "Please sign in to view usage details and analysis",
+      "colPromptTokens": "Prompt tokens",
+      "colCompletionTokens": "Completion tokens"
     }
   },
   "developerApiDocsPage": {
@@ -27556,7 +27557,8 @@
     "matchHit": "Pattern matched",
     "pageTitle": "Rule management",
     "metaDescription": "Manage user-defined rules that constrain AI agent behaviour at runtime",
-    "pageSubtitle": "A user-editable rule set that is injected into the system prompt at agent runtime according to its match conditions"
+    "pageSubtitle": "A user-editable rule set that is injected into the system prompt at agent runtime according to its match conditions",
+    "scopeAgent": "Agent"
   },
   "automations": {
     "delete": "Delete",
@@ -28228,6 +28230,7 @@
     }
   },
   "playground": {
+    "pageTitle": "API Playground",
     "needApiKey": "Enter an API Key first",
     "needModel": "Select or type a model",
     "needValidMessage": "Enter at least one non-empty message",

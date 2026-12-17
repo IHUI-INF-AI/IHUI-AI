@@ -210,7 +210,7 @@ export default function PlanDetailPage() {
           <Button variant="ghost" size="icon" onClick={() => setEditing(false)} aria-label="返回">
             <ArrowLeft className="h-4 w-4" />
           </Button>
-          <h1 className="page-title">编辑 Plan</h1>
+          <h1 className="page-title">编辑计划</h1>
         </div>
         <div className="rounded-lg border border-stroke-default bg-card p-3">
           <PlanForm
@@ -241,7 +241,7 @@ export default function PlanDetailPage() {
     <div className="px-4 py-4 mx-auto w-full max-w-4xl space-y-4">
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
-          <Button aria-label="复制链接" asChild variant="ghost" size="icon">
+          <Button aria-label="返回计划列表" asChild variant="ghost" size="icon">
             <Link href="/plan" aria-label="返回计划列表">
               <ArrowLeft className="h-4 w-4" />
             </Link>
@@ -329,11 +329,11 @@ export default function PlanDetailPage() {
 
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="section-title">Steps ({displaySteps.length})</h2>
+          <h2 className="section-title">步骤（{displaySteps.length}）</h2>
           {!viewingHistory && (
             <Button size="sm" variant="outline" onClick={handleAddStep}>
               <Plus className="h-3.5 w-3.5" />
-              <span>Add step</span>
+              <span>添加步骤</span>
             </Button>
           )}
         </div>

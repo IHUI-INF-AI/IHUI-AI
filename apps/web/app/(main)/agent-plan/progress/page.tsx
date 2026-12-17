@@ -220,7 +220,7 @@ export default function AgentPlanProgressPage() {
           </div>
           <dl className="space-y-2 text-body">
             <div className="flex gap-3">
-              <dt className="w-24 shrink-0 text-muted-foreground">plan_id</dt>
+              <dt className="w-24 shrink-0 text-muted-foreground">计划编号</dt>
               <dd className="break-all">
                 <code className="rounded bg-muted px-1">{detail.plan_id}</code>
               </dd>

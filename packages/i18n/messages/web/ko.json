@@ -12928,7 +12928,6 @@
       "triggerAria": "샘플링 파라미터 열기",
       "personalityCustom": "사용자 지정"
     },
-    "editComingSoon": "메시지 편집 기능이 곧 제공될 예정입니다",
     "personalityPresets": {
       "default": {
         "label": "기본 어시스턴트",
@@ -13714,7 +13713,6 @@
     "cancelTime": "취소시간",
     "close": "닫기",
     "closeAll": "모두 닫기",
-    "comingSoon": "곧 공개 예정",
     "confirm": "확인",
     "confirmTitle": "확인",
     "copyPath": "경로 복사",
@@ -14475,7 +14473,8 @@
       "testOk": "연결 정상. 사용 가능한 모델 {count}개",
       "testInsufficientBalance": "키는 유효하지만 잔액이 부족합니다. '충전'을 클릭한 후 사용하세요.",
       "testHttpFailed": "연결 실패(HTTP {status}). 재설정 후 다시 시도하거나 고객 지원에 문의하세요.",
-      "testNetworkError": "네트워크 오류: {message}"
+      "testNetworkError": "네트워크 오류: {message}",
+      "secretLabel": "시크릿"
     },
     "relayUsage": {
       "title": "사용량 상세",
@@ -14518,7 +14517,9 @@
       "allApiKeys": "모든 API 키",
       "cacheRead": "읽기 {count}",
       "cacheWrite": "쓰기 {count}",
-      "needLogin": "로그인 후 사용량 확인"
+      "needLogin": "로그인 후 사용량 확인",
+      "colPromptTokens": "프롬프트 Token",
+      "colCompletionTokens": "완성 Token"
     }
   },
   "developerApiDocsPage": {
@@ -27360,7 +27361,8 @@
     "matchHit": "일치 적중",
     "pageTitle": "규칙 관리",
     "metaDescription": "사용자 정의 규칙을 관리해 AI agent의 실행 시 행동 제한",
-    "pageSubtitle": "사용자가 편집할 수 있는 규칙 세트. agent 실행 시 조건에 따라 system prompt에 동적 주입"
+    "pageSubtitle": "사용자가 편집할 수 있는 규칙 세트. agent 실행 시 조건에 따라 system prompt에 동적 주입",
+    "scopeAgent": "에이전트"
   },
   "automations": {
     "delete": "삭제",
@@ -28032,6 +28034,7 @@
     }
   },
   "playground": {
+    "pageTitle": "API 플레이그라운드",
     "needApiKey": "먼저 API Key를 입력하세요",
     "needModel": "모델을 선택하거나 입력하세요",
     "needValidMessage": "유효한 메시지를 1개 이상 입력하세요",
