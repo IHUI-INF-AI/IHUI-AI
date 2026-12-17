@@ -110,7 +110,7 @@ export interface BusinessFormSectionProps {
 /**
  * 消息流内的业务表单段。无请求时**整段不渲染**(不占位、不给空框)。
  */
-export function BusinessFormSection({ messageId, className }: BusinessFormSectionProps) {
+function BusinessFormSectionImpl({ messageId, className }: BusinessFormSectionProps) {
   // 复用既有键:ai.pane.inputNotices.queue.reasonTitle = 「原因」(五语齐;缺键登记见交付报告)
   const t = useTranslations('ai.pane')
   const tForm = useTranslations('ai.pane.businessForms')
@@ -207,4 +207,7 @@ export function BusinessFormSection({ messageId, className }: BusinessFormSectio
     </div>
   )
 }
+
+export const BusinessFormSection = React.memo(BusinessFormSectionImpl)
+BusinessFormSection.displayName = 'BusinessFormSection'
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

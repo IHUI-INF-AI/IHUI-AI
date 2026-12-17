@@ -303,6 +303,8 @@ const MessageItem = React.memo(function MessageItem({
   const longMessageCollapse = useAppearanceStore((s) => s.longMessageCollapse)
   const collapseLines = useAppearanceStore((s) => s.collapseLines)
   const [messageExpanded, setMessageExpanded] = React.useState(false)
+  // 2026-12-17 对标 Chrome:稳定回调引用,推理/工具帧刷新时不击穿正文块记忆化边界。
+  const toggleMessageExpanded = React.useCallback(() => setMessageExpanded((previous) => !previous), [])
   // 外观 v3:单条消息样式覆盖(只产出 --message-* 增量变量)
   const messageOverride = useAppearanceScopeStore((s) => s.messages[m.id])
   const messageVars = React.useMemo(() => messageStyleVars(messageOverride), [messageOverride])
@@ -833,7 +835,7 @@ const MessageItem = React.memo(function MessageItem({
       longMessageCollapse={longMessageCollapse}
       collapseLines={collapseLines}
       messageExpanded={messageExpanded}
-      onToggleExpanded={() => setMessageExpanded((previous) => !previous)}
+      onToggleExpanded={toggleMessageExpanded}
       tAppearance={tAppearance}
     />
   )

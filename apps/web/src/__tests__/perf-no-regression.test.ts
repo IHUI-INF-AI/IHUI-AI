@@ -603,3 +603,39 @@ describe('消息列表渲染不得流式每帧全量重建分组与消息下标�
     expect(units).toMatch(/if \(prevGroup\.container\.isExploring !== container\.isExploring\) return null/)
   })
 })
+describe('消息列表常驻旁挂组件不得随流式每帧重渲染(对标 Chrome)', () => {
+  it('业务表单宿主、轮次状态、预算停止、压缩回看、提示条簇均稳定记忆化', () => {
+    expect(read('src/components/ai/business-form-section.tsx')).toMatch(
+      /export const BusinessFormSection = React\.memo\(BusinessFormSectionImpl\)/,
+    )
+    expect(read('src/components/chat/message-list/turn-status-line.tsx')).toMatch(
+      /export const TurnStatusLine = React\.memo\(TurnStatusLineImpl\)/,
+    )
+    expect(read('src/components/chat/budget-stop-notice.tsx')).toMatch(
+      /export const SessionBudgetStopNotice = React\.memo\(SessionBudgetStopNoticeImpl\)/,
+    )
+    expect(read('src/components/chat/compaction-boundary-review.tsx')).toMatch(
+      /export const CompactionBoundaryReview = React\.memo\(CompactionBoundaryReviewImpl\)/,
+    )
+    expect(read('src/components/chat/notice-log.tsx')).toMatch(
+      /export const ChatNoticeEntries = memo\(ChatNoticeEntriesImpl\)/,
+    )
+  })
+})
+
+describe('推理/工具帧刷新不得击穿正文答案块记忆化边界(对标 Chrome)', () => {
+  it('正文块与流式 Markdown 导出 memo 包装,父级展开回调引用保持稳定', () => {
+    expect(read('src/components/chat/message-list/message-answer-body.tsx')).toMatch(
+      /export const MessageAnswerBody = React\.memo\(MessageAnswerBodyImpl\)/,
+    )
+    expect(read('src/components/ai/markdown-stream.tsx')).toMatch(
+      /export const MarkdownStream = React\.memo\(MarkdownStreamImpl\)/,
+    )
+    const item = read('src/components/chat/message-list/MessageItem.tsx')
+    expect(item).toMatch(
+      /const toggleMessageExpanded = React\.useCallback\(\(\) => setMessageExpanded\(\(previous\) => !previous\), \[\]\)/,
+    )
+    expect(item).toMatch(/onToggleExpanded=\{toggleMessageExpanded\}/)
+    expect(item).not.toMatch(/onToggleExpanded=\{\(\) => setMessageExpanded\(\(previous\) => !previous\)\}/)
+  })
+})
