@@ -622,3 +622,20 @@ describe('消息列表常驻旁挂组件不得随流式每帧重渲染(对标 Ch
     )
   })
 })
+
+describe('推理/工具帧刷新不得击穿正文答案块记忆化边界(对标 Chrome)', () => {
+  it('正文块与流式 Markdown 导出 memo 包装,父级展开回调引用保持稳定', () => {
+    expect(read('src/components/chat/message-list/message-answer-body.tsx')).toMatch(
+      /export const MessageAnswerBody = React\.memo\(MessageAnswerBodyImpl\)/,
+    )
+    expect(read('src/components/ai/markdown-stream.tsx')).toMatch(
+      /export const MarkdownStream = React\.memo\(MarkdownStreamImpl\)/,
+    )
+    const item = read('src/components/chat/message-list/MessageItem.tsx')
+    expect(item).toMatch(
+      /const toggleMessageExpanded = React\.useCallback\(\(\) => setMessageExpanded\(\(previous\) => !previous\), \[\]\)/,
+    )
+    expect(item).toMatch(/onToggleExpanded=\{toggleMessageExpanded\}/)
+    expect(item).not.toMatch(/onToggleExpanded=\{\(\) => setMessageExpanded\(\(previous\) => !previous\)\}/)
+  })
+})
