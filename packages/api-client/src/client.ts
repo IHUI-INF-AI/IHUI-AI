@@ -1499,7 +1499,7 @@ export async function fetchApi<T>(
           }
           lastFailure = result
           if (networkRetries < retryDelays.length) {
-            const waitMs = retryDelays[networkRetries]
+            const waitMs = retryDelays[networkRetries] ?? 0
             networkRetries++
             await waitForRetryDelay(waitMs)
             // 退避期间用户取消或整次预算超时 ⇒ 立即收口,不再发下一跳
