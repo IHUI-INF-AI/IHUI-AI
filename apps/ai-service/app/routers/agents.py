@@ -2220,6 +2220,10 @@ async def _new_v2_loop(
     # (路由层只做解析与传递,不参与判定 —— 判定权归执行面一个出口)。
     axis_resolution: "_AxisResolution | None" = None,
     durable_horizon_seconds: int | None = None,
+    # 2026-12-17 根治:非流式 execute/resume 没有提问上行通道,必须显式传 False,
+    # 让循环摘掉 ask_user_question 并按「文字反问」收敛;否则模型调用提问工具会
+    # 空等 300 秒再绕圈(hy4flash 036 实测 410s 后 doom_loop)。流式端点显式传 True。
+    interactive_user: bool = True,
 ) -> "AgentLoopV2":
     """构造 AgentLoopV2 的**唯一**入口(D144③ 2026-09-29 从 execute/stream 抽出)。
 
@@ -2320,6 +2324,8 @@ async def _new_v2_loop(
         instructional_inputs=instructional_inputs_from_env(),
         # 跨轮计划继承(2026-12-11):只吃装配层判过“同会话且目标相关”的快照。
         restored_plan=_restored_plan,
+        # 2026-12-17:交互通道有无由调用链显式声明,不再让非流式端点误用默认 True。
+        interactive_user=interactive_user,
         # 注意:幂等键**不跨用户轮继承**。只有 resume_from_checkpoint 从
         # checkpoint.metadata 恢复;普通新用户轮说“再建一张”是真实意图。
     )
@@ -3294,6 +3300,9 @@ async def execute_agent(
                 ),
                 # V3 #84 生产者侧:耐久视野声明透传(省略 = None = 非耐久,零差异)。
                 durable_horizon_seconds=req.durable_horizon_seconds,
+                # 2026-12-17 根治:非流式 execute 无实时提问通道,必须摘掉
+                # ask_user_question,让模型直接用带问号的文字向用户确认。
+                interactive_user=False,
             )
             registration = await register_run(
                 session_id, owner_user_id=current_user, loop=loop
@@ -3533,6 +3542,8 @@ async def execute_agent_stream(
                     ),
                     # V3 #84 生产者侧:耐久视野声明透传(省略 = None = 非耐久,零差异)。
                     durable_horizon_seconds=req.durable_horizon_seconds,
+                    # 流式端点有 SSE question/question-resolved 上行通道,保留实时提问。
+                    interactive_user=True,
                 )
                 # V3 #65(2026-09-28):把这枚在飞循环登记进 run 控制面,`pause()` 从此
                 # 才有人能够得着 —— 此前 loop 实例是生成器的局部变量,HTTP 面无任何
@@ -3938,6 +3949,8 @@ async def _resume_run_from_checkpoint(
         axis_resolution=axis_resolution,
         # V3 #84 生产者侧:耐久视野声明透传(省略 = None = 非耐久,零差异)。
         durable_horizon_seconds=durable_horizon_seconds,
+        # 2026-12-17 根治:resume 两条 HTTP 出口都是非流式,同样没有提问通道。
+        interactive_user=False,
     )
     return await loop.resume_from_checkpoint(
         checkpoint_id, resume_confirmations=resume_confirmations

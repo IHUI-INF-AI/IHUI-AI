@@ -18,6 +18,7 @@ import time
 from app.services.agent_loop_v2 import (
     AgentLoopV2,
     ToolCall,
+    ToolDefinition,
     _has_protocol_residue,
     _strip_protocol_residue,
 )
@@ -146,6 +147,172 @@ def test_noninteractive_guidance_requires_plain_text_question() -> None:
     # 2026-12-17 全量实测 012/015:简单编辑别派子智能体;多智能体派活不能停在查成员
     assert "简单修改（如替换 README 中的若干字符串）直接用 file_edit" in guidance
     assert "必须实际派出任务" in guidance
+
+
+def test_nonstream_execute_and_resume_wire_unattended_mode() -> None:
+    """2026-12-17 根治:非流式 execute/resume 必须把 interactive_user=False 传进循环。
+
+    否则 ask_user_question 留在工具面上,模型调用后空等 300s 再绕圈(hy4flash 036
+    实测 410s 后被 doom_loop 中断且 final_text 为空);流式端点保留 True 走实时提问。
+    """
+    import inspect
+
+    from app.routers import agents as agents_router
+
+    assert "interactive_user=False" in inspect.getsource(
+        agents_router.execute_agent
+    )
+    assert "interactive_user=True" in inspect.getsource(
+        agents_router.execute_agent_stream
+    )
+    assert "interactive_user=False" in inspect.getsource(
+        agents_router._resume_run_from_checkpoint
+    )
+
+
+def test_new_v2_loop_forwards_interactive_user_to_loop(monkeypatch) -> None:
+    """唯一构造入口必须把 interactive_user 真传给 AgentLoopV2(不只停在签名)。"""
+    import app.services.agent_loop_v2 as loop_mod
+    from app.routers import agents as agents_router
+
+    captured: dict[str, object] = {}
+
+    class _CaptureLoop:
+        def __init__(self, *_args, **kwargs) -> None:
+            captured.update(kwargs)
+
+    async def _no_tools(*_a, **_k):
+        return []
+
+    monkeypatch.setattr(loop_mod, "AgentLoopV2", _CaptureLoop)
+    monkeypatch.setattr(agents_router, "_make_loop_v2_llm", lambda model: object())
+    monkeypatch.setattr(agents_router, "_build_loop_v2_tools", _no_tools)
+
+    asyncio.run(
+        agents_router._new_v2_loop(
+            model=None,
+            tools=None,
+            max_iterations=None,
+            session_id=None,
+            current_user="wire-user",
+            user_role=0,
+            permission_mode=None,
+            interactive_user=False,
+        )
+    )
+    assert captured.get("interactive_user") is False
+
+
+def test_noninteractive_tool_round_budget_forces_final_answer(monkeypatch) -> None:
+    """2026-12-17:非交互模式完成预算轮工具后强制收尾,避免混合工具轮番探查拖过超时。"""
+    monkeypatch.setenv("AGENT_TOOL_VERIFIER_ENABLED", "false")
+    monkeypatch.setenv("AGENT_NONINTERACTIVE_TOOL_ROUNDS", "2")
+    calls = {"llm": 0, "tools_counts": [], "executed": 0, "saw_stop": False}
+
+    async def _mock_llm(messages, tools=None, **_kwargs):
+        calls["llm"] += 1
+        calls["tools_counts"].append(len(tools or []))
+        if any(
+            "非交互式执行工具轮次预算已到" in str(m.get("content") or "")
+            for m in messages
+        ):
+            calls["saw_stop"] = True
+            return {
+                "content": "请问您要修改哪个文件？请补充文件名或路径。",
+                "tool_calls": None,
+            }
+        return {
+            "content": "继续探查",
+            "tool_calls": [
+                {
+                    "id": f"l{calls['llm']}",
+                    "name": "list_files",
+                    "args": {"path": f"dir{calls['llm']}"},
+                }
+            ],
+        }
+
+    async def _list_executor(args):
+        calls["executed"] += 1
+        return {"ok": True, "tool": "list_files", "path": args.get("path")}
+
+    tool = ToolDefinition(
+        name="list_files",
+        description="列目录",
+        parameters={
+            "type": "object",
+            "properties": {"path": {"type": "string"}},
+        },
+        executor=_list_executor,
+    )
+    loop = AgentLoopV2(
+        _mock_llm,
+        tools=[tool],
+        max_iterations=10,
+        interactive_user=False,
+    )
+    result = asyncio.run(loop.run([{"role": "user", "content": "把那个文件改一下"}]))
+
+    assert result.success is True
+    assert result.stop_reason == "completed"
+    assert "哪个文件" in result.final_response
+    assert calls["saw_stop"] is True
+    assert calls["executed"] == 2
+    assert calls["tools_counts"][0] > 0
+    assert calls["tools_counts"][-1] == 0
+    assert calls["llm"] <= 4
+
+
+def test_noninteractive_budget_fallback_appends_clarification(monkeypatch) -> None:
+    """2026-12-17:预算耗尽后模型只回状态汇报时,补标准化的补充信息提示(036/047 回归)。"""
+    monkeypatch.setenv("AGENT_TOOL_VERIFIER_ENABLED", "false")
+    monkeypatch.setenv("AGENT_NONINTERACTIVE_TOOL_ROUNDS", "1")
+    calls = {"llm": 0}
+
+    async def _mock_llm(messages, tools=None, **_kwargs):
+        calls["llm"] += 1
+        if any(
+            "非交互式执行工具轮次预算已到" in str(m.get("content") or "")
+            for m in messages
+        ):
+            return {"content": "当前状态如实如下：已读取根目录文件，暂未修改。", "tool_calls": None}
+        return {
+            "content": "继续探查",
+            "tool_calls": [{"id": f"l{calls['llm']}", "name": "list_files", "args": {"path": "."}}],
+        }
+
+    async def _list_executor(args):
+        return {"ok": True, "tool": "list_files"}
+
+    tool = ToolDefinition(
+        name="list_files",
+        description="列目录",
+        parameters={"type": "object", "properties": {"path": {"type": "string"}}},
+        executor=_list_executor,
+    )
+    loop = AgentLoopV2(_mock_llm, tools=[tool], max_iterations=5, interactive_user=False)
+    result = asyncio.run(loop.run([{"role": "user", "content": "把那个文件改一下"}]))
+
+    assert result.success is True
+    assert result.stop_reason == "completed"
+    assert "请补充具体的文件名、路径或操作范围" in result.final_response
+    assert loop._noninteractive_budget_exhausted is True
+
+
+def test_noninteractive_vague_goal_without_budget_gets_clarification(monkeypatch) -> None:
+    """2026-12-17:指代不明目标即使模型自己收尾(未耗尽预算),非交互答复也补确认提示。"""
+    monkeypatch.setenv("AGENT_TOOL_VERIFIER_ENABLED", "false")
+
+    async def _mock_llm(_messages, tools=None, **_kwargs):
+        return {"content": "当前状态如实如下：已读取根目录文件，暂未修改。", "tool_calls": None}
+
+    loop = AgentLoopV2(_mock_llm, tools=[], max_iterations=3, interactive_user=False)
+    vague = asyncio.run(loop.run([{"role": "user", "content": "把那个文件改一下"}]))
+    massive = asyncio.run(loop.run([{"role": "user", "content": "给项目里每个文件都生成一份说明文档"}]))
+    clear = asyncio.run(loop.run([{"role": "user", "content": "搜索项目里的 TODO 注释"}]))
+    assert "请补充具体的文件名、路径或操作范围" in vague.final_response
+    assert "请补充具体的文件名、路径或操作范围" in massive.final_response
+    assert "请补充具体的文件名" not in clear.final_response
 
 
 def test_strip_closing_only_dsml_residue() -> None:

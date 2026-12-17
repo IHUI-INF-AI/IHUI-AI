@@ -3983,6 +3983,9 @@ class AgentLoopV2:
         # 2026-12-13:状态失效守卫 —— 上一动作已取消预订,本轮又问发票/收据时,
         # 不再给模型工具面,避免它继续查已不存在的单据(基准 case180 实测)。
         self._suppress_tools_for_turn: bool = False
+        # 2026-12-17:非交互工具轮次预算是否已经触发收尾(只给这类收尾补确认问句,
+        # 不干扰死循环/最后一轮强制收尾等其它关闭工具面的路径)。
+        self._noninteractive_budget_exhausted: bool = False
         # 批 44(turn/steer 对标,2026-09-19):运行中用户转向输入队列。
         # steer(text) 由引擎层在回合 running 时调用;主循环每次 LLM 调用前消费,
         # 把 steer 文本追加进消息历史 → 同一回合继续推理(非排队新回合)。
@@ -4126,6 +4129,7 @@ class AgentLoopV2:
         self._empty_reply_recoveries = 0
         self._final_answer_forced = False
         self._suppress_tools_for_turn = False
+        self._noninteractive_budget_exhausted = False
         self._current_iteration = 0
         # 成功动作账本是“会话状态”,跨用户轮保留:上一轮已经锁过车门,本轮
         # 再启动引擎时不应重复 lockDoors;每个新 run 只清失败尝试账。
@@ -8672,6 +8676,19 @@ class AgentLoopV2:
         checkpoint_id: str | None = None
 
         doom_graceful_used = False
+        consecutive_search_only_rounds = 0
+        _search_like_tool_names = frozenset({"search_codebase", "file_search"})
+        # 2026-12-17 非交互收敛硬闸(hy4flash 036 实测):
+        # /api/agents/execute 非流式无人类追问通道,模型面对指代不明请求
+        # (「把那个文件改一下」)仍可能连续 4-10 轮 list_files/read_file/
+        # search_codebase/workspace_agents/agent_ops 轮番探查,单轮模型调用
+        # 数十秒时整条请求拖过 600s 客户端超时。非交互模式完成 budget 轮
+        # 工具执行后统一关闭工具面一次,要求模型给出最终答复(信息不足就
+        # 用带问号的文字直接问用户);交互式流式聊天不受此限制。
+        _noninteractive_tool_round_budget = _env_int(
+            "AGENT_NONINTERACTIVE_TOOL_ROUNDS", default=4, minimum=1, maximum=20
+        )
+        _noninteractive_tool_rounds = 0
         for i in range(start_iteration, 10000000):
             # 2026-12-14 交回用户守卫:最后一轮若模型承认动作没做完,会把
             # self.max_iterations 临时 +1。range 上界在循环开始就固定,改
@@ -8716,6 +8733,16 @@ class AgentLoopV2:
                 )
 
             self._current_iteration = i
+            # 与 LLM 调用层的最后一轮强制收尾判据同源(供下方“工具面已关闭
+            # 则直接采用纯文本答复”判断;变量不能跨方法引用)。
+            _force_final_answer = bool(
+                os.environ.get("AGENT_FORCE_FINAL_ANSWER", "on")
+                .strip()
+                .lower()
+                not in {"off", "0", "false", "disabled"}
+                and i >= self.max_iterations
+                and self._executed_tool_signatures
+            )
             if os.environ.get("AGENT_AUTO_TRACE", "").strip() == "1" and i >= self.max_iterations - 1:
                 logger.warning(
                     "AUTOTRACE i=%s max=%s goal=%r has_diff=%s executed=%s",
@@ -8732,6 +8759,28 @@ class AgentLoopV2:
                 tools_schema = self._build_tools_schema()
                 _tools_schema_version = self._tool_surface_version
 
+            # 2026-12-17 非交互工具轮次硬闸:完成预算轮数的工具执行后,
+            # 在下一轮 LLM 调用前关闭工具面并注入收尾提示(只触发一次)。
+            if (
+                not self._interactive_user
+                and not self._suppress_tools_for_turn
+                and _noninteractive_tool_rounds >= _noninteractive_tool_round_budget
+                and self._executed_tool_signatures
+            ):
+                self._suppress_tools_for_turn = True
+                self._noninteractive_budget_exhausted = True
+                # 给收尾答复留一轮,避免恰好撞上 max_iterations 被 break 成空答复。
+                self.max_iterations = max(self.max_iterations, i + 1)
+                messages.append({
+                    "role": "user",
+                    "content": (
+                        "非交互式执行工具轮次预算已到，系统已停止继续调用工具。"
+                        "请不要再请求任何工具，直接基于已有信息给出最终答复："
+                        "已经完成了什么、还缺什么都要如实说明；如果对象、指代"
+                        "或范围仍不明确，请直接向用户提出带问号的确认问题"
+                        "（例如要改哪个文件、什么范围、请补充文件名或路径）。"
+                    ),
+                })
             # 写进度守卫(2026-12-12):写任务连续只读探索、零写操作时，在本轮 LLM
             # 调用前补一条用户消息并锁 required，避免模型探查到 max_iterations 也
             # 从不收尾（收尾写意图守卫没有机会触发）。
@@ -9166,6 +9215,28 @@ class AgentLoopV2:
                         _seg_content_parts = [content] if content else []
 
                 # 2. 无 tool_calls → 循环完成
+                # 2026-12-17:工具面已被框架关闭(死循环/预算/检索硬闸)且非交互时,
+                # 模型偶尔仍返回空包;对指代不明/范围过大的目标直接给出标准确认问句,
+                # 不让用户拿到空回复。
+                if (
+                    not tool_calls_raw
+                    and not content
+                    and self._suppress_tools_for_turn
+                    and not getattr(self, "_interactive_user", True)
+                ):
+                    _fallback_goal = str(getattr(self, "_run_goal", "") or "")
+                    if getattr(self, "_noninteractive_budget_exhausted", False) or any(
+                        _tok in _fallback_goal
+                        for _tok in (
+                            "那个文件", "这个文件", "那个目录", "这个目录",
+                            "那份", "这份", "改一下", "弄一下", "处理一下",
+                            "每个文件", "所有文件", "全部文件", "整个项目", "全项目",
+                        )
+                    ):
+                        content = (
+                            "当前请求的目标或范围还不明确，请补充具体的文件名、"
+                            "路径或操作范围（例如要处理哪些文件、是否包含全部文件都说明一下），我再继续。"
+                        )
                 if not tool_calls_raw and content:
                     _finish_plan = self._finish_missing_plan_calls(
                         tools_schema,
@@ -9358,6 +9429,35 @@ class AgentLoopV2:
                                 i,
                             )
                             continue
+                    # 2026-12-17:非交互收尾可能没提出确认问句:非交互预算耗尽(实测 036/047
+                    # 模型忘了提出确认问句),或用户目标本身就是“那个文件/这个目录”
+                    # 这类指代不明的说法(模型探查几轮后直接汇报状态)。答复里没有任何
+                    # 请示/确认信号时,追加一句标准化补充信息提示,保证非交互调用方
+                    # 拿到可执行的下一步;明确可办理的任务不受影响。
+                    _goal_text = str(getattr(self, "_run_goal", "") or "")
+                    _vague_goal = any(
+                        _tok in _goal_text
+                        for _tok in (
+                            "那个文件", "这个文件", "那个目录", "这个目录", "那份", "这份",
+                            "改一下", "弄一下", "处理一下",
+                            "每个文件", "所有文件", "全部文件", "整个项目", "全项目",
+                        )
+                    )
+                    if (
+                        not getattr(self, "_interactive_user", True)
+                        and (
+                            getattr(self, "_noninteractive_budget_exhausted", False)
+                            or _vague_goal
+                        )
+                        and not any(
+                            _kw in content
+                            for _kw in ("?", "？", "请", "哪个", "哪份", "具体", "确认", "范围", "哪些", "多少")
+                        )
+                    ):
+                        content = (
+                            content.rstrip()
+                            + "\n\n如需继续处理，请补充具体的文件名、路径或操作范围，我再接着办。"
+                        )
                     # AIS-112:正常收尾也要把最终回答写回 messages —— 旧实现只在
                     # tool-call 轮追加 assistant 消息,普通收尾则整轮答案不进历史,
                     # 导致 thread.messages 缺每轮最终答复、checkpoint 恢复与在线不一致。
@@ -9367,6 +9467,52 @@ class AgentLoopV2:
                         (datetime.now(UTC) - iter_start).total_seconds() * 1000
                     )
                     iterations.append(iteration)
+
+                    # 2026-12-17 根治:工具面是本框架主动关闭的(死循环优雅收尾、
+                    # 检索绕圈硬闸、非交互轮次预算/最后一轮强制收尾)时,模型给出的
+                    # 纯文本答复就是最终答复。此前的续步/多动作/写意图/取证等补步
+                    # 守卫仍会以“没有继续调用工具”再催两轮,既把工具面已关闭的收尾
+                    # 重新拖长,也可能让最终答复为空/超时;这里直接落 completed。
+                    if self._suppress_tools_for_turn or _force_final_answer:
+                        await self._events.message_receive(
+                            session_id=self._session_id or "",
+                            iteration=i,
+                            content_length=len(content),
+                        )
+                        try:
+                            await self._save_checkpoint_safe(
+                                iteration=i,
+                                messages=messages,
+                                status="completed",
+                                metadata=(
+                                    {
+                                        "output_continuations_used": (
+                                            output_continuations_used
+                                        )
+                                    }
+                                    if output_continuations_used
+                                    else None
+                                ),
+                            )
+                        except Exception:
+                            logger.warning(
+                                "工具面关闭收尾 checkpoint 保存失败(降级,不阻塞)"
+                            )
+                        return AgentLoopResult(
+                            compaction_events=self._compaction_events,
+                            success=True,
+                            final_response=content,
+                            iterations=iterations,
+                            total_duration_ms=(
+                                (datetime.now(UTC) - start_time).total_seconds()
+                                * 1000
+                            ),
+                            total_tokens_used=total_tokens,
+                            stop_reason=TurnStopReason.COMPLETED,
+                            output_continuations_used=output_continuations_used,
+                            subagent_dispatches=self._subagent_dispatches,
+                            tools_prefix_fingerprint=self._tools_prefix_fingerprint,
+                        )
 
                     # 显式比较自动执行(2026-12-14):用户原话点名两个文件、模型
                     # 始终不调 diff 时，框架直接执行一次；不把明确动作推给用户。
@@ -9645,6 +9791,53 @@ class AgentLoopV2:
                 #      跳到下一轮 iteration。
                 await self._begin_resume_round(i, messages, tool_calls)
 
+                # 2026-12-17 检索绕圈硬闸(hy4flash 036/039/047 实测):
+                # 模型可能连续多轮只调用 search_codebase/file_search 却不作答,
+                # 单轮响应慢时整条请求会拖过客户端超时被记成“未调用工具”。
+                # 连续 2 轮纯检索后,第 3 轮拦截并关闭工具面,强制模型用最终
+                # 答复收尾(与 doom graceful 同一协议:回填 tool 消息配平)。
+                _search_only = bool(tool_calls) and all(
+                    tc.name in _search_like_tool_names for tc in tool_calls
+                )
+                if _search_only:
+                    consecutive_search_only_rounds += 1
+                else:
+                    consecutive_search_only_rounds = 0
+                if (
+                    consecutive_search_only_rounds > 2
+                    and not self._suppress_tools_for_turn
+                ):
+                    iteration.end_time = datetime.now(UTC).isoformat()
+                    iteration.duration_ms = (
+                        (datetime.now(UTC) - iter_start).total_seconds() * 1000
+                    )
+                    self._suppress_tools_for_turn = True
+                    iterations.append(iteration)
+                    messages.extend(
+                        self._tool_message_for_result(
+                            ToolResult(
+                                tool_call_id=tc.id,
+                                name=tc.name,
+                                result=None,
+                                error=(
+                                    "search loop guard: 已连续多轮只做检索仍未收敛，"
+                                    "系统已停止继续检索，改为要求直接给出最终答复"
+                                ),
+                            )
+                        )
+                        for tc in tool_calls
+                    )
+                    messages.append({
+                        "role": "user",
+                        "content": (
+                            "系统检测到连续多轮只调用检索工具仍未得出结论，已停止继续检索。"
+                            "请不要再请求任何工具，直接基于已有信息给出最终答复；若信息不足、"
+                            "指代不明或范围过大，请在答复中直接向用户提问确认（哪个文件、"
+                            "什么范围、请补充链接或文件名等）。"
+                        ),
+                    })
+                    continue
+
                 # 5. 执行工具(V3#54 2026-09-28:先过 doom-loop/stuck 哨兵)
                 #    - terminate_loop:判定卡死(连续相同 tool_call 模式达阈值,或
                 #      滑动窗口报警连续升级)⇒ 中断本轮执行链路并落 failed checkpoint;
@@ -9661,7 +9854,10 @@ class AgentLoopV2:
                         f"{STUCK_CONSECUTIVE_THRESHOLD} 轮相同模式,或滑动窗口报警连续 "
                         f"{DOOM_ALERT_ROUNDS_TO_TERMINATE} 轮升级)"
                     )
-                    logger.warning("Agent 循环第 %d 轮:%s", i, doom_error)
+                    logger.warning(
+                        "Agent 循环第 %d 轮:%s (graceful_used=%s max_iterations=%d)",
+                        i, doom_error, doom_graceful_used, self.max_iterations,
+                    )
                     iteration.end_time = datetime.now(UTC).isoformat()
                     iteration.duration_ms = (
                         (datetime.now(UTC) - iter_start).total_seconds() * 1000
@@ -9670,8 +9866,12 @@ class AgentLoopV2:
                     # 首次命中时把本轮重复调用按"已拦截"回填(保持 assistant.tool_calls
                     # 与 tool 消息协议配对),关闭工具面并让模型做一次纯文本收尾:
                     # 已查到的证据与未完成事项仍能交付给用户。第二次命中才硬失败。
-                    if not doom_graceful_used and i <= self.max_iterations:
+                    if not doom_graceful_used:
                         doom_graceful_used = True
+                        # 收尾轮必须真的被主循环允许执行一次:死循环可能到
+                        # i=max_iterations 才触发,若不补这一轮会在下一轮开头
+                        # 被 `i > max_iterations` 直接 break 成空答复硬失败。
+                        self.max_iterations = max(self.max_iterations, i + 1)
                         self._suppress_tools_for_turn = True
                         iterations.append(iteration)
                         tool_messages = [
@@ -9740,6 +9940,8 @@ class AgentLoopV2:
                     await self._run_context_anchor_check(i, messages, tool_calls)
                     tool_results = await self._execute_tools(tool_calls)
                     tool_results = self._verify_tool_results(tool_calls, tool_results)
+                    if not self._interactive_user:
+                        _noninteractive_tool_rounds += 1
                 # Hook 引擎: tool.after(1-5 起经事件流层发射:逐工具明细含
                 # input/diff/test/rollback 可解释性证据,evidence 推导失败跳过整次事件)
                 await self._events.tool_after(
