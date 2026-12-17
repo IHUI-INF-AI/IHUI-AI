@@ -97,7 +97,7 @@ export function FigmaImportScreen() {
     {
       borderWidth: STROKE_WIDTH.base,
       backgroundColor: tk.surface.inputBg,
-      borderColor: tk.stroke.field,
+      borderColor: tk.stroke.default,
       color: tk.text.primary,
     },
   ]

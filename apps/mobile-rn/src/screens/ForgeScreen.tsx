@@ -273,7 +273,7 @@ export function ForgeScreen() {
               styles.objectiveInput,
               {
                 backgroundColor: tk.surface.inputBg,
-                borderColor: tk.stroke.field,
+                borderColor: tk.stroke.default,
                 borderWidth: STROKE_WIDTH.base,
                 color: tk.text.primary,
               },
@@ -289,7 +289,7 @@ export function ForgeScreen() {
               styles.input,
               {
                 backgroundColor: tk.surface.inputBg,
-                borderColor: tk.stroke.field,
+                borderColor: tk.stroke.default,
                 borderWidth: STROKE_WIDTH.base,
                 color: tk.text.primary,
               },

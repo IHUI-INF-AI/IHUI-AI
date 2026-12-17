@@ -111,7 +111,7 @@ function makePanelStyles(tk: AppTokens) {
       borderRadius: rnRadiusFor.control,
       borderWidth: STROKE_WIDTH.base,
       backgroundColor: tk.surface.inputBg,
-      borderColor: tk.stroke.field,
+      borderColor: tk.stroke.default,
       color: tk.text.primary,
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.lineHeight,

@@ -66,7 +66,7 @@ export function Checkbox({
     height: boxSize,
     borderRadius: rnRadiusFor.control,
     borderWidth: STROKE_WIDTH.base,
-    borderColor: checked ? 'transparent' : error ? tk.stroke.danger : tk.stroke.field,
+    borderColor: checked ? 'transparent' : error ? tk.stroke.danger : tk.stroke.default,
     backgroundColor: checked ? activeColor : tk.surface.bg,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,

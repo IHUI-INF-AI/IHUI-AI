@@ -228,12 +228,12 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       padding: rnSpacing.sm,
       borderRadius: rnRadiusFor.card,
-      backgroundColor: rnCssLight.white100,
+      backgroundColor: rnCssLight.white98,
     },
     qrcode: {
       width: 176,
       height: 176,
-      backgroundColor: rnCssLight.white100,
+      backgroundColor: rnCssLight.white98,
     },
     auxText: {
       marginTop: rnSpacing['xs-loose'],

@@ -121,8 +121,8 @@ describe('TextField 聚焦描边', () => {
     const rest = styleOf(input)
     expect(rest.borderWidth).toBe(1)
     // 2026-12-15 起「静息色 = stroke.field」从注释里的意图变成实现:
-    // RESTING_BORDER 是模块级常量拿不到主题色,改由渲染期补 tk.stroke.field。
-    expect(rest.borderColor).toBe(rnLightTokens.stroke.field)
+    // RESTING_BORDER 是模块级常量拿不到主题色,改由渲染期补 tk.stroke.default。
+    expect(rest.borderColor).toBe(rnLightTokens.stroke.default)
 
     fireEvent.focus(input)
     const focus = styleOf(input)
@@ -144,14 +144,14 @@ describe('TextField 聚焦描边', () => {
 
   it('深色常态 = stroke.field 白档 —— 深色页上黑描边等于看不见', () => {
     const { input } = renderField({ colorScheme: 'dark' })
-    expect(styleOf(input).borderColor).toBe(rnDarkTokens.stroke.field)
+    expect(styleOf(input).borderColor).toBe(rnDarkTokens.stroke.default)
   })
 
   it('失焦回到常态(聚焦态不得粘住)', () => {
     const { input } = renderField()
     fireEvent.focus(input)
     fireEvent.blur(input)
-    expect(styleOf(input).borderColor).toBe(rnLightTokens.stroke.field)
+    expect(styleOf(input).borderColor).toBe(rnLightTokens.stroke.default)
   })
 
   it('调用方自带描边时逐字生效(本组件不得覆盖已定稿外观)', () => {

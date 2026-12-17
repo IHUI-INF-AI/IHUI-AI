@@ -39,7 +39,7 @@ export function useAdminUi(colorScheme: AdminColorScheme) {
 export function inputStyleOf(tk: AdminTk, multiline = false) {
   return {
     backgroundColor: tk.surface.inputBg,
-    borderColor: tk.stroke.field,
+    borderColor: tk.stroke.default,
     borderRadius: rnRadiusFor.control,
     borderWidth: STROKE_WIDTH.base,
     color: tk.text.primary,

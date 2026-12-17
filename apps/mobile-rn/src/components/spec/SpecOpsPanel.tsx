@@ -447,7 +447,7 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
                 style={{
                   backgroundColor: tokens.surface.inputBg,
                   borderColor:
-                    focusedField === 'statusId' ? tokens.stroke.focus : tokens.stroke.field,
+                    focusedField === 'statusId' ? tokens.stroke.focus : tokens.stroke.default,
                 }}
                 className="mr-2 flex-1 rounded-md border border-stroke-default px-3 py-2 text-xs text-foreground"
               />

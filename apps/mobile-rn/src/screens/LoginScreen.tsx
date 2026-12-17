@@ -1499,7 +1499,7 @@ const styles = StyleSheet.create({
   tokenLoginInput: {
     minHeight: 72,
     borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.field,
+    borderColor: tokens.stroke.default,
     borderRadius: rnRadiusFor.control,
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.sm,

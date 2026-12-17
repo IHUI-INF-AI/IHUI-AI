@@ -113,7 +113,7 @@ export function SpecAdvancedPanel({
   const [focusField, setFocusField] = useState<string | null>(null)
   const focusStyle = (key: string) => ({
     backgroundColor: tokens.surface.inputBg,
-    borderColor: focusField === key ? tokens.stroke.focus : tokens.stroke.field,
+    borderColor: focusField === key ? tokens.stroke.focus : tokens.stroke.default,
   })
   const [impactInput, setImpactInput] = useState('')
   const [impactBusy, setImpactBusy] = useState(false)

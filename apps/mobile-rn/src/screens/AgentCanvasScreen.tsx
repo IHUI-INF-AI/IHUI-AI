@@ -1115,7 +1115,7 @@ function makeStyles(tk: AppTokens) {
     dagField: {
       borderRadius: rnRadiusFor.control,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.field,
+      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.inputBg,
       color: tk.text.primary,
       paddingHorizontal: rnSpacing.sm,
