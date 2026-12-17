@@ -4,14 +4,14 @@
 
 // i18n-content-exempt-file: 多语言常量数据定义(label/title/description等选项值,内容体系定为中文单语,产品决策2026-11-15) until 2027-05-31
 
-import { ICON_SIZES, rnSpacing, rnType, FONT_WEIGHTS } from '@ihui/design-tokens'
+import { rnSpacing, rnType, FONT_WEIGHTS } from '@ihui/design-tokens' // 间距/字号/字重统一走设计令牌
 import { tokens } from '../theme/active-tokens'
 import { useState } from 'react'
-import { Check } from 'lucide-react-native'
 import { StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import BottomPops from './BottomPops'
 import { Button, Checkbox, Tappable } from '@ihui/ui-native' // 共享基座:按钮/勾选/可点层
 import { PaymentMethodOption } from './common/PaymentMethodOption'
+import { CheckBenefitList } from './common/CheckBenefitList'
 import { useI18n } from '../i18n'
 import { formatYuanAmount } from '@ihui/shared/utils/format'
 
@@ -153,20 +153,7 @@ export function HandPlatePops({
           </View>
 
           {purchase.benefits && purchase.benefits.length > 0 ? (
-            <View style={styles.purchaseBenefits}>
-              {purchase.benefits.map((b, i) => (
-                <Text
-                  key={`${b}-${i}`}
-                  style={
-                    i === purchase.benefits!.length - 1
-                      ? styles.purchaseBenefitHighlight
-                      : styles.purchaseBenefit
-                  }
-                >
-                  <Check size={ICON_SIZES.sm} color={tokens.success.deepText} /> {b}
-                </Text>
-              ))}
-            </View>
+            <CheckBenefitList items={purchase.benefits} />
           ) : null}
 
           <View style={styles.purchasePayment}>
@@ -243,20 +230,6 @@ const styles = StyleSheet.create({
     lineHeight: rnType.bodySm.lineHeight,
     color: tokens.text.medium,
     textDecorationLine: 'line-through',
-  } as TextStyle,
-  purchaseBenefits: {
-    gap: rnSpacing.xs,
-  } as ViewStyle,
-  purchaseBenefit: {
-    fontSize: rnType.body.size,
-    lineHeight: rnType.strong.lineHeight,
-    color: tokens.text.secondary,
-  } as TextStyle,
-  purchaseBenefitHighlight: {
-    fontSize: rnType.body.size,
-    lineHeight: rnType.strong.lineHeight,
-    color: tokens.brandAccent.deep,
-    fontWeight: FONT_WEIGHTS.semibold,
   } as TextStyle,
   purchasePayment: {
     gap: rnSpacing['xs-loose'],

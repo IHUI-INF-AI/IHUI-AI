@@ -41,6 +41,7 @@ import { modalSurface, modalScrim } from '../theme/modal-surface'
 import { useI18n } from '../i18n'
 import { Button, Checkbox, Tappable } from '@ihui/ui-native' // 共享基座:按钮/勾选/可点层
 import { PaymentMethodOption } from './common/PaymentMethodOption'
+import { CheckBenefitList } from './common/CheckBenefitList'
 import { formatYuanAmount, formatYuanCny } from '@ihui/shared/utils/format'
 export interface ConfirmPurchaseProduct {
   name: string
@@ -244,17 +245,7 @@ export function ConfirmPurchasePopUp({
           {/* 权益列表(对齐 Uniapp product-desc benefit-item ✓ 权益,最后一条高亮) */}
           {benefits && benefits.length > 0 ? (
             <View style={styles.benefitsWrap}>
-              {benefits.map((b, i) => {
-                const isLast = i === benefits.length - 1
-                return (
-                  <View key={`${b}-${i}`} style={styles.benefitItem}>
-                    <Check size={ICON_SIZES.sm} color={tokens.success.deep} />
-                    <Text style={[styles.benefitText, isLast ? styles.benefitTextHighlight : null]}>
-                      {b}
-                    </Text>
-                  </View>
-                )
-              })}
+              <CheckBenefitList items={benefits} />
             </View>
           ) : null}
 
@@ -413,21 +404,6 @@ const styles = StyleSheet.create({
     gap: rnSpacing.xs,
     alignItems: 'flex-start',
   } as ViewStyle,
-  benefitItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: rnSpacing['xs-loose'],
-    width: '100%',
-  } as ViewStyle,
-  benefitText: {
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.body.lineHeight,
-    color: tokens.text.secondary,
-  } as TextStyle,
-  benefitTextHighlight: {
-    color: tokens.brandAccent.deep,
-    fontWeight: FONT_WEIGHTS.semibold,
-  } as TextStyle,
   paymentRow: {
     width: '100%',
     marginTop: rnSpacing.md,
