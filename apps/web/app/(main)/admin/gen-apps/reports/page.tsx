@@ -149,11 +149,11 @@ export default function GenAppReportsPage() {
       render: (item) => (
         <div>
           {item.status === 'pending' ? (
-            <span className="whitespace-nowrap rounded-full bg-amber-50 px-2.5 py-1 text-label text-amber-700">
+            <span className="whitespace-nowrap rounded-md bg-amber-50 px-2.5 py-1 text-label text-amber-700">
               待处置
             </span>
           ) : (
-            <span className="whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-1 text-label text-emerald-700">
+            <span className="whitespace-nowrap rounded-md bg-emerald-50 px-2.5 py-1 text-label text-emerald-700">
               {item.result?.action === 'takedown' ? '已下架' : '已驳回'}
             </span>
           )}
@@ -219,7 +219,7 @@ export default function GenAppReportsPage() {
             variant="cta"
             selected={status === tab.value}
             onClick={() => setStatus(tab.value)}
-            className="rounded-full px-3.5 text-body"
+            className="rounded-md px-3.5 text-body"
           >
             {tab.label}
           </SelectableChip>

@@ -135,7 +135,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
         <div
           className={cn(
-            'absolute left-1/2 top-[34%] h-[34rem] w-[34rem] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[120px] transition-colors duration-700',
+            'absolute left-1/2 top-[34%] h-[34rem] w-[34rem] -translate-x-1/2 -translate-y-1/2 rounded-2xl blur-[120px] transition-colors duration-700',
             tone.soft,
           )}
           style={{
@@ -154,7 +154,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
         style={{ paddingTop: 'max(0.9rem, env(safe-area-inset-top))' }}
       >
         <div className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-full border border-stroke-subtle bg-card shadow-elevation-sm">
+          <span className="flex h-8 w-8 items-center justify-center rounded-md border border-stroke-subtle bg-card shadow-elevation-sm">
             <AudioLines className="h-4 w-4 text-foreground" aria-hidden />
           </span>
           <span className="text-size-body-sm font-semibold tracking-wide text-foreground">
@@ -167,7 +167,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
           size="icon-xl"
           variant="icon-muted"
           aria-label="关闭实时语音"
-          className="rounded-full border border-stroke-subtle bg-card text-muted-foreground shadow-elevation-sm transition-transform active:scale-95 [&_svg]:size-4"
+          className="rounded-md border border-stroke-subtle bg-card text-muted-foreground shadow-elevation-sm transition-transform active:scale-95 [&_svg]:size-4"
           onClick={() => {
             voice.stop()
             onClose()
@@ -179,7 +179,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
 
       {/* 状态胶囊:一个会呼吸的色点 + 一句话 */}
       <div className="relative z-10 mt-4 flex justify-center">
-        <div className="inline-flex items-center gap-2 rounded-full border border-stroke-subtle bg-card px-3.5 py-1.5 shadow-elevation-sm">
+        <div className="inline-flex items-center gap-2 rounded-md border border-stroke-subtle bg-card px-3.5 py-1.5 shadow-elevation-sm">
           <span
             className={cn(
               'h-1.5 w-1.5 rounded-full',
@@ -198,7 +198,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
         <div
           aria-hidden
           className={cn(
-            'pointer-events-none absolute h-56 w-56 rounded-full blur-3xl transition-colors duration-500',
+            'pointer-events-none absolute h-56 w-56 rounded-2xl blur-3xl transition-colors duration-500',
             tone.soft,
           )}
           style={{
@@ -210,7 +210,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
         <div
           aria-hidden
           className={cn(
-            'pointer-events-none absolute h-40 w-40 rounded-full blur-2xl transition-colors duration-500',
+            'pointer-events-none absolute h-40 w-40 rounded-2xl blur-2xl transition-colors duration-500',
             tone.soft,
           )}
           style={{
@@ -226,7 +226,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
             <span
               aria-hidden
               className={cn(
-                'pointer-events-none absolute h-40 w-40 animate-ping rounded-full border',
+                'pointer-events-none absolute h-40 w-40 animate-ping rounded-2xl border',
                 tone.line,
               )}
               style={{ animationDuration: '2.6s' }}
@@ -234,7 +234,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
             <span
               aria-hidden
               className={cn(
-                'pointer-events-none absolute h-40 w-40 animate-ping rounded-full border',
+                'pointer-events-none absolute h-40 w-40 animate-ping rounded-2xl border',
                 tone.line,
               )}
               style={{ animationDuration: '2.6s', animationDelay: '1.3s' }}
@@ -245,7 +245,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
         {/* 核心球:实面 + 左上角高光 + 内嵌波形 */}
         <div
           className={cn(
-            'relative flex h-40 w-40 items-center justify-center overflow-hidden rounded-full transition-colors duration-500',
+            'relative flex h-40 w-40 items-center justify-center overflow-hidden rounded-2xl transition-colors duration-500',
             tone.core,
           )}
           style={{
@@ -257,7 +257,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
         >
           <span
             aria-hidden
-            className="pointer-events-none absolute inset-0 rounded-full"
+            className="pointer-events-none absolute inset-0 rounded-2xl"
             style={{
               background:
                 'radial-gradient(120% 120% at 30% 18%, rgba(255,255,255,0.38), transparent 58%)',
@@ -270,7 +270,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
                 <span
                   key={index}
                   className={cn(
-                    'w-[3px] rounded-full',
+                    'w-[3px] rounded-xs',
                     voice.state === 'idle' ? 'bg-background' : 'bg-white/90',
                     voice.state === 'thinking' && 'animate-pulse',
                   )}
@@ -330,14 +330,14 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
           {/* 外延的淡色底盘:给主按钮一点"厚度",不用描边(描边不得取墨档) */}
           <span
             aria-hidden
-            className="pointer-events-none absolute -inset-2 rounded-full bg-cta/5"
+            className="pointer-events-none absolute -inset-2 rounded-2xl bg-cta/5"
           />
-          {/* button-exempt: 72px 圆形语音主钮，非标准按钮档，走原生 button（门 361 对原生自绘豁免） */}
+          {/* button-exempt: 72px 圆角语音主钮，非标准按钮档，走原生 button（门 361 对原生自绘豁免） */}
           <button
             type="button"
             aria-label={active ? '结束对话' : '开始对话'}
             disabled={voice.state === 'connecting'}
-            className="relative flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-full bg-cta text-cta-foreground shadow-elevation-xl transition-transform active:scale-95 disabled:opacity-40"
+            className="relative flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-md bg-cta text-cta-foreground shadow-elevation-xl transition-transform active:scale-95 disabled:opacity-40"
             onClick={() => {
               if (active) voice.stop()
               else void voice.start()
@@ -355,7 +355,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
           <Button
             variant="outline"
             type="button"
-            className="rounded-full border border-stroke-default bg-card px-5 py-1.5 text-size-body-sm font-medium text-foreground shadow-elevation-sm transition-transform active:scale-95"
+            className="rounded-md border border-stroke-default bg-card px-5 py-1.5 text-size-body-sm font-medium text-foreground shadow-elevation-sm transition-transform active:scale-95"
             onClick={voice.interrupt}
           >
             打断

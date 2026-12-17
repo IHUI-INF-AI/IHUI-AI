@@ -145,7 +145,7 @@ export function DispatchTimeline({ dispatch, messages, isLoading }: DispatchTime
               />
             )}
             <span
-              className={`relative z-10 mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${KIND_DOT[event.kind]}`}
+              className={`relative z-10 mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md ${KIND_DOT[event.kind]}`}
             >
               <Icon className="h-3 w-3" />
             </span>

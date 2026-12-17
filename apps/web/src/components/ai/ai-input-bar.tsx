@@ -122,7 +122,7 @@ export function AiInputBar({
                 size="icon-3xs"
                 aria-label={removeLabel}
                 onClick={() => onRemoveImage(index)}
-                className="absolute right-1 top-1 rounded-full bg-black/60 text-white hover:bg-black/70 hover:text-white"
+                className="absolute right-1 top-1 rounded-md bg-black/60 text-white hover:bg-black/70 hover:text-white"
                 variant="icon-muted"
               >
                 <X />

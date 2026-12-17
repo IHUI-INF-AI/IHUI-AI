@@ -546,7 +546,7 @@ export function AiRevisionPanel({
               type="button"
               disabled={running}
               onClick={() => setInstruction(preset.text)}
-              className="rounded-full border border-violet-200/70 bg-violet-50/60 px-2 py-0.5 text-size-caption text-violet-700 transition-colors hover:border-violet-400 hover:bg-violet-100 disabled:opacity-40 dark:border-violet-900/60 dark:bg-violet-950/30 dark:text-violet-300"
+              className="rounded-md border border-violet-200/70 bg-violet-50/60 px-2 py-0.5 text-size-caption text-violet-700 transition-colors hover:border-violet-400 hover:bg-violet-100 disabled:opacity-40 dark:border-violet-900/60 dark:bg-violet-950/30 dark:text-violet-300"
             >
               {preset.text.length > 18 ? `${preset.text.slice(0, 18)}…` : preset.text}
             </button>
@@ -661,13 +661,13 @@ export function AiRevisionPanel({
                 </TapTarget>
               </span>
             ) : null}
-            <div className="flex items-center gap-1 rounded-full border p-0.5">
+            <div className="flex items-center gap-1 rounded-md border p-0.5">
               <TapTarget
                 type="button"
                 onClick={() => setViewMode('split')}
                 aria-pressed={viewMode === 'split'}
                 className={cn(
-                  'inline-flex items-center gap-1 rounded-full px-2 py-0.5',
+                  'inline-flex items-center gap-1 rounded-md px-2 py-0.5',
                   viewMode === 'split' ? 'bg-violet-600 text-white' : 'text-muted-foreground',
                 )}
               >
@@ -679,7 +679,7 @@ export function AiRevisionPanel({
                 onClick={() => setViewMode('unified')}
                 aria-pressed={viewMode === 'unified'}
                 className={cn(
-                  'inline-flex items-center gap-1 rounded-full px-2 py-0.5',
+                  'inline-flex items-center gap-1 rounded-md px-2 py-0.5',
                   viewMode === 'unified' ? 'bg-violet-600 text-white' : 'text-muted-foreground',
                 )}
               >

@@ -2580,9 +2580,9 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
                           {pct === null ? (
                             <div className="flex-1" />
                           ) : (
-                            <div className="h-1 flex-1 overflow-hidden rounded-full bg-muted">
+                            <div className="h-1 flex-1 overflow-hidden rounded-xs bg-muted">
                               <div
-                                className="h-full rounded-full bg-info/70"
+                                className="h-full rounded-xs bg-info/70"
                                 style={{ width: `${pct}%` }}
                               />
                             </div>

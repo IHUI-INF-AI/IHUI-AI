@@ -189,7 +189,7 @@ export function SubagentDispatchDetailScreen() {
           {/* 状态 + 目标 */}
           <View className={`mt-3 rounded-lg border p-4 ${cardClass}`}>
             <View className="mb-2 flex-row items-center">
-              <View className={`mr-2 rounded-full px-2 py-0.5 ${statusBadgeClass(status)}`}>
+              <View className={`mr-2 rounded-md px-2 py-0.5 ${statusBadgeClass(status)}`}>
                 <Text className="text-caption font-medium">{statusLabel(status, t)}</Text>
               </View>
               <Text className={`text-xs ${textTertiary}`}>

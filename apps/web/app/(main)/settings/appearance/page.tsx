@@ -69,7 +69,7 @@ export default function AppearanceSettingsPage() {
                     .getElementById(section.id)
                     ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
                 }
-                className="rounded-full border-stroke-default shadow-none"
+                className="rounded-md border-stroke-default shadow-none"
               >
                 {section.label}
               </Button>

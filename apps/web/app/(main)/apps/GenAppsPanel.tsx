@@ -242,7 +242,7 @@ export function GenAppsPanel() {
                 </div>
                 <span
                   className={cn(
-                    'shrink-0 rounded-full px-2 py-0.5 text-caption font-medium',
+                    'shrink-0 rounded-md px-2 py-0.5 text-caption font-medium',
                     STATUS_STYLE[app.status] ?? STATUS_STYLE.archived,
                   )}
                 >

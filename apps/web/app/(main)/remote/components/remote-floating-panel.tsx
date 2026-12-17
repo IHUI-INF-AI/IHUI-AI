@@ -167,7 +167,7 @@ export function RemoteFloatingPanel({
           if (fabDrag.current.moved > 8) return
           onPanelOpenChange(!panelOpen)
         }}
-        className="absolute z-[80] flex h-12 w-12 cursor-grab touch-none select-none items-center justify-center rounded-full border border-white/25 bg-black text-white shadow-elevation-xl active:cursor-grabbing"
+        className="absolute z-[80] flex h-12 w-12 cursor-grab touch-none select-none items-center justify-center rounded-md border border-white/25 bg-black text-white shadow-elevation-xl active:cursor-grabbing"
         style={{ right: 14 - fabPos.x, bottom: 88 - fabPos.y }}
       >
         {panelOpen ? <X className="h-5 w-5" /> : <MoreHorizontal className="h-5 w-5" />}
@@ -434,7 +434,7 @@ export function RemoteFloatingPanel({
                 <span className="truncate">{transfer.name}</span>
                 <span className="tabular-nums">{transfer.pct}%</span>
               </div>
-              <div className="h-1 overflow-hidden rounded-full bg-white/15">
+              <div className="h-1 overflow-hidden rounded-xs bg-white/15">
                 <div className="h-full bg-white transition-all" style={{ width: `${transfer.pct}%` }} />
               </div>
               <span className="text-label text-white/45">{transfer.note}</span>

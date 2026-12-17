@@ -55,7 +55,7 @@ export function WindowsFirstRunGuide({ t }: { t: (key: string) => string }) {
         <div className="p-4 sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/30 bg-sky-500/10 px-2.5 py-1 text-size-caption font-medium text-sky-700 dark:border-sky-400/30 dark:bg-sky-400/10 dark:text-sky-300">
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-sky-500/30 bg-sky-500/10 px-2.5 py-1 text-size-caption font-medium text-sky-700 dark:border-sky-400/30 dark:bg-sky-400/10 dark:text-sky-300">
                 <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
                 {t('downloadWinGuideEyebrow')}
                 <span aria-hidden="true" className="h-1 w-1 rounded-full bg-sky-500/60" />
@@ -98,7 +98,7 @@ export function WindowsFirstRunGuide({ t }: { t: (key: string) => string }) {
 
               <div className="px-1 pt-3 pb-1">
                 <div className="flex items-start gap-2.5">
-                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0067c0] text-white">
+                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0067c0] text-white">
                     <ShieldAlert className="h-4 w-4" aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
@@ -146,7 +146,7 @@ export function WindowsFirstRunGuide({ t }: { t: (key: string) => string }) {
                   key={step.title}
                   className="flex gap-2.5 rounded-lg border border-stroke-default bg-background p-2.5"
                 >
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sky-500/15 text-size-caption font-semibold text-sky-700 dark:bg-sky-400/15 dark:text-sky-300">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-sky-500/15 text-size-caption font-semibold text-sky-700 dark:bg-sky-400/15 dark:text-sky-300">
                     {index + 1}
                   </span>
                   <div className="min-w-0">
@@ -219,8 +219,8 @@ function Marker({ n, tone = 'light' }: { n: number; tone?: 'light' | 'onBlue' })
       aria-hidden="true"
       className={
         tone === 'onBlue'
-          ? 'inline-flex h-4 w-4 items-center justify-center rounded-full bg-white/25 text-size-badge font-bold text-white'
-          : 'inline-flex h-4 w-4 items-center justify-center rounded-full bg-amber-400 text-size-badge font-bold text-amber-950'
+          ? 'inline-flex h-4 w-4 items-center justify-center rounded-xs bg-white/25 text-size-badge font-bold text-white'
+          : 'inline-flex h-4 w-4 items-center justify-center rounded-xs bg-amber-400 text-size-badge font-bold text-amber-950'
       }
     >
       {n}

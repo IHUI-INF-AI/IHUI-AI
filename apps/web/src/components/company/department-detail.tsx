@@ -64,7 +64,7 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
               key={item.id}
               href={`/company/departments/${item.id}`}
               aria-current={active ? 'page' : undefined}
-              className={`shrink-0 rounded-full border px-3 py-1.5 text-label transition-colors ${
+              className={`shrink-0 rounded-md border px-3 py-1.5 text-label transition-colors ${
                 active
                   ? 'border-transparent bg-cta text-cta-foreground'
                   : 'border-stroke-default bg-card text-muted-foreground hover:text-foreground'

@@ -485,7 +485,7 @@ export function WebViewScreen({
       {immersive ? <StatusBar hidden /> : null}
       {/* immersive：远程控制这类画面要独占屏幕，标题栏会压掉一条画面，直接用浮动返回键 */}
       {immersive ? (
-        <View className="absolute left-3 top-3 z-10 rounded-full bg-black/50 p-1">
+        <View className="absolute left-3 top-3 z-10 rounded-md bg-black/50 p-1">
           <BackChevron onPress={handleBack} label={t('common.back')} colorScheme={resolvedTheme} />
         </View>
       ) : null}

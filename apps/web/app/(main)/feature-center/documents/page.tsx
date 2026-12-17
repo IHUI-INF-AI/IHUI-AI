@@ -604,7 +604,7 @@ export default function DocumentsPage() {
               variant="cta"
               selected={format === item.key}
               onClick={() => setFormat(item.key)}
-              className="rounded-full px-2.5 py-0.5 text-xs"
+              className="rounded-md px-2.5 py-0.5 text-xs"
             >
               {item.label}
               <span className="ml-1 tabular-nums opacity-60">{item.count}</span>

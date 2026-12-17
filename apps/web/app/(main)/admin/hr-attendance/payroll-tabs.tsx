@@ -946,7 +946,7 @@ export function PayrollTab({ t }: { t: TFunc }) {
         </HasPermi>
         {readyQuery.data && (
           <span
-            className={`ml-2 rounded-full px-2 py-0.5 text-label ${
+            className={`ml-2 rounded-md px-2 py-0.5 text-label ${
               readyQuery.data.ready
                 ? 'bg-success/10 text-success'
                 : 'bg-destructive/10 text-destructive'
@@ -959,7 +959,7 @@ export function PayrollTab({ t }: { t: TFunc }) {
         )}
         {status && (
           <span
-            className={`font-[weight:inherit] ml-2 rounded-full px-2 py-0.5 text-label ${
+            className={`font-[weight:inherit] ml-2 rounded-md px-2 py-0.5 text-label ${
               status === 'paid'
                 ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
                 : status === 'approved'
@@ -1002,7 +1002,7 @@ export function PayrollTab({ t }: { t: TFunc }) {
             <BookOpen className="h-4 w-4 text-primary" />
             {t('handoffTitle', { month })}
             <span
-              className={`font-[weight:inherit] rounded-full px-2 py-0.5 text-label ${
+              className={`font-[weight:inherit] rounded-md px-2 py-0.5 text-label ${
                 handoff.balanced
                   ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
                   : 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'
@@ -1138,7 +1138,7 @@ export function PayrollTab({ t }: { t: TFunc }) {
             {(periodsQuery.data ?? []).map((p) => (
               <span
                 key={p.id}
-                className={`font-[weight:inherit] rounded-full px-2 py-0.5 text-label ${
+                className={`font-[weight:inherit] rounded-md px-2 py-0.5 text-label ${
                   p.status === 'paid'
                     ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
                     : p.status === 'approved'

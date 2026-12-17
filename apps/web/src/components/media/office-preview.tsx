@@ -552,7 +552,7 @@ function DocxBody({
         'justify-content:center',
         'width:16px',
         'height:16px',
-        'border-radius:9999px',
+        'border-radius:6px',
         'border:1px solid rgba(124,58,237,.55)',
         'background:#ede9fe',
         'color:#6d28d9',
@@ -789,7 +789,7 @@ function XlsxGrid({
       }}
       className={cn(
         'h-auto',
-        'ml-1 inline-flex h-4 w-4 items-center justify-center rounded-full border border-violet-500/60 bg-violet-100 text-[9px] leading-none text-violet-700',
+        'ml-1 inline-flex h-4 w-4 items-center justify-center rounded-md border border-violet-500/60 bg-violet-100 text-[9px] leading-none text-violet-700',
         pin.id === focusedAnnotationId && 'ring-2 ring-violet-500/50',
       )}
     >

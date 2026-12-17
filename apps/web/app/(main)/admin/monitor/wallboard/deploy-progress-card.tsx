@@ -77,7 +77,7 @@ export function DeployProgressCard() {
     <section className="ui-lift wb-panel relative flex min-h-0 flex-col rounded-lg border border-border bg-card">
       <header className="flex shrink-0 items-center gap-2 px-3 pt-2 pb-1">
         {/* 豁免类别:彩色效果光 */}
-        <span className="h-3 w-[3px] rounded-full bg-info shadow-[0_0_8px_color-mix(in_srgb,var(--color-info)_80%,transparent)]" />
+        <span className="h-3 w-[3px] rounded-xs bg-info shadow-[0_0_8px_color-mix(in_srgb,var(--color-info)_80%,transparent)]" />
         <Rocket className="size-4 text-info-text/70" />
         <h2 className="wb-display text-size-body-sm font-semibold tracking-[0.18em] text-foreground uppercase">
           部署与启动
@@ -173,7 +173,7 @@ export function DeployProgressCard() {
                     <li key={`${ev.at}-${i}`} className="font-[weight:inherit] flex gap-2 text-label">
                       <span
                         className={cn(
-                          'mt-1.5 size-1.5 shrink-0 rounded-full',
+                          'mt-1.5 size-1.5 shrink-0 rounded-xs',
                           ev.tone === 'bad'
                             ? 'bg-destructive'
                             : ev.tone === 'warn'

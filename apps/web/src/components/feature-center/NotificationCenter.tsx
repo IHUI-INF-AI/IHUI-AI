@@ -106,7 +106,7 @@ export function NotificationCenter({
           <Bell className="h-4 w-4 text-primary" />
           <span className="section-title-sm">通知中心</span>
           {unreadCount > 0 && (
-            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-muted px-1.5 text-size-caption font-medium leading-none tabular-nums text-muted-foreground">
+            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-muted px-1.5 text-size-caption font-medium leading-none tabular-nums text-muted-foreground">
               {unreadCount}
             </span>
           )}
@@ -145,7 +145,7 @@ export function NotificationCenter({
               {t('myPendingDecisions')}
             </span>
             {pendingDecisions.length > 0 && (
-              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary/10 px-1.5 text-size-badge font-semibold leading-none tabular-nums text-primary">
+              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-primary/10 px-1.5 text-size-badge font-semibold leading-none tabular-nums text-primary">
                 {pendingDecisions.length}
               </span>
             )}
@@ -196,7 +196,7 @@ export function NotificationCenter({
       <div className="max-h-[60vh] flex-1 overflow-auto px-2 pb-2 pt-1">
         {items.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 py-12 text-muted-foreground">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-muted">
+            <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted">
               <Bell className="h-5 w-5" />
             </span>
             <p className="text-label">{t('messagesEmpty')}</p>
@@ -226,7 +226,7 @@ export function NotificationCenter({
                   {/* 飞书式:左侧圆形类型图标,替代原先的小色点 */}
                   <span
                     className={
-                      'mt-px flex h-9 w-9 shrink-0 items-center justify-center rounded-full ' +
+                      'mt-px flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ' +
                       Meta.tone
                     }
                   >

@@ -1213,7 +1213,7 @@ export function ChatFlowCanvas({
 
           {isStreaming && (
             <div className="flex justify-center pb-1">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-stroke-default bg-card px-2.5 py-1 text-size-caption text-muted-foreground shadow-elevation-sm">
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-stroke-default bg-card px-2.5 py-1 text-size-caption text-muted-foreground shadow-elevation-sm">
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
                 流式输出中，新内容会继续落成下方的框
               </span>
@@ -1332,7 +1332,7 @@ export function ChatFlowCanvas({
             type="button"
             size="2xs"
             variant="default"
-            className="pointer-events-auto rounded-full shadow-elevation-md"
+            className="pointer-events-auto rounded-md shadow-elevation-md"
             onClick={resumeFollow}
           >
             回到最新输出

@@ -151,7 +151,7 @@ export function HeroBlock({ block }: { block: GenAppBlock }) {
       }}
     >
       <div className="relative z-10 max-w-3xl">
-        <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-label font-medium">
+        <span className="inline-flex items-center gap-2 rounded-md bg-white/15 px-3 py-1 text-label font-medium">
           <ShieldCheck className="h-3.5 w-3.5" />
           生成式应用
         </span>
@@ -311,7 +311,7 @@ export function CardGridBlock({ block }: { block: GenAppBlock }) {
                       {item.title || `卡片 ${index + 1}`}
                     </h3>
                     {item.badge && (
-                      <span className="rounded-full bg-[var(--gen-primary-soft)] px-2 py-0.5 text-caption font-medium text-[var(--gen-primary-text)]">
+                      <span className="rounded-md bg-[var(--gen-primary-soft)] px-2 py-0.5 text-caption font-medium text-[var(--gen-primary-text)]">
                         {item.badge}
                       </span>
                     )}
@@ -611,7 +611,7 @@ export function RecordListBlock({ block }: { block: GenAppBlock }) {
                 {showStatus && (
                   <span
                     className={cn(
-                      'shrink-0 rounded-full border px-2 py-0.5 text-caption font-medium',
+                      'shrink-0 rounded-md border px-2 py-0.5 text-caption font-medium',
                       statusTone(record.status),
                     )}
                   >
@@ -688,7 +688,7 @@ function RecordTable({
                 <td className="px-3 py-2">
                   <span
                     className={cn(
-                      'rounded-full border px-2 py-0.5 text-caption',
+                      'rounded-md border px-2 py-0.5 text-caption',
                       statusTone(record.status),
                     )}
                   >
@@ -904,7 +904,7 @@ function FieldInput({
                 )
               }
               className={cn(
-                'rounded-full border px-3 py-1.5 text-label font-medium transition',
+                'rounded-md border px-3 py-1.5 text-label font-medium transition',
                 active
                   ? 'border-[var(--gen-primary)] bg-[var(--gen-primary-soft)] text-[var(--gen-primary-text)]'
                   : 'border-[var(--gen-border)] bg-white text-slate-600',
@@ -1038,7 +1038,7 @@ export function FormBlock({ block }: { block: GenAppBlock }) {
     return (
       <SectionShell title={title} description={description}>
         <div className="flex flex-col items-center gap-3 py-10 text-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
             <CheckCircle2 className="h-7 w-7" />
           </div>
           <p className="section-title text-slate-900">{success.message}</p>
@@ -1164,7 +1164,7 @@ export function RecordDetailBlock({ block }: { block: GenAppBlock }) {
           <div className="flex items-center justify-between">
             <span
               className={cn(
-                'rounded-full border px-2.5 py-1 text-label font-medium',
+                'rounded-md border px-2.5 py-1 text-label font-medium',
                 statusTone(record.status),
               )}
             >
@@ -1240,9 +1240,9 @@ export function ChartBlock({ block }: { block: GenAppBlock }) {
                 <span>{label}</span>
                 <span className="font-medium text-slate-900">{count}</span>
               </div>
-              <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
+              <div className="h-2.5 overflow-hidden rounded-xs bg-slate-100">
                 <div
-                  className="h-full rounded-full transition-all"
+                  className="h-full rounded-xs transition-all"
                   style={{
                     width: `${Math.max(4, (count / max) * 100)}%`,
                     background: 'var(--gen-primary)',
@@ -1335,7 +1335,7 @@ export function PageNav({
               key={page.id}
               href={path ? `${base}/${path}` : base}
               className={cn(
-                'rounded-full px-3 py-1.5 text-body font-medium transition',
+                'rounded-md px-3 py-1.5 text-body font-medium transition',
                 active
                   ? 'bg-[var(--gen-primary-soft)] text-[var(--gen-primary-text)]'
                   : 'text-slate-600 hover:bg-slate-100',
@@ -1372,7 +1372,7 @@ export function iconForField(field: GenAppField): React.ReactNode {
 export function EmptyAppState({ message = '这个页面还没有内容' }: { message?: string }) {
   return (
     <div className="flex flex-col items-center justify-center gap-3 rounded-[var(--gen-radius)] border border-dashed border-[var(--gen-border)] bg-white px-6 py-16 text-center">
-      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--gen-primary-soft)] text-[var(--gen-primary)]">
+      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--gen-primary-soft)] text-[var(--gen-primary)]">
         <FileText className="h-5 w-5" />
       </div>
       <p className="font-[weight:inherit] text-body text-slate-500">{message}</p>

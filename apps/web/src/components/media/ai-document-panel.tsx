@@ -371,7 +371,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
             }}
             className={cn(
               'h-auto',
-              'rounded-full border px-2.5 py-1 text-size-caption font-medium transition-colors',
+              'rounded-md border px-2.5 py-1 text-size-caption font-medium transition-colors',
               mode === tab.id
                 ? 'border-violet-500 bg-violet-600 text-white'
                 : 'border-border bg-background text-muted-foreground hover:border-violet-300 hover:text-foreground',

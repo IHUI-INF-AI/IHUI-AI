@@ -33,7 +33,7 @@ export default function UnreadBadge({
   const display = count > max ? `${max}+` : `${count}`
   const isDot = count > 0 && count < 1
   if (isDot) {
-    return <View className="w-sm h-sm rounded-full bg-destructive" />
+    return <View className="w-sm h-sm rounded-md bg-destructive" />
   }
 
   const minWidth = display.length > 1 ? `${16 + (display.length - 1) * 6}px` : '16px'

@@ -321,7 +321,7 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
               role="status"
               data-question-terminal={phase}
               className={cn(
-                'rounded-full px-2 py-0.5 text-size-caption',
+                'rounded-md px-2 py-0.5 text-size-caption',
                 phase === 'timeout'
                   ? autoAdoptAvailable
                     ? // 「正在按推荐项继续」是过渡态而非失败,别用报错红吓人

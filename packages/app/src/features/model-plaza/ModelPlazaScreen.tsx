@@ -390,7 +390,7 @@ function createStyles(tk: AppThemeTokens) {
     providerTabIcon: {
       width: 18,
       height: 18,
-      borderRadius: '50%',
+      borderRadius: rnRadius.md,
       alignItems: 'center',
       justifyContent: 'center',
     },

@@ -498,7 +498,7 @@ export default function ForgePage() {
                       <span className="truncate text-body font-medium">{run.title}</span>
                       <span
                         className={cn(
-                          'font-[weight:inherit] shrink-0 rounded-full px-2 py-0.5 text-label',
+                          'font-[weight:inherit] shrink-0 rounded-md px-2 py-0.5 text-label',
                           STATUS_TONE[run.status] ?? STATUS_TONE.pending,
                         )}
                       >
@@ -530,7 +530,7 @@ export default function ForgePage() {
                   <div className="flex items-center gap-2">
                     <span
                       className={cn(
-                        'font-[weight:inherit] rounded-full px-2 py-0.5 text-label',
+                        'font-[weight:inherit] rounded-md px-2 py-0.5 text-label',
                         STATUS_TONE[detail.status] ?? STATUS_TONE.pending,
                       )}
                     >
@@ -591,7 +591,7 @@ export default function ForgePage() {
                         <div className="font-[weight:inherit] flex items-center gap-2 text-label text-muted-foreground">
                           <span
                             className={cn(
-                              'rounded-full px-2 py-0.5',
+                              'rounded-md px-2 py-0.5',
                               STAGE_TONE[stage.status] ?? STAGE_TONE.pending,
                             )}
                           >

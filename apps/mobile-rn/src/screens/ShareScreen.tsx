@@ -24,7 +24,7 @@ import { ICON_SIZES, FONT_WEIGHTS, rnType, rnControlHeight, rnRadiusFor } from '
  * - 素材选择:expo-image-picker 选图作为分享素材
  * - NavBar(标题「分享」+ 返回)
  * - 浅色优雅风,
-  getRnTokens 支持暗色模式;圆角守门(无 rounded-full);无分割线(gap 间距)
+  getRnTokens 支持暗色模式;圆角守门(无胶囊/正圆);无分割线(gap 间距)
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {

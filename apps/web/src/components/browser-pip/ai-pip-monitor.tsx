@@ -777,7 +777,7 @@ export function AiPipMonitor({
       )}
 
       {tooSmall && (
-        <div className="pointer-events-none absolute left-1/2 top-11 z-30 -translate-x-1/2 rounded-full border border-amber-400/30 bg-amber-950 px-2 py-0.5 text-size-badge text-amber-200">
+        <div className="pointer-events-none absolute left-1/2 top-11 z-30 -translate-x-1/2 rounded-md border border-amber-400/30 bg-amber-950 px-2 py-0.5 text-size-badge text-amber-200">
           {labels.tooSmall}
         </div>
       )}
@@ -805,7 +805,7 @@ export function AiPipMonitor({
           </span>
         </div>
         <div className="flex flex-none items-center gap-0.5">
-          <span className="inline-flex h-5 items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-1.5 text-size-badge text-slate-300">
+          <span className="inline-flex h-5 items-center gap-1 rounded-md border border-white/10 bg-white/[0.04] px-1.5 text-size-badge text-slate-300">
             <Lock className="h-2.5 w-2.5" />
             {labels.readOnly}
           </span>

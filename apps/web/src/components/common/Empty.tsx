@@ -84,7 +84,7 @@ function EmptyDense({
     >
       <div
         className={cn(
-          'flex items-center justify-center rounded-full bg-muted text-muted-foreground',
+          'flex items-center justify-center rounded-lg bg-muted text-muted-foreground',
           DENSE_GLYPH_CLASS[EMPTY_DENSE_GLYPH_PX],
         )}
       >

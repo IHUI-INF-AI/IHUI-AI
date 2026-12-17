@@ -416,7 +416,7 @@ export function AgentPanel() {
                   <span
                     key={key}
                     className={cn(
-                      'inline-flex items-center gap-1 rounded-full border border-border px-1.5 py-0.5 text-badge',
+                      'inline-flex items-center gap-1 rounded-md border border-border px-1.5 py-0.5 text-badge',
                       count > 0 ? 'text-foreground' : 'text-muted-foreground',
                     )}
                   >
@@ -438,7 +438,7 @@ export function AgentPanel() {
                       key={question}
                       type="button"
                       onClick={() => setInput(question)}
-                      className="rounded-full border border-primary/30 bg-primary/5 px-1.5 py-0.5 text-badge text-primary hover:bg-primary/10"
+                      className="rounded-md border border-primary/30 bg-primary/5 px-1.5 py-0.5 text-badge text-primary hover:bg-primary/10"
                     >
                       {question}
                     </Button>

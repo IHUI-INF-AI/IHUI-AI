@@ -371,7 +371,7 @@ export default function RelayKeysPage() {
               {probeStats.failReasons.map((f) => (
                 <span
                   key={f.name}
-                  className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-amber-700 dark:text-amber-400"
+                  className="rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-amber-700 dark:text-amber-400"
                 >
                   {f.name} ×{f.count}
                 </span>

@@ -149,7 +149,7 @@ export function RemoteSessionPanel({
                 <span className="truncate text-white/80">{transfer.name}</span>
                 <span className="tabular-nums text-white/60">{transfer.pct}%</span>
               </div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-white/15">
+              <div className="h-1.5 overflow-hidden rounded-xs bg-white/15">
                 <div className="h-full bg-white transition-all" style={{ width: `${transfer.pct}%` }} />
               </div>
               <span className="text-label text-white/55">{transfer.note}</span>

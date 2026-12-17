@@ -106,7 +106,7 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
                 )}
                 <span
                   className={cn(
-                    'rounded-full border px-1.5 py-0.5',
+                    'rounded-md border px-1.5 py-0.5',
                     row?.enabled
                       ? 'border-emerald-500/30 text-emerald-700'
                       : 'border-border text-muted-foreground',
@@ -350,7 +350,7 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
                     render: (call) => (
                       <span
                         className={cn(
-                          'inline-flex rounded-full border px-1.5 py-0.5 text-size-caption',
+                          'inline-flex rounded-md border px-1.5 py-0.5 text-size-caption',
                           call.status === 'success'
                             ? 'border-emerald-500/30 text-emerald-700 dark:text-emerald-400'
                             : 'border-destructive/30 text-destructive',

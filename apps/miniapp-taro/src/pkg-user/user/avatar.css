@@ -64,7 +64,7 @@
   bottom: -8rpx;
   width: var(--spacing-2xl);
   height: var(--spacing-2xl);
-  border-radius: 50%;
+  border-radius: var(--radius-md);
   background: var(--color-cta);
   display: flex;
   align-items: center;
