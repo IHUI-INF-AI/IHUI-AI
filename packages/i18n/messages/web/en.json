@@ -3755,7 +3755,9 @@
     },
     "extraCharts": {
       "abilityRadar": "Ability Radar",
-      "weeklyTrend": "Weekly Trend Compare"
+      "weeklyTrend": "Weekly Trend Compare",
+      "expected": "Expected",
+      "actual": "Actual"
     },
     "feedbacks": {
       "actions": "Actions",
@@ -12243,6 +12245,10 @@
     },
     "fallbackNotice": "Switched to backup model {backup} (primary model {primary} temporarily unavailable)",
     "fallbackAccountSwitch": "Answered by backup account {backup} ({primary} hit a rate limit or ran out of quota, switched automatically)",
+    "resumeRecoveredTitle": "Quota is available again. Resume the interrupted task?",
+    "resumeConfirm": "Resume task",
+    "resumeDismiss": "Later",
+    "resumeFreeHint": "Free quota is still available",
     "fallbackNoticeQuota": "This answer was written by {backup}. The provider account behind {primary} ran out of quota, so the platform routed to an equivalent model in the same family.",
     "feedbackRecorded": "Feedback recorded",
     "foldPolicy": {
@@ -12652,7 +12658,21 @@
       "vipDiscount": "VIP{level} · billed at {rate}%",
       "promotionHint": "Extra 20% off during promotion",
       "quotaUsedPercent": "Monthly quota {percent}% used",
-      "estimateHint": "Usage is estimated locally; the bill is authoritative"
+      "estimateHint": "Usage is estimated locally; the bill is authoritative",
+      "expressLane": "Express lane",
+      "expressLaneDetail": "Express lane active, no queue in busy hours",
+      "billingToken": "Per token",
+      "billingPerRequest": "Per request",
+      "billingDetailToken": "Billed per token, usage estimated, bill is authoritative",
+      "billingDetailPerRequest": "Billed per request {price}/request, usage estimated, bill is authoritative",
+      "billingDetailPerRequestNoPrice": "Billed per request, usage estimated, bill is authoritative",
+      "enterpriseTitle": "Enterprise usage",
+      "freeHint": "Free quota remains available",
+      "enterprisePersonal": "Personal",
+      "enterpriseTeam": "Team",
+      "enterpriseFree": "Free models",
+      "enterpriseBillingGroup": "Billing group",
+      "perRequestUnit": "request"
     },
     "showReasoning": "Show Reasoning",
     "skillLibrary": {
@@ -14433,7 +14453,8 @@
       "testOk": "Connection OK; {count} models available",
       "testInsufficientBalance": "The key is valid, but the balance is insufficient. Top up before using it.",
       "testHttpFailed": "Connection failed (HTTP {status}). Reset the key and retry, or contact support.",
-      "testNetworkError": "Network error: {message}"
+      "testNetworkError": "Network error: {message}",
+      "secretLabel": "Secret"
     },
     "relayUsage": {
       "title": "Usage details",
@@ -14476,7 +14497,9 @@
       "allApiKeys": "All API Keys",
       "cacheRead": "Read {count}",
       "cacheWrite": "Write {count}",
-      "needLogin": "Please sign in to view usage details and analysis"
+      "needLogin": "Please sign in to view usage details and analysis",
+      "colPromptTokens": "Prompt tokens",
+      "colCompletionTokens": "Completion tokens"
     }
   },
   "developerApiDocsPage": {
@@ -22819,7 +22842,10 @@
       "runSuccess": "Run succeeded",
       "titleLabel": "Title",
       "titlePlaceholder": "Enter article title",
-      "validate": "22-check validation"
+      "validate": "22-check validation",
+      "requestFailed": "Request failed",
+      "networkError": "Network error. Check your connection and try again.",
+      "validateFailed": "Validation failed: {error}"
     }
   },
   "settings": {
@@ -23005,7 +23031,8 @@
         "empty": "No combo chains yet. Click \"New Combo\" to create one",
         "judge": "Judge Model (fusion strategy)",
         "name": "Chain Name",
-        "strategy": "Strategy"
+        "strategy": "Strategy",
+        "requestFailed": "Operation failed"
       },
       "compaction": {
         "compressed": "Compacted Tokens",
@@ -23024,7 +23051,8 @@
         "rtkMapSize": "RTK Map Size",
         "run": "Run Compaction",
         "showDecompressed": "Show Decompressed",
-        "strategy": "Compaction Strategy"
+        "strategy": "Compaction Strategy",
+        "requestFailed": "Operation failed"
       },
       "modelSync": {
         "all": "All",
@@ -27529,7 +27557,8 @@
     "matchHit": "Pattern matched",
     "pageTitle": "Rule management",
     "metaDescription": "Manage user-defined rules that constrain AI agent behaviour at runtime",
-    "pageSubtitle": "A user-editable rule set that is injected into the system prompt at agent runtime according to its match conditions"
+    "pageSubtitle": "A user-editable rule set that is injected into the system prompt at agent runtime according to its match conditions",
+    "scopeAgent": "Agent"
   },
   "automations": {
     "delete": "Delete",
@@ -28201,6 +28230,7 @@
     }
   },
   "playground": {
+    "pageTitle": "API Playground",
     "needApiKey": "Enter an API Key first",
     "needModel": "Select or type a model",
     "needValidMessage": "Enter at least one non-empty message",

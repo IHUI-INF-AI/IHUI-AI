@@ -71,7 +71,7 @@ export function CompactionTab() {
       setExpanded(false)
       setShowDecompressed(false)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Error')
+      setError(e instanceof Error ? e.message : t('requestFailed'))
     } finally {
       setLoading(false)
     }
