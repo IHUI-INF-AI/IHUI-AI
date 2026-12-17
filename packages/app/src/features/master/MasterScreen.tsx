@@ -18,7 +18,7 @@
  */
 
 import { useMemo } from 'react'
-import { FlatList, ScrollView, Text } from 'react-native'
+import { FlatList, ScrollView, Text, View } from 'react-native'
 import { MoreHorizontal, Plus } from 'lucide-react-native'
 import { BackChevron } from '../../components/BackChevron'
 import { getTokens } from '../../theme/tokens'
@@ -37,6 +37,7 @@ import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 export type {
   MasterAgentSummary,
   MasterChatMessage,
+  MasterComposerSlotState,
   MasterSessionSummary,
   SharedMasterScreenProps,
 } from './master-screen-types'
@@ -54,6 +55,7 @@ export function MasterScreen(props: SharedMasterScreenProps) {
     starterPrompts,
     placeholder = '跟总管说点什么…',
     sendLabel = '发送',
+    renderComposer,
     newSessionLabel = '新对话',
     listBottomInset = 0,
     restoring = false,
@@ -206,26 +208,49 @@ export function MasterScreen(props: SharedMasterScreenProps) {
           delegateLabel={delegateLabel}
         />
 
-        <MasterComposer
-          styles={styles}
-          tk={tk}
-          draft={ui.draft}
-          setDraft={ui.setDraft}
-          placeholder={placeholder}
-          sendLabel={sendLabel}
-          canSend={ui.canSend}
-          sending={sending}
-          inputFocused={ui.inputFocused}
-          setInputFocused={ui.setInputFocused}
-          onSubmit={ui.submit}
-          onVoiceToggle={onVoiceToggle}
-          voiceBusy={voiceBusy}
-          voiceRecording={voiceRecording}
-          voiceLabel={voiceLabel}
-          onVoiceHandsFreeToggle={onVoiceHandsFreeToggle}
-          voiceHandsFree={voiceHandsFree}
-          voiceHandsFreeLabel={voiceHandsFreeLabel}
-        />
+        {renderComposer ? (
+          <View style={styles.composerSlot}>
+            {renderComposer({
+              draft: ui.draft,
+              setDraft: ui.setDraft,
+              placeholder,
+              sendLabel,
+              canSend: ui.canSend,
+              sending,
+              inputFocused: ui.inputFocused,
+              setInputFocused: ui.setInputFocused,
+              onSubmit: ui.submit,
+              onVoiceToggle,
+              voiceBusy,
+              voiceRecording,
+              voiceLabel,
+              onVoiceHandsFreeToggle,
+              voiceHandsFree,
+              voiceHandsFreeLabel,
+            })}
+          </View>
+        ) : (
+          <MasterComposer
+            styles={styles}
+            tk={tk}
+            draft={ui.draft}
+            setDraft={ui.setDraft}
+            placeholder={placeholder}
+            sendLabel={sendLabel}
+            canSend={ui.canSend}
+            sending={sending}
+            inputFocused={ui.inputFocused}
+            setInputFocused={ui.setInputFocused}
+            onSubmit={ui.submit}
+            onVoiceToggle={onVoiceToggle}
+            voiceBusy={voiceBusy}
+            voiceRecording={voiceRecording}
+            voiceLabel={voiceLabel}
+            onVoiceHandsFreeToggle={onVoiceHandsFreeToggle}
+            voiceHandsFree={voiceHandsFree}
+            voiceHandsFreeLabel={voiceHandsFreeLabel}
+          />
+        )}
 
         <MasterScreenOverlays ui={ui} screen={props} styles={styles as never} tk={tk} mode={mode} />
       </KeyboardAware>

@@ -4,7 +4,7 @@
 
 import { useMemo } from 'react'
 import { View, Text, StyleSheet } from 'react-native'
-import { Check, Play, ChevronRight } from 'lucide-react-native'
+import { Play, ChevronRight } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type {
   NotificationRingtoneConfig,
@@ -20,7 +20,7 @@ import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { cardSurface, Button, buttonForeground, Switch, Tappable } from '@ihui/ui-native'
+import { cardSurface, Button, buttonForeground, Radio, Switch, Tappable } from '@ihui/ui-native'
 /** 通知设置共享屏 — props 注入式跨端组件 */
 export type {
   NotificationRingtoneConfig,
@@ -269,7 +269,7 @@ function RingtoneRow({
       >
         <Play size={ICON_SIZES.lg} color={tk.text.medium} />
       </Tappable>
-      {selected ? <Check size={ICON_SIZES.lg} color={tk.brand.DEFAULT} strokeWidth={3} /> : null}
+      <Radio checked={selected} />
     </Tappable>
   )
 }

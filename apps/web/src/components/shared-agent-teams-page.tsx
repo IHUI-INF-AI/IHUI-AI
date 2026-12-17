@@ -24,6 +24,7 @@ import { useTheme } from '@/hooks/use-theme'
 import {
   addAgentTeamMember,
   createAgentTeam,
+  discussTeam,
   dissolveAgentTeam,
   getAgentTeam,
   listAgentTeams,
@@ -61,6 +62,7 @@ const webAgentTeamsApi: AgentTeamsApi = {
   listInbox: (id) => listTeamInbox(id),
   sendMessage: (id, input) => sendTeamMessage(id, input),
   markAllRead: (id) => markAllTeamInboxRead(id),
+  discussTeam: (id, input) => discussTeam(id, input),
   listAgents: listTeamAgentOptions,
 }
 

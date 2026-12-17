@@ -104,6 +104,7 @@ export type {
 export type {
   MasterAgentSummary,
   MasterChatMessage,
+  MasterComposerSlotState,
   MasterSessionSummary,
   SharedMasterScreenProps,
 } from './features/master/MasterScreen'

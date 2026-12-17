@@ -117,6 +117,9 @@ export interface AgentTeamsScreenProps {
 
   dispatching: boolean
   onDispatch: (text: string, toMemberId: string) => void
+  /** 全队两轮研讨：把输入框里的任务交给队内所有智能体接力完成 */
+  discussing: boolean
+  onDiscuss: (text: string) => void
 
   dissolving: boolean
   onDissolve: () => void
@@ -156,6 +159,8 @@ export function AgentTeamsScreen({
   onRefreshInbox,
   dispatching,
   onDispatch,
+  discussing,
+  onDiscuss,
   dissolving,
   onDissolve,
 }: AgentTeamsScreenProps) {
@@ -182,8 +187,15 @@ export function AgentTeamsScreen({
 
   const submitDispatch = () => {
     const text = dispatchText.trim()
-    if (!text || !effectiveDispatchTo || dispatching) return
+    if (!text || !effectiveDispatchTo || dispatching || discussing) return
     onDispatch(text, effectiveDispatchTo)
+    setDispatchText('')
+  }
+
+  const submitDiscuss = () => {
+    const text = dispatchText.trim()
+    if (!text || dispatching || discussing || dispatchTargets.length < 2) return
+    onDiscuss(text)
     setDispatchText('')
   }
 
@@ -375,22 +387,46 @@ export function AgentTeamsScreen({
                   style={[styles.dispatchInput, focusedInput === 'dispatch' && styles.inputFocused]}
                   maxLength={4000}
                 />
-                <Button
-                  variant="default"
-                  disabled={dispatching || !dispatchText.trim()}
-                  onPress={submitDispatch}
-                  style={[
-                    styles.primaryBtn,
-                    (dispatching || !dispatchText.trim()) && styles.btnDisabled,
-                  ]}
-                >
-                  <Send size={ICON_SIZES.md} color={tk.brand.ctaForeground} strokeWidth={2} />
-                  <Text style={styles.primaryBtnText}>
-                    {dispatching
-                      ? t('agentTeamBoard.dispatching')
-                      : t('agentTeamBoard.dispatchAction')}
-                  </Text>
-                </Button>
+                <View style={styles.actionRow}>
+                  <Button
+                    variant="default"
+                    disabled={dispatching || discussing || !dispatchText.trim()}
+                    onPress={submitDispatch}
+                    style={[
+                      styles.primaryBtn,
+                      styles.actionBtn,
+                      (dispatching || discussing || !dispatchText.trim()) && styles.btnDisabled,
+                    ]}
+                  >
+                    <Send size={ICON_SIZES.md} color={tk.brand.ctaForeground} strokeWidth={2} />
+                    <Text style={styles.primaryBtnText}>
+                      {dispatching
+                        ? t('agentTeamBoard.dispatching')
+                        : t('agentTeamBoard.dispatchAction')}
+                    </Text>
+                  </Button>
+                  {dispatchTargets.length >= 2 ? (
+                    <Button
+                      variant="outline"
+                      disabled={dispatching || discussing || !dispatchText.trim()}
+                      onPress={submitDiscuss}
+                      style={[
+                        styles.actionBtn,
+                        (dispatching || discussing || !dispatchText.trim()) && styles.btnDisabled,
+                      ]}
+                    >
+                      <Users size={ICON_SIZES.md} color={tk.text.medium} strokeWidth={2} />
+                      <Text style={styles.ghostBtnText}>
+                        {discussing
+                          ? t('agentTeamBoard.discussing')
+                          : t('agentTeamBoard.discussAction')}
+                      </Text>
+                    </Button>
+                  ) : null}
+                </View>
+                {dispatchTargets.length >= 2 ? (
+                  <Text style={styles.metaText}>{t('agentTeamBoard.discussHint')}</Text>
+                ) : null}
               </>
             )}
           </View>
@@ -637,6 +673,12 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     inputFocused: { borderColor: tk.stroke.selected },
+    actionRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.sm,
+    },
+    actionBtn: { flex: 1 },
     primaryBtn: {
       gap: rnSpacing['xs-loose'],
     },

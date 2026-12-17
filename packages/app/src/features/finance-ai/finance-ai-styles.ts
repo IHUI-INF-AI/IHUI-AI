@@ -94,28 +94,13 @@ export function createFinanceAiStyles(tk: AppThemeTokens) {
     // 平台自动化目标多选
     targetGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
     targetChip: {
-      flexDirection: 'row',
-      alignItems: 'center',
       gap: rnSpacing['xs-loose'],
-      paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['xs-loose'],
-      borderRadius: rnRadiusFor.chip,
       borderWidth: STROKE_WIDTH.hairline,
-      borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.inputBg,
-    },
-    targetChipActive: {
-      borderColor: tk.stroke.selected,
-      backgroundColor: FINANCE_AI_PALETTE.emerald.bg,
     },
     targetChipText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
-      color: tk.text.primary,
-    },
-    targetChipTextActive: {
-      color: FINANCE_AI_PALETTE.emerald.fg,
-      fontWeight: FONT_WEIGHTS.semibold,
     },
 
     cta: {

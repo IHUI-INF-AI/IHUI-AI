@@ -8,6 +8,7 @@
  * 三条摘要类型同时也是数据层（use-master-chat / use-master-agents）的共用契约，
  * 因此这里只做搬迁，不做改名 —— 任何改名都要同步三处。
  */
+import type { ReactNode } from 'react'
 import type { MasterPulseCounts } from '@ihui/shared'
 import type { MasterReportItem } from '@ihui/shared/master'
 import type { MasterMemoryDistilled } from './master-chat-types'
@@ -90,6 +91,31 @@ export interface MasterPersonaValue {
 }
 
 /**
+ * 输入区渲染槽交给宿主的完整状态（2026-12-17）。
+ *
+ * 草稿与聚焦态住共享屏 useMasterScreenUi，宿主不能另持一份（否则预填、开口示例、
+ * 发送清空会分裂）；宿主只需用这份状态渲染本端统一的 AI 输入卡，提交仍回共享 submit。
+ */
+export interface MasterComposerSlotState {
+  draft: string
+  setDraft: (text: string) => void
+  placeholder: string
+  sendLabel: string
+  canSend: boolean
+  sending: boolean
+  inputFocused: boolean
+  setInputFocused: (focused: boolean) => void
+  onSubmit: (text?: string) => void
+  onVoiceToggle?: () => void
+  voiceBusy: boolean
+  voiceRecording: boolean
+  voiceLabel: string
+  onVoiceHandsFreeToggle?: () => void
+  voiceHandsFree: boolean
+  voiceHandsFreeLabel: string
+}
+
+/**
  * 「AI 总管」跨端共享屏(2026-12-04 立)。
  *
  * 为什么下沉到这里:web 端已有完整总管(`components/master/*` + ai-service
@@ -123,6 +149,11 @@ export interface SharedMasterScreenProps {
   starterPrompts?: readonly string[]
   placeholder?: string
   sendLabel?: string
+  /**
+   * 输入区渲染槽（2026-12-17）：宿主可传入 RN 统一 AI 输入卡（InputDock + InputArea），
+   * 避免总管页与智能体单聊自绘输入行；不传则沿用共享层默认输入栏（旧宿主/小程序）。
+   */
+  renderComposer?: (state: MasterComposerSlotState) => ReactNode
   newSessionLabel?: string
   /** 列表底部留白(宿主底部 Tab 会遮住最后一条时由宿主补) */
   listBottomInset?: number

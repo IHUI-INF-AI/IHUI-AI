@@ -11,7 +11,11 @@ import {
   agentTeamService,
   type AgentTeamService,
 } from '../services/agent-team-service.js'
-import { dispatchTeamMessage } from '../services/agent-team-dispatch.js'
+import {
+  DISCUSSION_ROUNDS,
+  dispatchTeamDiscussion,
+  dispatchTeamMessage,
+} from '../services/agent-team-dispatch.js'
 
 const memberRefSchema = z.object({
   memberKind: z.enum(['agent', 'human']),
@@ -44,6 +48,12 @@ const handoffBody = z.object({
   sha256: z.string().regex(/^[a-fA-F0-9]{64}$/, 'sha256 必须是 64 位十六进制'),
   fromMember: memberRefSchema,
   toMember: memberRefSchema,
+  idempotencyKey: z.string().min(1).max(128),
+})
+
+/** 全队两轮研讨：任务原文给全队，第 1 轮各自产出、汇总后第 2 轮接力。 */
+const discussBody = z.object({
+  text: z.string().trim().min(1).max(4000),
   idempotencyKey: z.string().min(1).max(128),
 })
 
@@ -275,6 +285,96 @@ export const agentTeamRoutes: FastifyPluginAsync = async (server) => {
     try {
       const { id } = idParam.parse(request.params)
       return reply.send(success(await service.markAllInboxRead(request.userId, id)))
+    } catch (e) {
+      return fail(reply, e)
+    }
+  })
+
+  server.post('/agent-teams/:id/discuss', async (request, reply) => {
+    await requireAuth(request, reply)
+    if (!request.userId) return
+    try {
+      const { id } = idParam.parse(request.params)
+      const body = discussBody.parse(request.body)
+      const view = await service.getTeam(request.userId, id)
+      const agentIds = view.members
+        .filter((member) => member.memberKind === 'agent')
+        .map((member) => member.memberId)
+      if (agentIds.length === 0) {
+        return reply.send(
+          success({
+            discussion: {
+              state: 'skipped',
+              reason: '团队里还没有智能体，先把员工拉进来再开全队研讨。',
+              agents: 0,
+              rounds: 0,
+            },
+          }),
+        )
+      }
+      if (agentIds.length === 1) {
+        return reply.send(
+          success({
+            discussion: {
+              state: 'skipped',
+              reason: '团队里只有 1 个智能体，直接在下面留言派单给它就行。',
+              agents: 1,
+              rounds: 0,
+            },
+          }),
+        )
+      }
+
+      // 任务原文记在人类自己收件箱里当同一条时间线的起点：不冒充任何智能体，
+      // 也不给每个智能体各发一份重复提示；马上标已读，避免自己发的任务算成自己的未读。
+      const sent = await service.sendInbox(request.userId, id, {
+        fromMember: { memberKind: 'human', memberId: 'self' },
+        toMember: { memberKind: 'human', memberId: request.userId },
+        kind: 'message',
+        payload: { text: body.text, scope: 'team-discussion' },
+        idempotencyKey: `discuss:${body.idempotencyKey}`,
+      })
+      if (sent.duplicated) {
+        return reply.send(
+          success({
+            discussion: {
+              state: 'skipped',
+              reason: '这次全队研讨已经开过，不重复执行。',
+              agents: agentIds.length,
+              rounds: 0,
+            },
+          }),
+        )
+      }
+      try {
+        await service.markInboxRead(request.userId, id, sent.entry.id)
+      } catch {
+        // 标已读只是卫生动作，失败不影响研讨启动。
+      }
+
+      const authHeader = request.headers.authorization
+      void dispatchTeamDiscussion({
+        request: null,
+        authHeader,
+        actorUserId: request.userId,
+        teamId: id,
+        agentIds,
+        text: body.text,
+        sourceEntryId: sent.entry.id,
+        rounds: DISCUSSION_ROUNDS,
+      }).catch((err: unknown) => {
+        request.log.error({ err, teamId: id }, '全队研讨后台执行异常')
+      })
+      return reply.send(
+        success({
+          ...sent,
+          discussion: {
+            state: 'pending',
+            agents: agentIds.length,
+            rounds: DISCUSSION_ROUNDS,
+          },
+        }),
+      )
     } catch (e) {
       return fail(reply, e)
     }
