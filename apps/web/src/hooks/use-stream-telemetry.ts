@@ -54,6 +54,60 @@ function countTools(message: ChatMessage | null, status: string): number {
   return count
 }
 
+interface StreamStatsSample {
+  chars: number
+  hasContent: boolean
+  hasReasoning: boolean
+  toolCount: number
+  runningTools: number
+  failedTools: number
+  tokens: number | null
+  usageTtftMs: number
+  usageDurationMs: number
+  messageId: string | null
+}
+
+/** 一次性读取全部读数(O(1) 倒序只看末条),替代旧实现的 10 个独立 selector。 */
+function readStreamStats(state: ChatState): StreamStatsSample {
+  const message = lastAssistantMessage(state)
+  const usage = message ? state.usageByMessageId[message.id] : undefined
+  return {
+    chars: message ? message.content.length + (message.reasoning?.length ?? 0) : 0,
+    hasContent: (message?.content.length ?? 0) > 0,
+    hasReasoning: (message?.reasoning?.length ?? 0) > 0,
+    toolCount: message?.toolCalls?.length ?? 0,
+    runningTools: countTools(message, 'running'),
+    failedTools: countTools(message, 'error'),
+    tokens: usage ? usage.totalTokens : null,
+    usageTtftMs: message ? (usage?.firstTokenMs ?? 0) : 0,
+    usageDurationMs: message ? (usage?.durationMs ?? 0) : 0,
+    messageId: message?.id ?? null,
+  }
+}
+
+/**
+ * 非流式「末条助手消息 + 用量」签名:返回原始字符串/Zustand 浅比较稳定;
+ * 流式期间恒为 ''(常量),因此每来一个 token 不会触发本 hook 重渲染。
+ * 非流式期间历史水合/最终用量帧落地会改变签名,立即刷新读数。
+ */
+function selectSettledStatsSignature(state: ChatState): string {
+  if (state.isStreaming) return ''
+  const message = lastAssistantMessage(state)
+  if (!message) return 'none'
+  const usage = state.usageByMessageId[message.id]
+  return [
+    message.id,
+    message.content.length,
+    message.reasoning?.length ?? 0,
+    message.toolCalls?.length ?? 0,
+    countTools(message, 'running'),
+    countTools(message, 'error'),
+    usage?.totalTokens ?? '',
+    usage?.firstTokenMs ?? '',
+    usage?.durationMs ?? '',
+  ].join(':')
+}
+
 /**
  * 大屏指挥台的流式遥测数据源。
  *
@@ -64,38 +118,45 @@ export function useStreamTelemetry(): StreamTelemetryView {
   // 窗格寻址出口:无 Provider 时是根单例,Provider 内是该窗格的独立 store。
   // 该 hook 本身不带 selector —— store 取出来之后由各订阅点自己选。
   const chatStore = usePaneChatStore()
+  // 性能(2026-12-17 对标 Chrome):只保留 2 个高频稳定订阅(isStreaming/conversationId)
+  // 与 1 个「非流式签名」;旧实现 10 个 selector 每来一个 token 全部重算并让遥测条逐 token
+  // 重渲染 —— 而遥测条本身只按 500ms 节拍展示。读数统一在开流/收流边沿与 500ms 定时器里
+  // 从 store.getState() 一次性采样。
   const isStreaming = chatStore((s) => s.isStreaming)
   const conversationId = chatStore((s) => s.conversationId)
-  const chars = chatStore((s) => {
-    const message = lastAssistantMessage(s)
-    if (!message) return 0
-    return message.content.length + (message.reasoning?.length ?? 0)
-  })
-  const hasContent = chatStore((s) => (lastAssistantMessage(s)?.content.length ?? 0) > 0)
-  const hasReasoning = chatStore((s) => (lastAssistantMessage(s)?.reasoning?.length ?? 0) > 0)
-  const toolCount = chatStore((s) => lastAssistantMessage(s)?.toolCalls?.length ?? 0)
-  const runningTools = chatStore((s) => countTools(lastAssistantMessage(s), 'running'))
-  const failedTools = chatStore((s) => countTools(lastAssistantMessage(s), 'error'))
-  const tokens = chatStore((s) => {
-    const message = lastAssistantMessage(s)
-    if (!message) return null
-    const usage = s.usageByMessageId[message.id]
-    return usage ? usage.totalTokens : null
-  })
-  const usageTtftMs = chatStore((s) => {
-    const message = lastAssistantMessage(s)
-    return message ? (s.usageByMessageId[message.id]?.firstTokenMs ?? 0) : 0
-  })
-  const usageDurationMs = chatStore((s) => {
-    const message = lastAssistantMessage(s)
-    return message ? (s.usageByMessageId[message.id]?.durationMs ?? 0) : 0
-  })
-  const messageId = chatStore((s) => lastAssistantMessage(s)?.id ?? null)
+  const settledStatsSignature = chatStore(selectSettledStatsSignature)
+  const [stats, setStats] = React.useState<StreamStatsSample>(() =>
+    readStreamStats(chatStore.getState()),
+  )
+  const {
+    chars,
+    hasContent,
+    hasReasoning,
+    toolCount,
+    runningTools,
+    failedTools,
+    tokens,
+    usageTtftMs,
+    usageDurationMs,
+    messageId,
+  } = stats
 
   const rateSamplesRef = React.useRef<number[]>([])
   const lastSampleTickRef = React.useRef(0)
   const [samplesVersion, setSamplesVersion] = React.useState(0)
   const [now, setNow] = React.useState(() => Date.now())
+  React.useEffect(() => {
+    const sample = () => setStats(readStreamStats(chatStore.getState()))
+    // 开流/收流边沿、切会话与非流式历史/用量变化:立即同步一次精确读数
+    sample()
+    if (!isStreaming) return
+    const timer = window.setInterval(() => {
+      sample()
+      setNow(Date.now())
+    }, TELEMETRY_TICK_MS)
+    return () => window.clearInterval(timer)
+  }, [isStreaming, conversationId, settledStatsSignature, chatStore])
+
   // 初始 isStreaming 固定 false:挂载时若已在流,同一次渲染就记成开流沿,不靠 effect 补记。
   const [clock, setClock] = React.useState<StreamClock>(() => ({
     conversationId,
@@ -127,12 +188,6 @@ export function useStreamTelemetry(): StreamTelemetryView {
     rateSamplesRef.current = []
     lastSampleTickRef.current = 0
   }
-
-  React.useEffect(() => {
-    if (!isStreaming) return
-    const timer = window.setInterval(() => setNow(Date.now()), TELEMETRY_TICK_MS)
-    return () => window.clearInterval(timer)
-  }, [isStreaming])
 
   const snapshot = React.useMemo(() => {
     const live = deriveStreamTelemetry({
