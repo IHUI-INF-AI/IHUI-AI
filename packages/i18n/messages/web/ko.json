@@ -8474,7 +8474,9 @@
         "stageHunk": "스테이징",
         "unstageHunk": "스테이징 해제",
         "staged": "스테이징됨",
-        "unstaged": "미스테이징"
+        "unstaged": "미스테이징",
+        "accept": "수락",
+        "reject": "거절"
       },
       "dragHandle": "드래그하여 위치 조정",
       "elapsedTitle": "경과 {time}",

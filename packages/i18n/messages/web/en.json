@@ -8444,7 +8444,9 @@
         "stageHunk": "Stage",
         "unstageHunk": "Unstage",
         "staged": "Staged",
-        "unstaged": "Unstaged"
+        "unstaged": "Unstaged",
+        "accept": "Accept",
+        "reject": "Reject"
       },
       "dragHandle": "Drag to reposition",
       "elapsedTitle": "Elapsed {time}",
