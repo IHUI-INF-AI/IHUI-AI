@@ -23,7 +23,7 @@ import {
 } from 'lucide-react-native'
 
 import { FREE_AI_PATHS } from '@ihui/shared/data/free-ai'
-import { badgeBox, cardSurface, Tappable, badgeTextStyle, Button } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Tappable, Button } from '@ihui/ui-native'
 
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'

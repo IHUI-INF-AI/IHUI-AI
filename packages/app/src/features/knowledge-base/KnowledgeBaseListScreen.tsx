@@ -196,7 +196,6 @@ export function KnowledgeBaseListScreen({
           }
           renderItem={({ item }) => (
             <PressableCard
-              accessibilityRole="button"
               style={styles.card}
               onPress={() => onSelect(item)}
               colorScheme={colorScheme}
