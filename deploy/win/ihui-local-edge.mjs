@@ -37,6 +37,345 @@ const CERT_PEM = process.env.IHUI_LOCAL_EDGE_CERT_PEM || ''
 const KEY_PEM = process.env.IHUI_LOCAL_EDGE_KEY_PEM || ''
 const ALT_SVC = String(process.env.IHUI_LOCAL_EDGE_ALT_SVC || '').trim()
 
+// 2026-12-17 第五轮：公开页首屏 JS 合并包。79 个全页共用 chunk 合为 core 包、每页少量独有
+// chunk 合为 route 包，整包 Brotli q11 比逐文件压缩再省约 140KB/页，脚本请求 90→2 个；
+// 产物由 deploy/win/build-edge-js-bundles.mjs 生成到 public-edge/js-bundles/。
+const JS_BUNDLE_DIR = process.env.IHUI_LOCAL_EDGE_JS_BUNDLE_DIR || join(HERE, 'public-edge', 'js-bundles')
+const JS_BUNDLE_PREFIX = '/__edge/js/'
+const JS_BUNDLE_RE = /^(?:core|route)-[0-9a-f]{12}\.js$/
+const jsBundleCache = new Map()
+let jsBundleManifest = null
+
+// 2026-12-17 第六轮：公开页字体子集。线上 CSS 现有 core/rest + slices 两套声明，
+// 页面字体栈首选 'HarmonyOS Sans SC UI'，会下载 core/rest（每字重约 364KB）；本方案在边缘
+// 给字体 CSS 末尾追加同 family、同描述符的公开页精确子集声明（后声明覆盖），并把 HTML 里 3 个
+// core 预加载替换为公开子集预加载，让全部公开页首屏字体固定为 3 个约 125KB 的 woff2、长期缓存。
+const PUBLIC_FONT_DIR = process.env.IHUI_LOCAL_EDGE_PUBLIC_FONT_DIR || join(HERE, 'public-edge', 'fonts')
+const PUBLIC_FONT_PREFIX = '/__edge/fonts/'
+const PUBLIC_FONT_RE = /^\/__edge\/fonts\/[A-Za-z0-9._-]+\.woff2$/
+const PUBLIC_FONT_WEIGHTS = ['400', '500', '700']
+const publicFontCache = new Map()
+let publicFontManifest = null
+
+function loadPublicFontManifest() {
+  if (process.env.IHUI_LOCAL_EDGE_PUBLIC_FONTS === '0') return null
+  try {
+    const manifest = JSON.parse(readFileSync(join(PUBLIC_FONT_DIR, 'manifest.json'), 'utf8'))
+    if (!manifest || manifest.version !== 1 || typeof manifest.style !== 'string' || !manifest.faces || !Array.isArray(manifest.routes)) return null
+    if (manifest.family !== 'IHUI Public Sans' || /<\/style/i.test(manifest.style)) throw new Error('bad manifest family/style')
+    for (const weight of PUBLIC_FONT_WEIGHTS) {
+      const face = manifest.faces[weight]
+      if (!face || typeof face.url !== 'string' || !PUBLIC_FONT_RE.test(face.url)) throw new Error(`bad face ${weight}`)
+      const raw = readFileSync(join(PUBLIC_FONT_DIR, face.url.slice(PUBLIC_FONT_PREFIX.length)))
+      publicFontCache.set(face.url, raw)
+    }
+    // 第七轮：按字重精确子集 + 补集 fallback（动态文本出现子集外字符时按需下载，不预加载）
+    for (const face of Array.isArray(manifest.fallbackFaces) ? manifest.fallbackFaces : []) {
+      if (!face || typeof face.url !== 'string' || !PUBLIC_FONT_RE.test(face.url)) throw new Error('bad fallback face')
+      const raw = readFileSync(join(PUBLIC_FONT_DIR, face.url.slice(PUBLIC_FONT_PREFIX.length)))
+      publicFontCache.set(face.url, raw)
+    }
+    manifest.routeSet = new Set(manifest.routes)
+    // 第八轮：按「公开路由 + 实际页面语言」选择精确字体子集（HTML <html lang> 优先），
+    // 样式在 HTML 末尾按路由注入；全局联合子集降级为独立 family "IHUI Public Sans Full"，
+    // 只在客户端切页等出现路由子集外字符时按需加载，首屏不下载。
+    const routeFaces = {}
+    if (manifest.routeFaces && typeof manifest.routeFaces === 'object' && !Array.isArray(manifest.routeFaces)) {
+      for (const [route, locales] of Object.entries(manifest.routeFaces)) {
+        if (!manifest.routeSet.has(route) || !locales || typeof locales !== 'object') continue
+        const cleanLocales = {}
+        for (const [locale, faces] of Object.entries(locales)) {
+          if (!faces || typeof faces !== 'object') continue
+          const cleanFaces = {}
+          for (const weight of PUBLIC_FONT_WEIGHTS) {
+            const face = faces[weight]
+            if (!face || typeof face.url !== 'string' || !PUBLIC_FONT_RE.test(face.url)) throw new Error(`bad route face ${route} ${locale} ${weight}`)
+            if (!publicFontCache.has(face.url)) {
+              const raw = readFileSync(join(PUBLIC_FONT_DIR, face.url.slice(PUBLIC_FONT_PREFIX.length)))
+              publicFontCache.set(face.url, raw)
+            }
+            const cleanFace = { ...face }
+            if (face.supp) {
+              if (typeof face.supp.url !== 'string' || !PUBLIC_FONT_RE.test(face.supp.url)) throw new Error(`bad route supp face ${route} ${locale} ${weight}`)
+              if (typeof face.supp.unicodeRange !== 'string' || !/^(?:U\+[0-9A-F]+(?:-[0-9A-F]+)?)(?:,U\+[0-9A-F]+(?:-[0-9A-F]+)?)*$/i.test(face.supp.unicodeRange)) throw new Error(`bad route supp range ${route} ${locale} ${weight}`)
+              if (!publicFontCache.has(face.supp.url)) {
+                const raw = readFileSync(join(PUBLIC_FONT_DIR, face.supp.url.slice(PUBLIC_FONT_PREFIX.length)))
+                publicFontCache.set(face.supp.url, raw)
+              }
+              cleanFace.supp = { url: face.supp.url, unicodeRange: face.supp.unicodeRange }
+            } else {
+              delete cleanFace.supp
+            }
+            cleanFaces[weight] = cleanFace
+          }
+          if (Object.keys(cleanFaces).length) cleanLocales[locale] = cleanFaces
+        }
+        if (Object.keys(cleanLocales).length) routeFaces[route] = cleanLocales
+      }
+    }
+    manifest.routeFaces = routeFaces
+    return manifest
+  } catch (err) {
+    if (process.env.IHUI_LOCAL_EDGE_LOG === '1') console.log(`${new Date().toISOString()} public fonts disabled: ${err.message}`)
+    return null
+  }
+}
+
+function publicFontPreloadTag(face) {
+  return `<link rel="preload" href="${face.url}" as="font" type="font/woff2" crossorigin="anonymous"/>`
+}
+
+function publicRouteFontFacesFor(route, html, localeHint) {
+  if (!publicFontManifest || !html) return null
+  const routeLocales = publicFontManifest.routeFaces && publicFontManifest.routeFaces[route]
+  if (!routeLocales) return null
+  const langMatch = /<html\b[^>]*\blang=["']([^"']+)["']/i.exec(html)
+  const htmlLang = langMatch ? String(langMatch[1]).trim() : ''
+  const candidates = [htmlLang, localeHint, 'zh-CN'].filter(Boolean)
+  for (const candidate of candidates) {
+    if (routeLocales[candidate]) return routeLocales[candidate]
+  }
+  if (htmlLang) {
+    const base = htmlLang.split('-')[0].toLowerCase()
+    for (const [locale, faces] of Object.entries(routeLocales)) {
+      if (locale === 'zh-TW') continue
+      if (locale.split('-')[0].toLowerCase() === base) return faces
+    }
+  }
+  return null
+}
+
+function rewritePublicFontsHtml(raw, routePath, localeHint) {
+  if (!publicFontManifest) return raw
+  const route = routePath === '/' ? '/' : String(routePath || '').split('?')[0]
+  if (!publicFontManifest.routeSet.has(route)) return raw
+  const html = raw.toString('utf8')
+  const routeLocaleFaces = publicRouteFontFacesFor(route, html, localeHint)
+  const faceOf = (weight) => (
+    routeLocaleFaces && routeLocaleFaces[weight] && routeLocaleFaces[weight].url
+      ? routeLocaleFaces[weight]
+      : publicFontManifest.faces[weight]
+  )
+  const weightByFile = { regular: '400', medium: '500', bold: '700' }
+  const emitted = new Set()
+  let replaced = 0
+  let out = html.replace(/<link\b[^>]*>/gi, (tag) => {
+    if (!/\brel=["']?preload/i.test(tag) || !/\bas=["']?font/i.test(tag)) return tag
+    const href = /\bhref=["']([^"']+)["']/i.exec(tag)?.[1] || ''
+    const m = /\/fonts\/HarmonyOS_SansSC_(Regular|Medium|Bold)\.(?:core|rest)\.woff2(?:\?[^"']*)?$/i.exec(href)
+    if (!m) return tag
+    const weight = weightByFile[String(m[1]).toLowerCase()]
+    const face = weight && faceOf(weight)
+    if (!face) return tag
+    replaced++
+    if (emitted.has(weight)) return ''
+    emitted.add(weight)
+    return publicFontPreloadTag(face)
+  })
+  if (replaced === 0) return raw
+  // 自定义字体族只在带了该属性的公开页生效；/login 等未改写页面继续走原 core/rest 字体，
+  // 不会因为全局 CSS 新增了 @font-face 就多下载公开子集。
+  out = out.replace(/<html\b([^>]*)>/i, (tag, attrs) => (
+    /\bdata-ihui-public-font\b/i.test(attrs) ? tag : `<html${attrs} data-ihui-public-font="1">`
+  ))
+  let result = out
+  // 第七轮补漏：RSC flight（:HL 资源提示 + 树里的 <link> 节点）仍带旧 core 字体 URL，
+  // 水合后 React 会把旧预加载补回 <head>，额外下载约 234KB；公开页统一改写到当前路由子集 URL。
+  result = result.replace(/\/fonts\/HarmonyOS_SansSC_(Regular|Medium|Bold)\.core\.woff2/g, (m, name) => {
+    const weight = weightByFile[String(name).toLowerCase()]
+    const face = weight && faceOf(weight)
+    return face ? face.url : m
+  })
+  const missing = PUBLIC_FONT_WEIGHTS.filter((weight) => !emitted.has(weight) && faceOf(weight))
+  if (missing.length) {
+    const close = result.indexOf('</head>')
+    if (close >= 0) {
+      result = result.slice(0, close) + missing.map((weight) => publicFontPreloadTag(faceOf(weight))).join('') + result.slice(close)
+    }
+  }
+  if (routeLocaleFaces) {
+    const marker = '/* IHUI_PUBLIC_ROUTE_FONT_R8 */'
+    if (!result.includes(marker)) {
+      const routeCss = PUBLIC_FONT_WEIGHTS
+        .filter((weight) => routeLocaleFaces[weight] && routeLocaleFaces[weight].url)
+        .map((weight) => {
+          const face = routeLocaleFaces[weight]
+          let css = `@font-face{font-family:"IHUI Public Sans";font-style:normal;font-weight:${weight};font-display:swap;src:url("${face.url}") format("woff2");}`
+          if (face.supp && face.supp.url && face.supp.unicodeRange) {
+            css += `@font-face{font-family:"IHUI Public Sans";font-style:normal;font-weight:${weight};font-display:swap;src:url("${face.supp.url}") format("woff2");unicode-range:${face.supp.unicodeRange};}`
+          }
+          return css
+        })
+        .join('')
+      const close = result.indexOf('</head>')
+      if (routeCss && close >= 0) {
+        result = result.slice(0, close) + `<style id="ihui-public-route-font">${marker}${routeCss}</style>` + result.slice(close)
+      }
+    }
+  }
+  return Buffer.from(result, 'utf8')
+}
+
+function rewritePublicFontLinkHeader(linkHeader, routePath, html, localeHint) {
+  if (!linkHeader || !publicFontManifest) return linkHeader
+  const route = routePath === '/' ? '/' : String(routePath || '').split('?')[0]
+  if (!publicFontManifest.routeSet.has(route)) return linkHeader
+  const faces = publicRouteFontFacesFor(route, html, localeHint) || publicFontManifest.faces
+  const weightByFile = { regular: '400', medium: '500', bold: '700' }
+  return String(linkHeader).replace(/\/fonts\/HarmonyOS_SansSC_(Regular|Medium|Bold)\.(core|rest)\.woff2/g, (m, name) => {
+    const weight = weightByFile[String(name).toLowerCase()]
+    const face = weight && faces[weight]
+    return face && face.url ? face.url : m
+  })
+}
+
+function appendPublicFontCss(raw, contentType, url) {
+  if (!publicFontManifest) return raw
+  if (!/^text\/css\b/i.test(String(contentType || '')) && !/\.css(?:\?|$)/.test(String(url || ''))) return raw
+  if (!raw.includes('HarmonyOS_SansSC_Regular.')) return raw
+  const css = raw.toString('utf8')
+  if (css.includes('IHUI_PUBLIC_FONT_FACE_V1')) return raw
+  return Buffer.from(css + '\n/* IHUI_PUBLIC_FONT_FACE_V1 */\n' + publicFontManifest.style + '\n', 'utf8')
+}
+
+function servePublicFont(req, res, started) {
+  const pathname = String(req.url || '').split('?')[0]
+  const raw = publicFontCache.get(pathname)
+  if (!raw) {
+    res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' })
+    res.end('not found')
+    return
+  }
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.writeHead(405, { allow: 'GET, HEAD' })
+    res.end()
+    return
+  }
+  const headers = {
+    'content-type': 'font/woff2',
+    'content-length': String(raw.length),
+    'cache-control': 'public, max-age=31536000, immutable',
+    'access-control-allow-origin': '*',
+    'cross-origin-resource-policy': 'cross-origin',
+    'x-content-type-options': 'nosniff',
+    'x-ihui-edge-cache': 'FONT',
+  }
+  applyAltSvc(headers)
+  res.writeHead(200, headers)
+  res.end(req.method === 'HEAD' ? undefined : raw)
+  if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+    console.log(`${new Date().toISOString()} ${req.method} ${req.url} 200 ${Date.now() - started}ms font ${raw.length}`)
+  }
+}
+
+function loadJsBundleManifest() {
+  if (process.env.IHUI_LOCAL_EDGE_JS_BUNDLES === '0') return null
+  try {
+    const manifest = JSON.parse(readFileSync(join(JS_BUNDLE_DIR, 'manifest.json'), 'utf8'))
+    if (!manifest || manifest.version !== 1 || !Array.isArray(manifest.coreChunks) || !manifest.routes) return null
+    const names = new Set([manifest.core, ...Object.values(manifest.routes).map((r) => r && r.extra).filter(Boolean)])
+    for (const name of names) {
+      if (typeof name !== 'string' || !JS_BUNDLE_RE.test(name)) throw new Error(`bad bundle name ${name}`)
+      const raw = readFileSync(join(JS_BUNDLE_DIR, name))
+      const br = readFileSync(join(JS_BUNDLE_DIR, name + '.br'))
+      const gz = readFileSync(join(JS_BUNDLE_DIR, name + '.gz'))
+      jsBundleCache.set(name, { raw, br, gz })
+    }
+    return manifest
+  } catch (err) {
+    if (process.env.IHUI_LOCAL_EDGE_LOG === '1') console.log(`${new Date().toISOString()} js bundles disabled: ${err.message}`)
+    return null
+  }
+}
+
+function publicChunkScripts(html) {
+  const urls = []
+  const re = /<script\b([^>]*)><\/script>/gi
+  let m
+  while ((m = re.exec(html))) {
+    const attrs = m[1] || ''
+    if (/\bnoModule\b/i.test(attrs)) continue
+    const src = /\bsrc="([^"]+)"/.exec(attrs)?.[1]
+    if (src && /^\/_next\/static\/chunks\/.+\.js$/.test(src)) urls.push(src)
+  }
+  return urls
+}
+
+function rewriteBundleScriptsHtml(raw, routePath) {
+  if (!jsBundleManifest) return raw
+  const route = jsBundleManifest.routes[routePath]
+  if (!route) return raw
+  const html = raw.toString('utf8')
+  const found = publicChunkScripts(html)
+  const expected = [...jsBundleManifest.coreChunks, ...(route.extraChunks || [])]
+  if (found.length !== expected.length) return raw
+  const foundSorted = [...found].sort()
+  const expectedSorted = [...expected].sort()
+  for (let i = 0; i < foundSorted.length; i++) {
+    if (foundSorted[i] !== expectedSorted[i]) return raw
+  }
+  const allowed = new Set(expected)
+  let inserted = false
+  let replaced = 0
+  let out = html.replace(/<script\b([^>]*)><\/script>/gi, (tag, attrs) => {
+    if (/\bnoModule\b/i.test(attrs)) return tag
+    const src = /\bsrc="([^"]+)"/.exec(attrs)?.[1]
+    if (!src || !allowed.has(src)) return tag
+    replaced++
+    if (!inserted) {
+      inserted = true
+      let ins = `<script src="${JS_BUNDLE_PREFIX}${jsBundleManifest.core}" async=""></script>`
+      if (route.extra) ins += `<script src="${JS_BUNDLE_PREFIX}${route.extra}" async=""></script>`
+      return ins
+    }
+    return ''
+  })
+  if (replaced !== expected.length) return raw
+  // 第七轮：原 HTML 里 Next 为 webpack runtime 预加载的脚本已在 core 合并包内，
+  // 不去掉会让浏览器白下一个 13KB 的重复 chunk 并占用预加载带宽。
+  out = out.replace(/<link\b[^>]*>/gi, (tag) => {
+    if (!/\brel=["']?preload/i.test(tag) || !/\bas=["']?script/i.test(tag)) return tag
+    const href = /\bhref=["']([^"']+)["']/i.exec(tag)?.[1] || ''
+    return allowed.has(href) ? '' : tag
+  })
+  return Buffer.from(out, 'utf8')
+}
+
+function serveJsBundle(req, res, started) {
+  const name = String(req.url || '').split('?')[0].slice(JS_BUNDLE_PREFIX.length)
+  const entry = JS_BUNDLE_RE.test(name) ? jsBundleCache.get(name) : null
+  if (!entry) {
+    res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' })
+    res.end('not found')
+    return
+  }
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.writeHead(405, { allow: 'GET, HEAD' })
+    res.end()
+    return
+  }
+  const enc = pickEncoding(req.headers['accept-encoding'])
+  const body = enc === 'br' ? entry.br : enc === 'gzip' ? entry.gz : entry.raw
+  const headers = {
+    'content-type': 'application/javascript; charset=utf-8',
+    'content-length': String(body.length),
+    'cache-control': 'public, max-age=31536000, immutable',
+    'x-content-type-options': 'nosniff',
+    'vary': 'Accept-Encoding',
+    'x-ihui-edge-cache': 'BUNDLE',
+  }
+  if (enc) {
+    headers['content-encoding'] = enc
+    headers['x-ihui-edge-encoding'] = enc
+  }
+  applyAltSvc(headers)
+  res.writeHead(200, headers)
+  res.end(req.method === 'HEAD' ? undefined : body)
+  if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+    console.log(`${new Date().toISOString()} ${req.method} ${req.url} 200 ${Date.now() - started}ms bundle ${enc || 'identity'} ${body.length}`)
+  }
+}
+
 function applyAltSvc(headers) {
   if (ALT_SVC) headers['alt-svc'] = ALT_SVC
   return headers
@@ -593,6 +932,14 @@ async function storeLoginEntry(key, entry) {
   const publicPage = isPublicPageCacheKey(key)
   entry.expiresAt = Date.now() + (publicPage ? PUBLIC_CACHE_TTL_MS : LOGIN_CACHE_TTL_MS)
   entry.staleUntil = entry.expiresAt + (publicPage ? PUBLIC_CACHE_STALE_MS : LOGIN_CACHE_STALE_MS)
+  // 首页与公开营销页的 SSR 内容只随 locale/展示货币/Accept-Language 变化（其余登录态由客户端水合）：
+  // 加 Vary 让同浏览器的 60 秒内重复访问/来回切页直接命中本地缓存，改语言或货币后 Cookie 变化会自动失效。
+  if (!isLoginCacheKey(key)) {
+    entry.headers['cache-control'] = 'private, max-age=60, stale-while-revalidate=300'
+    appendVary(entry.headers, 'Cookie')
+    appendVary(entry.headers, 'Accept-Language')
+    appendVary(entry.headers, 'Accept-Encoding')
+  }
   entry.variants = new Map()
   entry.earlyHints = buildLoginEarlyHints(entry.raw.toString('utf8'))
   const makeVariant = (enc, body) => {
@@ -756,7 +1103,8 @@ function rewriteInitialMessagesHtml(raw, picker) {
             arr[1] = flight.slice(0, objStart) + JSON.stringify(picked) + flight.slice(objEnd)
             out += OPEN + JSON.stringify(arr).replace(/</g, '\\u003c') + ')'
             changed = true
-            pos = close
+            // close 指向原 `)</script>` 里的 `)`，它已由上面新拼的 `)` 取代，必须跳过，否则会多出一个右括号导致整段脚本语法错误。
+            pos = close + 1
             continue
           }
         }
@@ -824,8 +1172,31 @@ function pickMaskedMessage(value, mask) {
 
 function publicPagePickedMessages(orig, routePath, locale) {
   const config = loadPublicI18nKeys()
+  if (!config) return null
+  // 2026-12-17 第四轮：线上 CORE 切片把 shared 全量 187 个命名空间都塞进公开页 RSC
+  // （/pricing 原始 initialMessages 212 个命名空间、Brotli 112.8KB，占整页 HTML 85%）。
+  // 按「全局壳实测命名空间 + 本页 route-ns-map + WEB_SHELL_KEYS」整命名空间白名单裁剪；
+  // 未列入的命名空间若后续交互真的取词，客户端仍由 /i18n-messages?ns= 定向补丁自愈。
+  // 第八轮：公开页走 publicShell（全局壳实测 36 个命名空间）+ 本页 routeExtras；
+  // 实测 20 路由水合缺词 0，较 fullBase+globalShell 再省约 31.5% HTML Brotli。
+  if (Array.isArray(config.publicShell)) {
+    const allowed = new Set([...config.publicShell, ...(config.routeExtras[routePath] || [])])
+    const picked = {}
+    for (const ns of Object.keys(orig)) {
+      if (allowed.has(ns)) picked[ns] = orig[ns]
+    }
+    return picked
+  }
+  if (Array.isArray(config.globalShell)) {
+    const allowed = new Set([...config.fullBase, ...(config.routeExtras[routePath] || []), ...config.globalShell])
+    const picked = {}
+    for (const ns of Object.keys(orig)) {
+      if (allowed.has(ns)) picked[ns] = orig[ns]
+    }
+    return picked
+  }
   const mask = loadPublicI18nMask(locale)
-  if (!config || !mask) return null
+  if (!mask) return null
   const fullKeys = new Set([...config.fullBase, ...(config.routeExtras[routePath] || [])])
   const picked = {}
   for (const ns of Object.keys(orig)) {
@@ -847,6 +1218,9 @@ function shrinkPublicPageMessagesHtml(raw, routePath, locale) {
 }
 
 function requestLoginEntry(url, headers) {
+  // 第八轮：请求头里的 locale 要提前取出；下方响应头局部变量不能遮蔽请求头。
+  const requestLocaleRaw = parseCookieMap(headers && headers.cookie).locale
+  const requestLocale = HOME_LOCALES.has(requestLocaleRaw) ? requestLocaleRaw : 'zh-CN'
   return new Promise((resolve, reject) => {
     const upstream = http.request(
       { host: UPSTREAM_HOST, port: UPSTREAM_PORT, method: 'GET', path: url, headers, timeout: 120000 },
@@ -861,29 +1235,33 @@ function requestLoginEntry(url, headers) {
         })
         up.on('error', reject)
         up.on('end', () => {
-          const headers = responseHeaders(up)
+          const outHeaders = responseHeaders(up)
           let raw = overflow ? null : Buffer.concat(chunks)
           const cacheable = Boolean(
             raw && up.statusCode === 200 && !up.headers['set-cookie'] &&
             !up.headers['content-encoding'] && /^text\/html/i.test(String(up.headers['content-type'] || '')),
           )
           if (!cacheable) {
-            resolve({ cacheable: false, status: up.statusCode || 502, headers, raw })
+            resolve({ cacheable: false, status: up.statusCode || 502, headers: outHeaders, raw })
             return
           }
           const isLoginPath = url === '/login' || url.startsWith('/login?')
           if (isLoginPath) raw = shrinkLoginMessagesHtml(raw)
-          else if (PUBLIC_PAGE_ROUTES.has(url)) {
-            const localeRaw = parseCookieMap(headers.cookie).locale
-            const locale = HOME_LOCALES.has(localeRaw) ? localeRaw : 'zh-CN'
-            raw = shrinkPublicPageMessagesHtml(raw, url.split('?')[0], locale)
+          else if (url === '/' || PUBLIC_PAGE_ROUTES.has(url)) {
+            raw = shrinkPublicPageMessagesHtml(raw, url === '/' ? '/' : url.split('?')[0], requestLocale)
           }
           if (isLoginPath || url === '/') raw = injectLoginDynamicPreloads(raw)
-          delete headers['date']
-          delete headers['etag']
-          delete headers['transfer-encoding']
-          delete headers['content-length']
-          resolve({ cacheable: true, entry: { status: up.statusCode, headers, raw, variants: new Map() } })
+          const routePath = url === '/' ? '/' : url.split('?')[0]
+          raw = rewriteBundleScriptsHtml(raw, routePath)
+          raw = rewritePublicFontsHtml(raw, routePath, requestLocale)
+          if (outHeaders.link && raw) {
+            outHeaders.link = rewritePublicFontLinkHeader(outHeaders.link, routePath, raw.toString('utf8'), requestLocale)
+          }
+          delete outHeaders['date']
+          delete outHeaders['etag']
+          delete outHeaders['transfer-encoding']
+          delete outHeaders['content-length']
+          resolve({ cacheable: true, entry: { status: up.statusCode, headers: outHeaders, raw, variants: new Map() } })
         })
       },
     )
@@ -1040,10 +1418,18 @@ function prewarmPublicPages() {
     keys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|zh`)
     if (withEnglish) keys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|en`)
   }
-  publicPrewarmPromise = keys.reduce((chain, key) => chain.then(() => refreshLogin(key, prewarmHeadersForKey(key))
-    .catch((err) => {
-      if (process.env.IHUI_LOCAL_EDGE_LOG === '1') console.log(`${new Date().toISOString()} prewarm public failed ${key}: ${err.message}`)
-    })), Promise.resolve()).finally(() => { publicPrewarmPromise = null })
+  publicPrewarmPromise = (async () => {
+    let cursor = 0
+    const worker = async () => {
+      while (cursor < keys.length) {
+        const key = keys[cursor++]
+        await refreshLogin(key, prewarmHeadersForKey(key)).catch((err) => {
+          if (process.env.IHUI_LOCAL_EDGE_LOG === '1') console.log(`${new Date().toISOString()} prewarm public failed ${key}: ${err.message}`)
+        })
+      }
+    }
+    await Promise.all([worker(), worker(), worker()])
+  })().finally(() => { publicPrewarmPromise = null })
   return publicPrewarmPromise
 }
 
@@ -1451,11 +1837,12 @@ function requestStaticEntry(url, headers, quality) {
         up.on('error', reject)
         up.on('end', () => {
           const resHeaders = responseHeaders(up)
-          const raw = overflow ? null : Buffer.concat(chunks)
+          let raw = overflow ? null : Buffer.concat(chunks)
           if (!raw || up.statusCode !== 200 || up.headers['set-cookie'] || up.headers['content-encoding']) {
             resolve({ cacheable: false, status: up.statusCode || 502, headers: resHeaders, raw })
             return
           }
+          raw = appendPublicFontCss(raw, resHeaders['content-type'], url)
           for (const hop of HOP_BY_HOP) delete resHeaders[hop]
           delete resHeaders['date']
           delete resHeaders['etag']
@@ -1643,11 +2030,19 @@ function prewarmStatic() {
 }
 
 function warmAll() {
-  prewarmLogin().then(() => prewarmHome()).then(() => prewarmPublicPages()).then(() => prewarmI18n()).then(() => prewarmStatic()).catch(() => {})
+  prewarmLogin().then(() => prewarmHome()).then(() => Promise.all([prewarmPublicPages(), prewarmI18n()])).then(() => prewarmStatic()).catch(() => {})
 }
 
 function handle(req, res) {
   const started = Date.now()
+  if (jsBundleManifest && String(req.url || '').startsWith(JS_BUNDLE_PREFIX)) {
+    serveJsBundle(req, res, started)
+    return
+  }
+  if (publicFontManifest && String(req.url || '').startsWith(PUBLIC_FONT_PREFIX)) {
+    servePublicFont(req, res, started)
+    return
+  }
   const staticKey = staticCacheKey(req)
   if (staticKey) {
     serveStatic(req, res, staticKey, started)
@@ -1725,6 +2120,10 @@ function createServer(host) {
   return server
 }
 
+jsBundleManifest = loadJsBundleManifest()
+if (jsBundleManifest) console.log(`IHUI edge js bundles loaded: core=${jsBundleManifest.core} files=${jsBundleCache.size}`)
+publicFontManifest = loadPublicFontManifest()
+if (publicFontManifest) console.log(`IHUI edge public fonts loaded: ${Object.keys(publicFontManifest.faces).join(',')} files=${publicFontCache.size}`)
 createServer(LISTEN_HOST_V4)
 if (LISTEN_HOST_V6 && LISTEN_HOST_V6 !== 'off') createServer(LISTEN_HOST_V6)
 if (LOGIN_CACHE_TTL_MS > 0) {
