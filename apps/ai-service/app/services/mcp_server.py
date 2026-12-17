@@ -22839,13 +22839,16 @@ def _install_master_tools() -> None:
         ok = bool(result.get("ok")) if isinstance(result, dict) else False
         _raw_data = result.get("data") if isinstance(result, dict) else None
         data: dict[str, Any] = _raw_data if isinstance(_raw_data, dict) else {}
+        status = str(data.get("status") or data.get("runStatus") or "") if ok else ""
+        # 派单接口 ok=True 只代表工单已受理，子任务本身仍可能是 failed/canceled/timeout。
+        # 这类「受理成功但执行没跑成」必须按失败文案回报，7×24 常驻也要推 IM，不能静默吞掉。
+        run_failed = ok and status in {"failed", "canceled", "cancelled", "timeout", "blocked"}
         lines: list[str] = []
         # 7×24 常驻每约 5 分钟一轮：创建时那条静态说明只在新任务首轮或普通定时里带一次，
         # 常驻成功请轮不再重复贴（否则值班汇报被同一段话刷屏）。
         if note and not always_on:
             lines.append(note)
-        if ok:
-            status = str(data.get("status") or data.get("runStatus") or "")
+        if ok and not run_failed:
             lines.append(
                 f"{'7×24 常驻值班这一轮' if always_on else '到点替你跑的'}「{label}」收口了（{status or '未知状态'}）。"
             )
@@ -22860,11 +22863,15 @@ def _install_master_tools() -> None:
             message = ""
             if isinstance(result, dict):
                 error_obj = result.get("error")
-                if isinstance(error_obj, dict):
+                if run_failed:
+                    message = str(data.get("error") or data.get("errorMessage") or status)
+                elif isinstance(error_obj, dict):
                     message = str(error_obj.get("message") or "")
             lines.append(
                 f"{'7×24 常驻值班这一轮' if always_on else '到点想替你跑'}「{label}」没跑成：{message or '未知原因'}"
             )
+            if run_failed and data.get("runId"):
+                lines.append(f"runId：{data['runId']}")
         with _contextlib.suppress(Exception):
             from .master_notify import notify_master
 
@@ -22875,7 +22882,7 @@ def _install_master_tools() -> None:
                 source="scheduler",
                 # 7×24 常驻成功轮仍写进「值班汇报」会话留痕，但不再用 IM 每 5 分钟推一条；
                 # 失败轮照常推 IM —— 静默成功、异常必达，避免全天候值班变成消息轰炸。
-                push_im=not (always_on and ok),
+                push_im=not (always_on and ok and not run_failed),
             )
         return result if isinstance(result, dict) else {"ok": ok}
 
