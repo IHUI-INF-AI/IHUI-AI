@@ -6042,7 +6042,11 @@
     "distance": "距"
   },
   "TagInput": {
+    "p1": "输入标签后按回车添加",
     "p2": "已达上限"
+  },
+  "VipUpgradeToast": {
+    "p1": "升级会员，解锁更多专属权益"
   },
   "eduAi": {
     "groups": {

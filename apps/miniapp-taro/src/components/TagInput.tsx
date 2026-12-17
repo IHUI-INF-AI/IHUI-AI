@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useTt, t } from '@/i18n'
+import { useTt } from '@/i18n'
 import { View, Text } from '@tarojs/components'
 import { FocusInput } from '@/components/FocusField'
 import { useState } from 'react'
@@ -16,11 +16,13 @@ export interface TagInputProps {
 
 export default function TagInput({
   value = [],
-  placeholder = t('TagInput.p1'),
+  placeholder,
   max = 10,
   onChange,
 }: TagInputProps) {
   const tt = useTt()
+  // 2026-12-17 页面治理：不再在模块顶层/参数默认值里直取词条(缺键时界面会露出裸键名)。
+  const placeholderText = placeholder ?? tt('TagInput.p1', '输入标签后按回车添加')
   const [input, setInput] = useState('')
 
   const addTag = () => {
@@ -56,7 +58,7 @@ export default function TagInput({
       ))}
       <FocusInput
         className="flex-1 min-w-20 text-body"
-        placeholder={value.length >= max ? tt('TagInput.p2', '已达上限') : placeholder}
+        placeholder={value.length >= max ? tt('TagInput.p2', '已达上限') : placeholderText}
         value={input}
         onInput={(e) => setInput(e.detail.value)}
         onConfirm={addTag}

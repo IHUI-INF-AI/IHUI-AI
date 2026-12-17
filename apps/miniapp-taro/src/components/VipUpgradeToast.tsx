@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useTt, t } from '@/i18n'
+import { useTt } from '@/i18n'
 import { View, Text } from '@tarojs/components'
 import LineIcon from '@/components/LineIcon'
 
@@ -18,12 +18,14 @@ import { useState, useEffect, useRef } from 'react'
 
 export default function VipUpgradeToast({
   visible = false,
-  desc = t('VipUpgradeToast.p1'),
+  desc,
   onUpgrade,
   onClose,
   duration = 5000,
 }: VipUpgradeToastProps) {
   const tt = useTt()
+  // 2026-12-17 页面治理：默认提示改为组件内带兜底取词，缺词条时不再显示裸键名。
+  const descText = desc ?? tt('VipUpgradeToast.p1', '升级会员，解锁更多专属权益')
   const [show, setShow] = useState(visible)
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
@@ -53,7 +55,7 @@ export default function VipUpgradeToast({
         }}
       >
         <LineIcon className="mr-sm" name="gem" size={32} color="var(--color-warning)" />
-        <Text className="text-label text-[var(--color-warning-amber-text)] mr-md">{desc}</Text>
+        <Text className="text-label text-[var(--color-warning-amber-text)] mr-md">{descText}</Text>
 
         <View
           className="px-md py-xs rounded-md"

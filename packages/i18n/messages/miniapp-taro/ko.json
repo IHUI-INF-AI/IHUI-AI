@@ -6038,7 +6038,11 @@
     "distance": "다음"
   },
   "TagInput": {
+    "p1": "태그를 입력하고 Enter로 추가",
     "p2": "한도에 도달했습니다"
+  },
+  "VipUpgradeToast": {
+    "p1": "멤버십을 업그레이드하고 더 많은 혜택을 누리세요"
   },
   "eduAi": {
     "groups": {
