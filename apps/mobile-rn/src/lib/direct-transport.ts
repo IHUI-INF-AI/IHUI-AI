@@ -7,8 +7,8 @@
  *
  * 背景：生产 REST/WS 走 Cloudflare 隧道，跨境链路 TTFB 常在 1–10s 且偶发断流；
  * 旧服务器家宽 IPv4 入站不可用（运营商级 NAT），但 IPv6 入站可达且国内实测 30ms 级。
- * 因此新增 api-direct.aizhs.top（仅 AAAA 直连旧服务器），客户端先把原本发往
- * API_BASE_URL 的请求改写到直连域名；若设备无 IPv6、直连 5s 内未建立连接或异常，
+ * 因此统一复用 fast.aizhs.top:8443（仅 AAAA 直连旧服务器；非 /ws 走 8801 Web 前门，
+ * /ws 走 8802 API）：客户端先把原本发往 API_BASE_URL/WEB_BASE_URL 的 REST 请求改写到直连域名；若设备无 IPv6、直连 5s 内未建立连接或异常，
  * 立刻回退原 URL（现有隧道域名）。失败后 60s 内不再尝试直连，避免 IPv4-only 设备每次
  * 请求都白等 5s。
  *
@@ -16,7 +16,7 @@
  * 直连与回退发的是同一路径同一请求头。Web 端不走这里（CORS 与浏览器同源策略不同）。
  */
 import { setStreamTransport, setTransport } from '@ihui/api-client'
-import { API_BASE_URL, DIRECT_API_BASE_URL } from './config'
+import { API_BASE_URL, DIRECT_WEB_BASE_URL, WEB_BASE_URL } from './config'
 
 export const DIRECT_TRY_TIMEOUT_MS = 5_000
 export const DIRECT_RETRY_COOLDOWN_MS = 60_000
@@ -26,7 +26,8 @@ export type DirectFetchInit = RequestInit & { cache?: RequestCache }
 export type DirectFetchImpl = (url: string, init?: DirectFetchInit) => Promise<Response>
 
 export interface DirectFetchFallbackOptions {
-  primaryBase: string
+  /** 主站基址；支持多个（API 基址 www 与 Web 基址裸域都被 RN 的 fetchApi 使用）。 */
+  primaryBase: string | readonly string[]
   directBase: string
   timeoutMs?: number
   cooldownMs?: number
@@ -37,18 +38,25 @@ function trimTrailingSlash(value: string): string {
   return value.replace(/\/+$/, '')
 }
 
-/** 仅当 url 属于 primaryBase 同源同前缀时改写到 directBase；其他外链/空配置原样返回 null。 */
+/** 仅当 url 属于任一 primaryBase 同源同前缀时改写到 directBase；其他外链/空配置原样返回 null。 */
 export function rewriteUrlToDirect(
   url: string,
-  primaryBase: string,
+  primaryBase: string | readonly string[],
   directBase: string,
 ): string | null {
-  if (typeof primaryBase !== 'string' || typeof directBase !== 'string') return null
-  if (!primaryBase || !directBase || primaryBase === directBase) return null
-  const primary = trimTrailingSlash(primaryBase)
+  if (typeof directBase !== 'string' || !directBase) return null
+  const bases = typeof primaryBase === 'string' ? [primaryBase] : primaryBase
   const direct = trimTrailingSlash(directBase)
-  if (url !== primary && !url.startsWith(`${primary}/`)) return null
-  return `${direct}${url.slice(primary.length)}`
+  if (!direct) return null
+  for (const base of bases) {
+    if (typeof base !== 'string' || !base) continue
+    const primary = trimTrailingSlash(base)
+    if (!primary || primary === direct) continue
+    if (url === primary || url.startsWith(`${primary}/`)) {
+      return `${direct}${url.slice(primary.length)}`
+    }
+  }
+  return null
 }
 
 /**
@@ -111,8 +119,8 @@ let defaultDirectFetchFallback: DirectFetchFallback | null = null
 export const fetchWithDirectFallback: DirectFetchFallback = (url, init, fetchImpl) => {
   if (!defaultDirectFetchFallback) {
     defaultDirectFetchFallback = createDirectFetchFallback({
-      primaryBase: API_BASE_URL,
-      directBase: DIRECT_API_BASE_URL,
+      primaryBase: [API_BASE_URL, WEB_BASE_URL],
+      directBase: DIRECT_WEB_BASE_URL,
     })
   }
   return defaultDirectFetchFallback(url, init, fetchImpl)
@@ -125,7 +133,7 @@ let directTransportsInstalled = false
  * 替换为直连优先包装。未配置直连基址（开发本机/测试）时完全不安装，行为零变化。
  */
 export function installRnDirectTransports(): void {
-  if (directTransportsInstalled || !DIRECT_API_BASE_URL) return
+  if (directTransportsInstalled || !DIRECT_WEB_BASE_URL) return
   directTransportsInstalled = true
 
   setTransport(async (url, init) => {
