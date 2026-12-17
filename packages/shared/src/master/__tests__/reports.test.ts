@@ -79,6 +79,7 @@ describe('report labels', () => {
   it('类型与状态都说人话', () => {
     expect(reportKindLabel('always_on')).toBe('7×24 常驻')
     expect(reportKindLabel('schedule')).toBe('定时任务')
+    expect(reportKindLabel('team_discussion')).toBe('协作团队')
     expect(reportKindLabel('weird')).toBe('值班回报')
     expect(reportStatusLabel(true)).toBe('成功')
     expect(reportStatusLabel(false)).toBe('没跑成')

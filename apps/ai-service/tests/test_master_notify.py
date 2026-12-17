@@ -88,6 +88,48 @@ async def test_im_push_failure_does_not_rollback_session_write(monkeypatch) -> N
     assert result["imPushOk"] == 0
 
 
+@pytest.mark.asyncio
+async def test_default_notify_session_matches_reports_inbox_storage_key(monkeypatch) -> None:
+    """默认回报必须落在值班汇报收件箱读取的键上，不能重复拼用户前缀。"""
+    written: list[dict[str, Any]] = []
+
+    async def fake_add(session_id, role, content, metadata=None, *, user_id=None):
+        written.append(
+            {
+                "sessionId": session_id,
+                "role": role,
+                "content": content,
+                "metadata": metadata,
+                "userId": user_id,
+            }
+        )
+
+    async def fake_push(user_id: str, platform: str, chat_id: str, text: str) -> dict[str, Any]:
+        return {"platform": platform, "chatId": chat_id, "ok": True}
+
+    monkeypatch.setattr(master_notify.memory_store, "add", fake_add)
+    monkeypatch.setattr(master_notify, "_push_im", fake_push)
+    monkeypatch.setattr(
+        master_notify,
+        "_bound_chats",
+        lambda _user_id: _async_return([("feishu", "oc_123")]),
+    )
+
+    result = await master_notify.notify_master(user_id="user-1", text="全队研讨完成", title="全队研讨 · 内容组")
+
+    assert result["sessionId"] == "master-notify"
+    assert written[0]["sessionId"] == "master-notify"
+    assert written[0]["userId"] == "user-1"
+    written_key = master_notify.memory_store._key(written[0]["sessionId"], written[0]["userId"])
+    scoped = master_notify.memory_store.scope_user_id("master-notify", "user-1")
+    reports_key = master_notify.memory_store._key("master-notify", scoped)
+    assert written_key == reports_key == "memory:user-1:master-notify"
+
+
 async def _bound(platform: str, chat_id: str) -> list[tuple[str, str]]:
     return [(platform, chat_id)]
+
+
+async def _async_return(value: Any) -> Any:
+    return value
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

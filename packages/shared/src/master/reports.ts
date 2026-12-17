@@ -125,6 +125,7 @@ export function reportKindLabel(kind: string): string {
   if (kind === 'always_on') return '7×24 常驻'
   if (kind === 'schedule') return '定时任务'
   if (kind === 'automation') return '自动化'
+  if (kind === 'team_discussion') return '协作团队'
   return '值班回报'
 }
 
