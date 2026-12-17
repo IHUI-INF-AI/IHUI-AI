@@ -69,6 +69,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 // 真模块直接 import，不在测试里复制第二份判定（isAppError 是生产 handler 的判据之一）
 import { isAppError } from '../src/errors/AppError.js'
+import { adminImmutabilityMessage } from '../src/utils/error-cause-chain.js'
 
 vi.hoisted(() => {
   process.env.DATABASE_URL ??= 'postgresql://test:test@localhost:5432/test'
@@ -140,29 +141,35 @@ const prodMirrorErrorHandler = (
 
   const isZodErr =
     error.name === 'ZodError' && Array.isArray((error as { issues?: unknown[] }).issues)
-  const statusCode = isZodErr
+  // 2026-12-16 生产侧新增：管理员行被触发器拒绝(PG P0001)提前改判 400 中文说明
+  const adminImmutableMsg = adminImmutabilityMessage(error)
+  const statusCode = adminImmutableMsg
     ? 400
-    : error.statusCode && error.statusCode >= 400 && error.statusCode < 600
-      ? error.statusCode
-      : 500
+    : isZodErr
+      ? 400
+      : error.statusCode && error.statusCode >= 400 && error.statusCode < 600
+        ? error.statusCode
+        : 500
 
   const errorCode = isAppError(error) ? error.errorCode : isZodErr ? 'VALIDATION_FAILED' : undefined
   const zodMsg = (error as { issues?: Array<{ message?: string }> }).issues?.[0]?.message
   const rawAppMsg = isAppError(error) ? error.message : undefined
   const rawErrMsg = error.message
-  const message = isZodErr
-    ? isMostlyEnglish(zodMsg)
-      ? '参数错误'
-      : (zodMsg ?? '参数错误')
-    : statusCode >= 500
-      ? '服务器错误'
-      : isAppError(error)
-        ? isMostlyEnglish(rawAppMsg)
-          ? '操作失败,请稍后重试'
-          : (rawAppMsg ?? '操作失败,请稍后重试')
-        : isMostlyEnglish(rawErrMsg)
-          ? '操作失败,请稍后重试'
-          : rawErrMsg || '操作失败,请稍后重试'
+  const message = adminImmutableMsg
+    ? adminImmutableMsg
+    : isZodErr
+      ? isMostlyEnglish(zodMsg)
+        ? '参数错误'
+        : (zodMsg ?? '参数错误')
+      : statusCode >= 500
+        ? '服务器错误'
+        : isAppError(error)
+          ? isMostlyEnglish(rawAppMsg)
+            ? '操作失败,请稍后重试'
+            : (rawAppMsg ?? '操作失败,请稍后重试')
+          : isMostlyEnglish(rawErrMsg)
+            ? '操作失败,请稍后重试'
+            : rawErrMsg || '操作失败,请稍后重试'
 
   reply.status(statusCode).send({
     code: statusCode,
@@ -281,7 +288,10 @@ describe('前提锁 —— 本文件镜像的是生产映射，不是自造判�
     const flat = norm(src)
     const loadBearing: Array<{ label: string; frag: string }> = [
       { label: 'ZodError 判定', frag: `error.name === 'ZodError' && Array.isArray(` },
-      { label: 'ZodError ⇒ 400', frag: `const statusCode = isZodErr ? 400 : error.statusCode` },
+      {
+        label: 'ZodError ⇒ 400',
+        frag: `const statusCode = adminImmutableMsg ? 400 : isZodErr ? 400 : error.statusCode`,
+      },
       {
         label: 'ZodError ⇒ VALIDATION_FAILED',
         frag: `: isZodErr ? 'VALIDATION_FAILED' : undefined`,

@@ -383,7 +383,13 @@ function stubUpstream(perfMs: number, wallMs: number, payload: Record<string, un
   const impl = vi.fn(async () => {
     clock.perf += perfMs
     clock.wall += wallMs
-    return { ok: true, status: 200, json: async () => payload }
+    return {
+      ok: true,
+      status: 200,
+      headers: new Headers({ 'content-type': 'application/json' }),
+      json: async () => payload,
+      text: async () => JSON.stringify(payload),
+    }
   })
   globalThis.fetch = impl as unknown as typeof globalThis.fetch
   return impl

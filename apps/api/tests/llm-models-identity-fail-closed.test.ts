@@ -27,6 +27,7 @@ const ADMIN_ID = '00000000-0000-4000-8000-000000000001'
 
 const mocks = vi.hoisted(() => ({
   checkAuth: vi.fn(),
+  authenticate: vi.fn(),
   isSystemAdminUser: vi.fn(),
   fetch: vi.fn(),
 }))
@@ -51,6 +52,7 @@ vi.mock('../src/config/index.js', () => ({
 // 所以整枚替换掉真鉴权(真鉴权链的正反例在 llm-models-restricted-filter-authorization.test.ts)
 vi.mock('../src/plugins/auth.js', () => ({
   checkAuth: mocks.checkAuth,
+  authenticate: mocks.authenticate,
 }))
 
 vi.mock('../src/db/queries.js', () => ({
@@ -99,6 +101,11 @@ async function runWithCarrier(writeIdentity: (req: FastifyRequest) => void): Pro
     writeIdentity(req)
     void reply
     return true
+  })
+  // 2026-12-15 起 GET /models 允许匿名访问,preHandler 先试 authenticate 再兜底过滤;
+  // 承载层身份仍只认它写入 request.userId 的结果,测试在两枚鉴权出口都注入同一写手。
+  mocks.authenticate.mockImplementation(async (req: FastifyRequest) => {
+    writeIdentity(req)
   })
   mocks.fetch.mockResolvedValue({
     ok: true,

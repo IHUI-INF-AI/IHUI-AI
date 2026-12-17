@@ -161,8 +161,8 @@ describe('flattenQuery 多轮扁平化', () => {
       [
         '[System Instructions]\n你是助手',
         '[User]\n你好',
-        '[Previous Assistant Response]\n你好呀',
-        '[Tool Result]\n工具结果',
+        '[Your Earlier Response]\n你好呀',
+        '[Your Tool Result]\n工具结果',
         '[User]\n继续',
       ].join('\n\n'),
     )
