@@ -4,8 +4,6 @@
 
 import { useI18n, t as tStatic } from '../../i18n'
 
-CloseButton,
-
 // D124 截图/图片标注编辑器:全屏 Modal + 底图之上自由画笔 / 文字标记。
 // 位图合成走 react-native-view-shot 离屏舞台:保存时对隐藏舞台 captureRef 出 png 临时文件, // 作为 onSave 第二参(capturedUri)随结构化数据一起交出;合成失败不阻断保存, // 降级为 onSave(data, undefined) 只回结构化数据(与 D42「浏览器 DOM 批注」互补:
 // D42 批注的是可寻址 DOM 元素, 本条批注的是一张位图, 两者不可互替)。
@@ -36,7 +34,14 @@ import {
   rnRadius,
 } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
-import { CloseButton, cardSurface, Button, KeyboardAware, AppImage, Tappable } from '@ihui/ui-native'
+import {
+  CloseButton,
+  cardSurface,
+  Button,
+  KeyboardAware,
+  AppImage,
+  Tappable,
+} from '@ihui/ui-native'
 
 /** 画布内相邻采样点的最小位移(px):小于此位移不记点,抑制手抖产生密集垃圾点 */
 const MIN_POINT_GAP = rnSpacing['2xs']

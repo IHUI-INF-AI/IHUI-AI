@@ -17,7 +17,6 @@
  * - idle：波浪 / 计时 / 转写区都不出现。
  */
 import { useMemo, useState } from 'react'
-CloseButton,
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import {
   ICON_SIZES,
@@ -31,7 +30,13 @@ import type { TFunction } from '@ihui/types'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { CloseButton, AppModal, DIALOG_HEIGHT_RATIOS, Button, useDialogMaxHeightStyle } from '@ihui/ui-native'
+import {
+  CloseButton,
+  AppModal,
+  DIALOG_HEIGHT_RATIOS,
+  Button,
+  useDialogMaxHeightStyle,
+} from '@ihui/ui-native'
 export type ChatVoicePhase = 'idle' | 'listening' | 'processing' | 'speaking' | 'error'
 
 export interface ChatVoiceTurnProps {

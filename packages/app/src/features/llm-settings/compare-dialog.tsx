@@ -13,7 +13,6 @@
  * 三端同一形态,窄屏也不用猜哪一格属于谁。
  */
 import { useEffect, useMemo, useState } from 'react'
-CloseButton,
 import { ScrollView, Text, View } from 'react-native'
 import { CloseButton, OptionChip, Tappable } from '@ihui/ui-native'
 import {

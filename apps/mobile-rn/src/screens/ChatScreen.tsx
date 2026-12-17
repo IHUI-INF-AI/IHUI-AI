@@ -33,7 +33,6 @@
  * 平台独占:仅 mobile-rn 端,不涉及其他端。
  */
 import { mapMyCreationItem, formatDetailValue } from '../lib/creation-item'
-CloseButton,
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { toDrawerConversationItem } from '../lib/conversation-drawer-item'
@@ -172,8 +171,14 @@ import {
   resendTargetText,
   conversationMetaLedger,
 } from '@ihui/shared/chat'
-import { CloseButton, badgeBox, badgeTextStyle, cardSurface, cardSurfaceRaised } from '@ihui/ui-native'
-import type { CloseButton, ModelConfigType } from '@ihui/ui-native'
+import {
+  CloseButton,
+  badgeBox,
+  badgeTextStyle,
+  cardSurface,
+  cardSurfaceRaised,
+} from '@ihui/ui-native'
+import type { ModelConfigType } from '@ihui/ui-native'
 import {
   ChatScreen as SharedChatScreen,
   ChatCollapsibleCard,
@@ -314,7 +319,7 @@ import {
 } from '@ihui/design-tokens'
 import { ELEVATION_STEPS } from '@ihui/design-tokens'
 import type { ChatModelType, OnToast } from '@ihui/types'
-import { CloseButton,
+import {
   Button,
   OptionChip,
   AppImage,

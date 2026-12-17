@@ -24,7 +24,8 @@ import { VipMatrix } from '../vip-compare/VipMatrix'
 import { TIERS } from './vip-benefit-tier-catalog'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
-import { CloseButton,
+import {
+  CloseButton,
   badgeTextStyle,
   badgeBox,
   cardSurface,

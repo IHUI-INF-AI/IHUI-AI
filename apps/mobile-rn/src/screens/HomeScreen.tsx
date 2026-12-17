@@ -5,7 +5,6 @@
 // i18n-content-exempt-file: 多语言常量数据定义(label/title/description等选项值,内容体系定为中文单语,产品决策2026-11-15) until 2027-05-31
 
 import { mapMyCreationItem, formatDetailValue } from '../lib/creation-item'
-CloseButton,
 import { DIALOG_HEIGHT_RATIOS, adaptiveDialogContentHeight } from '../lib/dialog-geometry'
 import { useDialogHeightStyle, useDialogMaxHeightStyle } from '../lib/use-dialog-height'
 import { resolveWebAssetUrl } from '../lib/web-asset-url'
@@ -166,7 +165,16 @@ import {
   rnType,
 } from '@ihui/design-tokens'
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
-import { CloseButton, Button, Input, KeyboardAware, Loading, log, Refreshable, Tappable } from '@ihui/ui-native'
+import {
+  CloseButton,
+  Button,
+  Input,
+  KeyboardAware,
+  Loading,
+  log,
+  Refreshable,
+  Tappable,
+} from '@ihui/ui-native'
 import { copyText } from '../lib/clipboard-copy'
 import { ensureAlbumPermission } from '../lib/album-permission'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'Home'>

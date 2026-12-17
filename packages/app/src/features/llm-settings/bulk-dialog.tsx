@@ -17,7 +17,6 @@
  * 文案统一走 `t('llmSettings.v2.bulk.*')`,共享层不另立词表。
  */
 import { useEffect, useMemo, useState } from 'react'
-CloseButton,
 import { ScrollView, Text, View } from 'react-native'
 import { CloseButton, Button, OptionChip, Tappable } from '@ihui/ui-native'
 import { Download, FileJson, Upload } from 'lucide-react-native'

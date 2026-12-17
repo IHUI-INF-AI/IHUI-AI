@@ -21,8 +21,10 @@ import { useAppColorScheme } from './color-scheme'
 export type CloseButtonSize = '3xs' | '2xs' | 'sm' | 'lg' | 'xl'
 export type CloseButtonTone = 'muted' | 'primary' | 'onDark'
 
-export interface CloseButtonProps
-  extends Omit<ButtonProps, 'children' | 'size' | 'variant' | 'accessibilityLabel'> {
+export interface CloseButtonProps extends Omit<
+  ButtonProps,
+  'children' | 'size' | 'variant' | 'accessibilityLabel'
+> {
   /** 容器档位(与图标按钮五档同源),默认 sm=32×32 */
   size?: CloseButtonSize
   /** 前景色调,默认 muted */

@@ -4,7 +4,6 @@
 
 import type { ReactNode } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
-CloseButton,
 import {
   ChevronDown,
   FileText,
@@ -34,7 +33,15 @@ import type {
   TFunction,
 } from '@ihui/types'
 
-import { CloseButton, AppImage, AppModal, Button, Input, OptionChip, Tappable } from '@ihui/ui-native'
+import {
+  CloseButton,
+  AppImage,
+  AppModal,
+  Button,
+  Input,
+  OptionChip,
+  Tappable,
+} from '@ihui/ui-native'
 export type ChatComposerToggleKey =
   'webSearch' | 'deepThink' | 'imageGen' | 'fileContext' | 'agentMode'
 

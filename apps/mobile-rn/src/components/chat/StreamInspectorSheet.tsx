@@ -14,7 +14,6 @@
  * 关闭面板即停采集,避免后台静默累积对话原文。
  */
 import { useEffect, useMemo, useState } from 'react'
-CloseButton,
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import BottomPops from '../BottomPops'
 import {

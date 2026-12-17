@@ -12,7 +12,6 @@
  */
 
 import { useEffect, useMemo, useState } from 'react'
-CloseButton,
 import { ScrollView, Text, View } from 'react-native'
 import { getTokens } from '../../theme/tokens'
 import { EmptyState } from '../../components/ScreenStates'
@@ -29,7 +28,13 @@ import type {
 } from './use-master-agents'
 import { MasterAgentEditorFields } from './master-agent-editor-fields'
 
-import { CloseButton, Button, DIALOG_HEIGHT_RATIOS, Loading, useDialogMaxHeightStyle } from '@ihui/ui-native'
+import {
+  CloseButton,
+  Button,
+  DIALOG_HEIGHT_RATIOS,
+  Loading,
+  useDialogMaxHeightStyle,
+} from '@ihui/ui-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
 export interface MasterAgentEditorSheetProps {
   visible: boolean

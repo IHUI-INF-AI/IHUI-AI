@@ -17,9 +17,16 @@
  * 的五种语言里都已就位,共享层不另立词表。
  */
 import { useMemo, useState } from 'react'
-CloseButton,
 import { ScrollView, Text, View } from 'react-native'
-import { CloseButton, Button, DIALOG_HEIGHT_RATIOS, Radio, Sheet, Switch, Tappable } from '@ihui/ui-native'
+import {
+  CloseButton,
+  Button,
+  DIALOG_HEIGHT_RATIOS,
+  Radio,
+  Sheet,
+  Switch,
+  Tappable,
+} from '@ihui/ui-native'
 import { ChevronDown, ClipboardPaste, FileText } from 'lucide-react-native'
 import {
   STROKE_WIDTH,

@@ -585,7 +585,7 @@ const RULES = [
     id: 'R43',
     label: '手写关闭按钮(Tappable/Pressable + X/CloseIcon 自绘)',
     count: countHandRolledCloseButton,
-    fix: '关闭按钮一律改用 @ihui/rn-app 的 CloseButton:尺寸取 3xs/2xs/sm/lg/xl 五档,色调取 muted/primary/onDark,无障碍文案经 accessibilityLabel 传入;禁止再自绘 Tappable/Pressable 包 X/CloseIcon',
+    fix: '关闭按钮一律改用 @ihui/ui-native 的 CloseButton:尺寸取 3xs/2xs/sm/lg/xl 五档,色调取 muted/primary/onDark,无障碍文案经 accessibilityLabel 传入;禁止再自绘 Tappable/Pressable 包 X/CloseIcon',
   },
 ]
 
@@ -2632,9 +2632,7 @@ function countHandRolledCheckbox(text, rel) {
 
 function countHandRolledCloseButton(text, rel) {
   if (/\/__tests__\/|\/tests\/|\.test\./.test(rel || '')) return 0
-  if (/(?:^|\/)(?:packages\/ui-native|packages\/app)\/src\/components\/CloseButton\.tsx$/.test(rel || '')) {
-    return 0
-  }
+  if (/(?:^|\/)packages\/ui-native\/src\/close-button\.tsx$/.test(rel || '')) return 0
   let n = 0
   const btnRe = /<(Tappable|Pressable)\b([^>]*)>([\s\S]*?)<\/\1>/g
   let m

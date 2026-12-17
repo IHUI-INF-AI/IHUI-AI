@@ -29,7 +29,6 @@
  * 圆角一律 rnRadius 档位(守门 77),不写死数字。
  */
 import { useEffect, useRef } from 'react'
-CloseButton,
 import { scaleText } from '@ihui/rn-app'
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native'
 import type { TextStyle, ViewStyle } from 'react-native'

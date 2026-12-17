@@ -12,7 +12,6 @@
  * 数据由宿主注入（memory.groups），本文件不碰网络：与智能体/任务抽屉同一条约定。
  */
 import { useState } from 'react'
-CloseButton,
 import { ScrollView, Text, View } from 'react-native'
 import { CloseButton, Input, Tappable } from '@ihui/ui-native'
 import { Brain, RefreshCw, Search, X } from 'lucide-react-native'

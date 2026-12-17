@@ -12,7 +12,6 @@
  * 文案统一走 `t('llmSettings.v2.copyDialog.*')`,共享层不另立词表。
  */
 import { useEffect, useState } from 'react'
-CloseButton,
 import { ScrollView, Text, View, type ViewStyle } from 'react-native'
 import { CloseButton, Button, OptionChip, Switch } from '@ihui/ui-native'
 import { Copy } from 'lucide-react-native'

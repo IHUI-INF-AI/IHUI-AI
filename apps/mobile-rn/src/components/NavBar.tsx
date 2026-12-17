@@ -15,7 +15,6 @@
  * - 状态栏:顶距由 App.tsx 的 SafeAreaView 单点注入,本组件不再自加(否则双份)
  */
 import { type ComponentType, type ReactNode } from 'react'
-CloseButton,
 import {
   StyleSheet,
   Text,

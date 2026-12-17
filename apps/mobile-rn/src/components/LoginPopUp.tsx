@@ -4,8 +4,6 @@
 
 import { useI18n, t as tStatic } from '../i18n'
 
-CloseButton,
-
 /**
  * LoginPopUp 登录弹窗 (mobile-rn 端)
  *
@@ -83,7 +81,14 @@ import { StyleSheet, Text, View, type ViewStyle } from 'react-native'
 import { useState } from 'react'
 import { CarrierOneClickError, carrierLogin, getRecentPhone } from '../lib/carrier-one-click'
 import { PasswordField, TextField } from '@ihui/rn-app'
-import { CloseButton, Avatar, Button, Checkbox, Loading as Spinner, Tappable } from '@ihui/ui-native'
+import {
+  CloseButton,
+  Avatar,
+  Button,
+  Checkbox,
+  Loading as Spinner,
+  Tappable,
+} from '@ihui/ui-native'
 import { toFriendlyOr } from '@ihui/shared/utils'
 
 export type LoginPopUpRole = 'normal' | 'vip' | 'trader'

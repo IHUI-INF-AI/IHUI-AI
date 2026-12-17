@@ -18,7 +18,6 @@
  */
 
 import { useEffect, useMemo } from 'react'
-CloseButton,
 import { Text, View } from 'react-native'
 import { getTokens } from '../../theme/tokens'
 import { createMasterStyles } from './master-styles'
@@ -27,7 +26,13 @@ import type { MasterAgentCreateInput } from './use-master-agents'
 import { useMasterAgentCreateForm } from './master-agent-create-form-model'
 import { MasterAgentCreateFields } from './master-agent-create-fields'
 
-import { CloseButton, Button, DIALOG_HEIGHT_RATIOS, Loading, useDialogMaxHeightStyle } from '@ihui/ui-native'
+import {
+  CloseButton,
+  Button,
+  DIALOG_HEIGHT_RATIOS,
+  Loading,
+  useDialogMaxHeightStyle,
+} from '@ihui/ui-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
 export interface MasterAgentCreateSheetProps {
   visible: boolean

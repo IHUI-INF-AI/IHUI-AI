@@ -13,7 +13,6 @@
  * - materials 仅在给了 activeCategory 时按 category 等值过滤，过滤不改组内顺序。
  */
 import { useMemo } from 'react'
-CloseButton,
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
   ICON_SIZES,

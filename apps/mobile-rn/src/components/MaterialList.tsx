@@ -22,7 +22,6 @@
  *   - 类型零 any
  */
 import { tokens } from '../theme/active-tokens'
-CloseButton,
 import { formatDate } from '@ihui/shared/utils/date-utils'
 import { CategoryMenu } from '@ihui/rn-app'
 import Empty from './common/Empty'

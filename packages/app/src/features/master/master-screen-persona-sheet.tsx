@@ -13,7 +13,6 @@
  * 保存失败不弹原生提示，错误留在表单上。
  */
 import { useEffect, useState } from 'react'
-CloseButton,
 import { Platform, ScrollView, Text, View } from 'react-native'
 import { Check } from 'lucide-react-native'
 import { STROKE_WIDTH, ICON_SIZES, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'

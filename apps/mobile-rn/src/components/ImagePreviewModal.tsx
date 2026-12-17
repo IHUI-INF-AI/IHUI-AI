@@ -18,7 +18,6 @@
  * imageTransferView 显式渲染成/败,失败不静默吞。
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-CloseButton,
 import {
   Image,
   Pressable,
