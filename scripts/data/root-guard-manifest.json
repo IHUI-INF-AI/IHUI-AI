@@ -1,15 +1,15 @@
 {
   "$comment": "O6501 根护栏清单:改动本清单内目标须先 --unlock 再 --seal;部署环对非 0 退出 fail-closed。",
   "version": 1,
-  "sealedAt": "2026-12-16T18:58:45.706Z",
+  "sealedAt": "2026-12-17T15:19:12.094Z",
   "sealedBy": "root-guard --seal",
-  "reason": "收口门[267]：12cdaac2e 改 scripts/git-guardian.mjs 后清单未同批重封，按 HEAD 面重新封存",
+  "reason": "guardian-runner 纳入 339 皮肤覆盖门/357 裸 decode 门并统一 label 换行格式,复核后重封",
   "targets": [
     {
       "id": "guardian-runner",
       "path": "scripts/guardian-runner.mjs",
       "mode": "file",
-      "sha256": "e6f75f92f3d2d0d58234c34fdd61800d1016e49698c4024fbd89da30fd3a8f02"
+      "sha256": "8deb916284750430391bee5e160c7cc5cb55c0b7d863ee1a067479de7c76f7aa"
     },
     {
       "id": "judgement-libs",
@@ -22,7 +22,7 @@
       "path": "AGENTS.md",
       "mode": "section",
       "start": "## 0. 全局铁律",
-      "sha256": "ab1da4af5e3407a8116d14a6e7ebde6d39b55a1b04ab43ffb835f0d6c3aeed4d"
+      "sha256": "8dd65988880849aa19c3ad91463b25d13e61920183c32f42b6f7c8d1027e2928"
     },
     {
       "id": "git-guardian",
