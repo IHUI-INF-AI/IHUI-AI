@@ -10,6 +10,7 @@ import Image from 'next/image'
 import { Loader2, Bot, LogIn } from 'lucide-react'
 import { useTranslations, useLocale } from 'next-intl'
 import { Card, CardContent, Button } from '@ihui/ui-react'
+import { resolveAgentAvatarPath } from '@ihui/shared/constants'
 import { Grid } from '@/components/layout'
 import { VipBadge, Avatar } from '@/components/data'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
@@ -98,7 +99,7 @@ export function AgentGrid({ agents, isLoading, error }: Props) {
               ) : (
                 <div className="flex h-full items-center justify-center">
                   <Avatar
-                    src={a.avatar ?? undefined}
+                    src={resolveAgentAvatarPath(a.avatar)}
                     name={a.name}
                     size="xl"
                     className="bg-card text-display font-semibold text-foreground"

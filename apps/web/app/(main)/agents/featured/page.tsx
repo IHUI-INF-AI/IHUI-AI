@@ -15,6 +15,7 @@ import { Loader2, ArrowLeft, Sparkles, Star } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { formatCnyCents } from '@/lib/display-currency'
 import { Card, CardContent } from '@ihui/ui-react'
+import { resolveAgentAvatarPath } from '@ihui/shared/constants'
 import { cn } from '@/lib/utils'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { Avatar } from '@/components/data/Avatar'
@@ -119,7 +120,7 @@ export default function FeaturedAgentsPage() {
                 <CardContent className="min-[640px]:p-3 space-y-2 p-3">
                   <div className="flex items-start gap-2">
                     <Avatar
-                      src={agent.avatar ?? undefined}
+                      src={resolveAgentAvatarPath(agent.avatar)}
                       name={agent.name}
                       size="sm"
                       fallback={<Sparkles className="h-4 w-4 text-muted-foreground" />}

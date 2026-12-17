@@ -6,6 +6,7 @@
 
 import * as React from 'react'
 
+import { resolveAgentAvatarPath } from '@ihui/shared/constants'
 import { fetchApi } from '@/lib/api'
 
 export interface Agent {
@@ -46,7 +47,7 @@ export function useAgent(): UseAgentReturn {
           (res.data.list ?? []).map((a) => ({
             id: a.agentId,
             name: a.name,
-            avatar: a.avatar ?? undefined,
+            avatar: resolveAgentAvatarPath(a.avatar),
             description: a.description ?? undefined,
             model: a.agentModel ?? undefined,
           })),

@@ -30,6 +30,7 @@ import { fetchAgents, fetchCategories } from '../agents/helpers'
 import { useAgent } from '@/hooks/use-agent'
 import { apiOrThrow as api } from '@/lib/api'
 import { toMediaImageUrl } from '@/lib/media-proxy'
+import { resolveAgentAvatarPath } from '@ihui/shared/constants'
 import { useTheme } from '@/hooks/use-theme'
 
 interface BannerRow {
@@ -165,13 +166,16 @@ export default function CommunityPageClient() {
       (recentQuery.data ?? []).map((r, i) => ({
         id: String(r.agentId || r.id || i),
         name: r.name ?? t('unknownAgent'),
-        avatar: r.avatar ?? undefined,
+        avatar: resolveAgentAvatarPath(r.avatar),
       })),
     [recentQuery.data, t],
   )
 
   const myAgentItems = React.useMemo<CommunityHomeAgent[]>(
-    () => (myAgents ?? []).slice(0, 8).map((a) => ({ id: a.id, name: a.name })),
+    () =>
+      (myAgents ?? [])
+        .slice(0, 8)
+        .map((a) => ({ id: a.id, name: a.name, avatar: resolveAgentAvatarPath(a.avatar) })),
     [myAgents],
   )
 
@@ -181,7 +185,7 @@ export default function CommunityPageClient() {
         id: a.agentId,
         name: a.name,
         description: a.description ?? undefined,
-        avatar: a.avatar ?? undefined,
+        avatar: resolveAgentAvatarPath(a.avatar),
         cover: a.cover ?? undefined,
         isFree: a.isFree,
         price: a.price,
