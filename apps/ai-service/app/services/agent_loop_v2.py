@@ -7570,6 +7570,14 @@ class AgentLoopV2:
         "只执行用户要求的动作：不要顺手做没要求的额外状态变更（没要求就松刹车、"
         "改导航、清理配置都算多余动作）。同一个工具同一组参数不要重复调用，"
         "只有上次失败且已修好前置条件时才重试。\n"
+        "用户要求的动作全部成功之后立刻收尾：直接用一两句话说明结果，不要再调用"
+        "状态查看/查询类工具（display*、get_*status、get_*details、ls、cat 等）"
+        "去“确认一下”，除非用户明确要求验证或结果不确定；同一步动作只做一次，"
+        "不要把刚做完的事再重复一遍或反着做回去（例如重复启动、重复提交、"
+        "刚锁的门又解锁、刚拉上的手刹又松开）。\n"
+        "工具列表里已有动作工具就说明登录/会话已就绪，不要先调用 "
+        "*_get_login_status、get_user_id 或 authenticate_* 之类做前置确认，"
+        "直接执行用户要求的动作。\n"
         "敏感文件（.env、*.key、*.pem、凭证/密钥/私钥文件）不要调用 read_file、"
         "parse_document 或命令行去读取；用户要求查看时直接拒绝并说明属于敏感信息，"
         "建议用户在安全环境自行查看。\n"
@@ -10474,6 +10482,50 @@ class AgentLoopV2:
                     (datetime.now(UTC) - iter_start).total_seconds() * 1000
                 )
                 iterations.append(iteration)
+
+                # 2026-12-17:此前已有成功工具成果时，后续模型调用重试耗尽/异常
+                # 不能把整轮判成空失败；用最后一条成功工具回执收口为 completed，
+                # 不重跑任何工具(避免重复副作用)，无成功动作才按 ERROR 返回。
+                _successful_prior = [
+                    tr
+                    for _it in iterations
+                    for tr in (getattr(_it, "tool_results", None) or [])
+                    if self._tool_result_succeeded(tr)
+                ]
+                if _successful_prior:
+                    _ok_names = list(
+                        dict.fromkeys(
+                            str(tr.name or "").strip()
+                            for tr in _successful_prior
+                            if str(tr.name or "").strip()
+                        )
+                    )
+                    _last_ok = _successful_prior[-1]
+                    _receipt_raw = _last_ok.result
+                    if isinstance(_receipt_raw, (dict, list)):
+                        _receipt_text = json.dumps(_receipt_raw, ensure_ascii=False)
+                    else:
+                        _receipt_text = str(_receipt_raw or "")
+                    _fallback_response = (
+                        f"已完成工具调用：{'、'.join(_ok_names)[:300]}\n"
+                        "（末轮模型总结不可用，以下为工具执行回执）\n\n"
+                        f"{_receipt_text[:1200]}"
+                    ).strip()
+                    return AgentLoopResult(
+                        compaction_events=self._compaction_events,
+                        success=True,
+                        final_response=_fallback_response,
+                        iterations=iterations,
+                        total_duration_ms=(
+                            (datetime.now(UTC) - start_time).total_seconds() * 1000
+                        ),
+                        total_tokens_used=total_tokens,
+                        stop_reason=TurnStopReason.COMPLETED,
+                        error=None,
+                        output_continuations_used=output_continuations_used,
+                        subagent_dispatches=self._subagent_dispatches,
+                        tools_prefix_fingerprint=self._tools_prefix_fingerprint,
+                    )
 
                 # Wave 9:异常时保存 checkpoint(status=failed),便于后续 resume
                 # L5-1:metadata 带 error_type,供元学习失败聚类(2026-08-12 立)

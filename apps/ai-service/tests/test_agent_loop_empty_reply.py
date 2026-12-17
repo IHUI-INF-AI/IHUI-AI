@@ -151,6 +151,37 @@ async def test_empty_reply_recovery_bounded() -> None:
     assert calls["n"] == 4
 
 
+async def test_llm_exception_after_tool_success_uses_receipt() -> None:
+    """工具已成功后模型调用持续异常，用成功工具回执收口为完成，不判空失败。"""
+    calls = {"n": 0}
+
+    async def mock_llm(messages, tools, tool_choice=None):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return {
+                "content": "我来查一下",
+                "tool_calls": [
+                    {"id": "c1", "name": "get_weather", "args": {"city": "长春"}}
+                ],
+            }
+        raise TimeoutError("LLM 网关超时")
+
+    loop = AgentLoopV2(
+        mock_llm,
+        [_weather_tool()],
+        max_iterations=5,
+        llm_retry_max=0,
+        llm_retry_backoff=0.01,
+    )
+    result = await loop.run(_messages())
+
+    assert result.success is True
+    assert result.stop_reason == "completed"
+    assert "get_weather" in result.final_response
+    assert "晴" in result.final_response
+    assert calls["n"] == 2
+
+
 async def test_force_final_answer_on_last_iteration() -> None:
     """预算最后一轮已有工具结果:必须撤掉工具,只许文本收尾。"""
     seen_tools: list[list] = []
