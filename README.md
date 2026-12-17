@@ -90,6 +90,7 @@ RN font-size floor is enforced by [`scripts/check-rn-type-floor.mjs`](./scripts/
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-17**
+- 📚 文档:同步多语 README (f58f0f9f44a5)
 - 🐞 修复:收口百分比裁剪/无障碍/字体面门禁(第六批) (b627b14b6494)
 - 🐞 修复:收口皮肤豁免/通道基线/门禁夹具(第五批) (09d7f5368798)
 - 🔧 工程/其他:重封 guardian-runner 与 agents-ironlaw (27f629411c70)
