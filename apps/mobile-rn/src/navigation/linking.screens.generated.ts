@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=8083805198717618c8b6bd123bc1b5de8fcfe912fec5f2f06a2e7cf9a417dbaa navigator=2838a7a315423d224680ea33bf306f55482b6c86197314763f3b94207e0efe93 overrides=64cd15297952a212bde00e4558ee2f1b300b7634e5baf553c8b0e86e275e59a0
+// inputSha256: contract=1c2d55e2a31c5c5aebcb7fc5f321893ff54dc032384f9e0f96f4df368bfde683 navigator=2838a7a315423d224680ea33bf306f55482b6c86197314763f3b94207e0efe93 overrides=64cd15297952a212bde00e4558ee2f1b300b7634e5baf553c8b0e86e275e59a0
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -73,7 +73,6 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
       'admin/demand-audit/:id',
       'admin/demand-square',
       'admin/demand-square/:id',
-      'admin/deploy-diagnosis',
       'admin/developer',
       'admin/developer-link',
       'admin/dict',
@@ -142,7 +141,6 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
       'admin/edu/teacher/review',
       'admin/edu/user-platform',
       'admin/edu/zhs-identity',
-      'admin/error-dashboard',
       'admin/events',
       'admin/exam-marking',
       'admin/exchange-rates',
@@ -156,7 +154,6 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
       'admin/gen-ui/preview',
       'admin/gen/:specId',
       'admin/github-app',
-      'admin/gray-release',
       'admin/help',
       'admin/home-schema',
       'admin/hr-approval',
@@ -190,7 +187,6 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
       'admin/menu-permission',
       'admin/message-overview',
       'admin/meta-learner',
-      'admin/mobile-adapter',
       'admin/model-pricing',
       'admin/model-pricing-console',
       'admin/monetization',
@@ -213,7 +209,6 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
       'admin/oss',
       'admin/oss-config',
       'admin/oss/files',
-      'admin/performance-dashboard',
       'admin/permissions',
       'admin/plugins-stats',
       'admin/point',
