@@ -2057,7 +2057,21 @@
     "previewFailed": "预览失败",
     "loading": "加载中",
     "loadFailed": "加载失败",
-    "navEntry": "产物"
+    "loadMore": "加载更多",
+    "navEntry": "产物",
+    "loginRequired": "需要登录",
+    "colName": "名称",
+    "colKind": "类型",
+    "colVersion": "版本",
+    "colCreated": "创建时间",
+    "colSession": "会话",
+    "colActions": "操作",
+    "kindHtmlReport": "网页报告",
+    "kindSlides": "幻灯片",
+    "kindSheet": "电子表格",
+    "kindDoc": "文档",
+    "kindVideoRef": "视频引用",
+    "kindUnknown": "未知类型"
   },
   "distribution": {
     "plan": {
@@ -6424,7 +6438,16 @@
     "teacher": "教师",
     "time": "时段",
     "classroom": "教室",
-    "title2": "校园课表"
+    "title2": "校园课表",
+    "weekday": {
+      "mon": "周一",
+      "tue": "周二",
+      "wed": "周三",
+      "thu": "周四",
+      "fri": "周五",
+      "sat": "周六",
+      "sun": "周日"
+    }
   },
   "eduChildAttendance": {
     "title": "孩子考勤",

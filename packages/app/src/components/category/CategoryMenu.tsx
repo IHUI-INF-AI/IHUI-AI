@@ -557,10 +557,10 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.field,
       backgroundColor: tk.surface.card,
     },
-    chipActive: { backgroundColor: tk.stroke.selected, borderColor: tk.stroke.selected },
+    chipActive: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
     chipActivePressed: {
       backgroundColor: tk.brand.cta,
-      borderColor: tk.stroke.selected,
+      borderColor: tk.brand.cta,
       opacity: 0.6,
     },
     chipPressed: { backgroundColor: tk.surface.muted },

@@ -134,12 +134,12 @@ describe('DeveloperScreen 渲染的是共享层那一份', () => {
   it('开发者信息卡逐行上屏(名称/简介/状态/账号/密钥插值/网址/到期时间)', async () => {
     renderScreen()
     for (const key of [
-      'developerInfo.title',
-      'developerInfo.nameLabel',
+      'developer.settings.infoTitle',
+      'developer.settings.infoName',
       'developerInfo.descLabel',
       'developerInfo.statusLabel',
       'developerInfo.accountLabel',
-      'developerInfo.apiKeyLabel',
+      'developerHomePage.statApiKeys',
       'developerInfo.urlLabel',
       'developerInfo.expiryLabel',
     ]) {
@@ -210,7 +210,7 @@ describe('DeveloperScreen 渲染的是共享层那一份', () => {
     state.devInfo = NO_SUBSCRIPTION
     renderScreen()
     await waitFor(() => expect(screen.queryByText(val('devSpace.faqHeading'))).not.toBeNull())
-    expect(screen.queryByText(val('developerInfo.title'))).toBeNull()
+    expect(screen.queryByText(val('developer.settings.infoTitle'))).toBeNull()
     fireEvent.click(screen.getByText(val('developer.becomeDeveloper')))
     expect(nav.navigate).toHaveBeenCalledWith('DevEnterCover')
   })

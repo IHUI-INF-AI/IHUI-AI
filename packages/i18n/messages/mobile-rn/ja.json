@@ -2057,7 +2057,21 @@
     "previewFailed": "プレビューに失敗しました",
     "loading": "読み込み中",
     "loadFailed": "読み込みに失敗しました",
-    "navEntry": "成果物"
+    "loadMore": "もっと表示",
+    "navEntry": "成果物",
+    "loginRequired": "ログインが必要です",
+    "colName": "名前",
+    "colKind": "種別",
+    "colVersion": "バージョン",
+    "colCreated": "作成日時",
+    "colSession": "セッション",
+    "colActions": "操作",
+    "kindHtmlReport": "HTMLレポート",
+    "kindSlides": "スライド",
+    "kindSheet": "スプレッドシート",
+    "kindDoc": "ドキュメント",
+    "kindVideoRef": "動画参照",
+    "kindUnknown": "不明な種類"
   },
   "distribution": {
     "plan": {
@@ -6424,7 +6438,16 @@
     "teacher": "担当",
     "time": "時間",
     "classroom": "教室",
-    "title2": "学校の時間割"
+    "title2": "学校の時間割",
+    "weekday": {
+      "mon": "月",
+      "tue": "火",
+      "wed": "水",
+      "thu": "木",
+      "fri": "金",
+      "sat": "土",
+      "sun": "日"
+    }
   },
   "eduChildAttendance": {
     "title": "子どもの出席",

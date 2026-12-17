@@ -2057,7 +2057,21 @@
     "previewFailed": "Preview failed",
     "loading": "Loading",
     "loadFailed": "Failed to load",
-    "navEntry": "Artifacts"
+    "loadMore": "Load More",
+    "navEntry": "Artifacts",
+    "loginRequired": "Login required",
+    "colName": "Name",
+    "colKind": "Type",
+    "colVersion": "Version",
+    "colCreated": "Created",
+    "colSession": "Session",
+    "colActions": "Actions",
+    "kindHtmlReport": "HTML report",
+    "kindSlides": "Slides",
+    "kindSheet": "Spreadsheet",
+    "kindDoc": "Document",
+    "kindVideoRef": "Video reference",
+    "kindUnknown": "Unknown type"
   },
   "distribution": {
     "plan": {
@@ -6424,7 +6438,16 @@
     "teacher": "Teacher",
     "time": "Time",
     "classroom": "Room",
-    "title2": "Class Schedule"
+    "title2": "Class Schedule",
+    "weekday": {
+      "mon": "Mon",
+      "tue": "Tue",
+      "wed": "Wed",
+      "thu": "Thu",
+      "fri": "Fri",
+      "sat": "Sat",
+      "sun": "Sun"
+    }
   },
   "eduChildAttendance": {
     "title": "Child's Attendance",

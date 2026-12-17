@@ -90,7 +90,7 @@ describe('产物中心页（共享屏承载）', () => {
 
     const rowHtml = await screen.findByTestId('artifact-row-art-html-1')
     expect(rowHtml.textContent).toContain('市场分析报告')
-    expect(rowHtml.textContent).toContain('artifacts.kind_html_report')
+    expect(rowHtml.textContent).toContain('artifacts.kindHtmlReport')
     expect(rowHtml.textContent).toContain('v2')
     expect(rowHtml.textContent).toContain('artifacts.minutesAgo')
 
@@ -100,7 +100,7 @@ describe('产物中心页（共享屏承载）', () => {
     fireEvent.click(screen.getByTestId('session-link-art-html-1'))
     expect(router.push).toHaveBeenCalledWith('/chat?conversationId=conv-9')
 
-    expect(screen.getByTestId('artifact-row-art-sheet-1').textContent).toContain('artifacts.kind_sheet')
+    expect(screen.getByTestId('artifact-row-art-sheet-1').textContent).toContain('artifacts.kindSheet')
     expect(screen.getByTestId('artifact-row-art-video-1').textContent).toContain('artifacts.daysAgo')
   })
 
@@ -142,7 +142,7 @@ describe('产物中心页（共享屏承载）', () => {
   it('列表加载失败：显示 loadFailed 且不出行', async () => {
     api.fetchApi.mockResolvedValue({ success: false, error: '', status: 500 })
     render(<ArtifactsPage />)
-    expect(await screen.findByText('加载失败')).toBeTruthy()
+    expect(await screen.findByText('artifacts.loadFailed')).toBeTruthy()
     expect(screen.queryByTestId('artifact-row-art-html-1')).toBeNull()
   })
 

@@ -2057,7 +2057,21 @@
     "previewFailed": "預覽失敗",
     "loading": "載入中",
     "loadFailed": "載入失敗",
-    "navEntry": "產物"
+    "loadMore": "載入更多",
+    "navEntry": "產物",
+    "loginRequired": "需要登入",
+    "colName": "名稱",
+    "colKind": "類型",
+    "colVersion": "版本",
+    "colCreated": "建立時間",
+    "colSession": "工作階段",
+    "colActions": "操作",
+    "kindHtmlReport": "網頁報告",
+    "kindSlides": "簡報",
+    "kindSheet": "試算表",
+    "kindDoc": "文件",
+    "kindVideoRef": "影片引用",
+    "kindUnknown": "未知類型"
   },
   "distribution": {
     "plan": {
@@ -6424,7 +6438,16 @@
     "teacher": "教師",
     "time": "時段",
     "classroom": "教室",
-    "title2": "校園課表"
+    "title2": "校園課表",
+    "weekday": {
+      "mon": "週一",
+      "tue": "週二",
+      "wed": "週三",
+      "thu": "週四",
+      "fri": "週五",
+      "sat": "週六",
+      "sun": "週日"
+    }
   },
   "eduChildAttendance": {
     "title": "孩子考勤",

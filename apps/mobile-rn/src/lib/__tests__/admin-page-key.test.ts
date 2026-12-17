@@ -38,7 +38,6 @@ describe('管理台深页键归一化', () => {
     expect(resolveAdminPageKey('saas/acme')).toBe('saas/[slug]')
     expect(resolveAdminPageKey('/admin/saas/acme/backups')).toBe('saas/[slug]/backups')
     expect(resolveAdminPageKey('gen/demo-spec')).toBe('gen/[specId]')
-    expect(resolveAdminPageKey('edu/exam/questions/single')).toBe('edu/exam/questions/[type]')
   })
 
   it('普通深页原样命中', () => {

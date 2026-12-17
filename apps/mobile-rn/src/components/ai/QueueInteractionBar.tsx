@@ -380,7 +380,7 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing.xs,
     paddingHorizontal: rnSpacing['xs-loose'],
     borderRadius: rnRadiusFor.control,
-    borderWidth: STROKE_WIDTH.hairline,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.default,
     backgroundColor: tokens.surface.inputBg,
   },

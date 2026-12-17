@@ -2057,7 +2057,21 @@
     "previewFailed": "미리보기 실패",
     "loading": "불러오는 중",
     "loadFailed": "불러오기 실패",
-    "navEntry": "산출물"
+    "loadMore": "더 보기",
+    "navEntry": "산출물",
+    "loginRequired": "로그인 필요",
+    "colName": "이름",
+    "colKind": "유형",
+    "colVersion": "버전",
+    "colCreated": "생성일",
+    "colSession": "세션",
+    "colActions": "동작",
+    "kindHtmlReport": "HTML 보고서",
+    "kindSlides": "슬라이드",
+    "kindSheet": "스프레드시트",
+    "kindDoc": "문서",
+    "kindVideoRef": "동영상 참조",
+    "kindUnknown": "알 수 없는 유형"
   },
   "distribution": {
     "plan": {
@@ -6424,7 +6438,16 @@
     "teacher": "담당",
     "time": "시간",
     "classroom": "교실",
-    "title2": "학교 시간표"
+    "title2": "학교 시간표",
+    "weekday": {
+      "mon": "월",
+      "tue": "화",
+      "wed": "수",
+      "thu": "목",
+      "fri": "금",
+      "sat": "토",
+      "sun": "일"
+    }
   },
   "eduChildAttendance": {
     "title": "자녀 출석",

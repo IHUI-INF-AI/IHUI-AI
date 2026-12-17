@@ -61,6 +61,7 @@ vi.mock('../src/context/AuthContext', () => ({
 
 vi.mock('../src/lib/config', () => ({
   API_BASE_URL: 'http://localhost:8801',
+  DIRECT_API_BASE_URL: 'http://localhost:8801',
 }))
 
 /**

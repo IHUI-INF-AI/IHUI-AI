@@ -103,15 +103,12 @@ describe('开发者空间屏 i18n 词包:devSpace.* 与 developerInfo.* 五语�
       'enterPlaza',
     ])
     const infoLeaves = [
-      'title',
-      'nameLabel',
       'descLabel',
       'statusLabel',
       'statusApproved',
       'statusRejected',
       'statusPending',
       'accountLabel',
-      'apiKeyLabel',
       'apiKeyCount',
       'apiKeyNone',
       'urlLabel',

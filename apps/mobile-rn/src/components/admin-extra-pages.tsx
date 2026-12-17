@@ -18,7 +18,6 @@ import {
   AdminClassMembers,
   AdminCourseChapters,
   AdminCoursePay,
-  AdminExamQuestions,
   AdminStudentDetail,
   AdminTeacherDetail,
 } from './AdminEducationPages'
@@ -48,7 +47,6 @@ const EXTRA_ADMIN_PAGE_KEYS = [
   'edu/class/members',
   'edu/course/chapters',
   'edu/course/pay',
-  'edu/exam/questions/[type]',
   'edu/student/detail',
   'edu/teacher/detail',
   'gen-ui/ai',
@@ -169,8 +167,6 @@ export function AdminExtraPage({
       return <AdminCourseChapters {...props} />
     case 'edu/course/pay':
       return <AdminCoursePay {...props} />
-    case 'edu/exam/questions/[type]':
-      return <AdminExamQuestions {...props} />
     case 'edu/student/detail':
       return <AdminStudentDetail {...props} />
     case 'edu/teacher/detail':
