@@ -31,7 +31,7 @@ import type { BackgroundAgent } from './types'
  * 票面硬约束:不新建 SSE 帧族、不做实时推送 —— 刷新一律手动按钮触发。
  */
 
-/** 状态分桶(与 agent-teams 页 FILTER_STATUS_SET 同族口径;pending/paused 归运行中桶) */
+/** 状态分桶(与 /subagents 团队运行回看面板 FILTER_STATUS_SET 同族口径;pending/paused 归运行中桶) */
 const STATUS_BUCKETS = [
   { key: 'running', labelKey: 'filter.running', statuses: ['pending', 'running', 'paused'] },
   { key: 'completed', labelKey: 'filter.completed', statuses: ['completed'] },

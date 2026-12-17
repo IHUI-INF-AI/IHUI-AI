@@ -32,7 +32,7 @@ interface FamilyItem {
   /**
    * 额外的「当前页」判定前缀(仅影响高亮,不影响跳转)。
    * 站内消息是 /messages/:type 动态路由,导航项指向 /messages/notice,
-   * 但 /messages/private-letter 也必须把「站内消息」点亮,否则用户不知道自己在哪里。
+   * 其余动态子页(如 /messages/comment)也必须把「站内消息」点亮,否则用户不知道自己在哪里。
    */
   activePrefix?: string
 }

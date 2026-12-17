@@ -185,6 +185,8 @@ const legacyExactPaths = [
   '/memory-manager',
   '/knowledge',
   '/agent-teams',
+  '/messages/private-letter',
+  '/admin/edu/exam/questions/:type',
 ] as const
 
 const legacyRedirectShellPaths = [

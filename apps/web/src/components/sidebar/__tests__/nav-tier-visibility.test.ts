@@ -57,7 +57,7 @@ describe('侧边栏简洁模式:可见项计量', () => {
     expect(simplified).toBe(13)
   })
 
-  it('AI 域清单四档全隐藏后收掉 31 项(收敛没让档位判据失效)', () => {
+  it('AI 域清单四档全隐藏后收掉 29 项(收敛没让档位判据失效)', () => {
     // 31 = 中转站后台 5(/models 的 relayOps 子项:channels/trajectory/prompts/eval + available-channels;
     //        2026-12-07 十二个假数据页 308 到真实现后,原本 14 枚 relayOps 子项只剩这 5 枚)
     //      + 高级 AI 工具 16(15 子项 + 父项 /memory,含 2026-12-03 新增 /forge)
@@ -70,13 +70,16 @@ describe('侧边栏简洁模式:可见项计量', () => {
     //      〔2026-11-08〕随 `/sag2`(SAG2 词法多跳检索工作台,c20e4a5797)入本域 +1。
     //      〔2026-11-28〕`/master` 不再作为侧栏导航项:总管入口移到顶部快捷区,故本域 -1。
     //      〔2026-12-07〕假数据页下线 -12(54 → 44)。
-    //      〔2026-12-17〕零入口孤儿页补登记 11 条(均未标档,不增加收掉数)→ 44+11=55。
+    //      〔2026-12-17〕零入口孤儿页补登记 11 条(均未标档,不增加收掉数)→ 44+11=55;
+    //      同日 /agent-teams 并入 /subagents(-1 档位项)→ 54;
+    //      同期 /context-compaction 并入上下文压缩页(-1 档位项)、/agent-teams 并入子智能体页,
+    //      四档全隐藏实际收掉 31-2=29 项,剩下 25 项可见。
     const all = itemsForNormalUser(AI_HUB_ITEMS)
     const full = flattenNavItems(all).length
     const simplified = flattenNavItems(filterNavItemsByTier(all, ALL_NAV_TIERS)).length
-    expect(full).toBe(55)
-    expect(full - simplified).toBe(31)
-    expect(simplified).toBe(24)
+    expect(full).toBe(54)
+    expect(full - simplified).toBe(29)
+    expect(simplified).toBe(25)
   })
 
   it('个人域清单不受档位影响(全是用户自己的东西,一个都没标档)', () => {
