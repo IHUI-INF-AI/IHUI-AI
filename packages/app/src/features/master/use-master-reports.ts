@@ -10,8 +10,8 @@
  * 统计/分组判据仍走 `@ihui/shared` 的 `buildReportDigest`，本 hook 只管轮询与写入。
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { usePaginatedList, type Fetcher } from '@ihui/shared/hooks/use-paginated-list'
 import {
-  REPORT_MAX_LIMIT,
   REPORT_PAGE_SIZE,
   nextReportLimit,
   reportBatchFollowupSummary,
@@ -81,28 +81,27 @@ export function useMasterReports({
   enabled = true,
   pollMs = 60_000,
 }: UseMasterReportsOptions): MasterReportsState {
-  const [items, setItems] = useState<MasterReportItem[]>([])
   const [total, setTotal] = useState(0)
   const [unread, setUnread] = useState(0)
   const [execution, setExecution] = useState<MasterReportExecutionBudget | null>(null)
   const [executing, setExecuting] = useState<MasterReportExecuting[]>([])
   const [suggesting, setSuggesting] = useState<MasterReportSuggesting[]>([])
-  const [loading, setLoading] = useState(true)
-  const [refreshing, setRefreshing] = useState(false)
   const [marking, setMarking] = useState(false)
   const [executingId, setExecutingId] = useState<string | null>(null)
   const [followupId, setFollowupId] = useState<string | null>(null)
   const [batchExecuting, setBatchExecuting] = useState(false)
   const [batchFollowupExecuting, setBatchFollowupExecuting] = useState(false)
   const [reportLimit, setReportLimit] = useState(REPORT_PAGE_SIZE)
-  const [loadingMore, setLoadingMore] = useState(false)
-  const [errorText, setErrorText] = useState('')
+  const [actionError, setActionError] = useState('')
   const reportLimitRef = useRef(REPORT_PAGE_SIZE)
   const aliveRef = useRef(true)
   const enabledRef = useRef(enabled)
   enabledRef.current = enabled
   const requestRef = useRef(request)
   requestRef.current = request
+  /** 分页钩子挂载时会自动取第一页:若那一发已经带着真实 request 跑过,本组 effect 不再重复取一次。 */
+  const mountFetchPendingRef = useRef(true)
+  const mountAutoFetchedRef = useRef(false)
 
   useEffect(() => {
     aliveRef.current = true
@@ -111,78 +110,71 @@ export function useMasterReports({
     }
   }, [])
 
-  const load = useCallback(async (showRefreshing = false) => {
+  // 值班汇报按「limit 递增」翻更早的条数(50 → 100 → 200 → 300),翻页状态机统一交给共享
+  // usePaginatedList;本 fetcher 只负责把 page 换算成 limit 并回传累计列表,append 由钩子按 id 去重。
+  const fetchReports = useCallback<Fetcher<MasterReportItem>>(async ({ page }) => {
+    const isMountAutoFetch = mountFetchPendingRef.current
+    mountFetchPendingRef.current = false
     const req = requestRef.current
-    if (!req) {
-      if (aliveRef.current) setLoading(false)
-      return
+    if (!req || !enabledRef.current) return { success: true, data: [] }
+    if (isMountAutoFetch) mountAutoFetchedRef.current = true
+    if (page > 1) {
+      const next = nextReportLimit(reportLimitRef.current)
+      if (next > reportLimitRef.current) {
+        reportLimitRef.current = next
+        if (aliveRef.current) setReportLimit(next)
+      }
     }
-    if (showRefreshing && aliveRef.current) setRefreshing(true)
     try {
       const res = await req<MasterReportsPayload>(
         `/api/master/chat/reports?limit=${reportLimitRef.current}`,
       )
-      if (!aliveRef.current) return
       if (!res.success || !res.data) {
-        setErrorText(res.message || '值班汇报暂时读不出来')
-        return
+        return { success: false, error: res.message || '值班汇报暂时读不出来' }
       }
       const payload = res.data
-      setItems(Array.isArray(payload.items) ? payload.items : [])
-      setTotal(Number.isFinite(payload.total) ? payload.total : 0)
-      setUnread(Number.isFinite(payload.unread) ? Math.max(0, payload.unread) : 0)
-      setExecution(payload.execution ?? null)
-      setExecuting(Array.isArray(payload.executing) ? payload.executing : [])
-      setSuggesting(Array.isArray(payload.suggesting) ? payload.suggesting : [])
-      setErrorText('')
-    } catch (err) {
       if (aliveRef.current) {
-        setErrorText(err instanceof Error && err.message ? err.message : '值班汇报暂时读不出来')
+        setTotal(Number.isFinite(payload.total) ? payload.total : 0)
+        setUnread(Number.isFinite(payload.unread) ? Math.max(0, payload.unread) : 0)
+        setExecution(payload.execution ?? null)
+        setExecuting(Array.isArray(payload.executing) ? payload.executing : [])
+        setSuggesting(Array.isArray(payload.suggesting) ? payload.suggesting : [])
+        setActionError('')
       }
-    } finally {
-      if (aliveRef.current) {
-        setLoading(false)
-        setRefreshing(false)
+      return { success: true, data: Array.isArray(payload.items) ? payload.items : [] }
+    } catch (err) {
+      return {
+        success: false,
+        error: err instanceof Error && err.message ? err.message : '值班汇报暂时读不出来',
       }
     }
   }, [])
 
+  const paged = usePaginatedList<MasterReportItem>(fetchReports, REPORT_PAGE_SIZE, {
+    dedupeBy: (item) => item.id,
+    hasMore: ({ items }) => reportHasMore(items.length, total, reportLimit),
+  })
+  const { items, loading, refreshing, loadingMore, error, refresh, loadMore } = paged
+
   useEffect(() => {
     if (!request || !enabled) return
-    setLoading(true)
-    void load()
-    const timer = setInterval(() => void load(), pollMs)
+    if (mountAutoFetchedRef.current) mountAutoFetchedRef.current = false
+    else refresh()
+    const timer = setInterval(refresh, pollMs)
     return () => clearInterval(timer)
-  }, [enabled, load, pollMs, request])
+  }, [enabled, pollMs, refresh, request])
 
   const hasExecuting = executing.length > 0
   const hasSuggesting = suggesting.length > 0
   // 有总管正在执行或支招时加密轮询，让「执行中/支招中 → 结果」尽快出现在界面上。
   useEffect(() => {
     if (!request || !enabled || (!hasExecuting && !hasSuggesting)) return
-    const timer = setInterval(() => void load(), Math.min(pollMs, 5_000))
+    const timer = setInterval(refresh, Math.min(pollMs, 5_000))
     return () => clearInterval(timer)
-  }, [enabled, hasExecuting, hasSuggesting, load, pollMs, request])
-
-  const refresh = useCallback(() => {
-    void load(true)
-  }, [load])
-
-  const loadMore = useCallback(() => {
-    if (loadingMore || reportLimitRef.current >= REPORT_MAX_LIMIT) return
-    const next = nextReportLimit(reportLimitRef.current)
-    if (next <= reportLimitRef.current) return
-    reportLimitRef.current = next
-    if (aliveRef.current) {
-      setReportLimit(next)
-      setLoadingMore(true)
-    }
-    void load(false).finally(() => {
-      if (aliveRef.current) setLoadingMore(false)
-    })
-  }, [load, loadingMore])
+  }, [enabled, hasExecuting, hasSuggesting, pollMs, refresh, request])
 
   const hasMore = reportHasMore(items.length, total, reportLimit)
+  const errorText = error || actionError
 
   const markAllRead = useCallback(async () => {
     const req = requestRef.current
@@ -193,21 +185,23 @@ export function useMasterReports({
         method: 'POST',
       })
       if (!res.success) {
-        if (aliveRef.current) setErrorText(res.message || '没标成已读，稍后再试一次')
+        if (aliveRef.current) setActionError(res.message || '没标成已读，稍后再试一次')
         return false
       }
       if (aliveRef.current) setUnread(0)
-      await load()
+      refresh()
       return true
     } catch (err) {
       if (aliveRef.current) {
-        setErrorText(err instanceof Error && err.message ? err.message : '没标成已读，稍后再试一次')
+        setActionError(
+          err instanceof Error && err.message ? err.message : '没标成已读，稍后再试一次',
+        )
       }
       return false
     } finally {
       if (aliveRef.current) setMarking(false)
     }
-  }, [load, marking])
+  }, [marking, refresh])
 
   const executeReport = useCallback(
     async (reportId: string): Promise<MasterReportExecuteResult> => {
@@ -226,7 +220,7 @@ export function useMasterReports({
         if (!res.success) {
           return { ok: false, message: res.message || '没交给总管执行，稍后再试一次' }
         }
-        await load()
+        refresh()
         const remaining = Number.isFinite(Number(res.data?.remaining))
           ? Math.max(0, Number(res.data?.remaining))
           : 0
@@ -247,7 +241,7 @@ export function useMasterReports({
         if (aliveRef.current) setExecutingId(null)
       }
     },
-    [executingId, load],
+    [executingId, refresh],
   )
 
   const executeReports = useCallback(
@@ -277,7 +271,7 @@ export function useMasterReports({
             result: null,
           }
         }
-        await load()
+        refresh()
         return {
           ok: true,
           message: reportBatchResultSummary(res.data),
@@ -294,7 +288,7 @@ export function useMasterReports({
         if (aliveRef.current) setBatchExecuting(false)
       }
     },
-    [batchExecuting, load],
+    [batchExecuting, refresh],
   )
 
   const requestFollowups = useCallback(
@@ -324,7 +318,7 @@ export function useMasterReports({
             result: null,
           }
         }
-        await load()
+        refresh()
         return {
           ok: true,
           message: reportBatchFollowupSummary(res.data),
@@ -341,7 +335,7 @@ export function useMasterReports({
         if (aliveRef.current) setBatchFollowupExecuting(false)
       }
     },
-    [batchFollowupExecuting, load],
+    [batchFollowupExecuting, refresh],
   )
 
   const requestFollowup = useCallback(
@@ -361,7 +355,7 @@ export function useMasterReports({
         if (!res.success) {
           return { ok: false, message: res.message || '没请到总管支招，稍后再试一次' }
         }
-        await load()
+        refresh()
         if (res.data?.queued === false && res.data?.reason === 'running') {
           return { ok: true, message: '总管正在为这条汇报支招，稍等片刻看新的值班汇报' }
         }
@@ -379,7 +373,7 @@ export function useMasterReports({
         if (aliveRef.current) setFollowupId(null)
       }
     },
-    [followupId, load],
+    [followupId, refresh],
   )
 
   return {

@@ -167,16 +167,19 @@ export function SettingsScreen({
       <ScrollView style={styles.bodyScroll} contentContainerStyle={styles.body}>
         {user && onEditProfile ? (
           <PressableCard
+            accessibilityRole="button"
             style={styles.userCard}
             onPress={onEditProfile}
             colorScheme={colorScheme}
           >
             <Avatar
+              imageTestID="settings-avatar-image"
+              fallbackTestID="settings-avatar-fallback"
               size={48}
               name={user.nickname}
               source={user.avatar ? { uri: user.avatar } : undefined}
-              imageTestID="settings-avatar-image"
-              fallbackTestID="settings-avatar-fallback"
+              textColor={tk.text.primary}
+              accessibilityLabel={user.nickname || t('profile.nickname')}
             />
             <View style={styles.userMeta}>
               <Text style={styles.nickname}>{user.nickname || t('profile.nickname')}</Text>

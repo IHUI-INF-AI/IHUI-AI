@@ -14,12 +14,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import type { RouteProp } from '@react-navigation/native'
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { PageShell, getTokens } from '@ihui/rn-app'
-import { Button } from '@ihui/ui-native'
+import { Button, Loading } from '@ihui/ui-native'
 import { shareContent } from '@ihui/ui-native/share'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
+import { FONT_WEIGHTS, STROKE_WIDTH, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -47,8 +48,7 @@ function formatMessageTime(value?: string): string {
   if (!value) return ''
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return ''
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+  return formatDateByTemplate(date, 'YYYY-MM-DD HH:mm')
 }
 
 export function ChatShareScreen() {
@@ -108,7 +108,7 @@ export function ChatShareScreen() {
     >
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={tk.text.secondary} />
+          <Loading size={20} color={tk.text.secondary} />
           <Text style={styles.muted}>{t('common.loading')}</Text>
         </View>
       ) : error ? (
@@ -169,7 +169,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     card: {
       backgroundColor: tk.surface.card,
       borderColor: tk.stroke.default,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderRadius: rnRadius.md,
       padding: rnSpacing.md,
       gap: rnSpacing.xs,
@@ -185,9 +185,17 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       padding: rnSpacing.xs,
       fontSize: rnType.caption.size,
     },
-    messageText: { color: tk.text.primary, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight },
+    messageText: {
+      color: tk.text.primary,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+    },
     muted: { color: tk.text.secondary, fontSize: rnType.caption.size },
     errorText: { color: tk.text.primary, fontSize: rnType.body.size, textAlign: 'center' },
-    buttonText: { color: tk.text.primary, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.medium },
+    buttonText: {
+      color: tk.text.primary,
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.medium,
+    },
   })
 }
