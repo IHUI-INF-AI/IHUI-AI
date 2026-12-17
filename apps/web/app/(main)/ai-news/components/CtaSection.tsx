@@ -15,7 +15,7 @@ export function CtaSection() {
   return (
     <section
       aria-label={t('cta.label')}
-      className="overflow-hidden ui-card rounded-lg border border-stroke-default bg-card shadow-elevation-sm"
+      className="overflow-hidden ui-card rounded-lg bg-card shadow-elevation-sm"
     >
       <CardContent className="min-[640px]:p-3 grid grid-cols-1 gap-6 p-3 min-[768px]:grid-cols-2">
         <div className="space-y-2">

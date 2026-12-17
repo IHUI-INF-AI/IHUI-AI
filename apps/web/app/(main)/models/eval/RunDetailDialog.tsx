@@ -8,7 +8,14 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { BarChart3, Clock, Loader2 } from 'lucide-react'
 
-import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@ihui/ui-react'
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
@@ -66,7 +73,7 @@ export function RunDetailDialog({ run, onClose }: RunDetailDialogProps) {
         ) : detail ? (
           <div className="space-y-4">
             {/* summary */}
-            <div className="rounded-lg border border-stroke-subtle bg-muted/30 p-3">
+            <div className="rounded-lg bg-muted/30 p-3">
               <h4 className="mb-2 text-label font-medium text-muted-foreground">
                 {t('eval.runs.detail.summary')}
               </h4>
@@ -119,7 +126,7 @@ export function RunDetailDialog({ run, onClose }: RunDetailDialogProps) {
                   </p>
                 ) : (
                   (detail.results ?? []).map((result: EvalRunResult, i: number) => (
-                    <div key={i} className="rounded-lg border border-stroke-subtle p-3 text-label">
+                    <div key={i} className="rounded-lg p-3 text-label">
                       <div className="mb-1.5 flex items-center justify-between">
                         <span className="font-medium text-muted-foreground">
                           {t('eval.runs.detail.item', { index: i + 1 })}

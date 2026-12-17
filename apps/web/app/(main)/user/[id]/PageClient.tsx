@@ -166,7 +166,7 @@ export default function PublicUserProfilePage() {
         {statsItems.map((item) => (
           <div
             key={item.label}
-            className="flex flex-col items-center justify-center rounded-lg border border-stroke-default bg-card px-3 py-3"
+            className="flex flex-col items-center justify-center rounded-lg bg-card px-3 py-3"
           >
             <span className="text-heading font-bold tabular-nums">{item.value}</span>
             <span className="mt-0.5 text-label text-muted-foreground">{item.label}</span>

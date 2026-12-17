@@ -5,14 +5,18 @@
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { badgeBox, cardSurface, cardSurfaceRaised, badgeTextStyle } from '@ihui/ui-native'
+import { badgeBox, cardSurface, badgeTextStyle } from '@ihui/ui-native'
 
 /** 产品对比共享屏样式（对齐 web /compare 与 /compare/ihui-vs-*；颜色全走既有 token）。 */
 export function createCompareStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
     scroll: { padding: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing.md },
-    intro: { fontSize: rnType.label.size, color: tk.text.secondary, lineHeight: rnType.label.size * 1.6 },
+    intro: {
+      fontSize: rnType.label.size,
+      color: tk.text.secondary,
+      lineHeight: rnType.label.size * 1.6,
+    },
     groupTitle: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.bold,
@@ -20,7 +24,7 @@ export function createCompareStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
     },
     card: {
-      ...cardSurfaceRaised(tk, 'subtle'),
+      ...cardSurface(tk),
       overflow: 'hidden',
     },
     itemRow: {
@@ -31,8 +35,17 @@ export function createCompareStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['sm-loose'],
     },
     itemMain: { flex: 1, gap: rnSpacing['2xs'] },
-    itemName: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
-    itemDesc: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    itemName: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
+    itemDesc: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     hero: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing.md },
     badge: {
       ...badgeBox,
@@ -57,16 +70,34 @@ export function createCompareStyles(tk: AppThemeTokens) {
       textAlign: 'center',
       lineHeight: rnType.label.size * 1.6,
     },
-    statRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.md, justifyContent: 'center' },
-    statText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    statRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: rnSpacing.md,
+      justifyContent: 'center',
+    },
+    statText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     statStrong: { color: tk.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold },
     dimCard: {
-      ...cardSurfaceRaised(tk, 'subtle'),
+      ...cardSurface(tk),
       padding: rnSpacing.md,
       gap: rnSpacing.sm,
     },
-    dimName: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
-    dimDetail: { fontSize: rnType.caption.size, color: tk.text.medium, lineHeight: rnType.caption.size * 1.6 },
+    dimName: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
+    dimDetail: {
+      fontSize: rnType.caption.size,
+      color: tk.text.medium,
+      lineHeight: rnType.caption.size * 1.6,
+    },
     vsRow: { flexDirection: 'row', gap: rnSpacing.sm },
     vsCell: {
       flex: 1,
@@ -76,8 +107,17 @@ export function createCompareStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.popover,
       backgroundColor: tk.surface.muted,
     },
-    vsLabel: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
-    vsValue: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
+    vsLabel: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
+    vsValue: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.primary,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     verdictCard: {
       ...cardSurface(tk),
       flexDirection: 'row',
@@ -85,11 +125,34 @@ export function createCompareStyles(tk: AppThemeTokens) {
       padding: rnSpacing.md,
     },
     verdictMain: { flex: 1, gap: rnSpacing.xs },
-    verdictTitle: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
-    verdictText: { fontSize: rnType.label.size, color: tk.text.secondary, lineHeight: rnType.label.size * 1.7 },
-    footnote: { fontSize: rnType.caption.size, color: tk.text.medium, lineHeight: rnType.caption.size * 1.6 },
-    backLink: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['2xs'], alignSelf: 'flex-start' },
-    backText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold },
+    verdictTitle: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
+    verdictText: {
+      fontSize: rnType.label.size,
+      color: tk.text.secondary,
+      lineHeight: rnType.label.size * 1.7,
+    },
+    footnote: {
+      fontSize: rnType.caption.size,
+      color: tk.text.medium,
+      lineHeight: rnType.caption.size * 1.6,
+    },
+    backLink: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing['2xs'],
+      alignSelf: 'flex-start',
+    },
+    backText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.brandAccent.deep,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

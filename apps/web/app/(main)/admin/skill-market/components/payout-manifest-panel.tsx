@@ -171,7 +171,7 @@ export function PayoutManifestPanel({
       {s && (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {cards.map((card) => (
-            <div key={card.label} className="rounded-lg border border-stroke-default bg-card p-4">
+            <div key={card.label} className="rounded-lg bg-card p-4">
               <div className="text-label uppercase text-muted-foreground">{card.label}</div>
               <div className="mt-1 text-title font-semibold tabular-nums">{card.value}</div>
               <div className="mt-1 text-label text-muted-foreground">{card.detail}</div>

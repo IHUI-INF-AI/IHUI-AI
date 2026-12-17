@@ -125,7 +125,7 @@ export function TaskKanban({
   }
   if (error) {
     return (
-      <div className="rounded-md border border-stroke-danger/50 bg-destructive/10 p-3 text-body text-destructive">
+      <div className="rounded-md border border-stroke-danger-soft bg-destructive/10 p-3 text-body text-destructive">
         {error.message}
       </div>
     )
@@ -193,7 +193,7 @@ function TaskKanbanCard({
 
   return (
     <li
-      className="space-y-1.5 rounded-lg border border-stroke-subtle bg-card p-2"
+      className="space-y-1.5 rounded-lg bg-card p-2"
       data-testid={`kanban-card-${task.task_id || task.id}`}
     >
       <div className="flex flex-wrap items-center gap-1.5">

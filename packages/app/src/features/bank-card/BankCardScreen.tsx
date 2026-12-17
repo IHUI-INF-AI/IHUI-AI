@@ -24,14 +24,7 @@ import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import {
-  badgeBox,
-  cardSurfaceRaised,
-  Button,
-  Checkbox,
-  Tappable,
-  Refreshable,
-} from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, Checkbox, Tappable, Refreshable } from '@ihui/ui-native'
 /** 银行卡列表共享屏 — props 注入式跨端组件 */
 export type { BankCardInput, BankCardItem, BankCardScreenProps }
 
@@ -386,7 +379,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.danger.deepText,
     },
     form: {
-      ...cardSurfaceRaised(tk),
+      ...cardSurface(tk),
       marginBottom: rnSpacing.md,
       padding: rnSpacing.md,
       gap: rnSpacing.sm,

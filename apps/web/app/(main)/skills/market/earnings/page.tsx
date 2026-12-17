@@ -108,7 +108,7 @@ export default function SkillEarningsPage() {
   const settlementFlagLabel = (flag: string): string =>
     flag === 'capped_by_withdrawable' ? t('settlementFlagCapped') : t('settlementFlagNegative')
   const settlementCard = (
-    <div className="rounded-lg border border-stroke-default bg-card p-4">
+    <div className="rounded-lg bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <div className="flex h-9 w-9 items-center justify-center rounded-md bg-primary/10 text-primary">
@@ -151,23 +151,23 @@ export default function SkillEarningsPage() {
           {t('loading')}
         </div>
       ) : settlementQuery.error ? (
-        <div className="mt-4 rounded-md border border-stroke-danger/40 bg-destructive/10 px-3 py-2 text-body text-destructive">
+        <div className="mt-4 rounded-md border border-stroke-danger-soft bg-destructive/10 px-3 py-2 text-body text-destructive">
           {(settlementQuery.error as Error).message || t('loadFailed')}
         </div>
       ) : !settlementRow ? (
-        <div className="mt-4 rounded-md border border-stroke-default border-dashed px-3 py-4 text-body text-muted-foreground">
+        <div className="mt-4 rounded-md px-3 py-4 text-body text-muted-foreground">
           {t('settlementNoActivity')}
         </div>
       ) : (
         <>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-            <div className="rounded-md border border-stroke-default bg-muted/30 p-3">
+            <div className="rounded-md bg-muted/30 p-3">
               <div className="text-label text-muted-foreground">{t('earningsNet')}</div>
               <div className="mt-1 text-title font-semibold tabular-nums">
                 {formatPrice(settlementRow.monthAuthorNetCents)}
               </div>
             </div>
-            <div className="rounded-md border border-stroke-default bg-muted/30 p-3">
+            <div className="rounded-md bg-muted/30 p-3">
               <div className="text-label text-muted-foreground">{t('settlementWithdrawn')}</div>
               <div className="mt-1 text-title font-semibold tabular-nums">
                 {formatPrice(settlementRow.monthWithdrawnCents)}
@@ -176,19 +176,19 @@ export default function SkillEarningsPage() {
                 {t('settlementRemaining')} {formatPrice(settlementRow.remainingMonthNetCents)}
               </div>
             </div>
-            <div className="rounded-md border border-stroke-default bg-muted/30 p-3">
+            <div className="rounded-md bg-muted/30 p-3">
               <div className="text-label text-muted-foreground">{tWallet('availableAmount')}</div>
               <div className="mt-1 text-title font-semibold tabular-nums">
                 {formatPrice(settlementRow.withdrawableCents)}
               </div>
             </div>
-            <div className="rounded-md border border-stroke-default bg-primary/5 p-3">
+            <div className="rounded-md bg-primary/5 p-3">
               <div className="text-label text-muted-foreground">{t('settlementSuggested')}</div>
               <div className="mt-1 text-title font-semibold tabular-nums text-primary">
                 {formatPrice(settlementRow.suggestedPayoutCents)}
               </div>
             </div>
-            <div className="rounded-md border border-stroke-default bg-muted/30 p-3">
+            <div className="rounded-md bg-muted/30 p-3">
               <div className="text-label text-muted-foreground">{t('settlementStatus')}</div>
               <div className="mt-1 text-body font-medium">{settlementStatusLabel}</div>
             </div>
@@ -235,17 +235,17 @@ export default function SkillEarningsPage() {
       {!allow ? (
         <AuthGatePrompt message={tGate('loginRequired')} />
       ) : query.isLoading ? (
-        <div className="flex items-center justify-center gap-2 rounded-lg border border-stroke-default py-12 text-body text-muted-foreground">
+        <div className="flex items-center justify-center gap-2 rounded-lg py-12 text-body text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
           {t('loading')}
         </div>
       ) : query.error ? (
-        <div className="rounded-lg border border-stroke-danger/50 bg-destructive/10 p-4 text-body text-destructive">
+        <div className="rounded-lg border border-stroke-danger-soft bg-destructive/10 p-4 text-body text-destructive">
           {(query.error as Error).message || t('loadFailed')}
         </div>
       ) : !data || items.length === 0 ? (
         <>
-          <div className="rounded-lg border border-stroke-default border-dashed p-10 text-center">
+          <div className="rounded-lg p-10 text-center">
             <Receipt className="mx-auto mb-2 h-10 w-10 opacity-30" />
             <p className="text-body font-medium">{t('earningsEmpty')}</p>
             <p className="mt-1 text-label text-muted-foreground">{t('earningsEmptyHint')}</p>
@@ -287,7 +287,7 @@ export default function SkillEarningsPage() {
 
           {settlementCard}
 
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-stroke-default bg-card p-4">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg bg-card p-4">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-md bg-primary/10 text-primary">
                 <Wallet className="h-5 w-5" />
@@ -322,7 +322,7 @@ export default function SkillEarningsPage() {
             </div>
           </div>
 
-          <div className="rounded-lg border border-stroke-default bg-muted/30 px-4 py-3 text-label text-muted-foreground">
+          <div className="rounded-lg bg-muted/30 px-4 py-3 text-label text-muted-foreground">
             {t('earningsNote')}
           </div>
 
@@ -396,7 +396,7 @@ function SummaryCard({
   tone?: 'primary'
 }) {
   return (
-    <div className="rounded-lg border border-stroke-default bg-card p-4">
+    <div className="rounded-lg bg-card p-4">
       <div className="text-label uppercase text-muted-foreground">{label}</div>
       <div
         className={

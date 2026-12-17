@@ -16,7 +16,7 @@ import {
 } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { badgeBox, cardSurfaceRaised, badgeTextStyle } from '@ihui/ui-native'
+import { badgeBox, cardSurface, badgeTextStyle } from '@ihui/ui-native'
 
 export const createTaskStyles = (tk: AppThemeTokens) =>
   StyleSheet.create({
@@ -96,7 +96,7 @@ export const createTaskStyles = (tk: AppThemeTokens) =>
       color: tk.text.secondary,
     },
     hierarchy: {
-      ...cardSurfaceRaised(tk),
+      ...cardSurface(tk),
       gap: rnSpacing.xs,
       padding: rnSpacing['sm-loose'],
     },
@@ -151,7 +151,7 @@ export const createTaskStyles = (tk: AppThemeTokens) =>
       color: tk.text.primary,
     },
     card: {
-      ...cardSurfaceRaised(tk),
+      ...cardSurface(tk),
       padding: rnSpacing['sm-loose'],
       gap: rnSpacing.xs,
     },

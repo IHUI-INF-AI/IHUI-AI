@@ -12,7 +12,7 @@ import {
 } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../../theme/tokens'
-import { cardSurfaceRaised } from '@ihui/ui-native'
+import { cardSurface } from '@ihui/ui-native'
 
 /** PDF 工具台共享屏样式(Wave2 tools 域,对齐 web /tools/pdf/* 三页;颜色全走既有 token)。 */
 export function createPdfToolsStyles(tk: AppThemeTokens) {
@@ -60,7 +60,7 @@ export function createPdfToolsStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     fileRow: {
-      ...cardSurfaceRaised(tk, 'subtle'),
+      ...cardSurface(tk),
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.sm,
@@ -137,7 +137,7 @@ export function createPdfToolsStyles(tk: AppThemeTokens) {
     },
     posTextActive: { color: tk.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold },
     previewBox: {
-      ...cardSurfaceRaised(tk, 'subtle'),
+      ...cardSurface(tk),
       height: 160,
       padding: rnSpacing.md,
     },
@@ -176,7 +176,7 @@ export function createPdfToolsStyles(tk: AppThemeTokens) {
       color: tk.warning.amberText,
     },
     resultBox: {
-      ...cardSurfaceRaised(tk, 'subtle'),
+      ...cardSurface(tk),
       padding: rnSpacing.md,
       gap: rnSpacing.sm,
     },

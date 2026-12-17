@@ -455,7 +455,7 @@ export function RemoteConsole() {
   return (
     <div className="flex h-full flex-col gap-2">
       {!accessChecked && (
-        <div className="font-[weight:inherit] rounded-lg border border-stroke-warning/30 bg-amber-500/10 px-3 py-2 text-label leading-5 text-amber-700">
+        <div className="font-[weight:inherit] rounded-lg border border-stroke-warning-soft bg-amber-500/10 px-3 py-2 text-label leading-5 text-amber-700">
           {accessError ? (
             <>
               远程终端权限状态读取失败({accessError})。为安全起见,确认开通前不发起任何连接。
@@ -485,7 +485,7 @@ export function RemoteConsole() {
       )}
 
       {accessChecked && access && !access.enabled && (
-        <div className="font-[weight:inherit] rounded-lg border border-stroke-warning/30 bg-amber-500/10 px-3 py-2 text-label leading-5 text-amber-700">
+        <div className="font-[weight:inherit] rounded-lg border border-stroke-warning-soft bg-amber-500/10 px-3 py-2 text-label leading-5 text-amber-700">
           远程终端是生产服务器上的一条真 shell,默认只对管理员开放。当前账号还未开通:
           请管理员在「用户管理」里为你的账号打开「远程终端」开关,开通后刷新本页即可使用。
         </div>
@@ -493,7 +493,7 @@ export function RemoteConsole() {
 
       {accessChecked && access?.enabled ? (
         <div className="flex min-h-0 flex-1 gap-3">
-          <aside className="flex w-[300px] shrink-0 flex-col rounded-xl border border-stroke-subtle bg-card">
+          <aside className="flex w-[300px] shrink-0 flex-col rounded-xl bg-card">
             <div className="flex items-center justify-between px-3 py-2.5">
               <div className="flex items-center gap-2">
                 <Server className="h-4 w-4 text-muted-foreground" />
@@ -663,7 +663,7 @@ export function RemoteConsole() {
             </div>
           </aside>
 
-          <section className="flex min-w-0 flex-1 flex-col rounded-xl border border-stroke-subtle bg-card">
+          <section className="flex min-w-0 flex-1 flex-col rounded-xl bg-card">
             {sessionId ? (
               <>
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stroke-subtle px-3 py-1.5">
@@ -802,7 +802,7 @@ export function RemoteConsole() {
           </section>
         </div>
       ) : (
-        <div className="flex min-h-0 flex-1 items-center justify-center rounded-xl border border-stroke-subtle bg-card">
+        <div className="flex min-h-0 flex-1 items-center justify-center rounded-xl bg-card">
           <p className="max-w-md px-6 text-center font-[weight:inherit] text-label leading-6 text-muted-foreground">
             {accessChecked
               ? '当前账号未开通远程终端,主机与终端区域不加载。'

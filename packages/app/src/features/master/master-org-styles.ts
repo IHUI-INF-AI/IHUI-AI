@@ -6,14 +6,8 @@
  * 「组织视图与单只履历」共享屏的样式表（2026-12-16）。
  */
 import { StyleSheet } from 'react-native'
-import {
-  STROKE_WIDTH,
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnType,
-  rnSpacingFor,
-} from '@ihui/design-tokens'
-import { badgeBox, badgeTextStyle, cardSurfaceRaised } from '@ihui/ui-native'
+import { STROKE_WIDTH, FONT_WEIGHTS, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
+import { badgeBox, badgeTextStyle, cardSurface } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import type { RunTone } from './master-org-meta'
 
@@ -36,7 +30,7 @@ export function createOrgStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     hero: {
-      ...cardSurfaceRaised(tk),
+      ...cardSurface(tk),
       padding: rnSpacing['sm-loose'],
       gap: rnSpacing.xs,
     },
@@ -52,7 +46,7 @@ export function createOrgStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     sourceCard: {
-      ...cardSurfaceRaised(tk),
+      ...cardSurface(tk),
       padding: rnSpacing['sm-loose'],
       gap: rnSpacing.xs,
     },
@@ -117,7 +111,7 @@ export function createOrgStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     briefHeader: {
-      ...cardSurfaceRaised(tk),
+      ...cardSurface(tk),
       padding: rnSpacing['sm-loose'],
       gap: rnSpacing.xs,
     },
@@ -127,7 +121,7 @@ export function createOrgStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     runCard: {
-      ...cardSurfaceRaised(tk),
+      ...cardSurface(tk),
       padding: rnSpacing['sm-loose'],
       gap: rnSpacing.xs,
     },

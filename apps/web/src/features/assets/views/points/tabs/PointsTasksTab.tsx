@@ -84,7 +84,7 @@ export function PointsTasksTab({ active }: { active: boolean }) {
           <span>{t('loading')}</span>
         </div>
       ) : tasksQ.isError ? (
-        <div className="rounded-lg border border-stroke-default bg-card p-3 text-center">
+        <div className="rounded-lg bg-card p-3 text-center">
           <p className="mb-3 text-body text-muted-foreground">{t('loadFailed')}</p>
           <Button variant="outline" size="sm" onClick={() => void tasksQ.refetch()}>
             <RotateCw className="mr-2 h-4 w-4" />

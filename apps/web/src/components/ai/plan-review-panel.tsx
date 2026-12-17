@@ -152,10 +152,7 @@ export function PlanReviewPanel({
   const actions = PHASE_ACTIONS[phase]
 
   return (
-    <div
-      className="rounded-xl border border-stroke-default bg-card"
-      data-testid="plan-review-panel"
-    >
+    <div className="rounded-xl bg-card" data-testid="plan-review-panel">
       <div className="flex items-center gap-2 px-4 py-2.5">
         <ClipboardList className="h-4 w-4 text-primary" />
         <h3 className="section-title-sm">{t('title')}</h3>

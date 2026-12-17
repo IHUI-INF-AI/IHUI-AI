@@ -24,7 +24,7 @@ import {
 } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { badgeBox, cardSurfaceRaised, badgeTextStyle } from '@ihui/ui-native'
+import { badgeBox, cardSurface, badgeTextStyle } from '@ihui/ui-native'
 
 /** 状态语义色板(固定语义色,不随主题换档;与 STATUS_PALETTE 同档同源,
  *  色相族底/前景唯一真相源 = packages/design-tokens/src/hue-tints.js 的 rnHue 表,2026-10-31 收编)。 */
@@ -79,7 +79,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing['sm-loose'],
     },
     card: {
-      ...cardSurfaceRaised(tk, 'subtle'),
+      ...cardSurface(tk),
       padding: rnSpacing.md,
       gap: rnSpacing['sm-loose'],
     },
@@ -92,7 +92,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
     // —— 统计卡网格(报告页)——
     statGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['sm-loose'] },
     statCard: {
-      ...cardSurfaceRaised(tk, 'subtle'),
+      ...cardSurface(tk),
       flexGrow: 1,
       flexBasis: '46%',
       padding: rnSpacing.md,
@@ -123,7 +123,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
     // —— 快捷入口(报告页)——
     quickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['sm-loose'] },
     quickItem: {
-      ...cardSurfaceRaised(tk, 'subtle'),
+      ...cardSurface(tk),
       flexGrow: 1,
       flexBasis: '46%',
       flexDirection: 'row',

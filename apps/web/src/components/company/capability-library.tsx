@@ -173,7 +173,7 @@ export function CapabilityLibrary() {
       <div
         role="tablist"
         aria-label="能力库视图"
-        className="flex w-fit gap-1 rounded-lg border border-stroke-default bg-card p-1"
+        className="flex w-fit gap-1 rounded-lg bg-card p-1"
       >
         <TapTarget
           type="button"
@@ -270,7 +270,7 @@ export function CapabilityLibrary() {
           </section>
         ))
       ) : (
-        <section className="rounded-2xl border border-stroke-default bg-card p-8 text-center">
+        <section className="rounded-2xl bg-card p-8 text-center">
           <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
             <Search className="h-5 w-5" aria-hidden />
           </span>
@@ -305,7 +305,7 @@ export function CapabilityLibrary() {
         </section>
       )}
 
-      <section className="rounded-xl border border-stroke-subtle bg-muted/40 p-4">
+      <section className="rounded-xl bg-muted/40 p-4">
         <p className="text-label leading-relaxed text-muted-foreground">
           这里是索引，不是另一套页面：点「进入主页面」到能力主入口，点「另有 N
           个页面」展开保留页面。跨部门共用的入口只展示一次，卡上标出共用部门。

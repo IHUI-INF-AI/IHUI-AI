@@ -141,7 +141,7 @@ export default function ActivityDetailPage() {
         )}
       </div>
 
-      <div className="space-y-4 rounded-lg border border-stroke-default bg-card p-3">
+      <div className="space-y-4 rounded-lg bg-card p-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="page-title">{a.title}</h1>

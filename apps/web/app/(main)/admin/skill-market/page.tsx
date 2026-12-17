@@ -528,7 +528,7 @@ export default function AdminSkillMarketPage() {
           </div>
 
           {listQuery.error ? (
-            <div className="rounded-md border border-stroke-default bg-card px-4 py-10 text-center text-label text-destructive">
+            <div className="rounded-md bg-card px-4 py-10 text-center text-label text-destructive">
               {(listQuery.error as Error).message}
             </div>
           ) : (
@@ -553,7 +553,7 @@ export default function AdminSkillMarketPage() {
 
       {target && (
         <div className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-md rounded-lg border border-stroke-default bg-background p-5 shadow-elevation-xl">
+          <div className="w-full max-w-md rounded-lg bg-background p-5 shadow-elevation-xl">
             <h2 className="text-title font-semibold">确认退款</h2>
             <p className="mt-2 text-body text-muted-foreground">
               技能「{target.skillName}」将全额退回 {formatPrice(target.priceCents)}；卖家已到账的{' '}
@@ -598,7 +598,7 @@ export default function AdminSkillMarketPage() {
 
       {reviewTarget && (
         <div className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-md rounded-lg border border-stroke-default bg-background p-5 shadow-elevation-xl">
+          <div className="w-full max-w-md rounded-lg bg-background p-5 shadow-elevation-xl">
             <h2 className="text-title font-semibold">
               {reviewAction === 'approve' ? '通过退款申请' : '拒绝退款申请'}
             </h2>

@@ -213,7 +213,7 @@ export default function PlanDetailPage() {
           </Button>
           <h1 className="page-title">编辑 Plan</h1>
         </div>
-        <div className="rounded-lg border border-stroke-default bg-card p-3">
+        <div className="rounded-lg bg-card p-3">
           <PlanForm
             initial={{
               title: plan.title,
@@ -266,7 +266,7 @@ export default function PlanDetailPage() {
         </div>
       </div>
 
-      <div className="space-y-4 rounded-lg border border-stroke-default bg-card p-3">
+      <div className="space-y-4 rounded-lg bg-card p-3">
         <div className="flex flex-wrap items-center gap-3">
           <NativeSelect
             value={plan.status}

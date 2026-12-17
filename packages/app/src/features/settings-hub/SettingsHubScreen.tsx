@@ -19,7 +19,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { cardSurfaceRaised, Tappable } from '@ihui/ui-native'
+import { cardSurface, Tappable } from '@ihui/ui-native'
 /** 设置中心入口图标名(屏内映射到 lucide-react-native,端侧只传名字) */
 export type SettingsHubIcon = 'user' | 'receipt' | 'link' | 'settings' | 'activity' | 'shield'
 
@@ -61,7 +61,7 @@ function createStyles(tk: AppThemeTokens) {
     scroll: { paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing.md },
     row: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.md },
     card: {
-      ...cardSurfaceRaised(tk),
+      ...cardSurface(tk),
       flexBasis: '100%',
       flexGrow: 1,
       flexDirection: 'row',

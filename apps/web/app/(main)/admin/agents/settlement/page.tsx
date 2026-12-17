@@ -97,7 +97,7 @@ export default function AdminSettlementPage() {
         {summaryCards.map((s) => {
           const Icon = s.icon
           return (
-            <div key={s.key} className="rounded-lg border border-stroke-default bg-card p-3">
+            <div key={s.key} className="rounded-lg bg-card p-3">
               <div className="flex items-center justify-between">
                 <span className="text-label text-muted-foreground">
                   {t(SUMMARY_KEY[s.key] ?? 'summary_unknown')}

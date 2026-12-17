@@ -55,7 +55,7 @@ export function CoverageApiRow({ api, override }: ApiRowProps) {
   )
 
   return (
-    <li className="flex items-center gap-2.5 rounded-md border border-stroke-subtle bg-card px-3 py-2">
+    <li className="flex items-center gap-2.5 rounded-md bg-card px-3 py-2">
       <Badge variant={methodVariant(api.method)} className="shrink-0 font-mono text-size-badge">
         {api.method.toUpperCase()}
       </Badge>

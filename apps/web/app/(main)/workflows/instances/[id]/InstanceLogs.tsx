@@ -29,7 +29,7 @@ export function InstanceLogs({ logs, isLoading, logLevel, setLogLevel, fmt }: Pr
           {t('instanceDetail.logs')}
         </h2>
         <Select value={logLevel} onValueChange={(v) => setLogLevel(v as 'all' | LogLevel)}>
-          <SelectTrigger className="h-8 rounded-md border border-stroke-field bg-transparent px-2 py-1 text-label shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus">
+          <SelectTrigger className="h-8 rounded-md border border-stroke-default bg-transparent px-2 py-1 text-label shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -48,11 +48,11 @@ export function InstanceLogs({ logs, isLoading, logLevel, setLogLevel, fmt }: Pr
           {t('loading')}
         </div>
       ) : logs.length === 0 ? (
-        <div className="rounded-lg border border-stroke-default border-dashed py-8 text-center text-body text-muted-foreground">
+        <div className="rounded-lg py-8 text-center text-body text-muted-foreground">
           {t('instanceDetail.noLogs')}
         </div>
       ) : (
-        <div className="max-h-96 overflow-auto rounded-lg border border-stroke-default bg-card">
+        <div className="max-h-96 overflow-auto rounded-lg bg-card">
           {logs.map((l) => (
             <div
               key={l.id}

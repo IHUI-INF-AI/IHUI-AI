@@ -141,7 +141,7 @@ function RuleKnowledgeGraphDialog({ rules, onClose }: RuleKnowledgeGraphDialogPr
       className="fixed inset-0 z-modal flex items-center justify-center bg-white/40 p-3 dark:bg-black/40"
       onClick={(e) => e.target === e.currentTarget && onClose?.()}
     >
-      <div className="flex max-h-[85vh] w-full max-w-2xl flex-col space-y-3 rounded-lg border border-stroke-default bg-card p-3 shadow-elevation-lg">
+      <div className="flex max-h-[85vh] w-full max-w-2xl flex-col space-y-3 rounded-lg bg-card p-3 shadow-elevation-lg">
         <div className="flex items-center justify-between">
           <span className="section-title-sm">
             <TrendingUp className="mr-1 inline h-3.5 w-3.5" />
@@ -156,7 +156,7 @@ function RuleKnowledgeGraphDialog({ rules, onClose }: RuleKnowledgeGraphDialogPr
             {t('buildingGraph')}
           </div>
         ) : error ? (
-          <div className="font-[weight:inherit] rounded-md border border-stroke-danger/50 bg-destructive/10 px-3 py-2 text-label text-destructive">
+          <div className="font-[weight:inherit] rounded-md border border-stroke-danger-soft bg-destructive/10 px-3 py-2 text-label text-destructive">
             {error}
           </div>
         ) : graph ? (
@@ -194,7 +194,7 @@ function RuleKnowledgeGraphDialog({ rules, onClose }: RuleKnowledgeGraphDialogPr
                 {graph.edges.map((edge, idx) => (
                   <div
                     key={idx}
-                    className="flex items-center gap-2 rounded-md border border-stroke-default bg-background px-2 py-1 text-size-badge"
+                    className="flex items-center gap-2 rounded-md bg-background px-2 py-1 text-size-badge"
                   >
                     <span className="truncate">{ruleNameMap.get(edge.source) ?? edge.source}</span>
                     <span

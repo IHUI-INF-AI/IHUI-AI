@@ -119,7 +119,7 @@ export default function ConnectorsPageClient() {
       {allow && <CoveragePanel connectors={connectors} onRefresh={refresh} />}
 
       {allow && catalog?.unsupported?.length ? (
-        <div className="space-y-1 rounded-lg border border-stroke-subtle bg-muted/30 p-3">
+        <div className="space-y-1 rounded-lg bg-muted/30 p-3">
           <p className="text-label font-medium">{t('unsupportedTitle')}</p>
           {catalog.unsupported.map((item) => (
             <p key={item.type} className="text-label text-muted-foreground">
@@ -141,13 +141,13 @@ export default function ConnectorsPageClient() {
       )}
 
       {allow && error && (
-        <div className="rounded-md border border-stroke-danger/50 bg-destructive/10 p-3 text-body text-destructive">
+        <div className="rounded-md border border-stroke-danger-soft bg-destructive/10 p-3 text-body text-destructive">
           {t('loadFailed')}
         </div>
       )}
 
       {allow && !isLoading && !error && connectors.length === 0 && (
-        <div className="flex flex-col items-center gap-3 rounded-lg border border-stroke-default bg-card py-12 text-center">
+        <div className="flex flex-col items-center gap-3 rounded-lg bg-card py-12 text-center">
           <Plug className="h-8 w-8 text-muted-foreground" />
           <p className="text-body text-muted-foreground">{t('empty')}</p>
           <Button variant="outline" onClick={actions.openCreate}>
@@ -207,7 +207,7 @@ export default function ConnectorsPageClient() {
             if (e.target === e.currentTarget) actions.setDocDialog(null)
           }}
         >
-          <div className="max-h-[80vh] w-full max-w-2xl overflow-auto rounded-lg border border-stroke-default bg-card p-4 shadow-elevation-lg">
+          <div className="max-h-[80vh] w-full max-w-2xl overflow-auto rounded-lg bg-card p-4 shadow-elevation-lg">
             <div className="mb-2 flex items-center justify-between gap-2">
               <h2 className="section-title-sm">{actions.docDialog.title}</h2>
               <Button variant="outline" size="sm" onClick={() => actions.setDocDialog(null)}>

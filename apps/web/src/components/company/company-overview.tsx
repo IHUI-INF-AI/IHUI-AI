@@ -81,10 +81,7 @@ export function CompanyOverview() {
           { label: '能力', value: COMPANY_TOTAL_CAPABILITIES, suffix: '项' },
           { label: '用户页面', value: COMPANY_USER_PAGE_TOTAL, suffix: '个' },
         ].map((item) => (
-          <div
-            key={item.label}
-            className="rounded-xl border border-stroke-default bg-card p-4 shadow-elevation-sm"
-          >
+          <div key={item.label} className="rounded-xl bg-card p-4 shadow-elevation-sm">
             <p className="text-label text-muted-foreground">{item.label}</p>
             <p className="mt-1 text-heading font-bold tabular-nums text-foreground">
               {item.value}
@@ -96,7 +93,7 @@ export function CompanyOverview() {
         ))}
       </section>
 
-      <section className="flex flex-wrap items-center gap-2 rounded-xl border border-stroke-subtle bg-muted/40 px-4 py-3">
+      <section className="flex flex-wrap items-center gap-2 rounded-xl bg-muted/40 px-4 py-3">
         <span className="text-label font-semibold text-foreground">指挥链</span>
         <span className="inline-flex items-center gap-1.5 text-label text-muted-foreground">
           <Building2 className="h-3.5 w-3.5" aria-hidden />
@@ -196,7 +193,7 @@ export function CompanyOverview() {
         </div>
       </section>
 
-      <section className="rounded-xl border border-stroke-subtle bg-muted/40 p-5">
+      <section className="rounded-xl bg-muted/40 p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <h2 className="text-label font-semibold text-foreground">找不到具体入口？</h2>

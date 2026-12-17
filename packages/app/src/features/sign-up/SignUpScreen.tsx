@@ -20,7 +20,7 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
-import { badgeBox, cardSurfaceRaised, badgeTextStyle } from '@ihui/ui-native'
+import { badgeBox, cardSurface, badgeTextStyle } from '@ihui/ui-native'
 /**
  * 我的报名共享屏 —— 承载 web /user/sign-up(课程报名 + 试卷报名两路聚合)。
  *
@@ -180,7 +180,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     card: {
-      ...cardSurfaceRaised(tk, 'subtle'),
+      ...cardSurface(tk),
 
       padding: rnSpacingFor.cardPad,
       gap: rnSpacing.xs,

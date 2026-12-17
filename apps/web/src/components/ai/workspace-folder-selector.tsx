@@ -111,10 +111,7 @@ export function WorkspaceFolderSelector({
 }: WorkspaceFolderSelectorProps) {
   const t = useTranslations('workspacePanel')
   return (
-    <div
-      className="rounded-lg border border-stroke-default bg-card p-2"
-      data-testid="workspace-folder-tree"
-    >
+    <div className="rounded-lg bg-card p-2" data-testid="workspace-folder-tree">
       {folders.length === 0 ? (
         <p className="py-6 text-center text-body text-muted-foreground">{t('noFolders')}</p>
       ) : (

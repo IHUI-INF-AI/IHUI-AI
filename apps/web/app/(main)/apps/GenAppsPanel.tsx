@@ -162,7 +162,7 @@ export function GenAppsPanel() {
       </div>
 
       {trashOpen ? (
-        <div className="rounded-lg border border-stroke-default bg-muted/30 p-3">
+        <div className="rounded-lg bg-muted/30 p-3">
           <div className="mb-2 flex items-center justify-between">
             <p className="text-caption font-medium">{t('trashTitle')}</p>
             {trashLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
@@ -212,7 +212,7 @@ export function GenAppsPanel() {
           <Loader2 className="mr-2 h-4 w-4 animate-spin" /> {t('loadingApps')}
         </div>
       ) : items.length === 0 ? (
-        <div className="rounded-lg border border-stroke-default border-dashed p-8 text-center">
+        <div className="rounded-lg p-8 text-center">
           <Sparkles className="mx-auto h-8 w-8 text-muted-foreground" />
           <p className="mt-3 text-body font-medium">{t('noGenApps')}</p>
           <p className="mt-1 text-caption text-muted-foreground">{t('noGenAppsHint')}</p>
@@ -231,7 +231,7 @@ export function GenAppsPanel() {
           {items.map((app) => (
             <article
               key={app.id}
-              className="flex flex-col rounded-lg border border-stroke-default bg-card p-4 shadow-elevation-sm"
+              className="flex flex-col rounded-lg bg-card p-4 shadow-elevation-sm"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">

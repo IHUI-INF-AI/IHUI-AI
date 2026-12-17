@@ -59,7 +59,7 @@ export function PublishedDocsSection() {
 
   if (isError) {
     return (
-      <div className="col-span-full rounded-lg border border-stroke-default bg-card p-3">
+      <div className="col-span-full rounded-lg bg-card p-3">
         <p className="font-[weight:inherit] py-3 text-center text-body text-muted-foreground">
           {tc('errorTitle')}
         </p>
@@ -71,7 +71,7 @@ export function PublishedDocsSection() {
   if (docs.length === 0) return null
 
   return (
-    <section className="col-span-full rounded-lg border border-stroke-default bg-card p-3">
+    <section className="col-span-full rounded-lg bg-card p-3">
       <div className="flex items-center gap-2">
         <span className="font-[weight:inherit] text-display">
           <FileText className="h-6 w-6" />

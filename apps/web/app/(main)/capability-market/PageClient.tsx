@@ -160,7 +160,7 @@ export default function CapabilityMarketPageClient() {
             <NativeSelect
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="rounded-md border border-stroke-default bg-card px-3 py-2 text-body text-foreground"
+              className="rounded-md bg-card px-3 py-2 text-body text-foreground"
               aria-label={t('category')}
             >
               <option value="">{t('allCategories')}</option>
@@ -179,7 +179,7 @@ export default function CapabilityMarketPageClient() {
             </div>
           )}
           {error && (
-            <div className="rounded-md border border-stroke-danger/50 bg-destructive/10 p-3 text-body text-destructive">
+            <div className="rounded-md border border-stroke-danger-soft bg-destructive/10 p-3 text-body text-destructive">
               {t('loadFailed')}
             </div>
           )}

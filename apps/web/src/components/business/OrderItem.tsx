@@ -72,7 +72,7 @@ function OrderItemImpl({
         }
       }}
       className={cn(
-        'rounded-xl border border-stroke-default bg-card p-3 text-card-foreground shadow',
+        'rounded-xl bg-card p-3 text-card-foreground shadow',
         onClick && 'cursor-pointer',
         className,
       )}

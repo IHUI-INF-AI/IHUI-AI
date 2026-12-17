@@ -146,7 +146,7 @@ export function ReasoningEffortAxis({
 
   return (
     <div
-      className="rounded-lg border border-stroke-subtle bg-card px-3 py-2.5 transition-colors"
+      className="rounded-lg bg-card px-3 py-2.5 transition-colors"
       data-testid="reasoning-effort-axis"
       data-selectable={selectable && tiers.length > 0 ? 'true' : 'false'}
       data-declared={efforts !== undefined ? 'true' : 'false'}

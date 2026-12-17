@@ -5,13 +5,8 @@
  * 「全员体检」共享屏的样式表（2026-12-16）。
  */
 import { StyleSheet } from 'react-native'
-import {
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnType,
-  rnSpacingFor,
-} from '@ihui/design-tokens'
-import { badgeBox, badgeTextStyle, cardSurfaceRaised } from '@ihui/ui-native'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
+import { badgeBox, badgeTextStyle, cardSurface } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import type { MasterHealthVerdict } from './master-health-meta'
 
@@ -44,7 +39,7 @@ export function createHealthStyles(tk: AppThemeTokens) {
     },
 
     card: {
-      ...cardSurfaceRaised(tk),
+      ...cardSurface(tk),
       padding: rnSpacing['sm-loose'],
       gap: rnSpacing.xs,
     },

@@ -351,10 +351,7 @@ function Stats({ facets }: { facets: AiWorldNewsFacets | undefined }) {
       {items.map((item) => {
         const Icon = item.icon
         return (
-          <div
-            key={item.label}
-            className="rounded-lg border border-stroke-default bg-card px-3 py-2"
-          >
+          <div key={item.label} className="rounded-lg bg-card px-3 py-2">
             <div className="flex items-center gap-1 text-badge text-muted-foreground">
               <Icon className="h-3 w-3" />
               {item.label}
@@ -481,7 +478,7 @@ export function NewsFeed() {
         <DailyBrief brief={brief} facets={facets} />
       )}
 
-      <div className="space-y-3 rounded-xl border border-stroke-default bg-card p-3">
+      <div className="space-y-3 rounded-xl bg-card p-3">
         <div className="flex flex-wrap items-center gap-1">
           {SCOPES.map((item) => (
             <TapTarget
@@ -540,7 +537,7 @@ export function NewsFeed() {
       </div>
 
       {error ? (
-        <Card className="border-stroke-danger/30">
+        <Card className="border-stroke-danger-soft">
           <CardContent className="flex flex-col items-center gap-2 py-10 text-center">
             <CircleAlert className="h-5 w-5 text-destructive" />
             <div className="text-body font-medium">{t('loadFailed')}</div>

@@ -6,7 +6,6 @@
 
 import * as React from 'react'
 import { X } from 'lucide-react'
-import { useTranslations } from 'next-intl'
 import { Button, NativeSelect } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { PlanVersionSnapshot } from '@/lib/plan-version-history'
@@ -22,16 +21,27 @@ interface PlanVersionDiffProps {
   onClose: () => void
 }
 
-const KIND_CLS: Record<PlanStepChangeKind, string> = {
-  added: 'bg-emerald-50 text-emerald-700 border-stroke-success',
-  removed: 'bg-rose-50 text-rose-700 border-stroke-danger',
-  modified: 'bg-amber-50 text-amber-700 border-stroke-warning',
-  unchanged: 'bg-slate-50 text-slate-500 border-stroke-strong',
+const KIND_META: Record<PlanStepChangeKind, { label: string; cls: string }> = {
+  added: { label: 'Added', cls: 'bg-emerald-50 text-emerald-700 border-stroke-success' },
+  removed: { label: 'Removed', cls: 'bg-rose-50 text-rose-700 border-stroke-danger' },
+  modified: { label: 'Modified', cls: 'bg-amber-50 text-amber-700 border-stroke-warning' },
+  unchanged: { label: 'Unchanged', cls: 'bg-slate-50 text-slate-500 border-stroke-strong' },
+}
+
+function labelOf(
+  versions: PlanVersionSnapshot[],
+  liveSnapshot: PlanVersionSnapshot | null,
+  version: number | null,
+): string {
+  if (version === null) return liveSnapshot?.label ?? 'Latest'
+  const found = versions.find((v) => v.version === version)
+  return found?.label ?? `Round ${version}`
 }
 
 /**
  * Plan 跨版本 diff 面板(D93):from/to 双选 + 差异明细。
- * 文案走 planVersion 命名空间，五语言包统一维护。
+ * D93 英文过渡(词表释放后换中文键 planVersion*):packages/i18n 词表被并行会话占用,
+ * 先用英文过渡,词表可用后换回中文键(见 D93 键清单英文列)。
  */
 export function PlanVersionDiff({
   versions,
@@ -40,22 +50,8 @@ export function PlanVersionDiff({
   initialTo,
   onClose,
 }: PlanVersionDiffProps) {
-  const t = useTranslations('planVersion')
   const [fromVersion, setFromVersion] = React.useState<number | null>(initialFrom)
   const [toVersion, setToVersion] = React.useState<number | null>(initialTo)
-  const labelOf = (
-    version: number | null,
-  ): string => {
-    if (version === null) return liveSnapshot?.label ?? t('latest')
-    const found = versions.find((v) => v.version === version)
-    return found?.label ?? t('roundLabel', { round: version })
-  }
-  const kindLabel: Record<PlanStepChangeKind, string> = {
-    added: t('kindAdded'),
-    removed: t('kindRemoved'),
-    modified: t('kindModified'),
-    unchanged: t('kindUnchanged'),
-  }
 
   const fromSnap =
     fromVersion === null ? liveSnapshot : (versions.find((v) => v.version === fromVersion) ?? null)
@@ -75,12 +71,12 @@ export function PlanVersionDiff({
   )
 
   return (
-    <div className="space-y-3 rounded-lg border border-stroke-default bg-card p-3">
+    <div className="space-y-3 rounded-lg bg-card p-3">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-body font-medium">{t('compareTitle')}</span>
-        <Button size="sm" variant="ghost" onClick={onClose} aria-label={t('closeAria')}>
+        <span className="text-body font-medium">Compare versions</span>
+        <Button size="sm" variant="ghost" onClick={onClose} aria-label="Close version diff">
           <X className="h-3.5 w-3.5" />
-          <span>{t('close')}</span>
+          <span>Close</span>
         </Button>
       </div>
 
@@ -91,73 +87,72 @@ export function PlanVersionDiff({
             const v = e.target.value
             setFromVersion(v === 'live' ? null : Number(v))
           }}
-          className="h-7 cursor-pointer rounded-md border border-stroke-field bg-background px-2.5 text-label font-medium outline-none"
-          aria-label={t('sourceVersionAria')}
+          className="h-7 cursor-pointer rounded-md border border-stroke-default bg-background px-2.5 text-label font-medium outline-none"
+          aria-label="Diff source version"
         >
           {versions.map((v) => renderOption(v.version, v.label))}
-          {renderOption(null, liveSnapshot?.label ?? t('latest'))}
+          {renderOption(null, liveSnapshot?.label ?? 'Latest')}
         </NativeSelect>
-        <span className="text-label text-muted-foreground">{t('vsLabel')}</span>
+        <span className="text-label text-muted-foreground">vs</span>
         <NativeSelect
           value={toVersion === null ? 'live' : String(toVersion)}
           onChange={(e) => {
             const v = e.target.value
             setToVersion(v === 'live' ? null : Number(v))
           }}
-          className="h-7 cursor-pointer rounded-md border border-stroke-field bg-background px-2.5 text-label font-medium outline-none"
-          aria-label={t('targetVersionAria')}
+          className="h-7 cursor-pointer rounded-md border border-stroke-default bg-background px-2.5 text-label font-medium outline-none"
+          aria-label="Diff target version"
         >
           {versions.map((v) => renderOption(v.version, v.label))}
-          {renderOption(null, liveSnapshot?.label ?? t('latest'))}
+          {renderOption(null, liveSnapshot?.label ?? 'Latest')}
         </NativeSelect>
       </div>
 
       {diff === null ? (
-        <p className="text-body text-muted-foreground">{t('selectTwoVersions')}</p>
+        <p className="text-body text-muted-foreground">Select two versions to view the diff</p>
       ) : sameVersion ? (
         <p className="text-body text-muted-foreground">
-          {t('identical', { version: labelOf(fromVersion) })}
+          {labelOf(versions, liveSnapshot, fromVersion)} is identical; select two different versions
         </p>
       ) : (
         <div className="space-y-2">
           <div className="flex flex-wrap gap-2 text-label">
             <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-emerald-700">
-              {t('added', { count: diff.summary.added })}
+              Added {diff.summary.added}
             </span>
             <span className="rounded-md bg-rose-100 px-2 py-0.5 text-rose-700">
-              {t('removed', { count: diff.summary.removed })}
+              Removed {diff.summary.removed}
             </span>
             <span className="rounded-md bg-amber-100 px-2 py-0.5 text-amber-700">
-              {t('modified', { count: diff.summary.modified })}
+              Modified {diff.summary.modified}
             </span>
             <span className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-500">
-              {t('unchanged', { count: diff.summary.unchanged })}
+              Unchanged {diff.summary.unchanged}
             </span>
           </div>
           {(diff.goalChanged || diff.scopeChanged) && (
             <p className="text-label text-muted-foreground">
               {[
-                diff.goalChanged ? t('goalChanged') : null,
-                diff.scopeChanged ? t('scopeChanged') : null,
+                diff.goalChanged ? 'Goal changed' : null,
+                diff.scopeChanged ? 'Scope/constraints changed' : null,
               ]
                 .filter((s): s is string => s !== null)
                 .join(' · ')}
             </p>
           )}
           {diff.changes.length === 0 ? (
-            <p className="text-body text-muted-foreground">{t('stepsIdentical')}</p>
+            <p className="text-body text-muted-foreground">Steps are identical in both versions</p>
           ) : (
             diff.changes.map((change) => {
+              const meta = KIND_META[change.kind]
               return (
                 <div
                   key={`${change.kind}-${change.stepId}`}
-                  className={cn('rounded-md border-l-2 p-2.5', KIND_CLS[change.kind])}
+                  className={cn('rounded-md border-l-2 p-2.5', meta.cls)}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="truncate text-body font-medium">{change.title}</span>
-                    <span className="shrink-0 text-label opacity-80">
-                      {kindLabel[change.kind]}
-                    </span>
+                    <span className="shrink-0 text-label opacity-80">{meta.label}</span>
                   </div>
                   <p className="mt-0.5 text-label opacity-80">{change.detail}</p>
                 </div>

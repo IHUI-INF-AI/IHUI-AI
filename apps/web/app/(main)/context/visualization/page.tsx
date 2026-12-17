@@ -68,7 +68,7 @@ export default function ContextVisualizationPage() {
               value={conversationId}
               onChange={(e) => setConversationId(e.target.value)}
               placeholder={t('sessionFilterPlaceholder')}
-              className="h-8 flex-1 rounded-md border border-stroke-field bg-transparent px-2.5 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+              className="h-8 flex-1 rounded-md border border-stroke-default bg-transparent px-2.5 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
             />
           </div>
         </CardContent>
@@ -82,7 +82,7 @@ export default function ContextVisualizationPage() {
           {t('loading')}
         </div>
       ) : vizQ.error ? (
-        <div className="flex items-center gap-3 rounded-md border border-stroke-danger/30 bg-destructive/5 p-3 text-body text-destructive">
+        <div className="flex items-center gap-3 rounded-md border border-stroke-danger-soft bg-destructive/5 p-3 text-body text-destructive">
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span>
             {t('loadFailed')}: {(vizQ.error as Error).message}
@@ -133,7 +133,7 @@ export default function ContextVisualizationPage() {
                     return (
                       <li
                         key={`${e.timestamp}-${i}`}
-                        className="flex items-center gap-3 rounded-lg border border-stroke-default bg-card p-2.5"
+                        className="flex items-center gap-3 rounded-lg bg-card p-2.5"
                       >
                         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-amber-100 text-label font-semibold text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
                           {(ratio * 100).toFixed(0)}%

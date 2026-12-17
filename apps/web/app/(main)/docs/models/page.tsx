@@ -128,7 +128,7 @@ export default function ModelsDocsPage() {
 
       {/* Hero */}
       <header className="space-y-4 text-center">
-        <div className="inline-flex items-center gap-2 rounded border border-stroke-default bg-card px-3 py-1 text-label font-medium text-muted-foreground">
+        <div className="inline-flex items-center gap-2 rounded bg-card px-3 py-1 text-label font-medium text-muted-foreground">
           <Brain className="h-3.5 w-3.5" />
           多模型调度
         </div>
@@ -145,7 +145,7 @@ export default function ModelsDocsPage() {
       <section id="supported-models" className="mt-16 space-y-6">
         <h2 className="page-title">支持的模型(100+)</h2>
         <div className="space-y-4">
-          <div className="rounded-lg border border-stroke-default bg-card p-3">
+          <div className="rounded-lg bg-card p-3">
             <p className="flex items-center section-title-sm">
               <Globe className="mr-1.5 inline h-4 w-4" />
               国际厂商
@@ -194,7 +194,7 @@ export default function ModelsDocsPage() {
             </div>
           </div>
 
-          <div className="rounded-lg border border-stroke-default bg-card p-3">
+          <div className="rounded-lg bg-card p-3">
             <p className="flex items-center section-title-sm">
               <Flag className="mr-1.5 inline h-4 w-4" />
               国产模型
@@ -242,7 +242,7 @@ export default function ModelsDocsPage() {
             </div>
           </div>
 
-          <div className="rounded-lg border border-stroke-default bg-card p-3">
+          <div className="rounded-lg bg-card p-3">
             <p className="flex items-center section-title-sm">
               <Monitor className="mr-1.5 inline h-4 w-4" />
               本地 / 开源
@@ -287,7 +287,7 @@ export default function ModelsDocsPage() {
       {/* Provider 健康检查 */}
       <section id="provider-health" className="mt-16 space-y-6">
         <h2 className="page-title">Provider 健康检查(独家)</h2>
-        <div className="rounded-lg border border-stroke-default bg-card p-3 space-y-3">
+        <div className="rounded-lg bg-card p-3 space-y-3">
           <p className="font-[weight:inherit] text-body text-muted-foreground">
             智汇 AI 每 5 分钟探测所有 Provider,自动剔除"账户没钱 / Key 失效 / 接不通"的 Provider,
             终端用户只会看到真正可用的模型。Admin 端可查看每个 Provider 的状态、余额、错误详情。
@@ -334,7 +334,7 @@ export default function ModelsDocsPage() {
       {/* 自动 Fallback */}
       <section id="fallback" className="mt-16 space-y-6">
         <h2 className="page-title">自动 Fallback(高可用)</h2>
-        <div className="rounded-lg border border-stroke-default bg-card p-3 space-y-3">
+        <div className="rounded-lg bg-card p-3 space-y-3">
           <p className="font-[weight:inherit] text-body text-muted-foreground">
             配置 fallback 链,主模型失败时自动切换备用模型,用户无感知:
           </p>
@@ -369,12 +369,12 @@ export default function ModelsDocsPage() {
       {/* Combo 链 */}
       <section id="combo-chain" className="mt-16 space-y-6">
         <h2 className="page-title">Combo 链(组合调用)</h2>
-        <div className="rounded-lg border border-stroke-default bg-card p-3 space-y-3">
+        <div className="rounded-lg bg-card p-3 space-y-3">
           <p className="font-[weight:inherit] text-body text-muted-foreground">
             把多个模型串联 / 并联调用,实现单模型无法完成的能力:
           </p>
           <div className="space-y-3">
-            <div className="rounded-lg border border-stroke-default bg-background p-3">
+            <div className="rounded-lg bg-background p-3">
               <p className="flex items-center section-title-sm">
                 <Pin className="mr-1.5 inline h-4 w-4" />
                 串联(Priority 策略)
@@ -387,7 +387,7 @@ export default function ModelsDocsPage() {
                 code={`chain: ["gpt-4o", "claude-sonnet-4-5", "qwen3-max"]`}
               />
             </div>
-            <div className="rounded-lg border border-stroke-default bg-background p-3">
+            <div className="rounded-lg bg-background p-3">
               <p className="flex items-center section-title-sm">
                 <Coins className="mr-1.5 inline h-4 w-4" />
                 串联(Cheapest 策略)
@@ -400,7 +400,7 @@ export default function ModelsDocsPage() {
                 code={`chain: ["deepseek-v3.2", "qwen3-plus", "gpt-4o-mini", "gpt-4o"]`}
               />
             </div>
-            <div className="rounded-lg border border-stroke-default bg-background p-3">
+            <div className="rounded-lg bg-background p-3">
               <p className="flex items-center section-title-sm">
                 <Shuffle className="mr-1.5 inline h-4 w-4" />
                 并联(Fusion 策略)
@@ -421,7 +421,7 @@ judge: "gpt-4o"   # 用 GPT-4o 评分选最佳答案`}
       {/* Token 压缩 */}
       <section id="token-compaction" className="mt-16 space-y-6">
         <h2 className="page-title">Token 压缩(降本利器)</h2>
-        <div className="rounded-lg border border-stroke-default bg-card p-3 space-y-3">
+        <div className="rounded-lg bg-card p-3 space-y-3">
           <p className="font-[weight:inherit] text-body text-muted-foreground">
             长对话自动压缩历史消息,降低 Token 消耗 60%+,质量损失 &lt; 5%:
           </p>
@@ -474,7 +474,7 @@ judge: "gpt-4o"   # 用 GPT-4o 评分选最佳答案`}
       {/* 统一积分池 */}
       <section id="credits" className="mt-16 space-y-6">
         <h2 className="page-title">统一积分池</h2>
-        <div className="rounded-lg border border-stroke-default bg-card p-3 space-y-3">
+        <div className="rounded-lg bg-card p-3 space-y-3">
           <p className="font-[weight:inherit] text-body text-muted-foreground">
             不用每个厂商单独充值,智汇 AI 统一积分池,一套账单全模型通用:
           </p>
@@ -500,7 +500,7 @@ judge: "gpt-4o"   # 用 GPT-4o 评分选最佳答案`}
       </section>
 
       {/* 下一步 */}
-      <section className="mt-16 rounded-lg border border-stroke-default bg-gradient-to-br from-primary/5 to-primary/10 p-3">
+      <section className="mt-16 rounded-lg bg-gradient-to-br from-primary/5 to-primary/10 p-3">
         <h2 className="section-title">下一步</h2>
         <div className="mt-3 grid grid-cols-1 gap-3 min-[768px]:grid-cols-3">
           <Link

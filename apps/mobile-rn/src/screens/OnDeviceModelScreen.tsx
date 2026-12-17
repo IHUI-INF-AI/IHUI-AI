@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { BrandHero } from '@ihui/rn-app'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { cardSurfaceRaised, Button, ProgressBar } from '@ihui/ui-native'
+import { cardSurface, Button, ProgressBar } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { STROKE_WIDTH, rnSpacingFor, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
@@ -258,7 +258,7 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacingFor.pageBottom,
   },
   card: {
-    ...cardSurfaceRaised(tokens),
+    ...cardSurface(tokens),
     padding: rnSpacing.lg,
     gap: rnSpacing.sm,
     borderWidth: STROKE_WIDTH.hairline,

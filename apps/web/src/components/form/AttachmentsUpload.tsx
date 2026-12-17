@@ -253,7 +253,7 @@ export function AttachmentsUpload({
           {value.map((item, idx) => (
             <li
               key={`${item.url}-${idx}`}
-              className="flex items-center gap-2 rounded-lg border border-stroke-default bg-card px-3 py-2 text-body"
+              className="flex items-center gap-2 rounded-lg bg-card px-3 py-2 text-body"
             >
               <FileIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
               <Tooltip content={item.name}>

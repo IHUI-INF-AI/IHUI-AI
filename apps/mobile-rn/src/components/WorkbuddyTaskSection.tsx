@@ -24,7 +24,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { Button, Tappable, cardSurfaceRaised } from '@ihui/ui-native'
+import { Button, Tappable, cardSurface } from '@ihui/ui-native'
 import type { TextStyle, ViewStyle } from 'react-native'
 import { ChevronDown, ListChecks } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
@@ -426,7 +426,7 @@ export function WorkbuddyTaskSection({
 
 const styles = StyleSheet.create({
   card: {
-    ...cardSurfaceRaised(tokens, 'subtle'),
+    ...cardSurface(tokens),
     padding: rnSpacingFor.cardPad,
     gap: rnSpacing.sm,
   },

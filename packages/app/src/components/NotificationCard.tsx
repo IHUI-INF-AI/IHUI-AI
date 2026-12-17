@@ -8,7 +8,7 @@ import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-token
 import { formatNotificationTime } from '@ihui/shared/utils/date-utils'
 import type { AppThemeTokens } from '../theme/tokens'
 
-import { cardSurfaceRaised, Button, Tappable } from '@ihui/ui-native'
+import { cardSurface, Button, Tappable } from '@ihui/ui-native'
 /** 消息/通知卡片统一形状(MessageCenterItem 与 NotificationListItem 的公共字段)。 */
 export interface CardItemLike {
   id: string
@@ -123,8 +123,7 @@ export function createCardStyles(tk: AppThemeTokens) {
       // 2026-12-15:未读此前铺 success(成功绿)浅底 + 绿描边,整屏四张全绿,
       // 读起来像"成功/已通过",与"未读"语义无关,也让卡片像禁用态。
       // 对齐 Web 通知流(NotificationFeed):整卡保持中性,未读只由红点 + 标题加粗识别,
-      // 描边从 subtle 提一档到 default,与已读拉开极轻的一阶。
-      borderColor: tk.stroke.default,
+      // 2026-12-17 去掉描边差档:静息卡片一律不画描边(靠卡面色差分层)。
       backgroundColor: tk.surface.card,
     },
     cardHead: {
@@ -171,8 +170,8 @@ export function createCardStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     rowWrap: {
-      ...cardSurfaceRaised(tk, 'subtle'),
-      // 卡片壳:外观(底色/描边/圆角/内边距/下间距)落在这里,内容与行尾操作都在壳内。
+      ...cardSurface(tk),
+      // 卡片壳:外观(底色/圆角/内边距/下间距)落在这里,内容与行尾操作都在壳内。
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.sm,

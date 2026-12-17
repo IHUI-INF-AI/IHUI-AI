@@ -34,7 +34,7 @@ export function MinimizedSummaryBar({
   const t = useTranslations('ai.pane')
   return (
     <div
-      className="flex items-center gap-2 rounded-lg border border-stroke-default bg-card px-3 py-1.5 text-label shadow-elevation-md"
+      className="flex items-center gap-2 rounded-lg bg-card px-3 py-1.5 text-label shadow-elevation-md"
       data-testid="pane-minimized-bar"
       role="status"
       aria-live="polite"
@@ -186,7 +186,7 @@ export function ReviewStatsBar({ steps }: { steps: readonly AgentPlanStepEvent[]
 
   return (
     <div
-      className="rounded-md border border-stroke-default bg-muted/30 px-2 py-1 text-size-caption"
+      className="rounded-md bg-muted/30 px-2 py-1 text-size-caption"
       data-testid="review-stats-bar"
     >
       <button

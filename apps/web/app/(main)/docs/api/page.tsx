@@ -71,7 +71,7 @@ export default function ApiDocsPage() {
       {/* Base URL + 认证 */}
       <section id="auth" className="space-y-6">
         <h2 className="page-title">基础信息</h2>
-        <div className="rounded-lg border border-stroke-default bg-card p-3 space-y-4">
+        <div className="rounded-lg bg-card p-3 space-y-4">
           <div>
             <p className="section-title-sm">Base URL</p>
             <CodeBlock
@@ -118,7 +118,7 @@ X-RateLimit-Reset: 1699900000`}
       {/* 对话 API */}
       <section id="chat" className="mt-16 space-y-6">
         <h2 className="page-title">AI 对话 API</h2>
-        <div className="rounded-lg border border-stroke-default bg-card p-3 space-y-4">
+        <div className="rounded-lg bg-card p-3 space-y-4">
           <h3 className="section-title">POST /v1/chat/completions</h3>
           <p className="font-[weight:inherit] text-body text-muted-foreground">
             OpenAI 兼容接口,支持流式(SSE)和非流式。
@@ -206,7 +206,7 @@ data: [DONE]`}
       {/* 错误码 */}
       <section id="errors" className="mt-16 space-y-6">
         <h2 className="page-title">错误码</h2>
-        <div className="rounded-lg border border-stroke-default bg-card p-3">
+        <div className="rounded-lg bg-card p-3">
           <p className="font-[weight:inherit] text-body text-muted-foreground">统一响应格式:</p>
           <CodeBlock
             language="json"
@@ -261,7 +261,7 @@ data: [DONE]`}
       <section id="sdk" className="mt-16 space-y-6">
         <h2 className="page-title">SDK</h2>
         <div className="grid gap-4 min-[768px]:grid-cols-3">
-          <div className="rounded-lg border border-stroke-default bg-card p-3">
+          <div className="rounded-lg bg-card p-3">
             <h3 className="section-title">JavaScript</h3>
             <CodeBlock language="bash" code={`npm i @ihui/api-client`} />
             <CodeBlock
@@ -270,7 +270,7 @@ data: [DONE]`}
 await chat({ message: '你好' })`}
             />
           </div>
-          <div className="rounded-lg border border-stroke-default bg-card p-3">
+          <div className="rounded-lg bg-card p-3">
             <h3 className="section-title">Python</h3>
             <CodeBlock language="bash" code={`pip install ihui-ai`} />
             <CodeBlock
@@ -280,7 +280,7 @@ client = IHUI(api_key='...')
 client.chat(message='你好')`}
             />
           </div>
-          <div className="rounded-lg border border-stroke-default bg-card p-3">
+          <div className="rounded-lg bg-card p-3">
             <h3 className="section-title">Go</h3>
             <CodeBlock language="bash" code={`go get github.com/ihui/ihui-go`} />
             <CodeBlock
@@ -292,7 +292,7 @@ client.Chat(ctx, "你好")`}
         </div>
       </section>
 
-      <section className="mt-16 rounded-lg border border-stroke-default bg-gradient-to-br from-primary/5 to-primary/10 p-3 text-center">
+      <section className="mt-16 rounded-lg bg-gradient-to-br from-primary/5 to-primary/10 p-3 text-center">
         <h2 className="page-title">下一步</h2>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <Link

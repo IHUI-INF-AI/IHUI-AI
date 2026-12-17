@@ -104,11 +104,7 @@ export default function ExpertPackDetailPageClient() {
           const MarketIcon = market.icon
           const sample = sampleLink(marketKey, overview)
           return (
-            <li
-              key={marketKey}
-              className="rounded-lg border border-stroke-default bg-card p-3"
-              data-market={marketKey}
-            >
+            <li key={marketKey} className="rounded-lg bg-card p-3" data-market={marketKey}>
               <div className="flex items-start gap-3">
                 <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-muted px-1 text-size-badge font-semibold leading-none tabular-nums text-muted-foreground">
                   {index + 1}

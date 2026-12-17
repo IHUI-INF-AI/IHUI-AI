@@ -335,7 +335,7 @@ const createStyles = (tk: AppThemeTokens) =>
       justifyContent: 'center',
       borderWidth: STROKE_WIDTH.base,
       borderStyle: 'dashed',
-      borderColor: tk.stroke.field,
+      borderColor: tk.stroke.default,
       borderRadius: rnRadiusFor.control,
       paddingVertical: rnSpacing.md,
       gap: rnSpacing['2xs'],

@@ -143,7 +143,7 @@ export default function AiSkillDetailPage() {
     return (
       <div className="mx-auto w-full max-w-3xl space-y-4">
         <BackLink />
-        <div className="rounded-md border border-stroke-danger/50 bg-destructive/10 p-3 text-body text-destructive">
+        <div className="rounded-md border border-stroke-danger-soft bg-destructive/10 p-3 text-body text-destructive">
           {t('notFound')}
         </div>
       </div>
@@ -226,7 +226,7 @@ export default function AiSkillDetailPage() {
       </header>
 
       {/* 元数据区 */}
-      <section className="space-y-2 rounded-lg border border-stroke-default bg-card p-3">
+      <section className="space-y-2 rounded-lg bg-card p-3">
         <h2 className="text-label font-semibold uppercase tracking-wide text-muted-foreground">
           {t('sectionMeta')}
         </h2>
@@ -311,7 +311,7 @@ export default function AiSkillDetailPage() {
 
       {/* 调用区(available=true) */}
       {skill.available ? (
-        <section className="space-y-3 rounded-lg border border-stroke-default bg-card p-3">
+        <section className="space-y-3 rounded-lg bg-card p-3">
           <h2 className="text-label font-semibold uppercase tracking-wide text-muted-foreground">
             {t('sectionInvoke')}
           </h2>
@@ -363,7 +363,7 @@ export default function AiSkillDetailPage() {
                       rows={key === 'content' || key === 'text' ? 4 : 3}
                       className={cn(
                         'thin-scroll w-full resize-none rounded-md border bg-background px-3 py-1.5 text-body leading-snug outline-none placeholder:text-muted-foreground/60 focus:border-stroke-focus',
-                        isMissing ? 'border-stroke-danger/60' : 'border-stroke-default',
+                        isMissing ? 'border-stroke-danger-soft' : 'border-stroke-default',
                       )}
                     />
                   ) : (
@@ -388,7 +388,7 @@ export default function AiSkillDetailPage() {
                       aria-label={t(labelKey)}
                       className={cn(
                         'w-full rounded-md border bg-background px-3 py-1.5 text-body outline-none placeholder:text-muted-foreground/60 focus:border-stroke-focus',
-                        isMissing ? 'border-stroke-danger/60' : 'border-stroke-default',
+                        isMissing ? 'border-stroke-danger-soft' : 'border-stroke-default',
                       )}
                     />
                   )}
@@ -398,7 +398,7 @@ export default function AiSkillDetailPage() {
           </div>
 
           {invokeError && (
-            <div className="flex items-center gap-1.5 rounded-md border border-stroke-danger/50 bg-destructive/10 px-2.5 py-1.5 text-label text-destructive">
+            <div className="flex items-center gap-1.5 rounded-md border border-stroke-danger-soft bg-destructive/10 px-2.5 py-1.5 text-label text-destructive">
               <XCircle className="h-3.5 w-3.5 shrink-0" />
               <span>{invokeError}</span>
             </div>
@@ -432,7 +432,7 @@ export default function AiSkillDetailPage() {
         </section>
       ) : (
         /* 占位 skill:不显示调用区,显示引导 */
-        <section className="space-y-2 rounded-lg border border-stroke-default border-dashed bg-muted/30 p-3">
+        <section className="space-y-2 rounded-lg bg-muted/30 p-3">
           <div className="flex items-center gap-1.5 text-body font-medium text-foreground">
             <Sparkles className="h-4 w-4 text-primary" />
             {t('comingSoonTitle')}
@@ -443,7 +443,7 @@ export default function AiSkillDetailPage() {
 
       {/* 结果区 */}
       {result && (
-        <section className="space-y-2 rounded-lg border border-stroke-default bg-card p-3">
+        <section className="space-y-2 rounded-lg bg-card p-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 text-label font-semibold uppercase tracking-wide text-muted-foreground">
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
@@ -570,7 +570,7 @@ function FeedbackSection({
   }
 
   return (
-    <section className="space-y-3 rounded-lg border border-stroke-default bg-card p-3">
+    <section className="space-y-3 rounded-lg bg-card p-3">
       <h2 className="text-label font-semibold uppercase tracking-wide text-muted-foreground">
         {t('feedbackTitle')}
       </h2>
@@ -664,7 +664,7 @@ function RecommendationsSection({
   const recommendations = result?.success ? result.data : []
 
   return (
-    <section className="space-y-3 rounded-lg border border-stroke-default bg-card p-3">
+    <section className="space-y-3 rounded-lg bg-card p-3">
       <div className="space-y-0.5">
         <h2 className="text-label font-semibold uppercase tracking-wide text-muted-foreground">
           {t('relatedTitle')}

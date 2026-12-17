@@ -12,7 +12,7 @@ import {
 } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { cardSurfaceRaised } from '@ihui/ui-native'
+import { cardSurface } from '@ihui/ui-native'
 
 /**
  * 「关于我们」共享屏样式表。数值 = 设计稿 rpx/2(750 设计宽),与 RN 端 rpx() 换算同基准;
@@ -75,7 +75,7 @@ export function createAboutStyles(tk: AppThemeTokens) {
       color: tk.brandAccent.deep,
     },
     card: {
-      ...cardSurfaceRaised(tk, 'subtle'),
+      ...cardSurface(tk),
       padding: rnSpacing.md,
       gap: rnSpacing.sm,
     },

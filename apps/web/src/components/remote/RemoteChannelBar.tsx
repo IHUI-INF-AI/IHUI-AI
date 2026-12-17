@@ -57,7 +57,7 @@ export function RemoteChannelBar({
 }: Props) {
   const online = channel?.online === true
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-stroke-subtle bg-card px-3 py-2">
+    <div className="flex flex-wrap items-center gap-3 rounded-xl bg-card px-3 py-2">
       <div className="flex items-center gap-2">
         <StatusDot tone={busy ? 'busy' : online ? 'online' : 'offline'} />
         <span className="font-[weight:inherit] text-body text-foreground">

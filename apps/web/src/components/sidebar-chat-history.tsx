@@ -545,11 +545,7 @@ export function SidebarChatHistory({
   // 只给"校验中"加载态,绝不渲染「请先登录」,否则冷启动静默续期中的已登录用户被画成被踢出。
   if (!ready) {
     return (
-      <div
-        role="region"
-        aria-label={t('title')}
-        className="mb-1 w-full rounded-lg border border-stroke-default bg-card p-1.5"
-      >
+      <div role="region" aria-label={t('title')} className="mb-1 w-full rounded-lg bg-card p-1.5">
         <div className="flex items-center justify-between px-1.5 pb-1 text-label font-semibold uppercase tracking-wider text-muted-foreground/70">
           <span>{tc('history')}</span>
         </div>
@@ -563,11 +559,7 @@ export function SidebarChatHistory({
 
   if (!isAuthenticated) {
     return (
-      <div
-        role="region"
-        aria-label={t('title')}
-        className="mb-1 w-full rounded-lg border border-stroke-default bg-card p-1.5"
-      >
+      <div role="region" aria-label={t('title')} className="mb-1 w-full rounded-lg bg-card p-1.5">
         <div className="flex items-center justify-between px-1.5 pb-1 text-label font-semibold uppercase tracking-wider text-muted-foreground/70">
           <span>{tc('history')}</span>
         </div>
@@ -1326,11 +1318,7 @@ export function SidebarChatHistory({
 
   return (
     <>
-      <div
-        role="region"
-        aria-label={t('title')}
-        className="mb-1 w-full rounded-lg border border-stroke-default bg-card p-1.5"
-      >
+      <div role="region" aria-label={t('title')} className="mb-1 w-full rounded-lg bg-card p-1.5">
         <div className="flex items-center justify-between px-1.5 pb-1 text-label font-semibold uppercase tracking-wider text-muted-foreground/70">
           <span className="min-w-0 truncate">{tc('history')}</span>
           <span className="ml-1 flex shrink-0 items-center gap-1">

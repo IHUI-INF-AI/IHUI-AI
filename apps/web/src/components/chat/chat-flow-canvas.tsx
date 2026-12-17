@@ -1224,7 +1224,7 @@ export function ChatFlowCanvas({
 
       <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-wrap items-center justify-between gap-1.5 p-2">
         <div
-          className="pointer-events-auto flex items-center gap-1.5 rounded-lg border border-stroke-default bg-card px-2 py-1 shadow-elevation-sm"
+          className="pointer-events-auto flex items-center gap-1.5 rounded-lg bg-card px-2 py-1 shadow-elevation-sm"
           data-flow-no-pan
         >
           {!compact && (
@@ -1251,7 +1251,7 @@ export function ChatFlowCanvas({
           </Button>
         </div>
         <div
-          className="pointer-events-auto flex items-center gap-1 rounded-lg border border-stroke-default bg-card px-1.5 py-1 shadow-elevation-sm"
+          className="pointer-events-auto flex items-center gap-1 rounded-lg bg-card px-1.5 py-1 shadow-elevation-sm"
           data-flow-no-pan
         >
           <Button

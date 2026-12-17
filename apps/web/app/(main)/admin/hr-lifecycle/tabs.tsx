@@ -86,7 +86,7 @@ export function BoardTab() {
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
         {cards.map((c) => (
-          <div key={c.key} className="rounded-lg border border-stroke-subtle bg-card p-3">
+          <div key={c.key} className="rounded-lg bg-card p-3">
             <p className="text-size-caption text-muted-foreground">{c.label}</p>
             <p className="mt-1 text-heading font-semibold tabular-nums">{c.value}</p>
             <p className="mt-0.5 text-size-caption text-muted-foreground">{c.hint}</p>
@@ -508,7 +508,7 @@ export function RecruitTab() {
             )}
           </div>
           {hireFor === c.id && (
-            <div className="mt-1 flex flex-wrap items-end gap-1 rounded-md border border-stroke-subtle p-1.5">
+            <div className="mt-1 flex flex-wrap items-end gap-1 rounded-md p-1.5">
               <input
                 className={`${field} w-24`}
                 placeholder={t('employeeNo')}

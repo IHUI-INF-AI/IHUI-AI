@@ -30,7 +30,7 @@ import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { badgeTextStyle, badgeBox, cardSurfaceRaised, Loading, Refreshable } from '@ihui/ui-native'
+import { badgeTextStyle, badgeBox, cardSurface, Loading, Refreshable } from '@ihui/ui-native'
 /** 文章列表/Props 类型 re-export(单一来源 @ihui/types) */
 export type { ArticleListItem, ArticleListScreenProps }
 
@@ -352,7 +352,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacing.sm,
     },
     pinnedCard: {
-      ...cardSurfaceRaised(tk, 'subtle'),
+      ...cardSurface(tk),
       borderColor: tk.stroke.selected,
       padding: rnSpacing['md-loose'],
       marginBottom: rnSpacing.md,
@@ -401,7 +401,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     card: {
-      ...cardSurfaceRaised(tk, 'subtle'),
+      ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,
     },
     cardTitle: {

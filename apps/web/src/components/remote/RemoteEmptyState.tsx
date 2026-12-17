@@ -35,7 +35,7 @@ export function RemoteEmptyState({ suggest, busy, loading, onAddSuggestion, onMa
             <Zap className="h-4 w-4 text-emerald-500" />
             本机已检测到可用的生产服务器
           </div>
-          <div className="w-full max-w-[520px] rounded-xl border border-stroke-subtle bg-muted/20 px-4 py-3 text-left">
+          <div className="w-full max-w-[520px] rounded-xl bg-muted/20 px-4 py-3 text-left">
             <div className="font-[weight:inherit] text-body text-foreground">{suggestion.name}</div>
             <div className="font-[weight:inherit] mt-1 space-y-0.5 text-label leading-5 text-muted-foreground">
               <div>
@@ -63,7 +63,9 @@ export function RemoteEmptyState({ suggest, busy, loading, onAddSuggestion, onMa
             一键添加并连接
           </Button>
           {busy || loading ? (
-            <p className="font-[weight:inherit] text-label text-muted-foreground">正在通过隧道握手,通常 5~10 秒,请稍等…</p>
+            <p className="font-[weight:inherit] text-label text-muted-foreground">
+              正在通过隧道握手,通常 5~10 秒,请稍等…
+            </p>
           ) : null}
           <button
             type="button"
@@ -76,15 +78,21 @@ export function RemoteEmptyState({ suggest, busy, loading, onAddSuggestion, onMa
       ) : (
         <>
           <Server className="h-10 w-10 text-muted-foreground/50" />
-          <p className="font-[weight:inherit] text-body text-foreground">点左侧任意一台主机,一键连上</p>
+          <p className="font-[weight:inherit] text-body text-foreground">
+            点左侧任意一台主机,一键连上
+          </p>
           <p className="font-[weight:inherit] max-w-sm text-label leading-5 text-muted-foreground">
             主机配置存在云端账号下,换电脑、换浏览器都不用重填。连接由服务端发起,连上后可按上方快捷命令做常用运维。
           </p>
           {suggest?.hint && (
-            <p className="font-[weight:inherit] max-w-sm text-label leading-5 text-muted-foreground">{suggest.hint}</p>
+            <p className="font-[weight:inherit] max-w-sm text-label leading-5 text-muted-foreground">
+              {suggest.hint}
+            </p>
           )}
           {busy || loading ? (
-            <p className="font-[weight:inherit] text-label text-muted-foreground">正在通过隧道握手,通常 5~10 秒,请稍等…</p>
+            <p className="font-[weight:inherit] text-label text-muted-foreground">
+              正在通过隧道握手,通常 5~10 秒,请稍等…
+            </p>
           ) : null}
           <Button
             type="button"

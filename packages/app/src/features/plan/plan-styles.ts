@@ -15,7 +15,7 @@ import {
 } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { badgeBox, cardSurfaceRaised, badgeTextStyle } from '@ihui/ui-native'
+import { badgeBox, cardSurface, badgeTextStyle } from '@ihui/ui-native'
 
 /**
  * Plan 域语义色板基档(与 web 端 plan 组件 slate/blue/emerald/amber/rose 同源,
@@ -98,7 +98,7 @@ export function createPlanStyles(tk: AppThemeTokens) {
     },
 
     card: {
-      ...cardSurfaceRaised(tk, 'subtle'),
+      ...cardSurface(tk),
       padding: rnSpacing.md,
       gap: rnSpacing['sm-loose'],
     },
@@ -264,7 +264,7 @@ export function createPlanStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.popover,
     },
     stepCard: {
-      ...cardSurfaceRaised(tk, 'subtle'),
+      ...cardSurface(tk),
       gap: rnSpacing.sm,
       padding: rnSpacing['sm-loose'],
     },

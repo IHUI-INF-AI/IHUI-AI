@@ -131,7 +131,7 @@ export default function CreateAgentPage() {
       {prefilled && !created ? (
         <div
           role="status"
-          className="flex items-start justify-between gap-2 rounded-lg border border-stroke-subtle bg-muted px-3 py-2 text-label"
+          className="flex items-start justify-between gap-2 rounded-lg bg-muted px-3 py-2 text-label"
         >
           <span className="min-w-0 flex-1">
             已带入总管生成的上架草案：名称、简介、价格与备注（发布文案、定价依据、标签、交付清单）都填好了，逐项核对后再提交。

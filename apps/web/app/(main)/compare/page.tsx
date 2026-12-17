@@ -293,7 +293,7 @@ export default function CompareIndexPage() {
       />
       <PageShell as="main" className="mx-auto w-full max-w-6xl">
         <section className="space-y-5 text-center">
-          <div className="inline-flex items-center gap-2 rounded border border-stroke-default bg-card px-3 py-1 text-label font-medium text-muted-foreground">
+          <div className="inline-flex items-center gap-2 rounded bg-card px-3 py-1 text-label font-medium text-muted-foreground">
             <Layers className="h-3.5 w-3.5 text-primary" />
             产品对比
           </div>
@@ -310,7 +310,7 @@ export default function CompareIndexPage() {
             <Link
               key={slug}
               href={`/compare/${slug}`}
-              className="group rounded-lg border border-stroke-default bg-card p-3 shadow-elevation-sm"
+              className="group rounded-lg bg-card p-3 shadow-elevation-sm"
             >
               <div className="flex items-center justify-between">
                 <h2 className="text-heading font-semibold">IHUI AI vs {competitor}</h2>
@@ -404,7 +404,7 @@ export default function CompareIndexPage() {
         </section>
 
         {/* CTA */}
-        <section className="mt-12 rounded-lg border border-stroke-default bg-primary/5 p-3 text-center">
+        <section className="mt-12 rounded-lg bg-primary/5 p-3 text-center">
           <Sparkles className="mx-auto h-10 w-10 text-primary" />
           <h2 className="mt-4 page-heading">立即开始使用 IHUI-AI</h2>
           <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">

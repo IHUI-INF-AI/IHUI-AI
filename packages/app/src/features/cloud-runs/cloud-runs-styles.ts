@@ -21,7 +21,7 @@ import {
 } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { cardSurfaceRaised } from '@ihui/ui-native'
+import { cardSurface } from '@ihui/ui-native'
 
 export function createCloudRunsStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
@@ -58,7 +58,7 @@ export function createCloudRunsStyles(tk: AppThemeTokens) {
     },
 
     card: {
-      ...cardSurfaceRaised(tk, 'subtle'),
+      ...cardSurface(tk),
       padding: rnSpacing.md,
       gap: rnSpacing['xs-loose'],
     },

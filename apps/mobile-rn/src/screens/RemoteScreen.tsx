@@ -11,15 +11,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { AppModal } from '../components/common/AppModal'
-import {
-  Button,
-  CARD_PADDING,
-  Loading,
-  Tappable,
-  Refreshable,
-  cardSurface,
-  cardSurfaceRaised,
-} from '@ihui/ui-native'
+import { Button, CARD_PADDING, Loading, Tappable, Refreshable, cardSurface } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronRight, Monitor, Power, RefreshCw, Smartphone } from 'lucide-react-native'
@@ -242,12 +234,7 @@ export function RemoteScreen() {
 
         {/* 反向能力：让这台手机被别的设备接管（只有装好原生模块的 Android 包才显示） */}
         {remoteHostSupported ? (
-          <View
-            style={[
-              cardSurfaceRaised(tokens, 'subtle'),
-              { gap: rnSpacing.sm, padding: CARD_PADDING },
-            ]}
-          >
+          <View style={[cardSurface(tokens), { gap: rnSpacing.sm, padding: CARD_PADDING }]}>
             <View className="flex-row items-center gap-3">
               <View
                 className="items-center justify-center"
@@ -327,7 +314,7 @@ export function RemoteScreen() {
               onPress={() => open(device)}
               accessibilityLabel={`连接 ${device.name}`}
               style={[
-                cardSurfaceRaised(tokens, 'subtle'),
+                cardSurface(tokens),
                 {
                   flexDirection: 'row',
                   alignItems: 'center',

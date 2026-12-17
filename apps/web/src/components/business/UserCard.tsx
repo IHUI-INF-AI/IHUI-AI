@@ -53,7 +53,7 @@ function UserCardImpl({
         }
       }}
       className={cn(
-        'flex items-center gap-3 rounded-xl border border-stroke-default bg-card p-3 text-card-foreground shadow',
+        'flex items-center gap-3 rounded-xl bg-card p-3 text-card-foreground shadow',
         onClick && 'cursor-pointer',
         className,
       )}

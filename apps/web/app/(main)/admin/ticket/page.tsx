@@ -200,7 +200,7 @@ export default function AdminTicketPage() {
             setStatus(e.target.value as '' | TicketStatus)
             setPage(1)
           }}
-          className="h-9 rounded-md border border-stroke-field bg-transparent px-3 text-body"
+          className="h-9 rounded-md border border-stroke-default bg-transparent px-3 text-body"
         >
           <option value="">全部状态</option>
           {Object.entries(STATUS_LABEL).map(([k, v]) => (
@@ -235,7 +235,7 @@ export default function AdminTicketPage() {
             {repliesQuery.data?.list.map((r) => (
               <div
                 key={r.id}
-                className={`rounded-lg border border-stroke-default p-2.5 ${r.isAdmin ? 'bg-primary/5' : 'bg-muted/40'}`}
+                className={`rounded-lg p-2.5 ${r.isAdmin ? 'bg-primary/5' : 'bg-muted/40'}`}
               >
                 <div className="flex items-center justify-between">
                   <span className="text-label font-medium">
@@ -282,7 +282,7 @@ function ReplyComposer({
   return (
     <form
       onSubmit={form.handleSubmit((v) => onSubmit(v.content))}
-      className="flex flex-col gap-1 rounded-lg border border-stroke-default bg-card p-3"
+      className="flex flex-col gap-1 rounded-lg bg-card p-3"
     >
       <div className="flex items-center gap-2">
         <Input

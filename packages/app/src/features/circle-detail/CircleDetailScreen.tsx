@@ -22,7 +22,7 @@ import { BrandHero } from '../../components/BrandHero'
 
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
-import { badgeBox, cardSurfaceRaised, Button, Loading } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, Loading } from '@ihui/ui-native'
 /** 圈子详情/Props 类型 re-export(单一来源 @ihui/types) */
 export type { CircleDetailItem, CircleDetailScreenProps, CirclePostItem }
 
@@ -190,8 +190,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     statBadge: {
       ...badgeBox,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
     statText: {
@@ -245,7 +243,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.xl,
     },
     postCard: {
-      ...cardSurfaceRaised(tk),
+      ...cardSurface(tk),
       borderWidth: STROKE_WIDTH.hairline,
       padding: rnSpacing.md,
       gap: rnSpacing.xs,

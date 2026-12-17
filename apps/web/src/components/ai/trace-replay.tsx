@@ -109,10 +109,7 @@ export function TraceReplay({ toolCalls }: { toolCalls: ToolCall[] }) {
   const active = pb.playing || pb.cursor >= 0
 
   return (
-    <div
-      className="mt-2 rounded-md border border-stroke-subtle bg-muted/20 px-2 py-1.5"
-      data-testid="trace-replay"
-    >
+    <div className="mt-2 rounded-md bg-muted/20 px-2 py-1.5" data-testid="trace-replay">
       {/* 折叠头（2026-12-15）：默认收起，只留一行标题；想重演再点开，控制钮与时间线一条不少。 */}
       <TapTarget
         type="button"

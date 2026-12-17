@@ -200,7 +200,7 @@ export function AppsClient() {
       </div>
 
       {creating ? (
-        <section className="space-y-3 rounded-lg border border-stroke-default bg-card p-4">
+        <section className="space-y-3 rounded-lg bg-card p-4">
           <div className="grid gap-3 sm:grid-cols-3">
             <label className="font-[weight:inherit] space-y-1 text-body">
               <span className="font-[weight:inherit] text-label text-muted-foreground">
@@ -253,7 +253,7 @@ export function AppsClient() {
             />
           </label>
           {issues.length > 0 ? (
-            <ul className="font-[weight:inherit] space-y-1 rounded-md border border-stroke-danger/30 bg-red-500/10 px-3 py-2 text-label text-red-700 dark:text-red-300">
+            <ul className="font-[weight:inherit] space-y-1 rounded-md border border-stroke-danger-soft bg-red-500/10 px-3 py-2 text-label text-red-700 dark:text-red-300">
               {issues.map((item, index) => (
                 <li key={index}>{item}</li>
               ))}
@@ -281,13 +281,13 @@ export function AppsClient() {
       ) : null}
 
       {!authenticated && !loading ? (
-        <div className="font-[weight:inherit] rounded-lg border border-stroke-warning/30 bg-amber-500/10 px-3 py-2 text-body text-amber-700 dark:text-amber-300">
+        <div className="font-[weight:inherit] rounded-lg border border-stroke-warning-soft bg-amber-500/10 px-3 py-2 text-body text-amber-700 dark:text-amber-300">
           {t('loginHint')}
         </div>
       ) : null}
 
       {error ? (
-        <div className="font-[weight:inherit] rounded-lg border border-stroke-danger/30 bg-red-500/10 px-3 py-2 text-body text-red-700 dark:text-red-300">
+        <div className="font-[weight:inherit] rounded-lg border border-stroke-danger-soft bg-red-500/10 px-3 py-2 text-body text-red-700 dark:text-red-300">
           {error}
         </div>
       ) : null}
@@ -297,17 +297,14 @@ export function AppsClient() {
       ) : null}
 
       {!loading && apps.length === 0 ? (
-        <div className="font-[weight:inherit] rounded-lg border border-dashed border-stroke-default px-4 py-8 text-center text-body text-muted-foreground">
+        <div className="font-[weight:inherit] rounded-lg px-4 py-8 text-center text-body text-muted-foreground">
           {t('emptyHint')}
         </div>
       ) : null}
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {apps.map((app) => (
-          <div
-            key={app.id}
-            className="flex flex-col gap-2 rounded-lg border border-stroke-default bg-card p-4"
-          >
+          <div key={app.id} className="flex flex-col gap-2 rounded-lg bg-card p-4">
             <div className="flex items-center gap-2">
               <span className="flex h-8 w-8 items-center justify-center rounded-md bg-muted">
                 <CapabilityAppIcon name={app.icon} className="h-4 w-4" />

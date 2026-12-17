@@ -20,7 +20,7 @@ import {
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { cardSurfaceRaised, Button } from '@ihui/ui-native'
+import { cardSurface, Button } from '@ihui/ui-native'
 /** Props 类型 re-export(单一来源 @ihui/types) */
 export type { PlazaCoverScreenProps }
 
@@ -108,7 +108,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
     } as ViewStyle,
     featureCard: {
-      ...cardSurfaceRaised(tk, 'subtle'),
+      ...cardSurface(tk),
       width: '47%',
       padding: rnSpacing['md-loose'],
       gap: rnSpacing['xs-loose'],

@@ -73,7 +73,7 @@ export function ContextReferencePanel({
   }
 
   return (
-    <div className="rounded-xl border border-stroke-default bg-card">
+    <div className="rounded-xl bg-card">
       <div className="bg-muted/40 px-4 py-2.5">
         <h3 className="section-title-sm">{t('contextUsage.referenceTitle')}</h3>
       </div>

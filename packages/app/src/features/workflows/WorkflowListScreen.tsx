@@ -30,7 +30,7 @@ import {
   OptionChip,
   Tappable,
   badgeBox,
-  cardSurfaceRaised,
+  cardSurface,
   badgeTextStyle,
 } from '@ihui/ui-native'
 import { formatDateTimeYmdHmRaw } from '@ihui/shared/utils/date-utils'
@@ -357,7 +357,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       gap: rnSpacing.md,
     },
     card: {
-      ...cardSurfaceRaised(tk, 'subtle'),
+      ...cardSurface(tk),
 
       padding: rnSpacingFor.cardPad,
       gap: rnSpacing['sm-loose'],

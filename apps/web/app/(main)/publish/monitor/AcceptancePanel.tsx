@@ -110,7 +110,7 @@ export function AcceptancePanel() {
   )
 
   return (
-    <section className="rounded-xl border border-stroke-default bg-card p-3 space-y-3">
+    <section className="rounded-xl bg-card p-3 space-y-3">
       <div className="flex items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-body font-medium">发布能力验收</span>
@@ -165,7 +165,7 @@ export function AcceptancePanel() {
             return (
               <div
                 key={x.platform}
-                className="font-[weight:inherit] flex flex-wrap items-center gap-2 rounded-md border border-stroke-default px-2.5 py-1.5 text-label"
+                className="font-[weight:inherit] flex flex-wrap items-center gap-2 rounded-md px-2.5 py-1.5 text-label"
               >
                 <span
                   className={`rounded border border-stroke-default px-1.5 py-0.5 ${meta.className}`}

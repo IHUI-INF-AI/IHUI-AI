@@ -217,7 +217,7 @@ export function WorkspacePermissionDialog({
 
         {/* 白名单规则管理入口(仅 accept-edits 模式) */}
         {selectedMode === 'accept-edits' && (
-          <div className="rounded-lg border border-stroke-default bg-card p-3">
+          <div className="rounded-lg bg-card p-3">
             <div className="flex items-center justify-between">
               <div className="font-[weight:inherit] flex items-center gap-2 text-body">
                 <ShieldCheck className="h-4 w-4 text-emerald-500" />
@@ -358,7 +358,7 @@ function RulesEditor({
         <NativeSelect
           value={newRuleType}
           onChange={(e) => setNewRuleType(e.target.value as PermissionRuleType)}
-          className="font-[weight:inherit] rounded-md border border-stroke-field bg-transparent px-2 py-1.5 text-label transition-colors hover:bg-muted/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+          className="font-[weight:inherit] rounded-md border border-stroke-default bg-transparent px-2 py-1.5 text-label transition-colors hover:bg-muted/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
         >
           <option value="path">{t('ruleType.path')}</option>
           <option value="command">{t('ruleType.command')}</option>
@@ -376,7 +376,7 @@ function RulesEditor({
         <NativeSelect
           value={newDecision}
           onChange={(e) => setNewDecision(e.target.value as PermissionDecision)}
-          className="font-[weight:inherit] rounded-md border border-stroke-field bg-transparent px-2 py-1.5 text-label transition-colors hover:bg-muted/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+          className="font-[weight:inherit] rounded-md border border-stroke-default bg-transparent px-2 py-1.5 text-label transition-colors hover:bg-muted/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
         >
           <option value="allow">{t('decision.allow')}</option>
           <option value="deny">{t('decision.deny')}</option>

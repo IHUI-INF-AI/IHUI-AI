@@ -14,7 +14,7 @@ import {
 } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { badgeBox, badgeTextStyle, cardSurfaceRaised } from '@ihui/ui-native'
+import { badgeBox, badgeTextStyle, cardSurface } from '@ihui/ui-native'
 
 /**
  * edu-ai 域固定语义色板(与 web 端 tailwind sky/violet/rose/amber/emerald/indigo/fuchsia/blue/purple
@@ -93,7 +93,7 @@ export function createEduAiStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     card: {
-      ...cardSurfaceRaised(tk, 'subtle'),
+      ...cardSurface(tk),
       padding: rnSpacing.md,
       gap: rnSpacing.sm,
     },

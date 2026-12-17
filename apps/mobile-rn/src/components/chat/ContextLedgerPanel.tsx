@@ -17,7 +17,7 @@ import { formatPercent } from '../../lib/percent'
 import { t as tStatic } from '../../i18n'
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { STROKE_WIDTH, rnType, FONT_WEIGHTS, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import { rnType, FONT_WEIGHTS, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import type { ContextLedger, ContextLedgerCategory } from '@ihui/shared'
 import { formatContextWindow, formatTokenCount } from '@ihui/shared/utils/format'
 import {
@@ -110,8 +110,6 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing.sm,
     borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.card,
-    borderWidth: STROKE_WIDTH.hairline,
-    borderColor: tokens.stroke.subtle,
   },
   header: {
     flexDirection: 'row',

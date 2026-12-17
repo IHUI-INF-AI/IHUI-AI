@@ -8,7 +8,17 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { BarChart3, Clock, DollarSign, Zap } from 'lucide-react'
 
-import { Card, CardContent, CardHeader, CardTitle, Tooltip, TooltipContent, TooltipTrigger, TooltipProvider, TapTarget } from '@ihui/ui-react'
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+  TooltipProvider,
+  TapTarget,
+} from '@ihui/ui-react'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { AiAssistButton } from '@/components/ai/ai-assist'
@@ -186,7 +196,7 @@ function LoadingSkeleton({ t }: { t: ReturnType<typeof useTranslations> }) {
   return (
     <PageShell className="space-y-4">
       <div className="flex justify-end">
-        <div className="flex items-center gap-1 rounded-lg border border-stroke-subtle bg-muted/30 p-1">
+        <div className="flex items-center gap-1 rounded-lg bg-muted/30 p-1">
           {RANGE_KEYS.map((key) => (
             <span
               key={key}
@@ -239,7 +249,7 @@ function LoadingSkeleton({ t }: { t: ReturnType<typeof useTranslations> }) {
 function UsageErrorState({ error, onRetry }: { error: string; onRetry: () => void }) {
   return (
     <PageShell className="space-y-4">
-      <div className="rounded-lg border border-stroke-subtle bg-card">
+      <div className="rounded-lg bg-card">
         <ErrorState message={error} hint="数据加载失败，请稍后重试" onRetry={onRetry} />
       </div>
     </PageShell>
@@ -251,7 +261,7 @@ function UsageErrorState({ error, onRetry }: { error: string; onRetry: () => voi
 function EmptyState({ t }: { t: ReturnType<typeof useTranslations> }) {
   return (
     <PageShell className="space-y-4">
-      <div className="flex flex-col items-center justify-center rounded-lg border border-stroke-subtle bg-card py-16 text-center">
+      <div className="flex flex-col items-center justify-center rounded-lg bg-card py-16 text-center">
         <BarChart3 className="mb-3 h-10 w-10 text-muted-foreground/40" />
         <p className="text-body text-muted-foreground">{t('usage.chart.noData')}</p>
         {/* 无用量数据不再只有说明:让 AI 告诉用户怎么产生第一次调用与看板口径(§0b) */}
@@ -359,10 +369,9 @@ export default function UsagePage() {
 
   return (
     <PageShell className="space-y-4">
-
       {/* 时间范围选择 */}
       <div className="flex justify-end">
-        <div className="flex items-center gap-1 rounded-lg border border-stroke-subtle bg-muted/30 p-1">
+        <div className="flex items-center gap-1 rounded-lg bg-muted/30 p-1">
           {RANGE_KEYS.map((key) => {
             const isActive = activeRangeKey === key
             return (

@@ -6,7 +6,15 @@
 
 import * as React from 'react'
 import Link from 'next/link'
-import { ArrowRight, ArrowUpRight, Check, Loader2, ShieldCheck, Sparkles, XCircle } from 'lucide-react'
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  Loader2,
+  ShieldCheck,
+  Sparkles,
+  XCircle,
+} from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 
@@ -151,7 +159,7 @@ function ErrorEvidence({
 
   return (
     <div className="grid items-start gap-4 min-[720px]:grid-cols-[minmax(0,1fr)_232px]">
-      <section className="flex flex-col rounded-xl border border-stroke-default bg-card p-6 shadow-elevation-sm">
+      <section className="flex flex-col rounded-xl bg-card p-6 shadow-elevation-sm">
         <h2 className="section-title-sm text-foreground">{t('reasonLabel')}</h2>
 
         <div className="mt-3 rounded-lg bg-muted px-4 py-3">
@@ -184,7 +192,7 @@ function ErrorEvidence({
         </p>
       </section>
 
-      <aside className="flex flex-col rounded-xl border border-stroke-default bg-card p-5 shadow-elevation-sm">
+      <aside className="flex flex-col rounded-xl bg-card p-5 shadow-elevation-sm">
         <h2 className="section-title-sm text-foreground">{t('nextStepsTitle')}</h2>
 
         <ol className="mt-5 space-y-5">
@@ -246,7 +254,7 @@ function AiHandoff({
   }, [onAskAi, pending, prompt])
 
   return (
-    <section className="flex flex-col gap-4 rounded-xl border border-stroke-default bg-card p-5 shadow-elevation-sm min-[720px]:flex-row min-[720px]:items-center">
+    <section className="flex flex-col gap-4 rounded-xl bg-card p-5 shadow-elevation-sm min-[720px]:flex-row min-[720px]:items-center">
       <div className="flex min-w-0 flex-1 items-start gap-3">
         <span
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-foreground text-background"
@@ -293,7 +301,7 @@ function FlowEvidence({ status }: { status: 'loading' | 'success' }) {
   const steps = [t('stepAuthorize'), t('stepVerify'), t('stepEnter')]
 
   return (
-    <section className="rounded-xl border border-stroke-default bg-card p-6 shadow-elevation-sm">
+    <section className="rounded-xl bg-card p-6 shadow-elevation-sm">
       <h2 className="section-title-sm text-foreground">{t('progressLabel')}</h2>
 
       <div className="mt-4 grid w-full grid-cols-3 gap-3">
@@ -345,10 +353,7 @@ export function OAuthStatusSkeleton() {
     <div aria-busy="true" className="mx-auto flex w-full max-w-[712px] flex-col">
       <div className="flex items-start gap-4">
         <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-muted">
-          <Loader2
-            className="h-7 w-7 animate-spin text-brand-accent-deep"
-            aria-hidden="true"
-          />
+          <Loader2 className="h-7 w-7 animate-spin text-brand-accent-deep" aria-hidden="true" />
         </span>
         <div className="flex-1 pt-1">
           <span className="block h-3 w-20 rounded-xs bg-muted" />
@@ -357,8 +362,8 @@ export function OAuthStatusSkeleton() {
         </div>
       </div>
       <div className="mt-6 grid grid-cols-1 gap-4 min-[720px]:grid-cols-[minmax(0,1fr)_232px]">
-        <span className="h-40 rounded-xl border border-stroke-default bg-card" />
-        <span className="h-40 rounded-xl border border-stroke-default bg-card" />
+        <span className="h-40 rounded-xl bg-card" />
+        <span className="h-40 rounded-xl bg-card" />
       </div>
     </div>
   )

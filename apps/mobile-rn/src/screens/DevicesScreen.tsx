@@ -22,7 +22,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronRight, MonitorSmartphone } from 'lucide-react-native'
 import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
-import { Tappable, cardSurfaceRaised } from '@ihui/ui-native'
+import { Tappable, cardSurface } from '@ihui/ui-native'
 import { DevicesScreen as SharedDevicesScreen } from '@ihui/rn-app/features/devices/DevicesScreen'
 import { appAlert } from '../components/BottomPops'
 import { useHostPorts } from '../host/use-host-ports'
@@ -42,7 +42,7 @@ const CARD_STYLE = {
   gap: rnSpacing['sm-loose'],
   marginBottom: rnSpacing.md,
   padding: rnSpacing.md,
-  ...cardSurfaceRaised(tokens, 'default'),
+  ...cardSurface(tokens),
 }
 
 const CARD_TITLE_STYLE = {

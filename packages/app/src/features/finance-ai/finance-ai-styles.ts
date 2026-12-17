@@ -12,7 +12,7 @@ import {
 } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { cardSurfaceRaised } from '@ihui/ui-native'
+import { cardSurface } from '@ihui/ui-native'
 
 /**
  * finance-ai 财务部板块固定语义色板(与 web 端 tailwind emerald/blue/rose/amber/slate 同源)。
@@ -55,7 +55,7 @@ export function createFinanceAiStyles(tk: AppThemeTokens) {
     },
 
     card: {
-      ...cardSurfaceRaised(tk, 'subtle'),
+      ...cardSurface(tk),
       padding: rnSpacing.md,
       gap: rnSpacing.sm,
     },

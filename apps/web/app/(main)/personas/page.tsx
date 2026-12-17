@@ -91,7 +91,7 @@ function SchemaView({ schema }: { schema: JsonSchema }) {
       )}
       <ul className="space-y-1.5">
         {Object.entries(properties).map(([fieldName, prop]) => (
-          <li key={fieldName} className="rounded-lg border border-stroke-default bg-card p-2.5">
+          <li key={fieldName} className="rounded-lg bg-card p-2.5">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <code className="font-mono text-label font-semibold text-primary">{fieldName}</code>
               <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-size-badge uppercase text-muted-foreground">
@@ -219,12 +219,12 @@ export default function PersonasPage() {
           }
         />
       ) : loading ? (
-        <div className="flex items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-12 text-muted-foreground">
+        <div className="flex items-center justify-center gap-2 rounded-lg py-12 text-muted-foreground">
           <Loader2 className="h-5 w-5 animate-spin" />
           {t('loading')}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-12 text-center text-muted-foreground">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-12 text-center text-muted-foreground">
           <UserCircle className="h-8 w-8" />
           <p className="text-body">{query ? t('empty') : t('noPersonas')}</p>
         </div>
@@ -238,7 +238,7 @@ export default function PersonasPage() {
                 className={cn(
                   'transition-colors',
                   isSelected
-                    ? 'border-stroke-selected ring-1 ring-stroke-selected/30'
+                    ? 'border-stroke-selected ring-1 ring-stroke-selected-soft'
                     : 'cursor-pointer hover:border-stroke-strong hover:bg-accent/40',
                 )}
               >
@@ -285,7 +285,7 @@ export default function PersonasPage() {
           </h2>
 
           {detailLoading ? (
-            <div className="flex items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-12 text-muted-foreground">
+            <div className="flex items-center justify-center gap-2 rounded-lg py-12 text-muted-foreground">
               <Loader2 className="h-5 w-5 animate-spin" />
               {t('loading')}
             </div>

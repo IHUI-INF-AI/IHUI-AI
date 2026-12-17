@@ -41,17 +41,17 @@ interface InsightsResult {
 const SEV_STYLE: Record<Severity, { badge: string; border: string; label: string }> = {
   critical: {
     badge: 'bg-red-500/10 text-red-600 dark:text-red-400',
-    border: 'border-stroke-danger/30',
+    border: 'border-stroke-danger-soft',
     label: '严重',
   },
   warning: {
     badge: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-    border: 'border-stroke-warning/30',
+    border: 'border-stroke-warning-soft',
     label: '警告',
   },
   info: {
     badge: 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
-    border: 'border-stroke-info/25',
+    border: 'border-stroke-info-soft',
     label: '提示',
   },
 }
@@ -103,10 +103,7 @@ export default function InsightsPage() {
       {summary && (
         <div className="grid grid-cols-3 gap-3">
           {(['critical', 'warning', 'info'] as const).map((s) => (
-            <div
-              key={s}
-              className="rounded-lg border border-stroke-default bg-card p-3 text-center"
-            >
+            <div key={s} className="rounded-lg bg-card p-3 text-center">
               <p className="text-display font-medium tabular-nums">{summary[s]}</p>
               <p className={cn('mt-1 rounded-md px-2 py-0.5 text-label', SEV_STYLE[s].badge)}>
                 {SEV_STYLE[s].label}
@@ -117,7 +114,7 @@ export default function InsightsPage() {
       )}
 
       {error && (
-        <p className="rounded-md border border-stroke-danger/30 bg-destructive/5 p-3 text-body text-destructive">
+        <p className="rounded-md border border-stroke-danger-soft bg-destructive/5 p-3 text-body text-destructive">
           {(error as Error).message}
         </p>
       )}

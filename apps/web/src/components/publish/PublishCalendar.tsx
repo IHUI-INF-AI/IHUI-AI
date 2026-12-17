@@ -237,7 +237,7 @@ export function PublishCalendar({ tasks, onReschedule, onCreateTask }: PublishCa
         </div>
 
         {selectedDate && (
-          <div className="mt-3 space-y-2 rounded-md border border-stroke-subtle bg-muted/20 p-2.5">
+          <div className="mt-3 space-y-2 rounded-md bg-muted/20 p-2.5">
             <div className="flex items-center justify-between">
               <span className="text-label font-medium">
                 {selectedDate} · {t('calendar.taskCount', { count: selectedTasks.length })}

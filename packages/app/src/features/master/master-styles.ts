@@ -29,7 +29,7 @@ import { createMasterDrawerStyles } from './master-styles-drawer'
 import { createMasterEditorStyles } from './master-styles-editor'
 import { createMasterMenuStyles } from './master-styles-menu'
 import { createMasterReportStyles } from './master-styles-reports'
-import { cardSurfaceRaised } from '@ihui/ui-native'
+import { cardSurface } from '@ihui/ui-native'
 
 /**
  * 主体块（对话区 / 页头）：2026-12-10 O76 第二十九刀把后五块样式搬去
@@ -107,8 +107,6 @@ export function createMasterStyles(tk: AppThemeTokens) {
       },
       bubbleAssistant: {
         backgroundColor: tk.surface.card,
-        borderWidth: STROKE_WIDTH.base,
-        borderColor: tk.stroke.default,
         borderBottomLeftRadius: rnRadius.md,
       },
       bubbleUserText: {
@@ -123,7 +121,7 @@ export function createMasterStyles(tk: AppThemeTokens) {
       },
       bubbleErrorText: { color: tk.text.secondary, fontStyle: FONT_STYLES.italic },
       welcome: {
-        ...cardSurfaceRaised(tk),
+        ...cardSurface(tk),
         // 横纵留白全部交给 emptyStack / PageFrame：卡片不再自带外边距，避免层层叠加后贴边。
         padding: rnSpacing.md,
         gap: rnSpacing.sm,

@@ -250,17 +250,17 @@ const ROLLBACK_BADGE_STYLE: Record<
   { chip: string; key: 'rollbackAdded' | 'rollbackModified' | 'rollbackDeleted'; testId: string }
 > = {
   added: {
-    chip: 'border-stroke-success/25 bg-green-500/10 text-green-700 dark:text-green-400',
+    chip: 'border-stroke-success-soft bg-green-500/10 text-green-700 dark:text-green-400',
     key: 'rollbackAdded',
     testId: 'rollback-badge-added',
   },
   modified: {
-    chip: 'border-stroke-warning/25 bg-amber-500/10 text-amber-700 dark:text-amber-400',
+    chip: 'border-stroke-warning-soft bg-amber-500/10 text-amber-700 dark:text-amber-400',
     key: 'rollbackModified',
     testId: 'rollback-badge-modified',
   },
   deleted: {
-    chip: 'border-stroke-danger/25 bg-red-500/10 text-red-700 dark:text-red-400',
+    chip: 'border-stroke-danger-soft bg-red-500/10 text-red-700 dark:text-red-400',
     key: 'rollbackDeleted',
     testId: 'rollback-badge-deleted',
   },
@@ -481,7 +481,7 @@ function ToolArtifactMountBlock({
   const expanded = preview.length > 0
 
   return (
-    <div className="rounded-md border border-stroke-subtle bg-muted/20 px-2 py-1.5">
+    <div className="rounded-md bg-muted/20 px-2 py-1.5">
       <div className="flex items-center gap-1.5">
         <FileText className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
         <span className="text-size-badge font-medium text-muted-foreground">
@@ -579,7 +579,7 @@ function CitationsBlock({ citations }: { citations: string[] }) {
         {shown.map((c) => {
           const url = c.match(CITATION_URL_RE)?.[0]
           const chipCls =
-            'rounded-md border border-stroke-warning/25 bg-amber-500/10 px-1.5 py-0.5 text-size-badge leading-4 text-amber-700 dark:text-amber-400'
+            'rounded-md border border-stroke-warning-soft bg-amber-500/10 px-1.5 py-0.5 text-size-badge leading-4 text-amber-700 dark:text-amber-400'
           return url ? (
             <Tooltip key={c} content={url}>
               <a
@@ -623,7 +623,7 @@ function ArtifactPathCard({
       <p className="mb-0.5 text-size-badge font-medium text-muted-foreground/70">
         {t('chartGenerated')}
       </p>
-      <div className="rounded-md border border-stroke-subtle bg-muted/30 p-2">
+      <div className="rounded-md bg-muted/30 p-2">
         <div className="flex items-center justify-between gap-2">
           <span className="flex min-w-0 items-center gap-1.5 text-size-badge font-medium text-foreground/80">
             <BarChart3 className="h-3.5 w-3.5 shrink-0 text-primary" />

@@ -33,7 +33,7 @@ function CompactionBoundaryReviewImpl({ conversationId }: { conversationId: stri
 
   return (
     <div
-      className="mx-2 my-1.5 rounded-md border border-stroke-subtle bg-muted/30 px-3 py-2 text-size-label"
+      className="mx-2 my-1.5 rounded-md bg-muted/30 px-3 py-2 text-size-label"
       data-testid="compaction-boundary-review"
     >
       <TapTarget

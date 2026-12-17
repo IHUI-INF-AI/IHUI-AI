@@ -22,7 +22,7 @@ import {
   rnType,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { cardSurfaceRaised, Input, Tappable } from '@ihui/ui-native'
+import { cardSurface, Input, Tappable } from '@ihui/ui-native'
 import {
   FUNCTION_CATALOG,
   FUNCTION_CATALOG_GROUPS,
@@ -55,7 +55,7 @@ function createStyles(tk: AppThemeTokens) {
       height: rnControlHeight.medium,
       borderRadius: rnRadiusFor.control,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.field,
+      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.inputBg,
     },
     searchInput: {
@@ -77,7 +77,7 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing['2xs'],
     },
     card: {
-      ...cardSurfaceRaised(tk),
+      ...cardSurface(tk),
       overflow: 'hidden',
     },
     row: {

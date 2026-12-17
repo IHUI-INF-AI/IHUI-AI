@@ -91,10 +91,7 @@ export function MessageEditor({ messages, onChange, disabled }: MessageEditorPro
         </div>
 
         {messages.map((msg, index) => (
-          <div
-            key={msg.id}
-            className="space-y-2 rounded-lg border border-stroke-default bg-card p-3"
-          >
+          <div key={msg.id} className="space-y-2 rounded-lg bg-card p-3">
             <div className="flex items-center gap-2">
               <Select
                 value={msg.role}
@@ -151,7 +148,7 @@ export function MessageEditor({ messages, onChange, disabled }: MessageEditorPro
               disabled={disabled}
               rows={msg.role === 'system' ? 2 : 3}
               placeholder={t('inputRoleContent', { role: msg.role })}
-              className="w-full resize-y rounded-md border border-stroke-field bg-transparent px-3 py-2 text-body shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:cursor-not-allowed disabled:opacity-50"
+              className="w-full resize-y rounded-md border border-stroke-default bg-transparent px-3 py-2 text-body shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:cursor-not-allowed disabled:opacity-50"
             />
           </div>
         ))}

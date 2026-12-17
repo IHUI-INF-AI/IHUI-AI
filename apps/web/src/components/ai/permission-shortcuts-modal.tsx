@@ -28,7 +28,14 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { X, Keyboard, ShieldAlert, ShieldCheck, History, Hand, SquareSlash } from 'lucide-react'
-import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@ihui/ui-react'
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { NESTED_FLOATING_OVERLAY_Z_CLASS, NESTED_FLOATING_Z_CLASS } from '@/lib/floating-layer'
 
@@ -115,12 +122,12 @@ export function PermissionShortcutsModal({ open, onClose }: PermissionShortcutsM
                   return (
                     <li
                       key={row.labelKey ?? row.key ?? row.descKey}
-                      className="flex items-center gap-2 rounded-md border border-stroke-subtle bg-card px-2 py-1.5"
+                      className="flex items-center gap-2 rounded-md bg-card px-2 py-1.5"
                     >
                       <kbd
                         className={cn(
                           'inline-flex min-w-[88px] items-center justify-center gap-1 rounded-md',
-                          'border border-stroke-subtle bg-muted/40 px-2 py-0.5 font-mono text-size-caption text-foreground',
+                          'bg-muted/40 px-2 py-0.5 font-mono text-size-caption text-foreground',
                         )}
                       >
                         {Icon ? <Icon className="h-3 w-3" aria-hidden="true" /> : null}
@@ -143,7 +150,7 @@ export function PermissionShortcutsModal({ open, onClose }: PermissionShortcutsM
             <kbd
               className={cn(
                 'inline-flex min-w-[88px] items-center justify-center gap-1 rounded-md',
-                'border border-stroke-subtle bg-muted/40 px-2 py-0.5 font-mono text-size-caption text-foreground',
+                'bg-muted/40 px-2 py-0.5 font-mono text-size-caption text-foreground',
               )}
             >
               Ctrl+/

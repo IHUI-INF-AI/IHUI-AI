@@ -81,7 +81,7 @@ export default function RegistryPage() {
       <h1 className="section-title">资源更新中心</h1>
 
       {upgradableCount > 0 && (
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-stroke-default bg-card px-4 py-3">
+        <div className="flex items-center justify-between gap-3 rounded-lg bg-card px-4 py-3">
           <p className="text-body">
             有 <span className="font-semibold text-primary">{upgradableCount}</span> 个新版本可用
           </p>
@@ -112,13 +112,11 @@ export default function RegistryPage() {
       </div>
 
       {error ? (
-        <div className="rounded-lg border border-stroke-default bg-card p-3 text-body text-rose-600">
-          {error}
-        </div>
+        <div className="rounded-lg bg-card p-3 text-body text-rose-600">{error}</div>
       ) : loading ? (
         <div className="py-8 text-center text-body text-muted-foreground">加载中…</div>
       ) : items.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-lg border border-stroke-default bg-card p-3 text-center text-body text-muted-foreground">
+        <div className="flex flex-col items-center gap-2 rounded-lg bg-card p-3 text-center text-body text-muted-foreground">
           <span>暂无资源</span>
           <AiAssistButton ctx={{ channel: 'list', errorCode: 'registry.empty' }} />
         </div>

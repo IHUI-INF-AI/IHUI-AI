@@ -179,7 +179,7 @@ export default function CrewSessionDetailPage() {
         </div>
       </div>
 
-      <div className="rounded-lg border border-stroke-default bg-card p-3">
+      <div className="rounded-lg bg-card p-3">
         <p className="text-label font-medium text-muted-foreground">输入</p>
         <p className="mt-1 whitespace-pre-wrap text-body">{session?.inputMessage}</p>
         {session?.outputMessage && (
@@ -202,7 +202,7 @@ export default function CrewSessionDetailPage() {
         </TabsList>
 
         <TabsContent value="tasks" className="mt-3 space-y-3">
-          <div className="rounded-lg border border-stroke-default bg-card">
+          <div className="rounded-lg bg-card">
             {tasks.length === 0 ? (
               <div className="py-8 text-center text-body text-muted-foreground">暂无任务</div>
             ) : (
@@ -240,7 +240,7 @@ export default function CrewSessionDetailPage() {
         </TabsContent>
 
         <TabsContent value="messages" className="mt-3 space-y-3">
-          <div className="rounded-lg border border-stroke-default bg-card">
+          <div className="rounded-lg bg-card">
             {messages.length === 0 ? (
               <div className="py-8 text-center text-body text-muted-foreground">暂无消息</div>
             ) : (
@@ -267,7 +267,7 @@ export default function CrewSessionDetailPage() {
         </TabsContent>
 
         <TabsContent value="artifacts" className="mt-3 space-y-3">
-          <div className="rounded-lg border border-stroke-default bg-card">
+          <div className="rounded-lg bg-card">
             {artifacts.length === 0 ? (
               <div className="py-8 text-center text-body text-muted-foreground">暂无产物</div>
             ) : (
@@ -295,7 +295,7 @@ export default function CrewSessionDetailPage() {
         </TabsContent>
 
         <TabsContent value="logs" className="mt-3 space-y-3">
-          <div className="rounded-lg border border-stroke-default bg-card">
+          <div className="rounded-lg bg-card">
             <div className="flex items-center justify-between px-3 py-2">
               <span className="flex items-center gap-1.5 text-label font-medium">
                 <Terminal className="h-4 w-4" /> 实时日志

@@ -62,7 +62,7 @@ function formatTokens(n: number): string {
 
 function StatCard({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="rounded-lg border border-stroke-default bg-card p-4">
+    <div className="rounded-lg bg-card p-4">
       <p className="text-label text-muted-foreground">{label}</p>
       <p className="mt-1 text-display font-medium tabular-nums">{value}</p>
       {hint && <p className="mt-0.5 text-size-caption text-muted-foreground">{hint}</p>}
@@ -162,7 +162,7 @@ export default function CapacityPage() {
       </div>
 
       {err && (
-        <p className="rounded-md border border-stroke-danger/30 bg-destructive/5 p-3 text-body text-destructive">
+        <p className="rounded-md border border-stroke-danger-soft bg-destructive/5 p-3 text-body text-destructive">
           {(err as Error).message}
         </p>
       )}

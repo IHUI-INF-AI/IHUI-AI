@@ -98,7 +98,7 @@ export function AgentTaskHelpPanel(props: AgentTaskHelpPanelProps) {
                   className="flex items-center justify-between gap-2 text-size-badge text-muted-foreground/80"
                 >
                   <span>{t(item.i18nKey)}</span>
-                  <kbd className="inline-flex h-4 shrink-0 items-center rounded-md border border-stroke-subtle bg-background px-1 font-mono text-size-badge font-medium text-foreground/80 shadow-elevation-sm">
+                  <kbd className="inline-flex h-4 shrink-0 items-center rounded-md bg-background px-1 font-mono text-size-badge font-medium text-foreground/80 shadow-elevation-sm">
                     {item.keys}
                   </kbd>
                 </li>

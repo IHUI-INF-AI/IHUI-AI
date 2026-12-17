@@ -8,7 +8,7 @@ import {
   Refreshable,
   Tappable,
   badgeBox,
-  cardSurfaceRaised,
+  cardSurface,
 } from '@ihui/ui-native'
 import { useMemo, useState } from 'react'
 import { ChevronDown, ChevronRight, ListChecks, ScrollText } from 'lucide-react-native'
@@ -348,7 +348,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       gap: rnSpacing.md,
     },
     card: {
-      ...cardSurfaceRaised(tk, 'subtle'),
+      ...cardSurface(tk),
       paddingVertical: rnSpacing.md,
       gap: rnSpacing['sm-loose'],
     },

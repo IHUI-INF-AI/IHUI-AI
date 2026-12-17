@@ -26,7 +26,7 @@ import { CategoryMenu } from './category/CategoryMenu'
 import { getTokens, type AppThemeTokens } from '../theme/tokens'
 import type { TFunction } from '../types'
 
-import { cardSurfaceRaised, Button, Tappable, Refreshable, FadeSlideIn } from '@ihui/ui-native'
+import { cardSurface, Button, Tappable, Refreshable, FadeSlideIn } from '@ihui/ui-native'
 type Scheme = 'light' | 'dark'
 
 function readItemLabel(item: unknown): string {
@@ -442,7 +442,7 @@ function createStyles(tk: AppThemeTokens) {
     columnWrapper: { gap: rnSpacing.md },
     gridCell: { flex: 1, minWidth: 0 },
     card: {
-      ...cardSurfaceRaised(tk, 'subtle'),
+      ...cardSurface(tk),
       padding: rnSpacing['md-loose'],
       gap: rnSpacing.sm,
     },
@@ -468,7 +468,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     headActions: { width: 120 },
     tableRowWrap: {
-      ...cardSurfaceRaised(tk, 'subtle'),
+      ...cardSurface(tk),
       overflow: 'hidden',
     },
     tableRow: {

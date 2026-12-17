@@ -315,10 +315,7 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
   return (
     <div
       ref={containerRef}
-      className={cn(
-        'relative space-y-0.5 rounded-md border border-stroke-subtle bg-card p-1.5',
-        className,
-      )}
+      className={cn('relative space-y-0.5 rounded-md bg-card p-1.5', className)}
       data-testid={testId ?? 'subagent-task-tree'}
       data-subagent-id={subagent.id}
       data-subagent-thread-id={subagent.threadId}

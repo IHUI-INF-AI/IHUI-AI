@@ -79,7 +79,7 @@ export default async function AiEduPage() {
       <PageShell as="main" className="mx-auto w-full max-w-6xl">
         {/* Hero */}
         <section className="space-y-5 text-center">
-          <div className="inline-flex items-center gap-2 rounded border border-stroke-default bg-card px-3 py-1 text-label font-medium text-muted-foreground">
+          <div className="inline-flex items-center gap-2 rounded bg-card px-3 py-1 text-label font-medium text-muted-foreground">
             <GraduationCap className="h-3.5 w-3.5 text-primary" />
             {aieduCase.heroBadge}
           </div>
@@ -135,7 +135,7 @@ export default async function AiEduPage() {
           <h2 className="page-title">IHUI AI 教育 Agent 解决方案</h2>
           <div className="grid grid-cols-1 gap-3 min-[768px]:grid-cols-2">
             {capabilities.map((c) => (
-              <div key={c.title} className="rounded-lg border border-stroke-default bg-card p-3">
+              <div key={c.title} className="rounded-lg bg-card p-3">
                 <div className="flex items-center gap-2 section-title-sm">
                   <Sparkles className="h-3.5 w-3.5 text-primary" />
                   {c.title}
@@ -171,17 +171,17 @@ export default async function AiEduPage() {
 
         {/* 核心收益 */}
         <section className="mt-12 grid grid-cols-1 gap-3 min-[768px]:grid-cols-3">
-          <div className="rounded-lg border border-stroke-default bg-card p-3">
+          <div className="rounded-lg bg-card p-3">
             <BookOpen className="h-5 w-5 text-primary" />
             <div className="mt-3 text-display font-bold">60%</div>
             <div className="mt-1 text-label text-muted-foreground">教师辅导工作量降低</div>
           </div>
-          <div className="rounded-lg border border-stroke-default bg-card p-3">
+          <div className="rounded-lg bg-card p-3">
             <Users className="h-5 w-5 text-primary" />
             <div className="mt-3 text-display font-bold">25%</div>
             <div className="mt-1 text-label text-muted-foreground">学员留存率提升</div>
           </div>
-          <div className="rounded-lg border border-stroke-default bg-card p-3">
+          <div className="rounded-lg bg-card p-3">
             <BarChart3 className="h-5 w-5 text-primary" />
             <div className="mt-3 text-display font-bold">95%+</div>
             <div className="mt-1 text-label text-muted-foreground">智能批改准确率</div>
@@ -189,7 +189,7 @@ export default async function AiEduPage() {
         </section>
 
         {/* CTA */}
-        <section className="mt-12 rounded-lg border border-stroke-default bg-card p-3 text-center">
+        <section className="mt-12 rounded-lg bg-card p-3 text-center">
           <Wrench className="mx-auto h-6 w-6 text-primary" />
           <h2 className="mt-3 page-title">30 分钟搭建 AI 教育 Agent</h2>
           <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground">

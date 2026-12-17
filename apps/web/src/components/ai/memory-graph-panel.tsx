@@ -243,7 +243,7 @@ export function MemoryGraphPanel() {
 
       {/* 环形图(SVG) */}
       {nodes && nodes.length > 0 && (
-        <div className="overflow-hidden rounded-md border border-stroke-subtle bg-muted/20">
+        <div className="overflow-hidden rounded-md bg-muted/20">
           <svg viewBox="0 0 300 300" className="h-auto w-full" data-testid="memory-graph-svg">
             {/* 边 */}
             {edges.map((e, i) => {
@@ -310,7 +310,7 @@ export function MemoryGraphPanel() {
       {/* 选中节点详情 */}
       {selected && (
         <div
-          className="rounded-lg border border-stroke-default bg-card p-2 text-label leading-relaxed text-foreground"
+          className="rounded-lg bg-card p-2 text-label leading-relaxed text-foreground"
           data-testid="memory-node-detail"
         >
           {selected.content}

@@ -81,7 +81,7 @@ export default function ChildGradesPage() {
           description={tc('loadFailed')}
         />
       ) : grades.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
           <Award className="h-8 w-8 text-muted-foreground" />
           <p className="text-body text-muted-foreground">{t('child.empty')}</p>
         </div>
@@ -136,7 +136,7 @@ export default function ChildGradesPage() {
                   return (
                     <div
                       key={g.id}
-                      className="flex items-center justify-between rounded-lg border border-stroke-default bg-card px-4 py-3"
+                      className="flex items-center justify-between rounded-lg bg-card px-4 py-3"
                     >
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">

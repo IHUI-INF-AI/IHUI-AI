@@ -98,7 +98,7 @@ export function CapabilityAppProposalCard({ json }: { json: string }) {
 
   if (!parsed.ok) {
     return (
-      <div className="font-[weight:inherit] my-2 rounded-lg border border-stroke-warning/30 bg-amber-500/10 px-3 py-2 text-label text-amber-700 dark:text-amber-300">
+      <div className="font-[weight:inherit] my-2 rounded-lg border border-stroke-warning-soft bg-amber-500/10 px-3 py-2 text-label text-amber-700 dark:text-amber-300">
         <div className="mb-1 font-medium">{t('invalidTitle')}</div>
         <ul className="list-disc space-y-0.5 pl-4">
           {parsed.issues.slice(0, 4).map((item, index) => (
@@ -125,7 +125,7 @@ export function CapabilityAppProposalCard({ json }: { json: string }) {
   }
 
   return (
-    <div className="my-2 overflow-hidden rounded-lg border border-stroke-default bg-card">
+    <div className="my-2 overflow-hidden rounded-lg bg-card">
       <div className="flex items-center gap-2 px-3 py-2">
         <span className="flex h-7 w-7 items-center justify-center rounded-md bg-muted">
           <CapabilityAppIcon name={app.icon} className="h-4 w-4" />
