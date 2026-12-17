@@ -1,0 +1,83 @@
+<!--
+  © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+  Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+  [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+-->
+
+<!-- ai-super-app-acceptance:v1 -->
+# 交付报告：RN 端美化细化收尾（第 10 批守门清零 + 真机实拍验收）
+
+- 日期：2026-12-18
+- 任务：现场修复（RN 端美化细化 第 1–10 批收尾）
+- 变更范围：RN 端（apps/mobile-rn、packages/app、packages/ui-native）样式细节与守门清零；本报告另落真机实拍截图资产 `docs/acceptance/assets/rn-refine-2026-12-17/`
+- 是否新增用户可见页面或功能：否
+
+## 验证证据
+
+- 第 10 批提交 `a9b035d0265cbdaa53338e72e7033d426b5b7db1`（2026-12-18 01:02:33 +0800，98 个路径，`feat(ui): RN美化细化第10批-图标尺寸164处全量收编+交互卫生存量清零`）；合并后 HEAD `b4f92bfe4464c011aac87176525051b4ff01300c`，现读 `origin/main == gitee/main == 本地 HEAD`。
+- 守门 `node scripts/check-rn-icon-sizes.mjs`（HEAD 面）→ 违规 0（第 10 批把 164 处硬编码图标尺寸收编为 `ICON_SIZES` 档位）。
+- 守门 `node scripts/check-rn-interaction-hygiene.mjs`（HEAD 面）→ 命中 `<36` 为 0、无按压反馈 0、档位漂移 0、`keyboardShouldPersistTaps` 0。
+- 守门 `node scripts/check-rn-ui-single-source.mjs --report` → 仅 R23 2 处（`packages/app/src/features/master/use-master-reports.ts`，在基线 `scripts/data/rn-ui-single-source-baseline.json` 内）。
+- 守门 `check-rn-page-spacing-roles` / `check-rn-type-floor` / `check-web-rn-style-tiers` / `check-rn-accent-surface` / `check-rn-readout-cell` / `check-rn-double-header` / `check-rn-host-shell-coverage` → 均 0。
+- 真实设备：见下节「真机实拍验收」（2026-12-18 01:0x–01:2x 实拍 16 张，取自真机 `screencap`，非模拟器/非合成图）。
+
+## 真机实拍验收
+
+- 设备：Redmi `2411DRN47C`（product `flame`，Android），adb 无线连接 `192.168.1.250:42705`，屏幕 720×1640。
+- 安装包：`zh.ai.sq` v1.34.2（versionCode 103402000）；本机 release APK 构建于 2026-12-18 01:02:14（与第 10 批提交同分钟），真机 lastUpdateTime 01:02:33。
+- 现场条件说明：验收时设备 5G 下 API 请求持续 30s 超时，多屏落在骨架屏 / 错误态上——恰好实拍了本批打磨的骨架几何、错误态（暖纸金砖 + 「重试」+「问 AI」）与「我的」骨架卡；登录页为本地渲染，设置页为本地渲染，均完整可见。
+- 拍摄期间误触设置屏「水墨山河」选项（见 06 图），顺带实拍了该皮肤深色档在真机上的表现（见「发现的问题」）。
+
+| 文件（`docs/acceptance/assets/rn-refine-2026-12-17/`） | 屏幕 / 状态 | 说明 |
+| --- | --- | --- |
+| `01-settings-light.png` | 设置·浅色 | 语言/主题分组、分组头金条、单选态 |
+| `02-login-light.png` | 登录·浅色 | 分段控件选中档（黑底白字）、微信登录、第三方登录图标行 |
+| `03-home-error-light.png` | AI 应用首页·浅色·错误态 | 「请求超时(30s)」错误态：暖纸金砖图标块 + 重试 + 问 AI |
+| `04-mine-skeleton-light.png` | 我的·浅色·骨架屏 | ScreenSkeleton list 档几何（头像 40、行距、主次行） |
+| `05-mine-error-light.png` | 我的·浅色·错误态 | 「加载超时，请检查网络后重试」错误态 + 重试 + 问 AI |
+| `06-settings-ink-selected-dark.png` | 设置·暗·主题选中「水墨山河」 | 皮肤选中态证据（误触进入该皮肤） |
+| `07-settings-dark.png` | 设置·深色（基准档） | 暗档：表面层级、分组头强调条、单选态 |
+| `08-mine-skeleton-dark-ink.png` | 我的·深色·骨架屏 | 暗档骨架块（muted 档）对比 |
+| `09-home-ink-dark-cta-invisible.png` | AI 应用首页·水墨暗档 | **缺陷证据**：问候卡标题变朱砂色，「充值」按钮白底白字不可读 |
+| `10-community-ink-dark.png` | 社区·水墨暗档 | 空态文案两行、分组标题金条 |
+| `11-company-ink-dark.png` | 我的公司·水墨暗档 | BrandHero 卡（金色描边 + 微光）与两列部门网格 |
+| `12-news-skeleton-ink-dark.png` | AI 资讯·水墨暗档·骨架屏 | 顶栏 + 搜索框 + 骨架卡片 |
+| `13-home-light.png` | AI 应用首页·浅色 | 浅色下的 BrandHero、问候卡、充值按钮（黑底白字，正常）、骨架卡 |
+| `14-community-light.png` | 社区·浅色 | 搜索框、最近使用/推荐空态 |
+| `15-company-light.png` | 我的公司·浅色 | BrandHero 卡 + 部门网格（浅色） |
+| `16-news-error-light.png` | AI 资讯·浅色·错误态 | 顶栏 + 搜索 + 错误态（重试 + 问 AI） |
+
+## 发现的问题（真机实拍发现，已定位根因，未在本批修改）
+
+**「水墨山河」皮肤 × 深色 下，首页「充值」CTA 白底白字不可读**（证据：`09-home-ink-dark-cta-invisible.png`）。
+
+- 直接原因：JS token 通道给出 `brand.ctaForeground = '#FFFFFF'`，而 NativeWind 类名通道 `bg-cta` 取 `var(--color-cta)`，暗档 CSS 变量是 `#ffffff`（`apps/mobile-rn/global.css` 的 `.dark`，由 tokens.css 同步）→ 白底 + 白字。
+- 根因：`apps/mobile-rn/src/theme/active-tokens.ts` 的 `applySkinOverrides()` 只覆写 JS token 单例（`brand.cta` 改朱砂、`brand.ctaForeground` 强置白字、`surface.light/card/muted/inputBg` 改皮肤色，但未改 `surface.bg`），NativeWind 的 CSS 变量通道（`:root/.dark` 编译期变量）感知不到皮肤 ⇒ 两条取色通道在皮肤下分家。
+- 同型面：凡 `<Button variant="default">`（底色走 CSS 变量）内部用 `tokens.brand.ctaForeground` 显式给文字/图标着色的地方（如 `GoalCard` 的创建/继续、`ToolApprovalSheet` 的批准、`VoiceNote` 的开始），在「水墨 + 深色」下都会白底白字。基准浅色/深色档不受影响（13 图对照正常）。
+
+## AI 增量
+
+### 它让 AI 多做了什么
+
+本次不新增智能体能力：它统一 RN 端图标尺寸、按压反馈、键盘点击透传与空态/骨架/错误态几何，并让「问 AI」「重试」这类交给 AI 的按钮在明暗两档对比度一致、可被稳定点到。
+
+### 用户从哪个入口交给 AI
+
+无新增入口。沿用各屏错误态里的「问 AI」按钮（见 03、05、16 图），以及空态/错误态统一的 Screens.States 组件承载的交给 AI 通道。
+
+### 空态与错误态能否交给 AI
+
+能。各屏空态/错误态统一走 ScreenStates 的 EmptyState / ErrorState 同一份几何，错误态保留「重试」+「问 AI」按钮（03、05、16 图实拍可见），点「问 AI」会把该屏错误上下文交给 AI 接手。
+
+### 后端能力是否可被智能体调用
+
+不适用：本次仅改动 RN 样式取值与守门规则，未新增或修改任何后端接口与 tool，没有待登记进能力清单的项。
+
+### 上下文是否贯通
+
+未改动跨页交接载荷；实拍错误态仍带错误原文（请求超时(30s)、加载超时，请检查网络后重试）与重试通道，未新增上下文缺口。
+
+## 后续工作
+
+- 「水墨山河」皮肤在 RN 上只覆写了 JS token 通道、未覆写 NativeWind CSS 变量通道，导致「水墨 + 深色」下 `bg-cta` 类按钮底色仍是基准白、与皮肤白字前景撞色不可读（根因与证据见上文）。修复方向二选一，需先定皮肤色板口径：① 把皮肤色板同步注入 NativeWind 变量（如根节点 `vars()`）；② 皮肤不再改写 `brand.cta / brand.ctaForeground`，保持与 CSS 变量同档。动前需覆盖全部肤色并真机重验。
+<!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
