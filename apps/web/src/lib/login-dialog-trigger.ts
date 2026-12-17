@@ -18,7 +18,7 @@
  * - 模块级 openGuard 跨所有触发点共享,防并发弹窗/StrictMode 双调用
  *
  * 懒触发策略(memory: 登录弹窗懒触发策略):
- * - 公开页面(/ /login /register 等)不主动弹窗
+ * - 公开页面(/ /login /sso/register 等)不主动弹窗
  * - 仅受保护页/用户主动操作(非 GET 401)时弹
  */
 
@@ -32,7 +32,6 @@ import { useLoginDialogStore } from '@/stores/login-dialog'
 export const PUBLIC_PATHS = new Set<string>([
   '/',
   '/login',
-  '/register',
   '/sso/login',
   '/sso/register',
   '/forgot-password',

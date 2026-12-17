@@ -506,7 +506,7 @@ function createStyles(tk: AppThemeTokens) {
       height: 180,
       padding: rnSpacing.xs,
       borderRadius: rnRadiusFor.panel,
-      backgroundColor: rnCssLight.white100,
+      backgroundColor: rnCssLight.white98,
     },
     qrPlaceholder: {
       fontSize: rnType.caption.size,

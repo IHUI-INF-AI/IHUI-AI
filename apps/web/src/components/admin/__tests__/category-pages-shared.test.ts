@@ -7,13 +7,17 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const PAGE_ROOTS = [
-  'app/(main)/admin/learn/categories',
   'app/(main)/admin/live/categories',
   'app/(main)/admin/news/categories',
   'app/(main)/admin/resources/categories',
 ] as const
 
 describe('后台分类管理页共用同一整页组件', () => {
+  it('已下线的旧分类薄壳零保留（/admin/learn 域整体退出，旧地址 404 可接受）', () => {
+    expect(existsSync(join(process.cwd(), 'app/(main)/admin/learn/categories/page.tsx'))).toBe(
+      false,
+    )
+  })
   it.each(PAGE_ROOTS)('%s 只保留薄壳页面', (route) => {
     const dir = join(process.cwd(), route)
     expect(readdirSync(dir)).toEqual(['page.tsx'])

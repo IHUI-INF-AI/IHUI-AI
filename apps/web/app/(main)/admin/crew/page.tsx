@@ -39,12 +39,10 @@ import {
   listCrewModels,
   createCrewSession,
 } from '@ihui/api-client'
-import { Empty } from '@/components/common/Empty'
 import { EMPTY_FORM, fmtTime, statusBadgeClass } from './helpers'
 import type { CreateSessionForm, HealthState } from './types'
 import { AiAlert } from '@/components/ai/ai-assist'
-import { AdminPageContainer } from '@/components/common/AdminPageContainer'
-import { AdminPageTitle } from '@/components/common'
+import { AdminPageTitle, Empty, AdminPageContainer } from '@/components/common'
 
 export default function CrewPage() {
   const router = useRouter()

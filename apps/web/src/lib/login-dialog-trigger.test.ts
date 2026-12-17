@@ -52,8 +52,8 @@ describe('isPublicPath 公开路径白名单', () => {
     expect(isPublicPath('/login')).toBe(true)
   })
 
-  it('/register 是公开路径', () => {
-    expect(isPublicPath('/register')).toBe(true)
+  it('/sso/register 是公开路径', () => {
+    expect(isPublicPath('/sso/register')).toBe(true)
   })
 
   it('/sso/login 是公开路径', () => {
@@ -92,8 +92,8 @@ describe('isPublicPath 公开路径白名单', () => {
     expect(isPublicPath('')).toBe(true)
   })
 
-  it('PUBLIC_PATHS 白名单包含所有 13 条公开路径', () => {
-    expect(PUBLIC_PATHS.size).toBe(13)
+  it('PUBLIC_PATHS 白名单包含所有 12 条公开路径', () => {
+    expect(PUBLIC_PATHS.size).toBe(12)
     expect(Array.from(PUBLIC_PATHS).sort()).toEqual(
       [
         '/',
@@ -105,7 +105,6 @@ describe('isPublicPath 公开路径白名单', () => {
         '/free-ai',
         '/login',
         '/pricing',
-        '/register',
         '/reset-password',
         '/sso/login',
         '/sso/register',

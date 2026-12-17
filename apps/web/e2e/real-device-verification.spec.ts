@@ -170,7 +170,7 @@ test.describe('真机验证 8 项清单', () => {
     await page.waitForLoadState('domcontentloaded')
 
     // 验证页面渲染(可能重定向到登录)
-    if (page.url().includes('/login') || page.url().includes('/register')) {
+    if (page.url().includes('/login') || page.url().includes('/sso/register')) {
       expect(page.url()).toMatch(/\/(login|register)/)
       return
     }
@@ -244,7 +244,7 @@ test.describe('真机验证 8 项清单', () => {
     await page.goto('/messages')
     await page.waitForLoadState('domcontentloaded')
 
-    if (page.url().includes('/login') || page.url().includes('/register')) {
+    if (page.url().includes('/login') || page.url().includes('/sso/register')) {
       expect(page.url()).toMatch(/\/(login|register)/)
       return
     }

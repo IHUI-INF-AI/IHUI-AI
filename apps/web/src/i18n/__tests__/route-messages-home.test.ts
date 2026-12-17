@@ -60,7 +60,12 @@ describe('首页首屏词库裁剪', () => {
 
   it('首页首屏不得整本下发：只在 web 侧的大命名空间不能进切片', () => {
     const home = pickHomeMessages(full, shared)
-    expect(home['admin']).toBeUndefined()
+    const homeAdmin = home['admin'] as Record<string, unknown> | undefined
+    const sharedAdmin = (sharedZhCN as unknown as { admin?: Record<string, unknown> }).admin
+    // shared 仅保留壳级 admin 小词典；切片里的 admin 必须与 shared 子键完全一致，
+    // web 侧 97 个子键的大命名空间绝不能随首屏下发。
+    expect(homeAdmin?.aiModels).toBeUndefined()
+    expect(Object.keys(homeAdmin ?? {}).sort()).toEqual(Object.keys(sharedAdmin ?? {}).sort())
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

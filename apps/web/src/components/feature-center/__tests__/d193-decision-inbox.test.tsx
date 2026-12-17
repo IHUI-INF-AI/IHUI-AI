@@ -37,6 +37,11 @@ vi.mock('next-intl', () => ({
   useLocale: () => 'zh-CN',
 }))
 
+// 侧栏用户行新增汇率入口后会走 useExchangeRates(react-query)，本测不挂 QueryClient
+vi.mock('@/hooks/use-exchange-rates', () => ({
+  useExchangeRates: () => ({ data: null }),
+}))
+
 vi.mock('@ihui/api-client', () => ({
   listPendingDecisions: h.listPendingDecisions,
   // SidebarUserRow 挂载时会拉一次通知列表做消息二级菜单缓存,这里给空列表即可

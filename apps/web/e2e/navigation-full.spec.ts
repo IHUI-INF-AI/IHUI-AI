@@ -18,7 +18,7 @@ import { test, expect } from '@playwright/test'
 const TOP_LEVEL_PAGES = [
   '/',
   '/login',
-  '/register',
+  '/sso/register',
   '/plaza',
   '/circles',
   '/asks',

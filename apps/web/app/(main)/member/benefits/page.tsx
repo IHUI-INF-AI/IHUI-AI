@@ -13,8 +13,7 @@ import { Card, CardContent } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { AiAlert, AiAssistButton } from '@/components/ai/ai-assist'
-import { PageShell } from '@/components/common'
-import { Empty } from '@/components/common/Empty'
+import { PageShell, Empty } from '@/components/common'
 
 interface Benefit {
   id: string

@@ -55,6 +55,7 @@ export const EXEMPT_PREFIXES = [
  */
 export const FALLBACK_BY_PREFIX: Record<string, string> = {
   domains: '/company',
+  agreement: '/',
   edu: '/domains/edu',
   'edu-ai': '/domains/edu',
   hr: '/domains/hr',
@@ -68,6 +69,9 @@ export const FALLBACK_BY_PREFIX: Record<string, string> = {
   messages: '/notifications',
   'capability-apps': '/capability-market',
   skills: '/ai-skills',
+  // 2026-12-18 补登记：/publish 无列表页（发布子页以历史为入口）；/wallet 主页面已并入资产中心
+  publish: '/publish/history',
+  wallet: '/assets',
 }
 
 /**

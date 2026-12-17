@@ -61,10 +61,12 @@ describe('未就绪 / 浏览器环境 ⇒ 安全默认值,一次 invoke 都不�
       showTrayIcon: true,
       closeBehavior: 'ask',
       launchMinimized: false,
-      traySingleClick: 'menu',
+      traySingleClick: 'toggle_window',
       unreadBadge: true,
-      trayMenuItems: ['new_chat', 'show', 'hide', 'theme', 'settings', 'update', 'quit'],
+      // 2026-12-15 与 Rust 同步：默认菜单只剩锁定项「退出」
+      trayMenuItems: ['quit'],
       alwaysOnTop: false,
+      homeWallpaperMode: false,
     })
     await expect(bridge.setDesktopPrefs({ closeBehavior: 'quit' })).resolves.toBeNull()
     await bridge.resolveCloseChoice('hide', true)

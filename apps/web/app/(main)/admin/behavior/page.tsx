@@ -12,8 +12,7 @@ import { Eye, Users, Loader2 } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data'
-import { PageShell } from '@/components/common'
-import { AdminPageTitle } from '@/components/common/AdminPageTitle'
+import { PageShell, AdminPageTitle } from '@/components/common'
 
 interface BehaviorStatistics {
   watchTotal: number

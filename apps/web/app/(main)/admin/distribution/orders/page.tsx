@@ -16,8 +16,7 @@ import { OrdersTable } from './OrdersTable'
 import { PAGE_SIZE } from './types'
 import type { ListData } from './types'
 import { AiAlert } from '@/components/ai/ai-assist'
-import { AdminPageContainer } from '@/components/common/AdminPageContainer'
-import { AdminPageTitle } from '@/components/common'
+import { AdminPageTitle, AdminPageContainer } from '@/components/common'
 
 async function safeFetch<T>(url: string, fallback: T): Promise<T> {
   try {

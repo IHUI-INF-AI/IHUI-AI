@@ -13,8 +13,7 @@ import { eduApi } from '@/lib/edu'
 import { Card, CardContent, Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Avatar } from '@/components/data/Avatar'
-import { PageShell } from '@/components/common'
-import { AdminPageTitle } from '@/components/common/AdminPageTitle'
+import { PageShell, AdminPageTitle } from '@/components/common'
 
 interface TeacherDetail {
   id: string

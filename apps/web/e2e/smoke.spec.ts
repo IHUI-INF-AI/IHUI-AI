@@ -42,7 +42,7 @@ test.describe('冒烟测试', () => {
   })
 
   test('注册页可访问', async ({ page }) => {
-    await page.goto('/register')
+    await page.goto('/sso/register')
     await expect(page.locator('input:not([type="file"]):visible').first()).toBeVisible({
       timeout: 10000,
     })

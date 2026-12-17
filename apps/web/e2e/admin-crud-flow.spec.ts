@@ -34,7 +34,7 @@ setupTest.describe('8 端关键路径 · Admin CRUD 端到端流程', () => {
       .catch(() => {})
     expect(
       page.url().includes('/login') ||
-        page.url().includes('/register') ||
+        page.url().includes('/sso/register') ||
         page.url().includes('/403') ||
         page.url().includes('/forbidden') ||
         page.url().includes(TAG_PATH),

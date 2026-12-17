@@ -101,7 +101,7 @@ const imageStyles = StyleSheet.create({
   qrImage: {
     width: 200,
     height: 200,
-    backgroundColor: rnCssLight.white100,
+    backgroundColor: rnCssLight.white98,
   },
   qrPlatformIcon: {
     width: 20,
@@ -1982,7 +1982,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       justifyContent: 'center',
       borderRadius: rnRadius.md,
       // 二维码必须恒白底,暗色主题下也要能扫码;无描边。
-      backgroundColor: rnCssLight.white100,
+      backgroundColor: rnCssLight.white98,
       // renderQrPanel 注入时由 iframe/WebView 自己渲染二维码面板;
       // 未注入时由 qrBoxPlaceholder 提供 dashed border + 浅灰背景(条件应用)。
     },

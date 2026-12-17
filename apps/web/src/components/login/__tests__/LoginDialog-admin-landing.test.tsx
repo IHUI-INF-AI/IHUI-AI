@@ -31,17 +31,25 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: pushMock, replace: vi.fn(), prefetch: vi.fn() }),
 }))
 vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
-vi.mock('lucide-react', () => ({ ExternalLink: () => null }))
-vi.mock('@ihui/ui-react', () => ({
-  Button: ({ children, ...rest }: any) => <button {...rest}>{children}</button>,
-  Dialog: ({ open, children }: { open?: boolean; children?: never }) =>
-    open ? <div>{children}</div> : null,
-  DialogContent: ({ children }: { children?: never }) => <div>{children}</div>,
-  DialogHeader: ({ children }: { children?: never }) => <div>{children}</div>,
-  DialogFooter: ({ children }: { children?: never }) => <div>{children}</div>,
-  DialogTitle: ({ children }: { children?: never }) => <div>{children}</div>,
-  DialogDescription: ({ children }: { children?: never }) => <div>{children}</div>,
-}))
+vi.mock('lucide-react', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>()
+  return { ...actual, ExternalLink: () => null }
+})
+vi.mock('@ihui/ui-react', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>()
+  return {
+    ...actual,
+    TapTarget: ({ children, ...rest }: any) => <button {...rest}>{children}</button>,
+    Button: ({ children, ...rest }: any) => <button {...rest}>{children}</button>,
+    Dialog: ({ open, children }: { open?: boolean; children?: never }) =>
+      open ? <div>{children}</div> : null,
+    DialogContent: ({ children }: { children?: never }) => <div>{children}</div>,
+    DialogHeader: ({ children }: { children?: never }) => <div>{children}</div>,
+    DialogFooter: ({ children }: { children?: never }) => <div>{children}</div>,
+    DialogTitle: ({ children }: { children?: never }) => <div>{children}</div>,
+    DialogDescription: ({ children }: { children?: never }) => <div>{children}</div>,
+  }
+})
 vi.mock('@/components/auth/AuthShell', () => ({
   AuthShell: ({ children }: { children?: never }) => <div>{children}</div>,
 }))

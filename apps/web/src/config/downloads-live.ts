@@ -250,21 +250,25 @@ async function resolveAndroid(
     nowIso,
   })
   if (info.source !== 'live') return info
-  // 下载入口唯一化：href 一律进极速页（16 路并行），
-  // 单流直链（0.12–2.6MB/s）不再作为用户可点的下载路径。
   const asset = info.assets?.[0]
-  if (asset !== undefined) {
-    return { ...info, assets: [{ ...asset, href: FAST_DOWNLOAD_PAGE_URL }] }
-  }
+  if (asset === undefined) return info
   let path = ''
   try {
-    path = new URL(info.assets?.[0]?.href ?? '').pathname
+    path = new URL(asset.href).pathname
   } catch {
     path = ''
   }
+  // 下载入口唯一化：href 一律进极速页（16 路并行），
+  // 但体积仍按站点腿上的原始资产路径探测，问不到照旧留 0。
   if (!isSiteLegPath(path)) return info
   const { reading } = await probeSiteLeg(path, fetchImpl)
-  return applyProbedAssetSize(info, reading?.sizeBytes ?? 0)
+  const probed = applyProbedAssetSize(info, reading?.sizeBytes ?? 0)
+  const first = probed.assets?.[0]
+  if (first === undefined) return probed
+  return {
+    ...probed,
+    assets: [{ ...first, href: FAST_DOWNLOAD_PAGE_URL }, ...probed.assets.slice(1)],
+  }
 }
 
 /** RN 源码端与 Android 端是同一个包:只借版本/日期做标注,不给安装包(那格属 android-apk) */

@@ -18,7 +18,7 @@ test.describe('Admin 号池页签到列(O64)', () => {
     const url = page.url()
     expect(
       url.includes('/login') ||
-        url.includes('/register') ||
+        url.includes('/sso/register') ||
         url.includes('/403') ||
         url.includes('/forbidden') ||
         url.includes('/admin/relay/account-pool'),

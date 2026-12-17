@@ -14,8 +14,7 @@ import { cn } from '@/lib/utils'
 import { formatPrice } from '@ihui/shared/utils/format'
 import { AiAlert } from '@/components/ai/ai-assist'
 import { DataTable, type Column } from '@/components/data'
-import { AdminPageContainer } from '@/components/common/AdminPageContainer'
-import { AdminPageTitle } from '@/components/common'
+import { AdminPageTitle, AdminPageContainer } from '@/components/common'
 
 interface Settlement {
   id: string

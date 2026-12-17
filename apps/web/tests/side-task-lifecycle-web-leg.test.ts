@@ -239,7 +239,8 @@ describe('D75 卡片挂载点(队列真正渲染的位置)', () => {
   })
 
   it('四档动作各有真实落点,没有一档接成空函数', () => {
-    const s = src('components/chat/message-input.tsx')
+    // 2026-12 拆分：状态机与动作处理随 use-message-input-controller 抽出
+    const s = src('components/chat/use-message-input-controller.tsx')
     const handler = s.slice(
       s.indexOf('const handleSideTaskAction'),
       s.indexOf('const handleSideTaskAction') + 1_800,
@@ -253,8 +254,8 @@ describe('D75 卡片挂载点(队列真正渲染的位置)', () => {
     expect(handler.includes('=> {}')).toBe(false)
   })
 
-  it('端内不出现第二套过期算式:message-input 不自己减 createdAt', () => {
-    const s = src('components/chat/message-input.tsx')
+  it('端内不出现第二套过期算式:输入控制器不自己减 createdAt', () => {
+    const s = src('components/chat/use-message-input-controller.tsx')
     expect(/Date\.now\(\)\s*-\s*[a-zA-Z.]*createdAt/.test(s)).toBe(false)
     expect(s.includes("from '@ihui/shared/chat/side-task-lifecycle'")).toBe(true)
   })

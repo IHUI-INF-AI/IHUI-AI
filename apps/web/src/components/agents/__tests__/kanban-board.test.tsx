@@ -13,6 +13,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import * as fs from 'node:fs'
 import path from 'node:path'
 import { fetchKanbanColumns, getKanbanStreamUrl } from '@/lib/agent-kanban-api'
+import { AI_PANEL_TOOL_TABS } from '@ihui/shared/canvas/registry'
 import { fetchApi } from '@/lib/api'
 
 vi.mock('@/lib/api', () => ({ fetchApi: vi.fn() }))
@@ -49,8 +50,8 @@ describe('kanban tab 接线防回归', () => {
       path.resolve(process.cwd(), 'src/components/ai/ai-side-panel-tools.tsx'),
       'utf-8',
     )
-    expect(src).toContain("| 'kanban'")
-    expect(src).toContain("'kanban',")
+    // 2026-12 重构：标签键收口到共享画布注册表，宿主按注册表 key 挂载
+    expect(AI_PANEL_TOOL_TABS.some((tab) => tab.key === 'kanban')).toBe(true)
     expect(src).toContain("case 'kanban':")
     expect(src).toContain('@/components/agents/KanbanBoard')
   })

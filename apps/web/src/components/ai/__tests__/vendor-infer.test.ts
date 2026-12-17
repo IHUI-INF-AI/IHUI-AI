@@ -141,7 +141,7 @@ describe('vendor-infer: V1 厂商代码清单与 brand-icon 图标表逐键对�
     // 注:判定只认"satisfies 子句 + 目标类型",不认它相对闭合花括号的位置 ——
     // 位置排版不是本用例要守的东西(守的是"键集合被 VendorCode 编译期锁死"这件事本身)。
     expect(BRAND_ICON_SRC).toMatch(
-      /const\s+VENDOR_COMPONENTS\s*=\s*\{[\s\S]*?satisfies\s+Record<VendorCode,\s*VendorIconComponent\s*>/,
+      /const\s+VENDOR_COMPONENTS\s*=\s*\{[\s\S]*?satisfies\s+Record<VendorCode,\s*VendorIconLoader\s*>/,
     )
   })
 

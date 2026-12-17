@@ -30,9 +30,8 @@ import {
 } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Skeleton } from '@/components/ui/skeleton'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { useConfirm } from '@/hooks/use-confirm'
-import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 /** 后端 ParamOpRule 契约(简化版,ops 用 unknown[] 避免 any)。 */
 interface ParamOpRule {

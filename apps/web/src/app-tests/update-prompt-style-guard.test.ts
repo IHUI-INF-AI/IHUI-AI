@@ -121,7 +121,14 @@ describe('桌面更新卡视觉守卫', () => {
     expect(skin).toContain('UPDATE_PROMPT.card.radius')
     expect(skin).toContain('UPDATE_PROMPT.mobile.padding')
     expect(skin).toContain('UPDATE_PROMPT.icon.size')
-    expect(skin).toContain('UPDATE_PROMPT.progress.height')
+    // 进度条几何由两张卡直接传给进度条组件（同取 UPDATE_PROMPT.progress）
+    for (const [name, src] of [
+      ['UpdatePrompt.tsx', stripCode(mobileOta)],
+      ['ApkUpdatePrompt.tsx', stripCode(mobileApk)],
+    ] as const) {
+      expect(src, name).toContain('UPDATE_PROMPT.progress.height')
+      expect(src, name).toContain('UPDATE_PROMPT.progress.radius')
+    }
     expect(skin).toContain('UPDATE_PROMPT.action.height')
     expect(skin).toContain('UPDATE_PROMPT.notes.radius')
   })

@@ -5,7 +5,6 @@
 'use client'
 
 import Link from 'next/link'
-import { Empty } from '@/components/common/Empty'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
 import { Loader2, ArrowLeft, Heart } from 'lucide-react'
@@ -13,7 +12,7 @@ import Image from 'next/image'
 
 import { getFavoriteImages } from '@ihui/api-client'
 import { Card, CardContent } from '@ihui/ui-react'
-import { AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, Empty } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 

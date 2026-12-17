@@ -27,18 +27,22 @@ const LOCKED_WIN_SIG = WIN_ENTRY?.signature ?? ''
 describe('buildDesktopFeedPayload — 现状快照(四平台 updaterPlatforms)', () => {
   const payload = buildDesktopFeedPayload(DESKTOP_FEED) as DesktopFeedPayload
 
-  it('windows-x86_64 与改造前逐字节一致(version/url/signature 三口)', () => {
+  it('windows-x86_64 与 v2 更新口逐字段一致(url/signature/size/sha256 四项)', () => {
     expect(payload).not.toBeNull()
     expect(payload.version).toBe(DESKTOP_FEED.version)
     expect(payload.platforms['windows-x86_64']).toEqual({
       url: LOCKED_WIN_URL,
       signature: LOCKED_WIN_SIG,
+      size: WIN_ENTRY?.size,
+      sha256: WIN_ENTRY?.sha256,
     })
-    // 模板锁:直链必须来自 desktop-v<version> 标签的 AI_<version>_x64-setup.exe
+    // 模板锁:直链走站内更新口 ihui-<version>-windows-x86_64.zip
     expect(LOCKED_WIN_URL).toBe(
-      `https://github.com/IHUI-INF-AI/IHUI-AI/releases/download/desktop-v${DESKTOP_FEED.version}/AI_${DESKTOP_FEED.version}_x64-setup.exe`,
+      `https://www.aizhs.top/dl/update?file=ihui-${DESKTOP_FEED.version}-windows-x86_64.zip`,
     )
     expect(LOCKED_WIN_SIG.length).toBeGreaterThan(0)
+    expect(WIN_ENTRY?.size ?? 0).toBeGreaterThan(0)
+    expect(WIN_ENTRY?.sha256 ?? '').toMatch(/^[a-f0-9]{64}$/)
   })
 
   it('notes / pub_date 与旧 route 模板逐字节一致', () => {
@@ -51,7 +55,7 @@ describe('buildDesktopFeedPayload — 现状快照(四平台 updaterPlatforms)',
   it('平台诚实收窄到 windows-x86_64(换新公钥后 mac/linux 旧签名全部验不过)', () => {
     expect(Object.keys(payload.platforms)).toEqual(['windows-x86_64'])
     const entry = payload.platforms['windows-x86_64']
-    expect(['github.com', 'gitee.com']).toContain(new URL(entry.url).hostname)
+    expect(['www.aizhs.top', 'github.com', 'gitee.com']).toContain(new URL(entry.url).hostname)
     expect(entry.signature.length).toBeGreaterThan(0)
     expect(entry.url).not.toMatch(/\.(dmg|app\.tar\.gz)$/)
   })

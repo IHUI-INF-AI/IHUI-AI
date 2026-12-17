@@ -187,7 +187,7 @@ export function ComputerUseScreen() {
             {
               borderWidth: STROKE_WIDTH.base,
               backgroundColor: tk.surface.inputBg,
-              borderColor: tk.stroke.field,
+              borderColor: tk.stroke.default,
               color: tk.text.primary,
             },
           ]}
@@ -313,7 +313,7 @@ export function ComputerUseScreen() {
                 onPress={() => void clickElement(el)}
                 style={[
                   styles.item,
-                  { borderWidth: STROKE_WIDTH.base, borderColor: tk.stroke.field },
+                  { borderWidth: STROKE_WIDTH.base, borderColor: tk.stroke.default },
                 ]}
               >
                 <Text

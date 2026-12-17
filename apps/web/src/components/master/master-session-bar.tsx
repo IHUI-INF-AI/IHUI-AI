@@ -25,6 +25,9 @@ import { describeMasterError } from './master-error-text'
 import { Button } from '@ihui/ui-react'
 import { apiOrThrow } from '@ihui/api-client'
 import { toast } from '@/components/common/Toaster'
+import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
+
+const SESSION_HISTORY_OVERLAY_ID = 'master-session-bar-history'
 
 /** 每次加载多少条历史会话；用户滚到底可继续读更早的，不再只看最近 30 条。 */
 const SESSION_PAGE_SIZE = 30
@@ -74,8 +77,10 @@ export function MasterSessionBar({
   // Esc 只关历史下拉、不穿到底下把 AI 面板也收掉。
   useEffect(() => {
     if (!open) return
+    pushOverlay(SESSION_HISTORY_OVERLAY_ID)
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
+      if (!isTopOverlay(SESSION_HISTORY_OVERLAY_ID)) return
       event.stopPropagation()
       setOpen(false)
       setPendingDeleteId(null)
@@ -83,7 +88,10 @@ export function MasterSessionBar({
       setRenamingText('')
     }
     window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      popOverlay(SESSION_HISTORY_OVERLAY_ID)
+    }
   }, [open])
 
   /** 历史列表：只在抽屉打开时拉，避免每次打开面板都扫一遍会话空间；一次 30 条，可继续加载更早。 */

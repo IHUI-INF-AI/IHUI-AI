@@ -28,8 +28,14 @@ const ROOT_SENTINEL = '根窗格自己的草稿'
 beforeEach(() => {
   cleanup()
   resetChatPaneStores()
-  useChatStore.setState({ draftInput: ROOT_SENTINEL, draftAutoSend: false })
+  // 先清空根草稿：新窗格首次创建会继承并接管根草稿（2026-12-08 有意行为），
+  // 这里要验证的是“窗格动作只写自己”，所以各用例在窗格创建后再放根哨兵。
+  useChatStore.setState({ draftInput: null, draftAutoSend: false })
 })
+
+function seedRootSentinel(): void {
+  useChatStore.setState({ draftInput: ROOT_SENTINEL, draftAutoSend: false })
+}
 
 /** 选中第一个推荐场景并点「发起分析」(DialogContent 走 portal ⇒ 一律用 screen 查 body) */
 async function pickScenarioAndSubmit(): Promise<void> {
@@ -55,6 +61,7 @@ describe('ImportAnalysisDialog 草稿归属(片3)', () => {
         <ImportAnalysisDialog open onOpenChange={() => {}} source="wechat" />
       </ChatPaneProvider>,
     )
+    seedRootSentinel()
     await pickScenarioAndSubmit()
 
     const pane = getChatStoreForPane('pane-draft-a')
@@ -67,6 +74,9 @@ describe('ImportAnalysisDialog 草稿归属(片3)', () => {
   })
 
   it('反证:Provider 外(单窗格调用面)发起 ⇒ 草稿仍落根单例(今天同形)', async () => {
+    // 先建好窗格实例（此时根草稿为空，不触发继承接管），再放根哨兵
+    const paneB = getChatStoreForPane('pane-draft-b')
+    seedRootSentinel()
     render(<ImportAnalysisDialog open onOpenChange={() => {}} source="wechat" />)
     await pickScenarioAndSubmit()
 
@@ -74,7 +84,7 @@ describe('ImportAnalysisDialog 草稿归属(片3)', () => {
     expect((useChatStore.getState().draftInput ?? '').length).toBeGreaterThan(0)
     expect(useChatStore.getState().draftAutoSend).toBe(true)
     // 窗格实例不受这条单窗格动作影响(该 pane 从未被写过 ⇒ 仍是初始 null)
-    expect(getChatStoreForPane('pane-draft-b').getState().draftInput).toBeNull()
+    expect(paneB.getState().draftInput).toBeNull()
   })
 
   it('两窗格各自发起:互不顶掉(先后两个窗格各写各的实例)', async () => {
@@ -83,13 +93,17 @@ describe('ImportAnalysisDialog 草稿归属(片3)', () => {
         <ImportAnalysisDialog open onOpenChange={() => {}} source="wechat" />
       </ChatPaneProvider>,
     )
+    seedRootSentinel()
     await pickScenarioAndSubmit()
     cleanup()
+    // 新窗格创建前清空根草稿，避免新窗格继承上一次的哨兵
+    useChatStore.setState({ draftInput: null, draftAutoSend: false })
     render(
       <ChatPaneProvider paneId="pane-draft-d">
         <ImportAnalysisDialog open onOpenChange={() => {}} source="codex" />
       </ChatPaneProvider>,
     )
+    seedRootSentinel()
     await pickScenarioAndSubmit()
 
     expect(getChatStoreForPane('pane-draft-c').getState().draftAutoSend).toBe(true)

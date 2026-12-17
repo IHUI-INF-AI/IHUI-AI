@@ -44,9 +44,10 @@ function findOpenTagEnd(code: string, from: number): number {
 /** 提取每个 <button> 的开标签与元素体(按 button 标签计数配平,支持嵌套) */
 function extractButtonBlocks(code: string): ButtonBlock[] {
   const blocks: ButtonBlock[] = []
-  const openRe = /<button[\s/>]/g
+  const openRe = /<(button|Button|TapTarget)(?=[\s/>])/g
   let match: RegExpExecArray | null
   while ((match = openRe.exec(code)) !== null) {
+    const tagName = match[1] as string
     const tagEnd = findOpenTagEnd(code, match.index)
     if (tagEnd === -1) continue
     const openTag = code.slice(match.index, tagEnd + 1)
@@ -54,8 +55,8 @@ function extractButtonBlocks(code: string): ButtonBlock[] {
       blocks.push({ openTag, body: '' })
       continue
     }
-    // 向后配平 button 标签,找到本元素的 </button>
-    const scanRe = /<\/?button[\s/>]/g
+    // 向后配平同名标签,找到本元素的闭合标签
+    const scanRe = new RegExp(`</?${tagName}(?=[\\s/>])`, 'g')
     scanRe.lastIndex = tagEnd + 1
     let depth = 1
     let closeStart = -1
@@ -69,7 +70,7 @@ function extractButtonBlocks(code: string): ButtonBlock[] {
     }
     if (closeStart === -1) continue
     blocks.push({ openTag, body: code.slice(tagEnd + 1, closeStart) })
-    openRe.lastIndex = closeStart + '</button>'.length
+    openRe.lastIndex = closeStart + `</${tagName}>`.length
   }
   return blocks
 }

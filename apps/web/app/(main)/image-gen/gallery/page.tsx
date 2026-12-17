@@ -5,14 +5,13 @@
 'use client'
 
 import Link from 'next/link'
-import { Empty } from '@/components/common/Empty'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { Loader2, ArrowLeft, Images } from 'lucide-react'
 import Image from 'next/image'
 
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, Empty } from '@/components/common'
 import { getImageGallery } from '@ihui/api-client'
 import { Card, CardContent } from '@ihui/ui-react'
 import { AiAssistButton } from '@/components/ai/ai-assist'

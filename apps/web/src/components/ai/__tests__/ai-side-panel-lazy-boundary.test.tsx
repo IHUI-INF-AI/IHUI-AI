@@ -34,7 +34,10 @@ function readRepo(relPath: string): string {
 }
 
 const HOST_REL = 'src/components/ai/ai-side-panel.tsx'
+/** 2026-12-11 拆分：BrandIconDeferred / BrandIconLazy 搬到同目录辅助件（动态导入口径不变） */
+const HELPER_REL = 'src/components/ai/ai-side-panel.helpers.tsx'
 const HOST_SRC = readRepo(HOST_REL)
+const HELPER_SRC = readRepo(HELPER_REL)
 
 /** 懒加载边界内的模块(改动 2 点名的 8 个,2026-11-08 起 question-dialog 已退场 → 7 个) */
 const LAZY_MODULES = [
@@ -141,6 +144,7 @@ function collectImports(src: string): ImportSite[] {
 }
 
 const IMPORTS = collectImports(HOST_SRC)
+const ALL_IMPORTS = [...IMPORTS, ...collectImports(HELPER_SRC)]
 
 describe('AISidePanel 懒加载边界 · L0 判定器自证', () => {
   it('判定器抓到了足够多的 import 位点(防"静态分析空转导致后续断言恒绿")', () => {
@@ -158,14 +162,14 @@ describe('AISidePanel 懒加载边界 · L0 判定器自证', () => {
 
 describe('AISidePanel 懒加载边界 · L1 懒加载模块不得改回静态 import', () => {
   it.each(LAZY_MODULES)('%s 只出现在 import() 动态导入中', (mod) => {
-    const dynamicSites = IMPORTS.filter((s) => s.kind === 'dynamic' && s.specifier === mod)
+    const dynamicSites = ALL_IMPORTS.filter((s) => s.kind === 'dynamic' && s.specifier === mod)
     // 运行时静态 import(非 import type):懒加载模块一律禁止
-    const runtimeStatic = IMPORTS.filter((s) => s.kind === 'static' && s.specifier === mod)
+    const runtimeStatic = ALL_IMPORTS.filter((s) => s.kind === 'static' && s.specifier === mod)
     // brand-icon 之外,连 type-only 静态导入也不许有(它们本该整体走 dynamic)
     const anyStatic =
       mod === TYPE_ONLY_ALLOWED
         ? []
-        : IMPORTS.filter((s) => s.kind !== 'dynamic' && s.specifier === mod)
+        : ALL_IMPORTS.filter((s) => s.kind !== 'dynamic' && s.specifier === mod)
 
     expect(
       dynamicSites.length,
@@ -182,7 +186,7 @@ describe('AISidePanel 懒加载边界 · L1 懒加载模块不得改回静态 im
   })
 
   it('brand-icon 唯一的静态 import 必须是 type-only', () => {
-    const brandStatics = IMPORTS.filter(
+    const brandStatics = ALL_IMPORTS.filter(
       (s) => s.kind !== 'dynamic' && s.specifier === TYPE_ONLY_ALLOWED,
     )
     for (const site of brandStatics) {
@@ -202,6 +206,11 @@ describe('AISidePanel 懒加载边界 · L1 懒加载模块不得改回静态 im
       const tail = code.slice(idx, idx + 200)
       expect(tail, `${mod} 的 dynamic 调用应带 ssr: false`).toMatch(/ssr:\s*false/)
     }
+    // brand-icon 的动态导入在辅助件里，同样必须 ssr:false
+    const helperCode = blankBlockComments(HELPER_SRC)
+    const brandIdx = helperCode.indexOf("import('@/components/ai/brand-icon')")
+    expect(brandIdx).toBeGreaterThan(-1)
+    expect(helperCode.slice(brandIdx, brandIdx + 200)).toMatch(/ssr:\s*false/)
   })
 })
 
@@ -236,18 +245,18 @@ describe('AISidePanel 懒加载边界 · L2 inferVendor 来自零依赖模块', 
 
 describe('AISidePanel 懒加载边界 · L3 BrandIconDeferred 等尺寸占位', () => {
   const anchor = 'function BrandIconDeferred'
-  const start = HOST_SRC.indexOf(anchor)
+  const start = HELPER_SRC.indexOf(anchor)
 
-  it('存在 BrandIconDeferred(React.lazy + Suspense 包装体)', () => {
+  it('存在 BrandIconDeferred(dynamic + Suspense 包装体)', () => {
     expect(start, '应定义 BrandIconDeferred').toBeGreaterThan(-1)
-    expect(HOST_SRC).toMatch(/const\s+BrandIconLazy\s*=\s*React\.lazy\(/)
+    expect(HELPER_SRC).toMatch(/const\s+BrandIconLazy\s*=\s*dynamic\(/)
   })
 
   it('fallback 占位带 aria-hidden 且按 size 设宽高(加载完成时不跳动)', () => {
     expect(start).toBeGreaterThan(-1)
-    const end = HOST_SRC.indexOf('\n}', start)
+    const end = HELPER_SRC.indexOf('\n}', start)
     expect(end, 'BrandIconDeferred 函数体应有结束').toBeGreaterThan(start)
-    const body = HOST_SRC.slice(start, end)
+    const body = HELPER_SRC.slice(start, end)
 
     expect(body, 'fallback 应渲染 <span> 占位').toMatch(/<span/)
     expect(body, '占位不得被读屏命中').toMatch(/aria-hidden/)

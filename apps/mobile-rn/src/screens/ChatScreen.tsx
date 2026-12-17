@@ -5044,7 +5044,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing['xs-loose'],
     borderRadius: rnRadiusFor.popover,
     borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.field,
+    borderColor: tokens.stroke.default,
     backgroundColor: tokens.surface.inputBg,
     color: tokens.text.primary,
     fontSize: rnType.label.size,

@@ -17,7 +17,7 @@ import { test, expect, type Page } from '@playwright/test'
  */
 
 // 公开页面清单(无需登录即可访问)
-const PUBLIC_PAGES = ['/', '/login', '/register']
+const PUBLIC_PAGES = ['/', '/login', '/sso/register']
 
 test.describe.parallel('SEO 专项', () => {
   test.beforeEach(async ({ page }: { page: Page }) => {

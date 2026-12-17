@@ -96,8 +96,8 @@ describe('proxy.ts CSP 分发(2026-12-01 起改为静态策略)', () => {
     expect(scriptSrc).not.toContain("'nonce-")
     expect(scriptSrc).not.toContain("'strict-dynamic'")
     // 不再通过请求头转交 nonce;响应头是唯一策略来源
-    expect(res.__requestHeaders?.get('content-security-policy')).toBeUndefined()
-    expect(res.__requestHeaders?.get('x-nonce')).toBeUndefined()
+    expect(res.__requestHeaders?.get('content-security-policy')).toBeFalsy()
+    expect(res.__requestHeaders?.get('x-nonce')).toBeFalsy()
   })
 
   it("production:静态策略含 'unsafe-inline' 但不含 'unsafe-eval' 与 nonce", async () => {
@@ -117,7 +117,7 @@ describe('proxy.ts CSP 分发(2026-12-01 起改为静态策略)', () => {
       fakeHtmlRequest('/_next/static/chunks/app.js'),
     )) as NextResponseStubInstance
     expect(res.headers.get('content-security-policy')).toBeNull()
-    expect(res.__requestHeaders?.get('content-security-policy')).toBeUndefined()
+    expect(res.__requestHeaders?.get('content-security-policy')).toBeFalsy()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

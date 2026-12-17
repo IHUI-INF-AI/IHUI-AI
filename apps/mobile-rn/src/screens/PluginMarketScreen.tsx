@@ -163,7 +163,7 @@ export function PluginMarketScreen() {
                   onPress={() => void toggle(p.id)}
                   style={[
                     styles.chip,
-                    { borderWidth: STROKE_WIDTH.base, borderColor: tk.stroke.field },
+                    { borderWidth: STROKE_WIDTH.base, borderColor: tk.stroke.default },
                   ]}
                 >
                   <Text style={{ color: tk.text.secondary, fontSize: rnType.caption.size }}>

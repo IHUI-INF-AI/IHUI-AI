@@ -79,7 +79,7 @@ describe('TaskDetailDialog tab 化契约', () => {
 
 describe('实时面板交付卡与运行时状态契约', () => {
   it('progress-pane 条件渲染标记与交付面板数据源接入', () => {
-    const src = readRepo('src/components/ai/agent-task-progress-pane.tsx')
+    const src = readRepo('src/components/ai/agent-task-pane-body.tsx')
     expect(src).toContain('pane-runtime-session-deliverables')
     expect(src).toContain('runtimeSessionDeliverables')
     expect(src).toContain('DeliveryReviewPanel')

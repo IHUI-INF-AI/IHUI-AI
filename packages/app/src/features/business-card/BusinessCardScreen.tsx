@@ -199,7 +199,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: rnRadiusFor.panel,
-      backgroundColor: rnCssLight.white100,
+      backgroundColor: rnCssLight.white98,
     },
     qrPlaceholder: {
       fontSize: rnType.display.size,
