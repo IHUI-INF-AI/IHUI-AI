@@ -110,10 +110,12 @@ function applySkinOverrides(mode: RnThemeMode): void {
   const accent = mutableTokens.brandAccent
   if (brand) {
     brand.DEFAULT = palette.primary
-    brand.cta = palette.primary
     // 朱砂底上的前景是白字(亮档 primary #9E3B2E 对白字 ≥7:1;暗档 #C25A49 对白字 ≥4.6:1)
     brand.foreground = '#FFFFFF'
-    brand.ctaForeground = '#FFFFFF'
+    // brand.cta / brand.ctaForeground 不随皮肤染:与 web(--custom-* 通道)、小程序(.skin-ink)同口径 ——
+    // 皮肤只染六个语义面(primary/background/foreground/card/muted/border),CTA 保持基准档明暗反转
+    // (亮:黑底白字;暗:白底黑字)。此前把 ctaForeground 强置 #FFFFFF,而 className `bg-cta` 取
+    // --color-cta 仍是暗档 #ffffff ⇒「水墨山河 + 深色」下 CTA 白底白字不可读(真机实拍 09 图)。
   }
   if (surface) {
     surface.light = palette.background

@@ -16,7 +16,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { rnLightTokens, rnDarkTokens } from '@ihui/design-tokens'
-import { commitRnTheme, currentRnTheme, tokens } from '../src/theme/active-tokens'
+import { commitRnSkin, commitRnTheme, currentRnTheme, tokens } from '../src/theme/active-tokens'
 
 describe('主题 token 单例:切换必须可逆', () => {
   it('dark → light 后来回切换,取色回到浅色原值', () => {
@@ -46,6 +46,26 @@ describe('主题 token 单例:切换必须可逆', () => {
     expect(currentRnTheme()).toBe('dark')
     commitRnTheme('light')
     expect(commitRnTheme('light')).toBe(false)
+  })
+})
+
+describe('水墨山河皮肤:CTA 档不随皮肤染(防暗档白底白字)', () => {
+  it('明暗两档下 brand.cta / ctaForeground 仍取基准档,与 className bg-cta 的 CSS 变量同档', () => {
+    expect(commitRnSkin('ink')).toBe(true)
+    try {
+      commitRnTheme('dark')
+      expect(tokens.brand.DEFAULT).toBe('#C25A49')
+      expect(tokens.brand.cta).toBe(rnDarkTokens.brand.cta)
+      expect(tokens.brand.ctaForeground).toBe(rnDarkTokens.brand.ctaForeground)
+
+      commitRnTheme('light')
+      expect(tokens.brand.DEFAULT).toBe('#9E3B2E')
+      expect(tokens.brand.cta).toBe(rnLightTokens.brand.cta)
+      expect(tokens.brand.ctaForeground).toBe(rnLightTokens.brand.ctaForeground)
+    } finally {
+      commitRnSkin(null)
+      commitRnTheme('light')
+    }
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

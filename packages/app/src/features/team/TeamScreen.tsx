@@ -744,7 +744,8 @@ function createStyles(tk: AppThemeTokens) {
     viewSubordinatesText: {
       fontSize: rnType.badge.size,
       lineHeight: rnType.badge.lineHeight,
-      color: tk.brand.foreground,
+      // Button 默认档(bg-cta)上的文字 → 与 CTA 同档取 ctaForeground(皮肤下 brand.foreground 会翻白)
+      color: tk.brand.ctaForeground,
     },
     memberInfo: { flex: 1, marginLeft: rnSpacing['sm-loose'], marginRight: rnSpacing.sm },
     nameRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },

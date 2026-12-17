@@ -1551,8 +1551,10 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
   // 此前浅色 card=#FFFFFF 压在 page=#F5F5F5 上,形成一块白一块灰的拼贴;
   // 深色 card=#1A1A1A 压在 page=#242424 上同病。三处同底后靠描边分层。
   const surface = tk.surface.bg
-  // 品牌按钮文字:浅色品牌=黑底→白字,深色品牌=白底→黑字
-  const onBrandText = tk.brand.foreground
+  // CTA 底(brand.cta / Button 默认档 bg-cta)上的文字:亮=黑底白字,暗=白底黑字。
+  // 取 ctaForeground 而非 brand.foreground — 后者是「朱砂/品牌实底」上的前景,水墨山河皮肤下
+  // 两者会分家(皮肤把 brand.foreground 置白、CTA 仍基准档白底),写成 brand.foreground 会白底白字。
+  const onBrandText = tk.brand.ctaForeground
   // 输入框底色:web Input 为 bg-transparent(透出页面底色),RN 对应用 surface(与页面同底),
   // 靠边框区分层级,已不再使用 surface.muted 填充(2026-09-06 对齐 web 移除 inputBg)
   const inputBorder = colorScheme === 'dark' ? tk.stroke.strong : tk.stroke.default

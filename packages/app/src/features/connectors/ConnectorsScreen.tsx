@@ -391,7 +391,8 @@ function createStyles(tk: AppThemeTokens) {
     actionSolidText: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
-      color: tk.brand.foreground,
+      // Button 默认档(bg-cta)上的文字 → 与 CTA 同档取 ctaForeground(皮肤下 brand.foreground 会翻白)
+      color: tk.brand.ctaForeground,
     },
     actionOutlineText: {
       fontSize: rnType.caption.size,
