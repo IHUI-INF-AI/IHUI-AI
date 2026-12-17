@@ -38,6 +38,7 @@ import { invokeCapabilityApp } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
 import { toast } from '@/components/common'
 import { Button, Tabs, TabsList, TabsTrigger, Textarea, NativeSelect } from '@ihui/ui-react'
+import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 
 /**
  * 能力应用渲染器(2026-11-13 立)
@@ -454,7 +455,7 @@ function StatBlock({ block, bindings }: BlockProps) {
 function ProgressBlock({ block }: BlockProps) {
   if (block.kind !== 'progress') return null
   const max = block.max && block.max > 0 ? block.max : 100
-  const pct = Math.max(0, Math.min(100, (block.value / max) * 100))
+  const pct = clampPercent((block.value / max) * 100)
   return (
     <div className="space-y-1">
       <div className="font-[weight:inherit] flex justify-between text-label text-muted-foreground">

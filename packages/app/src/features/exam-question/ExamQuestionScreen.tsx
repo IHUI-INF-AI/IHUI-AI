@@ -176,6 +176,7 @@ export function ExamQuestionScreen({
               const active = typeof raw === 'boolean' && raw === value
               return (
                 <Tappable
+                  accessibilityRole="button"
                   key={String(value)}
                   style={[styles.judgmentOption, active && styles.optionSelected]}
                   onPress={() => onAnswer?.(q.id, value)}
@@ -192,6 +193,7 @@ export function ExamQuestionScreen({
             const active = selected.includes(idx)
             return (
               <Tappable
+                accessibilityRole="button"
                 key={idx}
                 style={[styles.option, active && styles.optionSelected]}
                 onPress={() => onToggleOption(q.id, idx, q.type === 'multi')}

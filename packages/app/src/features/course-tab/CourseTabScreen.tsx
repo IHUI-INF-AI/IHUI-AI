@@ -314,6 +314,7 @@ export function CourseTabScreen({
               {totalPages > 1 ? (
                 <View style={styles.pagination}>
                   <Tappable
+                    accessibilityRole="button"
                     onPress={() => onPageChange(Math.max(1, page - 1))}
                     disabled={page <= 1}
                     hitSlop={8}

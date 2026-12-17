@@ -32,6 +32,7 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { badgeTextStyle, badgeBox, cardSurface, ProgressBar } from '@ihui/ui-native'
+import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 
 export type { EduGradeTrendEntry, EduGradeTrendScreenProps, EduGradeWeaknessItem }
 
@@ -39,12 +40,6 @@ export type { EduGradeTrendEntry, EduGradeTrendScreenProps, EduGradeWeaknessItem
 function rateOf(score: number, totalScore: number): number {
   if (!Number.isFinite(score) || !Number.isFinite(totalScore) || totalScore <= 0) return 0
   return clampPercent((score / totalScore) * 100)
-}
-
-/** 夹到 0..100;条宽 `${n}%` 越界在 RN 上会被裁掉,不夹反而看不出来 */
-function clampPercent(value: number): number {
-  if (!Number.isFinite(value)) return 0
-  return Math.min(100, Math.max(0, value))
 }
 
 /** 分数字面量:整数原样,小数保留 1 位(后端 score 是 numeric,可能回 87.5) */

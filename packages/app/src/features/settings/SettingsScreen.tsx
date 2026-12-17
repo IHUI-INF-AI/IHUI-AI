@@ -166,7 +166,12 @@ export function SettingsScreen({
           此前是裸 View,在手机上"账号"分区及其下全部内容被裁掉且滚不到(实测滚动手势零响应)。 */}
       <ScrollView style={styles.bodyScroll} contentContainerStyle={styles.body}>
         {user && onEditProfile ? (
-          <PressableCard style={styles.userCard} onPress={onEditProfile} colorScheme={colorScheme}>
+          <PressableCard
+            accessibilityRole="button"
+            style={styles.userCard}
+            onPress={onEditProfile}
+            colorScheme={colorScheme}
+          >
             {user.avatar ? (
               <AppImage
                 testID="settings-avatar-image"
@@ -447,10 +452,7 @@ function SelectRow({
     <Tappable accessibilityRole="button" style={styles.plainRow} onPress={onPress}>
       {Glyph ? (
         <View style={styles.rowLead}>
-          <Glyph
-            size={ICON_SIZES.xl}
-            color={selected ? tk.brandAccent.deep : tk.text.secondary}
-          />
+          <Glyph size={ICON_SIZES.xl} color={selected ? tk.brandAccent.deep : tk.text.secondary} />
           <View style={styles.rowMeta}>
             <Text style={styles.rowLabel}>{label}</Text>
             {description ? <Text style={styles.rowSubLabel}>{description}</Text> : null}

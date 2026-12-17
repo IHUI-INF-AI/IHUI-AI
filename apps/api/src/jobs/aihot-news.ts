@@ -8,6 +8,7 @@ import { sql } from 'drizzle-orm'
 import { Agent, fetch as undiciFetch } from 'undici'
 import { db } from '../db/index.js'
 import { aiWorldItems } from '@ihui/database'
+import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 
 const AIHOT_API_BASE = (process.env.AIHOT_API_BASE ?? 'https://aihot.news/api/v1').replace(
   /\/$/,
@@ -310,9 +311,7 @@ function toRow(item: AihotItem): typeof aiWorldItems.$inferInsert | null {
       attribution: item.attribution ?? { name: 'AIHOT', url: aihotUrl },
       language: 'zh',
     },
-    trendingScore: Number.isFinite(Number(item.score))
-      ? Math.max(0, Math.min(100, Number(item.score)))
-      : null,
+    trendingScore: Number.isFinite(Number(item.score)) ? clampPercent(Number(item.score)) : null,
     trendingMetrics: {
       aihotScore: Number(item.score ?? 0),
       selected: Boolean(item.selected),

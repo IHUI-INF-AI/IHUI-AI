@@ -5,13 +5,7 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Award, Coins, Gift, ListChecks, Stamp } from 'lucide-react-native'
-import {
-  ICON_SIZES,
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
@@ -21,6 +15,7 @@ import { PageShell } from '../../components/PageShell'
 import { SectionHeader } from '../../components/SectionHeader'
 
 import { cardSurface, Button, buttonForeground, Loading, ProgressBar } from '@ihui/ui-native'
+import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 /**
  * PointsScreen — 跨端共享「积分中心屏」(门 39 六屏共享化第二批)。
  *
@@ -180,7 +175,7 @@ export function PointsScreen({
       value: account ? `Lv.${account.level}` : undefined,
     },
   ]
-  const levelProgress = Math.min(100, Math.max(0, Math.round((level?.progress ?? 0) * 100)))
+  const levelProgress = clampPercent(Math.round((level?.progress ?? 0) * 100))
   const masterGold = tk.vip.goldText
 
   return (

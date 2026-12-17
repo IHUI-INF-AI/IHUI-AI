@@ -198,6 +198,7 @@ export function ChatScreen({
                 const active = item.id === model
                 return (
                   <Tappable
+                    accessibilityRole="button"
                     onPress={() => {
                       onModelChange(item.id)
                       onPickerOpenChange(false)

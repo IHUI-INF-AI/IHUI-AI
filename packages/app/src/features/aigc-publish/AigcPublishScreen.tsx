@@ -25,6 +25,7 @@ import { assertRequiredPort } from '../../host/ports'
 
 import { AppImage, Button, Loading, ProgressBar, Tappable } from '@ihui/ui-native'
 import { X as CloseIcon } from 'lucide-react-native'
+import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 /** AIGC 发布作品共享屏 — 表单型 props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AigcPublishFile, AigcPublishScreenProps, AigcPublishWorkType }
 
@@ -37,7 +38,7 @@ interface WorkTypeOption {
 /** 进度端口取值域收敛到 0-100,防止宿主回调越界导致进度条画出容器 */
 function clampProgress(value: number): number {
   if (!Number.isFinite(value)) return 0
-  return Math.min(100, Math.max(0, value))
+  return clampPercent(value)
 }
 
 const TYPE_OPTIONS: WorkTypeOption[] = [

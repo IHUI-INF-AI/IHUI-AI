@@ -54,7 +54,7 @@ const MANIFEST_REL = 'scripts/data/font-subset-manifest.json'
 const BASELINE_REL = 'scripts/data/typography-face-baseline.json'
 const RELS = [GLOBALS_REL, FONT_SLICES_REL, TOKENS_REL, TYPO_REL, MANIFEST_REL, BASELINE_REL]
 
-const BRAND_FAMILY = 'HarmonyOS Sans SC'
+const BRAND_FAMILY = 'HarmonyOS Sans SC UI'
 /** 中文现代黑体族白名单(衬线/宋体一律不算) */
 const CJK_SANS_FAMILIES = [
   'PingFang SC',
@@ -280,8 +280,8 @@ export function judge({
 function runSelfTest() {
   const fails = []
   const css = [
-    "@font-face { font-family: 'HarmonyOS Sans SC'; font-weight: 400; src: url('/fonts/a.woff2'); }",
-    "@font-face { font-family: 'HarmonyOS Sans SC'; font-weight: 600 700; src: url('/fonts/b.woff2'); }",
+    "@font-face { font-family: 'HarmonyOS Sans SC UI'; font-weight: 400; src: url('/fonts/a.woff2'); }",
+    "@font-face { font-family: 'HarmonyOS Sans SC UI'; font-weight: 600 700; src: url('/fonts/b.woff2'); }",
     "@font-face { font-family: 'EDIX'; font-weight: 400 700; src: url('/fonts/c.woff2'); }",
   ].join('\n')
   const faces = parseFontFaces(css)

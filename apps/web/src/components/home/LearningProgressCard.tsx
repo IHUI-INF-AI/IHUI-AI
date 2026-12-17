@@ -12,6 +12,7 @@ import { getAllStudyProgress } from '@ihui/api-client'
 import { HOME_PROGRESS_BAR_HEIGHT_PX } from '@ihui/shared/ui/home-layout-spec'
 import { ViewMoreLink } from '@/components/common/view-more-link'
 import { useAuthStore } from '@/stores/auth'
+import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 
 /**
  * 学习进度卡 — Web 工作台补齐移动首页的「学习进度」段。
@@ -61,7 +62,7 @@ export function LearningProgressCard() {
         ) : (
           <ul className="space-y-1">
             {items.map((item) => {
-              const pct = Math.max(0, Math.min(100, Math.round((item.progress ?? 0) * 100)))
+              const pct = clampPercent(Math.round((item.progress ?? 0) * 100))
               return (
                 <li key={item.courseId}>
                   <Link

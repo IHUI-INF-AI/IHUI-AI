@@ -13,6 +13,7 @@
 import { AppError } from '../errors/AppError.js'
 import { aiServiceFetch } from '../utils/ai-service-fetch.js'
 import { ocrReceiptText } from './receipt-ocr.js'
+import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024
 const DATA_URI_RE = /^data:image\/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=\s]+)$/i
@@ -87,7 +88,7 @@ function parseAmount(value: unknown): number | null {
 function parseConfidence(value: unknown): number {
   const n = typeof value === 'number' ? value : Number(String(value ?? '').replace(/[^\d.]/g, ''))
   if (!Number.isFinite(n)) return 0
-  return Math.max(0, Math.min(100, Math.round(n)))
+  return clampPercent(Math.round(n))
 }
 
 function extractJsonObject(content: string): Record<string, unknown> | null {

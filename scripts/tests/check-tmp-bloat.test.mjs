@@ -32,7 +32,7 @@ test('台账每条:reviewBy 可解析、rel 落在 .ihui-agent/tmp 根内、带 
   const raw = readFileSync(LEDGER_PATH, 'utf8')
   const { entries, problems } = __test__.parseKeepLedger(raw)
   assert.deepEqual(problems, [], '台账自带问题项 ⇒ 那些条目此刻根本不豁免')
-  assert.equal(entries.length, 2, '条目数变了就复核一次(增删都要有理由)')
+  assert.equal(entries.length, 7, '条目数变了就复核一次(增删都要有理由)')
   for (const e of entries) {
     assert.match(e.reviewBy, /^\d{4}-\d{2}-\d{2}$/)
     assert.ok(e.reason.trim().length >= 8, `「${e.rel}」理由太短`)

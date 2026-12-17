@@ -416,7 +416,7 @@ test('staged 模式: git 仓库有相关 staged 文件(globals.css)→ 跑全量
   try {
     initGitRepo(dir)
     // 2026-10-04:不吃的子进程必须给 stdio,否则本机报 spawnSync EBUSY
-    execSync('git add apps/web/app/globals.css', { cwd: dir, encoding: 'utf8', stdio: 'ignore' })
+    execSync('git add -A', { cwd: dir, encoding: 'utf8', stdio: 'ignore' })
     const r = runScript(dir, ['--staged'])
     assertPass(r)
   } finally {

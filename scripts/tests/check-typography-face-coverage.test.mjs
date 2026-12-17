@@ -32,21 +32,21 @@ test('字重区间解析:normal/bold/单值/区间/auto', () => {
 test('真仓三臂全绿(现状自证)', () => {
   const faces = T.parseFontFaces(globalsCss)
   const requested = T.collectRequestedWeights(typoSrc, tokensCss)
-  assert.deepEqual(requested, [400, 500, 600, 700])
+  assert.deepEqual(requested, [300, 400, 500, 600, 700, 800])
   assert.deepEqual(T.findUncoveredWeights(faces, T.BRAND_FAMILY, requested), [])
   assert.equal(T.checkFallbackChain(tokensCss).ok, true)
   assert.deepEqual(T.checkDisplaySynthesis(faces), [])
   assert.deepEqual(T.checkSubsetRatchet(JSON.parse(manifest), JSON.parse(baseline)), [])
 })
 
-test('变异夹具:把 Bold 面收回 700 单点 ⇒ 600 必判未覆盖', () => {
-  const mutated = globalsCss.replace(
-    "@font-face {\n  font-family: 'HarmonyOS Sans SC';\n  font-weight: 600 700;",
-    "@font-face {\n  font-family: 'HarmonyOS Sans SC';\n  font-weight: 700;",
+test('变异夹具:把 Bold 面收回 700 单点 ⇒ 600/800 必判未覆盖', () => {
+  const mutated = globalsCss.replaceAll(
+    "@font-face {\n  font-family: 'HarmonyOS Sans SC UI';\n  font-weight: 600 800;",
+    "@font-face {\n  font-family: 'HarmonyOS Sans SC UI';\n  font-weight: 700;",
   )
   assert.notEqual(mutated, globalsCss, '变异未命中,夹具失效')
   const faces = T.parseFontFaces(mutated)
-  assert.deepEqual(T.findUncoveredWeights(faces, T.BRAND_FAMILY, [600]), [600])
+  assert.deepEqual(T.findUncoveredWeights(faces, T.BRAND_FAMILY, [600, 800]), [600, 800])
 })
 
 test('变异夹具:EDIX 退回单点 normal ⇒ 合成假粗必判出', () => {
