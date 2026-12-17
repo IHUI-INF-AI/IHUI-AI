@@ -27,7 +27,7 @@ import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { TextField } from '../../components/TextField'
 
-import { cardSurfaceRaised, Button, Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { cardSurfaceRaised, Button, Tappable, Refreshable } from '@ihui/ui-native'
 /** 钱包/Props 类型 re-export(单一来源 @ihui/types) */
 export type { WalletBalance, WalletOverview, WalletScreenProps }
 

@@ -18,6 +18,7 @@ import {
   rnControlHeight,
   rnRadiusFor,
   rnSpacingFor,
+  TYPE_TRACKING,
 } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { badgeTextStyle, badgeBox, cardSurface, buttonForeground } from '@ihui/ui-native'
@@ -98,7 +99,7 @@ export function createStyles(tokens: AppThemeTokens) {
     pairCode: {
       fontSize: rnType.displayLg.size,
       fontWeight: FONT_WEIGHTS.bold,
-      letterSpacing: 8,
+      letterSpacing: TYPE_TRACKING.codeWide,
       color: tokens.brand.cta,
       fontVariant: ['tabular-nums'],
     },

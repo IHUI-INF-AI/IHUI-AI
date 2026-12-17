@@ -28,7 +28,7 @@ import { useOptionalI18n } from '../i18n'
 import { paletteFor } from '../theme/launch-palette'
 import { LaunchMark } from './LaunchMark'
 
-import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, TYPE_TRACKING } from '@ihui/design-tokens'
 
 type LaunchLocale = 'zh' | 'en'
 
@@ -275,7 +275,7 @@ const styles = StyleSheet.create({
       default: 'serif',
     }),
     fontWeight: FONT_WEIGHTS.regular,
-    letterSpacing: 1.2,
+    letterSpacing: TYPE_TRACKING.wordmark,
     marginRight: -rnSpacing['2xs'],
   },
   spark: {
@@ -289,7 +289,7 @@ const styles = StyleSheet.create({
       default: 'sans-serif',
     }),
     fontWeight: FONT_WEIGHTS.regular,
-    letterSpacing: 0.6,
+    letterSpacing: TYPE_TRACKING.tagline,
     textAlign: 'center',
     paddingHorizontal: rnSpacing['2xl'],
   },
@@ -318,7 +318,7 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.regular,
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,
-    letterSpacing: 1.8,
+    letterSpacing: TYPE_TRACKING.signature,
   },
   footerMeta: {
     fontFamily: Platform.select({
@@ -328,7 +328,7 @@ const styles = StyleSheet.create({
     }),
     fontWeight: FONT_WEIGHTS.regular,
     fontSize: rnType.badge.size,
-    letterSpacing: 1.4,
+    letterSpacing: TYPE_TRACKING.signatureMeta,
     marginTop: rnSpacing.xs,
   },
 })

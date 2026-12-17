@@ -7,7 +7,7 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, TYPE_TRACKING } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { InlineAiAsk } from '../../components/InlineAiAsk'
 import { PageShell } from '../../components/PageShell'
@@ -236,7 +236,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
       fontWeight: FONT_WEIGHTS.bold,
-      letterSpacing: 2,
+      letterSpacing: TYPE_TRACKING.code,
     },
     copyText: {
       fontSize: rnType.body.size,

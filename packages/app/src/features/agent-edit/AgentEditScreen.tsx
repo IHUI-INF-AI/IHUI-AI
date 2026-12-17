@@ -8,14 +8,14 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import type { AgentEditScreenProps } from '../../types'
 
-import { ICON_SIZES, FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
 import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { Button, buttonForeground, Loading, Switch } from '@ihui/ui-native'
+import { Button, buttonForeground, Switch } from '@ihui/ui-native'
 /**
  * Agent 编辑共享屏 — 跨端唯一功能源(props 注入式，业务状态与取数全在宿主 wrapper)。
  *

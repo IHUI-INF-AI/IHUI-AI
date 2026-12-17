@@ -29,7 +29,6 @@ import {
   cardSurfaceRaised,
   Button,
   DIALOG_HEIGHT_RATIOS,
-  Loading,
   Sheet,
   Tappable,
 } from '@ihui/ui-native'

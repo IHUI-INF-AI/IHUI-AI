@@ -12,6 +12,7 @@ import {
   rnType,
   rnRadiusFor,
   rnSpacingFor,
+  TYPE_TRACKING,
 } from '@ihui/design-tokens'
 import type {
   KnowledgeEntryArticle,
@@ -380,7 +381,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       textTransform: 'uppercase',
-      letterSpacing: 0.5,
+      letterSpacing: TYPE_TRACKING.label,
       color: tk.text.secondary,
     },
     tocItem: {

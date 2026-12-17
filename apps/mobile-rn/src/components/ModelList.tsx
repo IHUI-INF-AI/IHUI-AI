@@ -48,6 +48,7 @@ import {
   rnSpacing,
   rnType,
   rnRadiusFor,
+  TYPE_TRACKING,
 } from '@ihui/design-tokens'
 import { badgeTextStyle, badgeBox, Loading, Tappable } from '@ihui/ui-native'
 import { EmptyState } from '@ihui/rn-app'
@@ -451,9 +452,8 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.secondary,
     textTransform: 'uppercase',
-    // 0.5 是西文大写字距(typography tracking),不是布局档;小程序端分组头是中文、
-    // 无对应字距档 ⇒ 机制差异,非取值分叉,故不经 spec。
-    letterSpacing: 0.5,
+    // 西文全大写字距统一走 TYPE_TRACKING.label(typography tracking),不是布局档。
+    letterSpacing: TYPE_TRACKING.label,
   },
   row: {
     flexDirection: 'row',

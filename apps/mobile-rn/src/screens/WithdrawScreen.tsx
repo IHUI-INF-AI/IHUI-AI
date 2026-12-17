@@ -12,7 +12,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi, getBalance } from '@ihui/api-client'
 import { getTokens, TextField, WithdrawScreen as SharedWithdrawScreen } from '@ihui/rn-app'
 import type { WithdrawBankCardOption } from '@ihui/types'
-import { rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { rnRadiusFor, rnSpacing, rnSpacingFor, rnType, TYPE_TRACKING } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { Button } from '@ihui/ui-native'
@@ -330,8 +330,8 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing.md,
     fontSize: rnType.heading.size,
     lineHeight: rnType.heading.lineHeight,
-    // 验证码字距:间距族无此档,且它不是几何尺寸(门 270 射程外的合法残留)
-    letterSpacing: 8,
+    // 验证码字距:走字距令牌 TYPE_TRACKING.codeWide(逐位读的数字串,非几何尺寸)
+    letterSpacing: TYPE_TRACKING.codeWide,
     textAlign: 'center',
   },
   error: { fontSize: rnType.label.size },

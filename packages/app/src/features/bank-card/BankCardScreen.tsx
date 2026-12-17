@@ -15,6 +15,7 @@ import {
   FONT_WEIGHTS,
   rnCssLight,
   rnRadiusFor,
+  TYPE_TRACKING,
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -470,7 +471,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
-      letterSpacing: 1,
+      letterSpacing: TYPE_TRACKING.stamp,
     },
     holder: {
       marginTop: rnSpacing.sm,

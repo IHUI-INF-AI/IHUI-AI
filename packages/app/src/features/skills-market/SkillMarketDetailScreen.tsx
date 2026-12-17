@@ -13,6 +13,7 @@ import {
   rnSpacing,
   rnSpacingFor,
   rnType,
+  TYPE_TRACKING,
 } from '@ihui/design-tokens'
 import type { SkillMarketDetailScreenProps, SkillMarketEntryView } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -351,7 +352,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.caption.size,
       fontWeight: FONT_WEIGHTS.semibold,
       textTransform: 'uppercase',
-      letterSpacing: 0.5,
+      letterSpacing: TYPE_TRACKING.label,
       color: tk.text.secondary,
     },
     card: {

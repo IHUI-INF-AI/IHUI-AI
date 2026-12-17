@@ -9,7 +9,6 @@ import { ScreenSkeleton } from '../../components/ScreenStates'
 import type { CircleCreateScreenProps } from '../../types'
 
 import {
-  ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
@@ -22,7 +21,7 @@ import { BrandHero } from '../../components/BrandHero'
 
 import { TextField } from '../../components/TextField'
 
-import { Button, Loading } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 /** 圈子创建共享屏 — props 注入式跨端组件(状态由 wrapper 管理) */
 export type { CircleCreateScreenProps }
 

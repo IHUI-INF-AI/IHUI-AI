@@ -21,7 +21,7 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
-import { cardSurface, Button, Loading, Tappable } from '@ihui/ui-native'
+import { cardSurface, Button, Tappable } from '@ihui/ui-native'
 /**
  * 私信会话内容共享屏 —— 承载 web /letters 右侧 ChatWindow(同口径:消息按 id 升序、
  * 我方右对齐 cta 实底/对方左对齐 muted、删除逐条确认、发送 1000 字上限)。

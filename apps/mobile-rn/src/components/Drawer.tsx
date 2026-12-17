@@ -47,6 +47,7 @@ import {
   rnControlHeight,
   FONT_WEIGHTS,
   rnType,
+  TYPE_TRACKING,
 } from '@ihui/design-tokens'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -1532,7 +1533,7 @@ export function Drawer(props: DrawerProps) {
                                 paddingVertical: rnSpacing.xs,
                                 color: tokens.text.medium,
                                 opacity: 0.6,
-                                letterSpacing: 0.3,
+                                letterSpacing: TYPE_TRACKING.group,
                                 fontSize: rnType.label.size,
                                 fontWeight: FONT_WEIGHTS.medium,
                                 includeFontPadding: false,

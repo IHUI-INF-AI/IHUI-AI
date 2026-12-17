@@ -14,6 +14,7 @@ import {
   rnType,
   rnRadiusFor,
   rnRadius,
+  TYPE_TRACKING,
 } from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
@@ -220,7 +221,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.display.size,
       lineHeight: rnType.display.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
-      letterSpacing: 2,
+      letterSpacing: TYPE_TRACKING.code,
       color: tk.text.medium,
     },
     qrTip: {

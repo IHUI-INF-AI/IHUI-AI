@@ -9,7 +9,6 @@ import { ScreenSkeleton } from '../../components/ScreenStates'
 import type { NoteCreateScreenProps } from '../../types'
 
 import {
-  ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
@@ -23,7 +22,7 @@ import { BrandHero } from '../../components/BrandHero'
 
 import { TextField } from '../../components/TextField'
 
-import { Button, Loading, Switch } from '@ihui/ui-native'
+import { Button, Switch } from '@ihui/ui-native'
 /** 笔记创建共享屏 — props 注入式跨端组件(状态由 wrapper 管理) */
 export type { NoteCreateScreenProps }
 

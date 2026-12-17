@@ -33,6 +33,7 @@ import {
   ELEVATION_STEPS,
   rnRadius,
   rnSpacing,
+  TYPE_TRACKING,
 } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 import { selectIsAuthenticated, useAuthStore } from '../stores/auth-store'
@@ -231,7 +232,7 @@ const styles = StyleSheet.create({
     fontSize: LABEL_FONT_SIZE,
     fontWeight: FONT_WEIGHTS.bold,
     color: tokens.text.primary,
-    letterSpacing: 1,
+    letterSpacing: TYPE_TRACKING.stamp,
   },
   labelPromote: {
     color: tokens.danger.deepText,

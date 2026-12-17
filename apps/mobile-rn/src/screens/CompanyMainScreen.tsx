@@ -18,6 +18,7 @@ import {
   rnSpacingFor,
   rnType,
   rnRadiusFor,
+  TYPE_TRACKING,
 } from '@ihui/design-tokens'
 import { BrandHero, PageShell, SectionHeader } from '@ihui/rn-app'
 import { Tappable } from '@ihui/ui-native'
@@ -179,7 +180,7 @@ const styles = StyleSheet.create({
     fontSize: rnType.badge.size,
     fontWeight: FONT_WEIGHTS.semibold,
     fontVariant: ['tabular-nums'],
-    letterSpacing: 0.5,
+    letterSpacing: TYPE_TRACKING.label,
   },
   cardName: {
     fontSize: rnType.strong.size,

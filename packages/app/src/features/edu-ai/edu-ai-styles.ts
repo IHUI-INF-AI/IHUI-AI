@@ -11,6 +11,7 @@ import {
   rnType,
   rnRadiusFor,
   rnSpacingFor,
+  TYPE_TRACKING,
 } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
@@ -144,7 +145,7 @@ export function createEduAiStyles(tk: AppThemeTokens) {
     badgeText: {
       ...badgeTextStyle,
     },
-    stars: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, letterSpacing: 1 },
+    stars: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, letterSpacing: TYPE_TRACKING.stamp },
     pager: {
       flexDirection: 'row',
       alignItems: 'center',

@@ -6,7 +6,6 @@ import { useMemo } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { MessageSquare } from 'lucide-react-native'
 import {
-  ICON_SIZES,
   FONT_WEIGHTS,
   rnSpacing,
   rnType,
@@ -21,7 +20,7 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
-import { Loading, Tappable } from '@ihui/ui-native'
+import { Tappable } from '@ihui/ui-native'
 /**
  * 私信会话列表共享屏 —— 承载 web /letters 左侧栏(同口径:昵称搜索 300ms 防抖、
  * 15s 自动刷新、未读点=对方发来且未读、最新一条摘要)。web 双栏布局在移动端拆为

@@ -47,7 +47,7 @@ import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { rpx } from '../utils/rpx'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor, TYPE_TRACKING } from '@ihui/design-tokens'
 import { NavChrome } from '../components/NavChrome'
 import { AppImage, Button, Refreshable } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
@@ -499,7 +499,7 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.medium,
     // 强调文字取 brandAccent.deep(rn-tokens 注:deep=浅底上的文字/图标变体;同族先例 BottomPopup 提示文字)
     color: tokens.brandAccent.deep,
-    letterSpacing: 1,
+    letterSpacing: TYPE_TRACKING.stamp,
     textAlign: 'center',
   } as TextStyle,
   promptFooter: {

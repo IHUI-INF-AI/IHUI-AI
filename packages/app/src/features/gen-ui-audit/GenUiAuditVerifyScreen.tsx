@@ -16,7 +16,7 @@
  */
 import { useCallback, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType, TYPE_TRACKING } from '@ihui/design-tokens'
 import { cardSurfaceRaised, Tappable, Button } from '@ihui/ui-native'
 import { fetchApi } from '@ihui/api-client'
 
@@ -296,7 +296,7 @@ const createStyles = (tk: AppThemeTokens) =>
       color: tk.brand.cta,
       fontSize: rnType.badge.size,
       fontWeight: FONT_WEIGHTS.medium,
-      letterSpacing: 1,
+      letterSpacing: TYPE_TRACKING.stamp,
     },
     subtitle: {
       color: tk.text.secondary,

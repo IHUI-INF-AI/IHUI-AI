@@ -274,8 +274,10 @@ export type TypeRole = keyof typeof TYPE_ROLES
  * 中文大字号不需要西文式的负字距,但 0.2~0.3px 的轻微收紧能让 18~24px 标题的视觉重心更稳;
  * 全大写/数字眉题则要字距外放,行距才读得出「品牌印章感」。
  *
- * 取值:
- *  - display -0.3 / title -0.2:越大越收,单位 px(与 RN letterSpacing 同单位);
+ * 取值(2026-12-17 第 5 批补档:把散落全仓的 22 处裸数字收编为同一把尺,数值原样保留、零观感变化):
+ *  - 负值:大字标题轻收(display -0.3 / title -0.2),越大越收,单位 px(与 RN letterSpacing 同单位);
+ *  - 正值(小字外放):group 0.3 → label 0.5 → tagline 0.6 → eyebrow 0.8 → stamp 1
+ *    → wordmark 1.2 → signatureMeta 1.4 → signature 1.8 → code 2 → codeWide 8;
  *  - eyebrow 0.8:沿用 BrandHero 眉题既有定稿值,不发明新观感。
  *
  * 消费:RN Text style 里写 `letterSpacing: TYPE_TRACKING.title`;禁再写裸数字。
@@ -285,8 +287,26 @@ export const TYPE_TRACKING = {
   display: -0.3,
   /** 区段标题 / 卡片标题 / 页头标题:16-18px 轻收 */
   title: -0.2,
+  /** 弱层级小标签(抽屉日期分组等):微外放 */
+  group: 0.3,
+  /** 西文全大写小标签 / 分区标签 / 序号 / 欢迎语:轻外放 */
+  label: 0.5,
+  /** 标语类短句:启动屏 tagline */
+  tagline: 0.6,
   /** 品牌眉题(全大写英文/短标签):外放字距 */
   eyebrow: 0.8,
+  /** 印章感短标签:强调提示 / 编号 / 星级 / 悬浮按钮文字 */
+  stamp: 1,
+  /** 品牌字标:衬线字标外放 */
+  wordmark: 1.2,
+  /** 落款副标:小字号落款 */
+  signatureMeta: 1.4,
+  /** 品牌落款:大字距落款 */
+  signature: 1.8,
+  /** 代码型字符:邀请码 / 占位字形 */
+  code: 2,
+  /** 逐位读的数字串:一次性验证码 / 设备配对码 */
+  codeWide: 8,
 } as const
 
 export type TypeTrackingName = keyof typeof TYPE_TRACKING

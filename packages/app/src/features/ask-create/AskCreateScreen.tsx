@@ -9,7 +9,6 @@ import { ScreenSkeleton } from '../../components/ScreenStates'
 import type { AskCreateScreenProps } from '../../types'
 
 import {
-  ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
@@ -26,7 +25,7 @@ import { assertRequiredPort } from '../../host/ports'
 import { AskImageField, ASK_IMAGE_MAX } from './AskImageField'
 import { useAskDraft } from './ask-draft'
 
-import { Button, Loading, Switch } from '@ihui/ui-native'
+import { Button, Switch } from '@ihui/ui-native'
 /**
  * 问答创建共享屏 — props 注入式跨端组件(状态由 wrapper 管理)。
  *

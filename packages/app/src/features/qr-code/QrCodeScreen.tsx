@@ -14,6 +14,7 @@ import {
   rnSpacingFor,
   rnType,
   rnRadiusFor,
+  TYPE_TRACKING,
 } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
@@ -172,7 +173,7 @@ function createStyles(tk: AppThemeTokens) {
       // @font-glyph: 二维码占位字形盒，不参与文字号阶（32 非 TYPE_STEPS 档）。
       fontSize: GLYPH_BOX_SIZES.md,
       fontWeight: FONT_WEIGHTS.bold,
-      letterSpacing: 2,
+      letterSpacing: TYPE_TRACKING.code,
       color: tk.text.medium,
     },
     tip: {
@@ -185,7 +186,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.bold,
-      letterSpacing: 1,
+      letterSpacing: TYPE_TRACKING.stamp,
       color: tk.success.deepText,
     },
     shareBtn: { marginTop: rnSpacing.lg },

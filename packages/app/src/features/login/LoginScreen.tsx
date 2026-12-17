@@ -23,6 +23,7 @@ import {
   FONT_WEIGHTS,
   rnRadiusFor,
   rnSpacingFor,
+  TYPE_TRACKING,
 } from '@ihui/design-tokens'
 import type { LoginScreenProps, TFunction } from '../../types'
 // LoginTab / QrLoginConfig / QrLoginStatus / ThirdPartyLoginOption / ThirdPartyPlatform
@@ -1601,13 +1602,13 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
-      letterSpacing: 0.5,
+      letterSpacing: TYPE_TRACKING.label,
     },
     welcomeText: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
-      letterSpacing: 0.5,
+      letterSpacing: TYPE_TRACKING.label,
     },
     errorAlert: {
       flexDirection: 'row',
