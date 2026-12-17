@@ -1323,6 +1323,15 @@ export async function apiOrThrow<T>(url: string, options: FetchApiOptions = {}):
   return r.data
 }
 
+/** 幂等请求的瞬态失败退避序列(毫秒):首发失败后等 400ms 再试,再失败等 1200ms 试最后一发。 */
+const SAFE_METHOD_RETRY_DELAYS_MS: readonly number[] = [400, 1200]
+/** 非幂等写只退避重试 1 次:网络异常时无法确认服务端是否已执行,不能放大重复副作用。 */
+const UNSAFE_METHOD_RETRY_DELAYS_MS: readonly number[] = [400]
+
+function waitForRetryDelay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
 export async function fetchApi<T>(
   url: string,
   options: FetchApiOptions = {},
@@ -1411,24 +1420,30 @@ export async function fetchApi<T>(
   }
 
   try {
+    // 无 breaker:瞬态失败带退避重试(不再"立刻原样再打一发")。
+    // 2026-12-17 RN 网络稳定性加固:
+    //   - 网络异常(无 HTTP status):只对幂等方法(GET/HEAD/OPTIONS)重试 2 次(400ms→1200ms 退避),
+    //     非幂等写(POST/PUT/PATCH/DELETE)仍只重试 1 次(400ms 退避),避免重复副作用被放大;
+    //   - 网关型 5xx(502/503/504):只对幂等方法按同一退避重试,400/401/429 等仍直接返回;
+    //   - 超时与用户取消仍是终态(不重试):超时代表服务端退化或链路已耗尽预算,再等一轮只会把
+    //     用户等待翻倍;"请求已取消"是用户意图,更不得重放。
+    //   - 超时看门狗覆盖整次调用(含退避等待),总耗时仍有 30s 上界,不会因重试无限延长。
+    // 401 续期与网络重试仍是两个独立预算(2026-10-26 修「循环预算洞」):二者互不挤占,
+    // 循环每转一圈要么返回、要么消耗一次网络重试、要么消耗唯一一次 401 续期,必为有界循环。
     // 无 breaker:保留原始重试策略(maxRetries=1)
     if (!circuitBreaker) {
-      const maxRetries = 1
-      let lastError = '网络异常'
+      const method = (restOptions.method ?? 'GET').toUpperCase()
+      const isIdempotentMethod = method === 'GET' || method === 'HEAD' || method === 'OPTIONS'
+      const retryDelays = isIdempotentMethod
+        ? SAFE_METHOD_RETRY_DELAYS_MS
+        : UNSAFE_METHOD_RETRY_DELAYS_MS
+      let lastFailure: ApiResult<T> = { success: false, error: '网络异常' }
       let authRetried = false
       // 2026-10-26 修「循环预算洞」:网络重试与 401 续期重放**各花各的预算**。
-      // 原实现两者共用循环计数 `attempt` ⇒「先网络异常、后 401、续期成功」这一格里,
-      // 续期重放的 `continue` 把计数推过上限,循环直接退出 ⇒ 新 token 与 401 结果双双
-      // 丢弃,还返回**上一跳的网络错误文案** —— 刷新明明成功了,这次请求却失败
-      // (用户侧表现为"又要重新登录")。改成两个独立闸:
-      //   · networkRetries:网络异常仍只重试 maxRetries 次(既有语义一字不动);
-      //   · authRetried:401 续期重放仍恰好一次(既有语义一字不动);
-      // 两者不再互相挤掉。循环上界相应放宽到 attempt <= maxRetries+1
-      // (⇒ 共 maxRetries+2 次尝试:首发 + 网络重试 + 续期重放),仍是有界循环 ——
-      // 免得不可达代码告警与"无界"疑虑。
+      // 两者互不挤占:networkRetries 只花在瞬态网络/网关失败上,authRetried 只花在 401 续期上。
       let networkRetries = 0
 
-      for (let attempt = 0; attempt <= maxRetries + 1; attempt++) {
+      for (;;) {
         try {
           const result = await fetchOnce<T>(normalizedUrl, optionsWithTimeout, headers)
           // 401 自动续期(2026-08-06):access token 过期 → 静默刷新 → 重试一次
@@ -1475,26 +1490,34 @@ export async function fetchApi<T>(
                 : '请求已取消',
             }
           }
-          const result = normalizeErrorToResult(err)
-          // 5xx / 4xx(已带 status):直接返回,不重试
-          if (result.status !== undefined) {
-            return result as ApiResult<T>
+          const result = normalizeErrorToResult(err) as ApiResult<T>
+          const isTransientGatewayStatus =
+            result.status === 502 || result.status === 503 || result.status === 504
+          // 带 status 的失败:429/4xx/500 等直接返回;仅幂等请求的网关型 502/503/504 允许退避重试
+          if (result.status !== undefined && !(isIdempotentMethod && isTransientGatewayStatus)) {
+            return result
           }
-          // 网络异常:重试或返回 lastError
-          // 2026-10-26:网络重试有**自己的**预算闸(networkRetries < maxRetries),
-          // 不再与 401 续期重放共用循环计数 —— 共用时「先网络异常、后 401」会把
-          // 续期成功的新 token 与 401 结果一起丢掉(见上方 for 循环处注)。
-          lastError = result.error
-          if (networkRetries < maxRetries) {
+          lastFailure = result
+          if (networkRetries < retryDelays.length) {
+            const waitMs = retryDelays[networkRetries]
             networkRetries++
+            await waitForRetryDelay(waitMs)
+            // 退避期间用户取消或整次预算超时 ⇒ 立即收口,不再发下一跳
+            if (userSignal?.aborted) return { success: false, error: '请求已取消' }
+            if (watchdog.fired()) {
+              return {
+                success: false,
+                error: `请求超时(${Math.round(DEFAULT_TIMEOUT_MS / 1000)}s)`,
+              }
+            }
             continue
           }
-          // 预算耗尽 ⇒ 跳出循环,交由循环后的兜底 return 落账(与改动前同形)
+          // 预算耗尽 ⇒ 跳出循环,返回最后一次失败
           break
         }
       }
 
-      return { success: false, error: lastError }
+      return lastFailure
     }
 
     // 有 breaker:每次 fetchApi 计 1 个 breaker 样本(不内部重试,避免重复计样本)
@@ -2866,9 +2889,7 @@ export async function streamChat(opts: StreamChatOptions): Promise<void> {
                   {
                     id: sub.id,
                     prompt: sub.prompt,
-                    ...(typeof sub.header === 'string' && sub.header
-                      ? { header: sub.header }
-                      : {}),
+                    ...(typeof sub.header === 'string' && sub.header ? { header: sub.header } : {}),
                     options: parseQuestionOptions(sub.options),
                     allowMultiple: sub.allowMultiple === true,
                     ...(typeof sub.recommendedOptionId === 'string' && sub.recommendedOptionId

@@ -41,6 +41,11 @@ if (!TARGET_A || !TARGET_B || PROBE_TARGETS.length !== 2) {
     `PROBE_TARGETS 现为 ${PROBE_TARGETS.length} 项,本锁按 2 项写死 ⇒ 请同步用例,不得放宽这条自证`,
   )
 }
+if (TARGET_A === TARGET_B) {
+  throw new Error(
+    `PROBE_TARGETS 两个探针同址(${TARGET_A}) ⇒ 旁证失效,隧道抖动会被误判成用户断网(2026-12-17 回归锁)`,
+  )
+}
 
 const answered = (target: string, latencyMs: number, httpStatus = 200): ProbeSample => ({
   target,
