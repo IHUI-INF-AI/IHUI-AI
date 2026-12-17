@@ -12243,6 +12243,10 @@
     },
     "fallbackNotice": "Switched to backup model {backup} (primary model {primary} temporarily unavailable)",
     "fallbackAccountSwitch": "Answered by backup account {backup} ({primary} hit a rate limit or ran out of quota, switched automatically)",
+    "resumeRecoveredTitle": "Quota is available again. Resume the interrupted task?",
+    "resumeConfirm": "Resume task",
+    "resumeDismiss": "Later",
+    "resumeFreeHint": "Free quota is still available",
     "fallbackNoticeQuota": "This answer was written by {backup}. The provider account behind {primary} ran out of quota, so the platform routed to an equivalent model in the same family.",
     "feedbackRecorded": "Feedback recorded",
     "foldPolicy": {
@@ -12652,7 +12656,21 @@
       "vipDiscount": "VIP{level} · billed at {rate}%",
       "promotionHint": "Extra 20% off during promotion",
       "quotaUsedPercent": "Monthly quota {percent}% used",
-      "estimateHint": "Usage is estimated locally; the bill is authoritative"
+      "estimateHint": "Usage is estimated locally; the bill is authoritative",
+      "expressLane": "Express lane",
+      "expressLaneDetail": "Express lane active, no queue in busy hours",
+      "billingToken": "Per token",
+      "billingPerRequest": "Per request",
+      "billingDetailToken": "Billed per token, usage estimated, bill is authoritative",
+      "billingDetailPerRequest": "Billed per request {price}/request, usage estimated, bill is authoritative",
+      "billingDetailPerRequestNoPrice": "Billed per request, usage estimated, bill is authoritative",
+      "enterpriseTitle": "Enterprise usage",
+      "freeHint": "Free quota remains available",
+      "enterprisePersonal": "Personal",
+      "enterpriseTeam": "Team",
+      "enterpriseFree": "Free models",
+      "enterpriseBillingGroup": "Billing group",
+      "perRequestUnit": "request"
     },
     "showReasoning": "Show Reasoning",
     "skillLibrary": {

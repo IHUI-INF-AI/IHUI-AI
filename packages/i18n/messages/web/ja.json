@@ -12174,6 +12174,10 @@
     },
     "fallbackNotice": "バックアップモデル {backup} に切り替えました(元モデル {primary} は一時的に利用不可)",
     "fallbackAccountSwitch": "予備アカウント {backup} が応答({primary} はレート制限または枠不足のため自動切替)",
+    "resumeRecoveredTitle": "クォータが回復しました。中断したタスクを再開しますか？",
+    "resumeConfirm": "タスクを再開",
+    "resumeDismiss": "後で",
+    "resumeFreeHint": "無料枠は引き続き利用可能です",
     "fallbackNoticeQuota": "今回の回答は {backup} が生成しました（{primary} を提供する事業者のアカウント利用枠が上限に達したため、同一系列の利用可能なモデルに自動で切り替えました）。",
     "feedbackRecorded": "フィードバックを記録しました",
     "foldPolicy": {
@@ -12576,7 +12580,21 @@
       "vipDiscount": "VIP{level} · {rate}% 料金",
       "promotionHint": "キャンペーン期間は追加 20% オフ",
       "quotaUsedPercent": "月間クォータ使用率 {percent}%",
-      "estimateHint": "使用量はローカル推定です。請求が正確な値です"
+      "estimateHint": "使用量はローカル推定です。請求が正確な値です",
+      "expressLane": "高速レーン",
+      "expressLaneDetail": "高速レーン有効中、混雑時間帯も待ち時間なし",
+      "billingToken": "トークン課金",
+      "billingPerRequest": "従量課金",
+      "billingDetailToken": "トークン単位で課金、使用量は推定で請求が基準",
+      "billingDetailPerRequest": "1回あたり {price} で課金、使用量は推定で請求が基準",
+      "billingDetailPerRequestNoPrice": "1回あたりで課金、使用量は推定で請求が基準",
+      "enterpriseTitle": "企業利用量",
+      "freeHint": "無料枠は引き続き利用可能です",
+      "enterprisePersonal": "個人",
+      "enterpriseTeam": "チーム",
+      "enterpriseFree": "無料モデル",
+      "enterpriseBillingGroup": "請求グループ",
+      "perRequestUnit": "回"
     },
     "showReasoning": "推論過程を表示",
     "skillLibrary": {

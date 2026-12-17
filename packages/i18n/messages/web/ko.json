@@ -12174,6 +12174,10 @@
     },
     "fallbackNotice": "백업 모델 {backup}(으)로 전환됨(원본 모델 {primary} 일시 사용 불가)",
     "fallbackAccountSwitch": "백업 계정 {backup}이(가) 응답했습니다({primary} 계정의 레이트 리밋 또는 한도 소진으로 자동 전환)",
+    "resumeRecoveredTitle": "할당량이 회복되었습니다. 중단된 작업을 계속할까요?",
+    "resumeConfirm": "작업 계속",
+    "resumeDismiss": "나중에",
+    "resumeFreeHint": "무료 할당량은 계속 사용할 수 있습니다",
     "fallbackNoticeQuota": "이번 답변은 {backup} 모델이 생성했습니다({primary} 모델의 제공사 계정 한도가 모두 소진되어 동일 계열의 사용 가능한 모델로 자동 전환했습니다).",
     "feedbackRecorded": "피드백이 기록되었습니다",
     "foldPolicy": {
@@ -12576,7 +12580,21 @@
       "vipDiscount": "VIP{level} · {rate}% 과금",
       "promotionHint": "프로모션 기간 추가 20% 할인",
       "quotaUsedPercent": "월 할당량 {percent}% 사용",
-      "estimateHint": "사용량은 로컬 추정이며, 청구 내역이 기준입니다"
+      "estimateHint": "사용량은 로컬 추정이며, 청구 내역이 기준입니다",
+      "expressLane": "고속 레인",
+      "expressLaneDetail": "고속 레인 활성화, 혼잡 시간에도 대기 없음",
+      "billingToken": "토큰당 과금",
+      "billingPerRequest": "요청당 과금",
+      "billingDetailToken": "토큰당 과금, 사용량은 추정이며 청구가 기준",
+      "billingDetailPerRequest": "요청당 {price} 과금, 사용량은 추정이며 청구가 기준",
+      "billingDetailPerRequestNoPrice": "요청당 과금, 사용량은 추정이며 청구가 기준",
+      "enterpriseTitle": "기업 사용량",
+      "freeHint": "무료 할당량은 계속 사용할 수 있습니다",
+      "enterprisePersonal": "개인",
+      "enterpriseTeam": "팀",
+      "enterpriseFree": "무료 모델",
+      "enterpriseBillingGroup": "과금 그룹",
+      "perRequestUnit": "회"
     },
     "showReasoning": "추론 표시",
     "skillLibrary": {
