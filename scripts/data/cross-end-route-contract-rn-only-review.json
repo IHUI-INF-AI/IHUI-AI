@@ -1,6 +1,6 @@
 {
   "note": "rn-only 逐屏复核清单；这些 Web 路由在 RN 有屏，但既无共享屏登记，也无小程序直接 shell 承载。现读全部屏已裁决：有同对象小程序页的走 mini-native-own 承载，其余按平台差收口；0 屏待审。",
-  "totalRoutes": 565,
+  "totalRoutes": 562,
   "totalScreens": 137,
   "decidedNotApplicable": 137,
   "decidedPlatformDifference": 127,
@@ -74,7 +74,6 @@
         "admin/crew",
         "admin/crew/[id]",
         "admin/customer-service",
-        "admin/database-optimization",
         "admin/demand-audit",
         "admin/demand-audit/[id]",
         "admin/demand-square",
@@ -149,7 +148,6 @@
         "admin/edu/user-platform",
         "admin/edu/zhs-identity",
         "admin/error-dashboard",
-        "admin/event-bus-monitor",
         "admin/events",
         "admin/exam-marking",
         "admin/exchange-rates",
@@ -1022,7 +1020,6 @@
     {
       "rn": "apps/mobile-rn/src/screens/DownloadHubScreen.tsx",
       "routes": [
-        "download",
         "download/[platform]"
       ],
       "priorVerdicts": [],
