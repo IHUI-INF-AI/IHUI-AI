@@ -95,9 +95,9 @@ beforeAll(async () => {
       }
     }
   })
-  // 单文件产物启动很快,给 15s 足够
+  // 单文件产物启动很快,但全量测试并发加载时曾打穿 15s 预算;给 50s 留出重负载余量
   const t0 = Date.now()
-  while (Date.now() - t0 < 15000) {
+  while (Date.now() - t0 < 50_000) {
     await new Promise((r) => setTimeout(r, 400))
     try {
       const r = await request('initialize', {
@@ -111,7 +111,7 @@ beforeAll(async () => {
     }
   }
   throw new Error(`发布产物未就绪:${bootErr.slice(0, 400)}`)
-}, 40_000)
+}, 60_000)
 
 afterAll(() => {
   try {
