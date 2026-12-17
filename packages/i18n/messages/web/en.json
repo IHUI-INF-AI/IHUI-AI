@@ -16678,8 +16678,14 @@
     "subtitle": "Your saved items",
     "tabs": {
       "all": "All",
+      "project": "Projects",
       "file": "Files",
-      "project": "Projects"
+      "doc": "Docs",
+      "post": "Posts",
+      "comment": "Comments",
+      "aiworld": "AI World",
+      "agent": "Agents",
+      "other": "Other"
     },
     "title": "Favorites"
   },

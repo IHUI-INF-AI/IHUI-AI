@@ -474,8 +474,19 @@ export interface CheckInScreenProps {
   colorScheme?: 'light' | 'dark'
 }
 
-/** 收藏项(对齐 mobile-rn FavoriteScreen FavoriteItem) */
-export type FavoriteFilterTab = 'all' | 'course' | 'live' | 'article' | 'post' | 'aigc' | 'news'
+/**
+ * 收藏分类页签 —— 除 all 外必须与后端 FAVORITE_RESOURCE_TYPES 一一对齐
+ * (apps/api/src/routes/social.ts)。传后端未登记的类型会被 zod 400。
+ */
+export type FavoriteFilterTab =
+  | 'all'
+  | 'project'
+  | 'file'
+  | 'doc'
+  | 'post'
+  | 'comment'
+  | 'aiworld'
+  | 'agent'
 export interface FavoriteItemRow {
   id: string
   targetType: string
@@ -487,6 +498,8 @@ export interface FavoriteItemRow {
 export interface FavoriteScreenProps {
   t: TFunction
   items: FavoriteItemRow[]
+  /** 当前筛选下的总条数(分页总数;不传时退回 items.length) */
+  total?: number
   activeTab: FavoriteFilterTab
   onSelectTab: (tab: FavoriteFilterTab) => void
   loading: boolean
@@ -500,6 +513,8 @@ export interface FavoriteScreenProps {
   onDelete: (item: FavoriteItemRow) => void
   /** 点击收藏卡片打开目标内容(平台注入;不传 = 卡片仅展示与删除) */
   onPressItem?: (item: FavoriteItemRow) => void
+  /** 当前条目是否可点开(平台按是否有对应详情路由判定;不传 = 有 onPressItem 就都可点) */
+  isItemOpenable?: (item: FavoriteItemRow) => boolean
   onBack: () => void
   /** 空态「去发现」CTA 的跳转注入(平台行为由壳注入;undefined = 不渲染该 CTA) */
   onGoDiscover?: () => void

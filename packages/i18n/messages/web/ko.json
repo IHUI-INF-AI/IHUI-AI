@@ -16692,14 +16692,20 @@
     "q9Question": "자체 호스팅이 지원되나요?"
   },
   "favorites": {
-    "empty": "콘텐츠가 없습니다",
+    "empty": "즐겨찾기가 없습니다",
     "loading": "로딩 중...",
-    "remove": "제거",
-    "subtitle": "포괄적인의개발문서및API참조",
+    "remove": "즐겨찾기 삭제",
+    "subtitle": "저장한 콘텐츠",
     "tabs": {
       "all": "전체",
+      "project": "프로젝트",
       "file": "파일",
-      "project": "프로젝트"
+      "doc": "문서",
+      "post": "게시글",
+      "comment": "댓글",
+      "aiworld": "AI 월드",
+      "agent": "에이전트",
+      "other": "기타"
     },
     "title": "즐겨찾기"
   },

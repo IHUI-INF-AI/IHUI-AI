@@ -97,6 +97,29 @@ describe('收藏字段口径:FavoriteItem 必须等于后端真实回传键', ()
     expect(body.slice(0, 1600)).toMatch(/\.select\(\)\s*\n?\s*\.from\(userFavorites\)/)
   })
 
+  it('收藏分类页签只允许后端支持的类型(不再把 Uniapp 假类型直接发成 resourceType)', () => {
+    const types = read('packages/types/src/app-engagement.ts')
+    const tabMatch = types.match(/export type FavoriteFilterTab =\s*([\s\S]*?)\n\n/)
+    expect(tabMatch).not.toBeNull()
+    const tabs = [...(tabMatch?.[1] ?? '').matchAll(/'([a-z]+)'/g)].map((m) => m[1])
+    expect(tabs.length).toBeGreaterThan(0)
+    const routes = read(ROUTES)
+    const enumMatch = routes.match(/const FAVORITE_RESOURCE_TYPES = \[([\s\S]*?)\] as const/)
+    expect(enumMatch).not.toBeNull()
+    const allowed = [...(enumMatch?.[1] ?? '').matchAll(/'([a-z]+)'/g)].map((m) => m[1])
+    expect(tabs[0]).toBe('all')
+    expect(tabs.slice(1)).toEqual(allowed)
+    for (const ghost of ['course', 'live', 'article', 'aigc', 'news']) {
+      expect(tabs).not.toContain(ghost)
+    }
+  })
+
+  it('收藏标题富化覆盖 aiworld 与 agent(两类真实可收藏资源不得整卡空白)', () => {
+    const queries = read(QUERIES)
+    expect(queries).toMatch(/type === 'aiworld'[\s\S]{0,500}aiWorldItems/)
+    expect(queries).toMatch(/type === 'agent'[\s\S]{0,500}agents\.agentId/)
+  })
+
   it('三个消费端读的是同一套名字(不再有一端留着旧词)', () => {
     for (const rel of [
       // 2026-10-28 跨端重复屏合并:RN 侧收藏取数只剩这一份模型
