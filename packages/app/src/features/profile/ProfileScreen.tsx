@@ -50,24 +50,6 @@ import {
  * (守门 102 GA7 / 守门 145 DH2 判定型)。onBack 仍留在 ProfileScreenProps 契约中
  * (packages/types,本轮不可改),运行时不再消费。
  */
-/**
- * 统计加载失败时是否要渲染常驻可操作提示条。
- *
- * 抽成纯函数而不是留在 JSX 里，只为把判据钉进单测（渲染与测试共用同一份，不抄第二遍）：
- * 2026-12-15 真机取证——登录态过期后统计接口 401 被会话层隔离，共享屏的错误提示走
- * 4 秒即消的 ErrorToast，4 秒后屏上只剩一排 '--'，没有任何可点的恢复入口。
- *
- * 三个条件缺一不可：`onRetryStats`（宿主愿意接动作；web 端不传即零影响）、
- * `stats === null`（从没拿到过统计，不是"有旧值只是这次刷新失败"）、`error`（有话说）。
- */
-export function shouldShowStatsErrorBar(args: {
-  onRetryStats?: () => void
-  stats: unknown
-  error?: string
-}): boolean {
-  return Boolean(args.onRetryStats) && args.stats === null && Boolean(args.error)
-}
-
 export function ProfileScreen({
   t,
   user,
@@ -110,13 +92,33 @@ export function ProfileScreen({
   }
 
   const statsCells = buildStatsCells(t, stats, orderCount)
-  const showStatsError = shouldShowStatsErrorBar({ onRetryStats, stats, error })
+  // 统计失败仍只走全项目唯一的顶部滑下错误弹窗(ErrorToast → showHostToast);
+  // 页内不再插红色 errorBar(2026-12-18 李总定档)。恢复入口:统计格从没拿到过数据
+  // 且宿主接了 onRetryStats(web 不传即不可点)时,整块统计格可轻点重试。
+  const statsRetryable = Boolean(onRetryStats) && stats === null && Boolean(error)
+  const statsGridEl = (
+    <View style={[styles.statsGrid, largeText && styles.statsGridLarge]}>
+      {statsCells.map((cell) => (
+        <View key={cell.key} style={styles.statsCell}>
+          <Text
+            style={styles.statsValue}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+          >
+            {cell.value}
+          </Text>
+          <Text style={styles.statsLabel} numberOfLines={2}>
+            {cell.label}
+          </Text>
+        </View>
+      ))}
+    </View>
+  )
 
   return (
     <View style={styles.container}>
-      {/* 阻断态常驻错误条已经承载同一条信息和恢复动作时,4 秒即消的顶部 toast 让位,
-          避免同一句话连说两遍;web 端不传 onRetryStats,showStatsError 恒为 false,行为不变。 */}
-      {error && !showStatsError ? <ErrorToast message={error} /> : null}
+      {error ? <ErrorToast message={error} /> : null}
 
       <View style={styles.body}>
         <View style={styles.userCard}>
@@ -191,43 +193,17 @@ export function ProfileScreen({
           {userExtra ? <View style={styles.userExtraSlot}>{userExtra}</View> : null}
         </View>
 
-        <View style={[styles.statsGrid, largeText && styles.statsGridLarge]}>
-          {statsCells.map((cell) => (
-            <View key={cell.key} style={styles.statsCell}>
-              <Text
-                style={styles.statsValue}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.8}
-              >
-                {cell.value}
-              </Text>
-              <Text style={styles.statsLabel} numberOfLines={2}>
-                {cell.label}
-              </Text>
-            </View>
-          ))}
-        </View>
-
-        {/* 统计取不到时不能只留一排 '--':错误提示走的是 4 秒即消的 toast,页面本身没有任何
-            可点的恢复入口(2026-12-15 真机取证:登录态过期后统计接口 401 被会话层隔离,
-            屏上长期只剩横杠)。只在宿主给了 onRetryStats 时渲染,web 端不传即保持既有行为。 */}
-        {showStatsError ? (
-          <View style={styles.errorBar} accessibilityRole="alert">
-            <Text style={styles.errorText} numberOfLines={2}>
-              {error}
-            </Text>
-            <Button
-              variant="ghost"
-              size="mini"
-              style={styles.errorRetry}
-              onPress={() => onRetryStats?.()}
-              accessibilityLabel={retryLabel ?? t('profile.clickRetry')}
-            >
-              <Text style={styles.errorRetryText}>{retryLabel ?? t('profile.clickRetry')}</Text>
-            </Button>
-          </View>
-        ) : null}
+        {statsRetryable ? (
+          <Tappable
+            accessibilityRole="button"
+            accessibilityLabel={retryLabel ?? t('profile.clickRetry')}
+            onPress={() => onRetryStats?.()}
+          >
+            {statsGridEl}
+          </Tappable>
+        ) : (
+          statsGridEl
+        )}
 
         {quickActions ? <View style={styles.quickActionsSlot}>{quickActions}</View> : null}
 
@@ -372,35 +348,6 @@ function buildStatsCells(
 function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    /** 统计加载失败的常驻提示:位于 body 内,水平内距由 body 的 pagePadX 统一提供 */
-    errorBar: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.sm,
-      marginTop: rnSpacing.xs,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadiusFor.card,
-      backgroundColor: tk.error.bg,
-    },
-    errorText: {
-      flex: 1,
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.error.onBg,
-    },
-    // button-exempt: 错误提示条内嵌重试胶囊，error 语义色
-    errorRetry: {
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadiusFor.chip,
-      backgroundColor: tk.error.onBg,
-    },
-    errorRetryText: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.error.bg,
-    },
     body: {
       paddingHorizontal: rnSpacingFor.pagePadX,
       paddingTop: rnSpacingFor.pagePadTop,
