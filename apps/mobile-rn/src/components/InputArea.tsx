@@ -1168,6 +1168,10 @@ const styles = StyleSheet.create({
     fontSize: INPUT_AREA_INPUT_FONT_PX,
     lineHeight: rnType.body.lineHeight,
     color: tokens.text.primary,
+    // 2026-12-18:TextField 基座 2026-12-15 起会给默认描边补 stroke.field 色;
+    // AI 大输入卡只由外层 fieldShell 独担 1px 描边(= web .ai-input-shell 单层边框),
+    // 内层文字框必须显式透明,否则会出现「外框 + 内框」双层边框(聚焦态仍由 focusedStyle 透明)。
+    borderColor: 'transparent',
   },
   voiceAreaInShell: {
     flex: 1,
