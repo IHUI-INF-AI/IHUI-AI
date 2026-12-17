@@ -143,7 +143,7 @@ const MENU_TARGETS: Record<string, string> = {
   activity: '/pkg-content/activity/index',
   aiSkill: '/pkg-ai/ai-skill/index',
   privacy: '/pkg-about/about/privacy',
-  agreement: '/pkg-about/about/protocol',
+  agreement: '/pkg-about/about/agreement/index?type=user-agreement',
   appPermission: '/pkg-about/about/app-permission/index',
 }
 

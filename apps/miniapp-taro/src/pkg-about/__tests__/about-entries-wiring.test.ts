@@ -19,7 +19,7 @@ const ABOUT_SHARED = read('src/pkg-about/about-shared/index.tsx')
 const APP_CONFIG = read('src/app.config.ts')
 
 const MENU_URLS = [
-  '/pkg-about/about/protocol',
+  '/pkg-about/about/agreement/index?type=user-agreement',
   '/pkg-about/about/privacy',
   '/pkg-about/about/app-permission/index',
   '/pkg-about/about/usage-rules/index',
@@ -67,7 +67,7 @@ entries={ABOUT_ENTRY_IDS.map((id: string) => ({
 
   it('10 条 url 全部在 app.config.ts 注册', () => {
     for (const url of MENU_URLS) {
-      const page = url.replace('/pkg-about/', '')
+      const page = url.replace('/pkg-about/', '').split('?')[0]
       expect(APP_CONFIG).toContain(`'${page}'`)
     }
   })

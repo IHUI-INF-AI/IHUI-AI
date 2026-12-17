@@ -110,7 +110,7 @@ import { Button, KeyboardAware, Tappable } from '@ihui/ui-native'
  *   + 现有 loginBySms / sendEmailCode / sendSmsCode 方法
  * - 第三方登录区:8 平台配置(wechat/google/github/feishu/dingtalk/enterpriseWechat/alipay/apple,
  *   apple forceDisabled(对齐 web use-third-party-config)
- * - 协议同意:onAgreedChange + onOpenTerms(onNavigate('Agreement')) + onOpenPrivacy(navigate('Privacy'))
+ * - 协议同意:onAgreedChange + onOpenTerms(AgreementByType user-agreement) + onOpenPrivacy(navigate('Privacy'))
  * - 忘记密码:原生 `ForgotPassword` 屏(2026-12-14 起不再内嵌 web `/forgot-password`;
  *   改密屏要旧密码,对未登录用户会成死环)
  * - 注册链接:navigate('Register')
@@ -853,7 +853,7 @@ export function LoginScreen() {
   const openAgreementFromModal = useCallback(() => {
     setAgreementModalVisible(false)
     setPendingLoginAction(null)
-    navigation.navigate('Agreement')
+    navigation.navigate('AgreementByType', { type: 'user-agreement' })
   }, [navigation])
 
   const openPrivacyFromModal = useCallback(() => {
@@ -1127,7 +1127,7 @@ export function LoginScreen() {
   }, [])
 
   const handleOpenTerms = useCallback(() => {
-    navigation.navigate('Agreement')
+    navigation.navigate('AgreementByType', { type: 'user-agreement' })
   }, [navigation])
 
   const handleOpenPrivacy = useCallback(() => {

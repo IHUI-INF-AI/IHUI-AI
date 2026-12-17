@@ -73,7 +73,7 @@
     },
     {
       "shared": "packages/app/src/features/agreement/AgreementScreen.tsx",
-      "rn": "apps/mobile-rn/src/screens/AgreementScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/AgreementByTypeScreen.tsx",
       "miniapp": "pkg-about/about/agreement/index"
     },
     {

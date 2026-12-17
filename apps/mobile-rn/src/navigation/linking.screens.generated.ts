@@ -4,7 +4,11 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
+<<<<<<< 3c5b9ba3c7fd89c951efcd523b942c391a19f725
+// inputSha256: contract=c74b4344d4ab196df8a7204c4c67871b96dfb1a103d8512b613f2a8eda522ad0 navigator=2838a7a315423d224680ea33bf306f55482b6c86197314763f3b94207e0efe93 overrides=64cd15297952a212bde00e4558ee2f1b300b7634e5baf553c8b0e86e275e59a0
+=======
 // inputSha256: contract=9b5e793a5f6f6d3051829d5eea9def18263c0c292822b09b97c244ad56d43054 navigator=9b82db6eca1d20a1d99271320fdc33ea0a5da480aec1a40bf9d5c43136702f8b overrides=64cd15297952a212bde00e4558ee2f1b300b7634e5baf553c8b0e86e275e59a0
+>>>>>>> 587fafeddc58907a5d301e4dc0e0be7d45daaed0
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -351,7 +355,6 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   AgentRuntime: { path: 'agent-runtime', alias: ['models/trajectory'] },
   AgentStat: 'agents/stats',
   AgentTimeline: 'agent-timeline',
-  Agreement: 'agreement',
   AgreementByType: 'agreement/:type',
   AiCareer: 'ai-career',
   AigcList: 'ai-generation',

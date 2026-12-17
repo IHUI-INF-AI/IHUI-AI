@@ -201,7 +201,7 @@ export default function SettingsScreen() {
     { key: 'Help', label: t('help.title') },
     { key: 'Feedback', label: t('menu.feedback') },
     // 隐私与权限
-    { key: 'Agreement', label: t('menu.agreement') },
+    { key: 'AgreementByType', label: t('menu.agreement') },
     { key: 'Privacy', label: t('menu.privacy') },
     { key: 'AppPermission', label: t('menu.appPermission') },
     { key: 'UsageRules', label: t('menu.usageRules') },
@@ -254,7 +254,7 @@ export default function SettingsScreen() {
     { titleKey: 'settings.groupHelp', keys: ['Help', 'Feedback'] },
     {
       titleKey: 'settings.groupPrivacy',
-      keys: ['Agreement', 'Privacy', 'AppPermission', 'UsageRules'],
+      keys: ['AgreementByType', 'Privacy', 'AppPermission', 'UsageRules'],
     },
     {
       titleKey: 'settings.groupAbout',
@@ -340,6 +340,11 @@ export default function SettingsScreen() {
   }
 
   const onMenuPress = (key: string) => {
+    // 用户协议：统一到按类型页（旧无参 Agreement 路由已删除）
+    if (key === 'AgreementByType') {
+      navigation.navigate('AgreementByType', { type: 'user-agreement' })
+      return
+    }
     // 端侧模型管理(2026-11-28):下载/导入/删除 GGUF,不把 1.1GB 塞进安装包
     if (key === 'OnDeviceModel') {
       navigation.navigate('OnDeviceModel')

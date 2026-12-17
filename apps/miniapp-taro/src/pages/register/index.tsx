@@ -112,7 +112,8 @@ export default function RegisterIndex() {
   }, [form.info, t, tt])
 
   function openAgreement(type: 'user' | 'privacy') {
-    const url = type === 'user' ? '/pkg-about/about/protocol' : '/pkg-about/about/privacy'
+    const url =
+      type === 'user' ? '/pkg-about/about/agreement/index?type=user-agreement' : '/pkg-about/about/privacy'
     Taro.navigateTo({
       url,
       fail: () => onToast(tt('register.pageMissing', '页面未注册'), { kind: 'error' }),

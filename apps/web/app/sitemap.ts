@@ -199,7 +199,10 @@ const PAGES: Array<{
   { path: '/support', changeFrequency: 'weekly', priority: 0.5 },
 
   // 法律
-  { path: '/agreement', changeFrequency: 'yearly', priority: 0.3 },
+  { path: '/agreement/user-agreement', changeFrequency: 'yearly', priority: 0.3 },
+  { path: '/agreement/privacy-policy', changeFrequency: 'yearly', priority: 0.3 },
+  { path: '/agreement/terms-of-service', changeFrequency: 'yearly', priority: 0.3 },
+  { path: '/agreement/disclaimer', changeFrequency: 'yearly', priority: 0.3 },
   { path: '/rules', changeFrequency: 'yearly', priority: 0.3 },
   { path: '/refund', changeFrequency: 'yearly', priority: 0.3 },
 

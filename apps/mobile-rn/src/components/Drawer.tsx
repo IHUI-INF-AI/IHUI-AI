@@ -963,7 +963,7 @@ export function Drawer(props: DrawerProps) {
       } else {
         // as never:navigate 重载按单一键名分派,联合键名(DrawerRouteName)匹配不了任何单一重载
         // (同 navigation-ref.ts / DistributionScreen 先例)
-        navigation.navigate(target.name as never)
+        navigation.navigate(target.name as never, target.params as never)
       }
     },
     [navigation, onClose, onNavigate],

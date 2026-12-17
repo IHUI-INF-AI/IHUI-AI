@@ -50,8 +50,14 @@ export const ABOUT_STATS = ABOUT_SOURCE_STATS
 export type AboutMenuEntry = { key: AboutEntryId; labelKey: string; url: string }
 
 const MENU_ROUTES: Record<AboutEntryId, { labelKey: string; url: string }> = {
-  agreement: { labelKey: 'about.protocol.title', url: '/pkg-about/about/protocol' },
-  privacy: { labelKey: 'about.privacy.mainTitle', url: '/pkg-about/about/privacy' },
+  agreement: {
+    labelKey: 'about.protocol.title',
+    url: '/pkg-about/about/agreement/index?type=user-agreement',
+  },
+  privacy: {
+    labelKey: 'about.privacy.title',
+    url: '/pkg-about/about/privacy',
+  },
   appPermission: {
     labelKey: 'about.appPermission.title',
     url: '/pkg-about/about/app-permission/index',

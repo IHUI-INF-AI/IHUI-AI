@@ -11,56 +11,26 @@
  * ToolRow 与 ToolItem 字段一致(id/name/description/url/category),连空态文案都同源。
  * 唯一差异是列数,屏新增 numColumns 后由这里传 3,对齐原页面
  * min-[640px]:2 / min-[1024px]:3。
- * Web 侧只保留 /api/tools 取数、加载态、站内/站外跳转。
+ * Web 侧只保留站内工具静态清单与站内/站外跳转。
  */
 
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
-import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 
 import { ToolsScreen, type ToolRow } from '@ihui/rn-app/pilot'
 
-import { fetchApi } from '@/lib/api'
 import { useTheme } from '@/hooks/use-theme'
-
-interface ToolItem {
-  id: string
-  name: string
-  description: string
-  category: 'ai' | 'dev' | 'efficiency'
-  url: string
-}
-
-async function fetchTools(): Promise<ToolItem[]> {
-  const r = await fetchApi<{ list: ToolItem[] }>('/api/tools')
-  if (r.success && r.data && Array.isArray(r.data.list)) return r.data.list
-  return []
-}
 
 export default function ToolsPage() {
   const t = useTranslations()
   const router = useRouter()
   const { resolvedTheme } = useTheme()
 
-  const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['tools'],
-    queryFn: fetchTools,
-  })
-
-  // 2026-12-10 页面治理：GET /api/tools 后端尚未实现，接口恒回空列表，
-  // 导致「工具中心」有入口无内容。这里用站内已上线的真实工具兜底，
-  // 保证 FamilyNavBar「工具中心」点进来可用；接口一旦有数据，自动以接口为准。
-  const tools = React.useMemo<ToolRow[]>(() => {
-    const remote = (data ?? []).map((item) => ({
-      id: item.id,
-      name: item.name,
-      description: item.description,
-      url: item.url,
-      category: item.category,
-    }))
-    if (remote.length > 0) return remote
-    return [
+  // 2026-12-17 页面治理：GET /api/tools 后端从未实现，移除该未完成入口与恒空请求，
+  // 只展示站内已上线的真实工具，避免用户看到无效加载态和空列表。
+  const tools = React.useMemo<ToolRow[]>(
+    () => [
       {
         id: 'builtin-pdf',
         name: t('nav.pdfTools'),
@@ -77,13 +47,14 @@ export default function ToolsPage() {
       },
       {
         id: 'builtin-fx',
-        name: '汇率参考与换算',
-        description: '25 个法币 + USDT 参考汇率、中文名与金额换算',
+        name: t('toolsPage.exchangeRatesTitle'),
+        description: t('toolsPage.exchangeRatesDesc'),
         url: '/tools/exchange-rates',
         category: 'efficiency',
       },
-    ]
-  }, [data, t])
+    ],
+    [t],
+  )
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-4 px-4 pb-4 pt-5">
@@ -96,12 +67,9 @@ export default function ToolsPage() {
         t={t}
         colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
         onBack={() => router.back()}
-        loading={isLoading}
-        error={tools.length > 0 ? null : error ? (error as Error).message : null}
+        loading={false}
+        error={null}
         tools={tools}
-        onRefresh={() => {
-          void refetch()
-        }}
         onOpenTool={(tool) => {
           if (tool.url.startsWith('/')) router.push(tool.url)
           else window.open(tool.url, '_blank', 'noopener,noreferrer')

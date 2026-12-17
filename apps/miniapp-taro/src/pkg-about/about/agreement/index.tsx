@@ -2,28 +2,80 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-// 镜像 packages/app/src/features/agreement/AgreementScreen.tsx
+import { useCallback, useEffect, useState } from 'react'
+import Taro, { useDidShow, useRouter } from '@tarojs/taro'
+import { getCurrentAgreement, type AgreementType } from '@ihui/api-client'
+import {
+  agreementTitleKey,
+  normalizeAgreementType,
+  type AgreementContentView,
+} from '@ihui/rn-app'
+import { AgreementScreen as SharedAgreementScreen } from '@ihui/rn-app/features/agreement/AgreementScreen'
 
-/**
- * 由 scripts/gen-miniapp-mirror.mjs 以「壳承载形制」生成:端内不写布局、不写数据。
- *   渲染 = packages/app/src/features/agreement/AgreementScreen.tsx(经 apps/miniapp-taro/src/rn-compat 兼容层落地),
- *   数据与交互 = RN 壳 apps/mobile-rn/src/screens/AgreementScreen.tsx 本体,
- *   取词/主题 = config/rn-shell-replace-plugin.ts 按发起上下文换到端内真相源。
- * ⇒ 源头(RN 屏或壳)改一笔,这一页自动跟随;要改这一页的行为,应去改源头。
- */
 import ThemeRoot from '@/components/ThemeRoot'
-import { AgreementScreen as AgreementScreenShell } from '@rn-shells/AgreementScreen'
-import Taro, { useDidShow } from '@tarojs/taro'
+import { useTheme } from '@/rn-compat/theme'
 import { useI18n } from '@/i18n'
 
-export default function AgreementPage() {
+/**
+ * 小程序承载「对齐 Shared AgreementScreen」的唯一按类型协议页。
+ *
+ * 协议统一页（用户协议 / 隐私政策 / 免责声明 / 服务条款）。
+ *
+ * 原小程序端有两张手写硬编码静态页 protocol.tsx / privacy.tsx，既与后台
+ * `/api/agreements/current` 当前生效版本脱节，又与 Web `/agreement/[type]`、RN
+ * `AgreementByType` 形成三份重复实现。现统一为同一套按类型取数 + 共享协议屏渲染：
+ * 路由 `/pkg-about/about/agreement/index?type=user-agreement|privacy-policy|…`。
+ */
+export default function AgreementPage({ fixedType }: { fixedType?: string } = {}) {
   const { t } = useI18n()
+  const { resolvedTheme } = useTheme()
+  const router = useRouter()
+  const rawType = fixedType ?? (router.params?.type as string | undefined) ?? 'user-agreement'
+  const apiType = normalizeAgreementType(rawType)
+
+  const [agreement, setAgreement] = useState<AgreementContentView | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    try {
+      const res = await getCurrentAgreement(apiType as AgreementType)
+      if (res.success && res.data) {
+        setAgreement({
+          title: res.data.title,
+          content: res.data.content,
+          version: res.data.version ?? null,
+          effectiveDate: (res.data.effectiveDate as string | null | undefined) ?? null,
+        })
+      } else {
+        setAgreement(null)
+      }
+    } catch {
+      setAgreement(null)
+    } finally {
+      setLoading(false)
+    }
+  }, [apiType])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  const pageTitle = t(agreementTitleKey(apiType))
   useDidShow(() => {
-    Taro.setNavigationBarTitle({ title: t('agreement.title') })
+    Taro.setNavigationBarTitle({ title: pageTitle })
   })
+
   return (
     <ThemeRoot>
-      <AgreementScreenShell />
+      <SharedAgreementScreen
+        t={t as never}
+        agreement={agreement}
+        loading={loading}
+        fallbackTitle={pageTitle}
+        onBack={() => Taro.navigateBack()}
+        colorScheme={resolvedTheme}
+      />
     </ThemeRoot>
   )
 }
