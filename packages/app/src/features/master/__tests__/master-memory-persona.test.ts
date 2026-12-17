@@ -71,10 +71,18 @@ describe('filterMemoryGroups', () => {
 
 describe('pickPersona', () => {
   it('只认枚举内的值', () => {
-    expect(pickPersona({ style: 'brief', proactivity: 'passive', preferredName: '李总' })).toEqual({
+    expect(
+      pickPersona({
+        style: 'brief',
+        proactivity: 'passive',
+        preferredName: '李总',
+        modelTier: 'strong',
+      }),
+    ).toEqual({
       style: 'brief',
       proactivity: 'passive',
       preferredName: '李总',
+      modelTier: 'strong',
     })
   })
 
@@ -83,12 +91,23 @@ describe('pickPersona', () => {
       style: 'verbose' as never,
       proactivity: 'always' as never,
       preferredName: '   ',
+      modelTier: 'turbo' as never,
     })
-    expect(value).toEqual({ style: null, proactivity: null, preferredName: null })
+    expect(value).toEqual({
+      style: null,
+      proactivity: null,
+      preferredName: null,
+      modelTier: null,
+    })
   })
 
   it('取不到响应时回默认', () => {
-    expect(pickPersona(undefined)).toEqual({ style: null, proactivity: null, preferredName: null })
+    expect(pickPersona(undefined)).toEqual({
+      style: null,
+      proactivity: null,
+      preferredName: null,
+      modelTier: null,
+    })
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

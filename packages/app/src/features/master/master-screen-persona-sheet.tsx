@@ -21,7 +21,12 @@ import type { createMasterStyles } from './master-styles'
 import type { MasterPersonaValue } from './master-screen-types'
 
 import { CloseButton, Button, KeyboardAware, Input, OptionChip, Tappable } from '@ihui/ui-native'
-const EMPTY_PERSONA: MasterPersonaValue = { style: null, proactivity: null, preferredName: null }
+const EMPTY_PERSONA: MasterPersonaValue = {
+  style: null,
+  proactivity: null,
+  preferredName: null,
+  modelTier: null,
+}
 
 const STYLE_OPTIONS: Array<{ value: 'brief' | 'detailed'; label: string; hint: string }> = [
   { value: 'brief', label: '简短', hint: '先给结论，细节按需展开' },
@@ -178,7 +183,7 @@ export function MasterPersonaSheet({
               paddingHorizontal: rnSpacing['sm-loose'],
               borderRadius: rnRadiusFor.control,
               borderWidth: STROKE_WIDTH.base,
-              borderColor: focused ? tk.stroke.focus : tk.stroke.field,
+              borderColor: focused ? tk.stroke.focus : tk.stroke.default,
               backgroundColor: tk.surface.inputBg,
               color: tk.text.primary,
               fontSize: rnType.bodySm.size,
