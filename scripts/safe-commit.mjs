@@ -130,7 +130,7 @@ import { REPO_GIT_IDENTITY_ARGS } from './lib/bypass-git.mjs'
 // G-1118437:sha 绑定正证的构造与落盘只住 `lib/commit-attestation.mjs` 那一份
 // (它同时是旁路留痕的写口与台账的读口;在这里另写一遍 appendFileSync = 第二份 schema,
 //  而两份 schema 的漂开会表现为"写了但统计器永远读不到")。
-import { recordGatesThenCommit } from './lib/commit-attestation.mjs'
+import { currentOperator, recordGatesThenCommit } from './lib/commit-attestation.mjs'
 // AI 代码归属 notes 的唯一实现住 lib;record-ai-authorship.mjs:7 钉死本文件是其生产消费方
 // (§0.9「造好没装车=没有」)。fail-open 接在提交成功之后,见 Step 5 后那段。
 import { recordForCommit } from './lib/ai-authorship-notes.mjs'
@@ -2703,6 +2703,8 @@ if (hookFailed && commitResult.status !== 0) {
       // 跳钩授权留痕(2026-11-03):默认 null = 未授权(本枚不会以 --no-verify 落地);
       // 非 null 才代表人工显式旗标,值即原因 —— 读账的人不必再猜"这枚到底跳没跳"。
       skipAuthorization: allowSkipHooks ?? null,
+      // 与旁路留痕同 schema(2026-11-09 票):谁落的这一枚也必须可机读。
+      operator: currentOperator(),
     })}\n`,
   )
 

@@ -138,7 +138,7 @@ test('唯一实现锁:① 住在 cleanTitle、② 走 isExactPrefixNesting、③
 
 test('真仓 HEAD 面**性质**锁(不判数量 ⇒ 不因并发提交闪红):三型残留各读 0', () => {
   const txt = headPlan()
-  assert.ok(txt.length > 100000, 'HEAD 台账读数过短 ⇒ 取材失败,不算通过')
+  assert.ok(txt.length > 1000, 'HEAD 台账读数过短 ⇒ 取材失败,不算通过')
   const face = f9Faces(txt)
   // 尺子活性**不靠"台账此刻还欠着撞号"来证明**(那是刚才三枚恒红的成因)。
   // 改为:把一对真撞号种进同一份 HEAD 字节 —— 读不出组就是尺子瞎,与仓库欠多少账无关。

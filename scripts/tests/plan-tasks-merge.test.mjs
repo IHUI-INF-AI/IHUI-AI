@@ -931,9 +931,17 @@ test('T22 源级反向锁:指针构造里没有行号也没有编号,没有豁�
     const j = to ? src.indexOf(to, i) : src.length
     return src.slice(i, j < 0 ? src.length : j)
   }
+  // 门 103 C1(2026-11-19):F10 折叠族已下沉 lib/plan-twin-fold.mjs,源级检查随之改读真实实现面。
+  const twinSrc = readFileSync(new URL('../lib/plan-twin-fold.mjs', import.meta.url), 'utf8')
+  const segFrom = (source, from, to) => {
+    const i = source.indexOf(from)
+    if (i < 0) throw new Error(`源里找不到 ${from} —— 结构被改名,这条锁正在无声失效`)
+    const j = to ? source.indexOf(to, i) : source.length
+    return source.slice(i, j < 0 ? source.length : j)
+  }
   const decomment = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
   // ① 构造折叠行的那一段(注记 + 行尾沿革)剥掉散文后,既不得出现行号锚,也不得出现任何编号字面量
-  const build = decomment(seg('export function twinFoldNote', '/** 剥掉**本档**写的注记'))
+  const build = decomment(segFrom(twinSrc, 'export function twinFoldNote', '/** 剥掉**本档**写的注记'))
   if (/\bL\d{1,6}\b/.test(build)) throw new Error('折叠行的构造里出现了行号锚(§1 规矩 3:行号在任何一次 append 后都会挪位)')
   if (/[A-Za-z]{1,3}-\d{1,5}\b/.test(build.replace(/\d{4}-\d{2}-\d{2}/g, '')))
     throw new Error('折叠行的构造里出现了编号字面量 ⇒ 指针会把副本自己的主键重新领回来')
@@ -943,7 +951,7 @@ test('T22 源级反向锁:指针构造里没有行号也没有编号,没有豁�
   if (/[）)]/.test(note.slice(1, -1))) throw new Error('注记内部出现闭括号 ⇒ 全角括号不再是"一行一个括号",门 71 的剥取会失败')
   if (!note.startsWith('（') || !note.endsWith('）')) throw new Error('注记必须整体包在全角括号里(门 71 只剥这一族装饰)')
   // ② 没有豁免清单、没有硬编码编号:整段判据不得引用 archive 豁免通道或任何 id 名单
-  if (/archivedCopy|archiveExemptFor|dropArchivedLost/.test(seg('export function foldTwins', 'export function verifyTwinFold')))
+  if (/archivedCopy|archiveExemptFor|dropArchivedLost/.test(segFrom(twinSrc, 'export function foldTwins', null)))
     throw new Error('折叠档用归档豁免通道绕过门 71 ⇒ 那是"先写再说",本票要求把形状做对而不是把看守买通')
   // ③ 落地只走 lib/bypass-git 那一份 plumbing,且绝不出现"整仓 reset / 改工作树"
   const land = seg('export function twinFoldAndLand', 'export function healAndLand')

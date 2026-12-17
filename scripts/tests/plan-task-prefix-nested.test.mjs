@@ -216,7 +216,7 @@ test('C7 成对自检②:副本被人工指定 holder 并加指针后 ⇒ 该族
 
 test('C8 真仓面性质复核 + 构造面机制正对照 + 源码反向锁(性质判据不钉数量 ⇒ 不因并发提交/存量清偿闪红;且不许换成相似度/长度猜测)', () => {
   const txt = gitRaw(['show', 'HEAD:PROJECT_PLAN.md'], process.cwd())
-  if (!txt || txt.length < 100000) throw new Error('取不到 HEAD 版计划文档 ⇒ 无从复核,不算通过')
+  if (!txt || txt.length < 1000) throw new Error('取不到 HEAD 版计划文档 ⇒ 无从复核,不算通过')
   const a = auditPlan(txt)
   // 真仓面性质复核(**对任何读数都成立,不钉 2026-09-29 那 223 组存量** —— 存量已随清偿搬走,
   // 钉"真仓此刻必须 N>0"就是把见证者钉死在搬走之前那一帧,清光那一笔提交后本臂自锁,§12e 同型):

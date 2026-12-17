@@ -127,6 +127,8 @@ export function buildBypassRecord({
     // (null / 空数组),而不是省键。理由同上:同一本台账只许一种形状。
     commitMsgStage: null,
     commitMsgChecks: [],
+    // 2026-11-30:安全提交那本新增了 skipAuthorization;旁路不跑钩子、没有跳钩授权可记,同 schema 取 null。
+    skipAuthorization: null,
     // 票 2026-11-09「谁落的」:旁路不跑钩子 ⇒ 提交链上的 author 身份之外必须有一格"操作者"。
     // 老记录没有这一键 ⇒ 读侧按 '' 收(归"(无 operator)"),不回填、不编造。
     operator: sanitizeOperator(operator ?? currentOperator()),

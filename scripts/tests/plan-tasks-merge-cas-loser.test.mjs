@@ -17,7 +17,7 @@
  */
 import assert from 'node:assert/strict'
 import path from 'node:path'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, it } from 'node:test'
 
@@ -42,7 +42,11 @@ function makeRepo(text) {
     bypassGit(['config', 'user.email', 'cas-loser@example.invalid'], { root: dir })
     bypassGit(['config', 'user.name', 'cas-loser-fixture'], { root: dir })
     writeFileSync(path.join(dir, 'PROJECT_PLAN.md'), text, 'utf8')
-    bypassGit(['add', 'PROJECT_PLAN.md'], { root: dir })
+    // 台账自愈(守门 71)要求两本摘除台账在位;最小夹具也放空账本,否则缺账被判 undetermined(rc=2)。
+    mkdirSync(path.join(dir, '.ihui-agent', 'state'), { recursive: true })
+    writeFileSync(path.join(dir, '.ihui-agent', 'state', 'stale-claim-strip.jsonl'), '', 'utf8')
+    writeFileSync(path.join(dir, '.ihui-agent', 'state', 'plan-row-drop.jsonl'), '', 'utf8')
+    bypassGit(['add', 'PROJECT_PLAN.md', '.ihui-agent/state/stale-claim-strip.jsonl', '.ihui-agent/state/plan-row-drop.jsonl'], { root: dir })
     bypassGit(['commit', '-q', '-m', 'seed'], { root: dir })
     return dir
   } catch (e) {

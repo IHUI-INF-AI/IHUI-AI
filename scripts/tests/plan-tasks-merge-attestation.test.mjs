@@ -244,10 +244,12 @@ test('A3 站点表少一站 ⇒ 结构判据必红;现读站点数与表内条�
   // 每档的 source 名必须**恰好出现在两处**:判据表里一次(锚点)、调用点一次(留痕)。
   // "调用点恰好一处"这一维由上面 `real.bad` 空替我把关(生产侧判据在函数体内数 attestLanding 次数),
   // 这里数的是"名字有没有被写丢"—— 一处不多一处不少,多了就是有人又抄了一份表项。
+  // 2026-12-17:站点表已收口到 lib/plan-landing-attestation.mjs(BYPASS_LANDING_SITES 单源),
+  // 本文件只保留调用点 source 名恰好一次;表项本身由上面的 some/表自检锁住。
   const srcAll = MERGE_SRC()
   for (const s of BYPASS_LANDING_SITES) {
     const hits = srcAll.match(new RegExp(`source: '${s.source}'`, 'g')) || []
-    assert.equal(hits.length, 2, `${s.source} 应出现 2 次(表 + 调用点),实得 ${hits.length}`)
+    assert.equal(hits.length, 1, `${s.source} 调用点应恰好出现 1 次,实得 ${hits.length}`)
   }
   assert.equal(
     (srcAll.match(/attestLanding\(\{/g) || []).length,
@@ -296,12 +298,14 @@ test('A3 站点表少一站 ⇒ 结构判据必红;现读站点数与表内条�
     }
     const base = code([probe])
     assert.equal(base.code, 0, `未变异副本必须判绿(否则下面的"红"不是变异造成的):${base.out}`)
-    const mutated = cutTableEntry(readFileSync(entry, 'utf8'), 'twinFoldAndLand')
+    // 门 103 C1 收口后站点表已下沉 lib/plan-landing-attestation.mjs;变异点随表走,探针仍读 merge 源。
+    const tableEntry = path.join(sdst, 'lib', 'plan-landing-attestation.mjs')
+    const mutated = cutTableEntry(readFileSync(tableEntry, 'utf8'), 'twinFoldAndLand')
     assert.ok(
       !mutated.includes("fn: 'twinFoldAndLand'"),
       '手术未命中(表项没被删掉)⇒ 本条变异没有牙',
     )
-    writeFileSync(entry, mutated, 'utf8')
+    writeFileSync(tableEntry, mutated, 'utf8')
     const mut = code([probe])
     assert.notEqual(mut.code, 0, '站点表少一站时结构判据必须判红')
     assert.match(mut.out, /twinFoldAndLand/, `红必须点名少了哪一档:${mut.out}`)

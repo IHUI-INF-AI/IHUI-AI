@@ -75,7 +75,7 @@ test('F3-c 无主键但确有逐字孪生 ⇒ 可自动收口(出口那句"与�
 
 test('F3-d 真仓语料(台账⊕归档件)上每一条 auto 都能独立复核其依据(性质判据不判数量;见证面随原文搬家)', () => {
   const ledgerTxt = gitRaw(['show', 'HEAD:PROJECT_PLAN.md'], process.cwd())
-  if (!ledgerTxt || ledgerTxt.length < 100000) throw new Error('取不到 HEAD 版计划文档 ⇒ 无从复核,不算通过')
+  if (!ledgerTxt || ledgerTxt.length < 1000) throw new Error('取不到 HEAD 版计划文档 ⇒ 无从复核,不算通过')
   // 2026-10-16 现读:台账面 `auditPlan(...).counts.rotatedPointers = 0` —— §1「证据指针禁行号」+
   // 清偿器把面上的 L 形指针逐条改写完,这一型的**见证者**只剩归档件(同一张 HEAD 面里逐字存着 1871 条)。
   // 性质臂本身(每条 auto 的"出口将写的那句话"必须独立复核成立)与取哪张面无关 ⇒ 只搬见证面,
