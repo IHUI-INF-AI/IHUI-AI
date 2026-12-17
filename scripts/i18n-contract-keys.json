@@ -277,6 +277,126 @@
             "contains": "t('charCount'"
           }
         ]
+      },
+      "artifacts.loadMore": {
+        "reason": "artifacts 命名空间与 web 对齐契约：xui-058-059-060-i18n.test.ts 逐语言断言 RN 必须补齐 web 的全部 artifacts 键；共享产物屏当前为卡片列表，没有表格列头与加载更多消费点，这 8 个键属于被跨端对齐测试钉住的形状键，不是孤儿，单摘即让五语言对齐测试翻红。",
+        "evidence": [
+          {
+            "file": "apps/mobile-rn/src/lib/__tests__/xui-058-059-060-i18n.test.ts",
+            "line": 24,
+            "contains": "artifacts 命名空间与 web 对齐"
+          },
+          {
+            "file": "apps/mobile-rn/src/lib/__tests__/xui-058-059-060-i18n.test.ts",
+            "line": 29,
+            "contains": "webKeys.filter"
+          }
+        ]
+      },
+      "artifacts.loginRequired": {
+        "reason": "artifacts 命名空间与 web 对齐契约：xui-058-059-060-i18n.test.ts 逐语言断言 RN 必须补齐 web 的全部 artifacts 键；共享产物屏当前为卡片列表，没有表格列头与加载更多消费点，这 8 个键属于被跨端对齐测试钉住的形状键，不是孤儿，单摘即让五语言对齐测试翻红。",
+        "evidence": [
+          {
+            "file": "apps/mobile-rn/src/lib/__tests__/xui-058-059-060-i18n.test.ts",
+            "line": 24,
+            "contains": "artifacts 命名空间与 web 对齐"
+          },
+          {
+            "file": "apps/mobile-rn/src/lib/__tests__/xui-058-059-060-i18n.test.ts",
+            "line": 29,
+            "contains": "webKeys.filter"
+          }
+        ]
+      },
+      "artifacts.colName": {
+        "reason": "artifacts 命名空间与 web 对齐契约：xui-058-059-060-i18n.test.ts 逐语言断言 RN 必须补齐 web 的全部 artifacts 键；共享产物屏当前为卡片列表，没有表格列头与加载更多消费点，这 8 个键属于被跨端对齐测试钉住的形状键，不是孤儿，单摘即让五语言对齐测试翻红。",
+        "evidence": [
+          {
+            "file": "apps/mobile-rn/src/lib/__tests__/xui-058-059-060-i18n.test.ts",
+            "line": 24,
+            "contains": "artifacts 命名空间与 web 对齐"
+          },
+          {
+            "file": "apps/mobile-rn/src/lib/__tests__/xui-058-059-060-i18n.test.ts",
+            "line": 29,
+            "contains": "webKeys.filter"
+          }
+        ]
+      },
+      "artifacts.colKind": {
+        "reason": "artifacts 命名空间与 web 对齐契约：xui-058-059-060-i18n.test.ts 逐语言断言 RN 必须补齐 web 的全部 artifacts 键；共享产物屏当前为卡片列表，没有表格列头与加载更多消费点，这 8 个键属于被跨端对齐测试钉住的形状键，不是孤儿，单摘即让五语言对齐测试翻红。",
+        "evidence": [
+          {
+            "file": "apps/mobile-rn/src/lib/__tests__/xui-058-059-060-i18n.test.ts",
+            "line": 24,
+            "contains": "artifacts 命名空间与 web 对齐"
+          },
+          {
+            "file": "apps/mobile-rn/src/lib/__tests__/xui-058-059-060-i18n.test.ts",
+            "line": 29,
+            "contains": "webKeys.filter"
+          }
+        ]
+      },
+      "artifacts.colVersion": {
+        "reason": "artifacts 命名空间与 web 对齐契约：xui-058-059-060-i18n.test.ts 逐语言断言 RN 必须补齐 web 的全部 artifacts 键；共享产物屏当前为卡片列表，没有表格列头与加载更多消费点，这 8 个键属于被跨端对齐测试钉住的形状键，不是孤儿，单摘即让五语言对齐测试翻红。",
+        "evidence": [
+          {
+            "file": "apps/mobile-rn/src/lib/__tests__/xui-058-059-060-i18n.test.ts",
+            "line": 24,
+            "contains": "artifacts 命名空间与 web 对齐"
+          },
+          {
+            "file": "apps/mobile-rn/src/lib/__tests__/xui-058-059-060-i18n.test.ts",
+            "line": 29,
+            "contains": "webKeys.filter"
+          }
+        ]
+      },
+      "artifacts.colCreated": {
+        "reason": "artifacts 命名空间与 web 对齐契约：xui-058-059-060-i18n.test.ts 逐语言断言 RN 必须补齐 web 的全部 artifacts 键；共享产物屏当前为卡片列表，没有表格列头与加载更多消费点，这 8 个键属于被跨端对齐测试钉住的形状键，不是孤儿，单摘即让五语言对齐测试翻红。",
+        "evidence": [
+          {
+            "file": "apps/mobile-rn/src/lib/__tests__/xui-058-059-060-i18n.test.ts",
+            "line": 24,
+            "contains": "artifacts 命名空间与 web 对齐"
+          },
+          {
+            "file": "apps/mobile-rn/src/lib/__tests__/xui-058-059-060-i18n.test.ts",
+            "line": 29,
+            "contains": "webKeys.filter"
+          }
+        ]
+      },
+      "artifacts.colSession": {
+        "reason": "artifacts 命名空间与 web 对齐契约：xui-058-059-060-i18n.test.ts 逐语言断言 RN 必须补齐 web 的全部 artifacts 键；共享产物屏当前为卡片列表，没有表格列头与加载更多消费点，这 8 个键属于被跨端对齐测试钉住的形状键，不是孤儿，单摘即让五语言对齐测试翻红。",
+        "evidence": [
+          {
+            "file": "apps/mobile-rn/src/lib/__tests__/xui-058-059-060-i18n.test.ts",
+            "line": 24,
+            "contains": "artifacts 命名空间与 web 对齐"
+          },
+          {
+            "file": "apps/mobile-rn/src/lib/__tests__/xui-058-059-060-i18n.test.ts",
+            "line": 29,
+            "contains": "webKeys.filter"
+          }
+        ]
+      },
+      "artifacts.colActions": {
+        "reason": "artifacts 命名空间与 web 对齐契约：xui-058-059-060-i18n.test.ts 逐语言断言 RN 必须补齐 web 的全部 artifacts 键；共享产物屏当前为卡片列表，没有表格列头与加载更多消费点，这 8 个键属于被跨端对齐测试钉住的形状键，不是孤儿，单摘即让五语言对齐测试翻红。",
+        "evidence": [
+          {
+            "file": "apps/mobile-rn/src/lib/__tests__/xui-058-059-060-i18n.test.ts",
+            "line": 24,
+            "contains": "artifacts 命名空间与 web 对齐"
+          },
+          {
+            "file": "apps/mobile-rn/src/lib/__tests__/xui-058-059-060-i18n.test.ts",
+            "line": 29,
+            "contains": "webKeys.filter"
+          }
+        ]
       }
     },
     "cli": {
