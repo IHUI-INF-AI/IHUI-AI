@@ -4,10 +4,16 @@
 
 'use client'
 
+/**
+ * /settings/preferences — 偏好设置(2026-12-17 合并原 /settings/appearance 外观页面)
+ *
+ * 分区:语言 / 侧边栏 / 侧栏简洁模式 / AI 行为偏好 / 外观与排版 / 无障碍 / 配置管理。
+ * 外观控件直接写 useAppearanceStore,由 AppearanceProvider 实时映射到 CSS 变量。
+ */
+
 import * as React from 'react'
 import { useTranslations, useLocale } from 'next-intl'
-import { useTheme } from 'next-themes'
-import { Sun, Moon, Monitor, Globe, Languages, Check, Trash2 } from 'lucide-react'
+import { Monitor, Globe, Languages, Check, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import {
@@ -29,21 +35,28 @@ import { WebSearchCard } from '@/components/settings/web-search-card'
 import { PredictiveEditCard } from '@/components/settings/predictive-edit-card'
 import { EngineModeCard } from '@/components/settings/engine-mode-card'
 import { NavTierCard } from '@/components/settings/nav-tier-card'
+import { CustomThemeCard } from '@/components/settings/appearance/custom-theme-card'
+import { PresetCard } from '@/components/settings/appearance/preset-card'
+import { ScopeCard } from '@/components/settings/appearance/scope-card'
+import { ThemeCard } from '@/components/settings/appearance/theme-card'
+import { TypographyCard } from '@/components/settings/appearance/typography-card'
+import { LayoutCard } from '@/components/settings/appearance/layout-card'
+import { ReadingCard } from '@/components/settings/appearance/reading-card'
+import { AiStyleCard } from '@/components/settings/appearance/ai-style-card'
+import { AccessibilityCard, DataCard } from '@/components/settings/appearance/misc-cards'
 import { PageShell } from '@/components/common'
 
 const SIDEBAR_KEY = 'sidebar-collapsed'
 
 export default function PreferencesPage() {
   const t = useTranslations('settings')
+  const t2 = useTranslations('appearanceSettings')
   const locale = useLocale()
-  const { theme, setTheme } = useTheme()
-  const [mounted, setMounted] = React.useState(false)
   const [collapsed, setCollapsed] = React.useState(false)
   const [cacheCleaning, setCacheCleaning] = React.useState(false)
   const { isDesktop } = useDesktop()
 
   React.useEffect(() => {
-    setMounted(true)
     setCollapsed(localStorage.getItem(SIDEBAR_KEY) === 'true')
   }, [])
 
@@ -78,12 +91,6 @@ export default function PreferencesPage() {
     }
   }
 
-  const themes = [
-    { key: 'light', icon: Sun, label: t('themeLight') },
-    { key: 'dark', icon: Moon, label: t('themeDark') },
-    { key: 'system', icon: Monitor, label: t('themeSystem') },
-  ] as const
-
   // 语言名一律用「该语言自己的写法」——国际化的通行做法:不管当前界面是哪种语言,
   // 用户都能一眼认出自己的母语。原列表只有中简/英两种,与系统实际支持的 5 种对不上,
   // 繁中、日、韩用户在极简设置页里根本选不到(只能在侧边栏那一处切换)。
@@ -95,6 +102,21 @@ export default function PreferencesPage() {
     { key: 'ko', label: '한국어' },
   ] as const
 
+  // 区块跳转:合并外观页面后卡片较多,长页需要快速定位;标签复用各卡片既有标题,不新增文案
+  const sections = [
+    { id: 'pref-language', label: t('language') },
+    { id: 'pref-sidebar', label: t('sidebar') },
+    { id: 'appearance-theme', label: t2('themeTitle') },
+    { id: 'appearance-presets', label: t2('presetsTitle') },
+    { id: 'appearance-custom-theme', label: t2('customThemeTitle') },
+    { id: 'appearance-typography', label: t2('typographyTitle') },
+    { id: 'appearance-layout', label: t2('layoutTitle') },
+    { id: 'appearance-reading', label: t2('readingTitle') },
+    { id: 'appearance-ai-style', label: t2('aiStyleTitle') },
+    { id: 'appearance-scope', label: t2('scopeTitle') },
+    { id: 'appearance-accessibility', label: t2('accessibilityTitle') },
+  ]
+
   return (
     <PageShell className="max-w-full mx-auto w-full px-4 py-4 flex h-full flex-col">
       <div className="shrink-0">
@@ -102,131 +124,166 @@ export default function PreferencesPage() {
         <p className="page-subtitle">{t('preferencesDesc')}</p>
       </div>
 
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Sun className="h-4 w-4" />
-              {t('theme')}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-2 min-[640px]:grid-cols-3 gap-2">
-              {themes.map((item) => {
-                const Icon = item.icon
-                const active = mounted && theme === item.key
-                return (
-                  <SelectableCard
-                    key={item.key}
-                    layout="column"
-                    selected={active}
-                    onClick={() => setTheme(item.key)}
-                    className="text-body"
+      <div className="mt-4 min-h-0 flex-1 overflow-y-auto pb-8">
+        <div className="mx-auto w-full max-w-4xl space-y-4">
+          <nav
+            aria-label={t('preferencesTitle')}
+            data-testid="preferences-section-nav"
+            className="flex flex-wrap gap-2"
+          >
+            {sections.map((section) => (
+              <Button
+                key={section.id}
+                variant="outline"
+                size="xs"
+                onClick={() =>
+                  document
+                    .getElementById(section.id)
+                    ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                }
+                className="rounded-md border-stroke-default shadow-none"
+              >
+                {section.label}
+              </Button>
+            ))}
+          </nav>
+
+          <div id="pref-language" className="scroll-mt-4">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <Languages className="h-4 w-4" />
+                  {t('language')}
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-2 gap-2">
+                  {locales.map((item) => {
+                    const active = locale === item.key
+                    return (
+                      <SelectableCard
+                        key={item.key}
+                        layout="row"
+                        selected={active}
+                        onClick={() => switchLocale(item.key)}
+                        className="justify-center text-body"
+                      >
+                        <Globe className="h-4 w-4" />
+                        {item.label}
+                        {active && <Check className="h-4 w-4" />}
+                      </SelectableCard>
+                    )
+                  })}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          <div id="pref-sidebar" className="scroll-mt-4">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <Monitor className="h-4 w-4" />
+                  {t('sidebar')}
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="min-w-0 flex-1 text-body text-muted-foreground">
+                    {collapsed ? t('sidebarCollapsed') : t('sidebarExpanded')}
+                  </span>
+                  <Switch
+                    checked={collapsed}
+                    onCheckedChange={toggleCollapsed}
+                    className="shrink-0"
+                  />
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* 侧边栏简洁模式(2026-10-20 立):一个总闸 + 四档开关,收起那 60 项目开发者/运维向入口 */}
+          <NavTierCard />
+
+          {/* AI 回答偏好(2026-09-14 自聊天输入区高级参数面板迁入统一设置页) */}
+          <SamplingParamsCard />
+
+          {/* 中间步骤折叠策略(2026-09-21 自聊天输入区工具栏迁入,D21 显示偏好归位设置页) */}
+          <FoldPolicyCard />
+
+          {/* 任务标题实时更新开关(2026-11-16 立):第 3 轮后是否按最新对话重估标题 */}
+          <TitleUpdateCard />
+
+          {/* 网页搜索开关(2026-09-21 自聊天输入区工具栏迁入,D22 能力偏好归位设置页) */}
+          <WebSearchCard />
+
+          {/* 预测式编辑开关(V3 #82 两把钥匙之"开关"位;2026-11-01 接线) */}
+          <PredictiveEditCard />
+
+          {/* agent 执行引擎切换(2026-11-15 接线):本地/云端/自动三态,让用户显式选引擎 */}
+          <EngineModeCard />
+
+          {isDesktop && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <Trash2 className="h-4 w-4" />
+                  {t('cacheCleanTitle')}
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center justify-between gap-4">
+                  <span className="min-w-0 flex-1 text-body text-muted-foreground">
+                    {t('cacheCleanDesc')}
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleClearCache}
+                    disabled={cacheCleaning}
+                    className="shrink-0"
                   >
-                    <Icon className="h-5 w-5" />
-                    {item.label}
-                  </SelectableCard>
-                )
-              })}
+                    {t('cacheCleanButton')}
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          <div id="appearance-theme" className="scroll-mt-4">
+            <ThemeCard />
+          </div>
+          <div id="appearance-presets" className="scroll-mt-4">
+            <PresetCard />
+          </div>
+          <div id="appearance-custom-theme" className="scroll-mt-4">
+            <CustomThemeCard />
+          </div>
+          <div id="appearance-typography" className="scroll-mt-4">
+            <TypographyCard />
+          </div>
+          <div id="appearance-layout" className="scroll-mt-4">
+            <LayoutCard />
+          </div>
+          <div id="appearance-reading" className="scroll-mt-4">
+            <ReadingCard />
+          </div>
+          <div id="appearance-ai-style" className="scroll-mt-4">
+            <AiStyleCard />
+          </div>
+          <div id="appearance-scope" className="scroll-mt-4">
+            <ScopeCard />
+          </div>
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <div id="appearance-accessibility" className="scroll-mt-4">
+              <AccessibilityCard />
             </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Languages className="h-4 w-4" />
-              {t('language')}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-2 gap-2">
-              {locales.map((item) => {
-                const active = locale === item.key
-                return (
-                  <SelectableCard
-                    key={item.key}
-                    layout="row"
-                    selected={active}
-                    onClick={() => switchLocale(item.key)}
-                    className="justify-center text-body"
-                  >
-                    <Globe className="h-4 w-4" />
-                    {item.label}
-                    {active && <Check className="h-4 w-4" />}
-                  </SelectableCard>
-                )
-              })}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Monitor className="h-4 w-4" />
-              {t('sidebar')}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex items-center justify-between gap-3">
-              <span className="min-w-0 flex-1 text-body text-muted-foreground">
-                {collapsed ? t('sidebarCollapsed') : t('sidebarExpanded')}
-              </span>
-              <Switch checked={collapsed} onCheckedChange={toggleCollapsed} className="shrink-0" />
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* 侧边栏简洁模式(2026-10-20 立):一个总闸 + 四档开关,收起那 60 项目开发者/运维向入口 */}
-        <NavTierCard />
-
-        {/* AI 回答偏好(2026-09-14 自聊天输入区高级参数面板迁入统一设置页) */}
-        <SamplingParamsCard />
-
-        {/* 中间步骤折叠策略(2026-09-21 自聊天输入区工具栏迁入,D21 显示偏好归位设置页) */}
-        <FoldPolicyCard />
-
-        {/* 任务标题实时更新开关(2026-11-16 立):第 3 轮后是否按最新对话重估标题 */}
-        <TitleUpdateCard />
-
-        {/* 网页搜索开关(2026-09-21 自聊天输入区工具栏迁入,D22 能力偏好归位设置页) */}
-        <WebSearchCard />
-
-        {/* 预测式编辑开关(V3 #82 两把钥匙之"开关"位;2026-11-01 接线) */}
-        <PredictiveEditCard />
-
-        {/* agent 执行引擎切换(2026-11-15 接线):本地/云端/自动三态,让用户显式选引擎 */}
-        <EngineModeCard />
-
-        {isDesktop && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <Trash2 className="h-4 w-4" />
-                {t('cacheCleanTitle')}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="flex items-center justify-between gap-4">
-                <span className="min-w-0 flex-1 text-body text-muted-foreground">
-                  {t('cacheCleanDesc')}
-                </span>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleClearCache}
-                  disabled={cacheCleaning}
-                  className="shrink-0"
-                >
-                  {t('cacheCleanButton')}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        )}
+            <DataCard />
+          </div>
+        </div>
       </div>
     </PageShell>
   )
 }
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

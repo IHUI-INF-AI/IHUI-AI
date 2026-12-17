@@ -34,7 +34,6 @@ import { PageShell } from '@/components/common'
 
 export default function SettingsPage() {
   const t = useTranslations('settings')
-  const ta = useTranslations('appearanceSettings')
   const locale = useLocale()
   const [collapsed, setCollapsed] = React.useState(false)
 
@@ -73,16 +72,16 @@ export default function SettingsPage() {
 
         <TabsContent value="appearance" className="min-h-0">
           <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
-            {/* 2026-11-15:外观与排版的统一入口(字号/字重/行高/宽度/详细度/AI 回复风格) */}
+            {/* 2026-12-17:外观与排版已并入偏好设置统一入口 */}
             <Link
-              href="/settings/appearance"
+              href="/settings/preferences"
               data-testid="settings-appearance-entry"
               className="group flex items-center gap-3 rounded-xs border border-stroke-default p-4 transition-colors hover:bg-accent min-[640px]:col-span-2"
             >
               <Palette className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
               <div className="min-w-0 flex-1">
-                <div className="text-body font-medium">{ta('title')}</div>
-                <p className="mt-0.5 meta-text">{ta('subtitle')}</p>
+                <div className="text-body font-medium">{t('preferencesTitle')}</div>
+                <p className="mt-0.5 meta-text">{t('preferencesDesc')}</p>
               </div>
               <ChevronRight
                 className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
