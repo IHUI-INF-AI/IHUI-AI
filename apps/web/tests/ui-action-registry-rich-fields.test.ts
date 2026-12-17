@@ -137,10 +137,10 @@ describe('Monaco 代码编辑器', () => {
 
 describe('link 元素补 target', () => {
   it('a[href] 描述符带 target=href,模型不再靠猜', () => {
-    mount('<main><a href="/wallet/recharge">去充值</a></main>')
+    mount('<main><a href="/purchase">去充值</a></main>')
     const snap = buildUiSnapshot()
     const link = snap.elements.find((e) => e.kind === 'link')
-    expect(link?.target).toBe('/wallet/recharge')
+    expect(link?.target).toBe('/purchase')
   })
 })
 

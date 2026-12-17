@@ -46,6 +46,7 @@ const legacyPageDirs = [
   'user/security',
   'payment',
   'payment/checkout',
+  'wallet/recharge',
   'settings/usage',
   'developer/pricing',
   'context-compaction',
@@ -201,6 +202,7 @@ const legacyExactPaths = [
   '/messages/private-letter',
   '/admin/edu/exam/questions/:type',
   '/topics',
+  '/wallet/recharge',
 ] as const
 
 const legacyRedirectShellPaths = [
@@ -352,5 +354,48 @@ describe('订单详情待支付入口零死链', () => {
     )
     expect(page).not.toContain('/payment/checkout')
     expect(page).toContain('/learn/payment/confirm?orderNo=')
+  })
+})
+
+describe('充值重复页真删真并', () => {
+  const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+  it('/wallet/recharge 独立充值页已物理删除，不再出现在路由清单', () => {
+    expect(
+      existsSync(join(adminDir, '..', 'wallet', 'recharge', 'page.tsx')),
+      '旧充值页不得回潮',
+    ).toBe(false)
+    const routes = new Set(UI_ROUTES.map((route) => route.path))
+    expect(routes.has('/wallet/recharge')).toBe(false)
+    expect(routes.has('/purchase')).toBe(true)
+  })
+  it('入口统一指向 /purchase?tab=topup，购买中枢读取 tab 查询参数', () => {
+    const nav = readFileSync(join(repoRoot, 'apps/web/src/components/layout/FamilyNavBar.tsx'), 'utf8')
+    expect(nav).toContain("href: '/purchase?tab=topup'")
+    expect(nav).not.toContain("href: '/wallet/recharge'")
+    const wallet = readFileSync(join(repoRoot, 'apps/web/src/features/assets/views/wallet/index.tsx'), 'utf8')
+    expect(wallet).toContain('href="/purchase?tab=topup"')
+    const community = readFileSync(join(repoRoot, 'apps/web/app/(main)/community/PageClient.tsx'), 'utf8')
+    expect(community).toContain("'/recharge': '/purchase?tab=topup'")
+    const fail = readFileSync(join(repoRoot, 'apps/web/app/(main)/wallet/recharge/fail/PageClient.tsx'), 'utf8')
+    expect(fail).toContain("router.push('/purchase?tab=topup')")
+    const purchase = readFileSync(join(repoRoot, 'apps/web/app/(main)/purchase/PageClient.tsx'), 'utf8')
+    expect(purchase).toContain("searchParams.get('tab')")
+  })
+  it('跨端契约、路由命名空间与 RN 深链同步摘除 /wallet/recharge', () => {
+    const ns = JSON.parse(readFileSync(join(repoRoot, 'apps/web/src/i18n/route-ns-map.json'), 'utf8')) as Record<string, unknown>
+    expect('/wallet/recharge' in ns).toBe(false)
+    expect('/purchase' in ns).toBe(true)
+    const contractLines = readFileSync(join(repoRoot, 'scripts/data/cross-end-route-contract.jsonl'), 'utf8')
+      .split('\n').filter(Boolean).map((line) => JSON.parse(line) as Record<string, unknown>)
+    const rows = contractLines.filter((row) => row.web === 'wallet/recharge')
+    expect(rows.length).toBeGreaterThan(0)
+    for (const row of rows) {
+      expect(row.retiredAt).toBeTruthy()
+      expect(row.retiredFromSha).toBeTruthy()
+    }
+    expect(contractLines.some((row) => row.web === 'wallet/recharge' && !row.retiredAt)).toBe(false)
+    expect(contractLines.some((row) => row.web === 'purchase' && !row.retiredAt)).toBe(true)
+    const linking = readFileSync(join(repoRoot, 'apps/mobile-rn/src/navigation/linking.screens.generated.ts'), 'utf8')
+    expect(linking).not.toContain("'wallet/recharge'")
   })
 })

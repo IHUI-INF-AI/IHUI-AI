@@ -115,6 +115,13 @@ describe('FamilyNavBar', () => {
     expect(container.querySelector('[aria-current="page"]')?.textContent).toBe('知识图谱')
   })
 
+  it('/purchase 归钱包族并激活充值入口', () => {
+    mockPathname.value = '/purchase'
+    const { container } = render(<FamilyNavBar />)
+    expect(container.querySelector('nav')?.getAttribute('aria-label')).toBe('钱包导航')
+    expect(container.querySelector('[aria-current="page"]')?.textContent).toBe('充值')
+  })
+
   it('/settings/api-keys 不属于任何族:不渲染导航条,不占内容区高度', () => {
     mockPathname.value = '/settings/api-keys'
     const { container } = render(<FamilyNavBar />)

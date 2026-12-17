@@ -130,7 +130,7 @@ describe('社区首页（共享屏承载器）', () => {
     )
 
     ;(captured.props as { onPressBanner: (b: { id: string }) => void }).onPressBanner({ id: 'b1' })
-    expect(push).toHaveBeenCalledWith('/wallet/recharge')
+    expect(push).toHaveBeenCalledWith('/purchase?tab=topup')
 
     ;(captured.props as { onPressMoreMyAgents: () => void }).onPressMoreMyAgents()
     expect(push).toHaveBeenCalledWith('/agents/my')
