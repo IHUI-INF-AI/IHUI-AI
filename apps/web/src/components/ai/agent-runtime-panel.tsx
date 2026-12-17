@@ -223,7 +223,7 @@ export function AgentRuntimePanel({ className }: AgentRuntimePanelProps) {
 
         <div className="min-h-0 flex-1 overflow-y-auto p-3 thin-scroll">
           {plan && (
-            <section className="mb-3 rounded-md border border-stroke-default bg-muted/30 p-3">
+            <section className="mb-3 rounded-md bg-muted/30 p-3">
               <div className="mb-1.5 flex items-center gap-1.5 text-label font-medium text-muted-foreground">
                 <FileText className="h-3 w-3" />
                 {t('plan')}
@@ -287,7 +287,7 @@ export function AgentRuntimePanel({ className }: AgentRuntimePanelProps) {
             <section
               data-testid="cancelled-banner"
               // 2026-08-17 P3:dark 模式 banner 弱提示背景统一为 zinc-950/30(深一档,与代码块 token 对齐)
-              className="mb-3 rounded-md border border-stroke-strong bg-zinc-50/50 p-3 dark:border-stroke-strong dark:bg-zinc-950/30"
+              className="mb-3 rounded-md bg-zinc-50/50 p-3 dark:bg-zinc-950/30"
             >
               <div className="flex items-center gap-1.5 text-label font-medium text-zinc-700 dark:text-zinc-300">
                 <Ban className="h-3 w-3" />

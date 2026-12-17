@@ -237,7 +237,7 @@ export function AgentTaskPaneBody(props: AgentTaskPaneBodyProps) {
               TerminalSection 有自己的数据源(chat store),运行时增量输出单独成区。 */}
       {runtimePermissionMode && (
         <div
-          className="mx-2 mt-1.5 flex items-center gap-1.5 rounded-md border border-stroke-default bg-muted/40 px-2 py-1 text-size-caption text-foreground/80"
+          className="mx-2 mt-1.5 flex items-center gap-1.5 rounded-md bg-muted/40 px-2 py-1 text-size-caption text-foreground/80"
           data-testid="pane-runtime-permission-mode"
         >
           <ShieldCheck className="h-3 w-3 shrink-0 text-primary" aria-hidden />
@@ -335,7 +335,7 @@ export function AgentTaskPaneBody(props: AgentTaskPaneBodyProps) {
                   直接看到实时活动,无需额外 popover。 */}
             {currentTask && currentTask.kind !== 'idle' && currentTask.label && (
               <div
-                className="mx-1.5 mt-1 flex items-center gap-1.5 rounded-md border border-stroke-default bg-muted/40 px-2 py-1 text-size-caption text-foreground/80"
+                className="mx-1.5 mt-1 flex items-center gap-1.5 rounded-md bg-muted/40 px-2 py-1 text-size-caption text-foreground/80"
                 data-testid="pane-current-task-summary"
                 data-task-kind={currentTask.kind}
               >

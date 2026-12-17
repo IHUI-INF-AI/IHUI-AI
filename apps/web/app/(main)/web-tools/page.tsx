@@ -9,7 +9,6 @@ import { useTranslations } from 'next-intl'
 import { Braces, Copy, Check, ExternalLink, Globe, Link2, FileText, Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
-import { copyTextToClipboard } from '@/lib/clipboard'
 import { Button, Textarea } from '@ihui/ui-react'
 
 /** 网页工具中心(2026-09-09 立):Firecrawl 四件套融合的只读网页抓取操作页。
@@ -57,7 +56,6 @@ const TOOL_ICONS: Record<ToolKey, typeof Globe> = {
 
 export default function WebToolsPage() {
   const t = useTranslations('webToolsPage')
-  const tf = useTranslations('workspace.convertMarkdownDialog')
   const [tool, setTool] = React.useState<ToolKey>('fetch_readable')
   const [url, setUrl] = React.useState('')
   const [maxChars, setMaxChars] = React.useState('8000')
@@ -70,7 +68,6 @@ export default function WebToolsPage() {
   const [result, setResult] = React.useState<ToolResult | null>(null)
   const [elapsed, setElapsed] = React.useState(0)
   const [copied, setCopied] = React.useState(false)
-  const [copyFailed, setCopyFailed] = React.useState(false)
 
   const run = async () => {
     if (!url.trim()) {
@@ -100,7 +97,6 @@ export default function WebToolsPage() {
     setError(null)
     setResult(null)
     setCopied(false)
-    setCopyFailed(false)
     const t0 = performance.now()
     try {
       const res = await apiOrThrow<{ ok: boolean; result: ToolResult }>('/web-tools/call', {
@@ -120,17 +116,10 @@ export default function WebToolsPage() {
   }
 
   const copyContent = async () => {
-    const content = result?.content
-    if (!content) return
-    setCopyFailed(false)
-    const ok = await copyTextToClipboard(content)
-    if (ok) {
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1500)
-      return
-    }
-    setCopied(false)
-    setCopyFailed(true)
+    if (!result?.content) return
+    await navigator.clipboard.writeText(result.content)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1500)
   }
 
   const tools: ToolKey[] = ['fetch_readable', 'map_site', 'extract_web']
@@ -146,7 +135,7 @@ export default function WebToolsPage() {
         <p className="text-label text-muted-foreground">{t('subtitle')}</p>
       </header>
 
-      <section className="space-y-3 rounded-lg border border-stroke-default bg-card p-3">
+      <section className="space-y-3 rounded-lg bg-card p-3">
         <div className="flex flex-wrap gap-1.5">
           {tools.map((k) => {
             const Icon = TOOL_ICONS[k]
@@ -263,7 +252,7 @@ export default function WebToolsPage() {
       )}
 
       {result?.ok && (
-        <section className="space-y-3 rounded-lg border border-stroke-default bg-card p-3">
+        <section className="space-y-3 rounded-lg bg-card p-3">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
               {result.title && <h2 className="truncate section-title-sm">{result.title}</h2>}
@@ -278,17 +267,10 @@ export default function WebToolsPage() {
               </a>
             </div>
             {result.content && (
-              <div className="flex shrink-0 flex-col items-end gap-1">
-                <Button variant="outline" size="sm" onClick={() => void copyContent()}>
-                  {copied ? <Check className="mr-1 h-4 w-4" /> : <Copy className="mr-1 h-4 w-4" />}
-                  {copied ? t('copied') : t('copy')}
-                </Button>
-                {copyFailed && (
-                  <p role="status" className="text-size-badge text-amber-600 dark:text-amber-400">
-                    {tf('copyFailed')}
-                  </p>
-                )}
-              </div>
+              <Button variant="outline" size="sm" onClick={() => void copyContent()}>
+                {copied ? <Check className="mr-1 h-4 w-4" /> : <Copy className="mr-1 h-4 w-4" />}
+                {copied ? t('copied') : t('copy')}
+              </Button>
             )}
           </div>
           <p className="text-size-caption text-muted-foreground">

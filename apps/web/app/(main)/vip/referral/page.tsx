@@ -116,9 +116,7 @@ export default function ReferralPage() {
                 <div className="font-[weight:inherit] text-label text-[var(--color-text-secondary)]">
                   {t('commissionPending')}
                 </div>
-                <div className="section-title">
-                  {formatCnyCents(summary?.pendingCents ?? 0)}
-                </div>
+                <div className="section-title">{formatCnyCents(summary?.pendingCents ?? 0)}</div>
                 <div className="font-[weight:inherit] text-label text-[var(--color-text-secondary)]">
                   {t('countUnit', { count: summary?.pendingCount ?? 0 })}
                 </div>
@@ -170,7 +168,7 @@ export default function ReferralPage() {
                 (data?.commissions ?? []).map((row) => (
                   <div
                     key={row.id}
-                    className="flex items-center justify-between rounded-lg border border-stroke-subtle px-3 py-2"
+                    className="flex items-center justify-between rounded-lg px-3 py-2"
                   >
                     <div className="space-y-0.5">
                       <div className="text-body font-medium">
@@ -183,9 +181,7 @@ export default function ReferralPage() {
                           : (STATUS_LABEL[row.status] ?? row.status)}
                       </div>
                     </div>
-                    <div className="section-title-sm">
-                      +{formatCnyCents(row.commissionCents)}
-                    </div>
+                    <div className="section-title-sm">+{formatCnyCents(row.commissionCents)}</div>
                   </div>
                 ))
               )}

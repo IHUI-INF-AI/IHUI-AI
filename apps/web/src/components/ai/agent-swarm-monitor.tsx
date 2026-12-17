@@ -261,10 +261,7 @@ export function AgentSwarmMonitor({
                 <h4 className="mb-2 text-body font-medium">{t('executionResults')}</h4>
                 <div className="space-y-2">
                   {results.map((r) => (
-                    <div
-                      key={r.step_id}
-                      className="rounded-lg border border-stroke-default p-2.5 text-body"
-                    >
+                    <div key={r.step_id} className="rounded-lg p-2.5 text-body">
                       <div className="flex items-center justify-between">
                         <span className="font-medium">{r.step_action}</span>
                         <span className="text-label text-muted-foreground">
@@ -327,12 +324,7 @@ function InfoItem({
   mono?: boolean
 }) {
   return (
-    <div
-      className={cn(
-        'rounded-md border border-stroke-default bg-muted/20 px-2.5 py-1.5',
-        fullWidth && 'col-span-2',
-      )}
-    >
+    <div className={cn('rounded-md bg-muted/20 px-2.5 py-1.5', fullWidth && 'col-span-2')}>
       <div className="text-label text-muted-foreground">{label}</div>
       <div className={cn('mt-0.5 break-words text-body font-medium', mono && 'font-mono')}>
         {value}
@@ -343,7 +335,7 @@ function InfoItem({
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-md border border-stroke-default bg-muted/20 px-2.5 py-1.5">
+    <div className="rounded-md bg-muted/20 px-2.5 py-1.5">
       <div className="text-label text-muted-foreground">{label}</div>
       <div className="mt-0.5 section-title-sm">{value}</div>
     </div>

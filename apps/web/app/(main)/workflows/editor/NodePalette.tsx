@@ -74,7 +74,7 @@ export function NodePalette({ onDragStart }: Props) {
               draggable
               onDragStart={(e) => handleDragStart(e, item.type)}
               className={cn(
-                'flex cursor-grab items-center gap-2 rounded-md border border-stroke-default px-2.5 py-2 text-label transition-colors hover:bg-accent active:cursor-grabbing',
+                'flex cursor-grab items-center gap-2 rounded-md px-2.5 py-2 text-label transition-colors hover:bg-accent active:cursor-grabbing',
                 ITEM_COLORS[item.type],
               )}
             >

@@ -150,7 +150,7 @@ export function EditResendRollbackConfirm({
                 key={f.path}
                 data-edit-resend-file={f.path}
                 data-edit-resend-recorded={f.recorded ? 'true' : 'false'}
-                className="flex flex-wrap items-center gap-2 rounded-md border border-stroke-default bg-muted/30 p-2"
+                className="flex flex-wrap items-center gap-2 rounded-md bg-muted/30 p-2"
               >
                 <span className="min-w-0 flex-1 truncate font-mono text-label">{f.path}</span>
                 <Badge
@@ -185,7 +185,7 @@ export function EditResendRollbackConfirm({
             <p className="text-label font-medium text-muted-foreground">{t('previewEditTitle')}</p>
             <div
               data-edit-resend-draft
-              className="max-h-40 overflow-auto whitespace-pre-wrap rounded-md border border-stroke-default bg-muted/30 p-2 text-label"
+              className="max-h-40 overflow-auto whitespace-pre-wrap rounded-md bg-muted/30 p-2 text-label"
             >
               {preview?.editDraft ?? ''}
             </div>

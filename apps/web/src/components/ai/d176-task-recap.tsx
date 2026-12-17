@@ -233,7 +233,7 @@ export function TaskRecapDialog({
 
             {phase === 'done' && summary && (
               <div
-                className="flex flex-col gap-1.5 rounded-md border border-stroke-default bg-muted/30 px-2.5 py-2"
+                className="flex flex-col gap-1.5 rounded-md bg-muted/30 px-2.5 py-2"
                 data-testid="recap-preview"
               >
                 <p className="text-size-caption leading-relaxed text-muted-foreground">

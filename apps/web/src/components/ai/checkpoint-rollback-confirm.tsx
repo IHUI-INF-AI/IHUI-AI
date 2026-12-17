@@ -150,10 +150,7 @@ export function CheckpointRollbackConfirm({
                   {prepared.display.map((f) => {
                     const isOpen = expanded.has(f.path)
                     return (
-                      <div
-                        key={f.path}
-                        className="rounded-md border border-stroke-default bg-muted/30 p-2"
-                      >
+                      <div key={f.path} className="rounded-md bg-muted/30 p-2">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="min-w-0 flex-1 truncate font-mono text-label">
                             {f.path}

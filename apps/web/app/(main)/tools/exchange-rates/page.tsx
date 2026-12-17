@@ -356,7 +356,6 @@ export default function ExchangeRatesToolPage() {
   const [keyword, setKeyword] = React.useState('')
   const [historyDays, setHistoryDays] = React.useState<number>(30)
   const [copied, setCopied] = React.useState(false)
-  const [copyFailed, setCopyFailed] = React.useState(false)
   const [autoRefresh, setAutoRefresh] = React.useState(false)
 
   React.useEffect(() => {
@@ -554,34 +553,12 @@ export default function ExchangeRatesToolPage() {
 
   const copyLink = async () => {
     const url = window.location.href
-    setCopyFailed(false)
-    let ok = false
     try {
       await navigator.clipboard.writeText(url)
-      ok = true
-    } catch {
-      // 2026-12-17 页面治理：不再用原生 window.prompt 兜底弹窗；先尝试同源复制，失败则给出页内提示。
-      const textarea = document.createElement('textarea')
-      textarea.value = url
-      textarea.setAttribute('readonly', '')
-      textarea.style.position = 'fixed'
-      textarea.style.opacity = '0'
-      document.body.appendChild(textarea)
-      textarea.select()
-      try {
-        ok = document.execCommand('copy')
-      } catch {
-        ok = false
-      } finally {
-        document.body.removeChild(textarea)
-      }
-    }
-    if (ok) {
       setCopied(true)
       window.setTimeout(() => setCopied(false), 1800)
-    } else {
-      setCopyFailed(true)
-      window.setTimeout(() => setCopyFailed(false), 4000)
+    } catch {
+      window.prompt('请复制当前链接', url)
     }
   }
 
@@ -676,11 +653,6 @@ export default function ExchangeRatesToolPage() {
             {copied ? <Check className="h-4 w-4" /> : <Link2 className="h-4 w-4" />}
             {copied ? '已复制' : '复制链接'}
           </Button>
-          {copyFailed && (
-            <span role="status" className="w-full text-right text-label text-destructive">
-              自动复制失败，请手动复制地址栏链接
-            </span>
-          )}
           <Button
             type="button"
             variant={autoRefresh ? 'secondary' : 'outline'}

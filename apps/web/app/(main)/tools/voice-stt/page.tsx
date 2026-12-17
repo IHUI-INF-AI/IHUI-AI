@@ -232,7 +232,7 @@ export default function VoiceSttPage() {
 
       {/* 转写结果 */}
       {loading ? (
-        <div className="flex items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8 text-muted-foreground">
+        <div className="flex items-center justify-center gap-2 rounded-lg py-8 text-muted-foreground">
           <Loader2 className="h-5 w-5 animate-spin" />
           {t('transcribing')}
         </div>

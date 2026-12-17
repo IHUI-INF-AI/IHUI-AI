@@ -38,7 +38,7 @@ export function PapersList({ list, isLoading, error, delPending, onDelete }: Pro
   }
   if (list.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8">
+      <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
         <FileText className="h-8 w-8 text-muted-foreground" />
         <p className="text-body text-muted-foreground">{t('empty')}</p>
       </div>

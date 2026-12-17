@@ -419,7 +419,7 @@ export function AgentTaskCenter({ variant = 'page', onToggleTechnical }: AgentTa
           <div className={cn('grid gap-5', !isPanel && '2xl:grid-cols-[minmax(0,1fr)_360px]')}>
             <section className="min-w-0 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="inline-flex items-center rounded-lg border border-stroke-default bg-muted/30 p-1">
+                <div className="inline-flex items-center rounded-lg bg-muted/30 p-1">
                   <Button
                     variant="bare"
                     type="button"

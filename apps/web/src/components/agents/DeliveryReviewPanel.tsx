@@ -216,7 +216,7 @@ export function DeliveryReviewPanel({ deliverables, loading = false }: DeliveryR
           </span>
         </div>
         {deliverables.filesChanged.length === 0 ? (
-          <div className="rounded-md border border-stroke-default border-dashed py-3 text-center text-label text-muted-foreground">
+          <div className="rounded-md py-3 text-center text-label text-muted-foreground">
             {t('filesEmpty')}
           </div>
         ) : (

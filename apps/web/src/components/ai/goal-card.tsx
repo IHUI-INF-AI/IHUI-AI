@@ -111,7 +111,7 @@ export function GoalCard() {
     return (
       <div
         data-testid="goal-card-empty"
-        className="rounded-lg border border-stroke-default border-dashed px-3 py-6 text-center text-body text-muted-foreground"
+        className="rounded-lg px-3 py-6 text-center text-body text-muted-foreground"
       >
         <p>{t('empty')}</p>
         <p className="mt-1 text-label">{t('emptyHint')}</p>
@@ -235,10 +235,7 @@ export function GoalCard() {
   const achievedMs = goal.elapsedMs ?? goal.updatedAt - goal.createdAt
 
   return (
-    <div
-      data-testid="goal-card"
-      className="space-y-3 rounded-lg border border-stroke-default p-3 text-body"
-    >
+    <div data-testid="goal-card" className="space-y-3 rounded-lg p-3 text-body">
       {/* 目标文本 + 状态徽章 + 编辑/折叠(D64 ⑥) */}
       <div className="flex items-start gap-2">
         <Target className="mt-0.5 h-4 w-4 shrink-0 text-primary" />

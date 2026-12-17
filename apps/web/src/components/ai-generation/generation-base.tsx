@@ -115,9 +115,7 @@ export function GenerationFrame({
             {error}
           </div>
         )}
-        {result && (
-          <div className={cn('rounded-md border border-stroke-default p-3')}>{result}</div>
-        )}
+        {result && <div className={cn('rounded-md p-3')}>{result}</div>}
       </CardContent>
     </Card>
   )

@@ -11,7 +11,7 @@ export default function Loading() {
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="rounded-xl border border-stroke-default p-3">
+          <div key={i} className="rounded-xl p-3">
             <div className="flex items-center gap-3">
               <div className="skeleton h-14 w-14 rounded-xl" />
               <div className="flex-1 space-y-1">

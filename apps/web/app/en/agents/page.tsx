@@ -137,7 +137,7 @@ export default function EnglishAgentsPage() {
       <div className="mx-auto max-w-5xl px-6 py-12 md:py-16">
         {/* Hero */}
         <section className="mb-16 flex flex-col items-center text-center md:mb-24">
-          <div className="mb-4 inline-flex items-center gap-2 rounded-lg border border-stroke-default bg-card px-3 py-1 text-label font-medium text-muted-foreground">
+          <div className="mb-4 inline-flex items-center gap-2 rounded-lg bg-card px-3 py-1 text-label font-medium text-muted-foreground">
             <Bot className="h-3.5 w-3.5" />
             200+ Templates · Visual Orchestration · MCP Native
           </div>
@@ -225,7 +225,7 @@ export default function EnglishAgentsPage() {
                 {MCP_TOOLS.map((tool) => (
                   <div
                     key={tool.name}
-                    className="flex items-start gap-3 rounded-lg border border-stroke-default bg-card p-3 transition-colors hover:bg-accent/50"
+                    className="flex items-start gap-3 rounded-lg bg-card p-3 transition-colors hover:bg-accent/50"
                   >
                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
                       <tool.icon className="h-4 w-4" />

@@ -18,7 +18,7 @@ interface Props {
 export function ProfileAccountInfo({ user, data }: Props) {
   const t = useTranslations('user.profile')
   return (
-    <div className="rounded-lg border border-stroke-default p-3">
+    <div className="rounded-lg p-3">
       <h2 className="mb-3 section-title-sm">{t('accountInfo')}</h2>
       <DescriptionList
         column={2}
