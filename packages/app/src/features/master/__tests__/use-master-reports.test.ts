@@ -241,5 +241,67 @@ describe('useMasterReports', () => {
       report_ids: ['f1', 'f2'],
     })
   })
+
+  it('把多条没跑成的汇报一次性请总管支招并返回汇总与逐条回执', async () => {
+    const request = vi.fn(async (url: string, init?: { method?: string; body?: string }) => {
+      if (url.includes('/api/master/chat/reports/followup-batch') && init?.method === 'POST') {
+        return {
+          success: true,
+          data: {
+            results: [
+              { reportId: 'd1', queued: true },
+              { reportId: 'd2', queued: false, reason: 'already_running' },
+            ],
+            queued: 1,
+            skipped: 1,
+          },
+        }
+      }
+      return {
+        success: true,
+        data: {
+          items: [
+            {
+              id: 'd1',
+              title: '每日早报',
+              kind: 'schedule',
+              ok: false,
+              status: 'failed',
+              summary: '接口 500',
+              detail: '接口 500',
+              created_at: new Date().toISOString(),
+            },
+          ],
+          total: 1,
+          unread: 0,
+          seen_at: null,
+        },
+      }
+    }) as unknown as MasterRequest
+    const { result } = renderHook(() => useMasterReports({ request, enabled: true }))
+    await waitFor(() => expect(result.current.items).toHaveLength(1))
+
+    let outcome: Awaited<ReturnType<typeof result.current.requestFollowups>> = {
+      ok: false,
+      message: '',
+      result: null,
+    }
+    await act(async () => {
+      outcome = await result.current.requestFollowups(['d1', 'd2', 'd1'])
+    })
+    expect(outcome.ok).toBe(true)
+    expect(outcome.message).toBe(
+      '已请总管为 1 条汇报支招，跳过 1 条；想好后会生成新的「总管跟进」建议。',
+    )
+    expect(outcome.result?.queued).toBe(1)
+    expect(result.current.batchFollowupExecuting).toBe(false)
+    const batchCall = (request as unknown as { mock: { calls: unknown[][] } }).mock.calls.find(
+      (call) => String(call[0]).includes('/chat/reports/followup-batch'),
+    )
+    expect(batchCall?.[1]).toMatchObject({ method: 'POST' })
+    expect(JSON.parse(String((batchCall?.[1] as { body?: string })?.body))).toEqual({
+      report_ids: ['d1', 'd2'],
+    })
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

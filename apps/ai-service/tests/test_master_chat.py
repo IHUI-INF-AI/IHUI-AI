@@ -917,6 +917,7 @@ async def test_run_master_auto_followup_writes_suggestion_without_tools(
         "user-1",
         "全队研讨 · 内容组",
         "全队研讨收口了（completed）。",
+        followup_of="report-source",
     )
 
     assert captured_chat["allowed_tools"] == []
@@ -931,6 +932,7 @@ async def test_run_master_auto_followup_writes_suggestion_without_tools(
     assert captured_notify["metadata"] == {
         "autoFollowup": True,
         "sourceTitle": "全队研讨 · 内容组",
+        "followupOf": "report-source",
     }
     assert captured_notify["text"] == "建议先让内容组出 3 个选题，再交接给设计组。"
 
@@ -982,15 +984,18 @@ async def test_run_master_auto_followup_swallows_failures(
     assert notified == []
 
 
-def _followup_report_row() -> dict[str, Any]:
+def _followup_report_row(followup_of: str | None = None) -> dict[str, Any]:
+    metadata: dict[str, Any] = {
+        "source": "master_auto_followup",
+        "master_notify": True,
+        "title": "总管跟进 · 全队研讨 · 内容组",
+    }
+    if followup_of:
+        metadata["followupOf"] = followup_of
     return {
         "role": "assistant",
         "content": "总管跟进 · 全队研讨 · 内容组\n\n建议先让内容组出 3 个选题，再交接给设计组。",
-        "metadata": {
-            "source": "master_auto_followup",
-            "master_notify": True,
-            "title": "总管跟进 · 全队研讨 · 内容组",
-        },
+        "metadata": metadata,
         "timestamp": "2026-12-17T11:00:00",
     }
 
@@ -1070,8 +1075,12 @@ async def test_run_master_report_followup_releases_running_lock(
 
     called: dict[str, Any] = {}
 
-    async def fake_followup(user_id: str, title: str, text: str) -> None:
-        called.update({"user_id": user_id, "title": title, "text": text})
+    async def fake_followup(
+        user_id: str, title: str, text: str, followup_of: str | None = None
+    ) -> None:
+        called.update(
+            {"user_id": user_id, "title": title, "text": text, "followup_of": followup_of}
+        )
 
     monkeypatch.setattr(module, "_run_master_auto_followup", fake_followup)
     module._REPORT_FOLLOWUP_RUNNING.add("user-1:report-a")
@@ -1081,8 +1090,130 @@ async def test_run_master_report_followup_releases_running_lock(
         )
     finally:
         module._REPORT_FOLLOWUP_RUNNING.discard("user-1:report-a")
-    assert called == {"user_id": "user-1", "title": "每日早报", "text": "接口 500"}
+    assert called == {
+        "user_id": "user-1",
+        "title": "每日早报",
+        "text": "接口 500",
+        "followup_of": "report-a",
+    }
     assert "user-1:report-a" not in module._REPORT_FOLLOWUP_RUNNING
+
+
+@pytest.mark.asyncio
+async def test_report_batch_followup_queues_new_reports_and_skips_duplicates(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """批量支招逐条回执：新汇报排队，已支招/在支招/跟进建议本身/已过期都跳过且不重复。"""
+    from fastapi import HTTPException
+
+    from app.api.v1 import master_chat as module
+    from app.api.v1.master_chat import (
+        MasterReportBatchFollowupRequest,
+        MasterReportFollowupRequest,
+    )
+
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    row_a = {
+        "role": "assistant",
+        "content": "每日早报\n\n到点替你跑的「运营助手」没跑成：接口 500",
+        "metadata": {"source": "scheduler", "master_notify": True, "title": "每日早报"},
+        "timestamp": "2026-12-17T09:00:00",
+    }
+    row_b = {
+        "role": "assistant",
+        "content": "7×24 常驻 · 官网值守\n\n巡检完成，无异常",
+        "metadata": {
+            "source": "always_on",
+            "master_notify": True,
+            "title": "7×24 常驻 · 官网值守",
+        },
+        "timestamp": "2026-12-17T09:10:00",
+    }
+    row_c = {
+        "role": "assistant",
+        "content": "夜间巡检\n\n到点替你跑的「巡检」没跑成：超时",
+        "metadata": {"source": "scheduler", "master_notify": True, "title": "夜间巡检"},
+        "timestamp": "2026-12-17T09:20:00",
+    }
+    ids = {
+        "a": module._parse_report_row(row_a)[0]["id"],
+        "b": module._parse_report_row(row_b)[0]["id"],
+        "c": module._parse_report_row(row_c)[0]["id"],
+    }
+    followup_row = _followup_report_row(ids["a"])
+    parsed_followup = module._parse_report_row(followup_row)
+    assert parsed_followup is not None
+    assert parsed_followup[0]["followup_of"] == ids["a"]
+    followup_id = parsed_followup[0]["id"]
+    rows = [row_a, row_b, row_c, followup_row]
+    spawned: list[dict[str, Any]] = []
+
+    async def fake_get(
+        session_id: str, limit: int = 100, *, user_id: str | None = None
+    ) -> list[dict[str, Any]]:
+        return rows if session_id == "master-notify" else []
+
+    def fake_spawn(**kwargs: Any) -> None:
+        spawned.append(kwargs)
+
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+    monkeypatch.setattr(module.memory_store, "get", fake_get)
+    monkeypatch.setattr(module, "_spawn_master_report_followup", fake_spawn)
+    request = Request(
+        {
+            "type": "http",
+            "method": "POST",
+            "path": "/api/v1/ai/master/chat/reports/followup-batch",
+        }
+    )
+    module._REPORT_FOLLOWUP_RUNNING.add(f"user-1:{ids['c']}")
+    try:
+        body = await module.master_chat_report_followup_batch(
+            request,
+            MasterReportBatchFollowupRequest(
+                report_ids=[ids["a"], ids["b"], ids["c"], followup_id, "report-missing", ids["b"]]
+            ),
+        )
+    finally:
+        module._REPORT_FOLLOWUP_RUNNING.discard(f"user-1:{ids['c']}")
+        module._REPORT_FOLLOWUP_RUNNING.discard(f"user-1:{ids['b']}")
+
+    assert body["data"] == {
+        "results": [
+            {"reportId": ids["a"], "queued": False, "reason": "already_suggested"},
+            {"reportId": ids["b"], "queued": True},
+            {"reportId": ids["c"], "queued": False, "reason": "already_running"},
+            {"reportId": followup_id, "queued": False, "reason": "not_report"},
+            {"reportId": "report-missing", "queued": False, "reason": "not_found"},
+        ],
+        "queued": 1,
+        "skipped": 4,
+    }
+    assert spawned == [
+        {
+            "user_id": "user-1",
+            "report_id": ids["b"],
+            "title": "7×24 常驻 · 官网值守",
+            "text": "巡检完成，无异常",
+        }
+    ]
+
+    with pytest.raises(HTTPException) as duplicate_exc:
+        await module.master_chat_report_followup(
+            request, MasterReportFollowupRequest(report_id=ids["a"])
+        )
+    assert duplicate_exc.value.status_code == 400
+    assert "已经" in str(duplicate_exc.value.detail)
+
+    with pytest.raises(HTTPException) as limit_exc:
+        await module.master_chat_report_followup_batch(
+            request,
+            MasterReportBatchFollowupRequest(report_ids=[f"report-{i}" for i in range(11)]),
+        )
+    assert limit_exc.value.status_code == 400
+    assert "10" in str(limit_exc.value.detail)
 
 
 @pytest.mark.asyncio

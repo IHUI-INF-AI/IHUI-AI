@@ -28,6 +28,8 @@ export interface MasterReportItem {
   created_at: string | null
   /** 「总管执行结果」指向原「总管跟进」报告的 id。 */
   execution_of?: string | null
+  /** 「总管跟进」指向原值班汇报的 id（用户点「请总管支招」时记录）。 */
+  followup_of?: string | null
   /** 总管执行耗时（毫秒）；旧回报没记录时为 None。 */
   duration_ms?: number | null
 }
@@ -161,6 +163,32 @@ export function canRequestReportFollowup(item: Pick<MasterReportItem, 'kind'>): 
   return item.kind !== 'master_auto_followup'
 }
 
+/** 已有总管跟进建议指向的原始汇报 id 集合，用来把「请总管支招」置为「总管已支招」。 */
+export function suggestedReportIds(items: readonly MasterReportItem[]): Set<string> {
+  const ids = new Set<string>()
+  for (const item of items) {
+    if (item.kind === 'master_auto_followup' && item.followup_of) {
+      ids.add(item.followup_of)
+    }
+  }
+  return ids
+}
+
+/** 没跑成且还能请总管支招的值班汇报：排除已支过招的、以及正在支招的。 */
+export function pendingFollowupReports(
+  items: readonly MasterReportItem[],
+  runningIds: ReadonlySet<string> = new Set(),
+): MasterReportItem[] {
+  const suggested = suggestedReportIds(items)
+  return items.filter(
+    (item) =>
+      !item.ok &&
+      canRequestReportFollowup(item) &&
+      !suggested.has(item.id) &&
+      !runningIds.has(item.id),
+  )
+}
+
 /** 已被成功执行过的「总管跟进」报告 id 集合，供两端把按钮置为「总管已执行」。 */
 export function successfullyExecutedReportIds(items: readonly MasterReportItem[]): Set<string> {
   const ids = new Set<string>()
@@ -233,8 +261,10 @@ export function reportFilterCounts(
   return counts
 }
 
-/** 单次批量交给总管的建议数量上限；后端同口径校验，避免一次点出过多条。 */
+/** 单次批量执行/批量支招的建议数量上限；后端同口径校验，避免一次点出过多条。 */
 export const REPORT_BATCH_EXECUTION_LIMIT = 20
+/** 一次批量请总管支招最多带入的汇报条数。 */
+export const REPORT_FOLLOWUP_BATCH_LIMIT = 10
 
 /**
  * 待处理且现在就能批量交给总管的「总管跟进」建议：
@@ -253,7 +283,7 @@ export function pendingExecutableReports(
 export interface MasterReportBatchResultItem {
   reportId: string
   queued: boolean
-  /** queued=false 时的原因码：not_found / not_followup / already_running / over_budget / record_failed / queue_failed。 */
+  /** queued=false 时的原因码：not_found / not_followup / not_report / already_running / already_suggested / over_budget / record_failed / queue_failed。 */
   reason?: string
 }
 
@@ -266,15 +296,33 @@ export interface MasterReportBatchExecuteResult {
   usedToday: number
 }
 
-/** 批量执行被跳过的原因码，统一翻译成人话，两端不各写一套。 */
+export interface MasterReportBatchFollowupResult {
+  results: MasterReportBatchResultItem[]
+  queued: number
+  skipped: number
+}
+
+/** 批量执行/支招被跳过的原因码，统一翻译成人话，两端不各写一套。 */
 export function reportBatchSkipReasonLabel(reason: string | null | undefined): string {
   if (reason === 'not_found') return '这条汇报已不存在或过期'
   if (reason === 'not_followup') return '不是总管跟进建议'
-  if (reason === 'already_running') return '总管正在执行这一条'
+  if (reason === 'not_report') return '这条本身就是总管跟进，不需要再支招'
+  if (reason === 'already_running') return '总管正在处理这一条'
+  if (reason === 'already_suggested') return '总管已经为这条支过招了'
   if (reason === 'over_budget') return '今日总管执行次数已用完'
   if (reason === 'record_failed') return '执行次数没记上，稍后再试'
   if (reason === 'queue_failed') return '任务排队失败，稍后再试'
   return '没有排队'
+}
+
+/** 批量支招结果的一句人话摘要，用于提示条与无障碍播报。 */
+export function reportBatchFollowupSummary(
+  result: Pick<MasterReportBatchFollowupResult, 'queued' | 'skipped'>,
+): string {
+  if (result.queued > 0) {
+    return `已请总管为 ${result.queued} 条汇报支招${result.skipped > 0 ? `，跳过 ${result.skipped} 条` : ''}；想好后会生成新的「总管跟进」建议。`
+  }
+  return `这次没有新请总管支招${result.skipped > 0 ? `（跳过 ${result.skipped} 条）` : ''}。`
 }
 
 /** 批量执行结果的一句人话摘要，用于提示条与无障碍播报。 */

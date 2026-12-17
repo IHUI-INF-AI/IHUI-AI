@@ -352,12 +352,14 @@ export function MasterScreen() {
         executingId: reports.executingId,
         followupId: reports.followupId,
         batchExecuting: reports.batchExecuting,
+        batchFollowupExecuting: reports.batchFollowupExecuting,
         errorText: reports.errorText,
         onRefresh: reports.refresh,
         onMarkAllRead: reports.markAllRead,
         onExecute: reports.executeReport,
         onExecuteBatch: reports.executeReports,
         onRequestFollowup: reports.requestFollowup,
+        onRequestFollowups: reports.requestFollowups,
       }}
       reportsLabel="值班汇报"
       pulse={pulse}

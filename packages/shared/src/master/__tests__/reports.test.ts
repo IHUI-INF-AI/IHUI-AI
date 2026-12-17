@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import {
   REPORT_BATCH_EXECUTION_LIMIT,
   REPORT_FILTERS,
+  REPORT_FOLLOWUP_BATCH_LIMIT,
   buildReportDigest,
   canRequestReportFollowup,
   executionDurationLabel,
@@ -15,6 +16,8 @@ import {
   isExecutableReport,
   latestFailedExecutionByReportIds,
   pendingExecutableReports,
+  pendingFollowupReports,
+  reportBatchFollowupSummary,
   reportBatchResultSummary,
   reportBatchSkipReasonLabel,
   reportExecutionAttempts,
@@ -22,6 +25,7 @@ import {
   reportKindLabel,
   reportStatusLabel,
   showsReportDetail,
+  suggestedReportIds,
   successfullyExecutedReportIds,
   type MasterReportItem,
 } from '../index'
@@ -37,6 +41,7 @@ function item(over: Partial<MasterReportItem>): MasterReportItem {
     detail: over.detail ?? '',
     created_at: over.created_at ?? '2026-12-17T10:00:00Z',
     execution_of: over.execution_of ?? null,
+    followup_of: over.followup_of ?? null,
     duration_ms: over.duration_ms ?? null,
   }
 }
@@ -302,7 +307,9 @@ describe('report labels', () => {
   it('批量执行原因码与汇总都翻译成人话', () => {
     expect(reportBatchSkipReasonLabel('not_found')).toBe('这条汇报已不存在或过期')
     expect(reportBatchSkipReasonLabel('not_followup')).toBe('不是总管跟进建议')
-    expect(reportBatchSkipReasonLabel('already_running')).toBe('总管正在执行这一条')
+    expect(reportBatchSkipReasonLabel('not_report')).toBe('这条本身就是总管跟进，不需要再支招')
+    expect(reportBatchSkipReasonLabel('already_running')).toBe('总管正在处理这一条')
+    expect(reportBatchSkipReasonLabel('already_suggested')).toBe('总管已经为这条支过招了')
     expect(reportBatchSkipReasonLabel('over_budget')).toBe('今日总管执行次数已用完')
     expect(reportBatchSkipReasonLabel('record_failed')).toBe('执行次数没记上，稍后再试')
     expect(reportBatchSkipReasonLabel('queue_failed')).toBe('任务排队失败，稍后再试')
@@ -315,6 +322,31 @@ describe('report labels', () => {
     )
     expect(reportBatchResultSummary({ queued: 0, skipped: 3, remaining: 0 })).toBe(
       '这次没有新交给总管的建议（跳过 3 条）；今天还能执行 0 次。',
+    )
+  })
+
+  it('支过招的汇报不再重复列入批量支招，并给出批量支招摘要', () => {
+    expect(REPORT_FOLLOWUP_BATCH_LIMIT).toBe(10)
+    const rows = [
+      item({ id: 'fail-1', ok: false, kind: 'schedule', title: '每日早报' }),
+      item({ id: 'ok-1', ok: true, kind: 'always_on', title: '官网值守' }),
+      item({ id: 'followup-1', kind: 'master_auto_followup', followup_of: 'fail-1' }),
+      item({ id: 'fail-running', ok: false, kind: 'schedule', title: '夜间巡检' }),
+      item({ id: 'fail-2', ok: false, kind: 'always_on', title: '内容组值守' }),
+    ]
+    expect([...suggestedReportIds(rows)]).toEqual(['fail-1'])
+    expect(pendingFollowupReports(rows, new Set(['fail-running'])).map((row) => row.id)).toEqual([
+      'fail-2',
+    ])
+    expect(pendingFollowupReports(rows).map((row) => row.id)).toEqual(['fail-running', 'fail-2'])
+    expect(reportBatchFollowupSummary({ queued: 2, skipped: 1 })).toBe(
+      '已请总管为 2 条汇报支招，跳过 1 条；想好后会生成新的「总管跟进」建议。',
+    )
+    expect(reportBatchFollowupSummary({ queued: 1, skipped: 0 })).toBe(
+      '已请总管为 1 条汇报支招；想好后会生成新的「总管跟进」建议。',
+    )
+    expect(reportBatchFollowupSummary({ queued: 0, skipped: 2 })).toBe(
+      '这次没有新请总管支招（跳过 2 条）。',
     )
   })
 })

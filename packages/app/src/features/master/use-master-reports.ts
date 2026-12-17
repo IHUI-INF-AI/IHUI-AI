@@ -10,9 +10,10 @@
  * 统计/分组判据仍走 `@ihui/shared` 的 `buildReportDigest`，本 hook 只管轮询与写入。
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { reportBatchResultSummary } from '@ihui/shared/master'
+import { reportBatchFollowupSummary, reportBatchResultSummary } from '@ihui/shared/master'
 import type {
   MasterReportBatchExecuteResult,
+  MasterReportBatchFollowupResult,
   MasterReportExecuting,
   MasterReportExecutionBudget,
   MasterReportItem,
@@ -29,6 +30,10 @@ export interface MasterReportBatchExecuteOutcome extends MasterReportExecuteResu
   result: MasterReportBatchExecuteResult | null
 }
 
+export interface MasterReportBatchFollowupOutcome extends MasterReportExecuteResult {
+  result: MasterReportBatchFollowupResult | null
+}
+
 export interface MasterReportsState {
   items: MasterReportItem[]
   total: number
@@ -41,12 +46,14 @@ export interface MasterReportsState {
   executingId: string | null
   followupId: string | null
   batchExecuting: boolean
+  batchFollowupExecuting: boolean
   errorText: string
   refresh: () => void
   markAllRead: () => Promise<boolean>
   executeReport: (reportId: string) => Promise<MasterReportExecuteResult>
   executeReports: (reportIds: string[]) => Promise<MasterReportBatchExecuteOutcome>
   requestFollowup: (reportId: string) => Promise<MasterReportExecuteResult>
+  requestFollowups: (reportIds: string[]) => Promise<MasterReportBatchFollowupOutcome>
 }
 
 export interface UseMasterReportsOptions {
@@ -73,6 +80,7 @@ export function useMasterReports({
   const [executingId, setExecutingId] = useState<string | null>(null)
   const [followupId, setFollowupId] = useState<string | null>(null)
   const [batchExecuting, setBatchExecuting] = useState(false)
+  const [batchFollowupExecuting, setBatchFollowupExecuting] = useState(false)
   const [errorText, setErrorText] = useState('')
   const aliveRef = useRef(true)
   const enabledRef = useRef(enabled)
@@ -253,6 +261,53 @@ export function useMasterReports({
     [batchExecuting, load],
   )
 
+  const requestFollowups = useCallback(
+    async (reportIds: string[]): Promise<MasterReportBatchFollowupOutcome> => {
+      const req = requestRef.current
+      if (!req || batchFollowupExecuting) {
+        return { ok: false, message: '总管手头还有一批在支招，稍等一下', result: null }
+      }
+      const ids = Array.from(new Set(reportIds.map((id) => id.trim()).filter(Boolean)))
+      if (ids.length === 0) {
+        return { ok: false, message: '没有需要请总管支招的值班汇报', result: null }
+      }
+      setBatchFollowupExecuting(true)
+      try {
+        const res = await req<MasterReportBatchFollowupResult>(
+          '/api/master/chat/reports/followup-batch',
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ report_ids: ids }),
+          },
+        )
+        if (!res.success || !res.data) {
+          return {
+            ok: false,
+            message: res.message || '没请到总管支招，稍后再试一次',
+            result: null,
+          }
+        }
+        await load()
+        return {
+          ok: true,
+          message: reportBatchFollowupSummary(res.data),
+          result: res.data,
+        }
+      } catch (err) {
+        return {
+          ok: false,
+          message:
+            err instanceof Error && err.message ? err.message : '没请到总管支招，稍后再试一次',
+          result: null,
+        }
+      } finally {
+        if (aliveRef.current) setBatchFollowupExecuting(false)
+      }
+    },
+    [batchFollowupExecuting, load],
+  )
+
   const requestFollowup = useCallback(
     async (reportId: string): Promise<MasterReportExecuteResult> => {
       const req = requestRef.current
@@ -303,12 +358,14 @@ export function useMasterReports({
     executingId,
     followupId,
     batchExecuting,
+    batchFollowupExecuting,
     errorText,
     refresh,
     markAllRead,
     executeReport,
     executeReports,
     requestFollowup,
+    requestFollowups,
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

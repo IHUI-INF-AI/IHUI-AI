@@ -12,6 +12,7 @@ import type { ReactNode } from 'react'
 import type { MasterPulseCounts } from '@ihui/shared'
 import type {
   MasterReportBatchExecuteResult,
+  MasterReportBatchFollowupResult,
   MasterReportExecuting,
   MasterReportExecutionBudget,
   MasterReportItem,
@@ -406,6 +407,7 @@ export interface SharedMasterScreenProps {
     executingId?: string | null
     followupId?: string | null
     batchExecuting?: boolean
+    batchFollowupExecuting?: boolean
     errorText?: string
     onRefresh?: () => void
     onMarkAllRead: () => Promise<boolean>
@@ -416,6 +418,11 @@ export interface SharedMasterScreenProps {
       result: MasterReportBatchExecuteResult | null
     }>
     onRequestFollowup?: (reportId: string) => Promise<{ ok: boolean; message: string }>
+    onRequestFollowups?: (reportIds: string[]) => Promise<{
+      ok: boolean
+      message: string
+      result: MasterReportBatchFollowupResult | null
+    }>
   }
   reportsLabel?: string
 }

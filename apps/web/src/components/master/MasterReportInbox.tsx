@@ -21,6 +21,7 @@ import { Button, TapTarget } from '@ihui/ui-react'
 import {
   REPORT_BATCH_EXECUTION_LIMIT,
   REPORT_FILTERS,
+  REPORT_FOLLOWUP_BATCH_LIMIT,
   REPORT_INBOX_TITLE,
   buildReportDigest,
   canRequestReportFollowup,
@@ -31,6 +32,8 @@ import {
   isExecutableReport,
   latestFailedExecutionByReportIds,
   pendingExecutableReports,
+  pendingFollowupReports,
+  reportBatchFollowupSummary,
   reportBatchResultSummary,
   reportBatchSkipReasonLabel,
   reportExecutionAttempts,
@@ -38,8 +41,10 @@ import {
   reportKindLabel,
   reportStatusLabel,
   showsReportDetail,
+  suggestedReportIds,
   successfullyExecutedReportIds,
   type MasterReportBatchExecuteResult,
+  type MasterReportBatchFollowupResult,
   type MasterReportExecuting,
   type MasterReportExecutionAttempt,
   type MasterReportItem,
@@ -64,11 +69,17 @@ function reportDotClass(ok: boolean): string {
   return ok ? 'bg-master-green' : 'bg-master-red'
 }
 
+interface BatchReceiptState {
+  summary: string
+  items: { reportId: string; title: string; queued: boolean; reason?: string }[]
+}
+
 function ReportItemRow({
   item,
   executing = false,
   executed = false,
   requesting = false,
+  suggested = false,
   liveExecuting = null,
   failedExecution = null,
   attempts = [],
@@ -79,6 +90,7 @@ function ReportItemRow({
   executing?: boolean
   executed?: boolean
   requesting?: boolean
+  suggested?: boolean
   liveExecuting?: MasterReportExecuting | null
   failedExecution?: MasterReportItem | null
   attempts?: MasterReportExecutionAttempt[]
@@ -171,12 +183,14 @@ function ReportItemRow({
             variant="bare"
             type="button"
             size="2xs"
-            disabled={requesting}
-            onClick={() => onRequestFollowup(item)}
+            disabled={requesting || suggested}
+            onClick={() => {
+              if (!suggested) onRequestFollowup(item)
+            }}
             className="mt-1.5 gap-1 border border-stroke-default px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
           >
             {requesting ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> : null}
-            {requesting ? '总管正在支招…' : '请总管支招'}
+            {requesting ? '总管正在支招…' : suggested ? '总管已支招' : '请总管支招'}
           </Button>
         ) : null}
       </div>
@@ -197,10 +211,9 @@ export function MasterReportInbox({
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
   const [filter, setFilter] = useState<ReportFilter>('all')
   const [batchExecuting, setBatchExecuting] = useState(false)
-  const [batchReceipt, setBatchReceipt] = useState<{
-    summary: string
-    items: { reportId: string; title: string; queued: boolean; reason?: string }[]
-  } | null>(null)
+  const [batchFollowupExecuting, setBatchFollowupExecuting] = useState(false)
+  const [batchReceipt, setBatchReceipt] = useState<BatchReceiptState | null>(null)
+  const [followupReceipt, setFollowupReceipt] = useState<BatchReceiptState | null>(null)
 
   const reportsQuery = useQuery({
     queryKey: ['master-reports'],
@@ -251,9 +264,17 @@ export function MasterReportInbox({
     )
     return pendingExecutableReports(items, new Set(executingByReport.keys())).slice(0, limit)
   }, [items, executingByReport, execution?.remaining])
+  const suggestedIds = useMemo(() => suggestedReportIds(items), [items])
+  const batchFollowupTargets = useMemo(
+    () => pendingFollowupReports(items).slice(0, REPORT_FOLLOWUP_BATCH_LIMIT),
+    [items],
+  )
 
   useEffect(() => {
-    if (!open) setBatchReceipt(null)
+    if (!open) {
+      setBatchReceipt(null)
+      setFollowupReceipt(null)
+    }
   }, [open])
 
   const markAllRead = async () => {
@@ -343,6 +364,46 @@ export function MasterReportInbox({
       })
     } finally {
       setBatchExecuting(false)
+    }
+  }
+
+  const executeBatchFollowup = async () => {
+    if (batchFollowupExecuting || requestingId || batchFollowupTargets.length === 0) return
+    setBatchFollowupExecuting(true)
+    setFollowupReceipt(null)
+    const titles = new Map(batchFollowupTargets.map((item) => [item.id, item.title]))
+    try {
+      const result = await masterApi<MasterReportBatchFollowupResult>(
+        '/api/master/chat/reports/followup-batch',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ report_ids: batchFollowupTargets.map((item) => item.id) }),
+        },
+      )
+      const summary = reportBatchFollowupSummary(result)
+      setFollowupReceipt({
+        summary,
+        items: (result.results ?? []).map((entry) => ({
+          reportId: entry.reportId,
+          title: titles.get(entry.reportId) ?? entry.reportId,
+          queued: entry.queued,
+          reason: entry.reason,
+        })),
+      })
+      if (result.queued > 0) {
+        toast.success('已请总管批量支招', { description: summary })
+      } else {
+        toast.info('这次没有新请总管支招', { description: summary })
+      }
+      await queryClient.invalidateQueries({ queryKey: ['master-reports'] })
+      await reportsQuery.refetch()
+    } catch (err) {
+      toast.error('没请到总管支招', {
+        description: describeMasterError(err, '稍后再试一次'),
+      })
+    } finally {
+      setBatchFollowupExecuting(false)
     }
   }
 
@@ -503,20 +564,43 @@ export function MasterReportInbox({
                     </TapTarget>
                   )
                 })}
-                {batchTargets.length > 0 ? (
-                  <Button
-                    variant="bare"
-                    type="button"
-                    size="2xs"
-                    disabled={batchExecuting}
-                    onClick={() => void executeBatch()}
-                    className="ml-auto gap-1 border border-stroke-default px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
-                  >
-                    {batchExecuting ? (
-                      <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+                {batchTargets.length > 0 || batchFollowupTargets.length > 0 ? (
+                  <div className="ml-auto flex flex-wrap items-center justify-end gap-1">
+                    {batchTargets.length > 0 ? (
+                      <Button
+                        variant="bare"
+                        type="button"
+                        size="2xs"
+                        disabled={batchExecuting}
+                        onClick={() => void executeBatch()}
+                        className="gap-1 border border-stroke-default px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
+                      >
+                        {batchExecuting ? (
+                          <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+                        ) : null}
+                        {batchExecuting
+                          ? '正在批量交给总管…'
+                          : `批量交给总管 ${batchTargets.length}`}
+                      </Button>
                     ) : null}
-                    {batchExecuting ? '正在批量交给总管…' : `批量交给总管 ${batchTargets.length}`}
-                  </Button>
+                    {batchFollowupTargets.length > 0 ? (
+                      <Button
+                        variant="bare"
+                        type="button"
+                        size="2xs"
+                        disabled={batchFollowupExecuting || requestingId !== null}
+                        onClick={() => void executeBatchFollowup()}
+                        className="gap-1 border border-stroke-default px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
+                      >
+                        {batchFollowupExecuting ? (
+                          <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+                        ) : null}
+                        {batchFollowupExecuting
+                          ? '正在批量支招…'
+                          : `批量支招 ${batchFollowupTargets.length}`}
+                      </Button>
+                    ) : null}
+                  </div>
                 ) : null}
               </div>
 
@@ -537,6 +621,45 @@ export function MasterReportInbox({
                   </div>
                   <ul className="mt-1 max-h-28 space-y-0.5 overflow-y-auto">
                     {batchReceipt.items.map((line, index) => (
+                      <li
+                        key={`${line.reportId}-${index}`}
+                        className="flex items-start gap-1 leading-5"
+                      >
+                        <span
+                          className={`shrink-0 ${
+                            line.queued ? 'text-master-green' : 'text-master-red'
+                          }`}
+                        >
+                          {line.queued ? '已排队' : '跳过'}
+                        </span>
+                        <span className="min-w-0 flex-1 break-words text-master-ink-subtle">
+                          {line.queued
+                            ? line.title
+                            : `${line.title}：${reportBatchSkipReasonLabel(line.reason)}`}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+
+              {followupReceipt ? (
+                <div className="mx-1 mb-1.5 rounded-md border border-stroke-default bg-master-soft px-2 py-1.5 text-size-caption">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="min-w-0 flex-1 break-words font-medium leading-5 text-master-ink">
+                      {`支招回执 · ${followupReceipt.summary}`}
+                    </span>
+                    <TapTarget
+                      type="button"
+                      onClick={() => setFollowupReceipt(null)}
+                      aria-label="收起支招回执"
+                      className="shrink-0 rounded-md px-1 text-master-ink-faint transition-colors hover:text-master-ink"
+                    >
+                      收起
+                    </TapTarget>
+                  </div>
+                  <ul className="mt-1 max-h-28 space-y-0.5 overflow-y-auto">
+                    {followupReceipt.items.map((line, index) => (
                       <li
                         key={`${line.reportId}-${index}`}
                         className="flex items-start gap-1 leading-5"
@@ -622,6 +745,7 @@ export function MasterReportInbox({
                                 failedExecution={failedExecutions.get(item.id) ?? null}
                                 attempts={reportExecutionAttempts(item.id, items)}
                                 requesting={requestingId === item.id}
+                                suggested={suggestedIds.has(item.id)}
                                 onExecute={executeReport}
                                 onRequestFollowup={requestFollowup}
                               />

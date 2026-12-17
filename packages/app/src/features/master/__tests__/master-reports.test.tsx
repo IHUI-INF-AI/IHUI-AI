@@ -615,5 +615,137 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
     fireEvent.click(screen.getByRole('button', { name: '收起批量回执' }))
     expect(screen.queryByText(/批量回执/)).toBeNull()
   })
+
+  it('可把没跑成的值班汇报批量请总管支招，并显示逐条回执', async () => {
+    const now = new Date().toISOString()
+    const onRequestFollowups = vi.fn(async () => ({
+      ok: true,
+      message: '已请总管为 1 条汇报支招，跳过 1 条；想好后会生成新的「总管跟进」建议。',
+      result: {
+        results: [
+          { reportId: 'd1', queued: true },
+          { reportId: 'd2', queued: false, reason: 'already_running' },
+        ],
+        queued: 1,
+        skipped: 1,
+      },
+    }))
+    render(
+      <MasterReportsSheet
+        open
+        onClose={() => {}}
+        styles={styles}
+        tk={tk}
+        items={[
+          {
+            id: 'd1',
+            title: '每日早报',
+            kind: 'schedule',
+            ok: false,
+            status: 'failed',
+            summary: '接口 500',
+            detail: '接口 500',
+            created_at: now,
+          },
+          {
+            id: 'd2',
+            title: '夜间巡检',
+            kind: 'schedule',
+            ok: false,
+            status: 'failed',
+            summary: '巡检超时',
+            detail: '巡检超时',
+            created_at: now,
+          },
+          {
+            id: 'd3',
+            title: '周报任务',
+            kind: 'schedule',
+            ok: false,
+            status: 'failed',
+            summary: '写入失败',
+            detail: '写入失败',
+            created_at: now,
+          },
+          {
+            id: 'follow-d3',
+            title: '总管跟进 · 周报任务',
+            kind: 'master_auto_followup',
+            ok: true,
+            status: 'success',
+            summary: '建议先重试写入',
+            detail: '',
+            created_at: now,
+            followup_of: 'd3',
+          },
+          {
+            id: 'ok-1',
+            title: '官网值守',
+            kind: 'always_on',
+            ok: true,
+            status: 'success',
+            summary: '巡检正常',
+            detail: '',
+            created_at: now,
+          },
+        ]}
+        unread={0}
+        onRequestFollowups={onRequestFollowups}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: '批量支招 2 条' }))
+    await waitFor(() => expect(onRequestFollowups).toHaveBeenCalledWith(['d1', 'd2']))
+    await screen.findByText(
+      '支招回执 · 已请总管为 1 条汇报支招，跳过 1 条；想好后会生成新的「总管跟进」建议。',
+    )
+    expect(screen.getByText('已排队')).toBeTruthy()
+    expect(screen.getByText('夜间巡检：总管正在处理这一条')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: '收起支招回执' }))
+    expect(screen.queryByText(/支招回执/)).toBeNull()
+  })
+
+  it('已被总管支过招的汇报显示「总管已支招」且不重复列入批量支招', async () => {
+    const now = new Date().toISOString()
+    const onRequestFollowup = vi.fn(async () => ({ ok: true, message: '不该被调用' }))
+    render(
+      <MasterReportsSheet
+        open
+        onClose={() => {}}
+        styles={styles}
+        tk={tk}
+        items={[
+          {
+            id: 'd3',
+            title: '周报任务',
+            kind: 'schedule',
+            ok: false,
+            status: 'failed',
+            summary: '写入失败',
+            detail: '写入失败',
+            created_at: now,
+          },
+          {
+            id: 'follow-d3',
+            title: '总管跟进 · 周报任务',
+            kind: 'master_auto_followup',
+            ok: true,
+            status: 'success',
+            summary: '建议先重试写入',
+            detail: '',
+            created_at: now,
+            followup_of: 'd3',
+          },
+        ]}
+        unread={0}
+        onRequestFollowup={onRequestFollowup}
+      />,
+    )
+    expect(screen.queryByRole('button', { name: /批量支招/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '周报任务' }))
+    const suggestedButton = await screen.findByRole('button', { name: '总管已支招：周报任务' })
+    fireEvent.click(suggestedButton)
+    expect(onRequestFollowup).not.toHaveBeenCalled()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

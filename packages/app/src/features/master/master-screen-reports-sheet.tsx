@@ -15,6 +15,7 @@ import { CheckCheck, ChevronDown, ChevronRight, Inbox, RefreshCw, X } from 'luci
 import {
   REPORT_BATCH_EXECUTION_LIMIT,
   REPORT_FILTERS,
+  REPORT_FOLLOWUP_BATCH_LIMIT,
   REPORT_INBOX_TITLE,
   buildReportDigest,
   canRequestReportFollowup,
@@ -25,12 +26,14 @@ import {
   isExecutableReport,
   latestFailedExecutionByReportIds,
   pendingExecutableReports,
+  pendingFollowupReports,
   reportBatchSkipReasonLabel,
   reportExecutionAttempts,
   reportFilterCounts,
   reportKindLabel,
   reportStatusLabel,
   showsReportDetail,
+  suggestedReportIds,
   successfullyExecutedReportIds,
   type MasterReportExecuting,
   type MasterReportExecutionAttempt,
@@ -42,10 +45,18 @@ import { FONT_WEIGHTS, ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 import { Button, OptionChip, Tappable } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import type { createMasterStyles } from './master-styles'
-import type { MasterReportBatchExecuteOutcome } from './use-master-reports'
+import type {
+  MasterReportBatchExecuteOutcome,
+  MasterReportBatchFollowupOutcome,
+} from './use-master-reports'
 import { formatRunTime } from './master-org-meta'
 
 const EXPANDED_LIMIT = 6
+
+interface BatchReceiptState {
+  summary: string
+  items: { reportId: string; title: string; queued: boolean; reason?: string }[]
+}
 
 export function MasterReportsSheet({
   open,
@@ -62,12 +73,14 @@ export function MasterReportsSheet({
   executingId = null,
   followupId = null,
   batchExecuting = false,
+  batchFollowupExecuting = false,
   errorText = '',
   onRefresh,
   onMarkAllRead,
   onExecute,
   onExecuteBatch,
   onRequestFollowup,
+  onRequestFollowups,
   onOpenHistory,
   titleLabel = REPORT_INBOX_TITLE,
 }: {
@@ -85,22 +98,22 @@ export function MasterReportsSheet({
   executingId?: string | null
   followupId?: string | null
   batchExecuting?: boolean
+  batchFollowupExecuting?: boolean
   errorText?: string
   onRefresh?: () => void
   onMarkAllRead?: () => Promise<boolean>
   onExecute?: (reportId: string) => Promise<{ ok: boolean; message: string }>
   onExecuteBatch?: (reportIds: string[]) => Promise<MasterReportBatchExecuteOutcome>
   onRequestFollowup?: (reportId: string) => Promise<{ ok: boolean; message: string }>
+  onRequestFollowups?: (reportIds: string[]) => Promise<MasterReportBatchFollowupOutcome>
   onOpenHistory?: () => void
   titleLabel?: string
 }) {
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
   const [filter, setFilter] = useState<ReportFilter>('all')
   const [executeNotice, setExecuteNotice] = useState<{ ok: boolean; text: string } | null>(null)
-  const [batchReceipt, setBatchReceipt] = useState<{
-    summary: string
-    items: { reportId: string; title: string; queued: boolean; reason?: string }[]
-  } | null>(null)
+  const [batchReceipt, setBatchReceipt] = useState<BatchReceiptState | null>(null)
+  const [followupReceipt, setFollowupReceipt] = useState<BatchReceiptState | null>(null)
   const fullDigest = useMemo(() => buildReportDigest(items, new Date()), [items])
   const filteredItems = useMemo(() => filterReportItems(items, filter), [items, filter])
   const digest = useMemo(() => buildReportDigest(filteredItems, new Date()), [filteredItems])
@@ -119,8 +132,16 @@ export function MasterReportsSheet({
     () => pendingExecutableReports(items, new Set(executingByReport.keys())).slice(0, batchLimit),
     [items, executingByReport, batchLimit],
   )
+  const suggestedIds = useMemo(() => suggestedReportIds(items), [items])
+  const batchFollowupTargets = useMemo(
+    () => pendingFollowupReports(items).slice(0, REPORT_FOLLOWUP_BATCH_LIMIT),
+    [items],
+  )
   useEffect(() => {
-    if (!open) setBatchReceipt(null)
+    if (!open) {
+      setBatchReceipt(null)
+      setFollowupReceipt(null)
+    }
   }, [open])
   if (!open) return null
 
@@ -151,8 +172,42 @@ export function MasterReportsSheet({
     }
   }
 
+  const handleFollowupBatch = async () => {
+    if (
+      !onRequestFollowups ||
+      batchFollowupExecuting ||
+      followupId !== null ||
+      batchFollowupTargets.length === 0
+    ) {
+      return
+    }
+    setExecuteNotice(null)
+    setFollowupReceipt(null)
+    const titles = new Map(batchFollowupTargets.map((item) => [item.id, item.title]))
+    const outcome = await onRequestFollowups(batchFollowupTargets.map((item) => item.id))
+    setExecuteNotice({ ok: outcome.ok, text: outcome.message })
+    if (outcome.result) {
+      setFollowupReceipt({
+        summary: outcome.message,
+        items: (outcome.result.results ?? []).map((entry) => ({
+          reportId: entry.reportId,
+          title: titles.get(entry.reportId) ?? entry.reportId,
+          queued: entry.queued,
+          reason: entry.reason,
+        })),
+      })
+    }
+  }
+
   const handleRequestFollowup = async (item: MasterReportItem) => {
-    if (!onRequestFollowup || followupId || !canRequestReportFollowup(item)) return
+    if (
+      !onRequestFollowup ||
+      followupId ||
+      suggestedIds.has(item.id) ||
+      !canRequestReportFollowup(item)
+    ) {
+      return
+    }
     setExecuteNotice(null)
     const result = await onRequestFollowup(item.id)
     setExecuteNotice({ ok: result.ok, text: result.message })
@@ -294,6 +349,25 @@ export function MasterReportsSheet({
                   {batchExecuting ? '正在批量交给总管…' : `批量交给总管 ${batchTargets.length}`}
                 </Button>
               ) : null}
+              {batchFollowupTargets.length > 0 ? (
+                <Button
+                  variant="outline"
+                  size="mini"
+                  style={
+                    batchFollowupExecuting || followupId !== null
+                      ? styles.reportActionDisabled
+                      : undefined
+                  }
+                  onPress={() => void handleFollowupBatch()}
+                  disabled={batchFollowupExecuting || followupId !== null || !onRequestFollowups}
+                  accessibilityRole="button"
+                  accessibilityLabel={`批量支招 ${batchFollowupTargets.length} 条`}
+                >
+                  {batchFollowupExecuting
+                    ? '正在批量支招…'
+                    : `批量支招 ${batchFollowupTargets.length}`}
+                </Button>
+              ) : null}
             </View>
 
             {batchReceipt ? (
@@ -313,6 +387,40 @@ export function MasterReportsSheet({
                 </View>
                 <ScrollView style={styles.reportBatchReceiptScroll}>
                   {batchReceipt.items.map((line, index) => (
+                    <Text key={`${line.reportId}-${index}`} style={styles.reportBatchNoticeLine}>
+                      <Text
+                        style={
+                          line.queued ? styles.reportItemStatusOk : styles.reportItemStatusFail
+                        }
+                      >
+                        {line.queued ? '已排队' : '跳过'}
+                      </Text>
+                      {line.queued
+                        ? ` ${line.title}`
+                        : ` ${line.title}：${reportBatchSkipReasonLabel(line.reason)}`}
+                    </Text>
+                  ))}
+                </ScrollView>
+              </View>
+            ) : null}
+
+            {followupReceipt ? (
+              <View style={styles.reportBatchNotice}>
+                <View style={styles.reportBatchNoticeHead}>
+                  <Text style={styles.reportBatchNoticeTitle}>
+                    {`支招回执 · ${followupReceipt.summary}`}
+                  </Text>
+                  <Tappable
+                    style={styles.reportBatchNoticeClose}
+                    onPress={() => setFollowupReceipt(null)}
+                    accessibilityRole="button"
+                    accessibilityLabel="收起支招回执"
+                  >
+                    <Text style={styles.reportBatchNoticeCloseText}>收起</Text>
+                  </Tappable>
+                </View>
+                <ScrollView style={styles.reportBatchReceiptScroll}>
+                  {followupReceipt.items.map((line, index) => (
                     <Text key={`${line.reportId}-${index}`} style={styles.reportBatchNoticeLine}>
                       <Text
                         style={
@@ -486,14 +594,24 @@ export function MasterReportsSheet({
                                     variant="outline"
                                     size="mini"
                                     style={
-                                      followupId !== null ? styles.reportActionDisabled : undefined
+                                      followupId !== null || suggestedIds.has(item.id)
+                                        ? styles.reportActionDisabled
+                                        : undefined
                                     }
                                     onPress={() => void handleRequestFollowup(item)}
-                                    disabled={followupId !== null}
+                                    disabled={followupId !== null || suggestedIds.has(item.id)}
                                     accessibilityRole="button"
-                                    accessibilityLabel={`请总管支招：${item.title}`}
+                                    accessibilityLabel={
+                                      suggestedIds.has(item.id)
+                                        ? `总管已支招：${item.title}`
+                                        : `请总管支招：${item.title}`
+                                    }
                                   >
-                                    {followupId === item.id ? '总管正在支招…' : '请总管支招'}
+                                    {followupId === item.id
+                                      ? '总管正在支招…'
+                                      : suggestedIds.has(item.id)
+                                        ? '总管已支招'
+                                        : '请总管支招'}
                                   </Button>
                                 ) : null}
                               </View>
