@@ -16,7 +16,7 @@
  */
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import type { LucideIcon } from 'lucide-react'
 import {
@@ -62,6 +62,12 @@ interface ApiBody<T> {
 
 const DEFAULT_MASTER_NAME = '总管'
 
+/** 快捷入口条横滑时是否需要显示左右渐隐，提示还有被藏住的入口。 */
+function nextQuickNavEdges(el: HTMLElement): { left: boolean; right: boolean } {
+  const max = el.scrollWidth - el.clientWidth
+  return { left: el.scrollLeft > 1, right: max > 1 && el.scrollLeft < max - 1 }
+}
+
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, {
     ...init,
@@ -93,6 +99,43 @@ export function MasterAssistantPanel() {
   // 2026-12-18：体检红灯直接进快捷入口的角标；读不到不画 0（与动态栏同一份读数）。
   const health = useMasterHealth()
   const sickCount = health.unavailable ? null : health.counts.critical
+  const quickNavRef = useRef<HTMLDivElement | null>(null)
+  const [quickNavEdges, setQuickNavEdges] = useState({ left: false, right: false })
+  const syncQuickNavEdges = useCallback(() => {
+    const el = quickNavRef.current
+    if (!el) return
+    const next = nextQuickNavEdges(el)
+    setQuickNavEdges((prev) => (prev.left === next.left && prev.right === next.right ? prev : next))
+  }, [])
+
+  // 快捷入口超出面板宽度时：滚轮竖滑直接变成横滑，左右边缘渐隐提示还有内容可滑；
+  // 触控板横滑与滚动条滚动仍走原逻辑。
+  useEffect(() => {
+    const el = quickNavRef.current
+    if (!el) return
+    syncQuickNavEdges()
+    const onWheel = (event: WheelEvent) => {
+      if (el.scrollWidth <= el.clientWidth + 1) return
+      if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return
+      event.preventDefault()
+      el.scrollLeft += event.deltaY
+    }
+    el.addEventListener('scroll', syncQuickNavEdges, { passive: true })
+    el.addEventListener('wheel', onWheel, { passive: false })
+    let observer: ResizeObserver | undefined
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(syncQuickNavEdges)
+      observer.observe(el)
+    }
+    return () => {
+      el.removeEventListener('scroll', syncQuickNavEdges)
+      el.removeEventListener('wheel', onWheel)
+      observer?.disconnect()
+    }
+  }, [syncQuickNavEdges])
+  useEffect(() => {
+    syncQuickNavEdges()
+  })
 
   useEffect(() => {
     let alive = true
@@ -288,43 +331,63 @@ export function MasterAssistantPanel() {
       />
       <MasterPersonaSettings value={persona} onSave={savePersona} />
 
-      <div className="flex shrink-0 items-center gap-0.5 overflow-x-auto px-4 pb-1 pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {persona.modelTier && persona.modelTier !== 'auto' && (
-          <span
-            data-testid="master-tier-badge"
-            className="mr-1 inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-size-caption text-master-gold"
-          >
-            <Gauge className="h-3.5 w-3.5" />
-            {modelTierLabel(persona.modelTier)}
-          </span>
-        )}
-        {/* 这排入口从「带描边底色的胶囊 + flex-wrap」收成一条横滑工具条（2026-12-15）：
-            原先是带描边胶囊，在 380px 的右栏里会折成三行、占掉约 100px，把真正要看的对话挤到很矮。
-            它们是「跳去别处」的次级导航，不是主操作，用 hover 底 + 单行横滑就够；
-            屏再窄也不折行。2026-12-17 起：有角标的入口（待你确认 / 我的任务）顶到最前，
-            不再被滑到屏幕外面。 */}
-        {panelLinks.map((link) => {
-          const Icon = link.icon
-          return (
-            <Link
-              key={link.key}
-              href={link.href}
-              data-testid={link.testId}
-              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink"
+      <div className="relative shrink-0">
+        <div
+          ref={quickNavRef}
+          data-testid="master-quick-links"
+          className="flex items-center gap-0.5 overflow-x-auto px-4 pb-1 pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {persona.modelTier && persona.modelTier !== 'auto' && (
+            <span
+              data-testid="master-tier-badge"
+              className="mr-1 inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-size-caption text-master-gold"
             >
-              <Icon className="h-3.5 w-3.5" />
-              {link.label}
-              {link.badge !== null && link.badge > 0 && (
-                <span
-                  data-testid={link.badgeTestId}
-                  className={`inline-flex h-4 min-w-4 items-center justify-center rounded-md px-1 text-size-badge tabular-nums ${link.badgeClassName ?? ''}`}
-                >
-                  {link.badge}
-                </span>
-              )}
-            </Link>
-          )
-        })}
+              <Gauge className="h-3.5 w-3.5" />
+              {modelTierLabel(persona.modelTier)}
+            </span>
+          )}
+          {/* 这排入口从「带描边底色的胶囊 + flex-wrap」收成一条横滑工具条（2026-12-15）：
+              原先是带描边胶囊，在 380px 的右栏里会折成三行、占掉约 100px，把真正要看的对话挤到很矮。
+              它们是「跳去别处」的次级导航，不是主操作，用 hover 底 + 单行横滑就够；
+              屏再窄也不折行。2026-12-17 起：有角标的入口（待你确认 / 我的任务）顶到最前，
+              不再被滑到屏幕外面；2026-12-18 补边缘渐隐 + 滚轮横滑，藏在右侧的入口一眼可知。 */}
+          {panelLinks.map((link) => {
+            const Icon = link.icon
+            return (
+              <Link
+                key={link.key}
+                href={link.href}
+                data-testid={link.testId}
+                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink"
+              >
+                <Icon className="h-3.5 w-3.5" />
+                {link.label}
+                {link.badge !== null && link.badge > 0 && (
+                  <span
+                    data-testid={link.badgeTestId}
+                    className={`inline-flex h-4 min-w-4 items-center justify-center rounded-md px-1 text-size-badge tabular-nums ${link.badgeClassName ?? ''}`}
+                  >
+                    {link.badge}
+                  </span>
+                )}
+              </Link>
+            )
+          })}
+        </div>
+        {quickNavEdges.right ? (
+          <div
+            aria-hidden
+            data-testid="master-quick-links-fade-right"
+            className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-master-surface to-transparent"
+          />
+        ) : null}
+        {quickNavEdges.left ? (
+          <div
+            aria-hidden
+            data-testid="master-quick-links-fade-left"
+            className="pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-master-surface to-transparent"
+          />
+        ) : null}
       </div>
 
       <div className="min-h-0 flex-1">
