@@ -122,6 +122,14 @@ describe('resolveTenantIdentifier — 子域名解析', () => {
   it('api-direct.aizhs.top:443 → null（带端口同样放行）', () => {
     expect(resolveTenantIdentifier(mockReq({ host: 'api-direct.aizhs.top:443' }))).toBeNull()
   })
+
+  it('fast.aizhs.top:8443 → null（Web 公网直连边缘入口，不能被当成租户 fast）', () => {
+    expect(resolveTenantIdentifier(mockReq({ host: 'fast.aizhs.top:8443' }))).toBeNull()
+  })
+
+  it('direct.aizhs.top → null（RN Web 前门直连入口，不能被当成租户 direct）', () => {
+    expect(resolveTenantIdentifier(mockReq({ host: 'direct.aizhs.top' }))).toBeNull()
+  })
 })
 
 describe('resolveTenantIdentifier — header 优先级覆盖 host', () => {

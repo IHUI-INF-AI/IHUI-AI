@@ -40,7 +40,9 @@ export function resolveTenantIdentifier(request: FastifyRequest): string | null 
   // bsm.aizhs.top = web 备用入口; ai.aizhs.top = AI 服务(云端直指 8803,本地经 8802 时也需放行);
   // api-direct.aizhs.top = RN 端 IPv6 直连入口(2026-12-17 立),漏登记会让它被误当租户 slug
   // "api-direct" → lookupTenant 查无此租户 → 所有非免租户端点 404「租户不存在」。
-  const RESERVED_SUBDOMAINS = ['www', 'api', 'admin', 'file', 'bsm', 'ai', 'api-direct']
+  // fast.aizhs.top(8443) = Web 公网直连边缘; direct.aizhs.top = RN 端 Web 前门直连入口。
+  // 平台自有直连入口一律放行,避免被当作租户 slug 返回 404「租户不存在」。
+  const RESERVED_SUBDOMAINS = ['www', 'api', 'admin', 'file', 'bsm', 'ai', 'fast', 'direct', 'api-direct']
   if (parts.length >= 3 && firstPart && !RESERVED_SUBDOMAINS.includes(firstPart)) {
     return firstPart
   }
