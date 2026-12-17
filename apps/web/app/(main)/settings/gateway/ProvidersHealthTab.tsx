@@ -342,8 +342,8 @@ export function ProvidersHealthTab() {
         <AiAlert
           ctx={{ channel: 'list', errorCode: 'page.settings.gateway.error' }}
           variant="danger"
-          title="Error"
-          description={error instanceof Error ? error.message : 'Failed to load'}
+          title="加载失败"
+          description={error instanceof Error ? error.message : '请稍后重试'}
         />
       )}
 

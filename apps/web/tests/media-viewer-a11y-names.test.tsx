@@ -50,12 +50,22 @@ vi.mock('next/image', () => ({
     React.createElement('img', { alt: alt ?? '', src: typeof src === 'string' ? src : '' }),
 }))
 
-// ─── @ihui/ui-react mock:全屏遮罩里的 CloseButton ──
-vi.mock('@ihui/ui-react', () => ({
-  CloseButton: ({ ariaLabel }: { ariaLabel?: string }) => (
-    <button aria-label={ariaLabel ?? 'Close'} type="button" />
-  ),
-}))
+// ─── @ihui/ui-react mock:全屏遮罩里的 CloseButton 与播放/缩放按钮 ──
+vi.mock('@ihui/ui-react', () => {
+  const FakeButton = ({
+    children,
+    ...props
+  }: { children?: React.ReactNode } & Record<string, unknown>) => (
+    <button {...props} type="button">
+      {children}
+    </button>
+  )
+  return {
+    CloseButton: FakeButton,
+    Button: FakeButton,
+    TapTarget: FakeButton,
+  }
+})
 
 import { ImageViewer } from '../src/components/media/ImageViewer'
 import { VideoPlayer } from '../src/components/media/VideoPlayer'

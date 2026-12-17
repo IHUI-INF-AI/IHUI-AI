@@ -72,7 +72,7 @@ export function WechatHubSection() {
           </div>
           <p className="text-label text-muted-foreground">{t('wechatHubHint')}</p>
         </div>
-        <Button variant="ghost" size="sm" onClick={() => void refresh()} aria-label="refresh">
+        <Button variant="ghost" size="sm" onClick={() => void refresh()} aria-label="刷新">
           <RefreshCw className="h-3.5 w-3.5" />
         </Button>
       </div>

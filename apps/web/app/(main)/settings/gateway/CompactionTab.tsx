@@ -151,7 +151,7 @@ export function CompactionTab() {
             <AiAlert
               ctx={{ channel: 'list', errorCode: 'page.settings.gateway.error' }}
               variant="danger"
-              title="Error"
+              title="加载失败"
               description={error}
             />
           )}

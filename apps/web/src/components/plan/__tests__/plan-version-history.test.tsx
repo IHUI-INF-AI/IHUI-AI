@@ -3,11 +3,40 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 // @vitest-environment jsdom
-// D93 英文过渡(词表释放后换中文键 planVersion*):断言与组件英文过渡串保持一致,
-// 步骤数据中文标题(步骤A/步骤B)与 lib 层 detail(变化字段)保持原样,行为断言不变。
 import * as React from 'react'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('next-intl', async () => {
+  const fs = await import('node:fs')
+  const path = await import('node:path')
+  const messages = JSON.parse(
+    fs.readFileSync(
+      path.resolve(__dirname, '../../../../../../packages/i18n/messages/web/zh-CN.json'),
+      'utf8',
+    ),
+  ) as Record<string, unknown>
+  return {
+    useTranslations: (namespace: string) => {
+      const ns = namespace
+        .split('.')
+        .reduce<unknown>((acc, key) => (acc as Record<string, unknown> | undefined)?.[key], messages)
+      return (key: string, vars?: Record<string, unknown>) => {
+        const hit = key
+          .split('.')
+          .reduce<unknown>(
+            (acc, k) => (acc as Record<string, unknown> | undefined)?.[k],
+            ns,
+          )
+        const raw = typeof hit === 'string' ? hit : key
+        return vars
+          ? raw.replace(/\{(\w+)\}/g, (_m: string, k: string) => String(vars[k] ?? ''))
+          : raw
+      }
+    },
+  }
+})
+
 import { PlanVersionSwitcher } from '../PlanVersionSwitcher'
 import { PlanVersionDiff } from '../PlanVersionDiff'
 import {
@@ -95,12 +124,12 @@ describe('D93 plan 历史版本(按轮)', () => {
   it('用例1 版本切换:下拉选第1轮后只显示该轮步骤', () => {
     render(<SwitchHarness versions={makeVersions()} />)
     expect(screen.getByText('实时步骤')).toBeTruthy()
-    const select = screen.getByLabelText('Select version') as HTMLSelectElement
+    const select = screen.getByLabelText('选择版本') as HTMLSelectElement
     fireEvent.change(select, { target: { value: '1' } })
     expect(screen.queryByText('实时步骤')).toBeNull()
     expect(screen.getByText('步骤A')).toBeTruthy()
     expect(screen.queryByText('步骤B')).toBeNull()
-    expect(screen.getByText('Viewing round 1 (read-only)')).toBeTruthy()
+    expect(screen.getByText('正在查看第 1 轮（只读）')).toBeTruthy()
   })
 
   it('用例2 跨版本 diff 入口:点击入口回调触发,对比面板渲染增删改', () => {
@@ -114,7 +143,7 @@ describe('D93 plan 历史版本(按轮)', () => {
         onOpenDiff={onOpenDiff}
       />,
     )
-    fireEvent.click(screen.getByLabelText('Open version diff'))
+    fireEvent.click(screen.getByLabelText('打开版本对比'))
     expect(onOpenDiff).toHaveBeenCalledTimes(1)
     cleanup()
 
@@ -143,8 +172,8 @@ describe('D93 plan 历史版本(按轮)', () => {
         onClose={() => {}}
       />,
     )
-    expect(screen.getByText('Added 1')).toBeTruthy()
-    expect(screen.getByText('Modified 1')).toBeTruthy()
+    expect(screen.getByText('新增 1')).toBeTruthy()
+    expect(screen.getByText('修改 1')).toBeTruthy()
     expect(screen.getByText('步骤B')).toBeTruthy()
     expect(screen.getByText('变化字段:标题、状态')).toBeTruthy()
   })
@@ -158,9 +187,9 @@ describe('D93 plan 历史版本(按轮)', () => {
         onOpenDiff={() => {}}
       />,
     )
-    expect(screen.getByText('No history yet')).toBeTruthy()
-    expect(screen.getByText('Round versions appear here after structure changes')).toBeTruthy()
-    expect((screen.getByLabelText('Open version diff') as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByText('暂无历史版本')).toBeTruthy()
+    expect(screen.getByText('计划结构发生变化后，会在每一轮保留一个版本')).toBeTruthy()
+    expect((screen.getByLabelText('打开版本对比') as HTMLButtonElement).disabled).toBe(true)
     cleanup()
 
     render(
@@ -172,7 +201,7 @@ describe('D93 plan 历史版本(按轮)', () => {
         onClose={() => {}}
       />,
     )
-    expect(screen.getByText('Select two versions to view the diff')).toBeTruthy()
+    expect(screen.getByText('请选择两个版本查看差异')).toBeTruthy()
   })
 
   it('结构未变不记版,变化才记版;相邻同签名去重;localStorage 往返', () => {
