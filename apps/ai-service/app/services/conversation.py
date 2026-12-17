@@ -1037,29 +1037,39 @@ class ConversationService:
             """主对话模型调用：显式通道错误/异常时自动切 auto 路由，一旦切过后续沿用。"""
             nonlocal active_model
             async def _call_auto() -> dict[str, Any]:
-                try:
-                    return await llm_gateway.complete(
-                        call_messages, model="auto", **call_kwargs
-                    )
-                except Exception as exc:  # noqa: BLE001 -- 兜底失败也返回 error 形状，交给统一收口
-                    return {
-                        "error": True,
-                        "error_message": f"{type(exc).__name__}: {exc}",
-                    }
+                last: dict[str, Any] = {}
+                # auto 路由也允许一次立即重试：上游通道抖动/空回包最常见，重试一次
+                # 能救回大量瞬时失败；两次都失败才交给上层按工具回执或明确报错收口。
+                for _attempt in range(2):
+                    try:
+                        last = await llm_gateway.complete(
+                            call_messages, model="auto", **call_kwargs
+                        )
+                    except Exception as exc:  # noqa: BLE001 -- 兜底失败也返回 error 形状
+                        last = {
+                            "error": True,
+                            "error_message": f"{type(exc).__name__}: {exc}",
+                        }
+                        continue
+                    if not last.get("error") and not _reply_is_empty(last):
+                        return last
+                    if not last.get("error"):
+                        last = {
+                            **last,
+                            "error": True,
+                            "error_message": "模型返回空回包",
+                        }
+                return last
 
             is_auto = not active_model or str(active_model).strip().lower() == "auto"
+            if is_auto:
+                active_model = "auto"
+                return await _call_auto()
             try:
                 result = await llm_gateway.complete(
                     call_messages, model=active_model, **call_kwargs
                 )
             except Exception as exc:
-                if is_auto:
-                    # 本来就是 auto 路由时异常不能冲出工具循环：转成标准错误回执，
-                    # 让上层用已成功的工具回执收口或按 [LLM 调用失败] 明确告知。
-                    return {
-                        "error": True,
-                        "error_message": f"{type(exc).__name__}: {exc}",
-                    }
                 logger.warning(
                     "对话主模型 %s 调用异常，自动切换 auto 路由重试: %s",
                     active_model,
