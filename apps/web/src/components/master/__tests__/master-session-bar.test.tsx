@@ -110,10 +110,13 @@ describe('MasterSessionBar 打磨（2026-12-16）', () => {
     let attempts = 0
     vi.stubGlobal(
       'fetch',
-      vi.fn(() => {
+      vi.fn((url: string) => {
+        if (!String(url).includes('/chat/sessions')) {
+          return okEnvelope({ items: [], total: 0, unread: 0, seen_at: null })
+        }
         attempts += 1
         return attempts === 1
-          ? failEnvelope('服务暂时不可用', 503)
+          ? failEnvelope('服务暂时不可用', 400)
           : okEnvelope({ total: 2, sessions: SESSIONS })
       }),
     )

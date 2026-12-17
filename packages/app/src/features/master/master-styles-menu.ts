@@ -6,6 +6,7 @@
  * 「AI 总管」共享屏样式表 · 页头「⋯」溢出菜单（2026-12-10 O76 第二十九刀），从 master-styles 原样抽出。
  */
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { badgeBox, badgeTextStyle } from '@ihui/ui-native'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 
@@ -60,5 +61,11 @@ export function createMasterMenuStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
     },
+    moreRowBadge: {
+      ...badgeBox,
+      paddingHorizontal: rnSpacing.xs,
+      backgroundColor: tk.danger.light,
+    },
+    moreRowBadgeText: { ...badgeTextStyle, color: tk.danger.deepText },
   })
 }

@@ -1,0 +1,133 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+/**
+ * 总管「值班汇报」收件箱的共享纯逻辑（2026-12-17 立）。
+ *
+ * 后端 `/master/chat/reports` 返回逐条值班回报；Web 与 RN 共用这里的
+ * 「今日汇总 + 按任务/常驻班组分组」判据，不在两端各写一套统计口径。
+ */
+
+export const REPORT_INBOX_TITLE = '值班汇报'
+
+export interface MasterReportItem {
+  id: string
+  title: string
+  /** 后端解析出的来源类型：always_on / schedule / other。 */
+  kind: string
+  ok: boolean
+  status: string
+  summary: string
+  detail: string
+  created_at: string | null
+}
+
+export interface MasterReportsPayload {
+  items: MasterReportItem[]
+  total: number
+  unread: number
+  seen_at: string | null
+}
+
+export interface ReportGroup {
+  key: string
+  title: string
+  kind: string
+  total: number
+  todayTotal: number
+  todayFailed: number
+  latestAt: string | null
+  latestOk: boolean
+  latestSummary: string
+  items: MasterReportItem[]
+}
+
+export interface ReportDigest {
+  total: number
+  todayTotal: number
+  todayOk: number
+  todayFailed: number
+  groups: ReportGroup[]
+}
+
+function timeOf(iso: string | null | undefined): number {
+  if (!iso) return Number.NEGATIVE_INFINITY
+  const value = Date.parse(iso)
+  return Number.isFinite(value) ? value : Number.NEGATIVE_INFINITY
+}
+
+function isSameLocalDay(iso: string | null | undefined, now: Date): boolean {
+  if (!iso) return false
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return false
+  return (
+    date.getFullYear() === now.getFullYear() &&
+    date.getMonth() === now.getMonth() &&
+    date.getDate() === now.getDate()
+  )
+}
+
+/** 把逐条值班回报折成「今日汇总 + 按标题分组的最近动态」。 */
+export function buildReportDigest(
+  items: readonly MasterReportItem[],
+  now: Date = new Date(),
+): ReportDigest {
+  const sorted = [...items].sort((a, b) => timeOf(b.created_at) - timeOf(a.created_at))
+  const groups = new Map<string, ReportGroup>()
+  let todayTotal = 0
+  let todayOk = 0
+  let todayFailed = 0
+
+  for (const item of sorted) {
+    const title = item.title.trim() || REPORT_INBOX_TITLE
+    const kind = item.kind || 'other'
+    const key = `${kind}:${title}`
+    const today = isSameLocalDay(item.created_at, now)
+    if (today) {
+      todayTotal += 1
+      if (item.ok) todayOk += 1
+      else todayFailed += 1
+    }
+    let group = groups.get(key)
+    if (!group) {
+      group = {
+        key,
+        title,
+        kind,
+        total: 0,
+        todayTotal: 0,
+        todayFailed: 0,
+        latestAt: item.created_at,
+        latestOk: item.ok,
+        latestSummary: item.summary,
+        items: [],
+      }
+      groups.set(key, group)
+    }
+    group.total += 1
+    if (today) {
+      group.todayTotal += 1
+      if (!item.ok) group.todayFailed += 1
+    }
+    group.items.push(item)
+  }
+
+  return {
+    total: sorted.length,
+    todayTotal,
+    todayOk,
+    todayFailed,
+    groups: [...groups.values()],
+  }
+}
+
+export function reportKindLabel(kind: string): string {
+  if (kind === 'always_on') return '7×24 常驻'
+  if (kind === 'schedule') return '定时任务'
+  if (kind === 'automation') return '自动化'
+  return '值班回报'
+}
+
+export function reportStatusLabel(ok: boolean): string {
+  return ok ? '成功' : '没跑成'
+}

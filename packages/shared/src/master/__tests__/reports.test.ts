@@ -1,0 +1,86 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { describe, expect, it } from 'vitest'
+
+import {
+  buildReportDigest,
+  reportKindLabel,
+  reportStatusLabel,
+  type MasterReportItem,
+} from '../index'
+
+function item(over: Partial<MasterReportItem>): MasterReportItem {
+  return {
+    id: over.id ?? 'r-1',
+    title: over.title ?? '7×24 常驻运转 · 内容组',
+    kind: over.kind ?? 'always_on',
+    ok: over.ok ?? true,
+    status: over.status ?? 'succeeded',
+    summary: over.summary ?? '产出三篇选题',
+    detail: over.detail ?? '',
+    created_at: over.created_at ?? '2026-12-17T10:00:00Z',
+  }
+}
+
+describe('buildReportDigest', () => {
+  it('按本地日期算今日汇总，并按标题把常驻任务分组', () => {
+    const now = new Date('2026-12-17T12:00:00')
+    const digest = buildReportDigest(
+      [
+        item({ id: 'a', created_at: '2026-12-17T09:00:00', ok: true, summary: '上午产出' }),
+        item({
+          id: 'b',
+          created_at: '2026-12-17T11:00:00',
+          ok: false,
+          summary: '超时了',
+        }),
+        item({
+          id: 'c',
+          title: '每日经营提醒',
+          kind: 'schedule',
+          created_at: '2026-12-16T09:00:00',
+          ok: true,
+          summary: '昨日日报',
+        }),
+      ],
+      now,
+    )
+
+    expect(digest.total).toBe(3)
+    expect(digest.todayTotal).toBe(2)
+    expect(digest.todayOk).toBe(1)
+    expect(digest.todayFailed).toBe(1)
+    expect(digest.groups).toHaveLength(2)
+    expect(digest.groups[0]?.title).toBe('7×24 常驻运转 · 内容组')
+    expect(digest.groups[0]?.total).toBe(2)
+    expect(digest.groups[0]?.todayTotal).toBe(2)
+    expect(digest.groups[0]?.todayFailed).toBe(1)
+    expect(digest.groups[0]?.latestSummary).toBe('超时了')
+    expect(digest.groups[0]?.latestOk).toBe(false)
+    expect(digest.groups[1]?.title).toBe('每日经营提醒')
+    expect(digest.groups[1]?.todayTotal).toBe(0)
+  })
+
+  it('同标题不同类型分到两组；空标题用值班汇报兜底', () => {
+    const digest = buildReportDigest(
+      [
+        item({ id: 'a', title: '  ', kind: 'other', created_at: '2026-12-17T10:00:00Z' }),
+        item({ id: 'b', title: '  ', kind: 'always_on', created_at: '2026-12-17T09:00:00Z' }),
+      ],
+      new Date('2026-12-17T12:00:00Z'),
+    )
+    expect(digest.groups).toHaveLength(2)
+    expect(digest.groups.every((group) => group.title === '值班汇报')).toBe(true)
+  })
+})
+
+describe('report labels', () => {
+  it('类型与状态都说人话', () => {
+    expect(reportKindLabel('always_on')).toBe('7×24 常驻')
+    expect(reportKindLabel('schedule')).toBe('定时任务')
+    expect(reportKindLabel('weird')).toBe('值班回报')
+    expect(reportStatusLabel(true)).toBe('成功')
+    expect(reportStatusLabel(false)).toBe('没跑成')
+  })
+})

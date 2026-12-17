@@ -130,10 +130,12 @@ async def notify_master(
     if len(body) > 4000:
         body = body[:3997] + "…"
     target_session = _notify_session_id(user_id, session_id)
-    payload_text = f"{title.strip()}\n\n{body}" if title and title.strip() else body
+    clean_title = title.strip() if isinstance(title, str) and title.strip() else ""
+    payload_text = f"{clean_title}\n\n{body}" if clean_title else body
     meta = {
         "source": source,
         "master_notify": True,
+        **({"title": clean_title} if clean_title else {}),
         **(metadata or {}),
     }
     try:

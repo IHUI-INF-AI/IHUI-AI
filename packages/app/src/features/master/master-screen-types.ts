@@ -9,6 +9,7 @@
  * 因此这里只做搬迁，不做改名 —— 任何改名都要同步三处。
  */
 import type { MasterPulseCounts } from '@ihui/shared'
+import type { MasterReportItem } from '@ihui/shared/master'
 import type { MasterMemoryDistilled } from './master-chat-types'
 import type {
   MasterAgentCreateInput,
@@ -347,4 +348,20 @@ export interface SharedMasterScreenProps {
     onSave: (next: MasterPersonaValue) => Promise<boolean>
   }
   personaLabel?: string
+  /**
+   * 值班汇报收件箱（2026-12-17，对齐 Web 的 MasterReportInbox）：
+   * 7×24 常驻与定时任务每轮回报；注入后「⋯」菜单多一项「值班汇报」并带未读角标。
+   * 数据由宿主用 useMasterReports 取，屏内只画摘要/分组/已读。
+   */
+  reports?: {
+    items: MasterReportItem[]
+    unread: number
+    loading?: boolean
+    refreshing?: boolean
+    marking?: boolean
+    errorText?: string
+    onRefresh?: () => void
+    onMarkAllRead: () => Promise<boolean>
+  }
+  reportsLabel?: string
 }

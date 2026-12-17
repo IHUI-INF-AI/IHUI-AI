@@ -95,6 +95,11 @@ export type {
 export { useMasterChat } from './features/master/use-master-chat'
 // 智能体清单状态层(2026-12-06):总管抽屉的取数与删除,RN/小程序共用同一份。
 export { useMasterAgents } from './features/master/use-master-agents'
+export { useMasterReports } from './features/master/use-master-reports'
+export type {
+  MasterReportsState,
+  UseMasterReportsOptions,
+} from './features/master/use-master-reports'
 export type {
   UseMasterAgentsOptions,
   UseMasterAgentsResult,

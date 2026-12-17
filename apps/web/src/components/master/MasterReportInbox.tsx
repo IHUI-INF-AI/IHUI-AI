@@ -1,0 +1,299 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+/**
+ * 总管「值班汇报」收件箱（2026-12-17）。
+ *
+ * 7×24 常驻与定时任务每轮结果都落在 `master-notify` 会话里；此前只显示成
+ * 一条普通会话，用户很难一眼看出今天跑了几轮、哪条常驻出过问题。本组件在
+ * 会话工具条上增加固定入口：未读角标 + 今日汇总 + 按常驻班组分组 + 全部已读。
+ * 取数与分组判据分别来自 `/api/master/chat/reports` 与 `@ihui/shared` 的
+ * `buildReportDigest`，与 RN 端共用同一份分组口径。
+ */
+import { useEffect, useMemo, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { CheckCheck, ChevronDown, ChevronRight, Inbox, Loader2, RefreshCw } from 'lucide-react'
+
+import { Button, TapTarget } from '@ihui/ui-react'
+import {
+  REPORT_INBOX_TITLE,
+  buildReportDigest,
+  reportKindLabel,
+  reportStatusLabel,
+  type MasterReportItem,
+  type MasterReportsPayload,
+} from '@ihui/shared/master'
+
+import { masterApi } from './master-api'
+import { describeMasterError } from './master-error-text'
+import { formatSessionTime } from './master-chat-panel-types'
+import { toast } from '@/components/common/Toaster'
+
+export interface MasterReportInboxProps {
+  open: boolean
+  onToggle: () => void
+  onClose: () => void
+  /** 点「打开完整记录」时切到 `master-notify` 会话。 */
+  onOpenSession?: (sid: string) => void
+}
+
+function reportDotClass(ok: boolean): string {
+  return ok ? 'bg-master-green' : 'bg-master-red'
+}
+
+function ReportItemRow({ item }: { item: MasterReportItem }) {
+  return (
+    <li className="flex items-start gap-1.5 py-1.5">
+      <span
+        className={`mt-1 h-1.5 w-1.5 shrink-0 rounded-md ${reportDotClass(item.ok)}`}
+        aria-hidden
+      />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-2 text-size-caption">
+          <span className={`font-medium ${item.ok ? 'text-master-ink-muted' : 'text-master-red'}`}>
+            {reportStatusLabel(item.ok)}
+          </span>
+          <span className="shrink-0 tabular-nums text-master-ink-faint">
+            {formatSessionTime(item.created_at ?? undefined)}
+          </span>
+        </div>
+        <p className="mt-0.5 break-words text-size-caption leading-5 text-master-ink-subtle">
+          {item.summary}
+        </p>
+      </div>
+    </li>
+  )
+}
+
+export function MasterReportInbox({
+  open,
+  onToggle,
+  onClose,
+  onOpenSession,
+}: MasterReportInboxProps) {
+  const queryClient = useQueryClient()
+  const [marking, setMarking] = useState(false)
+  const [expandedKey, setExpandedKey] = useState<string | null>(null)
+
+  const reportsQuery = useQuery({
+    queryKey: ['master-reports'],
+    queryFn: () => masterApi<MasterReportsPayload>('/api/master/chat/reports?limit=50'),
+    staleTime: 10_000,
+    refetchInterval: 60_000,
+  })
+
+  // 打开时补一拍新鲜数据：角标轮询可能刚好错过刚收口的一轮。
+  useEffect(() => {
+    if (!open) return
+    void reportsQuery.refetch()
+    // 只在打开瞬间补拍，不把 refetch 挂进依赖导致每次渲染循环。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
+
+  useEffect(() => {
+    if (!open) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.stopPropagation()
+      onClose()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [open, onClose])
+
+  const data = reportsQuery.data
+  const items = data?.items ?? []
+  const unread = data?.unread ?? 0
+  const digest = useMemo(() => buildReportDigest(items, new Date()), [items])
+
+  const markAllRead = async () => {
+    if (marking || unread <= 0) return
+    setMarking(true)
+    try {
+      await masterApi<{ seen_at?: string }>('/api/master/chat/reports/read', { method: 'POST' })
+      await queryClient.invalidateQueries({ queryKey: ['master-reports'] })
+      await reportsQuery.refetch()
+    } catch (err) {
+      toast.error('没标成已读', { description: describeMasterError(err, '稍后再试一次') })
+    } finally {
+      setMarking(false)
+    }
+  }
+
+  const openFullHistory = () => {
+    if (unread > 0) void markAllRead()
+    onClose()
+    onOpenSession?.('master-notify')
+  }
+
+  return (
+    <div className="relative">
+      {open ? <div className="fixed inset-0 z-40" aria-hidden onClick={onClose} /> : null}
+      <TapTarget
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        aria-label={`${REPORT_INBOX_TITLE}${unread > 0 ? `，${unread} 条未读` : ''}`}
+        className="relative z-50 inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
+      >
+        <Inbox className="h-3.5 w-3.5" aria-hidden />
+        <span>{REPORT_INBOX_TITLE}</span>
+        {unread > 0 ? (
+          <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-master-red px-1 pt-px text-size-badge leading-none tabular-nums text-white">
+            {unread > 99 ? '99+' : unread}
+          </span>
+        ) : null}
+      </TapTarget>
+
+      {open ? (
+        <div
+          role="dialog"
+          aria-label={REPORT_INBOX_TITLE}
+          className="absolute left-0 top-full z-50 mt-1 max-h-[28rem] w-[22rem] max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-lg border border-stroke-default bg-master-surface p-2 shadow-elevation-lg"
+        >
+          <div className="flex items-center justify-between gap-2 px-1 pb-1.5">
+            <span className="inline-flex items-center gap-1.5 text-label font-medium text-master-ink">
+              <Inbox className="h-3.5 w-3.5 text-master-ink-muted" aria-hidden />
+              {REPORT_INBOX_TITLE}
+            </span>
+            <div className="flex items-center gap-1">
+              <Button
+                variant="bare"
+                type="button"
+                size="2xs"
+                disabled={marking || unread <= 0}
+                onClick={() => void markAllRead()}
+                className="gap-1 px-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
+              >
+                {marking ? (
+                  <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+                ) : (
+                  <CheckCheck className="h-3 w-3" aria-hidden />
+                )}
+                全部已读
+              </Button>
+              <TapTarget
+                type="button"
+                onClick={() => void reportsQuery.refetch()}
+                aria-label="刷新值班汇报"
+                className="flex h-6 w-6 items-center justify-center rounded-md text-master-ink-faint transition-colors hover:bg-master-soft hover:text-master-ink"
+              >
+                <RefreshCw
+                  className={`h-3 w-3 ${reportsQuery.isFetching ? 'animate-spin' : ''}`}
+                  aria-hidden
+                />
+              </TapTarget>
+            </div>
+          </div>
+
+          {reportsQuery.isPending ? (
+            <p className="px-3 py-6 text-center text-label text-master-ink-muted">正在读取…</p>
+          ) : reportsQuery.isError ? (
+            <div className="px-3 py-5 text-center">
+              <p className="text-label text-master-ink-muted">值班汇报读取失败，稍后再试一次。</p>
+              <Button
+                variant="bare"
+                type="button"
+                onClick={() => void reportsQuery.refetch()}
+                className="mt-1.5 h-auto rounded-md border border-stroke-default px-2.5 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
+              >
+                重新读取
+              </Button>
+            </div>
+          ) : digest.total === 0 ? (
+            <p className="px-3 py-6 text-center text-label leading-5 text-master-ink-muted">
+              还没有值班回报。开启 7×24 常驻或定时任务后，每一轮结果都会记在这里。
+            </p>
+          ) : (
+            <>
+              <div className="mx-1 mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md bg-master-soft px-2.5 py-1.5 text-size-caption tabular-nums text-master-ink-subtle">
+                <span className="font-medium text-master-ink">今日 {digest.todayTotal} 轮</span>
+                <span>成功 {digest.todayOk}</span>
+                <span className={digest.todayFailed > 0 ? 'text-master-red' : undefined}>
+                  没跑成 {digest.todayFailed}
+                </span>
+                <span className="text-master-ink-faint">累计 {digest.total} 条</span>
+              </div>
+
+              <ul className="space-y-1">
+                {digest.groups.map((group) => {
+                  const expanded = expandedKey === group.key
+                  const recent = group.items.slice(0, expanded ? 6 : 0)
+                  return (
+                    <li key={group.key} className="rounded-md border border-stroke-subtle">
+                      <TapTarget
+                        type="button"
+                        onClick={() => setExpandedKey(expanded ? null : group.key)}
+                        aria-expanded={expanded}
+                        className="w-full rounded-md px-2 py-1.5 text-left transition-colors hover:bg-master-soft"
+                      >
+                        <div className="flex items-center gap-1.5">
+                          {expanded ? (
+                            <ChevronDown
+                              className="h-3 w-3 shrink-0 text-master-ink-faint"
+                              aria-hidden
+                            />
+                          ) : (
+                            <ChevronRight
+                              className="h-3 w-3 shrink-0 text-master-ink-faint"
+                              aria-hidden
+                            />
+                          )}
+                          <span className="min-w-0 flex-1 truncate text-label font-medium text-master-ink">
+                            {group.title}
+                          </span>
+                          <span className="shrink-0 rounded-md bg-master-soft-3 px-1.5 py-0.5 text-size-badge text-master-ink-subtle">
+                            {reportKindLabel(group.kind)}
+                          </span>
+                        </div>
+                        <p className="mt-1 pl-5 text-size-caption tabular-nums text-master-ink-subtle">
+                          今日 {group.todayTotal} 轮
+                          {group.todayFailed > 0 ? ` · 没跑成 ${group.todayFailed}` : ''} · 累计{' '}
+                          {group.total} 轮
+                        </p>
+                        <div className="mt-1 flex items-start gap-1.5 pl-5 text-size-caption">
+                          <span
+                            className={`mt-1 h-1.5 w-1.5 shrink-0 rounded-md ${reportDotClass(group.latestOk)}`}
+                            aria-hidden
+                          />
+                          <p className="min-w-0 flex-1 break-words leading-5 text-master-ink-subtle">
+                            {group.latestSummary}
+                          </p>
+                        </div>
+                      </TapTarget>
+                      {expanded && recent.length > 0 ? (
+                        <ul className="mx-2 border-t border-stroke-subtle px-1 pt-0.5">
+                          {recent.map((item) => (
+                            <ReportItemRow key={item.id} item={item} />
+                          ))}
+                        </ul>
+                      ) : null}
+                    </li>
+                  )
+                })}
+              </ul>
+
+              <div className="mt-2 flex items-center justify-between gap-2 border-t border-stroke-subtle px-1 pt-2">
+                <span className="text-size-caption text-master-ink-faint">
+                  只展示最近 {items.length} 条
+                </span>
+                <Button
+                  variant="bare"
+                  type="button"
+                  size="2xs"
+                  onClick={openFullHistory}
+                  className="px-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
+                >
+                  打开完整记录
+                </Button>
+              </div>
+            </>
+          )}
+        </div>
+      ) : null}
+    </div>
+  )
+}

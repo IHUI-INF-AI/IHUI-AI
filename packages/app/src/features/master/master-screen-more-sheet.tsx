@@ -18,6 +18,7 @@ import {
   Clock,
   Coins,
   History,
+  Inbox,
   ListTodo,
   Network,
   ShieldAlert,
@@ -43,8 +44,11 @@ export function MasterMoreSheet({
   memoryLabel = '记忆',
   personaLabel = '沟通偏好',
   historyLabel,
+  reportsLabel = '值班汇报',
+  reportsUnreadCount = 0,
   onOpenAgents,
   onOpenTasks,
+  onOpenReports,
   scheduleLabel = '定时任务',
   scheduleTodayCount = 0,
   scheduleTodayLabel = '今日',
@@ -80,6 +84,9 @@ export function MasterMoreSheet({
   memoryLabel?: string
   personaLabel?: string
   historyLabel: string
+  reportsLabel?: string
+  reportsUnreadCount?: number
+  onOpenReports?: () => void
   onOpenAgents?: () => void
   onOpenTasks?: () => void
   scheduleLabel?: string
@@ -113,19 +120,38 @@ export function MasterMoreSheet({
     label: string
     icon: ReactNode
     onPress: () => void
+    badge?: number
   }
   const press = (action: () => void) => () => {
     onClose()
     action()
   }
-  const row = (key: string, label: string, icon: ReactNode, action: () => void): MoreRow => ({
+  const row = (
+    key: string,
+    label: string,
+    icon: ReactNode,
+    action: () => void,
+    badge = 0,
+  ): MoreRow => ({
     key,
     label,
     icon,
     onPress: press(action),
+    badge,
   })
 
   const execRows: MoreRow[] = []
+  if (onOpenReports) {
+    execRows.push(
+      row(
+        'reports',
+        reportsLabel,
+        <Inbox size={ICON_SIZES.lg} color={tk.text.secondary} />,
+        onOpenReports,
+        reportsUnreadCount,
+      ),
+    )
+  }
   if (onOpenAgents) {
     execRows.push(
       row(
@@ -292,10 +318,21 @@ export function MasterMoreSheet({
                   style={styles.moreRow}
                   onPress={item.onPress}
                   accessibilityRole="button"
-                  accessibilityLabel={item.label}
+                  accessibilityLabel={
+                    item.badge && item.badge > 0
+                      ? `${item.label}，${item.badge} 条未读`
+                      : item.label
+                  }
                 >
                   {item.icon}
                   <Text style={styles.moreRowText}>{item.label}</Text>
+                  {item.badge && item.badge > 0 ? (
+                    <View style={styles.moreRowBadge}>
+                      <Text style={styles.moreRowBadgeText}>
+                        {item.badge > 99 ? '99+' : String(item.badge)}
+                      </Text>
+                    </View>
+                  ) : null}
                   <ChevronRight size={ICON_SIZES.md} color={tk.text.secondary} />
                 </Tappable>
               ))}

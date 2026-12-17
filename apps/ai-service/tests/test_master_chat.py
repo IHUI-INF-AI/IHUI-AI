@@ -588,6 +588,122 @@ async def test_sessions_list_names_notify_inbox_as_duty_report(
     assert by_id["master-1"]["title"] == "第一件事"
 
 
+@pytest.mark.asyncio
+async def test_reports_endpoint_parses_groups_summary_and_unread(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """值班汇报接口：拆标题/正文、判成功失败、按已读水位算未读。"""
+    from app.api.v1.master_chat import master_chat_reports
+
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    rows: list[dict[str, Any]] = [
+        {
+            "role": "assistant",
+            "content": "每日经营提醒\n\n到点替你跑的「运营助手」收口了（succeeded）。\n\n完成日报",
+            "metadata": {"source": "scheduler", "master_notify": True},
+            "timestamp": "2026-12-17T09:00:00",
+        },
+        {
+            "role": "assistant",
+            "content": "7×24 常驻运转 · 内容组\n\n7×24 常驻值班这一轮「parallel 2 人」收口了（succeeded）。\n\n今天产出三篇选题",
+            "metadata": {
+                "source": "scheduler",
+                "master_notify": True,
+                "title": "7×24 常驻运转 · 内容组",
+            },
+            "timestamp": "2026-12-17T10:00:00",
+        },
+        {"role": "report_seen", "content": "2026-12-17T10:02:00", "metadata": {}, "timestamp": "2026-12-17T10:02:00"},
+        {
+            "role": "assistant",
+            "content": "7×24 常驻运转 · 内容组\n\n7×24 常驻值班这一轮「parallel 2 人」没跑成：超时了",
+            "metadata": {
+                "source": "scheduler",
+                "master_notify": True,
+                "title": "7×24 常驻运转 · 内容组",
+            },
+            "timestamp": "2026-12-17T10:05:00",
+        },
+    ]
+    seen_reads: list[dict[str, Any]] = []
+
+    async def fake_get(
+        session_id: str, limit: int = 100, *, user_id: str | None = None
+    ) -> list[dict[str, Any]]:
+        seen_reads.append({"session_id": session_id, "limit": limit, "user_id": user_id})
+        return rows
+
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+    monkeypatch.setattr(module.memory_store, "get", fake_get)
+
+    request = Request({"type": "http", "method": "GET", "path": "/api/v1/ai/master/chat/reports"})
+    body = await master_chat_reports(request, limit=20)
+
+    data = body["data"]
+    assert seen_reads == [{"session_id": "master-notify", "limit": 300, "user_id": "user-1"}]
+    assert data["total"] == 3
+    assert data["unread"] == 1
+    assert data["seen_at"] == "2026-12-17T10:02:00Z"
+    items = data["items"]
+    assert [item["title"] for item in items] == [
+        "7×24 常驻运转 · 内容组",
+        "7×24 常驻运转 · 内容组",
+        "每日经营提醒",
+    ]
+    assert items[0]["ok"] is False
+    assert "超时了" in items[0]["summary"]
+    assert items[0]["kind"] == "always_on"
+    assert items[1]["ok"] is True
+    assert "三篇选题" in items[1]["summary"]
+    assert items[1]["kind"] == "always_on"
+    assert items[2]["ok"] is True
+    assert "完成日报" in items[2]["summary"]
+    assert items[2]["kind"] == "schedule"
+
+
+@pytest.mark.asyncio
+async def test_reports_read_marks_watermark_without_deleting_history(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """全部已读只追加 report_seen 水位；不删历史、不覆盖已有消息。"""
+    from app.api.v1.master_chat import master_chat_reports_read
+
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    added: list[tuple[Any, ...]] = []
+
+    async def fake_add(
+        session_id: str,
+        role: str,
+        content: str,
+        metadata: dict[str, Any] | None = None,
+        *,
+        user_id: str | None = None,
+    ) -> None:
+        added.append((session_id, role, content, metadata, user_id))
+
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+    monkeypatch.setattr(module.memory_store, "add", fake_add)
+
+    request = Request(
+        {"type": "http", "method": "POST", "path": "/api/v1/ai/master/chat/reports/read"}
+    )
+    body = await master_chat_reports_read(request)
+
+    assert len(added) == 1
+    session_id, role, content, metadata, user_id = added[0]
+    assert session_id == "master-notify"
+    assert role == "report_seen"
+    assert content
+    assert metadata == {"source": "report-read"}
+    assert user_id == "user-1"
+    assert body["data"]["seen_at"].endswith("Z")
+    assert body["data"]["seen_at"].startswith(content)
+
+
 # ---------------------------------------------------------------------------
 # 会话删除(2026-12-04 立)
 # ---------------------------------------------------------------------------

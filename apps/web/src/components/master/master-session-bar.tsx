@@ -179,101 +179,101 @@ export function MasterSessionBar({
   return (
     <div className="flex items-center justify-between gap-2 px-3 pt-2">
       <div className="flex items-center gap-1">
-      <div className="relative">
-        {open ? (
-          <div className="fixed inset-0 z-40" aria-hidden onClick={() => setOpen(false)} />
-        ) : null}
-        <Button
-          variant="bare"
-          type="button"
-          onClick={() => {
-            setInboxOpen(false)
-            if (open) {
-              setPendingDeleteId(null)
-              setRenamingId(null)
-              setRenamingText('')
-            }
-            setOpen((value) => !value)
-          }}
-          aria-expanded={open}
-          className="h-auto font-[weight:inherit] relative z-50 inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
-        >
-          <History className="h-3.5 w-3.5" aria-hidden />
-          <span>历史对话</span>
-        </Button>
-        {open ? (
-          <div className="absolute left-0 top-full z-50 mt-1 max-h-80 w-72 overflow-y-auto rounded-lg border border-stroke-default bg-master-surface p-1 shadow-elevation-lg">
-            {sessionsQuery.isPending ? (
-              <p className="font-[weight:inherit] px-3 py-6 text-center text-label text-master-ink-muted">
-                正在读取…
-              </p>
-            ) : sessionsQuery.isError ? (
-              <div className="px-3 py-5 text-center">
-                <p className="font-[weight:inherit] text-label text-master-ink-muted">
-                  会话列表读取失败，稍后再试。
+        <div className="relative">
+          {open ? (
+            <div className="fixed inset-0 z-40" aria-hidden onClick={() => setOpen(false)} />
+          ) : null}
+          <Button
+            variant="bare"
+            type="button"
+            onClick={() => {
+              setInboxOpen(false)
+              if (open) {
+                setPendingDeleteId(null)
+                setRenamingId(null)
+                setRenamingText('')
+              }
+              setOpen((value) => !value)
+            }}
+            aria-expanded={open}
+            className="h-auto font-[weight:inherit] relative z-50 inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
+          >
+            <History className="h-3.5 w-3.5" aria-hidden />
+            <span>历史对话</span>
+          </Button>
+          {open ? (
+            <div className="absolute left-0 top-full z-50 mt-1 max-h-80 w-72 overflow-y-auto rounded-lg border border-stroke-default bg-master-surface p-1 shadow-elevation-lg">
+              {sessionsQuery.isPending ? (
+                <p className="font-[weight:inherit] px-3 py-6 text-center text-label text-master-ink-muted">
+                  正在读取…
                 </p>
-                <Button
-                  variant="bare"
-                  type="button"
-                  onClick={() => void sessionsQuery.refetch()}
-                  className="mt-1.5 h-auto rounded-md border border-stroke-default px-2.5 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
-                >
-                  重新读取
-                </Button>
-              </div>
-            ) : (sessionsQuery.data?.length ?? 0) === 0 ? (
-              <p className="font-[weight:inherit] px-3 py-6 text-center text-label leading-5 text-master-ink-muted">
-                还没有历史对话。从这里开始，你跟我说过的每一段都会记在这。
-              </p>
-            ) : (
-              <div>
-                <div className="sticky top-0 z-10 mb-1 flex items-center gap-1.5 rounded-md bg-master-soft px-2 py-1.5">
-                  <Search className="h-3.5 w-3.5 shrink-0 text-master-ink-faint" aria-hidden />
-                  <input
-                    value={sessionFilter}
-                    onChange={(event) => setSessionFilter(event.target.value)}
-                    placeholder="搜索对话标题或内容"
-                    aria-label="搜索历史对话"
-                    className="font-[weight:inherit] w-full bg-transparent text-label text-master-ink outline-none placeholder:text-master-ink-faint"
-                  />
-                  {sessionFilter ? (
-                    <button
-                      type="button"
-                      onClick={() => setSessionFilter('')}
-                      aria-label="清空搜索"
-                      className="shrink-0 rounded p-0.5 text-master-ink-faint transition-colors hover:text-master-ink"
-                    >
-                      <X className="h-3 w-3" aria-hidden />
-                    </button>
-                  ) : null}
+              ) : sessionsQuery.isError ? (
+                <div className="px-3 py-5 text-center">
+                  <p className="font-[weight:inherit] text-label text-master-ink-muted">
+                    会话列表读取失败，稍后再试。
+                  </p>
+                  <Button
+                    variant="bare"
+                    type="button"
+                    onClick={() => void sessionsQuery.refetch()}
+                    className="mt-1.5 h-auto rounded-md border border-stroke-default px-2.5 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
+                  >
+                    重新读取
+                  </Button>
                 </div>
-                <MasterSessionList
-                  sessions={visibleSessions}
-                  sessionId={sessionId}
-                  renamingId={renamingId}
-                  renamingText={renamingText}
-                  renameBusy={renameBusy}
-                  pendingDeleteId={pendingDeleteId}
-                  onRenamingTextChange={setRenamingText}
-                  onStartRename={(item) => {
-                    setRenamingId(item.session_id)
-                    setRenamingText(item.title)
-                    setPendingDeleteId(null)
-                  }}
-                  onCancelRename={() => {
-                    setRenamingId(null)
-                    setRenamingText('')
-                  }}
-                  onRename={(sid, title) => void renameSession(sid, title)}
-                  onPendingDelete={setPendingDeleteId}
-                  onDelete={(sid) => void deleteSession(sid)}
-                  onSwitch={switchTo}
-                />
-              </div>
-            )}
-          </div>
-        ) : null}
-      </div>
+              ) : (sessionsQuery.data?.length ?? 0) === 0 ? (
+                <p className="font-[weight:inherit] px-3 py-6 text-center text-label leading-5 text-master-ink-muted">
+                  还没有历史对话。从这里开始，你跟我说过的每一段都会记在这。
+                </p>
+              ) : (
+                <div>
+                  <div className="sticky top-0 z-10 mb-1 flex items-center gap-1.5 rounded-md bg-master-soft px-2 py-1.5">
+                    <Search className="h-3.5 w-3.5 shrink-0 text-master-ink-faint" aria-hidden />
+                    <input
+                      value={sessionFilter}
+                      onChange={(event) => setSessionFilter(event.target.value)}
+                      placeholder="搜索对话标题或内容"
+                      aria-label="搜索历史对话"
+                      className="font-[weight:inherit] w-full bg-transparent text-label text-master-ink outline-none placeholder:text-master-ink-faint"
+                    />
+                    {sessionFilter ? (
+                      <button
+                        type="button"
+                        onClick={() => setSessionFilter('')}
+                        aria-label="清空搜索"
+                        className="shrink-0 rounded p-0.5 text-master-ink-faint transition-colors hover:text-master-ink"
+                      >
+                        <X className="h-3 w-3" aria-hidden />
+                      </button>
+                    ) : null}
+                  </div>
+                  <MasterSessionList
+                    sessions={visibleSessions}
+                    sessionId={sessionId}
+                    renamingId={renamingId}
+                    renamingText={renamingText}
+                    renameBusy={renameBusy}
+                    pendingDeleteId={pendingDeleteId}
+                    onRenamingTextChange={setRenamingText}
+                    onStartRename={(item) => {
+                      setRenamingId(item.session_id)
+                      setRenamingText(item.title)
+                      setPendingDeleteId(null)
+                    }}
+                    onCancelRename={() => {
+                      setRenamingId(null)
+                      setRenamingText('')
+                    }}
+                    onRename={(sid, title) => void renameSession(sid, title)}
+                    onPendingDelete={setPendingDeleteId}
+                    onDelete={(sid) => void deleteSession(sid)}
+                    onSwitch={switchTo}
+                  />
+                </div>
+              )}
+            </div>
+          ) : null}
+        </div>
         <MasterReportInbox
           open={inboxOpen}
           onToggle={() => {

@@ -1,0 +1,161 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { getTokens } from '../../../theme/tokens'
+import { createMasterStyles } from '../master-styles'
+import { MasterMoreSheet } from '../master-screen-more-sheet'
+import { MasterReportsSheet } from '../master-screen-reports-sheet'
+
+afterEach(cleanup)
+
+const tk = getTokens('light')
+const styles = createMasterStyles(tk)
+
+function makeReports() {
+  const now = new Date().toISOString()
+  return {
+    items: [
+      {
+        id: 'r1',
+        title: '7×24 常驻 · 官网值守',
+        kind: 'always_on',
+        ok: true,
+        status: 'success',
+        summary: '巡检完成，没有发现异常',
+        detail: '',
+        created_at: now,
+      },
+      {
+        id: 'r2',
+        title: '7×24 常驻 · 官网值守',
+        kind: 'always_on',
+        ok: false,
+        status: 'failed',
+        summary: '接口返回 500',
+        detail: '',
+        created_at: now,
+      },
+      {
+        id: 'r3',
+        title: '每日早报',
+        kind: 'schedule',
+        ok: true,
+        status: 'success',
+        summary: '早报已生成',
+        detail: '',
+        created_at: now,
+      },
+    ],
+    unread: 2,
+    loading: false,
+    refreshing: false,
+    marking: false,
+    errorText: '',
+    onRefresh: vi.fn(),
+    onMarkAllRead: vi.fn(async () => true),
+  }
+}
+
+describe('MasterMoreSheet 值班汇报入口', () => {
+  it('未读数为正时显示角标，点入口关闭菜单并打开值班汇报', () => {
+    const onClose = vi.fn()
+    const onOpenReports = vi.fn()
+    render(
+      <MasterMoreSheet
+        open
+        onClose={onClose}
+        styles={styles}
+        tk={tk}
+        agentsLabel="智能体"
+        tasksLabel="任务"
+        approvalsLabel="待确认"
+        approvalsCount={0}
+        historyLabel="历史"
+        reportsLabel="值班汇报"
+        reportsUnreadCount={2}
+        onOpenReports={onOpenReports}
+      />,
+    )
+    const entry = screen.getByRole('button', { name: '值班汇报，2 条未读' })
+    expect(screen.getByText('2')).toBeTruthy()
+    fireEvent.click(entry)
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(onOpenReports).toHaveBeenCalledTimes(1)
+  })
+
+  it('未读数为 0 时不画角标数字', () => {
+    render(
+      <MasterMoreSheet
+        open
+        onClose={() => {}}
+        styles={styles}
+        tk={tk}
+        agentsLabel="智能体"
+        tasksLabel="任务"
+        approvalsLabel="待确认"
+        approvalsCount={0}
+        historyLabel="历史"
+        reportsLabel="值班汇报"
+        reportsUnreadCount={0}
+        onOpenReports={() => {}}
+      />,
+    )
+    expect(screen.getByRole('button', { name: '值班汇报' })).toBeTruthy()
+  })
+})
+
+describe('MasterReportsSheet 值班汇报抽屉', () => {
+  it('展示今日汇总与分组，展开可看明细', async () => {
+    const reports = makeReports()
+    render(
+      <MasterReportsSheet
+        open
+        onClose={() => {}}
+        styles={styles}
+        tk={tk}
+        items={reports.items}
+        unread={reports.unread}
+        onRefresh={reports.onRefresh}
+        onMarkAllRead={reports.onMarkAllRead}
+      />,
+    )
+    expect(screen.getByText('今日 3 轮')).toBeTruthy()
+    expect(screen.getByText('成功 2')).toBeTruthy()
+    expect(screen.getByText('没跑成 1')).toBeTruthy()
+    expect(screen.getByText('7×24 常驻 · 官网值守')).toBeTruthy()
+    expect(screen.getByText('每日早报')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: '7×24 常驻 · 官网值守' }))
+    await screen.findAllByText('巡检完成，没有发现异常')
+    expect(screen.getByText('接口返回 500')).toBeTruthy()
+  })
+
+  it('全部已读与打开完整记录各自触发回调', async () => {
+    const reports = makeReports()
+    const onOpenHistory = vi.fn()
+    const onClose = vi.fn()
+    render(
+      <MasterReportsSheet
+        open
+        onClose={onClose}
+        styles={styles}
+        tk={tk}
+        items={reports.items}
+        unread={reports.unread}
+        onMarkAllRead={reports.onMarkAllRead}
+        onOpenHistory={onOpenHistory}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: '全部已读' }))
+    await waitFor(() => expect(reports.onMarkAllRead).toHaveBeenCalledTimes(1))
+
+    fireEvent.click(screen.getByRole('button', { name: '打开完整记录' }))
+    expect(onClose).toHaveBeenCalled()
+    expect(onOpenHistory).toHaveBeenCalledTimes(1)
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -1,0 +1,141 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 总管「值班汇报」移动端取数（2026-12-17，对齐 Web 的 MasterReportInbox）。
+ *
+ * 接口与 Web 同源：GET /api/master/chat/reports 读取 `master-notify` 里
+ * 7×24 常驻与定时任务每轮回报，POST /api/master/chat/reports/read 推进已读水位。
+ * 统计/分组判据仍走 `@ihui/shared` 的 `buildReportDigest`，本 hook 只管轮询与写入。
+ */
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { MasterReportItem, MasterReportsPayload } from '@ihui/shared/master'
+import type { MasterRequest } from './master-chat-types'
+
+export interface MasterReportsState {
+  items: MasterReportItem[]
+  total: number
+  unread: number
+  loading: boolean
+  refreshing: boolean
+  marking: boolean
+  errorText: string
+  refresh: () => void
+  markAllRead: () => Promise<boolean>
+}
+
+export interface UseMasterReportsOptions {
+  request?: MasterRequest
+  /** 屏失焦时传 false：停掉轮询，回到总管再重读。 */
+  enabled?: boolean
+  pollMs?: number
+}
+
+/** 反复取数期间保留上一轮结果，一次抖动不把用户正在看的列表清空。 */
+export function useMasterReports({
+  request,
+  enabled = true,
+  pollMs = 60_000,
+}: UseMasterReportsOptions): MasterReportsState {
+  const [items, setItems] = useState<MasterReportItem[]>([])
+  const [total, setTotal] = useState(0)
+  const [unread, setUnread] = useState(0)
+  const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
+  const [marking, setMarking] = useState(false)
+  const [errorText, setErrorText] = useState('')
+  const aliveRef = useRef(true)
+  const enabledRef = useRef(enabled)
+  enabledRef.current = enabled
+  const requestRef = useRef(request)
+  requestRef.current = request
+
+  useEffect(() => {
+    aliveRef.current = true
+    return () => {
+      aliveRef.current = false
+    }
+  }, [])
+
+  const load = useCallback(async (showRefreshing = false) => {
+    const req = requestRef.current
+    if (!req) {
+      if (aliveRef.current) setLoading(false)
+      return
+    }
+    if (showRefreshing && aliveRef.current) setRefreshing(true)
+    try {
+      const res = await req<MasterReportsPayload>('/api/master/chat/reports?limit=50')
+      if (!aliveRef.current) return
+      if (!res.success || !res.data) {
+        setErrorText(res.message || '值班汇报暂时读不出来')
+        return
+      }
+      const payload = res.data
+      setItems(Array.isArray(payload.items) ? payload.items : [])
+      setTotal(Number.isFinite(payload.total) ? payload.total : 0)
+      setUnread(Number.isFinite(payload.unread) ? Math.max(0, payload.unread) : 0)
+      setErrorText('')
+    } catch (err) {
+      if (aliveRef.current) {
+        setErrorText(err instanceof Error && err.message ? err.message : '值班汇报暂时读不出来')
+      }
+    } finally {
+      if (aliveRef.current) {
+        setLoading(false)
+        setRefreshing(false)
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!request || !enabled) return
+    setLoading(true)
+    void load()
+    const timer = setInterval(() => void load(), pollMs)
+    return () => clearInterval(timer)
+  }, [enabled, load, pollMs, request])
+
+  const refresh = useCallback(() => {
+    void load(true)
+  }, [load])
+
+  const markAllRead = useCallback(async () => {
+    const req = requestRef.current
+    if (!req || marking) return false
+    setMarking(true)
+    try {
+      const res = await req<{ seen_at?: string }>('/api/master/chat/reports/read', {
+        method: 'POST',
+      })
+      if (!res.success) {
+        if (aliveRef.current) setErrorText(res.message || '没标成已读，稍后再试一次')
+        return false
+      }
+      if (aliveRef.current) setUnread(0)
+      await load()
+      return true
+    } catch (err) {
+      if (aliveRef.current) {
+        setErrorText(err instanceof Error && err.message ? err.message : '没标成已读，稍后再试一次')
+      }
+      return false
+    } finally {
+      if (aliveRef.current) setMarking(false)
+    }
+  }, [load, marking])
+
+  return {
+    items,
+    total,
+    unread,
+    loading,
+    refreshing,
+    marking,
+    errorText,
+    refresh,
+    markAllRead,
+  }
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

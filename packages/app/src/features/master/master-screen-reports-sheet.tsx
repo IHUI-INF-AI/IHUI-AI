@@ -1,0 +1,243 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 「AI 总管」值班汇报抽屉（2026-12-17，对齐 Web 的 MasterReportInbox）。
+ *
+ * 7×24 常驻和定时任务每轮结果都落在 `master-notify` 会话里；本抽屉把同样一批
+ * 回报按「今日汇总 + 任务分组」摊开，支持全部已读与一键跳去完整记录。
+ * 分组统计走 `@ihui/shared` 的 `buildReportDigest`，不在这里另写一套口径。
+ */
+import { useMemo, useState } from 'react'
+import { ScrollView, Text, View } from 'react-native'
+import { CheckCheck, ChevronDown, ChevronRight, Inbox, RefreshCw, X } from 'lucide-react-native'
+import {
+  REPORT_INBOX_TITLE,
+  buildReportDigest,
+  reportKindLabel,
+  reportStatusLabel,
+  type MasterReportItem,
+} from '@ihui/shared/master'
+import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
+import { Tappable } from '@ihui/ui-native'
+import type { AppThemeTokens } from '../../theme/tokens'
+import type { createMasterStyles } from './master-styles'
+import { formatRunTime } from './master-org-meta'
+
+const EXPANDED_LIMIT = 6
+
+export function MasterReportsSheet({
+  open,
+  onClose,
+  styles,
+  tk,
+  items,
+  unread,
+  loading = false,
+  refreshing = false,
+  marking = false,
+  errorText = '',
+  onRefresh,
+  onMarkAllRead,
+  onOpenHistory,
+  titleLabel = REPORT_INBOX_TITLE,
+}: {
+  open: boolean
+  onClose: () => void
+  styles: ReturnType<typeof createMasterStyles>
+  tk: AppThemeTokens
+  items: MasterReportItem[]
+  unread: number
+  loading?: boolean
+  refreshing?: boolean
+  marking?: boolean
+  errorText?: string
+  onRefresh?: () => void
+  onMarkAllRead?: () => Promise<boolean>
+  onOpenHistory?: () => void
+  titleLabel?: string
+}) {
+  const [expandedKey, setExpandedKey] = useState<string | null>(null)
+  const digest = useMemo(() => buildReportDigest(items, new Date()), [items])
+  if (!open) return null
+
+  const hasItems = digest.total > 0
+  const openHistory = () => {
+    if (unread > 0) void onMarkAllRead?.()
+    onClose()
+    onOpenHistory?.()
+  }
+
+  return (
+    <>
+      <Tappable
+        style={styles.sheetBackdrop}
+        onPress={onClose}
+        accessibilityRole="button"
+        accessibilityLabel="关闭值班汇报"
+      />
+      <View style={styles.sheet}>
+        <View style={styles.sheetHeader}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: rnSpacing['xs-loose'],
+              flex: 1,
+            }}
+          >
+            <Inbox size={ICON_SIZES.md} color={tk.text.secondary} />
+            <Text style={styles.sheetTitle}>{titleLabel}</Text>
+            {unread > 0 ? (
+              <View style={styles.moreRowBadge}>
+                <Text style={styles.moreRowBadgeText}>{unread > 99 ? '99+' : String(unread)}</Text>
+              </View>
+            ) : null}
+          </View>
+          {onRefresh ? (
+            <Tappable
+              style={styles.headerAction}
+              onPress={onRefresh}
+              disabled={loading || refreshing}
+              accessibilityRole="button"
+              accessibilityLabel="刷新值班汇报"
+            >
+              <RefreshCw size={ICON_SIZES.md} color={tk.text.secondary} />
+            </Tappable>
+          ) : null}
+          <Tappable
+            style={styles.headerAction}
+            onPress={onClose}
+            accessibilityRole="button"
+            accessibilityLabel="关闭"
+          >
+            <X size={ICON_SIZES.md} color={tk.text.secondary} />
+          </Tappable>
+        </View>
+
+        {errorText ? <Text style={styles.reportBodyHint}>{`读取失败：${errorText}`}</Text> : null}
+        {!errorText && loading && !hasItems ? (
+          <Text style={styles.reportBodyHint}>正在读取…</Text>
+        ) : null}
+        {!errorText && !loading && !hasItems ? (
+          <Text style={styles.reportBodyHint}>
+            还没有值班回报。开启 7×24 常驻或定时任务后，每一轮结果都会记在这里。
+          </Text>
+        ) : null}
+
+        {hasItems ? (
+          <>
+            <View style={styles.reportSummary}>
+              <Text style={styles.reportSummaryStrong}>{`今日 ${digest.todayTotal} 轮`}</Text>
+              <Text style={styles.reportSummaryText}>{`成功 ${digest.todayOk}`}</Text>
+              <Text
+                style={
+                  digest.todayFailed > 0 ? styles.reportSummaryDanger : styles.reportSummaryText
+                }
+              >
+                {`没跑成 ${digest.todayFailed}`}
+              </Text>
+              <Text style={styles.reportSummaryText}>{`累计 ${digest.total} 条`}</Text>
+            </View>
+
+            <ScrollView style={styles.reportList} contentContainerStyle={styles.reportListContent}>
+              {digest.groups.map((group) => {
+                const expanded = expandedKey === group.key
+                const recent = group.items.slice(0, expanded ? EXPANDED_LIMIT : 0)
+                return (
+                  <View key={group.key} style={styles.reportGroup}>
+                    <Tappable
+                      style={styles.reportGroupHead}
+                      onPress={() => setExpandedKey(expanded ? null : group.key)}
+                      accessibilityRole="button"
+                      accessibilityLabel={group.title}
+                      accessibilityState={{ expanded }}
+                    >
+                      <View style={styles.reportGroupTitleRow}>
+                        {expanded ? (
+                          <ChevronDown size={ICON_SIZES.sm} color={tk.text.secondary} />
+                        ) : (
+                          <ChevronRight size={ICON_SIZES.sm} color={tk.text.secondary} />
+                        )}
+                        <Text style={styles.reportGroupTitle} numberOfLines={1}>
+                          {group.title}
+                        </Text>
+                        <Text style={styles.reportGroupKind}>{reportKindLabel(group.kind)}</Text>
+                      </View>
+                      <Text style={styles.reportGroupMeta}>
+                        {`今日 ${group.todayTotal} 轮${
+                          group.todayFailed > 0 ? ` · 没跑成 ${group.todayFailed}` : ''
+                        } · 累计 ${group.total} 轮`}
+                      </Text>
+                      <View style={styles.reportLatestRow}>
+                        <View
+                          style={[
+                            styles.reportDot,
+                            group.latestOk ? styles.reportDotOk : styles.reportDotFail,
+                          ]}
+                        />
+                        <Text style={styles.reportLatestText}>{group.latestSummary}</Text>
+                      </View>
+                    </Tappable>
+                    {expanded && recent.length > 0 ? (
+                      <View style={styles.reportItems}>
+                        {recent.map((item) => (
+                          <View key={item.id} style={styles.reportItem}>
+                            <View style={styles.reportItemHead}>
+                              <Text
+                                style={
+                                  item.ok ? styles.reportItemStatusOk : styles.reportItemStatusFail
+                                }
+                              >
+                                {reportStatusLabel(item.ok)}
+                              </Text>
+                              <Text style={styles.reportItemTime}>
+                                {formatRunTime(item.created_at)}
+                              </Text>
+                            </View>
+                            <Text style={styles.reportItemSummary}>{item.summary}</Text>
+                          </View>
+                        ))}
+                      </View>
+                    ) : null}
+                  </View>
+                )
+              })}
+            </ScrollView>
+
+            <View style={styles.reportFooter}>
+              <Text style={styles.reportFooterHint}>{`只展示最近 ${items.length} 条`}</Text>
+              <View style={styles.reportActionRow}>
+                <Tappable
+                  style={[
+                    styles.reportAction,
+                    marking || unread <= 0 ? styles.reportActionDisabled : null,
+                  ]}
+                  onPress={() => void onMarkAllRead?.()}
+                  disabled={marking || unread <= 0 || !onMarkAllRead}
+                  accessibilityRole="button"
+                  accessibilityLabel="全部已读"
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs }}>
+                    <CheckCheck size={ICON_SIZES.sm} color={tk.text.secondary} />
+                    <Text style={styles.reportActionText}>全部已读</Text>
+                  </View>
+                </Tappable>
+                <Tappable
+                  style={styles.reportAction}
+                  onPress={openHistory}
+                  accessibilityRole="button"
+                  accessibilityLabel="打开完整记录"
+                >
+                  <Text style={styles.reportActionText}>打开完整记录</Text>
+                </Tappable>
+              </View>
+            </View>
+          </>
+        ) : null}
+      </View>
+    </>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

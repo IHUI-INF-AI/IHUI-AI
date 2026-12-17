@@ -1,0 +1,134 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { useState } from 'react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { okEnvelope } from './envelope-response'
+import { MasterReportInbox } from '../MasterReportInbox'
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+function Harness({ onOpenSession }: { onOpenSession: (sid: string) => void }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <MasterReportInbox
+      open={open}
+      onToggle={() => setOpen((value) => !value)}
+      onClose={() => setOpen(false)}
+      onOpenSession={onOpenSession}
+    />
+  )
+}
+
+function renderInbox(onOpenSession = vi.fn()) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  })
+  const view = render(
+    <QueryClientProvider client={queryClient}>
+      <Harness onOpenSession={onOpenSession} />
+    </QueryClientProvider>,
+  )
+  return { ...view, onOpenSession }
+}
+
+function reportsPayload(unread: number) {
+  const now = new Date().toISOString()
+  return {
+    items: [
+      {
+        id: 'r1',
+        title: '7×24 常驻 · 官网值守',
+        kind: 'always_on',
+        ok: true,
+        status: 'success',
+        summary: '巡检完成，没有发现异常',
+        detail: '',
+        created_at: now,
+      },
+      {
+        id: 'r2',
+        title: '7×24 常驻 · 官网值守',
+        kind: 'always_on',
+        ok: false,
+        status: 'failed',
+        summary: '接口返回 500',
+        detail: '',
+        created_at: now,
+      },
+      {
+        id: 'r3',
+        title: '每日早报',
+        kind: 'scheduled',
+        ok: true,
+        status: 'success',
+        summary: '早报已生成',
+        detail: '',
+        created_at: now,
+      },
+    ],
+    total: 3,
+    unread,
+    seen_at: null,
+  }
+}
+
+describe('MasterReportInbox 值班汇报收件箱', () => {
+  it('展示未读角标、今日汇总与按班组分组，可展开看明细', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => okEnvelope(reportsPayload(2))),
+    )
+    renderInbox()
+
+    const trigger = await screen.findByRole('button', { name: /值班汇报，2 条未读/ })
+    fireEvent.click(trigger)
+
+    await screen.findByRole('dialog', { name: '值班汇报' })
+    expect(screen.getByText('今日 3 轮')).toBeTruthy()
+    expect(screen.getByText('成功 2')).toBeTruthy()
+    expect(screen.getByText('没跑成 1')).toBeTruthy()
+    expect(screen.getByText('7×24 常驻 · 官网值守')).toBeTruthy()
+    expect(screen.getByText('每日早报')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: /7×24 常驻 · 官网值守/ }))
+    await screen.findAllByText('巡检完成，没有发现异常')
+    await screen.findByText('接口返回 500')
+  })
+
+  it('全部已读后清空角标并打开完整记录', async () => {
+    let marked = false
+    const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+      if (String(url).includes('/chat/reports/read') && init?.method === 'POST') {
+        marked = true
+        return okEnvelope({ seen_at: new Date().toISOString() })
+      }
+      return okEnvelope(reportsPayload(marked ? 0 : 2))
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const { onOpenSession } = renderInbox()
+
+    const trigger = await screen.findByRole('button', { name: /值班汇报，2 条未读/ })
+    fireEvent.click(trigger)
+    await screen.findByRole('dialog', { name: '值班汇报' })
+    fireEvent.click(screen.getByRole('button', { name: /全部已读/ }))
+
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some((call) => String(call[0]).includes('/chat/reports/read')),
+      ).toBe(true),
+    )
+    await waitFor(() => expect(screen.getByRole('button', { name: '值班汇报' })).toBeTruthy())
+
+    fireEvent.click(screen.getByRole('button', { name: '打开完整记录' }))
+    expect(onOpenSession).toHaveBeenCalledWith('master-notify')
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

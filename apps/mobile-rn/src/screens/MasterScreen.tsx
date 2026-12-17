@@ -31,6 +31,7 @@ import {
   useMasterAgents,
   useMasterArtifacts,
   useMasterChat,
+  useMasterReports,
   type MasterArtifactApiPayload,
 } from '@ihui/rn-app'
 import { RN_ORIGIN_ROUTES, originFromRoute } from '@ihui/rn-app/features/master/master-origin'
@@ -78,6 +79,8 @@ export function MasterScreen() {
   // 记忆与沟通偏好(2026-12-11):与 Web 驾驶舱同一对端点,手机改完桌面下一句就生效。
   const memory = useMasterMemory(request)
   const persona = useMasterPersona(request)
+  // 值班汇报（2026-12-17）：与 Web 收件箱同一条 reports 接口，未读数给更多菜单画角标。
+  const reports = useMasterReports({ request, enabled: isFocused })
   // 总管晨报(2026-12-17)：与 Web 的 MasterMorningBrief 同一条 `/api/agent-registry/runs`、
   // 同一份 shared 判据；当天播过水位写进 AsyncStorage，取不到不播也不记。
   const morningBrief = useMasterMorningBrief({ request, storage, enabled: isFocused })
@@ -322,6 +325,17 @@ export function MasterScreen() {
         onSave: persona.save,
       }}
       personaLabel="沟通偏好"
+      reports={{
+        items: reports.items,
+        unread: reports.unread,
+        loading: reports.loading,
+        refreshing: reports.refreshing,
+        marking: reports.marking,
+        errorText: reports.errorText,
+        onRefresh: reports.refresh,
+        onMarkAllRead: reports.markAllRead,
+      }}
+      reportsLabel="值班汇报"
       pulse={pulse}
     />
   )

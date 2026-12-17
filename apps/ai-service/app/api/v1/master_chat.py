@@ -14,6 +14,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import logging
 import os
@@ -785,6 +786,125 @@ def _history_timestamp(value: Any) -> str | None:
     return text
 
 
+def _parse_utc_naive(value: Any) -> datetime | None:
+    """把 memory_store 里的时间文本折成 naive UTC；坏值返回 None，不拖垮列表。"""
+    text = str(value or "").strip()
+    if not text:
+        return None
+    if text.endswith("Z"):
+        text = f"{text[:-1]}+00:00"
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if parsed.tzinfo is not None:
+        return parsed.astimezone(UTC).replace(tzinfo=None)
+    return parsed
+
+
+_REPORT_STATUS_RE = re.compile(r"收口了（([^）]+)）")
+_REPORT_KNOWN_PREFIXES = ("7×24 常驻", "已开启", "到点", "失败原因", "runId")
+
+
+def _report_title_and_body(content: str, metadata: dict[str, Any]) -> tuple[str, str]:
+    """拆出回报标题与正文：新消息从 metadata 取，旧消息按首个空行退回。"""
+    text = (content or "").strip()
+    meta_title = str(metadata.get("title") or "").strip() if isinstance(metadata, dict) else ""
+    if meta_title:
+        if text.startswith(meta_title):
+            text = text[len(meta_title) :].lstrip("\n").strip()
+        return meta_title, text
+    head, sep, tail = text.partition("\n\n")
+    head = head.strip()
+    if sep and head and len(head) <= 120 and not head.startswith(_REPORT_KNOWN_PREFIXES):
+        return head, tail.strip()
+    return "值班汇报", text
+
+
+def _report_ok_and_status(body: str) -> tuple[bool, str]:
+    match = _REPORT_STATUS_RE.search(body or "")
+    status = match.group(1).strip() if match else ""
+    ok = True
+    if "没跑成" in body or "失败原因：" in body:
+        ok = False
+    if status and status.lower() in {
+        "failed",
+        "failure",
+        "error",
+        "timeout",
+        "cancelled",
+        "canceled",
+        "exception",
+    }:
+        ok = False
+    if not status:
+        status = "succeeded" if ok else "failed"
+    return ok, status
+
+
+def _report_summary(body: str, ok: bool) -> str:
+    """压成一行摘要：失败优先保留原因，成功保留产出正文，不把内部编号当内容。"""
+    lines = [line.strip() for line in (body or "").splitlines() if line.strip()]
+    picked: list[str] = []
+    if not ok:
+        for line in lines:
+            if "没跑成" in line or line.startswith("失败原因："):
+                picked.append(line)
+                break
+    for line in lines:
+        if line in picked:
+            continue
+        if line.startswith("runId："):
+            continue
+        if "收口了（" in line and ("值班这一轮" in line or line.startswith("到点替你跑的")):
+            continue
+        picked.append(line)
+        if len(picked) >= 2:
+            break
+    text = " ".join(" ".join(picked).split())
+    if not text:
+        return "这一轮没有文字产出"
+    return text[:160] + ("…" if len(text) > 160 else "")
+
+
+def _parse_report_row(row: dict[str, Any]) -> tuple[dict[str, Any], datetime | None] | None:
+    content = str(row.get("content") or "").strip()
+    if not content:
+        return None
+    metadata_raw = row.get("metadata")
+    metadata: dict[str, Any] = metadata_raw if isinstance(metadata_raw, dict) else {}
+    title, body = _report_title_and_body(content, metadata)
+    ok, status = _report_ok_and_status(body)
+    if title.startswith("7×24 常驻") or "7×24 常驻值班" in body:
+        kind = "always_on"
+    elif metadata.get("source") == "scheduler":
+        kind = "schedule"
+    else:
+        kind = str(metadata.get("source") or "other")
+    created_raw = str(row.get("timestamp") or "").strip()
+    digest = hashlib.sha1(f"{created_raw}\n{content}".encode("utf-8", "ignore")).hexdigest()[:12]
+    item = {
+        "id": f"report-{digest}",
+        "title": title,
+        "kind": kind,
+        "ok": ok,
+        "status": status,
+        "summary": _report_summary(body, ok),
+        "detail": body[:2000] + ("…" if len(body) > 2000 else ""),
+        "created_at": _history_timestamp(created_raw),
+    }
+    return item, _parse_utc_naive(created_raw)
+
+
+async def _load_report_rows(user_id: str | None, scan_limit: int = 300) -> list[dict[str, Any]]:
+    scoped_user_id = memory_store.scope_user_id(DEFAULT_NOTIFY_SESSION, user_id)
+    return await memory_store.get(
+        DEFAULT_NOTIFY_SESSION,
+        limit=scan_limit,
+        user_id=scoped_user_id,
+    )
+
+
 @router.get("/chat/sessions")
 async def master_chat_sessions(
     request: Request,
@@ -834,6 +954,9 @@ async def master_chat_sessions(
                 if text:
                     custom_title = text[:60]
                 continue
+            # report_seen 等内部水位行不参与标题/末条消息/更新时间推导。
+            if role not in ("user", "assistant"):
+                continue
             if role == "user" and not title and text:
                 title = text[:40]
             if text:
@@ -858,6 +981,90 @@ async def master_chat_sessions(
         "code": 0,
         "message": "ok",
         "data": {"sessions": sessions[:limit], "total": len(sessions)},
+    }
+
+
+@router.get("/chat/reports")
+async def master_chat_reports(
+    request: Request,
+    limit: int = Query(50, ge=1, le=100),
+) -> dict[str, Any]:
+    """值班汇报收件箱（2026-12-17）：解析定时/常驻回报并给出未读数。
+
+    通知正文由 `master_notify` 写进 `master-notify` 会话；本端点只读不写，
+    把旧格式（无 metadata.title）与当前格式统一成结构化条目，供 Web/RN 两端
+    做「今日汇总 + 按常驻任务分组」的同一份渲染。已读水位以 `report_seen`
+    行落在同一会话内，天然按用户 Redis 持久化、跨设备同步。
+    """
+    principal = await require_request_user_id(request)
+    user_id = None if principal == DEV_ANONYMOUS_PRINCIPAL else principal
+    try:
+        rows = await _load_report_rows(user_id)
+    except Exception as exc:  # noqa: BLE001 - 读取失败给结构化 500,不吐内部栈
+        raise HTTPException(
+            status_code=500, detail=f"值班汇报读取失败: {type(exc).__name__}"
+        ) from exc
+
+    items: list[dict[str, Any]] = []
+    created: list[datetime | None] = []
+    seen_raw: str | None = None
+    for row in rows:
+        role = str(row.get("role") or "")
+        if role == "report_seen":
+            value = str(row.get("content") or "").strip()
+            if value:
+                seen_raw = value
+            continue
+        if role != "assistant":
+            continue
+        parsed = _parse_report_row(row)
+        if parsed is None:
+            continue
+        item, created_dt = parsed
+        items.append(item)
+        created.append(created_dt)
+
+    items_newest = list(reversed(items))
+    created_newest = list(reversed(created))
+    seen_dt = _parse_utc_naive(seen_raw)
+    unread = sum(
+        1 for created_dt in created_newest if seen_dt is None or created_dt is None or created_dt > seen_dt
+    )
+    return {
+        "code": 0,
+        "message": "ok",
+        "data": {
+            "items": items_newest[:limit],
+            "total": len(items_newest),
+            "unread": unread,
+            "seen_at": _history_timestamp(seen_raw) if seen_raw else None,
+        },
+    }
+
+
+@router.post("/chat/reports/read")
+async def master_chat_reports_read(request: Request) -> dict[str, Any]:
+    """把值班汇报标记为全部已读：追加一行水位，不删任何历史记录。"""
+    principal = await require_request_user_id(request)
+    user_id = None if principal == DEV_ANONYMOUS_PRINCIPAL else principal
+    now_text = datetime.now(UTC).replace(tzinfo=None).isoformat(timespec="microseconds")
+    scoped_user_id = memory_store.scope_user_id(DEFAULT_NOTIFY_SESSION, user_id)
+    try:
+        await memory_store.add(
+            DEFAULT_NOTIFY_SESSION,
+            "report_seen",
+            now_text,
+            metadata={"source": "report-read"},
+            user_id=scoped_user_id,
+        )
+    except Exception as exc:  # noqa: BLE001 - 标记失败要如实告诉前端，不能假装已读
+        raise HTTPException(
+            status_code=500, detail=f"值班汇报已读标记失败: {type(exc).__name__}"
+        ) from exc
+    return {
+        "code": 0,
+        "message": "ok",
+        "data": {"seen_at": _history_timestamp(now_text)},
     }
 
 

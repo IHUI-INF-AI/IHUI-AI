@@ -196,7 +196,10 @@ describe('MasterChatPanel', () => {
   })
 
   it('对话工具条的模型位接的是档位选择器，不再带 per-turn 模型覆盖', () => {
-    const panel = readFileSync(join(process.cwd(), 'src/components/master/MasterChatPanel.tsx'), 'utf8')
+    const panel = readFileSync(
+      join(process.cwd(), 'src/components/master/MasterChatPanel.tsx'),
+      'utf8',
+    )
     expect(panel).toContain('modelSlot: <MasterTierPicker')
     expect(panel).not.toContain('setModel(')
     const input = readFileSync(join(process.cwd(), 'src/components/chat/message-input.tsx'), 'utf8')
@@ -696,7 +699,7 @@ describe('MasterChatPanel', () => {
         })
       }
       if (u.includes('/chat/history') && u.includes('master-2')) {
-        return failEnvelope('历史记录暂时不可用', 503)
+        return failEnvelope('历史记录暂时不可用', 400)
       }
       if (u.includes('/chat/history') && u.includes('master-1')) {
         return okEnvelope({
@@ -721,9 +724,9 @@ describe('MasterChatPanel', () => {
     fireEvent.click(screen.getByText('读不出来的那段'))
 
     await waitFor(() =>
-      expect(fetchMock.mock.calls.some((call) => String(call[0]).includes('session_id=master-2'))).toBe(
-        true,
-      ),
+      expect(
+        fetchMock.mock.calls.some((call) => String(call[0]).includes('session_id=master-2')),
+      ).toBe(true),
     )
     // 失败不能让画面变空：上一段的内容与当前会话都要退回来
     await waitFor(() => expect(screen.getByText('上一段的问题还在屏幕上')).toBeTruthy())

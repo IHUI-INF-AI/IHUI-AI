@@ -27,6 +27,8 @@ export interface MasterScreenUi {
   setMemoryOpen: (open: boolean) => void
   personaOpen: boolean
   setPersonaOpen: (open: boolean) => void
+  reportsOpen: boolean
+  setReportsOpen: (open: boolean) => void
   createOpen: boolean
   setCreateOpen: (open: boolean) => void
   agentConfirmId: string | null
@@ -46,6 +48,7 @@ export interface MasterScreenUi {
   toggleAgents: () => void
   toggleMemory: () => void
   togglePersona: () => void
+  openReports: () => void
 }
 
 export function useMasterScreenUi(props: SharedMasterScreenProps): MasterScreenUi {
@@ -78,6 +81,7 @@ export function useMasterScreenUi(props: SharedMasterScreenProps): MasterScreenU
   const [agentsOpen, setAgentsOpen] = useState(false)
   const [memoryOpen, setMemoryOpen] = useState(false)
   const [personaOpen, setPersonaOpen] = useState(false)
+  const [reportsOpen, setReportsOpen] = useState(false)
   const [createOpen, setCreateOpen] = useState(false)
   const [agentConfirmId, setAgentConfirmId] = useState<string | null>(null)
   const [definitionConfirmId, setDefinitionConfirmId] = useState<string | null>(null)
@@ -97,6 +101,7 @@ export function useMasterScreenUi(props: SharedMasterScreenProps): MasterScreenU
     const next = !historyOpen
     setHistoryOpen(next)
     setAgentsOpen(false)
+    setReportsOpen(false)
     // 每次打开都重取:会话可能在另一台设备上刚新建过
     if (next) onRefreshSessions?.()
   }
@@ -105,6 +110,7 @@ export function useMasterScreenUi(props: SharedMasterScreenProps): MasterScreenU
     const next = !agentsOpen
     setAgentsOpen(next)
     setHistoryOpen(false)
+    setReportsOpen(false)
     setAgentConfirmId(null)
     // 每次打开都重取:智能体可能刚在 Web 端新建或删掉
     if (next) onRefreshAgents?.()
@@ -119,6 +125,7 @@ export function useMasterScreenUi(props: SharedMasterScreenProps): MasterScreenU
     setMemoryOpen(next)
     setHistoryOpen(false)
     setAgentsOpen(false)
+    setReportsOpen(false)
     if (next) memory?.onRefresh?.()
   }
 
@@ -129,6 +136,16 @@ export function useMasterScreenUi(props: SharedMasterScreenProps): MasterScreenU
     setHistoryOpen(false)
     setAgentsOpen(false)
     setMemoryOpen(false)
+    setReportsOpen(false)
+  }
+
+  /** 值班汇报抽屉:每次打开都让宿主补一拍新鲜数据，并收起其他抽屉避免叠层。 */
+  const openReports = () => {
+    setReportsOpen(true)
+    setHistoryOpen(false)
+    setAgentsOpen(false)
+    setMemoryOpen(false)
+    setPersonaOpen(false)
   }
 
   /** 待确认删除的那条(按 id 取,不缓存整对象,清单变化时不会用到过期名字) */
@@ -179,6 +196,8 @@ export function useMasterScreenUi(props: SharedMasterScreenProps): MasterScreenU
     setMemoryOpen,
     personaOpen,
     setPersonaOpen,
+    reportsOpen,
+    setReportsOpen,
     createOpen,
     setCreateOpen,
     agentConfirmId,
@@ -198,6 +217,7 @@ export function useMasterScreenUi(props: SharedMasterScreenProps): MasterScreenU
     toggleAgents,
     toggleMemory,
     togglePersona,
+    openReports,
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

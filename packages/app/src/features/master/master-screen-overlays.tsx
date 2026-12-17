@@ -15,6 +15,7 @@ import { MasterHistorySheet } from './master-screen-history-sheet'
 import { MasterMemorySheet } from './master-screen-memory-sheet'
 import { MasterMoreSheet } from './master-screen-more-sheet'
 import { MasterPersonaSheet } from './master-screen-persona-sheet'
+import { MasterReportsSheet } from './master-screen-reports-sheet'
 import { MasterAgentDeleteConfirm } from './master-screen-confirm'
 import type { SharedMasterScreenProps } from './master-screen-types'
 import type { MasterScreenUi } from './use-master-screen-ui'
@@ -92,6 +93,8 @@ export function MasterScreenOverlays({
     memoryLabel = '记忆',
     persona,
     personaLabel = '沟通偏好',
+    reports,
+    reportsLabel = '值班汇报',
   } = screen
   const {
     moreOpen,
@@ -104,6 +107,8 @@ export function MasterScreenOverlays({
     setMemoryOpen,
     personaOpen,
     setPersonaOpen,
+    reportsOpen,
+    setReportsOpen,
     createOpen,
     setCreateOpen,
     agentConfirmId,
@@ -119,6 +124,7 @@ export function MasterScreenOverlays({
     toggleAgents,
     toggleMemory,
     togglePersona,
+    openReports,
   } = ui
 
   return (
@@ -137,6 +143,16 @@ export function MasterScreenOverlays({
         memoryLabel={memoryLabel}
         personaLabel={personaLabel}
         historyLabel={historyLabel}
+        reportsLabel={reportsLabel}
+        reportsUnreadCount={reports?.unread ?? 0}
+        onOpenReports={
+          reports
+            ? () => {
+                openReports()
+                reports.onRefresh?.()
+              }
+            : undefined
+        }
         onOpenAgents={onRefreshAgents ? toggleAgents : undefined}
         onOpenTasks={onOpenTasks}
         onOpenSchedule={onOpenSchedule}
@@ -203,6 +219,25 @@ export function MasterScreenOverlays({
         onOpenSession={onOpenSession}
         onDeleteSession={onDeleteSession}
       />
+
+      {reports ? (
+        <MasterReportsSheet
+          open={reportsOpen}
+          onClose={() => setReportsOpen(false)}
+          styles={styles as never}
+          tk={tk}
+          items={reports.items}
+          unread={reports.unread}
+          loading={reports.loading ?? false}
+          refreshing={reports.refreshing ?? false}
+          marking={reports.marking ?? false}
+          errorText={reports.errorText ?? ''}
+          onRefresh={reports.onRefresh}
+          onMarkAllRead={reports.onMarkAllRead}
+          onOpenHistory={onOpenSession ? () => onOpenSession('master-notify') : undefined}
+          titleLabel={reportsLabel}
+        />
+      ) : null}
 
       <MasterAgentsSheet
         open={agentsOpen}
