@@ -24,7 +24,7 @@ import {
   rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Button, Input, Refreshable, Tappable } from '@ihui/ui-native'
+import { Button, Input, OptionChip, Refreshable, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -301,58 +301,26 @@ export function ForgeScreen() {
                 { key: 'standard', label: '标准模板' },
                 { key: 'quick', label: '快速模板' },
               ] as const
-            ).map((item) => {
-              const on = template === item.key
-              return (
-                <Tappable
-                  key={item.key}
-                  onPress={() => setTemplate(item.key)}
-                  style={[
-                    styles.chip,
-                    {
-                      backgroundColor: on ? tk.brand.cta : tk.surface.card,
-                      borderColor: on ? tk.stroke.selected : tk.stroke.default,
-                      borderWidth: STROKE_WIDTH.base,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={{
-                      color: on ? tk.brand.ctaForeground : tk.text.secondary,
-                      fontSize: rnType.caption.size,
-                    }}
-                  >
-                    {item.label}
-                  </Text>
-                </Tappable>
-              )
-            })}
-            {[1, 2, 3, 4, 5, 6].map((round) => {
-              const on = maxRounds === round
-              return (
-                <Tappable
-                  key={round}
-                  onPress={() => setMaxRounds(round)}
-                  style={[
-                    styles.chip,
-                    {
-                      backgroundColor: on ? tk.brand.cta : tk.surface.card,
-                      borderColor: on ? tk.stroke.selected : tk.stroke.default,
-                      borderWidth: STROKE_WIDTH.base,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={{
-                      color: on ? tk.brand.ctaForeground : tk.text.secondary,
-                      fontSize: rnType.caption.size,
-                    }}
-                  >
-                    {round} 轮
-                  </Text>
-                </Tappable>
-              )
-            })}
+            ).map((item) => (
+              <OptionChip
+                key={item.key}
+                selected={template === item.key}
+                onPress={() => setTemplate(item.key)}
+                label={item.label}
+                style={styles.chip}
+                textStyle={{ fontSize: rnType.caption.size }}
+              />
+            ))}
+            {[1, 2, 3, 4, 5, 6].map((round) => (
+              <OptionChip
+                key={round}
+                selected={maxRounds === round}
+                onPress={() => setMaxRounds(round)}
+                label={`${round} 轮`}
+                style={styles.chip}
+                textStyle={{ fontSize: rnType.caption.size }}
+              />
+            ))}
           </View>
           <Button
             variant="default"

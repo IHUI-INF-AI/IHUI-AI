@@ -86,6 +86,13 @@ export { badgeBox, badgeTextStyle, BADGE_PADDING_X, BADGE_PADDING_Y, BADGE_RADIU
 export { Switch, type SwitchProps } from './switch'
 export { Checkbox, type CheckboxProps } from './checkbox'
 export { Radio, type RadioProps } from './radio'
+export {
+  OptionChip,
+  type OptionChipProps,
+  type OptionChipVariant,
+  type OptionChipRole,
+  type OptionChipInactiveSurface,
+} from './option-chip'
 export { ProgressBar, type ProgressBarProps } from './progress-bar'
 export { AppColorSchemeContext, AppColorSchemeProvider, useAppColorScheme } from './color-scheme'
 export {

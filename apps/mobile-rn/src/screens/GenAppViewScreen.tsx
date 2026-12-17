@@ -15,10 +15,9 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { Button, Loading, Tappable } from '@ihui/ui-native'
+import { Button, Loading, OptionChip } from '@ihui/ui-native'
 import { BrandHero, BackChevron, PageShell } from '@ihui/rn-app'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadiusFor,
@@ -200,22 +199,14 @@ export function GenAppViewScreen() {
                 const target = normalizePath(page.path)
                 const active = normalizePath(currentPage?.path) === target
                 return (
-                  <Tappable
+                  <OptionChip
                     key={page.id || `${target}-${index}`}
+                    selected={active}
+                    inactiveSurface="muted"
                     onPress={() => setPagePath(target)}
-                    style={[
-                      styles.pageChip,
-                      {
-                        borderWidth: STROKE_WIDTH.base,
-                        backgroundColor: active ? tk.brand.cta : tk.surface.muted,
-                        borderColor: tk.stroke.subtle,
-                      },
-                    ]}
-                  >
-                    <Text style={{ color: active ? tk.brand.ctaForeground : tk.text.secondary }}>
-                      {page.title || `页面 ${index + 1}`}
-                    </Text>
-                  </Tappable>
+                    label={page.title || `页面 ${index + 1}`}
+                    style={[styles.pageChip, { borderColor: tk.stroke.subtle }]}
+                  />
                 )
               })}
             </ScrollView>
