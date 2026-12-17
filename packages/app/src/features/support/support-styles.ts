@@ -41,9 +41,6 @@ export const TICKET_PRIORITY_PALETTE = {
   urgent: { bg: rnHueTintOnly.red.tintStrong, fg: rnTokens.danger.DEFAULT },
 } as const
 
-/** 服务评价星标琥珀色(web fill-amber-500 同源,取 design-tokens 的 warning.amber 单一真相源)。 */
-export const RATING_AMBER = rnTokens.warning.amberText
-
 export function createSupportStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
@@ -250,7 +247,6 @@ export function createSupportStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
       lineHeight: rnType.bodySm.lineHeight,
     },
-    starRow: { flexDirection: 'row', gap: rnSpacing['xs-loose'] },
     ratingBox: {
       borderWidth: STROKE_WIDTH.hairline,
       borderColor: tk.stroke.default,

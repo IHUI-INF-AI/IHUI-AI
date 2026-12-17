@@ -467,7 +467,7 @@ const RULES = [
     id: 'R33',
     label: '本地同名组件影子实现(与共享组件同名却另写一份)',
     count: countLocalShadowComponent,
-    fix: '共享组件一律直接 import(@ihui/ui-native 的 Avatar / Badge / Button / Card 等,ScreenStates 的 EmptyState/ErrorState/ScreenSkeleton);确需封装就另起语义名(如 ToneBadge),不得与共享组件同名',
+    fix: '共享组件一律直接 import(@ihui/ui-native 的 Avatar / Badge / Button / Card 等,ScreenStates 的 EmptyState/ErrorState/ScreenSkeleton,RatingStars 的评分星星);确需封装就另起语义名(如 ToneBadge),不得与共享组件同名',
   },
   // R34:<Button> 叠旧外观(2026-12-16 立)。Button 与 buttonAppearance 曾并行两套外观,
   // 共用样式键把 ...buttonAppearance(...) 挂在 <Button> 上时,className 固定高度会压过
@@ -822,7 +822,7 @@ function countHandRolledEmpty(text, rel, raw) {
  * 唯一实现自身文件(ui-native 源码、ScreenStates/SearchInput)与测试文件免判;
  * 端内 common/Empty、common/Loading 属于适配壳/区块级包装,不在此档。
  */
-const R33_SHADOW_NAMES = /^(?:Avatar|Badge|Button|Card|CardHeader|CardTitle|CardDescription|CardContent|CardFooter|EmptyState|ErrorState|ScreenSkeleton|AppImage|Tappable|Switch|Checkbox|Radio|ProgressBar|AppModal|PressScale|FadeSlideIn|Tooltip|Sheet|Dialog|Collapsible|VipBadge)$/
+const R33_SHADOW_NAMES = /^(?:Avatar|Badge|Button|Card|CardHeader|CardTitle|CardDescription|CardContent|CardFooter|EmptyState|ErrorState|ScreenSkeleton|AppImage|Tappable|Switch|Checkbox|Radio|ProgressBar|AppModal|PressScale|FadeSlideIn|Tooltip|Sheet|Dialog|Collapsible|VipBadge|RatingStars)$/
 /**
  * R34 专用计数:<Button> 的 style 引用了含 ...buttonAppearance(...) 的样式块,
  * 或 style 内联直接展开 buttonAppearance —— Button 与旧外观基座两套实现打架。
@@ -1065,7 +1065,7 @@ function countButtonWithVisualOverride(text, rel, raw) {
 function countLocalShadowComponent(text, rel) {
   if (/\/__tests__\/|\/tests\/|\.test\./.test(rel || '')) return 0
   if (/(?:^|\/)packages\/ui-native\/src\//.test(rel || '')) return 0
-  if (/(?:^|\/)packages\/app\/src\/components\/(?:ScreenStates|SearchInput)\.tsx$/.test(rel || '')) return 0
+  if (/(?:^|\/)packages\/app\/src\/components\/(?:ScreenStates|SearchInput|RatingStars)\.tsx$/.test(rel || '')) return 0
   const mask = stripAllCommentsKeepLen(text)
   let n = 0
   const re = /^\s*(?:export\s+)?(?:default\s+)?(?:function\s+([A-Z][A-Za-z0-9_]*)\s*\(|(?:const|let|var)\s+([A-Z][A-Za-z0-9_]*)\s*(?::[^=]+)?=)/gm

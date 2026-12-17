@@ -13,8 +13,8 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
-import { Star } from 'lucide-react-native'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { RatingStars } from '../../components/RatingStars'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type {
   LecturerDetailCourse,
@@ -24,7 +24,6 @@ import type {
 } from '../../types'
 
 import {
-  ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
   rnRadiusFor,
@@ -288,16 +287,7 @@ export function LecturerDetailScreen({
                     <Text style={styles.reviewNickname} numberOfLines={1}>
                       {r.nickname ?? ''}
                     </Text>
-                    <View style={styles.starRow}>
-                      {Array.from({ length: 5 }).map((_, i) => (
-                        <Star
-                          key={i}
-                          size={ICON_SIZES.sm}
-                          color={i < stars ? tk.vip.goldText : tk.stroke.default}
-                          fill={i < stars ? tk.vip.gold : undefined}
-                        />
-                      ))}
-                    </View>
+                    <RatingStars value={stars} colorScheme={colorScheme} size="sm" tone="vip" />
                   </View>
                   {r.content ? <Text style={styles.reviewContent}>{r.content}</Text> : null}
                   {r.time ? <Text style={styles.reviewTime}>{r.time}</Text> : null}
@@ -544,10 +534,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
-    },
-    starRow: {
-      flexDirection: 'row',
-      gap: rnSpacing['2xs'],
     },
     reviewContent: {
       fontSize: rnType.bodySm.size,

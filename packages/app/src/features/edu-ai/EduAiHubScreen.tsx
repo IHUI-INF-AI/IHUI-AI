@@ -29,6 +29,7 @@ import { createEduAiStyles, EDU_AI_PALETTE, type EduAiTone } from './edu-ai-styl
 import { useWrapFocus } from '../../hooks/use-wrap-focus'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
+import { RatingStars } from '../../components/RatingStars'
 import { EmptyState } from '../../components/ScreenStates'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
@@ -287,16 +288,6 @@ function ToneBadge({ tone, label, styles }: { tone: EduAiTone; label: string; st
     <View style={[styles.badge, { backgroundColor: palette.bg }]}>
       <Text style={[styles.badgeText, { color: palette.fg }]}>{label}</Text>
     </View>
-  )
-}
-
-function RatingStars({ rating, styles }: { rating?: number; styles: Styles }) {
-  const full = Math.max(0, Math.min(5, Math.round(rating ?? 0)))
-  return (
-    <Text style={[styles.stars, { color: EDU_AI_PALETTE.star.fg }]}>
-      {'★'.repeat(full)}
-      {'☆'.repeat(5 - full)}
-    </Text>
   )
 }
 
@@ -653,7 +644,7 @@ export function EduAiHubScreen({
                 />
               ) : null}
               <View style={styles.row}>
-                <RatingStars rating={tool.rating} styles={styles} />
+                <RatingStars value={tool.rating ?? 0} colorScheme={colorScheme} size="xs" />
                 <Text style={styles.rowSub}>
                   {t('eduAiPage.aigcRating')}: {tool.rating ?? '-'}
                 </Text>
@@ -747,7 +738,7 @@ export function EduAiHubScreen({
                 <Text style={styles.rowSub} numberOfLines={1}>
                   {tool.provider ?? '-'}
                 </Text>
-                <RatingStars rating={tool.rating} styles={styles} />
+                <RatingStars value={tool.rating ?? 0} colorScheme={colorScheme} size="xs" />
               </View>
               {tool.description ? (
                 <Text style={styles.cardBody} numberOfLines={2}>

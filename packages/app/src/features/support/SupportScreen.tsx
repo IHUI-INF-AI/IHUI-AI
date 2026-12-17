@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo, useState } from 'react'
-import { Star, Ticket, Sparkles, ArrowRight } from 'lucide-react-native'
+import { Ticket, Sparkles, ArrowRight } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
@@ -11,12 +11,12 @@ import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import {
   createSupportStyles,
-  RATING_AMBER,
   TICKET_PRIORITY_PALETTE,
   TICKET_STATUS_PALETTE,
 } from './support-styles'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
+import { RatingStars } from '../../components/RatingStars'
 import { EmptyState } from '../../components/ScreenStates'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
@@ -298,27 +298,6 @@ export function SupportScreen({
     )
   }
 
-  const starRow = (value: number, editable: boolean) => (
-    <View style={styles.starRow}>
-      {[1, 2, 3, 4, 5].map((n) => (
-        <Tappable
-          key={n}
-          disabled={!editable}
-          accessibilityRole="button"
-          accessibilityLabel={`评分 ${n} 星`}
-          onPress={() => editable && setStars(n)}
-        >
-          <Star
-            size={ICON_SIZES['2xl']}
-            color={n <= value ? RATING_AMBER : tk.text.secondary}
-            fill={n <= value ? RATING_AMBER : undefined}
-            strokeWidth={2}
-          />
-        </Tappable>
-      ))}
-    </View>
-  )
-
   /* ===== 详情视图(选中工单时整屏替换页签内容,对齐 web TicketDetailDialog) ===== */
   if (selectedId) {
     const selectedTicket = tickets.find((x) => x.id === selectedId)
@@ -424,7 +403,7 @@ export function SupportScreen({
               {detail.rating ? (
                 <View style={styles.card}>
                   <Text style={styles.cardTitle}>{t('supportPage.myRating')}</Text>
-                  {starRow(detail.rating.rating, false)}
+                  <RatingStars value={detail.rating.rating} colorScheme={colorScheme} size="2xl" />
                   {detail.rating.comment ? (
                     <Text style={styles.descText}>{detail.rating.comment}</Text>
                   ) : null}
@@ -432,7 +411,7 @@ export function SupportScreen({
               ) : canRate ? (
                 <View style={styles.card}>
                   <Text style={styles.cardTitle}>{t('supportPage.serviceRating')}</Text>
-                  {starRow(stars, true)}
+                  <RatingStars value={stars} colorScheme={colorScheme} size="2xl" onChange={setStars} rateLabel={(n) => `评分 ${n} 星`} />
                   <TextField
                     colorScheme={colorScheme}
                     style={[styles.input, styles.replyInput]}

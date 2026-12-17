@@ -21,6 +21,7 @@ import {
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
+import { RatingStars } from '../../components/RatingStars'
 
 import { SearchInput } from '../../components/SearchInput'
 import { TextField } from '../../components/TextField'
@@ -265,9 +266,7 @@ export function MemoryScreen({
           {LONGTERM_MEMORY_TYPE_LABELS[item.type] ?? item.type}
         </Text>
         <View style={styles.miniTag}>
-          <Text style={styles.miniTagText}>
-            {'★'.repeat(Math.max(0, Math.min(5, item.importance)))}
-          </Text>
+          <RatingStars value={Math.max(0, Math.min(5, item.importance))} colorScheme={colorScheme} size="xs" />
         </View>
       </View>
       <Text style={styles.entryText} numberOfLines={4}>

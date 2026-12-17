@@ -55,7 +55,7 @@ function createStyles(p: BrandHeroPalette) {
       paddingVertical: rnSpacing.lg,
       borderRadius: rnRadiusFor.hero,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: p.stroke.warning,
+      borderColor: p.strokeWarning,
       backgroundColor: p.masterSurface,
     },
     pressed: { opacity: 0.9, transform: [{ scale: 0.985 }] },
@@ -74,7 +74,7 @@ function createStyles(p: BrandHeroPalette) {
       justifyContent: 'center',
       borderRadius: rnRadiusFor.card,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: p.stroke.warning,
+      borderColor: p.strokeWarning,
       backgroundColor: p.masterGoldSoft,
     },
     /** 2026-12-17 美化细化:图标砖后方的金色微光晕(径向渐变,只做光晕不做实底) */

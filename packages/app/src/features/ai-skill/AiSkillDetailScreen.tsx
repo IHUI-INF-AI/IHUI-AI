@@ -4,7 +4,6 @@
 
 import {
   STROKE_WIDTH,
-  ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
@@ -15,8 +14,7 @@ import {
 
 import { useEffect, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
-import { Star } from 'lucide-react-native'
-import { cardSurfaceRaised, Button, Tappable } from '@ihui/ui-native'
+import { cardSurfaceRaised, Button } from '@ihui/ui-native'
 import type { TFunction } from '@ihui/types'
 import {
   getLabelKey,
@@ -31,6 +29,7 @@ import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
+import { RatingStars } from '../../components/RatingStars'
 
 /** AI 技能详情数据(平台无关,由 wrapper 从 AiSkillMeta 映射) */
 export interface AiSkillDetailData {
@@ -338,22 +337,8 @@ export function AiSkillDetailScreen({
                     <Text style={styles.successText}>{t('aiSkillDetail.ratingSubmitted')}</Text>
                   ) : (
                     <>
-                      <View style={styles.starRow}>
-                        {[1, 2, 3, 4, 5].map((star) => (
-                          <Tappable
-                            key={star}
-                            style={styles.starBtn}
-                            onPress={() => setRating(star)}
-                            accessibilityRole="button"
-                            accessibilityLabel={`${star}`}
-                          >
-                            <Star
-                              size={ICON_SIZES['2xl']}
-                              color={star <= rating ? tk.warning.amberText : tk.text.secondary}
-                              fill={star <= rating ? tk.warning.amber : 'transparent'}
-                            />
-                          </Tappable>
-                        ))}
+                      <View style={styles.ratingRow}>
+                        <RatingStars value={rating} colorScheme={colorScheme} size="2xl" onChange={setRating} />
                       </View>
                       <TextField
                         colorScheme={colorScheme}
@@ -561,14 +546,8 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.medium,
     },
-    starRow: {
-      flexDirection: 'row',
-      gap: rnSpacing.xs,
+    ratingRow: {
       marginBottom: rnSpacing.sm,
-    },
-    starBtn: {
-      paddingVertical: rnSpacing.xs,
-      paddingHorizontal: rnSpacing.xs,
     },
     sectionLabel: {
       marginTop: rnSpacing.xl, // mt-5

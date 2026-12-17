@@ -11,6 +11,7 @@ import type { AgentReviewListItem, AgentReviewListScreenProps } from '../../type
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
+import { RatingStars } from '../../components/RatingStars'
 
 import { cardSurface, Refreshable } from '@ihui/ui-native'
 /** Agent 评价列表共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
@@ -40,7 +41,7 @@ export function AgentReviewListScreen({
           <Text style={styles.agentName} numberOfLines={1}>
             {item.agentName}
           </Text>
-          <Text style={styles.stars}>{'★'.repeat(Math.max(1, Math.min(5, item.rating || 0)))}</Text>
+          <RatingStars value={Math.max(1, item.rating || 0)} colorScheme={colorScheme} size="xs" />
         </View>
         <Text style={styles.content} numberOfLines={2}>
           {item.content}
@@ -134,11 +135,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
-    },
-    stars: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.warning.amberText,
     },
     content: {
       marginTop: rnSpacing.sm,

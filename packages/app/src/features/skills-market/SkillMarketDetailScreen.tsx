@@ -4,7 +4,7 @@
 
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Calendar, Download, Star, User } from 'lucide-react-native'
+import { Calendar, Download, User } from 'lucide-react-native'
 import { semanticIconComponent } from '../../lib/generated/semantic-icons'
 import {
   ICON_SIZES,
@@ -20,6 +20,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { RatingStars } from '../../components/RatingStars'
 import { BrandHero } from '../../components/BrandHero'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 import { badgeTextStyle, badgeBox, cardSurface } from '@ihui/ui-native'
@@ -28,30 +29,6 @@ export type { SkillMarketDetailScreenProps, SkillMarketEntryView }
 
 /** 技能图标:语义单一真相源 packages/shared/src/icons/semantic-icons.ts */
 const SkillIcon = semanticIconComponent('skill')
-
-/** 星行几何与主题无关(只有颜色走 token),故不进 createStyles */
-const starStyle = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['2xs'] },
-})
-
-/** 五星(满星按 round(score),只读展示)—— 与 web `RatingStars` 同口径 */
-function RatingStars({ score, colorScheme }: { score: number; colorScheme: 'light' | 'dark' }) {
-  const tk = getTokens(colorScheme)
-  const filled = Math.round(score)
-  return (
-    <View style={starStyle.row}>
-      {[1, 2, 3, 4, 5].map((i) => (
-        <Star
-          key={i}
-          size={ICON_SIZES.xs}
-          color={i <= filled ? tk.warning.amberText : tk.text.secondary}
-          fill={i <= filled ? tk.warning.DEFAULT : 'transparent'}
-          strokeWidth={2}
-        />
-      ))}
-    </View>
-  )
-}
 
 /** ISO → `YYYY-MM-DD`(与同批 KnowledgeEntryReadingScreen 同格式) */
 function formatDate(value?: string | null): string | null {
@@ -194,7 +171,7 @@ export function SkillMarketDetailScreen({
 
         <View style={styles.metaCard}>
           <View style={styles.metaRow}>
-            <RatingStars score={entry.rating} colorScheme={colorScheme} />
+            <RatingStars value={entry.rating} colorScheme={colorScheme} size="xs" />
             <Text style={styles.metaStrong}>{entry.rating.toFixed(1)}</Text>
             <Text style={styles.meta}>
               {entry.ratingCount > 0
