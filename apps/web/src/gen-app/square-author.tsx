@@ -140,7 +140,7 @@ export function AppSquareAuthorPage() {
         </div>
       ) : data ? (
         <>
-          <header className="flex items-center gap-4 rounded-2xl border border-stroke-default bg-white p-6">
+          <header className="flex items-center gap-4 rounded-2xl bg-white p-6">
             <Avatar
               src={data.user.avatar ?? undefined}
               name={data.user.name || '应用作者'}

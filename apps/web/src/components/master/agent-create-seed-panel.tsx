@@ -22,7 +22,7 @@ export function AgentCreateSeedPanel({
   draftNote: string
 }) {
   return (
-    <div className="mt-3 rounded-xl border border-stroke-default bg-master-surface p-2.5">
+    <div className="mt-3 rounded-xl bg-master-surface p-2.5">
       <label
         htmlFor="master-agent-one-liner"
         className="mb-1 block text-size-caption font-medium text-master-ink-muted"

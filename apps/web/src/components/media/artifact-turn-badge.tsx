@@ -329,7 +329,7 @@ export function ArtifactTurnNav({ count, activeIndex, onChangeIndex }: ArtifactT
       role="toolbar"
       tabIndex={0}
       onKeyDown={onKeyDown}
-      className="inline-flex items-center gap-0.5 rounded-md border border-stroke-default bg-muted/30 px-1 py-0.5"
+      className="inline-flex items-center gap-0.5 rounded-md bg-muted/30 px-1 py-0.5"
     >
       <TapTarget
         type="button"

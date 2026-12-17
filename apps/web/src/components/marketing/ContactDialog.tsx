@@ -68,7 +68,7 @@ export function ContactDialog({
             <div className="text-label text-muted-foreground">{t('companyEmail')}</div>
           </div>
 
-          <div className="flex items-center gap-3 rounded-md border border-stroke-default bg-muted/30 p-3">
+          <div className="flex items-center gap-3 rounded-md bg-muted/30 p-3">
             <QrImage
               src="/footer/erweima/wechat-vx-480.webp?v=20261021"
               alt={t('contactWechat')}

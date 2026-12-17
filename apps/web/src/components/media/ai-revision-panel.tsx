@@ -599,14 +599,14 @@ export function AiRevisionPanel({
       ) : null}
 
       {running ? (
-        <div className="font-[weight:inherit] mx-3 mt-3 flex items-center gap-2 rounded-lg border border-stroke-default border-dashed p-3 text-label text-muted-foreground">
+        <div className="font-[weight:inherit] mx-3 mt-3 flex items-center gap-2 rounded-lg p-3 text-label text-muted-foreground">
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
           {t('reviseReading')}
         </div>
       ) : null}
 
       {!running && !result && !error ? (
-        <div className="font-[weight:inherit] m-3 space-y-2 rounded-lg border border-stroke-default border-dashed p-3 text-label text-muted-foreground">
+        <div className="font-[weight:inherit] m-3 space-y-2 rounded-lg p-3 text-label text-muted-foreground">
           <p>{t('reviseHint')}</p>
           <p className="text-size-caption">{t('reviseSteps')}</p>
         </div>
@@ -661,7 +661,7 @@ export function AiRevisionPanel({
                 </TapTarget>
               </span>
             ) : null}
-            <div className="flex items-center gap-1 rounded-md border border-stroke-default p-0.5">
+            <div className="flex items-center gap-1 rounded-md p-0.5">
               <TapTarget
                 type="button"
                 onClick={() => setViewMode('split')}

@@ -67,7 +67,7 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
 
   return (
     <div className={cn('px-4 pb-1.5', className)}>
-      <div className="flex items-center justify-between gap-2 rounded-lg border border-stroke-subtle bg-master-canvas px-2.5 py-1.5">
+      <div className="flex items-center justify-between gap-2 rounded-lg bg-master-canvas px-2.5 py-1.5">
         <button
           type="button"
           onClick={() => setExpanded((value) => !value)}
@@ -88,7 +88,7 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
       </div>
 
       {expanded && (
-        <div className="mt-1 max-h-[220px] space-y-0.5 overflow-y-auto rounded-lg border border-stroke-subtle bg-master-canvas p-1">
+        <div className="mt-1 max-h-[220px] space-y-0.5 overflow-y-auto rounded-lg bg-master-canvas p-1">
           {runs.slice(0, 8).map((run) => {
             const controllable = run.status === 'running' || run.status === 'queued'
             const resumable = run.status === 'paused'

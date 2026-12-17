@@ -244,7 +244,7 @@ export function BatchImportDialog({ open, onOpenChange, onSuccess }: BatchImport
                 <FileText className="h-4 w-4 text-muted-foreground" />
                 <span>{t('batchImport.previewCount', { count: rows.length })}</span>
               </div>
-              <div className="max-h-48 overflow-y-auto rounded-md border border-stroke-default bg-muted/20 p-2">
+              <div className="max-h-48 overflow-y-auto rounded-md bg-muted/20 p-2">
                 <table className="w-full text-label">
                   <thead>
                     <tr className="text-left text-muted-foreground">

@@ -96,7 +96,7 @@ export function McpPromptManager() {
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
         </div>
       ) : !prompts || prompts.length === 0 ? (
-        <div className="rounded-lg border border-stroke-default border-dashed p-12 text-center text-body text-muted-foreground">
+        <div className="rounded-lg p-12 text-center text-body text-muted-foreground">
           {t('noPrompts')}
         </div>
       ) : (

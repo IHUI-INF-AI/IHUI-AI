@@ -535,7 +535,7 @@ export function GenAppWorkspaceHost() {
 
       {limitOpen && (
         <div className="absolute inset-0 z-40 flex items-center justify-center bg-slate-950/40 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-stroke-default bg-white p-5 shadow-elevation-xl">
+          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-elevation-xl">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 className="text-base font-semibold text-slate-900">
@@ -557,7 +557,7 @@ export function GenAppWorkspaceHost() {
               {tabs.map((tab) => (
                 <div
                   key={tab.key}
-                  className="font-[weight:inherit] flex items-center justify-between gap-2 rounded-xl border border-stroke-default px-3 py-2 text-body"
+                  className="font-[weight:inherit] flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-body"
                 >
                   <span className="truncate text-slate-700">{tab.title}</span>
                   <button

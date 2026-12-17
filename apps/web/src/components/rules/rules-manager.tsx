@@ -105,7 +105,7 @@ export function RulesManager() {
       ) : error ? (
         <div className="font-[weight:inherit] form-error-box">{(error as Error).message}</div>
       ) : rules.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-16 text-center">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-16 text-center">
           <ScrollText className="h-8 w-8 text-muted-foreground" />
           <p className="font-[weight:inherit] text-body text-muted-foreground">{t('emptyHint')}</p>
         </div>

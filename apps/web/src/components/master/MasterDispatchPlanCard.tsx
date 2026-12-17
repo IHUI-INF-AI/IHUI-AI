@@ -100,7 +100,7 @@ export function MasterDispatchPlanCard({ plan }: { plan: DispatchPlan }) {
 
   return (
     <div
-      className="rounded-xl border border-stroke-default bg-master-surface p-3 text-master-ink"
+      className="rounded-xl bg-master-surface p-3 text-master-ink"
       data-testid="master-dispatch-plan"
     >
       <div className="flex flex-wrap items-center gap-2">

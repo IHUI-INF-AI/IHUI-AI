@@ -116,7 +116,7 @@ export function MasterIdentityHeader({
 
   return (
     <section ref={sectionRef} className="relative flex shrink-0 flex-col items-center px-4 pt-5">
-      <div className="group flex min-w-[250px] items-center gap-3 rounded-xl border border-stroke-subtle bg-master-surface py-2 pl-2.5 pr-4 shadow-elevation-md">
+      <div className="group flex min-w-[250px] items-center gap-3 rounded-xl bg-master-surface py-2 pl-2.5 pr-4 shadow-elevation-md">
         <MasterPixelAvatar />
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">

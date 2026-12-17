@@ -63,7 +63,7 @@ export function MasterMemoryNotice({
 
   return (
     <div className={cn('px-4 pb-1.5', className)}>
-      <div className="flex items-center gap-1.5 rounded-lg border border-stroke-subtle bg-master-canvas px-2.5 py-1.5">
+      <div className="flex items-center gap-1.5 rounded-lg bg-master-canvas px-2.5 py-1.5">
         <Sparkles className="h-3 w-3 shrink-0 text-master-gold" aria-hidden />
         <span className="min-w-0 flex-1 truncate text-size-caption leading-none text-master-ink-muted">
           {text}

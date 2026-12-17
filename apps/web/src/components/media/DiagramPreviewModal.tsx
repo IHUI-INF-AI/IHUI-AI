@@ -463,7 +463,7 @@ export function DiagramPreviewModal({
     <Modal open={open} onClose={onClose} size="full" title={title ?? t('mermaidPreviewTitle')}>
       <div className="flex flex-col gap-2">
         <div
-          className="flex items-center gap-0.5 self-end rounded-md border border-stroke-subtle bg-float-indicator-bg p-0.5"
+          className="flex items-center gap-0.5 self-end rounded-md bg-float-indicator-bg p-0.5"
           data-testid="diagram-preview-toolbar"
         >
           <Button
