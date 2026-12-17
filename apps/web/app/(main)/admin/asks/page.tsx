@@ -139,7 +139,7 @@ export default function AdminAsksPage() {
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
   const list = data?.list ?? []
-  const mockMode = !!error && list.length === 0
+  const loadFailed = !!error && list.length === 0
 
   // react-table 客户端实例:排序持久化 + 列可见性/固定/宽状态管理
   const { table, sorting, setSorting } = useClientTable<AskItem>({
@@ -180,7 +180,7 @@ export default function AdminAsksPage() {
 
   return (
     <AdminPageContainer>
-      <AsksFilter search={search} setSearch={setSearch} onCreate={openCreate} mockMode={mockMode} />
+      <AsksFilter search={search} setSearch={setSearch} onCreate={openCreate} loadFailed={loadFailed} />
       <div className="flex items-center gap-2 text-body">
         <ArrowUpDown className="h-4 w-4 text-muted-foreground" />
         <span className="text-muted-foreground">默认排序</span>

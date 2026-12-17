@@ -79,7 +79,7 @@ export default function AdminCommentsPage() {
 
   const total = data?.total ?? 0
   const list = data?.list ?? []
-  const mockMode = !!error && list.length === 0
+  const loadFailed = !!error && list.length === 0
 
   return (
     <AdminPageContainer>
@@ -144,9 +144,12 @@ export default function AdminCommentsPage() {
         </Button>
       </div>
 
-      {mockMode && (
-        <div className="rounded-md border border-stroke-warning/30 bg-amber-500/10 px-3 py-2 text-label text-amber-700 dark:text-amber-400">
-          [!] {t('mockMode')}
+      {loadFailed && (
+        <div
+          role="alert"
+          className="rounded-md border border-stroke-danger/30 bg-red-50 px-3 py-2 text-label text-red-700 dark:bg-red-950/30 dark:text-red-400"
+        >
+          {t('loadFailed')}
         </div>
       )}
 
