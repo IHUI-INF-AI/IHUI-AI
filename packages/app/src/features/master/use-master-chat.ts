@@ -20,11 +20,13 @@
 
 import { useCallback, useMemo, useRef, useState } from 'react'
 import type { MasterChatMessage, MasterSessionSummary } from './MasterScreen'
+import { type UseMasterChatOptions, type UseMasterChatResult } from './master-chat-types'
 import {
-  type UseMasterChatOptions,
-  type UseMasterChatResult,
-} from './master-chat-types'
-import { deleteSessionById, fetchSessionHistory, fetchSessionList, postChatOnce } from './master-chat-feed'
+  deleteSessionById,
+  fetchSessionHistory,
+  fetchSessionList,
+  postChatOnce,
+} from './master-chat-feed'
 import { createIdFactory, createSessionPersist } from './master-chat-local'
 import { runStreamReply } from './master-chat-stream'
 import { useSessionBoot } from './master-chat-restore'
@@ -61,13 +63,13 @@ export function useMasterChat({
   sendingRef.current = sending
   const seqRef = useRef(0)
   const aliveRef = useRef(true)
+  /** 每次 send/stop 递增：停止后旧请求的回包即使晚到也一律丢弃，避免串轮覆盖新对话。 */
+  const runSeqRef = useRef(0)
+  const abortRef = useRef<AbortController | null>(null)
 
   const nextId = useMemo(() => createIdFactory(seqRef), [])
 
-  const persist = useMemo(
-    () => createSessionPersist(storage, storageKey),
-    [storage, storageKey],
-  )
+  const persist = useMemo(() => createSessionPersist(storage, storageKey), [storage, storageKey])
 
   const loadHistory = useCallback(
     async (sid: string, keepOnFail: boolean) => {
@@ -95,6 +97,18 @@ export function useMasterChat({
     async (text: string) => {
       const body = text.trim()
       if (!body || sendingRef.current) return
+      const runSeq = runSeqRef.current + 1
+      runSeqRef.current = runSeq
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null
+      abortRef.current = controller
+      const isCurrent = () => aliveRef.current && runSeqRef.current === runSeq
+      const finish = () => {
+        if (runSeqRef.current !== runSeq) return
+        sendingRef.current = false
+        abortRef.current = null
+        if (aliveRef.current) setSending(false)
+      }
+      sendingRef.current = true
       setSending(true)
       setErrorText('')
       setMemoryNotice(null)
@@ -110,7 +124,7 @@ export function useMasterChat({
         const assistantId = nextId('a')
 
         const flush = (content: string) => {
-          if (!aliveRef.current) return
+          if (!isCurrent()) return
           setMessages((prev) => {
             const idx = prev.findIndex((m) => m.id === assistantId)
             if (idx === -1) return [...prev, { id: assistantId, role: 'assistant', content }]
@@ -128,43 +142,41 @@ export function useMasterChat({
           body: requestBody,
           stream,
           flush,
+          signal: controller?.signal,
           onSession: (sid) => {
-            if (sid === sessionRef.current) return
+            if (!isCurrent() || sid === sessionRef.current) return
             sessionRef.current = sid
             setSessionId(sid)
             void persist(sid)
           },
           onMemory: (notice) => {
-            if (aliveRef.current) setMemoryNotice(notice)
+            if (isCurrent()) setMemoryNotice(notice)
           },
-          isAlive: () => aliveRef.current,
+          isAlive: isCurrent,
         })
 
+        // 已被「停止」或新一轮发送取代：旧流的结果不再触碰任何状态。
+        if (!isCurrent()) return
         if (result.handled) {
-          if (!aliveRef.current) return
           if (result.error) setErrorText(result.error)
+          finish()
           return
         }
         // 流式通道不可用(该端不支持/网络中断)⇒ 撤掉占位气泡,原地回落非流式。
         // "通道不支持"绝不能被用户读成"这个功能坏了"。
-        if (aliveRef.current) {
-          setMessages((prev) => prev.filter((m) => m.id !== assistantId))
-        }
+        setMessages((prev) => prev.filter((m) => m.id !== assistantId))
       }
 
       // ── 路线二:非流式(原路径,也是流式不可用时的兜底)──
       const outcome = await postChatOnce(request, apiBase, requestBody)
-      if (!aliveRef.current) {
-        setSending(false)
-        return
-      }
+      if (!isCurrent()) return
       if (!outcome.ok) {
         setErrorText(outcome.message)
         setMessages((prev) => [
           ...prev,
           { id: nextId('a'), role: 'assistant', content: outcome.bubble, error: true },
         ])
-        setSending(false)
+        finish()
         return
       }
       const { sessionId: sid, answer, memory } = outcome.value
@@ -173,6 +185,7 @@ export function useMasterChat({
         sessionRef.current = sid
         setSessionId(sid)
         await persist(sid)
+        if (!isCurrent()) return
       }
       setMessages((prev) => [
         ...prev,
@@ -183,10 +196,21 @@ export function useMasterChat({
           ...(answer ? {} : { error: true }),
         },
       ])
-      setSending(false)
+      finish()
     },
     [apiBase, persist, request, stream],
   )
+
+  /** 停止当前回复：立即释放发送锁并中止流，已收到的部分文本保留，可立刻再发下一句。 */
+  const stop = useCallback(() => {
+    if (!sendingRef.current) return
+    runSeqRef.current += 1
+    sendingRef.current = false
+    const controller = abortRef.current
+    abortRef.current = null
+    if (aliveRef.current) setSending(false)
+    controller?.abort()
+  }, [])
 
   const newSession = useCallback(() => {
     if (sendingRef.current) return
@@ -275,6 +299,7 @@ export function useMasterChat({
     sessions,
     sessionsLoading,
     send,
+    stop,
     newSession,
     openSession,
     deleteSession,

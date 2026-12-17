@@ -44,12 +44,12 @@ import {
   Animated,
   Easing,
   Keyboard as RNKeyboard,
+  PanResponder,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native'
-import { AppModal } from './common/AppModal'
 import type { TextInput } from 'react-native'
 import { useI18n, t as tStatic } from '../i18n'
 import { useUiTextField } from '../lib/use-ui-text-field'
@@ -58,19 +58,18 @@ import { formatShortDuration } from '@ihui/shared/utils'
 import { PlusButton } from './AddPanel'
 import {
   ArrowUp,
+  Brush,
   ChevronDown,
   FileText,
   AudioLines,
   Film,
   Image as ImageIcon,
   Mic,
-  Minimize,
   Play,
   Sparkles,
   Square,
   X,
 } from 'lucide-react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BrandIcon } from './brand-icon'
 import { inferVendor } from '../lib/vendor-infer'
 import { modelChipLabel } from '@ihui/shared/model-vendor'
@@ -108,13 +107,12 @@ import {
   INPUT_AREA_CONTROL_GLYPH_PX,
   INPUT_AREA_INPUT_MIN_HEIGHT_PX,
   INPUT_AREA_SHELL_PADDING_V_PX,
-  INPUT_AREA_SHELL_BORDER_PX,
   INPUT_AREA_INPUT_MAX_HEIGHT_PX,
   INPUT_AREA_CLOSE_HIT_SLOP_PX,
   INPUT_AREA_IN_SHELL_BTN_PX,
   INPUT_AREA_THUMB_PX,
 } from '@ihui/shared/ui/input-area-spec'
-import { Button, KeyboardAware, AppImage, Loading, Tappable } from '@ihui/ui-native'
+import { Button, AppImage, Loading, Tappable } from '@ihui/ui-native'
 import { AI_INPUT_GLOW_SHADOW } from '../theme/ai-input-glow'
 import { VoiceWaveform } from './VoiceWaveform'
 
@@ -162,8 +160,10 @@ export interface InputAreaProps {
   onKeyboardHeightChange?: (height: number) => void
   /** 发送中:按钮显示 ActivityIndicator 替代 ➤ 图标 */
   loading?: boolean
-  /** 停止回调:提供后,loading 时发送按钮切换为停止按钮(danger 色)。用于流式对话中断 */
+  /** 停止回调:提供后,loading 时显示停止钮(与 Web send cluster 同序)。用于流式对话中断 */
   onStop?: () => void
+  /** 打断并发送：流式态且草稿非空时显示紫罗兰发送钮；点击即停当前流并发出新消息 */
+  onInterruptAndSend?: () => void
   /** 停止按钮文字,缺省"停止" */
   stopLabel?: string
   /** 发送按钮可访问文案(i18n 注入);未提供时回退 "send" */
@@ -326,6 +326,7 @@ export function InputArea({
   onKeyboardHeightChange,
   loading = false,
   onStop,
+  onInterruptAndSend,
   stopLabel,
   sendLabel,
   extraCanSend = false,
@@ -359,7 +360,6 @@ export function InputArea({
   transparentBackground = false,
 }: InputAreaProps) {
   const { t } = useI18n()
-  const insets = useSafeAreaInsets()
   useUiTextField({
     label: placeholder ?? '',
     value,
@@ -385,26 +385,59 @@ export function InputArea({
   // AI 大输入卡默认 3 行(对齐 web 3lh),其余变体仍按共享档 1 行(48)。
   const defaultInputHeight = isAiCard ? AI_INPUT_DEFAULT_HEIGHT : MIN_INPUT_HEIGHT
 
-  // 文本自动撑高(默认 3 行/1 行,上限 6 行;全屏态由 flex 撑满剩余高度,不再走此值)
+  // 文本自动撑高(默认 3 行/1 行;AI 卡拖拽/键盘上限对齐 Web 320px,其余变体沿用 6 行档)
   const [contentHeight, setContentHeight] = useState(defaultInputHeight)
+  /** 用户拖拽/无障碍调节后的固定高度；null 表示跟随内容自动撑高（与 Web customHeight 同义）。 */
+  const [resizedHeight, setResizedHeight] = useState<number | null>(null)
+  const inputMaxHeight = isAiCard ? MASTER_COMPOSER_SPEC.input.maxHeight : MAX_INPUT_HEIGHT
   // 输入框聚焦态(2026-12-18):对齐 web 生产实测 —— 外层 fieldShell 叠双层紫辉光,
   // 内层 TextField 沿用共享聚焦墨档描边(不是透明),两层同时可见。
   const [textFocused, setTextFocused] = useState(false)
-  // 全屏编辑态(右上角四箭头 Maximize):输入卡贴屏幕顶,文本区撑满,展示全部输入内容
-  const [isExpanded, setIsExpanded] = useState(false)
   // Android 的 onContentSizeChange 在文本收缩时不再回调,清空后输入框会卡在多行
   // 高度上(计数随之误显)。value 清空时主动复位到默认高度。
   useEffect(() => {
     if (value.length === 0) setContentHeight(defaultInputHeight)
-  }, [value, defaultInputHeight])
-  const inputHeight = Math.min(Math.max(defaultInputHeight, contentHeight), MAX_INPUT_HEIGHT)
+  }, [value.length, defaultInputHeight])
+  const inputHeight = Math.min(
+    Math.max(defaultInputHeight, resizedHeight ?? contentHeight),
+    inputMaxHeight,
+  )
+
+  // 顶部拖拽手柄（对齐 Web `composer-resize-handle`）：上下拖动改高度，松手保留；
+  // 不再点击弹全屏编辑层。Ref 保存拖拽起点与当前边界，避免拖动过程中重建手势。
+  const inputHeightRef = useRef(inputHeight)
+  inputHeightRef.current = inputHeight
+  const resizeBoundsRef = useRef({ min: defaultInputHeight, max: inputMaxHeight })
+  resizeBoundsRef.current = { min: defaultInputHeight, max: inputMaxHeight }
+  const resizeStartHeightRef = useRef(defaultInputHeight)
+  const clampHeight = useCallback((height: number): number => {
+    const { min, max } = resizeBoundsRef.current
+    return Math.min(max, Math.max(min, height))
+  }, [])
+  // PanResponder 实例只建一次，回调里始终取最新钳制函数
+  const clampHeightRef = useRef(clampHeight)
+  clampHeightRef.current = clampHeight
+  const resizePanResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: (_evt, gesture) => Math.abs(gesture.dy) > 1,
+      onPanResponderGrant: () => {
+        resizeStartHeightRef.current = inputHeightRef.current
+      },
+      onPanResponderMove: (_evt, gesture) => {
+        // 向上拖 = 变高（与 Web 指针拖拽同一方向）
+        const next = clampHeightRef.current(resizeStartHeightRef.current - gesture.dy)
+        setResizedHeight(next)
+      },
+      onPanResponderTerminationRequest: () => false,
+    }),
+  ).current
 
   // showVoiceMic 大输入框:短按聚焦输入,长按 450ms 开始录音(2026-09-22 用户定稿:
   // 长按输入框直接语音,微信同款交互)。Pressable 恒挂载持有触摸序列,
   // 录音态内部切换波形/TextInput 不丢松开事件;TextInput 包 pointerEvents="none"
   // 纯展示,短按由 Pressable 手动 focus(软键盘按键注入不依赖触摸 TextInput 本体)。
   const inputRef = useRef<TextInput | null>(null)
-  const expandedInputRef = useRef<TextInput | null>(null)
   /** 长按录音是否真的起手:短按(切换语音对话模式)不该在抬手时误触 onVoiceEnd */
   const longPressStartedRef = useRef(false)
 
@@ -478,18 +511,41 @@ export function InputArea({
 
   // 框内发送钮(单行/两行两种布局同一渲染,提取一次避免重复 JSX)。
   // 发送/停止与 web 输入卡同图标口径:发送 ArrowUp、停止 Square,不再用文字/纸飞机
-  const sendInShellNode =
+  const hasDraft = value.trim().length > 0
+  // 流式态与 Web send cluster 对齐：有草稿时显示「打断并发送」（紫罗兰 ArrowUp），
+  // 停止钮（天蓝 Square）恒可点；没有停止回调时保留加载态发送钮（旧宿主兼容）。
+  const stopButtonNode =
     loading && onStop ? (
       <Button
-        variant="destructive"
+        variant="default"
         size="sm"
-        style={styles.sendInShell}
+        style={[styles.sendInShell, styles.stopInShell]}
         onPress={onStop}
         accessibilityRole="button"
         accessibilityLabel={stopLabel ?? t('iaa.stop')}
       >
-        <Square size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
+        <Square size={ICON_SIZES.md} color={rnCssLight.white95} fill={rnCssLight.white95} />
       </Button>
+    ) : null
+  const interruptButtonNode =
+    loading && onInterruptAndSend && hasDraft ? (
+      <Button
+        variant="default"
+        size="sm"
+        style={[styles.sendInShell, styles.interruptInShell]}
+        onPress={onInterruptAndSend}
+        accessibilityRole="button"
+        accessibilityLabel="打断并发送"
+      >
+        <ArrowUp size={ICON_SIZES.md} color={rnCssLight.white95} />
+      </Button>
+    ) : null
+  const sendInShellNode =
+    loading && onStop ? (
+      <View style={styles.sendCluster}>
+        {interruptButtonNode}
+        {stopButtonNode}
+      </View>
     ) : (
       <Button
         variant="default"
@@ -554,6 +610,10 @@ export function InputArea({
 
   // Web 的 modelSlot 口子：总管页传入自己的档位选择器，替换默认模型钮。
   const resolvedModelButtonNode = modelSlot ?? modelButtonNode
+  const textHeightStyle =
+    isAiCard && resizedHeight !== null
+      ? { height: resizedHeight, maxHeight: inputMaxHeight }
+      : { minHeight: inputHeight, maxHeight: inputMaxHeight }
 
   return (
     <View
@@ -591,18 +651,32 @@ export function InputArea({
                   : null,
             ]}
           >
-            {/* 顶部居中拖拽手柄(对齐 web 输入卡上沿的小横条)：点击进入全屏编辑，
-                不再在输入框右上角压一枚四箭头大按钮。 */}
+            {/* 顶部居中拖拽手柄（对齐 Web `role=separator`）：上下拖动改高度，
+                不再点击弹全屏编辑层；无障碍 ±8px 步长与 Web ↑/↓ 同值。 */}
             {voiceUiActive ? null : (
-              <Tappable
+              <View
                 style={styles.expandHandleHit}
-                onPress={() => setIsExpanded(true)}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel={t('iaa.zoomIn')}
+                {...resizePanResponder.panHandlers}
+                accessible
+                accessibilityRole="adjustable"
+                accessibilityLabel="调整输入框高度"
+                accessibilityActions={[
+                  { name: 'increment', label: '调高输入框' },
+                  { name: 'decrement', label: '调低输入框' },
+                ]}
+                onAccessibilityAction={(event) => {
+                  const action = event.nativeEvent.actionName
+                  if (action !== 'increment' && action !== 'decrement') return
+                  const step = MASTER_COMPOSER_SPEC.handle.dragStep
+                  setResizedHeight((height) =>
+                    clampHeight(
+                      (height ?? inputHeightRef.current) + (action === 'increment' ? step : -step),
+                    ),
+                  )
+                }}
               >
-                <View style={styles.expandHandle} />
-              </Tappable>
+                <View pointerEvents="none" style={styles.expandHandle} />
+              </View>
             )}
             {/* 上行:文本区(默认 3 行,最高 6 行),对齐 web 输入卡结构。 */}
             <View style={[styles.textRow, voiceUiActive ? styles.textRowVoice : null]}>
@@ -666,10 +740,7 @@ export function InputArea({
                         // 2026-12-05 真机:Android 的 TextInput 不触发 onContentSizeChange,
                         // 固定 height 会让输入框永远停在单行高、多行文字溢出压住工具条。
                         // 改成 minHeight/maxHeight 区间让文本自己撑高(6 行封顶后内部滚动)。
-                        style={[
-                          styles.inputBare,
-                          { minHeight: inputHeight, maxHeight: MAX_INPUT_HEIGHT },
-                        ]}
+                        style={[styles.inputBare, textHeightStyle]}
                         value={value}
                         onChangeText={onChangeText}
                         autoFocus={autoFocus}
@@ -698,9 +769,22 @@ export function InputArea({
                       />
                     </View>
                   </Tappable>
-                  {/* 字符计数(2026-12-05 真机):从工具条挪到文本行右上、展开钮左侧。
-                      工具条 7 个控件在 360 逻辑宽上放不下,会把发送键挤出屏幕
-                      (ChatScreen 挂 VoiceNote 时实测),计数挪走即腾出 40px。 */}
+                  {/* 清除钮 + 字符计数：对齐 Web 文本区右上角 Brush 与右下角 badge 计数。
+                      移动端无 hover，因此有内容时常显；清除钮在停流/禁用态禁用。 */}
+                  {value.length > 0 ? (
+                    <Button
+                      variant="icon-muted"
+                      size="icon-3xs"
+                      style={styles.clearInTextRow}
+                      onPress={() => onChangeText('')}
+                      disabled={disabled || loading}
+                      hitSlop={4}
+                      accessibilityRole="button"
+                      accessibilityLabel="清空输入"
+                    >
+                      <Brush size={ICON_SIZES.xs} color={tokens.text.secondary} />
+                    </Button>
+                  ) : null}
                   {value.length > 0 ? (
                     <Text style={styles.counterInTextRow} numberOfLines={1}>
                       {t('charCount', { count: value.length })}
@@ -893,9 +977,9 @@ export function InputArea({
                 }
                 placeholder={placeholder}
                 placeholderTextColor={withAlpha(
-                          tokens.text.secondary,
-                          MASTER_COMPOSER_SPEC.input.placeholderOpacity,
-                        )}
+                  tokens.text.secondary,
+                  MASTER_COMPOSER_SPEC.input.placeholderOpacity,
+                )}
                 multiline
                 textAlignVertical="top"
                 editable={!disabled}
@@ -950,99 +1034,6 @@ export function InputArea({
             )}
           </Button>
         )
-      ) : null}
-
-      {/* 全屏编辑态:输入卡贴屏幕顶,文本区撑满剩余高度,展示全部输入内容。
-          头部与底部工具条沿用同一套控件档位;四箭头点击进入,Minimize 退出。 */}
-      {variant === 'ai-home' || showVoiceMic ? (
-        <AppModal
-          visible={isExpanded}
-          variant="fade"
-          opaque
-          presentationStyle="overFullScreen"
-          statusBarTranslucent
-          onRequestClose={() => setIsExpanded(false)}
-        >
-          <KeyboardAware style={styles.expandedRoot}>
-            <View
-              style={[styles.expandedHeader, { paddingTop: Math.max(insets.top, rnSpacing.md) }]}
-            >
-              <Text style={styles.expandedTitle} numberOfLines={1}>
-                {placeholder ?? t('home.inputPlaceholder')}
-              </Text>
-              <Button
-                variant="icon-muted"
-                size="icon-3xs"
-                onPress={() => setIsExpanded(false)}
-                hitSlop={8}
-                accessibilityLabel={t('iaa.zoomOut')}
-              >
-                <Minimize size={ICON_SIZES.md} color={tokens.text.secondary} />
-              </Button>
-            </View>
-
-            <View
-              style={[styles.expandedInputShell, textFocused ? styles.fieldShellFocused : null]}
-            >
-              <TextField
-                colorScheme={currentRnTheme()}
-                ref={expandedInputRef}
-                style={styles.expandedInput}
-                value={value}
-                onChangeText={onChangeText}
-                autoFocus
-                onFocus={onFocus}
-                onBlur={onBlur}
-                placeholder={placeholder}
-                placeholderTextColor={withAlpha(
-                          tokens.text.secondary,
-                          MASTER_COMPOSER_SPEC.input.placeholderOpacity,
-                        )}
-                multiline
-                textAlignVertical="top"
-                editable={!disabled}
-              />
-            </View>
-
-            <View
-              style={[
-                styles.expandedToolbar,
-                { paddingBottom: Math.max(insets.bottom, rnSpacing.md) },
-              ]}
-            >
-              <Button
-                variant="icon-muted"
-                size="icon-lg"
-
-                onLongPress={onVoiceStart}
-                onPressOut={onVoiceEnd}
-                delayLongPress={300}
-                disabled={disabled || voiceTranscribing}
-                hitSlop={4}
-
-                accessibilityLabel={t('iaa.holdAsk')}
-              >
-                <Mic size={ICON_SIZES.md} color={tokens.text.secondary} />
-              </Button>
-              {resolvedModelButtonNode}
-              {onPlusToggle !== undefined ? (
-                <PlusButton active={plusActive} onPress={onPlusToggle} />
-              ) : null}
-              {voiceNoteNode ?? null}
-              <View style={styles.toolbarSpacer} />
-              {value.length > 0 ? (
-                <Text
-                  style={styles.counterInline}
-                  numberOfLines={1}
-                  accessibilityLiveRegion="polite"
-                >
-                  {t('charCount', { count: value.length })}
-                </Text>
-              ) : null}
-              {sendInShellNode}
-            </View>
-          </KeyboardAware>
-        </AppModal>
       ) : null}
     </View>
   )
@@ -1350,6 +1341,20 @@ const styles = StyleSheet.create({
     height: MASTER_COMPOSER_SPEC.toolbar.control,
     paddingHorizontal: 0,
   },
+  /** 流式态 send cluster：与 Web 同序（打断并发送 → 停止），同 gap-1、同 32 高。 */
+  sendCluster: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: MASTER_COMPOSER_SPEC.toolbar.clusterGap,
+  },
+  /** 停止钮：对齐 Web Stop 天蓝底白图标（不取 destructive 红）。 */
+  stopInShell: {
+    backgroundColor: tokens.stroke.info,
+  },
+  /** 打断并发送：对齐 Web 紫罗兰底白图标。 */
+  interruptInShell: {
+    backgroundColor: tokens.brandAccent.deep,
+  },
 
   inputColumn: {
     // 2026-12-05 真机:不能写 flex:1 —— 在竖排父级里它的 flexBasis 归零,
@@ -1383,15 +1388,26 @@ const styles = StyleSheet.create({
     marginRight: rnSpacing.xs,
     fontVariant: ['tabular-nums'],
   },
-  // 字符计数(AI 卡文本行右上,2026-12-05):从工具条搬到文本行右上。
-  // 展开手柄已移到卡片顶部居中,计数不再给它让位,贴文本行右上 12/8 内衬。
+  // 清除钮（对齐 Web 文本区右上角 Brush，24 方钮、卡片底遮字）：移动端无 hover 常显。
+  clearInTextRow: {
+    position: 'absolute',
+    right: MASTER_COMPOSER_SPEC.input.clearRight,
+    top: MASTER_COMPOSER_SPEC.input.clearTop,
+    width: MASTER_COMPOSER_SPEC.input.clearButton,
+    height: MASTER_COMPOSER_SPEC.input.clearButton,
+    backgroundColor: tokens.surface.card,
+  },
+  // 字符计数（对齐 Web 右下角 badge：10px、60% 墨色、卡片底，右侧避开滚动条）。
   counterInTextRow: {
     position: 'absolute',
-    right: rnSpacing.md,
-    top: rnSpacing.sm + rnSpacing.xs,
+    right: MASTER_COMPOSER_SPEC.input.counterRight,
+    bottom: rnSpacing['2xs'],
+    paddingHorizontal: rnSpacing.xs,
+    borderRadius: rnRadiusFor.control,
+    backgroundColor: tokens.surface.card,
     fontSize: rnType.badge.size,
     lineHeight: rnType.badge.lineHeight,
-    color: tokens.text.medium,
+    color: withAlpha(tokens.text.secondary, MASTER_COMPOSER_SPEC.input.counterOpacity),
     fontVariant: ['tabular-nums'],
   },
   // 默认(非 AI 卡)输入区:计数仍贴右下角,格式与 AI 卡一致
@@ -1403,46 +1419,6 @@ const styles = StyleSheet.create({
     lineHeight: rnType.badge.lineHeight,
     color: tokens.text.medium,
     fontVariant: ['tabular-nums'],
-  },
-  // 全屏编辑态(四箭头):贴屏幕顶,文本区 flex 撑满,展示全部内容
-  expandedRoot: {
-    flex: 1,
-    backgroundColor: tokens.surface.card,
-  },
-  expandedHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: rnSpacing.lg,
-    paddingBottom: rnSpacing.sm,
-  },
-  expandedTitle: {
-    flex: 1,
-    fontSize: INPUT_AREA_INPUT_FONT_PX,
-    color: tokens.text.secondary,
-  },
-  expandedInputShell: {
-    flex: 1,
-    marginHorizontal: INPUT_AREA_STACK_GAP_PX,
-    borderWidth: INPUT_AREA_SHELL_BORDER_PX,
-    borderColor: tokens.stroke.default,
-    borderRadius: rnRadiusFor.panel,
-    backgroundColor: tokens.surface.card,
-    overflow: 'hidden',
-  },
-  expandedInput: {
-    flex: 1,
-    paddingHorizontal: INPUT_AREA_INPUT_PADDING_X_PX,
-    paddingVertical: rnSpacing.md,
-    fontSize: INPUT_AREA_INPUT_FONT_PX,
-    lineHeight: rnType.body.lineHeight,
-    color: tokens.text.primary,
-  },
-  expandedToolbar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: rnSpacing.xs,
-    paddingHorizontal: rnSpacing.sm,
-    paddingTop: rnSpacing.xs,
   },
   // 发送按钮(默认变体,框外)
   sendButton: {

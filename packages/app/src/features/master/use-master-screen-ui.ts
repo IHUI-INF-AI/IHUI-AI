@@ -43,6 +43,7 @@ export interface MasterScreenUi {
   pendingDefinition: MasterAgentSummary | null
   originLabel: string | null
   submit: (text?: string) => void
+  interruptAndSend: () => void
   useOrigin: () => void
   toggleHistory: () => void
   toggleAgents: () => void
@@ -55,6 +56,7 @@ export function useMasterScreenUi(props: SharedMasterScreenProps): MasterScreenU
   const {
     sending,
     onSend,
+    onInterruptAndSend,
     agents,
     agentDraftLoader,
     agentDraftSaver,
@@ -95,6 +97,14 @@ export function useMasterScreenUi(props: SharedMasterScreenProps): MasterScreenU
     if (!text || sending) return
     setDraft('')
     onSend(text)
+  }
+
+  /** 流式中「打断并发送」：先清草稿并交给宿主停流+重发；宿主不提供该能力时不动作。 */
+  const interruptAndSend = () => {
+    const text = draft.trim()
+    if (!text || !sending || !onInterruptAndSend) return
+    setDraft('')
+    onInterruptAndSend(text)
   }
 
   const toggleHistory = () => {
@@ -212,6 +222,7 @@ export function useMasterScreenUi(props: SharedMasterScreenProps): MasterScreenU
     pendingDefinition,
     originLabel,
     submit,
+    interruptAndSend,
     useOrigin,
     toggleHistory,
     toggleAgents,

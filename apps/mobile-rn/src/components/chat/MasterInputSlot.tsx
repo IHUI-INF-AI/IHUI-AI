@@ -16,9 +16,13 @@
  *   不再出现「结束语音」按钮或底部空排。
  * 子智能体单聊没有总管这条自动发送链路，保持纯图标长按录音并回填草稿。
  */
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
+import { History, Plus as PlusIcon, X } from 'lucide-react-native'
 import type { MasterComposerSlotState } from '@ihui/rn-app'
+import { ICON_SIZES } from '@ihui/design-tokens'
 import { useI18n } from '../../i18n'
+import { tokens } from '../../theme/active-tokens'
+import { AddPanel, type AddPanelItem } from '../AddPanel'
 import { InputArea } from '../InputArea'
 import { InputDock } from '../InputDock'
 import type { VoiceWaveformLevel } from '../VoiceWaveform'
@@ -58,41 +62,84 @@ export function MasterInputSlot({
   modelSlot,
 }: MasterInputSlotProps) {
   const { t } = useI18n()
+  const [plusOpen, setPlusOpen] = useState(false)
   const onMicPress = state.onVoiceToggle
   const holdLabel = t('ai.inputArea.holdToSpeak')
   const releaseLabel = t('ai.inputArea.releaseToSend')
+  const externalPlus = onPlusToggle !== undefined
+  const panelItems: AddPanelItem[] = []
+  if (state.onToggleHistory) {
+    panelItems.push({
+      key: 'history',
+      label: '历史对话',
+      icon: <History size={ICON_SIZES['2xl']} color={tokens.text.secondary} />,
+      onPress: () => state.onToggleHistory?.(),
+    })
+  }
+  if (state.draft.length > 0) {
+    panelItems.push({
+      key: 'clear',
+      label: '清空输入',
+      icon: <X size={ICON_SIZES['2xl']} color={tokens.text.secondary} />,
+      onPress: () => state.setDraft(''),
+    })
+  }
+  const showPanel = !externalPlus && (state.onNewSession !== undefined || panelItems.length > 0)
 
   return (
-    <InputDock>
-      <InputArea
-        value={state.draft}
-        onChangeText={state.setDraft}
-        placeholder={state.placeholder}
-        onSubmit={(text) => state.onSubmit(text)}
-        disabled={state.sending}
-        loading={state.sending}
-        sendLabel={state.sendLabel}
-        showVoiceMic
-        transparentBackground
-        voiceRecording={state.voiceRecording}
-        voiceTranscribing={state.voiceBusy}
-        voiceDuration={voiceDuration}
-        voiceLevel={voiceLevel}
-        voiceRecordingLabel={holdToTalk ? releaseLabel : undefined}
-        onMicPress={holdToTalk ? undefined : onMicPress}
-        micLabel={holdToTalk ? holdLabel : undefined}
-        micHoldToTalk={holdToTalk}
-        micIconOnly={holdToTalk}
-        micAccessibilityLabel={holdToTalk ? holdLabel : undefined}
-        micActive={state.voiceRecording}
-        onPlusToggle={onPlusToggle}
-        plusActive={plusActive}
-        modelSlot={modelSlot}
-        onVoiceStart={onVoiceStart}
-        onVoiceEnd={onVoiceEnd}
-        onFocus={() => state.setInputFocused(true)}
-        onBlur={() => state.setInputFocused(false)}
-      />
-    </InputDock>
+    <>
+      <InputDock>
+        <InputArea
+          value={state.draft}
+          onChangeText={state.setDraft}
+          placeholder={state.placeholder}
+          onSubmit={(text) => state.onSubmit(text)}
+          disabled={state.sending}
+          loading={state.sending}
+          onStop={state.onStop}
+          onInterruptAndSend={state.interruptAndSend}
+          sendLabel={state.sendLabel}
+          showVoiceMic
+          transparentBackground
+          voiceRecording={state.voiceRecording}
+          voiceTranscribing={state.voiceBusy}
+          voiceDuration={voiceDuration}
+          voiceLevel={voiceLevel}
+          voiceRecordingLabel={holdToTalk ? releaseLabel : undefined}
+          onMicPress={holdToTalk ? undefined : onMicPress}
+          micLabel={holdToTalk ? holdLabel : undefined}
+          micHoldToTalk={holdToTalk}
+          micIconOnly={holdToTalk}
+          micAccessibilityLabel={holdToTalk ? holdLabel : undefined}
+          micActive={state.voiceRecording}
+          onPlusToggle={showPanel ? () => setPlusOpen((open) => !open) : onPlusToggle}
+          plusActive={externalPlus ? plusActive : plusOpen}
+          modelSlot={modelSlot}
+          onVoiceStart={onVoiceStart}
+          onVoiceEnd={onVoiceEnd}
+          onFocus={() => state.setInputFocused(true)}
+          onBlur={() => state.setInputFocused(false)}
+        />
+      </InputDock>
+      {showPanel ? (
+        <AddPanel
+          visible={plusOpen}
+          onClose={() => setPlusOpen(false)}
+          title="添加"
+          heroItem={
+            state.onNewSession
+              ? {
+                  key: 'new-session',
+                  label: '新对话',
+                  subtitle: '当前对话会自动保留在历史记录里',
+                  icon: <PlusIcon size={ICON_SIZES['2xl']} color={tokens.text.secondary} />,
+                  onPress: () => state.onNewSession?.(),
+                }
+              : undefined
+          }
+          items={panelItems}
+        />
+      ) : null}
+    </>
   )
 }
