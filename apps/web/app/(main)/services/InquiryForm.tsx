@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { CheckCircle2, Loader2, Mail, Phone } from 'lucide-react'
+import { CheckCircle2, Loader2, Mail } from 'lucide-react'
 import { Button, Input } from '@ihui/ui-react'
 import { Textarea, Select, Checkbox } from '@/components/form'
 import { fetchApi } from '@/lib/api'
@@ -127,8 +127,8 @@ export function InquiryForm(): React.JSX.Element {
             lizong@aizhs.top
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <Phone className="h-4 w-4 text-muted-foreground" />
-            400-888-0000
+            <Mail className="h-4 w-4 text-muted-foreground" />
+            support@aizhs.top
           </span>
         </div>
         <Button variant="outline" size="sm" className="mt-2" onClick={() => setSubmitted(false)}>

@@ -19461,37 +19461,16 @@
       "title": "チャット管理"
     },
     "contact": {
-      "channels": {
-        "email": "メール",
-        "emailDesc": "メール相談、営業日内 24 時間以内に返信",
-        "phone": "電話",
-        "phoneDesc": "24 時間 365 日サービスホットライン",
-        "qq": "QQ グループ",
-        "qqDesc": "公式 QQ グループに参加して交流",
-        "wechat": "微信",
-        "wechatDesc": "公式 WeChat を追加してご相談"
-      },
-      "form": {
-        "email": "メール",
-        "emailPlaceholder": "メールアドレスを入力してください",
-        "message": "内容",
-        "messagePlaceholder": "問題を詳細に記述してください...",
-        "name": "お名前",
-        "namePlaceholder": "お名前を入力してください",
-        "subject": "件名",
-        "subjectPlaceholder": "相談件名を入力してください",
-        "submit": "相談を送信",
-        "title": "オンライン相談"
-      },
-      "hours": {
-        "closed": "休業",
-        "holiday": "祝日",
-        "title": "サービス時間",
-        "weekday": "平日",
-        "weekend": "週末"
-      },
-      "subtitle": "ご質問がある場合は、以下の方法でお問い合わせください",
-      "title": "お問い合わせ"
+      "title": "お問い合わせ",
+      "subtitle": "ビジネス提携、法人向け購入、技術サポートは以下の窓口までご連絡ください",
+      "emailTitle": "ビジネスメール",
+      "emailDesc": "法人向け購入、プライベートデプロイ、カスタムソリューションのご相談",
+      "businessTitle": "企業向けお問い合わせ",
+      "businessDesc": "企業向けフォームにご記入ください。1 営業日以内にご連絡いたします",
+      "businessAction": "企業向けお問い合わせを送信",
+      "supportTitle": "カスタマーサポート",
+      "supportDesc": "アカウント、請求、利用に関する問題はヘルプセンターからチケットをご提出ください",
+      "supportAction": "ヘルプセンターへ"
     },
     "contextLength": "コンテキスト：",
     "detail": {
