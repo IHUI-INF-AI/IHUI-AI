@@ -14,9 +14,9 @@ import { exportToExcel } from '@/lib/export-utils'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { Button } from '@ihui/ui-react'
 
-import { UserAgentAudioFilter } from '../../user-agent-audio/UserAgentAudioFilter'
-import { UserAgentAudioTable } from '../../user-agent-audio/UserAgentAudioTable'
-import { UserAgentAudioDialog } from '../../user-agent-audio/UserAgentAudioDialog'
+import { UserAgentAudioFilter } from './audio/UserAgentAudioFilter'
+import { UserAgentAudioTable } from './audio/UserAgentAudioTable'
+import { UserAgentAudioDialog } from './audio/UserAgentAudioDialog'
 import {
   PAGE_SIZE,
   api,
@@ -24,13 +24,13 @@ import {
   EMPTY_SEARCH,
   EXPORT_COLUMNS,
   audioToForm,
-} from '../../user-agent-audio/helpers'
+} from './audio/helpers'
 import type {
   UserAgentAudio,
   UserAgentAudioForm,
   UserAgentAudioSearch,
   ListData,
-} from '../../user-agent-audio/types'
+} from './audio/types'
 import { ListPager } from '@/components/common'
 
 export function UserAgentAudioView() {

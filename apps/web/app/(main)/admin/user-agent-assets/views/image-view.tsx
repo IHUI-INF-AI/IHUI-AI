@@ -14,9 +14,9 @@ import { exportToExcel } from '@/lib/export-utils'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { Button } from '@ihui/ui-react'
 
-import { UserAgentImageFilter } from '../../user-agent-image/UserAgentImageFilter'
-import { UserAgentImageTable } from '../../user-agent-image/UserAgentImageTable'
-import { UserAgentImageDialog } from '../../user-agent-image/UserAgentImageDialog'
+import { UserAgentImageFilter } from './image/UserAgentImageFilter'
+import { UserAgentImageTable } from './image/UserAgentImageTable'
+import { UserAgentImageDialog } from './image/UserAgentImageDialog'
 import {
   PAGE_SIZE,
   api,
@@ -24,13 +24,13 @@ import {
   EMPTY_SEARCH,
   EXPORT_COLUMNS,
   userAgentImageToForm,
-} from '../../user-agent-image/helpers'
+} from './image/helpers'
 import type {
   UserAgentImage,
   UserAgentImageForm,
   UserAgentImageSearch,
   ListData,
-} from '../../user-agent-image/types'
+} from './image/types'
 import { ListPager } from '@/components/common'
 
 export function UserAgentImageView() {
