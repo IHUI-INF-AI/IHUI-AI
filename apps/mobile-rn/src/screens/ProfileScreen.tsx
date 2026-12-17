@@ -4,7 +4,7 @@
 
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { toDrawerConversationItem } from '../lib/conversation-drawer-item'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   FlatList,
   Image,
@@ -86,6 +86,7 @@ import { useHostPorts } from '../host/use-host-ports'
 import { FREE_RESOURCE_URL } from '../constants/links'
 import { useUiTextField } from '../lib/use-ui-text-field'
 import { LoginPopUp } from '../components/LoginPopUp'
+import ImagePreviewModal from '../components/ImagePreviewModal'
 import { VideoPlayer } from '../components/VideoPlayer'
 import Empty from '../components/common/Empty'
 import { FloatBox, type FloatBoxType } from '../components/FloatBox'
@@ -1669,7 +1670,7 @@ function ProfileContentSection(): React.JSX.Element {
           </>
         )}
       </View>
-      <ImagePreviewModal
+      <ProfileImagePreview
         images={preview.images}
         index={preview.index}
         visible={preview.visible}
@@ -2018,85 +2019,53 @@ function AudioItem({ item }: { item: AudioContent }): React.JSX.Element {
   )
 }
 
-// ============ 图片预览 Modal(对齐 Uniapp previewImage → uni.previewImage) ============
+// ============ 图片预览(共享 ImagePreviewModal + 图片分享弹窗承载) ============
 
-interface ImagePreviewModalProps {
+interface ProfileImagePreviewProps {
   images: readonly string[]
   index: number
   visible: boolean
   onClose: () => void
 }
 
-function ImagePreviewModal({
+function ProfileImagePreview({
   images,
   index,
   visible,
   onClose,
-}: ImagePreviewModalProps): React.JSX.Element {
+}: ProfileImagePreviewProps): React.JSX.Element {
   const { t } = useI18n()
-  // 高度仍取视口高(== 框架高,#root 100dvh);宽取框架宽,理由见文件头 useAppFrameWidth 注释
-  const { height: screenHeight } = useWindowDimensions()
-  const screenWidth = useAppFrameWidth()
   // 图片分享弹窗(对齐 Uniapp showImageSharePopup 行 201-216,点"分享"先弹分享弹层)
   const [shareVisible, setShareVisible] = useState(false)
-  const currentUrl = images[index] ?? images[0] ?? ''
-
-  /** 分享按钮 → 打开图片分享弹窗(弹窗内提供系统分享 + 保存到相册) */
-  const onShare = useCallback(() => {
-    setShareVisible(true)
-  }, [])
+  const [shareUrl, setShareUrl] = useState('')
+  const sources = useMemo(() => images.map((uri) => ({ uri })), [images])
+  const fallbackUrl = images[index] ?? images[0] ?? ''
 
   return (
-    <AppModal
+    <ImagePreviewModal
       visible={visible}
-      variant="fade"
-      statusBarTranslucent={false}
-      onRequestClose={onClose}
-    >
-      <View style={styles.previewOverlay}>
-        <Button
-          variant="overlay-soft"
-          size="md"
-          onPress={onShare}
-          style={styles.previewShareBtn}
-          accessibilityLabel={t('profile.shareImage')}
-        >
-          <Text style={styles.previewShareText}>{t('profile.shareBtn')}</Text>
-        </Button>
-        <Button
-          variant="overlay-soft"
-          size="md"
-          onPress={onClose}
-          style={styles.previewCloseBtn}
-          accessibilityLabel={t('common.close')}
-        >
-          <X size={ICON_SIZES.xl} color={rnCssLight.white98} />
-        </Button>
-        {images.length > 0 ? (
-          <FlatList
-            data={images}
-            horizontal
-            pagingEnabled
-            initialScrollIndex={Math.min(index, images.length - 1)}
-            getItemLayout={(_, i) => ({ length: screenWidth, offset: screenWidth * i, index: i })}
-            keyExtractor={(url, i) => `${url}-${i}`}
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.previewListContent}
-            renderItem={({ item }) => (
-              <View style={[styles.previewItem, { width: screenWidth, height: screenHeight }]}>
-                <AppImage source={{ uri: item }} style={styles.previewImage} resizeMode="contain" />
-              </View>
-            )}
-          />
-        ) : null}
-      </View>
-      {/* 图片分享弹窗(对齐 Uniapp image-share-popup) */}
-      <ImageSharePopup
-        visible={shareVisible}
-        imageUrl={currentUrl}
-        onClose={() => setShareVisible(false)}
-      />
-    </AppModal>
+      source={null}
+      sources={sources}
+      initialIndex={index}
+      onClose={onClose}
+      onShare={(current) => {
+        const uri =
+          current && typeof current === 'object' && !Array.isArray(current) && 'uri' in current
+            ? current.uri
+            : undefined
+        setShareUrl(uri ?? fallbackUrl)
+        setShareVisible(true)
+      }}
+      shareLabel={t('profile.shareBtn')}
+      shareAccessibilityLabel={t('profile.shareImage')}
+      overlay={
+        <ImageSharePopup
+          visible={shareVisible}
+          imageUrl={shareUrl || fallbackUrl}
+          onClose={() => setShareVisible(false)}
+        />
+      }
+    />
   )
 }
 
@@ -2714,45 +2683,6 @@ const styles = StyleSheet.create({
   audioDownloadIcon: {
     fontSize: rnType.title.size,
     color: tokens.text.secondary,
-  },
-  previewOverlay: {
-    flex: 1,
-    // 2026-12-10:与 ChatScreen.imagePreviewOverlay 同档,改用 gray.black(纯黑,明暗同值)。
-    // 原先取 surface.dark(#262626)自称"深色画布",实际是灰不是黑,头像四周会透出灰边。
-    backgroundColor: tokens.gray.black,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  // 头像大图预览浮层:白透明底与白字走共享 Button overlay-soft 变体,这里只留定位与布局
-  previewShareBtn: {
-    position: 'absolute',
-    top: 48,
-    right: 72,
-    zIndex: 2,
-    paddingHorizontal: rnSpacing['md-loose'],
-  },
-  previewShareText: {
-    fontSize: rnType.body.size,
-    lineHeight: rnType.body.lineHeight,
-    color: rnCssLight.white98,
-  },
-  previewCloseBtn: {
-    position: 'absolute',
-    top: 48,
-    right: 20,
-    zIndex: 2,
-    width: 40,
-  },
-  previewListContent: {
-    alignItems: 'center',
-  },
-  previewItem: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  previewImage: {
-    width: '100%',
-    height: '80%',
   },
   videoModalOverlay: {
     flex: 1,

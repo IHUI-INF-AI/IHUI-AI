@@ -155,5 +155,28 @@ describe('ImagePreviewModal 消费 element-pack(mobile-rn)', () => {
     fireEvent.click(buttons(container)[0]!)
     expect(onClose).toHaveBeenCalledTimes(1)
   })
+
+  it('onShare 按当前图回调、overlay 挂载在预览内;未传 onShare 不渲染分享入口', () => {
+    const onShare = vi.fn()
+    const { getByLabelText, getByText, queryByLabelText, rerender } = render(
+      <ImagePreviewModal
+        visible
+        source={srcAt(0)}
+        onClose={() => {}}
+        sources={SOURCES}
+        onShare={onShare}
+        shareLabel="分享"
+        shareAccessibilityLabel="分享图片"
+        overlay={<span>share-overlay</span>}
+      />,
+    )
+    fireEvent.click(getByLabelText('ai.pane.elementPack.imagePreview.next'))
+    fireEvent.click(getByLabelText('分享图片'))
+    expect(onShare).toHaveBeenCalledWith(srcAt(1))
+    expect(getByText('share-overlay')).toBeTruthy()
+    expect(queryByLabelText('分享图片')).not.toBeNull()
+    rerender(<ImagePreviewModal visible source={srcAt(0)} onClose={() => {}} sources={SOURCES} />)
+    expect(queryByLabelText('分享图片')).toBeNull()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

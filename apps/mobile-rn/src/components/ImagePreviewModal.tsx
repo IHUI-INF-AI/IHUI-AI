@@ -17,7 +17,7 @@
  * `onTransfer` 注入(平台特有:落相册/剪贴板依赖原生权限,归宿主),本组件只按
  * imageTransferView 显式渲染成/败,失败不静默吞。
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Image,
   Pressable,
@@ -90,6 +90,14 @@ export interface ImagePreviewModalProps {
    * 返回成败判定,组件据此渲染 imageTransferView 显式文案,不静默吞失败。
    */
   onTransfer?: (kind: ImageTransferKind) => Promise<ImageTransferResult>
+  /** 顶部左侧分享入口(宿主注入当前图);不传则不渲染分享按钮 */
+  onShare?: (current: ImageSourcePropType | undefined) => void
+  /** 分享按钮文案(与 onShare 成对传,跟随端内 i18n) */
+  shareLabel?: string
+  /** 分享按钮无障碍文案(不传时退回 shareLabel) */
+  shareAccessibilityLabel?: string
+  /** 叠加层(如宿主的图片分享弹窗),渲染在本预览 Modal 之内 */
+  overlay?: ReactNode
 }
 
 export default function ImagePreviewModal({
@@ -99,6 +107,10 @@ export default function ImagePreviewModal({
   sources,
   initialIndex = 0,
   onTransfer,
+  onShare,
+  shareLabel,
+  shareAccessibilityLabel,
+  overlay,
 }: ImagePreviewModalProps) {
   const { t } = useI18n()
   const list: readonly ImageSourcePropType[] =
@@ -216,6 +228,18 @@ export default function ImagePreviewModal({
     >
       {/* pressable-exempt: 全屏遮罩关闭层,点空白关预览,不应有按压缩放 */}
       <Pressable style={styles.overlay} onPress={onClose}>
+        {onShare ? (
+          <View style={styles.shareBtn}>
+            <Tappable
+              onPress={() => onShare(current)}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={shareAccessibilityLabel ?? shareLabel ?? t('profile.shareImage')}
+            >
+              <Text style={styles.hudText}>{shareLabel ?? t('profile.shareBtn')}</Text>
+            </Tappable>
+          </View>
+        ) : null}
         <View style={styles.closeBtn}>
           <Tappable
             onPress={onClose}
@@ -339,6 +363,7 @@ export default function ImagePreviewModal({
           </View>
         </View>
       </Pressable>
+      {overlay}
     </AppModal>
   )
 }
@@ -349,6 +374,12 @@ const styles = StyleSheet.create({
     // 全屏看图取 surface.dark 档(随主题的不透明深色画布),不再写死 rgba 当第二份真相;
     // 判据与 ChatScreen.imagePreviewOverlay 同一条。
     backgroundColor: tokens.surface.dark,
+  },
+  shareBtn: {
+    position: 'absolute',
+    top: 40,
+    left: 20,
+    zIndex: 1,
   },
   closeBtn: {
     position: 'absolute',
