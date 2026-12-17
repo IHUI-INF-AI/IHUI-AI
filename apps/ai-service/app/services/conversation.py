@@ -817,9 +817,16 @@ async def _stream_round(
         alt = await llm_gateway.complete(messages, model="auto", **call_kwargs)
     except Exception as exc:  # noqa: BLE001 -- 兜底异常也返回结果形状,交给上游统一收口
         alt = {"error": True, "error_message": f"{type(exc).__name__}: {exc}"}
-    if alt.get("error"):
+    if alt.get("error") or _reply_is_empty(alt):
+        # 原始显式通道可能只是空回包(没有 error 字段)，兜底也失败时必须补上 error，
+        # 否则上游会把空正文当成功回复交付。
+        result["error"] = True
         result["error_message"] = str(
-            alt.get("error_message") or alt.get("error") or result.get("error_message") or "未知错误"
+            alt.get("error_message")
+            or alt.get("error")
+            or "模型返回空回包"
+            or result.get("error_message")
+            or "未知错误"
         )
         return result
     fallback_content = alt.get("content", "")
@@ -1025,6 +1032,17 @@ class ConversationService:
         ) -> dict[str, Any]:
             """主对话模型调用：显式通道错误/异常时自动切 auto 路由，一旦切过后续沿用。"""
             nonlocal active_model
+            async def _call_auto() -> dict[str, Any]:
+                try:
+                    return await llm_gateway.complete(
+                        call_messages, model="auto", **call_kwargs
+                    )
+                except Exception as exc:  # noqa: BLE001 -- 兜底失败也返回 error 形状，交给统一收口
+                    return {
+                        "error": True,
+                        "error_message": f"{type(exc).__name__}: {exc}",
+                    }
+
             is_auto = not active_model or str(active_model).strip().lower() == "auto"
             try:
                 result = await llm_gateway.complete(
@@ -1039,9 +1057,18 @@ class ConversationService:
                     str(exc)[:200],
                 )
                 active_model = "auto"
-                return await llm_gateway.complete(
-                    call_messages, model="auto", **call_kwargs
-                )
+                fallback = await _call_auto()
+                if fallback.get("error") or _reply_is_empty(fallback):
+                    return {
+                        **fallback,
+                        "error": True,
+                        "error_message": str(
+                            fallback.get("error_message")
+                            or fallback.get("error")
+                            or "模型返回空回包"
+                        ),
+                    }
+                return fallback
             if (result.get("error") or _reply_is_empty(result)) and not is_auto:
                 logger.warning(
                     "对话主模型 %s 调用失败或空回包，自动切换 auto 路由重试: %s",
@@ -1049,9 +1076,18 @@ class ConversationService:
                     str(result.get("error_message") or result.get("error") or "empty reply")[:200],
                 )
                 active_model = "auto"
-                return await llm_gateway.complete(
-                    call_messages, model="auto", **call_kwargs
-                )
+                fallback = await _call_auto()
+                if fallback.get("error") or _reply_is_empty(fallback):
+                    return {
+                        **fallback,
+                        "error": True,
+                        "error_message": str(
+                            fallback.get("error_message")
+                            or fallback.get("error")
+                            or "模型返回空回包"
+                        ),
+                    }
+                return fallback
             return result
         # G-815969(2026-10-31)「已到达本进程的半截回答必须显式落库」——三条**显式**
         # 本地状态,不是猜测,也不是从 memory_store 反查(反查要读库,取消路径不该再

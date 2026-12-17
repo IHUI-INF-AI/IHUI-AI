@@ -149,4 +149,71 @@ async def test_stream_empty_primary_reply_falls_back_to_auto(monkeypatch: Any) -
     assert out["content"] == "流式空回包兜底"
     assert out["_auto_fallback_used"] is True
     assert tokens == ["流式空回包兜底"]
+
+
+@pytest.mark.asyncio
+async def test_stream_fallback_empty_marks_error(monkeypatch: Any) -> None:
+    """主通道空包、auto 兜底也空包时，结果必须显式带 error，不能当成功正文。"""
+    async def _astream(messages: Any, **kwargs: Any) -> Any:
+        yield {"type": "done", "model": "primary"}
+
+    async def _complete(messages: Any, **kwargs: Any) -> dict[str, Any]:
+        return {"content": "   ", "tool_calls": []}
+
+    monkeypatch.setattr(llm_gateway, "astream", _astream)
+    monkeypatch.setattr(llm_gateway, "complete", _complete)
+
+    async def _on_token(text: str) -> None:
+        return None
+
+    out = await _stream_round([{"role": "user", "content": "hi"}], "primary", {}, _on_token)
+    assert out.get("error") is True
+    assert "空回包" in str(out.get("error_message") or "")
+
+
+@pytest.mark.asyncio
+async def test_chat_fallback_empty_raises_error_not_empty_reply(monkeypatch: Any) -> None:
+    """主通道空包、auto 也空包时总管对话要明确报错，不能交付空正文。"""
+    calls: list[Any] = []
+
+    async def _complete(messages: Any, **kwargs: Any) -> dict[str, Any]:
+        calls.append(kwargs.get("model"))
+        return {"content": "", "tool_calls": []}
+
+    monkeypatch.setattr(llm_gateway, "complete", _complete)
+    result = await ConversationService().chat(
+        user_input="说句话",
+        session_id="conv-auto-fallback-double-empty",
+        model="primary",
+        allowed_tools=[],
+        skip_intent=True,
+        user_id="u-test",
+    )
+    assert calls == ["primary", "auto"]
+    assert result.final_response.startswith("[LLM 调用失败]")
+
+
+@pytest.mark.asyncio
+async def test_chat_fallback_exception_returns_error_dict(monkeypatch: Any) -> None:
+    """主通道空包后 auto 兜底抛异常时，不向调用方漏出未处理异常。"""
+    calls: list[Any] = []
+
+    async def _complete(messages: Any, **kwargs: Any) -> dict[str, Any]:
+        calls.append(kwargs.get("model"))
+        if kwargs.get("model") == "primary":
+            return {"content": "", "tool_calls": []}
+        raise TimeoutError("auto timeout")
+
+    monkeypatch.setattr(llm_gateway, "complete", _complete)
+    result = await ConversationService().chat(
+        user_input="说句话",
+        session_id="conv-auto-fallback-auto-exc",
+        model="primary",
+        allowed_tools=[],
+        skip_intent=True,
+        user_id="u-test",
+    )
+    assert calls == ["primary", "auto"]
+    assert result.final_response.startswith("[LLM 调用失败]")
+    assert "auto timeout" in result.final_response
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
