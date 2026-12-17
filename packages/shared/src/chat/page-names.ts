@@ -245,9 +245,6 @@ export const PAGE_NAMES: Record<string, string> = {
   '/admin/theme/presets': '预设主题',
   '/admin/tool/gen': '代码生成器',
   '/admin/topup-config': '充值阶梯折扣配置',
-  '/admin/user-agent-audio': '用户Agent音频',
-  '/admin/user-agent-context': '用户Agent上下文',
-  '/admin/user-agent-image': '用户Agent图片',
   '/admin/user-stat': '用户统计', // 修正:原自动提取值为指标「用户总数」
   '/admin/video-logs': '视频日志',
   '/admin/visit-tracking': '访问追踪统计',

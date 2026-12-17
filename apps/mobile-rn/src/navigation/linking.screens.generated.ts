@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=07f40ec14d391ece39b34073aa9c20c9a60ba5a7f3358b31ea06fb0e7b1eadb7 navigator=2838a7a315423d224680ea33bf306f55482b6c86197314763f3b94207e0efe93 overrides=64cd15297952a212bde00e4558ee2f1b300b7634e5baf553c8b0e86e275e59a0
+// inputSha256: contract=785d305f7d119f2797fa248580d549a2b2fad8ed865cfdddb42fc91aadbfc194 navigator=2838a7a315423d224680ea33bf306f55482b6c86197314763f3b94207e0efe93 overrides=64cd15297952a212bde00e4558ee2f1b300b7634e5baf553c8b0e86e275e59a0
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -306,9 +306,6 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
       'admin/topup-config',
       'admin/unauthorized',
       'admin/user-agent-assets',
-      'admin/user-agent-audio',
-      'admin/user-agent-context',
-      'admin/user-agent-image',
       'admin/user-margin',
       'admin/user-stat',
       'admin/users',
