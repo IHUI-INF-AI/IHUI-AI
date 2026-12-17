@@ -2067,7 +2067,7 @@ function selfTest() {
   const CONSUMER_WEB_REL = 'apps/web/src/lib/ui-action-registry.ts'
   /** 把真生成器 + 唯一钉实现 + 消费方契约装进临时树;取不到源 ⇒ 直接抛,不得静默跳过这一例 */
   const putWebGeneratorKit = (dir, { withGenerator = true } = {}) => {
-    for (const rel of [GEN_REL_WEB, PIN_LIB_REL]) {
+    for (const rel of [GEN_REL_WEB, PIN_LIB_REL, 'scripts/lib/route-consumer-contract.mjs']) {
       if (rel === GEN_REL_WEB && !withGenerator) continue
       const src = readWorktreeFile(DEFAULT_ROOT, rel)
       if (src === null) throw new Error(`写回档夹具装不进:${rel} 在磁盘面上取不到`)

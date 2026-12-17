@@ -32,11 +32,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { __test__ as GATE, TABLE_REL, CLIENT_REL, readFaceInputs } from '../check-lsp-language-table.mjs'
 import { mkScratch, rmScratch } from '../lib/scratch-dir.mjs'
+import { copyScriptWithClosure } from '../lib/scratch-module-closure.mjs'
 import { resolveGitBin } from '../lib/gitdir.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -233,20 +234,12 @@ test('T6 棘轮双向锁(临时迷你仓):存量 --staged 不判红、新增必�
   const dir = mkScratch('g-lsp-ratchet')
   try {
     // 1) 把门与它的最小依赖面(rep 根由脚本自身位置推导 ⇒ 拷进临时仓即换根)落位
+    // 闭包交给推导器:手工清单会在 face-reader 新增依赖(如 gate-body-provenance)时晚一拍。
     mkdirSync(join(dir, 'scripts', 'lib'), { recursive: true })
-    copyFileSync(GATE_PATH, join(dir, 'scripts', 'check-lsp-language-table.mjs'))
-    copyFileSync(join(ROOT, 'scripts', 'lib', 'face-reader.mjs'), join(dir, 'scripts', 'lib', 'face-reader.mjs'))
-    copyFileSync(join(ROOT, 'scripts', 'lib', 'gitdir.mjs'), join(dir, 'scripts', 'lib', 'gitdir.mjs'))
-    // 2026-10-21:依赖闭包变长了 —— `lib/gitdir.mjs` 现在 import `scratch-dir.mjs`,后者又经
-    // `scripts/seal-c-root-stray.mjs` 拉 `lib/flag-value.mjs` 与 `lib/mirror-verify.mjs`。
-    // 夹具原先只拷前两枚 ⇒ 临时仓里 ERR_MODULE_NOT_FOUND(本门这 1 红就是它)。把闭包补全,
-    // 判据与断言方向一个字不动。
-    for (const rel of ['lib/scratch-dir.mjs', 'lib/flag-value.mjs', 'lib/mirror-verify.mjs'])
-      copyFileSync(join(ROOT, 'scripts', rel), join(dir, 'scripts', rel))
-    copyFileSync(
-      join(ROOT, 'scripts', 'seal-c-root-stray.mjs'),
-      join(dir, 'scripts', 'seal-c-root-stray.mjs'),
-    )
+    copyScriptWithClosure(join(ROOT, 'scripts'), 'check-lsp-language-table.mjs', join(dir, 'scripts'), [
+      'lib/face-reader.mjs',
+      'lib/gate-body-provenance.mjs',
+    ])
     // 2) 夹具:一张自洽语言表 + 完整投影的客户端 + **一条已入库的 T4 存量**
     const write = (rel, body) => {
       const abs = join(dir, rel)

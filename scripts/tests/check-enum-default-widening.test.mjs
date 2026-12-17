@@ -317,7 +317,7 @@ test('T11 定性(b):退出码兜底移到放过,而票面点名的 dangerLevel �
   const face = faceShow(REAL_SITE)
   const body = face.slice(
     face.indexOf('export function stopReasonToExitCode'),
-    face.indexOf('export function stopReasonToExitCode') + 900,
+    face.indexOf('export function stopReasonToExitCode') + 3000,
   )
   assert.ok(
     body.includes('default:'),

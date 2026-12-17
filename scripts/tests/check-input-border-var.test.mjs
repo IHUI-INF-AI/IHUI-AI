@@ -240,9 +240,9 @@ test('违规: .tsx 文件 style 里 color 用 hsl 套 var(--x) → exit 1', () =
 })
 
 // ─── 13. packages/ui/src 路径也扫描 ─────────────────────
-test('路径: packages/ui/src 下的文件也被扫描', () => {
+test('路径: packages/ui-react/src 下的文件也被扫描(ui 拆包后现役根)', () => {
   const dir = createTempScanDir({
-    'packages/ui/src/bad.css': `.x {\n  color: ${NEST('hsl', 'color-x')};\n}\n`,
+    'packages/ui-react/src/bad.css': `.x {\n  color: ${NEST('hsl', 'color-x')};\n}\n`,
   })
   try {
     const r = runScript(dir)

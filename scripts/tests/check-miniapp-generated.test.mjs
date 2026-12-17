@@ -556,6 +556,7 @@ const KIT_RELS = [
   'scripts/lib/face-reader.mjs',
   'scripts/lib/scratch-dir.mjs',
   'scripts/lib/generated-input-pin.mjs',
+  'scripts/lib/route-consumer-contract.mjs',
   GEN_WEB_REL,
 ]
 const HEAL_CMD = 'node scripts/check-miniapp-generated.mjs --heal-ui-routes --staged'

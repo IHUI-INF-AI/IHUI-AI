@@ -153,9 +153,10 @@ test('T8 装车锁:package.json 与 runner 注册段必须真的挂着本门(war
     'package.json 缺 check:metric-existence 入口',
   )
   const runner = readFileSync(RUNNER, 'utf8')
-  const at = runner.indexOf("id: '282',")
-  assert.ok(at >= 0, 'guardian-runner 未注册 check-metric-existence.mjs(id 282)')
-  const block = runner.slice(at, at + 1200)
+  const scriptAt = runner.indexOf("script: 'check-metric-existence.mjs'")
+  assert.ok(scriptAt >= 0, 'guardian-runner 未注册 check-metric-existence.mjs')
+  const at = runner.lastIndexOf('{', scriptAt)
+  const block = runner.slice(at, scriptAt + 1200)
   assert.match(block, /script: 'check-metric-existence\.mjs'/, 'id 282 未指向本门脚本')
   assert.match(block, /mode: 'warn'/, '本门依赖本机 Prometheus,只能 warn;升 blocking 会让机器态拖垮所有提交')
   assert.match(

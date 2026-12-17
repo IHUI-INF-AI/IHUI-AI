@@ -2919,7 +2919,7 @@
     {
       "name": "write_file",
       "file": "apps/cli/src/tools/file-edit.ts",
-      "line": 238,
+      "line": 273,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -2943,7 +2943,7 @@
     {
       "name": "edit_file",
       "file": "apps/cli/src/tools/file-edit.ts",
-      "line": 860,
+      "line": 895,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -2967,7 +2967,7 @@
     {
       "name": "delete_file",
       "file": "apps/cli/src/tools/file-edit.ts",
-      "line": 1183,
+      "line": 1218,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "dangerous",

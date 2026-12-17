@@ -72,6 +72,9 @@ try {
 }
 // 脚本可能由子代理在包目录下执行:向上找含 packages/i18n 的仓库根,保证路径与 git cwd 一致
 function findRepoRoot() {
+  // 夹具/沙箱落在仓内 .DevEnv 的 scratch 根时,cwd 本身就是"假仓根":
+  // 继续向上会爬到真仓 packages/i18n,把测试夹具偷偷读成真仓(2026-12-17 实测)。
+  if (ROOT.split(/[\\/]/).some((seg) => seg === '.DevEnv' || seg === 'ihui-scratch')) return ROOT
   let dir = ROOT
   for (let i = 0; i < 8; i++) {
     if (existsSync(join(dir, 'packages', 'i18n'))) return dir

@@ -28,6 +28,9 @@ const REPO = resolve(HERE, '..', '..')
 const SRC = join(REPO, 'scripts', 'check-inbound-schema-strict.mjs')
 const RUNNER = join(REPO, 'scripts', 'guardian-runner.mjs')
 const GATE_NAME = 'check-inbound-schema-strict.mjs'
+// T9 用私有索引直造 --staged 面(空索引臂结构上没有门体 blob);本文件所有子门
+// 统一按工作树门体验证,不改被测的判面语义(仍读 GIT_INDEX_FILE 指定的索引)。
+process.env.IHUI_GATE_BODY_SOURCE = 'worktree'
 
 function runNode(file, args, opts = {}) {
   return execFileSync(process.execPath, [file, ...args], {

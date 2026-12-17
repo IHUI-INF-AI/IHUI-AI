@@ -70,6 +70,7 @@ from app.services import (
     workbuddy_autopilot,
     workbuddy_tasks,
 )
+from app.services._load_lifecycle import STATE_GAVE_UP
 from app.services.checkin_batch_marker import CheckinBatchMarker
 from app.services.checkin_engine import client_for, status_check
 from app.services.checkin_outbound import (
@@ -2168,7 +2169,7 @@ class CheckinScheduler:
         elif attempt >= _spaced_max_attempts():
             state.setdefault("done", {})[key] = {
                 "at": datetime.now(UTC).isoformat(),
-                "result": "gave_up",
+                "result": STATE_GAVE_UP,
             }
             logger.warning(
                 "[checkin_scheduler] 分散槽位号 %s 今日已尝试 %d 次仍未成功,今日不再重打"

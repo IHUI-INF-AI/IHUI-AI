@@ -37,12 +37,13 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 
 import { __test__ as G, WIRING_MODE } from '../check-miniapp-css-landing.mjs'
 import { mkScratch, rmScratch } from '../lib/scratch-dir.mjs'
 
-const ROOT = resolve(dirname(new URL(import.meta.url).pathname.slice(1)), '..', '..')
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const GATE = join(ROOT, 'scripts', 'check-miniapp-css-landing.mjs')
 const RUNNER = join(ROOT, 'scripts', 'guardian-runner.mjs')
 

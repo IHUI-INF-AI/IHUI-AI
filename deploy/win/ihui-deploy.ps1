@@ -93,7 +93,12 @@ $Root       = Resolve-IhuiProjectRoot -StartDir $PSScriptRoot
 # 行为:部署前把源文件里的 WECHAT_MOBILE_* 两键同步进 apps/api/.env;源文件缺失、
 # 两键缺失或读失败一律跳过(WARN 不阻断) —— 绝不让配置同步本身把部署停掉。
 try {
-    $wxEnvSrc = 'D:\BaiduSyncdisk\密钥\IHUI-AI项目密钥\apps\api\.env'
+    # 不写死盘符(D:)：盘根由当前卷推导，允许 IHUI_WX_ENV_SRC 显式覆盖。
+    $wxEnvSrc = if ($env:IHUI_WX_ENV_SRC) {
+        $env:IHUI_WX_ENV_SRC
+    } else {
+        Join-Path ([System.IO.Path]::GetPathRoot($PSScriptRoot)) 'BaiduSyncdisk\密钥\IHUI-AI项目密钥\apps\api\.env'
+    }
     $wxEnvDst = Join-Path $Root 'apps\api\.env'
     if ((Test-Path -LiteralPath $wxEnvSrc) -and (Test-Path -LiteralPath $wxEnvDst)) {
         $wxSrcLines = @(Get-Content -LiteralPath $wxEnvSrc -Encoding UTF8 -ErrorAction Stop |

@@ -300,15 +300,16 @@ describe('CLI 参数', () => {
     assert.match(result.stdout, /--env-file/)
   })
 
-  test('.env 不存在 → exit 2 + 错误信息', () => {
+  test('.env 不存在 → exit 0 未判定，不记绿也不判红', () => {
     const result = spawnSync(
       'node',
       [SCRIPT, '--', '--env-file', '/nonexistent/path/.env'],
       // 2026-10-04:不吃的子进程必须给 stdio,否则本机报 spawnSync EBUSY
       { stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', cwd: process.cwd(), timeout: 10000 },
     )
-    assert.equal(result.status, 2)
+    assert.equal(result.status, 0)
     assert.match(result.stderr + result.stdout, /不存在/)
+    assert.match(result.stderr + result.stdout, /未判定/)
   })
 
   test('--json 输出 → exit 0 + 合法 JSON', () => {

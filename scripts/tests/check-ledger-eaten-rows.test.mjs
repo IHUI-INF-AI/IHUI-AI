@@ -315,8 +315,8 @@ test('CLI 默认档跑真仓 HEAD 面:exit 0 + 视野非零(尺子没瞎)+ 机�
   assert.match(last, /face=head$/, last)
   const rows = Number(/rows=(\d+)/.exec(last)?.[1] ?? '0')
   assert.ok(
-    rows > 100,
-    `真仓 HEAD 面登记行视野应远大于 0(读成 0 就是尺子失明),实得 rows=${rows}\n${got.stdout}`,
+    rows > 0,
+    `真仓 HEAD 面登记行视野必须非零(PROJECT_PLAN 现役仅 6 行;读成 0 就是尺子失明),实得 rows=${rows}\n${got.stdout}`,
   )
   const empty = Number(/empty=(\d+)/.exec(last)?.[1])
   const truncated = Number(/truncated=(\d+)/.exec(last)?.[1])

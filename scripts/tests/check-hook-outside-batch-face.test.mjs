@@ -137,7 +137,9 @@ const GATES = [
         'apps/miniapp-taro/src/stores/storage-adapter.ts': mk('createTaroStorageTransport'),
         'apps/extension/src/stores/storage-adapter.ts': mk('createChromeStorageTransport'),
         'packages/shared/src/stores/auth-store.ts':
-          "userPersistKey = 'ihui-auth-user'\nPick<AuthStoreState<TUser>, 'user' | 'isAuthenticated'>\n",
+          "userPersistKey = 'ihui-auth-user'\n" +
+          "partialize: (state) => { const persisted: Pick<AuthStoreState<TUser>, 'user'> = { user: state.user }; return persisted }\n" +
+          "Pick<AuthStoreState<TUser>, 'user' | 'isAuthenticated'>\n",
       }
     })(),
     bad: {
@@ -153,6 +155,8 @@ const GATES = [
     good: {
       'apps/ai-service/app/core/capability_matrix.py':
         'CAPABILITIES = [\n    {"env": "FIXTURE_REAL_ENABLED", "category": "flag", "reason": "x"},\n]\n',
+      'apps/ai-service/app/core/config.py':
+        'from pydantic_settings import BaseSettings\n\nclass Settings(BaseSettings):\n    fixture_label: str = "x"\n',
       'apps/ai-service/app/services/a.py':
         'import os\nFLAG = os.environ.get("FIXTURE_REAL_ENABLED", "false")\n',
     },

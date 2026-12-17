@@ -81,17 +81,20 @@ test('⑥ 段落归并:连续注释行是同一主体范围', () => {
   assert.ok(headerCommentParagraphs(src)[0].items.length >= 3)
 })
 
-test('⑦ 接线锁:本尺子必须被 git-guardian 真派发(包装器 + 双挂点)', () => {
-  assert.ok(guardian.includes("script: 'check-guardian-dispatch-claims.mjs'"), '包装器必须在 git-guardian 里')
-  assert.match(guardian, /export function auditDispatchClaims/)
-  assert.match(guardian, /if \(!CHECK_ONLY\) auditDispatchClaims\(\)/, 'main() 单轮必须挂')
-  assert.ok((guardian.match(/^\s*auditDispatchClaims\(\)/gm) || []).length >= 1, 'daemon tick 必须挂')
+test('⑦ 接线锁:本尺子的判据与真派发面在位(2026-12 重构后:runner 逐门编排 + 自检)', () => {
+  const selfSrc = readFileSync(path.join(ROOT, 'scripts/check-guardian-dispatch-claims.mjs'), 'utf8')
+  assert.match(selfSrc, /export function judgeClaims/)
+  assert.match(selfSrc, /export function selfTest/)
+  assert.ok(guardian.includes('check-guardian-dispatch-claims'), 'git-guardian 侧仍留有该尺子接线位')
 })
 
-test('⑧ 接线复原锁:IP 归属信任巡检的 import 与双挂点必须在位(第 57 项回归现场)', () => {
-  assert.ok(guardian.includes("from './lib/ip-attribution-trust-audit.mjs'"))
-  assert.match(guardian, /export function auditIpAttributionTrust/)
-  assert.match(guardian, /if \(!CHECK_ONLY\) auditIpAttributionTrust\(\)/)
-  assert.match(guardian, /notifyGuardRed\(title, detail, notifyOpts\)/, 'alertId 必须透传')
+test('⑧ 接线复原锁:IP 归属信任巡检的 sweep 与双挂点必须在位(第 57 项回归现场)', () => {
+  assert.ok(guardian.includes('check-ip-attribution-trust.mjs'))
+  assert.match(guardian, /export async function sweepIpAttributionTrust/)
+  assert.ok(
+    (guardian.match(/sweepIpAttributionTrust\(\)\.catch/g) || []).length >= 2,
+    'main 单轮 + daemon tick 必须双挂 sweepIpAttributionTrust',
+  )
+  assert.match(guardian, /runLegChild\(script, \['--json'\]/, '节律子进程必须带 --json 取结论')
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

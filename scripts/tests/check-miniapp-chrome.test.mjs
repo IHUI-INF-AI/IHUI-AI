@@ -107,7 +107,7 @@ test('T2 guardian-runner 里 check-miniapp-chrome 已注册为 blocking + skipEn
 
 // ─── T3 阳性对照(端到端):改 tokens.css 一处 → 两份副本必须都跟着变,其余逐行原位 ───
 test('T3 演练仓里改 --color-foreground 跑生成器 ⇒ theme.json 与 theme.ts 同步且不动旁', () => {
-  const moved = TOKENS.replace('--color-foreground: hsl(0 0% 3.9%);', '--color-foreground: #135799;')
+  const moved = TOKENS.replace('--color-foreground: #0a0a0a;', '--color-foreground: #135799;')
   assert.notEqual(moved, TOKENS, '夹具失效:改不动源 token')
   const dir = buildScratch({ tokensCss: moved })
   try {
@@ -129,7 +129,7 @@ test('T3 演练仓里改 --color-foreground 跑生成器 ⇒ theme.json 与 them
 
 // ─── T4 幂等:第二次跑必须 0 字节 ───
 test('T4 写回后重跑生成器 ⇒ exit 0 且两份副本 0 字节变化', () => {
-  const moved = TOKENS.replace('--color-foreground: hsl(0 0% 3.9%);', '--color-foreground: #135799;')
+  const moved = TOKENS.replace('--color-foreground: #0a0a0a;', '--color-foreground: #135799;')
   const dir = buildScratch({ tokensCss: moved })
   try {
     assert.equal(runCli(dir, 'sync-miniapp-chrome.mjs').code, 0)
@@ -189,7 +189,7 @@ test('T6 摘掉一条 CHROME_DECLARED_DIVERGENCE ⇒ 两份副本都判 unregist
 
 // ─── T7 腐烂判据端到端:登记值与 nearToken 重新同值 ⇒ 红(且 classifyFailures 记作红,不是未判定) ───
 test('T7 源头 .dark background 落到 #262626 ⇒ 登记表腐烂判红', () => {
-  const convergedDark = TOKENS.replace('--color-background: hsl(0 0% 14%);', '--color-background: #262626;')
+  const convergedDark = TOKENS.replace('--color-background: #242424;', '--color-background: #262626;')
   assert.notEqual(convergedDark, TOKENS, '夹具失效:.dark background 改不动')
   const v = gen.checkChrome({ tokensCss: convergedDark, themeJson: THEME_JSON, themeTs: THEME_TS })
   const { red, undetermined } = gate.verdictOf(v)

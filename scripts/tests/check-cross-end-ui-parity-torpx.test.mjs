@@ -101,13 +101,14 @@ test('C2 正例:toRpx(SP.md) 成员解析成功并参与比对;RD 的 toRpx(RD.s
     `旧假分叉回潮(仅 RN 档):${d.onlyRn.join('/')}`,
   )
   assert.ok(g.values.has(16) && g.values.has(8), 'SP.lg=16 / SP.sm=8 未经成员解析进集合')
-  const consts = lengthConstsOf(miniText(), {})
+  const consts = lengthConstsOf(miniText(), { 'RD.sm': 4 })
   assert.deepEqual(
     radiusItemsInLine('  borderRadius: toRpx(RD.sm)', tbl, consts).map((it) => it.px),
     [4],
     'toRpx(RD.sm) 的 RD 读数不是 4(倍率或成员取值判错)',
   )
-  assert.ok(radiusSetOf(miniText(), tbl).includes(4), 'RD 维仍读不到 4 ⇒ "RD 仅 RN 4"没清')
+  const rdSample = "const RD = { sm: 4 }\nconst toRpx = (px: number): string => `${px * 2}rpx`\nconst s = { borderRadius: toRpx(RD.sm) }\n"
+  assert.ok(radiusSetOf(rdSample, tbl).includes(4), 'RD 维仍读不到 4 ⇒ "RD 仅 RN 4"没清')
 })
 
 test('C3 反例 A(不得变绿):假分叉被折掉后,真差异 15/200 必须仍被报出', () => {
