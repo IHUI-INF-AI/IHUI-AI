@@ -5,10 +5,12 @@
  * 总管页语音输入体验回归锁（2026-12-17）。
  *
  * 李总指出：去掉独立「连续对话」按钮后只剩一个无文字小图标，用户不知道怎么用；
- * 录音态的 30 条手绘波形也太难看。这里钉住三件事：
+ * 录音态的 30 条手绘波形也太难看；后续再指出录音态不该再有「结束语音」和发送按钮，
+ * 应像微信/豆包一样按住说话、松手即发送。这里钉住四件事：
  * 1. InputArea 不再内联 30 条波形，统一改用独立组件 VoiceWaveform；
- * 2. 总管页麦克风是「图标 + 文字」入口（空闲「语音对话」/ 激活「结束语音」）；
- * 3. 录音实时音量从 useVoiceRecorder 以 Animated.Value 暴露并透传到波形，五语文案齐全。
+ * 2. 总管页麦克风是「按住说话」图文入口，按下即录、松手结束，录音态隐藏发送钮与按钮本体；
+ * 3. 录音实时音量从 useVoiceRecorder 以 Animated.Value 暴露并透传到波形；
+ * 4. 五语按住说话/松开发送文案齐全。
  */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -39,15 +41,29 @@ describe('总管页语音输入可发现性与波形组件', () => {
     expect(src).not.toContain('duration: i *')
   })
 
-  it('MasterInputSlot 只在支持连续对话的宿主显示语音对话/结束语音并透传实时音量', () => {
-    const src = read('src/components/chat/MasterInputSlot.tsx')
-    expect(src).toContain("t('masterVoice.voiceChat')")
-    expect(src).toContain("t('masterVoice.endVoice')")
-    expect(src).toContain('voiceLevel={voiceLevel}')
-    expect(src).toContain('hasHandsFree')
+  it('总管输入卡改为按住说话、松手即发送，录音中不出现结束语音/发送钮', () => {
+    const slot = read('src/components/chat/MasterInputSlot.tsx')
+    expect(slot).toContain("t('ai.inputArea.holdToSpeak')")
+    expect(slot).toContain("t('ai.inputArea.releaseToSend')")
+    expect(slot).toContain('holdToTalk')
+    expect(slot).toContain('micHoldToTalk={holdToTalk}')
+    expect(slot).toContain('voiceLevel={voiceLevel}')
+    expect(slot).not.toContain("t('masterVoice.endVoice')")
+
+    const input = read('src/components/InputArea.tsx')
+    expect(input).toContain('micHoldToTalk?: boolean')
+    expect(input).toContain('style={voiceRecording ? styles.micHoldHidden : undefined}')
+    expect(input).toContain('{voiceUiActive ? null : sendInShellNode}')
+    expect(input).toContain('micHoldHidden:')
+
+    const screen = read('src/screens/MasterScreen.tsx')
+    expect(screen).toContain('holdToTalk')
+    expect(screen).toContain('onVoiceEnd={() => void voice.stop()}')
+    expect(screen).not.toContain('onVoiceHandsFreeToggle')
+    expect(screen).not.toContain('masterVoice.endVoice')
   })
 
-  it('useVoiceRecorder 以 Animated.Value 暴露实时音量，五语均补齐语音对话与结束语音文案', () => {
+  it('useVoiceRecorder 以 Animated.Value 暴露实时音量，五语均补齐按住说话/松开发送文案', () => {
     const hook = read('src/hooks/use-voice-recorder.ts')
     expect(hook).toContain("import { Animated } from 'react-native'")
     expect(hook).toContain('level: levelRef.current')
@@ -55,9 +71,9 @@ describe('总管页语音输入可发现性与波形组件', () => {
     for (const locale of ['zh-CN', 'zh-TW', 'en', 'ja', 'ko']) {
       const dict = JSON.parse(
         readFileSync(resolve(repoRoot, `packages/i18n/messages/shared/${locale}.json`), 'utf8'),
-      ) as { masterVoice: { voiceChat?: string; endVoice?: string } }
-      expect(dict.masterVoice.voiceChat).toBeTruthy()
-      expect(dict.masterVoice.endVoice).toBeTruthy()
+      ) as { ai: { inputArea: { holdToSpeak?: string; releaseToSend?: string } } }
+      expect(dict.ai.inputArea.holdToSpeak).toBeTruthy()
+      expect(dict.ai.inputArea.releaseToSend).toBeTruthy()
     }
   })
 })

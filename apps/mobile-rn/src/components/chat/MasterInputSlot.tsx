@@ -9,11 +9,11 @@
  * 不是项目唯一统一的 AI 输入卡。本文件把这两屏的输入区统一换成首页那张
  * `InputDock + InputArea`（showVoiceMic 大输入框分支）。
  *
- * 2026-12-17 再修：原先在输入卡上方单独放一行「连续对话」chip，既占高度又没人看得懂。
- * 现在不再保留独立按钮：「连续对话」收进输入卡自己的麦克风短按语义 ——
- * 点一下麦克风直接开始免手语音对话（说完自动发送、答完自动接着听，再点一下退出），
- * 与主对话屏「短按麦克风切语音模式、长按按住说话」保持同一套交互；
- * 没有连续对话能力的宿主（如子智能体单聊）仍回落为原来的点按开停转写。
+ * 2026-12-17 再修：总管页语音改成微信/豆包同款的「按住说话，松手即发送」：
+ * - 空闲态按钮显示「按住说话」；按下立即录音，松手结束录音、转写并自动发送；
+ * - 录音态输入卡上行只留实时波形 + 「松开发送」 + 计时，发送箭头隐藏，
+ *   麦克风按键本体透明挂载以接收松手事件；不再出现「结束语音」按钮。
+ * 子智能体单聊没有总管这条自动发送链路，保持纯图标长按录音并回填草稿。
  */
 import type { MasterComposerSlotState } from '@ihui/rn-app'
 import { useI18n } from '../../i18n'
@@ -23,9 +23,14 @@ import type { VoiceWaveformLevel } from '../VoiceWaveform'
 
 export interface MasterInputSlotProps {
   state: MasterComposerSlotState
-  /** 长按录音开始（不传则只支持点按开停） */
+  /**
+   * 按住说话、松手即发送（总管页）：按下即录音，松手结束；输入卡自动隐藏发送钮。
+   * 不传时保持原纯图标麦克风（子智能体单聊）。
+   */
+  holdToTalk?: boolean
+  /** 长按/按住录音开始（不传则只支持点按开停） */
   onVoiceStart?: () => void
-  /** 长按松手结束（不传则只支持点按开停） */
+  /** 松手结束录音并转写（不传则只支持点按开停） */
   onVoiceEnd?: () => void
   /** 录音时长（秒），透传给统一输入卡的录音态显示 */
   voiceDuration?: number
@@ -35,22 +40,16 @@ export interface MasterInputSlotProps {
 
 export function MasterInputSlot({
   state,
+  holdToTalk = false,
   onVoiceStart,
   onVoiceEnd,
   voiceDuration,
   voiceLevel,
 }: MasterInputSlotProps) {
   const { t } = useI18n()
-  const onMicPress = state.onVoiceHandsFreeToggle ?? state.onVoiceToggle
-  // 只有具备连续语音对话能力的宿主（总管页）才显示「语音对话 / 结束语音」文字按钮；
-  // 子智能体单聊没有免手续听能力，保持原纯图标按钮，避免文案语义错位。
-  const hasHandsFree = state.onVoiceHandsFreeToggle !== undefined
-  const handsFreeActive = hasHandsFree && state.voiceHandsFree
-  const micA11yLabel = hasHandsFree
-    ? handsFreeActive
-      ? t('masterVoice.endVoice')
-      : t('masterVoice.voiceChat')
-    : undefined
+  const onMicPress = state.onVoiceToggle
+  const holdLabel = t('ai.inputArea.holdToSpeak')
+  const releaseLabel = t('ai.inputArea.releaseToSend')
 
   return (
     <InputDock>
@@ -68,12 +67,12 @@ export function MasterInputSlot({
         voiceTranscribing={state.voiceBusy}
         voiceDuration={voiceDuration}
         voiceLevel={voiceLevel}
-        voiceRecordingLabel={state.voiceHandsFree ? state.voiceStatusText : undefined}
-        onMicPress={onMicPress}
-        micLabel={hasHandsFree ? t('masterVoice.voiceChat') : undefined}
-        micActiveLabel={hasHandsFree ? t('masterVoice.endVoice') : undefined}
-        micAccessibilityLabel={micA11yLabel}
-        micActive={state.voiceHandsFree || state.voiceRecording}
+        voiceRecordingLabel={holdToTalk ? releaseLabel : undefined}
+        onMicPress={holdToTalk ? undefined : onMicPress}
+        micLabel={holdToTalk ? holdLabel : undefined}
+        micHoldToTalk={holdToTalk}
+        micAccessibilityLabel={holdToTalk ? holdLabel : undefined}
+        micActive={state.voiceRecording}
         onVoiceStart={onVoiceStart}
         onVoiceEnd={onVoiceEnd}
         onFocus={() => state.setInputFocused(true)}

@@ -225,6 +225,12 @@ export interface InputAreaProps {
   micLabel?: string
   /** 语音按钮激活态可见文案(缺省回落到 micLabel；如「结束语音」) */
   micActiveLabel?: string
+  /**
+   * 按住说话手势（微信/豆包同款，2026-12-17）：按下即开始录音，松手结束并发送。
+   * 开启后麦克风不再走短按 onMicPress / 长按延迟；录音中按键本体隐藏（仍挂载以接收松手事件），
+   * 发送钮同步隐藏，只在输入卡上行显示波形 + 松手提示 + 计时。
+   */
+  micHoldToTalk?: boolean
   /** 录音实时音量 0..1(Animated.Value；驱动 VoiceWaveform，不走 React 状态避免整屏重渲染) */
   voiceLevel?: Animated.Value
   /** 「+」按钮回调(对齐 Uniapp functionHandle → 底部滑出菜单;提供后在大输入框发送按钮左侧渲染;
@@ -335,6 +341,7 @@ export function InputArea({
   micAccessibilityLabel,
   micLabel,
   micActiveLabel,
+  micHoldToTalk = false,
   onPlusToggle,
   plusActive = false,
   voiceNoteNode,
@@ -394,6 +401,7 @@ export function InputArea({
   const hasImages = (images?.length ?? 0) > 0
   const hasModelSelect = onOpenModelSelect !== undefined
   const showAddBtn = onImageAdd !== undefined
+  const voiceUiActive = voiceRecording || voiceTranscribing
 
   const handleSubmit = useCallback((): void => {
     if (!canSend) return
@@ -603,13 +611,23 @@ export function InputArea({
                   <Tappable
                     style={styles.voiceTouchArea}
                     delayLongPress={450}
-                    onLongPress={() => {
-                      RNKeyboard.dismiss()
-                      onVoiceStart?.()
-                    }}
-                    onPressOut={() => {
-                      if (voiceRecording || voiceTranscribing) onVoiceEnd?.()
-                    }}
+                    // 按住说话模式把语音手势收口到麦克风按钮本身：避免文字区被长按后
+                    // 切进录音态卸载本节点、丢掉松手事件而录不停。
+                    onLongPress={
+                      micHoldToTalk
+                        ? undefined
+                        : () => {
+                            RNKeyboard.dismiss()
+                            onVoiceStart?.()
+                          }
+                    }
+                    onPressOut={
+                      micHoldToTalk
+                        ? undefined
+                        : () => {
+                            if (voiceRecording || voiceTranscribing) onVoiceEnd?.()
+                          }
+                    }
                     onPress={() => {
                       onInputClick?.()
                       inputRef.current?.focus()
@@ -682,45 +700,80 @@ export function InputArea({
                   短按 = 调用方声明的另一入口（总管页切实时语音对话）。
                   传入 micLabel 时显示「图标 + 文字」可发现入口；不传仍为纯图标（其他屏兼容）。 */}
               {micLabel !== undefined ? (
-                <Button
-                  variant={micActive ? 'default' : 'tertiary'}
-                  size="sm"
-                  onPress={onMicPress}
-                  onLongPress={() => {
-                    longPressStartedRef.current = true
-                    onVoiceStart?.()
-                  }}
-                  onPressOut={() => {
-                    if (!longPressStartedRef.current) return
-                    longPressStartedRef.current = false
-                    onVoiceEnd?.()
-                  }}
-                  delayLongPress={300}
-                  disabled={disabled || voiceTranscribing}
-                  hitSlop={4}
-                  accessibilityState={{ selected: micActive === true }}
-                  accessibilityLabel={micAccessibilityLabel ?? micLabel}
-                >
-                  <View style={styles.micLabelContent}>
-                    {voiceTranscribing ? (
-                      <Loading
-                        size={ICON_SIZES.md}
-                        color={micActive ? tokens.brand.ctaForeground : tokens.text.secondary}
-                      />
-                    ) : (
-                      <Mic
-                        size={ICON_SIZES.md}
-                        color={micActive ? tokens.brand.ctaForeground : tokens.text.primary}
-                      />
-                    )}
-                    <Text
-                      style={[styles.micLabelText, micActive ? styles.micLabelTextActive : null]}
-                      numberOfLines={1}
-                    >
-                      {micActive ? (micActiveLabel ?? micLabel) : micLabel}
-                    </Text>
-                  </View>
-                </Button>
+                micHoldToTalk ? (
+                  <Button
+                    variant="tertiary"
+                    size="sm"
+                    onPressIn={() => {
+                      if (disabled || voiceTranscribing) return
+                      RNKeyboard.dismiss()
+                      longPressStartedRef.current = true
+                      onVoiceStart?.()
+                    }}
+                    onPressOut={() => {
+                      if (!longPressStartedRef.current) return
+                      longPressStartedRef.current = false
+                      onVoiceEnd?.()
+                    }}
+                    disabled={disabled || voiceTranscribing}
+                    hitSlop={4}
+                    style={voiceRecording ? styles.micHoldHidden : undefined}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: micActive === true }}
+                    accessibilityLabel={micAccessibilityLabel ?? micLabel}
+                  >
+                    <View style={styles.micLabelContent}>
+                      {voiceTranscribing ? (
+                        <Loading size={ICON_SIZES.md} color={tokens.text.secondary} />
+                      ) : (
+                        <Mic size={ICON_SIZES.md} color={tokens.text.primary} />
+                      )}
+                      <Text style={styles.micLabelText} numberOfLines={1}>
+                        {micLabel}
+                      </Text>
+                    </View>
+                  </Button>
+                ) : (
+                  <Button
+                    variant={micActive ? 'default' : 'tertiary'}
+                    size="sm"
+                    onPress={onMicPress}
+                    onLongPress={() => {
+                      longPressStartedRef.current = true
+                      onVoiceStart?.()
+                    }}
+                    onPressOut={() => {
+                      if (!longPressStartedRef.current) return
+                      longPressStartedRef.current = false
+                      onVoiceEnd?.()
+                    }}
+                    delayLongPress={300}
+                    disabled={disabled || voiceTranscribing}
+                    hitSlop={4}
+                    accessibilityState={{ selected: micActive === true }}
+                    accessibilityLabel={micAccessibilityLabel ?? micLabel}
+                  >
+                    <View style={styles.micLabelContent}>
+                      {voiceTranscribing ? (
+                        <Loading
+                          size={ICON_SIZES.md}
+                          color={micActive ? tokens.brand.ctaForeground : tokens.text.secondary}
+                        />
+                      ) : (
+                        <Mic
+                          size={ICON_SIZES.md}
+                          color={micActive ? tokens.brand.ctaForeground : tokens.text.primary}
+                        />
+                      )}
+                      <Text
+                        style={[styles.micLabelText, micActive ? styles.micLabelTextActive : null]}
+                        numberOfLines={1}
+                      >
+                        {micActive ? (micActiveLabel ?? micLabel) : micLabel}
+                      </Text>
+                    </View>
+                  </Button>
+                )
               ) : (
                 <Button
                   variant={micActive ? 'tertiary' : 'icon-muted'}
@@ -771,8 +824,9 @@ export function InputArea({
               <View style={styles.toolbarSpacer} />
               {/* 字符计数已上移到文本行右上(见 textRow 分支):工具条这一行在
                   360 逻辑宽上放不下 7 个控件,留在这里会把发送键顶出屏幕 */}
-              {/* 发送按钮(工具条右侧) */}
-              {sendInShellNode}
+              {/* 发送按钮(工具条右侧)。录音/转写中隐藏：按住说话松手即完成转写并发送，
+                  此时再摆一枚发送箭头既误导又会占位。 */}
+              {voiceUiActive ? null : sendInShellNode}
             </View>
           </View>
         ) : (
@@ -1139,6 +1193,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: rnSpacing.xs,
+  },
+  /** 按住说话录音中：按钮本体隐藏但仍挂载，保住当前触摸序列以接收松手事件 */
+  micHoldHidden: {
+    opacity: 0,
   },
   micLabelText: {
     fontSize: rnType.bodySm.size,

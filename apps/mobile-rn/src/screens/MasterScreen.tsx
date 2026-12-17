@@ -194,13 +194,11 @@ export function MasterScreen() {
   }, [chat.sessionId, chat.sending, syncArtifacts])
 
   /**
-   * 语音输入 + 连续对话 + 朗读回复（2026-12-10 抽出）：四条时序互相咬合，
-   * 单独一层管，屏只把状态递给共享屏。
+   * 语音输入 + 朗读回复（2026-12-17 改为按住说话、松手即发）：按下麦克风开始录音，
+   * 松手结束转写并自动发送；朗读仍由每条回复的喇叭按钮手动触发。
    */
-  const { voiceError, voice, handsFree, toggleHandsFree, tts } = useMasterVoiceLoop({
+  const { voiceError, voice, tts } = useMasterVoiceLoop({
     send: (text) => void chat.send(text),
-    sending: chat.sending,
-    messages: chat.messages,
     t,
   })
 
@@ -239,10 +237,9 @@ export function MasterScreen() {
       renderComposer={(state) => (
         <MasterInputSlot
           state={state}
+          holdToTalk
           onVoiceStart={() => voice.start()}
-          onVoiceEnd={() => {
-            if (voice.recording) void voice.stop()
-          }}
+          onVoiceEnd={() => void voice.stop()}
           voiceDuration={voice.duration}
           voiceLevel={voice.level}
         />
@@ -309,23 +306,9 @@ export function MasterScreen() {
       nudge={masterNudge.nudge}
       onDismissNudge={masterNudge.dismiss}
       sessionTasks={masterNudge.taskDock}
-      onVoiceToggle={() => {
-        if (voice.recording) void voice.stop()
-        else voice.start()
-      }}
       voiceRecording={voice.recording}
       voiceBusy={voice.transcribing}
       voiceErrorText={voiceError}
-      onVoiceHandsFreeToggle={toggleHandsFree}
-      voiceHandsFree={handsFree}
-      voiceHandsFreeLabel={t('masterVoice.handsFree')}
-      voiceStatusText={
-        handsFree
-          ? voice.recording
-            ? t('masterVoice.listening')
-            : t('masterVoice.continueAfterReply')
-          : ''
-      }
       onSpeakMessage={(id, text) => void tts.speak(id, text)}
       speakingMessageId={tts.speakingId}
       onStopSpeak={tts.stop}
