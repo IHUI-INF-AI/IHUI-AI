@@ -47,7 +47,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode }
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native'
 import { Inbox, TriangleAlert } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../theme/tokens'
-import { cardSurface, cardSurfaceRaised, Button } from '@ihui/ui-native'
+import { cardSurface, Button, useReduceMotionEnabled } from '@ihui/ui-native'
 import { AI_ASK_FALLBACK_LABEL, openAiAsk } from './ai-ask-bridge'
 import { resolveEmptyIcon, type EmptyIconComponent } from './empty-icon'
 import { useAiAskAvailable } from './use-ai-ask'
@@ -81,7 +81,10 @@ export interface ScreenSkeletonProps {
 function Shimmer({ colorScheme, style }: { colorScheme: Scheme; style?: object }) {
   const tk = getTokens(colorScheme)
   const v = useRef(new Animated.Value(0)).current
+  // 系统开了「减弱动态效果」:不播呼吸循环,骨架块停在静态亮度
+  const reduceMotion = useReduceMotionEnabled()
   useEffect(() => {
+    if (reduceMotion) return
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(v, {
@@ -100,11 +103,13 @@ function Shimmer({ colorScheme, style }: { colorScheme: Scheme; style?: object }
     )
     loop.start()
     return () => loop.stop()
-  }, [v])
-  const opacity = v.interpolate({
-    inputRange: [0, 1],
-    outputRange: [SKELETON_OPACITY_MIN, SKELETON_OPACITY_MAX],
-  })
+  }, [v, reduceMotion])
+  const opacity = reduceMotion
+    ? SKELETON_OPACITY_MAX
+    : v.interpolate({
+        inputRange: [0, 1],
+        outputRange: [SKELETON_OPACITY_MIN, SKELETON_OPACITY_MAX],
+      })
   return (
     <Animated.View
       style={[
@@ -644,7 +649,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     // 按压卡片
     pressCard: {
-      ...cardSurfaceRaised(tk, 'subtle'),
+      ...cardSurface(tk),
       padding: rnSpacing['md-loose'],
     },
   })

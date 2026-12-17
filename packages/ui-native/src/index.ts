@@ -134,6 +134,7 @@ export { Collapsible, type CollapsibleProps } from './collapsible'
 // - haptics：触感单源，宿主注入 expo-haptics，共享层只发意图。
 export { PressScale, type PressScaleProps } from './press-scale'
 export { FadeSlideIn, type FadeSlideInProps } from './fade-slide-in'
+export { useReduceMotionEnabled } from './use-reduce-motion'
 export {
   setHapticsAdapter,
   setHapticsEnabled,
