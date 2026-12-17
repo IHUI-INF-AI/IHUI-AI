@@ -64,18 +64,6 @@ export interface EnterpriseUsageSlice {
   quota: number
 }
 
-/** 模板插值 fallback({var} 替换,缺值保留原占位) */
-export function interpolateTemplate(
-  template: string,
-  values?: Record<string, string | number>,
-): string {
-  if (!values) return template
-  return template.replace(/\{(\w+)\}/g, (m, k: string) => {
-    const v: string | number | undefined = values[k]
-    return v === undefined ? m : String(v)
-  })
-}
-
 /**
  * 会话累计 Token / 费用紧凑徽章(2026-09-07 工作线 A)。
  * 挂载于 AI 面板 header(标题右侧):显示当前会话累计 token 与估算费用(¥),
@@ -186,48 +174,25 @@ export function SessionUsageBadge({
             : 'text-muted-foreground'
 
   // D56(2026-09-23 立):额度与权益元素族,全部可选 props,缺省保持旧徽章形态。
-  // D56 英文过渡(词表释放后换中文键):packages/i18n 词表被占用,fallback 先用英文过渡
-  // (见 D56 键清单 en 列),词表可用后换回中文;过渡串不得含充值/购买/付费/升级诱导。
-  // 心智边界:所有 fallback 不得含 充值/购买/付费/升级/必须充值 等诱导,免费额度仍可继续使用。
-  const pickText = (
-    key: string,
-    fallback: string,
-    values?: Record<string, string | number>,
-  ): string => {
-    const raw: string = values
-      ? t(key, values as Record<string, string | number | Date>)
-      : (t(key) as unknown as string)
-    if (raw === key) return interpolateTemplate(fallback, values)
-    return raw
-  }
-  const expressLabel = pickText('expressLane', 'Express')
-  const expressDetail = pickText('expressLaneDetail', 'Express lane active, no queue in busy hours')
-  const billingTokenLabel = pickText('billingToken', 'Per token')
-  const billingPerRequestLabel = pickText('billingPerRequest', 'Per request')
-  const billingDetailToken = pickText(
-    'billingDetailToken',
-    'Billed per token, usage estimated, bill is authoritative',
-  )
+  // 心智边界:所有文案不得含 充值/购买/付费/升级/必须充值 等诱导,免费额度仍可继续使用。
+  const expressLabel = t('expressLane')
+  const expressDetail = t('expressLaneDetail')
+  const billingTokenLabel = t('billingToken')
+  const billingPerRequestLabel = t('billingPerRequest')
+  const billingDetailToken = t('billingDetailToken')
   const billingDetailPerRequest =
     billingMode === 'per_request' && typeof perRequestPriceCny === 'number'
-      ? pickText(
-          'billingDetailPerRequest',
-          'Billed per request {price}/request, usage estimated, bill is authoritative',
-          {
-            price: formatCny(perRequestPriceCny, { digits: 2 }),
-          },
-        )
-      : pickText(
-          'billingDetailPerRequestNoPrice',
-          'Billed per request, usage estimated, bill is authoritative',
-        )
-  const enterpriseTitle = pickText('enterpriseTitle', 'Enterprise usage')
-  const freeHint = pickText('freeHint', 'Free quota remains available')
+      ? t('billingDetailPerRequest', {
+          price: formatCny(perRequestPriceCny, { digits: 2 }),
+        })
+      : t('billingDetailPerRequestNoPrice')
+  const enterpriseTitle = t('enterpriseTitle')
+  const freeHint = t('freeHint')
   const enterpriseSliceLabel = (key: string): string => {
-    if (key === 'personal') return pickText('enterprisePersonal', 'Personal')
-    if (key === 'team') return pickText('enterpriseTeam', 'Team')
-    if (key === 'free') return pickText('enterpriseFree', 'Free models')
-    if (key === 'billing_group') return pickText('enterpriseBillingGroup', 'Billing group')
+    if (key === 'personal') return t('enterprisePersonal')
+    if (key === 'team') return t('enterpriseTeam')
+    if (key === 'free') return t('enterpriseFree')
+    if (key === 'billing_group') return t('enterpriseBillingGroup')
     return key
   }
   const hasD56Extras =
@@ -417,7 +382,7 @@ export function SessionUsageBadge({
               {billingMode === 'per_request'
                 ? billingPerRequestLabel +
                   (typeof perRequestPriceCny === 'number'
-                    ? ` ${formatCny(perRequestPriceCny, { digits: 2 })}/request`
+                    ? ` ${formatCny(perRequestPriceCny, { digits: 2 })}/${t('perRequestUnit')}`
                     : '')
                 : billingTokenLabel}
             </span>

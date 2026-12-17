@@ -26,6 +26,9 @@ test('RN 大输入框:外层 fieldShell 独担 1px stroke.field 描边,内层文
   const src = read('apps/mobile-rn/src/components/InputArea.tsx')
   assert.match(src, /fieldShell:\s*\{[\s\S]*?borderColor: tokens\.stroke\.field/)
   assert.match(src, /fieldShellFocused:\s*\{[\s\S]*?borderColor: tokens\.stroke\.field/)
+  // 2026-12-18 回归:TextField 基座静息描边改补 tk.stroke.field 后,inputBare 漏写透明
+  // 会把单层外框变成「外框+内框」双层边框;静息态也必须由内层样式显式压成透明。
+  assert.match(src, /inputBare:\s*\{[\s\S]*?borderColor: 'transparent'/)
   assert.match(src, /focusedStyle={styles\.inputFocusTransparent}/)
   assert.match(src, /inputFocusTransparent:\s*\{[\s\S]*?borderColor: 'transparent'/)
 })

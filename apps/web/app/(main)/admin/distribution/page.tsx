@@ -105,9 +105,9 @@ export default function AdminDistributionPage() {
       icon: Settings2,
     },
     {
-      href: '/admin/distribution/withdrawals',
-      label: '提现申请',
-      desc: '审核用户提现请求',
+      href: '/admin/shop/withdrawals',
+      label: '提现管理',
+      desc: '审核用户提现请求（统一在商城提现管理处理）',
       icon: Banknote,
     },
   ]

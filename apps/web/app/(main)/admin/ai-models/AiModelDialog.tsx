@@ -55,7 +55,7 @@ export function AiModelDialog({
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="providerCode">Provider Code *</Label>
+              <Label htmlFor="providerCode">供应商编码 *</Label>
               <Input
                 id="providerCode"
                 value={form.providerCode}
@@ -66,7 +66,7 @@ export function AiModelDialog({
             </div>
           </div>
           <div className="space-y-1">
-            <Label htmlFor="baseUrl">Base URL *</Label>
+            <Label htmlFor="baseUrl">接口地址 *</Label>
             <Input
               id="baseUrl"
               value={form.baseUrl}
@@ -77,7 +77,7 @@ export function AiModelDialog({
           </div>
           <div className="grid grid-cols-1 gap-3 min-[768px]:grid-cols-2">
             <div className="space-y-1">
-              <Label htmlFor="apiFormat">API 格式</Label>
+              <Label htmlFor="apiFormat">接口格式</Label>
               <NativeSelect
                 id="apiFormat"
                 value={form.apiFormat}
@@ -102,7 +102,7 @@ export function AiModelDialog({
             </div>
           </div>
           <div className="space-y-1">
-            <Label htmlFor="apiKey">API Key {editingId ? '(留空不修改)' : '(加密存储)'}</Label>
+            <Label htmlFor="apiKey">接口密钥 {editingId ? '(留空不修改)' : '(加密存储)'}</Label>
             <PasswordInput
               id="apiKey"
               value={form.apiKey}
@@ -120,7 +120,7 @@ export function AiModelDialog({
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="ownerUuid">Owner UUID</Label>
+            <Label htmlFor="ownerUuid">所属用户 ID</Label>
             <Input
               id="ownerUuid"
               value={form.ownerUuid}

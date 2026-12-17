@@ -83,7 +83,7 @@ const SELF_TEST = process.argv.includes('--self-test')
 const PAGE_NAME_EXACT =
   /^(body|content|scroll|container|scrollContent|listContent|listBody|bodyContent|list|bodyScroll|scrollBody|contentWrap|chatListContent|articleBody|wizardBody|indexContent|formBody|screen)$/
 /** 角色唯一落点档(与 spacing.ts 的 pagePadTop/pageBottom 取值同步)。 */
-const ROLE_STEPS = { pagePadTop: 'xl', pageBottom: '3xl', pagePadX: 'lg' }
+const ROLE_STEPS = { pagePadTop: 'xl', pageBottom: '3xl', pagePadX: 'sm' }
 /** RN 三包生产代码根(角色消费统计面)。 */
 const RN_ROOTS = ['apps/mobile-rn/src', 'packages/app/src', 'packages/ui-native/src']
 
@@ -1207,7 +1207,7 @@ for (const rel of screenFiles) {
       if (r11Count <= R3_LIMIT) {
         errors.push(
           `R11 ${rel}:${hit.line} 页面正文透明包装容器 <${hit.tag}> 自带水平留白(${hit.detail}) —— ` +
-            'PageFrame 已统一给每屏 gut=pagePadX(16dp),再写就叠成 24~40dp、同页竖线对不齐(排行榜前三甲曾因此在左右各缩 10dp);' +
+            'PageFrame 已统一给每屏 gut=pagePadX,再写就叠成 2×pagePadX、同页竖线对不齐(排行榜前三甲曾因此在左右各缩 10dp);' +
             '删掉水平 padding/margin(行内间距用 gap,纵向间距保留 paddingVertical/paddingTop/Bottom),确属特例行内加 `spacing-role-exempt: <原因>`',
         )
       }

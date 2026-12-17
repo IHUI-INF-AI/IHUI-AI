@@ -126,7 +126,6 @@ export const PAGE_NAMES: Record<string, string> = {
   '/admin/distribution/orders': '分销订单',
   '/admin/distribution/rules': '佣金规则',
   '/admin/distribution/settlements': '结算记录',
-  '/admin/distribution/withdrawals': '提现申请',
   '/admin/docs': '文档管理',
   '/admin/downloads': '下载统计',
   '/admin/edu': '教育管理',

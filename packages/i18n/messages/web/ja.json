@@ -3785,7 +3785,9 @@
     },
     "extraCharts": {
       "abilityRadar": "レーダーチャート",
-      "weeklyTrend": "トレンド"
+      "weeklyTrend": "トレンド",
+      "expected": "予測",
+      "actual": "実績"
     },
     "feedbacks": {
       "actions": "操作",
@@ -11801,6 +11803,7 @@
       "headerTitle": "コース修了証明書",
       "issueDate": "発行日",
       "issuerAria": "{org} から {name} に発行された修了証明書",
+      "sealAria": "公式印章",
       "loading": "証明書を読み込み中...",
       "notFound": "証明書が存在しないか取り消されました",
       "printAction": "印刷",
@@ -12173,6 +12176,10 @@
     },
     "fallbackNotice": "バックアップモデル {backup} に切り替えました(元モデル {primary} は一時的に利用不可)",
     "fallbackAccountSwitch": "予備アカウント {backup} が応答({primary} はレート制限または枠不足のため自動切替)",
+    "resumeRecoveredTitle": "クォータが回復しました。中断したタスクを再開しますか？",
+    "resumeConfirm": "タスクを再開",
+    "resumeDismiss": "後で",
+    "resumeFreeHint": "無料枠は引き続き利用可能です",
     "fallbackNoticeQuota": "今回の回答は {backup} が生成しました（{primary} を提供する事業者のアカウント利用枠が上限に達したため、同一系列の利用可能なモデルに自動で切り替えました）。",
     "feedbackRecorded": "フィードバックを記録しました",
     "foldPolicy": {
@@ -12575,7 +12582,21 @@
       "vipDiscount": "VIP{level} · {rate}% 料金",
       "promotionHint": "キャンペーン期間は追加 20% オフ",
       "quotaUsedPercent": "月間クォータ使用率 {percent}%",
-      "estimateHint": "使用量はローカル推定です。請求が正確な値です"
+      "estimateHint": "使用量はローカル推定です。請求が正確な値です",
+      "expressLane": "高速レーン",
+      "expressLaneDetail": "高速レーン有効中、混雑時間帯も待ち時間なし",
+      "billingToken": "トークン課金",
+      "billingPerRequest": "従量課金",
+      "billingDetailToken": "トークン単位で課金、使用量は推定で請求が基準",
+      "billingDetailPerRequest": "1回あたり {price} で課金、使用量は推定で請求が基準",
+      "billingDetailPerRequestNoPrice": "1回あたりで課金、使用量は推定で請求が基準",
+      "enterpriseTitle": "企業利用量",
+      "freeHint": "無料枠は引き続き利用可能です",
+      "enterprisePersonal": "個人",
+      "enterpriseTeam": "チーム",
+      "enterpriseFree": "無料モデル",
+      "enterpriseBillingGroup": "請求グループ",
+      "perRequestUnit": "回"
     },
     "showReasoning": "推論過程を表示",
     "skillLibrary": {
@@ -22630,7 +22651,10 @@
       "runSuccess": "実行成功",
       "titleLabel": "タイトル",
       "titlePlaceholder": "記事タイトルを入力してください",
-      "validate": "22項目自己検証"
+      "validate": "22項目自己検証",
+      "requestFailed": "リクエストに失敗しました",
+      "networkError": "ネットワークエラーです。接続を確認して再試行してください",
+      "validateFailed": "自己点検に失敗しました：{error}"
     }
   },
   "settings": {
@@ -22816,7 +22840,8 @@
         "empty": "Comboチェーンがありません。「新規Combo作成」をクリックして作成してください",
         "judge": "Judgeモデル(fusion戦略)",
         "name": "チェーン名",
-        "strategy": "戦略"
+        "strategy": "戦略",
+        "requestFailed": "操作に失敗しました"
       },
       "compaction": {
         "compressed": "圧縮後Token",
@@ -22835,7 +22860,8 @@
         "rtkMapSize": "RTKマップサイズ",
         "run": "圧縮実行",
         "showDecompressed": "解凍結果を表示",
-        "strategy": "圧縮戦略"
+        "strategy": "圧縮戦略",
+        "requestFailed": "操作に失敗しました"
       },
       "modelSync": {
         "all": "すべて",
@@ -32302,5 +32328,36 @@
     "rotateSecretTitle": "API キーをローテーションしました",
     "rotateTitle": "API キーのローテーションに失敗しました",
     "copySecret": "キーをコピー"
+  },
+  "planVersion": {
+    "title": "バージョン履歴",
+    "compare": "バージョンを比較",
+    "openDiffAria": "バージョン差分を開く",
+    "emptyTitle": "履歴はまだありません",
+    "emptyHint": "プラン構造が変わると、各ラウンドのバージョンがここに保存されます",
+    "selectVersionAria": "バージョンを選択",
+    "latest": "最新",
+    "viewingRound": "第 {round} 回を表示中（読み取り専用）",
+    "backToLatest": "最新に戻る",
+    "compareTitle": "バージョンを比較",
+    "close": "閉じる",
+    "closeAria": "バージョン差分を閉じる",
+    "sourceVersionAria": "比較元バージョン",
+    "targetVersionAria": "比較先バージョン",
+    "vsLabel": "vs",
+    "selectTwoVersions": "差分を表示するには2つのバージョンを選択してください",
+    "identical": "{version} は同一です。異なるバージョンを選択してください",
+    "added": "追加 {count}",
+    "removed": "削除 {count}",
+    "modified": "変更 {count}",
+    "unchanged": "変更なし {count}",
+    "goalChanged": "目標が変更されました",
+    "scopeChanged": "範囲または制約が変更されました",
+    "stepsIdentical": "2つのバージョンの手順は同一です",
+    "kindAdded": "追加",
+    "kindRemoved": "削除",
+    "kindModified": "変更",
+    "kindUnchanged": "変更なし",
+    "roundLabel": "第 {round} 回"
   }
 }

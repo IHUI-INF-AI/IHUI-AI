@@ -3785,7 +3785,9 @@
     },
     "extraCharts": {
       "abilityRadar": "능력 레이더 차트",
-      "weeklyTrend": "주간 트렌드 비교"
+      "weeklyTrend": "주간 트렌드 비교",
+      "expected": "예상",
+      "actual": "실제"
     },
     "feedbacks": {
       "actions": "작업",
@@ -11801,6 +11803,7 @@
       "headerTitle": "수강 완료 증명서",
       "issueDate": "발급일",
       "issuerAria": "{org}에서 {name}에게 발급한 수료 증명서",
+      "sealAria": "공식 인장",
       "loading": "증명서 로딩 중...",
       "notFound": "증명서가 없거나 취소되었습니다",
       "printAction": "인쇄",
@@ -12173,6 +12176,10 @@
     },
     "fallbackNotice": "백업 모델 {backup}(으)로 전환됨(원본 모델 {primary} 일시 사용 불가)",
     "fallbackAccountSwitch": "백업 계정 {backup}이(가) 응답했습니다({primary} 계정의 레이트 리밋 또는 한도 소진으로 자동 전환)",
+    "resumeRecoveredTitle": "할당량이 회복되었습니다. 중단된 작업을 계속할까요?",
+    "resumeConfirm": "작업 계속",
+    "resumeDismiss": "나중에",
+    "resumeFreeHint": "무료 할당량은 계속 사용할 수 있습니다",
     "fallbackNoticeQuota": "이번 답변은 {backup} 모델이 생성했습니다({primary} 모델의 제공사 계정 한도가 모두 소진되어 동일 계열의 사용 가능한 모델로 자동 전환했습니다).",
     "feedbackRecorded": "피드백이 기록되었습니다",
     "foldPolicy": {
@@ -12575,7 +12582,21 @@
       "vipDiscount": "VIP{level} · {rate}% 과금",
       "promotionHint": "프로모션 기간 추가 20% 할인",
       "quotaUsedPercent": "월 할당량 {percent}% 사용",
-      "estimateHint": "사용량은 로컬 추정이며, 청구 내역이 기준입니다"
+      "estimateHint": "사용량은 로컬 추정이며, 청구 내역이 기준입니다",
+      "expressLane": "고속 레인",
+      "expressLaneDetail": "고속 레인 활성화, 혼잡 시간에도 대기 없음",
+      "billingToken": "토큰당 과금",
+      "billingPerRequest": "요청당 과금",
+      "billingDetailToken": "토큰당 과금, 사용량은 추정이며 청구가 기준",
+      "billingDetailPerRequest": "요청당 {price} 과금, 사용량은 추정이며 청구가 기준",
+      "billingDetailPerRequestNoPrice": "요청당 과금, 사용량은 추정이며 청구가 기준",
+      "enterpriseTitle": "기업 사용량",
+      "freeHint": "무료 할당량은 계속 사용할 수 있습니다",
+      "enterprisePersonal": "개인",
+      "enterpriseTeam": "팀",
+      "enterpriseFree": "무료 모델",
+      "enterpriseBillingGroup": "과금 그룹",
+      "perRequestUnit": "회"
     },
     "showReasoning": "추론 표시",
     "skillLibrary": {
@@ -22624,7 +22645,10 @@
       "runSuccess": "실행 성공",
       "titleLabel": "제목",
       "titlePlaceholder": "글 제목을 입력하세요",
-      "validate": "22항목 자체 검증"
+      "validate": "22항목 자체 검증",
+      "requestFailed": "요청에 실패했습니다",
+      "networkError": "네트워크 오류입니다. 연결을 확인한 후 다시 시도하세요.",
+      "validateFailed": "자가 점검 실패: {error}"
     }
   },
   "settings": {
@@ -22810,7 +22834,8 @@
         "empty": "Combo 체인이 없습니다. \"새 Combo 만들기\"를 클릭하여 첫 번째를 만드세요",
         "judge": "Judge 모델 (fusion 전략)",
         "name": "체인 이름",
-        "strategy": "전략"
+        "strategy": "전략",
+        "requestFailed": "작업에 실패했습니다"
       },
       "compaction": {
         "compressed": "압축 후 Token",
@@ -22829,7 +22854,8 @@
         "rtkMapSize": "RTK 맵 크기",
         "run": "압축 실행",
         "showDecompressed": "압축 해제 표시",
-        "strategy": "압축 전략"
+        "strategy": "압축 전략",
+        "requestFailed": "작업에 실패했습니다"
       },
       "modelSync": {
         "all": "전체",
@@ -32296,5 +32322,36 @@
     "rotateSecretTitle": "API 키가 교체되었습니다",
     "rotateTitle": "API 키 교체에 실패했습니다",
     "copySecret": "키 복사"
+  },
+  "planVersion": {
+    "title": "버전 기록",
+    "compare": "버전 비교",
+    "openDiffAria": "버전 차이 열기",
+    "emptyTitle": "아직 기록이 없습니다",
+    "emptyHint": "플랜 구조가 변경되면 회차별 버전이 여기에 저장됩니다",
+    "selectVersionAria": "버전 선택",
+    "latest": "최신",
+    "viewingRound": "{round}회차 보는 중(읽기 전용)",
+    "backToLatest": "최신으로 돌아가기",
+    "compareTitle": "버전 비교",
+    "close": "닫기",
+    "closeAria": "버전 비교 닫기",
+    "sourceVersionAria": "비교 원본 버전",
+    "targetVersionAria": "비교 대상 버전",
+    "vsLabel": "vs",
+    "selectTwoVersions": "차이를 보려면 두 버전을 선택하세요",
+    "identical": "{version} 버전과 동일합니다. 다른 버전을 선택하세요",
+    "added": "추가 {count}",
+    "removed": "삭제 {count}",
+    "modified": "수정 {count}",
+    "unchanged": "변경 없음 {count}",
+    "goalChanged": "목표가 변경되었습니다",
+    "scopeChanged": "범위 또는 제약이 변경되었습니다",
+    "stepsIdentical": "두 버전의 단계가 동일합니다",
+    "kindAdded": "추가",
+    "kindRemoved": "삭제",
+    "kindModified": "수정",
+    "kindUnchanged": "변경 없음",
+    "roundLabel": "{round}회차"
   }
 }

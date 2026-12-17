@@ -255,19 +255,12 @@ export const SUPPORT_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/private-letters', label: '私信管理' },
 ]
 
-/** 资金:用户钱包与提现审核统一入口(两页此前均零入口)。 */
-export const FUNDS_TABS: AdminWorkspaceTab[] = [
-  { href: '/admin/wallet', label: '用户钱包' },
-  { href: '/admin/withdrawal', label: '提现审核' },
-]
-
 /** 分销中心:总览、订单、结算、规则、提现统一入口。 */
 export const DISTRIBUTION_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/distribution', label: '分销总览' },
   { href: '/admin/distribution/orders', label: '分销订单' },
   { href: '/admin/distribution/settlements', label: '结算记录' },
   { href: '/admin/distribution/rules', label: '佣金规则' },
-  { href: '/admin/distribution/withdrawals', label: '提现申请' },
 ]
 
 /** 学习内容:学习主页、直播、录播、资料、作业、记录、计划、地图、专题、提醒、社区统一入口。 */
@@ -367,7 +360,6 @@ const WORKSPACES: AdminWorkspaceTab[][] = [
   SCHEDULE_TABS,
   TAX_TABS,
   RELAY_TABS,
-  FUNDS_TABS,
   DISTRIBUTION_TABS,
   LEARN_CONTENT_TABS,
   GEN_UI_TABS,

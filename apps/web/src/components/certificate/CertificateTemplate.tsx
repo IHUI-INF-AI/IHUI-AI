@@ -254,12 +254,13 @@ interface CertificateSealProps {
 }
 
 function CertificateSeal({ size = 80, orgShort = 'IHUI' }: CertificateSealProps) {
+  const t = useTranslations('certificate.detail')
   const r = 50
   const center = 50
   return (
     <svg
       role="img"
-      aria-label="Official seal"
+      aria-label={t('sealAria')}
       viewBox="0 0 100 100"
       width={size}
       height={size}

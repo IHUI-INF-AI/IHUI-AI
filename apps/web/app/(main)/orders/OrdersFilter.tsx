@@ -75,7 +75,7 @@ export function OrdersFilter({ status, setStatus, orderType, setOrderType, view,
               ? 'bg-accent text-foreground'
               : 'text-muted-foreground hover:text-foreground',
           )}
-          aria-label="Table view"
+          aria-label="表格视图"
         >
           <Table className="h-4 w-4" />
         </Button>
@@ -89,7 +89,7 @@ export function OrdersFilter({ status, setStatus, orderType, setOrderType, view,
               ? 'bg-accent text-foreground'
               : 'text-muted-foreground hover:text-foreground',
           )}
-          aria-label="Card view"
+          aria-label="卡片视图"
         >
           <LayoutGrid className="h-4 w-4" />
         </Button>

@@ -4056,7 +4056,9 @@
     },
     "extraCharts": {
       "abilityRadar": "能力雷达图",
-      "weeklyTrend": "周度趋势对比"
+      "weeklyTrend": "周度趋势对比",
+      "expected": "预期",
+      "actual": "实际"
     },
     "feedbacks": {
       "actions": "操作",
@@ -11781,6 +11783,7 @@
       "headerTitle": "课程完成证书",
       "issueDate": "颁发日期",
       "issuerAria": "{org} 颁发给 {name} 的完成证书",
+      "sealAria": "官方印章",
       "loading": "加载证书中...",
       "notFound": "证书不存在或已撤销",
       "printAction": "打印",
@@ -12241,6 +12244,10 @@
     },
     "fallbackNotice": "已切换到备用模型 {backup}(原模型 {primary} 暂时不可用)",
     "fallbackAccountSwitch": "本次由备用账号 {backup} 作答(账号 {primary} 出现限流或额度不足，已自动换号)",
+    "resumeRecoveredTitle": "额度已恢复，继续刚才中断的任务吗？",
+    "resumeConfirm": "继续任务",
+    "resumeDismiss": "稍后再试",
+    "resumeFreeHint": "免费额度仍可使用",
     "fallbackNoticeQuota": "本次由 {backup} 作答({primary} 所属厂商账号额度已用尽，已自动改道同族可用模型)",
     "interruptedNotice": "此回答已中断，内容可能不完整",
     "interruptedNoticeUserCancelled": "你取消了此回答，内容可能不完整",
@@ -12652,7 +12659,21 @@
       "vipDiscount": "VIP{level} · {rate}% 计费",
       "promotionHint": "促销期额外 8 折",
       "quotaUsedPercent": "月配额已用 {percent}%",
-      "estimateHint": "用量为本地估算，以账单为准"
+      "estimateHint": "用量为本地估算，以账单为准",
+      "expressLane": "极速通道",
+      "expressLaneDetail": "极速通道生效中，高峰期免排队",
+      "billingToken": "按 Token 计费",
+      "billingPerRequest": "按次计费",
+      "billingDetailToken": "按 Token 计费，用量为估算，以账单为准",
+      "billingDetailPerRequest": "按次计费 {price}/次，用量为估算，以账单为准",
+      "billingDetailPerRequestNoPrice": "按次计费，用量为估算，以账单为准",
+      "enterpriseTitle": "企业用量",
+      "freeHint": "免费额度仍可使用",
+      "enterprisePersonal": "个人",
+      "enterpriseTeam": "团队",
+      "enterpriseFree": "免费模型",
+      "enterpriseBillingGroup": "计费组",
+      "perRequestUnit": "次"
     },
     "showReasoning": "显示推理过程",
     "skillLibrary": {
@@ -22808,7 +22829,10 @@
       "runSuccess": "运行成功",
       "titleLabel": "标题",
       "titlePlaceholder": "请输入文章标题",
-      "validate": "22 项自检"
+      "validate": "22 项自检",
+      "requestFailed": "请求失败",
+      "networkError": "网络异常，请检查连接后重试",
+      "validateFailed": "自检失败：{error}"
     }
   },
   "settings": {
@@ -22994,7 +23018,8 @@
         "empty": "暂无 Combo 链，点击「新建 Combo」创建第一个",
         "judge": "Judge 模型(fusion 策略)",
         "name": "链名",
-        "strategy": "策略"
+        "strategy": "策略",
+        "requestFailed": "操作失败"
       },
       "compaction": {
         "compressed": "压缩后 Token",
@@ -23013,7 +23038,8 @@
         "rtkMapSize": "RTK 映射表大小",
         "run": "开始压缩",
         "showDecompressed": "显示解压结果",
-        "strategy": "压缩策略"
+        "strategy": "压缩策略",
+        "requestFailed": "操作失败"
       },
       "modelSync": {
         "all": "全部",
@@ -32290,5 +32316,36 @@
     "rotateSecretTitle": "密钥已轮换",
     "rotateTitle": "轮换密钥失败",
     "copySecret": "复制密钥"
+  },
+  "planVersion": {
+    "title": "版本历史",
+    "compare": "对比版本",
+    "openDiffAria": "打开版本对比",
+    "emptyTitle": "暂无历史版本",
+    "emptyHint": "计划结构发生变化后，会在每一轮保留一个版本",
+    "selectVersionAria": "选择版本",
+    "latest": "最新",
+    "viewingRound": "正在查看第 {round} 轮（只读）",
+    "backToLatest": "回到最新",
+    "compareTitle": "对比版本",
+    "close": "关闭",
+    "closeAria": "关闭版本对比",
+    "sourceVersionAria": "对比起始版本",
+    "targetVersionAria": "对比目标版本",
+    "vsLabel": "对比",
+    "selectTwoVersions": "请选择两个版本查看差异",
+    "identical": "{version} 完全相同，请选择两个不同版本",
+    "added": "新增 {count}",
+    "removed": "删除 {count}",
+    "modified": "修改 {count}",
+    "unchanged": "未变化 {count}",
+    "goalChanged": "目标已变化",
+    "scopeChanged": "范围或约束已变化",
+    "stepsIdentical": "两个版本的步骤完全一致",
+    "kindAdded": "新增",
+    "kindRemoved": "删除",
+    "kindModified": "修改",
+    "kindUnchanged": "未变化",
+    "roundLabel": "第 {round} 轮"
   }
 }
