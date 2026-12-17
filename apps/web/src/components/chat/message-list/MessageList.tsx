@@ -38,7 +38,8 @@ import type { PresentationBlock } from './presentation-units'
 // 只渲染激活版本,否则"点一次编辑出两个气泡"(纯函数在 @/lib/message-version-family)。
 // 票59 2/3(2026-10-22):投影吃用户手动切换态(activeVersionByRoot),并给出每条
 // 消息的版本位置(versionFamilyPosition)供气泡上的版本菜单渲染。
-import { projectActiveMessages, versionFamilyPosition } from '@/lib/message-version-family'
+import { projectActiveMessages } from '@/lib/message-version-family'
+import { buildVersionInfoByMessageId } from '@/lib/message-version-family-index'
 // 差距⑤(2026-10-30):「分享此回合」深链的轮次序号投影 —— id → turnOrdinal 的
 // 唯一计算点在本组件(与版本族位置同一处置),MessageItem 只消费透传的序号。
 import { projectTurnOrdinals } from '@/lib/turn-deeplink'
@@ -206,32 +207,12 @@ export function MessageList({
 
   // 票59 2/3:每条带族坐标消息的版本位置(一次渲染算一遍)。
   // Map 的 value 引用在 messages 不变时保持稳定 ⇒ React.memo 的消息行不乱重渲染。
-  const versionInfoByMessageId = React.useMemo(() => {
-    const map = new Map<
-      string,
-      {
-        rootId: string
-        index: number
-        total: number
-        entries: { id: string; ordinal: number; summary: string }[]
-      }
-    >()
-    for (const m of messages) {
-      const pos = versionFamilyPosition(messages, m.id)
-      if (!pos) continue
-      map.set(m.id, {
-        rootId: pos.rootId,
-        index: pos.index,
-        total: pos.total,
-        entries: pos.members.map((member, i) => ({
-          id: member.id,
-          ordinal: i + 1,
-          summary: typeof member.content === 'string' ? member.content.slice(0, 60) : '',
-        })),
-      })
-    }
-    return map
-  }, [messages])
+  // 2026-12-17 对标 Chrome:改走线性建族索引(O(N)) —— 旧实现对每条消息各调一次
+  // versionFamilyPosition(O(N²)),流式每 token 重算长会话直接卡死。
+  const versionInfoByMessageId = React.useMemo(
+    () => buildVersionInfoByMessageId(messages),
+    [messages],
+  )
 
   // 差距⑤(2026-10-30):id → turnOrdinal 投影(口径见 @/lib/turn-deeplink)。
   // 吃全量 messages(不受呈现过滤影响),续算不被打断。
