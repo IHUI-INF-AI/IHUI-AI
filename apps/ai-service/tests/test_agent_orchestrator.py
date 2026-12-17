@@ -153,6 +153,36 @@ class TestInvoke:
         assert "not available" in (result.error or "")
 
     @pytest.mark.asyncio
+    async def test_primary_model_error_falls_back_to_auto(self, monkeypatch):
+        """主模型失败时自动换 auto 路由，子代理不因单条模型通道故障而失败。"""
+        calls: list[str] = []
+
+        async def fake_complete(*_args, **kwargs):
+            model = kwargs.get("model")
+            calls.append(str(model))
+            if model == "auto":
+                return {"content": "auto 路由完成结果", "model": "auto"}
+            return {
+                "content": "",
+                "error": True,
+                "errorMessage": "This model is not available in your region.",
+            }
+
+        import app.services.agent_orchestrator as orchestrator_module
+
+        monkeypatch.setattr(orchestrator_module.llm_gateway, "complete", fake_complete)
+        result = await AgentOrchestrator().invoke(
+            agent_name="researcher",
+            user_input="换个模型把这件事做完",
+            session_id="test-orch-auto-fallback",
+            model_override="broken-model",
+        )
+
+        assert result.status == "completed"
+        assert result.output == "auto 路由完成结果"
+        assert calls == ["broken-model", "auto"]
+
+    @pytest.mark.asyncio
     async def test_invoke_existing_agent(self):
         """调用存在的 agent。"""
         result = await agent_orchestrator.invoke(

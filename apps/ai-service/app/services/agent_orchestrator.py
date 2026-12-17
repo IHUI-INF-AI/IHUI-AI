@@ -3106,6 +3106,33 @@ class AgentOrchestrator:
                 with contextlib.suppress(Exception):
                     progress_callback(evt)
 
+        active_model = used_model
+        fallback_model = "auto" if str(used_model or "").strip() != "auto" else ""
+
+        async def _complete_with_fallback(
+            call_messages: list[dict[str, Any]], **call_kwargs: Any
+        ) -> dict[str, Any]:
+            """主模型失败时自动切换跨厂商 auto 路由，不让单条通道抖动变成子代理失败。"""
+            nonlocal active_model
+            result = await llm_gateway.complete(
+                call_messages, model=active_model, **call_kwargs
+            )
+            if result.get("error") and fallback_model and active_model != fallback_model:
+                err_text = result.get("errorMessage") or result.get("error") or "unknown"
+                logger.warning(
+                    "子智能体主模型失败(model=%s, agent=%s): %s，切换 auto 路由重试",
+                    active_model,
+                    agent.name,
+                    str(err_text)[:200],
+                )
+                alt = await llm_gateway.complete(
+                    call_messages, model=fallback_model, **call_kwargs
+                )
+                if not alt.get("error") or alt.get("content") or alt.get("tool_calls"):
+                    active_model = fallback_model
+                return alt
+            return result
+
         try:
             if resume_messages:
                 messages = [dict(item) for item in resume_messages]
@@ -3189,9 +3216,7 @@ class AgentOrchestrator:
                 if tool_defs:
                     kwargs["tools"] = tool_defs
                     kwargs["tool_choice"] = "auto"
-                result = await llm_gateway.complete(
-                    messages, model=used_model, **kwargs
-                )
+                result = await _complete_with_fallback(messages, **kwargs)
                 # 不覆盖 used_model:API 返回的 model 名无 provider 前缀
                 # (如 "step-router-v1" 而非 "stepfun/step-router-v1"),
                 # 覆盖后后续轮次 _resolve 无法识别 provider → MODEL_NOT_CONFIGURED → output 为空
@@ -3242,7 +3267,7 @@ class AgentOrchestrator:
                     # 不把空 content 当正常输出;尝试不带 tools 再调一次让 LLM 基于已有上下文总结
                     if not content and result.get("error"):
                         try:
-                            retry = await llm_gateway.complete(messages, model=used_model)
+                            retry = await _complete_with_fallback(messages)
                             if retry.get("error"):
                                 last_model_error = str(
                                     retry.get("errorMessage") or retry.get("error") or ""
@@ -3360,7 +3385,7 @@ class AgentOrchestrator:
                     )
                 if it == agent.max_iterations - 1:
                     # 最后一轮:让 LLM 总结
-                    summary = await llm_gateway.complete(messages, model=used_model)
+                    summary = await _complete_with_fallback(messages)
                     if summary.get("error"):
                         raw_error = summary.get("errorMessage") or summary.get("error") or ""
                         # 2026-12-14:上游有时只回 error=True 而不给详情,str(True) 会把
