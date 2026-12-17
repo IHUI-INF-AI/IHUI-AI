@@ -440,7 +440,7 @@ export interface PointsRecordScreenProps {
 
 /** 邀请信息(对齐 mobile-rn InviteScreen InviteInfo)
  *  inviteUrl 可选:现无任何端点下发邀请链接(/distribution/invite-info 也回 null),
- *  端上用 inviteCode 按既有模式(mobile-rn DistributionScreen)拼 /register?inviteCode=;
+ *  端上用 inviteCode 调 @ihui/shared 的 buildInviteRegisterUrl 拼 /sso/register?inviteCode=;
  *  无 inviteCode 时字段缺省,不造空串。 */
 export interface InviteInfo {
   inviteCode: string

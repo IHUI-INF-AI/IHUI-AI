@@ -8,6 +8,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { InviteScreen as SharedInviteScreen } from '@ihui/rn-app'
+import { buildInviteRegisterUrl } from '@ihui/shared'
 import type { InviteInfo, InviteRecordItem } from '@ihui/types'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -53,8 +54,7 @@ export function InviteScreen() {
     setError('')
     try {
       const [infoRes, listRes] = await Promise.all([
-        // 邀请码/已邀请数/累计奖励的真值都在 overview(inviteCode/invitedCount/totalCommission);
-        // invite-info 的 inviteUrl 恒 null,不作数据源。
+        // 邀请码真值在 overview(inviteCode/invitedCount/totalCommission);邀请链接统一用共享拼法生成。
         fetchApi<DistributionOverview>('/distribution/overview'),
         // 后端 GET /distribution/invited-users 两个分支都包 list 键(传 page/pageSize 回
         // {list,total,page,pageSize}，不传回 {list,total})，而同页 overview 回的是对象本身 ⇒
@@ -68,10 +68,9 @@ export function InviteScreen() {
         ov
           ? {
               inviteCode,
-              // 邀请链接仓库内无端点下发,按既有模式用真实 inviteCode 拼(DistributionScreen 同款);
-              // 无邀请码就不给这个字段,不发 undefined。
+              // 邀请链接统一走 /sso/register?inviteCode=(单一源 buildInviteRegisterUrl);无邀请码就不给这个字段。
               ...(inviteCode
-                ? { inviteUrl: `${INVITE_BASE_URL}/sso/register?inviteCode=${encodeURIComponent(inviteCode)}` }
+                ? { inviteUrl: buildInviteRegisterUrl(inviteCode, INVITE_BASE_URL) }
                 : {}),
               totalInvited: ov.invitedCount,
               totalReward: ov.totalCommission,

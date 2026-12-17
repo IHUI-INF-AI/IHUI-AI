@@ -14,6 +14,7 @@ import { asPrefixTerm } from '../utils/like-escape.js'
 import { findUserById } from '../db/queries.js'
 import { getBalance, getTokenFlowTotals } from '../db/commission-queries.js'
 import { config } from '../config/index.js'
+import { buildInviteRegisterPath } from '@ihui/shared'
 
 /**
  * 用户扩展接口(2026-08-26 立)
@@ -35,11 +36,8 @@ const bindReferrerSchema = z.object({
  * 邀请二维码落点：统一到注册页并携带邀请码。
  * 2026-12-17 修复：旧落点 `/share/${code}` 走 /share/[code] 分享内容接口（只认分享 UUID），
  * 用户邀请码不是 UUID 会直接 404；改为 /sso/register?inviteCode=... 由注册页识别并绑定推荐人。
+ * 路径拼法单一源在 @ihui/shared 的 buildInviteRegisterPath。
  */
-function sharePath(code: string): string {
-  return `/sso/register?inviteCode=${encodeURIComponent(code)}`
-}
-
 export const userExtraRoutes: FastifyPluginAsync = async (server) => {
   server.addHook('preHandler', async (request, reply) => {
     try {
@@ -58,7 +56,7 @@ export const userExtraRoutes: FastifyPluginAsync = async (server) => {
       return reply.status(404).send(error(404, '用户不存在'))
     }
     const inviteCode = user.inviteCode ?? userId.slice(0, 8).toLowerCase()
-    const url = sharePath(inviteCode)
+    const url = buildInviteRegisterPath(inviteCode)
     // 2026-12-07:同时下发服务端生成的 SVG。RN/小程序没有 DOM 画不了二维码,
     // 共享屏用 SvgXml 直接渲染这串 XML(小程序 compat 会转成 Image data URI),
     // 三端都是可扫描的真码,不再各自画占位。
@@ -66,8 +64,9 @@ export const userExtraRoutes: FastifyPluginAsync = async (server) => {
     const xfProto = request.headers['x-forwarded-proto']
     const proto =
       (Array.isArray(xfProto) ? xfProto[0] : xfProto)?.split(',')[0]?.trim() || request.protocol
-    const base = config.PUBLIC_BASE_URL.replace(/\/+$/, '')
-      || `${proto}://${request.headers.host ?? 'aizhs.top'}`
+    const base =
+      config.PUBLIC_BASE_URL.replace(/\/+$/, '') ||
+      `${proto}://${request.headers.host ?? 'aizhs.top'}`
     const qrSvg = await QRCode.toString(`${base}${url}`, {
       type: 'svg',
       margin: 1,
@@ -156,7 +155,9 @@ export const userExtraRoutes: FastifyPluginAsync = async (server) => {
       return reply.status(401).send(error(401, '请先登录'))
     }
     const [balance, totals] = await Promise.all([getBalance(userId), getTokenFlowTotals(userId)])
-    return reply.send(success({ balance, totalEarned: totals.totalEarned, totalUsed: totals.totalUsed }))
+    return reply.send(
+      success({ balance, totalEarned: totals.totalEarned, totalUsed: totals.totalUsed }),
+    )
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -641,7 +641,7 @@ export interface EarnCommissionScreenProps {
   onOpenVip: () => void
   /** 邀请码(与 web commission/plan 同一枚 overview.inviteCode);为空则隐藏邀请卡 */
   inviteCode?: string
-  /** 邀请链接;后端 inviteUrl 恒 null,由壳用真实 inviteCode 拼(与 RN InviteScreen 同源) */
+  /** 邀请链接:由后端按 @ihui/shared 的 buildInviteRegisterPath 统一下发 /sso/register?inviteCode=... */
   inviteUrl?: string
   /** 复制邀请链接;不传则不渲染复制钮 */
   onCopyInvite?: (url: string) => void

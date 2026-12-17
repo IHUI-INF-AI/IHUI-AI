@@ -27,6 +27,8 @@ import {
 import { requireStepUpForTwoFactorUser } from '../services/two-factor-step-up-store.js'
 import { authenticate } from '../plugins/auth.js'
 import { success, error } from '../utils/response.js'
+import { config } from '../config/index.js'
+import { buildInviteRegisterPath } from '@ihui/shared'
 
 export const distributionRoutes: FastifyPluginAsync = async (server) => {
   server.addHook('preHandler', async (request, reply) => {
@@ -464,11 +466,21 @@ export const distributionRoutes: FastifyPluginAsync = async (server) => {
 
   // GET /distribution/invite-info — 邀请信息(从 commission-routes 迁移)
   server.get('/distribution/invite-info', async (request, reply) => {
-    const team = await teamCenter(request.userId!)
+    const [userRow, team] = await Promise.all([
+      dbRead
+        .select({ inviteCode: users.inviteCode })
+        .from(users)
+        .where(eq(users.id, request.userId!))
+        .limit(1)
+        .then((rows) => rows[0]),
+      teamCenter(request.userId!),
+    ])
+    const inviteCode = userRow?.inviteCode ?? request.userId!.slice(0, 8).toLowerCase()
+    const base = config.PUBLIC_BASE_URL.replace(/\/+$/, '') || 'https://www.aizhs.top'
     return reply.send(
       success({
-        inviteCode: null,
-        inviteUrl: null,
+        inviteCode,
+        inviteUrl: `${base}${buildInviteRegisterPath(inviteCode)}`,
         inviteCount: team.totalInvitees,
         vipInvitees: team.vipInvitees,
         monthNew: team.monthNew,

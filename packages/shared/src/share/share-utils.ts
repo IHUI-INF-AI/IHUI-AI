@@ -12,6 +12,22 @@
 import { SHARE_PARAM } from '../constants/share'
 import type { ShareInfo, TimelineShareInfo } from '@ihui/types'
 
+/** 邀请注册页路径(全项目唯一落点,不要再写旧 `/register?inviteCode=`)。 */
+export const INVITE_REGISTER_PATH = '/sso/register'
+
+/** 拼邀请注册页路径:注册页读取 inviteCode 自动填入并绑定推荐人。 */
+export function buildInviteRegisterPath(code: string): string {
+  const trimmed = code.trim()
+  return trimmed
+    ? `${INVITE_REGISTER_PATH}?inviteCode=${encodeURIComponent(trimmed)}`
+    : INVITE_REGISTER_PATH
+}
+
+/** 拼完整邀请链接(域名 + 邀请注册页路径)。 */
+export function buildInviteRegisterUrl(code: string, origin: string): string {
+  return `${origin.replace(/\/+$/, '')}${buildInviteRegisterPath(code)}`
+}
+
 /** 端独占的分享默认值配置(各端通过此对象注入 title/imageUrl/fallbackPath) */
 export interface ShareDefaults {
   defaultTitle: string

@@ -9,6 +9,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { getCommissionRates, getOverview, type CommissionOverview } from '@ihui/api-client'
 import { EarnCommissionScreen as SharedEarnCommissionScreen } from '@ihui/rn-app'
+import { buildInviteRegisterUrl } from '@ihui/shared'
 import { appAlert } from '../components/BottomPops'
 import { useI18n } from '../i18n'
 import { useHostPorts } from '../host/use-host-ports'
@@ -17,7 +18,7 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 import { copyText } from '../lib/clipboard-copy'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
-// 后端 inviteUrl 恒 null;用真实 inviteCode 拼,与 InviteScreen/DistributionScreen 同一出处
+// 邀请链接统一用 @ihui/shared 的 buildInviteRegisterUrl 拼 /sso/register?inviteCode=
 const INVITE_BASE_URL = 'https://www.aizhs.top'
 
 function EarnCommissionScreen() {
@@ -68,9 +69,7 @@ function EarnCommissionScreen() {
         rates={rates}
         inviteCode={overview?.inviteCode ?? ''}
         inviteUrl={
-          overview?.inviteCode
-            ? `${INVITE_BASE_URL}/sso/register?inviteCode=${encodeURIComponent(overview.inviteCode)}`
-            : ''
+          overview?.inviteCode ? buildInviteRegisterUrl(overview.inviteCode, INVITE_BASE_URL) : ''
         }
         onCopyInvite={(url) => {
           copyText(url)
