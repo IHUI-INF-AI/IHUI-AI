@@ -2024,6 +2024,9 @@ class AgentOrchestrator:
                 if rp.status == "completed" and rp.output:
                     current_proposal = rp.output
 
+        # 提案失败但后续改进/轮次已经产出可用方案时，同样按完成收口；失败保留在 steps/trace。
+        if current_proposal.strip():
+            status = "completed"
         return OrchestrationResult(
             orchestration_id=orchestration_id,
             steps=_ordered_steps(),
