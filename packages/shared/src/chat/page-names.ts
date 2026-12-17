@@ -298,7 +298,7 @@ export const PAGE_NAMES: Record<string, string> = {
     '/design': '设计',
   '/pricing': '价格',
   '/subscriptions': '订阅',
-  '/invoices': '发票',
+  '/settings/billing': '账单与发票',
   '/refund': '退款',
   '/earnings': '收益',
   '/finance-ai': '金融 AI',
