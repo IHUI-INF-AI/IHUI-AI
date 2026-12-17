@@ -10,7 +10,8 @@ import {
 } from '../direct-transport'
 
 const PRIMARY = 'https://www.aizhs.top'
-const DIRECT = 'https://api-direct.aizhs.top'
+const APEX = 'https://aizhs.top'
+const DIRECT = 'https://fast.aizhs.top:8443'
 
 const okResponse = () => new Response('{"ok":true}', { status: 200 })
 
@@ -22,6 +23,16 @@ describe('国内 IPv6 直连优先传输', () => {
     expect(rewriteUrlToDirect(PRIMARY, PRIMARY, DIRECT)).toBe(DIRECT)
     expect(rewriteUrlToDirect('https://file.aizhs.top/x', PRIMARY, DIRECT)).toBeNull()
     expect(rewriteUrlToDirect(`${PRIMARY}/api/health`, PRIMARY, '')).toBeNull()
+  })
+
+  it('同时支持 API 基址与 Web 裸域基址改写到同一国内直连前门', () => {
+    expect(rewriteUrlToDirect(`${PRIMARY}/api/health`, [PRIMARY, APEX], DIRECT)).toBe(
+      `${DIRECT}/api/health`,
+    )
+    expect(rewriteUrlToDirect(`${APEX}/api/master/schedule`, [PRIMARY, APEX], DIRECT)).toBe(
+      `${DIRECT}/api/master/schedule`,
+    )
+    expect(rewriteUrlToDirect('https://file.aizhs.top/x', [PRIMARY, APEX], DIRECT)).toBeNull()
   })
 
   it('直连可用时只请求直连地址一次，不碰隧道域名', async () => {

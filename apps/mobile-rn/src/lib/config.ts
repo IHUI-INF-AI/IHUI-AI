@@ -102,6 +102,11 @@ export const API_BASE_URL =
 // 2026-12-17: 国内 IPv6 直连入口（仅 RN 原生端启用）。旧服务器家宽 IPv4 入站不可用，
 // 但 IPv6 入站可达（国内实测 30ms 级），用来绕开 Cloudflare 隧道跨境慢与抖动；
 // 设备无 IPv6 或直连失败时传输层自动回退 API_BASE_URL，不破坏既有用户网络。
+// 统一只用 fast.aizhs.top:8443（IHUI-PUBLIC-EDGE，与 Web 公网直连同一入口）：
+//   - 非 /ws 路径 → 8801 Next Web 前门（REST/SSE，保留全部 Next rewrite）；
+//   - /ws、/ws/* → 8802 API（WebSocket 升级直通）。
+// 不再使用 direct.aizhs.top / api-direct.aizhs.top 这两个重复入口。
+const FAST_DIRECT_BASE_URL = 'https://fast.aizhs.top:8443'
 const ENV_DIRECT_API_BASE_URL = process.env.EXPO_PUBLIC_API_DIRECT_BASE_URL
 export const DIRECT_API_BASE_URL =
   ENV_DIRECT_API_BASE_URL === 'off'
@@ -109,7 +114,17 @@ export const DIRECT_API_BASE_URL =
     : ENV_DIRECT_API_BASE_URL
       ? ENV_DIRECT_API_BASE_URL.replace(/\/$/, '')
       : Platform.OS !== 'web' && /^https:\/\/(?:www|api)\.aizhs\.top$/.test(API_BASE_URL)
-        ? 'https://api-direct.aizhs.top'
+        ? FAST_DIRECT_BASE_URL
+        : ''
+
+const ENV_DIRECT_WEB_BASE_URL = process.env.EXPO_PUBLIC_WEB_DIRECT_BASE_URL
+export const DIRECT_WEB_BASE_URL =
+  ENV_DIRECT_WEB_BASE_URL === 'off'
+    ? ''
+    : ENV_DIRECT_WEB_BASE_URL
+      ? ENV_DIRECT_WEB_BASE_URL.replace(/\/$/, '')
+      : Platform.OS !== 'web' && /^https:\/\/www\.aizhs\.top$/.test(API_BASE_URL)
+        ? FAST_DIRECT_BASE_URL
         : ''
 
 // 2026-10-21 立:设备/发布包里 API 基址仍指向本机回环 = 构建配置错误,拒绝启动。

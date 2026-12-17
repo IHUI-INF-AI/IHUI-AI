@@ -19,7 +19,8 @@
       "env": {
         "WX_APP_APPID": "wx85fa429a9331b5c8",
         "EXPO_PUBLIC_API_BASE_URL": "https://www.aizhs.top",
-        "EXPO_PUBLIC_API_DIRECT_BASE_URL": "https://api-direct.aizhs.top",
+        "EXPO_PUBLIC_API_DIRECT_BASE_URL": "https://fast.aizhs.top:8443",
+        "EXPO_PUBLIC_WEB_DIRECT_BASE_URL": "https://fast.aizhs.top:8443",
         "EXPO_PUBLIC_WS_BASE_URL": "https://api.aizhs.top",
         "EXPO_PUBLIC_WEB_URL": "https://aizhs.top",
         "EXPO_NO_METRO_WORKSPACE_ROOT": "1",
@@ -32,7 +33,8 @@
       "env": {
         "WX_APP_APPID": "wx85fa429a9331b5c8",
         "EXPO_PUBLIC_API_BASE_URL": "https://www.aizhs.top",
-        "EXPO_PUBLIC_API_DIRECT_BASE_URL": "https://api-direct.aizhs.top",
+        "EXPO_PUBLIC_API_DIRECT_BASE_URL": "https://fast.aizhs.top:8443",
+        "EXPO_PUBLIC_WEB_DIRECT_BASE_URL": "https://fast.aizhs.top:8443",
         "EXPO_PUBLIC_WS_BASE_URL": "https://api.aizhs.top",
         "EXPO_PUBLIC_WEB_URL": "https://aizhs.top",
         "EXPO_NO_METRO_WORKSPACE_ROOT": "1"
@@ -47,7 +49,8 @@
       "env": {
         "WX_APP_APPID": "wx85fa429a9331b5c8",
         "EXPO_PUBLIC_API_BASE_URL": "https://www.aizhs.top",
-        "EXPO_PUBLIC_API_DIRECT_BASE_URL": "https://api-direct.aizhs.top",
+        "EXPO_PUBLIC_API_DIRECT_BASE_URL": "https://fast.aizhs.top:8443",
+        "EXPO_PUBLIC_WEB_DIRECT_BASE_URL": "https://fast.aizhs.top:8443",
         "EXPO_PUBLIC_WS_BASE_URL": "https://api.aizhs.top",
         "EXPO_PUBLIC_WEB_URL": "https://aizhs.top",
         "EXPO_NO_METRO_WORKSPACE_ROOT": "1"

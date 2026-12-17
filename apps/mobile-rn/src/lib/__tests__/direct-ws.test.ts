@@ -7,9 +7,9 @@ import type { WebSocketLike } from '@ihui/api-client'
 import { createDirectWebSocketFactory, rewriteWsUrlToDirect } from '../direct-ws'
 
 const PRIMARY = 'https://api.aizhs.top'
-const DIRECT = 'https://api-direct.aizhs.top'
+const DIRECT = 'https://fast.aizhs.top:8443'
 const WS_PRIMARY = 'wss://api.aizhs.top/ws/notifications?token=t'
-const WS_DIRECT = 'wss://api-direct.aizhs.top/ws/notifications?token=t'
+const WS_DIRECT = 'wss://fast.aizhs.top:8443/ws/notifications?token=t'
 
 class FakeSocket implements WebSocketLike {
   readyState = 0

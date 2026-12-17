@@ -158,13 +158,6 @@ export function createMasterReportStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.xs,
     },
-    reportAction: {
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
-    },
     reportActionDisabled: { opacity: 0.45 },
     reportActionText: {
       fontSize: rnType.caption.size,
