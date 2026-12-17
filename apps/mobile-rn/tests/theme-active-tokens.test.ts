@@ -15,7 +15,7 @@
  *     就地覆写会让"未走单例"的读取方看到错色。
  */
 import { describe, expect, it } from 'vitest'
-import { rnLightTokens, rnDarkTokens } from '@ihui/design-tokens'
+import { rnLightTokens, rnDarkTokens, getRnTokens, rnSkinCssVars } from '@ihui/design-tokens'
 import { commitRnSkin, commitRnTheme, currentRnTheme, tokens } from '../src/theme/active-tokens'
 
 describe('主题 token 单例:切换必须可逆', () => {
@@ -66,6 +66,79 @@ describe('水墨山河皮肤:CTA 档不随皮肤染(防暗档白底白字)', () 
       commitRnSkin(null)
       commitRnTheme('light')
     }
+  })
+})
+
+describe('水墨山河皮肤:页底 / 卡面 / 共享层 / className 四路同源(防页底与容器底色打架)', () => {
+  it('亮档:surface.bg 必须跟皮肤走(#F6F2E7 宣纸底),不再停在基准灰 #F5F5F5', () => {
+    expect(commitRnSkin('ink')).toBe(true)
+    try {
+      commitRnTheme('light')
+      expect(tokens.surface.bg).toBe('#F6F2E7')
+      expect(tokens.surface.card).toBe('#FCFAF2')
+      expect(tokens.surface.muted).toBe('#EBE5D6')
+      expect(tokens.surface.chrome).toBe('#FCFAF2')
+      // 源表不被就地改写
+      expect(rnLightTokens.surface.bg).toBe('#F5F5F5')
+      expect(rnLightTokens.surface.card).toBe('#FFFFFF')
+    } finally {
+      commitRnSkin(null)
+      commitRnTheme('light')
+    }
+  })
+
+  it('暗档:surface.bg 取墨色深底 #14181A,与卡面 #1B2023 同族', () => {
+    expect(commitRnSkin('ink')).toBe(true)
+    try {
+      commitRnTheme('dark')
+      expect(tokens.surface.bg).toBe('#14181A')
+      expect(tokens.surface.card).toBe('#1B2023')
+      expect(tokens.surface.muted).toBe('#232A2D')
+      expect(tokens.surface.chrome).toBe('#232A2D')
+      expect(rnDarkTokens.surface.bg).toBe('#242424')
+    } finally {
+      commitRnSkin(null)
+      commitRnTheme('light')
+    }
+  })
+
+  it('共享层 getRnTokens 与单例同色,className 通道 CSS 变量同色', () => {
+    expect(commitRnSkin('ink')).toBe(true)
+    try {
+      commitRnTheme('light')
+      const shared = getRnTokens('light')
+      expect(shared).not.toBe(rnLightTokens)
+      expect(shared.surface.bg).toBe(tokens.surface.bg)
+      expect(shared.surface.card).toBe(tokens.surface.card)
+      expect(shared.surface.muted).toBe(tokens.surface.muted)
+      expect(shared.brand.DEFAULT).toBe(tokens.brand.DEFAULT)
+      expect(getRnTokens('dark').surface.bg).toBe('#14181A')
+      // 对象身份稳定:同一皮肤同一明暗重复取,返回同一份缓存
+      expect(getRnTokens('light')).toBe(shared)
+
+      const lightVars = rnSkinCssVars('light', 'ink')
+      expect(lightVars['--color-background']).toBe('#F6F2E7')
+      expect(lightVars['--color-card']).toBe('#FCFAF2')
+      expect(lightVars['--color-muted']).toBe('#EBE5D6')
+      expect(lightVars['--color-foreground']).toBe('#202623')
+      expect(lightVars['--color-stroke-default']).toBe('#C7C0AF')
+      expect(lightVars['--color-brand']).toBe('#9E3B2E')
+      const darkVars = rnSkinCssVars('dark', 'ink')
+      expect(darkVars['--color-background']).toBe('#14181A')
+      expect(darkVars['--color-card']).toBe('#1B2023')
+    } finally {
+      commitRnSkin(null)
+      commitRnTheme('light')
+    }
+  })
+
+  it('退出皮肤后共享层回到基准表(不残留皮肤值)', () => {
+    expect(commitRnSkin('ink')).toBe(true)
+    commitRnSkin(null)
+    commitRnTheme('light')
+    expect(getRnTokens('light')).toBe(rnLightTokens)
+    expect(getRnTokens('dark')).toBe(rnDarkTokens)
+    expect(tokens.surface.bg).toBe('#F5F5F5')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
