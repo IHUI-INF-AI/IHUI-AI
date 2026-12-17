@@ -6,7 +6,7 @@
  * RN 端「国内 IPv6 直连优先 + 原域名兜底」WebSocket 传输（2026-12-17 补）。
  *
  * 与 REST 的 direct-transport.ts 同一口径：WebSocket 也先连 fast.aizhs.top:8443，
- * 直连 5 秒没建立、或者握手前报错/关闭，就自动换回原隧道域名的同一条 WS 地址；
+ * 直连 2.5 秒没建立、或者握手前报错/关闭，就自动换回原隧道域名的同一条 WS 地址；
  * 直连成功后进入正常连接，后续断线由上层 WebSocketClient 的退避重连接管（重连仍会优先直连）。
  * 失败后 60 秒内不再尝试直连，避免无 IPv6 的设备每次建连都白等 5 秒。
  *
@@ -17,9 +17,11 @@ import { fetchApi, type WebSocketLike } from '@ihui/api-client'
 import { DIRECT_API_BASE_URL, WS_BASE_URL } from './config'
 import {
   DIRECT_RETRY_COOLDOWN_MS,
-  DIRECT_TRY_TIMEOUT_MS,
   rewriteUrlToDirect,
 } from './direct-transport'
+
+/** 直连 WS 握手超时：国内直连握手正常 60ms 级，2.5s 足够；卡住则尽快切回隧道域名。 */
+export const DIRECT_WS_HANDSHAKE_TIMEOUT_MS = 2_500
 
 function toWebSocketBase(base: string): string {
   if (typeof base !== 'string' || !base) return ''
@@ -55,7 +57,7 @@ export interface DirectWebSocketOptions {
  * onopen/onmessage/onclose/onerror；直连失败时代理把底层 socket 换成隧道 socket，上层无感。
  */
 export function createDirectWebSocketFactory(options: DirectWebSocketOptions) {
-  const timeoutMs = options.timeoutMs ?? DIRECT_TRY_TIMEOUT_MS
+  const timeoutMs = options.timeoutMs ?? DIRECT_WS_HANDSHAKE_TIMEOUT_MS
   const cooldownMs = options.cooldownMs ?? DIRECT_RETRY_COOLDOWN_MS
   const now = options.now ?? Date.now
   const createSocket =
