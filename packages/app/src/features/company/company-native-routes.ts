@@ -143,10 +143,6 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
   'admin/api-logs': { route: 'AdminConsole', params: { route: 'admin/api-logs' } },
   'admin/api-usage': { route: 'AdminConsole', params: { route: 'admin/api-usage' } },
   'admin/bi-dashboard': { route: 'AdminConsole', params: { route: 'admin/bi-dashboard' } },
-  'admin/database-optimization': {
-    route: 'AdminConsole',
-    params: { route: 'admin/database-optimization' },
-  },
   'admin/demand-square': { route: 'AdminConsole', params: { route: 'admin/demand-square' } },
   'admin/edu/certificate': { route: 'AdminConsole', params: { route: 'admin/edu/certificate' } },
   'admin/edu/certificate/issued': {
@@ -177,10 +173,6 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
     params: { route: 'admin/edu/reports/signup' },
   },
   'admin/error-dashboard': { route: 'AdminConsole', params: { route: 'admin/error-dashboard' } },
-  'admin/event-bus-monitor': {
-    route: 'AdminConsole',
-    params: { route: 'admin/event-bus-monitor' },
-  },
   'admin/hr-data': { route: 'AdminConsole', params: { section: 'hr-data' } },
   'admin/hr-lifecycle': { route: 'AdminConsole', params: { route: 'admin/hr-lifecycle' } },
   'admin/meta-learner': { route: 'AdminConsole', params: { route: 'admin/meta-learner' } },

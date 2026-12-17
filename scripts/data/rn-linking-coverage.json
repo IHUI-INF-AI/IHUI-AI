@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-17T09:40:29.342Z",
+  "generatedAt": "2026-12-17T10:05:54.128Z",
   "inputSha256": {
-    "contract": "1a0fb41a35f9983d28feb23209779b35955cbe0da2cada09aa6f896fd7c93f54",
+    "contract": "9b5e793a5f6f6d3051829d5eea9def18263c0c292822b09b97c244ad56d43054",
     "navigator": "9b82db6eca1d20a1d99271320fdc33ea0a5da480aec1a40bf9d5c43136702f8b",
     "overrides": "64cd15297952a212bde00e4558ee2f1b300b7634e5baf553c8b0e86e275e59a0"
   },
-  "contractRowsWithRn": 819,
-  "coveredRows": 819,
-  "resolvedRows": 818,
+  "contractRowsWithRn": 817,
+  "coveredRows": 817,
+  "resolvedRows": 816,
   "aliasMerged": 1,
   "unresolvedRows": 0,
   "screenCount": 331,
-  "aliasRows": 487,
+  "aliasRows": 485,
   "nestedTabs": 2,
   "unresolved": [],
   "screens": {
@@ -661,12 +661,7 @@
         "domains/trade"
       ]
     },
-    "DownloadHub": {
-      "path": "download",
-      "alias": [
-        "download/:platform"
-      ]
-    },
+    "DownloadHub": "download/:platform",
     "Drama": "drama",
     "EarningsHub": "earnings",
     "EcosystemHub": "ecosystem",
@@ -958,7 +953,6 @@
     "Settings": {
       "path": "settings",
       "alias": [
-        "settings/appearance",
         "settings/preferences"
       ]
     },
