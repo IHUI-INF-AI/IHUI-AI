@@ -14,7 +14,7 @@
  *
  * 退出码:0 通过 / 1 违规 / 2 未判定(目录缺失/扫到 0 文件)。
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { listTsxFiles, readJsxTag } from './lib/scan-utils.mjs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -55,6 +55,7 @@ function usedByTextTags(src) {
  */
 export function checkSharedScreenTextBox(opts = {}) {
   const dir = opts.dir ?? DEFAULT_DIR
+  if (!existsSync(dir) || !statSync(dir).isDirectory()) return { ok: false, error: 'features-dir-missing' }
   let files
   try {
     files = listFiles(dir)

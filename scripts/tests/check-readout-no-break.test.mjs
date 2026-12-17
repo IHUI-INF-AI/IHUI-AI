@@ -45,13 +45,18 @@ function rules(r) {
   return r.violations.map((x) => x.rule)
 }
 
-const worktree = readFileSync(resolve(ROOT, G.TARGET_REL), 'utf8')
-const head = execFileSync('git', ['show', `HEAD:${G.TARGET_REL}`], {
-  encoding: 'utf8',
-  cwd: ROOT,
-  stdio: ['ignore', 'pipe', 'pipe'],
-  maxBuffer: 64 * 1024 * 1024,
-})
+// 2026-12-12 起样式源与呈现视图分家(wallboard-css.ts + wallboard-view.tsx),门体读两段拼接;
+// 镜像夹具也必须拼同一组两段文本,否则 CSS 在而 JSX 缺席 → R1/R4/R6 全落未判定。
+const readFaceText = (rel) => readFileSync(resolve(ROOT, rel), 'utf8')
+const showHead = (rel) =>
+  execFileSync('git', ['show', `HEAD:${rel}`], {
+    encoding: 'utf8',
+    cwd: ROOT,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    maxBuffer: 64 * 1024 * 1024,
+  })
+const worktree = [G.TARGET_REL, G.TARGET_VIEW_REL].map(readFaceText).join('\n')
+const head = [G.TARGET_REL, G.TARGET_VIEW_REL].map(showHead).join('\n')
 
 it('形状锁:__test__ 出口的判据单元齐全(缺一个就说明源脚本被改薄)', () => {
   for (const k of [

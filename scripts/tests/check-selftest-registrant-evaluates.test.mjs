@@ -130,7 +130,7 @@ test('T1 镜像只 import 生产实现,不得有第二份判据/遮噪', () => {
 
 test('T2 门体走统一取材层,不得散写 git / 按磁盘判被审内容(守门 118 同口径)', () => {
   assert.match(gateSrc, /from '\.\/lib\/face-reader\.mjs'/)
-  assert.match(gateSrc, /catBatch\(/, '引了层却没用它读内容 = 半接线')
+  assert.match(gateSrc, /\b(?:readFaceShared|readFace|catBatch)\(/, '引了层却没用它读内容 = 半接线')
   assert.ok(
     !/execFileSync\(\s*GIT[^)]*'show'/.test(gateSrc) && !/gitRaw\(\s*\[\s*'show'/.test(gateSrc),
     '自己派生 git show 读内容 ⇒ 判定面绕开了层',

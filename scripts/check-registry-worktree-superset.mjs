@@ -212,7 +212,8 @@ export function extractRunnerEntries(text) {
   const hits = []
   for (let i = 0; i < raw.length; i++) {
     const m = idRe.exec(raw[i])
-    if (m) hits.push({ i, id: m[1] })
+    // 注释里的迁移留痕(如块注释内逐字保留的 `id: '329p'`)不是注册块:只在未遮注释的真实代码行登记。
+    if (m && idRe.test(masked[i] ?? '')) hits.push({ i, id: m[1] })
   }
   const blocks = []
   const failed = []

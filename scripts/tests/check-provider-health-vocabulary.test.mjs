@@ -71,7 +71,7 @@ test('T1 测试不得有第二份真相:只 import 生产实现,门体走统一�
   assert.match(src, /from '\.\.\/check-provider-health-vocabulary\.mjs'/, '没 import 生产实现')
   // 取材层与遮罩各只许一台(守门 118 / §22c:散写 git show 与自带分词器都是第二份实现)
   assert.match(gateSrc, /from '\.\/lib\/face-reader\.mjs'/, '门没引统一取材层')
-  assert.match(gateSrc, /catBatch/, '门没经 catBatch 取面')
+  assert.match(gateSrc, /\b(?:catBatch|readContentsOf)\s*\(/, '门没经统一读取入口取面')
   assert.match(gateSrc, /from '\.\/lib\/code-mask\.mjs'/, '门没引唯一遮罩实现')
   assert.doesNotMatch(gateSrc, /readFileSync\(/, '门按磁盘读仓库内容(共享工作树常年滞后 HEAD)')
   assert.doesNotMatch(gateSrc, /'show'/, '门散写 git show 取正文')

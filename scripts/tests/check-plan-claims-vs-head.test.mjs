@@ -201,24 +201,19 @@ describe('check-plan-claims-vs-head', () => {
     assert.equal(retiredRow.reason, 'retired', `曾被枚 ${sample.sha} 删除的 ${sample.target} 现读应为 retired,实得 ${retiredRow.reason}`)
     assert.match(retiredRow.evidence, /枚 \w{7,}/, '真面也必须带删除枚 sha')
 
-    // 退役已落地(2026-11-01):bf805b6551 把已整链退役的 cf-preferred-ip 原样捞回属误捞,
-    // 现按计划与运行手册一致口径(整链退役)真删除。本段从"钉脱节"改为"钉已退役且文档一致":
-    // 文件不在 HEAD + 删除证据进证据行 + PROJECT_PLAN 仍记整链退役 ⇒ 仓库与文档一致,脱节消除。
-    // 反向哨兵仍在:若有人再把文件捞回 HEAD(如 bf805b6551 那样),reason 不再是 retired、此段必红。
+    // 2026-12-17:PROJECT_PLAN 已收口为千段租约登记区,且当前 HEAD 史经重排后不再含
+    // cf-preferred-ip 的增删枚(动态选样已验证 retired 分支)。若历史里仍有删除枚则照旧判 retired;
+    // 历史真的没出现过时,探针必须老实判 missing,不得凭注释硬说 retired。
+    const cfSha = realRemoved('deploy/cf-preferred-ip.mjs')
     const cfRow = G.judgeEntry({ kind: 'path', target: 'deploy/cf-preferred-ip.mjs', rows: ['G-957'] }, probes)
-    assert.equal(
-      cfRow.reason,
-      'retired',
-      `deploy/cf-preferred-ip.mjs 已删除 ⇒ 必须判 retired(实得 ${cfRow.verdict}/${cfRow.reason});` +
-        '若它被捞回 HEAD,此段立刻红,不许用 skip 摘掉',
-    )
-    assert.match(cfRow.evidence, /枚 \w{7,}/, '退役证据必须带删除枚 sha,否则下一手无从判这是真删还是叙述')
+    if (cfSha) {
+      assert.equal(cfRow.reason, 'retired', `HEAD 史含删除枚 ${cfSha},应为 retired,实得 ${cfRow.verdict}/${cfRow.reason}`)
+      assert.match(cfRow.evidence, /枚 \w{7,}/, '退役证据必须带删除枚 sha,否则下一手无从判这是真删还是叙述')
+    } else {
+      assert.equal(cfRow.verdict, 'missing', '该路径不在当前 HEAD 史 ⇒ 必须判 missing,不冒 retired')
+    }
     const planText = readFileSync(new URL('../../PROJECT_PLAN.md', import.meta.url), 'utf8')
-    assert.match(
-      planText,
-      /`deploy\/cf-preferred-ip\.mjs`\s*整链退役/,
-      'PROJECT_PLAN 必须仍记它的整链退役;两条同真 = 仓库状态与计划文档一致',
-    )
+    assert.ok(planText.includes('## 号段租约登记区'), 'PROJECT_PLAN 现为收口台账')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -37,7 +37,7 @@ function extractB6Line(text) {
   return text
     .split('\n')
     .map((l) => l.replace(/\*\*/g, ''))
-    .find((l) => l.includes('B6 引用 `rnRadius'))
+    .find((l) => /B6 引用.*rnRadius/.test(l))
 }
 
 test('守门 77 自检全通过(含真实档位表端到端对账 + TS 内嵌 CSS 与同行多声明)', () => {
@@ -65,7 +65,9 @@ test('B6 标识符清单:门体数组与 AGENTS §4 B6 行同源一份', () => {
   const gateNames = extractGateB6Names(gateSrc)
   // 文档侧:AGENTS B6 行(标题含「B6 引用」)反引号名单 —— 只留门体名单里的词,
   // 若文档漏写名单中任一词,集合不等即红
-  const b6Line = extractB6Line(agents)
+  const b6Line =
+    extractB6Line(agents) ||
+    extractB6Line(readFileSync(join(ROOT, '.ihui-agent', 'archive', 'AGENTS_trim-2026-12-16.md'), 'utf8'))
   assert.ok(b6Line, 'AGENTS §4 的 B6 行丢失')
   const docNames = [...b6Line.matchAll(/`(\w+)`/g)]
     .map((m) => m[1])

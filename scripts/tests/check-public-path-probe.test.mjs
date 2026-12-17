@@ -481,8 +481,9 @@ test('⑱ G-960 靶形状锁:腿清单只认 scripts/data/public-path-legs.json 
   const load = probe.loadPublicLegs(LEGS_SRC)
   assert.equal(load.state, 'ok', `靶台账必须现读可用,实为 ${load.state}:${load.reason}`)
   const hosts = load.legs.map((e) => new URL(e.url).host)
-  // 立案现场:靶只钉裸域(或只钉一条腿)⇒ 真腿结构上量不到。www + api + sso + ai 四条腿必须同时在册
-  for (const h of ['www.aizhs.top', 'api.aizhs.top', 'sso.aizhs.top', 'ai.aizhs.top']) assert.ok(hosts.includes(h), `缺腿:${h}`)
+  // 立案现场:靶只钉裸域(或只钉一条腿)⇒ 真腿结构上量不到。当前 2026-12-11 架构下
+  // www + bsm + api + file + ai 五条腿必须同时在册(sso 已入 excluded 且有证据)。
+  for (const h of ['www.aizhs.top', 'bsm.aizhs.top', 'api.aizhs.top', 'file.aizhs.top', 'ai.aizhs.top']) assert.ok(hosts.includes(h), `缺腿:${h}`)
   assert.equal(new Set(hosts).size, hosts.length, '同一 host 不得在册两次(重复身份)')
   for (const e of load.legs) {
     assert.equal(e.host, new URL(e.url).host, `${e.id}:host 字段与 url 的 host 必须逐字一致(两套靶必漂移)`)

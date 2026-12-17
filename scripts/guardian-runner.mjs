@@ -7143,54 +7143,54 @@ const checks = [
     // 立因:这道闸有两份形态 —— plugins/withReleaseApiBaseGuard.cjs(真相源)与
     // android/app/build.gradle 里的同名块(产物)。android/ 整目录在 .gitignore 内、是 prebuild
     // 产物 ⇒ 只改一边即漂移:构建用产物、文档指真相源,下一个人无从判断哪份算数。
-    {
-      id: '345',
-      label: '🧷 移动端 API 基址闸:config plugin 真相源与 build.gradle 产物必须同形',
-      script: 'check-mobile-api-base-guard-parity.mjs',
-      args: [],
-      mode: 'blocking',
-      stagedTriggers: ['apps/mobile-rn/android/', 'apps/mobile-rn/plugins/', 'scripts/check-mobile-api-base-guard-parity.mjs'],
-      skipEnv: 'HUSKY_SKIP_MOBILE_API_BASE_GUARD_PARITY',
-      onFailHint: [
-        '  💡 红 = 真相源(plugins/withReleaseApiBaseGuard.cjs)与产物(android/app/build.gradle 的同名块)不同形。',
-        '     android/ 整目录在 .gitignore 内,是 prebuild 产物:改判据只改 plugin,再跑',
-        '     `npx expo prebuild -p android` 重新生成产物;若手改产物,必须把同一改动补进 plugin。',
-        '     自检:node scripts/check-mobile-api-base-guard-parity.mjs --self-test',
-        '     复跑:node scripts/check-mobile-api-base-guard-parity.mjs(HEAD 面) / --worktree(含未提交改动)',
-        '     应急放行:HUSKY_SKIP_MOBILE_API_BASE_GUARD_PARITY=1(须在提交信息写定向说明)',
-      ].join('\n'),
-    },
+  {
+    id: '345',
+    label: '🧷 移动端 API 基址闸:config plugin 真相源与 build.gradle 产物必须同形',
+    script: 'check-mobile-api-base-guard-parity.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: ['apps/mobile-rn/android/', 'apps/mobile-rn/plugins/', 'scripts/check-mobile-api-base-guard-parity.mjs'],
+    skipEnv: 'HUSKY_SKIP_MOBILE_API_BASE_GUARD_PARITY',
+    onFailHint: [
+      '  💡 红 = 真相源(plugins/withReleaseApiBaseGuard.cjs)与产物(android/app/build.gradle 的同名块)不同形。',
+      '     android/ 整目录在 .gitignore 内,是 prebuild 产物:改判据只改 plugin,再跑',
+      '     `npx expo prebuild -p android` 重新生成产物;若手改产物,必须把同一改动补进 plugin。',
+      '     自检:node scripts/check-mobile-api-base-guard-parity.mjs --self-test',
+      '     复跑:node scripts/check-mobile-api-base-guard-parity.mjs(HEAD 面) / --worktree(含未提交改动)',
+      '     应急放行:HUSKY_SKIP_MOBILE_API_BASE_GUARD_PARITY=1(须在提交信息写定向说明)',
+    ].join('\n'),
+  },
     // 347:收编屏行数回涨(2026-12-13 立)。
     // 立因:`41bf6dfc5` 基于早于 `a38587ae0` 的旧基线合并,把设备屏整块盖回 916 行自包含屏、
     // 删掉共享屏 renderTopSlot 插槽、削掉 7 例测试与 5 语言词条;门 344 判不出这一型
     // (旧版自包含屏本身不违反 R1–R24,但「同一件事的第二条出口」又回来了)。
     // 基线固定为收编后形态(只许降不许涨),并且只在登记文件被改时才判
     // ⇒ 存量回滚即使已落库,本门也不会变成恒红(§12e)。
-    {
-      id: '347',
-      label: '📏 收编屏行数回涨(共享薄壳只许降不许涨,回滚级回涨必红)',
-      script: 'check-rn-screen-collapse-regression.mjs',
-      args: [],
-      mode: 'blocking',
-      stagedTriggers: [
-        'apps/mobile-rn/src/screens/DevicesScreen.tsx',
-        'apps/mobile-rn/src/screens/PatrolScreen.tsx',
-        'apps/mobile-rn/src/screens/RepoWikiScreen.tsx',
-        'apps/mobile-rn/src/screens/TeamKnowledgeScreen.tsx',
-        'packages/app/src/features/devices/DevicesScreen.tsx',
-        'scripts/data/rn-screen-collapse-baseline.json',
-      ],
-      skipEnv: 'HUSKY_SKIP_RN_SCREEN_COLLAPSE',
-      onFailHint: [
-        '  💡 红 = 已收编为共享薄壳的屏被整块退回旧版(行数暴涨 / 共享插槽被删 / 关键形态丢失)。',
-        '     典型事故 2026-12-13:41bf6dfc5 基于旧基线合并,设备屏 98 行 → 916 行、renderTopSlot 被删。',
-        '     出路:按基线 entries[].collapsedBy 的产物恢复(如 git checkout a38587ae0 -- <文件>),',
-        '     不要改 maxLines;只有「重新收编」才允许手改 scripts/data/rn-screen-collapse-baseline.json。',
-        '     自检:node scripts/check-rn-screen-collapse-regression.mjs --self-test',
-        '     复跑:node scripts/check-rn-screen-collapse-regression.mjs(HEAD 面) / --worktree(含未提交改动)',
-        '     应急放行:HUSKY_SKIP_RN_SCREEN_COLLAPSE=1 git commit ...(须在提交信息写定向说明)',
-      ].join('\n'),
-    },
+  {
+    id: '347',
+    label: '📏 收编屏行数回涨(共享薄壳只许降不许涨,回滚级回涨必红)',
+    script: 'check-rn-screen-collapse-regression.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: [
+      'apps/mobile-rn/src/screens/DevicesScreen.tsx',
+      'apps/mobile-rn/src/screens/PatrolScreen.tsx',
+      'apps/mobile-rn/src/screens/RepoWikiScreen.tsx',
+      'apps/mobile-rn/src/screens/TeamKnowledgeScreen.tsx',
+      'packages/app/src/features/devices/DevicesScreen.tsx',
+      'scripts/data/rn-screen-collapse-baseline.json',
+    ],
+    skipEnv: 'HUSKY_SKIP_RN_SCREEN_COLLAPSE',
+    onFailHint: [
+      '  💡 红 = 已收编为共享薄壳的屏被整块退回旧版(行数暴涨 / 共享插槽被删 / 关键形态丢失)。',
+      '     典型事故 2026-12-13:41bf6dfc5 基于旧基线合并,设备屏 98 行 → 916 行、renderTopSlot 被删。',
+      '     出路:按基线 entries[].collapsedBy 的产物恢复(如 git checkout a38587ae0 -- <文件>),',
+      '     不要改 maxLines;只有「重新收编」才允许手改 scripts/data/rn-screen-collapse-baseline.json。',
+      '     自检:node scripts/check-rn-screen-collapse-regression.mjs --self-test',
+      '     复跑:node scripts/check-rn-screen-collapse-regression.mjs(HEAD 面) / --worktree(含未提交改动)',
+      '     应急放行:HUSKY_SKIP_RN_SCREEN_COLLAPSE=1 git commit ...(须在提交信息写定向说明)',
+    ].join('\n'),
+  },
   // 340:验收报告引用的证据资产必须真实存在(2026-12-09 立)。
   // 立因:真机截图资产被并发提交批量摘除,报告引用的证据在远端悬空,全链无人拦截。
   // 判据单源 = 报告正文引用;孤儿资产只报数;取不到面 ⇒ exit 2 未判定(§0.3)。

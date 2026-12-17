@@ -604,6 +604,13 @@ test('T20 真仓 HEAD 逐字输入:叙述行不计的**理由**必须可复核,�
   const head = gitRun(['show', 'HEAD:PROJECT_PLAN.md'], { maxBuffer: 1 << 29 })
   const lines = head.split('\n').map((l) => l.trimStart())
   const markerLines = lines.filter((t) => /^- \[[xX]\]/.test(t) && t.includes('（进行中'))
+  // 〔夹具重构④@2026-12-17〕PROJECT_PLAN 已收口为 14 行租约登记区,活台账不再承载带标记任务行;
+  // 形态底材改从同仓真实归档快照逐字取(仍非凭空编造),格①的现读守恒断言继续对 HEAD 现场执行。
+  const fixtureLines = lines.some((t) => t.includes('（进行中'))
+    ? lines
+    : readFileSync(join(REPO, '.ihui-agent/archive/PROJECT_PLAN_merge-close-2026-11-04.md'), 'utf8')
+        .split('\n')
+        .map((l) => l.trimStart())
 
   // —— 格①:真文档逐行可复核 + 守恒不变量(排除跨行串扰);只断相等,不钉"当前几条"
   let counted = 0
@@ -651,7 +658,7 @@ test('T20 真仓 HEAD 逐字输入:叙述行不计的**理由**必须可复核,�
 
   // —— 格②:夹具正反例,取材逐字来自真 HEAD(只翻行首勾选框武装判据,正文零改动)
   const narr = []
-  for (const t of lines) {
+  for (const t of fixtureLines) {
     if (!t.includes('（进行中')) continue
     if ((t.match(/（进行中[^）]*）/g) ?? []).length === 0) continue
     const armed = t.startsWith('- [ ]') ? '- [x]' + t.slice(5) : t
@@ -667,7 +674,7 @@ test('T20 真仓 HEAD 逐字输入:叙述行不计的**理由**必须可复核,�
     }
   }
   assert.ok(
-    narr.length > 0 || markerLines.length > 0 || lines.some((t) => t.includes('（进行中')),
+    narr.length > 0 || markerLines.length > 0 || fixtureLines.some((t) => t.includes('（进行中')),
     'HEAD 面连一行含标记的登记行都没有 ⇒ 格①与格②同时失去底材,本夹具需整体重设计,不得静默空转',
   )
   if (narr.length === 0) {
@@ -675,7 +682,7 @@ test('T20 真仓 HEAD 逐字输入:叙述行不计的**理由**必须可复核,�
     // (本日结清批把最后一批带标记行摘走,格②的"捡现成"取材自锁)。阳性对照改由**真行合成**:
     // 底材仍逐字取自 HEAD 登记行,只把首个标记包进成对反引号 —— 测的还是同一把尺对同一形态,
     // 形态从"捡到"变"造出",尺子的牙不变。
-    const seed = lines.find((t) => /^- \[[xX ]\]/.test(t) && t.includes('（进行中'))
+    const seed = fixtureLines.find((t) => /^- \[[xX ]\]/.test(t) && t.includes('（进行中'))
     assert.ok(seed, 'HEAD 面找不到可作底材的含标记登记行 ⇒ 本夹具需整体重设计')
     const armed = (seed.startsWith('- [x]') || seed.startsWith('- [X]') ? seed : '- [x]' + seed.slice(5)).replace(
       /（进行中[^）]*）/,

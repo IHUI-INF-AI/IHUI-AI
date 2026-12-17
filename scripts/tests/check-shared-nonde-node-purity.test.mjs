@@ -166,7 +166,7 @@ test('M13 多行 import 与 side-effect / require 三种形态都被提取(值�
 test('M14 取材面纪律:本门必须经统一取材层读内容,不得按磁盘 readFileSync 判', () => {
   const src = readFileSync(SRC_PATH, 'utf8')
   assert.match(src, /from '\.\/lib\/face-reader\.mjs'/)
-  assert.match(src, /catBatch\(/, '内容必须经 catBatch 取(否则门 118 会把本门判成半接线)')
+  assert.match(src, /\b(?:readFaceShared|readFace|catBatch)\(/, '内容必须经统一面读取入口取(否则门 118 会把本门判成半接线)')
   assert.match(src, /selectFace\(/)
   assert.doesNotMatch(src, /readFileSync\s*\(\s*(?:join|resolve)\s*\(\s*ROOT/, '不得按磁盘读判定面(共享工作树常年滞后 HEAD)')
   assert.match(src, /exit 2|无法判定/, '取不到要显式判无法判定')

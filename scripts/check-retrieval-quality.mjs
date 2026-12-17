@@ -612,6 +612,22 @@ function extractReturnDictKeys(body) {
       const s = seg.trim()
       if (!s) continue
       if (s.startsWith('**')) {
+        // `**({"k": v} if cond else {})`:条件展开的是字面量字典,键集仍静态可枚举;
+        // 只有展开任意运行时字典(如 `**payload`)才算 opaque。
+        const cm = /^\*\*\(\s*\{([^{}]*)\}\s+if\s+[\s\S]+?\s+else\s+\{\s*\}\s*\)$/.exec(s)
+        if (cm) {
+          const condKeys = []
+          let allSimple = true
+          for (const p of cm[1].split(',').map((x) => x.trim()).filter(Boolean)) {
+            const km = /^(?:"([A-Za-z_][A-Za-z0-9_]*)"|'([A-Za-z_][A-Za-z0-9_]*)')\s*:/.exec(p)
+            if (km) condKeys.push(km[1] ?? km[2])
+            else allSimple = false
+          }
+          if (allSimple && condKeys.length > 0) {
+            keys.push(...condKeys)
+            continue
+          }
+        }
         opaque = true
         continue
       }

@@ -159,14 +159,14 @@ test('T11 取材面形状锁:必须走 face-reader 的批量读,不得散写 git
 
 test('T12 装车成套性:runner 注册 + 文档点名必须同时在位(守门 89 R4 的理由)', () => {
   const runner = read('scripts/guardian-runner.mjs')
-  const mine = runner.match(/\{\s*\n\s*id: '128',[\s\S]*?\n  \},/)
+  const mine = runner.match(/\{\s*\n\s*id: '129',[\s\S]*?\n  \},/)
   assert.ok(mine, 'runner 里没有本门的注册块 ⇒ 判据存在而永不调用 = 没有')
   assert.ok(/script: 'check-prompt-injection-registry\.mjs'/.test(mine[0]))
   assert.ok(/mode: 'blocking'/.test(mine[0]), '本门必须 blocking')
   assert.ok(/skipEnv: 'HUSKY_SKIP_PROMPT_INJECTION_REGISTRY'/.test(mine[0]))
-  assert.ok(/stagedTriggers:\s*\[\s*'apps\/cli\/src\/',?\s*\]/.test(mine[0]), 'stagedTriggers 必须收窄到 apps/cli/src/')
+  assert.ok(/stagedTriggers:\s*\[[^\]]*'apps\/cli\/src\/'[^\]]*\]/.test(mine[0]), 'stagedTriggers 必须收窄到 apps/cli/src/')
   const ids = [...runner.matchAll(/^    id: '([0-9]+[a-z]*)',$/gm)].map((m) => m[1])
-  assert.equal(ids.filter((x) => x === '128').length, 1, '本门编号在 runner 中必须恰好出现一次')
+  assert.equal(ids.filter((x) => x === '129').length, 1, '本门编号在 runner 中必须恰好出现一次')
   assert.equal(new Set(ids).size, ids.length, 'runner 存在重复编号(串 skipEnv 与失败归属)')
   for (const doc of ['AGENTS.md', 'README.md']) {
     assert.ok(read(doc).includes('check-prompt-injection-registry'), `${doc} 未点名本门 ⇒ R4 会拦下这枚提交`)

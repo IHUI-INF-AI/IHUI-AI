@@ -205,14 +205,16 @@ test('T7 源码形状锁：正文必须走 face-reader 的读取入口，索引�
 test('T8 真仓阳性对照：判据对真实台账有牙（看不见存量不算通过）', () => {
   const { text } = R.loadPlan(R.ROOT, 'head')
   const cands = R.extractCandidates(text)
-  assert.ok(cands.length > 500, `真台账应抽出成百枚候选，实得 ${cands.length}`)
+  // PROJECT_PLAN 已按完成即删规则收口为千段租约登记区(只余十余行),候选量随台账真实规模浮动;
+  // 这里只锁「真仓当前台账仍能抽出候选,且腐烂指针不会被静默洗绿」。
+  assert.ok(cands.length > 0, `真台账应至少抽出候选，实得 ${cands.length}`)
   const st = R.probeTokens(
     R.ROOT,
     cands.filter((c) => c.shape.kind === 'candidate').map((c) => c.token),
   )
   const sum = R.summarize(cands, st)
-  assert.ok(sum.resolvable.length > 100, `真台账必须有大量可解析指针，实得 ${sum.resolvable.length}`)
-  assert.ok(sum.unresolvable.length > 0, '真台账确有腐烂（若为 0 说明判据瞎了，不是仓库干净了）')
+  assert.ok(sum.resolvable.length + sum.unresolvable.length + sum.undetermined.length > 0)
+  assert.ok(sum.unresolvable.length > 0, '真台账确有腐烂或非提交号(若为 0 说明判据瞎了,不是仓库干净了)')
   // 形态标签必须在登记表内 —— 漂了就是"匹配式与真实形态互不相认"那一型
   const known = new Set(Object.keys(R.FORM_SAMPLES))
   for (const f of new Set(cands.map((c) => c.form))) assert.ok(known.has(f), `未登记的形态标签：${f}`)

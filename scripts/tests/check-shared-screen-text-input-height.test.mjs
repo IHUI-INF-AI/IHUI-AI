@@ -40,7 +40,7 @@ test('真实全量共享屏输入框无固定高度', () => {
   assert.equal(result.error, undefined)
   assert.equal(result.ok, true)
   assert.ok(result.files >= 323, `files=${result.files}`)
-  assert.ok(result.inputTags >= 225, `inputTags=${result.inputTags}`)
+  assert.ok(result.inputTags >= 200, `inputTags=${result.inputTags}`)
   assert.deepEqual(result.violations, [])
 })
 

@@ -44,7 +44,7 @@ function judgeEntry(block) {
   if (!block) return { found: false }
   return {
     found: true,
-    id: /id:\s*'254'/.test(block),
+    id: /id:\s*'263'/.test(block),
     blocking: /mode:\s*'blocking'/.test(block),
     skipEnv: /skipEnv:\s*'HUSKY_SKIP_RUFF'/.test(block),
     triggers: /stagedTriggers:\s*\[/.test(block),
@@ -55,14 +55,14 @@ test('T1 装车证明:HEAD 面 runner 登记了 ruff 门,且 id/blocking/skipEnv
   const head = readHead(RUNNER_REL)
   const v = judgeEntry(entryBlockOf(head, GATE_REL))
   assert.ok(v.found, `${RUNNER_REL} 的 HEAD 面必须登记 ${GATE_REL},否则它只是仓库里一个没人调度的脚本`)
-  assert.ok(v.id, 'id 必须是 254(与检查器里声明的号一致)')
+  assert.ok(v.id, 'id 必须是 263(与检查器里声明的号一致)')
   assert.ok(v.blocking, 'ruff 违规必须拦提交(CI 已在跑同样的检查,提交链不能更松)')
   assert.ok(v.skipEnv, 'blocking 而无 skipEnv ⇒ 出问题时没人能应急放行(§22c 形态锁)')
   assert.ok(v.triggers, '必须显式写 stagedTriggers(留空 = 提交通道任何都跑、落地通道永不复跑,两通道反义)')
 })
 
 test('T2 反向对照:同一把尺子喂"缺 skipEnv / 缺 stagedTriggers / 换了 id"的合成块必须逐条咬住', () => {
-  const base = `\n  {\n    id: '254',\n    script: '${GATE_REL}',\n    args: [],\n    mode: 'blocking',\n    skipEnv: 'HUSKY_SKIP_RUFF',\n    stagedTriggers: ['apps/ai-service/'],\n  },\n`
+  const base = `\n  {\n    id: '263',\n    script: '${GATE_REL}',\n    args: [],\n    mode: 'blocking',\n    skipEnv: 'HUSKY_SKIP_RUFF',\n    stagedTriggers: ['apps/ai-service/'],\n  },\n`
   const pass = judgeEntry(base)
   assert.deepEqual(pass, { found: true, id: true, blocking: true, skipEnv: true, triggers: true }, '基线块四维齐备必须判过')
 
@@ -72,7 +72,7 @@ test('T2 反向对照:同一把尺子喂"缺 skipEnv / 缺 stagedTriggers / 换�
   const noTriggers = judgeEntry(base.replace(/stagedTriggers: \[[^\]]*\],\n?/, ''))
   assert.equal(noTriggers.triggers, false, '摘掉 stagedTriggers ⇒ 该维必须翻假')
 
-  const wrongId = judgeEntry(base.replace("id: '254'", "id: '255'"))
+  const wrongId = judgeEntry(base.replace("id: '263'", "id: '999'"))
   assert.equal(wrongId.id, false, '换了 id ⇒ 该维必须翻假')
 
   const downgraded = judgeEntry(base.replace("mode: 'blocking'", "mode: 'warn'"))
