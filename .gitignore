@@ -1304,3 +1304,8 @@ fc-bench/.deps/
 
 # 句柄锁排查期间的旧文件回收区（rename 可用、delete 不可用）
 .worktree-trash/
+
+# 2026-12-18: 边缘公开页 JS 合并包的原始 core 包 >2MB(单文件入库上限,scripts/check-file-size.mjs),
+# 只入库 .br/.gz;运行时缺原始件由 .br 解压还原(见 deploy/win/ihui-local-edge.mjs loadJsBundleManifest)。
+deploy/win/public-edge/js-bundles/core-*.js
+

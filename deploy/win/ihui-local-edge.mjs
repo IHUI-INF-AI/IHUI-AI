@@ -276,9 +276,17 @@ function loadJsBundleManifest() {
     const names = new Set([manifest.core, ...Object.values(manifest.routes).map((r) => r && r.extra).filter(Boolean)])
     for (const name of names) {
       if (typeof name !== 'string' || !JS_BUNDLE_RE.test(name)) throw new Error(`bad bundle name ${name}`)
-      const raw = readFileSync(join(JS_BUNDLE_DIR, name))
       const br = readFileSync(join(JS_BUNDLE_DIR, name + '.br'))
       const gz = readFileSync(join(JS_BUNDLE_DIR, name + '.gz'))
+      let raw
+      try {
+        raw = readFileSync(join(JS_BUNDLE_DIR, name))
+      } catch (err) {
+        // 2026-12-18: 超过 2MB 的原始包(e.g. core)不放仓库(scripts/check-file-size.mjs 单文件上限),
+        // 只入库同内容 .br/.gz;缺原始件时用 .br 解压还原,响应字节与直接读盘一致。
+        if (err.code !== 'ENOENT') throw err
+        raw = zlib.brotliDecompressSync(br)
+      }
       jsBundleCache.set(name, { raw, br, gz })
     }
     return manifest
