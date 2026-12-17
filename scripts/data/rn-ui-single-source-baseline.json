@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-17T19:12:06.995Z",
-  "fileCount": 1377,
+  "generatedAt": "2026-12-17T19:15:06.814Z",
+  "fileCount": 1378,
   "rules": [
     {
       "id": "R1",
@@ -237,11 +237,11 @@
   ],
   "totals": {
     "R1": 0,
-    "R2": 0,
+    "R2": 1,
     "R3": 0,
     "R4": 0,
     "R5": 0,
-    "R6": 0,
+    "R6": 2,
     "R7": 0,
     "R8": 0,
     "R9": 0,
@@ -285,11 +285,15 @@
   },
   "files": {
     "R1": {},
-    "R2": {},
+    "R2": {
+      "packages/app/src/components/MasterTierPicker.tsx": 1
+    },
     "R3": {},
     "R4": {},
     "R5": {},
-    "R6": {},
+    "R6": {
+      "packages/app/src/components/MasterTierPicker.tsx": 2
+    },
     "R7": {},
     "R8": {},
     "R9": {},
