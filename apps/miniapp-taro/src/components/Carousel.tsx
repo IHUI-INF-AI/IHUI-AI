@@ -222,6 +222,9 @@ export default function Carousel({
             //        ② 不再内联深色科技风 solid/gradient（曾致微信端深色残留，2026-09-03 已删，
             //        与 app.css .carousel-fallback-* 亮色定义保持一致）。
             const hasImg = !!item.img && !failedSources.has(item.img)
+            // 2026-12-17 页面治理：无跳转地址的 banner 不应显示可点击态，也不触发误导性的点击提示。
+            // 仅当调用方传入 onItemClick 且该项未显式标记 clickable:false 时才可点击。
+            const clickable = !!onItemClick && item.clickable !== false
             const FALLBACK_COUNT = 3
             const fbIndex = index % FALLBACK_COUNT
             const fallbackTone =
@@ -251,8 +254,8 @@ export default function Carousel({
                   flex: '0 0 auto',
                   backgroundColor: fallbackTone,
                 }}
-                onClick={() => onItemClick?.(item, sourceIndex)}
-                hoverClass="opacity-60"
+                onClick={clickable ? () => onItemClick?.(item, sourceIndex) : undefined}
+                hoverClass={clickable ? 'opacity-60' : 'none'}
               >
                 {hasImg ? (
                   <Image
