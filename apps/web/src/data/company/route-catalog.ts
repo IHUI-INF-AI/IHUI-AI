@@ -185,7 +185,6 @@ const TOP_DEPT: Record<string, CompanyDeptId> = {
   'master-float': 'tech',
   'ai-skills': 'tech',
   domains: 'ops',
-  ecosystem: 'ops',
   plaza: 'ops',
   circles: 'ops',
   asks: 'ops',

@@ -21,7 +21,7 @@
  * 本文件只断言 DOM 形态。
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { cleanup, render } from '@testing-library/react'
+import { cleanup, render, waitFor } from '@testing-library/react'
 
 import MessageList from '../MessageList'
 import { TooltipProvider } from '@/components/feedback'
@@ -158,7 +158,7 @@ describe('投影层装车证明 · 容器形态(成对)', () => {
 })
 
 describe('投影层装车证明 · 段级缓存(前缀节点引用不变)', () => {
-  it('流式只改最后一条 ⇒ 前缀容器 DOM 节点是同一实例,不整表重建', () => {
+  it('流式只改最后一条 ⇒ 前缀容器 DOM 节点是同一实例,不整表重建', async () => {
     const u1 = userMsg('u1')
     const a1 = assistantMsg('a1', { toolCalls: [tool('read_file')] })
     const u2 = userMsg('u2')
@@ -194,8 +194,11 @@ describe('投影层装车证明 · 段级缓存(前缀节点引用不变)', () =
     // 真实节点身份,节点被 React 重建即失败。
     expect(after[0], '前缀容器不得被重建').toBe(firstContainerBefore)
     expect(after[0]?.querySelector('[data-message-id="a1"]')).toBe(firstNodeBefore)
-    // 尾组内容确实前进了一帧(证明这不是"压根没重渲染"的假绿)
-    expect(after[1]?.querySelector('[data-message-id="a2"]')?.textContent).toContain('ok')
+    // 尾组内容确实前进了一帧(证明这不是"压根没重渲染"的假绿)。
+    // MarkdownStream 对流式帧有 16ms 节流，因此等待其异步刷新完成后再断言。
+    await waitFor(() => {
+      expect(after[1]?.querySelector('[data-message-id="a2"]')?.textContent).toContain('ok')
+    })
   })
 
   it('生产面能读到投影统计:复用行 > 0、重算行 <= 总行(缓存不是摆设)', () => {

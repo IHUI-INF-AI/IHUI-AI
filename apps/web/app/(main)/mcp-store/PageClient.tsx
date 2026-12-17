@@ -86,7 +86,7 @@ export default function McpStorePageClient() {
   const queryClient = useQueryClient()
   /**
    * 当前登录主体 id(未取到主体时为 null)。只订阅 `user?.id` 这一个标量,
-   * 与 `use-ecosystem-overview.ts:57` / `providers/query-provider.tsx:52` 同一读法。
+   * 与 providers/query-provider.tsx:52 同一读法:以 principalId 作为 queryKey 维度之一,隔离不同登录主体的连接器列表缓存。
    */
   const principalId = useAuthStore((s) => s.user?.id ?? null)
 
@@ -118,8 +118,8 @@ export default function McpStorePageClient() {
    * refetch 完成前把上一个账号的 Server 渲染给新账号。
    *
    * 与 `useConnectors()` 同一条口径:刻意**不用** `enabled: principal !== null`
-   * 把请求关掉 —— 那会把本页永久停在 loading 态(D17 在
-   * `src/components/ecosystem/__tests__/ecosystem-hub.test.tsx` 里钉的就是这一型)。
+   * 把请求关掉 —— 那会把本页永久停在 loading 态。
+   * 无主体时请求照发,结果落 'anonymous' 这一格;跨账号的另一半由
    * 无主体时请求照发,结果落 'anonymous' 这一格;跨账号的另一半由
    * `providers/query-provider.tsx:52-59` 的"主体由有到无 ⇒ 清空缓存"补上。
    */

@@ -55,7 +55,6 @@ const WEB_SHELL_KEYS = [
   'routes',
   // 全局顶栏、侧栏快捷区、标签页与 AI 侧栏在首页即挂载，必须随首屏下发。
   'ide',
-  'ecosystem',
   'aiChat',
   'artifacts',
   'tagsview',

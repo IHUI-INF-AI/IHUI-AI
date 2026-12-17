@@ -396,20 +396,6 @@ const WHITELIST = [
   // ---- B:合法端内投影(shared 给数据/判据,端内只补图标、样式类或用 Set 包装) ----
   {
     app: 'web',
-    name: 'EXPERT_PACKS',
-    file: 'apps/web/src/components/ecosystem/expert-packs.ts',
-    reason: '投影:数据源是 shared 的 SHARED_EXPERT_PACKS,这里只把 iconName 映射成 lucide 组件(端内才有的渲染物)',
-    reviewBy: '2027-06-30',
-  },
-  {
-    app: 'web',
-    name: 'findExpertPack',
-    file: 'apps/web/src/components/ecosystem/expert-packs.ts',
-    reason: '投影:先调 shared 的 findSharedExpertPack,再换成本端注入了图标的条目',
-    reviewBy: '2027-06-30',
-  },
-  {
-    app: 'web',
     name: 'judgeAgentHealth',
     file: 'apps/web/src/components/master/master-agent-health.ts',
     reason: '投影:判据 import 自 shared(judgeShared),端内只补 LEVEL_STYLE 的 Tailwind 色板类名',

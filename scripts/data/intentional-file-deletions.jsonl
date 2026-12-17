@@ -788,3 +788,26 @@
 {"path":"apps/web/app/(main)/agent-step-recorder/page.tsx","reason":"2026-12-15 补录:origin/main 提交 7947f1ac4(chore(governance): 下线步进记录器调试页及原生屏)已删除该调试页;只给本机看代理步进轨迹用,无用户入口;本侧从未改动过该文件","until":null}
 {"path":"apps/web/app/(main)/agent-step-recorder/layout.tsx","reason":"2026-12-15 补录:随步进记录器调试页同批删除(7947f1ac4);该 layout 只服务于被删的那个 page,父目录已空;落地树内 0 处引用由旁路删除门引用图复量","until":null}
 {"path":"apps/mobile-rn/src/screens/AgentStepRecorderScreen.tsx","reason":"2026-12-15 补录:随步进记录器调试能力下线同批删除(7947f1ac4);该原生屏只承载同一个调试页,已无路由指向;本侧从未改动过该文件","until":null}
+{"path":"apps/web/app/(main)/ecosystem/page.tsx","reason":"生态市场聚合页与专家包旧页/旧原生屏已合并入插件市场，相关页面、组件、测试与跨端映射全部下线"}
+{"path":"apps/web/app/(main)/ecosystem/connectors/[key]/page.tsx","reason":"生态市场聚合页与专家包旧页/旧原生屏已合并入插件市场，相关页面、组件、测试与跨端映射全部下线"}
+{"path":"apps/web/app/(main)/ecosystem/connectors/[key]/PageClient.tsx","reason":"生态市场聚合页与专家包旧页/旧原生屏已合并入插件市场，相关页面、组件、测试与跨端映射全部下线"}
+{"path":"apps/web/app/(main)/ecosystem/expert-packs/page.tsx","reason":"生态市场聚合页与专家包旧页/旧原生屏已合并入插件市场，相关页面、组件、测试与跨端映射全部下线"}
+{"path":"apps/web/app/(main)/ecosystem/expert-packs/PageClient.tsx","reason":"生态市场聚合页与专家包旧页/旧原生屏已合并入插件市场，相关页面、组件、测试与跨端映射全部下线"}
+{"path":"apps/web/app/(main)/ecosystem/expert-packs/[slug]/page.tsx","reason":"生态市场聚合页与专家包旧页/旧原生屏已合并入插件市场，相关页面、组件、测试与跨端映射全部下线"}
+{"path":"apps/web/app/(main)/ecosystem/expert-packs/[slug]/PageClient.tsx","reason":"生态市场聚合页与专家包旧页/旧原生屏已合并入插件市场，相关页面、组件、测试与跨端映射全部下线"}
+{"path":"apps/web/src/components/ecosystem/count-badge.tsx","reason":"生态市场聚合页与专家包旧页/旧原生屏已合并入插件市场，相关页面、组件、测试与跨端映射全部下线"}
+{"path":"apps/web/src/components/ecosystem/ecosystem-hub.tsx","reason":"生态市场聚合页与专家包旧页/旧原生屏已合并入插件市场，相关页面、组件、测试与跨端映射全部下线"}
+{"path":"apps/web/src/components/ecosystem/expert-packs.ts","reason":"生态市场聚合页与专家包旧页/旧原生屏已合并入插件市场，相关页面、组件、测试与跨端映射全部下线"}
+{"path":"apps/web/src/components/ecosystem/use-ecosystem-overview.ts","reason":"生态市场聚合页与专家包旧页/旧原生屏已合并入插件市场，相关页面、组件、测试与跨端映射全部下线"}
+{"path":"apps/web/src/components/ecosystem/__tests__/ecosystem-hub.test.tsx","reason":"生态市场聚合页与专家包旧页/旧原生屏已合并入插件市场，相关页面、组件、测试与跨端映射全部下线"}
+{"path":"apps/web/tests/ecosystem-connectors-principal-scope.test.tsx","reason":"生态市场聚合页与专家包旧页/旧原生屏已合并入插件市场，相关页面、组件、测试与跨端映射全部下线"}
+{"path":"apps/web/src/components/layout/__tests__/global-topbar-ecosystem.test.tsx","reason":"生态市场聚合页与专家包旧页/旧原生屏已合并入插件市场，相关页面、组件、测试与跨端映射全部下线"}
+{"path":"apps/mobile-rn/src/screens/EcosystemHubScreen.tsx","reason":"生态市场聚合页与专家包旧页/旧原生屏已合并入插件市场，相关页面、组件、测试与跨端映射全部下线"}
+{"path":"apps/mobile-rn/src/screens/ExpertPacksScreen.tsx","reason":"生态市场聚合页与专家包旧页/旧原生屏已合并入插件市场，相关页面、组件、测试与跨端映射全部下线"}
+{"path":"apps/mobile-rn/src/screens/ExpertPackDetailScreen.tsx","reason":"生态市场聚合页与专家包旧页/旧原生屏已合并入插件市场，相关页面、组件、测试与跨端映射全部下线"}
+{"path":"apps/mobile-rn/src/hooks/useEcosystemCounts.ts","reason":"生态市场聚合页与专家包旧页/旧原生屏已合并入插件市场，相关页面、组件、测试与跨端映射全部下线"}
+{"path":"apps/mobile-rn/src/navigation/ecosystem-market-nav.ts","reason":"生态市场聚合页与专家包旧页/旧原生屏已合并入插件市场，相关页面、组件、测试与跨端映射全部下线"}
+{"path":"packages/app/src/features/ecosystem/ExpertPacksScreen.tsx","reason":"生态市场聚合页与专家包旧页/旧原生屏已合并入插件市场，相关页面、组件、测试与跨端映射全部下线"}
+{"path":"packages/app/src/features/ecosystem/ExpertPackDetailScreen.tsx","reason":"生态市场聚合页与专家包旧页/旧原生屏已合并入插件市场，相关页面、组件、测试与跨端映射全部下线"}
+{"path":"packages/app/src/features/ecosystem/index.ts","reason":"生态市场聚合页与专家包旧页/旧原生屏已合并入插件市场，相关页面、组件、测试与跨端映射全部下线"}
+{"path":"packages/shared/src/data/ecosystem/index.ts","reason":"生态市场聚合页与专家包旧页/旧原生屏已合并入插件市场，相关页面、组件、测试与跨端映射全部下线"}
