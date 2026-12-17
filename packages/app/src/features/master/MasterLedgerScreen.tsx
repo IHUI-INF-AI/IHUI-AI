@@ -78,15 +78,15 @@ export function MasterLedgerScreen({
       onBack={onBack}
       actions={
         onRefresh ? (
-          <Tappable
+          <Button
+            variant="icon-muted"
+            size="icon-lg"
             onPress={onRefresh}
-            style={styles.refresh}
-            accessibilityRole="button"
             accessibilityLabel="刷新经营账本"
             hitSlop={8}
           >
             <RefreshCw size={ICON_SIZES['4xl']} color={tk.text.medium} />
-          </Tappable>
+          </Button>
         ) : undefined
       }
     >

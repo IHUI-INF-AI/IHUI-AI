@@ -13,7 +13,7 @@ import { useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { RefreshCw } from 'lucide-react-native'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
-import { Refreshable, Tappable } from '@ihui/ui-native'
+import { Button, Refreshable, Tappable } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
@@ -90,15 +90,15 @@ export function MasterHealthScreen({
             testID="master-health-filter-bar"
           />
           {onRefresh ? (
-            <Tappable
+            <Button
+              variant="icon-muted"
+              size="icon-lg"
               onPress={() => void onRefresh()}
-              style={styles.refresh}
-              accessibilityRole="button"
               accessibilityLabel={t('masterHealth.refresh')}
               hitSlop={8}
             >
               <RefreshCw size={ICON_SIZES['4xl']} color={tk.text.medium} />
-            </Tappable>
+            </Button>
           ) : null}
         </View>
       }

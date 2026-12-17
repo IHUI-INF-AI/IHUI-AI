@@ -389,9 +389,10 @@ export function MasterReportsSheet({
 
   return (
     <>
-      <Button variant="icon-muted" size="icon-sm"
+      <Tappable
         style={styles.sheetBackdrop}
         onPress={onClose}
+        accessibilityRole="button"
         accessibilityLabel="关闭值班汇报"
       />
       <View style={styles.sheet}>
@@ -414,7 +415,9 @@ export function MasterReportsSheet({
           </View>
           {onCopyBriefing && hasItems ? (
             <Tappable
+              style={styles.headerAction}
               onPress={() => void handleCopyBriefing()}
+              accessibilityRole="button"
               accessibilityLabel="复制简报"
             >
               <Copy size={ICON_SIZES.md} color={tk.text.secondary} />
@@ -422,11 +425,13 @@ export function MasterReportsSheet({
             </Tappable>
           ) : null}
           {onRefresh ? (
-            <Tappable
-              style={styles.headerAction}
+            <Button
+              variant="icon-muted"
+              size="icon-sm"
               onPress={onRefresh}
               disabled={loading || refreshing}
-              accessibilityLabel="刷新值班汇报">
+              accessibilityLabel="刷新值班汇报"
+            >
               <RefreshCw size={ICON_SIZES.md} color={tk.text.secondary} />
             </Button>
           ) : null}

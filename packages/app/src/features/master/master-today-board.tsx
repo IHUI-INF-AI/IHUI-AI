@@ -13,7 +13,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { Activity, AlertTriangle, Clock, RefreshCw, ShieldCheck } from 'lucide-react-native'
 import type { MasterPulseCounts } from '@ihui/shared'
 import { FONT_WEIGHTS, ICON_SIZES, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
-import { Tappable, cardSurfaceRaised } from '@ihui/ui-native'
+import { Button, Tappable, cardSurfaceRaised } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 
 export interface MasterTodayBoardProps {
@@ -77,17 +77,17 @@ export function MasterTodayBoard({
           <Text style={styles.hint}>现读运行账本、待确认与定时任务，取不到显示「—」</Text>
         </View>
         {onRefresh ? (
-          <Tappable
-            style={styles.refreshBtn}
+          <Button
+            variant="icon-muted"
+            size="icon-3xs"
             onPress={() => {
               if (!refreshing) onRefresh()
             }}
             hitSlop={8}
-            accessibilityRole="button"
             accessibilityLabel="刷新今日总账"
           >
             <RefreshCw size={ICON_SIZES.sm} color={tk.text.secondary} />
-          </Tappable>
+          </Button>
         ) : null}
       </View>
       <View style={styles.row}>
@@ -150,7 +150,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
-    // 四格之间留 8dp 呼吸，底色用页底浅灰区分，不再画四张互相贴边的描边小卡。
+    // 四格之间留 8dp 呼吸，底色用小件 muted 档区分，不再画四张互相贴边的描边小卡。
     row: { flexDirection: 'row', gap: rnSpacing.sm },
     tile: {
       flex: 1,
@@ -158,7 +158,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.surface.bg,
+      backgroundColor: tk.surface.muted,
     },
     tileLabelRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['2xs'] },
     tileLabel: {

@@ -24,7 +24,7 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { EmptyState } from '../../components/ScreenStates'
 
-import { Loading, Tappable } from '@ihui/ui-native'
+import { Button, Loading, Tappable } from '@ihui/ui-native'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 export interface CloudRunItem {
   run_id: string
@@ -179,15 +179,15 @@ export function CloudRunsScreen({
           </View>
           <View style={styles.headerActions}>
             {/* 2026-12-17 顶栏按钮统一纯图标(李总真机定规):原「刷新」文字去掉,语义留 accessibilityLabel */}
-            <Tappable
-              style={styles.headerIconBtn}
-              accessibilityRole="button"
+            <Button
+              variant="icon-muted"
+              size="icon-lg"
               accessibilityLabel={t('cloudRuns.refresh')}
               hitSlop={8}
               onPress={onRefresh}
             >
               <RefreshCw size={ICON_SIZES['4xl']} color={tk.brand.DEFAULT} strokeWidth={2} />
-            </Tappable>
+            </Button>
           </View>
         </PageShell.Header>
       }

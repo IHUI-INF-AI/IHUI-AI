@@ -506,15 +506,15 @@ export function MasterScheduleScreen({
             testID="master-schedule-filter"
           />
           {onRefresh ? (
-            <Tappable
+            <Button
+              variant="icon-muted"
+              size="icon-lg"
               onPress={() => void onRefresh()}
-              style={styles.refresh}
-              accessibilityRole="button"
               accessibilityLabel="刷新定时任务"
               hitSlop={8}
             >
               <RefreshCw size={ICON_SIZES['4xl']} color={tk.text.medium} />
-            </Tappable>
+            </Button>
           ) : null}
         </View>
       }

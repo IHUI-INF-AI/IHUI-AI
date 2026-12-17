@@ -280,15 +280,15 @@ export function MasterMonetizeScreen({
       onBack={onBack}
       actions={
         onRefresh ? (
-          <Tappable
+          <Button
+            variant="icon-muted"
+            size="icon-lg"
             onPress={handleRefresh}
-            style={styles.refresh}
-            accessibilityRole="button"
             accessibilityLabel="重新读产物与上架记录"
             hitSlop={8}
           >
             <RefreshCw size={ICON_SIZES['4xl']} color={tk.text.medium} />
-          </Tappable>
+          </Button>
         ) : undefined
       }
     >

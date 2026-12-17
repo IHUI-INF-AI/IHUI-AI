@@ -211,9 +211,14 @@ export function RemoteScreen() {
       backLabel="返回"
       colorScheme={resolvedTheme}
       actions={
-        <Tappable onPress={() => void onRefresh()} accessibilityLabel="刷新设备" className="p-2">
+        <Button
+          variant="icon-muted"
+          size="icon-xl"
+          onPress={() => void onRefresh()}
+          accessibilityLabel="刷新设备"
+        >
           <RefreshCw size={ICON_SIZES['4xl']} color={tokens.text.secondary} />
-        </Tappable>
+        </Button>
       }
     >
       <ScrollView

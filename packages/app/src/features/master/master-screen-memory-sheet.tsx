@@ -13,7 +13,7 @@
  */
 import { useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { CloseButton, Input, Tappable } from '@ihui/ui-native'
+import { Button, CloseButton, Input, Tappable } from '@ihui/ui-native'
 import { Brain, RefreshCw, Search, X } from 'lucide-react-native'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
@@ -81,18 +81,18 @@ export function MasterMemorySheet({
             ) : null}
           </View>
           {onRefresh ? (
-            <Tappable
-              style={styles.headerAction}
+            <Button
+              variant="icon-muted"
+              size="icon-sm"
               onPress={onRefresh}
               disabled={loading}
-              accessibilityRole="button"
               accessibilityLabel="刷新记忆"
             >
               <RefreshCw
                 size={ICON_SIZES.md}
                 color={loading ? tk.text.secondary : tk.text.secondary}
               />
-            </Tappable>
+            </Button>
           ) : null}
           <CloseButton onPress={onClose} accessibilityLabel="关闭" />
         </View>
