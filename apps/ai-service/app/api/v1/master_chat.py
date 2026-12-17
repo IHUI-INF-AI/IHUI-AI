@@ -291,6 +291,75 @@ def _spawn_master_auto_followup(
     task.add_done_callback(_AUTO_FOLLOWUP_TASKS.discard)
 
 
+def _usable_master_text(data: dict[str, Any]) -> str:
+    """从会话结果里取可用正文；空回复或 `[LLM 调用失败]` 一律视为没有结果。"""
+    text = str(data.get("final_response") or "").strip()
+    if not text or text.startswith(_LLM_FAILURE_PREFIX):
+        return ""
+    return text
+
+
+def _tool_activity_summary(data: dict[str, Any]) -> str:
+    """模型没写出总结、但工具已经真的跑过时，用工具回执拼一句诚实的结果。"""
+    calls = data.get("tool_calls")
+    if not isinstance(calls, list) or not calls:
+        return ""
+    names: list[str] = []
+    failed = 0
+    for call in calls:
+        if not isinstance(call, dict):
+            continue
+        name = str(call.get("tool") or "").strip()
+        if name:
+            names.append(name)
+        if call.get("ok") is False:
+            failed += 1
+    if not names:
+        return ""
+    shown = "、".join(names[:6])
+    if len(names) > 6:
+        shown += f" 等 {len(names)} 项"
+    tail = f"，其中 {failed} 项回执异常" if failed else ""
+    return f"本轮已实际执行工具操作：{shown}{tail}。模型总结未返回，请以工具回执为准。"
+
+
+async def _call_master_once(
+    *,
+    user_id: str,
+    session_prefix: str,
+    model: str,
+    prompt: str,
+    system_prompt: str,
+    allowed_tools: list[str],
+    max_iterations: int,
+) -> dict[str, Any]:
+    """跑一次总管后台会话，并保证临时会话与档位上下文一定清理。"""
+    session_id = f"{session_prefix}-{uuid.uuid4().hex[:12]}"
+    tier_token = set_current_tier(await _master_tier_for(user_id))
+    try:
+        result = await conversation_service.chat(
+            user_input=prompt,
+            session_id=session_id,
+            model=model,
+            allowed_tools=allowed_tools,
+            max_iterations=max_iterations,
+            user_id=user_id,
+            user_role=0,
+            system_prompt=system_prompt,
+            skip_intent=True,
+        )
+    finally:
+        reset_current_tier(tier_token)
+        try:
+            await memory_store.clear(
+                session_id,
+                user_id=memory_store.scope_user_id(session_id, user_id),
+            )
+        except Exception:  # noqa: BLE001 -- 清临时会话失败不影响结果
+            logger.debug("master temporary session cleanup failed", exc_info=True)
+    return conversation_service.result_to_dict(result)
+
+
 async def _run_master_auto_followup(
     user_id: str, title: str, text: str, followup_of: str | None = None
 ) -> None:
@@ -298,6 +367,8 @@ async def _run_master_auto_followup(
 
     只在后台生成「下一步建议」并写成一条新的值班汇报，不调用任何工具、不派单：
     自动续做必须由用户看到建议后决定，否则总管 ↔ 全队研讨之间可能无限互相触发。
+    主档模型失败或空回复时自动改用跨厂商 auto 路由重试一次，避免一条汇报因
+    单条通道抖动而永远没有下一步。
     """
     try:
         display_name = normalize_master_display_name(None)
@@ -308,34 +379,47 @@ async def _run_master_auto_followup(
             "不要重复汇报原文；当前处于自动跟进模式，没有可用工具，不要假装已经调用了工具或已经派单。"
         )
         system_prompt = await _master_system_prompt(display_name, user_id, title)
-        followup_session = f"auto-followup-{uuid.uuid4().hex[:12]}"
-        tier_token = set_current_tier(await _master_tier_for(user_id))
+        primary_model = await _master_model_for(user_id, None)
+        suggestion = ""
+        last_error = ""
         try:
-            result = await conversation_service.chat(
-                user_input=prompt,
-                session_id=followup_session,
-                model=await _master_model_for(user_id, None),
+            data = await _call_master_once(
+                user_id=user_id,
+                session_prefix="auto-followup",
+                model=primary_model,
+                prompt=prompt,
+                system_prompt=system_prompt,
                 allowed_tools=[],
                 max_iterations=1,
-                user_id=user_id,
-                user_role=0,
-                system_prompt=system_prompt,
-                skip_intent=True,
             )
-        finally:
-            reset_current_tier(tier_token)
-            # 自动跟进是一次性内部会话，用完即清，别在记忆里留下无数垃圾会话。
-            try:
-                await memory_store.clear(
-                    followup_session,
-                    user_id=memory_store.scope_user_id(followup_session, user_id),
+            suggestion = _usable_master_text(data)
+            if not suggestion:
+                last_error = str(data.get("final_response") or "空回复")[:300]
+        except Exception as error:  # noqa: BLE001 -- 第一通道失败后还有自动路由重试
+            last_error = str(error)[:300]
+        if not suggestion:
+            fallback_model = await _master_model_for(user_id, "auto")
+            if fallback_model and fallback_model != primary_model:
+                logger.info(
+                    "[master-auto-followup] 主模型 %s 未返回可用结果，改用 %s 重试",
+                    primary_model,
+                    fallback_model,
                 )
-            except Exception:  # noqa: BLE001 -- 清临时会话失败不影响跟进结果
-                logger.debug("master auto followup cleanup failed", exc_info=True)
-        data = conversation_service.result_to_dict(result)
-        suggestion = str(data.get("final_response") or "").strip()
-        if not suggestion or suggestion.startswith(_LLM_FAILURE_PREFIX):
-            logger.info("master auto followup skipped: empty or failed response")
+                data = await _call_master_once(
+                    user_id=user_id,
+                    session_prefix="auto-followup",
+                    model=fallback_model,
+                    prompt=prompt,
+                    system_prompt=system_prompt,
+                    allowed_tools=[],
+                    max_iterations=1,
+                )
+                suggestion = _usable_master_text(data)
+        if not suggestion:
+            logger.info(
+                "master auto followup skipped: empty or failed response (%s)",
+                last_error or "empty",
+            )
             return
         if len(suggestion) > _AUTO_FOLLOWUP_MAX_CHARS:
             suggestion = f"{suggestion[:_AUTO_FOLLOWUP_MAX_CHARS]}…"
@@ -423,7 +507,6 @@ async def _run_master_report_execution(
     """
     run_key = f"{user_id}:{report_id}"
     result_title = _execution_result_title(title)
-    execute_session = f"auto-execute-{uuid.uuid4().hex[:12]}"
     started_monotonic = time.monotonic()
     try:
         display_name = normalize_master_display_name(None)
@@ -437,32 +520,51 @@ async def _run_master_report_execution(
             "完成后用简洁中文总结：做了哪些事、结果如何、还有什么需要用户确认。"
         )
         system_prompt = await _master_system_prompt(display_name, user_id, title)
-        tier_token = set_current_tier(await _master_tier_for(user_id))
+        primary_model = await _master_model_for(user_id, None)
+        final_text = ""
+        tool_summary = ""
+        last_error = ""
         try:
-            result = await conversation_service.chat(
-                user_input=prompt,
-                session_id=execute_session,
-                model=await _master_model_for(user_id, None),
+            data = await _call_master_once(
+                user_id=user_id,
+                session_prefix="auto-execute",
+                model=primary_model,
+                prompt=prompt,
+                system_prompt=system_prompt,
                 allowed_tools=list(MASTER_TOOL_NAMES),
                 max_iterations=_REPORT_EXECUTION_MAX_ITERATIONS,
-                user_id=user_id,
-                user_role=0,
-                system_prompt=system_prompt,
-                skip_intent=True,
             )
-        finally:
-            reset_current_tier(tier_token)
-            try:
-                await memory_store.clear(
-                    execute_session,
-                    user_id=memory_store.scope_user_id(execute_session, user_id),
+            final_text = _usable_master_text(data)
+            tool_summary = _tool_activity_summary(data)
+            if not final_text:
+                last_error = str(data.get("final_response") or "空回复")[:300]
+        except Exception as error:  # noqa: BLE001 -- 第一通道失败后还有自动路由重试
+            last_error = str(error)[:300]
+        # 工具已经实际跑过时绝不重跑一遍（防重复副作用），直接用工具回执收口。
+        if not final_text and tool_summary:
+            final_text = tool_summary
+        # 没有工具副作用才允许换 auto 路由再试一次，专治单条模型通道抖动。
+        if not final_text:
+            fallback_model = await _master_model_for(user_id, "auto")
+            if fallback_model and fallback_model != primary_model:
+                logger.info(
+                    "[master-report-execute] 主模型 %s 未返回可用结果，改用 %s 重试 report=%s",
+                    primary_model,
+                    fallback_model,
+                    report_id,
                 )
-            except Exception:  # noqa: BLE001 -- 清临时会话失败不影响执行结果
-                logger.debug("master report execution cleanup failed", exc_info=True)
-        data = conversation_service.result_to_dict(result)
-        final_text = str(data.get("final_response") or "").strip()
-        if not final_text or final_text.startswith(_LLM_FAILURE_PREFIX):
-            raise RuntimeError("总管执行没有返回可用结果")
+                data = await _call_master_once(
+                    user_id=user_id,
+                    session_prefix="auto-execute",
+                    model=fallback_model,
+                    prompt=prompt,
+                    system_prompt=system_prompt,
+                    allowed_tools=list(MASTER_TOOL_NAMES),
+                    max_iterations=_REPORT_EXECUTION_MAX_ITERATIONS,
+                )
+                final_text = _usable_master_text(data) or _tool_activity_summary(data)
+        if not final_text:
+            raise RuntimeError(f"总管执行没有返回可用结果：{last_error or '空回复'}")
         if len(final_text) > 3500:
             final_text = f"{final_text[:3500]}…"
         duration_ms = max(0, int((time.monotonic() - started_monotonic) * 1000))
@@ -474,6 +576,7 @@ async def _run_master_report_execution(
             metadata={
                 "executionOf": report_id,
                 "executedTitle": title,
+                "ok": True,
                 "durationMs": duration_ms,
             },
             push_im=True,
@@ -1157,13 +1260,12 @@ def _report_title_and_body(content: str, metadata: dict[str, Any]) -> tuple[str,
     return "值班汇报", text
 
 
-def _report_ok_and_status(body: str) -> tuple[bool, str]:
+def _report_ok_and_status(body: str, metadata: dict[str, Any] | None = None) -> tuple[bool, str]:
+    meta = metadata if isinstance(metadata, dict) else {}
     match = _REPORT_STATUS_RE.search(body or "")
     status = match.group(1).strip() if match else ""
-    ok = True
-    if "没跑成" in body or "失败原因：" in body:
-        ok = False
-    if status and status.lower() in {
+    status_lower = status.lower()
+    failed_status = status_lower in {
         "failed",
         "failure",
         "error",
@@ -1171,8 +1273,17 @@ def _report_ok_and_status(body: str) -> tuple[bool, str]:
         "cancelled",
         "canceled",
         "exception",
-    }:
+    }
+    if failed_status or meta.get("failed") is True or meta.get("ok") is False:
         ok = False
+    elif status:
+        # 明确的成功状态优先于正文里引用的「失败原因：」「没跑成」字样，
+        # 避免执行结果里复盘某个子项时被误判成整条汇报失败。
+        ok = True
+    elif meta.get("ok") is True:
+        ok = True
+    else:
+        ok = not ("没跑成" in body or "失败原因：" in body)
     if not status:
         status = "succeeded" if ok else "failed"
     return ok, status
@@ -1210,7 +1321,7 @@ def _parse_report_row(row: dict[str, Any]) -> tuple[dict[str, Any], datetime | N
     metadata_raw = row.get("metadata")
     metadata: dict[str, Any] = metadata_raw if isinstance(metadata_raw, dict) else {}
     title, body = _report_title_and_body(content, metadata)
-    ok, status = _report_ok_and_status(body)
+    ok, status = _report_ok_and_status(body, metadata)
     if title.startswith("7×24 常驻") or "7×24 常驻值班" in body:
         kind = "always_on"
     elif metadata.get("source") == "scheduler":

@@ -1019,6 +1019,59 @@ async def test_run_master_auto_followup_swallows_failures(
     assert notified == []
 
 
+@pytest.mark.asyncio
+async def test_run_master_auto_followup_retries_with_auto_on_primary_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """主档模型通道抖动时自动换 auto 路由重试，不让一条汇报因单条通道失败而没建议。"""
+    from app.api.v1 import master_chat as module
+
+    calls: list[str] = []
+    notified: list[dict[str, Any]] = []
+
+    async def fake_system_prompt(*_args: Any, **_kwargs: Any) -> str:
+        return "SYS"
+
+    async def fake_model(_uid: str | None, explicit: str | None) -> str:
+        return "auto" if explicit == "auto" else "primary-model"
+
+    async def fake_tier(_uid: str | None) -> str:
+        return "auto"
+
+    async def fake_chat(**kwargs: Any) -> object:
+        calls.append(str(kwargs.get("model")))
+        return object()
+
+    async def fake_notify(**kwargs: Any) -> dict[str, Any]:
+        notified.append(kwargs)
+        return {"ok": True}
+
+    async def fake_clear(*_args: Any, **_kwargs: Any) -> None:
+        return None
+
+    monkeypatch.setattr(module, "_master_system_prompt", fake_system_prompt)
+    monkeypatch.setattr(module, "_master_model_for", fake_model)
+    monkeypatch.setattr(module, "_master_tier_for", fake_tier)
+    monkeypatch.setattr(module.conversation_service, "chat", fake_chat)
+    monkeypatch.setattr(module.memory_store, "clear", fake_clear)
+    monkeypatch.setattr(module, "notify_master", fake_notify)
+    monkeypatch.setattr(
+        module.conversation_service,
+        "result_to_dict",
+        lambda result: (
+            {"final_response": "[LLM 调用失败] 主通道 429"}
+            if len(calls) == 1
+            else {"final_response": "先让内容组补三条选题，再交给设计组。"}
+        ),
+    )
+
+    await module._run_master_auto_followup("user-1", "全队研讨 · 内容组", "收口了（completed）。")
+
+    assert calls == ["primary-model", "auto"]
+    assert len(notified) == 1
+    assert notified[0]["text"] == "先让内容组补三条选题，再交给设计组。"
+
+
 def _followup_report_row(followup_of: str | None = None) -> dict[str, Any]:
     metadata: dict[str, Any] = {
         "source": "master_auto_followup",
@@ -1775,6 +1828,154 @@ async def test_run_master_report_execution_writes_failure_report_and_releases_lo
     assert "user-1:report-fail" not in module._REPORT_EXECUTION_RUNNING
     assert "user-1:report-fail" not in started
     assert spawned_followups == []
+
+
+@pytest.mark.asyncio
+async def test_run_master_report_execution_retries_with_auto_and_marks_success(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """主模型失败时换 auto 重试；重试成功写成功回报且 metadata 明确 ok=True。"""
+    from app.api.v1 import master_chat as module
+
+    calls: list[str] = []
+    notified: list[dict[str, Any]] = []
+
+    async def fake_system_prompt(*_args: Any, **_kwargs: Any) -> str:
+        return "SYS"
+
+    async def fake_model(_uid: str | None, explicit: str | None) -> str:
+        return "auto" if explicit == "auto" else "primary-model"
+
+    async def fake_tier(_uid: str | None) -> str:
+        return "auto"
+
+    async def fake_chat(**kwargs: Any) -> object:
+        calls.append(str(kwargs.get("model")))
+        if len(calls) == 1:
+            raise RuntimeError("primary timeout")
+        return object()
+
+    async def fake_notify(**kwargs: Any) -> dict[str, Any]:
+        notified.append(kwargs)
+        return {"ok": True}
+
+    async def fake_clear(*_args: Any, **_kwargs: Any) -> None:
+        return None
+
+    monkeypatch.setattr(module, "_master_system_prompt", fake_system_prompt)
+    monkeypatch.setattr(module, "_master_model_for", fake_model)
+    monkeypatch.setattr(module, "_master_tier_for", fake_tier)
+    monkeypatch.setattr(module.conversation_service, "chat", fake_chat)
+    monkeypatch.setattr(module.memory_store, "clear", fake_clear)
+    monkeypatch.setattr(module, "notify_master", fake_notify)
+    monkeypatch.setattr(module, "_spawn_master_auto_followup", lambda **_kwargs: None)
+    monkeypatch.setattr(
+        module.conversation_service,
+        "result_to_dict",
+        lambda _result: {"final_response": "已把日报发到群里，并确认送达。"},
+    )
+
+    await module._run_master_report_execution(
+        user_id="user-1",
+        report_id="report-retry",
+        title="总管跟进 · 每日早报",
+        detail="建议把日报发到群里。",
+    )
+
+    assert calls == ["primary-model", "auto"]
+    assert len(notified) == 1
+    assert notified[0]["metadata"]["ok"] is True
+    assert "failed" not in notified[0]["metadata"]
+    assert "已把日报发到群里" in notified[0]["text"]
+
+
+@pytest.mark.asyncio
+async def test_run_master_report_execution_keeps_tool_result_without_model_summary(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """工具已实际执行但模型总结失败时，用工具回执收口，不重复执行也不写没跑成。"""
+    from app.api.v1 import master_chat as module
+
+    calls: list[str] = []
+    notified: list[dict[str, Any]] = []
+
+    async def fake_system_prompt(*_args: Any, **_kwargs: Any) -> str:
+        return "SYS"
+
+    async def fake_model(_uid: str | None, explicit: str | None) -> str:
+        return "auto" if explicit == "auto" else "primary-model"
+
+    async def fake_tier(_uid: str | None) -> str:
+        return "auto"
+
+    async def fake_chat(**kwargs: Any) -> object:
+        calls.append(str(kwargs.get("model")))
+        return object()
+
+    async def fake_notify(**kwargs: Any) -> dict[str, Any]:
+        notified.append(kwargs)
+        return {"ok": True}
+
+    async def fake_clear(*_args: Any, **_kwargs: Any) -> None:
+        return None
+
+    monkeypatch.setattr(module, "_master_system_prompt", fake_system_prompt)
+    monkeypatch.setattr(module, "_master_model_for", fake_model)
+    monkeypatch.setattr(module, "_master_tier_for", fake_tier)
+    monkeypatch.setattr(module.conversation_service, "chat", fake_chat)
+    monkeypatch.setattr(module.memory_store, "clear", fake_clear)
+    monkeypatch.setattr(module, "notify_master", fake_notify)
+    monkeypatch.setattr(module, "_spawn_master_auto_followup", lambda **_kwargs: None)
+    monkeypatch.setattr(
+        module.conversation_service,
+        "result_to_dict",
+        lambda _result: {
+            "final_response": "[LLM 调用失败] 总结阶段超时",
+            "tool_calls": [
+                {"tool": "master_memory", "ok": True, "arguments": {}, "result": {}},
+                {"tool": "subagent_tools", "ok": True, "arguments": {}, "result": {}},
+            ],
+        },
+    )
+
+    await module._run_master_report_execution(
+        user_id="user-1",
+        report_id="report-tool-ok",
+        title="总管跟进 · 每日早报",
+        detail="建议把日报发到群里。",
+    )
+
+    assert calls == ["primary-model"]
+    assert len(notified) == 1
+    assert notified[0]["metadata"]["ok"] is True
+    assert "总管执行没跑成" not in notified[0]["text"]
+    assert "master_memory" in notified[0]["text"]
+
+
+def test_parse_report_row_explicit_completed_not_misjudged_by_quoted_failure_text() -> None:
+    """成功状态明确为 completed 时，正文引用「失败原因：」复盘子项不应被判成没跑成。"""
+    from app.api.v1 import master_chat as module
+
+    row = {
+        "role": "assistant",
+        "content": (
+            "总管执行结果 · 每日早报\n\n"
+            "总管执行收口了（completed）。\n\n"
+            "日报已发到群里；昨日接口失败原因：超时，今天已恢复。"
+        ),
+        "metadata": {
+            "source": "master_auto_execution",
+            "master_notify": True,
+            "title": "总管执行结果 · 每日早报",
+            "ok": True,
+        },
+        "timestamp": "2026-12-17T11:30:00",
+    }
+
+    parsed = module._parse_report_row(row)
+    assert parsed is not None
+    assert parsed[0]["ok"] is True
+    assert parsed[0]["status"] == "completed"
 
 
 @pytest.mark.asyncio
