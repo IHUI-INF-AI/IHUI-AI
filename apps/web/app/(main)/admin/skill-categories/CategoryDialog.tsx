@@ -129,7 +129,7 @@ export function CategoryFormDialog({
                         'border border-stroke-default',
                         selected
                           ? 'border-stroke-selected bg-primary/10 text-primary'
-                          : 'border-stroke-field',
+                          : 'border-stroke-default',
                       )}
                       variant="icon-muted"
                     >

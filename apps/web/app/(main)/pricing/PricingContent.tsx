@@ -222,7 +222,7 @@ export function PricingContent(): React.JSX.Element {
             )}
           </div>
         ) : error ? (
-          <div className="col-span-full rounded-md border border-stroke-danger/50 bg-destructive/10 p-3 text-body text-destructive">
+          <div className="col-span-full rounded-md border border-stroke-danger-soft bg-destructive/10 p-3 text-body text-destructive">
             <p>{error.message === 'PRICING_LOAD_FAILED' ? t('loadError') : error.message}</p>
             <div className="mt-2 flex flex-wrap gap-2">
               <Button size="sm" variant="outline" onClick={() => void loadLevels()}>
@@ -315,7 +315,7 @@ export function PricingContent(): React.JSX.Element {
                   // 宽 +7px、高 +7px、位置左偏 3px（1360 视口两列卡片实测 336×341 vs 329×334），
                   // 视觉上就是「两列参差」。改成不改几何的 ring 强调，卡片严格等高对齐。
                   isPopular &&
-                    'border-stroke-selected shadow-elevation-md ring-1 ring-stroke-selected/30',
+                    'border-stroke-selected shadow-elevation-md ring-1 ring-stroke-selected-soft',
                 )}
               >
                 {isPopular && (

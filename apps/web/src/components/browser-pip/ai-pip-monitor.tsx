@@ -777,7 +777,7 @@ export function AiPipMonitor({
       )}
 
       {tooSmall && (
-        <div className="pointer-events-none absolute left-1/2 top-11 z-30 -translate-x-1/2 rounded-md border border-stroke-warning/30 bg-amber-950 px-2 py-0.5 text-size-badge text-amber-200">
+        <div className="pointer-events-none absolute left-1/2 top-11 z-30 -translate-x-1/2 rounded-md border border-stroke-warning-soft bg-amber-950 px-2 py-0.5 text-size-badge text-amber-200">
           {labels.tooSmall}
         </div>
       )}

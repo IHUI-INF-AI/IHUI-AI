@@ -652,7 +652,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     // 「问 AI」次按钮:中性描边、不取墨档(AGENTS §4 描边规则);
     // button-exempt: 三端同脸几何(门 128 SCREEN_STATES_STATE_BTN_PAD_X_PX)与描边取 stroke.subtle
-    // 而非 outline 默认的 stroke.field,两处都是跨端约定,保留覆盖。
+    // 而非 outline 默认的 stroke.default,两处都是跨端约定,保留覆盖。
     stateGhostBtn: {
       marginTop: rnSpacing['xs-loose'],
       paddingHorizontal: SCREEN_STATES_STATE_BTN_PAD_X_PX,

@@ -164,7 +164,7 @@ export function PointsSignInTab({ active }: { active: boolean }) {
 
       {signMut.isError && <div className="form-error-box">{(signMut.error as Error).message}</div>}
       {signMut.isSuccess && (
-        <div className="rounded-lg border border-stroke-success/50 bg-emerald-500/10 p-3 text-body text-emerald-600 dark:text-emerald-400">
+        <div className="rounded-lg border border-stroke-success-soft bg-emerald-500/10 p-3 text-body text-emerald-600 dark:text-emerald-400">
           {t('signInSuccess', { points: signMut.data.points })}
         </div>
       )}

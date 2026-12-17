@@ -38,7 +38,7 @@ export function AgreementCheckbox({ checked, onChange, error }: AgreementCheckbo
             ? 'border-stroke-danger'
             : checked
               ? 'border-stroke-selected bg-cta text-cta-foreground'
-              : 'border-stroke-field bg-background group-hover:border-stroke-strong',
+              : 'border-stroke-default bg-background group-hover:border-stroke-strong',
         ].join(' ')}
         aria-checked={checked}
         role="checkbox"

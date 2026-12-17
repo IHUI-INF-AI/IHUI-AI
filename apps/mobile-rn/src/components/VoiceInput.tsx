@@ -271,7 +271,7 @@ export function VoiceInput({
 
           accessibilityLabel={t('voice.clearResult')}
         >
-          <CloseIcon size={ICON_SIZES.md} color={tokens.text.secondary} />
+          <CloseIcon size={ICON_SIZES.sm} color={tokens.text.secondary} />
         </Button>
       ) : null}
     </View>

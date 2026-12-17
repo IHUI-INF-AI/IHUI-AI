@@ -94,7 +94,7 @@ export function RunStatusPanel({ state, activeId }: RunStatusPanelProps) {
                 active
                   ? 'border-stroke-selected bg-primary/10 text-primary'
                   : done
-                    ? 'border-stroke-success/40 bg-emerald-500/10 text-emerald-600'
+                    ? 'border-stroke-success-soft bg-emerald-500/10 text-emerald-600'
                     : 'text-muted-foreground'
               }`}
             >

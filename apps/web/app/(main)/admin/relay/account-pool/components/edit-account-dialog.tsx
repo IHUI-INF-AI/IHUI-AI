@@ -180,7 +180,7 @@ export function EditAccountDialog({
               <span
                 className={
                   account?.hasProxy
-                    ? 'shrink-0 rounded-md border border-stroke-success/30 bg-emerald-500/10 px-2 py-0.5 text-size-caption text-emerald-600 dark:text-emerald-400'
+                    ? 'shrink-0 rounded-md border border-stroke-success-soft bg-emerald-500/10 px-2 py-0.5 text-size-caption text-emerald-600 dark:text-emerald-400'
                     : 'shrink-0 rounded-md border border-stroke-default px-2 py-0.5 text-size-caption text-muted-foreground'
                 }
               >

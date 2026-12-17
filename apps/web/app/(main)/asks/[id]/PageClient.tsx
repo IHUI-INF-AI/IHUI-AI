@@ -233,7 +233,7 @@ export default function AskDetailPage() {
         ) : (
           <div className="space-y-2">
             {answers.map((a: AnswerItem) => (
-              <Card key={a.id} className={cn(a.isAccepted && 'border-stroke-success/40')}>
+              <Card key={a.id} className={cn(a.isAccepted && 'border-stroke-success-soft')}>
                 <CardContent className="min-[640px]:p-3 p-3">
                   {a.isAccepted && (
                     <span className="mb-2 inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-label font-medium text-emerald-600">
@@ -262,7 +262,7 @@ export default function AskDetailPage() {
           onChange={(e) => setContent(e.target.value)}
           rows={4}
           placeholder={t('contentPlaceholder')}
-          className="flex w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-body shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+          className="flex w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 text-body shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
         />
         <Button type="submit" disabled={answerMut.isPending}>
           {answerMut.isPending ? (

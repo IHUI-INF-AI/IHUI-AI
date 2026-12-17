@@ -140,7 +140,7 @@ export default function SettingsDialog({
               value={allowedTargets}
               onChange={(e) => setAllowedTargets(e.target.value)}
               rows={3}
-              className="font-[weight:inherit] w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-body outline-none focus:border-stroke-focus"
+              className="font-[weight:inherit] w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 text-body outline-none focus:border-stroke-focus"
               placeholder={'wxid_xxx\nroom_xxx'}
             />
             <p className="font-[weight:inherit] text-label text-muted-foreground">
@@ -154,7 +154,7 @@ export default function SettingsDialog({
               value={blockedWords}
               onChange={(e) => setBlockedWords(e.target.value)}
               rows={3}
-              className="font-[weight:inherit] w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-body outline-none focus:border-stroke-focus"
+              className="font-[weight:inherit] w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 text-body outline-none focus:border-stroke-focus"
               placeholder="刷单&#10;返利"
             />
           </div>

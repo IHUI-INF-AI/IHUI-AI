@@ -783,7 +783,7 @@ export default function PricingConsolePage() {
 
       {unpricedAlerts.data &&
       (unpricedAlerts.data.publishedUnpriced > 0 || unpricedAlerts.data.callingUnpriced > 0) ? (
-        <Card className="border-stroke-warning/50">
+        <Card className="border-stroke-warning-soft">
           <CardHeader className="pb-2">
             <CardTitle className="font-[weight:inherit] text-body text-amber-600 dark:text-amber-500">
               定价缺口告警
@@ -1110,13 +1110,13 @@ export default function PricingConsolePage() {
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="搜模型名"
-                className="font-[weight:inherit] h-8 w-56 rounded-md border border-stroke-field bg-transparent pl-7 pr-2 text-label"
+                className="font-[weight:inherit] h-8 w-56 rounded-md border border-stroke-default bg-transparent pl-7 pr-2 text-label"
               />
             </div>
             <NativeSelect
               value={provider}
               onChange={(e) => setProvider(e.target.value)}
-              className="font-[weight:inherit] h-8 rounded-md border border-stroke-field bg-transparent px-2 text-label"
+              className="font-[weight:inherit] h-8 rounded-md border border-stroke-default bg-transparent px-2 text-label"
             >
               <option value="">全部渠道</option>
               {(ov?.byProvider ?? []).map((p) => (
@@ -1164,7 +1164,7 @@ export default function PricingConsolePage() {
                     <input
                       value={editIn}
                       onChange={(e) => setEditIn(e.target.value)}
-                      className="h-7 w-24 rounded-md border border-stroke-field bg-transparent px-1 text-right"
+                      className="h-7 w-24 rounded-md border border-stroke-default bg-transparent px-1 text-right"
                     />
                   ) : (
                     <>
@@ -1184,7 +1184,7 @@ export default function PricingConsolePage() {
                     <input
                       value={editOut}
                       onChange={(e) => setEditOut(e.target.value)}
-                      className="h-7 w-24 rounded-md border border-stroke-field bg-transparent px-1 text-right"
+                      className="h-7 w-24 rounded-md border border-stroke-default bg-transparent px-1 text-right"
                     />
                   ) : (
                     <>

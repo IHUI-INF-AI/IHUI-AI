@@ -93,7 +93,7 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
           正在把三套体系的智能体汇到一起…
         </p>
       ) : unifiedError ? (
-        <div className="rounded-md border border-stroke-danger/25 bg-master-red-soft px-4 py-2.5 text-size-label text-master-red">
+        <div className="rounded-md border border-stroke-danger-soft bg-master-red-soft px-4 py-2.5 text-size-label text-master-red">
           <p>三套体系这次没汇到一起：{unifiedError}</p>
           <p className="mt-1">
             可以先切到「日常」逐个看，修好后这里自动恢复；也可以
@@ -208,7 +208,7 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
             </div>
           ) : null}
           {ctx.unifiedStale && (
-            <p className="mb-4 rounded-md border border-stroke-warning/30 bg-master-orange-soft px-3 py-2 text-size-label text-master-orange">
+            <p className="mb-4 rounded-md border border-stroke-warning-soft bg-master-orange-soft px-3 py-2 text-size-label text-master-orange">
               这次没刷新成功，下面是上次读到的清单；点右上角「刷新」再试。
             </p>
           )}
@@ -233,7 +233,7 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
             </div>
           )}
           {unified.degraded.length > 0 && (
-            <p className="mb-4 rounded-md border border-stroke-warning/30 bg-master-orange-soft px-3 py-2 text-size-label text-master-orange">
+            <p className="mb-4 rounded-md border border-stroke-warning-soft bg-master-orange-soft px-3 py-2 text-size-label text-master-orange">
               {unified.degraded.map((key) => DEGRADED_LABELS[key] ?? key).join('、')}{' '}
               暂时读不到，下面只显示读到的部分。
             </p>

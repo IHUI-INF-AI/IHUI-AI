@@ -169,7 +169,7 @@ export default function CourseRatePage() {
                 onChange={(e) => setContent(e.target.value)}
                 placeholder={t('contentPlaceholder')}
                 rows={4}
-                className="w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+                className="w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
               />
             </div>
             {submitMut.isError && (

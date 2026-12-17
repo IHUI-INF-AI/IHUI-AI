@@ -33,7 +33,7 @@ import { api } from './types'
 import { DataTable, type Column } from '@/components/data/DataTable'
 
 export const inputCls =
-  'rounded-md border border-stroke-field bg-background px-2 py-1 text-sm focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus'
+  'rounded-md border border-stroke-default bg-background px-2 py-1 text-sm focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus'
 
 /** Badge 在 page.tsx 里也有,这里需要独立一份(跨文件不复用内部组件) */
 export function Badge({ tone, children }: { tone: string; children: React.ReactNode }) {

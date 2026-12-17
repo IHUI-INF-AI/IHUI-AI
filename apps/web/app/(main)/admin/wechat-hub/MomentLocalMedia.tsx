@@ -181,7 +181,7 @@ export default function MomentLocalMedia({
                 return (
                   <div
                     key={file.name}
-                    className="font-[weight:inherit] flex min-h-20 flex-col justify-center rounded-md border border-stroke-field p-1 text-label"
+                    className="font-[weight:inherit] flex min-h-20 flex-col justify-center rounded-md bg-muted/20 p-1 text-label"
                   >
                     <span className="break-all text-muted-foreground">{file.name}</span>
                     <span className="mt-1 text-muted-foreground">{formatBytes(file.size)}</span>

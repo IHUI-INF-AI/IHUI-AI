@@ -496,11 +496,11 @@ export function VoiceNote({
                 className={cn(
                   'mb-2 rounded-md border border-stroke-default px-2 py-1 text-label',
                   phase === 'completed' &&
-                    'border-stroke-success/30 bg-emerald-500/5 text-emerald-600',
+                    'border-stroke-success-soft bg-emerald-500/5 text-emerald-600',
                   phase === 'cancelled' &&
                     'border-stroke-default bg-muted/30 text-muted-foreground',
                   (phase === 'failed' || phase === 'error' || phase === 'interrupted') &&
-                    'border-stroke-danger/30 bg-destructive/5 text-destructive',
+                    'border-stroke-danger-soft bg-destructive/5 text-destructive',
                   busy && phase !== 'failed' && 'border-stroke-default bg-muted/30 text-foreground',
                 )}
                 data-testid="voice-note-phase"
@@ -518,7 +518,7 @@ export function VoiceNote({
             {/* 错误文案(权限拒绝/无设备/启动失败/保存失败/识别中断) */}
             {errorCode && (
               <div
-                className="mb-2 rounded-md border border-stroke-danger/30 bg-destructive/5 px-2 py-1 text-label text-destructive"
+                className="mb-2 rounded-md border border-stroke-danger-soft bg-destructive/5 px-2 py-1 text-label text-destructive"
                 data-testid="voice-note-error"
               >
                 {t(`errors.${errorCode}`)}
@@ -672,7 +672,7 @@ export function VoiceNote({
             {/* 归档列表(服务端事实源:新建→落库→插入对话→删除) */}
             {listError && (
               <div
-                className="mt-3 rounded-md border border-stroke-danger/30 bg-destructive/5 px-2 py-1 text-label text-destructive"
+                className="mt-3 rounded-md border border-stroke-danger-soft bg-destructive/5 px-2 py-1 text-label text-destructive"
                 data-testid="voice-note-list-error"
               >
                 {t('errors.loadFailed')}

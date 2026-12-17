@@ -186,7 +186,7 @@ export function Select({
           onKeyDown={handleTriggerKeyDown}
           className={cn(
             '',
-            'flex w-full items-center justify-between rounded-md border border-stroke-field bg-background px-3 py-2 text-body',
+            'flex w-full items-center justify-between rounded-md border border-stroke-default bg-background px-3 py-2 text-body',
             // 改 focus: → focus-visible:(2026-09-02)
             // 根因:focus 包含鼠标点击,trigger focus 后 focus:outline 立即显示焦点环,常驻不可消除。
             // 自写 popover 用 useClickOutside 关闭后焦点回到 trigger 上,看似"莫名其妙的边框"。

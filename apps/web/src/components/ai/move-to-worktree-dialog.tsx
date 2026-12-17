@@ -141,7 +141,7 @@ export function MoveToWorktreeDialog({
 
           {view.blockKey === 'existingWorktreeRunning' ? (
             <p
-              className="rounded-md border border-stroke-warning/40 bg-amber-500/5 px-3 py-2 text-label text-amber-600 dark:text-amber-500"
+              className="rounded-md border border-stroke-warning-soft bg-amber-500/5 px-3 py-2 text-label text-amber-600 dark:text-amber-500"
               data-block="existingWorktreeRunning"
             >
               {t('existingWorktreeRunning')}
@@ -174,7 +174,7 @@ export function MoveToWorktreeDialog({
                   aria-checked={option === target}
                   data-target-option={option}
                   onClick={() => setTarget(option)}
-                  className="rounded-md border border-stroke-field px-3 py-1.5 text-body transition-colors aria-checked:border-stroke-selected aria-checked:bg-primary/10"
+                  className="rounded-md border border-stroke-default px-3 py-1.5 text-body transition-colors aria-checked:border-stroke-selected aria-checked:bg-primary/10"
                 >
                   {t(TARGET_LABEL_KEY[option])}
                 </button>
@@ -260,7 +260,7 @@ export function MoveToWorktreeDialog({
                   aria-checked={b === selectedExisting}
                   data-existing-branch={b}
                   onClick={() => setSelectedExisting(b)}
-                  className="block w-full rounded-md border border-stroke-field px-3 py-1.5 text-left font-mono text-label transition-colors aria-checked:border-stroke-selected aria-checked:bg-primary/10"
+                  className="block w-full rounded-md border border-stroke-default px-3 py-1.5 text-left font-mono text-label transition-colors aria-checked:border-stroke-selected aria-checked:bg-primary/10"
                 >
                   {b}
                 </TapTarget>

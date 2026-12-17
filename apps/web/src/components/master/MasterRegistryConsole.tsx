@@ -189,12 +189,12 @@ export function MasterRegistryConsole({
       {(ctx.error || ctx.notice) && (
         <div className="pointer-events-none absolute bottom-5 left-1/2 z-30 w-full max-w-xl -translate-x-1/2 px-4">
           {ctx.error && (
-            <p className="rounded-md border border-stroke-danger/25 bg-master-red-soft px-3.5 py-2.5 text-center text-size-label text-master-red shadow-elevation-lg">
+            <p className="rounded-md border border-stroke-danger-soft bg-master-red-soft px-3.5 py-2.5 text-center text-size-label text-master-red shadow-elevation-lg">
               {ctx.error}
             </p>
           )}
           {ctx.notice && (
-            <p className="mt-1 rounded-md border border-stroke-success/30 bg-master-green-soft px-3.5 py-2.5 text-center text-size-label text-master-green shadow-elevation-lg">
+            <p className="mt-1 rounded-md border border-stroke-success-soft bg-master-green-soft px-3.5 py-2.5 text-center text-size-label text-master-green shadow-elevation-lg">
               {ctx.notice}
             </p>
           )}

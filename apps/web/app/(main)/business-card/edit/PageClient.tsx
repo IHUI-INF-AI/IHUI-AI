@@ -220,7 +220,7 @@ export default function BusinessCardEditPage() {
                   value={form.intro}
                   onChange={(e) => setForm((p) => ({ ...p, intro: e.target.value }))}
                   rows={3}
-                  className="flex w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-body shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+                  className="flex w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 text-body shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
                   placeholder={t('bioPlaceholder')}
                 />
               </div>

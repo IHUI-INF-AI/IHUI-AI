@@ -224,7 +224,7 @@ export default function LongTermMemoryPanel() {
             <Button
               variant="bare"
               onClick={() => setNewOpen(false)}
-              className="h-auto rounded-md border border-stroke-field px-3 py-1.5 text-body transition hover:bg-muted"
+              className="h-auto rounded-md border border-stroke-default px-3 py-1.5 text-body transition hover:bg-muted"
             >
               {t('cancel')}
             </Button>
@@ -290,7 +290,7 @@ export default function LongTermMemoryPanel() {
                         void runOp(() => markMemoryImportant(entry.memory_id), entry.memory_id)
                       }
                       disabled={busyId === entry.memory_id || entry.importance >= 5}
-                      className="h-auto inline-flex items-center gap-1 rounded-md border border-stroke-field px-2 py-1 text-label transition hover:bg-muted disabled:opacity-40"
+                      className="h-auto inline-flex items-center gap-1 rounded-md border border-stroke-default px-2 py-1 text-label transition hover:bg-muted disabled:opacity-40"
                     >
                       {busyId === entry.memory_id ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -305,7 +305,7 @@ export default function LongTermMemoryPanel() {
                         void runOp(() => deleteMemoryEntry(entry.memory_id), entry.memory_id)
                       }
                       disabled={busyId === entry.memory_id}
-                      className="h-auto inline-flex items-center gap-1 rounded-md border border-stroke-danger/40 px-2 py-1 text-label text-destructive transition hover:bg-destructive/10 disabled:opacity-40"
+                      className="h-auto inline-flex items-center gap-1 rounded-md border border-stroke-danger-soft px-2 py-1 text-label text-destructive transition hover:bg-destructive/10 disabled:opacity-40"
                     >
                       {busyId === entry.memory_id ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />

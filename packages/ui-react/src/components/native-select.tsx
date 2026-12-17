@@ -54,7 +54,7 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, React.ComponentProps<'s
           BORDER_WIDTH_CLASS[INPUT_BORDER_WIDTH_PX],
           PADDING_X_CLASS[INPUT_PADDING_X_PX],
           TEXT_CLASS[INPUT_TEXT_TIER],
-          'border-stroke-field',
+          'border-stroke-default',
           className,
         )}
         {...props}

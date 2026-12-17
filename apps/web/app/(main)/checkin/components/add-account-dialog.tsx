@@ -214,14 +214,14 @@ export function AddAccountDialog({
     <span
       className={`inline-flex items-center rounded-xl border border-stroke-default px-2 py-0.5 text-size-badge font-medium ${
         platform === 'qoder'
-          ? 'border-stroke-brand-ai/40 bg-purple-500/10 text-purple-600'
+          ? 'border-stroke-brand-ai-soft bg-purple-500/10 text-purple-600'
           : platform === 'workbuddy'
-            ? 'border-stroke-success/40 bg-emerald-500/10 text-emerald-600'
+            ? 'border-stroke-success-soft bg-emerald-500/10 text-emerald-600'
             : platform === 'minimax'
-              ? 'border-stroke-success/40 bg-teal-500/10 text-teal-600'
+              ? 'border-stroke-success-soft bg-teal-500/10 text-teal-600'
               : platform === 'doubao'
-                ? 'border-stroke-info/40 bg-sky-500/10 text-sky-600'
-                : 'border-stroke-warning/40 bg-orange-500/10 text-orange-600'
+                ? 'border-stroke-info-soft bg-sky-500/10 text-sky-600'
+                : 'border-stroke-warning-soft bg-orange-500/10 text-orange-600'
       }`}
     >
       {platform === 'qoder'

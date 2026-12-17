@@ -293,7 +293,7 @@ function PathNav({
 
   if (mode === 'input') {
     return (
-      <div className="flex items-center gap-1.5 ui-card rounded-lg border border-stroke-default bg-card px-2 py-1.5 ring-1 ring-stroke-focus/40">
+      <div className="flex items-center gap-1.5 ui-card rounded-lg border border-stroke-default bg-card px-2 py-1.5 ring-1 ring-stroke-focus">
         <Folder className="h-3.5 w-3.5 shrink-0 text-amber-500" />
         <input
           ref={inputRef}
@@ -1089,7 +1089,7 @@ export function LocalFolderPicker({
                     if (browseError) void refetchBrowse()
                     else openMutation.reset()
                   }}
-                  className="h-auto inline-flex h-5 shrink-0 items-center gap-1 rounded-md border border-stroke-danger/30 bg-background px-1.5 text-size-badge font-medium text-destructive transition-colors hover:bg-destructive hover:text-destructive-foreground"
+                  className="h-auto inline-flex h-5 shrink-0 items-center gap-1 rounded-md border border-stroke-danger-soft bg-background px-1.5 text-size-badge font-medium text-destructive transition-colors hover:bg-destructive hover:text-destructive-foreground"
                 >
                   <RefreshCw className="h-2.5 w-2.5" />
                   {t('retry')}

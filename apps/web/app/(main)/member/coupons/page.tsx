@@ -33,7 +33,7 @@ interface Coupon {
 const TAB_VALUES: CouponStatus[] = ['unused', 'used', 'expired']
 
 const STATUS_CLS: Record<CouponStatus, string> = {
-  unused: 'border-stroke-success/40 bg-emerald-50/40 dark:bg-emerald-950/10',
+  unused: 'border-stroke-success-soft bg-emerald-50/40 dark:bg-emerald-950/10',
   used: 'border-stroke-default bg-muted/20 opacity-70',
   expired: 'border-stroke-default bg-muted/20 opacity-70',
 }

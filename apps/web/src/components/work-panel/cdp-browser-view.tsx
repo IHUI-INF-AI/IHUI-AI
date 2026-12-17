@@ -901,7 +901,7 @@ export function CdpBrowserView({
               value={jsCode}
               onChange={(e) => setJsCode(e.target.value)}
               placeholder={t('runJsPlaceholder')}
-              className="h-14 w-full resize-none rounded-md border border-stroke-field bg-background p-1.5 font-mono text-size-badge focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+              className="h-14 w-full resize-none rounded-md border border-stroke-default bg-background p-1.5 font-mono text-size-badge focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
               spellCheck={false}
             />
             <Button

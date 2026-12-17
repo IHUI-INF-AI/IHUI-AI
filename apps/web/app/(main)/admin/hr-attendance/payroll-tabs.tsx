@@ -39,7 +39,7 @@ const HR_SAL_CFG = '/api/hr-salary-config'
 const PAY_PERM = 'hr:payroll'
 
 const inputCls =
-  'rounded-md border border-stroke-field bg-background px-2 py-1 text-sm focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus'
+  'rounded-md border border-stroke-default bg-background px-2 py-1 text-sm focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus'
 
 type TFunc = ReturnType<typeof useTranslations>
 
@@ -974,7 +974,7 @@ export function PayrollTab({ t }: { t: TFunc }) {
 
       {/* 算薪前体检:缺哪档费率/哪些参保地歧义,先修配置再算,免得整月被拒 */}
       {readyQuery.data && !readyQuery.data.ready && (
-        <div className="font-[weight:inherit] space-y-1 rounded-lg border border-stroke-danger/40 bg-destructive/5 p-3 text-label">
+        <div className="font-[weight:inherit] space-y-1 rounded-lg border border-stroke-danger-soft bg-destructive/5 p-3 text-label">
           <div className="flex items-center gap-1 font-medium text-destructive">
             <TriangleAlert className="h-3.5 w-3.5" />
             {t('insuranceIssuesTitle')}

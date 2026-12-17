@@ -856,7 +856,7 @@ function FieldInput({
   onChange: (value: unknown) => void
 }) {
   const base =
-    'w-full rounded-[var(--gen-radius)] border border-stroke-default bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-stroke-selected focus:ring-2 focus:ring-stroke-selected/15'
+    'w-full rounded-[var(--gen-radius)] border border-stroke-default bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-stroke-selected focus:ring-2 focus:ring-stroke-selected-soft'
   if (field.type === 'long_text' || field.type === 'json') {
     return (
       <Textarea

@@ -91,7 +91,7 @@ export default function EduSchedulePage() {
             <Card
               key={day}
               className={cn(
-                idx === todayIdx && 'border-stroke-selected ring-1 ring-stroke-selected/20',
+                idx === todayIdx && 'border-stroke-selected ring-1 ring-stroke-selected-soft',
               )}
             >
               <CardHeader className="p-3 pb-2">

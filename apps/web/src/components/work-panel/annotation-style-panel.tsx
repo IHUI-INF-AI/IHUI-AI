@@ -179,7 +179,7 @@ export function AnnotationStylePanel({
                 onChange={(e) => setStyles((prev) => ({ ...prev, [field]: e.target.value }))}
                 disabled={typeof styles[field] !== 'string'}
                 data-testid={`style-${field}`}
-                className="h-6 rounded-md border border-stroke-field bg-background px-1.5 text-size-caption text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:opacity-40"
+                className="h-6 rounded-md border border-stroke-default bg-background px-1.5 text-size-caption text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:opacity-40"
               />
             </label>
           )

@@ -29,15 +29,15 @@ const variantMap: Record<
   info: { icon: Info, class: 'border-stroke-selected bg-primary/5 text-primary' },
   success: {
     icon: CheckCircle,
-    class: 'border-stroke-success/30 bg-emerald-500/5 text-emerald-600 dark:text-emerald-500',
+    class: 'border-stroke-success-soft bg-emerald-500/5 text-emerald-600 dark:text-emerald-500',
   },
   warning: {
     icon: AlertTriangle,
-    class: 'border-stroke-warning/30 bg-amber-500/5 text-amber-600 dark:text-amber-500',
+    class: 'border-stroke-warning-soft bg-amber-500/5 text-amber-600 dark:text-amber-500',
   },
   danger: {
     icon: XCircle,
-    class: 'border-stroke-danger/30 bg-red-500/5 text-red-600 dark:text-red-500',
+    class: 'border-stroke-danger-soft bg-red-500/5 text-red-600 dark:text-red-500',
   },
 }
 

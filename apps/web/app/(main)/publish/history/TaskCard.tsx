@@ -482,7 +482,7 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
               </div>
             )}
             {task.status === 'draft' && editing && (
-              <div className="space-y-2 rounded-md border border-stroke-field bg-background p-3">
+              <div className="space-y-2 rounded-md bg-muted/20 p-3">
                 <label
                   className="block text-label text-muted-foreground"
                   htmlFor={`draft-title-${task.id}`}
@@ -510,7 +510,7 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
                       disabled={saving}
                       rows={5}
                       onChange={(e) => setEditText(e.target.value)}
-                      className="thin-scroll flex w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-body shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+                      className="thin-scroll flex w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 text-body shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
                     />
                   </>
                 ) : (
@@ -546,7 +546,7 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
               </pre>
             )}
             {canReschedule && rescheduling && (
-              <div className="space-y-2 rounded-md border border-stroke-field bg-background p-3">
+              <div className="space-y-2 rounded-md bg-muted/20 p-3">
                 <label
                   className="flex flex-wrap items-center gap-2"
                   htmlFor={`reschedule-${task.id}`}
@@ -564,7 +564,7 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
                       setRescheduleAt(e.target.value)
                       setRescheduleError(null)
                     }}
-                    className="rounded-md border border-stroke-field bg-transparent px-2 py-1 text-body"
+                    className="rounded-md border border-stroke-default bg-transparent px-2 py-1 text-body"
                   />
                 </label>
                 {rescheduleError && (
@@ -596,7 +596,7 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
               </div>
             )}
             {canConfirm && !editing && (
-              <div className="space-y-2 rounded-md border border-stroke-field bg-background p-2">
+              <div className="space-y-2 rounded-md bg-muted/20 p-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-muted-foreground">{t('history.confirmWhen')}</span>
                   <SelectableChip
@@ -632,7 +632,7 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
                           setConfirmAt(e.target.value)
                           setConfirmError(null)
                         }}
-                        className="rounded-md border border-stroke-field bg-transparent px-2 py-1 text-body"
+                        className="rounded-md border border-stroke-default bg-transparent px-2 py-1 text-body"
                       />
                     </label>
                   )}

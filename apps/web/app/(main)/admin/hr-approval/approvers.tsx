@@ -21,7 +21,7 @@ import { X } from 'lucide-react'
 import { apiOrThrow as api } from '@/lib/api'
 
 export const appField =
-  'rounded-md border border-stroke-field bg-background px-2 py-1 text-sm focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus'
+  'rounded-md border border-stroke-default bg-background px-2 py-1 text-sm focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus'
 
 interface PoolUser {
   id: string

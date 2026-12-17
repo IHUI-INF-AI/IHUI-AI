@@ -271,7 +271,7 @@ function CliImportSection() {
             </p>
 
             {preview.globalWarnings.length > 0 && (
-              <div className="space-y-1 rounded-md border border-stroke-warning/30 bg-amber-500/5 p-2 text-label text-amber-700 dark:text-amber-400">
+              <div className="space-y-1 rounded-md border border-stroke-warning-soft bg-amber-500/5 p-2 text-label text-amber-700 dark:text-amber-400">
                 {preview.globalWarnings.map((w, i) => (
                   <p key={i} className="flex items-start gap-1">
                     <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />

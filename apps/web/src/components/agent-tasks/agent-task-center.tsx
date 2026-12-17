@@ -482,7 +482,7 @@ export function AgentTaskCenter({ variant = 'page', onToggleTechnical }: AgentTa
               </div>
 
               {loadError ? (
-                <div className="flex items-start gap-2 rounded-xl border border-stroke-danger/20 bg-destructive/10 p-3 text-label text-destructive">
+                <div className="flex items-start gap-2 rounded-xl border border-stroke-danger-soft bg-destructive/10 p-3 text-label text-destructive">
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                   <div className="min-w-0 flex-1">
                     <p className="font-medium">{t('loadFailed')}</p>
@@ -601,7 +601,7 @@ export function AgentTaskCenter({ variant = 'page', onToggleTechnical }: AgentTa
                 placeholder={ta('goalPlaceholder')}
                 maxLength={20_000}
                 rows={4}
-                className="w-full resize-none rounded-md border border-stroke-field bg-background px-3 py-2 text-body outline-none transition-colors placeholder:text-muted-foreground focus:border-stroke-focus"
+                className="w-full resize-none rounded-md border border-stroke-default bg-background px-3 py-2 text-body outline-none transition-colors placeholder:text-muted-foreground focus:border-stroke-focus"
                 data-testid="agent-task-goal"
               />
               <p className="text-right text-badge text-muted-foreground">{goal.length} / 20000</p>
@@ -629,7 +629,7 @@ export function AgentTaskCenter({ variant = 'page', onToggleTechnical }: AgentTa
               <WorkspaceCard compact />
             </div>
 
-            <div className="flex items-start gap-2 rounded-md border border-stroke-warning/20 bg-amber-500/10 p-2.5 text-caption leading-relaxed text-amber-800 dark:text-amber-200">
+            <div className="flex items-start gap-2 rounded-md border border-stroke-warning-soft bg-amber-500/10 p-2.5 text-caption leading-relaxed text-amber-800 dark:text-amber-200">
               <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <p className="min-w-0 flex-1">{t('permissionNote')}</p>
             </div>

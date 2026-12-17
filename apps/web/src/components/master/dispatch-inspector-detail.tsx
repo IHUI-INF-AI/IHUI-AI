@@ -136,7 +136,7 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
             正在读取…
           </p>
         ) : error ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-stroke-danger/25 bg-master-red-soft px-3 py-2 text-size-caption text-master-red">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-stroke-danger-soft bg-master-red-soft px-3 py-2 text-size-caption text-master-red">
             <span>{error}</span>
             <button
               type="button"
@@ -161,7 +161,7 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
           资源配额
         </h3>
         {quotaError ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-stroke-danger/25 bg-master-red-soft px-3 py-2 text-size-caption text-master-red">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-stroke-danger-soft bg-master-red-soft px-3 py-2 text-size-caption text-master-red">
             <span>{quotaError}</span>
             <button
               type="button"
@@ -208,7 +208,7 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
           智能体消息
         </h3>
         {msgsError ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-stroke-danger/25 bg-master-red-soft px-3 py-2 text-size-caption text-master-red">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-stroke-danger-soft bg-master-red-soft px-3 py-2 text-size-caption text-master-red">
             <span>{msgsError}</span>
             <button
               type="button"

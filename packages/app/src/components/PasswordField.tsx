@@ -114,8 +114,8 @@ export function PasswordField({
           testID={toggleTestID}
         >
           {visible
-            ? (visibleIcon ?? <EyeOff size={ICON_SIZES.md} color={tk.text.medium} />)
-            : (hiddenIcon ?? <Eye size={ICON_SIZES.md} color={tk.text.medium} />)}
+            ? (visibleIcon ?? <EyeOff size={ICON_SIZES.sm} color={tk.text.medium} />)
+            : (hiddenIcon ?? <Eye size={ICON_SIZES.sm} color={tk.text.medium} />)}
         </Button>
       </View>
     </View>

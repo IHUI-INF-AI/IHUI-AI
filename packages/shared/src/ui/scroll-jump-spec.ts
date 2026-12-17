@@ -119,7 +119,7 @@ export const SCROLL_JUMP_PRESSED_OPACITY = 0.6
  * 所以共享层只能收「角色」,收不了具体值。角色名单源在此,端内按角色取自己那一份。
  *  - surface = web `bg-background`(页面底,不是卡片底)
  *  - ink     = web `text-foreground`
- *  - hairline= web `border-stroke-field`(中性描边;按 §4 描边不得取墨档)
+ *  - hairline= web `border-stroke-default`(中性描边;按 §4 描边不得取墨档)
  */
 export type ScrollJumpColorRole = 'surface' | 'ink' | 'hairline'
 

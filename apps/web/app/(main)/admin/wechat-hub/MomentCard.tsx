@@ -131,7 +131,7 @@ export default function MomentCard({
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 rows={4}
-                className="font-[weight:inherit] w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-body outline-none focus:border-stroke-focus"
+                className="font-[weight:inherit] w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 text-body outline-none focus:border-stroke-focus"
                 placeholder="这条会发到账号朋友圈。"
               />
               <p className="font-[weight:inherit] text-label text-muted-foreground">
@@ -149,7 +149,7 @@ export default function MomentCard({
             </div>
           </>
         )}
-        <div className="space-y-2 rounded-md border border-stroke-field p-3">
+        <div className="space-y-2 rounded-md bg-muted/30 p-3">
           <div className="flex items-center justify-between gap-2">
             <div>
               <p className="text-body font-medium">遍历朋友圈</p>

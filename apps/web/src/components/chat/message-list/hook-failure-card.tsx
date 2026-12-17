@@ -55,10 +55,10 @@ import {
 /** 语义色档 → 容器样式(判定层只给语义,端内只做这一处样式映射) */
 const TONE_BORDER: Record<HookTone, string> = {
   neutral: 'border-stroke-default bg-muted/30',
-  info: 'border-stroke-info/30 bg-sky-500/5',
-  warning: 'border-stroke-warning/40 bg-amber-500/10',
-  success: 'border-stroke-success/30 bg-emerald-500/5',
-  danger: 'border-stroke-danger/40 bg-destructive/5',
+  info: 'border-stroke-info-soft bg-sky-500/5',
+  warning: 'border-stroke-warning-soft bg-amber-500/10',
+  success: 'border-stroke-success-soft bg-emerald-500/5',
+  danger: 'border-stroke-danger-soft bg-destructive/5',
 }
 
 const TONE_TEXT: Record<HookTone, string> = {

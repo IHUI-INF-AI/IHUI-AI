@@ -127,7 +127,7 @@ export function ConversationOrgDialog({
                     onClick={() => setFolderInput(f)}
                     className={cn(
                       'h-auto',
-                      'inline-flex max-w-full items-center rounded-md border border-stroke-field px-1.5 py-0.5 text-size-caption transition-colors',
+                      'inline-flex max-w-full items-center rounded-md border border-stroke-default px-1.5 py-0.5 text-size-caption transition-colors',
                       'hover:bg-muted',
                     )}
                   >

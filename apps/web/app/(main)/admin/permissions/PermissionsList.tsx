@@ -30,7 +30,7 @@ export function PermissionsList({ grouped, isLoading, isError, copiedId, onCopy 
 
   if (isError) {
     return (
-      <div className="rounded-lg border border-stroke-danger/30 bg-destructive/5 p-3 text-body text-destructive">
+      <div className="rounded-lg border border-stroke-danger-soft bg-destructive/5 p-3 text-body text-destructive">
         {t('noData')}
       </div>
     )

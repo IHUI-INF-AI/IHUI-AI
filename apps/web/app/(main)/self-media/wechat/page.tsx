@@ -286,7 +286,7 @@ export default function WechatPage() {
                 placeholder={
                   t('mdPathPlaceholder') + ' (可上传 md 或在线编辑;留空则用 LLM 自动生成)'
                 }
-                className="thin-scroll min-h-[180px] w-full rounded-md border border-stroke-field bg-background px-3 py-2 font-mono text-label leading-relaxed"
+                className="thin-scroll min-h-[180px] w-full rounded-md border border-stroke-default bg-background px-3 py-2 font-mono text-label leading-relaxed"
               />
               {mdPath && (
                 <p className="text-label text-muted-foreground">

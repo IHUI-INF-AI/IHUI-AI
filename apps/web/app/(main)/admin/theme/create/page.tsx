@@ -67,7 +67,7 @@ function ColorField({
           type="color"
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="h-8 w-10 cursor-pointer rounded-md border border-stroke-field bg-transparent"
+          className="h-8 w-10 cursor-pointer rounded-md border border-stroke-default bg-transparent"
         />
         <Input
           value={value}
@@ -168,7 +168,7 @@ export default function CreateThemePage() {
               <NativeSelect
                 value={form.font}
                 onChange={(e) => set('font', e.target.value)}
-                className="h-9 w-full rounded-md border border-stroke-field bg-transparent px-3 text-body"
+                className="h-9 w-full rounded-md border border-stroke-default bg-transparent px-3 text-body"
               >
                 {FONTS.map((f) => (
                   <option key={f} value={f}>

@@ -146,7 +146,7 @@ export default function ExportPage() {
               <NativeSelect
                 value={themeId}
                 onChange={(e) => setThemeId(e.target.value)}
-                className="h-9 w-full rounded-md border border-stroke-field bg-transparent px-3 text-body"
+                className="h-9 w-full rounded-md border border-stroke-default bg-transparent px-3 text-body"
               >
                 {themes.map((t) => (
                   <option key={t.id} value={t.id}>

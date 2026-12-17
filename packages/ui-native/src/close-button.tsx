@@ -33,14 +33,6 @@ export interface CloseButtonProps extends Omit<
   accessibilityLabel: string
 }
 
-const CLOSE_ICON_PX: Record<CloseButtonSize, number> = {
-  '3xs': ICON_SIZES.sm,
-  '2xs': ICON_SIZES.md,
-  sm: ICON_SIZES.md,
-  lg: ICON_SIZES.md,
-  xl: ICON_SIZES.xl,
-}
-
 const CLOSE_BUTTON_SIZE_CLASS: Record<CloseButtonSize, NonNullable<ButtonProps['size']>> = {
   '3xs': 'icon-3xs',
   '2xs': 'icon-2xs',
@@ -71,7 +63,11 @@ export function CloseButton({
       size={CLOSE_BUTTON_SIZE_CLASS[size]}
       accessibilityLabel={accessibilityLabel}
     >
-      <X size={CLOSE_ICON_PX[size]} color={color} strokeWidth={2} />
+      <X
+        size={size === '3xs' ? ICON_SIZES.sm : size === 'xl' ? ICON_SIZES.xl : ICON_SIZES.md}
+        color={color}
+        strokeWidth={2}
+      />
     </Button>
   )
 }

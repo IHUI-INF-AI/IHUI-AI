@@ -133,7 +133,7 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
           {selected ? (
             <DispatchDetail dispatch={selected} />
           ) : listError ? (
-            <div className="rounded-md border border-stroke-danger/25 bg-master-red-soft px-4 py-2.5 text-size-label text-master-red">
+            <div className="rounded-md border border-stroke-danger-soft bg-master-red-soft px-4 py-2.5 text-size-label text-master-red">
               {listError}
               <button
                 type="button"

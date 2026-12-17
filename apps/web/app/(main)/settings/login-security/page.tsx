@@ -609,7 +609,7 @@ export default function LoginSecurityPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <Badge
                   variant="outline"
-                  className="gap-1 border-stroke-success/40 text-emerald-600 dark:text-emerald-400"
+                  className="gap-1 border-stroke-success-soft text-emerald-600 dark:text-emerald-400"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   {s('mfaEnabled')}
@@ -936,7 +936,7 @@ export default function LoginSecurityPage() {
                     <TapTarget
                       type="button"
                       onClick={() => copyRecoveryCode(code)}
-                      className="cursor-pointer rounded-md border border-stroke-field bg-muted/30 px-3 py-1.5 text-left font-mono text-label hover:bg-muted/60"
+                      className="cursor-pointer rounded-md border border-stroke-default bg-muted/30 px-3 py-1.5 text-left font-mono text-label hover:bg-muted/60"
                     >
                       {code}
                     </TapTarget>

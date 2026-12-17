@@ -28,14 +28,14 @@ import { cn } from '@/lib/utils'
 const LEVEL_CARD: Record<FreeTokenCardLevel, string> = {
   paper: 'border-stroke-default bg-background',
   // 豁免类别: 彩色卡面效果光(等级皮肤,非层级投影)
-  lit: 'border-stroke-brand-ai/35 bg-violet-500/5 shadow-[0_0_18px_-10px_rgba(139,92,246,0.7)]',
+  lit: 'border-stroke-brand-ai-soft bg-violet-500/5 shadow-[0_0_18px_-10px_rgba(139,92,246,0.7)]',
   // 豁免类别: 彩色卡面效果光(等级皮肤,非层级投影)
-  blue: 'border-stroke-info/45 bg-sky-500/5 shadow-[0_0_20px_-10px_rgba(56,189,248,0.8)]',
+  blue: 'border-stroke-info-soft bg-sky-500/5 shadow-[0_0_20px_-10px_rgba(56,189,248,0.8)]',
   // 豁免类别: 彩色卡面效果光(等级皮肤,非层级投影)
-  gold: 'border-stroke-warning/55 bg-amber-500/5 shadow-[0_0_22px_-10px_rgba(245,158,11,0.85)]',
+  gold: 'border-stroke-warning-soft bg-amber-500/5 shadow-[0_0_22px_-10px_rgba(245,158,11,0.85)]',
   // 豁免类别: 彩虹卡面效果光(等级皮肤,非层级投影)
   rainbow:
-    'border-stroke-brand-ai/60 bg-gradient-to-br from-violet-500/10 via-fuchsia-500/5 to-amber-400/10 shadow-[0_0_0_1px_rgba(217,70,239,0.35),0_0_28px_-8px_rgba(217,70,239,0.75)]',
+    'border-stroke-brand-ai-soft bg-gradient-to-br from-violet-500/10 via-fuchsia-500/5 to-amber-400/10 shadow-[0_0_0_1px_rgba(217,70,239,0.35),0_0_28px_-8px_rgba(217,70,239,0.75)]',
 }
 
 /** 等级 → 徽标文字色。 */
@@ -191,7 +191,7 @@ export function FreeTokenCards() {
                 </div>
               )}
               {card.ended && (
-                <div className="pointer-events-none absolute -right-6 top-2 rotate-12 border border-stroke-danger/50 bg-rose-500/10 px-2 py-0.5 text-size-badge text-rose-300">
+                <div className="pointer-events-none absolute -right-6 top-2 rotate-12 border border-stroke-danger-soft bg-rose-500/10 px-2 py-0.5 text-size-badge text-rose-300">
                   <Stamp className="mr-0.5 inline h-2.5 w-2.5" />
                   {t('cardsEndedStamp')}
                 </div>

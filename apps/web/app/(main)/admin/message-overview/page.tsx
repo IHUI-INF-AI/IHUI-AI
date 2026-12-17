@@ -137,7 +137,7 @@ export default function MessageOverviewPage() {
       </div>
 
       {notifError || annError || letterError ? (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-stroke-warning/30 bg-amber-500/10 px-3 py-2 text-body text-amber-700">
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-stroke-warning-soft bg-amber-500/10 px-3 py-2 text-body text-amber-700">
           <span>{tc('loadFailed')}</span>
           <Button
             variant="outline"

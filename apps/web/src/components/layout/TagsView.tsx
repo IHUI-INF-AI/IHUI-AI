@@ -749,8 +749,8 @@ export function TagsView() {
                   className={cn(
                     // 2026-07-30 第七轮"做减法 v3 根治":
                     // - 改用共享 TOPBAR_BTN_BASE(layout / 圆角 / transition / focus 行为)
-                    // - 真去掉所有 border(第六轮 v2 没做干净,残留 border-stroke-selected/30 /
-                    //   border-stroke-subtle / border-dashed border-stroke-selected/50 / 主类 border)
+                    // - 真去掉所有 border(第六轮 v2 没做干净,残留 border-stroke-selected-soft /
+                    //   border-stroke-subtle / border-dashed border-stroke-selected-soft / 主类 border)
                     // - active 态:2026-08-01 用户反馈"bg-primary/20 跟底色一样看不出容器"
                     //   → 改用 bg-accent text-accent-foreground(与 sidebar/GlobalTopBar 全局选中态一致,
                     //     对比度足够,浅深模式都清晰可辨)+ font-medium

@@ -123,12 +123,12 @@ export default function LearnTopicDetailPage() {
                   aria-label={source === 'premium' ? t('premiumTopic') : t('courseTopic')}
                 >
                   {source === 'premium' ? (
-                    <span className="inline-flex items-center gap-1 rounded-md border-stroke-warning/40 bg-amber-500/15 text-amber-700 dark:text-amber-300">
+                    <span className="inline-flex items-center gap-1 rounded-md border-stroke-warning-soft bg-amber-500/15 text-amber-700 dark:text-amber-300">
                       <Sparkles className="h-3 w-3" />
                       {t('premiumTopic')}
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 rounded-md border-stroke-info/40 bg-sky-500/15 text-sky-700 dark:text-sky-300">
+                    <span className="inline-flex items-center gap-1 rounded-md border-stroke-info-soft bg-sky-500/15 text-sky-700 dark:text-sky-300">
                       <Info className="h-3 w-3" />
                       {t('courseTopic')}
                     </span>

@@ -376,7 +376,7 @@ export function ModelsPricingContent(): React.JSX.Element {
             )}
           </div>
         ) : error ? (
-          <div className="flex flex-col items-center gap-3 rounded-md border border-stroke-danger/50 bg-destructive/10 p-3 text-body text-destructive">
+          <div className="flex flex-col items-center gap-3 rounded-md border border-stroke-danger-soft bg-destructive/10 p-3 text-body text-destructive">
             <span>
               {(error as Error).message === 'MODELS_PRICING_LOAD_FAILED'
                 ? t('loadError')

@@ -75,7 +75,7 @@ export default function MemberBenefitsPage() {
                 key={b.id}
                 className={cn(
                   'transition-colors',
-                  b.current && 'border-stroke-warning/40 bg-amber-50/40 dark:bg-amber-950/10',
+                  b.current && 'border-stroke-warning-soft bg-amber-50/40 dark:bg-amber-950/10',
                 )}
               >
                 <CardContent className="min-[640px]:p-3 space-y-3 p-3">

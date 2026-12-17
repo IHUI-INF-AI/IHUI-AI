@@ -56,7 +56,7 @@ export interface TodoSummary {
 }
 
 const inputCls =
-  'rounded-md border border-stroke-field bg-background px-2 py-1 text-sm focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus'
+  'rounded-md border border-stroke-default bg-background px-2 py-1 text-sm focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus'
 
 /** 严重度图标与配色 */
 function SeverityIcon({ severity }: { severity: string }) {

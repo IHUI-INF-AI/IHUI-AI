@@ -665,7 +665,7 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
               )}
               {evidence!.conflict && (
                 <div
-                  className="rounded-md border border-stroke-danger/30 bg-destructive/5 px-1.5 py-1 text-size-badge"
+                  className="rounded-md border border-stroke-danger-soft bg-destructive/5 px-1.5 py-1 text-size-badge"
                   data-testid="timeline-evidence-conflict"
                 >
                   <div className="font-medium text-destructive">

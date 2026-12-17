@@ -160,7 +160,7 @@ export function ProductDialog({
               value={form.desc}
               onChange={(e) => setForm({ ...form, desc: e.target.value })}
               placeholder={t('products.dialog.descPlaceholder')}
-              className="min-h-[80px] w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-body"
+              className="min-h-[80px] w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 text-body"
             />
           </div>
           <div className="space-y-2">

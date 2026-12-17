@@ -432,7 +432,7 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/distribution/company', spec: { ns: 'distributionCompany', key: 'dayEarnings' } },
   { href: '/distribution/orders', spec: { ns: 'distribution', key: 'commissionOrders' } },
   { href: '/distribution/referrer', spec: { ns: 'referrer', key: 'bindSuccess' } },
-  { href: '/download/[platform]', spec: { ns: 'download', key: 'id' } },
+  { href: '/download/[platform]', spec: { ns: 'download', key: 'title' } },
   { href: '/edu-ai/certification', spec: { ns: 'edu', key: 'ai' } },
   { href: '/enterprise/inquiry', spec: { ns: 'enterprise', key: 'inquiry' } },
   { href: '/exam/[id]', spec: { ns: 'exam', key: 'submit' } },
@@ -573,6 +573,21 @@ const ALL_PATH_LABEL_MAP: PathLabelEntry[] = [
 /** 按 href 长度降序排列,用于最长前缀匹配(长的优先) */
 const SORTED_PATH_LABELS = [...ALL_PATH_LABEL_MAP].sort((a, b) => b.href.length - a.href.length)
 
+/** 动态路由模板段 `[id]` 转成实际路径匹配:模板按最长前缀语义命中整个段。 */
+function pathEntryMatches(entryHref: string, normalized: string): boolean {
+  if (normalized === entryHref) return true
+  if (!entryHref.includes('[')) {
+    return normalized.startsWith(`${entryHref}/`)
+  }
+  const pattern = entryHref
+    .split('/')
+    .map((segment) =>
+      /^\[[^/]+\]$/.test(segment) ? '[^/]+' : segment.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+    )
+    .join('/')
+  return new RegExp(`^${pattern}(?:/|$)`).test(normalized)
+}
+
 /**
  * 解析 pathname → 标签规格。
  *
@@ -600,7 +615,7 @@ export function resolvePathLabelSpec(pathname: string): PathLabelSpec | null {
 
   // 最长前缀匹配(已按 href 长度降序)
   for (const entry of SORTED_PATH_LABELS) {
-    if (normalized.startsWith(`${entry.href}/`)) return entry.spec
+    if (pathEntryMatches(entry.href, normalized)) return entry.spec
   }
 
   return null
@@ -623,7 +638,7 @@ export function resolvePathDynamicLabel(pathname: string): string | null {
   const exact = ALL_PATH_LABEL_MAP.find((e) => e.href === normalized)
   if (exact?.dynamicLabel) return exact.dynamicLabel
   for (const entry of SORTED_PATH_LABELS) {
-    if (normalized.startsWith(`${entry.href}/`)) return entry.dynamicLabel ?? null
+    if (pathEntryMatches(entry.href, normalized)) return entry.dynamicLabel ?? null
   }
   return null
 }

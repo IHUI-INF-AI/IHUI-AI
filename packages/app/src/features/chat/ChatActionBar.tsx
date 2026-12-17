@@ -170,7 +170,7 @@ export function ChatActionBar({
               hitSlop={4}
               accessibilityLabel={t('bab.modelConfig')}
             >
-              <Settings size={ICON_SIZES.sm} color={tk.text.secondary} />
+              <Settings size={ICON_SIZES.md} color={tk.text.secondary} />
             </Button>
           ) : null}
         </View>
@@ -196,7 +196,7 @@ export function ChatActionBar({
                   onPress={() => onImageRemove(index)}
                   accessibilityLabel={t('chat.imageDelete')}
                 >
-                  <CloseIcon size={ICON_SIZES.xs} color={tk.surface.onBrand} />
+                  <CloseIcon size={ICON_SIZES.sm} color={tk.surface.onBrand} />
                 </Button>
               ) : null}
             </View>
@@ -301,7 +301,7 @@ export function ChatActionBar({
               onPress={onFangda}
               accessibilityLabel={t('bab.enlarge')}
             >
-              <Maximize2 size={ICON_SIZES.md} color={tk.text.secondary} />
+              <Maximize2 size={ICON_SIZES.xl} color={tk.text.secondary} />
             </Button>
           ) : null}
           {onShowMyCreation ? (
@@ -312,7 +312,7 @@ export function ChatActionBar({
               onPress={onShowMyCreation}
               accessibilityLabel={t('common.myCreation')}
             >
-              <Sparkles size={ICON_SIZES.md} color={tk.text.secondary} />
+              <Sparkles size={ICON_SIZES.xl} color={tk.text.secondary} />
             </Button>
           ) : null}
         </View>

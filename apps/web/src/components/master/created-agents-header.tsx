@@ -216,7 +216,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
             </div>
           )}
           {ctx.error && (
-            <div className="rounded-md border border-stroke-danger/25 bg-master-red-soft px-4 py-2.5 text-size-label text-master-red">
+            <div className="rounded-md border border-stroke-danger-soft bg-master-red-soft px-4 py-2.5 text-size-label text-master-red">
               {ctx.error}
               <TapTarget
                 type="button"
@@ -235,7 +235,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
           想先单独聊聊的，卡片上有「对话」入口。 */}
       {ctx.justCreated && ctx.view !== 'deleted' && (
         <div className="shrink-0 px-7 pt-4">
-          <div className="flex flex-wrap items-center gap-2 rounded-md border border-stroke-success/30 bg-master-green-soft px-4 py-2.5 text-size-label text-master-ink">
+          <div className="flex flex-wrap items-center gap-2 rounded-md border border-stroke-success-soft bg-master-green-soft px-4 py-2.5 text-size-label text-master-ink">
             <Sparkles className="h-4 w-4 shrink-0 text-master-green" />
             <span className="min-w-0 flex-1">
               「{ctx.justCreated.displayName}」建好了，交给总管就能派第一件活。

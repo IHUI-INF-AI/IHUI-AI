@@ -201,7 +201,7 @@ export function CircleIndexScreen({
           style={styles.fab}
           pressedStyle={styles.fabPressed}
         >
-          <Plus size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
+          <Plus size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
         </Button>
       )}
     </PageShell>

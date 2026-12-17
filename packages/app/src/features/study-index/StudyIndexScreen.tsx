@@ -475,7 +475,7 @@ export function StudyIndexScreen({
 
           accessibilityLabel="发布视频"
         >
-          <Plus size={ICON_SIZES['2xl']} color={tk.brand.ctaForeground} />
+          <Plus size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
         </Button>
       ) : null}
     </View>

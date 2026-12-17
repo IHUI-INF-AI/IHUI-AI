@@ -19,7 +19,7 @@ import { fetchApi } from '@ihui/api-client'
 import { PageShell, getTokens } from '@ihui/rn-app'
 import { Button } from '@ihui/ui-native'
 import { shareContent } from '@ihui/ui-native/share'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, STROKE_WIDTH, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -169,7 +169,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     card: {
       backgroundColor: tk.surface.card,
       borderColor: tk.stroke.default,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderRadius: rnRadius.md,
       padding: rnSpacing.md,
       gap: rnSpacing.xs,

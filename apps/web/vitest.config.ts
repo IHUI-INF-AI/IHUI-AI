@@ -20,6 +20,16 @@ export default defineConfig({
     // "Expected 'from', got 'typeOf'" 并整份套件加载失败。此处与 next.config.ts 同源同值。
     alias: [
       { find: '@', replacement: path.resolve(__dirname, './src') },
+      // 本机 node_modules 的 @ihui/ui-react 指向部署工作树的旧 dist（缺新增的 InputShellProvider），
+      // 测试必须回到本仓源码，否则组件在挂载时是 undefined（2026-12-18 实测）。
+      {
+        find: /^@ihui\/ui-react$/,
+        replacement: path.resolve(__dirname, '../../packages/ui-react/src/index.ts'),
+      },
+      {
+        find: /^@ihui\/design-tokens$/,
+        replacement: path.resolve(__dirname, '../../packages/design-tokens/src/index.ts'),
+      },
       {
         find: /^@ihui\/shared\/utils$/,
         replacement: path.resolve(__dirname, '../../packages/shared/src/utils/index.ts'),

@@ -518,7 +518,7 @@ export function PDFViewer({
                       '',
                       'pointer-events-auto flex min-w-7 items-center justify-center gap-1 rounded-md px-1.5 text-size-badge font-semibold text-white shadow-elevation-md ring-2 ring-stroke-inverse transition-transform hover:scale-105 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stroke-brand-ai',
                       pin.status === 'resolved' ? 'bg-emerald-600' : 'bg-violet-600',
-                      focusedAnnotationId === pin.id && 'ring-2 ring-stroke-brand-ai/70',
+                      focusedAnnotationId === pin.id && 'ring-2 ring-stroke-brand-ai-soft',
                     )}
                   >
                     <MessageSquare className="h-3.5 w-3.5" />

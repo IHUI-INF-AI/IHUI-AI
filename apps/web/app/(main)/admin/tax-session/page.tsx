@@ -66,14 +66,14 @@ const STATE_LABEL: Record<string, string> = {
 }
 
 const STATE_CLASS: Record<string, string> = {
-  healthy: 'border-stroke-success/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  degraded: 'border-stroke-warning/40 bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  reauth_required: 'border-stroke-danger/40 bg-red-500/10 text-red-600 dark:text-red-400',
+  healthy: 'border-stroke-success-soft bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+  degraded: 'border-stroke-warning-soft bg-amber-500/10 text-amber-600 dark:text-amber-400',
+  reauth_required: 'border-stroke-danger-soft bg-red-500/10 text-red-600 dark:text-red-400',
   unknown: 'border-stroke-default bg-muted text-muted-foreground',
 }
 
 const inputCls =
-  'flex h-9 w-full rounded-md border border-stroke-field bg-background px-3 py-1 text-sm shadow-elevation-sm outline-none transition focus-visible:ring-1 focus-visible:ring-stroke-focus'
+  'flex h-9 w-full rounded-md border border-stroke-default bg-background px-3 py-1 text-sm shadow-elevation-sm outline-none transition focus-visible:ring-1 focus-visible:ring-stroke-focus'
 
 function fmt(iso: string | null): string {
   if (!iso) return '—'
@@ -296,7 +296,7 @@ export default function TaxSessionPage() {
               </div>
             </div>
 
-            <div className="h-px bg-border" />
+            <div className="h-px bg-stroke-subtle" />
 
             <div className="font-[weight:inherit] grid gap-4 text-body sm:grid-cols-3">
               <div>
@@ -323,7 +323,7 @@ export default function TaxSessionPage() {
             </div>
 
             {primary.lastError ? (
-              <div className="font-[weight:inherit] rounded-md border border-stroke-warning/30 bg-amber-500/5 p-3 text-body text-amber-700 dark:text-amber-400">
+              <div className="font-[weight:inherit] rounded-md border border-stroke-warning-soft bg-amber-500/5 p-3 text-body text-amber-700 dark:text-amber-400">
                 {primary.lastError}
               </div>
             ) : null}

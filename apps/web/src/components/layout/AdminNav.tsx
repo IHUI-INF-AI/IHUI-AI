@@ -587,7 +587,7 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
                       onChange={(event) => setFlatQuery(event.target.value)}
                       placeholder={t('common.search')}
                       aria-label={t('common.search')}
-                      className="h-8 w-full rounded-md border border-stroke-field bg-background pl-8 pr-2 text-label outline-none focus:border-stroke-focus"
+                      className="h-8 w-full rounded-md border border-stroke-default bg-background pl-8 pr-2 text-label outline-none focus:border-stroke-focus"
                     />
                   </div>
                   {visibleMoreSections.map((section) => (

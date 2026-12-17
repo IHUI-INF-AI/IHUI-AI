@@ -92,7 +92,7 @@ export function AgreementCheckbox({
             ? 'border-stroke-danger'
             : checked
               ? 'border-transparent bg-cta text-cta-foreground'
-              : 'border-stroke-field bg-background group-hover:border-stroke-strong',
+              : 'border-stroke-default bg-background group-hover:border-stroke-strong',
         )}
       >
         {checked && <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" />}

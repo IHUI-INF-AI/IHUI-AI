@@ -251,7 +251,7 @@ function HistoryChart({ data }: { data: FxHistory }) {
       <svg
         viewBox={`0 0 ${width} ${height}`}
         preserveAspectRatio="none"
-        className="h-44 w-full touch-pan-y text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus/40"
+        className="h-44 w-full touch-pan-y text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
         role="img"
         tabIndex={0}
         aria-label={`${data.base} 兑 ${data.quote} 近 ${data.days} 天参考走势；可用左右方向键查看每日参考值`}
@@ -714,7 +714,7 @@ export default function ExchangeRatesToolPage() {
       {liveQuery.isError ? (
         <div
           role="alert"
-          className="flex flex-wrap items-center gap-2 rounded-lg border border-stroke-warning/70 bg-amber-50 px-3 py-2 text-label text-amber-900"
+          className="flex flex-wrap items-center gap-2 rounded-lg border border-stroke-warning-soft bg-amber-50 px-3 py-2 text-label text-amber-900"
         >
           <Info className="h-4 w-4 shrink-0" />
           <span className="min-w-0 flex-1">参考快照暂时不可用；金额换算仍会尝试实时报价。</span>
@@ -752,7 +752,7 @@ export default function ExchangeRatesToolPage() {
                     value={from}
                     onChange={(event) => setFrom(event.target.value)}
                     aria-label="源币种"
-                    className="h-10 w-28 shrink-0 rounded-md border border-stroke-field bg-background px-2 text-body"
+                    className="h-10 w-28 shrink-0 rounded-md border border-stroke-default bg-background px-2 text-body"
                   >
                     {currencies.map((item) => (
                       <option key={item.code} value={item.code}>
@@ -780,7 +780,7 @@ export default function ExchangeRatesToolPage() {
                   value={to}
                   onChange={(event) => setTo(event.target.value)}
                   aria-label="目标币种"
-                  className="h-10 w-full rounded-md border border-stroke-field bg-background px-2 text-body"
+                  className="h-10 w-full rounded-md border border-stroke-default bg-background px-2 text-body"
                 >
                   {currencies.map((item) => (
                     <option key={item.code} value={item.code}>
@@ -893,7 +893,7 @@ export default function ExchangeRatesToolPage() {
                   aria-pressed={row.code === to}
                   className={`h-auto rounded-md p-2 text-left transition-colors ${
                     row.code === to
-                      ? 'bg-primary/10 ring-1 ring-stroke-selected/30'
+                      ? 'bg-primary/10 ring-1 ring-stroke-selected-soft'
                       : 'bg-muted/40 hover:bg-muted/60'
                   }`}
                 >

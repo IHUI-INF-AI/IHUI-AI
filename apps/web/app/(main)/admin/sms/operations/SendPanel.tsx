@@ -341,7 +341,7 @@ export function SendPanel({ status }: { status: SmsStatus }) {
   return (
     <div className="space-y-4">
       {marketingOff && (
-        <p className="rounded-md border border-stroke-warning/40 bg-amber-500/10 p-3 text-body text-amber-700 dark:text-amber-400">
+        <p className="rounded-md border border-stroke-warning-soft bg-amber-500/10 p-3 text-body text-amber-700 dark:text-amber-400">
           {t('send.marketingOffBanner')}
         </p>
       )}

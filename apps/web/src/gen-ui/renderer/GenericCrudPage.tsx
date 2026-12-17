@@ -79,7 +79,7 @@ export interface GenericCrudPageProps {
 
 function SpecFallback({ result }: { result: ValidateResult }) {
   return (
-    <div className="rounded-lg border border-stroke-danger/40 bg-destructive/10 p-4">
+    <div className="rounded-lg border border-stroke-danger-soft bg-destructive/10 p-4">
       <p className="text-body font-medium text-destructive">页面规格校验未通过，已阻止渲染</p>
       <ul className="font-[weight:inherit] mt-2 space-y-1 text-label text-destructive">
         {result.errors.slice(0, 12).map((error) => (
@@ -125,7 +125,7 @@ function renderCell(column: CompiledColumn, row: Record<string, unknown>) {
       const text =
         column.valueLabels?.[String(raw)] ?? localizeOptionLabel(String(raw), String(raw))
       return (
-        <span className="font-[weight:inherit] inline-flex items-center whitespace-nowrap rounded-md border border-stroke-field bg-muted/40 px-2 py-0.5 text-label text-foreground">
+        <span className="font-[weight:inherit] inline-flex items-center whitespace-nowrap rounded-md border border-stroke-default bg-muted/40 px-2 py-0.5 text-label text-foreground">
           {text}
         </span>
       )
@@ -370,7 +370,7 @@ export function GenericCrudPage({
     !permissions.includes(compiled.permission)
   if (denied) {
     return (
-      <div className="font-[weight:inherit] rounded-lg border border-stroke-field bg-muted/30 p-6 text-body text-muted-foreground">
+      <div className="font-[weight:inherit] rounded-lg bg-muted/30 p-6 text-body text-muted-foreground">
         当前账号没有访问此页的权限（{compiled.permission}）。
       </div>
     )
@@ -413,7 +413,7 @@ export function GenericCrudPage({
               return (
                 <div
                   key={filter.key}
-                  className="flex flex-wrap gap-1 rounded-lg border border-stroke-field bg-muted/30 p-1"
+                  className="flex flex-wrap gap-1 rounded-lg bg-muted/30 p-1"
                 >
                   <TapTarget
                     type="button"
@@ -491,7 +491,7 @@ export function GenericCrudPage({
         </div>
       )}
 
-      <div className="table-shell border-stroke-field">
+      <div className="table-shell border-stroke-default">
         <Table>
           <TableHeader className="bg-muted/50">
             <TableRow>

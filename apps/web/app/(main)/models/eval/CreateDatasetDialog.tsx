@@ -155,14 +155,14 @@ export function CreateDatasetDialog({ open, onOpenChange, onSuccess }: CreateDat
                     value={item.input}
                     onChange={(e) => updateItem(i, 'input', e.target.value)}
                     placeholder={t('eval.datasets.form.inputPlaceholder')}
-                    className="w-full resize-none rounded-md border border-stroke-field bg-transparent px-3 py-2 text-label outline-none placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+                    className="w-full resize-none rounded-md border border-stroke-default bg-transparent px-3 py-2 text-label outline-none placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
                     rows={2}
                   />
                   <Textarea
                     value={item.expectedOutput}
                     onChange={(e) => updateItem(i, 'expectedOutput', e.target.value)}
                     placeholder={t('eval.datasets.form.expectedOutputPlaceholder')}
-                    className="w-full resize-none rounded-md border border-stroke-field bg-transparent px-3 py-2 text-label outline-none placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+                    className="w-full resize-none rounded-md border border-stroke-default bg-transparent px-3 py-2 text-label outline-none placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
                     rows={2}
                   />
                 </div>

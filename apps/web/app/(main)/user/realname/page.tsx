@@ -122,7 +122,7 @@ export default function RealnamePage() {
           {t('realname.loading')}
         </div>
       ) : status === 'approved' ? (
-        <Card className="border-stroke-success/40 bg-emerald-50/40 dark:bg-emerald-950/20">
+        <Card className="border-stroke-success-soft bg-emerald-50/40 dark:bg-emerald-950/20">
           <CardContent className="min-[640px]:p-3 flex items-center gap-4 p-3">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10">
               <ShieldCheck className="h-6 w-6 text-emerald-600 dark:text-emerald-500" />
@@ -137,7 +137,7 @@ export default function RealnamePage() {
           </CardContent>
         </Card>
       ) : status === 'pending' ? (
-        <Card className="border-stroke-warning/40 bg-amber-50/40 dark:bg-amber-950/20">
+        <Card className="border-stroke-warning-soft bg-amber-50/40 dark:bg-amber-950/20">
           <CardContent className="min-[640px]:p-3 flex items-center gap-4 p-3">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-amber-500/10">
               <Clock className="h-6 w-6 text-amber-600 dark:text-amber-500" />
@@ -151,7 +151,7 @@ export default function RealnamePage() {
       ) : (
         <>
           {status === 'rejected' && (
-            <Card className="border-stroke-danger/40 bg-red-50/40 dark:bg-red-950/20">
+            <Card className="border-stroke-danger-soft bg-red-50/40 dark:bg-red-950/20">
               <CardContent className="min-[640px]:p-3 flex items-center gap-4 p-3">
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-red-500/10">
                   <XCircle className="h-6 w-6 text-red-600 dark:text-red-500" />

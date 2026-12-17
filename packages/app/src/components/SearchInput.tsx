@@ -259,7 +259,7 @@ export function SearchInput({
 
           accessibilityLabel={accessibilityLabel ?? placeholder ?? '搜索'}
         >
-          <Search size={ICON_SIZES.md} color={tokens.text.secondary} />
+          <Search size={ICON_SIZES.sm} color={tokens.text.secondary} />
         </Button>
       ) : (
         <Search size={ICON_SIZES.md} color={tokens.text.secondary} />
@@ -328,7 +328,7 @@ export function SearchInput({
           hitSlop={CLEAR_BUTTON_HIT_SLOP}
           accessibilityLabel="清除"
         >
-          <X size={ICON_SIZES.xs} color={tokens.text.secondary} />
+          <X size={ICON_SIZES.sm} color={tokens.text.secondary} />
         </Button>
       ) : null}
 
@@ -345,9 +345,9 @@ export function SearchInput({
           accessibilityLabel={isVoiceMode ? '切换键盘输入' : '切换语音输入'}
         >
           {isVoiceMode ? (
-            <Keyboard size={ICON_SIZES.xl} color={tokens.brand.DEFAULT} />
+            <Keyboard size={ICON_SIZES.md} color={tokens.brand.DEFAULT} />
           ) : (
-            <Mic size={ICON_SIZES.xl} color={tokens.text.secondary} />
+            <Mic size={ICON_SIZES.md} color={tokens.text.secondary} />
           )}
         </Button>
       ) : null}

@@ -86,7 +86,7 @@ export function NewsletterContent(): React.JSX.Element {
       </section>
 
       {status === 'success' ? (
-        <Card className="mt-10 border-stroke-success/30">
+        <Card className="mt-10 border-stroke-success-soft">
           <CardContent className="min-[640px]:p-3 flex flex-col items-center gap-4 p-3 text-center">
             <CheckCircle2 className="h-10 w-10 text-emerald-500" />
             <h2 className="text-heading font-bold text-foreground">{t('success.title')}</h2>

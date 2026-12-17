@@ -470,7 +470,7 @@ export function InputArea({
 
           accessibilityLabel={t('iaa.removeAttach')}
         >
-          <X size={ICON_SIZES.md} color={tokens.text.secondary} />
+          <X size={ICON_SIZES.sm} color={tokens.text.secondary} />
         </Button>
       </View>
     )
@@ -546,7 +546,7 @@ export function InputArea({
 
           accessibilityLabel={t('chat.clearModel')}
         >
-          <X size={ICON_SIZES.md} color={tokens.text.secondary} />
+          <X size={ICON_SIZES.sm} color={tokens.text.secondary} />
         </Button>
       ) : null}
     </View>
@@ -977,7 +977,7 @@ export function InputArea({
                 hitSlop={8}
                 accessibilityLabel={t('iaa.zoomOut')}
               >
-                <Minimize size={ICON_SIZES.md} color={tokens.text.secondary} />
+                <Minimize size={ICON_SIZES.sm} color={tokens.text.secondary} />
               </Button>
             </View>
 
@@ -1150,7 +1150,7 @@ const styles = StyleSheet.create({
     // 2026-10-15 用户定档:原 control(4) 实拍「圆角生硬」→ 收 panel(xl=12),
     // 与 web 输入壳 rounded-xl(message-input.tsx 'ai-input-shell')同档
     borderRadius: MASTER_COMPOSER_SPEC.shell.radius,
-    borderWidth: MASTER_COMPOSER_SPEC.shell.borderWidth,
+    borderWidth: STROKE_WIDTH.base,
     // 2026-11-23 用户定档:与 web .ai-input-shell 同档 —— 常态 1px field 灰描边,
     // 聚焦只加双层紫辉光,不再换墨档/黑描边。1px 宽度恒占位,零布局跳动。
     borderColor: tokens.stroke.default,
@@ -1341,7 +1341,7 @@ const styles = StyleSheet.create({
     height: MASTER_COMPOSER_SPEC.handle.height,
     marginTop: -(MASTER_COMPOSER_SPEC.handle.height / 2),
     borderRadius: MASTER_COMPOSER_SPEC.handle.radius,
-    borderWidth: MASTER_COMPOSER_SPEC.handle.borderWidth,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.default,
     backgroundColor: tokens.surface.card,
   },

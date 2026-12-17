@@ -159,7 +159,7 @@ export default function ColorsPage() {
                             colors: f.colors.map((c, idx) => (idx === i ? e.target.value : c)),
                           }))
                         }
-                        className="h-8 w-10 cursor-pointer rounded-md border border-stroke-field bg-transparent"
+                        className="h-8 w-10 cursor-pointer rounded-md border border-stroke-default bg-transparent"
                       />
                       <Button
                         aria-label="删除"

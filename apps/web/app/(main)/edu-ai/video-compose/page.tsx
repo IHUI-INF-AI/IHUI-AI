@@ -68,9 +68,9 @@ const STATUS_BADGE: Record<ComposeStepStatus, string> = {
 
 const STATUS_NODE: Record<ComposeStepStatus, string> = {
   pending: 'border-stroke-default bg-muted text-muted-foreground',
-  running: 'border-stroke-info/30 bg-sky-500/10 text-sky-600',
-  succeeded: 'border-stroke-success/30 bg-emerald-500/10 text-emerald-600',
-  failed: 'border-stroke-danger/30 bg-rose-500/10 text-rose-600',
+  running: 'border-stroke-info-soft bg-sky-500/10 text-sky-600',
+  succeeded: 'border-stroke-success-soft bg-emerald-500/10 text-emerald-600',
+  failed: 'border-stroke-danger-soft bg-rose-500/10 text-rose-600',
 }
 
 // pending 保留 Clock(等待);running/succeeded/failed 是 1:1 通用语义走真相源。
@@ -318,7 +318,7 @@ export default function EduAiVideoComposePage() {
               placeholder={t('promptPlaceholder')}
               maxLength={300}
               rows={4}
-              className="flex w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:cursor-not-allowed disabled:opacity-50"
             />
             <p className="text-right text-label text-muted-foreground">{prompt.length}/300</p>
           </div>

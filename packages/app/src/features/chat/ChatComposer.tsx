@@ -275,7 +275,7 @@ export function ChatComposer({
                     onPress={() => onRemoveFile(f.id)}
                     accessibilityLabel={t('chat.imageDelete')}
                   >
-                    <CloseIcon size={ICON_SIZES.xs} color={tk.surface.onBrand} />
+                    <CloseIcon size={ICON_SIZES.sm} color={tk.surface.onBrand} />
                   </Button>
                 ) : null}
               </View>
@@ -344,7 +344,7 @@ export function ChatComposer({
               hitSlop={4}
               accessibilityLabel={t('bab.modelConfig')}
             >
-              <Settings size={ICON_SIZES.md} color={tk.text.secondary} />
+              <Settings size={ICON_SIZES.xl} color={tk.text.secondary} />
             </Button>
           ) : null}
         </View>
@@ -365,9 +365,9 @@ export function ChatComposer({
             accessibilityLabel={t('messageInput.voiceHint')}
           >
             {voiceMode ? (
-              <Keyboard size={ICON_SIZES.md} color={tk.text.secondary} />
+              <Keyboard size={ICON_SIZES.xl} color={tk.text.secondary} />
             ) : (
-              <Mic size={ICON_SIZES.md} color={tk.text.secondary} />
+              <Mic size={ICON_SIZES.xl} color={tk.text.secondary} />
             )}
           </Button>
         ) : null}
@@ -437,7 +437,7 @@ export function ChatComposer({
               hitSlop={4}
               accessibilityLabel={t('messageInput.addFile')}
             >
-              <Paperclip size={ICON_SIZES.md} color={tk.text.secondary} />
+              <Paperclip size={ICON_SIZES.xl} color={tk.text.secondary} />
             </Button>
           ) : null}
           {onClear && value.length > 0 && !loading ? (

@@ -58,7 +58,7 @@ export function CoursesSection() {
               onClick={() => setActivePhase(id)}
               className={cn(
                 'h-auto',
-                'flex items-center gap-2 rounded-md border border-stroke-field px-3 py-2 text-body transition-colors',
+                'flex items-center gap-2 rounded-md border border-stroke-default px-3 py-2 text-body transition-colors',
                 active
                   ? 'outline outline-1 outline-stroke-selected bg-primary/5 text-primary'
                   : 'hover:bg-accent',

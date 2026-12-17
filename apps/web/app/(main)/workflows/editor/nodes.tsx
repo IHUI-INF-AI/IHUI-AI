@@ -14,31 +14,31 @@ const COLOR_MAP: Record<
   { border: string; bg: string; icon: string; badge: string }
 > = {
   blue: {
-    border: 'border-stroke-info/40',
+    border: 'border-stroke-info-soft',
     bg: 'bg-blue-500/5',
     icon: 'text-blue-500',
     badge: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
   },
   amber: {
-    border: 'border-stroke-warning/40',
+    border: 'border-stroke-warning-soft',
     bg: 'bg-amber-500/5',
     icon: 'text-amber-500',
     badge: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
   },
   emerald: {
-    border: 'border-stroke-success/40',
+    border: 'border-stroke-success-soft',
     bg: 'bg-emerald-500/5',
     icon: 'text-emerald-500',
     badge: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
   },
   violet: {
-    border: 'border-stroke-brand-ai/40',
+    border: 'border-stroke-brand-ai-soft',
     bg: 'bg-violet-500/5',
     icon: 'text-violet-500',
     badge: 'bg-violet-500/10 text-violet-600 dark:text-violet-400',
   },
   red: {
-    border: 'border-stroke-danger/40',
+    border: 'border-stroke-danger-soft',
     bg: 'bg-red-500/5',
     icon: 'text-red-500',
     badge: 'bg-red-500/10 text-red-600 dark:text-red-400',
@@ -72,7 +72,7 @@ export function StepNode({ data, selected }: NodeProps<Node<StepNodeData>>) {
         'min-w-[200px] rounded-lg border-2 bg-card px-4 py-3 shadow-elevation-sm transition-shadow',
         c.border,
         c.bg,
-        selected && 'shadow-elevation-md ring-2 ring-stroke-selected/30',
+        selected && 'shadow-elevation-md ring-2 ring-stroke-selected-soft',
       )}
     >
       {/* 输入连接点(非 trigger 节点) */}

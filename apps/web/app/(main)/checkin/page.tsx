@@ -752,7 +752,7 @@ export default function CheckinPage() {
       {batchNotice && (
         <div
           role="status"
-          className="mb-4 rounded-md border border-stroke-info/40 bg-blue-500/10 p-3 text-body text-blue-600"
+          className="mb-4 rounded-md border border-stroke-info-soft bg-blue-500/10 p-3 text-body text-blue-600"
         >
           {batchNotice}
         </div>

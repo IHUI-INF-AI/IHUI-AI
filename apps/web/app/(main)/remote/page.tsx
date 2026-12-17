@@ -2402,7 +2402,7 @@ export default function RemotePage() {
               autoCapitalize="characters"
               autoComplete="off"
               spellCheck={false}
-              className="h-8 w-36 rounded-md border border-stroke-field bg-transparent px-2 font-mono tracking-widest"
+              className="h-8 w-36 rounded-md border border-stroke-default bg-transparent px-2 font-mono tracking-widest"
             />
             <button
               type="button"

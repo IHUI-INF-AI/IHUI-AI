@@ -143,7 +143,7 @@ export function CartScreen({
 
         accessibilityLabel={t('common.delete')}
       >
-        <Trash2 size={ICON_SIZES.lg} color={tk.danger.DEFAULT} strokeWidth={2} />
+        <Trash2 size={ICON_SIZES.md} color={tk.danger.DEFAULT} strokeWidth={2} />
       </Button>
     </View>
   )

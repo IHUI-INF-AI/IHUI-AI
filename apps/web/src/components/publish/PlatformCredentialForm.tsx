@@ -176,7 +176,7 @@ function FieldRenderer({ field, value, onChange, onPaste, onClear, disabled }: F
             disabled={disabled}
             rows={3}
             placeholder={field.placeholder}
-            className="font-[weight:inherit] flex w-full resize-y rounded-md border border-stroke-field bg-transparent px-3 py-2 pr-20 text-label font-mono shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:cursor-not-allowed disabled:opacity-50"
+            className="font-[weight:inherit] flex w-full resize-y rounded-md border border-stroke-default bg-transparent px-3 py-2 pr-20 text-label font-mono shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:cursor-not-allowed disabled:opacity-50"
           />
           <div className="absolute right-1.5 top-1.5 flex gap-1">
             <Button

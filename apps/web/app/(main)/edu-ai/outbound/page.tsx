@@ -85,13 +85,13 @@ interface CreateForm {
 
 const EMPTY_FORM: CreateForm = { name: '', script: '', phoneNumbers: '' }
 const TEXTAREA_CLASS =
-  'flex w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-sm shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'flex w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 text-sm shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
 const STATUS_BADGE: Record<CampaignStatus, string> = {
   created: 'bg-gray-500/10 text-gray-600 border-stroke-subtle',
-  running: 'bg-emerald-500/10 text-emerald-600 border-stroke-success/20',
-  paused: 'bg-amber-500/10 text-amber-600 border-stroke-warning/20',
-  stopped: 'bg-red-500/10 text-red-600 border-stroke-danger/20',
-  completed: 'bg-blue-500/10 text-blue-600 border-stroke-info/20',
+  running: 'bg-emerald-500/10 text-emerald-600 border-stroke-success-soft',
+  paused: 'bg-amber-500/10 text-amber-600 border-stroke-warning-soft',
+  stopped: 'bg-red-500/10 text-red-600 border-stroke-danger-soft',
+  completed: 'bg-blue-500/10 text-blue-600 border-stroke-info-soft',
 }
 
 export default function OutboundPage() {

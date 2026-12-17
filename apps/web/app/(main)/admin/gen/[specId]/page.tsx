@@ -58,11 +58,11 @@ export default function GeneratedSpecPage() {
         </div>
 
         {state.loading ? (
-          <div className="font-[weight:inherit] rounded-lg border border-dashed border-stroke-field px-4 py-12 text-center text-body text-muted-foreground">
+          <div className="font-[weight:inherit] rounded-lg bg-muted/20 px-4 py-12 text-center text-body text-muted-foreground">
             正在读取页面配置…
           </div>
         ) : state.spec === null ? (
-          <div className="space-y-2 rounded-lg border border-dashed border-stroke-field px-4 py-10 text-center">
+          <div className="space-y-2 rounded-lg bg-muted/20 px-4 py-10 text-center">
             <p className="font-[weight:inherit] text-body text-muted-foreground">
               这个页面还没有发布版本。
             </p>

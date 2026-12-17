@@ -174,7 +174,7 @@ export function ImportAnalysisDialog({
 
         {catalog.phase === 'error' && (
           <p
-            className="rounded-md border border-stroke-danger/40 bg-destructive/10 p-2.5 text-size-caption text-destructive"
+            className="rounded-md border border-stroke-danger-soft bg-destructive/10 p-2.5 text-size-caption text-destructive"
             data-testid="import-analysis-error"
             role="alert"
           >

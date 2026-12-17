@@ -21,8 +21,8 @@ import { getTokens, type AppThemeMode } from '../theme/tokens'
  * 对账门只能证明"两端都有聚焦",证不了"两端取同一档"。
  *
  * 三档取色与 web 逐字同形,不是近似:
- *  - 常态:1px `stroke.field` 描边 + control 圆角 + 内边距,聚焦只换描边颜色、几何不变
- * (web 的 `border border-stroke-field` → `focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus` 也是换色不换宽);
+ *  - 常态:1px `stroke.default` 描边 + control 圆角 + 内边距,聚焦只换描边颜色、几何不变
+ * (web 的 `border border-stroke-default` → `focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus` 也是换色不换宽);
  *    调用方自带描边/内边距时排在后面,直接覆盖这一档,不会被本组件改写。
  *  - 聚焦:`tokens.stroke.focus` 墨档(亮 #000000 / 暗 #FFFFFF,随主题反转)。
  *    这是 AGENTS §4"描边不得取墨档"的**唯一例外位**(聚焦态),守门 83 的 R8 按
@@ -48,11 +48,11 @@ export type TextFieldProps = Omit<
 }
 
 /** 常态描边占位:宽度恒定,颜色由主题按 stroke 角色给,聚焦只换颜色 ⇒ 零布局跳动。
- *  静息色 = `stroke.field`(输入框专用描边角色,rgba(0,0,0,.14) / 暗 rgba(255,255,255,.16));
+ *  静息色 = `stroke.default`(输入框专用描边角色,rgba(0,0,0,.14) / 暗 rgba(255,255,255,.16));
  *  此前是 `transparent` ⇒ 全仓 209 处 TextField 在页面上没有任何可见轮廓(2026-11-26 逐页截图实测),
  *  调用方除非自己补底色,否则用户看不出哪里能输入。
  *
- *  2026-12-15 补齐:上面这句「静息色 = stroke.field」此前只是注释里的意图 —— `RESTING_BORDER`
+ *  2026-12-15 补齐:上面这句「静息色 = stroke.default」此前只是注释里的意图 —— `RESTING_BORDER`
  *  是模块级常量拿不到主题色,实现一直停在 `transparent`(真机 IP 白名单输入框就是一个看不见的框)。
  *  现在颜色改由渲染期补 `tk.stroke.default`,这里只留几何与 `transparent` 兜底。 */
 const RESTING_BORDER: TextStyle = {

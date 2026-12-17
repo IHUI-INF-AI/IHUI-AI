@@ -173,7 +173,7 @@ export default function VoiceSttScreen() {
 
                   accessibilityLabel={t('voiceStt.clear')}
                 >
-                  <X size={ICON_SIZES.lg} color={tokens.text.secondary} />
+                  <X size={ICON_SIZES.md} color={tokens.text.secondary} />
                 </Button>
               </View>
             </View>

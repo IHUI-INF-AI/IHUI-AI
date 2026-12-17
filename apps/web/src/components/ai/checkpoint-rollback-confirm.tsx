@@ -123,7 +123,7 @@ export function CheckpointRollbackConfirm({
             /* D222:预览读不出来时必须明说"这次什么都没改",并给重试出口,
                而不是把原始错误串丢给用户 */
             <div
-              className="space-y-2 rounded-md border border-stroke-danger/40 bg-destructive/5 px-3 py-2"
+              className="space-y-2 rounded-md border border-stroke-danger-soft bg-destructive/5 px-3 py-2"
               role="alert"
               data-testid="rollback-confirm-unavailable"
             >

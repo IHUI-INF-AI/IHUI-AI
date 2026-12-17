@@ -187,7 +187,7 @@ export default function AdminSaasPage() {
         {isLoading ? (
           <Skeleton variant="list" count={5} />
         ) : error ? (
-          <div className="rounded-lg border border-stroke-danger/30 bg-rose-500/10 px-4 py-3 text-body text-rose-600 dark:text-rose-500">
+          <div className="rounded-lg border border-stroke-danger-soft bg-rose-500/10 px-4 py-3 text-body text-rose-600 dark:text-rose-500">
             {error.message}
           </div>
         ) : (

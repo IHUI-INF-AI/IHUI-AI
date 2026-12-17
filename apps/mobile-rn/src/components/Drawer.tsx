@@ -1213,7 +1213,7 @@ export function Drawer(props: DrawerProps) {
               >
                 {/* 收拢键图标(2026-10-15 用户定):与 web 端侧边栏拉出态同款的
                     PanelLeftRounded(箭头朝左 = 收拢方向);墨迹 text.medium 对齐 web text-foreground/80 */}
-                <PanelLeftRounded size={ICON_SIZES.xl} color={tokens.text.medium} />
+                <PanelLeftRounded size={ICON_SIZES.md} color={tokens.text.medium} />
               </Button>
             </View>
 
@@ -1378,9 +1378,9 @@ export function Drawer(props: DrawerProps) {
                             hitSlop={8}
                           >
                             {historySearchOpen ? (
-                              <X size={ICON_SIZES.xs} color={tokens.text.secondary} />
+                              <X size={ICON_SIZES.sm} color={tokens.text.secondary} />
                             ) : (
-                              <Search size={ICON_SIZES.xs} color={tokens.text.secondary} />
+                              <Search size={ICON_SIZES.sm} color={tokens.text.secondary} />
                             )}
                           </Button>
                           <Button
@@ -1395,7 +1395,7 @@ export function Drawer(props: DrawerProps) {
                             hitSlop={8}
                           >
                             <ListChecks
-                              size={ICON_SIZES.xs}
+                              size={ICON_SIZES.sm}
                               color={batchMode ? tokens.brand.DEFAULT : tokens.text.secondary}
                             />
                           </Button>
@@ -1414,7 +1414,7 @@ export function Drawer(props: DrawerProps) {
                             hitSlop={8}
                           >
                             <ArrowUpDown
-                              size={ICON_SIZES.xs}
+                              size={ICON_SIZES.sm}
                               color={
                                 historyNewestFirst ? tokens.text.secondary : tokens.brand.DEFAULT
                               }
@@ -1706,7 +1706,7 @@ export function Drawer(props: DrawerProps) {
                           accessibilityLabel={t('drawer.customEmptyHint')}
                           hitSlop={8}
                         >
-                          <Plus size={ICON_SIZES.md} color={tokens.text.secondary} />
+                          <Plus size={ICON_SIZES.sm} color={tokens.text.secondary} />
                         </Button>
                       </View>
                       {customOpen ? (

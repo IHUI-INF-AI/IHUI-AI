@@ -221,7 +221,7 @@ export function ArticleDetailScreen() {
 
             accessibilityLabel={tStatic('chat.msg.share2')}
           >
-            <Share2 size={ICON_SIZES.lg} color={tokens.text.secondary} />
+            <Share2 size={ICON_SIZES.sm} color={tokens.text.secondary} />
           </Button>
         </View>
       ) : null}
