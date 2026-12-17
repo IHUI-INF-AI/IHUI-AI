@@ -1230,10 +1230,111 @@ async def test_master_system_prompt_includes_now_section(monkeypatch: pytest.Mon
     async def fake_memory(_uid: str | None, _query: str = "") -> str:
         return ""
 
+    async def fake_reports(_uid: str | None) -> str:
+        return ""
+
     monkeypatch.setattr(module, "_agent_catalog_section", fake_catalog)
     monkeypatch.setattr(module, "_agent_memory_section", fake_memory)
+    monkeypatch.setattr(module, "_master_reports_section", fake_reports)
 
     prompt = await module._master_system_prompt("总管", "user-1")
     assert "## 现在" in prompt
     assert "北京时间" in prompt
+
+
+@pytest.mark.asyncio
+async def test_master_reports_section_injects_latest_three_reports(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """最近值班汇报要注入总管提示词：团队研讨收口后总管下一轮能直接接续。"""
+    rows: list[dict[str, Any]] = [
+        {
+            "role": "assistant",
+            "content": "最早回报\n\n成功旧任务",
+            "metadata": {"title": "最早回报", "source": "scheduler"},
+            "timestamp": "2026-12-17T08:00:00",
+        },
+        {
+            "role": "assistant",
+            "content": "全队研讨 · 内容组\n\n全队研讨收口了（completed）。\n\n任务「写方案」：2 轮研讨、2 名成员、共写回 4 条回复。",
+            "metadata": {"title": "全队研讨 · 内容组", "source": "team_discussion"},
+            "timestamp": "2026-12-17T10:00:00",
+        },
+        {
+            "role": "report_seen",
+            "content": "2026-12-17T10:05:00",
+            "metadata": {},
+            "timestamp": "2026-12-17T10:05:00",
+        },
+        {
+            "role": "assistant",
+            "content": "定时经营提醒\n\n到点替你跑的「运营助手」收口了（failed）。\n\n任务「日报」没跑成：超时",
+            "metadata": {"title": "定时经营提醒", "source": "scheduler"},
+            "timestamp": "2026-12-17T11:00:00",
+        },
+        {
+            "role": "assistant",
+            "content": "最新成功\n\n今天的产出已完成",
+            "metadata": {"title": "最新成功", "source": "scheduler"},
+            "timestamp": "2026-12-17T12:00:00",
+        },
+    ]
+
+    async def fake_load(_user_id: str | None, scan_limit: int = 300):
+        assert scan_limit == 80
+        return rows
+
+    monkeypatch.setattr(module, "_load_report_rows", fake_load)
+    text = await module._master_reports_section("user-1")
+
+    assert "## 最近值班汇报" in text
+    assert "直接给出下一步" in text
+    # 最新 3 条按新→旧展示；最早的 1 条不占提示词预算。
+    assert "最新成功" in text
+    assert "定时经营提醒" in text
+    assert "全队研讨 · 内容组" in text
+    assert "最早回报" not in text
+    assert text.index("最新成功") < text.index("定时经营提醒") < text.index("全队研讨 · 内容组")
+    assert "[成功] 最新成功" in text
+    assert "[没跑成] 定时经营提醒：任务「日报」没跑成：超时" in text
+    assert "[成功] 全队研讨 · 内容组" in text
+
+
+@pytest.mark.asyncio
+async def test_master_reports_section_degrades_to_empty_on_errors(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """汇报读不到或没有登录主体时返回空串，不能拖垮总管对话。"""
+
+    async def failing_load(*_args: Any, **_kwargs: Any) -> list[dict[str, Any]]:
+        raise RuntimeError("redis down")
+
+    monkeypatch.setattr(module, "_load_report_rows", failing_load)
+    assert await module._master_reports_section(None) == ""
+    assert await module._master_reports_section("user-1") == ""
+
+
+@pytest.mark.asyncio
+async def test_master_system_prompt_includes_reports_section(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """值班汇报段落要真的拼进最终提示词，不能只存在于没人调用的函数里。"""
+    monkeypatch.setattr(module, "build_master_system_prompt", lambda *_a, **_k: "BASE")
+
+    async def empty_catalog(_uid: str | None) -> str:
+        return ""
+
+    async def empty_memory(_uid: str | None, _query: str = "") -> str:
+        return ""
+
+    async def fake_reports(_uid: str | None) -> str:
+        return "## 最近值班汇报\n- [成功] 全队研讨 · 内容组：写完了"
+
+    monkeypatch.setattr(module, "_agent_catalog_section", empty_catalog)
+    monkeypatch.setattr(module, "_agent_memory_section", empty_memory)
+    monkeypatch.setattr(module, "_master_reports_section", fake_reports)
+
+    prompt = await module._master_system_prompt("总管", "user-1")
+    assert "## 最近值班汇报" in prompt
+    assert "全队研讨 · 内容组" in prompt
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

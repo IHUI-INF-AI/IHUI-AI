@@ -158,18 +158,59 @@ def _now_section() -> str:
     )
 
 
+_MASTER_REPORT_CONTEXT_LIMIT = 3
+
+
+async def _master_reports_section(user_id: str | None) -> str:
+    """最近 3 条值班汇报摘要（2026-12-17 立）。
+
+    全队研讨收口后会写值班汇报；把最新几条注入提示词，总管下一轮对话就能直接
+    接续处理，不用等用户复述「刚才团队说了啥」。读不到或没有回报返回空串，
+    不能因为这条增强项拖垮主对话。
+    """
+    if not user_id:
+        return ""
+    try:
+        rows = await _load_report_rows(user_id, scan_limit=80)
+    except Exception:  # noqa: BLE001 - 汇报增强项失败只降级，不影响对话
+        logger.info("master report context unavailable; skip reports section")
+        return ""
+    items: list[dict[str, Any]] = []
+    for row in rows:
+        if str(row.get("role") or "") != "assistant":
+            continue
+        parsed = _parse_report_row(row)
+        if parsed is not None:
+            items.append(parsed[0])
+    latest = list(reversed(items))[:_MASTER_REPORT_CONTEXT_LIMIT]
+    if not latest:
+        return ""
+    lines = [
+        "## 最近值班汇报",
+        "下面是最近 3 条后台任务/协作团队收口回报摘要；如果其中有需要接着推进的事，"
+        "直接给出下一步并调用可用工具落实，不要等用户提醒：",
+    ]
+    for item in latest:
+        status = "成功" if item.get("ok") else "没跑成"
+        title = str(item.get("title") or "值班汇报")
+        summary = str(item.get("summary") or "").strip()
+        lines.append(f"- [{status}] {title}：{summary or '（无摘要）'}")
+    return "\n".join(lines)
+
+
 async def _master_system_prompt(
     display_name: str, user_id: str | None, memory_query: str = ""
 ) -> str:
-    """总管人格 + 当前时间 + 沟通偏好 + 智能体目录 + agent 长期记忆；没设过的段一个都不多。
+    """总管人格 + 当前时间 + 沟通偏好 + 智能体目录 + 值班汇报 + agent 长期记忆；没设过的段一个都不多。
 
     memory_query 是用户本轮的话 + 当前页面坐标，用于长期记忆相关召回（2026-12-16）。
     """
     persona = await get_master_persona(user_id)
     base = build_master_system_prompt(display_name, persona)
     catalog = await _agent_catalog_section(user_id)
+    reports = await _master_reports_section(user_id)
     memory = await _agent_memory_section(user_id, memory_query)
-    extra = "\n\n".join(part for part in (_now_section(), catalog, memory) if part)
+    extra = "\n\n".join(part for part in (_now_section(), catalog, reports, memory) if part)
     return f"{base}\n\n{extra}" if extra else base
 
 
