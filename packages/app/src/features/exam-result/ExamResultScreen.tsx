@@ -160,7 +160,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       marginBottom: rnSpacing.md,
     },
-    scoreCardPassed: { borderColor: tk.stroke.selected, backgroundColor: tk.stroke.success },
+    scoreCardPassed: { borderColor: tk.stroke.selected, backgroundColor: tk.success.light },
     scoreCardFailed: { borderColor: 'transparent' },
     scoreText: {
       fontSize: rnType.displayLg.size,

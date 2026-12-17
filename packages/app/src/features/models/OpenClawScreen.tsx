@@ -79,7 +79,7 @@ export function OpenClawScreen({
               style={styles.cta}
               onPress={onDeploy}
             >
-              <Rocket size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
+              <Rocket size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
               <Text style={styles.ctaText}>{t('models.openclaw.hero.deploy')}</Text>
             </Button>
             <Button
@@ -89,7 +89,7 @@ export function OpenClawScreen({
               style={styles.ghost}
               onPress={onOpenDocs}
             >
-              <Terminal size={ICON_SIZES.sm} color={tk.text.primary} />
+              <Terminal size={ICON_SIZES.md} color={tk.text.primary} />
               <Text style={styles.ghostText}>{t('models.openclaw.hero.docs')}</Text>
             </Button>
           </View>

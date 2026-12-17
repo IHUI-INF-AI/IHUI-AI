@@ -313,7 +313,7 @@ export function MasterAgentEditorSheet({
                 accessibilityLabel="确认回滚"
               >
                 {rollingBack ? (
-                  <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
+                  <Loading size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
                 ) : (
                   '确认回滚'
                 )}
@@ -335,7 +335,7 @@ export function MasterAgentEditorSheet({
                 disabled={loading || saving}
                 accessibilityLabel="保存"
               >
-                {saving ? <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} /> : '保存'}
+                {saving ? <Loading size={ICON_SIZES.md} color={tk.brand.ctaForeground} /> : '保存'}
               </Button>
             </>
           ) : (

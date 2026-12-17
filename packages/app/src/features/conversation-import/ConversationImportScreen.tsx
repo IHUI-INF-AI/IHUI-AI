@@ -341,7 +341,7 @@ export function ConversationImportScreen({
           disabled={picking || committing}
         >
           {picking ? (
-            <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
+            <Loading size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
           ) : (
             <FileUp size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
           )}
@@ -475,7 +475,7 @@ export function ConversationImportScreen({
                       style={styles.resultBtn}
                       onPress={() => setAnalysisTarget(c)}
                     >
-                      <Sparkles size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
+                      <Sparkles size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
                       <Text style={styles.resultBtnText}>
                         {t('conversationImport.analysisOpen')}
                       </Text>
@@ -633,7 +633,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing['sm-loose'],
       gap: rnSpacing['2xs'],
     },
-    sourceCardActive: { borderColor: tk.stroke.selected, backgroundColor: tk.stroke.subtle },
+    sourceCardActive: { borderColor: tk.stroke.selected, backgroundColor: tk.surface.muted },
     sourceLabel: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -665,7 +665,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: STROKE_WIDTH.base,
       borderColor: 'transparent',
     },
-    rowCardActive: { borderColor: tk.stroke.selected, backgroundColor: tk.stroke.subtle },
+    rowCardActive: { borderColor: tk.stroke.selected, backgroundColor: tk.surface.muted },
     rowTitleLine: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
     rowTitle: {
       flex: 1,

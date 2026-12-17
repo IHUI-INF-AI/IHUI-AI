@@ -15,6 +15,7 @@ import {
   rnType,
   FONT_WEIGHTS,
   rnRadiusFor,
+  GLYPH_BOX_SIZES,
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { BrandHero } from '../../components/BrandHero'
@@ -228,7 +229,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       backgroundColor: tk.surface.muted,
     },
-    coverEmoji: { fontSize: rnType.display.size },
+    coverEmoji: { fontSize: GLYPH_BOX_SIZES.md, lineHeight: GLYPH_BOX_SIZES.md },
     cardInfo: { flex: 1, marginLeft: rnSpacing.md },
     cardTitle: {
       fontSize: rnType.title.size,

@@ -357,7 +357,7 @@ export function WorkflowDetailScreen({
                 disabled={busy}
                 onPress={startEditInfo}
               >
-                <Info size={ICON_SIZES.sm} color={tk.text.medium} strokeWidth={2} />
+                <Info size={ICON_SIZES.md} color={tk.text.medium} strokeWidth={2} />
                 <Text style={styles.outlineBtnText}>{t('workflowsPage.editInfo')}</Text>
               </Button>
               <Button
@@ -378,7 +378,7 @@ export function WorkflowDetailScreen({
                 disabled={busy || !wf.isActive}
                 onPress={() => void runAction(onTrigger)}
               >
-                <Play size={ICON_SIZES.sm} color={tk.brand.ctaForeground} strokeWidth={2.4} />
+                <Play size={ICON_SIZES.md} color={tk.brand.ctaForeground} strokeWidth={2.4} />
                 <Text style={styles.primaryBtnText}>{t('workflowsPage.triggerNow')}</Text>
               </Button>
               <Button
@@ -392,7 +392,7 @@ export function WorkflowDetailScreen({
                   setActionErr(null)
                 }}
               >
-                <Trash2 size={ICON_SIZES.lg} color={tk.danger.DEFAULT} strokeWidth={2} />
+                <Trash2 size={ICON_SIZES.md} color={tk.danger.DEFAULT} strokeWidth={2} />
               </Button>
             </View>
           )}
@@ -492,7 +492,7 @@ export function WorkflowDetailScreen({
                         disabled={busy}
                         onPress={() => void runAction(() => onCancelInstance(i.id))}
                       >
-                        <Square size={ICON_SIZES.xs} color={tk.warning.amberText} strokeWidth={2} />
+                        <Square size={ICON_SIZES.sm} color={tk.warning.amberText} strokeWidth={2} />
                         <Text style={[styles.linkBtnText, { color: tk.warning.amberText }]}>
                           {t('workflowsPage.cancelAction')}
                         </Text>
@@ -523,7 +523,7 @@ export function WorkflowDetailScreen({
                   onPress={() => onPage(Math.max(1, instPage - 1))}
                 >
                   <ChevronLeft
-                    size={ICON_SIZES.sm}
+                    size={ICON_SIZES.md}
                     color={instPage <= 1 ? tk.text.secondary : tk.text.medium}
                     strokeWidth={2.4}
                   />
@@ -545,7 +545,7 @@ export function WorkflowDetailScreen({
                     {t('workflowsPage.next')}
                   </Text>
                   <ChevronRight
-                    size={ICON_SIZES.sm}
+                    size={ICON_SIZES.md}
                     color={instPage >= totalPages ? tk.text.secondary : tk.text.medium}
                     strokeWidth={2.4}
                   />
@@ -784,7 +784,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       borderColor: tk.stroke.strong,
       backgroundColor: tk.surface.inputBg,
     },
-    chipActive: { backgroundColor: tk.stroke.selected, borderColor: tk.stroke.selected },
+    chipActive: { backgroundColor: tk.brand.cta, borderColor: tk.stroke.selected },
     chipText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,

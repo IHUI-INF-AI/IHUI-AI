@@ -14440,7 +14440,6 @@
       "probeError": "테스트 실패: {message}",
       "regenerateConfirm": "\"{name}\"의 새 접속 정보를 생성하시겠습니까? 기존 정보는 즉시 무효화되며, 기존 클라이언트는 새 정보로 전환해야 합니다.",
       "zeroBalanceHint": "이 키의 잔액은 0입니다. 그대로 호출하면 '잔액 부족'이 표시됩니다. 지갑에서 충전한 후 사용하세요.",
-      "downloadSetupPackage": "원클릭 설치 패키지 다운로드(키 포함, 더블클릭으로 설치)",
       "manualSetupLink": "다른 OS 또는 수동 설정이 필요하신가요? 연결 가이드 열기 →",
       "testOk": "연결 정상. 사용 가능한 모델 {count}개",
       "testInsufficientBalance": "키는 유효하지만 잔액이 부족합니다. '충전'을 클릭한 후 사용하세요.",
@@ -16172,8 +16171,7 @@
     "sections": "섹션 목차"
   },
   "eduCoursesPage": {
-    "subtitle": "수강 신청한 모든 강의 관리",
-    "title": "내 강의"
+    "subtitle": "수강 신청한 모든 강의 관리"
   },
   "eduPoints": {
     "activeChannels": "활성 채널",
@@ -28355,7 +28353,6 @@
     "emptyScores": "성적 데이터가 없습니다",
     "emptyStats": "통계 데이터가 없습니다",
     "emptyData": "데이터가 없습니다",
-    "emptySubjects": "과목 데이터가 없습니다",
     "percentage": "백분율",
     "date": "날짜",
     "actions": "작업",
@@ -28376,17 +28373,7 @@
     "scoreWithUnit": "{score}점",
     "studentId": "학생 ID",
     "csvFileName": "성적_내보내기_{date}.csv",
-    "confirmDeleteScore": "이 성적 기록을 삭제하시겠습니까?",
-    "trendTitle": "성적 추이 분석",
-    "trendSubtitle": "학생 {studentId}의 성적 추이와 취약 부분",
-    "scoreTrend": "성적 추이",
-    "subjectScoreDistribution": "과목별 성적 분포",
-    "radarSeriesName": "성적",
-    "weaknesses": "취약 부분",
-    "weakBadge": "취약",
-    "avgScoreStat": "평균점수: {score}",
-    "scoreRateStat": "득점률: {percentage}%",
-    "examCountStat": "시험 횟수: {count}"
+    "confirmDeleteScore": "이 성적 기록을 삭제하시겠습니까?"
   },
   "eduParent": {
     "relationshipFather": "아버지",
@@ -28554,6 +28541,7 @@
     "exportFilePrefix": "시간표"
   },
   "eduHomework": {
+    "aiGradingPrompt": "담당 교사의 관점에서 이 학생의 숙제를 평가하여 완성도, 정확성, 표현의 질을 판단하세요.",
     "pageTitle": "과제 관리",
     "pageSubtitle": "학생 과제 제출, 채점 및 점수를 관리합니다",
     "selectTerm": "학기 선택",
@@ -28585,8 +28573,6 @@
     "studentLabel": "학생: ",
     "contentLabel": "내용: ",
     "submittedAtLabel": "제출 시간: ",
-    "commentPlaceholder": "선택 사항, 채점 코멘트",
-    "submitGrade": "채점 제출",
     "aiHint": "AI가 제출물을 검토해 점수와 총평을 제시합니다(수동 입력 없음). 채택하면 성적에 저장됩니다.",
     "aiGrading": "AI 채점 중...",
     "aiNoComment": "총평 없음",
@@ -29264,11 +29250,6 @@
       "empty": "문서가 없습니다"
     },
     "detail": {
-      "notFound": "문서가 존재하지 않습니다",
-      "viewCount": "{count}회 조회",
-      "toc": "목차",
-      "prev": "이전 문서",
-      "next": "다음 문서"
     },
     "search": {
       "backToKb": "지식 베이스로 돌아가기",

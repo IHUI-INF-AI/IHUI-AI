@@ -285,7 +285,9 @@ export function ChatPickers({
                       ) : null}
                     </View>
                     {onMaterialRemove ? (
-                      <Button variant="tertiary" size="mini"
+                      <Button
+                        variant="tertiary"
+                        size="mini"
                         style={styles.removeButton}
                         onPress={(event) => {
                           event.stopPropagation()
@@ -369,7 +371,7 @@ function createStyles(tokens: AppThemeTokens) {
       justifyContent: 'center',
     },
     iconGlyph: {
-      fontSize: rnType.body.size,
+      fontSize: ICON_SIZES.sm,
       lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.secondary,

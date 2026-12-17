@@ -319,7 +319,7 @@ const styles = StyleSheet.create({
     minHeight: 40,
   } as ViewStyle,
   actionIcon: {
-    fontSize: rnType.subtitle.size,
+    fontSize: ICON_SIZES.lg,
     lineHeight: rnType.subtitle.lineHeight,
     color: tokens.text.secondary,
   } as TextStyle,

@@ -162,7 +162,7 @@ export function Sheet({
               hitSlop={{ top: 8, bottom: 8, left: 40, right: 40 }}
               {...panResponder.panHandlers}
             >
-              <View className="h-1.5 w-10 rounded bg-border" />
+              <View className="h-1.5 w-10 rounded bg-stroke-default" />
             </View>
           ) : null}
           {title ? (

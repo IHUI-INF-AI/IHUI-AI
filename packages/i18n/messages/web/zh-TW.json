@@ -14410,7 +14410,6 @@
       "probeError": "測試失敗：{message}",
       "regenerateConfirm": "為「{name}」生成新的接入憑證？舊憑證會立即失效；若已有用戶端在使用，需要改用新憑證。",
       "zeroBalanceHint": "該金鑰目前餘額為 0：直接呼叫會提示「餘額不足」。請先充值，從錢包劃入額度後再使用。",
-      "downloadSetupPackage": "下載一鍵安裝包（已含金鑰，雙擊即裝）",
       "manualSetupLink": "其他系統或想手動設定？開啟接入向導 →",
       "testOk": "連接正常，平臺可用模型 {count} 個",
       "testInsufficientBalance": "金鑰有效，但餘額不足：請先點「充值」再使用",
@@ -16142,8 +16141,7 @@
     "sections": "章節目錄"
   },
   "eduCoursesPage": {
-    "subtitle": "管理已報名的全部課程",
-    "title": "我的課程"
+    "subtitle": "管理已報名的全部課程"
   },
   "eduPoints": {
     "activeChannels": "啟用渠道",
@@ -28529,7 +28527,6 @@
     "emptyScores": "暫無成績數據",
     "emptyStats": "暫無統計數據",
     "emptyData": "暫無數據",
-    "emptySubjects": "暫無科目數據",
     "percentage": "百分比",
     "date": "日期",
     "actions": "操作",
@@ -28550,17 +28547,7 @@
     "scoreWithUnit": "{score}分",
     "studentId": "學生ID",
     "csvFileName": "成績匯出_{date}.csv",
-    "confirmDeleteScore": "確定刪除該成績記錄？",
-    "trendTitle": "成績趨勢分析",
-    "trendSubtitle": "學生 {studentId} 的成績趨勢與薄弱環節",
-    "scoreTrend": "成績趨勢",
-    "subjectScoreDistribution": "科目成績分佈",
-    "radarSeriesName": "成績",
-    "weaknesses": "薄弱環節",
-    "weakBadge": "薄弱",
-    "avgScoreStat": "平均分: {score}",
-    "scoreRateStat": "得分率: {percentage}%",
-    "examCountStat": "考試次數: {count}"
+    "confirmDeleteScore": "確定刪除該成績記錄？"
   },
   "eduParent": {
     "relationshipFather": "父親",
@@ -28728,6 +28715,7 @@
     "exportFilePrefix": "課程表"
   },
   "eduHomework": {
+    "aiGradingPrompt": "請以任課老師視角評閱這份學生作業，判斷完成度、正確性與表達質量。",
     "pageTitle": "作業管理",
     "pageSubtitle": "管理學生作業提交、批改和評分",
     "selectTerm": "選擇學期",
@@ -28759,8 +28747,6 @@
     "studentLabel": "學生：",
     "contentLabel": "內容：",
     "submittedAtLabel": "提交時間：",
-    "commentPlaceholder": "可選，批改評語",
-    "submitGrade": "提交批改",
     "aiHint": "由 AI 評閱並給出分數與評語,不再手工填寫;可採納後寫回成績。",
     "aiGrading": "AI 批改中...",
     "aiNoComment": "暫未給出總評語",
@@ -29438,11 +29424,6 @@
       "empty": "暫無文章"
     },
     "detail": {
-      "notFound": "文章不存在",
-      "viewCount": "{count} 次瀏覽",
-      "toc": "目錄",
-      "prev": "上一篇",
-      "next": "下一篇"
     },
     "search": {
       "backToKb": "返回知識庫",

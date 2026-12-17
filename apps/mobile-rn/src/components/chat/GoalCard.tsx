@@ -262,7 +262,7 @@ export function GoalCard(props: GoalCardProps) {
                 setBlockerDraft('')
               }}
             >
-              <Plus size={ICON_SIZES.sm} color={tokens.brand.ctaForeground} />
+              <Plus size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
               <Text style={[s.actionText, s.primaryActionText]}>{t('goalCard.create')}</Text>
             </Button>
           </View>
@@ -413,7 +413,7 @@ export function GoalCard(props: GoalCardProps) {
 
                 <View style={s.actionRow}>
                   <Button variant="default" style={[s.action]} onPress={handleContinue}>
-                    <Zap size={ICON_SIZES.sm} color={tokens.brand.ctaForeground} />
+                    <Zap size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
                     <Text style={[s.actionText, s.primaryActionText]}>
                       {t('goalCard.continue')}
                     </Text>

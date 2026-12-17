@@ -603,7 +603,7 @@ export function PlanDetailScreen({
                 accessibilityLabel={t('planPage.addStep')}
                 onPress={onAddStep}
               >
-                <Plus size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={2.2} />
+                <Plus size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2.2} />
                 <Text style={styles.secondaryBtnText}>{t('planPage.addStep')}</Text>
               </Button>
             ) : null}

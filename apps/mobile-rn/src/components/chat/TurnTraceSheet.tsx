@@ -14,7 +14,14 @@
 import { Button, Tappable } from '@ihui/ui-native'
 import { useEffect, useMemo, useState } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
-import { ICON_SIZES, STROKE_WIDTH, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  STROKE_WIDTH,
+  FONT_WEIGHTS,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+} from '@ihui/design-tokens'
 import {
   buildTurnTraceRows,
   groupToolIterations,
@@ -119,7 +126,7 @@ export function TurnTraceSheet({
                 accessibilityRole="button"
                 accessibilityLabel={t('chat.streamInspectorOpen')}
               >
-                <Activity size={ICON_SIZES.xs} color={tokens.text.secondary} />
+                <Activity size={ICON_SIZES.sm} color={tokens.text.secondary} />
                 <Text style={styles.inspectorText}>{t('chat.streamInspectorOpen')}</Text>
               </Button>
             ) : null}

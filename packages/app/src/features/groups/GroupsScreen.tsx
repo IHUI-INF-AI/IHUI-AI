@@ -419,7 +419,7 @@ export function GroupsScreen({
                           onPress={() => void handleAddMember(group)}
                           disabled={adding || !memberId.trim()}
                         >
-                          <UserPlus size={ICON_SIZES.sm} color={tk.text.primary} />
+                          <UserPlus size={ICON_SIZES.md} color={tk.text.primary} />
                           <Text style={styles.smallButtonText}>{t('eduAi.groups.addMember')}</Text>
                         </Button>
                       </View>
@@ -439,9 +439,9 @@ export function GroupsScreen({
                     >
                       <Text style={styles.secondaryButtonText}>{t('eduAi.groups.memberList')}</Text>
                       {expanded ? (
-                        <ChevronUp size={ICON_SIZES.sm} color={tk.text.primary} />
+                        <ChevronUp size={ICON_SIZES.md} color={tk.text.primary} />
                       ) : (
-                        <ChevronDown size={ICON_SIZES.sm} color={tk.text.primary} />
+                        <ChevronDown size={ICON_SIZES.md} color={tk.text.primary} />
                       )}
                     </Button>
                     <Button
@@ -451,7 +451,7 @@ export function GroupsScreen({
                       onPress={() => startEdit(group)}
                       accessibilityLabel={t('eduAi.groups.edit')}
                     >
-                      <Pencil size={ICON_SIZES.lg} color={tk.text.primary} />
+                      <Pencil size={ICON_SIZES.md} color={tk.text.primary} />
                     </Button>
                     <Button
                       variant="outline"
@@ -465,7 +465,7 @@ export function GroupsScreen({
                       disabled={busy}
                       accessibilityLabel={t('eduAi.groups.delete')}
                     >
-                      <Trash2 size={ICON_SIZES.lg} color={tk.danger.deepText} />
+                      <Trash2 size={ICON_SIZES.md} color={tk.danger.deepText} />
                     </Button>
                   </View>
                 </View>

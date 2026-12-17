@@ -479,10 +479,10 @@ export function EduAiVideoComposeScreen({
                         onPress={() => onRegenerate(viewTask.id, stepKey)}
                       >
                         {isRegenerating ? (
-                          <Loader2 size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={2} />
+                          <Loader2 size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
                         ) : (
                           <RefreshCw
-                            size={ICON_SIZES.sm}
+                            size={ICON_SIZES.md}
                             color={tk.text.secondary}
                             strokeWidth={2}
                           />

@@ -431,10 +431,10 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.strong,
     } as ViewStyle,
     badgeReady: {
-      backgroundColor: tk.stroke.selected,
+      backgroundColor: tk.brand.cta,
       borderColor: tk.stroke.selected,
     } as ViewStyle,
-    badgeMuted: { backgroundColor: tk.stroke.subtle, borderColor: tk.stroke.strong } as ViewStyle,
+    badgeMuted: { backgroundColor: tk.surface.muted, borderColor: tk.stroke.strong } as ViewStyle,
     badgeText: { ...badgeTextStyle } as TextStyle,
     badgeReadyText: { color: tk.brand.ctaForeground } as TextStyle,
     badgeMutedText: { color: tk.text.secondary } as TextStyle,

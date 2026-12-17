@@ -12,6 +12,7 @@ import {
   rnRadiusFor,
   rnSpacingFor,
   rnSpacing,
+  DISPLAY_GLYPH_SIZES,
 } from '@ihui/design-tokens'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -412,7 +413,7 @@ export function DistributionScreen() {
       <View ref={qrRef} collapsable={false} style={shellStyles.qrNodeBox}>
         <QRCode
           value={inviteLink}
-          size={176}
+          size={DISPLAY_GLYPH_SIZES.qrCanvas}
           color={tokens.text.primary}
           backgroundColor={tokens.surface.light}
           ecl="M"

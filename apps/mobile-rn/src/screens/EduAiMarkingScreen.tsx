@@ -260,7 +260,7 @@ export function EduAiMarkingScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={t('eduMarking.camera')}
               >
-                <Camera size={ICON_SIZES.lg} color={tokens.text.primary} />
+                <Camera size={ICON_SIZES.md} color={tokens.text.primary} />
                 <Text style={styles.quickPickLabel}>{t('eduMarking.camera')}</Text>
               </Button>
               <Button
@@ -271,7 +271,7 @@ export function EduAiMarkingScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={t('eduMarking.album')}
               >
-                <Images size={ICON_SIZES.lg} color={tokens.text.primary} />
+                <Images size={ICON_SIZES.md} color={tokens.text.primary} />
                 <Text style={styles.quickPickLabel}>{t('eduMarking.album')}</Text>
               </Button>
             </View>

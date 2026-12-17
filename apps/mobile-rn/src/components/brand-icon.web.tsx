@@ -141,6 +141,7 @@ import Qoder from '@lobehub/icons/es/Qoder/components/Mono'
 // === 无 lobehub 真实矢量的 provider:lucide 语义化兜底(语义同 web 端) ===
 //   Server=云服务 / Cpu=本地算力 / Globe=网络服务 / Boxes=聚合平台 / AppWindow=Chrome / Video=视频
 import { AppWindow, Boxes, Cpu, Globe, Server, Video } from 'lucide-react-native'
+import { ICON_SIZES } from '@ihui/design-tokens'
 
 /**
  * 图标组件类型(VENDOR_COMPONENTS 的值类型)
@@ -302,7 +303,11 @@ const VENDOR_COMPONENTS = {
 } satisfies Record<VendorCode, VendorIconComponent>
 
 /** web 实现:真实厂商矢量优先,未映射落回厂商首字母 */
-export function BrandIcon({ vendor, size = 16, color }: BrandIconProps): React.ReactElement {
+export function BrandIcon({
+  vendor,
+  size = ICON_SIZES.md,
+  color,
+}: BrandIconProps): React.ReactElement {
   const VendorIcon = vendor
     ? (VENDOR_COMPONENTS as Record<string, VendorIconComponent>)[vendor.toLowerCase()]
     : undefined

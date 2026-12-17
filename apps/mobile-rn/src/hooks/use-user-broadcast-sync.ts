@@ -11,6 +11,7 @@ import { conversationMetaLedger, mcpStatusLedger } from '@ihui/shared/chat'
 import { queryNotificationStates } from '@ihui/api-client'
 
 import { WS_BASE_URL } from '../lib/config'
+import { rnDirectWsOptions } from '../lib/direct-ws'
 import {
   attachUserBroadcast,
   resetBroadcastNotices,
@@ -89,6 +90,7 @@ export function useUserBroadcastSync(opts: UseUserBroadcastSyncOptions): void {
     const sub = attachUserBroadcast({
       baseUrl: WS_BASE_URL,
       token,
+      ...rnDirectWsOptions,
       translate: (key, params) => optsRef.current.translate(key, params),
       notify: (message) => optsRef.current.notify(message),
       // 新会话:只把事件交给屏(它持列表真相),本层不插行(见 deps 注释)。

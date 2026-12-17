@@ -319,7 +319,7 @@ export function createPlanStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
-    chipActive: { backgroundColor: tk.stroke.selected, borderColor: tk.stroke.selected },
+    chipActive: { backgroundColor: tk.selection.DEFAULT, borderColor: tk.stroke.selected },
     chipText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,

@@ -16,7 +16,7 @@
  * - 浅色优雅风,主题 token 入口;圆角守门(AGENTS.md §4,无 rounded-full);无分割线(列表 gap 间距)
  * - 配色仅走 brand 黑 / success 绿 / warning 橙 / danger 红(禁用 purple/indigo)
  */
-import { useState } from 'react'
+import { useTabSelection } from '../hooks/use-tab-selection'
 import {
   FlatList,
   StyleSheet,
@@ -130,16 +130,11 @@ export function KnowledgePlanet({
   communityItems,
   onTabChange,
 }: KnowledgePlanetProps) {
-  const [selectedTab, setSelectedTab] = useState(0)
+  const [selectedTab, handleTabPress] = useTabSelection(0, onTabChange)
   const { t } = useI18n()
 
   // 资讯 Tab 用 items;社区 Tab 优先 communityItems,缺省复用 items(向后兼容单列表调用方)
   const activeItems = selectedTab === 0 ? items : (communityItems ?? items)
-
-  const handleTabPress = (idx: number) => {
-    setSelectedTab(idx)
-    onTabChange?.(idx)
-  }
 
   const renderItem = ({ item }: { item: KnowledgePlanetItem }) => {
     const author = item.author ?? DEFAULT_AUTHOR

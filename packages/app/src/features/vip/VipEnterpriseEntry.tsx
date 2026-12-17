@@ -42,7 +42,7 @@ export function VipEnterpriseEntry({ t, onPress, colorScheme = 'light' }: VipEnt
       <Text style={styles.points}>{t('vip.enterprise.points')}</Text>
       <Button variant="outline" onPress={onPress} style={styles.btn}>
         <Text style={styles.btnText}>{t('vip.enterprise.action')}</Text>
-        <ArrowRight size={ICON_SIZES.sm} color={tk.vip.goldText} />
+        <ArrowRight size={ICON_SIZES.md} color={tk.vip.goldText} />
       </Button>
     </View>
   )

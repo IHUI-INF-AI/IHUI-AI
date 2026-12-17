@@ -485,8 +485,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   iconEmoji: {
-    // 块内字形 20:与小程序 popup 的首字母 10 同属上面那个 logo 块裁决项,一并保留
-    fontSize: rnType.heading.size,
+    // 块内字形走 ICON_SIZES.xl(20),与 lucide 分支 ICON_SIZES.xl 同档
+    fontSize: ICON_SIZES.xl,
     lineHeight: rnType.heading.lineHeight,
     // 首字母颜色与 lucide 分支(item.icon 组件)同 token:主题自适应,
     // 否则暗色模式下继承默认黑字落在 muted 深底上不可读(2026-10-15 用户报)

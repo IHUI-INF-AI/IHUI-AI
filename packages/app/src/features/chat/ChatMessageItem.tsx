@@ -26,6 +26,7 @@ import {
   rnRadius,
   taroSpacing,
   rnRadiusFor,
+  ICON_SIZES,
 } from '@ihui/design-tokens'
 import { isErrorTurn } from '@ihui/shared/chat'
 import { thinkingTitleView } from '@ihui/shared/chat/element-pack'
@@ -302,7 +303,7 @@ export function ChatMessageItemView({
               <V className="flex items-center bg-destructive/10 px-md py-sm">
                 {renderIcon({
                   name: 'triangle-alert',
-                  size: 28,
+                  size: ICON_SIZES['3xl'],
                   color: 'var(--color-destructive)',
                   style: { marginRight: 'var(--spacing-xs)' },
                 })}
@@ -322,7 +323,7 @@ export function ChatMessageItemView({
                   >
                     {renderIcon({
                       name: 'refresh-cw',
-                      size: 24,
+                      size: ICON_SIZES['2xl'],
                       color: 'var(--color-destructive)',
                       style: { marginRight: rpx(taroSpacing.xs) },
                     })}
@@ -387,7 +388,7 @@ export function ChatMessageItemView({
                     <V style={{ display: 'flex', flexDirection: 'row', alignItems: 'center' }}>
                       {renderIcon({
                         name: codeCollapsed ? 'chevron-right' : 'chevron-down',
-                        size: 24,
+                        size: ICON_SIZES['2xl'],
                         color: 'var(--color-muted-foreground)',
                       })}
                       <T
@@ -455,7 +456,7 @@ export function ChatMessageItemView({
                 >
                   {renderIcon({
                     name: voicePlaying ? 'pause' : 'play',
-                    size: 32,
+                    size: ICON_SIZES['4xl'],
                     color: 'var(--color-muted-foreground)',
                     style: { marginRight: 'var(--spacing-xs-loose)' },
                   })}
@@ -557,7 +558,7 @@ export function ChatMessageItemView({
               {/* 答案显隐 */}
               {renderIcon({
                 name: answerHidden ? 'eye-off' : 'eye',
-                size: 40,
+                size: ICON_SIZES['4xl'],
                 color: 'var(--color-muted-foreground)',
                 className: 'action-btn',
                 onClick: toggleAnswer,
@@ -635,7 +636,7 @@ export function ChatMessageItemView({
                 >
                   {renderIcon({
                     name: speaking ? 'pause' : 'volume-2',
-                    size: 24,
+                    size: ICON_SIZES['2xl'],
                     color: 'var(--color-muted-foreground)',
                   })}
                 </V>
@@ -657,7 +658,7 @@ export function ChatMessageItemView({
                 >
                   {renderIcon({
                     name: 'refresh-cw',
-                    size: 24,
+                    size: ICON_SIZES['2xl'],
                     color: 'var(--color-muted-foreground)',
                   })}
                 </V>
@@ -681,7 +682,7 @@ export function ChatMessageItemView({
                 >
                   {renderIcon({
                     name: 'heart',
-                    size: 24,
+                    size: ICON_SIZES['2xl'],
                     color: isFavorited ? 'var(--color-brand)' : 'var(--color-muted-foreground)',
                   })}
                 </V>
@@ -689,14 +690,14 @@ export function ChatMessageItemView({
               {/* 评价(点赞/点踩;接口由端侧注入) */}
               {renderIcon({
                 name: 'check-success',
-                size: 40,
+                size: ICON_SIZES['4xl'],
                 color: 'var(--color-muted-foreground)',
                 className: 'action-btn',
                 onClick: () => onRate('like'),
               })}
               {renderIcon({
                 name: 'x-error',
-                size: 40,
+                size: ICON_SIZES['4xl'],
                 color: 'var(--color-muted-foreground)',
                 className: 'action-btn',
                 onClick: () => onRate('dislike'),

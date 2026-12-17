@@ -322,7 +322,7 @@ export function ApiKeysScreen({
           disabled={creating}
         >
           {creating ? (
-            <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
+            <Loading size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
           ) : (
             <Text style={styles.buttonText}>{t('apiKeys.createButton')}</Text>
           )}
@@ -563,7 +563,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.inputBg,
     },
-    permChipOn: { borderColor: tk.stroke.selected, backgroundColor: tk.stroke.subtle },
+    permChipOn: { borderColor: tk.stroke.selected, backgroundColor: tk.surface.muted },
     permText: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,

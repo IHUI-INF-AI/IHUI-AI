@@ -78,7 +78,7 @@ export function SearchHistoryScreen({
           />
           <View style={styles.titleBox}>
             <View style={styles.titleRow}>
-              <History size={ICON_SIZES.xl} color={tk.brand.DEFAULT} />
+              <History size={ICON_SIZES['4xl']} color={tk.brand.DEFAULT} />
               <Text style={styles.title}>{t('searchHistoryPage.title')}</Text>
             </View>
             <Text style={styles.subtitle}>{t('searchHistoryPage.subtitle')}</Text>
@@ -94,7 +94,7 @@ export function SearchHistoryScreen({
               accessibilityRole="button"
               accessibilityLabel={t('searchHistoryPage.clearAll')}
             >
-              <Trash2 size={ICON_SIZES['3xl']} color={tk.text.primary} strokeWidth={2} />
+              <Trash2 size={ICON_SIZES['4xl']} color={tk.text.primary} strokeWidth={2} />
             </Button>
           ) : null}
         </PageShell.Header>

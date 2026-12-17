@@ -157,7 +157,7 @@ function CanvasNodeCardInner({ node, viewport, selected, store, onTap }: CanvasN
                   style={[
                     styles.nodeMedia,
                     styles.mediaFallback,
-                    { backgroundColor: tk.stroke.subtle, borderColor: tk.stroke.subtle },
+                    { backgroundColor: tk.surface.muted, borderColor: tk.stroke.subtle },
                   ]}
                 >
                   <Text style={[styles.nodeMeta, { color: tk.text.tertiary }]}>
@@ -171,7 +171,7 @@ function CanvasNodeCardInner({ node, viewport, selected, store, onTap }: CanvasN
                 style={[
                   styles.nodeMedia,
                   styles.mediaFallback,
-                  { backgroundColor: tk.stroke.subtle, borderColor: tk.stroke.subtle },
+                  { backgroundColor: tk.surface.muted, borderColor: tk.stroke.subtle },
                 ]}
               >
                 <Text style={[styles.nodeMeta, { color: tk.text.tertiary }]} numberOfLines={4}>

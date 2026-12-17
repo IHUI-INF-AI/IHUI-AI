@@ -172,7 +172,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
     },
     cellGlyph: {
-      fontSize: rnType.title.size,
+      fontSize: ICON_SIZES.md,
       lineHeight: rnType.title.lineHeight,
       color: tk.text.secondary,
     },

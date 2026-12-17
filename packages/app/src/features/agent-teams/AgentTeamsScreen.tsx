@@ -231,7 +231,7 @@ export function AgentTeamsScreen({
                 </Text>
               </Button>
               <Button variant="outline" size="sm" onPress={onRefresh} style={styles.ghostBtn}>
-                <RefreshCw size={ICON_SIZES.xs} color={tk.text.secondary} strokeWidth={2} />
+                <RefreshCw size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
                 <Text style={styles.ghostBtnText}>{t('agentTeamBoard.refresh')}</Text>
               </Button>
             </View>
@@ -305,7 +305,7 @@ export function AgentTeamsScreen({
                 </Button>
               ) : null}
               <Button variant="outline" size="sm" onPress={onRefreshInbox} style={styles.ghostBtn}>
-                <RefreshCw size={ICON_SIZES.xs} color={tk.text.secondary} strokeWidth={2} />
+                <RefreshCw size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
                 <Text style={styles.ghostBtnText}>{t('agentTeamBoard.refresh')}</Text>
               </Button>
             </View>
@@ -384,7 +384,7 @@ export function AgentTeamsScreen({
                     (dispatching || !dispatchText.trim()) && styles.btnDisabled,
                   ]}
                 >
-                  <Send size={ICON_SIZES.sm} color={tk.brand.ctaForeground} strokeWidth={2} />
+                  <Send size={ICON_SIZES.md} color={tk.brand.ctaForeground} strokeWidth={2} />
                   <Text style={styles.primaryBtnText}>
                     {dispatching
                       ? t('agentTeamBoard.dispatching')
@@ -472,7 +472,7 @@ export function AgentTeamsScreen({
           )}
 
           <Button variant="outline" size="sm" onPress={onRefresh} style={styles.ghostBtn}>
-            <RefreshCw size={ICON_SIZES.xs} color={tk.text.secondary} strokeWidth={2} />
+            <RefreshCw size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
             <Text style={styles.ghostBtnText}>{t('agentTeamBoard.refresh')}</Text>
           </Button>
         </ScrollView>

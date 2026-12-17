@@ -244,10 +244,10 @@ export function CourseHomeworkScreen({
                         accessibilityState={{ disabled: submitting }}
                       >
                         {submitting ? (
-                          <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
+                          <Loading size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
                         ) : (
                           <Upload
-                            size={ICON_SIZES.sm}
+                            size={ICON_SIZES.md}
                             color={tk.brand.ctaForeground}
                             strokeWidth={2}
                           />

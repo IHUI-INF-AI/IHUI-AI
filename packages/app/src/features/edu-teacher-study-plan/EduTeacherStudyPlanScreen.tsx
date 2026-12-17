@@ -1118,7 +1118,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
-    statusChipActive: { borderColor: tk.stroke.selected, backgroundColor: tk.stroke.subtle },
+    statusChipActive: { borderColor: tk.stroke.selected, backgroundColor: tk.surface.muted },
     statusChipText: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,

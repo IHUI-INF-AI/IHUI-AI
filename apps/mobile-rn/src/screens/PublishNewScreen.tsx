@@ -324,7 +324,7 @@ export default function PublishNewScreen() {
                     onPress={() => void pickFile()}
                     disabled={uploading}
                   >
-                    <Upload size={ICON_SIZES.sm} color={tokens.text.primary} />
+                    <Upload size={ICON_SIZES.md} color={tokens.text.primary} />
                     <Text style={styles.outlineBtnText}>
                       {uploading ? t('publishNew.uploading') : t('publishNew.pickFile')}
                     </Text>
@@ -409,7 +409,7 @@ export default function PublishNewScreen() {
               disabled={submitting || accounts.length === 0}
             >
               {submitting ? (
-                <Loading size={ICON_SIZES.xl} color={tokens.brand.ctaForeground} />
+                <Loading size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
               ) : (
                 <Send size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
               )}

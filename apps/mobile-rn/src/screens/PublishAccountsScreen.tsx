@@ -440,7 +440,7 @@ export default function PublishAccountsScreen() {
               onPress={() => void onStartScan(panel)}
               disabled={starting}
             >
-              <QrCode size={ICON_SIZES.sm} color={tokens.brand.ctaForeground} />
+              <QrCode size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
               <Text style={styles.primaryBtnText}>
                 {starting ? t('publishAccounts.scanStarting') : t('publishAccounts.reauth')}
               </Text>
@@ -452,7 +452,7 @@ export default function PublishAccountsScreen() {
               style={styles.dangerBtn}
               onPress={() => onUnbind(panel)}
             >
-              <Trash2 size={ICON_SIZES.sm} color={tokens.danger.DEFAULT} />
+              <Trash2 size={ICON_SIZES.md} color={tokens.danger.DEFAULT} />
               <Text style={styles.dangerText}>{t('publishAccounts.unbind')}</Text>
             </Button>
           </View>

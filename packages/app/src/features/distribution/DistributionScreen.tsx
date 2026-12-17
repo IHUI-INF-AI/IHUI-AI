@@ -356,7 +356,7 @@ export function DistributionScreen({
           onPress={serviceFloat.onPress}
           accessibilityLabel={serviceFloat.label}
         >
-          <Wallet size={ICON_SIZES.lg} color={tk.brand.ctaForeground} />
+          <Wallet size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
           <View style={styles.serviceFloatInfo}>
             <Text style={styles.serviceFloatLabel}>{serviceFloat.label}</Text>
             <Text style={styles.serviceFloatAmount}>{formatPrice(serviceFloat.amount)}</Text>

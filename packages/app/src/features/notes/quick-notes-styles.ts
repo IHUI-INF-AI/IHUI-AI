@@ -78,7 +78,7 @@ export function createQuickNotesStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.strong,
       backgroundColor: tk.surface.card,
     },
-    archivedDotOn: { backgroundColor: tk.stroke.selected, borderColor: tk.stroke.selected },
+    archivedDotOn: { backgroundColor: tk.brandAccent.deep, borderColor: tk.stroke.selected },
     archivedToggleText: {
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.lineHeight,

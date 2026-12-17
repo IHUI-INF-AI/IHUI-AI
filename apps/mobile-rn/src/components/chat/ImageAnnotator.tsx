@@ -675,7 +675,7 @@ export function ImageAnnotator({ visible, imageUri, onCancel, onSave }: ImageAnn
                 accessibilityRole="button"
                 accessibilityLabel={t('annot.markAddA11y')}
               >
-                <Check size={ICON_SIZES.lg} color={tokens.text.primary} />
+                <Check size={ICON_SIZES.md} color={tokens.text.primary} />
               </Button>
               <Button
                 variant="tertiary"
@@ -685,7 +685,7 @@ export function ImageAnnotator({ visible, imageUri, onCancel, onSave }: ImageAnn
                 accessibilityRole="button"
                 accessibilityLabel={t('annot.markDropA11y')}
               >
-                <X size={ICON_SIZES.lg} color={tokens.text.primary} />
+                <X size={ICON_SIZES.md} color={tokens.text.primary} />
               </Button>
             </View>
           ) : null}

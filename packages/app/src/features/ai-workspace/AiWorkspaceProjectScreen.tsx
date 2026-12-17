@@ -325,7 +325,7 @@ export function AiWorkspaceProjectScreen({
                         onPress={() => onConvert(file)}
                         disabled={busy}
                       >
-                        <Sparkles size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={2} />
+                        <Sparkles size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
                         <Text style={styles.actionBtnText}>
                           {converting
                             ? t('aiWorkspace.converting')
@@ -341,7 +341,7 @@ export function AiWorkspaceProjectScreen({
                         onPress={() => onRemove(file)}
                         disabled={busy}
                       >
-                        <Trash2 size={ICON_SIZES.sm} color={tk.error.onBg} strokeWidth={2} />
+                        <Trash2 size={ICON_SIZES.md} color={tk.error.onBg} strokeWidth={2} />
                         <Text style={[styles.actionBtnText, styles.actionBtnDanger]}>
                           {removing ? t('aiWorkspace.removing') : t('common.delete')}
                         </Text>

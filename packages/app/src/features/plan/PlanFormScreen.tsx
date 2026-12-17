@@ -327,7 +327,7 @@ export function PlanFormScreen({
               </Button>
             ) : null}
             <Button variant="default" style={styles.primaryBtn} onPress={handleSubmit}>
-              <Plus size={ICON_SIZES.sm} color={tk.brand.ctaForeground} strokeWidth={2.4} />
+              <Plus size={ICON_SIZES.md} color={tk.brand.ctaForeground} strokeWidth={2.4} />
               <Text style={styles.primaryBtnText}>{submitLabel}</Text>
             </Button>
           </View>

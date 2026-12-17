@@ -161,22 +161,24 @@ type SvgComponent = ComponentType<SvgProps>
 /** transformer 产物可能是默认导出包装(require 返回 module 对象)或直接组件,统一解包 */
 const resolveSvgComponent = (mod: unknown): SvgComponent =>
   (mod as { default?: SvgComponent } | null | undefined)?.default ?? (mod as SvgComponent)
-const svgIconNode = (mod: unknown, size = 28): ReactNode => {
+const svgIconNode = (mod: unknown, size: number = ICON_SIZES['3xl']): ReactNode => {
   const Icon = resolveSvgComponent(mod)
   return <Icon width={size} height={size} />
 }
 /**
  * 2026-09-04 视觉等大校准:各平台 SVG 的墨迹在 viewBox 中的占比不同,统一 28 渲染会
- * 出现"企微偏小 / 飞书偏大"。按实测墨迹高度占比换算渲染尺寸,目标墨迹高 ≈ 26:
- *   企微 75%(28 渲染仅 21 墨迹)→ 35;钉钉 90% → 29;GitHub 97.5% / Apple 95% → 27;
- *   Google 92% / 支付宝(扁宽标)维持 28。
+ * 出现"企微偏小 / 飞书偏大"。按实测墨迹高度占比换算渲染尺寸,目标墨迹高 ≈ 26,现统一取
+ * ICON_SIZES token:企微 75% → 4xl(32);钉钉 90% → 3xl(28);GitHub 97.5% / Apple 95% / Google 92% / 支付宝(扁宽标) → 3xl(28)。
  */
 const THIRD_PARTY_ICON_NODES: Partial<Record<ThirdPartyPlatform, ReactNode>> = {
   // 微信大按钮(绿底)用白色官方气泡造型;wx.svg(黑色)保留给其他浅底场景
   wechat: svgIconNode(require('../../assets/images/common/wx-white.svg')),
   google: svgIconNode(require('../../assets/images/common/google.svg')),
-  dingtalk: svgIconNode(require('../../assets/images/dingtalk.svg'), 29),
-  enterpriseWechat: svgIconNode(require('../../assets/images/enterprise-wechat.svg'), 35),
+  dingtalk: svgIconNode(require('../../assets/images/dingtalk.svg'), ICON_SIZES['3xl']),
+  enterpriseWechat: svgIconNode(
+    require('../../assets/images/enterprise-wechat.svg'),
+    ICON_SIZES['4xl'],
+  ),
   alipay: svgIconNode(require('../../assets/images/common/ZFB.svg')),
   // 2026-09-29 飞书从「本地 PNG + <Image>」改走 SVG 通道:真机 release 包上该 PNG 渲染为空白
   // (按钮位 100×100 在、像素没有),而同屏其余 5 个走 svgIconNode 的标全部正常 —— 资产本身

@@ -9,7 +9,6 @@ import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import type { ModelIncomeItem, ModelIncomeScreenProps, ModelIncomeTab } from '../../types'
 
 import {
-  STROKE_WIDTH,
   FONT_WEIGHTS,
   rnSpacing,
   rnSpacingFor,
@@ -28,6 +27,7 @@ import {
   Sheet,
   Tappable,
   Refreshable,
+  Radio,
 } from '@ihui/ui-native'
 /** ModelIncome 共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { ModelIncomeItem, ModelIncomeScreenProps, ModelIncomeTab }
@@ -274,7 +274,7 @@ export function ModelIncomeScreen({
             </View>
             <Text style={styles.payName}>{t('modelIncome.withdrawModal.wechat')}</Text>
           </View>
-          <View style={styles.payRadio} />
+          <Radio checked />
         </View>
         <Text style={styles.modalNote}>{t('modelIncome.withdrawModal.moreMethods')}</Text>
         <Button variant="default" style={styles.modalBtn} onPress={onConfirmWithdraw}>
@@ -442,14 +442,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,
-    },
-    payRadio: {
-      width: 18,
-      height: 18,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: STROKE_WIDTH.emphasis,
-      borderColor: tk.stroke.selected,
-      backgroundColor: tk.brand.cta,
     },
     modalNote: {
       marginTop: rnSpacing.md,

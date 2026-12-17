@@ -443,7 +443,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing.xs,
     },
     fileDocIcon: {
-      fontSize: rnType.heading.size,
+      fontSize: ICON_SIZES.xl,
       lineHeight: rnType.heading.lineHeight,
       marginBottom: rnSpacing['2xs'],
     },
@@ -484,7 +484,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     iconBtnText: {
-      fontSize: rnType.heading.size,
+      fontSize: ICON_SIZES.xl,
       lineHeight: rnType.heading.lineHeight,
       color: tk.text.secondary,
     },

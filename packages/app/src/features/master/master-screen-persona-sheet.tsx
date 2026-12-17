@@ -20,7 +20,7 @@ import type { AppThemeTokens } from '../../theme/tokens'
 import type { createMasterStyles } from './master-styles'
 import type { MasterPersonaValue } from './master-screen-types'
 
-import { Button, KeyboardAware, Input, Tappable } from '@ihui/ui-native'
+import { Button, KeyboardAware, Input, OptionChip, Tappable } from '@ihui/ui-native'
 const EMPTY_PERSONA: MasterPersonaValue = { style: null, proactivity: null, preferredName: null }
 
 const STYLE_OPTIONS: Array<{ value: 'brief' | 'detailed'; label: string; hint: string }> = [
@@ -87,33 +87,19 @@ export function MasterPersonaSheet({
   }
 
   const chip = (active: boolean, label: string, onPress: () => void) => (
-    <Tappable
+    <OptionChip
       key={label}
+      selected={active}
       onPress={onPress}
-      accessibilityRole="button"
-      accessibilityState={{ selected: active }}
+      label={label}
       style={{
         minHeight: 32,
         paddingHorizontal: rnSpacing.md,
         justifyContent: 'center',
         marginRight: rnSpacing.sm,
         marginBottom: rnSpacing.sm,
-        borderRadius: rnRadiusFor.panel,
-        borderWidth: STROKE_WIDTH.base,
-        borderColor: active ? tk.stroke.selected : tk.stroke.field,
-        backgroundColor: active ? tk.brand.cta : tk.surface.card,
       }}
-    >
-      <Text
-        style={{
-          fontSize: rnType.bodySm.size,
-          lineHeight: rnType.bodySm.lineHeight,
-          color: active ? tk.brand.ctaForeground : tk.text.secondary,
-        }}
-      >
-        {label}
-      </Text>
-    </Tappable>
+    />
   )
 
   return (
@@ -246,7 +232,7 @@ export function MasterPersonaSheet({
               disabled={saving}
               style={{ gap: rnSpacing.xs }}
             >
-              <Check size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
+              <Check size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
               <Text
                 style={{
                   fontSize: rnType.bodySm.size,

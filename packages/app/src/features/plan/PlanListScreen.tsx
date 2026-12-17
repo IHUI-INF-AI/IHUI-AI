@@ -171,7 +171,7 @@ export function PlanListScreen({
         accessibilityLabel={t('planPage.create')}
         onPress={onCreate}
       >
-        <Plus size={ICON_SIZES.sm} color={tk.brand.ctaForeground} strokeWidth={2.4} />
+        <Plus size={ICON_SIZES.md} color={tk.brand.ctaForeground} strokeWidth={2.4} />
         <Text style={[styles.primaryBtnText, { fontSize: rnType.bodySm.size }]}>
           {t('planPage.create')}
         </Text>

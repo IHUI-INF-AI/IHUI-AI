@@ -125,7 +125,7 @@ export function PersonalHubScreen({
             hitSlop={styles.hitSlop}
           >
             {syncing ? (
-              <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
+              <Loading size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
             ) : (
               <Text style={styles.syncText}>{t('hub.sync')}</Text>
             )}
@@ -167,7 +167,7 @@ export function PersonalHubScreen({
               hitSlop={styles.hitSlop}
             >
               {submitting ? (
-                <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
+                <Loading size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
               ) : (
                 <Text style={styles.submitText}>{t('hub.submit')}</Text>
               )}

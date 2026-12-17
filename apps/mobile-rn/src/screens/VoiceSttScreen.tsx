@@ -209,7 +209,7 @@ export default function VoiceSttScreen() {
             disabled={!file || busy}
           >
             {busy ? (
-              <Loading size={ICON_SIZES.xl} color={tokens.brand.ctaForeground} />
+              <Loading size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
             ) : (
               <Mic size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
             )}

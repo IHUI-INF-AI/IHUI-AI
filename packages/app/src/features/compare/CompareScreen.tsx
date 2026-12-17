@@ -15,6 +15,7 @@ import {
 } from '@ihui/shared/data/compare-content'
 
 import type { TFunction } from '../../types'
+import { useDetailBack } from '../../hooks/use-detail-back'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -55,13 +56,7 @@ export function CompareScreen({ t, colorScheme, onBack, competitor }: CompareScr
     ? COMPETITORS[activeId as CompetitorConfig['id']]
     : undefined
 
-  const handleBack = () => {
-    if (activeId) {
-      setActiveId(null)
-      return
-    }
-    onBack()
-  }
+  const handleBack = useDetailBack(activeId, setActiveId, onBack)
 
   return (
     <PageShell

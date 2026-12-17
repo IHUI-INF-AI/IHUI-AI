@@ -3380,7 +3380,7 @@ export function ChatScreen() {
               accessibilityLabel={labelTxt}
             >
               <Icon
-                size={ICON_SIZES['2xl']}
+                size={ICON_SIZES.md}
                 color={active ? tokens.brand.DEFAULT : tokens.text.secondary}
               />
               <Text style={[styles.modelTypeLabel, active ? styles.modelTypeLabelActive : null]}>
@@ -4929,7 +4929,7 @@ const styles = StyleSheet.create({
     borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.default,
   },
-  questionOptionOn: { borderColor: tokens.stroke.selected, backgroundColor: tokens.stroke.subtle },
+  questionOptionOn: { borderColor: tokens.stroke.selected, backgroundColor: tokens.surface.muted },
   questionActions: { flexDirection: 'row', gap: rnSpacing.xs, marginTop: rnSpacing['2xs'] },
   questionSubmitText: {
     color: tokens.brand.ctaForeground,

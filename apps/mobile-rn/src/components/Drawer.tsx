@@ -476,9 +476,7 @@ function SwipeableConversationItem({
               >
                 {item.title}
               </Text>
-              {folderName ? (
-                <FolderOpen size={ICON_SIZES.md} color={tokens.text.medium} />
-              ) : null}
+              {folderName ? <FolderOpen size={ICON_SIZES.md} color={tokens.text.medium} /> : null}
             </View>
             <Text
               numberOfLines={1}
@@ -1862,7 +1860,7 @@ export function Drawer(props: DrawerProps) {
                   onPress={handleLoginPress}
                   accessibilityLabel={t('common.login')}
                 >
-                  <LogIn size={ICON_SIZES.xl} color={tokens.brand.ctaForeground} />
+                  <LogIn size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
                   <Text
                     className="flex-1"
                     style={{

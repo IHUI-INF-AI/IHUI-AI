@@ -154,7 +154,7 @@ export function WorkflowListScreen({
         accessibilityLabel={t('workflowsPage.create')}
         onPress={() => setCreateOpen((o) => !o)}
       >
-        <Plus size={ICON_SIZES.sm} color={tk.brand.ctaForeground} strokeWidth={2.4} />
+        <Plus size={ICON_SIZES.md} color={tk.brand.ctaForeground} strokeWidth={2.4} />
         <Text style={styles.createBtnText}>{t('workflowsPage.create')}</Text>
       </Button>
     </PageShell.Header>
@@ -445,7 +445,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       borderColor: tk.stroke.strong,
       backgroundColor: tk.surface.muted,
     },
-    chipActive: { backgroundColor: tk.stroke.selected, borderColor: tk.stroke.selected },
+    chipActive: { backgroundColor: tk.brand.cta, borderColor: tk.stroke.selected },
     chipText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,

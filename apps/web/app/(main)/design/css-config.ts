@@ -85,7 +85,7 @@ const CSS_GROUPS: CssGroup[] = [
       { key: 'padding', label: 'design.css.padding', type: 'text', group: 'boxModel' },
       { key: 'margin', label: 'design.css.margin', type: 'text', group: 'boxModel' },
       {
-        key: 'border border-stroke-default',
+        key: 'border',
         label: 'design.css.border',
         type: 'text',
         group: 'boxModel',

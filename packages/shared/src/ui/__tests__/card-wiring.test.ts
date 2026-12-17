@@ -299,8 +299,8 @@ describe('④ 平台专属项:允许不同形,但不许下沉时误删', () => {
     expect(platformOnlyProblems(RN_SRC, 'RN')).toEqual([])
   })
 
-  it('本锁有牙:给 RN 壳加回 border-border ⇒ 平台专属判据必须红', () => {
-    const dirty = RN_SRC.replace("cn('bg-card'", "cn('border border-border bg-card'")
+  it('本锁有牙:给 RN 壳加回 border-stroke-default ⇒ 平台专属判据必须红', () => {
+    const dirty = RN_SRC.replace("cn('bg-card'", "cn('border border-stroke-default bg-card'")
     expect(dirty).not.toBe(RN_SRC)
     expect(platformOnlyProblems(dirty, 'RN').length).toBeGreaterThan(0)
   })

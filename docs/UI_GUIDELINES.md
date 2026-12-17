@@ -129,7 +129,7 @@ border-radius: 50%    ❌
 | ----------------------------------- | -------------------------- | --------------------------------------------------------------------------------- |
 | `<img>` / `<Image>` / `AvatarImage` | 头像图片本身               | `<img ... rounded-full`                                                           |
 | Switch Thumb                        | Radix Switch 拇指          | `block rounded-full bg-background shadow-lg` / `data-[state=checked]:translate-x` |
-| Radio                               | Radix RadioGroup Indicator | `flex h-4 w-4 items-center justify-center rounded-full border border-input`       |
+| Radio                               | Radix RadioGroup Indicator | `flex h-4 w-4 items-center justify-center rounded-full border border-stroke-field`       |
 | `<=14px` 装饰点                     | 纯装饰状态点               | `w-2 h-2` / `h-1.5 w-1.5`                                                         |
 | 未读红点底                          | 红点背景                   | `bg-red-500` + `min-w-[16px] h-4`                                                 |
 | `animate-spin`                      | 进度环 / LoadingSpinner    | `border` + `animate-spin`                                                         |
@@ -323,10 +323,10 @@ import { CenteredText } from '@/components/common/CenteredText'
   --color-accent: hsl(0 0% 22%); /* 暗色:hover 提到 22% */
   --color-muted: hsl(0 0% 22%);
 }
-.login-scope .border-input:hover {
+.login-scope .border-stroke-field:hover {
   border-color: hsl(0 0% 3.9% / 0.2); /* 亮色:hover 边框微微变深 */
 }
-.dark .login-scope .border-input:hover {
+.dark .login-scope .border-stroke-field:hover {
   border-color: hsl(0 0% 98% / 0.2); /* 暗色:hover 边框微微变浅 */
 }
 ```
@@ -356,7 +356,7 @@ import { CenteredText } from '@/components/common/CenteredText'
 ```tsx
 // ✅ 双层 div 结构
 <div className="absolute left-2 right-2 top-3 bottom-3 cursor-ew-resize">
-  <div className="h-full w-0.5 bg-border mx-auto" />
+  <div className="h-full w-0.5 bg-stroke-default mx-auto" />
 </div>
 
 // ❌ 禁止 before: 伪元素

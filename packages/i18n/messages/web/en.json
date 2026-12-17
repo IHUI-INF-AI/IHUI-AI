@@ -14420,7 +14420,6 @@
       "probeError": "Test failed: {message}",
       "regenerateConfirm": "Generate new credentials for “{name}”? The old credentials will stop working immediately; existing clients must switch to the new ones.",
       "zeroBalanceHint": "This key has a zero balance. Calls will fail with “insufficient balance”. Top up from your wallet before using it.",
-      "downloadSetupPackage": "Download one-click setup package (key included; double-click to install)",
       "manualSetupLink": "Other OS or prefer manual setup? Open the setup guide →",
       "testOk": "Connection OK; {count} models available",
       "testInsufficientBalance": "The key is valid, but the balance is insufficient. Top up before using it.",
@@ -16152,8 +16151,7 @@
     "sections": "Sections"
   },
   "eduCoursesPage": {
-    "subtitle": "Manage all enrolled courses",
-    "title": "My Courses"
+    "subtitle": "Manage all enrolled courses"
   },
   "eduPoints": {
     "activeChannels": "Active Channels",
@@ -28551,7 +28549,6 @@
     "emptyScores": "No score data yet",
     "emptyStats": "No statistics data yet",
     "emptyData": "No data",
-    "emptySubjects": "No subject data yet",
     "percentage": "Percentage",
     "date": "Date",
     "actions": "Actions",
@@ -28572,17 +28569,7 @@
     "scoreWithUnit": "{score} pts",
     "studentId": "Student ID",
     "csvFileName": "grades_export_{date}.csv",
-    "confirmDeleteScore": "Delete this score record?",
-    "trendTitle": "Score Trend Analysis",
-    "trendSubtitle": "Score trends and weak areas for student {studentId}",
-    "scoreTrend": "Score Trend",
-    "subjectScoreDistribution": "Subject Score Distribution",
-    "radarSeriesName": "Score",
-    "weaknesses": "Weak Areas",
-    "weakBadge": "Weak",
-    "avgScoreStat": "Average score: {score}",
-    "scoreRateStat": "Score rate: {percentage}%",
-    "examCountStat": "Exam count: {count}"
+    "confirmDeleteScore": "Delete this score record?"
   },
   "eduParent": {
     "relationshipFather": "Father",
@@ -28750,6 +28737,7 @@
     "exportFilePrefix": "Schedule"
   },
   "eduHomework": {
+    "aiGradingPrompt": "Please review this student's homework from the subject teacher's perspective, assessing completeness, accuracy, and expression quality.",
     "pageTitle": "Homework Management",
     "pageSubtitle": "Manage student homework submissions, grading and scores",
     "selectTerm": "Select term",
@@ -28781,8 +28769,6 @@
     "studentLabel": "Student: ",
     "contentLabel": "Content: ",
     "submittedAtLabel": "Submitted at: ",
-    "commentPlaceholder": "Optional, grading comment",
-    "submitGrade": "Submit grade",
     "aiHint": "AI reviews the submission and proposes a score and comment — no manual entry. Adopt to save it.",
     "aiGrading": "AI grading...",
     "aiNoComment": "No overall comment",
@@ -29460,11 +29446,6 @@
       "empty": "No articles yet"
     },
     "detail": {
-      "notFound": "Article not found",
-      "viewCount": "{count} views",
-      "toc": "Contents",
-      "prev": "Previous",
-      "next": "Next"
     },
     "search": {
       "backToKb": "Back to knowledge base",

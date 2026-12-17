@@ -159,7 +159,7 @@ export function ChatActionBar({
               {modelLabel}
             </Text>
             {onShowModelList ? (
-              <ChevronDown size={ICON_SIZES.xs} color={tk.text.secondary} />
+              <ChevronDown size={ICON_SIZES.sm} color={tk.text.secondary} />
             ) : null}
           </Button>
           {onShowModelConfig ? (
@@ -396,7 +396,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
     },
     actionGlyph: {
-      fontSize: rnType.title.size,
+      fontSize: ICON_SIZES.md,
       lineHeight: rnType.title.lineHeight,
       color: tk.text.secondary,
     },
@@ -435,7 +435,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     iconGlyph: {
-      fontSize: rnType.title.size,
+      fontSize: ICON_SIZES.md,
       lineHeight: rnType.title.lineHeight,
       color: tk.text.secondary,
     },

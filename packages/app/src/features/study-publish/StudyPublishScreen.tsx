@@ -71,7 +71,7 @@ function CoverPicker({
             accessibilityRole="button"
             accessibilityLabel={`删除${label}`}
           >
-            <CloseIcon size={ICON_SIZES.lg} color={baseTokens.surface.light} />
+            <CloseIcon size={ICON_SIZES.sm} color={baseTokens.surface.light} />
           </Button>
         </View>
       </View>
@@ -127,7 +127,7 @@ function VideoPicker({
             accessibilityRole="button"
             accessibilityLabel="删除视频"
           >
-            <CloseIcon size={ICON_SIZES.lg} color={baseTokens.surface.light} />
+            <CloseIcon size={ICON_SIZES.sm} color={baseTokens.surface.light} />
           </Button>
         </View>
       </View>
@@ -608,7 +608,7 @@ function createCoverStyles(tk: AppThemeTokens) {
     },
     // 蒙层恒为深色半透明,其上的关闭符两主题都用白色(base=不随主题翻转的浅色档,同 SearchInput 先例)
     icon: {
-      fontSize: rnType.displayXl.size,
+      fontSize: ICON_SIZES['3xl'],
       lineHeight: rnType.displayXl.lineHeight,
       color: tk.text.medium,
     },

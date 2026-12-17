@@ -19,10 +19,10 @@
  * 故不做 hover 微位移(那是 web 端 CSS 交互,不属于图标几何)。
  */
 import Svg, { Path, Rect } from 'react-native-svg'
-import { rnRadius } from '@ihui/design-tokens'
+import { rnRadius, ICON_SIZES } from '@ihui/design-tokens'
 
 export interface PanelLeftRoundedProps {
-  /** 墨迹 px;缺省 20 对齐 web 端 h-5 w-5 与 navbar-spec 的 NAVBAR_ACTION_GLYPH_PX */
+  /** 墨迹 px;缺省 ICON_SIZES.xl(20),对齐侧栏收拢键档位 */
   size?: number
   /** 描边色;调用方注入(NavBarActionButton 恒传主题 token) */
   color?: string
@@ -30,7 +30,11 @@ export interface PanelLeftRoundedProps {
   open?: boolean
 }
 
-export function PanelLeftRounded({ size = 20, color, open = false }: PanelLeftRoundedProps) {
+export function PanelLeftRounded({
+  size = ICON_SIZES.xl,
+  color,
+  open = false,
+}: PanelLeftRoundedProps) {
   return (
     <Svg
       width={size}

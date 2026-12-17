@@ -114,7 +114,7 @@ export function MasterScreen(props: SharedMasterScreenProps) {
             accessibilityRole="button"
             accessibilityLabel={newSessionLabel}
           >
-            <Plus size={ICON_SIZES['3xl']} color={tk.text.primary} strokeWidth={2} />
+            <Plus size={ICON_SIZES['4xl']} color={tk.text.primary} strokeWidth={2} />
           </Tappable>
           <Tappable
             style={styles.headerIconAction}
@@ -122,7 +122,7 @@ export function MasterScreen(props: SharedMasterScreenProps) {
             accessibilityRole="button"
             accessibilityLabel="更多"
           >
-            <MoreHorizontal size={ICON_SIZES['3xl']} color={tk.text.primary} strokeWidth={2} />
+            <MoreHorizontal size={ICON_SIZES['4xl']} color={tk.text.primary} strokeWidth={2} />
           </Tappable>
         </PageShell.Header>
       }

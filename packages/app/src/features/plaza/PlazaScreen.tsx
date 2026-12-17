@@ -602,7 +602,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.ctaForeground,
       textAlign: 'center',
       lineHeight: rnType.displayXl.lineHeight,
-      fontSize: rnType.displayXl.size,
+      fontSize: ICON_SIZES['3xl'],
       fontWeight: FONT_WEIGHTS.light,
     } as TextStyle,
   })

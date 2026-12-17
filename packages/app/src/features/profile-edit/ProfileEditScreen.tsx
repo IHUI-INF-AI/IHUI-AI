@@ -371,7 +371,7 @@ export function ProfileEditScreen({
           disabled={saving}
         >
           {saving ? (
-            <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
+            <Loading size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
           ) : (
             <Text style={styles.saveText}>{t('profileEdit.save')}</Text>
           )}

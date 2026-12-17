@@ -353,7 +353,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
     },
-    formatChipActive: { backgroundColor: tk.stroke.selected, borderColor: tk.stroke.selected },
+    formatChipActive: { backgroundColor: tk.brand.cta, borderColor: tk.stroke.selected },
     formatText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,

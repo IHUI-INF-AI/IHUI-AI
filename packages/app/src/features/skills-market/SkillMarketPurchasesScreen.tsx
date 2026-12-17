@@ -321,7 +321,7 @@ export function SkillMarketPurchasesScreen({
                       setReason('')
                     }}
                   >
-                    <RotateCcw size={ICON_SIZES.sm} color={tk.brandAccent.deep} strokeWidth={2} />
+                    <RotateCcw size={ICON_SIZES.md} color={tk.brandAccent.deep} strokeWidth={2} />
                     <Text style={styles.requestBtnText}>
                       {request?.status === 'rejected'
                         ? t('skillsMarket.requestAgain')
@@ -358,8 +358,8 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
-    noticeSuccess: { backgroundColor: tk.stroke.successer, borderColor: tk.stroke.success },
-    noticeError: { backgroundColor: tk.stroke.danger, borderColor: tk.stroke.danger },
+    noticeSuccess: { backgroundColor: tk.success.lighter, borderColor: tk.stroke.success },
+    noticeError: { backgroundColor: tk.danger.light, borderColor: tk.stroke.danger },
     noticeText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,

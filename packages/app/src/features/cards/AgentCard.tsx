@@ -12,6 +12,7 @@ import {
   rnSpacingFor,
   rnType,
   rnRadiusFor,
+  GLYPH_BOX_SIZES,
 } from '@ihui/design-tokens'
 
 import { Fragment, useMemo } from 'react'
@@ -171,7 +172,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       overflow: 'hidden',
     },
-    iconEmoji: { fontSize: rnType.display.size },
+    iconEmoji: { fontSize: GLYPH_BOX_SIZES.md, lineHeight: GLYPH_BOX_SIZES.md },
     iconImg: { width: 48, height: 48, borderRadius: rnRadiusFor.panel },
     meta: { flex: 1, gap: rnSpacing.xs },
     name: {

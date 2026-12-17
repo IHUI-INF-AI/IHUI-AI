@@ -87,6 +87,8 @@ export interface UserBroadcastAdapterDeps {
    * `feedUserBroadcastFrame` 从共享 hub 打进来。
    */
   webSocketFactory?: (url: string) => WebSocketLike
+  /** WS 换票实现；真机传直连优先换票（RN 侧 rnDirectWsOptions.ticketProvider） */
+  ticketProvider?: (accessToken: string) => Promise<string | null | undefined>
   /** 诊断出口:认不下来的帧在这里点名(真机 = console.warn,与本端桥接层同一约定) */
   onUndetermined?: (raw: unknown) => void
   /**
@@ -190,6 +192,7 @@ export function attachUserBroadcast(
       baseUrl: deps.baseUrl,
       tokenProvider: () => deps.token,
       ...(deps.webSocketFactory ? { webSocketFactory: deps.webSocketFactory } : {}),
+      ...(deps.ticketProvider ? { ticketProvider: deps.ticketProvider } : {}),
     },
     {
       'conversation:created': (evt) => {

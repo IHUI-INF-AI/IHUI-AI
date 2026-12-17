@@ -11,11 +11,11 @@
  *   11d 判「线由**描边**画出来」(border-t/b/l/r、CSS border-top、RN borderTopWidth);
  *   本门判「线由**背景色**画出来」(web/miniapp 的 `h-px`/`w-px` + `bg-*`;RN 样式对象
  *   `height:/width: 1|StyleSheet.hairlineWidth` + `backgroundColor` 中性档)。
- * 11d 的族 1–6 结构上打不到本族 —— `h-px bg-border` 里一个 `border` 的**边**都没写,
+ * 11d 的族 1–6 结构上打不到本族 —— `h-px bg-stroke-default` 里一个 `border` 的**边**都没写,
  * 它只是一块 1px 高的彩色矩形。票面现读:web/小程序 29 枚、RN 6 枚。
  *
  * ── 为什么不能"出现即拦":形状重载(票面明令,§12e)────────────────────────────
- * 同一条 `w-px bg-border` 在三处是**结构件**而不是分隔线;机械判红这三型就是恒红门,
+ * 同一条 `w-px bg-stroke-default` 在三处是**结构件**而不是分隔线;机械判红这三型就是恒红门,
  * 唯一结局是人人 `--no-verify` 连带废掉全部守门。故先给三型的**可机械判定指纹**,
  * 命中的一律放过并**给出"凭什么放过"的原话**;其余才进差值棘轮。
  *
@@ -36,7 +36,7 @@
  *        不是横在两块内容之间的分隔线。反向锁:横向撑满的 `left-0 right-0 top-0 h-px`
  *        **不**放过(那正是"绝对定位的分隔线",轨出口只认竖轴,见自检 T08)。
  *        ⚠️ 只读一行会读错:实测 `stream-ui.tsx:354` 的发丝在 `'absolute left-[7px] w-px'`
- *        那一串、而 `top-6 bottom-1 bg-border/70` 在同一 `cn()` 的第二串 ⇒ 判据按
+ *        那一串、而 `top-6 bottom-1 bg-stroke-default/70` 在同一 `cn()` 的第二串 ⇒ 判据按
  *        **className 值表达式整体**取形状(`classNameValueSpan`),不按物理行取。
  *
  *   型③ 可拖拽分隔器(draggable-splitter)—— 面板分割条:
@@ -44,7 +44,7 @@
  *        · 或类名 / **拥有者声明名** / 文件路径命中 `pane-split|resizer|split-handle|drag-handle`。
  *        凭什么放过:那条线是可聚焦、可拖拽、可用方向键调整的手柄,不是装饰性的分隔。
  *        ⚠️ 三条都要:实测 `pane-split-container.tsx:113` 把可见细线写成
- *        `RESIZER_CLASS.x.line = 'h-full w-px bg-border'` —— 同一行上既无 `pane-split`
+ *        `RESIZER_CLASS.x.line = 'h-full w-px bg-stroke-default'` —— 同一行上既无 `pane-split`
  *        也无 `cursor-*`,只认 class 会把这枚读成存量违规(报数不判红,但账面失真)。
  *
  * ── 其余(真·纯分隔线)走**差值棘轮**(不判绝对红)────────────────────────────
@@ -156,7 +156,7 @@ check-hairline-separator.mjs — 发丝分隔线守门(用背景色画 1px 线)
 
 判定:
   违规族(差值棘轮,锚点 = 该文件 HEAD 面自身命中数;存量只报数):
-    web/miniapp  h-px|w-px|h-[1px]|w-[1px] 配中性底色 bg-border|bg-muted|…
+    web/miniapp  h-px|w-px|h-[1px]|w-[1px] 配中性底色 bg-stroke-default|bg-muted|…
     RN/内联样式  height|width: 1|StyleSheet.hairlineWidth(×1|×2) 配中性 backgroundColor
   放过(三型结构件,逐型降噪,不自创第四条):
     ① role="separator" / 宿主组件 *Separator **且**带拖拽交互特征 aria-orientation|onPointerDown|onMouseDown|tabIndex
@@ -233,6 +233,8 @@ export function bgNeutrality(classHead) {
     return isNeutralColorRef(colorPart.replace(/^\[/, '').replace(/\]$/, ''))
   }
   if (NON_COLOR_BG_RE.test(colorPart)) return null
+  if (/^stroke-(?:subtle|default|strong|inverse|field)$/.test(colorPart)) return true
+  if (/^stroke-/.test(colorPart)) return false
   if (NEUTRAL_BG_ROOTS.has(colorPart)) return true
   if (NEUTRAL_SHADE_RE.test(colorPart)) return true
   // 复合名(`bg-surface-muted`):任一段落在中性根表即中性
@@ -685,18 +687,18 @@ export function selfTest() {
 
   t('T01 型①交互式手柄:role="separator" + 拖拽交互特征 ⇒ 放过;裸 role=separator 菜单线判红(2026-11-11 收窄)', () => {
     const h = kindOf(
-      'export const M = () => <div role="separator" aria-orientation="horizontal" tabIndex={0} className="my-0.5 h-px bg-border" />\n',
+      'export const M = () => <div role="separator" aria-orientation="horizontal" tabIndex={0} className="my-0.5 h-px bg-stroke-default" />\n',
     )
     ok(h && h.kind === 'exempt' && h.type === 'semantic-separator', JSON.stringify(h))
     // 反向锁:同是 role="separator" 但没有任何交互特征 ⇒ 菜单线那一型,收窄后照判
     const r = kindOf(
-      'export const M = () => <div role="separator" className="my-0.5 h-px bg-border" aria-hidden />\n',
+      'export const M = () => <div role="separator" className="my-0.5 h-px bg-stroke-default" aria-hidden />\n',
     )
     ok(r && r.kind === 'divider', JSON.stringify(r))
   })
   t('T02 型①交互式手柄:*Separator 宿主必须同时带交互特征;菜单 Separator 定义行判红(2026-11-11 收窄)', () => {
     const pass = kindOf(
-      '  <DropdownMenuSeparator aria-orientation="horizontal" onPointerDown={grab} className="h-px bg-border" />\n',
+      '  <DropdownMenuSeparator aria-orientation="horizontal" onPointerDown={grab} className="h-px bg-stroke-default" />\n',
     )
     ok(pass && pass.kind === 'exempt' && pass.type === 'semantic-separator', JSON.stringify(pass))
     // 旧夹具(Radix 包装定义行,JSX 行不写 role、无交互特征)⇒ 现在是清零对象,照判
@@ -704,7 +706,7 @@ export function selfTest() {
       'const DropdownMenuSeparator = React.forwardRef(({ className, ...props }, ref) => (',
       '  <DropdownMenuPrimitive.Separator',
       '    ref={ref}',
-      "    className={cn('-mx-1 my-1 h-px bg-border', className)}",
+      "    className={cn('-mx-1 my-1 h-px bg-stroke-default', className)}",
       '    {...props}',
       '  />',
       '))',
@@ -714,7 +716,7 @@ export function selfTest() {
     ok(h && h.kind === 'divider', JSON.stringify(h))
   })
   t('T03 型②导引轨:absolute + top/bottom 成对 + w-px ⇒ 放过', () => {
-    const h = kindOf('<span className="absolute top-0 bottom-0 w-px bg-border" />\n')
+    const h = kindOf('<span className="absolute top-0 bottom-0 w-px bg-stroke-default" />\n')
     ok(h && h.kind === 'exempt' && h.type === 'guide-rail', JSON.stringify(h))
   })
   t('T04 型②导引轨:形状分散在 cn() 多行里也要认出来(top+calc 高度)', () => {
@@ -724,7 +726,7 @@ export function selfTest() {
       '    aria-hidden',
       '    className={cn(',
       "      'absolute left-[7px] w-px transition-colors',",
-      "      open ? 'top-6 bottom-1 bg-border/70' : 'h-0 opacity-0',",
+      "      open ? 'top-6 bottom-1 bg-stroke-default/70' : 'h-0 opacity-0',",
       '    )}',
       '  />',
       ')',
@@ -732,7 +734,7 @@ export function selfTest() {
     ].join('\n')
     const h = kindOf(src)
     ok(h && h.kind === 'exempt' && h.type === 'guide-rail', JSON.stringify(h))
-    // 反向锁:按物理行读会漏掉 bg-border/70(它不在发丝那一行)
+    // 反向锁:按物理行读会漏掉 bg-stroke-default/70(它不在发丝那一行)
     ok(scanSource('apps/web/a.tsx', "const s = 'absolute w-px'\n").hits[0] === undefined)
   })
   t(
@@ -744,7 +746,7 @@ export function selfTest() {
         'const RESIZER_CLASS = {',
         '  x: {',
         "    track: 'w-2 shrink-0 cursor-col-resize',",
-        "    line: 'h-full w-px bg-border',",
+        "    line: 'h-full w-px bg-stroke-default',",
         '  },',
         '}',
         '',
@@ -755,27 +757,27 @@ export function selfTest() {
       const h2 = scan(src, 'apps/web/src/components/other.tsx').hits[0]
       ok(h2 && h2.kind === 'exempt' && h2.type === 'draggable-splitter', JSON.stringify(h2))
       // 反向对照:普通拥有者名 + 普通路径 ⇒ 判红(豁免不是"见到 w-px 就放")
-      const h3 = scan("const rowLine = {\n  line: 'h-full w-px bg-border',\n}\n").hits[0]
+      const h3 = scan("const rowLine = {\n  line: 'h-full w-px bg-stroke-default',\n}\n").hits[0]
       ok(h3 && h3.kind === 'divider', JSON.stringify(h3))
     },
   )
   t('T06 型③可拖拽分隔器:cursor-col-resize ⇒ 放过', () => {
-    const h = kindOf('<div className="h-full w-px cursor-col-resize bg-border" />\n')
+    const h = kindOf('<div className="h-full w-px cursor-col-resize bg-stroke-default" />\n')
     ok(h && h.kind === 'exempt' && h.type === 'draggable-splitter', JSON.stringify(h))
   })
   t('T07 真分隔线:h-px + 中性底 ⇒ 判红(不属三型)', () => {
-    const h = kindOf('<div className="h-px bg-border" aria-hidden />\n')
+    const h = kindOf('<div className="h-px bg-stroke-default" aria-hidden />\n')
     ok(h && h.kind === 'divider', JSON.stringify(h))
-    ok(countDividers(scan('<div className="h-px bg-border" />\n')) === 1)
+    ok(countDividers(scan('<div className="h-px bg-stroke-default" />\n')) === 1)
   })
   t('T08 反向锁:横向撑满的 absolute + h-px 仍是分隔线(轨出口只认竖轴)', () => {
-    const h = kindOf('<span className="absolute left-0 right-0 top-0 h-px bg-border" />\n')
+    const h = kindOf('<span className="absolute left-0 right-0 top-0 h-px bg-stroke-default" />\n')
     ok(h && h.kind === 'divider', JSON.stringify(h))
   })
   t('T09 未判定:任意值单位量不出物理像素 ⇒ 不猜', () => {
-    const h = kindOf('<span className="w-[0.125rem] bg-border" />\n')
+    const h = kindOf('<span className="w-[0.125rem] bg-stroke-default" />\n')
     ok(h && h.kind === 'undetermined', JSON.stringify(h))
-    ok(scan('<span className="w-[0.125rem] bg-border" />\n').undetermined.length === 1)
+    ok(scan('<span className="w-[0.125rem] bg-stroke-default" />\n').undetermined.length === 1)
   })
   t('T10 形状收窄:彩色底放过 / 粗于发丝不进候选 / 擦除不计数', () => {
     const accent = kindOf('<span className="h-px w-8 bg-primary/60" />\n')
@@ -785,11 +787,11 @@ export function selfTest() {
     )
     // 粗于发丝的尺寸是"尺寸块"不是线 ⇒ 不进候选,连放过行都不该有(否则报告被缩略图/骨架块淹掉)
     ok(
-      scan('<span className="h-[4px] bg-border" />\n').hits.length === 0,
-      JSON.stringify(kindOf('<span className="h-[4px] bg-border" />\n')),
+      scan('<span className="h-[4px] bg-stroke-default" />\n').hits.length === 0,
+      JSON.stringify(kindOf('<span className="h-[4px] bg-stroke-default" />\n')),
     )
-    ok(scan('<span className="h-[96rpx] bg-border" />\n').hits.length === 0)
-    ok(countDividers(scan('<span className="h-0 bg-border" />\n')) === 0, '擦除动作不画线')
+    ok(scan('<span className="h-[96rpx] bg-stroke-default" />\n').hits.length === 0)
+    ok(countDividers(scan('<span className="h-0 bg-stroke-default" />\n')) === 0, '擦除动作不画线')
   })
   t('T11 面 B:RN height + 中性 backgroundColor ⇒ 判红', () => {
     const src =
@@ -834,15 +836,15 @@ export function selfTest() {
     ok(SCAN_GLOBS.includes('*.tsx') && SCAN_GLOBS.includes('*.ts'), JSON.stringify(SCAN_GLOBS))
   })
   t('T16 注释里的不算(判据读的是遮罩面)', () => {
-    ok(scan('// 旧写法:<div className="h-px bg-border" />\nexport const x = 1\n').hits.length === 0)
-    ok(scan('/* <span className="w-px bg-border" /> */\nexport const x = 1\n').hits.length === 0)
+    ok(scan('// 旧写法:<div className="h-px bg-stroke-default" />\nexport const x = 1\n').hits.length === 0)
+    ok(scan('/* <span className="w-px bg-stroke-default" /> */\nexport const x = 1\n').hits.length === 0)
   })
   t('T17 没写底色 ⇒ 不是本族(不抢 11d 的描边面)', () => {
     ok(scan('<div className="h-px w-full" />\n').hits.length === 0)
     ok(scan('<div className="w-px h-4" />\n').hits.length === 0)
   })
   t('T18 疑似连接轨带标记但照常计数(判据不替人下结论)', () => {
-    const h = kindOf('<span className="mt-0.5 h-full w-px bg-border" />\n')
+    const h = kindOf('<span className="mt-0.5 h-full w-px bg-stroke-default" />\n')
     ok(h && h.kind === 'divider' && h.railSuspect === true, JSON.stringify(h))
   })
   t('T19 顺序即判据:≥3px 彩色块不得落进 accent 桶(粗尺寸过滤排在彩色底判定之前)', () => {
@@ -862,7 +864,7 @@ export function selfTest() {
       ok(res.undetermined.length === 0, `粗块也不是未判定:${body}`)
     }
     // 同形彩色块但底是中性档 ⇒ 同样 0 命中(证明减的是"粗细这一维",与底色立场无关)
-    ok(scan('<View className="h-[100rpx] bg-border" />\n').hits.length === 0)
+    ok(scan('<View className="h-[100rpx] bg-stroke-default" />\n').hits.length === 0)
     // 真发丝 + 彩色底仍留 accent(收窄只切粗块,不吞这一族)
     const hairAccent = kindOf('<span className="h-px w-8 bg-primary/60" />\n')
     ok(

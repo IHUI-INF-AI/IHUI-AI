@@ -336,7 +336,7 @@ export default function KnowledgeRagManageScreen() {
                   onPress={onBatchDelete}
                   disabled={selected.size === 0 || busy}
                 >
-                  <Trash2 size={ICON_SIZES.sm} color={tokens.danger.DEFAULT} />
+                  <Trash2 size={ICON_SIZES.md} color={tokens.danger.DEFAULT} />
                   <Text style={styles.dangerButtonText}>{t('knowledgeRagManage.batchDelete')}</Text>
                 </Button>
               </View>

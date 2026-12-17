@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 import type { ComponentProps } from 'react'
-import { StyleSheet } from 'react-native'
+import { StyleSheet, type PressableStateCallbackType } from 'react-native'
 import { Button } from '@ihui/ui-native'
 
 type ButtonProps = ComponentProps<typeof Button>
@@ -33,6 +33,10 @@ export function ActionButton({
 }: ActionButtonProps) {
   const resolvedVariant =
     variant ?? (tone === 'red' ? 'destructive' : tone === 'light' ? 'outline' : 'default')
+  const resolvedStyle =
+    typeof style === 'function'
+      ? (state: PressableStateCallbackType) => [styles.actionBtn, style(state)]
+      : [styles.actionBtn, style]
   return (
     <Button
       {...rest}
@@ -40,7 +44,7 @@ export function ActionButton({
       size={size}
       loading={loading ?? busy}
       disabled={disabled || busy}
-      style={[styles.actionBtn, style]}
+      style={resolvedStyle}
     >
       {label}
     </Button>

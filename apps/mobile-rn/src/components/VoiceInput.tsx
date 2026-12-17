@@ -308,7 +308,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   } as ViewStyle,
   imageToggleIcon: {
-    fontSize: rnType.subtitle.size,
+    fontSize: ICON_SIZES.lg,
     lineHeight: rnType.strong.lineHeight,
     color: tokens.text.secondary,
   } as TextStyle,
@@ -373,7 +373,7 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing['xs-loose'],
   } as ViewStyle,
   popupEmoji: {
-    fontSize: rnType.heading.size,
+    fontSize: ICON_SIZES.xl,
     lineHeight: rnType.title.lineHeight,
   } as TextStyle,
   popupLabel: {

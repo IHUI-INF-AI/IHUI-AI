@@ -14420,7 +14420,6 @@
       "probeError": "测试失败：{message}",
       "regenerateConfirm": "为「{name}」生成新的接入凭证？旧凭证会立即失效；若已有客户端在用，需要改用新凭证。",
       "zeroBalanceHint": "该密钥当前余额为 0：直接调用会提示「余额不足」。请先充值，从钱包划入额度后再使用。",
-      "downloadSetupPackage": "下载一键安装包（已含密钥，双击即装）",
       "manualSetupLink": "其他系统或想手动配置？打开接入向导 →",
       "testOk": "连接正常，平台可用模型 {count} 个",
       "testInsufficientBalance": "密钥有效，但余额不足：请先点「充值」再使用",
@@ -16152,8 +16151,7 @@
     "sections": "章节目录"
   },
   "eduCoursesPage": {
-    "subtitle": "管理已报名的全部课程",
-    "title": "我的课程"
+    "subtitle": "管理已报名的全部课程"
   },
   "eduPoints": {
     "activeChannels": "启用渠道",
@@ -28539,7 +28537,6 @@
     "emptyScores": "暂无成绩数据",
     "emptyStats": "暂无统计数据",
     "emptyData": "暂无数据",
-    "emptySubjects": "暂无科目数据",
     "percentage": "百分比",
     "date": "日期",
     "actions": "操作",
@@ -28560,17 +28557,7 @@
     "scoreWithUnit": "{score}分",
     "studentId": "学生ID",
     "csvFileName": "成绩导出_{date}.csv",
-    "confirmDeleteScore": "确定删除该成绩记录？",
-    "trendTitle": "成绩趋势分析",
-    "trendSubtitle": "学生 {studentId} 的成绩趋势与薄弱环节",
-    "scoreTrend": "成绩趋势",
-    "subjectScoreDistribution": "科目成绩分布",
-    "radarSeriesName": "成绩",
-    "weaknesses": "薄弱环节",
-    "weakBadge": "薄弱",
-    "avgScoreStat": "平均分: {score}",
-    "scoreRateStat": "得分率: {percentage}%",
-    "examCountStat": "考试次数: {count}"
+    "confirmDeleteScore": "确定删除该成绩记录？"
   },
   "eduParent": {
     "relationshipFather": "父亲",
@@ -28738,6 +28725,7 @@
     "exportFilePrefix": "课程表"
   },
   "eduHomework": {
+    "aiGradingPrompt": "请以任课老师视角评阅这份学生作业,判断完成度、正确性与表达质量。",
     "pageTitle": "作业管理",
     "pageSubtitle": "管理学生作业提交、批改和评分",
     "selectTerm": "选择学期",
@@ -28769,8 +28757,6 @@
     "studentLabel": "学生：",
     "contentLabel": "内容：",
     "submittedAtLabel": "提交时间：",
-    "commentPlaceholder": "可选，批改评语",
-    "submitGrade": "提交批改",
     "aiHint": "由 AI 评阅并给出分数与评语，不再手工填写；可采纳后写回成绩。",
     "aiGrading": "AI 批改中...",
     "aiNoComment": "暂未给出总评语",
@@ -29448,11 +29434,6 @@
       "empty": "暂无文章"
     },
     "detail": {
-      "notFound": "文章不存在",
-      "viewCount": "{count} 次浏览",
-      "toc": "目录",
-      "prev": "上一篇",
-      "next": "下一篇"
     },
     "search": {
       "backToKb": "返回知识库",

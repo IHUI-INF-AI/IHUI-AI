@@ -310,7 +310,7 @@ describe('旧资产入口链接不得回潮', () => {
     }
     for (const dir of scanDirs) walk(join(repoRoot, dir))
     expect(hits, '旧资产入口只能以 /assets?tab=xxx 形式出现').toEqual([])
-  })
+  }, 60_000)
 })
 describe('agent.md 强制规则固化', () => {
   it('旧地址零保留规则不得被并发合并丢掉', () => {

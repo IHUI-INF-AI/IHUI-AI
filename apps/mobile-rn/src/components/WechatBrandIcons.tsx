@@ -24,7 +24,7 @@
  *   直接算好绝对坐标输出 path,渲染零风险。
  */
 import Svg, { Circle, Path } from 'react-native-svg'
-import { OAUTH_BUTTON_FOREGROUND } from '@ihui/design-tokens'
+import { OAUTH_BUTTON_FOREGROUND, ICON_SIZES } from '@ihui/design-tokens'
 
 export interface WechatBrandIconProps {
   /** 墨迹 px;缺省 24 对齐 lucide 既有图标尺寸 */
@@ -38,7 +38,9 @@ const WECHAT_BUBBLES_PATH =
   'M8.691 2.188C3.891 2.188 0 5.476 0 9.53c0 2.212 1.17 4.203 3.002 5.55a.59.59 0 0 1 .213.665l-.39 1.48c-.019.07-.048.141-.048.213c0 .163.13.295.29.295a.33.33 0 0 0 .167-.054l1.903-1.114a.86.86 0 0 1 .717-.098a10.2 10.2 0 0 0 2.837.403c.276 0 .543-.027.811-.05c-.857-2.578.157-4.972 1.932-6.446c1.703-1.415 3.882-1.98 5.853-1.838c-.576-3.583-4.196-6.348-8.596-6.348M5.785 5.991c.642 0 1.162.529 1.162 1.18a1.17 1.17 0 0 1-1.162 1.178A1.17 1.17 0 0 1 4.623 7.17c0-.651.52-1.18 1.162-1.18zm5.813 0c.642 0 1.162.529 1.162 1.18a1.17 1.17 0 0 1-1.162 1.178a1.17 1.17 0 0 1-1.162-1.178c0-.651.52-1.18 1.162-1.18m5.34 2.867c-1.797-.052-3.746.512-5.28 1.786c-1.72 1.428-2.687 3.72-1.78 6.22c.942 2.453 3.666 4.229 6.884 4.229c.826 0 1.622-.12 2.361-.336a.72.72 0 0 1 .598.082l1.584.926a.3.3 0 0 0 .14.047c.134 0 .24-.111.24-.247c0-.06-.023-.12-.038-.177l-.327-1.233a.6.6 0 0 1-.023-.156a.49.49 0 0 1 .201-.398C23.024 18.48 24 16.82 24 14.98c0-3.21-2.931-5.837-6.656-6.088V8.89c-.135-.01-.27-.027-.407-.03zm-2.53 3.274c.535 0 .969.44.969.982a.976.976 0 0 1-.969.983a.976.976 0 0 1-.969-.983c0-.542.434-.982.97-.982zm4.844 0c.535 0 .969.44.969.982a.976.976 0 0 1-.969.983a.976.976 0 0 1-.969-.983c0-.542.434-.982.969-.982'
 
 /** 微信好友位:官方微信绿实底 + 白色双气泡(微信绿/白色均来自 oauth-colors 品牌豁免档) */
-export function WechatFriendIcon({ size = 24 }: WechatBrandIconProps): React.JSX.Element {
+export function WechatFriendIcon({
+  size = ICON_SIZES['2xl'],
+}: WechatBrandIconProps): React.JSX.Element {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path d={WECHAT_BUBBLES_PATH} fill={OAUTH_BUTTON_FOREGROUND} />
@@ -105,7 +107,9 @@ function petalPath(mid: number): string {
 }
 
 /** 朋友圈位:黑色外环 + 8 片等角快门叶片(官方七彩光圈) */
-export function WechatMomentsIcon({ size = 24 }: WechatBrandIconProps): React.JSX.Element {
+export function WechatMomentsIcon({
+  size = ICON_SIZES['2xl'],
+}: WechatBrandIconProps): React.JSX.Element {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Circle

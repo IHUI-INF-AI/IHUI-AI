@@ -178,7 +178,7 @@ CLEAN_CODE = """import { Trophy } from 'lucide-react'
 
 export default function ProfileCard({ name }: { name: string }) {
   return (
-    <div className="flex items-center gap-3 rounded-lg bg-card p-4 border border-border">
+    <div className="flex items-center gap-3 rounded-lg bg-card p-4 border border-stroke-default">
       <Trophy className="h-4 w-4 text-muted-foreground" />
       <span className="text-sm font-semibold">{name}</span>
     </div>

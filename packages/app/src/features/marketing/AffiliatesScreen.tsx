@@ -76,7 +76,7 @@ export function AffiliatesScreen({ t, colorScheme, onBack, onOpenUrl }: Affiliat
                 onPress={() => onOpenUrl(url)}
               >
                 <View style={styles.cardHead}>
-                  <ExternalLink size={ICON_SIZES.sm} color={tk.text.primary} />
+                  <ExternalLink size={ICON_SIZES.md} color={tk.text.primary} />
                   <Text style={styles.ctaGhostText}>{t('affiliates.signup')}</Text>
                 </View>
               </Button>

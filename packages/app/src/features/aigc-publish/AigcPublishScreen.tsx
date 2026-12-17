@@ -174,7 +174,7 @@ export function AigcPublishScreen({
             >
               {uploading ? (
                 <View style={styles.pickerBtnInner}>
-                  <Loading size={ICON_SIZES.xl} color={tk.text.primary} />
+                  <Loading size={ICON_SIZES.md} color={tk.text.primary} />
                   <Text style={styles.pickerBtnTextUploading}>
                     {typeof uploadProgress === 'number'
                       ? t('aigcPublish.uploading', {
@@ -271,7 +271,7 @@ export function AigcPublishScreen({
 
         <Button variant="default" style={styles.submitBtn} onPress={onSubmit} disabled={saving}>
           {saving ? (
-            <Loading size={ICON_SIZES.xl} color={tk.surface.light} />
+            <Loading size={ICON_SIZES.md} color={tk.surface.light} />
           ) : (
             <Text style={styles.submitText}>{t('aigcPublish.submitBtn')}</Text>
           )}
@@ -430,7 +430,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     fileAddIcon: {
-      fontSize: rnType.display.size,
+      fontSize: ICON_SIZES['2xl'],
       color: tk.text.medium,
       lineHeight: rnType.subtitle.lineHeight,
     },

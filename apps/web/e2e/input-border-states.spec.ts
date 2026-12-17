@@ -8,12 +8,12 @@ import type { Page } from '@playwright/test'
 /**
  * AI 输入卡描边四态到端守门(2026-09-30 立)
  *
- * 立的理由(不是"顺手补个测试"):本文件 :210 的 `* { border-color: var(--color-border) }` 是
+ * 立的理由(不是"顺手补个测试"):本文件 :210 的 `* { border-color: var(--color-stroke-default) }` 是
  * **未分层**规则,而 Tailwind v4 的全部工具类在 `@layer utilities` 内 —— 按 CSS 级联规范,
  * 未分层声明恒胜过任何分层声明,与 specificity 无关。后果是输入卡写上去的
- * `border-input` / `border-amber-500/50` / `border-brand-accent-deep` / `focus-within:border-*`
- * **一条都不渲染**,四态在屏幕上永远是同一个灰(实测编译产物 `* => var(--color-border)` 落在
- * unlayered 顶层,而 `.border-input` 等在 @layer utilities)。这类缺陷的特征是
+ * `border-stroke-field` / `border-amber-500/50` / `border-brand-accent-deep` / `focus-within:border-*`
+ * **一条都不渲染**,四态在屏幕上永远是同一个灰(实测编译产物 `* => var(--color-stroke-default)` 落在
+ * unlayered 顶层,而 `.border-stroke-field` 等在 @layer utilities)。这类缺陷的特征是
  * "代码写了、typecheck 绿、构建绿、截图看着也正常",只有量计算值才看得见。
  *
  * 所以本测试一律读 `getComputedStyle().borderTopColor`,焦点/强调色把期望值**取自 CSS 变量本身**

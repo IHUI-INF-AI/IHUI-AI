@@ -248,7 +248,7 @@ export function MasterAgentRow({
                 onPress={() => onEditDefinition(item.definitionId ?? '')}
                 accessibilityLabel={`改提示词:${item.name}`}
               >
-                <Pencil size={ICON_SIZES.xs} color={tk.text.secondary} />
+                <Pencil size={ICON_SIZES.sm} color={tk.text.secondary} />
                 <Text style={styles.agentActionText}>改提示词</Text>
               </Button>
             ) : null}

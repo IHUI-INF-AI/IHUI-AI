@@ -48,6 +48,7 @@ import {
   rnSpacing,
   rnSpacingFor,
   rnRadiusFor,
+  ICON_SIZES,
 } from '@ihui/design-tokens'
 import { useHostPorts } from '../host/use-host-ports'
 import { cardSurface, Button, Tappable } from '@ihui/ui-native'
@@ -900,7 +901,7 @@ const TAG_PADDING_H = rnSpacing['xs-loose']
 const TAG_PADDING_V = rnSpacing['2xs']
 const AGREEMENT_FONT_SIZE = rnType.badge.size
 
-const DIAMOND_FONT_SIZE = rnType.display.size
+const DIAMOND_FONT_SIZE = ICON_SIZES['2xl']
 const LEVEL_BANNER_TITLE_FONT_SIZE = rnType.bodySm.size
 const LEVEL_BANNER_HINT_FONT_SIZE = rnType.caption.size
 
@@ -912,7 +913,7 @@ const SUBSCRIBE_BUTTON_FONT_SIZE = rnType.bodySm.size
 const TRADER_TITLE_FONT_SIZE = rnType.strong.size
 const TRADER_SUBTITLE_FONT_SIZE = rnType.label.size
 
-const QR_CLOSE_FONT_SIZE = rnType.bodySm.size
+const QR_CLOSE_FONT_SIZE = ICON_SIZES.sm
 
 // 底色统一走 CTA 档(原 Uniapp #5088fa 主题色已退役);文字成对取 ctaForeground
 const ACCENT_COLOR = tokens.brand.cta

@@ -8,7 +8,7 @@
  * 平台无关:负责渲染 header(返回 + 标题)+ levelName + price/duration 行 + benefits,
  * 以及 loading / error 态。平台特定(导航 / API 调用)由 wrapper 通过 props 注入。
  */
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, ICON_SIZES } from '@ihui/design-tokens'
 import { useMemo } from 'react'
 import { ScrollView, Text, View, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -16,7 +16,6 @@ import type { VipLevelScreenProps } from '../../types'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
-import { ICON_SIZES } from '@ihui/design-tokens'
 import { Crown } from 'lucide-react-native'
 
 export function VipLevelScreen({

@@ -364,7 +364,7 @@ const styles = StyleSheet.create({
   },
   selectedIconText: {
     color: tokens.brand.ctaForeground,
-    fontSize: rnType.caption.size,
+    fontSize: ICON_SIZES.xs,
     fontWeight: FONT_WEIGHTS.bold,
     lineHeight: rnType.caption.lineHeight,
   },

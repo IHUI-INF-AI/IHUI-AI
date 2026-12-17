@@ -88,7 +88,7 @@ export function createPdfToolsStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
-    chipActive: { backgroundColor: tk.stroke.subtle, borderColor: tk.stroke.default },
+    chipActive: { backgroundColor: tk.surface.muted, borderColor: tk.stroke.default },
     chipText: {
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.lineHeight,
@@ -134,7 +134,7 @@ export function createPdfToolsStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
-    posCellActive: { backgroundColor: tk.stroke.subtle, borderColor: tk.stroke.default },
+    posCellActive: { backgroundColor: tk.surface.muted, borderColor: tk.stroke.default },
     posText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,

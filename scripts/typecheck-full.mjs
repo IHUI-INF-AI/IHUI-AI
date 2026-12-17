@@ -17,7 +17,7 @@
  * 用法：pnpm typecheck:full
  */
 
-import { readdirSync, readFileSync, statSync, rmSync, existsSync } from 'node:fs'
+import { readdirSync, readFileSync, lstatSync, rmSync, existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { spawnSync } from 'node:child_process'
@@ -146,10 +146,12 @@ function cleanTsbuildinfo(dir, removed = []) {
     const full = join(dir, entry)
     let st
     try {
-      st = statSync(full)
+      // lstat 不跟随符号链接/联接点：避免 .tmp 下的自环链接导致递归死循环。
+      st = lstatSync(full)
     } catch {
       continue
     }
+    if (st.isSymbolicLink()) continue
     if (st.isDirectory()) {
       if (EXCLUDE_DIRS.has(entry)) continue
       cleanTsbuildinfo(full, removed)

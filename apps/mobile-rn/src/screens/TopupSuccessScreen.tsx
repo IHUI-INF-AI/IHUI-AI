@@ -11,6 +11,7 @@ import { TopupSuccessScreen as SharedTopupSuccessScreen } from '@ihui/rn-app'
 import { IntroducePopup } from '../components/IntroducePopup'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { goHomeFromRoot } from '../navigation/navigate-root'
 
 type TopupSuccessParams = {
   TopupSuccess: { amount: number; orderId: string }
@@ -42,7 +43,6 @@ export default function TopupSuccessScreen() {
   const [faqVisible, setFaqVisible] = useState(false)
 
   const goOrder = () => navigation.navigate('Order')
-  const goHome = () => navigation.navigate('Main', { screen: 'HomeMain' })
 
   // 信息行改由调用方注入(缺省三行仍是充值金额/订单编号/充值时间,文案与改前逐字相同)
   const rows = [
@@ -60,7 +60,7 @@ export default function TopupSuccessScreen() {
         time={time}
         rows={rows}
         onViewOrder={goOrder}
-        onGoHome={goHome}
+        onGoHome={() => goHomeFromRoot(navigation)}
         faqItems={TOPUP_FAQ_ITEMS.map((k) => t(k))}
         onFaqVisibleChange={setFaqVisible}
         onBack={() => navigation.goBack()}

@@ -50,6 +50,7 @@ import XiaomiMimoIconLight from '../../assets/model-vendors/xiaomi_mimo.svg'
 import XiaomiMimoIconDark from '../../assets/model-vendors/xiaomi_mimo-dark.svg'
 import ZhipuIconLight from '../../assets/model-vendors/zhipu.svg'
 import ZhipuIconDark from '../../assets/model-vendors/zhipu-dark.svg'
+import { ICON_SIZES } from '@ihui/design-tokens'
 
 export interface BrandIconProps {
   /** 厂商代码（如 'openai'、'deepseek'） */
@@ -104,7 +105,11 @@ const VENDOR_DARK: Record<string, SvgIcon> = {
   zhipu: ZhipuIconDark,
 }
 
-export function BrandIcon({ vendor, size = 16, color: _color }: BrandIconProps): React.ReactElement {
+export function BrandIcon({
+  vendor,
+  size = ICON_SIZES.md,
+  color: _color,
+}: BrandIconProps): React.ReactElement {
   const key = (vendor ?? '').trim().toLowerCase()
   const set = currentRnTheme() === 'dark' ? VENDOR_DARK : VENDOR_LIGHT
   const Icon = key ? set[key] : undefined

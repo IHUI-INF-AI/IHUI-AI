@@ -311,7 +311,7 @@ export function ChatComposer({
               <Text style={styles.modelName} numberOfLines={1}>
                 {currentModelName}
               </Text>
-              <ChevronDown size={ICON_SIZES.xs} color={tk.text.secondary} />
+              <ChevronDown size={ICON_SIZES.sm} color={tk.text.secondary} />
             </Button>
           ) : (
             <Text style={styles.modelName} numberOfLines={1}>
@@ -686,7 +686,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     iconGlyph: {
-      fontSize: rnType.title.size,
+      fontSize: ICON_SIZES.md,
       lineHeight: rnType.title.lineHeight,
       color: tk.text.secondary,
     },

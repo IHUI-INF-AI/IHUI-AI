@@ -152,7 +152,7 @@ function GradeDialog({
       const r = await fetchApi<AiMarkingPreview>('/api/ai-marking/grade', {
         method: 'POST',
         body: JSON.stringify({
-          question: '请以任课老师视角评阅这份学生作业,判断完成度、正确性与表达质量。',
+          question: t('aiGradingPrompt'),
           studentAnswer: content,
           subject: undefined,
           maxScore: 100,

@@ -30,6 +30,7 @@ import {
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
+import { usePageNavigator } from '../hooks/use-page-navigator'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -109,11 +110,9 @@ export default function UserArticlesScreen() {
   }, [load])
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
-  const goPage = (next: number) => {
-    const target = Math.max(1, Math.min(totalPages, next))
-    setPage(target)
+  const goPage = usePageNavigator(totalPages, setPage, (target) => {
     void load(target)
-  }
+  })
 
   const styles = makeStyles()
 
@@ -204,7 +203,7 @@ export default function UserArticlesScreen() {
                   onPress={() => goPage(page - 1)}
                   disabled={page <= 1}
                 >
-                  <ChevronLeft size={ICON_SIZES.sm} color={tokens.text.primary} />
+                  <ChevronLeft size={ICON_SIZES.md} color={tokens.text.primary} />
                   <Text style={styles.pageBtnText}>{t('user.articles.prevPage')}</Text>
                 </Button>
                 <Text style={styles.pageInfo}>
@@ -218,7 +217,7 @@ export default function UserArticlesScreen() {
                   disabled={page >= totalPages}
                 >
                   <Text style={styles.pageBtnText}>{t('user.articles.nextPage')}</Text>
-                  <ChevronRight size={ICON_SIZES.sm} color={tokens.text.primary} />
+                  <ChevronRight size={ICON_SIZES.md} color={tokens.text.primary} />
                 </Button>
               </View>
             ) : null}

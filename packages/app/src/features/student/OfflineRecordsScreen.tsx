@@ -111,7 +111,7 @@ export function OfflineRecordsScreen({
           accessibilityLabel={t('offlineRecordsPage.create')}
           onPress={() => onCreate?.()}
         >
-          <Plus size={ICON_SIZES.sm} color={tk.text.primary} strokeWidth={2} />
+          <Plus size={ICON_SIZES.md} color={tk.text.primary} strokeWidth={2} />
           <Text style={styles.pagerBtnText}>{t('offlineRecordsPage.create')}</Text>
         </Button>
       </View>

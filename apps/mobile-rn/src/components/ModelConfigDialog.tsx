@@ -30,7 +30,6 @@ import {
   MODEL_CONFIG_CHIP_GAP_PX,
   MODEL_CONFIG_CHIP_PAD_X_PX,
   MODEL_CONFIG_CHIP_PAD_Y_PX,
-  MODEL_CONFIG_INLINE_GLYPH_PX,
   MODEL_CONFIG_INPUT_PAD_X_PX,
   MODEL_CONFIG_LABEL_GAP_PX,
   MODEL_CONFIG_SYS_PROMPT_MIN_HEIGHT_PX,
@@ -51,6 +50,7 @@ const toUnit = (px: number) => px
 export type ModelType = ModelConfigType
 
 import type { ModelConfig } from '../lib/model-config'
+import { ICON_SIZES } from '@ihui/design-tokens'
 
 export type { ModelConfig } from '../lib/model-config'
 
@@ -239,7 +239,7 @@ function RatioSelector({
           onPress={() => setSizeIndex(null)}
           accessibilityLabel={t('common.back')}
         >
-          <ChevronLeft size={MODEL_CONFIG_INLINE_GLYPH_PX} color={tokens.text.secondary} />
+          <ChevronLeft size={ICON_SIZES.md} color={tokens.text.secondary} />
         </Button>
         <Text className="text-xs font-medium" style={{ color: tokens.text.medium }}>
           {sizeKey}

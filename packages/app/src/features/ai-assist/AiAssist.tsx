@@ -72,12 +72,12 @@ export function AiAssistButton({
       testID={testID}
     >
       {state === 'pending' ? (
-        <Loading size={ICON_SIZES.xl} color={tk.text.primary} />
+        <Loading size={ICON_SIZES.md} color={tk.text.primary} />
       ) : (
-        <Sparkles size={ICON_SIZES.sm} color={tk.text.primary} />
+        <Sparkles size={ICON_SIZES.md} color={tk.text.primary} />
       )}
       <Text style={styles.buttonText}>{label}</Text>
-      <ArrowRight size={ICON_SIZES.sm} color={tk.text.secondary} />
+      <ArrowRight size={ICON_SIZES.md} color={tk.text.secondary} />
     </Button>
   )
 }

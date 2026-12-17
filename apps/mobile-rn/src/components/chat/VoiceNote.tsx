@@ -415,7 +415,7 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
                 onPress={startRecording}
                 testID="voice-note-start"
               >
-                <Mic size={ICON_SIZES.sm} color={tokens.brand.ctaForeground} />
+                <Mic size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
                 <Text style={styles.primaryBtnText}>{t('chat.voiceNote.action.start')}</Text>
               </Button>
             )}
@@ -430,9 +430,9 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
                 testID="voice-note-stop"
               >
                 {transcribing ? (
-                  <Loading size={ICON_SIZES.xl} color={tokens.brand.ctaForeground} />
+                  <Loading size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
                 ) : (
-                  <Square size={ICON_SIZES.xs} color={tokens.brand.ctaForeground} />
+                  <Square size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
                 )}
                 <Text style={styles.primaryBtnText}>{t('chat.voiceNote.action.stop')}</Text>
               </Button>
@@ -474,7 +474,7 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
                 accessibilityLabel={t('chat.voiceNote.action.insertToInput')}
                 testID="voice-note-insert-current"
               >
-                <ClipboardPaste size={ICON_SIZES.xs} color={tokens.text.secondary} />
+                <ClipboardPaste size={ICON_SIZES.md} color={tokens.text.secondary} />
                 <Text style={styles.outlineBtnText}>
                   {t('chat.voiceNote.action.insertToInput')}
                 </Text>
@@ -738,7 +738,7 @@ const styles = StyleSheet.create({
   },
   // 选中胶囊走 RN 既有范式(ChatTemplatesScreen/ArticleEditScreen 同尺):brand.cta 底 +
   // ctaForeground 字,两态自适应;不得用 surface.light(两态恒白 ⇒ 白卡上选中态不可见)
-  chipActive: { backgroundColor: tokens.stroke.selected, borderColor: tokens.stroke.selected },
+  chipActive: { backgroundColor: tokens.brand.cta, borderColor: tokens.stroke.selected },
   chipActiveText: { color: tokens.brand.ctaForeground },
   chipText: {
     fontSize: rnType.caption.size,

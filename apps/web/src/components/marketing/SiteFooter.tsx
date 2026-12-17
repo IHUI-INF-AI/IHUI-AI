@@ -536,14 +536,14 @@ export function SiteFooter({ className }: { className?: string }) {
           >
             {t('icp') + '-2'}
           </a>
-          <span className="text-border">·</span>
+          <span className="text-stroke-default">·</span>
           <Link
             href="/settings/model-record"
             className="whitespace-nowrap transition-colors hover:text-primary"
           >
             {t('modelRecord')}
           </Link>
-          <span className="text-border">·</span>
+          <span className="text-stroke-default">·</span>
           <span>{t('copyright')}</span>
         </div>
       </div>

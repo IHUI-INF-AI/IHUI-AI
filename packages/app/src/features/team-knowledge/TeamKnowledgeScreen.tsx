@@ -329,9 +329,9 @@ export function TeamKnowledgeScreen({
             }}
           >
             {loading ? (
-              <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
+              <Loading size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
             ) : (
-              <Search size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
+              <Search size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
             )}
             <Text style={styles.primaryBtnText}>{t('teamKnowledge.searchBtn')}</Text>
           </Button>
@@ -343,7 +343,7 @@ export function TeamKnowledgeScreen({
           disabled={!canOperate}
           onPress={() => setSpaceForm((open) => !open)}
         >
-          <Plus size={ICON_SIZES.sm} color={tk.text.primary} />
+          <Plus size={ICON_SIZES.md} color={tk.text.primary} />
           <Text style={styles.outlineBtnText}>{t('teamKnowledge.newSpaceBtn')}</Text>
         </Button>
 
@@ -391,7 +391,7 @@ export function TeamKnowledgeScreen({
                 }}
               >
                 {savingSpace ? (
-                  <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
+                  <Loading size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
                 ) : null}
                 <Text style={styles.primaryBtnText}>{t('teamKnowledge.saveBtn')}</Text>
               </Button>
@@ -505,7 +505,7 @@ export function TeamKnowledgeScreen({
                         disabled={!canEdit || loading}
                         onPress={() => setItemForm((open) => !open)}
                       >
-                        <Plus size={ICON_SIZES.sm} color={tk.text.primary} />
+                        <Plus size={ICON_SIZES.md} color={tk.text.primary} />
                         <Text style={styles.outlineBtnText}>{t('teamKnowledge.newItemBtn')}</Text>
                       </Button>
                     ) : null}
@@ -544,7 +544,7 @@ export function TeamKnowledgeScreen({
                         }}
                       >
                         {savingItem ? (
-                          <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
+                          <Loading size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
                         ) : null}
                         <Text style={styles.primaryBtnText}>{t('teamKnowledge.saveBtn')}</Text>
                       </Button>
@@ -614,9 +614,9 @@ export function TeamKnowledgeScreen({
                             }}
                           >
                             {busyId === item.id ? (
-                              <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
+                              <Loading size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
                             ) : (
-                              <Send size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
+                              <Send size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
                             )}
                             <Text style={styles.primaryBtnText}>
                               {t('teamKnowledge.publishBtn')}
@@ -633,7 +633,7 @@ export function TeamKnowledgeScreen({
                               void handleStatus(item, 'archived')
                             }}
                           >
-                            <Archive size={ICON_SIZES.sm} color={tk.danger.deepText} />
+                            <Archive size={ICON_SIZES.md} color={tk.danger.deepText} />
                             <Text style={styles.dangerText}>{t('teamKnowledge.archiveBtn')}</Text>
                           </Button>
                         </View>

@@ -186,7 +186,7 @@ export function CloudRunsScreen({
               hitSlop={8}
               onPress={onRefresh}
             >
-              <RefreshCw size={ICON_SIZES['3xl']} color={tk.brand.DEFAULT} strokeWidth={2} />
+              <RefreshCw size={ICON_SIZES['4xl']} color={tk.brand.DEFAULT} strokeWidth={2} />
             </Tappable>
           </View>
         </PageShell.Header>
