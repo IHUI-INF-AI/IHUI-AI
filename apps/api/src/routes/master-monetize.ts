@@ -35,7 +35,7 @@ import {
   LISTING_METRICS_MAX,
   normalizeListingMetrics,
   type ListingMetricsStore,
-} from '@ihui/shared/master'
+} from '@ihui/shared/master/listing-metrics'
 
 const METRICS_GROUP = USER_PREFERENCE_GROUPS.masterMonetizeMetrics
 const METRICS_KEY = 'store'
