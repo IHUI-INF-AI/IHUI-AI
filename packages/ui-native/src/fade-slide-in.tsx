@@ -14,8 +14,8 @@
  * 手感：位移 10px + 淡入 260ms cubic-out 是克制档——快了像闪一下，慢了像卡。
  * 只驱动 opacity/transform，不触发布局；卸载时 stop，不泄漏动画。
  */
-import { useEffect, useRef } from 'react'
-import { Animated, Easing, type StyleProp, type ViewStyle } from 'react-native'
+import { useEffect, useRef, useState } from 'react'
+import { AccessibilityInfo, Animated, Easing, type StyleProp, type ViewStyle } from 'react-native'
 
 export interface FadeSlideInProps {
   children: React.ReactNode
@@ -30,6 +30,30 @@ export interface FadeSlideInProps {
   enabled?: boolean
 }
 
+/**
+ * 跟随系统「减弱动态效果」开关：开启时入场动画自动跳过、直接落地终态。
+ * 系统/兼容层不提供该能力时静默按 false 处理，不抛错。
+ */
+function useReduceMotionEnabled(): boolean {
+  const [reduced, setReduced] = useState(false)
+  useEffect(() => {
+    let alive = true
+    try {
+      AccessibilityInfo?.isReduceMotionEnabled?.()
+        ?.then((on: boolean) => { if (alive) setReduced(Boolean(on)) })
+        ?.catch(() => {})
+      const sub = AccessibilityInfo?.addEventListener?.('reduceMotionChanged', (on: boolean) => setReduced(Boolean(on)))
+      return () => {
+        alive = false
+        sub?.remove?.()
+      }
+    } catch {
+      return undefined
+    }
+  }, [])
+  return reduced
+}
+
 export function FadeSlideIn({
   children,
   delay = 0,
@@ -38,10 +62,13 @@ export function FadeSlideIn({
   style,
   enabled = true,
 }: FadeSlideInProps) {
-  const v = useRef(new Animated.Value(enabled ? 0 : 1)).current
+  // 系统开了「减弱动态效果」就自动不播动画，调用方无需逐处传 enabled
+  const reduceMotion = useReduceMotionEnabled()
+  const active = enabled && !reduceMotion
+  const v = useRef(new Animated.Value(active ? 0 : 1)).current
 
   useEffect(() => {
-    if (!enabled) {
+    if (!active) {
       v.setValue(1)
       return
     }
@@ -54,7 +81,7 @@ export function FadeSlideIn({
     })
     anim.start()
     return () => anim.stop()
-  }, [v, delay, duration, enabled])
+  }, [v, delay, duration, active])
 
   const translateY = v.interpolate({ inputRange: [0, 1], outputRange: [offsetY, 0] })
 
