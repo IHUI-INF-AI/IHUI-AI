@@ -571,7 +571,7 @@ export function InputArea({
           <View
             style={[
               styles.fieldShell,
-              voiceRecording || voiceTranscribing
+              voiceUiActive
                 ? styles.fieldShellRecording
                 : textFocused
                   ? styles.fieldShellFocused
@@ -581,7 +581,7 @@ export function InputArea({
             {/* 上行:文本区(默认 1 行,最高 6 行)+ 右上角四箭头展开钮。
                 与 web 一致:输入不设上限,字符计数在有内容时出现在工具条右侧。 */}
             <View style={styles.textRow}>
-              {voiceRecording || voiceTranscribing ? (
+              {voiceUiActive ? (
                 <View style={styles.voiceAreaInShell}>
                   {voiceTranscribing ? (
                     <View style={styles.transcribingRow}>
@@ -694,8 +694,15 @@ export function InputArea({
               )}
             </View>
 
-            {/* 下行工具条:麦克风 / 模型 / 配置 / + / 语音笔记 / 字符计数 / 发送 */}
-            <View style={styles.toolbarRow}>
+            {/* 下行工具条:麦克风 / 模型 / 配置 / + / 语音笔记 / 字符计数 / 发送。
+                录音/转写态整行移出文档流且透明挂载（不占高度、不留底排空间），
+                仅保留麦克风按钮接住松手事件。 */}
+            <View
+              style={voiceUiActive ? styles.toolbarRowVoiceHidden : styles.toolbarRow}
+              pointerEvents={voiceUiActive ? 'box-none' : 'auto'}
+              accessibilityElementsHidden={voiceUiActive}
+              importantForAccessibility={voiceUiActive ? 'no-hide-descendants' : 'auto'}
+            >
               {/* 麦克风：长按开始录音，松开结束。
                   短按 = 调用方声明的另一入口（总管页切实时语音对话）。
                   传入 micLabel 时显示「图标 + 文字」可发现入口；不传仍为纯图标（其他屏兼容）。 */}
@@ -806,22 +813,24 @@ export function InputArea({
                 </Button>
               )}
 
-              {modelButtonNode}
+              {voiceUiActive ? null : modelButtonNode}
               {/* 模型参数配置入口已收进模型选择弹层(2026-12-07):工具条只保留
                   麦克风/模型/加号/语音笔记/发送五个槽位,三屏同序。
                   卡片上仍可长按模型钮直达配置(onLongPress),不丢能力。 */}
               {/* 「+」按钮(对齐 Uniapp functionHandle → 底部滑出菜单;视觉统一走共享 PlusButton,
                   激活旋转 45° + 品牌高亮,面板由调用方渲染共享 AddPanel) */}
-              {onPlusToggle !== undefined ? (
+              {voiceUiActive || onPlusToggle === undefined ? null : (
                 <View style={styles.plusInShellGap}>
                   <PlusButton active={plusActive} onPress={onPlusToggle} />
                 </View>
-              ) : null}
+              )}
               {/* D43 语音笔记入口(2026-10-23 RN 腿):复用 plusInShellGap 同档左距,
                   不在端内新造几何档;面板与状态机全部住在 VoiceNote 组件内 */}
-              {voiceNoteNode ? <View style={styles.plusInShellGap}>{voiceNoteNode}</View> : null}
+              {voiceUiActive || !voiceNoteNode ? null : (
+                <View style={styles.plusInShellGap}>{voiceNoteNode}</View>
+              )}
 
-              <View style={styles.toolbarSpacer} />
+              {voiceUiActive ? null : <View style={styles.toolbarSpacer} />}
               {/* 字符计数已上移到文本行右上(见 textRow 分支):工具条这一行在
                   360 逻辑宽上放不下 7 个控件,留在这里会把发送键顶出屏幕 */}
               {/* 发送按钮(工具条右侧)。录音/转写中隐藏：按住说话松手即完成转写并发送，
@@ -1132,6 +1141,19 @@ const styles = StyleSheet.create({
     height: INPUT_AREA_IN_SHELL_BTN_PX,
     marginTop: rnSpacing.xs,
   },
+  /** 录音/转写态：整条工具栏移出文档流、透明挂载；只留麦克风按钮接住松手事件，不再预留底排高度 */
+  toolbarRowVoiceHidden: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+    marginTop: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    opacity: 0,
+  },
   toolbarSpacer: {
     flex: 1,
   },
@@ -1153,7 +1175,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: rnSpacing['2xs'],
-    paddingVertical: rnSpacing.xs,
   },
   /** 录音态：左侧实时声波 + 右侧两行状态（主文案 / 计时），一行内紧凑居中 */
   voiceRecordingRow: {
@@ -1210,7 +1231,8 @@ const styles = StyleSheet.create({
   // 录音/转写态外壳:中性灰底 + 中性描边(亮 #EBEBEB / 暗 #262626,主题自适应)。
   // 2026-10-16 用户定档「简约黑白大气」:原 danger.light 红晕全部移除。
   fieldShellRecording: {
-    alignItems: 'center',
+    minHeight: 0,
+    justifyContent: 'center',
     backgroundColor: tokens.surface.muted,
     borderColor: tokens.stroke.strong,
   },

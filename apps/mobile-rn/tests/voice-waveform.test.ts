@@ -55,6 +55,13 @@ describe('总管页语音输入可发现性与波形组件', () => {
     expect(input).toContain('style={voiceRecording ? styles.micHoldHidden : undefined}')
     expect(input).toContain('{voiceUiActive ? null : sendInShellNode}')
     expect(input).toContain('micHoldHidden:')
+    // 录音/转写态不再预留底部工具条空间：整行移出文档流透明挂载，卡片收成单行紧凑高度
+    expect(input).toContain(
+      'style={voiceUiActive ? styles.toolbarRowVoiceHidden : styles.toolbarRow}',
+    )
+    expect(input).toContain('toolbarRowVoiceHidden:')
+    expect(input).toContain('minHeight: 0,')
+    expect(input).toContain('voiceUiActive ? null : modelButtonNode')
 
     const screen = read('src/screens/MasterScreen.tsx')
     expect(screen).toContain('holdToTalk')
