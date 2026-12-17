@@ -1445,7 +1445,7 @@
       "title": "API 設定"
     }
   },
-  "businessCard": {
+  "businessCardEditor": {
     "title": "我的名片",
     "uploaded": "名片已上傳",
     "savedToAlbum": "已儲存到相簿",

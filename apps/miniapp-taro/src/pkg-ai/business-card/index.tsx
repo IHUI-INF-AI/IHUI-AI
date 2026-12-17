@@ -51,7 +51,7 @@ export default function BusinessCardIndex() {
       Taro.setStorageSync(BUSINESS_CARD_DATA_KEY, merged)
       setCard(tempPath)
       setIsShow(true)
-      onToast(tt('businessCard.uploaded', '名片已上传'), { kind: 'success' })
+      onToast(tt('businessCardEditor.uploaded', '名片已上传'), { kind: 'success' })
     } catch {
       // ignore
     } finally {
@@ -63,9 +63,9 @@ export default function BusinessCardIndex() {
     if (!card) return
     try {
       await Taro.saveImageToPhotosAlbum({ filePath: card })
-      onToast(tt('businessCard.savedToAlbum', '已保存到相册'), { kind: 'success' })
+      onToast(tt('businessCardEditor.savedToAlbum', '已保存到相册'), { kind: 'success' })
     } catch {
-      onToast(tt('businessCard.saveFailed', '保存失败'), { kind: 'error' })
+      onToast(tt('businessCardEditor.saveFailed', '保存失败'), { kind: 'error' })
     }
   }, [card, tt])
 
@@ -77,7 +77,7 @@ export default function BusinessCardIndex() {
     Taro.navigateTo({ url: '/pkg-ai/business-card-manage/index' })
   }, [])
 
-  const shareTitle = tt('businessCard.shareTitle', '我的社区名片')
+  const shareTitle = tt('businessCardEditor.shareTitle', '我的社区名片')
 
   useShareAppMessage(() => ({
     title: shareTitle,
@@ -94,7 +94,7 @@ export default function BusinessCardIndex() {
     <ThemeRoot>
       <View className="card-page">
         <View className="page-header">
-          <Text className="page-title">{tt('businessCard.title', '我的社区名片')}</Text>
+          <Text className="page-title">{tt('businessCardEditor.title', '我的社区名片')}</Text>
         </View>
 
         <View className="card-entry" onClick={buyToken} hoverClass="opacity-85">
@@ -105,7 +105,7 @@ export default function BusinessCardIndex() {
             color="var(--color-muted-foreground)"
           />
           <Text className="card-entry-text">
-            {tt('businessCard.customEntry', '社区名片定制入口')}
+            {tt('businessCardEditor.customEntry', '社区名片定制入口')}
           </Text>
           <LineIcon name="chevron-right" size={24} color="var(--color-muted-foreground)" />
         </View>
@@ -117,7 +117,7 @@ export default function BusinessCardIndex() {
             size={32}
             color="var(--color-muted-foreground)"
           />
-          <Text className="card-entry-text">{tt('businessCard.manage', '名片管理')}</Text>
+          <Text className="card-entry-text">{tt('businessCardEditor.manage', '名片管理')}</Text>
           <LineIcon name="chevron-right" size={24} color="var(--color-muted-foreground)" />
         </View>
 
@@ -132,16 +132,16 @@ export default function BusinessCardIndex() {
                   disabled={uploading}
                   onClick={onUploadClick}
                 >
-                  {tt('businessCard.reupload', '重新上传')}
+                  {tt('businessCardEditor.reupload', '重新上传')}
                 </Button>
                 <Button className="action-btn" onClick={onSaveAlbum}>
-                  {tt('businessCard.saveToAlbum', '保存到相册')}
+                  {tt('businessCardEditor.saveToAlbum', '保存到相册')}
                 </Button>
                 <Button className="action-btn" openType="share">
-                  {tt('businessCard.shareWx', '分享给好友')}
+                  {tt('businessCardEditor.shareWx', '分享给好友')}
                 </Button>
                 <Button className="action-btn" openType={'shareTimeline' as 'share'}>
-                  {tt('businessCard.sharePyq', '分享到朋友圈')}
+                  {tt('businessCardEditor.sharePyq', '分享到朋友圈')}
                 </Button>
               </View>
             </View>
@@ -150,8 +150,8 @@ export default function BusinessCardIndex() {
               <Text className="upload-icon">+</Text>
               <Text className="upload-text">
                 {uploading
-                  ? tt('businessCard.uploading', '上传中…')
-                  : tt('businessCard.uploadPlaceholder', '上传名片')}
+                  ? tt('businessCardEditor.uploading', '上传中…')
+                  : tt('businessCardEditor.uploadPlaceholder', '上传名片')}
               </Text>
             </View>
           )}

@@ -1445,7 +1445,7 @@
       "title": "API Settings"
     }
   },
-  "businessCard": {
+  "businessCardEditor": {
     "title": "My card",
     "uploaded": "Business card uploaded",
     "savedToAlbum": "Saved to album",
