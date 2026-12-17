@@ -65,7 +65,11 @@ test('P7 真 HEAD 面:门户表可读,静态条目逐条可枚举', () => {
   // 原断言是「静态条目 > 10」,那是 WebView 门户还承载 91 条时的读数。2026-12-14 起自有关业务页
   // 全部由 RN 原生屏承载、门户条目清零(AGENTS §0c 只许保持 0),门槛改钉「可枚举且不漏条」:
   // 静态条目数必须等于源文件里 `path:` 字面量的个数 —— 既容许 0 条,又能在正则失配/静默漏读时翻红。
-  const head = spawnSync('git', ['show', `HEAD:${RULER.WEB_PORTAL_REL}`], { cwd: ROOT, encoding: 'utf8' })
+  const head = spawnSync('git', ['show', `HEAD:${RULER.WEB_PORTAL_REL}`], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
   assert.equal(head.status, 0, `取不到 HEAD:${RULER.WEB_PORTAL_REL}`)
   const literal = (head.stdout.match(/path:\s*'/g) || []).length
   assert.equal(p.rows.filter((r) => !r.derived).length, literal)

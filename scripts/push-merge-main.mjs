@@ -62,6 +62,7 @@ function git(args, { allowFail = false, timeout = 600_000 } = {}) {
     encoding: 'utf8',
     timeout,
     windowsHide: true,
+    stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
   })
   const out = `${r.stdout ?? ''}`.trim()

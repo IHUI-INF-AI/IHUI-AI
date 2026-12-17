@@ -75,6 +75,7 @@ function git(argv) {
     windowsHide: true,
     timeout: 60_000,
     maxBuffer: 256 * 1024 * 1024,
+    stdio: ['ignore', 'pipe', 'pipe'],
   }).trim()
 }
 
