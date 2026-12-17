@@ -152,6 +152,25 @@ async def _complete_with_auto_fallback(
     async def _call(route: str | None) -> dict[str, Any]:
         return await llm_gateway.complete(messages, model=route, **kwargs)
 
+    async def _fallback_auto() -> tuple[dict[str, Any] | None, str]:
+        """auto 兜底立即尝试最多两次：瞬时异常/空回包重试一次，两次都失败返回原因。"""
+        last_err = "未知错误"
+        for _attempt in range(2):
+            try:
+                fb = await _call("auto")
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:  # noqa: BLE001 -- 兜底异常统一转失败原因
+                last_err = f"{type(exc).__name__}: {exc}"
+                continue
+            err = _gateway_error_text(fb) or (
+                "模型返回空回包" if _reply_is_empty(fb) else ""
+            )
+            if not err:
+                return fb, ""
+            last_err = err
+        return None, last_err
+
     try:
         result = await _call(model)
     except asyncio.CancelledError:
@@ -160,30 +179,24 @@ async def _complete_with_auto_fallback(
         if _is_auto_model(model):
             raise
         logger.warning("LLM 主模型 %s 调用失败,自动切换 auto 路由重试: %s", model, exc)
-        fallback = await _call("auto")
-        fallback_err = _gateway_error_text(fallback) or (
-            "模型返回空回包" if _reply_is_empty(fallback) else ""
-        )
-        if fallback_err:
-            raise RuntimeError(f"LLM 网关 auto 兜底也失败: {fallback_err}") from exc
+        fallback, fallback_err = await _fallback_auto()
+        if fallback_err or fallback is None:
+            raise RuntimeError(
+                f"LLM 网关 auto 兜底也失败: {fallback_err or '未知错误'}"
+            ) from exc
         return fallback, "auto"
 
     err = _gateway_error_text(result)
     if not err and not _reply_is_empty(result):
-        return result, model
-    if not err and _is_auto_model(model):
         return result, model
     if not err:
         err = "模型返回空回包"
     if _is_auto_model(model):
         raise RuntimeError(f"LLM 网关调用失败: {err}")
     logger.warning("LLM 主模型 %s 返回错误回执或空回包,自动切换 auto 路由重试: %s", model, err)
-    fallback = await _call("auto")
-    fallback_err = _gateway_error_text(fallback) or (
-        "模型返回空回包" if _reply_is_empty(fallback) else ""
-    )
-    if fallback_err:
-        raise RuntimeError(f"LLM 网关 auto 兜底也失败: {fallback_err}")
+    fallback, fallback_err = await _fallback_auto()
+    if fallback_err or fallback is None:
+        raise RuntimeError(f"LLM 网关 auto 兜底也失败: {fallback_err or '未知错误'}")
     return fallback, "auto"
 
 

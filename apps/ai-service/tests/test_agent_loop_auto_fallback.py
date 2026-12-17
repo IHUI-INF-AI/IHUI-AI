@@ -101,7 +101,7 @@ async def test_fallback_empty_reply_raises_not_fake_success(monkeypatch: Any) ->
     monkeypatch.setattr(llm_gateway, "complete", _complete)
     with pytest.raises(RuntimeError, match="auto 兜底也失败"):
         await _complete_with_auto_fallback(_MSGS, "primary")
-    assert calls == ["primary", "auto"]
+    assert calls == ["primary", "auto", "auto"]
 
 
 @pytest.mark.asyncio
@@ -118,5 +118,43 @@ async def test_fallback_empty_after_exception_raises(monkeypatch: Any) -> None:
     monkeypatch.setattr(llm_gateway, "complete", _complete)
     with pytest.raises(RuntimeError, match="auto 兜底也失败"):
         await _complete_with_auto_fallback(_MSGS, "primary")
-    assert calls == ["primary", "auto"]
+    assert calls == ["primary", "auto", "auto"]
+
+
+@pytest.mark.asyncio
+async def test_auto_route_empty_reply_raises_not_fake_success(monkeypatch: Any) -> None:
+    """直走 auto 路由返回空包也必须报错，不能把空正文当成功。"""
+    calls: list[Any] = []
+
+    async def _complete(messages: Any, **kwargs: Any) -> dict[str, Any]:
+        calls.append(kwargs.get("model"))
+        return {"content": "  ", "tool_calls": []}
+
+    monkeypatch.setattr(llm_gateway, "complete", _complete)
+    with pytest.raises(RuntimeError, match="模型返回空回包"):
+        await _complete_with_auto_fallback(_MSGS, "auto")
+    assert calls == ["auto"]
+
+
+@pytest.mark.asyncio
+async def test_fallback_auto_retries_once_and_recovers(monkeypatch: Any) -> None:
+    """主通道失败后 auto 首次空包，立即再试一次可恢复成功。"""
+    calls: list[Any] = []
+    auto_count = 0
+
+    async def _complete(messages: Any, **kwargs: Any) -> dict[str, Any]:
+        nonlocal auto_count
+        calls.append(kwargs.get("model"))
+        if kwargs.get("model") == "primary":
+            return {"error": True, "error_message": "down"}
+        auto_count += 1
+        if auto_count == 1:
+            return {"content": "", "tool_calls": []}
+        return {"content": "第二次兜底成功"}
+
+    monkeypatch.setattr(llm_gateway, "complete", _complete)
+    result, active = await _complete_with_auto_fallback(_MSGS, "primary")
+    assert result["content"] == "第二次兜底成功"
+    assert active == "auto"
+    assert calls == ["primary", "auto", "auto"]
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
