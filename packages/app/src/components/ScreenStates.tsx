@@ -302,14 +302,20 @@ export function EmptyState({
   // 进场淡入(2026-12-12 全链路动效):列表由加载切到空态是"整块替换",硬闪一下像卡了;
   // 240ms 渐显把这一跳抹平。bare 档(列表内的极简空文案)不参与 —— 它常随列表重排,淡入反而抖。
   const enter = useRef(new Animated.Value(0)).current
+  // 系统开了「减弱动态效果」:直接落到终态,不播淡入
+  const reduceMotion = useReduceMotionEnabled()
   useEffect(() => {
+    if (reduceMotion) {
+      enter.setValue(1)
+      return
+    }
     Animated.timing(enter, {
       toValue: 1,
       duration: rnMotion.base,
       easing: Easing.out(Easing.quad),
       useNativeDriver: true,
     }).start()
-  }, [enter])
+  }, [enter, reduceMotion])
   if (bare) {
     // 三轴默认值等于 stateBareText 原值 ⇒ 老调用点零变化;其余档按枚举取 tokens,不自造数字。
     const bareOverride = [
@@ -421,14 +427,20 @@ export function ErrorState({
   const askSlot = useAskAiSlot(askAiLabel, onAskAi, aiPrompt, message)
   // 进场淡入(2026-12-12 全链路动效):请求失败整块替换成错误态时不再硬闪,与空态同一档 240ms。
   const enter = useRef(new Animated.Value(0)).current
+  // 系统开了「减弱动态效果」:直接落到终态,不播淡入
+  const reduceMotion = useReduceMotionEnabled()
   useEffect(() => {
+    if (reduceMotion) {
+      enter.setValue(1)
+      return
+    }
     Animated.timing(enter, {
       toValue: 1,
       duration: rnMotion.base,
       easing: Easing.out(Easing.quad),
       useNativeDriver: true,
     }).start()
-  }, [enter])
+  }, [enter, reduceMotion])
   return (
     <Animated.View
       style={[styles.stateWrap, dense && styles.stateWrapDense, { opacity: enter }]}
@@ -482,21 +494,27 @@ export function PressableCard({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
   const scale = useRef(new Animated.Value(1)).current
+  // 系统开了「减弱动态效果」:不播缩放弹簧(触感回调保留)
+  const reduceMotion = useReduceMotionEnabled()
 
   const pressIn = () => {
-    Animated.spring(scale, {
-      toValue: 0.975,
-      useNativeDriver: true,
-      speed: rnMotionSpring.press,
-    }).start()
+    if (!reduceMotion) {
+      Animated.spring(scale, {
+        toValue: 0.975,
+        useNativeDriver: true,
+        speed: rnMotionSpring.press,
+      }).start()
+    }
     if (haptics) haptics()
   }
   const pressOut = () => {
-    Animated.spring(scale, {
-      toValue: 1,
-      useNativeDriver: true,
-      speed: rnMotionSpring.press,
-    }).start()
+    if (!reduceMotion) {
+      Animated.spring(scale, {
+        toValue: 1,
+        useNativeDriver: true,
+        speed: rnMotionSpring.press,
+      }).start()
+    }
   }
 
   return (
