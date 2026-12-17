@@ -13,7 +13,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { Activity, AlertTriangle, Clock, RefreshCw, ShieldCheck } from 'lucide-react-native'
 import type { MasterPulseCounts } from '@ihui/shared'
 import { FONT_WEIGHTS, ICON_SIZES, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
-import { Button, Tappable, cardSurfaceRaised } from '@ihui/ui-native'
+import { Button, cardSurfaceRaised } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 
 export interface MasterTodayBoardProps {

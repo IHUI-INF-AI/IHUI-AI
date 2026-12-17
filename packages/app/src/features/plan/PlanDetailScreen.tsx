@@ -669,9 +669,10 @@ export function PlanDetailScreen({
                     <Text style={styles.stepTitle}>{step.title}</Text>
                     {!viewingHistory ? (
                       <View style={styles.stepFoot}>
-                        <Tappable
-                          style={[styles.iconBtn, i === 0 && styles.iconBtnDisabled]}
-                          accessibilityRole="button"
+                        <Button
+                          variant="icon-muted"
+                          size="icon-2xs"
+
                           accessibilityLabel={t('planPage.moveUp')}
                           disabled={i === 0}
                           onPress={() => onMoveStep(step.id, -1)}
@@ -681,13 +682,11 @@ export function PlanDetailScreen({
                             color={tk.text.secondary}
                             strokeWidth={2}
                           />
-                        </Tappable>
-                        <Tappable
-                          style={[
-                            styles.iconBtn,
-                            i === displaySteps.length - 1 && styles.iconBtnDisabled,
-                          ]}
-                          accessibilityRole="button"
+                        </Button>
+                        <Button
+                          variant="icon-muted"
+                          size="icon-2xs"
+
                           accessibilityLabel={t('planPage.moveDown')}
                           disabled={i === displaySteps.length - 1}
                           onPress={() => onMoveStep(step.id, 1)}
@@ -697,15 +696,16 @@ export function PlanDetailScreen({
                             color={tk.text.secondary}
                             strokeWidth={2}
                           />
-                        </Tappable>
-                        <Tappable
-                          style={styles.iconBtn}
-                          accessibilityRole="button"
+                        </Button>
+                        <Button
+                          variant="icon-muted"
+                          size="icon-2xs"
+
                           accessibilityLabel={t('planPage.removeStep')}
                           onPress={() => onRemoveStep(step.id)}
                         >
                           <Trash2 size={ICON_SIZES.sm} color={tk.error.onBg} strokeWidth={2} />
-                        </Tappable>
+                        </Button>
                       </View>
                     ) : null}
                   </View>

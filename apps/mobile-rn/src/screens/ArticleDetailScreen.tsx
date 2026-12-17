@@ -213,14 +213,16 @@ export function ArticleDetailScreen() {
             {/* 评论数:原 article.comments 字段未在后端 ArticleDetailItem 契约中,暂展示 0 */}
             <Text style={styles.actionCount}>0</Text>
           </Tappable>
-          <Tappable
+          <Button
+            variant="icon-muted"
+            size="icon-3xs"
             style={styles.actionItem}
             onPress={handleShare}
-            accessibilityRole="button"
+
             accessibilityLabel={tStatic('chat.msg.share2')}
           >
             <Share2 size={ICON_SIZES.lg} color={tokens.text.secondary} />
-          </Tappable>
+          </Button>
         </View>
       ) : null}
 

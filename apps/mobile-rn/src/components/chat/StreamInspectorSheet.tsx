@@ -287,17 +287,19 @@ function FrameRow({
         <Text style={styles.rawPreview} numberOfLines={1}>
           {frame.raw}
         </Text>
-        <Tappable
+        <Button
+          variant="icon-muted"
+          size="icon-3xs"
           hitSlop={6}
           onPress={(e) => {
             e.stopPropagation()
             onCopy()
           }}
-          accessibilityRole="button"
+
           accessibilityLabel={t('chat.streamInspectorCopyOne')}
         >
           <Copy size={ICON_SIZES.xs} color={tokens.text.secondary} />
-        </Tappable>
+        </Button>
       </Tappable>
       {expanded ? (
         <Text style={styles.rawFull}>

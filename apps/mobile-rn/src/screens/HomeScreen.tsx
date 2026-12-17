@@ -1876,7 +1876,9 @@ export function HomeScreen() {
                 </View>
                 {/* 模型参数配置:原先在输入卡工具条上的滑杆钮(2026-12-07 收进模型弹层,
                     三屏工具条同序);点它先关列表再开配置,避免两层 Modal 叠着。 */}
-                <Tappable
+                <Button
+                  variant="icon-muted"
+                  size="icon-xl"
                   onPress={() => {
                     // 两个 Modal 不能在同一帧里一关一开(iOS 会报 presentation in progress;
                     // Android 偶发新弹层被旧弹层的 dismiss 动画带回)。先关列表,等一帧再开配置。
@@ -1884,14 +1886,15 @@ export function HomeScreen() {
                     setTimeout(() => setShowModelConfig(true), 220)
                   }}
                   hitSlop={8}
-                  style={shellStyles.modelSearchToggle}
-                  accessibilityRole="button"
+
                   accessibilityLabel={t('chat.modelConfig')}
                 >
                   <SlidersHorizontal size={ICON_SIZES.lg} color={tokens.text.secondary} />
-                </Tappable>
+                </Button>
                 {/* 搜索开关(图标钮,2026-10-15 用户定:最右上一个图标,不带文字) */}
-                <Tappable
+                <Button
+                  variant="icon-muted"
+                  size="icon-xl"
                   onPress={() => {
                     if (showModelSearch) {
                       setShowModelSearch(false)
@@ -1901,8 +1904,7 @@ export function HomeScreen() {
                     }
                   }}
                   hitSlop={8}
-                  style={shellStyles.modelSearchToggle}
-                  accessibilityRole="button"
+
                   accessibilityLabel={t('home.a11yModelSearch')}
                   accessibilityState={{ selected: showModelSearch }}
                 >
@@ -1910,7 +1912,7 @@ export function HomeScreen() {
                     size={ICON_SIZES.lg}
                     color={showModelSearch ? tokens.brand.cta : tokens.text.secondary}
                   />
-                </Tappable>
+                </Button>
                 <CloseButton
                   onPress={closeModelModal}
                   hitSlop={8}
@@ -1935,14 +1937,16 @@ export function HomeScreen() {
                     accessibilityLabel={t('home.a11yModelSearchInput')}
                   />
                   {modelSearch ? (
-                    <Tappable
+                    <Button
+                      variant="icon-muted"
+                      size="icon-sm"
                       onPress={() => setModelSearch('')}
                       hitSlop={8}
-                      accessibilityRole="button"
+
                       accessibilityLabel={t('home.a11yClearQuery')}
                     >
                       <CloseIcon size={ICON_SIZES.lg} color={tokens.text.medium} />
-                    </Tappable>
+                    </Button>
                   ) : null}
                 </View>
               ) : null}
@@ -2187,14 +2191,16 @@ export function HomeScreen() {
                     <Text style={shellStyles.materialCardTitle} numberOfLines={1}>
                       {card.title}
                     </Text>
-                    <Tappable
+                    <Button
+                      variant="icon-muted"
+                      size="icon-3xs"
                       onPress={() => handleRemoveMaterialCard(card.uid)}
                       hitSlop={8}
-                      accessibilityRole="button"
+
                       accessibilityLabel={t('home.a11yRemoveMat')}
                     >
                       <CloseIcon size={ICON_SIZES.md} color={tokens.text.medium} />
-                    </Tappable>
+                    </Button>
                   </View>
                 ))}
               </View>

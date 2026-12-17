@@ -555,18 +555,20 @@ function HistoryDropdown({
             </Text>
           </Tappable>
           {onRemove ? (
-            <Tappable
-              style={styles.historyItemDel}
+            <Button
+              variant="icon-muted"
+              size="icon-3xs"
+
               onPress={() => {
                 onRemove(acc)
                 if (items.length <= 1) onClose()
               }}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              accessibilityRole="button"
+
               accessibilityLabel={t('auth.removeAccount')}
             >
               <X size={ICON_SIZES.sm} color={tk.text.secondary} />
-            </Tappable>
+            </Button>
           ) : null}
         </View>
       ))}
@@ -2017,7 +2019,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       borderRadius: rnRadius.md,
       // 二维码必须恒白底,暗色主题下也要能扫码;无描边。
       backgroundColor: rnCssLight.surfaceLight,
-      // renderQrPanel 注入时由 iframe/WebView 自己渲染二维码面板(含边框/背景);
+      // renderQrPanel 注入时由 iframe/WebView 自己渲染二维码面板;
       // 未注入时由 qrBoxPlaceholder 提供 dashed border + 浅灰背景(条件应用)。
     },
     // 占位状态专用样式(未注入 renderQrPanel 时应用):dashed border + 浅灰背景

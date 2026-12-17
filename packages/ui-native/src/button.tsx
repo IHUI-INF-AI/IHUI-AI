@@ -243,6 +243,7 @@ export function stripOverriddenButtonClasses(
   if ('paddingLeft' in flatStyle || 'paddingStart' in flatStyle) drop.push(/^pl-/, /^p-/)
   if ('paddingRight' in flatStyle || 'paddingEnd' in flatStyle) drop.push(/^pr-/, /^p-/)
   if ('height' in flatStyle || 'minHeight' in flatStyle) drop.push(/^h-/)
+  if ('width' in flatStyle || 'minWidth' in flatStyle) drop.push(/^w-/)
   if (drop.length === 0) return cls
   return cls
     .split(/\s+/)

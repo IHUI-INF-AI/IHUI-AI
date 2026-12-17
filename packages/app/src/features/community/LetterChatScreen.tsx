@@ -22,7 +22,7 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
-import { Avatar, Button, Tappable } from '@ihui/ui-native'
+import { Avatar, Button } from '@ihui/ui-native'
 /**
  * 私信会话内容共享屏 —— 承载 web /letters 右侧 ChatWindow(同口径:消息按 id 升序、
  * 我方右对齐 cta 实底/对方左对齐 muted、删除逐条确认、发送 1000 字上限)。
@@ -112,16 +112,17 @@ export function LetterChatScreen({
             const isDeleting = deletingId === item.id
             return (
               <View style={item.mine ? styles.rowMine : styles.rowTheirs}>
-                <Tappable
-                  accessibilityRole="button"
-                  style={styles.deleteBtn}
+                <Button
+                  variant="icon-muted"
+                  size="icon-3xs"
+
                   accessibilityLabel={t('lettersPage.delete')}
                   onPress={() => onRequestDelete(item)}
                   disabled={isDeleting}
                   hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                 >
                   <Trash2 size={ICON_SIZES.sm} color={tk.text.secondary} />
-                </Tappable>
+                </Button>
                 <View style={item.mine ? styles.bubbleMine : styles.bubbleTheirs}>
                   <Text style={item.mine ? styles.bubbleMineText : styles.bubbleTextTheirs}>
                     {item.content}

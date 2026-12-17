@@ -331,15 +331,17 @@ export function PdfToolsHubScreen({
         </Text>
         <Text style={styles.fileMeta}>{formatSize(file.size, t('pdfToolsPage.unitKb'))}</Text>
       </View>
-      <Tappable
-        style={styles.iconBtn}
+      <Button
+        variant="icon-muted"
+        size="icon-2xs"
+
         hitSlop={{ top: 6, bottom: 6 }}
-        accessibilityRole="button"
+
         accessibilityLabel={t('pdfToolsPage.removeFile')}
         onPress={onRemove}
       >
         <Trash2 size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
-      </Tappable>
+      </Button>
     </View>
   )
 
@@ -398,34 +400,40 @@ export function PdfToolsHubScreen({
             <Text style={styles.fileMeta}>{formatSize(it.size, t('pdfToolsPage.unitKb'))}</Text>
           </View>
           <View style={styles.orderBtns}>
-            <Tappable
-              style={styles.iconBtn}
+            <Button
+              variant="icon-muted"
+              size="icon-2xs"
+
               hitSlop={{ top: 6, bottom: 6 }}
-              accessibilityRole="button"
+
               accessibilityLabel={t('pdfToolsPage.moveUp')}
               onPress={() => moveMergeItem(index, -1)}
             >
               <ChevronUp size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
-            </Tappable>
-            <Tappable
-              style={styles.iconBtn}
+            </Button>
+            <Button
+              variant="icon-muted"
+              size="icon-2xs"
+
               hitSlop={{ top: 6, bottom: 6 }}
-              accessibilityRole="button"
+
               accessibilityLabel={t('pdfToolsPage.moveDown')}
               onPress={() => moveMergeItem(index, 1)}
             >
               <ChevronDown size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
-            </Tappable>
+            </Button>
           </View>
-          <Tappable
-            style={styles.iconBtn}
+          <Button
+            variant="icon-muted"
+            size="icon-2xs"
+
             hitSlop={{ top: 6, bottom: 6 }}
-            accessibilityRole="button"
+
             accessibilityLabel={t('pdfToolsPage.removeFile')}
             onPress={() => setMergeItems((prev) => prev.filter((x) => x.id !== it.id))}
           >
             <Trash2 size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
-          </Tappable>
+          </Button>
         </View>
       ))}
       <View style={styles.submitRow}>

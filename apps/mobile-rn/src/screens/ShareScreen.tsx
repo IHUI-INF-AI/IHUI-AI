@@ -332,19 +332,16 @@ export function ShareScreen() {
                   <AppImage source={{ uri: imageUri }} style={styles.preview} resizeMode="cover" />
                   {/* 守门 131 改型:absolute 定位盒(position/top/right/24×24)是外层槽位,
                       底色圆角等可视档进满尺寸内层 face,pressed 淡出仍覆盖整颗圆钮。 */}
-                  <Tappable
+                  <Button
+                    variant="overlay"
+                    size="icon-3xs"
                     hitSlop={6}
                     style={styles.clearBtn}
                     onPress={() => setImageUri('')}
-                    accessibilityRole="button"
                     accessibilityLabel={t('chat.imageDelete')}
                   >
-                    {({ pressed }) => (
-                      <View style={[styles.clearBtnFace, pressed ? styles.clearBtnPressed : null]}>
-                        <CloseIcon size={ICON_SIZES.md} color={tk.surface.light} />
-                      </View>
-                    )}
-                  </Tappable>
+                    <CloseIcon size={ICON_SIZES.md} color={tk.surface.light} />
+                  </Button>
                 </View>
               ) : (
                 // 守门 131 改型:pickerBox 定高无边距 ⇒ 外层不设 style,虚线盒 + pressed 落内层。
@@ -494,17 +491,6 @@ function createStyles(tk: RnThemeTokens) {
       right: 4,
       width: 24,
       height: rnControlHeight.mini,
-    } as ViewStyle,
-    clearBtnFace: {
-      width: '100%',
-      height: '100%',
-      borderRadius: rnRadiusFor.card,
-      backgroundColor: tk.overlay.modal,
-      alignItems: 'center',
-      justifyContent: 'center',
-    } as ViewStyle,
-    clearBtnPressed: {
-      opacity: 0.6,
     } as ViewStyle,
     bottomBar: {
       paddingHorizontal: rnSpacingFor.pagePadX,

@@ -41,7 +41,7 @@ import type { TFunction } from '@ihui/types'
 import { tokens } from '../../theme/active-tokens'
 import { SpecAdvancedPanel } from './SpecAdvancedPanel'
 import { SpecOpsPanel } from './SpecOpsPanel'
-import { Button, Input, Loading, OptionChip } from '@ihui/ui-native'
+import { Button, Input, Loading, OptionChip, Tappable } from '@ihui/ui-native'
 
 import { copyText } from '../../lib/clipboard-copy'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'

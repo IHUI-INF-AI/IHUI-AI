@@ -18,7 +18,6 @@ import {
   rnType,
   rnRadiusFor,
   rnSpacingFor,
-  rnControlHeight,
 } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'

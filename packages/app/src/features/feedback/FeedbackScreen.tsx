@@ -212,15 +212,17 @@ export function FeedbackScreen({
                 {images.map((img, index) => (
                   <View key={`${img}-${index}`} style={styles.imageItem}>
                     <AppImage source={{ uri: img }} style={styles.imageThumb} resizeMode="cover" />
-                    <Tappable
-                      accessibilityRole="button"
+                    <Button
+                      variant="overlay"
+                      size="icon-3xs"
+
                       onPress={() => handleRemoveImage(index)}
                       style={styles.imageRemove}
                       hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                       accessibilityLabel={t('common.remove')}
                     >
                       <CloseIcon size={ICON_SIZES.sm} color={tk.surface.light} />
-                    </Tappable>
+                    </Button>
                   </View>
                 ))}
                 {images.length < MAX_IMAGES ? (
@@ -325,12 +327,6 @@ function createStyles(tk: AppThemeTokens) {
       position: 'absolute',
       top: -6,
       right: -6,
-      width: 20,
-      height: 20,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.overlay.modal,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     imageAdd: {
       width: 70,

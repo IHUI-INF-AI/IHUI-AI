@@ -134,9 +134,9 @@ export function SearchHistoryScreen({
                   <Text style={styles.rowQuery}>{item.query}</Text>
                   <Text style={styles.rowMeta}>{item.metaText}</Text>
                 </Tappable>
-                <Tappable
-                  accessibilityRole="button"
-                  style={styles.deleteBtn}
+                <Button
+                  variant="icon-muted"
+                  size="icon-3xs"
                   onPress={() => onDelete(item.id)}
                   disabled={deletingId !== null}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -146,7 +146,7 @@ export function SearchHistoryScreen({
                   ) : (
                     <Trash2 size={ICON_SIZES.md} color={tk.text.secondary} />
                   )}
-                </Tappable>
+                </Button>
               </View>
             ))}
           </View>
@@ -231,7 +231,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
-    deleteBtn: { padding: rnSpacing.xs },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

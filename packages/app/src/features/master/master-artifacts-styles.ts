@@ -7,12 +7,9 @@
  */
 import { StyleSheet } from 'react-native'
 import {
-  STROKE_WIDTH,
   FONT_WEIGHTS,
-  rnControlHeight,
   rnSpacing,
   rnType,
-  rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
 import { badgeBox, cardSurfaceRaised } from '@ihui/ui-native'

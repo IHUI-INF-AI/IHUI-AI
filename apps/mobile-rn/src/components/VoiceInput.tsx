@@ -43,7 +43,7 @@ import {
   rnType,
   rnControlHeight,
 } from '@ihui/design-tokens'
-import { Button, Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 import { X as CloseIcon } from 'lucide-react-native'
 
 export interface VoiceInputProps extends VoiceInputMinimalProps {
@@ -271,15 +271,17 @@ export function VoiceInput({
 
       {/* 清除按钮(有结果时显示,对齐原版 clearIcon) */}
       {lastResult !== '' ? (
-        <Tappable
-          style={styles.clearBtn}
+        <Button
+          variant="tertiary"
+          size="icon-3xs"
+
           onPress={handleClear}
           hitSlop={6}
-          accessibilityRole="button"
+
           accessibilityLabel={t('voice.clearResult')}
         >
           <CloseIcon size={ICON_SIZES.md} color={tokens.text.secondary} />
-        </Tappable>
+        </Button>
       ) : null}
     </View>
   )

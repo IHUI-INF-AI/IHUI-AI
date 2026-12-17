@@ -610,18 +610,17 @@ function NavExpandableRow({ item }: { item: NavRowModel }) {
             {item.label}
           </Text>
         </Tappable>
-        <Tappable
-          style={{ width: WEB_ROW_HEIGHT, height: WEB_ROW_HEIGHT }}
+        <Button
+          variant="icon-muted"
+          size="icon-lg"
           onPress={() => setExpanded((v) => !v)}
-          className="items-center justify-center rounded-md active:opacity-60"
-          accessibilityRole="button"
           accessibilityLabel={item.label}
           android_ripple={{ color: tokens.surface.muted }}
         >
           <View style={{ transform: [{ rotate: expanded ? '0deg' : '-90deg' }] }}>
             <ChevronDown size={ICON_SIZES.md} color={tokens.text.secondary} />
           </View>
-        </Tappable>
+        </Button>
       </View>
       {expanded && item.children ? (
         // web NAV_CHILD_CLASS pl-5 = 20px 左缩进(与父级图标位置对齐)
@@ -1205,18 +1204,17 @@ export function Drawer(props: DrawerProps) {
               >
                 <LogoWordmark width={HEADER_LOGO_WIDTH} height={HEADER_LOGO_HEIGHT} />
               </Tappable>
-              <Tappable
-                style={undefined}
+              <Button
+                variant="icon-muted"
+                size="icon-lg"
                 onPress={onClose}
-                className="h-9 w-9 items-center justify-center rounded-md active:opacity-60"
                 android_ripple={{ color: tokens.surface.muted }}
-                accessibilityRole="button"
                 accessibilityLabel={t('common.panelCollapse')}
               >
                 {/* 收拢键图标(2026-10-15 用户定):与 web 端侧边栏拉出态同款的
                     PanelLeftRounded(箭头朝左 = 收拢方向);墨迹 text.medium 对齐 web text-foreground/80 */}
                 <PanelLeftRounded size={ICON_SIZES.xl} color={tokens.text.medium} />
-              </Tappable>
+              </Button>
             </View>
 
             {/* 会话列表(可滚动)+ 多端一致滚动淡出:包装层与视口同界,遮罩贴上下沿(仅溢出方向) */}
@@ -1368,42 +1366,43 @@ export function Drawer(props: DrawerProps) {
                               </Text>
                             </View>
                           ) : null}
-                          <Tappable
+                          <Button
+                            variant="icon-muted"
+                            size="icon-3xs"
                             onPress={() => {
                               setHistorySearchOpen((v) => !v)
                               if (historySearchOpen) setHistoryQuery('')
                             }}
-                            accessibilityRole="button"
                             accessibilityLabel={t(drawerActionKey('search'))}
                             accessibilityState={{ expanded: historySearchOpen }}
                             hitSlop={8}
-                            style={styles.historyHeaderIcon}
                           >
                             {historySearchOpen ? (
                               <X size={ICON_SIZES.xs} color={tokens.text.secondary} />
                             ) : (
                               <Search size={ICON_SIZES.xs} color={tokens.text.secondary} />
                             )}
-                          </Tappable>
-                          <Tappable
+                          </Button>
+                          <Button
+                            variant="icon-muted"
+                            size="icon-3xs"
                             onPress={() => {
                               setBatchMode((v) => !v)
                               setSelectedIds([])
                             }}
-                            accessibilityRole="button"
                             accessibilityLabel={t(drawerActionKey('multiSelect'))}
                             accessibilityState={{ selected: batchMode }}
                             hitSlop={8}
-                            style={styles.historyHeaderIcon}
                           >
                             <ListChecks
                               size={ICON_SIZES.xs}
                               color={batchMode ? tokens.brand.DEFAULT : tokens.text.secondary}
                             />
-                          </Tappable>
-                          <Tappable
+                          </Button>
+                          <Button
+                            variant="icon-muted"
+                            size="icon-3xs"
                             onPress={() => setHistoryNewestFirst((v) => !v)}
-                            accessibilityRole="button"
                             accessibilityLabel={
                               historyNewestFirst
                                 ? t(
@@ -1413,7 +1412,6 @@ export function Drawer(props: DrawerProps) {
                                 : t(drawerActionKey('sort'))
                             }
                             hitSlop={8}
-                            style={styles.historyHeaderIcon}
                           >
                             <ArrowUpDown
                               size={ICON_SIZES.xs}
@@ -1421,7 +1419,7 @@ export function Drawer(props: DrawerProps) {
                                 historyNewestFirst ? tokens.text.secondary : tokens.brand.DEFAULT
                               }
                             />
-                          </Tappable>
+                          </Button>
                         </View>
                       ) : null}
                     </View>
@@ -1700,15 +1698,16 @@ export function Drawer(props: DrawerProps) {
                             )}
                           </View>
                         </Pressable>
-                        <Tappable
+                        <Button
+                          variant="icon-muted"
+                          size="icon-3xs"
                           onPress={openAllFunctions}
-                          accessibilityRole="button"
+
                           accessibilityLabel={t('drawer.customEmptyHint')}
                           hitSlop={8}
-                          style={styles.historyHeaderIcon}
                         >
                           <Plus size={ICON_SIZES.md} color={tokens.text.secondary} />
-                        </Tappable>
+                        </Button>
                       </View>
                       {customOpen ? (
                         <Tappable
@@ -1953,13 +1952,6 @@ const styles = StyleSheet.create({
     flexGrow: 0,
   },
   // web 历史卡标题行右侧三枚 20×20 图标钮(h-5 w-5,12px 图标)
-  historyHeaderIcon: {
-    width: 20,
-    height: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: rnRadiusFor.control,
-  },
   // web SearchInput size=sm 高 28;RN 用紧凑控件档 32,避免裸数值
   historySearchInput: {
     height: rnControlHeight.compact,

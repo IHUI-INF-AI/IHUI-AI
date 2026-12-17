@@ -386,8 +386,9 @@ export function ApiKeysScreen({
                   <Text selectable style={styles.mono}>
                     {visible[key.id] ? key.key : maskKey(key.key)}
                   </Text>
-                  <Tappable
-                    accessibilityRole="button"
+                  <Button
+                    variant="icon-muted"
+                    size="icon-3xs"
                     accessibilityLabel={visible[key.id] ? t('common.hide') : t('common.show')}
                     onPress={() => setVisible((v) => ({ ...v, [key.id]: !v[key.id] }))}
                     hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
@@ -397,15 +398,17 @@ export function ApiKeysScreen({
                     ) : (
                       <Eye size={ICON_SIZES.sm} color={tk.text.secondary} />
                     )}
-                  </Tappable>
-                  <Tappable
-                    accessibilityRole="button"
+                  </Button>
+                  <Button
+                    variant="icon-muted"
+                    size="icon-3xs"
+
                     accessibilityLabel={t('apiKeys.copySecret')}
                     onPress={() => onCopy?.(key.key, 'key')}
                     hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                   >
                     <Copy size={ICON_SIZES.sm} color={tk.text.secondary} />
-                  </Tappable>
+                  </Button>
                 </View>
                 <View style={styles.chips}>
                   {permissionOptions

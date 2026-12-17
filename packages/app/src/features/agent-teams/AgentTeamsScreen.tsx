@@ -286,14 +286,15 @@ export function AgentTeamsScreen({
                 </Text>
               </View>
               {member.isOwner ? null : (
-                <Tappable
-                  accessibilityRole="button"
+                <Button
+                  variant="icon-muted"
+                  size="icon-3xs"
+
                   accessibilityLabel={`${member.label} ${t('common.remove')}`}
                   onPress={() => onRemoveMember(member)}
-                  style={styles.iconBtn}
                 >
                   <X size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={2} />
-                </Tappable>
+                </Button>
               )}
             </View>
           ))}

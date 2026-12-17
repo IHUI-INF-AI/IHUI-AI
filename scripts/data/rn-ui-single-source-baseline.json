@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-17T11:39:56.163Z",
-  "fileCount": 1359,
+  "generatedAt": "2026-12-17T13:24:58.573Z",
+  "fileCount": 1375,
   "rules": [
     {
       "id": "R1",
@@ -167,7 +167,7 @@
     {
       "id": "R33",
       "label": "本地同名组件影子实现(与共享组件同名却另写一份)",
-      "fix": "共享组件一律直接 import(@ihui/ui-native 的 Avatar / Badge / Button / Card 等,ScreenStates 的 EmptyState/ErrorState/ScreenSkeleton,RatingStars 的评分星星);确需封装就另起语义名(如 ToneBadge),不得与共享组件同名"
+      "fix": "共享组件一律直接 import(@ihui/ui-native 的 Avatar / Badge / Button / Card 等,ScreenStates 的 EmptyState/ErrorState/ScreenSkeleton,RatingStars 的评分星星、LabeledField 的带标签字段、OptionChip 的可选标签);确需封装就另起语义名(如 ToneBadge),不得与共享组件同名"
     },
     {
       "id": "R34",
@@ -191,8 +191,8 @@
     },
     {
       "id": "R38",
-      "label": "手写选择片(Tappable + 本地 Chip 样式自绘)",
-      "fix": "可选/分页/开关标签一律改用 @ihui/ui-native 的 OptionChip:选中走 selected,单选/多选/页签走 role=\"radio|checkbox|tab|button\",颜色/字重走 variant 或 palette,几何/圆角/描边由共享基座兜底;仅整行列表项(内含共享 Checkbox/Radio)保留行级 Tappable"
+      "label": "手写选择片(Tappable/Button + 本地样式或 className 自绘)",
+      "fix": "可选/分页/开关标签一律改用 @ihui/ui-native 的 OptionChip:选中走 selected,单选/多选/页签走 role=\"radio|checkbox|tab|button\",颜色/字重走 variant 或 palette,几何/圆角/描边由共享基座兜底;禁止用 Tappable/Button 配 bg-cta/bg-muted 或 brand.cta 内联样式自绘紧凑选择片;仅整行列表项/卡片(内含共享 Checkbox/Radio)保留行级 Tappable"
     },
     {
       "id": "R39",
@@ -218,6 +218,11 @@
       "id": "R43",
       "label": "手写关闭按钮(Tappable/Pressable + X/CloseIcon 自绘)",
       "fix": "关闭按钮一律改用 @ihui/ui-native 的 CloseButton:尺寸取 3xs/2xs/sm/lg/xl 五档,色调取 muted/primary/onDark,无障碍文案经 accessibilityLabel 传入;禁止再自绘 Tappable/Pressable 包 X/CloseIcon"
+    },
+    {
+      "id": "R44",
+      "label": "手写纯图标按钮(Tappable 包单个图标自绘)",
+      "fix": "纯图标按钮一律改用 @ihui/ui-native 的 Button:variant=\"icon-muted|secondary|tertiary|destructive|overlay...\",size=\"icon-3xs|icon-2xs|icon-xs|icon-sm|icon|icon-lg|icon-xl\";样式只留布局,禁止再写 Tappable 包单个图标自绘"
     }
   ],
   "totals": {
@@ -243,7 +248,7 @@
     "R20": 0,
     "R21": 0,
     "R22": 0,
-    "R23": 0,
+    "R23": 2,
     "R24": 0,
     "R25": 0,
     "R26": 0,
@@ -262,7 +267,9 @@
     "R39": 0,
     "R40": 0,
     "R41": 0,
-    "R42": 0
+    "R42": 0,
+    "R43": 0,
+    "R44": 120
   },
   "files": {
     "R1": {},
@@ -287,7 +294,9 @@
     "R20": {},
     "R21": {},
     "R22": {},
-    "R23": {},
+    "R23": {
+      "packages/app/src/features/master/use-master-reports.ts": 2
+    },
     "R24": {},
     "R25": {},
     "R26": {},
@@ -307,6 +316,62 @@
     "R40": {},
     "R41": {},
     "R42": {},
-    "R43": {}
+    "R43": {},
+    "R44": {
+      "apps/mobile-rn/src/components/AddPanel.tsx": 1,
+      "apps/mobile-rn/src/components/AiModelCard.tsx": 1,
+      "apps/mobile-rn/src/components/Drawer.tsx": 5,
+      "apps/mobile-rn/src/components/ImagePreviewModal.tsx": 6,
+      "apps/mobile-rn/src/components/InputArea.tsx": 5,
+      "apps/mobile-rn/src/components/VoiceInput.tsx": 1,
+      "apps/mobile-rn/src/components/ai/QueueInteractionBar.tsx": 2,
+      "apps/mobile-rn/src/components/chat/ChatMessageList.tsx": 5,
+      "apps/mobile-rn/src/components/chat/GoalCard.tsx": 4,
+      "apps/mobile-rn/src/components/chat/SelectionAnnotationBar.tsx": 2,
+      "apps/mobile-rn/src/components/chat/StreamInspectorSheet.tsx": 1,
+      "apps/mobile-rn/src/components/chat/VoiceNote.tsx": 6,
+      "apps/mobile-rn/src/screens/ArticleDetailScreen.tsx": 1,
+      "apps/mobile-rn/src/screens/ChatScreen.tsx": 7,
+      "apps/mobile-rn/src/screens/HomeScreen.tsx": 4,
+      "apps/mobile-rn/src/screens/KnowledgeRagManageScreen.tsx": 1,
+      "apps/mobile-rn/src/screens/ShareScreen.tsx": 1,
+      "apps/mobile-rn/src/screens/VoiceSttScreen.tsx": 1,
+      "packages/app/src/components/SearchInput.tsx": 2,
+      "packages/app/src/features/account-pool/account-pool-row.tsx": 2,
+      "packages/app/src/features/agent-teams/AgentTeamsScreen.tsx": 1,
+      "packages/app/src/features/aigc-publish/AigcPublishScreen.tsx": 1,
+      "packages/app/src/features/api-keys/ApiKeysScreen.tsx": 1,
+      "packages/app/src/features/ask-create/AskImageField.tsx": 1,
+      "packages/app/src/features/cart/CartScreen.tsx": 3,
+      "packages/app/src/features/chat/ChatActionBar.tsx": 4,
+      "packages/app/src/features/chat/ChatComposer.tsx": 4,
+      "packages/app/src/features/chat/MessageInput.tsx": 4,
+      "packages/app/src/features/circle-index/CircleIndexScreen.tsx": 1,
+      "packages/app/src/features/community/CirclePostScreen.tsx": 2,
+      "packages/app/src/features/community/LetterChatScreen.tsx": 1,
+      "packages/app/src/features/community/SearchHistoryScreen.tsx": 1,
+      "packages/app/src/features/course-tab/CourseTabScreen.tsx": 1,
+      "packages/app/src/features/feedback/FeedbackScreen.tsx": 1,
+      "packages/app/src/features/history/HistoryScreen.tsx": 1,
+      "packages/app/src/features/llm-settings/LlmSettingsScreen.tsx": 6,
+      "packages/app/src/features/llm-settings/model-form-sheet.tsx": 1,
+      "packages/app/src/features/llm-settings/provider-form-sheet.tsx": 1,
+      "packages/app/src/features/login/LoginScreen.tsx": 1,
+      "packages/app/src/features/master/MasterScreen.tsx": 2,
+      "packages/app/src/features/master/master-screen-items.tsx": 1,
+      "packages/app/src/features/master/master-screen-memory-sheet.tsx": 1,
+      "packages/app/src/features/message-center/MessageCenterScreen.tsx": 2,
+      "packages/app/src/features/notification-settings/NotificationSettingsScreen.tsx": 1,
+      "packages/app/src/features/plan/PlanDetailScreen.tsx": 3,
+      "packages/app/src/features/plan/PlanFormScreen.tsx": 3,
+      "packages/app/src/features/student/MyCommentsScreen.tsx": 1,
+      "packages/app/src/features/student/MyResourcesScreen.tsx": 1,
+      "packages/app/src/features/student/OfflineRecordsScreen.tsx": 2,
+      "packages/app/src/features/study-index/StudyIndexScreen.tsx": 1,
+      "packages/app/src/features/tools/pdf/PdfToolsHubScreen.tsx": 4,
+      "packages/app/src/features/video-player/VideoPlayerScreen.tsx": 1,
+      "packages/app/src/features/vip-compare/VipCompareScreen.tsx": 2,
+      "packages/app/src/features/wrong-questions/WrongQuestionsScreen.tsx": 1
+    }
   }
 }

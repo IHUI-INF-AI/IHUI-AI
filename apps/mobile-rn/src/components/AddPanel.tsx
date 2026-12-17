@@ -27,9 +27,16 @@ import { ChevronRight, Plus } from 'lucide-react-native'
 import { tokens } from '../theme/active-tokens'
 import { BottomPops } from './BottomPops'
 
-import { ICON_SIZES, rnGeometry, rnType, FONT_WEIGHTS, rnSpacing, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  rnGeometry,
+  rnType,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
-import { Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 
 // ── PlusButton 统一加号按钮 ──────────────────────────────────────────────
 
@@ -53,12 +60,12 @@ export function PlusButton({
 }: PlusButtonProps) {
   const { t } = useI18n()
   return (
-    <Tappable
-      style={[styles.plusButton, active ? styles.plusButtonActive : null]}
+    <Button
+      variant={active ? 'default' : 'icon-muted'}
+      size="icon-lg"
       onPress={onPress}
       disabled={disabled}
       hitSlop={4}
-      accessibilityRole="button"
       accessibilityLabel={label ?? (active ? t('common.panelCollapse') : t('common.panelExpand'))}
       accessibilityState={{ expanded: active, disabled }}
     >
@@ -68,7 +75,7 @@ export function PlusButton({
             前景与底不同档不是观感偏好问题:守门 83 的 R1/R7 就是把这一型判红的。 */}
         <Plus size={size} color={active ? tokens.brand.ctaForeground : tokens.text.secondary} />
       </View>
-    </Tappable>
+    </Button>
   )
 }
 
@@ -181,16 +188,6 @@ export function AddPanel({
 // ── 样式(单一真源,原 BottomActionBar / HomeScreen 各自的 iconGroup 样式已收敛至此) ──
 
 const styles = StyleSheet.create({
-  plusButton: {
-    width: rnGeometry.controlBox,
-    height: rnGeometry.controlBox,
-    borderRadius: rnRadiusFor.control, // control 档 sm(4)(RADIUS_ROLES:control→sm)
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  plusButtonActive: {
-    backgroundColor: tokens.brand.cta,
-  },
   iconGroup: {
     flexDirection: 'row',
     flexWrap: 'wrap',

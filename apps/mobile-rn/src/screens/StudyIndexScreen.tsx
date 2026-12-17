@@ -23,7 +23,7 @@ import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
 import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { publicModelLabel } from '@ihui/shared/model-vendor'
 import { StudyIndexScreen as SharedStudyIndexScreen, CategoryMenu } from '@ihui/rn-app'
-import { Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 import { tokens as tk } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -152,10 +152,11 @@ export function StudyIndexScreen() {
                 colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
                 testID="study-index-category-bar"
               />
-              <Tappable
+              <Button
+                variant="icon-muted"
+                size="icon-lg"
                 hitSlop={BACK_HIT_SLOP}
                 onPress={() => setShowSearch((v) => !v)}
-                accessibilityRole="button"
                 accessibilityLabel="搜索"
               >
                 {showSearch ? (
@@ -163,7 +164,7 @@ export function StudyIndexScreen() {
                 ) : (
                   <Search size={ICON_SIZES.xl} color={tk.text.medium} />
                 )}
-              </Tappable>
+              </Button>
             </View>
           }
         />

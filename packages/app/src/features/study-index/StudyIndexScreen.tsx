@@ -55,7 +55,6 @@ import {
   AppImage,
   Loading,
   Button,
-  Tappable,
   Refreshable,
 } from '@ihui/ui-native'
 export type { StudyTrackCategory, StudyVideoItem }
@@ -469,15 +468,17 @@ export function StudyIndexScreen({
       )}
 
       {onPublish ? (
-        <Tappable
+        <Button
+          variant="default"
+          size="icon-xl"
           onPress={onPublish}
           // 悬浮发布钮是全屏最显眼的单一动作,按下必须立刻有回执(2026-11-13)。
           style={styles.fab}
-          accessibilityRole="button"
+
           accessibilityLabel="发布视频"
         >
           <Plus size={ICON_SIZES['2xl']} color={tk.brand.ctaForeground} />
-        </Tappable>
+        </Button>
       ) : null}
     </View>
   )
@@ -486,6 +487,7 @@ export function StudyIndexScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg } as ViewStyle,
+    // button-exempt: 悬浮发布主按钮保留 56 品牌圆钮几何
     fab: {
       position: 'absolute',
       right: 24,

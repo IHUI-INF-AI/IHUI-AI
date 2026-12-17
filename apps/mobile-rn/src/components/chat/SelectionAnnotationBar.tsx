@@ -28,7 +28,7 @@ import {
   setComment,
   useSelectionAnnotations,
 } from '../../lib/selection-annotations-store'
-import { badgeTextStyle, Tappable, Button } from '@ihui/ui-native'
+import { badgeTextStyle, Button } from '@ihui/ui-native'
 
 interface SelectionAnnotationBarProps {
   /** 消息 id */
@@ -66,14 +66,6 @@ const styles = StyleSheet.create({
   badgeText: {
     ...badgeTextStyle,
     color: tokens.brand.ctaForeground,
-  },
-  removeAll: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: rpx(36),
-    height: rpx(36),
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.surface.muted,
   },
   panel: {
     marginTop: rnSpacing.xs,
@@ -156,14 +148,14 @@ export function SelectionAnnotationBar({
             <Text style={styles.badgeText}>{annotations.length}</Text>
           </View>
         </Button>
-        <Tappable
+        <Button
+          variant="tertiary"
+          size="icon-lg"
           onPress={() => removeAllAnnotations(conversationId, messageId)}
-          style={styles.removeAll}
-          accessibilityRole="button"
           accessibilityLabel={t('selectionAnnotations.removeAll')}
         >
           <Eraser size={ICON_SIZES.sm} color={tokens.text.secondary} />
-        </Tappable>
+        </Button>
       </View>
       {open ? (
         <View style={styles.panel}>
@@ -202,14 +194,15 @@ export function SelectionAnnotationBar({
                   >
                     <Text style={styles.addBtnText}>{t('selectionAnnotations.addComment')}</Text>
                   </Button>
-                  <Tappable
+                  <Button
+                    variant="icon-muted"
+                    size="icon-3xs"
                     onPress={() => removeAnnotation(conversationId, messageId, a.id)}
-                    style={styles.removeOne}
-                    accessibilityRole="button"
+
                     accessibilityLabel={t('selectionAnnotations.removeOne')}
                   >
                     <X size={ICON_SIZES.sm} color={tokens.text.secondary} />
-                  </Tappable>
+                  </Button>
                 </View>
               </View>
             )

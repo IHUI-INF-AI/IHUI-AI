@@ -22,7 +22,7 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { AppImage, Button, Loading, Tappable } from '@ihui/ui-native'
+import { AppImage, Button, Loading } from '@ihui/ui-native'
 /**
  * 圈子发帖共享屏 —— 承载 web /circles/post(同口径:选圈/标题/正文/图片≤9/校验文案)。
  * 平台无关:取数(圈子列表)、图片选择与上传、提交(POST /api/circles/:id/posts)全部由薄壳注入。
@@ -160,20 +160,23 @@ export function CirclePostScreen({
             {images.map((img) => (
               <View key={img.key} style={styles.thumbBox}>
                 <AppImage source={{ uri: img.uri }} style={styles.thumb} />
-                <Tappable
-                  accessibilityRole="button"
+                <Button
+                  variant="overlay"
+                  size="icon-3xs"
+
                   style={styles.thumbRemove}
                   accessibilityLabel="移除图片"
                   onPress={() => onRemoveImage(img.key)}
                   hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                 >
                   <X size={ICON_SIZES.sm} color={tk.surface.light} />
-                </Tappable>
+                </Button>
               </View>
             ))}
             {images.length < MAX_IMAGES ? (
-              <Tappable
-                accessibilityRole="button"
+              <Button
+                variant="secondary"
+                size="lg"
                 style={styles.thumbAdd}
                 accessibilityLabel="添加图片"
                 onPress={onPickImage}
@@ -184,7 +187,7 @@ export function CirclePostScreen({
                 ) : (
                   <Plus size={ICON_SIZES['2xl']} color={tk.text.secondary} />
                 )}
-              </Tappable>
+              </Button>
             ) : null}
           </View>
         </View>
@@ -265,22 +268,12 @@ function createStyles(tk: AppThemeTokens) {
       position: 'absolute',
       top: 2,
       right: 2,
-      width: 20,
-      height: 20,
-      borderRadius: rnRadiusFor.tiny,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: tk.overlay.modal,
     },
     thumbAdd: {
       width: 84,
       height: 84,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: tk.surface.muted,
     },
     error: {
       marginTop: rnSpacing.md,

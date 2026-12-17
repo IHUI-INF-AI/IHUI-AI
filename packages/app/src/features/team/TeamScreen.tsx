@@ -557,10 +557,11 @@ function TreeNodeRow({
     <View>
       <View style={[styles.treeRow, { marginLeft: indent }]}>
         {canExpand ? (
-          <Tappable
+          <Button
+            variant="icon-muted"
+            size="icon-3xs"
             onPress={() => onToggle(node.id)}
             hitSlop={8}
-            accessibilityRole="button"
             accessibilityHint={t('distribution.treeCollapseHint')}
             style={styles.treeArrow}
           >
@@ -569,7 +570,7 @@ function TreeNodeRow({
             ) : (
               <ChevronRight size={ICON_SIZES.sm} color={iconColor} />
             )}
-          </Tappable>
+          </Button>
         ) : (
           <View style={styles.treeArrowSpacer} />
         )}

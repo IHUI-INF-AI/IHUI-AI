@@ -164,15 +164,17 @@ export default function VoiceSttScreen() {
                   </Text>
                   <Text style={styles.fileSize}>{formatFileSize(file.size)}</Text>
                 </View>
-                <Tappable
+                <Button
+                  variant="icon-muted"
+                  size="icon-sm"
                   onPress={clearFile}
                   disabled={busy}
                   hitSlop={8}
-                  accessibilityRole="button"
+
                   accessibilityLabel={t('voiceStt.clear')}
                 >
                   <X size={ICON_SIZES.lg} color={tokens.text.secondary} />
-                </Tappable>
+                </Button>
               </View>
             </View>
           ) : (

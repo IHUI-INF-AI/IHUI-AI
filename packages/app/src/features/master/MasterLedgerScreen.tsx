@@ -13,7 +13,7 @@ import { useMemo } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { RefreshCw } from 'lucide-react-native'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
-import { Button, Refreshable, Tappable } from '@ihui/ui-native'
+import { Button, Refreshable } from '@ihui/ui-native'
 import {
   buildWakeIdlePrompt,
   costText,

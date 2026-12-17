@@ -183,14 +183,16 @@ export function ChatComposer({
       {isFullscreen ? (
         <View style={styles.fullscreenHeader}>
           {onFullscreenToggle ? (
-            <Tappable
-              accessibilityRole="button"
+            <Button
+              variant="icon-muted"
+              size="icon-lg"
+
               onPress={onFullscreenToggle}
-              style={styles.fullscreenBackBtn}
+
               accessibilityLabel={t('messageInput.fullscreenBack')}
             >
               <ChevronLeft size={ICON_SIZES.md} color={tk.text.secondary} />
-            </Tappable>
+            </Button>
           ) : null}
           <Text style={styles.fullscreenHint}>{t('messageInput.fullscreenHint')}</Text>
         </View>
@@ -264,15 +266,17 @@ export function ChatComposer({
                   </View>
                 )}
                 {onRemoveFile ? (
-                  <Tappable
-                    accessibilityRole="button"
+                  <Button
+                    variant="destructive"
+                    size="icon-3xs"
+
                     hitSlop={8}
                     style={styles.fileRemove}
                     onPress={() => onRemoveFile(f.id)}
                     accessibilityLabel={t('chat.imageDelete')}
                   >
                     <CloseIcon size={ICON_SIZES.xs} color={tk.surface.onBrand} />
-                  </Tappable>
+                  </Button>
                 ) : null}
               </View>
             ))}
@@ -332,15 +336,16 @@ export function ChatComposer({
             </Text>
           )}
           {onModelConfigOpen ? (
-            <Tappable
-              accessibilityRole="button"
-              style={styles.iconBtn}
+            <Button
+              variant="icon-muted"
+              size="icon-xl"
+
               onPress={onModelConfigOpen}
               hitSlop={4}
               accessibilityLabel={t('bab.modelConfig')}
             >
               <Settings size={ICON_SIZES.md} color={tk.text.secondary} />
-            </Tappable>
+            </Button>
           ) : null}
         </View>
       ) : null}
@@ -351,9 +356,9 @@ export function ChatComposer({
       {/* 主输入行 */}
       <View style={[styles.inputRow, isFocused && styles.inputRowFocused]}>
         {onVoiceToggle ? (
-          <Tappable
-            accessibilityRole="button"
-            style={styles.iconBtn}
+          <Button
+            variant="icon-muted"
+            size="icon-xl"
             onPress={onVoiceToggle}
             disabled={disabled}
             hitSlop={4}
@@ -364,7 +369,7 @@ export function ChatComposer({
             ) : (
               <Mic size={ICON_SIZES.md} color={tk.text.secondary} />
             )}
-          </Tappable>
+          </Button>
         ) : null}
 
         {voiceMode ? (
@@ -423,16 +428,17 @@ export function ChatComposer({
             </Tappable>
           ) : null}
           {isFocused && onAddFile ? (
-            <Tappable
-              accessibilityRole="button"
-              style={styles.iconBtn}
+            <Button
+              variant="icon-muted"
+              size="icon-xl"
+
               onPress={onAddFile}
               disabled={disabled}
               hitSlop={4}
               accessibilityLabel={t('messageInput.addFile')}
             >
               <Paperclip size={ICON_SIZES.md} color={tk.text.secondary} />
-            </Tappable>
+            </Button>
           ) : null}
           {onClear && value.length > 0 && !loading ? (
             <CloseButton
@@ -628,12 +634,6 @@ function createStyles(tk: AppThemeTokens) {
       position: 'absolute',
       top: 2,
       right: 2,
-      width: FILE_REMOVE_BOX,
-      height: FILE_REMOVE_BOX,
-      borderRadius: FILE_REMOVE_BOX / 2,
-      backgroundColor: tk.danger.DEFAULT,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     toggleRow: {
       flexDirection: 'row',

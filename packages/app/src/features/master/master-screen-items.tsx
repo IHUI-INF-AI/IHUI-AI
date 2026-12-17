@@ -60,8 +60,9 @@ export function MasterMessageRow({
           </Text>
         </View>
         {!isUser && !item.error && onSpeak ? (
-          <Tappable
-            style={styles.speakButton}
+          <Button
+            variant="icon-muted"
+            size="icon-sm"
             onPress={() => {
               if (speaking) {
                 onStopSpeak?.()
@@ -69,7 +70,6 @@ export function MasterMessageRow({
               }
               onSpeak(item.id, item.content)
             }}
-            accessibilityRole="button"
             accessibilityLabel={speaking ? stopSpeakLabel : speakLabel}
           >
             {speaking ? (
@@ -77,7 +77,7 @@ export function MasterMessageRow({
             ) : (
               <Volume2 size={ICON_SIZES.xs} color={tk.text.secondary} />
             )}
-          </Tappable>
+          </Button>
         ) : null}
       </View>
     </FadeSlideIn>
@@ -125,14 +125,16 @@ export function MasterSessionRow({
         {stamp ? <Text style={styles.sessionTime}>{stamp}</Text> : null}
       </View>
       {onDelete ? (
-        <Tappable
-          style={styles.sessionDelete}
+        <Button
+          variant="icon-muted"
+          size="icon-3xs"
+
           onPress={() => onDelete?.(item.sessionId)}
-          accessibilityRole="button"
+
           accessibilityLabel={`删除对话:${item.title}`}
         >
           <Trash2 size={ICON_SIZES.sm} color={tk.text.secondary} />
-        </Tappable>
+        </Button>
       ) : null}
     </Tappable>
   )
@@ -256,14 +258,14 @@ export function MasterAgentRow({
         ) : null}
       </View>
       {canDelete ? (
-        <Tappable
-          style={styles.sessionDelete}
+        <Button
+          variant="icon-muted"
+          size="icon-2xs"
           onPress={() => {
             if (canDeleteWorkspace) onConfirmWorkspace(item.id)
             else onConfirmDefinition(item.id)
           }}
           disabled={busy}
-          accessibilityRole="button"
           accessibilityLabel={`删除智能体:${item.name}`}
         >
           {busy ? (
@@ -271,7 +273,7 @@ export function MasterAgentRow({
           ) : (
             <Trash2 size={ICON_SIZES.sm} color={AGENT_DELETE_COLOR} />
           )}
-        </Tappable>
+        </Button>
       ) : null}
     </View>
   )

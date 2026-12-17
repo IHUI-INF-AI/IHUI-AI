@@ -261,14 +261,16 @@ function RingtoneRow({
       accessibilityLabel={name}
     >
       <Text style={[styles.label, styles.ringtoneName]}>{name}</Text>
-      <Tappable
+      <Button
+        variant="icon-muted"
+        size="icon-sm"
         onPress={onPreview}
-        accessibilityRole="button"
+
         accessibilityLabel={previewLabel}
         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
       >
         <Play size={ICON_SIZES.lg} color={tk.text.medium} />
-      </Tappable>
+      </Button>
       <Radio checked={selected} />
     </Tappable>
   )

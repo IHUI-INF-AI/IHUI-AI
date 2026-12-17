@@ -188,10 +188,12 @@ export function MyResourcesScreen({
                       </Text>
                     </View>
                   </Tappable>
-                  <Tappable
-                    style={styles.iconBtn}
+                  <Button
+                    variant="icon-muted"
+                    size="icon-2xs"
+
                     disabled={deleting}
-                    accessibilityRole="button"
+
                     accessibilityLabel={t('studentPage.delete')}
                     onPress={() => onDelete?.(resource)}
                   >
@@ -200,7 +202,7 @@ export function MyResourcesScreen({
                       color={STUDENT_PALETTE.rejected.fg}
                       strokeWidth={2}
                     />
-                  </Tappable>
+                  </Button>
                 </View>
               )
             })}
