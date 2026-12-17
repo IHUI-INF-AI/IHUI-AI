@@ -31,7 +31,6 @@ export type {
   FeedbackDetailScreenProps,
   BookmarkTargetType,
   BookmarkItem,
-  BookmarkScreenProps,
   NotificationType,
   NotificationListItem,
   NotificationListScreenProps,

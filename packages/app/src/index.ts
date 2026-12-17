@@ -172,7 +172,6 @@ export type { MyAgentRow, MyAgentsScreenProps } from './features/my-agents/MyAge
 export { FeedbackScreen } from './features/feedback/FeedbackScreen'
 export { FeedbackHistoryScreen } from './features/feedback/FeedbackHistoryScreen'
 export { FeedbackDetailScreen } from './features/feedback-detail/FeedbackDetailScreen'
-export { BookmarkScreen } from './features/bookmark/BookmarkScreen'
 export { NotificationListScreen } from './features/notification/NotificationListScreen'
 export { HistoryScreen } from './features/history/HistoryScreen'
 export { CertificateScreen } from './features/certificate/CertificateScreen'
@@ -714,7 +713,6 @@ export type {
   FeedbackDetailScreenProps,
   BookmarkTargetType,
   BookmarkItem,
-  BookmarkScreenProps,
   NotificationType,
   NotificationListItem,
   NotificationListScreenProps,

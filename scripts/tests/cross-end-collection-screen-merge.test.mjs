@@ -29,10 +29,11 @@ const read = (p) => readFileSync(rel(p), 'utf8')
 const SHARED = 'packages/app/src/features'
 const RN = 'apps/mobile-rn/src/screens'
 
-test('合并结果:favorites/FollowingScreen 两枚兄弟屏已从共享层删除', () => {
+test('合并结果:favorites/FollowingScreen/BookmarkScreen 已从共享层删除', () => {
   for (const gone of [
     `${SHARED}/favorites/FavoritesScreen.tsx`,
     `${SHARED}/following/FollowingScreen.tsx`,
+    `${SHARED}/bookmark/BookmarkScreen.tsx`,
   ]) {
     assert.equal(
       existsSync(rel(gone)),
@@ -41,21 +42,21 @@ test('合并结果:favorites/FollowingScreen 两枚兄弟屏已从共享层删�
     )
   }
   // 父目录一并收干净,空目录留在那儿会被 IDE / 后续 glob 读成"这一族还在"
-  for (const goneDir of [`${SHARED}/favorites`, `${SHARED}/following`]) {
+  for (const goneDir of [`${SHARED}/favorites`, `${SHARED}/following`, `${SHARED}/bookmark`]) {
     assert.equal(existsSync(rel(goneDir)), false, `${goneDir} 目录残留`)
   }
 })
 
-test('共享层出口:被删的两枚组件不再从 packages/app 导出,超集屏照常导出', () => {
+test('共享层出口:被删组件不再从 packages/app 导出,超集屏照常导出', () => {
   const barrel = read('packages/app/src/index.ts')
-  for (const dead of ['FavoritesScreen', 'FollowingScreen']) {
+  for (const dead of ['FavoritesScreen', 'FollowingScreen', 'BookmarkScreen']) {
     assert.equal(
       new RegExp(`^export \\{ ${dead} \\} from`, 'm').test(barrel),
       false,
       `index.ts 仍在导出已删除的 ${dead}(typecheck 必崩)`,
     )
   }
-  for (const alive of ['FavoriteScreen', 'FollowScreen', 'BookmarkScreen']) {
+  for (const alive of ['FavoriteScreen', 'FollowScreen']) {
     assert.match(barrel, new RegExp(`^export \\{ ${alive} \\} from`, 'm'))
   }
 })
@@ -166,7 +167,7 @@ test('关注族:FollowingScreen 从未有 RN 消费方(路由与屏文件都不�
 test('镜像凭据与登记表仍指向存活的超集屏(门 237 R1 的三文件齐备)', () => {
   const registry = JSON.parse(read('scripts/data/cross-end-screen-registry.json'))
   for (const [shared, miniapp] of [
-    [`${SHARED}/favorite/FavoriteScreen.tsx`, 'pkg-user/favorites/index'],
+    [`${SHARED}/favorite/FavoriteScreen.tsx`, 'pkg-mirror/favorites/index'],
     [`${SHARED}/follow/FollowScreen.tsx`, 'pkg-user/following/index'],
   ]) {
     const entry = registry.entries.find((e) => e.shared === shared)
@@ -180,7 +181,7 @@ test('镜像凭据与登记表仍指向存活的超集屏(门 237 R1 的三文�
     ...read(p).matchAll(/packages\/app\/src\/features\/([a-z-]+)\/([A-Z]\w*Screen)/g),
   ]
   for (const [page, only] of [
-    ['apps/miniapp-taro/src/pkg-user/favorites/index.tsx', 'favorite/FavoriteScreen'],
+    ['apps/miniapp-taro/src/pkg-mirror/favorites/index.tsx', 'favorite/FavoriteScreen'],
     ['apps/miniapp-taro/src/pkg-user/following/index.tsx', 'follow/FollowScreen'],
   ]) {
     const specs = [...new Set(decl(page).map((m) => `${m[1]}/${m[2]}`))]
@@ -188,3 +189,54 @@ test('镜像凭据与登记表仍指向存活的超集屏(门 237 R1 的三文�
   }
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+test('旧收藏/书签镜像页与书签屏已下线:旧地址 404,不得回潮', () => {
+  for (const gone of [
+    'apps/miniapp-taro/src/pkg-user/favorites/index.tsx',
+    'apps/miniapp-taro/src/pkg-user/favorites/index.config.ts',
+    'apps/miniapp-taro/src/pkg-user/favorites/index.css',
+    'apps/miniapp-taro/src/pkg-user/bookmark/index.tsx',
+    'apps/mobile-rn/src/screens/BookmarkScreen.tsx',
+    'apps/mobile-rn/tests/bookmark-pagination.test.tsx',
+  ]) {
+    assert.equal(existsSync(rel(gone)), false, `${gone} 已下线,不得复活`)
+  }
+  for (const goneDir of [
+    'apps/miniapp-taro/src/pkg-user/favorites',
+    'apps/miniapp-taro/src/pkg-user/bookmark',
+  ]) {
+    assert.equal(existsSync(rel(goneDir)), false, `${goneDir} 目录残留`)
+  }
+  const appConfig = read('apps/miniapp-taro/src/app.config.ts')
+  assert.equal(appConfig.includes(`'bookmark/index'`), false, 'app.config 不得再注册书签页')
+  assert.equal(
+    appConfig.split(`'favorites/index'`).length - 1,
+    1,
+    '收藏页只允许在 pkg-mirror 注册一处(旧的 pkg-user 收藏页不得回潮)',
+  )
+  const uiRoutes = read('apps/miniapp-taro/src/constants/ui-routes.generated.ts')
+  assert.equal(uiRoutes.includes('/pkg-user/favorites/index'), false, 'ui-routes 不得留旧收藏页')
+  assert.equal(uiRoutes.includes('/pkg-user/bookmark/index'), false, 'ui-routes 不得留旧书签页')
+  assert.match(uiRoutes, /path: '\/pkg-mirror\/favorites\/index'/)
+  const userPage = read('apps/miniapp-taro/src/pages/user/index.tsx')
+  assert.match(userPage, /path: '\/pkg-mirror\/favorites\/index'/)
+  assert.equal(
+    userPage.includes('/pkg-user/favorites/index'),
+    false,
+    '「我的」入口不得再跳旧收藏页',
+  )
+  const registry = JSON.parse(read('scripts/data/cross-end-screen-registry.json'))
+  assert.equal(
+    registry.entries.some(
+      (e) =>
+        e.miniapp === 'pkg-user/favorites/index' ||
+        e.miniapp === 'pkg-user/bookmark/index' ||
+        e.shared === 'packages/app/src/features/bookmark/BookmarkScreen.tsx',
+    ),
+    false,
+    'registry 不得留旧收藏/书签条目',
+  )
+  const hub = read('packages/shared/src/navigation/personal-hub.ts')
+  assert.equal(hub.includes('/pkg-user/favorites/index'), false, '个人中心导航不得再指向旧收藏页')
+  assert.match(hub, /miniapp: '\/pkg-mirror\/favorites\/index'/)
+})
