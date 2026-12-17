@@ -24,6 +24,7 @@ import { Tooltip, TooltipProvider } from '@/components/feedback'
 import { ArtifactCard, EmptyState } from './conversation-artifacts-card'
 import { useConversationArtifacts } from './conversation-artifacts-feed'
 import { MasterButton } from './master-button'
+import { MasterInlineNotice } from './master-inline-notice'
 
 interface MasterConversationArtifactsPanelProps {
   masterName?: string
@@ -112,18 +113,22 @@ export function MasterConversationArtifactsPanel({
 
       {(error || previewError) && (
         <div className="shrink-0 px-7 pt-4">
-          <div className="rounded-md border border-stroke-danger/25 bg-master-red-soft px-4 py-2.5 text-size-label text-master-red">
+          <MasterInlineNotice
+            tone="error"
+            action={
+              error ? (
+                <button
+                  type="button"
+                  onClick={() => void load(false)}
+                  className="shrink-0 underline underline-offset-2"
+                >
+                  重试
+                </button>
+              ) : undefined
+            }
+          >
             {error || previewError}
-            {error && (
-              <button
-                type="button"
-                onClick={() => void load(false)}
-                className="ml-2 underline underline-offset-2"
-              >
-                重试
-              </button>
-            )}
-          </div>
+          </MasterInlineNotice>
         </div>
       )}
 

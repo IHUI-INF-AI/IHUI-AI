@@ -9,7 +9,11 @@ import { describeMasterError } from './master-error-text'
 import { masterApi as api } from './master-api'
 import type { AgentChatTarget } from './MasterAgentChatDrawer'
 import type { AgentDefinitionView } from './created-agents-card'
-import type { CreatedAgentsSource } from './created-agents-source'
+import type {
+  BulkActionReceipt,
+  BulkActionReceiptItem,
+  CreatedAgentsSource,
+} from './created-agents-source'
 import type { UnifiedAgentItem } from './master-types'
 
 export function createLifecycleActions(
@@ -36,8 +40,22 @@ export function createLifecycleActions(
     bulkBusy,
     setBulkBusy,
     setBulkDone,
+    setBulkReceipt,
     selected,
   } = src
+
+  const labelOf = (item: AgentDefinitionView) =>
+    item.displayName?.trim() || item.name?.trim() || '未命名智能体'
+  const receiptOf = (
+    label: BulkActionReceipt['label'],
+    items: BulkActionReceiptItem[],
+  ): BulkActionReceipt => ({
+    label,
+    total: items.length,
+    succeeded: items.filter((item) => item.ok).length,
+    failed: items.filter((item) => !item.ok).length,
+    items,
+  })
 
   async function toggleDefinition(item: AgentDefinitionView) {
     if (busyId) return
@@ -72,10 +90,11 @@ export function createLifecycleActions(
     if (targets.length === 0) return
     setBulkBusy(true)
     setBulkDone(0)
+    setBulkReceipt(null)
     setError('')
     setNotice('')
-    let ok = 0
-    let failed = 0
+    const label: BulkActionReceipt['label'] = action === 'disable' ? '停用' : '恢复'
+    const records: BulkActionReceiptItem[] = []
     for (const item of targets) {
       try {
         if (action === 'disable') {
@@ -89,18 +108,26 @@ export function createLifecycleActions(
             body: JSON.stringify({}),
           })
         }
-        ok += 1
-      } catch {
-        failed += 1
+        records.push({ id: item.id, name: labelOf(item), ok: true })
+      } catch (err) {
+        records.push({
+          id: item.id,
+          name: labelOf(item),
+          ok: false,
+          reason: describeMasterError(err, `${label}失败`),
+        })
       }
-      setBulkDone(ok + failed)
+      setBulkDone(records.length)
     }
+    const receipt = receiptOf(label, records)
     setBulkBusy(false)
-    setSelected(new Set())
+    setBulkReceipt(receipt)
+    // 失败项继续保持勾选，方便用户直接重试；成功的清掉。
+    setSelected(new Set(records.filter((item) => !item.ok).map((item) => item.id)))
     setNotice(
-      action === 'disable'
-        ? `已停用 ${ok} 个${failed ? `，${failed} 个失败（多半是版本已被别处改过，刷新后重试）` : ''}。`
-        : `已恢复 ${ok} 个${failed ? `，${failed} 个失败` : ''}。`,
+      `已${label} ${receipt.succeeded} 个${
+        receipt.failed ? `，${receipt.failed} 个没成（失败项仍保持勾选，下面逐条写明原因）` : ''
+      }。`,
     )
     await load(true)
   }
@@ -121,26 +148,34 @@ export function createLifecycleActions(
     }
     setBulkBusy(true)
     setBulkDone(0)
+    setBulkReceipt(null)
     setError('')
     setNotice('')
-    let ok = 0
-    let failed = 0
+    const label: BulkActionReceipt['label'] = action === 'disable' ? '停用' : '启用'
+    const records: BulkActionReceiptItem[] = []
     for (const item of targets) {
       try {
         await api(`/api/agent-registry/definitions/${item.id}/${action}`, {
           method: 'POST',
           body: JSON.stringify({ ifVersion: item.version }),
         })
-        ok += 1
-      } catch {
-        failed += 1
+        records.push({ id: item.id, name: labelOf(item), ok: true })
+      } catch (err) {
+        records.push({
+          id: item.id,
+          name: labelOf(item),
+          ok: false,
+          reason: describeMasterError(err, `${label}失败`),
+        })
       }
-      setBulkDone(ok + failed)
+      setBulkDone(records.length)
     }
+    const receipt = receiptOf(label, records)
     setBulkBusy(false)
+    setBulkReceipt(receipt)
     setNotice(
-      `已${action === 'disable' ? '停用' : '启用'} ${ok} 个${
-        failed ? `，${failed} 个没成（多半是版本刚被别处改过，刷新后重试）` : ''
+      `已${label} ${receipt.succeeded} 个${
+        receipt.failed ? `，${receipt.failed} 个没成（下面逐条写明是哪只、为什么）` : ''
       }。`,
     )
     await load(true)

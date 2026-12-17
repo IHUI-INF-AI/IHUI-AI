@@ -24,7 +24,9 @@ export interface HistoryRow {
 /** 单聊历史列表里的一段会话（服务端按 `agent-<定义ID>-` 前缀推导出标题与时间）。 */
 export interface AgentChatSession {
   session_id: string
-  title?: string
-  last_message?: string
-  updated_at?: string | null
+  title: string
+  last_message: string
+  /** 服务端带回的整段正文摘要，供下拉里按正文搜索（与总管会话同口径）。 */
+  search_text?: string
+  updated_at: string | null
 }

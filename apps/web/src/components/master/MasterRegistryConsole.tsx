@@ -32,6 +32,7 @@ import {
 import { RegistryDefinitionDrawer } from './registry-definition-drawer'
 import { RegistryDefinitionList } from './registry-definition-list'
 import { MasterButton } from '@/components/master/master-button'
+import { MasterInlineNotice } from './master-inline-notice'
 
 export type { ConsoleView }
 
@@ -187,16 +188,22 @@ export function MasterRegistryConsole({
       />
 
       {(ctx.error || ctx.notice) && (
-        <div className="pointer-events-none absolute bottom-5 left-1/2 z-30 w-full max-w-xl -translate-x-1/2 px-4">
+        <div className="pointer-events-none absolute bottom-5 left-1/2 z-30 flex w-full max-w-xl -translate-x-1/2 flex-col gap-1 px-4">
           {ctx.error && (
-            <p className="rounded-md border border-stroke-danger/25 bg-master-red-soft px-3.5 py-2.5 text-center text-size-label text-master-red shadow-elevation-lg">
+            <MasterInlineNotice
+              tone="error"
+              className="justify-center text-center shadow-elevation-lg"
+            >
               {ctx.error}
-            </p>
+            </MasterInlineNotice>
           )}
           {ctx.notice && (
-            <p className="mt-1 rounded-md border border-stroke-success/30 bg-master-green-soft px-3.5 py-2.5 text-center text-size-label text-master-green shadow-elevation-lg">
+            <MasterInlineNotice
+              tone="success"
+              className="justify-center text-center shadow-elevation-lg"
+            >
               {ctx.notice}
-            </p>
+            </MasterInlineNotice>
           )}
         </div>
       )}

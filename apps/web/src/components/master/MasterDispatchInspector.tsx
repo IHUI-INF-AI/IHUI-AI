@@ -17,6 +17,7 @@ import { ChevronLeft, Network, RefreshCw, X } from 'lucide-react'
 
 import { getAllSubagentDispatches } from '@ihui/api-client'
 import { describeMasterError } from './master-error-text'
+import { MasterInlineNotice } from './master-inline-notice'
 import { useSmartPoll } from './master-poll'
 import { masterRoleLabel } from './master-utils'
 import { DispatchDetail } from './dispatch-inspector-detail'
@@ -133,16 +134,20 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
           {selected ? (
             <DispatchDetail dispatch={selected} />
           ) : listError ? (
-            <div className="rounded-md border border-stroke-danger/25 bg-master-red-soft px-4 py-2.5 text-size-label text-master-red">
+            <MasterInlineNotice
+              tone="error"
+              action={
+                <button
+                  type="button"
+                  onClick={() => void loadList(false)}
+                  className="underline underline-offset-2"
+                >
+                  重试
+                </button>
+              }
+            >
               {listError}
-              <button
-                type="button"
-                onClick={() => void loadList(false)}
-                className="ml-2 underline underline-offset-2"
-              >
-                重试
-              </button>
-            </div>
+            </MasterInlineNotice>
           ) : listLoading && dispatches.length === 0 ? (
             <p className="py-16 text-center text-size-label text-master-ink-faint">正在读取派单…</p>
           ) : dispatches.length === 0 ? (
