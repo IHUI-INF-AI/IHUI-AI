@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=c23fa08ad51d968a350d2225a11b057568a62d5e908bb775f0868b1b96830de6 navigator=9b82db6eca1d20a1d99271320fdc33ea0a5da480aec1a40bf9d5c43136702f8b overrides=64cd15297952a212bde00e4558ee2f1b300b7634e5baf553c8b0e86e275e59a0
+// inputSha256: contract=2e18d536b9ecda37a6d556129b79352c8462b3ed5703ddad3766af4d3c36cc1c navigator=d3208b1ed20b04b23e1b9c60bb329c50e4cd39c90671a95a36f4d674849d60ce overrides=64cd15297952a212bde00e4558ee2f1b300b7634e5baf553c8b0e86e275e59a0
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -557,8 +557,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   ExchangeRates: 'tools/exchange-rates',
   ExpertPackDetail: 'ecosystem/expert-packs/:slug',
   ExpertPacks: 'ecosystem/expert-packs',
-  Favorite: 'favorites',
-  Favorites: { path: 'chat/favorites', alias: ['business-card/favorites'] },
+  Favorites: { path: 'favorites', alias: ['business-card/favorites', 'chat/favorites'] },
   FeatureCenter: 'feature-center',
   FeatureCenterList: {
     path: 'feature-center/apis',

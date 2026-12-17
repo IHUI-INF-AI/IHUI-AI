@@ -186,7 +186,7 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
   'developer/limits': { route: 'DeveloperLimits' },
   'developer/notifications': { route: 'DeveloperNotifications' },
   'developer/settings': { route: 'DeveloperSettings' },
-  favorites: { route: 'Favorite' },
+  favorites: { route: 'Favorites' },
   feedback: { route: 'Feedback' },
   groups: { route: 'Groups' },
   invitations: { route: 'Invitations' },
