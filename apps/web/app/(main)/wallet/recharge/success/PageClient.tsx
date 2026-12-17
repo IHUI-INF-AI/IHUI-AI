@@ -11,7 +11,7 @@ import { useSearchParams } from 'next/navigation'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { QRCodeCanvas } from 'qrcode.react'
-import { CheckCircle2, Loader2 } from 'lucide-react'
+import { CheckCircle2, CircleAlert, Loader2 } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
 import {
@@ -155,16 +155,9 @@ function SuccessContent() {
                 )}
               </div>
             )}
-            <div className="flex w-full gap-2">
-              <Link href="/assets?tab=wallet" className="flex-1">
-                <Button variant="outline" className="w-full">
-                  {t('backToWallet')}
-                </Button>
-              </Link>
-              <Link href="/assets?tab=wallet" className="flex-1">
-                <Button className="w-full">{t('viewRecords')}</Button>
-              </Link>
-            </div>
+            <Link href="/assets?tab=wallet" className="w-full">
+              <Button className="w-full">{t('viewRecords')}</Button>
+            </Link>
           </CardContent>
         </Card>
       </div>
@@ -177,13 +170,17 @@ function SuccessContent() {
       <div className="px-4 py-4 mx-auto w-full max-w-md">
         <Card>
           <CardContent className="flex flex-col items-center gap-6 px-4 py-6 text-center">
-            <Loader2 className="h-12 w-12 animate-spin text-muted-foreground" />
+            <CircleAlert className="h-12 w-12 text-muted-foreground" />
             <div className="space-y-1">
-              <h1 className="text-heading font-bold tracking-tight">等待支付确认</h1>
+              <h1 className="text-heading font-bold tracking-tight">
+                {orderNo ? '支付二维码不可用' : '未找到待确认的订单'}
+              </h1>
               <p className="text-body text-muted-foreground">
                 {status === 'timeout'
-                  ? '长时间未检测到支付,如已完成支付请刷新本页或联系客服'
-                  : '订单已创建,正在等待支付结果…'}
+                  ? '长时间未检测到支付，如已完成支付请刷新本页或联系客服'
+                  : orderNo
+                    ? '支付二维码已失效或未完成下单，请返回钱包重新发起充值。'
+                    : '请返回钱包发起充值，充值完成后可在这里查看结果。'}
               </p>
               {orderNo && <p className="font-mono text-label text-muted-foreground">{orderNo}</p>}
             </div>
@@ -222,8 +219,12 @@ function SuccessContent() {
               : '请用微信扫描二维码完成支付，支付完成后本页自动更新'}
           </p>
           <p className="flex items-center gap-1 text-label text-muted-foreground">
-            <Loader2 className="h-3 w-3 animate-spin" />
-            {status === 'timeout' ? '长时间未检测到支付,如已完成支付请刷新本页' : '等待支付确认中…'}
+            {status === 'timeout' ? (
+              <CircleAlert className="h-3 w-3" />
+            ) : (
+              <Loader2 className="h-3 w-3 animate-spin" />
+            )}
+            {status === 'timeout' ? '长时间未检测到支付，如已完成支付请刷新本页' : '等待支付确认中…'}
           </p>
           {orderNo && (
             <p className="font-mono text-label text-muted-foreground">订单号：{orderNo}</p>
@@ -245,7 +246,7 @@ export default function RechargeSuccessPage() {
       fallback={
         <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          Loading...
+          加载中…
         </div>
       }
     >
