@@ -121,7 +121,7 @@ function pickCanonical(a, b) {
 async function main() {
   const mode = process.argv.includes('--check') ? 'check' : 'write'
   const screenNames = readScreenNames()
-  const rows = readJsonLines(CONTRACT).filter((row) => row.rn)
+  const rows = readJsonLines(CONTRACT).filter((row) => row.rn && !(row.retiredAt && row.retiredFromSha))
   const overrides = existsSync(OVERRIDES) ? JSON.parse(readFileSync(OVERRIDES, 'utf8')) : {}
   const overrideRows = Object.entries(overrides).filter(([key]) => !key.startsWith('_'))
 
