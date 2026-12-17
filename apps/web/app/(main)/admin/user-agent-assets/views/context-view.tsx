@@ -14,21 +14,21 @@ import { exportToExcel } from '@/lib/export-utils'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { Button } from '@ihui/ui-react'
 
-import { UserAgentContextFilter } from '../../user-agent-context/UserAgentContextFilter'
-import { UserAgentContextTable } from '../../user-agent-context/UserAgentContextTable'
-import { UserAgentContextDialog } from '../../user-agent-context/UserAgentContextDialog'
+import { UserAgentContextFilter } from './context/UserAgentContextFilter'
+import { UserAgentContextTable } from './context/UserAgentContextTable'
+import { UserAgentContextDialog } from './context/UserAgentContextDialog'
 import {
   PAGE_SIZE,
   api,
   EMPTY_FORM,
   EXPORT_COLUMNS,
   userAgentContextToForm,
-} from '../../user-agent-context/helpers'
+} from './context/helpers'
 import type {
   UserAgentContext,
   UserAgentContextForm,
   ListData,
-} from '../../user-agent-context/types'
+} from './context/types'
 import { ListPager } from '@/components/common'
 
 export function UserAgentContextView() {
