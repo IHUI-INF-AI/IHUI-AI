@@ -60,6 +60,10 @@ export function useMessageListDerivations({
   // - 语言切换时 next-intl 返回新 t 引用 → 触发 useMemo 重算 → prevTRef 检测到变化清空缓存,避免旧翻译残留
   const completedPlanStepsRef = React.useRef<Map<string, PlanStep[]>>(new Map())
   const prevTRef = React.useRef<typeof t | null>(null)
+  // 性能(2026-12-17 对标 Chrome):已完成消息的 TimelineEvent 按消息对象引用缓存。
+  // 流式每个 token 只有最后一条消息是新的,旧消息对象引用不变 ⇒ 直接复用旧事件数组,
+  // 不再每 token 对整段会话重复 new Date().toISOString() 与对象分配(O(N) Date 解析/帧)。
+  const messageEventsCacheRef = React.useRef<WeakMap<ChatMessage, TimelineEvent[]>>(new WeakMap())
   // G-108(2026-10-18 立):两张派生列表各自记住上一帧那份数组 —— 内容逐元素结构等值时
   // 复用旧引用(整表等值则复用数组本身),否则每个 token 到达都换新引用,
   // 订阅方(ProgressJumpStore 链接效应 / timeline 消费组件)整列表重跑 = 「闪一下」那一型。
@@ -88,6 +92,7 @@ export function useMessageListDerivations({
     // 语言切换时清空缓存(避免缓存中保留旧翻译,t 加入 deps 确保 useMemo 在 t 变化时重算)
     if (prevTRef.current !== t) {
       completedPlanStepsRef.current.clear()
+      messageEventsCacheRef.current = new WeakMap()
       prevTRef.current = t
     }
     const steps: PlanStep[] = []
@@ -209,27 +214,37 @@ export function useMessageListDerivations({
   // → store 订阅组件(plan-steps-card / timeline-tab)不会每个 token 都 re-render
   const derivedEventsValue = React.useMemo<TimelineEvent[]>(() => {
     const events: TimelineEvent[] = []
+    const eventCache = messageEventsCacheRef.current
     for (const m of messages) {
-      events.push({
-        id: `msg-${m.id}`,
-        type: m.role === 'user' ? 'reference' : 'thinking',
-        timestamp: new Date(m.createdAt).toISOString(),
-        title: m.role === 'user' ? t('timelineUserMessage') : t('timelineAiReply'),
-        description: m.content.slice(0, 80),
-        status: m.error ? 'failed' : 'done',
-        messageId: m.id,
-      })
-      for (const tc of m.toolCalls ?? []) {
-        events.push({
-          id: `tc-${tc.id}`,
-          type: 'tool',
-          timestamp: new Date(m.createdAt).toISOString(),
-          title: tc.toolName,
-          status: tc.status === 'success' ? 'done' : tc.status === 'error' ? 'failed' : 'running',
-          messageId: m.id,
-          toolCallId: tc.id,
-        })
+      let msgEvents = eventCache.get(m)
+      if (!msgEvents) {
+        const timestamp = new Date(m.createdAt).toISOString()
+        msgEvents = [
+          {
+            id: `msg-${m.id}`,
+            type: m.role === 'user' ? 'reference' : 'thinking',
+            timestamp,
+            title: m.role === 'user' ? t('timelineUserMessage') : t('timelineAiReply'),
+            description: m.content.slice(0, 80),
+            status: m.error ? 'failed' : 'done',
+            messageId: m.id,
+          },
+        ]
+        for (const tc of m.toolCalls ?? []) {
+          msgEvents.push({
+            id: `tc-${tc.id}`,
+            type: 'tool',
+            timestamp,
+            title: tc.toolName,
+            status: tc.status === 'success' ? 'done' : tc.status === 'error' ? 'failed' : 'running',
+            messageId: m.id,
+            toolCallId: tc.id,
+          })
+        }
+        eventCache.set(m, msgEvents)
       }
+      // 仅展开引用,不重建事件对象;旧消息命中缓存后零 Date/ISO 分配
+      for (const event of msgEvents) events.push(event)
     }
     for (const sa of subAgentActivities) {
       events.push({

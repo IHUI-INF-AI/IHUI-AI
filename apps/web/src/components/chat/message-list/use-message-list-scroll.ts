@@ -608,7 +608,9 @@ export function useMessageListScroll({
       visibleRangeRef.current = range
       setVisibleRange(range)
     },
-    [messages],
+    // 只依赖消息数量:回调体只用 messages.length;旧写法每 token 重建回调,
+    // 把稳定回调引用传给列表子组件的外层也随流式抖动。
+    [messages.length],
   )
 
   // 自动滚动到底部(流式 token 到达 + 新消息)。
