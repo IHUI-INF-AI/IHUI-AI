@@ -57,7 +57,7 @@ export function PreviewCanvas({
         <iframe
           ref={iframeRef}
           srcDoc={srcDoc}
-          title="design-preview"
+          title="设计预览"
           // srcDoc 内容由用户/AI 生成。不给 sandbox 时它继承父窗口同源 ⇒ 内嵌脚本可读
           // window.parent.document、localStorage、会话 cookie,一次 XSS 即换登录态。
           // allow-scripts 足够:画布内的注入脚本只用 postMessage 与自身 document,

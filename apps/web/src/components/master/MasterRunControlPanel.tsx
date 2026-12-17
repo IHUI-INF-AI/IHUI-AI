@@ -138,7 +138,7 @@ export function MasterRunControlPanel({
               onChange={(event) => setRunId(event.target.value)}
               placeholder="粘贴任务编号"
               id="master-run-id"
-              aria-label="runId"
+              aria-label="任务编号"
               className="min-w-0 flex-1 rounded-md border border-stroke-default bg-master-canvas px-3 py-2.5 text-size-label text-master-ink-muted outline-none placeholder:text-master-ink-faint focus:border-stroke-focus"
             />
             {(Object.keys(ACTION_LABELS) as Action[]).map((action) => (

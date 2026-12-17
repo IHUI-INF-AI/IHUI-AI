@@ -86,7 +86,7 @@ export function InlineEditDialog() {
 
   return (
     <div
-      aria-label="Inline Edit"
+      aria-label="行内编辑"
       className="absolute left-1/2 top-2 z-30 flex max-w-[640px] -translate-x-1/2 flex-col gap-2 rounded-xl border border-stroke-default bg-card p-2 shadow-elevation-md"
     >
       {/* 顶部输入栏 */}
