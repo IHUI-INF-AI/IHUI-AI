@@ -42,6 +42,22 @@ export function createMasterReportStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.danger.deepText,
     },
+    reportFilterRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: rnSpacing.xs,
+      marginHorizontal: rnSpacing['sm-loose'],
+      marginBottom: rnSpacing.sm,
+    },
+    reportFilterEmpty: {
+      paddingHorizontal: rnSpacing['sm-loose'],
+      paddingVertical: rnSpacing.lg,
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.text.secondary,
+      textAlign: 'center',
+    },
     reportList: { flex: 1 },
     reportListContent: {
       paddingHorizontal: rnSpacing['sm-loose'],

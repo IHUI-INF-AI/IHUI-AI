@@ -4,14 +4,17 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  REPORT_FILTERS,
   buildReportDigest,
   canRequestReportFollowup,
   executionDurationLabel,
   executionElapsedLabel,
   executionFailureReason,
+  filterReportItems,
   isExecutableReport,
   latestFailedExecutionByReportIds,
   reportExecutionAttempts,
+  reportFilterCounts,
   reportKindLabel,
   reportStatusLabel,
   showsReportDetail,
@@ -215,5 +218,57 @@ describe('report labels', () => {
     expect(executionDurationLabel(120_000)).toBe('2 分钟')
     expect(executionDurationLabel(null)).toBe('')
     expect(executionDurationLabel(-1)).toBe('')
+  })
+
+  it('按全部/待处理/执行成功/执行失败筛选，并给出各档实时条数', () => {
+    expect(REPORT_FILTERS.map((option) => option.label)).toEqual([
+      '全部',
+      '待处理',
+      '执行成功',
+      '执行失败',
+    ])
+    const items = [
+      item({ id: 'ok-run', kind: 'always_on', ok: true }),
+      item({ id: 'bad-run', kind: 'schedule', ok: false }),
+      item({ id: 'follow-pending', kind: 'master_auto_followup', ok: true }),
+      item({ id: 'follow-done', kind: 'master_auto_followup', ok: true }),
+      item({
+        id: 'exec-ok',
+        kind: 'master_auto_execution',
+        ok: true,
+        execution_of: 'follow-done',
+      }),
+      item({
+        id: 'exec-fail',
+        kind: 'master_auto_execution',
+        ok: false,
+        execution_of: 'follow-pending',
+      }),
+    ]
+    expect(reportFilterCounts(items)).toEqual({
+      all: 6,
+      pending: 3,
+      execution_succeeded: 1,
+      execution_failed: 1,
+    })
+    expect(filterReportItems(items, 'all').map((entry) => entry.id)).toEqual([
+      'ok-run',
+      'bad-run',
+      'follow-pending',
+      'follow-done',
+      'exec-ok',
+      'exec-fail',
+    ])
+    expect(filterReportItems(items, 'pending').map((entry) => entry.id)).toEqual([
+      'bad-run',
+      'follow-pending',
+      'exec-fail',
+    ])
+    expect(filterReportItems(items, 'execution_succeeded').map((entry) => entry.id)).toEqual([
+      'exec-ok',
+    ])
+    expect(filterReportItems(items, 'execution_failed').map((entry) => entry.id)).toEqual([
+      'exec-fail',
+    ])
   })
 })

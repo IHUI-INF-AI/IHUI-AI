@@ -172,6 +172,67 @@ export function successfullyExecutedReportIds(items: readonly MasterReportItem[]
   return ids
 }
 
+export type ReportFilter = 'all' | 'pending' | 'execution_succeeded' | 'execution_failed'
+
+export interface ReportFilterOption {
+  value: ReportFilter
+  label: string
+}
+
+/** 两端共用的值班汇报筛选档位；顺序按「先看全部，再看要处理的，最后看执行结果」排。 */
+export const REPORT_FILTERS: readonly ReportFilterOption[] = [
+  { value: 'all', label: '全部' },
+  { value: 'pending', label: '待处理' },
+  { value: 'execution_succeeded', label: '执行成功' },
+  { value: 'execution_failed', label: '执行失败' },
+]
+
+/**
+ * 「待处理」口径：没跑成的值班回报、还没成功执行的总管跟进建议、失败的总管执行结果。
+ * 已经成功执行过的跟进建议不再占待处理位，避免每天越积越多看着像没处理。
+ */
+function isPendingReport(item: MasterReportItem, executedIds: ReadonlySet<string>): boolean {
+  if (item.kind === 'master_auto_followup') return !executedIds.has(item.id)
+  return !item.ok
+}
+
+/** 按档位筛选值班汇报；计数与筛选共用同一份判据，不在两端各写一套。 */
+export function filterReportItems(
+  items: readonly MasterReportItem[],
+  filter: ReportFilter,
+): MasterReportItem[] {
+  if (filter === 'all') return [...items]
+  if (filter === 'execution_succeeded') {
+    return items.filter((item) => item.kind === 'master_auto_execution' && item.ok)
+  }
+  if (filter === 'execution_failed') {
+    return items.filter((item) => item.kind === 'master_auto_execution' && !item.ok)
+  }
+  const executedIds = successfullyExecutedReportIds(items)
+  return items.filter((item) => isPendingReport(item, executedIds))
+}
+
+/** 四个筛选档位各自的实时条数，供两端的筛选片展示角标。 */
+export function reportFilterCounts(
+  items: readonly MasterReportItem[],
+): Record<ReportFilter, number> {
+  const counts: Record<ReportFilter, number> = {
+    all: items.length,
+    pending: 0,
+    execution_succeeded: 0,
+    execution_failed: 0,
+  }
+  const executedIds = successfullyExecutedReportIds(items)
+  for (const item of items) {
+    if (item.kind === 'master_auto_execution') {
+      if (item.ok) counts.execution_succeeded += 1
+      else counts.execution_failed += 1
+    }
+    if (isPendingReport(item, executedIds)) counts.pending += 1
+  }
+  return counts
+}
+
 /** 总管执行/跟进两类报告在展开项里展示正文；执行失败原因也靠它完整露出。 */
 export function showsReportDetail(item: Pick<MasterReportItem, 'kind'>): boolean {
   return item.kind === 'master_auto_followup' || item.kind === 'master_auto_execution'
