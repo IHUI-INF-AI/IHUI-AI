@@ -138,7 +138,7 @@ if (
 ) {
   throw new Error(
     `[ihui-rn] 拒绝启动:EXPO_PUBLIC_API_BASE_URL 指向本机回环(${ENV_API_BASE_URL})。` +
-      '设备/发布包必须显式带真实 API 域名(如 https://api.aizhs.top):否则既连不上,还会把生产 token 送到错误 API 导致会话被清。',
+      '设备/发布包必须显式带真实 API 域名(如 https://fast.aizhs.top:8443):否则既连不上,还会把生产 token 送到错误 API 导致会话被清。',
   )
 }
 
