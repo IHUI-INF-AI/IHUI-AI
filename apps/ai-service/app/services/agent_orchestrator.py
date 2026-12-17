@@ -1611,8 +1611,10 @@ class AgentOrchestrator:
                 })
                 if r.status == "completed":
                     proposals.append({"idx": idx, "agent": agent_name, "output": r.output})
-                else:
-                    status = "failed"
+            # 只要至少一名成员给出方案，投票阶段就能继续产出获胜方案；
+            # 个别成员失败保留在 steps/trace 中，不把整轮投票判成「没跑成」。
+            if proposals:
+                status = "completed"
 
             assert self._multi_state is not None
             self._multi_state["completed"] = completed

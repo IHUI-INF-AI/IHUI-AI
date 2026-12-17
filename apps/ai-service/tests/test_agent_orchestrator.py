@@ -524,6 +524,41 @@ class TestInvoke:
         assert result.status == "failed"
         assert "不存在" in (result.error or "")
 
+    @pytest.mark.asyncio
+    async def test_run_vote_partial_proposals_still_completed(self, monkeypatch):
+        """投票模式中一名成员失败但另有成员给出方案时，应继续投票并完成，不判整轮失败。"""
+        orchestrator = AgentOrchestrator()
+
+        async def fake_run_agent(agent, user_input, *args, **kwargs):
+            if agent.name == "researcher":
+                return AgentStepResult(
+                    agent_name=agent.name,
+                    input=user_input,
+                    output="方案A：先做最小可用版本",
+                    status="completed",
+                    duration_ms=1.0,
+                )
+            return AgentStepResult(
+                agent_name=agent.name,
+                input=user_input,
+                output="",
+                status="failed",
+                error="模型通道抖动",
+                error_code="AGENT_EMPTY_OUTPUT",
+            )
+
+        monkeypatch.setattr(orchestrator, "_run_agent", fake_run_agent)
+        result = await orchestrator.run_vote(
+            ["researcher", "coder"],
+            "先做什么",
+            session_id="test-vote-partial",
+        )
+
+        assert result.status == "completed"
+        assert "方案A：先做最小可用版本" in result.final_output
+        assert len(result.steps) == 2
+        assert any(step.status == "failed" for step in result.steps)
+
 
 # =============================================================================
 # Pipeline
