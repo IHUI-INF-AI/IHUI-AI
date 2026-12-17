@@ -11,6 +11,7 @@
 import { Loader2, Trash2 } from 'lucide-react'
 
 import { MasterButton } from './master-button'
+import { MasterInlineNotice } from './master-inline-notice'
 import type { CreatedAgentsCtx } from './created-agents-data'
 
 export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
@@ -55,9 +56,9 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
             </p>
 
             {ctx.deleteError && (
-              <p className="mt-2 rounded-md bg-master-red-soft px-3 py-2 text-size-label text-master-red">
+              <MasterInlineNotice tone="error" className="mt-2">
                 {ctx.deleteError}
-              </p>
+              </MasterInlineNotice>
             )}
 
             <div className="mt-5 flex justify-end gap-2">
@@ -115,9 +116,9 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
             </p>
 
             {ctx.roleDeleteError && (
-              <p className="mt-2 rounded-md bg-master-red-soft px-3 py-2 text-size-label text-master-red">
+              <MasterInlineNotice tone="error" className="mt-2">
                 {ctx.roleDeleteError}
-              </p>
+              </MasterInlineNotice>
             )}
 
             <div className="mt-5 flex justify-end gap-2">
@@ -181,9 +182,9 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
             </p>
 
             {ctx.workspaceDeleteError && (
-              <p className="mt-2 rounded-md bg-master-red-soft px-3 py-2 text-size-label text-master-red">
+              <MasterInlineNotice tone="error" className="mt-2">
                 {ctx.workspaceDeleteError}
-              </p>
+              </MasterInlineNotice>
             )}
 
             <div className="mt-5 flex justify-end gap-2">

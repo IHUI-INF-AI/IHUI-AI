@@ -12,6 +12,7 @@ import Link from 'next/link'
 import { ArrowRight, Loader2, Plus, RefreshCw, Sparkles, X } from 'lucide-react'
 
 import { MasterButton } from './master-button'
+import { MasterInlineNotice } from './master-inline-notice'
 import { MasterAgentCreateForm } from './MasterAgentCreateForm'
 import type { CreatedAgentsCtx } from './created-agents-data'
 import { MasterDispatchButton } from './master-dispatch-composer'
@@ -194,7 +195,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
               </>
             )}
             <span className="text-size-caption text-master-ink-faint">
-              删除不参与批量：每次删除都要你亲手确认名字。
+              删除不参与批量：每次删除都要你单独确认一次。
             </span>
           </div>
         </div>
@@ -237,9 +238,20 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
               ))}
             </ul>
             {ctx.bulkReceipt.failed > 0 && (
-              <p className="mt-1 text-size-caption text-master-ink-faint">
-                没成的仍保持勾选，可以直接再点一次重试；成功项已刷新状态。
-              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5">
+                <MasterButton
+                  size="caption"
+                  type="button"
+                  disabled={ctx.bulkBusy}
+                  onClick={() => void ctx.retryFailedBulk()}
+                  className="px-2 py-1"
+                >
+                  只重试失败项（{ctx.bulkReceipt.failed}）
+                </MasterButton>
+                <p className="text-size-caption text-master-ink-faint">
+                  没成的仍保持勾选，也可以单独再点；成功项已刷新状态。
+                </p>
+              </div>
             )}
           </div>
         </div>
@@ -249,31 +261,27 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
           限流/断网把整条红条糊在主区顶部，反而盖掉了「现成能派活的」那块。
           这种情况把错误下沉到空态里的一行淡提示（空态自带重试），不在这里抢视线。 */}
       {(ctx.notice || (ctx.error && (ctx.hasDefinitions || ctx.view === 'deleted'))) && (
-        <div className="shrink-0 px-7 pt-4">
+        <div className="flex shrink-0 flex-col gap-2 px-7 pt-4">
           {ctx.notice && (
-            <div className="flex items-start gap-2 rounded-md bg-master-canvas px-4 py-2.5 text-size-label text-master-ink-muted">
-              <span className="min-w-0 flex-1">{ctx.notice}</span>
-              <TapTarget
-                type="button"
-                aria-label="关闭提示"
-                onClick={() => ctx.setNotice('')}
-                className="-mr-1 shrink-0 rounded-md p-1 text-master-ink-faint transition hover:bg-master-soft-2 hover:text-master-ink"
-              >
-                <X className="h-3.5 w-3.5" />
-              </TapTarget>
-            </div>
+            <MasterInlineNotice
+              tone="success"
+              onDismiss={() => ctx.setNotice('')}
+              dismissLabel="关闭提示"
+            >
+              {ctx.notice}
+            </MasterInlineNotice>
           )}
           {ctx.error && (
-            <div className="rounded-md border border-stroke-danger-soft bg-master-red-soft px-4 py-2.5 text-size-label text-master-red">
+            <MasterInlineNotice
+              tone="error"
+              action={
+                <MasterButton size="caption" type="button" onClick={() => void ctx.load(false)}>
+                  重试
+                </MasterButton>
+              }
+            >
               {ctx.error}
-              <TapTarget
-                type="button"
-                onClick={() => void ctx.load(false)}
-                className="ml-2 underline underline-offset-2"
-              >
-                重试
-              </TapTarget>
-            </div>
+            </MasterInlineNotice>
           )}
         </div>
       )}

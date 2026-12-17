@@ -14,6 +14,7 @@ import { AgentAvatar } from './agent-avatar'
 import { useAgentChat } from './agent-chat-model'
 import type { AgentChatTarget } from './agent-chat-types'
 import { MasterButton } from './master-button'
+import { MasterInlineNotice } from './master-inline-notice'
 import { MasterSessionList } from './master-session-list'
 import { prefillMasterDispatch } from './prefill-master-dispatch'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
@@ -23,7 +24,6 @@ const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])'
 
 export type { AgentChatTarget }
-
 
 export function MasterAgentChatDrawer({
   agent,
@@ -279,16 +279,16 @@ export function MasterAgentChatDrawer({
               )}
             </div>
             {sessionsFailed && !sessionsLoading ? (
-              <div className="flex items-center justify-between gap-2 rounded-md bg-master-red-soft px-2 py-1.5">
-                <span className="text-size-caption text-master-red">历史对话没读出来</span>
-                <TapTarget
-                  type="button"
-                  onClick={() => void reloadSessions()}
-                  className="shrink-0 rounded px-1.5 py-0.5 text-size-caption text-master-red hover:bg-master-soft-2"
-                >
-                  重新读取
-                </TapTarget>
-              </div>
+              <MasterInlineNotice
+                tone="error"
+                action={
+                  <MasterButton size="badge" type="button" onClick={() => void reloadSessions()}>
+                    重新读取
+                  </MasterButton>
+                }
+              >
+                历史对话没读出来
+              </MasterInlineNotice>
             ) : null}
             {sessions.length === 0 && !sessionsLoading && !sessionsFailed ? (
               <p className="px-1 py-2 text-size-caption text-master-ink-faint">
@@ -303,7 +303,7 @@ export function MasterAgentChatDrawer({
                     onChange={(event) => setSessionFilter(event.target.value)}
                     placeholder="搜索对话标题或内容"
                     aria-label="搜索历史对话"
-                    className="w-full bg-transparent text-size-caption text-master-ink outline-none placeholder:text-master-ink-faint"
+                    className="w-full bg-transparent text-size-caption text-master-ink placeholder:text-master-ink-faint focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
                   />
                   {sessionFilter ? (
                     <TapTarget

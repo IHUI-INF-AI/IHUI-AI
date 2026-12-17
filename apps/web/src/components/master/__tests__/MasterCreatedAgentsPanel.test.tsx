@@ -397,6 +397,118 @@ describe('MasterCreatedAgentsPanel', () => {
     expect(screen.getByText('已选 1 个')).toBeTruthy()
   })
 
+  it('批量回执支持只重试失败项，不重复处理已成功的智能体', async () => {
+    failDisableIds = ['d-disabled']
+    render(<MasterCreatedAgentsPanel />)
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+
+    fireEvent.click(screen.getByRole('checkbox', { name: '选择 内容策划助手' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: '选择 数据复盘助手' }))
+    fireEvent.click(screen.getByRole('button', { name: '停用所选' }))
+
+    const retry = await screen.findByRole('button', { name: '只重试失败项（1）' })
+    failDisableIds = []
+    fireEvent.click(retry)
+
+    await waitFor(() => expect(screen.queryByRole('button', { name: /只重试失败项/ })).toBeNull())
+    const receipt = screen.getByTestId('created-agents-bulk-receipt')
+    expect(receipt.textContent).toContain('成功 1 个')
+    expect(receipt.textContent).toContain('全部完成')
+    expect(receipt.textContent).toContain('数据复盘助手')
+    expect(
+      calls.filter(
+        (call) =>
+          call.url.endsWith('/definitions/d-active/disable') && call.init?.method === 'POST',
+      ),
+    ).toHaveLength(1)
+    expect(
+      calls.filter(
+        (call) =>
+          call.url.endsWith('/definitions/d-disabled/disable') && call.init?.method === 'POST',
+      ),
+    ).toHaveLength(2)
+  })
+
+  it('全部（三套）批量停用成功后清掉勾选，失败项才保留', async () => {
+    failDisableIds = ['d-disabled']
+    unifiedPayload = {
+      ...unifiedPayload,
+      items: [
+        ...unifiedPayload.items,
+        {
+          id: 'd-disabled',
+          source: 'registry',
+          sourceLabel: '注册表',
+          name: 'data-reviewer',
+          displayName: '数据复盘助手',
+          description: '汇总发布数据',
+          status: 'disabled',
+          role: 'custom',
+          updatedAt: '2026-12-01T02:00:00.000Z',
+          tools: [],
+          actions: ['chat', 'edit', 'toggle', 'delete', 'restore'],
+        },
+      ],
+      counts: { ...unifiedPayload.counts, registry: 2, total: 4 },
+    }
+    render(<MasterCreatedAgentsPanel />)
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
+    await screen.findByText('共 4 个')
+
+    const activePick = await screen.findByRole('checkbox', {
+      name: '选中「内容策划助手」，用于批量启停',
+    })
+    const disabledPick = screen.getByRole('checkbox', {
+      name: '选中「数据复盘助手」，用于批量启停',
+    })
+    fireEvent.click(activePick)
+    fireEvent.click(disabledPick)
+    expect(screen.getByText('已选 2 个')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: /全部停用/ }))
+    const receipt = await screen.findByTestId('created-agents-bulk-receipt')
+    expect(receipt.textContent).toContain('成功 1 个')
+    expect(receipt.textContent).toContain('没成 1 个')
+    await waitFor(() => expect(screen.getByText('已选 1 个')).toBeTruthy())
+    expect(
+      (
+        screen.getByRole('checkbox', { name: '选中「内容策划助手」，用于批量启停' }) as HTMLElement
+      ).getAttribute('data-state'),
+    ).not.toBe('checked')
+    expect(
+      (
+        screen.getByRole('checkbox', { name: '选中「数据复盘助手」，用于批量启停' }) as HTMLElement
+      ).getAttribute('data-state'),
+    ).toBe('checked')
+
+    failDisableIds = []
+    fireEvent.click(screen.getByRole('button', { name: '只重试失败项（1）' }))
+    await waitFor(() => expect(screen.queryByText(/已选 \d+ 个/)).toBeNull())
+    expect(screen.getByTestId('created-agents-bulk-receipt').textContent).toContain('全部完成')
+  })
+
+  it('卡片显示近 7 天消耗积分，消耗为 0 时不展示', async () => {
+    definitionItems = [
+      {
+        ...activeDefinition,
+        id: 'd-cost',
+        displayName: '花钱助手',
+        stats: { ...activeDefinition.stats, costPoints7d: '8.5' },
+      },
+      {
+        ...disabledDefinition,
+        id: 'd-free',
+        displayName: '省钱助手',
+        stats: { ...disabledDefinition.stats, costPoints7d: '0' },
+      },
+    ]
+    render(<MasterCreatedAgentsPanel />)
+    await waitFor(() => expect(screen.getByText('花钱助手')).toBeTruthy())
+    expect(screen.getByText(/近 7 天用 8\.5 积分/)).toBeTruthy()
+    expect(screen.queryByText(/近 7 天用 0/)).toBeNull()
+  })
+
   it('页头「全选当前」一键勾选当前清单并支持取消全选', async () => {
     render(<MasterCreatedAgentsPanel />)
     await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))

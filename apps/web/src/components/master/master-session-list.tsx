@@ -53,7 +53,7 @@ function SessionRenameEditor({
         }}
         maxLength={60}
         aria-label="会话新名称"
-        className="font-[weight:inherit] w-full rounded-md border border-stroke-default bg-master-surface px-1.5 py-0.5 text-label text-master-ink outline-none focus:border-stroke-focus"
+        className="font-[weight:inherit] w-full rounded-md border border-stroke-default bg-master-surface px-1.5 py-0.5 text-label text-master-ink focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
       />
       <TapTarget
         type="button"

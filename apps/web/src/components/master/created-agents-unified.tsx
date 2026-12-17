@@ -10,9 +10,11 @@
 
 import Link from 'next/link'
 import { PauseCircle, PlayCircle, Plus } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { EmptyState } from './created-agents-card-meta'
+import { MasterButton } from './master-button'
+import { MasterInlineNotice } from './master-inline-notice'
 import { MasterOrgChart } from './MasterOrgChart'
 import { UnifiedAgentRow } from './created-agents-unified-row'
 import { isMasterAgent, matchesUnifiedFilter } from './created-agents-unified-label'
@@ -42,6 +44,12 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
    * 这份勾选是「全部」视图自己的，不跟「日常」那套 selectableDefinitions 混用。
    */
   const [picked, setPicked] = useState<Set<string>>(() => new Set())
+  // 批量结束后回执会说“没成的仍保持勾选”：这里跟着把勾选收窄到失败项，
+  // 成功的自动摘勾，避免数字还停在「已选 N 个」让人以为没生效。
+  useEffect(() => {
+    if (!ctx.bulkReceipt) return
+    setPicked(new Set(ctx.bulkReceipt.items.filter((item) => !item.ok).map((item) => item.id)))
+  }, [ctx.bulkReceipt])
   const pickableOf = (id: string) => {
     const reg = ctx.defById.get(id)
     return Boolean(reg) && !isMasterAgent({ name: reg?.name ?? '' })
@@ -93,26 +101,26 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
           正在把三套体系的智能体汇到一起…
         </p>
       ) : unifiedError ? (
-        <div className="rounded-md border border-stroke-danger-soft bg-master-red-soft px-4 py-2.5 text-size-label text-master-red">
+        <MasterInlineNotice
+          tone="error"
+          className="mb-4"
+          action={
+            <MasterButton size="caption" type="button" onClick={() => void ctx.loadUnified(false)}>
+              重试
+            </MasterButton>
+          }
+        >
           <p>三套体系这次没汇到一起：{unifiedError}</p>
           <p className="mt-1">
-            可以先切到「日常」逐个看，修好后这里自动恢复；也可以
-            <TapTarget
-              type="button"
-              onClick={() => void ctx.loadUnified(false)}
-              className="ml-1 underline underline-offset-2"
-            >
-              重试
-            </TapTarget>
-            。
+            可以先切到「日常」逐个看，修好后这里自动恢复；也可以点右侧「重试」。
           </p>
-        </div>
+        </MasterInlineNotice>
       ) : unified ? (
         <>
           {/* 总账三套读数已提到页头常驻（created-agents-header 的 master-counts-line），
               这里不再重复列一遍，只留「清单 / 组织」两种看法切换。 */}
           <div className="mb-3 flex justify-end">
-            <div className="inline-flex rounded-md border border-stroke-default bg-master-surface p-0.5">
+            <div className="inline-flex rounded-md bg-master-surface p-0.5">
               {(
                 [
                   { key: 'list', label: '清单' },
@@ -152,9 +160,9 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
                   type="button"
                   onClick={() => setStatusFilter(option.key)}
                   aria-pressed={statusFilter === option.key}
-                  className={`rounded-md border border-stroke-default px-2 py-0.5 text-size-caption transition ${
+                  className={`rounded-md border px-2 py-0.5 text-size-caption transition ${
                     statusFilter === option.key
-                      ? 'border-stroke-default bg-master-soft-3 text-master-ink'
+                      ? 'border-stroke-selected bg-master-soft-3 text-master-ink'
                       : 'border-stroke-default bg-master-surface text-master-ink-muted hover:text-master-ink'
                   }`}
                 >
@@ -167,7 +175,7 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
             </div>
           )}
           {picked.size > 0 ? (
-            <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-md border border-stroke-default bg-master-soft px-3 py-2">
+            <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-md bg-master-soft px-3 py-2">
               <span className="text-size-label font-semibold text-master-ink">
                 已选 {picked.size} 个
               </span>
@@ -208,9 +216,9 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
             </div>
           ) : null}
           {ctx.unifiedStale && (
-            <p className="mb-4 rounded-md border border-stroke-warning-soft bg-master-orange-soft px-3 py-2 text-size-label text-master-orange">
+            <MasterInlineNotice tone="warning" className="mb-4">
               这次没刷新成功，下面是上次读到的清单；点右上角「刷新」再试。
-            </p>
+            </MasterInlineNotice>
           )}
           {ctx.layout === 'list' && (
             <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -223,7 +231,7 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
                 }}
                 placeholder="搜名字、描述或来源"
                 aria-label="搜索全部智能体"
-                className="h-8 w-full max-w-[260px] rounded-md border border-stroke-default bg-master-surface px-2.5 text-size-label text-master-ink placeholder:text-master-ink-faint focus:border-stroke-default focus:outline-none"
+                className="h-8 w-full max-w-[260px] rounded-md border border-stroke-default bg-master-surface px-2.5 text-size-label text-master-ink placeholder:text-master-ink-faint focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
               />
               {keywordLc && (
                 <span className="text-size-caption text-master-ink-faint">
@@ -233,16 +241,16 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
             </div>
           )}
           {unified.degraded.length > 0 && (
-            <p className="mb-4 rounded-md border border-stroke-warning-soft bg-master-orange-soft px-3 py-2 text-size-label text-master-orange">
+            <MasterInlineNotice tone="warning" className="mb-4">
               {unified.degraded.map((key) => DEGRADED_LABELS[key] ?? key).join('、')}{' '}
               暂时读不到，下面只显示读到的部分。
-            </p>
+            </MasterInlineNotice>
           )}
           {unified.items.length === 0 ? (
             unified.degraded.length > 0 ? (
               // 有来源没读到、读到的部分又是空的：这时断言“三套都还没有”就是假话，
               // 用户会以为智能体丢了。只报事实，并指回上面的重试入口。
-              <div className="rounded-md border border-stroke-default bg-master-soft px-4 py-6 text-center">
+              <div className="rounded-md bg-master-soft px-4 py-6 text-center">
                 <p className="text-size-label font-semibold text-master-ink">
                   读到的部分里还没有智能体
                 </p>

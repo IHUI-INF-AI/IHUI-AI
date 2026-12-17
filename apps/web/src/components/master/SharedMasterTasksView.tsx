@@ -18,6 +18,7 @@ import { useEffect, useRef } from 'react'
 
 import { Activity, ChevronDown, Network } from 'lucide-react'
 import { MasterButton } from './master-button'
+import { MasterInlineNotice } from './master-inline-notice'
 import { MasterTasksScreen, type MasterTaskStatusGroup } from '@ihui/rn-app'
 
 import { MasterDispatchInspector } from './MasterDispatchInspector'
@@ -119,16 +120,16 @@ export function SharedMasterTasksView({
 
       {notice && (
         <div className="shrink-0 px-5 pt-2">
-          <div className="flex items-center justify-between gap-3 rounded-md border border-stroke-success-soft bg-master-green-soft px-4 py-2 text-size-label text-master-green">
-            <span>{notice}</span>
-            <button
-              type="button"
-              onClick={() => setNotice('')}
-              className="text-size-caption underline underline-offset-2"
-            >
-              知道了
-            </button>
-          </div>
+          <MasterInlineNotice
+            tone="success"
+            action={
+              <MasterButton size="badge" type="button" onClick={() => setNotice('')}>
+                知道了
+              </MasterButton>
+            }
+          >
+            {notice}
+          </MasterInlineNotice>
         </div>
       )}
 
