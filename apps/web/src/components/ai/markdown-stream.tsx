@@ -82,7 +82,8 @@ import {
 // ihui:focus-artifact 通道(不新增事件名/payload 形状);无对应卡时接管失败,保持原行为。
 import { tryFocusArtifactFromLink } from '@/components/media/artifact-turn-badge'
 // 语法高亮主题(对象常量,体积小,可静态导入;同时导入 dark/light 两份,运行时按主题切换)
-import { oneDark, oneLight } from 'react-syntax-highlighter/dist/esm/styles/prism'
+import oneDark from 'react-syntax-highlighter/dist/esm/styles/prism/one-dark'
+import oneLight from 'react-syntax-highlighter/dist/esm/styles/prism/one-light'
 
 const CodeBlockIcon = streamKindIcon('code')
 
@@ -120,9 +121,11 @@ const MermaidDiagram = dynamic(() => import('@/components/media/MermaidDiagram')
 import type { Prism as PrismType } from 'react-syntax-highlighter'
 import { TapTarget, Button } from '@ihui/ui-react'
 type PrismComponent = typeof PrismType
+// 2026-12-17 对标 Chrome:Prism 全量版经 refractor/all 打包全部 300+ 语言;
+// 改走 prism-light 只注册常用语言(code-highlighter-light.ts),首条代码块分包大幅瘦身。
 const SyntaxHighlighter = dynamic(
   (): Promise<PrismComponent> =>
-    import('react-syntax-highlighter/dist/esm/prism').then(
+    import('@/components/ai/code-highlighter-light').then(
       (m) => m.default as unknown as PrismComponent,
     ),
   {

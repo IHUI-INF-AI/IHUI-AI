@@ -393,3 +393,15 @@ describe('流式期间持久化零写盘(对标 Chrome)', () => {
     expect(helpers).toMatch(/shallowEqualState\(prev\.state, value\.state\)/)
   })
 })
+describe('代码块语法高亮不得拉全量语言包(对标 Chrome)', () => {
+  it('动态入口走 prism-light 并注册常用语言,不再静态引用全量 prism', () => {
+    const md = read('src/components/ai/markdown-stream.tsx')
+    expect(md).not.toContain("import('react-syntax-highlighter/dist/esm/prism')")
+    expect(md).toMatch(/import\('@\/components\/ai\/code-highlighter-light'\)/)
+    const light = read('src/components/ai/code-highlighter-light.ts')
+    expect(light).toContain('react-syntax-highlighter/dist/esm/prism-light')
+    expect(light).toContain("languages/prism/typescript")
+    expect(light).toMatch(/SyntaxHighlighterLight\.registerLanguage\(name, lang\)/)
+    expect(light).toMatch(/SyntaxHighlighterLight\.alias\(name, aliases\)/)
+  })
+})
