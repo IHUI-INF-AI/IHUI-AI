@@ -19,8 +19,9 @@ import { UI_ROUTES } from '@/lib/ui-routes.generated'
 
 /** 全站路由表既含静态路径也含 :param 动态段;公司入口必须至少命中一种。 */
 function matchesUiRoute(href: string): boolean {
+  const path = href.split(/[?#]/)[0]
   return UI_ROUTES.some((route) => {
-    if (route.path === href) return true
+    if (route.path === path) return true
     if (!route.param) return false
     const pattern = route.path
       .split('/')
@@ -30,7 +31,7 @@ function matchesUiRoute(href: string): boolean {
         return segment.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
       })
       .join('/')
-    return new RegExp(`^${pattern}$`).test(href)
+    return new RegExp(`^${pattern}$`).test(path)
   })
 }
 

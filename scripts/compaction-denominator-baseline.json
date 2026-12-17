@@ -13,7 +13,6 @@
     "apps/cli/tests/context-command.test.ts": 2,
     "apps/miniapp-taro/src/pkg-ai/ai/context-usage-strip.tsx": 1,
     "apps/web/app/(main)/models/usage/page.tsx": 1,
-    "apps/web/app/(main)/settings/usage/page.tsx": 1,
     "apps/web/src/components/ai/context-usage-ring.tsx": 1,
     "packages/app/src/features/chat/ContextUsagePanel.tsx": 1
   }

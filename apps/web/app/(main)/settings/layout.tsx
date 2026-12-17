@@ -69,7 +69,6 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
     '/settings/icp-record',
     '/settings/login-security',
     '/settings/model-record',
-    '/settings/usage',
   ])
   const cleanPath = pathname.replace(/\/+$/, '')
   const shellOwnsHeading = shellTitledPaths.has(cleanPath)

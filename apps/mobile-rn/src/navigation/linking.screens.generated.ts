@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=d7cb3d5884336797d1d88380d7cbacea7911589f9b2af39e1ad1864b58ac382e navigator=77c21398b99c7134d1b4c4c2ff4bd251d8b24e61e3232a5530e064d37b9c7995 overrides=64cd15297952a212bde00e4558ee2f1b300b7634e5baf553c8b0e86e275e59a0
+// inputSha256: contract=bc95597687dc37ad7a4780ac4c799bc8378e931a87e63eb2c924024a2057792b navigator=77c21398b99c7134d1b4c4c2ff4bd251d8b24e61e3232a5530e064d37b9c7995 overrides=64cd15297952a212bde00e4558ee2f1b300b7634e5baf553c8b0e86e275e59a0
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -480,7 +480,6 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
       'developer/capabilities',
       'developer/error-codes',
       'developer/logs',
-      'developer/pricing',
       'developer/relay',
       'developer/relay/benefits',
       'developer/relay/keys',
@@ -681,7 +680,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   OpenClaw: 'models/openclaw',
   Order: { path: 'orders', alias: ['settings/billing'] },
   OrderDetail: 'orders/:id',
-  Payment: { path: 'payment', alias: ['learn/payment/confirm', 'payment/checkout'] },
+  Payment: 'learn/payment/confirm',
   PdfTools: 'tools/pdf',
   PdfToolsHub: { path: 'tools/pdf/merge', alias: ['tools/pdf/split', 'tools/pdf/watermark'] },
   Plan: { path: 'plan', alias: ['agent-plan'] },
@@ -758,7 +757,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   TopupFail: 'wallet/recharge/fail',
   TopupSuccess: 'wallet/recharge/success',
   Traders: 'traders',
-  Usage: { path: 'models/usage', alias: ['settings/usage'] },
+  Usage: 'models/usage',
   UsageRules: 'rules',
   UseCase: {
     path: 'use-cases',

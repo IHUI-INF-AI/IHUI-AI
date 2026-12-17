@@ -224,7 +224,6 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/learn/topic/[id]', spec: { ns: 'learn', key: 'topic.title' } },
   { href: '/models/contact', spec: { ns: 'models', key: 'contact.title' } },
   { href: '/oauth/authorize', spec: { ns: 'oauth', key: 'authorizeTitle' } },
-  { href: '/payment/checkout', spec: { ns: 'payment', key: 'checkout.title' } },
   { href: '/plugins', spec: { ns: 'plugins', key: 'title' } },
   { href: '/publish/accounts', spec: { ns: 'publish', key: 'accounts.title' } },
   { href: '/publish/analytics', spec: { ns: 'publish', key: 'analytics.title' } },
@@ -437,7 +436,6 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/settings/notifications', spec: { ns: 'settings', key: 'notificationsLoadFailed' } },
   { href: '/settings/preferences', spec: { ns: 'settings', key: 'cacheCleanSuccess' } },
   { href: '/settings/privacy', spec: { ns: 'settings', key: 'privacyLoadFailed' } },
-  { href: '/settings/usage', spec: { ns: 'settings', key: 'title' } },
   // 2026-12-13 删除:旧 /share 根页只是 redirect('/'),不再保留标签项。
   { href: '/share/[code]', spec: { ns: 'share', key: 'detail' } },
   { href: '/skills/market', spec: { ns: 'admin.skills', key: 'title' } },

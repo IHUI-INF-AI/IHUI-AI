@@ -27,6 +27,8 @@ import { formatFrom, getActiveCurrency } from '@/lib/display-currency'
 import { CurrencySwitcher } from '@/components/common/CurrencySwitcher'
 import { resolveVendorBrand } from '@/lib/vendor-brand'
 import { PageShell } from '@/components/common'
+import { BillingRules } from './BillingRules'
+import { CodeExamples } from './CodeExamples'
 
 interface RegionPricing {
   cn?: number | null
@@ -517,6 +519,11 @@ export function ModelsPricingContent(): React.JSX.Element {
           </span>
         </div>
       )}
+      {/* 2026-12-17 价目页收敛:原 /developer/pricing 的计费规则与调用示例并入本页(全站唯一价目页)。 */}
+      <section className="mt-8 space-y-5">
+        <BillingRules />
+        <CodeExamples />
+      </section>
     </PageShell>
   )
 }

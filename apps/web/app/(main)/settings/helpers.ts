@@ -4,7 +4,6 @@
 
 import { createElement, type ComponentType } from 'react'
 import {
-  BarChart3,
   User,
   Receipt,
   Link2,
@@ -120,7 +119,7 @@ export const NAV_GROUPS: readonly SettingsNavGroup[] = [
     labelKey: 'navBilling',
     items: [
       { href: '/settings/billing', labelKey: 'billingTitle', icon: Receipt },
-      { href: '/settings/usage', labelKey: 'usageTitle', icon: BarChart3 },
+      // 2026-12-17:独立用量页 /settings/usage 已删,全站唯一用量页是 /models/usage。
       { href: '/settings/data-export', labelKey: 'dataExportTitle', icon: Download },
       // 2026-12-11:/settings/dashboard 的索引已并入 /settings「全部设置」,
       // 旧页已删除;此处不再重复挂「总览」入口。

@@ -29,7 +29,7 @@ function friendlyUsageError(raw: string | undefined, t: (key: string) => string)
 }
 
 /**
- * Token 用量统计屏(RN 端),对齐 web `/settings/usage`。
+ * Token 用量统计屏(RN 端),对齐 web `/models/usage`。
  *
  * 〔门 39 六屏共享化第一批 2026-10-22〕UI 已下沉到共享层 `@ihui/rn-app` 的 UsageScreen ——
  * 本文件改成 wrapper,只留平台侧三件事:API 调用、i18n 与主题注入。头部/卡片/进度条/

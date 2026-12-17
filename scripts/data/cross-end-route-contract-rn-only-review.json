@@ -1,9 +1,9 @@
 {
   "note": "rn-only 逐屏复核清单；这些 Web 路由在 RN 有屏，但既无共享屏登记，也无小程序直接 shell 承载。现读全部屏已裁决：有同对象小程序页的走 mini-native-own 承载，其余按平台差收口；0 屏待审。",
-  "totalRoutes": 568,
-  "totalScreens": 139,
-  "decidedNotApplicable": 139,
-  "decidedPlatformDifference": 129,
+  "totalRoutes": 567,
+  "totalScreens": 138,
+  "decidedNotApplicable": 138,
+  "decidedPlatformDifference": 128,
   "needsReview": 0,
   "screens": [
     {
@@ -283,6 +283,7 @@
         "admin/security/ip-reputation",
         "admin/security/threat-dashboard",
         "admin/sensitive-word",
+        "admin/server-recovery",
         "admin/shop/funds",
         "admin/shop/products",
         "admin/shop/withdrawals",
@@ -847,7 +848,6 @@
         "developer/error-codes",
         "developer/ide",
         "developer/logs",
-        "developer/pricing",
         "developer/relay",
         "developer/relay/benefits",
         "developer/relay/keys",

@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: 91a3b535ae8fe74520b45437115e777596805d2a
-// inputsSha256: f9e8466228e625fc7237740705634ece5a0a9ad5b7e828a7ccfd3ef1c4c3ef39
+// sourceCommit: 823a0c6acbc0bdf94cb6bd2530153cefebe79eab
+// inputsSha256: 72188b4a6c781e4fa319ee2dadc3ac02cb6f36d202111beaee41be00d8df9f01
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -483,7 +483,6 @@
 // input: apps/web/app/(main)/developer/logs/page.tsx caae0e9d00fa9d580313e07f318a95f5edb92c09a1bddee758c5c4f60822d639
 // input: apps/web/app/(main)/developer/notifications/page.tsx ee69f3a3b744c248cbac82cc66af9e05c9e57444019c3d16fce4d8fabf03c8c0
 // input: apps/web/app/(main)/developer/page.tsx f47c83d9984f4fc53b420df23799c705fb57b30bb004f42c02de6ef8eac6348b
-// input: apps/web/app/(main)/developer/pricing/page.tsx 98ff5a53b9448a91c64ec733e291aea8f124e35458fba949d11d8ac943aa1b42
 // input: apps/web/app/(main)/developer/relay/benefits/page.tsx bb891682ce223ec7e2e961b9935a9e47acaf06129fc2afc8af98329553f0fe4d
 // input: apps/web/app/(main)/developer/relay/keys/page.tsx ed4a028dcbe6a1961d14cc5cc93aa6ca24b85546c3cfa098005a4086c863afc0
 // input: apps/web/app/(main)/developer/relay/page.tsx 918408875f8a0bd8171e295e8ef9de841a7172a74fa582c7f96386bc7b5cc721
@@ -705,8 +704,6 @@
 // input: apps/web/app/(main)/orders/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
 // input: apps/web/app/(main)/orders/page.tsx 5312935e2bfd4757a1d9f4b45b5d0c08d91fbb3b304abec28eb61087c6cc3c1d
 // input: apps/web/app/(main)/p/[artifactId]/page.tsx 021b94ee2d5632e61ce741feca948adad2f18ddad92122486943e1200b128471
-// input: apps/web/app/(main)/payment/checkout/page.tsx 832f3347693415d4fce788faeffb0d9441afed480364754afa506b881ca5ceae
-// input: apps/web/app/(main)/payment/page.tsx 0f00bc8b62a4e5a98fa49bd5fa5b2481b283a000836e881786b1f038db8a1127
 // input: apps/web/app/(main)/personas/page.tsx 0887b1208e43c64822775609d5ca4ea78fe9bf3fd5e7d21ea1f7fc55178cc729
 // input: apps/web/app/(main)/plan/[id]/page.tsx aa87c22226e7b4f4618429c44041536bd60b8774b1a7109580b93eadb0363876
 // input: apps/web/app/(main)/plan/new/page.tsx 20aa3cbe0057d10e45e1cfcc45baaf6ba28c215b26d11cf7f48c9e62ffe55567
@@ -758,7 +755,7 @@
 // input: apps/web/app/(main)/settings/api-keys/page.tsx a7dbc19c182b692c6afb78b272e168cb450c2233399d9683c5ad41765202f727
 // input: apps/web/app/(main)/settings/appearance/page.tsx 6c436ac7bc8f0be7706b58ebbb4c75b9825dbfe34994fd5000c26557ff383e9e
 // input: apps/web/app/(main)/settings/authorizations/page.tsx 40a134967e4d0edc1c3917d22904865955a054db79cf3b1cadff72fc1f5582ec
-// input: apps/web/app/(main)/settings/billing/page.tsx 210221cb4cad140292e8761128e52ac6dd904537873f2e7e795fef542b740560
+// input: apps/web/app/(main)/settings/billing/page.tsx e698d1d8120aa656943be18711ae077df6144fb94bb450d16f646b70f7af2ab4
 // input: apps/web/app/(main)/settings/connected-accounts/page.tsx b4e52eb15f650c5fc8f3911e37a8d41b12c0c31b1448239f7219b76a18d0f148
 // input: apps/web/app/(main)/settings/data-export/page.tsx 6f73c0f50fa2de2d95ebb751800e14036f2a0d3dbf63c11f43b331bc89c019a7
 // input: apps/web/app/(main)/settings/data-rights/page.tsx 83b66e8712087acb86364da3a4326cd40e6262360c2a2e08b6d97a14738dedda
@@ -775,7 +772,6 @@
 // input: apps/web/app/(main)/settings/privacy/page.tsx 811a7492e11c5befb0ad9dba32aa2b02a1dbe54bd417b952415bbb1afe1f1724
 // input: apps/web/app/(main)/settings/security-log/page.tsx 870273b68b6396e87540bb193dd26f830bdade04309cfd477f206ee806f2f028
 // input: apps/web/app/(main)/settings/tenant-apps/page.tsx 2dde532de519a3d8521ca36aa195921fc940d15db9617d8c45a1827dcac98779
-// input: apps/web/app/(main)/settings/usage/page.tsx 07ef54b204561a9c6cda33f325410b673cbf1e4e860c54f13da41b576eaf52d5
 // input: apps/web/app/(main)/share/[code]/page.tsx 167c448e4b4a8fc29be5687451d9507f01ee71ce9633cc34fae01875dea45992
 // input: apps/web/app/(main)/skills/market/earnings/page.tsx 8de63839b106c310dac56237e9255e4c9f3011727a1a572762fed50a77e54097
 // input: apps/web/app/(main)/skills/market/page.tsx 9c124ebf2acec5c62ed8ab8a1086439d15a20b5821d8ec06bbd2a11746173d3d
@@ -888,7 +884,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx 4a0640b91b55cdce036d25bc117851a18a7f6f3b1ed45a9a484ad8d1d3030b6e
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2026-12-17T02:27:40.850Z
+// generatedAt: 2026-12-17T02:40:06.444Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
@@ -1361,7 +1357,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/developer/limits', param: false, group: 'developer' },
   { path: '/developer/logs', param: false, group: 'developer' },
   { path: '/developer/notifications', param: false, group: 'developer' },
-  { path: '/developer/pricing', param: false, group: 'developer' },
   { path: '/developer/relay', param: false, group: 'developer' },
   { path: '/developer/relay/benefits', param: false, group: 'developer' },
   { path: '/developer/relay/keys', param: false, group: 'developer' },
@@ -1595,8 +1590,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/orders', param: false, group: 'orders' },
   { path: '/orders/:id', param: true, group: 'orders' },
   { path: '/p/:artifactId', param: true, group: 'p' },
-  { path: '/payment', param: false, group: 'payment' },
-  { path: '/payment/checkout', param: false, group: 'payment' },
   { path: '/personas', param: false, group: 'personas' },
   { path: '/plan', param: false, group: 'plan' },
   { path: '/plan/:id', param: true, group: 'plan' },
@@ -1665,7 +1658,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/settings/privacy', param: false, group: 'settings' },
   { path: '/settings/security-log', param: false, group: 'settings' },
   { path: '/settings/tenant-apps', param: false, group: 'settings' },
-  { path: '/settings/usage', param: false, group: 'settings' },
   { path: '/share/:code', param: true, group: 'share' },
   { path: '/skills/market', param: false, group: 'skills' },
   { path: '/skills/market/earnings', param: false, group: 'skills' },

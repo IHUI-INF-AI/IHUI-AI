@@ -24,7 +24,7 @@ import { RICH_ANCHOR_COMPONENTS } from '@/components/chat/rich-anchor-text'
 import { CodeExamples } from '../CodeExamples'
 
 const here = dirname(fileURLToPath(import.meta.url))
-const MESSAGES_ROOT = join(here, '../../../../../../../packages/i18n/messages/web')
+const MESSAGES_ROOT = join(here, '../../../../../../packages/i18n/messages/web')
 const LOCALES = ['zh-CN', 'zh-TW', 'en', 'ja', 'ko'] as const
 const KEYS_PATH = '/developer/relay/keys'
 

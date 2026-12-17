@@ -14630,7 +14630,7 @@
     "exampleStep2": "output cost = 1200 ÷ 1000 × 10 = 12 cents",
     "exampleTitle": "Billing Example",
     "examplesSubtitle": "Auth via HTTP Bearer Token, POST application/json",
-    "examplesTip": "Tip: replace YOUR_API_KEY with the key from <link>/developer/keys</link>, and adjust baseURL to your actual endpoint.",
+    "examplesTip": "Tip: replace YOUR_API_KEY with the key from <link>/developer/relay/keys</link>, and adjust baseURL to your actual endpoint.",
     "examplesTitle": "Code Examples",
     "formula": "Cost formula",
     "formulaBody": "Total = (input_tokens ÷ 1000 × input_price) + (output_tokens ÷ 1000 × output_price)",
@@ -20706,7 +20706,7 @@
     "spec": "Spec Mode",
     "student": "Student Center",
     "subagents": "Subagents",
-    "subscriptions": "Subscriptions",
+    "subscriptions": "Following",
     "support": "Support",
     "tags": "Tags",
     "teamKnowledge": "Team Knowledge",
@@ -23825,7 +23825,7 @@
     "cancel": "Unsubscribe",
     "empty": "No subscriptions",
     "loading": "Loading...",
-    "subtitle": "Manage your subscriptions",
+    "subtitle": "Manage the content you follow",
     "tabs": {
       "all": "All",
       "category": "Category",
@@ -23834,7 +23834,7 @@
       "unknown": "Unknown",
       "user": "Users"
     },
-    "title": "Subscriptions",
+    "title": "Following",
     "types": {
       "category": "Category",
       "project": "Project",

@@ -210,7 +210,7 @@ export default function DeveloperHomePageClient() {
     {
       label: tPricing('cardLabel'),
       desc: tPricing('cardDesc'),
-      href: '/developer/pricing',
+      href: '/models-pricing',
       icon: Coins,
     },
   ]
