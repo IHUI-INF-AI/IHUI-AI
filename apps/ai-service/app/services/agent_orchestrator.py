@@ -2373,6 +2373,11 @@ class AgentOrchestrator:
             f"[{r.agent_name}]: {r.output}"
             for r in ordered if r.status == "completed" and r.output
         ) or "[所有子任务执行失败]"
+        # 至少一个子任务有成果时整轮按完成收口；失败子任务保留在 steps/trace。
+        if any(r.status == "completed" and r.output for r in ordered):
+            status = "completed"
+        elif any(r.status == "failed" for r in ordered):
+            status = "failed"
         return OrchestrationResult(
             orchestration_id=orchestration_id,
             steps=ordered,
@@ -2395,15 +2400,14 @@ class AgentOrchestrator:
         trace: list[dict[str, Any]],
     ) -> OrchestrationResult:
         statuses = [step.status for step in step_results]
-        status = (
-            "failed"
-            if any(item == "failed" for item in statuses)
-            else (
-                "stub"
-                if statuses and all(item == "stub" for item in statuses)
-                else "completed"
-            )
-        )
+        if any(item == "completed" for item in statuses):
+            status = "completed"
+        elif any(item == "failed" for item in statuses):
+            status = "failed"
+        elif statuses and all(item == "stub" for item in statuses):
+            status = "stub"
+        else:
+            status = "completed"
         parts = [
             f"## 对话任务 {index + 1}: {step.input}\n\n{step.output}"
             for index, step in enumerate(step_results)

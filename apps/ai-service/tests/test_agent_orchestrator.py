@@ -761,6 +761,36 @@ class TestParallel:
         assert "协作产出：已梳理方案" in result.final_output
         assert any(step.status == "failed" for step in result.steps)
 
+    def test_hierarchical_partial_success_marks_completed(self):
+        """层级编排中一条任务成功、一条失败，整轮应按完成收口。"""
+        orchestrator = AgentOrchestrator()
+        steps = [
+            AgentStepResult(
+                agent_name="researcher",
+                input="任务一",
+                output="任务一完成",
+                status="completed",
+                duration_ms=1.0,
+            ),
+            AgentStepResult(
+                agent_name="coder",
+                input="任务二",
+                output="",
+                status="failed",
+                error="临时通道失败",
+            ),
+        ]
+        result = orchestrator._hierarchical_result(
+            orchestration_id="orch-hier-partial",
+            start=__import__("time").monotonic(),
+            step_results=steps,
+            trace=[],
+        )
+
+        assert result.status == "completed"
+        assert "任务一完成" in result.final_output
+        assert any(step.status == "failed" for step in result.steps)
+
 
 # =============================================================================
 # 序列化
