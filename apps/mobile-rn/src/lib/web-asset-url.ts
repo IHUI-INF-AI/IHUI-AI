@@ -17,25 +17,9 @@ import { joinUrl } from '@ihui/shared/utils/image-helpers'
 import { WEB_BASE_URL } from './webview-portal-config'
 import { directAssetBase } from './direct-transport'
 
-/**
- * 2026-12-17 提速：服务端 `/api/agents` 仍返回的已退役图片前缀。
- * `apps/web/public/agents/coze/*.webp` 已在 2026-11-30 随 coze 生态下线整批删除，
- * 但 100 条已发布智能体的 avatar 仍指向这些路径；线上请求会落到 Next 的 404 页
- * （单次 gzip 后仍约 430KB，首屏几十张头像并发会白耗十几 MB 流量并拖慢/拖超时）。
- * 在图片 URL 解析入口直接判不可用，让卡片走文字首字/图标兜底，绝不发起请求。
- */
-const RETIRED_WEB_ASSET_PREFIXES = ['/agents/coze/'] as const
-
-export function isRetiredWebAssetPath(path?: string | null): boolean {
-  const raw = path?.trim()
-  if (!raw || /^https?:\/\//i.test(raw)) return false
-  const normalized = raw.startsWith('/') ? raw.toLowerCase() : `/${raw.toLowerCase()}`
-  return RETIRED_WEB_ASSET_PREFIXES.some((prefix) => normalized.startsWith(prefix))
-}
-
 export function resolveWebAssetUrl(path?: string | null): string | undefined {
   const raw = path?.trim()
-  if (!raw || isRetiredWebAssetPath(raw)) return undefined
+  if (!raw) return undefined
   // 直连已确认可用时头像/封面等静态资源走国内直连入口，不可用则回落主站。
   return joinUrl(directAssetBase(WEB_BASE_URL), raw)
 }
