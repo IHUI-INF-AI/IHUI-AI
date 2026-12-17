@@ -5,7 +5,6 @@
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 import { useMemo } from 'react'
 import {
-  AlertTriangle,
   FileText,
   FolderOpen,
   MessageSquare,
@@ -17,7 +16,7 @@ import { ScrollView, Text, View } from 'react-native'
 import { Tappable, Refreshable } from '@ihui/ui-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
-import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { BackChevron } from '../../components/BackChevron'
 import { createTagsStyles } from './tags-styles'
 import type { TagCloudItem } from './TagsScreen'
@@ -104,11 +103,12 @@ export function TagDetailScreen({
   if (error && !loading) {
     return (
       <PageShell style={styles.container} header={header}>
-        <View style={[styles.card, styles.errorBox]}>
-          <AlertTriangle size={ICON_SIZES['3xl']} color={tk.error.onBg} strokeWidth={2} />
-          <Text style={styles.errorText}>{error}</Text>
-          {onRefresh ? <Text style={styles.refreshHint}>{t('tagsPage.refresh')}</Text> : null}
-        </View>
+        <ErrorState
+          message={error}
+          onRetry={onRefresh}
+          retryLabel={t('tagsPage.refresh')}
+          colorScheme={colorScheme}
+        />
       </PageShell>
     )
   }

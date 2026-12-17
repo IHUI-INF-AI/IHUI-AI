@@ -3,15 +3,14 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useEffect, useState } from 'react'
-import { BrandHero } from '@ihui/rn-app'
+import { BrandHero, ErrorState } from '@ihui/rn-app'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { badgeTextStyle, cardSurface, Loading, Tappable, Button } from '@ihui/ui-native'
+import { badgeTextStyle, cardSurface, Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { BookOpen, ChevronDown, ChevronUp, Map as MapIcon } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnSpacing,
@@ -127,12 +126,12 @@ export default function LearnMapScreen() {
             <Text style={styles.muted}>{t('learnMap.loading')}</Text>
           </View>
         ) : error ? (
-          <View style={styles.errorBox}>
-            <Text style={styles.errorText}>{error}</Text>
-            <Button variant="outline" size="sm" style={styles.retryBtn} onPress={() => void load()}>
-              <Text style={styles.retryText}>{t('learnMap.retry')}</Text>
-            </Button>
-          </View>
+          <ErrorState
+            message={error}
+            onRetry={() => void load()}
+            retryLabel={t('learnMap.retry')}
+            colorScheme={resolvedTheme}
+          />
         ) : empty ? (
           <View style={styles.stateBox}>
             <MapIcon size={ICON_SIZES['4xl']} color={tokens.text.secondary} />
@@ -238,23 +237,6 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing['5xl'],
   },
   muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
-  errorBox: {
-    padding: rnSpacing.md,
-    gap: rnSpacing.sm,
-    borderRadius: rnRadiusFor.card,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.danger,
-    backgroundColor: tokens.surface.card,
-  },
-  errorText: { fontSize: rnType.bodySm.size, color: tokens.danger.deepText },
-  retryBtn: {
-    alignSelf: 'flex-start',
-  },
-  retryText: {
-    fontSize: rnType.bodySm.size,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.text.primary,
-  },
   summaryCard: {
     ...cardSurface(tokens),
     flexDirection: 'row',

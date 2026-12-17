@@ -23,6 +23,7 @@ import { createCloudRunsStyles } from './cloud-runs-styles'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { EmptyState } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 
 import { Button, Loading, Tappable } from '@ihui/ui-native'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
@@ -145,9 +146,7 @@ export function CloudRunsScreen({
             {detail.status === 'running' ? (
               <Text style={styles.outputText}>{t('cloudRuns.runningHint')}</Text>
             ) : detail.error ? (
-              <View style={styles.errorBox}>
-                <Text style={styles.errorText}>{detail.error}</Text>
-              </View>
+              <Text style={styles.outputText}>{detail.error}</Text>
             ) : detail.output ? (
               <View style={styles.outputBlock}>
                 <Text style={styles.outputText}>{detail.output}</Text>
@@ -199,11 +198,7 @@ export function CloudRunsScreen({
         style={{ marginBottom: rnSpacing.sm }}
         testID="cloud-runs-hero"
       />
-      {error ? (
-        <View style={styles.errorBox}>
-          <Text style={styles.errorText}>{error}</Text>
-        </View>
-      ) : null}
+      <ErrorToast message={error} />
 
       {loading && runs.length === 0 ? (
         <View style={styles.loadingBox}>

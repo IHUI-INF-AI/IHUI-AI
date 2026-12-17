@@ -30,7 +30,7 @@ import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { createStudentStyles, STUDENT_PALETTE } from './student-styles'
 import { PageShell } from '../../components/PageShell'
-import { ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { BrandHero } from '../../components/BrandHero'
 
 import { Button, Loading, Tappable } from '@ihui/ui-native'
@@ -128,19 +128,12 @@ export function StudentCenterScreen({
   if (error && !loading) {
     return (
       <PageShell style={styles.container} header={header}>
-        <View style={[styles.card, styles.errorBox]}>
-          <Text style={styles.errorText}>{error}</Text>
-          {onRefresh ? (
-            <Button
-              variant="default"
-              style={{ alignSelf: 'center' }}
-              accessibilityLabel={t('studentPage.retry')}
-              onPress={onRefresh}
-            >
-              {t('studentPage.retry')}
-            </Button>
-          ) : null}
-        </View>
+        <ErrorState
+          message={error}
+          onRetry={onRefresh}
+          retryLabel={t('studentPage.retry')}
+          colorScheme={colorScheme}
+        />
       </PageShell>
     )
   }

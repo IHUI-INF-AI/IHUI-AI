@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { BrandHero } from '@ihui/rn-app'
+import { BrandHero, ErrorState } from '@ihui/rn-app'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
   badgeBox,
@@ -19,7 +19,6 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Calendar, CheckCircle2 } from 'lucide-react-native'
 import { getDueReviews, getReviewStats, submitReview } from '@ihui/api-client'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
@@ -227,12 +226,12 @@ export default function LearnReviewScreen() {
             <Text style={styles.muted}>{t('learnReview.loading')}</Text>
           </View>
         ) : error ? (
-          <View style={styles.errorBox}>
-            <Text style={styles.errorText}>{error}</Text>
-            <Button variant="outline" size="sm" style={styles.retryBtn} onPress={() => void load()}>
-              <Text style={styles.retryText}>{t('learnReview.retry')}</Text>
-            </Button>
-          </View>
+          <ErrorState
+            message={error}
+            onRetry={() => void load()}
+            retryLabel={t('learnReview.retry')}
+            colorScheme={resolvedTheme}
+          />
         ) : (
           <>
             <View style={styles.statsCard}>
@@ -367,23 +366,7 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing['5xl'],
   },
   muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
-  errorBox: {
-    padding: rnSpacing.md,
-    gap: rnSpacing.sm,
-    borderRadius: rnRadiusFor.card,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.danger,
-    backgroundColor: tokens.surface.card,
-  },
   errorText: { fontSize: rnType.label.size, color: tokens.danger.deepText },
-  retryBtn: {
-    alignSelf: 'flex-start',
-  },
-  retryText: {
-    fontSize: rnType.bodySm.size,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.text.primary,
-  },
   statsCard: {
     ...cardSurface(tokens),
     flexDirection: 'row',

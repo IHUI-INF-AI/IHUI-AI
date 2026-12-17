@@ -25,6 +25,7 @@ import {
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -113,11 +114,7 @@ export function LiveHostScreen({
         testID="live-host-hero"
       />
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
-        {error ? (
-          <View style={styles.errorWrap}>
-            <Text style={styles.errorText}>{error}</Text>
-          </View>
-        ) : null}
+        <ErrorToast message={error} />
 
         <View style={styles.previewArea}>
           <Text style={styles.previewText}>
@@ -244,12 +241,6 @@ function createStyles(tk: AppThemeTokens) {
     badgeText: {
       ...badgeTextStyle,
       color: tk.surface.light,
-    },
-    errorWrap: { paddingVertical: rnSpacing.xs },
-    errorText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
     },
     previewArea: {
       height: 176,

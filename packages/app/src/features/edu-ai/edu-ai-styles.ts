@@ -163,21 +163,6 @@ export function createEduAiStyles(tk: AppThemeTokens) {
     },
     pagerBtnDisabled: { opacity: 0.4 },
     /* 空态 2026-12-15 迁 EmptyState(虚线框 + 一行字 → 图标砖 + 标题,全站同一套空态语言) */
-    errorBox: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.sm,
-      backgroundColor: tk.error.bg,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['sm-loose'],
-      borderRadius: rnRadius.md,
-    },
-    errorText: {
-      flex: 1,
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      color: tk.error.onBg,
-    },
     detailHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
     detailTitle: {
       fontSize: rnType.subtitle.size,

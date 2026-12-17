@@ -3,12 +3,12 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import { AlertTriangle, Hash, Tag } from 'lucide-react-native'
+import { Hash, Tag } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
 import { ICON_SIZES, FONT_WEIGHTS, withAlpha, rnSpacing } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
-import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { BackChevron } from '../../components/BackChevron'
 import {
   TAG_CHIP_COLORS,
@@ -20,7 +20,7 @@ import {
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { Tappable, Refreshable } from '@ihui/ui-native'
 export interface TagCloudItem {
   id: string
   slug: string
@@ -98,20 +98,12 @@ export function TagsScreen({
   if (error && !loading) {
     return (
       <PageShell style={styles.container} header={header}>
-        <View style={[styles.card, styles.errorBox]}>
-          <AlertTriangle size={ICON_SIZES['3xl']} color={tk.error.onBg} strokeWidth={2} />
-          <Text style={styles.errorText}>{error}</Text>
-          {onRefresh ? (
-            <Button
-              variant="default"
-              style={styles.refreshBtn}
-              accessibilityLabel={L.refresh}
-              onPress={onRefresh}
-            >
-              <Text style={styles.refreshText}>{L.refresh}</Text>
-            </Button>
-          ) : null}
-        </View>
+        <ErrorState
+          message={error}
+          onRetry={onRefresh}
+          retryLabel={L.refresh}
+          colorScheme={colorScheme}
+        />
       </PageShell>
     )
   }

@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useEffect, useState } from 'react'
-import { BrandHero } from '@ihui/rn-app'
+import { BrandHero, ErrorState } from '@ihui/rn-app'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { cardSurface, AppImage, Loading, Tappable, Refreshable, Button } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
@@ -12,7 +12,6 @@ import { Eye, Flame, Newspaper } from 'lucide-react-native'
 import { listHotArticles, resolveFileUrl } from '@ihui/api-client'
 import { apiFailureToText, toFriendlyOr } from '@ihui/shared/utils'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnSpacing,
@@ -101,12 +100,12 @@ export default function ArticleHotScreen() {
         </View>
       ) : error ? (
         <View style={styles.body}>
-          <View style={styles.errorBox}>
-            <Text style={styles.errorText}>{error}</Text>
-            <Button variant="outline" size="sm" style={styles.retryBtn} onPress={() => void load()}>
-              <Text style={styles.retryText}>{t('articleHot.retry')}</Text>
-            </Button>
-          </View>
+          <ErrorState
+            message={error}
+            onRetry={() => void load()}
+            retryLabel={t('articleHot.retry')}
+            colorScheme={resolvedTheme}
+          />
         </View>
       ) : items.length === 0 ? (
         <View style={styles.stateBox}>
@@ -205,18 +204,6 @@ const styles = StyleSheet.create({
     padding: rnSpacing['2xl'],
   },
   muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary, textAlign: 'center' },
-  errorBox: {
-    padding: rnSpacing.md,
-    gap: rnSpacing.sm,
-    borderRadius: rnRadiusFor.card,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.danger,
-    backgroundColor: tokens.surface.card,
-  },
-  errorText: { fontSize: rnType.label.size, color: tokens.danger.deepText },
-  retryBtn: {
-    alignSelf: 'flex-start',
-  },
   retryText: {
     fontSize: rnType.label.size,
     fontWeight: FONT_WEIGHTS.semibold,

@@ -15,7 +15,7 @@ import type { LucideIcon } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
-import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { BackChevron } from '../../components/BackChevron'
 import { createStudentStyles, STUDENT_PALETTE } from './student-styles'
 import { ListPager } from './ListPager'
@@ -94,19 +94,12 @@ export function MyCommentsScreen({
   if (error && !loading) {
     return (
       <PageShell style={styles.container} header={header}>
-        <View style={[styles.card, styles.errorBox]}>
-          <Text style={styles.errorText}>{error}</Text>
-          {onRefresh ? (
-            <Button
-              variant="default"
-              style={{ alignSelf: 'center' }}
-              accessibilityLabel={t('studentPage.retry')}
-              onPress={onRefresh}
-            >
-              {t('studentPage.retry')}
-            </Button>
-          ) : null}
-        </View>
+        <ErrorState
+          message={error}
+          onRetry={onRefresh}
+          retryLabel={t('studentPage.retry')}
+          colorScheme={colorScheme}
+        />
       </PageShell>
     )
   }

@@ -15,7 +15,8 @@ import { useMemo } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
-import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
@@ -144,14 +145,7 @@ export function PaymentScreen({
         </View>
       ) : null}
 
-      {error ? (
-        <View style={styles.errorWrap}>
-          <Text style={styles.errorText}>{error}</Text>
-          <Button variant="success-outline" size="sm" style={styles.outlineBtn} onPress={onRefresh}>
-            {t('payment.retry')}
-          </Button>
-        </View>
-      ) : null}
+      <ErrorToast message={error && orders.length > 0 ? error : null} />
 
       {toast ? (
         <View style={styles.toastWrap}>
@@ -169,7 +163,14 @@ export function PaymentScreen({
         }}
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         ListEmptyComponent={
-          loading ? (
+          error && !loading ? (
+            <ErrorState
+              message={error}
+              onRetry={onRefresh}
+              retryLabel={t('payment.retry')}
+              colorScheme={colorScheme}
+            />
+          ) : loading ? (
             <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
           ) : (
             <EmptyState title={t('payment.empty')} colorScheme={colorScheme} />
@@ -286,12 +287,6 @@ function createStyles(tk: AppThemeTokens) {
     channelText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
-    },
-    errorWrap: { paddingVertical: rnSpacing.sm },
-    errorText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
     },
     toastWrap: { paddingVertical: rnSpacing.sm },
     toastText: {

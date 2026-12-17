@@ -17,7 +17,8 @@ import {
   rnSpacingFor,
   rnType,
 } from '@ihui/design-tokens'
-import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 import { TextField } from '../../components/TextField'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
@@ -120,14 +121,7 @@ export function OrderRefundScreen({
         style={{ marginBottom: rnSpacing.sm }}
         testID="order-refund-hero"
       />
-      {error ? (
-        <View style={styles.errorWrap}>
-          <Text style={styles.errorText}>{error}</Text>
-          <Button variant="success-outline" size="sm" style={styles.outlineBtn} onPress={onRefresh}>
-            {t('orderRefund.retry')}
-          </Button>
-        </View>
-      ) : null}
+      <ErrorToast message={error && orders.length > 0 ? error : null} />
 
       {submitSuccess ? (
         <View style={styles.successWrap}>
@@ -146,7 +140,14 @@ export function OrderRefundScreen({
         }}
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         ListEmptyComponent={
-          loading ? (
+          error && !loading ? (
+            <ErrorState
+              message={error}
+              onRetry={onRefresh}
+              retryLabel={t('orderRefund.retry')}
+              colorScheme={colorScheme}
+            />
+          ) : loading ? (
             <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
           ) : (
             <EmptyState title={t('orderRefund.empty')} colorScheme={colorScheme} />
@@ -238,7 +239,6 @@ export function OrderRefundScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    errorWrap: { paddingVertical: rnSpacing.sm },
     errorText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,

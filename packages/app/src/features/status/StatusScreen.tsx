@@ -10,10 +10,10 @@ import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { createStatusStyles, STATUS_PALETTE } from './status-styles'
 import { PageShell } from '../../components/PageShell'
-import { ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { BrandHero } from '../../components/BrandHero'
 
-import { Button, Refreshable } from '@ihui/ui-native'
+import { Refreshable } from '@ihui/ui-native'
 import { formatDateTimeYmdHmRaw } from '@ihui/shared/utils/date-utils'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 export type StatusServiceStatus = 'operational' | 'degraded' | 'outage'
@@ -168,25 +168,12 @@ export function StatusScreen({
   if (error && !loading) {
     return (
       <PageShell style={styles.container} header={header}>
-        <View style={[styles.card, styles.errorBox]}>
-          <AlertTriangle
-            size={ICON_SIZES['3xl']}
-            color={STATUS_PALETTE.outage.fg}
-            strokeWidth={2}
-          />
-          <Text style={styles.errorText}>{error}</Text>
-          <Text style={styles.errorSub}>{t('statusPage.willAutoRetry')}</Text>
-          {onRefresh ? (
-            <Button
-              variant="default"
-              style={styles.refreshBtn}
-              accessibilityLabel={t('statusPage.refresh')}
-              onPress={onRefresh}
-            >
-              <Text style={styles.refreshText}>{t('statusPage.refresh')}</Text>
-            </Button>
-          ) : null}
-        </View>
+        <ErrorState
+          message={`${error}\n${t('statusPage.willAutoRetry')}`}
+          onRetry={onRefresh}
+          retryLabel={t('statusPage.refresh')}
+          colorScheme={colorScheme}
+        />
       </PageShell>
     )
   }

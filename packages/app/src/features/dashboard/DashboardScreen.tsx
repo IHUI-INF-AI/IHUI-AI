@@ -8,9 +8,10 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { darkTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
-import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 
-import { cardSurface, Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { cardSurface, Tappable, Refreshable } from '@ihui/ui-native'
 /** 指标项:label/value 均为端内已求值文本(t()、数字/日期格式化在平台侧完成后传入,共享层不做本地化) */
 export interface DashboardMetricItem {
   /** 稳定 id(onOpen 回调与 key 用) */
@@ -114,16 +115,16 @@ export function DashboardScreen({
 
       {statusText ? <Text style={styles.statusText}>{statusText}</Text> : null}
 
-      {error && !isEmpty ? (
-        <View style={styles.errorWrap}>
-          <Text style={styles.errorText}>{error}</Text>
-          <Button variant="outline" size="sm" style={styles.retryBtn} onPress={onRefresh}>
-            <Text style={styles.retryBtnText}>{t('common.retry')}</Text>
-          </Button>
-        </View>
-      ) : null}
+      {error && !isEmpty ? <ErrorToast message={error} /> : null}
 
-      {isEmpty ? (
+      {error && isEmpty ? (
+        <ErrorState
+          message={error}
+          onRetry={onRefresh}
+          retryLabel={t('common.retry')}
+          colorScheme={colorScheme}
+        />
+      ) : isEmpty ? (
         renderEmpty ? (
           renderEmpty()
         ) : (
@@ -181,21 +182,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
-    },
-    errorWrap: { gap: rnSpacing.sm },
-    errorText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
-    },
-    retryBtn: {
-      alignSelf: 'flex-start',
-      paddingHorizontal: rnSpacing.md,
-    },
-    retryBtnText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.primary,
     },
     sectionTitle: {
       fontSize: rnType.title.size,
