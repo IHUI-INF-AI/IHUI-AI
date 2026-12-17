@@ -46,8 +46,8 @@ import {
 } from '@ihui/shared/utils/image-preview-offset'
 import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
-import { Button, CloseButton, Tappable } from '@ihui/ui-native'
-import { ICON_SIZES, rnSpacing, rnType } from '@ihui/design-tokens'
+import { Button, CloseButton } from '@ihui/ui-native'
+import { ICON_SIZES, rnCssLight, rnSpacing, rnType } from '@ihui/design-tokens'
 /** 盒尺寸(dp)。RN 的 onLayout / onLoad 给的都是这个量纲,与平移量同一坐标系。 */
 export interface ImagePreviewBox {
   readonly width: number
@@ -73,8 +73,11 @@ export function containedImageBox(natural: ImagePreviewBox, box: ImagePreviewBox
   return { width: w * fit, height: h * fit }
 }
 
-/** 悬浮控件前景(黑遮罩上取亮色前景;非品牌实底 CTA,不走成对档) */
-const HUD_COLOR = tokens.surface.light
+/**
+ * 悬浮控件前景:全屏看图遮罩(surface.dark)亮暗两档都接近纯黑,前景必须取恒白常量。
+ * 此前取 tokens.surface.light —— 暗色主题与水墨暗档下该键是近黑纸色,压黑遮罩几乎不可见。
+ */
+const HUD_COLOR = rnCssLight.white95
 
 export interface ImagePreviewModalProps {
   visible: boolean
@@ -229,14 +232,15 @@ export default function ImagePreviewModal({
       <Pressable style={styles.overlay} onPress={onClose}>
         {onShare ? (
           <View style={styles.shareBtn}>
-            <Tappable
+            <Button
+              variant="overlay-soft"
+              size="mini"
               onPress={() => onShare(current)}
               hitSlop={8}
-              accessibilityRole="button"
               accessibilityLabel={shareAccessibilityLabel ?? shareLabel ?? t('profile.shareImage')}
             >
-              <Text style={styles.hudText}>{shareLabel ?? t('profile.shareBtn')}</Text>
-            </Tappable>
+              {shareLabel ?? t('profile.shareBtn')}
+            </Button>
           </View>
         ) : null}
         <View style={styles.closeBtn}>
