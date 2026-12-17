@@ -9,7 +9,7 @@ import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
 import { toast } from 'sonner'
-import { BookCopy, ChevronLeft, Download, Upload } from 'lucide-react'
+import { BookCopy, ChevronLeft, Download } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { exportToExcel } from '@/lib/export-utils'
 import { cn } from '@/lib/utils'
@@ -183,7 +183,7 @@ export default function AdminLearnSignupBatchLessonPage() {
     <AdminPageContainer>
       <div>
         <AdminPageTitle>批量课程报名</AdminPageTitle>
-        <p className="page-subtitle">管理课程批量报名,支持导入与重试</p>
+        <p className="page-subtitle">查看课程批量报名记录，支持失败重试与导出</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -223,10 +223,6 @@ export default function AdminLearnSignupBatchLessonPage() {
         <Button variant="outline" size="sm" onClick={handleExport} disabled={rows.length === 0}>
           <Download className="h-4 w-4" />
           导出
-        </Button>
-        <Button size="sm" className="ml-auto">
-          <Upload className="h-4 w-4" />
-          导入报名
         </Button>
       </div>
 

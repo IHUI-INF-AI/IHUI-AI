@@ -1012,6 +1012,12 @@ describe('MasterReportInbox 值班汇报收件箱', () => {
     expect(
       screen.getByText('没有找到匹配「查无此项」的值班汇报，换个关键词，或加载更早的历史再找找。'),
     ).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '清空搜索' }))
+    expect(screen.getByText('每日早报')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /^执行成功\s*0$/ }))
+    expect(screen.getByText('这个筛选下没有值班汇报，切回「全部」看看。')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '切回「全部」' }))
+    expect(screen.getByText('每日早报')).toBeTruthy()
   })
 
   it('可把今日值班简报复制到剪贴板', async () => {

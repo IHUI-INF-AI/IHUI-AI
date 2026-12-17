@@ -53,7 +53,7 @@ interface RecentRow {
 
 /** 运营侧历史 banner 仍带着已下线路径，这里做一次只读归一 */
 const LEGACY_BANNER_HREFS: Record<string, string> = {
-  '/recharge': '/wallet/recharge',
+  '/recharge': '/purchase?tab=topup',
   '/activity/sd': '/activities',
   '/course/agent': '/learn',
 }

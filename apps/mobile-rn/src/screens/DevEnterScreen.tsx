@@ -51,6 +51,7 @@ import {
 import { NavChrome } from '../components/NavChrome'
 import { Avatar, Button, Refreshable } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
+import { resolveWebAssetUrl } from '../lib/web-asset-url'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -181,13 +182,14 @@ export default function DevEnterScreen() {
     ({ item }: { item: Agent }) => {
       const isPublished = item.status === 'published'
       const isPending = item.status === 'pending'
+      const avatarUri = resolveWebAssetUrl(item.avatar)
       return (
         <View style={styles.card}>
           <View style={styles.cardTop}>
             <Avatar
               size={92}
               name={item.name}
-              source={item.avatar ? { uri: item.avatar } : undefined}
+              source={avatarUri ? { uri: avatarUri } : undefined}
               style={{ marginRight: rnSpacing.sm }}
             />
             <View style={styles.cardContent}>

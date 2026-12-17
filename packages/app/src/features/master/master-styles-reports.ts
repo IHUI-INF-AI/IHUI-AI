@@ -55,9 +55,13 @@ export function createMasterReportStyles(tk: AppThemeTokens) {
       color: tk.warning.amberText,
       borderRadius: rnRadiusFor.tiny,
     },
-    reportFilterEmpty: {
+    reportFilterEmptyBox: {
+      alignItems: 'center',
+      gap: rnSpacing.sm,
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.lg,
+    },
+    reportFilterEmpty: {
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.secondary,

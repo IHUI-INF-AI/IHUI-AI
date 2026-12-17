@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import { Check, Rocket, Terminal } from 'lucide-react'
 
@@ -45,13 +46,17 @@ export default async function OpenClawPage() {
               <h2 className="section-title">{t('openclaw.hero.title')}</h2>
               <p className="page-subtitle">{t('openclaw.hero.desc')}</p>
               <div className="mt-4 flex flex-wrap gap-2">
-                <Button className="gap-1.5">
-                  <Rocket className="h-4 w-4" />
-                  {t('openclaw.hero.deploy')}
+                <Button asChild className="gap-1.5">
+                  <Link href="/openclaw">
+                    <Rocket className="h-4 w-4" />
+                    {t('openclaw.hero.deploy')}
+                  </Link>
                 </Button>
-                <Button variant="outline" className="gap-1.5">
-                  <Terminal className="h-4 w-4" />
-                  {t('openclaw.hero.docs')}
+                <Button asChild variant="outline" className="gap-1.5">
+                  <Link href="/docs/models">
+                    <Terminal className="h-4 w-4" />
+                    {t('openclaw.hero.docs')}
+                  </Link>
                 </Button>
               </div>
             </div>
