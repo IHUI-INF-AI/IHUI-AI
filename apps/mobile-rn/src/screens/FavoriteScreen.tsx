@@ -6,19 +6,18 @@
  * Favorite 路由(mobile-rn 端 wrapper + 共享模型):收藏列表 —— 本仓收藏页的唯一取数与交互模型。
  *
  * 2026-10-28 跨端重复屏合并:共享层只保留一份 FavoriteScreen,模型与取数集中在下方
- * useFavoriteScreenModel;Favorites 路由与小程序壳都复用这一份,禁止另抄第二套取数/渲染。
+ * useFavoriteScreenModel;Favorites 路由与小程序收藏镜像页(经 @rn-shells/FavoritesScreen)都复用这一份,禁止另抄第二套取数/渲染。
  * 2026-12-17 旧 Favorite 路由已并入 Favorites;分类筛选与后端 GET /api/favorites 的
  * resourceType 枚举一一对齐(project/file/doc/post/comment/aiworld/agent),传错类型会 400。
  *
  * 传输层字段名以 packages/api-client/tests/favorites-field-contract.test.ts 锁定的契约为准
  * (后端列叫 resource*,共享视图模型 FavoriteItemRow 叫 target*),只在这一处边界转换。
  */
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { appAlert } from '../components/BottomPops'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { getFavorites } from '@ihui/api-client'
-import { AiAskScope, FavoriteScreen as SharedFavoriteScreen } from '@ihui/rn-app'
 import type { FavoriteFilterTab, FavoriteItemRow, FavoriteScreenProps } from '@ihui/types'
 import { deleteFavorite } from '../api/social'
 import { usePaginatedList, useRefreshOnFocus } from '../hooks'
@@ -174,26 +173,4 @@ export function useFavoriteScreenModel(): FavoriteScreenProps & { onRetry: () =>
     // 收藏空态「去发现」切到底部「社区」主 tab(HomeMain),不再另开旧首页路由。
     onGoDiscover: () => navigation.navigate('Main', { screen: 'HomeMain' }),
   }
-}
-
-/** 小程序壳 @rn-shells/FavoriteScreen 的承载出口(与 Favorites 路由同一份模型与共享屏)。 */
-export function FavoriteScreen() {
-  const model = useFavoriteScreenModel()
-  const navigation = useNavigation<NavigationProp>()
-  const { t } = useI18n()
-  const askScope = useMemo(
-    () => ({
-      label: t('common.askAi'),
-      onAskAi: () =>
-        navigation.navigate('Chat', {
-          autoSendPrompt: '我在「我的收藏」页遇到空态,帮我判断原因并给出下一步该做什么。',
-        }),
-    }),
-    [navigation, t],
-  )
-  return (
-    <AiAskScope value={askScope}>
-      <SharedFavoriteScreen {...model} colorScheme={model.colorScheme} onRetry={model.onRetry} />
-    </AiAskScope>
-  )
 }

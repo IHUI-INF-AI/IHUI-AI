@@ -6,8 +6,6 @@
 // Replaces the real package which transitively imports @ihui/design-tokens (now aliased)
 // and other packages with typeof type syntax.
 import { createElement, type ReactNode } from 'react'
-import { BookmarkScreen as SharedBookmarkScreen } from '../../../../packages/app/src/features/bookmark/BookmarkScreen'
-import type { BookmarkScreenProps } from '../../../../packages/types/src/app-engagement'
 
 /** 页头几何常量:与 packages/app/src/components/PageHeader.tsx 同值,替身只供布局断言。 */
 export const HEADER_HEIGHT_PX = 56
@@ -310,15 +308,6 @@ export type {
   UserFansRowView,
   UserFansScreenProps,
 } from '../../../../packages/app/src/features/user-fans/UserFansScreen'
-// 2026-11-07 票 C:收藏薄壳接真实共享屏(分页 + 加载更多),同时捕获壳层注入的端口 ——
-// 「壳把 hasMore/loadingMore/onLoadMore 交给共享屏」这一格由本替身判。同上方纪律:
-// 渲染的是真实组件,不写假实现。
-export const bookmarkScreenPropsCaptured: BookmarkScreenProps[] = []
-export function BookmarkScreen(props: BookmarkScreenProps) {
-  bookmarkScreenPropsCaptured.push(props)
-  return createElement(SharedBookmarkScreen, props)
-}
-
 // 2026-12-04:OrderScreen 改从 @ihui/rn-app 桶取 CreditsHeatmapCard;替身必须镜像真实导出面。
 export { CreditsHeatmapCard } from '../../../../packages/app/src/features/billing/CreditsHeatmapCard'
 export type { CreditsHeatmapCardProps } from '../../../../packages/app/src/features/billing/CreditsHeatmapCard'

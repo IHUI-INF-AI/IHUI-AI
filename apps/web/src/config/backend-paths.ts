@@ -18,7 +18,7 @@
  *
  * 全仓 grep 同名命中需甄别（都与本文件无关，不是漏删）：
  *   - `AGENTS_PATHS` → `apps/ai-service/tests/test_privileged_surface_auth_59.py`（Python 局部元组）
- *   - `ROUTE_MAP`    → `apps/miniapp-taro/src/pkg-user/favorites/index.tsx`（该端自己的路由映射）
+ *   - `ROUTE_MAP`    → `apps/miniapp-taro/src/pkg-mirror/favorites/index.tsx`（该端自己的路由映射）
  */
 
 // ==================== OpenClaw（8802） ====================
