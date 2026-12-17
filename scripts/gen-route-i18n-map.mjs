@@ -78,7 +78,7 @@ function routeFromPage(pageFile) {
   const rel = path.relative(APP_DIR, pageFile).replace(/\\/g, '/')
   const dir = rel.split('/').slice(0, -1)
   const segs = dir.filter((s) => !(s.startsWith('(') && s.endsWith(')')) && s !== '.')
-  const mapped = segs.map((s) => (s.startsWith('[') ? '*' : s.toLowerCase()))
+  const mapped = segs.map((s) => (s.startsWith('[') ? '*' : s))
   return '/' + mapped.join('/')
 }
 
