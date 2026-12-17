@@ -149,7 +149,7 @@ export function IntegrationsPanel() {
       <div
         key={ch}
         data-testid={`integrations-channel-${ch}`}
-        className="space-y-1.5 rounded-xl border border-stroke-default px-2 py-2 text-label"
+        className="space-y-1.5 rounded-xl px-2 py-2 text-label"
       >
         <div className="flex items-center gap-1.5">
           <Icon className="h-3.5 w-3.5" />
@@ -328,7 +328,7 @@ export function IntegrationsPanel() {
               <div
                 key={e.id}
                 data-testid={`integrations-log-item-${i}`}
-                className="rounded-md border border-stroke-default px-2 py-1 text-size-badge"
+                className="rounded-md px-2 py-1 text-size-badge"
               >
                 <span className="font-medium">{t(e.channel)}</span>
                 <span className="mx-1 text-muted-foreground">·</span>

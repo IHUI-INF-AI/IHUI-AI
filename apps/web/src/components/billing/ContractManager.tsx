@@ -79,7 +79,7 @@ export function ContractManager() {
       </div>
 
       {list.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-stroke-default p-3 text-center text-body text-muted-foreground">
+        <div className="rounded-lg p-3 text-center text-body text-muted-foreground">
           {t('empty')}
         </div>
       ) : (

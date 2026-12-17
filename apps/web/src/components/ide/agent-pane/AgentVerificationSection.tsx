@@ -144,7 +144,7 @@ export function AgentVerificationSection({ view }: AgentVerificationSectionProps
         <ul data-testid="agent-goal-criteria" className="space-y-1">
           {criteria.map((item) => (
             <li key={item.criterion_id}>
-              <details className="rounded-md border border-stroke-default bg-background px-2 py-1">
+              <details className="rounded-md bg-background px-2 py-1">
                 <summary className="list-none cursor-pointer break-words">
                   <span className={VERDICT_CLASS[item.verdict]}>
                     {translateKnown(t, VERDICT_KEY, item.verdict)}

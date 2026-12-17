@@ -2,7 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 import * as React from 'react'
 import { Ban, CheckCheck } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
@@ -18,12 +17,8 @@ import type { ToolCall } from '@/stores/chat'
 
 /** O76b-5:步骤区(StreamGroup 折叠容器)— 从 MessageItem 抽出,行为与布局逐字保持 */
 export interface MessageStepSectionsProps {
-  /** 所属消息(读到 id / meta.durationMs / subagentActivities / terminalTasks 等) */
+  /** 所属消息(读到 id / meta.durationMs / toolCallSummary / toolCalls / subagentActivities / terminalTasks / planSteps) */
   message: ChatMessage
-  /** 流式正文每帧变化的字段单独提到顶层,自定义 memo 只比元数据引用。 */
-  toolCallSummary: ChatMessage['toolCallSummary']
-  toolCalls: ChatMessage['toolCalls']
-  planSteps: ChatMessage['planSteps']
   /** chat 命名空间的翻译函数 */
   t: (key: string, values?: Record<string, string | number | Date>) => string
   /** ai.toolCall 命名空间的翻译函数(透传给 MessageToolCalls) */
@@ -69,33 +64,7 @@ export interface MessageStepSectionsProps {
   setFoldedView: (action: boolean | ((prev: boolean) => boolean)) => void
 }
 
-function messageStepSectionsPropsEqual(
-  a: MessageStepSectionsProps,
-  b: MessageStepSectionsProps,
-): boolean {
-  if (a.toolCallSummary !== b.toolCallSummary) return false
-  if (a.toolCalls !== b.toolCalls) return false
-  if (a.planSteps !== b.planSteps) return false
-  if (a.message.id !== b.message.id) return false
-  if (a.message.meta?.durationMs !== b.message.meta?.durationMs) return false
-  if (a.message.subagentActivities !== b.message.subagentActivities) return false
-  if (a.message.terminalTasks !== b.message.terminalTasks) return false
-  const next = b
-  for (const key of Object.keys(next) as Array<keyof MessageStepSectionsProps>) {
-    if (
-      key === 'message' ||
-      key === 'toolCallSummary' ||
-      key === 'toolCalls' ||
-      key === 'planSteps'
-    ) {
-      continue
-    }
-    if (a[key] !== b[key]) return false
-  }
-  return true
-}
-
-function MessageStepSectionsImpl({
+export function MessageStepSections({
   message: m,
   t,
   tTool,
@@ -143,7 +112,7 @@ function MessageStepSectionsImpl({
             仅当消息含 ≥2 个 diff 卡且已注册批量回调时显示;左侧聚合徽章展示应用进度 */}
         {diffStats.total >= 2 && (onApplyAllDiffs || onRejectAllDiffs) && (
           <div
-            className="flex items-center justify-between gap-2 rounded-md border border-stroke-default bg-muted/30 px-3 py-1.5"
+            className="flex items-center justify-between gap-2 rounded-md bg-muted/30 px-3 py-1.5"
             data-testid={`batch-diff-bar-${m.id}`}
           >
             <span className="text-label text-muted-foreground">
@@ -278,9 +247,4 @@ function MessageStepSectionsImpl({
     </StreamGroup>
   )
 }
-
-export const MessageStepSections = React.memo(
-  MessageStepSectionsImpl,
-  messageStepSectionsPropsEqual,
-)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

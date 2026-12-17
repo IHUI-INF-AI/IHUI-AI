@@ -124,7 +124,7 @@ function latestStopped(items: BudgetStopApiItem[]): BudgetStopApiItem | null {
  * - 流内 `onBudget(level='stopped')` 到达时立即优先展示 live 帧；
  * - 查询失败静默 —— 不打断聊天，也不弹 toast（停止帧自身已提示一次）。
  */
-function SessionBudgetStopNoticeImpl({ conversationId }: { conversationId: string | null }) {
+export function SessionBudgetStopNotice({ conversationId }: { conversationId: string | null }) {
   const liveEvent = React.useSyncExternalStore(
     subscribeBudgetEvent,
     getBudgetEvent,
@@ -199,6 +199,4 @@ function SessionBudgetStopNoticeImpl({ conversationId }: { conversationId: strin
 
   return null
 }
-
-export const SessionBudgetStopNotice = React.memo(SessionBudgetStopNoticeImpl)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

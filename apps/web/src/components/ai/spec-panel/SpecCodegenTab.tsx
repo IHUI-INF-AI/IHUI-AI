@@ -57,7 +57,7 @@ export function SpecCodegenTab({ p }: { p: SpecPanelApi }) {
         )}
       </div>
       {p.applyResult?.patch && (
-        <div className="max-h-[50vh] overflow-auto rounded-md border border-stroke-default bg-background p-2">
+        <div className="max-h-[50vh] overflow-auto rounded-md bg-background p-2">
           <DiffView diff={p.applyResult.patch} className="text-label leading-5" />
         </div>
       )}

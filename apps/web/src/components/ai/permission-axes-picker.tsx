@@ -121,7 +121,7 @@ export function PermissionAxesPicker({ disabled }: { disabled?: boolean }) {
     <section
       data-testid="permission-axes-picker"
       aria-label={t('axesTitle')}
-      className="mt-1 space-y-1.5 rounded-lg border border-stroke-subtle p-2"
+      className="mt-1 space-y-1.5 rounded-lg p-2"
     >
       <div className="flex items-center gap-1.5">
         <Layers className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden="true" />

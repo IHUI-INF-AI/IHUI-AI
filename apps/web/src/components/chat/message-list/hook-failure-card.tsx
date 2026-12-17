@@ -215,10 +215,7 @@ function HookFailureRow({
 
   return (
     <div
-      className={cn(
-        'flex flex-col gap-1 rounded-md border border-stroke-default px-3 py-2',
-        TONE_BORDER[view.tone],
-      )}
+      className={cn('flex flex-col gap-1 rounded-md px-3 py-2', TONE_BORDER[view.tone])}
       data-testid="hook-failure-row"
       data-hook-state={view.state}
       data-hook-tone={view.tone}

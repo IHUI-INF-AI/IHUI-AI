@@ -173,7 +173,7 @@ export function RepoWikiPanel() {
             <div
               key={c.id}
               data-testid={`wiki-card-${i}`}
-              className="rounded-md border border-stroke-default px-2 py-1.5 text-label"
+              className="rounded-md px-2 py-1.5 text-label"
             >
               <div className="flex items-start gap-1.5">
                 <span className="min-w-0 flex-1 break-words font-medium">{c.title}</span>

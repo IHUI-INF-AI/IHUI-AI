@@ -422,7 +422,7 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
               </p>
 
               {recommendedExists && recommendedReason && (
-                <div className="mt-1.5 rounded-md border border-stroke-subtle bg-primary/5 px-2 py-1.5 text-size-label text-muted-foreground">
+                <div className="mt-1.5 rounded-md bg-primary/5 px-2 py-1.5 text-size-label text-muted-foreground">
                   <p className="flex items-start gap-1.5">
                     <Lightbulb className="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden />
                     <span className="min-w-0 break-words">

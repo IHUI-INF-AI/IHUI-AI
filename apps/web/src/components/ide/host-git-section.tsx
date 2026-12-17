@@ -220,7 +220,7 @@ export function HostGitSection() {
 
       {fulltext && (
         <div
-          className="space-y-1 rounded-md border border-stroke-default p-1.5"
+          className="space-y-1 rounded-md p-1.5"
           data-testid="host-git-fulltext-block"
           data-state={fulltext.state}
         >
@@ -343,10 +343,7 @@ export function HostGitSection() {
       {/* 差异面板:与 status 同一份三态纪律 —— 取不到(undetermined)/命令失败
           (command_failed)必须显式分格,正文只在 facts+dirty 之内参与渲染。 */}
       {diff && (
-        <div
-          className="space-y-1 rounded-md border border-stroke-default p-1.5"
-          data-testid="host-git-diff-block"
-        >
+        <div className="space-y-1 rounded-md p-1.5" data-testid="host-git-diff-block">
           <div className="flex items-center gap-1.5">
             <span className="flex-1 truncate text-size-badge font-medium text-muted-foreground">
               {t('hostGit.diffTitle', { path: diff.scope || '-' })}

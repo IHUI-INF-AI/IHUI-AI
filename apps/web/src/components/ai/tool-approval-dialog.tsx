@@ -700,10 +700,7 @@ export function ToolApprovalDialog() {
           {/* 批次 2(2026-11-06):结构化审批决策信息。审批面给"执行什么、在哪执行、
               会碰哪些文件、为什么弹窗",而不是让用户读一段被截断的裸 JSON。 */}
           {hasStructuredDetail && (
-            <div
-              data-testid="tool-approval-structured"
-              className="rounded-md border border-stroke-default bg-muted/30 p-2.5"
-            >
+            <div data-testid="tool-approval-structured" className="rounded-md bg-muted/30 p-2.5">
               <div className="mb-1.5 text-label font-medium text-muted-foreground">
                 {t('decisionDetail')}
               </div>
@@ -785,10 +782,7 @@ export function ToolApprovalDialog() {
               整行不渲染(不得显示空标签或"—");零行 ⇒ 块级空态;准入声明恒在块头。
               状态四档词表(阻塞中/等待处理/等我判断/已过期)经 deriveApprovalCardState 挂接。 */}
           {showDecisionBlock && (
-            <div
-              className="rounded-md border border-stroke-default bg-muted/30 p-2.5"
-              data-testid="tool-approval-decision"
-            >
+            <div className="rounded-md bg-muted/30 p-2.5" data-testid="tool-approval-decision">
               <div className="mb-1 flex items-center justify-between gap-2">
                 <div className="text-label font-medium text-muted-foreground">
                   {t('decisionLabel')}
@@ -857,10 +851,7 @@ export function ToolApprovalDialog() {
               "这次在哪儿跑 / 网络通不通 / 哪个目标被拦",读不到就明写"未上报"。
               整块缺席(三个字段都没有)= 服务端回退开关关档 ⇒ 一行都不渲染。 */}
           {envReportPresent && (
-            <div
-              className="rounded-md border border-stroke-default bg-muted/30 p-2.5"
-              data-testid="tool-approval-environment"
-            >
+            <div className="rounded-md bg-muted/30 p-2.5" data-testid="tool-approval-environment">
               <div className="mb-1 text-label font-medium text-muted-foreground">
                 {t('envLabel')}
               </div>

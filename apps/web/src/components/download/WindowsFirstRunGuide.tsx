@@ -79,7 +79,7 @@ export function WindowsFirstRunGuide({ t }: { t: (key: string) => string }) {
 
           <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
             {/* 左:SmartScreen 弹窗示意图(真实控件位置,非伪造截图) */}
-            <div className="rounded-lg border border-stroke-default bg-white p-3 text-slate-900 dark:border-stroke-default">
+            <div className="rounded-lg bg-white p-3 text-slate-900">
               <div className="flex items-center justify-between gap-2 pb-2">
                 <span className="inline-flex items-center gap-1 text-size-badge font-medium text-slate-500">
                   <ShieldAlert className="h-3 w-3" aria-hidden="true" />
@@ -112,7 +112,7 @@ export function WindowsFirstRunGuide({ t }: { t: (key: string) => string }) {
                   </div>
                 </div>
 
-                <div className="mt-3 rounded border border-stroke-default bg-[#f8fafc] px-2 py-1.5 text-size-caption leading-relaxed text-slate-500">
+                <div className="mt-3 rounded bg-[#f8fafc] px-2 py-1.5 text-size-caption leading-relaxed text-slate-500">
                   <p className="truncate">{t('downloadWinDialogApp')}</p>
                   <p className="truncate">{t('downloadWinDialogPublisher')}</p>
                 </div>
@@ -183,7 +183,7 @@ export function WindowsFirstRunGuide({ t }: { t: (key: string) => string }) {
             </ul>
           </div>
 
-          <details className="group mt-3 rounded-lg border border-stroke-default bg-background p-3">
+          <details className="group mt-3 rounded-lg bg-background p-3">
             <summary className="flex cursor-pointer list-none items-center gap-2 text-body font-medium text-foreground [&::-webkit-details-marker]:hidden">
               <Info className="h-4 w-4 text-sky-600 dark:text-sky-400" aria-hidden="true" />
               {t('downloadWinWhyTitle')}

@@ -470,7 +470,7 @@ export function VoiceNote({
               'fixed w-72 rounded-md border border-stroke-strong bg-popover p-3 text-popover-foreground shadow-elevation-md',
               NESTED_FLOATING_Z_CLASS,
             )}
-            style={{ left: panelPos.left, bottom: panelPos.bottom }}
+            style={{ position: 'fixed', left: panelPos.left, bottom: panelPos.bottom }}
             data-composer-nested-panel=""
             data-testid="voice-note-panel"
           >
@@ -528,7 +528,7 @@ export function VoiceNote({
             {/* 转写结果 */}
             {phase === 'completed' && transcript && !emptyResult && (
               <div
-                className="mb-2 max-h-32 overflow-auto rounded-md border border-stroke-default bg-muted/30 px-2 py-1 text-label"
+                className="mb-2 max-h-32 overflow-auto rounded-md bg-muted/30 px-2 py-1 text-label"
                 data-testid="voice-note-transcript"
               >
                 {transcript}

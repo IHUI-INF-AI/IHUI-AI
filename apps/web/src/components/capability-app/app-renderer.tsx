@@ -38,7 +38,6 @@ import { invokeCapabilityApp } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
 import { toast } from '@/components/common'
 import { Button, Tabs, TabsList, TabsTrigger, Textarea, NativeSelect } from '@ihui/ui-react'
-import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 
 /**
  * 能力应用渲染器(2026-11-13 立)
@@ -373,12 +372,7 @@ function CalloutBlock({ block }: BlockProps) {
   if (block.kind !== 'callout') return null
   const tone = block.tone ?? 'info'
   return (
-    <div
-      className={cn(
-        'font-[weight:inherit] rounded-lg border border-stroke-default px-3 py-2 text-body',
-        TONE_CLASS[tone],
-      )}
-    >
+    <div className={cn('font-[weight:inherit] rounded-lg px-3 py-2 text-body', TONE_CLASS[tone])}>
       {block.title ? <div className="mb-1 font-medium">{block.title}</div> : null}
       <div className="whitespace-pre-wrap leading-relaxed">{block.text}</div>
     </div>
@@ -440,7 +434,7 @@ function StatBlock({ block, bindings }: BlockProps) {
   return (
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
       {items.map((item) => (
-        <div key={item.label} className="rounded-lg border border-stroke-default bg-card px-3 py-2">
+        <div key={item.label} className="rounded-lg bg-card px-3 py-2">
           <div className="font-[weight:inherit] text-label text-muted-foreground">{item.label}</div>
           <div className="mt-0.5 text-heading font-semibold tabular-nums">{item.value}</div>
           {item.hint ? (
@@ -455,7 +449,7 @@ function StatBlock({ block, bindings }: BlockProps) {
 function ProgressBlock({ block }: BlockProps) {
   if (block.kind !== 'progress') return null
   const max = block.max && block.max > 0 ? block.max : 100
-  const pct = clampPercent((block.value / max) * 100)
+  const pct = Math.max(0, Math.min(100, (block.value / max) * 100))
   return (
     <div className="space-y-1">
       <div className="font-[weight:inherit] flex justify-between text-label text-muted-foreground">
@@ -611,7 +605,7 @@ function ChartBlock({ block, bindings }: BlockProps) {
   if (items.length === 0) return null
   const max = Math.max(...items.map((item) => item.value), 1)
   return (
-    <div className="space-y-2 rounded-lg border border-stroke-default p-3">
+    <div className="space-y-2 rounded-lg p-3">
       {block.title ? <div className="text-body font-medium">{block.title}</div> : null}
       {block.chartType === 'pie' ? (
         <div className="flex items-center gap-4">
@@ -804,7 +798,7 @@ function FormBlock({ block, runAction }: BlockProps) {
   if (block.kind !== 'form') return null
   return (
     <form
-      className="space-y-3 rounded-lg border border-stroke-default p-3"
+      className="space-y-3 rounded-lg p-3"
       onSubmit={(event) => {
         event.preventDefault()
         if (pending) return
@@ -931,7 +925,7 @@ export function CapabilityAppRenderer({ app, className }: CapabilityAppRendererP
       {failures.length > 0 && !loading ? (
         <div
           className={cn(
-            'font-[weight:inherit] rounded-lg border border-stroke-default px-3 py-2 text-label',
+            'font-[weight:inherit] rounded-lg px-3 py-2 text-label',
             allFailed ? TONE_CLASS.error : TONE_CLASS.warn,
           )}
         >

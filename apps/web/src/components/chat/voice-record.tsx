@@ -198,7 +198,7 @@ export function VoiceRecord({ maxDuration = 60, onRecordComplete }: VoiceRecordP
       </div>
 
       {audioUrl && !isRecording && (
-        <div className="flex w-full items-center gap-2 rounded-lg border border-stroke-default bg-muted/30 p-2">
+        <div className="flex w-full items-center gap-2 rounded-lg bg-muted/30 p-2">
           <Button aria-label="暂停" variant="ghost" size="icon-sm" onClick={togglePlay}>
             {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
           </Button>

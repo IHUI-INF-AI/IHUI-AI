@@ -405,7 +405,7 @@ export function ConversationList({
   return (
     <>
       {selectedIds.size > 0 && (
-        <div className="sticky top-0 z-20 mb-2 flex flex-wrap items-center gap-1.5 rounded-lg border border-stroke-default bg-card p-2 shadow-elevation-sm">
+        <div className="sticky top-0 z-20 mb-2 flex flex-wrap items-center gap-1.5 rounded-lg bg-card p-2 shadow-elevation-sm">
           <Checkbox
             checked={allSelected ? true : someSelected ? 'indeterminate' : false}
             onCheckedChange={(checked) => toggleAll(checked === true)}
@@ -484,7 +484,7 @@ export function ConversationList({
           </div>
         </div>
       )}
-      <ul className="space-y-1 rounded-lg border border-stroke-default p-1">
+      <ul className="space-y-1 rounded-lg p-1">
         {items.map((item) => {
           // D53:每行注意力态独立派生,pendingQuestion 只联动当前会话行
           const attentionState = attentionStateOf(item)

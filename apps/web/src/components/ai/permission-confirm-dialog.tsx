@@ -95,7 +95,7 @@ export function PermissionConfirmDialog({
 
         {toolCall && (
           <div className="space-y-3">
-            <div className="flex items-center gap-3 rounded-lg border border-stroke-default p-3">
+            <div className="flex items-center gap-3 rounded-lg p-3">
               <span
                 className={cn(
                   'flex h-10 w-10 items-center justify-center rounded-lg',
@@ -120,7 +120,7 @@ export function PermissionConfirmDialog({
                 {t('inputParams')}
               </div>
               {preview.hasContent ? (
-                <div className="max-h-48 space-y-1 overflow-auto rounded-md border border-stroke-default bg-zinc-950 p-3 text-label text-zinc-100">
+                <div className="max-h-48 space-y-1 overflow-auto rounded-md bg-zinc-950 p-3 text-label text-zinc-100">
                   {preview.command !== null && (
                     <div className="font-mono">
                       <span className="text-zinc-400">$ </span>

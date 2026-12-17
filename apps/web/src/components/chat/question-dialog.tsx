@@ -109,7 +109,7 @@ export function QuestionDialog({ question, onSubmit, onSkip }: QuestionDialogPro
         </DialogHeader>
 
         {/* AI 提问内容 */}
-        <div className="rounded-md border border-stroke-default bg-muted/40 px-3 py-2.5">
+        <div className="rounded-md bg-muted/40 px-3 py-2.5">
           <p className="text-body leading-relaxed text-foreground whitespace-pre-wrap break-words">
             {prompt}
           </p>

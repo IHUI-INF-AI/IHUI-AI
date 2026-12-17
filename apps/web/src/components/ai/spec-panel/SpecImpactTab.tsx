@@ -41,7 +41,7 @@ export function SpecImpactTab({ p }: { p: SpecPanelApi }) {
         className="w-full rounded-md border border-stroke-default bg-background p-2 text-label text-foreground placeholder:text-muted-foreground focus:border-stroke-focus focus:outline-none"
       />
       {p.impactResult && (
-        <div className="max-h-[45vh] space-y-2 overflow-auto rounded-md border border-stroke-default bg-background p-2">
+        <div className="max-h-[45vh] space-y-2 overflow-auto rounded-md bg-background p-2">
           <div className="flex items-center gap-2">
             <span className="text-label text-muted-foreground">风险评分:</span>
             <span

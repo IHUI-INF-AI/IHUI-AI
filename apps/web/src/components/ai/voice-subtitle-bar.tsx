@@ -130,7 +130,7 @@ export function VoiceSubtitleBar({
       data-subtitle-state={sub.state}
       data-platform-exempt={PLATFORM_EXCLUSIVE}
       aria-label={t(sub.ariaKey)}
-      className="flex flex-col gap-1.5 rounded-md border border-stroke-default bg-muted/40 px-2.5 py-1.5 text-label"
+      className="flex flex-col gap-1.5 rounded-md bg-muted/40 px-2.5 py-1.5 text-label"
     >
       {showSummary && (
         <div

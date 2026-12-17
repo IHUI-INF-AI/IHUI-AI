@@ -296,7 +296,7 @@ function ArchiveViewerDialog({
           ) : (
             <div className="max-h-[55vh] space-y-2 overflow-y-auto pr-1">
               {(detailMessages ?? []).map((m, i) => (
-                <div key={i} className="rounded-md border border-stroke-default p-2">
+                <div key={i} className="rounded-md p-2">
                   <span
                     className={cn(
                       'mb-1 inline-block rounded px-1.5 py-0.5 text-size-badge font-medium',
