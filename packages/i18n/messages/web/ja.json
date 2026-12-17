@@ -18615,9 +18615,6 @@
       "untested": "未テスト",
       "usage30d": "30日トークン",
       "byok": {
-        "modeLabel": "BYOK モード",
-        "modeDesc": ":設定した API Key は暗号化保存(AES-256-GCM)され、呼び出し時はあなたの Key で直接各ベンダーにアクセスします。プラットフォームの手数料は 5-20% のみで、Cloudflare / GitHub Models / HuggingFace などの無料 provider は無料です。",
-        "viewGuide": "ガイドを見る",
         "welcomeTitle": "BYOK プラットフォームモードへようこそ",
         "welcomeDesc": "自分の API Key で各ベンダーのモデルを呼び出せます。プラットフォームの手数料は 5-20% のみ",
         "whyTitle": "BYOK を選ぶ理由",
