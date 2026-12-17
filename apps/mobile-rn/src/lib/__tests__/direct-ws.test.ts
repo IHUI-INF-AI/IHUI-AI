@@ -20,10 +20,7 @@ class FakeSocket implements WebSocketLike {
   sent: string[] = []
   closeCalls = 0
 
-  constructor(
-    readonly url: string,
-    readonly options?: { headers?: Record<string, string> },
-  ) {}
+  constructor(readonly url: string) {}
 
   send(data: string): void {
     this.sent.push(data)
@@ -59,8 +56,8 @@ function makeHarness() {
     timeoutMs: 20,
     cooldownMs: 60_000,
     now: () => clock,
-    createSocket: (url, options) => {
-      const socket = new FakeSocket(url, options)
+    createSocket: (url) => {
+      const socket = new FakeSocket(url)
       sockets.push(socket)
       return socket
     },
@@ -91,7 +88,6 @@ describe('国内 IPv6 直连优先 WebSocket', () => {
     ws.onclose = () => events.push('close')
 
     expect(sockets.map((s) => s.url)).toEqual([WS_DIRECT])
-    expect(sockets[0]!.options?.headers?.Host).toBe('api.aizhs.top')
     sockets[0]!.open()
     expect(ws.readyState).toBe(1)
     sockets[0]!.message('pong')

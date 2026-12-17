@@ -18,7 +18,6 @@ import { DIRECT_API_BASE_URL, WS_BASE_URL } from './config'
 import {
   DIRECT_RETRY_COOLDOWN_MS,
   DIRECT_TRY_TIMEOUT_MS,
-  hostHeaderForUrl,
   rewriteUrlToDirect,
 } from './direct-transport'
 
@@ -39,18 +38,6 @@ export function rewriteWsUrlToDirect(
   return rewriteUrlToDirect(url, toWebSocketBase(primaryBase), toWebSocketBase(directApiBase))
 }
 
-/** React Native 的 WebSocket 构造器支持第三参传入自定义握手头（Android OkHttp 透传）。 */
-type RnWebSocketCtor = new (
-  url: string,
-  protocols?: string | string[] | null,
-  options?: { headers?: Record<string, string> },
-) => WebSocket
-
-export type DirectWebSocketCreate = (
-  url: string,
-  options?: { headers?: Record<string, string> },
-) => WebSocketLike
-
 export interface DirectWebSocketOptions {
   primaryBase: string
   directApiBase: string
@@ -58,7 +45,7 @@ export interface DirectWebSocketOptions {
   cooldownMs?: number
   now?: () => number
   /** 依赖注入点（单测用）；不传走全局 WebSocket。 */
-  createSocket?: DirectWebSocketCreate
+  createSocket?: (url: string) => WebSocketLike
 }
 
 /**
@@ -71,14 +58,9 @@ export function createDirectWebSocketFactory(options: DirectWebSocketOptions) {
   const timeoutMs = options.timeoutMs ?? DIRECT_TRY_TIMEOUT_MS
   const cooldownMs = options.cooldownMs ?? DIRECT_RETRY_COOLDOWN_MS
   const now = options.now ?? Date.now
-  const createSocket: DirectWebSocketCreate =
+  const createSocket =
     options.createSocket ??
-    ((url, socketOptions) => {
-      const Ctor = WebSocket as unknown as RnWebSocketCtor
-      return (socketOptions
-        ? new Ctor(url, undefined, socketOptions)
-        : new Ctor(url)) as unknown as WebSocketLike
-    })
+    ((url: string): WebSocketLike => new WebSocket(url) as unknown as WebSocketLike)
   let cooldownUntil = 0
 
   return function createDirectFallbackSocket(url: string): WebSocketLike {
@@ -194,13 +176,7 @@ export function createDirectWebSocketFactory(options: DirectWebSocketOptions) {
     }
 
     try {
-      // 直连只换物理地址，握手 Host 保持原站主机名（WS 基址 api.aizhs.top），
-      // 这样后端租户解析看到的是正式保留域，不会把 fast 当租户 slug。
-      const directHost = hostHeaderForUrl(url)
-      const direct = createSocket(
-        directUrl,
-        directHost ? { headers: { Host: directHost } } : undefined,
-      )
+      const direct = createSocket(directUrl)
       current = direct
       bind(direct, 'direct')
       timer = setTimeout(() => {
