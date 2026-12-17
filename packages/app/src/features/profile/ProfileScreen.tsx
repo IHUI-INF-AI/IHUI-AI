@@ -30,7 +30,6 @@ import { ErrorToast } from '../../components/ErrorToast'
 import {
   badgeBox,
   cardSurface,
-  cardSurfaceRaised,
   Avatar,
   Button,
   Tappable,
@@ -411,7 +410,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     },
     /** 六项账户数据压成一行白卡:两行大灰块会占掉首屏,而这里只是状态摘要不是主内容 */
     statsGrid: {
-      ...cardSurfaceRaised(tk),
+      ...cardSurface(tk),
       flexDirection: 'row',
       alignItems: 'stretch',
       // 2026-12-15:6 项挤一行时每格约 56dp,英文档 "Following" 被硬拆成
