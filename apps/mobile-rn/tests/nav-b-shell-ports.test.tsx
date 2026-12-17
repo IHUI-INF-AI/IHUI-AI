@@ -49,7 +49,13 @@ vi.mock('@react-navigation/native', async () => {
   const { RN_UI_ROUTES } = await import('../src/constants/ui-routes.generated')
   const routeNames = RN_UI_ROUTES.map((entry) => entry.name)
   return {
-    createNavigationContainerRef: () => ({ isReady: () => false, getRootState: () => undefined, navigate: vi.fn(), dispatch: vi.fn(), addListener: vi.fn(() => () => {}) }),
+    createNavigationContainerRef: () => ({
+      isReady: () => false,
+      getRootState: () => undefined,
+      navigate: vi.fn(),
+      dispatch: vi.fn(),
+      addListener: vi.fn(() => () => {}),
+    }),
     useNavigation: () => ({
       navigate: nav.navigate,
       replace: nav.replace,
@@ -146,12 +152,12 @@ describe('nav-B 薄壳端口', () => {
     expect(nav.navigate).toHaveBeenCalledWith('ExamIntro', { id: 'exam-1' })
   })
 
-  it('ExamHistory 列表条目 → ExamDetail(id)', async () => {
+  it('ExamHistory 列表条目 → ExamResult(id)', async () => {
     renderScreen(createElement(ExamHistoryScreen))
     await act(async () => {})
     const props = shared.history.current as { onPressItem: (id: string) => void }
     await act(async () => props.onPressItem('rec-1'))
-    expect(nav.navigate).toHaveBeenCalledWith('ExamDetail', { id: 'rec-1' })
+    expect(nav.navigate).toHaveBeenCalledWith('ExamResult', { id: 'rec-1' })
   })
 
   it('Follow 屏内 tab 是本地状态:切 tab 不产生 navigate,返回走 goBack', async () => {

@@ -899,8 +899,7 @@ export type RootStackParamList = {
   RefundHistory: undefined
   PointRule: undefined
   PointHistory: undefined
-  VipLevel: { id: string }
-  // nav-B:跨端逻辑名 pages/vip/upgrade 在 RN 的落点,复用 VipLevel 壳(同一屏,参数契约一致)
+  // nav-B:跨端逻辑名 pages/vip/upgrade 在 RN 的唯一落点(旧 VipLevel 重复路由已并入)
   VipUpgrade: { id: string }
   VipBenefit: undefined
   VipCompare: undefined
@@ -957,9 +956,8 @@ export type RootStackParamList = {
   NoteList: undefined
   StudyPlan: undefined
   StudyProgress: undefined
+  // 考试记录详情(成绩页与 ExamHistory 列表条目统一落此),一个屏只保留一条路由
   ExamResult: { id: string }
-  // nav-B:考试记录详情(ExamHistory 列表条目落点),复用 ExamResult 壳,参数为记录 id
-  ExamDetail: { id: string }
   ExamHistory: undefined
   ExamQuestion: { examId: string }
   // 门 301 还账(2026-11-06):试卷介绍屏 RN 腿,入口由 ExamScreen「开始考试」进入
@@ -1727,7 +1725,6 @@ function RootNavigatorInner() {
             <RootStack.Screen name="RefundHistory" component={RefundHistoryScreen} />
             <RootStack.Screen name="PointRule" component={PointRuleScreen} />
             <RootStack.Screen name="PointHistory" component={PointHistoryScreen} />
-            <RootStack.Screen name="VipLevel" component={VipLevelScreen} />
             <RootStack.Screen name="VipUpgrade" component={VipLevelScreen} />
             <RootStack.Screen name="VipBenefit" component={VipBenefitScreen} />
             <RootStack.Screen name="VipCompare" component={VipCompareScreen} />
@@ -1784,7 +1781,6 @@ function RootNavigatorInner() {
             <RootStack.Screen name="StudyPlan" component={StudyPlanScreen} />
             <RootStack.Screen name="StudyProgress" component={StudyProgressScreen} />
             <RootStack.Screen name="ExamResult" component={ExamResultScreen} />
-            <RootStack.Screen name="ExamDetail" component={ExamResultScreen} />
             <RootStack.Screen name="ExamHistory" component={ExamHistoryScreen} />
             <RootStack.Screen name="ExamQuestion" component={ExamQuestionScreen} />
             <RootStack.Screen name="ExamIntro" component={ExamIntroScreen} />

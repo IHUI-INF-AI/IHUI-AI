@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: df27d480a10714ca94ceefc2cbd34d510d50274d
-// inputsSha256: efaeb9fdb3234c70bbc486d4c01d90f445d7bb8020a7a33e5d207a7175303f10
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 3b64e0fc44b3da63ad81614a13610f82b8a0ee81e1b5fb5ddcad87c1c1cac5df
+// sourceCommit: 2c3ffeb8d7fcb1981d58afa5fcf5b3eb7e2cfca5
+// inputsSha256: ffffb83199cf44d52f8a3e1de48d66d374dbad89f40f69919d189427085af1ea
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx a0978e569eda6ce7f36fb8ce2687d5e02f127f29c1c727955f6f52f09d9b4277
 // input: apps/mobile-rn/src/navigation/linking.ts f75bc07817cf148dd3a84633454ff94290c661ab9e25a13e8dfbc3a057ffe23b
 // skipped: unauthedBranchScreens=7(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-17T13:36:43.523Z
+// generatedAt: 2026-12-17T13:42:05.598Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 445 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 443 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -317,7 +317,6 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'RefundHistory', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'PointRule', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'PointHistory', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'VipLevel', tab: false, requiresParams: true, requiredParams: ['id'] },
   { name: 'VipUpgrade', tab: false, requiresParams: true, requiredParams: ['id'] },
   { name: 'VipBenefit', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'VipCompare', tab: false, requiresParams: false, requiredParams: [] },
@@ -362,7 +361,6 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'StudyPlan', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'StudyProgress', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ExamResult', tab: false, requiresParams: true, requiredParams: ['id'] },
-  { name: 'ExamDetail', tab: false, requiresParams: true, requiredParams: ['id'] },
   { name: 'ExamHistory', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ExamQuestion', tab: false, requiresParams: true, requiredParams: ['examId'] },
   { name: 'ExamIntro', tab: false, requiresParams: true, requiredParams: ['id'] },
