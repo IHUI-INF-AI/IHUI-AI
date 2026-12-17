@@ -15,7 +15,7 @@ import {
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { Button, Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -150,20 +150,15 @@ export function StockAnalysisScreen() {
             colorScheme={resolvedTheme}
             style={[styles.input, styles.questionInput]}
           />
-          <Tappable
-            accessibilityRole="button"
-            accessibilityState={{ disabled: !canSubmit }}
+          <Button
+            variant="default"
+            size="lg"
             disabled={!canSubmit}
             onPress={() => void submit()}
-            style={[
-              styles.submit,
-              { backgroundColor: canSubmit ? tk.brand.cta : tk.stroke.strong },
-            ]}
+            style={styles.submit}
           >
-            <Text style={[styles.submitText, { color: tk.brand.ctaForeground }]}>
-              {submitting ? t('stockScreen.analysing') : t('stockScreen.analyse')}
-            </Text>
-          </Tappable>
+            {submitting ? t('stockScreen.analysing') : t('stockScreen.analyse')}
+          </Button>
           {submitError ? (
             <Text style={[styles.formError, { color: tk.text.secondary }]}>{submitError}</Text>
           ) : null}
@@ -296,17 +291,7 @@ const styles = StyleSheet.create({
   desc: { fontSize: rnType.bodySm.size },
   input: { marginTop: rnSpacing.xs },
   questionInput: { minHeight: 96, textAlignVertical: 'top' },
-  submit: {
-    borderRadius: rnRadiusFor.control,
-    paddingVertical: rnSpacing.sm,
-    alignItems: 'center',
-    marginTop: rnSpacing.xs,
-  },
-  submitText: {
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
-    fontWeight: FONT_WEIGHTS.semibold,
-  },
+  submit: { marginTop: rnSpacing.xs },
   formError: { fontSize: rnType.caption.size },
   resultBlock: { gap: rnSpacing.xs, marginTop: rnSpacing.xs },
 })

@@ -8,14 +8,8 @@ import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { BrandHero, getTokens, LabeledField, PageShell } from '@ihui/rn-app'
-import {
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnType,
-  rnRadiusFor,
-  rnSpacingFor,
-} from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
+import { Button } from '@ihui/ui-native'
 
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -89,8 +83,9 @@ export function DramaScreen() {
           onChangeText={setScriptTitle}
           colorScheme={resolvedTheme}
         />
-        <Tappable
-          accessibilityRole="button"
+        <Button
+          variant="default"
+          size="lg"
           disabled={busy}
           onPress={() =>
             void run(
@@ -98,12 +93,9 @@ export function DramaScreen() {
               scriptTitle.trim() ? { title: scriptTitle.trim() } : {},
             )
           }
-          style={[styles.action, { backgroundColor: tk.brand.cta }]}
         >
-          <Text style={[styles.actionText, { color: tk.brand.ctaForeground }]}>
-            {t('dramaScreen.enhanceScript')}
-          </Text>
-        </Tappable>
+          {t('dramaScreen.enhanceScript')}
+        </Button>
         {/* 项目禁分割线(2026-12-14):原来这里是 1px 横线,改成留白分组 */}
         <View style={styles.hr} />
         <View style={styles.row}>
@@ -138,8 +130,9 @@ export function DramaScreen() {
           multiline
           colorScheme={resolvedTheme}
         />
-        <Tappable
-          accessibilityRole="button"
+        <Button
+          variant="default"
+          size="lg"
           disabled={busy}
           onPress={() =>
             void run(
@@ -147,12 +140,9 @@ export function DramaScreen() {
               { content, instruction: instruction || undefined },
             )
           }
-          style={[styles.action, { backgroundColor: tk.brand.cta }]}
         >
-          <Text style={[styles.actionText, { color: tk.brand.ctaForeground }]}>
-            {t('dramaScreen.enhanceLine')}
-          </Text>
-        </Tappable>
+          {t('dramaScreen.enhanceLine')}
+        </Button>
         {error ? <Text style={[styles.error, { color: tk.danger.deepText }]}>{error}</Text> : null}
         {result ? (
           <View style={styles.result}>
@@ -181,16 +171,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: rnSpacing.md },
   half: { flex: 1 },
   hr: { height: rnSpacing.md },
-  action: {
-    alignItems: 'center',
-    borderRadius: rnRadiusFor.control,
-    paddingVertical: rnSpacing.md,
-  },
-  actionText: {
-    fontSize: rnType.body.size,
-    lineHeight: rnType.body.lineHeight,
-    fontWeight: FONT_WEIGHTS.semibold,
-  },
   error: { fontSize: rnType.caption.size },
   result: { gap: rnSpacing.xs },
   resultText: { fontSize: rnType.caption.size },

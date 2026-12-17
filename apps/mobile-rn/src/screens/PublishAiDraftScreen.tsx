@@ -20,7 +20,7 @@ import {
   rnSpacing,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Loading, Tappable, Input } from '@ihui/ui-native'
+import { Button, Loading, Tappable, Input } from '@ihui/ui-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -265,18 +265,15 @@ export function PublishAiDraftScreen() {
           {error ? (
             <Text style={[styles.error, { color: tk.danger.deepText }]}>{error}</Text>
           ) : null}
-          <Tappable
+          <Button
+            variant="default"
+            size="lg"
             disabled={generating}
             onPress={() => void generate()}
-            style={[
-              styles.primary,
-              { backgroundColor: tk.brand.cta, opacity: generating ? 0.6 : 1 },
-            ]}
+            style={styles.primary}
           >
-            <Text style={{ color: tk.brand.ctaForeground }}>
-              {generating ? 'AI 正在出稿…' : '生成发布草稿'}
-            </Text>
-          </Tappable>
+            {generating ? 'AI 正在出稿…' : '生成发布草稿'}
+          </Button>
 
           {result?.title || result?.content ? (
             <View
@@ -364,12 +361,7 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing.sm,
   },
   error: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight },
-  primary: {
-    borderRadius: rnRadiusFor.card,
-    paddingVertical: rnSpacing.md,
-    alignItems: 'center',
-    marginTop: rnSpacing.md,
-  },
+  primary: { marginTop: rnSpacing.md },
   card: {
     borderRadius: rnRadiusFor.card,
     padding: rnSpacing['md-loose'],

@@ -23,7 +23,7 @@ import {
   rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Input, Tappable } from '@ihui/ui-native'
+import { Button, Input } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -214,20 +214,15 @@ export function PlaygroundScreen() {
           </View>
         </View>
 
-        <Tappable
+        <Button
+          variant="default"
+          size="lg"
           disabled={busy}
           onPress={() => void send()}
-          style={[
-            styles.primary,
-            {
-              borderWidth: STROKE_WIDTH.base,
-              backgroundColor: tk.stroke.selected,
-              borderColor: tk.stroke.selected,
-            },
-          ]}
+          style={styles.primary}
         >
-          <Text style={{ color: tk.brand.ctaForeground }}>{busy ? '请求中…' : '发送请求'}</Text>
-        </Tappable>
+          {busy ? '请求中…' : '发送请求'}
+        </Button>
 
         {error ? (
           <View
@@ -317,11 +312,6 @@ const styles = StyleSheet.create({
   flex1: { flex: 1, gap: rnSpacing['2xs'] },
   card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.xs, padding: rnSpacing.md },
   banner: { borderRadius: rnRadiusFor.popover, padding: rnSpacing.sm },
-  primary: {
-    alignItems: 'center',
-    borderRadius: rnRadiusFor.control,
-    marginTop: rnSpacing.xs,
-    paddingVertical: rnSpacing.sm,
-  },
+  primary: { marginTop: rnSpacing.xs },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
