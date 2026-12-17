@@ -4056,9 +4056,7 @@
     },
     "extraCharts": {
       "abilityRadar": "能力雷达图",
-      "weeklyTrend": "周度趋势对比",
-      "expected": "预期",
-      "actual": "实际"
+      "weeklyTrend": "周度趋势对比"
     },
     "feedbacks": {
       "actions": "操作",
@@ -12244,10 +12242,6 @@
     },
     "fallbackNotice": "已切换到备用模型 {backup}(原模型 {primary} 暂时不可用)",
     "fallbackAccountSwitch": "本次由备用账号 {backup} 作答(账号 {primary} 出现限流或额度不足，已自动换号)",
-    "resumeRecoveredTitle": "额度已恢复，继续刚才中断的任务吗？",
-    "resumeConfirm": "继续任务",
-    "resumeDismiss": "稍后再试",
-    "resumeFreeHint": "免费额度仍可使用",
     "fallbackNoticeQuota": "本次由 {backup} 作答({primary} 所属厂商账号额度已用尽，已自动改道同族可用模型)",
     "interruptedNotice": "此回答已中断，内容可能不完整",
     "interruptedNoticeUserCancelled": "你取消了此回答，内容可能不完整",
@@ -12659,21 +12653,7 @@
       "vipDiscount": "VIP{level} · {rate}% 计费",
       "promotionHint": "促销期额外 8 折",
       "quotaUsedPercent": "月配额已用 {percent}%",
-      "estimateHint": "用量为本地估算，以账单为准",
-      "expressLane": "极速通道",
-      "expressLaneDetail": "极速通道生效中，高峰期免排队",
-      "billingToken": "按 Token 计费",
-      "billingPerRequest": "按次计费",
-      "billingDetailToken": "按 Token 计费，用量为估算，以账单为准",
-      "billingDetailPerRequest": "按次计费 {price}/次，用量为估算，以账单为准",
-      "billingDetailPerRequestNoPrice": "按次计费，用量为估算，以账单为准",
-      "enterpriseTitle": "企业用量",
-      "freeHint": "免费额度仍可使用",
-      "enterprisePersonal": "个人",
-      "enterpriseTeam": "团队",
-      "enterpriseFree": "免费模型",
-      "enterpriseBillingGroup": "计费组",
-      "perRequestUnit": "次"
+      "estimateHint": "用量为本地估算，以账单为准"
     },
     "showReasoning": "显示推理过程",
     "skillLibrary": {
@@ -16693,6 +16673,11 @@
     "q9Question": "支持私有化部署吗？"
   },
   "favorites": {
+      "moreTitle": "其他类型的收藏",
+      "otherChat": "会话收藏",
+      "otherImage": "图片收藏",
+      "otherCard": "名片收藏",
+      "otherAiWorld": "AI 世界收藏",
     "empty": "暂无收藏内容",
     "loading": "加载中...",
     "remove": "取消收藏",
@@ -20443,7 +20428,7 @@
     "inviteFriends": "邀请好友",
     "moreAppearanceSettings": "更多外观设置",
     "workbench": "工作台",
-    "market": "AI应用",
+    "market": "智能体市场",
     "aiHome": "社区",
     "feed": "资讯",
     "mine": "我的",
@@ -20755,7 +20740,7 @@
     "customDragHint": "拖拽排序",
     "customNoResults": "没有找到匹配的功能",
     "hrGroup": "人事部",
-    "financeAi": "财务部",
+    "financeAi": "财务助手",
     "eduHubTitle": "教育",
     "contentHubTitle": "内容",
     "tradeHubTitle": "交易",
@@ -23018,8 +23003,7 @@
         "empty": "暂无 Combo 链，点击「新建 Combo」创建第一个",
         "judge": "Judge 模型(fusion 策略)",
         "name": "链名",
-        "strategy": "策略",
-        "requestFailed": "操作失败"
+        "strategy": "策略"
       },
       "compaction": {
         "compressed": "压缩后 Token",
@@ -23038,8 +23022,7 @@
         "rtkMapSize": "RTK 映射表大小",
         "run": "开始压缩",
         "showDecompressed": "显示解压结果",
-        "strategy": "压缩策略",
-        "requestFailed": "操作失败"
+        "strategy": "压缩策略"
       },
       "modelSync": {
         "all": "全部",

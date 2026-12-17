@@ -67,7 +67,7 @@ export function CombosTab() {
       qc.invalidateQueries({ queryKey: ['gateway-combos'] })
       setCreateOpen(false)
     },
-    onError: (e: unknown) => toast.error(e instanceof Error ? e.message : t('requestFailed')),
+    onError: (e: unknown) => toast.error(e instanceof Error ? e.message : 'Error'),
   })
 
   const deleteMut = useMutation({
@@ -77,7 +77,7 @@ export function CombosTab() {
       qc.invalidateQueries({ queryKey: ['gateway-combos'] })
       setDeleteTarget(null)
     },
-    onError: (e: unknown) => toast.error(e instanceof Error ? e.message : t('requestFailed')),
+    onError: (e: unknown) => toast.error(e instanceof Error ? e.message : 'Error'),
   })
 
   return (

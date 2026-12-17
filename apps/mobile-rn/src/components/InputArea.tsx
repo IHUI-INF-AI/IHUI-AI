@@ -103,7 +103,6 @@ import {
   INPUT_AREA_STACK_GAP_PX,
   INPUT_AREA_CONTROL_RIGHT_PX,
   INPUT_AREA_SECONDARY_FONT_PX,
-  INPUT_AREA_GLYPH_LG_PX,
   /**
    * ⤢ 展开钮的定位盒边长 —— spec 注(2026-10-27 O02 票④)明写"与 RN 端 expandBtn 同一枚档,
    * 两端必须同枚提交改指,漏一侧这枚档就成'仅一侧具名档'"。本文件 2026-11-23 之前写裸 28,
@@ -111,8 +110,8 @@ import {
    */
   INPUT_AREA_EXPAND_BTN_BOX_PX,
   // 语音/键盘切换钮的图标墨迹 20:与小程序端 `<LineIcon name="mic"/"keyboard">` 同一枚档
-  // (spec 注的三处同源之一就是本文件这三站,收编前这里写裸 20)
   INPUT_AREA_GLYPH_MD_PX,
+  // 缩略图占位图标 24:与同行文档缩略图同档
   INPUT_AREA_THUMB_GLYPH_PX,
   INPUT_AREA_CONTROL_GLYPH_PX,
   INPUT_AREA_INPUT_MIN_HEIGHT_PX,
@@ -122,8 +121,6 @@ import {
   INPUT_AREA_CLOSE_HIT_SLOP_PX,
   INPUT_AREA_IN_SHELL_BTN_PX,
   INPUT_AREA_THUMB_PX,
-  INPUT_AREA_LEGACY_SHADOW_OFFSET_PX,
-  INPUT_AREA_LEGACY_GLYPH_LINE_PX,
 } from '@ihui/shared/ui/input-area-spec'
 import { Button, KeyboardAware, AppImage, Loading, Tappable } from '@ihui/ui-native'
 import { AI_INPUT_GLOW_SHADOW } from '../theme/ai-input-glow'
@@ -262,17 +259,21 @@ export interface InputAreaProps {
   transparentBackground?: boolean
 }
 
-// 输入框自动撑高:默认 1 行(MIN=48),最高 6 行(MAX=148,行高取 rnType.body.lineHeight=20)。
+// 输入框自动撑高:默认档 1 行(MIN=48),最高 6 行(MAX=148,行高取 rnType.body.lineHeight=20)。
 // 唯一源仍在 @ihui/shared/ui/input-area-spec,本端不再自定 120 之类的旧档。
 const MIN_INPUT_HEIGHT = INPUT_AREA_INPUT_MIN_HEIGHT_PX
 const MAX_INPUT_HEIGHT = INPUT_AREA_INPUT_MAX_HEIGHT_PX
-// 两层静态高 = 文本行 48 + 间距 4 + 工具行 32 + 上下内衬 12 + 描边 2 = 98。
-// spec 的 INPUT_AREA_SHELL_HEIGHT_PX(62)仍是 TabBar 胶囊档,不随本卡变高。
+// AI 大输入卡默认高对齐 web textarea `height: 3lh`(2026-12-18 实测生产页面):
+// 外层 px-3 pt-2(12/8)→ 内层无底透明、1px field 描边、圆角 6、padding 8×12、3 行高;
+// 底部工具条 px-2 pt-1 pb-2(8/4/8)+ 32 高控件,整壳静态高 = 8 + 60 + 4 + 32 + 8 + 描边 2 = 114。
+const AI_INPUT_DEFAULT_LINES = 3
+const AI_INPUT_DEFAULT_HEIGHT = rnType.body.lineHeight * AI_INPUT_DEFAULT_LINES
 const SHELL_STATIC_HEIGHT =
-  MIN_INPUT_HEIGHT +
+  AI_INPUT_DEFAULT_HEIGHT +
+  rnSpacing.sm +
   rnGeometry.controlBox +
   rnSpacing.xs +
-  INPUT_AREA_SHELL_PADDING_V_PX * 2 +
+  rnSpacing.sm +
   INPUT_AREA_SHELL_BORDER_PX * 2
 /** 文档文件名滚动(对应原 scroll-container 跑马灯) */
 function FilenameMarquee({ text }: { text: string }) {
@@ -374,20 +375,23 @@ export function InputArea({
   }, [onKeyboardHeightChange])
   const isSendBlocked = disabled || loading
   const canSend = (value.trim().length > 0 || extraCanSend) && !isSendBlocked
+  const isAiCard = variant === 'ai-home' || showVoiceMic
+  // AI 大输入卡默认 3 行(对齐 web 3lh),其余变体仍按共享档 1 行(48)。
+  const defaultInputHeight = isAiCard ? AI_INPUT_DEFAULT_HEIGHT : MIN_INPUT_HEIGHT
 
-  // 文本自动撑高(默认 1 行,上限 6 行;全屏态由 flex 撑满剩余高度,不再走此值)
-  const [contentHeight, setContentHeight] = useState(MIN_INPUT_HEIGHT)
-  // 输入框聚焦态(2026-11-23):大输入框的描边画在外层 fieldShell 上,内层 TextField 不再自画一圈
-  // (否则纯打字时文字小容器里会多出一层矩形描边,与外层重复)。
+  // 文本自动撑高(默认 3 行/1 行,上限 6 行;全屏态由 flex 撑满剩余高度,不再走此值)
+  const [contentHeight, setContentHeight] = useState(defaultInputHeight)
+  // 输入框聚焦态(2026-12-18):对齐 web 生产实测 —— 外层 fieldShell 叠双层紫辉光,
+  // 内层 TextField 沿用共享聚焦墨档描边(不是透明),两层同时可见。
   const [textFocused, setTextFocused] = useState(false)
   // 全屏编辑态(右上角四箭头 Maximize):输入卡贴屏幕顶,文本区撑满,展示全部输入内容
   const [isExpanded, setIsExpanded] = useState(false)
   // Android 的 onContentSizeChange 在文本收缩时不再回调,清空后输入框会卡在多行
-  // 高度上(计数随之误显)。value 清空时主动复位到单行高度。
+  // 高度上(计数随之误显)。value 清空时主动复位到默认高度。
   useEffect(() => {
-    if (value.length === 0) setContentHeight(MIN_INPUT_HEIGHT)
-  }, [value])
-  const inputHeight = Math.min(Math.max(MIN_INPUT_HEIGHT, contentHeight), MAX_INPUT_HEIGHT)
+    if (value.length === 0) setContentHeight(defaultInputHeight)
+  }, [value, defaultInputHeight])
+  const inputHeight = Math.min(Math.max(defaultInputHeight, contentHeight), MAX_INPUT_HEIGHT)
 
   // showVoiceMic 大输入框:短按聚焦输入,长按 450ms 开始录音(2026-09-22 用户定稿:
   // 长按输入框直接语音,微信同款交互)。Pressable 恒挂载持有触摸序列,
@@ -472,7 +476,7 @@ export function InputArea({
     loading && onStop ? (
       <Button
         variant="destructive"
-        size="regular"
+        size="sm"
         style={styles.sendInShell}
         onPress={onStop}
         accessibilityRole="button"
@@ -483,7 +487,7 @@ export function InputArea({
     ) : (
       <Button
         variant="default"
-        size="regular"
+        size="sm"
         style={styles.sendInShell}
         onPress={handleSubmit}
         disabled={!canSend}
@@ -580,7 +584,7 @@ export function InputArea({
           >
             {/* 上行:文本区(默认 1 行,最高 6 行)+ 右上角四箭头展开钮。
                 与 web 一致:输入不设上限,字符计数在有内容时出现在工具条右侧。 */}
-            <View style={styles.textRow}>
+            <View style={[styles.textRow, voiceUiActive ? styles.textRowVoice : null]}>
               {voiceUiActive ? (
                 <View style={styles.voiceAreaInShell}>
                   {voiceTranscribing ? (
@@ -645,7 +649,6 @@ export function InputArea({
                           styles.inputBare,
                           { minHeight: inputHeight, maxHeight: MAX_INPUT_HEIGHT },
                         ]}
-                        focusedStyle={styles.inputFocusTransparent}
                         value={value}
                         onChangeText={onChangeText}
                         autoFocus={autoFocus}
@@ -694,7 +697,7 @@ export function InputArea({
               )}
             </View>
 
-            {/* 下行工具条:麦克风 / 模型 / 配置 / + / 语音笔记 / 字符计数 / 发送。
+            {/* 下行工具条(与 web 同序):左侧 + / 语音笔记，右侧 语音 / 模型 / 发送。
                 录音/转写态整行移出文档流且透明挂载（不占高度、不留底排空间），
                 仅保留麦克风按钮接住松手事件。 */}
             <View
@@ -703,13 +706,23 @@ export function InputArea({
               accessibilityElementsHidden={voiceUiActive}
               importantForAccessibility={voiceUiActive ? 'no-hide-descendants' : 'auto'}
             >
+              {/* 工具条与 web 同序:左侧「+」(及语音笔记),中间弹性留白,
+                  右侧「语音 / 模型 / 发送」;各钮统一 32 高、gap 4、无边框 ghost。 */}
+              {voiceUiActive || onPlusToggle === undefined ? null : (
+                <PlusButton active={plusActive} onPress={onPlusToggle} />
+              )}
+              {voiceUiActive || !voiceNoteNode ? null : voiceNoteNode}
+
+              {voiceUiActive ? null : <View style={styles.toolbarSpacer} />}
+
               {/* 麦克风：长按开始录音，松开结束。
                   短按 = 调用方声明的另一入口（总管页切实时语音对话）。
-                  传入 micLabel 时显示「图标 + 文字」可发现入口；不传仍为纯图标（其他屏兼容）。 */}
+                  传入 micLabel 时显示「图标 + 文字」可发现入口（ghost 无底，不对齐 web 的纯图标
+                  只因移动端无 hover 提示）；不传仍为纯图标（其他屏兼容）。 */}
               {micLabel !== undefined ? (
                 micHoldToTalk ? (
                   <Button
-                    variant="tertiary"
+                    variant="ghost"
                     size="sm"
                     onPressIn={() => {
                       if (disabled || voiceTranscribing) return
@@ -742,7 +755,7 @@ export function InputArea({
                   </Button>
                 ) : (
                   <Button
-                    variant={micActive ? 'default' : 'tertiary'}
+                    variant={micActive ? 'default' : 'ghost'}
                     size="sm"
                     onPress={onMicPress}
                     onLongPress={() => {
@@ -814,23 +827,6 @@ export function InputArea({
               )}
 
               {voiceUiActive ? null : modelButtonNode}
-              {/* 模型参数配置入口已收进模型选择弹层(2026-12-07):工具条只保留
-                  麦克风/模型/加号/语音笔记/发送五个槽位,三屏同序。
-                  卡片上仍可长按模型钮直达配置(onLongPress),不丢能力。 */}
-              {/* 「+」按钮(对齐 Uniapp functionHandle → 底部滑出菜单;视觉统一走共享 PlusButton,
-                  激活旋转 45° + 品牌高亮,面板由调用方渲染共享 AddPanel) */}
-              {voiceUiActive || onPlusToggle === undefined ? null : (
-                <View style={styles.plusInShellGap}>
-                  <PlusButton active={plusActive} onPress={onPlusToggle} />
-                </View>
-              )}
-              {/* D43 语音笔记入口(2026-10-23 RN 腿):复用 plusInShellGap 同档左距,
-                  不在端内新造几何档;面板与状态机全部住在 VoiceNote 组件内 */}
-              {voiceUiActive || !voiceNoteNode ? null : (
-                <View style={styles.plusInShellGap}>{voiceNoteNode}</View>
-              )}
-
-              {voiceUiActive ? null : <View style={styles.toolbarSpacer} />}
               {/* 字符计数已上移到文本行右上(见 textRow 分支):工具条这一行在
                   360 逻辑宽上放不下 7 个控件,留在这里会把发送键顶出屏幕 */}
               {/* 发送按钮(工具条右侧)。录音/转写中隐藏：按住说话松手即完成转写并发送，
@@ -952,7 +948,6 @@ export function InputArea({
                 colorScheme={currentRnTheme()}
                 ref={expandedInputRef}
                 style={styles.expandedInput}
-                focusedStyle={styles.inputFocusTransparent}
                 value={value}
                 onChangeText={onChangeText}
                 autoFocus
@@ -988,11 +983,9 @@ export function InputArea({
               </Button>
               {modelButtonNode}
               {onPlusToggle !== undefined ? (
-                <View style={styles.plusInShellGap}>
-                  <PlusButton active={plusActive} onPress={onPlusToggle} />
-                </View>
+                <PlusButton active={plusActive} onPress={onPlusToggle} />
               ) : null}
-              {voiceNoteNode ? <View style={styles.plusInShellGap}>{voiceNoteNode}</View> : null}
+              {voiceNoteNode ?? null}
               <View style={styles.toolbarSpacer} />
               {value.length > 0 ? (
                 <Text
@@ -1109,7 +1102,7 @@ const styles = StyleSheet.create({
   fieldShell: {
     flexDirection: 'column',
     alignItems: 'stretch',
-    // 静态高 98 = 文本行 48 + 间距 4 + 工具行 32 + 上下内衬 12 + 描边 2(按 spec 档现算)
+    // 静态高 114 = web 结构:上衬 8 + 3 行文本 60 + 工具条(4+32+8) + 上下描边 2
     minHeight: SHELL_STATIC_HEIGHT,
     // 2026-10-15 用户定档:原 control(4) 实拍「圆角生硬」→ 收 panel(xl=12),
     // 与 web 输入壳 rounded-xl(message-input.tsx 'ai-input-shell')同档
@@ -1119,18 +1112,19 @@ const styles = StyleSheet.create({
     // 聚焦只加双层紫辉光,不再换墨档/黑描边。1px 宽度恒占位,零布局跳动。
     borderColor: tokens.stroke.field,
     backgroundColor: tokens.surface.card,
-    paddingHorizontal: INPUT_AREA_STACK_GAP_PX,
-    paddingVertical: INPUT_AREA_SHELL_PADDING_V_PX,
+    // web 外壳 padding 为 0:内边距由文本区(px-3 pt-2)和工具条(px-2 pt-1 pb-2)各自承担
   },
   textRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     position: 'relative',
-    // 2026-12-05:文本行的最小高度兜底。外层 inputColumn 的 flex:1 在 column 父级里
-    // 会把高度解析成 0,导致整行塌陷、占位文案溢出压到下面工具条上(真机 720x1640 实测)。
-    // 这里按 MIN_INPUT_HEIGHT 同档兜住;多行时由 TextField 的 minHeight/maxHeight 区间
-    // 自然撑高,本行跟着长(不再写死单行高)。
-    minHeight: MIN_INPUT_HEIGHT,
+    // 对齐 web 文本区包裹层 `px-3 pt-2`(12 / 8)
+    paddingHorizontal: rnSpacing.md,
+    paddingTop: rnSpacing.sm,
+  },
+  // 录音/转写态单行紧凑排版:上 8 下沿用壳内衬 6,不预留工具条高度
+  textRowVoice: {
+    paddingBottom: INPUT_AREA_SHELL_PADDING_V_PX,
   },
   voiceTouchArea: {
     flex: 1,
@@ -1138,8 +1132,12 @@ const styles = StyleSheet.create({
   toolbarRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: INPUT_AREA_IN_SHELL_BTN_PX,
-    marginTop: rnSpacing.xs,
+    gap: rnSpacing.xs,
+    // 对齐 web `.ai-input-toolbar`:`px-2 pb-2 pt-1` + 32 高按钮 = 44 高
+    height: INPUT_AREA_IN_SHELL_BTN_PX + rnSpacing.xs + rnSpacing.sm,
+    paddingHorizontal: rnSpacing.sm,
+    paddingTop: rnSpacing.xs,
+    paddingBottom: rnSpacing.sm,
   },
   /** 录音/转写态：整条工具栏移出文档流、透明挂载；只留麦克风按钮接住松手事件，不再预留底排高度 */
   toolbarRowVoiceHidden: {
@@ -1159,19 +1157,16 @@ const styles = StyleSheet.create({
   },
   /** 实时语音对话模式激活态:只换浅底,不改宽高(状态不改几何,门 212 同源口径) */
   inputBare: {
-    // 4 = 壳内再让 4,合计左侧 12 与 web textarea pl-3 同档;右侧 40 给右上角展开钮让位
-    paddingLeft: rnSpacing.xs,
-    paddingRight: rnSpacing['4xl'],
-    // 单行 48 = 行高 20 + 上下各 14;多行按行高 20 逐行撑高,最多 6 行(148)
-    paddingTop: (MIN_INPUT_HEIGHT - rnType.body.lineHeight) / 2,
-    paddingBottom: (MIN_INPUT_HEIGHT - rnType.body.lineHeight) / 2,
+    // 对齐 web textarea:`border border-stroke-default rounded-md px-3 py-2 bg-transparent`,
+    // 描边与聚焦墨档色由共享 TextField 基座按主题提供;右侧 32 给放大钮让位(32 = 12+20+间距)
+    paddingLeft: INPUT_AREA_INPUT_PADDING_X_PX,
+    paddingRight: rnSpacing['3xl'],
+    paddingTop: rnSpacing.sm,
+    paddingBottom: rnSpacing.sm,
     fontSize: INPUT_AREA_INPUT_FONT_PX,
     lineHeight: rnType.body.lineHeight,
     color: tokens.text.primary,
-    // 2026-12-18:TextField 基座 2026-12-15 起会给默认描边补 stroke.field 色;
-    // AI 大输入卡只由外层 fieldShell 独担 1px 描边(= web .ai-input-shell 单层边框),
-    // 内层文字框必须显式透明,否则会出现「外框 + 内框」双层边框(聚焦态仍由 focusedStyle 透明)。
-    borderColor: 'transparent',
+    backgroundColor: 'transparent',
   },
   voiceAreaInShell: {
     flex: 1,
@@ -1240,15 +1235,11 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.muted,
     borderColor: tokens.stroke.strong,
   },
-  // 大输入框聚焦:描边只在 fieldShell 上画一次,聚焦态描边仍取 field 灰(与 web
-  // --color-stroke-field 同值),只叠双层紫辉光;inputFocusTransparent 让位 ——
-  // 内层 TextField 不再套第二层矩形。
+  // 大输入框聚焦:外层描边保持 field 灰只叠双层紫辉光,内层 TextField 按共享基座
+  // 显示 stroke.focus 聚焦墨档描边(2026-12-18 实测 web 为「外圈紫辉光 + 内圈墨黑聚焦框」)。
   fieldShellFocused: {
     borderColor: tokens.stroke.field,
     boxShadow: AI_INPUT_GLOW_SHADOW,
-  },
-  inputFocusTransparent: {
-    borderColor: 'transparent',
   },
   // 模型钮(工具条内:ghost 无边框无底色,与 web ModelSelector 触发钮同形)。
   // 2026-11-23 用户定档:对齐 web h-8 / rounded-md / px-2 / text-sm font-medium,未选中时
@@ -1267,7 +1258,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: rnSpacing.xs,
-    marginLeft: rnSpacing.xs,
     // 128 = 图标 16 + 约 5 个全角字 + 下拉 12 + 内距/间隔;自动路由只占「自动」两字,
     // 具体模型名超出时由 catChipText 省略。比旧的 200 短 72,给加号/语音笔记/发送留固定宽度。
     maxWidth: 128,
@@ -1285,16 +1275,12 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
     flexShrink: 1,
   },
-  // 框内「+」左距(与模型钮/配置钮/发送的 marginLeft 4 同档;共享 PlusButton 本体不留距,
-  // 由本层在单排内补齐,不动共享组件)
-  plusInShellGap: {
-    marginLeft: rnSpacing.xs,
-  },
-  // 右上角四箭头展开钮:盒 = INPUT_AREA_EXPAND_BTN_BOX_PX(与小程序 ⤢/⤡ 同一枚档)、图标 20;绝对定位,不占文本行高
+  // 右上角四箭头展开钮(Mobile 替代 web 顶部拖拽手柄):盒 20、图标 16;绝对定位在
+  // 内层文字框右上内侧,不占文本行高;10/16 与文本区 8/12 内衬同源节奏。
   expandBtn: {
     position: 'absolute',
-    top: rnSpacing.xs,
-    right: INPUT_AREA_CONTROL_RIGHT_PX,
+    top: rnSpacing.sm + rnSpacing.xs,
+    right: rnSpacing.md + rnSpacing.xs,
     width: INPUT_AREA_EXPAND_BTN_BOX_PX,
     height: INPUT_AREA_EXPAND_BTN_BOX_PX,
     alignItems: 'center',
@@ -1302,7 +1288,8 @@ const styles = StyleSheet.create({
   },
   sendInShell: {
     width: INPUT_AREA_IN_SHELL_BTN_PX,
-    marginLeft: rnSpacing.xs,
+    height: INPUT_AREA_IN_SHELL_BTN_PX,
+    paddingHorizontal: 0,
   },
 
   inputColumn: {
@@ -1341,8 +1328,8 @@ const styles = StyleSheet.create({
   // 从工具条搬上来是因为 7 个控件 + 计数在 360 逻辑宽上放不下,发送键会被挤出屏幕。
   counterInTextRow: {
     position: 'absolute',
-    right: INPUT_AREA_CONTROL_RIGHT_PX + INPUT_AREA_GLYPH_MD_PX + rnSpacing.xs,
-    top: rnSpacing.xs,
+    right: rnSpacing.md + rnSpacing.xs + INPUT_AREA_EXPAND_BTN_BOX_PX + rnSpacing.xs,
+    top: rnSpacing.sm + rnSpacing.xs,
     fontSize: rnType.badge.size,
     lineHeight: rnType.badge.lineHeight,
     color: tokens.text.medium,
@@ -1378,7 +1365,7 @@ const styles = StyleSheet.create({
     flex: 1,
     marginHorizontal: INPUT_AREA_STACK_GAP_PX,
     borderWidth: INPUT_AREA_SHELL_BORDER_PX,
-    borderColor: tokens.stroke.field,
+    borderColor: tokens.stroke.default,
     borderRadius: rnRadiusFor.panel,
     backgroundColor: tokens.surface.card,
     overflow: 'hidden',
@@ -1394,8 +1381,9 @@ const styles = StyleSheet.create({
   expandedToolbar: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: INPUT_AREA_STACK_GAP_PX,
-    paddingTop: rnSpacing.sm,
+    gap: rnSpacing.xs,
+    paddingHorizontal: rnSpacing.sm,
+    paddingTop: rnSpacing.xs,
   },
   // 发送按钮(默认变体,框外)
   sendButton: {

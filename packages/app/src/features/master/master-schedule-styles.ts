@@ -5,7 +5,7 @@
  * 「AI 总管 · 定时任务」共享屏样式（2026-12-16 立）。
  *
  * 颜色/间距/圆角一律取主题 token 与设计令牌，不写裸值；
- * 底色分层沿用 RN 四层契约：页底 PageShell 负责，卡片走 cardSurfaceRaised，
+ * 底色分层沿用 RN 四层契约：页底 PageShell 负责，卡片走 cardSurface（静息不描边），
  * 输入框走 surface.inputBg（L3）。
  */
 import { StyleSheet } from 'react-native'
@@ -19,7 +19,7 @@ import {
   rnSpacingFor,
   rnType,
 } from '@ihui/design-tokens'
-import { badgeBox, badgeTextStyle, cardSurfaceRaised } from '@ihui/ui-native'
+import { badgeBox, badgeTextStyle, cardSurface } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 
 export function createScheduleStyles(tk: AppThemeTokens) {
@@ -97,7 +97,7 @@ export function createScheduleStyles(tk: AppThemeTokens) {
       ...badgeTextStyle,
     },
     card: {
-      ...cardSurfaceRaised(tk),
+      ...cardSurface(tk),
       padding: rnSpacing['sm-loose'],
       gap: rnSpacing.xs,
     },
@@ -154,7 +154,6 @@ export function createScheduleStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.xs,
       padding: rnSpacing.sm,
       borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.surface.muted,
     },
     resultText: {
       fontSize: rnType.caption.size,
@@ -167,7 +166,7 @@ export function createScheduleStyles(tk: AppThemeTokens) {
       color: tk.success.deepText,
     },
     form: {
-      ...cardSurfaceRaised(tk),
+      ...cardSurface(tk),
       padding: rnSpacing['sm-loose'],
       gap: rnSpacing.sm,
     },

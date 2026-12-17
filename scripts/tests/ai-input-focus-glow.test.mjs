@@ -54,7 +54,11 @@ test('RN 大输入框:field 灰描边 + 双层紫辉光,不取墨档', () => {
     /tokens\.stroke\.focus/,
     '聚焦态不得回取墨档描边',
   )
-  assert.match(src, /focusedStyle={styles\.inputFocusTransparent}/)
+  assert.doesNotMatch(
+    src,
+    /focusedStyle=\{styles\.inputFocusTransparent\}/,
+    '2026-12-18 web 实测:聚焦时外层紫辉光与内层 outline 墨框并存,不得把内层聚焦描边压透明',
+  )
 
   // 展开态第二圈"黑色描边"不是自绘 border,而是 RN Web 浏览器给 textarea 的
   // 默认 focus outline;TextField 基座必须显式关掉,聚焦视觉只留自绘那一圈。
@@ -67,10 +71,10 @@ test('RN 大输入框:field 灰描边 + 双层紫辉光,不取墨档', () => {
 test('小程序 AI 输入框:field 灰描边 + 同一组紫辉光 token', () => {
   const css = read('apps/miniapp-taro/src/pkg-ai/ai/chat.css')
   const block = cssBlock(css, '.search-box-bor')
-  assert.match(block, /border:\s*(?:1px|2rpx) solid var\(--color-stroke-field\)/)
+  assert.match(block, /border:\s*(?:1px|2rpx) solid var\(--color-stroke-default\)/)
 
   const src = read('apps/miniapp-taro/src/components/InputArea.tsx')
-  assert.match(src, /borderColor: 'var\(--color-stroke-field\)'/)
+  assert.match(src, /borderColor: 'var\(--color-stroke-default\)'/)
   assert.match(src, /var\(--color-ai-input-glow-soft\)/)
   assert.match(src, /var\(--color-ai-input-glow-strong\)/)
 })
@@ -78,10 +82,10 @@ test('小程序 AI 输入框:field 灰描边 + 同一组紫辉光 token', () => 
 test('web AI 输入卡:field 灰描边 + 双层紫辉光 token,禁止旧 chart-5', () => {
   const css = read('apps/web/app/globals.css')
   const shell = cssBlock(css, '.ai-input-shell {')
-  assert.match(shell, /border-color:\s*var\(--color-stroke-field\)/)
+  assert.match(shell, /border-color:\s*var\(--color-stroke-default\)/)
 
   const idleFocus = cssBlock(css, '.ai-input-shell--idle:focus-within')
-  assert.match(idleFocus, /border-color:\s*var\(--color-stroke-field\)/)
+  assert.match(idleFocus, /border-color:\s*var\(--color-stroke-default\)/)
   assert.match(idleFocus, /0 0 8px 0 var\(--color-ai-input-glow-soft\)/)
   assert.match(idleFocus, /0 0 22px -2px var\(--color-ai-input-glow-strong\)/)
   assert.doesNotMatch(idleFocus, /--chart-5|8b5cf6|violet/)
@@ -93,7 +97,7 @@ test('web AI 输入卡:field 灰描边 + 双层紫辉光 token,禁止旧 chart-5
 const stripComments = (src) =>
   src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')
 
-test('RN AI 输入框全量对齐 web:取消上限 / 1~6 行 / 字符计数 / 四箭头全屏', () => {
+test('RN AI 输入框全量对齐 web:取消上限 / 默认 3 行最高 6 行 / 字符计数 / 四箭头全屏', () => {
   const src = read('apps/mobile-rn/src/components/InputArea.tsx')
   const code = stripComments(src)
   // 字符限制:不再有任何截断实现;旧 maxLength prop 仅为兼容而保留(@deprecated,内部忽略)
@@ -103,9 +107,9 @@ test('RN AI 输入框全量对齐 web:取消上限 / 1~6 行 / 字符计数 / �
   )
   assert.doesNotMatch(code, /DEFAULT_MAX_LENGTH|WARNING_RATIO|isOverWarning/)
   assert.match(src, /@deprecated 2026-11-23[\s\S]*?maxLength\?: number/)
-  // 1~6 行:上限 = shared spec 148;两层静态高 = 48 + 32 + 4 + 12 + 2
+  // 默认 3 行（web 3lh）、自动撑高上限 = shared spec 148；静态高 = 60 + 8 + 32 + 4 + 8 + 2
   assert.match(code, /MAX_INPUT_HEIGHT = INPUT_AREA_INPUT_MAX_HEIGHT_PX/)
-  assert.match(code, /SHELL_STATIC_HEIGHT[\s\S]*?INPUT_AREA_INPUT_MIN_HEIGHT_PX/)
+  assert.match(code, /SHELL_STATIC_HEIGHT[\s\S]*?AI_INPUT_DEFAULT_HEIGHT/)
   assert.match(code, /SHELL_STATIC_HEIGHT[\s\S]*?rnGeometry\.controlBox/)
   // 字符显示逻辑:有内容才渲染「N 字符」,不显示分母/上限
   assert.match(code, /t\('charCount', \{ count: value\.length \}\)/)

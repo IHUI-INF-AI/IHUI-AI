@@ -12346,6 +12346,63 @@ def _update_schedule_task_status(
         return False
 
 
+def _query_tokens(text: str) -> list[str]:
+    """把查询词切成匹配 token：英文按词（≥2 字符），中文按二字滑窗 + 单字。"""
+    tokens: list[str] = []
+    for word in re.findall(r"[A-Za-z0-9_]+", text.lower()):
+        if len(word) >= 2:
+            tokens.append(word)
+    for run in re.findall(r"[\u4e00-\u9fff]+", text):
+        if len(run) == 1:
+            tokens.append(run)
+        else:
+            tokens.extend(run[i : i + 2] for i in range(len(run) - 1))
+    seen: list[str] = []
+    for token in tokens:
+        if token not in seen:
+            seen.append(token)
+    return seen
+
+
+def _extract_relevant_chunks(content: str, query: str, max_chars: int) -> tuple[str, bool]:
+    """fetch_url 动态过滤（对标 Anthropic dynamic filtering）：按 query 相关度抽段。
+
+    只在正文超过 max_chars 且给了 query 时走这里：按段落打分（命中 token 数 /
+    长度惩罚），从高到低挑段落直到预算用完，再按原文顺序拼回。抽不出命中时返回
+    (原文, False)，由调用方回落前缀截断。返回 (文本, 是否真的过滤了)。
+    """
+    if not query.strip() or len(content) <= max_chars:
+        return content, False
+    tokens = _query_tokens(query)
+    if not tokens:
+        return content, False
+    paragraphs = re.split(r"\n\s*\n", content)
+    scored: list[tuple[int, float, str]] = []
+    for idx, para in enumerate(paragraphs):
+        para_l = para.lower()
+        hits = sum(1 for tok in tokens if tok in para_l)
+        if hits == 0:
+            continue
+        # 命中数为主，过长段落轻微降权（避免一整个长段霸占预算）
+        score = hits / (1.0 + len(para) / 4000.0)
+        scored.append((idx, score, para))
+    if not scored:
+        return content, False
+    scored.sort(key=lambda item: (-item[1], item[0]))
+    picked: list[int] = []
+    total = 0
+    for idx, _score, para in scored:
+        if total + len(para) + 2 > max_chars:
+            continue
+        picked.append(idx)
+        total += len(para) + 2
+    if not picked:
+        return scored[0][2][:max_chars], True
+    picked_set = set(picked)
+    text = "\n\n".join(p for i, p in enumerate(paragraphs) if i in picked_set)
+    return text[:max_chars], True
+
+
 async def _tool_fetch_url(arguments: dict[str, Any]) -> dict[str, Any]:
     """fetch_url: 抓取 URL 内容,返回 markdown/text/html/metadata(对齐 #Web + Codex in-app browser)。
 
@@ -12358,6 +12415,8 @@ async def _tool_fetch_url(arguments: dict[str, Any]) -> dict[str, Any]:
     url = arguments.get("url", "")
     mode = arguments.get("mode", "text")
     max_chars = int(arguments.get("max_chars", 8000))
+    filter_query = str(arguments.get("query") or "").strip()
+    filtered = False
 
     if not url or not isinstance(url, str):
         return {
@@ -12477,10 +12536,13 @@ async def _tool_fetch_url(arguments: dict[str, Any]) -> dict[str, Any]:
             content = content.strip()
 
         if len(content) > max_chars:
-            content = content[:max_chars]
+            if mode == "text" and filter_query:
+                content, filtered = _extract_relevant_chunks(content, filter_query, max_chars)
+            if len(content) > max_chars:
+                content = content[:max_chars]
             truncated = True
 
-        return {
+        payload: dict[str, Any] = {
             "tool": "fetch_url",
             "ok": True,
             "url": final_url,
@@ -12492,6 +12554,10 @@ async def _tool_fetch_url(arguments: dict[str, Any]) -> dict[str, Any]:
             "truncated": truncated,
             "message": f"抓取成功(mode={mode}, {len(content)} 字符)",
         }
+        if filtered:
+            payload["filtered"] = True
+            payload["filter_query"] = filter_query
+        return payload
     except Exception as e:
         return {
             "tool": "fetch_url", "ok": False, "url": url,
@@ -17769,6 +17835,13 @@ _TOOLS: list[MCPTool] = [
                     "type": "integer",
                     "description": "最大返回字符数(默认 8000,避免上下文爆炸)",
                     "default": 8000,
+                },
+                "query": {
+                    "type": "string",
+                    "description": (
+                        "可选：这一页你想找什么（关键词）。正文超过 max_chars 时按 query 相关度"
+                        "抽段返回（动态过滤），而不是只给开头一截；不传就照旧截前缀。"
+                    ),
                 },
             },
             "required": ["url"],

@@ -168,7 +168,7 @@ export default function ChannelFormDialog({
           </div>
           {isEdit ? (
             <div className="space-y-1.5">
-              <Label className="text-label">接口密钥</Label>
+              <Label className="text-label">API Key</Label>
               <div className="rounded-md border border-stroke-field bg-muted/40 px-3 py-2 font-mono text-label text-muted-foreground">
                 {item?.keyPrefix ?? '***'}
               </div>
@@ -176,7 +176,7 @@ export default function ChannelFormDialog({
           ) : (
             <div className="space-y-1.5">
               <Label htmlFor="ch-key" className="text-label">
-                接口密钥
+                API Key
               </Label>
               <PasswordInput
                 id="ch-key"

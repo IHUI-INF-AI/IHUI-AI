@@ -186,9 +186,10 @@ export default function WechatPage() {
         body: JSON.stringify({ mdPath: finalMdPath }),
       })
       if (!r2.success || !r2.data.ok) {
+        const errorDetail = r2.success ? (r2.data.error ?? '') : (r2.error ?? '')
         setResult({
           ok: false,
-          error: t('validateFailed', { error: r2.success ? r2.data.error : r2.error }),
+          error: t('validateFailed', { error: errorDetail }),
         })
         return
       }

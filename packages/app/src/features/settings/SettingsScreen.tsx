@@ -167,25 +167,17 @@ export function SettingsScreen({
       <ScrollView style={styles.bodyScroll} contentContainerStyle={styles.body}>
         {user && onEditProfile ? (
           <PressableCard
-            accessibilityRole="button"
             style={styles.userCard}
             onPress={onEditProfile}
             colorScheme={colorScheme}
           >
-            {user.avatar ? (
-              <AppImage
-                testID="settings-avatar-image"
-                source={{ uri: user.avatar }}
-                style={styles.avatar}
-                accessibilityLabel={user.nickname || t('profile.nickname')}
-              />
-            ) : (
-              <View testID="settings-avatar-fallback" style={styles.avatar}>
-                <Text style={styles.avatarText}>
-                  {user.nickname?.charAt(0).toUpperCase() || 'U'}
-                </Text>
-              </View>
-            )}
+            <Avatar
+              size={48}
+              name={user.nickname}
+              source={user.avatar ? { uri: user.avatar } : undefined}
+              imageTestID="settings-avatar-image"
+              fallbackTestID="settings-avatar-fallback"
+            />
             <View style={styles.userMeta}>
               <Text style={styles.nickname}>{user.nickname || t('profile.nickname')}</Text>
               <Text style={styles.subText}>{t('profile.editProfile')}</Text>

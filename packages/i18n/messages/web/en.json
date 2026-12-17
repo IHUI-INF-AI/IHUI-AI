@@ -3755,9 +3755,7 @@
     },
     "extraCharts": {
       "abilityRadar": "Ability Radar",
-      "weeklyTrend": "Weekly Trend Compare",
-      "expected": "Expected",
-      "actual": "Actual"
+      "weeklyTrend": "Weekly Trend Compare"
     },
     "feedbacks": {
       "actions": "Actions",
@@ -12245,10 +12243,6 @@
     },
     "fallbackNotice": "Switched to backup model {backup} (primary model {primary} temporarily unavailable)",
     "fallbackAccountSwitch": "Answered by backup account {backup} ({primary} hit a rate limit or ran out of quota, switched automatically)",
-    "resumeRecoveredTitle": "Quota is available again. Resume the interrupted task?",
-    "resumeConfirm": "Resume task",
-    "resumeDismiss": "Later",
-    "resumeFreeHint": "Free quota is still available",
     "fallbackNoticeQuota": "This answer was written by {backup}. The provider account behind {primary} ran out of quota, so the platform routed to an equivalent model in the same family.",
     "feedbackRecorded": "Feedback recorded",
     "foldPolicy": {
@@ -12658,21 +12652,7 @@
       "vipDiscount": "VIP{level} · billed at {rate}%",
       "promotionHint": "Extra 20% off during promotion",
       "quotaUsedPercent": "Monthly quota {percent}% used",
-      "estimateHint": "Usage is estimated locally; the bill is authoritative",
-      "expressLane": "Express lane",
-      "expressLaneDetail": "Express lane active, no queue in busy hours",
-      "billingToken": "Per token",
-      "billingPerRequest": "Per request",
-      "billingDetailToken": "Billed per token, usage estimated, bill is authoritative",
-      "billingDetailPerRequest": "Billed per request {price}/request, usage estimated, bill is authoritative",
-      "billingDetailPerRequestNoPrice": "Billed per request, usage estimated, bill is authoritative",
-      "enterpriseTitle": "Enterprise usage",
-      "freeHint": "Free quota remains available",
-      "enterprisePersonal": "Personal",
-      "enterpriseTeam": "Team",
-      "enterpriseFree": "Free models",
-      "enterpriseBillingGroup": "Billing group",
-      "perRequestUnit": "request"
+      "estimateHint": "Usage is estimated locally; the bill is authoritative"
     },
     "showReasoning": "Show Reasoning",
     "skillLibrary": {
@@ -16693,6 +16673,11 @@
     "q9Question": "Is self-hosting supported?"
   },
   "favorites": {
+      "moreTitle": "Other favorites",
+      "otherChat": "Chat favorites",
+      "otherImage": "Image favorites",
+      "otherCard": "Business card favorites",
+      "otherAiWorld": "AI World favorites",
     "empty": "No favorites yet",
     "loading": "Loading...",
     "remove": "Remove",
@@ -20444,7 +20429,7 @@
     "inviteFriends": "Invite friends",
     "moreAppearanceSettings": "More appearance settings",
     "workbench": "Workbench",
-    "market": "AI Apps",
+    "market": "Agent Market",
     "marketShort": "Market",
     "aiHome": "Community",
     "feed": "News",
@@ -20748,7 +20733,7 @@
     "smsReceive": "SMS Verification",
     "sms": "SMS Templates",
     "hrGroup": "HR",
-    "financeAi": "Finance",
+    "financeAi": "Finance Assistant",
     "eduHubTitle": "Education",
     "contentHubTitle": "Content",
     "tradeHubTitle": "Trading",
@@ -23030,8 +23015,7 @@
         "empty": "No combo chains yet. Click \"New Combo\" to create one",
         "judge": "Judge Model (fusion strategy)",
         "name": "Chain Name",
-        "strategy": "Strategy",
-        "requestFailed": "Operation failed"
+        "strategy": "Strategy"
       },
       "compaction": {
         "compressed": "Compacted Tokens",
@@ -23050,8 +23034,7 @@
         "rtkMapSize": "RTK Map Size",
         "run": "Run Compaction",
         "showDecompressed": "Show Decompressed",
-        "strategy": "Compaction Strategy",
-        "requestFailed": "Operation failed"
+        "strategy": "Compaction Strategy"
       },
       "modelSync": {
         "all": "All",

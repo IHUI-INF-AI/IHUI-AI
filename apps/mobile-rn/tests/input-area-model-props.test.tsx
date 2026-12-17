@@ -169,12 +169,12 @@ describe('InputArea 模型按钮族', () => {
     expect(onOpenModelSelect).toHaveBeenCalledTimes(1)
   })
 
-  it('顺序契约:模型钮排在「+」(PlusButton)之前,两者同在大输入框 chrome 行内', () => {
+  it('顺序契约:对齐 web 工具条「+ 在左、模型钮/语音/发送在右」', () => {
     const { container } = renderArea({ onPlusToggle: () => {}, onOpenModelSelect: () => {} })
     const chip = mustButtonOf(within(container).getByText(TEXT.auto).closest('button'))
     const plus = mustButton(container, '展开面板')
-    // plus 跟随 chip ⇒ chip 排在「+」之前
-    expect(chip.compareDocumentPosition(plus) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // plus 跟随 chip 的文档位置在前 ⇒「+」排在模型钮之前，与 web .ai-input-toolbar 同序
+    expect(chip.compareDocumentPosition(plus) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
   })
 
   it('样式契约:圆角取 control 档、ghost 无边框无底色、图标是矢量 SVG', () => {

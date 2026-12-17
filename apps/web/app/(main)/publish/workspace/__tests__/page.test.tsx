@@ -25,22 +25,9 @@ vi.mock('next/link', () => ({
   ),
 }))
 
-vi.mock('lucide-react', () => {
-  const Icon = () => <span data-testid="icon" />
-  return {
-    Loader2: Icon,
-    QrCode: Icon,
-    RefreshCw: Icon,
-    ShieldCheck: Icon,
-    ShieldAlert: Icon,
-    FileText: Icon,
-    Copy: Icon,
-    ExternalLink: Icon,
-    BookMarked: Icon,
-    Download: Icon,
-    LogOut: Icon,
-    Inbox: Icon,
-  }
+vi.mock('lucide-react', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>()
+  return { ...actual }
 })
 
 vi.mock('@/lib/api', () => ({
@@ -62,6 +49,7 @@ vi.mock('@/hooks/use-toast', () => ({
 }))
 
 vi.mock('@/components/common', () => ({
+  PageShell: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
   BackButton: () => <div data-testid="back" />,
   Empty: ({
     title,
@@ -80,7 +68,7 @@ vi.mock('@/components/common', () => ({
   ),
 }))
 
-vi.mock('@/components/common/ConfirmDialog', () => ({
+vi.mock('@/components/feedback/ConfirmDialog', () => ({
   ConfirmDialog: ({ open, onConfirm }: { open: boolean; onConfirm: () => void }) =>
     open ? (
       <button type="button" onClick={onConfirm}>

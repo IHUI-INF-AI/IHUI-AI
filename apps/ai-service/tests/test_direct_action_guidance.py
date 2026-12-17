@@ -26,4 +26,15 @@ def test_guidance_inserts_system_when_missing() -> None:
     assert messages[0]["role"] == "system"
     assert "直接执行原则" in messages[0]["content"]
     assert messages[1]["role"] == "user"
+
+
+def test_guidance_stops_after_done_and_skips_login_status_precheck() -> None:
+    """BFCL 200 题失败对拍（2026-12-17 现读）：失败轮里多余调用 top 是
+    displayCarStatus(13) / releaseBrakePedal(13) / *_get_login_status(11) 等
+    状态查询类（读/查看类合计 33/101），21 条失败轮同工具重复。补两条纪律钉住。"""
+    content = AgentLoopV2._DIRECT_ACTION_GUIDANCE
+    assert "动作全部成功之后立刻收尾" in content
+    assert "状态查看/查询类工具" in content
+    assert "*_get_login_status" in content
+    assert "同一步动作只做一次" in content
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -17,7 +17,7 @@ import {
   rnSpacingFor,
   rnType,
 } from '@ihui/design-tokens'
-import { badgeBox, badgeTextStyle, cardSurfaceRaised } from '@ihui/ui-native'
+import { badgeBox, badgeTextStyle, cardSurface } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 
 export function createMasterOpsStyles(tk: AppThemeTokens) {
@@ -30,7 +30,7 @@ export function createMasterOpsStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     section: {
-      ...cardSurfaceRaised(tk),
+      ...cardSurface(tk),
       padding: rnSpacing['sm-loose'],
       gap: rnSpacing.sm,
     },
@@ -69,7 +69,7 @@ export function createMasterOpsStyles(tk: AppThemeTokens) {
     tileRow: { flexDirection: 'row', gap: rnSpacing.xs },
     tile: {
       flex: 1,
-      ...cardSurfaceRaised(tk),
+      ...cardSurface(tk),
       padding: rnSpacing.sm,
       gap: rnSpacing['2xs'],
     },
@@ -143,7 +143,6 @@ export function createMasterOpsStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
     },
     mutedBox: {
-      backgroundColor: tk.surface.muted,
       borderRadius: rnRadiusFor.control,
       padding: rnSpacing.sm,
       gap: rnSpacing['2xs'],

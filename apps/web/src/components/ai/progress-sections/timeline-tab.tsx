@@ -391,7 +391,7 @@ export const TimelineTab = React.memo(function TimelineTab({
               </Tooltip>
             )}
             {statusCounts.failed > 0 && (
-              <Tooltip content={safeT(t, 'timelineCountFailed', '失败')}>
+              <Tooltip content={safeT(t, 'timelineCountFailed', 'Failed')}>
                 <span
                   className="inline-flex items-center gap-0.5 text-destructive"
                   data-testid="timeline-count-failed"

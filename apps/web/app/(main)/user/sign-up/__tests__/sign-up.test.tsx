@@ -137,11 +137,11 @@ describe('我的报名 × SignUpScreen 装配', () => {
     expect(first.dateText).toContain('2026')
   })
 
-  it('未知状态落 draft,状态文案回退原文', () => {
+  it('未知状态落 unknown,状态文案回退原文', () => {
     render(React.createElement(UserSignUpPage))
     const row = lastProps().rows[1]
     if (!row) throw new Error('missing second row')
-    expect(row.status).toBe('draft')
+    expect(row.status).toBe('unknown')
     expect(row.statusText).toBe('weird-status')
   })
 

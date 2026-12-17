@@ -86,11 +86,11 @@ export function RecConfigDialog({
                 }
                 className={selectClass}
               >
-                <option value="agent">智能体</option>
-                <option value="article">文章</option>
-                <option value="course">课程</option>
-                <option value="activity">活动</option>
-                <option value="live">直播</option>
+                <option value="agent">Agent</option>
+                <option value="article">Article</option>
+                <option value="course">Course</option>
+                <option value="activity">Activity</option>
+                <option value="live">Live</option>
               </NativeSelect>
             </div>
             <div className="space-y-2">

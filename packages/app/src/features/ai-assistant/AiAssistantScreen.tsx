@@ -103,7 +103,7 @@ export function AiAssistantScreen({
             colorScheme={colorScheme}
           >
             <View style={styles.cardHead}>
-              <Avatar size={'md'} name={item.name} style={{ marginRight: rnSpacing['sm-loose'] }} />
+              <Avatar size={44} name={item.name} style={{ marginRight: rnSpacing['sm-loose'] }} />
               <View style={styles.cardMain}>
                 <Text style={styles.name} numberOfLines={1}>
                   {item.name}
@@ -146,7 +146,19 @@ export function AiAssistantScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
+    backBtn: { paddingHorizontal: rnSpacing['sm-loose'], paddingTop: rnSpacing.md },
     searchRow: { marginTop: rnSpacing.sm },
+    catScroll: { marginTop: rnSpacing.md },
+    errorBar: {
+      paddingHorizontal: rnSpacing['sm-loose'],
+      paddingVertical: rnSpacing.sm,
+      backgroundColor: tk.danger.light,
+    },
+    errorText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
+    },
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,

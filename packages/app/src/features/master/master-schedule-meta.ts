@@ -9,7 +9,7 @@
  * 提交载荷都在这里算完 —— 屏与宿主都不再写第二套判据。
  */
 // 7×24 常驻节奏（后端 everyMinutes 最小值）：与 Web / shared 同一份常驻口径，2026-12-17 立。
-import { ALWAYS_ON_INTERVAL_MINUTES } from '@ihui/shared/master'
+import { ALWAYS_ON_INTERVAL_MINUTES, firstTriggerConfigValue } from '@ihui/shared/master'
 
 export type MasterScheduleKind = 'remind' | 'dispatch'
 
@@ -185,20 +185,13 @@ export function parseLocalDateTime(value: string): Date | null {
 /** 把一条现有任务还原成表单初值（改一条时要看得见原来是什么）。 */
 export function scheduleDraftOf(item: MasterScheduleItem): MasterScheduleDraft {
   const config = item.triggerConfig ?? {}
-  const firstOf = (...keys: string[]) => {
-    for (const key of keys) {
-      const value = config[key]
-      if (value !== undefined && value !== null && String(value).trim() !== '') return String(value)
-    }
-    return ''
-  }
   const triggerType = String(item.triggerType ?? '')
   let kind: MasterScheduleTriggerKind = 'daily'
   let dailyAt = '09:00'
   let minutes = '60'
   let at = ''
   if (triggerType === 'interval') {
-    const currentMinutes = Number(firstOf('minutes', 'everyMinutes', 'interval', 'seconds') || 60)
+    const currentMinutes = Number(firstTriggerConfigValue(config, 'minutes', 'everyMinutes', 'interval', 'seconds') || 60)
     if (currentMinutes === ALWAYS_ON_INTERVAL_MINUTES) {
       kind = 'always'
       minutes = String(ALWAYS_ON_INTERVAL_MINUTES)
@@ -208,11 +201,11 @@ export function scheduleDraftOf(item: MasterScheduleItem): MasterScheduleDraft {
     }
   } else if (triggerType === 'date') {
     kind = 'once'
-    const iso = firstOf('at', 'runAt', 'run_at', 'when', 'iso', 'scheduledAt', 'run_date')
+    const iso = firstTriggerConfigValue(config, 'at', 'runAt', 'run_at', 'when', 'iso', 'scheduledAt', 'run_date')
     at = iso ? toLocalInput(iso) : ''
   } else {
-    const hour = Number(firstOf('hour') || 9)
-    const minute = Number(firstOf('minute') || 0)
+    const hour = Number(firstTriggerConfigValue(config, 'hour') || 9)
+    const minute = Number(firstTriggerConfigValue(config, 'minute') || 0)
     if (Number.isFinite(hour) && Number.isFinite(minute)) {
       dailyAt = `${pad2(hour)}:${pad2(minute)}`
     }

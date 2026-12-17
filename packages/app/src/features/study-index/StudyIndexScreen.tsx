@@ -687,7 +687,6 @@ function createStyles(tk: AppThemeTokens) {
     } as TextStyle,
     // Tip 提示横幅
     tipOuter: {
-      backgroundColor: tk.surface.muted,
       padding: rnSpacing.xs,
       borderRadius: rnRadiusFor.panel,
       marginBottom: rnSpacing['sm-loose'],
@@ -695,7 +694,6 @@ function createStyles(tk: AppThemeTokens) {
     tipInner: {
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: tk.surface.muted,
       borderRadius: rnRadiusFor.panel,
       paddingVertical: rnSpacing.xs,
       paddingHorizontal: rnSpacing['xs-loose'],

@@ -46,7 +46,6 @@ const styles = StyleSheet.create({
     marginTop: rnSpacing['2xs'],
     padding: rnSpacing.xs,
     borderRadius: rnRadiusFor.popover,
-    backgroundColor: tokens.surface.muted,
     gap: rnSpacing['2xs'],
   },
   toolDiffLabelRow: {
@@ -99,7 +98,6 @@ const styles = StyleSheet.create({
     marginTop: rnSpacing['2xs'],
     padding: rnSpacing.xs,
     borderRadius: rnRadiusFor.popover,
-    backgroundColor: tokens.surface.muted,
     gap: rnSpacing['2xs'],
   },
   terminalLabel: {

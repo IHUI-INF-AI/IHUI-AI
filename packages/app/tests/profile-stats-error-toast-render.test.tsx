@@ -3,15 +3,10 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 「统计失败常驻提示条」的真实渲染锁。
+ * 「统计加载失败统一走顶部滑下错误弹窗」的真实渲染锁(2026-12-18 李总定档)。
  *
- * 与 `src/features/profile/__tests__/stats-error-bar.test.ts`(纯函数判据)分工不同:
- * 那一份钉"什么条件下该显示",这一份钉"显示了以后用户真能点到、点了真能恢复,
- * 并且同一句话不会被 4 秒即消的 toast 再说一遍"。
- *
- * 立因(2026-12-15):登录态过期后「我的」页六格统计只剩一排 `--`,而恢复入口此前只有
- * 一条 4 秒后消失的 toast —— 用户既看不见原因,也没有可点的动作。真机像素证据需要
- * 稳定设备窗口,这一层用 jsdom 真实渲染把交互行为先钉死(不冒充真机验收)。
+ * 页内不再插红色 errorBar:错误文案只走全项目唯一出口 ErrorToast(宿主顶部滑下);
+ * 恢复入口 = 从没拿到过统计且宿主接了 onRetryStats 时,整块六格统计格可轻点重试。
  */
 import { createElement, type ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -25,7 +20,7 @@ vi.mock('lucide-react-native', async () => {
   return lucideMock()
 })
 
-// ErrorToast 用替身记录"有没有被要求弹",因为这正是去重判据的观察点。
+// ErrorToast 用替身记录"有没有走顶部滑下弹窗",这是统一出口的观察点。
 vi.mock('../src/components/ErrorToast', () => ({
   ErrorToast: ({ message }: { message?: string | null }) => {
     if (typeof message === 'string' && message.trim()) toastMessages.push(message)
@@ -46,8 +41,7 @@ vi.mock('../src/components/MoreLink', () => ({
 
 vi.mock('react-native', async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>
-  // 透传 accessibilityRole ⇒ data-a11y,让 "errorBar 是 alert 角色" 这一格可以断言,
-  // 而不是只断言"屏上有这段文字"。
+  // 透传 accessibilityRole ⇒ data-a11y,让 "页内不出现 alert 角色" 这一格可以断言。
   const el =
     (tag: string) =>
     ({
@@ -85,7 +79,7 @@ vi.mock('react-native', async (importOriginal) => {
     ActivityIndicator: () => createElement('i', { 'data-test': 'spinner' }),
     RefreshControl: () => null,
     // Tappable(ui-native)的可点容器承载是 Pressable:桩成 button 并透传 onPress/无障碍名,
-    // 否则"点重试"这条断言是在点一个不存在的东西。
+    // 否则"点统计格重试"这条断言是在点一个不存在的东西。
     Pressable: ({
       children,
       disabled,
@@ -142,10 +136,10 @@ afterEach(() => {
   toastMessages.length = 0
 })
 
-describe('ProfileScreen 统计失败常驻提示条(真实渲染 + 真实点击)', () => {
-  it('过期态:渲染 alert 角色提示条,点重试真回调,且不再重复弹 toast', () => {
+describe('ProfileScreen 统计失败统一走顶部滑下错误弹窗(真实渲染 + 真实点击)', () => {
+  it('过期态:错误只走 ErrorToast,页内不再出现 alert 红条;轻点统计格真回调重试', () => {
     const onRetryStats = vi.fn()
-    const { container, getByText } = render(
+    const { container, queryByText } = render(
       createElement(ProfileScreen, {
         ...baseProps,
         stats: null,
@@ -154,36 +148,37 @@ describe('ProfileScreen 统计失败常驻提示条(真实渲染 + 真实点击)
       }),
     )
 
-    // 1) 阻断条以 alert 角色出现,并带出错误原因
-    const bar = container.querySelector('[data-a11y="alert"]')
-    expect(bar).toBeTruthy()
-    expect(getByText('登录已过期，请重新登录')).toBeTruthy()
-
-    // 2) 同一句话不再走 4 秒即消的 toast(去重:一个入口只说一遍)
-    expect(toastMessages).toEqual([])
-
-    // 3) 用户点"点击重试"能真正触发宿主的恢复动作
-    const retry = getByText('profile.clickRetry').closest('button') as HTMLButtonElement
+    // 1) 错误文案走统一 ErrorToast 顶部滑下出口,且不在页内正文里渲染一遍
+    expect(toastMessages).toEqual(['登录已过期，请重新登录'])
+    expect(queryByText('登录已过期，请重新登录')).toBeNull()
+    // 2) 页内没有内嵌 alert 错误条
+    expect(container.querySelector('[data-a11y="alert"]')).toBeNull()
+    // 3) 统计格变成可点重试,点下去真触发宿主的恢复动作
+    const retry = container.querySelector('button[aria-label="profile.clickRetry"]')
     expect(retry).toBeTruthy()
-    fireEvent.click(retry)
+    fireEvent.click(retry as HTMLButtonElement)
     expect(onRetryStats).toHaveBeenCalledTimes(1)
   })
 
   it('自定义重试文案:宿主给了 retryLabel 就用它(过期时说"重新登录"而不是"点击重试")', () => {
-    const { getByText, queryByText } = render(
+    const onRetryStats = vi.fn()
+    const { container } = render(
       createElement(ProfileScreen, {
         ...baseProps,
         stats: null,
         error: '登录已过期',
-        onRetryStats: vi.fn(),
+        onRetryStats,
         retryLabel: '重新登录',
       }),
     )
-    expect(getByText('重新登录')).toBeTruthy()
-    expect(queryByText('profile.clickRetry')).toBeNull()
+    expect(container.querySelector('button[aria-label="profile.clickRetry"]')).toBeNull()
+    const retry = container.querySelector('button[aria-label="重新登录"]')
+    expect(retry).toBeTruthy()
+    fireEvent.click(retry as HTMLButtonElement)
+    expect(onRetryStats).toHaveBeenCalledTimes(1)
   })
 
-  it('web 形态(不传 onRetryStats):不出阻断条,维持原 toast 行为 —— 既有行为零影响', () => {
+  it('web 形态(不传 onRetryStats):错误照走 ErrorToast,统计格不可点 —— 既有行为零影响', () => {
     const { container } = render(
       createElement(ProfileScreen, {
         ...baseProps,
@@ -191,11 +186,12 @@ describe('ProfileScreen 统计失败常驻提示条(真实渲染 + 真实点击)
         error: '加载失败',
       }),
     )
-    expect(container.querySelector('[data-a11y="alert"]')).toBeNull()
     expect(toastMessages).toEqual(['加载失败'])
+    expect(container.querySelector('[data-a11y="alert"]')).toBeNull()
+    expect(container.querySelector('button[aria-label="profile.clickRetry"]')).toBeNull()
   })
 
-  it('有旧值只是刷新失败:保留六格数据,不换成阻断条', () => {
+  it('有旧值只是刷新失败:保留六格数据,不换成错误条,统计格也不可点重试', () => {
     const { container, getByText } = render(
       createElement(ProfileScreen, {
         ...baseProps,
@@ -206,6 +202,7 @@ describe('ProfileScreen 统计失败常驻提示条(真实渲染 + 真实点击)
     )
     expect(container.querySelector('[data-a11y="alert"]')).toBeNull()
     expect(getByText('wallet.points')).toBeTruthy()
+    expect(container.querySelector('button[aria-label="profile.clickRetry"]')).toBeNull()
     expect(toastMessages).toEqual(['刷新失败'])
   })
 })

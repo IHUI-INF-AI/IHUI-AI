@@ -165,7 +165,6 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     noticeBox: {
       borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.surface.muted,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
       marginBottom: rnSpacing.sm,
@@ -223,8 +222,6 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
       borderRadius: rnRadiusFor.panel,
       padding: rnSpacing['md-loose'],
       backgroundColor: tk.surface.card,

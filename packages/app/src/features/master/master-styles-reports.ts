@@ -24,7 +24,6 @@ export function createMasterReportStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['xs-loose'],
       borderRadius: rnRadiusFor.popover,
-      backgroundColor: tk.surface.muted,
     },
     reportSummaryStrong: {
       fontSize: rnType.caption.size,
@@ -73,7 +72,6 @@ export function createMasterReportStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['xs-loose'],
       borderRadius: rnRadiusFor.popover,
-      backgroundColor: tk.surface.muted,
     },
     reportSuggestingText: {
       fontSize: rnType.caption.size,
@@ -86,8 +84,6 @@ export function createMasterReportStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
       gap: rnSpacing.xs,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
       borderRadius: rnRadiusFor.popover,
       backgroundColor: tk.surface.card,
     },
@@ -127,8 +123,6 @@ export function createMasterReportStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     reportGroup: {
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
       borderRadius: rnRadiusFor.popover,
       backgroundColor: tk.surface.card,
     },

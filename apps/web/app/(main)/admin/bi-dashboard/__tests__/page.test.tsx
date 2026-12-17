@@ -11,11 +11,15 @@
  */
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import type { ReactNode } from 'react'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 vi.mock('@/components/charts/EChart', () => ({ EChart: () => null }))
-vi.mock('@/components/common', () => ({ BackButton: () => null }))
+vi.mock('@/components/common', () => ({
+  BackButton: () => null,
+  PageShell: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
+}))
 vi.mock('@/lib/api', () => ({ fetchApi: vi.fn() }))
 
 import { fetchApi } from '@/lib/api'

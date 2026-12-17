@@ -345,7 +345,6 @@ function createStyles(tk: AppThemeTokens) {
       marginHorizontal: rnSpacing.md,
       marginTop: rnSpacing['2xs'],
       borderRadius: rnRadiusFor.popover,
-      backgroundColor: tk.surface.muted,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
     },

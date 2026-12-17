@@ -1059,7 +1059,6 @@ function createStyles(tk: AppThemeTokens) {
 
     upstreamBox: {
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.muted,
       padding: rnSpacing.sm,
     },
     upstreamList: { gap: rnSpacing['2xs'] },

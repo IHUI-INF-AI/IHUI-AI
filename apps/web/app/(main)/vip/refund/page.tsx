@@ -97,7 +97,7 @@ export default function VipRefundPage() {
 
       <div className="font-[weight:inherit] text-label text-text-medium">
         {t('footerBefore')}{' '}
-        <Link className="text-brand hover:underline" href="/agreement?type=user">
+        <Link className="text-brand hover:underline" href="/agreement/user-agreement">
           {t('agreementLink')}
         </Link>
         {t('footerAfter')}

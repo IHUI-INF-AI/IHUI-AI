@@ -66,6 +66,7 @@ export default function PlanDetailPage() {
   const stats = React.useMemo(() => (plan ? getStats(plan.id) : null), [plan, getStats])
 
   // D93 历史版本(按轮):内存 state + localStorage,不新建表,不改其他 store
+  // D93 英文过渡(词表释放后换中文键 planVersion*):liveSnapshot 标签先用 'Latest' 过渡
   const [versions, setVersions] = React.useState<PlanVersionSnapshot[]>([])
   const [selectedVersion, setSelectedVersion] = React.useState<number | null>(null)
   const [diffOpen, setDiffOpen] = React.useState(false)
@@ -113,7 +114,7 @@ export default function PlanDetailPage() {
     }))
   }, [plan, selectedSnap])
   const liveSnapshot = React.useMemo(
-    () => (plan ? snapshotPlan(plan, (versions.at(-1)?.version ?? 0) + 1) : null),
+    () => (plan ? snapshotPlan(plan, (versions.at(-1)?.version ?? 0) + 1, 'Latest') : null),
     [plan, versions],
   )
 

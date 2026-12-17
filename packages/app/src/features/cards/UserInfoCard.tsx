@@ -64,7 +64,7 @@ export function UserInfoCard({
     <Fragment>
       <View style={styles.userRow}>
         <Avatar
-          size={'lg'}
+          size={48}
           name={nickname.trim() ? nickname : 'U'}
           source={avatar ? { uri: avatar } : undefined}
           backgroundColor={tk.brand.cta}

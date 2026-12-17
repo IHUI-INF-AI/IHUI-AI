@@ -3785,9 +3785,7 @@
     },
     "extraCharts": {
       "abilityRadar": "レーダーチャート",
-      "weeklyTrend": "トレンド",
-      "expected": "予測",
-      "actual": "実績"
+      "weeklyTrend": "トレンド"
     },
     "feedbacks": {
       "actions": "操作",
@@ -12176,10 +12174,6 @@
     },
     "fallbackNotice": "バックアップモデル {backup} に切り替えました(元モデル {primary} は一時的に利用不可)",
     "fallbackAccountSwitch": "予備アカウント {backup} が応答({primary} はレート制限または枠不足のため自動切替)",
-    "resumeRecoveredTitle": "クォータが回復しました。中断したタスクを再開しますか？",
-    "resumeConfirm": "タスクを再開",
-    "resumeDismiss": "後で",
-    "resumeFreeHint": "無料枠は引き続き利用可能です",
     "fallbackNoticeQuota": "今回の回答は {backup} が生成しました（{primary} を提供する事業者のアカウント利用枠が上限に達したため、同一系列の利用可能なモデルに自動で切り替えました）。",
     "feedbackRecorded": "フィードバックを記録しました",
     "foldPolicy": {
@@ -12582,21 +12576,7 @@
       "vipDiscount": "VIP{level} · {rate}% 料金",
       "promotionHint": "キャンペーン期間は追加 20% オフ",
       "quotaUsedPercent": "月間クォータ使用率 {percent}%",
-      "estimateHint": "使用量はローカル推定です。請求が正確な値です",
-      "expressLane": "高速レーン",
-      "expressLaneDetail": "高速レーン有効中、混雑時間帯も待ち時間なし",
-      "billingToken": "トークン課金",
-      "billingPerRequest": "従量課金",
-      "billingDetailToken": "トークン単位で課金、使用量は推定で請求が基準",
-      "billingDetailPerRequest": "1回あたり {price} で課金、使用量は推定で請求が基準",
-      "billingDetailPerRequestNoPrice": "1回あたりで課金、使用量は推定で請求が基準",
-      "enterpriseTitle": "企業利用量",
-      "freeHint": "無料枠は引き続き利用可能です",
-      "enterprisePersonal": "個人",
-      "enterpriseTeam": "チーム",
-      "enterpriseFree": "無料モデル",
-      "enterpriseBillingGroup": "請求グループ",
-      "perRequestUnit": "回"
+      "estimateHint": "使用量はローカル推定です。請求が正確な値です"
     },
     "showReasoning": "推論過程を表示",
     "skillLibrary": {
@@ -16713,6 +16693,11 @@
     "q9Question": "セルフホストは対応していますか?"
   },
   "favorites": {
+      "moreTitle": "その他のお気に入り",
+      "otherChat": "チャットのお気に入り",
+      "otherImage": "画像のお気に入り",
+      "otherCard": "名刺のお気に入り",
+      "otherAiWorld": "AI ワールドのお気に入り",
     "empty": "お気に入りはありません",
     "loading": "読み込み中...",
     "remove": "お気に入り解除",
@@ -20253,7 +20238,7 @@
     "inviteFriends": "友達を招待",
     "moreAppearanceSettings": "外観設定をもっと見る",
     "workbench": "ワークベンチ",
-    "market": "AIアプリ",
+    "market": "エージェントマーケット",
     "aiHome": "コミュニティ",
     "feed": "ニュース",
     "mine": "マイページ",
@@ -20546,7 +20531,7 @@
     "adminDeployDiagnosis": "デプロイ診断",
     "githubApp": "GitHub App",
     "hrGroup": "人事部",
-    "financeAi": "財務部",
+    "financeAi": "財務アシスタント",
     "eduHubTitle": "教育",
     "contentHubTitle": "コンテンツ",
     "tradeHubTitle": "取引",
@@ -22840,8 +22825,7 @@
         "empty": "Comboチェーンがありません。「新規Combo作成」をクリックして作成してください",
         "judge": "Judgeモデル(fusion戦略)",
         "name": "チェーン名",
-        "strategy": "戦略",
-        "requestFailed": "操作に失敗しました"
+        "strategy": "戦略"
       },
       "compaction": {
         "compressed": "圧縮後Token",
@@ -22860,8 +22844,7 @@
         "rtkMapSize": "RTKマップサイズ",
         "run": "圧縮実行",
         "showDecompressed": "解凍結果を表示",
-        "strategy": "圧縮戦略",
-        "requestFailed": "操作に失敗しました"
+        "strategy": "圧縮戦略"
       },
       "modelSync": {
         "all": "すべて",

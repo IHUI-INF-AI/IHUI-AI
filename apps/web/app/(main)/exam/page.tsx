@@ -40,7 +40,7 @@ interface PapersData {
 
 const PAGE_SIZE = 20
 
-/** 共享屏承载器:取数/分页状态留端内,渲染走 ExamScreen(Web 无时间窗数据,状态一律未开始且不画徽章)。 */
+/** 共享屏承载器:取数/分页状态留端内,渲染走 ExamScreen(Web 无时间窗数据,状态恒为进行中且不画徽章)。 */
 export default function ExamPage() {
   // 屏用全路径键(examList.*),词条在 packages/i18n/messages/shared 内
   const tExamList = useTranslations()
@@ -85,7 +85,7 @@ export default function ExamPage() {
         <ExamScreen
           t={tExamList}
           items={items}
-          getStatus={(): ExamStatus => 'notStarted'}
+          getStatus={(): ExamStatus => 'inProgress'}
           loading={isLoading}
           refreshing={false}
           error={error ? (error as Error).message : ''}

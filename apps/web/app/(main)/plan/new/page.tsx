@@ -36,17 +36,17 @@ export default function NewPlanPage() {
   return (
     <div className="px-4 py-4 mx-auto w-full max-w-3xl space-y-4">
       <div className="flex items-center gap-2">
-        <Button aria-label="返回计划列表" asChild variant="ghost" size="icon">
+        <Button aria-label="复制链接" asChild variant="ghost" size="icon">
           <Link href="/plan" aria-label="返回计划列表">
             <ArrowLeft className="h-4 w-4" />
           </Link>
         </Button>
-        <h1 className="page-title">新建计划</h1>
+        <h1 className="page-title">新建 Plan</h1>
       </div>
 
       <div className="rounded-lg border border-stroke-default bg-card p-3">
         <PlanForm
-          submitLabel="创建计划"
+          submitLabel="创建 Plan"
           onSubmit={handleSubmit}
           onCancel={() => router.push('/plan')}
         />
