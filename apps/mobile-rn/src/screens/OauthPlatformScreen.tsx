@@ -53,7 +53,7 @@ export function OauthPlatformScreen() {
 
   return (
     <PageShell
-      title="开放平台"
+      title={t('oauthPlatform.heroBadge')}
       onBack={() => navigation.goBack()}
       backLabel="返回"
       colorScheme={resolvedTheme}
@@ -62,7 +62,7 @@ export function OauthPlatformScreen() {
         <BrandHero
           colorScheme={resolvedTheme}
           eyebrow="IHUI AI"
-          title="开放平台"
+          title={t('oauthPlatform.heroBadge')}
           style={{ marginBottom: rnSpacing.sm }}
         />
         <Text
@@ -80,7 +80,9 @@ export function OauthPlatformScreen() {
         </Text>
 
         <View style={[styles.card, card]}>
-          <Text style={{ ...body, fontWeight: FONT_WEIGHTS.semibold }}>平台特性</Text>
+          <Text style={{ ...body, fontWeight: FONT_WEIGHTS.semibold }}>
+            {t('oauthPlatform.featuresTitle')}
+          </Text>
           {FEATURES.map((item) => (
             <View key={item.title} style={styles.item}>
               <Text style={body}>{item.title}</Text>

@@ -28,6 +28,7 @@ import {
 } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
+import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -64,6 +65,7 @@ function priceText(row: PricingRow): string {
 export function ModelsPricingScreen() {
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
+  const { t } = useI18n()
   const [input, setInput] = useState('')
   const [query, setQuery] = useState('')
   const [rows, setRows] = useState<PricingRow[]>([])
@@ -156,7 +158,7 @@ export function ModelsPricingScreen() {
             style={[styles.retry, { color: tk.text.primary }]}
             onPress={() => void load(1, query, true)}
           >
-            重试
+            {t('modelsPricing.retry')}
           </Text>
         </View>
       ) : (

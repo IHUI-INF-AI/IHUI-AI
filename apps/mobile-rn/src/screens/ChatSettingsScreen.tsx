@@ -26,6 +26,7 @@ import { fetchApi } from '@ihui/api-client'
 import { BrandHero, BackChevron, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
+import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -40,6 +41,7 @@ interface ChatSettings {
 export function ChatSettingsScreen() {
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
+  const { t } = useI18n()
   const [form, setForm] = useState({
     model: '',
     temperature: '0.7',
@@ -145,7 +147,7 @@ export function ChatSettingsScreen() {
           <BrandHero
             colorScheme={resolvedTheme}
             eyebrow="IHUI AI"
-            title={"聊天参数"}
+            title={'聊天参数'}
             style={{ marginBottom: rnSpacing.sm }}
           />
           <Text style={[styles.label, { color: tk.text.secondary }]}>默认模型 ID</Text>
@@ -174,7 +176,9 @@ export function ChatSettingsScreen() {
             keyboardType="number-pad"
             style={fieldStyle}
           />
-          <Text style={[styles.label, { color: tk.text.secondary }]}>系统提示词</Text>
+          <Text style={[styles.label, { color: tk.text.secondary }]}>
+            {t('chatSettingsPage.systemPrompt')}
+          </Text>
           <Input
             plain
             value={form.systemPrompt}

@@ -24,6 +24,7 @@ import {
 } from '@ihui/design-tokens'
 import { Button, Loading } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
+import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -96,6 +97,7 @@ async function requestJson<T>(path: string): Promise<T> {
 export function AiOrchestrationScreen() {
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
+  const { t } = useI18n()
   const tk = useMemo(() => getTokens(resolvedTheme), [resolvedTheme])
 
   const [dashboard, setDashboard] = useState<Dashboard | null>(null)
@@ -173,7 +175,9 @@ export function AiOrchestrationScreen() {
               ]}
             >
               <View style={styles.headRow}>
-                <Text style={[styles.cardTitle, { color: tk.text.primary }]}>运行状态</Text>
+                <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
+                  {t('eduAi.orch.status')}
+                </Text>
                 <Text
                   style={{
                     color: dashboard.status.running ? tk.success.deepText : tk.danger.DEFAULT,

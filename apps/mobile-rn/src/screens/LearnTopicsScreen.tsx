@@ -26,6 +26,7 @@ import { fetchApi } from '@ihui/api-client'
 import { BrandHero, BackChevron, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
+import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -56,6 +57,7 @@ interface Item {
 export function LearnTopicsScreen() {
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
+  const { t } = useI18n()
   const [items, setItems] = useState<Item[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -112,9 +114,9 @@ export function LearnTopicsScreen() {
           <BackChevron
             colorScheme={resolvedTheme}
             onPress={() => navigation.goBack()}
-            label="学习专题"
+            label={t('learn.topic.title')}
           />
-          <Text style={[styles.title, { color: tk.text.primary }]}>学习专题</Text>
+          <Text style={[styles.title, { color: tk.text.primary }]}>{t('learn.topic.title')}</Text>
           <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
             课程专题与付费专题，同 Web 取数
           </Text>
@@ -136,7 +138,7 @@ export function LearnTopicsScreen() {
             <BrandHero
               colorScheme={resolvedTheme}
               eyebrow="IHUI AI"
-              title={'学习专题'}
+              title={t('learn.topic.title')}
               style={{ marginBottom: rnSpacing.sm }}
             />
           }

@@ -19,6 +19,7 @@ import { BrandHero, CategoryMenu, PageShell, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { Button, Input, Refreshable, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
+import { useI18n } from '../i18n'
 import { useAuth } from '../context/AuthContext'
 import { useDeepLinkSubPath } from '../lib/deep-link-path'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -210,6 +211,7 @@ export function AdminConsoleScreen() {
   const section: AdminSection = route.params?.section ?? 'overview'
   const webRoute = route.params?.route
   const { resolvedTheme } = useTheme()
+  const { t } = useI18n()
   const { user } = useAuth()
   const userId = user?.id ? String(user.id) : undefined
   const tk = useMemo(() => getTokens(resolvedTheme), [resolvedTheme])
@@ -462,7 +464,7 @@ export function AdminConsoleScreen() {
 
   return (
     <PageShell
-      title="管理后台"
+      title={t('admin.wallboard.scopeAdmin')}
       onBack={() => navigation.goBack()}
       backLabel="返回"
       colorScheme={resolvedTheme}
@@ -487,7 +489,7 @@ export function AdminConsoleScreen() {
         <BrandHero
           colorScheme={resolvedTheme}
           eyebrow="IHUI AI"
-          title="管理后台"
+          title={t('admin.wallboard.scopeAdmin')}
           style={{ marginBottom: rnSpacing.sm }}
         />
         {active === 'directory' ? (
@@ -683,7 +685,7 @@ export function AdminConsoleScreen() {
               style={[inputStyle, styles.flex1]}
             />
             <Button variant="default" size="sm" onPress={() => void load()}>
-              搜索
+              {t('common.search')}
             </Button>
           </View>
         ) : null}
@@ -800,7 +802,9 @@ export function AdminConsoleScreen() {
             </View>
 
             <View style={[styles.card, card]}>
-              <Text style={{ color: tk.text.primary, fontSize: rnType.bodySm.size }}>设备分布</Text>
+              <Text style={{ color: tk.text.primary, fontSize: rnType.bodySm.size }}>
+                {t('mobileDashboardPage.devices.title')}
+              </Text>
               {(mobileStats?.deviceDistribution ?? []).length === 0 ? (
                 <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
                   近 24h 没有设备上报。

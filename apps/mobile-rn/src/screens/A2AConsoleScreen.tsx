@@ -24,6 +24,7 @@ import {
 } from '@ihui/design-tokens'
 import { Button, Loading, Input } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
+import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -73,6 +74,7 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
 export function A2AConsoleScreen() {
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
+  const { t } = useI18n()
   const tk = useMemo(() => getTokens(resolvedTheme), [resolvedTheme])
 
   const [tab, setTab] = useState<TabKey>('agents')
@@ -281,7 +283,7 @@ export function A2AConsoleScreen() {
         {tab === 'register' ? (
           <View style={styles.section}>
             <Field
-              label="智能体 ID"
+              label={t('eduAi.a2a.agentId')}
               value={form.id}
               onChange={(v) => setForm({ ...form, id: v })}
               tk={tk}

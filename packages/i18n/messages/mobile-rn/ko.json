@@ -1405,7 +1405,10 @@
     "known": "확인",
     "cannotOpenLink": "이 링크를 열 수 없습니다. 해당 앱이 설치되어 있는지 확인해 주세요.",
     "cannotOpenSettings": "설정을 열 수 없습니다. 시스템 설정에서 직접 권한을 켜 주세요.",
-    "shareFailed": "공유에 실패했습니다. 잠시 후 다시 시도해 주세요."
+    "shareFailed": "공유에 실패했습니다. 잠시 후 다시 시도해 주세요.",
+    "mcp": {
+      "title": "MCP 프로젝트"
+    }
   },
   "network": {
     "offline": "네트워크가 연결되지 않아 일부 기능을 사용할 수 없습니다",
@@ -1567,6 +1570,10 @@
     "settings": {
       "infoName": "이름",
       "infoTitle": "개발자 정보"
+    },
+    "relayKeys": {
+      "delete": "삭제",
+      "revoke": "폐기"
     }
   },
   "liveHost": {
@@ -2652,7 +2659,10 @@
     "title": "MCP 프로젝트"
   },
   "agentTimeline": {
-    "title": "활동 타임라인"
+    "title": "활동 타임라인",
+    "totalEvents": "이벤트 총수",
+    "totalTokens": "총 토큰",
+    "totalCost": "총 비용"
   },
   "agentStepRecorder": {
     "title": "단계 다시보기"
@@ -3922,7 +3932,8 @@
     "commissionTotal": "누적 수수료",
     "withdrawable": "출금 가능",
     "withdrawalPending": "출금 처리 중",
-    "withdrawn": "출금 완료"
+    "withdrawn": "출금 완료",
+    "processingAmount": "처리중간..."
   },
   "activity": {
     "empty": "활동이 없습니다",
@@ -4757,7 +4768,10 @@
       "submitNow": "즉시 게시",
       "submitSchedule": "예약 게시"
     },
-    "statsRate": "성공률"
+    "statsRate": "성공률",
+    "workspace": {
+      "retryQr": "QR 다시 받기"
+    }
   },
   "spec": {
     "title": "스펙 템플릿",
@@ -8104,7 +8118,8 @@
     "fenlei": "카테고리"
   },
   "chatSettingsPage": {
-    "model": "모델"
+    "model": "모델",
+    "systemPrompt": "시스템 프롬프트"
   },
   "eduExamListPage": {
     "start": "시험 시작"
@@ -8124,6 +8139,9 @@
     "dailyReview": {
       "questionLabel": "문제",
       "statAvgDifficulty": "평균 난이도"
+    },
+    "topic": {
+      "title": "학습 토픽"
     }
   },
   "learnPaymentConfirmPage": {
@@ -8207,6 +8225,23 @@
     },
     "video": {
       "error": "편성 실패"
+    },
+    "a2a": {
+      "agentId": "에이전트 ID"
+    },
+    "personas": {
+      "inputSchema": "입력 계약",
+      "outputSchema": "출력 계약"
+    },
+    "voice": {
+      "title": "음성 통화",
+      "calleeId": "상대 사용자 ID"
+    },
+    "orch": {
+      "status": "상태"
+    },
+    "forge": {
+      "execute": "계속 실행"
     }
   },
   "articles": {
@@ -8802,7 +8837,9 @@
     "title": "API 플레이그라운드"
   },
   "computerUse": {
-    "title": "클라우드 브라우저"
+    "title": "클라우드 브라우저",
+    "screenshot": "스크린샷",
+    "close": "닫기"
   },
   "adminConsole": {
     "title": "관리 콘솔"
@@ -8822,7 +8859,9 @@
   "oauthPlatform": {
     "title": "오픈 플랫폼",
     "manageHint": "앱 등록과 키 관리는 App 내 '관리자 → OAuth 앱'에서 할 수 있습니다. 이 페이지는 설명과 내 인증 내역 확인용입니다.",
-    "manageApps": "OAuth 앱 관리"
+    "manageApps": "OAuth 앱 관리",
+    "featuresTitle": "VIP전담특권",
+    "heroBadge": "오픈플랫폼"
   },
   "docs": {
     "title": "문서"
@@ -9073,5 +9112,56 @@
   "switchPrefs": {
     "heroSubtitle": "사용 습관에 맞춰 기능을 켜고 끄면 즉시 적용됩니다",
     "heroCountLabel": "개 설정"
+  },
+  "mobileDashboardPage": {
+    "devices": {
+      "title": "기기 분포"
+    }
+  },
+  "recruitmentDetailPage": {
+    "requirementsTitle": "포지션 요구사항"
+  },
+  "eduProcurement": {
+    "ai": {
+      "resultTitle": "인식 결과"
+    },
+    "common": {
+      "loading": "로딩 중…",
+      "noData": "데이터 없음"
+    },
+    "pageTitle": "구내식당 구매 기장",
+    "action": {
+      "void": "폐기",
+      "delete": "삭제"
+    },
+    "supplier": {
+      "colContact": "담당자",
+      "colPhone": "전화"
+    }
+  },
+  "eduHomework": {
+    "pageTitle": "과제 관리"
+  },
+  "knowledgeGraph": {
+    "title": "지식 그래프"
+  },
+  "memberExamSignUpPage": {},
+  "apps": {
+    "myApps": "내 앱",
+    "loadingApps": "앱 불러오는 중…",
+    "open": "열기"
+  },
+  "featureCenter": {
+    "sdks": {
+      "viewDocs": "문서 보기",
+      "download": "다운로드"
+    }
+  },
+  "modelsPricing": {
+    "retry": "다시 시도"
+  },
+  "examRegistration": {
+    "title": "시험 접수",
+    "cancelBtn": "접수 취소"
   }
 }

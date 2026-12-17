@@ -25,6 +25,7 @@ import {
 } from '@ihui/design-tokens'
 import { Button, Loading } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
+import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -59,6 +60,7 @@ const TABS: Array<{ key: TabKey; label: string }> = [
 export function McpProjectsScreen() {
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
+  const { t } = useI18n()
   const tk = useMemo(() => getTokens(resolvedTheme), [resolvedTheme])
 
   const [tab, setTab] = useState<TabKey>('servers')
@@ -147,7 +149,7 @@ export function McpProjectsScreen() {
 
   return (
     <PageShell
-      title="MCP 项目"
+      title={t('common.mcp.title')}
       onBack={() => navigation.goBack()}
       backLabel="返回"
       colorScheme={resolvedTheme}
@@ -170,7 +172,7 @@ export function McpProjectsScreen() {
         <BrandHero
           colorScheme={resolvedTheme}
           eyebrow="IHUI AI"
-          title="MCP 项目"
+          title={t('common.mcp.title')}
           style={{ marginBottom: rnSpacing.sm }}
         />
         <Text style={[styles.lead, { color: tk.text.secondary }]}>

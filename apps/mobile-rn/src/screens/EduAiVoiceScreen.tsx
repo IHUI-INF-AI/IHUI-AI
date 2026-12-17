@@ -29,6 +29,7 @@ import { BrandHero, BackChevron, PageShell } from '@ihui/rn-app'
 import { mediaDevices, RTCPeerConnection, type MediaStream } from 'react-native-webrtc'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
+import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -48,6 +49,7 @@ interface SignalResponse {
 export function EduAiVoiceScreen() {
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
+  const { t } = useI18n()
   const [calleeId, setCalleeId] = useState('')
   const [status, setStatus] = useState<CallStatus>('idle')
   const [error, setError] = useState('')
@@ -182,7 +184,7 @@ export function EduAiVoiceScreen() {
           <BackChevron
             colorScheme={resolvedTheme}
             onPress={() => navigation.goBack()}
-            label="实时语音通话"
+            label={t('eduAi.voice.title')}
           />
         </PageShell.Header>
       }
@@ -191,12 +193,12 @@ export function EduAiVoiceScreen() {
         <BrandHero
           colorScheme={resolvedTheme}
           eyebrow="IHUI AI"
-          title={"实时语音通话"}
+          title={t('eduAi.voice.title')}
           style={{ marginBottom: rnSpacing.sm }}
         />
         <View style={styles.titleRow}>
           <Phone size={ICON_SIZES['2xl']} color={tk.brand.cta} />
-          <Text style={[styles.title, { color: tk.text.primary }]}>实时语音通话</Text>
+          <Text style={[styles.title, { color: tk.text.primary }]}>{t('eduAi.voice.title')}</Text>
         </View>
         <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
           输入对方用户 ID，用原生 WebRTC 建立一对一语音通话。
@@ -208,7 +210,9 @@ export function EduAiVoiceScreen() {
             { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
           ]}
         >
-          <Text style={[styles.label, { color: tk.text.secondary }]}>对方用户 ID</Text>
+          <Text style={[styles.label, { color: tk.text.secondary }]}>
+            {t('eduAi.voice.calleeId')}
+          </Text>
           <Input
             plain
             value={calleeId}

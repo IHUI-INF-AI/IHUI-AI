@@ -27,6 +27,7 @@ import { BrandHero, BackChevron, PageShell } from '@ihui/rn-app'
 import { appAlert } from '../components/BottomPops'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
+import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -57,6 +58,7 @@ function dateText(value?: string | null): string {
 export function ExamSignUpScreen() {
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
+  const { t } = useI18n()
   const [items, setItems] = useState<SignUpRow[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
@@ -121,9 +123,11 @@ export function ExamSignUpScreen() {
           <BackChevron
             colorScheme={resolvedTheme}
             onPress={() => navigation.goBack()}
-            label="我的考试报名"
+            label={t('examRegistration.title')}
           />
-          <Text style={[styles.title, { color: tk.text.primary }]}>我的考试报名</Text>
+          <Text style={[styles.title, { color: tk.text.primary }]}>
+            {t('examRegistration.title')}
+          </Text>
           <Text style={[styles.subtitle, { color: tk.text.secondary }]}>共 {total} 条报名记录</Text>
         </PageShell.Header>
       }
@@ -143,7 +147,7 @@ export function ExamSignUpScreen() {
             <BrandHero
               colorScheme={resolvedTheme}
               eyebrow="IHUI AI"
-              title={'我的考试报名'}
+              title={t('examRegistration.title')}
               style={{ marginBottom: rnSpacing.sm }}
             />
           }
@@ -197,7 +201,7 @@ export function ExamSignUpScreen() {
                       disabled={busy}
                       onPress={() => act(item, 'cancel')}
                     >
-                      取消报名
+                      {t('examRegistration.cancelBtn')}
                     </Button>
                   </View>
                 ) : null}
