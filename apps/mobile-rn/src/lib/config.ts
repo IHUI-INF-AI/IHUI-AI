@@ -99,6 +99,19 @@ export const API_BASE_URL =
     ? ENV_API_BASE_URL.replace('10.0.2.2', 'localhost')
     : ENV_API_BASE_URL
 
+// 2026-12-17: 国内 IPv6 直连入口（仅 RN 原生端启用）。旧服务器家宽 IPv4 入站不可用，
+// 但 IPv6 入站可达（国内实测 30ms 级），用来绕开 Cloudflare 隧道跨境慢与抖动；
+// 设备无 IPv6 或直连失败时传输层自动回退 API_BASE_URL，不破坏既有用户网络。
+const ENV_DIRECT_API_BASE_URL = process.env.EXPO_PUBLIC_API_DIRECT_BASE_URL
+export const DIRECT_API_BASE_URL =
+  ENV_DIRECT_API_BASE_URL === 'off'
+    ? ''
+    : ENV_DIRECT_API_BASE_URL
+      ? ENV_DIRECT_API_BASE_URL.replace(/\/$/, '')
+      : Platform.OS !== 'web' && /^https:\/\/(?:www|api)\.aizhs\.top$/.test(API_BASE_URL)
+        ? 'https://api-direct.aizhs.top'
+        : ''
+
 // 2026-10-21 立:设备/发布包里 API 基址仍指向本机回环 = 构建配置错误,拒绝启动。
 // 设备侧 localhost 不是宿主机(连不上);更严重的是它会把**生产 token** 送到 dev API ——
 // 两边 JWT 密钥不同 ⇒ refresh 判 401 ⇒ App 按"服务端明确否定"清会话(实测:机主账号被登出)。

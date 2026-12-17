@@ -1,0 +1,161 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * RN 端「国内 IPv6 直连优先 + 原域名兜底」传输层（2026-12-17 立）。
+ *
+ * 背景：生产 REST/WS 走 Cloudflare 隧道，跨境链路 TTFB 常在 1–10s 且偶发断流；
+ * 旧服务器家宽 IPv4 入站不可用（运营商级 NAT），但 IPv6 入站可达且国内实测 30ms 级。
+ * 因此新增 api-direct.aizhs.top（仅 AAAA 直连旧服务器），客户端先把原本发往
+ * API_BASE_URL 的请求改写到直连域名；若设备无 IPv6、直连 5s 内未建立连接或异常，
+ * 立刻回退原 URL（现有隧道域名）。失败后 60s 内不再尝试直连，避免 IPv4-only 设备每次
+ * 请求都白等 5s。
+ *
+ * 只改传输目标，不改鉴权/重试/SSE 语义：url 仍是原基址拼出来的，凭据判定不受影响，
+ * 直连与回退发的是同一路径同一请求头。Web 端不走这里（CORS 与浏览器同源策略不同）。
+ */
+import { setStreamTransport, setTransport } from '@ihui/api-client'
+import { API_BASE_URL, DIRECT_API_BASE_URL } from './config'
+
+export const DIRECT_TRY_TIMEOUT_MS = 5_000
+export const DIRECT_RETRY_COOLDOWN_MS = 60_000
+
+export type DirectFetchInit = RequestInit & { cache?: RequestCache }
+
+export type DirectFetchImpl = (url: string, init?: DirectFetchInit) => Promise<Response>
+
+export interface DirectFetchFallbackOptions {
+  primaryBase: string
+  directBase: string
+  timeoutMs?: number
+  cooldownMs?: number
+  now?: () => number
+}
+
+function trimTrailingSlash(value: string): string {
+  return value.replace(/\/+$/, '')
+}
+
+/** 仅当 url 属于 primaryBase 同源同前缀时改写到 directBase；其他外链/空配置原样返回 null。 */
+export function rewriteUrlToDirect(
+  url: string,
+  primaryBase: string,
+  directBase: string,
+): string | null {
+  const primary = trimTrailingSlash(primaryBase)
+  const direct = trimTrailingSlash(directBase)
+  if (!primary || !direct || primary === direct) return null
+  if (url !== primary && !url.startsWith(`${primary}/`)) return null
+  return `${direct}${url.slice(primary.length)}`
+}
+
+/**
+ * 构造带直连优先与回退的 fetch 包装。依赖注入便于单测钉住四种分支：
+ * 直连成功 / 直连网络失败回退 / 冷却期内不再试直连 / 用户取消不重试。
+ */
+export function createDirectFetchFallback(options: DirectFetchFallbackOptions) {
+  const timeoutMs = options.timeoutMs ?? DIRECT_TRY_TIMEOUT_MS
+  const cooldownMs = options.cooldownMs ?? DIRECT_RETRY_COOLDOWN_MS
+  const now = options.now ?? Date.now
+  let cooldownUntil = 0
+
+  return async function fetchWithDirectFallback(
+    url: string,
+    init?: DirectFetchInit,
+    fetchImpl: DirectFetchImpl = (input, requestInit) => fetch(input, requestInit),
+  ): Promise<Response> {
+    const directUrl = rewriteUrlToDirect(url, options.primaryBase, options.directBase)
+    if (!directUrl || init?.signal?.aborted || now() < cooldownUntil) {
+      return fetchImpl(url, init)
+    }
+
+    const controller = new AbortController()
+    const parentSignal = init?.signal ?? null
+    const onParentAbort = () => controller.abort()
+    if (parentSignal) parentSignal.addEventListener('abort', onParentAbort, { once: true })
+    const timer = setTimeout(() => controller.abort(), timeoutMs)
+
+    try {
+      const response = await fetchImpl(directUrl, {
+        ...init,
+        signal: controller.signal,
+      })
+      cooldownUntil = 0
+      return response
+    } catch (err) {
+      // 用户/上层超时主动取消：不是直连坏了，直接抛给调用方，不偷偷回退重放。
+      if (parentSignal?.aborted) throw err
+      cooldownUntil = now() + cooldownMs
+      return fetchImpl(url, init)
+    } finally {
+      clearTimeout(timer)
+      if (parentSignal) parentSignal.removeEventListener('abort', onParentAbort)
+    }
+  }
+}
+
+export const fetchWithDirectFallback = createDirectFetchFallback({
+  primaryBase: API_BASE_URL,
+  directBase: DIRECT_API_BASE_URL,
+})
+
+let directTransportsInstalled = false
+
+/**
+ * 在 initApi 启动时安装自定义 HTTP/流式 transport：把 api-client 默认 native fetch
+ * 替换为直连优先包装。未配置直连基址（开发本机/测试）时完全不安装，行为零变化。
+ */
+export function installRnDirectTransports(): void {
+  if (directTransportsInstalled || !DIRECT_API_BASE_URL) return
+  directTransportsInstalled = true
+
+  setTransport(async (url, init) => {
+    const response = await fetchWithDirectFallback(url, {
+      method: init.method,
+      headers: init.headers,
+      signal: init.signal ?? undefined,
+      body: init.body as RequestInit['body'],
+      credentials: init.credentials ?? 'include',
+    } as DirectFetchInit)
+    return {
+      ok: response.ok,
+      status: response.status,
+      headers: response.headers,
+      text: () => response.text(),
+      json: () => response.json(),
+      blob: () => response.blob(),
+    }
+  })
+
+  setStreamTransport(async (url, init) => {
+    const response = await fetchWithDirectFallback(url, {
+      method: init.method,
+      headers: init.headers,
+      signal: init.signal,
+      body: init.body ?? undefined,
+      ...(init.credentials !== undefined ? { credentials: init.credentials } : {}),
+    })
+    const body = response.body
+    return {
+      ok: response.ok,
+      status: response.status,
+      headers: response.headers,
+      text: () => response.text(),
+      body: body
+        ? {
+            getReader: () => {
+              const reader = body.getReader()
+              return {
+                read: async () => {
+                  const chunk = await reader.read()
+                  return { done: chunk.done, value: chunk.value }
+                },
+                cancel: () => reader.cancel(),
+              }
+            },
+          }
+        : null,
+    }
+  })
+}
