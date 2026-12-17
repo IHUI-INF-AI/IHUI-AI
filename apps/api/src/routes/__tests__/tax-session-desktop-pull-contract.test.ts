@@ -114,4 +114,23 @@ describe('tax-session 桌面端拉取路径契约', () => {
     expect(rust).toContain('HANDLE_BUSY')
     expect(lib).toContain('crate::tax_session_keepalive::ensure_started(app.handle())')
   })
+
+  it('跨子域税局 Cookie 必须保留 .chinatax.gov.cn 前导点，禁止降级成 host-only 丢登录', () => {
+    const store = readFileSync(
+      resolve(ROOT, 'apps/desktop/src-tauri/src/store_browser.rs'),
+      'utf8',
+    )
+    // wry 的 cookie.domain() 会剥掉前导点，必须走 WebView2 原生 CookieManager 精确写入
+    expect(store).toContain('fn native_webview_cookie_op')
+    expect(store).toContain('jar_set_cookie_domain')
+    expect(store).toContain('jar_delete_cookie_domain')
+    expect(store).toContain('format!(".{rec_domain}")')
+    expect(store).toContain('format!(".{raw_domain}")')
+    // 覆盖清理与续期都必须显式处理 `.chinatax.gov.cn` 与历史 host-only 副本
+    expect(store).toContain('.jar_delete_cookie_domain(c.clone(), ".chinatax.gov.cn")')
+    expect(store).toContain('.jar_delete_cookie_domain(c.clone(), "chinatax.gov.cn")')
+    expect(store).toContain('.jar_set_cookie_domain(b.build(), &domain_attr)')
+    // 税局种子与续期收口后不能再调用剥点写回的旧入口
+    expect(store).not.toContain('win.jar_set_cookie(b.build())')
+  })
 })
