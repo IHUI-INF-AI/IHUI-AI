@@ -280,6 +280,7 @@ export default function Community() {
             // 不补这一行,小程序 banner 就永远比 web 少一行文案层级。
             subtitle: (b as typeof b & { description?: string }).description || '',
             link: b.link,
+            clickable: Boolean(b.link),
           })),
         )
       } else {
@@ -419,11 +420,9 @@ export default function Community() {
   /* ============ 事件处理 ============ */
 
   function onBannerClick(item: CarouselItem) {
-    if (item.link) {
-      Taro.navigateTo({ url: item.link })
-    } else {
-      onToast(tt('community.text5', '即将上线，敬请期待'), { kind: 'info' })
-    }
+    // 2026-12-17 页面治理：无跳转地址的横幅只做展示，不再弹出“即将上线”这类无实质功能的提示。
+    if (!item.link) return
+    Taro.navigateTo({ url: item.link })
   }
 
   /**

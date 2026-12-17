@@ -33,7 +33,7 @@ import { MasterScreenOverlays } from './master-screen-overlays'
 import { useMasterScreenUi } from './use-master-screen-ui'
 import type { SharedMasterScreenProps } from './master-screen-types'
 
-import { KeyboardAware, Tappable } from '@ihui/ui-native'
+import { Button, KeyboardAware } from '@ihui/ui-native'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 export type {
   MasterAgentSummary,
@@ -114,22 +114,26 @@ export function MasterScreen(props: SharedMasterScreenProps) {
               运行三态改由卡片下方独立状态行承载,可点按重试。 */}
           {/* 2026-12-17 顶栏按钮统一纯图标(李总真机定规):「新对话」去文字只留 28dp 加号,
               文案由 accessibilityLabel(newSessionLabel) 承担;图标盒 36×36 走 headerIconAction。 */}
-          <Tappable
-            style={styles.headerIconAction}
+          <Button
+            variant="icon-muted"
+            size="icon-lg"
+
             onPress={onNewSession}
-            accessibilityRole="button"
+
             accessibilityLabel={newSessionLabel}
           >
             <Plus size={ICON_SIZES['4xl']} color={tk.text.primary} strokeWidth={2} />
-          </Tappable>
-          <Tappable
-            style={styles.headerIconAction}
+          </Button>
+          <Button
+            variant="icon-muted"
+            size="icon-lg"
+
             onPress={() => ui.setMoreOpen(true)}
-            accessibilityRole="button"
+
             accessibilityLabel="更多"
           >
             <MoreHorizontal size={ICON_SIZES['4xl']} color={tk.text.primary} strokeWidth={2} />
-          </Tappable>
+          </Button>
         </PageShell.Header>
       }
     >
@@ -208,7 +212,7 @@ export function MasterScreen(props: SharedMasterScreenProps) {
           onDismissMemoryNotice={onDismissMemoryNotice}
           onUndoMemoryNotice={onUndoMemoryNotice}
           voiceErrorText={voiceErrorText}
-          voiceStatusText={voiceStatusText}
+          voiceStatusText={voiceRecording || voiceBusy ? '' : voiceStatusText}
           morningBrief={morningBrief}
           onDismissMorningBrief={onDismissMorningBrief}
           nudge={nudge}
@@ -238,6 +242,7 @@ export function MasterScreen(props: SharedMasterScreenProps) {
               onVoiceHandsFreeToggle,
               voiceHandsFree,
               voiceHandsFreeLabel,
+              voiceStatusText,
             })}
           </View>
         ) : (

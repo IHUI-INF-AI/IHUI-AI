@@ -18,7 +18,7 @@ import { VipMatrix } from './VipMatrix'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 /** VIP 对比共享屏 — props 注入式跨端组件 */
 export type { VipCompareScreenProps }
 
@@ -43,14 +43,16 @@ export function VipCompareScreen({
     return (
       <View style={styles.center}>
         <Text style={styles.error}>{error}</Text>
-        <Tappable
-          accessibilityRole="button"
+        <Button
+          variant="icon-muted"
+          size="icon-sm"
+
           style={styles.backBtn}
           onPress={onBack}
           accessibilityLabel={t('common.back')}
         >
           <ChevronLeft size={ICON_SIZES.md} color={tk.text.medium} />
-        </Tappable>
+        </Button>
       </View>
     )
   }
@@ -58,14 +60,16 @@ export function VipCompareScreen({
     return (
       <View style={styles.center}>
         <EmptyState dense title={t('common.empty')} colorScheme={colorScheme} />
-        <Tappable
-          accessibilityRole="button"
+        <Button
+          variant="icon-muted"
+          size="icon-sm"
+
           style={styles.backBtn}
           onPress={onBack}
           accessibilityLabel={t('common.back')}
         >
           <ChevronLeft size={ICON_SIZES.md} color={tk.text.medium} />
-        </Tappable>
+        </Button>
       </View>
     )
   }

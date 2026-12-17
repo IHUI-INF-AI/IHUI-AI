@@ -394,11 +394,12 @@ export function ChatMessageItem({
   // 图标按服务端盖章的时刻切,文案与无障碍标签一律取词(§19 禁止端内新增硬编码中文)。
   const flagButtons: ReactNode = (
     <>
-      <Tappable
+      <Button
+        variant="icon-muted"
+        size="icon-3xs"
         style={styles.msgActionBtn}
         hitSlop={8}
         onPress={() => void toggleMessageFlag(item, 'pinned')}
-        accessibilityRole="button"
         accessibilityLabel={item.pinnedAt ? t('chat.unpin') : t('chat.pin')}
       >
         {item.pinnedAt ? (
@@ -406,12 +407,13 @@ export function ChatMessageItem({
         ) : (
           <Pin size={ICON_SIZES.md} color={tokens.text.secondary} />
         )}
-      </Tappable>
-      <Tappable
+      </Button>
+      <Button
+        variant="icon-muted"
+        size="icon-3xs"
         style={styles.msgActionBtn}
         hitSlop={8}
         onPress={() => void toggleMessageFlag(item, 'bookmarked')}
-        accessibilityRole="button"
         accessibilityLabel={item.bookmarkedAt ? t('chat.unbookmark') : t('chat.bookmark')}
       >
         {item.bookmarkedAt ? (
@@ -419,7 +421,7 @@ export function ChatMessageItem({
         ) : (
           <Bookmark size={ICON_SIZES.md} color={tokens.text.secondary} />
         )}
-      </Tappable>
+      </Button>
     </>
   )
   // 失败轮:渲染错误卡片而非正文;重试只在"确实有一条可重发的用户提问"时给
@@ -584,18 +586,20 @@ export function ChatMessageItem({
                         {seg.language || 'code'}
                       </Text>
                       <View style={styles.codeBlockActions}>
-                        <Tappable
+                        <Button
+                          variant="icon-muted"
+                          size="icon-3xs"
                           style={styles.codeBlockBtn}
                           hitSlop={10}
                           onPress={() => {
                             copyText(seg.code)
                             showToast('success', t('chat.msg.copied'))
                           }}
-                          accessibilityRole="button"
+
                           accessibilityLabel={t('chat.msg.copyCode')}
                         >
                           <Copy size={ICON_SIZES.sm} color={tokens.gray['200']} />
-                        </Tappable>
+                        </Button>
                         <Button
                           variant="ghost"
                           size="mini"
@@ -684,22 +688,26 @@ export function ChatMessageItem({
         {!isUser && !isFailed ? <Text style={styles.aiGeneratedLabel}>内容由 AI 生成</Text> : null}
         {showActions ? (
           <View style={styles.msgActions}>
-            <Tappable
+            <Button
+              variant="icon-muted"
+              size="icon-3xs"
               style={styles.msgActionBtn}
               hitSlop={8}
               onPress={() => {
                 copyText(item.content)
                 showToast('success', t('chat.msg.copied'))
               }}
-              accessibilityRole="button"
+
               accessibilityLabel={t('chat.msg.copy')}
             >
               <Copy size={ICON_SIZES.md} color={tokens.text.secondary} />
-            </Tappable>
+            </Button>
             {flagButtons}
             {/* 失败轮不给"分享"(它不是内容);复制保留 —— 报错排查要用那段文字 */}
             {isFailed ? null : (
-              <Tappable
+              <Button
+                variant="icon-muted"
+                size="icon-3xs"
                 style={styles.msgActionBtn}
                 hitSlop={8}
                 onPress={() => {
@@ -710,33 +718,35 @@ export function ChatMessageItem({
                     if (outcome === 'shared') void maybeTriggerFirstShareReward()
                   })
                 }}
-                accessibilityRole="button"
+
                 accessibilityLabel={t('chat.msg.share2')}
               >
                 <Share2 size={ICON_SIZES.md} color={tokens.text.secondary} />
-              </Tappable>
+              </Button>
             )}
             {isFailed ? null : (
-              <Tappable
+              <Button
+                variant="icon-muted"
+                size="icon-3xs"
                 style={styles.msgActionBtn}
                 hitSlop={8}
                 onPress={() => void rateMessage(item.id, 'like')}
-                accessibilityRole="button"
                 accessibilityLabel={t('chat.msg.agree')}
               >
                 <ThumbsUp size={ICON_SIZES.md} color={tokens.text.secondary} />
-              </Tappable>
+              </Button>
             )}
             {isFailed ? null : (
-              <Tappable
+              <Button
+                variant="icon-muted"
+                size="icon-3xs"
                 style={styles.msgActionBtn}
                 hitSlop={8}
                 onPress={() => void rateMessage(item.id, 'dislike')}
-                accessibilityRole="button"
                 accessibilityLabel={t('chat.msg.disagree')}
               >
                 <ThumbsDown size={ICON_SIZES.md} color={tokens.text.secondary} />
-              </Tappable>
+              </Button>
             )}
           </View>
         ) : null}

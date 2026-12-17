@@ -144,14 +144,6 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
     content: { paddingBottom: rnSpacingFor.pageBottom },
-    title: {
-      marginTop: rnSpacing.sm,
-      marginBottom: rnSpacing.md,
-      fontSize: rnType.heading.size,
-      lineHeight: rnType.heading.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
     scoreCard: {
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.card,

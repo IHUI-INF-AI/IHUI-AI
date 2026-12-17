@@ -24,7 +24,7 @@ import { STROKE_WIDTH, ICON_SIZES, rnType, rnRadiusFor, rnSpacing } from '@ihui/
 import { TextField } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import { useI18n } from '../../i18n'
-import { Button, Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 
 /**
  * D38 队列语义完整交互 —— RN 队列项交互条(G-42;web 参照 apps/web 的
@@ -190,8 +190,10 @@ export function QueueInteractionBar({
         const editing = editingId === item.id
         return (
           <View key={item.id} style={styles.row}>
-            <Tappable
-              accessibilityRole="button"
+            <Button
+              variant="icon-muted"
+              size="icon-3xs"
+
               accessibilityLabel={t(qk('reorderAria'))}
               accessibilityState={{ disabled: !reorderVerdict.allowed || index === 0 }}
               testID={`queue-op-reorder-up-${index}`}
@@ -211,9 +213,11 @@ export function QueueInteractionBar({
               }}
             >
               <ChevronUp size={ICON_SIZES.sm} color={tokens.text.secondary} />
-            </Tappable>
-            <Tappable
-              accessibilityRole="button"
+            </Button>
+            <Button
+              variant="icon-muted"
+              size="icon-3xs"
+
               accessibilityLabel={t(qk('reorderAria'))}
               accessibilityState={{
                 disabled: !reorderVerdict.allowed || index === items.length - 1,
@@ -234,7 +238,7 @@ export function QueueInteractionBar({
               }}
             >
               <ChevronDown size={ICON_SIZES.sm} color={tokens.text.secondary} />
-            </Tappable>
+            </Button>
             {editing ? (
               <>
                 {/* G-978007:TextInput → 共享 TextField(聚焦墨档描边,亮纯黑/暗纯白);
@@ -366,7 +370,6 @@ const styles = StyleSheet.create({
   },
   opBtn: {
     padding: rnSpacing['2xs'],
-    borderRadius: rnRadiusFor.control,
   },
   opBtnMuted: {
     opacity: 0.4,
@@ -380,7 +383,7 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing.xs,
     paddingHorizontal: rnSpacing['xs-loose'],
     borderRadius: rnRadiusFor.control,
-    borderWidth: STROKE_WIDTH.hairline,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.default,
     backgroundColor: tokens.surface.inputBg,
   },

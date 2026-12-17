@@ -53,7 +53,6 @@ export const linking: LinkingOptions<RootStackParamList> = {
       Order: 'orders',
       Wallet: 'wallet',
       Settings: 'settings',
-      Favorite: 'favorites',
       MessageCenter: 'messages',
       Vip: 'vip',
       Points: 'points',

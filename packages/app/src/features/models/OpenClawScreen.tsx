@@ -8,6 +8,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
+  RN_FONT_FAMILIES,
   rnRadiusFor,
   rnSpacing,
   rnSpacingFor,
@@ -245,12 +246,12 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.primary,
-      fontFamily: 'monospace',
+      fontFamily: RN_FONT_FAMILIES.mono,
     },
     codeComment: {
       fontSize: rnType.caption.size,
       color: tk.text.medium,
-      fontFamily: 'monospace',
+      fontFamily: RN_FONT_FAMILIES.mono,
     },
   })
 }

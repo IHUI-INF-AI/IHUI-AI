@@ -614,11 +614,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing['5xl'],
     },
-    muted: {
-      fontSize: rnType.bodySm.size,
-      color: tk.text.secondary,
-      lineHeight: rnType.bodySm.lineHeight,
-    },
     errorText: {
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.lineHeight,

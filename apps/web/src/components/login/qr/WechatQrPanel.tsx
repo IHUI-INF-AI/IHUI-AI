@@ -34,7 +34,7 @@ interface WechatQrPanelProps {
  * 尺寸关系与推导见 `public/qr-styles/wecom-qr.css` 头部注释。
  */
 export const QR_PANEL_BOX =
-  'relative mx-auto flex aspect-square w-full max-w-[300px] items-center justify-center overflow-hidden rounded-xl border border-stroke-default bg-card shadow-elevation-sm'
+  'relative mx-auto flex aspect-square w-full max-w-[300px] items-center justify-center overflow-hidden rounded-md bg-white'
 
 /**
  * 状态态外框(未配置 / 加载 / 成功 / 失败):与 QR_PANEL_BOX 同尺寸 1:1,内容纵向排列。

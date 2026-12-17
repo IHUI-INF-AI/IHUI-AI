@@ -370,7 +370,7 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
           </Text>
           <Button
             className="mt-2"
-            variant={pipelineBusy ? 'tertiary' : pipelineConfirm ? 'warning' : 'primary'}
+            variant={pipelineBusy ? 'tertiary' : pipelineConfirm ? 'warning' : 'default'}
             loading={pipelineBusy}
             onPress={() => void runPipeline()}
             disabled={pipelineBusy}

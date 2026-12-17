@@ -584,11 +584,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.sm,
     },
-    desc: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      color: tk.text.secondary,
-    },
     sectionTitle: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.bold,

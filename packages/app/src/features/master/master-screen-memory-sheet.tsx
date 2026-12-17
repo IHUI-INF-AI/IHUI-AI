@@ -111,13 +111,15 @@ export function MasterMemorySheet({
               <Input value={keyword} onChangeText={setKeyword} placeholder="搜记忆内容" />
             </View>
             {keyword ? (
-              <Tappable
+              <Button
+                variant="icon-muted"
+                size="icon-3xs"
                 onPress={() => setKeyword('')}
-                accessibilityRole="button"
+
                 accessibilityLabel="清空搜索"
               >
                 <X size={ICON_SIZES.sm} color={tk.text.secondary} />
-              </Tappable>
+              </Button>
             ) : null}
           </View>
         ) : null}

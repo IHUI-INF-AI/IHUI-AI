@@ -24,8 +24,8 @@ export interface QrCodeLoginProps {
   refreshKey: number
   /**
    * 嵌入模式(mobile-rn WebView/iframe 加载时使用):
-   * - 去掉各 QrPanel 根容器的 border(黑色线框),避免 iframe 内出现双重边框
-   * - 去掉 bg-card 背景,保持 iframe 透明
+   * - 去掉各 QrPanel 根容器的 border,避免 iframe 内出现双重边框
+   * - 保留二维码面板的恒白底(暗色主题下也能扫码)
    */
   embed?: boolean
 }
@@ -67,7 +67,7 @@ export function QrCodeLogin({ platform, refreshKey, embed = false }: QrCodeLogin
   if (!isQrPlatform(platform)) return null
 
   return (
-    <div className={embed ? 'w-full [&>div]:!border-0 [&>div]:!bg-transparent' : 'w-full'}>
+    <div className={embed ? 'w-full [&>div]:!border-0' : 'w-full'}>
       {platform === 'app' &&
         (appAgreed ? (
           <AppQrPanel refreshKey={refreshKey} agreementAccepted />

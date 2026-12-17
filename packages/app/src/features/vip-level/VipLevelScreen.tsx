@@ -98,12 +98,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
     },
-    title: {
-      fontSize: rnType.heading.size,
-      lineHeight: rnType.heading.lineHeight,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
-    },
     levelName: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.bold,

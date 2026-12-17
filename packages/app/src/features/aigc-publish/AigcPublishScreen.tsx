@@ -23,7 +23,7 @@ import {
 import { TextField } from '../../components/TextField'
 import { assertRequiredPort } from '../../host/ports'
 
-import { AppImage, Button, Loading, OptionChip, ProgressBar, Tappable } from '@ihui/ui-native'
+import { AppImage, Button, Loading, OptionChip, ProgressBar } from '@ihui/ui-native'
 import { X as CloseIcon } from 'lucide-react-native'
 /** AIGC 发布作品共享屏 — 表单型 props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AigcPublishFile, AigcPublishScreenProps, AigcPublishWorkType }
@@ -217,15 +217,17 @@ export function AigcPublishScreen({
               {files.map((f) => (
                 <View key={f.id} style={styles.fileItem}>
                   <AppImage source={{ uri: f.url }} style={styles.fileImage} resizeMode="cover" />
-                  <Tappable
-                    accessibilityRole="button"
+                  <Button
+                    variant="destructive"
+                    size="icon-3xs"
+
                     hitSlop={11}
                     style={styles.fileRemove}
                     accessibilityLabel={t('common.remove')}
                     onPress={() => onRemoveFile(f.id)}
                   >
                     <CloseIcon size={ICON_SIZES.sm} color={tk.surface.light} />
-                  </Tappable>
+                  </Button>
                 </View>
               ))}
               {files.length < 5 ? (
@@ -424,12 +426,6 @@ function createStyles(tk: AppThemeTokens) {
       position: 'absolute',
       top: -6,
       right: -6,
-      width: 22,
-      height: 22,
-      borderRadius: rnRadiusFor.panel,
-      backgroundColor: tk.error.onBg,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     // button-exempt: 附件添加瓦片是 76×76 方形虚线占位框,不是常规文本按钮
     fileAdd: {

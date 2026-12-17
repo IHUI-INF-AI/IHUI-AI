@@ -176,10 +176,12 @@ export function MyCommentsScreen({
                       </Text>
                     </View>
                   </Tappable>
-                  <Tappable
-                    style={styles.iconBtn}
+                  <Button
+                    variant="icon-muted"
+                    size="icon-2xs"
+
                     disabled={deleting}
-                    accessibilityRole="button"
+
                     accessibilityLabel={t('studentPage.delete')}
                     onPress={() => onDelete?.(comment)}
                   >
@@ -188,7 +190,7 @@ export function MyCommentsScreen({
                       color={STUDENT_PALETTE.rejected.fg}
                       strokeWidth={2}
                     />
-                  </Tappable>
+                  </Button>
                 </View>
               )
             })}

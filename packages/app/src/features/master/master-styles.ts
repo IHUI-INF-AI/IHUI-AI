@@ -93,15 +93,6 @@ export function createMasterStyles(tk: AppThemeTokens) {
       // 总管回复改为竖排容器(2026-12-09):气泡下面要挂一颗朗读小喇叭;
       // 只给助手侧换成 column,用户气泡仍是单行靠右,视觉不变。
       assistantBlock: { alignItems: 'flex-start', gap: rnSpacing['2xs'] },
-      // 朗读按钮刻意做得很轻:12px 图标、无底无边,不让它抢气泡本身的注意力;
-      // 触摸区仍按 32×32 撑开,手指点得中。
-      speakButton: {
-        width: rnControlHeight.compact,
-        height: rnControlHeight.compact,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderRadius: rnRadiusFor.control,
-      },
       bubble: {
         maxWidth: '86%',
         paddingHorizontal: rnSpacing.md,

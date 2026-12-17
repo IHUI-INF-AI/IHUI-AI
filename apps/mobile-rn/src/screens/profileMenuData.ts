@@ -325,7 +325,8 @@ export const MENU_SECTIONS: MenuSection[] = [
       // 「我的收藏」曾在此再挂一条 Favorite(单数):两条路由渲染同一枚共享屏、共用同一份
       // useFavoriteScreenModel(见 FavoriteScreen/FavoritesScreen 头注),菜单上就是同名的两条入口。
       // 抽屉侧只挂 Favorites(drawer-nav 的「我的学习」父项也指向它),故按抽屉口径保留
-      // Favorites、删掉这一条;Favorite 路由本身保留(深层链接与既有指向不受影响)。
+      // Favorites、删掉这一条;2026-12-17 已将 Favorite 路由并入 Favorites,三条 Web 收藏深链
+      // 统一走 Favorites(canonical /favorites + alias chat/favorites、business-card/favorites)。
       { key: 'MessageCenter', labelKey: 'menu.messageCenter', icon: MessageCircle },
       { key: 'MessageSystem', labelKey: 'menu.messageSystem', icon: Bell, viaParent: true },
       { key: 'MessageDirect', labelKey: 'menu.messageDirect', icon: MailOpen, viaParent: true },

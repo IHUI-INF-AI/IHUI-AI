@@ -442,10 +442,11 @@ export function PlazaScreen() {
             },
           ]}
           rightAction={
-            <Tappable
+            <Button
+              variant="icon-muted"
+              size="icon-lg"
               hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
               onPress={() => setShowSearch((v) => !v)}
-              accessibilityRole="button"
               accessibilityLabel={t('common.search')}
             >
               {showSearch ? (
@@ -453,7 +454,7 @@ export function PlazaScreen() {
               ) : (
                 <Search size={ICON_SIZES.xl} color={tokens.text.medium} />
               )}
-            </Tappable>
+            </Button>
           }
         />
       </NavChrome>

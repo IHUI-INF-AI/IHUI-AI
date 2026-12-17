@@ -313,7 +313,9 @@ export function CourseTabScreen({
               ))}
               {totalPages > 1 ? (
                 <View style={styles.pagination}>
-                  <Tappable
+                  <Button
+                    variant="icon-muted"
+                    size="icon-sm"
                     onPress={() => onPageChange(Math.max(1, page - 1))}
                     disabled={page <= 1}
                     hitSlop={8}
@@ -324,7 +326,7 @@ export function CourseTabScreen({
                       color={tk.text.primary}
                       style={page <= 1 ? styles.pageBtnDisabled : null}
                     />
-                  </Tappable>
+                  </Button>
                   <Text style={styles.pageIndicator}>
                     {page} / {totalPages}
                   </Text>

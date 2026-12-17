@@ -11,6 +11,7 @@ IM 推送失败不回滚会话消息，也不能把「没推出去」说成「�
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import Any
 
@@ -145,18 +146,29 @@ async def notify_master(
         **({"title": clean_title} if clean_title else {}),
         **(metadata or {}),
     }
-    try:
-        await memory_store.add(
+    written = False
+    last_write_error: Exception | None = None
+    for attempt in range(3):
+        try:
+            await memory_store.add(
+                target_session,
+                "assistant",
+                payload_text,
+                metadata=meta,
+                user_id=user_id,
+            )
+            written = True
+            break
+        except Exception as error:  # noqa: BLE001 -- 会话写失败重试后仍须显式回报
+            last_write_error = error
+            if attempt < 2:
+                await asyncio.sleep(0.15 * (attempt + 1))
+    if not written:
+        logger.error(
+            "[master_notify] 写总管会话失败 session=%s: %s",
             target_session,
-            "assistant",
-            payload_text,
-            metadata=meta,
-            user_id=user_id,
+            last_write_error,
         )
-        written = True
-    except Exception as error:  # noqa: BLE001 -- 会话写失败必须显式回报，不能假装完成回报已送达
-        logger.error("[master_notify] 写总管会话失败 session=%s: %s", target_session, error)
-        written = False
 
     pushes: list[dict[str, Any]] = []
     if push_im:

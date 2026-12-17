@@ -22,7 +22,7 @@ import { createStudentStyles, STUDENT_PALETTE } from './student-styles'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { Button, Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 export interface OfflineRecordAttachmentItem {
   url: string
@@ -285,17 +285,19 @@ export function OfflineRecordsScreen({
                     ) : null}
                   </View>
                 </View>
-                <Tappable
-                  style={styles.iconBtn}
-                  accessibilityRole="button"
+                <Button
+                  variant="icon-muted"
+                  size="icon-2xs"
+
                   accessibilityLabel={t('offlineRecordsPage.edit')}
                   onPress={() => onEdit?.(record)}
                 >
                   <Pencil size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
-                </Tappable>
-                <Tappable
-                  style={styles.iconBtn}
-                  accessibilityRole="button"
+                </Button>
+                <Button
+                  variant="icon-muted"
+                  size="icon-2xs"
+
                   accessibilityLabel={t('studentPage.delete')}
                   onPress={() => onDelete?.(record)}
                 >
@@ -304,7 +306,7 @@ export function OfflineRecordsScreen({
                     color={STUDENT_PALETTE.rejected.fg}
                     strokeWidth={2}
                   />
-                </Tappable>
+                </Button>
               </View>
             ))}
           </View>

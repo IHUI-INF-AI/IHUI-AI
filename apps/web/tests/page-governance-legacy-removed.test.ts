@@ -494,3 +494,83 @@ describe('公开检索文件与爬虫配置零死链', () => {
     expect(text).not.toContain('/images/screenshots/')
   })
 })
+
+describe('导航与公司能力入口零死链', () => {
+  it('侧栏、后台导航与公司部门页引用的静态页面全部存在', () => {
+    const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+    const webAppDir = join(repoRoot, 'apps', 'web', 'app')
+    const routeSegments: string[][] = []
+    const walkRoutes = (dir: string, segs: string[]) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        if (entry.name.startsWith('_') || entry.name.startsWith('.')) continue
+        if (entry.isDirectory()) {
+          const next = /^\(.*\)$/.test(entry.name) ? segs : [...segs, entry.name]
+          walkRoutes(join(dir, entry.name), next)
+        } else if (entry.name === 'page.tsx') {
+          routeSegments.push(segs)
+        }
+      }
+    }
+    walkRoutes(webAppDir, [])
+    const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const routeRegexes = routeSegments.map((segs) => {
+      if (segs.length === 0) return /^\/$/
+      let pattern = ''
+      for (const raw of segs) {
+        if (raw.startsWith('[[...') || raw.startsWith('[...')) pattern += '/.*'
+        else if (raw.startsWith('[')) pattern += '/[^/]+'
+        else pattern += '/' + escapeRe(raw)
+      }
+      return new RegExp('^' + pattern + '$')
+    })
+    const navigationFiles = [
+      'apps/web/src/components/layout/admin-nav-groups.ts',
+      'apps/web/src/components/sidebar/nav-data.ts',
+      'packages/shared/src/data/company/departments.ts',
+      'packages/shared/src/plugins-data/project-plugins.ts',
+    ]
+    const dead: string[] = []
+    for (const rel of navigationFiles) {
+      const text = readFileSync(join(repoRoot, rel), 'utf8')
+      text.split(/\r?\n/).forEach((line, index) => {
+        if (/^\s*(\/\/|\*|\/\*)/.test(line)) return
+        for (const match of line.matchAll(/href\s*:\s*['"`](\/[^'"`\s?#]*)/g)) {
+          let path = match[1].split('?')[0].split('#')[0]
+          if (!path || path === '/' || path.startsWith('/api')) continue
+          if (path.includes('${') || path.includes(':') || path.includes('*')) continue
+          if (path.endsWith('/')) path = path.slice(0, -1)
+          if (routeRegexes.some((re) => re.test(path))) continue
+          dead.push(`${rel}:${index + 1} -> ${path}`)
+        }
+      })
+    }
+    expect(dead, '导航 href 必须指向现存 page.tsx，不得指向已删页面').toEqual([])
+  })
+})
+
+describe('i18n 路由词库映射与真实路由大小写一致', () => {
+  it('每条真实页路由都在 route-ns-map 中有同名精确键', () => {
+    const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+    const routeNsMap = JSON.parse(
+      readFileSync(join(repoRoot, 'apps/web/src/i18n/route-ns-map.json'), 'utf8'),
+    ) as Record<string, readonly string[]>
+    const missing: string[] = []
+    for (const route of UI_ROUTES) {
+      const key = route.path
+        .split('/')
+        .map((seg) => (seg.startsWith(':') ? '*' : seg))
+        .join('/')
+      if (!(key in routeNsMap)) missing.push(key)
+    }
+    expect(missing, '路由大小写/动态段须与 route-ns-map 一致，否则首屏词库切片失效').toEqual([])
+  })
+
+  it('繁体中文用例路由沿用 zh-TW 真实目录大小写', () => {
+    const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+    const routeNsMap = JSON.parse(
+      readFileSync(join(repoRoot, 'apps/web/src/i18n/route-ns-map.json'), 'utf8'),
+    ) as Record<string, readonly string[]>
+    expect('/zh-TW/use-cases/ai-edu' in routeNsMap).toBe(true)
+    expect('/zh-tw/use-cases/ai-edu' in routeNsMap).toBe(false)
+  })
+})

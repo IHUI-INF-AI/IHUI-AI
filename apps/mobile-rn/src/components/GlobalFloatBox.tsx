@@ -35,7 +35,7 @@ import {
   rnSpacing,
   TYPE_TRACKING,
 } from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 import { selectIsAuthenticated, useAuthStore } from '../stores/auth-store'
 
 export interface GlobalFloatBoxProps {
@@ -116,11 +116,12 @@ export function GlobalFloatBox({ onPromote, onConsult, onFeedback }: GlobalFloat
           2026-09-04:双箭头按状态翻转 —— 展开(拉出)时朝右(提示点击收起),
           收起时朝左(提示点击拉出);竖线为独立 View 恒定在右侧不动。
           原静态图 zhankaiH.png 无法换向,弃用。 */}
-      <Tappable
+      <Button
+        variant="icon-muted"
+        size="icon-sm"
         style={styles.arrow}
         onPress={toggleBox}
         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        accessibilityRole="button"
         accessibilityLabel={isOpen ? t('globalBox.collapse') : t('globalBox.expand')}
       >
         {isOpen ? (
@@ -139,7 +140,7 @@ export function GlobalFloatBox({ onPromote, onConsult, onFeedback }: GlobalFloat
           />
         )}
         <View style={styles.arrowBar} />
-      </Tappable>
+      </Button>
 
       {/* 浮窗内容:三个按钮竖排(赚米/客服/反馈) */}
       <View style={styles.floatBox}>

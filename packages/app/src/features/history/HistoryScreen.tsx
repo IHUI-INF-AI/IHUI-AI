@@ -22,7 +22,7 @@ import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { AppImage, Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, AppImage, Tappable, Refreshable } from '@ihui/ui-native'
 /**
  * 浏览历史共享屏 — props 注入式跨端组件
  *
@@ -164,13 +164,15 @@ export function HistoryScreen({
                   </View>
                 </PressableCard>
                 {onDeleteItem ? (
-                  <Tappable
-                    accessibilityRole="button"
+                  <Button
+                    variant="icon-muted"
+                    size="icon-3xs"
+
                     accessibilityLabel={t('history.delete')}
                     accessibilityState={{ disabled: deletingId === item.id }}
                     disabled={deletingId === item.id}
                     onPress={() => onDeleteItem(item)}
-                    style={styles.deleteBtn}
+
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                     testID={`history-delete-${item.id}`}
                   >
@@ -178,7 +180,7 @@ export function HistoryScreen({
                       size={ICON_SIZES.md}
                       color={deletingId === item.id ? tk.text.medium : tk.danger.deepText}
                     />
-                  </Tappable>
+                  </Button>
                 ) : null}
               </View>
             ))

@@ -18,6 +18,7 @@ import { BrandHero, PageShell, getTokens } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
+  RN_FONT_FAMILIES,
   rnSpacing,
   rnType,
   rnRadiusFor,
@@ -200,7 +201,7 @@ export function FigmaImportScreen() {
               selectable
               style={{
                 color: tk.text.primary,
-                fontFamily: 'monospace',
+                fontFamily: RN_FONT_FAMILIES.mono,
                 fontSize: rnType.caption.size,
                 lineHeight: rnType.caption.lineHeight,
               }}

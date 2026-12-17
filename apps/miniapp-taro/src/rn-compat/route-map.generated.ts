@@ -118,7 +118,6 @@ export const RN_ROUTE_MAP: Record<string, string> = {
   ExamIntro: '/pages/exam/detail',
   ExamQuestion: '/pages/exam/answer',
   ExamResult: '/pages/exam/result',
-  Favorite: '/pkg-user/favorites/index',
   Favorites: '/pkg-mirror/favorites/index',
   Feedback: '/pkg-user/user/feedback',
   FeedbackDetail: '/pkg-mirror/feedback-detail/index',

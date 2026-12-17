@@ -15,15 +15,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
-import {
-  badgeBox,
-  cardSurface,
-  Checkbox,
-  Loading,
-  Tappable,
-  Refreshable,
-  Button,
-} from '@ihui/ui-native'
+import { badgeBox, cardSurface, Checkbox, Loading, Refreshable, Button } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { FileText, Trash2 } from 'lucide-react-native'
@@ -243,15 +235,17 @@ export default function KnowledgeRagManageScreen() {
             </Text>
           </View>
         </View>
-        <Tappable
+        <Button
+          variant="icon-muted"
+          size="icon-sm"
           onPress={() => onDeleteOne(item)}
           disabled={busy}
           hitSlop={8}
-          accessibilityRole="button"
+
           accessibilityLabel={t('knowledgeRagManage.delete')}
         >
           <Trash2 size={ICON_SIZES.lg} color={tokens.danger.DEFAULT} />
-        </Tappable>
+        </Button>
       </View>
     )
   }

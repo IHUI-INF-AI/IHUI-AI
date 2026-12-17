@@ -20,7 +20,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { assertRequiredPort, isPortErrorState } from '../../host/ports'
 import type { MediaPort, OnToast } from '../../host/ports'
 
-import { AppImage, Tappable } from '@ihui/ui-native'
+import { Button, AppImage, Tappable } from '@ihui/ui-native'
 import { X as CloseIcon } from 'lucide-react-native'
 /** 配图上限(与改动前的端内常量 IMAGE_MAX 同值)。 */
 export const ASK_IMAGE_MAX = 3
@@ -122,10 +122,12 @@ export function AskImageField({
       {images.map((uri, index) => (
         <View key={`${index}-${uri}`} style={styles.tileWrap}>
           <AppImage source={{ uri }} style={styles.tile} resizeMode="cover" />
-          <Tappable
+          <Button
+            variant="destructive"
+            size="icon-3xs"
             style={styles.del}
             onPress={() => onRemove(index)}
-            accessibilityRole="button"
+
             accessibilityLabel={removeLabel ? removeLabel(index + 1) : undefined}
             // 命中区补足(2026-11-13):视觉尺寸是 18×18(缩略图角标,刻意做小),
             // 但触控下限是 36 ⇒ 缺 hitSlop 时实得只有 18,拇指点不中(反而易误触缩略图)。
@@ -133,7 +135,7 @@ export function AskImageField({
             hitSlop={13}
           >
             <CloseIcon size={ICON_SIZES.xs} color={tk.surface.onBrand} />
-          </Tappable>
+          </Button>
         </View>
       ))}
       {images.length < maxCount ? (
@@ -174,12 +176,6 @@ function createStyles(tk: AppThemeTokens) {
       position: 'absolute',
       top: -5,
       right: -5,
-      width: 18,
-      height: 18,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.danger.DEFAULT,
       zIndex: 2,
     },
     add: {

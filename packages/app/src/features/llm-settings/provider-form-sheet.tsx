@@ -408,22 +408,18 @@ export function LlmProviderFormSheet({
               />
             </View>
             {onReadClipboard ? (
-              <Tappable
-                accessibilityRole="button"
+              <Button
+                variant="tertiary"
+                size="icon-xl"
                 accessibilityLabel={t('llmSettings.v2.providerDialog.pasteFromClipboard')}
                 onPress={async () => {
                   const text = await onReadClipboard()
                   if (text) patch({ apiKey: text.trim() })
                 }}
-                style={{
-                  ...boxStyle,
-                  width: 44,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
+                style={{ width: 44, height: 44 }}
               >
                 <ClipboardPaste size={ICON_SIZES.md} color={tone.text.primary} />
-              </Tappable>
+              </Button>
             ) : null}
           </View>
           <View

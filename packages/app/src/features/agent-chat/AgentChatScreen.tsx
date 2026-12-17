@@ -184,13 +184,6 @@ function createStyles(tk: AppThemeTokens) {
       // 2026-12-05:横向内距不再压在容器上,下放到 header/list/inputRow ——
       // 宿主注入的 InputArea 自带 10 的内距,叠在容器 12 上会把卡片挤窄一圈。
     },
-    title: {
-      flex: 1,
-      fontSize: rnType.heading.size,
-      lineHeight: rnType.heading.lineHeight,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
-    },
     list: { flex: 1 },
     msg: {
       maxWidth: '85%',

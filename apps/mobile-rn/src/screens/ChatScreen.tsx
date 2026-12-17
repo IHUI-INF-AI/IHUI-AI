@@ -172,6 +172,7 @@ import {
   conversationMetaLedger,
 } from '@ihui/shared/chat'
 import {
+  Button,
   CloseButton,
   badgeBox,
   badgeTextStyle,
@@ -320,7 +321,6 @@ import {
 import { ELEVATION_STEPS } from '@ihui/design-tokens'
 import type { ChatModelType, OnToast } from '@ihui/types'
 import {
-  Button,
   OptionChip,
   AppImage,
   Input,
@@ -3304,14 +3304,16 @@ export function ChatScreen() {
         >
           {materialCards.map((card) => (
             <View key={card.id} style={styles.materialCard}>
-              <Tappable
+              <Button
+                variant="tertiary"
+                size="icon-3xs"
                 hitSlop={10}
                 onPress={() => removeMaterialCard(card.id)}
                 style={styles.materialCardClose}
                 accessibilityLabel={t('chat.matDeleteA11y')}
               >
-                <X size={ICON_SIZES.xs} color={tokens.surface.light} />
-              </Tappable>
+                <X size={ICON_SIZES.xs} color={tokens.text.secondary} />
+              </Button>
               <Text style={styles.materialCardTitle} numberOfLines={1}>
                 {card.title}
               </Text>
@@ -3335,14 +3337,16 @@ export function ChatScreen() {
         >
           {inputFiles.map((file) => (
             <View key={file.id} style={styles.imgsListItem}>
-              <Tappable
+              <Button
+                variant="destructive"
+                size="icon-3xs"
                 hitSlop={10}
                 onPress={() => removeImage(file.id)}
                 style={styles.imgsListClose}
                 accessibilityLabel={t('chat.imageDelete')}
               >
                 <X size={ICON_SIZES.xs} color={tokens.surface.light} />
-              </Tappable>
+              </Button>
             </View>
           ))}
         </ScrollView>,
@@ -4014,37 +4018,45 @@ export function ChatScreen() {
           title="智汇AI"
           rightAction={
             <View style={styles.navRight}>
-              <Tappable
+              <Button
+                variant="icon-muted"
+                size="icon-lg"
                 hitSlop={8}
                 onPress={() => setChatSearchVisible(true)}
                 accessibilityLabel={t('chat.searchMessages')}
               >
                 <Search size={NAVBAR_ACTION_GLYPH_PX} color={tokens.text.medium} />
-              </Tappable>
-              <Tappable
+              </Button>
+              <Button
+                variant="icon-muted"
+                size="icon-lg"
                 hitSlop={8}
                 onPress={() => setDrawerVisible(true)}
                 accessibilityLabel={t('chat.topBarMenu')}
               >
                 <PanelLeftRounded size={NAVBAR_ACTION_GLYPH_PX} color={tokens.text.medium} />
-              </Tappable>
-              <Tappable
+              </Button>
+              <Button
+                variant="icon-muted"
+                size="icon-lg"
                 hitSlop={8}
                 onPress={showAgentList}
                 accessibilityLabel={t('chat.topBarAgent')}
               >
                 <Bot size={NAVBAR_ACTION_GLYPH_PX} color={tokens.text.medium} />
-              </Tappable>
+              </Button>
               {/* 2026-12-16 真机 v382:「我的」按钮(Share2→goToMyPage)从顶栏撤掉 —— 5 枚 20dp 图标
                   (间隔 16dp=164dp 宽)在 360dp 屏上从屏心 180dp 起排,把绝对居中的「智汇AI」标题压住。
                   个人中心入口侧边抽屉与底部「我的」Tab 都有,不丢入口;4 枚后宽 116dp,左缘 228dp 不再碰标题。 */}
-              <Tappable
+              <Button
+                variant="icon-muted"
+                size="icon-lg"
                 hitSlop={8}
                 onPress={showQrCode}
                 accessibilityLabel={t('chat.topBarCommunity')}
               >
                 <QrCode size={NAVBAR_ACTION_GLYPH_PX} color={tokens.text.medium} />
-              </Tappable>
+              </Button>
             </View>
           }
         />
@@ -4781,18 +4793,19 @@ export function ChatScreen() {
             accessibilityLabel={t('home.closePreview')}
             style={styles.imagePreviewClose}
           />
-          <Tappable
+          <Button
+            variant="secondary"
+            size="icon-xl"
             hitSlop={10}
             onPress={() => {
               if (previewImageUrl) setAnnotatorUri(previewImageUrl)
             }}
             style={styles.imagePreviewAnnotate}
-            accessibilityRole="button"
             accessibilityLabel={t('chat.menuAnnotateImage')}
           >
             {/* D124:图片标注编辑器入口(与关闭钮同一行,左移一个按钮位) */}
             <PenLine size={ICON_SIZES.xl} color={tokens.text.primary} />
-          </Tappable>
+          </Button>
         </View>
       </AppModal>
 
@@ -5269,8 +5282,6 @@ const styles = StyleSheet.create({
     right: 20 + rnGeometry.tapBox + 8,
     width: rnGeometry.tapBox,
     height: rnGeometry.tapBox,
-    borderRadius: rnRadius['2xl'],
-    backgroundColor: tokens.surface.light,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -5302,12 +5313,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 2,
     right: 2,
-    width: 16,
-    height: 16,
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.text.secondary,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   materialCardTitle: {
     fontSize: rnType.label.size,
@@ -5339,12 +5344,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: -4,
     right: -4,
-    width: 16,
-    height: 16,
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.danger.DEFAULT,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   // ── 模型类型切换区 ──
   modelTypeScroll: {

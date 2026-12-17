@@ -190,7 +190,6 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing.xl,
     textAlign: 'center',
   },
-  retry: { alignItems: 'center' },
   card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.xs, padding: rnSpacing.md },
   cardTitle: {
     fontSize: rnType.body.size,

@@ -199,13 +199,13 @@ function QrItem({ qr, t }: { qr: Qr; t: ReturnType<typeof useTranslations<'foote
         - 默认 scale-95 + opacity-0,group-hover/qr 时 scale-100 + opacity-100,
           transition-all duration-200 滑入
         - pointer-events-none 避免弹窗遮挡 trigger 自身 hover
-        - bg-popover + border border-stroke-default + shadow-lg 与项目 Popover 视觉一致;无圆角违规
+        - bg-popover + shadow-lg 与项目 Popover 视觉一致;二维码外框无描边;无圆角违规
       */}
       <div
         role="tooltip"
         className="pointer-events-none absolute bottom-full left-1/2 z-popover mb-2 -translate-x-1/2 scale-95 opacity-0 transition-all duration-200 group-hover/qr:scale-100 group-hover/qr:opacity-100"
       >
-        <div className="rounded-md border border-stroke-strong bg-popover p-3 shadow-elevation-lg">
+        <div className="rounded-md bg-popover p-3 shadow-elevation-lg">
           <QrImage src={toMediaImageUrl(qr.src)} alt={t(qr.altKey)} size="3xl" loading="lazy" />
         </div>
       </div>

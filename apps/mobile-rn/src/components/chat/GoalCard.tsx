@@ -301,31 +301,39 @@ export function GoalCard(props: GoalCardProps) {
               </View>
               {editing ? (
                 <>
-                  <Tappable
+                  <Button
+                    variant="icon-muted"
+                    size="icon-3xs"
                     hitSlop={6}
                     onPress={saveEditing}
                     accessibilityLabel={t('goalCard.editSave')}
                   >
                     <Check size={ICON_SIZES.md} color={tokens.success.deepText} />
-                  </Tappable>
-                  <Tappable
+                  </Button>
+                  <Button
+                    variant="icon-muted"
+                    size="icon-3xs"
                     hitSlop={6}
                     onPress={() => setEditing(false)}
                     accessibilityLabel={t('goalCard.editCancel')}
                   >
                     <X size={ICON_SIZES.md} color={tokens.text.medium} />
-                  </Tappable>
+                  </Button>
                 </>
               ) : (
                 <>
-                  <Tappable
+                  <Button
+                    variant="icon-muted"
+                    size="icon-3xs"
                     hitSlop={6}
                     onPress={startEditing}
                     accessibilityLabel={t('goalCard.editAriaLabel')}
                   >
                     <Pencil size={ICON_SIZES.sm} color={tokens.text.medium} />
-                  </Tappable>
-                  <Tappable
+                  </Button>
+                  <Button
+                    variant="icon-muted"
+                    size="icon-3xs"
                     hitSlop={6}
                     onPress={() => setExpanded((v) => !v)}
                     accessibilityLabel={expanded ? t('goalCard.collapse') : t('goalCard.expand')}
@@ -335,7 +343,7 @@ export function GoalCard(props: GoalCardProps) {
                     ) : (
                       <ChevronDown size={ICON_SIZES.md} color={tokens.text.medium} />
                     )}
-                  </Tappable>
+                  </Button>
                 </>
               )}
             </View>
@@ -389,13 +397,15 @@ export function GoalCard(props: GoalCardProps) {
                   {goal.blockers.map((blocker, index) => (
                     <View key={`${index}-${blocker}`} style={s.blockerRow}>
                       <Text style={s.blockerText}>{blocker}</Text>
-                      <Tappable
+                      <Button
+                        variant="icon-muted"
+                        size="icon-3xs"
                         hitSlop={6}
                         onPress={() => props.onRemoveBlocker(index)}
                         accessibilityLabel={t('goalCard.blockerRemove')}
                       >
                         <X size={ICON_SIZES.sm} color={tokens.text.medium} />
-                      </Tappable>
+                      </Button>
                     </View>
                   ))}
                   <View style={s.blockerInputRow}>

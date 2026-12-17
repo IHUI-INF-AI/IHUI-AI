@@ -25,7 +25,6 @@ import {
   STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
-  rnGeometry,
   rnRadius,
   rnSpacing,
   rnSpacingFor,
@@ -171,15 +170,17 @@ export function MessageInput({
                     </Text>
                   </View>
                 )}
-                <Tappable
-                  accessibilityRole="button"
+                <Button
+                  variant="destructive"
+                  size="icon-3xs"
+
                   hitSlop={15}
                   style={styles.fileRemove}
                   accessibilityLabel={t('common.remove')}
                   onPress={() => onRemoveFile(f.id)}
                 >
                   <CloseIcon size={ICON_SIZES.xs} color={tk.surface.onBrand} />
-                </Tappable>
+                </Button>
               </View>
             ))}
           </ScrollView>
@@ -189,9 +190,9 @@ export function MessageInput({
       {/* 主输入行 */}
       <View style={[styles.inputRow, isFocused && styles.inputRowFocused]}>
         {/* 语音/键盘切换按钮 */}
-        <Tappable
-          accessibilityRole="button"
-          style={styles.iconBtn}
+        <Button
+          variant="icon-muted"
+          size="icon-lg"
           accessibilityLabel={isVoiceMode ? '切换到键盘' : '切换到语音'}
           onPress={onVoiceToggle}
           hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
@@ -201,7 +202,7 @@ export function MessageInput({
           ) : (
             <Mic size={ICON_SIZES.xl} color={tk.text.secondary} />
           )}
-        </Tappable>
+        </Button>
 
         {/* 文本输入区(语音模式下隐藏) */}
         {/* pressable-exempt: 按住说话手势区，按压由长按录音状态驱动 */}
@@ -253,9 +254,9 @@ export function MessageInput({
         {/* 右侧操作区(全屏切换 + 附件 + 发送/停止) */}
         <View style={styles.rightActions}>
           {isFocused ? (
-            <Tappable
-              accessibilityRole="button"
-              style={styles.iconBtn}
+            <Button
+              variant="icon-muted"
+              size="icon-lg"
               accessibilityLabel={isFullscreen ? '退出全屏' : '全屏'}
               onPress={onFullscreenToggle}
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
@@ -265,40 +266,43 @@ export function MessageInput({
               ) : (
                 <Maximize size={ICON_SIZES.xl} color={tk.text.secondary} />
               )}
-            </Tappable>
+            </Button>
           ) : null}
           {showAddFileBtn && !isFocused ? (
-            <Tappable
-              accessibilityRole="button"
-              style={styles.iconBtn}
+            <Button
+              variant="icon-muted"
+              size="icon-lg"
+
               accessibilityLabel="添加图片"
               onPress={onAddImage}
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
             >
               <Plus size={ICON_SIZES.xl} color={tk.text.secondary} />
-            </Tappable>
+            </Button>
           ) : null}
           {showAddFileBtn && isFocused ? (
-            <Tappable
-              accessibilityRole="button"
-              style={styles.iconBtn}
+            <Button
+              variant="icon-muted"
+              size="icon-lg"
+
               accessibilityLabel={t('messageInput.addFile')}
               onPress={onAddFile}
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
             >
               <Paperclip size={ICON_SIZES.xl} color={tk.text.secondary} />
-            </Tappable>
+            </Button>
           ) : null}
           {text.length > 0 && !isStreaming ? (
-            <Tappable
-              accessibilityRole="button"
-              style={styles.iconBtn}
+            <Button
+              variant="icon-muted"
+              size="icon-lg"
+
               accessibilityLabel={t('common.clear')}
               onPress={onClear}
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
             >
               <X size={ICON_SIZES.xl} color={tk.text.secondary} />
-            </Tappable>
+            </Button>
           ) : null}
           {isStreaming ? (
             <Button
@@ -458,12 +462,6 @@ function createStyles(tk: AppThemeTokens) {
       position: 'absolute',
       top: 2.5,
       right: 2.5,
-      width: 15,
-      height: 15,
-      borderRadius: rnRadiusFor.full,
-      backgroundColor: tk.danger.DEFAULT,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     inputRow: {
       flexDirection: 'row',
@@ -479,12 +477,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     // 聚焦描边取墨档走 WRAP 唯一实现(与 SearchInput / TextField 同一出口),不在这里另挑一档
     inputRowFocused: { borderColor: wrapFocusInk(tk) },
-    iconBtn: {
-      width: rnGeometry.tapBox,
-      height: rnGeometry.tapBox,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
     iconBtnText: {
       fontSize: ICON_SIZES.xl,
       lineHeight: rnType.heading.lineHeight,

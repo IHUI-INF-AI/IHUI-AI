@@ -17,7 +17,7 @@ import { createPlanStyles } from './plan-styles'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { Button, KeyboardAware, OptionChip, Tappable } from '@ihui/ui-native'
+import { Button, KeyboardAware, OptionChip } from '@ihui/ui-native'
 /** 步骤草稿(与 web 端 PlanForm StepDraft 同形)。 */
 export interface PlanStepDraft {
   title: string
@@ -234,32 +234,35 @@ export function PlanFormScreen({
                   placeholder={t('planPage.stepTitlePlaceholder')}
                   placeholderTextColor={tk.text.secondary}
                 />
-                <Tappable
-                  style={[styles.iconBtn, i === 0 && styles.iconBtnDisabled]}
-                  accessibilityRole="button"
+                <Button
+                  variant="icon-muted"
+                  size="icon-2xs"
+
                   accessibilityLabel={t('planPage.moveUp')}
                   disabled={i === 0}
                   onPress={() => moveStep(i, -1)}
                 >
                   <ChevronUp size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
-                </Tappable>
-                <Tappable
-                  style={[styles.iconBtn, i === steps.length - 1 && styles.iconBtnDisabled]}
-                  accessibilityRole="button"
+                </Button>
+                <Button
+                  variant="icon-muted"
+                  size="icon-2xs"
+
                   accessibilityLabel={t('planPage.moveDown')}
                   disabled={i === steps.length - 1}
                   onPress={() => moveStep(i, 1)}
                 >
                   <ChevronDown size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
-                </Tappable>
-                <Tappable
-                  style={styles.iconBtn}
-                  accessibilityRole="button"
+                </Button>
+                <Button
+                  variant="icon-muted"
+                  size="icon-2xs"
+
                   accessibilityLabel={t('planPage.removeStep')}
                   onPress={() => removeStep(i)}
                 >
                   <Trash2 size={ICON_SIZES.md} color={tk.error.onBg} strokeWidth={2} />
-                </Tappable>
+                </Button>
               </View>
               <TextField
                 colorScheme={colorScheme}

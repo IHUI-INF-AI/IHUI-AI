@@ -416,15 +416,17 @@ export function LlmModelFormSheet({
               </Text>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs }}>
-              <Tappable
-                accessibilityRole="button"
+              <Button
+                variant="icon-muted"
+                size="icon-3xs"
+
                 accessibilityLabel={t('a11y.copyCode')}
                 onPress={copyAsJson}
-                style={{ padding: rnSpacing.xs }}
+
                 hitSlop={6}
               >
                 <Copy size={ICON_SIZES.sm} color={tone.text.secondary} />
-              </Tappable>
+              </Button>
               <Tappable
                 accessibilityRole="button"
                 onPress={() => setShowAdvanced((s) => !s)}

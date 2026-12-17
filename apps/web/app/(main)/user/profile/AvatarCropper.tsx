@@ -223,7 +223,7 @@ export function AvatarCropper({ open, src, onConfirm, onCancel }: Props) {
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
-            className="max-w-full cursor-move touch-none rounded-md border border-stroke-default bg-muted"
+            className="max-w-full cursor-move touch-none rounded-md bg-muted"
           />
           <div className="flex w-full items-center gap-2">
             <Tooltip content={t('cropRotateLeft')}>
@@ -276,7 +276,7 @@ export function AvatarCropper({ open, src, onConfirm, onCancel }: Props) {
               ref={previewRef}
               width={PREVIEW_SIZE}
               height={PREVIEW_SIZE}
-              className="rounded-md border border-stroke-default bg-muted"
+              className="rounded-md bg-muted"
             />
           </div>
           <p className="text-label text-muted-foreground">{t('cropHint')}</p>

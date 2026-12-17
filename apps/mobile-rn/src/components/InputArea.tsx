@@ -207,6 +207,8 @@ export interface InputAreaProps {
   voiceTranscribing?: boolean
   /** 录音时长(秒,showVoiceMic=true 时生效) */
   voiceDuration?: number
+  /** 录音态提示后缀(缺省「松开结束」;点按进入连续对话时传「在听，说完自动发送」) */
+  voiceRecordingLabel?: string
   /** 长按麦克风开始录音(showVoiceMic=true 时生效) */
   onVoiceStart?: () => void
   /** 松开麦克风结束录音并转写(showVoiceMic=true 时生效) */
@@ -219,6 +221,8 @@ export interface InputAreaProps {
   onMicPress?: () => void
   /** 实时语音对话模式激活态(短按切换的那个模式的视觉回执:麦克风加浅底) */
   micActive?: boolean
+  /** 麦克风可访问文案(缺省「按住说出你的问题」;短按语义不同时由调用方覆盖) */
+  micAccessibilityLabel?: string
   /** 「+」按钮回调(对齐 Uniapp functionHandle → 底部滑出菜单;提供后在大输入框发送按钮左侧渲染;
    *  激活时旋转 45° + 品牌色高亮,对齐 BottomActionBar plusBtn 同款交互) */
   onPlusToggle?: () => void
@@ -360,10 +364,12 @@ export function InputArea({
   voiceRecording = false,
   voiceTranscribing = false,
   voiceDuration = 0,
+  voiceRecordingLabel,
   onVoiceStart,
   onVoiceEnd,
   onMicPress,
   micActive = false,
+  micAccessibilityLabel,
   onPlusToggle,
   plusActive = false,
   voiceNoteNode,
@@ -467,7 +473,9 @@ export function InputArea({
             ) : null}
           </View>
         )}
-        <Tappable
+        <Button
+          variant="secondary"
+          size="icon-3xs"
           style={styles.thumbClose}
           onPress={() => onImageRemove?.(index)}
           hitSlop={{
@@ -476,11 +484,11 @@ export function InputArea({
             left: INPUT_AREA_CLOSE_HIT_SLOP_PX,
             right: INPUT_AREA_CLOSE_HIT_SLOP_PX,
           }}
-          accessibilityRole="button"
+
           accessibilityLabel={t('iaa.removeAttach')}
         >
           <X size={INPUT_AREA_ATTACHMENT_CLOSE_GLYPH_PX} color={tokens.text.secondary} />
-        </Tappable>
+        </Button>
       </View>
     )
   }
@@ -547,14 +555,16 @@ export function InputArea({
         <ChevronDown size={INPUT_AREA_CONTROL_GLYPH_PX} color={tokens.text.secondary} />
       </Tappable>
       {hasExplicitModel && onClearModel ? (
-        <Tappable
+        <Button
+          variant="icon-muted"
+          size="icon-3xs"
           onPress={onClearModel}
           hitSlop={4}
-          accessibilityRole="button"
+
           accessibilityLabel={t('chat.clearModel')}
         >
           <X size={INPUT_AREA_CONTROL_GLYPH_PX} color={tokens.text.secondary} />
-        </Tappable>
+        </Button>
       ) : null}
     </View>
   ) : null
@@ -610,7 +620,8 @@ export function InputArea({
                     <>
                       <VoiceWave />
                       <Text style={styles.voiceAreaDuration}>
-                        {formatShortDuration(voiceDuration)} {tStatic('uiText.releaseToFinish')}
+                        {formatShortDuration(voiceDuration)}{' '}
+                        {voiceRecordingLabel ?? tStatic('uiText.releaseToFinish')}
                       </Text>
                     </>
                   )}
@@ -682,15 +693,16 @@ export function InputArea({
                     </Text>
                   ) : null}
                   {/* 四箭头展开钮(右上角):点击后输入卡贴屏幕顶、文本区撑满展示全部内容 */}
-                  <Tappable
+                  <Button
+                    variant="icon-muted"
+                    size="icon-3xs"
                     style={styles.expandBtn}
                     onPress={() => setIsExpanded(true)}
                     hitSlop={6}
-                    accessibilityRole="button"
                     accessibilityLabel={t('iaa.zoomIn')}
                   >
                     <Maximize size={INPUT_AREA_GLYPH_MD_PX} color={tokens.text.secondary} />
-                  </Tappable>
+                  </Button>
                 </>
               )}
             </View>
@@ -699,8 +711,9 @@ export function InputArea({
             <View style={styles.toolbarRow}>
               {/* 麦克风:长按开始录音,松开结束(2026-10-16 起由调用方上传发语音消息);
                   短按 = 调用方声明的另一入口(主对话屏切实时语音对话模式),不传则不响应 */}
-              <Tappable
-                style={[styles.micInShell, micActive ? styles.micInShellActive : null]}
+              <Button
+                variant={micActive ? 'tertiary' : 'icon-muted'}
+                size="icon-lg"
                 onPress={onMicPress}
                 onLongPress={() => {
                   longPressStartedRef.current = true
@@ -714,9 +727,8 @@ export function InputArea({
                 delayLongPress={300}
                 disabled={disabled || voiceTranscribing}
                 hitSlop={4}
-                accessibilityRole="button"
                 accessibilityState={{ selected: micActive === true }}
-                accessibilityLabel={t('iaa.holdAsk')}
+                accessibilityLabel={micAccessibilityLabel ?? t('iaa.holdAsk')}
               >
                 {voiceTranscribing ? (
                   <Loading size={ICON_SIZES.xl} color={tokens.text.secondary} />
@@ -727,7 +739,7 @@ export function InputArea({
                     color={voiceRecording ? tokens.text.primary : tokens.text.secondary}
                   />
                 )}
-              </Tappable>
+              </Button>
 
               {modelButtonNode}
               {/* 模型参数配置入口已收进模型选择弹层(2026-12-07):工具条只保留
@@ -846,15 +858,16 @@ export function InputArea({
               <Text style={styles.expandedTitle} numberOfLines={1}>
                 {placeholder ?? t('home.inputPlaceholder')}
               </Text>
-              <Tappable
+              <Button
+                variant="icon-muted"
+                size="icon-3xs"
                 style={styles.expandBtn}
                 onPress={() => setIsExpanded(false)}
                 hitSlop={8}
-                accessibilityRole="button"
                 accessibilityLabel={t('iaa.zoomOut')}
               >
                 <Minimize size={INPUT_AREA_GLYPH_MD_PX} color={tokens.text.secondary} />
-              </Tappable>
+              </Button>
             </View>
 
             <View
@@ -884,18 +897,20 @@ export function InputArea({
                 { paddingBottom: Math.max(insets.bottom, rnSpacing.md) },
               ]}
             >
-              <Tappable
-                style={styles.micInShell}
+              <Button
+                variant="icon-muted"
+                size="icon-lg"
+
                 onLongPress={onVoiceStart}
                 onPressOut={onVoiceEnd}
                 delayLongPress={300}
                 disabled={disabled || voiceTranscribing}
                 hitSlop={4}
-                accessibilityRole="button"
+
                 accessibilityLabel={t('iaa.holdAsk')}
               >
                 <Mic size={INPUT_AREA_GLYPH_MD_PX} color={tokens.text.secondary} />
-              </Tappable>
+              </Button>
               {modelButtonNode}
               {onPlusToggle !== undefined ? (
                 <View style={styles.plusInShellGap}>
@@ -1009,14 +1024,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: -6,
     right: -6,
-    width: 18,
-    height: 18,
-    borderRadius: rnRadiusFor.full,
-    backgroundColor: tokens.surface.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.strong,
   },
   thumbCloseIcon: {
     fontSize: INPUT_AREA_ATTACHMENT_CLOSE_GLYPH_PX,
@@ -1201,7 +1208,6 @@ const styles = StyleSheet.create({
     height: INPUT_AREA_EXPAND_BTN_BOX_PX,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: rnRadiusFor.control,
   },
   sendInShell: {
     width: INPUT_AREA_IN_SHELL_BTN_PX,

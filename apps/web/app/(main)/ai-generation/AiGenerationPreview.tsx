@@ -33,13 +33,7 @@ export function AiGenerationPreview({ lastImage, lastVideo, onClear }: Props) {
             {t('clear')}
           </button>
         </div>
-        {lastImage && (
-          <ImageViewer
-            src={lastImage}
-            alt="generated"
-            className="max-h-[480px] border border-stroke-default"
-          />
-        )}
+        {lastImage && <ImageViewer src={lastImage} alt="generated" className="max-h-[480px]" />}
         {lastVideo && <VideoPlayer src={lastVideo} className="aspect-video" />}
       </CardContent>
     </Card>

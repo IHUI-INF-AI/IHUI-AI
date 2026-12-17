@@ -34,7 +34,11 @@ test('合并结果:favorites/FollowingScreen 两枚兄弟屏已从共享层删�
     `${SHARED}/favorites/FavoritesScreen.tsx`,
     `${SHARED}/following/FollowingScreen.tsx`,
   ]) {
-    assert.equal(existsSync(rel(gone)), false, `${gone} 仍在位:重复屏又长回来了(要加回请先证明它不是子集)`)
+    assert.equal(
+      existsSync(rel(gone)),
+      false,
+      `${gone} 仍在位:重复屏又长回来了(要加回请先证明它不是子集)`,
+    )
   }
   // 父目录一并收干净,空目录留在那儿会被 IDE / 后续 glob 读成"这一族还在"
   for (const goneDir of [`${SHARED}/favorites`, `${SHARED}/following`]) {
@@ -64,7 +68,11 @@ test('收藏族:取数与渲染各只有一份,Favorites 路由不再自立第�
   assert.match(model, /export function useFavoriteScreenModel/)
 
   const alias = read(`${RN}/FavoritesScreen.tsx`)
-  assert.match(alias, /from '@ihui\/rn-app'/, 'Favorites 路由必须仍委托共享层(门 237 R4 的下沉率锚点)')
+  assert.match(
+    alias,
+    /from '@ihui\/rn-app'/,
+    'Favorites 路由必须仍委托共享层(门 237 R4 的下沉率锚点)',
+  )
   assert.match(alias, /useFavoriteScreenModel/)
   for (const second of ['getFavorites', 'deleteFavorite', 'usePaginatedList']) {
     assert.equal(
@@ -73,6 +81,40 @@ test('收藏族:取数与渲染各只有一份,Favorites 路由不再自立第�
       `FavoritesScreen.tsx 里出现了 ${second} ⇒ 又抄了第二份取数`,
     )
   }
+})
+
+test('收藏族:Favorite 双路由已并入 Favorites(2026-12-17 裁决),不得复活', () => {
+  const navText = read('apps/mobile-rn/src/navigation/RootNavigator.tsx')
+  assert.equal(
+    /<RootStack\.Screen\s+name="Favorite"/.test(navText),
+    false,
+    'Favorite 路由已并入 Favorites,不得新增第二枚同名收藏路由',
+  )
+  const linkingText = read('apps/mobile-rn/src/navigation/linking.ts')
+  assert.equal(
+    /^\s*Favorite:\s*'favorites'/m.test(linkingText),
+    false,
+    'linking.ts 不得再给 Favorite 单独挂 /favorites',
+  )
+  const gen = read('apps/mobile-rn/src/navigation/linking.screens.generated.ts')
+  assert.match(
+    gen,
+    /Favorites:\s*\{\s*path:\s*['"]favorites['"]\s*,\s*alias:\s*\[\s*['"]business-card\/favorites['"]\s*,\s*['"]chat\/favorites['"]\s*\]\s*\}/,
+    '三条 Web 收藏深链必须统一归到 Favorites(canonical favorites + 两条 alias)',
+  )
+  assert.equal(/^\s*['"]?Favorite['"]?:/m.test(gen), false, '生成物不得再出现 Favorite 屏幕')
+  const uiRoutesText = read('apps/mobile-rn/src/constants/ui-routes.generated.ts')
+  assert.equal(
+    /name:\s*['"]Favorite['"]/.test(uiRoutesText),
+    false,
+    'RN AI 可导航白名单不得留 Favorite 路由',
+  )
+  const routeMapText = read('apps/miniapp-taro/src/rn-compat/route-map.generated.ts')
+  assert.equal(
+    /^\s*Favorite:/m.test(routeMapText),
+    false,
+    '小程序 RN 路由映射不得留 Favorite 死条目',
+  )
 })
 
 test('关注族:FollowingScreen 从未有 RN 消费方(路由与屏文件都不在位)', () => {
@@ -102,7 +144,9 @@ test('镜像凭据与登记表仍指向存活的超集屏(门 237 R1 的三文�
     assert.ok(existsSync(rel(entry.rn)), `登记表指向的 RN 屏不在位: ${entry.rn}`)
   }
   // 小程序两张页各自只声明一枚共享屏:一页两声明就是假精度
-  const decl = (p) => [...read(p).matchAll(/packages\/app\/src\/features\/([a-z-]+)\/([A-Z]\w*Screen)/g)]
+  const decl = (p) => [
+    ...read(p).matchAll(/packages\/app\/src\/features\/([a-z-]+)\/([A-Z]\w*Screen)/g),
+  ]
   for (const [page, only] of [
     ['apps/miniapp-taro/src/pkg-user/favorites/index.tsx', 'favorite/FavoriteScreen'],
     ['apps/miniapp-taro/src/pkg-user/following/index.tsx', 'follow/FollowScreen'],

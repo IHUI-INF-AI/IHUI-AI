@@ -46,7 +46,7 @@ import {
 } from '@ihui/shared/utils/image-preview-offset'
 import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
-import { CloseButton, Tappable } from '@ihui/ui-native'
+import { Button, CloseButton, Tappable } from '@ihui/ui-native'
 import { ICON_SIZES, rnSpacing, rnType } from '@ihui/design-tokens'
 /** 盒尺寸(dp)。RN 的 onLayout / onLoad 给的都是这个量纲,与平移量同一坐标系。 */
 export interface ImagePreviewBox {
@@ -303,59 +303,71 @@ export default function ImagePreviewModal({
           <View style={styles.row}>
             {multi ? (
               <>
-                <Tappable
+                <Button
+                  variant="icon-muted"
+                  size="icon-lg"
                   onPress={() => go(-1)}
                   hitSlop={10}
-                  accessibilityRole="button"
+
                   accessibilityLabel={t(`${ELEMENT_PACK_NAMESPACE}.imagePreview.prev`)}
                 >
                   <ChevronLeft size={ICON_SIZES['3xl']} color={HUD_COLOR} />
-                </Tappable>
-                <Tappable
+                </Button>
+                <Button
+                  variant="icon-muted"
+                  size="icon-lg"
                   onPress={() => go(1)}
                   hitSlop={10}
-                  accessibilityRole="button"
+
                   accessibilityLabel={t(`${ELEMENT_PACK_NAMESPACE}.imagePreview.next`)}
                 >
                   <ChevronRight size={ICON_SIZES['3xl']} color={HUD_COLOR} />
-                </Tappable>
+                </Button>
               </>
             ) : null}
-            <Tappable
+            <Button
+              variant="icon-muted"
+              size="icon-lg"
               onPress={() => setZoom((z) => zoomStep(z, 'out'))}
               hitSlop={10}
-              accessibilityRole="button"
+
               accessibilityLabel={t(`${ELEMENT_PACK_NAMESPACE}.imagePreview.zoomOut`)}
             >
               <Minus size={ICON_SIZES['2xl']} color={HUD_COLOR} />
-            </Tappable>
+            </Button>
             <Text style={styles.hudText}>{`${Math.round(zoom * 100)}%`}</Text>
-            <Tappable
+            <Button
+              variant="icon-muted"
+              size="icon-lg"
               onPress={() => setZoom((z) => zoomStep(z, 'in'))}
               hitSlop={10}
-              accessibilityRole="button"
+
               accessibilityLabel={t(`${ELEMENT_PACK_NAMESPACE}.imagePreview.zoomIn`)}
             >
               <Plus size={ICON_SIZES['2xl']} color={HUD_COLOR} />
-            </Tappable>
+            </Button>
             {onTransfer ? (
               <>
-                <Tappable
+                <Button
+                  variant="icon-muted"
+                  size="icon-lg"
                   onPress={() => void transfer('save')}
                   hitSlop={10}
-                  accessibilityRole="button"
+
                   accessibilityLabel={t(`${ELEMENT_PACK_NAMESPACE}.imagePreview.save`)}
                 >
                   <Download size={ICON_SIZES['2xl']} color={HUD_COLOR} />
-                </Tappable>
-                <Tappable
+                </Button>
+                <Button
+                  variant="icon-muted"
+                  size="icon-lg"
                   onPress={() => void transfer('copy')}
                   hitSlop={10}
-                  accessibilityRole="button"
+
                   accessibilityLabel={t(`${ELEMENT_PACK_NAMESPACE}.imagePreview.copy`)}
                 >
                   <Copy size={ICON_SIZES['2xl']} color={HUD_COLOR} />
-                </Tappable>
+                </Button>
               </>
             ) : null}
           </View>

@@ -206,12 +206,6 @@ export function EarnCommissionScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     root: { flex: 1, backgroundColor: tk.surface.bg },
-    title: {
-      fontSize: rnType.heading.size,
-      lineHeight: rnType.heading.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
     scroll: { flex: 1 },
     scrollContent: {
       paddingTop: rnSpacingFor.pagePadTop,

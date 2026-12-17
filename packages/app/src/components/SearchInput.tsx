@@ -38,7 +38,15 @@
  *
  * 浅色优雅风,无霓虹/无渐变,系统字体(无 ttf),复用 @ihui/design-tokens 的 rnLightTokens。
  */
-import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentRef,
+  type ReactNode,
+  type Ref,
+} from 'react'
 import {
   Platform,
   Pressable,
@@ -63,7 +71,7 @@ import {
 } from '@ihui/design-tokens'
 import { useWrapFocus } from '../hooks/use-wrap-focus'
 import { Search, Mic, Keyboard, X } from 'lucide-react-native'
-import { Tappable } from '@ihui/ui-native/tappable'
+import { Button } from '@ihui/ui-native'
 
 /** 跨端输入框实例句柄:RN 为 TextInput 类实例,小程序为 rn-compat 的命令式句柄。 */
 export type SearchInputRef = ComponentRef<typeof TextInput>
@@ -115,7 +123,6 @@ const CONTAINER_HEIGHT = 40
 const CONTAINER_PADDING_HORIZONTAL = rnSpacing.md
 const CONTAINER_GAP = rnSpacing.sm
 const INPUT_FONT_SIZE = rnType.body.size
-const CLEAR_BUTTON_SIZE = 16
 const CLEAR_BUTTON_HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 } as const
 const VOICE_TOGGLE_HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 } as const
 const SEARCH_ICON_HIT_SLOP = { top: 8, bottom: 8, left: 4, right: 8 } as const
@@ -146,13 +153,6 @@ const WEB_INPUT_STYLE: TextStyle = {
   // 变成双层黑框。聚焦反馈统一由外层容器(useWrapFocus)承担,输入本体不再自绘。
   outlineStyle: 'none',
 } as unknown as TextStyle
-const WEB_CLEAR_BUTTON_GEOMETRY: ViewStyle = {
-  width: CLEAR_BUTTON_SIZE,
-  height: CLEAR_BUTTON_SIZE,
-  borderRadius: CLEAR_BUTTON_SIZE / 2,
-  alignItems: 'center',
-  justifyContent: 'center',
-}
 const WEB_VOICE_BUTTON_GEOMETRY: ViewStyle = {
   width: rnControlHeight.compact,
   height: rnControlHeight.compact,
@@ -251,14 +251,16 @@ export function SearchInput({
       ]}
     >
       {onSearchIconPress ? (
-        <Tappable
+        <Button
+          variant="icon-muted"
+          size="icon-3xs"
           onPress={onSearchIconPress}
           hitSlop={SEARCH_ICON_HIT_SLOP}
-          accessibilityRole="button"
+
           accessibilityLabel={accessibilityLabel ?? placeholder ?? '搜索'}
         >
           <Search size={ICON_SIZES.md} color={tokens.text.secondary} />
-        </Tappable>
+        </Button>
       ) : (
         <Search size={ICON_SIZES.md} color={tokens.text.secondary} />
       )}
@@ -318,29 +320,28 @@ export function SearchInput({
       )}
 
       {showClear ? (
-        <Tappable
-          style={[
-            styles.clearButton,
-            { backgroundColor: tokens.text.secondary },
-            Platform.OS === 'web' ? WEB_CLEAR_BUTTON_GEOMETRY : null,
-          ]}
+        <Button
+          variant="tertiary"
+          size="icon-3xs"
+
           onPress={handleClear}
           hitSlop={CLEAR_BUTTON_HIT_SLOP}
           accessibilityLabel="清除"
         >
-          <X size={ICON_SIZES.xs} color={tokens.surface.light} />
-        </Tappable>
+          <X size={ICON_SIZES.xs} color={tokens.text.secondary} />
+        </Button>
       ) : null}
 
       {voiceEnabled ? (
-        <Tappable
+        <Button
+          variant="icon-muted"
+          size="icon-sm"
           style={[
             styles.voiceToggleButton,
             Platform.OS === 'web' ? WEB_VOICE_BUTTON_GEOMETRY : null,
           ]}
           onPress={handleToggleVoiceMode}
           hitSlop={VOICE_TOGGLE_HIT_SLOP}
-          accessibilityRole="button"
           accessibilityLabel={isVoiceMode ? '切换键盘输入' : '切换语音输入'}
         >
           {isVoiceMode ? (
@@ -348,7 +349,7 @@ export function SearchInput({
           ) : (
             <Mic size={ICON_SIZES.xl} color={tokens.text.secondary} />
           )}
-        </Tappable>
+        </Button>
       ) : null}
 
       {trailingSlot}
@@ -375,13 +376,6 @@ const styles = StyleSheet.create({
     fontSize: INPUT_FONT_SIZE,
     paddingVertical: 0,
     margin: 0,
-  },
-  clearButton: {
-    width: CLEAR_BUTTON_SIZE,
-    height: CLEAR_BUTTON_SIZE,
-    borderRadius: CLEAR_BUTTON_SIZE / 2,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   voiceToggleButton: {
     width: rnControlHeight.compact,
