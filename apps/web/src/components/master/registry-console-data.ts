@@ -6,10 +6,14 @@
 
 import {
   Activity,
+  Gauge,
   LayoutTemplate,
   MessageSquare,
   PackageOpen,
   ShieldCheck,
+  Stethoscope,
+  Store,
+  UserPlus,
   UsersRound,
 } from 'lucide-react'
 
@@ -87,7 +91,6 @@ export interface RegistryConsoleData {
   approvalName: (item: ApprovalView) => string
 }
 
-
 export function useRegistryConsole({
   initialView,
   embedded,
@@ -121,6 +124,12 @@ export function useRegistryConsole({
     { key: 'artifacts', label: '当前对话产物', icon: PackageOpen },
     { key: 'tasks', label: '我的任务', icon: Activity },
     { key: 'collab', label: '协作团队', icon: UsersRound },
+    // 2026-12-18：运营四屏并入同一条页签——从「我的任务」看失败到「体检」查惯犯
+    // 再到「经营账本」看成本，原地切换，不必关掉抽屉重开。
+    { key: 'health', label: '体检', icon: Stethoscope, separatorBefore: true },
+    { key: 'ledger', label: '经营账本', icon: Gauge },
+    { key: 'expand', label: '扩编', icon: UserPlus },
+    { key: 'monetize', label: '变现', icon: Store },
   ]
 
   const visibleItems = items.filter((item) => !isTestDefinition(item.name))

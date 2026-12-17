@@ -18,13 +18,23 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import type { LucideIcon } from 'lucide-react'
-import { Gauge, ListTodo, PackageOpen, ShieldCheck, Users, UsersRound } from 'lucide-react'
+import {
+  BookOpen,
+  Gauge,
+  ListTodo,
+  PackageOpen,
+  ShieldCheck,
+  Stethoscope,
+  Users,
+  UsersRound,
+} from 'lucide-react'
 
 import { MasterChatPanel } from './MasterChatPanel'
 import { MasterIdentityHeader } from './MasterIdentityHeader'
 import { MasterPersonaSettings, type MasterPersonaValue } from './MasterPersonaSettings'
 import { modelTierLabel } from './master-persona-options'
 import { MASTER_PERSONA_CHANGED_EVENT, useMasterPersona } from '@/hooks/use-master-persona'
+import { useMasterHealth } from '@/hooks/use-master-health'
 import { useMasterPageContext } from '@/hooks/use-master-page-context'
 import { useAiPanelStore } from '@/stores/ai-panel'
 
@@ -76,6 +86,9 @@ export function MasterAssistantPanel() {
   // 2026-12-16：偏好改走全站同一个 hook（GET/PUT /api/master/profile + 跨组件广播），
   // 对话工具条的档位选择器与这里读同一份 modelTier，不再各存一份 state。
   const { persona, save: savePersona } = useMasterPersona()
+  // 2026-12-18：体检红灯直接进快捷入口的角标；读不到不画 0（与动态栏同一份读数）。
+  const health = useMasterHealth()
+  const sickCount = health.unavailable ? null : health.counts.critical
 
   useEffect(() => {
     let alive = true
@@ -201,6 +214,28 @@ export function MasterAssistantPanel() {
       href: '/master?view=collab',
       icon: UsersRound,
       label: '协作团队',
+      badge: null,
+      priority: 2,
+    },
+    // 2026-12-18：运营四屏并入工作区页签后，快捷工具条也补上「体检」「经营账本」——
+    // 体检有红灯时带红色角标并自动前移，不再只藏在驾驶舱右栏。
+    {
+      key: 'health',
+      testId: 'master-open-health',
+      href: '/master?view=health',
+      icon: Stethoscope,
+      label: '体检',
+      badge: sickCount !== null && sickCount > 0 ? sickCount : null,
+      badgeClassName: 'bg-master-red-soft text-master-red',
+      badgeTestId: 'master-health-badge',
+      priority: sickCount !== null && sickCount > 0 ? 1 : 2,
+    },
+    {
+      key: 'ledger',
+      testId: 'master-open-ledger',
+      href: '/master?view=ledger',
+      icon: BookOpen,
+      label: '经营账本',
       badge: null,
       priority: 2,
     },

@@ -31,6 +31,8 @@ import {
   ShieldCheck,
   Square,
   Stethoscope,
+  Store,
+  UserPlus,
 } from 'lucide-react'
 
 import { ACTIVE_RUN_STATUSES } from '@ihui/shared'
@@ -126,6 +128,10 @@ export interface MasterPulseRailProps {
   onOpenHealth?: () => void
   /** 打开经营账本（2026-12-17）：产出与成本一屏，独立一档，同体检。 */
   onOpenLedger?: () => void
+  /** 打开扩编（2026-12-18）：现成班组套件一键补齐缺岗，与体检/账本同属运营四屏。 */
+  onOpenExpand?: () => void
+  /** 打开变现路径（2026-12-18）：盘点产出 → 出变现方案 → 去落地。 */
+  onOpenMonetize?: () => void
   className?: string
 }
 
@@ -133,6 +139,8 @@ export function MasterPulseRail({
   onOpen,
   onOpenHealth,
   onOpenLedger,
+  onOpenExpand,
+  onOpenMonetize,
   className,
 }: MasterPulseRailProps) {
   const pending = useMasterPendingCount()
@@ -292,14 +300,15 @@ export function MasterPulseRail({
       <section
         className={cn(
           // 与左侧智能体库同一张实底脸（2026-12-14 收口）：不透明、无模糊、一点投影。
-          'flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-stroke-subtle bg-master-surface shadow-elevation-sm',
+          // @container：按钮文字按「这一栏的宽度」显隐，而不是看整个浏览器窗口（右栏可拖拽 260–420）。
+          'flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-stroke-subtle bg-master-surface shadow-elevation-sm @container',
           className,
         )}
         aria-label="总管动态"
       >
-        <header className="flex shrink-0 items-center justify-between px-3 pt-3">
-          <h2 className="section-title-sm text-master-ink">总管动态</h2>
-          <div className="flex items-center gap-2">
+        <header className="flex shrink-0 items-center justify-between gap-2 px-3 pt-3">
+          <h2 className="section-title-sm shrink-0 text-master-ink">总管动态</h2>
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-2 gap-y-1">
             {loading ? (
               <span className="inline-flex items-center gap-1 text-size-caption text-master-ink-faint">
                 <span
@@ -362,9 +371,9 @@ export function MasterPulseRail({
               className="h-auto gap-1 px-1.5 py-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
             >
               <History className="h-3 w-3" aria-hidden />
-              {/* 右栏默认 320 宽，标题 + 通知铃 + 待办 + 复盘 + 体检挤一行会折行；
-                  窄一点只留图标，拓到 2xl 再出字——aria-label 已经说全了动作。 */}
-              <span className="hidden 2xl:inline">复盘</span>
+              {/* 右栏可拖拽变宽（260–420）：按钮文字按栏宽显隐（@container），
+                  而不是看浏览器视口——拖宽就出字，拖窄就只留图标，aria-label 已经说全了动作。 */}
+              <span className="hidden @[400px]:inline">复盘</span>
             </Button>
             {/* 体检入口（2026-12-14）：有红灯才出角标。健康时不画 0，
                 避免「0」被读成「能力为空」；读不到也不画。 */}
@@ -380,7 +389,7 @@ export function MasterPulseRail({
               className="h-auto gap-1 px-1.5 py-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
             >
               <Stethoscope className="h-3 w-3" aria-hidden />
-              <span className="hidden 2xl:inline">体检</span>
+              <span className="hidden @[400px]:inline">体检</span>
               {typeof sickCount === 'number' && sickCount > 0 ? (
                 <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-master-red-soft px-1 pt-px text-size-badge leading-none tabular-nums text-master-red">
                   {sickCount}
@@ -397,7 +406,28 @@ export function MasterPulseRail({
               className="h-auto gap-1 px-1.5 py-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
             >
               <BookOpen className="h-3 w-3" aria-hidden />
-              <span className="hidden 2xl:inline">账本</span>
+              <span className="hidden @[400px]:inline">账本</span>
+            </Button>
+            {/* 扩编 / 变现入口（2026-12-18）：与体检 / 账本同属运营四屏，四屏已并入
+                工作区同一条页签；这两枚在动态栏只留图标（栏宽最多 420，放不下六个字），
+                aria-label 说全去向。 */}
+            <Button
+              variant="ghost"
+              size="xs"
+              onClick={() => onOpenExpand?.()}
+              aria-label="扩编：一键补齐班组缺的岗位"
+              className="h-auto gap-1 px-1.5 py-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
+            >
+              <UserPlus className="h-3 w-3" aria-hidden />
+            </Button>
+            <Button
+              variant="ghost"
+              size="xs"
+              onClick={() => onOpenMonetize?.()}
+              aria-label="变现路径：盘点产出与出方案"
+              className="h-auto gap-1 px-1.5 py-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
+            >
+              <Store className="h-3 w-3" aria-hidden />
             </Button>
           </div>
         </header>

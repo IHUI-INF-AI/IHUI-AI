@@ -38,23 +38,14 @@ import {
   schema,
   type AgentDefinition,
 } from '@ihui/database'
+import { readMasterToolNames } from './master-tool-face'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '../../../..')
 const PROMPT_REGISTRY_PY = resolve(REPO_ROOT, 'apps/ai-service/app/services/prompt_registry.py')
 const MASTER_PROMPT_MD = resolve(REPO_ROOT, 'apps/ai-service/app/agents/master.md')
 
-/** master 的可调用工具面；与 apps/ai-service/app/agents/master_profile.py 同源，种子只做落库。 */
-const MASTER_TOOLS = [
-  'agent_registry',
-  'agent_ops',
-  'workspace_agents',
-  'subagent_roles',
-  'agent_teams',
-  'master_memory',
-  'create_artifact',
-  'tool_pack',
-]
+// master 的工具面不在这里另写一份：从 master_profile.py 的 MASTER_TOOL_NAMES 解析（同一条真相源）。
 
 /**
  * 内置 worker 的默认可调用工具。
@@ -382,6 +373,20 @@ async function main(): Promise<void> {
     return
   }
 
+  let masterTools: string[] | null = null
+  if (includeMaster) {
+    try {
+      masterTools = readMasterToolNames()
+    } catch (err) {
+      console.error(
+        '[seed-agent-definitions] 解析 master_profile.py 工具面失败:',
+        err instanceof Error ? err.message : err,
+      )
+      process.exitCode = 2
+      return
+    }
+  }
+
   const masterSeed: BuiltinPromptSeed | null = (() => {
     if (!includeMaster) return null
     if (!existsSync(MASTER_PROMPT_MD)) {
@@ -398,7 +403,7 @@ async function main(): Promise<void> {
       displayName: '总管',
       description: '总管:唯一有管理权限的常驻主智能体人格(不可被派发为 worker)',
       role: 'custom',
-      tools: MASTER_TOOLS,
+      tools: masterTools ?? [],
       source: 'apps/ai-service/app/agents/master.md',
       content,
     }

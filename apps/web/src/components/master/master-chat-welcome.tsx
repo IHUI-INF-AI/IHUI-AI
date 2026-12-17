@@ -24,6 +24,14 @@ const PROMPTS: readonly { label: string; prompt: string }[] = [
   { label: '建一个写手', prompt: '建一个专写小红书文案的智能体' },
   { label: '今天跑了哪些', prompt: '查一下今天跑了哪些任务' },
   { label: '复盘最近七天', prompt: '复盘一下最近七天的运行' },
+  // 2026-12-18：体检 / 扩编 / 变现是 12-16/17 上线的主打能力，冷启动引导补齐，
+  // 新用户第一眼就能看到「一人公司」这条主线，不必先摸进驾驶舱右栏。
+  { label: '全员体检', prompt: '给全部智能体做次体检，把需要处置的先挑出来，并说清各自该怎么处理' },
+  { label: '扩编一套班子', prompt: '帮我看看还缺哪些岗位，用扩编补齐一套能干活的一人公司班组' },
+  {
+    label: '看看变现路径',
+    prompt: '盘点一下我现在的产物和智能体，帮我规划怎么变现，给出可落地的第一步',
+  },
 ]
 
 export interface MasterChatWelcomeProps {

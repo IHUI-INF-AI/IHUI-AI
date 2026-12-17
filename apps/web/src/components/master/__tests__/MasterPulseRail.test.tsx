@@ -387,10 +387,58 @@ describe('MasterPulseRail 在跑条目就地控制（2026-12-16）', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /给「代码评审」补一句话/ }))
     const input = screen.getByRole('textbox', { name: /给「代码评审」这条任务补一句话/ })
-    expect((screen.getByRole('button', { name: '发出去' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: '发出去' }) as HTMLButtonElement).disabled).toBe(
+      true,
+    )
 
     fireEvent.keyDown(input, { key: 'Escape' })
     expect(screen.queryByRole('textbox', { name: /给「代码评审」这条任务补一句话/ })).toBeNull()
+  })
+})
+
+describe('MasterPulseRail 运营入口（2026-12-18）', () => {
+  it('体检 / 账本 / 扩编 / 变现四枚入口各自回传回调', () => {
+    vi.mocked(useMasterRunPulse).mockReturnValue({
+      active: 0,
+      failed: 0,
+      items: [],
+      unavailable: false,
+    })
+    const onOpenHealth = vi.fn()
+    const onOpenLedger = vi.fn()
+    const onOpenExpand = vi.fn()
+    const onOpenMonetize = vi.fn()
+    render(
+      <MasterPulseRail
+        onOpenHealth={onOpenHealth}
+        onOpenLedger={onOpenLedger}
+        onOpenExpand={onOpenExpand}
+        onOpenMonetize={onOpenMonetize}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /全员体检/ }))
+    fireEvent.click(screen.getByRole('button', { name: /经营账本/ }))
+    fireEvent.click(screen.getByRole('button', { name: '扩编：一键补齐班组缺的岗位' }))
+    fireEvent.click(screen.getByRole('button', { name: '变现路径：盘点产出与出方案' }))
+
+    expect(onOpenHealth).toHaveBeenCalledTimes(1)
+    expect(onOpenLedger).toHaveBeenCalledTimes(1)
+    expect(onOpenExpand).toHaveBeenCalledTimes(1)
+    expect(onOpenMonetize).toHaveBeenCalledTimes(1)
+  })
+
+  it('动栏文字显隐看栏宽（容器查询 @container），不看整个窗口宽度', () => {
+    vi.mocked(useMasterRunPulse).mockReturnValue({
+      active: 0,
+      failed: 0,
+      items: [],
+      unavailable: false,
+    })
+    render(<MasterPulseRail />)
+    const rail = screen.getByLabelText('总管动态')
+    expect(rail.className).toContain('@container')
+    expect(rail.querySelector('.\\@\\[400px\\]\\:inline')).toBeTruthy()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

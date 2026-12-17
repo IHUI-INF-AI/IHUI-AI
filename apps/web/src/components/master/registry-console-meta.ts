@@ -5,9 +5,21 @@
 /** 注册台文案与影响分析：把接口状态翻成人话，审批列表与弹窗共用这一份。 */
 
 import { hasHan } from './master-utils'
-import type { ApprovalView, ImpactFinding } from './registry-console-types'
+import type {
+  ApprovalView,
+  ConsoleView,
+  ImpactFinding,
+  MasterOpsView,
+} from './registry-console-types'
 
 export const DEFAULT_MASTER_NAME = '总管'
+
+/** 运营四屏（2026-12-18 并入总管工作区同一条页签）：体检 / 经营账本 / 扩编 / 变现。 */
+export const MASTER_OPS_VIEWS: readonly MasterOpsView[] = ['health', 'ledger', 'expand', 'monetize']
+
+export function isMasterOpsView(view: ConsoleView): view is MasterOpsView {
+  return (MASTER_OPS_VIEWS as readonly string[]).includes(view)
+}
 
 export function statusText(status: string) {
   if (status === 'active') return '可用'

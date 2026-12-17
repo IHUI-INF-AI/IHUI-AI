@@ -13,6 +13,10 @@ import * as React from 'react'
 
 import { MasterCreatedAgentsPanel } from './MasterCreatedAgentsPanel'
 import { MasterConversationArtifactsPanel } from './MasterConversationArtifactsPanel'
+import { MasterExpandBoard } from './MasterExpandBoard'
+import { MasterHealthBoard } from './MasterHealthBoard'
+import { MasterLedgerBoard } from './MasterLedgerBoard'
+import { MasterMonetizeBoard } from './MasterMonetizeBoard'
 import { SharedMasterTasksView } from './SharedMasterTasksView'
 import type { MasterTaskStatusGroup } from '@ihui/rn-app'
 import { SharedAgentTeamsPage } from '@/components/shared-agent-teams-page'
@@ -38,6 +42,7 @@ export function MasterRegistryConsole({
   embedded = false,
   keepPanelOpen = false,
   onCloseWorkspace,
+  onViewChange,
 }: {
   initialView?: ConsoleView
   /** 打开「我的任务」时先只看某一组（右栏「失败/在跑」卡进来时传）。 */
@@ -58,8 +63,22 @@ export function MasterRegistryConsole({
   keepPanelOpen?: boolean
   /** 非抽屉形态下"关闭工作区"的出口；keepPanelOpen 时不会被调用。 */
   onCloseWorkspace?: () => void
+  /** 当前页签变化（含运营四屏与工作区视图互切）：宿主拿它记住上次停留的运营页签。 */
+  onViewChange?: (view: ConsoleView) => void
 } = {}) {
   const ctx = useRegistryConsole({ initialView, embedded })
+  // 2026-12-18：运营四屏并入同一抽屉后，宿主换 initialView（深链/页头入口）时
+  // 组件不会卸载重挂，得把 prop 同步进内部 view，否则点了入口还是停在旧页签。
+  React.useEffect(() => {
+    ctx.setView(initialView)
+  }, [initialView, ctx.setView])
+  React.useEffect(() => {
+    onViewChange?.(ctx.view)
+  }, [ctx.view, onViewChange])
+  const dismissWorkspace = React.useCallback(() => {
+    if (onCloseWorkspace) onCloseWorkspace()
+    else ctx.setView('artifacts')
+  }, [onCloseWorkspace, ctx.setView])
   // 从数字卡进来时带一个状态组；用户点「看全部」就清掉。抽屉重开时按新入参重置。
   const [taskStatusGroup, setTaskStatusGroup] = React.useState<MasterTaskStatusGroup | null>(
     initialTaskStatusGroup ?? null,
@@ -100,6 +119,21 @@ export function MasterRegistryConsole({
             {ctx.view === 'artifacts' && (
               <MasterConversationArtifactsPanel masterName={ctx.masterName} />
             )}
+
+            {/* 运营四屏（2026-12-18 并入同一抽屉）：取数各走各的 hook，关闭出口与工作区共用。 */}
+            {ctx.view === 'health' && <MasterHealthBoard onClose={dismissWorkspace} />}
+
+            {ctx.view === 'ledger' && (
+              <MasterLedgerBoard
+                onClose={dismissWorkspace}
+                onOpenExpand={() => ctx.setView('expand')}
+                onOpenMonetize={() => ctx.setView('monetize')}
+              />
+            )}
+
+            {ctx.view === 'expand' && <MasterExpandBoard onClose={dismissWorkspace} />}
+
+            {ctx.view === 'monetize' && <MasterMonetizeBoard onClose={dismissWorkspace} />}
 
             {ctx.view === 'collab' && <SharedAgentTeamsPage />}
 

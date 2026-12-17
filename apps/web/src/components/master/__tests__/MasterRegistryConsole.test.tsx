@@ -19,6 +19,65 @@ import { MasterRegistryConsole } from '../MasterRegistryConsole'
 // 空态里的「交给 AI」按钮依赖 next-intl provider（真站有，单测没有）；本文件只验控制台接缝。
 vi.mock('@/components/ai/ai-assist', () => ({ AiAssistButton: () => null }))
 
+// 2026-12-18：运营四屏并入工作区同一条页签；单测用替身面板验「同一抽屉原地切换」的接缝。
+vi.mock('../MasterHealthBoard', () => ({
+  MasterHealthBoard: ({ onClose }: { onClose: () => void }) => (
+    <div data-testid="health-board">
+      体检面板
+      <button type="button" onClick={onClose}>
+        关体检
+      </button>
+    </div>
+  ),
+}))
+vi.mock('../MasterLedgerBoard', () => ({
+  MasterLedgerBoard: ({
+    onClose,
+    onOpenExpand,
+    onOpenMonetize,
+  }: {
+    onClose: () => void
+    onOpenExpand?: () => void
+    onOpenMonetize?: () => void
+  }) => (
+    <div data-testid="ledger-board">
+      经营账本面板
+      <button type="button" onClick={onOpenExpand}>
+        去扩编
+      </button>
+      <button type="button" onClick={onOpenMonetize}>
+        去变现
+      </button>
+      <button type="button" onClick={onClose}>
+        关账本
+      </button>
+    </div>
+  ),
+}))
+vi.mock('../MasterExpandBoard', () => ({
+  MasterExpandBoard: ({ onClose }: { onClose: () => void }) => (
+    <div data-testid="expand-board">
+      扩编面板
+      <button type="button" onClick={onClose}>
+        关扩编
+      </button>
+    </div>
+  ),
+}))
+vi.mock('../MasterMonetizeBoard', () => ({
+  MasterMonetizeBoard: ({ onClose }: { onClose: () => void }) => (
+    <div data-testid="monetize-board">
+      变现面板
+      <button type="button" onClick={onClose}>
+        关变现
+      </button>
+    </div>
+  ),
+}))
+vi.mock('../MasterConversationArtifactsPanel', () => ({
+  MasterConversationArtifactsPanel: () => <div data-testid="artifacts-board">产物面板</div>,
+}))
+
 interface Call {
   url: string
   init?: RequestInit
@@ -273,6 +332,68 @@ describe('MasterRegistryConsole', () => {
     expect(screen.getAllByRole('button', { name: /协作团队/ }).length).toBeGreaterThan(0)
     expect(screen.queryByRole('button', { name: /任务运行/ })).toBeNull()
     expect(screen.queryByRole('button', { name: /智能体与子智能体/ })).toBeNull()
+  })
+
+  it('embedded 页签把工作区与运营四屏合成一条：体检 / 经营账本 / 扩编 / 变现 原地切换', () => {
+    installFetch(() => jsonResponse({ code: 0, data: { items: [], total: 0 } }))
+    render(<MasterRegistryConsole embedded initialView="ledger" />)
+    const nav = screen.getByRole('navigation', { name: '总管工作区页签' })
+
+    fireEvent.click(within(nav).getByRole('button', { name: '体检' }))
+    expect(screen.getByTestId('health-board')).toBeTruthy()
+    fireEvent.click(within(nav).getByRole('button', { name: '经营账本' }))
+    expect(screen.getByTestId('ledger-board')).toBeTruthy()
+    fireEvent.click(within(nav).getByRole('button', { name: '扩编' }))
+    expect(screen.getByTestId('expand-board')).toBeTruthy()
+    fireEvent.click(within(nav).getByRole('button', { name: '变现' }))
+    expect(screen.getByTestId('monetize-board')).toBeTruthy()
+    expect(within(nav).getByRole('button', { name: '变现' }).getAttribute('aria-current')).toBe(
+      'page',
+    )
+    // 工作区三项与运营四屏之间有一条分组分隔线。
+    expect(screen.getByTestId('master-console-tab-separator')).toBeTruthy()
+  })
+
+  it('经营账本里的扩编 / 变现入口也在同一抽屉原地切换', () => {
+    installFetch(() => jsonResponse({ code: 0, data: { items: [], total: 0 } }))
+    render(<MasterRegistryConsole embedded initialView="ledger" />)
+
+    fireEvent.click(screen.getByRole('button', { name: '去扩编' }))
+    expect(screen.getByTestId('expand-board')).toBeTruthy()
+
+    const nav = screen.getByRole('navigation', { name: '总管工作区页签' })
+    fireEvent.click(within(nav).getByRole('button', { name: '经营账本' }))
+    fireEvent.click(screen.getByRole('button', { name: '去变现' }))
+    expect(screen.getByTestId('monetize-board')).toBeTruthy()
+  })
+
+  it('宿主的 initialView 变了（深链/外部入口），页签跟着换；切换还会经 onViewChange 报给宿主', () => {
+    installFetch(() => jsonResponse({ code: 0, data: { items: [], total: 0 } }))
+    const onViewChange = vi.fn()
+    const { rerender } = render(
+      <MasterRegistryConsole embedded initialView="ledger" onViewChange={onViewChange} />,
+    )
+    expect(screen.getByTestId('ledger-board')).toBeTruthy()
+
+    fireEvent.click(
+      within(screen.getByRole('navigation', { name: '总管工作区页签' })).getByRole('button', {
+        name: '体检',
+      }),
+    )
+    expect(onViewChange).toHaveBeenLastCalledWith('health')
+
+    rerender(<MasterRegistryConsole embedded initialView="artifacts" onViewChange={onViewChange} />)
+    expect(screen.getByTestId('artifacts-board')).toBeTruthy()
+  })
+
+  it('运营四屏各自的关闭按钮走工作区统一出口 onCloseWorkspace', () => {
+    installFetch(() => jsonResponse({ code: 0, data: { items: [], total: 0 } }))
+    const onCloseWorkspace = vi.fn()
+    render(
+      <MasterRegistryConsole embedded initialView="health" onCloseWorkspace={onCloseWorkspace} />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: '关体检' }))
+    expect(onCloseWorkspace).toHaveBeenCalledTimes(1)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
