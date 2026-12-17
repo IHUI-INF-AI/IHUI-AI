@@ -13,7 +13,11 @@ import { useNavigation, useFocusEffect } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 
 import { fetchApi } from '@ihui/api-client'
-import { TEAM_MAX_AGENTS, type RoleDefinitionBody } from '@ihui/shared/master'
+import {
+  TEAM_MAX_AGENTS,
+  type RoleDefinitionBody,
+  type RoutineSchedulePayload,
+} from '@ihui/shared/master'
 import {
   MasterExpandScreen as SharedMasterExpandScreen,
   useMasterLedgerRemote,
@@ -68,6 +72,22 @@ export function MasterExpandScreen() {
     return res.data?.agents
   }, [])
 
+  const onScheduleRoutine = useCallback(async (payload: RoutineSchedulePayload) => {
+    try {
+      const res = await fetchApi<{ taskId?: string }>('/api/master/schedule', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      })
+      if (res.success) return { ok: true }
+      return { ok: false, error: failureText(res as { error?: string; message?: string }) }
+    } catch (err) {
+      return {
+        ok: false,
+        error: err instanceof Error && err.message ? err.message : '排班没建成',
+      }
+    }
+  }, [])
+
   return (
     <SharedMasterExpandScreen
       colorScheme={resolvedTheme}
@@ -77,6 +97,7 @@ export function MasterExpandScreen() {
       onBack={() => navigation.goBack()}
       onHireRole={onHireRole}
       onProposeTeam={onProposeTeam}
+      onScheduleRoutine={onScheduleRoutine}
       onAskMaster={(text) =>
         navigation.navigate('Master', { prefill: text, prefillToken: Date.now() })
       }

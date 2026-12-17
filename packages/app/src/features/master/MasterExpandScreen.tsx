@@ -19,15 +19,19 @@ import {
   MASTER_EXPAND_KITS,
   TEAM_MAX_AGENTS,
   buildKitRoleDefinition,
+  buildRoutineSchedule,
   buildTeamRoleDefinition,
   firstOrderPrompt,
   kitExistingNames,
   kitMissingRoles,
+  ROUTINE_SCHEDULE_TIME,
   teamProposalsOf,
   type ExpandHireResult,
   type ExpandKit,
   type MasterLedger,
   type RoleDefinitionBody,
+  type RoutineMember,
+  type RoutineSchedulePayload,
   type TeamProposal,
 } from '@ihui/shared/master'
 import { PageShell } from '../../components/PageShell'
@@ -46,6 +50,8 @@ export interface MasterExpandScreenProps {
   onHireRole: (body: RoleDefinitionBody) => Promise<{ ok: boolean; error?: string }>
   /** 一句话自动拆岗位（POST /api/subagents/auto-plan purpose=team）。 */
   onProposeTeam: (goal: string) => Promise<unknown>
+  /** 给刚建好的一批岗位排每天早班（POST /api/master/schedule）；失败把原因带回来。 */
+  onScheduleRoutine?: (payload: RoutineSchedulePayload) => Promise<{ ok: boolean; error?: string }>
   onAskMaster?: (text: string) => void
   testID?: string
 }
@@ -58,6 +64,7 @@ export function MasterExpandScreen({
   onBack,
   onHireRole,
   onProposeTeam,
+  onScheduleRoutine,
   onAskMaster,
   testID,
 }: MasterExpandScreenProps) {
@@ -76,6 +83,14 @@ export function MasterExpandScreen({
   const [proposals, setProposals] = useState<TeamProposal[]>([])
   const [hiringTeam, setHiringTeam] = useState(false)
   const [teamResult, setTeamResult] = useState<ExpandHireResult | null>(null)
+  // 最近一批建成的岗位（套件或按目标拆班子）：一键排每天早班只针对这一批。
+  const [lastBatch, setLastBatch] = useState<{
+    teamName: string
+    goal: string
+    members: RoutineMember[]
+  } | null>(null)
+  const [routineBusy, setRoutineBusy] = useState(false)
+  const [routineMsg, setRoutineMsg] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
 
   const addCreated = (names: string[]) => {
     if (names.length === 0) return
@@ -87,13 +102,16 @@ export function MasterExpandScreen({
     if (missing.length === 0 || busyKit) return
     setBusyKit(kit.id)
     const created: string[] = []
+    const createdMembers: RoutineMember[] = []
     const failed: Array<{ name: string; reason: string }> = []
     let firstError: string | undefined
     for (const item of missing) {
       try {
         const res = await onHireRole(buildKitRoleDefinition(item))
-        if (res.ok) created.push(item.displayName)
-        else {
+        if (res.ok) {
+          created.push(item.displayName)
+          createdMembers.push({ name: item.displayName, duty: item.summary })
+        } else {
           if (!firstError && res.error) firstError = res.error
           failed.push({ name: item.displayName, reason: res.error || '没建成' })
         }
@@ -104,7 +122,11 @@ export function MasterExpandScreen({
     setBusyKit(null)
     setResults((prev) => ({ ...prev, [kit.id]: { created, failed } }))
     addCreated(created)
-    if (created.length > 0) onRefresh?.()
+    if (created.length > 0) {
+      setLastBatch({ teamName: kit.name, goal: kit.tagline, members: createdMembers })
+      setRoutineMsg(null)
+      onRefresh?.()
+    }
   }
 
   const proposeTeam = async () => {
@@ -131,12 +153,17 @@ export function MasterExpandScreen({
     if (teamMissing.length === 0 || hiringTeam) return
     setHiringTeam(true)
     const created: string[] = []
+    const createdMembers: RoutineMember[] = []
     const failed: Array<{ name: string; reason: string }> = []
     for (const item of teamMissing) {
       try {
         const res = await onHireRole(buildTeamRoleDefinition(item))
-        if (res.ok) created.push(item.displayName)
-        else failed.push({ name: item.displayName, reason: res.error || '没建成' })
+        if (res.ok) {
+          created.push(item.displayName)
+          createdMembers.push({ name: item.displayName, duty: item.goal || item.displayName })
+        } else {
+          failed.push({ name: item.displayName, reason: res.error || '没建成' })
+        }
       } catch {
         failed.push({ name: item.displayName, reason: '没建成' })
       }
@@ -144,7 +171,45 @@ export function MasterExpandScreen({
     setHiringTeam(false)
     setTeamResult({ created, failed })
     addCreated(created)
-    if (created.length > 0) onRefresh?.()
+    if (created.length > 0) {
+      setLastBatch({
+        teamName: '按目标拆出的新班子',
+        goal: goal.trim(),
+        members: createdMembers,
+      })
+      setRoutineMsg(null)
+      onRefresh?.()
+    }
+  }
+
+  const scheduleRoutine = async () => {
+    if (!onScheduleRoutine || !lastBatch || routineBusy) return
+    const payload = buildRoutineSchedule({
+      teamName: lastBatch.teamName,
+      goal: lastBatch.goal,
+      members: lastBatch.members,
+    })
+    if (!payload) {
+      setRoutineMsg({ tone: 'error', text: '这批岗位里没有可排班的岗位' })
+      return
+    }
+    setRoutineBusy(true)
+    setRoutineMsg(null)
+    try {
+      const res = await onScheduleRoutine(payload)
+      if (res.ok) {
+        setRoutineMsg({
+          tone: 'ok',
+          text: `已排好每天 ${payload.dailyAt} 早班（${lastBatch.members.length} 个新岗位）；到点结果会回报到总管对话，可在「待办」里改时间或撤销。`,
+        })
+      } else {
+        setRoutineMsg({ tone: 'error', text: res.error || '排班没建成，可以到「待办」里手动建' })
+      }
+    } catch {
+      setRoutineMsg({ tone: 'error', text: '排班没建成，可以到「待办」里手动建' })
+    } finally {
+      setRoutineBusy(false)
+    }
   }
 
   const hireText = (result: ExpandHireResult | undefined): string | null => {
@@ -360,12 +425,31 @@ export function MasterExpandScreen({
                   让总管给刚建好的 {createdAll.length} 个新岗位派第一单
                 </Button>
               ) : null}
+              {lastBatch && lastBatch.members.length > 0 && onScheduleRoutine ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={routineBusy || routineMsg?.tone === 'ok'}
+                  onPress={() => void scheduleRoutine()}
+                >
+                  {routineBusy
+                    ? '正在排早班…'
+                    : routineMsg?.tone === 'ok'
+                      ? `已排好每天 ${ROUTINE_SCHEDULE_TIME} 早班`
+                      : `排每天 ${ROUTINE_SCHEDULE_TIME} 早班（${lastBatch.members.length} 个新岗位）`}
+                </Button>
+              ) : null}
               {onAskMaster ? (
                 <Button variant="tertiary" size="sm" onPress={() => onAskMaster(EXPAND_PROMPT)}>
                   不套模板：让总管按我的目标定制班子
                 </Button>
               ) : null}
             </View>
+            {routineMsg ? (
+              <Text style={routineMsg.tone === 'error' ? styles.errorText : styles.sectionText}>
+                {routineMsg.text}
+              </Text>
+            ) : null}
           </View>
         </ScrollView>
       </View>
