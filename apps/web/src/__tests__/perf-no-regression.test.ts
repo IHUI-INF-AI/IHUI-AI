@@ -204,6 +204,25 @@ describe('流式每个 token 不得重跑步骤子树与富锚点 AST(对标 Chr
     expect(fn).not.toMatch(/countRichAnchors/)
   })
 })
+
+describe('流式正文每帧不得新建插件数组或白算隐藏操作栏(对标 Chrome)', () => {
+  it('remark 插件列表外提为模块常量,三处渲染分支共用同一引用', () => {
+    const src = read('src/components/ai/markdown-stream.tsx')
+    expect(src).toMatch(/const STREAM_REMARK_PLUGINS: NonNullable<Options\['remarkPlugins'\]> = \[/)
+    expect(src.match(/remarkPlugins=\{STREAM_REMARK_PLUGINS\}/g)?.length).toBe(3)
+    expect(src).not.toMatch(/remarkPlugins=\{\[\[remarkGfm/)
+  })
+
+  it('流式隐藏操作栏时不构建菜单项闭包,术语链接按 toolCalls 引用记忆化', () => {
+    const item = read('src/components/chat/message-list/MessageItem.tsx')
+    expect(item).toMatch(/const actionBarVisible = !streamingThis && m\.content\.length > 0 && \(showTimestamps \|\| showUsage \|\| showActions\)/)
+    expect(item).toMatch(/const moreItems: MessageMoreMenuItem\[\] = \[\]\s*\n\s*if \(actionBarVisible\) \{/)
+    expect(item).toMatch(/\{actionBarVisible && \(/)
+    expect(item).not.toMatch(/\{!streamingThis && m\.content\.length > 0 && \(showTimestamps \|\| showUsage \|\| showActions\) && \(/)
+    const link = read('src/components/chat/message-list/master-definition-link.tsx')
+    expect(link).toMatch(/export const MasterDefinitionLink = React\.memo\(MasterDefinitionLinkImpl\)/)
+  })
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 describe('隐藏态与派生订阅不得逐 token 空转(对标 Chrome)', () => {

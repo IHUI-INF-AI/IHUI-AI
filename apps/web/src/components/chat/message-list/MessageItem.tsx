@@ -841,7 +841,9 @@ const MessageItem = React.memo(function MessageItem({
   // 票(2026-11-16):操作栏收纳 —— 高频键(可见性/复制/重新生成)留行内,
   // 低频键收进「更多」下拉,避免窄 AI 面板里 18 键顶出右边界。
   // 菜单项沿用原按钮的 testid / aria-pressed / disabled,行为与可测试性不因收纳改变。
+  const actionBarVisible = !streamingThis && m.content.length > 0 && (showTimestamps || showUsage || showActions)
   const moreItems: MessageMoreMenuItem[] = []
+  if (actionBarVisible) {
   if (!isSystem) {
     moreItems.push({
       key: 'pin',
@@ -962,6 +964,8 @@ const MessageItem = React.memo(function MessageItem({
       testId: `message-delete-${m.id}`,
       danger: true,
     })
+  }
+
   }
 
   return (
@@ -1280,7 +1284,7 @@ const MessageItem = React.memo(function MessageItem({
           - 按钮 28x28px / 6px 圆角 / 16px 图标(原项目 --fcd-btn-size/--fcd-btn-radius/--fcd-btn-icon-size)
           - AI 消息(9按钮): Eye/EyeOff / Like / Copy / Download(条件) / Share / Code(条件) / Regenerate / Megaphone / Reply
           - 用户消息(4按钮): Copy / Edit / Reply / Delete */}
-      {!streamingThis && m.content.length > 0 && (showTimestamps || showUsage || showActions) && (
+      {actionBarVisible && (
         <div className="msg-hover-reveal flex items-center gap-1">
           {/* 时间戳 — 随按钮一起 hover 显示;时间戳/用量可分别在设置页关闭 */}
           {(showTimestamps || showUsage) &&
