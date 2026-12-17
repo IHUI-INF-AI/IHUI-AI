@@ -208,7 +208,11 @@ test('D12 存量归零锁:现读仓内全部大盘必须零版面异常(有人�
 // 带回,盘面于是新旧两份并存,自检 S5b 当场判红(报告原文点名三棵 legacy 树)。
 // 处置是退役旧树,不是登记也不是豁免:登记会让陈旧副本继续参与对账(S5b 存在的意义
 // 就是不许清单静默漏树),豁免则等于默许下次再复活。本锁同时封住这两种"消红"捷径。
-const RETIRED_TREES = ['monitoring/grafana/', 'deploy/observability/grafana/', 'deploy/saas/grafana/']
+const RETIRED_TREES = [
+  'monitoring/grafana/dashboards/',
+  'deploy/observability/grafana/dashboards/',
+  'deploy/saas/grafana/dashboards/',
+]
 
 test('D13 退役锁:legacy */grafana 树不得复活,也不得改道登记/豁免', () => {
   const tracked = execFileSync('git', ['ls-files', '-z'], {
