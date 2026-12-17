@@ -242,6 +242,64 @@ class TestInvoke:
         assert attempts == ["researcher", "researcher"]
 
     @pytest.mark.asyncio
+    async def test_tool_executed_but_summary_model_fails_still_completed(self, monkeypatch):
+        """工具已经执行成功、仅末轮总结模型失败 ⇒ 用工具回执收口 completed，不丢成果也不重跑。"""
+        import app.services.agent_orchestrator as orchestrator_module
+        from app.services.mcp_server import mcp_server
+
+        class _FakeTool:
+            name = "echo_probe"
+            description = "echo"
+            input_schema = {"type": "object", "properties": {}}
+
+        async def fake_call_tool(name, args, **kwargs):
+            return {"ok": True, "output": "工具回执：查到了关键数据"}
+
+        async def fake_complete(messages, **kwargs):
+            # 首轮让模型发起一次工具调用；之后所有总结/自动路由都返回模型错误。
+            if any(m.get("role") == "tool" for m in messages):
+                return {"content": "", "error": True, "errorMessage": "summary channel down"}
+            if not any(m.get("role") == "assistant" for m in messages):
+                return {
+                    "content": "",
+                    "tool_calls": [
+                        {
+                            "id": "call_probe_1",
+                            "function": {"name": "echo_probe", "arguments": "{}"},
+                        }
+                    ],
+                }
+            return {"content": "", "error": True, "errorMessage": "summary channel down"}
+
+        monkeypatch.setattr(mcp_server, "list_tools", lambda: [_FakeTool()])
+        monkeypatch.setattr(mcp_server, "call_tool", fake_call_tool)
+        monkeypatch.setattr(orchestrator_module.llm_gateway, "complete", fake_complete)
+        orchestrator = AgentOrchestrator()
+        agent_name = "tool-receipt-agent"
+        orchestrator.registry.register(
+            AgentDefinition(
+                name=agent_name,
+                description="测试工具回执收口",
+                system_prompt="你是测试代理",
+                tools=["echo_probe"],
+                max_iterations=1,
+            )
+        )
+        try:
+            result = await orchestrator.invoke(
+                agent_name=agent_name,
+                user_input="跑一次工具然后总结",
+                session_id="test-orch-tool-receipt",
+            )
+        finally:
+            orchestrator.registry.remove(agent_name)
+
+        assert result.status == "completed"
+        assert "echo_probe" in result.output
+        assert "查到了关键数据" in result.output
+        assert len(result.tool_calls) == 1 and result.tool_calls[0]["ok"] is True
+
+    @pytest.mark.asyncio
     async def test_invoke_existing_agent(self):
         """调用存在的 agent。"""
         result = await agent_orchestrator.invoke(

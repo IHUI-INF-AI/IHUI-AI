@@ -3484,6 +3484,24 @@ class AgentOrchestrator:
                 output = content
                 _emit({"phase": "output_ready", "output_preview": output[:200]})
 
+            if not output.strip() and tool_calls:
+                # 工具已经成功执行过,但末轮模型总结失败/空回复:绝不能把它判成
+                # 「子智能体没有产出结果」并把已完成的工作丢掉,也不能重跑(重复副作用)。
+                # 用工具回执直接收口为 completed,与总管侧 _tool_activity_summary 同口径。
+                ok_tools = [str(tc.get("tool") or "") for tc in tool_calls if tc.get("ok")]
+                if ok_tools:
+                    last_receipt = ""
+                    for msg in reversed(messages):
+                        if msg.get("role") == "tool":
+                            last_receipt = str(msg.get("content") or "").strip()
+                            if last_receipt:
+                                break
+                    tool_summary = "\n".join(dict.fromkeys(ok_tools))[:300]
+                    output = (
+                        f"已完成工具调用：{tool_summary}\n"
+                        f"（末轮模型总结不可用，以下为工具执行回执）\n\n{last_receipt[:1200]}"
+                    ).strip()
+
             if not output.strip():
                 reason = last_model_error or "上游模型没有返回任何内容"
                 return AgentStepResult(
