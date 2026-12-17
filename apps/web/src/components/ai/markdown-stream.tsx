@@ -78,7 +78,6 @@ import {
 // V3 #70(2026-09-27 立):PDF/CSV/TSV/office 消息内富预览的唯一入口。
 // 取代此前 P3 #32 的两个分支与 D41 的 office 分支 —— 直接交统一派发器,
 // 内部仍复用既有 PDFViewer(pdf.js)/ OfficePreview(SUPPORTED_EXTS 唯一支持表)。
-import { UniversalFilePreview } from '@/components/media/universal-file-preview'
 // D76 残余②(2026-09-25 立):正文产物链接 → 反向聚焦产物卡。复用 MessageList 已挂的
 // ihui:focus-artifact 通道(不新增事件名/payload 形状);无对应卡时接管失败,保持原行为。
 import { tryFocusArtifactFromLink } from '@/components/media/artifact-turn-badge'
@@ -129,6 +128,23 @@ const SyntaxHighlighter = dynamic(
   {
     ssr: false,
     loading: () => null,
+  },
+)
+
+// 2026-12-17 对标 Chrome(首屏瘦身):统一文件预览栈(FilePreview / PDF.js 运行时 /
+// Office 转换 / 三维查看器)只会在消息里真出现可预览附件时用到,不再静态挂进
+// GlobalShell → AISidePanel → MarkdownStream 的全局初始模块图。动态 import 仍直连
+// 唯一统一派发器 UniversalFilePreview,不另起预览实现。
+const UniversalFilePreview = dynamic(
+  () => import('@/components/media/universal-file-preview').then((m) => m.UniversalFilePreview),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        className="my-2 h-16 animate-pulse rounded-md border border-border bg-muted/30"
+        aria-hidden
+      />
+    ),
   },
 )
 

@@ -236,3 +236,21 @@ describe('多端通知/朗读/播报/版本族索引不得逐 token 空转(对�
     expect(helper).toMatch(/export function buildVersionInfoByMessageId/)
   })
 })
+
+describe('统一文件预览栈不得静态进入全局首屏链(对标 Chrome)', () => {
+  it('AI 正文与工具卡都改为动态直连 UniversalFilePreview', () => {
+    for (const rel of [
+      'src/components/ai/markdown-stream.tsx',
+      'src/components/ai/tool-call-card.tsx',
+    ]) {
+      const src = read(rel)
+      expect(src, `${rel} 不得静态 import UniversalFilePreview`).not.toMatch(
+        /^import \{[^}]*UniversalFilePreview[^}]*\} from ['"]@\/components\/media\/universal-file-preview['"]/m,
+      )
+      expect(src, `${rel} 必须动态直连统一派发器`).toMatch(
+        /import\(['"]@\/components\/media\/universal-file-preview['"]\)/,
+      )
+      expect(src).toContain('<UniversalFilePreview')
+    }
+  })
+})
