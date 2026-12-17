@@ -38,6 +38,35 @@ function trimTrailingSlash(value: string): string {
   return value.replace(/\/+$/, '')
 }
 
+/**
+ * 取出原 URL 的 Host 头值（含非默认端口）。直连改写只换物理连接目标域名，
+ * HTTP 层的 Host 仍应保持原站主机名：后端按 Host 解析租户/站点，反代边缘也按它
+ * 归属主站。缺失或非法 URL 返回 null（调用方原样发请求，不猜主机）。
+ */
+export function hostHeaderForUrl(url: string): string | null {
+  try {
+    const host = new URL(url).host.trim()
+    return host || null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * 直连请求补上原站 Host；已有 Host（大小写不敏感）不重复覆盖。
+ * 返回 Headers 实例，兼容原 init.headers 的多种入参形态且不修改调用方对象。
+ */
+export function withDirectHostHeaders(
+  headers: HeadersInit | undefined,
+  originalUrl: string,
+): HeadersInit | undefined {
+  const host = hostHeaderForUrl(originalUrl)
+  if (!host) return headers
+  const merged = new Headers(headers)
+  if (!merged.has('host')) merged.set('Host', host)
+  return merged
+}
+
 /** 仅当 url 属于任一 primaryBase 同源同前缀时改写到 directBase；其他外链/空配置原样返回 null。 */
 export function rewriteUrlToDirect(
   url: string,
@@ -88,6 +117,7 @@ export function createDirectFetchFallback(options: DirectFetchFallbackOptions) {
     try {
       const response = await fetchImpl(directUrl, {
         ...init,
+        headers: withDirectHostHeaders(init?.headers, url),
         signal: controller.signal,
       })
       cooldownUntil = 0

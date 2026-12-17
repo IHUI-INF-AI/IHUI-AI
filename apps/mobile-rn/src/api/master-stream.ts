@@ -25,6 +25,7 @@ import { API_BASE_URL, DIRECT_WEB_BASE_URL } from '../lib/config'
 import {
   DIRECT_RETRY_COOLDOWN_MS,
   DIRECT_TRY_TIMEOUT_MS,
+  hostHeaderForUrl,
   rewriteUrlToDirect,
 } from '../lib/direct-transport'
 import { runWithFreshToken } from '../lib/token'
@@ -165,7 +166,10 @@ async function streamWithDirectFallback(
     return
   }
   try {
-    await postXhrStream(directUrl, body, headers, onChunk, DIRECT_TRY_TIMEOUT_MS)
+    const directHeaders = { ...headers }
+    const directHost = hostHeaderForUrl(primaryUrl)
+    if (directHost) directHeaders.Host = directHost
+    await postXhrStream(directUrl, body, directHeaders, onChunk, DIRECT_TRY_TIMEOUT_MS)
     directCooldownUntil = 0
   } catch (err) {
     const failure = err as XhrFailure

@@ -5,6 +5,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   createDirectFetchFallback,
+  hostHeaderForUrl,
   rewriteUrlToDirect,
   type DirectFetchInit,
 } from '../direct-transport'
@@ -45,6 +46,24 @@ describe('国内 IPv6 直连优先传输', () => {
     const res = await fetcher(`${PRIMARY}/api/health`, undefined, fetchMock)
     expect(res.status).toBe(200)
     expect(calls).toEqual([`${DIRECT}/api/health`])
+  })
+
+  it('直连只换连接地址，Host 头保持原站域名，回退时不带改写头', async () => {
+    const seen: Array<{ url: string; host: string | null; custom: string | null }> = []
+    const fetchMock = vi.fn(async (url: string, init?: DirectFetchInit) => {
+      const headers = new Headers(init?.headers)
+      seen.push({ url, host: headers.get('host'), custom: headers.get('x-test') })
+      if (url.startsWith(DIRECT)) throw new Error('Network request failed')
+      return okResponse()
+    })
+    const fetcher = createDirectFetchFallback({ primaryBase: PRIMARY, directBase: DIRECT })
+    await fetcher(`${PRIMARY}/api/me`, { headers: { 'X-Test': '1' } }, fetchMock)
+    expect(seen).toEqual([
+      { url: `${DIRECT}/api/me`, host: 'www.aizhs.top', custom: '1' },
+      { url: `${PRIMARY}/api/me`, host: null, custom: '1' },
+    ])
+    expect(hostHeaderForUrl(APEX)).toBe('aizhs.top')
+    expect(hostHeaderForUrl('not-a-url')).toBeNull()
   })
 
   it('直连网络失败时立刻回退原域名，冷却期内不再重复试直连', async () => {

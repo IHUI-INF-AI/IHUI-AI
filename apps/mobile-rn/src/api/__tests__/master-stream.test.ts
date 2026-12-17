@@ -126,6 +126,7 @@ describe('RN 总管流式通道直连优先', () => {
     expect(first.headers.Authorization).toBe('Bearer tok-123')
     expect(first.headers['X-Requested-With']).toBe('XMLHttpRequest')
     expect(first.headers.Accept).toBe('text/event-stream')
+    expect(first.headers.Host).toBe('www.aizhs.top')
     expect(chunks.join('')).toContain('"delta":"你"')
     expect(chunks.join('')).toContain('"delta":"好"')
   })
@@ -142,6 +143,8 @@ describe('RN 总管流式通道直连优先', () => {
       'https://fast.aizhs.top:8443/api/master/chat/stream',
       'https://www.aizhs.top/api/master/chat/stream',
     ])
+    expect(FakeXhr.instances[0]!.headers.Host).toBe('www.aizhs.top')
+    expect(FakeXhr.instances[1]!.headers.Host).toBeUndefined()
     expect(chunks.join('')).toContain('"delta":"你"')
     expect(chunks.join('')).toContain('"delta":"好"')
 
