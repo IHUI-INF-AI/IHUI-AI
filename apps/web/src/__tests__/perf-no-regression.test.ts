@@ -451,3 +451,16 @@ describe('消息项不得逐 token 重算折叠维度/全表查编辑影响/提�
     expect(actions).not.toMatch(/const hasFileChangesAfter = \(\(\): boolean => \{/)
   })
 })
+describe('消息选区监听不得每条消息各挂一个 document 监听(对标 Chrome)', () => {
+  it('全局单监听 + 祖先链查找选区归属,消息动作 Hook 只注册自己的正文节点', () => {
+    const actions = read('src/components/chat/message-list/use-message-item-actions.ts')
+    expect(actions).toMatch(/registerMessageSelectionListener\(node, setSelectionText\)/)
+    expect(actions).not.toMatch(/document\.addEventListener\('selectionchange'/)
+    expect(actions).not.toMatch(/document\.removeEventListener\('selectionchange'/)
+    const tracker = read('src/components/chat/message-list/message-selection-tracker.ts')
+    expect(tracker).toMatch(/const listeners = new Map<HTMLElement, MessageSelectionListener>\(\)/)
+    expect(tracker).toMatch(/if \(listeners\.size === 1[\s\S]*?document\.addEventListener\('selectionchange', handleSelectionChange\)/)
+    expect(tracker).toMatch(/while \(current\) \{[\s\S]*?listeners\.has\(current as HTMLElement\)/)
+    expect(tracker).toMatch(/previous\?\.\(null\)/)
+  })
+})
