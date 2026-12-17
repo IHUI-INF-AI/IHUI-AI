@@ -1,3 +1,5 @@
+'use client'
+
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
@@ -7,7 +9,6 @@ import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 // 模型级价目(前缀特异性排序)/厂商级兜底/运行时覆盖/覆盖率统计。
 // 后端:ai-service routers/model_pricing_api.py(全局 JWT,信封契约)。
 
-'use client'
 
 import * as React from 'react'
 import Link from 'next/link'

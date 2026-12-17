@@ -1,3 +1,5 @@
+'use client'
+
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
@@ -7,7 +9,6 @@ import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 // 后端:/api/admin/ai-pricing/*(model-pricing-admin.ts + model-price-resolver.ts)
 // 设计目标:让"还有多少模型没价 / 哪些价是猜的 / 谁改过价"一屏可见、一键可改、全程可追溯。
 
-'use client'
 
 import * as React from 'react'
 import Link from 'next/link'

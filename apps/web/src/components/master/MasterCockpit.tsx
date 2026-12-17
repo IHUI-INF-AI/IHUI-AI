@@ -67,7 +67,7 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
   // 不再每次都从体检重新点起。只在运营四屏之间更替，普通工作区视图不覆盖它。
   const [lastOpsTab, setLastOpsTab] = React.useState<MasterOpsView>('health')
   React.useEffect(() => {
-    if (opsView && isMasterOpsView(opsView)) setLastOpsTab(opsView)
+    if (opsView && opsView !== 'schedule' && isMasterOpsView(opsView)) setLastOpsTab(opsView)
   }, [opsView])
   const [personaOpen, setPersonaOpen] = React.useState(false)
   const [memoryOpen, setMemoryOpen] = React.useState(false)

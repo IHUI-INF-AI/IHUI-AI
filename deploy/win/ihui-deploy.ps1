@@ -340,7 +340,7 @@ if (Test-Path $IhuiPnpmHome) {
 #    本文件与 ihui-deploy-loop.ps1 都点源同一份,不得在这里再抄一遍 Get-Process。
 # [2026-12-07] 锁改驻 ProgramData:火绒(hrdevmon)对 D 盘 .lock 的删除会挂起(DeletePending),
 # 使"判 stale→删旧锁→写新锁"永远失败、部署整轮停摆。锁只承载同机互斥,与工作树位置无关。
-$LockDir    = Join-Path $env:ProgramData 'IHUI\deploy-locks'
+$LockDir    = Join-Path $Root 'deploy\run\deploy-locks'
 New-Item -ItemType Directory -Force -Path $LockDir | Out-Null
 $DeployLock = Join-Path $LockDir '.deploy.lock'
 $IhuiLockCommon = Join-Path $PSScriptRoot 'deploy-lock-common.ps1'

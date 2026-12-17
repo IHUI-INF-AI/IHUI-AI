@@ -267,7 +267,7 @@ async function resolveAndroid(
   if (first === undefined) return probed
   return {
     ...probed,
-    assets: [{ ...first, href: FAST_DOWNLOAD_PAGE_URL }, ...probed.assets.slice(1)],
+    assets: [{ ...first, href: FAST_DOWNLOAD_PAGE_URL }, ...(probed.assets?.slice(1) ?? [])],
   }
 }
 
