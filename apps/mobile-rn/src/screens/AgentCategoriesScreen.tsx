@@ -253,38 +253,39 @@ export default function AgentCategoriesScreen() {
                 <Text style={styles.hint}>{t('agentCategories.noAgents')}</Text>
               </View>
             ) : (
-              agents.map((agent) => (
-                <Tappable
-                  key={agent.agentId}
-                  style={styles.agentRow}
-                  onPress={() => {
-                    setPanel(null)
-                    navigation.navigate('AgentDetail', { id: agent.agentId })
-                  }}
-                >
-                  <Avatar
-                    size={36}
-                    name={agent.name}
-                    source={
-                      agent.avatar ? { uri: resolveWebAssetUrl(agent.avatar) ?? '' } : undefined
-                    }
-                    fallback={<Sparkles size={ICON_SIZES.md} color={tokens.text.secondary} />}
-                  />
-                  <View style={styles.agentMain}>
-                    <Text style={styles.agentName} numberOfLines={1}>
-                      {agent.name}
+              agents.map((agent) => {
+                const avatarUri = resolveWebAssetUrl(agent.avatar)
+                return (
+                  <Tappable
+                    key={agent.agentId}
+                    style={styles.agentRow}
+                    onPress={() => {
+                      setPanel(null)
+                      navigation.navigate('AgentDetail', { id: agent.agentId })
+                    }}
+                  >
+                    <Avatar
+                      size={36}
+                      name={agent.name}
+                      source={avatarUri ? { uri: avatarUri } : undefined}
+                      fallback={<Sparkles size={ICON_SIZES.md} color={tokens.text.secondary} />}
+                    />
+                    <View style={styles.agentMain}>
+                      <Text style={styles.agentName} numberOfLines={1}>
+                        {agent.name}
+                      </Text>
+                      <Text style={styles.desc} numberOfLines={2}>
+                        {agent.description || t('agentCategories.noDescription')}
+                      </Text>
+                    </View>
+                    <Text style={[styles.price, agent.isFree && styles.free]}>
+                      {agent.isFree
+                        ? t('agentCategories.free')
+                        : t('agentCategories.price', { price: agent.price })}
                     </Text>
-                    <Text style={styles.desc} numberOfLines={2}>
-                      {agent.description || t('agentCategories.noDescription')}
-                    </Text>
-                  </View>
-                  <Text style={[styles.price, agent.isFree && styles.free]}>
-                    {agent.isFree
-                      ? t('agentCategories.free')
-                      : t('agentCategories.price', { price: agent.price })}
-                  </Text>
-                </Tappable>
-              ))
+                  </Tappable>
+                )
+              })
             )}
           </View>
         ) : null}

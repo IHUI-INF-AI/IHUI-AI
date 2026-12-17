@@ -185,7 +185,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [selectedModelIds, setSelectedModelIds] = useState<string[]>([])
-  const [banners, setBanners] = useState<CarouselItem[]>([])
+  const [bannersDismissedFor, setBannersDismissedFor] = useState<readonly Agent[] | null>(null)
   const [recentAgents, setRecentAgents] = useState<RecentAgentItem[]>([])
   // 我的AI APP(对齐 Uniapp tools/index MyAgents.vue):走 GET /api/agents/my 的**真实「我的」**集合。
   // 2026-11-26 实拍:此前「与智能体列表同源取前 6 条」,首屏「最近使用」与「我的 AI APP」渲染成
@@ -229,36 +229,53 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
 
   /** 最近使用智能体(对齐 HomeScreen loadRecentAgents:getAgentUseHistory → 并行查详情关联
    *  名称/头像;失败降级用智能体列表前 5 条) */
-  const loadRecentAgents = useCallback(async (fallback: Agent[] = []): Promise<void> => {
-    try {
-      const res = await getAgentUseHistory({ page: 1, pageSize: 5 })
-      if (res.success && (res.data.list?.length ?? 0) > 0) {
-        const bots = (res.data.list ?? []).slice(0, 5)
-        const details = await Promise.all(
-          bots.map((b) =>
-            getAgentDetail(b.botId).then(
-              (d) => (d.success ? d.data : null),
-              () => null,
-            ),
-          ),
+  const loadRecentAgents = useCallback(
+    async (fallback: Agent[] = []): Promise<void> => {
+      const applyFallback = (): void => {
+        setRecentAgents(
+          fallback
+            .slice(0, 5)
+            .map((a) => ({ id: a.agentId, name: a.name, avatar: resolveWebAssetUrl(a.avatar) })),
         )
-        const items: RecentAgentItem[] = details
-          .filter((d): d is Agent => d !== null)
-          .map((d) => ({ id: d.agentId, name: d.name, avatar: resolveWebAssetUrl(d.avatar) }))
-        if (items.length > 0) {
-          setRecentAgents(items)
-          return
-        }
       }
-    } catch {
-      // 接口失败走降级
-    }
-    setRecentAgents(
-      fallback
-        .slice(0, 5)
-        .map((a) => ({ id: a.agentId, name: a.name, avatar: resolveWebAssetUrl(a.avatar) })),
-    )
-  }, [])
+      // 游客没有使用历史:直接走已加载列表兜底,省一次 401 请求。
+      if (!token) {
+        applyFallback()
+        return
+      }
+      try {
+        const res = await getAgentUseHistory({ page: 1, pageSize: 5 })
+        if (res.success && (res.data.list?.length ?? 0) > 0) {
+          const bots = (res.data.list ?? []).slice(0, 5)
+          // 列表页已经拿到完整 published 列表:命中 ID 直接复用,不再为每条历史并发补详情。
+          const knownById = new Map(fallback.map((a) => [a.agentId, a]))
+          const details = await Promise.all(
+            bots.map(async (b) => {
+              const known = knownById.get(b.botId)
+              if (known) return known
+              try {
+                const d = await getAgentDetail(b.botId)
+                return d.success ? d.data : null
+              } catch {
+                return null
+              }
+            }),
+          )
+          const items: RecentAgentItem[] = details
+            .filter((d): d is Agent => d !== null)
+            .map((d) => ({ id: d.agentId, name: d.name, avatar: resolveWebAssetUrl(d.avatar) }))
+          if (items.length > 0) {
+            setRecentAgents(items)
+            return
+          }
+        }
+      } catch {
+        // 接口失败走降级
+      }
+      applyFallback()
+    },
+    [token],
+  )
 
   /** 我的 AI APP:走 GET /api/agents/my 取真实「我的」集合。
    *
@@ -269,26 +286,31 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
    * 2026-12-16 实测:该接口已直接返回 avatar(/agents/coze/xxx.webp,与 name 同一行),
    * 优先取它;缺省再按 agentId 从已加载的 published 列表里补;都不行由 AgentMyApps
    * 的「首字母兜底 + 失败卸载图片层」承接(不显白块)。 */
-  const loadMyAgents = useCallback(async (known: readonly Agent[]): Promise<void> => {
-    try {
-      const res = await fetchApi<{
-        list?: { agentId: string; name: string; avatar?: string | null }[]
-      }>('/api/agents/my', {
-        params: { page: 1, pageSize: 6 },
-      })
-      if (!res.success) return
-      const byId = new Map(known.map((a) => [a.agentId, a]))
-      setMyAgents(
-        (res.data?.list ?? []).slice(0, 6).map((a) => ({
-          agentId: a.agentId,
-          agentName: a.name,
-          avatar: resolveWebAssetUrl(a.avatar ?? byId.get(a.agentId)?.avatar),
-        })),
-      )
-    } catch {
-      // 接口异常或未登录:保持空态(段隐藏),不打断首屏其它区
-    }
-  }, [])
+  const loadMyAgents = useCallback(
+    async (known: readonly Agent[]): Promise<void> => {
+      // 游客没有「我的」集合:跳过必然 401 的请求。
+      if (!token) return
+      try {
+        const res = await fetchApi<{
+          list?: { agentId: string; name: string; avatar?: string | null }[]
+        }>('/api/agents/my', {
+          params: { page: 1, pageSize: 6 },
+        })
+        if (!res.success) return
+        const byId = new Map(known.map((a) => [a.agentId, a]))
+        setMyAgents(
+          (res.data?.list ?? []).slice(0, 6).map((a) => ({
+            agentId: a.agentId,
+            agentName: a.name,
+            avatar: resolveWebAssetUrl(a.avatar ?? byId.get(a.agentId)?.avatar),
+          })),
+        )
+      } catch {
+        // 接口异常或未登录:保持空态(段隐藏),不打断首屏其它区
+      }
+    },
+    [token],
+  )
 
   const loadAgents = useCallback(
     async (opts?: { agentCategory?: string; agentMainCategory?: string }): Promise<void> => {
@@ -349,14 +371,17 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
 
   const load = useCallback(async () => {
     setError(null)
+    // 模型/分类是首屏非核心数据:并行发出,但不让它们拖住智能体列表的加载态收起。
+    const extrasPromise = Promise.allSettled([loadModels(), loadCategories()])
     try {
-      await Promise.all([loadAgents(), loadModels(), loadCategories()])
+      await loadAgents()
     } catch (e) {
       setError(toFriendlyOr(e, t('agentScreen.loadFailed')))
     } finally {
       setLoading(false)
       setRefreshing(false)
     }
+    void extrasPromise
   }, [loadAgents, loadModels, loadCategories, t])
 
   useEffect(() => {
@@ -367,33 +392,20 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
   useRefreshOnFocus(load)
 
   /** 顶部轮播(对齐 Uniapp tools/index.vue banner_carousel):
-   *  api-client 无 getBanners 端点,从智能体列表派生:取前 5 条有头像的智能体转 CarouselItem
-   *  (对齐 HomeScreen bannerItems 派生模式,独立于分类筛选,仅在挂载时加载一次) */
-  useEffect(() => {
-    let cancelled = false
-    void (async () => {
-      try {
-        const res = await getAgents({ status: 'published', pageSize: 50 })
-        if (!cancelled && res.success) {
-          setBanners(
-            (res.data.list ?? [])
-              .filter((a) => Boolean(a.avatar))
-              .slice(0, 5)
-              .map((a) => ({
-                img: resolveWebAssetUrl(a.avatar) ?? '',
-                title: a.name,
-                link: a.agentId,
-              })),
-          )
-        }
-      } catch {
-        // 轮播加载失败静默,保持空态(条件渲染仍由 banners.length > 0 控制)
-      }
-    })()
-    return () => {
-      cancelled = true
+   * 直接由已加载的智能体列表派生(只取有可用头像的前 5 条)。此前这里又单独打了一次
+   * `GET /api/agents?pageSize=50`,与主列表请求并发重复;头像不可用时也不再生成空白 slide。 */
+  const banners = useMemo<CarouselItem[]>(() => {
+    // 同一批 agents 的轮播全挂后不再渲染;列表刷新成新数组时自动重新尝试。
+    if (bannersDismissedFor === agents) return []
+    const list: CarouselItem[] = []
+    for (const a of agents) {
+      const img = resolveWebAssetUrl(a.avatar)
+      if (!img) continue
+      list.push({ img, title: a.name, link: a.agentId })
+      if (list.length >= 5) break
     }
-  }, [])
+    return list
+  }, [agents, bannersDismissedFor])
 
   /** 智汇值卡余额(对齐 Uniapp Intelligent-assistant.vue getTokenCount):
    *  调 getTokenBalance 取真实余额,失败保持 0 */
@@ -698,7 +710,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
               <Carousel
                 banner={banners}
                 // 头像全挂(图超时/403)时整块收掉:派生自头像的营销位留着只会是一大片灰
-                onAllSlidesFailed={() => setBanners([])}
+                onAllSlidesFailed={() => setBannersDismissedFor(agents)}
                 onItemPress={(item) => {
                   // 点击轮播跳转对应智能体对话(banner 派生自智能体列表,link 为智能体 id;
                   // 对齐 Uniapp banner_carousel @item-click → ai_assistant)
