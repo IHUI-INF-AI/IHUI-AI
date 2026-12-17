@@ -16,6 +16,7 @@ import { FlatList, Text, View, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CertListScreenProps } from '../../types'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
@@ -52,7 +53,7 @@ export function CertListScreen({
         style={{ marginBottom: rnSpacing.sm }}
         testID="cert-list-hero"
       />
-      {error ? <Text style={styles.errorBar}>{error}</Text> : null}
+      <ErrorToast message={error} />
       {loading && items.length === 0 ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
       ) : (
@@ -92,12 +93,6 @@ export function CertListScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    errorBar: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingBottom: rnSpacing.sm,
-      fontSize: rnType.body.size,
-      color: tk.danger.deepText,
-    },
     listBody: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,

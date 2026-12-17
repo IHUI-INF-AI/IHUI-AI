@@ -32,6 +32,7 @@ import { MasterTodayBoard } from './master-today-board'
 
 import { CloseButton, Button, FadeSlideIn, Input, Tappable } from '@ihui/ui-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
+import { ErrorToast } from '../../components/ErrorToast'
 type ScreenStyles = ReturnType<typeof createMasterStyles>
 
 export function MasterEmptyState({
@@ -207,11 +208,7 @@ export function MasterNoticeBars({
   if (!hasNotices) return null
   return (
     <View style={styles.noticeStack}>
-      {errorText ? (
-        <View style={styles.errorBar}>
-          <Text style={styles.errorBarText}>{errorText}</Text>
-        </View>
-      ) : null}
+      <ErrorToast message={errorText} />
 
       {onDelegateToMaster ? (
         <Tappable
@@ -343,11 +340,8 @@ export function MasterNoticeBars({
         </View>
       ) : null}
 
-      {voiceErrorText ? (
-        <View style={styles.errorBar}>
-          <Text style={styles.errorBarText}>{voiceErrorText}</Text>
-        </View>
-      ) : voiceStatusText ? (
+      {voiceErrorText ? <ErrorToast message={voiceErrorText} /> : null}
+      {voiceStatusText ? (
         <View style={styles.voiceStatusBar}>
           <Text style={styles.voiceStatusText} numberOfLines={1}>
             {voiceStatusText}

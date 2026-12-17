@@ -457,6 +457,7 @@ export function MasterScheduleScreen({
         </Text>
       ) : null}
       {formError ? (
+        /* error-presentation-exempt: 任务排期表单字段校验错误，按三分类约定留在提交按钮上方 */
         <Text style={styles.errorText} accessibilityRole="alert">
           {formError}
         </Text>
