@@ -113,20 +113,35 @@ export function ReplyAnnotationLayer({
     setAnnotations(getAnnotations(conversationId, messageId))
   }, [conversationId, messageId])
 
-  // 加载 + 计算每条批注的锚定状态(valid/invalid)
+  // 加载批注只在会话/消息切换时执行；旧实现把 children 放进同一 effect，
+  // 流式正文每 token 换新 children ⇒ 每帧重读 localStorage + 全量扫描正文 DOM + setStates 再渲染一次。
   React.useLayoutEffect(() => {
     reload()
-    if (!conversationId || !containerRef.current) {
-      setStates({})
+  }, [reload])
+
+  // 计算每条批注的锚定状态(valid/invalid)。无批注时零 DOM 读取、零状态写入。
+  React.useLayoutEffect(() => {
+    if (annotations.length === 0 || !conversationId || !containerRef.current) {
+      setStates((prev) => (Object.keys(prev).length === 0 ? prev : {}))
       return
     }
     const { text } = readContainerText(containerRef.current)
     const next: Record<string, AnnotationState> = {}
-    for (const ann of getAnnotations(conversationId, messageId)) {
+    for (const ann of annotations) {
       next[ann.id] = locateAnnotation(text, ann).state
     }
-    setStates(next)
-  }, [conversationId, messageId, children, reload])
+    setStates((prev) => {
+      const prevKeys = Object.keys(prev)
+      const nextKeys = Object.keys(next)
+      if (
+        prevKeys.length === nextKeys.length &&
+        nextKeys.every((key) => prev[key] === next[key])
+      ) {
+        return prev
+      }
+      return next
+    })
+  }, [annotations, conversationId, children])
 
   if (!conversationId) {
     // 无会话上下文(如预览态)不启用批注,原样透传

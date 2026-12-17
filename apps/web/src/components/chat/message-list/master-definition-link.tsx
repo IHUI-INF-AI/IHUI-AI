@@ -12,7 +12,7 @@ import { resolveRegistryInspectTarget } from '@/components/ai/tool-call-card'
  * 不放在折叠的工具卡里(默认折起来就看不见),也不出站换页;
  * 点一下只广播定义 id,由总管智能体库的只读抽屉就地接管。
  */
-export function MasterDefinitionLink({ toolCalls }: { toolCalls: ChatMessage['toolCalls'] }) {
+function MasterDefinitionLinkImpl({ toolCalls }: { toolCalls: ChatMessage['toolCalls'] }) {
   const target = React.useMemo(() => {
     for (const call of toolCalls ?? []) {
       const hit = resolveRegistryInspectTarget(call.toolName, call.status, call.result)
@@ -42,4 +42,7 @@ export function MasterDefinitionLink({ toolCalls }: { toolCalls: ChatMessage['to
     </div>
   )
 }
+
+// 性能(2026-12-17 对标 Chrome):toolCalls 引用不变时流式每帧不再重跑注册表目标扫描。
+export const MasterDefinitionLink = React.memo(MasterDefinitionLinkImpl)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
