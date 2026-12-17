@@ -804,6 +804,10 @@ async def _stream_round(
 
     result = await _consume(model)
     is_auto = not model or str(model).strip().lower() == "auto"
+    if is_auto and not result.get("error") and _reply_is_empty(result):
+        # 本来就是 auto 路由且返回空包：必须显式标错，不能把空正文当成功交付。
+        result["error"] = True
+        result["error_message"] = "模型返回空回包"
     if (not result.get("error") and not _reply_is_empty(result)) or is_auto:
         return result
 
@@ -1093,6 +1097,9 @@ class ConversationService:
                         ),
                     }
                 return fallback
+            if is_auto and not result.get("error") and _reply_is_empty(result):
+                # 本来就是 auto 路由且返回空包：显式标错，交上层走工具回执或明确报错。
+                return {**result, "error": True, "error_message": "模型返回空回包"}
             return result
         # G-815969(2026-10-31)「已到达本进程的半截回答必须显式落库」——三条**显式**
         # 本地状态,不是猜测,也不是从 memory_store 反查(反查要读库,取消路径不该再

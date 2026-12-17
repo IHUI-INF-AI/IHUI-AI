@@ -238,4 +238,41 @@ async def test_chat_explicit_auto_exception_returns_llm_failure_not_orchestratio
     assert result.final_response.startswith("[LLM 调用失败]")
     assert "auto direct timeout" in result.final_response
     assert "[对话编排失败]" not in result.final_response
+
+
+@pytest.mark.asyncio
+async def test_chat_explicit_auto_empty_reply_marks_failure_not_empty_success(
+    monkeypatch: Any,
+) -> None:
+    """本来就是 auto 路由且返回空包时，也要显式报错，不交付空正文。"""
+    async def _complete(messages: Any, **kwargs: Any) -> dict[str, Any]:
+        return {"content": "   ", "tool_calls": []}
+
+    monkeypatch.setattr(llm_gateway, "complete", _complete)
+    result = await ConversationService().chat(
+        user_input="说句话",
+        session_id="conv-auto-direct-empty",
+        model="auto",
+        allowed_tools=[],
+        skip_intent=True,
+        user_id="u-test",
+    )
+    assert result.final_response.startswith("[LLM 调用失败]")
+    assert "空回包" in result.final_response
+
+
+@pytest.mark.asyncio
+async def test_stream_explicit_auto_empty_reply_marks_error(monkeypatch: Any) -> None:
+    """流式直走 auto 且空回包时，结果显式带 error。"""
+    async def _astream(messages: Any, **kwargs: Any) -> Any:
+        yield {"type": "done", "model": "auto"}
+
+    monkeypatch.setattr(llm_gateway, "astream", _astream)
+
+    async def _on_token(text: str) -> None:
+        return None
+
+    out = await _stream_round([{"role": "user", "content": "hi"}], "auto", {}, _on_token)
+    assert out.get("error") is True
+    assert "空回包" in str(out.get("error_message") or "")
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
