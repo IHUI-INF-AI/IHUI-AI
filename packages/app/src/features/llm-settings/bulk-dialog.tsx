@@ -18,7 +18,7 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { CloseButton, Button, OptionChip, Tappable } from '@ihui/ui-native'
+import { CloseButton, Button, OptionChip } from '@ihui/ui-native'
 import { Download, FileJson, Upload } from 'lucide-react-native'
 import {
   STROKE_WIDTH,
@@ -418,8 +418,10 @@ export function LlmBulkDialog({
               {t('llmSettings.v2.bulk.importDesc')}
             </Text>
             {onPickFile ? (
-              <Tappable
-                accessibilityRole="button"
+              <Button
+                variant="outline"
+                size="sm"
+                style={{ marginBottom: rnSpacing.xs }}
                 onPress={async () => {
                   const text = await onPickFile()
                   if (text) {
@@ -427,26 +429,9 @@ export function LlmBulkDialog({
                     setHint(t('llmSettings.v2.bulk.fileLoaded'))
                   }
                 }}
-                style={{
-                  height: rnControlHeight.compact,
-                  borderRadius: rnRadiusFor.control,
-                  borderWidth: STROKE_WIDTH.base,
-                  borderColor: tone.stroke.default,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  marginBottom: rnSpacing.xs,
-                }}
               >
-                <Text
-                  style={{
-                    fontSize: rnType.bodySm.size,
-                    lineHeight: rnType.bodySm.lineHeight,
-                    color: tone.text.secondary,
-                  }}
-                >
-                  {t('llmSettings.v2.bulk.pickFile')}
-                </Text>
-              </Tappable>
+                {t('llmSettings.v2.bulk.pickFile')}
+              </Button>
             ) : null}
             <TextField
               value={importText}

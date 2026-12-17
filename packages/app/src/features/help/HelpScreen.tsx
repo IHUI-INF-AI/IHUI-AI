@@ -375,11 +375,6 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    subtitle: {
-      paddingBottom: rnSpacing['2xs'],
-      fontSize: rnType.caption.size,
-      color: tk.text.medium,
-    },
     itemSummary: {
       marginTop: rnSpacing['2xs'],
       fontSize: rnType.bodySm.size,
@@ -446,6 +441,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
       marginTop: rnSpacing['2xl'],
     },
+    // button-exempt: 上一篇/下一篇是双行标题+箭头的卡片式导航链接，不是按钮控件
     neighborBtn: {
       flex: 1,
       flexDirection: 'row',

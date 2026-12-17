@@ -350,12 +350,12 @@ export default function PublishCalendarScreen() {
                   style={styles.input}
                 />
                 <View style={styles.quickRow}>
-                  <Tappable style={styles.quickChip} onPress={() => quick(1)}>
-                    <Text style={styles.quickText}>{t('publishCalendar.quickOneHour')}</Text>
-                  </Tappable>
-                  <Tappable style={styles.quickChip} onPress={() => quick(24)}>
-                    <Text style={styles.quickText}>{t('publishCalendar.quickTomorrow')}</Text>
-                  </Tappable>
+                  <Button variant="outline" size="sm" onPress={() => quick(1)}>
+                    {t('publishCalendar.quickOneHour')}
+                  </Button>
+                  <Button variant="outline" size="sm" onPress={() => quick(24)}>
+                    {t('publishCalendar.quickTomorrow')}
+                  </Button>
                 </View>
                 <Button
                   variant="default"
@@ -459,15 +459,6 @@ function makeStyles() {
       backgroundColor: tokens.surface.inputBg,
     },
     quickRow: { flexDirection: 'row', gap: rnSpacing.sm },
-    quickChip: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      height: rnControlHeight.compact,
-      justifyContent: 'center',
-      borderRadius: rnRadiusFor.chip,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tokens.stroke.default,
-    },
-    quickText: { fontSize: rnType.caption.size, color: tokens.text.secondary },
     primaryBtnText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,

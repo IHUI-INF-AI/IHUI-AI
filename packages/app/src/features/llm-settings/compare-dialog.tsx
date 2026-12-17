@@ -14,7 +14,7 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { CloseButton, OptionChip, Tappable } from '@ihui/ui-native'
+import { Button, CloseButton, OptionChip, Tappable } from '@ihui/ui-native'
 import {
   ArrowLeftRight,
   Check,
@@ -29,7 +29,6 @@ import {
   STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
-  rnControlHeight,
   rnSpacing,
   rnTokens,
   rnType,
@@ -574,28 +573,9 @@ export function LlmCompareDialog({
           borderTopColor: tone.stroke.default,
         }}
       >
-        <Tappable
-          accessibilityRole="button"
-          onPress={onClose}
-          style={{
-            height: rnControlHeight.compact,
-            borderRadius: rnRadiusFor.control,
-            borderWidth: STROKE_WIDTH.base,
-            borderColor: tone.stroke.strong,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Text
-            style={{
-              fontSize: rnType.bodySm.size,
-              lineHeight: rnType.bodySm.lineHeight,
-              color: tone.text.primary,
-            }}
-          >
-            {t('llmSettings.v2.compareDialog.close')}
-          </Text>
-        </Tappable>
+        <Button variant="outline" size="sm" onPress={onClose}>
+          {t('llmSettings.v2.compareDialog.close')}
+        </Button>
       </View>
     </>
   )

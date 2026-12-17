@@ -715,6 +715,9 @@ function countHandRolledButtonBlocks(text, rel, original) {
         const hasBorder = /borderWidth\s*:/.test(b) && /borderColor\s*:/.test(b)
         const hasHeight = /(?:^|\n)\s*(?:minHeight|height)\s*:/.test(b)
         const hasPaddingV = /(?:^|\n)\s*paddingVertical\s*:/.test(b)
+        // 2026-12-17 补词缝:按钮高度不一定写 height/paddingVertical —— 简写 padding 与
+        // paddingTop/paddingBottom 撑高的手写按钮(如 Help 相邻文章卡、选文件钮)此前全漏判。
+        const hasPaddingShorthand = /(?:^|\n)\s*padding(?:Top|Bottom)?\s*:/.test(b)
         const hasRadius = /borderRadius\s*:/.test(b)
         const migrated = /buttonAppearance\s*\(/.test(b)
         const width = (b.match(/^\s*width\s*:\s*([^,\n]+)/m) || [])[1]
@@ -724,7 +727,7 @@ function countHandRolledButtonBlocks(text, rel, original) {
           !exempt &&
           !migrated &&
           (hasBg || hasBorder) &&
-          (hasHeight || hasPaddingV) &&
+          (hasHeight || hasPaddingV || hasPaddingShorthand) &&
           hasRadius &&
           !squareIcon
         )

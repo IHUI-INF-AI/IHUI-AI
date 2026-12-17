@@ -40,6 +40,7 @@ import {
   Button,
   buttonForeground,
   Loading,
+  OptionChip,
   Tappable,
   Refreshable,
   badgeTextStyle,
@@ -361,24 +362,22 @@ export function TeamKnowledgeScreen({
               style={styles.input}
             />
             <View style={styles.toggleRow}>
-              <Tappable
-                accessibilityRole="button"
-                style={[styles.toggle, !restricted && styles.toggleActive]}
+              <OptionChip
+                variant="soft"
+                role="radio"
+                selected={!restricted}
                 onPress={() => setRestricted(false)}
-              >
-                <Text style={!restricted ? styles.toggleTextActive : styles.toggleText}>
-                  {t('teamKnowledge.teamVisible')}
-                </Text>
-              </Tappable>
-              <Tappable
-                accessibilityRole="button"
-                style={[styles.toggle, restricted && styles.toggleActive]}
+                label={t('teamKnowledge.teamVisible')}
+                textStyle={styles.toggleText}
+              />
+              <OptionChip
+                variant="soft"
+                role="radio"
+                selected={restricted}
                 onPress={() => setRestricted(true)}
-              >
-                <Text style={restricted ? styles.toggleTextActive : styles.toggleText}>
-                  {t('teamKnowledge.restricted')}
-                </Text>
-              </Tappable>
+                label={t('teamKnowledge.restricted')}
+                textStyle={styles.toggleText}
+              />
             </View>
             {spaceError ? <Text style={styles.error}>{spaceError}</Text> : null}
             <View style={styles.actions}>
@@ -782,28 +781,9 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     toggleRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
-    toggle: {
-      height: rnControlHeight.compact,
-      paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.strong,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    toggleActive: {
-      borderColor: tk.stroke.selected,
-      backgroundColor: tk.surface.muted,
-    },
     toggleText: {
       fontSize: rnType.badge.size,
       lineHeight: rnType.badge.lineHeight,
-      color: tk.text.secondary,
-    },
-    toggleTextActive: {
-      fontSize: rnType.badge.size,
-      color: tk.text.primary,
-      fontWeight: FONT_WEIGHTS.semibold,
     },
     formCard: {
       ...cardSurface(tk),

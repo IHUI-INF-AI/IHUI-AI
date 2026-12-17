@@ -12,7 +12,6 @@ import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
   ICON_SIZES,
-  rnControlHeight,
   rnCssDark,
   rnCssLight,
   rnSpacing,
@@ -22,7 +21,7 @@ import {
   TYPE_TRACKING,
 } from '@ihui/design-tokens'
 import { BrandHero, PageShell, SectionHeader } from '@ihui/rn-app'
-import { Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 import { Building2 } from 'lucide-react-native'
 import TabBar, { type TabBarKey } from '../components/TabBar'
 import { tabBarScrollReserve } from '../components/TabBar.styles'
@@ -129,21 +128,15 @@ export function CompanyMainScreen(): React.JSX.Element {
             ))}
           </View>
 
-          <Tappable
+          <Button
+            variant="secondary"
+            size="touch"
+            style={styles.cta}
             onPress={() => navigation.navigate('CompanyCapabilities')}
-            accessibilityRole="button"
             accessibilityLabel="打开全公司能力库：按部门、能力、页面名或路径检索"
-            style={[
-              styles.cta,
-              {
-                backgroundColor: tk.surface.card,
-                borderColor: tk.stroke.default,
-                borderWidth: STROKE_WIDTH.hairline,
-              },
-            ]}
           >
-            <Text style={[styles.ctaText, { color: tk.text.primary }]}>全公司能力库</Text>
-          </Tappable>
+            全公司能力库
+          </Button>
 
           <Text style={[styles.footnote, { color: tk.text.tertiary }]}>
             部门名、能力与页面清单和官网同一份数据源（@ihui/shared/data/company）。点部门进原生详情页；
@@ -195,16 +188,6 @@ const styles = StyleSheet.create({
   },
   cta: {
     marginTop: rnSpacing.sm,
-    // 主按钮档取 touch(44):无障碍最小边,不写裸数(门 331 CONTROL_HEIGHT_TOKEN)
-    height: rnControlHeight.touch,
-    borderRadius: rnRadiusFor.control,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ctaText: {
-    fontSize: rnType.body.size,
-    lineHeight: rnType.body.lineHeight,
-    fontWeight: FONT_WEIGHTS.semibold,
   },
   footnote: {
     fontSize: rnType.caption.size,

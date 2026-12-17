@@ -483,28 +483,14 @@ export function LlmModelFormSheet({
               </Text>
             </View>
             {PRESETS.map((p) => (
-              <Tappable
-                accessibilityRole="button"
+              <Button
                 key={p.key}
+                variant="outline"
+                size="mini"
                 onPress={() => applyPreset(p.params)}
-                style={{
-                  paddingHorizontal: rnSpacing.xs,
-                  paddingVertical: rnSpacing.xs,
-                  borderRadius: rnRadiusFor.tiny,
-                  borderWidth: STROKE_WIDTH.base,
-                  borderColor: tone.stroke.default,
-                }}
               >
-                <Text
-                  style={{
-                    fontSize: rnType.caption.size,
-                    lineHeight: rnType.caption.lineHeight,
-                    color: tone.text.secondary,
-                  }}
-                >
-                  {t(`llmSettings.v2.modelParams.${p.labelKey}`)}
-                </Text>
-              </Tappable>
+                {t(`llmSettings.v2.modelParams.${p.labelKey}`)}
+              </Button>
             ))}
           </View>
 
