@@ -15,7 +15,7 @@ import type {
 } from '../../types'
 import { useFontMultiplier } from '../../components/MoreLink'
 import { SectionHeader } from '../../components/SectionHeader'
-import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 
 import {
@@ -36,7 +36,6 @@ import {
 import {
   badgeTextStyle,
   cardSurface,
-  Button,
   ProgressBar,
   Tappable,
   Refreshable,
@@ -170,18 +169,13 @@ export function HomeScreen({
       <ErrorToast message={error && !nothingToShow ? error : null} />
 
       {error && nothingToShow ? (
-        <View style={styles.errorWrap}>
-          <Text style={styles.errorText}>{error}</Text>
-          <Button
-            variant="destructive"
-            size="mini"
-            onPress={onRefresh}
-            style={styles.errorRetry}
-            accessibilityLabel={t('common.retry')}
-          >
-            <Text style={styles.errorRetryText}>{t('common.retry')}</Text>
-          </Button>
-        </View>
+        <ErrorState
+          message={error}
+          onRetry={onRefresh}
+          retryLabel={t('common.retry')}
+          colorScheme={colorScheme}
+          dense
+        />
       ) : null}
 
       {discoverFirst ? discoverSection : null}
@@ -388,26 +382,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     badgeText: {
       ...badgeTextStyle,
-      color: tk.surface.onBrand,
-    },
-    errorWrap: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      marginTop: rnSpacing.md,
-      marginHorizontal: HOME_PAGE_GUTTER_X_PX,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['sm-loose'],
-      borderRadius: rnRadiusFor.card,
-      backgroundColor: tk.error.bg,
-    },
-    errorText: { flex: 1, fontSize: rnType.bodySm.size, color: tk.danger.deepText },
-    errorRetry: {
-      marginLeft: rnSpacing.md,
-      paddingHorizontal: rnSpacing['sm-loose'],
-    },
-    errorRetryText: {
-      fontSize: rnType.label.size,
-      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.surface.onBrand,
     },
     section: { paddingHorizontal: HOME_PAGE_GUTTER_X_PX, marginTop: rnSpacing['2xl'] },

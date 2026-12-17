@@ -585,12 +585,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
     },
-    errorBar: { paddingHorizontal: rnSpacing.lg, paddingVertical: rnSpacing.sm },
-    errorText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
-    },
     toastBar: { paddingVertical: rnSpacing.sm },
     toastText: {
       fontSize: rnType.label.size,

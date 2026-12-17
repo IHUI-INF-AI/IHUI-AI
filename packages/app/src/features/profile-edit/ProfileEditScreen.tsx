@@ -22,6 +22,7 @@ import {
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
@@ -347,11 +348,7 @@ export function ProfileEditScreen({
           <Text style={styles.bioCounter}>{bio.length}/200</Text>
         </View>
 
-        {error ? (
-          <View style={styles.errorBar}>
-            <Text style={styles.errorText}>{error}</Text>
-          </View>
-        ) : null}
+        <ErrorToast message={error} />
 
         <Button
           variant="default"
@@ -421,16 +418,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     genderTextActive: { color: tk.brand.ctaForeground },
-    errorBar: {
-      backgroundColor: tk.danger.light,
-      borderRadius: rnRadiusFor.card,
-      padding: rnSpacing.sm,
-    },
-    errorText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.error.onBg,
-    },
     btnDisabled: { opacity: 0.6 },
     saveText: { color: tk.brand.ctaForeground, ...rnType.title },
   })

@@ -12,11 +12,11 @@
  *
  * 端点为 Web `/community` 同源：`/api/categories/list`、`/api/content/banner/list`、
  * `/api/agents/list`、`/api/agents/use-history`、`/api/agents/my`。失败不清空成「本来没有」，
- * 保留错误条与重试出口。
+ * 错误提示统一走顶部滑下的 ErrorToast（共享错误呈现单一源，R46 守门）。
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
-import { Button, openExternal } from '@ihui/ui-native'
+import { StyleSheet, View } from 'react-native'
+import { openExternal } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -25,6 +25,7 @@ import { showHostToast } from '@ihui/shared/utils/host-toast'
 import {
   BackChevron,
   CommunityHomeScreen,
+  ErrorToast,
   getTokens,
   type CommunityHomeAgent,
   type CommunityHomeBanner,
@@ -32,7 +33,7 @@ import {
   type CommunityHomeLabels,
 } from '@ihui/rn-app'
 import { apiFailureToText } from '@ihui/shared/utils'
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { rnSpacingFor } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import { WEB_BASE_URL } from '../lib/config'
@@ -283,14 +284,7 @@ export function CommunityScreen() {
       <View style={styles.navBar}>
         <BackChevron colorScheme={resolvedTheme} onPress={goBack} label={labels.title} />
       </View>
-      {error ? (
-        <View style={styles.errorBar}>
-          <Text style={[styles.errorText, { color: tk.text.secondary }]}>{error}</Text>
-          <Button variant="ghost" size="sm" onPress={() => void loadAgents(debounced)}>
-            <Text style={[styles.retry, { color: tk.text.primary }]}>{t('common.retry')}</Text>
-          </Button>
-        </View>
-      ) : null}
+      <ErrorToast message={error} />
       <CommunityHomeScreen
         labels={labels}
         colorScheme={resolvedTheme}
@@ -332,24 +326,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacingFor.pagePadX,
     justifyContent: 'center',
     alignItems: 'flex-start',
-  },
-  errorBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: rnSpacingFor.pagePadX,
-    paddingBottom: rnSpacing.sm,
-  },
-  errorText: {
-    flex: 1,
-    fontSize: rnType.body.size,
-    lineHeight: rnType.body.lineHeight,
-    marginRight: rnSpacing.sm,
-  },
-  retry: {
-    fontSize: rnType.body.size,
-    lineHeight: rnType.body.lineHeight,
-    fontWeight: FONT_WEIGHTS.semibold,
   },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
