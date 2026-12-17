@@ -109,33 +109,6 @@
     "totalTokens": "총 토큰",
     "window": "시간 범위"
   },
-  "selfHealing": {
-    "allGreen": "전체 통과",
-    "attempts": "시도 횟수",
-    "disabledHint": "자가 치유 엔진이 비활성화되어 있습니다: ai-service .env에 AGENT_SELF_HEALING_ENABLED=true를 설정하고 재시작하세요",
-    "durationHint": "치유 루프는 실제 pytest를 실행하고 LLM으로 패치를 생성하므로 수 분이 걸릴 수 있습니다",
-    "failedCount": "실패 {count}",
-    "healed": "치유 완료",
-    "history": "시도 기록",
-    "lastRun": "마지막 라운드 성공/실패",
-    "loadFailed": "자가 치유 실행에 실패했습니다. 잠시 후 다시 시도하세요",
-    "needLogin": "자가 치유 콘솔을 사용하려면 먼저 로그인하세요",
-    "noHistory": "시도 기록 없음",
-    "noPatch": "이번 라운드에는 패치가 적용되지 않았습니다",
-    "notHealed": "미통과",
-    "passedCount": "성공 {count}",
-    "patchApplied": "적용된 패치",
-    "run": "실행",
-    "running": "치유 중…",
-    "status": "최종 상태",
-    "suggestions": "수정 제안",
-    "subtitle": "작업 설명과 대상 경로를 입력하면 엔진이 테스트 케이스를 생성하고 pytest를 실행하며, LLM이 실패를 분석해 패치를 적용하고 전체 통과까지 반복합니다.",
-    "targetLabel": "대상 경로",
-    "targetPlaceholder": "테스트할 디렉터리 또는 파일의 절대 경로(MCP workspace 화이트리스트 내)",
-    "taskLabel": "작업 설명",
-    "taskPlaceholder": "치유 목표를 설명하세요. 예: \"utils.normalize의 빈 입력 경계 동작 수정\"",
-    "title": "자가 치유 콘솔"
-  },
   "knowledgeCard": {
     "needRepoName": "저장소 전체 이름(owner/repo)을 입력하세요",
     "needTitleContent": "제목과 내용은 필수입니다",
@@ -11472,14 +11445,6 @@
       "title": "사고 과정"
     }
   },
-  "apiTest": {
-    "requestFailed": "요청 실패",
-    "response": "응답",
-    "send": "전송",
-    "subtitle": "사용자 정의 요청을 보내고 응답을 확인하세요",
-    "title": "API 테스트",
-    "urlRequired": "요청 URL을 입력하세요"
-  },
   "articles": {
     "allCategories": "All categories",
     "backToList": "뒤로목록",
@@ -11721,21 +11686,6 @@
     "watchDuration": "시청 시간",
     "watchList": "시청 기록",
     "watchTotal": "총 시청 횟수"
-  },
-  "biDashboard": {
-    "activeUsers": "활성 사용자",
-    "axisActive": "활성",
-    "axisOrders": "주문",
-    "axisRevenue": "수익",
-    "axisUsers": "사용자",
-    "coreMetricsHint": "사용자/주문/수익/활성 사용자 값 가로 비교",
-    "coreMetricsTitle": "핵심 지표 비교",
-    "loading": "로딩 중...",
-    "subtitle": "비즈니스 인텔리전스 데이터 개요",
-    "title": "BI 대시보드",
-    "totalOrders": "전체 주문",
-    "totalRevenue": "전체 수익",
-    "totalUsers": "전체 사용자"
   },
   "blog": {
     "backToList": "블로그 목록으로",
@@ -14108,50 +14058,33 @@
     "system": "설계 시스템"
   },
   "detail": {
-    "activate": "활성화",
     "back": "뒤로",
-    "cancel": "취소",
     "capabilities": "기능",
     "close": "닫기",
     "compareTenants": "테넌트 비교",
-    "completedAt": "완료 시간",
-    "confirmDelete": "삭제 확인",
     "containers": "컨테이너",
     "containersHint": "컨테이너 목록 힌트",
     "correct": "정답",
     "correctLabel": "정답",
     "cpu": "CPU",
-    "deactivate": "비활성화",
     "definition": "정의",
-    "delete": "삭제",
-    "deleteConfirm": "삭제하시겠습니까? 이 작업은 취소할 수 없습니다.",
-    "description": "설명",
     "domain": "도메인",
     "domainHint": "도메인 힌트",
-    "editInfo": "정보 편집",
     "estimatedHint": "예상 힌트",
     "highlight": "강조",
     "manageBackups": "백업 관리",
     "memory": "메모리",
-    "name": "이름",
-    "noInstances": "인스턴스 없음",
     "question": "문제",
     "resources": "리소스",
     "resourcesHint": "리소스 사용량 힌트",
     "resultCol": "결과",
-    "retry": "재시도",
-    "saveInfo": "정보 저장",
     "score": "점수",
     "shortcuts": "단축키",
-    "startedAt": "시작 시간",
     "status": "상태",
     "statusHint": "상태 힌트",
     "studentsLabel": "학생",
     "title": "상세",
-    "trigger": "트리거",
-    "triggerType": "트리거 타입",
     "unanswered": "미응답",
-    "viewInstance": "인스턴스 보기",
     "wrong": "오답",
     "wrongLabel": "오답"
   },
@@ -15652,8 +15585,6 @@
     "groups": {
       "title": "내 그룹",
       "addMember": "멤버 추가",
-      "cancel": "취소",
-      "close": "닫기",
       "confirmDelete": "이 그룹을 삭제할까요?",
       "createGroup": "그룹 만들기",
       "createdAt": "생성 시간",
@@ -15669,9 +15600,6 @@
       "members": "멤버 수",
       "owner": "소유자",
       "save": "저장",
-      "subtitle": "사용자 그룹 생성 및 관리",
-      "success": "성공",
-      "type": "유형",
       "userId": "사용자 ID"
     },
     "letters": {
@@ -16246,93 +16174,6 @@
   "eduCoursesPage": {
     "subtitle": "수강 신청한 모든 강의 관리",
     "title": "내 강의"
-  },
-  "eduDashboardPage": {
-    "coursesCard": {
-      "completed": "완료",
-      "title": "강좌",
-      "total": "수강 신청"
-    },
-    "examsCard": {
-      "title": "시험 및 자격증",
-      "totalCerts": "자격증 수",
-      "totalExams": "총 시험"
-    },
-    "loading": "로딩 중...",
-    "progressCard": {
-      "title": "완료율"
-    },
-    "recentSection": {
-      "empty": "학습 기록 없음",
-      "progressLabel": "진행률 {n}%",
-      "title": "최근 학습",
-      "viewAll": "전체 보기"
-    },
-    "stats": {
-      "completedCourses": "완료 강좌",
-      "passedExams": "합격한 시험",
-      "totalCerts": "자격증 수",
-      "totalCourses": "수강 신청 강좌"
-    },
-    "subtitle": "학습 데이터와 최근 진행 상황 보기",
-    "title": "학습 개요"
-  },
-  "eduExamListPage": {
-    "bestScore": "최고점: {n}",
-    "duration": "{n}분",
-    "empty": "시험이 없습니다",
-    "loading": "로딩 중...",
-    "notPassed": "불합격",
-    "passScore": "합격점 {n}",
-    "passed": "합격",
-    "questionCount": "{n}문제",
-    "retake": "재응시",
-    "start": "시험 시작",
-    "subtitle": "시험 응시 및 성적 조회",
-    "title": "온라인 시험",
-    "totalScore": "만점 {n}"
-  },
-  "eduExamPage": {
-    "answeredProgress": "응답 {answered} / {total}",
-    "backToList": "시험 목록으로",
-    "duration": "{n}분",
-    "loading": "로딩 중...",
-    "multiple": "다중 선택",
-    "nextQuestion": "다음 문제",
-    "noQuestions": "문제가 없습니다",
-    "notExists": "시험이 존재하지 않습니다",
-    "prevQuestion": "이전 문제",
-    "questionProgress": "제 {current}문 / 총 {total}문",
-    "single": "단일 선택",
-    "submit": "시험 제출"
-  },
-  "eduExamResultPage": {
-    "backList": "목록으로",
-    "backToList": "시험 목록으로",
-    "correct": "정답",
-    "correctAnswer": "정답: {answer}",
-    "detail": "답변 상세",
-    "duration": "소요 시간",
-    "failed": "불합격",
-    "loading": "로딩 중...",
-    "minutes": "{n}분",
-    "notExists": "결과가 존재하지 않습니다",
-    "passed": "합격을 축하합니다",
-    "retry": "다시 응시",
-    "score": "{n}점",
-    "submittedAt": "제출 시간: {time}",
-    "totalScore": "{score} / {total}점",
-    "wrong": "오답",
-    "yourAnswer": "당신의 답변: {answer}"
-  },
-  "eduNotesPage": {
-    "empty": "노트가 없습니다",
-    "generalNote": "일반 노트",
-    "loading": "로딩 중...",
-    "searchPlaceholder": "노트 검색...",
-    "subtitle": "학습 통찰 기록 및 복습",
-    "title": "학습 노트",
-    "loginHint": "로그인 후 노트를 볼 수 있습니다"
   },
   "eduPoints": {
     "activeChannels": "활성 채널",
@@ -18062,26 +17903,8 @@
     "title": "비즈니스 문의"
   },
   "invitations": {
-    "copied": "복사됨",
-    "copy": "복사",
-    "emptyCodes": "초대 코드가 없습니다. 우측 상단을 클릭하여 생성",
-    "emptyInvitees": "초대한 사용자가 없습니다",
     "expiresAt": "만료일",
-    "generate": "생성동영상",
-    "invitees": "초대한 사용자",
-    "loading": "로딩 중...",
-    "myCodes": "내 초대 코드",
-    "registeredAt": "가입시간",
-    "reward": "보상",
-    "rewardValue": "초대자 +{inviter} / 피초대자 +{invitee} 포인트",
-    "subtitle": "포괄적인의개발문서및API참조",
-    "title": "AI인마음페이스테스트",
-    "user": "사용자",
-    "status": {
-      "expired": "만료됨",
-      "unused": "활성",
-      "used": "사용됨"
-    }
+    "rewardValue": "초대자 +{inviter} / 피초대자 +{invitee} 포인트"
   },
   "kbArticleForm": {
     "articleInfo": "문서 정보",
@@ -18350,15 +18173,8 @@
   },
   "learnMapPage": {
     "completed": "완료됨",
-    "continueLearning": "학습 계속",
-    "defaultDesc": "학습 경로를 계획하고 단계적으로 지식 포인트를 마스터하세요",
     "defaultTitle": "학습 맵",
-    "empty": "학습 경로가 없습니다",
-    "lessonsProgress": "{completed} / {total}강",
-    "loading": "로딩 중...",
-    "review": "복습",
-    "stageN": "제 {n}단계",
-    "totalProgress": "전체 진행률"
+    "empty": "학습 경로가 없습니다"
   },
   "learnPaymentConfirmPage": {
     "actions": {
@@ -19340,33 +19156,6 @@
     "clearAuthHint": "이 서버의 인증 정보 지우기",
     "clearAuth": "인증 정보 지우기"
   },
-  "member": {
-    "feedback": {
-      "cancel": "취소",
-      "contactPlaceholder": "연락을 위해",
-      "contentPlaceholder": "자세히 설명...",
-      "empty": "피드백 기록이 없습니다",
-      "fieldContact": "연락처(선택)",
-      "fieldContent": "내용",
-      "fieldTitle": "제목",
-      "fieldType": "유형",
-      "loading": "로딩 중...",
-      "replyLabel": "답변:{reply}",
-      "statusClosed": "종료",
-      "statusPending": "처리 중",
-      "statusResolved": "답변 완료",
-      "submit": "제출",
-      "subtitle": "피드백을 제출하여 개선에 도움을 주세요",
-      "tabList": "기록",
-      "tabNew": "피드백 제출",
-      "title": "피드백",
-      "titlePlaceholder": "문제를 간단히 설명",
-      "typeBug": "문제 보고",
-      "typeOther": "기타",
-      "typeQuestion": "사용 문의",
-      "typeSuggestion": "기능 제안"
-    }
-  },
   "memberAddressFormPage": {
     "cancel": "취소",
     "city": "시",
@@ -19394,21 +19183,7 @@
     "yuan": "위안"
   },
   "memberDashboardPage": {
-    "defaultLevel": "일반 회원",
-    "description": "회원 혜택, 주문, 포인트, 쿠폰을 한곳에서 관리하세요",
-    "empty": "주문 기록이 없습니다",
-    "expireAt": "회원 유효 기간:",
-    "loading": "로딩 중...",
-    "recentOrders": "최근 주문",
-    "renew": "지금 갱신",
-    "stats": {
-      "coupon": "쿠폰",
-      "level": "레벨",
-      "orders": "주문",
-      "points": "포인트"
-    },
-    "title": "회원 센터",
-    "viewAll": "전체 보기"
+    "defaultLevel": "일반 회원"
   },
   "memberExamRecordPage": {
     "detail": {
@@ -19470,45 +19245,8 @@
     "title": "시험 접수",
     "total": "총 {n}건"
   },
-  "memberSettingsPage": {
-    "description": "알림 환경설정과 개인정보 설정을 관리하세요",
-    "loading": "로딩 중...",
-    "notifTitle": "알림 환경설정",
-    "privacyTitle": "개인정보 설정",
-    "saveBtn": "설정 저장",
-    "saved": "저장됨",
-    "title": "회원 설정",
-    "notif": {
-      "newsletter": "뉴스레터 구독",
-      "orderUpdates": "주문 상태 업데이트",
-      "points": "포인트 변동 알림",
-      "promotions": "프로모션 및 할인",
-      "unknown": "알 수 없음"
-    },
-    "privacy": {
-      "allowInvites": "다른 사용자의 초대 허용",
-      "showActivity": "최근 활동 표시",
-      "showProfile": "프로필 페이지 공개",
-      "unknown": "알 수 없음"
-    }
-  },
   "memberSubscriptionPage": {
-    "autoRenew": "자동 갱신",
-    "autoRenewOff": "비활성화됨",
-    "autoRenewOn": "활성화됨",
-    "cancelSubscription": "구독 취소",
-    "loading": "로딩 중...",
-    "noSubscription": "아직 멤버십 플랜을 구독하지 않았습니다",
-    "renewNow": "지금 갱신",
-    "subscribeNow": "지금 구독",
-    "subscriptionAmount": "구독 금액",
-    "subtitle": "현재 구독 관리, 갱신 또는 취소",
-    "title": "구독 관리",
-    "status": {
-      "active": "활성",
-      "cancelled": "취소됨",
-      "expired": "만료됨"
-    }
+    "cancelSubscription": "구독 취소"
   },
   "members": {
     "allLevels": "모든구분",
@@ -20284,110 +20022,6 @@
     "navTrajectory": "호출 추적",
     "navApiDocs": "API 문서"
   },
-  "modelsBillingPage": {
-    "consumeTrend": "+{n}% vs 지난달",
-    "packages": {
-      "enterprise": {
-        "features": [
-          "200M 토큰 한도",
-          "전용 모델 채널",
-          "무제한 API 토큰",
-          "전담 계정 매니저",
-          "영구 호출 로그",
-          "SLA 99.95%"
-        ]
-      },
-      "pro": {
-        "features": [
-          "15M 토큰 한도",
-          "모든 모델 사용 가능",
-          "20개 API 토큰",
-          "우선 기술 지원",
-          "90일 호출 로그"
-        ]
-      },
-      "starter": {
-        "features": ["1M 토큰 한도", "기본 모델 사용 가능", "5개 API 토큰", "커뮤니티 지원"]
-      }
-    },
-    "productSchema": {
-      "brand": "IHUI AI",
-      "category": "Software > AI Development Platform > API Credits",
-      "currency": "KRW",
-      "description": "IHUI AI 풀스택 AI OS의 API 충전 패키지. 개인 개발자/소규모 팀/기업급 요구를 커버하며, 사용량 기반 과금과 월간 구독을 모두 지원합니다.",
-      "name": "IHUI AI 충전 패키지",
-      "offers": {
-        "enterprise": {
-          "description": "200M 토큰 한도, 전용 모델 채널, 무제한 API 토큰, 전담 계정 매니저, 영구 호출 로그, SLA 99.95%.",
-          "name": "엔터프라이즈",
-          "price": "999"
-        },
-        "pro": {
-          "description": "15M 토큰 한도, 모든 모델, 20개 API 토큰, 우선 기술 지원, 90일 호출 로그.",
-          "name": "프로",
-          "price": "99"
-        },
-        "starter": {
-          "description": "1M 토큰 한도, 기본 모델, 5개 API 토큰, 커뮤니티 지원.",
-          "name": "스타터",
-          "price": "9.9"
-        }
-      }
-    },
-    "rechargeCount": "총 {n}회 충전"
-  },
-  "modelsGroupsPage": {
-    "description": "시나리오/능력별로 그룹화된 모델 목록",
-    "group": {
-      "1": {
-        "desc": "범용 시나리오 대화 모델",
-        "name": "일반 대화"
-      },
-      "2": {
-        "desc": "코드 자동완성 / 리팩터 / 리뷰",
-        "name": "코드 생성"
-      },
-      "3": {
-        "desc": "이미지·텍스트 이해 / 생성",
-        "name": "멀티모달"
-      },
-      "4": {
-        "desc": "수학 / 논리 / 분석",
-        "name": "추론 분석"
-      },
-      "5": {
-        "desc": "장문 컨텍스트 요약 / 분석",
-        "name": "장문 컨텍스트"
-      }
-    },
-    "title": "모델 그룹"
-  },
-  "modelsReferralPage": {
-    "link": {
-      "copy": "링크 복사",
-      "reward": "친구가 가입하고 ¥10 이상 소비하면 {amount} 보상을 받습니다",
-      "tip": "전용 초대 링크를 친구에게 공유하세요",
-      "title": "내 초대 링크"
-    },
-    "list": {
-      "joined": "가입 시간",
-      "reward": "보상",
-      "status": "상태",
-      "statusLabels": {
-        "activated": "활성화됨",
-        "pending": "활성화 대기"
-      },
-      "title": "초대 기록",
-      "user": "사용자"
-    },
-    "stats": {
-      "activated": "활성화됨",
-      "invited": "초대됨",
-      "reward": "누적 보상"
-    },
-    "subtitle": "친구를 초대하면 양쪽 모두 보상을 받을 수 있습니다",
-    "title": "초대 보상"
-  },
   "musicGenerator": {
     "download": "다운로드",
     "durationLabel": "길이",
@@ -20423,13 +20057,6 @@
     "leaveConfirm": "확인로그아웃？",
     "subtitle": "내 서클 관리",
     "title": "내 서클"
-  },
-  "myComments": {
-    "delete": "삭제",
-    "deleteConfirm": "확인삭제댓글？",
-    "subtitle": "내 댓글 관리",
-    "targetType": "꺼짐에게",
-    "title": "내 댓글"
   },
   "myResources": {
     "deleteConfirm": "확인삭제Resource？",
@@ -20511,37 +20138,6 @@
     "generating": "보고서 생성 중…",
     "startFailed": "시작 실패"
   },
-  "costDashboard": {
-    "title": "비용 대시보드",
-    "day": "일별",
-    "hour": "시간별",
-    "subtitle": "전체 비용 원장: 총 비용 / 토큰(입·출) / 소요 시간 / 단계 수를 도구별·모델별로 분해하고 시간 추세를 표시합니다.",
-    "loading": "로딩 중…",
-    "loadFailed": "비용 데이터를 불러오지 못했습니다",
-    "needLogin": "비용 대시보드를 보려면 먼저 로그인하세요(로그인 사용자만 이용 가능)",
-    "empty": "아직 비용 기록이 없습니다. 에이전트를 몇 번 실행하면 이곳에 집계와 추세가 표시됩니다.",
-    "totalCost": "총 비용",
-    "estimatedCount": "약 {count}개 기록",
-    "totalToken": "총 토큰",
-    "totalDuration": "총 소요 시간",
-    "steps": "단계 수",
-    "costTokenTrend": "비용/토큰 추세({granularity})",
-    "noSeries": "시계열 데이터 없음",
-    "stepsSuffix": "단계 {count}개",
-    "byTool": "도구별",
-    "byModel": "모델별",
-    "budgetEvents": "예산 이벤트",
-    "budgetEventsHint": "프로세스 수준 링 버퍼(최근 200건, 재시작 시 초기화). 동일 필러·동일 유형 이벤트는 사용량 증가 기준으로 중복 제거, 최신 순",
-    "budgetEventsEmpty": "예산 이벤트가 없습니다 — 예산 사용량이 정상이거나 서비스 프로세스가 방금 재시작되었습니다",
-    "budgetWarning": "경고",
-    "budgetCritical": "심각",
-    "budgetDegrade": "자동 강등",
-    "budgetDegradeReset": "강등 해제",
-    "budgetUsagePercent": "전역 예산 사용량 {percent}",
-    "budgetDailyCost": "당일 비용 {cost}",
-    "budgetDegradedTo": "{model}(으)로 강등",
-    "budgetHardStop": "하드 스톱"
-  },
   "memoryManager": {
     "title": "장기 기억 관리",
     "extract": "이 세션에서 추출",
@@ -20609,41 +20205,6 @@
     "disabled": "비활성",
     "click": "클릭",
     "extractedTextTitle": "추출된 텍스트"
-  },
-  "agentStepRecorder": {
-    "title": "상담원 단계별 기록 · 재생",
-    "subtitle": "run_id를 입력하면 에이전트 실행의 단계별 도구 호출을 재생하며, 토큰·소요 시간·비용·성공/실패 통계를 포함합니다.",
-    "runIdPlaceholder": "run_id를 입력하세요. 예: 0f8a…",
-    "load": "불러오기",
-    "needLogin": "실행 기록을 보려면 먼저 로그인하세요(로그인 사용자만 이용 가능)",
-    "loadMsg": "run_id를 입력하면 기록 데이터 로딩을 시작합니다",
-    "stepCount": "단계 수",
-    "totalToken": "총 토큰",
-    "totalDuration": "총 소요 시간",
-    "totalCost": "총 비용",
-    "stepCountSuffix": "단계 {count}개",
-    "timeline": "단계 타임라인({count})",
-    "noSteps": "이 실행에는 기록된 단계가 없습니다",
-    "typeTool": "도구 호출",
-    "typeMessage": "메시지",
-    "typePlan": "계획",
-    "inputSummary": "입력 요약",
-    "resultSummary": "결과 요약",
-    "httpSummary": "HTTP 요약",
-    "decision": "결정",
-    "inputRaw": "원본 입력",
-    "diffEvidence": "변경 증거",
-    "diffBefore": "변경 전",
-    "diffAfter": "변경 후",
-    "testEvidence": "테스트 결과",
-    "testPassed": "{count}개 통과",
-    "testFailed": "{count}개 실패",
-    "rollbackEvidence": "롤백 가능",
-    "prev": "이전",
-    "pageInfo": "{page} / {totalPages} 페이지 · 총 {total}단계",
-    "next": "다음",
-    "loading": "로딩 중…",
-    "loadFailed": "실행 기록을 불러오지 못했습니다"
   },
   "agentTeams": {
     "title": "에이전트 팀",
@@ -21582,32 +21143,10 @@
     "duration": "소요 시간",
     "eta": "예상 시간",
     "files": "파일",
-    "quickActions": {
-      "browseModels": "모델 찾아보기",
-      "createKey": "키 생성",
-      "recharge": "충전",
-      "title": "빠른 작업",
-      "viewUsage": "사용량 보기"
-    },
     "rate": "비율",
-    "recentCalls": {
-      "cost": "비용",
-      "model": "모델",
-      "status": "상태",
-      "time": "시간",
-      "title": "최근 호출",
-      "tokens": "토큰 수"
-    },
     "running": "실행 중",
-    "stats": {
-      "activeModels": "활성 모델",
-      "balance": "잔액",
-      "todayCalls": "오늘 호출 수",
-      "todayCost": "오늘 사용량"
-    },
     "steps": "단계",
     "subagents": "하위 에이전트",
-    "subtitle": "실시간 작업 상태 및 주요 지표",
     "terminals": "터미널",
     "title": "개요",
     "token": "토큰",
@@ -22752,19 +22291,7 @@
     "updateBtn": "업데이트"
   },
   "rankingPage": {
-    "col": {
-      "rank": "순위",
-      "score": "포인트",
-      "user": "사용자"
-    },
     "empty": "랭킹 데이터가 없습니다",
-    "loading": "로딩 중...",
-    "range": {
-      "month": "월간",
-      "total": "전체",
-      "unknown": "알 수 없음",
-      "week": "주간"
-    },
     "subtitle": "사용자 포인트 및 활동 순위 조회",
     "title": "종합 랭킹"
   },
@@ -23011,22 +22538,6 @@
     "empty": "검색 기록 없음",
     "resultCount": "결과 {count} 건",
     "delete": "삭제"
-  },
-  "securityAuditPage": {
-    "colDesc": "설명",
-    "colIp": "IP",
-    "colTime": "시간",
-    "colType": "유형",
-    "empty": "보안 이벤트 없음",
-    "loading": "로딩 중...",
-    "subtitle": "계정 보안 관련 이벤트를 확인 (마스킹됨)",
-    "title": "보안 감사",
-    "type": {
-      "login": "로그인 기록",
-      "other": "기타",
-      "permission": "권한 변경",
-      "sensitive": "민감 작업"
-    }
   },
   "selfMedia": {
     "automation": "자동화",
@@ -24019,27 +23530,20 @@
     "newUsers": "신규 사용자"
   },
   "stats": {
-    "activated": "활성화됨",
     "avg": "평균",
     "avgProgress": "평균 진행률",
     "completed": "완료됨",
-    "completedCourses": "완료된 강좌",
     "critical": "심각",
     "empty": "데이터 없음",
     "enrolled": "등록됨",
     "expired": "만료됨",
     "healthy": "정상",
-    "invited": "초대 수",
     "latest": "최신",
     "models": "모델",
-    "passedExams": "합격한 시험",
     "platforms": "플랫폼",
-    "reward": "보상",
     "seats": "좌석",
     "successRate": "성공률",
     "total": "총계",
-    "totalCerts": "총 자격증 수",
-    "totalCourses": "총 강좌 수",
     "totalFailed": "총 실패",
     "totalSize": "총 크기",
     "totalStudy": "총 학습 시간",
@@ -24243,38 +23747,6 @@
   "tagsview": {
     "browser": "브라우저",
     "empty": "열린 페이지가 없습니다"
-  },
-  "taskReceiver": {
-    "callbackFailed": "콜백 실패: {error}",
-    "deviceIdCopied": "기기 ID 복사됨: {id}",
-    "deviceIdShow": "기기 ID: {id}",
-    "deviceLabel": "기기",
-    "emptyWaiting": "모바일에서 작업 대기 중",
-    "errorPrefix": "오류",
-    "execute": "실행",
-    "executed": "작업 {id} 실행 완료, 결과 전송됨",
-    "loading": "로딩 중…",
-    "source": "출처",
-    "target": "대상",
-    "title": "작업 수신기",
-    "wsConnected": "WS 연결됨",
-    "wsDisconnected": "WS 연결 끊김",
-    "status": {
-      "cancelled": "취소됨",
-      "completed": "완료됨",
-      "failed": "실패",
-      "pending": "대기 중",
-      "running": "실행 중"
-    },
-    "approval": {
-      "approved": "승인됨",
-      "denied": "거부됨",
-      "hint": "아래의 대기 중 승인 건을 확인하세요",
-      "origin": "원본",
-      "target": "대상",
-      "approve": "승인",
-      "deny": "거부"
-    }
   },
   "tasksLog": {
     "confirmClean": "모든 작업 로그를 삭제하시겠습니까?",
@@ -25354,8 +24826,6 @@
         "userIdRequired": "사용자 ID를 입력하세요"
       }
     },
-    "next": "다음",
-    "prev": "이전",
     "reset": "초기화",
     "review": {
       "approve": "승인",
@@ -25370,8 +24840,7 @@
     "subtitle": "사용자 출금 신청 및 자금 흐름 관리",
     "tabDetail": "출금 내역",
     "tabFlow": "자금 흐름",
-    "title": "출금 관리",
-    "total": "총 {total}개 | {page}/{totalPages} 페이지"
+    "title": "출금 관리"
   },
   "workflows": {
     "backToList": "목록으로 돌아가기",
@@ -25852,10 +25321,6 @@
     "sectionRightsBody": "법령과 본 약관을 준수하는 범위에서 플랫폼 기능을 이용할 수 있으며, 데이터 접근 및 계정 삭제 등의 권리를 가집니다.",
     "sectionObligations": "사용자 의무",
     "sectionObligationsBody": "제출하는 정보가 정확하고 유효함을 보장해야 하며, 불법 활동이나 타인의 권리 침해를 해서는 안 됩니다."
-  },
-  "aiAssistantChat": {
-    "placeholder": "질문을 입력하여 대화를 시작하세요…",
-    "streaming": "생성 중…"
   },
   "aiMultimodal": {
     "title": "멀티모달 창작",
@@ -26923,7 +26388,6 @@
   "modelPlaza": {
     "title": "모델 마켓",
     "compareBtn": "비교",
-    "selectProviderLabel": "공급자 선택",
     "providerTotal": "총 {count}개 모델",
     "loadFailed": "불러오기 실패",
     "emptyType": "이 유형에는 모델이 없습니다",
@@ -27017,20 +26481,6 @@
   },
   "vipBenefit": {
     "title": "VIP 혜택"
-  },
-  "vipTrader": {
-    "title": "VIP 트레이더",
-    "subtitle": "고급 거래 도구",
-    "badge": "VIP 전용",
-    "heroDesc": "¥{price} · {points} 포인트 증정",
-    "entryTeam": "팀",
-    "entryStats": "데이터",
-    "entryWithdraw": "출금",
-    "benefits": "회원 혜택",
-    "benefitCount": "총 {count}항목",
-    "lifetime": "영구 유효",
-    "opened": "이용 시작됨",
-    "openNow": "지금 이용 시작"
   },
   "withdraw": {
     "title": "출금",
@@ -27264,7 +26714,6 @@
   },
   "coupon": {
     "title": "쿠폰",
-    "subtitle": "내 쿠폰",
     "retry": "다시 시도",
     "empty": "쿠폰이 없습니다",
     "minSpend": "{amount} 이상 주문 시 사용 가능",
@@ -27728,10 +27177,6 @@
   },
   "google": {
     "callback": "구글 로그인 콜백"
-  },
-  "h5": {
-    "title": "H5 페이지",
-    "share": "페이지 공유"
   },
   "legal": {
     "title": "법적 정보",
@@ -28303,91 +27748,6 @@
     "p95": "P95 지연",
     "models": "모델 수",
     "lastChecked": "마지막 확인"
-  },
-  "patrol": {
-    "delete": "삭제",
-    "title": "프로액티브 순찰",
-    "subtitle": "CI/의존성/로그/죽은 링크를 주기적으로 점검하고, 문제 발견 시 자동으로 대화를 시작합니다",
-    "create": "새 순찰",
-    "refresh": "새로고침",
-    "loading": "불러오는 중…",
-    "empty": "순찰 작업이 없습니다. \"새 순찰\"을 눌러 생성하세요",
-    "statusActive": "사용 중",
-    "statusPaused": "일시중지",
-    "typeCi": "CI 점검",
-    "typeDependency": "의존성 점검",
-    "typeLog": "로그 점검",
-    "typeDeadlink": "죽은 링크 점검",
-    "typeCustom": "사용자 정의 점검",
-    "typeWorkspace": "작업 공간 건강",
-    "nextRunAt": "다음 실행",
-    "resultOk": "정상",
-    "resultIssue": "문제 발견",
-    "resultError": "실행 실패",
-    "action": {
-      "runNow": "지금 실행",
-      "pause": "일시중지",
-      "resume": "재개",
-      "edit": "편집",
-      "delete": "삭제",
-      "history": "기록",
-      "openConversation": "대화 열기"
-    },
-    "deleteConfirm": {
-      "title": "순찰 작업 삭제",
-      "content": "\"{name}\"을(를) 삭제하시겠습니까? 순찰 기록도 함께 삭제되며 되돌릴 수 없습니다."
-    },
-    "weekdayMo": "월",
-    "weekdayTu": "화",
-    "weekdayWe": "수",
-    "weekdayTh": "목",
-    "weekdayFr": "금",
-    "weekdaySa": "토",
-    "weekdaySu": "일",
-    "form": {
-      "createTitle": "새 순찰 작업",
-      "editTitle": "순찰 작업 편집",
-      "desc": "순찰 유형, 대상, 일정을 설정합니다",
-      "name": "이름",
-      "namePlaceholder": "예: 매일 CI 순찰",
-      "patrolType": "순찰 유형",
-      "target": "순찰 대상",
-      "targetPlaceholder": "예: 저장소 URL / 페이지 URL / 로그 범위",
-      "prompt": "추가 점검 지시",
-      "promptPlaceholder": "중점적으로 확인할 내용(선택)…",
-      "frequency": "빈도",
-      "freqHourly": "매시",
-      "freqDaily": "매일",
-      "freqWeekly": "매주",
-      "time": "실행 시각",
-      "weekdays": "요일",
-      "errName": "이름을 입력하세요",
-      "errDays": "요일을 하나 이상 선택하세요"
-    },
-    "runs": {
-      "title": "순찰 기록",
-      "empty": "순찰 기록이 없습니다",
-      "loading": "불러오는 중…"
-    },
-    "toast": {
-      "created": "생성되었습니다",
-      "updated": "저장되었습니다",
-      "saveFailed": "저장에 실패했습니다",
-      "loadFailed": "불러오기에 실패했습니다",
-      "runDone": "순찰 완료",
-      "runIssueFound": "문제가 발견되어 알림 대화에 주입했습니다",
-      "runFailed": "순찰에 실패했습니다",
-      "paused": "일시중지되었습니다",
-      "resumed": "재개되었습니다",
-      "updateFailed": "업데이트에 실패했습니다",
-      "deleted": "삭제되었습니다",
-      "deleteFailed": "삭제에 실패했습니다"
-    },
-    "cancel": "취소",
-    "save": "저장",
-    "updated": "수정됨",
-    "created": "생성됨",
-    "saveFailed": "저장 실패"
   },
   "atomicRollback": {
     "workspacePath": "작업 공간 경로",
@@ -31311,24 +30671,6 @@
     "accepting": "수락 중",
     "acceptRule": "규칙 수락"
   },
-  "useCase": {
-    "customerSupport": {
-      "title": "고객 지원",
-      "subtitle": "AI로 고객 질문에 빠르게 답변해 응답 시간을 줄입니다"
-    },
-    "knowledgeBase": {
-      "title": "지식 베이스",
-      "subtitle": "흩어진 문서를 검색하고 인용할 수 있는 답변으로 바꿉니다"
-    },
-    "codeAssistant": {
-      "title": "코드 도우미",
-      "subtitle": "코드베이스를 이해해 팀이 더 빠르게 찾고 수정하도록 돕습니다"
-    },
-    "contentGeneration": {
-      "title": "콘텐츠 생성",
-      "subtitle": "개요에서 완성 원고까지 구조화된 콘텐츠를 대량으로 만듭니다"
-    }
-  },
   "myQuests": {
     "title": "My Quests 보드",
     "total": "총 {count}개 작업",
@@ -31338,157 +30680,6 @@
     "addAssessment": "기록",
     "latestAssessment": "최근 평가",
     "noAssessment": "평가 기록 없음"
-  },
-  "workbuddyReset": {
-    "title": "WorkBuddy 원클릭 리셋",
-    "subtitle": "유지보수 정리 · 로그아웃 리셋 · 초기화(격리된 보관, 되돌리기 가능). 대상은 이 컴퓨터 WorkBuddy 데스크톱 클라이언트의 로컬 상태입니다.",
-    "nonDesktop": "이 도구는 Zhihui AI 데스크톱 클라이언트(로컬 IPC 기능이 필요함)에서만 사용할 수 있습니다.",
-    "probeTitle": "로컬 상태 스캔",
-    "probeScanning": "~/.workbuddy 스캔 중 (크기가 크면 1~2분 소요)...",
-    "probeRoot": "대상 디렉터리",
-    "probeRefresh": "다시 스캔",
-    "probeTotal": "총 사용량",
-    "probeReclaimable": "안전하게 회수 가능 (사용자 데이터 손실 없음)",
-    "wbRunning": "WorkBuddy 실행 중",
-    "wbNotRunning": "WorkBuddy 미실행",
-    "tierMaintenance": "재생성 가능 캐시",
-    "tierWebviewLogout": "로그인 상태",
-    "tierDeviceIdentity": "기기 ID",
-    "tierUserAsset": "사용자 자산",
-    "tierNever": "변경 불가",
-    "maintTitle": "① 유지보수 정리",
-    "maintDesc": "재생 가능한 캐시와 로그(logs/traces/tmp/webview 캐시/Crashpad 등)만 삭제합니다. 로그인 상태, 기억, 스킬, 커넥터, 워크스페이스는 모두 유지됩니다.",
-    "maintCta": "유지보수 정리 시작",
-    "logoutTitle": "② 로그아웃 리셋",
-    "logoutDesc": "webview 세션 프로필을 삭제하고 다음 시작 시 로그인 화면으로 돌아갑니다. 로그인 및 기기 상태가 초기화됩니다.",
-    "logoutDeviceIdOpt": "기기 ID(device-id)도 함께 삭제(다음 시작 시 자동으로 재등록)",
-    "logoutCta": "로그아웃 리셋 시작",
-    "factoryTitle": "③ 팩토리 리셋",
-    "factoryDesc": "~/.workbuddy의 모든 로컬 항목을 동일 볼륨의 격리된 디렉토리로 이동합니다(초 단위, 무손실, 되돌릴 수 있음). 앱은 최초 설치 상태로 재구축됩니다.",
-    "factoryCta": "팩토리 리셋 시작",
-    "factoryConfirm": "⚠️ 이 작업은 WorkBuddy의 모든 로컬 상태(로그인, 세션, 워크스페이스 인덱스 포함)를 격리 영역으로 이동합니다. 복구 시 원상 복구되지만 앱 설정을 모두 다시 입력해야 합니다. 계속하시겠습니까?",
-    "factoryConfirmYes": "팩토리 리셋 확인",
-    "factoryConfirmNo": "취소",
-    "killNote": "실행 전 실행 중인 WorkBuddy(현재 대화의 호스트 포함)를 종료합니다. 실행 후 AI 세션이 종료되므로 대화 내용을 먼저 저장하세요.",
-    "boundaryNote": "한계: 이 도구는 로컬 상태 정리만 수행합니다. 서버 측 기기 링크 해제 또는 계정 제한 해제는 WorkBuddy 공식 채널(RepairApp / 고객 서비스)을 이용하세요. 어떤 지문 위조도 하지 않습니다.",
-    "errPrefix": "작업 실패",
-    "resultTitle": "실행 결과",
-    "resultOk": "성공",
-    "resultFail": "실패",
-    "restartHint": "로그아웃/공장 초기화 실행 시 WorkBuddy 재실행 시 새 상태로 시작합니다. 공장 초기화 격리 경로 확인 후 항목을 원위치로 복원하면 완전히 복구됩니다.",
-    "quarantineTitle": "격리 영역 관리",
-    "quarantineDesc": "로그아웃/공장 초기화 시 이동된 데이터를 여기서 원본 그대로 복구하거나 삭제하여 공간을 확보할 수 있습니다.",
-    "quarantineRefresh": "새로고침",
-    "quarantineEmpty": "격리 영역 없음",
-    "qEntriesLabel": "항목",
-    "qRestore": "원클릭 복구",
-    "qDelete": "삭제",
-    "qDeleteConfirm": "삭제 후 데이터는 복원할 수 없습니다. 확인하시겠습니까?",
-    "qRestored": "복구 완료, 프로브 및 격리 영역 목록이 새로고침되었습니다.",
-    "qDeleted": "격리 영역이 삭제되었습니다.",
-    "historyTitle": "작업 이력",
-    "historyEmpty": "작업 기록 없음",
-    "progressLabel": "실행 진행 상태",
-    "planPreview": "플랜 미리보기",
-    "planTitle": "플랜 미리보기(실행 시 항목별 진행 상태 전송)",
-    "planActDeleteDir": "디렉터리 전체 삭제",
-    "planActDeleteFile": "파일 삭제",
-    "planActQuarantine": "격리 구역으로 이동",
-    "planTruncated": "가장 큰 8개 항목만 표시, 나머지는 실행 세부 정보 참조",
-    "planEmpty": "실행 대기 항목 없음",
-    "entriesShowAll": "항목 전체 보기",
-    "entriesShowLess": "접기"
-  },
-  "qoderReset": {
-    "title": "Qoder 원클릭 초기화",
-    "subtitle": "유지보수 정리 · 로그아웃 초기화 · 공장 초기화(격리 이동, 되돌리기 가능). 대상: 로컬 Qoder 데스크톱 상태",
-    "nonDesktop": "이 도구는 지후AI 데스크톱 전용입니다(로컬 IPC 필요)",
-    "probeTitle": "로컬 상태 스캔",
-    "probeScanning": "~/.workbuddy 스캔 중(대용량은 1-2분 소요)…",
-    "probeRoot": "대상 디렉터리",
-    "probeRefresh": "다시 스캔",
-    "probeTotal": "총 용량",
-    "probeReclaimable": "안전하게 복구 가능(데이터 손실 없음)",
-    "wbRunning": "Qoder 실행 중",
-    "wbNotRunning": "Qoder 실행 안 됨",
-    "tierMaintenance": "재생 가능한 캐시",
-    "tierWebviewLogout": "로그인 상태",
-    "tierDeviceIdentity": "기기 식별 정보",
-    "tierUserAsset": "사용자 자산",
-    "tierNever": "제한됨",
-    "maintTitle": "① 유지보수 정리",
-    "maintDesc": "재생 가능한 캐시 및 로그만 정리. 로그인 상태, 기억력, 스킬, 연결기, 워크스페이스는 모두 유지됩니다.",
-    "maintCta": "유지보수 시작",
-    "logoutTitle": "② 로그아웃 초기화",
-    "logoutDesc": "webview 세션 프로필을 삭제하여 다음 시작 시 로그인 페이지로 복귀. 로그인 및 기기 상태를 초기화합니다.",
-    "logoutDeviceIdOpt": "기기 식별 정보(installation_id/umid-cache.json)도 함께 삭제(다음 시작 시 재등록)",
-    "logoutCta": "로그아웃 초기화 시작",
-    "factoryTitle": "③ 팩토리 초기화",
-    "factoryDesc": "~/.workbuddy의 모든 로컬 항목을 동일한 볼륨의 격리 디렉터리로 이동(순간, 손실 없음, 되돌리기 가능). 앱은 초기 설치 상태로 재구축됩니다.",
-    "factoryCta": "팩토리 초기화 시작",
-    "factoryConfirm": "⚠️ 이 작업은 Qoder의 모든 로컬 상태(로그인, 세션, 워크스페이스 인덱스 포함)를 격리 영역으로 이동합니다. 복원 시 되돌릴 수 있지만 앱 설정은 모두 새로 해야 합니다. 계속할까요?",
-    "factoryConfirmYes": "팩토리 초기화 확인",
-    "factoryConfirmNo": "취소",
-    "killNote": "실행 전 실행 중인 Qoder(현재 대화 포함)를 먼저 종료합니다. AI 대화는 종료되므로 내용을 먼저 저장하세요.",
-    "boundaryNote": "범위: 이 도구는 로컬 상태 정리만 수행합니다. 서버 측 기기 연결 해제 및 계정 제한 해제는 Qoder 공식 채널(RepairApp/고객센터)을 이용하세요. 지문 위조는 수행하지 않습니다.",
-    "errPrefix": "조작 실패",
-    "resultTitle": "실행 결과",
-    "resultOk": "성공",
-    "resultFail": "실패",
-    "restartHint": "로그아웃/팩토리 초기화 후: Qoder를 다시 열면 새 상태로 시작됩니다. 격리 폴더 경로와 복원 방법은 상세 보기 참조",
-    "quarantineTitle": "격리 영역 관리",
-    "quarantineDesc": "로그아웃/팩토리 초기화 시 이동된 데이터를 원위치로 복원하거나 삭제하여 용량 확보",
-    "quarantineRefresh": "새로고침",
-    "quarantineEmpty": "격리 영역 없음",
-    "qEntriesLabel": "항목",
-    "qRestore": "일괄 복원",
-    "qDelete": "삭제",
-    "qDeleteConfirm": "삭제 후 복구 불가. 확인?",
-    "qRestored": "복원 완료. 프로브 및 목록 새로고침",
-    "qDeleted": "격리 영역 삭제 완료",
-    "historyTitle": "작업 기록",
-    "historyEmpty": "작업 기록 없음",
-    "progressLabel": "진행 상태",
-    "planPreview": "플랜 미리보기",
-    "planTitle": "플랜 미리보기 (실행 시 항목별 진행 보고)",
-    "planActDeleteDir": "디렉터리 전체 삭제",
-    "planActDeleteFile": "파일 삭제",
-    "planActQuarantine": "격리 영역 이동",
-    "planTruncated": "용량 상위 8개 항목 표시. 나머지는 실행 상세에서 확인",
-    "planEmpty": "대기 항목 없음 (미존재 또는 비우기됨)",
-    "entriesShowAll": "모든 항목 보기",
-    "entriesShowLess": "접기",
-    "wizardTitle": "Qoder 로그인 차단? 1클릭 해결",
-    "wizardIntro": "14단계 기기 ID 완전 초기화 자동 실행 (HW 지문 MAC 변경 포함, 기존 값 백업, 네트워크 단절 가능). 이후 네트워크 변경 안내. 전문 지식 불필요. ⚠️ 초기화 후 24시간 내 Qoder 로그인 금지 - 로그인 시 위험 통제가 재시작됩니다. 내일 정상 로그인.",
-    "wizardCriticalFailNote": "⚠️ 필수 단계 미완료 (상단 참조). 효과 불완전 가능. 재시도 또는 관리자 권한으로 실행하세요.",
-    "wizardSkipIp": "네트워크 변경 불가? 바로 완료 (24시간 쿨다운, 내일 로그인)",
-    "wizardIpFailMany": "⚠️ 여러 번 확인했으나 출구 IP 변경/확인 실패. 네트워크 변경 불가 시 '바로 완료' 클릭.",
-    "wizardResidualReclean": "Qoder 종료 후 강제 재실행 (Qoder 프로세스 종료 후 잔존물 정리)",
-    "wizardStart": "1클릭 완전 초기화 (약 1분)",
-    "wizardResetDone": "✅ 초기화 완료: {ok}/{total} 단계 성공",
-    "wizardIpBefore": "초기화 전 출구 IP: {ip} ({location})",
-    "wizardGuide": "아래 중 하나로 네트워크 변경: ① 광모듈 전원 차단 후 1분 대기 재연결; ② 스마트폰 핫스팟 사용. 완료 후 아래 버튼으로 확인.",
-    "wizardVerify": "네트워크 변경 완료, 새 IP 확인",
-    "wizardIpUnchanged": "❌ 출구 IP 미변경 - 광모듈 재다이얼 실패 가능. 30초 후 전원 재차단 (최소 1분 이상).",
-    "wizardIpChanged": "✅ 새 출구 IP: {ip} - 기존 IP 완전 분리 완료!",
-    "wizardCooldown": "3단계(자동): 기기+네트워크 이중 갱신 완료. ⚠️ 24시간 내 Qoder 로그인 금지 - 로그인 시 위험 통제가 재시작됩니다! 내일 정상 로그인.",
-    "wizardOptionalNote": "미완료 항목은 선택 단계(예: 브라우저 실행 중 쿠키 정리 스킵). 주요 효과 영향 없음.",
-    "wizardNoLoc": "(이번 IP 소속 지역 정보 없음, 네트워크 변경 확인에 영향 없음)",
-    "wizardIpFetchFail": "⚠️ 출구 IP 확인 실패(네트워크 불안정). 잠시 후 아래 버튼으로 재시도.",
-    "wizardRefetch": "기준 대역 IP를 기록했습니다: {ip} (리셋은 네트워크에 영향을 주지 않으며, 이 IP는 리셋 전 대역입니다)",
-    "wizardRefetchHint": "기준 IP 미확인: 아래 버튼을 눌러 현재 대역 IP를 기록한 후 네트워크를 변경하세요.",
-    "wizardIpBeforeNoLoc": "리셋 전 대역 IP: {ip}",
-    "wizardCooldownActive": "⏳ 24시간 내 리셋 불가 - 쿨다운 {hours}시간 남음, 이 기간 Qoder에 로그인하지 마세요.",
-    "wizardRestart": "다시 시작",
-    "wizardAuditTitle": "🔍 리셋 완전성 검증 (잔여 지문 감사)",
-    "wizardAuditClean": "✅ 이전 ID 잔여 발견 불가: 현재 Qoder 환경에 리셋 전의 기기/ID 값이 없습니다.",
-    "wizardAuditResidual": "⚠️ {n}건의 이전 ID 잔여: 아래 파일에서 리셋 전 ID 값을 확인할 수 있습니다. Qoder를 완전히 종료 후 다시 실행하세요.",
-    "wizardAuditRerun": "잔여 재확인",
-    "wizardAuditScanning": "Qoder 환경 잔여 스캐닝 중...",
-    "wizardAuditFail": "⚠️ 잔여 확인 실패(리셋에 영향 없음), 나중에 '잔여 재확인'으로 다시 시도할 수 있습니다.",
-    "wizardSubtitle": "3단계로 기기 ID를 리셋: 1단계 리셋 → 2단계 네트워크 검증 → 24시간 쿨다운.",
-    "wizardAuditEntries": "모든 스캔 상세 보기",
-    "wizardAuditScope": "스캔 범위: {cn} 및 {roaming}, {files}개 파일."
   },
   "checkin": {
     "title": "체크인 도우미",
@@ -32805,21 +31996,6 @@
     "recentOrders": "최근 주문",
     "viewAll": "전체 보기",
     "noOrders": "주문이 없습니다"
-  },
-  "eduDashboard": {
-    "studyHours": "학습 시간",
-    "totalCourses": "과정 수",
-    "completedCourses": "완료",
-    "inProgressCourses": "학습 중",
-    "avgProgress": "평균 진도",
-    "totalExams": "시험 수",
-    "passedExams": "합격",
-    "totalCerts": "자격증",
-    "title": "학습 대시보드",
-    "recentCourses": "최근 학습",
-    "viewAll": "전체 보기",
-    "noCourses": "학습 기록이 없습니다",
-    "progress": "진도"
   },
   "wrongQuestions": {
     "loadMore": "더 불러오기",

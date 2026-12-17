@@ -109,33 +109,6 @@
     "totalTokens": "総トークン",
     "window": "時間ウィンドウ"
   },
-  "selfHealing": {
-    "allGreen": "オールグリーン",
-    "attempts": "試行回数",
-    "disabledHint": "自己修復エンジンは無効です:ai-service の .env で AGENT_SELF_HEALING_ENABLED=true を設定して再起動してください",
-    "durationHint": "修復ループは実際に pytest を実行し LLM でパッチを生成するため、数分かかる場合があります",
-    "failedCount": "失敗 {count}",
-    "healed": "修復済み",
-    "history": "試行履歴",
-    "lastRun": "最終ラウンド 成功/失敗",
-    "loadFailed": "自己修復の実行に失敗しました。後でもう一度お試しください",
-    "needLogin": "自己修復コンソールを使用するには先にログインしてください",
-    "noHistory": "試行記録なし",
-    "noPatch": "このラウンドでパッチ未適用",
-    "notHealed": "未達成",
-    "passedCount": "成功 {count}",
-    "patchApplied": "適用済みパッチ",
-    "run": "実行",
-    "running": "修復中…",
-    "status": "最終ステータス",
-    "suggestions": "修正の提案",
-    "subtitle": "タスクの説明とターゲットパスを入力すると、エンジンがテストケースを生成し、pytest を実行し、LLM が失敗を分析してパッチを適用、オールグリーンまでループします。",
-    "targetLabel": "ターゲットパス",
-    "targetPlaceholder": "テスト対象のディレクトリまたはファイルの絶対パス(MCP workspace ホワイトリスト内)",
-    "taskLabel": "タスクの説明",
-    "taskPlaceholder": "修復目標を説明、例:「utils.normalize の空入力の境界動作を修正」",
-    "title": "自己修復コンソール"
-  },
   "knowledgeCard": {
     "needRepoName": "リポジトリ名(owner/repo)を入力してください",
     "needTitleContent": "タイトルと内容は必須です",
@@ -11472,14 +11445,6 @@
       "title": "思考プロセス"
     }
   },
-  "apiTest": {
-    "requestFailed": "リクエスト",
-    "response": "レスポンス",
-    "send": "送信",
-    "subtitle": "カスタムリクエストをしてレスポンスを",
-    "title": "APIテスト",
-    "urlRequired": "リクエストURLをしてください"
-  },
   "articles": {
     "allCategories": "All categories",
     "backToList": "るリスト",
@@ -11721,21 +11686,6 @@
     "watchDuration": "視聴時間",
     "watchList": "視聴記録",
     "watchTotal": "総視聴回数"
-  },
-  "biDashboard": {
-    "activeUsers": "アクティブユーザー",
-    "axisActive": "アクティブ",
-    "axisOrders": "注文",
-    "axisRevenue": "収入",
-    "axisUsers": "ユーザー",
-    "coreMetricsHint": "ユーザー／／／アクティブユーザーの",
-    "coreMetricsTitle": "コア",
-    "loading": "読み込み中...",
-    "subtitle": "ビジネスインテリジェンスデータ",
-    "title": "BIダッシュボード",
-    "totalOrders": "総注文",
-    "totalRevenue": "総収入",
-    "totalUsers": "ユーザー"
   },
   "blog": {
     "backToList": "ブログ一覧へ",
@@ -14108,50 +14058,33 @@
     "system": "デザインシステム"
   },
   "detail": {
-    "activate": "有効化",
     "back": "戻る",
-    "cancel": "キャンセル",
     "capabilities": "能力",
     "close": "閉じる",
     "compareTenants": "テナントを比較",
-    "completedAt": "完了時間",
-    "confirmDelete": "削除を確認",
     "containers": "コンテナ",
     "containersHint": "コンテナリストのヒント",
     "correct": "正解",
     "correctLabel": "正解",
     "cpu": "CPU",
-    "deactivate": "無効化",
     "definition": "定義",
-    "delete": "削除",
-    "deleteConfirm": "削除してもよろしいですか?この操作は取り消せません。",
-    "description": "説明",
     "domain": "ドメイン",
     "domainHint": "ドメインのヒント",
-    "editInfo": "情報を編集",
     "estimatedHint": "見積もりのヒント",
     "highlight": "ハイライト",
     "manageBackups": "バックアップを管理",
     "memory": "メモリ",
-    "name": "名前",
-    "noInstances": "インスタンスがありません",
     "question": "問題",
     "resources": "リソース",
     "resourcesHint": "リソース使用量のヒント",
     "resultCol": "結果",
-    "retry": "再試行",
-    "saveInfo": "情報を保存",
     "score": "スコア",
     "shortcuts": "ショートカット",
-    "startedAt": "開始時間",
     "status": "ステータス",
     "statusHint": "ステータスヒント",
     "studentsLabel": "学生",
     "title": "詳細",
-    "trigger": "トリガー",
-    "triggerType": "トリガータイプ",
     "unanswered": "未回答",
-    "viewInstance": "インスタンスを表示",
     "wrong": "不正解",
     "wrongLabel": "誤答"
   },
@@ -15652,8 +15585,6 @@
     "groups": {
       "title": "マイグループ",
       "addMember": "メンバー追加",
-      "cancel": "キャンセル",
-      "close": "閉じる",
       "confirmDelete": "このグループを削除しますか？",
       "createGroup": "グループ作成",
       "createdAt": "作成日時",
@@ -15669,9 +15600,6 @@
       "members": "メンバー数",
       "owner": "オーナー",
       "save": "保存",
-      "subtitle": "ユーザーグループの作成・管理",
-      "success": "成功",
-      "type": "タイプ",
       "userId": "ユーザーID"
     },
     "letters": {
@@ -16246,93 +16174,6 @@
   "eduCoursesPage": {
     "subtitle": "受講済みの全コースを管理",
     "title": "マイコース"
-  },
-  "eduDashboardPage": {
-    "coursesCard": {
-      "completed": "完了",
-      "title": "コース",
-      "total": "登録数"
-    },
-    "examsCard": {
-      "title": "試験と証明書",
-      "totalCerts": "証明書数",
-      "totalExams": "試験総数"
-    },
-    "loading": "読み込み中...",
-    "progressCard": {
-      "title": "完了率"
-    },
-    "recentSection": {
-      "empty": "学習記録なし",
-      "progressLabel": "進捗 {n}%",
-      "title": "最近の学習",
-      "viewAll": "すべて表示"
-    },
-    "stats": {
-      "completedCourses": "完了コース",
-      "passedExams": "合格した試験",
-      "totalCerts": "証明書数",
-      "totalCourses": "登録コース"
-    },
-    "subtitle": "学習データと最近の進捗を表示",
-    "title": "学習概況"
-  },
-  "eduExamListPage": {
-    "bestScore": "最高点:{n}",
-    "duration": "{n} 分",
-    "empty": "試験がありません",
-    "loading": "読み込み中...",
-    "notPassed": "不合格",
-    "passScore": "合格点 {n}",
-    "passed": "合格",
-    "questionCount": "{n} 問",
-    "retake": "再受験",
-    "start": "試験を開始",
-    "subtitle": "試験を受験して成績を確認",
-    "title": "オンライン試験",
-    "totalScore": "満点 {n}"
-  },
-  "eduExamPage": {
-    "answeredProgress": "回答済み {answered} / {total}",
-    "backToList": "試験一覧に戻る",
-    "duration": "{n} 分",
-    "loading": "読み込み中...",
-    "multiple": "複数選択",
-    "nextQuestion": "次の問題",
-    "noQuestions": "問題がありません",
-    "notExists": "試験が見つかりません",
-    "prevQuestion": "前の問題",
-    "questionProgress": "第 {current} 問 / 全 {total} 問",
-    "single": "単一選択",
-    "submit": "試験を提出"
-  },
-  "eduExamResultPage": {
-    "backList": "一覧に戻る",
-    "backToList": "試験一覧に戻る",
-    "correct": "正解",
-    "correctAnswer": "正解：{answer}",
-    "detail": "回答詳細",
-    "duration": "所要時間",
-    "failed": "不合格",
-    "loading": "読み込み中...",
-    "minutes": "{n} 分",
-    "notExists": "結果が見つかりません",
-    "passed": "合格おめでとうございます",
-    "retry": "再受験",
-    "score": "{n} 点",
-    "submittedAt": "提出時間：{time}",
-    "totalScore": "{score} / {total} 点",
-    "wrong": "不正解",
-    "yourAnswer": "あなたの回答：{answer}"
-  },
-  "eduNotesPage": {
-    "empty": "ノートはありません",
-    "generalNote": "一般ノート",
-    "loading": "読み込み中...",
-    "searchPlaceholder": "ノートを検索...",
-    "subtitle": "学習の気付きを記録・振り返り",
-    "title": "学習ノート",
-    "loginHint": "ログインしてからノートを表示してください"
   },
   "eduPoints": {
     "activeChannels": "ありチャネル",
@@ -18062,26 +17903,8 @@
     "title": "ビジネスお問い合わせ"
   },
   "invitations": {
-    "copied": "コピーしました",
-    "copy": "コピー",
-    "emptyCodes": "コードがありません。をクリックして",
-    "emptyInvitees": "みユーザーがいません",
     "expiresAt": "有効期限",
-    "generate": "招待コード生成",
-    "invitees": "みユーザー",
-    "loading": "読み込み中...",
-    "myCodes": "マイコード",
-    "registeredAt": "登録時間",
-    "reward": "報酬",
-    "rewardValue": "+{inviter} / られる +{invitee} ポイント",
-    "subtitle": "のなドキュメントとAPIリファレンス",
-    "title": "APIテスト",
-    "user": "ユーザー",
-    "status": {
-      "expired": "期限切れ",
-      "unused": "アクティブ",
-      "used": "使用済み"
-    }
+    "rewardValue": "+{inviter} / られる +{invitee} ポイント"
   },
   "kbArticleForm": {
     "articleInfo": "記事情報",
@@ -18350,15 +18173,8 @@
   },
   "learnMapPage": {
     "completed": "完了",
-    "continueLearning": "学習を続ける",
-    "defaultDesc": "学習パスを計画し、段階的に知識ポイントを習得",
     "defaultTitle": "学習マップ",
-    "empty": "学習パスがありません",
-    "lessonsProgress": "{completed} / {total} レッスン",
-    "loading": "読み込み中...",
-    "review": "復習",
-    "stageN": "第 {n} 段階",
-    "totalProgress": "全体進捗"
+    "empty": "学習パスがありません"
   },
   "learnPaymentConfirmPage": {
     "actions": {
@@ -19340,33 +19156,6 @@
     "clearAuthHint": "このサーバーの認証情報をクリアします",
     "clearAuth": "認証情報クリア"
   },
-  "member": {
-    "feedback": {
-      "cancel": "キャンセル",
-      "contactPlaceholder": "ご連絡のため",
-      "contentPlaceholder": "詳細を説明...",
-      "empty": "フィードバックはまだありません",
-      "fieldContact": "連絡先(任意)",
-      "fieldContent": "内容",
-      "fieldTitle": "タイトル",
-      "fieldType": "タイプ",
-      "loading": "読み込み中...",
-      "replyLabel": "返信:{reply}",
-      "statusClosed": "クローズ",
-      "statusPending": "対応中",
-      "statusResolved": "返信済み",
-      "submit": "送信",
-      "subtitle": "フィードバックを送信して改善にご協力ください",
-      "tabList": "履歴",
-      "tabNew": "フィードバック送信",
-      "title": "フィードバック",
-      "titlePlaceholder": "問題を簡潔に説明",
-      "typeBug": "バグ報告",
-      "typeOther": "その他",
-      "typeQuestion": "利用質問",
-      "typeSuggestion": "機能提案"
-    }
-  },
   "memberAddressFormPage": {
     "cancel": "キャンセル",
     "city": "市",
@@ -19394,21 +19183,7 @@
     "yuan": "元"
   },
   "memberDashboardPage": {
-    "defaultLevel": "通常会員",
-    "description": "会員特典、注文、ポイント、クーポンを一元管理",
-    "empty": "注文記録はありません",
-    "expireAt": "会員有効期限:",
-    "loading": "読み込み中...",
-    "recentOrders": "最近の注文",
-    "renew": "今すぐ更新",
-    "stats": {
-      "coupon": "クーポン",
-      "level": "レベル",
-      "orders": "注文",
-      "points": "ポイント"
-    },
-    "title": "会員センター",
-    "viewAll": "すべて表示"
+    "defaultLevel": "通常会員"
   },
   "memberExamRecordPage": {
     "detail": {
@@ -19470,45 +19245,8 @@
     "title": "試験申込",
     "total": "全 {n} 件"
   },
-  "memberSettingsPage": {
-    "description": "通知設定とプライバシー設定を管理",
-    "loading": "読み込み中...",
-    "notifTitle": "通知設定",
-    "privacyTitle": "プライバシー設定",
-    "saveBtn": "設定を保存",
-    "saved": "保存済み",
-    "title": "会員設定",
-    "notif": {
-      "newsletter": "ニュースレター購読",
-      "orderUpdates": "注文ステータス更新",
-      "points": "ポイント変動通知",
-      "promotions": "プロモーションとオファー",
-      "unknown": "不明"
-    },
-    "privacy": {
-      "allowInvites": "他ユーザーからの招待を許可",
-      "showActivity": "最近のアクティビティを表示",
-      "showProfile": "プロフィールを公開",
-      "unknown": "不明"
-    }
-  },
   "memberSubscriptionPage": {
-    "autoRenew": "自動更新",
-    "autoRenewOff": "無効",
-    "autoRenewOn": "有効",
-    "cancelSubscription": "サブスクリプションをキャンセル",
-    "loading": "読み込み中...",
-    "noSubscription": "まだ会員プランに登録していません",
-    "renewNow": "今すぐ更新",
-    "subscribeNow": "今すぐ登録",
-    "subscriptionAmount": "サブスクリプション金額",
-    "subtitle": "現在のサブスクリプションを管理、更新またはキャンセル",
-    "title": "サブスクリプション管理",
-    "status": {
-      "active": "有効",
-      "cancelled": "キャンセル済み",
-      "expired": "期限切れ"
-    }
+    "cancelSubscription": "サブスクリプションをキャンセル"
   },
   "members": {
     "allLevels": "てレベル",
@@ -20284,115 +20022,6 @@
     "navTrajectory": "呼び出し履歴",
     "navApiDocs": "API ドキュメント"
   },
-  "modelsBillingPage": {
-    "consumeTrend": "+{n}% vs 先月",
-    "packages": {
-      "enterprise": {
-        "features": [
-          "200Mトークン枠",
-          "専用モデルチャネル",
-          "無制限APIトークン",
-          "専任アカウントマネージャー",
-          "永続的な呼び出しログ",
-          "SLA 99.95%"
-        ]
-      },
-      "pro": {
-        "features": [
-          "15Mトークン枠",
-          "全モデル利用可能",
-          "20個のAPIトークン",
-          "優先サポート",
-          "90日間の呼び出しログ"
-        ]
-      },
-      "starter": {
-        "features": [
-          "1Mトークン枠",
-          "基本モデル利用可能",
-          "5個のAPIトークン",
-          "コミュニティサポート"
-        ]
-      }
-    },
-    "productSchema": {
-      "brand": "IHUI AI",
-      "category": "Software > AI Development Platform > API Credits",
-      "currency": "JPY",
-      "description": "IHUI AI フルスタック AI OS の API チャージパッケージ。個人開発者/小規模チーム/エンタープライズに対応し、従量課金と月額プランをサポート。",
-      "name": "IHUI AI チャージパッケージ",
-      "offers": {
-        "enterprise": {
-          "description": "200M トークン枠、専用モデルチャネル、無制限 API トークン、専任アカウントマネージャー、永久ログ、SLA 99.95%。",
-          "name": "エンタープライズ",
-          "price": "999"
-        },
-        "pro": {
-          "description": "15M トークン枠、全モデル、20 個の API トークン、優先サポート、90 日間の呼び出しログ。",
-          "name": "プロ",
-          "price": "99"
-        },
-        "starter": {
-          "description": "1M トークン枠、基本モデル、5 個の API トークン、コミュニティサポート。",
-          "name": "スターター",
-          "price": "9.9"
-        }
-      }
-    },
-    "rechargeCount": "合計 {n} 回チャージ"
-  },
-  "modelsGroupsPage": {
-    "description": "シナリオ/能力別に分類したモデル一覧",
-    "group": {
-      "1": {
-        "desc": "汎用シナリオ向けの会話モデル",
-        "name": "汎用会話"
-      },
-      "2": {
-        "desc": "コード補完 / リファクタ / レビュー",
-        "name": "コード生成"
-      },
-      "3": {
-        "desc": "画像とテキストの理解 / 生成",
-        "name": "マルチモーダル"
-      },
-      "4": {
-        "desc": "数学 / 論理 / 分析",
-        "name": "推論分析"
-      },
-      "5": {
-        "desc": "長文コンテキストの要約 / 分析",
-        "name": "長文コンテキスト"
-      }
-    },
-    "title": "モデルグループ"
-  },
-  "modelsReferralPage": {
-    "link": {
-      "copy": "リンクをコピー",
-      "reward": "友人が登録し ¥10 以上消費すると、{amount} の報酬を獲得できます",
-      "tip": "専用の招待リンクを友人に共有",
-      "title": "私の招待リンク"
-    },
-    "list": {
-      "joined": "登録時間",
-      "reward": "報酬",
-      "status": "ステータス",
-      "statusLabels": {
-        "activated": "有効化済み",
-        "pending": "有効化待ち"
-      },
-      "title": "招待記録",
-      "user": "ユーザー"
-    },
-    "stats": {
-      "activated": "有効化済み",
-      "invited": "招待済み",
-      "reward": "累計報酬"
-    },
-    "subtitle": "友人を招待して登録すると、双方に報酬が付与されます",
-    "title": "招待報酬"
-  },
   "musicGenerator": {
     "download": "ダウンロード",
     "durationLabel": "長さ",
@@ -20428,13 +20057,6 @@
     "leaveConfirm": "ログアウト？",
     "subtitle": "サークルを管理",
     "title": "マイサークル"
-  },
-  "myComments": {
-    "delete": "削除",
-    "deleteConfirm": "コメント？",
-    "subtitle": "コメントを管理",
-    "targetType": "へ",
-    "title": "マイコメント"
   },
   "myResources": {
     "deleteConfirm": "Resource？",
@@ -20516,37 +20138,6 @@
     "generating": "レポートを生成中…",
     "startFailed": "開始に失敗しました"
   },
-  "costDashboard": {
-    "title": "コストダッシュボード",
-    "day": "日別",
-    "hour": "時間別",
-    "subtitle": "全チェーンコスト台帳の集計:総コスト / トークン(入·出)/ 所要時間 / ステップ数。ツール・モデル別内訳と時系列トレンド。",
-    "loading": "読み込み中…",
-    "loadFailed": "コストデータの読み込みに失敗",
-    "needLogin": "コストダッシュボードを表示するにはログインしてください(ログイン時のみ)",
-    "empty": "コスト記録はまだありません。Agentを何度か実行すると集計とトレンドが表示されます",
-    "totalCost": "総コスト",
-    "estimatedCount": "約 {count} 件",
-    "totalToken": "総トークン",
-    "totalDuration": "総所要時間",
-    "steps": "ステップ数",
-    "costTokenTrend": "コスト/トークンのトレンド({granularity})",
-    "noSeries": "時系列データはありません",
-    "stepsSuffix": "{count} ステップ",
-    "byTool": "ツール別",
-    "byModel": "モデル別",
-    "budgetEvents": "予算イベント",
-    "budgetEventsHint": "プロセスレベルのリングバッファ(直近 200 件、再起動で消去)。同一ピラー・同一種別のイベントは使用量増加に基づき重複除外、新しい順",
-    "budgetEventsEmpty": "予算イベントはありません — 予算使用率は正常、またはサービスプロセスが再起動された直後です",
-    "budgetWarning": "警告",
-    "budgetCritical": "重大",
-    "budgetDegrade": "自動ダウングレード",
-    "budgetDegradeReset": "ダウングレード解除",
-    "budgetUsagePercent": "グローバル予算使用量 {percent}",
-    "budgetDailyCost": "当日コスト {cost}",
-    "budgetDegradedTo": "{model} へダウングレード",
-    "budgetHardStop": "ハードストップ"
-  },
   "memoryManager": {
     "title": "長期記憶管理",
     "extract": "このセッションを抽出",
@@ -20614,41 +20205,6 @@
     "disabled": "無効",
     "click": "クリック",
     "extractedTextTitle": "抽出テキスト"
-  },
-  "agentStepRecorder": {
-    "title": "Agent Step 記録・再生",
-    "subtitle": "run_id を入力してAgent実行のステップ別ツール呼び出しを再生。token・所要時間・コスト・成否統計を含みます。",
-    "runIdPlaceholder": "run_id を入力(例:0f8a…)",
-    "load": "読み込み",
-    "needLogin": "実行記録を表示するにはログインしてください(ログイン時のみ)",
-    "loadMsg": "run_id を入力して録画データの読み込みを開始",
-    "stepCount": "ステップ数",
-    "totalToken": "総トークン",
-    "totalDuration": "総所要時間",
-    "totalCost": "総コスト",
-    "stepCountSuffix": "{count} ステップ",
-    "timeline": "ステップタイムライン({count})",
-    "noSteps": "この実行には記録されたステップがありません",
-    "typeTool": "ツール呼び出し",
-    "typeMessage": "メッセージ",
-    "typePlan": "プラン",
-    "inputSummary": "入力サマリー",
-    "resultSummary": "結果サマリー",
-    "httpSummary": "HTTP サマリー",
-    "decision": "意思決定",
-    "inputRaw": "生入力",
-    "diffEvidence": "変更証拠",
-    "diffBefore": "変更前",
-    "diffAfter": "変更後",
-    "testEvidence": "テスト結果",
-    "testPassed": "{count} 件成功",
-    "testFailed": "{count} 件失敗",
-    "rollbackEvidence": "ロールバック可",
-    "prev": "前へ",
-    "pageInfo": "{page} / {totalPages} / {total} ステップ",
-    "next": "次へ",
-    "loading": "読み込み中…",
-    "loadFailed": "実行記録の読み込みに失敗"
   },
   "agentTeams": {
     "title": "エージェントチーム",
@@ -21587,32 +21143,10 @@
     "duration": "所要時間",
     "eta": "残り時間",
     "files": "ファイル",
-    "quickActions": {
-      "browseModels": "モデルを閲覧",
-      "createKey": "キーを作成",
-      "recharge": "チャージ",
-      "title": "クイックアクション",
-      "viewUsage": "使用量を見る"
-    },
     "rate": "レート",
-    "recentCalls": {
-      "cost": "コスト",
-      "model": "モデル",
-      "status": "ステータス",
-      "time": "時間",
-      "title": "最近の呼び出し",
-      "tokens": "トークン数"
-    },
     "running": "実行中",
-    "stats": {
-      "activeModels": "アクティブモデル",
-      "balance": "残高",
-      "todayCalls": "本日の呼び出し",
-      "todayCost": "本日の消費"
-    },
     "steps": "ステップ",
     "subagents": "サブエージェント",
-    "subtitle": "リアルタイム作業状況と主要指標",
     "terminals": "ターミナル",
     "title": "概要",
     "token": "トークン",
@@ -22763,19 +22297,7 @@
     "updateBtn": "更新"
   },
   "rankingPage": {
-    "col": {
-      "rank": "ランク",
-      "score": "ポイント",
-      "user": "ユーザー"
-    },
     "empty": "ランキングデータがありません",
-    "loading": "読み込み中...",
-    "range": {
-      "month": "月間",
-      "total": "累計",
-      "unknown": "不明",
-      "week": "週間"
-    },
     "subtitle": "ユーザーのポイントとアクティブ度ランキングを表示",
     "title": "総合ランキング"
   },
@@ -23022,22 +22544,6 @@
     "empty": "検索履歴はありません",
     "resultCount": "検索結果 {count} 件",
     "delete": "削除"
-  },
-  "securityAuditPage": {
-    "colDesc": "説明",
-    "colIp": "IP",
-    "colTime": "時間",
-    "colType": "タイプ",
-    "empty": "セキュリティイベントはありません",
-    "loading": "読み込み中...",
-    "subtitle": "アカウントセキュリティ関連のイベントを表示（マスキング済み）",
-    "title": "セキュリティ監査",
-    "type": {
-      "login": "ログイン記録",
-      "other": "その他",
-      "permission": "権限変更",
-      "sensitive": "機密操作"
-    }
   },
   "selfMedia": {
     "automation": "自動化",
@@ -24030,27 +23536,20 @@
     "newUsers": "新規ユーザー"
   },
   "stats": {
-    "activated": "有効化",
     "avg": "平均",
     "avgProgress": "平均進捗",
     "completed": "完了",
-    "completedCourses": "完了したコース",
     "critical": "重大",
     "empty": "データなし",
     "enrolled": "登録済み",
     "expired": "期限切れ",
     "healthy": "健全",
-    "invited": "招待数",
     "latest": "最新",
     "models": "モデル",
-    "passedExams": "合格した試験",
     "platforms": "プラットフォーム",
-    "reward": "報酬",
     "seats": "シート",
     "successRate": "成功率",
     "total": "合計",
-    "totalCerts": "証明書総数",
-    "totalCourses": "コース総数",
     "totalFailed": "総失敗",
     "totalSize": "合計サイズ",
     "totalStudy": "総学習時間",
@@ -24254,38 +23753,6 @@
   "tagsview": {
     "browser": "ブラウザ",
     "empty": "開いているページがありません"
-  },
-  "taskReceiver": {
-    "callbackFailed": "コールバック失敗: {error}",
-    "deviceIdCopied": "デバイス ID をコピーしました:{id}",
-    "deviceIdShow": "デバイス ID:{id}",
-    "deviceLabel": "デバイス",
-    "emptyWaiting": "モバイルからのタスクを待機中",
-    "errorPrefix": "エラー",
-    "execute": "実行",
-    "executed": "タスク {id} の実行が完了し、結果を送信しました",
-    "loading": "読み込み中…",
-    "source": "送信元",
-    "target": "宛先",
-    "title": "タスク受信",
-    "wsConnected": "WS 接続済み",
-    "wsDisconnected": "WS 切断",
-    "status": {
-      "cancelled": "キャンセル",
-      "completed": "完了",
-      "failed": "失敗",
-      "pending": "待機中",
-      "running": "実行中"
-    },
-    "approval": {
-      "approved": "承認済み",
-      "denied": "却下済み",
-      "hint": "以下の承認待ちタスクを確認してください",
-      "origin": "送信元",
-      "target": "送信先",
-      "approve": "承認",
-      "deny": "却下"
-    }
   },
   "tasksLog": {
     "confirmClean": "すべてのタスクログを消去しますか?",
@@ -25365,8 +24832,6 @@
         "userIdRequired": "ユーザーIDを入力してください"
       }
     },
-    "next": "次へ",
-    "prev": "前へ",
     "reset": "リセット",
     "review": {
       "approve": "承認",
@@ -25381,8 +24846,7 @@
     "subtitle": "ユーザーの出金申請と資金フローを管理",
     "tabDetail": "出金明細",
     "tabFlow": "資金フロー",
-    "title": "出金管理",
-    "total": "合計 {total} 件 | {page}/{totalPages} ページ"
+    "title": "出金管理"
   },
   "workflows": {
     "backToList": "るリスト",
@@ -25863,10 +25327,6 @@
     "sectionRightsBody": "法令と本規約を遵守した上でプラットフォーム機能を利用でき、データアクセス・アカウント削除などの権利を有します。",
     "sectionObligations": "ユーザーの義務",
     "sectionObligationsBody": "提出する情報が正確かつ有効であることを保証し、不正行為や他人の権利侵害を行わないでください。"
-  },
-  "aiAssistantChat": {
-    "placeholder": "質問を入力して会話を始めます…",
-    "streaming": "生成中…"
   },
   "aiMultimodal": {
     "title": "AI マルチモーダルチャット",
@@ -26934,7 +26394,6 @@
   "modelPlaza": {
     "title": "モデルマーケット",
     "compareBtn": "比較",
-    "selectProviderLabel": "プロバイダーを選択",
     "providerTotal": "合計 {count} 個のモデル",
     "loadFailed": "読み込みに失敗しました",
     "emptyType": "このタイプにはモデルがありません",
@@ -27028,20 +26487,6 @@
   },
   "vipBenefit": {
     "title": "VIP 特典"
-  },
-  "vipTrader": {
-    "title": "VIP トレーダー",
-    "subtitle": "高度な取引ツール",
-    "badge": "VIP 限定",
-    "heroDesc": "¥{price} · {points} ポイント付与",
-    "entryTeam": "チーム",
-    "entryStats": "データ",
-    "entryWithdraw": "出金",
-    "benefits": "メンバー特典",
-    "benefitCount": "合計 {count} 項目",
-    "lifetime": "永久有効",
-    "opened": "利用開始済み",
-    "openNow": "今すぐ利用開始"
   },
   "withdraw": {
     "title": "出金",
@@ -27275,7 +26720,6 @@
   },
   "coupon": {
     "title": "クーポン",
-    "subtitle": "マイクーポン",
     "retry": "再試行",
     "empty": "クーポンはありません",
     "minSpend": "{amount} 以上で利用可",
@@ -27739,10 +27183,6 @@
   },
   "google": {
     "callback": "Google ログインコールバック"
-  },
-  "h5": {
-    "title": "H5 ページ",
-    "share": "共有ページ"
   },
   "legal": {
     "title": "法律信息",
@@ -28314,91 +27754,6 @@
     "p95": "P95 レイテンシ",
     "models": "モデル数",
     "lastChecked": "最終確認"
-  },
-  "patrol": {
-    "delete": "削除",
-    "title": "プロアクティブパトロール",
-    "subtitle": "CI/依存関係/ログ/死リンクを定期巡検し、問題を検知すると自動で会話を開始",
-    "create": "新規パトロール",
-    "refresh": "更新",
-    "loading": "読み込み中…",
-    "empty": "パトロールタスクがありません。「新規パトロール」から作成してください",
-    "statusActive": "有効",
-    "statusPaused": "一時停止中",
-    "typeCi": "CI チェック",
-    "typeDependency": "依存関係チェック",
-    "typeLog": "ログチェック",
-    "typeDeadlink": "死リンクチェック",
-    "typeCustom": "カスタムチェック",
-    "typeWorkspace": "ワークスペース健全性",
-    "nextRunAt": "次回実行",
-    "resultOk": "正常",
-    "resultIssue": "問題を検知",
-    "resultError": "実行失敗",
-    "action": {
-      "runNow": "今すぐ実行",
-      "pause": "一時停止",
-      "resume": "再開",
-      "edit": "編集",
-      "delete": "削除",
-      "history": "履歴",
-      "openConversation": "会話を開く"
-    },
-    "deleteConfirm": {
-      "title": "パトロールタスクを削除",
-      "content": "「{name}」を削除しますか？巡検履歴も削除され、元に戻せません。"
-    },
-    "weekdayMo": "月",
-    "weekdayTu": "火",
-    "weekdayWe": "水",
-    "weekdayTh": "木",
-    "weekdayFr": "金",
-    "weekdaySa": "土",
-    "weekdaySu": "日",
-    "form": {
-      "createTitle": "新規パトロールタスク",
-      "editTitle": "パトロールタスクを編集",
-      "desc": "巡検タイプ・対象・スケジュールを設定",
-      "name": "名前",
-      "namePlaceholder": "例：毎日の CI パトロール",
-      "patrolType": "巡検タイプ",
-      "target": "巡検対象",
-      "targetPlaceholder": "例：リポジトリ URL / ページ URL / ログ範囲",
-      "prompt": "追加の巡検指示",
-      "promptPlaceholder": "重点的に確認する内容（任意）…",
-      "frequency": "頻度",
-      "freqHourly": "毎時",
-      "freqDaily": "毎日",
-      "freqWeekly": "毎週",
-      "time": "実行時刻",
-      "weekdays": "曜日",
-      "errName": "名前を入力してください",
-      "errDays": "曜日を 1 つ以上選択してください"
-    },
-    "runs": {
-      "title": "巡検履歴",
-      "empty": "巡検履歴はありません",
-      "loading": "読み込み中…"
-    },
-    "toast": {
-      "created": "作成しました",
-      "updated": "保存しました",
-      "saveFailed": "保存に失敗しました",
-      "loadFailed": "読み込みに失敗しました",
-      "runDone": "巡検が完了しました",
-      "runIssueFound": "問題を検知し、アラート会話に注入しました",
-      "runFailed": "巡検に失敗しました",
-      "paused": "一時停止しました",
-      "resumed": "再開しました",
-      "updateFailed": "更新に失敗しました",
-      "deleted": "削除しました",
-      "deleteFailed": "削除に失敗しました"
-    },
-    "cancel": "キャンセル",
-    "save": "保存",
-    "updated": "更新しました",
-    "created": "作成しました",
-    "saveFailed": "保存失敗"
   },
   "atomicRollback": {
     "workspacePath": "ワークスペースパス",
@@ -31322,24 +30677,6 @@
     "accepting": "接受中",
     "acceptRule": "ルールを受け入れる"
   },
-  "useCase": {
-    "customerSupport": {
-      "title": "カスタマーサポート",
-      "subtitle": "AI で顧客の質問に素早く回答し、応答時間を短縮します"
-    },
-    "knowledgeBase": {
-      "title": "ナレッジベース",
-      "subtitle": "散在する文書を検索可能で引用できる回答に変えます"
-    },
-    "codeAssistant": {
-      "title": "コードアシスタント",
-      "subtitle": "コードベースを理解し、調査と修正を速くします"
-    },
-    "contentGeneration": {
-      "title": "コンテンツ生成",
-      "subtitle": "構成案から完成稿まで、構造化された内容をまとめて生成します"
-    }
-  },
   "myQuests": {
     "title": "My Quests ダッシュボード",
     "total": "全 {count} 件のタスク",
@@ -31349,157 +30686,6 @@
     "addAssessment": "記録する",
     "latestAssessment": "直近の評価",
     "noAssessment": "評価記録はありません"
-  },
-  "workbuddyReset": {
-    "title": "WorkBuddy ワンクリックリセット",
-    "subtitle": "メンテナンス・ログアウト・出荷時状態リセット（隔離領域移動、可逆）。対象はローカルWorkBuddyデスクトップクライアントの状態です。",
-    "nonDesktop": "このツールは智汇AIデスクトップ版専用です（ローカルIPC機能が必要）。",
-    "probeTitle": "ローカル状態スキャン",
-    "probeScanning": "~/.workbuddy をスキャン中（大容量時は1-2分かかる場合があります）…",
-    "probeRoot": "対象ディレクトリ",
-    "probeRefresh": "再スキャン",
-    "probeTotal": "使用総量",
-    "probeReclaimable": "安全にリカバブル（ユーザーデータは損失なし）",
-    "wbRunning": "WorkBuddy が実行中",
-    "wbNotRunning": "WorkBuddy が未実行",
-    "tierMaintenance": "再生可能キャッシュ",
-    "tierWebviewLogout": "ログイン状態",
-    "tierDeviceIdentity": "デバイスID",
-    "tierUserAsset": "ユーザー資産",
-    "tierNever": "永続固定",
-    "maintTitle": "① 保守クリーニング",
-    "maintDesc": "再生可能なキャッシュとログのみ削除（logs・tmp・webview等）。ログイン状態・メモリ・スキル・コネクタ・ワークスペースは保持",
-    "maintCta": "保守クリーニング開始",
-    "logoutTitle": "② ログアウトリセット",
-    "logoutDesc": "webviewセッションを削除し、次回起動はログイン画面から。デバイス状態もリセット",
-    "logoutDeviceIdOpt": "デバイスIDも消去（次回起動時に自動再登録）",
-    "logoutCta": "ログアウトリセット開始",
-    "factoryTitle": "③ ファクトリリセット",
-    "factoryDesc": "~/.workbuddyを同巻隔離ディレクトリへ移動（可逆・非破壊）。アプリは初回インストール状態に再構築",
-    "factoryCta": "ファクトリリセット開始",
-    "factoryConfirm": "⚠️ 全ローカル状態（ログイン・会話・インデックス）を隔離区へ移動します。完全な再設定が必要です。続行しますか？",
-    "factoryConfirmYes": "ファクトリリセット確定",
-    "factoryConfirmNo": "キャンセル",
-    "killNote": "実行前にWorkBuddyを終了します（AIセッションも終了）。内容を保存してください",
-    "boundaryNote": "本ツールはローカル状態のみ。デバイス unlink やアカウント制限解除は公式チャネル（RepairApp/カスタマーサポート）へ。フィンガリングは行いません",
-    "errPrefix": "操作に失敗しました",
-    "resultTitle": "実行結果",
-    "resultOk": "成功",
-    "resultFail": "失敗",
-    "restartHint": "ログアウトまたはファクトリリセットを実行した場合は、WorkBuddy を再起動すると新しい状態で起動します。ファクトリリセットの隔離領域パスは詳細を確認し、項目を元のディレクトリに戻すと完全に復元できます",
-    "quarantineTitle": "隔離領域管理",
-    "quarantineDesc": "ログアウトやファクトリリセットで移動されたデータはすべてここにあり、ワンクリックで元に戻せます。不要と確認できれば削除して容量を解放できます",
-    "quarantineRefresh": "更新",
-    "quarantineEmpty": "隔離領域なし",
-    "qEntriesLabel": "項目",
-    "qRestore": "ワンクリック復元",
-    "qDelete": "削除",
-    "qDeleteConfirm": "削除後はデータは復元できません。よろしいですか",
-    "qRestored": "復元しました。プローブと隔離領域リストを更新しました",
-    "qDeleted": "隔離領域を削除しました",
-    "historyTitle": "操作履歴",
-    "historyEmpty": "操作記録なし",
-    "progressLabel": "実行進捗",
-    "planPreview": "計画プレビュー",
-    "planTitle": "計画プレビュー(実行時に逐次進捗を報告)",
-    "planActDeleteDir": "ディレクトリごと削除",
-    "planActDeleteFile": "ファイルを削除",
-    "planActQuarantine": "隔離区へ移動",
-    "planTruncated": "容量最大の上位8項目のみ表示。残りは実行詳細参照",
-    "planEmpty": "実行対象の項目なし",
-    "entriesShowAll": "全項目を表示",
-    "entriesShowLess": "閉じる"
-  },
-  "qoderReset": {
-    "title": "Qoderプログラム ワンクリックリセット",
-    "subtitle": "メンテナンス・ログアウト・工場出荷時リセット（隔離区へ移動・可逆）。対象はローカルQoderデスクトップのローカル状態です",
-    "nonDesktop": "本ツールは智汇AIデスクトップ版でのみ使用可能です（ローカルIPC機能が必要）",
-    "probeTitle": "ローカル状態の調査",
-    "probeScanning": "~/.workbuddyをスキャン中（容量が大きい場合、1〜2分かかることがあります）…",
-    "probeRoot": "対象ディレクトリ",
-    "probeRefresh": "再スキャン",
-    "probeTotal": "総使用量",
-    "probeReclaimable": "安全に回収可能（ユーザーデータは失われません）",
-    "wbRunning": "Qoder実行中",
-    "wbNotRunning": "Qoder停止中",
-    "tierMaintenance": "再生成可能キャッシュ",
-    "tierWebviewLogout": "ログイン状態",
-    "tierDeviceIdentity": "デバイスアイデンティティ",
-    "tierUserAsset": "ユーザー資産",
-    "tierNever": "非推奨",
-    "maintTitle": "① メンテナンス",
-    "maintDesc": "復元可能なキャッシュとログのみ削除。ログイン、メモリ、スキル、コネクタ、ワークスペースは保持。",
-    "maintCta": "メンテナンス開始",
-    "logoutTitle": "② ログアウトリセット",
-    "logoutDesc": "Webview のセッションプロファイルを削除し、次回起動時にログインページへ。ログインとデバイス状態をリセット。",
-    "logoutDeviceIdOpt": "デバイス ID (installation_id/umid-cache.json) も削除（次回起動で再登録）",
-    "logoutCta": "ログアウトリセット開始",
-    "factoryTitle": "③ 初期化リセット",
-    "factoryDesc": "~/.workbuddy を同ドライブの隔離ディレクトリへ移動（即時、安全、元に戻せます）。アプリを初回インストール時同様に再構築。",
-    "factoryCta": "初期化リセット開始",
-    "factoryConfirm": "⚠️ Qoder のローカル状態をすべて隔離区域へ移動します。復元は可能ですが、再設定が必要です。続行しますか？",
-    "factoryConfirmYes": "確認",
-    "factoryConfirmNo": "キャンセル",
-    "killNote": "実行前に実行中の Qoder を終了します。AI セッションが終了するため、保存してください。",
-    "boundaryNote": "本ツールはローカル状態のクレンジングのみ実行。サーバー側の操作は Qoder 公式チャネル経由で。",
-    "errPrefix": "エラー",
-    "resultTitle": "実行結果",
-    "resultOk": "成功",
-    "resultFail": "失敗",
-    "restartHint": "ログアウト/ファクトリリセットを実行した場合は、Qoderを再起動すると新しい状態で開始します。ファクトリリセット時の隔離領域パスは詳細を参照し、エントリを元のディレクトリに戻すことで完全復元されます。",
-    "quarantineTitle": "隔離領域管理",
-    "quarantineDesc": "ログアウト/ファクトリリセットで移動されたデータはすべてここにあります。ワンクリックで元に戻せます。不要と確認後、削除して容量を解放できます。",
-    "quarantineRefresh": "更新",
-    "quarantineEmpty": "隔離領域がありません",
-    "qEntriesLabel": "エントリ",
-    "qRestore": "ワンクリック復元",
-    "qDelete": "削除",
-    "qDeleteConfirm": "削除後、データは復元できません。よろしいですか？",
-    "qRestored": "復元しました。プローブと隔離領域リストを更新しました。",
-    "qDeleted": "隔離領域を削除しました。",
-    "historyTitle": "操作履歴",
-    "historyEmpty": "操作記録がありません",
-    "progressLabel": "実行進捗",
-    "planPreview": "計画プレビュー",
-    "planTitle": "計画プレビュー(実行時に個別進捗を返送)",
-    "planActDeleteDir": "ディレクトリ全体削除",
-    "planActDeleteFile": "ファイル削除",
-    "planActQuarantine": "隔離領域へ移動",
-    "planTruncated": "容量が大きい上位8項目のみ表示。その他は実行レイヤー詳細を参照。",
-    "planEmpty": "実行予定の項目はありません。",
-    "entriesShowAll": "すべての項目を表示",
-    "entriesShowLess": "折りたたむ",
-    "wizardTitle": "Qoderのログインが規制？ワンクリックで解決",
-    "wizardIntro": "14層のデバイスIDを自動で完全にリセット（MAC改写、自動バックアップ、数秒間の断線含む）。その後ネットワーク出口の変更を案内します。専門知識は不要です。⚠️ リセット後24時間はQoderへのログイン【厳禁】。ログイン試行ごとに規制が再カウントされます。明日この時間にご使用ください。",
-    "wizardCriticalFailNote": "⚠️ 必須層が完了しませんでした（詳細参照）。完全な効果が得られない可能性があります。再試行するか、管理者権限で実行してください。",
-    "wizardSkipIp": "ネットワーク変更不可？直接完了（24時間冷却中、明日ログイン）",
-    "wizardIpFailMany": "⚠️ 出口IPの変更が検出されませんでした。ネットワーク変更不可の場合、上部「直接完了」で検証をスキップできます。",
-    "wizardResidualReclean": "Qoder終了後、ワンクリックリセットを強制再実行（プロセス終了と残存物削除を含む）",
-    "wizardStart": "ワンクリックで完全リセット（約1分）",
-    "wizardResetDone": "✅ リセット完了：{ok}/{total} 層成功",
-    "wizardIpBefore": "リセット前出口IP：{ip}（{location}）",
-    "wizardGuide": "ネットワークを任意に変更：① ルーター電源を切った後1分待って再接続、② スマホのテザリングに接続。変更後、下のボタンで確認。",
-    "wizardVerify": "ネットワークを変更しました。新しいIPを検出",
-    "wizardIpUnchanged": "❌ 出口IPが変更されていません。ルーターの再接続が完了していない可能性があります。30秒待って、少なくとも1分電源を切ってください。",
-    "wizardIpChanged": "✅ 新しい出口IP：{ip}——旧IPから完全に切り替わりました！",
-    "wizardCooldown": "ステップ3（自動完了）：デバイスとネットワークのリセットが完了。⚠️ 24時間はQoderにログインしないでください。規制が再カウントされます。明日通常通りログインしてください。",
-    "wizardOptionalNote": "「未完了」はオプション層（ブラウザ起動中によるCookieスキップ等）です。本体の効果を妨げません。",
-    "wizardNoLoc": "（IPの所在地を取得できませんが、ネットワーク検証には影響ありません）",
-    "wizardIpFetchFail": "⚠️ 出口IPの取得に失敗しました（ネットワーク不安定）。後で下のボタンを押して再試行してください。",
-    "wizardRefetch": "ベースラインの出口IPを記録済み：{ip}（リセット自体はネットワークに影響しないため、このIPはリセット前の出口）",
-    "wizardRefetchHint": "ベースラインIPが未取得：下のボタンで現在の出口IPを記録して基準にし、その後ネットワークを変更してください",
-    "wizardIpBeforeNoLoc": "リセット前の出口IP：{ip}",
-    "wizardCooldownActive": "⏳ 前回のワンクリックリセットから24時間未満：クールダウン期間に約{hours}時間残っています。この間にQoderへのログインをしないでください。",
-    "wizardRestart": "ウィザードを再開",
-    "wizardAuditTitle": "🔍 リセットの完全性検証（残留フィンガープリント監査）",
-    "wizardAuditClean": "✅ 旧アイデンティティの残留なし：現在のQoder環境にはリセット前のデバイス/アイデンティティ情報が含まれていません",
-    "wizardAuditResidual": "⚠️ 旧アイデンティティの残留が{n}箇所あります：以下のファイルからリセット前のアイデンティティ値を読み取れます。Qoderを完全に終了してからワンクリックリセットを再実行してください",
-    "wizardAuditRerun": "残留の再スキャン",
-    "wizardAuditScanning": "Qoder環境の残留をスキャン中…",
-    "wizardAuditFail": "⚠️ 残留検出に失敗しました（リセット自体には影響しません）。後ほど「残留の再スキャン」で再試行できます",
-    "wizardSubtitle": "デバイスアイデンティティのリセットを3ステップで完了：ワンクリックリセット → ネットワーク変更の確認 → 24時間クールダウン",
-    "wizardAuditEntries": "すべてのスキャン詳細を表示",
-    "wizardAuditScope": "スキャン範囲：{cn} と {roaming}、合計{files}ファイル"
   },
   "checkin": {
     "title": "チェックインアシスタント",
@@ -32816,21 +32002,6 @@
     "recentOrders": "最近の注文",
     "viewAll": "すべて見る",
     "noOrders": "注文はありません"
-  },
-  "eduDashboard": {
-    "studyHours": "学習時間",
-    "totalCourses": "コース数",
-    "completedCourses": "完了",
-    "inProgressCourses": "学習中",
-    "avgProgress": "平均進捗",
-    "totalExams": "試験数",
-    "passedExams": "合格",
-    "totalCerts": "証明書",
-    "title": "学習ダッシュボード",
-    "recentCourses": "最近の学習",
-    "viewAll": "すべて見る",
-    "noCourses": "学習記録はまだありません",
-    "progress": "進捗"
   },
   "wrongQuestions": {
     "loadMore": "さらに読み込む",
