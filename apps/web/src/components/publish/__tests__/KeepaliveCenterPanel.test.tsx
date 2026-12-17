@@ -25,9 +25,13 @@ vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }))
 
-vi.mock('lucide-react', () => {
+vi.mock('lucide-react', async (importOriginal) => {
+  const actual = (await importOriginal()) as Record<string, unknown>
   const Icon = () => <span data-testid="icon" />
   return {
+    ...actual,
+    Brain: Icon,
+    MessageSquareText: Icon,
     AlertTriangle: Icon,
     CheckCircle2: Icon,
     Clock: Icon,

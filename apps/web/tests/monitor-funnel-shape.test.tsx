@@ -28,7 +28,12 @@ vi.mock('@/lib/api', () => ({
   apiOrThrow: apiOrThrowMock,
 }))
 
-vi.mock('@/components/common', () => ({ BackButton: () => null }))
+vi.mock('@/components/common', () => ({
+  BackButton: () => null,
+  AdminPageContainer: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
+  AdminPageTitle: ({ children }: { children?: React.ReactNode }) => <h1>{children}</h1>,
+  PageShell: ({ children }: { children?: React.ReactNode }) => <main>{children}</main>,
+}))
 
 import FunnelPage from '../app/(main)/admin/monitor/funnel/page'
 

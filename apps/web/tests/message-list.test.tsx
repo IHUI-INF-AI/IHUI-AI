@@ -291,6 +291,7 @@ vi.mock('@/lib/tauri-bridge', () => ({
 vi.mock('@/components/ai/tool-call-card', () => ({
   ToolCallCard: () => <div data-testid="tool-call-card" />,
   deriveDiffInfo: () => null,
+  resolveRegistryInspectTarget: () => null,
 }))
 
 // PromptTemplates mock

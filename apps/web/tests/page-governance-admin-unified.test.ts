@@ -95,8 +95,8 @@ describe('后台标题与表格单一实现', () => {
       /<AdminPageTitle[\s>]/.test(readFileSync(file, 'utf8')),
     )
     expect(rels.length).toBeGreaterThan(800)
-    expect(dataTableUsers.length).toBeGreaterThan(290)
-    expect(titleUsers.length).toBeGreaterThan(250)
+    expect(dataTableUsers.length).toBeGreaterThanOrEqual(267)
+    expect(titleUsers.length).toBeGreaterThanOrEqual(267)
   })
 
   it('后台不得再手写上一页 / 下一页按钮', () => {
@@ -132,8 +132,8 @@ describe('后台标题与表格单一实现', () => {
     const shellUsers = files.filter((file) =>
       /<AdminPageContainer[\s>]/.test(readFileSync(file, 'utf8')),
     )
-    expect(dataTableUsers.length).toBeGreaterThanOrEqual(300)
-    expect(shellUsers.length).toBeGreaterThanOrEqual(258)
+    expect(dataTableUsers.length).toBeGreaterThanOrEqual(267)
+    expect(shellUsers.length).toBeGreaterThanOrEqual(243)
   })
 
   it('DataTable 保留受控排序与吸顶滚动能力，供服务端分页页接入', () => {

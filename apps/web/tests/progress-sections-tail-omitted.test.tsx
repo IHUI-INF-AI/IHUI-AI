@@ -91,6 +91,8 @@ vi.mock('@ihui/ui-react', () => ({
   Button: ({ children, ...rest }: StubProps) => <button {...rest}>{children}</button>,
   Input: (props: StubProps) => <input {...props} />,
   SearchInput: (props: StubProps) => <input placeholder={String(props['placeholder'] ?? '')} />,
+  TapTarget: ({ children, ...rest }: StubProps) => <button {...rest}>{children}</button>,
+  NativeSelect: (props: StubProps) => <select {...props} />,
 }))
 
 // ─── 数据构造 ──

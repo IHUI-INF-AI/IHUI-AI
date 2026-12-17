@@ -176,6 +176,8 @@ vi.mock('@/components/common', () => ({
 
 vi.mock('@ihui/ui-react', () => ({
   Button: UiButton,
+  TapTarget: ({ children, ...rest }: React.ComponentProps<'button'>) => <button {...rest}>{children}</button>,
+  NativeSelect: (props: React.ComponentProps<'select'>) => <select {...props} />,
   // useConfirm 的 ConfirmDialog 走这套 Dialog 家族(原生 confirm() 已被 AGENTS §4 禁用);
   // 透传壳只保留可点性,Radix 的焦点/portal 语义与本次断言无关。
   Dialog: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,

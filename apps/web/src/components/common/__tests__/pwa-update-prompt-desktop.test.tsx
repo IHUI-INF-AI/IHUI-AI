@@ -25,6 +25,8 @@ vi.mock('@ihui/ui-react', async () => {
         { type: 'button', onClick: props.onClick, 'aria-label': props['aria-label'] },
         '×',
       ),
+    Button: ({ children, ...rest }: Record<string, unknown> & { children?: React.ReactNode }) =>
+      React.createElement('button', { type: 'button', ...rest }, children),
   }
 })
 

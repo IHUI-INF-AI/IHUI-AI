@@ -28,6 +28,7 @@ import {
 import { apiOrThrow as api } from '@/lib/api'
 import { dockedBrowserNavigate, dockedBrowserNewTab } from '@/lib/tauri-bridge'
 import { Button } from '@ihui/ui-react'
+import { AdminPageTitle } from '@/components/common'
 
 const BASE = '/api/admin/tax-session'
 
@@ -209,7 +210,7 @@ export default function TaxSessionPage() {
     <div className="mx-auto w-full max-w-5xl space-y-6 p-4 md:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-display font-semibold tracking-tight">电子税务局会话托管</h1>
+          <AdminPageTitle className="text-display font-semibold tracking-tight">电子税务局会话托管</AdminPageTitle>
           <p className="font-[weight:inherit] mt-1 text-body text-muted-foreground">
             一次接入，长期复用。办税代办直接用这里的会话去申报、缴款、开证明，不再每次重走验证码与短信。
           </p>
