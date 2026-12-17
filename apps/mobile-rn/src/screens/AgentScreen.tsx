@@ -40,7 +40,7 @@ import { AgentScreen as SharedAgentScreen, BrandHero, type AgentScreenItem } fro
 import { tokens } from '../theme/active-tokens'
 // 头像等站内相对路径必须拼到 Web 底座才可渲染:直接传相对路径 RN <Image> 静默为空,呈现白块
 // (见 lib/web-asset-url.ts 头注)。小程序侧同一含义走 @/utils/web-asset-url。
-import { resolveWebAssetUrl } from '../lib/web-asset-url'
+import { resolveAgentAvatarUrl, resolveWebAssetUrl } from '../lib/web-asset-url'
 import Carousel from '../components/Carousel'
 import Drawer, { type DrawerConversationItem, type DrawerTab } from '../components/Drawer'
 import FloatBox, { type FloatBoxType } from '../components/FloatBox'
@@ -125,7 +125,7 @@ function mapToItem(a: Agent): AgentScreenItem {
   return {
     id: a.agentId,
     name: a.name,
-    avatar: resolveWebAssetUrl(a.avatar),
+    avatar: resolveAgentAvatarUrl(a.avatar),
     description: a.description,
     isVipExclusive: a.isVipExclusive,
     useCount: a.usageCount,
@@ -235,7 +235,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
         setRecentAgents(
           fallback
             .slice(0, 5)
-            .map((a) => ({ id: a.agentId, name: a.name, avatar: resolveWebAssetUrl(a.avatar) })),
+            .map((a) => ({ id: a.agentId, name: a.name, avatar: resolveAgentAvatarUrl(a.avatar) })),
         )
       }
       // 游客没有使用历史:直接走已加载列表兜底,省一次 401 请求。
@@ -263,7 +263,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
           )
           const items: RecentAgentItem[] = details
             .filter((d): d is Agent => d !== null)
-            .map((d) => ({ id: d.agentId, name: d.name, avatar: resolveWebAssetUrl(d.avatar) }))
+            .map((d) => ({ id: d.agentId, name: d.name, avatar: resolveAgentAvatarUrl(d.avatar) }))
           if (items.length > 0) {
             setRecentAgents(items)
             return
@@ -302,7 +302,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
           (res.data?.list ?? []).slice(0, 6).map((a) => ({
             agentId: a.agentId,
             agentName: a.name,
-            avatar: resolveWebAssetUrl(a.avatar ?? byId.get(a.agentId)?.avatar),
+            avatar: resolveAgentAvatarUrl(a.avatar ?? byId.get(a.agentId)?.avatar),
           })),
         )
       } catch {

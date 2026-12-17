@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { resolveWebAssetUrl } from '../web-asset-url'
+import { resolveAgentAvatarUrl, resolveWebAssetUrl } from '../web-asset-url'
 
 describe('web-asset-url 静态素材路径解析', () => {
   it('已恢复的 /agents/coze/*.webp 头像正常拼接为可渲染 URL', () => {
@@ -22,6 +22,16 @@ describe('web-asset-url 静态素材路径解析', () => {
     expect(resolved?.endsWith('/agents/agent/example.webp')).toBe(true)
     expect(resolveWebAssetUrl('')).toBeUndefined()
     expect(resolveWebAssetUrl(null)).toBeUndefined()
+  })
+
+  it('空头像回退到站内默认真实智能体图，不再只剩文字首字占位', () => {
+    for (const empty of [undefined, null, '', '   ']) {
+      const resolved = resolveAgentAvatarUrl(empty)
+      expect(resolved).toBeTruthy()
+      expect(resolved.endsWith('/images/default-agent.png')).toBe(true)
+    }
+    const kept = resolveAgentAvatarUrl('/agents/coze/7530490042335723574.webp')
+    expect(kept.endsWith('/agents/coze/7530490042335723574.webp')).toBe(true)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
