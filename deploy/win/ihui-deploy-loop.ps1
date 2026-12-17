@@ -115,7 +115,7 @@ $Root     = Resolve-IhuiProjectRoot -StartDir $PSScriptRoot
 $WinDir   = Join-Path $Root 'deploy\win'
 # [2026-12-07] 锁改驻 ProgramData:火绒(hrdevmon)对 D 盘 .lock 的删除会挂起(DeletePending),
 # 使"判 stale→删旧锁→写新锁"永远失败、部署环整环停摆。锁只承载同机互斥,与工作树位置无关。
-$LockDir  = Join-Path $env:ProgramData 'IHUI\deploy-locks'
+$LockDir  = Join-Path $Root 'deploy\run\deploy-locks'
 New-Item -ItemType Directory -Force -Path $LockDir | Out-Null
 $LockFile = Join-Path $LockDir '.deploy-loop.lock'
 $LogFile  = Join-Path $WinDir 'deploy-loop.log'
@@ -141,7 +141,7 @@ function Log     { param([string]$m) Add-Content -Path $LogFile -Value (LogLine 
 #    由操作系统在进程退出(含被服务管理器杀掉)时自动释放;拿不到锁的实例直接让路退出,
 #    绝不进入轮询、绝不覆盖正在进行的部署窗口。
 try {
-    $instanceLockPath = Join-Path $LockDir '.deploy-loop.instance'
+    $instanceLockPath = Join-Path $LockDir '.deploy-loop.instance.v2'
     $script:IhuiLoopInstanceLock = [System.IO.File]::Open($instanceLockPath, [System.IO.FileMode]::OpenOrCreate, [System.IO.FileAccess]::ReadWrite, [System.IO.FileShare]::None)
 } catch {
     Log "跳过:已有部署守护实例在运行(单实例文件锁被占用),本实例退出让路:[$($_.Exception.Message)]"
