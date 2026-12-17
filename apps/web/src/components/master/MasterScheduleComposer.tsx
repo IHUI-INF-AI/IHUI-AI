@@ -27,6 +27,7 @@ import { fetchApi } from '@ihui/api-client'
 
 import { masterApi } from './master-api'
 import { ALWAYS_ON_INTERVAL_MINUTES } from './master-expand-kits'
+import { firstTriggerConfigValue } from '@ihui/shared/master'
 
 type TriggerKind = 'always' | 'daily' | 'interval' | 'once'
 
@@ -64,20 +65,13 @@ function toLocalInput(iso: string): string {
 /** 把一条现有任务还原成表单初值（改一条时要看得见原来是什么）。 */
 function draftOf(initial: ScheduleDraft) {
   const config = initial.triggerConfig ?? {}
-  const firstOf = (...keys: string[]) => {
-    for (const key of keys) {
-      const value = config[key]
-      if (value !== undefined && value !== null && String(value).trim() !== '') return String(value)
-    }
-    return ''
-  }
   const triggerType = String(initial.triggerType ?? '')
   let kind: TriggerKind = 'daily'
   let dailyAt = '09:00'
   let minutes = '60'
   let at = ''
   if (triggerType === 'interval') {
-    const currentMinutes = Number(firstOf('minutes', 'everyMinutes', 'interval', 'seconds') || 60)
+    const currentMinutes = Number(firstTriggerConfigValue(config, 'minutes', 'everyMinutes', 'interval', 'seconds') || 60)
     // 后端最小间隔 5 分钟就是 7×24 常驻节奏：编辑时直接归到「7×24 常驻」，不让人再看到「每隔 5 分钟」的冷冰冰写法。
     if (currentMinutes === ALWAYS_ON_INTERVAL_MINUTES) {
       kind = 'always'
@@ -88,11 +82,11 @@ function draftOf(initial: ScheduleDraft) {
     }
   } else if (triggerType === 'date') {
     kind = 'once'
-    const iso = firstOf('at', 'runAt', 'run_at', 'when', 'iso', 'scheduledAt')
+    const iso = firstTriggerConfigValue(config, 'at', 'runAt', 'run_at', 'when', 'iso', 'scheduledAt')
     at = iso ? toLocalInput(iso) : ''
   } else {
-    const hour = Number(firstOf('hour') || 9)
-    const minute = Number(firstOf('minute') || 0)
+    const hour = Number(firstTriggerConfigValue(config, 'hour') || 9)
+    const minute = Number(firstTriggerConfigValue(config, 'minute') || 0)
     if (Number.isFinite(hour) && Number.isFinite(minute)) {
       dailyAt = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
     }

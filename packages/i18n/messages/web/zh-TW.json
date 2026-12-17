@@ -22804,7 +22804,10 @@
       "runSuccess": "運行成功",
       "titleLabel": "標題",
       "titlePlaceholder": "請輸入文章標題",
-      "validate": "22 項自檢"
+      "validate": "22 項自檢",
+      "requestFailed": "請求失敗",
+      "networkError": "網路異常，請檢查連線後重試",
+      "validateFailed": "自檢失敗：{error}"
     }
   },
   "settings": {

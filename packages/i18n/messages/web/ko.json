@@ -22630,7 +22630,10 @@
       "runSuccess": "실행 성공",
       "titleLabel": "제목",
       "titlePlaceholder": "글 제목을 입력하세요",
-      "validate": "22항목 자체 검증"
+      "validate": "22항목 자체 검증",
+      "requestFailed": "요청에 실패했습니다",
+      "networkError": "네트워크 오류입니다. 연결을 확인한 후 다시 시도하세요.",
+      "validateFailed": "자가 점검 실패: {error}"
     }
   },
   "settings": {

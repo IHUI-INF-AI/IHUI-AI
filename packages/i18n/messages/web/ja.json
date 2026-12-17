@@ -22636,7 +22636,10 @@
       "runSuccess": "実行成功",
       "titleLabel": "タイトル",
       "titlePlaceholder": "記事タイトルを入力してください",
-      "validate": "22項目自己検証"
+      "validate": "22項目自己検証",
+      "requestFailed": "リクエストに失敗しました",
+      "networkError": "ネットワークエラーです。接続を確認して再試行してください",
+      "validateFailed": "自己点検に失敗しました：{error}"
     }
   },
   "settings": {

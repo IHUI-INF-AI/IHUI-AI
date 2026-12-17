@@ -22814,7 +22814,10 @@
       "runSuccess": "运行成功",
       "titleLabel": "标题",
       "titlePlaceholder": "请输入文章标题",
-      "validate": "22 项自检"
+      "validate": "22 项自检",
+      "requestFailed": "请求失败",
+      "networkError": "网络异常，请检查连接后重试",
+      "validateFailed": "自检失败：{error}"
     }
   },
   "settings": {

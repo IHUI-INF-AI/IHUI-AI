@@ -22826,7 +22826,10 @@
       "runSuccess": "Run succeeded",
       "titleLabel": "Title",
       "titlePlaceholder": "Enter article title",
-      "validate": "22-check validation"
+      "validate": "22-check validation",
+      "requestFailed": "Request failed",
+      "networkError": "Network error. Check your connection and try again.",
+      "validateFailed": "Validation failed: {error}"
     }
   },
   "settings": {

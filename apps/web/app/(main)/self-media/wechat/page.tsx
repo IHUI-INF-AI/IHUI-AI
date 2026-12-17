@@ -152,10 +152,10 @@ export default function WechatPage() {
         }
         if (op === 'publish' && r.data.ok) void loadHistory()
       } else {
-        setResult({ ok: false, error: r.error || 'request failed' })
+        setResult({ ok: false, error: r.error || t('requestFailed') })
       }
     } catch (e) {
-      setResult({ ok: false, error: e instanceof Error ? e.message : 'network error' })
+      setResult({ ok: false, error: e instanceof Error ? e.message : t('networkError') })
     } finally {
       setRunning(null)
     }
@@ -186,9 +186,10 @@ export default function WechatPage() {
         body: JSON.stringify({ mdPath: finalMdPath }),
       })
       if (!r2.success || !r2.data.ok) {
+        const errorDetail = r2.success ? (r2.data.error ?? '') : (r2.error ?? '')
         setResult({
           ok: false,
-          error: 'validate 失败:' + (r2.success ? r2.data.error : r2.error),
+          error: t('validateFailed', { error: errorDetail }),
         })
         return
       }
@@ -201,7 +202,7 @@ export default function WechatPage() {
       setResult(r3.success ? r3.data : { ok: false, error: r3.error })
       if (r3.success && r3.data.ok) void loadHistory()
     } catch (e) {
-      setResult({ ok: false, error: e instanceof Error ? e.message : 'network error' })
+      setResult({ ok: false, error: e instanceof Error ? e.message : t('networkError') })
     } finally {
       setRunning(null)
     }
