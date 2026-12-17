@@ -31,6 +31,7 @@ export function startFinFilingCronScheduler(): void {
           date: r.date,
           reminded: r.reminded,
           deduped: r.deduped,
+          prepared: r.prepared,
           skippedNoAssignee: r.skippedNoAssignee,
         })
       } catch (e) {

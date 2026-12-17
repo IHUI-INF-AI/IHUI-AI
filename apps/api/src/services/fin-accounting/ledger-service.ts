@@ -11,7 +11,7 @@
  *   · 所有金额出口走 cents 工具,写库值一律 fromCents() 的两位小数字符串。
  */
 
-import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm'
 
 import { db } from '../../db/index.js'
 import { AppError } from '../../errors/AppError.js'
@@ -98,11 +98,14 @@ export async function listClients(params: {
   limit?: number
   keyword?: string
   status?: string
+  /** 归属过滤（平台共用、数据独立）：传登录用户 ID 时只返回本人名下客户；管理员不传即全量 */
+  ownerUserId?: string | null | undefined
 }) {
   const page = Math.max(1, params.page ?? 1)
   const limit = Math.min(100, Math.max(1, params.limit ?? 20))
   const where = [isNull(finClient.deletedAt)]
   if (params.status) where.push(eq(finClient.status, params.status))
+  if (params.ownerUserId) where.push(eq(finClient.createdBy, params.ownerUserId))
   if (params.keyword?.trim()) {
     const kw = `%${params.keyword.trim()}%`
     where.push(sql`(${finClient.name} ILIKE ${kw} OR ${finClient.taxNo} ILIKE ${kw})`)
@@ -243,9 +246,18 @@ export async function createLedger(input: LedgerInput, userId?: string | null) {
   })
 }
 
-export async function listLedgers(clientId?: string) {
+export async function listLedgers(clientId?: string, ownerUserId?: string | null) {
   const where = [isNull(finLedger.deletedAt)]
   if (clientId) where.push(eq(finLedger.clientId, clientId))
+  if (ownerUserId) {
+    // 账套归属跟随客户归属：只能看到本人创建客户名下的账套
+    where.push(
+      inArray(
+        finLedger.clientId,
+        db.select({ id: finClient.id }).from(finClient).where(eq(finClient.createdBy, ownerUserId)),
+      ),
+    )
+  }
   return db
     .select()
     .from(finLedger)

@@ -12,7 +12,7 @@
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 
-import { requirePermission } from '../plugins/require-permission.js'
+import { finGuard, finOwnerId } from './fin-ownership.js'
 import { AppError } from '../errors/AppError.js'
 import { success } from '../utils/response.js'
 import {
@@ -28,15 +28,7 @@ import {
   updateTaxProfile,
   upsertTaxProfile,
 } from '../services/fin-accounting/tax-service.js'
-import {
-  MANAGE,
-  PERIOD,
-  VIEW,
-  badRequest,
-  guard,
-  money,
-  userIdOf,
-} from './fin-accounting-shared.js'
+import { PERIOD, badRequest, guard, money, userIdOf } from './fin-accounting-shared.js'
 import {
   generateReturn,
   getReturn,
@@ -47,10 +39,15 @@ import {
   submitReturn,
   taskApprovalProgress,
 } from '../services/fin-accounting/filing-return-service.js'
+import { listEtaxFilingHistoryRecords } from '../services/fin-accounting/etax-sync-service.js'
+import { filingPrepBoard } from '../services/fin-accounting/filing-prep-board.js'
 import { deriveFilingTask, markZeroFiling, markZeroFilingBulk } from '../services/fin-accounting/filing-derive-service.js'
 import { remindFilingDeadlinesNow } from '../services/fin-filing-watch.js'
 
 export const finTaxRoutes: FastifyPluginAsync = async (server) => {
+  // 平台共用、数据各自独立：插件级准入闸（鉴权 + 路由级归属校验），
+  // 不再要求 finance:ledger:* 权限点；管理员看全量，普通用户只看本人名下客户。
+  server.addHook('preHandler', finGuard)
   // ============================ 税种核定 ============================
   const taxProfileBody = z.object({
     taxType: z.enum([
@@ -86,7 +83,6 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
 
   server.post(
     '/clients/:id/tax-profiles',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = taxProfileBody.safeParse(request.body)
       if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
@@ -97,7 +93,6 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
 
   server.get(
     '/clients/:id/tax-profiles',
-    { preHandler: requirePermission(VIEW) },
     async (request, reply) => {
       const { id } = request.params as { id: string }
       await guard(reply, () => listTaxProfiles(id))
@@ -106,7 +101,6 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
 
   server.patch(
     '/tax-profiles/:id',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = z
         .object({
@@ -127,7 +121,6 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
 
   server.post(
     '/tax-profiles/:id/deactivate',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const { id } = request.params as { id: string }
       await guard(reply, () => deactivateTaxProfile(id))
@@ -143,7 +136,6 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
 
   server.post(
     '/clients/:id/filing-calendar',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = calendarBody.safeParse(request.body)
       if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
@@ -162,7 +154,6 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
 
   server.post(
     '/filing-calendar/backfill',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = calendarBody.omit({ ledgerId: true }).safeParse(request.body)
       if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
@@ -172,7 +163,6 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
 
   server.post(
     '/clients/:id/bind-ledger',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = z.object({ ledgerId: z.string().uuid() }).safeParse(request.body)
       if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
@@ -181,7 +171,7 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
     },
   )
 
-  server.get('/filing-tasks', { preHandler: requirePermission(VIEW) }, async (request, reply) => {
+  server.get('/filing-tasks', async (request, reply) => {
     const q = request.query as {
       clientId?: string
       status?: string
@@ -200,13 +190,13 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
         includeCompleted: q.includeCompleted === 'true',
         page: q.page ? Number(q.page) : undefined,
         limit: q.limit ? Number(q.limit) : undefined,
+        ownerUserId: finOwnerId(request),
       }),
     )
   })
 
   server.patch(
     '/filing-tasks/:id',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = z
         .object({
@@ -236,7 +226,6 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
   // 申报取数:账套 + 发票台账 → 任务的计税依据/应纳税额(幂等,每次按当前数据重算)
   server.post(
     '/filing-tasks/:id/derive',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const { id } = request.params as { id: string }
       await guard(reply, () => deriveFilingTask(id, userIdOf(request)))
@@ -246,7 +235,6 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
   // 一键零申报:核验"本期无票且账面零发生"后才落 0.00;任一有数即拒绝并点名,提交仍人工闸
   server.post(
     '/filing-tasks/:id/mark-zero',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const { id } = request.params as { id: string }
       await guard(reply, () => markZeroFiling(id, userIdOf(request)))
@@ -255,7 +243,6 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
 
   server.post(
     '/filing-tasks/bulk-mark-zero',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = z
         .object({ taskIds: z.array(z.string().uuid()).min(1).max(200) })
@@ -268,7 +255,6 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
   // 多客户批量取数:逐条独立成败,missedIds 是被拒清单(不回充成功数)
   server.post(
     '/filing-tasks/bulk-derive',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = z
         .object({ taskIds: z.array(z.string().uuid()).min(1).max(200) })
@@ -303,7 +289,6 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
   // 到期提醒手动触发(与每日 09:05 cron 同幂等键;重复点不重发)
   server.post(
     '/filing/deadlines/remind',
-    { preHandler: requirePermission(MANAGE) },
     async (_request, reply) => {
       await guard(reply, () => remindFilingDeadlinesNow())
     },
@@ -311,7 +296,6 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
 
   server.get(
     '/filing/deadlines',
-    { preHandler: requirePermission(VIEW) },
     async (request, reply) => {
       const q = request.query as { clientId?: string; today?: string; upcomingDays?: string }
       await guard(reply, () =>
@@ -319,14 +303,51 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
           clientId: q.clientId,
           today: q.today,
           upcomingDays: q.upcomingDays ? Number(q.upcomingDays) : undefined,
+          ownerUserId: finOwnerId(request),
         }),
       )
     },
   )
 
-  server.get('/filing/summary', { preHandler: requirePermission(VIEW) }, async (request, reply) => {
+  server.get('/filing/summary', async (request, reply) => {
     const q = request.query as { clientId?: string; today?: string }
-    await guard(reply, () => filingSummary({ clientId: q.clientId, today: q.today }))
+    await guard(reply, () =>
+      filingSummary({ clientId: q.clientId, today: q.today, ownerUserId: finOwnerId(request) }),
+    )
+  })
+
+  // ==================== 税局申报历史(2026-12-17 自动取数落库,只读) ====================
+  server.get('/tax/filing-history', async (request, reply) => {
+    const q = request.query as {
+      clientId?: string
+      taxType?: string
+      period?: string
+      limit?: string
+      offset?: string
+    }
+    await guard(reply, () =>
+      listEtaxFilingHistoryRecords({
+        clientId: q.clientId,
+        taxType: q.taxType,
+        period: q.period,
+        limit: q.limit ? Number(q.limit) : undefined,
+        offset: q.offset ? Number(q.offset) : undefined,
+        ownerUserId: finOwnerId(request),
+      }),
+    )
+  })
+
+  // ==================== 申报准备看板(2026-12-17:什么时候报 · 提前准备什么材料) ====================
+  server.get('/filing/prep-board', async (request, reply) => {
+    const q = request.query as { clientId?: string; today?: string; horizonDays?: string }
+    await guard(reply, () =>
+      filingPrepBoard({
+        clientId: q.clientId,
+        today: q.today,
+        horizonDays: q.horizonDays ? Number(q.horizonDays) : undefined,
+        ownerUserId: finOwnerId(request),
+      }),
+    )
   })
 
   // ==================== 申报表级复核(2026-11-23 立) ====================
@@ -338,7 +359,7 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
     formName: z.string().min(1).max(100).optional(),
   })
 
-  server.get('/filing/returns', { preHandler: requirePermission(VIEW) }, async (request, reply) => {
+  server.get('/filing/returns', async (request, reply) => {
     const q = request.query as {
       clientId?: string
       taskId?: string
@@ -355,26 +376,27 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
         status: q.status,
         limit: q.limit ? Number(q.limit) : undefined,
         offset: q.offset ? Number(q.offset) : undefined,
+        ownerUserId: finOwnerId(request),
       }),
     )
   })
 
   server.get(
     '/filing/returns/summary',
-    { preHandler: requirePermission(VIEW) },
     async (request, reply) => {
       const q = request.query as { clientId?: string; period?: string; taskId?: string }
       if (q.taskId) {
         await guard(reply, () => taskApprovalProgress(q.taskId as string))
         return
       }
-      await guard(reply, () => returnsSummary({ clientId: q.clientId, period: q.period }))
+      await guard(reply, () =>
+        returnsSummary({ clientId: q.clientId, period: q.period, ownerUserId: finOwnerId(request) }),
+      )
     },
   )
 
   server.post(
     '/filing/returns/generate',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = z
         .object({
@@ -398,7 +420,6 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
 
   server.get(
     '/filing/returns/:id',
-    { preHandler: requirePermission(VIEW) },
     async (request, reply) => {
       const { id } = request.params as { id: string }
       await guard(reply, () => getReturn(id))
@@ -407,7 +428,6 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
 
   server.patch(
     '/filing/returns/:id',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = returnPatchBody.safeParse(request.body)
       if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
@@ -426,7 +446,6 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
 
   server.post(
     '/filing/returns/:id/submit',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const { id } = request.params as { id: string }
       const userId = userIdOf(request) ?? undefined
@@ -436,7 +455,6 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
 
   server.post(
     '/filing/returns/:id/review',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = z
         .object({ approve: z.boolean(), remark: z.string().max(500).optional() })

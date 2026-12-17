@@ -18,14 +18,15 @@ import {
   ListChecks,
 } from 'lucide-react'
 
-import { HasPermi } from '@/components/auth/HasPermi'
 import { FeaturePageShell } from '@/components/layout'
-import { api, rowsOf, FIN_RESOURCE, FIN_VIEW_PERM, type FinClient, type FinLedger } from './types'
+import { api, rowsOf, FIN_RESOURCE, type FinClient, type FinLedger } from './types'
 import { ClientsTab, VouchersTab, ReportsTab, TaxTab } from './tabs'
 import { LedgerTab } from './ledger-tab'
 import { DocsTab } from './docs-tab'
 import { TaxProfileTab } from './tax-profile-tab'
 import { FilingBoard } from './filing-board'
+import { FilingPrepBoard } from './filing-prep-board'
+import { FilingHistory } from './filing-history'
 import { FilingReturnReview } from './filing-review'
 import { VoucherOpsTab } from './voucher-ops'
 import { ClientOps } from './client-ops'
@@ -76,12 +77,8 @@ export default function FinAccountingPage() {
 
   return (
     <FeaturePageShell title={t('title')} description={t('desc')}>
-      <HasPermi
-        code={FIN_VIEW_PERM}
-        fallback={
-          <p className="font-[weight:inherit] text-body text-muted-foreground">{t('noPerm')}</p>
-        }
-      >
+      {/* 平台共用、数据各自独立(2026-12-17):页面只要求已登录;数据归属由后端 finGuard 按登录身份过滤,不再挂 finance:ledger:view 权限点 */}
+      <>
         <div className="mb-3 flex flex-wrap gap-1">
           {tabs.map(({ key, label, icon: Icon }) => (
             <SelectableChip
@@ -127,7 +124,9 @@ export default function FinAccountingPage() {
         {tab === 'taxprofile' && (
           <div className="space-y-3">
             <TaxProfileTab clients={clients} ledgers={ledgers} />
+            <FilingPrepBoard clients={clients} />
             <FilingBoard clients={clients} />
+            <FilingHistory clients={clients} />
           </div>
         )}
         {tab === 'tax' && (
@@ -137,7 +136,7 @@ export default function FinAccountingPage() {
           </div>
         )}
         {tab === 'gap' && <GapTab ledgers={ledgers} />}
-      </HasPermi>
+      </>
     </FeaturePageShell>
   )
 }

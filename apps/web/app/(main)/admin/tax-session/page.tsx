@@ -295,7 +295,7 @@ export default function TaxSessionPage() {
               </div>
             </div>
 
-            <div className="h-px bg-stroke-default" />
+            <div className="h-px bg-border" />
 
             <div className="font-[weight:inherit] grid gap-4 text-body sm:grid-cols-3">
               <div>

@@ -89,7 +89,7 @@ export const PAGE_NAMES: Record<string, string> = {
   '/admin/post': '岗位管理',
   '/admin/comments': '评论管理',
   '/admin/feedbacks': '反馈管理',
-  '/admin/fin-accounting': '财务账套',
+  '/finance-accounting': '财务账套',
   '/admin/refund': '退款审核',
   '/admin/logs': 'API 日志',
   '/admin/roles': '角色管理',

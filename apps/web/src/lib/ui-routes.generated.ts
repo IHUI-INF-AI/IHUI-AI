@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: 36c6a68f2325c07f7ef08c6e3723a8369b764e4e
-// inputsSha256: 2dc03293389e9cd05404024f3b19ea8ea1ae8f894559f55ec0ad47f52df3c8c2
+// sourceCommit: 5a157d65460dc2a45b9fdb4bf128a02b6abf4215
+// inputsSha256: 0960be7180153a79ca4a5d7dd44b57c6c0962d8b55de3e33e6051b1d464c0ca0
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -148,7 +148,6 @@
 // input: apps/web/app/(main)/admin/exam-marking/page.tsx 0942e302c0e96ba62c0ac0d2fa34997ad136bc4c279b34024d2364fcb1027a3a
 // input: apps/web/app/(main)/admin/exchange-rates/page.tsx ac8762c0ba4a408406d6f8b9544fbed4e1da1555e1d6069c417ac1e9f56afd12
 // input: apps/web/app/(main)/admin/feedbacks/page.tsx d3ef5193c4ab78df841a2f637669715294fcbf734561b76d367fa68b178ed91f
-// input: apps/web/app/(main)/admin/fin-accounting/page.tsx c2e8bd576d0658fc2163c6a8b6e5ffa7ec8ead72f8613aabf05baa65a4bcb9a3
 // input: apps/web/app/(main)/admin/gen-apps/reports/page.tsx 5058133d5352fd8cc8ee1de2dc797478f42a61c9d7e4fa47fdac0968ea9d92b4
 // input: apps/web/app/(main)/admin/gen-ui/ai/page.tsx 415ab3de710b53e3c1af0a90bfc54f935914b91a56d46448eb9b6abcb405df4a
 // input: apps/web/app/(main)/admin/gen-ui/audit-ledger/page.tsx e49c054ca95c7618c9c21946b32a506359e03906013429c9b557987c243c6af9
@@ -294,7 +293,7 @@
 // input: apps/web/app/(main)/admin/system/tasks/page.tsx 4cb5937cc44cc6f75e2873a3c68a8318f71500a6deb774719996263e8a863a71
 // input: apps/web/app/(main)/admin/tags/page.tsx d10b85159d20f07c17c5f57394dcdf2a16c86c9147a55fadf7af6180ab97ce8e
 // input: apps/web/app/(main)/admin/task-developer/page.tsx 7447ff13c1b1a924ee2508ad3fcaeb5fc6cea4af3ce82756e76e6981dd74a2e0
-// input: apps/web/app/(main)/admin/tax-session/page.tsx 61a5c99a78fe961f7111f04144a30e62aaf6fdbe7b833f59dd97f6adfdfa5f62
+// input: apps/web/app/(main)/admin/tax-session/page.tsx b8bf8aaca17fe088f4f5ebb22235a1f3d6803d0dd35ca071ebf2c24bfc0f5074
 // input: apps/web/app/(main)/admin/tax/page.tsx 1497f25a3779c7d077fe65657c9cf944dc535ac2ffa2b4f5ec868c1add3cc9bf
 // input: apps/web/app/(main)/admin/theme/assets/page.tsx b37ea65443d811f81f7e9c62eca8348820188b5cea740e1286bb7e27412992fc
 // input: apps/web/app/(main)/admin/theme/colors/page.tsx 2fd9afca4b8f2cf6281449af604c62c24faa15d6c193324b07bf03b0eb82cd48
@@ -576,6 +575,7 @@
 // input: apps/web/app/(main)/feedback/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
 // input: apps/web/app/(main)/feedback/page.tsx b330fd1f7d410c058ec5d494d41984126fcf544cb1db8b1369e8cbb322613d07
 // input: apps/web/app/(main)/figma-import/page.tsx 6c69faab2dfb0cf334b67ad13f4551d36e3b087f1e19dff4308279d7beb5271d
+// input: apps/web/app/(main)/finance-accounting/page.tsx 53fd256de932b517a4a94ddae44c8c4c26423aabbd90a3df9ecd7990fc0e2910
 // input: apps/web/app/(main)/finance-ai/page.tsx 84738a4528d44fdb4b743111d769dcb6bbb6576ed22d57ca7c80c6b545531ff8
 // input: apps/web/app/(main)/following/page.tsx 832f3347693415d4fce788faeffb0d9441afed480364754afa506b881ca5ceae
 // input: apps/web/app/(main)/forge/page.tsx 45b64d636930926f271fa1a45c2c710fde7226f220714e7787440ec3e3242e7d
@@ -859,7 +859,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx 4a0640b91b55cdce036d25bc117851a18a7f6f3b1ed45a9a484ad8d1d3030b6e
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2026-12-17T12:25:59.687Z
+// generatedAt: 2026-12-17T12:28:40.094Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
@@ -994,7 +994,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/admin/exam-marking', param: false, group: 'admin' },
   { path: '/admin/exchange-rates', param: false, group: 'admin' },
   { path: '/admin/feedbacks', param: false, group: 'admin' },
-  { path: '/admin/fin-accounting', param: false, group: 'admin' },
   { path: '/admin/gen-apps/reports', param: false, group: 'admin' },
   { path: '/admin/gen-ui', param: false, group: 'admin' },
   { path: '/admin/gen-ui/ai', param: false, group: 'admin' },
@@ -1430,6 +1429,7 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/feedback', param: false, group: 'feedback' },
   { path: '/feedback/:id', param: true, group: 'feedback' },
   { path: '/figma-import', param: false, group: 'figma-import' },
+  { path: '/finance-accounting', param: false, group: 'finance-accounting' },
   { path: '/finance-ai', param: false, group: 'finance-ai' },
   { path: '/following', param: false, group: 'following' },
   { path: '/forbidden', param: false, group: 'forbidden' },

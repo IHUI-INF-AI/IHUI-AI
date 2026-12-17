@@ -16,7 +16,7 @@
  *   · 已 approved / filed 的表不允许再覆盖(要改就新建表型或先人工回退)。
  */
 
-import { and, desc, eq, sql, type SQL } from 'drizzle-orm'
+import { and, desc, eq, inArray, sql, type SQL } from 'drizzle-orm'
 
 import { db } from '../../db/index.js'
 import { AppError } from '../../errors/AppError.js'
@@ -285,6 +285,8 @@ export interface ReturnQuery {
   status?: string | undefined
   limit?: number | undefined
   offset?: number | undefined
+  /** 归属过滤：传登录用户 ID 时只返回本人名下客户的申报表；管理员不传即全量 */
+  ownerUserId?: string | null | undefined
 }
 
 export async function listReturns(
@@ -295,6 +297,14 @@ export async function listReturns(
   if (params.taskId) filters.push(eq(finFilingReturn.taskId, params.taskId))
   if (params.period) filters.push(eq(finFilingReturn.period, params.period))
   if (params.status) filters.push(eq(finFilingReturn.status, params.status))
+  if (params.ownerUserId) {
+    filters.push(
+      inArray(
+        finFilingReturn.clientId,
+        db.select({ id: finClient.id }).from(finClient).where(eq(finClient.createdBy, params.ownerUserId)),
+      ),
+    )
+  }
   const where = filters.length > 0 ? and(...filters) : undefined
   const limit = Math.min(params.limit ?? 50, 200)
   const offset = Math.max(params.offset ?? 0, 0)
@@ -378,6 +388,8 @@ export async function reviewReturn(params: {
 export async function returnsSummary(params: {
   clientId?: string | undefined
   period?: string | undefined
+  /** 归属过滤：传登录用户 ID 时只统计本人名下客户的申报表 */
+  ownerUserId?: string | null | undefined
 }): Promise<{
   total: number
   draft: number
@@ -391,6 +403,14 @@ export async function returnsSummary(params: {
   const filters: SQL[] = []
   if (params.clientId) filters.push(eq(finFilingReturn.clientId, params.clientId))
   if (params.period) filters.push(eq(finFilingReturn.period, params.period))
+  if (params.ownerUserId) {
+    filters.push(
+      inArray(
+        finFilingReturn.clientId,
+        db.select({ id: finClient.id }).from(finClient).where(eq(finClient.createdBy, params.ownerUserId)),
+      ),
+    )
+  }
   const where = filters.length > 0 ? and(...filters) : undefined
   const rows = await db
     .select({ status: finFilingReturn.status, n: sql<number>`count(*)::int` })

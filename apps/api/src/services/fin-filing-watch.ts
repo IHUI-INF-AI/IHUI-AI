@@ -14,7 +14,9 @@
 import { and, gte, inArray, lte } from 'drizzle-orm'
 
 import { db } from '../db/index.js'
-import { finFilingTask } from '@ihui/database'
+import { finClient, finFilingTask } from '@ihui/database'
+import type { TaxType } from './fin-accounting/tax-service.js'
+import { cycleOfPeriod, prepGuideFor, prepareLeadDays, taxTypeLabel } from './fin-accounting/filing-prep-guide.js'
 import { bizDayKey, shiftBizDayKey } from '../utils/biz-day.js'
 import { createNotificationIdempotent } from '../db/notification-queries.js'
 import { deliverNotificationPush } from './business-notify.js'
@@ -57,17 +59,21 @@ export interface FilingDeadlineScanResult {
   scanned: number
   reminded: number
   deduped: number
+  /** 提前备料提醒(每任务只发一次:进入准备期时带上材料清单) */
+  prepared: number
   skippedNoAssignee: number
   noAssignee: Array<{ taskId: string; taxType: string; dueDate: string }>
 }
 
 export async function scanFilingDeadlines(now: Date = new Date()): Promise<FilingDeadlineScanResult> {
   const todayIso = bizDayKey(now)
-  const ceiling = addDaysIso(todayIso, 3)
   const floor = shiftBizDayKey(
     shiftBizDayKey(todayIso, 3),
     -33, // ceiling - 33 = today - 30(陈旧线)
   )
+  // 提醒窗要覆盖到「提前备料」:季报 10 天、年报 20~30 天,所以按最大提前量取任务
+  const MAX_LEAD = 30
+  const prepareCeiling = addDaysIso(todayIso, MAX_LEAD)
   const tasks = await db
     .select()
     .from(finFilingTask)
@@ -75,26 +81,43 @@ export async function scanFilingDeadlines(now: Date = new Date()): Promise<Filin
       and(
         inArray(finFilingTask.status, ['pending', 'computed', 'drafted']),
         gte(finFilingTask.dueDate, floor),
-        lte(finFilingTask.dueDate, ceiling),
+        lte(finFilingTask.dueDate, prepareCeiling),
       ),
     )
+  // 收件人:优先任务 assignee;没指派就落到「客户创建人」(平台普通用户登录即建客户,不能因为没派单就收不到提醒)
+  const clientIds = Array.from(new Set(tasks.map((t) => t.clientId)))
+  const clientRows = clientIds.length
+    ? await db
+        .select({ id: finClient.id, createdBy: finClient.createdBy })
+        .from(finClient)
+        .where(inArray(finClient.id, clientIds))
+    : []
+  const creatorOf = new Map(clientRows.map((c) => [c.id, c.createdBy]))
+  const recipientOf = (t: (typeof tasks)[number]): string | null =>
+    t.assignee ?? creatorOf.get(t.clientId) ?? null
+
   const picked = selectFilingDueTasks(tasks, todayIso)
   let reminded = 0
   let deduped = 0
+  let prepared = 0
   let skippedNoAssignee = 0
   const noAssignee: FilingDeadlineScanResult['noAssignee'] = []
+  const noAssigneeSeen = new Set<string>()
   for (const { task, kind, days } of picked) {
-    if (!task.assignee) {
+    const recipient = recipientOf(task)
+    if (!recipient) {
       skippedNoAssignee += 1
+      noAssigneeSeen.add(task.id)
       noAssignee.push({ taskId: task.id, taxType: task.taxType, dueDate: task.dueDate.slice(0, 10) })
       continue
     }
+    const name = taxTypeLabel(task.taxType)
     const title =
       kind === 'overdue'
-        ? `申报逾期:${task.taxType} ${task.period}(逾期 ${Math.abs(days)} 天)`
-        : `申报临期:${task.taxType} ${task.period}(剩 ${days} 天)`
+        ? `申报逾期:${name} ${task.period}(逾期 ${Math.abs(days)} 天)`
+        : `申报临期:${name} ${task.period}(剩 ${days} 天)`
     const res = await createNotificationIdempotent({
-      userId: task.assignee,
+      userId: recipient,
       type: 'fin.filing_due',
       title,
       content: `截止 ${task.dueDate.slice(0, 10)}。请在电子税务局完成申报并回填回执号;未获回执前任务状态不得推进为已受理。`,
@@ -105,7 +128,49 @@ export async function scanFilingDeadlines(now: Date = new Date()): Promise<Filin
     if (res.created) reminded += 1
     else deduped += 1
   }
-  return { date: todayIso, scanned: tasks.length, reminded, deduped, skippedNoAssignee, noAssignee }
+
+  // 提前备料提醒:距截止 4 天以上、且已进入该税种准备期(月报 5 天/季报 10 天/年报 20~30 天)时发一次,
+  // 正文直接列出该准备的材料清单;每任务一个幂等键,重复跑不重发。
+  for (const task of tasks) {
+    const due = task.dueDate.slice(0, 10)
+    const days = diffDays(todayIso, due)
+    if (days < 4) continue
+    const taxType = task.taxType as TaxType
+    const cycle = cycleOfPeriod(task.period)
+    const lead = prepareLeadDays(taxType, cycle)
+    if (days > lead) continue
+    const recipient = recipientOf(task)
+    if (!recipient) {
+      if (!noAssigneeSeen.has(task.id)) {
+        skippedNoAssignee += 1
+        noAssigneeSeen.add(task.id)
+        noAssignee.push({ taskId: task.id, taxType: task.taxType, dueDate: due })
+      }
+      continue
+    }
+    const guide = prepGuideFor(taxType, cycle)
+    const title = `申报准备:${guide.taxName} ${task.period}(距截止 ${days} 天,现在开始备料)`
+    const content = `截止 ${due}。请提前准备:${guide.materials.map((m, i) => `${i + 1}) ${m}`).join(' ')}`
+    const res = await createNotificationIdempotent({
+      userId: recipient,
+      type: 'fin.filing_prepare',
+      title,
+      content,
+      data: {
+        taskId: task.id,
+        taxType: task.taxType,
+        period: task.period,
+        dueDate: due,
+        days,
+        materials: guide.materials,
+      },
+      idempotencyKey: `fin-filing-prepare:${task.id}`,
+    })
+    await deliverNotificationPush(res.notification)
+    if (res.created) prepared += 1
+  }
+
+  return { date: todayIso, scanned: tasks.length, reminded, deduped, prepared, skippedNoAssignee, noAssignee }
 }
 
 /** 手动触发出口(管理端按钮/AI 工具面共用;幂等键与 cron 同形,当日重复点不重发) */

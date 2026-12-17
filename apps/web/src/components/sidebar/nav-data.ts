@@ -886,7 +886,7 @@ export const NAV_GROUPS: { label: string; labelText?: string; items: NavItem[] }
     label: 'financeGroup',
     items: [
       { href: '/finance-ai', labelKey: 'financeAi', icon: Wallet },
-      { href: '/admin/fin-accounting', labelKey: 'finAccounting', icon: BookOpen, adminOnly: true },
+      { href: '/finance-accounting', labelKey: 'finAccounting', icon: BookOpen },
     ],
   },
   {

@@ -157,7 +157,7 @@
         "admin/exam-marking",
         "admin/exchange-rates",
         "admin/feedbacks",
-        "admin/fin-accounting",
+        "finance-accounting",
         "admin/gen-apps/reports",
         "admin/gen-ui",
         "admin/gen-ui/ai",

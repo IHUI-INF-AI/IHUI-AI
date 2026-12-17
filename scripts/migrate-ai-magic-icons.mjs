@@ -23,7 +23,7 @@ const FILES = [
   'apps/web/src/components/settings/appearance/custom-theme-card.tsx',
   'apps/web/app/(main)/admin/edu/exam/papers-manual/page.tsx',
   'apps/web/app/(main)/admin/edu/exam/papers-random/page.tsx',
-  'apps/web/app/(main)/admin/fin-accounting/docs-tab.tsx',
+  'apps/web/app/(main)/fin-accounting/docs-tab.tsx',
   'apps/web/app/(main)/admin/gen-ui/ai/page.tsx',
   'apps/web/app/(main)/admin/gen-ui/page.tsx',
   'apps/web/app/(main)/admin/tool/gen/page.tsx',

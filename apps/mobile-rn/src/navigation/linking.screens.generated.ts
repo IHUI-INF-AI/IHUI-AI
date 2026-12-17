@@ -144,7 +144,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
       'admin/exam-marking',
       'admin/exchange-rates',
       'admin/feedbacks',
-      'admin/fin-accounting',
+      'finance-accounting',
       'admin/gen-apps/reports',
       'admin/gen-ui',
       'admin/gen-ui/ai',
