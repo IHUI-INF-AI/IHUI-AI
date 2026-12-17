@@ -4,6 +4,7 @@
 
 'use client'
 
+import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { Loader2, RotateCcw, Clock, CheckCircle, XCircle, Wallet } from 'lucide-react'
@@ -83,9 +84,11 @@ export default function RefundPage() {
           </h1>
           <p className="text-label text-muted-foreground">{t('listSubtitle')}</p>
         </div>
-        <Button>
-          <RotateCcw className="h-4 w-4" />
-          {t('listApply')}
+        <Button asChild>
+          <Link href="/orders">
+            <RotateCcw className="h-4 w-4" />
+            {t('listApply')}
+          </Link>
         </Button>
       </header>
 
@@ -106,8 +109,9 @@ export default function RefundPage() {
             const sc = STATUS_CONFIG[item.status] ?? STATUS_CONFIG.pending
             const StatusIcon = sc.icon
             return (
-              <Card key={item.id} className="transition-colors hover:bg-accent">
-                <CardContent className="min-[640px]:p-3 space-y-2 p-3">
+              <Link key={item.id} href={`/refund/${item.id}`} className="block">
+                <Card className="transition-colors hover:bg-accent">
+                  <CardContent className="min-[640px]:p-3 space-y-2 p-3">
                   <div className="flex items-center justify-between">
                     <span className="font-mono text-label text-muted-foreground">
                       {item.orderNo}
@@ -135,8 +139,9 @@ export default function RefundPage() {
                       {t('listReason', { reason: item.reason })}
                     </p>
                   )}
-                </CardContent>
-              </Card>
+                  </CardContent>
+                </Card>
+              </Link>
             )
           })}
         </div>

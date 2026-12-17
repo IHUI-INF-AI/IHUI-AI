@@ -85,7 +85,7 @@ export function MasterLedgerScreen({
             accessibilityLabel="刷新经营账本"
             hitSlop={8}
           >
-            <RefreshCw size={ICON_SIZES['2xl']} color={tk.text.medium} />
+            <RefreshCw size={ICON_SIZES['3xl']} color={tk.text.medium} />
           </Tappable>
         ) : undefined
       }

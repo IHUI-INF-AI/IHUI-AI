@@ -19,7 +19,11 @@
 import { describe, it, expect } from 'vitest'
 import type { ChatMessage, ToolCall } from '@/stores/chat'
 import { buildPresentationRows, createPresentationCache } from '../turn-presentation'
-import { buildPresentationGroups, groupIsExploring } from '../presentation-units'
+import {
+  buildPresentationGroups,
+  groupIsExploring,
+  refreshPresentationGroupsTail,
+} from '../presentation-units'
 
 let seq = 0
 function tool(toolName: string, status: ToolCall['status'] = 'running'): ToolCall {
@@ -183,3 +187,64 @@ describe('渲染分组不变量 · I5 isExploring 合并语义', () => {
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+describe('流式尾消息快路径 · 分组结果与全量重建逐项等值', () => {
+  it('游离末条消息连续流式:前缀分组复用,末组刷新后与全量重建等值', () => {
+    const prefix = [userMsg('u1'), assistantMsg('a1', { toolCalls: [tool('read_file')] }), userMsg('u2')]
+    const tail = assistantMsg('a3', { content: '' })
+    const cache = createPresentationCache()
+    const initialMessages = [...prefix, tail]
+    const firstGroups = buildPresentationGroups(cache.project(initialMessages).rows, initialMessages)
+
+    let current = tail
+    for (const chunk of ['甲', '甲乙']) {
+      current = { ...current, content: chunk }
+      const messages = [...prefix, current]
+      const rows = cache.project(messages).rows
+      const fast = refreshPresentationGroupsTail(firstGroups, rows, messages)
+      expect(fast).not.toBeNull()
+      expect(fast).toEqual(buildPresentationGroups(rows, messages))
+      for (let i = 0; i < prefix.length; i += 1) expect(fast![i]).toBe(firstGroups[i])
+    }
+  })
+
+  it('容器内末条消息连续流式:前缀分组与同容器前序块复用,末组与全量重建等值', () => {
+    const prefix = [userMsg('u1'), assistantMsg('a1', { toolCalls: [tool('read_file')] }), userMsg('u2')]
+    const tailBase = assistantMsg('a2', {
+      reasoning: '先看文件',
+      toolCalls: [tool('read_file')],
+      content: '',
+    })
+    const cache = createPresentationCache()
+    const initialMessages = [...prefix, tailBase]
+    const firstGroups = buildPresentationGroups(cache.project(initialMessages).rows, initialMessages)
+
+    const tailNext = { ...tailBase, content: '读取中' }
+    const messages = [...prefix, tailNext]
+    const rows = cache.project(messages).rows
+    const fast = refreshPresentationGroupsTail(firstGroups, rows, messages)
+    expect(fast).not.toBeNull()
+    expect(fast).toEqual(buildPresentationGroups(rows, messages))
+    for (let i = 0; i < firstGroups.length - 1; i += 1) expect(fast![i]).toBe(firstGroups[i])
+    const lastBefore = firstGroups[firstGroups.length - 1]!
+    const lastAfter = fast![fast!.length - 1]!
+    expect(lastAfter.key).toBe(lastBefore.key)
+    expect(lastAfter.blocks[lastAfter.blocks.length - 1]!.message).toBe(tailNext)
+    // 同容器前序消息块(若末轮容器含多条)也保持原对象引用
+    for (let i = 0; i < lastAfter.blocks.length - 1; i += 1) {
+      expect(lastAfter.blocks[i]).toBe(lastBefore.blocks[i])
+    }
+  })
+
+  it('纯回答长出工具调用(单条⇄容器结构翻转)返回 null 交由全量重建', () => {
+    const prefix = [userMsg('u1')]
+    const tail = assistantMsg('a2', { content: '纯回答' })
+    const cache = createPresentationCache()
+    const initialMessages = [...prefix, tail]
+    const firstGroups = buildPresentationGroups(cache.project(initialMessages).rows, initialMessages)
+    const nextTail = { ...tail, toolCalls: [tool('read_file')] }
+    const messages = [...prefix, nextTail]
+    const rows = cache.project(messages).rows
+    expect(refreshPresentationGroupsTail(firstGroups, rows, messages)).toBeNull()
+  })
+})

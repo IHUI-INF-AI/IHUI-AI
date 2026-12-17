@@ -207,7 +207,7 @@ export function NavBar({
   const { t } = useI18n()
   const { width: viewportWidth, fontScale } = useWindowDimensions()
   // 右槽有纯文字钮(rightText)时中槽让位,避免标题与文字按钮叠印(见 titleMaxWidthFor 注释)。
-  // 2026-12-17 起 rightActions 只渲染纯图标(NAVBAR_ACTION_GLYPH_PX=24),不再需要为文字标签让位。
+  // 2026-12-17 起 rightActions 只渲染纯图标(NAVBAR_ACTION_GLYPH_PX=28),不再需要为文字标签让位。
   const hasLabeledRightAction = rightText !== undefined
   const titleMaxWidth = titleMaxWidthFor(viewportWidth, hasLabeledRightAction)
   const actionLabelMaxWidth = actionLabelMaxWidthFor(viewportWidth)
@@ -414,8 +414,8 @@ interface NavBarActionButtonProps {
 
 /**
  * 顶栏侧按钮 —— **纯图标**(2026-12-17 李总真机定规,图标后面不再带任何文字)。
- * 盒 28×32 由 navbar-spec 统一供,图标 24dp 走 ICON_SIZES 2xl 档、线宽 2 与 lucide 默认同档:
- * 24×1.75 的笔画在 24 尺寸下只有 1.75dp 细线,和 18px 标题并排显轻,故取 2。
+ * 盒 28×32 由 navbar-spec 统一供,图标 28dp 走 ICON_SIZES 3xl 档、线宽 2 与 lucide 默认同档:
+ * 低档下的 1.75 笔画只有 1.75dp 细线,和 18px 标题并排显轻,故取 2 并随图标放大。
  */
 function NavBarActionButton({ action }: NavBarActionButtonProps) {
   const renderIcon = (): ReactNode => {
@@ -571,7 +571,7 @@ const styles = StyleSheet.create({
   },
   actionBtn: {
     // 盒宽/盒高/居中唯一源 navbar-spec;内边距是端内布局,不是跨端档。
-    // 2026-12-17 起纯图标(无文字),24dp 图标 + 左右各 6dp = 36dp 方形命中区。
+    // 2026-12-17 起纯图标(无文字),28dp 图标 + 左右各 6dp padding ≈ 40×32 命中区(触控由 hitSlop 补足)。
     ...navbarActionBoxStyle((px: number) => px),
     paddingHorizontal: rnSpacing['xs-loose'],
     // 2× 字号下按内容撑开,优先保住图标完整。
