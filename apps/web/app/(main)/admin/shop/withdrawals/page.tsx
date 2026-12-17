@@ -48,7 +48,7 @@ export default function AdminShopWithdrawalsPage() {
         <p className="page-subtitle">{t('withdrawals.subtitle')}</p>
       </div>
 
-      <div className="flex w-fit gap-1 rounded-lg border border-stroke-default bg-muted/30 p-1">
+      <div className="flex w-fit gap-1 rounded-lg bg-muted/30 p-1">
         <button onClick={() => setTab('detail')} className={tabCls(tab === 'detail')}>
           {t('withdrawals.tabDetail')}
         </button>

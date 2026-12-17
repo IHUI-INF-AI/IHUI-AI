@@ -64,7 +64,6 @@ export default function AdminVipFunnelPage() {
 
   return (
     <PageShell className="mx-auto w-full max-w-3xl space-y-4">
-
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-2">
           <CardTitle>会员转化漏斗</CardTitle>
@@ -88,7 +87,9 @@ export default function AdminVipFunnelPage() {
               读取中
             </div>
           ) : error ? (
-            <div className="font-[weight:inherit] text-body text-danger">{(error as Error).message}</div>
+            <div className="font-[weight:inherit] text-body text-danger">
+              {(error as Error).message}
+            </div>
           ) : (
             <>
               <div className="space-y-3">
@@ -100,7 +101,9 @@ export default function AdminVipFunnelPage() {
                         <span className="font-medium">{labelOf(row.stage)}</span>
                         <span className="tabular-nums text-text-secondary">
                           {row.events} 次
-                          {row.amountCents > 0 ? ` · ${formatCnyCents(row.amountCents, { digits: 2 })}` : ''}
+                          {row.amountCents > 0
+                            ? ` · ${formatCnyCents(row.amountCents, { digits: 2 })}`
+                            : ''}
                         </span>
                       </div>
                       <div className="h-2 w-full overflow-hidden rounded-md bg-muted">
@@ -111,11 +114,9 @@ export default function AdminVipFunnelPage() {
                 })}
               </div>
 
-              <div className="space-y-2">
-                {renderConversions(data)}
-              </div>
+              <div className="space-y-2">{renderConversions(data)}</div>
 
-              <div className="font-[weight:inherit] rounded-lg border border-stroke-default bg-muted/30 p-3 text-body text-text-secondary">
+              <div className="font-[weight:inherit] rounded-lg bg-muted/30 p-3 text-body text-text-secondary">
                 {days} 天内共收 {formatCnyCents(data?.totalAmountCents ?? 0, { digits: 2 })}
                 。曝光与详情由 Web 端上报，下单/支付/激活由后端在真实链路里写，
                 所以后三层不会因前端漏点而失真。
@@ -132,7 +133,10 @@ export default function AdminVipFunnelPage() {
 function renderConversions(data?: FunnelSummary) {
   if (!data) return null
   return data.conversions.map((row) => (
-    <div key={`${row.from}-${row.to}`} className="font-[weight:inherit] flex items-center justify-between text-body">
+    <div
+      key={`${row.from}-${row.to}`}
+      className="font-[weight:inherit] flex items-center justify-between text-body"
+    >
       <span className="text-text-secondary">
         {labelOf(row.from)} → {labelOf(row.to)}
       </span>

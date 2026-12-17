@@ -42,12 +42,12 @@ export default function SmsOperationsPage() {
       </div>
 
       {isLoading ? (
-        <div className="flex items-center justify-center rounded-lg border border-stroke-default py-16 text-muted-foreground">
+        <div className="flex items-center justify-center rounded-lg py-16 text-muted-foreground">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('page.loadingStatus')}
         </div>
       ) : error ? (
-        <div className="rounded-lg border border-stroke-danger/40 bg-destructive/5 p-4 text-body text-destructive">
+        <div className="rounded-lg border border-stroke-danger-soft bg-destructive/5 p-4 text-body text-destructive">
           {(error as Error).message || tc('loadFailed')}
         </div>
       ) : data ? (

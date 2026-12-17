@@ -153,7 +153,7 @@ export default function StatisticsPage() {
           </Button>
         </div>
         {error ? (
-          <div className="rounded-md border border-stroke-danger/30 bg-destructive/5 p-3 text-body text-destructive">
+          <div className="rounded-md border border-stroke-danger-soft bg-destructive/5 p-3 text-body text-destructive">
             统计加载失败:{(error as Error).message}
           </div>
         ) : !d ? (

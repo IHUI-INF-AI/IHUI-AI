@@ -630,7 +630,7 @@ export default function SmsReceivePage() {
             </form>
 
             {phone && (
-              <div className="space-y-3 rounded-lg border border-stroke-default p-3">
+              <div className="space-y-3 rounded-lg p-3">
                 <div className="flex items-center justify-between">
                   <span className="text-body text-muted-foreground">当前号码</span>
                   <span className="font-mono text-lg font-bold">{phone}</span>
@@ -663,7 +663,7 @@ export default function SmsReceivePage() {
                       正在等待短信(关键词「{keyWord}」),每 {POLL_INTERVAL_MS / 1000} 秒查询一次…
                     </div>
                     {autoRound > 0 && (
-                      <div className="rounded-md border border-stroke-info/30 bg-sky-500/10 p-2 text-body text-sky-600">
+                      <div className="rounded-md border border-stroke-info-soft bg-sky-500/10 p-2 text-body text-sky-600">
                         自动筛新号:第 {autoRound} 轮 · 已拉黑 {autoBlocked} 个 · 请用{' '}
                         <span className="font-mono font-bold">{phone}</span> 去「{keyWord}
                         」平台发送验证码
@@ -678,7 +678,7 @@ export default function SmsReceivePage() {
                       」平台发送验证码后点下方按钮查询(手动查询,不自动轮询)
                     </div>
                     {sms?.status === 'pending' && (
-                      <div className="rounded-md border border-stroke-warning/30 bg-amber-500/15 p-2 text-body text-amber-600">
+                      <div className="rounded-md border border-stroke-warning-soft bg-amber-500/15 p-2 text-body text-amber-600">
                         尚未收到短信,稍后再试
                       </div>
                     )}
@@ -702,13 +702,13 @@ export default function SmsReceivePage() {
                 {phase === 'received' && sms?.status === 'received' && (
                   <div className="space-y-2">
                     {sms.usageKind === 'login' && (
-                      <div className="rounded-md border border-stroke-warning/30 bg-amber-500/15 p-2 text-body text-amber-600">
+                      <div className="rounded-md border border-stroke-warning-soft bg-amber-500/15 p-2 text-body text-amber-600">
                         该号已注册过{sms.platform ? `【${sms.platform}】` : '该平台'}
                         ,本次收到的为登录验证码(非首次注册)
                       </div>
                     )}
                     {sms.usageKind === 'register' && (
-                      <div className="rounded-md border border-stroke-success/30 bg-emerald-500/15 p-2 text-body text-emerald-600">
+                      <div className="rounded-md border border-stroke-success-soft bg-emerald-500/15 p-2 text-body text-emerald-600">
                         新号注册{sms.platform ? `:${sms.platform}` : ''},该号码此前未在该平台注册过
                       </div>
                     )}
@@ -750,7 +750,7 @@ export default function SmsReceivePage() {
           </CardHeader>
           <CardContent className="space-y-3">
             {phone && relatedStats && (
-              <div className="space-y-1.5 rounded-md border border-stroke-default p-3">
+              <div className="space-y-1.5 rounded-md p-3">
                 <div className="grid grid-cols-3 gap-2 text-center">
                   <div className="rounded-md bg-muted/60 px-1 py-2">
                     <div
@@ -784,7 +784,7 @@ export default function SmsReceivePage() {
             )}
             {/* 平台用途分布(2026-10-09 机主要求:trae/腾讯科技 分平台显示登录/注册具体数,本机台账全量口径) */}
             {phone && (
-              <div className="space-y-1.5 rounded-md border border-stroke-default p-3">
+              <div className="space-y-1.5 rounded-md p-3">
                 <div className="text-label font-semibold text-muted-foreground">
                   平台用途分布(本机台账全量;「登录」=该号已注册过对应平台)
                 </div>
@@ -822,7 +822,7 @@ export default function SmsReceivePage() {
             ) : (
               <div className="max-h-64 space-y-2 overflow-auto">
                 {phoneHistory.map((h) => (
-                  <div key={h.id} className="rounded-md border border-stroke-default p-2 text-body">
+                  <div key={h.id} className="rounded-md p-2 text-body">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono text-label text-muted-foreground">
                         {new Date(h.receivedAt).toLocaleString('zh-CN', { hour12: false })}

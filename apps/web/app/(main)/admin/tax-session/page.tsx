@@ -28,7 +28,6 @@ import {
 import { apiOrThrow as api } from '@/lib/api'
 import { dockedBrowserNavigate, dockedBrowserNewTab } from '@/lib/tauri-bridge'
 import { Button } from '@ihui/ui-react'
-import { AdminPageTitle } from '@/components/common'
 
 const BASE = '/api/admin/tax-session'
 
@@ -66,14 +65,14 @@ const STATE_LABEL: Record<string, string> = {
 }
 
 const STATE_CLASS: Record<string, string> = {
-  healthy: 'border-stroke-success/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  degraded: 'border-stroke-warning/40 bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  reauth_required: 'border-stroke-danger/40 bg-red-500/10 text-red-600 dark:text-red-400',
+  healthy: 'border-stroke-success-soft bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+  degraded: 'border-stroke-warning-soft bg-amber-500/10 text-amber-600 dark:text-amber-400',
+  reauth_required: 'border-stroke-danger-soft bg-red-500/10 text-red-600 dark:text-red-400',
   unknown: 'border-stroke-default bg-muted text-muted-foreground',
 }
 
 const inputCls =
-  'flex h-9 w-full rounded-md border border-stroke-field bg-background px-3 py-1 text-sm shadow-elevation-sm outline-none transition focus-visible:ring-1 focus-visible:ring-stroke-focus'
+  'flex h-9 w-full rounded-md border border-stroke-default bg-background px-3 py-1 text-sm shadow-elevation-sm outline-none transition focus-visible:ring-1 focus-visible:ring-stroke-focus'
 
 function fmt(iso: string | null): string {
   if (!iso) return '—'
@@ -210,8 +209,8 @@ export default function TaxSessionPage() {
     <div className="mx-auto w-full max-w-5xl space-y-6 p-4 md:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <AdminPageTitle>电子税务局会话托管</AdminPageTitle>
-          <p className="page-subtitle">
+          <h1 className="text-display font-semibold tracking-tight">电子税务局会话托管</h1>
+          <p className="font-[weight:inherit] mt-1 text-body text-muted-foreground">
             一次接入，长期复用。办税代办直接用这里的会话去申报、缴款、开证明，不再每次重走验证码与短信。
           </p>
         </div>
@@ -236,10 +235,10 @@ export default function TaxSessionPage() {
       </div>
 
       {primary ? (
-        <div className="rounded-xl border border-stroke-default bg-card text-card-foreground shadow-elevation-sm">
+        <div className="rounded-xl bg-card text-card-foreground shadow-elevation-sm">
           <div className="space-y-1.5 border-b p-5 pb-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="section-title">
+              <div className="text-lg font-semibold">
                 {primary.companyName ?? primary.displayName ?? '吉林省电子税务局'}
               </div>
               <span
@@ -296,7 +295,7 @@ export default function TaxSessionPage() {
               </div>
             </div>
 
-            <div className="h-px bg-border" />
+            <div className="h-px bg-stroke-default" />
 
             <div className="font-[weight:inherit] grid gap-4 text-body sm:grid-cols-3">
               <div>
@@ -323,7 +322,7 @@ export default function TaxSessionPage() {
             </div>
 
             {primary.lastError ? (
-              <div className="font-[weight:inherit] rounded-md border border-stroke-warning/30 bg-amber-500/5 p-3 text-body text-amber-700 dark:text-amber-400">
+              <div className="font-[weight:inherit] rounded-md border border-stroke-warning-soft bg-amber-500/5 p-3 text-body text-amber-700 dark:text-amber-400">
                 {primary.lastError}
               </div>
             ) : null}
@@ -345,7 +344,7 @@ export default function TaxSessionPage() {
           </div>
         </div>
       ) : (
-        <div className="rounded-xl border border-stroke-default bg-card p-10 text-center">
+        <div className="rounded-xl bg-card p-10 text-center">
           <ShieldCheck className="mx-auto h-10 w-10 text-muted-foreground" />
           <div className="font-[weight:inherit] mt-3 text-body text-muted-foreground">
             {loading
@@ -356,9 +355,9 @@ export default function TaxSessionPage() {
       )}
 
       {formOpen ? (
-        <div className="rounded-xl border border-stroke-default bg-card text-card-foreground shadow-elevation-sm">
+        <div className="rounded-xl bg-card text-card-foreground shadow-elevation-sm">
           <div className="space-y-1.5 border-b p-5 pb-3">
-            <div className="section-title">录入税局登录参数</div>
+            <div className="text-lg font-semibold">录入税局登录参数</div>
             <div className="font-[weight:inherit] text-body text-muted-foreground">
               加密后存入号池，只在服务端使用；页面此后只显示脱敏结果。
             </div>

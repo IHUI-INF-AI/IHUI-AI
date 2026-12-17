@@ -55,11 +55,7 @@ export function WithdrawalFailDialog(props: Props) {
             <DialogTitle>{t('withdrawals.detail.fail.title')}</DialogTitle>
             <DialogDescription>{t('withdrawals.detail.fail.description')}</DialogDescription>
           </DialogHeader>
-          {failErr && (
-            <div className="form-error">
-              {failErr}
-            </div>
-          )}
+          {failErr && <div className="form-error">{failErr}</div>}
           {failForm && (
             <div className="space-y-3 py-2">
               <div className="rounded-md bg-muted/40 px-3 py-2 text-body">
@@ -69,7 +65,7 @@ export function WithdrawalFailDialog(props: Props) {
                   · {failForm.account}
                 </div>
               </div>
-              <div className="rounded-md border border-dashed border-stroke-default bg-muted/20 p-3">
+              <div className="rounded-md bg-muted/20 p-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 space-y-0.5">
                     <p className="flex items-center gap-1.5 text-body font-medium">

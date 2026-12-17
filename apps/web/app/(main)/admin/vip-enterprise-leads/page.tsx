@@ -74,11 +74,12 @@ export default function AdminVipEnterpriseLeadsPage() {
 
   return (
     <PageShell className="mx-auto w-full max-w-3xl space-y-4">
-
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-2">
           <CardTitle>企业版询价线索</CardTitle>
-          <div className="font-[weight:inherit] text-body text-text-secondary">共 {data?.total ?? 0} 条</div>
+          <div className="font-[weight:inherit] text-body text-text-secondary">
+            共 {data?.total ?? 0} 条
+          </div>
         </CardHeader>
         <CardContent className="space-y-3">
           {isLoading ? (
@@ -87,17 +88,16 @@ export default function AdminVipEnterpriseLeadsPage() {
               读取中
             </div>
           ) : error ? (
-            <div className="font-[weight:inherit] text-body text-danger">{(error as Error).message}</div>
+            <div className="font-[weight:inherit] text-body text-danger">
+              {(error as Error).message}
+            </div>
           ) : (data?.items.length ?? 0) === 0 ? (
             <div className="font-[weight:inherit] py-6 text-center text-body text-text-secondary">
               还没有线索。企业版询价页上线后，客户留资会排在这里。
             </div>
           ) : (
             data?.items.map((lead) => (
-              <div
-                key={lead.id}
-                className="space-y-2 rounded-lg border border-stroke-default p-3"
-              >
+              <div key={lead.id} className="space-y-2 rounded-lg p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-medium">{lead.companyName}</span>
                   <span className="font-[weight:inherit] rounded-md bg-muted px-2 py-0.5 text-label text-text-secondary">
@@ -109,7 +109,9 @@ export default function AdminVipEnterpriseLeadsPage() {
                   {lead.seats ? ` · 预计 ${lead.seats} 人` : ''}
                 </div>
                 {lead.needs ? (
-                  <div className="font-[weight:inherit] text-body text-text-medium">{lead.needs}</div>
+                  <div className="font-[weight:inherit] text-body text-text-medium">
+                    {lead.needs}
+                  </div>
                 ) : null}
                 <div className="font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 text-label text-text-medium">
                   <span>

@@ -125,7 +125,7 @@ export default function AdminSearchHotWordsPage() {
           value={newWord}
           onChange={(e) => setNewWord(e.target.value)}
           placeholder={t('wordPlaceholder')}
-          className="h-9 flex-1 max-w-xs rounded-md border border-stroke-field bg-transparent px-3 py-1 text-body shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+          className="h-9 flex-1 max-w-xs rounded-md border border-stroke-default bg-transparent px-3 py-1 text-body shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
         />
         <Button
           type="submit"

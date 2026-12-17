@@ -15,27 +15,28 @@ const STATE_MAP: Record<
   { className: string; dotClassName: string; labelKey: string }
 > = {
   active: {
-    className: 'border-stroke-success/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+    className:
+      'border-stroke-success-soft bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
     dotClassName: 'bg-emerald-500',
     labelKey: 'stateActive',
   },
   paused: {
-    className: 'border-stroke-warning/30 bg-amber-500/10 text-amber-700 dark:text-amber-400',
+    className: 'border-stroke-warning-soft bg-amber-500/10 text-amber-700 dark:text-amber-400',
     dotClassName: 'bg-amber-500',
     labelKey: 'statePaused',
   },
   creating: {
-    className: 'border-stroke-info/30 bg-sky-500/10 text-sky-700 dark:text-sky-400',
+    className: 'border-stroke-info-soft bg-sky-500/10 text-sky-700 dark:text-sky-400',
     dotClassName: 'bg-sky-500',
     labelKey: 'stateCreating',
   },
   'not-found': {
-    className: 'border-stroke-danger/30 bg-rose-500/10 text-rose-700 dark:text-rose-400',
+    className: 'border-stroke-danger-soft bg-rose-500/10 text-rose-700 dark:text-rose-400',
     dotClassName: 'bg-rose-500',
     labelKey: 'stateNotFound',
   },
   destroyed: {
-    className: 'border-stroke-danger/30 bg-rose-500/10 text-rose-700 dark:text-rose-400',
+    className: 'border-stroke-danger-soft bg-rose-500/10 text-rose-700 dark:text-rose-400',
     dotClassName: 'bg-rose-500',
     labelKey: 'stateNotFound',
   },
