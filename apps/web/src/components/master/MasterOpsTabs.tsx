@@ -2,33 +2,60 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+'use client'
+
 /**
- * 总管工具面的单一真相源（2026-12-18）。
+ * 运营面板一体切换条（2026-12-17 立）。
  *
- * 此前种子脚本手写了一份 MASTER_TOOLS 常量，12-15 运行时白名单
- * （master_profile.py 的 MASTER_TOOL_NAMES）补了 master_schedule，种子没跟，
- * 重跑 --include-master 会把落库的总管定义工具面写少一条。
- * 现在直接解析同一份源文件，种子只做落库。
+ * 体检、经营账本、扩编、变现是同一排 720px 的只读/动作抽屉。
+ * 此前从账本点「一键补岗」进扩编后，想再回账本只能关掉重开 ——
+ * 这里把四屏收成一条页签：原地切换、同一个关闭按钮、同一个 Esc 层。
+ * 外观沿用 MasterConsoleNav 的 tabs 档（bare 按钮 + 选中墨底），不另造一套按钮样式。
  */
-import { readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 
-const HERE = dirname(fileURLToPath(import.meta.url))
-const REPO_ROOT = resolve(HERE, '../../../..')
+import { Button } from '@ihui/ui-react'
 
-export const MASTER_PROFILE_PY = resolve(REPO_ROOT, 'apps/ai-service/app/agents/master_profile.py')
+export type MasterOpsTab = 'health' | 'ledger' | 'expand' | 'monetize'
 
-/** 从 master_profile.py 源码解析 MASTER_TOOL_NAMES 元组里的工具名。 */
-export function parseMasterToolNames(source: string): string[] {
-  const match = source.match(/MASTER_TOOL_NAMES[^=]*=\s*\(([\s\S]*?)\)/)
-  if (!match) throw new Error('master_profile.py 缺少 MASTER_TOOL_NAMES 元组')
-  const names = Array.from(match[1].matchAll(/["']([a-z_][a-z0-9_]*)["']/g)).map((item) => item[1])
-  if (names.length === 0) throw new Error('MASTER_TOOL_NAMES 未解析出工具名')
-  return names
-}
+const TABS: ReadonlyArray<{ key: MasterOpsTab; label: string }> = [
+  { key: 'health', label: '体检' },
+  { key: 'ledger', label: '经营账本' },
+  { key: 'expand', label: '扩编' },
+  { key: 'monetize', label: '变现' },
+]
 
-export function readMasterToolNames(): string[] {
-  return parseMasterToolNames(readFileSync(MASTER_PROFILE_PY, 'utf-8'))
+export function MasterOpsTabs({
+  active,
+  onChange,
+}: {
+  active: MasterOpsTab
+  onChange: (key: MasterOpsTab) => void
+}) {
+  return (
+    <nav
+      aria-label="运营面板切换"
+      className="flex h-9 shrink-0 items-center gap-0.5 overflow-x-auto border-b border-stroke-subtle px-3 text-size-label"
+    >
+      {TABS.map((tab) => {
+        const on = tab.key === active
+        return (
+          <Button
+            key={tab.key}
+            variant="bare"
+            type="button"
+            onClick={() => onChange(tab.key)}
+            aria-current={on ? 'page' : undefined}
+            className={`inline-flex h-auto shrink-0 items-center rounded-md px-2.5 py-1 transition ${
+              on
+                ? 'bg-master-ink font-medium text-master-ink-foreground'
+                : 'text-master-ink-muted hover:bg-master-soft-2 hover:text-master-ink'
+            }`}
+          >
+            {tab.label}
+          </Button>
+        )
+      })}
+    </nav>
+  )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

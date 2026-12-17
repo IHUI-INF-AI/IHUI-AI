@@ -276,17 +276,9 @@ function loadJsBundleManifest() {
     const names = new Set([manifest.core, ...Object.values(manifest.routes).map((r) => r && r.extra).filter(Boolean)])
     for (const name of names) {
       if (typeof name !== 'string' || !JS_BUNDLE_RE.test(name)) throw new Error(`bad bundle name ${name}`)
+      const raw = readFileSync(join(JS_BUNDLE_DIR, name))
       const br = readFileSync(join(JS_BUNDLE_DIR, name + '.br'))
       const gz = readFileSync(join(JS_BUNDLE_DIR, name + '.gz'))
-      let raw
-      try {
-        raw = readFileSync(join(JS_BUNDLE_DIR, name))
-      } catch (err) {
-        // 2026-12-18: 超过 2MB 的原始包(e.g. core)不放仓库(scripts/check-file-size.mjs 单文件上限),
-        // 只入库同内容 .br/.gz;缺原始件时用 .br 解压还原,响应字节与直接读盘一致。
-        if (err.code !== 'ENOENT') throw err
-        raw = zlib.brotliDecompressSync(br)
-      }
       jsBundleCache.set(name, { raw, br, gz })
     }
     return manifest
@@ -1168,6 +1160,102 @@ function loadPublicI18nMask(locale) {
   return mask
 }
 
+const PUBLIC_KEY_MASKS_FILE = 'key-masks.json'
+let publicKeyMasks = null
+let publicKeyMasksLoaded = false
+const publicSelfMediaCache = new Map()
+
+// 第九轮补丁：/self-media/automation 的 selfMedia 命名空间来自 web 词库，但上游
+// RSC initialMessages 不带它（routeExtras 里写了也挑不出来），此前只能靠浏览器
+// 首屏后额外请求 /i18n-messages?ns=selfMedia 自愈，期间 6 处文案显示缺词占位。
+// 这里按语言预置该命名空间（仅 ~4.7KB/语言），命中该路由时直接并进首屏词库。
+function loadPublicSelfMedia(locale) {
+  if (publicSelfMediaCache.has(locale)) return publicSelfMediaCache.get(locale)
+  let ns = null
+  try {
+    const parsed = JSON.parse(readFileSync(resolve(PUBLIC_I18N_TRIM_ROOT, 'self-media', `${locale}.json`), 'utf8'))
+    if (parsed && parsed.selfMedia && typeof parsed.selfMedia === 'object') ns = parsed.selfMedia
+  } catch {}
+  publicSelfMediaCache.set(locale, ns)
+  return ns
+}
+
+function injectPublicSelfMedia(picked, routePath, locale) {
+  if (routePath !== '/self-media/automation' || !picked || picked.selfMedia) return picked
+  const ns = loadPublicSelfMedia(locale)
+  if (ns) picked.selfMedia = ns
+  return picked
+}
+
+// 第九轮：公开页词库由「整命名空间白名单」细化为「按路由只留首屏实际取用的键路径」。
+// 空词库水合并补齐缺失键后，19 个公开路由首屏零缺词；未保留的键若后续交互取到，
+// 仍由客户端 /i18n-messages?ns= 定向补丁自愈，不破坏功能。
+function compileKeyMaskTree(paths) {
+  const root = {}
+  for (const p of paths) {
+    const parts = String(p).split('.')
+    let node = root
+    let skip = false
+    for (const part of parts) {
+      if (node.$) { skip = true; break }
+      if (!node[part] || typeof node[part] !== 'object') node[part] = {}
+      node = node[part]
+    }
+    if (!skip) node.$ = true
+  }
+  return root
+}
+
+function loadPublicKeyMasks() {
+  if (publicKeyMasksLoaded) return publicKeyMasks
+  publicKeyMasksLoaded = true
+  try {
+    const parsed = JSON.parse(readFileSync(resolve(PUBLIC_I18N_TRIM_ROOT, PUBLIC_KEY_MASKS_FILE), 'utf8'))
+    const routes = parsed && parsed.routes && typeof parsed.routes === 'object' ? parsed.routes : null
+    if (routes) {
+      const compiled = {}
+      for (const [route, nsMap] of Object.entries(routes)) {
+        const out = {}
+        for (const [ns, rule] of Object.entries(nsMap || {})) {
+          out[ns] = rule === '*' ? { $: true } : compileKeyMaskTree(Array.isArray(rule) ? rule : [])
+        }
+        compiled[route] = out
+      }
+      publicKeyMasks = compiled
+    }
+  } catch {}
+  return publicKeyMasks
+}
+
+function pickMessageByKeyTree(src, tree) {
+  if (!tree) return undefined
+  if (tree.$) return src
+  if (!src || typeof src !== 'object' || Array.isArray(src)) return undefined
+  const out = {}
+  for (const key of Object.keys(tree)) {
+    if (key === '$' || !Object.prototype.hasOwnProperty.call(src, key)) continue
+    const picked = pickMessageByKeyTree(src[key], tree[key])
+    if (picked !== undefined) out[key] = picked
+  }
+  return out
+}
+
+function pickPublicKeyMaskedMessages(orig, routePath) {
+  const masks = loadPublicKeyMasks()
+  if (!masks) return null
+  const routeMask = masks[routePath]
+  if (!routeMask) return null
+  const picked = {}
+  for (const [ns, tree] of Object.entries(routeMask)) {
+    if (!Object.prototype.hasOwnProperty.call(orig, ns)) continue
+    const value = pickMessageByKeyTree(orig[ns], tree)
+    if (value === undefined || value === null) continue
+    if (typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === 0) continue
+    picked[ns] = value
+  }
+  return Object.keys(picked).length > 0 ? picked : null
+}
+
 function pickMaskedMessage(value, mask) {
   if (mask === true || mask === null || typeof mask !== 'object') return value
   if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined
@@ -1183,6 +1271,10 @@ function pickMaskedMessage(value, mask) {
 function publicPagePickedMessages(orig, routePath, locale) {
   const config = loadPublicI18nKeys()
   if (!config) return null
+  // 第九轮：按路由键路径掩码裁剪（首屏水合实际取用的键 + 其完整父对象），
+  // HTML Brotli 再降 56%~78%；缺键仍由客户端 /i18n-messages?ns= 定向补丁自愈。
+  const keyMasked = pickPublicKeyMaskedMessages(orig, routePath)
+  if (keyMasked) return keyMasked
   // 2026-12-17 第四轮：线上 CORE 切片把 shared 全量 187 个命名空间都塞进公开页 RSC
   // （/pricing 原始 initialMessages 212 个命名空间、Brotli 112.8KB，占整页 HTML 85%）。
   // 按「全局壳实测命名空间 + 本页 route-ns-map + WEB_SHELL_KEYS」整命名空间白名单裁剪；
@@ -1224,7 +1316,7 @@ function publicPagePickedMessages(orig, routePath, locale) {
 }
 
 function shrinkPublicPageMessagesHtml(raw, routePath, locale) {
-  return rewriteInitialMessagesHtml(raw, (orig) => publicPagePickedMessages(orig, routePath, locale))
+  return rewriteInitialMessagesHtml(raw, (orig) => injectPublicSelfMedia(publicPagePickedMessages(orig, routePath, locale), routePath, locale))
 }
 
 function requestLoginEntry(url, headers) {

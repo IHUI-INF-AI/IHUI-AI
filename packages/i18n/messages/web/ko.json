@@ -8472,9 +8472,7 @@
         "stageHunk": "스테이징",
         "unstageHunk": "스테이징 해제",
         "staged": "스테이징됨",
-        "unstaged": "미스테이징",
-        "accept": "수락",
-        "reject": "거절"
+        "unstaged": "미스테이징"
       },
       "dragHandle": "드래그하여 위치 조정",
       "elapsedTitle": "경과 {time}",
@@ -12910,6 +12908,7 @@
       "triggerAria": "샘플링 파라미터 열기",
       "personalityCustom": "사용자 지정"
     },
+    "editComingSoon": "메시지 편집 기능이 곧 제공될 예정입니다",
     "personalityPresets": {
       "default": {
         "label": "기본 어시스턴트",
@@ -13695,6 +13694,7 @@
     "cancelTime": "취소시간",
     "close": "닫기",
     "closeAll": "모두 닫기",
+    "comingSoon": "곧 공개 예정",
     "confirm": "확인",
     "confirmTitle": "확인",
     "copyPath": "경로 복사",
