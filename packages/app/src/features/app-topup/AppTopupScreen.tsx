@@ -5,12 +5,10 @@
 import { useMemo } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { Check } from 'lucide-react-native'
 import type { AppTopupScreenProps } from '../../types'
 
 import {
   STROKE_WIDTH,
-  ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
@@ -32,6 +30,7 @@ import {
   Avatar,
   modalScrim,
   Button,
+  Radio,
   Tappable,
   Refreshable,
 } from '@ihui/ui-native'
@@ -180,9 +179,7 @@ export function AppTopupScreen({
                 <Text style={[styles.payLabel, payMethod === method.id && styles.payLabelActive]}>
                   {method.label}
                 </Text>
-                {payMethod === method.id ? (
-                  <Check size={ICON_SIZES.lg} color={tk.brand.DEFAULT} />
-                ) : null}
+                <Radio checked={payMethod === method.id} />
               </Tappable>
             ))}
           </View>

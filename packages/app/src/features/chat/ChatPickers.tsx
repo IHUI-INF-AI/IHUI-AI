@@ -30,8 +30,8 @@ import { DIALOG_HEIGHT_RATIOS } from '@ihui/ui-native/dialog-geometry'
 import { useDialogMaxHeightStyle } from '@ihui/ui-native/use-dialog-height'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { badgeBox, AppImage, AppModal, Button, Tappable } from '@ihui/ui-native'
-import { X as CloseIcon, Check } from 'lucide-react-native'
+import { badgeBox, AppImage, AppModal, Button, Radio, Tappable } from '@ihui/ui-native'
+import { X as CloseIcon } from 'lucide-react-native'
 export type ChatPickerMode = 'none' | 'model' | 'agent' | 'material'
 
 export interface ChatPickerModel {
@@ -234,7 +234,7 @@ export function ChatPickers({
                         </Text>
                       ) : null}
                     </View>
-                    <Check size={ICON_SIZES.sm} color={tokens.brand.DEFAULT} />
+                    <Radio checked={active} />
                   </Tappable>
                 )
               })}

@@ -18,8 +18,8 @@
  */
 import { useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { Button, DIALOG_HEIGHT_RATIOS, Sheet, Switch, Tappable } from '@ihui/ui-native'
-import { Check, ChevronDown, ClipboardPaste, FileText, X } from 'lucide-react-native'
+import { Button, DIALOG_HEIGHT_RATIOS, Radio, Sheet, Switch, Tappable } from '@ihui/ui-native'
+import { ChevronDown, ClipboardPaste, FileText, X } from 'lucide-react-native'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -173,7 +173,7 @@ function PickerSheet({
           >
             {o.label}
           </Text>
-          {o.value === selected ? <Check size={ICON_SIZES.md} color={tone.brand.cta} /> : null}
+          <Radio checked={o.value === selected} />
         </Tappable>
       ))}
     </Sheet>
