@@ -9,6 +9,7 @@ import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { AlertTriangle, Sparkles } from 'lucide-react-native'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
+import { ScreenSkeleton } from '../../components/ScreenStates'
 
 import {
   ICON_SIZES,
@@ -173,10 +174,7 @@ export function ImportAnalysisSheet({
       <Text style={styles.desc}>{t('conversationImport.analysisDesc')}</Text>
 
       {catalog.phase === 'loading' && (
-        <View style={styles.stateRow}>
-          <Loading size={ICON_SIZES.xl} color={tk.brand.cta} />
-          <Text style={styles.hint}>{t('conversationImport.analysisLoading')}</Text>
-        </View>
+        <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
       )}
 
       {catalog.phase === 'error' && (

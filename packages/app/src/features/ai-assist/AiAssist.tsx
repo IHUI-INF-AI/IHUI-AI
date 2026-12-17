@@ -24,6 +24,7 @@ import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/t
 import { AiPlanCard, type AiPlanCardLabels } from './AiPlanCard'
 
 import { Button, buttonForeground, Loading } from '@ihui/ui-native'
+import { ScreenSkeleton } from '../../components/ScreenStates'
 export type AiAssistButtonState = 'idle' | 'pending' | 'sent' | 'drafted'
 
 export interface AiAssistButtonProps {
@@ -152,8 +153,7 @@ export function AiDiagnosisCard({
   if (state === 'loading') {
     return (
       <View style={[styles.card, styles.loadingRow]} testID={testID}>
-        <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
-        <Text style={styles.mutedText}>{labels.loading}</Text>
+        <ScreenSkeleton variant="list" count={1} colorScheme={colorScheme} />
       </View>
     )
   }

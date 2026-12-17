@@ -17,6 +17,7 @@ import {
 } from './support-styles'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
+import { EmptyState } from '../../components/ScreenStates'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
@@ -577,14 +578,15 @@ export function SupportScreen({
           </View>
         ) : tickets.length === 0 ? (
           <View style={styles.emptyBox}>
-            {/* 图标对齐 web 原版 h-8 w-8 text-muted-foreground/40(32px·40% 淡灰·线宽 2) */}
-            <Ticket
-              size={ICON_SIZES['4xl']}
-              color={tk.text.secondary}
-              strokeWidth={2}
-              opacity={0.4}
+            {/* 2026-12-17 美化细化:手绘 Ticket 淡灰图标+灰字收编共享 EmptyState 紧凑档(暖纸底金线图标砖) */}
+            <EmptyState
+              bare
+              icon={Ticket}
+              title={t('supportPage.empty')}
+              colorScheme={colorScheme}
+              barePadding="none"
+              askAiLabel={false}
             />
-            <Text style={styles.emptyText}>{t('supportPage.empty')}</Text>
             {emptyAssistLabel && onEmptyAssist ? (
               <Button
                 style={[styles.secondaryBtn, styles.emptyBtn, styles.assistBtn]}

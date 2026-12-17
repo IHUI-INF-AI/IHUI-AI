@@ -18,6 +18,7 @@ import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/t
 
 import { cardSurfaceRaised, ProgressBar, Tappable } from '@ihui/ui-native'
 import { MoreLink } from '../../components/MoreLink'
+import { ScreenSkeleton } from '../../components/ScreenStates'
 /** 学习进度行(与 GET /api/study/progress/all 的字段一一对应) */
 export interface HomeDashboardProgressItem {
   courseId: string
@@ -196,9 +197,7 @@ export function HomeDashboardScreen({
         </View>
         <View style={styles.cardBody}>
           {progress.loading ? (
-            <View style={styles.placeholder}>
-              <Text style={styles.placeholderText}>{t('common.loading')}</Text>
-            </View>
+            <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
           ) : progress.items.length === 0 ? (
             <Tappable
               onPress={progress.onPressMore}
