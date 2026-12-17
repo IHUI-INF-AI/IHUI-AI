@@ -62,11 +62,12 @@ test('共享层出口:被删组件不再从 packages/app 导出,超集屏照常�
 })
 
 test('收藏族:取数与渲染各只有一份,Favorites 路由不再自立第二套', () => {
-  const model = read(`${RN}/FavoriteScreen.tsx`)
+  const model = read(`${RN}/useFavoriteScreenModel.ts`)
   // 唯一实现:端点 + 删除 + tab 状态都住在这一份模型里
-  assert.match(model, /getFavorites/, 'FavoriteScreen.tsx 不再打收藏端点 ⇒ 唯一实现跑到了别处')
+  assert.match(model, /getFavorites/, 'useFavoriteScreenModel.ts 不再打收藏端点 ⇒ 唯一实现跑到了别处')
   assert.match(model, /deleteFavorite/)
   assert.match(model, /export function useFavoriteScreenModel/)
+  assert.equal(existsSync(rel(`${RN}/FavoriteScreen.tsx`)), false, '模型 hook 不得再以屏名命名,避免与共享屏同名误判')
 
   const alias = read(`${RN}/FavoritesScreen.tsx`)
   assert.match(

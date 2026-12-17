@@ -157,7 +157,6 @@
     "apps/web/e2e/skills-market.spec.ts::playwright-import",
     "apps/web/e2e/skin-surface.spec.ts::playwright-import",
     "apps/web/e2e/smoke.spec.ts::playwright-import",
-    "apps/web/e2e/start-cards-autosend.spec.ts::playwright-import",
     "apps/web/e2e/streaming-lifecycle.spec.ts::playwright-import",
     "apps/web/e2e/streaming-smoothness.spec.ts::playwright-import",
     "apps/web/e2e/streaming-tail-frame.spec.ts::playwright-import",

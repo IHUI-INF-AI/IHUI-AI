@@ -16,7 +16,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { AiAskScope, FavoriteScreen as SharedFavoriteScreen } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { useFavoriteScreenModel } from './FavoriteScreen'
+import { useFavoriteScreenModel } from './useFavoriteScreenModel'
 
 export function FavoritesScreen() {
   const model = useFavoriteScreenModel()
