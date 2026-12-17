@@ -19,6 +19,7 @@ const {
   checkSubmitProfile,
   findChannel,
   probeRuntimeVersion,
+  otaPublicEnvStatus,
   buildLegs,
   buildStoreLegs,
   exitCode,
@@ -38,6 +39,7 @@ test('M1 判据单源:测试面直接吃源脚本导出的函数,未复抄', () 
     checkSubmitProfile,
     findChannel,
     probeRuntimeVersion,
+    otaPublicEnvStatus,
     buildLegs,
     exitCode,
   })) {
@@ -150,13 +152,45 @@ test('M6b runtimeVersion 探针必须成对注入两枚显示版本环境变量�
   )
   assert.equal(parity.status, STATUS.FOUND, `成对注入判据未过:${parity.detail}`)
   assert.equal(process.env.IHUI_MOBILE_VERSION, beforeNative, '探针不得污染外部环境变量')
-  assert.equal(process.env.EXPO_PUBLIC_IHUI_MOBILE_VERSION, beforePublic, '探针不得污染外部环境变量')
+  assert.equal(
+    process.env.EXPO_PUBLIC_IHUI_MOBILE_VERSION,
+    beforePublic,
+    '探针不得污染外部环境变量',
+  )
+})
+
+test('M6c OTA 公共环境变量判据:eas.json 的生产 API 地址必须注入,禁回环', () => {
+  const easJson = JSON.parse(
+    readFileSync(join(HERE, '..', '..', 'apps', 'mobile-rn', 'eas.json'), 'utf8'),
+  )
+  for (const name of ['preview', 'production']) {
+    const s = otaPublicEnvStatus(easJson, name)
+    assert.equal(s.status, STATUS.FOUND, `${name}: ${s.detail}`)
+    assert.equal(s.env.EXPO_PUBLIC_API_BASE_URL, 'https://api.aizhs.top')
+    assert.equal(s.env.EXPO_PUBLIC_WS_BASE_URL, 'https://api.aizhs.top')
+    assert.ok(s.env.EXPO_PUBLIC_WEB_URL, '缺 EXPO_PUBLIC_WEB_URL')
+  }
+  assert.equal(
+    otaPublicEnvStatus({ build: { production: { env: {} } } }, 'production').status,
+    STATUS.MISSING,
+  )
+  assert.equal(
+    otaPublicEnvStatus(
+      { build: { production: { env: { EXPO_PUBLIC_API_BASE_URL: 'http://localhost:8802' } } } },
+      'production',
+    ).status,
+    STATUS.MISSING,
+  )
 })
 
 test('M7 腿注册表形状:id 唯一、每条 checks 三键齐、blocked 腿必须自带出路命令', () => {
   const ev = {
     whoami: { status: STATUS.FOUND, detail: 'x' },
     runtime: { status: STATUS.FOUND, detail: 'x' },
+    otaEnv: {
+      preview: { status: STATUS.FOUND, detail: 'x', env: {} },
+      production: { status: STATUS.FOUND, detail: 'x', env: {} },
+    },
     channels: {
       status: STATUS.FOUND,
       detail: '',

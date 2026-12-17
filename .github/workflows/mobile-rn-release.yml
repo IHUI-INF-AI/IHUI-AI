@@ -64,6 +64,9 @@ jobs:
       - name: Install workspace
         run: pnpm install --frozen-lockfile --filter @ihui/mobile-rn... --filter .
 
+      - name: 构建共享包产物(Expo export 需要 design-tokens/dist 等)
+        run: pnpm --filter @ihui/design-tokens --filter @ihui/api-client --filter @ihui/i18n --filter @ihui/types run build
+
       - name: 身份前置(EXPO_TOKEN 必须已配,否则当场点名而不是跑到一半才失败)
         shell: bash
         run: |
