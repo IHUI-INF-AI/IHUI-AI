@@ -76,13 +76,7 @@ export default defineConfig({
         ),
       },
       {
-        find: /^@ihui\/shared\/data\/ecosystem$/,
-        replacement: path.resolve(
-          __dirname,
-          '../../packages/shared/src/data/ecosystem/index.ts',
-        ),
-      },
-      { find: /^react-native$/, replacement: 'react-native-web' },
+        find: /^react-native$/, replacement: 'react-native-web' },
       { find: /^lucide-react-native$/, replacement: 'lucide-react' },
       // lucide-react 1.x 只发 ESM(main 指向 dist/cjs 已不存在,module 才是 dist/esm),
       // 而 vitest 的 SSR 解析走 main ⇒ 报 "Failed to resolve entry for package lucide-react"。

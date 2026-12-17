@@ -384,7 +384,7 @@ export function PluginMarketplace() {
           <Link
             key={href}
             href={href}
-            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-stroke-weak bg-background/60 px-2.5 text-label font-medium text-muted-foreground transition-colors hover:border-stroke-strong hover:bg-accent hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]"
+            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-stroke-subtle bg-background/60 px-2.5 text-label font-medium text-muted-foreground transition-colors hover:border-stroke-strong hover:bg-accent hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]"
           >
             <Icon className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{t(labelKey)}</span>
@@ -615,7 +615,7 @@ export function PluginMarketplace() {
                 variant="bare"
                 type="button"
                 onClick={() => setMarketLimit((n) => n + MARKET_PAGE_SIZE)}
-                className="h-auto rounded-md border border-stroke-weak bg-background px-4 py-1.5 text-label font-medium text-foreground transition-colors hover:bg-accent [&>span]:translate-y-[var(--text-vcenter-offset)]"
+                className="h-auto rounded-md border border-stroke-subtle bg-background px-4 py-1.5 text-label font-medium text-foreground transition-colors hover:bg-accent [&>span]:translate-y-[var(--text-vcenter-offset)]"
               >
                 <span>{t('loadMoreCount', { count: remainingMarketCount })}</span>
               </Button>
@@ -959,8 +959,8 @@ function MarketPluginCard({
             className={cn(
               'h-8 flex-1 inline-flex items-center justify-center gap-1 rounded-md border px-2.5 text-label font-medium transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
               isAddedToChat
-                ? 'border-cta/30 bg-cta/10 text-primary'
-                : 'border-stroke-weak bg-background text-foreground hover:bg-accent',
+                ? 'border-stroke-selected-soft bg-cta/10 text-primary'
+                : 'border-stroke-subtle bg-background text-foreground hover:bg-accent',
             )}
           >
             {isAddedToChat ? (
