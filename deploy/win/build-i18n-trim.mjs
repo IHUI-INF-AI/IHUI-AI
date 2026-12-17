@@ -13,7 +13,7 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..', '..')
 const extraDir = process.argv[2] || ''
 const LOCALES = ['zh-CN', 'en', 'ja', 'ko', 'zh-TW']
-const ROUTES = ['/plugins', '/self-media/automation', '/artifacts', '/company', '/agents', '/community', '/news', '/ecosystem', '/all', '/pricing', '/vip/enterprise', '/about', '/vip', '/vip/details', '/vip/license', '/vip/referral', '/vip/refund', '/agreement', '/models-pricing']
+const ROUTES = ['/plugins', '/self-media/automation', '/artifacts', '/company', '/agents', '/community', '/news', '/ecosystem', '/all', '/pricing', '/vip/enterprise', '/about', '/vip', '/vip/details', '/vip/license', '/vip/referral', '/vip/refund', '/agreement/user-agreement', '/agreement/privacy-policy', '/models-pricing']
 const OUT = join(HERE, 'public-edge', 'i18n-trim')
 mkdirSync(OUT, { recursive: true })
 

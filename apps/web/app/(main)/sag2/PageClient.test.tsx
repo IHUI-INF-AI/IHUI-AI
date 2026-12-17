@@ -85,6 +85,9 @@ vi.mock('@ihui/ui-react', () => ({
   Input: (props: Record<string, unknown>) => (
     <input {...(props as React.InputHTMLAttributes<HTMLInputElement>)} />
   ),
+  Textarea: (props: Record<string, unknown>) => (
+    <textarea {...(props as React.TextareaHTMLAttributes<HTMLTextAreaElement>)} />
+  ),
   SelectableChip: ({
     selected,
     variant: _variant,
@@ -349,13 +352,15 @@ describe('SAG2 PageClient · 首次加载与真实信封解包', () => {
     const { calls, fn } = installFetch([{ status: 200, body }])
     render(<PageClient />)
 
-    const alert = await screen.findByRole('alert')
+    // 2026-12-17 起幂等 GET 瞬态失败退避 400ms→1200ms 重试 2 次，共 3 次真实 fetch；默认 1s 查询窗口不够
+    const alert = await screen.findByRole('alert', {}, { timeout: 4000 })
     expect(alert.textContent).toContain('请求失败')
     expect(alert.textContent).toContain('响应契约校验失败')
-    // 契约异常无 status → 生产 fetchApi 走「网络异常」重试 1 次，共 2 次真实 fetch
-    expect(fn).toHaveBeenCalledTimes(2)
+    // 契约异常无 status → 生产 fetchApi 走「网络异常」幂等重试 2 次，共 3 次真实 fetch
+    expect(fn).toHaveBeenCalledTimes(3)
     expectCall(calls, 0, '/api/v1/ai/sag2/status', 'GET')
     expectCall(calls, 1, '/api/v1/ai/sag2/status', 'GET')
+    expectCall(calls, 2, '/api/v1/ai/sag2/status', 'GET')
   })
 })
 
@@ -388,16 +393,18 @@ describe('SAG2 PageClient · 四类失败态（真实解包链路）', () => {
     const { calls, fn } = installFetch([{ reject: new TypeError('Failed to fetch') }])
     render(<PageClient />)
 
-    const alert = await screen.findByRole('alert')
+    // 2026-12-17 起幂等 GET 网络异常退避 400ms→1200ms 重试 2 次，总耗时超过默认 1s 查询窗口
+    const alert = await screen.findByRole('alert', {}, { timeout: 4000 })
     expect(alert.textContent).toContain('请求失败')
     // 2026-11-19 现读:@ihui/api-client 的 transportFailureText 已把 TypeError/fetch 失败
     // 归一成「网络连接异常,请检查网络后重试」(原文仍进 cause 与日志,不上屏)——
     // 旧断言要求 UI 里出现 `Failed to fetch` 是在给"把英文异常贴给用户"背书,判据随实现改判。
     expect(alert.textContent).toContain('网络连接异常')
     expect(alert.textContent).not.toContain('Failed to fetch')
-    expect(fn).toHaveBeenCalledTimes(2)
+    expect(fn).toHaveBeenCalledTimes(3)
     expectCall(calls, 0, '/api/v1/ai/sag2/status', 'GET')
     expectCall(calls, 1, '/api/v1/ai/sag2/status', 'GET')
+    expectCall(calls, 2, '/api/v1/ai/sag2/status', 'GET')
   })
 
   it('畸形 JSON：2xx 但响应体非合法 JSON，UI 显示「响应体不是合法 JSON」', async () => {

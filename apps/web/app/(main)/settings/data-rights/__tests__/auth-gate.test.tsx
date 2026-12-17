@@ -54,6 +54,7 @@ vi.mock('next-intl', () => ({
 vi.mock('@/components/common', () => ({
   AuthGatePrompt: ({ message }: { message: string }) => <div>{message}</div>,
   BackButton: () => <div />,
+  PageShell: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
 }))
 
 vi.mock('@/components/feedback', () => ({

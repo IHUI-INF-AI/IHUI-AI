@@ -220,6 +220,8 @@ vi.mock('@ihui/ui-react', () => {
       <button {...rest}>{children}</button>
     ),
     Input: (props: React.InputHTMLAttributes<HTMLInputElement>) => <input {...props} />,
+    NativeSelect: (props: React.SelectHTMLAttributes<HTMLSelectElement>) => <select {...props} />,
+    Textarea: (props: React.TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea {...props} />,
     PasswordInput: (props: React.InputHTMLAttributes<HTMLInputElement>) => <input {...props} />,
     Label: ({ children, ...rest }: React.PropsWithChildren<Record<string, unknown>>) => (
       <label {...rest}>{children}</label>

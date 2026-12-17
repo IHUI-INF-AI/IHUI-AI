@@ -29,8 +29,8 @@ describe('resolvePathLabelSpec i18n 路由前缀剥离', () => {
     expect(resolvePathLabelSpec('/docs')).toEqual({ ns: 'nav', key: 'docs' })
   })
 
-  it('/pricing 精确命中 nav.pricing(回归)', () => {
-    expect(resolvePathLabelSpec('/pricing')).toEqual({ ns: 'nav', key: 'pricing' })
+  it('/pricing 精确命中侧边栏同源 nav.membershipPricing(回归)', () => {
+    expect(resolvePathLabelSpec('/pricing')).toEqual({ ns: 'nav', key: 'membershipPricing' })
   })
 
   it('【本任务根因】/en/docs 剥离前缀后命中 nav.docs,不再走 deriveTitle 英文兜底', () => {
@@ -51,8 +51,8 @@ describe('resolvePathLabelSpec i18n 路由前缀剥离', () => {
     expect(resolvePathLabelSpec('/en/models')).toEqual({ ns: 'nav', key: 'models' })
   })
 
-  it('/en/pricing 剥离后命中 nav.pricing(EXTRA_PATH_LABELS 注册)', () => {
-    expect(resolvePathLabelSpec('/en/pricing')).toEqual({ ns: 'nav', key: 'pricing' })
+  it('/en/pricing 剥离后命中 nav.membershipPricing(与侧边栏同源)', () => {
+    expect(resolvePathLabelSpec('/en/pricing')).toEqual({ ns: 'nav', key: 'membershipPricing' })
   })
 
   it('/ko/use-cases/ai-translation 多级 i18n 路径正确剥离', () => {
@@ -128,7 +128,7 @@ describe('resolvePathLabelSpec i18n 路由前缀剥离', () => {
     })
   })
 
-  it('/download/desktop 精确命中 download.title(新建命名空间)', () => {
+  it('/download/desktop 命中 download.title(下载平台动态页)', () => {
     expect(resolvePathLabelSpec('/download/desktop')).toEqual({ ns: 'download', key: 'title' })
   })
 })

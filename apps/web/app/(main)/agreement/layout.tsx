@@ -10,7 +10,8 @@ import type { Metadata } from 'next'
 // 2026-12-07 修正：本目录下还有子页，canonical 指到父级会把子页判成父页副本，故只留 title；
 // 子页各自决定自己的 canonical。
 export async function generateMetadata(): Promise<Metadata> {
-  return localizedMeta(PUBLIC_PAGE_META.agreement)
+  const { canonical: _canonical, ...titleOnly } = PUBLIC_PAGE_META.agreement
+  return localizedMeta(titleOnly)
 }
 
 export default function AgreementLayout({ children }: { children: React.ReactNode }) {

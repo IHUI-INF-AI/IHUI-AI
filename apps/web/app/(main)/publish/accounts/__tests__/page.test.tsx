@@ -135,7 +135,10 @@ vi.mock('@/components/feedback', () => ({
   ),
 }))
 
-vi.mock('@/components/common', () => ({ BackButton: () => null }))
+vi.mock('@/components/common', () => ({
+  BackButton: () => null,
+  PageShell: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
+}))
 vi.mock('@/lib/api', () => ({
   fetchApi: vi.fn(() => Promise.resolve({ success: true, data: null })),
 }))
