@@ -10,7 +10,7 @@
 //   ② 单图消息:画廊不启用 ⇒ 渲染与改前逐字一致(裸 img,无翻页控件);
 //   ③ 成员守卫:当前图不在画廊内(如轮询取件图)⇒ 即使宿主传了画廊也退回单图模式,
 //      绝不把别人的图显示成本次的产物。
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import React from 'react'
 
@@ -92,7 +92,7 @@ afterEach(() => {
 })
 
 describe('D64② MessageItem 图片画廊接线', () => {
-  it('多图消息:展开的图卡升级为 FilePreview,翻页/计数在位,宿主注入的下标被尊重', () => {
+  it('多图消息:展开的图卡升级为 FilePreview,翻页/计数在位,宿主注入的下标被尊重', async () => {
     renderMessage(
       assistantMessage([
         imageCall('tc-1', 'https://cdn.test/a.png'),
@@ -101,6 +101,8 @@ describe('D64② MessageItem 图片画廊接线', () => {
     )
     // 直接展开第二张:计数应为「第 2 · 2 张」而不是第一张(宿主 galleryIndex=1 生效)
     expand('tc-2')
+    // 统一文件预览已改动态分包(2026-12-17 首屏瘦身):等待预览组件按需加载到位
+    await waitFor(() => expect(document.querySelector('[data-image-preview-total]')).toBeTruthy())
     const root = document.querySelector('[data-image-preview-total]')
     expect(root?.getAttribute('data-image-preview-total')).toBe('2')
     expect(root?.getAttribute('data-image-preview-index')).toBe('1')
@@ -124,7 +126,7 @@ describe('D64② MessageItem 图片画廊接线', () => {
     expect(document.querySelector('img[alt="prompt-tc-solo"]')).toBeTruthy()
   })
 
-  it('成员守卫:三图消息里 result 兜底推导的图不在画廊内 ⇒ 退回单图模式,不显示别张图', () => {
+  it('成员守卫:三图消息里 result 兜底推导的图不在画廊内 ⇒ 退回单图模式,不显示别张图', async () => {
     renderMessage(
       assistantMessage([
         imageCall('tc-1', 'https://cdn.test/a.png'),
@@ -156,11 +158,13 @@ describe('D64② MessageItem 图片画廊接线', () => {
       ]),
     )
     expand('tc-1')
-    expect(
-      document
-        .querySelector('[data-image-preview-total]')
-        ?.getAttribute('data-image-preview-total'),
-    ).toBe('2')
+    await waitFor(() =>
+      expect(
+        document
+          .querySelector('[data-image-preview-total]')
+          ?.getAttribute('data-image-preview-total'),
+      ).toBe('2'),
+    )
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import {
   Loader2,
@@ -65,10 +66,24 @@ import { streamKindForTool } from './progress-sections/tool-category'
 // AISidePanel → chat-pane-body → MessageList → MessageItem → 本文件)。
 // 渲染统一交 UniversalFilePreview,不再直引低层 FilePreview;类型导入只取自 barrel,编译期擦除。
 import { type ImagePreviewItem } from '@/components/media'
-import { UniversalFilePreview } from '@/components/media/universal-file-preview'
 import type { InlineDiffInfo } from './types'
 import type { DiffApplyStatus } from '@/stores/chat'
 import { Button, TapTarget } from '@ihui/ui-react'
+
+// 2026-12-17 对标 Chrome(首屏瘦身):工具结果里的统一文件预览改为按需分包。
+// 本文件位于 GlobalShell → AISidePanel → MessageItem 的静态链上,若在此静态 import
+// UniversalFilePreview,整条 FilePreview/PDF/Office 预览栈会随每个页面首屏求值。
+const UniversalFilePreview = dynamic(
+  () => import('@/components/media/universal-file-preview').then((m) => m.UniversalFilePreview),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-48 items-center justify-center rounded-md border border-border bg-muted/30">
+        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+      </div>
+    ),
+  },
+)
 
 interface ToolCallCardProps {
   toolName: string

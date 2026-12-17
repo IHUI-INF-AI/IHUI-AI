@@ -112,7 +112,10 @@ describe('办公能力单一真相源', () => {
       path.join(WEB_ROOT, 'src/components/ai/markdown-stream.tsx'),
       'utf8',
     )
-    expect(wired).toContain("from '@/components/media/universal-file-preview'")
+    // 2026-12-17 首屏瘦身:允许静态或动态直连统一派发器(仍是同一唯一实现,不得绕回别名层)
+    expect(wired).toMatch(
+      /(?:from\s+['"]@\/components\/media\/universal-file-preview['"]|import\(['"]@\/components\/media\/universal-file-preview['"]\))/,
+    )
     expect(wired).toContain('<UniversalFilePreview')
     expect(wired).not.toContain('RichFilePreview')
   })
