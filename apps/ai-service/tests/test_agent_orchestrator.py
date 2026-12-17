@@ -209,6 +209,32 @@ class TestInvoke:
         assert calls == ["broken-model", "auto"]
 
     @pytest.mark.asyncio
+    async def test_primary_model_empty_reply_falls_back_to_auto(self, monkeypatch):
+        """主模型返回空回包(无正文无工具)也必须切 auto，不把子代理判成空产出失败。"""
+        calls: list[str] = []
+
+        async def fake_complete(*_args, **kwargs):
+            model = kwargs.get("model")
+            calls.append(str(model))
+            if model == "auto":
+                return {"content": "空回包兜底后的结果", "model": "auto"}
+            return {"content": "   ", "tool_calls": [], "model": "broken-model"}
+
+        import app.services.agent_orchestrator as orchestrator_module
+
+        monkeypatch.setattr(orchestrator_module.llm_gateway, "complete", fake_complete)
+        result = await AgentOrchestrator().invoke(
+            agent_name="researcher",
+            user_input="主通道空回包也要把事办完",
+            session_id="test-orch-auto-fallback-empty",
+            model_override="broken-model",
+        )
+
+        assert result.status == "completed"
+        assert result.output == "空回包兜底后的结果"
+        assert calls == ["broken-model", "auto"]
+
+    @pytest.mark.asyncio
     async def test_failed_without_tool_calls_retries_whole_agent_once(self, monkeypatch):
         """零工具调用就失败 ⇒ 没有副作用，自动整轮重试一次把偶发失败救回。"""
         attempts: list[str] = []

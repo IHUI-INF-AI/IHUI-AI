@@ -3157,7 +3157,7 @@ class AgentOrchestrator:
         async def _complete_with_fallback(
             call_messages: list[dict[str, Any]], **call_kwargs: Any
         ) -> dict[str, Any]:
-            """主模型失败(错误回执或抛异常)时自动切换跨厂商 auto 路由，不让单条通道抖动变成子代理失败。"""
+            """主模型失败、空回包(无正文无工具)或抛异常时自动切换跨厂商 auto 路由，不让单条通道抖动变成子代理失败。"""
             nonlocal active_model
             primary_error: BaseException | None = None
             result: dict[str, Any] = {}
@@ -3169,11 +3169,21 @@ class AgentOrchestrator:
                 if not fallback_model or active_model == fallback_model:
                     raise
                 primary_error = exc
-            if (primary_error is not None or result.get("error")) and fallback_model and active_model != fallback_model:
+            primary_empty = (
+                primary_error is None
+                and not result.get("error")
+                and not str(result.get("content") or "").strip()
+                and not (result.get("tool_calls") or [])
+            )
+            if (primary_error is not None or result.get("error") or primary_empty) and fallback_model and active_model != fallback_model:
                 err_text = (
                     f"{type(primary_error).__name__}: {primary_error}"
                     if primary_error is not None
-                    else (result.get("errorMessage") or result.get("error") or "unknown")
+                    else (
+                        (result.get("errorMessage") or result.get("error") or "unknown")
+                        if not primary_empty
+                        else "empty reply"
+                    )
                 )
                 logger.warning(
                     "子智能体主模型失败(model=%s, agent=%s): %s，切换 auto 路由重试",
