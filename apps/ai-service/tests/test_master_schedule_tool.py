@@ -130,6 +130,7 @@ class FakeScheduler:
                 "trigger_type": trigger_type,
                 "trigger_config": trigger_config,
                 "callback": callback,
+                "enabled": enabled,
             }
         )
         task = self.tasks.get(task_id)
@@ -141,6 +142,9 @@ class FakeScheduler:
             task["trigger_config"] = trigger_config
         if callback is not None:
             task["callback"] = callback
+        if enabled is not None:
+            task["enabled"] = enabled
+            task["next_run_at"] = "" if enabled is False else "2026-12-12T01:00:00+00:00"
         return {"ok": True, "task_id": task_id, "next_run_at": task.get("next_run_at", "")}
 
     async def run_now(self, task_id: str, owner_user_id: str | None = None) -> dict[str, Any]:
@@ -737,6 +741,47 @@ async def test_update_blank_dispatch_to_turns_back_to_remind(fake_scheduler: Fak
     callback = fake_scheduler.update_calls[0]["callback"]
     assert callback["type"] == "master_notify"
     assert callback["text"] == ""
+
+
+@pytest.mark.asyncio
+async def test_update_enabled_false_pauses_and_true_resumes(fake_scheduler: FakeScheduler) -> None:
+    """7×24 常驻暂停/恢复：保留原回调与触发配置，只切换 enabled，不重排时间、不重建。"""
+    original_callback = {
+        "type": "mcp_tool",
+        "tool_name": "master_scheduled_dispatch",
+        "args": {"__user_id": "user-1", "definition": "内容策划助手", "task": "整理选题"},
+    }
+    fake_scheduler.tasks["task-1"] = _seed(
+        trigger_type="interval",
+        trigger_config={"minutes": 5},
+        callback=original_callback,
+    )
+    tool = MasterScheduleTool()
+
+    paused = await tool.handle(
+        {"action": "update", "taskId": "task-1", "enabled": False},
+        user_id="user-1",
+    )
+    assert paused["ok"] is True
+    assert paused["data"]["updated"]["enabled"] is False
+    assert paused["data"]["updated"]["nextRunAt"] is None
+    pause_call = fake_scheduler.update_calls[0]
+    assert pause_call["enabled"] is False
+    assert pause_call["trigger_config"] is None
+    assert pause_call["callback"] == original_callback
+    assert fake_scheduler.tasks["task-1"]["trigger_config"] == {"minutes": 5}
+
+    resumed = await tool.handle(
+        {"action": "update", "taskId": "task-1", "enabled": True},
+        user_id="user-1",
+    )
+    assert resumed["ok"] is True
+    assert resumed["data"]["updated"]["enabled"] is True
+    resume_call = fake_scheduler.update_calls[1]
+    assert resume_call["enabled"] is True
+    assert resume_call["trigger_config"] is None
+    assert resume_call["callback"] == original_callback
+    assert fake_scheduler.tasks["task-1"]["trigger_config"] == {"minutes": 5}
 
 
 @pytest.mark.asyncio

@@ -48,7 +48,11 @@ function stubSchedule(items: unknown[]): Call[] {
     calls.push({ url: String(url), init })
     if (String(url).endsWith('/api/master/schedule') && (init?.method ?? 'GET') === 'GET') {
       return new Response(
-        JSON.stringify({ code: 0, message: 'ok', data: { total: items.length, count: items.length, items } }),
+        JSON.stringify({
+          code: 0,
+          message: 'ok',
+          data: { total: items.length, count: items.length, items },
+        }),
         { status: 200, headers: { 'content-type': 'application/json' } },
       )
     }
@@ -201,6 +205,71 @@ describe('MasterScheduleDialog', () => {
     popOverlay('agent-brief:above')
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('7×24 常驻可暂停和恢复：只切换 enabled，保留原配置并显示已暂停', async () => {
+    const calls: Array<{ url: string; init?: { method?: string; body?: string } }> = []
+    const item = {
+      ...base,
+      taskId: 'always-1',
+      kind: 'dispatch' as const,
+      mode: 'parallel',
+      target: '并行分工 3 人',
+      title: '7×24 常驻运转 · 内容组',
+      text: '全天候自动推进',
+      triggerType: 'interval',
+      triggerConfig: { minutes: 5 },
+      enabled: true,
+    }
+    vi.stubGlobal('fetch', async (url: string, init?: { method?: string; body?: string }) => {
+      calls.push({ url: String(url), init })
+      if (String(url).endsWith('/api/master/schedule') && (init?.method ?? 'GET') === 'GET') {
+        return new Response(JSON.stringify({ code: 0, message: 'ok', data: { items: [item] } }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+      }
+      if (String(url).includes('/api/master/schedule/always-1') && init?.method === 'PATCH') {
+        const patch = JSON.parse(String(init.body)) as { enabled: boolean }
+        return new Response(
+          JSON.stringify({
+            code: 0,
+            message: 'ok',
+            data: {
+              updated: {
+                ...item,
+                enabled: patch.enabled,
+                nextRunAt: patch.enabled ? '2026-12-12T09:00:00+08:00' : null,
+              },
+            },
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        )
+      }
+      return new Response(JSON.stringify({ code: 0, message: 'ok', data: {} }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })
+    })
+    render(<MasterScheduleDialog open onClose={() => {}} />)
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: '暂停定时任务 7×24 常驻运转 · 内容组' }),
+    )
+    await waitFor(() => expect(screen.getByText('已暂停')).toBeTruthy())
+    expect(screen.getByRole('button', { name: '恢复定时任务 7×24 常驻运转 · 内容组' })).toBeTruthy()
+    expect(screen.getByText(/已暂停，恢复后按原节奏接着跑/)).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: '恢复定时任务 7×24 常驻运转 · 内容组' }))
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: '暂停定时任务 7×24 常驻运转 · 内容组' }),
+      ).toBeTruthy(),
+    )
+    const patches = calls
+      .filter((call) => call.init?.method === 'PATCH')
+      .map((call) => JSON.parse(String(call.init?.body)) as { enabled: boolean })
+    expect(patches).toEqual([{ enabled: false }, { enabled: true }])
   })
 
   it('读不到定时任务时可点「重新读取」，不用关掉重开', async () => {

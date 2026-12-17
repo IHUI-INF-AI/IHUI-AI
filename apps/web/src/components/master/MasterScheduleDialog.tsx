@@ -21,9 +21,11 @@ import {
   ChevronRight,
   Clock,
   Loader2,
+  Pause,
   Pencil,
   Play,
   Plus,
+  RotateCcw,
   ShieldCheck,
   Trash2,
   X,
@@ -121,6 +123,7 @@ export function MasterScheduleDialog({
   const [items, setItems] = React.useState<ScheduleItem[] | null>(null)
   const [unavailable, setUnavailable] = React.useState(false)
   const [busyId, setBusyId] = React.useState<string | null>(null)
+  const [toggleBusyId, setToggleBusyId] = React.useState<string | null>(null)
   const [composing, setComposing] = React.useState(false)
   /** 正在改的那条；null = 新建。 */
   const [editing, setEditing] = React.useState<ScheduleItem | null>(null)
@@ -202,6 +205,56 @@ export function MasterScheduleDialog({
       setBusyId(null)
     }
   }, [])
+
+  /** 暂停 / 恢复：只切 enabled，原配置和节奏原样保留，不重排时间也不重建。 */
+  const togglePause = React.useCallback(
+    async (item: ScheduleItem) => {
+      if (toggleBusyId) return
+      const nextEnabled = item.enabled === false
+      setToggleBusyId(item.taskId)
+      try {
+        const body = await fetchApi<{ updated?: ScheduleItem }>(
+          `/api/master/schedule/${encodeURIComponent(item.taskId)}`,
+          {
+            method: 'PATCH',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ enabled: nextEnabled }),
+          },
+        )
+        if (!body.success) {
+          toast.error(nextEnabled ? '恢复没成' : '暂停没成', {
+            description: body.error || '稍后再试',
+          })
+          return
+        }
+        const updated = body.data?.updated
+        setItems((prev) =>
+          prev
+            ? prev.map((row) =>
+                row.taskId === item.taskId
+                  ? {
+                      ...row,
+                      enabled: updated?.enabled ?? nextEnabled,
+                      nextRunAt: updated
+                        ? (updated.nextRunAt ?? null)
+                        : nextEnabled
+                          ? row.nextRunAt
+                          : null,
+                    }
+                  : row,
+              )
+            : prev,
+        )
+        toast.success(nextEnabled ? '已恢复，会按原节奏接着跑' : '已暂停，恢复前不会再自动跑')
+      } catch {
+        toast.error('网络断了，稍后再试')
+      } finally {
+        setToggleBusyId(null)
+      }
+    },
+    [toggleBusyId],
+  )
 
   /**
    * 撤销要点两下（2026-12-11 补）。
@@ -457,6 +510,31 @@ export function MasterScheduleDialog({
                     <span className="min-w-0 flex-1 truncate text-size-label text-master-ink">
                       {item.title || item.text || item.target || '未命名'}
                     </span>
+                    {item.enabled === false ? (
+                      <span className="shrink-0 rounded-md bg-master-gold-soft px-1.5 py-0.5 text-size-badge text-master-gold">
+                        已暂停
+                      </span>
+                    ) : null}
+                    <TapTarget
+                      type="button"
+                      onClick={() => void togglePause(item)}
+                      disabled={toggleBusyId === item.taskId || busyId === item.taskId}
+                      aria-label={`${item.enabled === false ? '恢复' : '暂停'}定时任务 ${item.title || item.text || item.taskId}`}
+                      className={cn(
+                        'flex h-6 w-6 items-center justify-center rounded-md transition disabled:opacity-40',
+                        item.enabled === false
+                          ? 'text-master-green hover:bg-master-soft'
+                          : 'text-master-ink-subtle hover:bg-master-soft hover:text-master-ink',
+                      )}
+                    >
+                      {toggleBusyId === item.taskId ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+                      ) : item.enabled === false ? (
+                        <RotateCcw className="h-3.5 w-3.5" aria-hidden />
+                      ) : (
+                        <Pause className="h-3.5 w-3.5" aria-hidden />
+                      )}
+                    </TapTarget>
                     <TapTarget
                       type="button"
                       onClick={() => void runNow(item)}
@@ -519,7 +597,11 @@ export function MasterScheduleDialog({
                   <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-size-badge text-master-ink-subtle">
                     <span>{triggerText(item)}</span>
                     {item.target ? <span>· {item.target}</span> : null}
-                    {item.nextRunAt ? <span>· 下次 {timeText(item.nextRunAt)}</span> : null}
+                    {item.enabled === false ? (
+                      <span>· 已暂停，恢复后按原节奏接着跑</span>
+                    ) : item.nextRunAt ? (
+                      <span>· 下次 {timeText(item.nextRunAt)}</span>
+                    ) : null}
                     {item.lastRunAt ? (
                       <span className={item.lastStatus === 'error' ? 'text-master-red' : undefined}>
                         · 上次 {timeText(item.lastRunAt)}

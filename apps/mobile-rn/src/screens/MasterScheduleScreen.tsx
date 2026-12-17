@@ -5,7 +5,7 @@
  * AI 总管 ·「定时任务」(mobile-rn 宿主, 2026-12-16 立)。
  *
  * 屏体在 `@ihui/rn-app` 的 `MasterScheduleScreen`，本文件只做宿主该做的事：
- * 走 `WEB_BASE_URL + /api/master/schedule` 同一条既有接口取清单、新建、修改、撤销、试跑，
+ * 走 `WEB_BASE_URL + /api/master/schedule` 同一条既有接口取清单、新建、修改、暂停/恢复、撤销、试跑，
  * 把上游错误码翻成人话交回屏内展示。
  */
 import { useCallback, useState } from 'react'
@@ -170,6 +170,13 @@ export function MasterScheduleScreen() {
       }
       onDelete={(taskId) =>
         mutate(`/${encodeURIComponent(taskId)}`, { method: 'DELETE' }, '没撤成，稍后再试')
+      }
+      onToggle={(taskId, enabled) =>
+        mutate(
+          `/${encodeURIComponent(taskId)}`,
+          { method: 'PATCH', body: JSON.stringify({ enabled }) },
+          enabled ? '恢复没成，稍后再试' : '暂停没成，稍后再试',
+        )
       }
       onRun={(taskId) =>
         mutate(`/${encodeURIComponent(taskId)}/run`, { method: 'POST' }, '试跑没成，稍后再试')

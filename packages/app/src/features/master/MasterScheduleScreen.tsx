@@ -63,6 +63,8 @@ export interface MasterScheduleScreenProps {
   onCreate?: (payload: MasterSchedulePayload) => Promise<MutationResult>
   onUpdate?: (taskId: string, payload: MasterSchedulePayload) => Promise<MutationResult>
   onDelete?: (taskId: string) => Promise<MutationResult>
+  /** 暂停 / 恢复（只切 enabled，原配置保留）；不接就当没有这个入口。 */
+  onToggle?: (taskId: string, enabled: boolean) => Promise<MutationResult>
   onRun?: (taskId: string) => Promise<MutationResult>
   testID?: string
 }
@@ -91,6 +93,7 @@ export function MasterScheduleScreen({
   onCreate,
   onUpdate,
   onDelete,
+  onToggle,
   onRun,
   testID,
 }: MasterScheduleScreenProps) {
@@ -106,6 +109,7 @@ export function MasterScheduleScreen({
   const [formError, setFormError] = useState('')
   const [notice, setNotice] = useState('')
   const [runningId, setRunningId] = useState('')
+  const [togglingId, setTogglingId] = useState('')
   const [deletingId, setDeletingId] = useState('')
   const [confirmId, setConfirmId] = useState('')
   const [expandedId, setExpandedId] = useState('')
@@ -219,6 +223,25 @@ export function MasterScheduleScreen({
     }
   }
 
+  const togglePause = async (item: MasterScheduleItem) => {
+    if (!onToggle || togglingId || busy || runningId || deletingId) return
+    const nextEnabled = item.enabled === false
+    setTogglingId(item.taskId)
+    setNotice('')
+    try {
+      const res = await onToggle(item.taskId, nextEnabled)
+      if (!res.ok) {
+        setNotice(res.error || (nextEnabled ? '恢复没成，稍后再试' : '暂停没成，稍后再试'))
+        return
+      }
+      setNotice(nextEnabled ? '已恢复，会按原节奏接着跑' : '已暂停，恢复前不会再自动跑')
+    } catch {
+      setNotice('网络断了，稍后再试')
+    } finally {
+      setTogglingId('')
+    }
+  }
+
   const clearConfirm = () => {
     if (confirmTimer.current) {
       clearTimeout(confirmTimer.current)
@@ -266,7 +289,7 @@ export function MasterScheduleScreen({
     focusedField === name ? styles.inputFocused : null,
   ]
   const placeholderColor = tk.text.secondary
-  const busyAny = Boolean(busy || runningId || deletingId)
+  const busyAny = Boolean(busy || runningId || togglingId || deletingId)
 
   const formView = (
     <View style={styles.form} testID={testID ? `${testID}-form` : undefined}>
@@ -562,6 +585,8 @@ export function MasterScheduleScreen({
                     const confirming = confirmId === item.taskId
                     const running = runningId === item.taskId
                     const deleting = deletingId === item.taskId
+                    const toggling = togglingId === item.taskId
+                    const paused = item.enabled === false
                     const lastText = item.lastRunAt
                       ? `${scheduleTimeText(item.lastRunAt)} ${item.lastStatus === 'error' ? '失败' : item.lastStatus === 'ok' ? '成功' : ''}`.trim()
                       : '还没跑过'
@@ -585,8 +610,10 @@ export function MasterScheduleScreen({
                         </View>
                         <Text style={styles.triggerText}>{scheduleTriggerText(item)}</Text>
                         <Text style={styles.meta}>
-                          下次：{scheduleTimeText(item.nextRunAt) || '没有下次了'} · 上次：
-                          {lastText}
+                          {paused
+                            ? '已暂停 · 恢复后按原节奏接着跑'
+                            : `下次：${scheduleTimeText(item.nextRunAt) || '没有下次了'}`}{' '}
+                          · 上次：{lastText}
                         </Text>
                         {dispatch && item.target ? (
                           <Text style={styles.targetText} numberOfLines={1}>
@@ -614,6 +641,20 @@ export function MasterScheduleScreen({
                           </View>
                         ) : null}
                         <View style={styles.actionRow}>
+                          {onToggle ? (
+                            <Button
+                              variant="secondary"
+                              size="mini"
+                              style={styles.secondaryButton}
+                              onPress={() => void togglePause(item)}
+                              disabled={busyAny}
+                              accessibilityLabel={`${paused ? '恢复' : '暂停'}:${scheduleTitle(item)}`}
+                            >
+                              <Text style={styles.secondaryButtonText}>
+                                {toggling ? '处理中…' : paused ? '恢复' : '暂停'}
+                              </Text>
+                            </Button>
+                          ) : null}
                           {onRun ? (
                             <Button
                               variant="secondary"

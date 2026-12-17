@@ -71,13 +71,11 @@ export const masterScheduleRoutes: FastifyPluginAsync = async (server) => {
     }
     const hasTrigger = Boolean(payload.dailyAt || payload.everyMinutes || payload.at)
     if (!hasTrigger) {
-      return reply
-        .status(400)
-        .send({
-          code: 400,
-          message: '要选一种触发方式：每天几点 / 每隔多久 / 某个时刻一次',
-          data: null,
-        })
+      return reply.status(400).send({
+        code: 400,
+        message: '要选一种触发方式：每天几点 / 每隔多久 / 某个时刻一次',
+        data: null,
+      })
     }
     try {
       const upstream = await aiServiceFetch(request, UPSTREAM_SCHEDULE_PATH, {
@@ -177,6 +175,7 @@ export const masterScheduleRoutes: FastifyPluginAsync = async (server) => {
       'mode',
       'agents',
       'steps',
+      'enabled',
     ]
     const payload: Record<string, unknown> = {}
     for (const key of allowed) {

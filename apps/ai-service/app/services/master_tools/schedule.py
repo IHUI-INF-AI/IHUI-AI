@@ -95,6 +95,10 @@ INPUT_SCHEMA: dict[str, Any] = {
             "type": "boolean",
             "description": "为 true 时建完立刻跑第一轮，不等下一个间隔（7×24 常驻开工用）",
         },
+        "enabled": {
+            "type": "boolean",
+            "description": "update 时停用/启用：false 暂停（保留原配置，不再自动跑），true 恢复按原节奏接着跑",
+        },
         "taskId": {"type": "string", "maxLength": 64},
         "limit": {"type": "integer", "minimum": 1, "maximum": 50, "default": 20},
     },
@@ -113,7 +117,8 @@ DESCRIPTION = (
     "+ task 作初始输入；并行/评审等：mode=\"parallel|debate|vote|critique|team\" + agents=[{name, goal}]。"
     "到点自动跑，跑完把结果和失败原因汇报回总管会话。"
     "update 改一条（taskId 必填）：只给要改的字段——改时间给时间三选一、改文案给 text、"
-    "改派活目标给 dispatchTo/mode，没给的沿用原值。"
+    "改派活目标给 dispatchTo/mode，没给的沿用原值；暂停给 enabled=false（保留原配置，不再自动跑），"
+    "恢复给 enabled=true（按原节奏接着跑）。"
     "cancel 撤销（taskId 必填，只能撤自己的）。"
     "run 立刻试跑一次（taskId 必填）：不等下一个触发点，马上验证这条配置对不对。每人最多 20 条。"
     "回执里只说「什么时间、提醒什么/派给谁」，**不要把 taskId 念给用户**（那是内部标识，"
@@ -635,6 +640,7 @@ class MasterScheduleTool:
                     trigger_config=payload.get("triggerConfig"),
                     trigger_type=payload.get("triggerType"),
                     callback=self._build_callback(merged, user_id),
+                    enabled=payload["enabled"] if isinstance(payload.get("enabled"), bool) else None,
                 )
                 if not result.get("ok"):
                     raise MasterToolError(

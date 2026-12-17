@@ -161,6 +161,35 @@ describe('PATCH /api/master/schedule/:taskId', () => {
     await app.close()
   })
 
+  it('暂停/恢复的 enabled=false/true 都要透传，不能被当成空值丢掉', async () => {
+    const calls: FetchCall[] = []
+    vi.stubGlobal('fetch', async (url: string, init: FetchCall['init']) => {
+      calls.push({ url, init })
+      const sent = JSON.parse(String(init.body)) as { enabled?: boolean }
+      return new Response(
+        JSON.stringify({ code: 0, data: { updated: { enabled: sent.enabled } } }),
+        {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        },
+      )
+    })
+    const app = await buildApp()
+    for (const enabled of [false, true]) {
+      const res = await app.inject({
+        method: 'PATCH',
+        url: '/api/master/schedule/task-1',
+        headers: { cookie: 'auth_token=abc' },
+        payload: { enabled },
+      })
+      expect(res.statusCode).toBe(200)
+      const sent = JSON.parse(String(calls.at(-1)!.init.body)) as Record<string, unknown>
+      expect(sent).toEqual({ enabled })
+    }
+    expect(calls).toHaveLength(2)
+    await app.close()
+  })
+
   it('一个要改的字段都没有时就地 400，不打上游', async () => {
     const calls: FetchCall[] = []
     stubFetch(calls, new Response('{}', { status: 200 }))

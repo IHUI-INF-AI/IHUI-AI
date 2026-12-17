@@ -90,6 +90,8 @@ class ScheduleUpdateBody(BaseModel):
     mode: str | None = Field(default=None, max_length=32)
     agents: list[dict[str, Any]] | None = None
     steps: list[dict[str, Any]] | None = None
+    # 暂停/恢复（2026-12-17）：false 保留原配置不再触发，true 按原节奏接着跑。
+    enabled: bool | None = None
 
 
 async def _principal_user_id(request: Request) -> str:
