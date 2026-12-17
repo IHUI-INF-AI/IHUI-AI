@@ -13,6 +13,7 @@ import { AlertCircle, ArrowLeft, Loader2, RotateCw } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, Button } from '@ihui/ui-react'
 import { fetchCompressionStats } from '@/lib/context-api'
 import { CompressionStatsTable } from '@/components/context/CompressionStatsTable'
+import { ContextCompactionSection } from '@/components/context-compaction/ContextCompactionSection'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 
 export default function ContextCompressionPage() {
@@ -104,6 +105,8 @@ export default function ContextCompressionPage() {
           </Card>
         </>
       )}
+
+      {allow && <ContextCompactionSection />}
     </div>
   )
 }

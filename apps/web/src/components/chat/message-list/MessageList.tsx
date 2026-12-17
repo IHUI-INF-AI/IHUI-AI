@@ -39,6 +39,7 @@ import type { PresentationBlock } from './presentation-units'
 // 票59 2/3(2026-10-22):投影吃用户手动切换态(activeVersionByRoot),并给出每条
 // 消息的版本位置(versionFamilyPosition)供气泡上的版本菜单渲染。
 import { projectActiveMessages } from '@/lib/message-version-family'
+import type { MessageVersionInfo } from '@/lib/message-version-family-index'
 import { buildVersionInfoByMessageId } from '@/lib/message-version-family-index'
 // 差距⑤(2026-10-30):「分享此回合」深链的轮次序号投影 —— id → turnOrdinal 的
 // 唯一计算点在本组件(与版本族位置同一处置),MessageItem 只消费透传的序号。
@@ -188,11 +189,35 @@ export function MessageList({
   const activeVersionByRoot = chatStore((s) => s.activeVersionByRoot)
   // 差距⑤:当前列表是否来自 around 居中窗口(窗口头部不是 turn 1 ⇒ 未盖章行不给号)
   const messagesTurnWindowed = chatStore((s) => s.messagesTurnWindowed)
+  // 性能(2026-12-17 对标 Chrome):关掉「思考过程/工具调用」显示时,旧实现对投影后的
+  // **全部** assistant 消息逐个浅拷贝 —— 流式每帧消息对象全换新 ⇒ React.memo(MessageItem)
+  // 整列击穿,所有历史消息连同 Markdown 每帧重渲染。改为按(显示开关 × 原消息对象)
+  // 缓存剥离结果:旧消息对象不变就复用同一引用,只给新到/正在流式的对象生成新副本。
+  const strippedMessageCacheRef = React.useRef(
+    new Map<string, WeakMap<ChatMessage, ChatMessage>>(),
+  )
   const visibleMessages = React.useMemo(() => {
     const projected = projectActiveMessages(messages, activeVersionByRoot)
     if (showReasoning && showToolCalls) return projected
+    const modeKey = `${showReasoning ? 1 : 0}:${showToolCalls ? 1 : 0}`
+    let cache = strippedMessageCacheRef.current.get(modeKey)
+    if (!cache) {
+      cache = new WeakMap<ChatMessage, ChatMessage>()
+      strippedMessageCacheRef.current.set(modeKey, cache)
+    }
+    const bucket = cache
     return projected.map((m) => {
       if (m.role !== 'assistant') return m
+      const needsReasoningStrip = !showReasoning && m.reasoning !== undefined
+      const needsToolStrip =
+        !showToolCalls &&
+        (m.toolCalls !== undefined ||
+          m.planSteps !== undefined ||
+          m.subagentActivities !== undefined ||
+          m.terminalTasks !== undefined)
+      if (!needsReasoningStrip && !needsToolStrip) return m
+      const cached = bucket.get(m)
+      if (cached) return cached
       const next = { ...m }
       if (!showReasoning) next.reasoning = undefined
       if (!showToolCalls) {
@@ -201,6 +226,7 @@ export function MessageList({
         next.subagentActivities = undefined
         next.terminalTasks = undefined
       }
+      bucket.set(m, next)
       return next
     })
   }, [messages, activeVersionByRoot, showReasoning, showToolCalls])
@@ -209,10 +235,13 @@ export function MessageList({
   // Map 的 value 引用在 messages 不变时保持稳定 ⇒ React.memo 的消息行不乱重渲染。
   // 2026-12-17 对标 Chrome:改走线性建族索引(O(N)) —— 旧实现对每条消息各调一次
   // versionFamilyPosition(O(N²)),流式每 token 重算长会话直接卡死。
-  const versionInfoByMessageId = React.useMemo(
-    () => buildVersionInfoByMessageId(messages),
-    [messages],
-  )
+  // 传入上一版索引做内容等价复用:未改动的多版本消息继续拿同一 info 引用,memo 不击穿。
+  const versionInfoCacheRef = React.useRef<Map<string, MessageVersionInfo>>(new Map())
+  const versionInfoByMessageId = React.useMemo(() => {
+    const next = buildVersionInfoByMessageId(messages, versionInfoCacheRef.current)
+    versionInfoCacheRef.current = next
+    return next
+  }, [messages])
 
   // 差距⑤(2026-10-30):id → turnOrdinal 投影(口径见 @/lib/turn-deeplink)。
   // 吃全量 messages(不受呈现过滤影响),续算不被打断。
@@ -406,19 +435,37 @@ export function MessageList({
   // 用「锚点签名 + 记录引用」双判复用上一次落点:否则每帧新 Map 会把全部消息块拖进重渲染
   // (renderMessageBlock 的依赖里有 noticePlacement),长会话流式直接掉帧。
   const noticePlacementCache = React.useRef<{
-    key: string
+    ids: string[]
+    ats: number[]
     notices: readonly unknown[]
     placement: ReturnType<typeof placeNotices>
   } | null>(null)
   const noticePlacement = React.useMemo(() => {
-    const key = visibleMessages.map((m) => `${m.id}:${m.createdAt}`).join('|')
     const cached = noticePlacementCache.current
-    if (cached && cached.key === key && cached.notices === notices) return cached.placement
+    // 性能(2026-12-17 对标 Chrome):旧实现每帧为全部消息拼一条 `${id}:${createdAt}|...`
+    // 大字符串(千条消息≈几十 KB/帧,25fps 持续分配触发 GC)。改为逐项引用比较:
+    // id/createdAt 均为字符串/数字原语且旧消息对象复用,命中缓存零字符串分配。
+    let same =
+      cached !== null &&
+      cached.notices === notices &&
+      cached.ids.length === visibleMessages.length
+    if (same && cached) {
+      for (let i = 0; i < visibleMessages.length; i += 1) {
+        const m = visibleMessages[i]!
+        if (cached.ids[i] !== m.id || cached.ats[i] !== m.createdAt) {
+          same = false
+          break
+        }
+      }
+    }
+    if (same && cached) return cached.placement
+    const ids = visibleMessages.map((m) => m.id)
+    const ats = visibleMessages.map((m) => m.createdAt)
     const placement = placeNotices(
       notices,
       visibleMessages.map((m) => ({ id: m.id, at: m.createdAt })),
     )
-    noticePlacementCache.current = { key, notices, placement }
+    noticePlacementCache.current = { ids, ats, notices, placement }
     return placement
   }, [notices, visibleMessages])
 

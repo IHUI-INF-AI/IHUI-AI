@@ -78,8 +78,8 @@ describe('FamilyNavBar', () => {
     expect(missing).toEqual([])
   })
 
-  it('/knowledge 归知识族:六页齐全,当前页只有一枚且为「记忆搜索」', () => {
-    mockPathname.value = '/knowledge'
+  it('/knowledge-base 归知识族:五页齐全(原记忆搜索门户已删),当前页只有一枚且为「知识库管理」', () => {
+    mockPathname.value = '/knowledge-base'
     const { container } = render(<FamilyNavBar />)
     const nav = container.querySelector('nav')
     expect(nav).not.toBeNull()
@@ -89,7 +89,6 @@ describe('FamilyNavBar', () => {
       (el) => el.textContent,
     )
     expect(labels).toEqual([
-      '记忆搜索',
       '知识库管理',
       'RAG 知识库',
       '知识卡片',
@@ -99,7 +98,7 @@ describe('FamilyNavBar', () => {
 
     const current = container.querySelectorAll('[aria-current="page"]')
     expect(current).toHaveLength(1)
-    expect(current[0]?.textContent).toBe('记忆搜索')
+    expect(current[0]?.textContent).toBe('知识库管理')
   })
 
   it('/messages/private-letter 这类动态子页归收件箱族,当前页为「站内消息」', () => {

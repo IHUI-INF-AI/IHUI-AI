@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=bc95597687dc37ad7a4780ac4c799bc8378e931a87e63eb2c924024a2057792b navigator=77c21398b99c7134d1b4c4c2ff4bd251d8b24e61e3232a5530e064d37b9c7995 overrides=64cd15297952a212bde00e4558ee2f1b300b7634e5baf553c8b0e86e275e59a0
+// inputSha256: contract=a168a826ec65c8ecc5980e4e35a32f9cb04913a68ebb6336e8c2c246a4ff0b7f navigator=77c21398b99c7134d1b4c4c2ff4bd251d8b24e61e3232a5530e064d37b9c7995 overrides=64cd15297952a212bde00e4558ee2f1b300b7634e5baf553c8b0e86e275e59a0
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -454,12 +454,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   Connectors: { path: 'connectors', alias: ['ecosystem/connectors/:key'] },
   Context: {
     path: 'context',
-    alias: [
-      'context-compaction',
-      'context/compression',
-      'context/mentions',
-      'context/visualization',
-    ],
+    alias: ['context/compression', 'context/mentions', 'context/visualization'],
   },
   ConversationImport: 'settings/import',
   Coupon: 'member/coupons',
@@ -622,7 +617,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   Invitations: 'invitations',
   Invite: { path: 'commission/plan', alias: ['distribution/team/:id'] },
   Invoices: 'invoices',
-  KnowledgeBase: { path: 'knowledge', alias: ['knowledge-rag/manage'] },
+  KnowledgeBase: 'knowledge-rag/manage',
   KnowledgeBaseEdit: { path: 'knowledge-base/edit', alias: ['knowledge-base/edit/:id'] },
   KnowledgeBaseList: 'knowledge-base',
   KnowledgeDoc: { path: 'knowledge-rag/:id', alias: ['knowledge-rag/:id/chunks'] },
@@ -653,7 +648,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   McpProjects: 'mcp-projects',
   McpStore: { path: 'registry', alias: ['mcp-store'] },
   MemberDashboard: { path: 'members', alias: ['member/dashboard'] },
-  Memory: { path: 'memory', alias: ['memory-manager', 'memory/scope/:scope'] },
+  Memory: { path: 'memory', alias: ['memory/scope/:scope'] },
   MemoryDetail: 'memory/:id',
   MemoryNew: 'memory/new',
   MessageCenter: 'messages/:type',

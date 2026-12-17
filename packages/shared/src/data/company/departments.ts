@@ -898,7 +898,6 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
               p('注册中心', '/registry'),
               p('A2A', '/a2a'),
               p('编排', '/orchestration'),
-              p('上下文压缩', '/context-compaction'),
               p('计算机操作', '/computer-use'),
             ],
           },

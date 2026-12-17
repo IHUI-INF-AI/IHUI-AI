@@ -119,7 +119,6 @@ const AI_PRE_CONVERGENCE_SNAPSHOT = [
   '/cloud-run',
   '/computer-use',
   '/context',
-  '/context-compaction',
   '/deep-research',
   '/figma-import',
   '/forge',
@@ -129,6 +128,7 @@ const AI_PRE_CONVERGENCE_SNAPSHOT = [
   '/knowledge-base/search',
   '/knowledge-cards',
   '/knowledge-graph',
+  '/knowledge-planet',
   '/knowledge-rag',
   '/media-tasks',
   '/memory',
@@ -429,8 +429,9 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
     )
     // 13 = 假数据页下线后仍留在「四档全隐藏」里的非档位项(models/channels、available-channels 等
     // 档位项已被藏),〔2026-12-07〕原 14 随 /models/overview 下线 -1
-    // 〔2026-12-17〕零入口补登记 11 项均未标档 → 13+11=24;不藏时 44+11=55。
-    expect(flattenNavItems(allHidden)).toHaveLength(24)
+    // 〔2026-12-17〕零入口补登记 11 项均未标档 → 13+11=24;〔页面治理〕/context-compaction 并入
+    // 上下文压缩页(-1 档位项)、/knowledge-planet 补进知识库子菜单(+1 未标档项) → 不藏时 55、全藏后 25。
+    expect(flattenNavItems(allHidden)).toHaveLength(25)
     // 正向对照:不藏时 55 项全在 —— 否则上面的 not.toContain 会因为"项压根不在"而空过
     expect(flattenNavItems(sidebarStyleFilter(AI_HUB_ITEMS, false, [], []))).toHaveLength(55)
     // role 层对两域无差别:admin 与普通用户看到的一样多(permission 层没被拿来当降噪用)

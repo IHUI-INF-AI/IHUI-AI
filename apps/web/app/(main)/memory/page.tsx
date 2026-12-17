@@ -10,6 +10,8 @@ import { useTranslations } from 'next-intl'
 import { Sparkles } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, Switch } from '@ihui/ui-react'
 import { MemoryScreen } from '@ihui/rn-app/pilot'
+import LongTermMemoryPanel from '@/components/memory/LongTermMemoryPanel'
+import { MemoryModeTabs, type MemoryMode } from '@/components/memory/MemoryModeTabs'
 import { fetchMemory, deleteMemory } from '@/lib/memory-api'
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -27,6 +29,7 @@ export default function MemoryListPage() {
   const { allow } = useAuthGate()
   const { resolvedTheme } = useTheme()
 
+  const [mode, setMode] = useState<MemoryMode>('agent')
   const [entries, setEntries] = useState<MemoryEntry[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -179,7 +182,10 @@ export default function MemoryListPage() {
   )
 
   return (
-    <MemoryScreen
+    <div className="w-full">
+      <MemoryModeTabs mode={mode} onChange={setMode} />
+      {mode === 'agent' ? (
+        <MemoryScreen
       t={t}
       loggedIn={allow}
       entries={filtered}
@@ -216,7 +222,11 @@ export default function MemoryListPage() {
       renderBanner={() => banner}
       renderEmptyExtra={() => <AiAssistButton ctx={{ channel: 'list', errorCode: 'memory.empty' }} />}
       colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
-    />
+      />
+      ) : (
+        <LongTermMemoryPanel />
+      )}
+    </div>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

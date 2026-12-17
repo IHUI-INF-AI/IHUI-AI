@@ -6,7 +6,7 @@ import { create } from 'zustand'
 import type { StateCreator } from 'zustand'
 import { persist } from 'zustand/middleware'
 
-import { ssrStorage } from './persist-helpers'
+import { createCoalescedPersistStorage, ssrStorage } from './persist-helpers'
 import { createChatPersistStorage } from '@/lib/chat-persist-crypto'
 import type { SubAgentActivity, InlineDiffInfo } from '@/components/ai/types'
 // D130(2026-09-30 立):推理强度档位回落通知的呈现形状。类型只从**消费者那一份**取
@@ -2646,13 +2646,26 @@ const buildChatState: ChatStateCreator = (set, get) => ({
  * 多窗格实例各自传不同 persistName(见 stores/chat-panes.ts),否则两条实例
  * 会在同一个 localStorage key 上互相覆盖快照。
  */
+/**
+ * 会话本地快照写盘合并间隔(2026-12-17 对标 Chrome):
+ * zustand persist 每次 set() 都会 partialize + JSON.stringify(最近 50 条完整消息) +
+ * 同步 localStorage 写盘。流式每 40ms 提交一帧时,这等于每帧把整份会话历史序列化落盘一次,
+ * 长会话下主线程被同步 I/O 卡死。改为前导立即写 + 800ms 节流尾随写:
+ * 首帧/切会话/静置后的设置变更仍然立刻落盘,流式期间最多约 1.25 次/秒,
+ * pagehide/隐藏页仍会立即 flush,不丢最后状态。
+ */
+export const CHAT_PERSIST_COALESCE_MS = 800
+
 export function createChatStore(persistName: string = 'ihui-chat') {
+  const chatStorage = createChatPersistStorage(ssrStorage)
   return create<ChatState>()(
     persist(buildChatState, {
       name: persistName,
       // D48(G-56)A 层加密:桌面端(Tauri WebView)把整条 blob 走 AES-256-GCM 信封,
       // 浏览器路径原样返回 ssrStorage(对象同一、行为同一)。详见 lib/chat-persist-crypto.ts
-      storage: createChatPersistStorage(ssrStorage),
+      storage: chatStorage
+        ? createCoalescedPersistStorage(chatStorage, CHAT_PERSIST_COALESCE_MS, { leading: true })
+        : undefined,
       partialize: (s: ChatState) => ({
         currentModel: s.currentModel,
         currentModelChannel: s.currentModelChannel,

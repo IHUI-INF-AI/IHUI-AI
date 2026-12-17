@@ -26,7 +26,7 @@ interface MemoryNoticeBarProps {
  * 展示策略(每轮限 1 条摘要):
  *  - 折叠头显示「已记住 N 条」计数(与 CitationBar 同款 FoldableSection 形态)
  *  - 展开显示首条摘要全文(超长截断),其余以「等 N 条」收尾,避免提示条占据过多视觉空间
- *  - 头部右侧「管理」入口直达 /memory-manager(长期记忆管理页)
+ *  - 头部右侧「管理」入口直达 /memory(长期记忆已并入记忆页内标签)
  *
  * memo:items 引用稳定时跳过重渲染。
  */
@@ -48,7 +48,7 @@ export const MemoryNoticeBar = React.memo(function MemoryNoticeBar({
       data-testid="memory-notice-bar"
       headerExtra={
         <Link
-          href="/memory-manager"
+          href="/memory"
           className="inline-flex items-center gap-1 rounded-md px-1 py-px text-size-badge text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground"
           data-testid="memory-notice-manage"
         >

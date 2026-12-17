@@ -52,7 +52,6 @@ const FAMILIES: Family[] = [
     ariaLabel: '知识导航',
     ariaLabelKey: 'knowledgeNavAria',
     items: [
-      { href: '/knowledge', label: '记忆搜索', labelKey: 'knowledgeSearch' },
       { href: '/knowledge-base', label: '知识库管理', labelKey: 'knowledgeBaseManage' },
       { href: '/knowledge-rag', label: 'RAG 知识库', labelKey: 'ragKnowledge' },
       { href: '/knowledge-cards', label: '知识卡片', labelKey: 'knowledgeCards' },
@@ -65,9 +64,7 @@ const FAMILIES: Family[] = [
     ariaLabelKey: 'memoryNavAria',
     items: [
       { href: '/memory', label: '记忆库', labelKey: 'memoryLibrary' },
-      { href: '/memory-manager', label: '记忆管理', labelKey: 'memoryManage' },
       { href: '/context', label: '上下文', labelKey: 'contextNav' },
-      { href: '/context-compaction', label: '上下文压缩', labelKey: 'contextCompaction' },
     ],
   },
   {
