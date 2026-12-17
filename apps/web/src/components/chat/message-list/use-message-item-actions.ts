@@ -15,6 +15,7 @@ import { hasSummarizedMetadata } from '@ihui/shared/chat'
 import { useLazyMessageMetadata } from '@/hooks/use-lazy-message-metadata'
 import type { FeedbackSurveyPayload } from '@ihui/shared/chat/element-pack'
 import { useSelectionAnnotationsStore } from '@/stores/d180-selection-annotations'
+import { registerMessageSelectionListener } from './message-selection-tracker'
 
 const FILE_MODIFY_TOOLS = new Set([
   'edit_file',
@@ -412,18 +413,10 @@ export function useMessageItemActions({
   const [selectionText, setSelectionText] = React.useState<string | null>(null)
   React.useEffect(() => {
     if (isUser || isSystem || m.error) return
-    const onSelectionChange = () => {
-      const sel = window.getSelection()
-      const anchor = sel?.anchorNode ?? null
-      if (!sel || sel.isCollapsed || !anchor || !contentAreaRef.current?.contains(anchor)) {
-        setSelectionText(null)
-        return
-      }
-      const text = sel.toString().trim()
-      setSelectionText(text || null)
-    }
-    document.addEventListener('selectionchange', onSelectionChange)
-    return () => document.removeEventListener('selectionchange', onSelectionChange)
+    const node = contentAreaRef.current
+    if (!node) return
+    // 全局单监听 + 祖先链直查归属；长会话不再每条消息各挂一个 selectionchange。
+    return registerMessageSelectionListener(node, setSelectionText)
   }, [isUser, isSystem, m.error])
 
   const handleQuoteSelection = React.useCallback(() => {
