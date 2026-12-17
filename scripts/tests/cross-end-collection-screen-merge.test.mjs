@@ -240,3 +240,133 @@ test('旧收藏/书签镜像页与书签屏已下线:旧地址 404,不得回潮'
   assert.equal(hub.includes('/pkg-user/favorites/index'), false, '个人中心导航不得再指向旧收藏页')
   assert.match(hub, /miniapp: '\/pkg-mirror\/favorites\/index'/)
 })
+
+test('小程序重复镜像路由已收口:每个共享屏只留一条 canonical 入口,旧路由 404 不得回潮', () => {
+  for (const gone of [
+    'apps/miniapp-taro/src/pkg-user/agent-create/index.tsx',
+    'apps/miniapp-taro/src/pkg-ai/dev-enter/cover/index.tsx',
+    'apps/miniapp-taro/src/pkg-ai/dev-enter/cover/index.css',
+    'apps/miniapp-taro/src/pages/member/index.tsx',
+    'apps/miniapp-taro/src/pages/member/index.config.ts',
+    'apps/miniapp-taro/src/pages/member/index.css',
+    'apps/miniapp-taro/src/pages/member/member-index-props.ts',
+    'apps/miniapp-taro/src/pages/member/vip-levels.tsx',
+    'apps/miniapp-taro/src/pages/distribution/commission.tsx',
+    'apps/miniapp-taro/src/pages/distribution/commission.config.ts',
+    'apps/miniapp-taro/src/pages/distribution/commission-overview.tsx',
+    'apps/miniapp-taro/src/pkg-mirror/course/index.tsx',
+    'apps/miniapp-taro/src/pkg-mirror3/real-name-auth/index.tsx',
+    'apps/miniapp-taro/src/pkg-mirror/news-category/index.tsx',
+  ]) {
+    assert.equal(existsSync(rel(gone)), false, `${gone} 已下线,不得回潮`)
+  }
+  for (const goneDir of [
+    'apps/miniapp-taro/src/pkg-user/agent-create',
+    'apps/miniapp-taro/src/pkg-ai/dev-enter/cover',
+    'apps/miniapp-taro/src/pkg-mirror/course',
+    'apps/miniapp-taro/src/pkg-mirror3/real-name-auth',
+    'apps/miniapp-taro/src/pkg-mirror/news-category',
+  ]) {
+    assert.equal(existsSync(rel(goneDir)), false, `${goneDir} 目录残留`)
+  }
+  const appConfig = read('apps/miniapp-taro/src/app.config.ts')
+  assert.equal(
+    appConfig.split("'agent-create/index'").length - 1,
+    1,
+    '智能体创建只允许在 pkg-ai 注册一处',
+  )
+  assert.match(
+    appConfig,
+    /root: 'pkg-shop'[\s\S]*'wallet\/commission\/index'/,
+    '佣金页 canonical 路由必须在册',
+  )
+  assert.match(
+    appConfig,
+    /root: 'pkg-ai'[\s\S]*'dev-space\/index'/,
+    '开发者空间 canonical 路由必须在册',
+  )
+  for (const bad of [
+    "'dev-enter/cover/index'",
+    "'pages/member/index'",
+    "'member/index'",
+    "'commission'",
+    "'course/index'",
+    "'news-category/index'",
+    "'real-name-auth/index'",
+  ]) {
+    assert.equal(appConfig.includes(bad), false, `app.config 不得再注册旧路由 ${bad}`)
+  }
+  const uiRoutes = read('apps/miniapp-taro/src/constants/ui-routes.generated.ts')
+  const routeMap = read('apps/miniapp-taro/src/rn-compat/route-map.generated.ts')
+  for (const canonical of [
+    '/pkg-ai/agent-create/index',
+    '/pkg-ai/dev-space/index',
+    '/pkg-shop/vip/index',
+    '/pkg-shop/wallet/commission/index',
+    '/pkg-learn/course/list',
+    '/pkg-user/user/realname',
+    '/pkg-content/news-category/index',
+  ]) {
+    assert.equal(
+      uiRoutes.includes(`path: '${canonical}'`),
+      true,
+      `ui-routes 缺少 canonical 路由 ${canonical}`,
+    )
+  }
+  for (const bad of [
+    '/pkg-user/agent-create/index',
+    '/pkg-ai/dev-enter/cover/index',
+    '/pages/member/index',
+    '/pages/distribution/commission',
+    '/pkg-mirror/course/index',
+    '/pkg-mirror3/real-name-auth/index',
+    '/pkg-mirror/news-category/index',
+  ]) {
+    assert.equal(uiRoutes.includes(bad), false, `ui-routes 不得留旧路由 ${bad}`)
+    for (const file of [
+      'scripts/data/cross-end-screen-registry.json',
+      'scripts/data/cross-end-route-contract.jsonl',
+      'scripts/data/web-mp-route-carrier-ledger.jsonl',
+      'scripts/data/web-mp-route-carrier-legal.jsonl',
+    ]) {
+      assert.equal(read(file).includes(bad), false, `${file} 不得留旧路由 ${bad}`)
+    }
+  }
+  for (const [route, target] of [
+    ['AgentCreate', '/pkg-ai/agent-create/index'],
+    ['Developer', '/pkg-ai/dev-space/index'],
+    ['RealNameAuth', '/pkg-user/user/realname'],
+    ['Vip', '/pkg-shop/vip/index'],
+    ['Course', '/pkg-learn/course/list'],
+    ['Income', '/pkg-shop/wallet/commission/index'],
+    ['NewsCategory', '/pkg-content/news-category/index'],
+  ]) {
+    assert.equal(
+      routeMap.includes(`  ${route}: '${target}',`),
+      true,
+      `route-map ${route} 应指向 ${target}`,
+    )
+  }
+})
+
+test('小程序未注册旧页/死页清理:旧目录不得回潮,canonical 页仍在', () => {
+  for (const goneDir of [
+    'apps/miniapp-taro/src/pages/sag2',
+    'apps/miniapp-taro/src/pages/share',
+    'apps/miniapp-taro/src/pkg-user/agent-market',
+    'apps/miniapp-taro/src/pkg-user/api-keys',
+    'apps/miniapp-taro/src/pkg-user/community-home',
+    'apps/miniapp-taro/src/pkg-user/groups',
+    'apps/miniapp-taro/src/pkg-user/repo-wiki',
+    'apps/miniapp-taro/src/pkg-user/team-knowledge',
+  ]) {
+    assert.equal(existsSync(rel(goneDir)), false, `${goneDir} 已下线,不得残留`)
+  }
+  for (const alive of [
+    'apps/miniapp-taro/src/pkg-share/share/index.tsx',
+    'apps/miniapp-taro/src/pkg-ai/sag2/index.tsx',
+    'apps/miniapp-taro/src/pages/agent-market/index.tsx',
+  ]) {
+    assert.equal(existsSync(rel(alive)), true, `${alive} canonical 页不得被误删`)
+  }
+})

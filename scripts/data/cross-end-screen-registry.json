@@ -34,7 +34,7 @@
     {
       "shared": "packages/app/src/features/agent-create/AgentCreateScreen.tsx",
       "rn": "apps/mobile-rn/src/screens/AgentCreateScreen.tsx",
-      "miniapp": "pkg-user/agent-create/index"
+      "miniapp": "pkg-ai/agent-create/index"
     },
     {
       "shared": "packages/app/src/features/agent-detail/AgentDetailScreen.tsx",
@@ -949,7 +949,7 @@
     {
       "shared": "packages/app/src/features/real-name-auth/RealNameAuthScreen.tsx",
       "rn": "apps/mobile-rn/src/screens/RealNameAuthScreen.tsx",
-      "miniapp": "pkg-mirror3/real-name-auth/index"
+      "miniapp": "pkg-user/user/realname"
     },
     {
       "shared": "packages/app/src/features/recruitment/RecruitmentScreen.tsx",
@@ -1214,11 +1214,6 @@
     {
       "shared": "packages/app/src/features/vip/VipScreen.tsx",
       "rn": "apps/mobile-rn/src/screens/VipScreen.tsx",
-      "miniapp": "pages/member/index"
-    },
-    {
-      "shared": "packages/app/src/features/vip/VipScreen.tsx",
-      "rn": "apps/mobile-rn/src/screens/VipScreen.tsx",
       "miniapp": "pkg-shop/vip/index"
     },
     {
@@ -1255,11 +1250,6 @@
       "shared": "packages/app/src/features/wrong-questions/WrongQuestionsScreen.tsx",
       "rn": "apps/mobile-rn/src/screens/WrongQuestionsScreen.tsx",
       "miniapp": "pages/exam/wrong-list/index"
-    },
-    {
-      "shared": "packages/app/src/features/developer/DeveloperScreen.tsx",
-      "rn": "apps/mobile-rn/src/screens/DeveloperScreen.tsx",
-      "miniapp": "pkg-ai/dev-enter/cover/index"
     },
     {
       "shared": "packages/app/src/features/finance-ai/FinanceAiHubScreen.tsx",

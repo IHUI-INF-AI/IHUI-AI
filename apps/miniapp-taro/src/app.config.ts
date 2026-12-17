@@ -71,7 +71,6 @@ export default defineAppConfig({
         'business-card-manage/index',
         'business-card-edit/index',
         'dev-space/index',
-        'dev-enter/cover/index',
         'dev-enter/model-edit/index',
         // 三端一致性补齐(2026-11-27):原走 WebView,改为渲染 RN 原生深度研究屏
         'deep-research/index',
@@ -162,7 +161,6 @@ export default defineAppConfig({
         'master-approvals/index',
         'master-artifacts/index',
         'bill/index',
-        'agent-create/index',
         'agent-review-list/index',
         'agent-setting/index',
         'agent-stat/index',
@@ -284,7 +282,6 @@ export default defineAppConfig({
       pages: [
         'index',
         'team',
-        'commission',
         'withdraw',
         'rank',
         'order-list/index',
@@ -323,7 +320,7 @@ export default defineAppConfig({
     },
     {
       root: 'pages/member',
-      pages: ['index', 'benefits', 'integral', 'coupon', 'coupon-list'],
+      pages: ['benefits', 'integral', 'coupon', 'coupon-list'],
     },
     {
       root: 'pages/setting',
@@ -370,7 +367,6 @@ export default defineAppConfig({
         'course-qa-ask/index',
         'course-qa-list/index',
         'course-resource/index',
-        'course/index',
         'customer-service/index',
         'exam-history/index',
         'feedback-detail/index',
@@ -396,7 +392,6 @@ export default defineAppConfig({
         'publish/index',
         'knowledge-entry-reading/index',
         'knowledge-base-list/index',
-        'news-category/index',
         'ai-group/index',
         'ranking/index',
         'master/index',
@@ -434,7 +429,6 @@ export default defineAppConfig({
         'promote/index',
         'promotion/index',
         'qr-code/index',
-        'real-name-auth/index',
         'referrer/index',
         'refund-detail/index',
         'security-settings/index',
