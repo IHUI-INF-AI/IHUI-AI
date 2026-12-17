@@ -29426,15 +29426,6 @@
     "deleteKeyTitle": "刪除 API 密鑰",
     "deleteKeyDesc": "確定刪除「{name}」?刪除後該密鑰立即失效,且無法恢復。"
   },
-  "knowledgeList": {
-    "title": "知識庫",
-    "subtitle": "通過語義搜索檢索記憶庫中的知識內容",
-    "searchPlaceholder": "搜索知識庫...",
-    "searchAriaLabel": "搜索知識庫",
-    "empty": "暫無搜索結果",
-    "searchHint": "輸入關鍵詞搜索知識庫內容",
-    "resultCount": "共 {count} 條結果"
-  },
   "knowledgeBase": {
     "backToList": "返回列表",
     "metaTitle": "知識庫 — 企業 RAG 知識管理系統 | 智匯 AI",
