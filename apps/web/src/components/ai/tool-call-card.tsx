@@ -700,7 +700,7 @@ function ChartArtifactBlock({
       <p className="mb-0.5 text-size-badge font-medium text-muted-foreground/70">
         {t('chartGenerated')}
       </p>
-      <div className="overflow-hidden rounded-md border border-stroke-subtle bg-white">
+      <div className="overflow-hidden rounded-md bg-white">
         {tokenLoading || !iframeSrc ? (
           <div className="flex h-[280px] w-full items-center justify-center">
             <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />

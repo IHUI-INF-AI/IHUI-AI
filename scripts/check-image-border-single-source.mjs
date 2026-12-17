@@ -344,7 +344,18 @@ function analyzeText(text, file = '') {
   function hasWhitePadClass(openEl) {
     const cls = getClassText(openEl)
     if (!/\bbg-white\b/.test(cls)) return false
-    return /(?:^|\s)(?:p|px|py)-(?:\[[^\]]+\]|\d+(?:\.\d+)?)(?:\s|$)/.test(cls)
+    const pads = cls
+      .split(/\s+/)
+      .filter(Boolean)
+      .filter(
+        (t) =>
+          /^(?:p|px|py|pt|pb|pl|pr|ps|pe)-(?:\[[^\]]+\]|\d+(?:\.\d+)?)$/.test(t) &&
+          !/^[a-z]+-0(?:\.0+)?$/.test(t),
+      )
+    const full = pads.some((t) => /^p-/.test(t))
+    const vert = full || pads.some((t) => /^(?:py|pt|pb)-/.test(t))
+    const horiz = full || pads.some((t) => /^(?:px|pl|pr|ps|pe)-/.test(t))
+    return vert && horiz
   }
   function hasWhitePadSelfOrAncestor(node) {
     if (hasWhitePadClass(openElOf(node))) return true
@@ -482,6 +493,9 @@ function analyzeText(text, file = '') {
         'img',
         'video',
         'canvas',
+        'iframe',
+        'object',
+        'embed',
         'QRCodeSVG',
         'QRCodeCanvas',
         'QrImage',
@@ -670,14 +684,31 @@ function analyzeText(text, file = '') {
       // 嵌套的非媒体元素:这张卡片有标题/按钮/占位图标等业务语义,不算纯媒体容器
       state.hasOther = true
     }
+    function hasConditionalSpinner(el) {
+      const walk = (children) => {
+        for (const ch of children) {
+          if (ts.isJsxElement(ch) || ts.isJsxSelfClosingElement(ch)) {
+            const base = tagNameOf(ch).split('.').pop()
+            if (/^(?:Loader2|LoaderCircle|Loading|Spinner|Skeleton|ScreenSkeleton)$/.test(base))
+              return true
+            if (/\banimate-(?:spin|pulse)\b/.test(getClassText(openElOf(ch)))) return true
+            if (ts.isJsxElement(ch) && walk(ch.children)) return true
+          }
+        }
+        return false
+      }
+      return ts.isJsxElement(el) ? walk(el.children) : false
+    }
     function isConditionalStatusBranch(el) {
       const tag = tagNameOf(el)
       const base = tag.split('.').pop()
-      if (base !== 'span' && base !== 'p') return false
+      if (base !== 'span' && base !== 'p' && base !== 'div') return false
       const open = openElOf(el)
       if (attrText(open, 'role') === 'alert') return true
       const cls = getClassText(open)
-      return /(?:muted-foreground|destructive|loading|error|hint|placeholder|status)/i.test(cls)
+      if (/(?:muted-foreground|destructive|loading|error|hint|placeholder|status)/i.test(cls))
+        return true
+      return base === 'div' && hasConditionalSpinner(el)
     }
     function scanExpr(expr, depth = 0, conditional = false) {
       const e = unwrapExpr(expr)
@@ -979,7 +1010,7 @@ function analyzeText(text, file = '') {
         ts.isObjectLiteralExpression(n.initializer)
       ) {
         const styleName = n.name.getText(sf).replace(/['"]/g, '')
-        if (/^qr(?:Image|Img)$/.test(styleName)) {
+        if (/^(?:qr(?:image|img)|qr|qrcode)$/i.test(styleName)) {
           let bg = null
           for (const prop of n.initializer.properties) {
             if (
@@ -1127,6 +1158,27 @@ function selfTest() {
       file: 'apps/web/src/components/Test.tsx',
     },
     {
+      name: 'I1 捕获 iframe 直贴描边',
+      text: '<iframe src={u} title="preview" className="h-40 w-full rounded-md border border-stroke-default" />',
+      rule: 'I1',
+      want: 1,
+      file: 'apps/web/src/components/Test.tsx',
+    },
+    {
+      name: 'I2 捕获 iframe + 条件加载占位容器描边',
+      text: 'const A = ({ loading, src }) => <div className="overflow-hidden rounded-md border border-stroke-subtle bg-white">{loading || !src ? <div className="flex h-40 items-center justify-center"><Loader2 className="h-5 w-5 animate-spin" /></div> : <iframe src={src} title="p" className="h-40 w-full" />}</div>',
+      rule: 'I2',
+      want: 1,
+      file: 'apps/web/src/components/Test.tsx',
+    },
+    {
+      name: 'I2 iframe 卡片带标题按钮不误报',
+      text: '<div className="rounded-lg border border-stroke-default"><div><span>预览</span><button>打开画布</button></div><iframe src={u} title="p" className="w-full" /></div>',
+      rule: 'I2',
+      want: 0,
+      file: 'apps/web/src/components/Test.tsx',
+    },
+    {
       name: 'I1 捕获 ImageViewer 外挂描边',
       text: '<ImageViewer src={url} alt="x" className="max-h-[480px] border border-stroke-default" />',
       rule: 'I1',
@@ -1246,6 +1298,20 @@ function selfTest() {
       file: 'apps/web/src/components/Test.tsx',
     },
     {
+      name: 'I5 捕获 Web 原始二维码白底缺横向静区(仅 py-2)',
+      text: '<div className="rounded-lg bg-white py-2"><QRCodeSVG value={v} size={160} /></div>',
+      rule: 'I5',
+      want: 1,
+      file: 'apps/web/src/components/Test.tsx',
+    },
+    {
+      name: 'I5 Web 原始二维码 bg-white+px-3+py-2 不误报',
+      text: '<div className="rounded-lg bg-white px-3 py-2"><QRCodeSVG value={v} size={160} /></div>',
+      rule: 'I5',
+      want: 0,
+      file: 'apps/web/src/components/Test.tsx',
+    },
+    {
       name: 'I5 Web 原始二维码自带 bgColor+marginSize 不误报',
       text: '<QRCodeSVG value={v} size={160} bgColor="#ffffff" marginSize={3} />',
       rule: 'I5',
@@ -1286,6 +1352,20 @@ function selfTest() {
       rule: 'I5',
       want: 0,
       file: 'apps/mobile-rn/src/screens/Test.tsx',
+    },
+    {
+      name: 'I5 捕获 RN qr/code 裸二维码图片样式缺恒白底',
+      text: 'const styles = StyleSheet.create({ qr: { width: 200, height: 200 }, qrcode: { width: 176, height: 176 } })\nconst A = () => <Image source={x} style={styles.qr} />',
+      rule: 'I5',
+      want: 2,
+      file: 'apps/mobile-rn/src/screens/Test.tsx',
+    },
+    {
+      name: 'I5 RN qrcode 样式恒白底不误报',
+      text: 'const styles = StyleSheet.create({ qrcode: { width: 176, height: 176, backgroundColor: rnCssLight.surfaceLight } })\nconst A = () => <Image source={x} style={styles.qrcode} />',
+      rule: 'I5',
+      want: 0,
+      file: 'packages/app/src/features/recruitment/Test.tsx',
     },
     {
       name: 'I2 捕获含条件加载/报错状态的画布容器描边',

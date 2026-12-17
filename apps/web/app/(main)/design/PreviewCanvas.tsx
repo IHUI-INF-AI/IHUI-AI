@@ -35,6 +35,7 @@ export function PreviewCanvas({
         padding: 8,
       }}
     >
+      {/* image-border-exempt: 网页设计预览设备外框用于模拟设备边界，属于界面框架而非媒体描边 */}
       <div
         style={{
           width: '100%',

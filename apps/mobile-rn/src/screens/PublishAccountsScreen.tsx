@@ -28,6 +28,7 @@ import { AlertCircle, QrCode, Trash2 } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
 import {
   ICON_SIZES,
+  rnCssLight,
   rnSpacingFor,
   FONT_WEIGHTS,
   rnRadius,
@@ -403,17 +404,19 @@ export default function PublishAccountsScreen() {
           <View style={styles.scanBox}>
             <Text style={styles.muted}>{scan.message || t('publishAccounts.scanWaiting')}</Text>
             {scan.has_qr && qrUrl && qrToken ? (
-              <Image
-                source={{
-                  uri: qrUrl,
-                  // headers 用的是"渲染这一帧之前刚取过新鲜"的那份凭据(见上方 qrToken 的
-                  // 取舍注释):不再是 mount 快照,也不再是过期后无人负责的直连。
-                  headers: { Authorization: `Bearer ${qrToken}` },
-                }}
-                style={styles.qr}
-                resizeMode="contain"
-                onError={onQrError}
-              />
+              <View style={styles.qrFrame}>
+                <Image
+                  source={{
+                    uri: qrUrl,
+                    // headers 用的是"渲染这一帧之前刚取过新鲜"的那份凭据(见上方 qrToken 的
+                    // 取舍注释):不再是 mount 快照,也不再是过期后无人负责的直连。
+                    headers: { Authorization: `Bearer ${qrToken}` },
+                  }}
+                  style={styles.qr}
+                  resizeMode="contain"
+                  onError={onQrError}
+                />
+              </View>
             ) : (
               <Loading size={ICON_SIZES.xl} color={tokens.text.secondary} />
             )}
@@ -523,7 +526,17 @@ function makeStyles() {
     // ── 账号面板:容器/遮罩/标题栏已交 BottomPops ──
     panelBody: { gap: rnSpacing.sm },
     scanBox: { alignItems: 'center', gap: rnSpacing['sm-loose'], paddingVertical: rnSpacing.sm },
-    qr: { width: 200, height: 200, borderRadius: rnRadius.md },
+    qrFrame: {
+      padding: rnSpacing.sm,
+      borderRadius: rnRadiusFor.card,
+      backgroundColor: rnCssLight.surfaceLight,
+    },
+    qr: {
+      width: 200,
+      height: 200,
+      borderRadius: rnRadius.md,
+      backgroundColor: rnCssLight.surfaceLight,
+    },
     outlineBtn: {
       gap: rnSpacing['xs-loose'],
     },

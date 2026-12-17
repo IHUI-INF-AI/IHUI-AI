@@ -194,7 +194,7 @@ export function McpAppFrame({ server, uri, html, title, height = 420 }: McpAppFr
       srcDoc={applyAppCsp(doc)}
       sandbox="allow-scripts"
       referrerPolicy="no-referrer"
-      className="w-full rounded-lg border border-stroke-default bg-background"
+      className="w-full rounded-lg bg-background"
       style={{ height }}
     />
   )

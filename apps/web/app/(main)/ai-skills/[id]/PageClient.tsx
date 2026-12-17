@@ -504,7 +504,7 @@ function ResultContent({ result }: ResultContentProps) {
         srcDoc={result.content}
         title={result.skillId}
         sandbox=""
-        className="thin-scroll h-[280px] w-full rounded-md border border-stroke-default bg-background"
+        className="thin-scroll h-[280px] w-full rounded-md bg-background"
       />
     )
   }

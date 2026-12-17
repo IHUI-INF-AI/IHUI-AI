@@ -42,7 +42,14 @@ import {
 } from '@ihui/shared/constants/trader-plan-promo'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnCssLight,
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+} from '@ihui/design-tokens'
 
 import { Avatar, cardSurface, Button, Tappable } from '@ihui/ui-native'
 export type { TraderPlanImageSlot, TraderPlanSegment }
@@ -217,8 +224,17 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.danger.deepText,
     },
     qrBlock: { marginTop: rnSpacing.md, alignItems: 'center' },
-    qrWrap: { alignItems: 'center' },
-    qrcode: { width: 176, height: 176 },
+    qrWrap: {
+      alignItems: 'center',
+      padding: rnSpacing.sm,
+      borderRadius: rnRadiusFor.card,
+      backgroundColor: rnCssLight.surfaceLight,
+    },
+    qrcode: {
+      width: 176,
+      height: 176,
+      backgroundColor: rnCssLight.surfaceLight,
+    },
     auxText: {
       marginTop: rnSpacing['xs-loose'],
       fontSize: rnType.caption.size,
