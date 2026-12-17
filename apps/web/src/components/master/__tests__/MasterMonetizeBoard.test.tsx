@@ -54,6 +54,7 @@ vi.mock('@/components/common/Toaster', () => ({
 }))
 
 import { MasterMonetizeBoard } from '../MasterMonetizeBoard'
+import { LISTING_DRAFT_STORAGE_KEY } from '@/lib/listing-draft-prefill'
 
 const ARTIFACTS_OK = {
   list: [
@@ -116,6 +117,7 @@ beforeEach(() => {
   enqueue.mockClear()
   openMaster.mockClear()
   toastSuccess.mockClear()
+  window.sessionStorage.clear()
   routeApi()
 })
 
@@ -284,6 +286,50 @@ describe('MasterMonetizeBoard', () => {
     expect(copied).toContain('【发布文案】一句话说清你的产品，剩下的交给我。')
     expect(copied).toContain('1. 一版口播稿')
     expect(toastSuccess).toHaveBeenCalledWith('已复制上架草案', expect.anything())
+  })
+
+  it('草案卡带「上架前检查清单」：齐全的逐项打勾，缺什么明说缺什么', async () => {
+    render(<MasterMonetizeBoard onClose={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: '一键生成上架草案' }))
+    const checklist = await screen.findByLabelText('上架前检查清单')
+    const text = checklist.textContent ?? ''
+    expect(text).toContain('名称已填：7 字')
+    expect(text).toContain('一句话简介已写')
+    expect(text).toContain('建议定价 ¥99 – ¥299，依据：同类人工代写 200 元起')
+    expect(text).toContain('交付清单 2 条')
+    expect(text).not.toContain('建议：')
+
+    cleanup()
+    routeApi({
+      draft: () =>
+        Promise.resolve({
+          draft: { ...DRAFT_OK, copy: '', delivery: [], priceMinYuan: null, priceMaxYuan: null },
+        }),
+    })
+    const { container: warnContainer } = render(<MasterMonetizeBoard onClose={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: '一键生成上架草案' }))
+    await waitFor(() => expect(warnContainer.textContent).toContain('草案没给出大于 0 的定价'))
+    const warnText = (await screen.findByLabelText('上架前检查清单')).textContent ?? ''
+    expect(warnText).toContain('发布文案没写')
+    expect(warnText).toContain('交付清单是空的')
+    expect(warnText).toContain('建议：')
+  })
+
+  it('「去上架页」把草案写进本次会话存储，上架页能原样预填', async () => {
+    render(<MasterMonetizeBoard onClose={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: '一键生成上架草案' }))
+    const link = await screen.findByRole('link', { name: '带上草案去上架页' })
+    fireEvent.click(link)
+
+    const raw = window.sessionStorage.getItem(LISTING_DRAFT_STORAGE_KEY)
+    expect(raw).toBeTruthy()
+    const saved = JSON.parse(raw ?? '{}') as Record<string, unknown>
+    expect(saved.name).toBe('口播稿代写助手')
+    expect(saved.description).toBe('帮不会写文案的店主写口播稿')
+    expect(saved.price).toBe('99')
+    expect(saved.isFree).toBe(false)
+    expect(String(saved.remark ?? '')).toContain('【发布文案】')
+    expect(String(saved.remark ?? '')).toContain('【交付清单】')
   })
 
   it('模型没给出可用草案时明说「没生成出可用的草案」，不给半成品', async () => {
