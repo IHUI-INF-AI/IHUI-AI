@@ -14,3 +14,10 @@
  * 迁移 20261027091500 同步库内已落地的存量值。
  */
 export const DEFAULT_USER_AVATAR_URL = 'https://www.aizhs.top/images/default-avatar.jpg' as const
+
+/**
+ * 智能体未设置头像时的默认图片（Web 站点静态资源根相对路径）。
+ * RN 端没有本地静态资源，必须经 resolveWebAssetUrl 拼到 Web 底座后渲染，
+ * 否则空 avatar 数据会退回文字首字占位，用户看到「我的 AI APP」整排没有真图。
+ */
+export const DEFAULT_AGENT_AVATAR_PATH = '/images/default-agent.png' as const
