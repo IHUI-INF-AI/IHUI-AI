@@ -8,6 +8,7 @@ import { Animated, Pressable, Text, View, type ViewStyle } from './rn'
 import { AppModal } from './app-modal'
 import { ELEVATION_STEPS, cn, type RnElevation } from '@ihui/design-tokens'
 import { Tappable } from './tappable'
+import { useReduceMotionEnabled } from './use-reduce-motion'
 import {
   TOOLTIP_GAP_PX,
   TOOLTIP_PADDING_X_PX,
@@ -73,6 +74,8 @@ export function Tooltip({ children, content, side = 'top' }: TooltipProps) {
   const [contentSize, setContentSize] = useState<ContentSize | null>(null)
   const opacity = useRef(new Animated.Value(0)).current
   const triggerRef = useRef<View>(null)
+  // 系统开了「减弱动态效果」:气泡直接显示,不播淡入补间
+  const reduceMotion = useReduceMotionEnabled()
 
   const show = useCallback(() => {
     // 显式标注形参:RN 宿主下由 RN 的类型给,小程序宿主下 `View` 来自 @tarojs/components,
@@ -87,6 +90,10 @@ export function Tooltip({ children, content, side = 'top' }: TooltipProps) {
 
   useEffect(() => {
     if (visible) {
+      if (reduceMotion) {
+        opacity.setValue(1)
+        return
+      }
       Animated.timing(opacity, {
         toValue: 1,
         duration: ANIM_DURATION,
@@ -95,7 +102,7 @@ export function Tooltip({ children, content, side = 'top' }: TooltipProps) {
     } else {
       opacity.setValue(0)
     }
-  }, [visible, opacity])
+  }, [visible, opacity, reduceMotion])
 
   const shadowClass = SHADOW_CLASS[TOOLTIP_SHADOW_TIER]
 
