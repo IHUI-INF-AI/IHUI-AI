@@ -65,7 +65,7 @@ export interface MessageStepSectionsProps {
   setFoldedView: (action: boolean | ((prev: boolean) => boolean)) => void
 }
 
-export function MessageStepSections({
+function MessageStepSectionsImpl({
   message: m,
   t,
   tTool,
@@ -248,4 +248,42 @@ export function MessageStepSections({
     </StreamGroup>
   )
 }
+
+/**
+ * 步骤区只消费消息的工具/计划/终端/子代理等元数据,不消费流式正文 content。
+ * 流式每 token 都会换新的 message 对象;旧实现无 memo,整棵工具卡/计划步骤子树随正文重渲染。
+ * 自定义判等:message 只比本组件实际读取的字段,其余 props 浅比较。
+ */
+function messageStepSectionsPropsEqual(
+  prev: MessageStepSectionsProps,
+  next: MessageStepSectionsProps,
+): boolean {
+  const a = prev.message
+  const b = next.message
+  if (a !== b) {
+    const aDuration = typeof a.meta?.durationMs === 'number' ? a.meta.durationMs : null
+    const bDuration = typeof b.meta?.durationMs === 'number' ? b.meta.durationMs : null
+    if (
+      a.id !== b.id ||
+      a.toolCallSummary !== b.toolCallSummary ||
+      a.toolCalls !== b.toolCalls ||
+      a.subagentActivities !== b.subagentActivities ||
+      a.terminalTasks !== b.terminalTasks ||
+      a.planSteps !== b.planSteps ||
+      aDuration !== bDuration
+    ) {
+      return false
+    }
+  }
+  for (const key of Object.keys(next) as Array<keyof MessageStepSectionsProps>) {
+    if (key === 'message') continue
+    if (!Object.is(prev[key], next[key])) return false
+  }
+  return true
+}
+
+export const MessageStepSections = React.memo(
+  MessageStepSectionsImpl,
+  messageStepSectionsPropsEqual,
+)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

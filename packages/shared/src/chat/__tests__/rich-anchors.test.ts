@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest'
 import {
   RICH_ANCHOR_TAGS,
   countRichAnchors,
+  hasRichAnchors,
   isRichAnchorTag,
   parseRichAnchors,
   richAnchorTagSequence,
@@ -160,4 +161,34 @@ describe('rich-anchors / 五语言语序变体(读真实词包,不 mock)', () =>
     expect(countRichAnchors(nodes, 'strong')).toBe(0)
   })
 })
+
+describe('rich-anchors / hasRichAnchors 快速扫描与完整解析等价', () => {
+  it('成对用例:白名单开标签为真,闭标签/属性标签/非白名单/无闭合括号为假', () => {
+    expect(hasRichAnchors('<action>读取</action>')).toBe(true)
+    expect(hasRichAnchors('< code >保守空白形态</code>')).toBe(true)
+    expect(hasRichAnchors('未闭合开标签 <detail> 延展到串尾')).toBe(true)
+    expect(hasRichAnchors('</action>')).toBe(false)
+    expect(hasRichAnchors('<detail onmouseover=alert(1)>z</detail>')).toBe(false)
+    expect(hasRichAnchors('<script>alert(1)</script><div class="x">')).toBe(false)
+    expect(hasRichAnchors('没有闭合尖括号 <code')).toBe(false)
+    expect(hasRichAnchors('纯文本无尖括号')).toBe(false)
+  })
+
+  it('随机差分 3000 组:hasRichAnchors 与 countRichAnchors(parseRichAnchors) > 0 逐组一致', () => {
+    const atoms = ['<', '>', '/', 'a', 'code', 'detail', 'strong', ' ', 'x', '\n', 'Action']
+    let seed = 20261217
+    const next = () => {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff
+      return seed
+    }
+    for (let round = 0; round < 3000; round += 1) {
+      const len = next() % 12
+      let input = ''
+      for (let i = 0; i < len; i += 1) input += atoms[next() % atoms.length]!
+      const expected = countRichAnchors(parseRichAnchors(input)) > 0
+      expect(hasRichAnchors(input), JSON.stringify(input)).toBe(expected)
+    }
+  })
+})
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

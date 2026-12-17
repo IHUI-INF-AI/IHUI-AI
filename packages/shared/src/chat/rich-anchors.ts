@@ -187,8 +187,24 @@ export function countRichAnchors(nodes: readonly RichAnchorNode[], tag?: RichAnc
  * 无 '<' 的常见路径直接短路,不进入解析。
  */
 export function hasRichAnchors(input: string): boolean {
-  if (!input.includes('<')) return false
-  return countRichAnchors(parseRichAnchors(input)) > 0
+  // 性能(2026-12-17 对标 Chrome):旧实现先完整解析成节点树再数节点,
+  // 流式正文里只要带一段 HTML/代码(大量尖括号)就每帧对整篇做一次 AST 分配。
+  // 解析语义里只有白名单开标签才会产出 anchor(闭标签/未闭合开标签都已覆盖),
+  // 这里改为单趟 indexOf 扫标签名,找到首个即返回,零节点树分配,结果逐串等价。
+  let cursor = 0
+  while (cursor < input.length) {
+    const lt = input.indexOf('<', cursor)
+    if (lt === -1) return false
+    const gt = input.indexOf('>', lt + 1)
+    if (gt === -1) return false
+    const raw = input.slice(lt + 1, gt)
+    if (!raw.startsWith('/')) {
+      const name = raw.trim()
+      if (STRICT_TAG_NAME.test(name) && isRichAnchorTag(name)) return true
+    }
+    cursor = gt + 1
+  }
+  return false
 }
 
 /** 展平为标签序列(便于断言"五语言语序变体"这类顺序判据) */
