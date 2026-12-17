@@ -649,6 +649,7 @@ async def test_reports_endpoint_parses_groups_summary_and_unread(
     assert data["total"] == 3
     assert data["unread"] == 1
     assert data["seen_at"] == "2026-12-17T10:02:00Z"
+    assert data["execution"] == {"usedToday": 0, "dailyLimit": 5, "remaining": 5}
     items = data["items"]
     assert [item["title"] for item in items] == [
         "7×24 常驻运转 · 内容组",
@@ -1026,6 +1027,22 @@ async def test_report_execute_endpoint_queues_master_execution_with_budget(
         }
     ]
 
+    execution_row = {
+        "role": "assistant",
+        "content": "总管执行结果 · 全队研讨 · 内容组\n\n总管执行收口了（completed）。\n\n完成交付物",
+        "metadata": {
+            "source": "master_auto_execution",
+            "master_notify": True,
+            "title": "总管执行结果 · 全队研讨 · 内容组",
+            "executionOf": report_id,
+        },
+        "timestamp": "2026-12-17T12:00:00",
+    }
+    parsed_execution = module._parse_report_row(execution_row)
+    assert parsed_execution is not None
+    assert parsed_execution[0]["kind"] == "master_auto_execution"
+    assert parsed_execution[0]["execution_of"] == report_id
+
 
 @pytest.mark.asyncio
 async def test_report_execute_endpoint_enforces_daily_limit_and_kind(
@@ -1097,6 +1114,7 @@ async def test_run_master_report_execution_uses_bounded_tools_and_writes_result(
 
     captured_chat: dict[str, Any] = {}
     captured_notify: dict[str, Any] = {}
+    spawned_followups: list[dict[str, Any]] = []
 
     async def fake_system_prompt(*_args: Any, **_kwargs: Any) -> str:
         return "SYS"
@@ -1118,6 +1136,9 @@ async def test_run_master_report_execution_uses_bounded_tools_and_writes_result(
         captured_notify.update(kwargs)
         return {"ok": True}
 
+    def fake_spawn_followup(**kwargs: Any) -> None:
+        spawned_followups.append(kwargs)
+
     monkeypatch.setattr(module, "_master_system_prompt", fake_system_prompt)
     monkeypatch.setattr(module, "_master_model_for", fake_model)
     monkeypatch.setattr(module, "_master_tier_for", fake_tier)
@@ -1129,6 +1150,7 @@ async def test_run_master_report_execution_uses_bounded_tools_and_writes_result(
         lambda _result: {"final_response": "已让内容组给出 3 个选题并写进交付物。"},
     )
     monkeypatch.setattr(module, "notify_master", fake_notify)
+    monkeypatch.setattr(module, "_spawn_master_auto_followup", fake_spawn_followup)
 
     await module._run_master_report_execution(
         user_id="user-1",
@@ -1152,6 +1174,16 @@ async def test_run_master_report_execution_uses_bounded_tools_and_writes_result(
     }
     assert captured_notify["text"].startswith("总管执行收口了（completed）。")
     assert "已让内容组给出 3 个选题" in captured_notify["text"]
+    assert module._execution_result_title("总管跟进 · 总管执行结果 · 全队研讨 · 内容组") == (
+        "总管执行结果 · 全队研讨 · 内容组"
+    )
+    assert spawned_followups == [
+        {
+            "user_id": "user-1",
+            "title": "全队研讨 · 内容组",
+            "text": "总管刚执行完一条跟进建议，收口结果如下：\n已让内容组给出 3 个选题并写进交付物。",
+        }
+    ]
 
 
 @pytest.mark.asyncio
@@ -1162,6 +1194,7 @@ async def test_run_master_report_execution_writes_failure_report_and_releases_lo
     from app.api.v1 import master_chat as module
 
     notified: list[dict[str, Any]] = []
+    spawned_followups: list[dict[str, Any]] = []
 
     async def fake_system_prompt(*_args: Any, **_kwargs: Any) -> str:
         return "SYS"
@@ -1182,12 +1215,16 @@ async def test_run_master_report_execution_writes_failure_report_and_releases_lo
         notified.append(kwargs)
         return {"ok": True}
 
+    def fake_spawn_followup(**kwargs: Any) -> None:
+        spawned_followups.append(kwargs)
+
     monkeypatch.setattr(module, "_master_system_prompt", fake_system_prompt)
     monkeypatch.setattr(module, "_master_model_for", fake_model)
     monkeypatch.setattr(module, "_master_tier_for", fake_tier)
     monkeypatch.setattr(module.conversation_service, "chat", failing_chat)
     monkeypatch.setattr(module.memory_store, "clear", fake_clear)
     monkeypatch.setattr(module, "notify_master", fake_notify)
+    monkeypatch.setattr(module, "_spawn_master_auto_followup", fake_spawn_followup)
 
     module._REPORT_EXECUTION_RUNNING.add("user-1:report-fail")
     try:
@@ -1206,6 +1243,7 @@ async def test_run_master_report_execution_writes_failure_report_and_releases_lo
     assert "总管执行没跑成" in notified[0]["text"]
     assert notified[0]["metadata"]["failed"] is True
     assert "user-1:report-fail" not in module._REPORT_EXECUTION_RUNNING
+    assert spawned_followups == []
 
 
 @pytest.mark.asyncio

@@ -8,6 +8,7 @@ import {
   isExecutableReport,
   reportKindLabel,
   reportStatusLabel,
+  successfullyExecutedReportIds,
   type MasterReportItem,
 } from '../index'
 
@@ -21,6 +22,7 @@ function item(over: Partial<MasterReportItem>): MasterReportItem {
     summary: over.summary ?? '产出三篇选题',
     detail: over.detail ?? '',
     created_at: over.created_at ?? '2026-12-17T10:00:00Z',
+    execution_of: over.execution_of ?? null,
   }
 }
 
@@ -92,5 +94,14 @@ describe('report labels', () => {
     expect(isExecutableReport(item({ kind: 'master_auto_followup' }))).toBe(true)
     expect(isExecutableReport(item({ kind: 'always_on' }))).toBe(false)
     expect(isExecutableReport(item({ kind: 'master_auto_execution' }))).toBe(false)
+  })
+
+  it('只把执行成功的「总管执行结果」回标到对应总管跟进报告', () => {
+    const ids = successfullyExecutedReportIds([
+      item({ id: 'exec-ok', kind: 'master_auto_execution', ok: true, execution_of: 'f1' }),
+      item({ id: 'exec-fail', kind: 'master_auto_execution', ok: false, execution_of: 'f2' }),
+      item({ id: 'follow', kind: 'master_auto_followup', ok: true }),
+    ])
+    expect([...ids]).toEqual(['f1'])
   })
 })

@@ -24,6 +24,7 @@ import {
   isExecutableReport,
   reportKindLabel,
   reportStatusLabel,
+  successfullyExecutedReportIds,
   type MasterReportItem,
   type MasterReportsPayload,
 } from '@ihui/shared/master'
@@ -48,10 +49,12 @@ function reportDotClass(ok: boolean): string {
 function ReportItemRow({
   item,
   executing = false,
+  executed = false,
   onExecute,
 }: {
   item: MasterReportItem
   executing?: boolean
+  executed?: boolean
   onExecute?: (item: MasterReportItem) => void
 }) {
   return (
@@ -82,12 +85,12 @@ function ReportItemRow({
             variant="bare"
             type="button"
             size="2xs"
-            disabled={executing}
+            disabled={executing || executed}
             onClick={() => onExecute(item)}
             className="mt-1.5 gap-1 border border-stroke-default px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
           >
             {executing ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> : null}
-            {executing ? '正在交给总管…' : '交给总管执行'}
+            {executing ? '正在交给总管…' : executed ? '总管已执行' : '交给总管执行'}
           </Button>
         ) : null}
       </div>
@@ -133,9 +136,11 @@ export function MasterReportInbox({
   }, [open, onClose])
 
   const data = reportsQuery.data
-  const items = data?.items ?? []
+  const items = useMemo(() => data?.items ?? [], [data?.items])
   const unread = data?.unread ?? 0
+  const execution = data?.execution ?? null
   const digest = useMemo(() => buildReportDigest(items, new Date()), [items])
+  const executedIds = useMemo(() => successfullyExecutedReportIds(items), [items])
 
   const markAllRead = async () => {
     if (marking || unread <= 0) return
@@ -274,6 +279,11 @@ export function MasterReportInbox({
                   没跑成 {digest.todayFailed}
                 </span>
                 <span className="text-master-ink-faint">累计 {digest.total} 条</span>
+                {execution ? (
+                  <span className="text-master-ink-faint">
+                    今日执行剩余 {execution.remaining}/{execution.dailyLimit}
+                  </span>
+                ) : null}
               </div>
 
               <ul className="space-y-1">
@@ -329,6 +339,7 @@ export function MasterReportInbox({
                               key={item.id}
                               item={item}
                               executing={executingId === item.id}
+                              executed={executedIds.has(item.id)}
                               onExecute={executeReport}
                             />
                           ))}

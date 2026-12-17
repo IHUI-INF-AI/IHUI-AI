@@ -10,6 +10,12 @@
 
 export const REPORT_INBOX_TITLE = '值班汇报'
 
+export interface MasterReportExecutionBudget {
+  usedToday: number
+  dailyLimit: number
+  remaining: number
+}
+
 export interface MasterReportItem {
   id: string
   title: string
@@ -20,6 +26,8 @@ export interface MasterReportItem {
   summary: string
   detail: string
   created_at: string | null
+  /** 「总管执行结果」指向原「总管跟进」报告的 id。 */
+  execution_of?: string | null
 }
 
 export interface MasterReportsPayload {
@@ -27,6 +35,8 @@ export interface MasterReportsPayload {
   total: number
   unread: number
   seen_at: string | null
+  /** 当天总管执行预算（后端按 report_execution 次数行现算）。 */
+  execution?: MasterReportExecutionBudget
 }
 
 export interface ReportGroup {
@@ -134,6 +144,17 @@ export function reportKindLabel(kind: string): string {
 /** 只有总管自动生成的「总管跟进」建议可以一键交给总管带工具执行。 */
 export function isExecutableReport(item: Pick<MasterReportItem, 'kind'>): boolean {
   return item.kind === 'master_auto_followup'
+}
+
+/** 已被成功执行过的「总管跟进」报告 id 集合，供两端把按钮置为「总管已执行」。 */
+export function successfullyExecutedReportIds(items: readonly MasterReportItem[]): Set<string> {
+  const ids = new Set<string>()
+  for (const item of items) {
+    if (item.kind === 'master_auto_execution' && item.ok && item.execution_of) {
+      ids.add(item.execution_of)
+    }
+  }
+  return ids
 }
 
 export function reportStatusLabel(ok: boolean): string {

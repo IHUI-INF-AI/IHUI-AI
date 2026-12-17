@@ -79,11 +79,13 @@ describe('useMasterReports', () => {
           total: 1,
           unread: 1,
           seen_at: null,
+          execution: { usedToday: 1, dailyLimit: 5, remaining: 4 },
         },
       }
     }) as unknown as MasterRequest
     const { result } = renderHook(() => useMasterReports({ request, enabled: true }))
     await waitFor(() => expect(result.current.items).toHaveLength(1))
+    expect(result.current.execution).toEqual({ usedToday: 1, dailyLimit: 5, remaining: 4 })
 
     let outcome = { ok: false, message: '' }
     await act(async () => {

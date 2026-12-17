@@ -149,6 +149,7 @@ describe('MasterReportInbox 值班汇报收件箱', () => {
       total: 1,
       unread: 1,
       seen_at: null,
+      execution: { usedToday: 1, dailyLimit: 5, remaining: 4 },
     }
     const fetchMock = vi.fn((url: string, init?: RequestInit) => {
       if (String(url).includes('/chat/reports/execute') && init?.method === 'POST') {
@@ -161,6 +162,7 @@ describe('MasterReportInbox 值班汇报收件箱', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: /值班汇报，1 条未读/ }))
     await screen.findByRole('dialog', { name: '值班汇报' })
+    expect(screen.getByText('今日执行剩余 4/5')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /总管跟进 · 全队研讨 · 内容组/ }))
     await screen.findByText('建议先让内容组出 3 个选题，再交接给设计组，并把结果写进交付物。')
 
@@ -175,6 +177,49 @@ describe('MasterReportInbox 值班汇报收件箱', () => {
     )
     expect(executeCall?.[1]?.method).toBe('POST')
     expect(JSON.parse(String(executeCall?.[1]?.body))).toEqual({ report_id: 'f1' })
+  })
+
+  it('已有成功执行结果的总管跟进建议显示「总管已执行」且不能重复点', async () => {
+    const now = new Date().toISOString()
+    const payload = {
+      items: [
+        {
+          id: 'exec-1',
+          title: '总管执行结果 · 全队研讨 · 内容组',
+          kind: 'master_auto_execution',
+          ok: true,
+          status: 'succeeded',
+          summary: '已让内容组给出 3 个选题',
+          detail: '',
+          created_at: now,
+          execution_of: 'f1',
+        },
+        {
+          id: 'f1',
+          title: '总管跟进 · 全队研讨 · 内容组',
+          kind: 'master_auto_followup',
+          ok: true,
+          status: 'succeeded',
+          summary: '建议先让内容组出 3 个选题',
+          detail: '建议先让内容组出 3 个选题，再交接给设计组。',
+          created_at: now,
+        },
+      ],
+      total: 2,
+      unread: 0,
+      seen_at: null,
+    }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => okEnvelope(payload)),
+    )
+    renderInbox()
+
+    fireEvent.click(await screen.findByRole('button', { name: '值班汇报' }))
+    await screen.findByRole('dialog', { name: '值班汇报' })
+    fireEvent.click(screen.getByRole('button', { name: /总管跟进 · 全队研讨 · 内容组/ }))
+    const doneButton = await screen.findByRole('button', { name: '总管已执行' })
+    expect((doneButton as HTMLButtonElement).disabled).toBe(true)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

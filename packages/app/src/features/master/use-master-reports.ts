@@ -10,7 +10,11 @@
  * 统计/分组判据仍走 `@ihui/shared` 的 `buildReportDigest`，本 hook 只管轮询与写入。
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { MasterReportItem, MasterReportsPayload } from '@ihui/shared/master'
+import type {
+  MasterReportExecutionBudget,
+  MasterReportItem,
+  MasterReportsPayload,
+} from '@ihui/shared/master'
 import type { MasterRequest } from './master-chat-types'
 
 export interface MasterReportExecuteResult {
@@ -22,6 +26,7 @@ export interface MasterReportsState {
   items: MasterReportItem[]
   total: number
   unread: number
+  execution: MasterReportExecutionBudget | null
   loading: boolean
   refreshing: boolean
   marking: boolean
@@ -48,6 +53,7 @@ export function useMasterReports({
   const [items, setItems] = useState<MasterReportItem[]>([])
   const [total, setTotal] = useState(0)
   const [unread, setUnread] = useState(0)
+  const [execution, setExecution] = useState<MasterReportExecutionBudget | null>(null)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [marking, setMarking] = useState(false)
@@ -84,6 +90,7 @@ export function useMasterReports({
       setItems(Array.isArray(payload.items) ? payload.items : [])
       setTotal(Number.isFinite(payload.total) ? payload.total : 0)
       setUnread(Number.isFinite(payload.unread) ? Math.max(0, payload.unread) : 0)
+      setExecution(payload.execution ?? null)
       setErrorText('')
     } catch (err) {
       if (aliveRef.current) {
@@ -179,6 +186,7 @@ export function useMasterReports({
     items,
     total,
     unread,
+    execution,
     loading,
     refreshing,
     marking,

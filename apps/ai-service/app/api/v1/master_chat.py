@@ -223,6 +223,22 @@ _REPORT_EXECUTION_DAILY_LIMIT = 5
 _REPORT_EXECUTION_MAX_ITERATIONS = 6
 
 
+def _execution_budget(rows: list[dict[str, Any]]) -> dict[str, int]:
+    """当天总管执行预算：按 `report_execution` 次数行现算，跨设备共享。"""
+    date_key = datetime.now(CN_TZ).strftime("%Y-%m-%d")
+    used = 0
+    for row in rows:
+        if str(row.get("role") or "") != "report_execution":
+            continue
+        if str(row.get("content") or "").startswith(f"{date_key}:"):
+            used += 1
+    return {
+        "usedToday": used,
+        "dailyLimit": _REPORT_EXECUTION_DAILY_LIMIT,
+        "remaining": max(0, _REPORT_EXECUTION_DAILY_LIMIT - used),
+    }
+
+
 def _spawn_master_auto_followup(user_id: str, title: str, text: str) -> None:
     """排一条后台总管自动跟进；不阻塞写汇报的 HTTP 响应，失败只记日志。"""
     if not user_id:
@@ -306,11 +322,24 @@ def _spawn_master_report_execution(
     task.add_done_callback(_REPORT_EXECUTION_TASKS.discard)
 
 
-def _execution_result_title(title: str) -> str:
+def _report_base_title(title: str) -> str:
+    """去掉总管跟进/执行反复套上的前缀，避免自动闭环里标题越套越长。"""
     source_title = title.strip() or "值班汇报"
-    if source_title.startswith("总管跟进 · "):
-        source_title = source_title[len("总管跟进 · ") :].strip() or "值班汇报"
-    return f"总管执行结果 · {source_title}"[:120]
+    for _ in range(6):
+        changed = False
+        for prefix in ("总管跟进 · ", "总管执行结果 · "):
+            if source_title.startswith(prefix):
+                candidate = source_title[len(prefix) :].strip()
+                if candidate:
+                    source_title = candidate
+                    changed = True
+        if not changed:
+            break
+    return source_title
+
+
+def _execution_result_title(title: str) -> str:
+    return f"总管执行结果 · {_report_base_title(title)}"[:120]
 
 
 async def _run_master_report_execution(
@@ -372,6 +401,13 @@ async def _run_master_report_execution(
             source="master_auto_execution",
             metadata={"executionOf": report_id, "executedTitle": title},
             push_im=True,
+        )
+        # 执行成功后自动生成下一轮跟进建议，让「确认一步 → 执行一步 → 再想一步」
+        # 连成闭环；仍要用户再点确认才会执行下一步，不会无限自动花钱/派活。
+        _spawn_master_auto_followup(
+            user_id=user_id,
+            title=_report_base_title(title),
+            text=f"总管刚执行完一条跟进建议，收口结果如下：\n{final_text[:2500]}",
         )
     except Exception as error:  # noqa: BLE001 -- 执行失败要留下可读回报，不能静默吞掉
         logger.warning("[master-report-execute] 执行失败 report=%s: %s", report_id, error)
@@ -1109,6 +1145,7 @@ def _parse_report_row(row: dict[str, Any]) -> tuple[dict[str, Any], datetime | N
         "summary": _report_summary(body, ok),
         "detail": body[:2000] + ("…" if len(body) > 2000 else ""),
         "created_at": _history_timestamp(created_raw),
+        "execution_of": str(metadata.get("executionOf") or "").strip() or None,
     }
     return item, _parse_utc_naive(created_raw)
 
@@ -1270,6 +1307,7 @@ async def master_chat_reports(
             "total": len(items_newest),
             "unread": unread,
             "seen_at": _history_timestamp(seen_raw) if seen_raw else None,
+            "execution": _execution_budget(rows),
         },
     }
 
@@ -1363,15 +1401,11 @@ async def master_chat_report_execute(
         ) from exc
 
     target: dict[str, Any] | None = None
-    executions_today = 0
+    budget = _execution_budget(rows)
+    executions_today = budget["usedToday"]
     date_key = datetime.now(CN_TZ).strftime("%Y-%m-%d")
     for row in rows:
-        role = str(row.get("role") or "")
-        if role == "report_execution":
-            if str(row.get("content") or "").startswith(f"{date_key}:"):
-                executions_today += 1
-            continue
-        if role != "assistant":
+        if str(row.get("role") or "") != "assistant":
             continue
         parsed = _parse_report_row(row)
         if parsed is not None and parsed[0]["id"] == body.report_id:
