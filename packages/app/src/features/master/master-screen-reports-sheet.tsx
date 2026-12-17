@@ -9,10 +9,11 @@
  * 回报按「今日汇总 + 任务分组」摊开，支持全部已读与一键跳去完整记录。
  * 分组统计走 `@ihui/shared` 的 `buildReportDigest`，不在这里另写一套口径。
  */
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { CheckCheck, ChevronDown, ChevronRight, Inbox, RefreshCw, X } from 'lucide-react-native'
 import {
+  REPORT_BATCH_EXECUTION_LIMIT,
   REPORT_FILTERS,
   REPORT_INBOX_TITLE,
   buildReportDigest,
@@ -23,6 +24,8 @@ import {
   filterReportItems,
   isExecutableReport,
   latestFailedExecutionByReportIds,
+  pendingExecutableReports,
+  reportBatchSkipReasonLabel,
   reportExecutionAttempts,
   reportFilterCounts,
   reportKindLabel,
@@ -39,6 +42,7 @@ import { FONT_WEIGHTS, ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 import { Button, OptionChip, Tappable } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import type { createMasterStyles } from './master-styles'
+import type { MasterReportBatchExecuteOutcome } from './use-master-reports'
 import { formatRunTime } from './master-org-meta'
 
 const EXPANDED_LIMIT = 6
@@ -57,10 +61,12 @@ export function MasterReportsSheet({
   marking = false,
   executingId = null,
   followupId = null,
+  batchExecuting = false,
   errorText = '',
   onRefresh,
   onMarkAllRead,
   onExecute,
+  onExecuteBatch,
   onRequestFollowup,
   onOpenHistory,
   titleLabel = REPORT_INBOX_TITLE,
@@ -78,10 +84,12 @@ export function MasterReportsSheet({
   marking?: boolean
   executingId?: string | null
   followupId?: string | null
+  batchExecuting?: boolean
   errorText?: string
   onRefresh?: () => void
   onMarkAllRead?: () => Promise<boolean>
   onExecute?: (reportId: string) => Promise<{ ok: boolean; message: string }>
+  onExecuteBatch?: (reportIds: string[]) => Promise<MasterReportBatchExecuteOutcome>
   onRequestFollowup?: (reportId: string) => Promise<{ ok: boolean; message: string }>
   onOpenHistory?: () => void
   titleLabel?: string
@@ -89,6 +97,10 @@ export function MasterReportsSheet({
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
   const [filter, setFilter] = useState<ReportFilter>('all')
   const [executeNotice, setExecuteNotice] = useState<{ ok: boolean; text: string } | null>(null)
+  const [batchReceipt, setBatchReceipt] = useState<{
+    summary: string
+    items: { reportId: string; title: string; queued: boolean; reason?: string }[]
+  } | null>(null)
   const fullDigest = useMemo(() => buildReportDigest(items, new Date()), [items])
   const filteredItems = useMemo(() => filterReportItems(items, filter), [items, filter])
   const digest = useMemo(() => buildReportDigest(filteredItems, new Date()), [filteredItems])
@@ -99,6 +111,17 @@ export function MasterReportsSheet({
     () => new Map(executing.map((entry) => [entry.reportId, entry])),
     [executing],
   )
+  const batchTargets = useMemo(
+    () =>
+      pendingExecutableReports(items, new Set(executingByReport.keys())).slice(
+        0,
+        REPORT_BATCH_EXECUTION_LIMIT,
+      ),
+    [items, executingByReport],
+  )
+  useEffect(() => {
+    if (!open) setBatchReceipt(null)
+  }, [open])
   if (!open) return null
 
   const handleExecute = async (item: MasterReportItem) => {
@@ -106,6 +129,26 @@ export function MasterReportsSheet({
     setExecuteNotice(null)
     const result = await onExecute(item.id)
     setExecuteNotice({ ok: result.ok, text: result.message })
+  }
+
+  const handleExecuteBatch = async () => {
+    if (!onExecuteBatch || batchExecuting || batchTargets.length === 0) return
+    setExecuteNotice(null)
+    setBatchReceipt(null)
+    const titles = new Map(batchTargets.map((item) => [item.id, item.title]))
+    const outcome = await onExecuteBatch(batchTargets.map((item) => item.id))
+    setExecuteNotice({ ok: outcome.ok, text: outcome.message })
+    if (outcome.result) {
+      setBatchReceipt({
+        summary: outcome.message,
+        items: (outcome.result.results ?? []).map((entry) => ({
+          reportId: entry.reportId,
+          title: titles.get(entry.reportId) ?? entry.reportId,
+          queued: entry.queued,
+          reason: entry.reason,
+        })),
+      })
+    }
   }
 
   const handleRequestFollowup = async (item: MasterReportItem) => {
@@ -238,7 +281,54 @@ export function MasterReportsSheet({
                   />
                 )
               })}
+              {batchTargets.length > 0 ? (
+                <Button
+                  variant="outline"
+                  size="mini"
+                  style={batchExecuting ? styles.reportActionDisabled : undefined}
+                  onPress={() => void handleExecuteBatch()}
+                  disabled={batchExecuting || !onExecuteBatch}
+                  accessibilityRole="button"
+                  accessibilityLabel={`批量交给总管 ${batchTargets.length} 条`}
+                >
+                  {batchExecuting ? '正在批量交给总管…' : `批量交给总管 ${batchTargets.length}`}
+                </Button>
+              ) : null}
             </View>
+
+            {batchReceipt ? (
+              <View style={styles.reportBatchNotice}>
+                <View style={styles.reportBatchNoticeHead}>
+                  <Text style={styles.reportBatchNoticeTitle}>
+                    {`批量回执 · ${batchReceipt.summary}`}
+                  </Text>
+                  <Tappable
+                    style={styles.reportBatchNoticeClose}
+                    onPress={() => setBatchReceipt(null)}
+                    accessibilityRole="button"
+                    accessibilityLabel="收起批量回执"
+                  >
+                    <Text style={styles.reportBatchNoticeCloseText}>收起</Text>
+                  </Tappable>
+                </View>
+                <ScrollView style={styles.reportBatchReceiptScroll}>
+                  {batchReceipt.items.map((line, index) => (
+                    <Text key={`${line.reportId}-${index}`} style={styles.reportBatchNoticeLine}>
+                      <Text
+                        style={
+                          line.queued ? styles.reportItemStatusOk : styles.reportItemStatusFail
+                        }
+                      >
+                        {line.queued ? '已排队' : '跳过'}
+                      </Text>
+                      {line.queued
+                        ? ` ${line.title}`
+                        : ` ${line.title}：${reportBatchSkipReasonLabel(line.reason)}`}
+                    </Text>
+                  ))}
+                </ScrollView>
+              </View>
+            ) : null}
 
             {digest.total === 0 ? (
               <Text style={styles.reportFilterEmpty}>

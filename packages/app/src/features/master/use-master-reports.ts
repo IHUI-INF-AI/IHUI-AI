@@ -10,7 +10,9 @@
  * 统计/分组判据仍走 `@ihui/shared` 的 `buildReportDigest`，本 hook 只管轮询与写入。
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { reportBatchResultSummary } from '@ihui/shared/master'
 import type {
+  MasterReportBatchExecuteResult,
   MasterReportExecuting,
   MasterReportExecutionBudget,
   MasterReportItem,
@@ -21,6 +23,10 @@ import type { MasterRequest } from './master-chat-types'
 export interface MasterReportExecuteResult {
   ok: boolean
   message: string
+}
+
+export interface MasterReportBatchExecuteOutcome extends MasterReportExecuteResult {
+  result: MasterReportBatchExecuteResult | null
 }
 
 export interface MasterReportsState {
@@ -34,10 +40,12 @@ export interface MasterReportsState {
   marking: boolean
   executingId: string | null
   followupId: string | null
+  batchExecuting: boolean
   errorText: string
   refresh: () => void
   markAllRead: () => Promise<boolean>
   executeReport: (reportId: string) => Promise<MasterReportExecuteResult>
+  executeReports: (reportIds: string[]) => Promise<MasterReportBatchExecuteOutcome>
   requestFollowup: (reportId: string) => Promise<MasterReportExecuteResult>
 }
 
@@ -64,6 +72,7 @@ export function useMasterReports({
   const [marking, setMarking] = useState(false)
   const [executingId, setExecutingId] = useState<string | null>(null)
   const [followupId, setFollowupId] = useState<string | null>(null)
+  const [batchExecuting, setBatchExecuting] = useState(false)
   const [errorText, setErrorText] = useState('')
   const aliveRef = useRef(true)
   const enabledRef = useRef(enabled)
@@ -197,6 +206,53 @@ export function useMasterReports({
     [executingId, load],
   )
 
+  const executeReports = useCallback(
+    async (reportIds: string[]): Promise<MasterReportBatchExecuteOutcome> => {
+      const req = requestRef.current
+      if (!req || batchExecuting) {
+        return { ok: false, message: '总管手头还有一批在排队，稍等一下', result: null }
+      }
+      const ids = Array.from(new Set(reportIds.map((id) => id.trim()).filter(Boolean)))
+      if (ids.length === 0) {
+        return { ok: false, message: '没有待执行的总管跟进建议', result: null }
+      }
+      setBatchExecuting(true)
+      try {
+        const res = await req<MasterReportBatchExecuteResult>(
+          '/api/master/chat/reports/execute-batch',
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ report_ids: ids }),
+          },
+        )
+        if (!res.success || !res.data) {
+          return {
+            ok: false,
+            message: res.message || '没交给总管执行，稍后再试一次',
+            result: null,
+          }
+        }
+        await load()
+        return {
+          ok: true,
+          message: reportBatchResultSummary(res.data),
+          result: res.data,
+        }
+      } catch (err) {
+        return {
+          ok: false,
+          message:
+            err instanceof Error && err.message ? err.message : '没交给总管执行，稍后再试一次',
+          result: null,
+        }
+      } finally {
+        if (aliveRef.current) setBatchExecuting(false)
+      }
+    },
+    [batchExecuting, load],
+  )
+
   const requestFollowup = useCallback(
     async (reportId: string): Promise<MasterReportExecuteResult> => {
       const req = requestRef.current
@@ -246,10 +302,12 @@ export function useMasterReports({
     marking,
     executingId,
     followupId,
+    batchExecuting,
     errorText,
     refresh,
     markAllRead,
     executeReport,
+    executeReports,
     requestFollowup,
   }
 }

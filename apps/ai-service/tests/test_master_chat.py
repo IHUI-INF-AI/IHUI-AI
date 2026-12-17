@@ -1239,6 +1239,222 @@ async def test_report_execute_endpoint_enforces_daily_limit_and_kind(
 
 
 @pytest.mark.asyncio
+async def test_report_execute_batch_queues_with_budget_and_returns_per_item_receipts(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """批量执行共用每日预算，逐条返回排队/跳过原因，不重复处理重复 id。"""
+    from app.api.v1 import master_chat as module
+    from app.api.v1.master_chat import MasterReportBatchExecuteRequest
+
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    def followup_row(index: int) -> dict[str, Any]:
+        row = _followup_report_row()
+        title = f"总管跟进 · 测试小组 {index}"
+        row["content"] = f"{title}\n\n建议第 {index} 条先让内容组出选题。"
+        row["metadata"] = {**row["metadata"], "title": title}
+        row["timestamp"] = f"2026-12-17T11:0{index}:00"
+        return row
+
+    rows_follow = [followup_row(1), followup_row(2), followup_row(3)]
+    ids = [module._parse_report_row(row)[0]["id"] for row in rows_follow]
+    schedule_row = {
+        "role": "assistant",
+        "content": "每日早报\n\n完成日报",
+        "metadata": {"source": "scheduler", "master_notify": True, "title": "每日早报"},
+        "timestamp": "2026-12-17T09:00:00",
+    }
+    schedule_id = module._parse_report_row(schedule_row)[0]["id"]
+    date_key = module.datetime.now(module.CN_TZ).strftime("%Y-%m-%d")
+    rows = [
+        *rows_follow,
+        schedule_row,
+        *[
+            {
+                "role": "report_execution",
+                "content": f"{date_key}:used-{index}",
+                "metadata": {"source": "report-execute"},
+                "timestamp": "2026-12-17T12:00:00",
+            }
+            for index in range(3)
+        ],
+    ]
+    added: list[tuple[Any, ...]] = []
+    spawned: list[dict[str, Any]] = []
+
+    async def fake_get(
+        session_id: str, limit: int = 100, *, user_id: str | None = None
+    ) -> list[dict[str, Any]]:
+        return rows if session_id == "master-notify" else []
+
+    async def fake_add(
+        session_id: str,
+        role: str,
+        content: str,
+        metadata: dict[str, Any] | None = None,
+        *,
+        user_id: str | None = None,
+    ) -> None:
+        added.append((session_id, role, content, metadata, user_id))
+
+    def fake_spawn(**kwargs: Any) -> None:
+        spawned.append(kwargs)
+
+    running = {f"user-1:{ids[1]}"}
+    started: dict[str, str] = {}
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+    monkeypatch.setattr(module.memory_store, "get", fake_get)
+    monkeypatch.setattr(module.memory_store, "add", fake_add)
+    monkeypatch.setattr(module, "_spawn_master_report_execution", fake_spawn)
+    monkeypatch.setattr(module, "_REPORT_EXECUTION_RUNNING", running)
+    monkeypatch.setattr(module, "_REPORT_EXECUTION_STARTED", started)
+
+    request = Request(
+        {
+            "type": "http",
+            "method": "POST",
+            "path": "/api/v1/ai/master/chat/reports/execute-batch",
+        }
+    )
+    body = await module.master_chat_report_execute_batch(
+        request,
+        MasterReportBatchExecuteRequest(
+            report_ids=[ids[0], ids[1], ids[2], "missing-report", schedule_id, ids[0]]
+        ),
+    )
+
+    assert body["data"] == {
+        "results": [
+            {"reportId": ids[0], "queued": True},
+            {"reportId": ids[1], "queued": False, "reason": "already_running"},
+            {"reportId": ids[2], "queued": True},
+            {"reportId": "missing-report", "queued": False, "reason": "not_found"},
+            {"reportId": schedule_id, "queued": False, "reason": "not_followup"},
+        ],
+        "queued": 2,
+        "skipped": 3,
+        "remaining": 0,
+        "dailyLimit": 5,
+        "usedToday": 5,
+    }
+    assert [call["report_id"] for call in spawned] == [ids[0], ids[2]]
+    assert [entry[2].split(":")[-1] for entry in added] == [ids[0], ids[2]]
+    assert all(entry[1] == "report_execution" for entry in added)
+    assert all(entry[3]["source"] == "report-execute-batch" for entry in added)
+    assert f"user-1:{ids[0]}" in running
+    assert f"user-1:{ids[2]}" in running
+    assert set(started) == {f"user-1:{ids[0]}", f"user-1:{ids[2]}"}
+
+
+@pytest.mark.asyncio
+async def test_report_execute_batch_marks_over_budget_without_queueing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """每日预算用完后批量请求全部标为超预算，不写次数行也不排任务。"""
+    from app.api.v1 import master_chat as module
+    from app.api.v1.master_chat import MasterReportBatchExecuteRequest
+
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    def followup_row(index: int) -> dict[str, Any]:
+        row = _followup_report_row()
+        title = f"总管跟进 · 预算小组 {index}"
+        row["content"] = f"{title}\n\n建议第 {index} 条。"
+        row["metadata"] = {**row["metadata"], "title": title}
+        row["timestamp"] = f"2026-12-17T11:0{index}:00"
+        return row
+
+    rows_follow = [followup_row(1), followup_row(2)]
+    ids = [module._parse_report_row(row)[0]["id"] for row in rows_follow]
+    date_key = module.datetime.now(module.CN_TZ).strftime("%Y-%m-%d")
+    rows = [
+        *rows_follow,
+        *[
+            {
+                "role": "report_execution",
+                "content": f"{date_key}:used-{index}",
+                "metadata": {"source": "report-execute"},
+                "timestamp": "2026-12-17T12:00:00",
+            }
+            for index in range(5)
+        ],
+    ]
+    added: list[Any] = []
+    spawned: list[Any] = []
+
+    async def fake_get(
+        session_id: str, limit: int = 100, *, user_id: str | None = None
+    ) -> list[dict[str, Any]]:
+        return rows if session_id == "master-notify" else []
+
+    async def fake_add(*args: Any, **kwargs: Any) -> None:
+        added.append(args)
+
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+    monkeypatch.setattr(module.memory_store, "get", fake_get)
+    monkeypatch.setattr(module.memory_store, "add", fake_add)
+    monkeypatch.setattr(
+        module, "_spawn_master_report_execution", lambda **kwargs: spawned.append(kwargs)
+    )
+    monkeypatch.setattr(module, "_REPORT_EXECUTION_RUNNING", set())
+    monkeypatch.setattr(module, "_REPORT_EXECUTION_STARTED", {})
+
+    request = Request(
+        {
+            "type": "http",
+            "method": "POST",
+            "path": "/api/v1/ai/master/chat/reports/execute-batch",
+        }
+    )
+    body = await module.master_chat_report_execute_batch(
+        request, MasterReportBatchExecuteRequest(report_ids=ids)
+    )
+    assert body["data"]["queued"] == 0
+    assert body["data"]["skipped"] == 2
+    assert body["data"]["remaining"] == 0
+    assert body["data"]["usedToday"] == 5
+    assert body["data"]["results"] == [
+        {"reportId": ids[0], "queued": False, "reason": "over_budget"},
+        {"reportId": ids[1], "queued": False, "reason": "over_budget"},
+    ]
+    assert added == []
+    assert spawned == []
+
+
+@pytest.mark.asyncio
+async def test_report_execute_batch_rejects_too_many_ids(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """一次最多 20 条，超出直接 400，避免误点造成批量风暴。"""
+    from fastapi import HTTPException
+
+    from app.api.v1 import master_chat as module
+    from app.api.v1.master_chat import MasterReportBatchExecuteRequest
+
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+    request = Request(
+        {
+            "type": "http",
+            "method": "POST",
+            "path": "/api/v1/ai/master/chat/reports/execute-batch",
+        }
+    )
+    with pytest.raises(HTTPException) as exc:
+        await module.master_chat_report_execute_batch(
+            request,
+            MasterReportBatchExecuteRequest(
+                report_ids=[f"report-{index}" for index in range(21)]
+            ),
+        )
+    assert exc.value.status_code == 400
+
+
+@pytest.mark.asyncio
 async def test_run_master_report_execution_uses_bounded_tools_and_writes_result(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

@@ -224,6 +224,7 @@ _REPORT_FOLLOWUP_TASKS: set[asyncio.Task[Any]] = set()
 _REPORT_FOLLOWUP_RUNNING: set[str] = set()
 _REPORT_EXECUTION_DAILY_LIMIT = 5
 _REPORT_EXECUTION_MAX_ITERATIONS = 6
+_REPORT_EXECUTION_BATCH_LIMIT = 20
 
 
 def _executing_reports(user_id: str | None) -> list[dict[str, Any]]:
@@ -1598,6 +1599,130 @@ async def master_chat_report_execute(
         "data": {
             "queued": True,
             "remaining": max(0, _REPORT_EXECUTION_DAILY_LIMIT - executions_today - 1),
+        },
+    }
+
+
+class MasterReportBatchExecuteRequest(BaseModel):
+    """批量执行一组「总管跟进」建议。"""
+
+    report_ids: list[str]
+
+
+@router.post("/chat/reports/execute-batch")
+async def master_chat_report_execute_batch(
+    request: Request,
+    body: MasterReportBatchExecuteRequest,
+) -> dict[str, Any]:
+    """把一批待处理的「总管跟进」建议交给总管执行（2026-12-17 立）。
+
+    护栏与单条执行同源：必须登录、只认 `master_auto_followup`、同一条正在执行不重复排队、
+    共用每天 5 次预算；逐条返回排队回执，超预算/不存在/类型不符的条目跳过并带原因码。
+    """
+    principal = await require_request_user_id(request)
+    if principal == DEV_ANONYMOUS_PRINCIPAL:
+        raise HTTPException(status_code=401, detail="请登录后再让总管执行")
+    user_id = principal
+    report_ids = list(
+        dict.fromkeys(str(rid).strip() for rid in body.report_ids if str(rid).strip())
+    )
+    if not report_ids:
+        raise HTTPException(status_code=400, detail="请选择要交给总管执行的跟进建议")
+    if len(report_ids) > _REPORT_EXECUTION_BATCH_LIMIT:
+        raise HTTPException(
+            status_code=400,
+            detail=f"一次最多交给总管 {_REPORT_EXECUTION_BATCH_LIMIT} 条建议",
+        )
+    try:
+        rows = await _load_report_rows(user_id, scan_limit=200)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(
+            status_code=500, detail=f"值班汇报读取失败: {type(exc).__name__}"
+        ) from exc
+
+    targets: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        if str(row.get("role") or "") != "assistant":
+            continue
+        parsed = _parse_report_row(row)
+        if parsed is not None:
+            targets[parsed[0]["id"]] = parsed[0]
+
+    budget = _execution_budget(rows)
+    executions_today = budget["usedToday"]
+    date_key = datetime.now(CN_TZ).strftime("%Y-%m-%d")
+    results: list[dict[str, Any]] = []
+    reserved_count = 0
+    queued_count = 0
+    for report_id in report_ids:
+        target = targets.get(report_id)
+        if target is None:
+            results.append({"reportId": report_id, "queued": False, "reason": "not_found"})
+            continue
+        if target.get("kind") != "master_auto_followup":
+            results.append({"reportId": report_id, "queued": False, "reason": "not_followup"})
+            continue
+        run_key = f"{user_id}:{report_id}"
+        if run_key in _REPORT_EXECUTION_RUNNING:
+            results.append(
+                {"reportId": report_id, "queued": False, "reason": "already_running"}
+            )
+            continue
+        if executions_today + reserved_count >= _REPORT_EXECUTION_DAILY_LIMIT:
+            results.append({"reportId": report_id, "queued": False, "reason": "over_budget"})
+            continue
+        try:
+            await memory_store.add(
+                DEFAULT_NOTIFY_SESSION,
+                "report_execution",
+                f"{date_key}:{report_id}",
+                metadata={"source": "report-execute-batch", "reportId": report_id},
+                user_id=memory_store.scope_user_id(DEFAULT_NOTIFY_SESSION, user_id),
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.warning(
+                "[master-report-execute-batch] 记录执行次数失败 report=%s: %s",
+                report_id,
+                exc,
+            )
+            results.append({"reportId": report_id, "queued": False, "reason": "record_failed"})
+            continue
+        reserved_count += 1
+        _REPORT_EXECUTION_RUNNING.add(run_key)
+        _REPORT_EXECUTION_STARTED[run_key] = datetime.now(UTC).replace(tzinfo=None).isoformat(
+            timespec="seconds"
+        )
+        try:
+            _spawn_master_report_execution(
+                user_id=user_id,
+                report_id=report_id,
+                title=str(target.get("title") or "值班汇报"),
+                detail=str(target.get("detail") or "") or str(target.get("summary") or ""),
+            )
+        except Exception as exc:  # noqa: BLE001
+            _REPORT_EXECUTION_RUNNING.discard(run_key)
+            _REPORT_EXECUTION_STARTED.pop(run_key, None)
+            logger.warning(
+                "[master-report-execute-batch] 执行任务排队失败 report=%s: %s",
+                report_id,
+                exc,
+            )
+            results.append({"reportId": report_id, "queued": False, "reason": "queue_failed"})
+            continue
+        queued_count += 1
+        results.append({"reportId": report_id, "queued": True})
+
+    used_after = executions_today + reserved_count
+    return {
+        "code": 0,
+        "message": "ok",
+        "data": {
+            "results": results,
+            "queued": queued_count,
+            "skipped": len(results) - queued_count,
+            "remaining": max(0, _REPORT_EXECUTION_DAILY_LIMIT - used_after),
+            "dailyLimit": _REPORT_EXECUTION_DAILY_LIMIT,
+            "usedToday": used_after,
         },
     }
 

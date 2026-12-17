@@ -241,10 +241,12 @@ export function MasterScreenOverlays({
           marking={reports.marking ?? false}
           executingId={reports.executingId ?? null}
           followupId={reports.followupId ?? null}
+          batchExecuting={reports.batchExecuting ?? false}
           errorText={reports.errorText ?? ''}
           onRefresh={reports.onRefresh}
           onMarkAllRead={reports.onMarkAllRead}
           onExecute={reports.onExecute}
+          onExecuteBatch={reports.onExecuteBatch}
           onRequestFollowup={reports.onRequestFollowup}
           onOpenHistory={onOpenSession ? () => onOpenSession('master-notify') : undefined}
           titleLabel={reportsLabel}

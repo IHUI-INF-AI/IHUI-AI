@@ -19,6 +19,7 @@ import { CheckCheck, ChevronDown, ChevronRight, Inbox, Loader2, RefreshCw } from
 
 import { Button, TapTarget } from '@ihui/ui-react'
 import {
+  REPORT_BATCH_EXECUTION_LIMIT,
   REPORT_FILTERS,
   REPORT_INBOX_TITLE,
   buildReportDigest,
@@ -29,12 +30,16 @@ import {
   filterReportItems,
   isExecutableReport,
   latestFailedExecutionByReportIds,
+  pendingExecutableReports,
+  reportBatchResultSummary,
+  reportBatchSkipReasonLabel,
   reportExecutionAttempts,
   reportFilterCounts,
   reportKindLabel,
   reportStatusLabel,
   showsReportDetail,
   successfullyExecutedReportIds,
+  type MasterReportBatchExecuteResult,
   type MasterReportExecuting,
   type MasterReportExecutionAttempt,
   type MasterReportItem,
@@ -191,6 +196,11 @@ export function MasterReportInbox({
   const [requestingId, setRequestingId] = useState<string | null>(null)
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
   const [filter, setFilter] = useState<ReportFilter>('all')
+  const [batchExecuting, setBatchExecuting] = useState(false)
+  const [batchReceipt, setBatchReceipt] = useState<{
+    summary: string
+    items: { reportId: string; title: string; queued: boolean; reason?: string }[]
+  } | null>(null)
 
   const reportsQuery = useQuery({
     queryKey: ['master-reports'],
@@ -234,6 +244,18 @@ export function MasterReportInbox({
     () => new Map((data?.executing ?? []).map((entry) => [entry.reportId, entry])),
     [data?.executing],
   )
+  const batchTargets = useMemo(
+    () =>
+      pendingExecutableReports(items, new Set(executingByReport.keys())).slice(
+        0,
+        REPORT_BATCH_EXECUTION_LIMIT,
+      ),
+    [items, executingByReport],
+  )
+
+  useEffect(() => {
+    if (!open) setBatchReceipt(null)
+  }, [open])
 
   const markAllRead = async () => {
     if (marking || unread <= 0) return
@@ -282,6 +304,46 @@ export function MasterReportInbox({
       })
     } finally {
       setExecutingId(null)
+    }
+  }
+
+  const executeBatch = async () => {
+    if (batchExecuting || batchTargets.length === 0) return
+    setBatchExecuting(true)
+    setBatchReceipt(null)
+    const titles = new Map(batchTargets.map((item) => [item.id, item.title]))
+    try {
+      const result = await masterApi<MasterReportBatchExecuteResult>(
+        '/api/master/chat/reports/execute-batch',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ report_ids: batchTargets.map((item) => item.id) }),
+        },
+      )
+      const summary = reportBatchResultSummary(result)
+      setBatchReceipt({
+        summary,
+        items: (result.results ?? []).map((entry) => ({
+          reportId: entry.reportId,
+          title: titles.get(entry.reportId) ?? entry.reportId,
+          queued: entry.queued,
+          reason: entry.reason,
+        })),
+      })
+      if (result.queued > 0) {
+        toast.success('已批量交给总管', { description: summary })
+      } else {
+        toast.info('这次没有新交给总管', { description: summary })
+      }
+      await queryClient.invalidateQueries({ queryKey: ['master-reports'] })
+      await reportsQuery.refetch()
+    } catch (err) {
+      toast.error('没交给总管执行', {
+        description: describeMasterError(err, '稍后再试一次'),
+      })
+    } finally {
+      setBatchExecuting(false)
     }
   }
 
@@ -442,7 +504,61 @@ export function MasterReportInbox({
                     </TapTarget>
                   )
                 })}
+                {batchTargets.length > 0 ? (
+                  <Button
+                    variant="bare"
+                    type="button"
+                    size="2xs"
+                    disabled={batchExecuting}
+                    onClick={() => void executeBatch()}
+                    className="ml-auto gap-1 border border-stroke-default px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
+                  >
+                    {batchExecuting ? (
+                      <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+                    ) : null}
+                    {batchExecuting ? '正在批量交给总管…' : `批量交给总管 ${batchTargets.length}`}
+                  </Button>
+                ) : null}
               </div>
+
+              {batchReceipt ? (
+                <div className="mx-1 mb-1.5 rounded-md border border-stroke-default bg-master-soft px-2 py-1.5 text-size-caption">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="min-w-0 flex-1 break-words font-medium leading-5 text-master-ink">
+                      {`批量回执 · ${batchReceipt.summary}`}
+                    </span>
+                    <TapTarget
+                      type="button"
+                      onClick={() => setBatchReceipt(null)}
+                      aria-label="收起批量回执"
+                      className="shrink-0 rounded-md px-1 text-master-ink-faint transition-colors hover:text-master-ink"
+                    >
+                      收起
+                    </TapTarget>
+                  </div>
+                  <ul className="mt-1 max-h-28 space-y-0.5 overflow-y-auto">
+                    {batchReceipt.items.map((line, index) => (
+                      <li
+                        key={`${line.reportId}-${index}`}
+                        className="flex items-start gap-1 leading-5"
+                      >
+                        <span
+                          className={`shrink-0 ${
+                            line.queued ? 'text-master-green' : 'text-master-red'
+                          }`}
+                        >
+                          {line.queued ? '已排队' : '跳过'}
+                        </span>
+                        <span className="min-w-0 flex-1 break-words text-master-ink-subtle">
+                          {line.queued
+                            ? line.title
+                            : `${line.title}：${reportBatchSkipReasonLabel(line.reason)}`}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
 
               {digest.total === 0 ? (
                 <p className="px-3 py-6 text-center text-label leading-5 text-master-ink-muted">

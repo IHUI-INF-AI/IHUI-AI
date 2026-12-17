@@ -519,5 +519,101 @@ describe('MasterReportInbox 值班汇报收件箱', () => {
     expect(screen.getByText('每日早报')).toBeTruthy()
     expect(screen.getByText('总管跟进 · 运营组')).toBeTruthy()
   })
+
+  it('可把待处理的总管跟进建议批量交给总管，并显示逐条回执', async () => {
+    const now = new Date().toISOString()
+    const payload = {
+      items: [
+        {
+          id: 'f1',
+          title: '总管跟进 · 每日早报',
+          kind: 'master_auto_followup',
+          ok: true,
+          status: 'success',
+          summary: '建议把日报发到群里',
+          detail: '',
+          created_at: now,
+        },
+        {
+          id: 'f2',
+          title: '总管跟进 · 内容组',
+          kind: 'master_auto_followup',
+          ok: true,
+          status: 'success',
+          summary: '建议补发一条通知',
+          detail: '',
+          created_at: now,
+        },
+        {
+          id: 'f3',
+          title: '总管跟进 · 运营组',
+          kind: 'master_auto_followup',
+          ok: true,
+          status: 'success',
+          summary: '已执行过的建议',
+          detail: '',
+          created_at: now,
+        },
+        {
+          id: 'exec-ok',
+          title: '总管执行结果 · 运营组',
+          kind: 'master_auto_execution',
+          ok: true,
+          status: 'succeeded',
+          summary: '已把日报发到群里',
+          detail: '',
+          created_at: now,
+          execution_of: 'f3',
+        },
+      ],
+      total: 4,
+      unread: 0,
+      seen_at: null,
+      executing: [],
+    }
+    const batchResult = {
+      results: [
+        { reportId: 'f1', queued: true },
+        { reportId: 'f2', queued: false, reason: 'over_budget' },
+      ],
+      queued: 1,
+      skipped: 1,
+      remaining: 0,
+      dailyLimit: 5,
+      usedToday: 5,
+    }
+    const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+      if (String(url).includes('/chat/reports/execute-batch') && init?.method === 'POST') {
+        return okEnvelope(batchResult)
+      }
+      return okEnvelope(payload)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    renderInbox()
+
+    fireEvent.click(await screen.findByRole('button', { name: /值班汇报/ }))
+    await screen.findByRole('dialog', { name: '值班汇报' })
+    fireEvent.click(await screen.findByRole('button', { name: '批量交给总管 2' }))
+
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some((call) =>
+          String(call[0]).includes('/chat/reports/execute-batch'),
+        ),
+      ).toBe(true),
+    )
+    const batchCall = fetchMock.mock.calls.find((call) =>
+      String(call[0]).includes('/chat/reports/execute-batch'),
+    )
+    expect(batchCall?.[1]?.method).toBe('POST')
+    expect(JSON.parse(String(batchCall?.[1]?.body))).toEqual({ report_ids: ['f1', 'f2'] })
+
+    await screen.findByText('批量回执 · 已交给总管 1 条，跳过 1 条；今天还能执行 0 次。')
+    expect(screen.getByText('已排队')).toBeTruthy()
+    expect(screen.getByText('总管跟进 · 内容组：今日总管执行次数已用完')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: '收起批量回执' }))
+    expect(screen.queryByText(/批量回执/)).toBeNull()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -351,10 +351,12 @@ export function MasterScreen() {
         marking: reports.marking,
         executingId: reports.executingId,
         followupId: reports.followupId,
+        batchExecuting: reports.batchExecuting,
         errorText: reports.errorText,
         onRefresh: reports.refresh,
         onMarkAllRead: reports.markAllRead,
         onExecute: reports.executeReport,
+        onExecuteBatch: reports.executeReports,
         onRequestFollowup: reports.requestFollowup,
       }}
       reportsLabel="值班汇报"

@@ -233,6 +233,61 @@ export function reportFilterCounts(
   return counts
 }
 
+/** 单次批量交给总管的建议数量上限；后端同口径校验，避免一次点出过多条。 */
+export const REPORT_BATCH_EXECUTION_LIMIT = 20
+
+/**
+ * 待处理且现在就能批量交给总管的「总管跟进」建议：
+ * 排除已成功执行过的、以及总管正在执行的，避免重复排队和重复记次数。
+ */
+export function pendingExecutableReports(
+  items: readonly MasterReportItem[],
+  runningIds: ReadonlySet<string> = new Set(),
+): MasterReportItem[] {
+  const executedIds = successfullyExecutedReportIds(items)
+  return items.filter(
+    (item) => isExecutableReport(item) && !executedIds.has(item.id) && !runningIds.has(item.id),
+  )
+}
+
+export interface MasterReportBatchResultItem {
+  reportId: string
+  queued: boolean
+  /** queued=false 时的原因码：not_found / not_followup / already_running / over_budget / record_failed / queue_failed。 */
+  reason?: string
+}
+
+export interface MasterReportBatchExecuteResult {
+  results: MasterReportBatchResultItem[]
+  queued: number
+  skipped: number
+  remaining: number
+  dailyLimit: number
+  usedToday: number
+}
+
+/** 批量执行被跳过的原因码，统一翻译成人话，两端不各写一套。 */
+export function reportBatchSkipReasonLabel(reason: string | null | undefined): string {
+  if (reason === 'not_found') return '这条汇报已不存在或过期'
+  if (reason === 'not_followup') return '不是总管跟进建议'
+  if (reason === 'already_running') return '总管正在执行这一条'
+  if (reason === 'over_budget') return '今日总管执行次数已用完'
+  if (reason === 'record_failed') return '执行次数没记上，稍后再试'
+  if (reason === 'queue_failed') return '任务排队失败，稍后再试'
+  return '没有排队'
+}
+
+/** 批量执行结果的一句人话摘要，用于提示条与无障碍播报。 */
+export function reportBatchResultSummary(
+  result: Pick<MasterReportBatchExecuteResult, 'queued' | 'skipped' | 'remaining'>,
+): string {
+  const base =
+    result.queued > 0
+      ? `已交给总管 ${result.queued} 条${result.skipped > 0 ? `，跳过 ${result.skipped} 条` : ''}`
+      : `这次没有新交给总管的建议${result.skipped > 0 ? `（跳过 ${result.skipped} 条）` : ''}`
+  return `${base}；今天还能执行 ${result.remaining} 次。`
+}
+
 /** 总管执行/跟进两类报告在展开项里展示正文；执行失败原因也靠它完整露出。 */
 export function showsReportDetail(item: Pick<MasterReportItem, 'kind'>): boolean {
   return item.kind === 'master_auto_followup' || item.kind === 'master_auto_execution'

@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  REPORT_BATCH_EXECUTION_LIMIT,
   REPORT_FILTERS,
   buildReportDigest,
   canRequestReportFollowup,
@@ -13,6 +14,9 @@ import {
   filterReportItems,
   isExecutableReport,
   latestFailedExecutionByReportIds,
+  pendingExecutableReports,
+  reportBatchResultSummary,
+  reportBatchSkipReasonLabel,
   reportExecutionAttempts,
   reportFilterCounts,
   reportKindLabel,
@@ -270,5 +274,47 @@ describe('report labels', () => {
     expect(filterReportItems(items, 'execution_failed').map((entry) => entry.id)).toEqual([
       'exec-fail',
     ])
+  })
+
+  it('挑出可批量交给总管的待处理建议，跳过已成功执行与正在执行的', () => {
+    expect(REPORT_BATCH_EXECUTION_LIMIT).toBe(20)
+    const items = [
+      item({ id: 'follow-1', kind: 'master_auto_followup', ok: true }),
+      item({ id: 'follow-done', kind: 'master_auto_followup', ok: true }),
+      item({
+        id: 'exec-ok',
+        kind: 'master_auto_execution',
+        ok: true,
+        execution_of: 'follow-done',
+      }),
+      item({ id: 'follow-running', kind: 'master_auto_followup', ok: true }),
+      item({ id: 'schedule-fail', kind: 'schedule', ok: false }),
+    ]
+    expect(pendingExecutableReports(items).map((entry) => entry.id)).toEqual([
+      'follow-1',
+      'follow-running',
+    ])
+    expect(
+      pendingExecutableReports(items, new Set(['follow-running'])).map((entry) => entry.id),
+    ).toEqual(['follow-1'])
+  })
+
+  it('批量执行原因码与汇总都翻译成人话', () => {
+    expect(reportBatchSkipReasonLabel('not_found')).toBe('这条汇报已不存在或过期')
+    expect(reportBatchSkipReasonLabel('not_followup')).toBe('不是总管跟进建议')
+    expect(reportBatchSkipReasonLabel('already_running')).toBe('总管正在执行这一条')
+    expect(reportBatchSkipReasonLabel('over_budget')).toBe('今日总管执行次数已用完')
+    expect(reportBatchSkipReasonLabel('record_failed')).toBe('执行次数没记上，稍后再试')
+    expect(reportBatchSkipReasonLabel('queue_failed')).toBe('任务排队失败，稍后再试')
+    expect(reportBatchSkipReasonLabel('weird')).toBe('没有排队')
+    expect(reportBatchResultSummary({ queued: 2, skipped: 1, remaining: 2 })).toBe(
+      '已交给总管 2 条，跳过 1 条；今天还能执行 2 次。',
+    )
+    expect(reportBatchResultSummary({ queued: 1, skipped: 0, remaining: 4 })).toBe(
+      '已交给总管 1 条；今天还能执行 4 次。',
+    )
+    expect(reportBatchResultSummary({ queued: 0, skipped: 3, remaining: 0 })).toBe(
+      '这次没有新交给总管的建议（跳过 3 条）；今天还能执行 0 次。',
+    )
   })
 })
