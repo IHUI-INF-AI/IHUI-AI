@@ -14475,7 +14475,8 @@
       "testOk": "接続正常。利用可能なモデルは {count} 個です",
       "testInsufficientBalance": "キーは有効ですが、残高が不足しています。「チャージ」をクリックしてから使用してください。",
       "testHttpFailed": "接続失敗（HTTP {status}）。リセット後に再試行するか、サポートにお問い合わせください。",
-      "testNetworkError": "ネットワーク異常：{message}"
+      "testNetworkError": "ネットワーク異常：{message}",
+      "secretLabel": "シークレット"
     },
     "relayUsage": {
       "title": "使用量の詳細",
@@ -14518,7 +14519,9 @@
       "allApiKeys": "すべての API Key",
       "cacheRead": "読み込み {count}",
       "cacheWrite": "書き込み {count}",
-      "needLogin": "ログイン後、利用量と分析を表示します"
+      "needLogin": "ログイン後、利用量と分析を表示します",
+      "colPromptTokens": "入力 Token",
+      "colCompletionTokens": "出力 Token"
     }
   },
   "developerApiDocsPage": {
@@ -27366,7 +27369,8 @@
     "matchHit": "マッチ命中",
     "pageTitle": "ルール管理",
     "metaDescription": "ユーザー定義ルールを管理し、AI agent の実行時挙動を制約",
-    "pageSubtitle": "ユーザーが編集できるルールセット。agent 実行時にマッチ条件に応じて system prompt へ動的に注入されます"
+    "pageSubtitle": "ユーザーが編集できるルールセット。agent 実行時にマッチ条件に応じて system prompt へ動的に注入されます",
+    "scopeAgent": "エージェント"
   },
   "automations": {
     "delete": "削除",
@@ -28038,6 +28042,7 @@
     }
   },
   "playground": {
+    "pageTitle": "API プレイグラウンド",
     "needApiKey": "先に API Key を入力してください",
     "needModel": "モデルを選択または入力してください",
     "needValidMessage": "有効なメッセージを1件以上入力してください",

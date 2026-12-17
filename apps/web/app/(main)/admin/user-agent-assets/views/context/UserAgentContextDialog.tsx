@@ -94,7 +94,7 @@ export function UserAgentContextDialog({
             />
           </div>
           <div className="space-y-2">
-            <Label>AgentURL</Label>
+            <Label>智能体地址</Label>
             <Input
               value={form.agentUrl}
               onChange={(e) => setForm({ ...form, agentUrl: e.target.value })}

@@ -411,7 +411,7 @@ export default function AdminRelayKeyPoolPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="key-secret">API Key</Label>
+              <Label htmlFor="key-secret">接口密钥</Label>
               <PasswordInput
                 id="key-secret"
                 value={form.apiKey}
