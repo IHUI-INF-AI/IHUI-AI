@@ -122,7 +122,7 @@ function splitEntries(bodyText) {
       out.push({ spread: chunk })
       continue
     }
-    const m = chunk.match(/^(['"]?)([A-Za-z][\w-]*)\1\s*:([\s\S]*)$/)
+    const m = chunk.match(/^(['"]?)([A-Za-z0-9][\w-]*)\1\s*:([\s\S]*)$/)
     if (!m) throw new Error(`条目解析不到键名: ${chunk.slice(0, 70)}`)
     out.push({ key: m[2], value: m[3].trim() })
   }

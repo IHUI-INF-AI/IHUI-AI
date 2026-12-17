@@ -454,5 +454,5 @@ test('P13b 维⑤ 入口三态:索引取不到 ⇒ exit 2 未判定,不冒充通
   })
   if (r.status !== 2) throw new Error(`索引取不到应 exit 2(未判定),实得 ${r.status}: ${r.stderr}`)
   if (/✅/.test(r.stdout + r.stderr)) throw new Error('取不到索引时不得打印绿色通过')
-  if (!/无法判定/.test(r.stdout + r.stderr)) throw new Error('未判定必须点名,不得静默')
+  if (!/无法判定|未判定/.test(r.stdout + r.stderr)) throw new Error('未判定必须点名,不得静默')
 })

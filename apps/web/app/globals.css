@@ -1166,24 +1166,6 @@ html[data-reduce-motion='true'] *::after {
   scroll-behavior: auto !important; /* -- ihui-allow-important: 同上,关掉平滑滚动是「减弱动效」的一部分 */
 }
 
-html[data-high-contrast='true'] {
-  --color-stroke-subtle: rgba(0, 0, 0, 0.3);
-  --color-stroke-default: hsl(0 0% 55%);
-  --color-stroke-strong: hsl(0 0% 45%);
-  --color-stroke-field: hsl(0 0% 50%);
-  --color-stroke-inverse: rgba(255, 255, 255, 0.5);
-  --color-muted-foreground: hsl(0 0% 30%);
-}
-
-html.dark[data-high-contrast='true'] {
-  --color-stroke-subtle: rgba(255, 255, 255, 0.3);
-  --color-stroke-default: hsl(0 0% 55%);
-  --color-stroke-strong: hsl(0 0% 65%);
-  --color-stroke-field: hsl(0 0% 60%);
-  --color-stroke-inverse: rgba(0, 0, 0, 0.5);
-  --color-muted-foreground: hsl(0 0% 82%);
-}
-
 html[data-link-underline='true'] a {
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -1413,6 +1395,25 @@ html.dark[data-custom-theme='true'] {
   );
   --color-shell-panel: var(--custom-dark-card);
 }
+
+html[data-high-contrast='true'] {
+  --color-stroke-subtle: rgba(0, 0, 0, 0.3);
+  --color-stroke-default: hsl(0 0% 55%);
+  --color-stroke-strong: hsl(0 0% 45%);
+  --color-stroke-field: hsl(0 0% 50%);
+  --color-stroke-inverse: rgba(255, 255, 255, 0.5);
+  --color-muted-foreground: hsl(0 0% 30%);
+}
+
+html.dark[data-high-contrast='true'] {
+  --color-stroke-subtle: rgba(255, 255, 255, 0.3);
+  --color-stroke-default: hsl(0 0% 55%);
+  --color-stroke-strong: hsl(0 0% 65%);
+  --color-stroke-field: hsl(0 0% 60%);
+  --color-stroke-inverse: rgba(0, 0, 0, 0.5);
+  --color-muted-foreground: hsl(0 0% 82%);
+}
+
 
 /* ---- v3b:AI 总管暖纸主题作用域(2026-12-17 收敛) ----
  * 总管区不再使用独立的 border-master-* 描边 API;暖纸区只需在容器作用域内覆盖

@@ -52,6 +52,9 @@ export const FONT_WEIGHTS = {
   regular: 400,
   semibold: 600,
 } as const
+export const GLYPH_BOX_SIZES = {
+  md: 32,
+} as const
 `
 const ELEV_TS = `export const ELEVATION_CSS: Record<string, string> = {
   none: 'none',

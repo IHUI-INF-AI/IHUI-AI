@@ -14,12 +14,12 @@
 
 | 指标                                                    |                                          读数 |
 | ------------------------------------------------------- | --------------------------------------------: |
-| 内置工具                                                |                                           170 |
-| 全量 schema tokens（cl100k_base）                       |                                        59,578 |
-| deferral 后 tokens                                      |                            46,924（省 21.2%） |
-| strict 兼容（全 required + additionalProperties=false） |                             22 / 170（12.9%） |
-| 参数说明覆盖率                                          |                                         83.3% |
-| 带 outputSchema / 工具示例                              |                                      109 / 15 |
+| 内置工具 | 175 |
+| 全量 schema tokens（cl100k_base） | 74,972 |
+| deferral 后 tokens | 59,229（省 21.0%） |
+| strict 兼容（全 required + additionalProperties=false） | 170 / 175（97.1%） |
+| 参数说明覆盖率 | 88.9% |
+| 带 outputSchema / 工具示例 | 112 / 14 |
 | 默认模型面同义对                                        | web_search（search_web 仅保留旧 API handler） |
 
 完整报告在 `reports/tool-surface-baseline.md`，机器可读版是 `reports/tool-surface-baseline.json`。

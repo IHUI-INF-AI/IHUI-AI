@@ -9,6 +9,7 @@ import assert from 'node:assert/strict'
 import { writeFileSync, readdirSync, rmSync, existsSync, mkdirSync } from 'node:fs'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { mkScratch, rmScratch, scratchRoot } from '../lib/scratch-dir.mjs'
 
 import { planArtifactInvariant, judgeContentManifest } from '../lib/desktop-artifact-invariant.mjs'
@@ -116,10 +117,7 @@ test('集成:临时目录里跑完整"删+复算"流程,收尾必须只剩当前
 
 // ── 构建期钩子 scripts/desktop-artifact-single.mjs 的行为(它比判据多做两件事:
 //    真删文件,以及"这次构建压根没产 nsis 时不许动手"的自缚条款)──
-const HOOK = new URL('../desktop-artifact-single.mjs', import.meta.url).pathname.replace(
-  /^\/([A-Za-z]:)/,
-  '$1',
-)
+const HOOK = fileURLToPath(new URL('../desktop-artifact-single.mjs', import.meta.url))
 const runHook = (dir, expect) =>
   execFileSync(process.execPath, [HOOK, '--dir', dir, '--expect', expect], {
     // 2026-10-04:不吃的子进程必须给 stdio,否则本机报 spawnSync EBUSY

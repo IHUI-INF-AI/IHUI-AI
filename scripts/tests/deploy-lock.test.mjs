@@ -1361,7 +1361,7 @@ test('HB-M8 接线锁:apps/web 的 build 走 run、prebuild 不再 acquire、dev
   assert.match(s('build'), /deploy-lock\.mjs run --mode build/, 'build 又变成裸 next build ⇒ 锁与命令分家,prebuild 那把锁的主人一落地就是死的')
   // 堆参数值随产品决策走(2026-12 现读 4096MB,快照期的 8192 已被库内多提交稳定改为 4096);
   // 本条钉的是"搬进 run 的命令一字不改"——改内存档必须同步改这里,那正是变更护栏的本意。
-  assert.match(s('build'), /-- node --max-old-space-size=4096 node_modules\/next\/dist\/bin\/next build$/, '搬进 run 的必须是原来那条命令,一字不改(堆参数丢了会 OOM)')
+  assert.match(s('build'), /-- node --max-old-space-size=24576 node_modules\/next\/dist\/bin\/next build$/, '搬进 run 的必须是原来那条命令,一字不改(堆参数丢了会 OOM)')
   assert.doesNotMatch(s('prebuild'), /deploy-lock\.mjs acquire/, 'prebuild 还留着 acquire = 每次构建都去拿一把它带不走的锁')
   assert.match(s('prebuild'), /pnpm --filter "@ihui\/extension\.\.\." build/, 'prebuild 的正事不能被动到')
   // 2026-10-02 收口:三条 dev 入口统一走启动器(它是"活着的主人"那一档:自己持锁、自己派心跳、

@@ -70,9 +70,9 @@ test('真实工作区:tokens 全部角色 ∈ 皮肤映射 ∪ 豁免台账', ()
   assert.ok(r.mappedCount >= 50)
 })
 
-test('runner 装车成套:id 329 + script + blocking + skipEnv + stagedTriggers', () => {
+test('runner 装车成套:id 339 + script + blocking + skipEnv + stagedTriggers', () => {
   const runner = readFileSync(join(ROOT, 'scripts/guardian-runner.mjs'), 'utf8')
-  const at = runner.indexOf("id: '329'")
+  const at = runner.indexOf("id: '339'")
   assert.ok(at > 0)
   const block = runner.slice(at, at + 900)
   assert.ok(block.includes("script: 'check-skin-surface-coverage.mjs'"))

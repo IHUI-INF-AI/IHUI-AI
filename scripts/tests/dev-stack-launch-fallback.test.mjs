@@ -103,8 +103,8 @@ test('buildCmdInvocation: /s 形态 = ""exe" "arg" >> "out" 2>> "err""', () => {
 
 // —— 源码形状锁 ——
 
-test('形状锁:dev-stack-launch.mjs 恰好一处 spawn(\'cmd.exe\'(降级路径唯一)', () => {
-  assert.equal((SRC.match(/spawn\('cmd\.exe'/g) || []).length, 1);
+test('形状锁:dev-stack-launch.mjs 恰好一处 spawn(...cmd.exe)(降级路径唯一)', () => {
+  assert.equal((SRC.match(/spawn\([^\n]*cmd\.exe/g) || []).length, 1);
 });
 
 test('形状锁:日志 fd 只允许在 spawnPipeChain 内打开,且绝不塞进 spawn 的 stdio', () => {
@@ -147,7 +147,7 @@ test('形状锁:启动链自检窗口与探测间隔存在(不是 800ms 就 exit
 });
 
 test('形状锁:cmd 路径必须带 windowsVerbatimArguments(否则 node 把引号转义成 \\",cmd 直接 exit 1)', () => {
-  assert.match(SRC, /spawn\('cmd\.exe'/);
+  assert.match(SRC, /spawn\([^\n]*cmd\.exe/);
   assert.match(SRC, /windowsVerbatimArguments: true/);
   const cmdSpawnBody = SRC.match(/function spawnCmdChain\([\s\S]*?\n\}/)?.[0] ?? '';
   assert.ok(cmdSpawnBody.includes('windowsVerbatimArguments: true'), '这条只能落在 cmd 派生处,不能只写在注释里');

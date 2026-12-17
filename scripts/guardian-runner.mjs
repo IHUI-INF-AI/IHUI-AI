@@ -5574,6 +5574,24 @@ const checks = [
     ].join('\n'),
   },
 
+  // --- 裸 decodeURIComponent 差值棘轮门(2026-10-25 立;2026-12-16 补回主 checks 接线)---
+  {
+    id: '357',
+    label: '裸 decodeURIComponent 差值棘轮门(blocking;只拦本次新增裸调用,存量报数;src 射程含小程序/RN/共享屏/Web/扩展/桌面)',
+    script: 'check-bare-decode-uri.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: ['apps/miniapp-taro', 'apps/mobile-rn', 'packages/app', 'packages/ui-native', 'apps/web', 'apps/extension', 'apps/desktop/src'],
+    skipEnv: 'HUSKY_SKIP_BARE_DECODE_URI',
+    onFailHint: [
+      '',
+      '  💡 端上二次 decode 遇到孤立 % 会抛 URIError 整页崩;改用 packages/shared/src/utils/safe-decode-uri.ts 的唯一出口 safeDecodeURIComponent。',
+      '     确需原生抛语义时行尾加 // bare-decode-uri-exempt: <原因>',
+      '     紧急跳过(不推荐):HUSKY_SKIP_BARE_DECODE_URI=1 git commit ...',
+      '',
+    ].join('\n'),
+  },
+
   // --- 217/218(2026-10-15/16 立;原注 213/214→214/215 两度与上游撞号让位顺延:213 已归盘根写入门、214 已归 ApiKeyPermission 三面对账;病理五类实锤/hex 取材口径逐字归档 .ihui-agent/archive/guardian-runner-comments-pre-6000-2026-10-14.md §门214/215,2026-10-16 C1 腾行)---
   {
     id: '217',
@@ -7192,6 +7210,27 @@ const checks = [
       '     应急放行:HUSKY_SKIP_RN_SCREEN_COLLAPSE=1 git commit ...(须在提交信息写定向说明)',
     ].join('\n'),
   },
+  // --- 339 (2026-12-16 新增,皮肤色板角色覆盖):新增 --color-* 必须在皮肤段亮/暗两档映射或进豁免台账。
+  {
+    id: '339',
+    label: '🎨 皮肤色板角色覆盖门(角色漏映射即红)',
+    script: 'check-skin-surface-coverage.mjs',
+    args: [],
+    mode: 'blocking',
+    skipEnv: 'HUSKY_SKIP_SKIN_SURFACE_COVERAGE',
+    stagedTriggers: [
+      'apps/web/app/globals.css',
+      'packages/design-tokens/src/styles/tokens.css',
+      'scripts/data/skin-surface-exemptions.json',
+      'scripts/check-skin-surface-coverage.mjs',
+    ],
+    onFailHint: [
+      '  💡 红 = tokens.css 新增的 --color-* 角色既未在 globals.css 皮肤段映射,也未登记豁免。',
+      '     改法:在亮/暗两档同时补映射,或在 scripts/data/skin-surface-exemptions.json 登记 pattern+reason。',
+      '     应急放行:HUSKY_SKIP_SKIN_SURFACE_COVERAGE=1 git commit ...(不推荐;跳过会留痕)',
+    ].join('\n'),
+  },
+
   // 340:验收报告引用的证据资产必须真实存在(2026-12-09 立)。
   // 立因:真机截图资产被并发提交批量摘除,报告引用的证据在远端悬空,全链无人拦截。
   // 判据单源 = 报告正文引用;孤儿资产只报数;取不到面 ⇒ exit 2 未判定(§0.3)。

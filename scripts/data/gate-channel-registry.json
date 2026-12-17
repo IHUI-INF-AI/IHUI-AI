@@ -331,6 +331,21 @@
     "scan-i18n-zh-residue.mjs",
     "sync-extension-tokens.mjs",
     "sync-rn-tokens.mjs",
-    "validate-i18n-integrity.mjs"
+    "validate-i18n-integrity.mjs",
+    "check-acceptance-assets.mjs",
+    "check-ai-empty-state-coverage.mjs",
+    "check-ai-entry-coverage.mjs",
+    "check-ai-super-app-acceptance.mjs",
+    "check-bare-decode-uri.mjs",
+    "check-category-menu-single.mjs",
+    "check-desktop-browser-actions-parity.mjs",
+    "check-i18n-data-keys.mjs",
+    "check-i18n-placeholder-arity.mjs",
+    "check-import-integrity.mjs",
+    "check-mobile-api-base-guard-parity.mjs",
+    "check-rn-screen-collapse-regression.mjs",
+    "check-rn-surface-layers.mjs",
+    "check-rn-ui-single-source.mjs",
+    "check-skin-surface-coverage.mjs"
   ]
 }

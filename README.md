@@ -57,6 +57,8 @@ divergence that is not registered in `scripts/data/cross-end-allowed-diffs.json`
 Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mjs`](./scripts/check-skin-surface-coverage.mjs): every new `--color-*` role must declare its skin behavior, with exemptions tracked in `scripts/data/skin-surface-exemptions.json`.
 AI collaboration entry coverage is enforced by [`scripts/check-ai-entry-coverage.mjs`](./scripts/check-ai-entry-coverage.mjs): every user-visible page and empty/error state must expose an AI handoff path, and the gate lists `[missing]` pages when coverage drifts.
 Wip snapshot restores are guarded by [`scripts/check-wip-snapshot-merge.mjs`](./scripts/check-wip-snapshot-merge.mjs): `salvage/*-wip-*` branches are full-file snapshots of older main, and restoring them wholesale silently overwrites files main has changed since the fork point — run `--branch <ref>` before any bulk restore and merge file by file.
+Status bar top inset is enforced by [`scripts/check-statusbar-single-source.mjs`](./scripts/check-statusbar-single-source.mjs): screens consume the single safe-area source instead of hand-rolled top offsets.
+RN font-size floor is enforced by [`scripts/check-rn-type-floor.mjs`](./scripts/check-rn-type-floor.mjs): bare font sizes below the minimum design token tier are rejected.
 <!-- BEGIN GENERATED NUMBERS (node scripts/gen-doc-numbers.mjs --markdown) -->
 | 指标 | 现值 | 取数键 |
 | ---- | ---- | ------ |
@@ -8406,6 +8408,7 @@ check-process-exit-attribution
 check-prod-checkout-foreign-work
 check-prod-dep-advisories
 check-project-plan-size
+check-prompt-injection-registry
 check-provider-health-vocabulary
 check-ps1-bom
 check-public-admin-default
