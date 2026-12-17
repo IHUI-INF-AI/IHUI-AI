@@ -56,7 +56,7 @@ export function FaqContent(): React.JSX.Element {
 
       {/* 分类导航 */}
       <nav
-        aria-label="FAQ categories"
+        aria-label="常见问题分类"
         className="mt-10 flex flex-wrap items-center justify-center gap-2"
       >
         {CATEGORIES.map((cat) => (

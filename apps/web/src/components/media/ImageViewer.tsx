@@ -288,7 +288,7 @@ export function ImageViewer({
           <CloseButton
             onDark
             floating
-            aria-label="Close"
+            aria-label={t('close')}
             onClick={(e) => {
               e.stopPropagation()
               closeFullscreen()

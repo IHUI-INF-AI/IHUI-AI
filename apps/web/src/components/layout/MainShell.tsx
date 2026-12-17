@@ -120,7 +120,7 @@ function MobileMainTabBar() {
               variant="bare"
               type="button"
               onClick={() => useAiPanelStore.getState().openPanel()}
-              aria-label="AI"
+              aria-label="AI 助手"
               data-testid="mobile-ai-button"
               className="h-auto text-primary hover:bg-secondary/60 flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-md px-1 py-1.5 text-label transition-colors"
             >

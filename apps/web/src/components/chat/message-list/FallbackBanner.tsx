@@ -120,7 +120,7 @@ export function FallbackBanner({
             type="button"
             onClick={onClearFallbackNotice}
             className="shrink-0 text-amber-600 hover:text-amber-800 dark:text-amber-400 dark:hover:text-amber-200"
-            aria-label="close"
+            aria-label="关闭"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
