@@ -126,6 +126,30 @@ async def test_default_notify_session_matches_reports_inbox_storage_key(monkeypa
     assert written_key == reports_key == "memory:user-1:master-notify"
 
 
+@pytest.mark.asyncio
+async def test_notify_retries_transient_session_write_failure(monkeypatch) -> None:
+    """写会话遇到瞬时异常自动重试，不让一次抖动吞掉值班汇报。"""
+    attempts = 0
+    written: list[dict[str, Any]] = []
+
+    async def flaky_add(session_id, role, content, metadata=None, *, user_id=None):
+        nonlocal attempts
+        attempts += 1
+        if attempts < 3:
+            raise ConnectionError("redis blip")
+        written.append({"sessionId": session_id, "userId": user_id})
+
+    monkeypatch.setattr(master_notify.memory_store, "add", flaky_add)
+    monkeypatch.setattr(master_notify, "_bound_chats", lambda _user_id: _async_return([]))
+
+    result = await master_notify.notify_master(user_id="user-1", text="任务完成")
+
+    assert attempts == 3
+    assert result["ok"] is True
+    assert result["written"] is True
+    assert written == [{"sessionId": "master-notify", "userId": "user-1"}]
+
+
 async def _bound(platform: str, chat_id: str) -> list[tuple[str, str]]:
     return [(platform, chat_id)]
 
