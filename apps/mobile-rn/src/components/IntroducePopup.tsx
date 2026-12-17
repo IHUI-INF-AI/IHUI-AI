@@ -34,6 +34,7 @@ import { scaleText } from '@ihui/rn-app'
 import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { X } from 'lucide-react-native'
 import BottomPops from './BottomPops'
+import { BenefitItem } from './common/BenefitItem'
 import { tokens } from '../theme/active-tokens'
 
 import {
@@ -128,7 +129,6 @@ const TITLE_FONT_SIZE = rnType.subtitle.size
 const SUBTITLE_FONT_SIZE = rnType.bodySm.size
 const LEVEL_BADGE_FONT_SIZE = rnType.label.size
 const LEVEL_TEXT_FONT_SIZE = rnType.label.size
-const BENEFIT_FONT_SIZE = rnType.bodySm.size
 const MORE_FONT_SIZE = rnType.label.size
 
 const BENEFIT_GAP = rnSpacing.sm
@@ -258,15 +258,7 @@ export function IntroducePopup({
 
         <ScrollView style={styles.benefitsScroll} contentContainerStyle={styles.benefitsContent}>
           {listItems.map((text, idx) => (
-            <View key={idx} style={styles.benefitItem}>
-              <Text
-                style={[styles.benefitNumber, scaleText(styles.benefitNumber)]}
-                allowFontScaling={false}
-              >
-                {idx + 1}.
-              </Text>
-              <Text style={styles.benefitText}>{text}</Text>
-            </View>
+            <BenefitItem key={idx} index={idx} text={text} />
           ))}
         </ScrollView>
 
@@ -334,27 +326,6 @@ const styles = StyleSheet.create({
     gap: BENEFIT_GAP,
     paddingBottom: rnSpacing.sm,
   } as ViewStyle,
-  benefitItem: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    backgroundColor: tokens.surface.muted,
-    borderRadius: rnRadiusFor.card,
-    paddingVertical: rnSpacing.sm,
-    paddingHorizontal: rnSpacing.md,
-  } as ViewStyle,
-  benefitNumber: {
-    fontWeight: FONT_WEIGHTS.bold,
-    fontSize: BENEFIT_FONT_SIZE,
-    lineHeight: BENEFIT_FONT_SIZE + 6,
-    color: tokens.text.primary,
-    marginRight: rnSpacing['xs-loose'],
-  } as TextStyle,
-  benefitText: {
-    flex: 1,
-    fontSize: BENEFIT_FONT_SIZE,
-    lineHeight: BENEFIT_FONT_SIZE + 6,
-    color: tokens.text.medium,
-  } as TextStyle,
   moreBenefits: {
     marginTop: rnSpacing['sm-loose'],
     fontSize: MORE_FONT_SIZE,
