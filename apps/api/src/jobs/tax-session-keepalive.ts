@@ -28,7 +28,7 @@ import { db } from '../db/index.js'
 import { logger } from '../utils/logger.js'
 import { taxSessionVault } from '../services/tax-session-tables.js'
 import { probeTaxSession } from '../services/tax-session-vault.js'
-import { importFromBuiltinBrowser } from '../services/tax-session-browser.js'
+import { importFromBuiltinBrowser, importFromDesktopSnapshot } from '../services/tax-session-browser.js'
 
 let task: ScheduledTask | null = null
 let running = false
@@ -44,7 +44,28 @@ export async function runTaxSessionKeepaliveOnce(): Promise<{
   try {
     const now = new Date()
 
-    // 第一优先：直接从桌面端内置浏览器搬会话。这条路不起任何浏览器、不弹任何窗口，
+    // 第一优先：读桌面端隐藏保活窗口回写的本地快照（含 Cookie + 页面 localStorage）。
+    // 生产 API 与桌面端同机，服务进程无需等桌面主窗口登录智汇AI 拿 auth_token；
+    // 桌面端每 8 分钟续期并写盘一次，这里只在新快照到来时更新号池。
+    try {
+      const imported = await importFromDesktopSnapshot()
+      if (imported.ok) {
+        logger.info('[tax-session] 已从桌面端本地会话快照同步号池', {
+          cookieCount: imported.cookieCount,
+          source: imported.source,
+        })
+        return { probed: 1, healthy: 1, captured: true }
+      }
+      if (imported.changed === false && imported.reason === '桌面端会话快照尚未更新') {
+        // 快照没有新内容：不重复写库，落到下面的探针/补拉逻辑。
+      } else if (imported.reason && imported.reason !== '桌面端本地税局会话快照不存在或不可读') {
+        logger.warn('[tax-session] 桌面端本地会话快照同步跳过', { reason: imported.reason })
+      }
+    } catch (error) {
+      logger.warn('[tax-session] 读取桌面端本地会话快照异常', { err: (error as Error).message })
+    }
+
+    // 第二优先：直接从桌面端内置浏览器搬会话。这条路不起任何浏览器、不弹任何窗口，
     // 只是读一次它的 Cookie 库，几秒钟的事 —— 李总日常就在那个浏览器里办税，
     // 会话本来就躺在那儿，没必要再让他登第二次。
     try {

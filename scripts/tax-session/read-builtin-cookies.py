@@ -31,11 +31,44 @@ from ctypes import wintypes
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-DEFAULT_ROOTS = [
-    r"C:\Users\Administrator\AppData\Local\com.ihui.desktop\builtin-browser-profile\dock-profile\EBWebView",
-    r"C:\Users\Administrator\AppData\Local\com.ihui.desktop\builtin-browser-profile\tab-1\EBWebView",
-    r"C:\Users\Administrator\AppData\Local\com.ihui.desktop\builtin-browser-profile\EBWebView",
-]
+def _default_roots():
+    r"""按当前用户与本机用户目录发现桌面端内置浏览器的 WebView2 配置目录。
+
+    旧版硬编码 Administrator，换到 admin 等其他 Windows 账号就永远读不到；
+    这里从 LOCALAPPDATA 出发并枚举 C:\Users\*，同一台机器上的任意常用账号都能命中。
+    """
+    profiles = []
+    local = os.environ.get("LOCALAPPDATA")
+    if local:
+        profiles.append(os.path.join(local, "com.ihui.desktop"))
+    bases = []
+    if os.environ.get("USERPROFILE"):
+        bases.append(os.environ["USERPROFILE"])
+    for drive in ("C:\\Users", "D:\\Users"):
+        try:
+            for name in os.listdir(drive):
+                bases.append(os.path.join(drive, name))
+        except OSError:
+            pass
+    for base in bases:
+        profiles.append(os.path.join(base, "AppData", "Local", "com.ihui.desktop"))
+    roots = []
+    seen = set()
+    for profile in profiles:
+        for sub in (
+            os.path.join("builtin-browser-profile", "dock-profile", "EBWebView"),
+            os.path.join("builtin-browser-profile", "tab-1", "EBWebView"),
+            os.path.join("builtin-browser-profile", "EBWebView"),
+        ):
+            root = os.path.join(profile, sub)
+            norm = os.path.normcase(os.path.abspath(root))
+            if norm not in seen:
+                seen.add(norm)
+                roots.append(root)
+    return roots
+
+
+DEFAULT_ROOTS = _default_roots()
 # 判定「这份会话能不能用」的硬指标
 REQUIRED = ("token", "JSESSIONID", "znhd-ssotoken")
 
