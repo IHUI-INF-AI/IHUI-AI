@@ -173,7 +173,7 @@ export default function KnowledgeRagDetailPage() {
             ))}
           </div>
         ) : (
-          <div className="rounded-md border border-stroke-default border-dashed p-3 text-center text-body text-muted-foreground">
+          <div className="rounded-md p-3 text-center text-body text-muted-foreground">
             {t('relatedEmpty')}
           </div>
         )}

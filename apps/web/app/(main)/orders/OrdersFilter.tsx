@@ -64,7 +64,7 @@ export function OrdersFilter({ status, setStatus, orderType, setOrderType, view,
         </SelectContent>
       </Select>
       <CategoryBar items={statusItems} value={status} onChange={setStatus} />
-      <div className="ml-auto flex shrink-0 flex-nowrap items-center gap-1 rounded-lg border border-stroke-default p-1">
+      <div className="ml-auto flex shrink-0 flex-nowrap items-center gap-1 rounded-lg p-1">
         <Button
           variant="bare"
           onClick={() => setView('table')}
@@ -75,7 +75,7 @@ export function OrdersFilter({ status, setStatus, orderType, setOrderType, view,
               ? 'bg-accent text-foreground'
               : 'text-muted-foreground hover:text-foreground',
           )}
-          aria-label="表格视图"
+          aria-label="Table view"
         >
           <Table className="h-4 w-4" />
         </Button>
@@ -89,7 +89,7 @@ export function OrdersFilter({ status, setStatus, orderType, setOrderType, view,
               ? 'bg-accent text-foreground'
               : 'text-muted-foreground hover:text-foreground',
           )}
-          aria-label="卡片视图"
+          aria-label="Card view"
         >
           <LayoutGrid className="h-4 w-4" />
         </Button>

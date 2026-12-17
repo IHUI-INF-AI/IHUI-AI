@@ -102,7 +102,7 @@ export default function MyPerfPage() {
       ) : (
         <div className="space-y-2">
           {rows.map((r) => (
-            <div key={r.id} className="rounded-lg border border-stroke-subtle p-3">
+            <div key={r.id} className="rounded-lg p-3">
               <div className="font-[weight:inherit] flex flex-wrap items-center gap-2 text-label">
                 <b>{r.id.slice(0, 8)}</b>
                 <span className="text-muted-foreground">{r.status}</span>
@@ -119,7 +119,7 @@ export default function MyPerfPage() {
               {r.status === 'pending' ? (
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <input
-                    className="font-[weight:inherit] h-8 w-20 rounded-md border border-stroke-field bg-background px-2 text-label"
+                    className="font-[weight:inherit] h-8 w-20 rounded-md border border-stroke-default bg-background px-2 text-label"
                     type="number"
                     min="0"
                     max="100"
@@ -128,7 +128,7 @@ export default function MyPerfPage() {
                     onChange={(e) => setScore(e.target.value)}
                   />
                   <input
-                    className="font-[weight:inherit] h-8 min-w-40 flex-1 rounded-md border border-stroke-field bg-background px-2 text-label"
+                    className="font-[weight:inherit] h-8 min-w-40 flex-1 rounded-md border border-stroke-default bg-background px-2 text-label"
                     placeholder={t('selfSubmit')}
                     value={comment}
                     onChange={(e) => setComment(e.target.value)}

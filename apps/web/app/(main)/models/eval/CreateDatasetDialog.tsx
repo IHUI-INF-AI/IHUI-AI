@@ -9,9 +9,18 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Database, Plus, X } from 'lucide-react'
 
-import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Input, Label, Textarea } from '@ihui/ui-react'
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  Label,
+  Textarea,
+} from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-
 
 interface CreateDatasetDialogProps {
   open: boolean
@@ -133,7 +142,7 @@ export function CreateDatasetDialog({ open, onOpenChange, onSuccess }: CreateDat
             <Label className="text-label">{t('eval.datasets.form.items')}</Label>
             <div className="max-h-64 space-y-2 overflow-y-auto">
               {items.map((item, i) => (
-                <div key={i} className="space-y-1.5 rounded-lg border border-stroke-subtle p-3">
+                <div key={i} className="space-y-1.5 rounded-lg p-3">
                   <div className="flex items-center justify-between">
                     <span className="text-size-badge font-medium text-muted-foreground">
                       {t('eval.datasets.detail.item', { index: i + 1 })}
@@ -155,14 +164,14 @@ export function CreateDatasetDialog({ open, onOpenChange, onSuccess }: CreateDat
                     value={item.input}
                     onChange={(e) => updateItem(i, 'input', e.target.value)}
                     placeholder={t('eval.datasets.form.inputPlaceholder')}
-                    className="w-full resize-none rounded-md border border-stroke-field bg-transparent px-3 py-2 text-label outline-none placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+                    className="w-full resize-none rounded-md border border-stroke-default bg-transparent px-3 py-2 text-label outline-none placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
                     rows={2}
                   />
                   <Textarea
                     value={item.expectedOutput}
                     onChange={(e) => updateItem(i, 'expectedOutput', e.target.value)}
                     placeholder={t('eval.datasets.form.expectedOutputPlaceholder')}
-                    className="w-full resize-none rounded-md border border-stroke-field bg-transparent px-3 py-2 text-label outline-none placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+                    className="w-full resize-none rounded-md border border-stroke-default bg-transparent px-3 py-2 text-label outline-none placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
                     rows={2}
                   />
                 </div>

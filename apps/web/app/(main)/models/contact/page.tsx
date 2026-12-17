@@ -2,87 +2,139 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
-import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
-import { ArrowRight, Building2, LifeBuoy, Mail } from 'lucide-react'
+import { Mail, MessageCircle, Phone, Send, Users } from 'lucide-react'
 
-import { Card, CardContent } from '@ihui/ui-react'
+import {
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Input,
+  Label,
+  Textarea,
+} from '@ihui/ui-react'
 import { PageShell } from '@/components/common'
 
 export default async function ContactPage() {
   const t = await getTranslations('models')
 
-  const items = [
+  const channels = [
+    {
+      icon: MessageCircle,
+      label: t('contact.channels.qq'),
+      value: '1234567890',
+      desc: t('contact.channels.qqDesc'),
+    },
+    {
+      icon: Users,
+      label: t('contact.channels.wechat'),
+      value: 'IHUI-AI-Official',
+      desc: t('contact.channels.wechatDesc'),
+    },
     {
       icon: Mail,
-      title: t('contact.emailTitle'),
-      desc: t('contact.emailDesc'),
+      label: t('contact.channels.email'),
       value: 'lizong@aizhs.top',
-      href: 'mailto:lizong@aizhs.top',
-      action: '',
+      desc: t('contact.channels.emailDesc'),
     },
     {
-      icon: Building2,
-      title: t('contact.businessTitle'),
-      desc: t('contact.businessDesc'),
-      value: '',
-      href: '/enterprise/inquiry',
-      action: t('contact.businessAction'),
-    },
-    {
-      icon: LifeBuoy,
-      title: t('contact.supportTitle'),
-      desc: t('contact.supportDesc'),
-      value: '',
-      href: '/support?source=contact',
-      action: t('contact.supportAction'),
+      icon: Phone,
+      label: t('contact.channels.phone'),
+      value: '400-888-8888',
+      desc: t('contact.channels.phoneDesc'),
     },
   ]
 
   return (
-    <PageShell className="mx-auto w-full max-w-4xl space-y-4">
+    <PageShell className="space-y-4">
       <header className="space-y-1">
         <h1 className="page-title">{t('contact.title')}</h1>
         <p className="text-label text-muted-foreground">{t('contact.subtitle')}</p>
       </header>
 
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,260px),1fr))] gap-3">
-        {items.map((item) => {
-          const Icon = item.icon
-          const isExternal = item.href.startsWith('mailto:')
-          const content = (
-            <Card className="h-full transition-colors hover:border-stroke-selected hover:bg-accent">
-              <CardContent className="flex h-full flex-col gap-3 p-3">
+      {/* 联系方式 */}
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,240px),1fr))] gap-3">
+        {channels.map((c) => {
+          const Icon = c.icon
+          return (
+            <Card key={c.label}>
+              <CardContent className="p-3">
                 <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
                   <Icon className="h-4 w-4" />
                 </div>
-                <div className="space-y-1">
-                  <div className="section-title-sm">{item.title}</div>
-                  <p className="text-label text-muted-foreground">{item.desc}</p>
-                  {item.value && <div className="text-body font-medium">{item.value}</div>}
-                </div>
-                {item.action && (
-                  <span className="mt-auto inline-flex items-center gap-1 text-label font-medium text-primary">
-                    {item.action}
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </span>
-                )}
+                <div className="mt-3 text-label text-muted-foreground">{c.label}</div>
+                <div className="mt-0.5 section-title-sm">{c.value}</div>
+                <div className="mt-1 text-size-caption text-muted-foreground">{c.desc}</div>
               </CardContent>
             </Card>
           )
-          return isExternal ? (
-            <a key={item.title} href={item.href} className="group block">
-              {content}
-            </a>
-          ) : (
-            <Link key={item.title} href={item.href} className="group block">
-              {content}
-            </Link>
-          )
         })}
       </div>
+
+      {/* 联系表单 */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">{t('contact.form.title')}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <form className="space-y-3">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,200px),1fr))] gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-label">{t('contact.form.name')}</Label>
+                <Input placeholder={t('contact.form.namePlaceholder')} className="h-9 text-body" />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-label">{t('contact.form.email')}</Label>
+                <Input
+                  type="email"
+                  placeholder={t('contact.form.emailPlaceholder')}
+                  className="h-9 text-body"
+                />
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-label">{t('contact.form.subject')}</Label>
+              <Input placeholder={t('contact.form.subjectPlaceholder')} className="h-9 text-body" />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-label">{t('contact.form.message')}</Label>
+              <Textarea
+                placeholder={t('contact.form.messagePlaceholder')}
+                rows={5}
+                className="w-full rounded-md border border-stroke-default bg-background px-3 py-2 text-body text-foreground transition-colors placeholder:text-muted-foreground/70 focus:border-stroke-default focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus dark:bg-stroke-default/30"
+              />
+            </div>
+            <Button type="submit" className="gap-1.5">
+              <Send className="h-4 w-4" />
+              {t('contact.form.submit')}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+
+      {/* 工作时间 */}
+      <Card>
+        <CardContent className="p-3">
+          <h3 className="section-title-sm">{t('contact.hours.title')}</h3>
+          <div className="mt-2 space-y-1 text-label text-muted-foreground">
+            <div className="flex justify-between">
+              <span>{t('contact.hours.weekday')}</span>
+              <span className="font-mono text-foreground">09:00 - 22:00</span>
+            </div>
+            <div className="flex justify-between">
+              <span>{t('contact.hours.weekend')}</span>
+              <span className="font-mono text-foreground">10:00 - 18:00</span>
+            </div>
+            <div className="flex justify-between">
+              <span>{t('contact.hours.holiday')}</span>
+              <span className="font-mono text-foreground">{t('contact.hours.closed')}</span>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
     </PageShell>
   )
 }
-
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

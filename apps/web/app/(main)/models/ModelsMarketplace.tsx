@@ -392,7 +392,7 @@ export function ModelsMarketplace({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('market.searchPlaceholder')}
-            className="h-10 w-full rounded-md border border-stroke-field bg-background pl-9 pr-3 text-body text-foreground transition-colors placeholder:text-muted-foreground/70 focus:border-stroke-default focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus dark:bg-stroke-field/30"
+            className="h-10 w-full rounded-md border border-stroke-default bg-background pl-9 pr-3 text-body text-foreground transition-colors placeholder:text-muted-foreground/70 focus:border-stroke-default focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus dark:bg-stroke-default/30"
           />
         </div>
 
@@ -1339,7 +1339,7 @@ function RelayPriceCompare({ model }: { model: Model }) {
   const cheaper = officialIn > 0 && paidIn > 0 && paidIn < officialIn
 
   return (
-    <div className="space-y-1 rounded-md border border-stroke-info/25 bg-sky-500/5 px-2 py-1.5 text-label">
+    <div className="space-y-1 rounded-md border border-stroke-info-soft bg-sky-500/5 px-2 py-1.5 text-label">
       {officialIn > 0 && (
         <div className="flex items-center justify-between">
           <span className="text-muted-foreground">{t('relay.officialPrice')}</span>
@@ -1438,7 +1438,7 @@ function RelayPeakWindowsBar({ windows }: { windows: RelayPeakWindow[] }) {
   const minuteLabel = (m: number) =>
     `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
   return (
-    <div className="rounded-md border border-stroke-info/25 bg-sky-500/5 px-3 py-2">
+    <div className="rounded-md border border-stroke-info-soft bg-sky-500/5 px-3 py-2">
       <p className="flex items-center gap-1.5 text-label font-medium text-sky-700 dark:text-sky-400 [&>span]:translate-y-[var(--text-vcenter-offset)]">
         <Clock className="h-3 w-3" aria-hidden />
         <span>{t('relay.timeRules')}</span>

@@ -66,7 +66,7 @@ export function NewsletterContent(): React.JSX.Element {
     <PageShell as="main" className="mx-auto w-full max-w-3xl">
       {/* Hero */}
       <section className="text-center">
-        <div className="inline-flex items-center gap-2 ui-card rounded-lg border border-stroke-default bg-card px-3 py-1 text-label font-medium text-muted-foreground">
+        <div className="inline-flex items-center gap-2 ui-card rounded-lg bg-card px-3 py-1 text-label font-medium text-muted-foreground">
           <Mail className="h-3.5 w-3.5 text-primary" />
           {t('hero.badge')}
         </div>
@@ -86,7 +86,7 @@ export function NewsletterContent(): React.JSX.Element {
       </section>
 
       {status === 'success' ? (
-        <Card className="mt-10 border-stroke-success/30">
+        <Card className="mt-10 border-stroke-success-soft">
           <CardContent className="min-[640px]:p-3 flex flex-col items-center gap-4 p-3 text-center">
             <CheckCircle2 className="h-10 w-10 text-emerald-500" />
             <h2 className="text-heading font-bold text-foreground">{t('success.title')}</h2>

@@ -149,7 +149,7 @@ export default function KnowledgeRagManagePage() {
             'flex items-center gap-2 rounded-md border border-stroke-default px-3 py-2 text-body',
             feedback.type === 'success'
               ? 'border-stroke-selected bg-primary/10 text-primary'
-              : 'border-stroke-danger/50 bg-destructive/10 text-destructive',
+              : 'border-stroke-danger-soft bg-destructive/10 text-destructive',
           )}
         >
           <AlertCircle className="h-4 w-4 shrink-0" />
@@ -160,7 +160,7 @@ export default function KnowledgeRagManagePage() {
         <AuthGatePrompt message="请先登录后查看我的知识文档" />
       ) : (
         <>
-          <div className="flex items-center justify-between rounded-md border border-stroke-default bg-muted/30 px-3 py-2">
+          <div className="flex items-center justify-between rounded-md bg-muted/30 px-3 py-2">
             <label className="inline-flex cursor-pointer items-center gap-2 text-body">
               <Checkbox
                 checked={allSelected}
@@ -194,7 +194,7 @@ export default function KnowledgeRagManagePage() {
           ) : error ? (
             <div className="form-error-box">{(error as Error).message}</div>
           ) : docs.length === 0 ? (
-            <div className="rounded-lg border border-stroke-default border-dashed p-12 text-center text-body text-muted-foreground">
+            <div className="rounded-lg p-12 text-center text-body text-muted-foreground">
               {t('empty')}
             </div>
           ) : (

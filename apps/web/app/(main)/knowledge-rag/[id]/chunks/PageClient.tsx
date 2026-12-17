@@ -112,7 +112,7 @@ export default function KnowledgeRagChunksPage() {
       </header>
 
       {items.length === 0 ? (
-        <div className="rounded-lg border border-stroke-default border-dashed p-12 text-center text-body text-muted-foreground">
+        <div className="rounded-lg p-12 text-center text-body text-muted-foreground">
           {t('empty')}
         </div>
       ) : (

@@ -97,7 +97,7 @@ export default function OnboardingPage() {
             <li key={key}>
               <div
                 className={cn(
-                  'flex items-start gap-3 rounded-xl border border-stroke-default p-3 transition',
+                  'flex items-start gap-3 rounded-xl p-3 transition',
                   isDone ? 'bg-muted/40' : 'hover:bg-muted/20',
                 )}
               >
@@ -138,7 +138,7 @@ export default function OnboardingPage() {
         })}
       </ul>
 
-      <div className="mt-6 flex flex-wrap items-center gap-3 rounded-xl border border-stroke-default p-3">
+      <div className="mt-6 flex flex-wrap items-center gap-3 rounded-xl p-3">
         <Network className="h-4 w-4 text-primary" />
         <span className="section-title-sm">{t('mcpTitle')}</span>
         <span className="text-body text-muted-foreground">{t('mcpDesc')}</span>

@@ -35,7 +35,7 @@ export function AsksPanel({ isLoading, error, asks }: Props) {
         // 判序唯一出口 = toUserFriendlyMessage(与 RN 端 PlazaScreen 同一份)。
         <div className="form-error-box">{toUserFriendlyMessage(error)}</div>
       ) : asks.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
           <HelpCircle className="h-8 w-8 text-muted-foreground" />
           <p className="text-body text-muted-foreground">{ta('empty')}</p>
         </div>

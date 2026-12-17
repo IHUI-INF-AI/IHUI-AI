@@ -157,9 +157,7 @@ export default function OrderDetailPage() {
           <ArrowLeft className="mr-1.5 h-4 w-4 shrink-0" />
           {tc('back')}
         </Button>
-        <div className="form-error-box">
-          {(error as Error)?.message ?? t('empty')}
-        </div>
+        <div className="form-error-box">{(error as Error)?.message ?? t('empty')}</div>
         <AiDiagnosisCard
           ctx={{
             channel: 'list',
@@ -226,7 +224,7 @@ export default function OrderDetailPage() {
         {t(statusKey)}
       </div>
 
-      <dl className="space-y-2 rounded-lg border border-stroke-default p-2">
+      <dl className="space-y-2 rounded-lg p-2">
         <div className="flex justify-between gap-3 px-4 py-3 text-body">
           <dt className="shrink-0 whitespace-nowrap text-muted-foreground">{t('orderNo')}</dt>
           <dd className="min-w-0 flex-1 text-right font-mono">
@@ -285,7 +283,7 @@ export default function OrderDetailPage() {
         )}
       </dl>
 
-      <div className="space-y-2 rounded-lg border border-stroke-default bg-muted/30 p-3">
+      <div className="space-y-2 rounded-lg bg-muted/30 p-3">
         <div className="flex justify-between text-body">
           <span className="text-muted-foreground">{tc('originalPrice')}</span>
           <span className="tabular-nums">{currencyFmt.format(Number(order.originalPrice))}</span>
@@ -307,9 +305,7 @@ export default function OrderDetailPage() {
           <Button
             variant="outline"
             className="shrink-0 whitespace-nowrap"
-            onClick={() =>
-              router.push(`/learn/payment/confirm?orderNo=${encodeURIComponent(order.orderNo)}`)
-            }
+            onClick={() => router.push(`/payment/checkout?orderNo=${order.orderNo}`)}
           >
             {t('pay')}
           </Button>
