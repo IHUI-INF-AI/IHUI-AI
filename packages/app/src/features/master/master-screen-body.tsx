@@ -9,7 +9,6 @@
  * 输入区收语音/连续对话/发送。状态全部由屏本体持有，这里只画与回传。
  */
 import { useState } from 'react'
-CloseButton,
 import { Text, View } from 'react-native'
 import {
   Activity,
