@@ -123,13 +123,25 @@ fn load_session_seed(platform_code: &str) -> Option<serde_json::Value> {
 /// 一次即弃就再也补不回来;而 HttpOnly Cookie 浏览器禁止 JS 改写,补写被静默忽略,
 /// 所以「每页补缺」对真会话是安全空操作(Google/vivo/华为 的关键会话正是 HttpOnly)。
 pub(crate) fn build_seed_script(seed: &serde_json::Value) -> String {
+    build_seed_script_with_mode(seed, false)
+}
+
+/// 覆盖式补种脚本：号池快照比当前 profile 里的旧票更新、且实测当前未登录时使用。
+/// 只覆盖快照里存在的 localStorage 键；仍只在种子所属域名上执行，绝不写到其它源。
+pub(crate) fn build_seed_script_overwrite(seed: &serde_json::Value) -> String {
+    build_seed_script_with_mode(seed, true)
+}
+
+fn build_seed_script_with_mode(seed: &serde_json::Value, overwrite: bool) -> String {
     let seed_json = serde_json::to_string(seed).unwrap_or_else(|_| "null".to_string());
+    let overwrite_js = if overwrite { "true" } else { "false" };
     format!(
         r#"
 (function () {{
   try {{
     var seed = {seed_json};
     if (!seed) return;
+    var OVERWRITE = {overwrite_js};
     // 初始化脚本也会在第三方子 frame 执行:只允许顶层文档,且当前站点必须属于种子 Cookie 域,
     // 否则广告/埋点 iframe 会把种子值写进它自己 origin 的存储。
     if (window.top !== window) return;
@@ -179,7 +191,7 @@ pub(crate) fn build_seed_script(seed: &serde_json::Value) -> String {
     var ls = seed.localStorage || {{}};
     for (var k in ls) {{
       try {{
-        if (localStorage.getItem(k) === null) localStorage.setItem(k, ls[k]);
+        if (OVERWRITE || localStorage.getItem(k) === null) localStorage.setItem(k, ls[k]);
         if (localStorage.getItem(k) !== null) applied += 1;
       }} catch (e) {{}}
     }}
@@ -214,6 +226,7 @@ pub(crate) fn build_seed_script(seed: &serde_json::Value) -> String {
 pub(crate) trait CookieJar {
     fn jar_cookies(&self) -> tauri::Result<Vec<Cookie<'static>>>;
     fn jar_set_cookie(&self, cookie: Cookie<'_>) -> tauri::Result<()>;
+    fn jar_delete_cookie(&self, cookie: Cookie<'static>) -> tauri::Result<()>;
 }
 
 impl CookieJar for WebviewWindow {
@@ -222,6 +235,9 @@ impl CookieJar for WebviewWindow {
     }
     fn jar_set_cookie(&self, cookie: Cookie<'_>) -> tauri::Result<()> {
         self.set_cookie(cookie)
+    }
+    fn jar_delete_cookie(&self, cookie: Cookie<'static>) -> tauri::Result<()> {
+        self.delete_cookie(cookie)
     }
 }
 
@@ -232,12 +248,26 @@ impl CookieJar for tauri::webview::Webview {
     fn jar_set_cookie(&self, cookie: Cookie<'_>) -> tauri::Result<()> {
         self.set_cookie(cookie)
     }
+    fn jar_delete_cookie(&self, cookie: Cookie<'static>) -> tauri::Result<()> {
+        self.delete_cookie(cookie)
+    }
 }
 
 fn seed_native_cookies<W: CookieJar>(
     win: &W,
     host: &str,
     seed: &serde_json::Value,
+) -> (usize, usize) {
+    seed_native_cookies_with_policy(win, host, seed, false)
+}
+
+/// `overwrite=true`：号池里的新快照替换 profile 里的旧票（仅在实测当前未登录时由
+/// 税局会话补种调用）；其余调用方一律保持“只补缺不覆盖”。
+fn seed_native_cookies_with_policy<W: CookieJar>(
+    win: &W,
+    host: &str,
+    seed: &serde_json::Value,
+    overwrite: bool,
 ) -> (usize, usize) {
     let Some(domain) = seed
         .get("cookieDomain")
@@ -257,23 +287,37 @@ fn seed_native_cookies<W: CookieJar>(
     // (例如上次登录到一半进程被结束,种子还是旧的)。无条件写会把新的会话票用旧值顶掉,
     // 那正是「登录完反而掉线」的成因。按 (name, domain, path) 判重即可
     // —— 同三元组在 Cookie 规范里就是同一条 Cookie。
-    let existing: std::collections::HashSet<(String, String, String)> = win
-        .jar_cookies()
-        .map(|list| {
-            list.iter()
-                .map(|c| {
-                    (
-                        c.name().to_string(),
-                        c.domain()
-                            .unwrap_or("")
-                            .trim_start_matches('.')
-                            .to_ascii_lowercase(),
-                        c.path().unwrap_or("/").to_string(),
-                    )
-                })
-                .collect()
+    let raw_existing = win.jar_cookies().unwrap_or_default();
+    let existing: std::collections::HashSet<(String, String, String)> = raw_existing
+        .iter()
+        .map(|c| {
+            (
+                c.name().to_string(),
+                c.domain()
+                    .unwrap_or("")
+                    .trim_start_matches('.')
+                    .to_ascii_lowercase(),
+                c.path().unwrap_or("/").to_string(),
+            )
         })
-        .unwrap_or_default();
+        .collect();
+    // 覆盖式补种：先删掉 chinatax 域内全部旧 Cookie（含同名但不同 domain/path 的
+    // 旧 host-only 票、过期 WAF 一次性票），防止新旧两枚同名票同时发出时旧票排前。
+    // 仅在实测当前未登录/令牌失效后调用，随后的 reload 会从税局重新拿一份 WAF 校验票。
+    if overwrite {
+        let mut removed = 0usize;
+        for c in &raw_existing {
+            let d = c.domain().unwrap_or("").trim_start_matches('.').to_ascii_lowercase();
+            if d == domain || d.ends_with(&format!(".{domain}")) {
+                if win.jar_delete_cookie(c.clone()).is_ok() {
+                    removed += 1;
+                }
+            }
+        }
+        if removed > 0 {
+            log::info!("[store-browser] 税局旧会话票清理 {removed} 枚，准备覆盖为号池新快照");
+        }
+    }
     let ttl = tauri::webview::cookie::time::Duration::days(30);
     let mut applied = 0usize;
     let mut skipped = 0usize;
@@ -301,7 +345,7 @@ fn seed_native_cookies<W: CookieJar>(
         {
             continue;
         }
-        if existing.contains(&(name.to_string(), rec_domain.clone(), path.to_string())) {
+        if !overwrite && existing.contains(&(name.to_string(), rec_domain.clone(), path.to_string())) {
             skipped += 1;
             continue;
         }
@@ -342,6 +386,15 @@ pub(crate) fn seed_native_cookies_for_webview(
     seed: &serde_json::Value,
 ) -> (usize, usize) {
     seed_native_cookies(wv, host, seed)
+}
+
+/// 覆盖式补种税局 Cookie：只在实测当前未登录/登录令牌已失效时使用。
+pub(crate) fn overwrite_native_cookies_for_webview(
+    wv: &tauri::webview::Webview,
+    host: &str,
+    seed: &serde_json::Value,
+) -> (usize, usize) {
+    seed_native_cookies_with_policy(wv, host, seed, true)
 }
 
 /// 把账号窗口里的 Cookie 续期落盘。
