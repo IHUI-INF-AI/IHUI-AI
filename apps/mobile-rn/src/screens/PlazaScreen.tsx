@@ -297,10 +297,6 @@ export function PlazaScreen() {
     showFloat(t('plaza.index.linkCopied'), 'success')
   }
 
-  const handleDrawerCreateNewChat = () => openDrawerNewChat(rootNav, () => setDrawerVisible(false))
-
-  const handleDrawerSelectConversation = (id: string) => openDrawerConversation(rootNav, () => setDrawerVisible(false), id, drawerConversations)
-
   // [2026-10-24 修复并发写拼接残骸]原 376-385 把「删除会话」与一段引用不存在
   // (setPendingDeleteId/drawerTab 在本组件无声明)的「删帖子」IIFE 尾块焊在一起,
   // 属另一会话旧基线回写事故。按本组件可查证符号(load/showFloat/loadDrawerConversations)
@@ -329,8 +325,6 @@ export function PlazaScreen() {
     setDrawerVisible(false)
     navigateRoot(rootNav, 'MessageCenter')
   }
-
-  const handleDrawerGoHome = () => openDrawerHome(rootNav, () => setDrawerVisible(false))
 
   const drawerUser = {
     avatar: user?.avatar,
@@ -482,12 +476,12 @@ export function PlazaScreen() {
         onNavigate={handleDrawerNavigate}
         onNavigateCompany={handleDrawerNavigateCompany}
         onClaimFree={handleDrawerClaimFree}
-        onCreateNewChat={handleDrawerCreateNewChat}
-        onSelectConversation={handleDrawerSelectConversation}
+        onCreateNewChat={() => openDrawerNewChat(rootNav, () => setDrawerVisible(false))}
+        onSelectConversation={(id) => openDrawerConversation(rootNav, () => setDrawerVisible(false), id, drawerConversations)}
         onDeleteConversation={handleDrawerDeleteConversation}
         onOpenSettings={handleDrawerOpenSettings}
         onOpenMessages={handleDrawerOpenMessages}
-        onGoHome={handleDrawerGoHome}
+        onGoHome={() => openDrawerHome(rootNav, () => setDrawerVisible(false))}
       />
       {/* 开发者须知弹窗(对齐原项目 plaza/index.vue L110-150,5 条规则文案逐字) */}
       <AppModal

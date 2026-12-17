@@ -5,7 +5,6 @@
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 
-import type { EcosystemMarketKey } from '@ihui/shared/data/ecosystem'
 import { ExpertPacksScreen as SharedExpertPacksScreen } from '@ihui/rn-app'
 import { appAlert } from '../components/BottomPops'
 import { openEcosystemMarket } from '../navigation/ecosystem-market-nav'
@@ -33,11 +32,6 @@ export function ExpertPacksScreen() {
   const { resolvedTheme } = useTheme()
   const counts = useEcosystemCounts()
 
-  const openMarket = (key: EcosystemMarketKey) => {
-    const opened = openEcosystemMarket(key, (route) => navigation.navigate(route))
-    if (!opened) appAlert(t('common.error'), t('company.pageNotAvailable'))
-  }
-
   return (
     <SharedExpertPacksScreen
       t={t}
@@ -45,7 +39,11 @@ export function ExpertPacksScreen() {
       onBack={() => navigation.goBack()}
       counts={counts}
       onOpenPack={(slug) => navigation.navigate('ExpertPackDetail', { slug })}
-      onOpenMarket={openMarket}
+      onOpenMarket={(key) => {
+        if (!openEcosystemMarket(key, (route) => navigation.navigate(route))) {
+          appAlert(t('common.error'), t('company.pageNotAvailable'))
+        }
+      }}
     />
   )
 }

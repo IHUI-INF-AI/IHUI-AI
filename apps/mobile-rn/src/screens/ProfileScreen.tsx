@@ -493,12 +493,12 @@ export function ProfileScreen() {
       showFloat(t('profile.copyFailRetry'), 'warning')
     }
   }
-  const handleDrawerCreateNewChat = () => openDrawerNewChat(rootNav, () => setDrawerVisible(false))
+
   // Uniapp 原项目跳 chat 传 12 参数(conversationId/title/modelName/agentId/type/source/系统消息/上下文/prompt/欢迎语/是否新会话/时间戳);
   // mobile-rn Chat 路由类型已扩展为 { conversationId, title, modelName, modelId, remark },
   // 这里补全 conversationId/title/modelName/modelId 对齐 Uniapp 关键字段;
   // remark 暂无 ConversationDetail 来源(后端未返回),留 undefined,后续接口扩展后补全。
-  const handleDrawerSelectConversation = (id: string) => openDrawerConversation(rootNav, () => setDrawerVisible(false), id, drawerConversations)
+
   const handleDrawerDeleteConversation = (id: string) => {
     appAlert(t('profile.dlgDelConvTitle'), t('profile.dlgDelConvBody'), [
       { text: t('common.cancel'), style: 'cancel' },
@@ -531,7 +531,6 @@ export function ProfileScreen() {
     setDrawerVisible(false)
     rootNav?.navigate('MessageCenter')
   }
-  const handleDrawerGoHome = () => openDrawerHome(rootNav, () => setDrawerVisible(false))
 
   /** Drawer user 映射(AuthUser → Drawer user) */
   const drawerUser = {
@@ -989,12 +988,12 @@ export function ProfileScreen() {
         onNavigate={handleDrawerNavigate}
         onNavigateCompany={handleDrawerNavigateCompany}
         onClaimFree={handleDrawerClaimFree}
-        onCreateNewChat={handleDrawerCreateNewChat}
-        onSelectConversation={handleDrawerSelectConversation}
+        onCreateNewChat={() => openDrawerNewChat(rootNav, () => setDrawerVisible(false))}
+        onSelectConversation={(id) => openDrawerConversation(rootNav, () => setDrawerVisible(false), id, drawerConversations)}
         onDeleteConversation={handleDrawerDeleteConversation}
         onOpenSettings={handleDrawerOpenSettings}
         onOpenMessages={handleDrawerOpenMessages}
-        onGoHome={handleDrawerGoHome}
+        onGoHome={() => openDrawerHome(rootNav, () => setDrawerVisible(false))}
       />
       {/* 返回顶部按钮:外观与几何不在此设定;bottom 给悬浮 TabBar 让位(载体高度,非外观档) */}
       {showBackToTop ? (
