@@ -1453,7 +1453,24 @@ export async function buildUtilityReferenceV4({ root, appDir, candidates }) {
       throw new Undetermined(`v4 参考层取样式入口失败:${id}(base=${base} → ${p}):${e.message}`)
     }
   }
-  const head = `@config '${configPath.replace(/\\/g, '/')}';\n@import 'tailwindcss/theme.css';\n`
+  // 构建侧真正的入口是 app.css:它顶部的 @import utilities.css 之外,还带一段 `@theme static { … }`,
+  // 把项目自有 spacing/色档注册进 v4。参考层此前只喂 theme.css + config,漏了这段 ⇒ 项目具名档
+  // (bg-border / gap-md / space-y-sm 等)在参考层全成"反向盲区",分母偏高。把 @theme 区块按原文补进去。
+  let projectTheme = ''
+  const appCssPath = join(appDir, 'src', 'app.css')
+  if (existsSync(appCssPath)) {
+    const cssLines = readFileSync(appCssPath, 'utf8').split(/\r?\n/)
+    for (let i = 0; i < cssLines.length; i++) {
+      if (!/^@theme\b.*\{\s*$/.test(cssLines[i])) continue
+      let end = i + 1
+      while (end < cssLines.length && !/^\}\s*$/.test(cssLines[end])) end++
+      if (end < cssLines.length) {
+        projectTheme += `${cssLines.slice(i, end + 1).join('\n')}\n`
+        i = end
+      }
+    }
+  }
+  const head = `@config '${configPath.replace(/\\/g, '/')}';\n@import 'tailwindcss/theme.css';\n${projectTheme}`
   /* classic 插件中和:见 stripClassicPlugins 的立因。两个计数都上浮到结论面(不得静默)。 */
   let classicPluginsStripped = 0
   let classicPluginsEncountered = 0

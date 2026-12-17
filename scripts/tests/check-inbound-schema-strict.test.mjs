@@ -28,9 +28,6 @@ const REPO = resolve(HERE, '..', '..')
 const SRC = join(REPO, 'scripts', 'check-inbound-schema-strict.mjs')
 const RUNNER = join(REPO, 'scripts', 'guardian-runner.mjs')
 const GATE_NAME = 'check-inbound-schema-strict.mjs'
-// T9 用私有索引直造 --staged 面(空索引臂结构上没有门体 blob);本文件所有子门
-// 统一按工作树门体验证,不改被测的判面语义(仍读 GIT_INDEX_FILE 指定的索引)。
-process.env.IHUI_GATE_BODY_SOURCE = 'worktree'
 
 function runNode(file, args, opts = {}) {
   return execFileSync(process.execPath, [file, ...args], {
@@ -368,7 +365,11 @@ test('T9 暂存档端到端(私有索引):空暂存退全量并如实点名;注�
   const target = 'apps/api/src/plugins/ws-chat.ts'
   try {
     // 臂 A:空索引 ⇒ 射程内 0 个 ⇒ 必须回退 HEAD 面并大声写明,而不是判"无法判定"挡路
-    const a = runGate(['--staged', '--json'], { env: { ...process.env, GIT_INDEX_FILE: emptyIdx } })
+    // 臂 A 索引故意为空,结构上没有门体 blob;只在这一臂按工作树门体验证,
+    // 判面本身仍是 --staged(空暂存回退 HEAD 的行为不变)。
+    const a = runGate(['--staged', '--json'], {
+      env: { ...process.env, GIT_INDEX_FILE: emptyIdx, IHUI_GATE_BODY_SOURCE: 'worktree' },
+    })
     assert.equal(a.rc, 0, `空暂存回退档应 exit 0(实得 ${a.rc}:${a.out.slice(-400)})`)
     const ja = JSON.parse(
       a.out

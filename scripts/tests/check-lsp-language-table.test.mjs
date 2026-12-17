@@ -277,7 +277,14 @@ export const LSP_SERVERS = [
     git('add', '--', TABLE_REL, CLIENT_REL, 'apps/cli/src/tools/legacy-leak.ts')
     git('commit', '-q', '-m', 'fixture: 带一条已入库 T4 存量的迷你仓')
     const scratchGate = join(dir, 'scripts', 'check-lsp-language-table.mjs')
-    const run = (...args) => gate(...args, { script: scratchGate, cwd: dir })
+    const run = (...args) =>
+      gate(...args, {
+        script: scratchGate,
+        cwd: dir,
+        // 迷你仓只提交被审面(语言表/客户端/存量),门体刻意不入库;门体 provenance 按工作树比,
+        // 判面仍读临时仓索引,不改变本臂棘轮语义。
+        env: { ...process.env, IHUI_GATE_BODY_SOURCE: 'worktree' },
+      })
 
     // A 臂(存量不因 --staged 判红):索引 == HEAD,唯一违规就是已入库的那条存量。
     const a = run('--staged')
