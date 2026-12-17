@@ -30,7 +30,7 @@ import { TapTarget, Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { createPortal } from 'react-dom'
 import { usePaneChatStore } from '@/stores/chat-pane-context'
-import { useStreamingThrottledMessages } from '@/hooks/use-streaming-throttled-messages'
+import { useStreamingThrottledStoreMessages } from '@/hooks/use-streaming-throttled-messages'
 import type { ChatMessage } from '@/stores/chat'
 import { compressConversation, type BudgetEvent } from '@ihui/api-client'
 // G-404(2026-09-29):/compress 成功是结构化重置信号 ⇒ 向 budget 写点登记一次性例外阶段。
@@ -389,9 +389,11 @@ export function ContextUsageRing({
   // 票60 步序四:窗格寻址。根窗格无 Provider ⇒ 单例;非根窗格读各自实例。
   const chatStore = usePaneChatStore()
   const t = useTranslations('chat.contextUsage')
-  const streamingFromStore = chatStore((s) => s.isStreaming)
-  const rawMessages = chatStore((s) => s.messages)
-  const messages = useStreamingThrottledMessages(rawMessages, streamingFromStore || isStreaming)
+  const messages = useStreamingThrottledStoreMessages(
+    chatStore,
+    (s) => s.messages,
+    (s) => s.isStreaming || isStreaming,
+  )
   const conversationId = chatStore((s) => s.conversationId)
   const usageByMessageId = chatStore((s) => s.usageByMessageId)
   const translateDetail = useDetailLabelTranslator()

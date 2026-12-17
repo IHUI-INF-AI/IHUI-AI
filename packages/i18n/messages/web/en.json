@@ -29448,15 +29448,6 @@
     "deleteKeyTitle": "Delete API Key",
     "deleteKeyDesc": "Delete \"{name}\"? The key becomes invalid immediately and cannot be recovered."
   },
-  "knowledgeList": {
-    "title": "Knowledge Base",
-    "subtitle": "Search knowledge stored in your memory library with semantic search",
-    "searchPlaceholder": "Search knowledge base...",
-    "searchAriaLabel": "Search knowledge base",
-    "empty": "No search results yet",
-    "searchHint": "Enter keywords to search the knowledge base",
-    "resultCount": "{count} results"
-  },
   "knowledgeBase": {
     "backToList": "Back to list",
     "metaTitle": "Knowledge Base — Enterprise RAG Knowledge Management | IHUI AI",

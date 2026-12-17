@@ -192,7 +192,7 @@ describe('隐藏态与派生订阅不得逐 token 空转(对标 Chrome)', () => 
     const overlay = read('src/components/chat/canvas-overlay.tsx')
     expect(overlay).toMatch(/export function CanvasOverlay\([\s\S]*?if \(!open\) return null[\s\S]*?return <CanvasOverlayInner \/>/)
     const ring = read('src/components/ai/context-usage-ring.tsx')
-    expect(ring).toMatch(/useStreamingThrottledMessages/)
+    expect(ring).toMatch(/useStreamingThrottledStoreMessages/)
     expect(ring).toMatch(/from '@\/hooks\/use-streaming-throttled-messages'/)
     const throttled = read('src/hooks/use-streaming-throttled-messages.ts')
     expect(throttled).toMatch(/STREAMING_MESSAGES_SAMPLE_MS = 250/)
@@ -282,7 +282,7 @@ describe('消息列表流式渲染热路径与辅助面板节流(对标 Chrome)'
 
   it('进度面板与任务监控区流式期间按 250ms 采样消息,不逐 token 重渲染重面板', () => {
     const pane = read('src/components/ai/agent-task-progress-pane.tsx')
-    expect(pane).toMatch(/useStreamingThrottledMessages\(chatMessagesRaw, chatIsStreaming\)/)
+    expect(pane).toMatch(/useStreamingThrottledStoreMessages\(\s*useChatStore,/)
     expect(pane).not.toMatch(/const messages = useChatStore\(\(s\) => s\.messages\)/)
     const sections = read('src/components/ai/task-monitor-sections.tsx')
     expect(sections).toMatch(/function TaskContentGroupsFromStore\(\)/)
@@ -318,8 +318,8 @@ describe('聊天主体/顶栏/工具面板不得逐 token 重渲染或扫描(对
 
   it('展开态工具面板流式期间按 250ms 采样,不再每 token 扫描整份消息', () => {
     const tools = read('src/components/ai/ai-side-panel-tools.tsx')
-    expect(tools).toMatch(/useStreamingThrottledMessages\(rawMessages, isStreaming\)/)
-    expect(tools).toMatch(/const rawMessages = chatStore\(\(s\) => s\.messages\)/)
+    expect(tools).toMatch(/useStreamingThrottledStoreMessages\(\s*chatStore,/)
+    expect(tools).not.toMatch(/chatStore\(\(s\) => s\.messages\)/)
   })
 })
 
@@ -338,7 +338,7 @@ describe('聊天持久化不得逐 token 同步写 localStorage(对标 Chrome)',
   it('chat store 接合并写盘,登出清盘前取消挂起写', () => {
     const chat = read('src/stores/chat.ts')
     expect(chat).toMatch(/CHAT_PERSIST_COALESCE_MS = 800/)
-    expect(chat).toMatch(/createCoalescedPersistStorage\(chatStorage, CHAT_PERSIST_COALESCE_MS, \{ leading: true \}\)/)
+    expect(chat).toMatch(/createCoalescedPersistStorage\(chatStorage, CHAT_PERSIST_COALESCE_MS, \{[\s\S]*?leading: true,[\s\S]*?dedupeStates: true,[\s\S]*?\}\)/)
     const helpers = read('src/stores/persist-helpers.ts')
     expect(helpers).toMatch(/export function createCoalescedPersistStorage/)
     expect(helpers).toMatch(/cancelCoalescedPersistWrites/)
@@ -369,5 +369,39 @@ describe('消息列表通知归属与画布订阅不得逐帧分配/重复订阅
     expect(list).toMatch(/cached\.ids\[i\] !== m\.id \|\| cached\.ats\[i\] !== m\.createdAt/)
     const canvas = read('src/components/canvas/canvas-ai-panel-body.tsx')
     expect(canvas).toMatch(/useChat\(\{\s*subscribeMessages:\s*false\s*\}\)/)
+  })
+})
+describe('Markdown 公式包按需加载不占首屏(对标 Chrome)', () => {
+  it('markdown-stream 不静态引入 rehype-katex,只在含公式时动态加载', () => {
+    const src = read('src/components/ai/markdown-stream.tsx')
+    expect(src).not.toMatch(/import\s+rehypeKatex\s+from\s+['"]rehype-katex['"]/)
+    expect(src).toMatch(/useMarkdownRehypePlugins\(markdownHasMath\)/)
+    const lazy = read('src/components/ai/markdown-katex-lazy.ts')
+    expect(lazy).toMatch(/import\('rehype-katex'\)/)
+    expect(lazy).toMatch(/export function hasMarkdownMath/)
+  })
+})
+describe('流式期间持久化零写盘(对标 Chrome)', () => {
+  it('partialize 冻结 recentMessages 并启用 dedupeStates,流式 token 不再触发序列化', () => {
+    const chat = read('src/stores/chat.ts')
+    expect(chat).toMatch(/dedupeStates: true/)
+    expect(chat).toMatch(/!s\.isStreaming \|\|/)
+    expect(chat).toMatch(/cachedRecentMessages/)
+    expect(chat).toMatch(/recentMessages: cachedRecentMessages/)
+    const helpers = read('src/stores/persist-helpers.ts')
+    expect(helpers).toMatch(/dedupeStates\?: boolean/)
+    expect(helpers).toMatch(/shallowEqualState\(prev\.state, value\.state\)/)
+  })
+})
+describe('代码块语法高亮不得拉全量语言包(对标 Chrome)', () => {
+  it('动态入口走 prism-light 并注册常用语言,不再静态引用全量 prism', () => {
+    const md = read('src/components/ai/markdown-stream.tsx')
+    expect(md).not.toContain("import('react-syntax-highlighter/dist/esm/prism')")
+    expect(md).toMatch(/import\('@\/components\/ai\/code-highlighter-light'\)/)
+    const light = read('src/components/ai/code-highlighter-light.ts')
+    expect(light).toContain('react-syntax-highlighter/dist/esm/prism-light')
+    expect(light).toContain("languages/prism/typescript")
+    expect(light).toMatch(/SyntaxHighlighterLight\.registerLanguage\(name, lang\)/)
+    expect(light).toMatch(/SyntaxHighlighterLight\.alias\(name, aliases\)/)
   })
 })

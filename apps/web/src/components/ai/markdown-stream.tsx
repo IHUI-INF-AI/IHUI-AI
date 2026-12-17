@@ -28,12 +28,12 @@ import {
 } from '@/components/chat/stream/stream-ui'
 import { useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
-import ReactMarkdown, { type Components } from 'react-markdown'
+import ReactMarkdown, { type Components, type Options } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 // 2026-10-29:中文全角括号 autolink 收尾修正(GFM 只认 ASCII 边界,全角右括号会被吞进 href)
 import { remarkTrimCjkAutolink } from '@/lib/markdown-autolink-cjk'
-import rehypeKatex from 'rehype-katex'
+import { hasMarkdownMath, useMarkdownRehypePlugins } from './markdown-katex-lazy'
 import { useDebounce } from '@/hooks/use-debounce'
 import { cn } from '@/lib/utils'
 import { MarkdownTableBlock } from './markdown-table-toolbar'
@@ -82,7 +82,8 @@ import {
 // ihui:focus-artifact 通道(不新增事件名/payload 形状);无对应卡时接管失败,保持原行为。
 import { tryFocusArtifactFromLink } from '@/components/media/artifact-turn-badge'
 // 语法高亮主题(对象常量,体积小,可静态导入;同时导入 dark/light 两份,运行时按主题切换)
-import { oneDark, oneLight } from 'react-syntax-highlighter/dist/esm/styles/prism'
+import oneDark from 'react-syntax-highlighter/dist/esm/styles/prism/one-dark'
+import oneLight from 'react-syntax-highlighter/dist/esm/styles/prism/one-light'
 
 const CodeBlockIcon = streamKindIcon('code')
 
@@ -120,9 +121,11 @@ const MermaidDiagram = dynamic(() => import('@/components/media/MermaidDiagram')
 import type { Prism as PrismType } from 'react-syntax-highlighter'
 import { TapTarget, Button } from '@ihui/ui-react'
 type PrismComponent = typeof PrismType
+// 2026-12-17 对标 Chrome:Prism 全量版经 refractor/all 打包全部 300+ 语言;
+// 改走 prism-light 只注册常用语言(code-highlighter-light.ts),首条代码块分包大幅瘦身。
 const SyntaxHighlighter = dynamic(
   (): Promise<PrismComponent> =>
-    import('react-syntax-highlighter/dist/esm/prism').then(
+    import('@/components/ai/code-highlighter-light').then(
       (m) => m.default as unknown as PrismComponent,
     ),
   {
@@ -1194,14 +1197,16 @@ function lastOpenFenceBody(content: string): string | null {
 const StableBlock = React.memo(function StableBlock({
   content,
   components,
+  rehypePlugins,
 }: {
   content: string
   components: Components
+  rehypePlugins: Options['rehypePlugins']
 }) {
   return (
     <ReactMarkdown
       remarkPlugins={[[remarkGfm, { singleTilde: false }], remarkMath, remarkTrimCjkAutolink]}
-      rehypePlugins={[[rehypeKatex, { throwOnError: false, output: 'html' }]]}
+      rehypePlugins={rehypePlugins}
       components={components}
     >
       {content}
@@ -1223,14 +1228,16 @@ const StableBlock = React.memo(function StableBlock({
 const ActiveBlock = React.memo(function ActiveBlock({
   content,
   components,
+  rehypePlugins,
 }: {
   content: string
   components: Components
+  rehypePlugins: Options['rehypePlugins']
 }) {
   return (
     <ReactMarkdown
       remarkPlugins={[[remarkGfm, { singleTilde: false }], remarkMath, remarkTrimCjkAutolink]}
-      rehypePlugins={[[rehypeKatex, { throwOnError: false, output: 'html' }]]}
+      rehypePlugins={rehypePlugins}
       components={components}
     >
       {content}
@@ -1279,6 +1286,9 @@ export function MarkdownStream({
   // 用 ref 在渲染 pass 前同步,身份仍只由 collapseLines 决定。
   const fileMentionRef = React.useRef<FileMention | undefined>(fileMention)
   fileMentionRef.current = fileMention
+  // 2026-12-17 对标 Chrome:KaTeX 静态包约 258KB,只在内容含公式时才动态加载
+  const markdownHasMath = React.useMemo(() => hasMarkdownMath(content), [content])
+  const rehypePlugins = useMarkdownRehypePlugins(markdownHasMath)
   // 流式内容随平滑 batcher 逐帧增长;渲染层只做"同帧合并 + 轻节流",
   // 不再对长内容降级到 400ms(那会在长回答上重新引入整坨蹦),
   // 也不再走 useDeferredValue(其注释自承会让流式光标滞后、与正文节拍打架)。
@@ -1913,7 +1923,7 @@ export function MarkdownStream({
                     data-markdown-block=""
                     data-markdown-block-index={globalIndex}
                   >
-                    <StableBlock content={block} components={components} />
+                    <StableBlock content={block} components={components} rehypePlugins={rehypePlugins} />
                   </div>
                 )
               })}
@@ -1921,7 +1931,7 @@ export function MarkdownStream({
                   挡在后面(视觉上像回答被截断,而数据是全的)。 */}
               {tailMounted && (
                 <div data-markdown-block="" data-markdown-block-index={renderBlocks.length}>
-                  <ActiveBlock content={active} components={components} />
+                  <ActiveBlock content={active} components={components} rehypePlugins={rehypePlugins} />
                 </div>
               )}
               {blockWindow.paddingBottom > 0 && (
@@ -1941,16 +1951,17 @@ export function MarkdownStream({
                   key={`${blockKeyPrefix}-block-${index}`}
                   content={block}
                   components={components}
+                  rehypePlugins={rehypePlugins}
                 />
               ))}
-              <ActiveBlock content={active} components={components} />
+              <ActiveBlock content={active} components={components} rehypePlugins={rehypePlugins} />
             </>
           )}
         </>
       ) : (
         <ReactMarkdown
           remarkPlugins={[[remarkGfm, { singleTilde: false }], remarkMath, remarkTrimCjkAutolink]}
-          rehypePlugins={[[rehypeKatex, { throwOnError: false, output: 'html' }]]}
+          rehypePlugins={rehypePlugins}
           components={components}
         >
           {active}

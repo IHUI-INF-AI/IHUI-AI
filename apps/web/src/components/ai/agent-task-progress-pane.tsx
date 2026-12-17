@@ -33,7 +33,7 @@ import { useProgressJumpStoreForPane } from '@/stores/progress-jump-store'
 import { useTimelineStore } from '@/stores/timeline-store'
 import { useLoginDialogStore } from '@/stores/login-dialog'
 import { useAgentProgress } from '@/hooks/use-agent-progress'
-import { useStreamingThrottledMessages } from '@/hooks/use-streaming-throttled-messages'
+import { useStreamingThrottledStoreMessages } from '@/hooks/use-streaming-throttled-messages'
 import { useAgentRuntime } from '@/hooks/use-agent-runtime'
 import { useCommandHooksConfig } from '@/hooks/use-command-hooks-config'
 import { useHookAuditSummary } from '@/hooks/use-hook-audit-summary'
@@ -230,9 +230,11 @@ function AgentTaskProgressPaneInner() {
   // 性能(2026-12-17 对标 Chrome):面板打开时也不逐 token 重渲染 900+ 行内层;
   // 流式期间按 250ms 采样 messages(非流式立即同步),关联映射与上下文分母仍实时可感。
   const conversationId = useChatStore((s) => s.conversationId)
-  const chatMessagesRaw = useChatStore((s) => s.messages)
-  const chatIsStreaming = useChatStore((s) => s.isStreaming)
-  const chatMessages = useStreamingThrottledMessages(chatMessagesRaw, chatIsStreaming)
+  const chatMessages = useStreamingThrottledStoreMessages(
+    useChatStore,
+    (s) => s.messages,
+    (s) => s.isStreaming,
+  )
   React.useEffect(() => {
     if (conversationId !== threadId) {
       setThreadId(conversationId)
