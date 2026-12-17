@@ -43,6 +43,7 @@ import {
   rnGeometry,
   rnSpacing,
   rnRadiusFor,
+  rnCssLight,
 } from '@ihui/design-tokens'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { badgeTextStyle, badgeBox, Button } from '@ihui/ui-native'
@@ -411,7 +412,8 @@ const styles = StyleSheet.create({
   secondaryButtonText: {
     fontSize: BUTTON_FONT_SIZE,
     lineHeight: BUTTON_FONT_SIZE + 2,
-    color: tokens.surface.light,
+    // 副钮底色固定 gray800,文字也必须固定用浅白:取随主题翻转的 surface.light 会在深色档变成同色底黑字
+    color: rnCssLight.white98,
     fontWeight: FONT_WEIGHTS.semibold,
   } as TextStyle,
 })
