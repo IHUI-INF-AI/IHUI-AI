@@ -134,7 +134,7 @@ export function MasterOrgScreen({
               accessibilityLabel={t('masterOrg.refresh')}
               hitSlop={8}
             >
-              <RefreshCw size={ICON_SIZES['3xl']} color={tk.text.medium} />
+              <RefreshCw size={ICON_SIZES['4xl']} color={tk.text.medium} />
             </Tappable>
           ) : undefined
         }
@@ -232,7 +232,7 @@ export function MasterOrgScreen({
             accessibilityLabel={t('masterOrg.refresh')}
             hitSlop={8}
           >
-            <RefreshCw size={ICON_SIZES['3xl']} color={tk.text.medium} />
+            <RefreshCw size={ICON_SIZES['4xl']} color={tk.text.medium} />
           </Tappable>
         ) : undefined
       }

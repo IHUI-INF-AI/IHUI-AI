@@ -24,7 +24,7 @@
  *   D 变量声明名字含 ICON|GLYPH|QR_SIZE|EMOJI_SIZE|DIAMOND_FONT_SIZE|QR_CLOSE_FONT_SIZE 的常量不得写死数字或取 rnType.*.size;
  *   E 样式键含 Icon|Glyph|Emoji 的 `fontSize` 不得取 rnType.*.size 或数字字面量(Text/emoji 字形也走 token);
  *   F `<Button>` 内图标尺寸按按钮档位收口:mini → ICON_SIZES.sm(14),其余 → ICON_SIZES.md(16),
- *     顶栏纯图标动作例外白名单 ICON_SIZES['3xl'](28)。
+ *     顶栏纯图标动作例外白名单 ICON_SIZES['4xl'](32)。
  *
  * 取材纪律:与 check-rn-ui-single-source 同面 —— `--staged` 判索引面、默认 HEAD 面、
  * `--worktree` 仅人工复核;取不到输入 exit 2 显式未判定。`--dir <path>` 可对任意目录做本地审计。
@@ -232,10 +232,10 @@ function scanSource(rel, text) {
             if (!ts.isJsxAttribute(a) || a.name.getText(sf) !== 'size' || !a.initializer || !ts.isJsxExpression(a.initializer)) continue
             const expr = a.initializer.expression
             const txt = expr.getText(sf).replace(/\s+/g, '')
-            const isHeader = txt === "ICON_SIZES['3xl']"
+            const isHeader = txt === "ICON_SIZES['4xl']"
             const ok = isHeader || (sizeAttr === 'mini' ? txt === 'ICON_SIZES.sm' : txt === 'ICON_SIZES.md')
             if (!ok) {
-              push(expr, `<Button size="${btnLabel}"> 内图标尺寸 ${txt} 与按钮档位口径不符(mini→ICON_SIZES.sm,其余→ICON_SIZES.md,顶栏动作→ICON_SIZES['3xl'])`)
+              push(expr, `<Button size="${btnLabel}"> 内图标尺寸 ${txt} 与按钮档位口径不符(mini→ICON_SIZES.sm,其余→ICON_SIZES.md,顶栏动作→ICON_SIZES['4xl'])`)
             }
           }
         }
@@ -474,7 +474,7 @@ export function __test__() {
     },
     {
       name: 'icon 描述对象走 ICON_SIZES 不红',
-      src: `import { ICON_SIZES } from '@ihui/design-tokens'\nexport const A = () => renderIcon({ name: 'x', size: ICON_SIZES['3xl'], color: '#000' })`,
+      src: `import { ICON_SIZES } from '@ihui/design-tokens'\nexport const A = () => renderIcon({ name: 'x', size: ICON_SIZES['4xl'], color: '#000' })`,
       want: 0,
     },
     {
@@ -508,9 +508,14 @@ export function __test__() {
       want: 1,
     },
     {
-      name: 'Button 顶栏动作 3xl 例外不红',
-      src: `import { Plus } from 'lucide-react-native'\nexport const A = () => <Button size="regular"><Plus size={ICON_SIZES['3xl']} /></Button>`,
+      name: 'Button 顶栏动作 4xl 例外不红',
+      src: `import { Plus } from 'lucide-react-native'\nexport const A = () => <Button size="regular"><Plus size={ICON_SIZES['4xl']} /></Button>`,
       want: 0,
+    },
+    {
+      name: 'Button 顶栏动作回落 3xl 必须红',
+      src: `import { Plus } from 'lucide-react-native'\nexport const A = () => <Button size="regular"><Plus size={ICON_SIZES['3xl']} /></Button>`,
+      want: 1,
     },
   ]
   let failures = 0
@@ -560,7 +565,7 @@ function main() {
   }
   console.error('❌ 发现未走统一 token 的图标尺寸:')
   for (const v of res.violations) console.error('  ' + v)
-  console.error('改法:交互图标取 ICON_SIZES.*(八档);空态/结果页/二维码等展示图形取 DISPLAY_GLYPH_SIZES.*;emoji 盒取 GLYPH_BOX_SIZES.*;按钮图标 mini→sm、其余→md、顶栏动作→3xl;禁止裸数字/rnGeometry.glyph*/rnType.*.size。')
+  console.error('改法:交互图标取 ICON_SIZES.*(八档);空态/结果页/二维码等展示图形取 DISPLAY_GLYPH_SIZES.*;emoji 盒取 GLYPH_BOX_SIZES.*;按钮图标 mini→sm、其余→md、顶栏动作→4xl;禁止裸数字/rnGeometry.glyph*/rnType.*.size。')
   return 1
 }
 

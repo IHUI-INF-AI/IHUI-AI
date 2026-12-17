@@ -208,7 +208,7 @@ export function EduAttendanceQrScreen() {
             colorScheme={resolvedTheme}
           />
           <Text>
-            <QrCode size={ICON_SIZES['3xl']} color={tk.text.primary} />
+            <QrCode size={ICON_SIZES['4xl']} color={tk.text.primary} />
             {`  ${t('eduAttendanceQr.title')}`}
           </Text>
         </PageShell.Header>

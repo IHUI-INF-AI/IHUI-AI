@@ -97,7 +97,7 @@ export function MasterHealthScreen({
               accessibilityLabel={t('masterHealth.refresh')}
               hitSlop={8}
             >
-              <RefreshCw size={ICON_SIZES['3xl']} color={tk.text.medium} />
+              <RefreshCw size={ICON_SIZES['4xl']} color={tk.text.medium} />
             </Tappable>
           ) : null}
         </View>

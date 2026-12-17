@@ -324,7 +324,7 @@ export function LlmSettingsScreen({
                 accessibilityRole="button"
                 accessibilityLabel={t('byok.fab')}
               >
-                <MagicIcon size={ICON_SIZES['3xl']} color={tk.brand.ctaForeground} />
+                <MagicIcon size={ICON_SIZES['4xl']} color={tk.brand.ctaForeground} />
               </Button>
             ) : null}
           </View>
