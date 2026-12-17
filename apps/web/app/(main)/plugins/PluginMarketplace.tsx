@@ -384,7 +384,7 @@ export function PluginMarketplace() {
           <Link
             key={href}
             href={href}
-            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-stroke-subtle bg-background/60 px-2.5 text-label font-medium text-muted-foreground transition-colors hover:border-stroke-strong hover:bg-accent hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]"
+            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-stroke-subtle bg-background px-2.5 text-label font-medium text-muted-foreground transition-colors hover:border-stroke-strong hover:bg-accent hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]"
           >
             <Icon className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{t(labelKey)}</span>
