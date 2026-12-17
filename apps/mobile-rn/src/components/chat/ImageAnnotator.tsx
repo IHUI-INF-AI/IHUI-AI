@@ -182,6 +182,7 @@ const styles = StyleSheet.create({
     paddingTop: rnSpacing['sm-loose'],
     paddingBottom: rnSpacing['xs-loose'],
     gap: rnSpacing.sm,
+    // region-bg-exempt: 全屏纯黑标注画布上的顶部工具面板(画布页底为 gray.black,不是页底 面)
     backgroundColor: tokens.surface.card,
   },
   toolRow: {
@@ -238,6 +239,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.lg,
     paddingTop: rnSpacing['xs-loose'],
     paddingBottom: rnSpacing.lg,
+    // region-bg-exempt: 全屏纯黑标注画布上的底部操作面板(同 toolbar)
     backgroundColor: tokens.surface.card,
   },
   footerBtn: {

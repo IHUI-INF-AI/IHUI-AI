@@ -299,6 +299,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       borderTopWidth: 1,
       borderTopColor: tk.stroke.default,
+      // region-bg-exempt: 停靠在页面底部的升级操作栏(chrome 条,非正文区域容器)
       backgroundColor: tk.surface.card,
     },
     upgradeText: {

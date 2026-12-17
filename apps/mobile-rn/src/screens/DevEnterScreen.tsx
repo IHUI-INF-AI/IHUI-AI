@@ -488,7 +488,7 @@ const styles = StyleSheet.create({
   promptDialog: {
     width: rpx(431) / 2,
     borderRadius: rnRadiusFor.panel,
-    backgroundColor: tokens.surface.muted,
+    backgroundColor: tokens.surface.card,
     paddingVertical: rnSpacing.xl,
     paddingHorizontal: rnSpacing.md,
     alignItems: 'center',

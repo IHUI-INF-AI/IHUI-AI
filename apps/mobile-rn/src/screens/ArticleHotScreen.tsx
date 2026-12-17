@@ -234,7 +234,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: rnRadiusFor.chip,
-    backgroundColor: tokens.surface.bg,
+    backgroundColor: tokens.surface.muted,
   },
   rankTop: { backgroundColor: tokens.surface.chrome },
   rankText: {
@@ -262,7 +262,7 @@ const styles = StyleSheet.create({
     width: 72,
     height: 52,
     borderRadius: rnRadiusFor.popover,
-    backgroundColor: tokens.surface.bg,
+    backgroundColor: tokens.surface.muted,
   },
   footer: {
     flexDirection: 'row',

@@ -5274,7 +5274,7 @@ const styles = StyleSheet.create({
   materialPopup: {
     // 高度由 dialogHeightStyle 统一注入(禁止在此写百分比上限,见 dialog-geometry.ts)
     width: '88%',
-    backgroundColor: tokens.surface.bg,
+    backgroundColor: tokens.surface.card,
     borderRadius: rnRadiusFor.card,
     overflow: 'hidden',
   },
@@ -5560,7 +5560,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing['sm-loose'],
     borderRadius: rnRadiusFor.card,
-    backgroundColor: tokens.surface.muted,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: tokens.stroke.default,
+    backgroundColor: tokens.surface.inputBg,
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,
     color: tokens.text.primary,

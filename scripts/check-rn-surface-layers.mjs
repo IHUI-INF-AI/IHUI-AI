@@ -48,7 +48,14 @@
  *   R9(blocking)后缀区域容器(Row/Wrap/Body/Content/Area/Section/Block/Group/Inner 结尾)禁铺
  *      `surface.card`(仅限「无圆角、无固定高度」的满宽平铺形状)—— 2026-12-17 立,ConversationHistory
  *      的 searchRow/importRow/noticeRow/filterRow、StudyIndex 的 searchBar/scrollTitleWrap 等通栏白带
- *      即从此词缝漏出。带圆角的卡片、固定高条、弹层内体(popup/sheet/modal 前缀)与 `region-bg-exempt` 放行。
+ *      即从此词缝漏出。同日二次扩面:Bar/Header/Footer/Toolbar/Strip/Banner 结尾同判(上一轮把
+ *      searchBar 自测写成 0 例,StudyIndex.searchBar / topic-detail header 通栏白带因此留存)。
+ *      带圆角的卡片、固定高条、弹层内体(popup/sheet/modal 前缀)、停靠底栏(chrome 条)与
+ *      `region-bg-exempt: <原因>` 放行。
+ *   R10(blocking)卡片内次级块(Object Content/Prompt/Code/Url/Field 结尾 + 内边距或圆角)禁铺
+ *      `surface.bg` —— 四层契约 L3 要走 `surface.inputBg`;铺页底色是在卡片里打一块灰洞。
+ *   R11(blocking)弹层/面板键(Popup/Modal/Dialog/Sheet 结尾)禁铺 `surface.bg` —— 弹层一律
+ *      `surface.card`,铺页底会与页底同色、浮不出来。
  *
  * 用法:
  *   node scripts/check-rn-surface-layers.mjs            # 判仓库
@@ -153,6 +160,15 @@ const INLINE_REF_RE = /(?:styles|fallbackMediaStyles|box)\.([A-Za-z0-9_$]+)/g
 /** R9 后缀区域键(2026-12-17 扩面):Row/Wrap/Body/Content/Area/Section/Block/Group/Inner 结尾的键
  *  也是"页面里的一块区域",此前精确枚举漏掉 searchRow/importRow/searchBar/scrollTitleWrap 等换名写法。 */
 const REGION_SUFFIX_RE = /(Row|RowWrap|Wrap|Wrapper|Body|Content|Area|Section|Block|Band|Group|Inner)$/
+/** R9 条类区域键(2026-12-17 二次扩面):Bar/Header/Footer/Toolbar/Strip/Banner 结尾的键。
+ *  立因:上一轮误以为 searchBar 已被 R9 覆盖(自测还把 searchBar 写成 0 例),实测 StudyIndex.searchBar、
+ *  topic-detail header 仍在刷通栏白带 —— 词缝就在后缀表只写了 Row 没写 Bar/Header/Footer。
+ *  停靠底栏/弹窗内条/全屏画布工具条确需随卡面时,块内写 region-bg-exempt: <原因>(与 R4/R9 同一豁免)。 */
+const REGION_BAR_SUFFIX_RE = /(bar|header|footer|toolbar|strip|banner)$/i
+/** R11 弹层键:弹层/面板一律 surface.card,铺页底色 = 与页底同色的"假弹层" */
+const OVERLAY_KEY_SUFFIX_RE = /(popup|modal|dialog|sheet)$/i
+/** R10 卡片内次级块键:正文块/代码块/提示块/链接块铺页底色 = 在卡片里打灰洞,应走 inputBg */
+const INNER_SUBSTANCE_SUFFIX_RE = /(Content|Prompt|Code|Url|Field)$/i
 /** 弹层/卡片/面板内部的体与行随外层卡面,不归后缀规则管 */
 const REGION_SUFFIX_EXEMPT_CTX_RE = /(popup|sheet|modal|dialog|card|panel)/i
 /** 任意圆角键(borderTopLeftRadius / borderBottomLeftRadius …)都算卡片形状 */
@@ -339,6 +355,48 @@ export function judgeSource(src, relPath = '') {
         blocking.push({ line: block.line, key: block.key, rule: 'R9', detail: '区域容器铺卡片底且无圆角(通栏白带),L1 区域容器应为透明' })
       }
     }
+    // R9 条类后缀(2026-12-17 二次扩面):Bar/Header/Footer/Toolbar/Strip/Banner 结尾,满宽平铺无圆角/无定高铺 card ⇒ 白带。
+    if (
+      !isStub &&
+      !/sidebar/i.test(block.key) &&
+      REGION_BAR_SUFFIX_RE.test(block.key) &&
+      !REGION_SUFFIX_EXEMPT_CTX_RE.test(block.key) &&
+      new RegExp(`backgroundColor\\s*:\\s*${TOKEN}\\.surface\\.card\\b`).test(block.text)
+    ) {
+      const shaped =
+        ANY_RADIUS_RE.test(block.text) ||
+        FIXED_HEIGHT_RE.test(block.text) ||
+        /minHeight\s*:\s*(?:[0-9]{1,3}\s*[,}]|rnControlHeight|rnp\()/.test(block.text)
+      const okR9 = REGION_BG_OK_RE.test(block.text) || REGION_BG_OK_RE.test(block.prefix || '')
+      if (!floating && !shaped && !okR9) {
+        blocking.push({ line: block.line, key: block.key, rule: 'R9', detail: '区域条/区头铺卡片底且无圆角(通栏白带),L1 区域容器应为透明' })
+      }
+    }
+    // R10(2026-12-17 立):卡片内正文块/代码块/提示块/链接块铺页底色 —— 在卡片里打一块与页底同色的洞。
+    // 四层契约 L3:卡片内次级条/块 = surface.inputBg;页底色只归页面根。
+    if (
+      !isStub &&
+      INNER_SUBSTANCE_SUFFIX_RE.test(block.key) &&
+      BG_BG_RE.test(block.text) &&
+      (PAD_RE.test(block.text) || ANY_RADIUS_RE.test(block.text))
+    ) {
+      const okR10 = REGION_BG_OK_RE.test(block.text) || REGION_BG_OK_RE.test(block.prefix || '')
+      const pageRootLike = /flex\s*:\s*1\b/.test(block.text) && !PAD_RE.test(block.text)
+      if (!floating && !okR10 && !pageRootLike) {
+        blocking.push({ line: block.line, key: block.key, rule: 'R10', detail: '卡片内次级块铺页底色(灰洞),应走 surface.inputBg' })
+      }
+    }
+    // R11(2026-12-17 立):弹层/面板键铺页底色 —— 弹层一律 surface.card;铺 bg 会与页底同色、浮不出来。
+    if (
+      !isStub &&
+      OVERLAY_KEY_SUFFIX_RE.test(block.key) &&
+      BG_BG_RE.test(block.text)
+    ) {
+      const okR11 = REGION_BG_OK_RE.test(block.text) || REGION_BG_OK_RE.test(block.prefix || '')
+      if (!floating && !okR11) {
+        blocking.push({ line: block.line, key: block.key, rule: 'R11', detail: '弹层/面板键铺页底色,弹层应为 surface.card' })
+      }
+    }
   }
 
   // 内联 JSX style 的 R1 补扫(与 StyleSheet 块同一把尺):`style={{ ... surface.light }}` 也是容器底。
@@ -500,14 +558,23 @@ function selfTest() {
     ['row: { paddingHorizontal: rnSpacing.md, backgroundColor: tokens.surface.bg /* region-bg-exempt: 全屏画布页 */ },', 0, 0],
     // R9(2026-12-17):后缀区域键的通栏行盒禁铺卡片底(无圆角即白带);圆角卡片/固定高条/弹层内体/显式豁免放行
     ['searchRow: { paddingHorizontal: rnSpacing.md, backgroundColor: tk.surface.card },', 1, 0],
-    ['searchBar: { paddingHorizontal: rnSpacing.md, backgroundColor: tokens.surface.card },', 0, 0],
+    // 2026-12-17 二次扩面:Bar/Header/Footer 族此前被写成 0 例 —— 实测 StudyIndex.searchBar 仍在刷白带,现改为判红
+    ['searchBar: { paddingHorizontal: rnSpacing.md, backgroundColor: tokens.surface.card },', 1, 0],
+    ['header: { padding: rnSpacing.md, backgroundColor: tk.surface.card },', 1, 0],
+    ['bottomBar: { padding: rnSpacing.md, backgroundColor: tk.surface.card /* region-bg-exempt: 停靠操作栏 */ },', 0, 0],
     ['infoCard: { paddingHorizontal: rnSpacing.md, borderRadius: rnRadius.md, backgroundColor: tk.surface.card },', 0, 0],
     ['noticeRow: { height: 44, paddingHorizontal: rnSpacing.md, backgroundColor: tk.surface.card },', 0, 0],
     ['popupBody: { padding: rnSpacing.md, backgroundColor: tk.surface.card },', 0, 0],
     ['noticeRow: { padding: rnSpacing.md, backgroundColor: tk.surface.card /* region-bg-exempt: 弹层内条 */ },', 0, 0],
+    // R10:卡片内次级块(Content/Prompt/Code/Url/Field 后缀)铺页底色 = 打灰洞
+    ['cardPrompt: { padding: rnSpacing.sm, borderRadius: rnRadius.md, backgroundColor: tk.surface.bg },', 1, 0],
+    ['cardContent: { padding: rnSpacing.sm, backgroundColor: tk.surface.bg },', 1, 0],
+    ['inviteUrl: { flex: 1, borderRadius: rnRadius.md, padding: rnSpacing.sm, backgroundColor: tk.surface.inputBg },', 0, 0],
+    // R11:弹层键铺页底色应判红
+    ['materialPopup: { width: "88%", borderRadius: rnRadiusFor.card, backgroundColor: tokens.surface.bg },', 1, 0],
+    ['materialPopup: { width: "88%", borderRadius: rnRadiusFor.card, backgroundColor: tokens.surface.card },', 0, 0],
     // R6 后缀兜底:resultCell/itemRow 等非枚举行键铺页底色同样判红
     ['itemRow: { padding: rnSpacing.sm, borderRadius: rnRadius.md, backgroundColor: tokens.surface.bg },', 1, 0],
-    ['cardContent: { padding: rnSpacing.sm, backgroundColor: tk.surface.bg },', 0, 0],
     ['scrollContent: { flexGrow: 1, backgroundColor: tk.surface.bg },', 0, 0],
     // R7(2026-12-14):描边旧族零容忍,角色档放行
     ['card: { borderWidth: 1, borderColor: tk.border.light },', 1, 0],
@@ -614,7 +681,7 @@ function main() {
   }
 
   if (blocking.length === 0) {
-    console.log(`[rn-surface-layers] 通过:0 处违规(R1 浅色作容器底 / R2 卡片用页底色 / R3 页面根非页底 / R4 大块区域铺灰底 / R5 输入框底 / R6 区域容器铺页底色 / R7 描边旧族 / R8 className 调色板类 / R9 区域容器铺卡片白带;${files.length} 个文件)`)
+    console.log(`[rn-surface-layers] 通过:0 处违规(R1 浅色作容器底 / R2 卡片用页底色 / R3 页面根非页底 / R4 大块区域铺灰底 / R5 输入框底 / R6 区域容器铺页底色 / R7 描边旧族 / R8 className 调色板类 / R9 区域容器铺卡片白带 / R10 卡片内次级块铺页底 / R11 弹层铺页底;${files.length} 个文件)`)
   } else {
     console.log(`[rn-surface-layers] 红:${blocking.length} 处容器底色违反四层契约`)
     for (const item of blocking) console.log(`  ${item.file}:${item.line} [${item.key}] [${item.rule}] ${item.detail}`)

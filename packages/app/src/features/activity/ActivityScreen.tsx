@@ -7,6 +7,7 @@ import {
   badgeBox,
   buttonAppearance,
   buttonForeground,
+  Button,
   cardSurface,
   Tappable,
   Refreshable,
@@ -106,78 +107,84 @@ export function ActivityScreen({
           renderItem={({ item }) => {
             const tone = statusTone(item.status, tk)
             return (
-              <Tappable
-                accessibilityRole="button"
-                style={[styles.card, item.status === 'ongoing' && styles.cardOngoing]}
-                feedback={Boolean(onItemPress)}
-                onPress={onItemPress ? () => onItemPress(item) : undefined}
-                testID={`activity-card-${item.id}`}
-              >
-                <View style={styles.titleRow}>
-                  <Text style={styles.cardTitle}>{item.title}</Text>
-                  <View
-                    style={[styles.badge, { backgroundColor: tone.bg }]}
-                    testID={`activity-status-${item.id}`}
-                  >
-                    <Text style={[styles.badgeText, { color: tone.fg }]}>
-                      {t(ACTIVITY_STATUS_KEYS[item.status])}
-                    </Text>
-                  </View>
-                </View>
-                <Text style={styles.cardDesc}>{item.description}</Text>
-                <View style={styles.metaList}>
-                  <View style={styles.metaRow}>
-                    <Calendar size={ICON_SIZES.sm} color={tk.text.secondary} />
-                    <View style={styles.metaTexts}>
-                      <Text style={styles.meta}>
-                        {t('activity.startTime')}: {item.startTime}
-                      </Text>
-                      <Text style={styles.meta}>
-                        {t('activity.endTime')}: {item.endTime}
+              // 卡片本体与「参与」按钮是并列关系：web 上 accessibilityRole=button 会渲染成真 <button>，
+              // 嵌在可点卡片里触发 DOM 嵌套按钮告警；正文可点、按钮独立，层级也符合读屏语义。
+              <View style={[styles.card, item.status === 'ongoing' && styles.cardOngoing]}>
+                <Tappable
+                  accessibilityRole="button"
+                  style={styles.cardBody}
+                  feedback={Boolean(onItemPress)}
+                  onPress={onItemPress ? () => onItemPress(item) : undefined}
+                  testID={`activity-card-${item.id}`}
+                >
+                  <View style={styles.titleRow}>
+                    <Text style={styles.cardTitle}>{item.title}</Text>
+                    <View
+                      style={[styles.badge, { backgroundColor: tone.bg }]}
+                      testID={`activity-status-${item.id}`}
+                    >
+                      <Text style={[styles.badgeText, { color: tone.fg }]}>
+                        {t(ACTIVITY_STATUS_KEYS[item.status])}
                       </Text>
                     </View>
                   </View>
-                  {typeof item.participants === 'number' ? (
+                  <Text style={styles.cardDesc}>{item.description}</Text>
+                  <View style={styles.metaList}>
                     <View style={styles.metaRow}>
-                      <Users size={ICON_SIZES.sm} color={tk.text.secondary} />
+                      <Calendar size={ICON_SIZES.sm} color={tk.text.secondary} />
                       <View style={styles.metaTexts}>
                         <Text style={styles.meta}>
-                          {t('activity.participants')}: {item.participants}
+                          {t('activity.startTime')}: {item.startTime}
+                        </Text>
+                        <Text style={styles.meta}>
+                          {t('activity.endTime')}: {item.endTime}
                         </Text>
                       </View>
                     </View>
-                  ) : null}
-                </View>
-                {/*
-                  历史上这里是 Touchable 系容器(`style={styles.joinBtn}`,没有按压反馈属性) —— 没有 onPress。
-                  伤害不止"点不动":Pressability 的 onStartShouldSetResponder 返回 !disabled,
-                  所以这个内层 Touchable 一定抢走 responder,松手时自己无 onPress、外层卡片的
-                  跳转也收不到事件 ⇒ 整块「立即参与」是点击死区。现在有 onJoin 才是按钮,
-                  没有就退回静态 View(不占可点区域,点击照常落到卡片上)。
-                */}
-                <View style={styles.footer}>
-                  {onJoin ? (
-                    <Tappable
-                      style={[styles.joinBtn, joiningId === item.id && styles.joinBtnBusy]}
+                    {typeof item.participants === 'number' ? (
+                      <View style={styles.metaRow}>
+                        <Users size={ICON_SIZES.sm} color={tk.text.secondary} />
+                        <View style={styles.metaTexts}>
+                          <Text style={styles.meta}>
+                            {t('activity.participants')}: {item.participants}
+                          </Text>
+                        </View>
+                      </View>
+                    ) : null}
+                  </View>
+                  {/*
+                    历史上这里是 Touchable 系容器(`style={styles.joinBtn}`,没有按压反馈属性) —— 没有 onPress。
+                    伤害不止"点不动":Pressability 的 onStartShouldSetResponder 返回 !disabled,
+                    所以这个内层 Touchable 一定抢走 responder,松手时自己无 onPress、外层卡片的
+                    跳转也收不到事件 ⇒ 整块「立即参与」是点击死区。现在有 onJoin 才是按钮,
+                    没有就退回静态 View(留在正文可点区里,点击照常落到卡片上)。
+                  */}
+                  {onJoin ? null : (
+                    <View style={styles.footer}>
+                      <View style={styles.joinBtn}>
+                        <Text style={styles.joinText}>{t('activities.join')}</Text>
+                      </View>
+                    </View>
+                  )}
+                </Tappable>
+                {onJoin ? (
+                  <View style={styles.footer}>
+                    <Button
+                      variant="tertiary"
+                      size="sm"
                       disabled={joiningId === item.id}
                       onPress={() => onJoin(item)}
                       testID={`activity-join-${item.id}`}
                     >
-                      <Text style={styles.joinText}>
-                        {joiningId === item.id
-                          ? t('activity.joining')
-                          : item.joined
-                            ? t('activities.cancelJoin')
-                            : t('activities.join')}
-                      </Text>
-                    </Tappable>
-                  ) : (
-                    <View style={styles.joinBtn}>
-                      <Text style={styles.joinText}>{t('activities.join')}</Text>
-                    </View>
-                  )}
-                </View>
-              </Tappable>
+                      {joiningId === item.id
+                        ? t('activity.joining')
+                        : item.joined
+                          ? t('activities.cancelJoin')
+                          : t('activities.join')}
+                    </Button>
+                  </View>
+                ) : null}
+              </View>
             )
           }}
         />
@@ -218,6 +225,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacingFor.cardPad,
       gap: rnSpacing.sm,
     },
+    cardBody: { gap: rnSpacing.sm },
     cardOngoing: { borderColor: tk.brandAccent.deep },
     titleRow: {
       flexDirection: 'row',

@@ -233,6 +233,7 @@ function createStyles(tk: AppThemeTokens) {
     footer: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.md,
+      // region-bg-exempt: 停靠在页面底部的确认操作栏(chrome 条,非正文区域容器)
       backgroundColor: tk.surface.card,
     },
     confirmText: {

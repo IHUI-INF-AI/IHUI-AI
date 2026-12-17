@@ -29,12 +29,12 @@ export function createTopicDetailStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
+    // 区域容器按四层契约保持透明(L1),靠间距与后续内容分区;曾铺 surface.card,通栏白带与页底冲突。
     header: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.md,
       padding: rnSpacing.md,
-      backgroundColor: tk.surface.card,
     },
     headerInfo: { flex: 1, gap: rnSpacing.xs },
     topicName: {

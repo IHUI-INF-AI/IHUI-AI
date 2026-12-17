@@ -99,6 +99,7 @@ export function createCartStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing.xl,
+      // region-bg-exempt: 停靠在页面底部的结算操作栏(chrome 条,非正文区域容器)
       backgroundColor: tk.surface.card,
     },
     selectAll: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },

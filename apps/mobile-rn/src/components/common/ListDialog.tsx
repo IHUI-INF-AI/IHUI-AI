@@ -78,6 +78,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: rnSpacing.lg,
     paddingVertical: rnSpacing['sm-loose'],
+    // region-bg-exempt: 弹窗内头条随弹窗卡面(外层 card 已是 surface.card)
     backgroundColor: tokens.surface.card,
   },
   title: {
@@ -104,6 +105,7 @@ const styles = StyleSheet.create({
   footer: {
     paddingHorizontal: rnSpacing.lg,
     paddingBottom: rnSpacing.sm,
+    // region-bg-exempt: 弹窗内底条随弹窗卡面(外层 card 已是 surface.card)
     backgroundColor: tokens.surface.card,
   },
 })

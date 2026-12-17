@@ -416,6 +416,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       paddingHorizontal: rnSpacing.lg,
       paddingVertical: rnSpacing.md,
+      // region-bg-exempt: 停靠在页面底部的购买操作栏(chrome 条,非正文区域容器)
       backgroundColor: tk.surface.card,
     },
     buyPrice: { flexDirection: 'row', alignItems: 'flex-end' },

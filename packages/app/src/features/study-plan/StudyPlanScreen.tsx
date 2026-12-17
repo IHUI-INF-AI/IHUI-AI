@@ -224,6 +224,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacing.md,
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: tk.stroke.default,
+      // region-bg-exempt: 停靠在页面底部的操作栏(chrome 条,非正文区域容器)
       backgroundColor: tk.surface.card,
     },
   })

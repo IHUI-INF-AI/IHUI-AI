@@ -498,10 +498,10 @@ function createStyles(tk: AppThemeTokens) {
       // 取唯一层级档(四元组 + elevation 同档携带),两端同一层级,不另写裸值。
       ...ELEVATION_STEPS.md,
     } as ViewStyle,
+    // 区域容器按四层契约保持透明(L1),只留页边距与垂直节奏;曾铺 surface.card,页底上横一条白带。
     searchBar: {
       paddingHorizontal: rnSpacingFor.pagePadX,
       paddingVertical: rnSpacing.sm,
-      backgroundColor: tk.surface.card,
     } as ViewStyle,
     searchInput: {
       height: rnControlHeight.touch,

@@ -562,6 +562,7 @@ function createStyles(tk: AppThemeTokens) {
     footerBar: {
       paddingHorizontal: rnSpacing.md, // rpx(24)
       paddingVertical: rnSpacing.sm, // rpx(16)
+      // region-bg-exempt: 停靠在页面底部的动作栏(chrome 条,非正文区域容器)
       backgroundColor: tk.surface.card,
     },
     /* 「查看全部课程 + 联系讲师」双按钮排(仅宿主传 onViewCourses 时出现;单按钮路径保持原档) */
