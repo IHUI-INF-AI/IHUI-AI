@@ -556,7 +556,7 @@ function ApproveDialog({
         </DialogHeader>
         {leave && (
           <div className="space-y-3 py-2">
-            <div className="rounded-md border border-stroke-default p-3 text-body space-y-1">
+            <div className="rounded-md p-3 text-body space-y-1">
               <p>
                 <span className="text-muted-foreground">{t('typeLabel')}</span>
                 {leaveTypeLabel(leave.leaveType)}
@@ -1079,7 +1079,7 @@ export default function AttendancePage() {
         <TabsContent value="stats" className="space-y-4">
           <Card>
             <CardContent className="min-[640px]:p-3 flex flex-wrap items-center gap-3 p-3">
-              <div className="flex items-center gap-1 rounded-md border border-stroke-default p-0.5">
+              <div className="flex items-center gap-1 rounded-md p-0.5">
                 {(['daily', 'weekly', 'monthly'] as const).map((p) => (
                   <Button
                     key={p}

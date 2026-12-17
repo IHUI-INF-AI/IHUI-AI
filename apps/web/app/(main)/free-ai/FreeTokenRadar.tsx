@@ -108,10 +108,10 @@ function untilLabel(iso: string): string {
 /** 等级徽标配色：紫光为底色主线，和全站动效保持一致。 */
 const LEVEL_STYLE: Record<FreeTokenCardLevel, string> = {
   paper: 'border-stroke-default text-muted-foreground',
-  lit: 'border-stroke-brand-ai/40 text-violet-300',
-  blue: 'border-stroke-info/50 text-sky-300',
-  gold: 'border-stroke-warning/60 text-amber-300',
-  rainbow: 'border-stroke-brand-ai/70 text-fuchsia-300',
+  lit: 'border-stroke-brand-ai-soft text-violet-300',
+  blue: 'border-stroke-info-soft text-sky-300',
+  gold: 'border-stroke-warning-soft text-amber-300',
+  rainbow: 'border-stroke-brand-ai-soft text-fuchsia-300',
 }
 
 export function FreeTokenRadar() {
@@ -334,7 +334,7 @@ export function FreeTokenRadar() {
 
   return (
     <section
-      className="mb-8 rounded-xl border border-stroke-brand-ai/20 bg-card p-4"
+      className="mb-8 rounded-xl border border-stroke-brand-ai-soft bg-card p-4"
       data-testid="free-token-radar"
     >
       <header className="flex flex-wrap items-start justify-between gap-3">
@@ -353,7 +353,7 @@ export function FreeTokenRadar() {
             variant="bare"
             type="button"
             onClick={() => setReportOpen((v) => !v)}
-            className="h-auto inline-flex items-center gap-1.5 rounded-md border border-stroke-brand-ai/30 px-2.5 py-1.5 text-label text-violet-200 transition-colors hover:bg-violet-500/10"
+            className="h-auto inline-flex items-center gap-1.5 rounded-md border border-stroke-brand-ai-soft px-2.5 py-1.5 text-label text-violet-200 transition-colors hover:bg-violet-500/10"
           >
             <Send className="h-3.5 w-3.5" />
             {t('radarReportOpen')}
@@ -378,13 +378,13 @@ export function FreeTokenRadar() {
       {/* 汇总条 */}
       {summary && (
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <div className="rounded-lg border border-stroke-default bg-background p-2.5">
+          <div className="rounded-lg bg-background p-2.5">
             <div className="text-size-badge text-muted-foreground">{t('radarToday')}</div>
             <div className="mt-0.5 section-title-sm text-amber-300">
               ¥{fmtYuan(summary.todayCents)}
             </div>
           </div>
-          <div className="rounded-lg border border-stroke-default bg-background p-2.5">
+          <div className="rounded-lg bg-background p-2.5">
             <div className="text-size-badge text-muted-foreground">{t('radarActive')}</div>
             <div className="mt-0.5 section-title-sm">
               {summary.activeCount}
@@ -393,7 +393,7 @@ export function FreeTokenRadar() {
               </span>
             </div>
           </div>
-          <div className="rounded-lg border border-stroke-default bg-background p-2.5">
+          <div className="rounded-lg bg-background p-2.5">
             <div className="text-size-badge text-muted-foreground">{t('radarUnpriced')}</div>
             <div className="mt-0.5 section-title-sm">
               {summary.unpricedCount}
@@ -402,7 +402,7 @@ export function FreeTokenRadar() {
               </span>
             </div>
           </div>
-          <div className="rounded-lg border border-stroke-default bg-background p-2.5">
+          <div className="rounded-lg bg-background p-2.5">
             <div className="text-size-badge text-muted-foreground">{t('radarMonth')}</div>
             <div className="mt-0.5 section-title-sm text-emerald-300">
               ¥{fmtYuan(summary.myMonthCents)}
@@ -423,7 +423,7 @@ export function FreeTokenRadar() {
               'h-auto',
               'rounded-md border border-stroke-default px-2.5 py-1 text-label transition-colors',
               filter === f.value
-                ? 'border-stroke-brand-ai/50 bg-violet-500/10 text-violet-200'
+                ? 'border-stroke-brand-ai-soft bg-violet-500/10 text-violet-200'
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >
@@ -441,7 +441,7 @@ export function FreeTokenRadar() {
       {/* 提报 */}
       {reportOpen && (
         <form
-          className="mt-3 rounded-lg border border-stroke-brand-ai/25 bg-background p-3"
+          className="mt-3 rounded-lg border border-stroke-brand-ai-soft bg-background p-3"
           onSubmit={(e) => {
             e.preventDefault()
             void submitReport()
@@ -456,7 +456,7 @@ export function FreeTokenRadar() {
               onChange={(e) => setReportUrl(e.target.value)}
               placeholder={t('radarReportUrlPlaceholder')}
               aria-label={t('radarReportUrlPlaceholder')}
-              className="rounded-md border bg-background px-2.5 py-1.5 text-label outline-none focus:border-stroke-brand-ai/50"
+              className="rounded-md border bg-background px-2.5 py-1.5 text-label outline-none focus:border-stroke-brand-ai-soft"
               required
             />
             <input
@@ -464,7 +464,7 @@ export function FreeTokenRadar() {
               onChange={(e) => setReportProvider(e.target.value)}
               placeholder={t('radarReportProviderPlaceholder')}
               aria-label={t('radarReportProviderPlaceholder')}
-              className="rounded-md border bg-background px-2.5 py-1.5 text-label outline-none focus:border-stroke-brand-ai/50"
+              className="rounded-md border bg-background px-2.5 py-1.5 text-label outline-none focus:border-stroke-brand-ai-soft"
             />
           </div>
           <Textarea
@@ -473,7 +473,7 @@ export function FreeTokenRadar() {
             placeholder={t('radarReportNotePlaceholder')}
             aria-label={t('radarReportNotePlaceholder')}
             rows={2}
-            className="mt-2 w-full rounded-md border bg-background px-2.5 py-1.5 text-label outline-none focus:border-stroke-brand-ai/50"
+            className="mt-2 w-full rounded-md border bg-background px-2.5 py-1.5 text-label outline-none focus:border-stroke-brand-ai-soft"
           />
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <Button
@@ -497,7 +497,7 @@ export function FreeTokenRadar() {
 
       {/* 错误 / 未登录 */}
       {error && (
-        <div className="mt-3 rounded-lg border border-stroke-warning/30 bg-amber-500/5 p-3 text-label text-amber-200">
+        <div className="mt-3 rounded-lg border border-stroke-warning-soft bg-amber-500/5 p-3 text-label text-amber-200">
           {needLogin ? (
             <span className="inline-flex items-center gap-1.5">
               <LogIn className="h-3.5 w-3.5" />
@@ -522,7 +522,7 @@ export function FreeTokenRadar() {
 
       {/* 空态 */}
       {!loading && data && offers.length === 0 && (
-        <div className="mt-4 rounded-lg border border-stroke-default border-dashed p-6 text-center">
+        <div className="mt-4 rounded-lg p-6 text-center">
           <Gift className="mx-auto mb-2 h-6 w-6 text-muted-foreground" />
           <div className="text-body font-medium">{t('radarEmptyTitle')}</div>
           <p className="mx-auto mt-1 max-w-md text-label text-muted-foreground">
@@ -554,7 +554,7 @@ export function FreeTokenRadar() {
                   // 豁免类别: 已领取卡片效果光(状态高亮,非层级投影)
                   'flex flex-col rounded-lg border border-stroke-default bg-background p-3 transition-shadow',
                   offer.claimed
-                    ? 'border-stroke-brand-ai/40 shadow-[0_0_0_1px_rgba(139,92,246,0.18),0_0_22px_-8px_rgba(139,92,246,0.55)]'
+                    ? 'border-stroke-brand-ai-soft shadow-[0_0_0_1px_rgba(139,92,246,0.18),0_0_22px_-8px_rgba(139,92,246,0.55)]'
                     : 'border-stroke-default',
                 )}
               >
@@ -620,14 +620,14 @@ export function FreeTokenRadar() {
                     </span>
                   )}
                   {offer.verifyStatus === 'verified' && offer.verifiedAt ? (
-                    <span className="inline-flex items-center gap-1 rounded border border-stroke-success/30 px-1.5 py-0.5 text-size-badge text-emerald-300">
+                    <span className="inline-flex items-center gap-1 rounded border border-stroke-success-soft px-1.5 py-0.5 text-size-badge text-emerald-300">
                       <BadgeCheck className="h-2.5 w-2.5" />
                       {t('radarVerifiedAt')} {fmtDay(offer.verifiedAt)}
                     </span>
                   ) : (
                     // 没核实就明写「未核实」：页面标了「官方原话」，就得让人一眼看出
                     // 这条是不是真的回页面比对过，不能默认都当成核过。
-                    <span className="inline-flex items-center gap-1 rounded border border-stroke-warning/40 px-1.5 py-0.5 text-size-badge text-amber-300/90">
+                    <span className="inline-flex items-center gap-1 rounded border border-stroke-warning-soft px-1.5 py-0.5 text-size-badge text-amber-300/90">
                       <ShieldAlert className="h-2.5 w-2.5" />
                       {t('radarUnverified')}
                     </span>
@@ -650,7 +650,7 @@ export function FreeTokenRadar() {
                       {t('radarQuote')}
                     </button>
                     {expanded === offer.id && (
-                      <blockquote className="mt-1 border-l-2 border-stroke-brand-ai/40 pl-2 text-size-badge leading-relaxed text-muted-foreground">
+                      <blockquote className="mt-1 border-l-2 border-stroke-brand-ai-soft pl-2 text-size-badge leading-relaxed text-muted-foreground">
                         {offer.quote}
                       </blockquote>
                     )}
@@ -711,7 +711,7 @@ export function FreeTokenRadar() {
                           }
                           setClaimTarget(offer)
                         }}
-                        className="h-auto inline-flex items-center gap-1 rounded-md border border-stroke-brand-ai/40 px-2 py-1 text-size-badge text-violet-200 transition-colors hover:bg-violet-500/10"
+                        className="h-auto inline-flex items-center gap-1 rounded-md border border-stroke-brand-ai-soft px-2 py-1 text-size-badge text-violet-200 transition-colors hover:bg-violet-500/10"
                         data-testid="free-token-agent-claim"
                       >
                         <Bot className="h-3 w-3" />
@@ -764,7 +764,7 @@ export function FreeTokenRadar() {
             {endedOffers.map((offer) => (
               <article
                 key={offer.id}
-                className="flex flex-col rounded-lg border border-stroke-default bg-background p-3 opacity-70"
+                className="flex flex-col rounded-lg bg-background p-3 opacity-70"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">

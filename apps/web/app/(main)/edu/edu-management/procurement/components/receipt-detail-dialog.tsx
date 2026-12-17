@@ -112,7 +112,7 @@ export function ReceiptDetailDialog({
         ) : (
           <div className="space-y-5">
             {/* 主信息 */}
-            <div className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-md border border-stroke-default bg-muted/30 p-4 text-body md:grid-cols-3">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-md bg-muted/30 p-4 text-body md:grid-cols-3">
               <div>
                 <span className="text-muted-foreground">{t('detail.dateLabel')}</span>{' '}
                 {p.procurementDate}
@@ -222,10 +222,7 @@ export function ReceiptDetailDialog({
                   {verifications.map((v) => {
                     const typeKey = VERIFY_TYPE_KEYS[v.type]
                     return (
-                      <div
-                        key={`${v.round}-${v.at}`}
-                        className="rounded-md border border-stroke-default p-3 text-body"
-                      >
+                      <div key={`${v.round}-${v.at}`} className="rounded-md p-3 text-body">
                         <div className="mb-1 flex flex-wrap items-center gap-2">
                           <span className="font-medium">{typeKey ? t(typeKey) : v.type}</span>
                           {v.ok ? (

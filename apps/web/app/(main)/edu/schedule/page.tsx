@@ -81,7 +81,7 @@ export default function EduSchedulePage() {
           description={tc('loadFailed')}
         />
       ) : (data ?? []).length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
           <CalendarDays className="h-8 w-8 text-muted-foreground" />
           <p className="text-body text-muted-foreground">{t('empty')}</p>
         </div>
@@ -91,7 +91,7 @@ export default function EduSchedulePage() {
             <Card
               key={day}
               className={cn(
-                idx === todayIdx && 'border-stroke-selected ring-1 ring-stroke-selected/20',
+                idx === todayIdx && 'border-stroke-selected ring-1 ring-stroke-selected-soft',
               )}
             >
               <CardHeader className="p-3 pb-2">
@@ -113,7 +113,7 @@ export default function EduSchedulePage() {
                   (byDay[idx] ?? []).map((item) => (
                     <div
                       key={item.id}
-                      className="rounded-md border border-stroke-default p-2 text-label transition-colors hover:bg-accent"
+                      className="rounded-md p-2 text-label transition-colors hover:bg-accent"
                     >
                       <p className="font-medium">{item.title}</p>
                       <p className="mt-0.5 flex items-center gap-1 text-muted-foreground">

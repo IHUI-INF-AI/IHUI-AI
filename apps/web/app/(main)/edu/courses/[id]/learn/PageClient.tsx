@@ -235,7 +235,7 @@ export default function EduCourseLearnPage() {
                   value={noteText}
                   onChange={(e) => setNoteText(e.target.value)}
                   rows={3}
-                  className="w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-body shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+                  className="w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 text-body shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
                   placeholder={t('notePlaceholder')}
                 />
               </div>
@@ -325,7 +325,7 @@ export default function EduCourseLearnPage() {
                   <p className="py-4 text-center meta-text">{t('qaEmpty')}</p>
                 ) : (
                   (qaList ?? []).map((qa) => (
-                    <div key={qa.id} className="rounded-md border border-stroke-default p-2">
+                    <div key={qa.id} className="rounded-md p-2">
                       <p className="text-label font-medium">{qa.question}</p>
                       {qa.answer && <p className="mt-1 meta-text">{qa.answer}</p>}
                       <p className="mt-1 meta-text">

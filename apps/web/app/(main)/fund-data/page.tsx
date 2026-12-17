@@ -140,7 +140,7 @@ export default function FundDataPage() {
               description={(error as Error).message}
             />
           ) : funds.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-10">
+            <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-10">
               <DollarSign className="h-8 w-8 text-muted-foreground" />
               <p className="text-body text-muted-foreground">{t('noFunds')}</p>
             </div>

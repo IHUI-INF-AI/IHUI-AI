@@ -68,7 +68,7 @@ export function TermDialog({
           <DialogTitle>{t('termManagement')}</DialogTitle>
         </DialogHeader>
 
-        <div className="max-h-48 space-y-1 overflow-y-auto rounded-md border border-stroke-default p-2">
+        <div className="max-h-48 space-y-1 overflow-y-auto rounded-md p-2">
           {terms.length === 0 ? (
             <p className="py-4 text-center text-body text-muted-foreground">{t('noTerms')}</p>
           ) : (

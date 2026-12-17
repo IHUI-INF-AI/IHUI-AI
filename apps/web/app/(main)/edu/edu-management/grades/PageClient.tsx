@@ -640,7 +640,7 @@ export default function GradesPage() {
       </Card>
 
       {/* Tab Navigation */}
-      <div className="flex gap-1 rounded-md border border-stroke-default p-0.5">
+      <div className="flex gap-1 rounded-md p-0.5">
         {tabs.map((tab) => {
           const Icon = tab.icon
           return (

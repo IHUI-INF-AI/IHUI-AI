@@ -124,7 +124,7 @@ export function ClaimForm({ roster, onSubmitted }: { roster?: Roster; onSubmitte
   }
 
   return (
-    <section className="rounded-lg border border-stroke-subtle p-3">
+    <section className="rounded-lg p-3">
       <div className="mb-2 flex items-center justify-between gap-2">
         <h2 className="section-title-sm">{t('expNew')}</h2>
         {vouchers.length > 0 ? (

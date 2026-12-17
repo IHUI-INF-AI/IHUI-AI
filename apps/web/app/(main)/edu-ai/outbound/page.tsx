@@ -85,13 +85,13 @@ interface CreateForm {
 
 const EMPTY_FORM: CreateForm = { name: '', script: '', phoneNumbers: '' }
 const TEXTAREA_CLASS =
-  'flex w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-sm shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'flex w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 text-sm shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
 const STATUS_BADGE: Record<CampaignStatus, string> = {
   created: 'bg-gray-500/10 text-gray-600 border-stroke-subtle',
-  running: 'bg-emerald-500/10 text-emerald-600 border-stroke-success/20',
-  paused: 'bg-amber-500/10 text-amber-600 border-stroke-warning/20',
-  stopped: 'bg-red-500/10 text-red-600 border-stroke-danger/20',
-  completed: 'bg-blue-500/10 text-blue-600 border-stroke-info/20',
+  running: 'bg-emerald-500/10 text-emerald-600 border-stroke-success-soft',
+  paused: 'bg-amber-500/10 text-amber-600 border-stroke-warning-soft',
+  stopped: 'bg-red-500/10 text-red-600 border-stroke-danger-soft',
+  completed: 'bg-blue-500/10 text-blue-600 border-stroke-info-soft',
 }
 
 export default function OutboundPage() {
@@ -258,7 +258,7 @@ export default function OutboundPage() {
             description={(error as Error).message}
           />
         ) : campaigns.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-10">
+          <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-10">
             <PhoneOutgoing className="h-8 w-8 text-muted-foreground" />
             <p className="text-body text-muted-foreground">{t('noCampaigns')}</p>
           </div>
@@ -353,10 +353,7 @@ export default function OutboundPage() {
           ) : stats ? (
             <div className="grid grid-cols-2 gap-3">
               {statItems.map((s) => (
-                <div
-                  key={s.label}
-                  className="flex flex-col gap-1 rounded-lg border border-stroke-default p-3"
-                >
+                <div key={s.label} className="flex flex-col gap-1 rounded-lg p-3">
                   <span className="text-label text-muted-foreground">{s.label}</span>
                   <span className="section-title">{s.value}</span>
                 </div>

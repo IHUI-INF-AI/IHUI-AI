@@ -247,7 +247,7 @@ export default function EduAiMarkingPage() {
                   id="mk-subject"
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
-                  className="flex h-9 w-full rounded-md border border-stroke-field bg-transparent px-3 py-1 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+                  className="flex h-9 w-full rounded-md border border-stroke-default bg-transparent px-3 py-1 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
                 >
                   <option value="">{t('subjectPlaceholder')}</option>
                   {SUBJECT_OPTIONS.map((s) => (
@@ -266,7 +266,7 @@ export default function EduAiMarkingPage() {
                   max={1000}
                   value={maxScore}
                   onChange={(e) => setMaxScore(e.target.value)}
-                  className="flex h-9 w-full rounded-md border border-stroke-field bg-transparent px-3 py-1 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+                  className="flex h-9 w-full rounded-md border border-stroke-default bg-transparent px-3 py-1 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
                 />
               </div>
             </div>
@@ -287,7 +287,7 @@ export default function EduAiMarkingPage() {
       </Card>
 
       {loading ? (
-        <div className="flex items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8 text-muted-foreground">
+        <div className="flex items-center justify-center gap-2 rounded-lg py-8 text-muted-foreground">
           <Loader2 className="h-5 w-5 animate-spin" />
           {t('grading')}
         </div>
@@ -333,10 +333,7 @@ export default function EduAiMarkingPage() {
                     const tone = verdictTone(item.verdict)
                     const Icon = tone.Icon
                     return (
-                      <div
-                        key={`${index}-${item.question}`}
-                        className="rounded-md border border-stroke-subtle p-3"
-                      >
+                      <div key={`${index}-${item.question}`} className="rounded-md p-3">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-label text-muted-foreground">
                             {t('itemIndex', { index: index + 1 })}
@@ -424,7 +421,7 @@ export default function EduAiMarkingPage() {
         </div>
       ) : (
         !error && (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8 text-center text-muted-foreground">
+          <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8 text-center text-muted-foreground">
             <Sparkles className="h-8 w-8" />
             <p className="text-body">{t('photoEmpty')}</p>
           </div>

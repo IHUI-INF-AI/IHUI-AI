@@ -572,7 +572,7 @@ export default function ForgePage() {
 
                 <div className="space-y-3">
                   {detail.stages.map((stage) => (
-                    <div key={stage.key} className="rounded-lg border border-stroke-default p-3">
+                    <div key={stage.key} className="rounded-lg p-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                           {stage.status === 'done' ? (

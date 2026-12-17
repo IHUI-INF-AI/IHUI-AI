@@ -425,7 +425,7 @@ export default function MealPage() {
     const Icon = MEAL_ICONS[mealType as keyof typeof MEAL_ICONS]
 
     return (
-      <div key={mealType} className="ui-card rounded-lg border border-stroke-default p-2">
+      <div key={mealType} className="ui-card rounded-lg p-2">
         <div className="mb-1.5 flex items-center justify-between">
           <div className="flex items-center gap-1.5">
             {Icon && <Icon className="h-3.5 w-3.5 text-muted-foreground" />}
@@ -500,7 +500,7 @@ export default function MealPage() {
       <Card>
         <CardContent className="min-[640px]:p-3 flex flex-wrap items-center gap-3 p-3">
           {/* View toggle */}
-          <div className="flex items-center gap-1 rounded-md border border-stroke-default p-0.5">
+          <div className="flex items-center gap-1 rounded-md p-0.5">
             <Button
               variant={viewMode === 'day' ? 'default' : 'ghost'}
               size="sm"
@@ -881,10 +881,7 @@ export default function MealPage() {
                   {nutritionQuery.data.byType.map((type) => {
                     const typeLabelKey = MEAL_TYPE_LABEL_KEY_MAP.get(type.mealType)
                     return (
-                      <div
-                        key={type.mealType}
-                        className="rounded-md border border-stroke-default p-3"
-                      >
+                      <div key={type.mealType} className="rounded-md p-3">
                         <div className="mb-2 flex items-center justify-between">
                           <span className="text-body font-medium">
                             {typeLabelKey ? t(typeLabelKey) : type.mealType}
@@ -945,10 +942,7 @@ export default function MealPage() {
               ) : (
                 <div className="space-y-1">
                   {shoppingListData.shoppingList.map((item, i) => (
-                    <div
-                      key={i}
-                      className="flex items-center justify-between rounded-md border border-stroke-default px-3 py-2"
-                    >
+                    <div key={i} className="flex items-center justify-between rounded-md px-3 py-2">
                       <div className="flex items-center gap-2">
                         <ChefHat className="h-4 w-4 text-muted-foreground" />
                         <span className="text-body font-medium">{item.ingredient}</span>
