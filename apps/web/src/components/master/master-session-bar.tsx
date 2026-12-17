@@ -109,6 +109,20 @@ export function MasterSessionBar({
   })
   const allSessions = sessionsQuery.data?.pages.flatMap((page) => page.sessions) ?? []
   const totalSessions = sessionsQuery.data?.pages[0]?.total ?? allSessions.length
+  const sessionKeyword = sessionFilter.trim().toLowerCase()
+
+  // 搜索时若还有更早的会话没加载，自动一页页补齐，保证搜索覆盖全部历史而不只是最近 30 条。
+  useEffect(() => {
+    if (!open || !sessionKeyword) return
+    if (!sessionsQuery.hasNextPage || sessionsQuery.isFetchingNextPage) return
+    void sessionsQuery.fetchNextPage()
+  }, [
+    open,
+    sessionKeyword,
+    sessionsQuery.hasNextPage,
+    sessionsQuery.isFetchingNextPage,
+    sessionsQuery.fetchNextPage,
+  ])
 
   /** O74 改一段总管会话的标题：PATCH 成功后失效列表；空标题不发，失败保持原样。 */
   const renameSession = useCallback(
@@ -182,8 +196,7 @@ export function MasterSessionBar({
     onNew()
   }
 
-  // O74 搜索：客户端按标题 + 末条消息 + 服务端带回的会话正文过滤（大小写不敏感），零额外接口。
-  const sessionKeyword = sessionFilter.trim().toLowerCase()
+  // O74 搜索：按标题 + 末条消息 + 服务端带回的会话正文过滤（大小写不敏感），零额外接口。
   const visibleSessions = allSessions.filter((item) =>
     sessionKeyword
       ? `${item.title} ${item.last_message} ${item.search_text ?? ''}`
