@@ -6,10 +6,12 @@ import { describe, expect, it } from 'vitest'
 import {
   buildReportDigest,
   canRequestReportFollowup,
+  executionDurationLabel,
   executionElapsedLabel,
   executionFailureReason,
   isExecutableReport,
   latestFailedExecutionByReportIds,
+  reportExecutionAttempts,
   reportKindLabel,
   reportStatusLabel,
   showsReportDetail,
@@ -28,6 +30,7 @@ function item(over: Partial<MasterReportItem>): MasterReportItem {
     detail: over.detail ?? '',
     created_at: over.created_at ?? '2026-12-17T10:00:00Z',
     execution_of: over.execution_of ?? null,
+    duration_ms: over.duration_ms ?? null,
   }
 }
 
@@ -164,5 +167,53 @@ describe('report labels', () => {
     expect(executionElapsedLabel('2026-12-17T10:01:00Z', now)).toBe('已用时 0 秒')
     expect(executionElapsedLabel(null, now)).toBe('')
     expect(executionElapsedLabel('not-a-date', now)).toBe('')
+  })
+
+  it('按时间从早到晚串出某条建议的历次执行尝试与耗时', () => {
+    const attempts = reportExecutionAttempts('f1', [
+      item({
+        id: 'run-2',
+        kind: 'master_auto_execution',
+        ok: true,
+        status: 'succeeded',
+        summary: '已完成',
+        execution_of: 'f1',
+        created_at: '2026-12-17T09:30:00Z',
+        duration_ms: 12_000,
+      }),
+      item({
+        id: 'run-1',
+        kind: 'master_auto_execution',
+        ok: false,
+        status: 'failed',
+        summary: '总管执行没跑成：模型超时',
+        execution_of: 'f1',
+        created_at: '2026-12-17T09:00:00Z',
+        duration_ms: 4_500,
+      }),
+      item({ id: 'other', kind: 'master_auto_execution', execution_of: 'f2' }),
+      item({ id: 'follow', kind: 'master_auto_followup' }),
+    ])
+    expect(attempts.map((attempt) => attempt.id)).toEqual(['run-1', 'run-2'])
+    expect(attempts[0]).toMatchObject({
+      ok: false,
+      durationMs: 4_500,
+      summary: '总管执行没跑成：模型超时',
+    })
+    expect(attempts[1]).toMatchObject({
+      ok: true,
+      durationMs: 12_000,
+      createdAt: '2026-12-17T09:30:00Z',
+    })
+  })
+
+  it('执行耗时文案覆盖不到一秒、秒、分秒与缺失值', () => {
+    expect(executionDurationLabel(400)).toBe('不到 1 秒')
+    expect(executionDurationLabel(1_200)).toBe('1 秒')
+    expect(executionDurationLabel(12_000)).toBe('12 秒')
+    expect(executionDurationLabel(65_000)).toBe('1 分 5 秒')
+    expect(executionDurationLabel(120_000)).toBe('2 分钟')
+    expect(executionDurationLabel(null)).toBe('')
+    expect(executionDurationLabel(-1)).toBe('')
   })
 })

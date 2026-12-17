@@ -16,15 +16,18 @@ import {
   REPORT_INBOX_TITLE,
   buildReportDigest,
   canRequestReportFollowup,
+  executionDurationLabel,
   executionElapsedLabel,
   executionFailureReason,
   isExecutableReport,
   latestFailedExecutionByReportIds,
+  reportExecutionAttempts,
   reportKindLabel,
   reportStatusLabel,
   showsReportDetail,
   successfullyExecutedReportIds,
   type MasterReportExecuting,
+  type MasterReportExecutionAttempt,
   type MasterReportExecutionBudget,
   type MasterReportItem,
 } from '@ihui/shared/master'
@@ -252,6 +255,9 @@ export function MasterReportsSheet({
                           const elapsed = liveRunning
                             ? executionElapsedLabel(liveExecution?.startedAt)
                             : ''
+                          const attempts: MasterReportExecutionAttempt[] = isExecutableReport(item)
+                            ? reportExecutionAttempts(item.id, items)
+                            : []
                           return (
                             <View key={item.id} style={styles.reportItem}>
                               <View style={styles.reportItemHead}>
@@ -312,6 +318,29 @@ export function MasterReportsSheet({
                                 <Text style={styles.reportItemError}>
                                   {`上次执行没跑成：${failedReason}`}
                                 </Text>
+                              ) : null}
+                              {isExecutableReport(item) && attempts.length > 0 ? (
+                                <View style={styles.reportTimeline}>
+                                  {attempts.map((attempt, index) => {
+                                    const duration = executionDurationLabel(attempt.durationMs)
+                                    return (
+                                      <Text key={attempt.id} style={styles.reportItemSummary}>
+                                        <Text
+                                          style={
+                                            attempt.ok
+                                              ? styles.reportItemStatusOk
+                                              : styles.reportItemStatusFail
+                                          }
+                                        >{`第 ${index + 1} 次 ${reportStatusLabel(attempt.ok)}`}</Text>
+                                        {`${duration ? ` · 用时 ${duration}` : ''}${
+                                          attempt.createdAt
+                                            ? ` · ${formatRunTime(attempt.createdAt)}`
+                                            : ''
+                                        } — ${attempt.summary}`}
+                                      </Text>
+                                    )
+                                  })}
+                                </View>
                               ) : null}
                               {canRequestReportFollowup(item) && onRequestFollowup ? (
                                 <Button

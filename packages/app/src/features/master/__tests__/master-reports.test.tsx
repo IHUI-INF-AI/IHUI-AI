@@ -351,5 +351,58 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
     )
     await waitFor(() => expect(onExecute).toHaveBeenCalledWith('f1'))
   })
+
+  it('跟进建议展开后显示历次执行时间线、状态与耗时', async () => {
+    render(
+      <MasterReportsSheet
+        open
+        onClose={() => {}}
+        styles={styles}
+        tk={tk}
+        items={[
+          {
+            id: 'f1',
+            title: '总管跟进 · 每日早报',
+            kind: 'master_auto_followup',
+            ok: true,
+            status: 'success',
+            summary: '建议把日报发到群里。',
+            detail: '建议把日报发到群里。',
+            created_at: '2026-12-17T09:35:00Z',
+          },
+          {
+            id: 'run-1',
+            title: '总管执行结果 · 每日早报',
+            kind: 'master_auto_execution',
+            ok: false,
+            status: 'failed',
+            summary: '总管执行没跑成：模型超时',
+            detail: '总管执行没跑成：模型超时',
+            created_at: '2026-12-17T09:05:00Z',
+            execution_of: 'f1',
+            duration_ms: 4_500,
+          },
+          {
+            id: 'run-2',
+            title: '总管执行结果 · 每日早报',
+            kind: 'master_auto_execution',
+            ok: true,
+            status: 'succeeded',
+            summary: '已把日报发到运营群。',
+            detail: '已把日报发到运营群。',
+            created_at: '2026-12-17T09:32:00Z',
+            execution_of: 'f1',
+            duration_ms: 12_000,
+          },
+        ]}
+        unread={0}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: '总管跟进 · 每日早报' }))
+    await screen.findByText('第 1 次 没跑成')
+    expect(screen.getByText('第 2 次 成功')).toBeTruthy()
+    expect(screen.getByText(/用时 5 秒/)).toBeTruthy()
+    expect(screen.getByText(/用时 12 秒/)).toBeTruthy()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

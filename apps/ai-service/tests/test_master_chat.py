@@ -1166,6 +1166,7 @@ async def test_report_execute_endpoint_queues_master_execution_with_budget(
             "master_notify": True,
             "title": "总管执行结果 · 全队研讨 · 内容组",
             "executionOf": report_id,
+            "durationMs": 4321,
         },
         "timestamp": "2026-12-17T12:00:00",
     }
@@ -1173,6 +1174,7 @@ async def test_report_execute_endpoint_queues_master_execution_with_budget(
     assert parsed_execution is not None
     assert parsed_execution[0]["kind"] == "master_auto_execution"
     assert parsed_execution[0]["execution_of"] == report_id
+    assert parsed_execution[0]["duration_ms"] == 4321
 
 
 @pytest.mark.asyncio
@@ -1299,10 +1301,10 @@ async def test_run_master_report_execution_uses_bounded_tools_and_writes_result(
     assert captured_notify["source"] == "master_auto_execution"
     assert captured_notify["title"] == "总管执行结果 · 全队研讨 · 内容组"
     assert captured_notify["push_im"] is True
-    assert captured_notify["metadata"] == {
-        "executionOf": "report-abc123",
-        "executedTitle": "总管跟进 · 全队研讨 · 内容组",
-    }
+    assert captured_notify["metadata"]["executionOf"] == "report-abc123"
+    assert captured_notify["metadata"]["executedTitle"] == "总管跟进 · 全队研讨 · 内容组"
+    assert isinstance(captured_notify["metadata"]["durationMs"], int)
+    assert captured_notify["metadata"]["durationMs"] >= 0
     assert captured_notify["text"].startswith("总管执行收口了（completed）。")
     assert "已让内容组给出 3 个选题" in captured_notify["text"]
     assert module._execution_result_title("总管跟进 · 总管执行结果 · 全队研讨 · 内容组") == (
@@ -1375,6 +1377,8 @@ async def test_run_master_report_execution_writes_failure_report_and_releases_lo
     assert notified[0]["title"] == "总管执行结果 · 每日早报"
     assert "总管执行没跑成" in notified[0]["text"]
     assert notified[0]["metadata"]["failed"] is True
+    assert isinstance(notified[0]["metadata"]["durationMs"], int)
+    assert notified[0]["metadata"]["durationMs"] >= 0
     assert "user-1:report-fail" not in module._REPORT_EXECUTION_RUNNING
     assert "user-1:report-fail" not in started
     assert spawned_followups == []

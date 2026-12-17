@@ -401,6 +401,7 @@ async def _run_master_report_execution(
     run_key = f"{user_id}:{report_id}"
     result_title = _execution_result_title(title)
     execute_session = f"auto-execute-{uuid.uuid4().hex[:12]}"
+    started_monotonic = time.monotonic()
     try:
         display_name = normalize_master_display_name(None)
         suggestion = (detail or "").strip()[:3000]
@@ -441,12 +442,17 @@ async def _run_master_report_execution(
             raise RuntimeError("总管执行没有返回可用结果")
         if len(final_text) > 3500:
             final_text = f"{final_text[:3500]}…"
+        duration_ms = max(0, int((time.monotonic() - started_monotonic) * 1000))
         await notify_master(
             user_id=user_id,
             text=f"总管执行收口了（completed）。\n\n{final_text}",
             title=result_title,
             source="master_auto_execution",
-            metadata={"executionOf": report_id, "executedTitle": title},
+            metadata={
+                "executionOf": report_id,
+                "executedTitle": title,
+                "durationMs": duration_ms,
+            },
             push_im=True,
         )
         # 执行成功后自动生成下一轮跟进建议，让「确认一步 → 执行一步 → 再想一步」
@@ -458,13 +464,19 @@ async def _run_master_report_execution(
         )
     except Exception as error:  # noqa: BLE001 -- 执行失败要留下可读回报，不能静默吞掉
         logger.warning("[master-report-execute] 执行失败 report=%s: %s", report_id, error)
+        duration_ms = max(0, int((time.monotonic() - started_monotonic) * 1000))
         try:
             await notify_master(
                 user_id=user_id,
                 text=f"总管执行没跑成：{str(error)[:300]}",
                 title=result_title,
                 source="master_auto_execution",
-                metadata={"executionOf": report_id, "executedTitle": title, "failed": True},
+                metadata={
+                    "executionOf": report_id,
+                    "executedTitle": title,
+                    "failed": True,
+                    "durationMs": duration_ms,
+                },
                 push_im=True,
             )
         except Exception:  # noqa: BLE001
@@ -1184,6 +1196,14 @@ def _parse_report_row(row: dict[str, Any]) -> tuple[dict[str, Any], datetime | N
         kind = str(metadata.get("source") or "other")
     created_raw = str(row.get("timestamp") or "").strip()
     digest = hashlib.sha1(f"{created_raw}\n{content}".encode("utf-8", "ignore")).hexdigest()[:12]
+    raw_duration = metadata.get("durationMs")
+    duration_ms = (
+        raw_duration
+        if isinstance(raw_duration, int)
+        and not isinstance(raw_duration, bool)
+        and raw_duration >= 0
+        else None
+    )
     item = {
         "id": f"report-{digest}",
         "title": title,
@@ -1194,6 +1214,7 @@ def _parse_report_row(row: dict[str, Any]) -> tuple[dict[str, Any], datetime | N
         "detail": body[:2000] + ("…" if len(body) > 2000 else ""),
         "created_at": _history_timestamp(created_raw),
         "execution_of": str(metadata.get("executionOf") or "").strip() or None,
+        "duration_ms": duration_ms,
     }
     return item, _parse_utc_naive(created_raw)
 
