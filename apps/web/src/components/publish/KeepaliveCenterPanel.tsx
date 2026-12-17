@@ -115,7 +115,7 @@ export function KeepaliveCenterPanel({ className }: { className?: string }) {
   if (loading) {
     return (
       <div
-        className={`font-[weight:inherit] rounded-xl border border-stroke-default p-4 text-body text-muted-foreground ${className ?? ''}`}
+        className={`font-[weight:inherit] rounded-xl p-4 text-body text-muted-foreground ${className ?? ''}`}
         data-testid="keepalive-center-loading"
       >
         {t('loading')}
@@ -129,7 +129,7 @@ export function KeepaliveCenterPanel({ className }: { className?: string }) {
   if (!data.config.enabled) {
     return (
       <div
-        className={`rounded-lg border border-stroke-warning/40 bg-amber-500/5 p-4 ${className ?? ''}`}
+        className={`rounded-lg border border-stroke-warning-soft bg-amber-500/5 p-4 ${className ?? ''}`}
         data-testid="keepalive-center-disabled"
       >
         <div className="flex items-center gap-2 text-body font-medium text-amber-700 dark:text-amber-400">
@@ -150,10 +150,7 @@ export function KeepaliveCenterPanel({ className }: { className?: string }) {
   const expiring = data.expiring_soon
 
   return (
-    <section
-      className={`rounded-lg border border-stroke-default p-4 ${className ?? ''}`}
-      data-testid="keepalive-center"
-    >
+    <section className={`rounded-lg p-4 ${className ?? ''}`} data-testid="keepalive-center">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <ShieldCheck className="h-4 w-4 text-muted-foreground" aria-hidden />

@@ -217,10 +217,9 @@
   /* 以下 9 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
   --color-muted-soft: #f0f0f0;
   --color-stroke-subtle: rgba(0, 0, 0, 0.06);
-  --color-stroke-default: rgba(0, 0, 0, 0.1);
-  --color-stroke-strong: rgba(0, 0, 0, 0.18);
+  --color-stroke-default: rgba(0, 0, 0, 0.12);
+  --color-stroke-strong: rgba(0, 0, 0, 0.2);
   --color-stroke-inverse: rgba(255, 255, 255, 0.2);
-  --color-stroke-field: rgba(0, 0, 0, 0.14);
   --color-stroke-focus: #000000;
   --color-stroke-selected: #456f88;
   --color-stroke-danger: #dc2626;
@@ -296,6 +295,14 @@
 
   /* 以下 1 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
   --color-stroke-danger-rgb: 220, 38, 38;
+
+  /* 以下 6 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
+  --color-stroke-selected-soft: rgba(69, 111, 136, 0.35);
+  --color-stroke-danger-soft: rgba(220, 38, 38, 0.35);
+  --color-stroke-warning-soft: rgba(245, 159, 10, 0.35);
+  --color-stroke-success-soft: rgba(33, 196, 93, 0.35);
+  --color-stroke-info-soft: rgba(13, 162, 231, 0.35);
+  --color-stroke-brand-ai-soft: rgba(124, 58, 237, 0.35);
 }
 
 .dark {
@@ -424,10 +431,9 @@
   /* 以下 9 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
   --color-muted-soft: #262626;
   --color-stroke-subtle: rgba(255, 255, 255, 0.08);
-  --color-stroke-default: rgba(255, 255, 255, 0.12);
-  --color-stroke-strong: rgba(255, 255, 255, 0.22);
+  --color-stroke-default: rgba(255, 255, 255, 0.14);
+  --color-stroke-strong: rgba(255, 255, 255, 0.24);
   --color-stroke-inverse: rgba(0, 0, 0, 0.3);
-  --color-stroke-field: rgba(255, 255, 255, 0.16);
   --color-stroke-focus: #ffffff;
   --color-stroke-selected: #a3c4d6;
   --color-stroke-danger: #ef4444;
@@ -498,6 +504,14 @@
 
   /* 以下 1 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
   --color-stroke-danger-rgb: 239, 68, 68;
+
+  /* 以下 6 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
+  --color-stroke-selected-soft: rgba(163, 196, 214, 0.35);
+  --color-stroke-danger-soft: rgba(239, 68, 68, 0.35);
+  --color-stroke-warning-soft: rgba(238, 166, 43, 0.35);
+  --color-stroke-success-soft: rgba(45, 210, 105, 0.35);
+  --color-stroke-info-soft: rgba(48, 174, 232, 0.35);
+  --color-stroke-brand-ai-soft: rgba(167, 139, 250, 0.35);
 }
 
 /* 全局统一字体:对齐历史 Uniapp 项目 AlimamaFangYuanTi(2026-08-13 立,H19)

@@ -98,8 +98,10 @@ const SEMANTIC_COLOR_ENTRIES: ReadonlyArray<TokenEntry> = [
   { name: '--color-info-foreground', type: 'color', defaultValue: 'hsl(0 0% 98%)' },
 ]
 
-/** 容器描边角色层(2026-12-17 收口,12 角色跨端共用语义名)。
- *  历史别名 --color-border / --color-input / --color-border-medium / --color-ring 已全量清零,
+/** 容器描边角色层(2026-12-18 并档,11 基础角色 + 6 状态淡边档跨端共用语义名)。
+ *  中性三档(subtle/default/strong)+ 表面适配一档(inverse)+ 交互两档(focus/selected)+ 状态四档 + 品牌 AI 一档;
+ *  状态淡边档(-soft)固定 35% 透明度,只给带浅底的状态块/标签用,页面禁再写 /N。
+ *  历史别名 --color-border / --color-input / --color-border-medium / --color-ring 与旧档 field 已全量清零,
  *  产品代码只允许引用 --color-stroke-*;守门 check-border-system 白名单强校验。 */
 const STROKE_COLOR_ENTRIES: ReadonlyArray<TokenEntry> = [
   {
@@ -111,26 +113,20 @@ const STROKE_COLOR_ENTRIES: ReadonlyArray<TokenEntry> = [
   {
     name: '--color-stroke-default',
     type: 'color',
-    defaultValue: 'rgba(0, 0, 0, 0.1)',
-    description: '默认描边:卡片/面板/表格',
+    defaultValue: 'rgba(0, 0, 0, 0.12)',
+    description: '默认描边(合并原 field):容器/浮起卡片/弹层/输入框/表格;亮 12% / 暗 14%',
   },
   {
     name: '--color-stroke-strong',
     type: 'color',
-    defaultValue: 'rgba(0, 0, 0, 0.18)',
-    description: '强描边:弹层/菜单/选中候选/hover',
+    defaultValue: 'rgba(0, 0, 0, 0.2)',
+    description: '强描边:悬停/强调/更强边界;亮 20% / 暗 24%',
   },
   {
     name: '--color-stroke-inverse',
     type: 'color',
     defaultValue: 'rgba(255, 255, 255, 0.2)',
-    description: '反色描边:玻璃/深色浮层',
-  },
-  {
-    name: '--color-stroke-field',
-    type: 'color',
-    defaultValue: 'rgba(0, 0, 0, 0.14)',
-    description: '输入控件描边(必须比容器 default 更实)',
+    description: '反色描边:深色/反色表面上的线(不参与普通容器分层)',
   },
   {
     name: '--color-stroke-focus',
@@ -173,6 +169,42 @@ const STROKE_COLOR_ENTRIES: ReadonlyArray<TokenEntry> = [
     type: 'color',
     defaultValue: '#7c3aed',
     description: 'AI 创作品牌强调描边(亮#7c3aed/暗#a78bfa)',
+  },
+  {
+    name: '--color-stroke-selected-soft',
+    type: 'color',
+    defaultValue: 'rgba(69, 111, 136, 0.35)',
+    description: '选中态淡边档(固定 35%):带浅底的选中块/标签',
+  },
+  {
+    name: '--color-stroke-danger-soft',
+    type: 'color',
+    defaultValue: 'rgba(220, 38, 38, 0.35)',
+    description: '错误态淡边档(固定 35%):带浅底的错误块/标签',
+  },
+  {
+    name: '--color-stroke-warning-soft',
+    type: 'color',
+    defaultValue: 'rgba(245, 159, 10, 0.35)',
+    description: '警告态淡边档(固定 35%):带浅底的警告块/标签',
+  },
+  {
+    name: '--color-stroke-success-soft',
+    type: 'color',
+    defaultValue: 'rgba(33, 196, 93, 0.35)',
+    description: '成功态淡边档(固定 35%):带浅底的成功块/标签',
+  },
+  {
+    name: '--color-stroke-info-soft',
+    type: 'color',
+    defaultValue: 'rgba(13, 162, 231, 0.35)',
+    description: '信息态淡边档(固定 35%):带浅底的信息块/标签',
+  },
+  {
+    name: '--color-stroke-brand-ai-soft',
+    type: 'color',
+    defaultValue: 'rgba(124, 58, 237, 0.35)',
+    description: 'AI 品牌淡边档(固定 35%):带浅底的 AI 块/标签',
   },
 ]
 

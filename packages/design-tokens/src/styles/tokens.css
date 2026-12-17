@@ -167,19 +167,19 @@
   --color-ai-input-glow-soft: rgba(139, 92, 246, 0.1);
   --color-ai-input-glow-strong: rgba(139, 92, 246, 0.18);
 
-  /* ===== 容器描边 12 角色层(2026-11-15 立,2026-12-17 收口) =====
-   * 固定顺序:subtle < default < field < strong —— 输入控件必须比容器更实,
-   * 弹层必须比页内卡片更重,否则"控件比卡片还虚、弹层和卡片一样平"。
-   * subtle 嵌套内区 · default 卡片/面板/表格/分隔线 · field 输入控件
-   * strong 弹层/菜单/选中候选 · inverse 玻璃/深色浮层
-   * focus 聚焦(墨档,唯一例外位,2px outline) · selected 选中/强调容器 · danger 错误态容器 */
-  /* 角色层 12 档(2026-12-17 收敛):中性五档 + 交互两档(focus/selected)+ 状态四档 + 品牌 AI 一档。
-     selected 与当前主题强调色 --color-brand-accent-deep 同值,由 globals.css 的 accent 规则绑定。 */
+  /* ===== 容器描边 11 基础角色 + 6 状态淡边档(2026-11-15 立,2026-12-18 并档收敛) =====
+   * 中性三档只按视觉重量选,不按组件名选:subtle 嵌套内区/弱分隔 · default 唯一常规线
+   * (容器/浮起卡片/弹层/输入框/表格) · strong 悬停/强调/需要更强边界处。
+   * 表面适配一档:inverse 只用于深色/反色表面上的线,不参与普通容器分层。
+   * focus 聚焦(墨档,唯一例外位,2px outline) · selected 选中/强调容器 · danger/warning/success/info 状态容器 · brand-ai 品牌 AI。
+   * 状态淡边档(2026-12-18 立,固定 35%):selected-soft/danger-soft/warning-soft/success-soft/info-soft/brand-ai-soft,
+   *   只给带浅底的状态块/标签用;页面禁再写 /N(要淡边用 -soft 档,要边界用原值)。
+   * field 已并入 default(输入控件不再单独占档,辨识度由 inputBg 底色与 focus 墨线承担);
+   *   selected 与当前主题强调色 --color-brand-accent-deep 同值,由 globals.css 的 accent 规则绑定。 */
   --color-stroke-subtle: rgba(0, 0, 0, 0.06);
-  --color-stroke-default: rgba(0, 0, 0, 0.1);
-  --color-stroke-strong: rgba(0, 0, 0, 0.18);
+  --color-stroke-default: rgba(0, 0, 0, 0.12);
+  --color-stroke-strong: rgba(0, 0, 0, 0.2);
   --color-stroke-inverse: rgba(255, 255, 255, 0.2);
-  --color-stroke-field: rgba(0, 0, 0, 0.14);
   --color-stroke-focus: #000000;
   --color-stroke-selected: #456f88;
   --color-stroke-danger: #dc2626;
@@ -187,6 +187,12 @@
   --color-stroke-success: #21c45d;
   --color-stroke-info: #0da2e7;
   --color-stroke-brand-ai: #7c3aed;
+  --color-stroke-selected-soft: rgba(69, 111, 136, 0.35);
+  --color-stroke-danger-soft: rgba(220, 38, 38, 0.35);
+  --color-stroke-warning-soft: rgba(245, 159, 10, 0.35);
+  --color-stroke-success-soft: rgba(33, 196, 93, 0.35);
+  --color-stroke-info-soft: rgba(13, 162, 231, 0.35);
+  --color-stroke-brand-ai-soft: rgba(124, 58, 237, 0.35);
   --color-success: #21c45d;
   --color-success-foreground: #fafafa;
   --color-warning: #f59f0a;
@@ -897,13 +903,12 @@ select:-webkit-autofill:focus {
   --color-master-blue-foreground: #1c2733;
   --color-master-violet-foreground: #2b2133;
   --color-master-orange-foreground: #33241a;
-  /* 容器描边 12 角色暗色覆盖:中性五档白 alpha 比黑 alpha 更柔和,避免"粉笔描边";
+  /* 容器描边 11 基础角色 + 6 状态淡边档暗色覆盖:中性三档白 alpha 比黑 alpha 更柔和,避免"粉笔描边";
      状态/品牌角色同步提亮,宽度三档由 stroke.ts 单源提供 */
   --color-stroke-subtle: rgba(255, 255, 255, 0.08);
-  --color-stroke-default: rgba(255, 255, 255, 0.12);
-  --color-stroke-strong: rgba(255, 255, 255, 0.22);
+  --color-stroke-default: rgba(255, 255, 255, 0.14);
+  --color-stroke-strong: rgba(255, 255, 255, 0.24);
   --color-stroke-inverse: rgba(0, 0, 0, 0.3);
-  --color-stroke-field: rgba(255, 255, 255, 0.16);
   --color-stroke-focus: #ffffff;
   --color-stroke-selected: #a3c4d6;
   --color-stroke-danger: #ef4444;
@@ -911,6 +916,12 @@ select:-webkit-autofill:focus {
   --color-stroke-success: #2dd269;
   --color-stroke-info: #30aee8;
   --color-stroke-brand-ai: #a78bfa;
+  --color-stroke-selected-soft: rgba(163, 196, 214, 0.35);
+  --color-stroke-danger-soft: rgba(239, 68, 68, 0.35);
+  --color-stroke-warning-soft: rgba(238, 166, 43, 0.35);
+  --color-stroke-success-soft: rgba(45, 210, 105, 0.35);
+  --color-stroke-info-soft: rgba(48, 174, 232, 0.35);
+  --color-stroke-brand-ai-soft: rgba(167, 139, 250, 0.35);
   --color-success: #2dd269;
   --color-success-foreground: #fafafa;
   --color-warning: #eea62b;

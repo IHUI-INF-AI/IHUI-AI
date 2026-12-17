@@ -4,37 +4,45 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * check-border-system.mjs — 描边体系白名单守门(2026-11-15 立,2026-12-17 升级为 12 角色 + 宽度三档白名单)
+ * check-border-system.mjs — 描边体系白名单守门(2026-11-15 立,2026-12-18 并档:11 基础角色 + 6 状态淡边档 + 宽度三档白名单)
  *
  * 集成位置: scripts/guardian-runner.mjs 第 **323** 项(blocking)
  *
  * 单一真相源:
- *   - 颜色角色 12 个: packages/design-tokens/src/styles/tokens.css 的 --color-stroke-*
- *     (subtle/default/strong/inverse/field/focus/selected/danger/warning/success/info/brand-ai)
+ *   - 基础角色 11 个: packages/design-tokens/src/styles/tokens.css 的 --color-stroke-*
+ *     (subtle/default/strong/inverse/focus/selected/danger/warning/success/info/brand-ai)
+ *   - 状态淡边档 6 个(固定 35%): selected-soft/danger-soft/warning-soft/success-soft/info-soft/brand-ai-soft
+ *     (原 field 已并入 default;页面禁再写 /N,要淡边只能取 -soft 档)
  *   - 宽度三档: packages/design-tokens/src/stroke.ts 的 STROKE_WIDTH(hairline 0.5 / base 1 / emphasis 2)
  *
  * 判据(白名单制,不在名单内一律判红):
- *   R1  token 源头:12 角色在 :root 与 .dark 都齐;中性 alpha 角色(subtle/default/strong/inverse/field)
+ *   R1  token 源头:11 基础 + 6 淡边角色在 :root 与 .dark 都齐;alpha 角色(subtle/default/strong/inverse + 6 淡边)
  *       只允许 rgba(),不透明角色允许 hex/rgb/rgba;禁止 var() 指向别的色板。
  *   R2  历史别名/旧类已全量清零:border-border / border-input / border-ring / border-light /
- *       border-master-*、--color-border/input/ring/border-medium/border-light/master-* 全仓产品代码禁入,
+ *       border-master-*、stroke-field(已并入 default)、--color-border/input/ring/border-medium/border-light/master-* 全仓产品代码禁入,
  *       tokens.css 也不保留兼容别名;@theme / Tailwind preset / globals / 小程序/RN 生成区不得出现。
  *   R3  描边颜色只认角色:border/ring/outline 的颜色类只能是 *-stroke-<role>;禁止原始调色板、主色/前景/背景类、
  *       任意值颜色 border-[#...]/ring-[var(...)];CSS 描边值的 var() 只能是 --color-stroke-*;禁止裸色值。
  *   R4  宽度只认三档:Web/Tailwind 只允许默认 border / border-0 / border-2 与小程序 hero 显式 2rpx/4rpx;
  *       CSS 只允许 0 / 0.5px / 1px / 2px / 1rpx / 2rpx / 4rpx;RN/borderWidth 只允许 STROKE_WIDTH.* 或 0
  *       (小程序内联 1rpx/2rpx/4rpx/rpx(2)/rpx(4));ring 宽度只允许 0/1/2。
- *   R5  四张角色表齐全:tokens.css / tailwind-preset.ts / rn-tokens.ts / token-registry.ts 都含 12 个角色;
+ *   R5  四张角色表齐全:tokens.css / tailwind-preset.ts / rn-tokens.ts / token-registry.ts 都含 17 个角色;
  *       stroke.ts 必须导出三档宽度与小程序 rpx 换算。
- *   R6  中性 alpha 角色禁再叠 /N(自身已是 alpha);不透明角色(focus/selected/danger/warning/success/info/brand-ai)允许单层 /N。
+ *   R6  所有描边角色一律禁叠 /N(含不透明状态色):要淡边只能取 -soft 档(唯一固定 35%),要边界取原值。
  *   R7  豁免必须带理由且可审计:行内 stroke-exempt: <理由> / border-width-exempt: <理由>,
  *       文件级 stroke-exempt-file: <理由>;无理由豁免一律判红。
+ *   R8  区域容器禁描边(L1 区域容器 / L2 卡片无框,2026-12-18 立):结构标签(div/section/article/aside/header/
+ *       footer/main/nav/form/fieldset/ul/ol/dl/figure/details)的 className 同时出现「四边 border + 中性
+ *       border-stroke-(subtle|default|strong) + 圆角 + 内边距」三件套即判区域框违规(含虚线空态框)。
+ *       浮层(absolute/fixed/bg-popover)、交互控件(cursor-pointer/onClick/状态描边/hover·focus 边框/ring-stroke)、
+ *       条件分支描边与带 stroke-exempt: <理由> 的豁免除外。差值棘轮:锚点 = 该文件 HEAD 违规数,只拦新增。
  *
  * 用法: node scripts/check-border-system.mjs [--staged] [--worktree]
  * 退出: 0 通过 / 1 违规 / 2 无法判定
  */
 import fs from 'node:fs'
 import path from 'node:path'
+import ts from 'typescript'
 import { fileURLToPath } from 'node:url'
 import { catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
 
@@ -66,7 +74,6 @@ const ROLES = [
   'default',
   'strong',
   'inverse',
-  'field',
   'focus',
   'selected',
   'danger',
@@ -74,15 +81,37 @@ const ROLES = [
   'success',
   'info',
   'brand-ai',
+  'selected-soft',
+  'danger-soft',
+  'warning-soft',
+  'success-soft',
+  'info-soft',
+  'brand-ai-soft',
 ]
 const ROLE_SET = new Set(ROLES)
-const ALPHA_ROLES = new Set(['subtle', 'default', 'strong', 'inverse', 'field'])
-const LEGACY_VAR = /--color-(border-medium|border-light|border|input|ring)(?![\w-])/
+const ALPHA_ROLES = new Set([
+  'subtle',
+  'default',
+  'strong',
+  'inverse',
+  'selected-soft',
+  'danger-soft',
+  'warning-soft',
+  'success-soft',
+  'info-soft',
+  'brand-ai-soft',
+])
+const roleKeyOf = (role) => role.replace(/-([a-z])/g, (_, c) => c.toUpperCase())
+const LEGACY_VAR = /--color-(stroke-field|border-medium|border-light|border|input|ring)(?![\w-])/
 const LEGACY_CLASS =
   /^(?:border-(?:border|input|ring|border-medium|border-light|master-[a-z-]+)|ring-(?:ring|border|border-medium|master-[a-z-]+)|outline-(?:border|input|ring|master-[a-z-]+))(?:\/[\d.]+)?$/
 /** 全工具前缀的旧描边颜色类(防回潮,含带变体前缀与透明度后缀的写法) */
 const LEGACY_UTIL =
   /(?<![A-Za-z0-9_/.$\-])(?:[A-Za-z0-9_\-\[\]&=>~*+.%#]+:)*!?(?:bg|text|fill|stroke|divide|placeholder|decoration|from|via|to|shadow|caret|accent|outline|ring|border(?:-[trblxyse])?)-(?:border|input|ring|border-medium|border-light)(?:\/[\d.]+)?(?![A-Za-z0-9_-])/
+/** field 档已并入 default(2026-12-18):旧字段/旧类/旧变量名一律防回潮 */
+const LEGACY_STROKE_FIELD =
+  /(?<![A-Za-z0-9_/.$\-])(?:[A-Za-z0-9_\-\[\]&=>~*+.%#]+:)*!?(?:bg|divide|outline|ring|border(?:-[trblxyse])?)-stroke-field(?:\/[\d.]+)?(?![A-Za-z0-9_-])/
+const LEGACY_STROKE_FIELD_RN = /\bstrokeField\b|\bstroke\??\.field\b/
 const SCAN_ROOTS = [
   'apps/web/src',
   'apps/web/app',
@@ -322,13 +351,12 @@ function checkCssValue(ruleHint, file, no, prop, value, exemptWidth) {
 
 function roleSuffixCheck(utilKind, role, opacity, file, no, token) {
   if (!ROLE_SET.has(role)) {
-    add('R3', file, no, `${token} 角色 ${role} 不在 12 角色名单`)
+    add('R3', file, no, `${token} 角色 ${role} 不在描边角色名单(11 基础 + 6 淡边)`)
     return
   }
-  if (opacity !== undefined && ALPHA_ROLES.has(role)) {
-    add('R6', file, no, `${token} 在 alpha 角色上再叠 /${opacity}(双层 alpha)`)
-  } else if (opacity !== undefined && !/^\d+$/.test(opacity)) {
-    add('R3', file, no, `${token} 透明度后缀非法`)
+  if (opacity !== undefined) {
+    add('R6', file, no, `${token} 描边角色禁叠 /${opacity}(要淡边请改用 -soft 档,要边界用原值)`)
+    return
   }
 }
 
@@ -413,7 +441,7 @@ function checkToken(rawToken, file, no, line) {
   }
 }
 
-// R1 · 角色源头:12 角色 × 亮/暗两套,中性 alpha 只允许 rgba(),不允许转指其他色板
+// R1 · 角色源头:17 角色(11 基础 + 6 状态淡边)× 亮/暗两套,alpha 角色只允许 rgba(),不允许转指其他色板
 {
   const css = readBlob('packages/design-tokens/src/styles/tokens.css')
   if (css === null) {
@@ -502,9 +530,15 @@ function checkToken(rawToken, file, no, line) {
     }
     for (const role of ROLES) {
       const n = needle(role)
-      const key = role === 'brand-ai' ? 'brandAi' : role
+      const key = roleKeyOf(role)
       const presetStroke = rel.includes('tailwind-preset')
-        ? src.slice(src.indexOf('stroke: {'), src.indexOf('stroke: {') + 900)
+        ? (() => {
+            const start = src.indexOf('stroke: {')
+            if (start === -1) return ''
+            const tail = src.slice(start, start + 3000)
+            const end = tail.indexOf('\n        },')
+            return end === -1 ? tail : tail.slice(0, end)
+          })()
         : ''
       const present = rel.includes('tailwind-preset')
         ? new RegExp(`['"]?(?:${role}|${key})['"]?\\s*:`).test(presetStroke)
@@ -675,6 +709,12 @@ for (const file of filesToScan) {
     if (file !== 'packages/design-tokens/src/token-registry.ts') {
       const legacyUtil = LEGACY_UTIL.exec(line)
       if (legacyUtil) add('R2', file, no, `历史描边工具类已禁用: ${legacyUtil[0]}`)
+      const legacyFieldUtil = LEGACY_STROKE_FIELD.exec(line)
+      if (legacyFieldUtil)
+        add('R2', file, no, `stroke-field 已并入 default,禁止回潮: ${legacyFieldUtil[0]}`)
+      const legacyFieldRn = LEGACY_STROKE_FIELD_RN.exec(line)
+      if (legacyFieldRn)
+        add('R2', file, no, `描边 field 档已并入 default,禁止回潮: ${legacyFieldRn[0]}`)
     }
 
     // CSS 声明式检查(含 TS/TSX 内联 CSS 字符串)
@@ -773,6 +813,180 @@ for (const file of filesToScan) {
   }
 }
 
+// R8 · 区域容器禁描边(L1 区域容器 / L2 卡片不画四边框;差值棘轮:锚点 = 该文件 HEAD 违规数)
+// 判据与 .ihui-agent/tmp/stroke-region-audit 同源:TS AST 取结构标签的 className 字符串字面量 token。
+const R8_REGION_TAGS = new Set([
+  'div',
+  'section',
+  'article',
+  'aside',
+  'header',
+  'footer',
+  'main',
+  'nav',
+  'form',
+  'fieldset',
+  'ul',
+  'ol',
+  'dl',
+  'figure',
+  'details',
+])
+const R8_NEUTRAL = /^!?(?:dark:|hover:)?border-stroke-(?:subtle|default|strong)$/
+
+function r8CollectText(node, parts) {
+  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) parts.push(node)
+  else if (ts.isTemplateExpression(node)) {
+    parts.push(node.head)
+    for (const span of node.templateSpans) {
+      r8CollectText(span.expression, parts)
+      parts.push(span.literal)
+    }
+  } else if (ts.isConditionalExpression(node)) {
+    r8CollectText(node.whenTrue, parts)
+    r8CollectText(node.whenFalse, parts)
+  } else if (ts.isBinaryExpression(node)) {
+    r8CollectText(node.left, parts)
+    r8CollectText(node.right, parts)
+  } else if (ts.isCallExpression(node)) {
+    for (const a of node.arguments) r8CollectText(a, parts)
+  } else if (ts.isParenthesizedExpression(node)) r8CollectText(node.expression, parts)
+  else if (ts.isArrayLiteralExpression(node)) for (const e of node.elements) r8CollectText(e, parts)
+  else if (ts.isObjectLiteralExpression(node)) {
+    for (const prop of node.properties) {
+      if (ts.isPropertyAssignment(prop)) r8CollectText(prop.initializer, parts)
+    }
+  }
+}
+
+function r8HasBorderToken(node) {
+  const parts = []
+  r8CollectText(node, parts)
+  return parts.some((p) => /border-stroke|border-dashed|\bborder\b/.test(p.text))
+}
+
+function r8FramesOf(rel, src) {
+  const frames = []
+  if (!/border-stroke-(?:subtle|default|strong)/.test(src)) return frames
+  if (
+    !/<(?:div|section|article|aside|header|footer|main|nav|form|fieldset|ul|ol|dl|figure|details)[\s>]/.test(
+      src,
+    )
+  )
+    return frames
+  const kind = /\.(?:tsx|jsx)$/.test(rel) ? ts.ScriptKind.TSX : ts.ScriptKind.TS
+  let sf
+  try {
+    sf = ts.createSourceFile(rel, src, ts.ScriptTarget.Latest, true, kind)
+  } catch {
+    return frames
+  }
+  const srcLines = src.split(/\r?\n/)
+  const visit = (node) => {
+    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+      const tag = node.tagName.getText(sf)
+      if (R8_REGION_TAGS.has(tag)) {
+        let clsExpr = null
+        for (const a of node.attributes.properties) {
+          if (ts.isJsxAttribute(a) && a.name.getText(sf) === 'className' && a.initializer) {
+            if (ts.isJsxExpression(a.initializer) && a.initializer.expression)
+              clsExpr = a.initializer.expression
+            else if (ts.isStringLiteral(a.initializer)) clsExpr = a.initializer
+          }
+        }
+        if (clsExpr) {
+          const textParts = []
+          r8CollectText(clsExpr, textParts)
+          const joined = textParts.map((p) => p.text).join(' ')
+          const toks = joined.split(/\s+/).filter(Boolean)
+          const openText = node.getText(sf)
+          const hasAllBorder = toks.some((t) => /^!?border(?:-2)?$/.test(t))
+          const hasStroke = toks.some((t) => /^!?border-stroke-(?:subtle|default|strong)$/.test(t))
+          const hasRound = toks.some((t) => /^!?rounded(?:-(?:xs|md|lg|xl|2xl))?$/.test(t))
+          const hasPad = toks.some((t) => /^!?(?:p|px|py|pt|pb|pl|pr|ps|pe)-(?:\d|\[)/.test(t))
+          if (hasAllBorder && hasStroke && hasRound && hasPad) {
+            const keep =
+              /\bbg-popover\b/.test(joined) ||
+              toks.includes('fixed') ||
+              toks.includes('absolute') ||
+              toks.includes('cursor-pointer') ||
+              /\bonClick\b|\bonMouseDown\b|\bonDrop\b/.test(openText) ||
+              toks.some((t) => /border-stroke-/.test(t) && !R8_NEUTRAL.test(t)) ||
+              /(?:hover|focus|focus-visible|focus-within|active|data-\[|group-|peer-|aria-)[^\s]*:border/.test(
+                joined,
+              ) ||
+              toks.some((t) => /^!?ring-stroke-/.test(t)) ||
+              /\brole="(?:dialog|alertdialog|menu|listbox|tooltip)"/.test(openText) ||
+              /\brole="button"/.test(openText)
+            let condBorder = false
+            const scanCond = (n) => {
+              if (
+                ts.isConditionalExpression(n) ||
+                (ts.isBinaryExpression(n) && /&&|\|\|/.test(n.operatorToken.getText(sf)))
+              ) {
+                if (r8HasBorderToken(n)) condBorder = true
+              }
+              ts.forEachChild(n, scanCond)
+            }
+            scanCond(clsExpr)
+            let exempt = false
+            const line0 = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line
+            const near = [srcLines[line0 - 1] ?? '', srcLines[line0] ?? '', openText].join('\n')
+            const em = /stroke-exempt\s*:\s*([^\n]*)/.exec(near)
+            if (em && em[1].replace(/\*\/|\}|-->|\s+$/g, '').trim().length >= 6) exempt = true
+            if (!keep && !condBorder && !exempt) {
+              frames.push({ line: line0 + 1, tag })
+            }
+          }
+        }
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(sf)
+  return frames
+}
+
+const r8Current = []
+for (const rel of filesToScan) {
+  if (/\.(?:css|scss)$/.test(rel)) continue
+  if (isFileExempt(rel)) continue
+  const src = readBlob(rel)
+  if (!src) continue
+  const frames = r8FramesOf(rel, src)
+  if (frames.length) r8Current.push({ rel, frames })
+}
+if (r8Current.length) {
+  let headMap = new Map()
+  try {
+    headMap = catBatch(
+      ROOT,
+      r8Current.map((x) => `HEAD:${x.rel}`),
+    )
+  } catch (e) {
+    console.error(
+      `[check-border-system] ⏭ 未判定:R8 取 HEAD 基线失败(${e instanceof Error ? e.message : String(e)})`,
+    )
+    process.exit(2)
+  }
+  for (const { rel, frames } of r8Current) {
+    const headSrc = headMap.get(`HEAD:${rel}`) ?? null
+    const headFrames = headSrc ? r8FramesOf(rel, headSrc) : []
+    if (frames.length > headFrames.length) {
+      const where = frames
+        .slice(0, 3)
+        .map((f) => `${f.line}行<${f.tag}>`)
+        .join('、')
+      add(
+        'R8',
+        rel,
+        frames[0].line,
+        `区域容器三件套描边新增 ${frames.length - headFrames.length} 处(HEAD ${headFrames.length} → 当前 ${frames.length}):${where};区域容器禁圆角描边框,靠间距/底色分区,浮层/控件请走豁免理由`,
+      )
+    }
+  }
+}
+
 if (violations.length === 0) {
   console.log(
     `[check-border-system] ✅ 描边体系 ${ROLES.length} 角色 + 三档宽度白名单通过(${isStaged ? '索引面' : '工作树'})`,
@@ -787,7 +1001,7 @@ for (const v of shown) {
 if (violations.length > shown.length)
   console.error(`  … 另有 ${violations.length - shown.length} 条`)
 console.error(
-  '修复:颜色只认 12 个 stroke 角色(border-stroke-*/ring-stroke-*/outline-stroke-* / --color-stroke-*),宽度只认三档(STROKE_WIDTH / border / border-2 / 2rpx / 4rpx)。',
+  '修复:颜色只认 11 基础 + 6 状态淡边描边角色(border-stroke-*/ring-stroke-*/outline-stroke-* / --color-stroke-*),描边禁叠 /N(淡边用 *-soft 档),宽度只认三档(STROKE_WIDTH / border / border-2 / 2rpx / 4rpx)。',
 )
 process.exit(1)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

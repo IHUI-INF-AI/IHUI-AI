@@ -31,10 +31,11 @@ const ACTION_LABELS: Record<Action, string> = {
 }
 
 const ACTION_STYLES: Record<Action, string> = {
-  pause: 'border-stroke-warning/30 bg-master-gold-soft text-master-gold hover:bg-master-gold-soft',
+  pause:
+    'border-stroke-warning-soft bg-master-gold-soft text-master-gold hover:bg-master-gold-soft',
   resume:
-    'border-stroke-success/30 bg-master-green-soft text-master-green hover:bg-master-green-soft',
-  stop: 'border-stroke-danger/25 bg-master-red-soft text-master-red hover:bg-master-red-soft',
+    'border-stroke-success-soft bg-master-green-soft text-master-green hover:bg-master-green-soft',
+  stop: 'border-stroke-danger-soft bg-master-red-soft text-master-red hover:bg-master-red-soft',
 }
 
 interface MasterRunControlPanelProps {
@@ -92,7 +93,7 @@ export function MasterRunControlPanel({
     <section
       className={
         compact
-          ? 'rounded-xl border border-stroke-subtle bg-master-surface p-4'
+          ? 'rounded-xl bg-master-surface p-4'
           : 'flex h-full min-h-0 flex-col bg-master-surface'
       }
     >
@@ -138,7 +139,7 @@ export function MasterRunControlPanel({
               onChange={(event) => setRunId(event.target.value)}
               placeholder="粘贴任务编号"
               id="master-run-id"
-              aria-label="任务编号"
+              aria-label="runId"
               className="min-w-0 flex-1 rounded-md border border-stroke-default bg-master-canvas px-3 py-2.5 text-size-label text-master-ink-muted outline-none placeholder:text-master-ink-faint focus:border-stroke-focus"
             />
             {(Object.keys(ACTION_LABELS) as Action[]).map((action) => (
@@ -184,12 +185,12 @@ export function MasterRunControlPanel({
           </form>
 
           {error && (
-            <p className="mt-5 rounded-md border border-stroke-warning/50 bg-master-orange-soft px-3.5 py-2.5 text-size-label leading-5 text-master-orange">
+            <p className="mt-5 rounded-md border border-stroke-warning-soft bg-master-orange-soft px-3.5 py-2.5 text-size-label leading-5 text-master-orange">
               {error}
             </p>
           )}
           {result && (
-            <div className="mt-5 rounded-xl border border-stroke-success/30 bg-master-green-soft px-4 py-3 text-size-body-sm text-master-green">
+            <div className="mt-5 rounded-xl border border-stroke-success-soft bg-master-green-soft px-4 py-3 text-size-body-sm text-master-green">
               <p data-testid="run-control-result" className="font-medium">
                 {describeRunControlResult(result)}
               </p>
