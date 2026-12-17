@@ -9,15 +9,15 @@
  * 两端各写一遍的标题 + 头像卡 + 横向滚动在此收口;导航/登录/付费拦截仍由各端 onItemClick 负责。
  */
 
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import { avatarInitial, stripTypePrefix } from '@ihui/shared'
+import { stripTypePrefix } from '@ihui/shared'
 import type { AgentRecentUsedProps } from '@ihui/types'
 
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 
-import { AppImage, Tappable } from '@ihui/ui-native'
+import { Avatar, Tappable } from '@ihui/ui-native'
 export type { AgentHomeItem, AgentRecentUsedProps } from '@ihui/types'
 
 export function AgentRecentUsed({
@@ -50,7 +50,6 @@ export function AgentRecentUsed({
     Math.floor((width - rnSpacingFor.pagePadX * 2 - recentGap * 2) / 3),
   )
   /** 头像加载失败的卡片键集合 —— 失败后落回首字母,不留纯色块 */
-  const [failedKeys, setFailedKeys] = useState<Record<string, boolean>>({})
   if (!items || items.length === 0) return null
 
   return (
@@ -79,22 +78,13 @@ export function AgentRecentUsed({
               accessibilityRole="button"
               accessibilityLabel={rawName}
             >
-              {/*
-                首字母**恒画在底层**:头像图能出来就整块盖住它,出不来也不会只剩一块空白色块。
-                2026-12-15 真机:「最近使用」三张卡的头像位是纯白方块,首字母完全看不见 ——
-                图既没渲染出来、也没触发 onError(不是加载失败,是画了但没像素),
-                于是原来的「有图就不画字」分支把兜底也一起丢了。分层后两种情况都读得出是谁。
-              */}
-              <View style={[styles.avatar, styles.avatarFallback]}>
-                <Text style={styles.avatarText}>{avatarInitial(rawName)}</Text>
-                {avatar && !failedKeys[key] ? (
-                  <AppImage
-                    source={{ uri: avatar }}
-                    style={styles.avatarImg}
-                    onError={() => setFailedKeys((prev) => ({ ...prev, [key]: true }))}
-                  />
-                ) : null}
-              </View>
+              <Avatar
+                size={40}
+                name={rawName}
+                source={avatar ? { uri: avatar } : undefined}
+                backgroundColor={getTokens(colorScheme).surface.card}
+                textColor={getTokens(colorScheme).text.primary}
+              />
               <Text
                 style={[
                   styles.name,
@@ -154,32 +144,6 @@ function createStyles(colorScheme: AppThemeMode) {
     },
     itemLarge: {
       width: 176,
-    },
-    avatar: {
-      width: 40,
-      height: 40,
-      borderRadius: rnRadiusFor.card,
-      backgroundColor: tokens.surface.card,
-    },
-    avatarFallback: {
-      alignItems: 'center',
-      justifyContent: 'center',
-      overflow: 'hidden',
-    },
-    /** 盖在首字母上的头像图:铺满容器(不吃盒形,宽高/圆角交给底层容器) */
-    avatarImg: {
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      borderRadius: rnRadiusFor.card,
-    },
-    avatarText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tokens.text.primary,
     },
     name: {
       marginTop: rnSpacing['xs-loose'],

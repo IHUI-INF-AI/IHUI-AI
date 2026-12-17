@@ -13,21 +13,15 @@ import {
   rnSpacingFor,
   rnType,
   rnRadiusFor,
-  rnRadius,
   TYPE_TRACKING,
 } from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { cardSurface, Button } from '@ihui/ui-native'
+import { cardSurface, Avatar, Button } from '@ihui/ui-native'
 /** 电子名片共享屏 — props 注入式跨端组件 */
 export type { BusinessCardItem, BusinessCardScreenProps }
-
-function getInitials(name: string): string {
-  if (!name) return '?'
-  return name.charAt(0).toUpperCase()
-}
 
 export function BusinessCardScreen({
   t,
@@ -79,9 +73,12 @@ export function BusinessCardScreen({
       ) : card ? (
         <View style={styles.card}>
           <View style={styles.cardHeader}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{getInitials(card.name)}</Text>
-            </View>
+            <Avatar
+              size={48}
+              name={card.name}
+              backgroundColor={tk.brand.cta}
+              textColor={tk.brand.ctaForeground}
+            />
             <View style={styles.headerInfo}>
               <Text style={styles.name}>{card.name}</Text>
               <Text style={styles.position}>{card.position || '\u2014'}</Text>
@@ -152,20 +149,6 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacingFor.cardPad,
     },
     cardHeader: { flexDirection: 'row', alignItems: 'center' },
-    avatar: {
-      width: 48,
-      height: 48,
-      borderRadius: rnRadius['2xl'],
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: tk.brand.cta,
-    },
-    avatarText: {
-      fontSize: rnType.display.size,
-      lineHeight: rnType.display.lineHeight,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.brand.ctaForeground,
-    },
     headerInfo: { marginLeft: rnSpacing.md, flex: 1 },
     name: {
       fontSize: rnType.heading.size,

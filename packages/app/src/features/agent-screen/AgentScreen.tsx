@@ -7,14 +7,7 @@ import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentScreenProps, AgentScreenItem } from '../../types'
 
-import {
-  ICON_SIZES,
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-  rnRadiusFor,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -31,13 +24,9 @@ import { assertRequiredPort } from '../../host/ports'
 import { detectAgentCategory } from '@ihui/shared/social/agent-filter'
 import { Bot } from 'lucide-react-native'
 
-import { badgeBox, cardSurface, AppImage, Refreshable } from '@ihui/ui-native'
+import { Avatar, badgeBox, cardSurface, Refreshable } from '@ihui/ui-native'
 /** Agent 列表共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AgentScreenProps, AgentScreenItem }
-
-function getInitial(name: string): string {
-  return name?.trim().charAt(0)?.toUpperCase() || '?'
-}
 
 /** 本地分类键(小程序智能体列表页那排分类 chip 的同一套口径,默认落在「推荐」= 不过滤) */
 type AgentCategoryKey = 'recommend' | 'office' | 'writing' | 'coding' | 'education' | 'life'
@@ -203,13 +192,7 @@ export function AgentScreen({
       colorScheme={colorScheme}
       style={styles.card}
     >
-      {item.avatar ? (
-        <AppImage source={{ uri: item.avatar }} style={styles.avatar} resizeMode="cover" />
-      ) : (
-        <View style={styles.avatarFallback}>
-          <Text style={styles.avatarText}>{getInitial(item.name)}</Text>
-        </View>
-      )}
+      <Avatar size={48} name={item.name} source={item.avatar ? { uri: item.avatar } : undefined} />
       <View style={styles.cardMain}>
         <View style={styles.nameRow}>
           <Text style={styles.name} numberOfLines={2}>
@@ -336,26 +319,6 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'flex-start',
       paddingVertical: rnSpacing['md-loose'],
       paddingHorizontal: rnSpacing.lg,
-    },
-    avatar: {
-      width: 48,
-      height: 48,
-      borderRadius: rnRadiusFor.panel,
-      backgroundColor: tk.surface.muted,
-    },
-    avatarFallback: {
-      width: 48,
-      height: 48,
-      borderRadius: rnRadiusFor.panel,
-      backgroundColor: tk.surface.muted,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    avatarText: {
-      fontSize: rnType.heading.size,
-      lineHeight: rnType.heading.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.secondary,
     },
     cardMain: { flex: 1, marginLeft: rnSpacing['md-loose'] },
     nameRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },

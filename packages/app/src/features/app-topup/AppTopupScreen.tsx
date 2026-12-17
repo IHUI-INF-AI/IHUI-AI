@@ -27,9 +27,9 @@ import { BrandHero } from '../../components/BrandHero'
 import {
   cardSurface,
   cardSurfaceRaised,
-  AppImage,
   AppModal,
   ModalPanel,
+  Avatar,
   modalScrim,
   Button,
   Tappable,
@@ -108,13 +108,12 @@ export function AppTopupScreen({
       >
         {seg.showUser && user ? (
           <View style={styles.userCard}>
-            {user.avatar ? (
-              <AppImage source={{ uri: user.avatar }} style={styles.userAvatar} />
-            ) : (
-              <View style={[styles.userAvatar, styles.userAvatarPlaceholder]}>
-                <Text style={styles.userAvatarText}>{(user.nickname ?? 'U').slice(0, 1)}</Text>
-              </View>
-            )}
+            <Avatar
+              size={48}
+              name={user.nickname ?? 'U'}
+              source={user.avatar ? { uri: user.avatar } : undefined}
+              textColor={tk.text.primary}
+            />
             <View style={styles.userInfo}>
               <Text style={styles.userName}>{user.nickname ?? tx.guest ?? '游客'}</Text>
               {user.subtitle ? <Text style={styles.userSub}>{user.subtitle}</Text> : null}
@@ -246,18 +245,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing['sm-loose'],
       margin: rnSpacing['sm-loose'],
       padding: rnSpacing.lg,
-    },
-    userAvatar: { width: 48, height: 48, borderRadius: rnRadiusFor.hero },
-    userAvatarPlaceholder: {
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: tk.surface.muted,
-    },
-    userAvatarText: {
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
     },
     userInfo: { flex: 1, gap: rnSpacing.xs },
     userName: {

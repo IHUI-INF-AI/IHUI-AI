@@ -59,7 +59,7 @@ import { SearchInput } from '../../components/SearchInput'
 import { EmptyState } from '../../components/ScreenStates'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { badgeBox, AppImage, Button, Tappable } from '@ihui/ui-native'
+import { Avatar, badgeBox, AppImage, Button, Tappable } from '@ihui/ui-native'
 import { formatPriceCny } from '@ihui/shared/utils/format'
 export type CommunityHomeLabelKey =
   | 'title'
@@ -158,37 +158,9 @@ export interface CommunityHomeScreenProps {
   contentPaddingTop?: number
 }
 
-function AvatarDot({
-  agent,
-  colorScheme,
-  styles,
-}: {
-  agent: CommunityHomeAgent
-  colorScheme: 'light' | 'dark'
-  styles: ReturnType<typeof createStyles>
-}) {
-  const tk = getTokens(colorScheme)
-  if (agent.avatar) {
-    return <AppImage source={{ uri: agent.avatar }} style={styles.avatar} />
-  }
+function AvatarDot({ agent }: { agent: CommunityHomeAgent }) {
   return (
-    <View
-      style={[
-        styles.avatar,
-        { alignItems: 'center', justifyContent: 'center', backgroundColor: tk.surface.muted },
-      ]}
-    >
-      <Text
-        style={{
-          fontSize: rnType.caption.size,
-          lineHeight: rnType.caption.lineHeight,
-          fontWeight: FONT_WEIGHTS.semibold,
-          color: tk.text.secondary,
-        }}
-      >
-        {(agent.name || '?').trim().charAt(0).toUpperCase()}
-      </Text>
-    </View>
+    <Avatar size={32} name={agent.name} source={agent.avatar ? { uri: agent.avatar } : undefined} />
   )
 }
 
@@ -293,7 +265,6 @@ function createStyles(tk: AppThemeTokens) {
     /** 推荐区骨架条:高度取正文字号档,颜色由调用点按主题填 surface.muted */
     skeletonLine: { height: rnType.body.size, borderRadius: rnRadiusFor.tiny },
     // 头像框禁止圆形(李总定档,门 344 R37):32px 取 panel(12) < 短边一半。
-    avatar: { width: 32, height: 32, borderRadius: rnRadiusFor.panel },
     recentRow: { gap: rnSpacing.sm },
     recentCard: {
       width: 224,
@@ -337,14 +308,6 @@ function createStyles(tk: AppThemeTokens) {
     cardCover: { height: 128, width: '100%' },
     cardCoverImg: { width: '100%', height: '100%' },
     cardCoverFallback: { alignItems: 'center', justifyContent: 'center' },
-    cardAvatarLarge: { width: 64, height: 64, borderRadius: rnRadiusFor.hero },
-    cardInitial: {
-      width: 64,
-      height: 64,
-      borderRadius: rnRadiusFor.hero,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
     cardBody: { flexGrow: 1, padding: rnSpacing.md, gap: rnSpacing['xs-loose'] },
     vipBadge: {
       ...badgeBox,
@@ -614,7 +577,7 @@ export function CommunityHomeScreen({
                 accessibilityRole="button"
                 accessibilityLabel={a.name}
               >
-                <AvatarDot agent={a} colorScheme={colorScheme} styles={styles} />
+                <AvatarDot agent={a} />
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.recentName, { color: txt.primary }]} numberOfLines={1}>
                     {a.name}
@@ -671,7 +634,7 @@ export function CommunityHomeScreen({
                 accessibilityRole="button"
                 accessibilityLabel={a.name}
               >
-                <AvatarDot agent={a} colorScheme={colorScheme} styles={styles} />
+                <AvatarDot agent={a} />
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.recentName, { color: txt.primary }]} numberOfLines={1}>
                     {a.name}
@@ -762,22 +725,13 @@ export function CommunityHomeScreen({
                     />
                   ) : (
                     <View style={[styles.cardCoverImg, styles.cardCoverFallback]}>
-                      {a.avatar ? (
-                        <AppImage source={{ uri: a.avatar }} style={styles.cardAvatarLarge} />
-                      ) : (
-                        <View style={[styles.cardInitial, { backgroundColor: surface.card }]}>
-                          <Text
-                            style={{
-                              fontSize: rnType.display.size,
-                              lineHeight: rnType.display.lineHeight,
-                              fontWeight: FONT_WEIGHTS.bold,
-                              color: txt.primary,
-                            }}
-                          >
-                            {(a.name || '?').trim().charAt(0).toUpperCase()}
-                          </Text>
-                        </View>
-                      )}
+                      <Avatar
+                        size={64}
+                        name={a.name}
+                        source={a.avatar ? { uri: a.avatar } : undefined}
+                        backgroundColor={surface.card}
+                        textColor={txt.primary}
+                      />
                     </View>
                   )}
                   {a.isVipExclusive ? (

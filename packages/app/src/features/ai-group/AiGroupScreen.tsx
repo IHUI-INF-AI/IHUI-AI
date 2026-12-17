@@ -20,6 +20,7 @@ import { BrandHero } from '../../components/BrandHero'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 
 import {
+  Avatar,
   badgeBox,
   cardSurface,
   Button,
@@ -115,9 +116,12 @@ export function AiGroupScreen({
           </Text>
           {selectedItem.members.map((m) => (
             <View key={m.id} style={styles.memberItem}>
-              <View style={styles.memberAvatar}>
-                <Text style={styles.memberAvatarText}>{m.name.charAt(0)}</Text>
-              </View>
+              <Avatar
+                size={36}
+                name={m.name}
+                textColor={tk.text.primary}
+                style={{ marginRight: rnSpacing['sm-loose'] }}
+              />
               <View style={styles.memberMain}>
                 <Text style={styles.memberName}>{m.name}</Text>
                 <Text style={styles.memberRole}>{t('aiGroup.memberRole', { role: m.role })}</Text>
@@ -179,12 +183,12 @@ export function AiGroupScreen({
       <View style={styles.cardFoot}>
         <View style={styles.memberPreview}>
           {item.members.slice(0, 3).map((m, i) => (
-            <View
+            <Avatar
               key={m.id}
-              style={[styles.miniAvatar, { marginLeft: i === 0 ? 0 : -rnSpacing['xs-loose'] }]}
-            >
-              <Text style={styles.miniAvatarText}>{m.name.charAt(0)}</Text>
-            </View>
+              size={22}
+              name={m.name}
+              style={{ marginLeft: i === 0 ? 0 : -rnSpacing['xs-loose'] }}
+            />
           ))}
           {item.members.length > 3 ? (
             <Text style={styles.moreText}>+{item.members.length - 3}</Text>
@@ -319,21 +323,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     memberPreview: { flexDirection: 'row', alignItems: 'center' },
-    // 头像框一律无描边、不得成圆(李总定档,门 344 R36/R37):22px 小头像取 card(8) < 短边一半。
-    miniAvatar: {
-      width: 22,
-      height: 22,
-      borderRadius: rnRadiusFor.card,
-      backgroundColor: tk.surface.muted,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    miniAvatarText: {
-      fontSize: rnType.badge.size,
-      lineHeight: rnType.badge.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.secondary,
-    },
     moreText: {
       marginLeft: rnSpacing.sm,
       fontSize: rnType.caption.size,
@@ -392,21 +381,6 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.card,
       paddingHorizontal: rnSpacing.md,
       marginBottom: rnSpacing.sm,
-    },
-    memberAvatar: {
-      width: 36,
-      height: 36,
-      borderRadius: rnRadiusFor.panel,
-      backgroundColor: tk.surface.muted,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginRight: rnSpacing['sm-loose'],
-    },
-    memberAvatarText: {
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
     },
     memberMain: { flex: 1 },
     memberName: {

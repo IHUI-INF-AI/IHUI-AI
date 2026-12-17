@@ -9,11 +9,11 @@
  * 两端各写一遍的标题 + 入口 + 头像卡 + 空态在此收口;导航/登录/付费拦截仍由各端 onItemClick 负责。
  */
 
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 
-import { avatarInitial, stripTypePrefix } from '@ihui/shared'
+import { stripTypePrefix } from '@ihui/shared'
 import type { AgentMyAppsProps } from '@ihui/types'
 
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
@@ -21,7 +21,7 @@ import { SectionHeader } from '../../components/SectionHeader'
 import { EmptyState } from '../../components/ScreenStates'
 
 import { Bot } from 'lucide-react-native'
-import { AppImage, Tappable } from '@ihui/ui-native'
+import { Avatar, Tappable } from '@ihui/ui-native'
 export type { AgentHomeItem, AgentMyAppsProps } from '@ihui/types'
 
 export function AgentMyApps({
@@ -36,18 +36,12 @@ export function AgentMyApps({
   emptyText,
 }: AgentMyAppsProps) {
   const styles = useMemo(() => createStyles(colorScheme), [colorScheme])
-  /** 头像加载失败的卡片键集合 —— 失败后落回首字母,不留空白块 */
-  const [failedKeys, setFailedKeys] = useState<Record<string, boolean>>({})
   // 图标以「元素」形式传入(而非组件类型):EmptyState 的 icon 两条渲染路径里,组件类型依赖
   // resolveEmptyIcon 的 typeof 判定,release(hermes)下判定失手就会把 forwardRef 对象当
   // React child 渲染,直接白屏崩溃(Build 30000152 实机复现)。传元素走 isValidElement 分支,零歧义。
   const emptyIcon = useMemo(
     () => (
-      <Bot
-        size={ICON_SIZES['4xl']}
-        color={getTokens(colorScheme).text.medium}
-        strokeWidth={1.75}
-      />
+      <Bot size={ICON_SIZES['4xl']} color={getTokens(colorScheme).text.medium} strokeWidth={1.75} />
     ),
     [colorScheme],
   )
@@ -83,23 +77,14 @@ export function AgentMyApps({
                 accessibilityRole="button"
                 accessibilityLabel={rawName}
               >
-                {/*
-                  首字母恒画在底层、头像图铺在上面(与「最近使用」同构,2026-12-16 收口):
-                  图能出来就整块盖住;出不来时 RN 既不画像素、也不一定触发 onError,
-                  这种「画了但没像素」的情况自然露出首字母,不会再只剩一块空白色块。
-                  加载失败(AppImage 会换成 surface.muted 占位块,颜色恰好等于卡片底色,
-                  会把首字完全盖住,2026-12-16 真机实拍)时用 failedKeys 卸载图片层,落回首字母。
-                */}
-                <View style={[styles.avatar, styles.avatarFallback]}>
-                  <Text style={styles.avatarText}>{avatarInitial(rawName)}</Text>
-                  {avatar && !failedKeys[key] ? (
-                    <AppImage
-                      source={{ uri: avatar }}
-                      style={styles.avatarImg}
-                      onError={() => setFailedKeys((prev) => ({ ...prev, [key]: true }))}
-                    />
-                  ) : null}
-                </View>
+                <Avatar
+                  size={40}
+                  name={rawName}
+                  source={avatar ? { uri: avatar } : undefined}
+                  backgroundColor={getTokens(colorScheme).surface.card}
+                  textColor={getTokens(colorScheme).text.primary}
+                  style={{ marginBottom: rnSpacing['xs-loose'] }}
+                />
                 <Text style={styles.name} numberOfLines={2}>
                   {name}
                 </Text>
@@ -165,33 +150,6 @@ function createStyles(colorScheme: AppThemeMode) {
       paddingHorizontal: rnSpacing.xs,
       borderRadius: rnRadiusFor.panel,
       backgroundColor: tokens.surface.muted,
-    },
-    avatar: {
-      width: 40,
-      height: 40,
-      borderRadius: rnRadiusFor.card,
-      marginBottom: rnSpacing['xs-loose'],
-      backgroundColor: tokens.surface.card,
-    },
-    avatarFallback: {
-      alignItems: 'center',
-      justifyContent: 'center',
-      overflow: 'hidden',
-    },
-    /** 盖在首字母上的头像图:铺满容器(不吃盒形,宽高/圆角交给底层容器) */
-    avatarImg: {
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      borderRadius: rnRadiusFor.card,
-    },
-    avatarText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tokens.text.primary,
     },
     name: {
       fontSize: rnType.label.size,

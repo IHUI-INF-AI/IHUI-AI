@@ -32,7 +32,14 @@ import { BrandHero } from '../../components/BrandHero'
 import { assertRequiredPort } from '../../host/ports'
 import { MODEL_EDIT_READ_ONLY_FIELDS } from '@ihui/shared/constants'
 
-import { cardSurface, Button, buttonForeground, OptionChip, Tappable } from '@ihui/ui-native'
+import {
+  cardSurface,
+  Avatar,
+  Button,
+  buttonForeground,
+  OptionChip,
+  Tappable,
+} from '@ihui/ui-native'
 /** 模型编辑共享屏 — props 注入式表单型跨端组件 */
 export type {
   ModelEditAudience,
@@ -123,9 +130,7 @@ export function ModelEditScreen({
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.baseCard}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{baseInfo.name.charAt(0)}</Text>
-          </View>
+          <Avatar size={48} name={baseInfo.name} style={{ marginRight: rnSpacing.md }} />
           <View style={styles.baseMain}>
             <Text style={styles.baseName} numberOfLines={1}>
               {baseInfo.name}
@@ -414,21 +419,6 @@ function createStyles(tk: AppThemeTokens) {
     headerSpacer: { width: 40 },
     body: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     baseCard: { flexDirection: 'row', marginBottom: rnSpacing.sm },
-    avatar: {
-      width: 48,
-      height: 48,
-      borderRadius: rnRadius['2xl'],
-      backgroundColor: tk.surface.muted,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginRight: rnSpacing.md,
-    },
-    avatarText: {
-      fontSize: rnType.heading.size,
-      lineHeight: rnType.heading.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
     baseMain: { flex: 1 },
     baseName: {
       fontSize: rnType.title.size,

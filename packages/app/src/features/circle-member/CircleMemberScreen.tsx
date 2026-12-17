@@ -7,12 +7,12 @@ import { View, Text, FlatList, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CircleMemberItem, CircleMemberScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadius } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { badgeBox, cardSurface, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Avatar, Refreshable } from '@ihui/ui-native'
 /** 圈子成员列表/Props 类型 re-export(单一来源 @ihui/types) */
 export type { CircleMemberItem, CircleMemberScreenProps }
 
@@ -78,9 +78,13 @@ export function CircleMemberScreen({
               colorScheme={colorScheme}
               style={styles.card}
             >
-              <View style={styles.avatar}>
-                <Text style={styles.avatarText}>{item.name.charAt(0).toUpperCase()}</Text>
-              </View>
+              <Avatar
+                size={44}
+                name={item.name}
+                backgroundColor={tk.brand.cta}
+                textColor={tk.brand.ctaForeground}
+                style={{ marginRight: rnSpacing.md }}
+              />
               <View style={styles.cardBody}>
                 <Text style={styles.cardName} numberOfLines={1}>
                   {item.name}
@@ -131,21 +135,6 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       padding: rnSpacingFor.cardPad,
-    },
-    avatar: {
-      width: 44,
-      height: 44,
-      borderRadius: rnRadius['2xl'],
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginRight: rnSpacing.md,
-    },
-    avatarText: {
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
     },
     cardBody: { flex: 1 },
     cardName: {
