@@ -49,6 +49,14 @@ const legacyPageDirs = [
   'user/fans',
   'user/follow',
   'user/security',
+  'payment',
+  'payment/checkout',
+  'settings/usage',
+  'developer/pricing',
+  'context-compaction',
+  'memory-manager',
+  'knowledge',
+  'agent-teams',
 ] as const
 
 const legacyPageFiles = [
@@ -169,6 +177,14 @@ const legacyExactPaths = [
   '/edu/dashboard',
   '/edu/exam',
   '/edu/notes',
+  '/payment',
+  '/payment/checkout',
+  '/settings/usage',
+  '/developer/pricing',
+  '/context-compaction',
+  '/memory-manager',
+  '/knowledge',
+  '/agent-teams',
 ] as const
 
 const legacyRedirectShellPaths = [

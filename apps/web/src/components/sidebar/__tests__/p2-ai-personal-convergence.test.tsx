@@ -101,7 +101,6 @@ const AI_PRE_CONVERGENCE_SNAPSHOT = [
   '/account-pool',
   '/agent-canvas',
   '/agent-plan/progress',
-  '/agent-teams',
   '/agent-workbench',
   '/agents',
   '/agents/categories',
@@ -356,7 +355,7 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
     expect(PERSONAL_HUB_ITEMS).toHaveLength(11)
   })
 
-  it('② href 多重集逐字守恒(AI 56 条 / 个人 21 条,不丢项不造新)', () => {
+  it('② href 多重集逐字守恒(AI 55 条 / 个人 21 条,不丢项不造新)', () => {
     expect(
       flattenNavItems(AI_HUB_ITEMS)
         .map((i) => i.href)
@@ -433,7 +432,7 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
     // 上下文压缩页(-1 档位项)、/knowledge-planet 补进知识库子菜单(+1 未标档项) → 不藏时 55、全藏后 25。
     expect(flattenNavItems(allHidden)).toHaveLength(25)
     // 正向对照:不藏时 55 项全在 —— 否则上面的 not.toContain 会因为"项压根不在"而空过
-    expect(flattenNavItems(sidebarStyleFilter(AI_HUB_ITEMS, false, [], []))).toHaveLength(55)
+    expect(flattenNavItems(sidebarStyleFilter(AI_HUB_ITEMS, false, [], []))).toHaveLength(54)
     // role 层对两域无差别:admin 与普通用户看到的一样多(permission 层没被拿来当降噪用)
     expect(flattenNavItems(sidebarStyleFilter(AI_HUB_ITEMS, true, ['*:*:*'], [])).length).toBe(
       flattenNavItems(sidebarStyleFilter(AI_HUB_ITEMS, false, [], [])).length,
@@ -478,8 +477,8 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
     expect(simpleAi.length).toBeLessThan(fullAi.length)
     // 42 = flatten 44 去重后(两对"父项+子菜单"各少 1);〔2026-10-30〕随 `/account-pool` +1,
     //      〔2026-11-08〕随 `/sag2`(c20e4a5797)再 +1;〔2026-12-07〕模型域 12 个假数据页
-    //      308 到真实现后 -12;〔2026-12-17〕零入口补登记 11 条(无重复 href)→ 42+11=53。
-    expect(fullAi).toHaveLength(53)
+    //      308 到真实现后 -12;〔2026-12-17〕零入口补登记 11 条(无重复 href)→ 42+11=53;〔2026-12-17〕/agent-teams 并入 /subagents -1 → 52。
+    expect(fullAi).toHaveLength(52)
     // 个人域在任何档位组合下都不该掉项(本域一项都没标档)
     setPersona({ id: 'u1', roleId: 0, permissions: [] }, [
       'developer',

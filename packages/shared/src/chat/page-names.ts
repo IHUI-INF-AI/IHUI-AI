@@ -23,7 +23,6 @@ export const PAGE_NAMES: Record<string, string> = {
   '/master': 'AI 总管',
   '/agents': '智能体',
   '/agent-workbench': '智能体工作台',
-  '/agent-teams': '智能体团队',
   '/workspace': '工作区',
   '/plaza': '广场',
   '/community': '社区',

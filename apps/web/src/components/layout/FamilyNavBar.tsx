@@ -119,7 +119,6 @@ const FAMILIES: Family[] = [
     ariaLabelKey: 'teamNavAria',
     items: [
       { href: '/teams', label: '团队', labelKey: 'teamsNav' },
-      { href: '/agent-teams', label: '智能体团队', labelKey: 'agentTeams' },
       { href: '/team-memory', label: '团队记忆', labelKey: 'teamMemory' },
       { href: '/team-knowledge', label: '团队知识库', labelKey: 'teamKnowledge' },
     ],

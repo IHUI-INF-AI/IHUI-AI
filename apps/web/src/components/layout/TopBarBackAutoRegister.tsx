@@ -77,7 +77,6 @@ export const FALLBACK_BY_PREFIX: Record<string, string> = {
 export const ONE_SEGMENT_FALLBACK: Record<string, string> = {
   '/team-memory': '/teams',
   '/team-knowledge': '/teams',
-  '/agent-teams': '/teams',
 }
 
 const LOCALE_PREFIXES = ['en', 'ja', 'ko', 'zh-TW', 'zh-CN']

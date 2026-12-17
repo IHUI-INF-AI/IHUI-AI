@@ -179,7 +179,6 @@ const TOP_DEPT: Record<string, CompanyDeptId> = {
   'agent-runtime': 'tech',
   'agent-timeline': 'tech',
   'agent-workbench': 'tech',
-  'agent-teams': 'tech',
   'agent-kanban': 'tech',
   'agent-plan': 'tech',
   master: 'tech',

@@ -881,7 +881,6 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             pages: [
               p('智能体工作台', '/agent-workbench'),
               p('智能体画布', '/agent-canvas'),
-              p('智能体团队', '/agent-teams'),
               p('研发流水线', '/forge'),
               p('云端运行', '/cloud-run'),
             ],

@@ -14,6 +14,7 @@ import { StatsCards } from '@/components/subagents/StatsCards'
 import { QueueList, PRIORITY_BADGE, PRIORITY_LABEL } from '@/components/subagents/QueueList'
 import type { DispatchStatus, AgentRole } from '@ihui/shared/subagents/index'
 import { PageShell } from '@/components/common'
+import DispatchHistoryPanel from '@/components/subagents/DispatchHistoryPanel'
 
 const STATUS_BADGE: Record<DispatchStatus, string> = {
   pending: 'bg-slate-100 text-slate-700 dark:bg-slate-900 dark:text-slate-300',
@@ -154,6 +155,8 @@ export default function SubagentsListPage() {
           onItemClick={(id) => router.push(`/subagents/${id}`)}
         />
       </div>
+
+      <DispatchHistoryPanel />
     </PageShell>
   )
 }

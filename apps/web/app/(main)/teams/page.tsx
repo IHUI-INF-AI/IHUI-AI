@@ -18,7 +18,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { BookOpen, Brain, UsersRound } from 'lucide-react'
+import { BookOpen, Brain } from 'lucide-react'
 
 import { TeamsScreen, type TeamCreateForm } from '@ihui/rn-app/pilot'
 
@@ -41,7 +41,6 @@ export default function TeamsPage() {
   const { resolvedTheme } = useTheme()
 
   const teamTools = [
-    { href: '/agent-teams', title: t('agentTeams.title'), icon: UsersRound },
     { href: '/team-memory', title: t('teamMemory.title'), icon: Brain },
     { href: '/team-knowledge', title: t('teamKnowledge.title'), icon: BookOpen },
   ]

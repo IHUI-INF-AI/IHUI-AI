@@ -227,6 +227,20 @@ pub(crate) trait CookieJar {
     fn jar_cookies(&self) -> tauri::Result<Vec<Cookie<'static>>>;
     fn jar_set_cookie(&self, cookie: Cookie<'_>) -> tauri::Result<()>;
     fn jar_delete_cookie(&self, cookie: Cookie<'static>) -> tauri::Result<()>;
+    /// 按原始 Domain 属性写入（`.chinatax.gov.cn` 这类前导点必须保留，
+    /// 否则 WebView2 会落成 host-only Cookie，只发父域、不发 tpass/etax 子域）。
+    fn jar_set_cookie_domain(&self, cookie: Cookie<'_>, domain_attr: &str) -> tauri::Result<()> {
+        let _ = domain_attr;
+        self.jar_set_cookie(cookie)
+    }
+    fn jar_delete_cookie_domain(
+        &self,
+        cookie: Cookie<'static>,
+        domain_attr: &str,
+    ) -> tauri::Result<()> {
+        let _ = domain_attr;
+        self.jar_delete_cookie(cookie)
+    }
 }
 
 impl CookieJar for WebviewWindow {
@@ -241,6 +255,70 @@ impl CookieJar for WebviewWindow {
     }
 }
 
+#[cfg(windows)]
+fn native_webview_cookie_op(
+    wv: &tauri::webview::Webview,
+    name: &str,
+    value: &str,
+    domain_attr: &str,
+    path: &str,
+    expires: Option<i64>,
+    http_only: Option<bool>,
+    secure: Option<bool>,
+    same_site: Option<SameSite>,
+    delete: bool,
+) -> bool {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::Arc;
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        COREWEBVIEW2_COOKIE_SAME_SITE_KIND_LAX, COREWEBVIEW2_COOKIE_SAME_SITE_KIND_NONE,
+        COREWEBVIEW2_COOKIE_SAME_SITE_KIND_STRICT, ICoreWebView2_2,
+    };
+    use windows_core::{Interface, HSTRING};
+    let ok = Arc::new(AtomicBool::new(false));
+    let ok_cb = ok.clone();
+    let name_h = HSTRING::from(name.to_string());
+    let value_h = HSTRING::from(value.to_string());
+    let domain_h = HSTRING::from(domain_attr.to_string());
+    let path_h = HSTRING::from(path.to_string());
+    let delivered = wv.with_webview(move |pw| {
+        let run = || -> windows_core::Result<()> {
+            let controller = pw.controller();
+            let core = unsafe { controller.CoreWebView2()? };
+            let core2: ICoreWebView2_2 = core.cast()?;
+            let mgr = unsafe { core2.CookieManager()? };
+            let c = unsafe { mgr.CreateCookie(&name_h, &value_h, &domain_h, &path_h)? };
+            if delete {
+                unsafe { mgr.DeleteCookie(&c)? };
+                return Ok(());
+            }
+            if let Some(exp) = expires {
+                unsafe { c.SetExpires(exp as f64)? };
+            }
+            if let Some(h) = http_only {
+                unsafe { c.SetIsHttpOnly(h)? };
+            }
+            if let Some(s) = secure {
+                unsafe { c.SetIsSecure(s)? };
+            }
+            if let Some(ss) = same_site {
+                let kind = match ss {
+                    SameSite::Lax => COREWEBVIEW2_COOKIE_SAME_SITE_KIND_LAX,
+                    SameSite::Strict => COREWEBVIEW2_COOKIE_SAME_SITE_KIND_STRICT,
+                    SameSite::None => COREWEBVIEW2_COOKIE_SAME_SITE_KIND_NONE,
+                };
+                unsafe { c.SetSameSite(kind)? };
+            }
+            unsafe { mgr.AddOrUpdateCookie(&c)? };
+            Ok(())
+        };
+        if run().is_ok() {
+            ok_cb.store(true, Ordering::SeqCst);
+        }
+    });
+    delivered.is_ok() && ok.load(Ordering::SeqCst)
+}
+
 impl CookieJar for tauri::webview::Webview {
     fn jar_cookies(&self) -> tauri::Result<Vec<Cookie<'static>>> {
         self.cookies()
@@ -249,6 +327,75 @@ impl CookieJar for tauri::webview::Webview {
         self.set_cookie(cookie)
     }
     fn jar_delete_cookie(&self, cookie: Cookie<'static>) -> tauri::Result<()> {
+        self.delete_cookie(cookie)
+    }
+    fn jar_set_cookie_domain(&self, cookie: Cookie<'_>, domain_attr: &str) -> tauri::Result<()> {
+        #[cfg(windows)]
+        {
+            let expires = if let Some(ma) = cookie.max_age() {
+                Some((tauri::webview::cookie::time::OffsetDateTime::now_utc() + ma).unix_timestamp())
+            } else {
+                cookie.expires_datetime().map(|dt| dt.unix_timestamp())
+            };
+            let ok = native_webview_cookie_op(
+                self,
+                cookie.name(),
+                cookie.value(),
+                domain_attr,
+                cookie.path().unwrap_or("/"),
+                expires,
+                cookie.http_only(),
+                cookie.secure(),
+                cookie.same_site(),
+                false,
+            );
+            if ok {
+                // 旧版本/旧登录可能在同一个 profile 留下 `chinatax.gov.cn` host-only
+                // 同名副本；跨子域票只认 `.chinatax.gov.cn`，顺手清掉 host-only 副本，
+                // 避免请求同时带两枚同名 Cookie 让服务端取错值。
+                if domain_attr.starts_with('.') {
+                    let host_only = domain_attr.trim_start_matches('.');
+                    let _ = native_webview_cookie_op(
+                        self,
+                        cookie.name(),
+                        "",
+                        host_only,
+                        cookie.path().unwrap_or("/"),
+                        None,
+                        None,
+                        None,
+                        None,
+                        true,
+                    );
+                }
+                return Ok(());
+            }
+        }
+        self.set_cookie(cookie)
+    }
+    fn jar_delete_cookie_domain(
+        &self,
+        cookie: Cookie<'static>,
+        domain_attr: &str,
+    ) -> tauri::Result<()> {
+        #[cfg(windows)]
+        {
+            let ok = native_webview_cookie_op(
+                self,
+                cookie.name(),
+                cookie.value(),
+                domain_attr,
+                cookie.path().unwrap_or("/"),
+                None,
+                None,
+                None,
+                None,
+                true,
+            );
+            if ok {
+                return Ok(());
+            }
+        }
         self.delete_cookie(cookie)
     }
 }
@@ -309,7 +456,23 @@ fn seed_native_cookies_with_policy<W: CookieJar>(
         for c in &raw_existing {
             let d = c.domain().unwrap_or("").trim_start_matches('.').to_ascii_lowercase();
             if d == domain || d.ends_with(&format!(".{domain}")) {
-                if win.jar_delete_cookie(c.clone()).is_ok() {
+                // cookie crate 的 domain() 会剥掉前导点，WebView2 里 `.chinatax.gov.cn`
+                // 是跨子域网 Cookie；按剥点后的 host-only 去删根本删不中，还会留下
+                // 同名旧票和新票并存。根域票两种形态（domain / host-only）一起清。
+                if d == "chinatax.gov.cn" {
+                    if win
+                        .jar_delete_cookie_domain(c.clone(), ".chinatax.gov.cn")
+                        .is_ok()
+                    {
+                        removed += 1;
+                    }
+                    if win
+                        .jar_delete_cookie_domain(c.clone(), "chinatax.gov.cn")
+                        .is_ok()
+                    {
+                        removed += 1;
+                    }
+                } else if win.jar_delete_cookie_domain(c.clone(), &d).is_ok() {
                     removed += 1;
                 }
             }
@@ -370,7 +533,16 @@ fn seed_native_cookies_with_policy<W: CookieJar>(
         if !name.starts_with("__Host-") {
             builder = builder.domain(rec_domain.clone());
         }
-        if win.jar_set_cookie(builder.build()).is_ok() {
+        // 关键：`chinatax.gov.cn` 根域票原本是 Domain=.chinatax.gov.cn（tpass/etax/znhd
+        // 全部子域共享）。cookie crate 的 domain() 会把前导点剥掉，wry 的 set_cookie 再
+        // 按无点域名写回 ⇒ 变成只发 chinatax.gov.cn 的 host-only 票，跳到 tpass 子域
+        // 立刻掉登录。这里按原始根域恢复前导点，走原生 CookieManager 精确写入。
+        let domain_attr = if !name.starts_with("__Host-") && rec_domain == "chinatax.gov.cn" {
+            format!(".{rec_domain}")
+        } else {
+            rec_domain.clone()
+        };
+        if win.jar_set_cookie_domain(builder.build(), &domain_attr).is_ok() {
             applied += 1;
         }
     }
@@ -441,6 +613,21 @@ fn renew_store_cookies<W: CookieJar>(
                 continue;
             }
         }
+        let raw_domain = c
+            .domain()
+            .unwrap_or("")
+            .trim_start_matches('.')
+            .to_ascii_lowercase();
+        // 每次保活巡检先清掉同名 host-only 副本：历史版本把 `.chinatax.gov.cn`
+        // 写成了 `chinatax.gov.cn`，若不清干净，WebView2 会同时发送两枚同名 Cookie，
+        // 服务端可能拿到旧值；跨子域根域票只保留带前导点的那一枚。
+        if raw_domain == "chinatax.gov.cn" && !name.starts_with("__Host-") {
+            let dup = Cookie::build((name.clone(), String::new()))
+                .path(c.path().unwrap_or("/").to_string())
+                .domain("chinatax.gov.cn")
+                .build();
+            let _ = win.jar_delete_cookie_domain(dup, "chinatax.gov.cn");
+        }
         match c.expires() {
             // 还是新鲜的持久 Cookie ⇒ 不动它,免得每轮心跳都去覆写平台自己设的过期策略
             Some(Expiration::DateTime(dt)) => {
@@ -465,7 +652,14 @@ fn renew_store_cookies<W: CookieJar>(
         if let Some(ss) = c.same_site() {
             b = b.same_site(ss);
         }
-        if win.jar_set_cookie(b.build()).is_ok() {
+        // 续期同样不能把根域票降级成 host-only：`chinatax.gov.cn` 必须带前导点
+        // 写成 Domain=.chinatax.gov.cn，tpass/etax/znhd 子域才都能收到这张票。
+        let domain_attr = if !name.starts_with("__Host-") && raw_domain == "chinatax.gov.cn" {
+            format!(".{raw_domain}")
+        } else {
+            raw_domain
+        };
+        if win.jar_set_cookie_domain(b.build(), &domain_attr).is_ok() {
             n += 1;
         }
     }
