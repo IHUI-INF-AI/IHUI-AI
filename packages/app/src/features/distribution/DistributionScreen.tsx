@@ -27,6 +27,7 @@ import {
   rnType,
   FONT_WEIGHTS,
   rnRadiusFor,
+  rnCssLight,
 } from '@ihui/design-tokens'
 import { formatPrice } from '@ihui/shared/utils'
 import { BackChevron } from '../../components/BackChevron'
@@ -500,7 +501,13 @@ function createStyles(tk: AppThemeTokens) {
     qrBody: { gap: rnSpacing.sm },
     qrCloseBtn: { padding: rnSpacing.sm },
     qrCodeBox: { alignItems: 'center', justifyContent: 'center', minHeight: 180 },
-    qrImage: { width: 180, height: 180 },
+    qrImage: {
+      width: 180,
+      height: 180,
+      padding: rnSpacing.xs,
+      borderRadius: rnRadiusFor.panel,
+      backgroundColor: rnCssLight.surfaceLight,
+    },
     qrPlaceholder: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,

@@ -210,7 +210,15 @@ export default function RelayAuthSessionsPage() {
                 待授权:{s.providerCode} · {s.kind}
               </h2>
               <div className="flex gap-4">
-                <QRCodeSVG value={s.qrPayload} level="M" size={160} />
+                <div className="flex shrink-0 items-center justify-center self-start rounded-lg bg-white p-3">
+                  <QRCodeSVG
+                    value={s.qrPayload}
+                    level="M"
+                    size={160}
+                    marginSize={3}
+                    bgColor="#ffffff"
+                  />
+                </div>
                 <div className="space-y-2">
                   <p className="text-title font-semibold tabular-nums tracking-widest">
                     {s.userCode}

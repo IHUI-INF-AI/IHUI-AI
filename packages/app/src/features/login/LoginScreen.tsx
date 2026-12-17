@@ -21,7 +21,6 @@ import {
   rnType,
   withAlpha,
   rnControlHeight,
-  GLYPH_BOX_SIZES,
   FONT_WEIGHTS,
   rnRadiusFor,
   rnSpacingFor,
@@ -102,6 +101,7 @@ const imageStyles = StyleSheet.create({
   qrImage: {
     width: 200,
     height: 200,
+    backgroundColor: rnCssLight.surfaceLight,
   },
   qrPlatformIcon: {
     width: 20,

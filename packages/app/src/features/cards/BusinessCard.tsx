@@ -13,6 +13,7 @@ import {
   rnSpacingFor,
   rnType,
   rnRadiusFor,
+  rnCssLight,
 } from '@ihui/design-tokens'
 
 import { cardSurface, Avatar, AppImage, Button } from '@ihui/ui-native'
@@ -182,9 +183,9 @@ function createStyles(tk: AppThemeTokens) {
       height: 48,
       borderRadius: rnRadiusFor.panel,
       overflow: 'hidden',
-      backgroundColor: tk.surface.card,
+      backgroundColor: rnCssLight.surfaceLight,
     },
-    qrImg: { width: 48, height: 48 },
+    qrImg: { width: 48, height: 48, backgroundColor: rnCssLight.surfaceLight },
     bio: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,

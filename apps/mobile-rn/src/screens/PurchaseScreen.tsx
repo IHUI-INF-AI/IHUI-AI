@@ -445,7 +445,11 @@ export default function PurchaseScreen() {
                   {method === 'alipay' ? t('purchase.alipayScan') : t('purchase.wechatScan')}
                 </Text>
                 <View style={styles.qrCanvas}>
-                  <QRCode value={qrValue} size={DISPLAY_GLYPH_SIZES.qrCanvas} />
+                  <QRCode
+                    value={qrValue}
+                    size={DISPLAY_GLYPH_SIZES.qrCanvas}
+                    backgroundColor={rnLightTokens.surface.light}
+                  />
                 </View>
                 <Text style={styles.muted}>{t('purchase.waitingPay')}</Text>
                 <Text style={styles.muted}>

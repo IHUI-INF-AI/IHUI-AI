@@ -402,7 +402,11 @@ export default function SecurityCenterScreen() {
             <>
               <Text style={styles.muted}>{t('securityCenter.twoFactor.scanHint')}</Text>
               <View style={styles.qrWrap}>
-                <QRCode value={setup.uri} size={DISPLAY_GLYPH_SIZES.qrCanvas} />
+                <QRCode
+                  value={setup.uri}
+                  size={DISPLAY_GLYPH_SIZES.qrCanvas}
+                  backgroundColor={rnLightTokens.surface.light}
+                />
               </View>
               <Text style={styles.muted}>{t('securityCenter.twoFactor.manualKey')}</Text>
               <Text selectable style={styles.secret}>

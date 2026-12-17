@@ -25,6 +25,9 @@
  *      及 qrBox/qrWrap/qrCanvas 等二维码专用容器描边(条件分支里的空态占位虚线框不算)。
  *   I4 共享组件退化:QrImage 必须白底 + p-2 静区且无 border/ring/rounded-full;
  *      DocumentImage(Web/RN)只允许 1px stroke-subtle + rounded-md + 白底。
+ *   I5 二维码恒白底/静区退化:Web 原始 QRCodeSVG/QRCodeCanvas 必须自带白底 + marginSize,
+ *      或包在 bg-white + 内距容器里;RN QRCode/QRCodeSvg 必须显式恒白 backgroundColor,
+ *      qrImage/qrImg 样式必须恒白底(禁止跟随暗色主题翻转)。
  *
  * 行内豁免:同一行或上一行写 `image-border-exempt: <不少于6字的原因>` 方可豁免(验过才免,会过期)。
  *
@@ -89,6 +92,11 @@ const RULES = [
     id: 'I4',
     label: '共享二维码/证照组件规范退化',
     fix: '恢复 QrImage 白底静区无描边、DocumentImage 仅最轻 subtle 边界',
+  },
+  {
+    id: 'I5',
+    label: '二维码恒白底/静区退化',
+    fix: '原始二维码组件加白底 + 静区(Web bg-white+p-* 或 bgColor+marginSize;RN 显式 backgroundColor 恒白)',
   },
 ]
 
@@ -281,6 +289,73 @@ function analyzeText(text, file = '') {
       if (ts.isJsxAttribute(p) && p.name.getText(sf) === name) return p
     }
     return null
+  }
+
+  /** 判断颜色文本是否为恒白色;不接受跟随主题的 token。 */
+  function isWhiteColorText(text) {
+    if (!text) return false
+    return /^(?:#(?:fff|ffffff)|white|rgb\(\s*255\s*,\s*255\s*,\s*255\s*\))$/i.test(
+      text.trim().replace(/^['"]|['"]$/g, ''),
+    )
+  }
+  function isWhiteRnColorExpr(expr) {
+    const e = unwrapExpr(expr)
+    if (!e) return false
+    if (ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e)) {
+      return isWhiteColorText(e.text)
+    }
+    const text = e.getText(sf)
+    return /\brnCssLight\.(?:surfaceLight|card)\b|\brnLightTokens\.surface\.light\b|\brnLightTokens\.surfaceLight\b/.test(
+      text,
+    )
+  }
+  function attrText(openEl, name) {
+    const p = getAttr(openEl, name)
+    if (!p || !p.initializer) return ''
+    if (ts.isStringLiteral(p.initializer)) return p.initializer.text
+    if (ts.isJsxExpression(p.initializer) && p.initializer.expression) {
+      return p.initializer.expression.getText(sf)
+    }
+    return ''
+  }
+  function attrPositiveNumber(openEl, name) {
+    const p = getAttr(openEl, name)
+    if (!p || !p.initializer) return false
+    let raw = ''
+    if (ts.isStringLiteral(p.initializer)) raw = p.initializer.text
+    else if (ts.isJsxExpression(p.initializer) && p.initializer.expression) {
+      const e = unwrapExpr(p.initializer.expression)
+      if (e && ts.isNumericLiteral(e)) raw = e.text
+    }
+    return Number(raw) > 0
+  }
+  function attrTruthy(openEl, name) {
+    const p = getAttr(openEl, name)
+    if (!p) return false
+    if (!p.initializer) return true
+    if (ts.isJsxExpression(p.initializer) && p.initializer.expression) {
+      const e = unwrapExpr(p.initializer.expression)
+      if (e && e.kind === ts.SyntaxKind.FalseKeyword) return false
+      if (e && ts.isNumericLiteral(e) && Number(e.text) === 0) return false
+      if (e && ts.isStringLiteral(e) && !e.text) return false
+    }
+    return true
+  }
+  function hasWhitePadClass(openEl) {
+    const cls = getClassText(openEl)
+    if (!/\bbg-white\b/.test(cls)) return false
+    return /(?:^|\s)(?:p|px|py)-(?:\[[^\]]+\]|\d+(?:\.\d+)?)(?:\s|$)/.test(cls)
+  }
+  function hasWhitePadSelfOrAncestor(node) {
+    if (hasWhitePadClass(openElOf(node))) return true
+    let p = node.parent
+    while (p) {
+      if (ts.isJsxElement(p) || ts.isJsxSelfClosingElement(p)) {
+        if (hasWhitePadClass(openElOf(p))) return true
+      }
+      p = p.parent
+    }
+    return false
   }
 
   function collectClassText(expr, depth = 0, seen = new Set()) {
@@ -750,6 +825,15 @@ function analyzeText(text, file = '') {
               `${tag}${toks.length ? ' ' + toks.join(',') : ''}${inlineBorder ? ' style-border' : ''}`,
             )
           }
+          // 原始二维码组件必须恒白底 + 静区:自带 bgColor+marginSize,或包在 bg-white+p-* 容器里
+          if (base === 'QRCodeSVG' || base === 'QRCodeCanvas') {
+            const selfWhite =
+              isWhiteColorText(attrText(openEl, 'bgColor')) &&
+              (attrPositiveNumber(openEl, 'marginSize') || attrTruthy(openEl, 'includeMargin'))
+            if (!selfWhite && !hasWhitePadSelfOrAncestor(node)) {
+              push('I5', lineNode, `${tag} 缺少恒白底/静区`)
+            }
+          }
         }
         // QrImage / DocumentImage 调用点不得外挂 rounded-full/pill(描边由 I1 媒体直贴统一拦)
         if (base === 'QrImage' || base === 'DocumentImage') {
@@ -814,6 +898,19 @@ function analyzeText(text, file = '') {
             push('I3', lineNode, `${tag} ${[...toks, ...classToks].join(',')}`)
           }
         }
+        // RN 二维码组件必须显式恒白底(禁止跟随暗色主题翻面)
+        if (isRnQrTag(tag)) {
+          const bgAttr = getAttr(openEl, 'backgroundColor')
+          let white = false
+          if (bgAttr && bgAttr.initializer) {
+            if (ts.isStringLiteral(bgAttr.initializer)) {
+              white = isWhiteColorText(bgAttr.initializer.text)
+            } else if (ts.isJsxExpression(bgAttr.initializer) && bgAttr.initializer.expression) {
+              white = isWhiteRnColorExpr(bgAttr.initializer.expression)
+            }
+          }
+          if (!white) push('I5', lineNode, `${tag} 缺少恒白 backgroundColor`)
+        }
         // RN 容器:纯媒体容器或二维码专用容器
         if (
           ts.isJsxElement(node) &&
@@ -861,6 +958,30 @@ function analyzeText(text, file = '') {
     ts.forEachChild(node, visit)
   }
   visit(sf)
+  // RN 二维码图片样式必须自身恒白底(qrImage/qrImg 不得用主题色)
+  if (isRn) {
+    for (const [, sheet] of styleSheets) {
+      for (const [key, init] of sheet) {
+        if (!/^qr(?:Image|Img)$/.test(key)) continue
+        const obj = unwrapExpr(init)
+        let bg = null
+        if (obj && ts.isObjectLiteralExpression(obj)) {
+          for (const prop of obj.properties) {
+            if (
+              ts.isPropertyAssignment(prop) &&
+              prop.name.getText(sf).replace(/['"]/g, '') === 'backgroundColor'
+            ) {
+              bg = prop.initializer
+              break
+            }
+          }
+        }
+        if (!bg || !isWhiteRnColorExpr(bg)) {
+          push('I5', bg || init, `styles.${key} 缺少恒白底`)
+        }
+      }
+    }
+  }
   return hits
 }
 
@@ -1090,6 +1211,55 @@ function selfTest() {
       want: 1,
       file: 'apps/mobile-rn/src/screens/Test.tsx',
     },
+    {
+      name: 'I5 捕获 Web 原始二维码无白底静区',
+      text: '<div className="flex gap-4"><QRCodeSVG value={v} size={160} /></div>',
+      rule: 'I5',
+      want: 1,
+      file: 'apps/web/src/components/Test.tsx',
+    },
+    {
+      name: 'I5 Web 原始二维码包 bg-white+p-3 容器不误报',
+      text: '<div className="rounded-lg bg-white p-3"><QRCodeSVG value={v} size={160} /></div>',
+      rule: 'I5',
+      want: 0,
+      file: 'apps/web/src/components/Test.tsx',
+    },
+    {
+      name: 'I5 Web 原始二维码自带 bgColor+marginSize 不误报',
+      text: '<QRCodeSVG value={v} size={160} bgColor="#ffffff" marginSize={3} />',
+      rule: 'I5',
+      want: 0,
+      file: 'apps/web/src/components/Test.tsx',
+    },
+    {
+      name: 'I5 捕获 RN 二维码组件缺恒白 backgroundColor',
+      text: '<View style={styles.qrWrap}><QRCode value={v} size={180} /></View>',
+      rule: 'I5',
+      want: 1,
+      file: 'apps/mobile-rn/src/screens/Test.tsx',
+    },
+    {
+      name: 'I5 RN 二维码组件显式恒白不误报',
+      text: '<QRCode value={v} size={180} backgroundColor={rnCssLight.surfaceLight} />',
+      rule: 'I5',
+      want: 0,
+      file: 'apps/mobile-rn/src/screens/Test.tsx',
+    },
+    {
+      name: 'I5 捕获 RN qrImage 样式缺恒白底',
+      text: 'const styles = StyleSheet.create({ qrImage: { width: 180, height: 180 } })\nconst A = () => <Image source={x} style={styles.qrImage} />',
+      rule: 'I5',
+      want: 1,
+      file: 'apps/mobile-rn/src/screens/Test.tsx',
+    },
+    {
+      name: 'I5 RN qrImage 样式恒白底不误报',
+      text: 'const styles = StyleSheet.create({ qrImage: { width: 180, height: 180, backgroundColor: rnCssLight.surfaceLight } })\nconst A = () => <Image source={x} style={styles.qrImage} />',
+      rule: 'I5',
+      want: 0,
+      file: 'apps/mobile-rn/src/screens/Test.tsx',
+    },
   ]
   let failed = 0
   for (const c of cases) {
@@ -1171,7 +1341,9 @@ function main() {
     }
     process.exit(1)
   }
-  console.log('✅ 全项目图片/视频/二维码无描边,共享 QrImage/DocumentImage 规范完好')
+  console.log(
+    '✅ 全项目图片/视频/二维码无描边,二维码恒白底静区,共享 QrImage/DocumentImage 规范完好',
+  )
 }
 
 if (
