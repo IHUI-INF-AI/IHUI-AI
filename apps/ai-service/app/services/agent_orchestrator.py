@@ -1987,7 +1987,8 @@ class AgentOrchestrator:
                 })
                 if rp.status == "completed" and rp.output:
                     current_proposal = rp.output
-                else:
+                # 改进失败但已有初始方案时保留原方案并继续算完成，失败留在 steps/trace。
+                if not current_proposal.strip():
                     status = "failed"
                 assert self._multi_state is not None
                 self._multi_state["completed"] = {

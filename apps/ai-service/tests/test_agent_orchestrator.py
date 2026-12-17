@@ -559,6 +559,49 @@ class TestInvoke:
         assert len(result.steps) == 2
         assert any(step.status == "failed" for step in result.steps)
 
+    @pytest.mark.asyncio
+    async def test_run_critique_revise_failure_keeps_initial_proposal_completed(self, monkeypatch):
+        """批判改进阶段失败但已有初始方案时，应保留原方案并按完成收口。"""
+        orchestrator = AgentOrchestrator()
+
+        async def fake_run_agent(agent, user_input, *args, **kwargs):
+            if "挑出" in user_input:
+                return AgentStepResult(
+                    agent_name=agent.name,
+                    input=user_input,
+                    output="建议补充边界条件",
+                    status="completed",
+                    duration_ms=1.0,
+                )
+            if "改进方案" in user_input:
+                return AgentStepResult(
+                    agent_name=agent.name,
+                    input=user_input,
+                    output="",
+                    status="failed",
+                    error="模型通道抖动",
+                    error_code="AGENT_EMPTY_OUTPUT",
+                )
+            return AgentStepResult(
+                agent_name=agent.name,
+                input=user_input,
+                output="初始方案：先上线最小版本",
+                status="completed",
+                duration_ms=1.0,
+            )
+
+        monkeypatch.setattr(orchestrator, "_run_agent", fake_run_agent)
+        result = await orchestrator.run_critique(
+            ["researcher", "coder"],
+            "怎么稳妥上线",
+            max_rounds=1,
+            session_id="test-critique-partial",
+        )
+
+        assert result.status == "completed"
+        assert result.final_output == "初始方案：先上线最小版本"
+        assert any(step.status == "failed" for step in result.steps)
+
 
 # =============================================================================
 # Pipeline
