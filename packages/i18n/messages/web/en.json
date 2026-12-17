@@ -109,33 +109,6 @@
     "totalTokens": "Total tokens",
     "window": "Time window"
   },
-  "selfHealing": {
-    "allGreen": "All green",
-    "attempts": "Attempts",
-    "disabledHint": "Self-healing engine is disabled: set AGENT_SELF_HEALING_ENABLED=true in ai-service .env and restart",
-    "durationHint": "The healing loop runs real pytest and LLM patches; it may take several minutes",
-    "failedCount": "Failed {count}",
-    "healed": "Healed",
-    "history": "Attempt history",
-    "lastRun": "Last run passed/failed",
-    "loadFailed": "Self-healing run failed, please retry later",
-    "needLogin": "Please sign in to use the self-healing console",
-    "noHistory": "No attempts recorded",
-    "noPatch": "No patch applied in this round",
-    "notHealed": "Not green yet",
-    "passedCount": "Passed {count}",
-    "patchApplied": "Patch applied",
-    "run": "Run",
-    "running": "Healing…",
-    "status": "Final status",
-    "suggestions": "Fix suggestions",
-    "subtitle": "Enter a task description and target path; the engine generates test cases, runs pytest, applies LLM patches and loops until all green.",
-    "targetLabel": "Target path",
-    "targetPlaceholder": "Absolute path of the directory or file to test (must be inside the MCP workspace whitelist)",
-    "taskLabel": "Task description",
-    "taskPlaceholder": "Describe the healing goal, e.g. \"fix edge behavior of utils.normalize on empty input\"",
-    "title": "Self-Healing Console"
-  },
   "knowledgeCard": {
     "needRepoName": "Please enter the full repository name (owner/repo)",
     "needTitleContent": "Title and content are required",
@@ -11452,14 +11425,6 @@
       "title": "Thinking Process"
     }
   },
-  "apiTest": {
-    "requestFailed": "Request failed",
-    "response": "Response",
-    "send": "Send",
-    "subtitle": "Send custom requests and view responses",
-    "title": "API Test",
-    "urlRequired": "Please enter a request URL"
-  },
   "articles": {
     "allCategories": "All Categories",
     "backToList": "Back to articles",
@@ -11701,21 +11666,6 @@
     "watchDuration": "Watch Duration",
     "watchList": "Watch List",
     "watchTotal": "Total Watch Count"
-  },
-  "biDashboard": {
-    "activeUsers": "Active Users",
-    "axisActive": "Active",
-    "axisOrders": "Orders",
-    "axisRevenue": "Revenue",
-    "axisUsers": "Users",
-    "coreMetricsHint": "Horizontal comparison of users / orders / revenue / active users",
-    "coreMetricsTitle": "Core Metrics Comparison",
-    "loading": "Loading...",
-    "subtitle": "Business intelligence overview",
-    "title": "BI Dashboard",
-    "totalOrders": "Total Orders",
-    "totalRevenue": "Total Revenue",
-    "totalUsers": "Total Users"
   },
   "blog": {
     "backToList": "Back to blog",
@@ -14088,50 +14038,33 @@
     "system": "Design System"
   },
   "detail": {
-    "activate": "Activate",
     "back": "Back",
-    "cancel": "Cancel",
     "capabilities": "Capabilities",
     "close": "Close",
     "compareTenants": "Compare Tenants",
-    "completedAt": "Completed At",
-    "confirmDelete": "Confirm deletion",
     "containers": "Containers",
     "containersHint": "Container list hint",
     "correct": "Correct",
     "correctLabel": "Correct Answer",
     "cpu": "CPU",
-    "deactivate": "Deactivate",
     "definition": "Definition",
-    "delete": "Delete",
-    "deleteConfirm": "Are you sure? This cannot be undone.",
-    "description": "Description",
     "domain": "Domain",
     "domainHint": "Domain hint",
-    "editInfo": "Edit Info",
     "estimatedHint": "Estimation hint",
     "highlight": "Highlight",
     "manageBackups": "Manage Backups",
     "memory": "Memory",
-    "name": "Name",
-    "noInstances": "No instances",
     "question": "Question",
     "resources": "Resources",
     "resourcesHint": "Resource usage hint",
     "resultCol": "Result",
-    "retry": "Retry",
-    "saveInfo": "Save Info",
     "score": "Score",
     "shortcuts": "Shortcuts",
-    "startedAt": "Started At",
     "status": "Status",
     "statusHint": "Status hint",
     "studentsLabel": "Students",
     "title": "Details",
-    "trigger": "Trigger",
-    "triggerType": "Trigger Type",
     "unanswered": "Unanswered",
-    "viewInstance": "View Instance",
     "wrong": "Wrong",
     "wrongLabel": "Wrong Answer"
   },
@@ -15632,8 +15565,6 @@
     "groups": {
       "title": "My Groups",
       "addMember": "Add member",
-      "cancel": "Cancel",
-      "close": "Close",
       "confirmDelete": "Delete this group?",
       "createGroup": "Create Group",
       "createdAt": "Created at",
@@ -15649,9 +15580,6 @@
       "members": "Members",
       "owner": "Owner",
       "save": "Save",
-      "subtitle": "Create and manage your user groups",
-      "success": "Done",
-      "type": "Type",
       "userId": "User ID"
     },
     "letters": {
@@ -16226,93 +16154,6 @@
   "eduCoursesPage": {
     "subtitle": "Manage all enrolled courses",
     "title": "My Courses"
-  },
-  "eduDashboardPage": {
-    "coursesCard": {
-      "completed": "Completed",
-      "title": "Courses",
-      "total": "Enrolled"
-    },
-    "examsCard": {
-      "title": "Exams & Certs",
-      "totalCerts": "Certificates",
-      "totalExams": "Total Exams"
-    },
-    "loading": "Loading...",
-    "progressCard": {
-      "title": "Completion Rate"
-    },
-    "recentSection": {
-      "empty": "No learning records",
-      "progressLabel": "Progress {n}%",
-      "title": "Recent Learning",
-      "viewAll": "View All"
-    },
-    "stats": {
-      "completedCourses": "Completed Courses",
-      "passedExams": "Passed Exams",
-      "totalCerts": "Certificates",
-      "totalCourses": "Enrolled Courses"
-    },
-    "subtitle": "View your learning data and recent progress",
-    "title": "Learning Overview"
-  },
-  "eduExamListPage": {
-    "bestScore": "Best: {n}",
-    "duration": "{n} min",
-    "empty": "No exams",
-    "loading": "Loading...",
-    "notPassed": "Not Passed",
-    "passScore": "Pass {n}",
-    "passed": "Passed",
-    "questionCount": "{n} questions",
-    "retake": "Retake",
-    "start": "Start Exam",
-    "subtitle": "Take exams and view scores",
-    "title": "Online Exams",
-    "totalScore": "Max {n}"
-  },
-  "eduExamPage": {
-    "answeredProgress": "Answered {answered} / {total}",
-    "backToList": "Back to exam list",
-    "duration": "{n} min",
-    "loading": "Loading...",
-    "multiple": "Multiple choice",
-    "nextQuestion": "Next",
-    "noQuestions": "No questions available",
-    "notExists": "Exam not found",
-    "prevQuestion": "Previous",
-    "questionProgress": "Question {current} / {total}",
-    "single": "Single choice",
-    "submit": "Submit exam"
-  },
-  "eduExamResultPage": {
-    "backList": "Back to list",
-    "backToList": "Back to exam list",
-    "correct": "Correct",
-    "correctAnswer": "Correct answer: {answer}",
-    "detail": "Answer Details",
-    "duration": "Duration",
-    "failed": "Not passed",
-    "loading": "Loading...",
-    "minutes": "{n} min",
-    "notExists": "Result not found",
-    "passed": "Congratulations, passed!",
-    "retry": "Retry exam",
-    "score": "{n} pts",
-    "submittedAt": "Submitted: {time}",
-    "totalScore": "{score} / {total} pts",
-    "wrong": "Wrong",
-    "yourAnswer": "Your answer: {answer}"
-  },
-  "eduNotesPage": {
-    "empty": "No notes yet",
-    "generalNote": "General note",
-    "loading": "Loading...",
-    "searchPlaceholder": "Search notes...",
-    "subtitle": "Record and review learning insights",
-    "title": "Study Notes",
-    "loginHint": "Please sign in to view your notes"
   },
   "eduPoints": {
     "activeChannels": "Active Channels",
@@ -18042,26 +17883,8 @@
     "title": "Business Inquiry"
   },
   "invitations": {
-    "copied": "Copied",
-    "copy": "Copy",
-    "emptyCodes": "No codes yet, generate one above",
-    "emptyInvitees": "No invitees yet",
     "expiresAt": "Expires",
-    "generate": "Generate Code",
-    "invitees": "Invitees",
-    "loading": "Loading...",
-    "myCodes": "My Codes",
-    "registeredAt": "Registered",
-    "reward": "Reward",
-    "rewardValue": "Inviter +{inviter} / Invitee +{invitee} points",
-    "subtitle": "Invite friends and both of you earn rewards",
-    "title": "Invitations",
-    "user": "User",
-    "status": {
-      "expired": "Expired",
-      "unused": "Active",
-      "used": "Used"
-    }
+    "rewardValue": "Inviter +{inviter} / Invitee +{invitee} points"
   },
   "kbArticleForm": {
     "articleInfo": "Article info",
@@ -18330,15 +18153,8 @@
   },
   "learnMapPage": {
     "completed": "Completed",
-    "continueLearning": "Continue",
-    "defaultDesc": "Plan your learning path, master knowledge points step by step",
     "defaultTitle": "Learning Map",
-    "empty": "No learning paths yet",
-    "lessonsProgress": "{completed} / {total} lessons",
-    "loading": "Loading...",
-    "review": "Review",
-    "stageN": "Stage {n}",
-    "totalProgress": "Overall Progress"
+    "empty": "No learning paths yet"
   },
   "learnPaymentConfirmPage": {
     "actions": {
@@ -19320,33 +19136,6 @@
     "clearAuthHint": "Clear authentication credentials for this server",
     "clearAuth": "Clear Authorization"
   },
-  "member": {
-    "feedback": {
-      "cancel": "Cancel",
-      "contactPlaceholder": "So we can reach you",
-      "contentPlaceholder": "Describe in detail...",
-      "empty": "No feedback yet",
-      "fieldContact": "Contact (optional)",
-      "fieldContent": "Content",
-      "fieldTitle": "Title",
-      "fieldType": "Type",
-      "loading": "Loading...",
-      "replyLabel": "Reply: {reply}",
-      "statusClosed": "Closed",
-      "statusPending": "In Progress",
-      "statusResolved": "Replied",
-      "submit": "Submit",
-      "subtitle": "Submit feedback to help us improve",
-      "tabList": "History",
-      "tabNew": "Submit Feedback",
-      "title": "Feedback",
-      "titlePlaceholder": "Briefly describe the issue",
-      "typeBug": "Bug Report",
-      "typeOther": "Other",
-      "typeQuestion": "Usage Question",
-      "typeSuggestion": "Feature Suggestion"
-    }
-  },
   "memberAddressFormPage": {
     "cancel": "Cancel",
     "city": "City",
@@ -19374,21 +19163,7 @@
     "yuan": "CNY"
   },
   "memberDashboardPage": {
-    "defaultLevel": "Regular Member",
-    "description": "Manage your membership benefits, orders, points and coupons in one place",
-    "empty": "No order records",
-    "expireAt": "Membership valid until:",
-    "loading": "Loading...",
-    "recentOrders": "Recent Orders",
-    "renew": "Renew Now",
-    "stats": {
-      "coupon": "Coupons",
-      "level": "Level",
-      "orders": "Orders",
-      "points": "Points"
-    },
-    "title": "Member Center",
-    "viewAll": "View All"
+    "defaultLevel": "Regular Member"
   },
   "memberExamRecordPage": {
     "detail": {
@@ -19450,45 +19225,8 @@
     "title": "My Exam Sign-ups",
     "total": "Total {n} records"
   },
-  "memberSettingsPage": {
-    "description": "Manage your notification preferences and privacy settings",
-    "loading": "Loading...",
-    "notifTitle": "Notification Preferences",
-    "privacyTitle": "Privacy Settings",
-    "saveBtn": "Save Settings",
-    "saved": "Saved",
-    "title": "Member Settings",
-    "notif": {
-      "newsletter": "Subscribe to newsletter",
-      "orderUpdates": "Order status updates",
-      "points": "Points change reminders",
-      "promotions": "Promotions and offers",
-      "unknown": "Unknown"
-    },
-    "privacy": {
-      "allowInvites": "Allow others to invite me",
-      "showActivity": "Show recent activity",
-      "showProfile": "Public profile page",
-      "unknown": "Unknown"
-    }
-  },
   "memberSubscriptionPage": {
-    "autoRenew": "Auto Renew",
-    "autoRenewOff": "Disabled",
-    "autoRenewOn": "Enabled",
-    "cancelSubscription": "Cancel Subscription",
-    "loading": "Loading...",
-    "noSubscription": "You haven't subscribed to any membership plan",
-    "renewNow": "Renew Now",
-    "subscribeNow": "Subscribe Now",
-    "subscriptionAmount": "Subscription Amount",
-    "subtitle": "Manage your subscription, renew or cancel",
-    "title": "Subscription Management",
-    "status": {
-      "active": "Active",
-      "cancelled": "Cancelled",
-      "expired": "Expired"
-    }
+    "cancelSubscription": "Cancel Subscription"
   },
   "members": {
     "allLevels": "All Levels",
@@ -20264,115 +20002,6 @@
     "navTrajectory": "Call Trajectory",
     "navApiDocs": "API Docs"
   },
-  "modelsBillingPage": {
-    "consumeTrend": "+{n}% vs last month",
-    "packages": {
-      "enterprise": {
-        "features": [
-          "200M token quota",
-          "Dedicated model channel",
-          "Unlimited API tokens",
-          "Dedicated account manager",
-          "Permanent call logs",
-          "99.95% SLA"
-        ]
-      },
-      "pro": {
-        "features": [
-          "15M token quota",
-          "Access to all models",
-          "20 API tokens",
-          "Priority tech support",
-          "90-day call logs"
-        ]
-      },
-      "starter": {
-        "features": [
-          "1M token quota",
-          "Access to basic models",
-          "5 API tokens",
-          "Community support"
-        ]
-      }
-    },
-    "productSchema": {
-      "brand": "IHUI AI",
-      "category": "Software > AI Development Platform > API Credits",
-      "currency": "USD",
-      "description": "API top-up packages for the IHUI AI full-stack AI OS, covering individual developers, small teams, and enterprise needs, supporting both usage-based billing and monthly subscriptions.",
-      "name": "IHUI AI Top-up Packages",
-      "offers": {
-        "enterprise": {
-          "description": "200M tokens quota, dedicated model channel, unlimited API tokens, dedicated account manager, permanent call logs, SLA 99.95%.",
-          "name": "Enterprise",
-          "price": "999"
-        },
-        "pro": {
-          "description": "15M tokens quota, all models, 20 API tokens, priority support, 90-day call logs.",
-          "name": "Pro",
-          "price": "99"
-        },
-        "starter": {
-          "description": "1M tokens quota, basic models, 5 API tokens, community support.",
-          "name": "Starter",
-          "price": "9.9"
-        }
-      }
-    },
-    "rechargeCount": "Total {n} recharges"
-  },
-  "modelsGroupsPage": {
-    "description": "Models grouped by scenario and capability",
-    "group": {
-      "1": {
-        "desc": "General-purpose conversational models",
-        "name": "General Chat"
-      },
-      "2": {
-        "desc": "Code completion / refactor / review",
-        "name": "Code Generation"
-      },
-      "3": {
-        "desc": "Image and text understanding / generation",
-        "name": "Multimodal"
-      },
-      "4": {
-        "desc": "Math / logic / analysis",
-        "name": "Reasoning & Analysis"
-      },
-      "5": {
-        "desc": "Long-context summarization / analysis",
-        "name": "Long Context"
-      }
-    },
-    "title": "Model Groups"
-  },
-  "modelsReferralPage": {
-    "link": {
-      "copy": "Copy Link",
-      "reward": "When a friend registers and spends ¥10 or more, you will receive {amount} reward",
-      "tip": "Share your exclusive referral link with friends",
-      "title": "My Referral Link"
-    },
-    "list": {
-      "joined": "Joined At",
-      "reward": "Reward",
-      "status": "Status",
-      "statusLabels": {
-        "activated": "Activated",
-        "pending": "Pending"
-      },
-      "title": "Referral Records",
-      "user": "User"
-    },
-    "stats": {
-      "activated": "Activated",
-      "invited": "Invited",
-      "reward": "Total Rewards"
-    },
-    "subtitle": "Invite friends to register, both of you will receive rewards",
-    "title": "Referral Rewards"
-  },
   "musicGenerator": {
     "download": "Download",
     "durationLabel": "Duration",
@@ -20408,13 +20037,6 @@
     "leaveConfirm": "Are you sure to leave this circle?",
     "subtitle": "Manage my circles",
     "title": "My Circles"
-  },
-  "myComments": {
-    "delete": "Delete",
-    "deleteConfirm": "Are you sure to delete this comment?",
-    "subtitle": "Manage my comments",
-    "targetType": "Target",
-    "title": "My Comments"
   },
   "myResources": {
     "deleteConfirm": "Are you sure to delete this resource?",
@@ -20496,37 +20118,6 @@
     "generating": "Generating report…",
     "startFailed": "Failed to start"
   },
-  "costDashboard": {
-    "title": "Cost Dashboard",
-    "day": "By day",
-    "hour": "By hour",
-    "subtitle": "Full-chain cost ledger: total cost / tokens (in·out) / duration / steps, broken down by tool and model with a time trend.",
-    "loading": "Loading…",
-    "loadFailed": "Failed to load cost data",
-    "needLogin": "Please log in to view the cost dashboard (logged-in users only)",
-    "empty": "No cost records yet. Run a few agents and the aggregation and trend will appear here.",
-    "totalCost": "Total Cost",
-    "estimatedCount": "~{count} records",
-    "totalToken": "Total Tokens",
-    "totalDuration": "Total Duration",
-    "steps": "Steps",
-    "costTokenTrend": "Cost / Token trend ({granularity})",
-    "noSeries": "No time-series data",
-    "stepsSuffix": "{count} steps",
-    "byTool": "By Tool",
-    "byModel": "By Model",
-    "budgetEvents": "Budget Events",
-    "budgetEventsHint": "From an in-process ring buffer (latest 200, cleared on restart); same-pillar same-type events deduplicated by usage growth, newest first",
-    "budgetEventsEmpty": "No budget events — budget usage is healthy, or the service process was just restarted",
-    "budgetWarning": "Warning",
-    "budgetCritical": "Critical",
-    "budgetDegrade": "Auto-degrade",
-    "budgetDegradeReset": "Degrade reset",
-    "budgetUsagePercent": "Global budget usage {percent}",
-    "budgetDailyCost": "Daily cost {cost}",
-    "budgetDegradedTo": "Degraded to {model}",
-    "budgetHardStop": "Hard stop"
-  },
   "memoryManager": {
     "title": "Memory Manager",
     "extract": "Extract from this session",
@@ -20594,41 +20185,6 @@
     "disabled": "Disabled",
     "click": "Click",
     "extractedTextTitle": "Extracted text"
-  },
-  "agentStepRecorder": {
-    "title": "Agent Step Record & Replay",
-    "subtitle": "Enter a run_id to replay the step-by-step tool calls of an Agent run, including token, duration, cost and success/failure stats.",
-    "runIdPlaceholder": "Enter run_id, e.g. 0f8a…",
-    "load": "Load",
-    "needLogin": "Please log in to view run recordings (logged-in users only)",
-    "loadMsg": "Enter a run_id to start loading recording data",
-    "stepCount": "Steps",
-    "totalToken": "Total Tokens",
-    "totalDuration": "Total Duration",
-    "totalCost": "Total Cost",
-    "stepCountSuffix": "{count} steps",
-    "timeline": "Step timeline ({count})",
-    "noSteps": "This run has no recorded steps",
-    "typeTool": "Tool call",
-    "typeMessage": "Message",
-    "typePlan": "Plan",
-    "inputSummary": "Input summary",
-    "resultSummary": "Result summary",
-    "httpSummary": "HTTP summary",
-    "decision": "Decision",
-    "inputRaw": "Raw input",
-    "diffEvidence": "Diff evidence",
-    "diffBefore": "Before",
-    "diffAfter": "After",
-    "testEvidence": "Test result",
-    "testPassed": "{count} passed",
-    "testFailed": "{count} failed",
-    "rollbackEvidence": "Restorable",
-    "prev": "Previous",
-    "pageInfo": "Page {page}/{totalPages} · {total} steps",
-    "next": "Next",
-    "loading": "Loading…",
-    "loadFailed": "Failed to load run records"
   },
   "agentTeams": {
     "title": "Agent Teams",
@@ -21777,32 +21333,10 @@
     "duration": "Duration",
     "eta": "ETA",
     "files": "Files",
-    "quickActions": {
-      "browseModels": "Browse Models",
-      "createKey": "Create Key",
-      "recharge": "Recharge",
-      "title": "Quick Actions",
-      "viewUsage": "View Usage"
-    },
     "rate": "Rate",
-    "recentCalls": {
-      "cost": "Cost",
-      "model": "Model",
-      "status": "Status",
-      "time": "Time",
-      "title": "Recent Calls",
-      "tokens": "Tokens"
-    },
     "running": "Running",
-    "stats": {
-      "activeModels": "Active Models",
-      "balance": "Balance",
-      "todayCalls": "Today's Calls",
-      "todayCost": "Today's Cost"
-    },
     "steps": "Steps",
     "subagents": "Subagents",
-    "subtitle": "Real-time work status and key metrics",
     "terminals": "Terminals",
     "title": "Overview",
     "token": "Token",
@@ -22953,19 +22487,7 @@
     "updateBtn": "Update"
   },
   "rankingPage": {
-    "col": {
-      "rank": "Rank",
-      "score": "Score",
-      "user": "User"
-    },
     "empty": "No ranking data available",
-    "loading": "Loading...",
-    "range": {
-      "month": "Monthly",
-      "total": "All Time",
-      "unknown": "Unknown",
-      "week": "Weekly"
-    },
     "subtitle": "View user points and activity rankings",
     "title": "Comprehensive Ranking"
   },
@@ -23212,22 +22734,6 @@
     "empty": "No search history",
     "resultCount": "{count} result(s)",
     "delete": "Delete"
-  },
-  "securityAuditPage": {
-    "colDesc": "Description",
-    "colIp": "IP",
-    "colTime": "Time",
-    "colType": "Type",
-    "empty": "No security events",
-    "loading": "Loading...",
-    "subtitle": "View account security-related events (masked)",
-    "title": "Security audit",
-    "type": {
-      "login": "Login record",
-      "other": "Other",
-      "permission": "Permission change",
-      "sensitive": "Sensitive operation"
-    }
   },
   "selfMedia": {
     "automation": "Automation",
@@ -24220,27 +23726,20 @@
     "newUsers": "New users"
   },
   "stats": {
-    "activated": "Activated",
     "avg": "Average",
     "avgProgress": "Avg Progress",
     "completed": "Completed",
-    "completedCourses": "Completed Courses",
     "critical": "Critical",
     "empty": "No data available",
     "enrolled": "Enrolled",
     "expired": "Expired",
     "healthy": "Healthy",
-    "invited": "Invited",
     "latest": "Latest",
     "models": "Models",
-    "passedExams": "Passed Exams",
     "platforms": "Platforms",
-    "reward": "Reward",
     "seats": "Seats",
     "successRate": "Success Rate",
     "total": "Total",
-    "totalCerts": "Total Certificates",
-    "totalCourses": "Total Courses",
     "totalFailed": "Total Failed",
     "totalSize": "Total Size",
     "totalStudy": "Total Study Time",
@@ -24444,38 +23943,6 @@
   "tagsview": {
     "browser": "Browser",
     "empty": "No open pages"
-  },
-  "taskReceiver": {
-    "callbackFailed": "Callback failed: {error}",
-    "deviceIdCopied": "Device ID copied: {id}",
-    "deviceIdShow": "Device ID: {id}",
-    "deviceLabel": "Device",
-    "emptyWaiting": "Waiting for tasks from mobile",
-    "errorPrefix": "Error",
-    "execute": "Execute",
-    "executed": "Task {id} executed, result sent back",
-    "loading": "Loading…",
-    "source": "Source",
-    "target": "Target",
-    "title": "Task Receiver",
-    "wsConnected": "WS Connected",
-    "wsDisconnected": "WS Disconnected",
-    "status": {
-      "cancelled": "Cancelled",
-      "completed": "Completed",
-      "failed": "Failed",
-      "pending": "Pending",
-      "running": "Running"
-    },
-    "approval": {
-      "approved": "Approved",
-      "denied": "Denied",
-      "hint": "Please review the pending approvals below",
-      "origin": "Source",
-      "target": "Target",
-      "approve": "Approve",
-      "deny": "Deny"
-    }
   },
   "tasksLog": {
     "confirmClean": "Are you sure you want to clean all task logs?",
@@ -25555,8 +25022,6 @@
         "userIdRequired": "Please enter user ID"
       }
     },
-    "next": "Next",
-    "prev": "Previous",
     "reset": "Reset",
     "review": {
       "approve": "Approve",
@@ -25571,8 +25036,7 @@
     "subtitle": "Manage user withdrawal requests and fund flows",
     "tabDetail": "Withdrawal Details",
     "tabFlow": "Fund Flow",
-    "title": "Withdrawal Management",
-    "total": "Total {total} | Page {page} of {totalPages}"
+    "title": "Withdrawal Management"
   },
   "workflows": {
     "backToList": "Back to Workflows",
@@ -26053,10 +25517,6 @@
     "sectionRightsBody": "You are entitled to use platform features under the applicable laws and this agreement, including data access and account deletion rights.",
     "sectionObligations": "User obligations",
     "sectionObligationsBody": "You must ensure the information you submit is true and valid, and must not use the platform for illegal activities or infringe on others' rights."
-  },
-  "aiAssistantChat": {
-    "placeholder": "Type a question to start chatting…",
-    "streaming": "Generating…"
   },
   "aiMultimodal": {
     "title": "Multimodal creation",
@@ -27124,7 +26584,6 @@
   "modelPlaza": {
     "title": "Model Plaza",
     "compareBtn": "Compare",
-    "selectProviderLabel": "Select provider",
     "providerTotal": "{count} models in total",
     "loadFailed": "Failed to load",
     "emptyType": "No models in this type",
@@ -27218,20 +26677,6 @@
   },
   "vipBenefit": {
     "title": "VIP Benefits"
-  },
-  "vipTrader": {
-    "title": "VIP Trader",
-    "subtitle": "Advanced trading tools",
-    "badge": "VIP Exclusive",
-    "heroDesc": "¥{price} · {points} credits included",
-    "entryTeam": "Team",
-    "entryStats": "Stats",
-    "entryWithdraw": "Withdraw",
-    "benefits": "Member benefits",
-    "benefitCount": "{count} items in total",
-    "lifetime": "Lifetime",
-    "opened": "Activated",
-    "openNow": "Activate now"
   },
   "withdraw": {
     "title": "Withdraw",
@@ -27465,7 +26910,6 @@
   },
   "coupon": {
     "title": "Coupons",
-    "subtitle": "My Coupons",
     "retry": "Retry",
     "empty": "No coupons",
     "minSpend": "Valid on orders over {amount}",
@@ -27929,10 +27373,6 @@
   },
   "google": {
     "callback": "Google Sign-in Callback"
-  },
-  "h5": {
-    "title": "H5 Page",
-    "share": "Share Page"
   },
   "legal": {
     "title": "Legal Information",
@@ -28504,91 +27944,6 @@
     "p95": "P95 latency",
     "models": "Models",
     "lastChecked": "Last checked"
-  },
-  "patrol": {
-    "delete": "Delete",
-    "title": "Proactive Patrol",
-    "subtitle": "Scheduled checks for CI/dependencies/logs/dead links — starts a conversation when issues are found",
-    "create": "New Patrol",
-    "refresh": "Refresh",
-    "loading": "Loading…",
-    "empty": "No patrol tasks yet. Click \"New Patrol\" to create one",
-    "statusActive": "Active",
-    "statusPaused": "Paused",
-    "typeCi": "CI Check",
-    "typeDependency": "Dependency Check",
-    "typeLog": "Log Check",
-    "typeDeadlink": "Dead Link Check",
-    "typeCustom": "Custom Check",
-    "typeWorkspace": "Workspace Health",
-    "nextRunAt": "Next run",
-    "resultOk": "OK",
-    "resultIssue": "Issue found",
-    "resultError": "Failed",
-    "action": {
-      "runNow": "Run now",
-      "pause": "Pause",
-      "resume": "Resume",
-      "edit": "Edit",
-      "delete": "Delete",
-      "history": "History",
-      "openConversation": "Open conversation"
-    },
-    "deleteConfirm": {
-      "title": "Delete patrol task",
-      "content": "Delete \"{name}\"? Patrol history will be removed as well. This cannot be undone."
-    },
-    "weekdayMo": "Mon",
-    "weekdayTu": "Tue",
-    "weekdayWe": "Wed",
-    "weekdayTh": "Thu",
-    "weekdayFr": "Fri",
-    "weekdaySa": "Sat",
-    "weekdaySu": "Sun",
-    "form": {
-      "createTitle": "New Patrol Task",
-      "editTitle": "Edit Patrol Task",
-      "desc": "Set patrol type, target and schedule",
-      "name": "Name",
-      "namePlaceholder": "e.g. Daily CI patrol",
-      "patrolType": "Patrol type",
-      "target": "Target",
-      "targetPlaceholder": "e.g. repository URL / page URL / log scope",
-      "prompt": "Additional instructions",
-      "promptPlaceholder": "What to focus on (optional)…",
-      "frequency": "Frequency",
-      "freqHourly": "Hourly",
-      "freqDaily": "Daily",
-      "freqWeekly": "Weekly",
-      "time": "Time",
-      "weekdays": "Days of week",
-      "errName": "Please enter a name",
-      "errDays": "Please select at least one day"
-    },
-    "runs": {
-      "title": "Patrol history",
-      "empty": "No patrol runs yet",
-      "loading": "Loading…"
-    },
-    "toast": {
-      "created": "Created",
-      "updated": "Saved",
-      "saveFailed": "Save failed",
-      "loadFailed": "Load failed",
-      "runDone": "Patrol finished",
-      "runIssueFound": "Issue found — injected into the alert conversation",
-      "runFailed": "Patrol failed",
-      "paused": "Paused",
-      "resumed": "Resumed",
-      "updateFailed": "Update failed",
-      "deleted": "Deleted",
-      "deleteFailed": "Delete failed"
-    },
-    "cancel": "Cancel",
-    "save": "Save",
-    "updated": "Updated",
-    "created": "Created",
-    "saveFailed": "Save failed"
   },
   "atomicRollback": {
     "workspacePath": "Workspace path",
@@ -31512,24 +30867,6 @@
     "accepting": "Accepting",
     "acceptRule": "Accept Rule"
   },
-  "useCase": {
-    "customerSupport": {
-      "title": "Customer support",
-      "subtitle": "Answer customer questions faster with AI"
-    },
-    "knowledgeBase": {
-      "title": "Knowledge base",
-      "subtitle": "Turn scattered documents into searchable, citable answers"
-    },
-    "codeAssistant": {
-      "title": "Code assistant",
-      "subtitle": "Understand the codebase to help the team locate and change code faster"
-    },
-    "contentGeneration": {
-      "title": "Content generation",
-      "subtitle": "From outline to draft — structured content at scale"
-    }
-  },
   "myQuests": {
     "title": "My Quests Board",
     "total": "{count} tasks total",
@@ -31539,157 +30876,6 @@
     "addAssessment": "Log",
     "latestAssessment": "Latest assessment",
     "noAssessment": "No assessment records"
-  },
-  "workbuddyReset": {
-    "title": "WorkBuddy One-Click Reset",
-    "subtitle": "Maintenance Cleanup · Logout Reset · Factory Reset (Isolation Zone Move, Reversible). Targets local state of the WorkBuddy desktop client on this machine.",
-    "nonDesktop": "This tool is for the ZhuiHui AI desktop client only (requires local IPC capability).",
-    "probeTitle": "Local State Scan",
-    "probeScanning": "Scanning ~/.workbuddy (may take 1-2 minutes for large volumes)…",
-    "probeRoot": "Target Directory",
-    "probeRefresh": "Rescan",
-    "probeTotal": "Total Size",
-    "probeReclaimable": "Safely Reclaimable (No User Data Loss)",
-    "wbRunning": "WorkBuddy Running",
-    "wbNotRunning": "WorkBuddy Not Running",
-    "tierMaintenance": "Regenerable Cache",
-    "tierWebviewLogout": "Session State",
-    "tierDeviceIdentity": "Device Identity",
-    "tierUserAsset": "User Asset",
-    "tierNever": "Locked",
-    "maintTitle": "1. Maintenance Clean",
-    "maintDesc": "Cleans regenerable cache and logs only. Login, memory, skills, and workspaces are preserved.",
-    "maintCta": "Start Maintenance",
-    "logoutTitle": "2. Logout Reset",
-    "logoutDesc": "Removes webview session data. App returns to login screen on next launch. Device state resets.",
-    "logoutDeviceIdOpt": "Also clear device ID (App will re-register on next launch)",
-    "logoutCta": "Start Logout Reset",
-    "factoryTitle": "3. Factory Reset",
-    "factoryDesc": "Moves all local data to an isolated folder (instant, reversible). App rebuilds as if freshly installed.",
-    "factoryCta": "Start Factory Reset",
-    "factoryConfirm": "Warning: Moves all local WorkBuddy state to isolation. Reversible but requires full reconfiguration. Continue?",
-    "factoryConfirmYes": "Confirm Factory Reset",
-    "factoryConfirmNo": "Cancel",
-    "killNote": "WorkBuddy will close before execution. Current AI session ends. Save your work first.",
-    "boundaryNote": "Local cleanup only. For server-side unbinding or account issues, contact official support. No spoofing.",
-    "errPrefix": "Operation failed",
-    "resultTitle": "Result",
-    "resultOk": "Success",
-    "resultFail": "Failed",
-    "restartHint": "If logged out or factory reset: reopen WorkBuddy to start fresh. See factory_reset layer details for quarantine path; move items back to original directories to fully restore.",
-    "quarantineTitle": "Quarantine Manager",
-    "quarantineDesc": "Data moved during logout or factory reset is stored here. Restore with one click or delete to free up space",
-    "quarantineRefresh": "Refresh",
-    "quarantineEmpty": "No quarantine items",
-    "qEntriesLabel": "Entries",
-    "qRestore": "Restore All",
-    "qDelete": "Delete",
-    "qDeleteConfirm": "Data cannot be recovered after deletion. Confirm?",
-    "qRestored": "Restored. Probes and quarantine list refreshed",
-    "qDeleted": "Quarantine deleted",
-    "historyTitle": "Operation History",
-    "historyEmpty": "No operation records",
-    "progressLabel": "Execution Progress",
-    "planPreview": "Preview Plan",
-    "planTitle": "Plan Preview (Progress reported per item during execution)",
-    "planActDeleteDir": "Delete Directory",
-    "planActDeleteFile": "Delete File",
-    "planActQuarantine": "Move to Quarantine",
-    "planTruncated": "Top 8 by size, see execution details for the rest",
-    "planEmpty": "No pending items",
-    "entriesShowAll": "Show all",
-    "entriesShowLess": "Collapse"
-  },
-  "qoderReset": {
-    "title": "Qoder One-Click Reset",
-    "subtitle": "Maintenance · Logout · Factory Reset (reversible isolation). Targets local desktop state",
-    "nonDesktop": "Desktop app only (requires local IPC)",
-    "probeTitle": "Local State Scan",
-    "probeScanning": "Scanning ~/.workbuddy (may take 1-2 min)…",
-    "probeRoot": "Target Directory",
-    "probeRefresh": "Rescan",
-    "probeTotal": "Total Size",
-    "probeReclaimable": "Safe to Reclaim",
-    "wbRunning": "Qoder Running",
-    "wbNotRunning": "Qoder Not Running",
-    "tierMaintenance": "Regeneratable Cache",
-    "tierWebviewLogout": "Session",
-    "tierDeviceIdentity": "Device Identity",
-    "tierUserAsset": "User Assets",
-    "tierNever": "Locked",
-    "maintTitle": "1. Maintenance Cleanup",
-    "maintDesc": "Cleans regenerable caches and logs (logs/traces/tmp/webview caches/Crashpad, etc). Keeps login state, memory, skills, connectors, and workspace intact",
-    "maintCta": "Start Maintenance",
-    "logoutTitle": "2. Log Out & Reset",
-    "logoutDesc": "Deletes webview session profiles, resetting to login page on next launch; zeros out login and device status",
-    "logoutDeviceIdOpt": "Also clear device identity (installation_id/umid-cache.json); app will re-register on next launch",
-    "logoutCta": "Start Log Out Reset",
-    "factoryTitle": "3. Factory Reset",
-    "factoryDesc": "Moves all local entries in ~/.workbuddy to an isolated directory on the same volume (instant, zero-loss, reversible); app rebuilds like a fresh install",
-    "factoryCta": "Start Factory Reset",
-    "factoryConfirm": "⚠️ This moves all local Qoder state (login, sessions, workspace index) to an isolated area. Restoring returns them, but requires reconfiguring the app. Continue?",
-    "factoryConfirmYes": "Confirm Factory Reset",
-    "factoryConfirmNo": "Cancel",
-    "killNote": "Running Qoder (including this host) will be closed before execution. This AI session will end, so save your conversation first",
-    "boundaryNote": "Boundary: This tool only cleans local state. For server-side device unbinding or account restrictions, use official Qoder channels (RepairApp/Support). No fingerprint spoofing",
-    "errPrefix": "Operation failed",
-    "resultTitle": "Execution Result",
-    "resultOk": "Success",
-    "resultFail": "Failed",
-    "restartHint": "If log out or factory reset was executed: relaunch Qoder to start fresh. The factory reset isolation path is in factory_reset layer details; move entries back to fully restore",
-    "quarantineTitle": "Quarantine Management",
-    "quarantineDesc": "Data moved on sign-out or factory reset is here. Restore with one click or delete to free space.",
-    "quarantineRefresh": "Refresh",
-    "quarantineEmpty": "No quarantine items",
-    "qEntriesLabel": "Entries",
-    "qRestore": "One-click restore",
-    "qDelete": "Delete",
-    "qDeleteConfirm": "Data cannot be recovered after deletion. Confirm?",
-    "qRestored": "Restored. Probes and quarantine list refreshed.",
-    "qDeleted": "Quarantine deleted.",
-    "historyTitle": "Operation History",
-    "historyEmpty": "No operation records",
-    "progressLabel": "Execution Progress",
-    "planPreview": "Preview Plan",
-    "planTitle": "Plan Preview (progress reported per item during execution)",
-    "planActDeleteDir": "Delete Directory",
-    "planActDeleteFile": "Delete File",
-    "planActQuarantine": "Move to Quarantine",
-    "planTruncated": "Showing top 8 largest items. See execution details for the rest.",
-    "planEmpty": "No pending items (did not exist or already cleared)",
-    "entriesShowAll": "Show all entries",
-    "entriesShowLess": "Collapse",
-    "wizardTitle": "Qoder login blocked? One-click fix",
-    "wizardIntro": "Automatically reset 14 layers of device identity (incl. hardware fingerprint MAC rewrite, old values auto-backed up, brief network drop). Then guide you to switch network exits. No technical knowledge required. ⚠️ Do NOT log in to Qoder within 24 hours of reset completion—each attempt resets the risk timer, making the reset futile. Log in normally tomorrow at this time.",
-    "wizardCriticalFailNote": "⚠️ Required layers not completed (see details above). Results may be incomplete. Retry or run this program as administrator.",
-    "wizardSkipIp": "Can't switch network? Finish directly (start 24h cooldown, log in tomorrow)",
-    "wizardIpFailMany": "⚠️ Multiple checks show egress IP unchanged or retrieval failed. If you truly can't switch network, click \"Finish directly\" above to skip verification",
-    "wizardResidualReclean": "After exiting Qoder, force rerun one-click reset (ends Qoder process first, then clears residuals)",
-    "wizardStart": "One-click full reset (approx. 1 minute)",
-    "wizardResetDone": "✅ Reset complete: {ok}/{total} layers succeeded",
-    "wizardIpBefore": "Egress IP before reset: {ip} ({location})",
-    "wizardGuide": "Choose one to switch networks: ① Unplug modem power for 1 minute, then plug back in; ② Enable phone hotspot and connect computer. After switching, click the button below to verify",
-    "wizardVerify": "Network switched, check new IP",
-    "wizardIpUnchanged": "❌ Egress IP unchanged—modem may not have reconnected. Wait 30 seconds and unplug power again (at least 1 minute outage)",
-    "wizardIpChanged": "✅ New egress IP: {ip}—old IP fully detached!",
-    "wizardCooldown": "Step 3 (auto-complete): Device+network dual refresh ready. ⚠️ Don't log in to Qoder within 24 hours—each attempt resets risk timer! Log in normally tomorrow",
-    "wizardOptionalNote": "Some marked incomplete are optional layers (e.g., browser open skipped Cookie clearing), no impact on main results",
-    "wizardNoLoc": "(IP location not retrieved this time, doesn't affect network switch verification)",
-    "wizardIpFetchFail": "⚠️ Egress IP retrieval failed (network fluctuation), click button below to retry later",
-    "wizardRefetch": "Baseline egress IP recorded: {ip} (reset doesn't affect network, this IP is pre-reset egress)",
-    "wizardRefetchHint": "Base IP not set. Fetch current outbound IP as baseline before switching networks",
-    "wizardIpBeforeNoLoc": "Outbound IP before reset: {ip}",
-    "wizardCooldownActive": "⏳ Less than 24h since last reset. {hours}h remaining. Do not log in to Qoder",
-    "wizardRestart": "Restart Wizard",
-    "wizardAuditTitle": "🔍 Verify Reset Completeness (Residual Fingerprint Audit)",
-    "wizardAuditClean": "✅ No residual identity found. Current environment is clean of pre-reset device/identity values",
-    "wizardAuditResidual": "⚠️ {n} residual identity items found. Pre-reset values remain in listed files. Quit Qoder and re-run reset",
-    "wizardAuditRerun": "Rescan Residuals",
-    "wizardAuditScanning": "Scanning Qoder environment for residuals…",
-    "wizardAuditFail": "⚠️ Residual scan failed. Does not affect reset. Try Rescan later",
-    "wizardSubtitle": "3-step device identity reset: One-click Reset → Network Switch → 24h Cooldown",
-    "wizardAuditEntries": "View Full Scan Details",
-    "wizardAuditScope": "Scope: {cn} & {roaming}. Total: {files} files"
   },
   "accounts": {
     "add": "Add Account",
@@ -32826,21 +32012,6 @@
     "recentOrders": "Recent orders",
     "viewAll": "View all",
     "noOrders": "No orders yet"
-  },
-  "eduDashboard": {
-    "studyHours": "Study hours",
-    "totalCourses": "Total courses",
-    "completedCourses": "Completed",
-    "inProgressCourses": "In progress",
-    "avgProgress": "Avg progress",
-    "totalExams": "Total exams",
-    "passedExams": "Passed",
-    "totalCerts": "Certificates",
-    "title": "Learning dashboard",
-    "recentCourses": "Recently learned",
-    "viewAll": "View all",
-    "noCourses": "No learning records yet",
-    "progress": "Progress"
   },
   "wrongQuestions": {
     "loadMore": "Load more",

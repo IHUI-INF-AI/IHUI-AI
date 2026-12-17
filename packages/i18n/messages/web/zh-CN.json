@@ -109,33 +109,6 @@
     "totalTokens": "总 Token",
     "window": "时间窗口"
   },
-  "selfHealing": {
-    "allGreen": "全绿",
-    "attempts": "尝试轮数",
-    "disabledHint": "自愈引擎未开启:请在 ai-service .env 设置 AGENT_SELF_HEALING_ENABLED=true 后重启服务",
-    "durationHint": "自愈循环会真实运行 pytest 并调用 LLM 生成补丁，可能耗时数分钟",
-    "failedCount": "失败 {count}",
-    "healed": "已自愈",
-    "history": "尝试历史",
-    "lastRun": "末轮通过/失败",
-    "loadFailed": "自愈运行失败，请稍后重试",
-    "needLogin": "请先登录后使用自愈驾驶舱",
-    "noHistory": "无尝试记录",
-    "noPatch": "本轮未应用补丁",
-    "notHealed": "未全绿",
-    "passedCount": "通过 {count}",
-    "patchApplied": "已应用补丁",
-    "run": "运行",
-    "running": "自愈中…",
-    "status": "最终状态",
-    "suggestions": "修复建议",
-    "subtitle": "输入任务描述与目标路径，引擎自动生成测试用例、运行 pytest、LLM 归因失败并应用补丁，循环至全绿。",
-    "targetLabel": "目标路径",
-    "targetPlaceholder": "待测目录或文件绝对路径(须在 MCP workspace 白名单内)",
-    "taskLabel": "任务描述",
-    "taskPlaceholder": "描述待自愈目标，如「修复 utils.normalize 的空输入边界行为」",
-    "title": "验证自愈驾驶舱"
-  },
   "knowledgeCard": {
     "needRepoName": "请输入仓库全名(owner/repo)",
     "needTitleContent": "请填写标题和内容",
@@ -11452,14 +11425,6 @@
       "title": "思考过程"
     }
   },
-  "apiTest": {
-    "requestFailed": "请求失败",
-    "response": "响应",
-    "send": "发送",
-    "subtitle": "发送自定义请求并查看响应",
-    "title": "API 测试",
-    "urlRequired": "请输入请求 URL"
-  },
   "articles": {
     "allCategories": "全部分类",
     "backToList": "返回文章列表",
@@ -11701,21 +11666,6 @@
     "watchDuration": "观看时长",
     "watchList": "观看记录",
     "watchTotal": "总观看次数"
-  },
-  "biDashboard": {
-    "activeUsers": "活跃用户",
-    "axisActive": "活跃",
-    "axisOrders": "订单",
-    "axisRevenue": "收入",
-    "axisUsers": "用户",
-    "coreMetricsHint": "用户 / 订单 / 收入 / 活跃用户 数值横向对比",
-    "coreMetricsTitle": "核心指标对比",
-    "loading": "加载中...",
-    "subtitle": "业务智能数据概览",
-    "title": "BI 数据看板",
-    "totalOrders": "总订单",
-    "totalRevenue": "总收入",
-    "totalUsers": "总用户"
   },
   "blog": {
     "backToList": "返回博客列表",
@@ -14088,50 +14038,33 @@
     "system": "设计系统"
   },
   "detail": {
-    "activate": "激活",
     "back": "返回",
-    "cancel": "取消",
     "capabilities": "能力",
     "close": "关闭",
     "compareTenants": "对比租户",
-    "completedAt": "完成时间",
-    "confirmDelete": "确定删除？",
     "containers": "容器",
     "containersHint": "容器列表提示",
     "correct": "正确",
     "correctLabel": "正确答案",
     "cpu": "CPU",
-    "deactivate": "停用",
     "definition": "定义",
-    "delete": "删除",
-    "deleteConfirm": "确定删除？此操作不可恢复。",
-    "description": "描述",
     "domain": "域名",
     "domainHint": "域名解析提示",
-    "editInfo": "编辑信息",
     "estimatedHint": "预估说明",
     "highlight": "高亮",
     "manageBackups": "管理备份",
     "memory": "内存",
-    "name": "名称",
-    "noInstances": "暂无实例",
     "question": "题目",
     "resources": "资源",
     "resourcesHint": "资源占用提示",
     "resultCol": "结果",
-    "retry": "重试",
-    "saveInfo": "保存信息",
     "score": "得分",
     "shortcuts": "快捷键",
-    "startedAt": "开始时间",
     "status": "状态",
     "statusHint": "状态说明",
     "studentsLabel": "学生",
     "title": "详情",
-    "trigger": "触发器",
-    "triggerType": "触发类型",
     "unanswered": "未作答",
-    "viewInstance": "查看实例",
     "wrong": "错误",
     "wrongLabel": "错误答案"
   },
@@ -15632,8 +15565,6 @@
     "groups": {
       "title": "我的群组",
       "addMember": "添加成员",
-      "cancel": "取消",
-      "close": "关闭",
       "confirmDelete": "确定删除该群组？",
       "createGroup": "创建群组",
       "createdAt": "创建时间",
@@ -15649,9 +15580,6 @@
       "members": "成员数",
       "owner": "群主",
       "save": "保存",
-      "subtitle": "创建和管理你的用户群组",
-      "success": "操作成功",
-      "type": "类型",
       "userId": "用户 ID"
     },
     "letters": {
@@ -16226,93 +16154,6 @@
   "eduCoursesPage": {
     "subtitle": "管理已报名的全部课程",
     "title": "我的课程"
-  },
-  "eduDashboardPage": {
-    "coursesCard": {
-      "completed": "已完成",
-      "title": "课程",
-      "total": "已报名"
-    },
-    "examsCard": {
-      "title": "考试与证书",
-      "totalCerts": "证书数量",
-      "totalExams": "考试总数"
-    },
-    "loading": "加载中...",
-    "progressCard": {
-      "title": "完成率"
-    },
-    "recentSection": {
-      "empty": "暂无学习记录",
-      "progressLabel": "进度 {n}%",
-      "title": "最近学习",
-      "viewAll": "查看全部"
-    },
-    "stats": {
-      "completedCourses": "已完成课程",
-      "passedExams": "已通过考试",
-      "totalCerts": "证书数量",
-      "totalCourses": "已报名课程"
-    },
-    "subtitle": "查看你的学习数据与最近进度",
-    "title": "学习概览"
-  },
-  "eduExamListPage": {
-    "bestScore": "最高分:{n}",
-    "duration": "{n} 分钟",
-    "empty": "暂无考试",
-    "loading": "加载中...",
-    "notPassed": "未通过",
-    "passScore": "及格 {n}",
-    "passed": "已通过",
-    "questionCount": "{n} 题",
-    "retake": "再次考试",
-    "start": "开始考试",
-    "subtitle": "参加考试并查看成绩",
-    "title": "在线考试",
-    "totalScore": "满分 {n}"
-  },
-  "eduExamPage": {
-    "answeredProgress": "已答 {answered} / {total}",
-    "backToList": "返回考试列表",
-    "duration": "{n} 分钟",
-    "loading": "加载中...",
-    "multiple": "多选",
-    "nextQuestion": "下一题",
-    "noQuestions": "暂无题目",
-    "notExists": "考试不存在",
-    "prevQuestion": "上一题",
-    "questionProgress": "第 {current} 题 / 共 {total} 题",
-    "single": "单选",
-    "submit": "提交考试"
-  },
-  "eduExamResultPage": {
-    "backList": "返回列表",
-    "backToList": "返回考试列表",
-    "correct": "答对",
-    "correctAnswer": "正确答案：{answer}",
-    "detail": "答题详情",
-    "duration": "用时",
-    "failed": "未通过",
-    "loading": "加载中...",
-    "minutes": "{n} 分钟",
-    "notExists": "结果不存在",
-    "passed": "恭喜通过",
-    "retry": "重新考试",
-    "score": "{n} 分",
-    "submittedAt": "提交时间：{time}",
-    "totalScore": "{score} / {total} 分",
-    "wrong": "答错",
-    "yourAnswer": "你的答案：{answer}"
-  },
-  "eduNotesPage": {
-    "empty": "暂无笔记",
-    "generalNote": "通用笔记",
-    "loading": "加载中...",
-    "searchPlaceholder": "搜索笔记...",
-    "subtitle": "记录与回顾学习心得",
-    "title": "学习笔记",
-    "loginHint": "请先登录后查看我的笔记"
   },
   "eduPoints": {
     "activeChannels": "启用渠道",
@@ -18042,26 +17883,8 @@
     "title": "商业咨询"
   },
   "invitations": {
-    "copied": "已复制",
-    "copy": "复制",
-    "emptyCodes": "暂无邀请码，点击右上角生成",
-    "emptyInvitees": "暂无已邀请用户",
     "expiresAt": "过期时间",
-    "generate": "生成邀请码",
-    "invitees": "已邀请用户",
-    "loading": "加载中...",
-    "myCodes": "我的邀请码",
-    "registeredAt": "注册时间",
-    "reward": "奖励",
-    "rewardValue": "邀请人 +{inviter} / 被邀请人 +{invitee} 积分",
-    "subtitle": "邀请好友，双方均可获得奖励",
-    "title": "邀请有奖",
-    "user": "用户",
-    "status": {
-      "expired": "已过期",
-      "unused": "有效",
-      "used": "已使用"
-    }
+    "rewardValue": "邀请人 +{inviter} / 被邀请人 +{invitee} 积分"
   },
   "kbArticleForm": {
     "articleInfo": "文章信息",
@@ -18330,15 +18153,8 @@
   },
   "learnMapPage": {
     "completed": "已完成",
-    "continueLearning": "继续学习",
-    "defaultDesc": "规划你的学习路径，循序渐进掌握知识点",
     "defaultTitle": "学习地图",
-    "empty": "暂无学习路径",
-    "lessonsProgress": "{completed} / {total} 课时",
-    "loading": "加载中...",
-    "review": "复习",
-    "stageN": "第 {n} 阶段",
-    "totalProgress": "总体进度"
+    "empty": "暂无学习路径"
   },
   "learnPaymentConfirmPage": {
     "actions": {
@@ -19320,33 +19136,6 @@
     "clearAuthHint": "清除当前服务器的授权凭据",
     "clearAuth": "清除授权"
   },
-  "member": {
-    "feedback": {
-      "cancel": "取消",
-      "contactPlaceholder": "便于我们与你联系",
-      "contentPlaceholder": "请详细描述...",
-      "empty": "暂无反馈记录",
-      "fieldContact": "联系方式(选填)",
-      "fieldContent": "内容",
-      "fieldTitle": "标题",
-      "fieldType": "类型",
-      "loading": "加载中...",
-      "replyLabel": "回复:{reply}",
-      "statusClosed": "已关闭",
-      "statusPending": "处理中",
-      "statusResolved": "已回复",
-      "submit": "提交",
-      "subtitle": "提交反馈，帮助我们做得更好",
-      "tabList": "历史记录",
-      "tabNew": "提交反馈",
-      "title": "意见反馈",
-      "titlePlaceholder": "请简短描述问题",
-      "typeBug": "问题反馈",
-      "typeOther": "其他",
-      "typeQuestion": "使用咨询",
-      "typeSuggestion": "功能建议"
-    }
-  },
   "memberAddressFormPage": {
     "cancel": "取消",
     "city": "市",
@@ -19374,21 +19163,7 @@
     "yuan": "元"
   },
   "memberDashboardPage": {
-    "defaultLevel": "普通会员",
-    "description": "一站式管理你的会员权益、订单、积分与优惠",
-    "empty": "暂无订单记录",
-    "expireAt": "会员有效期至:",
-    "loading": "加载中...",
-    "recentOrders": "最近订单",
-    "renew": "立即续费",
-    "stats": {
-      "coupon": "优惠券",
-      "level": "等级",
-      "orders": "订单",
-      "points": "积分"
-    },
-    "title": "会员中心",
-    "viewAll": "查看全部"
+    "defaultLevel": "普通会员"
   },
   "memberExamRecordPage": {
     "detail": {
@@ -19450,45 +19225,8 @@
     "title": "我的考试报名",
     "total": "共 {n} 条"
   },
-  "memberSettingsPage": {
-    "description": "管理你的通知偏好与隐私设置",
-    "loading": "加载中...",
-    "notifTitle": "通知偏好",
-    "privacyTitle": "隐私设置",
-    "saveBtn": "保存设置",
-    "saved": "已保存",
-    "title": "会员设置",
-    "notif": {
-      "newsletter": "订阅电子简报",
-      "orderUpdates": "订单状态更新",
-      "points": "积分变动提醒",
-      "promotions": "促销与优惠活动",
-      "unknown": "未知"
-    },
-    "privacy": {
-      "allowInvites": "允许他人邀请我",
-      "showActivity": "展示最近活动",
-      "showProfile": "公开个人主页",
-      "unknown": "未知"
-    }
-  },
   "memberSubscriptionPage": {
-    "autoRenew": "自动续费",
-    "autoRenewOff": "未开启",
-    "autoRenewOn": "已开启",
-    "cancelSubscription": "取消订阅",
-    "loading": "加载中...",
-    "noSubscription": "你还没有订阅任何会员计划",
-    "renewNow": "立即续费",
-    "subscribeNow": "立即订阅",
-    "subscriptionAmount": "订阅金额",
-    "subtitle": "管理当前订阅，续费或取消",
-    "title": "订阅管理",
-    "status": {
-      "active": "生效中",
-      "cancelled": "已取消",
-      "expired": "已过期"
-    }
+    "cancelSubscription": "取消订阅"
   },
   "members": {
     "allLevels": "全部等级",
@@ -20264,110 +20002,6 @@
     "navTrajectory": "调用轨迹",
     "navApiDocs": "API 文档"
   },
-  "modelsBillingPage": {
-    "consumeTrend": "+{n}% vs 上月",
-    "packages": {
-      "enterprise": {
-        "features": [
-          "200M tokens 额度",
-          "专属模型通道",
-          "无限 API 令牌",
-          "专属客户经理",
-          "调用日志永久",
-          "SLA 99.95%"
-        ]
-      },
-      "pro": {
-        "features": [
-          "15M tokens 额度",
-          "全部模型可用",
-          "20 个 API 令牌",
-          "优先技术支持",
-          "调用日志 90 天"
-        ]
-      },
-      "starter": {
-        "features": ["1M tokens 额度", "基础模型可用", "5 个 API 令牌", "社区支持"]
-      }
-    },
-    "productSchema": {
-      "brand": "智汇 AI",
-      "category": "Software > AI Development Platform > API Credits",
-      "currency": "CNY",
-      "description": "智汇 AI 全栈 AI 操作系统的 API 充值套餐，覆盖个人开发者/小团队/企业级需求，支持按量计费与包月套餐。",
-      "name": "智汇 AI 充值套餐",
-      "offers": {
-        "enterprise": {
-          "description": "200M tokens 额度，专属模型通道，无限 API 令牌，专属客户经理，调用日志永久，SLA 99.95%。",
-          "name": "企业包",
-          "price": "999"
-        },
-        "pro": {
-          "description": "15M tokens 额度，全部模型可用，20 个 API 令牌，优先技术支持，调用日志 90 天。",
-          "name": "专业包",
-          "price": "99"
-        },
-        "starter": {
-          "description": "1M tokens 额度，基础模型可用，5 个 API 令牌，社区支持。",
-          "name": "入门包",
-          "price": "9.9"
-        }
-      }
-    },
-    "rechargeCount": "累计 {n} 次充值"
-  },
-  "modelsGroupsPage": {
-    "description": "按场景/能力分组的模型清单",
-    "group": {
-      "1": {
-        "desc": "通用场景对话模型",
-        "name": "通用对话"
-      },
-      "2": {
-        "desc": "代码补全/重构/审查",
-        "name": "代码生成"
-      },
-      "3": {
-        "desc": "图文理解/生成",
-        "name": "多模态"
-      },
-      "4": {
-        "desc": "数学/逻辑/分析",
-        "name": "推理分析"
-      },
-      "5": {
-        "desc": "长上下文摘要/分析",
-        "name": "长文本"
-      }
-    },
-    "title": "模型分组"
-  },
-  "modelsReferralPage": {
-    "link": {
-      "copy": "复制链接",
-      "reward": "好友注册并消费满 ¥10 后，您将获得 {amount} 奖励",
-      "tip": "分享您的专属邀请链接给好友",
-      "title": "我的邀请链接"
-    },
-    "list": {
-      "joined": "注册时间",
-      "reward": "奖励",
-      "status": "状态",
-      "statusLabels": {
-        "activated": "已激活",
-        "pending": "待激活"
-      },
-      "title": "邀请记录",
-      "user": "用户"
-    },
-    "stats": {
-      "activated": "已激活",
-      "invited": "已邀请",
-      "reward": "累计奖励"
-    },
-    "subtitle": "邀请好友注册，双方均可获得奖励",
-    "title": "邀请奖励"
-  },
   "musicGenerator": {
     "download": "下载",
     "durationLabel": "时长",
@@ -20403,13 +20037,6 @@
     "leaveConfirm": "确定退出此圈子？",
     "subtitle": "管理我的圈子",
     "title": "我的圈子"
-  },
-  "myComments": {
-    "delete": "删除",
-    "deleteConfirm": "确定删除此评论？",
-    "subtitle": "管理我的评论",
-    "targetType": "关联对象",
-    "title": "我的评论"
   },
   "myResources": {
     "deleteConfirm": "确定删除此资源？",
@@ -20491,37 +20118,6 @@
     "generating": "正在生成报告…",
     "startFailed": "启动失败"
   },
-  "costDashboard": {
-    "title": "成本看板",
-    "day": "按日",
-    "hour": "按小时",
-    "subtitle": "全链路成本账本聚合:总成本 / Token(入·出)/ 耗时 / 步数，按工具与模型拆分的条 + 时间走势。",
-    "loading": "加载中…",
-    "loadFailed": "加载成本数据失败",
-    "needLogin": "请先登录后查看成本看板(该功能仅对已登录用户开放)",
-    "empty": "暂无成本记录，跑几次 Agent 后这里会展示聚合与走势",
-    "totalCost": "总成本",
-    "estimatedCount": "估算 {count} 条",
-    "totalToken": "总 Token",
-    "totalDuration": "总耗时",
-    "steps": "步数",
-    "costTokenTrend": "成本 / Token 走势({granularity})",
-    "noSeries": "无时间序列数据",
-    "stepsSuffix": "{count} 步",
-    "byTool": "按工具",
-    "byModel": "按模型",
-    "budgetEvents": "预算事件",
-    "budgetEventsHint": "来自服务进程级环形缓冲(最近 200 条，重启后清空);同支柱同类型事件按用量增幅去重，最新在前",
-    "budgetEventsEmpty": "暂无预算事件 —— 预算水位正常，或服务进程刚重启",
-    "budgetWarning": "预警",
-    "budgetCritical": "严重",
-    "budgetDegrade": "自动降级",
-    "budgetDegradeReset": "降级恢复",
-    "budgetUsagePercent": "全局预算用量 {percent}",
-    "budgetDailyCost": "当日成本 {cost}",
-    "budgetDegradedTo": "已降级至 {model}",
-    "budgetHardStop": "硬停止"
-  },
   "memoryManager": {
     "title": "长期记忆管理",
     "extract": "归纳本会话",
@@ -20590,41 +20186,6 @@
     "click": "点击",
     "extractedTextTitle": "提取文本"
   },
-  "agentStepRecorder": {
-    "title": "Agent Step 录制回放",
-    "subtitle": "输入 run_id,回放一次 Agent 运行的逐步工具调用，含 token/耗时/成本与成败统计。",
-    "runIdPlaceholder": "输入 run_id,例如 0f8a…",
-    "load": "加载",
-    "needLogin": "请先登录后查看运行录制(该功能仅对已登录用户开放)",
-    "loadMsg": "输入 run_id 开始加载录制数据",
-    "stepCount": "步骤数",
-    "totalToken": "总 Token",
-    "totalDuration": "总耗时",
-    "totalCost": "总成本",
-    "stepCountSuffix": "{count} 条步骤",
-    "timeline": "步骤时间线({count})",
-    "noSteps": "该运行暂无录制步骤",
-    "typeTool": "工具调用",
-    "typeMessage": "消息",
-    "typePlan": "计划",
-    "inputSummary": "入参摘要",
-    "resultSummary": "结果摘要",
-    "httpSummary": "HTTP 摘要",
-    "decision": "决策",
-    "inputRaw": "原始入参",
-    "diffEvidence": "改动证据",
-    "diffBefore": "改动前",
-    "diffAfter": "改动后",
-    "testEvidence": "测试结果",
-    "testPassed": "通过 {count}",
-    "testFailed": "失败 {count}",
-    "rollbackEvidence": "可回滚",
-    "prev": "上一页",
-    "pageInfo": "第 {page} / {totalPages} 页 · 共 {total} 步",
-    "next": "下一页",
-    "loading": "加载中…",
-    "loadFailed": "加载运行记录失败"
-  },
   "agentTeams": {
     "title": "智能体团队",
     "refresh": "刷新",
@@ -20654,157 +20215,6 @@
     "topologyTitle": "Swarm 拓扑",
     "activityTitle": "活动流",
     "none": "无"
-  },
-  "workbuddyReset": {
-    "title": "WorkBuddy 程序一键重置",
-    "subtitle": "维护清理 · 登出重置 · 出厂重置（隔离区搬移，可逆）。目标为本机 WorkBuddy 桌面端的本地状态。",
-    "nonDesktop": "此工具仅限智汇AI 桌面端使用（需要本机 IPC 能力）。",
-    "probeTitle": "本地状态侦察",
-    "probeScanning": "正在扫描 ~/.workbuddy（体量较大时需要 1-2 分钟）…",
-    "probeRoot": "目标目录",
-    "probeRefresh": "重新扫描",
-    "probeTotal": "总占用",
-    "probeReclaimable": "可安全回收（不丢任何用户数据）",
-    "wbRunning": "WorkBuddy 运行中",
-    "wbNotRunning": "WorkBuddy 未运行",
-    "tierMaintenance": "可再生缓存",
-    "tierWebviewLogout": "登录态",
-    "tierDeviceIdentity": "设备身份",
-    "tierUserAsset": "用户资产",
-    "tierNever": "不可动",
-    "maintTitle": "① 维护清理",
-    "maintDesc": "只清可再生缓存与日志（logs/traces/tmp/webview 缓存/Crashpad 等）。登录态、记忆、技能、连接器、工作区全部保留。",
-    "maintCta": "开始维护清理",
-    "logoutTitle": "② 登出重置",
-    "logoutDesc": "删除 webview 会话档案，下次启动回到登录页；登录与设备状态全部归零。",
-    "logoutDeviceIdOpt": "连带清除设备身份 device-id（应用下次启动自行重新注册）",
-    "logoutCta": "开始登出重置",
-    "factoryTitle": "③ 出厂重置",
-    "factoryDesc": "把 ~/.workbuddy 全部本地条目搬移到同卷隔离目录（秒级、零丢失、可逆），应用按首次安装重建。",
-    "factoryCta": "开始出厂重置",
-    "factoryConfirm": "⚠️ 此操作会把 WorkBuddy 全部本地状态（含登录、会话、工作区索引）搬入隔离区——搬回即恢复，但应用需全部重新配置。确定继续？",
-    "factoryConfirmYes": "确认出厂重置",
-    "factoryConfirmNo": "取消",
-    "killNote": "执行前会先关闭运行中的 WorkBuddy（含本对话所在的宿主）——执行后本应用的 AI 会话将结束，请先保存对话内容。",
-    "boundaryNote": "边界：本工具只做本地状态清理；服务端设备解绑、账号限制解除请走 WorkBuddy 官方渠道（RepairApp / 客服）。不做任何指纹伪造。",
-    "errPrefix": "操作失败",
-    "resultTitle": "执行结果",
-    "resultOk": "成功",
-    "resultFail": "失败",
-    "restartHint": "如执行了登出/出厂重置：重新打开 WorkBuddy 即按全新状态启动；出厂重置的隔离区路径见 factory_reset 层详情，把条目搬回原目录即完整恢复。",
-    "quarantineTitle": "隔离区管理",
-    "quarantineDesc": "登出/出厂重置搬移的数据都在这里，可一键原样恢复；确认不要后可删除释放空间。",
-    "quarantineRefresh": "刷新",
-    "quarantineEmpty": "暂无隔离区",
-    "qEntriesLabel": "条目",
-    "qRestore": "一键恢复",
-    "qDelete": "删除",
-    "qDeleteConfirm": "删除后数据不可找回，确认？",
-    "qRestored": "已恢复，探针与隔离区列表已刷新。",
-    "qDeleted": "隔离区已删除。",
-    "historyTitle": "操作历史",
-    "historyEmpty": "暂无操作记录",
-    "progressLabel": "执行进度",
-    "planPreview": "预览计划",
-    "planTitle": "计划预览(执行时逐条回传进度)",
-    "planActDeleteDir": "整目录删除",
-    "planActDeleteFile": "删除文件",
-    "planActQuarantine": "搬入隔离区",
-    "planTruncated": "仅显示体量最大的前 8 项，其余见执行层详情。",
-    "planEmpty": "无待执行条目(本就不存在或已清空)。",
-    "entriesShowAll": "显示全部条目",
-    "entriesShowLess": "收起"
-  },
-  "qoderReset": {
-    "title": "Qoder 程序一键重置",
-    "subtitle": "维护清理 · 登出重置 · 出厂重置（隔离区搬移，可逆）。目标为本机 Qoder 桌面端的本地状态。",
-    "nonDesktop": "此工具仅限智汇AI 桌面端使用（需要本机 IPC 能力）。",
-    "probeTitle": "本地状态侦察",
-    "probeScanning": "正在扫描 ~/.workbuddy（体量较大时需要 1-2 分钟）…",
-    "probeRoot": "目标目录",
-    "probeRefresh": "重新扫描",
-    "probeTotal": "总占用",
-    "probeReclaimable": "可安全回收（不丢任何用户数据）",
-    "wbRunning": "Qoder 运行中",
-    "wbNotRunning": "Qoder 未运行",
-    "tierMaintenance": "可再生缓存",
-    "tierWebviewLogout": "登录态",
-    "tierDeviceIdentity": "设备身份",
-    "tierUserAsset": "用户资产",
-    "tierNever": "不可动",
-    "maintTitle": "① 维护清理",
-    "maintDesc": "只清可再生缓存与日志（logs/traces/tmp/webview 缓存/Crashpad 等）。登录态、记忆、技能、连接器、工作区全部保留。",
-    "maintCta": "开始维护清理",
-    "logoutTitle": "② 登出重置",
-    "logoutDesc": "删除 webview 会话档案，下次启动回到登录页；登录与设备状态全部归零。",
-    "logoutDeviceIdOpt": "连带清除设备身份 installation_id/umid-cache.json（应用下次启动自行重新注册）",
-    "logoutCta": "开始登出重置",
-    "factoryTitle": "③ 出厂重置",
-    "factoryDesc": "把 ~/.workbuddy 全部本地条目搬移到同卷隔离目录（秒级、零丢失、可逆），应用按首次安装重建。",
-    "factoryCta": "开始出厂重置",
-    "factoryConfirm": "⚠️ 此操作会把 Qoder 全部本地状态（含登录、会话、工作区索引）搬入隔离区——搬回即恢复，但应用需全部重新配置。确定继续？",
-    "factoryConfirmYes": "确认出厂重置",
-    "factoryConfirmNo": "取消",
-    "killNote": "执行前会先关闭运行中的 Qoder（含本对话所在的宿主）——执行后本应用的 AI 会话将结束，请先保存对话内容。",
-    "boundaryNote": "边界：本工具只做本地状态清理；服务端设备解绑、账号限制解除请走 Qoder 官方渠道（RepairApp / 客服）。不做任何指纹伪造。",
-    "errPrefix": "操作失败",
-    "resultTitle": "执行结果",
-    "resultOk": "成功",
-    "resultFail": "失败",
-    "restartHint": "如执行了登出/出厂重置：重新打开 Qoder 即按全新状态启动；出厂重置的隔离区路径见 factory_reset 层详情，把条目搬回原目录即完整恢复。",
-    "quarantineTitle": "隔离区管理",
-    "quarantineDesc": "登出/出厂重置搬移的数据都在这里，可一键原样恢复；确认不要后可删除释放空间。",
-    "quarantineRefresh": "刷新",
-    "quarantineEmpty": "暂无隔离区",
-    "qEntriesLabel": "条目",
-    "qRestore": "一键恢复",
-    "qDelete": "删除",
-    "qDeleteConfirm": "删除后数据不可找回，确认？",
-    "qRestored": "已恢复，探针与隔离区列表已刷新。",
-    "qDeleted": "隔离区已删除。",
-    "historyTitle": "操作历史",
-    "historyEmpty": "暂无操作记录",
-    "progressLabel": "执行进度",
-    "planPreview": "预览计划",
-    "planTitle": "计划预览(执行时逐条回传进度)",
-    "planActDeleteDir": "整目录删除",
-    "planActDeleteFile": "删除文件",
-    "planActQuarantine": "搬入隔离区",
-    "planTruncated": "仅显示体量最大的前 8 项，其余见执行层详情。",
-    "planEmpty": "无待执行条目(本就不存在或已清空)。",
-    "entriesShowAll": "显示全部条目",
-    "entriesShowLess": "收起",
-    "wizardTitle": "Qoder 登录被风控？一键解决",
-    "wizardIntro": "自动完成 14 层设备身份彻底重置（含硬件指纹 MAC 改写，旧值全程自动备份，期间网络会闪断几秒），然后一步步引导你更换网络出口。全程无需任何专业知识。⚠️ 重置完成后 24 小时内【切勿】登录 Qoder——每次尝试登录都会让风控重新计时，等于白重置；明天此时再正常登录。",
-    "wizardCriticalFailNote": "⚠️ 有必选层未能完成（见上方明细）。效果可能不完整，请重试，或以管理员身份运行本程序后再试。",
-    "wizardSkipIp": "无法更换网络？直接完成（进入 24 小时冷却，明天再登录）",
-    "wizardIpFailMany": "⚠️ 多次检测出口 IP 未变化或获取失败。若确实无法换网络，可点上方「直接完成」跳过验证。",
-    "wizardResidualReclean": "退出 Qoder 后，强制重跑一键重置（会先结束 Qoder 进程，再清残留）",
-    "wizardStart": "一键彻底重置（约 1 分钟）",
-    "wizardResetDone": "✅ 重置完成：{ok}/{total} 层成功",
-    "wizardIpBefore": "重置前出口 IP：{ip}（{location}）",
-    "wizardGuide": "请任选其一更换网络：① 拔掉光猫电源，等 1 分钟再插上；② 手机开热点，电脑连热点。换好后点下方按钮验证。",
-    "wizardVerify": "我换好了网络，检测新 IP",
-    "wizardIpUnchanged": "❌ 出口 IP 没变——光猫可能还没重拨成功，等 30 秒再拔一次电源（至少断电 1 分钟）。",
-    "wizardIpChanged": "✅ 新出口 IP：{ip}——旧 IP 已彻底脱开！",
-    "wizardCooldown": "第 3 步（自动完成）：设备+网络双重翻新已就位。⚠️ 24 小时内不要登录 Qoder——每次尝试登录都会让风控重新计时！明天此时直接正常登录即可。",
-    "wizardOptionalNote": "个别显示未完成的是可选层（如浏览器开着导致 Cookie 清理跳过），不影响主体效果。",
-    "wizardNoLoc": "（本次未获取到 IP 归属地，不影响换网络验证）",
-    "wizardIpFetchFail": "⚠️ 出口 IP 获取失败（网络波动），可稍后点下方按钮重试获取。",
-    "wizardRefetch": "已补记基准出口 IP：{ip}（重置本身不影响网络，此 IP 即重置前出口）",
-    "wizardRefetchHint": "基准 IP 尚未获取：点下方按钮先补记当前出口 IP 作为基准，再去换网络。",
-    "wizardIpBeforeNoLoc": "重置前出口 IP：{ip}",
-    "wizardCooldownActive": "⏳ 距上次一键重置不足 24 小时——冷却期还剩约 {hours} 小时，期间请勿登录 Qoder。",
-    "wizardRestart": "重新开始向导",
-    "wizardAuditTitle": "🔍 重置彻底性验证（残留指纹审计）",
-    "wizardAuditClean": "✅ 未发现旧身份残留：当前 Qoder 现场已不含重置前的设备/身份值。",
-    "wizardAuditResidual": "⚠️ 仍有 {n} 处旧身份残留：下列文件里还能读到重置前的身份值，请完全退出 Qoder 后重跑一键重置。",
-    "wizardAuditRerun": "重新检测残留",
-    "wizardAuditScanning": "正在扫描 Qoder 现场残留…",
-    "wizardAuditFail": "⚠️ 残留检测失败（不影响重置本身），可稍后点「重新检测残留」重试。",
-    "wizardSubtitle": "三步完成设备身份重置：一键重置 → 换网验证 → 24 小时冷却。",
-    "wizardAuditEntries": "查看全部扫描明细",
-    "wizardAuditScope": "扫描范围：{cn} 与 {roaming}，共 {files} 个文件。"
   },
   "checkin": {
     "title": "签到助手",
@@ -21923,32 +21333,10 @@
     "duration": "耗时",
     "eta": "预计剩余",
     "files": "文件",
-    "quickActions": {
-      "browseModels": "浏览模型",
-      "createKey": "创建密钥",
-      "recharge": "充值",
-      "title": "快捷操作",
-      "viewUsage": "查看用量"
-    },
     "rate": "速率",
-    "recentCalls": {
-      "cost": "费用",
-      "model": "模型",
-      "status": "状态",
-      "time": "时间",
-      "title": "最近调用",
-      "tokens": "令牌数"
-    },
     "running": "运行中",
-    "stats": {
-      "activeModels": "活跃模型",
-      "balance": "余额",
-      "todayCalls": "今日调用",
-      "todayCost": "今日消费"
-    },
     "steps": "步骤",
     "subagents": "子代理",
-    "subtitle": "实时工作状态与关键指标",
     "terminals": "终端",
     "title": "概览",
     "token": "令牌",
@@ -23087,19 +22475,7 @@
     "updateBtn": "更新"
   },
   "rankingPage": {
-    "col": {
-      "rank": "排名",
-      "score": "积分",
-      "user": "用户"
-    },
     "empty": "暂无排行数据",
-    "loading": "加载中...",
-    "range": {
-      "month": "本月",
-      "total": "总计",
-      "unknown": "未知",
-      "week": "本周"
-    },
     "subtitle": "查看用户积分与活跃度排名",
     "title": "综合排行榜"
   },
@@ -23346,22 +22722,6 @@
     "empty": "暂无搜索历史",
     "resultCount": "共 {count} 条",
     "delete": "删除"
-  },
-  "securityAuditPage": {
-    "colDesc": "描述",
-    "colIp": "IP",
-    "colTime": "时间",
-    "colType": "类型",
-    "empty": "暂无安全事件",
-    "loading": "加载中...",
-    "subtitle": "查看账户安全相关事件（已脱敏）",
-    "title": "安全审计",
-    "type": {
-      "login": "登录记录",
-      "other": "其他",
-      "permission": "权限变更",
-      "sensitive": "敏感操作"
-    }
   },
   "selfMedia": {
     "automation": "自动化",
@@ -24354,27 +23714,20 @@
     "newUsers": "新增用户"
   },
   "stats": {
-    "activated": "已激活",
     "avg": "平均",
     "avgProgress": "平均进度",
     "completed": "已完成",
-    "completedCourses": "已完成课程",
     "critical": "严重",
     "empty": "暂无数据",
     "enrolled": "已注册",
     "expired": "已过期",
     "healthy": "健康",
-    "invited": "邀请数",
     "latest": "最新",
     "models": "模型",
-    "passedExams": "通过考试",
     "platforms": "平台",
-    "reward": "奖励",
     "seats": "席位",
     "successRate": "成功率",
     "total": "总计",
-    "totalCerts": "证书总数",
-    "totalCourses": "课程总数",
     "totalFailed": "总失败",
     "totalSize": "总大小",
     "totalStudy": "总学习时长",
@@ -24578,38 +23931,6 @@
   "tagsview": {
     "browser": "浏览器",
     "empty": "暂无打开的页面"
-  },
-  "taskReceiver": {
-    "callbackFailed": "回传失败: {error}",
-    "deviceIdCopied": "设备 ID 已复制:{id}",
-    "deviceIdShow": "设备 ID:{id}",
-    "deviceLabel": "设备",
-    "emptyWaiting": "等待移动端下发任务",
-    "errorPrefix": "异常",
-    "execute": "执行",
-    "executed": "任务 {id} 执行完成，结果已回传",
-    "loading": "加载中…",
-    "source": "来源",
-    "target": "下发至",
-    "title": "任务接收",
-    "wsConnected": "WS 已连接",
-    "wsDisconnected": "WS 断开",
-    "status": {
-      "cancelled": "已取消",
-      "completed": "已完成",
-      "failed": "失败",
-      "pending": "待执行",
-      "running": "执行中"
-    },
-    "approval": {
-      "approved": "已批准",
-      "denied": "已拒绝",
-      "hint": "请处理以下待审批任务",
-      "origin": "来源",
-      "target": "目标",
-      "approve": "批准",
-      "deny": "拒绝"
-    }
   },
   "tasksLog": {
     "confirmClean": "确定清理全部任务日志？",
@@ -25689,8 +25010,6 @@
         "userIdRequired": "请输入用户ID"
       }
     },
-    "next": "下一页",
-    "prev": "上一页",
     "reset": "重置",
     "review": {
       "approve": "通过",
@@ -25705,8 +25024,7 @@
     "subtitle": "管理用户提现申请与资金流转",
     "tabDetail": "提现明细",
     "tabFlow": "资金流水",
-    "title": "提现管理",
-    "total": "共 {total} 条 第 {page}/{totalPages} 页"
+    "title": "提现管理"
   },
   "workflows": {
     "backToList": "返回工作流列表",
@@ -26187,10 +25505,6 @@
     "sectionRightsBody": "您有权在遵守法律法规和本协议的前提下使用平台功能，并依法享有数据访问、账号注销等权利。",
     "sectionObligations": "用户义务",
     "sectionObligationsBody": "您应保证所提交信息真实有效，不得利用平台从事违法违规活动，也不得侵犯他人合法权益。"
-  },
-  "aiAssistantChat": {
-    "placeholder": "输入问题，开始对话…",
-    "streaming": "正在生成…"
   },
   "aiMultimodal": {
     "title": "多模态创作",
@@ -27258,7 +26572,6 @@
   "modelPlaza": {
     "title": "模型市场",
     "compareBtn": "对比",
-    "selectProviderLabel": "选择服务商",
     "providerTotal": "共 {count} 个模型",
     "loadFailed": "加载失败",
     "emptyType": "该类型暂无模型",
@@ -27352,20 +26665,6 @@
   },
   "vipBenefit": {
     "title": "VIP 权益"
-  },
-  "vipTrader": {
-    "title": "VIP 操盘手",
-    "subtitle": "进阶交易工具",
-    "badge": "VIP 专属",
-    "heroDesc": "¥{price} · 赠送 {points} 点算力",
-    "entryTeam": "团队",
-    "entryStats": "数据",
-    "entryWithdraw": "提现",
-    "benefits": "会员权益",
-    "benefitCount": "共 {count} 项",
-    "lifetime": "永久有效",
-    "opened": "已开通",
-    "openNow": "立即开通"
   },
   "withdraw": {
     "title": "提现",
@@ -27599,7 +26898,6 @@
   },
   "coupon": {
     "title": "优惠券",
-    "subtitle": "我的优惠券",
     "retry": "重试",
     "empty": "暂无优惠券",
     "minSpend": "满 {amount} 可用",
@@ -28063,10 +27361,6 @@
   },
   "google": {
     "callback": "Google 登录回调"
-  },
-  "h5": {
-    "title": "H5 页面",
-    "share": "分享页面"
   },
   "legal": {
     "title": "法律信息",
@@ -28638,91 +27932,6 @@
     "p95": "P95 延迟",
     "models": "模型数",
     "lastChecked": "最近检查"
-  },
-  "patrol": {
-    "delete": "删除",
-    "title": "主动巡逻",
-    "subtitle": "定时巡检 CI/依赖/日志/死链，发现问题主动发起对话",
-    "create": "新建巡检",
-    "refresh": "刷新",
-    "loading": "加载中…",
-    "empty": "暂无巡检任务，点击“新建巡检”创建",
-    "statusActive": "启用中",
-    "statusPaused": "已暂停",
-    "typeCi": "CI 巡检",
-    "typeDependency": "依赖巡检",
-    "typeLog": "日志巡检",
-    "typeDeadlink": "死链巡检",
-    "typeCustom": "自定义巡检",
-    "typeWorkspace": "工作区健康",
-    "nextRunAt": "下次巡检",
-    "resultOk": "正常",
-    "resultIssue": "发现问题",
-    "resultError": "执行失败",
-    "action": {
-      "runNow": "立即巡检",
-      "pause": "暂停",
-      "resume": "恢复",
-      "edit": "编辑",
-      "delete": "删除",
-      "history": "历史",
-      "openConversation": "打开会话"
-    },
-    "deleteConfirm": {
-      "title": "删除巡检任务",
-      "content": "确定删除“{name}”吗？巡检历史将一并删除，此操作不可恢复。"
-    },
-    "weekdayMo": "周一",
-    "weekdayTu": "周二",
-    "weekdayWe": "周三",
-    "weekdayTh": "周四",
-    "weekdayFr": "周五",
-    "weekdaySa": "周六",
-    "weekdaySu": "周日",
-    "form": {
-      "createTitle": "新建巡检任务",
-      "editTitle": "编辑巡检任务",
-      "desc": "设置巡检类型、目标与巡检计划",
-      "name": "名称",
-      "namePlaceholder": "例如：每日 CI 巡检",
-      "patrolType": "巡检类型",
-      "target": "巡检目标",
-      "targetPlaceholder": "例如：仓库地址 / URL / 日志范围",
-      "prompt": "附加巡检指令",
-      "promptPlaceholder": "需要重点检查的内容（可选）…",
-      "frequency": "频率",
-      "freqHourly": "每小时",
-      "freqDaily": "每天",
-      "freqWeekly": "每周",
-      "time": "执行时刻",
-      "weekdays": "周几",
-      "errName": "请输入名称",
-      "errDays": "请至少选择一个周几"
-    },
-    "runs": {
-      "title": "巡检历史",
-      "empty": "暂无巡检记录",
-      "loading": "加载中…"
-    },
-    "toast": {
-      "created": "创建成功",
-      "updated": "已保存",
-      "saveFailed": "保存失败",
-      "loadFailed": "加载失败",
-      "runDone": "巡检完成",
-      "runIssueFound": "发现问题，已注入告警会话",
-      "runFailed": "巡检失败",
-      "paused": "已暂停",
-      "resumed": "已恢复",
-      "updateFailed": "更新失败",
-      "deleted": "已删除",
-      "deleteFailed": "删除失败"
-    },
-    "cancel": "取消",
-    "save": "保存",
-    "updated": "已更新",
-    "created": "已创建",
-    "saveFailed": "保存失败"
   },
   "atomicRollback": {
     "workspacePath": "工作区路径",
@@ -31646,24 +30855,6 @@
     "accepting": "接受中",
     "acceptRule": "接受规则"
   },
-  "useCase": {
-    "customerSupport": {
-      "title": "客户支持",
-      "subtitle": "用 AI 快速答复客户问题，缩短响应时间"
-    },
-    "knowledgeBase": {
-      "title": "知识库",
-      "subtitle": "把散落的文档变成可检索、可引用的答案"
-    },
-    "codeAssistant": {
-      "title": "代码助手",
-      "subtitle": "读懂代码库，帮团队更快定位与修改"
-    },
-    "contentGeneration": {
-      "title": "内容生成",
-      "subtitle": "从提纲到成稿，批量产出结构化内容"
-    }
-  },
   "accounts": {
     "add": "添加账号",
     "batchImport": "批量导入",
@@ -32799,21 +31990,6 @@
     "recentOrders": "最近订单",
     "viewAll": "查看全部",
     "noOrders": "暂无订单"
-  },
-  "eduDashboard": {
-    "studyHours": "学习时长",
-    "totalCourses": "课程总数",
-    "completedCourses": "已完成课程",
-    "inProgressCourses": "进行中",
-    "avgProgress": "平均进度",
-    "totalExams": "考试总数",
-    "passedExams": "已通过考试",
-    "totalCerts": "证书数",
-    "title": "学习面板",
-    "recentCourses": "最近学习",
-    "viewAll": "查看全部",
-    "noCourses": "还没有学习记录",
-    "progress": "进度"
   },
   "wrongQuestions": {
     "loadMore": "加载更多",
