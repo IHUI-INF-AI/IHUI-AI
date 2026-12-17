@@ -22,7 +22,7 @@ const ANCHOR_ORDER: Array<BoundarySummaryRow['key']> = ['head', 'anchor', 'tail'
  *  - 有 boundary ⇒ 一行入口「查看压缩前关键片段」；
  *  - 无 boundary（旧帧/未压缩）⇒ 整段不渲染，既有文案原样不变。
  */
-export function CompactionBoundaryReview({ conversationId }: { conversationId: string | null }) {
+function CompactionBoundaryReviewImpl({ conversationId }: { conversationId: string | null }) {
   const { boundary } = useLatestCompactionBoundary(conversationId)
   const [open, setOpen] = React.useState(false)
 
@@ -97,4 +97,7 @@ export function CompactionBoundaryReview({ conversationId }: { conversationId: s
     </div>
   )
 }
+
+export const CompactionBoundaryReview = React.memo(CompactionBoundaryReviewImpl)
+CompactionBoundaryReview.displayName = 'CompactionBoundaryReview'
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

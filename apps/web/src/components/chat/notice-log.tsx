@@ -24,7 +24,7 @@
  *
  * 边界:记录不进后端上下文/历史(独立 store,不混入 `messages`),只是客户端可视 trace。
  */
-import type { ComponentType, ReactElement } from 'react'
+import { memo, type ComponentType, type ReactElement } from 'react'
 import { Info } from 'lucide-react'
 import type { ChatNotice, NoticeKind } from '@ihui/shared/chat/notice-log'
 import { groupNoticesForDisplay } from '@ihui/shared/chat/notice-log'
@@ -52,7 +52,7 @@ function fmtTime(ts: number): string {
 }
 
 /** 渲染一簇提示(挂在某条消息之后;空簇返回 null,不占位) */
-export function ChatNoticeEntries({
+function ChatNoticeEntriesImpl({
   notices,
 }: {
   notices: readonly ChatNotice[]
@@ -85,6 +85,9 @@ export function ChatNoticeEntries({
     </div>
   )
 }
+
+export const ChatNoticeEntries = memo(ChatNoticeEntriesImpl)
+ChatNoticeEntries.displayName = 'ChatNoticeEntries'
 
 export default ChatNoticeEntries
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
