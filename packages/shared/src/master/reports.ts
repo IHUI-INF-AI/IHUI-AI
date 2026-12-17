@@ -344,16 +344,22 @@ function isPendingReport(
   return !item.ok && !resolvedSourceIds.has(item.id)
 }
 
-/** 关键词是否命中某条值班汇报：标题、摘要、正文、类型名称任一处包含即可。 */
+/** 把搜索框里的关键词按空白拆成多个词：每个词都要命中（AND），顺序不限。 */
+function reportQueryTokens(query: string | null | undefined): string[] {
+  return (query ?? '').trim().toLowerCase().split(/\s+/).filter(Boolean)
+}
+
+/** 关键词是否命中某条值班汇报：标题、摘要、正文、类型名称任一处包含全部关键词即可。 */
 export function reportMatchesQuery(
   item: MasterReportItem,
   query: string | null | undefined,
 ): boolean {
-  const needle = (query ?? '').trim().toLowerCase()
-  if (!needle) return true
-  return [item.title, item.summary, item.detail, reportKindLabel(item.kind)].some((text) =>
-    (text ?? '').toLowerCase().includes(needle),
+  const tokens = reportQueryTokens(query)
+  if (tokens.length === 0) return true
+  const haystack = [item.title, item.summary, item.detail, reportKindLabel(item.kind)].map((text) =>
+    (text ?? '').toLowerCase(),
   )
+  return tokens.every((token) => haystack.some((text) => text.includes(token)))
 }
 
 /** 给关键词高亮用的文本片段：match 为真的一段需要在两端画成醒目的强调色。 */
@@ -362,27 +368,36 @@ export interface ReportHighlightSegment {
   match: boolean
 }
 
-/** 按关键词把一段文本切成普通片段与命中片段，不改变原文内容，供两种端渲染高亮。 */
+/** 按关键词把一段文本切成普通片段与命中片段，不改变原文内容，供两端渲染高亮。 */
 export function reportHighlightSegments(
   text: string | null | undefined,
   query: string | null | undefined,
 ): ReportHighlightSegment[] {
   const source = text ?? ''
-  const needle = (query ?? '').trim().toLowerCase()
+  const tokens = reportQueryTokens(query)
   if (!source) return []
-  if (!needle) return [{ text: source, match: false }]
+  if (tokens.length === 0) return [{ text: source, match: false }]
   const lower = source.toLowerCase()
   const segments: ReportHighlightSegment[] = []
   let cursor = 0
   while (cursor < source.length) {
-    const hit = lower.indexOf(needle, cursor)
+    let hit = -1
+    let hitLength = 0
+    for (const token of tokens) {
+      const position = lower.indexOf(token, cursor)
+      if (position < 0) continue
+      if (position < hit || hit < 0 || (position === hit && token.length > hitLength)) {
+        hit = position
+        hitLength = token.length
+      }
+    }
     if (hit < 0) {
       segments.push({ text: source.slice(cursor), match: false })
       break
     }
     if (hit > cursor) segments.push({ text: source.slice(cursor, hit), match: false })
-    segments.push({ text: source.slice(hit, hit + needle.length), match: true })
-    cursor = hit + needle.length
+    segments.push({ text: source.slice(hit, hit + hitLength), match: true })
+    cursor = hit + hitLength
   }
   return segments
 }

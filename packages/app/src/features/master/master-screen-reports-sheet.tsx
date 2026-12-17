@@ -462,7 +462,7 @@ export function MasterReportsSheet({
               <SearchInput
                 value={search}
                 onChangeText={setSearch}
-                placeholder="搜索标题、摘要或正文"
+                placeholder="搜索汇报，多个关键词用空格分隔"
                 accessibilityLabel="搜索值班汇报"
                 voiceEnabled={false}
                 colorScheme={colorScheme}

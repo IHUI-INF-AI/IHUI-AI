@@ -700,7 +700,7 @@ export function MasterReportInbox({
                 <Input
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
-                  placeholder="搜索标题、摘要或正文"
+                  placeholder="搜索汇报，多个关键词用空格分隔"
                   aria-label="搜索值班汇报"
                   className="h-7 flex-1 text-size-caption"
                 />

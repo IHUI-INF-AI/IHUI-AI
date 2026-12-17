@@ -486,6 +486,11 @@ describe('report labels', () => {
     expect(reportMatchesQuery(rows[2], '总管跟进')).toBe(true)
     expect(reportMatchesQuery(rows[1], '接口')).toBe(false)
     expect(reportMatchesQuery(rows[1], '')).toBe(true)
+    expect(reportMatchesQuery(rows[0], '官网 500')).toBe(true)
+    expect(reportMatchesQuery(rows[0], '接口 上游')).toBe(true)
+    expect(reportMatchesQuery(rows[0], '接口 早报')).toBe(false)
+    expect(reportMatchesQuery(rows[0], '  官网   上游  ')).toBe(true)
+    expect(filterReportItems(rows, 'all', '接口 500').map((row) => row.id)).toEqual(['a'])
     expect(filterReportItems(rows, 'all', '接口').map((row) => row.id)).toEqual(['a', 'c'])
     expect(filterReportItems(rows, 'pending', '接口').map((row) => row.id)).toEqual(['a', 'c'])
     expect(reportFilterCounts(rows, '接口')).toEqual({
@@ -512,6 +517,13 @@ describe('report labels', () => {
       { text: '每日早报', match: false },
     ])
     expect(reportHighlightSegments('', '接口')).toEqual([])
+    expect(reportHighlightSegments('接口返回 500，已重试接口', '接口 500')).toEqual([
+      { text: '接口', match: true },
+      { text: '返回 ', match: false },
+      { text: '500', match: true },
+      { text: '，已重试', match: false },
+      { text: '接口', match: true },
+    ])
   })
 
   it('生成可复制的今日值班简报，包含今日汇总、待处理、执行额度与各班组最新动态', () => {

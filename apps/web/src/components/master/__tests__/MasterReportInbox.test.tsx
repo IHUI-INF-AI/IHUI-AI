@@ -993,6 +993,11 @@ describe('MasterReportInbox 值班汇报收件箱', () => {
     expect(screen.getByRole('button', { name: /^待处理\s*1$/ })).toBeTruthy()
     expect(screen.getAllByText('接口', { selector: 'mark' }).length).toBeGreaterThan(0)
 
+    fireEvent.change(searchInput, { target: { value: '官网 500' } })
+    expect(screen.getAllByText('官网', { selector: 'mark' }).length).toBeGreaterThan(0)
+    expect(screen.queryByText('每日早报')).toBeNull()
+    expect(screen.getByRole('button', { name: /^全部\s*1$/ })).toBeTruthy()
+
     fireEvent.click(screen.getByRole('button', { name: '清空' }))
     expect(screen.getByText('每日早报')).toBeTruthy()
     expect(screen.queryByRole('button', { name: '清空' })).toBeNull()
