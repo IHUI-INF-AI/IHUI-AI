@@ -6,7 +6,7 @@
  *
  * 屏体在 `@ihui/rn-app`：现成班组补岗 + 一句话自动拆岗位，判据与建岗请求体都走 `@ihui/shared/master`。
  * 宿主只接三件事：在编花名册取数、POST 建岗（`/api/agent-registry/definitions`）、
- * 按目标拆岗位（`/api/subagents/auto-plan` purpose=team）。
+ * 按目标拆岗位（`/api/subagents/auto-plan` purpose=team）、一键 7×24 常驻开工（`/api/master/schedule`）。
  */
 import { useCallback } from 'react'
 import { useNavigation, useFocusEffect } from '@react-navigation/native'
@@ -15,8 +15,8 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import {
   TEAM_MAX_AGENTS,
+  type AlwaysOnSchedulePayload,
   type RoleDefinitionBody,
-  type RoutineSchedulePayload,
 } from '@ihui/shared/master'
 import {
   MasterExpandScreen as SharedMasterExpandScreen,
@@ -72,7 +72,7 @@ export function MasterExpandScreen() {
     return res.data?.agents
   }, [])
 
-  const onScheduleRoutine = useCallback(async (payload: RoutineSchedulePayload) => {
+  const onStartAlwaysOn = useCallback(async (payload: AlwaysOnSchedulePayload) => {
     try {
       const res = await fetchApi<{ taskId?: string }>('/api/master/schedule', {
         method: 'POST',
@@ -83,7 +83,7 @@ export function MasterExpandScreen() {
     } catch (err) {
       return {
         ok: false,
-        error: err instanceof Error && err.message ? err.message : '排班没建成',
+        error: err instanceof Error && err.message ? err.message : '常驻运转没开启成功',
       }
     }
   }, [])
@@ -97,7 +97,7 @@ export function MasterExpandScreen() {
       onBack={() => navigation.goBack()}
       onHireRole={onHireRole}
       onProposeTeam={onProposeTeam}
-      onScheduleRoutine={onScheduleRoutine}
+      onStartAlwaysOn={onStartAlwaysOn}
       onAskMaster={(text) =>
         navigation.navigate('Master', { prefill: text, prefillToken: Date.now() })
       }

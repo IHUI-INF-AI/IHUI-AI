@@ -8,6 +8,9 @@
  * 字段逐字对齐 `/api/master/schedule` 的返回，触发规则翻人话、排序、表单回填与
  * 提交载荷都在这里算完 —— 屏与宿主都不再写第二套判据。
  */
+// 7×24 常驻节奏（后端 everyMinutes 最小值）：与 Web / shared 同一份常驻口径，2026-12-17 立。
+import { ALWAYS_ON_INTERVAL_MINUTES } from '@ihui/shared/master'
+
 export type MasterScheduleKind = 'remind' | 'dispatch'
 
 export interface MasterScheduleItem {
@@ -37,9 +40,11 @@ export interface MasterSchedulePayload {
   at?: string
   dispatchTo?: string
   task?: string
+  /** 7×24 常驻开工：建完立刻跑第一轮（仅新建时带）。 */
+  startNow?: boolean
 }
 
-export type MasterScheduleTriggerKind = 'daily' | 'interval' | 'once'
+export type MasterScheduleTriggerKind = 'always' | 'daily' | 'interval' | 'once'
 
 export interface MasterScheduleDraft {
   text: string
@@ -63,7 +68,9 @@ function pad2(value: number): string {
 }
 
 /** 把调度器的 trigger 翻成人话；认不出的原始形态不硬编。 */
-export function scheduleTriggerText(item: Pick<MasterScheduleItem, 'triggerType' | 'triggerConfig'>): string {
+export function scheduleTriggerText(
+  item: Pick<MasterScheduleItem, 'triggerType' | 'triggerConfig'>,
+): string {
   const config = item.triggerConfig ?? {}
   if (item.triggerType === 'cron') {
     const hour = String(config.hour ?? '*')
@@ -71,13 +78,19 @@ export function scheduleTriggerText(item: Pick<MasterScheduleItem, 'triggerType'
     const dayOfWeek = config.day_of_week
     if (dayOfWeek !== undefined && dayOfWeek !== '*') {
       const index = Number(dayOfWeek)
-      const day = Number.isInteger(index) && index >= 0 && index <= 6 ? `周${WEEKDAY[index]}` : `周${dayOfWeek}`
+      const day =
+        Number.isInteger(index) && index >= 0 && index <= 6
+          ? `周${WEEKDAY[index]}`
+          : `周${dayOfWeek}`
       return `${day} ${hour}:${minute}`
     }
     return `每天 ${hour}:${minute}`
   }
   if (item.triggerType === 'interval') {
     const minutes = Number(config.minutes ?? 0)
+    if (minutes === ALWAYS_ON_INTERVAL_MINUTES) {
+      return `7×24 常驻（约每 ${ALWAYS_ON_INTERVAL_MINUTES} 分钟一轮）`
+    }
     if (minutes >= 60 && minutes % 60 === 0) return `每 ${minutes / 60} 小时`
     return minutes > 0 ? `每 ${minutes} 分钟` : '固定间隔'
   }
@@ -185,8 +198,14 @@ export function scheduleDraftOf(item: MasterScheduleItem): MasterScheduleDraft {
   let minutes = '60'
   let at = ''
   if (triggerType === 'interval') {
-    kind = 'interval'
-    minutes = firstOf('minutes', 'everyMinutes', 'interval', 'seconds') || '60'
+    const currentMinutes = Number(firstOf('minutes', 'everyMinutes', 'interval', 'seconds') || 60)
+    if (currentMinutes === ALWAYS_ON_INTERVAL_MINUTES) {
+      kind = 'always'
+      minutes = String(ALWAYS_ON_INTERVAL_MINUTES)
+    } else {
+      kind = 'interval'
+      minutes = String(currentMinutes)
+    }
   } else if (triggerType === 'date') {
     kind = 'once'
     const iso = firstOf('at', 'runAt', 'run_at', 'when', 'iso', 'scheduledAt', 'run_date')
@@ -211,12 +230,19 @@ export function scheduleDraftOf(item: MasterScheduleItem): MasterScheduleDraft {
 }
 
 export function emptyScheduleDraft(): MasterScheduleDraft {
-  return { text: '', kind: 'daily', dailyAt: '09:00', minutes: '60', at: '', agent: '', isWorkflow: false }
+  return {
+    text: '',
+    kind: 'daily',
+    dailyAt: '09:00',
+    minutes: '60',
+    at: '',
+    agent: '',
+    isWorkflow: false,
+  }
 }
 
 export type SchedulePayloadResult =
-  | { ok: true; payload: MasterSchedulePayload }
-  | { ok: false; error: string }
+  { ok: true; payload: MasterSchedulePayload } | { ok: false; error: string }
 
 /** 表单 → 提交载荷。只做「必填项没填就别发请求」，语义校验仍归后端工具层。 */
 export function buildSchedulePayload(
@@ -229,7 +255,13 @@ export function buildSchedulePayload(
   const payload: MasterSchedulePayload = {}
   if (text) payload.text = text
 
-  if (draft.kind === 'daily') {
+  if (draft.kind === 'always') {
+    if (!draft.isWorkflow && !draft.agent.trim()) {
+      return { ok: false, error: '7×24 常驻要先选一个要干活的智能体' }
+    }
+    payload.everyMinutes = ALWAYS_ON_INTERVAL_MINUTES
+    if (!isEdit) payload.startNow = true
+  } else if (draft.kind === 'daily') {
     const match = /^(\d{1,2}):(\d{2})$/.exec(draft.dailyAt.trim())
     if (!match) return { ok: false, error: '时间填成 HH:mm，比如 09:00' }
     const hour = Number(match[1])

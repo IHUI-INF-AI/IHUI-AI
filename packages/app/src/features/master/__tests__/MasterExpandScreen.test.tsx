@@ -8,7 +8,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { MasterLedger, RoleDefinitionBody, RoutineSchedulePayload } from '@ihui/shared/master'
+import type { AlwaysOnSchedulePayload, MasterLedger, RoleDefinitionBody } from '@ihui/shared/master'
 import { MasterExpandScreen } from '../MasterExpandScreen'
 
 const LEDGER: MasterLedger = {
@@ -146,9 +146,9 @@ describe('MasterExpandScreen', () => {
     await waitFor(() => expect(screen.getAllByText(/配额不够/).length).toBeGreaterThan(0))
   })
 
-  it('刚建好多个岗位可一键排每天 09:00 早班：合一条 parallel 工作流并展示结果', async () => {
-    const payloads: RoutineSchedulePayload[] = []
-    const onScheduleRoutine = vi.fn(async (payload: RoutineSchedulePayload) => {
+  it('刚建好多个岗位可一键 7×24 常驻开工：不绑钟点、合一条 parallel 工作流并展示结果', async () => {
+    const payloads: AlwaysOnSchedulePayload[] = []
+    const onStartAlwaysOn = vi.fn(async (payload: AlwaysOnSchedulePayload) => {
       payloads.push(payload)
       return { ok: true }
     })
@@ -158,19 +158,21 @@ describe('MasterExpandScreen', () => {
         ledger={LEDGER}
         onHireRole={vi.fn(async () => ({ ok: true }))}
         onProposeTeam={vi.fn()}
-        onScheduleRoutine={onScheduleRoutine}
+        onStartAlwaysOn={onStartAlwaysOn}
       />,
     )
 
     fireEvent.click(screen.getByRole('button', { name: '补齐缺的 4 个岗位' }))
     const scheduleBtn = await screen.findByRole('button', {
-      name: '排每天 09:00 早班（4 个新岗位）',
+      name: '7×24 常驻开工（4 个新岗位）',
     })
     fireEvent.click(scheduleBtn)
 
-    await waitFor(() => expect(onScheduleRoutine).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(onStartAlwaysOn).toHaveBeenCalledTimes(1))
     const payload = payloads[0]!
-    expect(payload.dailyAt).toBe('09:00')
+    expect(payload.everyMinutes).toBe(5)
+    expect(payload.startNow).toBe(true)
+    expect((payload as { dailyAt?: string }).dailyAt).toBeUndefined()
     expect(payload.mode).toBe('parallel')
     expect(payload.agents?.map((a) => a.name)).toEqual([
       '选题策划',
@@ -178,38 +180,38 @@ describe('MasterExpandScreen', () => {
       '审稿编辑',
       '账号运营',
     ])
+    expect(payload.agents?.[0]?.goal).toContain('7×24 常驻值班')
     expect(payload.task).toContain('涨粉')
-    await waitFor(() =>
-      expect(screen.getByText(/已排好每天 09:00 早班（4 个新岗位）/)).toBeTruthy(),
-    )
-    const doneBtn = screen.getByRole('button', { name: '已排好每天 09:00 早班' })
+    await waitFor(() => expect(screen.getByText(/已开启 7×24 常驻运转（4 个新岗位）/)).toBeTruthy())
+    const doneBtn = screen.getByRole('button', { name: '7×24 常驻运转已开启' })
     expect(doneBtn.hasAttribute('disabled')).toBe(true)
   })
 
-  it('排班失败把原因说清，不假装排好、仍可重试', async () => {
-    const onScheduleRoutine = vi.fn(async () => ({ ok: false, error: '定时任务满了，先撤销几条' }))
+  it('常驻开工失败把原因说清，不假装开好、仍可重试', async () => {
+    const onStartAlwaysOn = vi.fn(async () => ({
+      ok: false,
+      error: '定时任务满了，先撤销几条',
+    }))
     render(
       <MasterExpandScreen
         colorScheme="light"
         ledger={LEDGER}
         onHireRole={vi.fn(async () => ({ ok: true }))}
         onProposeTeam={vi.fn()}
-        onScheduleRoutine={onScheduleRoutine}
+        onStartAlwaysOn={onStartAlwaysOn}
       />,
     )
 
     fireEvent.click(screen.getByRole('button', { name: '补齐缺的 4 个岗位' }))
     const scheduleBtn = await screen.findByRole('button', {
-      name: '排每天 09:00 早班（4 个新岗位）',
+      name: '7×24 常驻开工（4 个新岗位）',
     })
     fireEvent.click(scheduleBtn)
 
     await waitFor(() => expect(screen.getByText('定时任务满了，先撤销几条')).toBeTruthy())
-    expect(screen.queryByText(/已排好每天/)).toBeNull()
+    expect(screen.queryByText(/已开启 7×24 常驻运转/)).toBeNull()
     expect(
-      screen
-        .getByRole('button', { name: '排每天 09:00 早班（4 个新岗位）' })
-        .hasAttribute('disabled'),
+      screen.getByRole('button', { name: '7×24 常驻开工（4 个新岗位）' }).hasAttribute('disabled'),
     ).toBe(false)
   })
 })

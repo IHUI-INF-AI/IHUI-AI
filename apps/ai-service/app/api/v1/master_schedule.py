@@ -69,6 +69,8 @@ class ScheduleCreateBody(BaseModel):
     mode: str | None = Field(default=None, max_length=32)
     agents: list[dict[str, Any]] | None = None
     steps: list[dict[str, Any]] | None = None
+    # 7×24 常驻开工（2026-12-17）：建完立刻先跑第一轮，不等第一个间隔。
+    startNow: bool | None = None
 
 
 class ScheduleUpdateBody(BaseModel):

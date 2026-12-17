@@ -130,6 +130,23 @@ class TestAddTask:
             "t-int", "interval", {"seconds": 60}, _shell_cb(), is_admin=True
         )
         assert res["ok"] is True
+        assert "next_run_time" not in sched._scheduler.add_job.call_args.kwargs
+
+    @pytest.mark.asyncio
+    async def test_interval_run_immediately_fires_first_round_now(self, sched):
+        """7×24 常驻开工:run_immediately 让同一 job 的首跳立刻发生，不另起并发 run_now。"""
+        res = await sched.add_task(
+            "t-always",
+            "interval",
+            {"minutes": 5},
+            _shell_cb(),
+            is_admin=True,
+            run_immediately=True,
+        )
+        assert res["ok"] is True
+        kwargs = sched._scheduler.add_job.call_args.kwargs
+        assert isinstance(kwargs["next_run_time"], datetime)
+        assert kwargs["next_run_time"].tzinfo is not None
         trigger_arg = sched._scheduler.add_job.call_args.kwargs["trigger"]
         assert isinstance(trigger_arg, IntervalTrigger)
 

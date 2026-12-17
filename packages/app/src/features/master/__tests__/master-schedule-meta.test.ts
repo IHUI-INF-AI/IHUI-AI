@@ -30,14 +30,29 @@ function item(patch: Partial<MasterScheduleItem>): MasterScheduleItem {
 
 describe('master-schedule-meta', () => {
   it('触发规则翻人话：每天/每周/每 N 分钟/每 N 小时/一次性/未知', () => {
-    expect(scheduleTriggerText({ triggerType: 'cron', triggerConfig: { hour: '9', minute: '5' } })).toBe('每天 9:05')
     expect(
-      scheduleTriggerText({ triggerType: 'cron', triggerConfig: { hour: '8', minute: '0', day_of_week: '1' } }),
+      scheduleTriggerText({ triggerType: 'cron', triggerConfig: { hour: '9', minute: '5' } }),
+    ).toBe('每天 9:05')
+    expect(
+      scheduleTriggerText({
+        triggerType: 'cron',
+        triggerConfig: { hour: '8', minute: '0', day_of_week: '1' },
+      }),
     ).toBe('周一 8:00')
-    expect(scheduleTriggerText({ triggerType: 'interval', triggerConfig: { minutes: 90 } })).toBe('每 90 分钟')
-    expect(scheduleTriggerText({ triggerType: 'interval', triggerConfig: { minutes: 120 } })).toBe('每 2 小时')
+    expect(scheduleTriggerText({ triggerType: 'interval', triggerConfig: { minutes: 90 } })).toBe(
+      '每 90 分钟',
+    )
+    expect(scheduleTriggerText({ triggerType: 'interval', triggerConfig: { minutes: 120 } })).toBe(
+      '每 2 小时',
+    )
+    expect(scheduleTriggerText({ triggerType: 'interval', triggerConfig: { minutes: 5 } })).toBe(
+      '7×24 常驻（约每 5 分钟一轮）',
+    )
     expect(
-      scheduleTriggerText({ triggerType: 'date', triggerConfig: { run_date: '2026-12-16T01:00:00.000Z' } }),
+      scheduleTriggerText({
+        triggerType: 'date',
+        triggerConfig: { run_date: '2026-12-16T01:00:00.000Z' },
+      }),
     ).toMatch(/^一次性 · \d{2}-\d{2} \d{2}:\d{2}$/)
     expect(scheduleTriggerText({ triggerType: 'weird', triggerConfig: {} })).toBe('weird')
   })
@@ -53,7 +68,10 @@ describe('master-schedule-meta', () => {
   })
 
   it('新建表单：内容必填、每日时刻校验、间隔 5–1440、一次性时刻转 ISO', () => {
-    expect(buildSchedulePayload(emptyScheduleDraft())).toEqual({ ok: false, error: '先写一句要提醒什么' })
+    expect(buildSchedulePayload(emptyScheduleDraft())).toEqual({
+      ok: false,
+      error: '先写一句要提醒什么',
+    })
 
     const daily = buildSchedulePayload({
       ...emptyScheduleDraft(),
@@ -66,15 +84,29 @@ describe('master-schedule-meta', () => {
       payload: { text: '写日报', dailyAt: '09:05', dispatchTo: '办公助手', task: '写日报' },
     })
 
-    expect(buildSchedulePayload({ ...emptyScheduleDraft(), text: 'x', dailyAt: '25:00' }).ok).toBe(false)
-    expect(buildSchedulePayload({ ...emptyScheduleDraft(), text: 'x', kind: 'interval', minutes: '4' }).ok).toBe(false)
-    expect(buildSchedulePayload({ ...emptyScheduleDraft(), text: 'x', kind: 'interval', minutes: '30' })).toEqual({
+    expect(buildSchedulePayload({ ...emptyScheduleDraft(), text: 'x', dailyAt: '25:00' }).ok).toBe(
+      false,
+    )
+    expect(
+      buildSchedulePayload({ ...emptyScheduleDraft(), text: 'x', kind: 'interval', minutes: '4' })
+        .ok,
+    ).toBe(false)
+    expect(
+      buildSchedulePayload({ ...emptyScheduleDraft(), text: 'x', kind: 'interval', minutes: '30' }),
+    ).toEqual({
       ok: true,
       payload: { text: 'x', everyMinutes: 30 },
     })
-    expect(buildSchedulePayload({ ...emptyScheduleDraft(), text: 'x', kind: 'once', at: '不是时间' }).ok).toBe(false)
+    expect(
+      buildSchedulePayload({ ...emptyScheduleDraft(), text: 'x', kind: 'once', at: '不是时间' }).ok,
+    ).toBe(false)
 
-    const once = buildSchedulePayload({ ...emptyScheduleDraft(), text: '交材料', kind: 'once', at: '2026-12-16 09:00' })
+    const once = buildSchedulePayload({
+      ...emptyScheduleDraft(),
+      text: '交材料',
+      kind: 'once',
+      at: '2026-12-16 09:00',
+    })
     expect(once.ok).toBe(true)
     if (once.ok) {
       const parsed = new Date(once.payload.at ?? '')
@@ -86,11 +118,19 @@ describe('master-schedule-meta', () => {
   })
 
   it('编辑：清空智能体名明确改回纯提醒，工作流条目不动编排字段', () => {
-    const dispatch = item({ kind: 'dispatch', target: '办公助手', text: '查库存', triggerType: 'cron' })
+    const dispatch = item({
+      kind: 'dispatch',
+      target: '办公助手',
+      text: '查库存',
+      triggerType: 'cron',
+    })
     const draft = scheduleDraftOf(dispatch)
     expect(draft.agent).toBe('办公助手')
     const cleared = buildSchedulePayload({ ...draft, agent: '' }, dispatch)
-    expect(cleared).toEqual({ ok: true, payload: { text: '查库存', dailyAt: '09:00', dispatchTo: '' } })
+    expect(cleared).toEqual({
+      ok: true,
+      payload: { text: '查库存', dailyAt: '09:00', dispatchTo: '' },
+    })
 
     const workflow = item({
       kind: 'dispatch',
@@ -114,12 +154,61 @@ describe('master-schedule-meta', () => {
   })
 
   it('回填现有条目：每日/间隔/一次性都能还原', () => {
-    expect(scheduleDraftOf(item({ triggerConfig: { hour: '7', minute: '30' } })).dailyAt).toBe('07:30')
-    expect(scheduleDraftOf(item({ triggerType: 'interval', triggerConfig: { minutes: 45 } })).minutes).toBe('45')
+    expect(scheduleDraftOf(item({ triggerConfig: { hour: '7', minute: '30' } })).dailyAt).toBe(
+      '07:30',
+    )
+    expect(
+      scheduleDraftOf(item({ triggerType: 'interval', triggerConfig: { minutes: 45 } })).minutes,
+    ).toBe('45')
     const once = scheduleDraftOf(
       item({ triggerType: 'date', triggerConfig: { run_date: '2026-12-16T09:00:00' } }),
     )
     expect(once.kind).toBe('once')
     expect(once.at).toMatch(/^2026-12-16 \d{2}:\d{2}$/)
+    expect(
+      scheduleDraftOf(item({ triggerType: 'interval', triggerConfig: { minutes: 5 } })).kind,
+    ).toBe('always')
+  })
+
+  it('7×24 常驻：必须先选智能体，新建带 startNow 立即跑首轮，编辑不重复带', () => {
+    const missing = buildSchedulePayload({
+      ...emptyScheduleDraft(),
+      kind: 'always',
+      text: '一直帮我涨粉',
+    })
+    expect(missing).toEqual({ ok: false, error: '7×24 常驻要先选一个要干活的智能体' })
+
+    const created = buildSchedulePayload({
+      ...emptyScheduleDraft(),
+      kind: 'always',
+      text: '一直帮我涨粉',
+      agent: '账号运营',
+    })
+    expect(created).toEqual({
+      ok: true,
+      payload: {
+        text: '一直帮我涨粉',
+        everyMinutes: 5,
+        startNow: true,
+        dispatchTo: '账号运营',
+        task: '一直帮我涨粉',
+      },
+    })
+
+    const existing = item({
+      kind: 'dispatch',
+      target: '账号运营',
+      text: '一直帮我涨粉',
+      triggerType: 'interval',
+      triggerConfig: { minutes: 5 },
+    })
+    const edited = buildSchedulePayload(
+      { ...scheduleDraftOf(existing), text: '继续涨粉' },
+      existing,
+    )
+    expect(edited).toEqual({
+      ok: true,
+      payload: { text: '继续涨粉', everyMinutes: 5, dispatchTo: '账号运营', task: '继续涨粉' },
+    })
   })
 })

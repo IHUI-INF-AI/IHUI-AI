@@ -22675,6 +22675,7 @@ def _install_master_tools() -> None:
         mode = str(arguments.get("mode") or "").strip()
         task = str(arguments.get("task") or "").strip()
         title = str(arguments.get("title") or "").strip() or "定时任务回报"
+        always_on = title.startswith("7×24 常驻")
         note = str(arguments.get("note") or "").strip()
         steps = arguments.get("steps") if isinstance(arguments.get("steps"), list) else None
         agents = arguments.get("agents") if isinstance(arguments.get("agents"), list) else None
@@ -22721,7 +22722,9 @@ def _install_master_tools() -> None:
             lines.append(note)
         if ok:
             status = str(data.get("status") or data.get("runStatus") or "")
-            lines.append(f"到点替你跑的「{label}」收口了（{status or '未知状态'}）。")
+            lines.append(
+                f"{'7×24 常驻值班这一轮' if always_on else '到点替你跑的'}「{label}」收口了（{status or '未知状态'}）。"
+            )
             output = data.get("output")
             if output:
                 lines.append(str(output)[:1500])
@@ -22735,7 +22738,9 @@ def _install_master_tools() -> None:
                 error_obj = result.get("error")
                 if isinstance(error_obj, dict):
                     message = str(error_obj.get("message") or "")
-            lines.append(f"到点想替你跑「{label}」，没跑成：{message or '未知原因'}")
+            lines.append(
+                f"{'7×24 常驻值班这一轮' if always_on else '到点想替你跑'}「{label}」没跑成：{message or '未知原因'}"
+            )
         with _contextlib.suppress(Exception):
             from .master_notify import notify_master
 
