@@ -5,7 +5,7 @@
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { DomainHubScreen as SharedDomainHubScreen, type DomainHubItem } from '@ihui/rn-app'
-import { ICON_SIZES, rnGeometry } from '@ihui/design-tokens'
+import { ICON_SIZES } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import { tokens } from '../theme/active-tokens'

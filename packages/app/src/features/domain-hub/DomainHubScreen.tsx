@@ -6,7 +6,7 @@ import type { ReactNode } from 'react'
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { ChevronRight, Compass } from 'lucide-react-native'
-import { ICON_SIZES, FONT_WEIGHTS, rnGeometry, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'

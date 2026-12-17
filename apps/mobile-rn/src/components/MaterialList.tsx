@@ -33,7 +33,6 @@ import { useTheme } from '../context/ThemeContext'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
-  rnGeometry,
   rnSpacing,
   rnType,
   rnRadiusFor,

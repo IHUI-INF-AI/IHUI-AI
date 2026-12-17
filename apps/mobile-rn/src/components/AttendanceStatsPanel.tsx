@@ -23,7 +23,7 @@ import { useMemo } from 'react'
 import { StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { BarChart3 } from 'lucide-react-native'
 import { getTokens, type ConsoleBadgeTone } from '@ihui/rn-app'
-import { ICON_SIZES, FONT_WEIGHTS, rnGeometry, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { attendanceStatusLabel } from './attendance-status'
 import {
   OTHER_SEGMENT,

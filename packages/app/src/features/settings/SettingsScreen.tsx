@@ -7,7 +7,6 @@ import {
   ICON_SIZES,
   rnRadius,
   rnRadiusFor,
-  rnGeometry,
   rnSpacing,
   rnType,
   rnControlHeight,

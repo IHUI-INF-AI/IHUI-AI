@@ -43,7 +43,6 @@ import {
   rnType,
   FONT_WEIGHTS,
   ELEVATION_STEPS,
-  rnGeometry,
   rnSpacing,
   rnRadiusFor,
   rnCssLight,
