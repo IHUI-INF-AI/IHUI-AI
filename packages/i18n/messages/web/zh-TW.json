@@ -31903,7 +31903,6 @@
     "generate": "生成邀請碼",
     "myCodes": "我的邀請碼",
     "invitees": "已邀請用戶",
-    "loading": "加載中...",
     "emptyCodes": "暫無邀請碼，點擊右上角生成",
     "emptyInvitees": "暫無已邀請用戶",
     "user": "用戶",
