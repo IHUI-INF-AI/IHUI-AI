@@ -214,6 +214,11 @@ test('旧收藏/书签镜像页与书签屏已下线:旧地址 404,不得回潮'
     1,
     '收藏页只允许在 pkg-mirror 注册一处(旧的 pkg-user 收藏页不得回潮)',
   )
+  assert.equal(
+    appConfig.split("'news-category/index'").length - 1,
+    1,
+    '新闻分类只允许在 pkg-content 注册一处',
+  )
   const uiRoutes = read('apps/miniapp-taro/src/constants/ui-routes.generated.ts')
   assert.equal(uiRoutes.includes('/pkg-user/favorites/index'), false, 'ui-routes 不得留旧收藏页')
   assert.equal(uiRoutes.includes('/pkg-user/bookmark/index'), false, 'ui-routes 不得留旧书签页')
@@ -291,7 +296,6 @@ test('小程序重复镜像路由已收口:每个共享屏只留一条 canonical
     "'member/index'",
     "'commission'",
     "'course/index'",
-    "'news-category/index'",
     "'real-name-auth/index'",
   ]) {
     assert.equal(appConfig.includes(bad), false, `app.config 不得再注册旧路由 ${bad}`)
