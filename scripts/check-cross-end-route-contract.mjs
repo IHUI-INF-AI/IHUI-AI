@@ -583,7 +583,21 @@ function main() {
       console.error('[route-contract] 契约或 rn-only 复核文件不存在，先跑 --write')
       return 1
     }
-    const expected = readFileSync(join(ROOT, CONTRACT_REL), 'utf8')
+    const expectedRaw = readFileSync(join(ROOT, CONTRACT_REL), 'utf8')
+    // 2026-12-17:台账退休行(保存原条目 + retiredAt/retiredFrom/retiredFromSha 等五标记)不参与在册比对,
+    // 契约正文只与未退休的在册行逐字对账(退休形态见 scripts/lib/ledger-retirement.mjs)。
+    const expected = expectedRaw
+      .split('\n')
+      .filter((line) => {
+        if (!line.trim()) return true
+        try {
+          const rec = JSON.parse(line)
+          return !(rec && typeof rec === 'object' && 'retiredAt' in rec && 'retiredFromSha' in rec)
+        } catch {
+          return true
+        }
+      })
+      .join('\n')
     const expectedSummary = JSON.parse(readFileSync(join(ROOT, SUMMARY_REL), 'utf8'))
     const expectedReview = JSON.parse(readFileSync(join(ROOT, RN_ONLY_REVIEW_REL), 'utf8'))
     const mismatch =

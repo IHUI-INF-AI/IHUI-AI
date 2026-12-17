@@ -17,12 +17,7 @@ import { UI_ROUTES } from '../src/lib/ui-routes.generated'
  * 被新页替代的旧后台页、旧页面壳、旧跳转兼容规则一律删除：
  * 旧书签/旧外链直接 404，不再保留 308/301 薄壳，也不允许并发批次回潮。
  */
-const legacyAdminDirs = [
-  'resource-product',
-  'resource-tag',
-  'agent-rule',
-  'user-center',
-] as const
+const legacyAdminDirs = ['resource-product', 'resource-tag', 'agent-rule', 'user-center'] as const
 
 const legacyPageDirs = [
   'article',
@@ -156,6 +151,7 @@ const legacyExactPaths = [
   '/skills-market/earnings',
   '/skills-market/purchases',
   '/start',
+  '/settings/activity',
   '/settings/dashboard',
   '/student/my-comments',
   '/token-value',
@@ -246,7 +242,9 @@ describe('旧后台页与旧地址零保留', () => {
 
   it('旧页面壳目录不得回潮', () => {
     for (const dir of legacyPageDirs) {
-      expect(existsSync(join(adminDir, '..', dir, 'page.tsx')), `旧页面壳不得回潮: ${dir}`).toBe(false)
+      expect(existsSync(join(adminDir, '..', dir, 'page.tsx')), `旧页面壳不得回潮: ${dir}`).toBe(
+        false,
+      )
     }
   })
 

@@ -152,7 +152,7 @@ function formatCountdown(secondsLeft: number): string {
 
 export default function DevicesPage() {
   const t = useTranslations('settings')
-  // 登录态门(与 /settings/activity 同型):未就绪不发注定 401 的请求
+  // 登录态门(与 /settings/security-log 同型):未就绪不发注定 401 的请求
   const { ready, allow } = useAuthGate()
 
   // ---------- 设备列表 ----------
