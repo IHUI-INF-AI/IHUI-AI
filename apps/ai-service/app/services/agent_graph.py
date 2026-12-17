@@ -62,6 +62,41 @@ def after_admit(state: AgentState) -> Literal["plan", "summarize"]:
     return "plan"
 
 
+async def _complete_with_auto(
+    messages: list[dict[str, Any]], model: str | None
+) -> Any:
+    """规划/执行模型调用:显式模型异常或错误回执时自动切 auto 兜底一次。"""
+    is_auto = not model or str(model).strip().lower() == "auto"
+    try:
+        result = await llm_gateway.complete(messages, model=model)
+    except Exception as exc:
+        if is_auto:
+            raise
+        try:
+            result = await llm_gateway.complete(messages, model="auto")
+        except Exception:
+            raise exc from None
+        if isinstance(result, dict) and result.get("error"):
+            raise RuntimeError(
+                str(result.get("error_message") or result.get("error") or "auto failed")
+            ) from exc
+        return result
+    if isinstance(result, dict) and result.get("error"):
+        err = str(result.get("error_message") or result.get("error") or "unknown")
+        if is_auto:
+            raise RuntimeError(err)
+        try:
+            alt = await llm_gateway.complete(messages, model="auto")
+        except Exception as exc:
+            raise exc from None
+        if isinstance(alt, dict) and alt.get("error"):
+            raise RuntimeError(
+                str(alt.get("error_message") or alt.get("error") or "auto failed")
+            )
+        return alt
+    return result
+
+
 async def plan_node(state: AgentState) -> dict[str, Any]:
     """规划节点:基于用户消息生成执行计划。"""
     messages = state.get("messages", [])
@@ -82,7 +117,7 @@ async def plan_node(state: AgentState) -> dict[str, Any]:
     ]
 
     try:
-        result = await llm_gateway.complete(plan_prompt, model=_model_for_state(state))
+        result = await _complete_with_auto(plan_prompt, _model_for_state(state))
         content = result.get("content", "") if isinstance(result, dict) else str(result)
         return {"plan": content.strip()}
     except Exception as e:
@@ -106,7 +141,7 @@ async def execute_node(state: AgentState) -> dict[str, Any]:
         ]
 
     try:
-        result = await llm_gateway.complete(execute_messages, model=_model_for_state(state))
+        result = await _complete_with_auto(execute_messages, _model_for_state(state))
         content = result.get("content", "") if isinstance(result, dict) else str(result)
         return {"execution_result": content.strip()}
     except Exception as e:
