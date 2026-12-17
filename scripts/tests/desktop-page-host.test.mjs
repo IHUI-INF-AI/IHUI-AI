@@ -165,7 +165,7 @@ test('page_* 清单:契约 ↔ 类型 ↔ 服务端 ↔ web 携带面逐字同(�
     webCarriedTools(),
     `web 携带的 ${prefix}* 工具名与服务端注册名不同形`,
   )
-  assert.equal(contract.length, 7, '契约动词数变了要同步本条与披露文档的桌面一节')
+  assert.equal(contract.length, 10, '契约动词数变了要同步本条与披露文档的桌面一节')
 })
 
 test('申报面与执行面同源:扩展不得手抄第二份清单,也不得自拼注入表达式', () => {

@@ -34,13 +34,16 @@ test('不再有变量覆盖：服务名常量只叫 $SvcName，且 Start-Service
 })
 
 test('不再先杀后启：判僵死前的恢复期脚本里没有 Stop-Process（恢复中的 postmaster 不许打）', () => {
-  const zombieAt = code.indexOf('判僵死')
-  assert.ok(zombieAt > 0, '僵死分支判据不存在 ⇒ 无法确认 Stop-Process 被限定在僵死证明之后')
-  assert.doesNotMatch(code.slice(0, zombieAt), /Stop-Process/i, '判僵死前就 Stop-Process = 把恢复中的 postmaster 打死')
-  const hits = code.match(/Stop-Process/gi) || []
-  assert.ok(hits.length <= 1, `Stop-Process 只允许作为判僵死且 pg_ctl stop 被拒后的最后手段，实得 ${hits.length} 处`)
-  const firstStop = code.indexOf('Stop-Process')
-  assert.ok(code.indexOf('pg_ctl stop') >= 0 && code.indexOf('pg_ctl stop') < firstStop, 'Stop-Process 必须在 pg_ctl stop 之后')
+  const lines = code.split(/\r?\n/)
+  const zombieLine = lines.findIndex((l) => l.includes('判僵死'))
+  assert.ok(zombieLine >= 0, '僵死分支判据不存在 ⇒ 无法确认 Stop-Process 被限定在僵死证明之后')
+  const stopCmdLines = lines.map((l, i) => (/^\s*Stop-Process\b/.test(l) ? i : -1)).filter((i) => i >= 0)
+  assert.ok(stopCmdLines.length <= 1, `Stop-Process 只允许作为判僵死且 pg_ctl stop 被拒后的最后手段，实得 ${stopCmdLines.length} 条命令`)
+  if (stopCmdLines.length === 1) {
+    assert.ok(stopCmdLines[0] > zombieLine, 'Stop-Process 必须位于判僵死分支之后')
+    const stopLine = lines.findIndex((l) => l.includes('pg_ctl stop -m immediate') || l.includes('$PgCtl stop'))
+    assert.ok(stopLine >= 0 && stopLine < stopCmdLines[0], 'Stop-Process 必须在 pg_ctl stop 之后')
+  }
 })
 
 test('非提权兜底：Start-Service 失败后必须回落 pg_ctl start', () => {

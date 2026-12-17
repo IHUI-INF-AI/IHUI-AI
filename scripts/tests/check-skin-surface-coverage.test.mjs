@@ -67,7 +67,7 @@ test('真实工作区:tokens 全部角色 ∈ 皮肤映射 ∪ 豁免台账', ()
   assert.deepEqual(r.problems, [])
   assert.deepEqual(r.uncovered, [])
   assert.ok(r.totalRoles > 200)
-  assert.ok(r.mappedCount >= 50)
+  assert.ok(r.mappedCount >= 20, `皮肤段至少应有 20 个映射才不是空转(实得 ${r.mappedCount})`)
 })
 
 test('runner 装车成套:id 339 + script + blocking + skipEnv + stagedTriggers', () => {

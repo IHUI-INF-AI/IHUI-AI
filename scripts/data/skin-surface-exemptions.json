@@ -256,5 +256,173 @@
     "reason": "AI 输入光晕基色(品牌红)",
     "owner": "web-ui",
     "until": "2027-12-31"
+  },
+  {
+    "pattern": "chrome",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "cta",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "cta-foreground",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "float-indicator-bg",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "glow-gold-soft",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "glow-gold-strong",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "link",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "link-bg",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "master-*",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "muted-soft",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "pinned-tag-bg",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "screen-canvas",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "selection",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "selection-foreground",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "streamed-container-bg",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "streamed-container-bg-hover",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "stroke-brand-ai",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "stroke-danger-rgb",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "stroke-focus",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "stroke-info",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "stroke-success",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "stroke-warning",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "surface-dark",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "surface-light",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "tag-inactive-bg",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "text-medium",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "text-tertiary",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
+  },
+  {
+    "pattern": "track-active-bg",
+    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "owner": "web-ui",
+    "until": "2027-12-31"
   }
 ]

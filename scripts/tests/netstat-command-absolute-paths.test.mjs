@@ -51,7 +51,7 @@ function assertAbsoluteNetstat(body, { label, call }) {
     `${label}:SYSTEM_ROOT 必须按 SystemRoot || windir || 固定盘符 容错`,
   )
   assert.ok(
-    body.replace(/\s+/g, '').includes(String.raw`.replace(/[\\/]+$/,'')`),
+    body.replace(/\s+/g, '').replace(/,\)/g, ')').includes(String.raw`.replace(/[\\/]+$/,'')`),
     `${label}:SYSTEM_ROOT 必须去掉尾部斜杠`,
   )
   assert.ok(body.includes('candidates.find((p) => existsSync(p))'), `${label}:候选必须按当次存在性选在位者`)
