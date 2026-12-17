@@ -3785,7 +3785,9 @@
     },
     "extraCharts": {
       "abilityRadar": "レーダーチャート",
-      "weeklyTrend": "トレンド"
+      "weeklyTrend": "トレンド",
+      "expected": "予測",
+      "actual": "実績"
     },
     "feedbacks": {
       "actions": "操作",
@@ -22649,7 +22651,10 @@
       "runSuccess": "実行成功",
       "titleLabel": "タイトル",
       "titlePlaceholder": "記事タイトルを入力してください",
-      "validate": "22項目自己検証"
+      "validate": "22項目自己検証",
+      "requestFailed": "リクエストに失敗しました",
+      "networkError": "ネットワークエラーです。接続を確認して再試行してください",
+      "validateFailed": "自己点検に失敗しました：{error}"
     }
   },
   "settings": {
@@ -22835,7 +22840,8 @@
         "empty": "Comboチェーンがありません。「新規Combo作成」をクリックして作成してください",
         "judge": "Judgeモデル(fusion戦略)",
         "name": "チェーン名",
-        "strategy": "戦略"
+        "strategy": "戦略",
+        "requestFailed": "操作に失敗しました"
       },
       "compaction": {
         "compressed": "圧縮後Token",
@@ -22854,7 +22860,8 @@
         "rtkMapSize": "RTKマップサイズ",
         "run": "圧縮実行",
         "showDecompressed": "解凍結果を表示",
-        "strategy": "圧縮戦略"
+        "strategy": "圧縮戦略",
+        "requestFailed": "操作に失敗しました"
       },
       "modelSync": {
         "all": "すべて",

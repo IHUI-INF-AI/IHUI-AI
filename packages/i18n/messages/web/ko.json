@@ -3785,7 +3785,9 @@
     },
     "extraCharts": {
       "abilityRadar": "능력 레이더 차트",
-      "weeklyTrend": "주간 트렌드 비교"
+      "weeklyTrend": "주간 트렌드 비교",
+      "expected": "예상",
+      "actual": "실제"
     },
     "feedbacks": {
       "actions": "작업",
@@ -22643,7 +22645,10 @@
       "runSuccess": "실행 성공",
       "titleLabel": "제목",
       "titlePlaceholder": "글 제목을 입력하세요",
-      "validate": "22항목 자체 검증"
+      "validate": "22항목 자체 검증",
+      "requestFailed": "요청에 실패했습니다",
+      "networkError": "네트워크 오류입니다. 연결을 확인한 후 다시 시도하세요.",
+      "validateFailed": "자가 점검 실패: {error}"
     }
   },
   "settings": {
@@ -22829,7 +22834,8 @@
         "empty": "Combo 체인이 없습니다. \"새 Combo 만들기\"를 클릭하여 첫 번째를 만드세요",
         "judge": "Judge 모델 (fusion 전략)",
         "name": "체인 이름",
-        "strategy": "전략"
+        "strategy": "전략",
+        "requestFailed": "작업에 실패했습니다"
       },
       "compaction": {
         "compressed": "압축 후 Token",
@@ -22848,7 +22854,8 @@
         "rtkMapSize": "RTK 맵 크기",
         "run": "압축 실행",
         "showDecompressed": "압축 해제 표시",
-        "strategy": "압축 전략"
+        "strategy": "압축 전략",
+        "requestFailed": "작업에 실패했습니다"
       },
       "modelSync": {
         "all": "전체",

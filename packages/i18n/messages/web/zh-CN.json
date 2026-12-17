@@ -4056,7 +4056,9 @@
     },
     "extraCharts": {
       "abilityRadar": "能力雷达图",
-      "weeklyTrend": "周度趋势对比"
+      "weeklyTrend": "周度趋势对比",
+      "expected": "预期",
+      "actual": "实际"
     },
     "feedbacks": {
       "actions": "操作",
@@ -22827,7 +22829,10 @@
       "runSuccess": "运行成功",
       "titleLabel": "标题",
       "titlePlaceholder": "请输入文章标题",
-      "validate": "22 项自检"
+      "validate": "22 项自检",
+      "requestFailed": "请求失败",
+      "networkError": "网络异常，请检查连接后重试",
+      "validateFailed": "自检失败：{error}"
     }
   },
   "settings": {
@@ -23013,7 +23018,8 @@
         "empty": "暂无 Combo 链，点击「新建 Combo」创建第一个",
         "judge": "Judge 模型(fusion 策略)",
         "name": "链名",
-        "strategy": "策略"
+        "strategy": "策略",
+        "requestFailed": "操作失败"
       },
       "compaction": {
         "compressed": "压缩后 Token",
@@ -23032,7 +23038,8 @@
         "rtkMapSize": "RTK 映射表大小",
         "run": "开始压缩",
         "showDecompressed": "显示解压结果",
-        "strategy": "压缩策略"
+        "strategy": "压缩策略",
+        "requestFailed": "操作失败"
       },
       "modelSync": {
         "all": "全部",

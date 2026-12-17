@@ -4056,7 +4056,9 @@
     },
     "extraCharts": {
       "abilityRadar": "能力雷達圖",
-      "weeklyTrend": "周度趨勢對比"
+      "weeklyTrend": "周度趨勢對比",
+      "expected": "預期",
+      "actual": "實際"
     },
     "feedbacks": {
       "actions": "操作",
@@ -22817,7 +22819,10 @@
       "runSuccess": "運行成功",
       "titleLabel": "標題",
       "titlePlaceholder": "請輸入文章標題",
-      "validate": "22 項自檢"
+      "validate": "22 項自檢",
+      "requestFailed": "請求失敗",
+      "networkError": "網路異常，請檢查連線後重試",
+      "validateFailed": "自檢失敗：{error}"
     }
   },
   "settings": {
@@ -23003,7 +23008,8 @@
         "empty": "暫無 Combo 鏈,點擊「新建 Combo」創建第一個",
         "judge": "Judge 模型(fusion 策略)",
         "name": "鏈名",
-        "strategy": "策略"
+        "strategy": "策略",
+        "requestFailed": "操作失敗"
       },
       "compaction": {
         "compressed": "壓縮後 Token",
@@ -23022,7 +23028,8 @@
         "rtkMapSize": "RTK 映射表大小",
         "run": "開始壓縮",
         "showDecompressed": "顯示解壓結果",
-        "strategy": "壓縮策略"
+        "strategy": "壓縮策略",
+        "requestFailed": "操作失敗"
       },
       "modelSync": {
         "all": "全部",

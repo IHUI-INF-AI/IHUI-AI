@@ -3755,7 +3755,9 @@
     },
     "extraCharts": {
       "abilityRadar": "Ability Radar",
-      "weeklyTrend": "Weekly Trend Compare"
+      "weeklyTrend": "Weekly Trend Compare",
+      "expected": "Expected",
+      "actual": "Actual"
     },
     "feedbacks": {
       "actions": "Actions",
@@ -22839,7 +22841,10 @@
       "runSuccess": "Run succeeded",
       "titleLabel": "Title",
       "titlePlaceholder": "Enter article title",
-      "validate": "22-check validation"
+      "validate": "22-check validation",
+      "requestFailed": "Request failed",
+      "networkError": "Network error. Check your connection and try again.",
+      "validateFailed": "Validation failed: {error}"
     }
   },
   "settings": {
@@ -23025,7 +23030,8 @@
         "empty": "No combo chains yet. Click \"New Combo\" to create one",
         "judge": "Judge Model (fusion strategy)",
         "name": "Chain Name",
-        "strategy": "Strategy"
+        "strategy": "Strategy",
+        "requestFailed": "Operation failed"
       },
       "compaction": {
         "compressed": "Compacted Tokens",
@@ -23044,7 +23050,8 @@
         "rtkMapSize": "RTK Map Size",
         "run": "Run Compaction",
         "showDecompressed": "Show Decompressed",
-        "strategy": "Compaction Strategy"
+        "strategy": "Compaction Strategy",
+        "requestFailed": "Operation failed"
       },
       "modelSync": {
         "all": "All",
