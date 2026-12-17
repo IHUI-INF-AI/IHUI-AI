@@ -24,7 +24,6 @@ import { BrandHero } from '../../components/BrandHero'
 
 import {
   cardSurface,
-  cardSurfaceRaised,
   AppModal,
   ModalPanel,
   Avatar,
@@ -108,7 +107,7 @@ export function AppTopupScreen({
         {seg.showUser && user ? (
           <View style={styles.userCard}>
             <Avatar
-              size={48}
+              size={'lg'}
               name={user.nickname ?? 'U'}
               source={user.avatar ? { uri: user.avatar } : undefined}
               textColor={tk.text.primary}
@@ -304,7 +303,7 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.md,
     },
     amountCard: {
-      ...cardSurfaceRaised(tk),
+      ...cardSurface(tk),
       width: '30%',
       paddingVertical: rnSpacing['md-loose'],
       // 未选中也给中性细描边(不再用 transparent 占位):状态切换只换颜色不改宽度,
@@ -345,7 +344,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadius.xl,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: 'transparent',
       backgroundColor: tk.surface.card,
     },
     payItemActive: {

@@ -28,7 +28,7 @@ import { BrandHero } from '../../components/BrandHero'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 
-import { AppModal, Button, ProgressBar, Tappable, cardSurfaceRaised } from '@ihui/ui-native'
+import { AppModal, Button, ProgressBar, Tappable, cardSurface } from '@ihui/ui-native'
 export type { VideoPlayerProgress, VideoPlayerScreenProps }
 
 /**
@@ -249,7 +249,7 @@ export function VideoPlayerScreen({
                       accessibilityLabel={t('chat.menuShare')}
                       onPress={info.onPressShare}
                     >
-                      <Share2 size={ICON_SIZES.lg} color={tk.text.secondary} strokeWidth={2} />
+                      <Share2 size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
                     </Button>
                   ) : null}
                 </View>
@@ -438,7 +438,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacingFor.pageBottom,
     },
     infoCard: {
-      ...cardSurfaceRaised(tk, 'subtle'),
+      ...cardSurface(tk),
       padding: rnSpacing.lg,
     },
     infoTitleRow: { flexDirection: 'row', alignItems: 'flex-start' },
@@ -496,7 +496,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     tabsCard: {
-      ...cardSurfaceRaised(tk, 'subtle'),
+      ...cardSurface(tk),
       marginTop: rnSpacing.md,
       overflow: 'hidden',
     },

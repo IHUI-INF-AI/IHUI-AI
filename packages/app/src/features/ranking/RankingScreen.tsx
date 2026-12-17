@@ -152,7 +152,7 @@ export function RankingScreen({
               testID={`ranking-podium-${item.rank}`}
             >
               <Avatar
-                size={48}
+                size={'lg'}
                 name={item.nickname}
                 source={item.avatar ? { uri: item.avatar } : undefined}
               />
@@ -191,7 +191,7 @@ export function RankingScreen({
               {rankBadgeText(item.rank)}
             </Text>
             <Avatar
-              size={44}
+              size={'md'}
               name={item.nickname}
               source={item.avatar ? { uri: item.avatar } : undefined}
             />
@@ -245,12 +245,11 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.panel,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.subtle,
       backgroundColor: tk.surface.card,
     },
     podiumFirst: {
       backgroundColor: tk.warning.amberLight,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.warning,
     },
     // 头像框一律无描边(李总定档,门 344 R36):名次色只给名次徽章/名次文字,头像框不叠 border。

@@ -158,7 +158,6 @@ import { rpx } from '../utils/rpx'
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
 import {
   badgeTextStyle,
-  cardSurfaceRaised,
   Button,
   cardSurface,
   Avatar,
@@ -1948,13 +1947,13 @@ function AudioItem({ item }: { item: AudioContent }): React.JSX.Element {
               {status.playing ? (
                 <Pause
                   size={ICON_SIZES.md}
-                  color={tokens.brand.foreground}
+                  color={tokens.brand.ctaForeground}
                   style={{ marginLeft: rnSpacing['2xs'] }}
                 />
               ) : (
                 <Play
                   size={ICON_SIZES.md}
-                  color={tokens.brand.foreground}
+                  color={tokens.brand.ctaForeground}
                   style={{ marginLeft: rnSpacing['2xs'] }}
                 />
               )}
@@ -2308,7 +2307,7 @@ const styles = StyleSheet.create({
   },
   /** 远程控制一级入口卡：用户卡正下方第一块，不再藏进设置三层 */
   remoteCard: {
-    ...cardSurfaceRaised(tokens),
+    ...cardSurface(tokens),
     flexDirection: 'row',
     alignItems: 'center',
     gap: rnSpacing.sm,
@@ -2338,7 +2337,7 @@ const styles = StyleSheet.create({
     color: tokens.text.secondary,
   },
   quickGrid: {
-    ...cardSurfaceRaised(tokens),
+    ...cardSurface(tokens),
     // 2026-12-12 模拟器复验:flexWrap 容器自身必须是确定宽度,否则百分比 flexBasis 无基准(8 入口仍挤一行)
     width: '100%',
     flexDirection: 'row',

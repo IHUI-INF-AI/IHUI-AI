@@ -26,7 +26,7 @@ import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { TextField } from '../../components/TextField'
 
-import { cardSurfaceRaised, Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { cardSurface, Button, Tappable, Refreshable } from '@ihui/ui-native'
 /** 钱包/Props 类型 re-export(单一来源 @ihui/types) */
 export type { WalletBalance, WalletOverview, WalletScreenProps }
 
@@ -367,7 +367,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     heroCard: { marginBottom: rnSpacing.md },
     overviewSection: {
-      ...cardSurfaceRaised(tk, 'subtle'),
+      ...cardSurface(tk),
       marginBottom: rnSpacing.md,
       padding: rnSpacing.md,
     },
@@ -398,7 +398,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     overviewValuePrimary: { color: tk.brandAccent.deep },
     convertSection: {
-      ...cardSurfaceRaised(tk, 'subtle'),
+      ...cardSurface(tk),
       marginBottom: rnSpacing.md,
       padding: rnSpacing.md,
       gap: rnSpacing.sm,
@@ -469,7 +469,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     flowsSection: { marginTop: rnSpacing['2xl'], gap: rnSpacing.sm },
     flowRow: {
-      ...cardSurfaceRaised(tk, 'subtle'),
+      ...cardSurface(tk),
       padding: rnSpacing.md,
       gap: rnSpacing['2xs'],
     },
