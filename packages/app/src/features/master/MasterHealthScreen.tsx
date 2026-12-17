@@ -19,7 +19,7 @@ import { BrandHero } from '../../components/BrandHero'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { getTokens } from '../../theme/tokens'
-import { createHealthStyles } from './master-health-styles'
+import { createHealthStyles, healthBadgeTone } from './master-health-styles'
 import {
   formatHealthRate,
   sortMasterHealthRows,
@@ -59,7 +59,8 @@ export function MasterHealthScreen({
   testID,
 }: MasterHealthScreenProps) {
   const tk = getTokens(colorScheme)
-  const { styles, badgeTone } = useMemo(() => createHealthStyles(tk), [tk])
+  const styles = useMemo(() => createHealthStyles(tk), [tk])
+  const badgeTone = useMemo(() => healthBadgeTone(tk), [tk])
   const [filter, setFilter] = useState<HealthFilter>('all')
 
   const rows = useMemo(() => (data ? sortMasterHealthRows(data.rows) : []), [data])

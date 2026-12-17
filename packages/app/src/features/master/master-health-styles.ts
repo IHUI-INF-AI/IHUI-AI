@@ -17,81 +17,83 @@ import { badgeBox, badgeTextStyle, cardSurfaceRaised } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import type { MasterHealthVerdict } from './master-health-meta'
 
-export function createHealthStyles(tk: AppThemeTokens) {
-  const badgeTone: Record<MasterHealthVerdict, { bg: string; fg: string }> = {
+export function healthBadgeTone(
+  tk: AppThemeTokens,
+): Record<MasterHealthVerdict, { bg: string; fg: string }> {
+  return {
     critical: { bg: tk.danger.light, fg: tk.danger.deepText },
     watch: { bg: tk.warning.amberLight, fg: tk.warning.amberText },
     healthy: { bg: tk.success.light, fg: tk.success.deepText },
     idle: { bg: tk.surface.muted, fg: tk.text.secondary },
   }
-  return {
-    badgeTone,
-    styles: StyleSheet.create({
-      body: { flex: 1 },
-      headerActions: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-      refresh: {
-        width: rnControlHeight.mini,
-        height: rnControlHeight.mini,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderRadius: rnRadiusFor.control,
-        borderWidth: 1,
-        borderColor: tk.stroke.default,
-      },
-      list: { flex: 1 },
-      listContent: {
-        paddingHorizontal: rnSpacing.md,
-        paddingBottom: rnSpacingFor.pageBottom,
-        gap: rnSpacing.sm,
-      },
-      summary: {
-        paddingTop: rnSpacing.xs,
-        fontSize: rnType.caption.size,
-        lineHeight: rnType.caption.lineHeight,
-        color: tk.text.secondary,
-      },
+}
 
-      card: {
-        ...cardSurfaceRaised(tk),
-        padding: rnSpacing['sm-loose'],
-        gap: rnSpacing.xs,
-      },
-      cardTop: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
-      cardTitle: {
-        flex: 1,
-        fontSize: rnType.bodySm.size,
-        lineHeight: rnType.bodySm.lineHeight,
-        fontWeight: FONT_WEIGHTS.semibold,
-        color: tk.text.primary,
-      },
-      verdictBadge: {
-        ...badgeBox,
-        paddingHorizontal: rnSpacing.xs,
-      },
-      verdictText: {
-        ...badgeTextStyle,
-        fontWeight: FONT_WEIGHTS.medium,
-      },
-      reason: {
-        fontSize: rnType.caption.size,
-        lineHeight: rnType.caption.lineHeight,
-        color: tk.text.primary,
-      },
-      meta: {
-        fontSize: rnType.badge.size,
-        lineHeight: rnType.badge.lineHeight,
-        color: tk.text.secondary,
-      },
-      errorText: {
-        fontSize: rnType.badge.size,
-        lineHeight: rnType.badge.lineHeight,
-        color: tk.danger.deepText,
-      },
-      retryText: {
-        fontSize: rnType.badge.size,
-        lineHeight: rnType.badge.lineHeight,
-        color: tk.text.secondary,
-      },
-    }),
-  }
+export function createHealthStyles(tk: AppThemeTokens) {
+  return StyleSheet.create({
+    body: { flex: 1 },
+    headerActions: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
+    refresh: {
+      width: rnControlHeight.mini,
+      height: rnControlHeight.mini,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: rnRadiusFor.control,
+      borderWidth: 1,
+      borderColor: tk.stroke.default,
+    },
+    list: { flex: 1 },
+    listContent: {
+      paddingHorizontal: rnSpacing.md,
+      paddingBottom: rnSpacingFor.pageBottom,
+      gap: rnSpacing.sm,
+    },
+    summary: {
+      paddingTop: rnSpacing.xs,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
+
+    card: {
+      ...cardSurfaceRaised(tk),
+      padding: rnSpacing['sm-loose'],
+      gap: rnSpacing.xs,
+    },
+    cardTop: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
+    cardTitle: {
+      flex: 1,
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
+    verdictBadge: {
+      ...badgeBox,
+      paddingHorizontal: rnSpacing.xs,
+    },
+    verdictText: {
+      ...badgeTextStyle,
+      fontWeight: FONT_WEIGHTS.medium,
+    },
+    reason: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.primary,
+    },
+    meta: {
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      color: tk.text.secondary,
+    },
+    errorText: {
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      color: tk.danger.deepText,
+    },
+    retryText: {
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      color: tk.text.secondary,
+    },
+  })
 }

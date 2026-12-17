@@ -22,7 +22,7 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { getTokens } from '../../theme/tokens'
-import { createOrgStyles } from './master-org-styles'
+import { createOrgStyles, orgRunTone } from './master-org-styles'
 import {
   buildMasterOrg,
   definitionIdForAgent,
@@ -64,7 +64,8 @@ export function MasterOrgScreen({
   testID,
 }: MasterOrgScreenProps) {
   const tk = getTokens(colorScheme)
-  const { styles, tone } = useMemo(() => createOrgStyles(tk), [tk])
+  const styles = useMemo(() => createOrgStyles(tk), [tk])
+  const tone = useMemo(() => orgRunTone(tk), [tk])
   const tree = useMemo(() => buildMasterOrg(agents), [agents])
 
   const [selected, setSelected] = useState<MasterAgentSummary | null>(null)

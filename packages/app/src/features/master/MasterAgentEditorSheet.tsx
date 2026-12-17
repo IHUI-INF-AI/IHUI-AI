@@ -17,6 +17,7 @@ import { X } from 'lucide-react-native'
 import { getTokens } from '../../theme/tokens'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { createMasterStyles } from './master-styles'
+import { createMasterEditorStyles } from './master-styles-editor'
 import type {
   MasterAgentDraft,
   MasterAgentDraftExtras,
@@ -97,7 +98,10 @@ export function MasterAgentEditorSheet({
 }: MasterAgentEditorSheetProps) {
   const mode = colorScheme ?? 'light'
   const tk = useMemo(() => getTokens(mode), [mode])
-  const styles = useMemo(() => createMasterStyles(tk), [tk])
+  const styles = useMemo(
+    () => ({ ...createMasterStyles(tk), ...createMasterEditorStyles(tk) }),
+    [tk],
+  )
   // 编辑器限高走统一比例档,不在样式表里写裸百分比
   const cardMaxStyle = useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull)
 
