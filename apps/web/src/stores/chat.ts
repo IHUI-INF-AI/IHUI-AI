@@ -2658,30 +2658,72 @@ export const CHAT_PERSIST_COALESCE_MS = 800
 
 export function createChatStore(persistName: string = 'ihui-chat') {
   const chatStorage = createChatPersistStorage(ssrStorage)
+  // 2026-12-17 对标 Chrome:流式期间 partialize 只输出稳定快照引用,配合 dedupeStates:
+  // token 每帧 set() 时最近消息快照冻结在开流前(或上一次非流式状态),其余持久化字段
+  // 引用不变 ⇒ 整个流式过程 0 次 JSON.stringify / localStorage;收流后一次性落最终稿。
+  // pendingDiffComments / sideQueueByConversation 也按源引用缓存,避免每帧新造数组/对象
+  // 打破顶层浅比较。
+  let cachedRecentMessages: {
+    conversationId: string
+    messages: ChatState['messages']
+  } | null = null
+  let cachedRecentConversationId: string | null = null
+  let cachedPendingSource: ChatState['pendingDiffComments'] | null = null
+  let cachedPendingOutput: ChatState['pendingDiffComments'] = []
+  let cachedSideQueueSource: ChatState['sideQueueByConversation'] | null = null
+  let cachedSideQueueOutput: ChatState['sideQueueByConversation'] = {}
   return create<ChatState>()(
     persist(buildChatState, {
       name: persistName,
       // D48(G-56)A 层加密:桌面端(Tauri WebView)把整条 blob 走 AES-256-GCM 信封,
       // 浏览器路径原样返回 ssrStorage(对象同一、行为同一)。详见 lib/chat-persist-crypto.ts
       storage: chatStorage
-        ? createCoalescedPersistStorage(chatStorage, CHAT_PERSIST_COALESCE_MS, { leading: true })
+        ? createCoalescedPersistStorage(chatStorage, CHAT_PERSIST_COALESCE_MS, {
+            leading: true,
+            dedupeStates: true,
+          })
         : undefined,
-      partialize: (s: ChatState) => ({
-        currentModel: s.currentModel,
-        currentModelChannel: s.currentModelChannel,
-        currentPoolScope: s.currentPoolScope,
-        conversationId: s.conversationId,
-        draftInput: s.draftInput,
-        // W27(2026-09-14):输入历史持久化 —— Esc+Esc 历史导航跨会话/刷新可用
-        inputHistory: s.inputHistory,
-        // P3 #30(2026-09-16):diff 待发送评审意见持久化 —— 用户评论后刷新/切走再回来仍可发送。
-        // 上限 50 条(与 inputHistory 同量级),避免异常累积撑爆 localStorage 配额。
-        pendingDiffComments: s.pendingDiffComments.slice(-50),
-        // D28(2026-09-20):侧问队列按会话分桶持久化 —— 流式期间排队的问题刷新后仍保留,
-        // 流结束后自动补答;每桶上限 20 条,防异常累积撑爆 localStorage 配额。
-        sideQueueByConversation: Object.fromEntries(
-          Object.entries(s.sideQueueByConversation).map(([k, v]) => [k, v.slice(-20)]),
-        ),
+      partialize: (s: ChatState) => {
+        if (
+          !s.isStreaming ||
+          cachedRecentConversationId !== s.conversationId ||
+          cachedRecentMessages === null
+        ) {
+          cachedRecentConversationId = s.conversationId
+          cachedRecentMessages = s.conversationId
+            ? {
+                conversationId: s.conversationId,
+                // W24(2026-09-14):/btw 侧聊消息(meta.sidechat)不写入主线历史——持久化预填充同样排除
+                messages: s.messages
+                  .filter((m) => m.meta?.sidechat !== true)
+                  .slice(-50),
+              }
+            : null
+        }
+        if (cachedPendingSource !== s.pendingDiffComments) {
+          cachedPendingSource = s.pendingDiffComments
+          // P3 #30(2026-09-16):diff 待发送评审意见持久化 —— 用户评论后刷新/切走再回来仍可发送。
+          // 上限 50 条(与 inputHistory 同量级),避免异常累积撑爆 localStorage 配额。
+          cachedPendingOutput = s.pendingDiffComments.slice(-50)
+        }
+        if (cachedSideQueueSource !== s.sideQueueByConversation) {
+          cachedSideQueueSource = s.sideQueueByConversation
+          // D28(2026-09-20):侧问队列按会话分桶持久化 —— 流式期间排队的问题刷新后仍保留,
+          // 流结束后自动补答;每桶上限 20 条,防异常累积撑爆 localStorage 配额。
+          cachedSideQueueOutput = Object.fromEntries(
+            Object.entries(s.sideQueueByConversation).map(([k, v]) => [k, v.slice(-20)]),
+          )
+        }
+        return {
+          currentModel: s.currentModel,
+          currentModelChannel: s.currentModelChannel,
+          currentPoolScope: s.currentPoolScope,
+          conversationId: s.conversationId,
+          draftInput: s.draftInput,
+          // W27(2026-09-14):输入历史持久化 —— Esc+Esc 历史导航跨会话/刷新可用
+          inputHistory: s.inputHistory,
+          pendingDiffComments: cachedPendingOutput,
+          sideQueueByConversation: cachedSideQueueOutput,
         // D60(2026-09-23):失败保留草稿持久化 —— 发送失败后刷新页面,输入框仍可回填重发。
         failedDraft: s.failedDraft,
         failedDraftStatus: s.failedDraftStatus,
@@ -2699,14 +2741,9 @@ export function createChatStore(persistName: string = 'ihui-chat') {
         // #12 store messages 持久化(2026-07-25 立):
         // 仅持久化当前 conversationId 对应的 messages 最近 50 条,
         // 用于刷新页面后预填充(避免空状态闪烁),真实数据以服务端 getMessages 为准。
-        recentMessages: s.conversationId
-          ? {
-              conversationId: s.conversationId,
-              // W24(2026-09-14):/btw 侧聊消息(meta.sidechat)不写入主线历史——持久化预填充同样排除
-              messages: s.messages.filter((m) => m.meta?.sidechat !== true).slice(-50),
-            }
-          : null,
-      }),
+          recentMessages: cachedRecentMessages,
+        }
+      },
       // 2026-07-27 修复 React Hydration 失败导致 AI 回复未渲染:
       // 原先 onRehydrateStorage 在 persist 初始化时同步把 recentMessages.messages 赋给 state.messages,
       // 因 localStorage 是同步 API,此赋值发生在 React hydration 之前,导致:

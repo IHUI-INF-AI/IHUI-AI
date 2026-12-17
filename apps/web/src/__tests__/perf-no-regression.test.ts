@@ -338,7 +338,7 @@ describe('聊天持久化不得逐 token 同步写 localStorage(对标 Chrome)',
   it('chat store 接合并写盘,登出清盘前取消挂起写', () => {
     const chat = read('src/stores/chat.ts')
     expect(chat).toMatch(/CHAT_PERSIST_COALESCE_MS = 800/)
-    expect(chat).toMatch(/createCoalescedPersistStorage\(chatStorage, CHAT_PERSIST_COALESCE_MS, \{ leading: true \}\)/)
+    expect(chat).toMatch(/createCoalescedPersistStorage\(chatStorage, CHAT_PERSIST_COALESCE_MS, \{[\s\S]*?leading: true,[\s\S]*?dedupeStates: true,[\s\S]*?\}\)/)
     const helpers = read('src/stores/persist-helpers.ts')
     expect(helpers).toMatch(/export function createCoalescedPersistStorage/)
     expect(helpers).toMatch(/cancelCoalescedPersistWrites/)
@@ -379,5 +379,17 @@ describe('Markdown 公式包按需加载不占首屏(对标 Chrome)', () => {
     const lazy = read('src/components/ai/markdown-katex-lazy.ts')
     expect(lazy).toMatch(/import\('rehype-katex'\)/)
     expect(lazy).toMatch(/export function hasMarkdownMath/)
+  })
+})
+describe('流式期间持久化零写盘(对标 Chrome)', () => {
+  it('partialize 冻结 recentMessages 并启用 dedupeStates,流式 token 不再触发序列化', () => {
+    const chat = read('src/stores/chat.ts')
+    expect(chat).toMatch(/dedupeStates: true/)
+    expect(chat).toMatch(/!s\.isStreaming \|\|/)
+    expect(chat).toMatch(/cachedRecentMessages/)
+    expect(chat).toMatch(/recentMessages: cachedRecentMessages/)
+    const helpers = read('src/stores/persist-helpers.ts')
+    expect(helpers).toMatch(/dedupeStates\?: boolean/)
+    expect(helpers).toMatch(/shallowEqualState\(prev\.state, value\.state\)/)
   })
 })

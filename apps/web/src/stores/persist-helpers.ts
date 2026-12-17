@@ -50,6 +50,27 @@ export interface CoalescedPersistStorageOptions {
    * false(默认) = 纯尾随合并(现有 ai-panel / work-panel 行为)。
    */
   leading?: boolean
+  /**
+   * true = 顶层状态值等价时跳过写盘（浅比较 partialize 产出的 state 字段）。
+   * 供 chat store 使用：流式期间 recentMessages 冻结在稳定快照、其余持久化字段不变时，
+   * 每帧 set() 不再触发 JSON.stringify/localStorage。
+   */
+  dedupeStates?: boolean
+}
+
+function shallowEqualState(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true
+  if (typeof a !== 'object' || a === null || typeof b !== 'object' || b === null) return false
+  const ar = a as Record<string, unknown>
+  const br = b as Record<string, unknown>
+  const ak = Object.keys(ar)
+  const bk = Object.keys(br)
+  if (ak.length !== bk.length) return false
+  for (const key of ak) {
+    if (!Object.prototype.hasOwnProperty.call(br, key)) return false
+    if (!Object.is(ar[key], br[key])) return false
+  }
+  return true
 }
 
 export function createCoalescedPersistStorage<S>(
@@ -58,9 +79,11 @@ export function createCoalescedPersistStorage<S>(
   options: CoalescedPersistStorageOptions = {},
 ): PersistStorage<S> {
   const leading = options.leading === true
+  const dedupeStates = options.dedupeStates === true
   const pending = new Map<string, StorageValue<S>>()
   const timers = new Map<string, ReturnType<typeof setTimeout>>()
   const lastWriteAt = new Map<string, number>()
+  const lastAccepted = new Map<string, StorageValue<S>>()
   const flush = (name: string) => {
     const t = timers.get(name)
     if (t !== undefined) {
@@ -88,6 +111,8 @@ export function createCoalescedPersistStorage<S>(
     for (const t of timers.values()) clearTimeout(t)
     timers.clear()
     pending.clear()
+    lastAccepted.clear()
+    lastWriteAt.clear()
   }
   coalescedCancellers.add(cancelAll)
   if (typeof window !== 'undefined') {
@@ -105,6 +130,17 @@ export function createCoalescedPersistStorage<S>(
       return base.getItem(name)
     },
     setItem: (name, value) => {
+      if (dedupeStates) {
+        const prev = lastAccepted.get(name)
+        if (
+          prev !== undefined &&
+          prev.version === value.version &&
+          shallowEqualState(prev.state, value.state)
+        ) {
+          return undefined
+        }
+      }
+      lastAccepted.set(name, value)
       pending.set(name, value)
       if (!timers.has(name)) {
         const now = Date.now()
@@ -120,6 +156,8 @@ export function createCoalescedPersistStorage<S>(
     },
     removeItem: (name) => {
       pending.delete(name)
+      lastAccepted.delete(name)
+      lastWriteAt.delete(name)
       const t = timers.get(name)
       if (t !== undefined) {
         clearTimeout(t)
