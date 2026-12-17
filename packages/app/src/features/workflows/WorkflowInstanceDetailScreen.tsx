@@ -22,7 +22,6 @@ import {
   rnRadius,
   rnSpacing,
   rnType,
-  rnRadiusFor,
 } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'

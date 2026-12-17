@@ -18615,9 +18615,6 @@
       "untested": "테스트 안 함",
       "usage30d": "30일 토큰",
       "byok": {
-        "modeLabel": "BYOK 모드",
-        "modeDesc": ":설정된 API Key는 암호화 저장(AES-256-GCM)되며, 호출 시 당신의 Key로 벤더에 직접 접속합니다. 플랫폼 수수료는 5-20%뿐이고, Cloudflare / GitHub Models / HuggingFace 등 무료 provider는 수수료가 없습니다.",
-        "viewGuide": "가이드 보기",
         "welcomeTitle": "BYOK 플랫폼 모드에 오신 것을 환영합니다",
         "welcomeDesc": "직접 준비한 API Key로 벤더 모델을 호출하며, 플랫폼은 5-20% 수수료만 부과합니다",
         "whyTitle": "BYOK를 선택하는 이유",

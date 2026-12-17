@@ -18591,9 +18591,6 @@
       "untested": "未測試",
       "usage30d": "30 天 Token",
       "byok": {
-        "modeLabel": "BYOK 模式",
-        "modeDesc": ":你配置的 API Key 加密存儲(AES-256-GCM),調用時直接使用你的 Key 訪問大廠。平臺只收 5-20% 服務費,Cloudflare / GitHub Models / HuggingFace 等免費 provider 不收費。",
-        "viewGuide": "查看引導",
         "welcomeTitle": "歡迎使用 BYOK 平臺模式",
         "welcomeDesc": "自帶 API Key 調用大廠模型,平臺僅收 5-20% 服務費",
         "whyTitle": "為什麼選擇 BYOK?",

@@ -5,11 +5,11 @@
 // 在途请求序号守卫 形状锁(2026-10-26,守门批同族:竞态钉形状不钉时序)。
 //   node --test apps/web/src/__tests__/fetch-sequence-guards.node-test.mjs
 //
-// 钉四格(全部量自 2026-10-25 普查后修复):
-//  1) TrendChartDialog(itemId/window 连发,旧响应覆盖新曲线 + 假 loading 熄灭);
-//  2) learn/topic PageClient(切课的迟到付费课列表串进新课);
-//  3) ide/mcp-pane DetailPanel(切换选中项时迟到详情张冠李戴);
-//  4) ModelDetailDialog 行过滤:合法 0(免费模型 inputPrice=0)不得被 `r.value` 当缺失吞行。
+// 钉三格(全部量自 2026-10-25 普查后修复):
+//  1) learn/topic PageClient(切课的迟到付费课列表串进新课);
+//  2) ide/mcp-pane DetailPanel(切换选中项时迟到详情张冠李戴);
+//  3) ModelDetailDialog 行过滤:合法 0(免费模型 inputPrice=0)不得被 `r.value` 当缺失吞行。
+// 历史 TrendChartDialog 已随旧 ai-news 时间线组件删除，不再保留对应锁。
 // 判据与 history-page-hydration 同源:effect 体内 fetch/promise 的 .then 对写入前做
 // 序号/身份复核,缺一即红;变异夹具(摘守卫)必须翻红 —— 摘掉判据不算通过。
 import assert from 'node:assert/strict'
@@ -21,7 +21,6 @@ const ROOT_WEB = resolve(import.meta.dirname, '../../')
 const W = (p) => resolve(ROOT_WEB, p)
 
 const FILES = {
-  trend: 'app/(main)/ai-news/components/TrendChartDialog.tsx',
   topic: 'app/(main)/learn/topic/[id]/PageClient.tsx',
   mcp: 'src/components/ide/mcp-pane.tsx',
   detail: 'app/(main)/ai-news/components/ModelDetailDialog.tsx',
@@ -42,12 +41,6 @@ function checkSeqGuard(body, refName) {
     problems.push('写入前未复验序号')
   return problems
 }
-
-test('TrendChartDialog 取数 effect 有在途序号复核', () => {
-  const src = readFileSync(W(FILES.trend), 'utf8')
-  const body = region(src, /const requestSeqRef[\s\S]{0,80}React\.useEffect\(\(\) => \{/) ?? src
-  assert.deepEqual(checkSeqGuard(body, 'requestSeqRef'), [])
-})
 
 test('learn/topic PageClient 付费课 effect 有在途序号复核', () => {
   const src = readFileSync(W(FILES.topic), 'utf8')

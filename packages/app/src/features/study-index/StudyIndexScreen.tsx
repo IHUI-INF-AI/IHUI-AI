@@ -36,14 +36,12 @@ import { Lightbulb, Play, Flame, Bot, Clapperboard, Plus } from 'lucide-react-na
 import type { AppIcon, StudyTrackCategory, StudyVideoItem } from '@ihui/types'
 
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   ELEVATION_STEPS,
   rnGeometry,
   rnSpacing,
   rnSpacingFor,
   rnType,
-  rnControlHeight,
   FONT_WEIGHTS,
   rnRadiusFor,
   GLYPH_BOX_SIZES,

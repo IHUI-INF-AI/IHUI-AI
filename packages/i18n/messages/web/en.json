@@ -18595,9 +18595,6 @@
       "untested": "Untested",
       "usage30d": "30d Tokens",
       "byok": {
-        "modeLabel": "BYOK mode:",
-        "modeDesc": "Your API keys are stored encrypted (AES-256-GCM) and used directly to access vendors when calling. The platform charges only a 5-20% service fee; free providers such as Cloudflare / GitHub Models / HuggingFace cost nothing.",
-        "viewGuide": "View guide",
         "welcomeTitle": "Welcome to BYOK platform mode",
         "welcomeDesc": "Call vendor models with your own API key; the platform charges only a 5-20% service fee",
         "whyTitle": "Why choose BYOK?",

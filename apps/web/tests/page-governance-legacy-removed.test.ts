@@ -339,7 +339,7 @@ describe('agent.md 强制规则固化', () => {
   it('旧地址零保留规则不得被并发合并丢掉', () => {
     const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
     const text = readFileSync(join(repoRoot, 'agent.md'), 'utf8')
-    expect(text).toContain('旧地址/无效地址零保留')
+    expect(text).toContain('无效地址、旧地址一律直接删除')
     expect(text).toContain('不保留 308/301 兼容')
     expect(text).toContain('旧目录不得回潮')
     expect(text).toContain('以后遇到无效地址、旧地址一律直接删除')
@@ -834,5 +834,30 @@ describe('页面冗余、失效引导与旧开始页残留清理守卫', () => {
     ]) {
       expect(existsSync(join(repoRoot, rel)), rel).toBe(false)
     }
+  })
+
+  it('被守护测试引用的旧页面实现收尾清理后同样不得回潮', () => {
+    for (const rel of [
+      'apps/web/app/(main)/ai-news/components/AiFeedTimeline.tsx',
+      'apps/web/app/(main)/ai-news/components/Hero.tsx',
+      'apps/web/app/(main)/ai-news/components/HotRanking.tsx',
+      'apps/web/app/(main)/ai-news/components/TrendChartDialog.tsx',
+      'apps/web/app/(main)/ai-news/components/TrendNotificationBanner.tsx',
+      'apps/web/app/(main)/edu/edu-management/schedule/ScheduleEditDialog.tsx',
+      'apps/web/app/(main)/edu/edu-management/schedule/TermDialog.tsx',
+      'apps/web/app/(main)/edu/edu-management/schedule/schedule-types.ts',
+      'apps/web/app/(main)/settings/llm/CompareModelsDialog.tsx',
+      'apps/web/app/(main)/settings/llm/ProviderCardV2.tsx',
+      'apps/web/app/(main)/admin/social-insurance/unit-official-card.tsx',
+      'apps/web/app/(main)/admin/social-insurance/unit-package-card.tsx',
+      'apps/web/app/(main)/admin/social-insurance/unit-receipt-card.tsx',
+      'apps/web/tests/social-insurance/unit-official-card-types.test.ts',
+    ]) {
+      expect(existsSync(join(repoRoot, rel)), rel).toBe(false)
+    }
+    const llmPack = read('packages/i18n/messages/web/zh-CN.json')
+    expect(llmPack).not.toContain('"modeLabel": "BYOK 模式"')
+    expect(llmPack).not.toContain('"modeDesc":')
+    expect(llmPack).not.toContain('"viewGuide": "查看引导"')
   })
 })
