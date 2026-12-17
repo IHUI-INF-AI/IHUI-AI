@@ -53,17 +53,17 @@ describe('监控大屏未知态判据(§0.3 没判不得冒充判过)', () => {
     expect(isUnset(undefined)).toBe(true)
   })
 
-  it('形状锁:判据只住 unknown-state.ts,页面里不得再有第二份实现', () => {
-    const page = readFileSync(resolve(__dirname, '..', 'page.tsx'), 'utf8')
+  it('形状锁:判据只住 unknown-state.ts,大屏视图里不得再有第二份实现', () => {
+    const view = readFileSync(resolve(__dirname, '..', 'wallboard-view.tsx'), 'utf8')
     for (const probe of [
       'function isNum(',
       'function isUnset(',
       'function thresholdTone(',
       'type StatusTone =',
     ]) {
-      expect(page, `页面里不该再出现本地判据 ${probe}`).not.toContain(probe)
+      expect(view, `页面里不该再出现本地判据 ${probe}`).not.toContain(probe)
     }
-    expect(page).toContain("from './unknown-state'")
+    expect(view).toContain("from './unknown-state'")
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

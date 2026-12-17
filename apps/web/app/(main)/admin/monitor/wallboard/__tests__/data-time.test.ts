@@ -44,8 +44,8 @@ describe('大屏时间口径(按数据侧时区,不按浏览器)', () => {
     expect(p.hms).toBe('09:02:03')
   })
 
-  it('page.tsx 不得再按浏览器时区取小时(回退即红)', () => {
-    const src = readFileSync(resolve(__dirname, '..', 'page.tsx'), 'utf8')
+  it('wallboard-view.tsx 不得再按浏览器时区取小时(回退即红)', () => {
+    const src = readFileSync(resolve(__dirname, '..', 'wallboard-view.tsx'), 'utf8')
     expect(src).toContain('tzParts(now).hour')
     expect(src).not.toMatch(/now\.getHours\(\)/)
     expect(src).not.toMatch(/d\.toDateString\(\)/)
