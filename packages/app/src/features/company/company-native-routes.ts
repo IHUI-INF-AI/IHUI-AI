@@ -44,7 +44,6 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
   'admin/hr-approval': { route: 'AdminConsole', params: { route: 'admin/hr-approval' } },
   'admin/monitor/panels': { route: 'AdminConsole', params: { route: 'admin/monitor/panels' } },
   'admin/circles/dynamics': { route: 'AdminConsole', params: { route: 'admin/circles/dynamics' } },
-  'admin/gray-release': { route: 'AdminConsole', params: { route: 'admin/gray-release' } },
   'admin/security/threat-dashboard': {
     route: 'AdminConsole',
     params: { route: 'admin/security/threat-dashboard' },
@@ -167,7 +166,6 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
     route: 'AdminConsole',
     params: { route: 'admin/edu/reports/signup' },
   },
-  'admin/error-dashboard': { route: 'AdminConsole', params: { route: 'admin/error-dashboard' } },
   'admin/hr-data': { route: 'AdminConsole', params: { section: 'hr-data' } },
   'admin/hr-lifecycle': { route: 'AdminConsole', params: { route: 'admin/hr-lifecycle' } },
   'admin/meta-learner': { route: 'AdminConsole', params: { route: 'admin/meta-learner' } },
@@ -176,10 +174,6 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
   'admin/news/categories': { route: 'AdminConsole', params: { route: 'admin/news/categories' } },
   'admin/oauth/apps': { route: 'AdminConsole', params: { route: 'admin/oauth/apps' } },
   'admin/oauth/tokens': { route: 'AdminConsole', params: { route: 'admin/oauth/tokens' } },
-  'admin/performance-dashboard': {
-    route: 'AdminConsole',
-    params: { route: 'admin/performance-dashboard' },
-  },
   'admin/security/anomalies': {
     route: 'AdminConsole',
     params: { route: 'admin/security/anomalies' },

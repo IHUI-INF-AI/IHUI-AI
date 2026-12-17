@@ -216,9 +216,6 @@ const REDUNDANT_ADMIN_HREFS = new Set([
   '/admin/demand-square',
   '/admin/ai-cost',
   '/admin/org-governance',
-  '/admin/performance-dashboard',
-  '/admin/error-dashboard',
-  '/admin/gray-release',
   '/admin/api-groups',
   '/admin/api-logs',
   '/admin/api-usage',
@@ -230,7 +227,6 @@ const REDUNDANT_ADMIN_HREFS = new Set([
   '/admin/notification-preferences',
   '/admin/notification-logs',
   '/admin/recommendation-config',
-  '/admin/mobile-adapter',
   '/admin/docs',
   '/admin/help',
   '/admin/roles',
@@ -348,7 +344,6 @@ const SIDEBAR_HIDDEN_GROUP_HREFS = new Set<string>([
   '/admin/private-letters',
   '/admin/circles/dynamics',
   '/admin/news/categories',
-  '/admin/deploy-diagnosis',
 ])
 const VISIBLE_ADMIN_GROUPS = ADMIN_NAV_GROUPS.map((g) => ({
   ...g,

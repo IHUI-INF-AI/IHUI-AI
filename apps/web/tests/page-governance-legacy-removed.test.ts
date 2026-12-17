@@ -72,6 +72,11 @@ const legacySources = [
 ] as const
 
 const legacyExactPaths = [
+  '/admin/mobile-adapter',
+  '/admin/performance-dashboard',
+  '/admin/deploy-diagnosis',
+  '/admin/gray-release',
+  '/admin/error-dashboard',
   '/admin/api-debug',
   '/admin/redis-monitor',
   '/admin/server-recovery',
