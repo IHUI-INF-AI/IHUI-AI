@@ -293,8 +293,6 @@ export const ADMIN_NAV: AdminNavItem[] = [
   // 旧的 monitoring-dashboard 已删除,backend-health 不再挂导航。
   { href: '/admin/performance-dashboard', labelKey: 'performanceDashboard', icon: Gauge },
   { href: '/admin/error-dashboard', labelKey: 'errorDashboard', icon: AlertTriangle },
-  { href: '/admin/database-optimization', labelKey: 'databaseOptimization', icon: Database },
-  { href: '/admin/event-bus-monitor', labelKey: 'eventBusMonitor', icon: Activity },
   { href: '/admin/gray-release', labelKey: 'grayRelease', icon: GitBranch },
   // R6: API 管理
   { href: '/admin/api-debug', labelKey: 'apiDebug', icon: Terminal },
@@ -1208,12 +1206,6 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         dynamicLabel: '健康检查',
       },
       {
-        href: '/admin/database-optimization',
-        labelKey: 'dashboard',
-        icon: Database,
-        dynamicLabel: '数据库监控',
-      },
-      {
         href: '/admin/redis-monitor',
         labelKey: 'dashboard',
         icon: Server,
@@ -1224,12 +1216,6 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         labelKey: 'dashboard',
         icon: Code2,
         dynamicLabel: 'API 调试',
-      },
-      {
-        href: '/admin/event-bus-monitor',
-        labelKey: 'dashboard',
-        icon: Radio,
-        dynamicLabel: '事件总线',
       },
       {
         href: '/admin/deploy-diagnosis',

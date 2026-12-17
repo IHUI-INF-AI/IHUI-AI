@@ -72,6 +72,8 @@ const legacySources = [
 ] as const
 
 const legacyExactPaths = [
+  '/admin/event-bus-monitor',
+  '/admin/database-optimization',
   '/admin/certificate',
   '/admin/certificate/templates',
   '/admin/clawdbot/analytics',
