@@ -1777,7 +1777,12 @@ class AgentOpsTool:
                 },
             )
         registry_status = to_run_registry_status(result.status)
-        first_error = next((step for step in result.steps if step.status == "failed"), None)
+        # 部分成员失败但整轮已完成时，不把个别失败挂成整轮错误；失败明细仍在 steps 里。
+        first_error = (
+            next((step for step in result.steps if step.status == "failed"), None)
+            if result.status == "failed"
+            else None
+        )
         await session.status(
             registry_status,
             error_code=first_error.error_code if first_error else None,
@@ -2969,7 +2974,11 @@ class AgentOpsTool:
             # 多模式里任一参与者被优雅停止，父 run 必须落 canceled，不能把部分结果报成 succeeded。
             result.status = "canceled"
         registry_status = to_run_registry_status(result.status)
-        first_error = next((step for step in result.steps if step.status == "failed"), None)
+        first_error = (
+            next((step for step in result.steps if step.status == "failed"), None)
+            if result.status == "failed"
+            else None
+        )
         for index, step in enumerate(result.steps, start=1):
             await session.append(
                 "step",

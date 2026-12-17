@@ -466,6 +466,8 @@ async def test_dispatch_team_partial_success_still_completed(
     assert envelope["ok"] is True
     assert envelope["data"]["runStatus"] == "succeeded"
     assert "甲方案完成" in envelope["data"]["output"]
+    assert envelope["data"].get("error") is None
+    assert envelope["data"].get("errorCode") is None
 
 
 @pytest.mark.asyncio
