@@ -161,9 +161,11 @@ async def _complete_with_auto_fallback(
             raise
         logger.warning("LLM 主模型 %s 调用失败,自动切换 auto 路由重试: %s", model, exc)
         fallback = await _call("auto")
-        err = _gateway_error_text(fallback)
-        if err:
-            raise RuntimeError(f"LLM 网关 auto 兜底也失败: {err}") from exc
+        fallback_err = _gateway_error_text(fallback) or (
+            "模型返回空回包" if _reply_is_empty(fallback) else ""
+        )
+        if fallback_err:
+            raise RuntimeError(f"LLM 网关 auto 兜底也失败: {fallback_err}") from exc
         return fallback, "auto"
 
     err = _gateway_error_text(result)
@@ -177,9 +179,11 @@ async def _complete_with_auto_fallback(
         raise RuntimeError(f"LLM 网关调用失败: {err}")
     logger.warning("LLM 主模型 %s 返回错误回执或空回包,自动切换 auto 路由重试: %s", model, err)
     fallback = await _call("auto")
-    err = _gateway_error_text(fallback)
-    if err:
-        raise RuntimeError(f"LLM 网关 auto 兜底也失败: {err}")
+    fallback_err = _gateway_error_text(fallback) or (
+        "模型返回空回包" if _reply_is_empty(fallback) else ""
+    )
+    if fallback_err:
+        raise RuntimeError(f"LLM 网关 auto 兜底也失败: {fallback_err}")
     return fallback, "auto"
 
 

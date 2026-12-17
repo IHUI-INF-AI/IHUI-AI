@@ -1,3 +1,7 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 """旧版 AgentLoop 模型调用跨模型自动兜底回归锁(2026-12-17)。
 
 覆盖:显式模型 error 回执切 auto、显式模型抛异常切 auto、auto 本身失败不冒充成功。
@@ -83,3 +87,36 @@ async def test_empty_reply_falls_back_to_auto(monkeypatch: Any) -> None:
     assert result["content"] == "空回包兜底成功"
     assert active == "auto"
     assert calls == ["primary", "auto"]
+
+
+@pytest.mark.asyncio
+async def test_fallback_empty_reply_raises_not_fake_success(monkeypatch: Any) -> None:
+    """auto 兜底也返回空包时必须显式失败，不能把空正文当成功回给调用方。"""
+    calls: list[Any] = []
+
+    async def _complete(messages: Any, **kwargs: Any) -> dict[str, Any]:
+        calls.append(kwargs.get("model"))
+        return {"content": "   ", "tool_calls": []}
+
+    monkeypatch.setattr(llm_gateway, "complete", _complete)
+    with pytest.raises(RuntimeError, match="auto 兜底也失败"):
+        await _complete_with_auto_fallback(_MSGS, "primary")
+    assert calls == ["primary", "auto"]
+
+
+@pytest.mark.asyncio
+async def test_fallback_empty_after_exception_raises(monkeypatch: Any) -> None:
+    """主通道抛异常、auto 兜底又空包时同样显式失败。"""
+    calls: list[Any] = []
+
+    async def _complete(messages: Any, **kwargs: Any) -> dict[str, Any]:
+        calls.append(kwargs.get("model"))
+        if kwargs.get("model") == "primary":
+            raise TimeoutError("upstream timeout")
+        return {"content": "", "tool_calls": []}
+
+    monkeypatch.setattr(llm_gateway, "complete", _complete)
+    with pytest.raises(RuntimeError, match="auto 兜底也失败"):
+        await _complete_with_auto_fallback(_MSGS, "primary")
+    assert calls == ["primary", "auto"]
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
