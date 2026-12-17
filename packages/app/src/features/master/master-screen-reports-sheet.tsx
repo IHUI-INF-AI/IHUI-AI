@@ -111,13 +111,13 @@ export function MasterReportsSheet({
     () => new Map(executing.map((entry) => [entry.reportId, entry])),
     [executing],
   )
+  const batchLimit = Math.max(
+    0,
+    Math.min(REPORT_BATCH_EXECUTION_LIMIT, execution?.remaining ?? REPORT_BATCH_EXECUTION_LIMIT),
+  )
   const batchTargets = useMemo(
-    () =>
-      pendingExecutableReports(items, new Set(executingByReport.keys())).slice(
-        0,
-        REPORT_BATCH_EXECUTION_LIMIT,
-      ),
-    [items, executingByReport],
+    () => pendingExecutableReports(items, new Set(executingByReport.keys())).slice(0, batchLimit),
+    [items, executingByReport, batchLimit],
   )
   useEffect(() => {
     if (!open) setBatchReceipt(null)

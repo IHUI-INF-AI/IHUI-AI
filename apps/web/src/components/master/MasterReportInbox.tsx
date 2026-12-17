@@ -244,14 +244,13 @@ export function MasterReportInbox({
     () => new Map((data?.executing ?? []).map((entry) => [entry.reportId, entry])),
     [data?.executing],
   )
-  const batchTargets = useMemo(
-    () =>
-      pendingExecutableReports(items, new Set(executingByReport.keys())).slice(
-        0,
-        REPORT_BATCH_EXECUTION_LIMIT,
-      ),
-    [items, executingByReport],
-  )
+  const batchTargets = useMemo(() => {
+    const limit = Math.max(
+      0,
+      Math.min(REPORT_BATCH_EXECUTION_LIMIT, execution?.remaining ?? REPORT_BATCH_EXECUTION_LIMIT),
+    )
+    return pendingExecutableReports(items, new Set(executingByReport.keys())).slice(0, limit)
+  }, [items, executingByReport, execution?.remaining])
 
   useEffect(() => {
     if (!open) setBatchReceipt(null)
