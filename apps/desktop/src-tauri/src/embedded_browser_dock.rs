@@ -210,9 +210,11 @@ const DOCK_CALIB_SCRIPT: &str = r#"
   }catch(e){}
 })();
 "#;
-/// 税局会话快照只补种一次（每个进程一次）。种完立刻刷一次页面，
-/// 让 CookieManager 里刚写入的票在首个业务请求前生效。
-static ETAX_SEEDED: AtomicBool = AtomicBool::new(false);
+/// 每个 webview（停靠标签/隐藏保活窗）已处理过的税局快照时间（key = webview label）。
+/// 按 webview 分别记账而不是全局布尔：不同标签各自有独立的渲染器内存，但共享
+/// dock-profile 的 Cookie 罐；同一份快照在同一 webview 只补种一次，防止无效票
+/// 导致无限 reload；号池/本地快照更新（savedAt 变大）后自动重新补种。
+static ETAX_SEEDED: Mutex<Option<HashMap<String, i64>>> = Mutex::new(None);
 /// 原生标签栏句柄：(标签 id，宿位窗口 HWND，SysTabControl32 HWND)。
 /// 句柄只存 isize，避免把 HWND 塞进跨线程静态变量。
 #[cfg(target_os = "windows")]
@@ -1560,10 +1562,28 @@ fn is_pick_navigation(url: &Url, token: &str) -> Option<String> {
 /// ① 标签数据目录改成稳定的 `tab-<id>`（见 create_tab）；② 首次进税局域时把快照里
 /// 的 Cookie（含 HttpOnly）走原生 CookieManager 补种，再补 localStorage 后刷一次页。
 /// 只补缺不覆盖：profile 里已有更新的登录票时，绝不用旧快照顶掉。
-fn seed_tax_session(app: &AppHandle, wv: &Webview) -> bool {
-    if ETAX_SEEDED.load(Ordering::Acquire) {
-        return false;
-    }
+fn seeded_snapshot_of(label: &str) -> i64 {
+    ETAX_SEEDED
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .as_ref()
+        .and_then(|m| m.get(label).copied())
+        .unwrap_or(0)
+}
+
+fn mark_seeded_snapshot(label: &str, saved_at: i64) {
+    let mut g = ETAX_SEEDED.lock().unwrap_or_else(|e| e.into_inner());
+    g.get_or_insert_with(HashMap::new)
+        .insert(label.to_string(), saved_at);
+}
+
+/// SSO 一次性授权码回调页：绝不能 reload/覆盖存储，否则刚签发的 code 会被烧掉，
+/// 或把登录刚写入的新令牌顶成旧快照值。
+pub(crate) fn is_sso_callback_url(url: &str) -> bool {
+    url.contains("/tpass/code") || url.contains("code=")
+}
+
+pub(crate) async fn seed_tax_session(app: &AppHandle, wv: &Webview, current_url: &str) -> bool {
     let Ok(base) = app.path().app_local_data_dir() else {
         return false;
     };
@@ -1576,11 +1596,26 @@ fn seed_tax_session(app: &AppHandle, wv: &Webview) -> bool {
         log::warn!("[embedded-browser-dock] 税局会话快照解析失败: {}", path.display());
         return false;
     };
-    // 读到有效快照才占位：本地还没有快照（首次打开、号池尚未登录）时不锁死，
-    // 后续页面再加载仍可补种；一旦拿到快照，同一进程只种一次，避免反复刷新。
-    if ETAX_SEEDED.swap(true, Ordering::AcqRel) {
+    let meta_saved_at = std::fs::metadata(&path)
+        .ok()
+        .and_then(|m| m.modified().ok())
+        .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
+    let saved_at = v
+        .get("savedAt")
+        .and_then(|x| x.as_i64())
+        .filter(|n| *n > 0)
+        .unwrap_or(meta_saved_at.max(1));
+    let label = wv.label().to_string();
+    if seeded_snapshot_of(&label) == saved_at {
         return false;
     }
+    if is_sso_callback_url(current_url) {
+        log::info!("[embedded-browser-dock] SSO 回调页跳过补种，避免烧掉一次性授权码");
+        return false;
+    }
+    let on_etax_origin = crate::tax_session_keepalive::is_etax_url(current_url);
     let cookies = v
         .get("cookies")
         .and_then(|v| v.as_array())
@@ -1606,28 +1641,57 @@ fn seed_tax_session(app: &AppHandle, wv: &Webview) -> bool {
         .get("localStorage")
         .cloned()
         .unwrap_or_else(|| json!({}));
+    let has_token = localStorage
+        .get("xwcj_tpass_token")
+        .and_then(|x| x.as_str())
+        .map(|s| !s.trim().is_empty())
+        .unwrap_or(false);
+    if !has_token {
+        log::info!("[embedded-browser-dock] 本地税局快照缺少登录令牌，跳过补种");
+        return false;
+    }
+    // 当前 profile 已是有效登录态（例如用户刚完成真实登录/扫码，比旧快照更新）：
+    // 保留现场，绝不用号池旧票覆盖新登录，并把这份快照记为已核对避免反复探测。
+    if on_etax_origin && crate::tax_session_keepalive::probe_tax_auth(wv).await {
+        log::info!("[embedded-browser-dock] 当前 profile 已是有效税局登录态，保留现场不覆盖快照");
+        mark_seeded_snapshot(&label, saved_at);
+        return false;
+    }
     let seed = json!({
         "cookieDomain": "chinatax.gov.cn",
         "cookies": cookies,
         "localStorage": localStorage,
     });
     log::info!(
-        "[embedded-browser-dock] 税局会话补种开始: cookies={} localStorage={}",
+        "[embedded-browser-dock] 税局会话覆盖补种开始: on_etax={} cookies={} localStorage={}",
+        on_etax_origin,
         seed.get("cookies").and_then(|v| v.as_array()).map(|a| a.len()).unwrap_or(0),
         seed.get("localStorage").and_then(|v| v.as_object()).map(|o| o.len()).unwrap_or(0)
     );
+    // 实测当前 profile 未登录（登录页/9997 失效/无令牌）⇒ 号池/本地快照是权威版本：
+    // 先清理旧票再覆盖写，绝不能“只补缺”让同名旧 Cookie/旧 token 继续抢占登录态。
     let (applied, skipped) =
-        crate::store_browser::seed_native_cookies_for_webview(wv, "chinatax.gov.cn", &seed);
-    let _ = wv.eval(crate::store_browser::build_seed_script(&seed));
+        crate::store_browser::overwrite_native_cookies_for_webview(wv, "chinatax.gov.cn", &seed);
     let ls_count = seed
         .get("localStorage")
         .and_then(|v| v.as_object())
         .map(|o| o.len())
         .unwrap_or(0);
+    // localStorage 按源隔离：只有当前确在 etax 门户源上才写入；
+    // 若当前在 tpass 登录页，先只种跨域的 Cookie，由调用方导航回 etax 入口再补种。
+    if on_etax_origin && ls_count > 0 {
+        let _ = wv.eval(crate::store_browser::build_seed_script_overwrite(&seed));
+    }
+    // 不论 etax 还是 tpass：Cookie 已覆盖种入就记下这份快照 savedAt，同一份快照
+    // 不在同一 webview 反复覆盖/反复触发跳转；号池有新快照（savedAt 变大）会再次补种。
+    mark_seeded_snapshot(&label, saved_at);
     log::info!(
-        "[embedded-browser-dock] 税局会话补种: cookies applied={applied} skipped={skipped}, localStorage={ls_count}"
+        "[embedded-browser-dock] 税局会话补种完成: cookies applied={applied} skipped={skipped}, localStorage={}",
+        if on_etax_origin { ls_count } else { 0 }
     );
-    applied > 0 || ls_count > 0
+    // etax 源：已覆盖 Cookie/localStorage，需要 reload 一次让页面用新票重走门户；
+    // tpass 等其它源：Cookie 已种但写不了 etax 的 localStorage，必须导航回 etax 入口。
+    true
 }
 
 /// 停靠浏览器下载记录（进程内，最近 50 条）。真实浏览器的下载必须先接管
@@ -2714,20 +2778,8 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
                     tauri::async_runtime::spawn(async move {
                         std::thread::sleep(Duration::from_millis(300));
                         if let Some(wv) = app_seed.get_webview(&tab_label(id)) {
-                            // 本地还没有税局会话快照（首次/换机）时，先从管理员号池拉一次：
-                            // 登录一次存进号池 → 任意桌面端内置浏览器免登录补种。
-                            let _ = crate::tax_session_keepalive::pull_from_vault(&app_seed).await;
-                            if seed_tax_session(&app_seed, &wv) {
-                                let _ = wv.eval(
-                                    "setTimeout(function(){try{location.reload()}catch(e){}},500)",
-                                );
-                            } else {
-                                // 2026-12-17 税局会话保活：页面就绪即挂同源心跳（每 8 分钟续期），
-                                // 并启动后台保活环（续 Cookie 为 30 天持久 + 回写 etax-session.json）。
-                                let _ = wv.eval(crate::tax_session_keepalive::TAX_KEEPALIVE_SCRIPT);
-                                crate::tax_session_keepalive::ensure_started(&app_seed);
-                                crate::tax_session_keepalive::save_snapshot(&app_seed, id);
-                            }
+                            crate::tax_session_keepalive::handle_tax_page_loaded(&app_seed, &wv, &url)
+                                .await;
                         }
                     });
                 }
