@@ -133,20 +133,6 @@ export function createMasterEditorStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       marginTop: rnSpacing.sm,
     },
-    editorSwitchBox: {
-      width: 20,
-      height: 20,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderRadius: rnRadiusFor.tiny,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
-      backgroundColor: 'transparent',
-    },
-    editorSwitchBoxOn: {
-      borderColor: tk.stroke.selected,
-      backgroundColor: tk.brand.cta,
-    },
     editorSwitchTitle: {
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.lineHeight,

@@ -17,11 +17,11 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { cardSurface, Button, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
+import { cardSurface, Button, buttonForeground, Checkbox, Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import * as DocumentPicker from '@/platform/document-picker'
-import { Check, Paperclip, Send, Upload } from 'lucide-react-native'
+import { Paperclip, Send, Upload } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
 import {
   STROKE_WIDTH,
@@ -359,9 +359,7 @@ export default function PublishNewScreen() {
                     style={[styles.accountRow, on && styles.accountRowOn]}
                     onPress={() => toggleAccount(a.id)}
                   >
-                    <View style={[styles.check, on && styles.checkOn]}>
-                      {on ? <Check size={ICON_SIZES.xs} color={styles.checkOn.color} /> : null}
-                    </View>
+                    <Checkbox checked={on} />
                     <View style={styles.accountMain}>
                       <Text style={styles.accountName} numberOfLines={1}>
                         {a.displayName || a.platform}
@@ -519,20 +517,6 @@ function makeStyles() {
       borderColor: tokens.stroke.default,
     },
     accountRowOn: { borderColor: tokens.stroke.selected },
-    check: {
-      width: 18,
-      height: 18,
-      borderRadius: rnRadiusFor.tiny,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tokens.stroke.strong,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    checkOn: {
-      backgroundColor: tokens.brand.cta,
-      borderColor: tokens.stroke.selected,
-      color: tokens.brand.ctaForeground,
-    },
     accountMain: { flex: 1, gap: rnSpacing['2xs'] },
     accountName: {
       fontSize: rnType.bodySm.size,

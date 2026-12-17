@@ -558,6 +558,20 @@ const RULES = [
     count: countButtonClassNameVisualOverride,
     fix: '删掉 Button className 上的 bg-*/rounded*/px-*/py-*/p-*/border-* 视觉类,改用共享 Button 的 variant/size;确认态请用共享语义变体(如 warning / warning-soft);className 只留外边距、宽高、对齐等布局类',
   },
+  // R42:手写复选框盒(2026-12-17 立,李总「所有组件统一走共享实现」)。
+  // 复选框曾散落各屏自绘 16–20px 带描边小盒 + Check 图标,选中色、圆角、描边、
+  // 勾号各自为政;绑定行内交互的还容易与共享 Checkbox 行为分叉。唯一出口 =
+  // @ihui/ui-native 的 Checkbox(整行可点留空 onCheckedChange,独立勾选传回调)。
+  // 判据:
+  //   a) StyleSheet 键名含 check / SwitchBox 且同时定义 width+height+borderRadius+
+  //      (borderWidth|borderColor|backgroundColor) 的本地勾选框盒;
+  //   b) 行内 <View className="... h-4/w-4 ... rounded/border/bg-*"> 紧包 <Check 图标>。
+  {
+    id: 'R42',
+    label: '手写复选框盒(本地 check/checkBox 样式或 className 自绘 + Check 图标)',
+    count: countHandRolledCheckbox,
+    fix: '复选框一律改用 @ihui/ui-native 的 Checkbox:整行可点时留空 onCheckedChange 渲染纯视觉勾选框,由外层行响应按压;独立勾选传 onCheckedChange;禁止自绘带描边小盒或 h-4 w-4 bg-*/border-* 选中块 + Check 图标',
+  },
 ]
 
 /**
@@ -2573,6 +2587,34 @@ function countButtonClassNameVisualOverride(text, rel, raw) {
   return n
 }
 
+/**
+ * R42:手写复选框盒(本地 check/checkBox 样式或 h-4 w-4 选中块 + Check 图标)。
+ * 共享 Checkbox 的几何/描边/选中色/勾号由 @ihui/ui-native 统一兜底;
+ * 消费面只许引用 <Checkbox>,不再自建带描边小盒。知识库屏给共享 Checkbox
+ * 加 marginTop 的 `checkBox: { marginTop }` 无尺寸/描边,不算手绘盒。
+ */
+function countHandRolledCheckbox(text, rel) {
+  if (/\/__tests__\/|\/tests\/|\.test\./.test(rel || '')) return 0
+  if (/(?:^|\/)packages\/ui-native\/src\/checkbox\.tsx$/.test(rel || '')) return 0
+  let n = 0
+  const boxRe = /([A-Za-z0-9_$]+)\s*:\s*\{([^{}]*)\}/g
+  let m
+  while ((m = boxRe.exec(text))) {
+    const key = m[1]
+    if (!/(?:[Cc]heck|[Ss]witchBox)/.test(key)) continue
+    const body = m[2]
+    if (!/\bwidth\s*:/.test(body) || !/\bheight\s*:/.test(body)) continue
+    if (!/\bborderRadius\s*:/.test(body)) continue
+    if (!/\b(?:borderWidth|borderColor|backgroundColor)\s*:/.test(body)) continue
+    n += 1
+  }
+  const inlineRe =
+    /<View\b[^>]*\bclassName\s*=\s*["'`][^"'`]*\b(?:w-[45]|h-[45])\b[^"'`]*\b(?:rounded|border|bg-)[^"'`]*["'`][^>]*>[\s\S]{0,160}?<Check\b/g
+  const inline = text.match(inlineRe)
+  if (inline) n += inline.length
+  return n
+}
+
 function countInText(text, rule, rel) {
   const clean = stripComments(text)
   if (typeof rule.count === 'function') return rule.count(clean, rel, text)
@@ -3857,6 +3899,43 @@ function selfTest() {
       id: 'R41',
       want: 0,
       rel: 'packages/app/src/features/aigc-publish/AigcPublishScreen.tsx',
+    },
+    // R42:手写复选框盒(本地样式盒 / className 选中块 + Check 图标)
+    {
+      text: "const styles = StyleSheet.create({ checkBox: { width: 18, height: 18, borderRadius: 6, borderWidth: 1, borderColor: '#000' } })",
+      id: 'R42',
+      want: 1,
+      rel: 'apps/mobile-rn/src/screens/X.tsx',
+    },
+    {
+      text: "const styles = StyleSheet.create({ check: { width: 16, height: 16, borderRadius: 8, backgroundColor: '#000' } })",
+      id: 'R42',
+      want: 1,
+      rel: 'apps/mobile-rn/src/components/X.tsx',
+    },
+    {
+      text: "const styles = StyleSheet.create({ editorSwitchBox: { width: 20, height: 20, borderRadius: 4, borderWidth: 1, borderColor: '#000' } })",
+      id: 'R42',
+      want: 1,
+      rel: 'packages/app/src/features/master/X.tsx',
+    },
+    {
+      text: '<View className="mr-2 h-4 w-4 items-center justify-center rounded-md bg-success"><Check size={16} /></View>',
+      id: 'R42',
+      want: 1,
+      rel: 'apps/mobile-rn/src/components/Drawer.tsx',
+    },
+    {
+      text: "const styles = StyleSheet.create({ checkBox: { marginTop: rnSpacing['2xs'] } })",
+      id: 'R42',
+      want: 0,
+      rel: 'packages/app/src/features/knowledge-base/KnowledgeBaseScreen.tsx',
+    },
+    {
+      text: '<Tappable onPress={toggle}><View style={styles.row}><Checkbox checked={checked} /></View></Tappable>',
+      id: 'R42',
+      want: 0,
+      rel: 'apps/mobile-rn/src/screens/X.tsx',
     },
   ]
   let bad = 0

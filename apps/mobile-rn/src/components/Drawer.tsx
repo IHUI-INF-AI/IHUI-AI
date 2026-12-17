@@ -89,7 +89,6 @@ import {
   ArrowUpDown,
   Bell,
   Bot,
-  Check,
   ChevronDown,
   ChevronRight,
   ChevronUp,
@@ -125,6 +124,7 @@ import {
   cardSurface,
   cardSurfaceRaised,
   Button,
+  Checkbox,
   KeyboardAware,
   Tappable,
 } from '@ihui/ui-native' // icon-bitmap-exempt: 品牌多色字标暗主题版(同 LOGO_WORDMARK_LIGHT 理由) until 2027-01-15
@@ -456,11 +456,7 @@ function SwipeableConversationItem({
           onLongPress={onLongPress ? () => onLongPress(item) : undefined}
           android_ripple={{ color: tokens.surface.muted }}
         >
-          {selected ? (
-            <View className="mr-2 h-4 w-4 items-center justify-center rounded-md bg-success">
-              <Check size={ICON_SIZES.md} color={tokens.surface.light} />
-            </View>
-          ) : null}
+          {selected ? <Checkbox checked style={{ marginRight: rnSpacing.sm }} /> : null}
           <View style={{ flex: 1, minWidth: 0 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: rnSpacing.xs }}>
               <Text

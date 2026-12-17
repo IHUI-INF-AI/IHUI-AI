@@ -208,6 +208,11 @@
       "id": "R41",
       "label": "Button 用 className 手写底色/圆角/内边距等视觉覆盖",
       "fix": "删掉 Button className 上的 bg-*/rounded*/px-*/py-*/p-*/border-* 视觉类,改用共享 Button 的 variant/size;确认态请用共享语义变体(如 warning / warning-soft);className 只留外边距、宽高、对齐等布局类"
+    },
+    {
+      "id": "R42",
+      "label": "手写复选框盒(本地 check/checkBox 样式或 className 自绘 + Check 图标)",
+      "fix": "复选框一律改用 @ihui/ui-native 的 Checkbox:整行可点时留空 onCheckedChange 渲染纯视觉勾选框,由外层行响应按压;独立勾选传 onCheckedChange;禁止自绘带描边小盒或 h-4 w-4 bg-*/border-* 选中块 + Check 图标"
     }
   ],
   "totals": {
@@ -251,7 +256,8 @@
     "R38": 0,
     "R39": 0,
     "R40": 0,
-    "R41": 0
+    "R41": 0,
+    "R42": 0
   },
   "files": {
     "R1": {},
@@ -294,6 +300,7 @@
     "R38": {},
     "R39": {},
     "R40": {},
-    "R41": {}
+    "R41": {},
+    "R42": {}
   }
 }

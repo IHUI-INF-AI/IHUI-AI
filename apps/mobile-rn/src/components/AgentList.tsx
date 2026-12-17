@@ -27,13 +27,11 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native'
-import { Avatar, badgeBox, cardSurfaceRaised, Tappable } from '@ihui/ui-native'
+import { Avatar, badgeBox, cardSurfaceRaised, Checkbox, Tappable } from '@ihui/ui-native'
 import { tokens } from '../theme/active-tokens'
-import { Check } from 'lucide-react-native'
 
 import {
   STROKE_WIDTH,
-  ICON_SIZES,
   rnMotion,
   FONT_WEIGHTS,
   rnSpacing,
@@ -169,8 +167,8 @@ function Row({
       </View>
       <View style={styles.rowRight}>
         {selected ? (
-          <Animated.View style={[styles.selectedIcon, { transform: [{ scale }] }]}>
-            <Check size={ICON_SIZES.xs} color={tokens.brand.ctaForeground} />
+          <Animated.View style={{ transform: [{ scale }] }}>
+            <Checkbox checked />
           </Animated.View>
         ) : null}
       </View>
@@ -334,20 +332,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginLeft: rnSpacing['xs-loose'],
-  },
-  selectedIcon: {
-    width: 16,
-    height: 16,
-    borderRadius: rnRadiusFor.card,
-    backgroundColor: tokens.brand.cta,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  selectedIconText: {
-    color: tokens.brand.ctaForeground,
-    fontSize: ICON_SIZES.xs,
-    fontWeight: FONT_WEIGHTS.bold,
-    lineHeight: rnType.caption.lineHeight,
   },
   loadingText: {
     textAlign: 'center',
