@@ -21,7 +21,6 @@ const SETTINGS_PAGE_LABELS: Record<string, string> = {
   authorizations: '授权管理',
   billing: '账单',
   'connected-accounts': '关联账号',
-  dashboard: '概览',
   'data-export': '数据导出',
   'data-rights': '数据权利',
   devices: '登录设备',
@@ -36,7 +35,6 @@ const SETTINGS_PAGE_LABELS: Record<string, string> = {
   privacy: '隐私',
   'security-log': '安全日志',
   'tenant-apps': '租户应用',
-  usage: '用量',
 }
 
 export default function SettingsLayout({ children }: { children: React.ReactNode }) {
