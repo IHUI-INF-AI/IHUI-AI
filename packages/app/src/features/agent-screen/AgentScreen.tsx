@@ -192,7 +192,7 @@ export function AgentScreen({
       colorScheme={colorScheme}
       style={styles.card}
     >
-      <Avatar size={48} name={item.name} source={item.avatar ? { uri: item.avatar } : undefined} />
+      <Avatar size={'lg'} name={item.name} source={item.avatar ? { uri: item.avatar } : undefined} />
       <View style={styles.cardMain}>
         <View style={styles.nameRow}>
           <Text style={styles.name} numberOfLines={2}>

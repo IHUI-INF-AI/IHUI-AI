@@ -278,7 +278,7 @@ export function TeamWorkspaceScreen({
             ) : (
               members.map((m) => (
                 <View key={m.id} style={styles.rowCard}>
-                  <Avatar size={40} name={m.nickname} />
+                  <Avatar size={'md'} name={m.nickname} />
                   <View style={styles.rowMain}>
                     <View style={styles.nameRow}>
                       <Text style={styles.rowTitle} numberOfLines={1}>

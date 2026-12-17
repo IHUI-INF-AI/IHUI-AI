@@ -134,7 +134,7 @@ export function AskImageField({
             // 补 (44-18)/2 = 13,实得 18+26=44,视觉不变;36 只够旧下限,44 才是拇指可靠命中区。
             hitSlop={13}
           >
-            <CloseIcon size={ICON_SIZES.xs} color={tk.surface.onBrand} />
+            <CloseIcon size={ICON_SIZES.md} color={tk.surface.onBrand} />
           </Button>
         </View>
       ))}

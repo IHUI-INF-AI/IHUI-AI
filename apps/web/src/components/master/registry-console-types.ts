@@ -4,8 +4,11 @@
 
 /** 注册台共享类型与覆盖层标识：纯类型无常量逻辑，任何一端都能安全引用。 */
 
-/** 工作区视图（2026-12-08 补 collab）：抽屉与 /m/master 页签共用这一份枚举。 */
-export type ConsoleView = 'artifacts' | 'chat' | 'tasks' | 'registry' | 'approvals' | 'collab'
+/** 工作区视图（2026-12-08 补 collab；2026-12-18 把运营四屏收进同一条页签）。 */
+export type MasterOpsView = 'health' | 'ledger' | 'expand' | 'monetize'
+
+export type ConsoleView =
+  'artifacts' | 'chat' | 'tasks' | 'registry' | 'approvals' | 'collab' | MasterOpsView
 
 export const REGISTRY_DELETE_OVERLAY_ID = 'master-registry-delete-dialog'
 

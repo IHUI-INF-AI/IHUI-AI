@@ -76,7 +76,7 @@ function keyExtractor(item: AgentShopItem, index: number): string {
 function ShopAvatar({ name, avatar }: { name: string; avatar?: string }): React.JSX.Element {
   return (
     <Avatar
-      size={60}
+      size={'xl'}
       name={name}
       source={avatar ? { uri: avatar } : undefined}
       textColor={tokens.text.primary}

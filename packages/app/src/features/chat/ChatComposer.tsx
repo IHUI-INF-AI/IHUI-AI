@@ -275,7 +275,7 @@ export function ChatComposer({
                     onPress={() => onRemoveFile(f.id)}
                     accessibilityLabel={t('chat.imageDelete')}
                   >
-                    <CloseIcon size={ICON_SIZES.xs} color={tk.surface.onBrand} />
+                    <CloseIcon size={ICON_SIZES.md} color={tk.surface.onBrand} />
                   </Button>
                 ) : null}
               </View>
@@ -547,12 +547,6 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       paddingHorizontal: rnSpacing.lg,
       paddingVertical: rnSpacing.md,
-    },
-    fullscreenBackBtn: {
-      width: rnGeometry.tapBox,
-      height: rnGeometry.tapBox,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     fullscreenHint: {
       fontSize: rnType.label.size,

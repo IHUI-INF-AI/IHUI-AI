@@ -212,7 +212,7 @@ export function QueueInteractionBar({
                 onReorder?.(index, index - 1)
               }}
             >
-              <ChevronUp size={ICON_SIZES.sm} color={tokens.text.secondary} />
+              <ChevronUp size={ICON_SIZES.md} color={tokens.text.secondary} />
             </Button>
             <Button
               variant="icon-muted"
@@ -237,7 +237,7 @@ export function QueueInteractionBar({
                 onReorder?.(index, index + 1)
               }}
             >
-              <ChevronDown size={ICON_SIZES.sm} color={tokens.text.secondary} />
+              <ChevronDown size={ICON_SIZES.md} color={tokens.text.secondary} />
             </Button>
             {editing ? (
               <>

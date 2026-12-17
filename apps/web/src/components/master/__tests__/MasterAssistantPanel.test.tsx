@@ -9,9 +9,24 @@ vi.mock('../MasterChatPanel', () => ({
   MasterChatPanel: () => <div data-testid="master-chat-panel-stub" />,
 }))
 
+// 体检读数走共享轮询源；单测里直接给一份快照，不由测试去碰轮询定时器。
+const healthState = vi.hoisted(() => ({ critical: 0 }))
+vi.mock('@/hooks/use-master-health', () => ({
+  useMasterHealth: () => ({
+    windowDays: 7,
+    since: '2026-12-11T00:00:00.000Z',
+    generatedAt: '2026-12-18T00:00:00.000Z',
+    counts: { agents: 3, healthy: 2, watch: 0, critical: healthState.critical, idle: 1 },
+    rows: [],
+    unavailable: false,
+    settled: true,
+  }),
+}))
+
 import { MasterAssistantPanel } from '../MasterAssistantPanel'
 
 beforeEach(() => {
+  healthState.critical = 0
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -85,6 +100,28 @@ describe('MasterAssistantPanel', () => {
     expect(comesBefore(approvals, tasks)).toBe(true)
     expect(comesBefore(tasks, artifacts)).toBe(true)
     expect(comesBefore(approvals, artifacts)).toBe(true)
+  })
+
+  it('快捷工具条带体检与经营账本入口：有红灯时体检带角标并顶到前面', async () => {
+    healthState.critical = 2
+    render(<MasterAssistantPanel />)
+
+    await waitFor(() => expect(screen.getByRole('heading', { name: '总管' })).toBeTruthy())
+    // 体检与账本就在同一条横滑工具条上，链接直接落到工作区的对应页签。
+    expect(screen.getByTestId('master-open-health').getAttribute('href')).toBe(
+      '/master?view=health',
+    )
+    expect(screen.getByTestId('master-open-ledger').getAttribute('href')).toBe(
+      '/master?view=ledger',
+    )
+    expect(screen.getByTestId('master-health-badge').textContent).toBe('2')
+
+    // 有需处置项时，体检与「我的任务」同档自动前移，排在普通入口（当前对话产物）之前。
+    const health = screen.getByTestId('master-open-health')
+    const artifacts = screen.getByTestId('master-open-artifacts')
+    expect(
+      Boolean(health.compareDocumentPosition(artifacts) & Node.DOCUMENT_POSITION_FOLLOWING),
+    ).toBe(true)
   })
 
   it('改名成功后,面板里的名字跟着变', async () => {

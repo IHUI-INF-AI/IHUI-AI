@@ -144,7 +144,7 @@ export function FollowScreen({
           return (
             <View style={styles.card}>
               <Avatar
-                size={48}
+                size={'lg'}
                 name={displayName}
                 source={item.avatar ? { uri: item.avatar } : undefined}
               />

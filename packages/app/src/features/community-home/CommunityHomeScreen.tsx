@@ -160,7 +160,7 @@ export interface CommunityHomeScreenProps {
 
 function AvatarDot({ agent }: { agent: CommunityHomeAgent }) {
   return (
-    <Avatar size={32} name={agent.name} source={agent.avatar ? { uri: agent.avatar } : undefined} />
+    <Avatar size={'sm'} name={agent.name} source={agent.avatar ? { uri: agent.avatar } : undefined} />
   )
 }
 
@@ -692,7 +692,7 @@ export function CommunityHomeScreen({
                   ) : (
                     <View style={[styles.cardCoverImg, styles.cardCoverFallback]}>
                       <Avatar
-                        size={64}
+                        size={'xl'}
                         name={a.name}
                         source={a.avatar ? { uri: a.avatar } : undefined}
                         backgroundColor={surface.card}

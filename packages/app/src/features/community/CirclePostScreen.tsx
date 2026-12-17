@@ -169,7 +169,7 @@ export function CirclePostScreen({
                   onPress={() => onRemoveImage(img.key)}
                   hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                 >
-                  <X size={ICON_SIZES.sm} color={tk.surface.light} />
+                  <X size={ICON_SIZES.md} color={tk.surface.light} />
                 </Button>
               </View>
             ))}
@@ -183,9 +183,9 @@ export function CirclePostScreen({
                 disabled={uploading || images.length >= MAX_IMAGES}
               >
                 {uploading ? (
-                  <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
+                  <Loading size={ICON_SIZES.md} color={tk.text.secondary} />
                 ) : (
-                  <Plus size={ICON_SIZES['2xl']} color={tk.text.secondary} />
+                  <Plus size={ICON_SIZES.md} color={tk.text.secondary} />
                 )}
               </Button>
             ) : null}

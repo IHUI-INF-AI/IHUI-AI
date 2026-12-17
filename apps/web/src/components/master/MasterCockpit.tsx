@@ -23,15 +23,11 @@ import { usePathname, useRouter } from 'next/navigation'
 import { X } from 'lucide-react'
 
 import { MasterCreatedAgentsPanel } from './MasterCreatedAgentsPanel'
-import { MasterExpandBoard } from './MasterExpandBoard'
-import { MasterHealthBoard } from './MasterHealthBoard'
-import { MasterLedgerBoard } from './MasterLedgerBoard'
-import { MasterMonetizeBoard } from './MasterMonetizeBoard'
-import { MasterOpsTabs } from './MasterOpsTabs'
 import { MasterPulseRail } from './MasterPulseRail'
 import { MasterScheduleDialog } from './MasterScheduleDialog'
 import type { MasterTaskStatusGroup } from '@ihui/rn-app'
 import { MasterRegistryConsole, type ConsoleView } from './MasterRegistryConsole'
+import { isMasterOpsView, type MasterOpsView } from './registry-console-shared'
 import { MasterCockpitHeader, type CockpitPane } from './master-cockpit-header'
 import { MasterMemoryDialog, MasterPersonaDialog } from './master-cockpit-dialogs'
 import { MasterPaneHandle } from './master-pane-handle'
@@ -51,17 +47,13 @@ const AUTO_OPEN_PANEL_MIN_WIDTH = 1280
 const COCKPIT_WIDE_MIN_WIDTH = 1536
 
 /**
- * 舱内工作区抽屉的两种内容（2026-12-14）：
- * `ConsoleView` 是注册台那几个视图；`health` 是全员体检——它只读账本、
- * 不需要注册台的侧栏与定义抽屉，所以单独一档，不塞进 ConsoleView。
+ * 舱内工作区抽屉的内容（2026-12-14 立，2026-12-18 收敛为一条页签）：
+ * `ConsoleView` 是工作区所有视图，含 2026-12-18 并入的运营四屏（health 体检 / ledger 经营账本 /
+ * expand 扩编 / monetize 变现路径）——同一层 960px 抽屉、同一条可横滑页签，原地互切，
+ * 不再「工作区 960 一套、运营 720 一套」各开各门。
  * `schedule`（2026-12-17）是定时任务深链：不占抽屉，直接弹「待办」弹层。
- * `ledger`（2026-12-17）是经营账本：只读一屏（总账 + 按活种 + 员工产出与成本），
- * 与体检同档、同样不进注册台。
- * `expand`（2026-12-17）是扩编：现成班组套件一键补齐缺的岗位，同体检/账本一档（720px 抽屉）。
- * `monetize`（2026-12-17）是变现路径：盘点产出与上架、让总管写变现方案、去对应页面落地，同档。
- * 这四屏（health / ledger / expand / monetize）共用顶部 MasterOpsTabs 页签原地切换。
  */
-type CockpitOverlay = ConsoleView | 'health' | 'schedule' | 'ledger' | 'expand' | 'monetize'
+type CockpitOverlay = ConsoleView | 'schedule'
 
 /** 工作区抽屉在浮层层栈里的身份（Esc 互斥用）。 */
 const OPS_OVERLAY_ID = 'master-cockpit-ops'
@@ -71,6 +63,12 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
   const pathname = usePathname()
   const [pane, setPane] = React.useState<CockpitPane>('agents')
   const [opsView, setOpsView] = React.useState<CockpitOverlay | null>(initialView ?? null)
+  // 页头「运营」记住上次停留的运营页签（2026-12-18）：上次看的是账本，下次点「运营」就回账本，
+  // 不再每次都从体检重新点起。只在运营四屏之间更替，普通工作区视图不覆盖它。
+  const [lastOpsTab, setLastOpsTab] = React.useState<MasterOpsView>('health')
+  React.useEffect(() => {
+    if (opsView && isMasterOpsView(opsView)) setLastOpsTab(opsView)
+  }, [opsView])
   const [personaOpen, setPersonaOpen] = React.useState(false)
   const [memoryOpen, setMemoryOpen] = React.useState(false)
   const { persona, save: savePersona } = useMasterPersona()
@@ -182,7 +180,7 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
         onOpenMemory={() => setMemoryOpen(true)}
         onOpenPersona={() => setPersonaOpen(true)}
         onOpenWorkspace={() => router.push('/workspace')}
-        onOpenOps={() => setOpsView('health')}
+        onOpenOps={() => setOpsView(lastOpsTab)}
         onOpenChat={openMasterChat}
       />
 
@@ -201,8 +199,8 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
         <section
           className={cn(
             // 实底面板：不透明、无背景模糊，与页底纯色画布分两层。
-            // 密度和描边不变。
-            'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-stroke-default bg-master-surface shadow-elevation-sm',
+            // 描边与右栏（动态栏）同一档 stroke-subtle：同级容器用同档线。
+            'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-stroke-subtle bg-master-surface shadow-elevation-sm',
             pane !== 'agents' && (compactDock ? 'hidden' : 'max-lg:hidden'),
           )}
           aria-label="智能体库"
@@ -243,6 +241,8 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
             }}
             onOpenHealth={() => setOpsView('health')}
             onOpenLedger={() => setOpsView('ledger')}
+            onOpenExpand={() => setOpsView('expand')}
+            onOpenMonetize={() => setOpsView('monetize')}
           />
         </aside>
       </div>
@@ -256,63 +256,41 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
             onClick={closeOps}
           />
           {/* 宽度从 760 提到 960：任务表、审批历史、协作团队都要放表格，
-              760 下多一列就横向挤压；960 在 1280 屏上仍留出左侧驾驶舱的轮廓。 */}
-          {/* 体检 / 经营账本 / 扩编 都不需要注册台那套侧栏与定义抽屉，所以不进 ConsoleView：偶发只读，
-                独立一层，窄一点（720）刚好放下四档数字 + 一行一员工。 */}
-          {opsView === 'health' ||
-          opsView === 'ledger' ||
-          opsView === 'expand' ||
-          opsView === 'monetize' ? (
-            <div className="flex h-full w-[min(720px,94vw)] flex-col bg-master-surface shadow-elevation-lg">
-              <MasterOpsTabs active={opsView} onChange={(key) => setOpsView(key)} />
-              <div className="min-h-0 flex-1">
-                {opsView === 'expand' ? (
-                  <MasterExpandBoard onClose={closeOps} />
-                ) : opsView === 'ledger' ? (
-                  <MasterLedgerBoard
-                    onClose={closeOps}
-                    onOpenExpand={() => setOpsView('expand')}
-                    onOpenMonetize={() => setOpsView('monetize')}
-                  />
-                ) : opsView === 'monetize' ? (
-                  <MasterMonetizeBoard onClose={closeOps} />
-                ) : (
-                  <MasterHealthBoard onClose={closeOps} />
-                )}
+              760 下多一列就横向挤压；960 在 1280 屏上仍留出左侧驾驶舱的轮廓。
+              2026-12-18：运营四屏并入同一个 960 抽屉，不再另开 720 窄抽屉 ——
+              从任务看失败 → 体检看惯犯 → 账本看成本，全程原地切页签。 */}
+          <div className="flex h-full w-[min(960px,94vw)] flex-col bg-master-surface shadow-elevation-lg">
+            <div className="flex h-10 shrink-0 items-center justify-between px-3">
+              <span className="text-body font-medium">总管工作区</span>
+              <div className="flex items-center gap-2">
+                <Link
+                  href="/workspace"
+                  className="text-caption text-master-ink-subtle underline-offset-2 hover:underline"
+                >
+                  回工作空间
+                </Link>
+                <TapTarget
+                  type="button"
+                  onClick={closeOps}
+                  aria-label="收起工作区"
+                  className="flex h-7 w-7 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft"
+                >
+                  <X className="h-4 w-4" aria-hidden />
+                </TapTarget>
               </div>
             </div>
-          ) : (
-            <div className="flex h-full w-[min(960px,94vw)] flex-col bg-master-surface shadow-elevation-lg">
-              <div className="flex h-10 shrink-0 items-center justify-between px-3">
-                <span className="text-body font-medium">总管工作区</span>
-                <div className="flex items-center gap-2">
-                  <Link
-                    href="/workspace"
-                    className="text-caption text-master-ink-subtle underline-offset-2 hover:underline"
-                  >
-                    回工作空间
-                  </Link>
-                  <TapTarget
-                    type="button"
-                    onClick={closeOps}
-                    aria-label="收起工作区"
-                    className="flex h-7 w-7 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft"
-                  >
-                    <X className="h-4 w-4" aria-hidden />
-                  </TapTarget>
-                </div>
-              </div>
-              <div className="min-h-0 flex-1">
-                <MasterRegistryConsole
-                  embedded
-                  keepPanelOpen
-                  initialView={opsView}
-                  initialTaskStatusGroup={taskStatusGroup}
-                  initialRunId={taskRunId}
-                />
-              </div>
+            <div className="min-h-0 flex-1">
+              <MasterRegistryConsole
+                embedded
+                keepPanelOpen
+                initialView={opsView}
+                initialTaskStatusGroup={taskStatusGroup}
+                initialRunId={taskRunId}
+                onCloseWorkspace={closeOps}
+                onViewChange={setOpsView}
+              />
             </div>
-          )}
+          </div>
         </div>
       ) : null}
 

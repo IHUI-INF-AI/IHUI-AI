@@ -114,7 +114,7 @@ export function LettersScreen({
                     onPress={() => onPressConversation(item.counterpartId, item.counterpartName)}
                   >
                     <View style={styles.avatarBox}>
-                      <Avatar size={36} name={item.counterpartName} />
+                      <Avatar size={'sm'} name={item.counterpartName} />
                       {item.unread ? <View style={styles.unreadDot} /> : null}
                     </View>
                     <View style={styles.rowMain}>
@@ -162,18 +162,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     searchBox: { marginTop: rnSpacing.md },
-    centerBlock: {
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xl'],
-    },
-    muted: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      color: tk.text.secondary,
-    },
     error: {
       marginTop: rnSpacing.xl,
       fontSize: rnType.body.size,

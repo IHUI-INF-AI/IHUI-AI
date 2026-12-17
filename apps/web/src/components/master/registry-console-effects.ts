@@ -9,6 +9,7 @@ import { useEffect } from 'react'
 
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { masterApi as api } from './master-api'
+import { isMasterOpsView } from './registry-console-meta'
 import {
   DEFAULT_MASTER_NAME,
   type ConsoleView,
@@ -47,7 +48,8 @@ export function useRegistryConsoleEffects({
   useEffect(() => {
     // 当前对话产物由面板自己按 masterSessionId 读取,不拉注册表;
     // 否则未登录或注册表接口暂不可用时会弹错,而用户只是想在总管首页看这次产物。
-    if (embedded && view === 'artifacts') {
+    // 运营四屏（体检/经营账本/扩编/变现）各有自己的取数源，同样不在这条线里拉注册表。
+    if (embedded && (view === 'artifacts' || isMasterOpsView(view))) {
       setLoading(false)
       return
     }
@@ -84,14 +86,17 @@ export function useRegistryConsoleEffects({
   }, [])
 
   useEffect(() => {
-    const label =
-      view === 'registry'
-        ? '我的智能体'
-        : view === 'approvals'
-          ? '待你确认'
-          : view === 'tasks'
-            ? '我的任务'
-            : '当前对话产物'
+    const titles: Partial<Record<ConsoleView, string>> = {
+      registry: '我的智能体',
+      approvals: '待你确认',
+      tasks: '我的任务',
+      health: '全员体检',
+      ledger: '经营账本',
+      expand: '扩编',
+      monetize: '变现路径',
+      collab: '协作团队',
+    }
+    const label = titles[view] ?? '当前对话产物'
     document.title = `${masterName} · ${label}`
   }, [masterName, view])
 

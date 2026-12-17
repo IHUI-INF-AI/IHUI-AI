@@ -1890,7 +1890,7 @@ export function HomeScreen() {
 
                   accessibilityLabel={t('chat.modelConfig')}
                 >
-                  <SlidersHorizontal size={ICON_SIZES.lg} color={tokens.text.secondary} />
+                  <SlidersHorizontal size={ICON_SIZES.md} color={tokens.text.secondary} />
                 </Button>
                 {/* 搜索开关(图标钮,2026-10-15 用户定:最右上一个图标,不带文字) */}
                 <Button
@@ -1910,7 +1910,7 @@ export function HomeScreen() {
                   accessibilityState={{ selected: showModelSearch }}
                 >
                   <Search
-                    size={ICON_SIZES.lg}
+                    size={ICON_SIZES.md}
                     color={showModelSearch ? tokens.brand.cta : tokens.text.secondary}
                   />
                 </Button>
@@ -1946,7 +1946,7 @@ export function HomeScreen() {
 
                       accessibilityLabel={t('home.a11yClearQuery')}
                     >
-                      <CloseIcon size={ICON_SIZES.lg} color={tokens.text.medium} />
+                      <CloseIcon size={ICON_SIZES.md} color={tokens.text.medium} />
                     </Button>
                   ) : null}
                 </View>

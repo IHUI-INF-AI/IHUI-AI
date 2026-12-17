@@ -25,13 +25,47 @@ vi.mock('../MasterCreatedAgentsPanel', () => ({
   MasterCreatedAgentsPanel: () => <div data-testid="master-agents">智能体库</div>,
 }))
 vi.mock('../MasterPulseRail', () => ({
-  MasterPulseRail: () => <div data-testid="master-pulse">动态栏</div>,
+  MasterPulseRail: (props: {
+    onOpenHealth?: () => void
+    onOpenLedger?: () => void
+    onOpenExpand?: () => void
+    onOpenMonetize?: () => void
+  }) => (
+    <div data-testid="master-pulse">
+      动态栏
+      <button type="button" onClick={() => props.onOpenHealth?.()}>
+        动态栏体检
+      </button>
+      <button type="button" onClick={() => props.onOpenLedger?.()}>
+        动态栏账本
+      </button>
+      <button type="button" onClick={() => props.onOpenExpand?.()}>
+        动态栏扩编
+      </button>
+      <button type="button" onClick={() => props.onOpenMonetize?.()}>
+        动态栏变现
+      </button>
+    </div>
+  ),
 }))
 vi.mock('../MasterStatusBar', () => ({
   MasterStatusBar: () => <div data-testid="master-status">状态条</div>,
 }))
 vi.mock('../MasterRegistryConsole', () => ({
-  MasterRegistryConsole: () => <div data-testid="master-workspace">工作区面板</div>,
+  MasterRegistryConsole: ({
+    initialView,
+    onViewChange,
+  }: {
+    initialView?: string
+    onViewChange?: (view: string) => void
+  }) => (
+    <div data-testid="master-workspace" data-view={initialView ?? 'registry'}>
+      工作区面板
+      <button type="button" onClick={() => onViewChange?.('ledger')}>
+        工作区切到经营账本
+      </button>
+    </div>
+  ),
 }))
 vi.mock('@/hooks/use-master-persona', () => ({
   useMasterPersona: () => ({
@@ -42,38 +76,6 @@ vi.mock('@/hooks/use-master-persona', () => ({
 }))
 vi.mock('../MasterPersonaSettings', () => ({
   MasterPersonaSettings: () => <div data-testid="master-persona-form">偏好表单</div>,
-}))
-vi.mock('../MasterHealthBoard', () => ({
-  MasterHealthBoard: () => <div data-testid="health-board">体检面板</div>,
-}))
-vi.mock('../MasterLedgerBoard', () => ({
-  MasterLedgerBoard: ({
-    onOpenExpand,
-    onOpenMonetize,
-  }: {
-    onOpenExpand?: () => void
-    onOpenMonetize?: () => void
-  }) => (
-    <div data-testid="ledger-board">
-      经营账本面板
-      {onOpenExpand ? (
-        <button type="button" onClick={onOpenExpand}>
-          打开扩编
-        </button>
-      ) : null}
-      {onOpenMonetize ? (
-        <button type="button" onClick={onOpenMonetize}>
-          打开变现
-        </button>
-      ) : null}
-    </div>
-  ),
-}))
-vi.mock('../MasterExpandBoard', () => ({
-  MasterExpandBoard: () => <div data-testid="expand-board">扩编面板</div>,
-}))
-vi.mock('../MasterMonetizeBoard', () => ({
-  MasterMonetizeBoard: () => <div data-testid="monetize-board">变现路径面板</div>,
 }))
 vi.mock('../MasterScheduleDialog', () => ({
   MasterScheduleDialog: ({ open, onClose }: { open: boolean; onClose: () => void }) =>
@@ -171,13 +173,51 @@ describe('MasterCockpit', () => {
     expect(useAiPanelStore.getState().masterMode).toBe(true)
   })
 
-  it('页头「运营」一键打开运营抽屉，四页签原地切换', () => {
+  it('页头「运营」一键打开统一的工作区抽屉，先落体检页签', () => {
     render(<MasterCockpit />)
-    expect(screen.queryByRole('navigation', { name: '运营面板切换' })).toBeNull()
+    expect(screen.queryByTestId('master-workspace')).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: '运营' }))
-    expect(screen.getByTestId('health-board')).toBeTruthy()
-    expect(screen.getByRole('navigation', { name: '运营面板切换' })).toBeTruthy()
+    expect(screen.getByTestId('master-workspace').getAttribute('data-view')).toBe('health')
+  })
+
+  it('动态栏的体检 / 账本 / 扩编 / 变现四枚入口落在同一个工作区抽屉的对应页签', () => {
+    render(<MasterCockpit />)
+    const cases: Array<[string, string]> = [
+      ['动态栏体检', 'health'],
+      ['动态栏账本', 'ledger'],
+      ['动态栏扩编', 'expand'],
+      ['动态栏变现', 'monetize'],
+    ]
+    for (const [buttonName, view] of cases) {
+      fireEvent.click(screen.getByRole('button', { name: buttonName }))
+      expect(screen.getByTestId('master-workspace').getAttribute('data-view')).toBe(view)
+      fireEvent.click(screen.getByRole('button', { name: '收起工作区' }))
+      expect(screen.queryByTestId('master-workspace')).toBeNull()
+    }
+  })
+
+  it('页头「运营」记住上次停留的运营页签：上次看扩编，下次点运营直接回扩编', () => {
+    render(<MasterCockpit />)
+
+    fireEvent.click(screen.getByRole('button', { name: '动态栏扩编' }))
+    expect(screen.getByTestId('master-workspace').getAttribute('data-view')).toBe('expand')
+    fireEvent.click(screen.getByRole('button', { name: '收起工作区' }))
+
+    fireEvent.click(screen.getByRole('button', { name: '运营' }))
+    expect(screen.getByTestId('master-workspace').getAttribute('data-view')).toBe('expand')
+  })
+
+  it('抽屉里切换页签后宿主同步记住：下次页头「运营」落在新页签，不再跳回旧页签', () => {
+    render(<MasterCockpit initialView="health" />)
+    fireEvent.click(screen.getByRole('button', { name: '工作区切到经营账本' }))
+    expect(screen.getByTestId('master-workspace').getAttribute('data-view')).toBe('ledger')
+
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByTestId('master-workspace')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: '运营' }))
+    expect(screen.getByTestId('master-workspace').getAttribute('data-view')).toBe('ledger')
   })
 
   it('页头「工作台」跳 /workspace（工作区抽屉已收敛为独立页）', () => {
@@ -216,10 +256,10 @@ describe('MasterCockpit', () => {
    */
   it('Esc 收起工作区抽屉', () => {
     render(<MasterCockpit initialView="health" />)
-    expect(screen.getByTestId('health-board')).toBeTruthy()
+    expect(screen.getByTestId('master-workspace')).toBeTruthy()
 
     fireEvent.keyDown(window, { key: 'Escape' })
-    expect(screen.queryByTestId('health-board')).toBeNull()
+    expect(screen.queryByTestId('master-workspace')).toBeNull()
   })
 
   it('上面还压着一层抽屉时，Esc 不关工作区，只让上面那层退', () => {
@@ -228,7 +268,7 @@ describe('MasterCockpit', () => {
     pushOverlay('agent-brief:test')
 
     fireEvent.keyDown(window, { key: 'Escape' })
-    expect(screen.getByTestId('health-board')).toBeTruthy()
+    expect(screen.getByTestId('master-workspace')).toBeTruthy()
   })
 
   it('深链 ?view=schedule 进页直接弹「待办」弹层，不是注册台抽屉', () => {
@@ -245,62 +285,28 @@ describe('MasterCockpit', () => {
     expect(screen.queryByTestId('master-schedule-dialog')).toBeNull()
   })
 
-  it('深链 ?view=ledger 进页直接铺经营账本（只读一层，不是注册台抽屉），Esc 可收起', () => {
+  it('深链 ?view=ledger 进页把统一工作区直接铺到经营账本页签，Esc 可收起', () => {
     render(<MasterCockpit initialView="ledger" />)
-    expect(screen.getByTestId('ledger-board')).toBeTruthy()
-    expect(screen.queryByTestId('master-workspace')).toBeNull()
+    expect(screen.getByTestId('master-workspace').getAttribute('data-view')).toBe('ledger')
 
     fireEvent.keyDown(window, { key: 'Escape' })
-    expect(screen.queryByTestId('ledger-board')).toBeNull()
+    expect(screen.queryByTestId('master-workspace')).toBeNull()
   })
 
-  it('深链 ?view=expand 进页直接铺扩编面板，Esc 可收起', () => {
+  it('深链 ?view=expand 进页把统一工作区直接铺到扩编页签，Esc 可收起', () => {
     render(<MasterCockpit initialView="expand" />)
-    expect(screen.getByTestId('expand-board')).toBeTruthy()
-    expect(screen.queryByTestId('master-workspace')).toBeNull()
+    expect(screen.getByTestId('master-workspace').getAttribute('data-view')).toBe('expand')
 
     fireEvent.keyDown(window, { key: 'Escape' })
-    expect(screen.queryByTestId('expand-board')).toBeNull()
+    expect(screen.queryByTestId('master-workspace')).toBeNull()
   })
 
-  it('经营账本里的「一键补岗」入口就地切到扩编面板（同一层抽屉）', () => {
-    render(<MasterCockpit initialView="ledger" />)
-    fireEvent.click(screen.getByRole('button', { name: '打开扩编' }))
-    expect(screen.getByTestId('expand-board')).toBeTruthy()
-    expect(screen.queryByTestId('ledger-board')).toBeNull()
-  })
-
-  it('深链 ?view=monetize 进页直接铺变现路径面板，Esc 可收起', () => {
+  it('深链 ?view=monetize 进页把统一工作区直接铺到变现页签，Esc 可收起', () => {
     render(<MasterCockpit initialView="monetize" />)
-    expect(screen.getByTestId('monetize-board')).toBeTruthy()
-    expect(screen.queryByTestId('master-workspace')).toBeNull()
+    expect(screen.getByTestId('master-workspace').getAttribute('data-view')).toBe('monetize')
 
     fireEvent.keyDown(window, { key: 'Escape' })
-    expect(screen.queryByTestId('monetize-board')).toBeNull()
-  })
-
-  it('经营账本里的「变现路径」入口就地切到变现面板', () => {
-    render(<MasterCockpit initialView="ledger" />)
-    fireEvent.click(screen.getByRole('button', { name: '打开变现' }))
-    expect(screen.getByTestId('monetize-board')).toBeTruthy()
-    expect(screen.queryByTestId('ledger-board')).toBeNull()
-  })
-
-  it('运营抽屉顶部四个页签原地切换：体检 → 账本 → 扩编 → 变现', () => {
-    render(<MasterCockpit initialView="health" />)
-    expect(screen.getByTestId('health-board')).toBeTruthy()
-    expect(screen.getByRole('navigation', { name: '运营面板切换' })).toBeTruthy()
-
-    fireEvent.click(screen.getByRole('button', { name: '经营账本' }))
-    expect(screen.getByTestId('ledger-board')).toBeTruthy()
-    expect(screen.queryByTestId('health-board')).toBeNull()
-
-    fireEvent.click(screen.getByRole('button', { name: '扩编' }))
-    expect(screen.getByTestId('expand-board')).toBeTruthy()
-
-    fireEvent.click(screen.getByRole('button', { name: '变现' }))
-    expect(screen.getByTestId('monetize-board')).toBeTruthy()
-    expect(screen.getByRole('button', { name: '变现' }).getAttribute('aria-current')).toBe('page')
+    expect(screen.queryByTestId('master-workspace')).toBeNull()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

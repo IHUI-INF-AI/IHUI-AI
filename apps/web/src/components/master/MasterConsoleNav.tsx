@@ -12,7 +12,7 @@
 'use client'
 
 import { Bot } from 'lucide-react'
-import type { ComponentType } from 'react'
+import { Fragment, type ComponentType } from 'react'
 import { TapTarget, Button } from '@ihui/ui-react'
 
 export interface MasterConsoleNavItem<K extends string> {
@@ -23,6 +23,8 @@ export interface MasterConsoleNavItem<K extends string> {
   attention?: boolean
   /** 待确认数量：横向 tab 用数字徽章 */
   count?: number
+  /** 横向 tab 分组：在这一项前画一条细分隔线（工作区 / 运营两组之间用） */
+  separatorBefore?: boolean
 }
 
 interface MasterConsoleNavProps<K extends string> {
@@ -40,38 +42,49 @@ export function MasterConsoleNav<K extends string>({
 }: MasterConsoleNavProps<K>) {
   if (variant === 'tabs') {
     return (
-      <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto text-size-label">
+      <nav
+        aria-label="总管工作区页签"
+        className="flex min-w-0 items-center gap-0.5 overflow-x-auto text-size-label"
+      >
         {items.map((item) => {
           const active = view === item.key
           return (
-            <Button
-              variant="bare"
-              key={item.key}
-              type="button"
-              onClick={() => onSelect(item.key)}
-              aria-current={active ? 'page' : undefined}
-              className={`h-auto inline-flex shrink-0 items-center gap-1 rounded-md px-2.5 py-1 transition ${
-                active
-                  ? 'bg-master-ink font-medium text-master-ink-foreground'
-                  : 'text-master-ink-muted hover:bg-master-soft-2 hover:text-master-ink'
-              }`}
-            >
-              {item.label}
-              {item.count ? (
+            <Fragment key={item.key}>
+              {item.separatorBefore ? (
                 <span
-                  className={`inline-flex h-4 min-w-4 items-center justify-center rounded-md px-1 pt-px text-size-badge leading-none tabular-nums ${
-                    active
-                      ? 'bg-master-soft-4 text-master-ink'
-                      : 'bg-master-gold-soft text-master-gold'
-                  }`}
-                >
-                  {item.count}
-                </span>
+                  data-testid="master-console-tab-separator"
+                  aria-hidden
+                  className="mx-1 h-4 w-px shrink-0 bg-stroke-subtle"
+                />
               ) : null}
-            </Button>
+              <Button
+                variant="bare"
+                type="button"
+                onClick={() => onSelect(item.key)}
+                aria-current={active ? 'page' : undefined}
+                className={`h-auto inline-flex shrink-0 items-center gap-1 rounded-md px-2.5 py-1 transition ${
+                  active
+                    ? 'bg-master-ink font-medium text-master-ink-foreground'
+                    : 'text-master-ink-muted hover:bg-master-soft-2 hover:text-master-ink'
+                }`}
+              >
+                {item.label}
+                {item.count ? (
+                  <span
+                    className={`inline-flex h-4 min-w-4 items-center justify-center rounded-md px-1 pt-px text-size-badge leading-none tabular-nums ${
+                      active
+                        ? 'bg-master-soft-4 text-master-ink'
+                        : 'bg-master-gold-soft text-master-gold'
+                    }`}
+                  >
+                    {item.count}
+                  </span>
+                ) : null}
+              </Button>
+            </Fragment>
           )
         })}
-      </div>
+      </nav>
     )
   }
 

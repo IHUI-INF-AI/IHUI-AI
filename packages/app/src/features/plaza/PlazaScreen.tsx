@@ -205,7 +205,7 @@ export function PlazaScreen({
             ) : null}
             <View style={styles.cardMeta}>
               <Avatar
-                size={24}
+                size={'xs'}
                 name={author}
                 fallback={
                   author.trim() ? undefined : (

@@ -187,7 +187,7 @@ export default function DevEnterScreen() {
         <View style={styles.card}>
           <View style={styles.cardTop}>
             <Avatar
-              size={92}
+              size={'xl'}
               name={item.name}
               source={avatarUri ? { uri: avatarUri } : undefined}
               style={{ marginRight: rnSpacing.sm }}

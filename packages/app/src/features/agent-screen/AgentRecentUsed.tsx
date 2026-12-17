@@ -79,7 +79,7 @@ export function AgentRecentUsed({
               accessibilityLabel={rawName}
             >
               <Avatar
-                size={40}
+                size={'md'}
                 name={rawName}
                 source={avatar ? { uri: avatar } : undefined}
                 backgroundColor={getTokens(colorScheme).surface.card}

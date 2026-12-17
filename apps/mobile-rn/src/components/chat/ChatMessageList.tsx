@@ -598,7 +598,7 @@ export function ChatMessageItem({
 
                           accessibilityLabel={t('chat.msg.copyCode')}
                         >
-                          <Copy size={ICON_SIZES.sm} color={tokens.gray['200']} />
+                          <Copy size={ICON_SIZES.md} color={tokens.gray['200']} />
                         </Button>
                         <Button
                           variant="ghost"

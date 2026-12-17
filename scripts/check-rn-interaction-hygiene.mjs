@@ -494,10 +494,24 @@ function scrimByStyle(props, table) {
   for (const m of props.matchAll(/(?<![0-9A-Za-z_$])[0-9A-Za-z_$]*[Ss]tyles?\.[0-9A-Za-z_$][0-9A-Za-z_$]*/g)) {
     const key = m[0].slice(m[0].lastIndexOf('.') + 1)
     const e = table.get(key)
-    if (e && Array.isArray(e.bg) && e.bg.some((v) => isTranslucentBlack(v) || isScrimToken(v, SCRIM_TOKENS)))
+    if (
+      e &&
+      Array.isArray(e.bg) &&
+      e.bg.some((v) => isTranslucentBlack(v) || isScrimToken(v, SCRIM_TOKENS) || isDarkCanvas(v))
+    )
       return true
   }
   return false
+}
+
+/**
+ * 全屏深色画布(surface.dark):2026-12-14 纯色化后,全屏看图/视频弹层的整屏底从
+ * rgba(0,0,0,.92) 改成不透明深色画布 `tokens.surface.dark` —— 与半透黑遮罩同语义:
+ * 点空白关层,按下去整屏闪一下是观感缺陷不是反馈。只认这一个语义 token,不泛化到任意深色
+ * (白底整屏容器等照旧判,反向例见自检 twfNoBlack)。
+ */
+function isDarkCanvas(v) {
+  return typeof v === 'string' && /(?:^|\.)surface\.dark$|^surfaceDark$/.test(v)
 }
 
 /**
@@ -1305,6 +1319,17 @@ function runSelfTest() {
       '<TouchableWithoutFeedback onPress={close}><View style={styles.videoModalOverlay}><Text>弹层内容</Text></View></TouchableWithoutFeedback>',
   )
   ok(twfScrim.h2.length === 0, 'H2 过头:TWF 结构上挂不了 style,遮罩证据在唯一子 View 上必须认')
+  // 2026-12-14 纯色化:全屏看图/视频弹层的整屏底改为不透明深色画布 surface.dark(不再写半透黑)。
+  const twfDarkCanvas = scan(
+    'const styles = StyleSheet.create({\n  videoModalOverlay: { flex: 1, backgroundColor: tokens.surface.dark },\n})\n' +
+      '<TouchableWithoutFeedback onPress={close}><View style={styles.videoModalOverlay}><Text>弹层内容</Text></View></TouchableWithoutFeedback>',
+  )
+  ok(twfDarkCanvas.h2.length === 0, 'H2 过头:纯色化后的深色画布(surface.dark)整屏关闭层必须认')
+  const pressDarkCanvas = scan(
+    'const styles = StyleSheet.create({\n  overlay: { flex: 1, backgroundColor: tokens.surface.dark },\n})\n' +
+      '<Pressable style={styles.overlay} onPress={close}><Text>看图</Text></Pressable>',
+  )
+  ok(pressDarkCanvas.h2.length === 0, 'H2 过头:Pressable 取深色画布样式键(点空白关层)同样必须认')
   const twfTwoKids = scan(
     'const styles = StyleSheet.create({\n  videoModalOverlay: { flex: 1, backgroundColor: \'rgba(0,0,0,0.92)\' },\n})\n' +
       '<TouchableWithoutFeedback onPress={close}><View style={styles.videoModalOverlay} /><View /></TouchableWithoutFeedback>',

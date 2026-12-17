@@ -546,7 +546,7 @@ export function InlineDiffCard({
               ) : (
                 <Check className="h-3.5 w-3.5" />
               )}
-              <span>{isApplying ? t('diffHunk.applyingSelected') : 'Accept'}</span>
+              <span>{isApplying ? t('diffHunk.applyingSelected') : t('diffHunk.accept')}</span>
             </Button>
             <Button
               variant="outline"
@@ -556,7 +556,7 @@ export function InlineDiffCard({
               className="inline-flex items-center gap-1.5 rounded-md border border-stroke-default bg-background px-3 py-1.5 text-label font-medium text-muted-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
             >
               <X className="h-3.5 w-3.5" />
-              <span>Reject</span>
+              <span>{t('diffHunk.reject')}</span>
             </Button>
           </>
         )}

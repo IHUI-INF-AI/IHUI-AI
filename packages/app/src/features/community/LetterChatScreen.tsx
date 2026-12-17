@@ -82,7 +82,7 @@ export function LetterChatScreen({
       header={
         <PageShell.Header>
           <BackChevron onPress={onBack} label={t('lettersPage.back')} colorScheme={colorScheme} />
-          <Avatar size={36} name={memberName} backgroundColor={tk.surface.card} />
+          <Avatar size={'sm'} name={memberName} backgroundColor={tk.surface.card} />
           <Text style={styles.headerName} numberOfLines={1}>
             {memberName}
           </Text>
@@ -121,7 +121,7 @@ export function LetterChatScreen({
                   disabled={isDeleting}
                   hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                 >
-                  <Trash2 size={ICON_SIZES.sm} color={tk.text.secondary} />
+                  <Trash2 size={ICON_SIZES.md} color={tk.text.secondary} />
                 </Button>
                 <View style={item.mine ? styles.bubbleMine : styles.bubbleTheirs}>
                   <Text style={item.mine ? styles.bubbleMineText : styles.bubbleTextTheirs}>
@@ -175,13 +175,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
-    },
-    centerBlock: {
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xl'],
     },
     muted: {
       fontSize: rnType.label.size,

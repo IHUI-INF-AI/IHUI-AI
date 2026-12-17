@@ -782,12 +782,12 @@ export default function AdminRelayChannelsPage() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>添加渠道成员</DialogTitle>
-            <DialogDescription>输入 Key 池 UUID 与权重</DialogDescription>
+            <DialogDescription>输入密钥池编号与权重</DialogDescription>
           </DialogHeader>
           {addForm && (
             <form onSubmit={submitAddMember} className="space-y-3">
               <div className="space-y-1">
-                <Label htmlFor="m-key">Key Pool ID (UUID)</Label>
+                <Label htmlFor="m-key">密钥池编号</Label>
                 <Input
                   id="m-key"
                   value={addForm.keyPoolId}

@@ -66,7 +66,7 @@ export function GithubStarBanner(): React.JSX.Element {
           className="group inline-flex items-center gap-1.5 ui-control rounded-md border border-stroke-default bg-card px-2.5 py-1 text-label font-medium transition-colors hover:bg-primary/5"
         >
           <Code className="h-3.5 w-3.5" />
-          <span>Star on GitHub</span>
+          <span>去 GitHub 点 Star</span>
           <span
             className="inline-flex items-center gap-1 tabular-nums"
             data-testid="github-star-count"

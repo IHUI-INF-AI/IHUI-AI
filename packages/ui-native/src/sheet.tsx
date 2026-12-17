@@ -14,9 +14,8 @@ import {
   View,
 } from './rn'
 import { AppModal } from './app-modal'
-import { modalScrim } from './modal-panel'
 import { useAppColorScheme } from './color-scheme'
-import { ELEVATION_STEPS, cn } from '@ihui/design-tokens'
+import { ELEVATION_STEPS, cn, rnDarkTokens, rnLightTokens } from '@ihui/design-tokens'
 import { DIALOG_HEIGHT_RATIOS, type DialogHeightRatio } from './dialog-geometry'
 import { useDialogMaxHeightStyle } from './use-dialog-height'
 import { useReduceMotionEnabled } from './use-reduce-motion'
@@ -80,6 +79,7 @@ export function Sheet({
   // 旋转/分屏后窗口高度会变,隐藏位移必须取当次值
   const { height: screenHeight } = useWindowDimensions()
   const dark = useAppColorScheme() === 'dark'
+  const tk = dark ? rnDarkTokens : rnLightTokens
   const maxHeightStyle = useDialogMaxHeightStyle(heightRatio)
   const handleVisible = showHandle ?? side === 'bottom'
   const [modalVisible, setModalVisible] = useState(false)
@@ -150,7 +150,7 @@ export function Sheet({
       {/* pressable-exempt: 遮罩层,按压即关闭,不应带按压态反馈 */}
       <Pressable
         className="flex-1"
-        style={{ backgroundColor: modalScrim(dark) }}
+        style={{ backgroundColor: tk.overlay.modal }}
         onPress={close}
       >
         <Animated.View
@@ -187,11 +187,11 @@ export function Sheet({
           ) : null}
           {scroll ? (
             <ScrollView
-              keyboardShouldPersistTaps="handled"
               // 父级 maxHeight 已封顶:这里必须可收缩,否则超长内容把卡片撑出屏幕
               className="shrink"
               contentContainerClassName={contentGap ? 'gap-md' : undefined}
               showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
             >
               {children}
             </ScrollView>
