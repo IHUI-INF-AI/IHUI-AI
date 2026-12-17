@@ -99,6 +99,12 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-17**
+- 🔧 Chore/Other:清理已迁移刷新按钮的死样式定义 (36c6a68f23)
+- ♻️ Refactor:刷新图标按钮统一走共享 Button 并修复总账四格底色 (f2d854ad71)
+- 🐞 Fix:值班汇报累计数取真实总数，部分加载时注明统计范围 (3523e62271)
+- 🐞 Fix:清除合并回潮的演示数据旧文案键 (bdc4a05df4)
+- 🐞 Fix:清理直播播放页虚假交互并修复后台与知识库文案 (50de8fdc6e)
+- 🔧 Chore/Other:init eval workspace (36b1085b6e)
 - 🔧 Chore/Other:锁定商店兜底出包链三路基址必须走 fast.aizhs.top:8443 (ce8bcb8a52)
 - 🔧 Chore/Other:init eval workspace (05092319b4)
 - 🚀 Feature/Improvement:值班汇报支持单条复制（Web 与 RN 共用同一格式） (472d9e1b0c)

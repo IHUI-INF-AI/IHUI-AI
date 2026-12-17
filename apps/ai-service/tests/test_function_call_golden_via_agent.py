@@ -502,6 +502,23 @@ def test_upstream_llm_errors_count_as_supply_failures():
     }
     assert runner._is_supply_failure(r_refused) is True
 
+    # 2026-12-17:admin 号池 doubao 免费账号被上游短时限流后,网关回落普通路由
+    # 回传 422 MODEL_NOT_CONFIGURED;这是供给没给够,不是产品没做对。
+    r_422 = {
+        "ok": False,
+        "reasons": [
+            '[error] upstream 422: {"errorCode":"MODEL_NOT_CONFIGURED",'
+            '"message":"模型 doubao/seed-lite-7b 对应的 provider API key 未配置"}'
+        ],
+    }
+    assert runner._is_supply_failure(r_422) is True
+    assert runner._is_supply_failure(
+        {"ok": False, "reasons": ["[error] 豆包流错误 710022004: rate limited"]}
+    ) is True
+    assert runner._is_supply_failure(
+        {"ok": False, "reasons": ['[error] upstream 429: {"code":429,"message":"请求过于频繁,请稍后再试"}']}
+    ) is True
+
     # 模型真做错(漏调工具/答非所问)仍判产品失败,不许被供给标记吞掉
     assert runner._is_supply_failure({"ok": False, "reasons": ["未调用任何工具"]}) is False
     assert runner._is_supply_failure({"ok": False, "reasons": ["any 未命中:search_web"]}) is False

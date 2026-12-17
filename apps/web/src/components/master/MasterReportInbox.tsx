@@ -360,6 +360,13 @@ export function MasterReportInbox({
     [items, suggestingIds],
   )
 
+  // 搜索时自动展开第一组命中的班组，省去「搜到了却还要再点一下才能看明细」。
+  useEffect(() => {
+    if (!trimmedSearch) return
+    setExpandedKey(digest.groups[0]?.key ?? null)
+    setExpandedLimit(REPORT_GROUP_PAGE_SIZE)
+  }, [trimmedSearch, digest.groups])
+
   useEffect(() => {
     if (!open) {
       setBatchReceipt(null)

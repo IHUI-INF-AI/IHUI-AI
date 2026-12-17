@@ -1846,6 +1846,8 @@ _SUPPLY_FAILURE_MARKERS = (
     "rate limited",
     "rate_limit",
     "临时限制使用",
+    "upstream 429",
+    "请求过于频繁",
 )
 
 

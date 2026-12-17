@@ -203,6 +203,12 @@ export function MasterReportsSheet({
     () => pendingFollowupReports(items, suggestingIds).slice(0, REPORT_FOLLOWUP_BATCH_LIMIT),
     [items, suggestingIds],
   )
+  // 搜索时自动展开第一组命中的班组，搜到就能直接看命中明细，不用再点一次。
+  useEffect(() => {
+    if (!open || !trimmedSearch) return
+    setExpandedKey(digest.groups[0]?.key ?? null)
+    setExpandedLimit(REPORT_GROUP_PAGE_SIZE)
+  }, [open, trimmedSearch, digest.groups])
   useEffect(() => {
     if (!open) {
       setBatchReceipt(null)

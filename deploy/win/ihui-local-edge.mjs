@@ -136,6 +136,8 @@ const LOGIN_CACHE_STALE_MS = Number(process.env.IHUI_LOCAL_EDGE_LOGIN_STALE_MS |
 const LOGIN_CACHE_REFRESH_MS = Number(process.env.IHUI_LOCAL_EDGE_LOGIN_REFRESH_MS || Math.max(10000, Math.floor(LOGIN_CACHE_TTL_MS / 2)))
 const loginCache = new Map()
 const loginInflight = new Map()
+// 首页 / 登录页 / 公开页（各语言×币种桶）共用此池；公开页扩容后热点桶更多，上限提到 192 并按命中刷新 LRU。
+const LOGIN_CACHE_MAX_ENTRIES = Number(process.env.IHUI_LOCAL_EDGE_LOGIN_CACHE_MAX || 192)
 
 // 静态资源（Next 分片 JS、CSS、字体、图片）体积大、入口多：缓存在边缘并预压缩，
 // 避免每个访客都让 Node 重新回源+逐块 Brotli 压缩。登录页单次整页约 97 个资源。
@@ -258,10 +260,11 @@ function sendBadGateway(res, err) {
 const HOME_CACHE_PREFIX = '/__ihui_home__'
 const LOGIN_CACHE_PREFIX = '/__ihui_login__'
 const PUBLIC_PAGE_CACHE_PREFIX = '/__ihui_public__'
+const I18N_CACHE_PREFIX = '/__ihui_i18n__'
 const PUBLIC_CACHE_TTL_MS = Number(process.env.IHUI_LOCAL_EDGE_PUBLIC_CACHE_MS || 600000)
 const PUBLIC_CACHE_STALE_MS = Number(process.env.IHUI_LOCAL_EDGE_PUBLIC_STALE_MS || 1800000)
 const HOME_LOCALES = new Set(['zh-CN', 'zh-TW', 'en', 'ja', 'ko'])
-// 首页导航直达的公开营销页：匿名 GET 可按 locale/币种/语言分桶缓存，避免每次点进去吃 100~600ms SSR。
+// 首页导航直达以及页脚/套餐入口链接到的公开页：匿名 GET 可按 locale/币种/语言分桶缓存，避免每次点进去吃 100~600ms SSR。
 // /login?* 动态形态与 /settings/model-record 等可能读取登录态的页面不在名单内。
 const PUBLIC_PAGE_ROUTES = new Map([
   ['/plugins', '/plugins'],
@@ -275,7 +278,20 @@ const PUBLIC_PAGE_ROUTES = new Map([
   ['/all', '/all'],
   ['/pricing', '/pricing'],
   ['/vip/enterprise?intent=content', '/vip/enterprise?intent=content'],
+  ['/vip/enterprise', '/vip/enterprise'],
+  ['/vip', '/vip'],
+  ['/vip/details', '/vip/details'],
+  ['/vip/license', '/vip/license'],
+  ['/vip/referral', '/vip/referral'],
+  ['/vip/refund', '/vip/refund'],
+  ['/agreement', '/agreement'],
+  ['/models-pricing', '/models-pricing'],
   ['/about', '/about'],
+])
+// 只剥离明确的投放/分享追踪参数；其余 query 参数原样参与匹配，命中不了名单就绕过缓存，避免串页。
+const PUBLIC_TRACKING_PARAMS = new Set([
+  'gclid', 'gbraid', 'wbraid', 'fbclid', 'msclkid', 'dclid', 'ttclid', 'twclid', 'yclid',
+  'igshid', 'mc_cid', 'mc_eid', '_ga', '_gl', 'spm', 'scm', 'share_from', 'share_token',
 ])
 const PUBLIC_PREWARM_ROUTES = [
   ['/pricing', true],
@@ -284,12 +300,20 @@ const PUBLIC_PREWARM_ROUTES = [
   ['/artifacts', true],
   ['/community', true],
   ['/about', true],
+  ['/vip', true],
+  ['/models-pricing', true],
+  ['/agreement', true],
   ['/self-media/automation', false],
   ['/company', false],
   ['/news', false],
   ['/ecosystem', false],
   ['/all', false],
   ['/vip/enterprise?intent=content', false],
+  ['/vip/enterprise', false],
+  ['/vip/details', false],
+  ['/vip/license', false],
+  ['/vip/referral', false],
+  ['/vip/refund', false],
 ]
 
 function parseCookieMap(cookieHeader) {
@@ -319,6 +343,33 @@ function htmlVariantSuffix(req) {
 }
 
 /**
+ * 公开页路由归一化：先精确匹配名单；未命中时只剥掉 utm_* 与明确投放/分享追踪参数后重试，
+ * 让外部带追踪参数分享出去的链接也能吃到同一份边缘缓存。剩余 query 必须精确命中名单，否则返回 null 绕过缓存。
+ */
+function publicPageRouteForUrl(url) {
+  const exact = PUBLIC_PAGE_ROUTES.get(url)
+  if (exact) return exact
+  if (!url.includes('?')) return null
+  try {
+    const parsed = new URL(url, 'https://edge.invalid')
+    let stripped = false
+    for (const key of [...parsed.searchParams.keys()]) {
+      const lower = key.toLowerCase()
+      if (lower.startsWith('utm_') || PUBLIC_TRACKING_PARAMS.has(lower)) {
+        parsed.searchParams.delete(key)
+        stripped = true
+      }
+    }
+    if (!stripped) return null
+    const qs = parsed.searchParams.toString()
+    const canonical = qs ? `${parsed.pathname}?${qs}` : parsed.pathname
+    return PUBLIC_PAGE_ROUTES.get(canonical) || null
+  } catch {
+    return null
+  }
+}
+
+/**
  * 匿名 GET /login 与首页 `/` 进边缘短缓存。
  * 两个页面只读 locale / 展示货币两个 cookie：按归一后的值分桶缓存，其余 cookie（含汇率快照、登录态）不进桶；
  * 回源时只带归一后的两个 cookie，避免登录用户或带汇率 cookie 的老访客被踢出缓存又吃 0.4~8 秒回源。
@@ -337,7 +388,7 @@ function loginCacheKey(req) {
     if (req.headers.cookie) return null
     return url
   }
-  const publicRoute = PUBLIC_PAGE_ROUTES.get(url)
+  const publicRoute = publicPageRouteForUrl(url)
   if (publicRoute) return `${PUBLIC_PAGE_CACHE_PREFIX}${publicRoute}|${suffix}`
   return null
 }
@@ -555,7 +606,8 @@ async function storeLoginEntry(key, entry) {
   }
   entry.variants.set('identity', makeVariant(null, entry.raw))
   try {
-    const brQuality = publicPage ? 9 : 11
+    // 公开页在缓存预热时用 Brotli q11（实测每页比 q9 再小约 11.5KB），回源只发生在后台，压缩耗时不影响在线请求。
+    const brQuality = 11
     const [br, gzip] = await Promise.all([
       compressBuffer(entry.raw, 'br', brQuality),
       compressBuffer(entry.raw, 'gzip', 6),
@@ -565,8 +617,9 @@ async function storeLoginEntry(key, entry) {
   } catch {
     for (const enc of ['br', 'gzip']) buildLoginVariant({ headers: { 'accept-encoding': enc } }, entry)
   }
+  loginCache.delete(key)
   loginCache.set(key, entry)
-  while (loginCache.size > 96) loginCache.delete(loginCache.keys().next().value)
+  while (loginCache.size > LOGIN_CACHE_MAX_ENTRIES) loginCache.delete(loginCache.keys().next().value)
   const derived = deriveCurrencyTargetForBase(key)
   if (derived) {
     const derivedRaw = deriveCurrencyHtml(entry.raw, derived.target)
@@ -858,7 +911,8 @@ function refreshLogin(key, headers) {
 
 function sendLoginEntry(req, res, entry, cacheState, started) {
   const variant = buildLoginVariant(req, entry)
-  if (entry.earlyHints && entry.earlyHints.length && !res._ihuiEarlyHintsSent && typeof res.writeEarlyHints === 'function' && !res.headersSent) {
+  // 103 只为冷启动回源争取并行下载时间；HIT/STALE 时 HTML 已在内存，直接发最终响应可少一轮头开销。
+  if (cacheState === 'MISS' && entry.earlyHints && entry.earlyHints.length && !res._ihuiEarlyHintsSent && typeof res.writeEarlyHints === 'function' && !res.headersSent) {
     res._ihuiEarlyHintsSent = true
     try { res.writeEarlyHints({ link: entry.earlyHints }) } catch {}
   }
@@ -891,10 +945,14 @@ function serveLogin(req, res, key, started) {
   const now = Date.now()
   const hit = loginCache.get(key)
   if (hit && hit.expiresAt > now) {
+    loginCache.delete(key)
+    loginCache.set(key, hit)
     sendLoginEntry(req, res, hit, 'HIT', started)
     return
   }
   if (hit && hit.staleUntil > now) {
+    loginCache.delete(key)
+    loginCache.set(key, hit)
     // 先回旧缓存保住首访速度，后台异步刷新；刷新失败也不影响这次访问。
     sendLoginEntry(req, res, hit, 'STALE', started)
     refreshLogin(key, prewarmHeadersForKey(key)).catch(() => {})
@@ -987,6 +1045,191 @@ function prewarmPublicPages() {
       if (process.env.IHUI_LOCAL_EDGE_LOG === '1') console.log(`${new Date().toISOString()} prewarm public failed ${key}: ${err.message}`)
     })), Promise.resolve()).finally(() => { publicPrewarmPromise = null })
   return publicPrewarmPromise
+}
+
+// 切页补词接口 `/i18n-messages?locale=&path=` 与缺键补丁 `?ns=` 的内容只随语言/路由/命名空间变化，
+// 与登录态无关；在边缘缓存成 br/gzip 变体后，公开页之间切页、弹窗缺词自愈都不再每次回源 Next。
+const I18N_CACHE_TTL_MS = 600000
+const I18N_CACHE_STALE_MS = 1800000
+const I18N_CACHE_MAX_ENTRIES = 160
+const i18nCache = new Map()
+const i18nInflight = new Map()
+
+function i18nCacheUrl(req) {
+  if (req.method !== 'GET') return null
+  if (req.headers.authorization || req.headers.rsc ||
+      req.headers['next-router-state-tree'] || req.headers['next-router-prefetch'] ||
+      req.headers.purpose) return null
+  const url = String(req.url || '')
+  if (!url.startsWith('/i18n-messages?') || url.length > 4096) return null
+  return url
+}
+
+function requestI18nEntry(url) {
+  return new Promise((resolve, reject) => {
+    const headers = {
+      host: HOST,
+      accept: 'application/json',
+      'accept-encoding': 'identity',
+      'accept-language': 'zh-CN,zh;q=0.9',
+      'user-agent': 'ihui-edge-i18n/1',
+      'x-forwarded-host': HOST,
+      'x-forwarded-proto': 'https',
+      'x-real-ip': '127.0.0.1',
+      'x-forwarded-for': '127.0.0.1',
+    }
+    if (HOST === 'www.aizhs.top') headers['x-ihui-local-edge'] = '1'
+    const upstream = http.request(
+      { host: UPSTREAM_HOST, port: UPSTREAM_PORT, method: 'GET', path: url, headers, timeout: 30000 },
+      (up) => {
+        const chunks = []
+        let total = 0
+        let overflow = false
+        up.on('data', (chunk) => {
+          total += chunk.length
+          if (!overflow && total <= 512 * 1024) chunks.push(chunk)
+          else { overflow = true; chunks.length = 0 }
+        })
+        up.on('error', reject)
+        up.on('end', () => {
+          const resHeaders = responseHeaders(up)
+          const raw = overflow ? null : Buffer.concat(chunks)
+          const cacheable = Boolean(
+            raw && up.statusCode === 200 && !up.headers['set-cookie'] &&
+            !up.headers['content-encoding'] && /^application\/json/i.test(String(up.headers['content-type'] || '')),
+          )
+          if (!cacheable) {
+            resolve({ cacheable: false, status: up.statusCode || 502, headers: resHeaders, raw })
+            return
+          }
+          for (const hop of HOP_BY_HOP) delete resHeaders[hop]
+          delete resHeaders['date']
+          delete resHeaders['etag']
+          delete resHeaders['content-length']
+          resHeaders['cache-control'] = 'public, max-age=300, stale-while-revalidate=3600'
+          resolve({ cacheable: true, entry: { status: 200, headers: resHeaders, raw, variants: new Map() } })
+        })
+      },
+    )
+    upstream.on('timeout', () => upstream.destroy(new Error('i18n upstream timeout')))
+    upstream.on('error', reject)
+    upstream.end()
+  })
+}
+
+async function storeI18nEntry(key, entry) {
+  const now = Date.now()
+  entry.expiresAt = now + I18N_CACHE_TTL_MS
+  entry.staleUntil = entry.expiresAt + I18N_CACHE_STALE_MS
+  entry.variants = new Map()
+  const makeVariant = (enc, body) => {
+    let headers = enc ? compressionHeaders(entry.headers, enc) : { ...entry.headers }
+    for (const hop of HOP_BY_HOP) delete headers[hop]
+    delete headers['content-length']
+    delete headers['etag']
+    delete headers['date']
+    headers['content-length'] = String(body.length)
+    return { headers, body }
+  }
+  entry.variants.set('identity', makeVariant(null, entry.raw))
+  try {
+    const [br, gzip] = await Promise.all([
+      compressBuffer(entry.raw, 'br', 11),
+      compressBuffer(entry.raw, 'gzip', 6),
+    ])
+    entry.variants.set('br', makeVariant('br', br))
+    entry.variants.set('gzip', makeVariant('gzip', gzip))
+  } catch {
+    for (const enc of ['br', 'gzip']) buildLoginVariant({ headers: { 'accept-encoding': enc } }, entry)
+  }
+  i18nCache.delete(key)
+  i18nCache.set(key, entry)
+  while (i18nCache.size > I18N_CACHE_MAX_ENTRIES) i18nCache.delete(i18nCache.keys().next().value)
+}
+
+function refreshI18n(key) {
+  const existing = i18nInflight.get(key)
+  if (existing) return existing
+  const promise = requestI18nEntry(key)
+    .then(async (result) => {
+      if (result.cacheable) await storeI18nEntry(key, result.entry)
+      return result
+    })
+    .finally(() => {
+      if (i18nInflight.get(key) === promise) i18nInflight.delete(key)
+    })
+  i18nInflight.set(key, promise)
+  return promise
+}
+
+function sendI18nEntry(req, res, entry, cacheState, started) {
+  const variant = buildLoginVariant(req, entry)
+  res.writeHead(entry.status, applyAltSvc({ ...variant.headers, 'x-ihui-edge-cache': cacheState }))
+  res.end(variant.body)
+  if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+    console.log(`${new Date().toISOString()} ${req.method} ${req.url} ${entry.status} ${Date.now() - started}ms i18n-${cacheState}`)
+  }
+}
+
+function serveI18n(req, res, key, started) {
+  const now = Date.now()
+  const hit = i18nCache.get(key)
+  if (hit && hit.expiresAt > now) {
+    i18nCache.delete(key)
+    i18nCache.set(key, hit)
+    sendI18nEntry(req, res, hit, 'HIT', started)
+    return
+  }
+  if (hit && hit.staleUntil > now) {
+    i18nCache.delete(key)
+    i18nCache.set(key, hit)
+    sendI18nEntry(req, res, hit, 'STALE', started)
+    refreshI18n(key).catch(() => {})
+    return
+  }
+  refreshI18n(key).then((result) => {
+    if (result.cacheable) {
+      sendI18nEntry(req, res, result.entry, 'MISS', started)
+      return
+    }
+    if (!result.raw) {
+      sendBadGateway(res, new Error('i18n response too large'))
+      return
+    }
+    const headers = { ...result.headers }
+    for (const hop of HOP_BY_HOP) delete headers[hop]
+    delete headers['etag']
+    delete headers['content-encoding']
+    headers['content-length'] = String(result.raw.length)
+    applyAltSvc(headers)
+    res.writeHead(result.status, headers)
+    res.end(result.raw)
+  }).catch((err) => sendBadGateway(res, err))
+}
+
+let i18nPrewarmPromise = null
+function prewarmI18n() {
+  if (!(LOGIN_CACHE_TTL_MS > 0)) return Promise.resolve()
+  if (i18nPrewarmPromise) return i18nPrewarmPromise
+  const paths = ['/', '/login']
+  for (const route of PUBLIC_PAGE_ROUTES.values()) paths.push(route.split('?')[0])
+  const keys = [...new Set(paths)].map((p) => `/i18n-messages?locale=zh-CN&path=${encodeURIComponent(p)}`)
+  const run = async () => {
+    let cursor = 0
+    const worker = async () => {
+      while (cursor < keys.length) {
+        const key = keys[cursor++]
+        try {
+          const existing = i18nCache.get(key)
+          if (existing && existing.expiresAt > Date.now() + 60000) continue
+          await refreshI18n(key)
+        } catch {}
+      }
+    }
+    await Promise.all([worker(), worker()])
+  }
+  i18nPrewarmPromise = run().finally(() => { i18nPrewarmPromise = null })
+  return i18nPrewarmPromise
 }
 
 function staticCacheKey(req) {
@@ -1400,7 +1643,7 @@ function prewarmStatic() {
 }
 
 function warmAll() {
-  prewarmLogin().then(() => prewarmHome()).then(() => prewarmPublicPages()).then(() => prewarmStatic()).catch(() => {})
+  prewarmLogin().then(() => prewarmHome()).then(() => prewarmPublicPages()).then(() => prewarmI18n()).then(() => prewarmStatic()).catch(() => {})
 }
 
 function handle(req, res) {
@@ -1408,6 +1651,11 @@ function handle(req, res) {
   const staticKey = staticCacheKey(req)
   if (staticKey) {
     serveStatic(req, res, staticKey, started)
+    return
+  }
+  const i18nKey = i18nCacheUrl(req)
+  if (i18nKey) {
+    serveI18n(req, res, i18nKey, started)
     return
   }
   const cacheKey = LOGIN_CACHE_TTL_MS > 0 ? loginCacheKey(req) : null
