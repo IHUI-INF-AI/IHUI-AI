@@ -48,7 +48,7 @@ const JOURNEYS = [
   { key: 'payment', path: '/learn', name: '学习中心', auth: true },
   { key: 'orders', path: '/orders', name: '订单', auth: true },
   { key: 'profile', path: '/user/profile', name: '我的', auth: true },
-  { key: 'settings', path: '/settings/appearance', name: '设置', auth: true },
+  { key: 'settings', path: '/settings/preferences', name: '设置', auth: true },
 ]
 
 function esc(value) {
