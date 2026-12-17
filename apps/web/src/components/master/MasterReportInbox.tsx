@@ -38,6 +38,7 @@ import {
   reportBatchSkipReasonLabel,
   reportExecutionAttempts,
   reportFilterCounts,
+  reportHandleAllSummary,
   reportKindLabel,
   reportStatusLabel,
   resolvedOriginalReportIds,
@@ -234,6 +235,8 @@ export function MasterReportInbox({
   const [filter, setFilter] = useState<ReportFilter>('all')
   const [batchExecuting, setBatchExecuting] = useState(false)
   const [batchFollowupExecuting, setBatchFollowupExecuting] = useState(false)
+  const [autoHandling, setAutoHandling] = useState(false)
+  const [handleAllSummary, setHandleAllSummary] = useState<string | null>(null)
   const [batchReceipt, setBatchReceipt] = useState<BatchReceiptState | null>(null)
   const [followupReceipt, setFollowupReceipt] = useState<BatchReceiptState | null>(null)
 
@@ -304,6 +307,7 @@ export function MasterReportInbox({
     if (!open) {
       setBatchReceipt(null)
       setFollowupReceipt(null)
+      setHandleAllSummary(null)
     }
   }, [open])
 
@@ -357,18 +361,21 @@ export function MasterReportInbox({
     }
   }
 
-  const executeBatch = async () => {
-    if (batchExecuting || batchTargets.length === 0) return
+  const executeBatch = async (
+    targets: MasterReportItem[] = batchTargets,
+    quiet = false,
+  ): Promise<MasterReportBatchExecuteResult | null> => {
+    if (batchExecuting || targets.length === 0) return null
     setBatchExecuting(true)
     setBatchReceipt(null)
-    const titles = new Map(batchTargets.map((item) => [item.id, item.title]))
+    const titles = new Map(targets.map((item) => [item.id, item.title]))
     try {
       const result = await masterApi<MasterReportBatchExecuteResult>(
         '/api/master/chat/reports/execute-batch',
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ report_ids: batchTargets.map((item) => item.id) }),
+          body: JSON.stringify({ report_ids: targets.map((item) => item.id) }),
         },
       )
       const summary = reportBatchResultSummary(result)
@@ -381,34 +388,43 @@ export function MasterReportInbox({
           reason: entry.reason,
         })),
       })
-      if (result.queued > 0) {
-        toast.success('已批量交给总管', { description: summary })
-      } else {
-        toast.info('这次没有新交给总管', { description: summary })
+      if (!quiet) {
+        if (result.queued > 0) {
+          toast.success('已批量交给总管', { description: summary })
+        } else {
+          toast.info('这次没有新交给总管', { description: summary })
+        }
       }
       await queryClient.invalidateQueries({ queryKey: ['master-reports'] })
       await reportsQuery.refetch()
+      return result
     } catch (err) {
-      toast.error('没交给总管执行', {
-        description: describeMasterError(err, '稍后再试一次'),
-      })
+      if (!quiet) {
+        toast.error('没交给总管执行', {
+          description: describeMasterError(err, '稍后再试一次'),
+        })
+      }
+      return null
     } finally {
       setBatchExecuting(false)
     }
   }
 
-  const executeBatchFollowup = async () => {
-    if (batchFollowupExecuting || requestingId || batchFollowupTargets.length === 0) return
+  const executeBatchFollowup = async (
+    targets: MasterReportItem[] = batchFollowupTargets,
+    quiet = false,
+  ): Promise<MasterReportBatchFollowupResult | null> => {
+    if (batchFollowupExecuting || requestingId || targets.length === 0) return null
     setBatchFollowupExecuting(true)
     setFollowupReceipt(null)
-    const titles = new Map(batchFollowupTargets.map((item) => [item.id, item.title]))
+    const titles = new Map(targets.map((item) => [item.id, item.title]))
     try {
       const result = await masterApi<MasterReportBatchFollowupResult>(
         '/api/master/chat/reports/followup-batch',
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ report_ids: batchFollowupTargets.map((item) => item.id) }),
+          body: JSON.stringify({ report_ids: targets.map((item) => item.id) }),
         },
       )
       const summary = reportBatchFollowupSummary(result)
@@ -421,19 +437,56 @@ export function MasterReportInbox({
           reason: entry.reason,
         })),
       })
-      if (result.queued > 0) {
-        toast.success('已请总管批量支招', { description: summary })
-      } else {
-        toast.info('这次没有新请总管支招', { description: summary })
+      if (!quiet) {
+        if (result.queued > 0) {
+          toast.success('已请总管批量支招', { description: summary })
+        } else {
+          toast.info('这次没有新请总管支招', { description: summary })
+        }
       }
       await queryClient.invalidateQueries({ queryKey: ['master-reports'] })
       await reportsQuery.refetch()
+      return result
     } catch (err) {
-      toast.error('没请到总管支招', {
-        description: describeMasterError(err, '稍后再试一次'),
-      })
+      if (!quiet) {
+        toast.error('没请到总管支招', {
+          description: describeMasterError(err, '稍后再试一次'),
+        })
+      }
+      return null
     } finally {
       setBatchFollowupExecuting(false)
+    }
+  }
+
+  const handleAllPending = async () => {
+    if (
+      autoHandling ||
+      batchExecuting ||
+      batchFollowupExecuting ||
+      requestingId ||
+      batchTargets.length === 0 ||
+      batchFollowupTargets.length === 0
+    ) {
+      return
+    }
+    const execTargets = batchTargets
+    const followTargets = batchFollowupTargets
+    setAutoHandling(true)
+    setHandleAllSummary(null)
+    try {
+      const execResult = await executeBatch(execTargets, true)
+      const followResult = await executeBatchFollowup(followTargets, true)
+      const summary = reportHandleAllSummary({ execute: execResult, followup: followResult })
+      setHandleAllSummary(summary)
+      const queued = (execResult?.queued ?? 0) + (followResult?.queued ?? 0)
+      if (queued > 0) {
+        toast.success('已一键处理待办', { description: summary })
+      } else {
+        toast.info('这次没有新排队的待办', { description: summary })
+      }
+    } finally {
+      setAutoHandling(false)
     }
   }
 
@@ -596,12 +649,34 @@ export function MasterReportInbox({
                 })}
                 {batchTargets.length > 0 || batchFollowupTargets.length > 0 ? (
                   <div className="ml-auto flex flex-wrap items-center justify-end gap-1">
+                    {batchTargets.length > 0 && batchFollowupTargets.length > 0 ? (
+                      <Button
+                        variant="bare"
+                        type="button"
+                        size="2xs"
+                        disabled={
+                          autoHandling ||
+                          batchExecuting ||
+                          batchFollowupExecuting ||
+                          requestingId !== null
+                        }
+                        onClick={() => void handleAllPending()}
+                        className="gap-1 border border-stroke-default bg-master-soft-3 px-2 text-size-caption text-master-ink hover:bg-master-soft disabled:opacity-45"
+                      >
+                        {autoHandling ? (
+                          <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+                        ) : null}
+                        {autoHandling
+                          ? '正在一键处理…'
+                          : `一键处理待办 ${batchTargets.length + batchFollowupTargets.length}`}
+                      </Button>
+                    ) : null}
                     {batchTargets.length > 0 ? (
                       <Button
                         variant="bare"
                         type="button"
                         size="2xs"
-                        disabled={batchExecuting}
+                        disabled={batchExecuting || autoHandling}
                         onClick={() => void executeBatch()}
                         className="gap-1 border border-stroke-default px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
                       >
@@ -618,7 +693,7 @@ export function MasterReportInbox({
                         variant="bare"
                         type="button"
                         size="2xs"
-                        disabled={batchFollowupExecuting || requestingId !== null}
+                        disabled={batchFollowupExecuting || requestingId !== null || autoHandling}
                         onClick={() => void executeBatchFollowup()}
                         className="gap-1 border border-stroke-default px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
                       >
@@ -633,6 +708,15 @@ export function MasterReportInbox({
                   </div>
                 ) : null}
               </div>
+
+              {handleAllSummary ? (
+                <div
+                  role="status"
+                  className="mx-1 mb-1.5 rounded-md border border-stroke-default bg-master-soft px-2 py-1.5 text-size-caption leading-5 text-master-ink-subtle"
+                >
+                  {handleAllSummary}
+                </div>
+              ) : null}
 
               {suggestingByReport.size > 0 ? (
                 <div

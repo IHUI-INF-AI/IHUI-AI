@@ -30,6 +30,7 @@ import {
   reportBatchSkipReasonLabel,
   reportExecutionAttempts,
   reportFilterCounts,
+  reportHandleAllSummary,
   reportKindLabel,
   reportStatusLabel,
   resolvedOriginalReportIds,
@@ -117,6 +118,7 @@ export function MasterReportsSheet({
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
   const [filter, setFilter] = useState<ReportFilter>('all')
   const [executeNotice, setExecuteNotice] = useState<{ ok: boolean; text: string } | null>(null)
+  const [autoHandling, setAutoHandling] = useState(false)
   const [batchReceipt, setBatchReceipt] = useState<BatchReceiptState | null>(null)
   const [followupReceipt, setFollowupReceipt] = useState<BatchReceiptState | null>(null)
   const fullDigest = useMemo(() => buildReportDigest(items, new Date()), [items])
@@ -164,7 +166,7 @@ export function MasterReportsSheet({
   }
 
   const handleExecuteBatch = async () => {
-    if (!onExecuteBatch || batchExecuting || batchTargets.length === 0) return
+    if (!onExecuteBatch || autoHandling || batchExecuting || batchTargets.length === 0) return
     setExecuteNotice(null)
     setBatchReceipt(null)
     const titles = new Map(batchTargets.map((item) => [item.id, item.title]))
@@ -186,6 +188,7 @@ export function MasterReportsSheet({
   const handleFollowupBatch = async () => {
     if (
       !onRequestFollowups ||
+      autoHandling ||
       batchFollowupExecuting ||
       followupId !== null ||
       batchFollowupTargets.length === 0
@@ -207,6 +210,62 @@ export function MasterReportsSheet({
           reason: entry.reason,
         })),
       })
+    }
+  }
+
+  const handleAllPending = async () => {
+    if (
+      !onExecuteBatch ||
+      !onRequestFollowups ||
+      autoHandling ||
+      batchExecuting ||
+      batchFollowupExecuting ||
+      followupId !== null ||
+      batchTargets.length === 0 ||
+      batchFollowupTargets.length === 0
+    ) {
+      return
+    }
+    const execTargets = batchTargets
+    const followupTargets = batchFollowupTargets
+    setAutoHandling(true)
+    setExecuteNotice(null)
+    setBatchReceipt(null)
+    setFollowupReceipt(null)
+    try {
+      const execTitles = new Map(execTargets.map((item) => [item.id, item.title]))
+      const execOutcome = await onExecuteBatch(execTargets.map((item) => item.id))
+      if (execOutcome.result) {
+        setBatchReceipt({
+          summary: execOutcome.message,
+          items: (execOutcome.result.results ?? []).map((entry) => ({
+            reportId: entry.reportId,
+            title: execTitles.get(entry.reportId) ?? entry.reportId,
+            queued: entry.queued,
+            reason: entry.reason,
+          })),
+        })
+      }
+      const followupTitles = new Map(followupTargets.map((item) => [item.id, item.title]))
+      const followupOutcome = await onRequestFollowups(followupTargets.map((item) => item.id))
+      if (followupOutcome.result) {
+        setFollowupReceipt({
+          summary: followupOutcome.message,
+          items: (followupOutcome.result.results ?? []).map((entry) => ({
+            reportId: entry.reportId,
+            title: followupTitles.get(entry.reportId) ?? entry.reportId,
+            queued: entry.queued,
+            reason: entry.reason,
+          })),
+        })
+      }
+      const summary = reportHandleAllSummary({
+        execute: execOutcome.result,
+        followup: followupOutcome.result,
+      })
+      setExecuteNotice({ ok: execOutcome.ok && followupOutcome.ok, text: summary })
+    } finally {
+      setAutoHandling(false)
     }
   }
 
@@ -348,13 +407,39 @@ export function MasterReportsSheet({
                   />
                 )
               })}
+              {batchTargets.length > 0 && batchFollowupTargets.length > 0 ? (
+                <Button
+                  variant="outline"
+                  size="mini"
+                  style={
+                    autoHandling || batchExecuting || batchFollowupExecuting || followupId !== null
+                      ? styles.reportActionDisabled
+                      : undefined
+                  }
+                  onPress={() => void handleAllPending()}
+                  disabled={
+                    autoHandling ||
+                    batchExecuting ||
+                    batchFollowupExecuting ||
+                    followupId !== null ||
+                    !onExecuteBatch ||
+                    !onRequestFollowups
+                  }
+                  accessibilityRole="button"
+                  accessibilityLabel={`一键处理待办 ${batchTargets.length + batchFollowupTargets.length} 条`}
+                >
+                  {autoHandling
+                    ? '正在一键处理…'
+                    : `一键处理待办 ${batchTargets.length + batchFollowupTargets.length}`}
+                </Button>
+              ) : null}
               {batchTargets.length > 0 ? (
                 <Button
                   variant="outline"
                   size="mini"
-                  style={batchExecuting ? styles.reportActionDisabled : undefined}
+                  style={batchExecuting || autoHandling ? styles.reportActionDisabled : undefined}
                   onPress={() => void handleExecuteBatch()}
-                  disabled={batchExecuting || !onExecuteBatch}
+                  disabled={batchExecuting || autoHandling || !onExecuteBatch}
                   accessibilityRole="button"
                   accessibilityLabel={`批量交给总管 ${batchTargets.length} 条`}
                 >
@@ -366,12 +451,17 @@ export function MasterReportsSheet({
                   variant="outline"
                   size="mini"
                   style={
-                    batchFollowupExecuting || followupId !== null
+                    batchFollowupExecuting || followupId !== null || autoHandling
                       ? styles.reportActionDisabled
                       : undefined
                   }
                   onPress={() => void handleFollowupBatch()}
-                  disabled={batchFollowupExecuting || followupId !== null || !onRequestFollowups}
+                  disabled={
+                    batchFollowupExecuting ||
+                    followupId !== null ||
+                    autoHandling ||
+                    !onRequestFollowups
+                  }
                   accessibilityRole="button"
                   accessibilityLabel={`批量支招 ${batchFollowupTargets.length} 条`}
                 >

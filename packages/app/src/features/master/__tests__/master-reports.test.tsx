@@ -809,5 +809,72 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
     expect(screen.getByText(/总管正在为这条汇报支招（已用时/)).toBeTruthy()
     expect(onRequestFollowup).not.toHaveBeenCalled()
   })
+
+  it('可一键同时处理待执行建议与需支招的失败回报，并显示合并摘要', async () => {
+    const now = new Date().toISOString()
+    const onExecuteBatch = vi.fn(async () => ({
+      ok: true,
+      message: '已交给总管 1 条；今天还能执行 3 次。',
+      result: {
+        results: [{ reportId: 'f1', queued: true }],
+        queued: 1,
+        skipped: 0,
+        remaining: 3,
+        dailyLimit: 5,
+        usedToday: 2,
+      },
+    }))
+    const onRequestFollowups = vi.fn(async () => ({
+      ok: true,
+      message: '已请总管为 1 条汇报支招；想好后会生成新的「总管跟进」建议。',
+      result: {
+        results: [{ reportId: 'd1', queued: true }],
+        queued: 1,
+        skipped: 0,
+      },
+    }))
+    render(
+      <MasterReportsSheet
+        open
+        onClose={() => {}}
+        styles={styles}
+        tk={tk}
+        items={[
+          {
+            id: 'f1',
+            title: '总管跟进 · 内容组',
+            kind: 'master_auto_followup',
+            ok: true,
+            status: 'success',
+            summary: '建议补发一条通知',
+            detail: '',
+            created_at: now,
+          },
+          {
+            id: 'd1',
+            title: '夜间巡检',
+            kind: 'always_on',
+            ok: false,
+            status: 'failed',
+            summary: '巡检超时',
+            detail: '巡检超时',
+            created_at: now,
+          },
+        ]}
+        unread={0}
+        execution={{ usedToday: 1, dailyLimit: 5, remaining: 4 }}
+        onExecuteBatch={onExecuteBatch}
+        onRequestFollowups={onRequestFollowups}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: '一键处理待办 2 条' }))
+    await waitFor(() => expect(onExecuteBatch).toHaveBeenCalledWith(['f1']))
+    await waitFor(() => expect(onRequestFollowups).toHaveBeenCalledWith(['d1']))
+    await screen.findByText(
+      '一键处理完成：已交给总管执行 1 条；已请总管为 1 条汇报支招。完成后结果会自动刷新到值班汇报里。',
+    )
+    expect(screen.getByText(/批量回执 · 已交给总管 1 条/)).toBeTruthy()
+    expect(screen.getByText(/支招回执 · 已请总管为 1 条汇报支招/)).toBeTruthy()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

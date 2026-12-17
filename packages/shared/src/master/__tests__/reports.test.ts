@@ -22,6 +22,8 @@ import {
   reportBatchSkipReasonLabel,
   reportExecutionAttempts,
   reportFilterCounts,
+  reportHandleAllSummary,
+  reportHandleAllTargets,
   reportKindLabel,
   reportStatusLabel,
   resolvedOriginalReportIds,
@@ -393,5 +395,50 @@ describe('report labels', () => {
         { reportId: '', startedAt: null },
       ]),
     ).toEqual(new Set(['fail-1', 'fail-2']))
+  })
+
+  it('一键处理待办同时挑出本轮可执行建议与需支招的失败回报，并给出合并摘要', () => {
+    const rows = [
+      item({ id: 'follow-1', kind: 'master_auto_followup', ok: true }),
+      item({ id: 'follow-running', kind: 'master_auto_followup', ok: true }),
+      item({ id: 'follow-done', kind: 'master_auto_followup', ok: true }),
+      item({
+        id: 'exec-ok',
+        kind: 'master_auto_execution',
+        ok: true,
+        execution_of: 'follow-done',
+      }),
+      item({ id: 'fail-1', kind: 'schedule', ok: false }),
+      item({ id: 'fail-suggesting', kind: 'always_on', ok: false }),
+      item({ id: 'fail-suggested', kind: 'schedule', ok: false }),
+      item({ id: 'follow-suggested', kind: 'master_auto_followup', followup_of: 'fail-suggested' }),
+    ]
+    const plan = reportHandleAllTargets(rows, {
+      remaining: 5,
+      executingIds: new Set(['follow-running']),
+      suggestingIds: new Set(['fail-suggesting']),
+    })
+    expect(plan.execute.map((entry) => entry.id)).toEqual(['follow-1', 'follow-suggested'])
+    expect(plan.followup.map((entry) => entry.id)).toEqual(['fail-1'])
+
+    expect(
+      reportHandleAllTargets(rows, {
+        remaining: 0,
+        executingIds: new Set(['follow-running']),
+        suggestingIds: new Set(['fail-suggesting']),
+      }).execute,
+    ).toEqual([])
+    expect(
+      reportHandleAllSummary({
+        execute: { queued: 2, skipped: 1 },
+        followup: { queued: 3, skipped: 0 },
+      }),
+    ).toBe(
+      '一键处理完成：已交给总管执行 2 条（跳过 1 条）；已请总管为 3 条汇报支招。完成后结果会自动刷新到值班汇报里。',
+    )
+    expect(reportHandleAllSummary({ execute: null, followup: { queued: 0, skipped: 2 } })).toBe(
+      '一键处理完成：这次没有新请总管支招（跳过 2 条）。完成后结果会自动刷新到值班汇报里。',
+    )
+    expect(reportHandleAllSummary({})).toBe('这次没有可一键处理的待办。')
   })
 })

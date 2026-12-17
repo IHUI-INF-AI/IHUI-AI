@@ -361,6 +361,58 @@ export function reportBatchSkipReasonLabel(reason: string | null | undefined): s
   return '没有排队'
 }
 
+/** 一键处理待办：把「能执行的总管跟进」和「需支招的失败回报」本轮各自选中的数量。 */
+export function reportHandleAllTargets(
+  items: readonly MasterReportItem[],
+  options: {
+    remaining?: number | null
+    executingIds?: ReadonlySet<string>
+    suggestingIds?: ReadonlySet<string>
+  } = {},
+): { execute: MasterReportItem[]; followup: MasterReportItem[] } {
+  const limit = Math.max(
+    0,
+    Math.min(REPORT_BATCH_EXECUTION_LIMIT, options.remaining ?? REPORT_BATCH_EXECUTION_LIMIT),
+  )
+  return {
+    execute: pendingExecutableReports(items, options.executingIds).slice(0, limit),
+    followup: pendingFollowupReports(items, options.suggestingIds).slice(
+      0,
+      REPORT_FOLLOWUP_BATCH_LIMIT,
+    ),
+  }
+}
+
+export interface ReportHandleAllSummaryInput {
+  execute?: Pick<MasterReportBatchExecuteResult, 'queued' | 'skipped'> | null
+  followup?: Pick<MasterReportBatchFollowupResult, 'queued' | 'skipped'> | null
+}
+
+/** 「一键处理待办」完成后的合并回执摘要，把执行与支招两边结果收成一句话。 */
+export function reportHandleAllSummary(input: ReportHandleAllSummaryInput): string {
+  const parts: string[] = []
+  const execute = input.execute
+  if (execute) {
+    const skipped = execute.skipped > 0 ? `（跳过 ${execute.skipped} 条）` : ''
+    parts.push(
+      execute.queued > 0
+        ? `已交给总管执行 ${execute.queued} 条${skipped}`
+        : `这次没有新交给总管的建议${skipped}`,
+    )
+  }
+  const followup = input.followup
+  if (followup) {
+    const skipped = followup.skipped > 0 ? `（跳过 ${followup.skipped} 条）` : ''
+    parts.push(
+      followup.queued > 0
+        ? `已请总管为 ${followup.queued} 条汇报支招${skipped}`
+        : `这次没有新请总管支招${skipped}`,
+    )
+  }
+  if (parts.length === 0) return '这次没有可一键处理的待办。'
+  return `一键处理完成：${parts.join('；')}。完成后结果会自动刷新到值班汇报里。`
+}
+
 /** 批量支招结果的一句人话摘要，用于提示条与无障碍播报。 */
 export function reportBatchFollowupSummary(
   result: Pick<MasterReportBatchFollowupResult, 'queued' | 'skipped'>,
