@@ -921,5 +921,28 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
       screen.getByText('没有找到匹配「查无此项」的值班汇报，换个关键词，或加载更早的历史再找找。'),
     ).toBeTruthy()
   })
+
+  it('可把今日值班简报交给宿主复制并给出提示', async () => {
+    const reports = makeReports()
+    const onCopyBriefing = vi.fn((_text: string) => true)
+    render(
+      <MasterReportsSheet
+        open
+        onClose={() => {}}
+        styles={styles}
+        tk={tk}
+        items={reports.items}
+        unread={0}
+        onCopyBriefing={onCopyBriefing}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: '复制简报' }))
+    await waitFor(() => expect(onCopyBriefing).toHaveBeenCalledTimes(1))
+    const text = String(onCopyBriefing.mock.calls[0]?.[0] ?? '')
+    expect(text).toContain('值班简报 ·')
+    expect(text).toContain('每日早报')
+    expect(text).toContain('没跑成 1')
+    expect(screen.getByText('今日简报已复制，可以直接粘贴到微信、飞书或日报里。')).toBeTruthy()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

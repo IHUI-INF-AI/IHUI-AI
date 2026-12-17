@@ -256,6 +256,7 @@ export function MasterScreenOverlays({
           onRequestFollowup={reports.onRequestFollowup}
           onRequestFollowups={reports.onRequestFollowups}
           onLoadMore={reports.onLoadMore}
+          onCopyBriefing={reports.onCopyBriefing}
           onOpenHistory={onOpenSession ? () => onOpenSession('master-notify') : undefined}
           titleLabel={reportsLabel}
         />

@@ -179,6 +179,51 @@ export function buildReportDigest(
   }
 }
 
+function localDateStamp(now: Date): string {
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${now.getFullYear()}-${month}-${day}`
+}
+
+function briefingLine(text: string, limit = 200): string {
+  const clean = text.replace(/\s+/g, ' ').trim()
+  return clean.length > limit ? `${clean.slice(0, limit)}…` : clean
+}
+
+/**
+ * 生成可直接复制给同事或贴到日报里的「今日值班简报」。
+ * Web 与 RN 共用同一份文字口径，避免两端复制的简报内容不一致。
+ */
+export function buildReportBriefing(
+  items: readonly MasterReportItem[],
+  now: Date = new Date(),
+  options: { execution?: MasterReportExecutionBudget | null } = {},
+): string {
+  const digest = buildReportDigest(items, now)
+  const pending = reportFilterCounts(items).pending
+  const lines = [`值班简报 · ${localDateStamp(now)}`]
+  if (digest.todayTotal === 0) {
+    lines.push('今天还没有新的值班回报。')
+  } else {
+    lines.push(`今日 ${digest.todayTotal} 轮：成功 ${digest.todayOk}，没跑成 ${digest.todayFailed}`)
+  }
+  lines.push(`待处理 ${pending} 条 · 累计 ${digest.total} 条`)
+  if (options.execution) {
+    lines.push(`今日执行剩余 ${options.execution.remaining}/${options.execution.dailyLimit}`)
+  }
+  const activeGroups = digest.groups.filter((group) => group.todayTotal > 0)
+  if (activeGroups.length > 0) {
+    lines.push('')
+    for (const group of activeGroups) {
+      const failed = group.todayFailed > 0 ? `，没跑成 ${group.todayFailed}` : ''
+      lines.push(
+        `· ${briefingLine(group.title, 60)}：今日 ${group.todayTotal} 轮${failed}；最新：${briefingLine(group.latestSummary)}`,
+      )
+    }
+  }
+  return lines.join('\n')
+}
+
 export function reportKindLabel(kind: string): string {
   if (kind === 'always_on') return '7×24 常驻'
   if (kind === 'schedule') return '定时任务'

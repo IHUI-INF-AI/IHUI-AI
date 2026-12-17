@@ -9,6 +9,7 @@ import {
   REPORT_FOLLOWUP_BATCH_LIMIT,
   REPORT_MAX_LIMIT,
   REPORT_PAGE_SIZE,
+  buildReportBriefing,
   buildReportDigest,
   canRequestReportFollowup,
   executionDurationLabel,
@@ -504,5 +505,48 @@ describe('report labels', () => {
       { text: '每日早报', match: false },
     ])
     expect(reportHighlightSegments('', '接口')).toEqual([])
+  })
+
+  it('生成可复制的今日值班简报，包含今日汇总、待处理、执行额度与各班组最新动态', () => {
+    const now = new Date('2026-12-17T12:00:00')
+    const rows = [
+      item({
+        id: 'b1',
+        title: '官网值守',
+        kind: 'always_on',
+        ok: false,
+        summary: '接口返回 500',
+        created_at: '2026-12-17T10:00:00',
+      }),
+      item({
+        id: 'b2',
+        title: '每日早报',
+        kind: 'schedule',
+        ok: true,
+        summary: '早报已生成',
+        created_at: '2026-12-17T09:00:00',
+      }),
+      item({
+        id: 'b3',
+        title: '昨日任务',
+        kind: 'schedule',
+        ok: true,
+        summary: '昨天跑完了',
+        created_at: '2026-12-16T09:00:00',
+      }),
+    ]
+    const text = buildReportBriefing(rows, now, {
+      execution: { usedToday: 2, dailyLimit: 5, remaining: 3 },
+    })
+    expect(text).toContain('值班简报 · 2026-12-17')
+    expect(text).toContain('今日 2 轮：成功 1，没跑成 1')
+    expect(text).toContain('待处理 1 条 · 累计 3 条')
+    expect(text).toContain('今日执行剩余 3/5')
+    expect(text).toContain('· 官网值守：今日 1 轮，没跑成 1；最新：接口返回 500')
+    expect(text).toContain('· 每日早报：今日 1 轮；最新：早报已生成')
+    expect(text).not.toContain('昨日任务')
+    expect(buildReportBriefing([], now)).toBe(
+      '值班简报 · 2026-12-17\n今天还没有新的值班回报。\n待处理 0 条 · 累计 0 条',
+    )
   })
 })

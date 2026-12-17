@@ -53,6 +53,7 @@ import {
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { masterStream } from '../api/master-stream'
 import { useMasterVoiceLoop } from '../hooks/use-master-voice-loop'
+import { copyText } from '../lib/clipboard-copy'
 import { MasterInputSlot } from '../components/chat/MasterInputSlot'
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Master'>
@@ -367,6 +368,7 @@ export function MasterScreen() {
         onRequestFollowup: reports.requestFollowup,
         onRequestFollowups: reports.requestFollowups,
         onLoadMore: reports.loadMore,
+        onCopyBriefing: (text) => copyText(text),
       }}
       reportsLabel="值班汇报"
       pulse={pulse}

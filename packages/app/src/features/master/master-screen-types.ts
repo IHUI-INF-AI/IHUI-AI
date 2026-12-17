@@ -436,6 +436,7 @@ export interface SharedMasterScreenProps {
       result: MasterReportBatchFollowupResult | null
     }>
     onLoadMore?: () => void
+    onCopyBriefing?: (text: string) => boolean | Promise<boolean>
   }
   reportsLabel?: string
 }

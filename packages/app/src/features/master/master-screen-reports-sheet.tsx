@@ -11,12 +11,13 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { CheckCheck, ChevronDown, ChevronRight, Inbox, RefreshCw } from 'lucide-react-native'
+import { CheckCheck, ChevronDown, ChevronRight, Copy, Inbox, RefreshCw } from 'lucide-react-native'
 import {
   REPORT_BATCH_EXECUTION_LIMIT,
   REPORT_FILTERS,
   REPORT_FOLLOWUP_BATCH_LIMIT,
   REPORT_INBOX_TITLE,
+  buildReportBriefing,
   buildReportDigest,
   canRequestReportFollowup,
   executionDurationLabel,
@@ -118,6 +119,7 @@ export function MasterReportsSheet({
   onExecuteBatch,
   onRequestFollowup,
   onRequestFollowups,
+  onCopyBriefing,
   colorScheme = 'light',
   onLoadMore,
   onOpenHistory,
@@ -150,6 +152,7 @@ export function MasterReportsSheet({
   onExecuteBatch?: (reportIds: string[]) => Promise<MasterReportBatchExecuteOutcome>
   onRequestFollowup?: (reportId: string) => Promise<{ ok: boolean; message: string }>
   onRequestFollowups?: (reportIds: string[]) => Promise<MasterReportBatchFollowupOutcome>
+  onCopyBriefing?: (text: string) => boolean | Promise<boolean>
   onLoadMore?: () => void
   onOpenHistory?: () => void
   titleLabel?: string
@@ -343,6 +346,21 @@ export function MasterReportsSheet({
     inactiveText: tk.text.secondary,
     inactiveWeight: FONT_WEIGHTS.regular,
   }
+  const handleCopyBriefing = async () => {
+    if (!onCopyBriefing || items.length === 0) return
+    const text = buildReportBriefing(items, new Date(), { execution })
+    try {
+      const ok = await onCopyBriefing(text)
+      setExecuteNotice(
+        ok
+          ? { ok: true, text: '今日简报已复制，可以直接粘贴到微信、飞书或日报里。' }
+          : { ok: false, text: '没复制成，请稍后再试或打开完整记录手动复制。' },
+      )
+    } catch {
+      setExecuteNotice({ ok: false, text: '没复制成，请稍后再试或打开完整记录手动复制。' })
+    }
+  }
+
   const openHistory = () => {
     if (unread > 0) void onMarkAllRead?.()
     onClose()
@@ -375,6 +393,17 @@ export function MasterReportsSheet({
               </View>
             ) : null}
           </View>
+          {onCopyBriefing && hasItems ? (
+            <Tappable
+              style={styles.headerAction}
+              onPress={() => void handleCopyBriefing()}
+              accessibilityRole="button"
+              accessibilityLabel="复制简报"
+            >
+              <Copy size={ICON_SIZES.md} color={tk.text.secondary} />
+              <Text style={styles.headerActionText}>复制</Text>
+            </Tappable>
+          ) : null}
           {onRefresh ? (
             <Tappable
               style={styles.headerAction}
