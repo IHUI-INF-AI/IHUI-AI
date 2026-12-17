@@ -484,3 +484,17 @@ describe('流式尾消息不得每帧重投影整表结构(对标 Chrome)', () =
     expect(chat).not.toMatch(/const idx = s\.messages\.findIndex\(\(m\) => m\.id === messageId\)/)
   })
 })
+describe('轮次投影缓存不得流式每帧全量分轮分段(对标 Chrome)', () => {
+  it('等长前缀引用全同时只重建末段并复用前缀段,全量分轮仅作为结构翻转回退', () => {
+    const src = read('src/components/chat/message-list/turn-presentation.ts')
+    expect(src).toMatch(/interface CachedSegment \{[\s\S]*?readonly kind: Segment\['kind'\]/)
+    expect(src).toMatch(/function tryProjectTailUpdate\(messages: readonly ChatMessage\[\]\): PresentationProjection \| null/)
+    expect(src).toMatch(/if \(messages === prevMessages\) return projection\s*\n\s*const tailProjection = tryProjectTailUpdate\(messages\)\s*\n\s*if \(tailProjection\) return tailProjection\s*\n\s*\n\s*const flat: Array<\{ turnId: string; segment: Segment \}> = \[\]/)
+    expect(src).toMatch(/for \(let i = 0; i < total - 1; i \+= 1\) \{\s*\n\s*if \(messages\[i\] !== prevMessages\[i\]\) return null/)
+    expect(src).toMatch(/if \(last === prevLast \|\| last\.id !== prevLast\.id\) return null/)
+    expect(src).toMatch(/if \(shouldAggregateAssistantRun\(\[last\]\)\) return null/)
+    expect(src).toMatch(/if \(isUnaggregatableAssistantMessage\(last\)\) return null/)
+    expect(src).toMatch(/buildSegmentRows\(nextSegment, prevSeg\.turnId, prevSeg\.startRunIndex\)/)
+    expect(src).toMatch(/for \(let i = 0; i < lastIndex; i \+= 1\) \{[\s\S]*?reusedRows \+= seg\.rows\.length/)
+  })
+})

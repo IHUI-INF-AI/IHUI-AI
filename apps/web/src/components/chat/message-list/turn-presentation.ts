@@ -361,6 +361,9 @@ export interface PresentationCache {
 interface CachedSegment {
   /** 段内源消息引用(判等唯一依据之一)。 */
   readonly refs: readonly ChatMessage[]
+  /** 段类型与轮次 id:流式尾消息快路径重建末段时复用同一编号口径。 */
+  readonly kind: Segment['kind']
+  readonly turnId: string
   /** 该段构建时的起始容器序号(容器 id 由它决定 ⇒ 序号变了就不能复用旧行)。 */
   readonly startRunIndex: number
   /** 该段产出的行(引用即复用单位)。 */
@@ -410,9 +413,95 @@ export function createPresentationCache(): PresentationCache {
   let unchangedHits = 0
   let changedHits = 0
 
+  /**
+   * 流式尾消息快路径(2026-12-17 对标 Chrome):
+   * 旧实现每 token 都 groupTurns 全表重新分轮/分段(千条消息≈每帧新建数千个小对象),
+   * 再逐段 sameRefs 绕一圈,只为了重算最后一段。改为前缀引用与结构判据都命中时
+   * 直接复用前缀段,只替换末段并重建它的行;分段/聚合语义与全量路径逐格一致。
+   */
+  function tryProjectTailUpdate(messages: readonly ChatMessage[]): PresentationProjection | null {
+    if (!prevMessages || prevSegments.length === 0) return null
+    const total = messages.length
+    if (total === 0 || total !== prevMessages.length) return null
+    for (let i = 0; i < total - 1; i += 1) {
+      if (messages[i] !== prevMessages[i]) return null
+    }
+    const last = messages[total - 1]!
+    const prevLast = prevMessages[total - 1]!
+    if (last === prevLast || last.id !== prevLast.id) return null
+    const lastIndex = prevSegments.length - 1
+    const prevSeg = prevSegments[lastIndex]!
+    if (prevSeg.refs.length === 0 || prevSeg.refs[prevSeg.refs.length - 1] !== prevLast) {
+      return null
+    }
+    if (prevSeg.kind === 'single') {
+      if (last.role !== prevLast.role) return null
+      if (last.role === 'assistant') {
+        const adjacent = total >= 2 ? messages[total - 2]! : null
+        // 连续助手消息可能因前序失败轮保持逐条独行,结构判据更绕;交给全量路径。
+        if (adjacent && adjacent.role === 'assistant') return null
+        if (shouldAggregateAssistantRun([last])) return null
+      } else if (last.role !== 'user' && last.role !== 'system') {
+        return null
+      }
+    } else {
+      if (last.role !== 'assistant') return null
+      if (isUnaggregatableAssistantMessage(last)) return null
+      if (prevSeg.refs.length === 1 && !hasIntermediateActivity(last)) return null
+    }
+    const nextRefs: readonly ChatMessage[] =
+      prevSeg.kind === 'single'
+        ? [last]
+        : [...prevSeg.refs.slice(0, -1), last]
+    const nextSegment: Segment =
+      prevSeg.kind === 'single'
+        ? { kind: 'single', message: last }
+        : { kind: 'assistant-run', messages: nextRefs }
+    const built = buildSegmentRows(nextSegment, prevSeg.turnId, prevSeg.startRunIndex)
+    const updated: CachedSegment = {
+      refs: nextRefs,
+      kind: prevSeg.kind,
+      turnId: prevSeg.turnId,
+      startRunIndex: prevSeg.startRunIndex,
+      rows: built.rows,
+      nextRunIndex: built.nextRunIndex,
+    }
+    const nextSegments = prevSegments.slice()
+    nextSegments[lastIndex] = updated
+    const nextRows: PresentationRow[] = []
+    let reusedRows = 0
+    for (let i = 0; i < lastIndex; i += 1) {
+      const seg = nextSegments[i]!
+      for (const row of seg.rows) nextRows.push(row)
+      reusedRows += seg.rows.length
+    }
+    let recomputedRows = 0
+    for (const row of built.rows) nextRows.push(row)
+    recomputedRows += built.rows.length
+
+    revision += 1
+    changedHits += 1
+    prevMessages = messages
+    prevSegments = nextSegments
+    projection = {
+      rows: nextRows,
+      presentationStructureRevision: revision,
+      stats: {
+        recomputedRows,
+        reusedRows,
+        totalRows: nextRows.length,
+        unchangedHits,
+        changedHits,
+      },
+    }
+    return projection
+  }
+
   function project(messages: readonly ChatMessage[]): PresentationProjection {
     // 最快路径:同一个数组引用 ⇒ 原样返回(连统计都不重算)。
     if (messages === prevMessages) return projection
+    const tailProjection = tryProjectTailUpdate(messages)
+    if (tailProjection) return tailProjection
 
     const flat: Array<{ turnId: string; segment: Segment }> = []
     for (const turn of groupTurns(messages)) {
@@ -457,6 +546,8 @@ export function createPresentationCache(): PresentationCache {
       const built = buildSegmentRows(item.segment, item.turnId, runIndex)
       nextSegments[i] = {
         refs,
+        kind: item.segment.kind,
+        turnId: item.turnId,
         startRunIndex: runIndex,
         rows: built.rows,
         nextRunIndex: built.nextRunIndex,
