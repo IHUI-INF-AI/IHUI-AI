@@ -1,9 +1,9 @@
 {
   "$comment": "O6501 根护栏清单:改动本清单内目标须先 --unlock 再 --seal;部署环对非 0 退出 fail-closed。",
   "version": 1,
-  "sealedAt": "2026-12-17T16:31:50.817Z",
+  "sealedAt": "2026-12-17T16:31:46.034Z",
   "sealedBy": "root-guard --seal",
-  "reason": "复核并发合流删除 pushGateChecks 中已迁出的旧门 323 条目 guardian-runner 现状复核后重封",
+  "reason": "复核: 描边门323已随描边体系收尾下线，guardian-runner 29行删除属已入库有意改动，重封清单对齐 HEAD",
   "targets": [
     {
       "id": "guardian-runner",
