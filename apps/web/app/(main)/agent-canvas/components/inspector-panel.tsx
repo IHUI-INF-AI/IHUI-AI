@@ -39,10 +39,7 @@ function LogList({ logs, dropped }: { logs: CanvasLogEntry[]; dropped: number })
   }, [logs.length])
 
   return (
-    <div
-      ref={scrollRef}
-      className="h-full overflow-y-auto rounded-md border border-stroke-default bg-background p-2"
-    >
+    <div ref={scrollRef} className="h-full overflow-y-auto rounded-md bg-background p-2">
       {logs.length === 0 ? (
         <p className="py-6 text-center text-label text-muted-foreground">{t('noLogs')}</p>
       ) : (

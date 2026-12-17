@@ -4917,7 +4917,7 @@ const styles = StyleSheet.create({
     borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.strong,
     gap: rnSpacing['xs-loose'],
-    ...ELEVATION_STEPS.xl,
+    ...ELEVATION_STEPS.lg,
   },
   questionDockHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
   questionDockDot: {

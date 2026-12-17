@@ -1,9 +1,10 @@
+'use client'
+
 import { Empty } from '@/components/common'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-'use client'
 
 import Link from 'next/link'
 import Image from 'next/image'
@@ -14,6 +15,7 @@ import { Loader2, ArrowLeft, Sparkles, Star } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { formatCnyCents } from '@/lib/display-currency'
 import { Card, CardContent } from '@ihui/ui-react'
+import { resolveAgentAvatarPath } from '@ihui/shared/constants'
 import { cn } from '@/lib/utils'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { Avatar } from '@/components/data/Avatar'
@@ -118,7 +120,7 @@ export default function FeaturedAgentsPage() {
                 <CardContent className="min-[640px]:p-3 space-y-2 p-3">
                   <div className="flex items-start gap-2">
                     <Avatar
-                      src={agent.avatar ?? undefined}
+                      src={resolveAgentAvatarPath(agent.avatar)}
                       name={agent.name}
                       size="sm"
                       fallback={<Sparkles className="h-4 w-4 text-muted-foreground" />}

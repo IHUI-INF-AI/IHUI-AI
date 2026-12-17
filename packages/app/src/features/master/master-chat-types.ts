@@ -45,6 +45,8 @@ export interface MasterStreamRequest {
   url: string
   body: string
   onChunk: (text: string) => void
+  /** 共享层取消本轮时传入；实现方应中止底层连接（不支持则忽略，状态层仍按轮次号丢弃旧结果）。 */
+  signal?: AbortSignal
 }
 
 export type MasterStreamStarter = (req: MasterStreamRequest) => Promise<void>
@@ -107,6 +109,8 @@ export interface UseMasterChatResult {
   sessions: MasterSessionSummary[]
   sessionsLoading: boolean
   send: (text: string) => Promise<void>
+  /** 停止当前流式回复（已收到的部分保留；随后可立刻再次 send）。 */
+  stop: () => void
   newSession: () => void
   openSession: (sessionId: string) => Promise<void>
   deleteSession: (sessionId: string) => Promise<void>

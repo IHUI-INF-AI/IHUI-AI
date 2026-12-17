@@ -48,7 +48,7 @@ export function AgentCreateForm({
   const tc = useTranslations('common')
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4 rounded-lg border border-stroke-default p-3">
+    <form onSubmit={onSubmit} className="space-y-4 rounded-lg p-3">
       <div className="space-y-2">
         <Label htmlFor="ag-name">
           {t('fieldName')} <span className="text-destructive">*</span>
@@ -151,7 +151,7 @@ export function AgentCreateForm({
           />
         </div>
         <div className="flex items-end space-y-2">
-          <div className="flex items-center gap-2 rounded-md border border-stroke-default px-3 py-2">
+          <div className="flex items-center gap-2 rounded-md px-3 py-2">
             <Switch
               id="ag-free"
               checked={form.isFree}

@@ -166,7 +166,7 @@ export function EditAccountDialog({
               临时摘除(暂不参与调度)
             </Label>
           </div>
-          <div className="space-y-3 rounded-lg border border-stroke-default bg-muted/30 p-3">
+          <div className="space-y-3 rounded-lg bg-muted/30 p-3">
             <div className="flex items-start justify-between gap-3">
               <div className="flex min-w-0 items-center gap-2">
                 <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />

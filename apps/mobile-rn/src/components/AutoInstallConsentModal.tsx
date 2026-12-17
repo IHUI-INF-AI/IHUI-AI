@@ -15,7 +15,7 @@
 import * as React from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { AppModal } from './common/AppModal'
-import { FONT_WEIGHTS, ELEVATION_STEPS, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 // 2026-12-12 玻璃回退:确认弹窗回实底 surface.card(见 modal-surface 说明)
 import { Button, Tappable, cardSurfaceRaised } from '@ihui/ui-native'
@@ -107,8 +107,6 @@ const styles = StyleSheet.create({
     ...cardSurfaceRaised(tokens, 'subtle'),
     gap: rnSpacing.xs,
     padding: rnSpacing.lg,
-    // 2026-12-12 玻璃回退:回改造前实底卡
-    ...ELEVATION_STEPS.lg,
   },
   modalTitle: {
     color: tokens.text.primary,
@@ -124,9 +122,8 @@ const styles = StyleSheet.create({
     gap: rnSpacing.sm,
     marginTop: rnSpacing.sm,
   },
-  // 弹窗主按钮仅保留最小宽与柔和投影装饰，底色/圆角/文字由统一 Button 提供。
+  // 弹窗主按钮仅保留最小宽，底色/圆角/文字由统一 Button 提供。
   actionBtn: {
     minWidth: 88,
-    ...ELEVATION_STEPS.sm,
   },
 })

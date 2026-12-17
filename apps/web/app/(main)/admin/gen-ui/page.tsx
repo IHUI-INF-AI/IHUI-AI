@@ -60,7 +60,8 @@ import { TableImportPanel } from './components/table-import-panel'
 import { SpecAuditPanel, type AuditVerifyState } from './components/spec-audit-panel'
 import { SpecHistoryPanel } from './components/spec-history-panel'
 import { parseJson, pretty, TEXTAREA_CLASS } from './gen-ui-shared'
-import { PageShell, AdminPageTitle } from '@/components/common'
+import { PageShell } from '@/components/common'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 const MagicIcon = semanticIconComponent('aiMagic')
 
 export default function GenUiConsolePage() {

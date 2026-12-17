@@ -139,7 +139,7 @@ export default function MyAgentsPage() {
       ) : error ? (
         <div className="form-error-box">{(error as Error).message}</div>
       ) : agents.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8 text-center text-muted-foreground">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8 text-center text-muted-foreground">
           <Sparkles className="h-8 w-8 opacity-40" />
           <p className="text-body">{t('empty')}</p>
         </div>

@@ -118,11 +118,7 @@ export default function AllFeaturesPage() {
         <h1 className="text-display font-semibold tracking-tight">全部功能</h1>
         <p className="font-[weight:inherit] text-muted-foreground mt-1 text-body">
           共 {total}{' '}
-          个入口。常用入口在侧栏,其余按分类放这;子页面名也能搜,搜不到就直接去{' '}
-          <Link href="/master" className="text-primary underline underline-offset-4">
-            AI 总管
-          </Link>{' '}
-          说一句话。
+          个入口。常用入口在侧栏,其余按分类放这;子页面名也能搜,搜不到就直接回开始页说一句话。
         </p>
         <div className="relative mt-4 max-w-md">
           <Search className="text-muted-foreground pointer-events-none absolute top-2.5 left-3 h-4 w-4" />
@@ -138,11 +134,7 @@ export default function AllFeaturesPage() {
       {filtered.length === 0 ? (
         <div className="py-10">
           <p className="font-[weight:inherit] text-muted-foreground text-body">
-            没有匹配的入口。换个词，或去{' '}
-            <Link href="/master" className="text-primary underline underline-offset-4">
-              AI 总管
-            </Link>{' '}
-            直接说你要做什么。
+            没有匹配的入口。换个词，或回 /start 直接说你要做什么。
           </p>
           <Link
             href={companySearchHref}
@@ -163,7 +155,7 @@ export default function AllFeaturesPage() {
                 {group.items.map((item) => {
                   const Icon = item.icon
                   return (
-                    <div key={item.href} className="border-stroke-default rounded-lg border p-3">
+                    <div key={item.href} className=" rounded-lg p-3">
                       <Link href={item.href} className="group flex items-start gap-2.5">
                         <Icon className="text-muted-foreground mt-0.5 h-4 w-4 shrink-0" />
                         <span className="min-w-0">
@@ -198,7 +190,7 @@ export default function AllFeaturesPage() {
       )}
 
       {filtered.length > 0 ? (
-        <div className="border-stroke-default mt-8 rounded-lg border p-4">
+        <div className=" mt-8 rounded-lg p-4">
           <p className="font-[weight:inherit] text-muted-foreground text-label">
             按业务找功能：公司能力库按部门、能力归口，适合不知道功能名时逐层找。
           </p>

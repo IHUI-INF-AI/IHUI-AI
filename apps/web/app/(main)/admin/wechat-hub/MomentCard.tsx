@@ -149,7 +149,7 @@ export default function MomentCard({
             </div>
           </>
         )}
-        <div className="space-y-2 rounded-md bg-muted/30 p-3">
+        <div className="space-y-2 rounded-md p-3">
           <div className="flex items-center justify-between gap-2">
             <div>
               <p className="text-body font-medium">遍历朋友圈</p>

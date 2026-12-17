@@ -361,7 +361,7 @@ export default function PeakPricingPage() {
           </span>
         }
       />
-      <div className="rounded-lg border border-stroke-default p-3">
+      <div className="rounded-lg p-3">
         <h2 className="text-body font-medium">命中预览</h2>
         <p className="mt-1 text-label text-muted-foreground">
           排障用:确认某模型在指定时刻实际生效的倍率与命中规则(留空时间 = 当前时刻)。

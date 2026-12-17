@@ -1,4 +1,3 @@
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
@@ -14,6 +13,8 @@ import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { Card, CardContent, TapTarget } from '@ihui/ui-react'
 import { CHART_BLUE, CHART_AMBER, CHART_VIOLET, CHART_PINK } from '@ihui/design-tokens'
+import { AdminPageContainer } from '@/components/common/AdminPageContainer'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 interface MissingKey {
   key: string
@@ -90,7 +91,7 @@ export default function I18nMissingPage() {
           <p className="text-label text-muted-foreground">共 {data?.total ?? 0} 个 Key 待翻译</p>
         </header>
 
-        <div className="flex flex-wrap gap-1 rounded-lg border border-stroke-default bg-muted/30 p-1">
+        <div className="flex flex-wrap gap-1 rounded-lg bg-muted/30 p-1">
           {LOCALES.map((l) => (
             <TapTarget
               key={l.value}
@@ -116,7 +117,7 @@ export default function I18nMissingPage() {
         ) : error ? (
           <div className="form-error-box">{(error as Error).message}</div>
         ) : groups.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8 text-center">
+          <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8 text-center">
             <AlertCircle className="h-8 w-8 text-emerald-500" />
             <p className="text-body text-muted-foreground">该语言无缺失 Key</p>
           </div>

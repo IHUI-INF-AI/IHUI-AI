@@ -29,7 +29,6 @@ import {
   STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
-  ELEVATION_STEPS,
   rnRadiusFor,
   rnSpacing,
   rnType,
@@ -182,8 +181,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: CARD_PADDING_HORIZONTAL,
     paddingTop: CARD_PADDING_VERTICAL,
     paddingBottom: CARD_PADDING_VERTICAL,
-    // 投影:隐私政策弹窗体 → 档位 lg(原 4/.2/12 + elevation 8;iOS/Android 同档由 ELEVATION_STEPS 携带)
-    ...ELEVATION_STEPS.lg,
   } as ViewStyle,
   // 头部/安全条/按钮区:flexShrink 0 固定高度,不被 ScrollView 压缩
   header: {

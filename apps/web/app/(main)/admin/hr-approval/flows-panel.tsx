@@ -147,7 +147,7 @@ export function FlowsPanel() {
     <section className="space-y-3">
       <h2 className="section-title">{t('tabFlows')}</h2>
 
-      <div className="space-y-2 rounded-lg border border-stroke-subtle p-3">
+      <div className="space-y-2 rounded-lg p-3">
         <div className="flex flex-wrap items-end gap-2">
           <label className="text-body">
             {t('leaveType')}

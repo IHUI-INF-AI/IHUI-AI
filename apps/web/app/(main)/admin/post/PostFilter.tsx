@@ -28,7 +28,7 @@ interface PostFilterProps {
 
 export function PostFilter({ search, onSearchChange, onSearch, onReset }: PostFilterProps) {
   return (
-    <div className="flex flex-wrap items-end gap-3 rounded-lg border border-stroke-default p-3">
+    <div className="flex flex-wrap items-end gap-3 rounded-lg p-3">
       <div className="space-y-1.5">
         <Label className="text-label">岗位编码</Label>
         <Input

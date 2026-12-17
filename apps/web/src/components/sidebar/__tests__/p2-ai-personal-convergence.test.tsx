@@ -325,10 +325,10 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
       // 被 mainNav 五主入口取代(当时 AI应用商店/广场/智汇AI/动态/我的),条目 1 → 5,
       // 分组数 11 → 11(仅组内条目增减,组数不变),顶层项合计 12 → 16;其余分组逐条未动。
       // 〔2026-12-09〕统一为 AI应用/社区/公司/资讯/我的:公司提升一级并并入 mainNav,
-      // 广场降为社区内二级页签,companyGroup 不单独占组;mainNav 仍 4 项、分组 11。
-      // 注:financeGroup 实为 2 项(2026-11-23 增页)、hotGroupLabel 实为 2 项(2026-12-04 补 /all 索引),本快照原记 1 属陈旧读数,一并校正。
-      mainNav: 4,
-      hotGroupLabel: 2,
+      // 广场降为社区内二级页签,companyGroup 不单独占组。
+      // 〔2026-12-18〕李总定稿:/all 全部功能从热门组迁入 mainNav 第一位 ⇒ mainNav 5、hotGroupLabel 1。
+      mainNav: 5,
+      hotGroupLabel: 1,
       hrGroup: 1,
       financeGroup: 2,
       aiGroupLabel: 1,

@@ -17,10 +17,10 @@ import { Appearance, DevSettings } from 'react-native'
 import RNRestart from 'react-native-restart'
 import { File, Paths } from '@/platform/fs'
 import {
-  INK_MOTIF,
-  SKIN_PRESETS,
+  applyRnSkinToTokens,
   rnDarkTokens,
   rnLightTokens,
+  setActiveRnSkin,
   type RnThemeTokens,
   type SkinPresetId,
 } from '@ihui/design-tokens'
@@ -96,50 +96,17 @@ export function currentRnSkin(): SkinPresetId | null {
 /**
  * 把皮肤语义色叠到基准 token 之上(改档时先 apply 基准,再叠这一层)。
  *
- * 只覆盖"面/字/边/主色/强调色"五族:状态色(成功/警告/危险)是语义,不随皮肤变,
- * 否则错误提示会从红变成墨绿,用户会读错。
+ * 2026-12-18 起映射实现收口到 @ihui/design-tokens 的 `applyRnSkinToTokens` 单一源:
+ * 这里的内存单例与共享层 `getRnTokens`、App 根节点的 NativeWind CSS 变量共用一份映射,
+ * 修掉「水墨皮肤下页底仍是基准灰 surface.bg 漏染」导致的页底/卡片底色打架。
+ * 状态色(成功/警告/危险)是语义,不随皮肤变,否则错误提示会从红变成墨绿,用户会读错。
+ * brand.cta / brand.ctaForeground 不随皮肤染:与 web(--custom-* 通道)、小程序(.skin-ink)同口径 ——
+ * 皮肤只染六个语义面(primary/background/foreground/card/muted/border),CTA 保持基准档明暗反转
+ * (亮:黑底白字;暗:白底黑字)。
  */
 function applySkinOverrides(mode: RnThemeMode): void {
   if (!appliedSkin) return
-  const palette = SKIN_PRESETS[appliedSkin][mode]
-  const isLight = mode === 'light'
-  const brand = mutableTokens.brand
-  const surface = mutableTokens.surface
-  const text = mutableTokens.text
-  const stroke = mutableTokens.stroke
-  const accent = mutableTokens.brandAccent
-  if (brand) {
-    brand.DEFAULT = palette.primary
-    // 朱砂底上的前景是白字(亮档 primary #9E3B2E 对白字 ≥7:1;暗档 #C25A49 对白字 ≥4.6:1)
-    brand.foreground = '#FFFFFF'
-    // brand.cta / brand.ctaForeground 不随皮肤染:与 web(--custom-* 通道)、小程序(.skin-ink)同口径 ——
-    // 皮肤只染六个语义面(primary/background/foreground/card/muted/border),CTA 保持基准档明暗反转
-    // (亮:黑底白字;暗:白底黑字)。此前把 ctaForeground 强置 #FFFFFF,而 className `bg-cta` 取
-    // --color-cta 仍是暗档 #ffffff ⇒「水墨山河 + 深色」下 CTA 白底白字不可读(真机实拍 09 图)。
-  }
-  if (surface) {
-    surface.light = palette.background
-    surface.card = palette.card
-    surface.muted = palette.muted
-    surface.inputBg = palette.muted
-  }
-  if (text) {
-    text.primary = palette.foreground
-    // 次要/三级文字按墨色降权,不用透明度(RN 的 opacity 会连带图标底一起变淡)
-    text.secondary = isLight ? '#59625F' : '#B6B1A5'
-    text.tertiary = isLight ? '#8A8578' : '#8F8A80'
-    text.medium = isLight ? '#414A47' : '#CFCABE'
-  }
-  if (stroke) {
-    stroke.default = palette.border
-    stroke.strong = isLight ? '#A9A192' : '#4A5459'
-  }
-  if (accent) {
-    // 强调色取山水青绿(石青),与朱砂主色形成"印章 + 山色"的中国画对位
-    accent.DEFAULT = isLight ? INK_MOTIF.jade : '#5E8C79'
-    accent.light = isLight ? '#E7EFE9' : '#1F2B27'
-    accent.deep = isLight ? '#2F5A4A' : '#7FB09B'
-  }
+  applyRnSkinToTokens(mutableTokens as unknown as RnThemeTokens, mode, appliedSkin)
 }
 
 /**
@@ -183,6 +150,8 @@ function apply(mode: RnThemeMode): void {
   }
   // 皮肤是基准档之上的叠加层:每次换档都必须重铺一次(否则切明暗会丢掉皮肤语义色)
   applySkinOverrides(mode)
+  // 共享层(getRnTokens)同步同一份皮肤:否则共享屏/组件在皮肤下仍取基准色,与原生屏分裂
+  setActiveRnSkin(appliedSkin)
 }
 
 function systemMode(): RnThemeMode {

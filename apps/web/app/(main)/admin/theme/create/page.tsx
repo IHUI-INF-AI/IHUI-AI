@@ -22,7 +22,8 @@ import {
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { AiAlert } from '@/components/ai/ai-assist'
-import { AdminPageTitle, AdminPageContainer } from '@/components/common'
+import { AdminPageContainer } from '@/components/common/AdminPageContainer'
+import { AdminPageTitle } from '@/components/common'
 
 interface ThemeForm {
   name: string

@@ -218,7 +218,7 @@ export default function DataManagementPage() {
         emptyState={<span className="text-muted-foreground">暂无统计数据</span>}
       />
       {lastResult && (
-        <div className="rounded-lg border border-stroke-default p-3 text-label">
+        <div className="rounded-lg p-3 text-label">
           <div className="font-medium">
             最近一次操作:{lastResult.table}(保留 {lastResult.keepDays} 天,
             {lastResult.dryRun ? '仅预览' : '已执行'})

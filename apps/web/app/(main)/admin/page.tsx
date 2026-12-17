@@ -39,7 +39,7 @@ export default function AdminDashboardPage() {
     return (
       <AdminPageContainer>
         <PageHeader title={t('title')} subtitle={t('subtitle')} />
-        <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-stroke-default py-12 text-center">
+        <div className="flex flex-col items-center justify-center gap-3 rounded-lg py-12 text-center">
           <AlertCircle className="h-8 w-8 text-amber-600 dark:text-amber-500" />
           <p className="text-body text-muted-foreground">{t('loadFailed')}</p>
           <Button size="sm" variant="outline" onClick={() => refetch()} disabled={isFetching}>

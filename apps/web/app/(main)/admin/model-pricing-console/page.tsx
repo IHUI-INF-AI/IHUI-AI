@@ -1,4 +1,3 @@
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
@@ -37,7 +36,9 @@ import {
   NativeSelect,
 } from '@ihui/ui-react'
 import { formatPrice } from '@ihui/shared/utils'
+import { AdminPageContainer } from '@/components/common/AdminPageContainer'
 import { DataTable } from '@/components/data/DataTable'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 const BASE = '/api/admin/ai-pricing'
 
@@ -650,7 +651,7 @@ export default function PricingConsolePage() {
       </div>
 
       {notice ? (
-        <div className="font-[weight:inherit] rounded-md border border-stroke-default bg-muted/40 px-3 py-2 text-label">
+        <div className="font-[weight:inherit] rounded-md bg-muted/40 px-3 py-2 text-label">
           {notice}
         </div>
       ) : null}
@@ -989,7 +990,7 @@ export default function PricingConsolePage() {
             </div>
           ) : channelCost.data ? (
             <>
-              <div className="font-[weight:inherit] rounded-md border border-stroke-default bg-muted/30 px-3 py-2 text-label">
+              <div className="font-[weight:inherit] rounded-md bg-muted/30 px-3 py-2 text-label">
                 <span className="text-muted-foreground">生命周期对账:</span> 调用实收{' '}
                 <span className="tabular-nums">
                   {fmtYuan(channelCost.data.reconciliation.logsRevenueCents)}

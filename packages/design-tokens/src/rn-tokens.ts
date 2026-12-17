@@ -17,6 +17,8 @@
  * 值漂移即 bug,修改时必须双向校对。
  */
 
+import { INK_MOTIF, SKIN_PRESETS, type SkinPresetId } from './skins.js'
+
 /**
  * 扩展语义色:用于 mobile-rn 端状态徽章 / 卡片背景的细分层级。
  * - success.lighter / lightest:更浅的成功绿背景(d1fae5 / f0fdf4)
@@ -610,9 +612,129 @@ export const rnDarkTokens: RnThemeTokens = {
   },
 }
 
-/** 按已解析主题返回对应 token 集 */
+/**
+ * 把皮肤(如「水墨山河」)的语义色叠到一份 RN token 集上 —— **就地改 target**。
+ *
+ * 2026-12-18 单一映射源:皮肤在 RN 端有三条取色通道,此前只有 mobile-rn 的可变 token 单例
+ * 叠了皮肤(而且漏了页底 surface.bg),共享屏(`getTokens` → 基准色板)与 NativeWind
+ * className(CSS 变量另一条通道)都没叠 ⇒ 水墨下水墨页底还是中性灰、卡片却是宣纸暖白,
+ * 正是李总报的「区域容器底色跟页底冲突且不一致」。现在映射只住这一份:
+ *   - mobile-rn 的 active-tokens 单例调它(内存单例)
+ *   - `getRnTokens` 调它(共享屏,按皮肤缓存一份克隆)
+ *   - App 根节点把同一张色板写进 NativeWind CSS 变量
+ * 六键口径与 web `--custom-*` 通道一致:primary→brand.DEFAULT / background→surface.bg /
+ * foreground→text.primary / card→surface.card / muted→surface.muted+inputBg / border→stroke.default。
+ * 状态色(success/warning/danger)是语义色,不随皮肤染。
+ */
+export function applyRnSkinToTokens(
+  target: RnThemeTokens,
+  mode: RnThemeMode,
+  skin: SkinPresetId,
+): void {
+  const palette = SKIN_PRESETS[skin][mode]
+  const isLight = mode === 'light'
+  target.brand.DEFAULT = palette.primary
+  // 朱砂底上的前景是白字(亮档 primary #9E3B2E 对白字 ≥7:1;暗档 #C25A49 对白字 ≥4.6:1)
+  target.brand.foreground = '#FFFFFF'
+  // 页底必须跟着皮肤走:surface.bg 是四层契约的 L0(页面根/导航器场景底),漏了它
+  // 页面底停在基准灰、卡面却是皮肤色,两块底色直接打架。chrome 同族一并染(亮=卡面,暗=次面)。
+  target.surface.bg = palette.background
+  target.surface.light = palette.background
+  target.surface.card = palette.card
+  target.surface.muted = palette.muted
+  target.surface.inputBg = palette.muted
+  target.surface.chrome = isLight ? palette.card : palette.muted
+  target.text.primary = palette.foreground
+  // 次要/三级文字按墨色降权,不用透明度(RN 的 opacity 会连带图标底一起变淡)
+  target.text.secondary = isLight ? '#59625F' : '#B6B1A5'
+  target.text.tertiary = isLight ? '#8A8578' : '#8F8A80'
+  target.text.medium = isLight ? '#414A47' : '#CFCABE'
+  target.stroke.default = palette.border
+  target.stroke.strong = isLight ? '#A9A192' : '#4A5459'
+  // 强调色取山水青绿(石青),与朱砂主色形成「印章 + 山色」的中国画对位
+  target.brandAccent.DEFAULT = isLight ? INK_MOTIF.jade : '#5E8C79'
+  target.brandAccent.light = isLight ? '#E7EFE9' : '#1F2B27'
+  target.brandAccent.deep = isLight ? '#2F5A4A' : '#7FB09B'
+}
+
+/**
+ * 皮肤 → NativeWind CSS 变量表(className 取色通道)。
+ *
+ * 与 `applyRnSkinToTokens` 同一张 SKIN_PRESETS 色板、同一口径;mobile-rn 的 App 根节点经
+ * `vars()` 挂到根 View,让 Tailwind className(bg-background / bg-card / bg-muted /
+ * text-foreground / text-muted-foreground / border-stroke-default / bg-brand)在皮肤下
+ * 与 JS token 通道取到同一组颜色 —— 这是第三条取色通道(前两条:mobile-rn 内存单例、共享层 getRnTokens)。
+ * 不返回 CTA / 状态色:CTA 保持基准档明暗反转,状态色是语义色不随皮肤染。
+ */
+export function rnSkinCssVars(mode: RnThemeMode, skin: SkinPresetId): Record<string, string> {
+  const palette = SKIN_PRESETS[skin][mode]
+  const isLight = mode === 'light'
+  return {
+    '--color-background': palette.background,
+    '--color-foreground': palette.foreground,
+    '--color-card': palette.card,
+    '--color-card-foreground': palette.foreground,
+    '--color-popover': palette.card,
+    '--color-popover-foreground': palette.foreground,
+    '--color-muted': palette.muted,
+    '--color-muted-foreground': isLight ? '#59625F' : '#B6B1A5',
+    '--color-secondary': palette.muted,
+    '--color-accent': palette.muted,
+    '--color-brand': palette.primary,
+    '--color-stroke-default': palette.border,
+    '--color-stroke-strong': isLight ? '#A9A192' : '#4A5459',
+  }
+}
+
+/** 共享层当前生效的皮肤(null = 基准档)。由 mobile-rn 的 active-tokens 同步,默认 null。 */
+let activeRnSkin: SkinPresetId | null = null
+/** 皮肤态 token 集缓存(按皮肤×明暗各一份,对象身份稳定,消费方 useMemo 不抖动) */
+let skinnedRnCache: {
+  skin: SkinPresetId | null
+  light: RnThemeTokens | null
+  dark: RnThemeTokens | null
+} = {
+  skin: null,
+  light: null,
+  dark: null,
+}
+
+/**
+ * 设置共享层(`getRnTokens` 消费方:共享屏 / 组件)当前生效的皮肤。
+ * mobile-rn 的 active-tokens 在每次 `apply()` 后调用;web / 小程序不调用即基准档(行为不变)。
+ */
+export function setActiveRnSkin(skin: SkinPresetId | null): void {
+  if (skin === activeRnSkin) return
+  activeRnSkin = skin
+  skinnedRnCache = { skin, light: null, dark: null }
+}
+
+export function getActiveRnSkin(): SkinPresetId | null {
+  return activeRnSkin
+}
+
+/**
+ * 按已解析主题返回对应 token 集。
+ *
+ * 皮肤生效时返回叠了皮肤的缓存副本(逐命名空间浅拷,不动 rnLightTokens/rnDarkTokens 源表);
+ * 未设皮肤时原样返回基准表(与 2026-12-18 前逐位一致)。
+ */
 export function getRnTokens(theme: RnThemeMode): RnThemeTokens {
-  return theme === 'dark' ? rnDarkTokens : rnLightTokens
+  const base = theme === 'dark' ? rnDarkTokens : rnLightTokens
+  if (!activeRnSkin) return base
+  if (skinnedRnCache.skin !== activeRnSkin) {
+    skinnedRnCache = { skin: activeRnSkin, light: null, dark: null }
+  }
+  const cached = theme === 'dark' ? skinnedRnCache.dark : skinnedRnCache.light
+  if (cached) return cached
+  const source = base as unknown as Record<string, Record<string, string>>
+  const copy: Record<string, Record<string, string>> = {}
+  for (const ns of Object.keys(source)) copy[ns] = { ...source[ns] }
+  const skinned = copy as unknown as RnThemeTokens
+  applyRnSkinToTokens(skinned, theme, activeRnSkin)
+  if (theme === 'dark') skinnedRnCache.dark = skinned
+  else skinnedRnCache.light = skinned
+  return skinned
 }
 
 /* rn-tokens:derived-palette:begin —— 由 scripts/sync-rn-tokens.mjs 从 tokens.css 全量派生(勿手改;源改一处这里自动跟上) */

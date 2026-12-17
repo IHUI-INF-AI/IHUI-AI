@@ -39,7 +39,6 @@ import {
   STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
-  ELEVATION_STEPS,
   rnRadius,
   rnSpacing,
   rnType,
@@ -294,8 +293,6 @@ const styles = StyleSheet.create({
     paddingTop: CARD_PADDING_TOP,
     paddingBottom: CARD_PADDING_BOTTOM,
     alignItems: 'center',
-    // 投影:分享奖励模态卡 → 档位 xl(原 4/.18/16 + elevation 16)
-    ...ELEVATION_STEPS.xl,
   } as ViewStyle,
   glow: {
     position: 'absolute',
@@ -364,10 +361,8 @@ const styles = StyleSheet.create({
     marginBottom: rnSpacing.lg,
   } as TextStyle,
   primaryButton: {
-    // 外观收编 R35:主钮走 Button default / md 档;仅保留撑满、描边由 Button 基座统一与投影装饰。
+    // 外观收编 R35:主钮走 Button default / md 档;仅保留撑满,描边与装饰由 Button 基座统一。
     alignSelf: 'stretch',
-    // 投影:弹窗主按钮 → 档位 md(原 2/.1/6 + elevation 3)
-    ...ELEVATION_STEPS.md,
   } as ViewStyle,
   secondaryButton: {
     alignSelf: 'stretch',

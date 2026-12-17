@@ -238,7 +238,7 @@ export default function FriendsAutomationCard({ accountId }: { accountId: string
           </div>
         </div>
 
-        <div className="space-y-2 rounded-md bg-muted/30 p-3">
+        <div className="space-y-2 rounded-md p-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <ShieldCheck className="h-4 w-4" />

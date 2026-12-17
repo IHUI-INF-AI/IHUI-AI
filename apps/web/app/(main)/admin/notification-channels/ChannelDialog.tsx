@@ -105,7 +105,7 @@ export function ChannelDialog({
                 placeholder={t('remarkPlaceholder')}
               />
             </div>
-            <div className="flex items-center justify-between rounded-md border border-stroke-default p-3">
+            <div className="flex items-center justify-between rounded-md p-3">
               <Label htmlFor="ch-active">{t('enabled')}</Label>
               <Switch
                 id="ch-active"

@@ -60,14 +60,25 @@ export function resolveMasterStreamUrls(rawUrl: string): {
   return { primary, direct }
 }
 
+function abortError(): Error {
+  const err = new Error('aborted')
+  err.name = 'AbortError'
+  return err
+}
+
 function postXhrStream(
   url: string,
   body: string,
   headers: Record<string, string>,
   onChunk: (chunk: string) => void,
+  signal?: AbortSignal,
   connectTimeoutMs?: number,
 ): Promise<void> {
   return new Promise<void>((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(abortError())
+      return
+    }
     const xhr = new XMLHttpRequest()
     let seen = 0
     let connected = false
@@ -80,11 +91,17 @@ function postXhrStream(
         timer = null
       }
     }
+    const cleanupAbort = () => signal?.removeEventListener('abort', onAbort)
     const settle = (fn: () => void) => {
       if (settled) return
       settled = true
       clearTimer()
+      cleanupAbort()
       fn()
+    }
+    const onAbort = () => {
+      xhr.abort()
+      settle(() => reject(abortError()))
     }
     const drain = () => {
       const text = xhr.responseText ?? ''
@@ -95,6 +112,7 @@ function postXhrStream(
     }
 
     xhr.open('POST', url, true)
+    signal?.addEventListener('abort', onAbort)
     for (const [key, value] of Object.entries(headers)) {
       xhr.setRequestHeader(key, value)
     }
@@ -159,22 +177,25 @@ async function streamWithDirectFallback(
   body: string,
   headers: Record<string, string>,
   onChunk: (chunk: string) => void,
+  signal?: AbortSignal,
 ): Promise<void> {
   if (!directUrl || Date.now() < directCooldownUntil) {
-    await postXhrStream(primaryUrl, body, headers, onChunk)
+    await postXhrStream(primaryUrl, body, headers, onChunk, signal)
     return
   }
   try {
-    await postXhrStream(directUrl, body, headers, onChunk, DIRECT_TRY_TIMEOUT_MS)
+    await postXhrStream(directUrl, body, headers, onChunk, signal, DIRECT_TRY_TIMEOUT_MS)
     directCooldownUntil = 0
   } catch (err) {
+    if (signal?.aborted || (err instanceof Error && err.name === 'AbortError')) throw err
     const failure = err as XhrFailure
     const rejectedBeforeResponse = failure.beforeResponse === true && failure.status === undefined
     const serverFailure =
       typeof failure.status === 'number' && failure.status >= 500 && failure.status < 600
     if (!rejectedBeforeResponse && !serverFailure) throw err
     directCooldownUntil = Date.now() + DIRECT_RETRY_COOLDOWN_MS
-    await postXhrStream(primaryUrl, body, headers, onChunk)
+    if (signal?.aborted) throw abortError()
+    await postXhrStream(primaryUrl, body, headers, onChunk, signal)
   }
 }
 
@@ -187,6 +208,6 @@ export const masterStream: MasterStreamStarter = (req: MasterStreamRequest) =>
       'X-Requested-With': 'XMLHttpRequest',
     }
     if (token) headers.Authorization = `Bearer ${token}`
-    await streamWithDirectFallback(primary, direct, req.body, headers, req.onChunk)
+    await streamWithDirectFallback(primary, direct, req.body, headers, req.onChunk, req.signal)
   })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

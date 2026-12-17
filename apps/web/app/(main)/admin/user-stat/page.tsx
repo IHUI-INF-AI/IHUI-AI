@@ -111,7 +111,7 @@ export default function UserStatPage() {
         />
       </div>
 
-      <section className="space-y-3 rounded-lg border border-stroke-default p-3">
+      <section className="space-y-3 rounded-lg p-3">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-semibold">用户增长趋势</h2>
         </div>
@@ -126,7 +126,7 @@ export default function UserStatPage() {
             ))}
           </div>
         ) : stats.growth.length === 0 ? (
-          <div className="rounded-md border border-stroke-default border-dashed py-10 text-center text-body text-muted-foreground">
+          <div className="rounded-md py-10 text-center text-body text-muted-foreground">
             暂无数据
           </div>
         ) : (
@@ -152,13 +152,13 @@ export default function UserStatPage() {
       </section>
 
       <div className="grid grid-cols-1 gap-4 min-[1024px]:grid-cols-2">
-        <section className="space-y-3 rounded-lg border border-stroke-default p-3">
+        <section className="space-y-3 rounded-lg p-3">
           <h2 className="flex items-center gap-2 text-base font-semibold">
             <Shield className="h-4 w-4 text-primary" />
             角色分布
           </h2>
           {stats.byRole.length === 0 ? (
-            <div className="rounded-md border border-stroke-default border-dashed py-8 text-center text-body text-muted-foreground">
+            <div className="rounded-md py-8 text-center text-body text-muted-foreground">
               暂无数据
             </div>
           ) : (
@@ -184,13 +184,13 @@ export default function UserStatPage() {
           )}
         </section>
 
-        <section className="space-y-3 rounded-lg border border-stroke-default p-3">
+        <section className="space-y-3 rounded-lg p-3">
           <h2 className="flex items-center gap-2 text-base font-semibold">
             <MapPin className="h-4 w-4 text-primary" />
             地域分布 Top
           </h2>
           {stats.byRegion.length === 0 ? (
-            <div className="rounded-md border border-stroke-default border-dashed py-8 text-center text-body text-muted-foreground">
+            <div className="rounded-md py-8 text-center text-body text-muted-foreground">
               暂无数据
             </div>
           ) : (

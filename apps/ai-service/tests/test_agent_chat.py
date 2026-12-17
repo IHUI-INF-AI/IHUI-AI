@@ -10,6 +10,12 @@
 
 from __future__ import annotations
 
+from typing import Any
+
+import pytest
+from starlette.requests import Request
+
+from app.api.v1 import agent_chat as agent_chat_module
 from app.api.v1.agent_chat import (
     AGENT_SESSION_PREFIX,
     _build_agent_system_prompt,
@@ -62,6 +68,145 @@ def test_finalize_marks_agent_persona_and_tool_face() -> None:
     assert data["agent"]["id"] == "d1"
     assert data["agent"]["mode"] == "single-chat"
     assert data["agent"]["displayName"] == "代码审查"
+
+
+def _rename_request(title_json: str) -> Request:
+    async def receive() -> dict[str, Any]:
+        return {"type": "http.request", "body": title_json.encode("utf-8"), "more_body": False}
+
+    return Request(
+        {
+            "type": "http",
+            "method": "PATCH",
+            "path": "/api/v1/ai/master/agents/def-1/chat/sessions/agent-def-1-abc",
+        },
+        receive=receive,
+    )
+
+
+@pytest.mark.asyncio
+async def test_agent_sessions_support_title_search_and_pagination(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """单聊历史与总管同口径：自定义标题、正文搜索、offset 分页、标题行不混进正文。"""
+
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    async def fake_fetch(_user_id: str | None, _definition_id: str) -> dict[str, Any]:
+        return {"id": "def-1"}
+
+    async def fake_list(user_id: str | None = None) -> list[str]:
+        assert user_id == "user-1"
+        return ["agent-def-1-old", "agent-def-1-new", "agent-other-1"]
+
+    rows: dict[str, list[dict[str, Any]]] = {
+        "agent-def-1-new": [
+            {
+                "role": "user",
+                "content": "新问题",
+                "timestamp": "2026-12-16T10:00:00",
+            },
+            {
+                "role": "assistant",
+                "content": "新回答",
+                "timestamp": "2026-12-16T10:00:05",
+            },
+        ],
+        "agent-def-1-old": [
+            {
+                "role": "user",
+                "content": "最早的问题",
+                "timestamp": "2026-12-15T10:00:00",
+            },
+            {
+                "role": "assistant",
+                "content": "蓝色钥匙还在",
+                "timestamp": "2026-12-15T10:00:05",
+            },
+            {
+                "role": "session_title",
+                "content": "周报整理",
+                "timestamp": "2026-12-15T10:00:10",
+            },
+        ],
+    }
+
+    async def fake_get(
+        session_id: str, limit: int = 100, *, user_id: str | None = None
+    ) -> list[dict[str, Any]]:
+        return rows.get(session_id, [])
+
+    monkeypatch.setattr(agent_chat_module, "require_request_user_id", fake_require)
+    monkeypatch.setattr(agent_chat_module, "_fetch_definition", fake_fetch)
+    monkeypatch.setattr(agent_chat_module.memory_store, "list_sessions", fake_list)
+    monkeypatch.setattr(agent_chat_module.memory_store, "get", fake_get)
+
+    request = Request({"type": "http", "method": "GET", "path": "/chat/sessions"})
+    first = await agent_chat_module.agent_chat_sessions("def-1", request, limit=1, offset=0)
+    second = await agent_chat_module.agent_chat_sessions("def-1", request, limit=1, offset=1)
+
+    assert [item["session_id"] for item in first["data"]["sessions"]] == ["agent-def-1-new"]
+    assert first["data"]["total"] == 2
+    old = second["data"]["sessions"][0]
+    assert old["session_id"] == "agent-def-1-old"
+    assert old["title"] == "周报整理"
+    assert "蓝色钥匙" in old["search_text"]
+    assert "周报整理" not in old["search_text"]
+    assert second["data"]["total"] == 2
+
+
+@pytest.mark.asyncio
+async def test_agent_session_rename_appends_title_row(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """单聊改名复用 session_title 行，并校验会话确实属于这个智能体。"""
+    added: list[tuple[str, str, str, str | None]] = []
+
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    async def fake_fetch(_user_id: str | None, _definition_id: str) -> dict[str, Any]:
+        return {"id": "def-1"}
+
+    async def fake_add(
+        session_id: str,
+        role: str,
+        content: str,
+        metadata: Any = None,
+        *,
+        user_id: str | None = None,
+    ) -> None:
+        added.append((session_id, role, content, user_id))
+
+    monkeypatch.setattr(agent_chat_module, "require_request_user_id", fake_require)
+    monkeypatch.setattr(agent_chat_module, "_fetch_definition", fake_fetch)
+    monkeypatch.setattr(agent_chat_module.memory_store, "add", fake_add)
+
+    body = await agent_chat_module.agent_chat_session_rename(
+        "def-1", _rename_request('{"title": "  周报整理  "}'), "agent-def-1-abc"
+    )
+
+    assert added == [("agent-def-1-abc", "session_title", "周报整理", "user-1")]
+    assert body["data"]["title"] == "周报整理"
+
+
+@pytest.mark.asyncio
+async def test_agent_session_rename_rejects_foreign_session(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """不能借别的智能体名前缀给别人的单聊会话改名（400）。"""
+    from fastapi import HTTPException
+
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    monkeypatch.setattr(agent_chat_module, "require_request_user_id", fake_require)
+    with pytest.raises(HTTPException) as exc:
+        await agent_chat_module.agent_chat_session_rename(
+            "def-1", _rename_request('{"title": "x"}'), "agent-other-1-abc"
+        )
+    assert exc.value.status_code == 400
 
 
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

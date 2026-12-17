@@ -1,4 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * 总管 AI 输入卡跨端结构契约回归锁（2026-12-18）。
@@ -59,7 +61,14 @@ describe('master composer shared spec', () => {
       padTop: 0,
       padBottom: 0,
       placeholderOpacity: 0.7,
+      maxHeight: 320,
+      clearButton: 24,
+      clearRight: 24,
+      clearTop: 4,
+      counterRight: 24,
+      counterOpacity: 0.6,
     })
+    expect(MASTER_COMPOSER_SPEC.handle.dragStep).toBe(8)
     expect(MASTER_COMPOSER_SPEC.toolbar).toMatchObject({
       padX: 8,
       padTop: 4,
@@ -67,6 +76,7 @@ describe('master composer shared spec', () => {
       gap: 4,
       control: 32,
       icon: 16,
+      clusterGap: 4,
     })
     expect(MASTER_COMPOSER_SPEC.tierPicker.trigger).toMatchObject({
       height: 32,
@@ -143,6 +153,44 @@ describe('RN composer follows the shared Web-baseline spec', () => {
     expect(src).toContain('MASTER_COMPOSER_SPEC.toolbar.control')
     expect(src).not.toMatch(/expandHandle:\s*\{[^}]*backgroundColor:\s*tokens\.stroke\.strong/)
   })
+
+  it('行为级对齐 Web：拖拽调高、清空/计数、流式打断并发送与停止', () => {
+    expect(src).toContain('PanResponder')
+    expect(src).toContain('MASTER_COMPOSER_SPEC.handle.dragStep')
+    expect(src).toContain('MASTER_COMPOSER_SPEC.input.maxHeight')
+    expect(src).toContain('clearInTextRow')
+    expect(src).toContain('MASTER_COMPOSER_SPEC.input.clearButton')
+    expect(src).toContain('MASTER_COMPOSER_SPEC.input.counterRight')
+    expect(src).toContain('onInterruptAndSend && hasDraft')
+    expect(src).toContain('onStop')
+    expect(src).toContain('styles.sendCluster')
+    expect(src).toContain('styles.stopInShell')
+    expect(src).toContain('styles.interruptInShell')
+    expect(src).not.toContain('isExpanded')
+    expect(src).not.toContain('AppModal')
+  })
+
+  it('RN 宿主接线停止/打断并发送，+ 不再弹错位的新对话确认框', () => {
+    const screen = stripComments(read('apps/mobile-rn/src/screens/MasterScreen.tsx'))
+    expect(screen).toContain('onStop={() => chat.stop()}')
+    expect(screen).toContain('onInterruptAndSend=')
+    expect(screen).not.toContain("appAlert('新对话'")
+    const slot = stripComments(read('apps/mobile-rn/src/components/chat/MasterInputSlot.tsx'))
+    expect(slot).toContain('onStop={state.onStop}')
+    expect(slot).toContain('onInterruptAndSend={state.interruptAndSend}')
+    expect(slot).toContain('<AddPanel')
+  })
+
+  it('共享会话语义支持停止与打断：旧请求回包按轮次号丢弃', () => {
+    const hook = stripComments(read('packages/app/src/features/master/use-master-chat.ts'))
+    const stream = stripComments(read('packages/app/src/features/master/master-chat-stream.ts'))
+    expect(hook).toContain('const stop = useCallback')
+    expect(hook).toContain('runSeqRef')
+    expect(hook).toContain('AbortController')
+    expect(hook).toContain('signal: controller?.signal')
+    expect(stream).toContain('signal?: AbortSignal')
+    expect(stream).toContain("err.name === 'AbortError'")
+  })
 })
 
 describe('Web baseline stays pinned to the same spec', () => {
@@ -163,3 +211,4 @@ describe('Web baseline stays pinned to the same spec', () => {
     expect(input).toContain('gap-1')
   })
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

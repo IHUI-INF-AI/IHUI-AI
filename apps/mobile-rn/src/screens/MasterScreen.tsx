@@ -56,7 +56,6 @@ import { useMasterVoiceLoop } from '../hooks/use-master-voice-loop'
 import { copyText } from '../lib/clipboard-copy'
 import { MasterInputSlot } from '../components/chat/MasterInputSlot'
 import { MasterTierPicker } from '../components/chat/MasterTierPicker'
-import { appAlert } from '../components/BottomPops'
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Master'>
 
@@ -236,6 +235,11 @@ export function MasterScreen() {
       sessionsLoading={chat.sessionsLoading}
       currentSessionId={chat.sessionId}
       onSend={(text) => void chat.send(text)}
+      onStop={() => chat.stop()}
+      onInterruptAndSend={(text) => {
+        chat.stop()
+        void chat.send(text)
+      }}
       renderComposer={(state) => (
         <MasterInputSlot
           state={state}
@@ -244,12 +248,6 @@ export function MasterScreen() {
           onVoiceEnd={() => void voice.stop()}
           voiceDuration={voice.duration}
           voiceLevel={voice.level}
-          onPlusToggle={() => {
-            appAlert('新对话', '当前对话会自动保留在历史记录里，可在右上角菜单随时找回。', [
-              { text: '取消', style: 'cancel' },
-              { text: '开始新对话', onPress: chat.newSession },
-            ])
-          }}
           modelSlot={
             <MasterTierPicker
               value={persona.value.modelTier}

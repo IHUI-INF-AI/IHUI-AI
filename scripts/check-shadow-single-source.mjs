@@ -67,7 +67,7 @@ const GENERATED_RE = /\.(generated|gen)\.[^./]+$|\.snap$/i
 const SCAN_PATHSPECS = ['apps', 'packages']
 /** 预筛:git grep 走 POSIX ERE(不支持前瞻),故用最宽的子串 `shadow`,
  *  真判据(档名/裸类名/四元组/别名族)全部在 judgeFile / judgeTokensCss 内。 */
-const PREFILTER_RE = 'shadow'
+const PREFILTER_RE = 'shadow|ELEVATION_STEPS'
 
 const SKIP_DIRS = withExcludes([
   'tests',
@@ -85,6 +85,27 @@ const MINIAPP_CSS = 'apps/miniapp-taro/src/app.css'
 
 /** 中文豁免注释关键词(必须同规则/同对象上)。 */
 const EXEMPT_COMMENT_RE = /豁免|效果/
+
+/** RN 三包源码前缀:投影消费点登记制只在这三包生效(Web/小程序各有自己的消费面)。 */
+const RN_SOURCE_PREFIXES = ['apps/mobile-rn/src/', 'packages/app/src/', 'packages/ui-native/src/']
+
+/**
+ * RN 端允许消费投影常量的**非模态悬浮构件**台账(2026-12-18 定档)。
+ * 静息卡片/页面容器一律零投影;新增悬浮构件投影必须先在这里登记,否则守门判红。
+ */
+export const RN_FLOATING_SHADOW_FILES = Object.freeze({
+  'apps/mobile-rn/src/components/DevErrorToast.tsx': '开发者错误浮条(Toast)',
+  'apps/mobile-rn/src/components/GlobalFloatBox.tsx': '全局非阻塞轻提示(Toast)',
+  'apps/mobile-rn/src/components/NotificationPanel.tsx': '通知悬浮面板',
+  'apps/mobile-rn/src/screens/ChatScreen.tsx': '聊天问题停靠条(悬浮在对话之上)',
+  'apps/mobile-rn/src/theme/bar-surface.ts': '顶栏/底栏悬浮 chrome 表面',
+  'packages/app/src/features/aigc-list/AigcListScreen.tsx': '列表页悬浮新建按钮',
+  'packages/app/src/features/app-topup/AppTopupScreen.tsx': '充值页悬浮操作条',
+  'packages/app/src/features/distribution/DistributionScreen.tsx': '分销页悬浮客服/操作按钮',
+  'packages/app/src/features/login/LoginScreen.tsx': '登录账号历史下拉浮层',
+  'packages/app/src/features/study-index/StudyIndexScreen.tsx': '学习页悬浮按钮',
+  'packages/ui-native/src/tooltip.tsx': '悬浮提示(Tooltip)',
+})
 
 /**
  * 显式豁免台账。每条:文件 + 行 + 类别 + 理由。
@@ -425,7 +446,96 @@ export function judgeFile(rel, text) {
     })
   }
 
+  // ── RN:投影消费点只允许登记在册的非模态悬浮构件(静息卡片/页面容器一律零投影) ──
+  if (RN_SOURCE_PREFIXES.some((p) => rel.startsWith(p))) {
+    const rnScopeRe = /\bELEVATION_STEPS\b|(?<![\w-])shadow-elevation-[\w-]+/
+    const scopeHit = rnScopeRe.exec(masked)
+    if (scopeHit && !Object.prototype.hasOwnProperty.call(RN_FLOATING_SHADOW_FILES, rel)) {
+      hits += 1
+      const line = masked.slice(0, scopeHit.index).split('\n').length
+      violations.push({
+        file: rel,
+        line,
+        kind: 'rn-shadow-scope',
+        value: scopeHit[0],
+        reason: '静息卡片/页面容器不得使用投影;RN 投影只允许登记在册的非模态悬浮构件',
+        fix: '删掉投影,卡片改用 cardSurface / cardSurfaceRaised;确属 Toast/悬浮按钮/悬浮提示/下拉等非模态浮件,先到 RN_FLOATING_SHADOW_FILES 登记理由',
+      })
+    }
+  }
+
+  // ── RN:投影层不得与 overflow:'hidden' 同层(否则外散阴影被自身圆角/裁剪硬切) ──
+  const overflowHiddenRe = /overflow\s*:\s*['"]hidden['"]/g
+  const rnShadowRefRe = /\.\.\.\s*ELEVATION_STEPS\s*\.|\bshadow(?:Opacity|Radius|Offset)\s*:/
+  const seenBlocks = new Set()
+  for (const m of masked.matchAll(overflowHiddenRe)) {
+    const block = innermostBraceBlock(masked, m.index)
+    if (!block || seenBlocks.has(block.start)) continue
+    if (!rnShadowRefRe.test(block.text)) continue
+    seenBlocks.add(block.start)
+    hits += 1
+    const line = masked.slice(0, m.index).split('\n').length
+    if (EXEMPT_COMMENT_RE.test(contextAround(lines, line))) continue
+    violations.push({
+      file: rel,
+      line,
+      kind: 'rn-clip',
+      value: 'overflow: hidden + 投影同层',
+      reason: '投影与 overflow:hidden 写在同一个样式对象 ⇒ 外散阴影被自身边界硬裁',
+      fix: '拆两层:外层只承担投影不带 overflow,内层用 overflow:hidden 做圆角裁剪;遮罩弹层改为实底 + 1px 描边 + 遮罩',
+    })
+  }
+
+  // ── RN:卡片表面(cardSurface / cardSurfaceRaised)不得再叠投影 ──
+  const cardSurfaceRe = /\bcardSurface(?:Raised)?\s*\(/g
+  const seenCardBlocks = new Set()
+  for (const m of masked.matchAll(cardSurfaceRe)) {
+    const block = innermostBraceBlock(masked, m.index)
+    if (!block || seenCardBlocks.has(block.start)) continue
+    if (!rnShadowRefRe.test(block.text)) continue
+    seenCardBlocks.add(block.start)
+    hits += 1
+    const line = masked.slice(0, m.index).split('\n').length
+    if (EXEMPT_COMMENT_RE.test(contextAround(lines, line))) continue
+    violations.push({
+      file: rel,
+      line,
+      kind: 'rn-card-shadow',
+      value: 'cardSurface + 投影同层',
+      reason: '静息卡片表面已定档零投影,cardSurface/cardSurfaceRaised 不得再叠 ELEVATION_STEPS / shadow 四元组',
+      fix: '删掉投影;需要与背景分离改用 cardSurfaceRaised 的 1px 中性描边,只有非模态浮件才单独写投影',
+    })
+  }
+
   return { violations, hits }
+}
+
+/** 找到包含 index 的最内层 { ... } 块(已去注释源码,用于判断「同一对象」里的组合写法)。 */
+function innermostBraceBlock(masked, index) {
+  let depth = 0
+  let open = -1
+  for (let i = index - 1; i >= 0; i--) {
+    const ch = masked[i]
+    if (ch === '}') depth += 1
+    else if (ch === '{') {
+      if (depth === 0) {
+        open = i
+        break
+      }
+      depth -= 1
+    }
+  }
+  if (open < 0) return null
+  depth = 0
+  for (let i = open; i < masked.length; i++) {
+    const ch = masked[i]
+    if (ch === '{') depth += 1
+    else if (ch === '}') {
+      depth -= 1
+      if (depth === 0) return { start: open, end: i, text: masked.slice(open, i + 1) }
+    }
+  }
+  return null
 }
 
 /** 全仓不得重新定义 --lift-shadow(浮起阴影已并入 elevation 阶梯)。 */
@@ -593,6 +703,18 @@ export function runSelfTest() {
     ['反例:RN 写死 shadowOpacity 判红', count('const s = { shadowOpacity: 0.12, shadowRadius: 8 }') === 1],
     ['正例:安卓高程引用档位', count('const s = { elevation: ELEVATION_STEPS.md.elevation }') === 0],
     ['反例:安卓高程写死数字判红', count('const s = { elevation: 3 }') === 1],
+    ['反例:RN 投影与 overflow hidden 同对象判红', count("const s = { overflow: 'hidden', ...ELEVATION_STEPS.lg }") === 1],
+    ['正例:投影外层不带 overflow hidden', count("const s = { ...ELEVATION_STEPS.lg }\nconst c = { overflow: 'hidden' }") === 0],
+    ['反例:cardSurface 再叠投影判红', count('const s = { ...cardSurface(tk), ...ELEVATION_STEPS.md }') === 1],
+    ['正例:cardSurface 只带内边距', count('const s = { ...cardSurface(tk), padding: 12 }') === 0],
+    [
+      '反例:RN 页面不是已登记浮件却消费投影判红',
+      judgeFile('apps/mobile-rn/src/screens/SomeScreen.tsx', 'const s = { ...ELEVATION_STEPS.md }').violations.some((v) => v.kind === 'rn-shadow-scope'),
+    ],
+    [
+      '正例:登记在册的非模态浮件消费投影放行',
+      judgeFile('apps/mobile-rn/src/components/GlobalFloatBox.tsx', 'const s = { ...ELEVATION_STEPS.md }').violations.length === 0,
+    ],
     ['正例:任意值只消费令牌', count('const a = "shadow-[var(--shadow-elevation-lg)]"') === 0],
     ['反例:任意值自造投影判红', count('const a = "shadow-[0_4px_24px_rgba(0,0,0,0.06)]"') === 1],
     ['正例:@keyframes 内发光 + 豁免注释 → 绿', count('/* 豁免类别:呼吸光晕关键帧 */\n@keyframes p{0%{box-shadow:0 0 0 0 rgba(16,185,129,.6);}100%{box-shadow:0 0 0 3px rgba(16,185,129,0);}}') === 0],
@@ -638,6 +760,7 @@ if (isDirectRun) {
 export const __test__ = {
   ALLOWLIST,
   EXEMPT_COMMENT_RE,
+  RN_FLOATING_SHADOW_FILES,
   judgeFile,
   judgeTokensCss,
   findLiftShadowRedefinition,

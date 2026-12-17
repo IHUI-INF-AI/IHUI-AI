@@ -212,7 +212,7 @@ export default function AdminInvoiceApplicationsPage() {
         <p className="page-subtitle">审核用户发票申请并管理开票流程</p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1 rounded-lg border border-stroke-default bg-muted/30 p-1">
+      <div className="flex flex-wrap items-center gap-1 rounded-lg bg-muted/30 p-1">
         {STATUS_TABS.map((tb) => (
           <TapTarget
             key={tb.value}

@@ -5,7 +5,7 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
-import { History, Loader2, MessageSquarePlus, Sparkles, Trash2, X } from 'lucide-react'
+import { History, Loader2, MessageSquarePlus, Search, Sparkles, X } from 'lucide-react'
 
 import { ChatStreamPanel } from '@/components/chat/chat-stream-panel'
 import { toast } from '@/components/common/Toaster'
@@ -14,6 +14,7 @@ import { AgentAvatar } from './agent-avatar'
 import { useAgentChat } from './agent-chat-model'
 import type { AgentChatTarget } from './agent-chat-types'
 import { MasterButton } from './master-button'
+import { MasterSessionList } from './master-session-list'
 import { prefillMasterDispatch } from './prefill-master-dispatch'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { TapTarget } from '@ihui/ui-react'
@@ -48,23 +49,52 @@ export function MasterAgentChatDrawer({
 }) {
   const displayName = agent.displayName?.trim() || agent.name?.trim() || '这个智能体'
   const [historyOpen, setHistoryOpen] = useState(false)
-  const [confirmDeleteId, setConfirmDeleteId] = useState('')
+  const [sessionFilter, setSessionFilter] = useState('')
+  const [renamingId, setRenamingId] = useState<string | null>(null)
+  const [renamingText, setRenamingText] = useState('')
+  const [renameBusy, setRenameBusy] = useState(false)
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null)
   const confirmTimer = useRef<number | undefined>(undefined)
   const {
     abortRef,
     deleteSession,
     historyLoading,
+    loadMoreSessions,
     messages,
     reloadSessions,
+    renameSession,
     sendMessage,
     sending,
     sessionId,
     sessions,
     sessionsFailed,
     sessionsLoading,
+    sessionsTotal,
     startNewSession,
     switchSession,
   } = useAgentChat({ agent, displayName })
+  const sessionKeyword = sessionFilter.trim().toLowerCase()
+  const visibleSessions = sessionKeyword
+    ? sessions.filter((item) =>
+        `${item.title} ${item.last_message} ${item.search_text ?? ''}`
+          .toLowerCase()
+          .includes(sessionKeyword),
+      )
+    : sessions
+
+  // 搜索时若还有更早的单聊会话没加载，自动一页页补齐，保证搜索覆盖全部历史。
+  useEffect(() => {
+    if (!historyOpen || !sessionKeyword) return
+    if (sessions.length >= sessionsTotal || sessionsLoading) return
+    void loadMoreSessions()
+  }, [
+    historyOpen,
+    sessionKeyword,
+    sessions.length,
+    sessionsLoading,
+    sessionsTotal,
+    loadMoreSessions,
+  ])
 
   // 单聊抽屉同样是盖住整页的模态：Esc 只退栈顶这一层，Tab 不跑到背后的清单上，关掉后焦点还给触发按钮。
   const panelRef = useRef<HTMLElement | null>(null)
@@ -116,7 +146,39 @@ export function MasterAgentChatDrawer({
 
   const clearDeleteConfirm = () => {
     window.clearTimeout(confirmTimer.current)
-    setConfirmDeleteId('')
+    setPendingDeleteId(null)
+  }
+
+  const requestDelete = (sid: string) => {
+    window.clearTimeout(confirmTimer.current)
+    setPendingDeleteId(sid)
+    confirmTimer.current = window.setTimeout(() => {
+      setPendingDeleteId((current) => (current === sid ? null : current))
+    }, 3000)
+  }
+
+  const handleDelete = (sid: string) => {
+    clearDeleteConfirm()
+    void deleteSession(sid).then((ok) => {
+      if (!ok) toast.error('没删掉', { description: '稍后再试一次' })
+    })
+  }
+
+  const submitRename = async (sid: string, title: string) => {
+    const text = title.trim()
+    if (!text || renameBusy) return
+    setRenameBusy(true)
+    try {
+      const ok = await renameSession(sid, text)
+      if (ok) {
+        setRenamingId(null)
+        setRenamingText('')
+      } else {
+        toast.error('名称没改成', { description: '稍后再试一次' })
+      }
+    } finally {
+      setRenameBusy(false)
+    }
   }
 
   const empty = (
@@ -133,21 +195,6 @@ export function MasterAgentChatDrawer({
       </p>
     </div>
   )
-
-  const requestDelete = (sid: string) => {
-    if (confirmDeleteId === sid) {
-      clearDeleteConfirm()
-      void deleteSession(sid).then((ok) => {
-        if (!ok) toast.error('没删掉', { description: '稍后再试一次' })
-      })
-      return
-    }
-    window.clearTimeout(confirmTimer.current)
-    setConfirmDeleteId(sid)
-    confirmTimer.current = window.setTimeout(() => {
-      setConfirmDeleteId((current) => (current === sid ? '' : current))
-    }, 3000)
-  }
 
   return (
     <div className="fixed inset-0 z-modal flex justify-end">
@@ -231,16 +278,16 @@ export function MasterAgentChatDrawer({
           </TapTarget>
         </header>
 
-        {/* 历史对话（2026-12-16）：从服务端按 `agent-<定义ID>-` 前缀列出来的旧会话。
-            点一行切回那段对话，右边垃圾桶点两下才删（第一下变成「确认删除」）。 */}
+        {/* 历史对话（2026-12-18）：复用总管同一套会话列表能力（搜索 / 改名 / 两段式删除 /
+            继续加载更早）；服务端仍按 `agent-<定义ID>-` 前缀隔离，标题以 session_title 行承载。 */}
         {historyOpen && (
           <div
             data-testid="agent-chat-history-panel"
-            className="max-h-60 shrink-0 overflow-y-auto border-b border-stroke-subtle bg-master-canvas px-3 py-2"
+            className="max-h-72 shrink-0 overflow-y-auto border-b border-stroke-subtle bg-master-canvas px-3 py-2"
           >
             <div className="mb-1.5 flex items-center justify-between gap-2">
               <p className="text-size-caption font-medium text-master-ink-muted">
-                历史对话{sessions.length ? `（${sessions.length}）` : ''}
+                历史对话{sessionsTotal ? `（${sessionsTotal}）` : ''}
               </p>
               {(sessionsLoading || historyLoading) && (
                 <Loader2 className="h-3 w-3 animate-spin text-master-ink-faint" aria-hidden />
@@ -263,59 +310,70 @@ export function MasterAgentChatDrawer({
                 还没有历史对话，发第一句就会自动存下来。
               </p>
             ) : sessions.length === 0 ? null : (
-              <ul className="space-y-1">
-                {sessions.map((item) => {
-                  const active = sessionId === item.session_id
-                  const title =
-                    (item.title || item.last_message || '未命名对话').trim() || '未命名对话'
-                  const confirming = confirmDeleteId === item.session_id
-                  const stamp = timeText(item.updated_at)
-                  return (
-                    <li
-                      key={item.session_id}
-                      data-testid="agent-chat-history-item"
-                      className={`flex items-center gap-1 rounded-md px-1 transition ${
-                        active ? 'bg-master-soft-2' : 'hover:bg-master-soft'
-                      }`}
+              <>
+                <div className="mb-1.5 flex items-center gap-1.5 rounded-md bg-master-surface px-2 py-1.5">
+                  <Search className="h-3.5 w-3.5 shrink-0 text-master-ink-faint" aria-hidden />
+                  <input
+                    value={sessionFilter}
+                    onChange={(event) => setSessionFilter(event.target.value)}
+                    placeholder="搜索对话标题或内容"
+                    aria-label="搜索历史对话"
+                    className="w-full bg-transparent text-size-caption text-master-ink outline-none placeholder:text-master-ink-faint"
+                  />
+                  {sessionFilter ? (
+                    <TapTarget
+                      type="button"
+                      onClick={() => setSessionFilter('')}
+                      aria-label="清空搜索"
+                      className="shrink-0 rounded p-0.5 text-master-ink-faint transition hover:text-master-ink"
                     >
-                      <TapTarget
-                        type="button"
-                        disabled={sending}
-                        onClick={() => {
-                          clearDeleteConfirm()
-                          switchSession(item.session_id)
-                          setHistoryOpen(false)
-                        }}
-                        aria-current={active ? 'true' : undefined}
-                        aria-label={`打开历史对话「${title}」`}
-                        className="min-w-0 flex-1 rounded px-1.5 py-1.5 text-left disabled:opacity-50"
-                      >
-                        <span className="block truncate text-size-label text-master-ink">
-                          {title}
-                        </span>
-                        <span className="mt-0.5 block truncate text-size-badge text-master-ink-faint">
-                          {[stamp, item.last_message].filter(Boolean).join(' · ')}
-                        </span>
-                      </TapTarget>
-                      <TapTarget
-                        type="button"
-                        disabled={sending}
-                        onClick={() => requestDelete(item.session_id)}
-                        aria-label={
-                          confirming ? `确认删除对话「${title}」` : `删除对话「${title}」`
-                        }
-                        className={`flex h-7 shrink-0 items-center justify-center rounded-md px-1.5 text-size-badge transition disabled:opacity-50 ${
-                          confirming
-                            ? 'bg-master-red-soft text-master-red'
-                            : 'text-master-ink-faint hover:bg-master-soft-2 hover:text-master-red'
-                        }`}
-                      >
-                        {confirming ? '确认删除' : <Trash2 className="h-3.5 w-3.5" />}
-                      </TapTarget>
-                    </li>
-                  )
-                })}
-              </ul>
+                      <X className="h-3 w-3" aria-hidden />
+                    </TapTarget>
+                  ) : null}
+                </div>
+                <MasterSessionList
+                  sessions={visibleSessions}
+                  sessionId={sessionId}
+                  renamingId={renamingId}
+                  renamingText={renamingText}
+                  renameBusy={renameBusy}
+                  pendingDeleteId={pendingDeleteId}
+                  onRenamingTextChange={setRenamingText}
+                  onStartRename={(item) => {
+                    setRenamingId(item.session_id)
+                    setRenamingText(item.title)
+                    setPendingDeleteId(null)
+                  }}
+                  onCancelRename={() => {
+                    setRenamingId(null)
+                    setRenamingText('')
+                  }}
+                  onRename={(sid, title) => void submitRename(sid, title)}
+                  onPendingDelete={requestDelete}
+                  onDelete={handleDelete}
+                  onSwitch={(sid) => {
+                    if (sending) return
+                    clearDeleteConfirm()
+                    switchSession(sid)
+                    setHistoryOpen(false)
+                  }}
+                />
+                {sessions.length < sessionsTotal ? (
+                  <div className="mt-1 rounded-md bg-master-surface px-2 py-1.5 text-center">
+                    <TapTarget
+                      type="button"
+                      disabled={sessionsLoading || sending}
+                      onClick={() => void loadMoreSessions()}
+                      className="rounded-md px-2 py-0.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft disabled:opacity-60"
+                    >
+                      {sessionsLoading ? '正在读取更早的对话…' : '加载更早的对话'}
+                    </TapTarget>
+                    <p className="text-size-badge text-master-ink-faint">
+                      已加载 {sessions.length} / 共 {sessionsTotal} 条
+                    </p>
+                  </div>
+                ) : null}
+              </>
             )}
           </div>
         )}

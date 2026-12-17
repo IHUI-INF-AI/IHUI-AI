@@ -173,7 +173,7 @@ export function ErrorHeatmap({ agentId, timeRange, refreshKey }: ErrorHeatmapPro
             </div>
 
             {hoverCell && (
-              <div className="rounded-md border border-stroke-default bg-muted/40 p-2 text-label">
+              <div className="rounded-md bg-muted/40 p-2 text-label">
                 <div className="font-medium">
                   {hoverCell.tool} @ {hoverCell.time}
                 </div>

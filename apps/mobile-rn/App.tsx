@@ -77,7 +77,8 @@ import {
 } from './src/lib/oauth-deeplink'
 import { rnAuthStore } from './src/stores/auth-store'
 import { tokens, currentRnTheme, consumeThemeRelaunchMark } from './src/theme/active-tokens'
-import { RN_FONT_FAMILIES, type RnThemeTokens } from '@ihui/design-tokens'
+import { RN_FONT_FAMILIES, rnSkinCssVars, type RnThemeTokens } from '@ihui/design-tokens'
+import { vars } from 'nativewind'
 import { isVideoImmersive, subscribeVideoImmersive } from './src/lib/video-immersive'
 import type { LoginResult } from '@ihui/api-client'
 import { GlobalFloatBox } from './src/components/GlobalFloatBox'
@@ -330,7 +331,13 @@ function applyDeepLinkUrl(url: string | null | undefined): boolean {
     return true
   }
   // 诊断留痕:release 包里 console.warn 不会被剥,adb logcat -s ReactNativeJS 可取
-  console.warn('[deeplink] apply', url, '->', target, JSON.stringify(targetState.routes[targetState.index ?? 0]?.params ?? null))
+  console.warn(
+    '[deeplink] apply',
+    url,
+    '->',
+    target,
+    JSON.stringify(targetState.routes[targetState.index ?? 0]?.params ?? null),
+  )
   const commit = () => {
     // 2026-12-16 真机复现：热链时栈里仍在挂载的旧目标屏（被别的屏盖住的实例）也会收到
     // 同一个 url 事件并把 runtimeDeepLinkHit 清掉；若只在事件入口记一次，300ms 后
@@ -458,30 +465,30 @@ function ThemedNavigation({ onNavReady }: { onNavReady: () => void }) {
   return (
     <View style={APP_ROOT_STYLE}>
       {ready ? (
-          <NavigationContainer
-            ref={navigationRef}
-            linking={linking}
-            theme={resolvedTheme === 'dark' ? DarkTheme : DefaultTheme}
-            onReady={() => {
-              onNavReady()
-              reportScreenView(navigationRef.getCurrentRoute()?.name)
-              flushPendingPushNavigation()
-              if (pendingInitialDeepLinkState) {
-                const pending = pendingInitialDeepLinkState
-                pendingInitialDeepLinkState = null
-                // 与 applyDeepLinkUrl 同一条时序:等首屏导航落地再 reset,否则被覆盖
-                InteractionManager.runAfterInteractions(() => {
-                  navigationRef.reset(pending)
-                })
-              }
-            }}
-            onStateChange={() => reportScreenView(navigationRef.getCurrentRoute()?.name)}
-          >
-            <RootNavigator />
-            </NavigationContainer>
-        ) : null}
-        {/* 同窗口弹层宿主:压在导航树之上 */}
-        <SameWindowModalHost />
+        <NavigationContainer
+          ref={navigationRef}
+          linking={linking}
+          theme={resolvedTheme === 'dark' ? DarkTheme : DefaultTheme}
+          onReady={() => {
+            onNavReady()
+            reportScreenView(navigationRef.getCurrentRoute()?.name)
+            flushPendingPushNavigation()
+            if (pendingInitialDeepLinkState) {
+              const pending = pendingInitialDeepLinkState
+              pendingInitialDeepLinkState = null
+              // 与 applyDeepLinkUrl 同一条时序:等首屏导航落地再 reset,否则被覆盖
+              InteractionManager.runAfterInteractions(() => {
+                navigationRef.reset(pending)
+              })
+            }
+          }}
+          onStateChange={() => reportScreenView(navigationRef.getCurrentRoute()?.name)}
+        >
+          <RootNavigator />
+        </NavigationContainer>
+      ) : null}
+      {/* 同窗口弹层宿主:压在导航树之上 */}
+      <SameWindowModalHost />
     </View>
   )
 }
@@ -762,10 +769,16 @@ function AppContent({
     // 会露出原生窗口黑底(#000000 splash)。主 tab 页均为静态浅色 token 渲染,
     // 故取浅色 surface.bg 与页面底色一致;沉浸屏(VideoPlayer)例外见上方 O57 注释;
     // 暗色主题全量落地时再随主题切换。
+    // 2026-12-18:皮肤(水墨山河)激活时把同一张皮肤色板写进 NativeWind CSS 变量(vars),
+    // 让 className 取色通道(Tailwind bg-background/bg-card/bg-muted/text-foreground/border-stroke-default)
+    // 与 JS token 通道拿到同一组颜色 —— 此前 className 屏在皮肤下仍是基准灰白,页底/卡片两色打架。
     <View
       testID="app-root"
       className={resolvedTheme === 'dark' ? 'dark' : ''}
-      style={{ flex: 1, backgroundColor: rootBackground }}
+      style={[
+        { flex: 1, backgroundColor: rootBackground },
+        skin ? vars(rnSkinCssVars(resolvedTheme === 'dark' ? 'dark' : 'light', skin)) : null,
+      ]}
     >
       {/* 水墨山河装饰层(2026-12-01):垫在根底色之上、全部页面之下。
           只在该皮肤生效时挂载,其它主题不渲染(零成本);pointerEvents="none",不吃点击。 */}

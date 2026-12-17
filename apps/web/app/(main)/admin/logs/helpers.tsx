@@ -59,7 +59,7 @@ export function MetricCard({
   value: string
 }) {
   return (
-    <div className="rounded-lg border border-stroke-default bg-muted/20 p-3">
+    <div className="rounded-lg bg-muted/20 p-3">
       <div className="flex items-center gap-1.5 text-label text-muted-foreground">
         <Icon className="h-3.5 w-3.5" />
         {label}

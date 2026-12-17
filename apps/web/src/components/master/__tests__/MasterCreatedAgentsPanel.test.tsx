@@ -84,6 +84,7 @@ let definitionItems = [activeDefinition, disabledDefinition]
 let unifiedFail = false
 // 复现“定义曾被停用”：第二次点接进调度时服务端返回 reactivated，而不是 created。
 let linkReactivated = false
+let failDisableIds: string[] = []
 let unifiedPayload = {
   items: [
     {
@@ -143,6 +144,7 @@ beforeEach(() => {
   definitionItems = [activeDefinition, disabledDefinition]
   unifiedFail = false
   linkReactivated = false
+  failDisableIds = []
   unifiedPayload = {
     ...unifiedPayload,
     items: [...baseUnifiedItems],
@@ -297,6 +299,26 @@ beforeEach(() => {
           updatedAt: '2026-12-09T02:00:00.000Z',
         })
       }
+      if (url.includes('/definitions/') && url.endsWith('/disable') && init?.method === 'POST') {
+        const id = url.match(/definitions\/([^/]+)\/disable/)?.[1] ?? ''
+        if (failDisableIds.includes(id)) {
+          const body = JSON.stringify({ code: 409, message: '版本已被别处改过，请刷新后重试' })
+          return {
+            ok: false,
+            status: 409,
+            headers: new Headers({ 'content-type': 'application/json' }),
+            json: async () => JSON.parse(body),
+            text: async () => body,
+          }
+        }
+        return ok({ id, status: 'disabled' })
+      }
+      if (url.includes('/definitions/') && url.endsWith('/restore') && init?.method === 'POST') {
+        return ok({ status: 'active' })
+      }
+      if (url.includes('/definitions/') && url.endsWith('/enable') && init?.method === 'POST') {
+        return ok({ status: 'active' })
+      }
       return ok({ items: [] })
     }),
   )
@@ -355,6 +377,44 @@ describe('MasterCreatedAgentsPanel', () => {
       .find((node) => node.textContent?.includes('内容策划助手'))
     expect(card).toBeTruthy()
     expect(within(card!).getByTestId('agent-card-actions').parentElement).toBe(card)
+  })
+
+  it('批量停用失败时逐项点名是哪只、为什么没成，失败项保持勾选可重试', async () => {
+    failDisableIds = ['d-disabled']
+    render(<MasterCreatedAgentsPanel />)
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+
+    fireEvent.click(screen.getByRole('checkbox', { name: '选择 内容策划助手' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: '选择 数据复盘助手' }))
+    fireEvent.click(screen.getByRole('button', { name: '停用所选' }))
+
+    const receipt = await screen.findByTestId('created-agents-bulk-receipt')
+    expect(receipt.textContent).toContain('成功 1 个')
+    expect(receipt.textContent).toContain('没成 1 个')
+    expect(receipt.textContent).toContain('内容策划助手')
+    expect(receipt.textContent).toContain('数据复盘助手')
+    expect(receipt.textContent).toContain('版本已被别处改过')
+    expect(screen.getByText('已选 1 个')).toBeTruthy()
+  })
+
+  it('页头「全选当前」一键勾选当前清单并支持取消全选', async () => {
+    render(<MasterCreatedAgentsPanel />)
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+
+    fireEvent.click(screen.getByRole('button', { name: '全选当前 2 个' }))
+    expect(screen.getByText('已选 2 个')).toBeTruthy()
+    expect(
+      (screen.getByRole('checkbox', { name: '选择 内容策划助手' }) as HTMLInputElement).checked,
+    ).toBe(true)
+    expect(
+      (screen.getByRole('checkbox', { name: '选择 数据复盘助手' }) as HTMLInputElement).checked,
+    ).toBe(true)
+
+    fireEvent.click(screen.getByRole('button', { name: '取消全选当前' }))
+    expect(screen.queryByText('已选 2 个')).toBeNull()
+    expect(
+      (screen.getByRole('checkbox', { name: '选择 内容策划助手' }) as HTMLInputElement).checked,
+    ).toBe(false)
   })
 
   it('删除只需要屏中确认一次，不再要求用户输入英文标识', async () => {

@@ -46,14 +46,17 @@
 | `14-community-light.png` | 社区·浅色 | 搜索框、最近使用/推荐空态 |
 | `15-company-light.png` | 我的公司·浅色 | BrandHero 卡 + 部门网格（浅色） |
 | `16-news-error-light.png` | AI 资讯·浅色·错误态 | 顶栏 + 搜索 + 错误态（重试 + 问 AI） |
+| `17-home-ink-dark-cta-fixed.png` | AI 应用首页·水墨暗档（修复后真机复拍） | 「充值」按钮白底 + 黑字，可读（与 09 图同屏同皮肤对照） |
 
-## 发现的问题（真机实拍发现，已定位根因，未在本批修改）
+## 发现的问题（真机实拍发现；同批追补修复并真机复验）
 
 **「水墨山河」皮肤 × 深色 下，首页「充值」CTA 白底白字不可读**（证据：`09-home-ink-dark-cta-invisible.png`）。
 
 - 直接原因：JS token 通道给出 `brand.ctaForeground = '#FFFFFF'`，而 NativeWind 类名通道 `bg-cta` 取 `var(--color-cta)`，暗档 CSS 变量是 `#ffffff`（`apps/mobile-rn/global.css` 的 `.dark`，由 tokens.css 同步）→ 白底 + 白字。
 - 根因：`apps/mobile-rn/src/theme/active-tokens.ts` 的 `applySkinOverrides()` 只覆写 JS token 单例（`brand.cta` 改朱砂、`brand.ctaForeground` 强置白字、`surface.light/card/muted/inputBg` 改皮肤色，但未改 `surface.bg`），NativeWind 的 CSS 变量通道（`:root/.dark` 编译期变量）感知不到皮肤 ⇒ 两条取色通道在皮肤下分家。
 - 同型面：凡 `<Button variant="default">`（底色走 CSS 变量）内部用 `tokens.brand.ctaForeground` 显式给文字/图标着色的地方（如 `GoalCard` 的创建/继续、`ToolApprovalSheet` 的批准、`VoiceNote` 的开始），在「水墨 + 深色」下都会白底白字。基准浅色/深色档不受影响（13 图对照正常）。
+- 修复（同批，采方向②）：`applySkinOverrides()` 不再改写 `brand.cta` / `brand.ctaForeground`，CTA 两枚 token 保持基准档（亮=黑底白字，暗=白底黑字），与 Web 的 `--custom-*` 通道、小程序的 `.skin-ink` 同口径——两者都只染 primary/background/foreground/card/muted/border，从不动 CTA 档。同时把 `bg-cta` 底上误用 `brand.foreground` 的 4 处（`ProfileScreen` 音频播放图标、`LoginScreen` 的 `onBrandText`、`TeamScreen` 的 `viewSubordinatesText`、`ConnectorsScreen` 的 `actionSolidText`）改为 `brand.ctaForeground`，并新增回归单测 `apps/mobile-rn/tests/theme-active-tokens.test.ts`「水墨山河皮肤:CTA 档不随皮肤染」（明、暗两档断言 cta/ctaForeground 等于基准档）。
+- 真机复验（2026-12-18 03:19，同机同皮肤深色档）：按 `scripts/build-mobile-rn-release.ps1 -Abi arm64-v8a -SkipGate -NoPublish -ApiBaseUrl https://fast.aizhs.top:8443 -WebBaseUrl https://fast.aizhs.top:8443 -WsBaseUrl https://fast.aizhs.top:8443` 重打 1.34.2 APK 覆盖安装后进 AI 应用首页，「充值」按钮为白底 + 黑字、清晰可读（`17-home-ink-dark-cta-fixed.png`；像素采样按钮区 minLuma=0 为黑字笔画、2502 个浅色底像素），问候卡标题仍为朱砂色。
 
 ## AI 增量
 
@@ -79,5 +82,5 @@
 
 ## 后续工作
 
-- 「水墨山河」皮肤在 RN 上只覆写了 JS token 通道、未覆写 NativeWind CSS 变量通道，导致「水墨 + 深色」下 `bg-cta` 类按钮底色仍是基准白、与皮肤白字前景撞色不可读（根因与证据见上文）。修复方向二选一，需先定皮肤色板口径：① 把皮肤色板同步注入 NativeWind 变量（如根节点 `vars()`）；② 皮肤不再改写 `brand.cta / brand.ctaForeground`，保持与 CSS 变量同档。动前需覆盖全部肤色并真机重验。
+- 无遗留项：上文「水墨山河 × 深色 CTA 撞色」已按方向②修复（皮肤不染 CTA 档 + 4 处同型面收编 + 回归单测），并用新 APK 在真机同皮肤深色档复拍确认（17 图）。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

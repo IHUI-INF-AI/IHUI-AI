@@ -182,7 +182,7 @@ export function InstancesPanel() {
     <section className="space-y-3">
       <h2 className="section-title">{t('tabInstances')}</h2>
 
-      <div className="flex flex-wrap items-end gap-2 rounded-lg border border-stroke-subtle p-3">
+      <div className="flex flex-wrap items-end gap-2 rounded-lg p-3">
         <ApproverSingle
           label={t('approver')}
           value={approverId}
@@ -200,7 +200,7 @@ export function InstancesPanel() {
         </Button>
       </div>
 
-      <div className="flex flex-wrap items-end gap-2 rounded-lg border border-stroke-subtle p-3">
+      <div className="flex flex-wrap items-end gap-2 rounded-lg p-3">
         <label className="min-w-64 text-body">
           {t('leaveRequestId')}
           <input

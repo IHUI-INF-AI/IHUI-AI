@@ -110,7 +110,7 @@ export function MonthlyTab({ t }: { t: TFunc }) {
         </HasPermi>
       </div>
       {result && (
-        <div className="rounded-lg border border-stroke-default bg-muted/50 px-4 py-3 text-body">
+        <div className="rounded-lg bg-muted/50 px-4 py-3 text-body">
           <div className="font-medium">{t('monthlyResult')}</div>
           <div className="font-[weight:inherit] mt-1 grid grid-cols-2 gap-x-6 gap-y-1 text-body">
             <span>{t('colPeriodMonth')}:</span>
@@ -997,7 +997,7 @@ export function PayrollTab({ t }: { t: TFunc }) {
 
       {/* 财务交割凭证(算薪→记账联动,纯产出不入账) */}
       {handoff && (
-        <div className="space-y-2 rounded-lg border border-stroke-default bg-muted/30 p-4 text-body">
+        <div className="space-y-2 rounded-lg bg-muted/30 p-4 text-body">
           <div className="flex items-center gap-2 section-title-sm">
             <BookOpen className="h-4 w-4 text-primary" />
             {t('handoffTitle', { month })}
@@ -1062,7 +1062,7 @@ export function PayrollTab({ t }: { t: TFunc }) {
 
       {/* 汇总 */}
       {items.length > 0 && (
-        <div className="flex gap-4 rounded-lg border border-stroke-default bg-muted/50 px-4 py-2 text-body">
+        <div className="flex gap-4 rounded-lg bg-muted/50 px-4 py-2 text-body">
           <span>
             {t('colCount')}: <strong>{items.length}</strong>
           </span>

@@ -2041,13 +2041,14 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       paddingHorizontal: rnSpacing.xs,
       borderRadius: rnRadius.md,
       backgroundColor: 'transparent',
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: 'transparent',
       overflow: 'hidden',
     },
-    // web 端激活态:bg-card text-foreground shadow-sm(白色卡片背景 + 阴影,非品牌色)
+    // web 端激活态:bg-card text-foreground(白色卡片背景 + 中性描边,静息分段控件不投影)
     qrPlatformTabActive: {
       backgroundColor: tk.surface.card,
-      // 投影:对齐 web shadow-elevation-sm(唯一源 sm 档)
-      ...ELEVATION_STEPS.sm,
+      borderColor: tk.stroke.default,
     },
     qrPlatformTabText: {
       fontSize: rnType.label.size,

@@ -15,7 +15,8 @@ const STATE_MAP: Record<
   { className: string; dotClassName: string; labelKey: string }
 > = {
   active: {
-    className: 'border-stroke-success-soft bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+    className:
+      'border-stroke-success-soft bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
     dotClassName: 'bg-emerald-500',
     labelKey: 'stateActive',
   },

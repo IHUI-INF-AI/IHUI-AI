@@ -283,7 +283,7 @@ export default function ErrorRulesPage() {
       </div>
 
       {coverage.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-stroke-default p-3">
+        <div className="flex flex-wrap items-center gap-2 rounded-lg p-3">
           <span className="text-label text-muted-foreground">覆盖度(按上游状态码):</span>
           {coverage.map((g) => (
             <Badge key={g.upstreamStatus} variant="outline">

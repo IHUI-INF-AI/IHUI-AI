@@ -28,7 +28,6 @@ import {
 import { apiOrThrow as api } from '@/lib/api'
 import { dockedBrowserNavigate, dockedBrowserNewTab } from '@/lib/tauri-bridge'
 import { Button } from '@ihui/ui-react'
-import { AdminPageTitle } from '@/components/common'
 
 const BASE = '/api/admin/tax-session'
 
@@ -210,8 +209,8 @@ export default function TaxSessionPage() {
     <div className="mx-auto w-full max-w-5xl space-y-6 p-4 md:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <AdminPageTitle>电子税务局会话托管</AdminPageTitle>
-          <p className="page-subtitle">
+          <h1 className="text-display font-semibold tracking-tight">电子税务局会话托管</h1>
+          <p className="font-[weight:inherit] mt-1 text-body text-muted-foreground">
             一次接入，长期复用。办税代办直接用这里的会话去申报、缴款、开证明，不再每次重走验证码与短信。
           </p>
         </div>
@@ -236,10 +235,10 @@ export default function TaxSessionPage() {
       </div>
 
       {primary ? (
-        <div className="rounded-xl border border-stroke-default bg-card text-card-foreground shadow-elevation-sm">
+        <div className="rounded-xl bg-card text-card-foreground shadow-elevation-sm">
           <div className="space-y-1.5 border-b p-5 pb-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="section-title">
+              <div className="text-lg font-semibold">
                 {primary.companyName ?? primary.displayName ?? '吉林省电子税务局'}
               </div>
               <span
@@ -345,7 +344,7 @@ export default function TaxSessionPage() {
           </div>
         </div>
       ) : (
-        <div className="rounded-xl border border-stroke-default bg-card p-10 text-center">
+        <div className="rounded-xl bg-card p-10 text-center">
           <ShieldCheck className="mx-auto h-10 w-10 text-muted-foreground" />
           <div className="font-[weight:inherit] mt-3 text-body text-muted-foreground">
             {loading
@@ -356,9 +355,9 @@ export default function TaxSessionPage() {
       )}
 
       {formOpen ? (
-        <div className="rounded-xl border border-stroke-default bg-card text-card-foreground shadow-elevation-sm">
+        <div className="rounded-xl bg-card text-card-foreground shadow-elevation-sm">
           <div className="space-y-1.5 border-b p-5 pb-3">
-            <div className="section-title">录入税局登录参数</div>
+            <div className="text-lg font-semibold">录入税局登录参数</div>
             <div className="font-[weight:inherit] text-body text-muted-foreground">
               加密后存入号池，只在服务端使用；页面此后只显示脱敏结果。
             </div>

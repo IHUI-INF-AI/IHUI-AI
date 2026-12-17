@@ -173,9 +173,7 @@ export default function GithubAppAdminPage() {
             {t('refresh')}...
           </div>
         ) : installations.length === 0 ? (
-          <div className="rounded-lg border border-stroke-default border-dashed py-8 text-center text-muted-foreground">
-            {t('empty')}
-          </div>
+          <div className="rounded-lg py-8 text-center text-muted-foreground">{t('empty')}</div>
         ) : (
           <DataTable
             className="[&>div>table>thead>tr>th]:whitespace-nowrap"

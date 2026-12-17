@@ -156,7 +156,7 @@ export default function AiWorldSharePage() {
             </div>
           </div>
 
-          <div className="flex flex-col items-center gap-2 rounded-lg border border-stroke-default border-dashed p-3">
+          <div className="flex flex-col items-center gap-2 rounded-lg p-3">
             <div className="flex h-32 w-32 items-center justify-center rounded-lg bg-muted">
               <Share2 className="h-12 w-12 text-muted-foreground/40" />
             </div>

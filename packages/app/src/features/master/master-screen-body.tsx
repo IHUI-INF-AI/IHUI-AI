@@ -364,6 +364,8 @@ export function MasterComposer({
   inputFocused,
   setInputFocused,
   onSubmit,
+  onStop,
+  interruptAndSend,
   onVoiceToggle,
   voiceBusy,
   voiceRecording,
@@ -383,6 +385,8 @@ export function MasterComposer({
   inputFocused: boolean
   setInputFocused: (value: boolean) => void
   onSubmit: () => void
+  onStop?: () => void
+  interruptAndSend?: () => void
   onVoiceToggle?: () => void
   voiceBusy: boolean
   voiceRecording: boolean

@@ -152,7 +152,7 @@ export function TodosTab({ t }: { t: ReturnType<typeof useTranslations> }) {
     <section className="space-y-4">
       {/* 角标:一眼看到有多少事等着 */}
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-2 rounded-lg border border-stroke-default px-3 py-2">
+        <div className="flex items-center gap-2 rounded-lg px-3 py-2">
           <ClipboardCheck className="h-4 w-4 text-primary" />
           <span className="text-body">{t('todoOpenCount', { count: sum?.open ?? 0 })}</span>
         </div>

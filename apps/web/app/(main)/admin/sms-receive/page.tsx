@@ -630,7 +630,7 @@ export default function SmsReceivePage() {
             </form>
 
             {phone && (
-              <div className="space-y-3 rounded-lg border border-stroke-default p-3">
+              <div className="space-y-3 rounded-lg p-3">
                 <div className="flex items-center justify-between">
                   <span className="text-body text-muted-foreground">当前号码</span>
                   <span className="font-mono text-lg font-bold">{phone}</span>
@@ -750,7 +750,7 @@ export default function SmsReceivePage() {
           </CardHeader>
           <CardContent className="space-y-3">
             {phone && relatedStats && (
-              <div className="space-y-1.5 rounded-md border border-stroke-default p-3">
+              <div className="space-y-1.5 rounded-md p-3">
                 <div className="grid grid-cols-3 gap-2 text-center">
                   <div className="rounded-md bg-muted/60 px-1 py-2">
                     <div
@@ -784,7 +784,7 @@ export default function SmsReceivePage() {
             )}
             {/* 平台用途分布(2026-10-09 机主要求:trae/腾讯科技 分平台显示登录/注册具体数,本机台账全量口径) */}
             {phone && (
-              <div className="space-y-1.5 rounded-md border border-stroke-default p-3">
+              <div className="space-y-1.5 rounded-md p-3">
                 <div className="text-label font-semibold text-muted-foreground">
                   平台用途分布(本机台账全量;「登录」=该号已注册过对应平台)
                 </div>
@@ -822,7 +822,7 @@ export default function SmsReceivePage() {
             ) : (
               <div className="max-h-64 space-y-2 overflow-auto">
                 {phoneHistory.map((h) => (
-                  <div key={h.id} className="rounded-md border border-stroke-default p-2 text-body">
+                  <div key={h.id} className="rounded-md p-2 text-body">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono text-label text-muted-foreground">
                         {new Date(h.receivedAt).toLocaleString('zh-CN', { hour12: false })}

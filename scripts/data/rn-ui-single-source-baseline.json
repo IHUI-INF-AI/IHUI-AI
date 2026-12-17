@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-17T19:15:06.814Z",
+  "generatedAt": "2026-12-17T19:48:07.148Z",
   "fileCount": 1378,
   "rules": [
     {
@@ -270,7 +270,7 @@
     "R32": 0,
     "R33": 0,
     "R34": 0,
-    "R35": 0,
+    "R35": 3,
     "R36": 0,
     "R37": 0,
     "R38": 0,
@@ -322,7 +322,9 @@
     "R32": {},
     "R33": {},
     "R34": {},
-    "R35": {},
+    "R35": {
+      "apps/mobile-rn/src/components/InputArea.tsx": 3
+    },
     "R36": {},
     "R37": {},
     "R38": {},

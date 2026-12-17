@@ -429,7 +429,7 @@ export function SendPanel({ status }: { status: SmsStatus }) {
             </form>
 
             {sendResult && (
-              <div className="mt-3 rounded-md border border-stroke-default p-3 text-body">
+              <div className="mt-3 rounded-md p-3 text-body">
                 {dryRunView ? (
                   <p>
                     {t.rich('send.dryRunPassed', {
@@ -593,7 +593,7 @@ export function SendPanel({ status }: { status: SmsStatus }) {
             </form>
 
             {bcastResult && (
-              <div className="mt-3 space-y-2 rounded-md border border-stroke-default p-3 text-body">
+              <div className="mt-3 space-y-2 rounded-md p-3 text-body">
                 {bcastResult.dryRun ? (
                   <>
                     <p>

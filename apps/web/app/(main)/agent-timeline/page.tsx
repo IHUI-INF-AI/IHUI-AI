@@ -198,7 +198,7 @@ export default function AgentTimelinePage() {
       )}
 
       {!loading && !data && !error && !needLogin && (
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-stroke-default py-16 text-body text-muted-foreground">
+        <div className="flex items-center justify-center gap-2 rounded-xl py-16 text-body text-muted-foreground">
           <Activity className="h-5 w-5" /> {t('noEvents')}
         </div>
       )}
@@ -207,19 +207,19 @@ export default function AgentTimelinePage() {
         <>
           {/* 汇总统计 */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-xl border border-stroke-default p-3">
+            <div className="rounded-xl p-3">
               <div className="mb-1 text-label text-muted-foreground">{t('totalEvents')}</div>
               <div className="text-heading font-bold">{data.total}</div>
             </div>
-            <div className="rounded-xl border border-stroke-default p-3">
+            <div className="rounded-xl p-3">
               <div className="mb-1 text-label text-muted-foreground">{t('totalCost')}</div>
               <div className="text-heading font-bold">{fmtCost(data.summary.total_cost_usd)}</div>
             </div>
-            <div className="rounded-xl border border-stroke-default p-3">
+            <div className="rounded-xl p-3">
               <div className="mb-1 text-label text-muted-foreground">{t('totalTokens')}</div>
               <div className="text-heading font-bold">{data.summary.total_tokens}</div>
             </div>
-            <div className="rounded-xl border border-stroke-default p-3">
+            <div className="rounded-xl p-3">
               <div className="mb-1 text-label text-muted-foreground">{t('window')}</div>
               <div className="truncate text-label font-medium">
                 {data.summary.window.start ? fmtTime(data.summary.window.start) : '-'}
@@ -245,7 +245,7 @@ export default function AgentTimelinePage() {
           </div>
 
           {/* 统一时间轴 */}
-          <div className="mt-4 rounded-xl border border-stroke-default p-3">
+          <div className="mt-4 rounded-xl p-3">
             <ul className="space-y-2">
               {data.events.map((ev) => {
                 const Icon = KIND_ICON[ev.kind]

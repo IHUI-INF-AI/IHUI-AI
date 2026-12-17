@@ -28,7 +28,7 @@ export function AlertRules({ rules }: Props) {
           {rules.map((r) => (
             <div
               key={r.id}
-              className="flex items-center justify-between rounded-md border border-stroke-default px-3 py-2 text-body"
+              className="flex items-center justify-between rounded-md px-3 py-2 text-body"
             >
               <div>
                 <span className="font-medium">{r.name}</span>

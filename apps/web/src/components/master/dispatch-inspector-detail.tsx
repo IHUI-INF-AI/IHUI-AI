@@ -18,6 +18,7 @@ import {
   openDispatchMessagesStream,
 } from '@/lib/subagents-api'
 import { useSmartPoll } from './master-poll'
+import { MasterInlineNotice } from './master-inline-notice'
 import type {
   AgentMessage,
   DagDefinition,
@@ -119,7 +120,7 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
 
   return (
     <div className="space-y-4 pt-1">
-      <section className="rounded-lg border border-stroke-default bg-master-soft px-3 py-2.5">
+      <section className="rounded-lg bg-master-soft px-3 py-2.5">
         <p className="whitespace-pre-wrap break-words text-size-label leading-5 text-master-ink-muted">
           {dispatch.goal || '这条派单没有写目标。'}
         </p>
@@ -136,16 +137,20 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
             正在读取…
           </p>
         ) : error ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-stroke-danger-soft bg-master-red-soft px-3 py-2 text-size-caption text-master-red">
-            <span>{error}</span>
-            <button
-              type="button"
-              onClick={() => void load()}
-              className="shrink-0 underline underline-offset-2"
-            >
-              重新读取
-            </button>
-          </div>
+          <MasterInlineNotice
+            tone="error"
+            action={
+              <button
+                type="button"
+                onClick={() => void load()}
+                className="shrink-0 underline underline-offset-2"
+              >
+                重新读取
+              </button>
+            }
+          >
+            {error}
+          </MasterInlineNotice>
         ) : dag ? (
           <div className="h-[320px] overflow-hidden rounded-lg border border-stroke-subtle">
             <DagGraph dag={dag} />
@@ -161,18 +166,22 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
           资源配额
         </h3>
         {quotaError ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-stroke-danger-soft bg-master-red-soft px-3 py-2 text-size-caption text-master-red">
-            <span>{quotaError}</span>
-            <button
-              type="button"
-              onClick={() => void load()}
-              className="shrink-0 underline underline-offset-2"
-            >
-              重新读取
-            </button>
-          </div>
+          <MasterInlineNotice
+            tone="error"
+            action={
+              <button
+                type="button"
+                onClick={() => void load()}
+                className="shrink-0 underline underline-offset-2"
+              >
+                重新读取
+              </button>
+            }
+          >
+            {quotaError}
+          </MasterInlineNotice>
         ) : quotas ? (
-          <div className="space-y-2.5 rounded-lg border border-stroke-default bg-master-surface px-3 py-2.5 text-size-caption">
+          <div className="space-y-2.5 rounded-lg bg-master-surface px-3 py-2.5 text-size-caption">
             <QuotaBar
               label="时间"
               used={quotas.used.elapsedMs}
@@ -208,16 +217,20 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
           智能体消息
         </h3>
         {msgsError ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-stroke-danger-soft bg-master-red-soft px-3 py-2 text-size-caption text-master-red">
-            <span>{msgsError}</span>
-            <button
-              type="button"
-              onClick={() => void retryMessages()}
-              className="shrink-0 underline underline-offset-2"
-            >
-              重新读取
-            </button>
-          </div>
+          <MasterInlineNotice
+            tone="error"
+            action={
+              <button
+                type="button"
+                onClick={() => void retryMessages()}
+                className="shrink-0 underline underline-offset-2"
+              >
+                重新读取
+              </button>
+            }
+          >
+            {msgsError}
+          </MasterInlineNotice>
         ) : (
           <AgentMessageList messages={messages} isLoading={loading} />
         )}

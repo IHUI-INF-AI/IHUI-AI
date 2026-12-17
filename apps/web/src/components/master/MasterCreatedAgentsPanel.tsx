@@ -20,6 +20,7 @@ import { CreatedAgentsHeader } from './created-agents-header'
 import { useCreatedAgents } from './created-agents-data'
 import { CreatedAgentsUnified } from './created-agents-unified'
 import { CreatedAgentsEmptyStart } from './created-agents-empty-starters'
+import { MasterButton } from './master-button'
 
 interface MasterCreatedAgentsPanelProps {
   className?: string
@@ -66,6 +67,11 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
           .includes(keywordLc),
       )
     : visibleDefinitions
+  // 当前筛选结果里能批量操作的（内置定义不属于个人，不能停用/恢复）；全选按钮只动这一批，
+  // 搜索后词变了按新清单算，避免把没看见的智能体一起勾上。
+  const selectableShown = shownDefinitions.filter((item) => !item.isBuiltin)
+  const allShownSelected =
+    selectableShown.length > 0 && selectableShown.every((item) => selected.has(item.id))
 
   return (
     <section className={`@container flex h-full min-h-0 flex-col bg-transparent ${className}`}>
@@ -106,6 +112,21 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                   <span className="text-size-caption text-master-ink-faint">
                     按创建者归属，不按某一次对话裁剪
                   </span>
+                  {selectableShown.length > 0 && (
+                    <MasterButton
+                      size="caption"
+                      type="button"
+                      onClick={() =>
+                        ctx.selectMany(
+                          selectableShown.map((item) => item.id),
+                          !allShownSelected,
+                        )
+                      }
+                      className="px-2 py-1"
+                    >
+                      {allShownSelected ? '取消全选当前' : `全选当前 ${selectableShown.length} 个`}
+                    </MasterButton>
+                  )}
                   <input
                     type="search"
                     value={keyword}

@@ -301,7 +301,7 @@ export function AgentCreator({ open, onOpenChange, onCreated }: Props) {
 
           <div className="space-y-2">
             <Label>工具白名单</Label>
-            <div className="grid grid-cols-2 gap-2 rounded-md border border-stroke-default p-3 min-[640px]:grid-cols-3">
+            <div className="grid grid-cols-2 gap-2 rounded-md p-3 min-[640px]:grid-cols-3">
               {TOOL_OPTIONS.map((t) => (
                 <label key={t} className="flex cursor-pointer items-center gap-2 text-label">
                   <Checkbox checked={tools.includes(t)} onCheckedChange={() => toggleTool(t)} />

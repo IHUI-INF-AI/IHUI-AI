@@ -15,7 +15,6 @@ import type {
 import { sortModelProviders, MODEL_PLAZA_ALL_PROVIDERS } from '@ihui/types'
 
 import {
-  ELEVATION_STEPS,
   rnRadius,
   rnSpacing,
   rnType,
@@ -371,11 +370,6 @@ export function ModelPlazaScreen({
   )
 }
 
-/** 卡片 / 厂商头部阴影(唯一源 md 档) */
-const shadowCard = {
-  ...ELEVATION_STEPS.md,
-}
-
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
@@ -408,7 +402,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['md-loose'],
       borderRadius: rnRadius.lg, // 原 10,R1 吸附至 lg(8)
-      ...shadowCard,
     },
     providerName: {
       fontSize: rnType.heading.size,
@@ -433,7 +426,6 @@ function createStyles(tk: AppThemeTokens) {
       ...cardSurface(tk),
       padding: rnSpacing.md,
       borderRadius: rnRadius.lg, // 原 10,R1 吸附至 lg(8)
-      ...shadowCard,
     },
     cardTop: {
       flexDirection: 'row',

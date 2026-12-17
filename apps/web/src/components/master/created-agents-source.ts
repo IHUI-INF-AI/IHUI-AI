@@ -18,11 +18,28 @@ import type { AgentDefinitionView } from './created-agents-card-meta'
 import { useAgentCatalog } from './created-agents-catalog'
 import { useSmartPoll } from './master-poll'
 
+export interface BulkActionReceiptItem {
+  id: string
+  name: string
+  ok: boolean
+  reason?: string
+}
+
+/** 批量启停/恢复的逐项回执：哪只成了、哪只没成、为什么，全部点名，不再只报总数。 */
+export interface BulkActionReceipt {
+  label: '停用' | '启用' | '恢复'
+  total: number
+  succeeded: number
+  failed: number
+  items: BulkActionReceiptItem[]
+}
+
 export function useCreatedAgentsSource() {
   const [definitions, setDefinitions] = useState<AgentDefinitionView[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [bulkReceipt, setBulkReceipt] = useState<BulkActionReceipt | null>(null)
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null)
   const [busyId, setBusyId] = useState('')
   const [deleteTarget, setDeleteTarget] = useState<AgentDefinitionView | null>(null)
@@ -330,6 +347,7 @@ export function useCreatedAgentsSource() {
   return {
     bulkBusy,
     bulkDone,
+    bulkReceipt,
     busyId,
     chatTarget,
     copyingId,
@@ -359,6 +377,7 @@ export function useCreatedAgentsSource() {
     selected,
     setBulkBusy,
     setBulkDone,
+    setBulkReceipt,
     setBusyId,
     setChatTarget,
     setCopyingId,

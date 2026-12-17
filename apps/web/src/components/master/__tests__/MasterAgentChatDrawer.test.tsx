@@ -145,7 +145,7 @@ function stubHistoryFetch(extra?: (url: string, init?: RequestInit) => Response 
       calls.push({ url: String(url), method: init?.method })
       const handled = extra?.(String(url), init)
       if (handled) return Promise.resolve(handled)
-      if (String(url).endsWith('/chat/sessions') && (!init?.method || init.method === 'GET')) {
+      if (String(url).includes('/chat/sessions') && (!init?.method || init.method === 'GET')) {
         return Promise.resolve(envelope({ sessions: HISTORY_SESSIONS, total: 2 }))
       }
       if (String(url).includes('/api/master/chat/history?session_id=')) {
@@ -237,7 +237,9 @@ describe('MasterAgentChatDrawer', () => {
 
     // 没有本地指针时默认落最新一段（第二段）
     expect(await screen.findByText('第二段的问题')).toBeTruthy()
-    expect(calls.some((call) => call.url === '/api/master/chat/def-1/chat/sessions')).toBe(true)
+    expect(
+      calls.some((call) => call.url === '/api/master/chat/def-1/chat/sessions?limit=30&offset=0'),
+    ).toBe(true)
 
     fireEvent.click(screen.getByRole('button', { name: '历史对话' }))
     const panel = await screen.findByTestId('agent-chat-history-panel')
@@ -252,7 +254,7 @@ describe('MasterAgentChatDrawer', () => {
     await screen.findByText('第二段的问题')
 
     fireEvent.click(screen.getByRole('button', { name: '历史对话' }))
-    fireEvent.click(await screen.findByRole('button', { name: /打开历史对话「第一段/ }))
+    fireEvent.click(await screen.findByText('第一段：聊依赖'))
 
     expect(await screen.findByText('第一段的问题')).toBeTruthy()
     expect(screen.queryByText('第二段的问题')).toBeNull()
@@ -272,10 +274,10 @@ describe('MasterAgentChatDrawer', () => {
     await screen.findByText('第二段的问题')
 
     fireEvent.click(screen.getByRole('button', { name: '历史对话' }))
-    fireEvent.click(await screen.findByRole('button', { name: /删除对话「第一段/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /删除「第一段/ }))
     expect(calls.some((call) => call.method === 'DELETE')).toBe(false)
 
-    fireEvent.click(await screen.findByRole('button', { name: /确认删除对话「第一段/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /再点一次确认删除「第一段/ }))
     await waitFor(() =>
       expect(
         calls.some(
@@ -314,7 +316,7 @@ describe('MasterAgentChatDrawer', () => {
     await screen.findByText('第二段的问题')
 
     fireEvent.click(screen.getByRole('button', { name: '历史对话' }))
-    fireEvent.click(await screen.findByRole('button', { name: /打开历史对话「第一段/ }))
+    fireEvent.click(await screen.findByText('第一段：聊依赖'))
 
     await waitFor(() =>
       expect(window.localStorage.getItem('ihui.master.agentchat.def-1')).toBe('agent-def-1-2'),
@@ -324,13 +326,11 @@ describe('MasterAgentChatDrawer', () => {
   })
 
   it('历史列表读失败时说读不到并可重新读取，不冒充「还没有历史对话」', async () => {
-    let sessionsCalls = 0
     let failSessions = true
     vi.stubGlobal(
       'fetch',
       vi.fn((url: string, init?: RequestInit) => {
-        if (String(url).endsWith('/chat/sessions') && (!init?.method || init.method === 'GET')) {
-          sessionsCalls += 1
+        if (String(url).includes('/chat/sessions') && (!init?.method || init.method === 'GET')) {
           if (failSessions) {
             return Promise.resolve(
               new Response(JSON.stringify({ detail: '列表暂时读不到' }), {
@@ -347,13 +347,115 @@ describe('MasterAgentChatDrawer', () => {
     renderDrawer()
 
     fireEvent.click(screen.getByRole('button', { name: '历史对话' }))
-    expect(await screen.findByText('历史对话没读出来', {}, { timeout: 5000 })).toBeTruthy()
+    expect(await screen.findByText('历史对话没读出来', undefined, { timeout: 4000 })).toBeTruthy()
     expect(screen.queryByText(/还没有历史对话/)).toBeNull()
 
     failSessions = false
     fireEvent.click(screen.getByRole('button', { name: '重新读取' }))
     expect(await screen.findByText('第二段：查空指针')).toBeTruthy()
     expect(screen.queryByText('历史对话没读出来')).toBeNull()
+  })
+
+  it('历史对话可按标题或正文搜索，搜得到旧消息里的词', async () => {
+    const sessionsWithSearch = [
+      { ...HISTORY_SESSIONS[0], search_text: '第二段的问题 这段代码有个空指针风险' },
+      { ...HISTORY_SESSIONS[1], search_text: '第一段的问题 依赖版本没问题 蓝色钥匙' },
+    ]
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        if (String(url).includes('/chat/sessions') && (!init?.method || init.method === 'GET')) {
+          return Promise.resolve(envelope({ sessions: sessionsWithSearch, total: 2 }))
+        }
+        if (String(url).includes('/api/master/chat/history?session_id=')) {
+          const sid = decodeURIComponent(String(url).split('session_id=')[1] ?? '')
+          return Promise.resolve(envelope({ messages: HISTORY_BY_SESSION[sid] ?? [] }))
+        }
+        return Promise.resolve(envelope({ messages: [] }))
+      }),
+    )
+    renderDrawer()
+    await screen.findByText('第二段的问题')
+
+    fireEvent.click(screen.getByRole('button', { name: '历史对话' }))
+    fireEvent.change(screen.getByLabelText('搜索历史对话'), { target: { value: '蓝色钥匙' } })
+    expect(screen.getByText('第一段：聊依赖')).toBeTruthy()
+    expect(screen.queryByText('第二段：查空指针')).toBeNull()
+
+    fireEvent.change(screen.getByLabelText('搜索历史对话'), { target: { value: '不存在的词' } })
+    expect(screen.getByText('没有匹配的对话。')).toBeTruthy()
+  })
+
+  it('历史对话可改名：保存走 PATCH 并刷新列表', async () => {
+    let renamed = ''
+    const calls = stubHistoryFetch((url, init) => {
+      if (url.includes('/chat/sessions/agent-def-1-1') && init?.method === 'PATCH') {
+        const body = JSON.parse(String(init.body)) as { title?: string }
+        renamed = body.title ?? ''
+        return envelope({ session_id: 'agent-def-1-1', title: renamed })
+      }
+      return null
+    })
+    renderDrawer()
+    await screen.findByText('第二段的问题')
+
+    fireEvent.click(screen.getByRole('button', { name: '历史对话' }))
+    fireEvent.click(await screen.findByRole('button', { name: /重命名「第一段/ }))
+    const input = screen.getByLabelText('会话新名称')
+    fireEvent.change(input, { target: { value: '依赖排查记录' } })
+    fireEvent.click(screen.getByRole('button', { name: '保存名称' }))
+
+    await waitFor(() => expect(renamed).toBe('依赖排查记录'))
+    expect(
+      calls.some(
+        (call) =>
+          call.url.endsWith('/api/master/chat/def-1/chat/sessions/agent-def-1-1') &&
+          call.method === 'PATCH',
+      ),
+    ).toBe(true)
+  })
+
+  it('历史对话超过一页时可以继续加载更早的会话', async () => {
+    const pageOne = Array.from({ length: 30 }, (_, index) => ({
+      session_id: `agent-def-1-page1-${index}`,
+      title: `旧对话 ${index}`,
+      last_message: `内容 ${index}`,
+      updated_at: '2026-12-16T10:00:00Z',
+    }))
+    const pageTwo = [
+      {
+        session_id: 'agent-def-1-old',
+        title: '很久以前的一段',
+        last_message: '更早的消息',
+        updated_at: '2026-11-01T10:00:00Z',
+      },
+    ]
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        if (String(url).includes('/chat/sessions?') && (!init?.method || init.method === 'GET')) {
+          return Promise.resolve(
+            envelope(
+              String(url).includes('offset=30')
+                ? { sessions: pageTwo, total: 31 }
+                : { sessions: pageOne, total: 31 },
+            ),
+          )
+        }
+        if (String(url).includes('/api/master/chat/history?session_id=')) {
+          const sid = decodeURIComponent(String(url).split('session_id=')[1] ?? '')
+          return Promise.resolve(envelope({ messages: [{ role: 'user', content: `历史 ${sid}` }] }))
+        }
+        return Promise.resolve(envelope({ messages: [] }))
+      }),
+    )
+    renderDrawer()
+    await screen.findByText('历史 agent-def-1-page1-0')
+
+    fireEvent.click(screen.getByRole('button', { name: '历史对话' }))
+    expect(await screen.findByText('已加载 30 / 共 31 条')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '加载更早的对话' }))
+    expect(await screen.findByText('很久以前的一段')).toBeTruthy()
   })
 
   it('按 Esc 关掉单聊抽屉，并支持把焦点还回触发按钮', async () => {

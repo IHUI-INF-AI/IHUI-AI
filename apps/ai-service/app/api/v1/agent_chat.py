@@ -304,6 +304,7 @@ async def agent_chat_sessions(
     definition_id: str,
     request: Request,
     limit: int = Query(30, ge=1, le=100),
+    offset: int = Query(0, ge=0),
 ) -> dict[str, Any]:
     """列出当前用户与这个智能体的单聊历史（2026-12-16 立）。
 
@@ -333,15 +334,26 @@ async def agent_chat_sessions(
             logger.warning("agent sessions: 读取 %s 失败: %s", sid, exc)
             continue
         title = ""
+        custom_title = ""
         last_message = ""
         updated_at: str | None = None
+        search_parts: list[str] = []
         for row in rows:
             role = str(row.get("role") or "")
             text = " ".join(str(row.get("content") or "").split())
+            # 与总管会话同口径：session_title 行只承载自定义标题，
+            # 不参与首条标题/末条消息/更新时间推导；内部水位行同样跳过。
+            if role == "session_title":
+                if text:
+                    custom_title = text[:60]
+                continue
+            if role not in ("user", "assistant"):
+                continue
             if role == "user" and not title and text:
                 title = text[:40]
             if text:
                 last_message = text[:60]
+                search_parts.append(text)
             stamp = _history_timestamp(row.get("timestamp"))
             if stamp:
                 updated_at = stamp
@@ -350,17 +362,54 @@ async def agent_chat_sessions(
         sessions.append(
             {
                 "session_id": sid,
-                "title": title or "未命名对话",
+                "title": custom_title or title or "未命名对话",
                 "last_message": last_message,
+                "search_text": " ".join(search_parts)[:2000],
                 "updated_at": updated_at,
             }
         )
     sessions.sort(key=lambda item: str(item.get("updated_at") or ""), reverse=True)
+    # 单测直接调函数时不走 FastAPI 参数注入，offset 会是 Query 默认对象；这里兜底成 0。
+    start = offset if isinstance(offset, int) else 0
     return {
         "code": 0,
         "message": "ok",
-        "data": {"sessions": sessions[:limit], "total": len(sessions)},
+        "data": {"sessions": sessions[start : start + limit], "total": len(sessions)},
     }
+
+
+@router.patch("/{definition_id}/chat/sessions/{session_id}")
+async def agent_chat_session_rename(
+    definition_id: str,
+    request: Request,
+    session_id: str,
+) -> dict[str, Any]:
+    """给一条单聊会话改名（与总管会话同一套 session_title 行与归属校验）。"""
+    if not session_id.startswith(_agent_session_prefix(definition_id)):
+        raise HTTPException(status_code=400, detail="只能改名这个智能体的单聊会话")
+    principal = await require_request_user_id(request)
+    user_id = None if principal == DEV_ANONYMOUS_PRINCIPAL else principal
+    await _fetch_definition(user_id, definition_id)
+    if user_id and ":" in session_id:
+        head = session_id.split(":", 1)[0].strip()
+        if head and head != user_id:
+            raise HTTPException(status_code=403, detail="session_id 不属于当前用户")
+    try:
+        body = await request.json()
+    except Exception:  # noqa: BLE001 - body 不是 JSON 按空标题拒，不吐内部栈
+        body = {}
+    title = " ".join(str((body or {}).get("title") or "").split())
+    if not title:
+        raise HTTPException(status_code=400, detail="标题不能为空")
+    title = title[:60]
+    scoped_user_id = memory_store.scope_user_id(session_id, user_id)
+    try:
+        await memory_store.add(session_id, "session_title", title, user_id=scoped_user_id)
+    except Exception as exc:  # noqa: BLE001 - 改名失败给结构化 500，不吐内部栈
+        raise HTTPException(
+            status_code=500, detail=f"单聊会话改名失败: {type(exc).__name__}"
+        ) from exc
+    return {"code": 0, "message": "ok", "data": {"session_id": session_id, "title": title}}
 
 
 @router.delete("/{definition_id}/chat/sessions/{session_id}")

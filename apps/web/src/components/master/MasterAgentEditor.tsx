@@ -28,6 +28,7 @@ import { unifiedRowLabel } from './created-agents-unified-label'
 import { TapTarget, Button } from '@ihui/ui-react'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { MasterButton } from '@/components/master/master-button'
+import { MasterInlineNotice } from './master-inline-notice'
 
 export interface MasterAgentEditorProps {
   definitionId: string
@@ -147,13 +148,19 @@ export function MasterAgentEditor({
         </div>
 
         {error && (
-          <div className="mx-5 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md bg-master-red-soft px-3 py-2">
-            <p className="text-size-label text-master-red">{error}</p>
-            {!loading && !detail ? (
-              <MasterButton size="label" onClick={reloadDetail}>
-                重新读取
-              </MasterButton>
-            ) : null}
+          <div className="mx-5 mt-3">
+            <MasterInlineNotice
+              tone="error"
+              action={
+                !loading && !detail ? (
+                  <MasterButton size="label" onClick={reloadDetail}>
+                    重新读取
+                  </MasterButton>
+                ) : undefined
+              }
+            >
+              {error}
+            </MasterInlineNotice>
           </div>
         )}
 

@@ -12,7 +12,12 @@
  * 原地回落非流式；绝不能让用户读成"这个功能坏了"。
  */
 import { createSseParser } from './sse-parse'
-import { FAIL_TEXT, type ChatPayload, type MasterMemoryDistilled, type MasterStreamStarter } from './master-chat-types'
+import {
+  FAIL_TEXT,
+  type ChatPayload,
+  type MasterMemoryDistilled,
+  type MasterStreamStarter,
+} from './master-chat-types'
 
 export interface StreamReplyOptions {
   apiBase: string
@@ -26,6 +31,8 @@ export interface StreamReplyOptions {
   onMemory?: (notice: MasterMemoryDistilled | null) => void
   /** 组件是否仍挂载 */
   isAlive: () => boolean
+  /** 用户点了停止：中止后不再回落非流式，也不覆盖已收到的部分回复。 */
+  signal?: AbortSignal
 }
 
 export interface StreamReplyResult {
@@ -36,15 +43,19 @@ export interface StreamReplyResult {
 }
 
 export async function runStreamReply(options: StreamReplyOptions): Promise<StreamReplyResult> {
-  const { apiBase, body, stream, flush, onSession, onMemory, isAlive } = options
+  const { apiBase, body, stream, flush, onSession, onMemory, isAlive, signal } = options
   let assembled = ''
   let finalSid: string | undefined
   let finalMemory: MasterMemoryDistilled | null | undefined
   let streamError = ''
 
+  const aborted = () => signal?.aborted === true
+
   try {
+    if (aborted()) return { handled: true, error: '' }
     flush('')
     const parser = createSseParser((evt) => {
+      if (aborted()) return
       try {
         if (evt.name === 'token') {
           const piece = String(JSON.parse(evt.data)?.text ?? '')
@@ -73,14 +84,18 @@ export async function runStreamReply(options: StreamReplyOptions): Promise<Strea
       }
     })
 
-    await stream({ url: `${apiBase}/chat/stream`, body, onChunk: parser })
-    if (!isAlive()) return { handled: true, error: streamError }
+    await stream({ url: `${apiBase}/chat/stream`, body, onChunk: parser, signal })
+    if (aborted() || !isAlive()) return { handled: true, error: streamError }
 
     if (finalSid) onSession(finalSid)
     if (finalMemory !== undefined) onMemory?.(finalMemory)
     if (!assembled && !streamError) flush('这次没有拿到回复内容。')
     return { handled: true, error: streamError }
-  } catch {
+  } catch (err) {
+    // 用户主动停止：这是正常收尾，不是通道故障，不能再回落非流式重发一遍。
+    if (aborted() || (err instanceof Error && err.name === 'AbortError')) {
+      return { handled: true, error: '' }
+    }
     // 流式通道不可用(该端不支持/网络中断)⇒ 交给调用方撤占位并回落非流式。
     return { handled: false, error: '' }
   }

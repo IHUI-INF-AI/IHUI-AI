@@ -209,7 +209,7 @@ export default function ProvidersHealthPage() {
             加载中...
           </div>
         ) : providers.length === 0 ? (
-          <div className="rounded-lg border border-stroke-default border-dashed py-8 text-center text-muted-foreground">
+          <div className="rounded-lg py-8 text-center text-muted-foreground">
             暂无 Provider 数据
           </div>
         ) : (

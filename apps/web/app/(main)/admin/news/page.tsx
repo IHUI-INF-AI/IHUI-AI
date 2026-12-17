@@ -50,7 +50,7 @@ export default function AdminNewsPage() {
         </Button>
       </div>
 
-      <div className="flex gap-1 rounded-lg border border-stroke-default bg-muted/30 p-1">
+      <div className="flex gap-1 rounded-lg bg-muted/30 p-1">
         <button onClick={() => setTab('articles')} className={tabCls(tab === 'articles')}>
           <Newspaper className="mr-1 inline h-4 w-4" />
           文章

@@ -72,7 +72,7 @@ export function WorkflowViewDialog({ item, onClose }: WorkflowViewDialogProps) {
               {dateFmt.format(new Date(item.createdAt))}
             </div>
             {Array.isArray(item.steps) && item.steps.length > 0 ? (
-              <div className="rounded-md border border-stroke-default p-3">
+              <div className="rounded-md p-3">
                 <div className="mb-2 text-label font-medium uppercase text-muted-foreground">
                   {t('steps')}
                 </div>

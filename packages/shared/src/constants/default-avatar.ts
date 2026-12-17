@@ -21,3 +21,12 @@ export const DEFAULT_USER_AVATAR_URL = 'https://www.aizhs.top/images/default-ava
  * 否则空 avatar 数据会退回文字首字占位，用户看到「我的 AI APP」整排没有真图。
  */
 export const DEFAULT_AGENT_AVATAR_PATH = '/images/default-agent.png' as const
+
+/**
+ * 智能体头像字段为空或只有空白时的跨端回退：返回默认真实智能体图路径。
+ * 非空原样返回（各端再按自身规则解析成可访问地址）；Web 直接作为同源静态路径。
+ */
+export function resolveAgentAvatarPath(path?: string | null): string {
+  const trimmed = path?.trim()
+  return trimmed ? trimmed : DEFAULT_AGENT_AVATAR_PATH
+}

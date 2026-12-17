@@ -31,6 +31,8 @@ import {
   type HistoryRow,
 } from './agent-chat-types'
 
+const SESSION_PAGE_SIZE = 30
+
 export function useAgentChat({
   agent,
   displayName,
@@ -43,6 +45,7 @@ export function useAgentChat({
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [sessionId, setSessionId] = useState<string | undefined>(undefined)
   const [sessions, setSessions] = useState<AgentChatSession[]>([])
+  const [sessionsTotal, setSessionsTotal] = useState(0)
   const [sessionsLoading, setSessionsLoading] = useState(false)
   const [sessionsFailed, setSessionsFailed] = useState(false)
   const [historyLoading, setHistoryLoading] = useState(false)
@@ -89,10 +92,13 @@ export function useAgentChat({
   const reloadSessions = useCallback(async (): Promise<AgentChatSession[]> => {
     setSessionsLoading(true)
     try {
-      const payload = await fetchApi<{ sessions?: AgentChatSession[] }>(`${basePath}/sessions`)
+      const payload = await fetchApi<{ sessions?: AgentChatSession[]; total?: number }>(
+        `${basePath}/sessions?limit=${SESSION_PAGE_SIZE}&offset=0`,
+      )
       if (payload.success && payload.data) {
         const list = Array.isArray(payload.data.sessions) ? payload.data.sessions : []
         setSessions(list)
+        setSessionsTotal(typeof payload.data.total === 'number' ? payload.data.total : list.length)
         setSessionsFailed(false)
         return list
       }
@@ -105,6 +111,53 @@ export function useAgentChat({
     }
     return []
   }, [basePath])
+
+  /** 继续加载更早的单聊历史；失败不把已读到的列表清空。 */
+  const loadMoreSessions = useCallback(async (): Promise<void> => {
+    if (sessionsLoading || sessions.length >= sessionsTotal) return
+    setSessionsLoading(true)
+    try {
+      const payload = await fetchApi<{ sessions?: AgentChatSession[]; total?: number }>(
+        `${basePath}/sessions?limit=${SESSION_PAGE_SIZE}&offset=${sessions.length}`,
+      )
+      if (payload.success && payload.data) {
+        const next = Array.isArray(payload.data.sessions) ? payload.data.sessions : []
+        setSessions((prev) => {
+          const seen = new Set(prev.map((item) => item.session_id))
+          return [...prev, ...next.filter((item) => !seen.has(item.session_id))]
+        })
+        if (typeof payload.data.total === 'number') setSessionsTotal(payload.data.total)
+      }
+    } catch {
+      // 保留已加载列表，用户可再点一次重试。
+    } finally {
+      setSessionsLoading(false)
+    }
+  }, [basePath, sessions.length, sessionsLoading, sessionsTotal])
+
+  /** 给一段单聊会话改名：复用总管同一套 session_title 行存储，成功后重拉列表。 */
+  const renameSession = useCallback(
+    async (sid: string, title: string): Promise<boolean> => {
+      const text = title.trim()
+      if (!sid || !text || sendingRef.current) return false
+      try {
+        const payload = await fetchApi<{ session_id?: string; title?: string }>(
+          `${basePath}/sessions/${encodeURIComponent(sid)}`,
+          {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title: text }),
+          },
+        )
+        if (!payload.success) return false
+        await reloadSessions()
+        return true
+      } catch {
+        return false
+      }
+    },
+    [basePath, reloadSessions],
+  )
 
   /** 回放某一段历史：读到才切过去；读不出来留在当前这段并提示，不把画面清空。 */
   const loadSession = useCallback(
@@ -157,10 +210,14 @@ export function useAgentChat({
     void (async () => {
       setSessionsLoading(true)
       let list: AgentChatSession[] = []
+      let total = 0
       try {
-        const payload = await fetchApi<{ sessions?: AgentChatSession[] }>(`${basePath}/sessions`)
+        const payload = await fetchApi<{ sessions?: AgentChatSession[]; total?: number }>(
+          `${basePath}/sessions?limit=${SESSION_PAGE_SIZE}&offset=0`,
+        )
         if (payload.success && payload.data && Array.isArray(payload.data.sessions)) {
           list = payload.data.sessions
+          total = typeof payload.data.total === 'number' ? payload.data.total : list.length
           setSessionsFailed(false)
         } else {
           setSessionsFailed(true)
@@ -171,6 +228,7 @@ export function useAgentChat({
       }
       if (cancelled) return
       setSessions(list)
+      setSessionsTotal(total)
       setSessionsLoading(false)
       const target = saved || list[0]?.session_id || ''
       if (target) await loadSession(target)
@@ -319,8 +377,10 @@ export function useAgentChat({
     abortRef,
     deleteSession,
     historyLoading,
+    loadMoreSessions,
     messages,
     reloadSessions,
+    renameSession,
     sendMessage,
     sending,
     sessionId,
@@ -328,6 +388,7 @@ export function useAgentChat({
     sessions,
     sessionsFailed,
     sessionsLoading,
+    sessionsTotal,
     setMessages,
     setSessionId,
     startNewSession,

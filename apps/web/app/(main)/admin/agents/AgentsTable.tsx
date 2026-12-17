@@ -9,6 +9,7 @@ import { useTranslations, useLocale } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { Avatar } from '@/components/data/Avatar'
 import { Button } from '@ihui/ui-react'
+import { resolveAgentAvatarPath } from '@ihui/shared/constants'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 import { STATUS_CLASS, STATUS_KEY } from './helpers'
@@ -54,7 +55,7 @@ export function AgentsTable({
       render: (a) => (
         <>
           <div className="flex items-center gap-2">
-            <Avatar src={a.avatar ?? undefined} name={a.name ?? 'A'} size="sm" />
+            <Avatar src={resolveAgentAvatarPath(a.avatar)} name={a.name ?? 'A'} size="sm" />
             <span className="font-medium">{a.name}</span>
           </div>
         </>

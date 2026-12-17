@@ -155,7 +155,7 @@ export function BatchDetail({
   ]
 
   return (
-    <div className="space-y-3 rounded-lg border border-stroke-default p-3">
+    <div className="space-y-3 rounded-lg p-3">
       <div className="flex items-center justify-between">
         <h3 className="section-title">{t('detailTitle')}</h3>
         <button className="text-label text-muted-foreground underline" onClick={onClose}>

@@ -26,12 +26,13 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
             <h2 className="whitespace-nowrap text-size-headline font-semibold leading-8 text-master-ink">
               我的智能体
             </h2>
-            <div className="flex shrink-0 whitespace-nowrap rounded-md border border-stroke-default bg-master-surface p-0.5">
+            <div className="flex shrink-0 whitespace-nowrap rounded-md bg-master-surface p-0.5">
               <TapTarget
                 type="button"
                 onClick={() => {
                   ctx.setView('active')
                   ctx.setSelected(new Set())
+                  ctx.setBulkReceipt(null)
                 }}
                 aria-pressed={ctx.view === 'active'}
                 className={`shrink-0 whitespace-nowrap rounded-md px-2 py-1 text-size-caption transition ${
@@ -47,6 +48,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
                 onClick={() => {
                   ctx.setView('deleted')
                   ctx.setSelected(new Set())
+                  ctx.setBulkReceipt(null)
                 }}
                 aria-pressed={ctx.view === 'deleted'}
                 className={`shrink-0 whitespace-nowrap rounded-md px-2 py-1 text-size-caption transition ${
@@ -62,6 +64,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
                 onClick={() => {
                   ctx.setView('all')
                   ctx.setSelected(new Set())
+                  ctx.setBulkReceipt(null)
                 }}
                 aria-pressed={ctx.view === 'all'}
                 className={`shrink-0 whitespace-nowrap rounded-md px-2 py-1 text-size-caption transition ${
@@ -162,7 +165,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
 
       {ctx.selectedCount > 0 && (
         <div className="shrink-0 px-7 pt-4">
-          <div className="flex flex-wrap items-center gap-2 rounded-md border border-stroke-default bg-master-soft-2 px-3 py-2 text-size-label text-master-ink-muted">
+          <div className="flex flex-wrap items-center gap-2 rounded-md bg-master-soft-2 px-3 py-2 text-size-label text-master-ink-muted">
             <span>已选 {ctx.selectedCount} 个</span>
             {ctx.bulkBusy ? (
               <span className="inline-flex items-center gap-1.5">
@@ -197,13 +200,58 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
         </div>
       )}
 
+      {ctx.bulkReceipt && (
+        <div className="shrink-0 px-7 pt-4">
+          <div
+            data-testid="created-agents-bulk-receipt"
+            className="rounded-md bg-master-canvas px-4 py-2.5 text-size-label text-master-ink-muted"
+          >
+            <div className="flex items-start gap-2">
+              <p className="min-w-0 flex-1">
+                批量{ctx.bulkReceipt.label}回执：成功 {ctx.bulkReceipt.succeeded} 个
+                {ctx.bulkReceipt.failed > 0 ? `，没成 ${ctx.bulkReceipt.failed} 个` : '，全部完成'}
+                （共 {ctx.bulkReceipt.total} 个）
+              </p>
+              <TapTarget
+                type="button"
+                aria-label="关闭批量回执"
+                onClick={() => ctx.setBulkReceipt(null)}
+                className="-mr-1 shrink-0 rounded-md p-1 text-master-ink-faint transition hover:bg-master-soft-2 hover:text-master-ink"
+              >
+                <X className="h-3.5 w-3.5" />
+              </TapTarget>
+            </div>
+            <ul className="mt-1.5 space-y-1">
+              {ctx.bulkReceipt.items.map((item) => (
+                <li
+                  key={item.id}
+                  className="flex flex-wrap items-baseline gap-x-1.5 text-size-caption"
+                >
+                  <span className="font-medium text-master-ink">{item.name}</span>
+                  <span className={item.ok ? 'text-master-green' : 'text-master-red'}>
+                    {item.ok
+                      ? `已${ctx.bulkReceipt?.label}`
+                      : `没${ctx.bulkReceipt?.label}成：${item.reason || '原因不明'}`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {ctx.bulkReceipt.failed > 0 && (
+              <p className="mt-1 text-size-caption text-master-ink-faint">
+                没成的仍保持勾选，可以直接再点一次重试；成功项已刷新状态。
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* 2026-12-14：「在用的」一只自建都没有时，这份清单本来就没有东西可失败 ——
           限流/断网把整条红条糊在主区顶部，反而盖掉了「现成能派活的」那块。
           这种情况把错误下沉到空态里的一行淡提示（空态自带重试），不在这里抢视线。 */}
       {(ctx.notice || (ctx.error && (ctx.hasDefinitions || ctx.view === 'deleted'))) && (
         <div className="shrink-0 px-7 pt-4">
           {ctx.notice && (
-            <div className="flex items-start gap-2 rounded-md border border-stroke-subtle bg-master-canvas px-4 py-2.5 text-size-label text-master-ink-muted">
+            <div className="flex items-start gap-2 rounded-md bg-master-canvas px-4 py-2.5 text-size-label text-master-ink-muted">
               <span className="min-w-0 flex-1">{ctx.notice}</span>
               <TapTarget
                 type="button"
