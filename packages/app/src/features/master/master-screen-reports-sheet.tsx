@@ -18,6 +18,8 @@ import {
   isExecutableReport,
   reportKindLabel,
   reportStatusLabel,
+  successfullyExecutedReportIds,
+  type MasterReportExecutionBudget,
   type MasterReportItem,
 } from '@ihui/shared/master'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
@@ -35,6 +37,7 @@ export function MasterReportsSheet({
   tk,
   items,
   unread,
+  execution = null,
   loading = false,
   refreshing = false,
   marking = false,
@@ -52,6 +55,7 @@ export function MasterReportsSheet({
   tk: AppThemeTokens
   items: MasterReportItem[]
   unread: number
+  execution?: MasterReportExecutionBudget | null
   loading?: boolean
   refreshing?: boolean
   marking?: boolean
@@ -66,10 +70,11 @@ export function MasterReportsSheet({
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
   const [executeNotice, setExecuteNotice] = useState<{ ok: boolean; text: string } | null>(null)
   const digest = useMemo(() => buildReportDigest(items, new Date()), [items])
+  const executedIds = useMemo(() => successfullyExecutedReportIds(items), [items])
   if (!open) return null
 
   const handleExecute = async (item: MasterReportItem) => {
-    if (!onExecute || executingId) return
+    if (!onExecute || executingId || executedIds.has(item.id)) return
     setExecuteNotice(null)
     const result = await onExecute(item.id)
     setExecuteNotice({ ok: result.ok, text: result.message })
@@ -162,6 +167,11 @@ export function MasterReportsSheet({
                 {`没跑成 ${digest.todayFailed}`}
               </Text>
               <Text style={styles.reportSummaryText}>{`累计 ${digest.total} 条`}</Text>
+              {execution ? (
+                <Text style={styles.reportSummaryText}>
+                  {`今日执行剩余 ${execution.remaining}/${execution.dailyLimit}`}
+                </Text>
+              ) : null}
             </View>
 
             <ScrollView style={styles.reportList} contentContainerStyle={styles.reportListContent}>
@@ -228,14 +238,24 @@ export function MasterReportsSheet({
                                 variant="outline"
                                 size="mini"
                                 style={
-                                  executingId !== null ? styles.reportActionDisabled : undefined
+                                  executingId !== null || executedIds.has(item.id)
+                                    ? styles.reportActionDisabled
+                                    : undefined
                                 }
                                 onPress={() => void handleExecute(item)}
-                                disabled={executingId !== null}
+                                disabled={executingId !== null || executedIds.has(item.id)}
                                 accessibilityRole="button"
-                                accessibilityLabel={`交给总管执行：${item.title}`}
+                                accessibilityLabel={
+                                  executedIds.has(item.id)
+                                    ? `总管已执行：${item.title}`
+                                    : `交给总管执行：${item.title}`
+                                }
                               >
-                                {executingId === item.id ? '正在交给总管…' : '交给总管执行'}
+                                {executingId === item.id
+                                  ? '正在交给总管…'
+                                  : executedIds.has(item.id)
+                                    ? '总管已执行'
+                                    : '交给总管执行'}
                               </Button>
                             ) : null}
                           </View>
