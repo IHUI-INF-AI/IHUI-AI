@@ -38,7 +38,7 @@ import type { PresentationBlock } from './presentation-units'
 // 只渲染激活版本,否则"点一次编辑出两个气泡"(纯函数在 @/lib/message-version-family)。
 // 票59 2/3(2026-10-22):投影吃用户手动切换态(activeVersionByRoot),并给出每条
 // 消息的版本位置(versionFamilyPosition)供气泡上的版本菜单渲染。
-import { projectActiveMessages } from '@/lib/message-version-family'
+import { hasVersionFamilyCoords, projectActiveMessages } from '@/lib/message-version-family'
 import type { MessageVersionInfo } from '@/lib/message-version-family-index'
 import { buildVersionInfoByMessageId } from '@/lib/message-version-family-index'
 // 差距⑤(2026-10-30):「分享此回合」深链的轮次序号投影 —— id → turnOrdinal 的
@@ -143,6 +143,70 @@ interface MessageListProps {
   trailing?: React.ReactNode
 }
 
+/**
+ * 流式尾消息快路径(2026-12-17 对标 Chrome):
+ * 对话流式每 token 只替换最后一条消息对象，前面所有消息引用保持不变。
+ * 版本族投影、展示开关剥离、版本族索引、轮次序号都只依赖 id / 族坐标 / 历史对象；
+ * 命中「等长 + 前缀引用全同 + 末条族坐标未变」时无需每帧重建整表结构，
+ * 只需在结果数组尾部换掉末条对象（若末条被版本族抑制则结果引用原样复用）。
+ */
+interface VisibleProjectionCacheEntry {
+  source: readonly ChatMessage[]
+  activeVersionByRoot: Record<string, string>
+  showReasoning: boolean
+  showToolCalls: boolean
+  projectedSource: ChatMessage[]
+  visible: ChatMessage[]
+}
+
+function sameProjectionCoords(a: ChatMessage, b: ChatMessage): boolean {
+  return (
+    a.id === b.id &&
+    (a.parentMessageId ?? null) === (b.parentMessageId ?? null) &&
+    (a.siblingIndex ?? null) === (b.siblingIndex ?? null)
+  )
+}
+
+function hasSameMessagePrefix(
+  previous: readonly ChatMessage[],
+  next: readonly ChatMessage[],
+  endExclusive: number,
+): boolean {
+  for (let i = 0; i < endExclusive; i += 1) {
+    if (previous[i] !== next[i]) return false
+  }
+  return true
+}
+
+function stripProjectedMessage(
+  message: ChatMessage,
+  bucket: WeakMap<ChatMessage, ChatMessage>,
+  showReasoning: boolean,
+  showToolCalls: boolean,
+): ChatMessage {
+  if (message.role !== 'assistant') return message
+  const needsReasoningStrip = !showReasoning && message.reasoning !== undefined
+  const needsToolStrip =
+    !showToolCalls &&
+    (message.toolCalls !== undefined ||
+      message.planSteps !== undefined ||
+      message.subagentActivities !== undefined ||
+      message.terminalTasks !== undefined)
+  if (!needsReasoningStrip && !needsToolStrip) return message
+  const cached = bucket.get(message)
+  if (cached) return cached
+  const next = { ...message }
+  if (!showReasoning) next.reasoning = undefined
+  if (!showToolCalls) {
+    next.toolCalls = undefined
+    next.planSteps = undefined
+    next.subagentActivities = undefined
+    next.terminalTasks = undefined
+  }
+  bucket.set(message, next)
+  return next
+}
+
 export function MessageList({
   messages,
   isStreaming,
@@ -196,39 +260,83 @@ export function MessageList({
   const strippedMessageCacheRef = React.useRef(
     new Map<string, WeakMap<ChatMessage, ChatMessage>>(),
   )
+  const visibleProjectionCacheRef = React.useRef<VisibleProjectionCacheEntry | null>(null)
   const visibleMessages = React.useMemo(() => {
-    const projected = projectActiveMessages(messages, activeVersionByRoot)
-    if (showReasoning && showToolCalls) return projected
     const modeKey = `${showReasoning ? 1 : 0}:${showToolCalls ? 1 : 0}`
-    let cache = strippedMessageCacheRef.current.get(modeKey)
-    if (!cache) {
-      cache = new WeakMap<ChatMessage, ChatMessage>()
-      strippedMessageCacheRef.current.set(modeKey, cache)
+    let bucket = strippedMessageCacheRef.current.get(modeKey)
+    if (!bucket) {
+      bucket = new WeakMap<ChatMessage, ChatMessage>()
+      strippedMessageCacheRef.current.set(modeKey, bucket)
     }
-    const bucket = cache
-    return projected.map((m) => {
-      if (m.role !== 'assistant') return m
-      const needsReasoningStrip = !showReasoning && m.reasoning !== undefined
-      const needsToolStrip =
-        !showToolCalls &&
-        (m.toolCalls !== undefined ||
-          m.planSteps !== undefined ||
-          m.subagentActivities !== undefined ||
-          m.terminalTasks !== undefined)
-      if (!needsReasoningStrip && !needsToolStrip) return m
-      const cached = bucket.get(m)
-      if (cached) return cached
-      const next = { ...m }
-      if (!showReasoning) next.reasoning = undefined
-      if (!showToolCalls) {
-        next.toolCalls = undefined
-        next.planSteps = undefined
-        next.subagentActivities = undefined
-        next.terminalTasks = undefined
+    const stripMessage = (m: ChatMessage): ChatMessage =>
+      stripProjectedMessage(m, bucket, showReasoning, showToolCalls)
+    const stripAll = (list: readonly ChatMessage[]): ChatMessage[] => {
+      if (showReasoning && showToolCalls) return list as ChatMessage[]
+      return list.map(stripMessage)
+    }
+
+    const prev = visibleProjectionCacheRef.current
+    if (
+      prev &&
+      prev.activeVersionByRoot === activeVersionByRoot &&
+      prev.showReasoning === showReasoning &&
+      prev.showToolCalls === showToolCalls &&
+      prev.source.length === messages.length &&
+      messages.length > 0
+    ) {
+      if (hasSameMessagePrefix(prev.source, messages, messages.length - 1)) {
+        const last = messages[messages.length - 1]!
+        const prevLast = prev.source[messages.length - 1]!
+        // 仅「末条消息对象真的被替换」走尾缓存快路径；同对象仅数组换壳时走完整路径，
+        // 保持下游投影缓存能刷新 reused/recomputed 统计（原样重渲染测试口径）。
+        if (last !== prevLast && sameProjectionCoords(prevLast, last)) {
+          let projectedSource = prev.projectedSource
+          let visible = prev.visible
+          const lastProjectedIndex = projectedSource.length - 1
+          const lastWasProjected =
+            lastProjectedIndex >= 0 && projectedSource[lastProjectedIndex]!.id === prevLast.id
+          if (lastWasProjected) {
+            projectedSource = projectedSource.slice()
+            projectedSource[lastProjectedIndex] = last
+            if (showReasoning && showToolCalls) {
+              visible = projectedSource
+            } else if (
+              prev.visible.length > 0 &&
+              prev.visible[prev.visible.length - 1]!.id === prevLast.id
+            ) {
+              visible = prev.visible.slice()
+              visible[visible.length - 1] = stripMessage(last)
+            } else {
+              visible = stripAll(projectedSource)
+            }
+          } else if (showReasoning && showToolCalls) {
+            // 末条被版本族投影抑制:投影结果与可见数组都与上一帧同一引用。
+            visible = projectedSource
+          }
+          visibleProjectionCacheRef.current = {
+            source: messages,
+            activeVersionByRoot,
+            showReasoning,
+            showToolCalls,
+            projectedSource,
+            visible,
+          }
+          return visible
+        }
       }
-      bucket.set(m, next)
-      return next
-    })
+    }
+
+    const projectedSource = projectActiveMessages(messages, activeVersionByRoot)
+    const visible = stripAll(projectedSource)
+    visibleProjectionCacheRef.current = {
+      source: messages,
+      activeVersionByRoot,
+      showReasoning,
+      showToolCalls,
+      projectedSource,
+      visible,
+    }
+    return visible
   }, [messages, activeVersionByRoot, showReasoning, showToolCalls])
 
   // 票59 2/3:每条带族坐标消息的版本位置(一次渲染算一遍)。
@@ -237,18 +345,62 @@ export function MessageList({
   // versionFamilyPosition(O(N²)),流式每 token 重算长会话直接卡死。
   // 传入上一版索引做内容等价复用:未改动的多版本消息继续拿同一 info 引用,memo 不击穿。
   const versionInfoCacheRef = React.useRef<Map<string, MessageVersionInfo>>(new Map())
+  const versionInfoProjectionCacheRef = React.useRef<{
+    source: readonly ChatMessage[]
+    map: Map<string, MessageVersionInfo>
+  } | null>(null)
   const versionInfoByMessageId = React.useMemo(() => {
+    const prev = versionInfoProjectionCacheRef.current
+    if (
+      prev &&
+      prev.source.length === messages.length &&
+      messages.length > 0 &&
+      hasSameMessagePrefix(prev.source, messages, messages.length - 1)
+    ) {
+      const last = messages[messages.length - 1]!
+      const prevLast = prev.source[messages.length - 1]!
+      if (
+        last === prevLast ||
+        (!hasVersionFamilyCoords(last) && !hasVersionFamilyCoords(prevLast))
+      ) {
+        // 普通流式正文不长版本族坐标:前缀消息对象全同、末条无族坐标 ⇒ 族索引结构不变，
+        // 直接复用上一帧 Map，省掉每帧新建两张 Map 与全表扫描。
+        versionInfoProjectionCacheRef.current = { source: messages, map: prev.map }
+        versionInfoCacheRef.current = prev.map
+        return prev.map
+      }
+    }
     const next = buildVersionInfoByMessageId(messages, versionInfoCacheRef.current)
     versionInfoCacheRef.current = next
+    versionInfoProjectionCacheRef.current = { source: messages, map: next }
     return next
   }, [messages])
 
   // 差距⑤(2026-10-30):id → turnOrdinal 投影(口径见 @/lib/turn-deeplink)。
   // 吃全量 messages(不受呈现过滤影响),续算不被打断。
-  const turnOrdinalById = React.useMemo(
-    () => projectTurnOrdinals(messages, { windowed: messagesTurnWindowed }),
-    [messages, messagesTurnWindowed],
-  )
+  const turnOrdinalCacheRef = React.useRef<{
+    source: readonly ChatMessage[]
+    windowed: boolean
+    map: Map<string, number>
+  } | null>(null)
+  const turnOrdinalById = React.useMemo(() => {
+    const prev = turnOrdinalCacheRef.current
+    if (
+      prev &&
+      prev.windowed === messagesTurnWindowed &&
+      prev.source.length === messages.length &&
+      (messages.length === 0 ||
+        (hasSameMessagePrefix(prev.source, messages, messages.length - 1) &&
+          prev.source[messages.length - 1]!.id === messages[messages.length - 1]!.id))
+    ) {
+      // 流式正文更新不改 id 序列与窗口态 ⇒ 轮次序号表原样复用，免每帧重建 Map。
+      turnOrdinalCacheRef.current = { source: messages, windowed: messagesTurnWindowed, map: prev.map }
+      return prev.map
+    }
+    const next = projectTurnOrdinals(messages, { windowed: messagesTurnWindowed })
+    turnOrdinalCacheRef.current = { source: messages, windowed: messagesTurnWindowed, map: next }
+    return next
+  }, [messages, messagesTurnWindowed])
 
   // 切换只改读投影的激活版本,不写库、不发请求(判族口径在 lib/message-version-family.ts)
   const onSelectMessageVersion = React.useCallback(
@@ -396,7 +548,18 @@ export function MessageList({
       lastConversationIdRef.current = conversationId
       useBusinessFormStore.getState().clearFormsForMessages(ownedFormMessageIdsRef.current)
     }
-    ownedFormMessageIdsRef.current = messages.map((m) => m.id)
+    const prevIds = ownedFormMessageIdsRef.current
+    let sameIds = prevIds.length === messages.length
+    if (sameIds) {
+      for (let i = 0; i < messages.length; i += 1) {
+        if (prevIds[i] !== messages[i]!.id) {
+          sameIds = false
+          break
+        }
+      }
+    }
+    // 流式每 token 只换末条消息对象,id 集合不变 ⇒ 不再每帧 map 重建整份 id 数组。
+    if (!sameIds) ownedFormMessageIdsRef.current = messages.map((m) => m.id)
   }, [conversationId, messages])
 
   // ── 轮次呈现投影层装载(2026-10-29 立,`turn-presentation.ts` 的第一个生产消费方)──
