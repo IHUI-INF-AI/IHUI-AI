@@ -114,6 +114,14 @@ describe('resolveTenantIdentifier — 子域名解析', () => {
   it('admin.example.com → null（白名单）', () => {
     expect(resolveTenantIdentifier(mockReq({ host: 'admin.example.com' }))).toBeNull()
   })
+
+  it('api-direct.aizhs.top → null（RN IPv6 直连入口，不能被当成租户 api-direct）', () => {
+    expect(resolveTenantIdentifier(mockReq({ host: 'api-direct.aizhs.top' }))).toBeNull()
+  })
+
+  it('api-direct.aizhs.top:443 → null（带端口同样放行）', () => {
+    expect(resolveTenantIdentifier(mockReq({ host: 'api-direct.aizhs.top:443' }))).toBeNull()
+  })
 })
 
 describe('resolveTenantIdentifier — header 优先级覆盖 host', () => {
