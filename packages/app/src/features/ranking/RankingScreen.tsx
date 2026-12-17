@@ -255,7 +255,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     podiumFirst: {
       backgroundColor: tk.warning.amberLight,
-      borderColor: tk.stroke.warningText,
+      borderColor: tk.stroke.warning,
     },
     // 头像框一律无描边(李总定档,门 344 R36):名次色只给名次徽章/名次文字,头像框不叠 border。
     podiumAvatar: {
