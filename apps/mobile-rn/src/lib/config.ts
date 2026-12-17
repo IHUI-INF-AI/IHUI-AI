@@ -143,25 +143,16 @@ if (
 }
 
 /**
- * WebSocket 基址(实时通道专用,与 REST **刻意分域**;键名与解析优先级照搬 web 侧
+ * WebSocket 基址(实时通道专用,键名与解析优先级照搬 web 侧
  * `apps/web/src/lib/ws-url.ts` + `deploy/prod-bundle/svc/run-web.ps1`,不新造第二套口径)。
  *
- * 为什么 REST 与 WS 不能是同一个域名(2026-10-21 现测,非推测):
- *   - `wss://api.aizhs.top/ws/notifications` 带 Upgrade 头 3/3 拿到 **101**;
- *   - `wss://www.aizhs.top/ws/notifications` 同构造 3/3 拿到 **404**;
- *   - 决定性对照:www 那枚 404 的响应头带 `x-api-version: 1` / `x-trace-id` / `x-ratelimit-*`
- *     —— 与 `api.aizhs.top/ws/notifications` **不带 Upgrade 头**时的 404 同一副签名 ⇒
- *     请求确实抵达了 api(8802),是**升级语义没跟着走完整条腿**(EdgeOne → web 那一跳)。
- *     哪个具体层剥掉的不判、也不许照猜去改:判据只认"www 臂今天承载不了 WS 握手"这一条实测。
- *   - `/ws/ticket`(REST 换票)与 `/ws/broadcast`、`/ws/live-chat` 同源同域,一起跟着走。
- *
- * 因此:REST 走 www 臂(EdgeOne → 家宽源站,ttfb 现测 0.23~0.29s),WS 钉回 api 臂
- * (Cloudflare Tunnel,跨境慢但能握手)。**两个域名都必须一直活着** ——
- * `EXPO_PUBLIC_*` 是 metro 转换期内联进 JS 的,已经装在用户机上的旧包仍然指向
- * `api.aizhs.top`,撤掉那条臂等于把没升级的用户整体断网。
- *
- * 回退到 `API_BASE_URL`(而不是某个写死的域):开发构建里两者同为本机回环,行为零变化;
- * 生产由 `eas.json` / 两条 release 工作流显式钉住,漏钉即由镜像回归点名。
+ * 2026-12-17 统一定档:API、WS、Web 三路统一指向国内唯一公共边缘入口
+ * `https://fast.aizhs.top:8443`(同端口承载 Web 前门、REST 转发与 WS 握手)。
+ * 历史(2026-10-21 实测,仅作取证保留):www 臂曾剥掉 Upgrade 导致
+ * `wss://www.aizhs.top/ws/notifications` 恒 404,WS 一度单独钉在 api.aizhs.top;
+ * 旧域名现在只作为已安装旧包的兼容入口保留,新发布包由 `eas.json` 与发布工作流
+ * 显式钉到 fast。仍回退到 `API_BASE_URL`(而不是某个写死的域):开发构建里两者同为
+ * 本机回环,行为零变化;生产漏钉由镜像回归点名。
  */
 export const WS_BASE_URL = process.env.EXPO_PUBLIC_WS_BASE_URL || API_BASE_URL
 
@@ -182,7 +173,7 @@ export const WEB_BASE_URL = process.env.EXPO_PUBLIC_WEB_URL || 'http://localhost
  * 2026-12-17 纠偏:旧默认值 `https://www.aizhs.top/api/health` 与生产构建注入的
  * `EXPO_PUBLIC_API_BASE_URL=https://www.aizhs.top` **完全同址**,两个探针打的是同一个 URL。
  * 于是隧道/服务端抖动时两个样本一起失败,共享判据连续 3 轮后把"连不上服务器"误报成
- * 用户的"网络已断开"(红条常驻)。生产环境 primary 走 www、WS 走 api,不能再拿自家域名当旁证。
+ * 用户的"网络已断开"(红条常驻)。旧基址与主探测同址时不能再拿自家域名当旁证。
  *
  * 现值取国内可达性稳定的百度站点图标(固定 200、体积小、无登录无地域限制),与本站基础设施
  * 零耦合:只要设备真的能上网(哪怕本站全挂),它就能答,判据落 `online` 而不是把用户判离线。
