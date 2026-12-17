@@ -61,7 +61,6 @@ const adminPaths = [
   '/admin/workflows',
   '/admin/logs',
   '/admin/events',
-  '/admin/api-debug',
   '/admin/monitor/alerts',
   '/admin/shop/products',
   '/admin/oauth/apps',

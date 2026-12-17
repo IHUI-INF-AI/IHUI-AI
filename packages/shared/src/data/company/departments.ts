@@ -1076,8 +1076,8 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
           },
           {
             name: 'API 运维',
-            summary: 'API 调试、分组、日志与用量。',
-            href: '/admin/api-debug',
+            summary: 'API 分组、日志与用量。',
+            href: '/admin/api-logs',
             adminOnly: true,
             pages: [
               p('API 分组', '/admin/api-groups'),

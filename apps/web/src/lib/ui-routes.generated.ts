@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: 3b28a076246a47474afcf1cd3ac41641840e576f
-// inputsSha256: affaf39b4aa9141b71ea3bd38eb81b78cf4cf82bb6194f1380e6bbba54b8c76f
+// sourceCommit: 68602db8b097b6805c74529240dc7f688a177ee8
+// inputsSha256: e2db12ac34d300ad86a07e1d6459139083e36c5b190330ae6b0fca6b971daf99
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -42,7 +42,6 @@
 // input: apps/web/app/(main)/admin/ai-skills/page.tsx f7ecefd78d6ced58516553afe7995db1a76223756e45934c7162dae96ce8a79c
 // input: apps/web/app/(main)/admin/ai-world/sites/page.tsx a59630014a676a9eeb4da9adfd7eb67669c41cb565a8f8c0f13d88aa093ef925
 // input: apps/web/app/(main)/admin/announcements/page.tsx 32dab6ec13d951b763e3b41fddfb10b1c37ba32e3fe498482c3cd61b1448470f
-// input: apps/web/app/(main)/admin/api-debug/page.tsx 7e51b82736bc3370cbef185ffdb85b73ad55fa2306c1bd6c9b754ac920bb4a23
 // input: apps/web/app/(main)/admin/api-groups/page.tsx dba422f5c53d7754b75295c93a18df8b09903525fb88cac27c930910dc3d5481
 // input: apps/web/app/(main)/admin/api-logs/page.tsx 5d1401a8c5a35233f396965956c8f4f7227ea67dfd1d331107ed2a83dbc255af
 // input: apps/web/app/(main)/admin/api-platform/apps/page.tsx 9f73c43dedc59b957081224eb2487176e9cf91f7bd7e1dd1348a504744895f6b
@@ -234,7 +233,6 @@
 // input: apps/web/app/(main)/admin/providers-health/page.tsx 440952850adee619da51653882135b0ee3ea4a0a52ab07f13114c94bbcdf62f0
 // input: apps/web/app/(main)/admin/realname-audit/page.tsx ca06f23d996514f149b05e9a18f84d6c62474f1ed1da6c315af374d88e845e3a
 // input: apps/web/app/(main)/admin/recommendation-config/page.tsx 8de59fe4c7dd1ff03140914423c291b6b35e2434824c05472cd15e6df5ad8aeb
-// input: apps/web/app/(main)/admin/redis-monitor/page.tsx 99f28b62a4868e419570dbc1a8c20b34c2681121274cb91717a6df17e0e47973
 // input: apps/web/app/(main)/admin/refund/[id]/page.tsx 4f59dac8a3a1c8070195e179f88ee57dc1024c88d59d0fec3e7107d0b4d0dd36
 // input: apps/web/app/(main)/admin/refund/page.tsx 6ef8b1384ca401e540a20eb0607e45386dba653255324d61d7f328cf1c6f1061
 // input: apps/web/app/(main)/admin/relay-param-ops/page.tsx c5711c0c83d9df1a40c33ed78192fd820df163b4735cb0ff8b3a8fd3f875d218
@@ -280,7 +278,6 @@
 // input: apps/web/app/(main)/admin/security/ip-reputation/page.tsx 90a28f4f466b975fd55b1edfaad25961df11039c172da8e8108ac99c469b31ed
 // input: apps/web/app/(main)/admin/security/threat-dashboard/page.tsx 0fa26d70ff1ec5438c269b1c8273c941c409c3e1ce8254a2dfa4caa7dbafc9c6
 // input: apps/web/app/(main)/admin/sensitive-word/page.tsx 80f24dc80f7998a85611280b775e3f13d31890608f3d7ecce21b471415993bfa
-// input: apps/web/app/(main)/admin/server-recovery/page.tsx ea75b75b6a97748f932b7955ff81e0078d200b97d33047ecfd4e327542a8375f
 // input: apps/web/app/(main)/admin/shop/funds/page.tsx 34b9e89b96a47f6627cdffc75c6036fbd0efaa4568cf576a4f18d226257c74d5
 // input: apps/web/app/(main)/admin/shop/products/page.tsx ad1994c56a204d140d880ec9b8c7749a2edd76040c0bc905b97bfe7ba8beb8c6
 // input: apps/web/app/(main)/admin/shop/withdrawals/page.tsx de19a625210bbeda4ac752446ad6c8b71ea2f79b6d54c789c6e186485c38ff40
@@ -872,7 +869,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx 4a0640b91b55cdce036d25bc117851a18a7f6f3b1ed45a9a484ad8d1d3030b6e
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2026-12-17T10:33:56.385Z
+// generatedAt: 2026-12-17T10:36:25.392Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
@@ -901,7 +898,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/admin/ai-skills', param: false, group: 'admin' },
   { path: '/admin/ai-world/sites', param: false, group: 'admin' },
   { path: '/admin/announcements', param: false, group: 'admin' },
-  { path: '/admin/api-debug', param: false, group: 'admin' },
   { path: '/admin/api-groups', param: false, group: 'admin' },
   { path: '/admin/api-logs', param: false, group: 'admin' },
   { path: '/admin/api-platform/apps', param: false, group: 'admin' },
@@ -1092,7 +1088,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/admin/providers-health', param: false, group: 'admin' },
   { path: '/admin/realname-audit', param: false, group: 'admin' },
   { path: '/admin/recommendation-config', param: false, group: 'admin' },
-  { path: '/admin/redis-monitor', param: false, group: 'admin' },
   { path: '/admin/refund', param: false, group: 'admin' },
   { path: '/admin/refund/:id', param: true, group: 'admin' },
   { path: '/admin/relay', param: false, group: 'admin' },
@@ -1138,7 +1133,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/admin/security/ip-reputation', param: false, group: 'admin' },
   { path: '/admin/security/threat-dashboard', param: false, group: 'admin' },
   { path: '/admin/sensitive-word', param: false, group: 'admin' },
-  { path: '/admin/server-recovery', param: false, group: 'admin' },
   { path: '/admin/shop/funds', param: false, group: 'admin' },
   { path: '/admin/shop/products', param: false, group: 'admin' },
   { path: '/admin/shop/withdrawals', param: false, group: 'admin' },

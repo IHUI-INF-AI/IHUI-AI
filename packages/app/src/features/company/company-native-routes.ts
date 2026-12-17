@@ -45,7 +45,6 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
   'admin/monitor/panels': { route: 'AdminConsole', params: { route: 'admin/monitor/panels' } },
   'admin/circles/dynamics': { route: 'AdminConsole', params: { route: 'admin/circles/dynamics' } },
   'admin/gray-release': { route: 'AdminConsole', params: { route: 'admin/gray-release' } },
-  'admin/api-debug': { route: 'AdminConsole', params: { route: 'admin/api-debug' } },
   'admin/security/threat-dashboard': {
     route: 'AdminConsole',
     params: { route: 'admin/security/threat-dashboard' },

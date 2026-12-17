@@ -295,7 +295,6 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { href: '/admin/error-dashboard', labelKey: 'errorDashboard', icon: AlertTriangle },
   { href: '/admin/gray-release', labelKey: 'grayRelease', icon: GitBranch },
   // R6: API 管理
-  { href: '/admin/api-debug', labelKey: 'apiDebug', icon: Terminal },
   { href: '/admin/api-groups', labelKey: 'apiGroups', icon: FolderTree },
   { href: '/admin/api-logs', labelKey: 'apiLogs', icon: ListChecks },
   { href: '/admin/api-usage', labelKey: 'apiUsage', icon: BarChart3 },
@@ -1205,28 +1204,10 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         dynamicLabel: '健康检查',
       },
       {
-        href: '/admin/redis-monitor',
-        labelKey: 'dashboard',
-        icon: Server,
-        dynamicLabel: 'Redis 监控',
-      },
-      {
-        href: '/admin/api-debug',
-        labelKey: 'dashboard',
-        icon: Code2,
-        dynamicLabel: 'API 调试',
-      },
-      {
         href: '/admin/deploy-diagnosis',
         labelKey: 'dashboard',
         icon: GitBranch,
         dynamicLabel: '部署诊断',
-      },
-      {
-        href: '/admin/server-recovery',
-        labelKey: 'dashboard',
-        icon: Server,
-        dynamicLabel: '服务器运维/恢复中心',
       },
     ],
   },

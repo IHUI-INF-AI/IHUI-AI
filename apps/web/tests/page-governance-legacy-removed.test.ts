@@ -72,6 +72,9 @@ const legacySources = [
 ] as const
 
 const legacyExactPaths = [
+  '/admin/api-debug',
+  '/admin/redis-monitor',
+  '/admin/server-recovery',
   '/admin/oauth-audit-dashboard',
   '/admin/event-bus-monitor',
   '/admin/database-optimization',
