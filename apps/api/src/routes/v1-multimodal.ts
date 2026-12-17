@@ -81,7 +81,10 @@ import { MEDIA_BASE64_BODY_LIMIT } from '../config/body-limits.js'
 // =============================================================================
 
 /** 内部 /api/* 路由 base url(保持 API Key 鉴权隔离,不混用用户 JWT)。 */
-const INTERNAL_BASE = `http://localhost:${process.env.PORT || 8802}`
+// 2026-12-18：主机名固定 127.0.0.1，不用 localhost —— 本机 API 只监听 IPv4 回环，
+// 而 Node 在部分上下文（服务账号 / SYSTEM）下把 localhost 先解析成 ::1，导致内部转发
+// 直接 TypeError: fetch failed（转写 / 图像 / 视频的内部调用全部 503）。
+const INTERNAL_BASE = `http://127.0.0.1:${process.env.PORT || 8802}`
 
 // =============================================================================
 // 多模态计费挂钩(2026-09-13 立)
@@ -571,6 +574,11 @@ async function forwardInternal(
     }
     return reply.send(mapper ? mapper(result.data) : result.data)
   } catch (e) {
+    logger.error('[v1-multimodal] 内部转发失败', {
+      path,
+      message: (e as Error).message,
+      cause: (e as { cause?: { code?: string; message?: string } }).cause?.code ?? null,
+    })
     return reply
       .status(503)
       .send(error(503, (e as Error).message || 'Internal service unavailable'))
