@@ -23,7 +23,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { PageShell } from '../../components/PageShell'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { cardSurface, AppImage, Button, Refreshable } from '@ihui/ui-native'
+import { cardSurface, AppImage, Button, Refreshable, Tappable } from '@ihui/ui-native'
 /** 收藏列表/Props 类型 re-export(单一来源 @ihui/types) */
 export type { FavoriteFilterTab, FavoriteItemRow, FavoriteScreenProps }
 
@@ -51,6 +51,7 @@ export function FavoriteScreen({
   onRefresh,
   onLoadMore,
   onDelete,
+  onPressItem,
   onBack,
   onGoDiscover,
   onRetry,
@@ -75,6 +76,27 @@ export function FavoriteScreen({
         return t('favorite.tab_news')
       default:
         return t('favorite.tab_all')
+    }
+  }
+
+  const typeLabel = (targetType: string) => {
+    switch (targetType) {
+      case 'course':
+        return t('favorite.tab_course')
+      case 'live':
+        return t('favorite.tab_live')
+      case 'post':
+        return t('favorite.tab_post')
+      case 'aigc':
+        return t('favorite.tab_aigc')
+      case 'news':
+        return t('favorite.tab_news')
+      case 'article':
+        return t('bookmark.type.article')
+      case 'note':
+        return t('bookmark.type.note')
+      default:
+        return t('bookmark.type.other')
     }
   }
 
@@ -149,35 +171,53 @@ export function FavoriteScreen({
             </View>
           ) : null
         }
-        renderItem={({ item }) => (
-          <View style={styles.card} testID={`favorite-card-${item.id}`}>
-            {item.cover ? (
-              <AppImage source={{ uri: item.cover }} style={styles.coverImg} resizeMode="cover" />
-            ) : (
-              <View style={styles.coverPlaceholder}>
-                <Star size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />
+        renderItem={({ item }) => {
+          const cardMain = (
+            <>
+              {item.cover ? (
+                <AppImage source={{ uri: item.cover }} style={styles.coverImg} resizeMode="cover" />
+              ) : (
+                <View style={styles.coverPlaceholder}>
+                  <Star size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />
+                </View>
+              )}
+              <View style={styles.cardInfo}>
+                <Text style={styles.cardTitle} numberOfLines={1}>
+                  {item.title}
+                </Text>
+                <Text style={styles.cardMeta}>
+                  {typeLabel(item.targetType)} · {t('favorite.collected_at')} {item.createdAt}
+                </Text>
               </View>
-            )}
-            <View style={styles.cardInfo}>
-              <Text style={styles.cardTitle} numberOfLines={1}>
-                {item.title}
-              </Text>
-              <Text style={styles.cardMeta}>
-                {item.targetType} · {t('favorite.collected_at')} {item.createdAt}
-              </Text>
+            </>
+          )
+          return (
+            <View style={styles.card} testID={`favorite-card-${item.id}`}>
+              {onPressItem ? (
+                <Tappable
+                  accessibilityRole="button"
+                  style={styles.cardMain}
+                  onPress={() => onPressItem(item)}
+                  testID={`favorite-open-${item.id}`}
+                >
+                  {cardMain}
+                </Tappable>
+              ) : (
+                <View style={styles.cardMain}>{cardMain}</View>
+              )}
+              <Button
+                variant="outline"
+                size="sm"
+                onPress={() => onDelete(item)}
+                style={styles.deleteBtn}
+                hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+                testID={`favorite-delete-${item.id}`}
+              >
+                <Text style={styles.deleteBtnText}>{t('favorites.remove')}</Text>
+              </Button>
             </View>
-            <Button
-              variant="outline"
-              size="sm"
-              onPress={() => onDelete(item)}
-              style={styles.deleteBtn}
-              hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-              testID={`favorite-delete-${item.id}`}
-            >
-              <Text style={styles.deleteBtnText}>{t('favorites.remove')}</Text>
-            </Button>
-          </View>
-        )}
+          )
+        }}
       />
     </PageShell>
   )
@@ -214,6 +254,11 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       padding: rnSpacingFor.cardPad,
+    },
+    cardMain: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
     },
     coverImg: {
       width: 64,

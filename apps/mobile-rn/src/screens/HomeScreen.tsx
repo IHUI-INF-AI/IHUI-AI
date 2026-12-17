@@ -1695,7 +1695,8 @@ export function HomeScreen() {
                   rootNav?.navigate('History')
                   break
                 case 'Bookmark':
-                  rootNav?.navigate('Bookmark')
+                  // 九宫格「我的收藏」统一进收藏主屏 Favorites(Bookmark 重复路由已下线)
+                  rootNav?.navigate('Favorites')
                   break
                 case 'CourseFilter':
                   rootNav?.navigate('CourseFilter')

@@ -55,7 +55,6 @@ export const RN_ROUTE_MAP: Record<string, string> = {
   Assistant: '/pkg-ai/agent-dialogue/index',
   Automations: '/pkg-user/automations/index',
   BankCard: '/pkg-user/bank-card/index',
-  Bookmark: '/pkg-user/bookmark/index',
   BusinessCard: '/pkg-ai/business-card-manage/index',
   BusinessLicense: '/pkg-about/about/business-license/index',
   Cart: '/pkg-shop/cart/index',
