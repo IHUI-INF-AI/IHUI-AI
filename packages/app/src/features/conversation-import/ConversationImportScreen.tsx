@@ -14,7 +14,7 @@ import {
   Sparkles,
 } from 'lucide-react-native'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
-import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import {
   STROKE_WIDTH,
@@ -30,6 +30,8 @@ import type { ImportSource } from '@ihui/shared/import-analysis'
 
 import { badgeBox, cardSurface, Button, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
 import { BrandHero } from '../../components/BrandHero'
+import { ErrorToast } from '../../components/ErrorToast'
+import { FieldError } from '../../components/FieldError'
 /**
  * 外部会话导入共享屏(D28 多端同步,2026-09-21 立)
  *
@@ -76,7 +78,7 @@ export interface ImportPreviewRow {
 
 export type ImportParseResult =
   | { ok: true; rows: ImportPreviewRow[]; truncated: boolean; warnings: string[] }
-  | { ok: false; error: string }
+  | { ok: false; error: string; errorKind?: 'field' | 'toast' }
 
 /**
  * D28 补齐层(2026-10-03):`committed` 是一份成功落库的会话清单。
@@ -181,7 +183,8 @@ export function ConversationImportScreen({
   const [picking, setPicking] = useState(false)
   const [committing, setCommitting] = useState(false)
   const [progress, setProgress] = useState({ done: 0, total: 0 })
-  const [error, setError] = useState('')
+  const [fieldError, setFieldError] = useState('')
+  const [toastError, setToastError] = useState('')
   const [doneMessage, setDoneMessage] = useState('')
   const [history, setHistory] = useState<ConversationImportHistoryRow[]>([])
   const [historyLoading, setHistoryLoading] = useState(true)
@@ -223,10 +226,11 @@ export function ConversationImportScreen({
   /** 选文件 → 解析(两步串联,失败只提示不落预览) */
   const pickAndParse = async (): Promise<void> => {
     if (!source) {
-      setError(t('conversationImport.errorNoSource'))
+      setFieldError(t('conversationImport.errorNoSource'))
       return
     }
-    setError('')
+    setFieldError('')
+    setToastError('')
     setDoneMessage('')
     setPicking(true)
     try {
@@ -235,13 +239,14 @@ export function ConversationImportScreen({
       const parsed = await onParse(picked, source)
       if (!parsed.ok) {
         resetPreview()
-        setError(parsed.error)
+        if (parsed.errorKind === 'field') setFieldError(parsed.error)
+        else setToastError(parsed.error)
         return
       }
       if (parsed.rows.length === 0) {
         resetPreview()
         setFile(picked)
-        setError(t('conversationImport.parseEmpty'))
+        setFieldError(t('conversationImport.parseEmpty'))
         return
       }
       setFile(picked)
@@ -250,7 +255,7 @@ export function ConversationImportScreen({
       setWarnings(parsed.warnings)
       setSelected(new Set(parsed.rows.map((r) => r.id)))
     } catch (e) {
-      setError(t('conversationImport.parseFailed', { error: toMessage(e) }))
+      setToastError(t('conversationImport.parseFailed', { error: toMessage(e) }))
     } finally {
       setPicking(false)
     }
@@ -271,26 +276,27 @@ export function ConversationImportScreen({
 
   const commit = async (): Promise<void> => {
     if (selected.size === 0 || committing) return
-    setError('')
+    setFieldError('')
+    setToastError('')
     setDoneMessage('')
     setCommitting(true)
     try {
       const result = await onCommit(source, [...selected], setProgress)
       if (typeof result === 'string') {
-        setError(result)
+        setToastError(result)
       } else {
         setDoneMessage(
           t('conversationImport.commitDone', { imported: result.imported, failed: result.failed }),
         )
         // 部分失败:端侧回带的失败原文与结果区并存(空串清掉上一轮的红字)
-        setError(result.errorMessage ?? '')
+        setToastError(result.errorMessage ?? '')
         // 结果区取代"导完就没下文":清单来自端侧回带,端侧没给就不渲染
         setCommitted(result.committed ?? [])
         resetPreview()
         void loadHistory()
       }
     } catch (e) {
-      setError(t('conversationImport.commitFailed', { error: toMessage(e) }))
+      setToastError(t('conversationImport.commitFailed', { error: toMessage(e) }))
     } finally {
       setCommitting(false)
     }
@@ -321,7 +327,8 @@ export function ConversationImportScreen({
                 onPress={() => {
                   setSource(s.value)
                   resetPreview()
-                  setError('')
+                  setFieldError('')
+                  setToastError('')
                 }}
               >
                 <Text style={[styles.sourceLabel, active ? styles.sourceLabelActive : null]}>
@@ -357,7 +364,8 @@ export function ConversationImportScreen({
           <Text style={styles.hint}>{t('conversationImport.uploadHint')}</Text>
         )}
 
-        {error ? <Text style={styles.errorText}>{error}</Text> : null}
+        {fieldError ? <FieldError message={fieldError} /> : null}
+        {toastError ? <ErrorToast message={toastError} /> : null}
         {doneMessage ? <Text style={styles.doneText}>{doneMessage}</Text> : null}
 
         {/* Step 3:解析预览 */}
@@ -496,7 +504,12 @@ export function ConversationImportScreen({
           {historyLoading ? (
             <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
           ) : historyError ? (
-            <Text style={styles.errorText}>{historyError}</Text>
+            <ErrorState
+              message={historyError}
+              onRetry={() => void loadHistory()}
+              colorScheme={colorScheme}
+              dense
+            />
           ) : history.length === 0 ? (
             <EmptyState
               bare
@@ -532,7 +545,7 @@ export function ConversationImportScreen({
                     h.status === 'success'
                       ? styles.statusSuccess
                       : h.status === 'failed'
-                        ? styles.statusFailed
+                        ? styles.statusDanger
                         : styles.statusPartial,
                   ]}
                 >
@@ -598,11 +611,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
       color: tk.text.medium,
-    },
-    errorText: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      color: tk.danger.deepText,
     },
     doneText: {
       fontSize: rnType.label.size,
@@ -731,7 +739,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     statusSuccess: { color: tk.success.deepText, backgroundColor: tk.success.light },
     statusPartial: { color: tk.warning.amberText, backgroundColor: tk.warning.light },
-    statusFailed: { color: tk.error.onBg, backgroundColor: tk.error.bg },
+    statusDanger: { color: tk.error.onBg, backgroundColor: tk.error.bg },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

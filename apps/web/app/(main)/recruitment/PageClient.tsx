@@ -61,7 +61,7 @@ export default function RecruitmentPage() {
 
   if (!data) {
     return (
-      <div className="px-4 flex flex-col items-center justify-center gap-2 ui-card rounded-lg border border-stroke-default border-dashed py-8">
+      <div className="px-4 flex flex-col items-center justify-center gap-2 ui-card rounded-lg py-8">
         <h1 className="sr-only">{t('defaultSubtitle')}</h1>
         <Users className="h-8 w-8 text-muted-foreground" />
         <p className="text-body text-muted-foreground">{t('empty')}</p>
@@ -174,7 +174,7 @@ export default function RecruitmentPage() {
         </Card>
       </div>
 
-      <div className="flex flex-col items-center gap-3 rounded-lg border border-stroke-default bg-muted/30 p-3 text-center">
+      <div className="flex flex-col items-center gap-3 rounded-lg bg-muted/30 p-3 text-center">
         <h2 className="text-heading font-bold">{t('cta.title')}</h2>
         <p className="text-body text-muted-foreground">{t('cta.subtitle')}</p>
         <Button asChild size="lg">

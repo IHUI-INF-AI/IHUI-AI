@@ -9,7 +9,7 @@ export default function Loading() {
         <div className="skeleton h-8 w-36 rounded" />
         <div className="skeleton h-4 w-64 rounded-xs" />
       </div>
-      <div className="rounded-xl border border-stroke-default p-3 space-y-4">
+      <div className="rounded-xl p-3 space-y-4">
         <div className="space-y-2">
           <div className="skeleton h-4 w-20 rounded-xs" />
           <div className="skeleton h-10 w-40 rounded" />

@@ -176,7 +176,7 @@ export function CollabManagePanel({ conversationId }: CollabManagePanelProps) {
       </TapTarget>
 
       {open && (
-        <div className="mt-1 w-72 rounded-md border border-stroke-default bg-muted/30 p-2">
+        <div className="mt-1 w-72 rounded-md bg-muted/30 p-2">
           {/* 发言锁(麦)实况 + 抢麦/接管/交麦入口 */}
           <div
             className="mb-2 flex items-center justify-between gap-2"

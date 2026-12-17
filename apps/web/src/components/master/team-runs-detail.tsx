@@ -54,7 +54,7 @@ export function TeamRunDetail({
         </Button>
       </div>
       <div className="flex flex-col gap-3 px-4 pb-5">
-        <div className="rounded-lg border border-stroke-subtle bg-master-canvas p-4">
+        <div className="rounded-lg bg-master-canvas p-4">
           <div className="flex items-start gap-2">
             <span
               className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${

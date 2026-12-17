@@ -8,7 +8,7 @@ export default function Loading() {
       <div className="skeleton h-8 w-40 rounded" />
       <div className="grid gap-4 md:grid-cols-2">
         {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="rounded-xl border border-stroke-default p-3">
+          <div key={i} className="rounded-xl p-3">
             <div className="flex items-center gap-3">
               <div className="skeleton h-10 w-10 rounded-lg" />
               <div className="flex-1 space-y-2">

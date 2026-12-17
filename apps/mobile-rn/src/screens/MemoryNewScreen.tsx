@@ -19,7 +19,7 @@ import {
   rnType,
   rnControlHeight,
 } from '@ihui/design-tokens'
-import { BrandHero, CategoryMenu, TextField } from '@ihui/rn-app'
+import { BrandHero, CategoryMenu, TextField, FieldError } from '@ihui/rn-app'
 import type { MemoryCreateInput, MemoryEntry, MemoryEntryType, MemoryScope } from '@ihui/types'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -213,7 +213,7 @@ export default function MemoryNewScreen() {
             />
           </View>
 
-          {error ? <Text style={styles.errorText}>{error}</Text> : null}
+          {error ? <FieldError message={error} /> : null}
 
           <Button
             variant="default"
@@ -267,7 +267,6 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.inputBg,
   },
   textarea: { minHeight: 120, lineHeight: 21 },
-  errorText: { fontSize: rnType.label.size, color: tokens.danger.deepText },
   primaryBtn: {
     gap: rnSpacing['xs-loose'],
   },

@@ -64,7 +64,7 @@ export function RegistryDefinitionDrawer({ ctx }: { ctx: RegistryConsoleData }) 
         <h3 className="mt-7 text-size-caption uppercase tracking-[0.14em] text-master-ink-faint">
           历史版本
         </h3>
-        <ul className="mt-2 space-y-1 overflow-hidden rounded-lg border border-stroke-subtle p-1">
+        <ul className="mt-2 space-y-1 overflow-hidden rounded-lg p-1">
           {ctx.versions.length === 0 && (
             <li className="px-3.5 py-3 text-size-label text-master-ink-faint">暂无版本</li>
           )}

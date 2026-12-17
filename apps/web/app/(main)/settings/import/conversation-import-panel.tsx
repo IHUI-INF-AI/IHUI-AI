@@ -694,7 +694,7 @@ export function ConversationImportPanel() {
               {committed.map((c) => (
                 <div
                   key={c.conversationId}
-                  className="flex items-center justify-between gap-3 rounded-md border border-stroke-default p-2.5 text-label"
+                  className="flex items-center justify-between gap-3 rounded-md p-2.5 text-label"
                 >
                   <div className="min-w-0 flex-1 space-y-0.5">
                     <p className="truncate font-medium">{c.title}</p>
@@ -795,7 +795,7 @@ export function ConversationImportPanel() {
                 return (
                   <div
                     key={h.id}
-                    className="flex items-center justify-between gap-3 rounded-md border border-stroke-default p-3 text-label"
+                    className="flex items-center justify-between gap-3 rounded-md p-3 text-label"
                   >
                     <div className="min-w-0 flex-1 space-y-0.5">
                       <div className="flex flex-wrap items-center gap-2">

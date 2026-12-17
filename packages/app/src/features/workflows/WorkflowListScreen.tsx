@@ -36,6 +36,8 @@ import {
 import { formatDateTimeYmdHmRaw } from '@ihui/shared/utils/date-utils'
 /** 触发类型(与后端 /workflows triggerType 同域)。 */
 import { TRIGGER_KEYS, TRIGGER_OPTIONS, type WfTriggerType } from './workflow-triggers'
+import { ErrorToast } from '../../components/ErrorToast'
+import { FieldError } from '../../components/FieldError'
 
 export type { WfTriggerType }
 
@@ -99,6 +101,7 @@ export function WorkflowListScreen({
   const [trigger, setTrigger] = useState<WfTriggerType>('manual')
   const [stepsJson, setStepsJson] = useState(DEFAULT_STEPS_JSON)
   const [formErr, setFormErr] = useState<string | null>(null)
+  const [formToastErr, setFormToastErr] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
   const resetForm = () => {
@@ -107,11 +110,13 @@ export function WorkflowListScreen({
     setTrigger('manual')
     setStepsJson(DEFAULT_STEPS_JSON)
     setFormErr(null)
+    setFormToastErr(null)
   }
 
   const handleSubmit = async () => {
     if (submitting) return
     setFormErr(null)
+    setFormToastErr(null)
     if (!name.trim()) {
       setFormErr(t('workflowsPage.nameRequired'))
       return
@@ -140,7 +145,7 @@ export function WorkflowListScreen({
       setCreateOpen(false)
       onOpen(id)
     } else {
-      setFormErr(t('workflowsPage.createdFailed'))
+      setFormToastErr(t('workflowsPage.createdFailed'))
     }
   }
 
@@ -240,7 +245,8 @@ export function WorkflowListScreen({
               placeholderTextColor={tk.text.secondary}
             />
 
-            {formErr ? <Text style={styles.formErr}>{formErr}</Text> : null}
+            {formErr ? <FieldError message={formErr} /> : null}
+            {formToastErr ? <ErrorToast message={formToastErr} /> : null}
 
             <View style={styles.formActions}>
               <Button
@@ -263,7 +269,7 @@ export function WorkflowListScreen({
 
         {error && !loading ? (
           <View style={styles.card}>
-            <Text style={styles.errorText}>{error}</Text>
+            <ErrorToast message={error} />
             <Button variant="tertiary" style={styles.secondaryBtn} onPress={onRefresh}>
               <Text style={styles.secondaryBtnText}>{t('common.retry')}</Text>
             </Button>
@@ -443,16 +449,6 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     chipText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
-    },
-    formErr: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      color: tk.danger.deepText,
-    },
-    errorText: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      color: tk.danger.deepText,
     },
     formActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: rnSpacing.sm },
     secondaryBtn: {

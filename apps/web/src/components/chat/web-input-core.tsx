@@ -4,6 +4,8 @@
 
 'use client'
 
+/* eslint-disable jsx-a11y/no-interactive-element-to-noninteractive-role -- AGENTS §4 结构性允许: 带 aria-orientation 的指针拖拽 role=separator 调整输入框高度, 读屏播报「分隔条、可调整」 */
+
 import * as React from 'react'
 import { Brush } from 'lucide-react'
 
@@ -284,7 +286,7 @@ export const WebInputCore = React.forwardRef<WebInputCoreHandle, WebInputCorePro
         {predictionVisible ? (
           <div
             data-testid="predictive-edit-suggestion"
-            className="mb-1 flex items-center gap-2 rounded-md border border-dashed border-stroke-subtle px-2 py-1 text-size-caption text-muted-foreground"
+            className="mb-1 flex items-center gap-2 rounded-md px-2 py-1 text-size-caption text-muted-foreground"
           >
             <span aria-live="polite" className="min-w-0 flex-1 truncate">
               {t('predictiveEditHint')}

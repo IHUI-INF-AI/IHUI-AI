@@ -58,7 +58,7 @@ export function PWAInstallPrompt({ className, promptEvent }: PWAInstallPromptPro
   return (
     <div
       className={cn(
-        'flex items-center gap-2 rounded-lg border border-stroke-default bg-card px-2.5 py-2 shadow-elevation-md',
+        'flex items-center gap-2 rounded-lg bg-card px-2.5 py-2 shadow-elevation-md',
         className,
       )}
     >

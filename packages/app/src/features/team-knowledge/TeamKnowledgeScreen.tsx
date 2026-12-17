@@ -47,6 +47,7 @@ import {
 } from '@ihui/ui-native'
 import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 export type TeamKnowledgeRole = 'viewer' | 'editor' | 'owner'
 export type TeamKnowledgeKind = 'memory' | 'wiki' | 'card'
 export type TeamKnowledgeStatus = 'draft' | 'published' | 'archived'
@@ -348,7 +349,7 @@ export function TeamKnowledgeScreen({
           <Text style={styles.outlineBtnText}>{t('teamKnowledge.newSpaceBtn')}</Text>
         </Button>
 
-        {shownError ? <Text style={styles.error}>{shownError}</Text> : null}
+        {shownError ? <ErrorToast message={shownError} /> : null}
         {!teamId.trim() ? <Text style={styles.muted}>{t('teamKnowledge.needTeam')}</Text> : null}
 
         {spaceForm ? (
@@ -379,7 +380,7 @@ export function TeamKnowledgeScreen({
                 textStyle={styles.toggleText}
               />
             </View>
-            {spaceError ? <Text style={styles.error}>{spaceError}</Text> : null}
+            {spaceError ? <ErrorToast message={spaceError} /> : null}
             <View style={styles.actions}>
               <Button
                 variant="default"
@@ -529,7 +530,7 @@ export function TeamKnowledgeScreen({
                       multiline
                       textAlignVertical="top"
                     />
-                    {itemError ? <Text style={styles.error}>{itemError}</Text> : null}
+                    {itemError ? <ErrorToast message={itemError} /> : null}
                     <View style={styles.actions}>
                       <Button
                         variant="default"
@@ -663,11 +664,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.bodySm.size,
       color: tk.text.secondary,
       lineHeight: rnType.bodySm.lineHeight,
-    },
-    error: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      color: tk.danger.deepText,
     },
     searchRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     input: {

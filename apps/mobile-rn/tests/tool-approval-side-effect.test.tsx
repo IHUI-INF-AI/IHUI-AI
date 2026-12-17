@@ -16,6 +16,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ToolApprovalEvent } from '@ihui/api-client'
 import { I18nProvider, messages, getValueByPath } from '../src/i18n'
 import { useToolApprovalQueue } from '../src/components/ai/ToolApprovalSheet'
+import { subscribeHostToast } from '@ihui/shared/utils/host-toast'
 
 const h = vi.hoisted(() => ({
   calls: [] as Array<Record<string, unknown>>,
@@ -137,14 +138,24 @@ describe('D136 ⑥ 副作用:拒绝 ⇒ 高危工具执行桩零调用(不只看
 
   it('回传失败:桩零调用(没送出去的决议扳不动服务端执行),条目仍待决', async () => {
     h.mode = 'fail'
-    const { send, tap, text } = mount()
-    send(event({ approvalId: 'ap-nope' }))
-    tap(realText('toolApproval.approve'))
-    await act(async () => {})
-    expect(h.executeTool).not.toHaveBeenCalled()
-    expect(h.calls).toHaveLength(1)
-    // 不静默当"已处理":失败文案在,条目仍在待决队列(面板还开着)
-    expect(text()).toContain(realText('toolApproval.sendFailed'))
+    const toasts: Array<{ message: string; kind: string }> = []
+    const off = subscribeHostToast((message, kind) => {
+      toasts.push({ message, kind })
+    })
+    try {
+      const { send, tap } = mount()
+      send(event({ approvalId: 'ap-nope' }))
+      tap(realText('toolApproval.approve'))
+      await act(async () => {})
+      expect(h.executeTool).not.toHaveBeenCalled()
+      expect(h.calls).toHaveLength(1)
+      // 不静默当"已处理":失败文案经统一顶部错误弹窗送出,条目仍在待决队列(面板还开着)
+      expect(
+        toasts.some((x) => x.message === realText('toolApproval.sendFailed') && x.kind === 'error'),
+      ).toBe(true)
+    } finally {
+      off()
+    }
   })
 
   it('正向对照:批准 ⇒ 桩按所选档恰好执行一次(证明桩不是死的,拒绝路径的 0 是真 0)', async () => {

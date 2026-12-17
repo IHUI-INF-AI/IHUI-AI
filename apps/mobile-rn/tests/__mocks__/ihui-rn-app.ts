@@ -320,3 +320,30 @@ export {
   AppColorSchemeProvider,
   useAppColorScheme,
 } from '../../../../packages/ui-native/src/color-scheme'
+
+// 2026-12-18 统一错误出口:ErrorToast 必须转发真实实现(只发顶部滑下弹窗并返回 null),
+// 不得写空桩 —— 空桩会让"失败已送统一弹窗"的断言全部假绿/假红。
+export { ErrorToast } from '../../../../packages/app/src/components/ErrorToast'
+/** FieldError 真身是共享线性错误文案;替身渲染文本节点供断言。 */
+export function FieldError({ message, testID }: { message?: string | null; testID?: string }) {
+  const text = typeof message === 'string' ? message.trim() : ''
+  if (!text) return null
+  return createElement('div', { 'data-testid': testID ?? 'field-error' }, text)
+}
+/** ErrorState 真身是整块错误态(文案 + 重试);替身保留同契约的最小 DOM。 */
+export function ErrorState({
+  message,
+  onRetry,
+  retryLabel = '重试',
+}: {
+  message?: string
+  onRetry?: () => void
+  retryLabel?: string
+}) {
+  return createElement(
+    'div',
+    { 'data-testid': 'error-state' },
+    createElement('span', null, message ?? ''),
+    onRetry ? createElement('button', { onClick: onRetry }, retryLabel) : null,
+  )
+}

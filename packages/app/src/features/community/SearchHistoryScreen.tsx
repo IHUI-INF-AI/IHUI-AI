@@ -22,6 +22,7 @@ import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import { Button, Loading, Tappable } from '@ihui/ui-native'
+import { ErrorToast } from '../../components/ErrorToast'
 /**
  * 搜索历史共享屏 —— 承载 web /search/history(同口径:清空全部、逐条删除、结果数与时间元信息、点行带词重搜)。
  * 平台无关:GET/DELETE /api/search/history 与时间 Intl 格式化由薄壳注入。
@@ -113,7 +114,7 @@ export function SearchHistoryScreen({
         ) : loading ? (
           <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
         ) : error ? (
-          <Text style={styles.error}>{error}</Text>
+          <ErrorToast message={error} />
         ) : rows.length === 0 ? (
           <EmptyState
             icon={Search}
@@ -197,12 +198,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
-    },
-    error: {
-      marginTop: rnSpacing.xl,
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
     },
     listCard: {
       marginTop: rnSpacing.lg,

@@ -23,6 +23,7 @@ import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 
 import { badgeBox, cardSurface, Button, badgeTextStyle } from '@ihui/ui-native'
+import { ErrorToast } from '../../components/ErrorToast'
 /** 类型徽章色档(端内把 @ihui/types 的类型枚举映射成这七档) */
 export type MemoryTypeTone = 'blue' | 'violet' | 'amber' | 'emerald' | 'rose' | 'cyan' | 'gray'
 
@@ -203,7 +204,7 @@ export function MemoryDetailScreen({
             </Text>
           </View>
 
-          {actionErr ? <Text style={styles.errorText}>{actionErr}</Text> : null}
+          {actionErr ? <ErrorToast message={actionErr} /> : null}
 
           <View style={styles.actionRow}>
             {editing ? (
@@ -329,11 +330,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
-    },
-    errorText: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.danger.deepText,
     },
     actionRow: { flexDirection: 'row', justifyContent: 'flex-end', gap: rnSpacing.sm },
     primaryBtn: {

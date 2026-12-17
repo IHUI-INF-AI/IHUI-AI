@@ -37,9 +37,7 @@ export function AgentPublicPanel({ capabilities, className }: AgentPublicPanelPr
   if (!hasAny) return null
 
   return (
-    <section
-      className={cn('space-y-3 rounded-lg border border-stroke-default bg-muted/10 p-3', className)}
-    >
+    <section className={cn('space-y-3 rounded-lg bg-muted/10 p-3', className)}>
       <h2 className="flex items-center gap-2 section-title-sm">
         <Sparkles className="h-4 w-4 text-primary" />
         {t('title')}

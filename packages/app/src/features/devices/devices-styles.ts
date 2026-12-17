@@ -57,11 +57,6 @@ export function createStyles(tokens: AppThemeTokens) {
       color: tokens.text.secondary,
       lineHeight: rnType.bodySm.lineHeight,
     },
-    error: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      color: tokens.danger.deepText,
-    },
     /** 离线/未启用提示:比正文弱一档、比辅助文字强一档,读得出来但不抢戏 */
     hint: {
       fontSize: rnType.bodySm.size,

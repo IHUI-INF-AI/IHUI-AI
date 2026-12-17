@@ -82,7 +82,7 @@ export function RunDetailDialog({
       aria-modal="true"
       aria-labelledby="shared-run-detail-title"
     >
-      <div className="max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-lg border border-stroke-subtle bg-master-surface p-5 shadow-elevation-xl">
+      <div className="max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-lg bg-master-surface p-5 shadow-elevation-xl">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-size-caption text-master-ink-faint">任务详情</p>
@@ -111,7 +111,7 @@ export function RunDetailDialog({
           </Button>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 rounded-md border border-stroke-subtle px-3 py-2.5 text-size-caption">
+        <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 rounded-md px-3 py-2.5 text-size-caption">
           {/* 2026-12-15：时间不再印 ISO 原文（2026-12-14T04:44:54.414Z），
               与列表行同一套说法；「任务编号」那行裸 UUID 对用户没用，换成用时。 */}
           <span className="text-master-ink-faint">创建时间</span>

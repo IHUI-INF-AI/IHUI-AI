@@ -26,6 +26,7 @@ import {
   type MasterHealthPayload,
   type MasterHealthVerdict,
 } from './master-health-meta'
+import { FieldError } from '../../components/FieldError'
 
 export type {
   MasterHealthPayload,
@@ -181,11 +182,7 @@ export function MasterHealthScreen({
                   </View>
                   <Text style={styles.reason}>{row.reason}</Text>
                   <Text style={styles.meta}>{stats}</Text>
-                  {row.lastErrorMessage ? (
-                    <Text style={styles.errorText} numberOfLines={2}>
-                      {row.lastErrorMessage}
-                    </Text>
-                  ) : null}
+                  {row.lastErrorMessage ? <FieldError message={row.lastErrorMessage} /> : null}
                 </View>
               )
             })}

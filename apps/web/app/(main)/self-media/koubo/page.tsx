@@ -354,10 +354,7 @@ export default function KouboPage() {
               {result.articles && result.articles.length > 0 && (
                 <div className="space-y-2">
                   {result.articles.map((a) => (
-                    <div
-                      key={a.index}
-                      className="rounded-md border border-stroke-default bg-background p-3"
-                    >
+                    <div key={a.index} className="rounded-md bg-background p-3">
                       <div className="mb-2 flex items-center justify-between">
                         <h4 className="text-label font-semibold">
                           {t('articleNumber', { n: a.index })}

@@ -35,6 +35,7 @@ import {
   Loading,
   Refreshable,
 } from '@ihui/ui-native'
+import { ErrorToast } from '../../components/ErrorToast'
 /** 成员角色(与 api-client TeamRole 同形,共享层不依赖 api-client)。 */
 export type TeamWorkspaceRole = 'owner' | 'admin' | 'member'
 
@@ -219,7 +220,7 @@ export function TeamWorkspaceScreen({
           testID="teams-hero"
         />
         <View style={styles.center}>
-          <Text style={styles.errorText}>{error}</Text>
+          <ErrorToast message={error} />
           <Button variant="default" style={styles.retryBtn} onPress={onRefresh}>
             <Text style={styles.retryBtnText}>{t('common.retry')}</Text>
           </Button>
@@ -335,7 +336,7 @@ export function TeamWorkspaceScreen({
           <View style={styles.tabBody}>
             <View style={styles.inviteCard}>
               <Text style={styles.formTitle}>{t('teamsPage.inviteMemberDesc')}</Text>
-              {inviteError ? <Text style={styles.errorText}>{inviteError}</Text> : null}
+              {inviteError ? <ErrorToast message={inviteError} /> : null}
               <View style={styles.inviteRow}>
                 <TextField
                   colorScheme={colorScheme}
@@ -417,7 +418,7 @@ export function TeamWorkspaceScreen({
           <View style={styles.tabBody}>
             <View style={styles.infoCard}>
               <Text style={styles.formTitle}>{t('teamsPage.editTeamDesc')}</Text>
-              {settingsError ? <Text style={styles.errorText}>{settingsError}</Text> : null}
+              {settingsError ? <ErrorToast message={settingsError} /> : null}
               <Text style={styles.fieldLabel}>{t('teamsPage.name')}</Text>
               <TextField
                 colorScheme={colorScheme}
@@ -617,11 +618,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     deleteBtn: { alignSelf: 'flex-start' },
-    errorText: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      color: tk.danger.deepText,
-    },
     // emptyText 保留给"加载中"文案(loading 与空态是两种语义,只有空态进 EmptyState)
     emptyText: {
       fontSize: rnType.body.size,

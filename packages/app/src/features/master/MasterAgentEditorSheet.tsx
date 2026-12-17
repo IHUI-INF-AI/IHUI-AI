@@ -27,6 +27,7 @@ import type {
   MasterAgentVersionsResult,
 } from './use-master-agents'
 import { MasterAgentEditorFields } from './master-agent-editor-fields'
+import { ErrorToast } from '../../components/ErrorToast'
 
 import {
   CloseButton,
@@ -235,7 +236,6 @@ export function MasterAgentEditorSheet({
             setFocusedField={setFocusedField}
             styles={styles}
             tk={tk}
-            error={error}
           />
         ) : (
           <ScrollView style={styles.editorScroll} contentContainerStyle={styles.versionList}>
@@ -283,9 +283,9 @@ export function MasterAgentEditorSheet({
                 )
               })
             )}
-            {error ? <Text style={styles.sheetError}>{error}</Text> : null}
           </ScrollView>
         )}
+        {error ? <ErrorToast message={error} /> : null}
 
         <View style={styles.editorFooter}>
           {tab === 'versions' && rollbackTarget ? (

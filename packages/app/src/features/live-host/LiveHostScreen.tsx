@@ -26,6 +26,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
+import { ErrorState } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -203,9 +204,9 @@ export function LiveHostScreen({
           </View>
           {productsLoading ? (
             <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
-          ) : null}
-          {productsError ? <Text style={styles.productError}>{productsError}</Text> : null}
-          {products.length === 0 ? (
+          ) : productsError ? (
+            <ErrorState message={productsError} colorScheme={colorScheme} dense />
+          ) : products.length === 0 ? (
             <Text style={styles.productHint} numberOfLines={2}>
               {t('liveHost.productEmpty')}
             </Text>
@@ -336,12 +337,6 @@ function createStyles(tk: AppThemeTokens) {
     productHint: {
       fontSize: rnType.body.size,
       color: tk.text.medium,
-      paddingVertical: rnSpacing.sm,
-      textAlign: 'center',
-    },
-    productError: {
-      fontSize: rnType.body.size,
-      color: tk.danger.deepText,
       paddingVertical: rnSpacing.sm,
       textAlign: 'center',
     },

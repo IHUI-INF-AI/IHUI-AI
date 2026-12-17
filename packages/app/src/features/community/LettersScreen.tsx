@@ -15,6 +15,7 @@ import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import { Avatar, Tappable } from '@ihui/ui-native'
+import { ErrorToast } from '../../components/ErrorToast'
 /**
  * 私信会话列表共享屏 —— 承载 web /letters 左侧栏(同口径:昵称搜索 300ms 防抖、
  * 15s 自动刷新、未读点=对方发来且未读、最新一条摘要)。web 双栏布局在移动端拆为
@@ -95,7 +96,7 @@ export function LettersScreen({
             {loading ? (
               <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
             ) : error ? (
-              <Text style={styles.error}>{error}</Text>
+              <ErrorToast message={error} />
             ) : rows.length === 0 ? (
               <EmptyState
                 icon={MessageSquare}
@@ -173,12 +174,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
-    },
-    error: {
-      marginTop: rnSpacing.xl,
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
     },
     listContent: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     row: {

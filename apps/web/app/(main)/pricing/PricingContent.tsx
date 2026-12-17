@@ -179,7 +179,7 @@ export function PricingContent(): React.JSX.Element {
   return (
     <PageShell as="main" className="@container mx-auto w-full max-w-7xl">
       <section className="space-y-3 text-center">
-        <div className="inline-flex items-center gap-2 ui-card rounded-lg border border-stroke-default bg-card px-3 py-1 text-label font-medium text-muted-foreground">
+        <div className="inline-flex items-center gap-2 ui-card rounded-lg bg-card px-3 py-1 text-label font-medium text-muted-foreground">
           <Sparkles className="h-3.5 w-3.5 text-primary" />
           {t('badge')}
         </div>
@@ -234,7 +234,7 @@ export function PricingContent(): React.JSX.Element {
             </div>
           </div>
         ) : levels.length === 0 ? (
-          <div className="col-span-full flex flex-col items-center gap-3 rounded-md border border-stroke-default border-dashed py-8 text-center text-body text-muted-foreground">
+          <div className="col-span-full flex flex-col items-center gap-3 rounded-md py-8 text-center text-body text-muted-foreground">
             <span>{t('empty')}</span>
             <AiAssistButton ctx={{ channel: 'list', errorCode: 'pricing.empty' }} />
           </div>
@@ -417,7 +417,7 @@ export function PricingContent(): React.JSX.Element {
         )}
       </section>
 
-      <section className="mt-10 rounded-md border border-stroke-default bg-muted/30 p-3 text-center text-body text-muted-foreground">
+      <section className="mt-10 rounded-md bg-muted/30 p-3 text-center text-body text-muted-foreground">
         {t('apiNote')}
       </section>
 
@@ -451,7 +451,7 @@ export function PricingContent(): React.JSX.Element {
 
       {/* 2026-12-14：结果型入口（李总要求"按结果卖"）。内容代做包不开放自助付款：
           人工排期、每月限 5 席，先沟通档期与交付清单，确认后再付款。 */}
-      <section className="mt-6 rounded-lg border border-stroke-default p-4 text-center">
+      <section className="mt-6 rounded-lg p-4 text-center">
         <p className="text-body text-muted-foreground">
           不想自己动手写，只想每月拿到 30 条口播稿、50 张封面、10 条切片？
         </p>
@@ -465,7 +465,7 @@ export function PricingContent(): React.JSX.Element {
 
       {/* 2026-12-12：私有化部署授权入口（李总拍板上架）。卖点不是更多点数，是整套系统归客户、
           数据不出门；走 /vip/enterprise 询价人工对接，不做自助下单。 */}
-      <section className="mt-6 rounded-lg border border-stroke-default p-4 text-center">
+      <section className="mt-6 rounded-lg p-4 text-center">
         <p className="text-body text-muted-foreground">
           数据不能出门、要整套系统自己掌控？可以部署到您自己的服务器。
         </p>

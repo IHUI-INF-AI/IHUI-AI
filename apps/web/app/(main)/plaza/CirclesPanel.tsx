@@ -35,7 +35,7 @@ export function CirclesPanel({ isLoading, error, circles }: Props) {
         // 不是实底黑块;图标位刻意留空 —— §4 禁止把告警图形当错误态的唯一表达。
         <div className="form-error-box">{toUserFriendlyMessage(error)}</div>
       ) : circles.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
           <Circle className="h-8 w-8 text-muted-foreground" />
           <p className="text-body text-muted-foreground">{tc('empty')}</p>
         </div>

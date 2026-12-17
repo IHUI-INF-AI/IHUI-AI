@@ -15,6 +15,7 @@ import { Coins } from 'lucide-react-native'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import { cardSurface, Refreshable } from '@ihui/ui-native'
+import { ErrorToast } from '../../components/ErrorToast'
 /** 积分记录/Props 类型 re-export(单一来源 @ihui/types) */
 export type { PointsRecordItem, PointsRecordScreenProps, PointsRecordType }
 
@@ -91,7 +92,7 @@ export function PointsRecordScreen({
         items={TABS.map((tab) => ({ id: tab, label: tabLabel(tab) }))}
       />
 
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      {error ? <ErrorToast message={error} /> : null}
 
       {loading && items.length === 0 ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
@@ -157,12 +158,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     tabsSwitch: {
       marginVertical: rnSpacing.md,
-    },
-    errorText: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
     },
     listBody: {
       paddingTop: rnSpacingFor.pagePadTop,

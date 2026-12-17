@@ -16,10 +16,17 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import type { RouteProp } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { PageShell, getTokens } from '@ihui/rn-app'
+import { PageShell, getTokens, ErrorToast } from '@ihui/rn-app'
 import { Button } from '@ihui/ui-native'
 import { shareContent } from '@ihui/ui-native/share'
-import { FONT_WEIGHTS, STROKE_WIDTH, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  STROKE_WIDTH,
+  rnRadius,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+} from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -110,7 +117,7 @@ export function ChatShareScreen() {
         </View>
       ) : error ? (
         <View style={styles.center}>
-          <Text style={styles.errorText}>{error}</Text>
+          <ErrorToast message={error} />
           <Button variant="tertiary" onPress={() => void load()}>
             <Text style={styles.buttonText}>{t('common.retry')}</Text>
           </Button>
@@ -185,9 +192,16 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       padding: rnSpacing.xs,
       fontSize: rnType.caption.size,
     },
-    messageText: { color: tk.text.primary, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight },
+    messageText: {
+      color: tk.text.primary,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+    },
     muted: { color: tk.text.secondary, fontSize: rnType.caption.size },
-    errorText: { color: tk.text.primary, fontSize: rnType.body.size, textAlign: 'center' },
-    buttonText: { color: tk.text.primary, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.medium },
+    buttonText: {
+      color: tk.text.primary,
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.medium,
+    },
   })
 }

@@ -124,7 +124,7 @@ export function QrTab({
         <div
           role="tablist"
           aria-label={t('auth.qrLogin')}
-          className="grid w-full gap-1 rounded-md border border-stroke-default bg-muted/40 p-1"
+          className="grid w-full gap-1 rounded-md bg-muted/40 p-1"
           style={{ gridTemplateColumns: `repeat(${list.length}, minmax(0, 1fr))` }}
         >
           {list.map((tab) => {

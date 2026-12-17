@@ -101,7 +101,7 @@ const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
     }
     return (
       <div className={cn('relative', wrapperClassName)}>
-        <div className="relative flex items-center gap-1.5 rounded-md border border-stroke-default bg-muted/40 px-2.5 transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-0 focus-within:outline-stroke-focus focus-within:bg-muted/60">
+        <div className="relative flex items-center gap-1.5 rounded-md bg-muted/40 px-2.5 transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-0 focus-within:outline-stroke-focus focus-within:bg-muted/60">
           <Search className={cn('pointer-events-none shrink-0 text-muted-foreground', s.icon)} />
           <input
             ref={ref}

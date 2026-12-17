@@ -569,7 +569,7 @@ function DetailsContent() {
               <p className="mt-3 text-center text-label leading-relaxed text-muted-foreground">
                 {t('termsPrefix')}{' '}
                 <Link
-                  href="/agreement/user-agreement"
+                  href="/agreement?type=user"
                   className="underline underline-offset-2 transition-colors hover:text-foreground"
                 >
                   {t('termsUserDoc')}

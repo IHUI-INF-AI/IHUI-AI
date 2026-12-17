@@ -201,7 +201,7 @@ export function MasterOrgScreen({
                       </Text>
                     ) : null}
                     {run.errorMessage ? (
-                      <Text style={styles.runError} numberOfLines={2}>
+                      <Text style={styles.runIssueDetail} numberOfLines={2}>
                         {run.errorMessage}
                       </Text>
                     ) : null}

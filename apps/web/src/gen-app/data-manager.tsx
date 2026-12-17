@@ -252,7 +252,7 @@ export function AppDataManager({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-stroke-default bg-white p-3">
+      <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-white p-3">
         <div className="relative min-w-[220px] flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input

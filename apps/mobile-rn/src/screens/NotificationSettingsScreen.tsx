@@ -10,7 +10,10 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { ICON_SIZES, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
-import { NotificationSettingsScreen as SharedNotificationSettingsScreen } from '@ihui/rn-app'
+import {
+  NotificationSettingsScreen as SharedNotificationSettingsScreen,
+  ErrorToast,
+} from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import { tokens } from '../theme/active-tokens'
@@ -223,7 +226,7 @@ export function NotificationSettingsScreen() {
           </View>
         ) : error ? (
           <View style={styles.centerBox}>
-            <Text style={styles.errorText}>{error}</Text>
+            <ErrorToast message={error} />
             <Button variant="ghost" size="sm" onPress={reload}>
               <Text style={styles.retryText}>{t('common.retry')}</Text>
             </Button>
@@ -283,7 +286,6 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacingFor.pageBottom,
   },
   centerBox: { alignItems: 'center', justifyContent: 'center', paddingVertical: rnSpacing['3xl'] },
-  errorText: { ...rnType.body, color: tokens.danger.deepText },
   retryText: { ...rnType.body, color: tokens.brandAccent.deep, marginTop: rnSpacing.sm },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -24,6 +24,7 @@ import { BrandHero } from '../../components/BrandHero'
 import { TextField } from '../../components/TextField'
 
 import { Button, Switch } from '@ihui/ui-native'
+import { ErrorToast } from '../../components/ErrorToast'
 /** 笔记创建共享屏 — props 注入式跨端组件(状态由 wrapper 管理) */
 export type { NoteCreateScreenProps }
 
@@ -71,7 +72,7 @@ export function NoteCreateScreen({
         testID="note-create-hero"
       />
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {error ? <ErrorToast message={error} /> : null}
         <Text style={styles.label}>{t('noteCreate.titleLabel')}</Text>
         <TextField
           colorScheme={colorScheme}
@@ -139,12 +140,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
-    },
-    error: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
-      marginBottom: rnSpacing.sm,
     },
     title: {
       marginTop: rnSpacing.sm,

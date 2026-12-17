@@ -155,7 +155,7 @@ export function ApprovedRulesPanel() {
 
       {grants !== null && grants.length === 0 && !loadError && (
         <div
-          className="rounded-md border border-stroke-default bg-muted/30 px-3 py-6 text-center text-label text-muted-foreground"
+          className="rounded-md bg-muted/30 px-3 py-6 text-center text-label text-muted-foreground"
           data-testid="approved-rules-empty"
         >
           {t('empty')}

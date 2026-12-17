@@ -466,7 +466,7 @@ export function EduAiVideoComposeScreen({
                       </Tappable>
                     ) : null}
                     {step.status === 'failed' && step.error ? (
-                      <Text style={styles.stepError}>{step.error}</Text>
+                      <Text style={styles.stepIssueText}>{step.error}</Text>
                     ) : null}
                     {step.status === 'failed' ? (
                       <Button

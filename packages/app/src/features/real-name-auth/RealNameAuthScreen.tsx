@@ -22,6 +22,7 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Button, buttonForeground } from '@ihui/ui-native'
+import { FieldError } from '../../components/FieldError'
 /** 实名认证共享屏 — props 注入式跨端组件 */
 export type { RealNameAuthStatus, RealNameAuthItem, RealNameAuthScreenProps }
 
@@ -99,7 +100,7 @@ export function RealNameAuthScreen({
           ) : (
             <Text style={styles.hint}>{t('realNameAuth.unverifiedDesc')}</Text>
           )}
-          {status?.reason ? <Text style={styles.errorText}>{status.reason}</Text> : null}
+          {status?.reason ? <FieldError message={status.reason} /> : null}
         </View>
         {showForm ? (
           <View style={styles.card}>
@@ -121,7 +122,7 @@ export function RealNameAuthScreen({
               placeholder={t('user.realname.form.idCardPlaceholder')}
               placeholderTextColor={tk.text.secondary}
             />
-            {error ? <Text style={styles.errorText}>{error}</Text> : null}
+            {error ? <FieldError message={error} /> : null}
             <Button
               variant="default"
               style={styles.submitBtn}
@@ -185,12 +186,6 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.inputBg,
       fontSize: rnType.title.size,
       color: tk.text.primary,
-    },
-    errorText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
-      marginTop: rnSpacing.sm,
     },
     submitBtn: {
       marginTop: rnSpacing.md,

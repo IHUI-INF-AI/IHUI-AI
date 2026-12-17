@@ -401,7 +401,7 @@ export function UnifiedPasteReferencePreview({
     return (
       <div
         data-testid="unified-paste-reference-editor"
-        className="rounded-md border border-stroke-default bg-muted/40 px-3 py-2"
+        className="rounded-md bg-muted/40 px-3 py-2"
       >
         <div className="flex items-center gap-1.5">
           <span className="text-size-badge font-medium text-muted-foreground">

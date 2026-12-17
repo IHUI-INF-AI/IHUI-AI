@@ -23,6 +23,7 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
 import { Loading, OptionChip, Button } from '@ihui/ui-native'
+import { ErrorToast } from '../../components/ErrorToast'
 /** AI 多模态对话共享屏 — props 注入式跨端组件(纯 UI,wrapper 保留 API 调用) */
 export type { AIMultimodalScreenProps }
 
@@ -160,7 +161,7 @@ export function AIMultimodalScreen({
         )}
       />
 
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      {error ? <ErrorToast message={error} /> : null}
 
       <View style={styles.inputRow}>
         <TextField
@@ -277,12 +278,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,
-    },
-    errorText: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.xs,
-      fontSize: rnType.body.size,
-      color: tk.danger.deepText,
     },
     inputRow: {
       flexDirection: 'row',

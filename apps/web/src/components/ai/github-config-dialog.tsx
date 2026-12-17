@@ -370,7 +370,7 @@ export function GithubConfigDialog() {
         {!hasToken && phase === 'auth' && (
           <>
             {/* 状态二:等待授权 */}
-            <div className="flex flex-col gap-2 rounded-md border border-stroke-default p-3">
+            <div className="flex flex-col gap-2 rounded-md p-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-label text-muted-foreground">{t('userCode')}</span>
                 <Button

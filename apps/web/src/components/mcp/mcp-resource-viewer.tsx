@@ -66,7 +66,7 @@ export function McpResourceViewer({ resource }: McpResourceViewerProps) {
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-stroke-default bg-muted/30 px-3 py-2">
+      <div className="flex flex-wrap items-center gap-2 rounded-lg bg-muted/30 px-3 py-2">
         <span className="text-label text-muted-foreground">{t('resourceUri')}:</span>
         <span className="break-all font-mono text-label">{uri}</span>
         <span className="text-label text-muted-foreground">·</span>
@@ -97,7 +97,7 @@ export function McpResourceViewer({ resource }: McpResourceViewerProps) {
           {JSON.stringify(jsonData, null, 2)}
         </pre>
       ) : isMarkdown && content ? (
-        <div className="max-h-[400px] overflow-auto rounded-lg border border-stroke-default bg-muted/30 p-3 text-body">
+        <div className="max-h-[400px] overflow-auto rounded-lg bg-muted/30 p-3 text-body">
           <ReactMarkdown
             remarkPlugins={[[remarkGfm, { singleTilde: false }]]}
             components={{
@@ -133,14 +133,14 @@ export function McpResourceViewer({ resource }: McpResourceViewerProps) {
           {content}
         </pre>
       ) : downloadHref ? (
-        <div className="flex flex-col items-center gap-3 rounded-lg border border-stroke-default p-3">
+        <div className="flex flex-col items-center gap-3 rounded-lg p-3">
           <Download className="h-8 w-8 text-muted-foreground" />
           <a href={downloadHref} download={name} className="text-body text-primary hover:underline">
             {t('download')} {name}
           </a>
         </div>
       ) : (
-        <div className="rounded-lg border border-stroke-default border-dashed p-3 text-center text-body text-muted-foreground">
+        <div className="rounded-lg p-3 text-center text-body text-muted-foreground">
           {t('noContent')}
         </div>
       )}

@@ -146,7 +146,7 @@ export function MasterOrgChart({
 
   return (
     <div className="space-y-3">
-      <section className="rounded-lg border border-stroke-default bg-master-canvas px-4 py-3">
+      <section className="rounded-lg bg-master-canvas px-4 py-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-master-soft-3 text-master-ink">
             <Network className="h-4 w-4" />
@@ -170,10 +170,7 @@ export function MasterOrgChart({
         if (!roles || roles.size === 0) return null
         const count = Array.from(roles.values()).reduce((sum, list) => sum + list.length, 0)
         return (
-          <section
-            key={source}
-            className="rounded-lg border border-stroke-default bg-master-surface p-3.5"
-          >
+          <section key={source} className="rounded-lg bg-master-surface p-3.5">
             <div className="flex flex-wrap items-baseline gap-2">
               <span className="inline-flex items-center gap-1.5 text-size-label font-medium text-master-ink">
                 <Bot className="h-3.5 w-3.5 text-master-ink-faint" />

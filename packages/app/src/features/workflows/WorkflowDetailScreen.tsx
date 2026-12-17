@@ -46,6 +46,8 @@ import {
   Refreshable,
 } from '@ihui/ui-native'
 import { formatDateTimeYmdHmRaw } from '@ihui/shared/utils/date-utils'
+import { ErrorToast } from '../../components/ErrorToast'
+import { FieldError } from '../../components/FieldError'
 export interface WorkflowInfoInput {
   name: string
   description: string
@@ -425,7 +427,7 @@ export function WorkflowDetailScreen({
             </View>
           ) : null}
 
-          {actionErr ? <Text style={styles.errorText}>{actionErr}</Text> : null}
+          {actionErr ? <ErrorToast message={actionErr} /> : null}
         </View>
 
         {/* 运行记录/流程定义切换走全仓唯一分段页签 */}
@@ -472,9 +474,7 @@ export function WorkflowDetailScreen({
                     {`${t('workflowsPage.completedAt')}: ${formatDateTime(i.completedAt)}`}
                   </Text>
                   {i.error ? (
-                    <Text style={styles.errorText}>
-                      {`${t('workflowsPage.errorLabel')}: ${i.error}`}
-                    </Text>
+                    <FieldError message={`${t('workflowsPage.errorLabel')}: ${i.error}`} />
                   ) : null}
                   <View style={styles.instActions}>
                     <Button
@@ -724,11 +724,6 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       backgroundColor: tk.danger.light,
     },
     confirmText: {
-      fontSize: rnType.label.size,
-      color: tk.danger.deepText,
-      lineHeight: rnType.label.lineHeight,
-    },
-    errorText: {
       fontSize: rnType.label.size,
       color: tk.danger.deepText,
       lineHeight: rnType.label.lineHeight,

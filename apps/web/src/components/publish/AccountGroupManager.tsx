@@ -257,7 +257,7 @@ export function AccountGroupManager({ accounts, onGroupsChanged }: AccountGroupM
           <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
         </div>
       ) : groups.length === 0 ? (
-        <div className="rounded-lg border border-stroke-default border-dashed p-3 text-center">
+        <div className="rounded-lg p-3 text-center">
           <p className="text-label text-muted-foreground">{t('groups.empty')}</p>
         </div>
       ) : (

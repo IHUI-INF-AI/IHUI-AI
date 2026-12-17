@@ -206,7 +206,7 @@ export default function PlazaDetailPageClient() {
             </p>
           ) : null}
 
-          <div className="grid gap-3 rounded-lg border border-stroke-default bg-secondary/30 p-4 text-body sm:grid-cols-2">
+          <div className="grid gap-3 rounded-lg bg-secondary/30 p-4 text-body sm:grid-cols-2">
             <DetailRow label={t('budget')}>
               <span className="font-medium text-foreground">
                 ￥{formatPrice(item.lowestPrice)} - ￥{formatPrice(item.peakPrice)}

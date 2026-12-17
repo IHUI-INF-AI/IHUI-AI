@@ -19,7 +19,7 @@ import {
   rnControlHeight,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { BrandHero, TextField } from '@ihui/rn-app'
+import { BrandHero, TextField, ErrorToast } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -208,7 +208,7 @@ export default function MyPapersScreen() {
         <Loading variant="skeleton" skeleton="list" skeletonCount={4} />
       ) : list.error && list.items.length === 0 ? (
         <View style={styles.center}>
-          <Text style={styles.errorText}>{t('myPapers.loadFailed')}</Text>
+          <ErrorToast message={t('myPapers.loadFailed')} />
           <Button variant="outline" size="regular" onPress={list.refresh}>
             <Text style={styles.retryText}>{t('common.retry')}</Text>
           </Button>
@@ -340,7 +340,6 @@ function makeStyles() {
       fontSize: rnType.body.size,
       color: tokens.text.secondary,
     },
-    errorText: { fontSize: rnType.body.size, color: tokens.danger.deepText },
 
     retryText: { fontSize: rnType.body.size, color: tokens.text.primary },
   })

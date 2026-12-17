@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, getTokens, PageShell, TextField } from '@ihui/rn-app'
+import { BrandHero, getTokens, PageShell, TextField, ErrorToast } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
@@ -241,7 +241,7 @@ export function VipEnterpriseScreen() {
             ]}
           />
         </View>
-        {error ? <Text style={[styles.error, { color: tk.danger.deepText }]}>{error}</Text> : null}
+        {error ? <ErrorToast message={error} /> : null}
         {done ? <Text style={[styles.meta, { color: tk.text.primary }]}>{done}</Text> : null}
         <Button disabled={busy} onPress={() => void submit()}>
           {t('vipService.submit')}
@@ -354,7 +354,6 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing.sm,
   },
   textarea: { minHeight: 86, textAlignVertical: 'top' },
-  error: { fontSize: rnType.caption.size },
   action: {
     alignItems: 'center',
     borderRadius: rnRadiusFor.control,

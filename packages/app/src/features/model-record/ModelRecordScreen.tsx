@@ -3,13 +3,11 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
   rnType,
-  rnControlHeight,
   rnSpacingFor,
 } from '@ihui/design-tokens'
 // 行/结果类型直接取 @ihui/types(app 的 types.ts barrel 尚未增列这两枚,不在本票允许改动面内)
@@ -42,6 +40,7 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { SearchInput } from '../../components/SearchInput'
+import { ErrorState } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
@@ -301,9 +300,7 @@ export function ModelRecordScreen({
             <Text style={styles.stateText}>{t('modelRecord.loading')}</Text>
           </View>
         ) : error ? (
-          <View style={styles.stateBox}>
-            <Text style={styles.stateError}>{error}</Text>
-          </View>
+          <ErrorState message={error} colorScheme={colorScheme} dense />
         ) : result.items.length === 0 ? (
           <View style={styles.stateBox}>
             <Text style={styles.stateText}>{t('modelRecord.empty')}</Text>
@@ -346,43 +343,40 @@ export function ModelRecordScreen({
                       {item.recordNo}
                     </Text>
                     <View style={styles.recordActions}>
-                      <Pressable
+                      <Button
+                        variant="ghost"
+                        size="mini"
                         onPress={() => handleCopy(item.recordNo)}
-                        accessibilityRole="button"
                         accessibilityLabel={
                           copied ? t('modelRecord.copied') : t('modelRecord.copy')
                         }
+                        style={styles.copyBtn}
                       >
-                        {({ pressed }) => (
-                          <View style={[styles.copyBtn, pressed ? styles.pressedSoft : null]}>
-                            {copied ? (
-                              <Check size={ICON_SIZES.sm} color={tk.success.deep} />
-                            ) : (
-                              <Copy size={ICON_SIZES.sm} color={tk.text.medium} />
-                            )}
-                            <Text style={[styles.copyText, copied ? styles.copyTextDone : null]}>
-                              {copied ? t('modelRecord.copied') : t('modelRecord.copy')}
-                            </Text>
-                          </View>
+                        {copied ? (
+                          <Check size={ICON_SIZES.sm} color={tk.success.deep} />
+                        ) : (
+                          <Copy size={ICON_SIZES.sm} color={tk.text.medium} />
                         )}
-                      </Pressable>
+                        <Text style={[styles.copyText, copied ? styles.copyTextDone : null]}>
+                          {copied ? t('modelRecord.copied') : t('modelRecord.copy')}
+                        </Text>
+                      </Button>
                       {item.sourceUrl ? (
-                        <Pressable
+                        <Button
+                          variant="ghost"
+                          size="mini"
+                          accessibilityRole="link"
                           onPress={() => {
                             const url = item.sourceUrl
                             if (!url) return
                             void openExternal(url)
                           }}
-                          accessibilityRole="link"
                           accessibilityLabel={t('modelRecord.source')}
+                          style={styles.sourceBtn}
                         >
-                          {({ pressed }) => (
-                            <View style={[styles.sourceBtn, pressed ? styles.pressedSoft : null]}>
-                              <ExternalLink size={ICON_SIZES.sm} color={tk.text.medium} />
-                              <Text style={styles.sourceText}>{t('modelRecord.source')}</Text>
-                            </View>
-                          )}
-                        </Pressable>
+                          <ExternalLink size={ICON_SIZES.sm} color={tk.text.medium} />
+                          <Text style={styles.sourceText}>{t('modelRecord.source')}</Text>
+                        </Button>
                       ) : null}
                     </View>
                   </View>
@@ -496,20 +490,19 @@ function SelectField({ label, value, options, onChange, styles, tk }: SelectFiel
       <Text style={styles.fieldLabel} numberOfLines={1}>
         {label}
       </Text>
-      <Pressable
+      <Button
+        variant="secondary"
+        size="regular"
+        className="justify-between"
         onPress={() => setOpen(true)}
-        accessibilityRole="button"
         accessibilityLabel={`${label}: ${currentLabel}`}
+        style={styles.selectBox}
       >
-        {({ pressed }) => (
-          <View style={[styles.selectBox, pressed ? styles.pressedSoft : null]}>
-            <Text style={styles.selectValue} numberOfLines={1}>
-              {currentLabel}
-            </Text>
-            <ChevronDown size={ICON_SIZES.sm} color={tk.text.secondary} />
-          </View>
-        )}
-      </Pressable>
+        <Text style={styles.selectValue} numberOfLines={1}>
+          {currentLabel}
+        </Text>
+        <ChevronDown size={ICON_SIZES.md} color={tk.text.secondary} />
+      </Button>
 
       <Dialog
         visible={open}
@@ -523,36 +516,27 @@ function SelectField({ label, value, options, onChange, styles, tk }: SelectFiel
           {options.map((opt) => {
             const selected = opt.value === value
             return (
-              <Pressable
+              <Button
                 key={opt.value || '__all__'}
+                variant={selected ? 'default' : 'ghost'}
+                size="md"
+                className="justify-between"
                 onPress={() => {
                   onChange(opt.value)
                   close()
                 }}
-                accessibilityRole="button"
                 accessibilityState={{ selected }}
                 accessibilityLabel={opt.label}
+                style={styles.sheetItem}
               >
-                {({ pressed }) => (
-                  <View
-                    style={[
-                      styles.sheetItem,
-                      selected ? styles.sheetItemActive : null,
-                      pressed && !selected ? styles.pressedSoft : null,
-                    ]}
-                  >
-                    <Text
-                      style={[styles.sheetItemText, selected ? styles.sheetItemActiveText : null]}
-                      numberOfLines={1}
-                    >
-                      {opt.label}
-                    </Text>
-                    {selected ? (
-                      <Check size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
-                    ) : null}
-                  </View>
-                )}
-              </Pressable>
+                <Text
+                  style={[styles.sheetItemText, selected ? styles.sheetItemActiveText : null]}
+                  numberOfLines={1}
+                >
+                  {opt.label}
+                </Text>
+                {selected ? <Check size={ICON_SIZES.md} color={tk.brand.ctaForeground} /> : null}
+              </Button>
             )
           })}
         </ScrollView>
@@ -636,16 +620,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     selectBox: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
       gap: rnSpacing.xs,
-      height: rnControlHeight.regular,
       paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.strong,
-      backgroundColor: tk.surface.card,
     },
     selectValue: {
       flexShrink: 1,
@@ -670,12 +646,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.medium,
-    },
-    stateError: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
-      textAlign: 'center',
     },
     listBody: { gap: rnSpacing.md },
     // 记录卡片
@@ -727,12 +697,9 @@ function createStyles(tk: AppThemeTokens) {
     },
     recordActions: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
     copyBtn: {
-      flexDirection: 'row',
-      alignItems: 'center',
       gap: rnSpacing.xs,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.md,
     },
     copyText: {
       fontSize: rnType.caption.size,
@@ -741,12 +708,9 @@ function createStyles(tk: AppThemeTokens) {
     },
     copyTextDone: { color: tk.success.deepText },
     sourceBtn: {
-      flexDirection: 'row',
-      alignItems: 'center',
       gap: rnSpacing.xs,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.md,
     },
     sourceText: {
       fontSize: rnType.caption.size,
@@ -801,15 +765,10 @@ function createStyles(tk: AppThemeTokens) {
     // 下拉弹层:容器交给共享 Dialog,本层只留列表内容样式
     sheetList: { maxHeight: 320 },
     sheetItem: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
       gap: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['sm-loose'],
-      borderRadius: rnRadius.md,
     },
-    sheetItemActive: { backgroundColor: tk.brand.cta },
     sheetItemText: {
       flexShrink: 1,
       fontSize: rnType.body.size,

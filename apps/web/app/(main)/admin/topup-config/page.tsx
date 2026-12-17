@@ -22,7 +22,8 @@ import {
 } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Skeleton } from '@/components/ui/skeleton'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 /**
  * 前端 UI 层 tier(带 id 用于 React key),保存时剥离 id 字段以对齐后端 TopupTier schema。
@@ -203,7 +204,7 @@ export default function AdminTopupConfigPage() {
     )
   }
 
-  const columns: Column<any>[] = [
+  const columns: Column<TierRule>[] = [
     {
       key: 'c1',
       title: '满额(元)',
@@ -308,7 +309,7 @@ export default function AdminTopupConfigPage() {
         </CardHeader>
         <CardContent>
           <div className="rounded-md border border-stroke-default">
-            <DataTable<any>
+            <DataTable<TierRule>
               columns={columns}
               data={tiers.slice().sort((a, b) => a.minAmount - b.minAmount)}
               rowKey={(t, index) => String(t.id ?? index)}
@@ -468,17 +469,17 @@ export default function AdminTopupConfigPage() {
           </div>
           {previewResult && (
             <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-3">
-              <div className="rounded-md border border-stroke-default bg-muted/30 p-3">
+              <div className="rounded-md bg-muted/30 p-3">
                 <div className="text-label text-muted-foreground">命中倍率</div>
                 <div className="section-title tabular-nums">×{previewResult.multiplier}</div>
               </div>
-              <div className="rounded-md border border-stroke-default bg-muted/30 p-3">
+              <div className="rounded-md bg-muted/30 p-3">
                 <div className="text-label text-muted-foreground">额外赠送</div>
                 <div className="section-title tabular-nums text-emerald-600 dark:text-emerald-400">
                   +{previewResult.bonus}
                 </div>
               </div>
-              <div className="rounded-md border border-stroke-default bg-primary/5 p-3">
+              <div className="rounded-md bg-primary/5 p-3">
                 <div className="text-label text-muted-foreground">实际到账</div>
                 <div className="section-title tabular-nums text-primary">
                   {previewResult.actualCredit}

@@ -68,11 +68,6 @@ export function createApprovalStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
-    error: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.danger.deepText,
-    },
     confirmBox: {
       marginTop: rnSpacing.xs,
       paddingTop: rnSpacing.sm,

@@ -83,7 +83,7 @@ export function SpecPipelineTab({ p }: { p: SpecPanelApi }) {
           失败时自动备份可回滚
         </p>
       ) : (
-        <div className="space-y-1 rounded-md border border-stroke-default bg-background p-2">
+        <div className="space-y-1 rounded-md bg-background p-2">
           {stages.map((stage, idx) => (
             <div key={idx} className="rounded-md bg-muted/40 p-2">
               <div className="flex items-center gap-2">

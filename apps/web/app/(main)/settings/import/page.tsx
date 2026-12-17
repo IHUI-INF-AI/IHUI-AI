@@ -28,7 +28,6 @@ import {
   TabsList,
   TabsTrigger,
 } from '@ihui/ui-react'
-import { toggleSetValue } from '@/lib/toggle-set'
 import { Alert } from '@/components/feedback'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { ConversationImportPanel } from './conversation-import-panel'
@@ -164,6 +163,15 @@ function CliImportSection() {
     setPreview(null)
   }
 
+  function toggleSelected(id: string) {
+    setSelected((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
   function toggleAll() {
     if (!preview) return
     if (selected.size === preview.providers.length) {
@@ -296,7 +304,7 @@ function CliImportSection() {
                     <input
                       type="checkbox"
                       checked={checked}
-                      onChange={() => setSelected((prev) => toggleSetValue(prev, p.sourceId))}
+                      onChange={() => toggleSelected(p.sourceId)}
                       className="mt-0.5 h-3.5 w-3.5"
                     />
                     <div className="flex-1 min-w-0 space-y-0.5">
@@ -383,7 +391,7 @@ function CliImportSection() {
               {history.map((h) => (
                 <div
                   key={h.id}
-                  className="flex items-center justify-between gap-3 rounded-md border border-stroke-default p-3 text-label"
+                  className="flex items-center justify-between gap-3 rounded-md p-3 text-label"
                 >
                   <div className="min-w-0 flex-1 space-y-0.5">
                     <div className="flex items-center gap-2">

@@ -14,6 +14,7 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Tappable, Refreshable } from '@ihui/ui-native'
+import { ErrorToast } from '../../components/ErrorToast'
 /** 课程问答列表/Props 类型 re-export(单一来源 @ihui/types) */
 export type { CourseQAListItem, CourseQAListScreenProps }
 
@@ -65,7 +66,7 @@ export function CourseQAListScreen({
         style={{ marginBottom: rnSpacing.sm }}
         testID="course-qa-list-hero"
       />
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      {error ? <ErrorToast message={error} /> : null}
 
       {loading && items.length === 0 ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
@@ -115,12 +116,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       color: tk.brand.DEFAULT,
       fontWeight: FONT_WEIGHTS.semibold,
-    },
-    errorText: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
     },
     listBody: {
       paddingTop: rnSpacingFor.pagePadTop,

@@ -24,7 +24,7 @@ export default function VipRefundPage() {
   return (
     <PageShell className="mx-auto w-full max-w-2xl space-y-4">
       {!isZh && (
-        <div className="rounded-md border border-stroke-default bg-muted/40 p-3 text-label text-muted-foreground">
+        <div className="rounded-md bg-muted/40 p-3 text-label text-muted-foreground">
           {t('disclaimer')}
         </div>
       )}
@@ -97,7 +97,7 @@ export default function VipRefundPage() {
 
       <div className="font-[weight:inherit] text-label text-text-medium">
         {t('footerBefore')}{' '}
-        <Link className="text-brand hover:underline" href="/agreement/user-agreement">
+        <Link className="text-brand hover:underline" href="/agreement?type=user">
           {t('agreementLink')}
         </Link>
         {t('footerAfter')}

@@ -6,8 +6,8 @@
 // 非中文语言包离线 gzip+base64 内联,运行时经 fflate 解压,数据与源 JSON 无损等价(见 __tests__/i18n-compressed.test.ts)
 // IHUI-GEN-PIN-BEGIN
 // generator: scripts/gen-i18n-compressed.mjs
-// sourceCommit: 07517250d269c3bf4301741a092db945e3a3615c
-// inputsSha256: 002d2b5adf0b3202fa0308c125638a4d3a75bafa25aca82a02029631d95a2848
+// sourceCommit: ecb2ffea23747975b109ae763fdf1377a15edd97
+// inputsSha256: c3f42c9db5627fd91b9523f1df13b90ff554a3aee27f6ab25c9940a0f3a9c5d4
 // input: packages/i18n/messages/miniapp-taro/en.json 314322653a75b0d2ae7f7c3059887c6e1a47afaeeb9791bed53baae992cc75e4
 // input: packages/i18n/messages/miniapp-taro/ja.json c23b9a2cc68aec6da1e77bcb5662a9d2f7469f01220f6f24737a686597c026e6
 // input: packages/i18n/messages/miniapp-taro/ko.json be2fadf4a52d7a2aeb7dd9719b95cf0066dbb13d49946a5710506c6aae808347
@@ -19,10 +19,10 @@
 // input: packages/i18n/messages/shared/en.json 8829797c4ae498425583199222e9131594f5f2984239e0a1fd0e4a44091cb589
 // input: packages/i18n/messages/shared/ja.json 472e9e55d0659cd506a641b4270fa1c24ccc246c37a34ee17741c98d48e74c24
 // input: packages/i18n/messages/shared/ko.json ed523995b2152dd5ee68064a253c22379c32f5f16fe8e73da603ebb336a0329d
-// input: packages/i18n/messages/shared/zh-TW.json a02103be09cb4bd755c6dcef495f264a4413342b8675041512b04898ff1330fa
+// input: packages/i18n/messages/shared/zh-TW.json 147ba87adff6590088d25f046f36b0a0650045c56dffd856ef2cf733cd2c85a6
 // carried: present
 // carriedKeys: en=1849 ja=1849 ko=1849 zh-TW=1849
-// generatedAt: 2026-12-17T22:22:46.676Z
+// generatedAt: 2026-12-17T22:34:25.085Z
 // IHUI-GEN-PIN-END
 export type RemoteLocale = 'en' | 'ja' | 'ko' | 'zh-TW'
 export const REMOTE_LOCALE_B64: Record<RemoteLocale, string> = {

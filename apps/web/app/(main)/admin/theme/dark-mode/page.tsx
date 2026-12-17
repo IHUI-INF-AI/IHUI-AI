@@ -105,7 +105,7 @@ export default function DarkModePage() {
     )
 
   return (
-    <form onSubmit={save} className="space-y-4">
+    <form onSubmit={save} className="space-y-4 px-4">
       <div className="flex items-center justify-between">
         <div>
           <AdminPageTitle>暗色模式</AdminPageTitle>
@@ -155,7 +155,7 @@ export default function DarkModePage() {
           <CardTitle className="text-base">亮色 / 暗色对比预览</CardTitle>
         </CardHeader>
         <CardContent className="grid grid-cols-2 gap-4">
-          <div className="space-y-2 rounded-lg border border-stroke-default bg-white p-3 text-slate-900">
+          <div className="space-y-2 rounded-lg bg-white p-3 text-slate-900">
             <p className="section-title-sm">亮色模式</p>
             <p className="text-label opacity-80">示例正文内容</p>
             <span className="inline-block rounded-md bg-cta px-2 py-1 text-label text-cta-foreground">

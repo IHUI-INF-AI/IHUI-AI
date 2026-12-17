@@ -21,6 +21,7 @@ import type { CreateForm } from './master-agent-create-form-model'
 
 import { Button, Input, OptionChip } from '@ihui/ui-native'
 import { FONT_WEIGHTS } from '@ihui/design-tokens'
+import { FieldError } from '../../components/FieldError'
 type MasterStyles = ReturnType<typeof createMasterStyles>
 type MasterTokens = ReturnType<typeof getTokens>
 
@@ -35,7 +36,7 @@ export function MasterAgentCreateFields({
   draftNote,
   styles,
   tk,
-  error,
+  fieldError,
 }: {
   form: CreateForm
   patch: <K extends keyof CreateForm>(key: K, value: CreateForm[K]) => void
@@ -47,7 +48,7 @@ export function MasterAgentCreateFields({
   draftNote: string
   styles: MasterStyles
   tk: MasterTokens
-  error: string
+  fieldError: string
 }) {
   const chipPalette = {
     activeBg: tk.brand.cta,
@@ -215,7 +216,7 @@ export function MasterAgentCreateFields({
         accessibilityLabel="技能"
       />
 
-      {error ? <Text style={styles.sheetError}>{error}</Text> : null}
+      {fieldError ? <FieldError message={fieldError} /> : null}
     </ScrollView>
   )
 }

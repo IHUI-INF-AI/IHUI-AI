@@ -376,7 +376,7 @@ export function ByokWizard() {
             {step === 3 && (
               <div className="space-y-3">
                 <p className="text-label text-muted-foreground">{t('step4Desc')}</p>
-                <div className="rounded-md border border-stroke-default p-3 text-label">
+                <div className="rounded-md p-3 text-label">
                   <div className="flex items-center justify-between gap-3 py-1">
                     <span className="min-w-0 flex-1 text-muted-foreground">
                       {t('providerLabel')}

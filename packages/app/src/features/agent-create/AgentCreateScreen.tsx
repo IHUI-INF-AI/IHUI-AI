@@ -26,6 +26,7 @@ import { BrandHero } from '../../components/BrandHero'
 import { TextField } from '../../components/TextField'
 
 import { Button, buttonForeground, Tappable } from '@ihui/ui-native'
+import { ErrorToast } from '../../components/ErrorToast'
 /** Agent 创建共享屏 — props 注入式跨端组件(表单,状态由 wrapper 管理) */
 export type { AgentCreateScreenProps }
 
@@ -84,7 +85,7 @@ export function AgentCreateScreen({
             <Text style={styles.noticeText}>{notice}</Text>
           </View>
         ) : null}
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {error ? <ErrorToast message={error} /> : null}
         <Text style={styles.label}>{t('agent.fieldName')}</Text>
         <TextField
           colorScheme={colorScheme}
@@ -192,12 +193,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.display.size,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
-    },
-    error: {
-      marginBottom: rnSpacing.sm,
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.error.onBg,
     },
     label: {
       marginTop: rnSpacing.md,

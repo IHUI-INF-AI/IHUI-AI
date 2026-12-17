@@ -35,7 +35,8 @@ import {
 import { formatDateOnly } from '@/lib/date-utils'
 import { toast } from 'sonner'
 import { LEVEL_NUM_KEY } from '../helpers'
-import { PageShell, AdminPageTitle } from '@/components/common'
+import { PageShell } from '@/components/common'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 // 后端 GET /api/admin/users/:id 返回 { user: AdminUser },前端解包为 Detail
 interface Detail {
@@ -136,7 +137,7 @@ export default function EduStudentDetailPage() {
     ? t(LEVEL_NUM_KEY[data.level] ?? 'level.unknown')
     : `L${data.level}`
 
-  const columns: Column<any>[] = [
+  const columns: Column<NonNullable<Detail['lessons']>[number]>[] = [
     {
       key: 'c1',
       title: t('colCourse'),
@@ -204,7 +205,7 @@ export default function EduStudentDetailPage() {
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      <div className="rounded-lg border border-stroke-default p-3">
+      <div className="rounded-lg p-3">
         <div className="flex items-center gap-4">
           <Avatar name={data.nickname} size="xl" />
           <div>
@@ -271,7 +272,7 @@ export default function EduStudentDetailPage() {
       </div>
       <div>
         <h2 className="mb-3 section-title">{t('lessonProgress')}</h2>
-        <DataTable<any>
+        <DataTable<NonNullable<Detail['lessons']>[number]>
           columns={columns}
           data={data.lessons ?? []}
           rowKey={(l, index) => String(l.id ?? index)}

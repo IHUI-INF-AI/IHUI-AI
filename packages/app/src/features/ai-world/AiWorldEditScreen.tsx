@@ -28,6 +28,7 @@ import { BrandHero } from '../../components/BrandHero'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { cardSurface, Button, buttonForeground, Loading } from '@ihui/ui-native'
+import { FieldError } from '../../components/FieldError'
 /** 编辑表单受控值(与 web ai-world/edit/[id] 表单字段对齐;config 后端 zod 不存在,不提供) */
 export interface AiWorldEditFormState {
   name: string
@@ -185,12 +186,13 @@ export function AiWorldEditScreen({
                 color={tk.text.secondary}
               />
             ) : categoriesError ? (
-              <View style={styles.inlineError}>
-                <Text style={styles.errorText}>{categoriesError}</Text>
-                <Button variant="ghost" size="sm" onPress={onRetryCategories}>
-                  <Text style={styles.retryText}>{t('common.retry')}</Text>
-                </Button>
-              </View>
+              <ErrorState
+                message={categoriesError}
+                onRetry={onRetryCategories}
+                retryLabel={t('common.retry')}
+                colorScheme={colorScheme}
+                dense
+              />
             ) : (
               <>
                 {/* 分类选择统一走 CategoryMenu(换行平铺);''=无分类 */}
@@ -230,7 +232,7 @@ export function AiWorldEditScreen({
             />
           </View>
 
-          {formError ? <Text style={styles.errorText}>{formError}</Text> : null}
+          {formError ? <FieldError message={formError} /> : null}
 
           <Button
             variant="default"
@@ -307,17 +309,6 @@ function createAiWorldEditStyles(tk: AppThemeTokens) {
     },
     textarea: { minHeight: 120, lineHeight: 21 },
     categoriesLoading: { alignSelf: 'flex-start', paddingVertical: rnSpacing.xs },
-    inlineError: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['sm-loose'] },
-    errorText: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      color: tk.danger.deepText,
-    },
-    retryText: {
-      fontSize: rnType.label.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
     primaryBtn: {
       gap: rnSpacing['xs-loose'],
     },

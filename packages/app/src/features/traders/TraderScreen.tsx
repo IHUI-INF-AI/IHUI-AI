@@ -21,6 +21,8 @@ import { BrandHero } from '../../components/BrandHero'
 import { TextField } from '../../components/TextField'
 import { createStyles } from './TraderScreen.styles'
 import type { TraderScreenProps } from './TraderScreen.types'
+import { ErrorToast } from '../../components/ErrorToast'
+import { FieldError } from '../../components/FieldError'
 
 export type { TraderApplyForm, TraderItem, TraderScreenProps } from './TraderScreen.types'
 
@@ -106,7 +108,7 @@ export function TraderScreen({
 
           {submitSuccess ? <Text style={styles.success}>{t('trader.applySuccess')}</Text> : null}
           {formError ? <Text style={styles.warn}>{formError}</Text> : null}
-          {submitError ? <Text style={styles.error}>{submitError}</Text> : null}
+          {submitError ? <FieldError message={submitError} /> : null}
 
           <Button
             style={styles.submit}
@@ -124,7 +126,7 @@ export function TraderScreen({
           <Text style={styles.hint}>{t('common.loading')}</Text>
         ) : loadError ? (
           <Tappable onPress={onRetry} accessibilityRole="button">
-            <Text style={styles.error}>{loadError}</Text>
+            <ErrorToast message={loadError} />
           </Tappable>
         ) : traders.length === 0 ? (
           <EmptyState
@@ -187,7 +189,7 @@ export function TraderScreen({
           <View style={styles.sheet}>
             <Text style={styles.cardTitle}>{t('trader.detailTitle')}</Text>
             {detailLoading ? <Text style={styles.hint}>{t('common.loading')}</Text> : null}
-            {detailError ? <Text style={styles.error}>{detailError}</Text> : null}
+            {detailError ? <ErrorToast message={detailError} /> : null}
             {detail ? (
               <>
                 <View style={styles.badge}>

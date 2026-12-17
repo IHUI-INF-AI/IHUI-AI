@@ -226,7 +226,7 @@ export function McpManager() {
         // undefined,直接落进下面的 empty 态 —— 把故障误报成"暂无 MCP 服务器"。
         <McpViewFailure error={error} onReload={() => void refetch()} reloading={isFetching} />
       ) : !servers || servers.length === 0 ? (
-        <div className="rounded-lg border border-stroke-default border-dashed p-12 text-center text-body text-muted-foreground">
+        <div className="rounded-lg p-12 text-center text-body text-muted-foreground">
           <Server className="mx-auto mb-2 h-8 w-8 opacity-50" />
           {t('empty')}
         </div>

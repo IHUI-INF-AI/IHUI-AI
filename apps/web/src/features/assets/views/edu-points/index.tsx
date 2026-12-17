@@ -142,7 +142,7 @@ export default function EduPointsPage() {
         ) : error ? (
           <div className="form-error-box">{(error as Error).message}</div>
         ) : list.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8">
+          <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
             <Award className="h-8 w-8 text-muted-foreground" />
             <p className="text-body text-muted-foreground">{t('empty')}</p>
           </div>
@@ -187,7 +187,7 @@ export default function EduPointsPage() {
             ) : redeemListError ? (
               <div className="form-error-box">{(redeemListError as Error).message}</div>
             ) : goods.length === 0 ? (
-              <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8">
+              <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
                 <Gift className="h-8 w-8 text-muted-foreground" />
                 <p className="text-body text-muted-foreground">{t('empty')}</p>
               </div>

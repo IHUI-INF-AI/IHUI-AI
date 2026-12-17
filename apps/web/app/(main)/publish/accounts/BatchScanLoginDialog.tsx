@@ -773,7 +773,7 @@ export function BatchScanLoginDialog({
           )}
 
           {done && (
-            <div className="rounded-lg border border-stroke-default bg-muted/30 p-3 text-center">
+            <div className="rounded-lg bg-muted/30 p-3 text-center">
               <p className="text-body font-medium">{t('accounts.batchScanDone')}</p>
               <p className="mt-1 text-label text-muted-foreground">
                 {t('accounts.batchScanSummary', {

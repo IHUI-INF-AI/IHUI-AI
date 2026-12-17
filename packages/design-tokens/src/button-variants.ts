@@ -55,10 +55,10 @@ export const SHARED_BUTTON_BASE_CLASS = 'items-center justify-center'
 export const SHARED_BUTTON_VARIANT_CLASSES: Record<ButtonBaseVariant, string> = {
   default: 'bg-cta text-cta-foreground',
   destructive: 'bg-destructive text-destructive-foreground',
-  // 描边取唯一角色名 `stroke-field`;旧别名已全量删除,本档是 outline 档描边的唯一来源。
+  // 描边取唯一角色名 `stroke-default`;旧别名已全量删除,本档是 outline 档描边的唯一来源。
   // 2026-12-12 收口:此前同一件事有两个档位在描述,另一档 0 消费且 `px-3 py-1.5`
   // 永远被 size 档覆盖,已整档删除,统一回本档。
-  outline: 'border border-stroke-field bg-background text-foreground',
+  outline: 'border border-stroke-default bg-background text-foreground',
   ghost: 'bg-transparent text-foreground',
 }
 
@@ -79,8 +79,9 @@ export const SHARED_BUTTON_SIZE_CLASSES: Record<ButtonBaseSize, string> = {
 /**
  * 快捷动作按钮描边**唯一档**(2026-11-11 用户拍板根治):
  * 背景:模板 chips 写裸 `border`(未显式指定描边色)、同屏快捷卡单独写透明度档、附加栏弹窗卡又是第三种 —— 同性质按钮描边深浅不一,且裸 `border`
- * 的颜色"看不见地"藏在 base 规则里。本档与 Button 原语 outline 档同源(`border-stroke-field`),
+ * 的颜色"看不见地"藏在 base 规则里。本档与 Button 原语 outline 档同源(`border-stroke-default`),
  * 快捷动作类按钮一律引用,不得再手拼描边组合。
  */
-export const SHARED_QUICK_ACTION_BORDER_CLASS = 'border border-stroke-field hover:border-stroke-strong'
+export const SHARED_QUICK_ACTION_BORDER_CLASS =
+  'border border-stroke-default hover:border-stroke-strong'
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

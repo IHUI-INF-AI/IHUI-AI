@@ -16,7 +16,7 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
   return (
     <div className="space-y-2">
       {/* 创建分支表单 */}
-      <div className="flex flex-wrap items-center gap-2 rounded-md border border-stroke-default bg-background p-2">
+      <div className="flex flex-wrap items-center gap-2 rounded-md bg-background p-2">
         <GitBranch className="h-3 w-3 text-muted-foreground" />
         <input
           type="text"
@@ -71,7 +71,7 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
 
       {/* SVG 分支图 */}
       {p.branchesResult?.branches.length ? (
-        <div className="rounded-md border border-stroke-default bg-background p-2">
+        <div className="rounded-md bg-background p-2">
           <svg width="100%" height="80" viewBox="0 0 600 80" className="block">
             {/* main 线 */}
             <line
@@ -133,7 +133,7 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
 
       {/* 分支列表 */}
       {p.branchesResult?.branches.length ? (
-        <div className="max-h-[35vh] space-y-1 overflow-auto rounded-md border border-stroke-default bg-background p-2">
+        <div className="max-h-[35vh] space-y-1 overflow-auto rounded-md bg-background p-2">
           {p.branchesResult.branches.map((b, idx) => (
             <div key={`${b.specId}-${b.name}-${idx}`} className="rounded-md bg-muted/40 p-2">
               <div className="flex flex-wrap items-center gap-2">
@@ -221,7 +221,7 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
 
       {/* 分支 diff */}
       {p.branchDiffResult?.diff && (
-        <div className="rounded-md border border-stroke-default bg-background p-2">
+        <div className="rounded-md bg-background p-2">
           <div className="flex items-center gap-2">
             <span className="text-label font-medium text-foreground">
               {p.branchDiffTarget} vs main

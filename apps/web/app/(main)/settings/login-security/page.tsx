@@ -665,7 +665,7 @@ export default function LoginSecurityPage() {
                 )}
                 <div className="flex-1 space-y-2">
                   <p className="text-label text-muted-foreground">{s('scanQr')}</p>
-                  <div className="flex items-center gap-2 rounded-md border border-stroke-default bg-muted/30 p-2">
+                  <div className="flex items-center gap-2 rounded-md bg-muted/30 p-2">
                     <code className="flex-1 break-all font-mono text-label">{mfaSetup.secret}</code>
                     <Button
                       size="sm"

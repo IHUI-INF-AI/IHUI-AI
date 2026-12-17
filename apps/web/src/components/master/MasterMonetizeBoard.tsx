@@ -551,10 +551,7 @@ export function MasterMonetizeBoard({
             ) : null}
 
             {draftState.status === 'ok' ? (
-              <div
-                aria-label="上架草案"
-                className="mt-2 rounded-md border border-stroke-subtle bg-master-soft px-2.5 py-2"
-              >
+              <div aria-label="上架草案" className="mt-2 rounded-md bg-master-soft px-2.5 py-2">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-size-badge text-master-ink-subtle">
                     上架草案（模型建议，上架前请核对）

@@ -221,7 +221,7 @@ export function ImportAnalysisDialog({
                 </>
               )}
 
-              <details className="rounded-md border border-stroke-default px-2 py-1.5">
+              <details className="rounded-md px-2 py-1.5">
                 <summary className="cursor-pointer text-size-caption text-muted-foreground">
                   {t('analysisBrowseAll', { count: catalog.all.length })}
                 </summary>

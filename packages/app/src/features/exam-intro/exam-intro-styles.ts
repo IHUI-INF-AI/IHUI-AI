@@ -116,7 +116,7 @@ export function createExamIntroStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    historyScoreFailed: { color: tk.danger.deepText },
+    historyScoreDanger: { color: tk.danger.deepText },
     startBtn: {},
     startBtnDisabled: { opacity: 0.6 },
     startText: {
@@ -124,11 +124,6 @@ export function createExamIntroStyles(tk: AppThemeTokens) {
       lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
-    },
-    errorText: {
-      fontSize: rnType.bodySm.size,
-      color: tk.danger.deepText,
-      marginTop: rnSpacing.sm,
     },
   })
 }

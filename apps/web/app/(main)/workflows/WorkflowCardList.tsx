@@ -39,7 +39,7 @@ export function WorkflowCardList({ wfs, isLoading, onItemClick }: Props) {
 
   if (wfs.length === 0) {
     return (
-      <div className="rounded-lg border border-stroke-default border-dashed py-8 text-center text-body text-muted-foreground">
+      <div className="rounded-lg py-8 text-center text-body text-muted-foreground">
         {t('noData')}
       </div>
     )

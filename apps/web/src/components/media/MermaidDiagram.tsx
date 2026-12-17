@@ -301,12 +301,7 @@ function MermaidDiagramInner({ code, className }: MermaidDiagramProps) {
   // 预算判退:不进 render,回落成源码 + 一条明示原因的提示(不得静默变空白)
   if (skipNoticeKey !== null) {
     return (
-      <div
-        className={cn(
-          'rounded-md border border-stroke-default bg-muted/50 p-3 text-label',
-          className,
-        )}
-      >
+      <div className={cn('rounded-md bg-muted/50 p-3 text-label', className)}>
         <p className="text-muted-foreground">{t(skipNoticeKey)}</p>
         <pre className="mt-2 overflow-x-auto whitespace-pre text-muted-foreground">{code}</pre>
       </div>

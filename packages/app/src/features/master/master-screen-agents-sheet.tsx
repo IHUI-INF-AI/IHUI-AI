@@ -11,6 +11,7 @@ import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 import { InlineAiAsk } from '../../components/InlineAiAsk'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { EmptyState } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 import { MasterAgentRow } from './master-screen-items'
 import type { MasterAgentSummary } from './master-screen-types'
 import type { createMasterStyles } from './master-styles'
@@ -89,7 +90,7 @@ export function MasterAgentsSheet({
           </View>
         </View>
         {agentDeleteError || definitionDeleteError ? (
-          <Text style={styles.sheetError}>{agentDeleteError || definitionDeleteError}</Text>
+          <ErrorToast message={agentDeleteError || definitionDeleteError} />
         ) : null}
         {agentsLoading && (agents?.length ?? 0) === 0 ? (
           <Text style={styles.sheetHint}>正在取智能体…</Text>

@@ -44,7 +44,7 @@ import {
   rnType,
 } from '@ihui/design-tokens'
 import { POPULAR_SEARCHES } from '@ihui/shared/utils/search-suggestions'
-import { SearchInput, type SearchScreenItem } from '@ihui/rn-app'
+import { ErrorState, SearchInput, type SearchScreenItem } from '@ihui/rn-app'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { useI18n, getValueByPath, messages } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -351,9 +351,12 @@ export const SearchOverlay = memo(function SearchOverlay({
                   </View>
                 ) : null}
                 {!loading && error ? (
-                  <View style={styles.stateBox}>
-                    <Text style={styles.errorText}>{error}</Text>
-                  </View>
+                  <ErrorState
+                    dense
+                    message={error}
+                    onRetry={() => void runSearch(value)}
+                    colorScheme={resolvedTheme}
+                  />
                 ) : null}
                 {!loading && !error && results.length === 0 ? (
                   <View style={styles.stateBox}>
@@ -480,10 +483,6 @@ const styles = StyleSheet.create({
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,
     color: tokens.text.secondary,
-  },
-  errorText: {
-    fontSize: rnType.body.size,
-    color: tokens.danger.deepText,
   },
   card: {
     // 外层裸 Pressable 只承接点击与无障碍语义,盒子(边框/圆角/内距/按压态)整体落在 face

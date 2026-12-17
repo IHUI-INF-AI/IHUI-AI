@@ -23,7 +23,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, BackChevron, PageShell } from '@ihui/rn-app'
+import { BrandHero, BackChevron, PageShell, ErrorToast } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -274,7 +274,7 @@ export function SubagentDispatchCreateScreen() {
           })}
         </View>
 
-        {error ? <Text style={[styles.error, { color: tk.danger.deepText }]}>{error}</Text> : null}
+        {error ? <ErrorToast message={error} /> : null}
         <Button
           disabled={submitting}
           onPress={() => void submit()}
@@ -319,7 +319,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.sm,
   },
-  error: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight },
   primary: {
     borderRadius: rnRadiusFor.card,
     paddingVertical: rnSpacing.md,

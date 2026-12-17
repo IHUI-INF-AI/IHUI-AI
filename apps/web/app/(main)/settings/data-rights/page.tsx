@@ -325,7 +325,7 @@ export default function DataRightsPage() {
               )}
 
               {exportData && (
-                <div className="space-y-3 rounded-lg border border-stroke-default bg-muted/30 p-3">
+                <div className="space-y-3 rounded-lg bg-muted/30 p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="flex items-center gap-1.5 text-body font-medium">
                       <FileJson className="h-4 w-4" />
@@ -398,7 +398,7 @@ export default function DataRightsPage() {
               )}
 
               {portabilityData && (
-                <div className="space-y-3 rounded-lg border border-stroke-default bg-muted/30 p-3">
+                <div className="space-y-3 rounded-lg bg-muted/30 p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="flex items-center gap-1.5 text-body font-medium">
                       <FileJson className="h-4 w-4" />

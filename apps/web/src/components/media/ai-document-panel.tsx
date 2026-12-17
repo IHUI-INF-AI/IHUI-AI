@@ -313,7 +313,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
     return (
       <div
         className={cn(
-          'font-[weight:inherit] rounded-xl border border-stroke-default bg-muted/30 p-4 text-body text-muted-foreground',
+          'font-[weight:inherit] rounded-xl bg-muted/30 p-4 text-body text-muted-foreground',
           className,
         )}
       >
@@ -384,7 +384,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
 
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
         {loading ? (
-          <div className="font-[weight:inherit] flex items-center gap-2 rounded-lg border border-stroke-default border-dashed p-3 text-label text-muted-foreground">
+          <div className="font-[weight:inherit] flex items-center gap-2 rounded-lg p-3 text-label text-muted-foreground">
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
             {t('aiReading')}
           </div>
@@ -406,7 +406,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
 
         {answer?.answer ? (
           <>
-            <div className="rounded-xl border border-stroke-default bg-background p-3 shadow-elevation-sm">
+            <div className="rounded-xl bg-background p-3 shadow-elevation-sm">
               <MarkdownBody
                 content={answer.answer}
                 className="font-[weight:inherit] prose-sm max-w-none text-label leading-relaxed [&>*:first-child]:mt-0 [&>*:last-child]:mb-0"
@@ -430,7 +430,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
         ) : null}
 
         {!loading && !answer && !error ? (
-          <div className="font-[weight:inherit] space-y-2 rounded-lg border border-stroke-default border-dashed p-3 text-label text-muted-foreground">
+          <div className="font-[weight:inherit] space-y-2 rounded-lg p-3 text-label text-muted-foreground">
             <p>{t('aiHint')}</p>
             <Button
               variant="brand-ai"

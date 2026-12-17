@@ -289,7 +289,10 @@ export interface WithdrawScreenProps {
   /** RN 走银行卡号输入;web/小程序改传 accountInfo */
   bankCardId?: string
   loading: boolean
+  /** 字段级/本地校验错误(共享屏用 FieldError 就近展示) */
   error: string
+  /** 非阻断请求/网络失败(统一走顶部 ErrorToast 滑下提示;小程序/Web 可暂不传) */
+  toastError?: string
   success: string
   onAmountChange: (text: string) => void
   onBankCardIdChange?: (text: string) => void

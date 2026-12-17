@@ -23,6 +23,7 @@ import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import { badgeBox, cardSurface, Button, Loading } from '@ihui/ui-native'
+import { ErrorToast } from '../../components/ErrorToast'
 /**
  * 邀请奖励共享屏 —— 承载 web /invitations(同口径:邀请码卡列表 + 被邀请人列表 + 生成码)。
  * 平台无关:取数(GET /api/invitations、/api/invitations/invitees)、生成(POST)与
@@ -132,13 +133,13 @@ export function InvitationsScreen({
             )}
             <Text style={styles.generateText}>{t('invitationsPage.generate')}</Text>
           </Button>
-          {generateError ? <Text style={styles.error}>{generateError}</Text> : null}
+          {generateError ? <ErrorToast message={generateError} /> : null}
 
           <Text style={styles.sectionTitle}>{t('invitationsPage.myCodes')}</Text>
           {codesLoading ? (
             <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
           ) : codesError ? (
-            <Text style={styles.error}>{codesError}</Text>
+            <ErrorToast message={codesError} />
           ) : codes.length === 0 ? (
             <EmptyBlock
               icon={<Gift size={ICON_SIZES['3xl']} color={tk.text.secondary} />}
@@ -194,7 +195,7 @@ export function InvitationsScreen({
           {inviteesLoading ? (
             <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
           ) : inviteesError ? (
-            <Text style={styles.error}>{inviteesError}</Text>
+            <ErrorToast message={inviteesError} />
           ) : invitees.length === 0 ? (
             <EmptyBlock
               icon={<Users size={ICON_SIZES['3xl']} color={tk.text.secondary} />}
@@ -275,12 +276,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
-    },
-    error: {
-      marginTop: rnSpacing.md,
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
     },
     sectionTitle: {
       marginTop: rnSpacing.xl,

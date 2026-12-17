@@ -61,7 +61,10 @@ export default function ModelsPageClient() {
     // 2026-12-16 修:上游目录里会冒出没登记在 PROVIDERS 的新 provider_code(gemini/llm7/
     // pollinations/swiftapi_image 等),旧判据只认 PROVIDERS,导致 ?provider= 这类模型
     // 回退成「全部」且导航里没有入口。现在只要目录里真有这个 provider 也认。
-    const inCatalog = providerParam != null && MODELS.some((m) => m.provider === providerParam)
+    const inCatalog =
+      providerParam !== null &&
+      providerParam !== undefined &&
+      MODELS.some((m) => m.provider === providerParam)
     const active: Provider | 'all' =
       providerParam && ((PROVIDERS as string[]).includes(providerParam) || inCatalog)
         ? (providerParam as Provider)

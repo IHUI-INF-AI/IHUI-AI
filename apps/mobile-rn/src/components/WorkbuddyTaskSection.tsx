@@ -47,7 +47,7 @@ import {
   type WbSweepTone,
 } from '@ihui/shared/utils/workbuddy-sweep-view'
 import { tokens } from '../theme/active-tokens'
-import { CategoryMenu } from '@ihui/rn-app'
+import { CategoryMenu, ErrorToast } from '@ihui/rn-app'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import { toFriendlyOr } from '@ihui/shared/utils'
@@ -370,7 +370,7 @@ export function WorkbuddyTaskSection({
             </Button>
           </View>
 
-          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {error ? <ErrorToast message={error} /> : null}
 
           {tasks !== null ? (
             <View style={styles.list}>
@@ -458,14 +458,6 @@ const styles = StyleSheet.create({
     fontSize: rnType.caption.size,
     lineHeight: rnType.caption.lineHeight,
     color: tokens.warning.amberText,
-  },
-  error: {
-    fontSize: rnType.label.size,
-    color: tokens.error.onBg,
-    backgroundColor: tokens.error.bg,
-    borderRadius: rnRadiusFor.popover,
-    paddingHorizontal: rnSpacing['xs-loose'],
-    paddingVertical: rnSpacing['2xs'],
   },
   sweep: {
     borderRadius: rnRadiusFor.popover,

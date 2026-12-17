@@ -60,11 +60,6 @@ export function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
     },
-    error: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      color: tk.danger.deepText,
-    },
     warn: {
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.lineHeight,

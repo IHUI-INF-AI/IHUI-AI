@@ -103,6 +103,7 @@ import {
   type HomeProgressItem,
   type HomeRecommendItem,
 } from '@ihui/rn-app'
+import { ErrorState } from '@ihui/rn-app'
 import { scrollJumpCenteredAnchor, scrollJumpInsetPx } from '@ihui/shared/ui/scroll-jump-spec'
 /** 2026-12-14 单一源迁移:居中锚点只认 spec 的 scrollJumpCenteredAnchor,端内不再取旧常量。 */
 const JUMP_CENTER = scrollJumpCenteredAnchor((px: number): number => px)
@@ -2071,16 +2072,13 @@ export function HomeScreen() {
           {materialDetailLoading ? (
             <Loading size={ICON_SIZES.xl} color={tokens.brand.DEFAULT} />
           ) : materialDetailError ? (
-            <View style={shellStyles.detailDialogErrorWrap}>
-              <Text style={shellStyles.detailDialogErrorText}>{materialDetailError}</Text>
-              <Button
-                variant="default"
-                size="sm"
-                onPress={() => materialDetailItem && handleMaterialDetail(materialDetailItem)}
-              >
-                <Text style={shellStyles.detailDialogRetryText}>{t('home.retryText')}</Text>
-              </Button>
-            </View>
+            <ErrorState
+              message={materialDetailError}
+              onRetry={() => materialDetailItem && handleMaterialDetail(materialDetailItem)}
+              retryLabel={t('home.retryText')}
+              colorScheme={resolvedTheme}
+              dense
+            />
           ) : materialDetailData ? (
             <ScrollView style={shellStyles.detailDialogScroll}>
               {MATERIAL_DETAIL_FIELDS.map((f) => {
@@ -2378,20 +2376,6 @@ const shellStyles = {
     fontSize: rnType.bodySm.size,
     lineHeight: rnType.bodySm.lineHeight,
     color: tokens.text.primary,
-  } as const,
-  detailDialogErrorWrap: {
-    alignSelf: 'center',
-    alignItems: 'center',
-    gap: rnSpacing.sm,
-  } as const,
-  detailDialogErrorText: {
-    fontSize: rnType.bodySm.size,
-    color: tokens.text.secondary,
-  } as const,
-  detailDialogRetryText: {
-    fontSize: rnType.bodySm.size,
-    color: tokens.brand.ctaForeground,
-    fontWeight: FONT_WEIGHTS.semibold,
   } as const,
   // ── ModelList Modal 弹窗(对齐 BottomPopup sheet 风格) ──
   modelModalBackdrop: {

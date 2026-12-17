@@ -34,6 +34,7 @@ import {
 import { wrapFocusInk } from '../../hooks/use-wrap-focus'
 
 import { AppImage, Button, Input, Tappable } from '@ihui/ui-native'
+import { ErrorToast } from '../../components/ErrorToast'
 export type { MessageInputAgentVariable, MessageInputFile, MessageInputProps }
 
 const VOICE_BAR_COUNT = 30
@@ -340,7 +341,7 @@ export function MessageInput({
         </View>
       </View>
 
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      {error ? <ErrorToast message={error} /> : null}
     </View>
   )
 }
@@ -519,12 +520,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
-    },
-    errorText: {
-      marginTop: rnSpacing.xs,
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
     },
   })
 }

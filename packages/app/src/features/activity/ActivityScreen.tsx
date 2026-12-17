@@ -198,11 +198,6 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    errorText: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      fontSize: rnType.body.size,
-      color: tk.danger.deepText,
-    },
     center: { alignItems: 'center', paddingVertical: rnSpacing['5xl'] },
     muted: {
       fontSize: rnType.body.size,

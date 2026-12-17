@@ -30,7 +30,7 @@ export function PlazaHeader({ tab, setTab, circlesTotal, asksTotal }: Props) {
         <p className="text-label text-muted-foreground">{t('subtitle')}</p>
       </header>
 
-      <div className="flex gap-1 rounded-lg border border-stroke-default bg-muted/30 p-1 w-fit">
+      <div className="flex gap-1 rounded-lg bg-muted/30 p-1 w-fit">
         <Button
           variant="bare"
           onClick={() => setTab('circles')}

@@ -28,6 +28,12 @@ import { resolve } from 'node:path'
 import { createElement, type ReactElement } from 'react'
 import { fireEvent, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  carouselDotStyle,
+  carouselIndicatorRowHeightPx,
+  carouselIndicatorWrapStyle,
+} from '../../../packages/shared/src/ui/carousel-spec'
+import { rnSpacing } from '@ihui/design-tokens'
 
 // useAutoPlay 是纯逻辑(只依赖 react),必须指真实源码 —— 给它写替身测的就是替身
 // (同 vitest.config.ts 里 sso-core / stores / app-control-intent 那三条收口的理由)。
@@ -320,6 +326,29 @@ describe('RN Carousel · 图源失败时的实际渲染', () => {
   it('空 banner 时行为不变(整体不渲染,不因本次改动而多一条分支)', async () => {
     const { container } = render(createElement(Carousel, { banner: [] }))
     expect(container.firstElementChild, '空 banner 又渲染了占位(两端对齐方向是留白)').toBeNull()
+  })
+
+  it('banner 标题条底部留白 ≥ 指示点行实占高度:标题不得被居中白点压住', () => {
+    const { container } = render(createElement(Carousel, { banner: BANNER }))
+    const titleEl = Array.from(container.querySelectorAll('*')).find(
+      (el) => el.textContent === 'A' && el.children.length === 0,
+    ) as HTMLElement | undefined
+    expect(titleEl, '未找到 banner 标题节点').toBeTruthy()
+    const overlay = titleEl!.parentElement as HTMLElement
+    const padBottom = Number.parseFloat(overlay.style.paddingBottom)
+    // 指示点行实占 = 底距(from bottom) + 点高:标题条底留白必须整段让出去(再留一档呼吸)。
+    const wrap = carouselIndicatorWrapStyle((px) => px)
+    const dot = carouselDotStyle((px) => px, true)
+    const dotRowHeight = Number(wrap.bottom) + dot.height
+    expect(Number.isFinite(padBottom), '标题条未设底部留白').toBe(true)
+    expect(padBottom).toBeGreaterThanOrEqual(dotRowHeight)
+    expect(padBottom).toBe(carouselIndicatorRowHeightPx() + rnSpacing.xs)
+  })
+
+  it('指示点行实占高度口径 = 指示器底距 + 点高(单一源,不另写数字)', () => {
+    const wrap = carouselIndicatorWrapStyle((px) => px)
+    const dot = carouselDotStyle((px) => px, true)
+    expect(carouselIndicatorRowHeightPx()).toBe(Number(wrap.bottom) + dot.height)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

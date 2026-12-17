@@ -23,6 +23,7 @@ import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import { Avatar, Button } from '@ihui/ui-native'
+import { ErrorToast } from '../../components/ErrorToast'
 /**
  * 私信会话内容共享屏 —— 承载 web /letters 右侧 ChatWindow(同口径:消息按 id 升序、
  * 我方右对齐 cta 实底/对方左对齐 muted、删除逐条确认、发送 1000 字上限)。
@@ -99,7 +100,7 @@ export function LetterChatScreen({
       {loading ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
       ) : error ? (
-        <Text style={styles.error}>{error}</Text>
+        <ErrorToast message={error} />
       ) : messages.length === 0 ? (
         <EmptyState icon={MessageSquare} title={t('lettersPage.empty')} colorScheme={colorScheme} />
       ) : (
@@ -144,7 +145,7 @@ export function LetterChatScreen({
         />
       )}
 
-      {sendError ? <Text style={styles.error}>{sendError}</Text> : null}
+      {sendError ? <ErrorToast message={sendError} /> : null}
 
       <View style={styles.composer}>
         <TextField
@@ -187,12 +188,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
-    },
-    error: {
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
-      fontSize: rnType.body.size,
-      color: tk.danger.deepText,
     },
     listContent: { paddingTop: rnSpacingFor.pagePadTop },
     rowMine: {

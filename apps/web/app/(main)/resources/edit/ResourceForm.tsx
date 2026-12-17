@@ -195,7 +195,7 @@ export function ResourceForm({
         <div className="space-y-2">
           <Label>{t('fields.file.label')}</Label>
           {fileName ? (
-            <div className="flex items-center justify-between rounded-md bg-muted/20 px-3 py-2">
+            <div className="flex items-center justify-between rounded-md px-3 py-2">
               <span className="flex items-center gap-2 text-body">
                 <FileText className="h-4 w-4 text-primary" />
                 {fileName}

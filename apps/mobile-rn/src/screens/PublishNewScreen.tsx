@@ -34,7 +34,7 @@ import {
   rnControlHeight,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { BrandHero, CategoryMenu, TextField } from '@ihui/rn-app'
+import { BrandHero, CategoryMenu, TextField, ErrorToast } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -274,7 +274,7 @@ export default function PublishNewScreen() {
           <Loading size={ICON_SIZES.xl} style={styles.stateBox} color={tokens.text.secondary} />
         ) : failed ? (
           <View style={styles.stateBox}>
-            <Text style={styles.errorText}>{t('publishNew.accountLoadFailed')}</Text>
+            <ErrorToast message={t('publishNew.accountLoadFailed')} />
             <Button variant="ghost" size="sm" onPress={() => void load()}>
               <Text style={styles.retry}>{t('common.retry')}</Text>
             </Button>
@@ -443,7 +443,6 @@ function makeStyles() {
       color: tokens.text.medium,
       lineHeight: rnType.label.lineHeight,
     },
-    errorText: { fontSize: rnType.label.size, color: tokens.danger.deepText },
     retry: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,

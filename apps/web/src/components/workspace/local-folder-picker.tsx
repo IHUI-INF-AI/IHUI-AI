@@ -335,7 +335,7 @@ function PathNav({
   }
 
   return (
-    <div className="flex items-center gap-1.5 rounded-md border border-stroke-default bg-muted/30 px-2 py-1.5">
+    <div className="flex items-center gap-1.5 rounded-md bg-muted/30 px-2 py-1.5">
       {/* 此电脑 / 根 入口 */}
       <TooltipProvider delayDuration={200}>
         <Tooltip>

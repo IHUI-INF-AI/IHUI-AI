@@ -132,7 +132,7 @@ export default function EnglishHomePage() {
       <div className="mx-auto max-w-5xl px-6 py-12 md:py-16">
         {/* Hero Section */}
         <section className="mb-16 flex flex-col items-center text-center md:mb-24">
-          <div className="mb-4 inline-flex items-center gap-2 rounded-lg border border-stroke-default bg-card px-3 py-1 text-label font-medium text-muted-foreground">
+          <div className="mb-4 inline-flex items-center gap-2 rounded-lg bg-card px-3 py-1 text-label font-medium text-muted-foreground">
             <Sparkles className="h-3.5 w-3.5" />
             Open-source · Apache 2.0 · Self-hostable
           </div>

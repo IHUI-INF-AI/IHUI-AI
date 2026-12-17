@@ -160,18 +160,12 @@ export default function SuperAgentPanelPage() {
       ) : null}
 
       {panel.isPending ? (
-        <div
-          className="rounded-lg border border-stroke-default px-4 py-8 text-center text-body"
-          data-testid="panel-loading"
-        >
+        <div className="rounded-lg px-4 py-8 text-center text-body" data-testid="panel-loading">
           {t('loading')}
         </div>
       ) : panel.failure !== null && panel.data === undefined ? (
         panel.failure.kind === 'auth' ? (
-          <div
-            className="space-y-2 rounded-lg border border-stroke-default px-4 py-8 text-center"
-            data-testid="panel-auth"
-          >
+          <div className="space-y-2 rounded-lg px-4 py-8 text-center" data-testid="panel-auth">
             <p className="text-body font-medium">{t('authTitle')}</p>
             <p className="text-caption text-muted-foreground">{t('authHint')}</p>
             <p className="text-caption text-muted-foreground">{panel.failure.message}</p>
@@ -197,10 +191,7 @@ export default function SuperAgentPanelPage() {
           </div>
 
           {tickets.length === 0 ? (
-            <div
-              className="rounded-lg border border-stroke-default px-4 py-8 text-center"
-              data-testid="panel-empty"
-            >
+            <div className="rounded-lg px-4 py-8 text-center" data-testid="panel-empty">
               <p className="text-body font-medium">{t('empty')}</p>
               <p className="text-caption text-muted-foreground">{t('emptyHint')}</p>
             </div>
@@ -262,10 +253,7 @@ export default function SuperAgentPanelPage() {
               </div>
 
               {selected !== null ? (
-                <aside
-                  className="rounded-lg border border-stroke-default p-3"
-                  data-testid="ticket-detail"
-                >
+                <aside className="rounded-lg p-3" data-testid="ticket-detail">
                   <div className="flex items-start justify-between gap-2">
                     <h2 className="break-all font-mono text-caption font-semibold">
                       {t('detailTitle')} · {selected.ticketId}
@@ -411,10 +399,7 @@ export default function SuperAgentPanelPage() {
           )}
 
           {panel.data !== undefined && panel.data.pendingRecords.length > 0 ? (
-            <section
-              className="rounded-lg border border-stroke-default p-3"
-              data-testid="pending-records"
-            >
+            <section className="rounded-lg p-3" data-testid="pending-records">
               <h2 className="section-title-sm">{t('recordedTitle')}</h2>
               <ul className="mt-2 space-y-2">
                 {panel.data.pendingRecords.map((record) => {

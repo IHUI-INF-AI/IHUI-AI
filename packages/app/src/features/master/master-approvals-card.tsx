@@ -12,6 +12,7 @@ import type { AppThemeTokens } from '../../theme/tokens'
 import { impactLine, shortWhen, type MasterApprovalSummary } from './master-approvals-meta'
 import type { createApprovalStyles } from './master-approvals-styles'
 import { ICON_SIZES } from '@ihui/design-tokens'
+import { FieldError } from '../../components/FieldError'
 
 export function MasterApprovalItemCard({
   item,
@@ -68,7 +69,7 @@ export function MasterApprovalItemCard({
         </Text>
       ) : null}
 
-      {failure?.id === item.id ? <Text style={styles.error}>{failure.message}</Text> : null}
+      {failure?.id === item.id ? <FieldError message={failure.message} /> : null}
 
       {open ? (
         <View style={styles.confirmBox}>

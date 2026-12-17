@@ -16,14 +16,7 @@ import {
 } from '@ihui/design-tokens'
 import { ArrowRight, CheckCircle2, Mail, ShieldCheck } from 'lucide-react-native'
 
-import {
-  cardSurface,
-  Checkbox,
-  Input,
-  Tappable,
-  OptionChip,
-  Button,
-} from '@ihui/ui-native'
+import { cardSurface, Checkbox, Input, Tappable, OptionChip, Button } from '@ihui/ui-native'
 
 import {
   NEWSLETTER_INTERESTS,

@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, getTokens, LabeledField, PageShell } from '@ihui/rn-app'
+import { BrandHero, getTokens, LabeledField, PageShell, ErrorToast } from '@ihui/rn-app'
 import { rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
 import { Button } from '@ihui/ui-native'
 
@@ -143,7 +143,7 @@ export function DramaScreen() {
         >
           {t('dramaScreen.enhanceLine')}
         </Button>
-        {error ? <Text style={[styles.error, { color: tk.danger.deepText }]}>{error}</Text> : null}
+        {error ? <ErrorToast message={error} /> : null}
         {result ? (
           <View style={styles.result}>
             <Text style={[styles.label, { color: tk.text.secondary }]}>
@@ -171,7 +171,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: rnSpacing.md },
   half: { flex: 1 },
   hr: { height: rnSpacing.md },
-  error: { fontSize: rnType.caption.size },
   result: { gap: rnSpacing.xs },
   resultText: { fontSize: rnType.caption.size },
 })

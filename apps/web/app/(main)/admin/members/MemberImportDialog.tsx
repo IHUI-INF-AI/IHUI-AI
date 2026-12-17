@@ -19,7 +19,7 @@ import {
   Label,
 } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
-import { type ImportResult, batchImportMembers } from './types'
+import { type ImportResult, type ImportResultItem, batchImportMembers } from './types'
 
 export function MemberImportDialog({
   open,
@@ -92,7 +92,7 @@ export function MemberImportDialog({
 
   const total = result ? result.successCount + result.failureCount : 0
 
-  const columns: Column<any>[] = [
+  const columns: Column<ImportResultItem>[] = [
     {
       key: 'c1',
       title: t('colSerial'),
@@ -142,7 +142,7 @@ export function MemberImportDialog({
           </DialogHeader>
           <p className="text-body text-muted-foreground">{t('desc')}</p>
 
-          <div className="rounded-md border border-stroke-default bg-muted/30 p-3 text-label text-muted-foreground">
+          <div className="rounded-md bg-muted/30 p-3 text-label text-muted-foreground">
             <div className="mb-1 font-medium text-foreground">{t('formatTitle')}</div>
             <code className="block whitespace-pre-wrap">{t('formatExample')}</code>
           </div>
@@ -181,7 +181,7 @@ export function MemberImportDialog({
           {err && <div className="form-error">{err}</div>}
 
           {result && (
-            <div className="space-y-3 rounded-md border border-stroke-default p-3">
+            <div className="space-y-3 rounded-md p-3">
               <div className="flex flex-wrap items-center gap-4 text-body">
                 <span>
                   {t('total')}: <strong>{total}</strong>
@@ -197,7 +197,7 @@ export function MemberImportDialog({
               </div>
               {result.resultItemList.length > 0 ? (
                 <div className="overflow-x-auto rounded-md border border-stroke-default">
-                  <DataTable<any>
+                  <DataTable<ImportResultItem>
                     columns={columns}
                     data={result.resultItemList}
                     rowKey={(item, index) => String(item.serialNum ?? index)}

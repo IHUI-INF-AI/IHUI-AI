@@ -151,7 +151,7 @@ export function CompactionTab() {
             <AiAlert
               ctx={{ channel: 'list', errorCode: 'page.settings.gateway.error' }}
               variant="danger"
-              title="加载失败"
+              title="Error"
               description={error}
             />
           )}
@@ -171,7 +171,7 @@ export function CompactionTab() {
               <div className="grid grid-cols-1 gap-2 min-[640px]:grid-cols-3">
                 <MetricCard label={t('original')} value={String(result.original_tokens)} />
                 <MetricCard label={t('compressed')} value={String(result.compressed_tokens)} />
-                <div className="rounded-md border border-stroke-default p-2">
+                <div className="rounded-md p-2">
                   <p className="text-size-caption text-muted-foreground">{t('ratio')}</p>
                   <div className="flex items-center gap-1">
                     <p className="text-lg font-bold text-emerald-600 dark:text-emerald-500">
@@ -230,7 +230,7 @@ export function CompactionTab() {
 
 function MetricCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-stroke-default p-2">
+    <div className="rounded-lg p-2">
       <p className="text-size-caption text-muted-foreground">{label}</p>
       <p className="text-lg font-bold tabular-nums">{value}</p>
     </div>

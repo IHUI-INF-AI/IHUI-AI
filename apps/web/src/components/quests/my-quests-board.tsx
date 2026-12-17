@@ -73,10 +73,7 @@ function QuestRow({
     setDraft('')
   }
   return (
-    <div
-      data-testid={`my-quests-row-${quest.goalId}`}
-      className="space-y-1 rounded-md border border-stroke-default px-2 py-1.5"
-    >
+    <div data-testid={`my-quests-row-${quest.goalId}`} className="space-y-1 rounded-md px-2 py-1.5">
       <div className="flex items-center gap-1.5">
         <span
           className="font-[weight:inherit] min-w-0 flex-1 truncate text-label"

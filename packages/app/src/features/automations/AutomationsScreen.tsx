@@ -30,6 +30,7 @@ import {
   badgeTextStyle,
 } from '@ihui/ui-native'
 import { BrandHero } from '../../components/BrandHero'
+import { ErrorToast } from '../../components/ErrorToast'
 /** 自动化调度类型(字段对齐 @ihui/api-client AutomationScheduleType) */
 export type AutomationScheduleType = 'once' | 'recurring'
 
@@ -229,7 +230,7 @@ export function AutomationsScreen({
       renderEmpty({ text, actionText: t('common.retry'), onAction: onRefresh })
     ) : (
       <View style={styles.stateWrap}>
-        <Text style={styles.errorText}>{text}</Text>
+        <ErrorToast message={text} />
         <Button variant="outline" size="regular" onPress={onRefresh}>
           <Text style={styles.outlineBtnText}>{t('common.retry')}</Text>
         </Button>
@@ -448,11 +449,6 @@ function createStyles(tk: RnThemeTokens) {
         fontSize: rnType.body.size,
         lineHeight: rnType.body.lineHeight,
         color: tk.text.secondary,
-      },
-      errorText: {
-        fontSize: rnType.body.size,
-        lineHeight: rnType.body.lineHeight,
-        color: tk.danger.deepText,
       },
       outlineBtnText: {
         fontSize: rnType.body.size,

@@ -108,7 +108,7 @@ export function MemoryCards() {
             <div
               key={e.id}
               data-testid={`memory-item-${i}`}
-              className="flex items-start gap-1.5 rounded-md border border-stroke-default px-2 py-1.5 text-label"
+              className="flex items-start gap-1.5 rounded-md px-2 py-1.5 text-label"
             >
               <span className="min-w-0 flex-1 break-words whitespace-pre-wrap">{e.content}</span>
               <TapTarget

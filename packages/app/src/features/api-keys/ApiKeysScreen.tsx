@@ -46,6 +46,7 @@ import {
 } from '@ihui/ui-native'
 import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 /** ApiKeys 共享屏:RN / 小程序 / web 三端同源渲染;平台件全部由宿主注入 */
 export type { ApiKeyUsage }
 
@@ -326,7 +327,7 @@ export function ApiKeysScreen({
           editable={!creating}
           keyboardType="numeric"
         />
-        {shownError ? <Text style={styles.error}>{shownError}</Text> : null}
+        {shownError ? <ErrorToast message={shownError} /> : null}
         <Button
           variant="default"
           size="touch"
@@ -455,7 +456,7 @@ export function ApiKeysScreen({
                     {usageLoading === key.id ? (
                       <Text style={styles.muted}>{t('apiKeys.usageLoading')}</Text>
                     ) : uError ? (
-                      <Text style={styles.error}>{uError}</Text>
+                      <ErrorToast message={uError} />
                     ) : u ? (
                       <>
                         <Text style={styles.meta}>
@@ -531,11 +532,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.bodySm.size,
       color: tk.text.secondary,
       lineHeight: rnType.bodySm.lineHeight,
-    },
-    error: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      color: tk.danger.deepText,
     },
     loading: { paddingVertical: rnSpacing.lg },
     centerBox: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing.lg },

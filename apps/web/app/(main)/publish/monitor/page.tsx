@@ -112,7 +112,7 @@ export default function MonitorPage() {
           <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
         </div>
       ) : items.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-stroke-default border-dashed py-10">
+        <div className="flex flex-col items-center justify-center gap-3 rounded-lg py-10">
           <BarChart3 className="h-8 w-8 text-muted-foreground" />
           <div className="space-y-1 text-center">
             <p className="text-body font-medium">{t('emptyTitle')}</p>

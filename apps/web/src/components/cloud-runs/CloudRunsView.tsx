@@ -104,7 +104,7 @@ export function CloudRunsView() {
           <h1 className="text-display font-bold">{t('detailTitle')}</h1>
         </div>
 
-        <div className="rounded-xl border border-stroke-default p-3">
+        <div className="rounded-xl p-3">
           <div className="mb-2 flex items-center justify-between">
             <span className="section-title-sm">{t('runId')}</span>
             <span className="inline-flex items-center gap-1.5 text-body font-medium">
@@ -135,7 +135,7 @@ export function CloudRunsView() {
           </dl>
         </div>
 
-        <div className="mt-4 rounded-xl border border-stroke-default p-3">
+        <div className="mt-4 rounded-xl p-3">
           <h2 className="mb-2 flex items-center gap-2 section-title-sm">
             <FileText className="h-4 w-4" /> {t('task')}
           </h2>
@@ -144,7 +144,7 @@ export function CloudRunsView() {
           </p>
         </div>
 
-        <div className="mt-4 rounded-xl border border-stroke-default p-3">
+        <div className="mt-4 rounded-xl p-3">
           <h2 className="mb-2 flex items-center gap-2 section-title-sm">
             <FileText className="h-4 w-4" /> {t('output')}
           </h2>
@@ -203,7 +203,7 @@ export function CloudRunsView() {
           <Loader2 className="h-4 w-4 animate-spin" /> {t('loading')}
         </div>
       ) : !data || data.list.length === 0 ? (
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-stroke-default py-16 text-body text-muted-foreground">
+        <div className="flex items-center justify-center gap-2 rounded-xl py-16 text-body text-muted-foreground">
           <Cloud className="h-5 w-5" /> {t('empty')}
         </div>
       ) : (

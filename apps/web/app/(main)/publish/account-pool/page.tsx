@@ -455,7 +455,7 @@ export default function AccountPoolPage() {
                       })}
                     </div>
                   ) : detail ? (
-                    <div className="font-[weight:inherit] rounded-lg border border-stroke-default border-dashed py-6 text-center text-body text-muted-foreground">
+                    <div className="font-[weight:inherit] rounded-lg py-6 text-center text-body text-muted-foreground">
                       这个池还没有成员。
                     </div>
                   ) : null}

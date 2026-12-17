@@ -41,6 +41,7 @@ type StatusGlyph = { icon: 'check' | 'x' | 'dash' | 'loader'; color: string }
 const KIND_GLYPH: Record<TaskStatusKind, StatusGlyph> = {
   running: { icon: 'loader', color: tokens.brand.DEFAULT },
   completed: { icon: 'check', color: tokens.success.deepText },
+  // error-presentation-exempt: 任务态势图标与配色映射键，是状态枚举值不是错误提示文案
   failed: { icon: 'x', color: tokens.danger.deepText },
   interrupted: { icon: 'dash', color: tokens.warning.amberText },
   idle: { icon: 'dash', color: tokens.text.secondary },
@@ -51,6 +52,7 @@ const STEP_GLYPH: Record<PlanStepStatus, StatusGlyph> = {
   pending: { icon: 'dash', color: tokens.text.medium },
   in_progress: { icon: 'loader', color: tokens.brand.DEFAULT },
   completed: { icon: 'check', color: tokens.success.deepText },
+  // error-presentation-exempt: 任务态势图标与配色映射键，是状态枚举值不是错误提示文案
   failed: { icon: 'x', color: tokens.danger.deepText },
   skipped: { icon: 'dash', color: tokens.text.medium },
 }

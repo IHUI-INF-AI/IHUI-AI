@@ -239,7 +239,7 @@ export default function VipCreditsPage() {
       ) : error ? (
         <div className="form-error-box">{(error as Error).message}</div>
       ) : !product ? (
-        <div className="rounded-lg border border-stroke-default border-dashed p-6 text-center text-body text-muted-foreground">
+        <div className="rounded-lg p-6 text-center text-body text-muted-foreground">
           {t('creditsNotListed')}
         </div>
       ) : (

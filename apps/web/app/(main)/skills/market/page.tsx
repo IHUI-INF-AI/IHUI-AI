@@ -173,7 +173,7 @@ export default function SkillsMarketPage() {
           ))}
         </div>
       ) : items.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-12 text-center">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-12 text-center">
           <Star className="h-10 w-10 text-muted-foreground/40" />
           <p className="text-body text-muted-foreground">{t('empty')}</p>
         </div>

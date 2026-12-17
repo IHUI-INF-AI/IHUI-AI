@@ -134,7 +134,7 @@ export function ApplicationsPanel() {
       </div>
 
       {showForm && (
-        <div className="mx-2 mb-1.5 rounded-md border border-stroke-default bg-background p-2">
+        <div className="mx-2 mb-1.5 rounded-md bg-background p-2">
           <input
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}

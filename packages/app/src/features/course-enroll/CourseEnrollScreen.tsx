@@ -15,6 +15,7 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
 import { badgeBox, cardSurface, Button, Refreshable, badgeTextStyle } from '@ihui/ui-native'
+import { ErrorToast } from '../../components/ErrorToast'
 /** 课程报名共享屏 — props 注入式跨端组件 */
 export type { CourseEnrollItem, CourseEnrollScreenProps }
 
@@ -76,7 +77,7 @@ export function CourseEnrollScreen({
       </View>
 
       {toast ? <Text style={styles.toastText}>{toast}</Text> : null}
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      {error ? <ErrorToast message={error} /> : null}
 
       <FlatList<CourseEnrollItem>
         style={styles.list}
@@ -172,12 +173,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.success.deepText,
-    },
-    errorText: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.xs,
-      fontSize: rnType.body.size,
-      color: tk.danger.deepText,
     },
     list: { flex: 1 },
     card: {

@@ -9,6 +9,7 @@ import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 import { AiWorldBrandImage } from './AiWorldBrandImage'
 import { createAiWorldDetailStyles } from './ai-world-detail-styles'
 import { PageShell } from '../../components/PageShell'
@@ -195,7 +196,7 @@ export function AiWorldDetailScreen({
             <Text style={styles.summary}>{world.summary}</Text>
           ) : null}
 
-          {favoriteError ? <Text style={styles.favErrorText}>{favoriteError}</Text> : null}
+          {favoriteError ? <ErrorToast message={favoriteError} /> : null}
 
           <View style={styles.metaRow}>
             {world.categoryName ? (

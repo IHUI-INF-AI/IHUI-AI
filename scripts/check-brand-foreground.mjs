@@ -212,7 +212,8 @@ const R3_FILL_CTA = new RegExp(`(?:backgroundColor|borderColor):\\s*${TKS}\\.bra
  * R3 把它算成"无配对前景的实底卡片"—— 判据面宽于病灶(§12e 同一教训)。
  * 只认**明确装饰语义**的词,普通容器(card/btn/chip)一律不在射程内。
  */
-const DECOR_KEY_RE = /(?:track|progress|fill|divider|rail|underline|indicator|dot|glow|scrim|shadow)/i
+const DECOR_KEY_RE =
+  /(?:track|progress|fill|divider|rail|underline|indicator|dot|glow|scrim|shadow)/i
 /** R4:兄弟 key 的名字后缀(文字侧 / 底侧的角色后缀) */
 const TEXT_ROLE_SUFFIXES = ['Text', 'Label', 'Icon']
 const BG_ROLE_SUFFIXES = ['Btn', 'Button']
@@ -293,7 +294,7 @@ const R8_INK_TIER = '(?:brand\\.DEFAULT|brand\\.foreground|brand\\.ctaForeground
  * RN style 对象面:任何 `border*: <expr>` 的值里出现墨档即债。
  * 值的右界到 `,` / `}` / 行尾为止(2026-12-16 补):原先 `[^\n]*?` 会**跨过一个属性**去
  * 同行后面的 `color: tk.text.primary` 里找墨档 —— 单行对象
- * `{ backgroundColor: tk.surface.inputBg, borderColor: tk.stroke.field, color: tk.text.primary }`
+ * `{ backgroundColor: tk.surface.inputBg, borderColor: tk.stroke.default, color: tk.text.primary }`
  * 是合法中性描边,却因同行有字色墨档被判"描边取墨档"(8 屏实测假阳)。描边只该看它自己的值。
  */
 const R8_RN_BORDER = new RegExp(`\\bborder\\w*\\s*:\\s*[^,}\\n]*?${TKS}\\.(${R8_INK_TIER})\\b`)
@@ -317,8 +318,7 @@ const R8_CLASS_BORDER = new RegExp(
  * 另 1 处是 TSX 内联字符串形态。同一句话("本项目没有纯黑描边")按书写形态被切成三块盲区,
  * 是 §22c 记过的那一型:**判据覆盖面不等于规则覆盖面**。
  */
-const R8_CSS_BORDER =
-  /\bborder[a-z-]*\s*:\s*[^;\n]*var\(\s*--color-(?:primary|foreground)\s*\)/
+const R8_CSS_BORDER = /\bborder[a-z-]*\s*:\s*[^;\n]*var\(\s*--color-(?:primary|foreground)\s*\)/
 /** 预筛用的 git grep -P 模式:必须是上面判据的**超集**(不看注释行/豁免,也不带尾部断言,
  *  所以只会多带文件、绝不漏带)。方向中缀与 foreground 两档必须与判据同批扩 —— 只改判据
  *  不改这条,预筛会先把带 `border-t-primary` 的文件筛掉,门对新形态照样全盲(§4 圆角门记过同型)。 */
@@ -344,8 +344,7 @@ const R8_EXEMPT = /border-ink-exempt:/
  * 为什么必须同批改这道门:规矩写"要墨档"而门判"墨档即红",按规矩写就红的那道门
  * 唯一结局是逼人 `--no-verify`、连带全部守门作废(§12e/§12f)。
  */
-const R8_FOCUS_VARIANT =
-  /(?:^|[\s'"`{,(])(?:group-|peer-)?focus(?:-[a-z]+)*:$/
+const R8_FOCUS_VARIANT = /(?:^|[\s'"`{,(])(?:group-|peer-)?focus(?:-[a-z]+)*:$/
 const R8_CSS_FOCUS_SELECTOR = /:(?:focus|focus-visible|focus-within)\b/
 /**
  * CSS 分支的第二种聚焦书写形态(2026-09-30,承 G-978046 选项①):
@@ -373,7 +372,8 @@ function classTokenAtFocus(line, matchText, matchIndex) {
  *  窗口 12 行:声明块的选择器与声明通常相邻,超过窗口就当判不出 ⇒ 不放过(宁可点名交人工)。 */
 function cssBlockIsFocus(lines, i) {
   for (let j = i; j >= 0 && i - j <= 12; j--) {
-    if (lines[j].includes('{')) return R8_CSS_FOCUS_SELECTOR.test(lines[j]) || R8_CSS_FOCUS_CLASS.test(lines[j])
+    if (lines[j].includes('{'))
+      return R8_CSS_FOCUS_SELECTOR.test(lines[j]) || R8_CSS_FOCUS_CLASS.test(lines[j])
   }
   return false
 }
@@ -383,7 +383,8 @@ function cssBlockIsFocus(lines, i) {
  *  只看命中行会漏掉整族(LoginScreen 两处就是这一型,补判据后计债从 2 归 0)。
  *  键名判据要求 `Focus`/`Focused` 出现在键名里(不认 `active`/`selected`,与用户定档一致)。 */
 function rnLineIsFocusGuard(lines, i) {
-  if (R8_RN_FOCUS_GUARD.test(lines[i]) || (i > 0 && R8_RN_FOCUS_GUARD.test(lines[i - 1]))) return true
+  if (R8_RN_FOCUS_GUARD.test(lines[i]) || (i > 0 && R8_RN_FOCUS_GUARD.test(lines[i - 1])))
+    return true
   for (let j = i; j >= 0 && i - j <= 6; j--) {
     const k = lines[j].match(/^\s*([A-Za-z][\w]*)\s*:\s*\{/)
     if (k) return /(?:^|[^a-z])(?:focus|focused)$/i.test(k[1]) || /Focus/.test(k[1])
@@ -465,7 +466,8 @@ export function findR8ClassHits(lines) {
     )
     // 命中的首字符是"前一个非单词字符"(引号/冒号/空格),报告里剥掉它,否则明细写成
     // `满不透明 'border-primary` 这种带引号的串,读的人以为在点另一个标识符
-    if (hits.length) out.push(`L${i + 1} 满不透明 ${hits.map((h) => h[0].replace(/^[^\w]+/, '')).join(',')}`)
+    if (hits.length)
+      out.push(`L${i + 1} 满不透明 ${hits.map((h) => h[0].replace(/^[^\w]+/, '')).join(',')}`)
     /**
      * CSS 声明形态与类名形态**同一条判据、同一个计数口**,但两条各记各的:
      * 同一行同时写了 `border-primary` 与 `var(--color-primary)` 的概率极低,而把它们并成一条
@@ -1600,7 +1602,7 @@ export function countCtaFills(lines) {
     for (let k = i; k <= end; k++) if (ownerAt[k] === null) ownerAt[k] = m[1]
     i = end
   }
-let count = 0
+  let count = 0
   for (let i = 0; i < lines.length; i++) {
     if (!R3_BRAND_FILL.test(lines[i])) continue
     // R3 行内豁免出口(同 R5/R8 形态:上一行算豁免的前提是它是纯注释行,不向下一行外溢)
@@ -2011,7 +2013,8 @@ function run(options) {
       `❌ R9 品牌底 × 硬编码字面量前景(同块/兄弟名,字面量在明暗反转的两态品牌底上必有一态不可读;零容忍):${r9ItemsAll.length} 处`,
     )
     for (const [f, items] of Object.entries(r9ByFile)) {
-      for (const it of items) console.error(`   ${f} → L${it.bgLine} ${it.bg}(底) × L${it.fgLine} ${it.fg}(字面量前景)`)
+      for (const it of items)
+        console.error(`   ${f} → L${it.bgLine} ${it.bg}(底) × L${it.fgLine} ${it.fg}(字面量前景)`)
     }
     console.error(
       '   改法只有一处:把 color 的字面量换成与底同档的配对前景 token —— 底取 brand.cta 用 brand.ctaForeground,底取 brand.DEFAULT 用 brand.foreground(明暗自动反转)。',
@@ -3022,9 +3025,8 @@ function selfTest() {
   )
   // (L4) 非品牌底 × 字面量前景不判(否则全站自定义色全成债)
   assert(
-    findR9Violations([
-      '  muted: { backgroundColor: tokens.surface.muted, color: "#666666" },',
-    ]).length === 0,
+    findR9Violations(['  muted: { backgroundColor: tokens.surface.muted, color: "#666666" },'])
+      .length === 0,
     'R9-L4 非品牌底一律不判',
   )
   // (L5) 非兄弟名的平行 key 不判(归 R7 管嵌套,或本就无关)
@@ -3188,13 +3190,15 @@ function selfTest() {
   // (M8h..M8k) 聚焦/激活书写位例外(2026-09-30 立)—— **成对**写:合法位必须放过,
   //  静态位必须照旧判红,同一行混写只计静态。少了任一半,这条例外就是无牙的或过宽的。
   assert(
-    countInkBorderClasses(["  return <input className='border border-input focus-visible:border-primary' />"]) ===
-      0,
+    countInkBorderClasses([
+      "  return <input className='border border-input focus-visible:border-primary' />",
+    ]) === 0,
     'R8-M8h 正向:类名聚焦位(focus-visible:border-primary)是 AGENTS §4 唯一合法例外,不得判红',
   )
   assert(
-    countInkBorderClasses(["  return <div className='border-primary focus-visible:border-primary' />"]) ===
-      1,
+    countInkBorderClasses([
+      "  return <div className='border-primary focus-visible:border-primary' />",
+    ]) === 1,
     'R8-M8h2 反向:同一行既有静态 border-primary 又有聚焦合法位 ⇒ 只计静态那一处(按行放过会把静态洗掉)',
   )
   assert(
@@ -3208,7 +3212,8 @@ function selfTest() {
   // M8i3–M8i5:CSS 分支的第二种聚焦书写(Taro/小程序运行时切 `-focused` 类名,G-978046 选项①)。
   //  必须成对:接受类名那一支**不得把选中态一起放过** —— 那正是用户 2026-09-30 划的边界。
   assert(
-    findR8ClassHits(['.login-phone-row-focused {', '  border-color: var(--color-primary);', '}']).length === 0,
+    findR8ClassHits(['.login-phone-row-focused {', '  border-color: var(--color-primary);', '}'])
+      .length === 0,
     'R8-M8i3 正向:选择器带 -focused 运行时状态类 ⇒ 小程序端唯一可行写法,不得判红',
   )
   assert(
@@ -3216,16 +3221,21 @@ function selfTest() {
     'R8-M8i4 边界:-active(选中态)不豁免,与 RN 侧 M8j5 同一道线(放它=替用户选另一个方案)',
   )
   assert(
-    findR8ClassHits(['.focused-tab-item {', '  border-color: var(--color-primary);', '}']).length === 1,
+    findR8ClassHits(['.focused-tab-item {', '  border-color: var(--color-primary);', '}'])
+      .length === 1,
     'R8-M8i5 反向:.focused-tab 是"以 focused 开头的静态档名"而非状态类 ⇒ 前瞻必须挡住误豁免',
   )
   assert(
-    findR8Violations(['      focused ? { borderColor: tokens.brand.DEFAULT } : null,']).length === 0,
+    findR8Violations(['      focused ? { borderColor: tokens.brand.DEFAULT } : null,']).length ===
+      0,
     'R8-M8j 正向:RN 聚焦条件对象里的墨档描边合法(SearchInput 的真实形态)',
   )
   assert(
-    findR8Violations(['      focused ? {', '        borderColor: tokens.brand.DEFAULT,', '      } : null,'])
-      .length === 0,
+    findR8Violations([
+      '      focused ? {',
+      '        borderColor: tokens.brand.DEFAULT,',
+      '      } : null,',
+    ]).length === 0,
     'R8-M8j2 正向:多行条件对象(上一行是 focused ? {)同样认作聚焦位',
   )
   assert(
@@ -3234,18 +3244,24 @@ function selfTest() {
   )
   // 聚焦档的另一种消费写法:描边写在样式表里、条件在调用点(focused && styles.inputFocused)
   assert(
-    findR8Violations(['    inputFocused: {', '      borderColor: tk.brand.DEFAULT,', '      borderWidth: 2,', '    },'])
-      .length === 0,
+    findR8Violations([
+      '    inputFocused: {',
+      '      borderColor: tk.brand.DEFAULT,',
+      '      borderWidth: 2,',
+      '    },',
+    ]).length === 0,
     'R8-M8j4 正向:键名本身是聚焦档(inputFocused)⇒ 属聚焦书写位(LoginScreen 的真实形态)',
   )
   assert(
-    findR8Violations(['    itemActive: {', '      borderColor: tk.brand.DEFAULT,', '    },']).length === 1,
+    findR8Violations(['    itemActive: {', '      borderColor: tk.brand.DEFAULT,', '    },'])
+      .length === 1,
     'R8-M8j5 边界:键名是 Active(选中态)⇒ 不豁免,与 M8k 同一道线',
   )
   // R3 与 R8 必须认**同一种**聚焦位:共享 TextField 产出的就是 `focused ? { borderColor: brand.DEFAULT }`,
   // R8 放行了而 R3 仍计数,等于门一边教这么写、一边把它当债务(§12f:按规矩写就红的门只会逼人跳门)。
   assert(
-    countCtaFills(['      style={[base, focused ? { borderColor: tk.brand.DEFAULT } : null]}']) === 0,
+    countCtaFills(['      style={[base, focused ? { borderColor: tk.brand.DEFAULT } : null]}']) ===
+      0,
     'R3-M9a 正向:聚焦守卫下的墨档描边不得算进"未配对前景的实底"(与 R8 同一把尺子)',
   )
   assert(
@@ -3253,10 +3269,11 @@ function selfTest() {
     'R3-M9b 反向:同一行去掉 focused 守卫 ⇒ 必须仍计数(豁免只开给聚焦位,不是开给 brand 描边)',
   )
   assert(
-    countCtaFills(['      itemActive: {', '        borderColor: tk.brand.DEFAULT,', '      },']) === 1,
+    countCtaFills(['      itemActive: {', '        borderColor: tk.brand.DEFAULT,', '      },']) ===
+      1,
     'R3-M9c 边界:选中态(Active)键名不是聚焦位 ⇒ R3 也不放行,与 R8-M8j5 同一条线',
   )
-// ── R3 2026-12-16 补四类盲区(主 CTA 正解写成内联形式时被整片误计 30 屏 37 处) ──
+  // ── R3 2026-12-16 补四类盲区(主 CTA 正解写成内联形式时被整片误计 30 屏 37 处) ──
   assert(
     countCtaFills([
       '        <Tappable style={[styles.action, { backgroundColor: tk.brand.cta }]}>',

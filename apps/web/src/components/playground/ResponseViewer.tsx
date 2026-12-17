@@ -194,7 +194,7 @@ export function ResponseViewer({
                 {history.map((item) => (
                   <div
                     key={item.id}
-                    className="space-y-1 rounded-lg border border-stroke-default bg-card p-3 transition-colors hover:bg-accent/50"
+                    className="space-y-1 rounded-lg bg-card p-3 transition-colors hover:bg-accent/50"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="truncate text-label font-medium">
@@ -254,7 +254,7 @@ interface StatChipProps {
 
 function StatChip({ icon, label, value }: StatChipProps) {
   return (
-    <div className="flex items-center gap-1.5 rounded-md border border-stroke-default bg-muted/30 px-2 py-1.5">
+    <div className="flex items-center gap-1.5 rounded-md bg-muted/30 px-2 py-1.5">
       <span className="text-muted-foreground">{icon}</span>
       <div className="flex flex-col">
         <span className="text-size-badge leading-none text-muted-foreground">{label}</span>

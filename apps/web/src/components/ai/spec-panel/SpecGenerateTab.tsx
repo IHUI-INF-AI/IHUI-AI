@@ -62,7 +62,7 @@ export function SpecGenerateTab({ p }: { p: SpecPanelApi }) {
         className="w-full rounded-md border border-stroke-default bg-background p-2 text-label text-foreground placeholder:text-muted-foreground focus:border-stroke-focus focus:outline-none"
       />
       {p.genResult?.spec ? (
-        <div className="max-h-[45vh] overflow-auto rounded-md border border-stroke-default bg-background p-3">
+        <div className="max-h-[45vh] overflow-auto rounded-md bg-background p-3">
           {p.genResult.sections.length > 0 && (
             <div className="mb-2 flex flex-wrap gap-1">
               {p.genResult.sections.map((s, i) => (

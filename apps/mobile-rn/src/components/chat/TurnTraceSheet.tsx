@@ -206,7 +206,7 @@ function TurnRow({
   const iterations = groupToolIterations(row.tools)
   const showIterations = iterations.length > 1 || (iterations[0]?.iteration ?? 0) > 0
   return (
-    <View style={[styles.row, failed && styles.rowFailed]}>
+    <View style={[styles.row, failed && styles.rowDangerTint]}>
       <Tappable
         onPress={onToggle}
         accessibilityRole="button"
@@ -215,7 +215,7 @@ function TurnRow({
         <View style={styles.rowHead}>
           <Text style={styles.rowTitle}>{t('chat.traceRound', { n: row.ordinal })}</Text>
           <View style={styles.rowHeadRight}>
-            <Text style={[styles.rowStatus, failed && styles.rowStatusFailed]}>
+            <Text style={[styles.rowStatus, failed && styles.rowStatusDanger]}>
               {t(failed ? 'chat.traceStatusError' : 'chat.traceStatusOk')}
             </Text>
             <ChevronDown
@@ -267,7 +267,7 @@ function TurnRow({
                         ? t('chat.traceIteration', { n: group.iteration })
                         : t('chat.traceIterationUnknown')}
                     </Text>
-                    <Text style={[styles.iterationMeta, group.failed && styles.rowStatusFailed]}>
+                    <Text style={[styles.iterationMeta, group.failed && styles.rowStatusDanger]}>
                       {[
                         t('chat.traceTools', { n: group.tools.length }),
                         group.durationMs > 0 ? formatDuration(group.durationMs) : null,
@@ -306,12 +306,12 @@ function ToolDetail({ tool, t }: { tool: TurnTraceToolDetail; t: TFunction }) {
   const status = toolStatusLabel(tool.status, t)
   const args = formatArgs(tool.args)
   return (
-    <View style={[styles.tool, tool.status === 'error' && styles.toolFailed]}>
+    <View style={[styles.tool, tool.status === 'error' && styles.toolDangerBorder]}>
       <View style={styles.toolHead}>
         <Text style={styles.toolName} numberOfLines={1}>
           {name}
         </Text>
-        <Text style={[styles.toolStatus, tool.status === 'error' && styles.rowStatusFailed]}>
+        <Text style={[styles.toolStatus, tool.status === 'error' && styles.rowStatusDanger]}>
           {status}
         </Text>
       </View>
@@ -319,7 +319,7 @@ function ToolDetail({ tool, t }: { tool: TurnTraceToolDetail; t: TFunction }) {
         {tool.durationMs > 0 ? formatDuration(tool.durationMs) : t('chat.traceNoTools')}
         {args ? ` · ${t('chat.traceToolArgs')}: ${args}` : ''}
       </Text>
-      {tool.error ? <Text style={styles.toolError}>{tool.error}</Text> : null}
+      {tool.error ? <Text style={styles.toolDiagnosticText}>{tool.error}</Text> : null}
     </View>
   )
 }
@@ -462,7 +462,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.card,
   },
-  rowFailed: {
+  rowDangerTint: {
     borderColor: tokens.stroke.danger,
     backgroundColor: tokens.danger.light,
   },
@@ -481,7 +481,7 @@ const styles = StyleSheet.create({
     fontSize: rnType.caption.size,
     color: tokens.success.deepText,
   },
-  rowStatusFailed: {
+  rowStatusDanger: {
     color: tokens.danger.deepText,
   },
   rowLabel: {
@@ -564,7 +564,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.card,
   },
-  toolFailed: {
+  toolDangerBorder: {
     borderColor: tokens.stroke.danger,
   },
   toolHead: {
@@ -589,7 +589,7 @@ const styles = StyleSheet.create({
     fontSize: rnType.caption.size,
     color: tokens.text.secondary,
   },
-  toolError: {
+  toolDiagnosticText: {
     marginTop: rnSpacing['2xs'],
     fontSize: rnType.caption.size,
     lineHeight: rnType.caption.lineHeight,

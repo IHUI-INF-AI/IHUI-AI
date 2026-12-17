@@ -61,10 +61,7 @@ export function AgentHooksPanel() {
       <p className="text-label leading-relaxed text-muted-foreground">{t('description')}</p>
 
       {/* 新增 hook 表单 */}
-      <div
-        data-testid="agent-hooks-form"
-        className="space-y-2 rounded-md border border-stroke-default p-2"
-      >
+      <div data-testid="agent-hooks-form" className="space-y-2 rounded-md p-2">
         <div className="flex items-center gap-1.5">
           <Bell className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
           <NativeSelect
@@ -135,7 +132,7 @@ export function AgentHooksPanel() {
             <div
               key={h.id}
               data-testid={`agent-hook-item-${h.id}`}
-              className="flex items-center gap-1.5 rounded-md border border-stroke-default px-2 py-1.5"
+              className="flex items-center gap-1.5 rounded-md px-2 py-1.5"
             >
               <TapTarget
                 type="button"

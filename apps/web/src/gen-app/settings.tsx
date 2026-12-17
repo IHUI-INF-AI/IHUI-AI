@@ -166,14 +166,7 @@ const SAMPLE_HTML = `<section style="padding:24px;font-family:var(--font-sans, s
 
 function Card({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <div
-      className={cn(
-        'rounded-lg border border-stroke-default bg-white p-5 shadow-elevation-sm',
-        className,
-      )}
-    >
-      {children}
-    </div>
+    <div className={cn('rounded-lg bg-white p-5 shadow-elevation-sm', className)}>{children}</div>
   )
 }
 
@@ -398,7 +391,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
       )}
 
       <div className="grid gap-5 lg:grid-cols-[220px,1fr]">
-        <nav className="flex gap-1 overflow-x-auto rounded-2xl border border-stroke-default bg-white p-2 lg:flex-col">
+        <nav className="flex gap-1 overflow-x-auto rounded-2xl bg-white p-2 lg:flex-col">
           {TABS.map((item) => (
             <TapTarget
               key={item.key}
@@ -596,7 +589,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                 {analytics ? (
                   <>
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                      <div className="rounded-xl border border-stroke-default bg-slate-50 p-4">
+                      <div className="rounded-xl bg-slate-50 p-4">
                         <div className="font-[weight:inherit] text-label text-slate-500">
                           访问量
                         </div>
@@ -604,7 +597,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                           {analytics.summary.views}
                         </div>
                       </div>
-                      <div className="rounded-xl border border-stroke-default bg-slate-50 p-4">
+                      <div className="rounded-xl bg-slate-50 p-4">
                         <div className="font-[weight:inherit] text-label text-slate-500">
                           提交记录
                         </div>
@@ -612,7 +605,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                           {analytics.summary.recordsTotal}
                         </div>
                       </div>
-                      <div className="rounded-xl border border-stroke-default bg-slate-50 p-4">
+                      <div className="rounded-xl bg-slate-50 p-4">
                         <div className="font-[weight:inherit] text-label text-slate-500">
                           转化率
                         </div>
@@ -625,7 +618,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                           <div className="mt-1 text-badge text-slate-400">访问样本不足</div>
                         )}
                       </div>
-                      <div className="rounded-xl border border-stroke-default bg-slate-50 p-4">
+                      <div className="rounded-xl bg-slate-50 p-4">
                         <div className="font-[weight:inherit] text-label text-slate-500">收藏</div>
                         <div className="mt-1 text-display font-semibold text-slate-900">
                           {analytics.summary.favorites}
@@ -690,10 +683,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                           ['已驳回', analytics.summary.rejected],
                           ['已取消', analytics.summary.cancelled],
                         ].map(([label, value]) => (
-                          <div
-                            key={String(label)}
-                            className="rounded-xl border border-stroke-default p-3"
-                          >
+                          <div key={String(label)} className="rounded-xl p-3">
                             <div className="font-[weight:inherit] text-label text-slate-500">
                               {label}
                             </div>
@@ -709,10 +699,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                       <h2 className="section-title-sm text-slate-900">集合分布</h2>
                       <div className="mt-3 space-y-2">
                         {analytics.collections.map((collection) => (
-                          <div
-                            key={collection.key}
-                            className="rounded-xl border border-stroke-default p-3"
-                          >
+                          <div key={collection.key} className="rounded-xl p-3">
                             <div className="font-[weight:inherit] flex items-center justify-between gap-2 text-body">
                               <span className="truncate font-medium text-slate-800">
                                 {collection.name}
@@ -825,7 +812,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                 </p>
                 <div className="mt-4 space-y-3">
                   {(['visitor', 'data_manager', 'owner'] as const).map((role) => (
-                    <div key={role} className="rounded-xl border border-stroke-default p-3">
+                    <div key={role} className="rounded-xl p-3">
                       <div className="mb-2 text-label font-medium text-slate-500">
                         {role === 'visitor'
                           ? '访客'
@@ -907,10 +894,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                                 [draftKey]: { ...draft, ...patch },
                               }))
                             return (
-                              <div
-                                key={draftKey}
-                                className="rounded-lg border border-stroke-default bg-slate-50 p-3"
-                              >
+                              <div key={draftKey} className="rounded-lg bg-slate-50 p-3">
                                 <div className="flex items-center justify-between gap-2">
                                   <span className="text-label font-medium text-slate-700">
                                     {config.channel === 'email'
@@ -1272,7 +1256,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
               </div>
               <div className="space-y-2">
                 {externalRequests.map((item) => (
-                  <div key={item.id} className="rounded-xl border border-stroke-default p-3">
+                  <div key={item.id} className="rounded-xl p-3">
                     <div className="font-[weight:inherit] flex flex-wrap items-center gap-2 text-body">
                       <span
                         className={cn(

@@ -148,7 +148,7 @@ export function GenAppResultCard({ result }: { result: unknown }) {
               {collections.map((collection) => (
                 <div
                   key={collection.key ?? collection.name}
-                  className="flex flex-wrap items-center gap-1.5 rounded-lg border border-stroke-default bg-white px-2.5 py-2"
+                  className="flex flex-wrap items-center gap-1.5 rounded-lg bg-white px-2.5 py-2"
                 >
                   <span className="text-caption font-medium text-slate-700">
                     {collection.name || collection.key}

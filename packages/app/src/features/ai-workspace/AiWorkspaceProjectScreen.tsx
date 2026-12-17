@@ -30,6 +30,7 @@ import { BrandHero } from '../../components/BrandHero'
 import { CloseButton, badgeBox, cardSurface, buttonForeground, Button } from '@ihui/ui-native'
 import { formatDateYmd } from '@ihui/shared/utils/date-utils'
 import { formatFileSize as formatFileSizeShared } from '@ihui/shared/utils/format'
+import { ErrorToast } from '../../components/ErrorToast'
 export type {
   AiWorkspaceConvertResult,
   AiWorkspaceFile,
@@ -277,20 +278,19 @@ export function AiWorkspaceProjectScreen({
             </Button>
           ) : null}
 
-          {uploadError ? <Text style={styles.errorText}>{uploadError}</Text> : null}
-          {uploadExtra ? <View style={styles.uploadErrorExtra}>{uploadExtra}</View> : null}
-          {deleteError ? <Text style={styles.errorText}>{deleteError}</Text> : null}
-          {convertError ? <Text style={styles.errorText}>{convertError}</Text> : null}
+          {uploadError ? <ErrorToast message={uploadError} /> : null}
+          {uploadExtra ? <View style={styles.uploadExtraSlot}>{uploadExtra}</View> : null}
+          {deleteError ? <ErrorToast message={deleteError} /> : null}
+          {convertError ? <ErrorToast message={convertError} /> : null}
 
           {filesError ? (
-            <View style={styles.filesErrorBox}>
-              <Text style={styles.errorText}>{filesError}</Text>
-              {onRetryFiles ? (
-                <Button variant="outline" size="sm" style={styles.retryBtn} onPress={onRetryFiles}>
-                  <Text style={styles.retryBtnText}>{t('common.retry')}</Text>
-                </Button>
-              ) : null}
-            </View>
+            <ErrorState
+              message={filesError}
+              onRetry={onRetryFiles}
+              retryLabel={t('common.retry')}
+              colorScheme={colorScheme}
+              dense
+            />
           ) : filesLoading ? (
             <Text style={styles.loadingText}>{t('common.loading')}</Text>
           ) : files.length === 0 ? (
@@ -510,25 +510,8 @@ function createStyles(tk: AppThemeTokens) {
       opacity: 0.5,
     },
     /* 错误 / 重试 */
-    errorText: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.error.onBg,
-    },
-    uploadErrorExtra: {
+    uploadExtraSlot: {
       marginTop: rnSpacing.sm,
-    },
-    filesErrorBox: {
-      gap: rnSpacing.sm,
-    },
-    retryBtn: {
-      alignSelf: 'flex-start',
-      paddingHorizontal: rnSpacing.md,
-    },
-    retryBtnText: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.text.primary,
     },
     /* 文件行 */
     fileRow: {

@@ -297,7 +297,7 @@ export function TwoFactorAuth() {
             <p className="font-[weight:inherit] text-body text-muted-foreground">
               {t('twofa.backupDesc')}
             </p>
-            <div className="grid grid-cols-2 gap-2 rounded-lg border border-stroke-default p-3">
+            <div className="grid grid-cols-2 gap-2 rounded-lg p-3">
               {setup.backupCodes.map((c) => (
                 <code key={c} className="font-[weight:inherit] font-mono text-body">
                   {c}

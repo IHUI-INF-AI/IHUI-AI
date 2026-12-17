@@ -99,8 +99,8 @@ export function ExamHistoryScreen({
               {renderBadge ? (
                 renderBadge(item)
               ) : (
-                <View style={[styles.badge, item.passed ? styles.badgePassed : styles.badgeFailed]}>
-                  <Text style={item.passed ? styles.badgePassedText : styles.badgeFailedText}>
+                <View style={[styles.badge, item.passed ? styles.badgePassed : styles.badgeDanger]}>
+                  <Text style={item.passed ? styles.badgePassedText : styles.badgeDangerText}>
                     {item.passed ? t('examHistory.passed') : t('examHistory.failed')}
                   </Text>
                 </View>
@@ -160,12 +160,12 @@ function createStyles(tk: AppThemeTokens) {
       marginLeft: rnSpacing.sm,
     },
     badgePassed: { backgroundColor: tk.success.light },
-    badgeFailed: { backgroundColor: tk.danger.light },
+    badgeDanger: { backgroundColor: tk.danger.light },
     badgePassedText: {
       ...badgeTextStyle,
       color: tk.success.deepText,
     },
-    badgeFailedText: {
+    badgeDangerText: {
       ...badgeTextStyle,
       color: tk.danger.deepText,
     },

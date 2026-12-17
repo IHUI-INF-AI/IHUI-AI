@@ -70,7 +70,7 @@ export function SecretDisplayDialog({ open, secret, title = '密钥已创建', o
           </div>
           <div className="space-y-1.5">
             <p className="text-label text-muted-foreground">Secret</p>
-            <div className="flex items-center gap-2 rounded-md border border-stroke-default bg-muted/30 p-2">
+            <div className="flex items-center gap-2 rounded-md bg-muted/30 p-2">
               <code className="flex-1 break-all font-mono text-label">{secret}</code>
               <Button size="sm" variant="outline" onClick={copy} className="shrink-0">
                 {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}

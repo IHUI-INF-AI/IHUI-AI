@@ -47,6 +47,7 @@ import {
 } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
+import { ErrorToast } from '../../components/ErrorToast'
 export type {
   DistributionProduct,
   DistributionInfo,
@@ -342,7 +343,7 @@ export function DistributionScreen({
             )}
           </View>
 
-          {error ? <Text style={styles.errorText}>{error}</Text> : null}
+          {error ? <ErrorToast message={error} /> : null}
         </ScrollView>
       )}
 
@@ -630,12 +631,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.brand.ctaForeground,
-    },
-    errorText: {
-      fontSize: rnType.body.size,
-      color: tk.danger.deepText,
-      textAlign: 'center',
-      marginTop: rnSpacing.sm,
     },
     title: {
       fontSize: rnType.display.size,

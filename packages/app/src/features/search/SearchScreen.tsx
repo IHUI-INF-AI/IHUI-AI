@@ -24,6 +24,7 @@ import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
 import { badgeBox, Button, cardSurfaceRaised, Tappable } from '@ihui/ui-native'
+import { ErrorToast } from '../../components/ErrorToast'
 /** 搜索输入收起时高度为 0；展开后 = 输入井 48 + 与结果列表的 16 间距。 */
 const SEARCH_FIELD_HEIGHT = 48
 const SEARCH_REVEAL_HEIGHT = SEARCH_FIELD_HEIGHT + rnSpacing.lg
@@ -162,7 +163,7 @@ export function SearchScreen({
         ) : null}
 
         {loading ? <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} /> : null}
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {error ? <ErrorToast message={error} /> : null}
 
         {!loading && searched && results.length === 0 ? (
           <EmptyState
@@ -286,12 +287,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.secondary,
       textAlign: 'center',
-    },
-    error: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
-      marginBottom: rnSpacing.sm,
     },
     separator: { height: rnSpacingFor.cardGap },
     card: {

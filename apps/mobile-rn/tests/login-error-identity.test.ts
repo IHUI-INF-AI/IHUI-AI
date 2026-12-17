@@ -37,52 +37,49 @@ const source = readFileSync(join(__dirname, '..', 'src', 'screens', 'LoginScreen
 const SITES: ReadonlyArray<{ anchor: string; site: string; label: string }> = [
   {
     anchor: 'const res = await sendEmailCode(email.trim())',
-    site: "form.setError(apiFailureToText(res, t('auth.loginFailed')))",
+    site: "showLoginError(apiFailureToText(res, t('auth.loginFailed')))",
     label: '邮箱验证码发送',
   },
   {
     anchor: 'const res = await loginByEmailCode(email.trim(), emailCode.trim())',
-    site: "form.setError(apiFailureToText(res, t('auth.loginFailed')))",
+    site: "showLoginError(apiFailureToText(res, t('auth.loginFailed')))",
     label: '邮箱验证码登录',
   },
   {
     anchor: 'const res = await sendSmsCode(phone.trim())',
-    site: "form.setError(apiFailureToText(res, t('auth.loginFailed')))",
+    site: "showLoginError(apiFailureToText(res, t('auth.loginFailed')))",
     label: '短信验证码发送',
   },
   {
     anchor: 'const res = await loginBySms(phone.trim(), phoneCode.trim())',
-    site: "form.setError(apiFailureToText(res, t('auth.loginFailed')))",
+    site: "showLoginError(apiFailureToText(res, t('auth.loginFailed')))",
     label: '手机验证码登录',
   },
   {
     anchor: 'const apiRes = await loginByCarrierOneClick({',
-    site: "form.setError(apiFailureToText(apiRes, t('auth.loginFailed')))",
+    site: "showLoginError(apiFailureToText(apiRes, t('auth.loginFailed')))",
     label: '运营商一键登录',
   },
   {
     anchor: 'const res = await loginByWechat(code)',
-    site: "form.setError(apiFailureToText(res, t('auth.loginFailed')))",
+    site: "showLoginError(apiFailureToText(res, t('auth.loginFailed')))",
     label: '微信 App 授权登录',
   },
 ]
 
-describe('LoginScreen:服务端失败分支逐站接唯一出口', () => {
-  it.each(SITES)('$label 站:响应到手后第一个 form.setError 即出口调用', ({ anchor, site }) => {
+describe('LoginScreen:服务端失败分支逐站接唯一顶部错误出口', () => {
+  it.each(SITES)('$label 站:响应到手后第一个失败出口即 showLoginError 调用', ({ anchor, site }) => {
     const from = source.indexOf(anchor)
     expect(from, `锚点消失(endpoint 调用行被改写?测试必须先随实态更新)`).toBeGreaterThan(-1)
-    const next = source.indexOf('form.setError(', from)
+    const next = source.indexOf('showLoginError(', from)
     expect(next).toBeGreaterThan(-1)
-    // 该站的调用文本以固定长度逐字比对(调用形如 setError(apiFailureToText(res, t('…'))) ——
-    // 用"到第一个右括号"截断会把 t('auth.loginFailed' 的收括号当成语句结尾)
+    // 接口失败不再写进页内错误条,由统一顶部滑下 ErrorToast 承接;调用形逐字钉住。
     expect(source.slice(next, next + site.length)).toBe(site)
   })
 
-  it("六站之外不再残留任何 `res.error ?? 'auth.loginFailed'` 直塞(除刻意保留的 OAuth 站)", () => {
-    // 2026-10 i18n 清扫批(37522b95e74)把 OAuth 站直塞里的裸字面量包进 t():
-    // 直塞语义未变(res.error 优先),正则随形态;仍钉"恰好一处且在 applyOAuthResult 之后"
+  it('六站之外不再残留任何 res.error ?? 直塞(除刻意保留的 OAuth 站)', () => {
     const raw = source.match(
-      /form\.setError\((?:res|apiRes)\.error \?\? t\('auth\.loginFailed'\)\)/g,
+      /showLoginError\((?:res|apiRes)\.error \?\? t\('auth\.loginFailed'\)\)/g,
     )
     expect(raw).toHaveLength(1)
     const oauthFn = source.indexOf('const applyOAuthResult')
@@ -92,14 +89,12 @@ describe('LoginScreen:服务端失败分支逐站接唯一出口', () => {
     expect(source.slice(Math.max(0, at - 400), at)).toContain('OAuthRedirectResult')
   })
 
+  it('接口失败经共享 onApiError 回调送统一错误弹窗,本地校验仍写字段旁 form.error', () => {
+    expect(source).toContain('onApiError: showLoginError')
+    expect(source).not.toMatch(/form\.setError\(apiFailureToText\(/)
+  })
+
   it('出口确从共享层引入,不是端内自拼的第三份判序', () => {
-    // 2026-11-13 修正:原断言是 `toContain("import { apiFailureToText } from '@ihui/shared/utils'")`
-    // + `not.toMatch(/STATUS_TO_ZH|toUserFriendlyMessage/)`。两条都与实态相反:
-    //  ① 同一行 import 里本就同时取了 `toUserFriendlyMessage`(catch 分支的异常归一出口),
-    //     逐字匹配整行 import 于是恒假;
-    //  ② `toUserFriendlyMessage` 在 packages/shared/src/utils/error-messages.ts 里定义,
-    //     是**共享层的同一份判序**,不是端内自拼 —— 禁止它出现在本屏等于禁止使用正确出口。
-    // 真正要守的是:两个出口都从共享层导入,且本屏不得自带 STATUS_TO_ZH 映射表。
     expect(source).toMatch(
       /import\s*\{[^}]*\bapiFailureToText\b[^}]*\}\s*from\s*'@ihui\/shared\/utils'/,
     )

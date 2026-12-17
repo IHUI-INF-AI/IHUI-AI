@@ -24,6 +24,7 @@ import { PageShell } from '../../components/PageShell'
 import { cardSurface, Button, AppImage, Tappable } from '@ihui/ui-native'
 import { MessageSquareHeart, X as CloseIcon } from 'lucide-react-native'
 import { BrandHero } from '../../components/BrandHero'
+import { FieldError } from '../../components/FieldError'
 /** 问题截图最多张数(对齐 Uniapp fankui「最多9张」) */
 const MAX_IMAGES = 9
 
@@ -239,7 +240,7 @@ export function FeedbackScreen({
             </View>
           ) : null}
 
-          {error ? <Text style={styles.errorText}>{error}</Text> : null}
+          {error ? <FieldError message={error} /> : null}
           {success ? <Text style={styles.successText}>{success}</Text> : null}
 
           <Button
@@ -336,12 +337,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.display.size,
       lineHeight: rnType.display.lineHeight,
       color: tk.text.medium,
-    },
-    errorText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
-      marginTop: rnSpacing.sm,
     },
     successText: {
       fontSize: rnType.body.size,

@@ -22,6 +22,7 @@ import { BrandHero } from '../../components/BrandHero'
 import { TextField } from '../../components/TextField'
 
 import { Button } from '@ihui/ui-native'
+import { ErrorToast } from '../../components/ErrorToast'
 /** 证书申请共享屏 — props 注入式跨端组件(wrapper 负责 POST /certificates) */
 export type { CertApplyScreenProps }
 
@@ -76,7 +77,7 @@ export function CertApplyScreen({
           placeholder={t('certApply.placeholder')}
           placeholderTextColor={tk.text.secondary}
         />
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {error ? <ErrorToast message={error} /> : null}
         {success ? <Text style={styles.success}>{t('certApply.success')}</Text> : null}
         <Button
           style={{ marginTop: rnSpacing.lg }}
@@ -122,12 +123,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       color: tk.text.primary,
       backgroundColor: tk.surface.inputBg,
-    },
-    error: {
-      marginTop: rnSpacing.md,
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
     },
     success: {
       marginTop: rnSpacing.md,

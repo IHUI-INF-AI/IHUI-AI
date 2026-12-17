@@ -9,6 +9,16 @@ import { createElement } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 
+const { toastMessages } = vi.hoisted(() => ({ toastMessages: [] as string[] }))
+
+// 已有数据时遇错统一走顶部滑下 ErrorToast;替身记录它收到的 message。
+vi.mock('../src/components/ErrorToast', () => ({
+  ErrorToast: ({ message }: { message?: string | null }) => {
+    if (typeof message === 'string' && message.trim()) toastMessages.push(message)
+    return null
+  },
+}))
+
 vi.mock('../src/components/BackChevron', () => ({
   BackChevron: (p: { label: string }) => createElement('button', { 'data-back': p.label }),
 }))
@@ -30,7 +40,11 @@ vi.mock('../src/components/ScreenStates', async () => {
         { 'data-testid': p.testID },
         createElement('span', null, p.message),
         p.onRetry
-          ? createElement('button', { 'data-testid': 'help-retry', onClick: p.onRetry }, p.retryLabel)
+          ? createElement(
+              'button',
+              { 'data-testid': 'help-retry', onClick: p.onRetry },
+              p.retryLabel,
+            )
           : null,
       ),
   })
@@ -50,7 +64,10 @@ const baseProps = {
 }
 
 describe('帮助屏错误态', () => {
-  afterEach(cleanup)
+  afterEach(() => {
+    cleanup()
+    toastMessages.length = 0
+  })
   it('首屏失败且无数据:只出 ErrorState,重试真回调,不出 EmptyState', () => {
     const onRefresh = vi.fn()
     render(
@@ -68,7 +85,7 @@ describe('帮助屏错误态', () => {
     expect(onRefresh).toHaveBeenCalledTimes(1)
   })
 
-  it('已有数据时遇错:保留列表与内联错误条,不再整屏错误态', () => {
+  it('已有数据时遇错:保留列表并走顶部 ErrorToast,不再整屏错误态', () => {
     render(
       createElement(HelpScreen, {
         ...baseProps,
@@ -78,7 +95,7 @@ describe('帮助屏错误态', () => {
     )
 
     expect(screen.queryByTestId('help-error')).toBeNull()
-    expect(screen.getByText('刷新失败')).toBeTruthy()
+    expect(toastMessages).toContain('刷新失败')
     expect(screen.getByText('怎么退款')).toBeTruthy()
   })
 })

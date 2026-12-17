@@ -205,7 +205,7 @@ export function PlazaScreen({
             ) : null}
             <View style={styles.cardMeta}>
               <Avatar
-                size={24}
+                size={'xs'}
                 name={author}
                 fallback={
                   author.trim() ? undefined : (
@@ -348,20 +348,17 @@ export function PlazaScreen({
       )}
       {/* 悬浮发布按钮:全宽 wrapper 居中(flex 居中,不用百分比/负 margin,各 Yoga 版本一致) + 内层 50dp 圆;wrapper pointerEvents 透传,触区仅圆钮 */}
       <View style={styles.fabWrap} pointerEvents="box-none">
-        <Pressable
-          style={styles.fab}
+        {/* button-exempt: 广场悬浮发布主钮保留 50×50 品牌圆钮几何，共享按钮尺寸档最大 40 */}
+        <Button
+          variant="default"
+          size="icon-lg"
           onPress={onPublish}
-          accessibilityRole="button"
           accessibilityLabel="发布需求"
+          style={styles.fabCircle}
+          pressedStyle={styles.fabPressed}
         >
-          {({ pressed }) => (
-            // 同上(守门 131):fab 是 50×50 的**触达盒**(布局档),留在外层;fabPressed 的淡出
-            // 改由内层承载 —— 内层 fabCircle 与外层同尺寸(50×50)且外层无底色,淡出的像素集合不变。
-            <View style={[styles.fabCircle, pressed ? styles.fabPressed : null]}>
-              <Text style={styles.fabIcon}>＋</Text>
-            </View>
-          )}
-        </Pressable>
+          <Text style={styles.fabIcon}>＋</Text>
+        </Button>
       </View>
       {/* 三段共享弹层(2026-11-05 上收):赛道分类抽屉 / 身份切换 / 详情居中弹层。
           RN 与小程序都传同一组 props(数据驱动),RN 真渲染 —— 不是小程序专属 prop。 */}
@@ -547,13 +544,10 @@ function createStyles(tk: AppThemeTokens) {
       right: 0,
       alignItems: 'center',
     } as ViewStyle,
-    fab: {
-      width: 50,
-      height: 50,
-    } as ViewStyle,
     fabPressed: {
       opacity: 0.6,
     } as ViewStyle,
+    // button-exempt: 悬浮发布主钮保留 50×50 品牌圆钮几何，共享按钮尺寸档最大 40
     fabCircle: {
       width: 50,
       height: 50,

@@ -256,7 +256,7 @@ export function PointsSignInTab({ active }: { active: boolean }) {
             </div>
           </div>
         ) : (
-          <div className="mx-auto flex max-w-sm flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8 text-center">
+          <div className="mx-auto flex max-w-sm flex-col items-center justify-center gap-2 rounded-lg py-8 text-center">
             <Calendar className="h-8 w-8 shrink-0 text-muted-foreground" />
             <p className="text-body text-muted-foreground">{t('empty')}</p>
           </div>

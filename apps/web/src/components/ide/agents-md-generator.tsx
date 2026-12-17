@@ -100,7 +100,7 @@ export function AgentsMdGenerator({ workspacePath }: AgentsMdGeneratorProps) {
   }
 
   return (
-    <div className="w-full rounded-lg border border-stroke-default bg-background p-3 text-left">
+    <div className="w-full rounded-lg bg-background p-3 text-left">
       <p className="text-label font-medium text-foreground">{t('agentsMd.title')}</p>
       <p className="mt-1 text-size-caption leading-relaxed text-muted-foreground">
         {t('agentsMd.hint')}

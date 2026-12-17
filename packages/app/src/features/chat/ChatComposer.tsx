@@ -42,6 +42,7 @@ import {
   OptionChip,
   Tappable,
 } from '@ihui/ui-native'
+import { ErrorToast } from '../../components/ErrorToast'
 export type ChatComposerToggleKey =
   'webSearch' | 'deepThink' | 'imageGen' | 'fileContext' | 'agentMode'
 
@@ -351,7 +352,7 @@ export function ChatComposer({
       ) : null}
 
       {/* 错误条:位于输入框上方,不遮挡发送按钮 */}
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      {error ? <ErrorToast message={error} /> : null}
 
       {/* 主输入行 */}
       <View style={[styles.inputRow, isFocused && styles.inputRowFocused]}>
@@ -734,12 +735,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
-    },
-    errorText: {
-      marginBottom: rnSpacing.xs,
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
     },
     pickerOverlay: {
       flex: 1,

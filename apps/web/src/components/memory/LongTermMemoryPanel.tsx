@@ -198,7 +198,7 @@ export default function LongTermMemoryPanel() {
 
       {/* 手动新增 */}
       {newOpen && (
-        <div className="mb-4 rounded-xl border border-stroke-default p-3">
+        <div className="mb-4 rounded-xl p-3">
           <label className="mb-2 flex items-center gap-1.5 text-body font-medium">
             {t('type')}
             <NativeSelect
@@ -261,7 +261,7 @@ export default function LongTermMemoryPanel() {
         </div>
       )}
       {empty && (
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-stroke-default py-16 text-body text-muted-foreground">
+        <div className="flex items-center justify-center gap-2 rounded-xl py-16 text-body text-muted-foreground">
           <Search className="h-5 w-5" /> {t('empty')}
         </div>
       )}
@@ -271,7 +271,7 @@ export default function LongTermMemoryPanel() {
           {items.map((entry) => {
             const label = MEMORY_TYPE_LABELS[entry.type] ?? entry.type
             return (
-              <div key={entry.memory_id} className="rounded-xl border border-stroke-default p-3">
+              <div key={entry.memory_id} className="rounded-xl p-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded bg-cta/10 px-1.5 py-0.5 text-label font-medium text-primary">
                     {label}

@@ -107,10 +107,7 @@ export function MasterTodayBoard({ className }: MasterTodayBoardProps) {
   return (
     <section
       aria-label="今日总账"
-      className={cn(
-        'rounded-xl border border-stroke-default bg-master-surface px-4 py-3 text-left',
-        className,
-      )}
+      className={cn('rounded-xl bg-master-surface px-4 py-3 text-left', className)}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">

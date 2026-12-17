@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useEffect, useState } from 'react'
-import { BrandHero } from '@ihui/rn-app'
+import { BrandHero, ErrorToast } from '@ihui/rn-app'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { cardSurface, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
@@ -110,7 +110,7 @@ export default function DistributionCompanyScreen() {
           // 首屏骨架:业绩是"标题 + 三列数值"的固定版式,骨架先占住再填数,加载完不跳版
           <Loading variant="skeleton" skeleton="card" skeletonCount={2} />
         ) : failed && !summary ? (
-          <Text style={styles.errorText}>{t('distributionCompany.loadFailed')}</Text>
+          <ErrorToast message={t('distributionCompany.loadFailed')} />
         ) : summary ? (
           <View style={styles.card}>
             <View style={styles.cardHead}>
@@ -223,11 +223,6 @@ function makeStyles() {
       paddingVertical: rnSpacing['3xl'],
       fontSize: rnType.body.size,
       color: tokens.text.secondary,
-    },
-    errorText: {
-      paddingVertical: rnSpacing.lg,
-      fontSize: rnType.body.size,
-      color: tokens.danger.deepText,
     },
   })
 }

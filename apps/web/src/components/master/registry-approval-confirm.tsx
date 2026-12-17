@@ -68,7 +68,7 @@ export function ApprovalConfirmDialog({
       aria-modal="true"
       aria-labelledby="approval-delete-title"
     >
-      <div className="w-full max-w-md rounded-lg border border-stroke-default bg-master-canvas p-5 shadow-elevation-lg">
+      <div className="w-full max-w-md rounded-lg bg-master-canvas p-5 shadow-elevation-lg">
         <div className="flex items-start gap-2 pr-2">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
           <div className="min-w-0 flex-1">
@@ -92,7 +92,7 @@ export function ApprovalConfirmDialog({
           </div>
         </div>
 
-        <div className="mt-4 rounded-md border border-stroke-default bg-foreground/[0.03] px-3 py-2.5">
+        <div className="mt-4 rounded-md bg-foreground/[0.03] px-3 py-2.5">
           <p className="text-size-label font-medium text-master-ink">
             {impactSummary(approval?.impactSnapshot)}
           </p>

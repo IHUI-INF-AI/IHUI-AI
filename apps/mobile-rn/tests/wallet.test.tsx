@@ -16,7 +16,8 @@ import { render, waitFor, fireEvent } from '@testing-library/react'
 import { createElement, type ReactNode } from 'react'
 import type * as BottomPopsModule from '../src/components/BottomPops'
 
-const { apiMocks, alertCallbacks } = vi.hoisted(() => ({
+const { apiMocks, alertCallbacks, toastMock } = vi.hoisted(() => ({
+  toastMock: vi.fn(),
   apiMocks: {
     getBalance: vi.fn(),
     // 壳内流水取数(T8):未登录(user 缺省)不会调用,但 ESM mock 必须补导出,否则 import 报缺失
@@ -25,6 +26,11 @@ const { apiMocks, alertCallbacks } = vi.hoisted(() => ({
   },
   alertCallbacks: [] as Array<() => void>,
 }))
+
+vi.mock('@ihui/shared/utils/host-toast', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>()
+  return { ...actual, showHostToast: toastMock }
+})
 
 vi.mock('@ihui/api-client', () => ({
   getBalance: apiMocks.getBalance,
@@ -141,6 +147,7 @@ vi.mock('@ihui/ui-native', () => ({
     props.visible === false ? null : props.children,
   // 常用出口替身(R1 Loading):旧 mock 只登记了当时用到的几个,组件一旦换出口就炸
   Loading: () => null,
+  useReduceMotionEnabled: () => false,
   // 新出口替身(R8 Refreshable / R9 AppImage / R10 KeyboardAware / R11 log):
   // 真实组件依赖原生模块,测试里只需符号存在且 children 能透传
   Refreshable: () => null,
@@ -370,7 +377,9 @@ describe('WithdrawScreen 提现流程', () => {
     await waitFor(() => expect(alertCallbacks.length).toBeGreaterThanOrEqual(1))
     alertCallbacks[alertCallbacks.length - 1]!()
 
-    await waitFor(() => expect(getByText('withdraw.failed')).toBeTruthy())
+    await waitFor(() =>
+      expect(toastMock).toHaveBeenCalledWith('withdraw.failed', { kind: 'error' }),
+    )
   })
 
   it('提现失败(网络异常):显示 failed', async () => {
@@ -387,7 +396,9 @@ describe('WithdrawScreen 提现流程', () => {
     await waitFor(() => expect(alertCallbacks.length).toBeGreaterThanOrEqual(1))
     alertCallbacks[alertCallbacks.length - 1]!()
 
-    await waitFor(() => expect(getByText('withdraw.failed')).toBeTruthy())
+    await waitFor(() =>
+      expect(toastMock).toHaveBeenCalledWith('withdraw.failed', { kind: 'error' }),
+    )
   })
 
   it('未选卡且未填账户:阻止提交并提示', async () => {

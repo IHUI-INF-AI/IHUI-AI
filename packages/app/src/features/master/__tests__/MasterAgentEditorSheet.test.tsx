@@ -10,6 +10,7 @@
  */
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { subscribeHostToast } from '@ihui/shared/utils/host-toast'
 
 import { MasterAgentEditorSheet } from '../MasterAgentEditorSheet'
 import type { MasterAgentDraftExtras, MasterAgentDraftSnapshot } from '../master-agents-types'
@@ -150,10 +151,22 @@ describe('MasterAgentEditorSheet 高级字段与版本', () => {
     await waitFor(() => expect(loadDraft).toHaveBeenCalled())
     fireEvent.click(await screen.findByRole('button', { name: '版本' }))
     fireEvent.click(await screen.findByRole('button', { name: '回到 v1' }))
-    fireEvent.click(screen.getByRole('button', { name: '确认回滚' }))
+    const toasts: Array<{ message: string; kind: string }> = []
+    const unsubscribe = subscribeHostToast((message, kind) => {
+      toasts.push({ message, kind })
+    })
+    try {
+      fireEvent.click(screen.getByRole('button', { name: '确认回滚' }))
 
-    expect(await screen.findByText(/这次回滚需要审批/)).toBeTruthy()
-    expect(onSaved).not.toHaveBeenCalled()
-    expect(screen.queryByText('回到 v1？')).toBeNull()
+      await waitFor(() =>
+        expect(toasts.some((x) => /这次回滚需要审批/.test(x.message) && x.kind === 'error')).toBe(
+          true,
+        ),
+      )
+      expect(onSaved).not.toHaveBeenCalled()
+      expect(screen.queryByText('回到 v1？')).toBeNull()
+    } finally {
+      unsubscribe()
+    }
   })
 })
