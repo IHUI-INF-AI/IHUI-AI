@@ -312,19 +312,15 @@ export function CourseTabScreen({
               ))}
               {totalPages > 1 ? (
                 <View style={styles.pagination}>
-                  <Tappable
-                    accessibilityRole="button"
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
                     onPress={() => onPageChange(Math.max(1, page - 1))}
                     disabled={page <= 1}
-                    hitSlop={8}
                     accessibilityLabel={t('common.back')}
                   >
-                    <ChevronLeft
-                      size={ICON_SIZES.md}
-                      color={tk.text.primary}
-                      style={page <= 1 ? styles.pageBtnDisabled : null}
-                    />
-                  </Tappable>
+                    <ChevronLeft size={ICON_SIZES.md} color={tk.text.primary} />
+                  </Button>
                   <Text style={styles.pageIndicator}>
                     {page} / {totalPages}
                   </Text>
@@ -596,9 +592,6 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       marginTop: rnSpacing.sm,
     } as ViewStyle,
-    pageBtnDisabled: {
-      opacity: 0.4,
-    } as TextStyle,
     pageIndicator: {
       fontSize: rnType.label.size,
       color: tk.text.secondary,
