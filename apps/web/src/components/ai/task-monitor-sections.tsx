@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
 import { useChatStore } from '@/stores/chat'
-import { useStreamingThrottledMessages } from '@/hooks/use-streaming-throttled-messages'
+import { useStreamingThrottledStoreMessages } from '@/hooks/use-streaming-throttled-messages'
 import { TaskContentGroupsView } from './d175-task-content-groups'
 import type { ToolTabKey } from './ai-side-panel-tools'
 // D179:监控区「关联 Issue」条(新文件组件,与本文件同挂 results 区首先例)
@@ -77,9 +77,11 @@ interface TaskMonitorZonesViewProps {
  * conversationId,消息订阅仅存在于 results 区已展开的子树,并做 250ms 流式采样。
  */
 function TaskContentGroupsFromStore() {
-  const rawMessages = useChatStore((s) => s.messages)
-  const streaming = useChatStore((s) => s.isStreaming)
-  const messages = useStreamingThrottledMessages(rawMessages, streaming)
+  const messages = useStreamingThrottledStoreMessages(
+    useChatStore,
+    (s) => s.messages,
+    (s) => s.isStreaming,
+  )
   return <TaskContentGroupsView messages={messages} />
 }
 

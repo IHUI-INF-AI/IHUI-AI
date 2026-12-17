@@ -192,7 +192,7 @@ describe('隐藏态与派生订阅不得逐 token 空转(对标 Chrome)', () => 
     const overlay = read('src/components/chat/canvas-overlay.tsx')
     expect(overlay).toMatch(/export function CanvasOverlay\([\s\S]*?if \(!open\) return null[\s\S]*?return <CanvasOverlayInner \/>/)
     const ring = read('src/components/ai/context-usage-ring.tsx')
-    expect(ring).toMatch(/useStreamingThrottledMessages/)
+    expect(ring).toMatch(/useStreamingThrottledStoreMessages/)
     expect(ring).toMatch(/from '@\/hooks\/use-streaming-throttled-messages'/)
     const throttled = read('src/hooks/use-streaming-throttled-messages.ts')
     expect(throttled).toMatch(/STREAMING_MESSAGES_SAMPLE_MS = 250/)
@@ -282,7 +282,7 @@ describe('消息列表流式渲染热路径与辅助面板节流(对标 Chrome)'
 
   it('进度面板与任务监控区流式期间按 250ms 采样消息,不逐 token 重渲染重面板', () => {
     const pane = read('src/components/ai/agent-task-progress-pane.tsx')
-    expect(pane).toMatch(/useStreamingThrottledMessages\(chatMessagesRaw, chatIsStreaming\)/)
+    expect(pane).toMatch(/useStreamingThrottledStoreMessages\(\s*useChatStore,/)
     expect(pane).not.toMatch(/const messages = useChatStore\(\(s\) => s\.messages\)/)
     const sections = read('src/components/ai/task-monitor-sections.tsx')
     expect(sections).toMatch(/function TaskContentGroupsFromStore\(\)/)
@@ -318,8 +318,8 @@ describe('聊天主体/顶栏/工具面板不得逐 token 重渲染或扫描(对
 
   it('展开态工具面板流式期间按 250ms 采样,不再每 token 扫描整份消息', () => {
     const tools = read('src/components/ai/ai-side-panel-tools.tsx')
-    expect(tools).toMatch(/useStreamingThrottledMessages\(rawMessages, isStreaming\)/)
-    expect(tools).toMatch(/const rawMessages = chatStore\(\(s\) => s\.messages\)/)
+    expect(tools).toMatch(/useStreamingThrottledStoreMessages\(\s*chatStore,/)
+    expect(tools).not.toMatch(/chatStore\(\(s\) => s\.messages\)/)
   })
 })
 

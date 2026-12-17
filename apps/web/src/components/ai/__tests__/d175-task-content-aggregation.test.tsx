@@ -191,11 +191,11 @@ describe('D175 装车层:三分组确实挂在任务监控 results 区内', () =
     const host = readRepo('src/components/ai/task-monitor-sections.tsx')
     expect(host).toContain("import { TaskContentGroupsView } from './d175-task-content-groups'")
     expect(host).toContain("import { useChatStore } from '@/stores/chat'")
-    expect(host).toContain("import { useStreamingThrottledMessages } from '@/hooks/use-streaming-throttled-messages'")
+    expect(host).toContain("import { useStreamingThrottledStoreMessages } from '@/hooks/use-streaming-throttled-messages'")
     // 2026-12-17 首屏/流式优化:取数下沉到 results 区子树并做 250ms 流式采样
     expect(host).toContain('function TaskContentGroupsFromStore()')
-    expect(host).toContain('const rawMessages = useChatStore((s) => s.messages)')
-    expect(host).toContain('useStreamingThrottledMessages(rawMessages, streaming)')
+    expect(host).not.toContain('const rawMessages = useChatStore((s) => s.messages)')
+    expect(host).toMatch(/useStreamingThrottledStoreMessages\(\s*useChatStore,/)
     expect(host).toContain("zone === 'results' && <TaskContentGroupsFromStore />")
   })
 
