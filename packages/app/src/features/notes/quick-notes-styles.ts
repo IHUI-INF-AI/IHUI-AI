@@ -8,7 +8,7 @@
  */
 
 import { StyleSheet, type TextStyle } from 'react-native'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnControlHeight } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { badgeBox, cardSurface, badgeTextStyle } from '@ihui/ui-native'
 
@@ -36,14 +36,13 @@ export function createQuickNotesStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
+    // 2026-12-17 顶栏纯图标按钮:36×36 方形盒(regular 高度)+ 24dp 图标
     addBtn: {
-      gap: rnSpacing.xs,
-    },
-    addBtnText: {
-      color: tk.brand.ctaForeground,
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
+      width: rnControlHeight.regular,
+      height: rnControlHeight.regular,
+      paddingHorizontal: 0,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     heroWrap: {
       paddingHorizontal: rnSpacing.md,

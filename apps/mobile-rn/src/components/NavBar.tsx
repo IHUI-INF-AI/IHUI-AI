@@ -52,8 +52,11 @@ import { UpdateReadyMini } from './UpdateReadyMini'
 export interface NavBarAction {
   /** emoji 字符 / 图片 URL(http:// / / 开头)/ lucide 图标组件引用(统一图标) */
   icon: AppIcon | string
-  label?: string
-  /** 无障碍朗读标签(纯图标按钮无可见 label 时用它保留语义,2026-10-15 抽屉钮去文字化) */
+  /**
+   * 无障碍朗读标签(纯图标按钮没有可见文字,必须靠它保留语义)。
+   * 2026-12-17 李总真机定规:顶栏按钮统一**纯图标**,不再在图标后面渲染可见文字 ——
+   * 原 `label` 槽已删除(旧调用点一律改传 a11yLabel);想表达文案请放到页面正文或 a11yLabel。
+   */
   a11yLabel?: string
   onPress: () => void
 }
@@ -203,14 +206,12 @@ export function NavBar({
 }: NavBarProps) {
   const { t } = useI18n()
   const { width: viewportWidth, fontScale } = useWindowDimensions()
-  // 右槽带文字(动作带 label / rightText)时中槽让位,避免标题与按钮叠印(见 titleMaxWidthFor 注释)
-  const hasLabeledRightAction =
-    rightText !== undefined || (rightActions ?? []).some((action) => Boolean(action.label))
+  // 右槽有纯文字钮(rightText)时中槽让位,避免标题与文字按钮叠印(见 titleMaxWidthFor 注释)。
+  // 2026-12-17 起 rightActions 只渲染纯图标(NAVBAR_ACTION_GLYPH_PX=24),不再需要为文字标签让位。
+  const hasLabeledRightAction = rightText !== undefined
   const titleMaxWidth = titleMaxWidthFor(viewportWidth, hasLabeledRightAction)
   const actionLabelMaxWidth = actionLabelMaxWidthFor(viewportWidth)
   const largeText = fontScale >= 1.5
-  // 2× 字号下右侧多个带文字按钮会把中槽挤穿:只保留图标,语义交给 a11yLabel。
-  const hideActionLabels = largeText && (rightActions?.length ?? 0) >= 2
   // 6 字以上标题在 2× 下居中会与右槽重叠:改为靠左起排,给右槽让出确定宽度。
   const startAlignTitle = largeText && (title?.length ?? 0) >= 6
   const aiHome = variant === 'ai-home'
@@ -379,7 +380,7 @@ export function NavBar({
             </Button>
           ) : null}
           {rightActions?.map((action, index) => (
-            <NavBarActionButton key={index} action={action} showLabel={!hideActionLabels} />
+            <NavBarActionButton key={index} action={action} />
           ))}
           {rightAction ? <View style={styles.legacyRight}>{rightAction}</View> : null}
           {rightText ? (
@@ -409,13 +410,14 @@ export function NavBar({
 
 interface NavBarActionButtonProps {
   action: NavBarAction
-  /** 大字号下侧槽空间不足时只留图标;语义仍由 a11yLabel 保留 */
-  showLabel?: boolean
 }
 
-function NavBarActionButton({ action, showLabel = true }: NavBarActionButtonProps) {
-  const { width: viewportWidth } = useWindowDimensions()
-  const labelMaxWidth = actionLabelMaxWidthFor(viewportWidth)
+/**
+ * 顶栏侧按钮 —— **纯图标**(2026-12-17 李总真机定规,图标后面不再带任何文字)。
+ * 盒 28×32 由 navbar-spec 统一供,图标 24dp 走 ICON_SIZES 2xl 档、线宽 2 与 lucide 默认同档:
+ * 24×1.75 的笔画在 24 尺寸下只有 1.75dp 细线,和 18px 标题并排显轻,故取 2。
+ */
+function NavBarActionButton({ action }: NavBarActionButtonProps) {
   const renderIcon = (): ReactNode => {
     if (typeof action.icon === 'string') {
       if (isImageUrl(action.icon)) {
@@ -430,14 +432,13 @@ function NavBarActionButton({ action, showLabel = true }: NavBarActionButtonProp
       )
     }
     // AppIcon 窄类型只声明 size/color;lucide 图标本体支持 strokeWidth,这里局部放宽到含线宽档,
-    // 不改共享 AppIcon 契约。线宽统一(2026-12-09):抽屉钮自绘 1.75、lucide 默认 2,并排粗细可辨,
-    // 侧钮压到同一档,与 iOS 导航图标观感对齐(web 侧 lucide 用默认 2,不跨端迁就)。
+    // 不改共享 AppIcon 契约。线宽 2026-12-17 由 1.75 抬到 2:图标盒从 20 收到 24 后,1.75 会显细。
     const Icon = action.icon as ComponentType<{
       size?: number
       color?: string
       strokeWidth?: number
     }>
-    return <Icon size={NAVBAR_ACTION_GLYPH_PX} color={tokens.text.medium} strokeWidth={1.75} />
+    return <Icon size={NAVBAR_ACTION_GLYPH_PX} color={tokens.text.medium} strokeWidth={2} />
   }
   return (
     <Button
@@ -445,14 +446,9 @@ function NavBarActionButton({ action, showLabel = true }: NavBarActionButtonProp
       size="mini"
       onPress={action.onPress}
       style={styles.actionBtn}
-      accessibilityLabel={action.a11yLabel ?? action.label}
+      accessibilityLabel={action.a11yLabel}
     >
       {renderIcon()}
-      {showLabel && action.label ? (
-        <Text style={[styles.actionLabel, { maxWidth: labelMaxWidth }]} numberOfLines={1}>
-          {action.label}
-        </Text>
-      ) : null}
     </Button>
   )
 }
@@ -574,11 +570,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   actionBtn: {
-    // 盒宽/盒高/居中唯一源 navbar-spec;gap 与内边距是"图标+文字"并排的端内布局,不是跨端档
+    // 盒宽/盒高/居中唯一源 navbar-spec;内边距是端内布局,不是跨端档。
+    // 2026-12-17 起纯图标(无文字),24dp 图标 + 左右各 6dp = 36dp 方形命中区。
     ...navbarActionBoxStyle((px: number) => px),
     paddingHorizontal: rnSpacing['xs-loose'],
-    gap: rnSpacing.xs,
-    // 2× 字号下文字变宽,侧钮不得被右槽压扁成「意...」;按内容撑开,优先保住完整文案。
+    // 2× 字号下按内容撑开,优先保住图标完整。
     flexShrink: 0,
   },
   actionImage: {

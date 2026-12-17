@@ -966,7 +966,8 @@ export function ProfileScreen() {
           rightActions={[
             {
               icon: SquarePen,
-              label: t('menu.feedback'),
+              // 2026-12-17 顶栏按钮统一纯图标(李总真机定规):意见反馈只在图标上,文字由 a11yLabel 承担
+              a11yLabel: t('menu.feedback'),
               onPress: () => rootNav?.navigate('Feedback', { pageType: 'profile' } as never),
             },
           ]}

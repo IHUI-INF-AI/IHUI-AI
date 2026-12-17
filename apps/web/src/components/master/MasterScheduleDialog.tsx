@@ -37,6 +37,7 @@ import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { TapTarget, Button } from '@ihui/ui-react'
 
 import { MasterScheduleComposer } from './MasterScheduleComposer'
+import { ALWAYS_ON_INTERVAL_MINUTES } from './master-expand-kits'
 import { MasterRunErrorNotice } from './master-run-error'
 import { formatMonthDayTime } from '@/lib/format'
 
@@ -64,9 +65,19 @@ const timeText = formatMonthDayTime
 
 const WEEKDAY = ['日', '一', '二', '三', '四', '五', '六']
 
+/** 7×24 常驻值班：自动派活 + 后端最小间隔 5 分钟（2026-12-17 归一为常驻，不再写成冷冰冰的「每 5 分钟」）。 */
+function isAlwaysOnTask(item: ScheduleItem): boolean {
+  return (
+    item.kind === 'dispatch' &&
+    item.triggerType === 'interval' &&
+    Number(item.triggerConfig?.minutes ?? 0) === ALWAYS_ON_INTERVAL_MINUTES
+  )
+}
+
 /** 把调度器的 trigger 翻成人话；认不出的原始形态不硬编。 */
 function triggerText(item: ScheduleItem): string {
   const config = item.triggerConfig ?? {}
+  if (isAlwaysOnTask(item)) return `7×24 常驻（约每 ${ALWAYS_ON_INTERVAL_MINUTES} 分钟一轮）`
   if (item.triggerType === 'cron') {
     const hour = String(config.hour ?? '*')
     const minute = String(config.minute ?? '0').padStart(2, '0')
@@ -279,8 +290,8 @@ export function MasterScheduleDialog({
       aria-modal="true"
       aria-label="待办"
     >
-      <div className="flex max-h-[80vh] w-full max-w-[560px] flex-col overflow-hidden rounded-xl border border-master-line bg-master-surface shadow-elevation-lg">
-        <header className="flex h-11 shrink-0 items-center justify-between border-b border-master-line px-3">
+      <div className="flex max-h-[80vh] w-full max-w-[560px] flex-col overflow-hidden rounded-xl border border-stroke-default bg-master-surface shadow-elevation-lg">
+        <header className="flex h-11 shrink-0 items-center justify-between border-b border-stroke-default px-3">
           <span className="inline-flex items-center gap-1.5 text-body font-medium text-master-ink">
             <Clock className="h-4 w-4 text-master-ink-muted" aria-hidden />
             待办
@@ -323,7 +334,7 @@ export function MasterScheduleDialog({
         {/* 待办合流(2026-12-12):定时任务和「待你确认」本来是两个入口,进来先看见今天压着的事。
             条数来自右栏同一份读数;读不到(number 之外)就不显示,不拿 0 冒充「没有」。 */}
         {typeof pendingCount === 'number' && pendingCount > 0 && onOpenApprovals ? (
-          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-master-line bg-master-gold-soft px-3 py-1.5">
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-stroke-default bg-master-gold-soft px-3 py-1.5">
             <span className="inline-flex items-center gap-1 text-size-badge text-master-gold">
               <ShieldCheck className="h-3 w-3" aria-hidden />
               还有 {pendingCount} 件等你确认
@@ -340,7 +351,7 @@ export function MasterScheduleDialog({
         ) : null}
 
         {composing ? (
-          <div className="shrink-0 border-b border-master-line bg-master-soft-4">
+          <div className="shrink-0 border-b border-stroke-default bg-master-soft-4">
             <MasterScheduleComposer
               key={editing?.taskId ?? 'new'}
               initial={editing}
@@ -358,7 +369,7 @@ export function MasterScheduleDialog({
         ) : null}
 
         {ordered.length > 1 ? (
-          <div className="flex shrink-0 items-center gap-1 border-b border-master-line px-3 py-1.5">
+          <div className="flex shrink-0 items-center gap-1 border-b border-stroke-default px-3 py-1.5">
             {(
               [
                 { key: 'all', label: `全部 ${ordered.length}` },
@@ -403,7 +414,7 @@ export function MasterScheduleDialog({
                   setUnavailable(false)
                   void load()
                 }}
-                className="rounded-md border border-master-line px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink"
+                className="rounded-md border border-stroke-default px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink"
               >
                 重新读取
               </TapTarget>
@@ -421,7 +432,7 @@ export function MasterScheduleDialog({
               {visible.map((item) => (
                 <li
                   key={item.taskId}
-                  className="rounded-lg border border-master-line bg-master-soft-4 px-2.5 py-2"
+                  className="rounded-lg border border-stroke-default bg-master-soft-4 px-2.5 py-2"
                 >
                   <div className="flex items-center gap-1.5">
                     <span
@@ -437,7 +448,11 @@ export function MasterScheduleDialog({
                       ) : (
                         <BellRing className="h-2.5 w-2.5" aria-hidden />
                       )}
-                      {item.kind === 'dispatch' ? '自动派活' : '提醒'}
+                      {isAlwaysOnTask(item)
+                        ? '7×24 常驻'
+                        : item.kind === 'dispatch'
+                          ? '自动派活'
+                          : '提醒'}
                     </span>
                     <span className="min-w-0 flex-1 truncate text-size-label text-master-ink">
                       {item.title || item.text || item.target || '未命名'}

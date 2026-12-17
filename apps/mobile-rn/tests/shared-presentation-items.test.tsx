@@ -7,6 +7,7 @@ import { createElement } from 'react'
 import { render, fireEvent } from '@testing-library/react'
 import { PaymentMethodOption } from '../src/components/common/PaymentMethodOption'
 import { BenefitItem } from '../src/components/common/BenefitItem'
+import { CheckBenefitList } from '../src/components/common/CheckBenefitList'
 
 describe('PaymentMethodOption 共享支付单选项', () => {
   it('渲染图标首字与名称,点击触发选择回调', () => {
@@ -42,5 +43,15 @@ describe('BenefitItem 共享权益行', () => {
     )
     expect(getByTestId('benefit-icon')).toBeTruthy()
     expect(getByText('邀请好友得奖励')).toBeTruthy()
+  })
+})
+
+describe('CheckBenefitList 共享权益清单', () => {
+  it('逐条渲染勾选与文案,空清单不渲染内容', () => {
+    const { container, rerender } = render(<CheckBenefitList items={['无限次对话', '专属客服']} />)
+    expect(container.textContent).toContain('无限次对话')
+    expect(container.textContent).toContain('专属客服')
+    rerender(<CheckBenefitList items={[]} />)
+    expect(container.textContent).toBe('')
   })
 })

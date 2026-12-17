@@ -4,8 +4,9 @@
 
 'use client'
 
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Check, Edit, Trash2 } from 'lucide-react'
+import { Check, Edit, Eye, Trash2 } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { DataTable, type Column, Badge } from '@/components/data'
 import { useConfirm } from '@/hooks/use-confirm'
@@ -34,6 +35,7 @@ export function DemandAuditTable({
 }: DemandAuditTableProps) {
   const { confirm, ConfirmDialogRenderer } = useConfirm()
   const t = useTranslations('admin.demandAudit')
+  const tc = useTranslations('common')
   const columns: Column<DemandRow>[] = [
     {
       key: 'agentName',
@@ -78,6 +80,12 @@ export function DemandAuditTable({
       align: 'right',
       render: (d) => (
         <div className="flex flex-nowrap justify-end gap-1">
+          <Button size="sm" variant="ghost" className="shrink-0" asChild>
+            <Link href={`/admin/demand-audit/${d.id}`}>
+              <Eye className="h-4 w-4 shrink-0" />
+              <span className="whitespace-nowrap">{tc('viewDetail')}</span>
+            </Link>
+          </Button>
           <Button size="sm" variant="ghost" className="shrink-0" onClick={() => onApproval(d)}>
             <Check className="h-4 w-4 shrink-0" />
             <span className="whitespace-nowrap">{t('approveBtn')}</span>

@@ -15,23 +15,23 @@ import { RefreshCw } from 'lucide-react-native'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 import { Button, Refreshable, Tappable } from '@ihui/ui-native'
 import {
+  ALWAYS_ON_INTERVAL_MINUTES,
   EXPAND_PROMPT,
   MASTER_EXPAND_KITS,
   TEAM_MAX_AGENTS,
+  buildAlwaysOnSchedule,
   buildKitRoleDefinition,
-  buildRoutineSchedule,
   buildTeamRoleDefinition,
   firstOrderPrompt,
   kitExistingNames,
   kitMissingRoles,
-  ROUTINE_SCHEDULE_TIME,
   teamProposalsOf,
+  type AlwaysOnMember,
+  type AlwaysOnSchedulePayload,
   type ExpandHireResult,
   type ExpandKit,
   type MasterLedger,
   type RoleDefinitionBody,
-  type RoutineMember,
-  type RoutineSchedulePayload,
   type TeamProposal,
 } from '@ihui/shared/master'
 import { PageShell } from '../../components/PageShell'
@@ -50,8 +50,8 @@ export interface MasterExpandScreenProps {
   onHireRole: (body: RoleDefinitionBody) => Promise<{ ok: boolean; error?: string }>
   /** 一句话自动拆岗位（POST /api/subagents/auto-plan purpose=team）。 */
   onProposeTeam: (goal: string) => Promise<unknown>
-  /** 给刚建好的一批岗位排每天早班（POST /api/master/schedule）；失败把原因带回来。 */
-  onScheduleRoutine?: (payload: RoutineSchedulePayload) => Promise<{ ok: boolean; error?: string }>
+  /** 给刚建好的一批岗位开启 7×24 常驻运转（POST /api/master/schedule）；失败把原因带回来。 */
+  onStartAlwaysOn?: (payload: AlwaysOnSchedulePayload) => Promise<{ ok: boolean; error?: string }>
   onAskMaster?: (text: string) => void
   testID?: string
 }
@@ -64,7 +64,7 @@ export function MasterExpandScreen({
   onBack,
   onHireRole,
   onProposeTeam,
-  onScheduleRoutine,
+  onStartAlwaysOn,
   onAskMaster,
   testID,
 }: MasterExpandScreenProps) {
@@ -83,14 +83,16 @@ export function MasterExpandScreen({
   const [proposals, setProposals] = useState<TeamProposal[]>([])
   const [hiringTeam, setHiringTeam] = useState(false)
   const [teamResult, setTeamResult] = useState<ExpandHireResult | null>(null)
-  // 最近一批建成的岗位（套件或按目标拆班子）：一键排每天早班只针对这一批。
+  // 最近一批建成的岗位（套件或按目标拆班子）：一键 7×24 常驻开工只针对这一批，最多 9 人。
   const [lastBatch, setLastBatch] = useState<{
     teamName: string
     goal: string
-    members: RoutineMember[]
+    members: AlwaysOnMember[]
   } | null>(null)
-  const [routineBusy, setRoutineBusy] = useState(false)
-  const [routineMsg, setRoutineMsg] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
+  const [alwaysOnBusy, setAlwaysOnBusy] = useState(false)
+  const [alwaysOnMsg, setAlwaysOnMsg] = useState<{ tone: 'ok' | 'error'; text: string } | null>(
+    null,
+  )
 
   const addCreated = (names: string[]) => {
     if (names.length === 0) return
@@ -102,7 +104,7 @@ export function MasterExpandScreen({
     if (missing.length === 0 || busyKit) return
     setBusyKit(kit.id)
     const created: string[] = []
-    const createdMembers: RoutineMember[] = []
+    const createdMembers: AlwaysOnMember[] = []
     const failed: Array<{ name: string; reason: string }> = []
     let firstError: string | undefined
     for (const item of missing) {
@@ -124,7 +126,7 @@ export function MasterExpandScreen({
     addCreated(created)
     if (created.length > 0) {
       setLastBatch({ teamName: kit.name, goal: kit.tagline, members: createdMembers })
-      setRoutineMsg(null)
+      setAlwaysOnMsg(null)
       onRefresh?.()
     }
   }
@@ -153,7 +155,7 @@ export function MasterExpandScreen({
     if (teamMissing.length === 0 || hiringTeam) return
     setHiringTeam(true)
     const created: string[] = []
-    const createdMembers: RoutineMember[] = []
+    const createdMembers: AlwaysOnMember[] = []
     const failed: Array<{ name: string; reason: string }> = []
     for (const item of teamMissing) {
       try {
@@ -177,38 +179,41 @@ export function MasterExpandScreen({
         goal: goal.trim(),
         members: createdMembers,
       })
-      setRoutineMsg(null)
+      setAlwaysOnMsg(null)
       onRefresh?.()
     }
   }
 
-  const scheduleRoutine = async () => {
-    if (!onScheduleRoutine || !lastBatch || routineBusy) return
-    const payload = buildRoutineSchedule({
+  const startAlwaysOn = async () => {
+    if (!onStartAlwaysOn || !lastBatch || alwaysOnBusy) return
+    const payload = buildAlwaysOnSchedule({
       teamName: lastBatch.teamName,
       goal: lastBatch.goal,
       members: lastBatch.members,
     })
     if (!payload) {
-      setRoutineMsg({ tone: 'error', text: '这批岗位里没有可排班的岗位' })
+      setAlwaysOnMsg({ tone: 'error', text: '这批岗位里没有可开启常驻运转的岗位' })
       return
     }
-    setRoutineBusy(true)
-    setRoutineMsg(null)
+    setAlwaysOnBusy(true)
+    setAlwaysOnMsg(null)
     try {
-      const res = await onScheduleRoutine(payload)
+      const res = await onStartAlwaysOn(payload)
       if (res.ok) {
-        setRoutineMsg({
+        setAlwaysOnMsg({
           tone: 'ok',
-          text: `已排好每天 ${payload.dailyAt} 早班（${lastBatch.members.length} 个新岗位）；到点结果会回报到总管对话，可在「待办」里改时间或撤销。`,
+          text: `已开启 7×24 常驻运转（${lastBatch.members.length} 个新岗位）：现在先跑第一轮，之后约每 ${ALWAYS_ON_INTERVAL_MINUTES} 分钟接一轮，全天候不停；产出会回报到总管对话，可在「待办」里暂停或撤销。`,
         })
       } else {
-        setRoutineMsg({ tone: 'error', text: res.error || '排班没建成，可以到「待办」里手动建' })
+        setAlwaysOnMsg({
+          tone: 'error',
+          text: res.error || '常驻运转没开启成功，可以到「待办」里手动建',
+        })
       }
     } catch {
-      setRoutineMsg({ tone: 'error', text: '排班没建成，可以到「待办」里手动建' })
+      setAlwaysOnMsg({ tone: 'error', text: '常驻运转没开启成功，可以到「待办」里手动建' })
     } finally {
-      setRoutineBusy(false)
+      setAlwaysOnBusy(false)
     }
   }
 
@@ -237,7 +242,7 @@ export function MasterExpandScreen({
             accessibilityLabel="刷新扩编清单"
             hitSlop={8}
           >
-            <RefreshCw size={ICON_SIZES.md} color={tk.text.secondary} />
+            <RefreshCw size={ICON_SIZES['2xl']} color={tk.text.medium} />
           </Tappable>
         ) : undefined
       }
@@ -425,18 +430,18 @@ export function MasterExpandScreen({
                   让总管给刚建好的 {createdAll.length} 个新岗位派第一单
                 </Button>
               ) : null}
-              {lastBatch && lastBatch.members.length > 0 && onScheduleRoutine ? (
+              {lastBatch && lastBatch.members.length > 0 && onStartAlwaysOn ? (
                 <Button
                   variant="secondary"
                   size="sm"
-                  disabled={routineBusy || routineMsg?.tone === 'ok'}
-                  onPress={() => void scheduleRoutine()}
+                  disabled={alwaysOnBusy || alwaysOnMsg?.tone === 'ok'}
+                  onPress={() => void startAlwaysOn()}
                 >
-                  {routineBusy
-                    ? '正在排早班…'
-                    : routineMsg?.tone === 'ok'
-                      ? `已排好每天 ${ROUTINE_SCHEDULE_TIME} 早班`
-                      : `排每天 ${ROUTINE_SCHEDULE_TIME} 早班（${lastBatch.members.length} 个新岗位）`}
+                  {alwaysOnBusy
+                    ? '正在开启 7×24 常驻运转…'
+                    : alwaysOnMsg?.tone === 'ok'
+                      ? '7×24 常驻运转已开启'
+                      : `7×24 常驻开工（${lastBatch.members.length} 个新岗位）`}
                 </Button>
               ) : null}
               {onAskMaster ? (
@@ -445,9 +450,9 @@ export function MasterExpandScreen({
                 </Button>
               ) : null}
             </View>
-            {routineMsg ? (
-              <Text style={routineMsg.tone === 'error' ? styles.errorText : styles.sectionText}>
-                {routineMsg.text}
+            {alwaysOnMsg ? (
+              <Text style={alwaysOnMsg.tone === 'error' ? styles.errorText : styles.sectionText}>
+                {alwaysOnMsg.text}
               </Text>
             ) : null}
           </View>

@@ -61,6 +61,7 @@ class FakeScheduler:
         conversation_id: str | None = None,
         is_admin: bool = False,
         owner_user_id: str | None = None,
+        run_immediately: bool = False,
     ) -> dict[str, Any]:
         self.add_calls.append(
             {
@@ -71,6 +72,7 @@ class FakeScheduler:
                 "conversation_id": conversation_id,
                 "is_admin": is_admin,
                 "owner_user_id": owner_user_id,
+                "run_immediately": run_immediately,
             }
         )
         if self.fail_add:
@@ -240,6 +242,30 @@ async def test_create_every_minutes_uses_interval(fake_scheduler: FakeScheduler)
     assert envelope["ok"] is True
     assert envelope["data"]["triggerType"] == "interval"
     assert fake_scheduler.add_calls[0]["trigger_config"] == {"minutes": 120}
+    assert fake_scheduler.add_calls[0]["run_immediately"] is False
+
+
+@pytest.mark.asyncio
+async def test_create_always_on_runs_first_round_immediately(fake_scheduler: FakeScheduler) -> None:
+    tool = MasterScheduleTool()
+    envelope = await tool.handle(
+        {
+            "action": "create",
+            "text": "已开启 7×24 常驻运转",
+            "everyMinutes": 5,
+            "startNow": True,
+            "dispatchTo": "账号运营",
+            "task": "7×24 常驻值班",
+        },
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is True
+    call = fake_scheduler.add_calls[0]
+    assert call["trigger_type"] == "interval"
+    assert call["trigger_config"] == {"minutes": 5}
+    assert call["run_immediately"] is True
+    assert call["owner_user_id"] == "user-1"
 
 
 @pytest.mark.asyncio

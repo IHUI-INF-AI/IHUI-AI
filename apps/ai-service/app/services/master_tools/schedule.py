@@ -91,6 +91,10 @@ INPUT_SCHEMA: dict[str, Any] = {
             },
         },
         "task": {"type": "string", "maxLength": 4000},
+        "startNow": {
+            "type": "boolean",
+            "description": "为 true 时建完立刻跑第一轮，不等下一个间隔（7×24 常驻开工用）",
+        },
         "taskId": {"type": "string", "maxLength": 64},
         "limit": {"type": "integer", "minimum": 1, "maximum": 50, "default": 20},
     },
@@ -100,7 +104,9 @@ DESCRIPTION = (
     "定时任务（总管自己的，按人归属）：用户要「每天/每周/到点提醒我」或「每天自动帮我跑 XX」时用它。"
     "list 列出自己建的（含下一次触发时间与类型），"
     "create 建一条（时间三选一：dailyAt=\"09:00\" 每天几点、everyMinutes=120 每多少分钟、"
-    "at=\"2026-12-12T15:00:00\" 一次性具体时间）；两种形态："
+    "at=\"2026-12-12T15:00:00\" 一次性具体时间；AI 员工要 7×24 全天候不停干活时，"
+    "不要排每天几点：用 everyMinutes=5 + startNow=true 建常驻运转，建完立刻跑第一轮，"
+    "之后约每 5 分钟接一轮、上一轮没跑完不叠跑）；两种形态："
     "① 提醒 —— text 必填，到点把这句话写进总管会话（绑了 IM 会同步推）；"
     "② 自动派活（工作流）—— 单智能体：dispatchTo 给名字或定义 id、task 写要它做的事；"
     "多智能体流水线：mode=\"pipeline\" + steps=[{name, inputTemplate}（支持 {input}/{prev_output}）] "
@@ -553,6 +559,7 @@ class MasterScheduleTool:
                     payload["triggerConfig"],
                     callback,
                     owner_user_id=user_id,
+                    **({"run_immediately": True} if payload.get("startNow") is True else {}),
                 )
                 if not result.get("ok"):
                     raise MasterToolError(

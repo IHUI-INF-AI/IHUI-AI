@@ -20,7 +20,7 @@
  * 出口就让 @ihui/rn-app typecheck 从 0 错变 8 错,报错全在没碰的 chat 文件上)。
  * 新增本目录下的模块时,package.json 的 ./ui/* 与架构表的 public_entrypoints 已覆盖,无需再改出口表。
  */
-import { GEOMETRY_PX } from '@ihui/design-tokens'
+import { GEOMETRY_PX, ICON_SIZES } from '@ihui/design-tokens'
 
 /** 每端注入的单位换算(一个逻辑 px 到该平台数值);泛型把单位类型带出来。 */
 export type GeometryUnit<U extends string | number> = (px: number) => U
@@ -47,9 +47,16 @@ export function backChevronBoxStyle<U extends string | number>(
   }
 }
 
-/** 图标墨迹边长(逻辑 px)。两端必须同一个数,差异只允许出现在单位换算。 */
+/**
+ * 图标墨迹边长(逻辑 px)。两端必须同一个数,差异只允许出现在单位换算。
+ *
+ * 2026-12-17 李总真机反馈「顶部标题栏图标太小」:原取 glyphMd=20,而 lucide ChevronLeft
+ * 折线只占视框中间约 6×12 单位(实绘高 ≈ 尺寸的一半),20 的箭头在 56 页头里实测只有 12dp 高。
+ * 改取 ICON_SIZES['3xl']=28 ⇒ 实绘折线高约 14dp,与顶栏 24dp 图标光学体量一致,
+ * 且仍在 36dp 命中方块 (tapBox) 内居中。字号倍率通道不变(×1.4 后 39dp 仍由核心取整输出)。
+ */
 export function backChevronGlyphPx(): number {
-  return GEOMETRY_PX.glyphMd
+  return ICON_SIZES['3xl']
 }
 
 /** 按下态弱化值:两端此前各自写 0.6,收进一处(RN pressed 样式与小程序 hoverClass 同值)。 */

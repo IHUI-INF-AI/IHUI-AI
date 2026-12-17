@@ -278,7 +278,7 @@ describe('MasterExpandBoard', () => {
     expect(btn.disabled).toBe(false)
   })
 
-  it('刚建好多个岗位可一键排每天 09:00 早班：合一条 parallel 工作流，并提示可改可撤', async () => {
+  it('刚建好多个岗位可一键 7×24 常驻开工：不绑钟点、合一条 parallel、立刻先跑第一轮', async () => {
     ledgerState.staff = CONTENT_KIT.roles.slice(0, 3).map((r) => staffOf(r.displayName))
     masterApi.mockImplementation(async (path: string) => {
       if (path === '/api/master/schedule') return { taskId: 'sch-1' }
@@ -289,7 +289,7 @@ describe('MasterExpandBoard', () => {
     fireEvent.click(screen.getByRole('button', { name: '补齐「内容创作工作室」缺的 2 个岗位' }))
 
     const scheduleBtn = (await screen.findByRole('button', {
-      name: '给「内容创作工作室」刚建好的 2 个岗位排每天 09:00 早班',
+      name: '让「内容创作工作室」刚建好的 2 个岗位 7×24 常驻开工',
     })) as HTMLButtonElement
     expect(scheduleBtn.disabled).toBe(false)
     fireEvent.click(scheduleBtn)
@@ -299,30 +299,36 @@ describe('MasterExpandBoard', () => {
     expect(path).toBe('/api/master/schedule')
     expect(init.method).toBe('POST')
     const body = JSON.parse(init.body) as {
-      dailyAt: string
+      dailyAt?: string
+      everyMinutes: number
+      startNow: boolean
       mode: string
       task: string
       text: string
       agents: Array<{ name: string; goal: string }>
     }
-    expect(body.dailyAt).toBe('09:00')
+    expect(body.everyMinutes).toBe(5)
+    expect(body.startNow).toBe(true)
+    expect(body.dailyAt).toBeUndefined()
     expect(body.mode).toBe('parallel')
     expect(body.agents.map((a) => a.name)).toEqual(['审稿编辑', '账号运营'])
     expect(body.agents[0]?.goal).toContain('挑事实错误')
+    expect(body.agents[0]?.goal).toContain('7×24 常驻值班')
     expect(body.task).toContain(CONTENT_KIT.tagline)
-    expect(body.text).toContain('09:00')
+    expect(body.text).toContain('7×24')
+    expect(body.text).not.toContain('09:00')
 
     await waitFor(() => {
-      expect(screen.getByText(/已排好每天 09:00 早班（2 个新岗位）/)).toBeTruthy()
+      expect(screen.getByText(/已开启 7×24 常驻运转（2 个新岗位）/)).toBeTruthy()
     })
     const doneBtn = screen.getByRole('button', {
-      name: '给「内容创作工作室」刚建好的 2 个岗位排每天 09:00 早班',
+      name: '让「内容创作工作室」刚建好的 2 个岗位 7×24 常驻开工',
     }) as HTMLButtonElement
     expect(doneBtn.disabled).toBe(true)
-    expect(doneBtn.textContent).toContain('已排好每天 09:00 早班')
+    expect(doneBtn.textContent).toContain('7×24 常驻运转已开启')
   })
 
-  it('排班失败把上游原因说在卡上，不假装排好、仍可重试', async () => {
+  it('常驻开工失败把上游原因说在卡上，不假装开好、仍可重试', async () => {
     ledgerState.staff = CONTENT_KIT.roles.slice(0, 4).map((r) => staffOf(r.displayName))
     masterApi.mockImplementation(async (path: string) => {
       if (path === '/api/master/schedule') {
@@ -334,24 +340,26 @@ describe('MasterExpandBoard', () => {
     render(<MasterExpandBoard onClose={() => {}} />)
     fireEvent.click(screen.getByRole('button', { name: '补齐「内容创作工作室」缺的 1 个岗位' }))
     const scheduleBtn = await screen.findByRole('button', {
-      name: '给「内容创作工作室」刚建好的 1 个岗位排每天 09:00 早班',
+      name: '让「内容创作工作室」刚建好的 1 个岗位 7×24 常驻开工',
     })
     fireEvent.click(scheduleBtn)
 
     await waitFor(() => {
       expect(screen.getByText(/每人最多 20 条/)).toBeTruthy()
     })
-    expect(screen.queryByText(/已排好每天 09:00 早班/)).toBeNull()
+    expect(screen.queryByText(/已开启 7×24 常驻运转/)).toBeNull()
     const retryBtn = screen.getByRole('button', {
-      name: '给「内容创作工作室」刚建好的 1 个岗位排每天 09:00 早班',
+      name: '让「内容创作工作室」刚建好的 1 个岗位 7×24 常驻开工',
     }) as HTMLButtonElement
     expect(retryBtn.disabled).toBe(false)
 
-    // 只建了 1 个岗位：走单人派活（dispatchTo + task），不再包 parallel
+    // 只建了 1 个岗位：走单人常驻派活（dispatchTo + task），不再包 parallel
     await waitFor(() => expect(masterApi).toHaveBeenCalledTimes(2))
     const [, scheduleInit] = masterApi.mock.calls[1] as [string, { body: string }]
     const body = JSON.parse(scheduleInit.body) as Record<string, unknown>
     expect(body.dispatchTo).toBe('账号运营')
+    expect(body.everyMinutes).toBe(5)
+    expect(body.startNow).toBe(true)
     expect(body.mode).toBeUndefined()
     expect(body.agents).toBeUndefined()
   })

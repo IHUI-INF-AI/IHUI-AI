@@ -72,7 +72,7 @@ export const FALLBACK_BY_PREFIX: Record<string, string> = {
 
 /**
  * 一级路由本身没有上级目录，但语义上属于某个工具集时，显式给它一个返回落点。
- * 例：/team-memory、/team-knowledge、/agent-teams 都是 /teams 下的工具页。
+ * 例：/team-memory、/team-knowledge 都是 /teams 下的工具页。
  */
 export const ONE_SEGMENT_FALLBACK: Record<string, string> = {
   '/team-memory': '/teams',

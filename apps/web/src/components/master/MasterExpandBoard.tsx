@@ -32,20 +32,20 @@ import { Button, TapTarget, Textarea } from '@ihui/ui-react'
 import { masterApi } from './master-api'
 import { describeMasterError } from './master-error-text'
 import {
+  ALWAYS_ON_INTERVAL_MINUTES,
   EXPAND_PROMPT,
   MASTER_EXPAND_KITS,
   TEAM_MAX_AGENTS,
+  buildAlwaysOnSchedule,
   buildKitRoleDefinition,
-  buildRoutineSchedule,
   buildTeamRoleDefinition,
   firstOrderPrompt,
   kitExistingNames,
   kitMissingRoles,
-  ROUTINE_SCHEDULE_TIME,
   teamProposalsOf,
+  type AlwaysOnMember,
   type ExpandHireResult,
   type ExpandKit,
-  type RoutineMember,
   type TeamProposal,
 } from './master-expand-kits'
 
@@ -64,13 +64,13 @@ export function MasterExpandBoard({
   const [busyKit, setBusyKit] = React.useState('')
   const [results, setResults] = React.useState<Record<string, ExpandHireResult>>({})
   const [createdAll, setCreatedAll] = React.useState<string[]>([])
-  // 最近一批建成的岗位（来自套件或按目标拆班子）：一键排每天早班只针对这一批，最多 6 人。
+  // 最近一批建成的岗位（来自套件或按目标拆班子）：一键 7×24 常驻开工只针对这一批，最多 9 人。
   const [lastBatch, setLastBatch] = React.useState<{
     teamName: string
     goal: string
-    members: RoutineMember[]
+    members: AlwaysOnMember[]
   } | null>(null)
-  const [routineState, setRoutineState] = React.useState<{
+  const [alwaysOnState, setAlwaysOnState] = React.useState<{
     status: 'idle' | 'saving' | 'ok' | 'error'
     message?: string
   }>({ status: 'idle' })
@@ -92,7 +92,7 @@ export function MasterExpandBoard({
       if (missing.length === 0) return
       setBusyKit(kit.id)
       const made: string[] = []
-      const madeMembers: RoutineMember[] = []
+      const madeMembers: AlwaysOnMember[] = []
       const failed: Array<{ name: string; reason: string }> = []
       for (const item of missing) {
         try {
@@ -110,7 +110,7 @@ export function MasterExpandBoard({
       if (made.length > 0) {
         setCreatedAll((prev) => [...prev, ...made])
         setLastBatch({ teamName: kit.name, goal: kit.tagline, members: madeMembers })
-        setRoutineState({ status: 'idle' })
+        setAlwaysOnState({ status: 'idle' })
         // 左侧智能体库与在编花名册当场刷新，不让用户刷新页面才看见新岗位。
         window.dispatchEvent(
           new CustomEvent('master:registry-changed', {
@@ -189,7 +189,7 @@ export function MasterExpandBoard({
     if (hiringTeam || teamMissing.length === 0) return
     setHiringTeam(true)
     const made: string[] = []
-    const madeMembers: RoutineMember[] = []
+    const madeMembers: AlwaysOnMember[] = []
     const failed: Array<{ name: string; reason: string }> = []
     for (const item of teamMissing) {
       try {
@@ -208,7 +208,7 @@ export function MasterExpandBoard({
       setTeamCreated((prev) => [...prev, ...made])
       setCreatedAll((prev) => [...prev, ...made])
       setLastBatch({ teamName: '按目标拆出的新班子', goal: goal.trim(), members: madeMembers })
-      setRoutineState({ status: 'idle' })
+      setAlwaysOnState({ status: 'idle' })
       window.dispatchEvent(
         new CustomEvent('master:registry-changed', {
           detail: { requestId: `expand-team-${Date.now()}` },
@@ -228,39 +228,39 @@ export function MasterExpandBoard({
   }, [hiringTeam, teamMissing, ledger])
 
   /**
-   * 给刚建好的一批岗位排每天早班（2026-12-17 立）：
-   * 建岗只算「有人」，排上班才是「开始干活」。只建 1 个岗位走单人自动派活，
-   * 多个岗位合成一条 parallel 工作流（只占 1 条排班配额），跑完结果回报到总管对话。
-   * 请求体拼装走共享层 `buildRoutineSchedule`，与 RN 扩编屏同一口径。
+   * 给刚建好的一批岗位一键开启 7×24 常驻运转（2026-12-17 立）：
+   * 建岗只算「有人」，全天候自己转起来才是「开始创造价值」。不排任何钟点：
+   * 约每 5 分钟自动接一轮、建完立刻先跑第一轮，结果回报到总管对话。
+   * 请求体拼装走共享层 `buildAlwaysOnSchedule`，与 RN 扩编屏同一口径。
    */
-  const scheduleRoutine = React.useCallback(async () => {
-    if (!lastBatch || routineState.status === 'saving' || routineState.status === 'ok') return
-    const payload = buildRoutineSchedule({
+  const startAlwaysOn = React.useCallback(async () => {
+    if (!lastBatch || alwaysOnState.status === 'saving' || alwaysOnState.status === 'ok') return
+    const payload = buildAlwaysOnSchedule({
       teamName: lastBatch.teamName,
       goal: lastBatch.goal,
       members: lastBatch.members,
     })
     if (!payload) {
-      setRoutineState({ status: 'error', message: '这批岗位里没有可排班的岗位' })
+      setAlwaysOnState({ status: 'error', message: '这批岗位里没有可开启常驻运转的岗位' })
       return
     }
-    setRoutineState({ status: 'saving' })
+    setAlwaysOnState({ status: 'saving' })
     try {
       await masterApi('/api/master/schedule', {
         method: 'POST',
         body: JSON.stringify(payload),
       })
-      const message = `已排好每天 ${payload.dailyAt} 早班（${lastBatch.members.length} 个新岗位）；到点结果会回报到总管对话，可在「待办」里改时间或撤销。`
-      setRoutineState({ status: 'ok', message })
-      toast.success(`已排好每天 ${payload.dailyAt} 早班`, {
-        description: '到点他们会一起开工，结果回报到总管对话',
+      const message = `已开启 7×24 常驻运转（${lastBatch.members.length} 个新岗位）：现在先跑第一轮，之后约每 ${ALWAYS_ON_INTERVAL_MINUTES} 分钟接一轮，全天候不停；产出会回报到总管对话，可在「待办」里暂停或撤销。`
+      setAlwaysOnState({ status: 'ok', message })
+      toast.success('已开启 7×24 常驻运转', {
+        description: `现在开第一轮，之后约每 ${ALWAYS_ON_INTERVAL_MINUTES} 分钟接一轮，产出回报到总管对话`,
       })
     } catch (err) {
-      const message = describeMasterError(err, '排班没建成，可以到「待办」里手动建')
-      setRoutineState({ status: 'error', message })
-      toast.error('排班没建成', { description: message })
+      const message = describeMasterError(err, '常驻运转没开启成功，可以到「待办」里手动建')
+      setAlwaysOnState({ status: 'error', message })
+      toast.error('常驻运转没开启成功', { description: message })
     }
-  }, [lastBatch, routineState.status])
+  }, [lastBatch, alwaysOnState.status])
 
   const teamBusy = proposing || hiringTeam
   const enabledKits = MASTER_EXPAND_KITS.length
@@ -312,7 +312,7 @@ export function MasterExpandBoard({
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
-        <section className="mb-2 rounded-lg border border-master-soft-4 bg-master-soft px-3 py-2.5">
+        <section className="mb-2 rounded-lg border border-stroke-subtle bg-master-soft px-3 py-2.5">
           <h3 className="inline-flex items-center gap-1.5 text-size-label font-medium text-master-ink">
             <Sparkles className="h-3.5 w-3.5 text-master-gold" aria-hidden />
             一句话说目标：自动拆出一支新班子
@@ -464,7 +464,7 @@ export function MasterExpandBoard({
             return (
               <section
                 key={kit.id}
-                className="rounded-lg border border-master-soft-4 bg-master-surface px-3 py-2.5"
+                className="rounded-lg border border-stroke-subtle bg-master-surface px-3 py-2.5"
               >
                 <h3 className="text-size-label font-medium text-master-ink">{kit.name}</h3>
                 <p className="mt-0.5 text-size-badge leading-4 text-master-ink-subtle">
@@ -578,41 +578,41 @@ export function MasterExpandBoard({
             <Button
               variant="ghost"
               size="xs"
-              disabled={routineState.status === 'saving' || routineState.status === 'ok'}
-              onClick={() => void scheduleRoutine()}
+              disabled={alwaysOnState.status === 'saving' || alwaysOnState.status === 'ok'}
+              onClick={() => void startAlwaysOn()}
               className={cn(
                 'w-full justify-between gap-1 px-0 py-1 text-size-caption',
-                routineState.status === 'ok'
+                alwaysOnState.status === 'ok'
                   ? 'text-master-green'
                   : 'text-master-ink-muted hover:text-master-ink',
               )}
-              aria-label={`给「${lastBatch.teamName}」刚建好的 ${lastBatch.members.length} 个岗位排每天 ${ROUTINE_SCHEDULE_TIME} 早班`}
+              aria-label={`让「${lastBatch.teamName}」刚建好的 ${lastBatch.members.length} 个岗位 7×24 常驻开工`}
             >
               <span className="inline-flex items-center gap-1.5">
-                {routineState.status === 'saving' ? (
+                {alwaysOnState.status === 'saving' ? (
                   <RefreshCw className="h-3 w-3 animate-spin" aria-hidden />
-                ) : routineState.status === 'ok' ? (
+                ) : alwaysOnState.status === 'ok' ? (
                   <CircleCheck className="h-3 w-3" aria-hidden />
                 ) : (
                   <Sparkles className="h-3 w-3" aria-hidden />
                 )}
-                {routineState.status === 'saving'
-                  ? '正在排早班…'
-                  : routineState.status === 'ok'
-                    ? `已排好每天 ${ROUTINE_SCHEDULE_TIME} 早班`
-                    : `排每天 ${ROUTINE_SCHEDULE_TIME} 早班（${lastBatch.members.length} 个新岗位）`}
+                {alwaysOnState.status === 'saving'
+                  ? '正在开启 7×24 常驻运转…'
+                  : alwaysOnState.status === 'ok'
+                    ? '7×24 常驻运转已开启'
+                    : `7×24 常驻开工（${lastBatch.members.length} 个新岗位）`}
               </span>
               <ChevronRight className="h-3 w-3" aria-hidden />
             </Button>
-            {routineState.message ? (
+            {alwaysOnState.message ? (
               <p
                 role="status"
                 className={cn(
                   'mt-1 text-size-badge leading-4',
-                  routineState.status === 'error' ? 'text-master-gold' : 'text-master-ink-subtle',
+                  alwaysOnState.status === 'error' ? 'text-master-gold' : 'text-master-ink-subtle',
                 )}
               >
-                {routineState.message}
+                {alwaysOnState.message}
               </p>
             ) : null}
           </div>

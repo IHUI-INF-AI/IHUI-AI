@@ -26,6 +26,10 @@
  * /developer/relay/subscriptions、/developer/webhooks)全部落在带 developer 档的域入口
  * 父项之下,由下面第二节的移除集实验逐条证明继承真的把它们藏掉了。
  */
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
 import { describe, it, expect } from 'vitest'
 import {
   ADMIN_HUB_ITEMS,
@@ -270,3 +274,28 @@ describe('三方合并档位对账:adminOnly 与 permission(不可继承层)', (
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+describe('同名跨域入口文案消歧(2026-12-17 页面治理)', () => {
+  it('私信/通知/订阅/考勤/问答/团队等跨域同名键在三语中均给出可区分文案', () => {
+    const here = dirname(fileURLToPath(import.meta.url))
+    const pairs = [
+      ['userNotifications', 'developerNotifications'],
+      ['userSubscription', 'developerSubscription'],
+      ['eduAttendanceMgr', 'hrAdmin'],
+      ['eduMyAttendance', 'hrMyAttendance'],
+      ['eduQa', 'asks'],
+      ['teams', 'developerTeam'],
+      ['developerSettings', 'settings'],
+    ] as const
+    for (const locale of ['zh-CN', 'zh-TW', 'en'] as const) {
+      const nav = JSON.parse(
+        readFileSync(join(here, '../../../../../../packages/i18n/messages/web', `${locale}.json`), 'utf8'),
+      ).nav as Record<string, string>
+      for (const [a, b] of pairs) {
+        expect(nav[a], `${locale}.nav.${a} 缺失`).toBeTruthy()
+        expect(nav[b], `${locale}.nav.${b} 缺失`).toBeTruthy()
+        expect(nav[a], `${locale}: ${a} 与 ${b} 文案仍重名`).not.toBe(nav[b])
+      }
+    }
+  })
+})

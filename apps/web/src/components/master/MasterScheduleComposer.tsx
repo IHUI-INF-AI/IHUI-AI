@@ -26,17 +26,19 @@ import { TapTarget, Button, Textarea } from '@ihui/ui-react'
 import { fetchApi } from '@ihui/api-client'
 
 import { masterApi } from './master-api'
+import { ALWAYS_ON_INTERVAL_MINUTES } from './master-expand-kits'
 
-type TriggerKind = 'daily' | 'interval' | 'once'
+type TriggerKind = 'always' | 'daily' | 'interval' | 'once'
 
 const KINDS: Array<{ key: TriggerKind; label: string; icon: typeof Sunrise }> = [
+  { key: 'always', label: '7×24 常驻', icon: Repeat },
   { key: 'daily', label: '每天', icon: Sunrise },
   { key: 'interval', label: '每隔一段', icon: Repeat },
   { key: 'once', label: '某个时刻一次', icon: CalendarClock },
 ]
 
 const FIELD_CLASS =
-  'w-full rounded-md border border-master-line bg-master-surface px-2 py-1.5 text-size-label text-master-ink placeholder:text-master-ink-faint focus:border-master-gold focus:outline-none'
+  'w-full rounded-md border border-stroke-default bg-master-surface px-2 py-1.5 text-size-label text-master-ink placeholder:text-master-ink-faint focus:border-stroke-warning focus:outline-none'
 
 /** 编辑入口传进来的那一条（结构对得上列表项即可，不反向 import 弹窗）。 */
 export interface ScheduleDraft {
@@ -75,8 +77,15 @@ function draftOf(initial: ScheduleDraft) {
   let minutes = '60'
   let at = ''
   if (triggerType === 'interval') {
-    kind = 'interval'
-    minutes = firstOf('minutes', 'everyMinutes', 'interval', 'seconds') || '60'
+    const currentMinutes = Number(firstOf('minutes', 'everyMinutes', 'interval', 'seconds') || 60)
+    // 后端最小间隔 5 分钟就是 7×24 常驻节奏：编辑时直接归到「7×24 常驻」，不让人再看到「每隔 5 分钟」的冷冰冰写法。
+    if (currentMinutes === ALWAYS_ON_INTERVAL_MINUTES) {
+      kind = 'always'
+      minutes = String(ALWAYS_ON_INTERVAL_MINUTES)
+    } else {
+      kind = 'interval'
+      minutes = String(currentMinutes)
+    }
   } else if (triggerType === 'date') {
     kind = 'once'
     const iso = firstOf('at', 'runAt', 'run_at', 'when', 'iso', 'scheduledAt')
@@ -172,7 +181,15 @@ export function MasterScheduleComposer({
     }
     const payload: Record<string, unknown> = {}
     if (text.trim()) payload.text = text.trim()
-    if (kind === 'daily') {
+    if (kind === 'always') {
+      const targetAgentForAlways = agent.trim()
+      if (!seed?.isWorkflow && !targetAgentForAlways) {
+        toast.error('7×24 常驻要先选一个要干活的智能体')
+        return
+      }
+      payload.everyMinutes = ALWAYS_ON_INTERVAL_MINUTES
+      if (!isEdit) payload.startNow = true
+    } else if (kind === 'daily') {
       if (!/^\d{1,2}:\d{2}$/.test(dailyAt)) {
         toast.error('时间填成 HH:mm，比如 09:00')
         return
@@ -231,6 +248,10 @@ export function MasterScheduleComposer({
       }
       if (isEdit) {
         toast.success('已改好，下次按新规则走')
+      } else if (kind === 'always' && targetAgent) {
+        toast.success(`7×24 常驻已开启：「${targetAgent}」现在先跑第一轮`, {
+          description: `之后约每 ${ALWAYS_ON_INTERVAL_MINUTES} 分钟自动接一轮，结果回报到总管对话`,
+        })
       } else {
         toast.success(targetAgent ? `已排好：到点让「${targetAgent}」干活` : '已排好这条提醒')
       }
@@ -251,7 +272,7 @@ export function MasterScheduleComposer({
       ) : null}
       <div className="space-y-1">
         <label className="text-size-badge text-master-ink-subtle" htmlFor="schedule-text">
-          提醒什么
+          {kind === 'always' ? '常驻要办成什么' : '提醒什么'}
         </label>
         <Textarea
           id="schedule-text"
@@ -259,7 +280,11 @@ export function MasterScheduleComposer({
           onChange={(event) => setText(event.target.value)}
           rows={2}
           maxLength={500}
-          placeholder="比如：看看昨天的失败复盘，列三条能马上改的"
+          placeholder={
+            kind === 'always'
+              ? '比如：围绕账号涨粉，每轮主动找选题、写稿、复盘数据'
+              : '比如：看看昨天的失败复盘，列三条能马上改的'
+          }
           className={cn(FIELD_CLASS, 'resize-none leading-5')}
         />
       </div>
@@ -279,10 +304,10 @@ export function MasterScheduleComposer({
                 aria-pressed={active}
                 className={cn(
                   'h-auto',
-                  'inline-flex items-center gap-1 rounded-md border px-2 py-1 text-size-badge transition',
+                  'inline-flex items-center gap-1 rounded-md border border-stroke-default px-2 py-1 text-size-badge transition',
                   active
-                    ? 'border-master-gold bg-master-gold-soft text-master-gold'
-                    : 'border-master-line bg-master-surface text-master-ink-muted hover:bg-master-soft',
+                    ? 'border-stroke-warning bg-master-gold-soft text-master-gold'
+                    : 'border-stroke-default bg-master-surface text-master-ink-muted hover:bg-master-soft',
                 )}
               >
                 <Icon className="h-3 w-3" aria-hidden />
@@ -292,7 +317,12 @@ export function MasterScheduleComposer({
           })}
         </div>
         <div className="pt-1">
-          {kind === 'daily' ? (
+          {kind === 'always' ? (
+            <p className="text-size-label text-master-ink-muted">
+              全天候不停，约每 {ALWAYS_ON_INTERVAL_MINUTES}{' '}
+              分钟自动接一轮（上一轮没跑完不叠跑），建完马上先跑第一轮
+            </p>
+          ) : kind === 'daily' ? (
             <label className="inline-flex items-center gap-1.5 text-size-label text-master-ink-muted">
               每天
               <input
@@ -342,7 +372,9 @@ export function MasterScheduleComposer({
       ) : (
         <div className="space-y-1">
           <label className="text-size-badge text-master-ink-subtle" htmlFor="schedule-agent">
-            想让某个智能体到点干活？（留空就是只提醒你）
+            {kind === 'always'
+              ? '让哪个智能体 7×24 常驻干活？'
+              : '想让某个智能体到点干活？（留空就是只提醒你）'}
           </label>
           <input
             id="schedule-agent"

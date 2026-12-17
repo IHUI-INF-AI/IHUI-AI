@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { Clock, History, Search, Trash2 } from 'lucide-react-native'
-import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnControlHeight } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -76,14 +76,17 @@ export function SearchHistoryScreen({
             <Text style={styles.subtitle}>{t('searchHistoryPage.subtitle')}</Text>
           </View>
           {rows.length > 0 && !loginRequiredText ? (
+            // 2026-12-17 顶栏按钮统一纯图标(李总真机定规):去「清空全部」文字,语义走 accessibilityLabel
             <Button
               variant="outline"
+              size="regular"
               style={styles.clearBtn}
               onPress={onClearAll}
               disabled={clearPending}
+              accessibilityRole="button"
+              accessibilityLabel={t('searchHistoryPage.clearAll')}
             >
-              <Trash2 size={ICON_SIZES.sm} color={tk.text.primary} />
-              <Text style={styles.clearText}>{t('searchHistoryPage.clearAll')}</Text>
+              <Trash2 size={ICON_SIZES['2xl']} color={tk.text.primary} strokeWidth={2} />
             </Button>
           ) : null}
         </PageShell.Header>
@@ -161,16 +164,13 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.label.size,
       color: tk.text.secondary,
     },
+    // 2026-12-17 顶栏纯图标按钮:36×36 方形命中盒(regular 高度)+ 24dp 图标
     clearBtn: {
-      flexDirection: 'row',
+      width: rnControlHeight.regular,
+      height: rnControlHeight.regular,
+      paddingHorizontal: 0,
       alignItems: 'center',
-      gap: rnSpacing.xs,
-    },
-    clearText: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      color: tk.text.primary,
-      fontWeight: FONT_WEIGHTS.medium,
+      justifyContent: 'center',
     },
     loginHint: {
       marginTop: rnSpacing.xl,

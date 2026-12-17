@@ -358,6 +358,7 @@ class TaskScheduler:
         conversation_id: str | None = None,
         is_admin: bool = False,
         owner_user_id: str | None = None,
+        run_immediately: bool = False,
     ) -> dict[str, Any]:
         if self._is_stub():
             return {"ok": True, "task_id": "stub-" + uuid.uuid4().hex, "stub": True}
@@ -406,12 +407,19 @@ class TaskScheduler:
         }
         if self._scheduler is not None and task["enabled"]:
             try:
+                # 7×24 常驻开工（2026-12-17）：建完立刻触发第一轮，不等第一个间隔。
+                # 走同一个 APScheduler job 实例，max_instances 默认 1 会让「首轮没跑完
+                # 下一拍又到」自动跳过，不会和下一轮叠跑；不用另起 run_now 并发跑。
+                add_job_kwargs: dict[str, Any] = {}
+                if run_immediately:
+                    add_job_kwargs["next_run_time"] = _now(_CN_TZ)
                 self._scheduler.add_job(
                     self._job_wrapper,
                     trigger=trigger,
                     args=[tid, callback, trigger_type, trigger_config],
                     id=tid,
                     replace_existing=True,
+                    **add_job_kwargs,
                 )
                 job = self._scheduler.get_job(tid)
                 nrt = getattr(job, "next_run_time", None) if job is not None else None

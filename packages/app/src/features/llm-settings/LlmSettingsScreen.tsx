@@ -313,15 +313,17 @@ export function LlmSettingsScreen({
               />
             ) : null}
             {wizardProviders.length > 0 ? (
+              // 2026-12-17 顶栏按钮统一纯图标(李总真机定规):去 byok 文字,改由 accessibilityLabel 朗读
               <Button
                 variant="default"
-                size="sm"
+                size="regular"
                 onPress={onWizardOpen}
                 style={styles.fab}
                 pressedStyle={styles.btnPressed}
+                accessibilityRole="button"
+                accessibilityLabel={t('byok.fab')}
               >
-                <MagicIcon size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
-                <Text style={styles.fabText}>{t('byok.fab')}</Text>
+                <MagicIcon size={ICON_SIZES['2xl']} color={tk.brand.ctaForeground} />
               </Button>
             ) : null}
           </View>
@@ -881,14 +883,13 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
     },
     title: { ...rnType.heading, color: tk.text.primary, flex: 1 },
+    // 2026-12-17 顶栏纯图标按钮:36×36 方形盒(regular 高度)+ 24dp 图标
     fab: {
-      gap: rnSpacing.xs,
-    },
-    fabText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.brand.ctaForeground,
-      fontWeight: FONT_WEIGHTS.semibold,
+      width: rnControlHeight.regular,
+      height: rnControlHeight.regular,
+      paddingHorizontal: 0,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     body: {
       paddingTop: rnSpacingFor.pagePadTop,

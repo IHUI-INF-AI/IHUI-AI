@@ -17,6 +17,7 @@ import { ScrollView, Text, View } from 'react-native'
 import { Plus, RefreshCw } from 'lucide-react-native'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 import { Button, Refreshable, Tappable } from '@ihui/ui-native'
+import { ALWAYS_ON_INTERVAL_MINUTES } from '@ihui/shared/master'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
@@ -67,6 +68,7 @@ export interface MasterScheduleScreenProps {
 }
 
 const TRIGGER_KINDS: Array<{ key: MasterScheduleTriggerKind; label: string }> = [
+  { key: 'always', label: '7×24 常驻' },
   { key: 'daily', label: '每天' },
   { key: 'interval', label: '每隔一段' },
   { key: 'once', label: '某个时刻一次' },
@@ -182,9 +184,11 @@ export function MasterScheduleScreen({
       setNotice(
         editing
           ? '已改好，下次按新规则走'
-          : targetAgent
-            ? `已排好：到点让「${targetAgent}」干活`
-            : '已排好这条提醒',
+          : draft.kind === 'always' && targetAgent
+            ? `7×24 常驻已开启：「${targetAgent}」现在先跑第一轮，之后约每 ${ALWAYS_ON_INTERVAL_MINUTES} 分钟接一轮`
+            : targetAgent
+              ? `已排好：到点让「${targetAgent}」干活`
+              : '已排好这条提醒',
       )
       setComposing(false)
       setEditing(null)
@@ -267,7 +271,9 @@ export function MasterScheduleScreen({
   const formView = (
     <View style={styles.form} testID={testID ? `${testID}-form` : undefined}>
       <Text style={styles.formTitle}>{editing ? '改这一条' : '新建定时任务'}</Text>
-      <Text style={styles.fieldLabel}>提醒什么</Text>
+      <Text style={styles.fieldLabel}>
+        {draft.kind === 'always' ? '常驻要办成什么' : '提醒什么'}
+      </Text>
       <TextField
         colorScheme={colorScheme}
         style={[inputStyle('text'), styles.inputMultiline]}
@@ -275,10 +281,14 @@ export function MasterScheduleScreen({
         onChangeText={(value) => patchDraft({ text: value })}
         onFocus={() => setFocusedField('text')}
         onBlur={() => setFocusedField('')}
-        placeholder="比如：每天早上提醒我看昨天的运行账本"
+        placeholder={
+          draft.kind === 'always'
+            ? '比如：围绕账号涨粉，每轮主动找选题、写稿、复盘数据'
+            : '比如：每天早上提醒我看昨天的运行账本'
+        }
         placeholderTextColor={placeholderColor}
         multiline
-        accessibilityLabel="提醒什么"
+        accessibilityLabel={draft.kind === 'always' ? '常驻要办成什么' : '提醒什么'}
       />
       <Text style={styles.fieldLabel}>什么时候触发</Text>
       <View style={styles.filterRow}>
@@ -300,6 +310,12 @@ export function MasterScheduleScreen({
           )
         })}
       </View>
+      {draft.kind === 'always' ? (
+        <Text style={styles.formHint}>
+          全天候不停，约每 {ALWAYS_ON_INTERVAL_MINUTES}{' '}
+          分钟自动接一轮（上一轮没跑完不叠跑），建完马上先跑第一轮。
+        </Text>
+      ) : null}
       {draft.kind === 'daily' ? (
         <>
           <Text style={styles.fieldLabel}>每天几点（HH:mm）</Text>
@@ -349,7 +365,9 @@ export function MasterScheduleScreen({
           />
         </>
       ) : null}
-      <Text style={styles.fieldLabel}>指派给谁（可选）</Text>
+      <Text style={styles.fieldLabel}>
+        {draft.kind === 'always' ? '让哪个智能体 7×24 常驻干活' : '指派给谁（可选）'}
+      </Text>
       <TextField
         colorScheme={colorScheme}
         style={inputStyle('agent')}
@@ -357,7 +375,11 @@ export function MasterScheduleScreen({
         onChangeText={(value) => patchDraft({ agent: value })}
         onFocus={() => setFocusedField('agent')}
         onBlur={() => setFocusedField('')}
-        placeholder="留空就是纯提醒；填智能体名，到点让它干活"
+        placeholder={
+          draft.kind === 'always'
+            ? '选一个要它全天候干活的智能体'
+            : '留空就是纯提醒；填智能体名，到点让它干活'
+        }
         placeholderTextColor={placeholderColor}
         editable={!draft.isWorkflow}
         accessibilityLabel="指派给谁"
@@ -447,7 +469,7 @@ export function MasterScheduleScreen({
               accessibilityLabel="刷新定时任务"
               hitSlop={8}
             >
-              <RefreshCw size={ICON_SIZES.md} color={tk.text.secondary} />
+              <RefreshCw size={ICON_SIZES['2xl']} color={tk.text.medium} />
             </Tappable>
           ) : null}
         </View>

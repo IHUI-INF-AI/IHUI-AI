@@ -102,8 +102,8 @@ export function QuickNotesScreen({
             accessibilityRole="button"
             accessibilityLabel={t('quickNotes.new')}
           >
-            <Plus size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
-            <Text style={styles.addBtnText}>{t('quickNotes.new')}</Text>
+            {/* 2026-12-17 顶栏按钮统一纯图标(李总真机定规):去「新建」文字,改由 accessibilityLabel 朗读 */}
+            <Plus size={ICON_SIZES['2xl']} color={tk.brand.ctaForeground} strokeWidth={2} />
           </Button>
         </PageShell.Header>
       }

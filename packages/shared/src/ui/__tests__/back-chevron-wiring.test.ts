@@ -28,6 +28,8 @@ import type { ReactElement } from 'react'
 
 import { describe, expect, it } from 'vitest'
 
+import { ICON_SIZES } from '@ihui/design-tokens'
+
 import {
   BackChevronCore,
   type BackChevronGlyphProps,
@@ -362,13 +364,15 @@ describe('② 核心行为:几何 / 按压 / 字号 / 透传(capturing 原语直
   it('墨迹边长 = round(backChevronGlyphPx() × 注入倍率),取整防亚像素', () => {
     const base = renderCore(makePlatform(1))
     const glyph = base.seen.children as ReactElement<BackChevronGlyphProps>
-    expect(glyph.props.size).toBe(geometryPx('glyphMd'))
+    // 2026-12-17 李总真机反馈「顶栏图标太小」:返回箭头由 glyphMd(20) 抬到 ICON_SIZES['3xl'](28),
+    // 实绘折线高约 14dp,与 24dp 顶栏图标光学体量一致。尺寸仍只由 backChevronGlyphPx() 一处供出。
+    expect(glyph.props.size).toBe(ICON_SIZES['3xl'])
     expect(glyph.props.size).toBe(backChevronGlyphPx())
-    // 1.4 是 RN useFontMultiplier 的上限:20 × 1.4 = 28 取整后仍是整数,
-    // 若漏乘倍率这里会是 20、若不取整会是 28.000000000000004 之类
+    // 1.4 是 RN useFontMultiplier 的上限:28 × 1.4 = 39.2,取整后是 39,
+    // 若漏乘倍率这里会是 28、若不取整会是 39.199999999999996 之类
     const scaled = renderCore(makePlatform(1.4))
     const glyphScaled = scaled.seen.children as ReactElement<BackChevronGlyphProps>
-    expect(glyphScaled.props.size).toBe(Math.round(geometryPx('glyphMd') * 1.4))
+    expect(glyphScaled.props.size).toBe(Math.round(ICON_SIZES['3xl'] * 1.4))
     expect(Number.isInteger(glyphScaled.props.size)).toBe(true)
     expect(glyph.props.color).toBe('#6b7280')
   })

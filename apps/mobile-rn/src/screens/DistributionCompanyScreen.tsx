@@ -91,7 +91,7 @@ export default function DistributionCompanyScreen() {
           rightActions={[
             {
               icon: RefreshCw,
-              label: t('distributionCompany.refresh'),
+              a11yLabel: t('distributionCompany.refresh'),
               onPress: () => void load(),
             },
           ]}
