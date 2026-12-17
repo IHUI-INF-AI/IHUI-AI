@@ -21,6 +21,7 @@ import { Button, TapTarget } from '@ihui/ui-react'
 import {
   REPORT_INBOX_TITLE,
   buildReportDigest,
+  isExecutableReport,
   reportKindLabel,
   reportStatusLabel,
   type MasterReportItem,
@@ -44,7 +45,15 @@ function reportDotClass(ok: boolean): string {
   return ok ? 'bg-master-green' : 'bg-master-red'
 }
 
-function ReportItemRow({ item }: { item: MasterReportItem }) {
+function ReportItemRow({
+  item,
+  executing = false,
+  onExecute,
+}: {
+  item: MasterReportItem
+  executing?: boolean
+  onExecute?: (item: MasterReportItem) => void
+}) {
   return (
     <li className="flex items-start gap-1.5 py-1.5">
       <span
@@ -63,6 +72,24 @@ function ReportItemRow({ item }: { item: MasterReportItem }) {
         <p className="mt-0.5 break-words text-size-caption leading-5 text-master-ink-subtle">
           {item.summary}
         </p>
+        {isExecutableReport(item) && item.detail ? (
+          <p className="mt-1 whitespace-pre-wrap break-words text-size-caption leading-5 text-master-ink-faint">
+            {item.detail}
+          </p>
+        ) : null}
+        {isExecutableReport(item) && onExecute ? (
+          <Button
+            variant="bare"
+            type="button"
+            size="2xs"
+            disabled={executing}
+            onClick={() => onExecute(item)}
+            className="mt-1.5 gap-1 border border-stroke-default px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
+          >
+            {executing ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> : null}
+            {executing ? '正在交给总管…' : '交给总管执行'}
+          </Button>
+        ) : null}
       </div>
     </li>
   )
@@ -76,6 +103,7 @@ export function MasterReportInbox({
 }: MasterReportInboxProps) {
   const queryClient = useQueryClient()
   const [marking, setMarking] = useState(false)
+  const [executingId, setExecutingId] = useState<string | null>(null)
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
 
   const reportsQuery = useQuery({
@@ -127,6 +155,36 @@ export function MasterReportInbox({
     if (unread > 0) void markAllRead()
     onClose()
     onOpenSession?.('master-notify')
+  }
+
+  const executeReport = async (item: MasterReportItem) => {
+    if (executingId) return
+    setExecutingId(item.id)
+    try {
+      const result = await masterApi<{ queued?: boolean; reason?: string; remaining?: number }>(
+        '/api/master/chat/reports/execute',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ report_id: item.id }),
+        },
+      )
+      if (result.queued) {
+        toast.success('已交给总管执行', {
+          description: `总管正在后台落地这条建议，完成后结果会出现在值班汇报里。今天还能执行 ${result.remaining ?? 0} 次。`,
+        })
+      } else {
+        toast.info('总管正在执行这条建议', { description: '等这条跑完看新的值班汇报即可。' })
+      }
+      await queryClient.invalidateQueries({ queryKey: ['master-reports'] })
+      await reportsQuery.refetch()
+    } catch (err) {
+      toast.error('没交给总管执行', {
+        description: describeMasterError(err, '稍后再试一次'),
+      })
+    } finally {
+      setExecutingId(null)
+    }
   }
 
   return (
@@ -267,7 +325,12 @@ export function MasterReportInbox({
                       {expanded && recent.length > 0 ? (
                         <ul className="mx-2 border-t border-stroke-subtle px-1 pt-0.5">
                           {recent.map((item) => (
-                            <ReportItemRow key={item.id} item={item} />
+                            <ReportItemRow
+                              key={item.id}
+                              item={item}
+                              executing={executingId === item.id}
+                              onExecute={executeReport}
+                            />
                           ))}
                         </ul>
                       ) : null}

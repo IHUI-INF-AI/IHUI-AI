@@ -633,7 +633,7 @@ async def test_reports_endpoint_parses_groups_summary_and_unread(
         session_id: str, limit: int = 100, *, user_id: str | None = None
     ) -> list[dict[str, Any]]:
         seen_reads.append({"session_id": session_id, "limit": limit, "user_id": user_id})
-        return rows
+        return rows if session_id == "master-notify" else []
 
     monkeypatch.setattr(module, "require_request_user_id", fake_require)
     monkeypatch.setattr(module.memory_store, "get", fake_get)
@@ -945,6 +945,267 @@ async def test_run_master_auto_followup_swallows_failures(
     )
     await module._run_master_auto_followup("user-1", "值班汇报", "正文")
     assert notified == []
+
+
+def _followup_report_row() -> dict[str, Any]:
+    return {
+        "role": "assistant",
+        "content": "总管跟进 · 全队研讨 · 内容组\n\n建议先让内容组出 3 个选题，再交接给设计组。",
+        "metadata": {
+            "source": "master_auto_followup",
+            "master_notify": True,
+            "title": "总管跟进 · 全队研讨 · 内容组",
+        },
+        "timestamp": "2026-12-17T11:00:00",
+    }
+
+
+@pytest.mark.asyncio
+async def test_report_execute_endpoint_queues_master_execution_with_budget(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """用户确认后把总管跟进建议排队交给总管带工具执行，并记当天次数。"""
+    from app.api.v1 import master_chat as module
+    from app.api.v1.master_chat import MasterReportExecuteRequest
+
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    row = _followup_report_row()
+    parsed = module._parse_report_row(row)
+    assert parsed is not None
+    report_id = parsed[0]["id"]
+    rows = [row]
+    added: list[tuple[Any, ...]] = []
+    spawned: list[dict[str, Any]] = []
+
+    async def fake_get(
+        session_id: str, limit: int = 100, *, user_id: str | None = None
+    ) -> list[dict[str, Any]]:
+        return rows if session_id == "master-notify" else []
+
+    async def fake_add(
+        session_id: str,
+        role: str,
+        content: str,
+        metadata: dict[str, Any] | None = None,
+        *,
+        user_id: str | None = None,
+    ) -> None:
+        added.append((session_id, role, content, metadata, user_id))
+
+    def fake_spawn(**kwargs: Any) -> None:
+        spawned.append(kwargs)
+
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+    monkeypatch.setattr(module.memory_store, "get", fake_get)
+    monkeypatch.setattr(module.memory_store, "add", fake_add)
+    monkeypatch.setattr(module, "_spawn_master_report_execution", fake_spawn)
+
+    request = Request(
+        {"type": "http", "method": "POST", "path": "/api/v1/ai/master/chat/reports/execute"}
+    )
+    body = await module.master_chat_report_execute(
+        request, MasterReportExecuteRequest(report_id=report_id)
+    )
+
+    assert body["data"] == {"queued": True, "remaining": 4}
+    assert len(added) == 1
+    session_id, role, content, metadata, user_id = added[0]
+    assert session_id == "master-notify"
+    assert role == "report_execution"
+    assert content.endswith(f":{report_id}")
+    assert metadata == {"source": "report-execute", "reportId": report_id}
+    assert user_id == "user-1"
+    assert spawned == [
+        {
+            "user_id": "user-1",
+            "report_id": report_id,
+            "title": "总管跟进 · 全队研讨 · 内容组",
+            "detail": "建议先让内容组出 3 个选题，再交接给设计组。",
+        }
+    ]
+
+
+@pytest.mark.asyncio
+async def test_report_execute_endpoint_enforces_daily_limit_and_kind(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """当天执行满 5 次后拒绝；非「总管跟进」报告不能走执行入口。"""
+    from fastapi import HTTPException
+
+    from app.api.v1 import master_chat as module
+    from app.api.v1.master_chat import MasterReportExecuteRequest
+
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    row = _followup_report_row()
+    report_id = module._parse_report_row(row)[0]["id"]
+    date_key = module.datetime.now(module.CN_TZ).strftime("%Y-%m-%d")
+    rows = [
+        row,
+        *[
+            {
+                "role": "report_execution",
+                "content": f"{date_key}:old-report-{index}",
+                "metadata": {"source": "report-execute"},
+                "timestamp": "2026-12-17T12:00:00",
+            }
+            for index in range(5)
+        ],
+    ]
+
+    async def fake_get(
+        session_id: str, limit: int = 100, *, user_id: str | None = None
+    ) -> list[dict[str, Any]]:
+        return rows if session_id == "master-notify" else []
+
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+    monkeypatch.setattr(module.memory_store, "get", fake_get)
+    request = Request(
+        {"type": "http", "method": "POST", "path": "/api/v1/ai/master/chat/reports/execute"}
+    )
+    with pytest.raises(HTTPException) as exc:
+        await module.master_chat_report_execute(
+            request, MasterReportExecuteRequest(report_id=report_id)
+        )
+    assert exc.value.status_code == 429
+
+    other_row = {
+        "role": "assistant",
+        "content": "每日早报\n\n完成日报",
+        "metadata": {"source": "scheduler", "master_notify": True, "title": "每日早报"},
+        "timestamp": "2026-12-17T09:00:00",
+    }
+    other_id = module._parse_report_row(other_row)[0]["id"]
+    rows[:] = [other_row]
+
+    with pytest.raises(HTTPException) as exc2:
+        await module.master_chat_report_execute(
+            request, MasterReportExecuteRequest(report_id=other_id)
+        )
+    assert exc2.value.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_run_master_report_execution_uses_bounded_tools_and_writes_result(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """确认执行会带总管工具跑，但最多 6 轮，并把结果写回值班汇报。"""
+    from app.api.v1 import master_chat as module
+
+    captured_chat: dict[str, Any] = {}
+    captured_notify: dict[str, Any] = {}
+
+    async def fake_system_prompt(*_args: Any, **_kwargs: Any) -> str:
+        return "SYS"
+
+    async def fake_model(_uid: str | None, _explicit: str | None) -> str:
+        return "test-model"
+
+    async def fake_tier(_uid: str | None) -> str:
+        return "auto"
+
+    async def fake_chat(**kwargs: Any) -> object:
+        captured_chat.update(kwargs)
+        return object()
+
+    async def fake_clear(*_args: Any, **_kwargs: Any) -> None:
+        return None
+
+    async def fake_notify(**kwargs: Any) -> dict[str, Any]:
+        captured_notify.update(kwargs)
+        return {"ok": True}
+
+    monkeypatch.setattr(module, "_master_system_prompt", fake_system_prompt)
+    monkeypatch.setattr(module, "_master_model_for", fake_model)
+    monkeypatch.setattr(module, "_master_tier_for", fake_tier)
+    monkeypatch.setattr(module.conversation_service, "chat", fake_chat)
+    monkeypatch.setattr(module.memory_store, "clear", fake_clear)
+    monkeypatch.setattr(
+        module.conversation_service,
+        "result_to_dict",
+        lambda _result: {"final_response": "已让内容组给出 3 个选题并写进交付物。"},
+    )
+    monkeypatch.setattr(module, "notify_master", fake_notify)
+
+    await module._run_master_report_execution(
+        user_id="user-1",
+        report_id="report-abc123",
+        title="总管跟进 · 全队研讨 · 内容组",
+        detail="建议先让内容组出 3 个选题。",
+    )
+
+    assert captured_chat["allowed_tools"] == list(module.MASTER_TOOL_NAMES)
+    assert captured_chat["max_iterations"] == module._REPORT_EXECUTION_MAX_ITERATIONS == 6
+    assert captured_chat["skip_intent"] is True
+    assert str(captured_chat["session_id"]).startswith("auto-execute-")
+    assert "建议先让内容组出 3 个选题" in captured_chat["user_input"]
+    assert "不可逆" in captured_chat["user_input"]
+    assert captured_notify["source"] == "master_auto_execution"
+    assert captured_notify["title"] == "总管执行结果 · 全队研讨 · 内容组"
+    assert captured_notify["push_im"] is True
+    assert captured_notify["metadata"] == {
+        "executionOf": "report-abc123",
+        "executedTitle": "总管跟进 · 全队研讨 · 内容组",
+    }
+    assert captured_notify["text"].startswith("总管执行收口了（completed）。")
+    assert "已让内容组给出 3 个选题" in captured_notify["text"]
+
+
+@pytest.mark.asyncio
+async def test_run_master_report_execution_writes_failure_report_and_releases_lock(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """执行抛错也要写一条「没跑成」回报，并释放同报告的执行锁。"""
+    from app.api.v1 import master_chat as module
+
+    notified: list[dict[str, Any]] = []
+
+    async def fake_system_prompt(*_args: Any, **_kwargs: Any) -> str:
+        return "SYS"
+
+    async def fake_model(_uid: str | None, _explicit: str | None) -> str:
+        return "test-model"
+
+    async def fake_tier(_uid: str | None) -> str:
+        return "auto"
+
+    async def failing_chat(**kwargs: Any) -> object:
+        raise RuntimeError("model down")
+
+    async def fake_clear(*_args: Any, **_kwargs: Any) -> None:
+        return None
+
+    async def fake_notify(**kwargs: Any) -> dict[str, Any]:
+        notified.append(kwargs)
+        return {"ok": True}
+
+    monkeypatch.setattr(module, "_master_system_prompt", fake_system_prompt)
+    monkeypatch.setattr(module, "_master_model_for", fake_model)
+    monkeypatch.setattr(module, "_master_tier_for", fake_tier)
+    monkeypatch.setattr(module.conversation_service, "chat", failing_chat)
+    monkeypatch.setattr(module.memory_store, "clear", fake_clear)
+    monkeypatch.setattr(module, "notify_master", fake_notify)
+
+    module._REPORT_EXECUTION_RUNNING.add("user-1:report-fail")
+    try:
+        await module._run_master_report_execution(
+            user_id="user-1",
+            report_id="report-fail",
+            title="总管跟进 · 每日早报",
+            detail="建议把日报发到群里。",
+        )
+    finally:
+        module._REPORT_EXECUTION_RUNNING.discard("user-1:report-fail")
+
+    assert len(notified) == 1
+    assert notified[0]["source"] == "master_auto_execution"
+    assert notified[0]["title"] == "总管执行结果 · 每日早报"
+    assert "总管执行没跑成" in notified[0]["text"]
+    assert notified[0]["metadata"]["failed"] is True
+    assert "user-1:report-fail" not in module._REPORT_EXECUTION_RUNNING
 
 
 @pytest.mark.asyncio

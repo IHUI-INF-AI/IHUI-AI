@@ -55,5 +55,50 @@ describe('useMasterReports', () => {
     expect(request).toHaveBeenCalledWith('/api/master/chat/reports/read', { method: 'POST' })
     await waitFor(() => expect(result.current.unread).toBe(0))
   })
+
+  it('把总管跟进建议发给执行接口并返回剩余次数提示', async () => {
+    const request = vi.fn(async (url: string, init?: { method?: string; body?: string }) => {
+      if (url.includes('/api/master/chat/reports/execute') && init?.method === 'POST') {
+        return { success: true, data: { queued: true, remaining: 4 } }
+      }
+      return {
+        success: true,
+        data: {
+          items: [
+            {
+              id: 'f1',
+              title: '总管跟进 · 全队研讨 · 内容组',
+              kind: 'master_auto_followup',
+              ok: true,
+              status: 'success',
+              summary: '建议先出 3 个选题',
+              detail: '建议先让内容组出 3 个选题，再交接给设计组。',
+              created_at: new Date().toISOString(),
+            },
+          ],
+          total: 1,
+          unread: 1,
+          seen_at: null,
+        },
+      }
+    }) as unknown as MasterRequest
+    const { result } = renderHook(() => useMasterReports({ request, enabled: true }))
+    await waitFor(() => expect(result.current.items).toHaveLength(1))
+
+    let outcome = { ok: false, message: '' }
+    await act(async () => {
+      outcome = await result.current.executeReport('f1')
+    })
+    expect(outcome.ok).toBe(true)
+    expect(outcome.message).toContain('今天还能执行 4 次')
+    expect(result.current.executingId).toBeNull()
+    const executeCall = (request as unknown as { mock: { calls: unknown[][] } }).mock.calls.find(
+      (call) => String(call[0]).includes('/chat/reports/execute'),
+    )
+    expect(executeCall?.[1]).toMatchObject({ method: 'POST' })
+    expect(JSON.parse(String((executeCall?.[1] as { body?: string })?.body))).toEqual({
+      report_id: 'f1',
+    })
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

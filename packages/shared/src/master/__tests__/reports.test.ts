@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   buildReportDigest,
+  isExecutableReport,
   reportKindLabel,
   reportStatusLabel,
   type MasterReportItem,
@@ -81,8 +82,15 @@ describe('report labels', () => {
     expect(reportKindLabel('schedule')).toBe('定时任务')
     expect(reportKindLabel('team_discussion')).toBe('协作团队')
     expect(reportKindLabel('master_auto_followup')).toBe('总管跟进')
+    expect(reportKindLabel('master_auto_execution')).toBe('总管执行')
     expect(reportKindLabel('weird')).toBe('值班回报')
     expect(reportStatusLabel(true)).toBe('成功')
     expect(reportStatusLabel(false)).toBe('没跑成')
+  })
+
+  it('只有总管跟进建议可以一键交给总管执行', () => {
+    expect(isExecutableReport(item({ kind: 'master_auto_followup' }))).toBe(true)
+    expect(isExecutableReport(item({ kind: 'always_on' }))).toBe(false)
+    expect(isExecutableReport(item({ kind: 'master_auto_execution' }))).toBe(false)
   })
 })

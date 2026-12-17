@@ -217,6 +217,10 @@ async def _master_system_prompt(
 
 _AUTO_FOLLOWUP_TASKS: set[asyncio.Task[Any]] = set()
 _AUTO_FOLLOWUP_MAX_CHARS = 2000
+_REPORT_EXECUTION_TASKS: set[asyncio.Task[Any]] = set()
+_REPORT_EXECUTION_RUNNING: set[str] = set()
+_REPORT_EXECUTION_DAILY_LIMIT = 5
+_REPORT_EXECUTION_MAX_ITERATIONS = 6
 
 
 def _spawn_master_auto_followup(user_id: str, title: str, text: str) -> None:
@@ -287,6 +291,103 @@ async def _run_master_auto_followup(user_id: str, title: str, text: str) -> None
         )
     except Exception as error:  # noqa: BLE001 -- 自动跟进失败不能影响主流程
         logger.warning("[master-auto-followup] 自动跟进失败: %s", error)
+
+
+def _spawn_master_report_execution(
+    *, user_id: str, report_id: str, title: str, detail: str
+) -> None:
+    """用户确认后，在后台让总管带工具执行一条跟进建议。"""
+    task = asyncio.create_task(
+        _run_master_report_execution(
+            user_id=user_id, report_id=report_id, title=title, detail=detail
+        )
+    )
+    _REPORT_EXECUTION_TASKS.add(task)
+    task.add_done_callback(_REPORT_EXECUTION_TASKS.discard)
+
+
+def _execution_result_title(title: str) -> str:
+    source_title = title.strip() or "值班汇报"
+    if source_title.startswith("总管跟进 · "):
+        source_title = source_title[len("总管跟进 · ") :].strip() or "值班汇报"
+    return f"总管执行结果 · {source_title}"[:120]
+
+
+async def _run_master_report_execution(
+    *, user_id: str, report_id: str, title: str, detail: str
+) -> None:
+    """执行一条已确认的「总管跟进」建议（2026-12-17 立）。
+
+    与自动跟进不同：这里允许调用总管工具真落地，但有界——最多 6 轮工具循环，
+    且每天最多 5 次（路由层先记 `report_execution` 次数行再放行）。高风险/不可逆动作
+    只提示不代做，结果或失败都回写一条值班汇报。
+    """
+    run_key = f"{user_id}:{report_id}"
+    result_title = _execution_result_title(title)
+    execute_session = f"auto-execute-{uuid.uuid4().hex[:12]}"
+    try:
+        display_name = normalize_master_display_name(None)
+        suggestion = (detail or "").strip()[:3000]
+        prompt = (
+            "用户已确认执行你之前给出的这条跟进建议。\n\n"
+            f"原汇报标题：{title or '值班汇报'}\n跟进建议：\n{suggestion}\n\n"
+            "请先核对当前状态，再调用可用工具把其中安全、明确的下一步直接做掉。\n"
+            f"约束：最多 {_REPORT_EXECUTION_MAX_ITERATIONS} 轮工具调用；遇到删除、解散、"
+            "付款、改权限等不可逆或高风险操作，先停下来说明原因并等用户确认，不要擅自执行。\n"
+            "完成后用简洁中文总结：做了哪些事、结果如何、还有什么需要用户确认。"
+        )
+        system_prompt = await _master_system_prompt(display_name, user_id, title)
+        tier_token = set_current_tier(await _master_tier_for(user_id))
+        try:
+            result = await conversation_service.chat(
+                user_input=prompt,
+                session_id=execute_session,
+                model=await _master_model_for(user_id, None),
+                allowed_tools=list(MASTER_TOOL_NAMES),
+                max_iterations=_REPORT_EXECUTION_MAX_ITERATIONS,
+                user_id=user_id,
+                user_role=0,
+                system_prompt=system_prompt,
+                skip_intent=True,
+            )
+        finally:
+            reset_current_tier(tier_token)
+            try:
+                await memory_store.clear(
+                    execute_session,
+                    user_id=memory_store.scope_user_id(execute_session, user_id),
+                )
+            except Exception:  # noqa: BLE001 -- 清临时会话失败不影响执行结果
+                logger.debug("master report execution cleanup failed", exc_info=True)
+        data = conversation_service.result_to_dict(result)
+        final_text = str(data.get("final_response") or "").strip()
+        if not final_text or final_text.startswith(_LLM_FAILURE_PREFIX):
+            raise RuntimeError("总管执行没有返回可用结果")
+        if len(final_text) > 3500:
+            final_text = f"{final_text[:3500]}…"
+        await notify_master(
+            user_id=user_id,
+            text=f"总管执行收口了（completed）。\n\n{final_text}",
+            title=result_title,
+            source="master_auto_execution",
+            metadata={"executionOf": report_id, "executedTitle": title},
+            push_im=True,
+        )
+    except Exception as error:  # noqa: BLE001 -- 执行失败要留下可读回报，不能静默吞掉
+        logger.warning("[master-report-execute] 执行失败 report=%s: %s", report_id, error)
+        try:
+            await notify_master(
+                user_id=user_id,
+                text=f"总管执行没跑成：{str(error)[:300]}",
+                title=result_title,
+                source="master_auto_execution",
+                metadata={"executionOf": report_id, "executedTitle": title, "failed": True},
+                push_im=True,
+            )
+        except Exception:  # noqa: BLE001
+            logger.warning("[master-report-execute] 失败回报写入也失败 report=%s", report_id)
+    finally:
+        _REPORT_EXECUTION_RUNNING.discard(run_key)
 
 
 async def _master_model_for(user_id: str | None, explicit: str | None) -> str:
@@ -1229,6 +1330,108 @@ async def master_chat_report_create(
             "imPushCount": int(result.get("imPushCount") or 0),
             "imPushOk": int(result.get("imPushOk") or 0),
             "autoFollowupScheduled": auto_followup_scheduled,
+        },
+    }
+
+
+class MasterReportExecuteRequest(BaseModel):
+    """用户确认执行一条「总管跟进」建议。"""
+
+    report_id: str = Field(min_length=1, max_length=80)
+
+
+@router.post("/chat/reports/execute")
+async def master_chat_report_execute(
+    request: Request,
+    body: MasterReportExecuteRequest,
+) -> dict[str, Any]:
+    """把一条总管跟进建议交给总管带工具执行（2026-12-17 立）。
+
+    护栏：必须登录、只认 `master_auto_followup` 报告、每天最多 5 次、
+    同一条正在执行时不重复排队。次数行 `report_execution` 与已读水位同落
+    `master-notify` 会话，跨设备共享同一份预算读数。
+    """
+    principal = await require_request_user_id(request)
+    if principal == DEV_ANONYMOUS_PRINCIPAL:
+        raise HTTPException(status_code=401, detail="请登录后再让总管执行")
+    user_id = principal
+    try:
+        rows = await _load_report_rows(user_id, scan_limit=200)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(
+            status_code=500, detail=f"值班汇报读取失败: {type(exc).__name__}"
+        ) from exc
+
+    target: dict[str, Any] | None = None
+    executions_today = 0
+    date_key = datetime.now(CN_TZ).strftime("%Y-%m-%d")
+    for row in rows:
+        role = str(row.get("role") or "")
+        if role == "report_execution":
+            if str(row.get("content") or "").startswith(f"{date_key}:"):
+                executions_today += 1
+            continue
+        if role != "assistant":
+            continue
+        parsed = _parse_report_row(row)
+        if parsed is not None and parsed[0]["id"] == body.report_id:
+            target = parsed[0]
+
+    if target is None:
+        raise HTTPException(status_code=404, detail="这条汇报不存在或已过期")
+    if target.get("kind") != "master_auto_followup":
+        raise HTTPException(status_code=400, detail="只有总管跟进建议可以交给总管执行")
+    if executions_today >= _REPORT_EXECUTION_DAILY_LIMIT:
+        raise HTTPException(
+            status_code=429,
+            detail=(
+                f"今天的总管执行次数已用完（{_REPORT_EXECUTION_DAILY_LIMIT} 次），"
+                "明天再来或直接在对话里让总管做"
+            ),
+        )
+    run_key = f"{user_id}:{body.report_id}"
+    if run_key in _REPORT_EXECUTION_RUNNING:
+        return {
+            "code": 0,
+            "message": "ok",
+            "data": {
+                "queued": False,
+                "reason": "running",
+                "remaining": max(0, _REPORT_EXECUTION_DAILY_LIMIT - executions_today),
+            },
+        }
+    try:
+        await memory_store.add(
+            DEFAULT_NOTIFY_SESSION,
+            "report_execution",
+            f"{date_key}:{body.report_id}",
+            metadata={"source": "report-execute", "reportId": body.report_id},
+            user_id=memory_store.scope_user_id(DEFAULT_NOTIFY_SESSION, user_id),
+        )
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(
+            status_code=500, detail=f"记录执行次数失败: {type(exc).__name__}"
+        ) from exc
+
+    _REPORT_EXECUTION_RUNNING.add(run_key)
+    try:
+        _spawn_master_report_execution(
+            user_id=user_id,
+            report_id=body.report_id,
+            title=str(target.get("title") or "值班汇报"),
+            detail=str(target.get("detail") or "") or str(target.get("summary") or ""),
+        )
+    except Exception as exc:  # noqa: BLE001
+        _REPORT_EXECUTION_RUNNING.discard(run_key)
+        raise HTTPException(
+            status_code=500, detail=f"总管执行任务排队失败: {type(exc).__name__}"
+        ) from exc
+    return {
+        "code": 0,
+        "message": "ok",
+        "data": {
+            "queued": True,
+            "remaining": max(0, _REPORT_EXECUTION_DAILY_LIMIT - executions_today - 1),
         },
     }
 
