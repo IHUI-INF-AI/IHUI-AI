@@ -18,6 +18,8 @@ export const DEEP_LINK_PREFIXES = [
   'ihui://',
   // 生产站点（iOS/Android Universal Link 与扫码落地同一前缀）
   'https://aizhs.top',
+  // 2026-12-17: 国内唯一公共边缘入口，扫码/站内跳转落到 fast 时同样按深链解析
+  'https://fast.aizhs.top:8443',
   // 2026-12-04 QA: Expo web 本地开发时浏览器地址是 localhost，不在生产前缀里；
   // 补两条 loopback 前缀，十旅程截图运行可直接按 URL 深链，不改变生产/原生匹配。
   'http://localhost:8081',

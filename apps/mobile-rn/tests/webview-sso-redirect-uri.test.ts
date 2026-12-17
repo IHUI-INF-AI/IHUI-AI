@@ -21,15 +21,16 @@ import { resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { toSsoRedirectUri } from '../src/lib/webview-portal-config'
+import { toSsoRedirectUri, WEB_BASE_URL } from '../src/lib/webview-portal-config'
 
 const ROOT = resolve(__dirname, '..')
+const WB = WEB_BASE_URL.replace(/\/+$/, '')
 
 describe('toSsoRedirectUri —— SSO redirectUri 合规形态(真机实测立因)', () => {
   it('① 同域绝对 URL 压成站内相对路径(绝对 URL 会撞 SSO_ALLOWED_ORIGINS 白名单 → 400)', () => {
-    expect(toSsoRedirectUri('https://aizhs.top/chat')).toBe('/chat')
-    expect(toSsoRedirectUri('https://aizhs.top/')).toBe('/')
-    expect(toSsoRedirectUri('https://aizhs.top/sso/mobile-auth?a=1')).toBe('/sso/mobile-auth?a=1')
+    expect(toSsoRedirectUri(`${WB}/chat`)).toBe('/chat')
+    expect(toSsoRedirectUri(`${WB}/`)).toBe('/')
+    expect(toSsoRedirectUri(`${WB}/sso/mobile-auth?a=1`)).toBe('/sso/mobile-auth?a=1')
   })
 
   it('② 外站 / 非 http(s) 原样返回(外站回跳是 mobile-auth 的设计意图,不得压成路径)', () => {

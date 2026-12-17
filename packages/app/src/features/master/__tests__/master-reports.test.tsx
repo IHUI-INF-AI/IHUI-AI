@@ -908,6 +908,7 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
 
   it('可按关键词搜索汇报并显示无匹配提示', () => {
     const reports = makeReports()
+    const onCopyReport = vi.fn((_text: string) => true)
     render(
       <MasterReportsSheet
         open
@@ -916,6 +917,7 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
         tk={tk}
         items={reports.items}
         unread={0}
+        onCopyReport={onCopyReport}
       />,
     )
     const search = screen.getByLabelText('搜索值班汇报')
@@ -923,6 +925,8 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
     expect(screen.getByText('全部 1')).toBeTruthy()
     expect(screen.queryByText('每日早报')).toBeNull()
     expect(screen.getAllByText('接口').length).toBeGreaterThan(0)
+    // 搜索命中后自动展开首个班组，明细里的「复制这条」直接可用，不用再点一次展开。
+    expect(screen.getByRole('button', { name: /复制这条汇报：7×24 常驻 · 官网值守/ })).toBeTruthy()
 
     fireEvent.change(search, { target: { value: '官网 500' } })
     expect(screen.getByText('全部 1')).toBeTruthy()

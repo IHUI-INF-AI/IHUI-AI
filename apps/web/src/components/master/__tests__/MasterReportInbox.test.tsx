@@ -996,6 +996,8 @@ describe('MasterReportInbox 值班汇报收件箱', () => {
     expect(screen.getByRole('button', { name: /^全部\s*1$/ })).toBeTruthy()
     expect(screen.getByRole('button', { name: /^待处理\s*1$/ })).toBeTruthy()
     expect(screen.getAllByText('接口', { selector: 'mark' }).length).toBeGreaterThan(0)
+    // 搜索命中后自动展开首个班组，明细里的「复制这条」直接可用，不用再点一次展开。
+    expect(screen.getByRole('button', { name: '复制这条' })).toBeTruthy()
 
     fireEvent.change(searchInput, { target: { value: '官网 500' } })
     expect(screen.getAllByText('官网', { selector: 'mark' }).length).toBeGreaterThan(0)
