@@ -30,12 +30,37 @@ export const ssrStorage = createJSONStorage(() => {
  * getItem 语义等价；`pagehide` / 页面隐藏时立即 flush，关窗/切走不会丢最后一步。
  * 不改变 partialize 的口径，也不改变任何 store 的状态机。
  */
+/** 会话结束清盘时取消所有尚未落盘的合并写(避免已登出用户的旧快照被尾随定时器写回)。 */
+const coalescedCancellers = new Set<() => void>()
+
+export function cancelCoalescedPersistWrites(): void {
+  for (const cancel of Array.from(coalescedCancellers)) {
+    try {
+      cancel()
+    } catch {
+      /* 单个 store 取消失败不阻塞其余 store */
+    }
+  }
+}
+
+export interface CoalescedPersistStorageOptions {
+  /**
+   * true = 前导 + 节流：安静期后的第一次变更立即落盘（保留「切会话/改偏好立刻可恢复」），
+   * 随后的高频变更合并为每 delayMs 最多一次尾随写（流式 token / 拖拽 / 连续输入）。
+   * false(默认) = 纯尾随合并(现有 ai-panel / work-panel 行为)。
+   */
+  leading?: boolean
+}
+
 export function createCoalescedPersistStorage<S>(
   base: PersistStorage<S>,
   delayMs = 120,
+  options: CoalescedPersistStorageOptions = {},
 ): PersistStorage<S> {
+  const leading = options.leading === true
   const pending = new Map<string, StorageValue<S>>()
   const timers = new Map<string, ReturnType<typeof setTimeout>>()
+  const lastWriteAt = new Map<string, number>()
   const flush = (name: string) => {
     const t = timers.get(name)
     if (t !== undefined) {
@@ -45,6 +70,7 @@ export function createCoalescedPersistStorage<S>(
     const value = pending.get(name)
     if (value === undefined) return
     pending.delete(name)
+    lastWriteAt.set(name, Date.now())
     try {
       const result = base.setItem(name, value)
       // 桌面端加密信封是异步落盘：吞掉异步拒绝，与原生 persist 的「写盘失败不打断渲染」口径一致
@@ -58,6 +84,12 @@ export function createCoalescedPersistStorage<S>(
   const flushAll = () => {
     for (const name of Array.from(pending.keys())) flush(name)
   }
+  const cancelAll = () => {
+    for (const t of timers.values()) clearTimeout(t)
+    timers.clear()
+    pending.clear()
+  }
+  coalescedCancellers.add(cancelAll)
   if (typeof window !== 'undefined') {
     window.addEventListener('pagehide', flushAll)
     if (typeof document !== 'undefined') {
@@ -75,7 +107,14 @@ export function createCoalescedPersistStorage<S>(
     setItem: (name, value) => {
       pending.set(name, value)
       if (!timers.has(name)) {
-        timers.set(name, setTimeout(() => flush(name), delayMs))
+        const now = Date.now()
+        const elapsed = now - (lastWriteAt.get(name) ?? -Infinity)
+        if (leading && elapsed >= delayMs) {
+          flush(name)
+        } else {
+          const wait = leading ? Math.max(0, delayMs - elapsed) : delayMs
+          timers.set(name, setTimeout(() => flush(name), wait))
+        }
       }
       return undefined
     },

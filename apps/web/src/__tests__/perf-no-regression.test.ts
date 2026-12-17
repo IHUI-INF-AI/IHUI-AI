@@ -333,3 +333,20 @@ describe('虚拟滚动测量回调不得每帧重建(对标 Chrome)', () => {
     expect(src).not.toMatch(/const measureItem = React\.useCallback\(\s*\(id: string\) => \(el: HTMLElement \| null\) => \{/)
   })
 })
+
+describe('聊天持久化不得逐 token 同步写 localStorage(对标 Chrome)', () => {
+  it('chat store 接合并写盘,登出清盘前取消挂起写', () => {
+    const chat = read('src/stores/chat.ts')
+    expect(chat).toMatch(/CHAT_PERSIST_COALESCE_MS = 800/)
+    expect(chat).toMatch(/createCoalescedPersistStorage\(chatStorage, CHAT_PERSIST_COALESCE_MS, \{ leading: true \}\)/)
+    const helpers = read('src/stores/persist-helpers.ts')
+    expect(helpers).toMatch(/export function createCoalescedPersistStorage/)
+    expect(helpers).toMatch(/cancelCoalescedPersistWrites/)
+    const reset = read('src/stores/session-private-reset.ts')
+    const resetBody = reset.slice(reset.indexOf('export function resetPrivateSessionState'))
+    expect(resetBody).toMatch(/cancelCoalescedPersistWrites\(\)/)
+    expect(resetBody.indexOf('cancelCoalescedPersistWrites()')).toBeLessThan(
+      resetBody.indexOf('clearPrivatePersistKeys()'),
+    )
+  })
+})
