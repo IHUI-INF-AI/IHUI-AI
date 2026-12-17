@@ -86,6 +86,27 @@ const MINIAPP_CSS = 'apps/miniapp-taro/src/app.css'
 /** 中文豁免注释关键词(必须同规则/同对象上)。 */
 const EXEMPT_COMMENT_RE = /豁免|效果/
 
+/** RN 三包源码前缀:投影消费点登记制只在这三包生效(Web/小程序各有自己的消费面)。 */
+const RN_SOURCE_PREFIXES = ['apps/mobile-rn/src/', 'packages/app/src/', 'packages/ui-native/src/']
+
+/**
+ * RN 端允许消费投影常量的**非模态悬浮构件**台账(2026-12-18 定档)。
+ * 静息卡片/页面容器一律零投影;新增悬浮构件投影必须先在这里登记,否则守门判红。
+ */
+export const RN_FLOATING_SHADOW_FILES = Object.freeze({
+  'apps/mobile-rn/src/components/DevErrorToast.tsx': '开发者错误浮条(Toast)',
+  'apps/mobile-rn/src/components/GlobalFloatBox.tsx': '全局非阻塞轻提示(Toast)',
+  'apps/mobile-rn/src/components/NotificationPanel.tsx': '通知悬浮面板',
+  'apps/mobile-rn/src/screens/ChatScreen.tsx': '聊天问题停靠条(悬浮在对话之上)',
+  'apps/mobile-rn/src/theme/bar-surface.ts': '顶栏/底栏悬浮 chrome 表面',
+  'packages/app/src/features/aigc-list/AigcListScreen.tsx': '列表页悬浮新建按钮',
+  'packages/app/src/features/app-topup/AppTopupScreen.tsx': '充值页悬浮操作条',
+  'packages/app/src/features/distribution/DistributionScreen.tsx': '分销页悬浮客服/操作按钮',
+  'packages/app/src/features/login/LoginScreen.tsx': '登录账号历史下拉浮层',
+  'packages/app/src/features/study-index/StudyIndexScreen.tsx': '学习页悬浮按钮',
+  'packages/ui-native/src/tooltip.tsx': '悬浮提示(Tooltip)',
+})
+
 /**
  * 显式豁免台账。每条:文件 + 行 + 类别 + 理由。
  * `line: 1` 表示**整文件**登记(只给唯一源本体/适配层用)。
@@ -425,6 +446,24 @@ export function judgeFile(rel, text) {
     })
   }
 
+  // ── RN:投影消费点只允许登记在册的非模态悬浮构件(静息卡片/页面容器一律零投影) ──
+  if (RN_SOURCE_PREFIXES.some((p) => rel.startsWith(p))) {
+    const rnScopeRe = /\bELEVATION_STEPS\b|(?<![\w-])shadow-elevation-[\w-]+/
+    const scopeHit = rnScopeRe.exec(masked)
+    if (scopeHit && !Object.prototype.hasOwnProperty.call(RN_FLOATING_SHADOW_FILES, rel)) {
+      hits += 1
+      const line = masked.slice(0, scopeHit.index).split('\n').length
+      violations.push({
+        file: rel,
+        line,
+        kind: 'rn-shadow-scope',
+        value: scopeHit[0],
+        reason: '静息卡片/页面容器不得使用投影;RN 投影只允许登记在册的非模态悬浮构件',
+        fix: '删掉投影,卡片改用 cardSurface / cardSurfaceRaised;确属 Toast/悬浮按钮/悬浮提示/下拉等非模态浮件,先到 RN_FLOATING_SHADOW_FILES 登记理由',
+      })
+    }
+  }
+
   // ── RN:投影层不得与 overflow:'hidden' 同层(否则外散阴影被自身圆角/裁剪硬切) ──
   const overflowHiddenRe = /overflow\s*:\s*['"]hidden['"]/g
   const rnShadowRefRe = /\.\.\.\s*ELEVATION_STEPS\s*\.|\bshadow(?:Opacity|Radius|Offset)\s*:/
@@ -668,6 +707,14 @@ export function runSelfTest() {
     ['正例:投影外层不带 overflow hidden', count("const s = { ...ELEVATION_STEPS.lg }\nconst c = { overflow: 'hidden' }") === 0],
     ['反例:cardSurface 再叠投影判红', count('const s = { ...cardSurface(tk), ...ELEVATION_STEPS.md }') === 1],
     ['正例:cardSurface 只带内边距', count('const s = { ...cardSurface(tk), padding: 12 }') === 0],
+    [
+      '反例:RN 页面不是已登记浮件却消费投影判红',
+      judgeFile('apps/mobile-rn/src/screens/SomeScreen.tsx', 'const s = { ...ELEVATION_STEPS.md }').violations.some((v) => v.kind === 'rn-shadow-scope'),
+    ],
+    [
+      '正例:登记在册的非模态浮件消费投影放行',
+      judgeFile('apps/mobile-rn/src/components/GlobalFloatBox.tsx', 'const s = { ...ELEVATION_STEPS.md }').violations.length === 0,
+    ],
     ['正例:任意值只消费令牌', count('const a = "shadow-[var(--shadow-elevation-lg)]"') === 0],
     ['反例:任意值自造投影判红', count('const a = "shadow-[0_4px_24px_rgba(0,0,0,0.06)]"') === 1],
     ['正例:@keyframes 内发光 + 豁免注释 → 绿', count('/* 豁免类别:呼吸光晕关键帧 */\n@keyframes p{0%{box-shadow:0 0 0 0 rgba(16,185,129,.6);}100%{box-shadow:0 0 0 3px rgba(16,185,129,0);}}') === 0],
@@ -713,6 +760,7 @@ if (isDirectRun) {
 export const __test__ = {
   ALLOWLIST,
   EXEMPT_COMMENT_RE,
+  RN_FLOATING_SHADOW_FILES,
   judgeFile,
   judgeTokensCss,
   findLiftShadowRedefinition,
