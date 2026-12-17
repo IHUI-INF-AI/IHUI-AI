@@ -16,6 +16,7 @@ import { render, screen, fireEvent, cleanup } from '@testing-library/react'
 
 vi.mock('@/components/common', () => ({
   BackButton: () => <button type="button">返回</button>,
+  PageShell: ({ children }: { children?: React.ReactNode }) => <main>{children}</main>,
 }))
 
 // 真实 Badge 内部包 Radix Tooltip(需 TooltipProvider,由全局 layout 提供);

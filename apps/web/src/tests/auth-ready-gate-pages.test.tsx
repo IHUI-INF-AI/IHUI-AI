@@ -39,7 +39,10 @@ vi.mock('@/hooks/use-auth-bootstrap', () => ({
   useAuthBootstrap: () => ({ ready: h.ready, isAuthenticated: false, error: null }),
 }))
 vi.mock('@/lib/api', () => ({ fetchApi: h.fetchApi, apiOrThrow: h.apiOrThrow }))
-vi.mock('@/components/common', () => ({ BackButton: () => null }))
+vi.mock('@/components/common', () => ({
+  BackButton: () => null,
+  PageShell: ({ children }: { children?: React.ReactNode }) => <main>{children}</main>,
+}))
 vi.mock('@/components/feedback', () => ({
   Tooltip: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
   Alert: ({ description }: { description?: React.ReactNode }) => <div>{description}</div>,

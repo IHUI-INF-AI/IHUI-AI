@@ -77,6 +77,8 @@ vi.mock('@/components/mcp/mcp-scoring-badges', () => ({
 
 vi.mock('@/components/common', () => ({
   BackButton: () => null,
+  PageShell: ({ children }: { children?: React.ReactNode }) => <main>{children}</main>,
+  AdminPageContainer: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
 }))
 
 vi.mock('@/stores/auth', () => ({

@@ -104,6 +104,7 @@ vi.mock('@/components/media/MarkdownViewer', () => ({
 
 // ─── @ihui/ui-react mock:渲染 TooltipContent 内容(不依赖 Radix Portal) ──
 vi.mock('@ihui/ui-react', () => ({
+  Button: ({ children, ...rest }: React.ComponentProps<'button'>) => <button {...rest}>{children}</button>,
   TooltipProvider: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="tooltip-provider">{children}</div>
   ),

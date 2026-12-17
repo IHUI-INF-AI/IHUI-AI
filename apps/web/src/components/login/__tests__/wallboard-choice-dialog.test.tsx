@@ -19,8 +19,10 @@ const pushMock = vi.hoisted(() => vi.fn())
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: pushMock, replace: vi.fn(), prefetch: vi.fn() }),
 }))
+vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
 vi.mock('@ihui/ui-react', () => ({
   Button: ({ children, ...rest }: any) => <button {...rest}>{children}</button>,
+  TapTarget: ({ children, ...rest }: any) => <button {...rest}>{children}</button>,
   Dialog: ({ open, children }: { open?: boolean; children?: never }) =>
     open ? <div>{children}</div> : null,
   DialogContent: ({ children }: { children?: never }) => <div>{children}</div>,

@@ -22,6 +22,7 @@ vi.mock('next-intl', () => ({
 }))
 
 vi.mock('@ihui/ui-react', () => ({
+  TapTarget: ({ children, ...rest }: React.ComponentProps<'button'>) => <button {...rest}>{children}</button>,
   IconButton: ({
     children,
     onClick,
@@ -173,10 +174,14 @@ describe('SlashCommandPalette 工具命令可见性(D117 发现性格)', () => {
       expect(registry.includes(`id: '${handlerId}'`)).toBe(true)
       expect(registry.includes(`slash: '${label}'`)).toBe(true)
     }
-    expect(messageInput.includes('const slashCommands = useSlashCommands(')).toBe(true)
+    const controller = fs.readFileSync(
+      path.join(SRC_ROOT, 'components/chat/use-message-input-controller.tsx'),
+      'utf8',
+    )
+    expect(controller.includes('const slashCommands = useSlashCommands(')).toBe(true)
+    expect(controller.includes("addEventListener('global-shortcut:open-slash'")).toBe(true)
     expect(messageInput.includes('commands={slashCommands}')).toBe(true)
     expect(messageInput.includes('open={slashOpen}')).toBe(true)
-    expect(messageInput.includes("addEventListener('global-shortcut:open-slash'")).toBe(true)
     expect(shortcuts.includes('global-shortcut:open-slash')).toBe(true)
 
     // 阳性对照:摘掉"面板收到 hook 产物"这一行 ⇒ 本臂必须判不出可见通路

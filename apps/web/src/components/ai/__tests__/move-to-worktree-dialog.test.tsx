@@ -39,6 +39,8 @@ vi.mock('@ihui/ui-react', () => {
     DialogDescription: Div,
     DialogFooter: Div,
     Button: (props: React.ComponentProps<'button'>) => <button {...props} />,
+    NativeSelect: (props: React.ComponentProps<'select'>) => <select {...props} />,
+    TapTarget: (props: React.ComponentProps<'button'>) => <button type="button" {...props} />,
   }
 })
 

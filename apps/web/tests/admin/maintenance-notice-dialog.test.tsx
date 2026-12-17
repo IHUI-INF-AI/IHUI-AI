@@ -12,9 +12,10 @@ import * as React from 'react'
 // 故按 AGENTS §17 豁免路径以组件测试钉死「维护公告邮件」入口的渲染与调用契约。
 const sendMock = vi.hoisted(() => vi.fn())
 
-vi.mock('@ihui/api-client', () => ({
-  sendMaintenanceNoticeEmail: sendMock,
-}))
+vi.mock('@ihui/api-client', async (importOriginal) => {
+  const actual = (await importOriginal()) as Record<string, unknown>
+  return { ...actual, sendMaintenanceNoticeEmail: sendMock }
+})
 
 vi.mock('next-intl', () => ({
   useTranslations: (ns: string) => (key: string, params?: Record<string, string | number>) =>

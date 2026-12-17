@@ -59,7 +59,10 @@ vi.mock('@ihui/ui-react', () => {
   return { Tabs: Box, TabsList: Box, TabsTrigger: Box, TabsContent: Box }
 })
 vi.mock('@/components/feedback', () => ({ Alert: () => null }))
-vi.mock('@/components/common', () => ({ BackButton: () => null }))
+vi.mock('@/components/common', () => ({
+  BackButton: () => null,
+  PageShell: ({ children }: { children?: React.ReactNode }) => <main>{children}</main>,
+}))
 vi.mock('@/components/settings', () => ({
   DeviceManager: () => null,
   IpWhitelist: () => null,
