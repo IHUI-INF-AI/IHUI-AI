@@ -761,4 +761,78 @@ describe('页面冗余、失效引导与旧开始页残留清理守卫', () => {
     const playwright = read('apps/web/playwright.config.ts')
     expect(playwright).not.toContain('start-cards-autosend')
   })
+
+  it('智能体规则参数表不再展示无处理逻辑的假编辑按钮', () => {
+    const table = read('apps/web/app/(main)/admin/agent-rules/ParamsTable.tsx')
+    expect(table).not.toContain("Tooltip content={t('edit')}")
+    expect(table).not.toContain('<Edit')
+  })
+
+  it('页面目录中已无引用的旧实现组件/辅助文件保持清理，不得回潮', () => {
+    for (const rel of [
+      'apps/web/app/(main)/admin/advertise/AdvertiseDialog.tsx',
+      'apps/web/app/(main)/admin/advertise/AdvertiseFilter.tsx',
+      'apps/web/app/(main)/admin/advertise/AdvertiseTable.tsx',
+      'apps/web/app/(main)/admin/advertise/helpers.ts',
+      'apps/web/app/(main)/admin/advertise/types.ts',
+      'apps/web/app/(main)/admin/auth-dept/AuthDeptDialog.tsx',
+      'apps/web/app/(main)/admin/auth-dept/AuthDeptFilter.tsx',
+      'apps/web/app/(main)/admin/auth-dept/AuthDeptTable.tsx',
+      'apps/web/app/(main)/admin/auth-dept/helpers.ts',
+      'apps/web/app/(main)/admin/auth-dept/types.ts',
+      'apps/web/app/(main)/admin/auth-role/AuthRoleDialog.tsx',
+      'apps/web/app/(main)/admin/auth-role/AuthRoleFilter.tsx',
+      'apps/web/app/(main)/admin/auth-role/AuthRoleTable.tsx',
+      'apps/web/app/(main)/admin/auth-role/RolePermissionDialog.tsx',
+      'apps/web/app/(main)/admin/auth-role/helpers.ts',
+      'apps/web/app/(main)/admin/auth-role/types.ts',
+      'apps/web/app/(main)/admin/carousel/CarouselDialog.tsx',
+      'apps/web/app/(main)/admin/carousel/CarouselFilter.tsx',
+      'apps/web/app/(main)/admin/carousel/CarouselTable.tsx',
+      'apps/web/app/(main)/admin/carousel/helpers.ts',
+      'apps/web/app/(main)/admin/carousel/types.ts',
+      'apps/web/app/(main)/admin/developer/helpers.ts',
+      'apps/web/app/(main)/admin/live/categories/helpers.ts',
+      'apps/web/app/(main)/admin/live/categories/LiveCategoryDialog.tsx',
+      'apps/web/app/(main)/admin/live/categories/LiveCategoryFilter.tsx',
+      'apps/web/app/(main)/admin/live/categories/LiveCategoryTable.tsx',
+      'apps/web/app/(main)/admin/live/categories/types.ts',
+      'apps/web/app/(main)/admin/member/company-types/CompanyTypeTable.tsx',
+      'apps/web/app/(main)/admin/member-groups/MemberGroupsTable.tsx',
+      'apps/web/app/(main)/admin/news/categories/helpers.ts',
+      'apps/web/app/(main)/admin/news/categories/NewsCategoryDialog.tsx',
+      'apps/web/app/(main)/admin/news/categories/NewsCategoryFilter.tsx',
+      'apps/web/app/(main)/admin/news/categories/NewsCategoryTable.tsx',
+      'apps/web/app/(main)/admin/news/categories/types.ts',
+      'apps/web/app/(main)/admin/resources/categories/helpers.ts',
+      'apps/web/app/(main)/admin/resources/categories/ResourceCategoryDialog.tsx',
+      'apps/web/app/(main)/admin/resources/categories/ResourceCategoryFilter.tsx',
+      'apps/web/app/(main)/admin/resources/categories/ResourceCategoryTable.tsx',
+      'apps/web/app/(main)/admin/resources/categories/types.ts',
+      'apps/web/app/(main)/developer/relay/keys/keys-shared.ts',
+      'apps/web/app/(main)/edu/edu-management/attendance/attendance-dialogs.tsx',
+      'apps/web/app/(main)/edu/edu-management/grades/grades-dialogs.tsx',
+      'apps/web/app/(main)/edu/edu-management/scheduling/scheduling-dialogs.tsx',
+      'apps/web/app/(main)/pricing/SocialProof.tsx',
+      'apps/web/app/(main)/pricing/Testimonials.tsx',
+      'apps/web/app/(main)/settings/api-keys/PageClient.tsx',
+      'apps/web/app/(main)/settings/devices/devices-shared.ts',
+      'apps/web/app/(main)/settings/login-security/login-security-shared.ts',
+      'apps/web/app/(main)/settings/ThemeCard.tsx',
+      'apps/web/app/(main)/support/helpers.ts',
+      'apps/web/app/(main)/support/NewTicketForm.tsx',
+      'apps/web/app/(main)/support/TicketDetailDialog.tsx',
+      'apps/web/app/(main)/support/TicketList.tsx',
+      'apps/web/app/(main)/support/types.ts',
+      'apps/web/app/(main)/teams/TeamList.tsx',
+      'apps/web/app/(main)/teams/[id]/InviteMemberDialog.tsx',
+      'apps/web/app/(main)/teams/[id]/TeamInfoCard.tsx',
+      'apps/web/app/(main)/teams/[id]/TeamInvitationsList.tsx',
+      'apps/web/app/(main)/teams/[id]/TeamMembersList.tsx',
+      'apps/web/app/(main)/teams/[id]/TeamSettingsPanel.tsx',
+      'apps/web/app/status/status-incidents.ts',
+    ]) {
+      expect(existsSync(join(repoRoot, rel)), rel).toBe(false)
+    }
+  })
 })
