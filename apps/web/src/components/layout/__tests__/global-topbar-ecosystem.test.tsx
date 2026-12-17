@@ -338,8 +338,12 @@ describe('GlobalTopBar / 生态市场单入口(D17)', () => {
       const messages = JSON.parse(
         readFileSync(resolve(messagesRoot, `${locale}.json`), 'utf8'),
       ) as Record<string, unknown>
+      // ecosystem 词包已迁到 shared（web 只保留 nav 等壳级词）
+      const sharedMessages = JSON.parse(
+        readFileSync(resolve(messagesRoot, '../shared', `${locale}.json`), 'utf8'),
+      ) as Record<string, unknown>
       for (const { ns, key } of usedKeys) {
-        const value = lookup(messages, ns, key)
+        const value = lookup(messages, ns, key) || lookup(sharedMessages, ns, key)
         expect(value, `${locale} 缺键 ${ns}.${key}`).toBeTruthy()
       }
     }

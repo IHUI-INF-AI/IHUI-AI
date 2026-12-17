@@ -354,6 +354,8 @@ export const CONTENT_HUB_ITEMS: NavItem[] = [
   // 此前挂在 EDU_HUB_ITEMS 里导致这些页面面包屑一律显示「教育」。
   // 入口本身随内容域归位,页面与 URL 不变。
   { href: '/news', labelKey: 'news', icon: Newspaper, quick: true },
+  // 2026-12-18 补登记：/articles 文章页此前只有站内跳转、内容域枢纽漏入口
+  { href: '/articles', labelKey: 'aiArticles', icon: FileText },
   { href: '/announcements', labelKey: 'announcements', icon: Megaphone },
   { href: '/asks', labelKey: 'asks', icon: MessageSquare },
   { href: '/circles', labelKey: 'circles', icon: Users },

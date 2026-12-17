@@ -32,6 +32,15 @@ const MESSAGE_INPUT_SRC = path.resolve(
   'chat',
   'message-input.tsx',
 )
+const CONTROLLER_SRC = path.resolve(
+  HERE,
+  '..',
+  '..',
+  '..',
+  'components',
+  'chat',
+  'use-message-input-controller.tsx',
+)
 
 describe('Runtime 插话能力声明 / 读取层', () => {
   it('① 字段缺失 ⇒ 未声明(null):空载荷 / 无关字段 / 非 boolean 一律不算声明', () => {
@@ -118,20 +127,27 @@ describe('Runtime 插话能力声明 / 落库与消费链', () => {
 })
 
 describe('Runtime 插话能力声明 / 宿主收口(源码面)', () => {
-  it('③ message-input.tsx 不再硬编码 runtimeSupportsInterjection=false,且走回落判点', () => {
-    const src = fs.readFileSync(MESSAGE_INPUT_SRC, 'utf8')
+  it('③ 宿主不再硬编码 runtimeSupportsInterjection=false,且走回落判点', () => {
+    // 2026-12-17 拆分后:派生逻辑归 use-message-input-controller,message-input 只消费 prop
+    const src = fs.readFileSync(CONTROLLER_SRC, 'utf8')
+    const inputSrc = fs.readFileSync(MESSAGE_INPUT_SRC, 'utf8')
     // 只扫代码面:注释里提到旧形态是被允许的解释性文字,不算硬编码
-    const codeFace = src
-      .split(/\r?\n/)
-      .map((line) => line.replace(/\/\/.*$/, ''))
-      .join('\n')
-    expect(codeFace).not.toMatch(/runtimeSupportsInterjection\s*:\s*false/)
-    expect(codeFace).not.toMatch(/runtimeSupportsInterjection\s*=\s*\{?\s*false/)
-    // 三处(perms / blockCtx / prop)都读同一个派生值
+    const strip = (text: string) =>
+      text
+        .split(/\r?\n/)
+        .map((line) => line.replace(/\/\/.*$/, ''))
+        .join('\n')
+    const controllerCode = strip(src)
+    const inputCode = strip(inputSrc)
+    expect(controllerCode).not.toMatch(/runtimeSupportsInterjection\s*:\s*false/)
+    expect(controllerCode).not.toMatch(/runtimeSupportsInterjection\s*=\s*\{?\s*false/)
+    expect(inputCode).not.toMatch(/runtimeSupportsInterjection\s*:\s*false/)
+    expect(inputCode).not.toMatch(/runtimeSupportsInterjection\s*=\s*\{?\s*false/)
+    // 消费侧(perms / blockCtx / prop)都读同一个派生值
     expect(
-      codeFace.match(/runtimeSupportsInterjection(?!\s*[:=]\s*false)/g)?.length ?? 0,
+      inputCode.match(/runtimeSupportsInterjection(?!\s*[:=]\s*false)/g)?.length ?? 0,
     ).toBeGreaterThanOrEqual(3)
     expect(src).toContain("from '@/hooks/use-chat/runtime-capabilities'")
-    expect(codeFace).toContain('resolveInterjectionSupport(runtimeInterjection)')
+    expect(controllerCode).toContain('resolveInterjectionSupport(runtimeInterjection)')
   })
 })

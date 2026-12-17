@@ -16,8 +16,7 @@ import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
 import { formatNumber as fmtNum } from '@/lib/date-utils'
 import { fimRowKey, fimScene } from './fim-metrics'
-import { AdminPageContainer } from '@/components/common/AdminPageContainer'
-import { AdminPageTitle } from '@/components/common'
+import { AdminPageTitle, AdminPageContainer } from '@/components/common'
 
 interface SseMetrics {
   timeouts: number

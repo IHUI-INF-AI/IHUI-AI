@@ -14,8 +14,7 @@ import { CHART_BLUE } from '@ihui/design-tokens'
 import { RingChart } from './RingChart'
 import { EMPTY, LOCALE_COLORS, fmtTime } from './helpers'
 import type { I18nOverview } from './types'
-import { PageShell } from '@/components/common'
-import { AdminPageTitle } from '@/components/common/AdminPageTitle'
+import { PageShell, AdminPageTitle } from '@/components/common'
 
 export default function I18nDashboardPage() {
   const { data, isLoading, error } = useQuery<I18nOverview>({

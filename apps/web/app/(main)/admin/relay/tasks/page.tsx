@@ -40,9 +40,8 @@ import {
   type WorkbuddyTaskKind,
   type WorkbuddyTaskRunView,
 } from '@/lib/relay-task-center'
-import { PageShell } from '@/components/common'
+import { PageShell, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data/DataTable'
-import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 interface RelayTask {
   id: string

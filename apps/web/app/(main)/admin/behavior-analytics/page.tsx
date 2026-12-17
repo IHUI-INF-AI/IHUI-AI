@@ -11,10 +11,9 @@ import { useLocale } from 'next-intl'
 import { AlertCircle, BarChart3, MousePointerClick, RefreshCw, Loader2, Users2 } from 'lucide-react'
 import { eduApi } from '@/lib/edu'
 import { StatCard } from '@/components/data'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { Card, CardContent, CardHeader, CardTitle, Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
-import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 interface EventRankItem {
   event: string

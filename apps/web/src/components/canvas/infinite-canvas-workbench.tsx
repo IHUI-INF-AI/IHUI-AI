@@ -40,8 +40,10 @@ import { CanvasSidebar } from './canvas-sidebar'
 import { CanvasInspector } from './canvas-inspector'
 import { CanvasToolbar } from './canvas-toolbar'
 import { webCanvasSyncAdapter } from './web-canvas-adapter'
+import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 
 const nodeTypes: NodeTypes = { ihuiCanvasNode: CanvasNodeCard }
+const INFINITE_CANVAS_OVERLAY_ID = 'infinite-canvas-workbench'
 
 interface RfNodeCacheEntry {
   node: CanvasNode
@@ -237,6 +239,7 @@ export function InfiniteCanvasWorkbench({ onSwitchToDag }: { onSwitchToDag: () =
 
   // 快捷键:Ctrl/⌘+Z 撤销、Shift+Ctrl/⌘+Z / Ctrl+Y 重做、Ctrl/⌘+S 保存、Esc 取消选择
   React.useEffect(() => {
+    pushOverlay(INFINITE_CANVAS_OVERLAY_ID)
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null
       if (
@@ -258,11 +261,15 @@ export function InfiniteCanvasWorkbench({ onSwitchToDag }: { onSwitchToDag: () =
         event.preventDefault()
         void handleSave()
       } else if (event.key === 'Escape') {
+        if (!isTopOverlay(INFINITE_CANVAS_OVERLAY_ID)) return
         store.clearSelection()
       }
     }
     window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      popOverlay(INFINITE_CANVAS_OVERLAY_ID)
+    }
   }, [store, handleSave])
 
   const dragEditingRef = React.useRef(false)
@@ -499,7 +506,7 @@ export function InfiniteCanvasWorkbench({ onSwitchToDag }: { onSwitchToDag: () =
 
           {doc.nodes.length === 0 && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-              <p className="rounded-lg bg-card/90 px-4 py-2 text-body text-muted-foreground shadow-elevation-sm">
+              <p className="rounded-lg bg-card px-4 py-2 text-body text-muted-foreground shadow-elevation-sm">
                 双击空白处添加文本节点,或从左侧物料库添加节点 / AI 面板组件
               </p>
             </div>

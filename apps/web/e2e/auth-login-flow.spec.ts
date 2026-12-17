@@ -51,7 +51,7 @@ test.describe('8 端关键路径 · 认证登录流程 (SSO)', () => {
     page.on('response', (r) => {
       if (r.status() >= 500) serverErrors.push(`${r.url()} ${r.status()}`)
     })
-    await page.goto('/register')
+    await page.goto('/sso/register')
     await expect(page).toHaveURL(/\/(register|sso\/register|login|sso\/login)/, {
       timeout: 8000,
     })

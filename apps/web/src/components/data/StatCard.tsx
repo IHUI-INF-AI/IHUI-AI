@@ -31,7 +31,10 @@ export function StatCard({
   const rising = (trend ?? 0) >= 0
   return (
     <div
-      className={cn('rounded-lg bg-card p-3 text-card-foreground shadow-elevation-md', className)}
+      className={cn(
+        'rounded-lg border border-stroke-default bg-card p-3 text-card-foreground shadow-elevation-md',
+        className,
+      )}
     >
       <div className="flex items-center justify-between gap-2">
         <TruncatedText

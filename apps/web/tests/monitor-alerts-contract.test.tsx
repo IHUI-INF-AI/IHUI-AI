@@ -14,6 +14,7 @@
 // 本档喂**真列名 fixture**,钉死:渲染不抛、文案与名称可见、确认按钮存在、
 // 以及词表完备性(已知值全有标签/样式;未知值走兜底而**不是 undefined**)。
 import { cleanup, render, screen } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -27,6 +28,8 @@ import {
 } from '../src/lib/admin/monitor-alert-vocabulary'
 import type { Alert, AlertRule } from '../app/(main)/admin/monitor/alerts/types'
 
+vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
+
 const apiOrThrowMock = vi.hoisted(() => vi.fn())
 
 vi.mock('@/lib/api', () => ({
@@ -34,7 +37,11 @@ vi.mock('@/lib/api', () => ({
   apiOrThrow: apiOrThrowMock,
 }))
 
-vi.mock('@/components/common', () => ({ BackButton: () => null }))
+vi.mock('@/components/common', () => ({
+  BackButton: () => null,
+  AdminPageContainer: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
+  AdminPageTitle: ({ children }: { children?: ReactNode }) => <h1>{children}</h1>,
+}))
 
 import AdminMonitorAlertsPage from '../app/(main)/admin/monitor/alerts/page'
 

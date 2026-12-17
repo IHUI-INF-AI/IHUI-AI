@@ -68,6 +68,9 @@ import { masterApi } from './master-api'
 import { describeMasterError } from './master-error-text'
 import { formatSessionTime } from './master-chat-panel-types'
 import { toast } from '@/components/common/Toaster'
+import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
+
+const REPORT_INBOX_OVERLAY_ID = 'master-report-inbox'
 
 export interface MasterReportInboxProps {
   open: boolean
@@ -308,13 +311,18 @@ export function MasterReportInbox({
 
   useEffect(() => {
     if (!open) return
+    pushOverlay(REPORT_INBOX_OVERLAY_ID)
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
+      if (!isTopOverlay(REPORT_INBOX_OVERLAY_ID)) return
       event.stopPropagation()
       onClose()
     }
     window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      popOverlay(REPORT_INBOX_OVERLAY_ID)
+    }
   }, [open, onClose])
 
   const data = reportsQuery.data

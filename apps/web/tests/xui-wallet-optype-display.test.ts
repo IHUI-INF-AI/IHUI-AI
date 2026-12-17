@@ -88,8 +88,13 @@ describe('XUI-086 钱包流水 opType 展示（文案 + 符号 + 颜色）', () 
     expect(shared).toContain('export function resolveWalletFlowMeta')
   })
 
-  it('web 钱包页 / 分销页直接接 shared，且不留自己的正负号判断', () => {
-    const walletPage = readFileSync(join(WEB_ROOT, 'app', '(main)', 'wallet', 'page.tsx'), 'utf8')
+  it('web 钱包视图 / 分销页直接接 shared，且不留自己的正负号判断（旧 /wallet 页零保留）', () => {
+    // 2026-12 资产域收口：钱包页并入资产中心视图，旧 /wallet 路由真删。
+    expect(existsSync(join(WEB_ROOT, 'app', '(main)', 'wallet', 'page.tsx'))).toBe(false)
+    const walletPage = readFileSync(
+      join(WEB_ROOT, 'src', 'features', 'assets', 'views', 'wallet', 'index.tsx'),
+      'utf8',
+    )
     expect(walletPage).toContain("from '@ihui/shared/utils/wallet-flow-meta'")
     expect(walletPage).toContain('meta.isMoney')
     expect(walletPage).not.toMatch(/it\.opType === 1 \|\| it\.opType === 4/)

@@ -22,8 +22,7 @@ import {
 } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Skeleton } from '@/components/ui/skeleton'
-import { AdminPageContainer } from '@/components/common'
-import { AdminPageTitle } from '@/components/common/AdminPageTitle'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 /**
  * 前端 UI 层 tier(带 id 用于 React key),保存时剥离 id 字段以对齐后端 TopupTier schema。

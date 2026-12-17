@@ -12,8 +12,7 @@ import { DataTable, type Column } from '@/components/data/DataTable'
 import { fetchApi } from '@/lib/api'
 import type { PluginStatsRow, PluginStatsSummary, PluginTrendRow } from '@ihui/types'
 import { MARKET_PLUGINS, PROJECT_PLUGINS } from '@ihui/shared/plugins-data'
-import { AdminPageContainer } from '@/components/common'
-import { AdminPageTitle } from '@/components/common/AdminPageTitle'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 // =============================================================================
 // 数据获取

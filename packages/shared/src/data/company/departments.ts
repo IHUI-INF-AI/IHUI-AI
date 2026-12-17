@@ -1069,7 +1069,6 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             adminOnly: true,
             pages: [
               p('API 分组', '/admin/api-groups'),
-              p('API 日志', '/admin/logs'),
               p('API 用量', '/admin/api-usage'),
             ],
           },
@@ -1152,7 +1151,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             summary: 'OAuth 授权应用与令牌。',
             href: '/admin/oauth/apps',
             adminOnly: true,
-            pages: [p('授权应用', '/admin/oauth/apps'), p('授权令牌', '/admin/oauth/tokens')],
+            pages: [p('授权令牌', '/admin/oauth/tokens')],
           },
           {
             name: '数据权利',

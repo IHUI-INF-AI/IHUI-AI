@@ -270,16 +270,16 @@ describe('formatModelDisplayLabel — 统一模型名大小写形态(2026-11-21 
       'Claude Sonnet 5.5',
     )
     expect(formatModelDisplayLabel('glm-5-3-flashx', 'glm-5-3-flashx')).toBe('GLM 5.3 FlashX')
-    // 日期戳不参与版本合并
-    expect(formatModelDisplayLabel('gpt-5-20260101', 'gpt-5-20260101')).toBe('GPT 5 20260101')
+    // 日期戳不作为展示代次透给用户
+    expect(formatModelDisplayLabel('gpt-5-20260101', 'gpt-5-20260101')).toBe('GPT 5')
   })
 
-  it('已有人工展示名(带大写或中文)一律原样保留,不改品牌写法', () => {
-    expect(formatModelDisplayLabel('DeepSeek-V4.1-Flash', 'x')).toBe('DeepSeek-V4.1-Flash')
+  it('人工展示名统一连字符并保留中文说明,不改品牌写法', () => {
+    expect(formatModelDisplayLabel('DeepSeek-V4.1-Flash', 'x')).toBe('DeepSeek V4.1 Flash')
     expect(formatModelDisplayLabel('Agnes 图像 2.5 Flash (文生图,默认档)', 'x')).toBe(
       'Agnes 图像 2.5 Flash (文生图,默认档)',
     )
-    expect(formatModelDisplayLabel('GPT-6.2 Astra Pro', 'x')).toBe('GPT-6.2 Astra Pro')
+    expect(formatModelDisplayLabel('GPT-6.2 Astra Pro', 'x')).toBe('GPT 6.2 Astra Pro')
   })
 
   it('人工展示名带 @cf 路由前缀时也要剥掉,不能直接透给用户', () => {
@@ -288,7 +288,7 @@ describe('formatModelDisplayLabel — 统一模型名大小写形态(2026-11-21 
         '@cf Qwen Qwen2.5 Coder 32B Instruct',
         '@cf/qwen/qwen2.5-coder-32b-instruct',
       ),
-    ).toBe('Qwen Qwen2.5 Coder 32B Instruct')
+    ).toBe('Qwen2.5 Coder 32B Instruct')
     expect(formatModelDisplayLabel('openrouter/anthropic/claude-sonnet-5', 'x')).toBe(
       'Claude Sonnet 5',
     )

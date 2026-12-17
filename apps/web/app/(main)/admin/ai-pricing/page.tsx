@@ -9,7 +9,7 @@ import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Coins, Loader2, Pencil, Plus, ShieldAlert } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
-import { ListPager } from '@/components/common'
+import { ListPager, AdminPageTitle } from '@/components/common'
 import {
   Button,
   Card,
@@ -29,7 +29,6 @@ import {
   SelectValue,
 } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
-import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 type BillingMode = 'token' | 'per_call' | 'per_image' | 'per_video'
 

@@ -7,8 +7,7 @@
 import { useTranslations } from 'next-intl'
 import { Layers } from 'lucide-react'
 import { BatchOperations } from './BatchOperations'
-import { PageShell } from '@/components/common'
-import { AdminPageTitle } from '@/components/common/AdminPageTitle'
+import { PageShell, AdminPageTitle } from '@/components/common'
 
 export default function AdminSkillBatchPage() {
   const t = useTranslations('admin.skillBatch')

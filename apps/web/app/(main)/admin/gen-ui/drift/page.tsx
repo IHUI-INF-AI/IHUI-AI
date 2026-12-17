@@ -27,8 +27,7 @@ import {
 } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { PageShell } from '@/components/common'
-import { AdminPageTitle } from '@/components/common/AdminPageTitle'
+import { PageShell, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data/DataTable'
 
 type DriftStatus = 'ok' | 'warning' | 'error' | 'unavailable'

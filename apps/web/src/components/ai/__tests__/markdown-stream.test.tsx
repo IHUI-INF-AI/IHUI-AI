@@ -34,6 +34,31 @@ const { mockUseTheme } = vi.hoisted(() => ({
   mockUseTheme: vi.fn((): { resolvedTheme: 'light' | 'dark' } => ({ resolvedTheme: 'light' })),
 }))
 
+// 2026-12-17:动态分包改走 prism-light 包装 `code-highlighter-light`,mock 同一入口
+vi.mock('@/components/ai/code-highlighter-light', () => {
+  const MockPrism = ({
+    language,
+    style,
+    children,
+  }: {
+    language?: string
+    style?: unknown
+    children?: string
+  }) => {
+    const styleAttr = style ? `__style__:${JSON.stringify(style)}` : ''
+    return React.createElement(
+      'pre',
+      {
+        'data-testid': 'syntax-highlighter',
+        'data-style-key': styleAttr,
+        className: `language-${language ?? ''}`,
+      },
+      children,
+    )
+  }
+  return { default: MockPrism }
+})
+
 // Mock react-syntax-highlighter 的 Prism 为可检测的 <pre>(避免加载真实高亮库)
 // 2026-11-28:生产已改为动态 import `dist/esm/prism` 的 default;旧根路径 mock 不再命中。
 vi.mock('react-syntax-highlighter/dist/esm/prism', () => {
@@ -91,7 +116,13 @@ vi.mock('next-themes', () => ({
   useTheme: () => mockUseTheme(),
 }))
 
-// Mock 主题对象(避免加载真实样式表)
+// Mock 主题对象(避免加载真实样式表);MarkdownStream 现走按主题拆分入口
+vi.mock('react-syntax-highlighter/dist/esm/styles/prism/one-dark', () => ({
+  default: { __styleKey: 'oneDark' },
+}))
+vi.mock('react-syntax-highlighter/dist/esm/styles/prism/one-light', () => ({
+  default: { __styleKey: 'oneLight' },
+}))
 vi.mock('react-syntax-highlighter/dist/esm/styles/prism', () => ({
   oneDark: { __styleKey: 'oneDark' },
   oneLight: { __styleKey: 'oneLight' },

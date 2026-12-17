@@ -21,7 +21,7 @@ test.describe('完整认证流程', () => {
     page.on('response', (resp) => {
       if (resp.status() >= 500) serverErrors.push(`${resp.url()} ${resp.status()}`)
     })
-    await page.goto('/register')
+    await page.goto('/sso/register')
     await page.waitForLoadState('domcontentloaded')
     expect(
       serverErrors.filter(
@@ -45,7 +45,7 @@ test.describe('完整认证流程', () => {
   })
 
   test('注册表单可填写', async ({ page }) => {
-    await page.goto('/register')
+    await page.goto('/sso/register')
     const phoneInput = page.locator('input:not([type="file"]):visible').first()
     const passwordInput = page.locator('input[type="password"]').first()
 

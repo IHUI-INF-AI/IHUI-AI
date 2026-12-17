@@ -14,6 +14,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import * as fs from 'node:fs'
 import path from 'node:path'
 import { renameKanbanTask, listTaskMessages, sendTaskMessage } from '@/lib/agent-kanban-api'
+import { AI_PANEL_TOOL_TABS } from '@ihui/shared/canvas/registry'
 import { fetchApi } from '@/lib/api'
 
 vi.mock('@/lib/api', () => ({ fetchApi: vi.fn() }))
@@ -109,8 +110,8 @@ describe('unified tab 接线防回归(D25)', () => {
       path.resolve(process.cwd(), 'src/components/ai/ai-side-panel-tools.tsx'),
       'utf-8',
     )
-    expect(src).toContain("| 'unified'")
-    expect(src).toContain("'unified',")
+    // 2026-12 重构：标签键收口到共享画布注册表，宿主按注册表 key 挂载
+    expect(AI_PANEL_TOOL_TABS.some((tab) => tab.key === 'unified')).toBe(true)
     expect(src).toContain("case 'unified':")
     // 2026-11 任务中心改挂 TaskCenterPanel(四源统一入口),UnifiedTaskDashboard 退为技术视图子件。
     expect(src).toContain('@/components/agent-tasks/task-center-panel')

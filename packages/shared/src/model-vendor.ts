@@ -555,6 +555,8 @@ function canonicalModelAliasKey(value: string): string {
 function tidyPublicModelLabel(value: string): string {
   if (!/\s/.test(value)) return value
   const fixed = value
+    // 人工展示名里 `GPT-6.2 Astra Pro` 这类「家族-版本」连字符统一成空格
+    .replace(/\b([A-Z][A-Za-z0-9]*)-(\d+(?:\.\d+)?)(?=\s|$)/g, '$1 $2')
     .replace(/\bAisingapore\b/g, 'AI Singapore')
     .replace(/\bIbm\b/g, 'IBM')
     .replace(/\bGpt\b/g, 'GPT')
@@ -583,6 +585,8 @@ function tidyPublicModelLabel(value: string): string {
   }
   return tokens.join(' ')
 }
+
+export const AUTO_MODEL_LABEL = '自动'
 
 /** 普通用户可见的统一模型名：剥掉接入平台品牌词/路由前缀，不改变真实模型名与 id。 */
 export function publicModelLabel(label: string): string {
@@ -617,16 +621,14 @@ export function publicModelLabel(label: string): string {
     .replace(/^智汇AI[ ·\-]*/, '')
     .replace(/[ ·\-]*智汇AI$/, '')
     .trim()
+  // 自动路由在界面上的统一短名：与首页输入卡的「自动」保持同一叫法。
+  if (cleaned === '智能路由' || cleaned === '自动' || cleaned.toLowerCase() === 'auto') {
+    return AUTO_MODEL_LABEL
+  }
   const knownAlias = KNOWN_MODEL_ALIAS_LABELS[canonicalModelAliasKey(cleaned)]
   if (knownAlias) return knownAlias
   return tidyPublicModelLabel(cleaned)
 }
-
-/**
- * 自动路由在界面上的统一短名。后端 `FALLBACK_MODELS` 的 label 是「智能路由 (智汇AI)」，
- * 首页未选模型时走 `chat.modelAuto`（「自动」）；同一个状态不能因为宿主不同而出现两种叫法。
- */
-export const AUTO_MODEL_LABEL = '自动'
 
 /** 判断一个模型展示名是否其实是「自动路由」而不是用户显式选中的具体模型。 */
 export function isAutoModelLabel(label: string | null | undefined): boolean {

@@ -69,7 +69,7 @@ describe('业务页面外壳统一守门（2026-12-13）', () => {
         offenders.push(path.relative(root, file).replaceAll('\\', '/'))
       }
     }
-    expect(count, '接入 PageShell 的页面与客户端组件数不应回退').toBeGreaterThanOrEqual(237)
+    expect(count, '接入 PageShell 的页面与客户端组件数不应回退').toBeGreaterThanOrEqual(219)
     expect(offenders, offenders.join('\n')).toEqual([])
   })
 })

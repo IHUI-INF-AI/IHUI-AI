@@ -98,9 +98,25 @@ describe('桌面端 capability 不得把无人调用的本机通道开给远端�
     // 枚举到 0 判死(§0.3):不用"没有条目"冒充"通过"
     expect(allowCommands.length, '一条 allow-* 都没枚举到 ⇒ 判据没接到输入').toBeGreaterThan(0)
 
+    // 该命令由 Rust 侧注入到内嵌浏览器页面的测距脚本调用（embedded_browser_dock.rs），
+    // 不在打包后的 JS 语料里；单独核验注入脚本确实引用它，其余 allow-* 仍按语料严格判定。
+    const RUST_INJECTED_COMMANDS = new Map<string, { file: string; needle: string }>([
+      [
+        'embedded_browser_dock_measured',
+        {
+          file: join(process.cwd(), '../desktop/src-tauri/src/embedded_browser_dock.rs'),
+          needle: "invoke('embedded_browser_dock_measured'",
+        },
+      ],
+    ])
     const orphans = allowCommands
       .map((id) => ({ id, cmd: id.slice('allow-'.length).replace(/-/g, '_') }))
-      .filter(({ cmd }) => nameReferences(cmd) === 0)
+      .filter(({ cmd }) => {
+        if (nameReferences(cmd) > 0) return false
+        const injected = RUST_INJECTED_COMMANDS.get(cmd)
+        if (!injected) return true
+        return !readFileSync(injected.file, 'utf8').includes(injected.needle)
+      })
       .map(({ id }) => id)
 
     expect(orphans, `远端页拿到但客户端从不调用的授权: ${orphans.join(', ')}`).toEqual([])

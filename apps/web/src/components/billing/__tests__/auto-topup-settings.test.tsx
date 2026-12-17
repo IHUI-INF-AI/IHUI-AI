@@ -414,9 +414,9 @@ describe('D100 词包覆盖(读真实词包,不 mock)', () => {
     }
     expect(node.target.error.maximum).toBe('目标余额不得超过 {maximumCredits} 额度')
     expect(node.enable.success).toBe('已开启自动充值')
-    expect(node.enable.error).toBe('开启自动充值失败,请稍后重试')
+    expect(node.enable.error).toBe('开启自动充值失败，请稍后重试')
     expect(node.disable.success).toBe('已关闭自动充值')
-    expect(node.disable.error).toBe('关闭自动充值失败,请稍后重试')
+    expect(node.disable.error).toBe('关闭自动充值失败，请稍后重试')
     expect(node.dialog.title).toBe('确认开启自动充值')
     expect(node.immediateTopUpFailure.updatePaymentMethod).toBe('更新付款方式')
     expect(node.immediateTopUpFailure.buyCredits).toBe('直接购买额度')

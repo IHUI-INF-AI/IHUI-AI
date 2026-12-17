@@ -10,6 +10,7 @@ import { render, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { EcosystemHub } from '../ecosystem-hub'
+import { EXPERT_PACKS } from '../expert-packs'
 
 // 与 web 端既有组件测试同一约定:结构走 DOM,文案一律走 key;
 // 真实文案由下面「读五份词包」那组用例守 —— 那组才是防"造好没装车/键名直出界面"的牙齿。
@@ -124,9 +125,10 @@ describe('D17 生态统一入口', () => {
         'ecosystem-skills',
         'ecosystem-connectors',
         'ecosystem-markets',
+        'ecosystem-more',
       ]),
     )
-    expect(container.querySelectorAll('section').length).toBe(4)
+    expect(container.querySelectorAll('section').length).toBe(5)
   })
 
   it('取词全部带 ecosystem 命名空间前缀(不得依赖全局隐式命名空间)', () => {
@@ -158,10 +160,10 @@ describe('D17 生态统一入口', () => {
     const { container } = renderHub()
     const packLinks = hrefsOf(container).filter((h) => h.startsWith('/ecosystem/expert-packs/'))
     expect(packLinks.length).toBeGreaterThan(0)
-    const registry = readFileSync(join(process.cwd(), 'src/components/ecosystem/expert-packs.ts'), 'utf8')
+    const slugs = new Set(EXPERT_PACKS.map((pack) => pack.slug))
     for (const link of packLinks) {
       const slug = decodeURIComponent(link.split('/').pop() ?? '')
-      expect(registry).toContain(`slug: '${slug}'`)
+      expect(slugs.has(slug), `专家包 ${slug} 不在注册表`).toBe(true)
     }
   })
 
@@ -251,6 +253,11 @@ describe('D17 五语词包可达', () => {
     'title',
     'description',
     'marketsSection',
+    'moreSection',
+    ...['agents', 'capability', 'feature', 'plaza', 'apps'].flatMap((k) => [
+      `${k}Entry.title`,
+      `${k}Entry.desc`,
+    ]),
     'bundlesSection',
     'bundlesHint',
     'skillsSection',
@@ -292,13 +299,17 @@ describe('D17 五语词包可达', () => {
     ]),
   ].map((k) => `ecosystem.${k}`)
 
-  const read = (loc: string) =>
+  const readFile = (dir: string, loc: string) =>
     JSON.parse(
       readFileSync(
-        join(process.cwd(), '..', '..', 'packages/i18n/messages/web', `${loc}.json`),
+        join(process.cwd(), '..', '..', 'packages/i18n/messages', dir, `${loc}.json`),
         'utf8',
       ),
-    )
+    ) as Record<string, unknown>
+  const readPair = (loc: string) => ({
+    shared: readFile('shared', loc),
+    web: readFile('web', loc),
+  })
   const pick = (obj: Record<string, unknown>, path: string) =>
     path
       .split('.')
@@ -309,13 +320,14 @@ describe('D17 五语词包可达', () => {
 
   for (const loc of ['zh-CN', 'zh-TW', 'en', 'ja', 'ko']) {
     it(`${loc}: ${KEYS.length} 个键全部存在且非空、不回显键名`, () => {
-      const root = read(loc)
+      const { shared, web } = readPair(loc)
       for (const k of KEYS) {
-        const v = pick(root, k)
+        // ecosystem 词包已下放 shared；nav 等壳级词包仍在 web，按实际合并顺序取值
+        const v = pick(shared, k) ?? pick(web, k)
         expect(typeof v, `${loc} ${k} 缺失`).toBe('string')
         expect((v as string).trim().length, `${loc} ${k} 空值`).toBeGreaterThan(0)
       }
-      expect(typeof pick(root, 'nav.ecosystemHub')).toBe('string')
+      expect(typeof pick(web, 'nav.ecosystemHub')).toBe('string')
     })
   }
 

@@ -41,11 +41,10 @@ import {
   NativeSelect,
 } from '@ihui/ui-react'
 import { DataTable } from '@/components/data/DataTable'
-import { AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, AdminPageTitle } from '@/components/common'
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AdminPageContainer } from '@/components/common'
-import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 /** 四个策略键(与后端 isOrgPolicyKey / policyValueSchemas 完全同集合) */
 const POLICY_KEYS = [

@@ -16,8 +16,7 @@ import { DataTable, type Column } from '@/components/data/DataTable'
 import { Drawer } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import { AiAlert } from '@/components/ai/ai-assist'
-import { AdminPageContainer } from '@/components/common/AdminPageContainer'
-import { AdminPageTitle } from '@/components/common'
+import { AdminPageTitle, AdminPageContainer } from '@/components/common'
 
 interface Rule {
   id: string

@@ -19,7 +19,7 @@ test.describe('Admin CRUD 流程', () => {
     const url = page.url()
     expect(
       url.includes('/login') ||
-        url.includes('/register') ||
+        url.includes('/sso/register') ||
         url.includes('/403') ||
         url.includes('/admin/tags'),
     ).toBeTruthy()

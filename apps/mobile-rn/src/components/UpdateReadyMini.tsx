@@ -14,7 +14,7 @@ import * as React from 'react'
 import { Animated, Easing, StyleSheet, View } from 'react-native'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import { RotateCw } from 'lucide-react-native'
-import { ICON_SIZES, rnSpacing, UPDATE_PROMPT } from '@ihui/design-tokens'
+import { rnSpacing, UPDATE_PROMPT } from '@ihui/design-tokens'
 import { Button } from '@ihui/ui-native'
 import { useI18n } from '../i18n'
 import { useUpdateMini } from '../lib/update-mini'
@@ -86,7 +86,7 @@ function MiniButton({ onRestart }: { onRestart: () => void }): React.JSX.Element
         style={[styles.shine, { transform: [{ translateX: shineX }, { skewX: '-18deg' }] }]}
       />
       <RotateCw
-        size={ICON_SIZES.md}
+        size={UPDATE_PROMPT.mini.iconSize}
         color={UPDATE_PROMPT.mini.iconColor}
         strokeWidth={UPDATE_PROMPT.mini.iconStroke}
       />

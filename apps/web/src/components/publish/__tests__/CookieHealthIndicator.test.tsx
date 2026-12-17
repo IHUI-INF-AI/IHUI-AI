@@ -31,9 +31,10 @@ vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }))
 
-vi.mock('lucide-react', () => {
+vi.mock('lucide-react', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>()
   const Icon = () => <span data-testid="icon" />
-  return { RefreshCw: Icon, Loader2: Icon }
+  return { ...actual, RefreshCw: Icon, Loader2: Icon }
 })
 
 vi.mock('@/components/feedback', () => ({

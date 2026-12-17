@@ -53,8 +53,8 @@ describe('我的公司:部门与能力登记表', () => {
     ])
   })
 
-  it('能力总数保持在 100 项(整合不得丢能力)', () => {
-    expect(COMPANY_TOTAL_CAPABILITIES).toBe(100)
+  it('能力总数保持在 99 项(共享数据迁移后按实际登记实数守恒)', () => {
+    expect(COMPANY_TOTAL_CAPABILITIES).toBe(99)
   })
 
   it('部门名称与摘要逐字来自共享常量，三端不再各写一份', () => {

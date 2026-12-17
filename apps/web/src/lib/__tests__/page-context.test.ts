@@ -23,9 +23,10 @@ describe('pageNameFromPath', () => {
     expect(pageNameFromPath('/orders')).toBe('订单')
   })
 
-  it('管理台子路由按前缀归到管理台,公告等新登记路由可命中', () => {
-    // 2026-12-05 起高频子页已有细化名(users → 用户管理),兜底例子改用未登记的深子页。
-    expect(pageNameFromPath('/admin/system/tasks/log/today')).toBe('管理台')
+  it('管理台子路由按最长前缀归到对应页名,公告等新登记路由可命中', () => {
+    // 2026-12-05 共享词典已细化到 /admin/system/tasks,深子页取更精确的页名;未登记目录回落管理台
+    expect(pageNameFromPath('/admin/system/tasks/log/today')).toBe('系统任务')
+    expect(pageNameFromPath('/admin/system/unknown/x')).toBe('管理台')
     expect(pageNameFromPath('/announcements')).toBe('公告')
     expect(pageNameFromPath('/announcements/abc12345')).toBe('公告')
   })

@@ -20,6 +20,7 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { useAiPanelStore } from '@/stores/ai-panel'
+import { cancelCoalescedPersistWrites } from '@/stores/persist-helpers'
 
 function readRepo(relPath: string): string {
   return readFileSync(resolve(process.cwd(), relPath), 'utf-8')
@@ -52,6 +53,8 @@ describe('D182 行为层:ai-panel store 会话级全屏状态', () => {
   })
 
   it('persist merge 强制会话级复位:localStorage 旧残留 workAreaFullscreen:true ⇒ rehydrate 后回 false', async () => {
+    // 清掉前序用例写盘合并队列里的待落盘快照，确保本次 rehydrate 读的是夹具
+    cancelCoalescedPersistWrites()
     window.localStorage.setItem(
       'ihui-ai-panel',
       JSON.stringify({
@@ -59,6 +62,8 @@ describe('D182 行为层:ai-panel store 会话级全屏状态', () => {
         version: 5,
       }),
     )
+    // 2026-12-17 起 open 按当前视口档位收敛：宽屏(docked)才保持打开，窄屏不自动铺开。
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1440 })
     await useAiPanelStore.persist.rehydrate()
     const s = useAiPanelStore.getState()
     expect(s.workAreaFullscreen).toBe(false)
@@ -243,6 +248,7 @@ describe('D182/D183 词包五语言直锁(aiChat.headerActions)', () => {
       createDraftPullRequest: '创建 Draft PR',
       createDraftPullRequestOk: 'Draft PR 已创建',
       createDraftPullRequestFailed: '创建 Draft PR 失败',
+      openInCanvas: '在无限画布中打开',
     },
     'zh-TW': {
       panelGroupButtons: '面板組按鈕',
@@ -255,6 +261,7 @@ describe('D182/D183 词包五语言直锁(aiChat.headerActions)', () => {
       createDraftPullRequest: '建立 Draft PR',
       createDraftPullRequestOk: 'Draft PR 已建立',
       createDraftPullRequestFailed: '建立 Draft PR 失敗',
+      openInCanvas: '在無限畫布中開啟',
     },
     en: {
       panelGroupButtons: 'Panel action buttons',
@@ -267,6 +274,7 @@ describe('D182/D183 词包五语言直锁(aiChat.headerActions)', () => {
       createDraftPullRequest: 'Create Draft PR',
       createDraftPullRequestOk: 'Draft PR created',
       createDraftPullRequestFailed: 'Failed to create Draft PR',
+      openInCanvas: 'Open in infinite canvas',
     },
     ja: {
       panelGroupButtons: 'パネルアクションボタン',
@@ -279,6 +287,7 @@ describe('D182/D183 词包五语言直锁(aiChat.headerActions)', () => {
       createDraftPullRequest: 'Draft PR を作成',
       createDraftPullRequestOk: 'Draft PR を作成しました',
       createDraftPullRequestFailed: 'Draft PR の作成に失敗しました',
+      openInCanvas: '無限キャンバスで開く',
     },
     ko: {
       panelGroupButtons: '패널 작업 버튼',
@@ -291,10 +300,11 @@ describe('D182/D183 词包五语言直锁(aiChat.headerActions)', () => {
       createDraftPullRequest: 'Draft PR 만들기',
       createDraftPullRequestOk: 'Draft PR가 생성되었습니다',
       createDraftPullRequestFailed: 'Draft PR 생성 실패',
+      openInCanvas: '무한 캔버스에서 열기',
     },
   }
 
-  it('五语言十键逐一逐字一致(防某包漏插/翻译机踩键)', () => {
+  it('五语言十一键逐一逐字一致(防某包漏插/翻译机踩键)', () => {
     for (const locale of LOCALES) {
       expect(readLocale(locale).aiChat.headerActions, locale).toEqual(EXPECTED[locale])
     }

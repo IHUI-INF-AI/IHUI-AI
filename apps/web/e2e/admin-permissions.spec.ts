@@ -22,7 +22,7 @@ test.describe('Admin 权限控制', () => {
     const url = page.url()
     expect(
       url.includes('/login') ||
-        url.includes('/register') ||
+        url.includes('/sso/register') ||
         url.includes('/403') ||
         url.includes('/forbidden') ||
         url.includes('/admin'),
@@ -90,7 +90,7 @@ test.describe('Admin 不同角色权限边界', () => {
       // 应重定向或停留(但不应崩溃)
       expect(
         url.includes('/login') ||
-          url.includes('/register') ||
+          url.includes('/sso/register') ||
           url.includes('/403') ||
           url.includes('/forbidden') ||
           url.includes(path),

@@ -225,7 +225,7 @@ describe('D75 SideTaskLifecycleCard / 与 /side 队列语义不冲突(W27 预备
   const readSrc = (rel: string): string => readFileSync(join(here, rel), 'utf8')
 
   it('W27 规则原文仍在,且**预备消息分支在前**:pendingMessages > 0 先出队,仅无预备消息才补答侧问', () => {
-    const src = readSrc('../../chat/message-input.tsx')
+    const src = readSrc('../../chat/use-message-input-controller.tsx')
     const pendIdx = src.indexOf('if (pendingMessages.length > 0)')
     const sideIdx = src.indexOf('} else if (sideQueue && sideQueue.length > 0)')
     expect(pendIdx).toBeGreaterThan(-1)

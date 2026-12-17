@@ -13,8 +13,7 @@ import { ArrowLeft, LayoutTemplate, Loader2, Sparkles } from 'lucide-react'
 import { Card, CardContent, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { AiAssistButton } from '@/components/ai/ai-assist'
-import { Empty } from '@/components/common/Empty'
-import { AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, Empty } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
 export interface TemplateGalleryItem {

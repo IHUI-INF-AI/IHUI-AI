@@ -61,6 +61,8 @@ vi.mock('@ihui/ui-react', () => {
     DialogContent: passthrough,
     DialogTitle: passthrough,
     DialogDescription: passthrough,
+    TapTarget: ({ children, ...rest }: { children?: ReactNode }) =>
+      createElement('button', rest, children),
     // 0c7ca66b99 起 LoginDialog 会渲染 ConfirmDialog(admin 大屏自选弹窗),
     // 它额外用到 DialogHeader / DialogFooter ⇒ mock 面必须同步补全,否则挂载即抛
     DialogHeader: passthrough,

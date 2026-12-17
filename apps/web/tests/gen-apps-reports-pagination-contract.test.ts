@@ -21,8 +21,8 @@ const api = fs.readFileSync(path.join(root, 'apps/api/src/routes/gen-app-admin.t
 describe('应用广场举报分页契约', () => {
   it('前端按 page/pageSize 请求并渲染统一翻页器', () => {
     expect(page).toContain('page=${page}&pageSize=${PAGE_SIZE}')
-    expect(page).toContain('<ListPager')
-    expect(page).toContain('totalPages')
+    expect(page).toContain('pagination={{ page, pageSize: PAGE_SIZE, total }}')
+    expect(page).toContain('PAGE_SIZE')
     expect(page).not.toContain('pageSize=100')
   })
 

@@ -15,6 +15,7 @@ import {
 import { SITE_ORIGIN } from '@/lib/site-origin'
 import { Toaster } from '@/components/common/Toaster'
 import { NativeBridgeBanner } from '@/components/native-bridge-banner'
+import { SW_SKIP_HOST_PATTERN } from '@/lib/sw-register-gate'
 // 实时汇率预热 + 展示货币首帧口径播种(2026-11-14 立):任意页面首屏即拉取,
 // 供全站金额按即时汇率换算;SSR 口径经 cookie 播种,会格式化金额的服务端页面
 // 各自再调用 seedServerCurrency(layout 与 page 是不同模块实例)。
@@ -737,14 +738,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           这里注册完立即 update() 一次,配合 sw.js 里每次部署唯一 BUILD_ID,
           使"部署 → 用户下次进入即拿到新版本"成为确定性行为而不是碰运气。
 
-          另:`!location.host.includes('localhost')` 保留 —— 本地 dev 不起 SW,
-          避免开发时被 SW 缓存干扰(Turbopack HMR 与 SW 缓存互相打架很难排查)。
+          本地 dev / 回环 / 内网地址不起 SW(判据单一来源 `@/lib/sw-register-gate`),
+          避免开发时被 SW 缓存干扰,也不让 127.0.0.1/192.168.* 漏判。
         */}
         <Script
           id="sw-register"
           strategy="afterInteractive"
           dangerouslySetInnerHTML={{
-            __html: `if('serviceWorker' in navigator && !location.host.includes('localhost')){var reg=function(){navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(function(r){r.update().catch(function(){})}).catch(function(){})};if(document.readyState==='complete'){reg()}else{window.addEventListener('load',reg,{once:true})}}`,
+            __html: `if('serviceWorker' in navigator && !new RegExp(${JSON.stringify(SW_SKIP_HOST_PATTERN.source)},'i').test(location.hostname)){var reg=function(){navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(function(r){r.update().catch(function(){})}).catch(function(){})};if(document.readyState==='complete'){reg()}else{window.addEventListener('load',reg,{once:true})}}`,
           }}
         />
       </body>

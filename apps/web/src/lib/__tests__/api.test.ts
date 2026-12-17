@@ -240,17 +240,14 @@ describe('fetchApi', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
-  it('连续两次网络失败时返回错误(重试耗尽)', async () => {
-    const fetchMock = vi
-      .fn()
-      .mockRejectedValueOnce(new Error('network down'))
-      .mockRejectedValueOnce(new Error('network down'))
+  it('连续网络失败时返回错误(重试耗尽,共 3 次尝试)', async () => {
+    const fetchMock = vi.fn().mockRejectedValue(new Error('network down'))
     global.fetch = fetchMock as unknown as typeof fetch
 
     const r = await fetchApi('/api/test')
     expect(r.success).toBe(false)
     if (!r.success) expect(r.error).toBe('network down')
-    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(fetchMock).toHaveBeenCalledTimes(3)
   })
 })
 
