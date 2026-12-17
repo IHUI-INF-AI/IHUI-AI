@@ -72,6 +72,7 @@ const legacySources = [
 ] as const
 
 const legacyExactPaths = [
+  '/admin/api-logs',
   '/admin/monitor/dashboard',
   '/admin/mobile-adapter',
   '/admin/performance-dashboard',

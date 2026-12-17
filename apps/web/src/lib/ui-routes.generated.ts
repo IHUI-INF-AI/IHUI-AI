@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: 4700f502a89fced9ad7be673d9dbfa3295ec3bed
-// inputsSha256: ecf7bb308f3093a8fbc048d3f16e25a20fb7fde71841b58fab18cfed710697f5
+// sourceCommit: 1df59e1da2f3b75f84a0f19b5c66b71d7f31a545
+// inputsSha256: e1dc4c4167d51d71ad3e41a1a4a437e1da2170f16cd8f7095ac9d003245d03de
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -43,7 +43,6 @@
 // input: apps/web/app/(main)/admin/ai-world/sites/page.tsx a59630014a676a9eeb4da9adfd7eb67669c41cb565a8f8c0f13d88aa093ef925
 // input: apps/web/app/(main)/admin/announcements/page.tsx 32dab6ec13d951b763e3b41fddfb10b1c37ba32e3fe498482c3cd61b1448470f
 // input: apps/web/app/(main)/admin/api-groups/page.tsx dba422f5c53d7754b75295c93a18df8b09903525fb88cac27c930910dc3d5481
-// input: apps/web/app/(main)/admin/api-logs/page.tsx 5d1401a8c5a35233f396965956c8f4f7227ea67dfd1d331107ed2a83dbc255af
 // input: apps/web/app/(main)/admin/api-platform/apps/page.tsx 9f73c43dedc59b957081224eb2487176e9cf91f7bd7e1dd1348a504744895f6b
 // input: apps/web/app/(main)/admin/api-platform/billing/page.tsx 153f2c84cd991309c82a383399bcf9ee777c5edb656836f727294da2b849335c
 // input: apps/web/app/(main)/admin/api-platform/packages/page.tsx 9044d6e0c04777622fd0d7210cfdf263d465dd3eb709e8304291ccf2d1079bec
@@ -863,7 +862,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx 4a0640b91b55cdce036d25bc117851a18a7f6f3b1ed45a9a484ad8d1d3030b6e
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2026-12-17T10:57:22.002Z
+// generatedAt: 2026-12-17T11:00:36.585Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
@@ -893,7 +892,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/admin/ai-world/sites', param: false, group: 'admin' },
   { path: '/admin/announcements', param: false, group: 'admin' },
   { path: '/admin/api-groups', param: false, group: 'admin' },
-  { path: '/admin/api-logs', param: false, group: 'admin' },
   { path: '/admin/api-platform/apps', param: false, group: 'admin' },
   { path: '/admin/api-platform/billing', param: false, group: 'admin' },
   { path: '/admin/api-platform/packages', param: false, group: 'admin' },

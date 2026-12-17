@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=6254511d6d77b98f9231838477d6030b7ed31a6a3815e65799adcf75c49bc5ed navigator=2838a7a315423d224680ea33bf306f55482b6c86197314763f3b94207e0efe93 overrides=64cd15297952a212bde00e4558ee2f1b300b7634e5baf553c8b0e86e275e59a0
+// inputSha256: contract=07f40ec14d391ece39b34073aa9c20c9a60ba5a7f3358b31ea06fb0e7b1eadb7 navigator=2838a7a315423d224680ea33bf306f55482b6c86197314763f3b94207e0efe93 overrides=64cd15297952a212bde00e4558ee2f1b300b7634e5baf553c8b0e86e275e59a0
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -39,7 +39,6 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
       'admin/ai-world/sites',
       'admin/announcements',
       'admin/api-groups',
-      'admin/api-logs',
       'admin/api-platform/apps',
       'admin/api-platform/billing',
       'admin/api-platform/packages',

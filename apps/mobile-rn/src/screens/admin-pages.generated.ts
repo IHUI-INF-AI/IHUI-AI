@@ -37,7 +37,6 @@ export const ADMIN_PAGES: Record<string, AdminPageDef> = {
   'ai-world/sites': { label: 'AI 世界', endpoint: '/api/ai-world' },
   announcements: { label: '公告管理', endpoint: '/api/admin/announcements' },
   'api-groups': { label: 'API 分组', endpoint: '/api/admin/api-groups' },
-  'api-logs': { label: 'API 日志', endpoint: '/api/admin/api-logs' },
   'api-platform/apps': { label: 'API 平台应用', endpoint: '/api/admin/api-platform/apps' },
   'api-platform/billing': {
     label: 'API 平台计费',
