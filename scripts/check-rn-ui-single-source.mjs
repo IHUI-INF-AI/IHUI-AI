@@ -520,9 +520,9 @@ const RULES = [
   //   b) Tappable 样式引用了 *ChipActive/*PillActive 等选中态样式键,或 *Chip/*Pill + 选中状态。
   {
     id: 'R38',
-    label: '手写选择片(Tappable + 本地 Chip 样式自绘)',
+    label: '手写选择片(Tappable/Button + 本地样式或 className 自绘)',
     count: countHandRolledOptionChip,
-    fix: '可选/分页/开关标签一律改用 @ihui/ui-native 的 OptionChip:选中走 selected,单选/多选/页签走 role="radio|checkbox|tab|button",颜色/字重走 variant 或 palette,几何/圆角/描边由共享基座兜底;仅整行列表项(内含共享 Checkbox/Radio)保留行级 Tappable',
+    fix: '可选/分页/开关标签一律改用 @ihui/ui-native 的 OptionChip:选中走 selected,单选/多选/页签走 role="radio|checkbox|tab|button",颜色/字重走 variant 或 palette,几何/圆角/描边由共享基座兜底;禁止用 Tappable/Button 配 bg-cta/bg-muted 或 brand.cta 内联样式自绘紧凑选择片;仅整行列表项/卡片(内含共享 Checkbox/Radio)保留行级 Tappable',
   },
   // R39:头像重复手绘(2026-12-17 立,李总「所有组件统一走共享实现」)。
   // 身份头像曾散落在几十个屏里各自拼 AppImage/Image + View 兜底 + Text 首字,
@@ -537,6 +537,16 @@ const RULES = [
     label: '头像重复手绘(本地 AppImage/Image + 兜底 Text + avatarInitial)',
     count: countHandRolledAvatar,
     fix: '身份头像一律改用 @ihui/ui-native 的 Avatar:传 size/name/source,圆角、底色、图片覆盖、失败与首字兜底由共享基座统一;禁止在页面里用 AppImage/Image + Text 自拼头像或自调 avatarInitial',
+  },
+  // R40:非 Button 路径直取 buttonAppearance(2026-12-17 立,李总「所有按钮都得统一」)。
+  // 按钮外观基座只在 @ihui/ui-native 的 button.tsx 内部使用;消费面仍散落
+  // `...buttonAppearance(tk, ...)` 手拼 View/Tappable 按钮,导致禁用态、按压反馈、
+  // 主题翻面、高度档位各自为政。所有消费面按钮统一走共享 Button(variant/size)。
+  {
+    id: 'R40',
+    label: '非 Button 路径直取 buttonAppearance 自绘按钮外观',
+    count: countDirectButtonAppearance,
+    fix: '删掉消费面对 buttonAppearance 的直接调用,按钮改用 @ihui/ui-native 的 Button(variant/size);不可点占位用 Button disabled;样式只留布局/宽度/外边距',
   },
 ]
 
@@ -2373,13 +2383,45 @@ function countHandRolledOptionChip(text, rel) {
     const activeChip = refs.some((k) => /(?:Chip|Pill)(?:Active|On|Selected|Checked)$/i.test(k))
     const baseChip = refs.some((k) => /(?:Chip|Pill)$/i.test(k))
     const rowLevel = refs.some((k) => /(?:Row|Card|Item)$/i.test(k))
-    if (activeChip || (baseChip && (role === 'radio' || role === 'checkbox' || role === 'tab'))) {
+    // className 自绘紧凑选择片(px-3 py-1.5 + 选中态 bg-cta/border-stroke-selected)
+    const classChip =
+      /\bpx-3\s+py-1\.5\b/.test(open) &&
+      /(?:bg-cta|border-stroke-selected)/.test(open) &&
+      /(?:active|selected|checked)/i.test(open)
+    // 内联样式自绘选择片(选中态 brand.cta / surface.inputBg + 水平垂直内边距)
+    const styleChip =
+      /(?:brand\.cta|surface\.inputBg)/.test(open) &&
+      /(?:paddingHorizontal|paddingVertical)/.test(open)
+    if (
+      activeChip ||
+      classChip ||
+      styleChip ||
+      (baseChip && (role === 'radio' || role === 'checkbox' || role === 'tab'))
+    ) {
       n += 1
       continue
     }
     if ((role === 'radio' || role === 'checkbox') && !rowLevel) {
       const wrapsShared = /<(?:Radio|Checkbox|Button)\b/.test(block)
       if (!wrapsShared) n += 1
+    }
+  }
+  // Button 被当成选择片涂 className 底色(应由 OptionChip 承接)
+  let fromBtn = 0
+  while (true) {
+    const at = text.indexOf('<Button', fromBtn)
+    if (at < 0) break
+    fromBtn = at + 7
+    const ch = text[fromBtn]
+    if (ch && /[A-Za-z0-9_$]/.test(ch)) continue
+    const open = readJsxOpeningTag(text, at)
+    if (!open) continue
+    if (
+      /\bpx-3\s+py-1\.5\b/.test(open) &&
+      /(?:bg-cta|bg-muted)/.test(open) &&
+      /(?:active|selected|checked)/i.test(open)
+    ) {
+      n += 1
     }
   }
   return n
@@ -2390,6 +2432,7 @@ function countHandRolledAvatar(text, rel) {
   const r = rel || ''
   if (/\/__tests__\/|\/tests\/|\.test\./.test(r)) return 0
   if (/^packages\/ui-native\/src\/avatar\.tsx$/.test(r)) return 0
+  const fileIsAvatar = /(?:^|\/)[^/]*avatar[^/]*\.(?:tsx?|jsx?)$/i.test(r)
   let n = 0
   for (const tag of ['AppImage', 'Image']) {
     let from = 0
@@ -2402,7 +2445,7 @@ function countHandRolledAvatar(text, rel) {
       const open = readJsxOpeningTag(text, at)
       if (!open) continue
       const style = open.match(/\bstyle\s*=\s*\{([^}]*)\}/)
-      if (style && /avatar/i.test(style[1])) n += 1
+      if ((style && /avatar/i.test(style[1])) || /\bavatar/i.test(open) || fileIsAvatar) n += 1
     }
   }
   let tFrom = 0
@@ -2420,6 +2463,15 @@ function countHandRolledAvatar(text, rel) {
   const initialCalls = text.match(/\bavatarInitial\s*\(/g)
   if (initialCalls) n += initialCalls.length
   return n
+}
+
+/** R40:非 Button 路径直取 buttonAppearance(按钮已统一走共享 Button)。 */
+function countDirectButtonAppearance(text, rel) {
+  const r = rel || ''
+  if (/\/__tests__\/|\/tests\/|\.test\./.test(r)) return 0
+  if (/^packages\/ui-native\/src\//.test(r)) return 0
+  const m = text.match(/\bbuttonAppearance\s*\(/g)
+  return m ? m.length : 0
 }
 
 function countInText(text, rule, rel) {
@@ -3607,6 +3659,74 @@ function selfTest() {
       id: 'R39',
       want: 0,
       rel: 'packages/ui-native/src/avatar.tsx',
+    },
+    {
+      text: '<AppImage source={{ uri: item.avatar }} style={styles.icon} resizeMode="cover" />',
+      id: 'R39',
+      want: 1,
+      rel: 'apps/mobile-rn/src/components/AgentList.tsx',
+    },
+    {
+      text: '<Image source={avatarSource} style={styles.heroImage} resizeMode="cover" />',
+      id: 'R39',
+      want: 1,
+      rel: 'packages/app/src/features/carte/CarteScreen.tsx',
+    },
+    {
+      text: '<AppImage source={{ uri: cover }} style={styles.coverImg} />',
+      id: 'R39',
+      want: 1,
+      rel: 'packages/app/src/features/x/AgentAvatar.tsx',
+    },
+    {
+      text: '<AppImage source={{ uri: a.cover }} style={styles.cardCoverImg} resizeMode="cover" />',
+      id: 'R39',
+      want: 0,
+      rel: 'packages/app/src/features/community/CommunityHomeScreen.tsx',
+    },
+    // R38 扩展:className/内联样式自绘紧凑选择片与 Button 误用同样拦
+    {
+      text: '<Tappable className={`mb-2 mr-2 rounded-md px-3 py-1.5 ${active ? \'bg-cta\' : \'bg-muted\'}`}><Text>日</Text></Tappable>',
+      id: 'R38',
+      want: 1,
+      rel: 'apps/mobile-rn/src/screens/XScreen.tsx',
+    },
+    {
+      text: '<Tappable style={{ backgroundColor: on ? tk.brand.cta : tk.surface.inputBg, paddingHorizontal: rnSpacing.sm, paddingVertical: rnSpacing.xs }}><Text>正确</Text></Tappable>',
+      id: 'R38',
+      want: 1,
+      rel: 'apps/mobile-rn/src/components/X.tsx',
+    },
+    {
+      text: '<Button className={`rounded-md px-3 py-1.5 ${active ? \'bg-cta\' : \'bg-muted\'}`}><Text>流水线</Text></Button>',
+      id: 'R38',
+      want: 1,
+      rel: 'apps/mobile-rn/src/screens/Y.tsx',
+    },
+    {
+      text: '<Tappable className={`mt-2 rounded-md border p-3 ${checked ? \'border-stroke-selected bg-muted\' : \'border-stroke-default\'}`}><Text>来源</Text></Tappable>',
+      id: 'R38',
+      want: 0,
+      rel: 'apps/mobile-rn/src/screens/Z.tsx',
+    },
+    // R40:消费面不得直接调用 buttonAppearance
+    {
+      text: "const s = StyleSheet.create({ btn: { ...buttonAppearance(tk, 'tertiary', 'compact') } })",
+      id: 'R40',
+      want: 1,
+      rel: 'packages/app/src/features/x/XScreen.tsx',
+    },
+    {
+      text: "<Button variant=\"tertiary\" size=\"sm\" disabled>{t('activities.join')}</Button>",
+      id: 'R40',
+      want: 0,
+      rel: 'packages/app/src/features/x/XScreen.tsx',
+    },
+    {
+      text: "const s = { ...buttonAppearance(tk, 'default', 'regular') }",
+      id: 'R40',
+      want: 0,
+      rel: 'packages/ui-native/src/button.tsx',
     },
   ]
   let bad = 0

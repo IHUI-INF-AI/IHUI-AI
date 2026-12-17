@@ -42,9 +42,9 @@ import {
 } from '@ihui/shared/constants/trader-plan-promo'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadius } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 
-import { cardSurface, Button, Tappable } from '@ihui/ui-native'
+import { Avatar, cardSurface, Button, Tappable } from '@ihui/ui-native'
 export type { TraderPlanImageSlot, TraderPlanSegment }
 
 export interface TraderPlanPromoProps {
@@ -140,13 +140,7 @@ export function RecruitmentScreen({
           if (seg.id === 'founder') {
             return (
               <View key={seg.id} style={styles.founderRow}>
-                {seg.imageSlot ? (
-                  <Image
-                    source={sources[seg.imageSlot]}
-                    style={styles.decorImage}
-                    resizeMode="cover"
-                  />
-                ) : null}
+                {seg.imageSlot ? <Avatar size={50} source={sources[seg.imageSlot]} /> : null}
                 <View style={styles.founderText}>{renderTexts(seg)}</View>
               </View>
             )
@@ -203,7 +197,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     segmentBlock: { marginTop: rnSpacing.md },
     founderRow: { flexDirection: 'row', alignItems: 'center' },
-    decorImage: { width: 50, height: 50, borderRadius: rnRadius['2xl'] },
     founderText: { flex: 1, marginLeft: rnSpacing.md },
     founder: {
       fontSize: rnType.title.size,
