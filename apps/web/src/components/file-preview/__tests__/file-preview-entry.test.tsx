@@ -161,7 +161,7 @@ describe('W 组:派发器装车与判型分流', () => {
 
   it('反向锁:会话流渲染位必须真的引用派发器(改了判据没接线 = 一路绿灯)', () => {
     const wired = readFileSync(path.join(HERE, '..', '..', 'ai', 'markdown-stream.tsx'), 'utf8')
-    expect(wired).toContain("from '@/components/media/universal-file-preview'")
+    expect(wired).toMatch(/from '@\/components\/media\/universal-file-preview'|import\('@\/components\/media\/universal-file-preview'\)/)
     expect(wired).toContain('<UniversalFilePreview')
     // 旧的三行分支不得复活成第二套并行实现
     expect(wired).not.toContain('<PdfEmbed')

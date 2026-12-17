@@ -371,3 +371,13 @@ describe('消息列表通知归属与画布订阅不得逐帧分配/重复订阅
     expect(canvas).toMatch(/useChat\(\{\s*subscribeMessages:\s*false\s*\}\)/)
   })
 })
+describe('Markdown 公式包按需加载不占首屏(对标 Chrome)', () => {
+  it('markdown-stream 不静态引入 rehype-katex,只在含公式时动态加载', () => {
+    const src = read('src/components/ai/markdown-stream.tsx')
+    expect(src).not.toMatch(/import\s+rehypeKatex\s+from\s+['"]rehype-katex['"]/)
+    expect(src).toMatch(/useMarkdownRehypePlugins\(markdownHasMath\)/)
+    const lazy = read('src/components/ai/markdown-katex-lazy.ts')
+    expect(lazy).toMatch(/import\('rehype-katex'\)/)
+    expect(lazy).toMatch(/export function hasMarkdownMath/)
+  })
+})
