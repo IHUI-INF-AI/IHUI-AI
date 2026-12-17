@@ -82,13 +82,20 @@ export { Avatar, type AvatarProps } from './avatar'
 export { Badge, badgeVariants, type BadgeProps } from './badge'
 // 只读徽标的几何唯一档(2026-12-15):三根面 `badge`/`statusBadge`/`typeBadge` 同一张脸,
 // 颜色仍由调用方按语义叠加 —— 导出缺了这一行,全端 30+ 处 import 会整片 TS2305。
-export { badgeBox, badgeTextStyle, BADGE_PADDING_X, BADGE_PADDING_Y, BADGE_RADIUS } from './badge-appearance'
+export {
+  badgeBox,
+  badgeTextStyle,
+  BADGE_PADDING_X,
+  BADGE_PADDING_Y,
+  BADGE_RADIUS,
+} from './badge-appearance'
 export { Switch, type SwitchProps } from './switch'
 export { Checkbox, type CheckboxProps } from './checkbox'
 export { Radio, type RadioProps } from './radio'
 export {
   OptionChip,
   type OptionChipProps,
+  type OptionChipPalette,
   type OptionChipVariant,
   type OptionChipRole,
   type OptionChipInactiveSurface,
@@ -138,11 +145,7 @@ export * from './business/types'
 export { DIALOG_HEIGHT_RATIOS, type DialogHeightRatio } from './dialog-geometry'
 export { useDialogHeightStyle, useDialogMaxHeightStyle } from './use-dialog-height'
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-export {
-  ModalPanel,
-  modalScrim,
-  type ModalPanelProps,
-} from './modal-panel'
+export { ModalPanel, modalScrim, type ModalPanelProps } from './modal-panel'
 export {
   SameWindowModalHost,
   closeTopSameWindowModal,

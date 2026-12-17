@@ -30,14 +30,28 @@ export type OptionChipVariant = 'solid' | 'outline' | 'soft'
 export type OptionChipRole = 'button' | 'radio' | 'checkbox'
 export type OptionChipInactiveSurface = 'card' | 'muted' | 'transparent'
 
+export interface OptionChipPalette {
+  activeBg?: string
+  activeBorder?: string
+  activeText?: string
+  activeWeight?: TextStyle['fontWeight']
+  inactiveBg?: string
+  inactiveBorder?: string
+  inactiveText?: string
+  inactiveWeight?: TextStyle['fontWeight']
+}
+
 export interface OptionChipProps {
   selected?: boolean
   onPress: () => void
-  label: string
+  /** 字符串走统一字号字重;复合内容(图标+多段文字)直接作为行内节点渲染,几何与语义仍由本组件兜底。 */
+  label: ReactNode
   leading?: ReactNode
   variant?: OptionChipVariant
   role?: OptionChipRole
   inactiveSurface?: OptionChipInactiveSurface
+  /** 场景语义色(如财务青绿、模型对比品牌边)只覆盖颜色/字重,几何与圆角仍走单一真相源。 */
+  palette?: OptionChipPalette
   disabled?: boolean
   testID?: string
   style?: StyleProp<ViewStyle>
@@ -52,6 +66,7 @@ export function OptionChip({
   variant = 'solid',
   role = 'button',
   inactiveSurface = 'card',
+  palette: paletteOverride,
   disabled = false,
   testID,
   style,
@@ -67,35 +82,60 @@ export function OptionChip({
         ? 'transparent'
         : tk.surface.card
 
-  const palette =
+  const basePalette =
     variant === 'outline'
       ? {
-          backgroundColor: tk.surface.card,
-          borderColor: selected ? tk.stroke.selected : tk.stroke.default,
-          color: selected ? tk.brand.DEFAULT : tk.text.medium,
-          fontWeight: selected ? FONT_WEIGHTS.semibold : FONT_WEIGHTS.regular,
+          activeBg: tk.surface.card,
+          activeBorder: tk.stroke.selected,
+          activeText: tk.brand.DEFAULT,
+          activeWeight: FONT_WEIGHTS.semibold,
+          inactiveBg: tk.surface.card,
+          inactiveBorder: tk.stroke.default,
+          inactiveText: tk.text.medium,
+          inactiveWeight: FONT_WEIGHTS.regular,
         }
       : variant === 'soft'
         ? {
-            backgroundColor: selected ? tk.surface.muted : tk.surface.card,
-            borderColor: tk.stroke.default,
-            color: selected ? tk.text.primary : tk.text.secondary,
-            fontWeight: selected ? FONT_WEIGHTS.medium : FONT_WEIGHTS.regular,
+            activeBg: tk.surface.muted,
+            activeBorder: tk.stroke.default,
+            activeText: tk.text.primary,
+            activeWeight: FONT_WEIGHTS.medium,
+            inactiveBg: tk.surface.card,
+            inactiveBorder: tk.stroke.default,
+            inactiveText: tk.text.secondary,
+            inactiveWeight: FONT_WEIGHTS.regular,
           }
         : {
-            backgroundColor: selected ? tk.brand.cta : inactiveBg,
-            borderColor: selected ? tk.stroke.selected : tk.stroke.default,
-            color: selected ? tk.brand.ctaForeground : tk.text.secondary,
-            fontWeight: selected ? FONT_WEIGHTS.medium : FONT_WEIGHTS.regular,
+            activeBg: tk.brand.cta,
+            activeBorder: tk.stroke.selected,
+            activeText: tk.brand.ctaForeground,
+            activeWeight: FONT_WEIGHTS.medium,
+            inactiveBg,
+            inactiveBorder: tk.stroke.default,
+            inactiveText: tk.text.secondary,
+            inactiveWeight: FONT_WEIGHTS.regular,
           }
+
+  const palette = {
+    backgroundColor: selected
+      ? (paletteOverride?.activeBg ?? basePalette.activeBg)
+      : (paletteOverride?.inactiveBg ?? basePalette.inactiveBg),
+    borderColor: selected
+      ? (paletteOverride?.activeBorder ?? basePalette.activeBorder)
+      : (paletteOverride?.inactiveBorder ?? basePalette.inactiveBorder),
+    color: selected
+      ? (paletteOverride?.activeText ?? basePalette.activeText)
+      : (paletteOverride?.inactiveText ?? basePalette.inactiveText),
+    fontWeight: selected
+      ? (paletteOverride?.activeWeight ?? basePalette.activeWeight)
+      : (paletteOverride?.inactiveWeight ?? basePalette.inactiveWeight),
+  }
 
   return (
     <Tappable
       accessibilityRole={role}
       accessibilityState={
-        role === 'checkbox'
-          ? { checked: selected, disabled }
-          : { selected, disabled }
+        role === 'checkbox' ? { checked: selected, disabled } : { selected, disabled }
       }
       testID={testID}
       disabled={disabled}
@@ -117,20 +157,23 @@ export function OptionChip({
       ]}
     >
       {leading}
-      <Text
-        style={[
-          {
-            fontSize: rnType.bodySm.size,
-            lineHeight: rnType.bodySm.lineHeight,
-            color: palette.color,
-            fontWeight: palette.fontWeight,
-          },
-          textStyle,
-        ]}
-      >
-        {label}
-      </Text>
+      {typeof label === 'string' || typeof label === 'number' ? (
+        <Text
+          style={[
+            {
+              fontSize: rnType.bodySm.size,
+              lineHeight: rnType.bodySm.lineHeight,
+              color: palette.color,
+              fontWeight: palette.fontWeight,
+            },
+            textStyle,
+          ]}
+        >
+          {label}
+        </Text>
+      ) : (
+        label
+      )}
     </Tappable>
   )
 }
-

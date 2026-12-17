@@ -22,6 +22,7 @@ import {
   Checkbox,
   Input,
   Tappable,
+  OptionChip,
   badgeTextStyle,
   Button,
 } from '@ihui/ui-native'
@@ -78,6 +79,16 @@ export function NewsletterScreen({
 }: NewsletterScreenProps) {
   const tk = getTokens(colorScheme ?? 'light')
   const styles = useMemo(() => createStyles(tk), [tk])
+  const tagChipPalette = {
+    activeBg: tk.surface.muted,
+    activeBorder: tk.stroke.selected,
+    activeText: tk.text.primary,
+    activeWeight: FONT_WEIGHTS.medium,
+    inactiveBg: 'transparent',
+    inactiveBorder: tk.stroke.subtle,
+    inactiveText: tk.text.secondary,
+    inactiveWeight: FONT_WEIGHTS.regular,
+  }
 
   const [email, setEmail] = useState('')
   const [interests, setInterests] = useState<NewsletterInterest[]>([])
@@ -186,17 +197,17 @@ export function NewsletterScreen({
                 {NEWSLETTER_INTERESTS.map((tag) => {
                   const on = interests.includes(tag)
                   return (
-                    <Tappable
+                    <OptionChip
                       key={tag}
-                      accessibilityRole="checkbox"
-                      accessibilityState={{ checked: on }}
-                      style={[styles.tagChip, on ? styles.tagChipOn : null]}
+                      selected={on}
+                      role="checkbox"
                       onPress={() => toggle(tag)}
-                    >
-                      <Text style={[styles.tagText, on ? styles.tagTextOn : null]}>
-                        {t(`newsletter.form.tags.${tag}`)}
-                      </Text>
-                    </Tappable>
+                      label={t(`newsletter.form.tags.${tag}`)}
+                      variant="soft"
+                      palette={tagChipPalette}
+                      style={styles.tagChip}
+                      textStyle={styles.tagText}
+                    />
                   )
                 })}
               </View>
@@ -336,20 +347,11 @@ function createStyles(tk: AppThemeTokens) {
       minHeight: rnControlHeight.compact,
       justifyContent: 'center',
       paddingHorizontal: rnSpacing['sm-loose'],
-      borderRadius: rnRadiusFor.chip,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.subtle,
-    },
-    tagChipOn: {
-      borderColor: tk.stroke.selected,
-      backgroundColor: tk.surface.muted,
     },
     tagText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
-      color: tk.text.secondary,
     },
-    tagTextOn: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.medium },
 
     agreeRow: {
       flexDirection: 'row',
