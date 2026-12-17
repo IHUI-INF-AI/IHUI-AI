@@ -12,7 +12,6 @@ import {
 } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnGeometry,
@@ -22,7 +21,7 @@ import {
   rnType,
 } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
-import { AppImage, Tappable, Button } from '@ihui/ui-native'
+import { AppImage, OptionChip, Tappable, Button } from '@ihui/ui-native'
 export type ChatActionBarIconType = 'camera' | 'album' | 'file' | 'wxfile'
 
 export interface ChatActionBarAction {
@@ -223,23 +222,28 @@ export function ChatActionBar({
             </Button>
           ))}
           {toggles.map((tg: ChatActionBarToggle) => (
-            <Tappable
-              accessibilityRole="tab"
+            <OptionChip
+              role="tab"
               key={tg.key}
-              style={[
-                styles.toggleChip,
-                tg.active && styles.toggleChipActive,
-                tg.disabled && styles.disabled,
-              ]}
+              style={[styles.toggleChip, tg.disabled && styles.disabled]}
+              selected={tg.active === true}
               onPress={() => onToggle?.(tg.key)}
               disabled={tg.disabled === true}
-              accessibilityState={{ selected: tg.active }}
               accessibilityLabel={tg.label}
-            >
-              <Text style={[styles.toggleText, tg.active && styles.toggleTextActive]}>
-                {tg.label}
-              </Text>
-            </Tappable>
+              label={tg.label}
+              variant="outline"
+              palette={{
+                activeBg: tk.surface.muted,
+                activeBorder: tk.stroke.default,
+                activeText: tk.text.primary,
+                activeWeight: FONT_WEIGHTS.semibold,
+                inactiveBg: tk.surface.card,
+                inactiveBorder: tk.stroke.default,
+                inactiveText: tk.text.secondary,
+                inactiveWeight: FONT_WEIGHTS.regular,
+              }}
+              textStyle={styles.toggleText}
+            />
           ))}
         </View>
       ) : null}
@@ -408,21 +412,11 @@ function createStyles(tk: AppThemeTokens) {
     toggleChip: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadiusFor.chip,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.card,
-    },
-    toggleChipActive: {
-      borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.muted,
     },
     toggleText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
-      color: tk.text.secondary,
     },
-    toggleTextActive: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
     iconGroup: {
       flexDirection: 'row',
       alignItems: 'center',

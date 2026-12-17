@@ -40,6 +40,7 @@ import {
   AppModal,
   DIALOG_HEIGHT_RATIOS,
   Loading,
+  OptionChip,
   Sheet,
   Tappable,
   badgeTextStyle,
@@ -488,19 +489,27 @@ export function EduTeacherStudyPlanScreen({
               {PLAN_STATUS_ORDER.map((status) => {
                 const current = selectedPlan.status === status
                 return (
-                  <Tappable
+                  <OptionChip
                     key={status}
-                    style={[styles.statusChip, current ? styles.statusChipActive : null]}
+                    selected={current}
+                    role="radio"
                     onPress={() => onUpdateStatus(selectedPlan, status)}
                     disabled={current || saving}
-                    accessibilityRole="button"
-                  >
-                    <Text
-                      style={[styles.statusChipText, current ? styles.statusChipTextActive : null]}
-                    >
-                      {statusLabel(status)}
-                    </Text>
-                  </Tappable>
+                    label={statusLabel(status)}
+                    variant="outline"
+                    palette={{
+                      activeBg: tk.surface.muted,
+                      activeBorder: tk.stroke.selected,
+                      activeText: tk.text.primary,
+                      activeWeight: FONT_WEIGHTS.semibold,
+                      inactiveBg: tk.surface.card,
+                      inactiveBorder: tk.stroke.default,
+                      inactiveText: tk.text.secondary,
+                      inactiveWeight: FONT_WEIGHTS.regular,
+                    }}
+                    style={styles.statusChip}
+                    textStyle={styles.statusChipText}
+                  />
                 )
               })}
             </View>
@@ -765,21 +774,26 @@ export function EduTeacherStudyPlanScreen({
                       {PLAN_TYPE_ORDER.map((planType) => {
                         const current = form.planType === planType
                         return (
-                          <Tappable
+                          <OptionChip
                             key={planType}
-                            style={[styles.statusChip, current ? styles.statusChipActive : null]}
+                            selected={current}
+                            role="radio"
                             onPress={() => onFormChange('planType', planType)}
-                            accessibilityRole="button"
-                          >
-                            <Text
-                              style={[
-                                styles.statusChipText,
-                                current ? styles.statusChipTextActive : null,
-                              ]}
-                            >
-                              {planTypeLabel(planType)}
-                            </Text>
-                          </Tappable>
+                            label={planTypeLabel(planType)}
+                            variant="outline"
+                            palette={{
+                              activeBg: tk.surface.muted,
+                              activeBorder: tk.stroke.selected,
+                              activeText: tk.text.primary,
+                              activeWeight: FONT_WEIGHTS.semibold,
+                              inactiveBg: tk.surface.card,
+                              inactiveBorder: tk.stroke.default,
+                              inactiveText: tk.text.secondary,
+                              inactiveWeight: FONT_WEIGHTS.regular,
+                            }}
+                            style={styles.statusChip}
+                            textStyle={styles.statusChipText}
+                          />
                         )
                       })}
                     </View>
@@ -1113,18 +1127,11 @@ function createStyles(tk: AppThemeTokens) {
       minHeight: rnControlHeight.compact,
       justifyContent: 'center',
       paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadiusFor.chip,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.card,
     },
-    statusChipActive: { borderColor: tk.stroke.selected, backgroundColor: tk.surface.muted },
     statusChipText: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
-      color: tk.text.secondary,
     },
-    statusChipTextActive: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
     splitBtn: {
       marginTop: rnSpacing.md,
     },

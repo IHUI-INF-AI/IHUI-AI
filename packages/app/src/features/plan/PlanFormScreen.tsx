@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { ICON_SIZES, rnType, rnSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, ICON_SIZES, rnType, rnSpacing } from '@ihui/design-tokens'
 import { useMemo, useState } from 'react'
 import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
@@ -17,7 +17,7 @@ import { createPlanStyles } from './plan-styles'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { Button, KeyboardAware, Tappable } from '@ihui/ui-native'
+import { Button, KeyboardAware, OptionChip, Tappable } from '@ihui/ui-native'
 /** 步骤草稿(与 web 端 PlanForm StepDraft 同形)。 */
 export interface PlanStepDraft {
   title: string
@@ -276,37 +276,50 @@ export function PlanFormScreen({
               />
               <View style={styles.chipRow}>
                 {PLAN_STEP_STATUS_OPTIONS.map((opt) => (
-                  <Tappable
+                  <OptionChip
                     key={opt.value}
-                    style={[styles.chip, step.status === opt.value && styles.chipActive]}
-                    accessibilityRole="button"
+                    selected={step.status === opt.value}
+                    role="radio"
                     onPress={() => updateStep(i, { status: opt.value })}
-                  >
-                    <Text
-                      style={[styles.chipText, step.status === opt.value && styles.chipTextActive]}
-                    >
-                      {t(STEP_STATUS_LABEL_KEYS[opt.value])}
-                    </Text>
-                  </Tappable>
+                    label={t(STEP_STATUS_LABEL_KEYS[opt.value])}
+                    variant="solid"
+                    palette={{
+                      activeBg: tk.selection.DEFAULT,
+                      activeBorder: tk.stroke.selected,
+                      activeText: tk.selection.foreground,
+                      activeWeight: FONT_WEIGHTS.bold,
+                      inactiveBg: tk.surface.card,
+                      inactiveBorder: tk.stroke.default,
+                      inactiveText: tk.text.secondary,
+                      inactiveWeight: FONT_WEIGHTS.regular,
+                    }}
+                    style={styles.chip}
+                    textStyle={styles.chipText}
+                  />
                 ))}
               </View>
               <View style={styles.chipRow}>
                 {PLAN_PRIORITY_OPTIONS.map((opt) => (
-                  <Tappable
+                  <OptionChip
                     key={opt.value}
-                    style={[styles.chip, step.priority === opt.value && styles.chipActive]}
-                    accessibilityRole="button"
+                    selected={step.priority === opt.value}
+                    role="radio"
                     onPress={() => updateStep(i, { priority: opt.value })}
-                  >
-                    <Text
-                      style={[
-                        styles.chipText,
-                        step.priority === opt.value && styles.chipTextActive,
-                      ]}
-                    >
-                      {t(PRIORITY_LABEL_KEYS[opt.value])}
-                    </Text>
-                  </Tappable>
+                    label={t(PRIORITY_LABEL_KEYS[opt.value])}
+                    variant="solid"
+                    palette={{
+                      activeBg: tk.selection.DEFAULT,
+                      activeBorder: tk.stroke.selected,
+                      activeText: tk.selection.foreground,
+                      activeWeight: FONT_WEIGHTS.bold,
+                      inactiveBg: tk.surface.card,
+                      inactiveBorder: tk.stroke.default,
+                      inactiveText: tk.text.secondary,
+                      inactiveWeight: FONT_WEIGHTS.regular,
+                    }}
+                    style={styles.chip}
+                    textStyle={styles.chipText}
+                  />
                 ))}
               </View>
             </View>

@@ -19,7 +19,8 @@ import type { createMasterStyles } from './master-styles'
 import type { getTokens } from '../../theme/tokens'
 import type { CreateForm } from './master-agent-create-form-model'
 
-import { Button, Input, Tappable } from '@ihui/ui-native'
+import { Button, Input, OptionChip } from '@ihui/ui-native'
+import { FONT_WEIGHTS } from '@ihui/design-tokens'
 type MasterStyles = ReturnType<typeof createMasterStyles>
 type MasterTokens = ReturnType<typeof getTokens>
 
@@ -48,6 +49,16 @@ export function MasterAgentCreateFields({
   tk: MasterTokens
   error: string
 }) {
+  const chipPalette = {
+    activeBg: tk.brand.cta,
+    activeBorder: tk.stroke.selected,
+    activeText: tk.brand.ctaForeground,
+    activeWeight: FONT_WEIGHTS.semibold,
+    inactiveBg: 'transparent',
+    inactiveBorder: tk.stroke.default,
+    inactiveText: tk.text.secondary,
+    inactiveWeight: FONT_WEIGHTS.regular,
+  }
   return (
     <ScrollView
       style={styles.editorScroll}
@@ -78,18 +89,20 @@ export function MasterAgentCreateFields({
         </View>
         <View style={styles.editorChipRow}>
           {AGENT_TEMPLATES.map((template) => (
-            <Tappable
+            <OptionChip
               key={template.id}
-              style={styles.editorChip}
+              role="button"
               onPress={() => {
                 setOneLiner(template.oneLiner)
                 applySeed(seedAgentDraft(template.oneLiner))
               }}
-              accessibilityRole="button"
               accessibilityLabel={`模板 ${template.label}`}
-            >
-              <Text style={styles.editorChipText}>{template.label}</Text>
-            </Tappable>
+              label={template.label}
+              variant="outline"
+              palette={chipPalette}
+              style={styles.editorChip}
+              textStyle={styles.editorChipText}
+            />
           ))}
         </View>
         {draftNote ? <Text style={styles.seedNote}>{draftNote}</Text> : null}
@@ -113,17 +126,18 @@ export function MasterAgentCreateFields({
         {AGENT_ROLE_VALUES.map((value) => {
           const selected = form.role === value
           return (
-            <Tappable
+            <OptionChip
               key={value}
-              style={[styles.editorChip, selected ? styles.editorChipActive : null]}
+              selected={selected}
+              role="radio"
               onPress={() => patch('role', value)}
-              accessibilityRole="button"
               accessibilityLabel={`角色 ${masterRoleLabel(value)}`}
-            >
-              <Text style={[styles.editorChipText, selected ? styles.editorChipTextActive : null]}>
-                {masterRoleLabel(value)}
-              </Text>
-            </Tappable>
+              label={masterRoleLabel(value)}
+              variant="outline"
+              palette={chipPalette}
+              style={styles.editorChip}
+              textStyle={styles.editorChipText}
+            />
           )
         })}
       </View>

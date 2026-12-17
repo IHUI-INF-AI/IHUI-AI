@@ -15,6 +15,7 @@ import {
   FONT_WEIGHTS,
 } from '@ihui/design-tokens'
 import type { StyleProp, TextStyle, ViewStyle } from './rn'
+import type { PressableProps } from 'react-native'
 
 /**
  * RN OptionChip —— 可选标签/筛选片/单选项的唯一实现。
@@ -27,7 +28,7 @@ import type { StyleProp, TextStyle, ViewStyle } from './rn'
  * - soft:选中浅底 + 主字色(用于低强调的场景切换)
  */
 export type OptionChipVariant = 'solid' | 'outline' | 'soft'
-export type OptionChipRole = 'button' | 'radio' | 'checkbox'
+export type OptionChipRole = 'button' | 'radio' | 'checkbox' | 'tab'
 export type OptionChipInactiveSurface = 'card' | 'muted' | 'transparent'
 
 export interface OptionChipPalette {
@@ -50,9 +51,13 @@ export interface OptionChipProps {
   variant?: OptionChipVariant
   role?: OptionChipRole
   inactiveSurface?: OptionChipInactiveSurface
+  /** 无描边选择片(聊天工具条等轻量开关)关闭描边,几何与语义仍由本组件兜底。 */
+  bordered?: boolean
   /** 场景语义色(如财务青绿、模型对比品牌边)只覆盖颜色/字重,几何与圆角仍走单一真相源。 */
   palette?: OptionChipPalette
   disabled?: boolean
+  accessibilityLabel?: string
+  hitSlop?: PressableProps['hitSlop']
   testID?: string
   style?: StyleProp<ViewStyle>
   textStyle?: StyleProp<TextStyle>
@@ -66,8 +71,11 @@ export function OptionChip({
   variant = 'solid',
   role = 'button',
   inactiveSurface = 'card',
+  bordered = true,
   palette: paletteOverride,
   disabled = false,
+  accessibilityLabel,
+  hitSlop,
   testID,
   style,
   textStyle,
@@ -121,8 +129,9 @@ export function OptionChip({
       ? (paletteOverride?.activeBg ?? basePalette.activeBg)
       : (paletteOverride?.inactiveBg ?? basePalette.inactiveBg),
     borderColor: selected
-      ? (paletteOverride?.activeBorder ?? basePalette.activeBorder)
-      : (paletteOverride?.inactiveBorder ?? basePalette.inactiveBorder),
+      ? (paletteOverride?.activeBorder ??
+        (variant === 'soft' ? tk.stroke.default : tk.stroke.selected))
+      : (paletteOverride?.inactiveBorder ?? tk.stroke.default),
     color: selected
       ? (paletteOverride?.activeText ?? basePalette.activeText)
       : (paletteOverride?.inactiveText ?? basePalette.inactiveText),
@@ -137,6 +146,8 @@ export function OptionChip({
       accessibilityState={
         role === 'checkbox' ? { checked: selected, disabled } : { selected, disabled }
       }
+      accessibilityLabel={accessibilityLabel}
+      hitSlop={hitSlop}
       testID={testID}
       disabled={disabled}
       onPress={onPress}
@@ -149,9 +160,9 @@ export function OptionChip({
           paddingHorizontal: rnSpacing.sm,
           paddingVertical: rnSpacing['2xs'],
           borderRadius: rnRadiusFor.chip,
-          borderWidth: STROKE_WIDTH.base,
+          borderWidth: bordered ? STROKE_WIDTH.base : 0,
           backgroundColor: palette.backgroundColor,
-          borderColor: palette.borderColor,
+          borderColor: bordered ? palette.borderColor : 'transparent',
         },
         style,
       ]}

@@ -100,25 +100,12 @@ export function createScheduleStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
     },
     formChip: {
-      ...badgeBox,
       minHeight: rnControlHeight.mini,
       paddingHorizontal: rnSpacing.sm,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.card,
-    },
-    formChipActive: {
-      borderColor: tk.stroke.selected,
-      backgroundColor: tk.surface.muted,
+      justifyContent: 'center',
     },
     formChipText: {
       ...badgeTextStyle,
-      color: tk.text.secondary,
-    },
-    formChipTextActive: {
-      ...badgeTextStyle,
-      color: tk.text.primary,
-      fontWeight: FONT_WEIGHTS.semibold,
     },
     card: {
       ...cardSurfaceRaised(tk),

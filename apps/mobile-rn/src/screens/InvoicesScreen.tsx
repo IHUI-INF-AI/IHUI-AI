@@ -4,7 +4,14 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { badgeBox, cardSurface, buttonForeground, Loading, Button, Tappable } from '@ihui/ui-native'
+import {
+  badgeBox,
+  cardSurface,
+  buttonForeground,
+  Loading,
+  Button,
+  OptionChip,
+} from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronLeft, ChevronRight, FileText, Plus } from 'lucide-react-native'
@@ -196,17 +203,26 @@ export default function InvoicesScreen() {
             <Text style={styles.label}>{t('invoices.invoiceType')}</Text>
             <View style={styles.typeRow}>
               {(['personal', 'company'] as const).map((type) => (
-                <Tappable
+                <OptionChip
                   key={type}
-                  style={[styles.typeChip, invoiceType === type && styles.typeChipActive]}
+                  selected={invoiceType === type}
+                  role="radio"
                   onPress={() => setInvoiceType(type)}
-                >
-                  <Text
-                    style={[styles.typeChipText, invoiceType === type && styles.typeChipTextActive]}
-                  >
-                    {typeLabel(type)}
-                  </Text>
-                </Tappable>
+                  label={typeLabel(type)}
+                  variant="outline"
+                  palette={{
+                    activeBg: tokens.surface.muted,
+                    activeBorder: tokens.stroke.selected,
+                    activeText: tokens.brandAccent.deep,
+                    activeWeight: FONT_WEIGHTS.semibold,
+                    inactiveBg: 'transparent',
+                    inactiveBorder: tokens.stroke.strong,
+                    inactiveText: tokens.text.secondary,
+                    inactiveWeight: FONT_WEIGHTS.regular,
+                  }}
+                  style={styles.typeChip}
+                  textStyle={styles.typeChipText}
+                />
               ))}
             </View>
             <Text style={styles.label}>{t('invoices.amount')}</Text>
@@ -365,17 +381,9 @@ function makeStyles() {
       height: rnControlHeight.compact,
       paddingHorizontal: rnSpacing['md-loose'],
       borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tokens.stroke.strong,
-      alignItems: 'center',
       justifyContent: 'center',
     },
-    typeChipActive: {
-      borderColor: tokens.stroke.selected,
-      backgroundColor: tokens.surface.muted,
-    },
-    typeChipText: { fontSize: rnType.label.size, color: tokens.text.secondary },
-    typeChipTextActive: { color: tokens.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold },
+    typeChipText: { fontSize: rnType.label.size },
     input: {
       height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,

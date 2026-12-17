@@ -15,8 +15,8 @@ import type { createMasterStyles } from './master-styles'
 import type { getTokens } from '../../theme/tokens'
 import type { MasterAgentDraft } from './use-master-agents'
 
-import { Input, Tappable } from '@ihui/ui-native'
-import { ICON_SIZES } from '@ihui/design-tokens'
+import { Input, OptionChip, Tappable } from '@ihui/ui-native'
+import { FONT_WEIGHTS, ICON_SIZES } from '@ihui/design-tokens'
 type MasterStyles = ReturnType<typeof createMasterStyles>
 type MasterTokens = ReturnType<typeof getTokens>
 
@@ -44,6 +44,16 @@ export function MasterAgentEditorFields({
   tk: MasterTokens
   error: string
 }) {
+  const chipPalette = {
+    activeBg: tk.brand.cta,
+    activeBorder: tk.stroke.selected,
+    activeText: tk.brand.ctaForeground,
+    activeWeight: FONT_WEIGHTS.semibold,
+    inactiveBg: 'transparent',
+    inactiveBorder: tk.stroke.default,
+    inactiveText: tk.text.secondary,
+    inactiveWeight: FONT_WEIGHTS.regular,
+  }
   return (
     <ScrollView
       style={styles.editorScroll}
@@ -81,17 +91,18 @@ export function MasterAgentEditorFields({
         {AGENT_ROLE_VALUES.map((value) => {
           const selected = form.role === value
           return (
-            <Tappable
+            <OptionChip
               key={value}
-              style={[styles.editorChip, selected ? styles.editorChipActive : null]}
+              selected={selected}
+              role="radio"
               onPress={() => patch('role', value)}
-              accessibilityRole="button"
               accessibilityLabel={`角色 ${masterRoleLabel(value)}`}
-            >
-              <Text style={[styles.editorChipText, selected ? styles.editorChipTextActive : null]}>
-                {masterRoleLabel(value)}
-              </Text>
-            </Tappable>
+              label={masterRoleLabel(value)}
+              variant="outline"
+              palette={chipPalette}
+              style={styles.editorChip}
+              textStyle={styles.editorChipText}
+            />
           )
         })}
       </View>
@@ -216,17 +227,18 @@ export function MasterAgentEditorFields({
         {PERMISSION_MODES.map((option) => {
           const selected = form.permissionMode === option.value
           return (
-            <Tappable
+            <OptionChip
               key={option.value || 'inherit'}
-              style={[styles.editorChip, selected ? styles.editorChipActive : null]}
+              selected={selected}
+              role="radio"
               onPress={() => patch('permissionMode', option.value)}
-              accessibilityRole="button"
               accessibilityLabel={`权限档 ${option.label}`}
-            >
-              <Text style={[styles.editorChipText, selected ? styles.editorChipTextActive : null]}>
-                {option.label}
-              </Text>
-            </Tappable>
+              label={option.label}
+              variant="outline"
+              palette={chipPalette}
+              style={styles.editorChip}
+              textStyle={styles.editorChipText}
+            />
           )
         })}
       </View>

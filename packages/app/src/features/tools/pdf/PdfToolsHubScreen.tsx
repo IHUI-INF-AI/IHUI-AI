@@ -24,8 +24,8 @@ import { PageShell } from '../../../components/PageShell'
 import { BrandHero } from '../../../components/BrandHero'
 import { SegmentedTabs } from '../../../components/common/SegmentedTabs'
 
-import { Button, ProgressBar, Tappable } from '@ihui/ui-native'
-import { ICON_SIZES, rnRadius, rnSpacing } from '@ihui/design-tokens'
+import { Button, OptionChip, ProgressBar, Tappable } from '@ihui/ui-native'
+import { FONT_WEIGHTS, ICON_SIZES, rnRadius, rnSpacing } from '@ihui/design-tokens'
 /** 三入口（对齐 web /tools/pdf/{merge,split,watermark} 三路由）。 */
 export type PdfToolTab = 'merge' | 'split' | 'watermark'
 
@@ -459,16 +459,26 @@ export function PdfToolsHubScreen({
         <Text style={styles.fieldLabel}>{t('pdfToolsPage.modeLabel')}</Text>
         <View style={styles.chipRow}>
           {SPLIT_MODES.map((m) => (
-            <Tappable
+            <OptionChip
               key={m.key}
-              style={[styles.chip, mode === m.key ? styles.chipActive : null]}
-              accessibilityRole="button"
+              selected={mode === m.key}
+              role="radio"
               onPress={() => setMode(m.key)}
-            >
-              <Text style={[styles.chipText, mode === m.key ? styles.chipTextActive : null]}>
-                {t(m.labelKey)}
-              </Text>
-            </Tappable>
+              label={t(m.labelKey)}
+              variant="soft"
+              palette={{
+                activeBg: tk.surface.muted,
+                activeBorder: tk.stroke.default,
+                activeText: tk.brandAccent.deep,
+                activeWeight: FONT_WEIGHTS.semibold,
+                inactiveBg: tk.surface.card,
+                inactiveBorder: tk.stroke.default,
+                inactiveText: tk.text.secondary,
+                inactiveWeight: FONT_WEIGHTS.regular,
+              }}
+              style={styles.chip}
+              textStyle={styles.chipText}
+            />
           ))}
         </View>
       </View>

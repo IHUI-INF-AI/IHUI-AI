@@ -13,7 +13,7 @@
 // ChatScreen 的入参契约(`BottomActionBarProps`)保持不变 —— 它不用改一行就能换皮。
 
 import { useMemo, useState, type ReactNode } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import {
   Camera,
   Folder,
@@ -31,8 +31,8 @@ import type {
 import { AddPanel, type AddPanelItem } from '../../components/AddPanel'
 import { InputArea, type InputImageItem } from '../../components/InputArea'
 import { InputDock } from '../../components/InputDock'
-import { Tappable } from '@ihui/ui-native'
-import { ICON_SIZES, FONT_WEIGHTS, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import { OptionChip } from '@ihui/ui-native'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing } from '@ihui/design-tokens'
 import { BOTTOM_ACTION_BAR_CHIP_FONT_PX } from '@ihui/shared/ui/bottom-action-bar-spec'
 import { tokens } from '../../theme/active-tokens'
 import { useI18n } from '../../i18n'
@@ -60,7 +60,6 @@ export interface ChatInputBarProps extends BottomActionBarProps {
   /** 键盘高度透出(px,0=收起) */
   onKeyboardHeightChange?: (height: number) => void
 }
-
 
 /** 图标按钮组清单(相机/相册/本地文件/微信文件):输入栏「+」面板唯一一份,不另抄。 */
 const ICON_GROUP_ITEMS: ReadonlyArray<{
@@ -168,22 +167,32 @@ export function ChatInputBar(props: ChatInputBarProps) {
       {hasToggles ? (
         <View style={styles.toggleRow}>
           {props.toggleButtons?.map((btn) => (
-            <Tappable
+            <OptionChip
               key={btn.key}
-              style={[styles.toggleChip, btn.active ? styles.toggleChipActive : null]}
+              selected={btn.active === true}
+              role="button"
               onPress={() => {
                 btn.onToggle?.()
                 props.onToggle?.(btn)
               }}
               hitSlop={4}
-              accessibilityRole="button"
-              accessibilityState={{ selected: btn.active === true }}
               accessibilityLabel={btn.label}
-            >
-              <Text style={[styles.toggleChipText, btn.active ? styles.toggleChipTextActive : null]}>
-                {btn.label}
-              </Text>
-            </Tappable>
+              label={btn.label}
+              variant="solid"
+              bordered={false}
+              palette={{
+                activeBg: tokens.brand.cta,
+                activeBorder: 'transparent',
+                activeText: tokens.brand.ctaForeground,
+                activeWeight: FONT_WEIGHTS.medium,
+                inactiveBg: tokens.surface.muted,
+                inactiveBorder: 'transparent',
+                inactiveText: tokens.text.secondary,
+                inactiveWeight: FONT_WEIGHTS.medium,
+              }}
+              style={styles.toggleChip}
+              textStyle={styles.toggleChipText}
+            />
           ))}
         </View>
       ) : null}
@@ -265,21 +274,11 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacing.sm,
   },
   toggleChip: {
-    borderRadius: rnRadiusFor.chip,
-    backgroundColor: tokens.surface.muted,
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing.xs,
   },
-  toggleChipActive: {
-    backgroundColor: tokens.brand.cta,
-  },
   toggleChipText: {
     fontSize: BOTTOM_ACTION_BAR_CHIP_FONT_PX,
-    fontWeight: FONT_WEIGHTS.medium,
-    color: tokens.text.secondary,
-  },
-  toggleChipTextActive: {
-    color: tokens.brand.ctaForeground,
   },
 })
 

@@ -44,6 +44,7 @@
  *   R35 <Button> 手写视觉覆盖    → 底色/描边/圆角/字号一律走 variant/size,样式键只留布局
  *   R36 头像描边零容忍          → 头像框一律无描边(禁止 borderWidth/borderColor/伪环)
  *   R37 头像禁圆禁胶囊          → 头像不得取圆形/胶囊(圆角必须小于短边一半,禁 full/半边/2xl 压小盒)
+ *   R38 手写选择片              → 可选/分页/开关标签一律走 @ihui/ui-native 的 OptionChip,不得再用 Tappable 自绘 chip
  *
  * 棘轮口径(§12e:与本次提交无关的红门不得 blocking):
  *   - 基线 = HEAD 面逐文件计数,落 scripts/data/rn-ui-single-source-baseline.json
@@ -510,6 +511,18 @@ const RULES = [
     label: '头像成圆/胶囊(full、半径≥短边一半、rounded-full)',
     count: countAvatarShape,
     fix: '头像圆角取小于短边一半的档位:12~16px 取 control(6) 或 tiny(2),22~32px 取 card(8) 或 panel(12),≥48px 取 hero(16);禁止 rnRadiusFor.full / RADIUS_FULL / rnRadius[\'2xl\'] 压 32px 及以下小盒、禁止 AVATAR_SIZE / 2、禁止 rounded-full',
+  },
+  // R38:手写选择片(2026-12-17 立)。可选标签/分页/开关片曾散落在数十个屏里用
+  // Tappable + 本地 *Chip / *ChipActive 样式自绘,选中态与底色各写一套。唯一出口 =
+  // @ihui/ui-native 的 OptionChip(variant/palette 承接语义色,role 承接单选/多选/页签)。
+  // 判据只看消费面(排除 ui-native 基座与测试)的 Tappable 块:
+  //   a) 角色 radio/checkbox 且块内没有共享 Radio/Checkbox/Button —— 纯度自绘选择件即红;
+  //   b) Tappable 样式引用了 *ChipActive/*PillActive 等选中态样式键,或 *Chip/*Pill + 选中状态。
+  {
+    id: 'R38',
+    label: '手写选择片(Tappable + 本地 Chip 样式自绘)',
+    count: countHandRolledOptionChip,
+    fix: '可选/分页/开关标签一律改用 @ihui/ui-native 的 OptionChip:选中走 selected,单选/多选/页签走 role="radio|checkbox|tab|button",颜色/字重走 variant 或 palette,几何/圆角/描边由共享基座兜底;仅整行列表项(内含共享 Checkbox/Radio)保留行级 Tappable',
   },
 ]
 
@@ -2301,6 +2314,63 @@ function countAvatarShape(text, rel, raw) {
   return n
 }
 
+/** 提取 JSX 开标签(括号/引号平衡,遇到顶层 > 结束)。 */
+function readJsxOpeningTag(text, start) {
+  let depth = 0
+  let quote = ''
+  for (let i = start; i < text.length; i++) {
+    const ch = text[i]
+    if (quote) {
+      if (ch === '\\') i += 1
+      else if (ch === quote) quote = ''
+      continue
+    }
+    if (ch === '"' || ch === "'" || ch === '`') {
+      quote = ch
+      continue
+    }
+    if (ch === '{') depth += 1
+    else if (ch === '}') depth -= 1
+    else if (ch === '>' && depth === 0) return text.slice(start, i + 1)
+  }
+  return ''
+}
+
+/** R38:手写选择片 —— 消费面仍用 Tappable + 本地 Chip/Pill 样式自绘可选标签。 */
+function countHandRolledOptionChip(text, rel) {
+  const r = rel || ''
+  if (/\/__tests__\/|\/tests\/|\.test\./.test(r)) return 0
+  if (/^packages\/ui-native\/src\//.test(r)) return 0
+  let n = 0
+  let from = 0
+  while (true) {
+    const at = text.indexOf('<Tappable', from)
+    if (at < 0) break
+    from = at + 9
+    const ch = text[at + 9]
+    if (ch && /[A-Za-z0-9_$]/.test(ch)) continue
+    const open = readJsxOpeningTag(text, at)
+    if (!open) continue
+    const closeAt = text.indexOf('</Tappable>', at + open.length)
+    const block = text.slice(at, closeAt < 0 ? at + open.length : closeAt + 11)
+    const role = (open.match(/accessibilityRole\s*=\s*["'](radio|checkbox|tab|button)["']/) || [])[1] || ''
+    const refs = [...open.matchAll(/styles\.([A-Za-z0-9_$]+)/g)].map((m) => m[1])
+    const hasSelectedState = /accessibilityState\s*=\s*\{\{[^}]*(?:selected|checked)/.test(open)
+    const activeChip = refs.some((k) => /(?:Chip|Pill)(?:Active|On|Selected|Checked)$/i.test(k))
+    const baseChip = refs.some((k) => /(?:Chip|Pill)$/i.test(k))
+    const rowLevel = refs.some((k) => /(?:Row|Card|Item)$/i.test(k))
+    if (activeChip || (baseChip && (role === 'radio' || role === 'checkbox' || role === 'tab'))) {
+      n += 1
+      continue
+    }
+    if ((role === 'radio' || role === 'checkbox') && !rowLevel) {
+      const wrapsShared = /<(?:Radio|Checkbox|Button)\b/.test(block)
+      if (!wrapsShared) n += 1
+    }
+  }
+  return n
+}
+
 function countInText(text, rule, rel) {
   const clean = stripComments(text)
   if (typeof rule.count === 'function') return rule.count(clean, rel, text)
@@ -3418,6 +3488,43 @@ function selfTest() {
       id: 'R37',
       want: 0,
       rel: 'packages/app/src/x.tsx',
+    },
+    // R38:手写选择片 —— Tappable 自绘可选标签一律拦,OptionChip 与含共享输入件的整行放行
+    {
+      text: "const s = StyleSheet.create({ chip: { paddingHorizontal: 8 }, chipActive: { backgroundColor: '#111' } })\n<Tappable style={[styles.chip, active && styles.chipActive]} onPress={f}><Text>日</Text></Tappable>",
+      id: 'R38',
+      want: 1,
+      rel: 'packages/app/src/features/x/XScreen.tsx',
+    },
+    {
+      text: "<OptionChip selected={active} role=\"radio\" onPress={f} label=\"日\" style={styles.chip} />",
+      id: 'R38',
+      want: 0,
+      rel: 'packages/app/src/features/x/XScreen.tsx',
+    },
+    {
+      text: '<Tappable style={styles.row} onPress={f} accessibilityRole="checkbox" accessibilityState={{ checked: done }}><Checkbox checked={done} /><Text>任务</Text></Tappable>',
+      id: 'R38',
+      want: 0,
+      rel: 'packages/app/src/features/x/XScreen.tsx',
+    },
+    {
+      text: '<Tappable style={styles.option} onPress={f} accessibilityRole="radio" accessibilityState={{ checked: active }}><Text>个人</Text></Tappable>',
+      id: 'R38',
+      want: 1,
+      rel: 'apps/mobile-rn/src/screens/ChatScreen.tsx',
+    },
+    {
+      text: '<Tappable style={styles.pageChip} onPress={f} accessibilityRole="link"><Text>打开</Text></Tappable>',
+      id: 'R38',
+      want: 0,
+      rel: 'packages/app/src/features/x/XScreen.tsx',
+    },
+    {
+      text: '<Tappable accessibilityRole="radio" style={styles.chip}><Text>日</Text></Tappable>',
+      id: 'R38',
+      want: 0,
+      rel: 'packages/ui-native/src/option-chip.tsx',
     },
   ]
   let bad = 0

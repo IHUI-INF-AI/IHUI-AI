@@ -100,6 +100,8 @@ vi.mock('@ihui/design-tokens', () => ({
   rnType: tokenProxy(),
   ELEVATION_STEPS: tokenProxy(),
   FONT_WEIGHTS: tokenProxy(),
+  STROKE_WIDTH: tokenProxy(),
+  TYPE_TRACKING: tokenProxy(),
   UPDATE_PROMPT: tokenProxy(),
   GEOMETRY_PX: tokenProxy(),
   // bar-surface 的 modalSurfaceColor() 用 withAlpha('#0e1726', 0.92) 算弹层介质色;
@@ -119,6 +121,7 @@ vi.mock('@ihui/ui-native', () => ({
   BADGE_PADDING_Y: 2,
   BADGE_RADIUS: 6,
   Checkbox: () => null,
+  OptionChip: () => null,
   Radio: () => null,
   // 2026-12-14:buttonAppearance/buttonForeground 是按钮单一档新增的纯函数出口。
   // 整包 mock 后必须给符号,否则 StyleSheet 里一展开就抛

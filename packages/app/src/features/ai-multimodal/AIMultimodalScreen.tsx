@@ -22,7 +22,7 @@ import { EmptyState } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { Loading, Tappable, Button } from '@ihui/ui-native'
+import { Loading, OptionChip, Button } from '@ihui/ui-native'
 /** AI 多模态对话共享屏 — props 注入式跨端组件(纯 UI,wrapper 保留 API 调用) */
 export type { AIMultimodalScreenProps }
 
@@ -117,16 +117,27 @@ export function AIMultimodalScreen({
             <Text style={styles.modelEmpty}>{t('aiMultimodal.noModels')}</Text>
           ) : (
             models.map((m) => (
-              <Tappable
-                accessibilityRole="button"
+              <OptionChip
                 key={m}
-                style={[styles.modelChip, model === m && styles.modelChipActive]}
+                selected={model === m}
+                role="button"
                 onPress={() => onModelChange(m)}
-              >
-                <Text style={[styles.modelChipText, model === m && styles.modelChipTextActive]}>
-                  {m}
-                </Text>
-              </Tappable>
+                label={m}
+                variant="solid"
+                bordered={false}
+                palette={{
+                  activeBg: tk.brand.cta,
+                  activeBorder: 'transparent',
+                  activeText: tk.brand.ctaForeground,
+                  activeWeight: FONT_WEIGHTS.regular,
+                  inactiveBg: tk.surface.card,
+                  inactiveBorder: 'transparent',
+                  inactiveText: tk.text.medium,
+                  inactiveWeight: FONT_WEIGHTS.regular,
+                }}
+                style={styles.modelChip}
+                textStyle={styles.modelChipText}
+              />
             ))
           )}
         </ScrollView>
@@ -241,16 +252,12 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['xs-loose'],
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.card,
       marginRight: rnSpacing.sm,
     },
-    modelChipActive: { backgroundColor: tk.brand.cta },
     modelChipText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
-      color: tk.text.medium,
     },
-    modelChipTextActive: { color: tk.brand.ctaForeground },
     list: { flex: 1 },
     msgBubble: {
       padding: rnSpacing['sm-loose'],
