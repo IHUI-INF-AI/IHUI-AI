@@ -464,3 +464,23 @@ describe('消息选区监听不得每条消息各挂一个 document 监听(对�
     expect(tracker).toMatch(/previous\?\.\(null\)/)
   })
 })
+describe('流式尾消息不得每帧重投影整表结构(对标 Chrome)', () => {
+  it('消息列表对投影/版本族索引/轮次序号做尾消息缓存复用,表单回收不再每帧重建 id 数组', () => {
+    const list = read('src/components/chat/message-list/MessageList.tsx')
+    expect(list).toMatch(/visibleProjectionCacheRef/)
+    expect(list).toMatch(/hasSameMessagePrefix\(prev\.source, messages, messages\.length - 1\)/)
+    expect(list).toMatch(/sameProjectionCoords\(prevLast, last\)/)
+    expect(list).toMatch(/versionInfoProjectionCacheRef/)
+    expect(list).toMatch(/turnOrdinalCacheRef/)
+    expect(list).toMatch(/if \(!sameIds\) ownedFormMessageIdsRef\.current = messages\.map\(\(m\) => m\.id\)/)
+  })
+
+  it('聊天 Store 消息定位从尾部回扫,流式写入末条消息不再从头部全表查找', () => {
+    const chat = read('src/stores/chat.ts')
+    expect(chat).toMatch(/function findMessageIndexFromTail\(/)
+    expect(chat).toMatch(/for \(let i = messages\.length - 1; i >= 0; i -= 1\)/)
+    expect(chat).toMatch(/appendToMessage: \(id, delta\) =>[\s\S]*?findMessageIndexFromTail\(s\.messages, id\)/)
+    expect(chat).toMatch(/appendReasoningToMessage: \(id, delta\) =>[\s\S]*?findMessageIndexFromTail\(s\.messages, id\)/)
+    expect(chat).not.toMatch(/const idx = s\.messages\.findIndex\(\(m\) => m\.id === messageId\)/)
+  })
+})

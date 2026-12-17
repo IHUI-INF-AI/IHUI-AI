@@ -1188,7 +1188,7 @@ const buildChatState: ChatStateCreator = (set, get) => ({
   // 只更新目标消息引用,其他消息引用不变 → 配合 React.memo 避免全量重渲染
   appendToMessage: (id, delta) =>
     set((s) => {
-      const idx = s.messages.findIndex((m) => m.id === id)
+      const idx = findMessageIndexFromTail(s.messages, id)
       if (idx === -1) return s
       const target = s.messages[idx]
       if (!target) return s
@@ -1199,7 +1199,7 @@ const buildChatState: ChatStateCreator = (set, get) => ({
 
   appendReasoningToMessage: (id, delta) =>
     set((s) => {
-      const idx = s.messages.findIndex((m) => m.id === id)
+      const idx = findMessageIndexFromTail(s.messages, id)
       if (idx === -1) return s
       const target = s.messages[idx]
       if (!target) return s
@@ -1210,7 +1210,7 @@ const buildChatState: ChatStateCreator = (set, get) => ({
 
   setMessageError: (id, error, errorCode) =>
     set((s) => {
-      const idx = s.messages.findIndex((m) => m.id === id)
+      const idx = findMessageIndexFromTail(s.messages, id)
       if (idx === -1) return { error }
       const target = s.messages[idx]
       if (!target) return { error }
@@ -1224,7 +1224,7 @@ const buildChatState: ChatStateCreator = (set, get) => ({
    *  流开始时置 false(中断/刷新后据此判定可续接),正常收尾或错误收尾时置 true。 */
   setMessageStreamCompleted: (messageId, completed) =>
     set((s) => {
-      const idx = s.messages.findIndex((m) => m.id === messageId)
+      const idx = findMessageIndexFromTail(s.messages, messageId)
       if (idx === -1) return s
       const target = s.messages[idx]
       if (!target) return s
@@ -1237,7 +1237,7 @@ const buildChatState: ChatStateCreator = (set, get) => ({
    *  找不到那条消息就整轮原样返回 —— 把"消息不在这屏"写成一次清空标记是反向失真。 */
   patchMessageFlags: (messageId, flags) =>
     set((s) => {
-      const idx = s.messages.findIndex((m) => m.id === messageId)
+      const idx = findMessageIndexFromTail(s.messages, messageId)
       if (idx === -1) return s
       const target = s.messages[idx]
       if (!target) return s
@@ -1296,7 +1296,7 @@ const buildChatState: ChatStateCreator = (set, get) => ({
   // #23 撤回未执行工具卡(2026-09-13 立)
   revokePendingToolCalls: (messageId) =>
     set((s) => {
-      const idx = s.messages.findIndex((m) => m.id === messageId)
+      const idx = findMessageIndexFromTail(s.messages, messageId)
       if (idx === -1) return s
       const target = s.messages[idx]
       if (!target) return s
@@ -1429,7 +1429,7 @@ const buildChatState: ChatStateCreator = (set, get) => ({
       set({ chatSync: state })
       return result
     }
-    const idx = messages.findIndex((m) => m.id === surface.id)
+    const idx = findMessageIndexFromTail(messages, surface.id)
     if (idx === -1) {
       // 内核裁"应用"而渲染面没有这一行 ⇒ 两面判据面已经不一致,置旗交给 resync,
       // 绝不在这里凭帧字段造一行(那等于绕开内核另立一份真相)。
@@ -1519,7 +1519,7 @@ const buildChatState: ChatStateCreator = (set, get) => ({
     state = patched.state
 
     const surface = state.messages.get(snap.messageId)
-    const idx = messages.findIndex((m) => m.id === snap.messageId)
+    const idx = findMessageIndexFromTail(messages, snap.messageId)
     let nextMessages = messages
     if (surface && idx === -1) {
       // 渲染面缺行而内核面有行(created 补达 / m-ghost 型两面不一致)⇒ 按内核面增行。
@@ -1565,7 +1565,7 @@ const buildChatState: ChatStateCreator = (set, get) => ({
    *  只更新目标消息 content,引用替换配合 React.memo 精准重渲染。 */
   editMessageContent: (messageId, content) =>
     set((s) => {
-      const idx = s.messages.findIndex((m) => m.id === messageId)
+      const idx = findMessageIndexFromTail(s.messages, messageId)
       if (idx === -1) return s
       const target = s.messages[idx]
       if (!target) return s
@@ -1579,7 +1579,7 @@ const buildChatState: ChatStateCreator = (set, get) => ({
    *  保留该消息之前的历史,然后复用 sendMessage 重新发送前一条用户问题。 */
   truncateMessagesFrom: (messageId) =>
     set((s) => {
-      const idx = s.messages.findIndex((m) => m.id === messageId)
+      const idx = findMessageIndexFromTail(s.messages, messageId)
       if (idx === -1) return s
       return { messages: s.messages.slice(0, idx) }
     }),
@@ -1588,7 +1588,7 @@ const buildChatState: ChatStateCreator = (set, get) => ({
    *  前端保留该用户消息(内容已由 editMessageContent 更新),截掉其后的 AI 回复。 */
   truncateMessagesFromAfter: (messageId) =>
     set((s) => {
-      const idx = s.messages.findIndex((m) => m.id === messageId)
+      const idx = findMessageIndexFromTail(s.messages, messageId)
       if (idx === -1) return s
       return { messages: s.messages.slice(0, idx + 1) }
     }),
@@ -1758,7 +1758,7 @@ const buildChatState: ChatStateCreator = (set, get) => ({
       // 消息级同步:按 event.messageId upsert 到对应 message.subagentActivities
       let messages = s.messages
       if (event.messageId) {
-        const mIdx = s.messages.findIndex((m) => m.id === event.messageId)
+        const mIdx = findMessageIndexFromTail(s.messages, event.messageId)
         if (mIdx !== -1) {
           const target = s.messages[mIdx]
           if (target && !(target.subagentActivities ?? []).some((a) => a.agentId === event.id)) {
@@ -1816,7 +1816,7 @@ const buildChatState: ChatStateCreator = (set, get) => ({
       // 2026-08-01 Phase 4a:同步更新消息级
       let messages = s.messages
       if (event.messageId) {
-        const mIdx = s.messages.findIndex((m) => m.id === event.messageId)
+        const mIdx = findMessageIndexFromTail(s.messages, event.messageId)
         if (mIdx !== -1) {
           const target = s.messages[mIdx]
           if (target?.subagentActivities?.some((a) => a.agentId === event.id)) {
@@ -1881,7 +1881,7 @@ const buildChatState: ChatStateCreator = (set, get) => ({
       // 2026-08-01 Phase 4a:同步更新消息级
       let messages = s.messages
       if (event.messageId) {
-        const mIdx = s.messages.findIndex((m) => m.id === event.messageId)
+        const mIdx = findMessageIndexFromTail(s.messages, event.messageId)
         if (mIdx !== -1) {
           const target = s.messages[mIdx]
           if (target?.subagentActivities?.some((a) => a.agentId === event.id)) {
@@ -1900,7 +1900,7 @@ const buildChatState: ChatStateCreator = (set, get) => ({
     set((s) => {
       // P1-1 修复:用 findIndex + 局部替换替代 map 全量遍历,
       // 只更新目标消息引用,其他消息引用不变 → 配合 React.memo 避免全量重渲染
-      const idx = s.messages.findIndex((m) => m.id === messageId)
+      const idx = findMessageIndexFromTail(s.messages, messageId)
       if (idx === -1) return s
       const target = s.messages[idx]
       if (!target) return s
@@ -1922,7 +1922,7 @@ const buildChatState: ChatStateCreator = (set, get) => ({
   updateToolCall: (messageId, toolCallId, updates) =>
     set((s) => {
       // P1-1 修复:用 findIndex + 局部替换替代 map 全量遍历
-      const idx = s.messages.findIndex((m) => m.id === messageId)
+      const idx = findMessageIndexFromTail(s.messages, messageId)
       if (idx === -1) return s
       const target = s.messages[idx]
       if (!target || !target.toolCalls) return s
@@ -1940,7 +1940,7 @@ const buildChatState: ChatStateCreator = (set, get) => ({
   setToolCallApplyStatus: (messageId, toolCallId, status, errorMessage) =>
     set((s) => {
       // P1-1 修复:用 findIndex + 局部替换替代 map 全量遍历
-      const idx = s.messages.findIndex((m) => m.id === messageId)
+      const idx = findMessageIndexFromTail(s.messages, messageId)
       if (idx === -1) return s
       const target = s.messages[idx]
       if (!target || !target.toolCalls) return s
@@ -1964,7 +1964,7 @@ const buildChatState: ChatStateCreator = (set, get) => ({
    *  终态(applied/rejected)与 applying 中的卡片跳过,避免覆盖已决结果。 */
   setAllDiffApplyStatus: (messageId, status) =>
     set((s) => {
-      const idx = s.messages.findIndex((m) => m.id === messageId)
+      const idx = findMessageIndexFromTail(s.messages, messageId)
       if (idx === -1) return s
       const target = s.messages[idx]
       if (!target?.toolCalls) return s
@@ -1988,7 +1988,7 @@ const buildChatState: ChatStateCreator = (set, get) => ({
   // 2026-07-31 立,AI 对话可视化深度接入:SSE tool-summary 事件落地
   setMessageToolSummary: (messageId, summary) =>
     set((s) => {
-      const idx = s.messages.findIndex((m) => m.id === messageId)
+      const idx = findMessageIndexFromTail(s.messages, messageId)
       if (idx === -1) return s
       const target = s.messages[idx]
       if (!target) return s
@@ -2004,7 +2004,7 @@ const buildChatState: ChatStateCreator = (set, get) => ({
   // 2026-08-01 Phase 4a:消息级 plan steps(整体替换,plan 事件为权威快照)
   setMessagePlanSteps: (messageId, steps) =>
     set((s) => {
-      const idx = s.messages.findIndex((m) => m.id === messageId)
+      const idx = findMessageIndexFromTail(s.messages, messageId)
       if (idx === -1) return s
       const target = s.messages[idx]
       if (!target) return s
@@ -2016,7 +2016,7 @@ const buildChatState: ChatStateCreator = (set, get) => ({
   // #11 Citations 全链路(2026-09-13 立):写入消息级引用溯源(SSE citations 事件,整体替换)
   setMessageCitations: (messageId, citations) =>
     set((s) => {
-      const idx = s.messages.findIndex((m) => m.id === messageId)
+      const idx = findMessageIndexFromTail(s.messages, messageId)
       if (idx === -1) return s
       const target = s.messages[idx]
       if (!target) return s
@@ -2027,7 +2027,7 @@ const buildChatState: ChatStateCreator = (set, get) => ({
 
   appendMessageInjection: (messageId, injection) =>
     set((s) => {
-      const idx = s.messages.findIndex((m) => m.id === messageId)
+      const idx = findMessageIndexFromTail(s.messages, messageId)
       if (idx === -1) return s
       const target = s.messages[idx]
       if (!target) return s
@@ -2048,7 +2048,7 @@ const buildChatState: ChatStateCreator = (set, get) => ({
   // 那种整行重建,否则 `meta` 里别人写的键(usage/timeline/fallback)会被一起抹掉。
   appendMessageHookFailure: (messageId, record) =>
     set((s) => {
-      const idx = s.messages.findIndex((m) => m.id === messageId)
+      const idx = findMessageIndexFromTail(s.messages, messageId)
       if (idx === -1) return s
       const target = s.messages[idx]
       if (!target) return s
@@ -2073,7 +2073,7 @@ const buildChatState: ChatStateCreator = (set, get) => ({
 
   setMessageRetryNotice: (messageId, notice) =>
     set((s) => {
-      const idx = s.messages.findIndex((m) => m.id === messageId)
+      const idx = findMessageIndexFromTail(s.messages, messageId)
       if (idx === -1) return s
       const target = s.messages[idx]
       if (!target) return s
@@ -2087,7 +2087,7 @@ const buildChatState: ChatStateCreator = (set, get) => ({
   // 消息内容区顶部渲染 CompressionDivider。
   setMessageCompaction: (messageId, compaction) =>
     set((s) => {
-      const idx = s.messages.findIndex((m) => m.id === messageId)
+      const idx = findMessageIndexFromTail(s.messages, messageId)
       if (idx === -1) return s
       const target = s.messages[idx]
       if (!target) return s
@@ -2577,7 +2577,7 @@ const buildChatState: ChatStateCreator = (set, get) => ({
   // 2026-08-01 Phase 4a:消息级 terminal task append(terminal_start 事件)
   appendMessageTerminalTask: (messageId, task) =>
     set((s) => {
-      const idx = s.messages.findIndex((m) => m.id === messageId)
+      const idx = findMessageIndexFromTail(s.messages, messageId)
       if (idx === -1) return s
       const target = s.messages[idx]
       if (!target) return s
@@ -2594,7 +2594,7 @@ const buildChatState: ChatStateCreator = (set, get) => ({
   // 2026-08-01 Phase 4a:消息级 terminal task 更新(terminal_end 事件)
   updateMessageTerminalTask: (messageId, terminalId, updates) =>
     set((s) => {
-      const idx = s.messages.findIndex((m) => m.id === messageId)
+      const idx = findMessageIndexFromTail(s.messages, messageId)
       if (idx === -1) return s
       const target = s.messages[idx]
       if (!target || !target.terminalTasks) return s
@@ -2612,7 +2612,7 @@ const buildChatState: ChatStateCreator = (set, get) => ({
   // P1 token 用量写入消息级 meta(2026-08-15 立):后端 SSE onUsage 回调写入 meta.usage
   updateMessageMeta: (messageId, meta) =>
     set((s) => {
-      const idx = s.messages.findIndex((m) => m.id === messageId)
+      const idx = findMessageIndexFromTail(s.messages, messageId)
       if (idx === -1) return s
       const target = s.messages[idx]
       if (!target) return s
@@ -2655,6 +2655,22 @@ const buildChatState: ChatStateCreator = (set, get) => ({
  * pagehide/隐藏页仍会立即 flush,不丢最后状态。
  */
 export const CHAT_PERSIST_COALESCE_MS = 800
+
+/**
+ * 消息定位从尾部向前扫描(2026-12-17 对标 Chrome):
+ * 流式正文 / 推理 / 工具事件更新的目标几乎永远在会话末尾，
+ * 旧写法 findIndex 从数组头部起扫，长会话每个 token 都要空跑几十上百条历史消息。
+ * 消息 id 在 store 内唯一，末尾命中即 O(1)，找不到时退化为一次整表扫描，语义不变。
+ */
+function findMessageIndexFromTail(
+  messages: readonly ChatMessage[],
+  messageId: string,
+): number {
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    if (messages[i]!.id === messageId) return i
+  }
+  return -1
+}
 
 export function createChatStore(persistName: string = 'ihui-chat') {
   const chatStorage = createChatPersistStorage(ssrStorage)
