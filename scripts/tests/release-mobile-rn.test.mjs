@@ -166,7 +166,7 @@ test('M6c OTA 公共环境变量判据:eas.json 的生产 API 地址必须注入
   for (const name of ['preview', 'production']) {
     const s = otaPublicEnvStatus(easJson, name)
     assert.equal(s.status, STATUS.FOUND, `${name}: ${s.detail}`)
-    assert.equal(s.env.EXPO_PUBLIC_API_BASE_URL, 'https://api.aizhs.top')
+    assert.equal(s.env.EXPO_PUBLIC_API_BASE_URL, 'https://www.aizhs.top')
     assert.equal(s.env.EXPO_PUBLIC_WS_BASE_URL, 'https://api.aizhs.top')
     assert.ok(s.env.EXPO_PUBLIC_WEB_URL, '缺 EXPO_PUBLIC_WEB_URL')
   }

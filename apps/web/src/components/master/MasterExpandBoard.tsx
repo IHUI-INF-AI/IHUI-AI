@@ -36,13 +36,16 @@ import {
   MASTER_EXPAND_KITS,
   TEAM_MAX_AGENTS,
   buildKitRoleDefinition,
+  buildRoutineSchedule,
   buildTeamRoleDefinition,
   firstOrderPrompt,
   kitExistingNames,
   kitMissingRoles,
+  ROUTINE_SCHEDULE_TIME,
   teamProposalsOf,
   type ExpandHireResult,
   type ExpandKit,
+  type RoutineMember,
   type TeamProposal,
 } from './master-expand-kits'
 
@@ -61,6 +64,16 @@ export function MasterExpandBoard({
   const [busyKit, setBusyKit] = React.useState('')
   const [results, setResults] = React.useState<Record<string, ExpandHireResult>>({})
   const [createdAll, setCreatedAll] = React.useState<string[]>([])
+  // 最近一批建成的岗位（来自套件或按目标拆班子）：一键排每天早班只针对这一批，最多 6 人。
+  const [lastBatch, setLastBatch] = React.useState<{
+    teamName: string
+    goal: string
+    members: RoutineMember[]
+  } | null>(null)
+  const [routineState, setRoutineState] = React.useState<{
+    status: 'idle' | 'saving' | 'ok' | 'error'
+    message?: string
+  }>({ status: 'idle' })
 
   const askMaster = React.useCallback(
     (text: string) => {
@@ -79,6 +92,7 @@ export function MasterExpandBoard({
       if (missing.length === 0) return
       setBusyKit(kit.id)
       const made: string[] = []
+      const madeMembers: RoutineMember[] = []
       const failed: Array<{ name: string; reason: string }> = []
       for (const item of missing) {
         try {
@@ -87,6 +101,7 @@ export function MasterExpandBoard({
             body: JSON.stringify(buildKitRoleDefinition(item)),
           })
           made.push(item.displayName)
+          madeMembers.push({ name: item.displayName, duty: item.summary })
         } catch (err) {
           failed.push({ name: item.displayName, reason: describeMasterError(err, '没建成') })
         }
@@ -94,6 +109,8 @@ export function MasterExpandBoard({
       setResults((prev) => ({ ...prev, [kit.id]: { created: made, failed } }))
       if (made.length > 0) {
         setCreatedAll((prev) => [...prev, ...made])
+        setLastBatch({ teamName: kit.name, goal: kit.tagline, members: madeMembers })
+        setRoutineState({ status: 'idle' })
         // 左侧智能体库与在编花名册当场刷新，不让用户刷新页面才看见新岗位。
         window.dispatchEvent(
           new CustomEvent('master:registry-changed', {
@@ -172,6 +189,7 @@ export function MasterExpandBoard({
     if (hiringTeam || teamMissing.length === 0) return
     setHiringTeam(true)
     const made: string[] = []
+    const madeMembers: RoutineMember[] = []
     const failed: Array<{ name: string; reason: string }> = []
     for (const item of teamMissing) {
       try {
@@ -180,6 +198,7 @@ export function MasterExpandBoard({
           body: JSON.stringify(buildTeamRoleDefinition(item)),
         })
         made.push(item.displayName)
+        madeMembers.push({ name: item.displayName, duty: item.goal || item.displayName })
       } catch (err) {
         failed.push({ name: item.displayName, reason: describeMasterError(err, '没建成') })
       }
@@ -188,6 +207,8 @@ export function MasterExpandBoard({
     if (made.length > 0) {
       setTeamCreated((prev) => [...prev, ...made])
       setCreatedAll((prev) => [...prev, ...made])
+      setLastBatch({ teamName: '按目标拆出的新班子', goal: goal.trim(), members: madeMembers })
+      setRoutineState({ status: 'idle' })
       window.dispatchEvent(
         new CustomEvent('master:registry-changed', {
           detail: { requestId: `expand-team-${Date.now()}` },
@@ -205,6 +226,41 @@ export function MasterExpandBoard({
     }
     setHiringTeam(false)
   }, [hiringTeam, teamMissing, ledger])
+
+  /**
+   * 给刚建好的一批岗位排每天早班（2026-12-17 立）：
+   * 建岗只算「有人」，排上班才是「开始干活」。只建 1 个岗位走单人自动派活，
+   * 多个岗位合成一条 parallel 工作流（只占 1 条排班配额），跑完结果回报到总管对话。
+   * 请求体拼装走共享层 `buildRoutineSchedule`，与 RN 扩编屏同一口径。
+   */
+  const scheduleRoutine = React.useCallback(async () => {
+    if (!lastBatch || routineState.status === 'saving' || routineState.status === 'ok') return
+    const payload = buildRoutineSchedule({
+      teamName: lastBatch.teamName,
+      goal: lastBatch.goal,
+      members: lastBatch.members,
+    })
+    if (!payload) {
+      setRoutineState({ status: 'error', message: '这批岗位里没有可排班的岗位' })
+      return
+    }
+    setRoutineState({ status: 'saving' })
+    try {
+      await masterApi('/api/master/schedule', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      })
+      const message = `已排好每天 ${payload.dailyAt} 早班（${lastBatch.members.length} 个新岗位）；到点结果会回报到总管对话，可在「待办」里改时间或撤销。`
+      setRoutineState({ status: 'ok', message })
+      toast.success(`已排好每天 ${payload.dailyAt} 早班`, {
+        description: '到点他们会一起开工，结果回报到总管对话',
+      })
+    } catch (err) {
+      const message = describeMasterError(err, '排班没建成，可以到「待办」里手动建')
+      setRoutineState({ status: 'error', message })
+      toast.error('排班没建成', { description: message })
+    }
+  }, [lastBatch, routineState.status])
 
   const teamBusy = proposing || hiringTeam
   const enabledKits = MASTER_EXPAND_KITS.length
@@ -516,6 +572,50 @@ export function MasterExpandBoard({
             </span>
             <ChevronRight className="h-3 w-3" aria-hidden />
           </Button>
+        ) : null}
+        {lastBatch && lastBatch.members.length > 0 ? (
+          <div className="rounded-md bg-master-surface px-2 py-1.5">
+            <Button
+              variant="ghost"
+              size="xs"
+              disabled={routineState.status === 'saving' || routineState.status === 'ok'}
+              onClick={() => void scheduleRoutine()}
+              className={cn(
+                'w-full justify-between gap-1 px-0 py-1 text-size-caption',
+                routineState.status === 'ok'
+                  ? 'text-master-green'
+                  : 'text-master-ink-muted hover:text-master-ink',
+              )}
+              aria-label={`给「${lastBatch.teamName}」刚建好的 ${lastBatch.members.length} 个岗位排每天 ${ROUTINE_SCHEDULE_TIME} 早班`}
+            >
+              <span className="inline-flex items-center gap-1.5">
+                {routineState.status === 'saving' ? (
+                  <RefreshCw className="h-3 w-3 animate-spin" aria-hidden />
+                ) : routineState.status === 'ok' ? (
+                  <CircleCheck className="h-3 w-3" aria-hidden />
+                ) : (
+                  <Sparkles className="h-3 w-3" aria-hidden />
+                )}
+                {routineState.status === 'saving'
+                  ? '正在排早班…'
+                  : routineState.status === 'ok'
+                    ? `已排好每天 ${ROUTINE_SCHEDULE_TIME} 早班`
+                    : `排每天 ${ROUTINE_SCHEDULE_TIME} 早班（${lastBatch.members.length} 个新岗位）`}
+              </span>
+              <ChevronRight className="h-3 w-3" aria-hidden />
+            </Button>
+            {routineState.message ? (
+              <p
+                role="status"
+                className={cn(
+                  'mt-1 text-size-badge leading-4',
+                  routineState.status === 'error' ? 'text-master-gold' : 'text-master-ink-subtle',
+                )}
+              >
+                {routineState.message}
+              </p>
+            ) : null}
+          </div>
         ) : null}
         <Button
           variant="ghost"

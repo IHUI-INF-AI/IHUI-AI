@@ -15,6 +15,7 @@ import { hasSummarizedMetadata } from '@ihui/shared/chat'
 import { useLazyMessageMetadata } from '@/hooks/use-lazy-message-metadata'
 import type { FeedbackSurveyPayload } from '@ihui/shared/chat/element-pack'
 import { useSelectionAnnotationsStore } from '@/stores/d180-selection-annotations'
+import { registerMessageSelectionListener } from './message-selection-tracker'
 
 const FILE_MODIFY_TOOLS = new Set([
   'edit_file',
@@ -23,6 +24,26 @@ const FILE_MODIFY_TOOLS = new Set([
   'create_file',
   'delete_file',
 ])
+
+/**
+ * 点击「编辑」时才需要知道本条之后有没有成功改过文件。
+ * 旧实现放在 Hook 顶层每次渲染都全表 findIndex + slice + some：流式每 token
+ * 重渲染末条消息时都从 0 扫整段会话，纯为一次尚未打开的弹窗选项白做功。
+ */
+function hasFileChangesAfterMessage(chatStore: ChatStore, messageId: string): boolean {
+  const all = chatStore.getState().messages
+  const idx = all.findIndex((mm) => mm.id === messageId)
+  if (idx === -1) return false
+  for (let i = idx + 1; i < all.length; i += 1) {
+    const toolCalls = all[i]!.toolCalls
+    if (
+      toolCalls?.some((tc) => FILE_MODIFY_TOOLS.has(tc.toolName) && tc.status === 'success')
+    ) {
+      return true
+    }
+  }
+  return false
+}
 
 interface Params {
   message: ChatMessage
@@ -54,6 +75,7 @@ export function useMessageItemActions({
   const [editDialogOpen, setEditDialogOpen] = React.useState(false)
   const [editDraft, setEditDraft] = React.useState('')
   const [editRollbackFiles, setEditRollbackFiles] = React.useState(true)
+  const [editHasFileChangesAfter, setEditHasFileChangesAfter] = React.useState(false)
   const [aiEditDialogOpen, setAiEditDialogOpen] = React.useState(false)
   const [aiEditDraft, setAiEditDraft] = React.useState('')
   const [contentVisible, setContentVisible] = React.useState(true)
@@ -245,23 +267,13 @@ export function useMessageItemActions({
     )
   }, [m.id, paneId])
 
-  const hasFileChangesAfter = ((): boolean => {
-    const all = chatStore.getState().messages
-    const idx = all.findIndex((mm) => mm.id === m.id)
-    if (idx === -1) return false
-    return all
-      .slice(idx + 1)
-      .some((mm) =>
-        mm.toolCalls?.some((tc) => FILE_MODIFY_TOOLS.has(tc.toolName) && tc.status === 'success'),
-      )
-  })()
-
   const handleEdit = React.useCallback(() => {
     if (isStreaming) return
     setEditDraft(m.content)
     setEditRollbackFiles(true)
+    setEditHasFileChangesAfter(hasFileChangesAfterMessage(chatStore, m.id))
     setEditDialogOpen(true)
-  }, [m.content, isStreaming])
+  }, [chatStore, m.content, m.id, isStreaming])
 
   const handleEditSave = React.useCallback(() => {
     const text = editDraft.trim()
@@ -272,13 +284,13 @@ export function useMessageItemActions({
           messageId: m.id,
           paneId,
           content: text,
-          rollbackFiles: hasFileChangesAfter && editRollbackFiles,
+          rollbackFiles: editHasFileChangesAfter && editRollbackFiles,
         },
       }),
     )
     setEditDialogOpen(false)
     setEditDraft('')
-  }, [editDraft, m.content, m.id, isStreaming, hasFileChangesAfter, editRollbackFiles, paneId])
+  }, [editDraft, m.content, m.id, isStreaming, editHasFileChangesAfter, editRollbackFiles, paneId])
 
   const handleAiEdit = React.useCallback(() => {
     if (isStreaming) return
@@ -401,18 +413,10 @@ export function useMessageItemActions({
   const [selectionText, setSelectionText] = React.useState<string | null>(null)
   React.useEffect(() => {
     if (isUser || isSystem || m.error) return
-    const onSelectionChange = () => {
-      const sel = window.getSelection()
-      const anchor = sel?.anchorNode ?? null
-      if (!sel || sel.isCollapsed || !anchor || !contentAreaRef.current?.contains(anchor)) {
-        setSelectionText(null)
-        return
-      }
-      const text = sel.toString().trim()
-      setSelectionText(text || null)
-    }
-    document.addEventListener('selectionchange', onSelectionChange)
-    return () => document.removeEventListener('selectionchange', onSelectionChange)
+    const node = contentAreaRef.current
+    if (!node) return
+    // 全局单监听 + 祖先链直查归属；长会话不再每条消息各挂一个 selectionchange。
+    return registerMessageSelectionListener(node, setSelectionText)
   }, [isUser, isSystem, m.error])
 
   const handleQuoteSelection = React.useCallback(() => {
@@ -462,7 +466,7 @@ export function useMessageItemActions({
     setEditDraft,
     editRollbackFiles,
     setEditRollbackFiles,
-    hasFileChangesAfter,
+    hasFileChangesAfter: editHasFileChangesAfter,
     handleEdit,
     handleEditSave,
     aiEditDialogOpen,

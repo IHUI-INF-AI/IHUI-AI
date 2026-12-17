@@ -277,5 +277,83 @@ describe('MasterExpandBoard', () => {
     })
     expect(btn.disabled).toBe(false)
   })
+
+  it('刚建好多个岗位可一键排每天 09:00 早班：合一条 parallel 工作流，并提示可改可撤', async () => {
+    ledgerState.staff = CONTENT_KIT.roles.slice(0, 3).map((r) => staffOf(r.displayName))
+    masterApi.mockImplementation(async (path: string) => {
+      if (path === '/api/master/schedule') return { taskId: 'sch-1' }
+      return { id: 'def-new', name: 'agent-x' }
+    })
+
+    render(<MasterExpandBoard onClose={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: '补齐「内容创作工作室」缺的 2 个岗位' }))
+
+    const scheduleBtn = (await screen.findByRole('button', {
+      name: '给「内容创作工作室」刚建好的 2 个岗位排每天 09:00 早班',
+    })) as HTMLButtonElement
+    expect(scheduleBtn.disabled).toBe(false)
+    fireEvent.click(scheduleBtn)
+
+    await waitFor(() => expect(masterApi).toHaveBeenCalledTimes(3))
+    const [path, init] = masterApi.mock.calls[2] as [string, { method: string; body: string }]
+    expect(path).toBe('/api/master/schedule')
+    expect(init.method).toBe('POST')
+    const body = JSON.parse(init.body) as {
+      dailyAt: string
+      mode: string
+      task: string
+      text: string
+      agents: Array<{ name: string; goal: string }>
+    }
+    expect(body.dailyAt).toBe('09:00')
+    expect(body.mode).toBe('parallel')
+    expect(body.agents.map((a) => a.name)).toEqual(['审稿编辑', '账号运营'])
+    expect(body.agents[0]?.goal).toContain('挑事实错误')
+    expect(body.task).toContain(CONTENT_KIT.tagline)
+    expect(body.text).toContain('09:00')
+
+    await waitFor(() => {
+      expect(screen.getByText(/已排好每天 09:00 早班（2 个新岗位）/)).toBeTruthy()
+    })
+    const doneBtn = screen.getByRole('button', {
+      name: '给「内容创作工作室」刚建好的 2 个岗位排每天 09:00 早班',
+    }) as HTMLButtonElement
+    expect(doneBtn.disabled).toBe(true)
+    expect(doneBtn.textContent).toContain('已排好每天 09:00 早班')
+  })
+
+  it('排班失败把上游原因说在卡上，不假装排好、仍可重试', async () => {
+    ledgerState.staff = CONTENT_KIT.roles.slice(0, 4).map((r) => staffOf(r.displayName))
+    masterApi.mockImplementation(async (path: string) => {
+      if (path === '/api/master/schedule') {
+        throw new Error('SCHEDULE_QUOTA_REACHED: 每人最多 20 条，先撤销几条旧的再建')
+      }
+      return { id: 'def-new', name: 'agent-x' }
+    })
+
+    render(<MasterExpandBoard onClose={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: '补齐「内容创作工作室」缺的 1 个岗位' }))
+    const scheduleBtn = await screen.findByRole('button', {
+      name: '给「内容创作工作室」刚建好的 1 个岗位排每天 09:00 早班',
+    })
+    fireEvent.click(scheduleBtn)
+
+    await waitFor(() => {
+      expect(screen.getByText(/每人最多 20 条/)).toBeTruthy()
+    })
+    expect(screen.queryByText(/已排好每天 09:00 早班/)).toBeNull()
+    const retryBtn = screen.getByRole('button', {
+      name: '给「内容创作工作室」刚建好的 1 个岗位排每天 09:00 早班',
+    }) as HTMLButtonElement
+    expect(retryBtn.disabled).toBe(false)
+
+    // 只建了 1 个岗位：走单人派活（dispatchTo + task），不再包 parallel
+    await waitFor(() => expect(masterApi).toHaveBeenCalledTimes(2))
+    const [, scheduleInit] = masterApi.mock.calls[1] as [string, { body: string }]
+    const body = JSON.parse(scheduleInit.body) as Record<string, unknown>
+    expect(body.dispatchTo).toBe('账号运营')
+    expect(body.mode).toBeUndefined()
+    expect(body.agents).toBeUndefined()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

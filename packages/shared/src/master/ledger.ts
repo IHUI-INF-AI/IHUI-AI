@@ -241,6 +241,36 @@ export function buildMasterLedger(input: {
 export const LEDGER_PROMPT =
   '把经营账本读一遍：用 run_summary 和每只智能体的战绩数字，说清近 7 天派了多少活、成功率多少、花了多少积分和 Token，谁产出最高、谁在拖后腿；再给最多三条能当场执行的下一步（该加谁、该停谁、该把什么排成定时任务）。取不到就直说取不到，不要编。'
 
+/** 唤醒话术里一次最多点出 12 个空闲员工，再多就把总管的话顶满、也不方便人核对。 */
+export const IDLE_WAKE_LIMIT = 12
+
+/**
+ * 账本里「在注册表但近 7 天一次活都没派过」的员工（停用的不算空闲，跳过）。
+ * 只认能叫得应名字的员工，空标题不往总管话术里塞。
+ */
+export function idleLedgerEmployees(employees: readonly LedgerEmployee[]): LedgerEmployee[] {
+  return employees.filter(
+    (emp) => emp.runs7d <= 0 && emp.title.trim().length > 0 && emp.status !== 'disabled',
+  )
+}
+
+/**
+ * 「叫醒空闲员工」话术（2026-12-17 立）：
+ * 把账本里真实的空闲名单递给总管，让它先核对能不能派单，再挑 1–3 人各派一单短活试工。
+ * 没有空闲员工返回 null（界面不显示按钮）；不许编名单、不许替老板停用/删除/改配置。
+ */
+export function buildWakeIdlePrompt(employees: readonly LedgerEmployee[]): string | null {
+  const idle = idleLedgerEmployees(employees)
+  if (idle.length === 0) return null
+  const shown = idle.slice(0, IDLE_WAKE_LIMIT)
+  const names = shown.map((emp) => `《${emp.title.trim()}》`).join('、')
+  const more = idle.length - shown.length
+  return [
+    `经营账本里，注册表上有 ${idle.length} 个员工近 7 天一次活都没派过：${names}${more > 0 ? `等 ${idle.length} 个` : ''}。`,
+    '请先用 agent_registry.list 核对这些员工还能不能派单（停用或草稿的跳过），再从里面挑 1 到 3 个最适合现在开工的，按他们各自擅长的方向各派一单短活当试工：任务写清交付物和验收标准，能并行就并行；派完告诉我派了谁、干什么、去哪里看结果。不要替我停用、删除或改配置。',
+  ].join('')
+}
+
 /** 积分：整数直接千分位；不足 100 的保留至多两位小数，不摆 4 位尾巴。 */
 export function costText(value: number): string {
   if (!Number.isFinite(value) || value <= 0) return '0'

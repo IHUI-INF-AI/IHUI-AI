@@ -4,13 +4,14 @@
 
 // i18n-content-exempt-file: 多语言常量数据定义(label/title/description等选项值,内容体系定为中文单语,产品决策2026-11-15) until 2027-05-31
 
-import { ICON_SIZES, rnSpacing, rnType, FONT_WEIGHTS, rnRadiusFor } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing, rnType, FONT_WEIGHTS } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useState } from 'react'
 import { Check } from 'lucide-react-native'
 import { StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import BottomPops from './BottomPops'
-import { Button, Checkbox, Radio, Tappable } from '@ihui/ui-native'
+import { Button, Checkbox, Tappable } from '@ihui/ui-native' // 共享基座:按钮/勾选/可点层
+import { PaymentMethodOption } from './common/PaymentMethodOption'
 import { useI18n } from '../i18n'
 import { formatYuanAmount } from '@ihui/shared/utils/format'
 
@@ -77,7 +78,6 @@ export interface HandPlatePopsProps {
   onPay?: () => void
 }
 
-
 /** 默认微信支付单选(会员购买模式) */
 const DEFAULT_PAYMENT_METHODS: HandPlatePaymentMethod[] = [
   { id: 'wxpay', name: 'purchase.wechat', icon: '微' },
@@ -124,6 +124,15 @@ export function HandPlatePops({
     onPay?.()
   }
 
+  const payMethodOptions = payOptions.map((m) => (
+    <PaymentMethodOption
+      key={m.id}
+      method={m}
+      active={m.id === selectedPayMethod}
+      onPress={() => selectPayMethod(m.id)}
+    />
+  ))
+
   const effectiveTitle = title ?? (purchase ? t('hand.memberPurchase') : undefined)
 
   return (
@@ -162,29 +171,7 @@ export function HandPlatePops({
 
           <View style={styles.purchasePayment}>
             <Text style={styles.purchasePaymentTitle}>{t('payment.method')}</Text>
-            {payOptions.map((m) => {
-              const active = m.id === selectedPayMethod
-              return (
-                <Tappable
-                  key={m.id}
-                  style={[
-                    styles.purchasePaymentOption,
-                    active ? styles.purchasePaymentOptionActive : null,
-                  ]}
-                  onPress={() => selectPayMethod(m.id)}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: active }}
-                >
-                  <View style={styles.purchasePaymentIcon}>
-                    <Text style={styles.purchasePaymentIconText} allowFontScaling={false}>
-                      {m.icon ?? m.name.charAt(0)}
-                    </Text>
-                  </View>
-                  <Text style={styles.purchasePaymentName}>{m.name}</Text>
-                  <Radio checked={active} checkedColor={tokens.success.DEFAULT} />
-                </Tappable>
-              )
-            })}
+            {payMethodOptions}
           </View>
 
           {hasAgreement ? (
@@ -277,40 +264,6 @@ const styles = StyleSheet.create({
   purchasePaymentTitle: {
     fontSize: rnType.label.size,
     color: tokens.text.medium,
-  } as TextStyle,
-  purchasePaymentOption: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: tokens.surface.muted,
-    borderRadius: rnRadiusFor.card,
-    paddingHorizontal: rnSpacing.md,
-    paddingVertical: rnSpacing['sm-loose'],
-    borderWidth: 1,
-    borderColor: 'transparent',
-  } as ViewStyle,
-  purchasePaymentOptionActive: {
-    backgroundColor: tokens.success.lighter,
-    borderColor: tokens.success.DEFAULT,
-  } as ViewStyle,
-  purchasePaymentIcon: {
-    width: 24,
-    height: 24,
-    borderRadius: rnRadiusFor.popover,
-    backgroundColor: tokens.success.DEFAULT,
-    alignItems: 'center',
-    justifyContent: 'center',
-  } as ViewStyle,
-  purchasePaymentIconText: {
-    fontSize: rnType.label.size,
-    lineHeight: rnType.label.lineHeight,
-    color: tokens.surface.light,
-    fontWeight: FONT_WEIGHTS.bold,
-  } as TextStyle,
-  purchasePaymentName: {
-    flex: 1,
-    marginLeft: rnSpacing['sm-loose'],
-    fontSize: rnType.body.size,
-    color: tokens.text.primary,
   } as TextStyle,
   purchaseAgreement: {
     flexDirection: 'row',

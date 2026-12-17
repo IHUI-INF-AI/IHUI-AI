@@ -11,14 +11,17 @@ import {
   buildMasterLedger,
   buildMonetizePrompt,
   buildTeamRoleDefinition,
+  buildWakeIdlePrompt,
   checkListingDraft,
   draftPriceRangeText,
   draftToText,
   foldLedgerSchedule,
+  idleLedgerEmployees,
   MASTER_EXPAND_KITS,
   parseArtifactSummary,
   parseMarketSummary,
   teamProposalsOf,
+  type LedgerEmployee,
   type LedgerSummary,
   type LedgerUnifiedItem,
 } from '../index'
@@ -292,5 +295,73 @@ describe('@ihui/shared/master 变现路径', () => {
     })
     expect(prefill.isFree).toBe(true)
     expect(prefill.price).toBe('0')
+  })
+
+  it('空闲员工只挑近 7 天没派过活且未停用的，话术带上真实名单与边界', () => {
+    const employees: LedgerEmployee[] = [
+      {
+        id: 'a',
+        title: '冷板凳写手',
+        sourceLabel: '注册表',
+        status: 'active',
+        runs7d: 0,
+        runsTotal: 0,
+        successRate: 0,
+        costPoints7d: 0,
+        lastRunStatus: null,
+        lastRunAt: null,
+      },
+      {
+        id: 'b',
+        title: '干活的运营',
+        sourceLabel: '注册表',
+        status: 'active',
+        runs7d: 3,
+        runsTotal: 5,
+        successRate: 0.6,
+        costPoints7d: 3,
+        lastRunStatus: 'succeeded',
+        lastRunAt: null,
+      },
+      {
+        id: 'c',
+        title: '停用的旧员工',
+        sourceLabel: '注册表',
+        status: 'disabled',
+        runs7d: 0,
+        runsTotal: 2,
+        successRate: 0,
+        costPoints7d: 0,
+        lastRunStatus: null,
+        lastRunAt: null,
+      },
+      {
+        id: 'd',
+        title: '刚入职的剪辑',
+        sourceLabel: '注册表',
+        status: 'active',
+        runs7d: 0,
+        runsTotal: 0,
+        successRate: 0,
+        costPoints7d: 0,
+        lastRunStatus: null,
+        lastRunAt: null,
+      },
+    ]
+
+    expect(idleLedgerEmployees(employees).map((emp) => emp.title)).toEqual([
+      '冷板凳写手',
+      '刚入职的剪辑',
+    ])
+
+    const prompt = buildWakeIdlePrompt(employees)
+    expect(prompt).toContain('有 2 个员工')
+    expect(prompt).toContain('《冷板凳写手》')
+    expect(prompt).toContain('《刚入职的剪辑》')
+    expect(prompt).not.toContain('干活的运营')
+    expect(prompt).not.toContain('停用的旧员工')
+    expect(prompt).toContain('挑 1 到 3 个')
+    expect(prompt).toContain('不要替我停用、删除或改配置')
+    expect(buildWakeIdlePrompt([employees[1]!, employees[2]!])).toBeNull()
   })
 })

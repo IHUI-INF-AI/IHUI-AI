@@ -429,3 +429,38 @@ describe('流式 Markdown 稳定切分不得每帧全文拆行与四次全篇正
     expect(src).toMatch(/line\.includes\('```'\) \|\| line\.includes\('~~~'\)/)
   })
 })
+describe('消息项不得逐 token 重算折叠维度/全表查编辑影响/提取全文纯文本(对标 Chrome)', () => {
+  it('stepDims 只在初始化与策略切换时按最新消息计算,监听器只挂一次', () => {
+    const item = read('src/components/chat/message-list/MessageItem.tsx')
+    expect(item).toMatch(/function stepDimsOf\(message: ChatMessage, isUser: boolean\)/)
+    expect(item).toMatch(/stepDimsOf\(latestMessageRef\.current, latestIsUserRef\.current\)/)
+    expect(item).not.toMatch(/const stepDims = React\.useMemo\(/)
+    expect(item).not.toMatch(/\}, \[stepDims\]\)/)
+    expect(item).not.toMatch(/\[streamingThis, m\.reasoning, reasoningExpanded, m\.content\]/)
+    expect(item).not.toMatch(/\[m\.content, m\.reasoning\]/)
+  })
+
+  it('编辑回滚影响延迟到点击编辑时计算,社区发布弹窗只在打开时挂载', () => {
+    const item = read('src/components/chat/message-list/MessageItem.tsx')
+    expect(item).toMatch(/\{!isUser && publishDialogOpen && \(\s*<CommunityPublishDialog/)
+    expect(item).toMatch(/\{isUser && editDialogOpen && \(\s*<MessageEditDialog/)
+    expect(item).toMatch(/\{!isUser && !isSystem && aiEditDialogOpen && \(\s*<MessageAiEditDialog/)
+    const actions = read('src/components/chat/message-list/use-message-item-actions.ts')
+    expect(actions).toMatch(/function hasFileChangesAfterMessage\(chatStore: ChatStore, messageId: string\)/)
+    expect(actions).toMatch(/setEditHasFileChangesAfter\(hasFileChangesAfterMessage\(chatStore, m\.id\)\)/)
+    expect(actions).not.toMatch(/const hasFileChangesAfter = \(\(\): boolean => \{/)
+  })
+})
+describe('消息选区监听不得每条消息各挂一个 document 监听(对标 Chrome)', () => {
+  it('全局单监听 + 祖先链查找选区归属,消息动作 Hook 只注册自己的正文节点', () => {
+    const actions = read('src/components/chat/message-list/use-message-item-actions.ts')
+    expect(actions).toMatch(/registerMessageSelectionListener\(node, setSelectionText\)/)
+    expect(actions).not.toMatch(/document\.addEventListener\('selectionchange'/)
+    expect(actions).not.toMatch(/document\.removeEventListener\('selectionchange'/)
+    const tracker = read('src/components/chat/message-list/message-selection-tracker.ts')
+    expect(tracker).toMatch(/const listeners = new Map<HTMLElement, MessageSelectionListener>\(\)/)
+    expect(tracker).toMatch(/if \(listeners\.size === 1[\s\S]*?document\.addEventListener\('selectionchange', handleSelectionChange\)/)
+    expect(tracker).toMatch(/while \(current\) \{[\s\S]*?listeners\.has\(current as HTMLElement\)/)
+    expect(tracker).toMatch(/previous\?\.\(null\)/)
+  })
+})

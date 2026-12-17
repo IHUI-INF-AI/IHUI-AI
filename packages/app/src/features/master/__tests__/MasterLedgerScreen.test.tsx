@@ -139,4 +139,35 @@ describe('MasterLedgerScreen', () => {
     render(<MasterLedgerScreen colorScheme="light" ledger={ledger} />)
     expect(screen.getByText(/近 7 天还没派过活/)).toBeTruthy()
   })
+
+  it('有近 7 天没派过活的员工时，可一键把真实空闲名单递给总管叫醒派第一单', () => {
+    const onAskMaster = vi.fn()
+    const ledger: MasterLedger = {
+      ...READY,
+      employees: [
+        ...READY.employees,
+        {
+          id: 'r-idle',
+          title: '冷板凳',
+          sourceLabel: '注册表',
+          status: 'active',
+          runs7d: 0,
+          runsTotal: 0,
+          successRate: 0,
+          costPoints7d: 0,
+          lastRunStatus: null,
+          lastRunAt: null,
+        },
+      ],
+    }
+    render(<MasterLedgerScreen colorScheme="light" ledger={ledger} onAskMaster={onAskMaster} />)
+    fireEvent.click(screen.getByRole('button', { name: '叫醒空闲员工派第一单（1 人）' }))
+    expect(onAskMaster).toHaveBeenCalledWith(expect.stringContaining('《冷板凳》'))
+    expect(onAskMaster).toHaveBeenCalledWith(expect.stringContaining('不要替我停用、删除或改配置'))
+  })
+
+  it('全员都在产出时不出「叫醒空闲员工」按钮', () => {
+    render(<MasterLedgerScreen colorScheme="light" ledger={READY} onAskMaster={vi.fn()} />)
+    expect(screen.queryByRole('button', { name: /叫醒空闲员工/ })).toBeNull()
+  })
 })

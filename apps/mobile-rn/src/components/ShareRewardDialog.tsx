@@ -48,6 +48,7 @@ import { modalSurface, modalScrim } from '../theme/modal-surface'
 import { useI18n } from '../i18n'
 import { currentRnTheme, tokens } from '../theme/active-tokens'
 import { Button, Tappable } from '@ihui/ui-native'
+import { BenefitItem } from './common/BenefitItem'
 
 // ── 尺寸常量(对齐 IntroducePopup 命名常量惯例) ──
 /** 卡片水平内边距 */
@@ -65,7 +66,6 @@ const BADGE_SIZE = 64
 const BUTTON_FONT_SIZE = rnType.strong.size
 const TITLE_FONT_SIZE = rnType.subtitle.size
 const REWARD_FONT_SIZE = rnType.displayXl.size
-const BENEFIT_FONT_SIZE = rnType.bodySm.size
 const FOOTNOTE_FONT_SIZE = rnType.caption.size
 
 export interface ShareRewardDialogProps {
@@ -81,16 +81,6 @@ export interface ShareRewardDialogProps {
   secondaryLabel?: string
   /** 次操作回调(缺省时退化为 onClose) */
   onSecondaryPress?: () => void
-}
-
-/** 权益行(行底 surface.muted + 图标 + 文案,对齐 IntroducePopup benefitItem 房规) */
-function BenefitRow(props: { icon: React.ReactNode; text: string }): React.JSX.Element {
-  return (
-    <View style={styles.benefitItem}>
-      {props.icon}
-      <Text style={styles.benefitText}>{props.text}</Text>
-    </View>
-  )
 }
 
 export function ShareRewardDialog(props: ShareRewardDialogProps): React.JSX.Element | null {
@@ -242,11 +232,11 @@ export function ShareRewardDialog(props: ShareRewardDialogProps): React.JSX.Elem
 
           {/* 权益行(原整段说明结构化) */}
           <View style={styles.benefits}>
-            <BenefitRow
+            <BenefitItem
               icon={<Sparkles size={ICON_SIZES.md} color={tokens.brandAccent.deep} />}
               text={t('sr.firstBonus', { n: reward })}
             />
-            <BenefitRow
+            <BenefitItem
               icon={<UserPlus size={ICON_SIZES.md} color={tokens.brandAccent.deep} />}
               text={t('sr.inviteNote')}
             />
@@ -372,21 +362,6 @@ const styles = StyleSheet.create({
     gap: rnSpacing.sm,
     marginBottom: rnSpacing['sm-loose'],
   } as ViewStyle,
-  benefitItem: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: rnSpacing.sm,
-    backgroundColor: tokens.surface.muted,
-    borderRadius: rnRadiusFor.card,
-    paddingHorizontal: rnSpacing.md,
-    paddingVertical: rnSpacing['sm-loose'],
-  } as ViewStyle,
-  benefitText: {
-    flex: 1,
-    fontSize: BENEFIT_FONT_SIZE,
-    lineHeight: BENEFIT_FONT_SIZE + 6,
-    color: tokens.text.medium,
-  } as TextStyle,
   footnote: {
     fontSize: FOOTNOTE_FONT_SIZE,
     lineHeight: FOOTNOTE_FONT_SIZE + 4,

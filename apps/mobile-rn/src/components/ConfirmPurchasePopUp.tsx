@@ -39,7 +39,8 @@ import {
 } from '@ihui/design-tokens'
 import { modalSurface, modalScrim } from '../theme/modal-surface'
 import { useI18n } from '../i18n'
-import { Button, Checkbox, Radio, Tappable } from '@ihui/ui-native'
+import { Button, Checkbox, Tappable } from '@ihui/ui-native' // 共享基座:按钮/勾选/可点层
+import { PaymentMethodOption } from './common/PaymentMethodOption'
 import { formatYuanAmount, formatYuanCny } from '@ihui/shared/utils/format'
 export interface ConfirmPurchaseProduct {
   name: string
@@ -105,7 +106,6 @@ const PRODUCT_THUMB_SIZE = 48
 const PRODUCT_THUMB_EMOJI_SIZE = 24
 
 const BUTTON_FONT_SIZE = rnType.body.size
-
 
 /**
  * 会员金色 #FFD700(任务约定可用)。权益高亮沿用 brandAccent.deep 灰蓝,
@@ -182,6 +182,15 @@ export function ConfirmPurchasePopUp({
     else onConfirm()
   }
 
+  const payMethodOptions = payOptions.map((m) => (
+    <PaymentMethodOption
+      key={m.id}
+      method={m}
+      active={m.id === selectedPayMethod}
+      onPress={() => selectPayMethod(m.id)}
+    />
+  ))
+
   // 实底盘面按当前明暗现算(模块常量会在 import 时冻死亮色档)
   const dark = currentRnTheme() === 'dark'
   return (
@@ -253,26 +262,7 @@ export function ConfirmPurchasePopUp({
           {hasPaymentOptions ? (
             <View style={styles.paymentRow}>
               <Text style={styles.paymentLabel}>{t('payment.method')}</Text>
-              {payOptions.map((m) => {
-                const active = m.id === selectedPayMethod
-                return (
-                  <Tappable
-                    key={m.id}
-                    style={[styles.paymentOption, active ? styles.paymentOptionActive : null]}
-                    onPress={() => selectPayMethod(m.id)}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: active }}
-                  >
-                    <View style={styles.paymentIcon}>
-                      <Text style={styles.paymentIconText} allowFontScaling={false}>
-                        {m.icon ?? m.name.charAt(0)}
-                      </Text>
-                    </View>
-                    <Text style={styles.paymentName}>{m.name}</Text>
-                    <Radio checked={active} checkedColor={tokens.success.DEFAULT} />
-                  </Tappable>
-                )
-              })}
+              {payMethodOptions}
             </View>
           ) : null}
 
@@ -447,40 +437,6 @@ const styles = StyleSheet.create({
     lineHeight: rnType.label.lineHeight,
     color: tokens.text.medium,
     marginBottom: rnSpacing['xs-loose'],
-  } as TextStyle,
-  paymentOption: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: tokens.surface.muted,
-    borderRadius: rnRadiusFor.card,
-    paddingHorizontal: rnSpacing.md,
-    paddingVertical: rnSpacing['sm-loose'],
-    borderWidth: 1,
-    borderColor: 'transparent',
-  } as ViewStyle,
-  paymentOptionActive: {
-    backgroundColor: tokens.success.lighter,
-    borderColor: tokens.success.DEFAULT,
-  } as ViewStyle,
-  paymentIcon: {
-    width: 24,
-    height: 24,
-    borderRadius: rnRadiusFor.popover,
-    backgroundColor: tokens.success.DEFAULT,
-    alignItems: 'center',
-    justifyContent: 'center',
-  } as ViewStyle,
-  paymentIconText: {
-    fontSize: rnType.label.size,
-    lineHeight: rnType.label.lineHeight,
-    color: tokens.surface.light,
-    fontWeight: FONT_WEIGHTS.bold,
-  } as TextStyle,
-  paymentName: {
-    flex: 1,
-    marginLeft: rnSpacing['sm-loose'],
-    fontSize: rnType.bodySm.size,
-    color: tokens.text.primary,
   } as TextStyle,
   agreementRow: {
     width: '100%',
