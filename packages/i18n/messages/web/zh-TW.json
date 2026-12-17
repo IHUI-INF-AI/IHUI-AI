@@ -8442,7 +8442,9 @@
         "stageHunk": "暫存",
         "unstageHunk": "取消暫存",
         "staged": "已暫存",
-        "unstaged": "未暫存"
+        "unstaged": "未暫存",
+        "accept": "接受",
+        "reject": "拒絕"
       },
       "dragHandle": "拖動以調整面板位置",
       "elapsedTitle": "已耗時 {time}",

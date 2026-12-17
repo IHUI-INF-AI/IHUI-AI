@@ -308,7 +308,7 @@ export function KanbanBoard() {
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="task-agent">Agent ID</Label>
+                    <Label htmlFor="task-agent">智能体 ID</Label>
                     <Input
                       id="task-agent"
                       value={createAgentId}

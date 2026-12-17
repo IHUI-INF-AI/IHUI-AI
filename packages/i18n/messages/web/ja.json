@@ -8472,7 +8472,9 @@
         "stageHunk": "ステージ",
         "unstageHunk": "ステージ解除",
         "staged": "ステージ済み",
-        "unstaged": "未ステージ"
+        "unstaged": "未ステージ",
+        "accept": "承認",
+        "reject": "拒否"
       },
       "dragHandle": "ドラッグして位置を調整",
       "elapsedTitle": "経過 {time}",

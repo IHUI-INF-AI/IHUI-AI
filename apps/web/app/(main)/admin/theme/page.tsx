@@ -131,7 +131,7 @@ export default function ThemeListPage() {
                   style={{ backgroundColor: t.borderColor }}
                 />
                 <div className="ml-auto flex gap-1">
-                  <Button aria-label="复制链接" variant="ghost" size="icon" asChild>
+                  <Button aria-label="编辑主题" variant="ghost" size="icon" asChild>
                     <Link href={`/admin/theme/edit/${t.id}`}>
                       <Edit className="h-4 w-4" />
                     </Link>
