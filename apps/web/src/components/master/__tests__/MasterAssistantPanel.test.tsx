@@ -72,7 +72,7 @@ afterEach(() => {
 })
 
 describe('MasterAssistantPanel', () => {
-  it('总管就在 AI 面板里:身份卡 + 去工作区的四条入口', async () => {
+  it('总管就在 AI 面板里:身份卡 + 去工作区的快捷入口', async () => {
     render(<MasterAssistantPanel />)
 
     await waitFor(() => expect(screen.getByRole('heading', { name: '总管' })).toBeTruthy())
@@ -80,6 +80,7 @@ describe('MasterAssistantPanel', () => {
     expect(screen.getByTestId('master-open-agents').textContent).toContain('我的智能体')
     expect(screen.getByTestId('master-open-tasks').textContent).toContain('我的任务')
     expect(screen.getByTestId('master-open-approvals').textContent).toContain('待你确认')
+    expect(screen.getByTestId('master-open-teams').textContent).toContain('协作团队')
     expect(screen.getByTestId('master-open-approvals').textContent).toContain('1')
     // 正在干活的角标与"待你确认"分开：一个是要我拍板，一个是替我跑着。
     await waitFor(() =>
@@ -122,6 +123,24 @@ describe('MasterAssistantPanel', () => {
     expect(
       Boolean(health.compareDocumentPosition(artifacts) & Node.DOCUMENT_POSITION_FOLLOWING),
     ).toBe(true)
+  })
+
+  it('扩编 / 变现 / 定时任务也有快捷入口，直接落到工作区对应深链', async () => {
+    render(<MasterAssistantPanel />)
+    await waitFor(() => expect(screen.getByRole('heading', { name: '总管' })).toBeTruthy())
+
+    expect(screen.getByTestId('master-open-expand').getAttribute('href')).toBe(
+      '/master?view=expand',
+    )
+    expect(screen.getByTestId('master-open-expand').textContent).toContain('扩编')
+    expect(screen.getByTestId('master-open-monetize').getAttribute('href')).toBe(
+      '/master?view=monetize',
+    )
+    expect(screen.getByTestId('master-open-monetize').textContent).toContain('变现')
+    expect(screen.getByTestId('master-open-schedule').getAttribute('href')).toBe(
+      '/master?view=schedule',
+    )
+    expect(screen.getByTestId('master-open-schedule').textContent).toContain('定时任务')
   })
 
   it('改名成功后,面板里的名字跟着变', async () => {

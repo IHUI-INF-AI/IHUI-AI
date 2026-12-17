@@ -9,7 +9,8 @@
  * 工作台 / 智能体 / 待你确认则是它右侧工作展示区里的面板。
  * 这一层只做三件事:
  *  1. 顶部身份卡(复用 MasterIdentityHeader,名字可改);
- *  2. 四枚去工作区的入口(当前对话产物 / 我的智能体 / 我的任务 / 待你确认),点开走现有工作区,
+ *  2. 一组去工作区的快捷入口(当前对话产物 / 我的智能体 / 我的任务 / 待你确认 / 协作团队 /
+ *     定时任务 / 体检 / 经营账本 / 扩编 / 变现),点开走现有工作区,
  *     不在面板里再造一套表格式后台;
  *  3. 对话主体复用 MasterChatPanel,按 400–720px 窄面板留白。
  */
@@ -20,11 +21,14 @@ import Link from 'next/link'
 import type { LucideIcon } from 'lucide-react'
 import {
   BookOpen,
+  CalendarClock,
   Gauge,
   ListTodo,
   PackageOpen,
   ShieldCheck,
   Stethoscope,
+  Store,
+  UserPlus,
   Users,
   UsersRound,
 } from 'lucide-react'
@@ -155,7 +159,8 @@ export function MasterAssistantPanel() {
   }
 
   // 2026-12-17：「压着事」的入口自动顶到最前（待你确认 > 我的任务），有角标就能第一眼看见；
-  // 没有角标时保持原顺序（当前对话产物 → 我的智能体 → 我的任务 → 待你确认 → 协作团队）。
+  // 没有角标时保持原顺序（当前对话产物 → 我的智能体 → 我的任务 → 待你确认 → 协作团队
+  // → 体检 → 经营账本 → 扩编 → 变现 → 定时任务）。
   // 稳定排序：同档位按上面写的先后排，不改其余入口的相对位置。
   interface PanelLink {
     key: string
@@ -239,6 +244,35 @@ export function MasterAssistantPanel() {
       badge: null,
       priority: 2,
     },
+    // 2026-12-18 补全：扩编 / 变现 / 定时任务此前只能从驾驶舱右栏或地址栏深链进来，
+    // 人在 AI 面板里跟总管聊到一半想切过去，还得先跳驾驶舱再找。三条深链主页面都已支持。
+    {
+      key: 'expand',
+      testId: 'master-open-expand',
+      href: '/master?view=expand',
+      icon: UserPlus,
+      label: '扩编',
+      badge: null,
+      priority: 2,
+    },
+    {
+      key: 'monetize',
+      testId: 'master-open-monetize',
+      href: '/master?view=monetize',
+      icon: Store,
+      label: '变现',
+      badge: null,
+      priority: 2,
+    },
+    {
+      key: 'schedule',
+      testId: 'master-open-schedule',
+      href: '/master?view=schedule',
+      icon: CalendarClock,
+      label: '定时任务',
+      badge: null,
+      priority: 2,
+    },
   ].sort((a, b) => a.priority - b.priority)
 
   return (
@@ -264,8 +298,8 @@ export function MasterAssistantPanel() {
             {modelTierLabel(persona.modelTier)}
           </span>
         )}
-        {/* 五个入口从「带描边底色的胶囊 + flex-wrap」收成一条横滑工具条（2026-12-15）：
-            这排原在 380px 的右栏里会折成三行、占掉约 100px，把真正要看的对话挤到很矮。
+        {/* 这排入口从「带描边底色的胶囊 + flex-wrap」收成一条横滑工具条（2026-12-15）：
+            原先是带描边胶囊，在 380px 的右栏里会折成三行、占掉约 100px，把真正要看的对话挤到很矮。
             它们是「跳去别处」的次级导航，不是主操作，用 hover 底 + 单行横滑就够；
             屏再窄也不折行。2026-12-17 起：有角标的入口（待你确认 / 我的任务）顶到最前，
             不再被滑到屏幕外面。 */}
