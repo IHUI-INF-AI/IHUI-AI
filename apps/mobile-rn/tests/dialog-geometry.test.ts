@@ -683,10 +683,11 @@ describe('共享层 Sheet 底座能力(2026-12-12 下沉第一步)', () => {
     expect(SHEET).toContain("contentGap ? 'gap-md' : undefined")
   })
 
-  it('团队页日期选择弹层同走贴底 Sheet:自绘遮罩与贴底面版两段退场', () => {
+  it('团队页日期选择收进页头 CategoryMenu:自绘遮罩与贴底面版两段退场', () => {
     const src = readShared('app/src/features/team/TeamScreen.tsx')
-    expect(src).toContain('<Sheet')
-    expect(src).toContain('contentGap={false}')
+    expect(src).toContain('<CategoryMenu')
+    expect(src).toContain('testID="team-sort-filter"')
+    expect(src).not.toContain('<Sheet')
     expect(src).not.toContain('<AppModal')
     expect(src).not.toContain('styles.modalScrim')
     expect(src).not.toContain('styles.modalPanel')

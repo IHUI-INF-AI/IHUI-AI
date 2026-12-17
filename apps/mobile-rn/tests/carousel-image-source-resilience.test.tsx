@@ -126,7 +126,8 @@ function countImagesWithoutErrorHook(src: string): number {
   const code = stripComments(src)
   let missing = 0
   // 单行与多行两种书写都要认:判据不认的书写形态 = 该形态整面隐身(守门 77/102 同一课)。
-  const tagRe = /<(?:Image|img)\b(?:(?!>|\/>)[\s\S])*?(?:\/>|>)/g
+  // 属性里的箭头函数含 `=>`,不能把那个 `>` 误当开标签结束;只认前面不是 `=` 的 `>`
+  const tagRe = /<(?:Image|img)\b(?:(?!\/>|(?<!=)>)[\s\S])*?(?:\/>|(?<!=)>)/g
   for (const tag of code.match(tagRe) ?? []) {
     if (!/\bsource=|\bsrc=/.test(tag)) continue
     if (!/\bonError\s*=/.test(tag)) missing += 1

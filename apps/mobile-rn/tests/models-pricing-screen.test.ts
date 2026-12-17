@@ -14,7 +14,8 @@ const NAV = readFileSync(join(ROOT, 'src/navigation/RootNavigator.tsx'), 'utf8')
 
 describe('ModelsPricingScreen 原生模型价目表', () => {
   it('直接取 /ai-pricing，不再开 WebView', () => {
-    expect(SCREEN).toContain("fetchApi<{ list?: PricingRow[]; total?: number }>(`/ai-pricing?")
+    expect(SCREEN).toContain('fetchApi<{ list?: PricingRow[]; total?: number }>(')
+    expect(SCREEN).toContain('`/ai-pricing?${qs.toString()}`')
     expect(SCREEN).toContain('pageSize: String(PAGE_SIZE)')
     expect(SCREEN).not.toContain("navigate('WebView'")
     expect(SCREEN).not.toContain('WEB_BASE_URL')

@@ -167,3 +167,32 @@ describe('运行时流畅度(对标 Chrome)不得回潮', () => {
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+describe('隐藏态与派生订阅不得逐 token 空转(对标 Chrome)', () => {
+  it('折叠的任务进度面板/工具面板不挂载重内层,关闭态不随流式 token 重渲染', () => {
+    const pane = read('src/components/ai/agent-task-progress-pane.tsx')
+    expect(pane).toMatch(/export function AgentTaskProgressPane\(\)[\s\S]*?if \(!open\) return null[\s\S]*?return <AgentTaskProgressPaneInner \/>/)
+    expect(pane).toMatch(/function AgentTaskProgressPaneInner\(\)/)
+    const tools = read('src/components/ai/ai-side-panel-tools.tsx')
+    expect(tools).toMatch(/export function AiSidePanelTools\([\s\S]*?if \(!embeddedTab && !open\)[\s\S]*?return <AiSidePanelToolsInner embeddedTab=\{embeddedTab\} \/>/)
+    expect(tools).toMatch(/function AiSidePanelToolsInner\(/)
+  })
+
+  it('状态条/进度触发器只订阅稳定 planSteps/toolCalls 派生数组,不订阅整份 messages', () => {
+    const bar = read('src/components/ai/task-status-bar.tsx')
+    expect(bar).not.toMatch(/chatStore\(\(s\) => s\.messages\)/)
+    expect(bar).toMatch(/selectPlanSteps/)
+    expect(bar).toMatch(/selectPlanToolCalls/)
+    const trigger = read('src/components/ai/agent-progress-trigger.tsx')
+    expect(trigger).not.toMatch(/chatStore\(\(s\) => s\.messages\)/)
+    expect(trigger).toMatch(/chatStore\(selectLatestPlanSteps\)/)
+  })
+
+  it('关闭的画布浮层不订阅消息流,上下文占用环流式期间按 250ms 采样', () => {
+    const overlay = read('src/components/chat/canvas-overlay.tsx')
+    expect(overlay).toMatch(/export function CanvasOverlay\([\s\S]*?if \(!open\) return null[\s\S]*?return <CanvasOverlayInner \/>/)
+    const ring = read('src/components/ai/context-usage-ring.tsx')
+    expect(ring).toMatch(/useStreamingThrottledMessages/)
+    expect(ring).toMatch(/STREAM_USAGE_SAMPLE_MS = 250/)
+  })
+})

@@ -153,7 +153,7 @@ describe('UserFansScreen 渲染委托与内容', () => {
     renderScreen()
     await waitFor(() => expect(screen.queryByText('甲粉一号')).not.toBeNull())
     expect(screen.getByText('乙粉二号')).toBeDefined()
-    expect(screen.getByText(val('userFans.title'))).toBeDefined()
+    expect(screen.getAllByText(val('userFans.title')).length).toBeGreaterThan(0)
     // u2 在 following 名单 ⇒ 已关注态一枚;u1 未回关 ⇒ 回关 CTA 一枚
     expect(screen.getAllByText(val('userFans.followed'))).toHaveLength(1)
     expect(screen.getByText(val('userFans.follow'))).toBeDefined()

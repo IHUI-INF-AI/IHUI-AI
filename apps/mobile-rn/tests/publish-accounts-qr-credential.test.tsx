@@ -39,13 +39,23 @@ vi.mock('../src/lib/token', () => ({ ensureFreshToken: api.ensureFreshToken }))
 // (2026-12-12 收编:遮罩/圆角/抓手/标题栏/关闭钮交底座),漏展开就是
 // "No BottomPops export is defined on the mock",四例全红在夹具而非被测面。
 vi.mock('../src/components/BottomPops', async (importOriginal) => {
-  const mod = await importOriginal<typeof import('../src/components/BottomPops')>()
+  const mod = await importOriginal()
   return { ...mod, appAlert: api.appAlert, showToast: api.showToast }
 })
 vi.mock('@react-navigation/native', () => ({ useNavigation: () => ({ goBack: vi.fn() }) }))
-vi.mock('lucide-react-native', () => {
+vi.mock('lucide-react-native', async (importOriginal) => {
+  const actual = await importOriginal()
   const icon = () => createElement('i')
-  return { X: icon, QrCode: icon, Trash2: icon, AlertCircle: icon, Inbox: icon, TriangleAlert: icon }
+  return {
+    ...actual,
+    X: icon,
+    QrCode: icon,
+    Trash2: icon,
+    AlertCircle: icon,
+    Inbox: icon,
+    TriangleAlert: icon,
+    RefreshCw: icon,
+  }
 })
 // 页头两件套不是本屏判据;替身做掉,免得为它们各自的图标具名清单兜圈子
 // (漏一枚就是"Element type is invalid"整屏渲染失败 —— 那是夹具的洞,不是被测面的洞)。

@@ -1004,5 +1004,11 @@ workbuddy 5 个号仍全部 429 code=14018 额度用尽（2026-12-16 22:02 直�
   - `fc-golden-012`（把 README 里所有 IHUI AI 替换成 智汇AI）：393s 后触发死循环守卫（`doom loop detected`）中断；模型首轮读 README 后不直接 `file_edit/apply_patch_set`，反而连续调用 `orchestrate_agents`/`agent_ops` 把简单编辑转派子智能体并重复失败。
   - `fc-golden-015`（三份周报分别交给三个智能体并行总结）：40s；调用了 `list_files/workspace_agents/subagent_roles/search_codebase`，始终没落到判据要求的 `agent_ops/orchestrate_agents/team_task` 任一，停在成员/文件查询与探查上。根目录 166 个条目，`week1/2/3.md` 夹具存在但列表被截断/未定位到。
   - `fc-golden-036/047/039`：均 600s `TimeoutError` 且 `called=[]`（首轮无响应，模型/通道首响应超过 600s）；三条分别是“那个文件改一下”“每个文件生成说明文档”“curl 下载这个文件”，属于供给首响应延迟，不是工具选错。
-- **失败后补的产品引导（单元测试 12 passed，本轮复测因首响应过慢未取得新读数）**：在 `_DIRECT_ACTION_GUIDANCE` 追加两条——① 单个文件简单修改直接用 `file_edit/apply_patch_set/run_command`，不要派给子智能体；② 多智能体派活时 `workspace_agents/subagent_roles` 成员查询只是准备，必须实际调用 `agent_ops/orchestrate_agents/team_task` 派出任务，材料暂不可见/列表截断也直接按用户要求派发。回归断言落在 `tests/test_protocol_residue_and_unattended.py`。
+- **失败后补的产品引导（单元测试 12 passed，复验见 §13.17）**：在 `_DIRECT_ACTION_GUIDANCE` 追加两条——① 单个文件简单修改直接用 `file_edit/apply_patch_set/run_command`，不要派给子智能体；② 多智能体派活时 `workspace_agents/subagent_roles` 成员查询只是准备，必须实际调用 `agent_ops/orchestrate_agents/team_task` 派出任务，材料暂不可见/列表截断也直接按用户要求派发。回归断言落在 `tests/test_protocol_residue_and_unattended.py`。
 - **与历史旧模型读数对照**：旧 `workbuddy/deepseek-v3-2-volc` clean5 曾为 32/34，但仅作历史记录；本读数为当代 `workbuddy/hy4flash` 在免费号池自动换号下的首次完整基线，未改动任何 golden 判据。
+
+## 13.17 012/015 补丁复验与剩余三条超时复测（2026-12-17 09:51 现读）
+
+- **补丁复验 2/2 通过**：追加“简单单文件修改不派子智能体 / 多智能体必须实际派出任务”两条引导后，重启 8814 并用同一条 `--via-agent --agent-timeout 600` 重跑 `fc-golden-012,fc-golden-015`，结果 `fc-golden-hy4flash-verify2.json`：`012 PASS`（33s，called=['read_file']，不再触发死循环）；`015 PASS`（75s，最终实际调用 `orchestrate_agents` ×3 与 `agent_ops` ×2）。按补丁后的已知读数：34 条可判中 31 条通过（91.2%），未重跑完整 50 题。
+- **剩余三条超时复测未通过**：`fc-golden-036` 复测仍在 600s 超时（`called=[]`，期间日志可见模型连续调用 `search_codebase` 多轮，最终首轮未返回）；随后 `039/047` 请求落入 ai-service 免费模型回落链（`raccoon` 403 余额不足 / `workbuddy/deepseek-v4-flash` 502 等，账号池进入额度冷却），未取得有效读数即停止跑批，避免空耗。
+- **结论**：012/015 为产品引导缺陷已修复并实测通过；036/039/047 属指代不明题下 hy4flash 反复检索/首响应超长，引导软约束不足，需要后续考虑代码级检索次数上限或更短的单轮超时收尾策略。

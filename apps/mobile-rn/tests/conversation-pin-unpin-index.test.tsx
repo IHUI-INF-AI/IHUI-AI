@@ -54,6 +54,8 @@ vi.mock('@react-navigation/native', async () => {
       addListener: vi.fn(() => () => {}),
     }),
     useNavigation: () => ({ navigate: apiMocks.navigate, goBack: apiMocks.goBack }),
+    // MessageCenterScreen 深链参数入口(2026-12-16 起走 useRoute);本套件测消息中心渲染,给空参数
+    useRoute: () => ({ params: {} }),
     useFocusEffect: (effect: () => void | (() => void)) =>
       useEffect(() => {
         const cleanup = effect()

@@ -20,6 +20,7 @@ import {
 } from '@ihui/shared/chat'
 import { useAgentProgress } from '@/hooks/use-agent-progress'
 import { usePaneChatStore } from '@/stores/chat-pane-context'
+import type { ChatMessage } from '@/stores/chat'
 import { HookSummaryCard } from './hook-summary-card'
 import type { PlanStepStatus } from '@ihui/types/ai'
 
@@ -87,13 +88,38 @@ function StepRow({
  *
  * 空闲(无步骤、无变更、非流式)时返回 null,不占任何高度。
  */
+const EMPTY_PLAN_STEPS: NonNullable<ChatMessage['planSteps']> = []
+const EMPTY_TOOL_CALLS: NonNullable<ChatMessage['toolCalls']> = []
+
+function findLatestPlanMessage(messages: readonly ChatMessage[]): ChatMessage | null {
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    const message = messages[i]
+    if (message?.role === 'assistant' && (message.planSteps?.length ?? 0) > 0) return message
+  }
+  return null
+}
+
+function selectPlanSteps(state: { messages: ChatMessage[] }): NonNullable<ChatMessage['planSteps']> {
+  return findLatestPlanMessage(state.messages)?.planSteps ?? EMPTY_PLAN_STEPS
+}
+
+function selectPlanToolCalls(
+  state: { messages: ChatMessage[] },
+): NonNullable<ChatMessage['toolCalls']> {
+  return findLatestPlanMessage(state.messages)?.toolCalls ?? EMPTY_TOOL_CALLS
+}
+
 export function TaskStatusBar() {
   // 票60 步序四:窗格寻址。根窗格无 Provider ⇒ 单例;非根窗格读各自实例。
   const chatStore = usePaneChatStore()
   const t = useTranslations('taskStatus')
   const conversationId = chatStore((s) => s.conversationId)
   const chatStreaming = chatStore((s) => s.isStreaming)
-  const messages = chatStore((s) => s.messages)
+  // 性能(2026-12-17 对标 Chrome):只订阅稳定派生的 planSteps/toolCalls 数组引用。
+  // 流式 token 只替换 message.content,appendToMessage 保留这两个数组引用,
+  // 因此普通回答逐字输出时状态条不重渲染,也不再扫描整份消息数组。
+  const planSteps = chatStore(selectPlanSteps)
+  const planToolCalls = chatStore(selectPlanToolCalls)
   const agentProgress = useAgentProgress(conversationId)
 
   // 两条互斥的数据来源:
@@ -101,14 +127,6 @@ export function TaskStatusBar() {
   //    有会话级 planSteps / changes / currentTask;
   // ② 普通对话 —— plan_updated 由 send-answer 写进"那一条 assistant 消息"的 planSteps,
   //    useAgentProgress 在此模式下是空的。只接①会让状态条在绝大多数对话里永不出现。
-  const planMessage = React.useMemo(() => {
-    for (let i = messages.length - 1; i >= 0; i--) {
-      const message = messages[i]
-      if (message?.role === 'assistant' && (message.planSteps?.length ?? 0) > 0) return message
-    }
-    return null
-  }, [messages])
-
   // 线程在流式即视为运行时模式:此时 planSteps 可能尚未生成,但 currentTask 已可用
   const fromAgentRuntime =
     agentProgress.isStreaming ||
@@ -130,8 +148,8 @@ export function TaskStatusBar() {
         })),
       )
     }
-    return computeFileChanges(planMessage?.toolCalls)
-  }, [fromAgentRuntime, agentProgress.changes, planMessage])
+    return computeFileChanges(planToolCalls.length > 0 ? planToolCalls : undefined)
+  }, [fromAgentRuntime, agentProgress.changes, planToolCalls])
 
   const view = React.useMemo(
     () =>
@@ -139,7 +157,7 @@ export function TaskStatusBar() {
         // 条件式移进回调:原写法 `?? []` 在 planMessage 为空时每轮产出新数组,
         // 使 useMemo 依赖每轮都变(与「每次渲染都重算」等价)。现依赖改为稳定输入,
         // 派生值逐次等值,重算次数只减不增。
-        planSteps: fromAgentRuntime ? agentProgress.planSteps : (planMessage?.planSteps ?? []),
+        planSteps: fromAgentRuntime ? agentProgress.planSteps : planSteps,
         fileChanges,
         isStreaming,
         overviewStatus: fromAgentRuntime ? agentProgress.overview.status : undefined,
@@ -150,7 +168,7 @@ export function TaskStatusBar() {
       fromAgentRuntime,
       agentProgress.planSteps,
       agentProgress.overview.status,
-      planMessage,
+      planSteps,
     ],
   )
 

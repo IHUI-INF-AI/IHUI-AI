@@ -11,6 +11,8 @@
  * 这一屏回答老板最关心的一句：**怎么把产出变成钱**。
  * 结构就是三步：① 手上有什么（在编员工 / 产物库 / 市场上架，三路真实接口各自独立）；
  * ② 让总管写变现方案（卖点、定价、发布文案、交付与收款步骤，只出方案不执行对外动作）；
+ *    也可点「生成上架草案」直接出结构化草案卡（可复制、带上架前检查清单），
+ *    「去上架页」会把名称/简介/价格/备注预填进 /agents/create（见 @/lib/listing-draft-prefill）。
  * ③ 去对应页面确认落地（产物库 / 智能体市场 / 内容发布 / 挣钱中心 / 分销）。
  *
  * 三条硬规矩：
@@ -23,10 +25,12 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
+  Check,
   ChevronRight,
   Coins,
   Copy,
   FileText,
+  Info,
   Loader2,
   RefreshCw,
   Sparkles,
@@ -39,6 +43,11 @@ import { toast } from '@/components/common/Toaster'
 import { useMasterLedger } from '@/hooks/use-master-ledger'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useMasterFollowupStore } from '@/stores/master-followup'
+import {
+  checkListingDraft,
+  draftPriceRangeText as priceRangeText,
+  saveListingDraftPrefill,
+} from '@/lib/listing-draft-prefill'
 import { cn } from '@/lib/utils'
 import { Button, TapTarget } from '@ihui/ui-react'
 import { masterApi } from './master-api'
@@ -84,14 +93,6 @@ type DraftState =
   | { status: 'ok'; data: ListingDraft }
   | { status: 'empty' }
   | { status: 'error' }
-
-function priceRangeText(draft: ListingDraft): string {
-  const { priceMinYuan: min, priceMaxYuan: max } = draft
-  if (min !== null && max !== null) return min === max ? `¥${min}` : `¥${min} – ¥${max}`
-  if (min !== null) return `¥${min} 起`
-  if (max !== null) return `¥${max} 以内`
-  return ''
-}
 
 /** 把草案拼成一段可直接粘贴进上架页的纯文本（一键复制用）。 */
 function draftToText(draft: ListingDraft): string {
@@ -520,6 +521,8 @@ export function MasterMonetizeBoard({
                     </Button>
                     <Link
                       href="/agents/create"
+                      onClick={() => saveListingDraftPrefill(draftState.data)}
+                      aria-label="带上草案去上架页"
                       className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-size-caption text-master-ink-muted transition hover:bg-master-surface hover:text-master-ink"
                     >
                       去上架页
@@ -587,6 +590,39 @@ export function MasterMonetizeBoard({
                       </ol>
                     </div>
                   ) : null}
+                </div>
+                <div
+                  aria-label="上架前检查清单"
+                  className="mt-2 rounded-md bg-master-surface px-2 py-1.5"
+                >
+                  <p className="text-size-badge font-medium text-master-ink-subtle">
+                    上架前检查清单
+                  </p>
+                  <ul className="mt-1 space-y-0.5">
+                    {checkListingDraft(draftState.data).map((item) => (
+                      <li
+                        key={item.key}
+                        className="flex items-start gap-1 text-size-badge leading-4"
+                      >
+                        {item.ok ? (
+                          <Check
+                            className="mt-0.5 h-3 w-3 shrink-0 text-master-green"
+                            aria-hidden
+                          />
+                        ) : (
+                          <Info className="mt-0.5 h-3 w-3 shrink-0 text-master-gold" aria-hidden />
+                        )}
+                        <span className="min-w-0">
+                          <span className={item.ok ? 'text-master-ink-muted' : 'text-master-gold'}>
+                            {item.label}
+                          </span>
+                          {item.hint ? (
+                            <span className="block text-master-ink-faint">建议：{item.hint}</span>
+                          ) : null}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               </div>
             ) : null}

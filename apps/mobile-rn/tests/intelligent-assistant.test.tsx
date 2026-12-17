@@ -46,9 +46,16 @@ describe('IntelligentAssistant (mobile-rn)', () => {
     expect(container).toBeTruthy()
   })
 
-  it('displays default token quantity as 0', () => {
+  it('displays an em dash before token quantity loads, and 0 when explicitly zero', () => {
     const { getByText } = render(<IntelligentAssistant />, { wrapper })
     expect(getByText('剩余智汇值')).toBeTruthy()
+    // 2026-12-16:未加载 ≠ 余额为零,缺省值用占位符,避免用户误以为积分被清零
+    expect(getByText('—')).toBeTruthy()
+    expect(() => getByText('0')).toThrow()
+  })
+
+  it('displays explicit tokenQuantity=0 as 0', () => {
+    const { getByText } = render(<IntelligentAssistant tokenQuantity={0} />, { wrapper })
     expect(getByText('0')).toBeTruthy()
   })
 

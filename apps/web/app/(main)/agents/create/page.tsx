@@ -16,6 +16,7 @@ import { AgentCreateForm } from './AgentCreateForm'
 import { CreatedAgentNextSteps } from './CreatedAgentNextSteps'
 import { EMPTY_FORM, api } from './helpers'
 import type { AgentForm, CategoriesData } from './types'
+import { clearListingDraftPrefill, readListingDraftPrefill } from '@/lib/listing-draft-prefill'
 
 type CreatedAgent = { agentId?: string }
 
@@ -25,13 +26,30 @@ export default function CreateAgentPage() {
   const router = useRouter()
 
   const [form, setForm] = React.useState<AgentForm>(EMPTY_FORM)
+  const [prefilled, setPrefilled] = React.useState(false)
 
-  // 从技能详情页带 skillId 进入时预选该技能；用 effect 读 query，避免
-  // useSearchParams 在静态导出页触发 Suspense 边界要求。
+  // 从技能详情页带 skillId 进入时预选该技能；从变现面板「带上草案去上架页」进来时
+  // 把草案预填进对应栏位（读一次即清，避免下次新建被旧草案覆盖）。
+  // 用 effect 读 query/会话存储，避免 useSearchParams 在静态导出页触发 Suspense 边界要求。
   React.useEffect(() => {
     const skillId = new URLSearchParams(window.location.search).get('skillId')
-    if (!skillId) return
-    setForm((f) => (f.skillIds.includes(skillId) ? f : { ...f, skillIds: [skillId] }))
+    const prefill = readListingDraftPrefill()
+    if (prefill) clearListingDraftPrefill()
+    if (!skillId && !prefill) return
+    setForm((f) => ({
+      ...f,
+      ...(skillId ? { skillIds: f.skillIds.includes(skillId) ? f.skillIds : [skillId] } : {}),
+      ...(prefill
+        ? {
+            name: prefill.name,
+            description: prefill.description,
+            price: prefill.price,
+            isFree: prefill.isFree,
+            remark: prefill.remark,
+          }
+        : {}),
+    }))
+    if (prefill) setPrefilled(true)
   }, [])
   const [err, setErr] = React.useState<string | null>(null)
   const [created, setCreated] = React.useState<{ id: string; name: string } | null>(null)
@@ -88,6 +106,12 @@ export default function CreateAgentPage() {
     createMut.mutate()
   }
 
+  function clearPrefill() {
+    setForm(EMPTY_FORM)
+    setPrefilled(false)
+    setErr(null)
+  }
+
   const categories = catData?.list ?? []
 
   return (
@@ -100,11 +124,29 @@ export default function CreateAgentPage() {
       </div>
 
       <div>
-        <h1 className="page-heading">
-          {t('createTitle')}
-        </h1>
+        <h1 className="page-heading">{t('createTitle')}</h1>
         <p className="mt-0.5 text-label text-muted-foreground">{t('createSubtitle')}</p>
       </div>
+
+      {prefilled && !created ? (
+        <div
+          role="status"
+          className="flex items-start justify-between gap-2 rounded-lg border border-stroke-subtle bg-muted px-3 py-2 text-label"
+        >
+          <span className="min-w-0 flex-1">
+            已带入总管生成的上架草案：名称、简介、价格与备注（发布文案、定价依据、标签、交付清单）都填好了，逐项核对后再提交。
+          </span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="2xs"
+            onClick={clearPrefill}
+            className="shrink-0"
+          >
+            清空带入
+          </Button>
+        </div>
+      ) : null}
 
       {created ? (
         <CreatedAgentNextSteps agentId={created.id} agentName={created.name} />

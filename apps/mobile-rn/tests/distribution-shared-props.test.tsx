@@ -202,7 +202,7 @@ describe('RN DistributionScreen 三段 props 真消费', () => {
     expect(blocks[0]!.iconNode).toBeTruthy()
     expect(typeof blocks[0]!.onPress).toBe('function')
     expect(RN_SOURCE).toContain('functionBlocks={functionBlocks}')
-    expect(RN_SOURCE).toContain('iconNode: <Users size={22}')
+    expect(RN_SOURCE).toContain("iconNode: <Users size={ICON_SIZES['2xl']}")
   })
 
   it('⑦ 二维码弹层真传(QR 节点带 ref + 分享/保存/复制回调)', async () => {

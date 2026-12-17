@@ -327,6 +327,9 @@ vi.mock('@ihui/rn-app', () => ({
   // 少这枚整屏 render 就抛 "No EmptyState export is defined on the mock"。
   EmptyState: ({ title }: { title?: string }) =>
     createElement('div', { 'data-testid': 'empty-state' }, title ?? ''),
+  // 2026-12-17:出码屏接入统一品牌主卡 BrandHero,内联工厂同步补齐。
+  BrandHero: ({ title }: { title?: string }) =>
+    createElement('div', { 'data-testid': 'brand-hero' }, title ?? ''),
   ConsoleTableScreen: (props: Record<string, unknown>) => {
     h.tables.push(props)
     const rows = (props.rows as LocalRowView[] | undefined) ?? []

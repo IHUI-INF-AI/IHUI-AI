@@ -30,6 +30,7 @@ import { TapTarget, Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { createPortal } from 'react-dom'
 import { usePaneChatStore } from '@/stores/chat-pane-context'
+import type { ChatMessage } from '@/stores/chat'
 import { compressConversation, type BudgetEvent } from '@ihui/api-client'
 // G-404(2026-09-29):/compress 成功是结构化重置信号 ⇒ 向 budget 写点登记一次性例外阶段。
 // B 节(2026-09-30):ring 订阅同一枚 budget 帧,承接今日额度档位色(见 mergeBudgetLevel)。
@@ -372,6 +373,27 @@ function PanelRing({ ratio, usedTokens, maxTokens }: PanelRingProps) {
 // 主组件
 // ============================================================================
 
+const STREAM_USAGE_SAMPLE_MS = 250
+
+/** 性能(2026-12-17 对标 Chrome):流式期间每 250ms 采样一次消息,避免每个 token 全量归因。 */
+function useStreamingThrottledMessages(messages: ChatMessage[], streaming: boolean): ChatMessage[] {
+  const [sample, setSample] = React.useState(messages)
+  const latestRef = React.useRef(messages)
+  latestRef.current = messages
+
+  React.useEffect(() => {
+    if (!streaming) setSample(messages)
+  }, [messages, streaming])
+
+  React.useEffect(() => {
+    if (!streaming) return
+    const timer = window.setInterval(() => setSample(latestRef.current), STREAM_USAGE_SAMPLE_MS)
+    return () => window.clearInterval(timer)
+  }, [streaming])
+
+  return streaming ? sample : messages
+}
+
 interface ContextUsageRingProps {
   /** 当前模型 id */
   model: string
@@ -387,7 +409,9 @@ export function ContextUsageRing({
   // 票60 步序四:窗格寻址。根窗格无 Provider ⇒ 单例;非根窗格读各自实例。
   const chatStore = usePaneChatStore()
   const t = useTranslations('chat.contextUsage')
-  const messages = chatStore((s) => s.messages)
+  const streamingFromStore = chatStore((s) => s.isStreaming)
+  const rawMessages = chatStore((s) => s.messages)
+  const messages = useStreamingThrottledMessages(rawMessages, streamingFromStore || isStreaming)
   const conversationId = chatStore((s) => s.conversationId)
   const usageByMessageId = chatStore((s) => s.usageByMessageId)
   const translateDetail = useDetailLabelTranslator()
@@ -410,21 +434,29 @@ export function ContextUsageRing({
    * 系统提示 / 工具 schema / 技能正文三档在服务端装配,浏览器端拿不到,
    * 引擎会把它们标 observed=false 而不是记 0(见 shared/context-attribution)。
    */
-  const attribution = React.useMemo(() => {
-    const lastAssistant = [...messages]
-      .reverse()
-      .find((m) => m.role === 'assistant' && !m.error && m.content)
+  const { attribution, messageCount } = React.useMemo(() => {
+    let lastAssistant: ChatMessage | undefined
+    let count = 0
+    for (let i = messages.length - 1; i >= 0; i -= 1) {
+      const m = messages[i]
+      if (!m) continue
+      if (!m.error && (m.role === 'user' || m.role === 'assistant') && m.content) count += 1
+      if (!lastAssistant && m.role === 'assistant' && !m.error && m.content) lastAssistant = m
+    }
     const providerUsage = lastAssistant ? usageByMessageId[lastAssistant.id] : undefined
-    return computeContextAttribution({
-      messages: toAttributionMessages(messages),
-      providerPromptTokens: providerUsage?.promptTokens ?? null,
-      // G-403(2026-10-07 起 usage 帧携带缓存两维):store 落盘口径是"数字=真回报(含 0),
-      // null=没采到"。这里只做渲染位折叠 —— undefined(旧消息无此字段)与 null(未知)
-      // 都归 null,UI 如实显示"不可得";数字(含 0=真没命中)原样交给引擎。
-      // 绝不用 0 顶替未知(0 会被读成"一次都没命中",那是另一个结论)。
-      cacheReadTokens: providerUsage?.cacheReadTokens ?? null,
-      cacheWriteTokens: providerUsage?.cacheWriteTokens ?? null,
-    })
+    return {
+      messageCount: count,
+      attribution: computeContextAttribution({
+        messages: toAttributionMessages(messages),
+        providerPromptTokens: providerUsage?.promptTokens ?? null,
+        // G-403(2026-10-07 起 usage 帧携带缓存两维):store 落盘口径是"数字=真回报(含 0),
+        // null=没采到"。这里只做渲染位折叠 —— undefined(旧消息无此字段)与 null(未知)
+        // 都归 null,UI 如实显示"不可得";数字(含 0=真没命中)原样交给引擎。
+        // 绝不用 0 顶替未知(0 会被读成"一次都没命中",那是另一个结论)。
+        cacheReadTokens: providerUsage?.cacheReadTokens ?? null,
+        cacheWriteTokens: providerUsage?.cacheWriteTokens ?? null,
+      }),
+    }
   }, [messages, usageByMessageId])
 
   const usedTokens = attribution.totalTokens
@@ -435,9 +467,6 @@ export function ContextUsageRing({
   const ringUsedTokens = ledgerView ? ledgerView.usedTokens : usedTokens
   const ringMaxTokens = ledgerView ? ledgerView.contextLimit : maxTokens
   const ringRatio = ledgerView ? ledgerView.percentage / 100 : ratio
-  const messageCount = messages.filter(
-    (m) => !m.error && (m.role === 'user' || m.role === 'assistant') && m.content,
-  ).length
 
   const [expandedKeys, setExpandedKeys] = React.useState<Record<string, boolean>>({})
   const toggleSegment = React.useCallback((key: string) => {
