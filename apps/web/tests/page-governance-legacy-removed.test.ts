@@ -527,6 +527,7 @@ describe('导航与公司能力入口零死链', () => {
       'apps/web/src/components/layout/admin-nav-groups.ts',
       'apps/web/src/components/sidebar/nav-data.ts',
       'packages/shared/src/data/company/departments.ts',
+      'packages/shared/src/plugins-data/project-plugins.ts',
     ]
     const dead: string[] = []
     for (const rel of navigationFiles) {
