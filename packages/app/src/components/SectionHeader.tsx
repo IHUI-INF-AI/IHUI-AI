@@ -11,6 +11,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import {
+  SECTION_HEADER_ACCENT_WIDTH_PX,
   SECTION_HEADER_MORE_MARGIN_LEFT_PX,
   SECTION_HEADER_SUBTITLE_FONT_PX,
   SECTION_HEADER_SUBTITLE_GAP_PX,
@@ -134,7 +135,7 @@ const styles = StyleSheet.create({
     flex: 1,
   } as ViewStyle,
   accent: {
-    width: 3,
+    width: SECTION_HEADER_ACCENT_WIDTH_PX,
     height: rnSpacing.lg,
     marginRight: rnSpacing.sm,
     borderRadius: rnRadiusFor.tiny,

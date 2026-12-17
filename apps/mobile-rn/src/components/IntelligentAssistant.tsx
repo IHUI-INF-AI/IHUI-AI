@@ -27,6 +27,8 @@ import {
   IA_HEADING_FONT_WEIGHT,
   IA_MARGIN_PX,
   IA_PADDING_PX,
+  IA_RECHARGE_CAPSULE_PAD_X_PX,
+  IA_RECHARGE_CAPSULE_PAD_Y_PX,
   IA_RECHARGE_FONT_PX,
   IA_RECHARGE_GAP_PX,
   IA_RECHARGE_HIT_PX,
@@ -201,6 +203,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: IA_RECHARGE_HIT_PX,
+    // 共享 Button mini 默认 px-2(8);充值胶囊可见内衬按 spec 档收口为 10 / 4(单端档,小程序为纯文字链)。
+    paddingHorizontal: IA_RECHARGE_CAPSULE_PAD_X_PX,
+    paddingVertical: IA_RECHARGE_CAPSULE_PAD_Y_PX,
     // 胶囊与值文本的间距:RN 值行左聚拢、靠本档留距;小程序 space-between 无固定档
     // (机制差异,非取值分叉 —— 依据见 IA_RECHARGE_GAP_PX)
     marginLeft: IA_RECHARGE_GAP_PX,

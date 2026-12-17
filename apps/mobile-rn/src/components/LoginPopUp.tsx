@@ -67,6 +67,7 @@ import {
   LOGIN_POPUP_NOTE_FONT_PX,
   LOGIN_POPUP_NOTE_MARGIN_TOP_PX,
   LOGIN_POPUP_PILL_FONT_PX,
+  LOGIN_POPUP_PILL_HEIGHT_PX,
   LOGIN_POPUP_PILL_PADDING_X_PX,
   LOGIN_POPUP_ROW_HEIGHT_PX,
   LOGIN_POPUP_ROW_PADDING_X_PX,
@@ -801,6 +802,7 @@ const styles = StyleSheet.create({
   },
   // 会员升级金标:金底走共享 Button vip 变体,这里只留胶囊左右内距
   upgradeButton: {
+    height: LOGIN_POPUP_PILL_HEIGHT_PX,
     paddingHorizontal: LOGIN_POPUP_PILL_PADDING_X_PX,
   },
   upgradeButtonPressed: {
