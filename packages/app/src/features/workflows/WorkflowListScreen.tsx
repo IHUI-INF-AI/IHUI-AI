@@ -27,6 +27,7 @@ import { BrandHero } from '../../components/BrandHero'
 import {
   Button,
   Refreshable,
+  OptionChip,
   Tappable,
   badgeBox,
   cardSurfaceRaised,
@@ -205,16 +206,26 @@ export function WorkflowListScreen({
             <Text style={styles.fieldLabel}>{t('workflowsPage.fieldTrigger')}</Text>
             <View style={styles.chipRow}>
               {TRIGGER_OPTIONS.map((opt) => (
-                <Tappable
+                <OptionChip
                   key={opt}
-                  style={[styles.chip, trigger === opt && styles.chipActive]}
-                  accessibilityRole="button"
+                  selected={trigger === opt}
+                  role="radio"
                   onPress={() => setTrigger(opt)}
-                >
-                  <Text style={[styles.chipText, trigger === opt && styles.chipActiveText]}>
-                    {t(TRIGGER_KEYS[opt])}
-                  </Text>
-                </Tappable>
+                  label={t(TRIGGER_KEYS[opt])}
+                  variant="solid"
+                  palette={{
+                    activeBg: tk.brand.cta,
+                    activeBorder: tk.stroke.selected,
+                    activeText: tk.brand.ctaForeground,
+                    activeWeight: FONT_WEIGHTS.semibold,
+                    inactiveBg: tk.surface.muted,
+                    inactiveBorder: tk.stroke.strong,
+                    inactiveText: tk.text.secondary,
+                    inactiveWeight: FONT_WEIGHTS.regular,
+                  }}
+                  style={styles.chip}
+                  textStyle={styles.chipText}
+                />
               ))}
             </View>
 
@@ -442,16 +453,11 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       paddingVertical: rnSpacing['xs-loose'],
       borderRadius: rnRadius.md,
       borderWidth: STROKE_WIDTH.hairline,
-      borderColor: tk.stroke.strong,
-      backgroundColor: tk.surface.muted,
     },
-    chipActive: { backgroundColor: tk.brand.cta, borderColor: tk.stroke.selected },
     chipText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
-      color: tk.text.secondary,
     },
-    chipActiveText: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     formErr: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,

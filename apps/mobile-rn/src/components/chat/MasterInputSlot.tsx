@@ -13,8 +13,8 @@
 import { StyleSheet, Text, View } from 'react-native'
 import { Repeat } from 'lucide-react-native'
 import type { MasterComposerSlotState } from '@ihui/rn-app'
-import { Tappable } from '@ihui/ui-native'
-import { FONT_WEIGHTS, ICON_SIZES, rnRadiusFor, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
+import { OptionChip } from '@ihui/ui-native'
+import { FONT_WEIGHTS, ICON_SIZES, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { BOTTOM_ACTION_BAR_CHIP_FONT_PX } from '@ihui/shared/ui/bottom-action-bar-spec'
 import { tokens } from '../../theme/active-tokens'
 import { InputArea } from '../InputArea'
@@ -45,28 +45,43 @@ export function MasterInputSlot({
     <>
       {onVoiceHandsFreeToggle ? (
         <View style={styles.toggleRow}>
-          <Tappable
-            style={[styles.toggleChip, state.voiceHandsFree ? styles.toggleChipActive : null]}
+          <OptionChip
+            selected={state.voiceHandsFree}
+            role="button"
             onPress={onVoiceHandsFreeToggle}
             disabled={state.voiceBusy}
             hitSlop={4}
-            accessibilityRole="button"
-            accessibilityState={{ selected: state.voiceHandsFree }}
             accessibilityLabel={handsFreeLabel}
-          >
-            <Repeat
-              size={ICON_SIZES.sm}
-              color={state.voiceHandsFree ? tokens.brand.ctaForeground : tokens.text.secondary}
-            />
-            <Text
-              style={[
-                styles.toggleChipText,
-                state.voiceHandsFree ? styles.toggleChipTextActive : null,
-              ]}
-            >
-              {handsFreeLabel}
-            </Text>
-          </Tappable>
+            label={
+              <>
+                <Repeat
+                  size={ICON_SIZES.sm}
+                  color={state.voiceHandsFree ? tokens.brand.ctaForeground : tokens.text.secondary}
+                />
+                <Text
+                  style={[
+                    styles.toggleChipText,
+                    state.voiceHandsFree ? styles.toggleChipTextActive : null,
+                  ]}
+                >
+                  {handsFreeLabel}
+                </Text>
+              </>
+            }
+            variant="solid"
+            bordered={false}
+            palette={{
+              activeBg: tokens.brand.cta,
+              activeBorder: 'transparent',
+              activeText: tokens.brand.ctaForeground,
+              activeWeight: FONT_WEIGHTS.medium,
+              inactiveBg: tokens.surface.muted,
+              inactiveBorder: 'transparent',
+              inactiveText: tokens.text.secondary,
+              inactiveWeight: FONT_WEIGHTS.medium,
+            }}
+            style={styles.toggleChip}
+          />
         </View>
       ) : null}
       <InputDock>
@@ -104,20 +119,11 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacing.sm,
   },
   toggleChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: rnSpacing.xs,
-    borderRadius: rnRadiusFor.chip,
-    backgroundColor: tokens.surface.muted,
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing.xs,
   },
-  toggleChipActive: {
-    backgroundColor: tokens.brand.cta,
-  },
   toggleChipText: {
     fontSize: BOTTOM_ACTION_BAR_CHIP_FONT_PX,
-    fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.secondary,
   },
   toggleChipTextActive: {

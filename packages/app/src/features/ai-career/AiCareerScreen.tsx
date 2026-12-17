@@ -24,7 +24,7 @@ import { BrandHero } from '../../components/BrandHero'
 
 import { TextField } from '../../components/TextField'
 
-import { cardSurface, Button, buttonForeground, Tappable } from '@ihui/ui-native'
+import { cardSurface, Button, buttonForeground, OptionChip, Tappable } from '@ihui/ui-native'
 /** 导出格式选项(PDF/Word/PPT 为通用专名,无需 i18n) */
 const REPORT_FORMATS: ReadonlyArray<{ value: AiCareerReportFormat; label: string }> = [
   { value: 'pdf', label: 'PDF' },
@@ -182,17 +182,27 @@ export function AiCareerScreen({
                 {REPORT_FORMATS.map((item) => {
                   const active = format === item.value
                   return (
-                    <Tappable
-                      accessibilityRole="button"
+                    <OptionChip
                       key={item.value}
-                      style={[styles.formatChip, active && styles.formatChipActive]}
+                      selected={active}
+                      role="radio"
                       onPress={() => onFormatChange(item.value)}
                       disabled={exporting}
-                    >
-                      <Text style={[styles.formatText, active && styles.formatTextActive]}>
-                        {item.label}
-                      </Text>
-                    </Tappable>
+                      label={item.label}
+                      variant="outline"
+                      palette={{
+                        activeBg: tk.brand.cta,
+                        activeBorder: tk.stroke.selected,
+                        activeText: tk.brand.ctaForeground,
+                        activeWeight: FONT_WEIGHTS.semibold,
+                        inactiveBg: tk.surface.muted,
+                        inactiveBorder: tk.stroke.default,
+                        inactiveText: tk.text.medium,
+                        inactiveWeight: FONT_WEIGHTS.regular,
+                      }}
+                      style={styles.formatChip}
+                      textStyle={styles.formatText}
+                    />
                   )
                 })}
               </View>
@@ -346,20 +356,14 @@ function createStyles(tk: AppThemeTokens) {
     },
     formatChip: {
       flex: 1,
-      alignItems: 'center',
+      justifyContent: 'center',
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.muted,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
     },
-    formatChipActive: { backgroundColor: tk.brand.cta, borderColor: tk.stroke.selected },
     formatText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
-      color: tk.text.medium,
     },
-    formatTextActive: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     reportBody: {
       fontSize: rnType.body.size,
       color: tk.text.secondary,

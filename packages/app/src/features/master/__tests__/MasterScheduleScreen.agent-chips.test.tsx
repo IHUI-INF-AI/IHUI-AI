@@ -31,11 +31,11 @@ describe('MasterScheduleScreen 智能体建议', () => {
       />,
     )
     fireEvent.click(screen.getAllByRole('button', { name: '新建定时任务' })[0]!)
-    expect(screen.getByRole('button', { name: '指派给 周报整理员' })).toBeTruthy()
+    expect(screen.getByRole('checkbox', { name: '指派给 周报整理员' })).toBeTruthy()
     fireEvent.change(screen.getByLabelText('提醒什么'), {
       target: { value: '每天早上提醒我看账本' },
     })
-    fireEvent.click(screen.getByRole('button', { name: '指派给 周报整理员' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: '指派给 周报整理员' }))
     fireEvent.click(screen.getByRole('button', { name: '保存新建' }))
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1))
     expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ dispatchTo: '周报整理员' }))
@@ -89,7 +89,7 @@ describe('MasterScheduleScreen 智能体建议', () => {
       />,
     )
     fireEvent.click(screen.getAllByRole('button', { name: '新建定时任务' })[0]!)
-    const chip = screen.getByRole('button', { name: '指派给 周报整理员' })
+    const chip = screen.getByRole('checkbox', { name: '指派给 周报整理员' })
     fireEvent.click(chip)
     fireEvent.click(chip)
     fireEvent.change(screen.getByLabelText('提醒什么'), {

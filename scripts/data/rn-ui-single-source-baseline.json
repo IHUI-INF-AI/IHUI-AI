@@ -188,6 +188,11 @@
       "id": "R37",
       "label": "头像成圆/胶囊(full、半径≥短边一半、rounded-full)",
       "fix": "头像圆角取小于短边一半的档位:12~16px 取 control(6) 或 tiny(2),22~32px 取 card(8) 或 panel(12),≥48px 取 hero(16);禁止 rnRadiusFor.full / RADIUS_FULL / rnRadius['2xl'] 压 32px 及以下小盒、禁止 AVATAR_SIZE / 2、禁止 rounded-full"
+    },
+    {
+      "id": "R38",
+      "label": "手写选择片(Tappable + 本地 Chip 样式自绘)",
+      "fix": "可选/分页/开关标签一律改用 @ihui/ui-native 的 OptionChip:选中走 selected,单选/多选/页签走 role=\"radio|checkbox|tab|button\",颜色/字重走 variant 或 palette,几何/圆角/描边由共享基座兜底;仅整行列表项(内含共享 Checkbox/Radio)保留行级 Tappable"
     }
   ],
   "totals": {
@@ -227,7 +232,8 @@
     "R34": 0,
     "R35": 0,
     "R36": 0,
-    "R37": 0
+    "R37": 0,
+    "R38": 0
   },
   "files": {
     "R1": {},
@@ -268,6 +274,7 @@
     "R34": {},
     "R35": {},
     "R36": {},
-    "R37": {}
+    "R37": {},
+    "R38": {}
   }
 }

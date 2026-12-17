@@ -139,11 +139,13 @@ describe('dispatchTeamDiscussion 全队两轮研讨', () => {
       source: string
       metadata: Record<string, unknown>
       push_im: boolean
+      auto_followup: boolean
     }
     expect(reportBody).toMatchObject({
       title: '全队研讨 · 内容组',
       source: 'team_discussion',
       push_im: true,
+      auto_followup: true,
     })
     expect(reportBody.text).toContain('全队研讨收口了（completed）')
     expect(reportBody.text).toContain('2 轮研讨、2 名成员、共写回 4 条回复')
@@ -207,9 +209,11 @@ describe('dispatchTeamDiscussion 全队两轮研讨', () => {
     const failedBody = JSON.parse((failedReport?.[2] as { body: string }).body) as {
       text: string
       metadata: Record<string, unknown>
+      auto_followup: boolean
     }
     expect(failedBody.text).toContain('全队研讨没跑成：全队 2 次执行都没有产出回复')
     expect(failedBody.metadata).toMatchObject({ ok: false, rounds: 2, agentCount: 2, replies: 0 })
+    expect(failedBody.auto_followup).toBe(false)
   })
 
   it('值班汇报写失败不回滚已完成的研讨，团队名读不到时用通用标题', async () => {

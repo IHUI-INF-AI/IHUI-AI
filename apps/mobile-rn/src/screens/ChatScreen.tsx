@@ -315,6 +315,7 @@ import { ELEVATION_STEPS } from '@ihui/design-tokens'
 import type { ChatModelType, OnToast } from '@ihui/types'
 import {
   Button,
+  OptionChip,
   AppImage,
   Input,
   KeyboardAware,
@@ -4583,27 +4584,28 @@ export function ChatScreen() {
               const active = effectivePoolScope === value
               const disabled = value === 'personal' && !hasPersonalModels
               return (
-                <Tappable
+                <OptionChip
                   key={value}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: active, disabled }}
+                  role="radio"
+                  selected={active}
                   disabled={disabled}
                   onPress={() => handleModelScopeChange(value)}
-                  style={[
-                    styles.modelScopeOption,
-                    active && styles.modelScopeOptionActive,
-                    disabled && styles.modelScopeOptionDisabled,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.modelScopeOptionText,
-                      active && styles.modelScopeOptionTextActive,
-                    ]}
-                  >
-                    {label}
-                  </Text>
-                </Tappable>
+                  label={label}
+                  variant="solid"
+                  bordered={false}
+                  palette={{
+                    activeBg: tokens.brand.cta,
+                    activeBorder: 'transparent',
+                    activeText: tokens.brand.ctaForeground,
+                    activeWeight: FONT_WEIGHTS.semibold,
+                    inactiveBg: 'transparent',
+                    inactiveBorder: 'transparent',
+                    inactiveText: tokens.text.secondary,
+                    inactiveWeight: FONT_WEIGHTS.regular,
+                  }}
+                  style={[styles.modelScopeOption, disabled && styles.modelScopeOptionDisabled]}
+                  textStyle={styles.modelScopeOptionText}
+                />
               )
             })}
           </View>
@@ -5437,20 +5439,12 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing.xs,
     borderRadius: rnRadiusFor.panel,
   },
-  modelScopeOptionActive: {
-    backgroundColor: tokens.brand.cta,
-  },
   modelScopeOptionDisabled: {
     opacity: 0.45,
   },
   modelScopeOptionText: {
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,
-    color: tokens.text.secondary,
-  },
-  modelScopeOptionTextActive: {
-    color: tokens.brand.ctaForeground,
-    fontWeight: FONT_WEIGHTS.semibold,
   },
   // ── 素材详情弹窗内容区(容器/标题/关闭钮由 ListDialog 提供,以下为正文/字段/错误态) ──
   detailDialogBody: {

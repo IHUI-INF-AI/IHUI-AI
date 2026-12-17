@@ -33,7 +33,7 @@ import type {
   TFunction,
 } from '@ihui/types'
 
-import { AppImage, AppModal, Button, Input, Tappable } from '@ihui/ui-native'
+import { AppImage, AppModal, Button, Input, OptionChip, Tappable } from '@ihui/ui-native'
 export type ChatComposerToggleKey =
   'webSearch' | 'deepThink' | 'imageGen' | 'fileContext' | 'agentMode'
 
@@ -276,23 +276,28 @@ export function ChatComposer({
       {toggles.length > 0 ? (
         <View style={styles.toggleRow}>
           {toggles.map((tg) => (
-            <Tappable
-              accessibilityRole="tab"
+            <OptionChip
+              role="tab"
               key={tg.key}
-              style={[
-                styles.toggleChip,
-                tg.active && styles.toggleChipActive,
-                tg.disabled && styles.toggleChipDisabled,
-              ]}
+              style={[styles.toggleChip, tg.disabled && styles.toggleChipDisabled]}
+              selected={tg.active === true}
               disabled={tg.disabled === true}
               onPress={() => onToggle?.(tg.key, !tg.active)}
-              accessibilityState={{ selected: tg.active }}
               accessibilityLabel={tg.label}
-            >
-              <Text style={[styles.toggleText, tg.active && styles.toggleTextActive]}>
-                {tg.label}
-              </Text>
-            </Tappable>
+              label={tg.label}
+              variant="outline"
+              palette={{
+                activeBg: tk.surface.muted,
+                activeBorder: tk.stroke.default,
+                activeText: tk.text.primary,
+                activeWeight: FONT_WEIGHTS.semibold,
+                inactiveBg: tk.surface.card,
+                inactiveBorder: tk.stroke.default,
+                inactiveText: tk.text.secondary,
+                inactiveWeight: FONT_WEIGHTS.regular,
+              }}
+              textStyle={styles.toggleText}
+            />
           ))}
         </View>
       ) : null}
@@ -632,22 +637,12 @@ function createStyles(tk: AppThemeTokens) {
     toggleChip: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadiusFor.chip,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.card,
-    },
-    toggleChipActive: {
-      borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.muted,
     },
     toggleChipDisabled: { opacity: 0.5 },
     toggleText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
-      color: tk.text.secondary,
     },
-    toggleTextActive: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
     modelRow: {
       flexDirection: 'row',
       alignItems: 'center',

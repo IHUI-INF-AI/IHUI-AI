@@ -43,7 +43,7 @@ import {
   badgeTextStyle,
   cardSurface,
   Button,
-  Tappable,
+  OptionChip,
   Refreshable,
 } from '@ihui/ui-native'
 import { formatDateTimeYmdHmRaw } from '@ihui/shared/utils/date-utils'
@@ -315,16 +315,26 @@ export function WorkflowDetailScreen({
               <Text style={styles.fieldLabel}>{t('workflowsPage.fieldTrigger')}</Text>
               <View style={styles.chipRow}>
                 {TRIGGER_OPTIONS.map((opt) => (
-                  <Tappable
+                  <OptionChip
                     key={opt}
-                    style={[styles.chip, editTrigger === opt && styles.chipActive]}
-                    accessibilityRole="button"
+                    selected={editTrigger === opt}
+                    role="radio"
                     onPress={() => setEditTrigger(opt)}
-                  >
-                    <Text style={[styles.chipText, editTrigger === opt && styles.chipActiveText]}>
-                      {t(TRIGGER_KEYS[opt])}
-                    </Text>
-                  </Tappable>
+                    label={t(TRIGGER_KEYS[opt])}
+                    variant="solid"
+                    palette={{
+                      activeBg: tk.brand.cta,
+                      activeBorder: tk.stroke.selected,
+                      activeText: tk.brand.ctaForeground,
+                      activeWeight: FONT_WEIGHTS.semibold,
+                      inactiveBg: tk.surface.inputBg,
+                      inactiveBorder: tk.stroke.strong,
+                      inactiveText: tk.text.secondary,
+                      inactiveWeight: FONT_WEIGHTS.regular,
+                    }}
+                    style={styles.chip}
+                    textStyle={styles.chipText}
+                  />
                 ))}
               </View>
               <View style={styles.formActions}>
@@ -781,16 +791,11 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       paddingVertical: rnSpacing['xs-loose'],
       borderRadius: rnRadius.md,
       borderWidth: STROKE_WIDTH.hairline,
-      borderColor: tk.stroke.strong,
-      backgroundColor: tk.surface.inputBg,
     },
-    chipActive: { backgroundColor: tk.brand.cta, borderColor: tk.stroke.selected },
     chipText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
-      color: tk.text.secondary,
     },
-    chipActiveText: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     tabsSwitch: { marginBottom: rnSpacing['sm-loose'] },
     instRow: {
       gap: rnSpacing.xs,

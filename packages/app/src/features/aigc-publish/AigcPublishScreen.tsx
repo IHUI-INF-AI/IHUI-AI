@@ -23,7 +23,7 @@ import {
 import { TextField } from '../../components/TextField'
 import { assertRequiredPort } from '../../host/ports'
 
-import { AppImage, Button, Loading, ProgressBar, Tappable } from '@ihui/ui-native'
+import { AppImage, Button, Loading, OptionChip, ProgressBar, Tappable } from '@ihui/ui-native'
 import { X as CloseIcon } from 'lucide-react-native'
 /** AIGC 发布作品共享屏 — 表单型 props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AigcPublishFile, AigcPublishScreenProps, AigcPublishWorkType }
@@ -79,6 +79,7 @@ export function AigcPublishScreen({
   assertRequiredPort('onToast', onToast)
 
   const tk = getTokens(colorScheme)
+  const primary = tk.brand.DEFAULT
   const styles = useMemo(() => createStyles(tk), [tk])
   const showTextInput = workType === 'text'
   /** 宿主可收敛类型档;缺省四档全开(与 RN 原行为一致) */
@@ -111,23 +112,37 @@ export function AigcPublishScreen({
         <Text style={styles.label}>{t('aigcPublish.labelType')}</Text>
         <View style={styles.typeRow}>
           {typeOptions.map((opt) => (
-            <Tappable
-              accessibilityRole="button"
+            <OptionChip
               key={opt.key}
-              style={[styles.typeChip, workType === opt.key && styles.typeChipActive]}
+              selected={workType === opt.key}
+              role="radio"
               onPress={() => onWorkTypeChange(opt.key)}
-            >
-              <Text
-                style={[styles.typeChipText, workType === opt.key && styles.typeChipTextActive]}
-              >
-                {t(opt.labelKey)}
-              </Text>
-              <Text
-                style={[styles.typeChipDesc, workType === opt.key && styles.typeChipDescActive]}
-              >
-                {t(opt.descKey)}
-              </Text>
-            </Tappable>
+              variant="solid"
+              bordered={false}
+              palette={{
+                activeBg: primary,
+                activeBorder: 'transparent',
+                activeText: tk.surface.light,
+                inactiveBg: tk.surface.card,
+                inactiveBorder: 'transparent',
+                inactiveText: tk.text.medium,
+              }}
+              style={styles.typeChip}
+              label={
+                <>
+                  <Text
+                    style={[styles.typeChipText, workType === opt.key && styles.typeChipTextActive]}
+                  >
+                    {t(opt.labelKey)}
+                  </Text>
+                  <Text
+                    style={[styles.typeChipDesc, workType === opt.key && styles.typeChipDescActive]}
+                  >
+                    {t(opt.descKey)}
+                  </Text>
+                </>
+              }
+            />
           ))}
         </View>
 
@@ -319,12 +334,11 @@ function createStyles(tk: AppThemeTokens) {
     typeRow: { flexDirection: 'row', gap: rnSpacing.sm },
     typeChip: {
       flex: 1,
+      flexDirection: 'column',
       paddingVertical: rnSpacing['sm-loose'],
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.card,
       alignItems: 'center',
     },
-    typeChipActive: { backgroundColor: primary },
     typeChipText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,

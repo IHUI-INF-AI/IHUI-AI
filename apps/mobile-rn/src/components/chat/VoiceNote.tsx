@@ -78,7 +78,7 @@ import { useI18n } from '../../i18n'
 import { useVoiceRecorder } from '../../hooks/use-voice-recorder'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import { DIALOG_HEIGHT_RATIOS } from '../../lib/dialog-geometry'
-import { badgeBox, Button, Loading, Tappable } from '@ihui/ui-native'
+import { badgeBox, Button, Loading, OptionChip, Tappable } from '@ihui/ui-native'
 
 /** RN locale → whisper 语言提示(兜底 zh,与 VoiceInput/useVoiceRecorder 默认同档) */
 const STT_LANGUAGE: Record<string, string> = {
@@ -504,17 +504,25 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
 
           {/* 分区切换:活跃 ⇄ 已归档(票面②「新建→归档」在 RN 上可见的那一半) */}
           <View style={styles.groupRow}>
-            <Tappable
-              style={[styles.chip, partition === 'archived' ? styles.chipActive : null]}
+            <OptionChip
+              selected={partition === 'archived'}
+              role="button"
               onPress={() => setPartition((prev) => (prev === 'active' ? 'archived' : 'active'))}
-              accessibilityRole="button"
               accessibilityLabel={t('quickNotes.archived')}
               testID="voice-note-partition-toggle"
-            >
-              <Text style={[styles.chipText, partition === 'archived' && styles.chipActiveText]}>
-                {t('quickNotes.archived')}
-              </Text>
-            </Tappable>
+              label={t('quickNotes.archived')}
+              variant="solid"
+              palette={{
+                activeBg: tokens.brand.cta,
+                activeBorder: tokens.stroke.selected,
+                activeText: tokens.brand.ctaForeground,
+                inactiveBg: 'transparent',
+                inactiveBorder: tokens.stroke.strong,
+                inactiveText: tokens.text.secondary,
+              }}
+              style={styles.chip}
+              textStyle={styles.chipText}
+            />
           </View>
 
           {groups.length > 0 && (
@@ -731,19 +739,13 @@ const styles = StyleSheet.create({
   },
   chip: {
     borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.strong,
     borderRadius: rnRadiusFor.chip, // chip 档 md(6)
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing.xs,
   },
-  // 选中胶囊走 RN 既有范式(ChatTemplatesScreen/ArticleEditScreen 同尺):brand.cta 底 +
-  // ctaForeground 字,两态自适应;不得用 surface.light(两态恒白 ⇒ 白卡上选中态不可见)
-  chipActive: { backgroundColor: tokens.brand.cta, borderColor: tokens.stroke.selected },
-  chipActiveText: { color: tokens.brand.ctaForeground },
   chipText: {
     fontSize: rnType.caption.size,
     lineHeight: rnType.caption.lineHeight,
-    color: tokens.text.secondary,
   },
   archiveList: { maxHeight: 220 },
   archiveItem: {

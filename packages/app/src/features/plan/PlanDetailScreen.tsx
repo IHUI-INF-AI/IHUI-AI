@@ -2,7 +2,7 @@
 // Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 import { useMemo, useState } from 'react'
 import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
@@ -36,7 +36,7 @@ import {
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { Button, Tappable } from '@ihui/ui-native'
+import { Button, OptionChip, Tappable } from '@ihui/ui-native'
 export interface PlanDetailScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
@@ -313,17 +313,27 @@ export function PlanDetailScreen({
         <View style={styles.card}>
           <View style={styles.chipRow}>
             {PLAN_STATUS_ORDER.map((s) => (
-              <Tappable
+              <OptionChip
                 key={s}
-                style={[styles.chip, plan.status === s && styles.chipActive]}
-                accessibilityRole="button"
-                accessibilityLabel={t('planPage.planStatusLabel')}
+                selected={plan.status === s}
+                role="radio"
                 onPress={() => onPlanStatusChange(s)}
-              >
-                <Text style={[styles.chipText, plan.status === s && styles.chipTextActive]}>
-                  {t(PLAN_STATUS_KEYS[s])}
-                </Text>
-              </Tappable>
+                accessibilityLabel={t('planPage.planStatusLabel')}
+                label={t(PLAN_STATUS_KEYS[s])}
+                variant="solid"
+                palette={{
+                  activeBg: tk.selection.DEFAULT,
+                  activeBorder: tk.stroke.selected,
+                  activeText: tk.selection.foreground,
+                  activeWeight: FONT_WEIGHTS.bold,
+                  inactiveBg: tk.surface.card,
+                  inactiveBorder: tk.stroke.default,
+                  inactiveText: tk.text.secondary,
+                  inactiveWeight: FONT_WEIGHTS.regular,
+                }}
+                style={styles.chip}
+                textStyle={styles.chipText}
+              />
             ))}
           </View>
           <View style={styles.metaRow}>
@@ -395,31 +405,46 @@ export function PlanDetailScreen({
             </View>
           ) : (
             <View style={styles.chipRow}>
-              <Tappable
-                style={[styles.chip, selectedVersion === null && styles.chipActive]}
-                accessibilityRole="button"
+              <OptionChip
+                selected={selectedVersion === null}
+                role="radio"
                 onPress={() => onSelectVersion(null)}
-              >
-                <Text style={[styles.chipText, selectedVersion === null && styles.chipTextActive]}>
-                  {t('planPage.latest')}
-                </Text>
-              </Tappable>
+                label={t('planPage.latest')}
+                variant="solid"
+                palette={{
+                  activeBg: tk.selection.DEFAULT,
+                  activeBorder: tk.stroke.selected,
+                  activeText: tk.selection.foreground,
+                  activeWeight: FONT_WEIGHTS.bold,
+                  inactiveBg: tk.surface.card,
+                  inactiveBorder: tk.stroke.default,
+                  inactiveText: tk.text.secondary,
+                  inactiveWeight: FONT_WEIGHTS.regular,
+                }}
+                style={styles.chip}
+                textStyle={styles.chipText}
+              />
               {versions.map((v) => (
-                <Tappable
+                <OptionChip
                   key={v.version}
-                  style={[styles.chip, selectedVersion === v.version && styles.chipActive]}
-                  accessibilityRole="button"
+                  selected={selectedVersion === v.version}
+                  role="radio"
                   onPress={() => onSelectVersion(v.version)}
-                >
-                  <Text
-                    style={[
-                      styles.chipText,
-                      selectedVersion === v.version && styles.chipTextActive,
-                    ]}
-                  >
-                    {t('planPage.roundLabel', { version: v.version })}
-                  </Text>
-                </Tappable>
+                  label={t('planPage.roundLabel', { version: v.version })}
+                  variant="solid"
+                  palette={{
+                    activeBg: tk.selection.DEFAULT,
+                    activeBorder: tk.stroke.selected,
+                    activeText: tk.selection.foreground,
+                    activeWeight: FONT_WEIGHTS.bold,
+                    inactiveBg: tk.surface.card,
+                    inactiveBorder: tk.stroke.default,
+                    inactiveText: tk.text.secondary,
+                    inactiveWeight: FONT_WEIGHTS.regular,
+                  }}
+                  style={styles.chip}
+                  textStyle={styles.chipText}
+                />
               ))}
             </View>
           )}
@@ -448,36 +473,46 @@ export function PlanDetailScreen({
               <View style={{ gap: rnSpacing['2xs'] }}>
                 <Text style={styles.fieldLabel}>{t('planPage.compareFrom')}</Text>
                 <View style={styles.chipRow}>
-                  <Tappable
-                    style={[styles.chip, effectiveFromVersion === null && styles.chipActive]}
-                    accessibilityRole="button"
+                  <OptionChip
+                    selected={effectiveFromVersion === null}
+                    role="radio"
                     onPress={() => setDiffFromVersion(null)}
-                  >
-                    <Text
-                      style={[
-                        styles.chipText,
-                        effectiveFromVersion === null && styles.chipTextActive,
-                      ]}
-                    >
-                      {t('planPage.latest')}
-                    </Text>
-                  </Tappable>
+                    label={t('planPage.latest')}
+                    variant="solid"
+                    palette={{
+                      activeBg: tk.selection.DEFAULT,
+                      activeBorder: tk.stroke.selected,
+                      activeText: tk.selection.foreground,
+                      activeWeight: FONT_WEIGHTS.bold,
+                      inactiveBg: tk.surface.card,
+                      inactiveBorder: tk.stroke.default,
+                      inactiveText: tk.text.secondary,
+                      inactiveWeight: FONT_WEIGHTS.regular,
+                    }}
+                    style={styles.chip}
+                    textStyle={styles.chipText}
+                  />
                   {versions.map((v) => (
-                    <Tappable
+                    <OptionChip
                       key={`from-${v.version}`}
-                      style={[styles.chip, effectiveFromVersion === v.version && styles.chipActive]}
-                      accessibilityRole="button"
+                      selected={effectiveFromVersion === v.version}
+                      role="radio"
                       onPress={() => setDiffFromVersion(v.version)}
-                    >
-                      <Text
-                        style={[
-                          styles.chipText,
-                          effectiveFromVersion === v.version && styles.chipTextActive,
-                        ]}
-                      >
-                        {t('planPage.roundLabel', { version: v.version })}
-                      </Text>
-                    </Tappable>
+                      label={t('planPage.roundLabel', { version: v.version })}
+                      variant="solid"
+                      palette={{
+                        activeBg: tk.selection.DEFAULT,
+                        activeBorder: tk.stroke.selected,
+                        activeText: tk.selection.foreground,
+                        activeWeight: FONT_WEIGHTS.bold,
+                        inactiveBg: tk.surface.card,
+                        inactiveBorder: tk.stroke.default,
+                        inactiveText: tk.text.secondary,
+                        inactiveWeight: FONT_WEIGHTS.regular,
+                      }}
+                      style={styles.chip}
+                      textStyle={styles.chipText}
+                    />
                   ))}
                 </View>
               </View>
@@ -485,36 +520,46 @@ export function PlanDetailScreen({
               <View style={{ gap: rnSpacing['2xs'] }}>
                 <Text style={styles.fieldLabel}>{t('planPage.compareTo')}</Text>
                 <View style={styles.chipRow}>
-                  <Tappable
-                    style={[styles.chip, effectiveToVersion === null && styles.chipActive]}
-                    accessibilityRole="button"
+                  <OptionChip
+                    selected={effectiveToVersion === null}
+                    role="radio"
                     onPress={() => setDiffToVersion(null)}
-                  >
-                    <Text
-                      style={[
-                        styles.chipText,
-                        effectiveToVersion === null && styles.chipTextActive,
-                      ]}
-                    >
-                      {t('planPage.latest')}
-                    </Text>
-                  </Tappable>
+                    label={t('planPage.latest')}
+                    variant="solid"
+                    palette={{
+                      activeBg: tk.selection.DEFAULT,
+                      activeBorder: tk.stroke.selected,
+                      activeText: tk.selection.foreground,
+                      activeWeight: FONT_WEIGHTS.bold,
+                      inactiveBg: tk.surface.card,
+                      inactiveBorder: tk.stroke.default,
+                      inactiveText: tk.text.secondary,
+                      inactiveWeight: FONT_WEIGHTS.regular,
+                    }}
+                    style={styles.chip}
+                    textStyle={styles.chipText}
+                  />
                   {versions.map((v) => (
-                    <Tappable
+                    <OptionChip
                       key={`to-${v.version}`}
-                      style={[styles.chip, effectiveToVersion === v.version && styles.chipActive]}
-                      accessibilityRole="button"
+                      selected={effectiveToVersion === v.version}
+                      role="radio"
                       onPress={() => setDiffToVersion(v.version)}
-                    >
-                      <Text
-                        style={[
-                          styles.chipText,
-                          effectiveToVersion === v.version && styles.chipTextActive,
-                        ]}
-                      >
-                        {t('planPage.roundLabel', { version: v.version })}
-                      </Text>
-                    </Tappable>
+                      label={t('planPage.roundLabel', { version: v.version })}
+                      variant="solid"
+                      palette={{
+                        activeBg: tk.selection.DEFAULT,
+                        activeBorder: tk.stroke.selected,
+                        activeText: tk.selection.foreground,
+                        activeWeight: FONT_WEIGHTS.bold,
+                        inactiveBg: tk.surface.card,
+                        inactiveBorder: tk.stroke.default,
+                        inactiveText: tk.text.secondary,
+                        inactiveWeight: FONT_WEIGHTS.regular,
+                      }}
+                      style={styles.chip}
+                      textStyle={styles.chipText}
+                    />
                   ))}
                 </View>
               </View>

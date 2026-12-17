@@ -24,7 +24,7 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { cardSurface, Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { cardSurface, Button, OptionChip, Tappable, Refreshable } from '@ihui/ui-native'
 /** AI 世界 Tab key(工具/应用/资讯/论文/项目/榜单/全球模型榜) */
 export type AiWorldTab =
   'tools' | 'apps' | 'news' | 'papers' | 'projects' | 'rankings' | 'benchmark'
@@ -229,16 +229,27 @@ export function AiWorldScreen({
               {TABS.map((key) => {
                 const active = key === tab
                 return (
-                  <Tappable
-                    accessibilityRole="button"
+                  <OptionChip
                     key={key}
-                    style={[styles.tabChip, active ? styles.tabChipActive : null]}
+                    selected={active}
+                    role="tab"
                     onPress={() => onSwitchTab(key)}
-                  >
-                    <Text style={active ? styles.tabTextActive : styles.tabText}>
-                      {t(`aiWorld.${key}`)}
-                    </Text>
-                  </Tappable>
+                    label={t(`aiWorld.${key}`)}
+                    variant="solid"
+                    bordered={false}
+                    palette={{
+                      activeBg: tk.brand.cta,
+                      activeBorder: 'transparent',
+                      activeText: tk.brand.ctaForeground,
+                      activeWeight: FONT_WEIGHTS.regular,
+                      inactiveBg: 'transparent',
+                      inactiveBorder: 'transparent',
+                      inactiveText: tk.text.primary,
+                      inactiveWeight: FONT_WEIGHTS.regular,
+                    }}
+                    style={styles.tabChip}
+                    textStyle={styles.tabText}
+                  />
                 )
               })}
             </ScrollView>
@@ -584,19 +595,9 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['xs-loose'],
     },
-    tabChipActive: {
-      backgroundColor: tk.brand.cta,
-    },
     tabText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
-      // 2026-12-14 修:原先取 text.inverse(#FAFAFA 近白),亮底上等于白字打白底,
-      // 未选中的顶部页签肉眼「消失」。未选中页签要的是正文墨色,不是品牌底上的反色。
-      color: tk.text.primary,
-    },
-    tabTextActive: {
-      fontSize: rnType.body.size,
-      color: tk.brand.ctaForeground,
     },
     /* 过滤区(搜索/分类/榜单 chips) */
     filterSection: {

@@ -83,25 +83,11 @@ export function createMasterEditorStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     editorChip: {
-      paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadiusFor.chip,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
-      backgroundColor: 'transparent',
-    },
-    editorChipActive: {
-      borderColor: tk.stroke.selected,
-      backgroundColor: tk.brand.cta,
     },
     editorChipText: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
-      color: tk.text.secondary,
-    },
-    editorChipTextActive: {
-      color: tk.brand.ctaForeground,
-      fontWeight: FONT_WEIGHTS.semibold,
     },
     editorTabs: {
       marginHorizontal: rnSpacing.md,

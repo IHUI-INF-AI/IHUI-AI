@@ -62,6 +62,7 @@ import {
   Loading,
   Switch,
   Button,
+  OptionChip,
   Tappable,
 } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
@@ -750,17 +751,26 @@ export function LlmSettingsScreen({
             {wizardStep === 0 ? (
               <View style={styles.chipWrap}>
                 {wizardProviders.map((p) => (
-                  <Tappable
+                  <OptionChip
                     key={p.code}
+                    selected={selectedCode === p.code}
+                    role="radio"
                     onPress={() => onSelectProvider(p.code)}
-                    style={[styles.wchip, selectedCode === p.code && styles.chipOn]}
-                    pressedStyle={styles.btnPressed}
-                    accessibilityRole="button"
-                  >
-                    <Text style={selectedCode === p.code ? styles.chipOnText : styles.chipText}>
-                      {p.name}
-                    </Text>
-                  </Tappable>
+                    label={p.name}
+                    variant="solid"
+                    palette={{
+                      activeBg: tk.brand.cta,
+                      activeBorder: tk.stroke.selected,
+                      activeText: tk.brand.ctaForeground,
+                      activeWeight: FONT_WEIGHTS.semibold,
+                      inactiveBg: tk.surface.muted,
+                      inactiveBorder: tk.stroke.default,
+                      inactiveText: tk.text.secondary,
+                      inactiveWeight: FONT_WEIGHTS.regular,
+                    }}
+                    style={styles.wchip}
+                    textStyle={styles.chipText}
+                  />
                 ))}
               </View>
             ) : null}
@@ -903,24 +913,14 @@ function createStyles(tk: AppThemeTokens) {
     emptyExtra: { gap: rnSpacing.sm },
 
     headerActions: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    chipOn: { backgroundColor: tk.brand.cta, borderColor: tk.stroke.selected },
     chipText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
-      color: tk.text.secondary,
-    },
-    chipOnText: {
-      fontSize: rnType.label.size,
-      color: tk.brand.ctaForeground,
-      fontWeight: FONT_WEIGHTS.semibold,
     },
     wchip: {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.muted,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
     },
 
     list: { gap: rnSpacing.sm },
