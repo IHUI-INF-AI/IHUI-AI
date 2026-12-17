@@ -6234,6 +6234,8 @@
   },
   "masterVoice": {
     "handsFree": "연속 대화",
+    "voiceChat": "음성 대화",
+    "endVoice": "음성 종료",
     "listening": "듣는 중, 말이 끝나면 자동 전송",
     "continueAfterReply": "마스터가 답한 뒤 자동으로 다시 듣습니다",
     "unavailable": "마이크 권한이 없어 연속 대화를 시작하지 못했습니다",

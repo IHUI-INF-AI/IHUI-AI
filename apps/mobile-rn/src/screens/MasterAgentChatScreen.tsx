@@ -111,6 +111,7 @@ export function MasterAgentChatScreen() {
               if (voiceRecorder.recording) void voiceRecorder.stop()
             }}
             voiceDuration={voiceRecorder.duration}
+            voiceLevel={voiceRecorder.level}
           />
         )
       }}

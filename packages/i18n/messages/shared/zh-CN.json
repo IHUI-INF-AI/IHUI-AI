@@ -6229,6 +6229,8 @@
   },
   "masterVoice": {
     "handsFree": "连续对话",
+    "voiceChat": "语音对话",
+    "endVoice": "结束语音",
     "listening": "在听，说完自动发送",
     "continueAfterReply": "总管回答后自动接着听",
     "unavailable": "没有麦克风权限，连续对话没开起来",

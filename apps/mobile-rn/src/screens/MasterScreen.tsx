@@ -244,6 +244,7 @@ export function MasterScreen() {
             if (voice.recording) void voice.stop()
           }}
           voiceDuration={voice.duration}
+          voiceLevel={voice.level}
         />
       )}
       onNewSession={chat.newSession}

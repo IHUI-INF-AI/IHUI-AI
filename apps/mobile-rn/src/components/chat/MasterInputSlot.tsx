@@ -16,8 +16,10 @@
  * 没有连续对话能力的宿主（如子智能体单聊）仍回落为原来的点按开停转写。
  */
 import type { MasterComposerSlotState } from '@ihui/rn-app'
+import { useI18n } from '../../i18n'
 import { InputArea } from '../InputArea'
 import { InputDock } from '../InputDock'
+import type { VoiceWaveformLevel } from '../VoiceWaveform'
 
 export interface MasterInputSlotProps {
   state: MasterComposerSlotState
@@ -27,6 +29,8 @@ export interface MasterInputSlotProps {
   onVoiceEnd?: () => void
   /** 录音时长（秒），透传给统一输入卡的录音态显示 */
   voiceDuration?: number
+  /** 录音实时音量（0..1 的 Animated.Value），透传给统一输入卡的波形组件 */
+  voiceLevel?: VoiceWaveformLevel
 }
 
 export function MasterInputSlot({
@@ -34,12 +38,18 @@ export function MasterInputSlot({
   onVoiceStart,
   onVoiceEnd,
   voiceDuration,
+  voiceLevel,
 }: MasterInputSlotProps) {
+  const { t } = useI18n()
   const onMicPress = state.onVoiceHandsFreeToggle ?? state.onVoiceToggle
-  const micLabel = state.onVoiceHandsFreeToggle
-    ? state.voiceHandsFree
-      ? `退出${state.voiceHandsFreeLabel}`
-      : state.voiceLabel
+  // 只有具备连续语音对话能力的宿主（总管页）才显示「语音对话 / 结束语音」文字按钮；
+  // 子智能体单聊没有免手续听能力，保持原纯图标按钮，避免文案语义错位。
+  const hasHandsFree = state.onVoiceHandsFreeToggle !== undefined
+  const handsFreeActive = hasHandsFree && state.voiceHandsFree
+  const micA11yLabel = hasHandsFree
+    ? handsFreeActive
+      ? t('masterVoice.endVoice')
+      : t('masterVoice.voiceChat')
     : undefined
 
   return (
@@ -57,9 +67,12 @@ export function MasterInputSlot({
         voiceRecording={state.voiceRecording}
         voiceTranscribing={state.voiceBusy}
         voiceDuration={voiceDuration}
+        voiceLevel={voiceLevel}
         voiceRecordingLabel={state.voiceHandsFree ? state.voiceStatusText : undefined}
         onMicPress={onMicPress}
-        micAccessibilityLabel={micLabel}
+        micLabel={hasHandsFree ? t('masterVoice.voiceChat') : undefined}
+        micActiveLabel={hasHandsFree ? t('masterVoice.endVoice') : undefined}
+        micAccessibilityLabel={micA11yLabel}
         micActive={state.voiceHandsFree || state.voiceRecording}
         onVoiceStart={onVoiceStart}
         onVoiceEnd={onVoiceEnd}

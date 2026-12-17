@@ -6234,6 +6234,8 @@
   },
   "masterVoice": {
     "handsFree": "連続会話",
+    "voiceChat": "音声会話",
+    "endVoice": "音声終了",
     "listening": "聞いています。話し終わると自動送信",
     "continueAfterReply": "マスターの返答後、自動でまた聞きます",
     "unavailable": "マイクの権限がないため、連続会話を開始できませんでした",

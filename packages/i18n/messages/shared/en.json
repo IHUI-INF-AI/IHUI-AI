@@ -6234,6 +6234,8 @@
   },
   "masterVoice": {
     "handsFree": "Hands-free",
+    "voiceChat": "Voice chat",
+    "endVoice": "End voice",
     "listening": "Listening — stops and sends when you finish",
     "continueAfterReply": "Master will listen again after replying",
     "unavailable": "No microphone permission, hands-free didn't start",

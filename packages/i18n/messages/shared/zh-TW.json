@@ -6229,6 +6229,8 @@
   },
   "masterVoice": {
     "handsFree": "連續對話",
+    "voiceChat": "語音對話",
+    "endVoice": "結束語音",
     "listening": "在聽，說完自動送出",
     "continueAfterReply": "總管回答後自動接著聽",
     "unavailable": "沒有麥克風權限，連續對話沒開起來",

@@ -77,7 +77,6 @@ import { modelChipLabel } from '@ihui/shared/model-vendor'
 
 import {
   STROKE_WIDTH,
-  rnMotion,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadiusFor,
@@ -120,8 +119,6 @@ import {
   INPUT_AREA_SHELL_PADDING_V_PX,
   INPUT_AREA_SHELL_BORDER_PX,
   INPUT_AREA_INPUT_MAX_HEIGHT_PX,
-  INPUT_AREA_VOICE_BARS_HEIGHT_PX,
-  INPUT_AREA_VOICE_BAR_BASE_PX,
   INPUT_AREA_CLOSE_HIT_SLOP_PX,
   INPUT_AREA_IN_SHELL_BTN_PX,
   INPUT_AREA_THUMB_PX,
@@ -130,6 +127,7 @@ import {
 } from '@ihui/shared/ui/input-area-spec'
 import { Button, KeyboardAware, AppImage, Loading, Tappable } from '@ihui/ui-native'
 import { AI_INPUT_GLOW_SHADOW } from '../theme/ai-input-glow'
+import { VoiceWaveform } from './VoiceWaveform'
 
 /** 图片/视频/文档列表项。对应原 uniapp imgs_list 项(imgUrl / fileType / filename / video_url) */
 export interface InputImageItem {
@@ -223,6 +221,12 @@ export interface InputAreaProps {
   micActive?: boolean
   /** 麦克风可访问文案(缺省「按住说出你的问题」;短按语义不同时由调用方覆盖) */
   micAccessibilityLabel?: string
+  /** 语音按钮可见文案(传入后按钮变为「麦克风图标 + 文字」，空闲态显示该文案；不传仍为纯图标按钮) */
+  micLabel?: string
+  /** 语音按钮激活态可见文案(缺省回落到 micLabel；如「结束语音」) */
+  micActiveLabel?: string
+  /** 录音实时音量 0..1(Animated.Value；驱动 VoiceWaveform，不走 React 状态避免整屏重渲染) */
+  voiceLevel?: Animated.Value
   /** 「+」按钮回调(对齐 Uniapp functionHandle → 底部滑出菜单;提供后在大输入框发送按钮左侧渲染;
    *  激活时旋转 45° + 品牌色高亮,对齐 BottomActionBar plusBtn 同款交互) */
   onPlusToggle?: () => void
@@ -264,48 +268,6 @@ const SHELL_STATIC_HEIGHT =
   rnSpacing.xs +
   INPUT_AREA_SHELL_PADDING_V_PX * 2 +
   INPUT_AREA_SHELL_BORDER_PX * 2
-const VOICE_BAR_COUNT = 30
-
-/** 语音激活时的 30 线动画条(对应原 voice-bar-animation,纯前端 UI) */
-function VoiceWave() {
-  const bars = useRef<Animated.Value[]>(
-    Array.from({ length: VOICE_BAR_COUNT }, () => new Animated.Value(0)),
-  ).current
-
-  useEffect(() => {
-    const loops = bars.map((v, i) =>
-      Animated.loop(
-        Animated.sequence([
-          Animated.timing(v, {
-            toValue: 1,
-            duration: rnMotion.slow,
-            delay: i * 45,
-            useNativeDriver: true,
-          }),
-          Animated.timing(v, { toValue: 0, duration: rnMotion.slow, useNativeDriver: true }),
-        ]),
-      ),
-    )
-    loops.forEach((l) => l.start())
-    return () => loops.forEach((l) => l.stop())
-  }, [bars])
-
-  return (
-    <View style={styles.voiceBars}>
-      {bars.map((v, i) => {
-        const scaleY = v.interpolate({ inputRange: [0, 1], outputRange: [0.25, 1] })
-        const baseHeight = INPUT_AREA_VOICE_BAR_BASE_PX + (i % 6) * 4
-        return (
-          <Animated.View
-            key={i}
-            style={[styles.voiceBar, { height: baseHeight, transform: [{ scaleY }] }]}
-          />
-        )
-      })}
-    </View>
-  )
-}
-
 /** 文档文件名滚动(对应原 scroll-container 跑马灯) */
 function FilenameMarquee({ text }: { text: string }) {
   const translateX = useRef(new Animated.Value(0)).current
@@ -365,11 +327,14 @@ export function InputArea({
   voiceTranscribing = false,
   voiceDuration = 0,
   voiceRecordingLabel,
+  voiceLevel,
   onVoiceStart,
   onVoiceEnd,
   onMicPress,
   micActive = false,
   micAccessibilityLabel,
+  micLabel,
+  micActiveLabel,
   onPlusToggle,
   plusActive = false,
   voiceNoteNode,
@@ -617,13 +582,17 @@ export function InputArea({
                       <Text style={styles.voiceAreaText}>{tStatic('uiText.transcribing')}</Text>
                     </View>
                   ) : (
-                    <>
-                      <VoiceWave />
-                      <Text style={styles.voiceAreaDuration}>
-                        {formatShortDuration(voiceDuration)}{' '}
-                        {voiceRecordingLabel ?? tStatic('uiText.releaseToFinish')}
-                      </Text>
-                    </>
+                    <View style={styles.voiceRecordingRow}>
+                      <VoiceWaveform active level={voiceLevel} />
+                      <View style={styles.voiceRecordingMeta}>
+                        <Text style={styles.voiceRecordingText} numberOfLines={1}>
+                          {voiceRecordingLabel ?? tStatic('uiText.releaseToFinish')}
+                        </Text>
+                        <Text style={styles.voiceRecordingTimer}>
+                          {formatShortDuration(voiceDuration)}
+                        </Text>
+                      </View>
+                    </View>
                   )}
                 </View>
               ) : (
@@ -709,37 +678,80 @@ export function InputArea({
 
             {/* 下行工具条:麦克风 / 模型 / 配置 / + / 语音笔记 / 字符计数 / 发送 */}
             <View style={styles.toolbarRow}>
-              {/* 麦克风:长按开始录音,松开结束(2026-10-16 起由调用方上传发语音消息);
-                  短按 = 调用方声明的另一入口(主对话屏切实时语音对话模式),不传则不响应 */}
-              <Button
-                variant={micActive ? 'tertiary' : 'icon-muted'}
-                size="icon-lg"
-                onPress={onMicPress}
-                onLongPress={() => {
-                  longPressStartedRef.current = true
-                  onVoiceStart?.()
-                }}
-                onPressOut={() => {
-                  if (!longPressStartedRef.current) return
-                  longPressStartedRef.current = false
-                  onVoiceEnd?.()
-                }}
-                delayLongPress={300}
-                disabled={disabled || voiceTranscribing}
-                hitSlop={4}
-                accessibilityState={{ selected: micActive === true }}
-                accessibilityLabel={micAccessibilityLabel ?? t('iaa.holdAsk')}
-              >
-                {voiceTranscribing ? (
-                  <Loading size={ICON_SIZES.xl} color={tokens.text.secondary} />
-                ) : (
-                  <Mic
-                    size={INPUT_AREA_GLYPH_MD_PX}
-                    // 2026-10-16 黑白定档:录音中麦克风随主题取墨档(原红色 danger)
-                    color={voiceRecording ? tokens.text.primary : tokens.text.secondary}
-                  />
-                )}
-              </Button>
+              {/* 麦克风：长按开始录音，松开结束。
+                  短按 = 调用方声明的另一入口（总管页切实时语音对话）。
+                  传入 micLabel 时显示「图标 + 文字」可发现入口；不传仍为纯图标（其他屏兼容）。 */}
+              {micLabel !== undefined ? (
+                <Button
+                  variant={micActive ? 'default' : 'tertiary'}
+                  size="sm"
+                  onPress={onMicPress}
+                  onLongPress={() => {
+                    longPressStartedRef.current = true
+                    onVoiceStart?.()
+                  }}
+                  onPressOut={() => {
+                    if (!longPressStartedRef.current) return
+                    longPressStartedRef.current = false
+                    onVoiceEnd?.()
+                  }}
+                  delayLongPress={300}
+                  disabled={disabled || voiceTranscribing}
+                  hitSlop={4}
+                  accessibilityState={{ selected: micActive === true }}
+                  accessibilityLabel={micAccessibilityLabel ?? micLabel}
+                >
+                  <View style={styles.micLabelContent}>
+                    {voiceTranscribing ? (
+                      <Loading
+                        size={ICON_SIZES.md}
+                        color={micActive ? tokens.brand.ctaForeground : tokens.text.secondary}
+                      />
+                    ) : (
+                      <Mic
+                        size={ICON_SIZES.md}
+                        color={micActive ? tokens.brand.ctaForeground : tokens.text.primary}
+                      />
+                    )}
+                    <Text
+                      style={[styles.micLabelText, micActive ? styles.micLabelTextActive : null]}
+                      numberOfLines={1}
+                    >
+                      {micActive ? (micActiveLabel ?? micLabel) : micLabel}
+                    </Text>
+                  </View>
+                </Button>
+              ) : (
+                <Button
+                  variant={micActive ? 'tertiary' : 'icon-muted'}
+                  size="icon-lg"
+                  onPress={onMicPress}
+                  onLongPress={() => {
+                    longPressStartedRef.current = true
+                    onVoiceStart?.()
+                  }}
+                  onPressOut={() => {
+                    if (!longPressStartedRef.current) return
+                    longPressStartedRef.current = false
+                    onVoiceEnd?.()
+                  }}
+                  delayLongPress={300}
+                  disabled={disabled || voiceTranscribing}
+                  hitSlop={4}
+                  accessibilityState={{ selected: micActive === true }}
+                  accessibilityLabel={micAccessibilityLabel ?? t('iaa.holdAsk')}
+                >
+                  {voiceTranscribing ? (
+                    <Loading size={ICON_SIZES.xl} color={tokens.text.secondary} />
+                  ) : (
+                    <Mic
+                      size={INPUT_AREA_GLYPH_MD_PX}
+                      // 2026-10-16 黑白定档:录音中麦克风随主题取墨档(原红色 danger)
+                      color={voiceRecording ? tokens.text.primary : tokens.text.secondary}
+                    />
+                  )}
+                </Button>
+              )}
 
               {modelButtonNode}
               {/* 模型参数配置入口已收进模型选择弹层(2026-12-07):工具条只保留
@@ -993,15 +1005,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  thumbPlaceholderIcon: {
-    fontSize: ICON_SIZES['2xl'],
-    lineHeight: rnType.display.lineHeight,
-  },
-  docIcon: {
-    // 遗留样式条目(未被渲染引用):与折叠 FAB 加号同墨迹档,数值入表以免端内抄裸数字
-    fontSize: INPUT_AREA_GLYPH_LG_PX,
-    marginBottom: rnSpacing['2xs'],
-  },
   docMarquee: {
     position: 'absolute',
     left: 0,
@@ -1025,12 +1028,6 @@ const styles = StyleSheet.create({
     top: -6,
     right: -6,
   },
-  thumbCloseIcon: {
-    fontSize: INPUT_AREA_ATTACHMENT_CLOSE_GLYPH_PX,
-    color: tokens.text.secondary,
-    // 遗留样式条目(当前无渲染点):行盒入表只为端内不再抄裸数字,清理遗留样式另计一票
-    lineHeight: INPUT_AREA_LEGACY_GLYPH_LINE_PX,
-  },
   videoBadge: {
     position: 'absolute',
     top: 0,
@@ -1041,15 +1038,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     // 角标必须自带底:缩略图内容不可预知,原先无底时白色播放图标落在浅色封面上等于消失。
     backgroundColor: rnCssLight.black40,
-  },
-  videoBadgeIcon: {
-    fontSize: ICON_SIZES.xl,
-    lineHeight: rnType.heading.lineHeight,
-    color: rnCssLight.white95,
-    textShadowColor: rnCssLight.black50,
-    // 绘制细节(文字阴影偏移),小程序端同类角标是实底色块、无阴影通道 —— 单端档,非取值分叉
-    textShadowOffset: { width: 0, height: INPUT_AREA_LEGACY_SHADOW_OFFSET_PX },
-    textShadowRadius: 2,
   },
   // 输入行
   inputRow: {
@@ -1095,19 +1083,7 @@ const styles = StyleSheet.create({
   toolbarSpacer: {
     flex: 1,
   },
-  micInShell: {
-    // 36 = rnGeometry.tapBox 同档,且小程序端 `w-9` 也是 36:两端共享这一档,收进表反而会把
-    // 它变成"仅小程序档"(台账 23→24 那一型)—— 刻意保留字面量,依据见 spec 头注"刻意不入表"清单
-    width: 36,
-    height: INPUT_AREA_IN_SHELL_BTN_PX,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: rnRadiusFor.control,
-  },
   /** 实时语音对话模式激活态:只换浅底,不改宽高(状态不改几何,门 212 同源口径) */
-  micInShellActive: {
-    backgroundColor: tokens.surface.muted,
-  },
   inputBare: {
     // 4 = 壳内再让 4,合计左侧 12 与 web textarea pl-3 同档;右侧 40 给右上角展开钮让位
     paddingLeft: rnSpacing.xs,
@@ -1127,6 +1103,30 @@ const styles = StyleSheet.create({
     gap: rnSpacing['2xs'],
     paddingVertical: rnSpacing.xs,
   },
+  /** 录音态：左侧实时声波 + 右侧两行状态（主文案 / 计时），一行内紧凑居中 */
+  voiceRecordingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: rnSpacing.md,
+  },
+  voiceRecordingMeta: {
+    flexShrink: 1,
+    gap: rnSpacing['2xs'],
+  },
+  voiceRecordingText: {
+    fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
+    fontWeight: FONT_WEIGHTS.medium,
+    color: tokens.text.primary,
+  },
+  voiceRecordingTimer: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    fontWeight: FONT_WEIGHTS.medium,
+    color: tokens.text.secondary,
+    fontVariant: ['tabular-nums'],
+  },
   transcribingRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1136,11 +1136,20 @@ const styles = StyleSheet.create({
     fontSize: INPUT_AREA_SECONDARY_FONT_PX,
     color: tokens.text.secondary,
   },
-  voiceAreaDuration: {
-    fontSize: INPUT_AREA_SECONDARY_FONT_PX,
-    // 2026-10-16 黑白定档:时长文字随主题取墨档,不用红色
-    color: tokens.text.primary,
+  /** 带文字的麦克风按钮内容（仅传了 micLabel 的宿主渲染） */
+  micLabelContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rnSpacing.xs,
+  },
+  micLabelText: {
+    fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
     fontWeight: FONT_WEIGHTS.medium,
+    color: tokens.text.primary,
+  },
+  micLabelTextActive: {
+    color: tokens.brand.ctaForeground,
   },
   // 录音/转写态外壳:中性灰底 + 中性描边(亮 #EBEBEB / 暗 #262626,主题自适应)。
   // 2026-10-16 用户定档「简约黑白大气」:原 danger.light 红晕全部移除。
@@ -1237,22 +1246,6 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.inputBg,
     fontSize: INPUT_AREA_INPUT_FONT_PX,
     color: tokens.text.primary,
-  },
-  voiceBars: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: rnSpacing.xs,
-    height: INPUT_AREA_VOICE_BARS_HEIGHT_PX,
-    justifyContent: 'center',
-  },
-  voiceBar: {
-    width: 3,
-    // 角色档 tiny(波形指示条 = 极小元素)→ xs(2);§4 明令装饰条不得方档化成直角,
-    // 而 3px 宽的条取任何大于 2 的档就会变成胶囊(本项目不允许胶囊)。
-    borderRadius: rnRadiusFor.tiny,
-    // 2026-10-16 用户定档「简约黑白大气」:波形条随主题取墨档(亮近黑/暗近白),
-    // 不再用红色 danger 档。
-    backgroundColor: tokens.text.primary,
   },
   // 字符计数(工具条内):与 web 同文案「N 字符」,空输入不渲染;10px muted,靠右不抢视觉
   counterInline: {
