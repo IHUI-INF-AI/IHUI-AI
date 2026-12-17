@@ -158,6 +158,7 @@ import { rpx } from '../utils/rpx'
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
 import {
   badgeTextStyle,
+  cardSurfaceRaised,
   Button,
   cardSurface,
   Avatar,
@@ -1186,7 +1187,7 @@ function EditProfileModal({
             accessibilityLabel={t('profileEdit.avatarModalTitle')}
           >
             <Avatar
-              size={'xl'}
+              size={72}
               name={user.nickname || user.username || 'U'}
               source={user.avatar ? { uri: user.avatar } : undefined}
               textColor={tokens.text.primary}
@@ -2307,7 +2308,7 @@ const styles = StyleSheet.create({
   },
   /** 远程控制一级入口卡：用户卡正下方第一块，不再藏进设置三层 */
   remoteCard: {
-    ...cardSurface(tokens),
+    ...cardSurfaceRaised(tokens),
     flexDirection: 'row',
     alignItems: 'center',
     gap: rnSpacing.sm,
@@ -2337,7 +2338,7 @@ const styles = StyleSheet.create({
     color: tokens.text.secondary,
   },
   quickGrid: {
-    ...cardSurface(tokens),
+    ...cardSurfaceRaised(tokens),
     // 2026-12-12 模拟器复验:flexWrap 容器自身必须是确定宽度,否则百分比 flexBasis 无基准(8 入口仍挤一行)
     width: '100%',
     flexDirection: 'row',
@@ -2629,6 +2630,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  videoPlayIconText: {
+    fontSize: ICON_SIZES['2xl'],
+    lineHeight: rnType.display.lineHeight,
+    color: tokens.surface.light,
+    marginLeft: rnSpacing.xs,
+  },
   audioPlayer: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -2636,6 +2643,12 @@ const styles = StyleSheet.create({
   },
   audioPlayBtn: {
     width: 36,
+  },
+  audioPlayIcon: {
+    fontSize: ICON_SIZES.md,
+    lineHeight: rnType.title.lineHeight,
+    color: tokens.brand.foreground,
+    marginLeft: rnSpacing['2xs'],
   },
   audioProgressTrack: {
     flex: 1,
@@ -2651,6 +2664,10 @@ const styles = StyleSheet.create({
   },
   audioDownloadBtn: {
     width: 32,
+  },
+  audioDownloadIcon: {
+    fontSize: ICON_SIZES.md,
+    color: tokens.text.secondary,
   },
   videoModalOverlay: {
     flex: 1,

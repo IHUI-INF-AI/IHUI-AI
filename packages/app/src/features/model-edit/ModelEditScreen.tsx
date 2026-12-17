@@ -130,7 +130,7 @@ export function ModelEditScreen({
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.baseCard}>
-          <Avatar size={'lg'} name={baseInfo.name} style={{ marginRight: rnSpacing.md }} />
+          <Avatar size={48} name={baseInfo.name} style={{ marginRight: rnSpacing.md }} />
           <View style={styles.baseMain}>
             <Text style={styles.baseName} numberOfLines={1}>
               {baseInfo.name}

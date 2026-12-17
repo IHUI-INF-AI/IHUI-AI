@@ -8444,9 +8444,7 @@
         "stageHunk": "暫存",
         "unstageHunk": "取消暫存",
         "staged": "已暫存",
-        "unstaged": "未暫存",
-        "accept": "接受",
-        "reject": "拒絕"
+        "unstaged": "未暫存"
       },
       "dragHandle": "拖動以調整面板位置",
       "elapsedTitle": "已耗時 {time}",
@@ -12997,6 +12995,7 @@
       "triggerAria": "開啟取樣參數設定",
       "personalityCustom": "自訂"
     },
+    "editComingSoon": "訊息編輯即將上線,敬請期待",
     "personalityPresets": {
       "default": {
         "label": "預設助手",
@@ -13685,6 +13684,7 @@
     "cancelTime": "取消時間",
     "close": "關閉",
     "closeAll": "關閉全部",
+    "comingSoon": "敬請期待",
     "confirm": "確認",
     "confirmTitle": "確認操作",
     "copyPath": "復制路徑",
@@ -14445,8 +14445,7 @@
       "testOk": "連接正常，平臺可用模型 {count} 個",
       "testInsufficientBalance": "金鑰有效，但餘額不足：請先點「充值」再使用",
       "testHttpFailed": "連接失敗（HTTP {status}），請重設後重試或聯絡客服",
-      "testNetworkError": "網路異常：{message}",
-      "secretLabel": "密鑰明文"
+      "testNetworkError": "網路異常：{message}"
     },
     "relayUsage": {
       "title": "用量明細",
@@ -14489,9 +14488,7 @@
       "allApiKeys": "全部 API Key",
       "cacheRead": "讀 {count}",
       "cacheWrite": "寫 {count}",
-      "needLogin": "請先登入後用量明細與分析",
-      "colPromptTokens": "輸入 Token",
-      "colCompletionTokens": "輸出 Token"
+      "needLogin": "請先登入後用量明細與分析"
     }
   },
   "developerApiDocsPage": {
@@ -27537,8 +27534,7 @@
     "matchHit": "匹配命中",
     "pageTitle": "規則管理",
     "metaDescription": "管理用戶自定義規則,約束 AI agent 運行時行為",
-    "pageSubtitle": "用戶可編輯的規則集,在 agent 運行時按匹配條件動態注入到 system prompt",
-    "scopeAgent": "智能體"
+    "pageSubtitle": "用戶可編輯的規則集,在 agent 運行時按匹配條件動態注入到 system prompt"
   },
   "automations": {
     "delete": "刪除",
@@ -28210,7 +28206,6 @@
     }
   },
   "playground": {
-    "pageTitle": "介面測試台",
     "needApiKey": "請先填寫 API Key",
     "needModel": "請選擇或輸入模型",
     "needValidMessage": "請至少輸入一條有效消息",
@@ -28244,7 +28239,7 @@
     "unknownModel": "未知模型",
     "restoreAria": "恢復",
     "emptyResponse": "(空響應)",
-    "metaTitle": "介面測試台 — 智匯 AI",
+    "metaTitle": "API Playground — 智匯 AI",
     "metaDescription": "在線測試 OpenAI 兼容 API:模型選擇、多輪消息構造、參數調節、流式 SSE 渲染、代碼生成(cURL/Python/Node.js)與歷史記錄。",
     "pageDesc": "用你的 API Key 直接調用 /v1/chat/completions,支持流式渲染、參數調節與代碼生成,無需跳轉到 /chat。"
   },

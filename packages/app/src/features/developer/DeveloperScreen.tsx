@@ -139,7 +139,7 @@ export function DeveloperScreen({
       {/* ① 头部用户卡 */}
       <View style={styles.headerCard}>
         <Avatar
-          size={'xl'}
+          size={64}
           name={displayName}
           source={{ uri: avatarUrl || DEVELOPER_DEFAULT_LOGO_URL }}
         />

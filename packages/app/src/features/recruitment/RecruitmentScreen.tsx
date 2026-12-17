@@ -147,7 +147,7 @@ export function RecruitmentScreen({
           if (seg.id === 'founder') {
             return (
               <View key={seg.id} style={styles.founderRow}>
-                {seg.imageSlot ? <Avatar size={'lg'} source={sources[seg.imageSlot]} /> : null}
+                {seg.imageSlot ? <Avatar size={50} source={sources[seg.imageSlot]} /> : null}
                 <View style={styles.founderText}>{renderTexts(seg)}</View>
               </View>
             )

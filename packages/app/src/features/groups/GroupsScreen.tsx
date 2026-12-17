@@ -352,7 +352,7 @@ export function GroupsScreen({
               >
                 <View style={styles.card}>
                   <View style={styles.itemHead}>
-                    <Avatar size={'sm'} name={group.name || '?'} />
+                    <Avatar size={36} name={group.name || '?'} />
                     <View style={styles.itemMain}>
                       <View style={styles.titleRow}>
                         <Text style={styles.itemName} numberOfLines={1}>

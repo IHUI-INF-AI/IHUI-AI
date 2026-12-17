@@ -425,7 +425,7 @@ export function LlmModelFormSheet({
 
                 hitSlop={6}
               >
-                <Copy size={ICON_SIZES.md} color={tone.text.secondary} />
+                <Copy size={ICON_SIZES.sm} color={tone.text.secondary} />
               </Button>
               <Tappable
                 accessibilityRole="button"

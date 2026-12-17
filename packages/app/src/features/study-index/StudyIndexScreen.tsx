@@ -262,7 +262,7 @@ export function StudyIndexScreen({
             <View style={styles.gridAuthorRow}>
               {item.avatar ? (
                 <Avatar
-                  size={'xs'}
+                  size={12}
                   name={author}
                   source={{ uri: item.avatar }}
                   style={{ marginRight: rnSpacing.sm }}
@@ -475,7 +475,7 @@ export function StudyIndexScreen({
 
           accessibilityLabel="发布视频"
         >
-          <Plus size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
+          <Plus size={ICON_SIZES['2xl']} color={tk.brand.ctaForeground} />
         </Button>
       ) : null}
     </View>

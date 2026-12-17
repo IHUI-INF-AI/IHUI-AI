@@ -170,7 +170,7 @@ export function ChatActionBar({
               hitSlop={4}
               accessibilityLabel={t('bab.modelConfig')}
             >
-              <Settings size={ICON_SIZES.md} color={tk.text.secondary} />
+              <Settings size={ICON_SIZES.sm} color={tk.text.secondary} />
             </Button>
           ) : null}
         </View>
@@ -196,7 +196,7 @@ export function ChatActionBar({
                   onPress={() => onImageRemove(index)}
                   accessibilityLabel={t('chat.imageDelete')}
                 >
-                  <CloseIcon size={ICON_SIZES.md} color={tk.surface.onBrand} />
+                  <CloseIcon size={ICON_SIZES.xs} color={tk.surface.onBrand} />
                 </Button>
               ) : null}
             </View>
@@ -363,6 +363,12 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.label.lineHeight,
       color: tk.text.medium,
       flexShrink: 1,
+    },
+    configBtn: {
+      width: rnGeometry.tapBox,
+      height: rnGeometry.tapBox,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     imageRow: {
       flexDirection: 'row',

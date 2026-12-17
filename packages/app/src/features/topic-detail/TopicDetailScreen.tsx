@@ -109,7 +109,7 @@ export function TopicDetailScreen({
         <View style={[styles.post, pressed ? styles.cardPressed : null]}>
           <View style={styles.postUser}>
             <Avatar
-              size={'sm'}
+              size={32}
               name={item.author}
               source={item.avatar ? { uri: item.avatar } : undefined}
             />

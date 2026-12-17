@@ -221,7 +221,7 @@ export function ArticleDetailScreen() {
 
             accessibilityLabel={tStatic('chat.msg.share2')}
           >
-            <Share2 size={ICON_SIZES.md} color={tokens.text.secondary} />
+            <Share2 size={ICON_SIZES.lg} color={tokens.text.secondary} />
           </Button>
         </View>
       ) : null}
@@ -253,7 +253,7 @@ export function ArticleDetailScreen() {
             renderItem={({ item }) => (
               <View style={styles.commentItem}>
                 <Avatar
-                  size={'sm'}
+                  size={32}
                   name={item.author.nickname || t('common.user')}
                   backgroundColor={tokens.brand.cta}
                   textColor={tokens.brand.ctaForeground}

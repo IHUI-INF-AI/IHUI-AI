@@ -68,7 +68,7 @@ export function PlazaIdentitySheet({
       {user ? (
         <View style={styles.userRow}>
           <Avatar
-            size={'lg'}
+            size={56}
             name={user.name}
             source={user.avatar ? { uri: user.avatar } : undefined}
             fallback={<User size={ICON_SIZES['3xl']} color={tk.text.secondary} />}

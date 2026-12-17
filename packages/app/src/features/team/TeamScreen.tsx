@@ -354,7 +354,7 @@ export function TeamScreen({
                   </View>
                 ) : null}
                 <Avatar
-                  size={'md'}
+                  size={44}
                   name={item.nickname}
                   source={item.avatar ? { uri: item.avatar } : undefined}
                 />
@@ -566,9 +566,9 @@ function TreeNodeRow({
             style={styles.treeArrow}
           >
             {expanded ? (
-              <ChevronDown size={ICON_SIZES.md} color={iconColor} />
+              <ChevronDown size={ICON_SIZES.sm} color={iconColor} />
             ) : (
-              <ChevronRight size={ICON_SIZES.md} color={iconColor} />
+              <ChevronRight size={ICON_SIZES.sm} color={iconColor} />
             )}
           </Button>
         ) : (
@@ -581,7 +581,7 @@ function TreeNodeRow({
           accessibilityRole={onPressNode ? 'button' : undefined}
         >
           <Avatar
-            size={'xs'}
+            size={28}
             name={displayName}
             source={node.avatar ? { uri: node.avatar } : undefined}
           />

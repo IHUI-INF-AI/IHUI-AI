@@ -72,7 +72,7 @@ export function UserAgentAudioDialog({
               />
             </div>
             <div className="space-y-2">
-              <Label>智能体 ID</Label>
+              <Label>AgentID</Label>
               <Input
                 value={form.agentId}
                 onChange={(e) => setForm({ ...form, agentId: e.target.value })}

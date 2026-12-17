@@ -13,7 +13,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { Activity, AlertTriangle, Clock, RefreshCw, ShieldCheck } from 'lucide-react-native'
 import type { MasterPulseCounts } from '@ihui/shared'
 import { FONT_WEIGHTS, ICON_SIZES, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
-import { Button, cardSurface } from '@ihui/ui-native'
+import { Button, cardSurfaceRaised } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 
 export interface MasterTodayBoardProps {
@@ -86,7 +86,7 @@ export function MasterTodayBoard({
             hitSlop={8}
             accessibilityLabel="刷新今日总账"
           >
-            <RefreshCw size={ICON_SIZES.md} color={tk.text.secondary} />
+            <RefreshCw size={ICON_SIZES.sm} color={tk.text.secondary} />
           </Button>
         ) : null}
       </View>
@@ -127,7 +127,7 @@ export function MasterTodayBoard({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     // 独立成卡：与欢迎卡同级，不再嵌在白卡里叠第二层描边。
-    board: { ...cardSurface(tk), padding: rnSpacing.md, gap: rnSpacing.sm },
+    board: { ...cardSurfaceRaised(tk), padding: rnSpacing.md, gap: rnSpacing.sm },
     headRow: {
       flexDirection: 'row',
       alignItems: 'flex-start',

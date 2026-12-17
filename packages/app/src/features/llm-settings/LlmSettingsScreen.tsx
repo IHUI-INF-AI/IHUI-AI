@@ -56,7 +56,7 @@ import { PasswordField } from '../../components/PasswordField'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import {
   badgeBox,
-  cardSurface,
+  cardSurfaceRaised,
   buttonForeground,
   AppModal,
   Loading,
@@ -539,9 +539,9 @@ export function LlmSettingsScreen({
                                       accessibilityLabel={t('llmSettings.v2.test')}
                                     >
                                       {isPend(`test-model:${p.id}:${m.id}`) ? (
-                                        <Loading size={ICON_SIZES.md} color={tk.text.secondary} />
+                                        <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
                                       ) : (
-                                        <Zap size={ICON_SIZES.md} color={tk.text.medium} />
+                                        <Zap size={ICON_SIZES.sm} color={tk.text.medium} />
                                       )}
                                     </Button>
                                   ) : null}
@@ -554,7 +554,7 @@ export function LlmSettingsScreen({
                                       pressedStyle={styles.btnPressed}
                                       accessibilityLabel={t('llmSettings.v2.compare')}
                                     >
-                                      <ArrowLeftRight size={ICON_SIZES.md} color={tk.text.medium} />
+                                      <ArrowLeftRight size={ICON_SIZES.sm} color={tk.text.medium} />
                                     </Button>
                                   ) : null}
                                   {onCopyModel ? (
@@ -568,7 +568,7 @@ export function LlmSettingsScreen({
 
                                       accessibilityLabel={t('llmSettings.v2.copyToProvider')}
                                     >
-                                      <Copy size={ICON_SIZES.md} color={tk.text.medium} />
+                                      <Copy size={ICON_SIZES.sm} color={tk.text.medium} />
                                     </Button>
                                   ) : null}
                                   {onEditModel ? (
@@ -582,7 +582,7 @@ export function LlmSettingsScreen({
 
                                       accessibilityLabel={t('llmSettings.v2.edit')}
                                     >
-                                      <Edit3 size={ICON_SIZES.md} color={tk.text.medium} />
+                                      <Edit3 size={ICON_SIZES.sm} color={tk.text.medium} />
                                     </Button>
                                   ) : null}
                                   {onDeleteModel ? (
@@ -596,9 +596,9 @@ export function LlmSettingsScreen({
                                       accessibilityLabel={t('llmSettings.v2.delete')}
                                     >
                                       {isPend(`del-model:${p.id}:${m.id}`) ? (
-                                        <Loading size={ICON_SIZES.md} color={tk.text.secondary} />
+                                        <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
                                       ) : (
-                                        <Trash2 size={ICON_SIZES.md} color={tk.text.secondary} />
+                                        <Trash2 size={ICON_SIZES.sm} color={tk.text.secondary} />
                                       )}
                                     </Button>
                                   ) : null}
@@ -705,9 +705,9 @@ export function LlmSettingsScreen({
                             accessibilityLabel={t('llmSettings.v2.delete')}
                           >
                             {isPend(`del-provider:${p.id}`) ? (
-                              <Loading size={ICON_SIZES.md} color={tk.text.secondary} />
+                              <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
                             ) : (
-                              <Trash2 size={ICON_SIZES.md} color={tk.text.secondary} />
+                              <Trash2 size={ICON_SIZES.sm} color={tk.text.secondary} />
                             )}
                           </Button>
                         ) : null}
@@ -934,7 +934,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.md },
     card: {
-      ...cardSurface(tk),
+      ...cardSurfaceRaised(tk),
       width: '100%',
       padding: rnSpacing.lg,
       gap: rnSpacing.xs,

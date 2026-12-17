@@ -79,7 +79,7 @@ export function CircleMemberScreen({
               style={styles.card}
             >
               <Avatar
-                size={'md'}
+                size={44}
                 name={item.name}
                 backgroundColor={tk.brand.cta}
                 textColor={tk.brand.ctaForeground}

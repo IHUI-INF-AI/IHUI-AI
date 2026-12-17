@@ -394,9 +394,9 @@ export function ApiKeysScreen({
                     hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                   >
                     {visible[key.id] ? (
-                      <EyeOff size={ICON_SIZES.md} color={tk.text.secondary} />
+                      <EyeOff size={ICON_SIZES.sm} color={tk.text.secondary} />
                     ) : (
-                      <Eye size={ICON_SIZES.md} color={tk.text.secondary} />
+                      <Eye size={ICON_SIZES.sm} color={tk.text.secondary} />
                     )}
                   </Button>
                   <Button
@@ -407,7 +407,7 @@ export function ApiKeysScreen({
                     onPress={() => onCopy?.(key.key, 'key')}
                     hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                   >
-                    <Copy size={ICON_SIZES.md} color={tk.text.secondary} />
+                    <Copy size={ICON_SIZES.sm} color={tk.text.secondary} />
                   </Button>
                 </View>
                 <View style={styles.chips}>
@@ -498,6 +498,13 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
       paddingBottom: rnSpacingFor.pageBottom,
     },
+    header: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
+    headerTitle: {
+      fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     subtitle: {
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.lineHeight,
@@ -530,6 +537,8 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.bodySm.lineHeight,
       color: tk.danger.deepText,
     },
+    loading: { paddingVertical: rnSpacing.lg },
+    centerBox: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing.lg },
     emptyTitle: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -578,6 +587,14 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.strong.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: buttonForeground(tk, 'primary'),
+    },
+    outlineButton: {
+      paddingHorizontal: rnSpacing.lg,
+    },
+    outlineText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.primary,
     },
     keyRow: {
       gap: rnSpacing['xs-loose'],
@@ -655,6 +672,8 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing['sm-loose'],
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.card,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.stroke.default,
       gap: rnSpacing.xs,
     },
     usageTitle: {

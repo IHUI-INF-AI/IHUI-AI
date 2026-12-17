@@ -567,7 +567,7 @@ function HistoryDropdown({
 
               accessibilityLabel={t('auth.removeAccount')}
             >
-              <X size={ICON_SIZES.md} color={tk.text.secondary} />
+              <X size={ICON_SIZES.sm} color={tk.text.secondary} />
             </Button>
           ) : null}
         </View>

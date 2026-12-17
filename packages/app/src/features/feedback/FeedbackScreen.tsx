@@ -221,7 +221,7 @@ export function FeedbackScreen({
                       hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                       accessibilityLabel={t('common.remove')}
                     >
-                      <CloseIcon size={ICON_SIZES.md} color={tk.surface.light} />
+                      <CloseIcon size={ICON_SIZES.sm} color={tk.surface.light} />
                     </Button>
                   </View>
                 ))}

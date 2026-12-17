@@ -47,7 +47,7 @@ export function CarteScreen({
         return (
           <View key={seg.id} style={styles.hero}>
             <Avatar
-              size={'xl'}
+              size={64}
               source={avatarSource}
               fallback={<Users size={ICON_SIZES.xl} color={tk.text.secondary} />}
             />
