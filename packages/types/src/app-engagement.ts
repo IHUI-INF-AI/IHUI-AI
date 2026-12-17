@@ -498,6 +498,8 @@ export interface FavoriteScreenProps {
   onRefresh: () => void
   onLoadMore: () => void
   onDelete: (item: FavoriteItemRow) => void
+  /** 点击收藏卡片打开目标内容(平台注入;不传 = 卡片仅展示与删除) */
+  onPressItem?: (item: FavoriteItemRow) => void
   onBack: () => void
   /** 空态「去发现」CTA 的跳转注入(平台行为由壳注入;undefined = 不渲染该 CTA) */
   onGoDiscover?: () => void

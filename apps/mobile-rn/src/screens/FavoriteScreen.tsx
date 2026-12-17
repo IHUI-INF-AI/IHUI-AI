@@ -10,7 +10,7 @@
  * `packages/app/src/features/favorite/FavoriteScreen.tsx` 打的是同一个端点
  * (`GET /api/favorites`,取消收藏同一条 `DELETE /api/favorites/:resourceType/:resourceId`)、
  * 同一套意图(标题都是「我的收藏」)、卡片字段与删除确认一字不差,唯一差别是后者多一排 tab 筛选
- * ⇒ 前者是后者的真子集,已删除。`Favorites` 路由现在复用下面这份模型 + 同一枚共享屏,
+ * ⇒ 前者是后者的真子集,已删除。`Favorites` 路由现在复用下面这份模型 + 同一枚共享屏(2026-12-17 起 Favorite 旧路由也已并入),
  * 不得再在任何 wrapper 里抄第二份取数或第二套列表 UI。
  *
  * 传输层字段名以 `packages/api-client/tests/favorites-field-contract.test.ts` 锁定的契约为准
@@ -52,7 +52,7 @@ const UNIAPP_TEXT: Record<string, string> = {
   'favorite.deleteFailed': '删除失败',
 }
 
-/** 共享屏 FavoriteScreen 的完整 props(含 colorScheme);Favorite / Favorites 两条路由共用。 */
+/** 共享屏 FavoriteScreen 的完整 props(含 colorScheme);由 Favorites 路由使用(Favorite 旧路由已并入)。 */
 export function useFavoriteScreenModel(): FavoriteScreenProps & { onRetry: () => void } {
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
@@ -111,6 +111,31 @@ export function useFavoriteScreenModel(): FavoriteScreenProps & { onRetry: () =>
   }
 
   // 删除确认弹窗:uni.showModal → RN Alert(取消/删除·destructive)
+  const onPressItem = (item: FavoriteItemRow) => {
+    switch (item.targetType) {
+      case 'course':
+        navigation.navigate('CourseDetail', { id: item.targetId })
+        break
+      case 'live':
+        navigation.navigate('LiveDetail', { id: item.targetId })
+        break
+      case 'article':
+        navigation.navigate('ArticleDetail', { id: item.targetId })
+        break
+      case 'news':
+        navigation.navigate('NewsArticle', { id: item.targetId })
+        break
+      case 'post':
+        navigation.navigate('PostDetail', { id: item.targetId })
+        break
+      case 'note':
+        navigation.navigate('NoteDetail', { id: item.targetId })
+        break
+      default:
+        break
+    }
+  }
+
   const onDelete = (item: FavoriteItemRow) => {
     appAlert(uniappT('favorite.deleteTitle'), item.title, [
       { text: uniappT('common.cancel'), style: 'cancel' },
@@ -142,6 +167,7 @@ export function useFavoriteScreenModel(): FavoriteScreenProps & { onRetry: () =>
     onRetry: () => void refresh(),
     onLoadMore: loadMore,
     onDelete,
+    onPressItem,
     onBack: () => navigation.goBack(),
     colorScheme: resolvedTheme,
     hasMore: items.length < total,

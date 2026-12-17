@@ -387,7 +387,6 @@ import { MessageChatScreen } from '../screens/MessageChatScreen'
 import { NotificationListScreen } from '../screens/NotificationListScreen'
 import { SearchScreen } from '../screens/SearchScreen'
 import { HistoryScreen } from '../screens/HistoryScreen'
-import { BookmarkScreen } from '../screens/BookmarkScreen'
 import { ShareScreen } from '../screens/ShareScreen'
 import { SharedDemoScreen } from '../screens/SharedDemoScreen'
 import AigcCoverScreen from '../screens/AigcCoverScreen'
@@ -972,7 +971,6 @@ export type RootStackParamList = {
   NotificationList: undefined
   Search: { q?: string } | undefined
   History: undefined
-  Bookmark: undefined
   Share: undefined
   // 门 301 还账(2026-11-06):分享落地页 RN 腿,入口为 web 分享链接 h5/share/:code deep link
   ShareLanding: { code: string }
@@ -1797,7 +1795,6 @@ function RootNavigatorInner() {
             <RootStack.Screen name="NotificationList" component={NotificationListScreen} />
             <RootStack.Screen name="Search" component={SearchScreen} />
             <RootStack.Screen name="History" component={HistoryScreen} />
-            <RootStack.Screen name="Bookmark" component={BookmarkScreen} />
             <RootStack.Screen name="Share" component={ShareScreen} />
             <RootStack.Screen name="ShareLanding" component={ShareLandingScreen} />
             <RootStack.Screen name="SharedDemo" component={SharedDemoScreen} />

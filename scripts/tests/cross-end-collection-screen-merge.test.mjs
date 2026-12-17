@@ -117,6 +117,38 @@ test('收藏族:Favorite 双路由已并入 Favorites(2026-12-17 裁决),不得�
   )
 })
 
+test('收藏族:Home 九宫格「收藏」统一进 Favorites,RN 不再注册 Bookmark 重复路由', () => {
+  const navText = read('apps/mobile-rn/src/navigation/RootNavigator.tsx')
+  assert.equal(
+    /<RootStack\.Screen\s+name="Bookmark"/.test(navText),
+    false,
+    'Bookmark 重复收藏路由已下线,不得重新注册',
+  )
+  const homeText = read('apps/mobile-rn/src/screens/HomeScreen.tsx')
+  assert.equal(
+    /navigate\(['"]Bookmark['"]\)/.test(homeText),
+    false,
+    'HomeScreen 不得再跳转 Bookmark 旧路由',
+  )
+  assert.match(
+    homeText,
+    /case 'Bookmark':[\s\S]{0,160}navigate\(['"]Favorites['"]\)/,
+    'Home 九宫格「收藏」(Bookmark 菜单键)必须跳统一收藏主屏 Favorites',
+  )
+  const uiRoutesText = read('apps/mobile-rn/src/constants/ui-routes.generated.ts')
+  assert.equal(
+    /name:\s*['"]Bookmark['"]/.test(uiRoutesText),
+    false,
+    'AI 可导航白名单不得留 Bookmark 重复路由',
+  )
+  const routeMapText = read('apps/miniapp-taro/src/rn-compat/route-map.generated.ts')
+  assert.equal(
+    /^\s*Bookmark:/m.test(routeMapText),
+    false,
+    '小程序 RN 路由映射不得留 Bookmark 死条目',
+  )
+})
+
 test('关注族:FollowingScreen 从未有 RN 消费方(路由与屏文件都不在位)', () => {
   assert.equal(
     existsSync(rel(`${RN}/FollowingScreen.tsx`)),
