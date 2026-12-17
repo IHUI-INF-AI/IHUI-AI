@@ -28,6 +28,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { rnMotion } from '@ihui/design-tokens'
 import { Animated, Modal, Platform } from './rn'
+import { useReduceMotionEnabled } from './use-reduce-motion'
 import { pushSameWindowModal, removeSameWindowModal, updateSameWindowModal } from './modal-overlay-host'
 
 export type AppModalVariant = 'fade' | 'slide' | 'full' | 'none'
@@ -128,6 +129,8 @@ function SameWindowLayer({
 }) {
   const keyRef = useRef<number | null>(null)
   const opacity = useRef(new Animated.Value(fade ? 0 : 1)).current
+  // 系统开了「减弱动态效果」:弹窗直接显示,不播淡入
+  const reduceMotion = useReduceMotionEnabled()
   // 每次渲染都刷新栈里的内容(props 变了不必重挂)
   useEffect(() => {
     if (!visible) {
@@ -145,13 +148,17 @@ function SameWindowLayer({
     if (keyRef.current == null) {
       keyRef.current = pushSameWindowModal(node, onRequestClose)
       if (fade) {
-        opacity.setValue(0)
-        Animated.timing(opacity, { toValue: 1, duration: rnMotion.fast, useNativeDriver: true }).start()
+        if (reduceMotion) {
+          opacity.setValue(1)
+        } else {
+          opacity.setValue(0)
+          Animated.timing(opacity, { toValue: 1, duration: rnMotion.fast, useNativeDriver: true }).start()
+        }
       }
     } else {
       updateSameWindowModal(keyRef.current, node)
     }
-  }, [visible, children, fade, onRequestClose, opacity, testID])
+  }, [visible, children, fade, onRequestClose, opacity, testID, reduceMotion])
   useEffect(
     () => () => {
       if (keyRef.current != null) removeSameWindowModal(keyRef.current)

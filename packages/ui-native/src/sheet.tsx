@@ -19,6 +19,7 @@ import { useAppColorScheme } from './color-scheme'
 import { ELEVATION_STEPS, cn } from '@ihui/design-tokens'
 import { DIALOG_HEIGHT_RATIOS, type DialogHeightRatio } from './dialog-geometry'
 import { useDialogMaxHeightStyle } from './use-dialog-height'
+import { useReduceMotionEnabled } from './use-reduce-motion'
 import {
   SHEET_ANIM_DURATION_MS,
   SHEET_CONTENT_GAP_PX,
@@ -84,16 +85,27 @@ export function Sheet({
   const [modalVisible, setModalVisible] = useState(false)
   const progress = useRef(new Animated.Value(0)).current
   const drag = useRef(new Animated.Value(0)).current
+  // 系统开了「减弱动态效果」:抽屉直接开合,不播滑入/滑出
+  const reduceMotion = useReduceMotionEnabled()
 
   useEffect(() => {
     if (open) {
       setModalVisible(true)
+      if (reduceMotion) {
+        progress.setValue(1)
+        return
+      }
       Animated.timing(progress, {
         toValue: 1,
         duration: ANIM_DURATION,
         useNativeDriver: true,
       }).start()
     } else if (modalVisible) {
+      if (reduceMotion) {
+        progress.setValue(0)
+        setModalVisible(false)
+        return
+      }
       Animated.timing(progress, {
         toValue: 0,
         duration: ANIM_DURATION,
@@ -102,7 +114,7 @@ export function Sheet({
       const timer = setTimeout(() => setModalVisible(false), ANIM_DURATION)
       return () => clearTimeout(timer)
     }
-  }, [open, progress, modalVisible])
+  }, [open, progress, modalVisible, reduceMotion])
 
   const panResponder = useRef(
     PanResponder.create({
