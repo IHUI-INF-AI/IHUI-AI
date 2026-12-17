@@ -104,12 +104,28 @@ export function shouldPrefillRecentMessages(
   )
 }
 
+/**
+ * 窗格对话流宿主(性能 2026-12-17 对标 Chrome):
+ * 单独订阅 messages / isStreaming,流式每来一个 token 只重渲染这一层与消息列表,
+ * 不再把 580 行 ChatPaneBody(历史/缓存/续接/投影等 effect)拖着逐 token 重跑。
+ */
+type ChatPaneBodyStreamProps = Omit<
+  React.ComponentProps<typeof ChatStreamPanel>,
+  'messages' | 'isStreaming'
+>
+
+function ChatPaneBodyStream(props: ChatPaneBodyStreamProps) {
+  const chatStore = usePaneChatStore()
+  const messages = chatStore((s) => s.messages)
+  const isStreaming = chatStore((s) => s.isStreaming)
+  return <ChatStreamPanel {...props} messages={messages} isStreaming={isStreaming} />
+}
+
 export function ChatPaneBody({ paneId, conversationId }: ChatPaneBodyProps) {
   const t = useTranslations('chat')
   const tcommon = useTranslations('common')
   const chatStore = usePaneChatStore()
   const {
-    messages,
     isStreaming,
     currentModel,
     pendingQuestion,
@@ -117,7 +133,7 @@ export function ChatPaneBody({ paneId, conversationId }: ChatPaneBodyProps) {
     submitQuestionResponse,
     stop,
     setModel,
-  } = useChat()
+  } = useChat({ subscribeMessages: false })
   // 2026-11-27:与根面板同一适配,附件数组不进 SendMessageOptions 错位。
   const sendMessageWithAttachments = React.useCallback(
     (content: string, attachments?: ChatAttachmentInput[]) =>
@@ -432,12 +448,16 @@ export function ChatPaneBody({ paneId, conversationId }: ChatPaneBodyProps) {
     turnDeepLinkVersion,
   ])
 
-  // #11 LRU 缓存同步(G-935 缺口B,与根主体 ai-side-panel.tsx:882-885 同一口径):
-  // messages 变化(流式增量/新消息/续接回写)时同步回写本窗格缓存桶,
-  // 切回或 reload(快照落盘后)拿到的是现值而不是历史基线。
+  // #11 LRU 缓存同步(G-935 缺口B,与根主体 ai-side-panel.tsx 同一口径):
+  // 性能(2026-12-17 对标 Chrome):不走 React 渲染订阅 —— 改为 store 级订阅,
+  // 只有 messages 引用真的换了才回写,本组件本身不再逐 token 重渲染。
   React.useEffect(() => {
+    if (!conversationId) return
     patchCache(conversationId, chatStore.getState().messages)
-  }, [conversationId, messages, hasMoreHistory, patchCache, chatStore])
+    return chatStore.subscribe((state, prev) => {
+      if (state.messages !== prev.messages) patchCache(conversationId, state.messages)
+    })
+  }, [conversationId, hasMoreHistory, patchCache, chatStore])
 
   const handleLoadMoreHistory = React.useCallback(async () => {
     const cursor = oldestCursorRef.current
@@ -507,12 +527,10 @@ export function ChatPaneBody({ paneId, conversationId }: ChatPaneBodyProps) {
      「插话优先 / 排队优先」按钮上:CI e2e 实测点击被 <div data-testid="pip-empty-state">
      拦截(真用户同样点不到)。消息列只允许在自己的框内滚动,不许越界绘制。 */
   return (
-    <ChatStreamPanel
+    <ChatPaneBodyStream
       data-chat-pane-body={paneId}
       className="overflow-hidden"
       contentClassName="relative overflow-hidden"
-      messages={messages}
-      isStreaming={isStreaming}
       onSend={sendMessageWithAttachments}
       onStop={stop}
       placeholder={t('placeholder')}

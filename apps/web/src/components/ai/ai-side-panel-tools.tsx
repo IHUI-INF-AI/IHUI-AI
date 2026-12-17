@@ -23,6 +23,7 @@ import {
   type CheckpointMeta,
 } from '@/api/checkpoint-api'
 import { usePaneChatStore } from '@/stores/chat-pane-context'
+import { useStreamingThrottledMessages } from '@/hooks/use-streaming-throttled-messages'
 import { usePaneAiToolsPanelStore } from '@/stores/ai-tools-panel'
 // D52(2026-09-24 立):任务监控分区面板——在既有 tab 体系之上做分组层,不新建第二套 Tab
 import { TaskMonitorZonesView } from '@/components/ai/task-monitor-sections'
@@ -325,11 +326,14 @@ function AiSidePanelToolsInner({ embeddedTab }: AiSidePanelToolsProps = {}) {
 
   // chat store 数据源(本窗格实例;Provider 外 = 根单例本尊,行为与今天同形)
   const chatStore = usePaneChatStore()
-  const messages = chatStore((s) => s.messages)
+  const rawMessages = chatStore((s) => s.messages)
   const subAgentActivities = chatStore((s) => s.subAgentActivities)
   const conversationId = chatStore((s) => s.conversationId)
   const isStreaming = chatStore((s) => s.isStreaming)
   const currentModel = chatStore((s) => s.currentModel)
+  // 性能(2026-12-17 对标 Chrome):任务/工具面板非逐 token 更新界面,
+  // 流式期间与上下文环同一口径按 250ms 采样,避免每 token 扫描整份消息。
+  const messages = useStreamingThrottledMessages(rawMessages, isStreaming)
 
   // ---- plan / tasks:最近一条携带 planSteps 的消息 ----
   const latestPlan = React.useMemo(() => {
