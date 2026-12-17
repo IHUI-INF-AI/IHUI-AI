@@ -113,7 +113,6 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
   voices: { route: 'VoiceLibrary' },
   'web-tools': { route: 'Tools' },
   'oauth/platform': { route: 'OauthPlatform' },
-  ecosystem: { route: 'EcosystemHub' },
 
   // ── 账户与设置 ──
   settings: { route: 'SecuritySettings' },

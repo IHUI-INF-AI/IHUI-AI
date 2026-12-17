@@ -105,7 +105,7 @@ const overview = {
     aggregationAgeSec: 2,
     truncated: false,
     pageTop: [
-      { url: '/ecosystem', scope: 'public', platform: 'web', pv: 90, uv: 60 },
+      { url: '/plugins', scope: 'public', platform: 'web', pv: 90, uv: 60 },
       { url: '/admin/monitor/panels?view=wallboard', scope: 'admin', platform: 'web', pv: 12, uv: 2 },
       { url: '/login', scope: 'auth', platform: 'web', pv: 8, uv: 8 },
       // 原生应用那一行:四端同表,排行里会与网页页面并列 ⇒ 前缀必须能一眼分开
@@ -243,8 +243,8 @@ describe('WallboardView 使用数据面板', () => {
     await waitFor(() => expect(screen.getAllByText('页面使用统计').length).toBeGreaterThan(0))
     expect(screen.getAllByText('热门页面').length).toBeGreaterThan(0)
     // 标题是静态的,数据要等 query 落地 —— 这里等的是「数据真的绑上屏」。
-    await waitFor(() => expect(screen.getByText('/ecosystem')).toBeTruthy())
-    // 每行同时给「多少次 / 多少人」:fixture 里 /ecosystem = PV 90 / UV 60
+    await waitFor(() => expect(screen.getByText('/plugins')).toBeTruthy())
+    // 每行同时给「多少次 / 多少人」:fixture 里 /plugins = PV 90 / UV 60
     expect(document.body.textContent).toContain('90 / 60')
     // 实时在线(近 5 分钟去重会话)在面板头
     expect(screen.getAllByText(/在线/).length).toBeGreaterThan(0)

@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=1a9269339138e6eb06853895a6082e4c19b9fe07b29b937034fafbe5f7ac6202 navigator=24fec049a2a29833c1b661a504a48f78e2ab10b3149f9588046f2fc0a9f2dcbc overrides=d9dbe4e00052cdc8232c20a1e07cba17f7535c5851d4529f4b36475ccef151ab
+// inputSha256: contract=c8525c85d6430291a19c62a9fe085be9f2cfc48bfdf8bf6f29b9a51fc1403d21 navigator=62c119a27a1979bcdab811baf47e385125da2294144a09954b12999c85330a48 overrides=d9dbe4e00052cdc8232c20a1e07cba17f7535c5851d4529f4b36475ccef151ab
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -431,7 +431,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   },
   ComputerUse: 'computer-use',
   ConnectedAccounts: { path: 'oauth/my-authorized', alias: ['settings/connected-accounts'] },
-  Connectors: { path: 'connectors', alias: ['ecosystem/connectors/:key'] },
+  Connectors: 'connectors',
   Context: {
     path: 'context',
     alias: ['context/compression', 'context/mentions', 'context/visualization'],
@@ -514,7 +514,6 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   DownloadHub: 'download/:platform',
   Drama: 'drama',
   EarningsHub: 'earnings',
-  EcosystemHub: 'ecosystem',
   EduAi: {
     path: 'edu-ai/policy',
     alias: ['edu-ai/aigc-tools', 'edu-ai/certification', 'edu-ai/courses'],
@@ -552,8 +551,6 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   ExamResult: 'exam/:id/result',
   ExamSignUp: 'member/exam/sign-up',
   ExchangeRates: 'tools/exchange-rates',
-  ExpertPackDetail: 'ecosystem/expert-packs/:slug',
-  ExpertPacks: 'ecosystem/expert-packs',
   Favorites: { path: 'favorites', alias: ['business-card/favorites', 'chat/favorites'] },
   FeatureCenter: 'feature-center',
   FeatureCenterList: {

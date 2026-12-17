@@ -16,11 +16,11 @@
  * setToken(B) 紧接 setUser(B)),而 src/providers/query-provider.tsx:52-59 只在"有→无"清缓存、
  * :30-40 只在 false→true 失效 ⇒ A 的列表在整个 staleTime 窗口里被渲染给 B。
  *
- * 口径抄 src/components/ecosystem/use-ecosystem-overview.ts:77-84(同一族的第一处收口),
+ * 口径与连接器列表一致:登录主体变化时 queryKey 带 principalId,不同主体的列表缓存互不复用。
  * 不另立第二套:键含主体、**不加 enabled 闸**、无主体时结果落 'anonymous' 桶。四条判据:
  * ① 换账号(A→B,中间没有 null)B 不得读到 A 的条目
  * ② 没有主体时请求照发、数据照渲染 —— 加 `enabled` 会把页面永久停在 loading,
- *    正是 D17 在 src/components/ecosystem/__tests__/ecosystem-hub.test.tsx:198-218 钉住的那一型
+ *    同一型缓存泄漏已由 /mcp-store 与 /connectors 的主体隔离测试覆盖。
  * ③ 裸键(不含主体段)在缓存里不得存在;失效目标必须是**同一个三段键**
  * ④ 主体由有到无仍清空整片缓存(query-provider 负责的另一半)
  *

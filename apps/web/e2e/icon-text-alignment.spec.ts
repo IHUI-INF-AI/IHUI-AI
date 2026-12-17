@@ -160,7 +160,6 @@ test.describe('icon + 文字垂直对齐守门', () => {
       localStorage.setItem('sidebar-collapsed', 'false')
       localStorage.setItem('sidebar-expand-/favorites', '1')
       for (const label of [
-        'hotGroupLabel',
         'aiGroupLabel',
         'adminGroupLabel',
         'eduGroup',
@@ -197,7 +196,6 @@ test.describe('icon + 文字垂直对齐守门', () => {
     // 覆盖点(默认/hover/active 三态对齐)一个不减。
     const targetItems = [
       'nav-home',
-      'nav-ecosystemHub', // 热门组域入口
       'nav-aiGroupLabel', // AI 域入口(2026-10-23 收敛)
       'nav-eduHubTitle', // 教育域入口
       'nav-contentHubTitle', // 内容域入口(2026-10-19 收敛)

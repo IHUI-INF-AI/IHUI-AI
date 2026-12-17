@@ -147,11 +147,11 @@ describe('我的公司:部门与能力登记表', () => {
     expect(dead).toEqual([])
   })
 
-  it('市场部生态市场把 14 个市场入口归并为一个能力', () => {
+  it('市场部把 14 个市场入口归并为一个能力并指向插件市场', () => {
     const eco = COMPANY_DEPARTMENTS.find((dept) => dept.id === 'marketing')
       ?.sections.flatMap((section) => section.capabilities)
-      .find((cap) => cap.name === '生态市场')
-    expect(eco?.href).toBe('/ecosystem')
+      .find((cap) => cap.name === '市场与能力入口')
+    expect(eco?.href).toBe('/plugins')
     expect(eco?.pages?.map((page) => page.href)).toEqual([
       '/agents',
       '/ai-skills',
@@ -160,13 +160,13 @@ describe('我的公司:部门与能力登记表', () => {
       '/app-square',
       '/apps',
       '/mcp-store',
-      '/plugins',
       '/tools',
       '/models',
       '/models-pricing',
       '/spec',
       '/ai-world',
       '/plaza',
+      '/connectors',
     ])
   })
 })

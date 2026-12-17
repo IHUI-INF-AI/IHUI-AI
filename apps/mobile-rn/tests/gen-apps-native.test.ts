@@ -555,17 +555,6 @@ describe('运营后台与开发者控制台原生化（侧栏可点豁免清零�
     expect(NAV).toContain('name="DeveloperConsole" component={DeveloperConsoleScreen}')
   })
 
-  it('生态市场枢纽四个入口跳原生屏，不内嵌 Web', () => {
-    const s = read('src/screens/EcosystemHubScreen.tsx')
-    expect(s).toContain('/api/ai-skills')
-    expect(s).toContain('/api/mcp-servers')
-    expect(s).toContain('/api/connectors')
-    expect(s).toContain('/api/agents')
-    expect(s).not.toContain('WEB_BASE_URL')
-    expect(NAV).toContain('EcosystemHub: undefined')
-    expect(NAV).toContain('name="EcosystemHub" component={EcosystemHubScreen}')
-  })
-
   it('锻造台 metrics/runs/详情三端点与 Web 同源', () => {
     const s = read('src/screens/ForgeScreen.tsx')
     expect(s).toContain('/api/forge/metrics')
@@ -1200,19 +1189,16 @@ describe('官网营销四页原生承载（web /products /services /sponsor /res
   })
 })
 
-describe('增长/生态四页原生屏（第 14 批）', () => {
+describe('增长两页原生屏（第 14 批）', () => {
   const HOSTS = {
     freeAi: read('src/screens/FreeAiScreen.tsx'),
     newsletter: read('src/screens/NewsletterScreen.tsx'),
-    expertPacks: read('src/screens/ExpertPacksScreen.tsx'),
-    expertPackDetail: read('src/screens/ExpertPackDetailScreen.tsx'),
   }
 
-  it('五屏路由全部注册', () => {
-    for (const route of ['FreeAi', 'Newsletter', 'ExpertPacks']) {
+  it('两屏路由全部注册', () => {
+    for (const route of ['FreeAi', 'Newsletter']) {
       expect(NAV, route).toContain(`${route}: undefined`)
     }
-    expect(NAV).toContain('ExpertPackDetail: { slug: string }')
   })
 
   it('端壳都渲染共享屏且回退原生跳转（非 WebView）', () => {
@@ -1220,26 +1206,6 @@ describe('增长/生态四页原生屏（第 14 批）', () => {
       expect(src, name).toContain('@ihui/rn-app')
       expect(src, name).not.toContain('<WebView')
     }
-    // 市场入口只走原生路由，空串才回落外链
-    expect(HOSTS.expertPacks).toContain("case 'AiSkill'")
-    expect(HOSTS.expertPacks).toContain("case 'McpStore'")
-    expect(HOSTS.expertPacks).not.toContain('openWebWithSso')
-    expect(HOSTS.expertPacks).toContain('company.pageNotAvailable')
-  })
-
-  it('生态计数走原生接口 hook（五端点三态）', () => {
-    const hook = read('src/hooks/useEcosystemCounts.ts')
-    for (const fn of [
-      'listAiSkills',
-      'getMcpStore',
-      'getCapabilities',
-      'getConnectors',
-      'fetchMarketSkills',
-    ]) {
-      expect(hook, fn).toContain(fn)
-    }
-    expect(hook).toContain("'ready'")
-    expect(hook).toContain("'failed'")
   })
 
   it('共享数据下沉后 web 侧不再各写一份', () => {
@@ -1252,22 +1218,16 @@ describe('增长/生态四页原生屏（第 14 批）', () => {
         join(ROOT, '../../apps/web/app/(main)/newsletter/NewsletterContent.tsx'),
         'utf8',
       ),
-      packs: readFileSync(
-        join(ROOT, '../../apps/web/src/components/ecosystem/expert-packs.ts'),
-        'utf8',
-      ),
     }
     expect(web.freeAi).toContain("from '@ihui/shared/data/free-ai'")
     expect(web.newsletter).toContain("from '@ihui/shared/data/growth'")
-    expect(web.packs).toContain("from '@ihui/shared/data/ecosystem'")
     // 地址常量不许在 web 组件里回潮
     expect(web.freeAi).not.toContain("'https://ollama.com'")
-    expect(web.packs).not.toContain("'content-creator'")
   })
 
-  it('关于页把这五屏接进原生入口', () => {
+  it('关于页把两屏接进原生入口', () => {
     const ABOUT = read('src/screens/AboutScreen.tsx')
-    for (const route of ['FreeAi', 'Newsletter', 'ExpertPacks']) {
+    for (const route of ['FreeAi', 'Newsletter']) {
       expect(ABOUT, route).toContain(`onNavigate('${route}')`)
     }
   })
