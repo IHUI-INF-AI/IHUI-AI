@@ -3,49 +3,27 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 「AI 总管」共享屏的页头小徽章、默认欢迎语与时间格式（2026-12-10 O76 第三十二刀）。
+ * 「AI 总管」共享屏的状态摘要、默认欢迎语与时间格式（2026-12-10 O76 第三十二刀）。
  */
-import { Text, View } from 'react-native'
 import { judgeMasterPulse, type MasterPulseCounts } from '@ihui/shared'
-import { rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import type { AppThemeTokens } from '../../theme/tokens'
 
 // color-literal-exempt: 删除类操作的专用红(比 danger 档更深更沉,三端历史一致);换 token 会与危险提示红糊在一起
 export const AGENT_DELETE_COLOR = '#d9534f'
 
-/** 总管三态小徽章：与 Web 侧栏、悬浮窗同一判据，说人话不甩数字堆。 */
-export function MasterPulseInline({ pulse, tk }: { pulse: MasterPulseCounts; tk: AppThemeTokens }) {
+/**
+ * 总管三态摘要（与 Web 侧栏、悬浮窗同一判据，说人话不甩数字堆）。
+ *
+ * 2026-12-17：状态文字不再放进页头右侧动作槽（会把居中标题挤偏），改由品牌主卡副标题承载。
+ */
+export function masterPulseSummary(pulse: MasterPulseCounts): string {
   const state = judgeMasterPulse(pulse)
-  const textStyle = {
-    fontSize: rnType.badge.size,
-    lineHeight: rnType.badge.lineHeight,
-    color: tk.text.secondary,
-  }
-  if (state === 'unknown') {
-    return <Text style={textStyle}>未同步</Text>
-  }
-  if (state === 'quiet') {
-    return (
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: rnSpacing['2xs'] }}>
-        <View
-          style={{
-            width: 6,
-            height: 6,
-            borderRadius: rnRadiusFor.full,
-            backgroundColor: tk.success.deepText,
-          }}
-        />
-        <Text style={textStyle}>空闲</Text>
-      </View>
-    )
-  }
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs }}>
-      {pulse.active ? <Text style={textStyle}>{pulse.active} 在跑</Text> : null}
-      {pulse.pending ? <Text style={textStyle}>{pulse.pending} 待确认</Text> : null}
-      {pulse.failed ? <Text style={textStyle}>{pulse.failed} 失败</Text> : null}
-    </View>
-  )
+  if (state === 'unknown') return '未同步'
+  if (state === 'quiet') return '空闲'
+  const parts: string[] = []
+  if (pulse.active) parts.push(`${pulse.active} 在跑`)
+  if (pulse.pending) parts.push(`${pulse.pending} 待确认`)
+  if (pulse.failed) parts.push(`${pulse.failed} 失败`)
+  return parts.join(' · ')
 }
 
 export const DEFAULT_WELCOME = [

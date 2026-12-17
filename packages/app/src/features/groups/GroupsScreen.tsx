@@ -44,7 +44,7 @@ import { EmptyState } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { badgeBox, cardSurface, Button, buttonForeground, Loading } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Avatar, Button, buttonForeground, Loading } from '@ihui/ui-native'
 import { BrandHero } from '../../components/BrandHero'
 export type GroupFilter = 'all' | 'mine'
 
@@ -352,9 +352,7 @@ export function GroupsScreen({
               >
                 <View style={styles.card}>
                   <View style={styles.itemHead}>
-                    <View style={styles.avatar}>
-                      <Text style={styles.avatarText}>{(group.name || '?').slice(0, 1)}</Text>
-                    </View>
+                    <Avatar size={36} name={group.name || '?'} />
                     <View style={styles.itemMain}>
                       <View style={styles.titleRow}>
                         <Text style={styles.itemName} numberOfLines={1}>
@@ -546,20 +544,6 @@ function createStyles(tk: AppThemeTokens) {
     cellTwo: { flexGrow: 1, flexBasis: '46%', width: undefined },
     cellThree: { flexGrow: 1, flexBasis: '30%', width: undefined },
     itemHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['sm-loose'] },
-    avatar: {
-      width: 36,
-      height: 36,
-      borderRadius: rnRadiusFor.card,
-      backgroundColor: tk.surface.muted,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    avatarText: {
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.secondary,
-    },
     itemMain: { flex: 1, gap: rnSpacing['2xs'] },
     titleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     itemName: {

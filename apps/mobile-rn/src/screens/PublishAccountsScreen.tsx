@@ -44,7 +44,15 @@ import { useTheme } from '../context/ThemeContext'
 import { API_BASE_URL } from '../lib/config'
 import { ensureFreshToken } from '../lib/token'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { cardSurface, Button, buttonForeground, Loading, log, Tappable } from '@ihui/ui-native'
+import {
+  Avatar,
+  cardSurface,
+  Button,
+  buttonForeground,
+  Loading,
+  log,
+  Tappable,
+} from '@ihui/ui-native'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 interface PublishAccount {
@@ -356,11 +364,11 @@ export default function PublishAccountsScreen() {
               }}
             >
               <View style={styles.itemHead}>
-                <View style={styles.avatar}>
-                  <Text style={styles.avatarText}>
-                    {(platformNames[a.platform] ?? a.platform).slice(0, 1).toUpperCase()}
-                  </Text>
-                </View>
+                <Avatar
+                  size={36}
+                  name={platformNames[a.platform] ?? a.platform}
+                  textColor={tokens.text.secondary}
+                />
                 <View style={styles.itemMain}>
                   <Text style={styles.itemName} numberOfLines={1}>
                     {a.displayName || a.platform}
@@ -478,19 +486,6 @@ function makeStyles() {
       gap: rnSpacing['xs-loose'],
     },
     itemHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['sm-loose'] },
-    avatar: {
-      width: 36,
-      height: 36,
-      borderRadius: rnRadiusFor.card,
-      backgroundColor: tokens.surface.muted,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    avatarText: {
-      fontSize: rnType.title.size,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tokens.text.secondary,
-    },
     itemMain: { flex: 1, gap: rnSpacing['2xs'] },
     itemName: {
       fontSize: rnType.strong.size,

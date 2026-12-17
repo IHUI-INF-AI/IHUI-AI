@@ -6,17 +6,9 @@ import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { MessageCircle, User, UserCheck, UserPlus } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import {
-  ICON_SIZES,
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-  rnRadius,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
-import { cardSurface, Button, buttonForeground, AppImage, Loading } from '@ihui/ui-native'
-import { avatarInitial } from '@ihui/shared'
+import { Avatar, cardSurface, Button, buttonForeground, Loading } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
@@ -86,8 +78,6 @@ export function UserPublicScreen({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
 
-  const initials = avatarInitial(user?.nickname)
-
   return (
     <PageShell
       style={styles.container}
@@ -124,13 +114,11 @@ export function UserPublicScreen({
         ) : (
           <View style={styles.card}>
             <View style={styles.profileRow}>
-              {user.avatar ? (
-                <AppImage source={{ uri: user.avatar }} style={styles.avatar} />
-              ) : (
-                <View style={[styles.avatar, styles.avatarFallback]}>
-                  <Text style={styles.avatarFallbackText}>{initials}</Text>
-                </View>
-              )}
+              <Avatar
+                size={80}
+                name={user.nickname}
+                source={user.avatar ? { uri: user.avatar } : undefined}
+              />
               <View style={styles.profileMeta}>
                 <Text style={styles.nickname}>{user.nickname}</Text>
                 {user.bio ? <Text style={styles.bio}>{user.bio}</Text> : null}
@@ -212,14 +200,6 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'flex-start',
       gap: rnSpacing.lg,
     },
-    avatar: {
-      width: 80,
-      height: 80,
-      borderRadius: rnRadius['2xl'],
-      backgroundColor: tk.surface.muted,
-    },
-    avatarFallback: { alignItems: 'center', justifyContent: 'center' },
-    avatarFallbackText: { ...rnType.display, color: tk.text.medium },
     profileMeta: { flex: 1, minWidth: 0, gap: rnSpacing.xs },
     nickname: { ...rnType.heading, color: tk.text.primary },
     bio: { ...rnType.body, color: tk.text.secondary },

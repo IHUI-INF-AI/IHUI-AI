@@ -17,7 +17,7 @@ import { Bot, ChevronDown, ChevronRight, Play } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import type { TFunction } from '../../types'
-import { cardSurfaceRaised, AppImage, Button, Tappable } from '@ihui/ui-native'
+import { Avatar, cardSurfaceRaised, AppImage, Button, Tappable } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
@@ -180,7 +180,7 @@ export function ShareLandingScreen({
             {content.userName ? (
               <View style={styles.authorRow}>
                 {content.userAvatar ? (
-                  <AppImage source={{ uri: content.userAvatar }} style={styles.avatar} />
+                  <Avatar size={24} name={content.userName} source={{ uri: content.userAvatar }} />
                 ) : null}
                 <Text style={styles.meta} numberOfLines={1}>
                   {content.userName}
@@ -364,7 +364,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     authorRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
-    avatar: { width: 24, height: 24, borderRadius: rnRadiusFor.popover },
     questionRow: { flexDirection: 'row', justifyContent: 'flex-end', marginTop: rnSpacing.xs },
     questionBubble: {
       maxWidth: '78%',

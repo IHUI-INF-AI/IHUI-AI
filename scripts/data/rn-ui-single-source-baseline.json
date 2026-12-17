@@ -193,6 +193,11 @@
       "id": "R38",
       "label": "手写选择片(Tappable + 本地 Chip 样式自绘)",
       "fix": "可选/分页/开关标签一律改用 @ihui/ui-native 的 OptionChip:选中走 selected,单选/多选/页签走 role=\"radio|checkbox|tab|button\",颜色/字重走 variant 或 palette,几何/圆角/描边由共享基座兜底;仅整行列表项(内含共享 Checkbox/Radio)保留行级 Tappable"
+    },
+    {
+      "id": "R39",
+      "label": "头像重复手绘(本地 AppImage/Image + 兜底 Text + avatarInitial)",
+      "fix": "身份头像一律改用 @ihui/ui-native 的 Avatar:传 size/name/source,圆角、底色、图片覆盖、失败与首字兜底由共享基座统一;禁止在页面里用 AppImage/Image + Text 自拼头像或自调 avatarInitial"
     }
   ],
   "totals": {
@@ -233,7 +238,8 @@
     "R35": 0,
     "R36": 0,
     "R37": 0,
-    "R38": 0
+    "R38": 0,
+    "R39": 0
   },
   "files": {
     "R1": {},
@@ -273,6 +279,7 @@
     "R35": {},
     "R36": {},
     "R37": {},
-    "R38": {}
+    "R38": {},
+    "R39": {}
   }
 }

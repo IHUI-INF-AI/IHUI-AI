@@ -18,7 +18,6 @@ import {
   rnType,
   rnRadiusFor,
   rnSpacingFor,
-  rnRadius,
   GLYPH_BOX_SIZES,
 } from '@ihui/design-tokens'
 import {
@@ -32,12 +31,11 @@ import {
   badgeBox,
   cardSurface,
   cardSurfaceRaised,
+  Avatar,
   Button,
-  AppImage,
   Tappable,
   badgeTextStyle,
 } from '@ihui/ui-native'
-import { avatarInitial } from '@ihui/shared'
 /**
  * ProfileScreen — 跨端共享「个人资料」页。
  *
@@ -125,17 +123,24 @@ export function ProfileScreen({
           <View style={styles.userHeader}>
             {onAvatarPress ? (
               <Tappable
-                style={styles.avatar}
                 onPress={onAvatarPress}
                 accessibilityRole="button"
                 accessibilityLabel={t('profile.avatarA11y')}
               >
-                {renderAvatar(user?.avatar, user?.nickname, styles)}
+                <Avatar
+                  size={56}
+                  name={user?.nickname || 'U'}
+                  source={user?.avatar ? { uri: user.avatar } : undefined}
+                  textColor={tk.text.primary}
+                />
               </Tappable>
             ) : (
-              <View style={styles.avatar}>
-                {renderAvatar(user?.avatar, user?.nickname, styles)}
-              </View>
+              <Avatar
+                size={56}
+                name={user?.nickname || 'U'}
+                source={user?.avatar ? { uri: user.avatar } : undefined}
+                textColor={tk.text.primary}
+              />
             )}
             <View style={styles.userMeta}>
               <View style={styles.nicknameRow}>
@@ -296,19 +301,6 @@ function formatPhone(phone: string): string {
     : phone
 }
 
-/** 头像:有服务端图就渲染图,否则渲染昵称首字母(保持既有降级) */
-function renderAvatar(
-  avatar: string | null | undefined,
-  nickname: string | undefined,
-  styles: ReturnType<typeof createStyles>,
-) {
-  if (avatar) {
-    return <AppImage source={{ uri: avatar }} style={styles.avatarImage} />
-  }
-  // 空昵称沿用本屏历史语义 'U'(User 缩写);非空走共享判据(跳过「[官方]」这类符号前缀)
-  return <Text style={styles.avatarText}>{nickname ? avatarInitial(nickname) : 'U'}</Text>
-}
-
 /** 身份标签配色:vip 用品牌强调档,其余走中性档(只用既有令牌) */
 function identityTone(tk: AppThemeTokens, tone?: 'vip' | 'admin' | 'normal') {
   if (tone === 'vip') {
@@ -425,26 +417,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     },
     /** 头像 + 昵称/身份/联系方式一行;userExtra 另起一行,避免动作行被挤压在头像右侧半栏 */
     userHeader: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
-    avatar: {
-      width: 56,
-      height: 56,
-      borderRadius: rnRadius['2xl'],
-      backgroundColor: tk.surface.muted,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    avatarImage: {
-      width: 56,
-      height: 56,
-      borderRadius: rnRadius['2xl'],
-      backgroundColor: tk.surface.muted,
-    },
-    avatarText: {
-      fontSize: rnType.displayXl.size,
-      lineHeight: rnType.displayXl.lineHeight,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
-    },
     userMeta: { flex: 1, gap: rnSpacing.xs },
     /** 用户卡内附加区(宿主注入账户动作);宽度撑满,动作行由宿主自行排版 */
     userExtraSlot: { width: '100%' },

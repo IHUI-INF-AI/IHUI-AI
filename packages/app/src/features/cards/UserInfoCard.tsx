@@ -2,15 +2,14 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { cardSurface, AppImage, Button } from '@ihui/ui-native'
+import { Avatar, cardSurface, Button } from '@ihui/ui-native'
 import { Fragment, useMemo } from 'react'
 import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadius, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 
-import { avatarInitial } from '@ihui/shared'
 export interface UserInfoCardProps {
   /** 头像 URL */
   avatar: string
@@ -64,13 +63,13 @@ export function UserInfoCard({
   const inner = (
     <Fragment>
       <View style={styles.userRow}>
-        <View style={styles.avatar}>
-          {avatar ? (
-            <AppImage source={{ uri: avatar }} style={styles.avatarImg} />
-          ) : (
-            <Text style={styles.avatarText}>{nickname.trim() ? avatarInitial(nickname) : 'U'}</Text>
-          )}
-        </View>
+        <Avatar
+          size={48}
+          name={nickname.trim() ? nickname : 'U'}
+          source={avatar ? { uri: avatar } : undefined}
+          backgroundColor={tk.brand.cta}
+          textColor={tk.brand.ctaForeground}
+        />
         <View style={styles.userMeta}>
           <Text style={styles.nickname}>{nickname}</Text>
           {bio ? (
@@ -154,33 +153,29 @@ function createStyles(tk: AppThemeTokens) {
     },
     pressed: { opacity: 0.6 },
     userRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
-    avatar: {
-      width: 48,
-      height: 48,
-      borderRadius: rnRadius['2xl'],
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
-      overflow: 'hidden',
-    },
-    avatarImg: { width: 48, height: 48, borderRadius: rnRadius['2xl'] },
-    avatarText: {
-      fontSize: rnType.heading.size,
-      lineHeight: rnType.heading.lineHeight,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.brand.ctaForeground,
-    },
     userMeta: { flex: 1, gap: rnSpacing.xs },
     nickname: {
       fontSize: rnType.subtitle.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    bio: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    bio: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     contactRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.lg },
     contactItem: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
-    contactLabel: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
-    contactValue: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
+    contactLabel: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
+    contactValue: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.primary,
+    },
     statsRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['2xl'] },
     statCell: { gap: rnSpacing.xs },
     statValue: {
@@ -188,7 +183,11 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    statLabel: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    statLabel: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     statSpacer: { flex: 1 },
     followBtn: {
       paddingHorizontal: rnSpacing['md-loose'],

@@ -65,7 +65,7 @@ import {
 } from 'react-native'
 import { AppModal } from './common/AppModal'
 import { appAlert } from './BottomPops'
-import { drawerActionKey, drawerActionSpec, avatarInitial } from '@ihui/shared'
+import { drawerActionKey, drawerActionSpec } from '@ihui/shared'
 import { useOrgServerStore, folderNameById } from '@ihui/shared/chat/conversation-org-server'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation, useNavigationState } from '@react-navigation/native'
@@ -121,11 +121,11 @@ import { archiveConversation, unarchiveConversation, updateConversation } from '
 import LOGO_WORDMARK_LIGHT from '../../assets/images/logo-wordmark.svg' // icon-bitmap-exempt: 品牌多色字标(web logo.svg 同源,非线形 UI 图标) until 2027-01-15
 import LOGO_WORDMARK_DARK from '../../assets/images/logo-wordmark-dark.svg'
 import {
+  Avatar,
   cardSurface,
   cardSurfaceRaised,
   Button,
   KeyboardAware,
-  AppImage,
   Tappable,
 } from '@ihui/ui-native' // icon-bitmap-exempt: 品牌多色字标暗主题版(同 LOGO_WORDMARK_LIGHT 理由) until 2027-01-15
 import { TextField } from '@ihui/rn-app'
@@ -993,7 +993,6 @@ export function Drawer(props: DrawerProps) {
   const isLoggedIn = Boolean(authUser?.id)
   const displayName = authUser?.nickname || user.nickname
   const displayAvatar = authUser?.avatar || user.avatar
-  const initials = avatarInitial(displayName || t('drawer.notLoggedIn'))
 
   /** 未登录 → Login 路由(对齐 web UserRow 登录入口) */
   const handleLoginPress = useCallback(() => {
@@ -1836,13 +1835,12 @@ export function Drawer(props: DrawerProps) {
                   style={drawerRowStyle}
                   android_ripple={{ color: tokens.surface.muted }}
                 >
-                  {displayAvatar ? (
-                    <AppImage source={{ uri: displayAvatar }} style={styles.userAvatar} />
-                  ) : (
-                    <View style={[styles.userAvatar, styles.userAvatarFallback]}>
-                      <Text style={styles.userAvatarInitials}>{initials}</Text>
-                    </View>
-                  )}
+                  <Avatar
+                    size={USER_AVATAR_SIZE}
+                    name={displayName || t('drawer.notLoggedIn')}
+                    source={displayAvatar ? { uri: displayAvatar } : undefined}
+                    textColor={tokens.text.secondary}
+                  />
                   <Text
                     numberOfLines={1}
                     className="flex-1"
@@ -2078,24 +2076,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: tokens.surface.muted,
-  },
-  userAvatar: {
-    width: USER_AVATAR_SIZE,
-    height: USER_AVATAR_SIZE,
-    // web SidebarUserRow 头像 h-7 w-7 rounded-md:28dp + control 档 6px,
-    // 与导航行同一圆角语言,不再用 2xl 的 16px 胶囊化。
-    borderRadius: rnRadiusFor.control,
-  },
-  userAvatarFallback: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: tokens.surface.muted,
-  },
-  userAvatarInitials: {
-    fontSize: rnType.label.size,
-    lineHeight: rnType.label.lineHeight,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.text.secondary,
   },
   menuScrim: {
     ...StyleSheet.absoluteFill,

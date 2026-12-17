@@ -29,7 +29,7 @@ import { useState } from 'react'
 import { tokens } from '../theme/active-tokens'
 import { StyleSheet, Text, Pressable, View } from 'react-native'
 import { AppModal } from './common/AppModal'
-import { badgeBox, cardSurface, AppImage, Button, ProgressBar, Tappable } from '@ihui/ui-native'
+import { Avatar, badgeBox, cardSurface, Button, ProgressBar, Tappable } from '@ihui/ui-native'
 import { appAlert } from './BottomPops'
 import { formatTokenValue } from '@ihui/shared/utils'
 import { getRoleLabel } from '@ihui/shared/utils'
@@ -45,13 +45,11 @@ import {
   USER_INFO_CARD_ROW_MARGIN_TOP_PX,
   USER_INFO_CARD_SMALL_FONT_PX,
   USER_INFO_CARD_TOKEN_FONT_PX,
-  userInfoCardAvatarStyle,
 } from '@ihui/shared/ui/user-info-card-spec'
 
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
-  GLYPH_BOX_SIZES,
   rnRadius,
   rnRadiusFor,
   rnSpacing,
@@ -59,28 +57,8 @@ import {
   rnCssLight,
 } from '@ihui/design-tokens'
 
-/**
- * 头像盒子结构只在 spec 出口里摆一次(方档 + overflow + 居中),端内三个头像位
- * (可点外框 / 图片 / initials 兜底)各自 spread 它,不再逐处重摆 width/height。
- * RN 侧 1 逻辑 px = 1 dp,故投影就是恒等函数。
- * 边长档由本端显式喂 `USER_INFO_CARD_AVATAR_PX`(spec 的函数不设默认值)—— 与小程序端同形,
- * 两端面上都读得到这一档,守门 128 才不会把它记成"单侧具名档"。
- */
-const AVATAR_BOX = userInfoCardAvatarStyle<number>((px) => px, USER_INFO_CARD_AVATAR_PX)
-
 // 共享类型 UserInfo 已下沉到 @ihui/types,本地 re-export 保持调用方兼容
 export type { UserInfo }
-
-/**
- * 取用户名首字母作为默认头像 initials(AGENTS.md 强制规范:头像用 initials)。
- * 中文取首个汉字,英文取首字母大写,空值回退 'U'。
- */
-function getInitials(name?: string): string {
-  if (!name) return 'U'
-  const trimmed = name.trim()
-  if (!trimmed) return 'U'
-  return trimmed.charAt(0).toUpperCase()
-}
 
 export interface UserInfoCardProps {
   userInfo?: UserInfo
@@ -181,8 +159,6 @@ function UserInfoCardNew({
     typeof userInfo.tokenQuantity === 'number'
       ? formatTokenValue(userInfo.tokenQuantity)
       : (desc ?? '')
-  const hasAvatarUrl = Boolean(userInfo.avatarUrl)
-  // 无头像 URL 时走下方 initials 兜底(原 DEFAULT_AVATAR_URL 指向已失效的 file.aizhs.top,2026-10-21 摘除)
   const avatar = userInfo.avatarUrl ?? ''
 
   // 成长值进度条(对齐 Uniapp growthValue/growthMax)
@@ -216,18 +192,16 @@ function UserInfoCardNew({
       {/* 顶部:头像 + 昵称/角色 */}
       <View style={newStyles.header}>
         <Tappable
-          style={newStyles.avatarWrap}
           onPress={onEdit}
           accessibilityRole="button"
           accessibilityLabel={t('lp.changeAvatarA11y')}
         >
-          {hasAvatarUrl ? (
-            <AppImage source={{ uri: avatar }} style={newStyles.avatar} />
-          ) : (
-            <View style={newStyles.avatarFallback}>
-              <Text style={newStyles.avatarFallbackText}>{getInitials(userInfo.username)}</Text>
-            </View>
-          )}
+          <Avatar
+            size={USER_INFO_CARD_AVATAR_PX}
+            name={userInfo.username || 'U'}
+            source={avatar ? { uri: avatar } : undefined}
+            textColor={tokens.text.primary}
+          />
         </Tappable>
 
         <View style={newStyles.infoWrap}>
@@ -403,40 +377,6 @@ const newStyles = StyleSheet.create({
     // 同一元素两端不同值,不是端内布局。删除它 = 向单一源对齐,渲染面按 spec 收敛到 12。
     flexDirection: 'row',
     alignItems: 'center',
-  },
-  avatarWrap: {
-    // 盒子结构(边长 + overflow + 居中)取自 spec 出口,端内不重摆;
-    // 48dp 的唯一源在 user-info-card-spec(≥44 命中块 + Tailwind 整档,与小程序端同值;
-    // 原 rpx(163)≈81.5 是 Uniapp 旧稿换算 hack,非注册档,已收口)
-    // 半径取档位表最大档 2xl(16px):用户定档「任何圆角半径不得超过 16px,圆形头像不再豁免」,
-    // 两端、同屏同族必须同一个形状。
-    // 头像框一律无描边(李总定档,门 344 R36):底色已把头像与卡片分开,不再叠任何 border。
-    ...AVATAR_BOX,
-    borderRadius: rnRadius['2xl'],
-    backgroundColor: tokens.surface.card,
-  },
-  avatar: {
-    // ImageStyle 不吃居中/display 那几项(硬 spread 会被 tsc 判死),故这里只取边长档本身,
-    // 数字仍住在 spec 常量里 —— 端内没有第二个 48
-    width: USER_INFO_CARD_AVATAR_PX,
-    height: USER_INFO_CARD_AVATAR_PX,
-    borderRadius: rnRadius['2xl'],
-    resizeMode: 'cover',
-  },
-  // 无头像 URL 时的 initials 兜底:品牌色底 + 深色文字,深/浅色模式均可见
-  avatarFallback: {
-    ...AVATAR_BOX,
-    borderRadius: rnRadius['2xl'],
-    backgroundColor: tokens.surface.muted,
-  },
-  avatarFallbackText: {
-    // initials 字号:小程序端这一格落的是默认位图头像、根本没有 initials 可渲染
-    // ⇒ 单侧档,不进共同锚表(spec 文件末差异登记第 4 条)。
-    // 此前同一角色在已删除的旧变体里还写着 28(端内一致性缺陷),随该死变体一并消失 ⇒ 本文件
-    // 这一角色现在只有一个数,不再需要"留给组件源统一票裁"的注记。
-    fontSize: GLYPH_BOX_SIZES.md,
-    fontWeight: FONT_WEIGHTS.bold,
-    color: tokens.text.primary,
   },
   infoWrap: {
     flex: 1,

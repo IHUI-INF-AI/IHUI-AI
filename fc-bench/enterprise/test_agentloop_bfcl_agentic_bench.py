@@ -253,4 +253,166 @@ def test_format_sensitivity_matrix_has_26_variants_and_5200_combos():
     assert a != b
     wrapped = ab.wrap_system_prompt("BASE", cfg)
     assert "BASE" in wrapped and cfg in wrapped
+
+
+def test_supply_error_detector_matches_workbuddy_cooldown_message():
+    assert ab._is_supply_error("WorkBuddy 上游不可用: 号池 3 个可用账号都在冷却/额度用尽中")
+    assert ab._is_supply_error("openai_compat_http_429: rate limited")
+    assert ab._is_supply_error("WorkBuddy 未配置上游渠道(该模型没有可用账号/渠道)")
+    assert not ab._is_supply_error("")
+    assert not ab._is_supply_error("agentic:answer_not_found")
+    placeholder = {
+        "error": "",
+        "ok": False,
+        "final_text": "[error] admin 账号池 未配置上游渠道(该模型没有可用账号/渠道,属接入缺失)",
+        "verdict": {"valid": False, "error_name": "agentic:answer_not_found"},
+    }
+    assert "未配置上游渠道" in ab._supply_error_of_result(placeholder)
+    assert ab._supply_error_of_result({"error": "", "final_text": "normal answer"}) == ""
+
+
+def test_web_search_suite_aborts_after_consecutive_supply_failures(tmp_path, monkeypatch):
+    calls = []
+
+    async def fake_run_web_case(case, llm, **kwargs):
+        calls.append(case["id"])
+        return {
+            "id": case["id"],
+            "suite": case.get("suite"),
+            "ok": False,
+            "error": "RuntimeError: WorkBuddy 上游不可用: 号池 3 个可用账号都在冷却/额度用尽中",
+            "verdict": {"valid": False},
+            "final_text": "",
+            "calls": [],
+            "elapsed_ms": 1,
+        }
+
+    monkeypatch.setattr(ab, "run_web_case", fake_run_web_case)
+    cases = [
+        {"id": "w1", "suite": "web_search_base"},
+        {"id": "w2", "suite": "web_search_base"},
+        {"id": "w3", "suite": "web_search_base"},
+    ]
+    out = tmp_path / "web.partial.json"
+    res = asyncio.run(
+        ab.run_web_search_suite(
+            cases,
+            object(),
+            suite_name="web_search_base",
+            results_out=out,
+            abort_on_supply=2,
+        )
+    )
+    assert res["aborted_due_to_supply"] is True
+    assert res["executed"] == 2
+    assert res["passed"] == 0
+    assert res["accuracy"] == 0.0
+    assert len(calls) == 2
+    assert out.exists()
+
+
+def test_memory_suite_runs_prereq_per_scenario_and_scores_cases(tmp_path, monkeypatch):
+    prereq_calls = []
+
+    async def fake_prereq(scenario, backend, llm, result_dir, **kwargs):
+        prereq_calls.append((scenario, backend, kwargs.get("abort_on_supply")))
+        return {
+            "scenario": scenario,
+            "backend": backend,
+            "entries": 1,
+            "calls": 1,
+            "errors": [],
+            "aborted_due_to_supply": False,
+            "snapshot": str(tmp_path / f"{scenario}.json"),
+        }
+
+    async def fake_case(case, backend, llm, result_dir, **kwargs):
+        return {
+            "id": case["id"],
+            "suite": f"memory_{backend}",
+            "scenario": case["scenario"],
+            "ok": True,
+            "error": "",
+            "verdict": {"valid": True},
+            "final_text": "ok",
+            "calls": [],
+            "elapsed_ms": 1,
+        }
+
+    monkeypatch.setattr(ab, "run_memory_prereq", fake_prereq)
+    monkeypatch.setattr(ab, "run_memory_case", fake_case)
+    cases = [
+        {"id": "m1", "scenario": "customer"},
+        {"id": "m2", "scenario": "finance"},
+        {"id": "m3", "scenario": "customer"},
+    ]
+    res = asyncio.run(
+        ab.run_memory_suite(
+            cases,
+            "kv",
+            object(),
+            tmp_path,
+            results_out=tmp_path / "mem.json",
+            abort_on_supply=2,
+        )
+    )
+    assert prereq_calls == [("customer", "kv", 2), ("finance", "kv", 2)]
+    assert res["executed"] == 3
+    assert res["passed"] == 3
+    assert res["accuracy"] == 1.0
+    assert res["aborted_due_to_supply"] is False
+    assert (tmp_path / "mem.json").exists()
+
+
+def test_memory_suite_stops_when_prereq_aborts_on_supply(tmp_path, monkeypatch):
+    async def fake_prereq(scenario, backend, llm, result_dir, **kwargs):
+        return {
+            "scenario": scenario,
+            "backend": backend,
+            "entries": 10,
+            "calls": 0,
+            "errors": ["RuntimeError: WorkBuddy 上游不可用"],
+            "aborted_due_to_supply": True,
+            "snapshot": "",
+        }
+
+    async def fail_case(*args, **kwargs):  # pragma: no cover - 不应被调用
+        raise AssertionError("prereq 供给中止后不应继续跑 case")
+
+    monkeypatch.setattr(ab, "run_memory_prereq", fake_prereq)
+    monkeypatch.setattr(ab, "run_memory_case", fail_case)
+    res = asyncio.run(
+        ab.run_memory_suite(
+            [{"id": "m1", "scenario": "customer"}],
+            "kv",
+            object(),
+            tmp_path,
+            abort_on_supply=2,
+        )
+    )
+    assert res["aborted_due_to_supply"] is True
+    assert res["executed"] == 0
+    assert res["accuracy"] is None
+
+
+def test_build_live_llm_requires_model_and_builds_openai_compat(monkeypatch):
+    from types import SimpleNamespace
+
+    with pytest.raises(SystemExit):
+        ab._build_live_llm(SimpleNamespace(model="", provider="nvidia"))
+
+    monkeypatch.setenv("TEST_FC_BENCH_KEY", "test-key")
+    llm = ab._build_live_llm(
+        SimpleNamespace(
+            model="test/model",
+            provider="nvidia",
+            base_url="http://127.0.0.1:9999/v1",
+            api_key_env="TEST_FC_BENCH_KEY",
+            api_secret_env="",
+            http_timeout=12.0,
+        )
+    )
+    assert getattr(llm, "base_url", "") == "http://127.0.0.1:9999/v1"
+    assert getattr(llm, "api_key", "") == "test-key"
+    assert getattr(llm, "timeout", 0) == 12.0
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

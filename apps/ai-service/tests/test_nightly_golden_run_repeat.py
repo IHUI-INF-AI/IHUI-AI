@@ -15,7 +15,9 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 from pathlib import Path
+from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
 _SCRIPT = ROOT / "scripts" / "nightly_golden_run.py"
@@ -88,4 +90,52 @@ def test_build_runner_cmd_targets_via_agent_shadow(monkeypatch):
     assert cmd[m + 1] == ng.MODEL
     assert "--agent-timeout" in cmd
     assert "--out" in cmd and "--log" in cmd
+
+
+def test_report_undetermined_flags_supply_abort_and_zero_graded():
+    assert "供给中断" in ng._report_undetermined(
+        {"aborted_due_to_supply": True, "graded": 44, "total": 50}
+    )
+    assert "可判用例为 0" in ng._report_undetermined({"graded": 0, "total": 50})
+    assert "用例数为 0" in ng._report_undetermined({"total": 0})
+    assert ng._report_undetermined({"graded": 44, "total": 50}) == ""
+
+
+def test_main_returns_undetermined_without_writing_latest_on_supply_abort(
+    tmp_path, monkeypatch
+):
+    data_dir = tmp_path / "data"
+    tmp_dir = tmp_path / "tmp"
+    data_dir.mkdir()
+    tmp_dir.mkdir()
+    monkeypatch.setattr(ng, "DATA", data_dir)
+    monkeypatch.setattr(ng, "TMP", tmp_dir)
+    monkeypatch.setattr(ng, "REPEAT", 1)
+    monkeypatch.setattr(ng, "RUN_TIMEOUT_SECONDS", 10)
+    monkeypatch.setattr(ng, "_ensure_eval_instance", lambda _log: True)
+    monkeypatch.setattr(ng, "_mint_token", lambda _log: "tok")
+
+    def fake_run(cmd, **kwargs):
+        out = Path(cmd[cmd.index("--out") + 1])
+        out.write_text(
+            json.dumps(
+                {
+                    "model": ng.MODEL,
+                    "total": 50,
+                    "graded": 0,
+                    "passed": 0,
+                    "skipped_count": 50,
+                    "aborted_due_to_supply": True,
+                    "results": [],
+                }
+            ),
+            encoding="utf-8",
+        )
+        return SimpleNamespace(returncode=1, stdout="", stderr="")
+
+    monkeypatch.setattr(ng.subprocess, "run", fake_run)
+    assert ng.main() == 3
+    assert not (data_dir / "fc-golden-nightly-latest.json").exists()
+    log_text = next(tmp_dir.glob("golden-nightly-*.log")).read_text(encoding="utf-8")
+    assert "UNDETERMINED" in log_text and "供给中断" in log_text
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

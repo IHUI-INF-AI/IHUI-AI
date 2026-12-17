@@ -38,6 +38,7 @@ import asyncio
 import copy
 import importlib.util
 import json
+import os
 import re
 import sys
 import time
@@ -749,11 +750,13 @@ async def run_agent_messages(
     turn_timeout: float = 180.0,
 ) -> dict[str, Any]:
     """把多轮 user 消息依次喂给生产 AgentLoopV2,返回最终答复与全部调用。"""
+    from app.core.token_baseline import CHAIN_MAIN
     from app.services.agent_loop_v2 import AgentLoopV2
 
     loop = AgentLoopV2(
         llm,
         tools,
+        chain=CHAIN_MAIN,
         max_iterations=max_iterations,
         parallel_tool_calls=True,
         enable_checkpoint=False,
@@ -869,13 +872,20 @@ async def run_memory_prereq(
     *,
     max_iterations: int = 8,
     turn_timeout: float = 180.0,
+    abort_on_supply: int = 0,
 ) -> dict[str, Any]:
-    """先跑 prereq 对话(记忆写入阶段):每段对话结束后落盘快照。"""
+    """先跑 prereq 对话(记忆写入阶段):每段对话结束后落盘快照。
+
+    abort_on_supply>0 时,连续供给失败达到阈值就提前终止并在返回值里标
+    aborted_due_to_supply=True,避免号池耗尽还继续空转 10 段 prereq。
+    """
     api = LocalMemoryBackend(backend)
     snap = memory_snapshot_path(result_dir, scenario, backend)
     entries = load_memory_prereq(scenario)
     calls: list[dict[str, Any]] = []
     errors: list[str] = []
+    supply_failures = 0
+    aborted = False
     for idx, entry in enumerate(entries):
         try:
             out = await run_agent_messages(
@@ -887,15 +897,26 @@ async def run_memory_prereq(
                 turn_timeout=turn_timeout,
             )
             calls.extend(out["calls"])
+            supply_failures = 0
         except Exception as exc:  # noqa: BLE001
-            errors.append(f"{type(exc).__name__}: {exc}")
+            msg = f"{type(exc).__name__}: {exc}"
+            errors.append(msg)
+            if _is_supply_error(msg):
+                supply_failures += 1
+                if abort_on_supply > 0 and supply_failures >= abort_on_supply:
+                    aborted = True
+            else:
+                supply_failures = 0
         api.save(snap)
+        if aborted:
+            break
     return {
         "scenario": scenario,
         "backend": backend,
         "entries": len(entries),
         "calls": len(calls),
         "errors": errors,
+        "aborted_due_to_supply": aborted,
         "snapshot": str(snap),
     }
 
@@ -948,6 +969,250 @@ async def run_memory_case(
     }
 
 
+def _is_supply_error(text: str) -> bool:
+    low = str(text or "").lower()
+    needles = (
+        "workbuddy 上游不可用",
+        "号池",
+        "冷却/额度用尽",
+        "未配置上游渠道",
+        "没有可用账号",
+        "rate limit",
+        "rate_limit",
+        "quota",
+        "429",
+        "insufficient_quota",
+    )
+    return any(n in low for n in needles)
+
+
+def _supply_error_of_result(res: dict[str, Any]) -> str:
+    """从结果各字段找供给失败证据。
+
+    AgentLoopV2 会把网关异常收敛成 `[error] ...` 占位正文而不是抛错,所以不能
+    只看 res['error']:必须同时检查 final_text / verdict.error_message /
+    verdict.details.model_response,否则号池耗尽会被误记成普通答错而不触发中止。
+    """
+    verdict = res.get("verdict") if isinstance(res.get("verdict"), dict) else {}
+    details = verdict.get("details") if isinstance(verdict.get("details"), dict) else {}
+    candidates = [
+        res.get("error"),
+        res.get("final_text"),
+        verdict.get("error_message"),
+        details.get("model_response"),
+    ]
+    for item in candidates:
+        text = str(item or "").strip()
+        if text and _is_supply_error(text):
+            return text[:300]
+    return ""
+
+
+def _load_provider_credentials(provider: str) -> tuple[str, str]:
+    """复用 fs bench 的 LLM_PROVIDERS 读取器(只在显式非号池 provider 时懒加载)。"""
+    from agentloop_bfcl_fs_bench import _load_provider
+
+    return _load_provider(provider)
+
+
+def _build_live_llm(args: argparse.Namespace) -> Any:
+    """按 --model/--provider 构造 live 模型客户端。
+
+    - 空 provider / workbuddy / 模型名以 workbuddy/ 开头:走生产
+      `_make_loop_v2_llm`,即 llm_gateway + 零付费账号池,与产品同一条链路;
+    - 其它 provider:按 `--base-url + --api-key-env` 或 LLM_PROVIDERS 配置构造
+      OpenAICompatLLM(与 fs bench 同源适配器)。
+    """
+    if not args.model:
+        raise SystemExit("live 跑分需要 --model")
+    provider = str(getattr(args, "provider", "") or "").strip()
+    if provider in ("", "workbuddy", "product", "local") or args.model.startswith(
+        "workbuddy/"
+    ):
+        from app.routers.agents import _make_loop_v2_llm
+
+        return _make_loop_v2_llm(args.model)
+    base_url = str(getattr(args, "base_url", "") or "").strip().rstrip("/")
+    api_key_env = str(getattr(args, "api_key_env", "") or "").strip()
+    api_key = os.environ.get(api_key_env, "").strip() if api_key_env else ""
+    if not (base_url and api_key):
+        base_url, api_key = _load_provider_credentials(provider)
+    api_secret_env = str(getattr(args, "api_secret_env", "") or "").strip()
+    api_secret = os.environ.get(api_secret_env, "").strip() if api_secret_env else ""
+    from agentloop_multiturn_bench import OpenAICompatLLM
+
+    return OpenAICompatLLM(
+        args.model,
+        base_url,
+        api_key,
+        api_secret=api_secret,
+        timeout=float(getattr(args, "http_timeout", 120.0) or 120.0),
+    )
+
+
+async def run_web_search_suite(
+    cases: list[dict[str, Any]],
+    llm: Any,
+    *,
+    suite_name: str = "",
+    results_out: Path | str | None = None,
+    search_fn: Callable[..., list[dict[str, str]]] | None = None,
+    fetch_fn: Callable[[str], str] | None = None,
+    max_iterations: int = 8,
+    turn_timeout: float = 180.0,
+    abort_on_supply: int = 3,
+) -> dict[str, Any]:
+    """按顺序跑 web_search 题;每跑一题刷新 partial 文件,连续供给失败达到阈值即中止。"""
+    started = time.time()
+    results: list[dict[str, Any]] = []
+    supply_failures = 0
+    aborted = False
+    out_path = str(results_out) if results_out else ""
+    for index, case in enumerate(cases, 1):
+        res = await run_web_case(
+            case,
+            llm,
+            search_fn=search_fn,
+            fetch_fn=fetch_fn,
+            max_iterations=max_iterations,
+            turn_timeout=turn_timeout,
+        )
+        results.append(res)
+        supply_text = _supply_error_of_result(res)
+        if supply_text:
+            res["supply_error"] = supply_text
+            supply_failures += 1
+            if abort_on_supply > 0 and supply_failures >= abort_on_supply:
+                aborted = True
+        else:
+            supply_failures = 0
+        if out_path:
+            _write_out(out_path, {"done": len(results), "results": results})
+        tail = f" ERR={supply_text[:120]}" if supply_text else (
+            f" ERR={str(res.get('error'))[:120]}" if res.get("error") else ""
+        )
+        print(f"[{index}/{len(cases)}] {res.get('id')} ok={res.get('ok')}{tail}", flush=True)
+        if aborted:
+            print(
+                f"[abort] 连续 {supply_failures} 条供给失败，停止剩余 {len(cases) - index} 条",
+                flush=True,
+            )
+            break
+    passed = sum(1 for r in results if r.get("ok"))
+    return {
+        "bench": "bfcl-v4-agentic-web-search",
+        "suite": suite_name or (cases[0].get("suite") if cases else ""),
+        "total_cases": len(cases),
+        "executed": len(results),
+        "passed": passed,
+        "failed": len(results) - passed,
+        "accuracy": round(passed / len(results), 4) if results else None,
+        "aborted_due_to_supply": aborted,
+        "elapsed_ms": int((time.time() - started) * 1000),
+        "results": results,
+    }
+
+
+async def run_memory_suite(
+    cases: list[dict[str, Any]],
+    backend: str,
+    llm: Any,
+    result_dir: Path | str,
+    *,
+    suite_name: str = "",
+    results_out: Path | str | None = None,
+    max_iterations: int = 8,
+    turn_timeout: float = 180.0,
+    abort_on_supply: int = 3,
+) -> dict[str, Any]:
+    """先按 scenario 跑 prereq 写入快照,再逐题跑 memory 提问并记分。"""
+    started = time.time()
+    result_path = Path(result_dir)
+    result_path.mkdir(parents=True, exist_ok=True)
+    scenarios: list[str] = []
+    for case in cases:
+        scenario = str(case.get("scenario") or "")
+        if scenario and scenario not in scenarios:
+            scenarios.append(scenario)
+    prereqs: dict[str, dict[str, Any]] = {}
+    results: list[dict[str, Any]] = []
+    supply_failures = 0
+    aborted = False
+    out_path = str(results_out) if results_out else ""
+    for scenario in scenarios:
+        prereq = await run_memory_prereq(
+            scenario,
+            backend,
+            llm,
+            result_path,
+            max_iterations=max_iterations,
+            turn_timeout=turn_timeout,
+            abort_on_supply=abort_on_supply,
+        )
+        prereqs[scenario] = prereq
+        print(
+            f"[prereq/{scenario}] entries={prereq.get('entries')} "
+            f"calls={prereq.get('calls')} errors={len(prereq.get('errors') or [])}",
+            flush=True,
+        )
+        if prereq.get("aborted_due_to_supply"):
+            aborted = True
+            print(f"[abort] prereq {scenario} 供给失败，停止剩余条目", flush=True)
+            break
+        scenario_cases = [c for c in cases if str(c.get("scenario") or "") == scenario]
+        for index, case in enumerate(scenario_cases, 1):
+            res = await run_memory_case(
+                case,
+                backend,
+                llm,
+                result_path,
+                max_iterations=max_iterations,
+                turn_timeout=turn_timeout,
+            )
+            results.append(res)
+            supply_text = _supply_error_of_result(res)
+            if supply_text:
+                res["supply_error"] = supply_text
+                supply_failures += 1
+                if abort_on_supply > 0 and supply_failures >= abort_on_supply:
+                    aborted = True
+            else:
+                supply_failures = 0
+            if out_path:
+                _write_out(out_path, {"done": len(results), "results": results})
+            tail = f" ERR={supply_text[:120]}" if supply_text else (
+                f" ERR={str(res.get('error'))[:120]}" if res.get("error") else ""
+            )
+            print(
+                f"[{scenario} {index}/{len(scenario_cases)}] {res.get('id')} "
+                f"ok={res.get('ok')}{tail}",
+                flush=True,
+            )
+            if aborted:
+                print(
+                    f"[abort] 连续 {supply_failures} 条供给失败，停止套件",
+                    flush=True,
+                )
+                break
+        if aborted:
+            break
+    passed = sum(1 for r in results if r.get("ok"))
+    return {
+        "bench": "bfcl-v4-agentic-memory",
+        "suite": suite_name or f"memory_{backend}",
+        "backend": backend,
+        "total_cases": len(cases),
+        "executed": len(results),
+        "passed": passed,
+        "failed": len(results) - passed,
+        "accuracy": round(passed / len(results), 4) if results else None,
+        "aborted_due_to_supply": aborted,
+        "prereqs": prereqs,
+        "elapsed_ms": int((time.time() - started) * 1000),
+        "results": results,
+    }
+
+
 def _write_out(path: str, payload: dict[str, Any]) -> None:
     if not path:
         return
@@ -974,6 +1239,12 @@ def main() -> int:
     ap.add_argument("--http-timeout", type=float, default=120.0)
     ap.add_argument("--max-iterations", type=int, default=8)
     ap.add_argument("--turn-timeout", type=float, default=180.0)
+    ap.add_argument(
+        "--abort-on-supply",
+        type=int,
+        default=3,
+        help="连续多少条供给失败后中止套件(默认 3;0=不中止,跑全量)",
+    )
     args = ap.parse_args()
 
     if args.suite == "web_search":
@@ -989,8 +1260,46 @@ def main() -> int:
             _write_out(args.out, summary)
             return 0
         if not args.model:
+            print("live web_search 跑分需要 --model", file=sys.stderr)
             return 2
-        raise SystemExit("live web_search 跑分需要先配置 --model/--provider,详见 README;本轮交付离线可测适配器")
+        llm = _build_live_llm(args)
+        provider_label = args.provider or (
+            "workbuddy" if args.model.startswith("workbuddy/") else "custom"
+        )
+        out_path = args.out or str(
+            ROOT / "fc-bench" / "bfcl-data" / f"agentic-web-{args.variant}-{int(time.time())}.json"
+        )
+        payload = asyncio.run(
+            run_web_search_suite(
+                cases,
+                llm,
+                suite_name=f"web_search_{args.variant}",
+                results_out=out_path,
+                max_iterations=args.max_iterations,
+                turn_timeout=args.turn_timeout,
+                abort_on_supply=args.abort_on_supply,
+            )
+        )
+        payload.update(
+            {
+                "model": args.model,
+                "provider": provider_label,
+                "started_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+            }
+        )
+        _write_out(out_path, payload)
+        print(
+            json.dumps(
+                {k: payload.get(k) for k in (
+                    "suite", "model", "provider", "total_cases", "executed",
+                    "passed", "failed", "accuracy", "aborted_due_to_supply", "elapsed_ms",
+                )},
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        print("->", out_path)
+        return 3 if payload.get("aborted_due_to_supply") else 0
     if args.suite == "memory":
         cases = load_memory_cases(args.memory_backend, args.scenario, args.limit)
         if args.dry_run:
@@ -1007,8 +1316,52 @@ def main() -> int:
             _write_out(args.out, summary)
             return 0
         if not args.model:
+            print("live memory 跑分需要 --model", file=sys.stderr)
             return 2
-        raise SystemExit("live memory 跑分需要先配置 --model/--provider;本轮交付离线可测适配器")
+        llm = _build_live_llm(args)
+        provider_label = args.provider or (
+            "workbuddy" if args.model.startswith("workbuddy/") else "custom"
+        )
+        stamp = int(time.time())
+        out_path = args.out or str(
+            ROOT / "fc-bench" / "bfcl-data" / f"agentic-memory-{args.memory_backend}-{stamp}.json"
+        )
+        result_dir = args.result_dir or str(
+            ROOT / "fc-bench" / "bfcl-data" / "agentic-memory-snapshots" / args.memory_backend
+        )
+        payload = asyncio.run(
+            run_memory_suite(
+                cases,
+                args.memory_backend,
+                llm,
+                result_dir,
+                suite_name=f"memory_{args.memory_backend}",
+                results_out=out_path,
+                max_iterations=args.max_iterations,
+                turn_timeout=args.turn_timeout,
+                abort_on_supply=args.abort_on_supply,
+            )
+        )
+        payload.update(
+            {
+                "model": args.model,
+                "provider": provider_label,
+                "started_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+            }
+        )
+        _write_out(out_path, payload)
+        print(
+            json.dumps(
+                {k: payload.get(k) for k in (
+                    "suite", "model", "provider", "total_cases", "executed",
+                    "passed", "failed", "accuracy", "aborted_due_to_supply", "elapsed_ms",
+                )},
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        print("->", out_path)
+        return 3 if payload.get("aborted_due_to_supply") else 0
     matrix = load_format_sensitivity_matrix()
     summary = {
         "suite": "format_sensitivity",

@@ -21,10 +21,16 @@ import { Button, TapTarget } from '@ihui/ui-react'
 import {
   REPORT_INBOX_TITLE,
   buildReportDigest,
+  canRequestReportFollowup,
+  executionElapsedLabel,
+  executionFailureReason,
   isExecutableReport,
+  latestFailedExecutionByReportIds,
   reportKindLabel,
   reportStatusLabel,
+  showsReportDetail,
   successfullyExecutedReportIds,
+  type MasterReportExecuting,
   type MasterReportItem,
   type MasterReportsPayload,
 } from '@ihui/shared/master'
@@ -50,13 +56,26 @@ function ReportItemRow({
   item,
   executing = false,
   executed = false,
+  requesting = false,
+  liveExecuting = null,
+  failedExecution = null,
   onExecute,
+  onRequestFollowup,
 }: {
   item: MasterReportItem
   executing?: boolean
   executed?: boolean
+  requesting?: boolean
+  liveExecuting?: MasterReportExecuting | null
+  failedExecution?: MasterReportItem | null
   onExecute?: (item: MasterReportItem) => void
+  onRequestFollowup?: (item: MasterReportItem) => void
 }) {
+  const liveRunning = Boolean(liveExecuting) && !executed
+  const running = executing || liveRunning
+  const elapsed = liveRunning ? executionElapsedLabel(liveExecuting?.startedAt) : ''
+  const failedReason =
+    !running && !executed && failedExecution ? executionFailureReason(failedExecution) : ''
   return (
     <li className="flex items-start gap-1.5 py-1.5">
       <span
@@ -75,7 +94,7 @@ function ReportItemRow({
         <p className="mt-0.5 break-words text-size-caption leading-5 text-master-ink-subtle">
           {item.summary}
         </p>
-        {isExecutableReport(item) && item.detail ? (
+        {showsReportDetail(item) && item.detail ? (
           <p className="mt-1 whitespace-pre-wrap break-words text-size-caption leading-5 text-master-ink-faint">
             {item.detail}
           </p>
@@ -85,12 +104,43 @@ function ReportItemRow({
             variant="bare"
             type="button"
             size="2xs"
-            disabled={executing || executed}
+            disabled={running || executed}
             onClick={() => onExecute(item)}
             className="mt-1.5 gap-1 border border-stroke-default px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
           >
-            {executing ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> : null}
-            {executing ? '正在交给总管…' : executed ? '总管已执行' : '交给总管执行'}
+            {running ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> : null}
+            {executing
+              ? '正在交给总管…'
+              : liveRunning
+                ? '总管执行中…'
+                : executed
+                  ? '总管已执行'
+                  : failedExecution
+                    ? '再让总管试一次'
+                    : '交给总管执行'}
+          </Button>
+        ) : null}
+        {isExecutableReport(item) && liveRunning ? (
+          <p className="mt-1 text-size-caption leading-5 text-master-ink-muted">
+            {`总管正在后台执行这条建议${elapsed ? `（${elapsed}）` : ''}，完成后结果会自动出现在这里。`}
+          </p>
+        ) : null}
+        {isExecutableReport(item) && failedReason ? (
+          <p className="mt-1 break-words text-size-caption leading-5 text-master-red">
+            {`上次执行没跑成：${failedReason}`}
+          </p>
+        ) : null}
+        {canRequestReportFollowup(item) && onRequestFollowup ? (
+          <Button
+            variant="bare"
+            type="button"
+            size="2xs"
+            disabled={requesting}
+            onClick={() => onRequestFollowup(item)}
+            className="mt-1.5 gap-1 border border-stroke-default px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
+          >
+            {requesting ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> : null}
+            {requesting ? '总管正在支招…' : '请总管支招'}
           </Button>
         ) : null}
       </div>
@@ -107,13 +157,15 @@ export function MasterReportInbox({
   const queryClient = useQueryClient()
   const [marking, setMarking] = useState(false)
   const [executingId, setExecutingId] = useState<string | null>(null)
+  const [requestingId, setRequestingId] = useState<string | null>(null)
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
 
   const reportsQuery = useQuery({
     queryKey: ['master-reports'],
     queryFn: () => masterApi<MasterReportsPayload>('/api/master/chat/reports?limit=50'),
     staleTime: 10_000,
-    refetchInterval: 60_000,
+    refetchInterval: (query) =>
+      (query.state.data as MasterReportsPayload | undefined)?.executing?.length ? 4_000 : 60_000,
   })
 
   // 打开时补一拍新鲜数据：角标轮询可能刚好错过刚收口的一轮。
@@ -141,6 +193,11 @@ export function MasterReportInbox({
   const execution = data?.execution ?? null
   const digest = useMemo(() => buildReportDigest(items, new Date()), [items])
   const executedIds = useMemo(() => successfullyExecutedReportIds(items), [items])
+  const failedExecutions = useMemo(() => latestFailedExecutionByReportIds(items), [items])
+  const executingByReport = useMemo(
+    () => new Map((data?.executing ?? []).map((entry) => [entry.reportId, entry])),
+    [data?.executing],
+  )
 
   const markAllRead = async () => {
     if (marking || unread <= 0) return
@@ -189,6 +246,37 @@ export function MasterReportInbox({
       })
     } finally {
       setExecutingId(null)
+    }
+  }
+
+  const requestFollowup = async (item: MasterReportItem) => {
+    if (requestingId) return
+    setRequestingId(item.id)
+    try {
+      const result = await masterApi<{ queued?: boolean; reason?: string }>(
+        '/api/master/chat/reports/followup',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ report_id: item.id }),
+        },
+      )
+      if (result.queued) {
+        toast.success('已请总管支招', {
+          description:
+            '总管正在想下一步，想好后会生成一条「总管跟进」建议，到时候可以交给总管执行。',
+        })
+      } else {
+        toast.info('总管正在为这条汇报支招', { description: '稍等片刻看新的值班汇报即可。' })
+      }
+      await queryClient.invalidateQueries({ queryKey: ['master-reports'] })
+      await reportsQuery.refetch()
+    } catch (err) {
+      toast.error('没请到总管支招', {
+        description: describeMasterError(err, '稍后再试一次'),
+      })
+    } finally {
+      setRequestingId(null)
     }
   }
 
@@ -340,7 +428,11 @@ export function MasterReportInbox({
                               item={item}
                               executing={executingId === item.id}
                               executed={executedIds.has(item.id)}
+                              liveExecuting={executingByReport.get(item.id) ?? null}
+                              failedExecution={failedExecutions.get(item.id) ?? null}
+                              requesting={requestingId === item.id}
                               onExecute={executeReport}
+                              onRequestFollowup={requestFollowup}
                             />
                           ))}
                         </ul>

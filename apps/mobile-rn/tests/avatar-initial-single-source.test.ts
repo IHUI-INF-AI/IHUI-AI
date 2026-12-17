@@ -65,11 +65,14 @@ function walk(dir: string, out: string[] = []): string[] {
 }
 
 describe('头像首字兜底 / 单一出口', () => {
-  it('六屏全部从 @ihui/shared 取 avatarInitial', () => {
+  it('各屏走共享 Avatar 或共享 avatarInitial(首字兜底不再本地另写)', () => {
     for (const rel of SCREENS) {
       const src = readApp(rel)
-      expect(src, rel).toMatch(/import \{[^}]*\bavatarInitial\b[^}]*\} from '@ihui\/shared'/)
-      expect(src, rel).toContain('avatarInitial(')
+      const usesSharedAvatar = /import \{[^}]*\bAvatar\b[^}]*\} from '@ihui\/ui-native'/.test(src)
+      const usesSharedInitial =
+        /import \{[^}]*\bavatarInitial\b[^}]*\} from '@ihui\/shared'/.test(src) &&
+        src.includes('avatarInitial(')
+      expect(usesSharedAvatar || usesSharedInitial, rel).toBe(true)
     }
   })
 

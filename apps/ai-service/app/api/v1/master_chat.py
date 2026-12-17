@@ -219,8 +219,32 @@ _AUTO_FOLLOWUP_TASKS: set[asyncio.Task[Any]] = set()
 _AUTO_FOLLOWUP_MAX_CHARS = 2000
 _REPORT_EXECUTION_TASKS: set[asyncio.Task[Any]] = set()
 _REPORT_EXECUTION_RUNNING: set[str] = set()
+_REPORT_EXECUTION_STARTED: dict[str, str] = {}
+_REPORT_FOLLOWUP_TASKS: set[asyncio.Task[Any]] = set()
+_REPORT_FOLLOWUP_RUNNING: set[str] = set()
 _REPORT_EXECUTION_DAILY_LIMIT = 5
 _REPORT_EXECUTION_MAX_ITERATIONS = 6
+
+
+def _executing_reports(user_id: str | None) -> list[dict[str, Any]]:
+    """当前用户正在执行的总管建议（内存即时态，用于前端显示执行中与用时）。"""
+    if not user_id:
+        return []
+    prefix = f"{user_id}:"
+    entries: list[dict[str, Any]] = []
+    for run_key, started_raw in list(_REPORT_EXECUTION_STARTED.items()):
+        if not run_key.startswith(prefix):
+            continue
+        report_id = run_key[len(prefix) :]
+        if not report_id:
+            continue
+        entries.append(
+            {
+                "reportId": report_id,
+                "startedAt": _history_timestamp(started_raw),
+            }
+        )
+    return entries
 
 
 def _execution_budget(rows: list[dict[str, Any]]) -> dict[str, int]:
@@ -307,6 +331,29 @@ async def _run_master_auto_followup(user_id: str, title: str, text: str) -> None
         )
     except Exception as error:  # noqa: BLE001 -- 自动跟进失败不能影响主流程
         logger.warning("[master-auto-followup] 自动跟进失败: %s", error)
+
+
+def _spawn_master_report_followup(
+    *, user_id: str, report_id: str, title: str, text: str
+) -> None:
+    """用户点「请总管支招」后，后台为任意一条值班汇报生成下一步建议。"""
+    task = asyncio.create_task(
+        _run_master_report_followup(
+            user_id=user_id, report_id=report_id, title=title, text=text
+        )
+    )
+    _REPORT_FOLLOWUP_TASKS.add(task)
+    task.add_done_callback(_REPORT_FOLLOWUP_TASKS.discard)
+
+
+async def _run_master_report_followup(
+    *, user_id: str, report_id: str, title: str, text: str
+) -> None:
+    run_key = f"{user_id}:{report_id}"
+    try:
+        await _run_master_auto_followup(user_id, title, text)
+    finally:
+        _REPORT_FOLLOWUP_RUNNING.discard(run_key)
 
 
 def _spawn_master_report_execution(
@@ -424,6 +471,7 @@ async def _run_master_report_execution(
             logger.warning("[master-report-execute] 失败回报写入也失败 report=%s", report_id)
     finally:
         _REPORT_EXECUTION_RUNNING.discard(run_key)
+        _REPORT_EXECUTION_STARTED.pop(run_key, None)
 
 
 async def _master_model_for(user_id: str | None, explicit: str | None) -> str:
@@ -1308,6 +1356,7 @@ async def master_chat_reports(
             "unread": unread,
             "seen_at": _history_timestamp(seen_raw) if seen_raw else None,
             "execution": _execution_budget(rows),
+            "executing": _executing_reports(user_id),
         },
     }
 
@@ -1370,6 +1419,64 @@ async def master_chat_report_create(
             "autoFollowupScheduled": auto_followup_scheduled,
         },
     }
+
+
+class MasterReportFollowupRequest(BaseModel):
+    """请总管针对任意一条值班汇报生成下一步建议。"""
+
+    report_id: str = Field(min_length=1, max_length=80)
+
+
+@router.post("/chat/reports/followup")
+async def master_chat_report_followup(
+    request: Request,
+    body: MasterReportFollowupRequest,
+) -> dict[str, Any]:
+    """让总管给一条值班汇报「支招」（2026-12-17 立）。
+
+    定时任务/7×24 常驻失败或团队研讨都能一键请总管想下一步；后台只生成一条
+    `master_auto_followup` 建议（无工具），用户看过再决定是否交给总管执行。
+    """
+    principal = await require_request_user_id(request)
+    if principal == DEV_ANONYMOUS_PRINCIPAL:
+        raise HTTPException(status_code=401, detail="请登录后再请总管支招")
+    user_id = principal
+    try:
+        rows = await _load_report_rows(user_id, scan_limit=200)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(
+            status_code=500, detail=f"值班汇报读取失败: {type(exc).__name__}"
+        ) from exc
+    target: dict[str, Any] | None = None
+    for row in rows:
+        if str(row.get("role") or "") != "assistant":
+            continue
+        parsed = _parse_report_row(row)
+        if parsed is not None and parsed[0]["id"] == body.report_id:
+            target = parsed[0]
+    if target is None:
+        raise HTTPException(status_code=404, detail="这条汇报不存在或已过期")
+    if target.get("kind") == "master_auto_followup":
+        raise HTTPException(status_code=400, detail="这条已经是总管跟进建议，直接交给总管执行即可")
+    run_key = f"{user_id}:{body.report_id}"
+    if run_key in _REPORT_FOLLOWUP_RUNNING:
+        return {"code": 0, "message": "ok", "data": {"queued": False, "reason": "running"}}
+    _REPORT_FOLLOWUP_RUNNING.add(run_key)
+    title = _report_base_title(str(target.get("title") or "值班汇报"))
+    detail = str(target.get("detail") or "").strip() or str(target.get("summary") or "").strip()
+    try:
+        _spawn_master_report_followup(
+            user_id=user_id,
+            report_id=body.report_id,
+            title=title,
+            text=detail or "值班汇报没有更多正文",
+        )
+    except Exception as exc:  # noqa: BLE001
+        _REPORT_FOLLOWUP_RUNNING.discard(run_key)
+        raise HTTPException(
+            status_code=500, detail=f"总管支招任务排队失败: {type(exc).__name__}"
+        ) from exc
+    return {"code": 0, "message": "ok", "data": {"queued": True}}
 
 
 class MasterReportExecuteRequest(BaseModel):
@@ -1448,6 +1555,9 @@ async def master_chat_report_execute(
         ) from exc
 
     _REPORT_EXECUTION_RUNNING.add(run_key)
+    _REPORT_EXECUTION_STARTED[run_key] = datetime.now(UTC).replace(tzinfo=None).isoformat(
+        timespec="seconds"
+    )
     try:
         _spawn_master_report_execution(
             user_id=user_id,
@@ -1457,6 +1567,7 @@ async def master_chat_report_execute(
         )
     except Exception as exc:  # noqa: BLE001
         _REPORT_EXECUTION_RUNNING.discard(run_key)
+        _REPORT_EXECUTION_STARTED.pop(run_key, None)
         raise HTTPException(
             status_code=500, detail=f"总管执行任务排队失败: {type(exc).__name__}"
         ) from exc

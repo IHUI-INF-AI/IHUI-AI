@@ -25,7 +25,7 @@ import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { cardSurface, Button, AppImage, Loading, Tappable } from '@ihui/ui-native'
+import { Avatar, cardSurface, Button, Loading, Tappable } from '@ihui/ui-native'
 /**
  * 头像编辑共享组件 — props 注入式跨端组件。
  * 相册/相机/文件选择等平台能力只走回调注入,本组件内零平台 API;
@@ -59,13 +59,13 @@ export function AvatarEditor({
         accessibilityRole="imagebutton"
         accessibilityLabel={t('profileEdit.avatar')}
       >
-        {currentUrl ? (
-          <AppImage source={{ uri: currentUrl }} style={styles.avatar} />
-        ) : (
-          <View style={[styles.avatar, styles.avatarFallback]}>
-            <User size={ICON_SIZES['4xl']} color={tk.text.medium} />
-          </View>
-        )}
+        <Avatar
+          size={96}
+          name={nickname}
+          source={currentUrl ? { uri: currentUrl } : undefined}
+          backgroundColor={tk.surface.card}
+          fallback={<User size={ICON_SIZES['4xl']} color={tk.text.medium} />}
+        />
         <View style={styles.avatarEditBadge}>
           <SquarePen size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
         </View>
@@ -143,17 +143,6 @@ export function AvatarEditor({
 function createAvatarStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     avatarWrap: { alignItems: 'center', paddingVertical: rnSpacing.lg, gap: rnSpacing.sm },
-    avatar: {
-      width: 96,
-      height: 96,
-      borderRadius: rnRadius['2xl'],
-      backgroundColor: tk.surface.card,
-    },
-    avatarFallback: {
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: tk.surface.muted,
-    },
     avatarEditBadge: {
       position: 'absolute',
       right: -4,

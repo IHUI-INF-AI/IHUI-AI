@@ -28,7 +28,7 @@ import {
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { SectionHeader } from '../../components/SectionHeader'
-import { badgeTextStyle, cardSurface, AppImage, Button, Tappable } from '@ihui/ui-native'
+import { Avatar, badgeTextStyle, cardSurface, Button, Tappable } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { PageShell } from '../../components/PageShell'
@@ -228,15 +228,12 @@ export function MessageCenterScreen({
                           testID={`conversation-${conv.id}`}
                         >
                           <View style={styles.convAvatarWrap}>
-                            {conv.avatar ? (
-                              <AppImage source={{ uri: conv.avatar }} style={styles.convAvatar} />
-                            ) : (
-                              <View style={[styles.convAvatar, styles.convAvatarFallback]}>
-                                <Text style={styles.convAvatarText}>
-                                  {conv.name.trim().charAt(0).toUpperCase() || '?'}
-                                </Text>
-                              </View>
-                            )}
+                            <Avatar
+                              size={rnControlHeight.touch}
+                              name={conv.name}
+                              source={conv.avatar ? { uri: conv.avatar } : undefined}
+                              textColor={tk.text.primary}
+                            />
                             {conv.unread && conv.unread > 0 ? (
                               <View style={[styles.badge, styles.convUnread]}>
                                 <Text style={styles.badgeText}>
@@ -426,19 +423,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
     },
     convAvatarWrap: { position: 'relative' },
-    convAvatar: {
-      width: rnControlHeight.touch,
-      height: rnControlHeight.touch,
-      borderRadius: rnRadiusFor.card,
-      backgroundColor: tk.surface.muted,
-    },
-    convAvatarFallback: { alignItems: 'center', justifyContent: 'center' },
-    convAvatarText: {
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
     convUnread: { position: 'absolute', top: -4, right: -4 },
     convContent: { flex: 1, minWidth: 0 },
     convHeaderRow: {

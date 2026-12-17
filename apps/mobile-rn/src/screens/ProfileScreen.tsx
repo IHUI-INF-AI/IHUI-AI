@@ -161,6 +161,7 @@ import {
   cardSurfaceRaised,
   Button,
   cardSurface,
+  Avatar,
   AppImage,
   FadeSlideIn,
   PressScale,
@@ -1185,18 +1186,12 @@ function EditProfileModal({
             style={styles.editProfileAvatarBtn}
             accessibilityLabel={t('profileEdit.avatarModalTitle')}
           >
-            {user.avatar ? (
-              <AppImage source={{ uri: user.avatar }} style={styles.editProfileAvatar} />
-            ) : (
-              // 无头像时 initials 兜底(与 UserInfoCard 同型;
-              // 原 PersonalInformationCard 那份已零消费,2026-12-12 随文件删除)
-              // 原 DEFAULT_AVATAR_URL 指向已失效的 file.aizhs.top,2026-10-21 摘除)
-              <View style={styles.editProfileAvatarFallback}>
-                <Text style={styles.editProfileAvatarFallbackText}>
-                  {(user.nickname ?? user.username ?? '').trim().charAt(0).toUpperCase() || 'U'}
-                </Text>
-              </View>
-            )}
+            <Avatar
+              size={72}
+              name={user.nickname || user.username || 'U'}
+              source={user.avatar ? { uri: user.avatar } : undefined}
+              textColor={tokens.text.primary}
+            />
             <View style={styles.editProfileAvatarBadge}>
               <Text style={styles.editProfileAvatarBadgeText}>+</Text>
             </View>
@@ -2763,26 +2758,6 @@ const styles = StyleSheet.create({
     position: 'relative',
     width: 72,
     height: 72,
-    borderRadius: rnRadius.md,
-    overflow: 'hidden',
-  },
-  editProfileAvatar: {
-    width: 72,
-    height: 72,
-    resizeMode: 'cover',
-  },
-  editProfileAvatarFallback: {
-    width: 72,
-    height: 72,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: tokens.surface.muted,
-  },
-  editProfileAvatarFallbackText: {
-    fontSize: rnType.displayXl.size,
-    lineHeight: rnType.displayXl.lineHeight,
-    fontWeight: FONT_WEIGHTS.bold,
-    color: tokens.text.primary,
   },
   editProfileAvatarBadge: {
     position: 'absolute',

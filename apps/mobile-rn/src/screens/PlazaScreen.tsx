@@ -17,15 +17,7 @@
  * - FloatBox 悬浮提示
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import {
-  View,
-  Pressable,
-  Text,
-  StyleSheet,
-  type ImageStyle,
-  type ViewStyle,
-  type TextStyle,
-} from 'react-native'
+import { View, Pressable, Text, StyleSheet, type ViewStyle, type TextStyle } from 'react-native'
 import { AppModal } from '../components/common/AppModal'
 import { toDrawerConversationItem } from '../lib/conversation-drawer-item'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -71,7 +63,6 @@ import {
   STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
-  rnRadius,
   rnRadiusFor,
   rnType,
   rnCssLight,
@@ -589,21 +580,6 @@ const styles = StyleSheet.create({
     gap: rnSpacing.md,
     marginBottom: rnSpacing.xl,
   } as ViewStyle,
-  identityAvatar: {
-    width: 56,
-    height: 56,
-    borderRadius: rnRadius['2xl'],
-    backgroundColor: tokens.surface.muted,
-    overflow: 'hidden',
-  } as ImageStyle,
-  identityAvatarFallback: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  } as ViewStyle,
-  identityAvatarFallbackText: {
-    fontSize: rnType.displayXl.size,
-    lineHeight: rnType.displayXl.lineHeight,
-  } as TextStyle,
   identityUserInfo: {
     flex: 1,
   } as ViewStyle,

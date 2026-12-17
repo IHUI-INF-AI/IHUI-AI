@@ -28,7 +28,7 @@ import {
   groupedListSectionTitle,
 } from '../../components/grouped-list/GroupedList'
 
-import { AppImage, AppModal, Switch, Button, Radio, Tappable } from '@ihui/ui-native'
+import { Avatar, AppModal, Switch, Button, Radio, Tappable } from '@ihui/ui-native'
 type NotifKey = keyof SharedNotificationToggles
 
 /** 语言选项(小程序语言页多一个副行英文名;RN 不传 description 即不渲染) */
@@ -167,20 +167,15 @@ export function SettingsScreen({
       <ScrollView style={styles.bodyScroll} contentContainerStyle={styles.body}>
         {user && onEditProfile ? (
           <PressableCard style={styles.userCard} onPress={onEditProfile} colorScheme={colorScheme}>
-            {user.avatar ? (
-              <AppImage
-                testID="settings-avatar-image"
-                source={{ uri: user.avatar }}
-                style={styles.avatar}
-                accessibilityLabel={user.nickname || t('profile.nickname')}
-              />
-            ) : (
-              <View testID="settings-avatar-fallback" style={styles.avatar}>
-                <Text style={styles.avatarText}>
-                  {user.nickname?.charAt(0).toUpperCase() || 'U'}
-                </Text>
-              </View>
-            )}
+            <Avatar
+              size={48}
+              name={user.nickname || 'U'}
+              source={user.avatar ? { uri: user.avatar } : undefined}
+              textColor={tk.text.primary}
+              accessibilityLabel={user.nickname || t('profile.nickname')}
+              imageTestID="settings-avatar-image"
+              fallbackTestID="settings-avatar-fallback"
+            />
             <View style={styles.userMeta}>
               <Text style={styles.nickname}>{user.nickname || t('profile.nickname')}</Text>
               <Text style={styles.subText}>{t('profile.editProfile')}</Text>
@@ -444,13 +439,15 @@ function SelectRow({
 }) {
   const Glyph = icon ? THEME_GLYPHS[icon] : null
   return (
-    <Tappable accessibilityRole="radio" accessibilityState={{ selected }} style={styles.plainRow} onPress={onPress}>
+    <Tappable
+      accessibilityRole="radio"
+      accessibilityState={{ selected }}
+      style={styles.plainRow}
+      onPress={onPress}
+    >
       {Glyph ? (
         <View style={styles.rowLead}>
-          <Glyph
-            size={ICON_SIZES.xl}
-            color={selected ? tk.brandAccent.deep : tk.text.secondary}
-          />
+          <Glyph size={ICON_SIZES.xl} color={selected ? tk.brandAccent.deep : tk.text.secondary} />
           <View style={styles.rowMeta}>
             <Text style={styles.rowLabel}>{label}</Text>
             {description ? <Text style={styles.rowSubLabel}>{description}</Text> : null}
@@ -526,21 +523,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       borderWidth: STROKE_WIDTH.hairline,
       borderColor: tk.stroke.subtle,
       gap: rnSpacing.md,
-    },
-    avatar: {
-      width: 48,
-      height: 48,
-      borderRadius: rnRadiusFor.card,
-      backgroundColor: tk.surface.muted,
-      alignItems: 'center',
-      justifyContent: 'center',
-      overflow: 'hidden',
-    },
-    avatarText: {
-      fontSize: rnType.heading.size,
-      lineHeight: rnType.heading.lineHeight,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
     },
     userMeta: { flex: 1, gap: rnSpacing['2xs'] },
     nickname: {

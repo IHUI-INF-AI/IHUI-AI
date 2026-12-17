@@ -22,7 +22,7 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
-import { cardSurface, Button, Tappable } from '@ihui/ui-native'
+import { Avatar, Button, Tappable } from '@ihui/ui-native'
 /**
  * 私信会话内容共享屏 —— 承载 web /letters 右侧 ChatWindow(同口径:消息按 id 升序、
  * 我方右对齐 cta 实底/对方左对齐 muted、删除逐条确认、发送 1000 字上限)。
@@ -82,9 +82,7 @@ export function LetterChatScreen({
       header={
         <PageShell.Header>
           <BackChevron onPress={onBack} label={t('lettersPage.back')} colorScheme={colorScheme} />
-          <View style={styles.avatarBox}>
-            <Text style={styles.avatarText}>{(memberName || '?').slice(0, 1)}</Text>
-          </View>
+          <Avatar size={36} name={memberName} backgroundColor={tk.surface.card} />
           <Text style={styles.headerName} numberOfLines={1}>
             {memberName}
           </Text>
@@ -171,19 +169,6 @@ export function LetterChatScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    avatarBox: {
-      ...cardSurface(tk),
-      width: 36,
-      height: 36,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    avatarText: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      fontWeight: FONT_WEIGHTS.medium,
-      color: tk.text.secondary,
-    },
     headerName: {
       flex: 1,
       fontSize: rnType.body.size,

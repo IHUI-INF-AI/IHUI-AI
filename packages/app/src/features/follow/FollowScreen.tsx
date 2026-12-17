@@ -7,15 +7,14 @@ import { View, Text, FlatList, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { FollowScreenProps, FollowTab, FollowUserItem } from '@ihui/types'
 
-import { rnSpacing, rnSpacingFor, rnType, FONT_WEIGHTS, rnRadius } from '@ihui/design-tokens'
+import { rnSpacing, rnSpacingFor, rnType, FONT_WEIGHTS } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { cardSurface, AppImage, Button, Refreshable } from '@ihui/ui-native'
-import { avatarInitial } from '@ihui/shared'
+import { cardSurface, Avatar, Button, Refreshable } from '@ihui/ui-native'
 /** 关注/粉丝列表/Props 类型 re-export(单一来源 @ihui/types) */
 export type { FollowScreenProps, FollowTab, FollowUserItem }
 
@@ -144,13 +143,11 @@ export function FollowScreen({
           const displayName = item.nickname || item.username
           return (
             <View style={styles.card}>
-              <View style={styles.avatar}>
-                {item.avatar ? (
-                  <AppImage source={{ uri: item.avatar }} style={styles.avatarImg} />
-                ) : (
-                  <Text style={styles.avatarInitial}>{avatarInitial(displayName)}</Text>
-                )}
-              </View>
+              <Avatar
+                size={48}
+                name={displayName}
+                source={item.avatar ? { uri: item.avatar } : undefined}
+              />
               <View style={styles.cardInfo}>
                 <Text style={styles.cardName} numberOfLines={1}>
                   {displayName}
@@ -210,22 +207,6 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       padding: rnSpacingFor.cardPad,
-    },
-    avatar: {
-      width: 48,
-      height: 48,
-      borderRadius: rnRadius['2xl'],
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: tk.surface.muted,
-      overflow: 'hidden',
-    },
-    avatarImg: { width: '100%', height: '100%', borderRadius: rnRadius['2xl'] }, // 跟随父容器圆角(16px,父盒 48px,非圆形;门 344 R37)
-    avatarInitial: {
-      fontSize: rnType.subtitle.size,
-      lineHeight: rnType.subtitle.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.secondary,
     },
     cardInfo: { flex: 1, marginLeft: rnSpacing.md },
     cardName: {

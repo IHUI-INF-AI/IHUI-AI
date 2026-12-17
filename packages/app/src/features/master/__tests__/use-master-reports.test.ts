@@ -102,5 +102,80 @@ describe('useMasterReports', () => {
       report_id: 'f1',
     })
   })
+
+  it('把任意值班汇报发给支招接口并返回提示', async () => {
+    const request = vi.fn(async (url: string, init?: { method?: string; body?: string }) => {
+      if (url.includes('/api/master/chat/reports/followup') && init?.method === 'POST') {
+        return { success: true, data: { queued: true } }
+      }
+      return {
+        success: true,
+        data: {
+          items: [
+            {
+              id: 'r1',
+              title: '每日早报',
+              kind: 'schedule',
+              ok: false,
+              status: 'failed',
+              summary: '接口 500',
+              detail: '接口 500',
+              created_at: new Date().toISOString(),
+            },
+          ],
+          total: 1,
+          unread: 1,
+          seen_at: null,
+        },
+      }
+    }) as unknown as MasterRequest
+    const { result } = renderHook(() => useMasterReports({ request, enabled: true }))
+    await waitFor(() => expect(result.current.items).toHaveLength(1))
+
+    let outcome = { ok: false, message: '' }
+    await act(async () => {
+      outcome = await result.current.requestFollowup('r1')
+    })
+    expect(outcome.ok).toBe(true)
+    expect(outcome.message).toContain('已请总管支招')
+    expect(result.current.followupId).toBeNull()
+    const followupCall = (request as unknown as { mock: { calls: unknown[][] } }).mock.calls.find(
+      (call) => String(call[0]).includes('/chat/reports/followup'),
+    )
+    expect(followupCall?.[1]).toMatchObject({ method: 'POST' })
+    expect(JSON.parse(String((followupCall?.[1] as { body?: string })?.body))).toEqual({
+      report_id: 'r1',
+    })
+  })
+
+  it('读取当前执行中的总管建议与开始时间', async () => {
+    const request = vi.fn(async () => ({
+      success: true,
+      data: {
+        items: [
+          {
+            id: 'f1',
+            title: '总管跟进 · 每日早报',
+            kind: 'master_auto_followup',
+            ok: true,
+            status: 'success',
+            summary: '建议把日报发到群里。',
+            detail: '',
+            created_at: new Date().toISOString(),
+          },
+        ],
+        total: 1,
+        unread: 0,
+        seen_at: null,
+        executing: [{ reportId: 'f1', startedAt: '2026-12-17T09:00:00Z' }],
+      },
+    })) as unknown as MasterRequest
+    const { result } = renderHook(() => useMasterReports({ request, enabled: true }))
+    await waitFor(() =>
+      expect(result.current.executing).toEqual([
+        { reportId: 'f1', startedAt: '2026-12-17T09:00:00Z' },
+      ]),
+    )
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

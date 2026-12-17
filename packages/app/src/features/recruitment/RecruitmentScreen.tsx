@@ -35,7 +35,11 @@
 import { useMemo } from 'react'
 import { Image, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native'
 import {
-  TRADER_PLAN_PROMO_KEYS, TRADER_PLAN_SEGMENTS, type TraderPlanImageSlot, type TraderPlanSegment, } from '@ihui/shared/constants/trader-plan-promo'
+  TRADER_PLAN_PROMO_KEYS,
+  TRADER_PLAN_SEGMENTS,
+  type TraderPlanImageSlot,
+  type TraderPlanSegment,
+} from '@ihui/shared/constants/trader-plan-promo'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadius } from '@ihui/design-tokens'
@@ -137,7 +141,11 @@ export function RecruitmentScreen({
             return (
               <View key={seg.id} style={styles.founderRow}>
                 {seg.imageSlot ? (
-                  <Image source={sources[seg.imageSlot]} style={styles.avatar} resizeMode="cover" />
+                  <Image
+                    source={sources[seg.imageSlot]}
+                    style={styles.decorImage}
+                    resizeMode="cover"
+                  />
                 ) : null}
                 <View style={styles.founderText}>{renderTexts(seg)}</View>
               </View>
@@ -195,9 +203,14 @@ function createStyles(tk: AppThemeTokens) {
     },
     segmentBlock: { marginTop: rnSpacing.md },
     founderRow: { flexDirection: 'row', alignItems: 'center' },
-    avatar: { width: 50, height: 50, borderRadius: rnRadius['2xl'] },
+    decorImage: { width: 50, height: 50, borderRadius: rnRadius['2xl'] },
     founderText: { flex: 1, marginLeft: rnSpacing.md },
-    founder: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    founder: {
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     recommend: {
       marginTop: rnSpacing['2xs'],
       fontSize: rnType.bodySm.size,

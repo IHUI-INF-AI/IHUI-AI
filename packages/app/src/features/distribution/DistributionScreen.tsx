@@ -37,6 +37,7 @@ import {
   cardSurface,
   buttonForeground,
   AppImage,
+  Avatar,
   Dialog,
   Button,
   Tappable,
@@ -109,7 +110,6 @@ export function DistributionScreen({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
   const canWithdrawNow = canWithdraw(info, withdrawing)
-  const overviewInitial = (overviewCard?.nickname ?? 'U').charAt(0) || 'U'
 
   return (
     <PageShell
@@ -188,16 +188,13 @@ export function DistributionScreen({
         >
           {overviewCard ? (
             <View style={styles.overviewCard}>
-              <View style={styles.overviewAvatar}>
-                {overviewCard.avatar ? (
-                  <AppImage
-                    source={{ uri: overviewCard.avatar }}
-                    style={styles.overviewAvatarImg}
-                  />
-                ) : (
-                  <Text style={styles.overviewAvatarText}>{overviewInitial}</Text>
-                )}
-              </View>
+              <Avatar
+                size={48}
+                name={overviewCard.nickname || 'U'}
+                source={overviewCard.avatar ? { uri: overviewCard.avatar } : undefined}
+                backgroundColor={tk.brand.cta}
+                textColor={tk.brand.ctaForeground}
+              />
               <View style={styles.overviewInfo}>
                 <Text style={styles.overviewName}>{overviewCard.nickname}</Text>
                 {overviewCard.identity ? (
@@ -565,22 +562,6 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.sm,
-    },
-    overviewAvatar: {
-      width: 48,
-      height: 48,
-      borderRadius: rnRadiusFor.hero,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
-      overflow: 'hidden',
-    },
-    overviewAvatarImg: { width: 48, height: 48 },
-    overviewAvatarText: {
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.brand.ctaForeground,
     },
     overviewInfo: { flex: 1, gap: rnSpacing['2xs'] },
     overviewName: {
