@@ -1,6 +1,3 @@
-'use client'
-
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
@@ -9,6 +6,7 @@ import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 // 后端:/api/admin/ai-pricing/*(model-pricing-admin.ts + model-price-resolver.ts)
 // 设计目标:让"还有多少模型没价 / 哪些价是猜的 / 谁改过价"一屏可见、一键可改、全程可追溯。
 
+'use client'
 
 import * as React from 'react'
 import Link from 'next/link'
@@ -38,7 +36,9 @@ import {
   NativeSelect,
 } from '@ihui/ui-react'
 import { formatPrice } from '@ihui/shared/utils'
+import { AdminPageContainer } from '@/components/common/AdminPageContainer'
 import { DataTable } from '@/components/data/DataTable'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 const BASE = '/api/admin/ai-pricing'
 
@@ -651,7 +651,7 @@ export default function PricingConsolePage() {
       </div>
 
       {notice ? (
-        <div className="font-[weight:inherit] rounded-md border border-stroke-default bg-muted/40 px-3 py-2 text-label">
+        <div className="font-[weight:inherit] rounded-md bg-muted/40 px-3 py-2 text-label">
           {notice}
         </div>
       ) : null}
@@ -784,7 +784,7 @@ export default function PricingConsolePage() {
 
       {unpricedAlerts.data &&
       (unpricedAlerts.data.publishedUnpriced > 0 || unpricedAlerts.data.callingUnpriced > 0) ? (
-        <Card className="border-stroke-warning/50">
+        <Card className="border-stroke-warning-soft">
           <CardHeader className="pb-2">
             <CardTitle className="font-[weight:inherit] text-body text-amber-600 dark:text-amber-500">
               定价缺口告警
@@ -990,7 +990,7 @@ export default function PricingConsolePage() {
             </div>
           ) : channelCost.data ? (
             <>
-              <div className="font-[weight:inherit] rounded-md border border-stroke-default bg-muted/30 px-3 py-2 text-label">
+              <div className="font-[weight:inherit] rounded-md bg-muted/30 px-3 py-2 text-label">
                 <span className="text-muted-foreground">生命周期对账:</span> 调用实收{' '}
                 <span className="tabular-nums">
                   {fmtYuan(channelCost.data.reconciliation.logsRevenueCents)}
@@ -1111,13 +1111,13 @@ export default function PricingConsolePage() {
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="搜模型名"
-                className="font-[weight:inherit] h-8 w-56 rounded-md border border-stroke-field bg-transparent pl-7 pr-2 text-label"
+                className="font-[weight:inherit] h-8 w-56 rounded-md border border-stroke-default bg-transparent pl-7 pr-2 text-label"
               />
             </div>
             <NativeSelect
               value={provider}
               onChange={(e) => setProvider(e.target.value)}
-              className="font-[weight:inherit] h-8 rounded-md border border-stroke-field bg-transparent px-2 text-label"
+              className="font-[weight:inherit] h-8 rounded-md border border-stroke-default bg-transparent px-2 text-label"
             >
               <option value="">全部渠道</option>
               {(ov?.byProvider ?? []).map((p) => (
@@ -1165,7 +1165,7 @@ export default function PricingConsolePage() {
                     <input
                       value={editIn}
                       onChange={(e) => setEditIn(e.target.value)}
-                      className="h-7 w-24 rounded-md border border-stroke-field bg-transparent px-1 text-right"
+                      className="h-7 w-24 rounded-md border border-stroke-default bg-transparent px-1 text-right"
                     />
                   ) : (
                     <>
@@ -1185,7 +1185,7 @@ export default function PricingConsolePage() {
                     <input
                       value={editOut}
                       onChange={(e) => setEditOut(e.target.value)}
-                      className="h-7 w-24 rounded-md border border-stroke-field bg-transparent px-1 text-right"
+                      className="h-7 w-24 rounded-md border border-stroke-default bg-transparent px-1 text-right"
                     />
                   ) : (
                     <>

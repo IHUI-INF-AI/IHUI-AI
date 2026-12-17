@@ -234,7 +234,7 @@ export function GradeTab() {
             {dist.map((d) => (
               <div
                 key={String(d.gradeCode)}
-                className="font-[weight:inherit] rounded-md border border-stroke-subtle px-3 py-1.5 text-label"
+                className="font-[weight:inherit] rounded-md px-3 py-1.5 text-label"
               >
                 <b>{d.gradeCode ? String(d.gradeCode) : '-'}</b>
                 <span className="ml-1 tabular-nums text-muted-foreground">{String(d.count)}</span>

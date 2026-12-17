@@ -42,11 +42,7 @@ export function IntegrationTable({
     )
   }
   if (list.length === 0) {
-    return (
-      <div className="rounded-lg border border-stroke-default border-dashed py-8 text-center text-muted-foreground">
-        {t('noData')}
-      </div>
-    )
+    return <div className="rounded-lg py-8 text-center text-muted-foreground">{t('noData')}</div>
   }
 
   return (
@@ -56,7 +52,7 @@ export function IntegrationTable({
         return (
           <div
             key={i.id}
-            className="flex flex-col rounded-lg border border-stroke-default p-3 transition-colors hover:bg-muted/30"
+            className="flex flex-col rounded-lg p-3 transition-colors hover:bg-muted/30"
           >
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">

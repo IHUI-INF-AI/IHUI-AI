@@ -39,7 +39,7 @@ const HR_SAL_CFG = '/api/hr-salary-config'
 const PAY_PERM = 'hr:payroll'
 
 const inputCls =
-  'rounded-md border border-stroke-field bg-background px-2 py-1 text-sm focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus'
+  'rounded-md border border-stroke-default bg-background px-2 py-1 text-sm focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus'
 
 type TFunc = ReturnType<typeof useTranslations>
 
@@ -110,7 +110,7 @@ export function MonthlyTab({ t }: { t: TFunc }) {
         </HasPermi>
       </div>
       {result && (
-        <div className="rounded-lg border border-stroke-default bg-muted/50 px-4 py-3 text-body">
+        <div className="rounded-lg bg-muted/50 px-4 py-3 text-body">
           <div className="font-medium">{t('monthlyResult')}</div>
           <div className="font-[weight:inherit] mt-1 grid grid-cols-2 gap-x-6 gap-y-1 text-body">
             <span>{t('colPeriodMonth')}:</span>
@@ -974,7 +974,7 @@ export function PayrollTab({ t }: { t: TFunc }) {
 
       {/* 算薪前体检:缺哪档费率/哪些参保地歧义,先修配置再算,免得整月被拒 */}
       {readyQuery.data && !readyQuery.data.ready && (
-        <div className="font-[weight:inherit] space-y-1 rounded-lg border border-stroke-danger/40 bg-destructive/5 p-3 text-label">
+        <div className="font-[weight:inherit] space-y-1 rounded-lg border border-stroke-danger-soft bg-destructive/5 p-3 text-label">
           <div className="flex items-center gap-1 font-medium text-destructive">
             <TriangleAlert className="h-3.5 w-3.5" />
             {t('insuranceIssuesTitle')}
@@ -997,7 +997,7 @@ export function PayrollTab({ t }: { t: TFunc }) {
 
       {/* 财务交割凭证(算薪→记账联动,纯产出不入账) */}
       {handoff && (
-        <div className="space-y-2 rounded-lg border border-stroke-default bg-muted/30 p-4 text-body">
+        <div className="space-y-2 rounded-lg bg-muted/30 p-4 text-body">
           <div className="flex items-center gap-2 section-title-sm">
             <BookOpen className="h-4 w-4 text-primary" />
             {t('handoffTitle', { month })}
@@ -1062,7 +1062,7 @@ export function PayrollTab({ t }: { t: TFunc }) {
 
       {/* 汇总 */}
       {items.length > 0 && (
-        <div className="flex gap-4 rounded-lg border border-stroke-default bg-muted/50 px-4 py-2 text-body">
+        <div className="flex gap-4 rounded-lg bg-muted/50 px-4 py-2 text-body">
           <span>
             {t('colCount')}: <strong>{items.length}</strong>
           </span>

@@ -41,10 +41,11 @@ import {
   NativeSelect,
 } from '@ihui/ui-react'
 import { DataTable } from '@/components/data/DataTable'
-import { AuthGatePrompt, AdminPageTitle } from '@/components/common'
+import { AuthGatePrompt } from '@/components/common'
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AdminPageContainer } from '@/components/common'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 /** 四个策略键(与后端 isOrgPolicyKey / policyValueSchemas 完全同集合) */
 const POLICY_KEYS = [
@@ -254,10 +255,7 @@ function PolicyEditor({
   }
 
   return (
-    <div
-      data-testid={`org-policy-${policyKey}`}
-      className="space-y-2 rounded-lg border border-stroke-default p-3"
-    >
+    <div data-testid={`org-policy-${policyKey}`} className="space-y-2 rounded-lg p-3">
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-body font-medium">{t(POLICY_TITLE_KEY[policyKey])}</span>
         <span className="text-label text-muted-foreground">
@@ -284,7 +282,7 @@ function PolicyEditor({
             value={modelIdsText}
             onChange={(e) => setModelIdsText(e.target.value)}
             rows={4}
-            className="w-full rounded-md border border-stroke-field bg-transparent p-2 text-body shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+            className="w-full rounded-md border border-stroke-default bg-transparent p-2 text-body shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
           />
           <div className="flex items-center gap-2">
             <span className="text-label text-muted-foreground">{t('allowlistMode')}</span>
@@ -292,7 +290,7 @@ function PolicyEditor({
               data-testid={`policy-${policyKey}-mode`}
               value={mode}
               onChange={(e) => setMode(e.target.value === 'block' ? 'block' : 'allow')}
-              className="rounded-md border border-stroke-field bg-transparent px-2 py-1 text-label"
+              className="rounded-md border border-stroke-default bg-transparent px-2 py-1 text-label"
             >
               <option value="allow">{t('modeAllow')}</option>
               <option value="block">{t('modeBlock')}</option>
@@ -309,7 +307,7 @@ function PolicyEditor({
             value={flagsText}
             onChange={(e) => setFlagsText(e.target.value)}
             rows={4}
-            className="w-full rounded-md border border-stroke-field bg-transparent p-2 text-body shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+            className="w-full rounded-md border border-stroke-default bg-transparent p-2 text-body shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
           />
           {flagsInvalid ? (
             <p data-testid={`policy-${policyKey}-invalid`} className="text-label text-destructive">
@@ -448,10 +446,7 @@ export default function OrgGovernancePage() {
   if (forbidden) {
     return (
       <div className="px-4 py-4">
-        <div
-          data-testid="org-forbidden"
-          className="rounded-lg border border-stroke-default border-dashed p-10 text-center"
-        >
+        <div data-testid="org-forbidden" className="rounded-lg p-10 text-center">
           <ShieldCheck className="mx-auto mb-2 h-8 w-8 text-muted-foreground" />
           <p className="text-body font-medium">{t('forbidden')}</p>
           <p className="mt-1 text-label text-muted-foreground">{t('forbiddenHint')}</p>

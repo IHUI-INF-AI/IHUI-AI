@@ -1,6 +1,3 @@
-'use client'
-
-import { AdminPageContainer } from '@/components/common'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
@@ -13,6 +10,7 @@ import { AdminPageContainer } from '@/components/common'
  * 新增一张表时不需要新建 page.tsx，发布 spec 后这个地址就能打开。
  */
 
+'use client'
 
 import { useParams } from 'next/navigation'
 import { AlertTriangle, ShieldAlert } from 'lucide-react'
@@ -22,6 +20,7 @@ import type { CrudSpec } from '@/gen-ui/spec/schema'
 import { specPagePath } from '@/gen-ui/spec/links'
 import { GenericCrudPage } from '@/gen-ui/renderer/GenericCrudPage'
 import { cn } from '@/lib/utils'
+import { AdminPageContainer } from '@/components/common/AdminPageContainer'
 
 // output:'export' 的 generateStaticParams 放在同段 layout.tsx(服务端):
 // 本文件是客户端组件,同一文件里再导出它会被 Next 直接判错。
@@ -59,11 +58,11 @@ export default function GeneratedSpecPage() {
         </div>
 
         {state.loading ? (
-          <div className="font-[weight:inherit] rounded-lg border border-dashed border-stroke-field px-4 py-12 text-center text-body text-muted-foreground">
+          <div className="font-[weight:inherit] rounded-lg px-4 py-12 text-center text-body text-muted-foreground">
             正在读取页面配置…
           </div>
         ) : state.spec === null ? (
-          <div className="space-y-2 rounded-lg border border-dashed border-stroke-field px-4 py-10 text-center">
+          <div className="space-y-2 rounded-lg px-4 py-10 text-center">
             <p className="font-[weight:inherit] text-body text-muted-foreground">
               这个页面还没有发布版本。
             </p>

@@ -1,6 +1,3 @@
-'use client'
-
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
@@ -9,6 +6,7 @@ import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 // 模型级价目(前缀特异性排序)/厂商级兜底/运行时覆盖/覆盖率统计。
 // 后端:ai-service routers/model_pricing_api.py(全局 JWT,信封契约)。
 
+'use client'
 
 import * as React from 'react'
 import Link from 'next/link'
@@ -18,6 +16,8 @@ import { BadgeCheck, Boxes, Coins, Layers, Loader2, RefreshCw } from 'lucide-rea
 
 import { fetchApi } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle, SelectableChip, Button } from '@ihui/ui-react'
+import { AdminPageContainer } from '@/components/common/AdminPageContainer'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 import { DataTable, type Column } from '@/components/data/DataTable'
 
 interface PriceEntry {
@@ -106,19 +106,19 @@ export default function ModelPricingPage() {
         <p className="text-body text-muted-foreground">{data?.meta.note ?? t('subtitle')}</p>
 
         {isLoading && (
-          <div className="flex items-center justify-center gap-2 rounded-xl border border-stroke-default py-16 text-body text-muted-foreground">
+          <div className="flex items-center justify-center gap-2 rounded-xl py-16 text-body text-muted-foreground">
             <Loader2 className="h-5 w-5 animate-spin" /> {t('loading')}
           </div>
         )}
 
         {isError && (
-          <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-stroke-default py-16 text-body text-muted-foreground">
+          <div className="flex flex-col items-center justify-center gap-3 rounded-xl py-16 text-body text-muted-foreground">
             <p>{tc('loadFailed')}，价目暂不可用，请稍后重试</p>
             <Button
               variant="bare"
               type="button"
               onClick={() => refetch()}
-              className="h-auto inline-flex items-center gap-1.5 rounded-md border border-stroke-field px-3 py-1.5 text-body transition hover:bg-muted"
+              className="h-auto inline-flex items-center gap-1.5 rounded-md border border-stroke-default px-3 py-1.5 text-body transition hover:bg-muted"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               {tc('retry')}

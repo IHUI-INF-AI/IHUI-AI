@@ -22,7 +22,6 @@ import {
   FlaskConical,
   Power,
 } from 'lucide-react'
-import { toggleSetValue } from '@/lib/toggle-set'
 import { fetchApi } from '@/lib/api'
 import { useRelayOpsWs } from '@/hooks/use-relay-ops-ws'
 import {
@@ -334,6 +333,14 @@ export default function AdminRelayChannelsPage() {
   }
 
   // 2026-07-31 新增:批量选择 + 测试 Dialog 控制
+  const toggleSelect = (id: string) => {
+    setSelected((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
   const toggleSelectAll = (ids: string[]) => {
     setSelected((prev) => {
       if (ids.every((id) => prev.has(id))) return new Set()
@@ -598,7 +605,7 @@ export default function AdminRelayChannelsPage() {
                         <div className="flex flex-wrap items-center gap-2">
                           <Checkbox
                             checked={selected.has(g.id)}
-                            onCheckedChange={() => setSelected((prev) => toggleSetValue(prev, g.id))}
+                            onCheckedChange={() => toggleSelect(g.id)}
                             aria-label={`选择 ${g.name}`}
                           />
                           <Button
@@ -775,12 +782,12 @@ export default function AdminRelayChannelsPage() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>添加渠道成员</DialogTitle>
-            <DialogDescription>输入密钥池编号与权重</DialogDescription>
+            <DialogDescription>输入 Key 池 UUID 与权重</DialogDescription>
           </DialogHeader>
           {addForm && (
             <form onSubmit={submitAddMember} className="space-y-3">
               <div className="space-y-1">
-                <Label htmlFor="m-key">密钥池编号</Label>
+                <Label htmlFor="m-key">Key Pool ID (UUID)</Label>
                 <Input
                   id="m-key"
                   value={addForm.keyPoolId}
@@ -833,7 +840,7 @@ export default function AdminRelayChannelsPage() {
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="t-prompt">提示词</Label>
+                <Label htmlFor="t-prompt">Prompt</Label>
                 <Input
                   id="t-prompt"
                   value={testForm.prompt}
@@ -842,7 +849,7 @@ export default function AdminRelayChannelsPage() {
                 />
               </div>
               {testResult && (
-                <div className="rounded-md border border-stroke-default bg-muted/30 p-3 text-label space-y-1.5">
+                <div className="rounded-md bg-muted/30 p-3 text-label space-y-1.5">
                   <div className="flex items-center justify-between">
                     <span className="text-muted-foreground">状态</span>
                     <Badge
@@ -861,7 +868,7 @@ export default function AdminRelayChannelsPage() {
                   </div>
                   {testResult.success && (
                     <div className="flex items-center justify-between">
-                      <span className="text-muted-foreground">Token 用量</span>
+                      <span className="text-muted-foreground">Tokens</span>
                       <span className="tabular-nums font-medium">{testResult.tokensUsed}</span>
                     </div>
                   )}

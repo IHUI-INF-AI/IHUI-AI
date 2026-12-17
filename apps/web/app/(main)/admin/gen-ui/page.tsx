@@ -60,7 +60,8 @@ import { TableImportPanel } from './components/table-import-panel'
 import { SpecAuditPanel, type AuditVerifyState } from './components/spec-audit-panel'
 import { SpecHistoryPanel } from './components/spec-history-panel'
 import { parseJson, pretty, TEXTAREA_CLASS } from './gen-ui-shared'
-import { PageShell, AdminPageTitle } from '@/components/common'
+import { PageShell } from '@/components/common'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 const MagicIcon = semanticIconComponent('aiMagic')
 
 export default function GenUiConsolePage() {
@@ -450,7 +451,7 @@ export default function GenUiConsolePage() {
       {importOpen && <TableImportPanel open={importOpen} onDraftCreated={handleDraftCreated} />}
 
       <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
-        <div className="rounded-lg border border-stroke-field">
+        <div className="rounded-lg border border-stroke-default">
           <div className="font-[weight:inherit] bg-muted/40 px-3 py-2 text-label text-muted-foreground">
             已入库页面（{ids.length}）
           </div>
@@ -482,7 +483,7 @@ export default function GenUiConsolePage() {
                         {id}
                       </span>
                       {hasDraft && (
-                        <span className="rounded-md border border-dashed border-stroke-selected/50 px-1.5 py-0.5 text-size-badge text-primary">
+                        <span className="rounded-md border border-dashed border-stroke-selected-soft px-1.5 py-0.5 text-size-badge text-primary">
                           草稿
                         </span>
                       )}
@@ -496,7 +497,7 @@ export default function GenUiConsolePage() {
 
         <div className="space-y-3">
           {!selected ? (
-            <div className="font-[weight:inherit] rounded-lg border border-dashed border-stroke-field px-4 py-12 text-center text-body text-muted-foreground">
+            <div className="font-[weight:inherit] rounded-lg px-4 py-12 text-center text-body text-muted-foreground">
               左侧选一个页面开始编辑
             </div>
           ) : (
@@ -506,12 +507,12 @@ export default function GenUiConsolePage() {
                   {pageSpecKey(selected)}
                 </span>
                 {draftRow && (
-                  <span className="rounded-md border border-dashed border-stroke-selected/50 px-2 py-0.5 text-size-badge text-primary">
+                  <span className="rounded-md border border-dashed border-stroke-selected-soft px-2 py-0.5 text-size-badge text-primary">
                     有草稿
                   </span>
                 )}
                 {!publishedRow && (
-                  <span className="rounded-md border border-stroke-field px-2 py-0.5 text-size-badge text-muted-foreground">
+                  <span className="rounded-md border border-stroke-default px-2 py-0.5 text-size-badge text-muted-foreground">
                     尚未发布
                   </span>
                 )}
@@ -587,12 +588,12 @@ export default function GenUiConsolePage() {
               </p>
 
               {message && (
-                <div className="font-[weight:inherit] rounded-md border border-stroke-selected/30 bg-primary/10 px-3 py-2 text-label text-primary">
+                <div className="font-[weight:inherit] rounded-md border border-stroke-selected-soft bg-primary/10 px-3 py-2 text-label text-primary">
                   {message}
                 </div>
               )}
               {error && (
-                <div className="font-[weight:inherit] rounded-md border border-stroke-danger/40 bg-destructive/10 px-3 py-2 text-label text-destructive">
+                <div className="font-[weight:inherit] rounded-md border border-stroke-danger-soft bg-destructive/10 px-3 py-2 text-label text-destructive">
                   {error}
                 </div>
               )}
@@ -602,8 +603,8 @@ export default function GenUiConsolePage() {
                   className={cn(
                     'font-[weight:inherit] rounded-lg border border-stroke-default px-3 py-2 text-label',
                     validation.ok
-                      ? 'border-stroke-selected/30 bg-primary/5 text-primary'
-                      : 'border-stroke-danger/40 bg-destructive/10 text-destructive',
+                      ? 'border-stroke-selected-soft bg-primary/5 text-primary'
+                      : 'border-stroke-danger-soft bg-destructive/10 text-destructive',
                   )}
                 >
                   <div className="flex flex-wrap items-center gap-3">
@@ -632,7 +633,7 @@ export default function GenUiConsolePage() {
                   )}
                 </div>
               ) : (
-                <div className="font-[weight:inherit] rounded-md border border-stroke-danger/40 bg-destructive/10 px-3 py-2 text-label text-destructive">
+                <div className="font-[weight:inherit] rounded-md border border-stroke-danger-soft bg-destructive/10 px-3 py-2 text-label text-destructive">
                   JSON 解析失败：{parsed.ok ? '' : parsed.error}
                 </div>
               )}
@@ -640,7 +641,7 @@ export default function GenUiConsolePage() {
               {drift.isLoading ? (
                 <div
                   data-testid="gen-ui-drift-panel"
-                  className="font-[weight:inherit] flex items-center rounded-lg border border-stroke-field px-3 py-2 text-label text-muted-foreground"
+                  className="font-[weight:inherit] flex items-center rounded-lg px-3 py-2 text-label text-muted-foreground"
                 >
                   <Loader2 className="mr-2 h-3 w-3 animate-spin" />
                   正在核对来源表结构…
@@ -651,12 +652,12 @@ export default function GenUiConsolePage() {
                   className={cn(
                     'font-[weight:inherit] rounded-lg border border-stroke-default px-3 py-2 text-label',
                     !drift.report.applicable
-                      ? 'border-stroke-field text-muted-foreground'
+                      ? 'border-stroke-default text-muted-foreground'
                       : drift.report.status === 'error'
-                        ? 'border-stroke-danger/40 bg-destructive/10 text-destructive'
+                        ? 'border-stroke-danger-soft bg-destructive/10 text-destructive'
                         : drift.report.status === 'warning' || drift.report.status === 'unavailable'
-                          ? 'border-stroke-warning/40 bg-amber-500/5 text-amber-700'
-                          : 'border-stroke-selected/30 bg-primary/5 text-primary',
+                          ? 'border-stroke-warning-soft bg-amber-500/5 text-amber-700'
+                          : 'border-stroke-selected-soft bg-primary/5 text-primary',
                   )}
                 >
                   <div className="flex flex-wrap items-center gap-3">

@@ -204,7 +204,7 @@ export default function RelayAuthSessionsPage() {
           const s = sessions.find((x) => x.id === qrOf)
           if (!s?.qrPayload) return null
           return (
-            <section className="space-y-2 rounded-lg border border-stroke-default p-4">
+            <section className="space-y-2 rounded-lg p-4">
               <h2 className="flex items-center text-subtitle font-semibold">
                 <QrCode aria-hidden="true" />
                 待授权:{s.providerCode} · {s.kind}

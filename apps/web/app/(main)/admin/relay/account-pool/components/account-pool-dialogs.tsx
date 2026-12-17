@@ -239,7 +239,7 @@ export function ModelsDialog({
             {view.result.models.length === 0 ? (
               <p className="py-4 text-center text-body text-muted-foreground">清单为空</p>
             ) : (
-              <div className="max-h-80 space-y-1 overflow-auto rounded-md border border-stroke-default p-2">
+              <div className="max-h-80 space-y-1 overflow-auto rounded-md p-2">
                 {view.result.models.map((m, i) => (
                   <div key={`${m.name}-${i}`} className="flex items-center gap-2 text-body">
                     <span className="truncate" title={m.id ?? m.name}>

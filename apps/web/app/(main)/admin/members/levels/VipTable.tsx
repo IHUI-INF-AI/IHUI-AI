@@ -104,7 +104,7 @@ export function VipTable({
         </HasPermi>
       </div>
 
-      <div className="flex flex-wrap items-end gap-3 rounded-lg border border-stroke-default p-3">
+      <div className="flex flex-wrap items-end gap-3 rounded-lg p-3">
         {searchFields.map((f) => (
           <div key={f.key} className="space-y-1">
             <Label className="text-label">{f.label}</Label>

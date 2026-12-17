@@ -30,7 +30,7 @@ export function PermissionsList({ grouped, isLoading, isError, copiedId, onCopy 
 
   if (isError) {
     return (
-      <div className="rounded-lg border border-stroke-danger/30 bg-destructive/5 p-3 text-body text-destructive">
+      <div className="rounded-lg border border-stroke-danger-soft bg-destructive/5 p-3 text-body text-destructive">
         {t('noData')}
       </div>
     )
@@ -45,7 +45,7 @@ export function PermissionsList({ grouped, isLoading, isError, copiedId, onCopy 
   }
   if (grouped.length === 0) {
     return (
-      <div className="rounded-lg border border-stroke-default border-dashed py-8 text-center text-body text-muted-foreground">
+      <div className="rounded-lg py-8 text-center text-body text-muted-foreground">
         <Lock className="empty-state-icon" />
         {t('noData')}
       </div>

@@ -56,11 +56,11 @@ export default function GenUiPreviewPage() {
       </div>
 
       {!specId ? (
-        <div className="font-[weight:inherit] rounded-lg border border-dashed border-stroke-field px-4 py-12 text-center text-body text-muted-foreground">
+        <div className="font-[weight:inherit] rounded-lg px-4 py-12 text-center text-body text-muted-foreground">
           缺少 <code className="font-mono">?spec=</code> 参数
         </div>
       ) : state.loading ? (
-        <div className="font-[weight:inherit] rounded-lg border border-dashed border-stroke-field px-4 py-12 text-center text-body text-muted-foreground">
+        <div className="font-[weight:inherit] rounded-lg px-4 py-12 text-center text-body text-muted-foreground">
           正在读取 spec…
         </div>
       ) : (

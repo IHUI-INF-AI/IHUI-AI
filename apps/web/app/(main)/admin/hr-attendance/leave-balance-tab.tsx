@@ -24,7 +24,7 @@ import { DataTable, type Column } from '@/components/data/DataTable'
 
 const DAILY = '/api/hr-daily'
 const field =
-  'rounded-md border border-stroke-field bg-background px-2 py-1 text-sm focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus'
+  'rounded-md border border-stroke-default bg-background px-2 py-1 text-sm focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus'
 
 interface LeaveBalanceRow {
   id: string
@@ -92,7 +92,7 @@ export function LeaveBalanceTab({ t }: { t: ReturnType<typeof useTranslations> }
   return (
     <section className="space-y-3">
       <h2 className="section-title">{t('tabLeaveBalance')}</h2>
-      <div className="flex flex-wrap items-end gap-2 rounded-lg border border-stroke-subtle p-3">
+      <div className="flex flex-wrap items-end gap-2 rounded-lg p-3">
         <label className="text-body">
           {t('colEmployee')}
           <NativeSelect
