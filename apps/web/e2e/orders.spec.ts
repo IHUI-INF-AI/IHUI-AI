@@ -41,21 +41,4 @@ test.describe('Orders 订单页面', () => {
   })
 })
 
-test.describe('Payment 支付页面', () => {
-  test('未登录访问 payment 重定向', async ({ page }) => {
-    await page.goto('/payment')
-    await page.waitForURL(/\/(login|register)/, { timeout: 5000 }).catch(() => {})
-    expect(page.url()).toMatch(/\/(login|register|payment)/)
-  })
-
-  test('payment 无订单参数时优雅处理(不崩溃)', async ({ page }) => {
-    const consoleErrors: string[] = []
-    page.on('pageerror', (err) => consoleErrors.push(err.message))
-    await page.goto('/payment')
-    await page.waitForLoadState('domcontentloaded')
-    // 不应崩溃(可能显示错误提示或重定向)
-    expect(page.url()).toBeTruthy()
-    expect(consoleErrors.filter((e) => !e.includes('favicon'))).toHaveLength(0)
-  })
-})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

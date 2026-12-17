@@ -14650,7 +14650,7 @@
     "exampleStep2": "output 費用 = 1200 ÷ 1000 × 10 = 12 分",
     "exampleTitle": "課金例",
     "examplesSubtitle": "HTTP Bearer Token 認証、POST application/json",
-    "examplesTip": "ヒント：YOUR_API_KEY を <link>/developer/keys</link> で作成したキーに置き換え、baseURL を実際のエンドポイントに変更してください。",
+    "examplesTip": "ヒント：YOUR_API_KEY を <link>/developer/relay/keys</link> で作成したキーに置き換え、baseURL を実際のエンドポイントに変更してください。",
     "examplesTitle": "呼び出し例",
     "formula": "料金計算式",
     "formulaBody": "合計 = (input_tokens ÷ 1000 × input_price) + (output_tokens ÷ 1000 × output_price)",
@@ -20506,7 +20506,7 @@
     "spec": "スペックモード",
     "student": "学生センター",
     "subagents": "サブエージェント",
-    "subscriptions": "コンテンツ購読",
+    "subscriptions": "フォロー中",
     "support": "サポート",
     "tags": "タグ",
     "teamKnowledge": "チームナレッジ",
@@ -23635,7 +23635,7 @@
     "cancel": "キャンセル",
     "empty": "コンテンツはまだありません。おしみに",
     "loading": "読み込み中...",
-    "subtitle": "のなドキュメントとAPIリファレンス",
+    "subtitle": "フォロー中のコンテンツを管理",
     "tabs": {
       "all": "すべて",
       "category": "カテゴリ",
@@ -23644,7 +23644,7 @@
       "unknown": "不明",
       "user": "ユーザー"
     },
-    "title": "サブスクリプション",
+    "title": "フォロー中",
     "types": {
       "category": "カテゴリ",
       "project": "プロジェクト",

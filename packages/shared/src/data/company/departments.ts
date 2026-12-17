@@ -198,7 +198,6 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             href: '/exam',
             pages: [
               p('错题本', '/exam/wrong-questions'),
-              p('教育考试', '/exam'),
               p('每日复习', '/learn/review'),
             ],
           },
@@ -578,7 +577,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
           {
             name: '收银与支付',
             summary: '收银台与支付方式。',
-            href: '/payment',
+            href: '/vip/details',
           },
           {
             name: '钱包',
@@ -702,8 +701,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
           {
             name: '支付与订单',
             summary: '支付流水与订单结算。',
-            href: '/payment',
-            pages: [p('订单中心', '/orders')],
+            href: '/orders',
           },
           {
             name: '发票与退款',
@@ -994,7 +992,6 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             name: '业务看板',
             summary: '业务数据驾驶舱。',
             href: '/admin/bi-dashboard',
-            pages: [pa('管理驾驶舱', '/admin/bi-dashboard')],
           },
           {
             name: '监控大屏',

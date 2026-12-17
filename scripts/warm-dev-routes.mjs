@@ -108,7 +108,7 @@ const PRIORITY_ROUTES = [
   '/vip',
   '/assets',
   '/orders',
-  '/payment',
+  '/pricing',
   '/user/profile',
   '/favorites',
   '/memory',

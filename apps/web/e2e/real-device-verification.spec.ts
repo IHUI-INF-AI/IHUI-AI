@@ -180,8 +180,8 @@ test.describe('真机验证 8 项清单', () => {
       .toBeVisible({ timeout: 5000 })
       .catch(() => {})
 
-    // 验证 payment 页面也可访问
-    await page.goto('/payment')
+    // 验证会员定价页也可访问(2026-12-17:旧 /payment 已删,统一走 /pricing)
+    await page.goto('/pricing')
     await page.waitForLoadState('domcontentloaded')
     const paymentMain = page.locator('main, [role="main"]').first()
     await expect(paymentMain)

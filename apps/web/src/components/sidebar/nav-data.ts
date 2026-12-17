@@ -439,7 +439,9 @@ export const TRADE_HUB_ITEMS: NavItem[] = [
   { href: '/fund-data', labelKey: 'fundData', icon: PieChart },
   { href: '/vip', labelKey: 'vip', icon: Crown, quick: true },
   { href: '/assets', labelKey: 'assets', icon: Wallet, quick: true },
-  { href: '/payment', labelKey: 'payment', icon: CreditCard },
+  // 2026-12-17 页面治理:旧 /payment 三档价页与 /payment/checkout 结账页已删(与服务端会员价目脱节),
+  // 统一走会员定价 → /vip/details 下单。
+  { href: '/pricing', labelKey: 'membershipPricing', icon: CreditCard },
   { href: '/orders', labelKey: 'orders', icon: ShoppingBag, quick: true },
   { href: '/invoices', labelKey: 'invoices', icon: Receipt },
   { href: '/activities', labelKey: 'activities', icon: Gift },

@@ -49,6 +49,7 @@ vi.mock('@/lib/edu', () => ({
 }))
 
 vi.mock('@/components/common', () => ({
+  PageShell: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
   BackButton: () => <div />,
   AuthGatePrompt: ({ message }: { message: string }) => <div>{message}</div>,
 }))

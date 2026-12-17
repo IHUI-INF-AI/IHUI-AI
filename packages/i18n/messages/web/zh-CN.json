@@ -14630,7 +14630,7 @@
     "exampleStep2": "output 费用 = 1200 ÷ 1000 × 10 = 12 分",
     "exampleTitle": "计费示例",
     "examplesSubtitle": "使用 HTTP Bearer Token 鉴权，POST application/json",
-    "examplesTip": "提示：替换 YOUR_API_KEY 为你在 <link>/developer/keys</link> 创建的密钥，baseURL 改为实际接入地址。",
+    "examplesTip": "提示：替换 YOUR_API_KEY 为你在 <link>/developer/relay/keys</link> 创建的密钥，baseURL 改为实际接入地址。",
     "examplesTitle": "调用示例",
     "formula": "费用计算公式",
     "formulaBody": "总费用 = (input_tokens ÷ 1000 × input_price) + (output_tokens ÷ 1000 × output_price)",
@@ -20705,7 +20705,7 @@
     "spec": "规格模式",
     "student": "学员中心",
     "subagents": "子智能体",
-    "subscriptions": "订阅",
+    "subscriptions": "我的关注",
     "support": "客服",
     "tags": "标签",
     "teamKnowledge": "团队知识引擎",
@@ -23813,7 +23813,7 @@
     "cancel": "取消订阅",
     "empty": "暂无订阅",
     "loading": "加载中...",
-    "subtitle": "管理您的订阅",
+    "subtitle": "管理我关注的内容",
     "tabs": {
       "all": "全部",
       "category": "分类",
@@ -23822,7 +23822,7 @@
       "unknown": "未知",
       "user": "用户"
     },
-    "title": "订阅管理",
+    "title": "我的关注",
     "types": {
       "category": "分类",
       "project": "项目",

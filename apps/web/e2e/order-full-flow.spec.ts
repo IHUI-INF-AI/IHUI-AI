@@ -62,7 +62,7 @@ test.describe('完整订单流程', () => {
     page.on('response', (resp) => {
       if (resp.status() >= 500) serverErrors.push(`${resp.url()} ${resp.status()}`)
     })
-    await page.goto('/payment/checkout')
+    await page.goto('/vip/details')
     await page.waitForLoadState('domcontentloaded')
     expect(
       serverErrors.filter(
@@ -77,9 +77,9 @@ test.describe('完整订单流程', () => {
   })
 
   test('支付方式选择存在(若可访问)', async ({ page }) => {
-    await page.goto('/payment/checkout')
+    await page.goto('/vip/details')
     await page.waitForLoadState('domcontentloaded')
-    if (!page.url().includes('/payment/checkout')) return
+    if (!page.url().includes('/vip/details')) return
 
     await page.waitForLoadState('load', { timeout: 6000 }).catch(() => {})
     // 支付方式:微信/支付宝等

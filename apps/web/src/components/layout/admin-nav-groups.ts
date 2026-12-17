@@ -263,7 +263,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { href: '/admin/projects', labelKey: 'projects', icon: FolderCog },
   { href: '/admin/orders', labelKey: 'orders', icon: ShoppingCart },
   { href: '/admin/refund', labelKey: 'refund', icon: Receipt },
-  { href: '/admin/edu/exam/arrangements', labelKey: 'exam', icon: GraduationCap },
+  { href: '/admin/edu/exam', labelKey: 'exam', icon: GraduationCap },
   { href: '/admin/edu/learn', labelKey: 'learn', icon: BookOpen },
   { href: '/admin/resources', labelKey: 'resources', icon: Package },
   { href: '/admin/live', labelKey: 'live', icon: Radio },
@@ -632,6 +632,12 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         labelKey: 'dashboard',
         icon: GraduationCap,
         dynamicLabel: '课程管理',
+      },
+      {
+        href: '/admin/edu/exam',
+        labelKey: 'dashboard',
+        icon: FileText,
+        dynamicLabel: '试卷审核',
       },
       {
         href: '/admin/edu/exam/questions',
@@ -1053,8 +1059,8 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     icon: BarChart3,
     items: [
       {
-        // 2026-12-15:BI 仪表板已下线,分析中心入口收敛到统计快照(与工作台页签同组)。
-        href: '/admin/statistics',
+        // 0d7e617a 防回退口径:分析中心主入口统一到 /admin/bi-dashboard(统计快照走工作台页内标签)。
+        href: '/admin/bi-dashboard',
         labelKey: 'dashboard',
         icon: BarChart3,
         dynamicLabel: '分析中心',

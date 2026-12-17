@@ -87,7 +87,7 @@ interface AiUsageRow {
   calls?: number
 }
 
-/** GET /api/v1/ai/usage/stats?days=30 响应载荷(与 settings/usage 页同一数据源) */
+/** GET /api/v1/ai/usage/stats?days=30 响应载荷(与 /models/usage 页同一数据源) */
 interface AiUsageStats {
   total_tokens: number
   total_cost: number

@@ -39,7 +39,7 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>
  *    响应 `{ text, stub, model }`;本屏复用 `@ihui/api-client` 的
  *    `voiceSttFromReactNative`(RN FormData `{ uri, type, name }`,不新增依赖)。
  *  - 基址取 `WEB_BASE_URL`:web 端 next.config 的 `/api/voice/:path*` 同源反代到 8803,
- *    与 `/settings/usage` 复用同一条真实链路(见 UsageScreen 头注)。
+ *    与 `/models/usage` 复用同一条真实链路(见 UsageScreen 头注)。
  *  - `voiceSttFromReactNative` 的语言缺省是 `zh`;传空串才会真正省略 `language`(服务端自动检测),
  *    故 auto 档显式传 ''。
  *  - 该 helper 只回文本、不回 `stub`;后端 stub 文案以 `[stub]` 开头,本屏据此给出告警。

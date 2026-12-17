@@ -29,7 +29,7 @@ import { parseRichAnchors, richAnchorTagSequence, richAnchorsToPlainText } from 
  * ── ①的取证面边界(如实登记,不写成"全格已闭") ──
  * 票面验收①字面要求"t.rich 链路真渲染出可点击元素"。全仓现读 t.rich 生产点共三处
  * (`self-media/automation` 的 `note5` 用 code、`ai/move-to-worktree-dialog` 的 `subtitle`
- * 用 branch、`developer/pricing` 的 `examplesTip` 用 link),前两处的值不是 link 族,
+ * 用 branch、`models-pricing` 的 `examplesTip` 用 link),前两处的值不是 link 族,
  * 第三处(`examplesTip` 把句子里本来就在报的站内路由 `/developer/keys` 包进 `<link>`)
  * 才是①的字面载体 ⇒ 组 5 专供这一格。
  * 另把①拆成两半各自钉死,免"半格当整格":
@@ -529,7 +529,7 @@ test.describe('D04 · 消息串内富文本动作锚点(浏览器级验收)', ()
     await expect(page.locator('li').filter({ hasText: '<code>' })).toHaveCount(0)
   })
 
-  test('⑤ 词包 t.rich 腿自己产出可点击链接:developer/pricing 的 examplesTip 断 role/href', async ({
+  test('⑤ 词包 t.rich 腿自己产出可点击链接:模型定价页的 examplesTip 断 role/href', async ({
     page,
   }) => {
     await seedSession(page)
@@ -542,7 +542,7 @@ test.describe('D04 · 消息串内富文本动作锚点(浏览器级验收)', ()
       route.fulfill(json({ models: [], items: [], total: 0, page: 1, pageSize: 20 })),
     )
 
-    await page.goto(`${baseOrigin()}/developer/pricing`, {
+    await page.goto(`${baseOrigin()}/models-pricing`, {
       waitUntil: 'domcontentloaded',
       timeout: 180_000,
     })
