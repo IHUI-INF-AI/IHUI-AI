@@ -106,22 +106,23 @@ export function MasterScreen(props: SharedMasterScreenProps) {
           {pulse ? <MasterPulseInline pulse={pulse} tk={tk} /> : null}
           {/* 页头收敛(2026-12-10):只留「新对话」一个主操作 + 「⋯」溢出菜单。
               低频入口(智能体/任务/待确认/历史)收进底部菜单,标题行不再挤 5 个按钮。 */}
+          {/* 2026-12-17 顶栏按钮统一纯图标(李总真机定规):「新对话」去文字只留 24dp 加号,
+              文案由 accessibilityLabel(newSessionLabel) 承担;图标盒 36×36 走 headerIconAction。 */}
           <Tappable
-            style={styles.headerAction}
+            style={styles.headerIconAction}
             onPress={onNewSession}
             accessibilityRole="button"
             accessibilityLabel={newSessionLabel}
           >
-            <Plus size={ICON_SIZES.lg} color={tk.text.primary} />
-            <Text style={styles.headerActionText}>{newSessionLabel}</Text>
+            <Plus size={ICON_SIZES['2xl']} color={tk.text.primary} strokeWidth={2} />
           </Tappable>
           <Tappable
-            style={styles.headerAction}
+            style={styles.headerIconAction}
             onPress={() => ui.setMoreOpen(true)}
             accessibilityRole="button"
             accessibilityLabel="更多"
           >
-            <MoreHorizontal size={ICON_SIZES.xl} color={tk.text.secondary} />
+            <MoreHorizontal size={ICON_SIZES['2xl']} color={tk.text.primary} strokeWidth={2} />
           </Tappable>
         </PageShell.Header>
       }

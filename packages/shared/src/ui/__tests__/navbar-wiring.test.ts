@@ -35,6 +35,8 @@ import { fileURLToPath } from 'node:url'
 
 import { describe, expect, it } from 'vitest'
 
+import { ICON_SIZES } from '@ihui/design-tokens'
+
 import * as navbarSpec from '../navbar-spec'
 
 /**
@@ -141,6 +143,13 @@ const DERIVED_USAGES: ReadonlyArray<{ tier: string; leg: LegName; expr: string; 
     leg: 'mobile-rn',
     expr: 'NAVBAR_SIDE_PADDING_PX + NAVBAR_CENTER_START_EXTRA',
     why: '2× 字号长标题的起始缩进:在侧内边距之后让出左钮宽度(额外让位 32+2 由间距 token 派生),避免标题与右侧操作区在屏心相撞',
+  },
+  {
+    tier: 'NAVBAR_TITLE_MAX_WIDTH_PX',
+    leg: 'mobile-rn',
+    // 窗口法按 ARITH_CHAR 截断(不含逗号),登记串只到档名右侧为止,与 usagesOf 现读逐字一致
+    expr: 'Math.min(NAVBAR_TITLE_MAX_WIDTH_PX',
+    why: '标题切换分段器的槽宽按屏宽 62% 封顶,档是上限而非定值(窄屏收、宽屏封顶),不是另一份标题档',
   },
 ]
 
@@ -912,8 +921,12 @@ describe('NavBar 跨端档位一致性(O02 票④)', () => {
   })
 
   it('⑥ 本锁有牙:块内混入同值裸字面量 ⇒ 块级反向锁必须红(端内第二份真相)', () => {
-    // 形态 = 图标盒的宽仍走档、高退回裸 20:同一块里"档 20"与"字面量 20"并存 ⇒ 一处尺寸两个来源。
-    const dirtyRn = LEG_SRC['mobile-rn'].replace(/height:\s*NAVBAR_ACTION_GLYPH_PX,/, 'height: 20,')
+    // 形态 = 图标盒的宽仍走档、高退回同值裸字面量(当前档 24):同一块里"档"与"字面量"并存 ⇒ 一处尺寸两个来源。
+    // 2026-12-17 档由 glyphMd(20) 抬到 ICON_SIZES['2xl'](24),变异字面量同步取 ICON_SIZES 现值,不写死旧数。
+    const dirtyRn = LEG_SRC['mobile-rn'].replace(
+      /height:\s*NAVBAR_ACTION_GLYPH_PX,/,
+      `height: ${ICON_SIZES['2xl']},`,
+    )
     expect(dirtyRn).not.toBe(LEG_SRC['mobile-rn'])
     const problems = doubleTruthProblems(dirtyRn, 'mobile-rn', RPX_PER_PX)
     expect(problems.length, '块内混入同值裸字面量后反向锁仍绿 ⇒ 锁没生效').toBeGreaterThan(0)

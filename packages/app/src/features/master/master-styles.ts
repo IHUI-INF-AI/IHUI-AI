@@ -64,6 +64,14 @@ export function createMasterStyles(tk: AppThemeTokens) {
         lineHeight: rnType.caption.lineHeight,
         color: tk.text.secondary,
       },
+      // 2026-12-17 MasterScreen 顶栏纯图标钮:36×36 方形命中盒 + 24dp 图标(李总真机定规)
+      headerIconAction: {
+        width: rnControlHeight.regular,
+        height: rnControlHeight.regular,
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderRadius: rnRadiusFor.control,
+      },
       // 水平留白只由 PageFrame 的 gutter 一条线给(2026-12-15 真机定谳):
       // 本屏在 PageFrame 里走「无滚动体」分支,外层已铺 rnSpacingFor.pagePadX=16dp;
       // 这里再写一份 paddingHorizontal 就是第二次缩进 ⇒ 正文比页头多 12dp、对不齐。

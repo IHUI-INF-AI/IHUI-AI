@@ -151,7 +151,7 @@ export default function MyPapersScreen() {
           title={t('myPapers.title')}
           onBack={() => navigation.goBack()}
           rightActions={[
-            { icon: Plus, label: t('myPapers.add'), onPress: () => setCreating((v) => !v) },
+            { icon: Plus, a11yLabel: t('myPapers.add'), onPress: () => setCreating((v) => !v) },
           ]}
         />
       </NavChrome>

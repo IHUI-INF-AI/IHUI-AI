@@ -461,7 +461,8 @@ export function PlazaScreen() {
             },
             {
               icon: User,
-              label: t('plaza.index.identityLabel'),
+              // 2026-12-17 顶栏按钮统一纯图标(李总真机定规):身份入口不再在图标后挂文字,a11yLabel 保语义
+              a11yLabel: t('plaza.index.identityLabel'),
               // 对齐原项目 plaza/index.vue setshowBottom → 切换身份弹窗
               onPress: () => setIdentityVisible(true),
             },

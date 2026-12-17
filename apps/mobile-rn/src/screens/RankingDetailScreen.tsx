@@ -178,7 +178,7 @@ export default function RankingDetailScreenWrapper() {
           title={detail.title}
           onBack={() => navigation.goBack()}
           rightActions={[
-            { icon: PanelLeftRounded, label: t('ranking.historyBoard'), onPress: openDrawer },
+            { icon: PanelLeftRounded, a11yLabel: t('ranking.historyBoard'), onPress: openDrawer },
           ]}
         />
       </NavChrome>

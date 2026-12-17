@@ -17,7 +17,7 @@
  *   (强调描边取 brandAccent,不取墨档 = §4 描边铁律)
  */
 
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 
@@ -45,11 +45,14 @@ export function createChatWorkbenchStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
       flexShrink: 0,
     },
-    /** 头部轻按钮(新建会话) */
+    /** 头部轻按钮(2026-12-17 顶栏纯图标:36×36 方形盒 + 24dp 图标) */
     headBtn: {
-      gap: rnSpacing.xs,
+      width: rnControlHeight.regular,
+      height: rnControlHeight.regular,
+      paddingHorizontal: 0,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
-    headBtnText: { ...rnType.label, color: tk.text.primary },
     /** 会话栏容器(web railClass ⇒ 移动端整屏主体) */
     rail: { flex: 1, paddingHorizontal: rnSpacing.sm },
     searchBox: { paddingBottom: rnSpacing.sm },

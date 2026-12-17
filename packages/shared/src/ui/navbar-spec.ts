@@ -17,7 +17,7 @@
  *  2. 否则取触控与可读更稳的一档(字号 ≥12、间距取两端较大者);
  *  3. 平台机制不同的数值对齐、通道各端保留 —— 见文件末「单腿档清单」。
  */
-import { rnType, rnSpacingFor, GEOMETRY_PX, rnSpacing } from '@ihui/design-tokens'
+import { rnType, rnSpacingFor, rnSpacing, ICON_SIZES } from '@ihui/design-tokens'
 
 /** 每端注入的单位换算(一个逻辑 px 到该平台数值);泛型把单位类型带出来。 */
 export type GeometryUnit<U extends string | number> = (px: number) => U
@@ -59,8 +59,12 @@ export const NAVBAR_ACTION_MIN_WIDTH_PX = 28
  */
 export const NAVBAR_ACTION_HEIGHT_PX = 32
 
-/** 侧按钮图标墨迹 20:引用 GEOMETRY_PX.glyphMd(小程序 ai-home 菜单钮已是 40rpx=20px,RN 18→20)。 */
-export const NAVBAR_ACTION_GLYPH_PX = GEOMETRY_PX.glyphMd
+/**
+ * 侧按钮图标墨迹 24:取 ICON_SIZES['2xl'](Material 3 / iOS 顶栏 24dp 基准档)。
+ * 2026-12-17 李总真机反馈「顶部标题栏图标太小」:原 glyphMd=20 放在 44-56 高的顶栏里
+ * 光学体量只有字形实际笔画(约 12-14dp),偏弱;统一抬到 24 后与 18px 标题、32dp 按钮盒成比例。
+ */
+export const NAVBAR_ACTION_GLYPH_PX = ICON_SIZES['2xl']
 
 /** 侧按钮文字 14:取两端较大者(小程序 rightText 14px vs RN actionLabel 12),规则 2 可读更稳。 */
 export const NAVBAR_ACTION_LABEL_FONT_PX = rnType.body.size

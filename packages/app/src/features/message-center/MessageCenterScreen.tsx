@@ -130,7 +130,7 @@ export function MessageCenterScreen({
               accessibilityRole="button"
               accessibilityLabel={t('messageCenter.settings')}
             >
-              <Settings size={ICON_SIZES.xl} color={tk.text.secondary} />
+              <Settings size={ICON_SIZES['2xl']} color={tk.text.medium} strokeWidth={2} />
             </Tappable>
           ) : null}
         </PageShell.Header>

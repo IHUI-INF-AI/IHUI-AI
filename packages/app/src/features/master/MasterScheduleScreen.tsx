@@ -447,7 +447,7 @@ export function MasterScheduleScreen({
               accessibilityLabel="刷新定时任务"
               hitSlop={8}
             >
-              <RefreshCw size={ICON_SIZES.md} color={tk.text.secondary} />
+              <RefreshCw size={ICON_SIZES['2xl']} color={tk.text.medium} />
             </Tappable>
           ) : null}
         </View>

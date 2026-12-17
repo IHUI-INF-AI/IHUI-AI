@@ -110,41 +110,44 @@ export function ChatWorkbenchScreen({
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text numberOfLines={1}>{t('chatWorkbenchPage.title')}</Text>
           <View style={styles.headerActions}>
+            {/*
+              2026-12-17 顶栏按钮统一「纯图标 + 24dp」(李总真机定规):
+              去文字后语义交由 accessibilityLabel,a11yLabel 文案沿用原按钮名;盒统一 regular(36)。
+            */}
             {onOpenWebWorkbench ? (
               <Button
                 variant="secondary"
-                size="mini"
+                size="regular"
                 style={styles.headBtn}
                 accessibilityRole="button"
                 accessibilityLabel={t('chatWorkbenchPage.openWebWorkbench')}
                 onPress={onOpenWebWorkbench}
               >
-                <Monitor size={ICON_SIZES.md} color={tk.text.primary} strokeWidth={2} />
+                <Monitor size={ICON_SIZES['2xl']} color={tk.text.primary} strokeWidth={2} />
               </Button>
             ) : null}
             {onOpenHistory ? (
               <Button
                 variant="secondary"
-                size="mini"
+                size="regular"
                 style={styles.headBtn}
                 accessibilityRole="button"
                 accessibilityLabel={t('chatWorkbenchPage.history')}
                 onPress={onOpenHistory}
               >
-                <History size={ICON_SIZES.md} color={tk.text.primary} strokeWidth={2} />
+                <History size={ICON_SIZES['2xl']} color={tk.text.primary} strokeWidth={2} />
               </Button>
             ) : null}
             {onNewConversation ? (
               <Button
                 variant="secondary"
-                size="mini"
+                size="regular"
                 style={styles.headBtn}
                 accessibilityRole="button"
                 accessibilityLabel={t('chatWorkbenchPage.newConversation')}
                 onPress={onNewConversation}
               >
-                <Plus size={ICON_SIZES.sm} color={tk.text.primary} strokeWidth={2} />
-                <Text style={styles.headBtnText}>{t('chatWorkbenchPage.newConversation')}</Text>
+                <Plus size={ICON_SIZES['2xl']} color={tk.text.primary} strokeWidth={2} />
               </Button>
             ) : null}
           </View>

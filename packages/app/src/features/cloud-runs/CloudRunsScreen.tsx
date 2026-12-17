@@ -178,14 +178,15 @@ export function CloudRunsScreen({
             <Text style={styles.subtitle}>{t('cloudRuns.subtitle')}</Text>
           </View>
           <View style={styles.headerActions}>
+            {/* 2026-12-17 顶栏按钮统一纯图标(李总真机定规):原「刷新」文字去掉,语义留 accessibilityLabel */}
             <Tappable
-              style={styles.statusRow}
+              style={styles.headerIconBtn}
               accessibilityRole="button"
               accessibilityLabel={t('cloudRuns.refresh')}
+              hitSlop={8}
               onPress={onRefresh}
             >
-              <RefreshCw size={ICON_SIZES.sm} color={tk.brand.DEFAULT} strokeWidth={2} />
-              <Text style={styles.headerActionText}>{t('cloudRuns.refresh')}</Text>
+              <RefreshCw size={ICON_SIZES['2xl']} color={tk.brand.DEFAULT} strokeWidth={2} />
             </Tappable>
           </View>
         </PageShell.Header>

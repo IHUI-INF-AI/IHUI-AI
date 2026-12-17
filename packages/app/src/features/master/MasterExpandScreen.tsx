@@ -237,7 +237,7 @@ export function MasterExpandScreen({
             accessibilityLabel="刷新扩编清单"
             hitSlop={8}
           >
-            <RefreshCw size={ICON_SIZES.md} color={tk.text.secondary} />
+            <RefreshCw size={ICON_SIZES['2xl']} color={tk.text.medium} />
           </Tappable>
         ) : undefined
       }
