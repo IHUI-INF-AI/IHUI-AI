@@ -307,7 +307,9 @@ export default function OrderDetailPage() {
           <Button
             variant="outline"
             className="shrink-0 whitespace-nowrap"
-            onClick={() => router.push(`/payment/checkout?orderNo=${order.orderNo}`)}
+            onClick={() =>
+              router.push(`/learn/payment/confirm?orderNo=${encodeURIComponent(order.orderNo)}`)
+            }
           >
             {t('pay')}
           </Button>

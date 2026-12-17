@@ -72,6 +72,22 @@ const legacySources = [
 ] as const
 
 const legacyExactPaths = [
+  '/admin/user-agent-image',
+  '/admin/user-agent-context',
+  '/admin/user-agent-audio',
+  '/admin/api-logs',
+  '/admin/monitor/dashboard',
+  '/admin/mobile-adapter',
+  '/admin/performance-dashboard',
+  '/admin/deploy-diagnosis',
+  '/admin/gray-release',
+  '/admin/error-dashboard',
+  '/admin/api-debug',
+  '/admin/redis-monitor',
+  '/admin/server-recovery',
+  '/admin/oauth-audit-dashboard',
+  '/admin/event-bus-monitor',
+  '/admin/database-optimization',
   '/admin/certificate',
   '/admin/certificate/templates',
   '/admin/clawdbot/analytics',
@@ -184,6 +200,7 @@ const legacyExactPaths = [
   '/agent-teams',
   '/messages/private-letter',
   '/admin/edu/exam/questions/:type',
+  '/topics',
 ] as const
 
 const legacyRedirectShellPaths = [
@@ -325,3 +342,15 @@ describe('agent.md 强制规则固化', () => {
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+
+describe('订单详情待支付入口零死链', () => {
+  it('指向现行学习支付确认页，不引用已删除的 /payment/checkout', () => {
+    const page = readFileSync(
+      join(adminDir, '..', 'orders', '[id]', 'PageClient.tsx'),
+      'utf8',
+    )
+    expect(page).not.toContain('/payment/checkout')
+    expect(page).toContain('/learn/payment/confirm?orderNo=')
+  })
+})

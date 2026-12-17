@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-17T09:40:29.342Z",
+  "generatedAt": "2026-12-17T12:25:59.687Z",
   "inputSha256": {
-    "contract": "1a0fb41a35f9983d28feb23209779b35955cbe0da2cada09aa6f896fd7c93f54",
+    "contract": "8aceb07f8e4559e9a8455228217c9104e6a9a1b0b2f7f3244bfa46a025be1b98",
     "navigator": "9b82db6eca1d20a1d99271320fdc33ea0a5da480aec1a40bf9d5c43136702f8b",
     "overrides": "64cd15297952a212bde00e4558ee2f1b300b7634e5baf553c8b0e86e275e59a0"
   },
-  "contractRowsWithRn": 819,
-  "coveredRows": 819,
-  "resolvedRows": 818,
+  "contractRowsWithRn": 800,
+  "coveredRows": 800,
+  "resolvedRows": 799,
   "aliasMerged": 1,
   "unresolvedRows": 0,
-  "screenCount": 331,
-  "aliasRows": 487,
+  "screenCount": 330,
+  "aliasRows": 469,
   "nestedTabs": 2,
   "unresolved": [],
   "screens": {
@@ -51,9 +51,7 @@
         "admin/ai-skills",
         "admin/ai-world/sites",
         "admin/announcements",
-        "admin/api-debug",
         "admin/api-groups",
-        "admin/api-logs",
         "admin/api-platform/apps",
         "admin/api-platform/billing",
         "admin/api-platform/packages",
@@ -83,12 +81,10 @@
         "admin/crew",
         "admin/crew/:id",
         "admin/customer-service",
-        "admin/database-optimization",
         "admin/demand-audit",
         "admin/demand-audit/:id",
         "admin/demand-square",
         "admin/demand-square/:id",
-        "admin/deploy-diagnosis",
         "admin/developer",
         "admin/developer-link",
         "admin/dict",
@@ -157,8 +153,6 @@
         "admin/edu/teacher/review",
         "admin/edu/user-platform",
         "admin/edu/zhs-identity",
-        "admin/error-dashboard",
-        "admin/event-bus-monitor",
         "admin/events",
         "admin/exam-marking",
         "admin/exchange-rates",
@@ -172,7 +166,6 @@
         "admin/gen-ui/preview",
         "admin/gen/:specId",
         "admin/github-app",
-        "admin/gray-release",
         "admin/help",
         "admin/home-schema",
         "admin/hr-approval",
@@ -206,12 +199,10 @@
         "admin/menu-permission",
         "admin/message-overview",
         "admin/meta-learner",
-        "admin/mobile-adapter",
         "admin/model-pricing",
         "admin/model-pricing-console",
         "admin/monetization",
         "admin/monitor/alerts",
-        "admin/monitor/dashboard",
         "admin/monitor/funnel",
         "admin/monitor/panels",
         "admin/news",
@@ -220,7 +211,6 @@
         "admin/notification-dispatch",
         "admin/notification-logs",
         "admin/notification-preferences",
-        "admin/oauth-audit-dashboard",
         "admin/oauth/apps",
         "admin/oauth/audit",
         "admin/oauth/tokens",
@@ -230,7 +220,6 @@
         "admin/oss",
         "admin/oss-config",
         "admin/oss/files",
-        "admin/performance-dashboard",
         "admin/permissions",
         "admin/plugins-stats",
         "admin/point",
@@ -245,7 +234,6 @@
         "admin/providers-health",
         "admin/realname-audit",
         "admin/recommendation-config",
-        "admin/redis-monitor",
         "admin/refund",
         "admin/refund/:id",
         "admin/relay",
@@ -291,7 +279,6 @@
         "admin/security/ip-reputation",
         "admin/security/threat-dashboard",
         "admin/sensitive-word",
-        "admin/server-recovery",
         "admin/shop/funds",
         "admin/shop/products",
         "admin/shop/withdrawals",
@@ -332,9 +319,6 @@
         "admin/topup-config",
         "admin/unauthorized",
         "admin/user-agent-assets",
-        "admin/user-agent-audio",
-        "admin/user-agent-context",
-        "admin/user-agent-image",
         "admin/user-margin",
         "admin/user-stat",
         "admin/users",
@@ -661,12 +645,7 @@
         "domains/trade"
       ]
     },
-    "DownloadHub": {
-      "path": "download",
-      "alias": [
-        "download/:platform"
-      ]
-    },
+    "DownloadHub": "download/:platform",
     "Drama": "drama",
     "EarningsHub": "earnings",
     "EcosystemHub": "ecosystem",
@@ -958,7 +937,6 @@
     "Settings": {
       "path": "settings",
       "alias": [
-        "settings/appearance",
         "settings/preferences"
       ]
     },
@@ -1043,7 +1021,6 @@
       ]
     },
     "VoiceStt": "tools/voice-stt",
-    "TopicList": "topics",
     "Traders": "traders",
     "UseCase": {
       "path": "use-cases",
