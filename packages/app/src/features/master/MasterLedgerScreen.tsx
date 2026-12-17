@@ -15,9 +15,11 @@ import { RefreshCw } from 'lucide-react-native'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 import { Button, Refreshable, Tappable } from '@ihui/ui-native'
 import {
+  buildWakeIdlePrompt,
   costText,
   employeeText,
   EMPLOYEE_LIMIT,
+  idleLedgerEmployees,
   LEDGER_PROMPT,
   modeLabel,
   percentText,
@@ -66,6 +68,8 @@ export function MasterLedgerScreen({
   const shown = active.slice(0, EMPLOYEE_LIMIT)
   const hiddenActive = active.length - shown.length
   const idleCount = staff.length - active.length
+  const idleEmployees = idleLedgerEmployees(employees)
+  const wakePrompt = buildWakeIdlePrompt(employees)
 
   return (
     <PageShell
@@ -214,6 +218,11 @@ export function MasterLedgerScreen({
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>下一步</Text>
             <View style={styles.actions}>
+              {wakePrompt && onAskMaster ? (
+                <Button variant="secondary" size="sm" onPress={() => onAskMaster(wakePrompt)}>
+                  叫醒空闲员工派第一单（{idleEmployees.length} 人）
+                </Button>
+              ) : null}
               {onAskMaster ? (
                 <Button variant="secondary" size="sm" onPress={() => onAskMaster(LEDGER_PROMPT)}>
                   让总管读账本给下一步

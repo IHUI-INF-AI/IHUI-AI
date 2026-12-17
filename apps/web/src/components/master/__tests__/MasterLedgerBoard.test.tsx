@@ -228,5 +228,36 @@ describe('MasterLedgerBoard', () => {
     render(<MasterLedgerBoard onClose={() => {}} />)
     expect(screen.queryByRole('button', { name: /打开变现路径/ })).toBeNull()
   })
+
+  it('有近 7 天没派过活的员工时，可一键把真实空闲名单递给总管叫醒派第一单', () => {
+    ledgerState.employees = [
+      employee(),
+      employee({
+        id: 'def-idle',
+        title: '冷板凳',
+        runs7d: 0,
+        runsTotal: 0,
+        successRate: 0,
+        costPoints7d: 0,
+      }),
+    ]
+    const onClose = vi.fn()
+    render(<MasterLedgerBoard onClose={onClose} />)
+
+    fireEvent.click(screen.getByRole('button', { name: '让总管叫醒 1 个空闲员工派第一单' }))
+
+    expect(openMaster).toHaveBeenCalledTimes(1)
+    expect(enqueue).toHaveBeenCalledTimes(1)
+    const prompt = String(enqueue.mock.calls[0]?.[0] ?? '')
+    expect(prompt).toContain('《冷板凳》')
+    expect(prompt).toContain('挑 1 到 3 个')
+    expect(prompt).toContain('不要替我停用、删除或改配置')
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('全员都在产出时不出「叫醒空闲员工」按钮', () => {
+    render(<MasterLedgerBoard onClose={() => {}} />)
+    expect(screen.queryByRole('button', { name: /叫醒.*空闲员工/ })).toBeNull()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

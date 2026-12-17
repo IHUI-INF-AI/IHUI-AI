@@ -34,9 +34,11 @@ import {
 import { toast } from '@/components/common/Toaster'
 import { useMasterLedger } from '@/hooks/use-master-ledger'
 import {
+  buildWakeIdlePrompt,
   costText,
   employeeText,
   EMPLOYEE_LIMIT,
+  idleLedgerEmployees,
   LEDGER_PROMPT,
   percentText,
   tokenText,
@@ -70,7 +72,9 @@ export function MasterLedgerBoard({
 
   const activeRows = ledger.employees.filter((emp) => emp.runs7d > 0)
   const activeEmployees = activeRows.slice(0, EMPLOYEE_LIMIT)
-  const idleCount = ledger.employees.length - activeRows.length
+  const idleEmployees = idleLedgerEmployees(ledger.employees)
+  const idleCount = idleEmployees.length
+  const wakePrompt = buildWakeIdlePrompt(ledger.employees)
   const hiddenActive = activeRows.length - activeEmployees.length
 
   const askMaster = React.useCallback(
@@ -299,6 +303,21 @@ export function MasterLedgerBoard({
             <span className="inline-flex items-center gap-1.5">
               <Coins className="h-3 w-3" aria-hidden />
               变现路径：把手里的产出变成钱（盘点 → 方案 → 落地）
+            </span>
+            <ChevronRight className="h-3 w-3" aria-hidden />
+          </Button>
+        ) : null}
+        {wakePrompt ? (
+          <Button
+            variant="ghost"
+            size="xs"
+            onClick={() => askMaster(wakePrompt)}
+            className="w-full justify-between gap-1 px-2 py-1.5 text-size-caption text-master-gold hover:bg-master-soft hover:text-master-ink"
+            aria-label={`让总管叫醒 ${idleCount} 个空闲员工派第一单`}
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <Sparkles className="h-3 w-3" aria-hidden />
+              叫醒空闲员工派第一单（{idleCount} 人）
             </span>
             <ChevronRight className="h-3 w-3" aria-hidden />
           </Button>
