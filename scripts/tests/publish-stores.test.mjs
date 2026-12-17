@@ -245,6 +245,27 @@ test('P12 runBuild 在非 Windows 上是未判定(不假装构建过)', () => {
   assert.match(r.detail, /Windows/)
 })
 
+test('P12b runBuild Windows 兜底出包链的三路基址统一走 fast.aizhs.top:8443', () => {
+  let captured = null
+  const r = P.runBuild({
+    platform: 'win32',
+    root: 'C:/repo',
+    versionCode: 103402000,
+    versionName: '1.34.2',
+    run: (cmd, args, opts) => {
+      captured = { cmd, args, opts }
+      return { code: 0, stdout: '', stderr: '' }
+    },
+  })
+  assert.equal(r.ok, true)
+  assert.equal(captured.cmd, 'pwsh')
+  for (const flag of ['-ApiBaseUrl', '-WebBaseUrl', '-WsBaseUrl']) {
+    const i = captured.args.indexOf(flag)
+    assert.ok(i >= 0, `缺参数 ${flag}`)
+    assert.equal(captured.args[i + 1], 'https://fast.aizhs.top:8443', `${flag} 未统一 fast`)
+  }
+})
+
 test('P13 CI 凭据桥:SA 认 env 原文/坏 JSON 落未判定;签名四键认 ORG_GRADLE_PROJECT_ 前缀', () => {
   const sa = JSON.stringify({ type: 'service_account', private_key: 'K', client_email: 'ci@example.com', project_id: 'p' })
   const ok = playServiceKey({ env: { GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: sa }, root: null })
