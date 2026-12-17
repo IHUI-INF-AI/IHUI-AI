@@ -1,0 +1,287 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+
+/**
+ * 总管模型档位选择器（跨端唯一实现，2026-12-18）。
+ *
+ * 为什么放这里：李总要求多端必须真正同一个组件，不允许 Web 一份、RN 再抄一份。
+ * 本组件用 React Native 原语写一份，RN 原生渲染，Web 经 react-native-web 承载；
+ * 两端只保留各自取主题与保存后 toast 的薄壳，界面、文案、开合、选中态全部同一份代码。
+ * 规格全部取 `@ihui/shared/ui/master-composer-spec`，选项取 `@ihui/shared/master-persona-options`。
+ */
+import { useEffect, useRef, useState } from 'react'
+import {
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native'
+import { Check, ChevronDown, Gauge } from 'lucide-react-native'
+import { rnCssDark, rnCssLight, getRnTokens, rnSpacing } from '@ihui/design-tokens'
+import {
+  MODEL_TIER_OPTIONS,
+  MODEL_TIER_PANEL_HINT,
+  modelTierLabel,
+  normalizeModelTier,
+  type MasterModelTier,
+} from '@ihui/shared'
+import { MASTER_COMPOSER_SPEC } from '@ihui/shared/ui/master-composer-spec'
+
+export interface MasterTierPickerProps {
+  value: MasterModelTier | null
+  saving?: boolean
+  disabled?: boolean
+  colorScheme?: 'light' | 'dark'
+  /** 选择结果始终为选项原值：auto / fast / strong；持久化时由宿主把 auto 映射成 null。 */
+  onSelect: (next: MasterModelTier) => void | Promise<unknown>
+}
+
+interface AnchorRect {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+const SPEC = MASTER_COMPOSER_SPEC.tierPicker
+
+export function MasterTierPicker({
+  value,
+  saving = false,
+  disabled = false,
+  colorScheme = 'light',
+  onSelect,
+}: MasterTierPickerProps) {
+  const [open, setOpen] = useState(false)
+  const [anchor, setAnchor] = useState<AnchorRect | null>(null)
+  const triggerRef = useRef<View>(null)
+  const { width: viewportWidth, height: viewportHeight } = useWindowDimensions()
+  const palette = colorScheme === 'dark' ? rnCssDark : rnCssLight
+  const tk = getRnTokens(colorScheme)
+  const tier = normalizeModelTier(value)
+  const blocked = disabled || saving
+
+  const close = () => setOpen(false)
+
+  useEffect(() => {
+    if (!open) {
+      setAnchor(null)
+      return
+    }
+    const node = triggerRef.current
+    if (!node || typeof node.measureInWindow !== 'function') return
+    node.measureInWindow((x, y, width, height) => {
+      setAnchor({ x, y, width, height })
+    })
+  }, [open])
+
+  useEffect(() => {
+    if (!open || Platform.OS !== 'web' || typeof document === 'undefined') return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [open])
+
+  const choose = (next: MasterModelTier): void => {
+    close()
+    if (blocked || next === tier) return
+    void onSelect(next)
+  }
+
+  const vw = viewportWidth || 1024
+  const vh = viewportHeight || 768
+  const panelLeft = anchor
+    ? Math.max(
+        SPEC.panel.edge,
+        Math.min(
+          anchor.x + anchor.width / 2 - SPEC.panel.width / 2,
+          vw - SPEC.panel.width - SPEC.panel.edge,
+        ),
+      )
+    : Math.max(SPEC.panel.edge, (vw - SPEC.panel.width) / 2)
+  const panelBottom = anchor ? Math.max(SPEC.panel.edge, vh - anchor.y + SPEC.panel.offset) : 0
+
+  return (
+    <>
+      <Pressable
+        ref={triggerRef}
+        testID="master-tier-picker-trigger"
+        role="button"
+        disabled={blocked}
+        accessibilityLabel={`模型档位：${modelTierLabel(tier)}，点击切换`}
+        accessibilityState={{ selected: tier !== 'auto', disabled: blocked }}
+        onPress={() => {
+          if (!blocked) setOpen((current) => !current)
+        }}
+        style={(state) => {
+          const s = state as typeof state & { hovered?: boolean; focused?: boolean }
+          return [
+            styles.trigger,
+            {
+              backgroundColor: s.hovered && !blocked ? palette.masterSoft : palette.masterSurface,
+              borderColor: s.focused ? tk.stroke.focus : tk.stroke.subtle,
+              opacity: blocked ? 0.5 : 1,
+            },
+            s.focused && Platform.OS === 'web'
+              ? {
+                  outlineStyle: 'solid',
+                  outlineWidth: 2,
+                  outlineOffset: 0,
+                  outlineColor: tk.stroke.focus,
+                }
+              : null,
+          ]
+        }}
+      >
+        <Gauge size={SPEC.trigger.icon} color={palette.masterGold} />
+        <Text style={[styles.triggerText, { color: palette.masterInkMuted }]} numberOfLines={1}>
+          {modelTierLabel(tier)}
+        </Text>
+        <View style={open ? styles.chevronOpen : undefined}>
+          <ChevronDown size={SPEC.trigger.chevron} color={palette.masterInkFaint} />
+        </View>
+      </Pressable>
+
+      <Modal
+        visible={open}
+        transparent
+        animationType="none"
+        onRequestClose={close}
+        statusBarTranslucent
+      >
+        <View style={styles.modalRoot}>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={close}
+            accessibilityLabel="关闭模型档位选择"
+          />
+          <View
+            testID="master-tier-picker"
+            style={[
+              styles.panel,
+              {
+                left: panelLeft,
+                bottom: panelBottom,
+                opacity: anchor ? 1 : 0,
+                backgroundColor: palette.masterSurface,
+                borderColor: tk.stroke.subtle,
+                boxShadow: SPEC.panel.shadow,
+              },
+            ]}
+          >
+            <Text style={[styles.panelHint, { color: palette.masterInkFaint }]}>
+              {MODEL_TIER_PANEL_HINT}
+            </Text>
+            <View style={styles.optionList}>
+              {MODEL_TIER_OPTIONS.map((option) => {
+                const active = tier === option.value
+                return (
+                  <Pressable
+                    key={option.value}
+                    role="option"
+                    aria-selected={active}
+                    onPress={() => choose(option.value)}
+                    style={(state) => {
+                      const s = state as typeof state & { hovered?: boolean }
+                      return [
+                        styles.option,
+                        {
+                          backgroundColor: s.hovered
+                            ? palette.masterSoft
+                            : active
+                              ? palette.masterGoldSoft
+                              : palette.masterSurface,
+                          borderColor: active ? tk.stroke.warning : tk.stroke.subtle,
+                        },
+                      ]
+                    }}
+                  >
+                    <View style={styles.optionTitleRow}>
+                      <Text
+                        style={[
+                          styles.optionTitle,
+                          { color: active ? palette.masterInk : palette.masterInkMuted },
+                        ]}
+                      >
+                        {option.label}
+                      </Text>
+                      {active ? (
+                        <Check size={SPEC.option.check} color={palette.masterGold} />
+                      ) : null}
+                    </View>
+                    <Text style={[styles.optionHint, { color: palette.masterInkSubtle }]}>
+                      {option.hint}
+                    </Text>
+                  </Pressable>
+                )
+              })}
+            </View>
+          </View>
+        </View>
+      </Modal>
+    </>
+  )
+}
+
+const styles = StyleSheet.create({
+  trigger: {
+    height: SPEC.trigger.height,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPEC.trigger.gap,
+    paddingHorizontal: SPEC.trigger.padX,
+    borderRadius: SPEC.trigger.radius,
+    borderWidth: SPEC.trigger.borderWidth,
+  },
+  triggerText: {
+    fontSize: SPEC.trigger.fontSize,
+    lineHeight: SPEC.trigger.lineHeight,
+  },
+  chevronOpen: {
+    transform: [{ rotate: '180deg' }],
+  },
+  modalRoot: {
+    flex: 1,
+  },
+  panel: {
+    position: 'absolute',
+    width: SPEC.panel.width,
+    borderRadius: SPEC.panel.radius,
+    borderWidth: SPEC.panel.borderWidth,
+    padding: SPEC.panel.pad,
+  },
+  panelHint: {
+    fontSize: SPEC.hint.fontSize,
+    lineHeight: SPEC.hint.lineHeight,
+    paddingHorizontal: SPEC.hint.padX,
+    paddingTop: SPEC.hint.padTop,
+    paddingBottom: SPEC.hint.padBottom,
+  },
+  optionList: {
+    gap: SPEC.panel.gap,
+  },
+  option: {
+    paddingHorizontal: SPEC.option.padX,
+    paddingVertical: SPEC.option.padY,
+    borderRadius: SPEC.option.radius,
+    borderWidth: SPEC.option.borderWidth,
+  },
+  optionTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPEC.option.titleGap,
+  },
+  optionTitle: {
+    fontSize: SPEC.option.titleSize,
+    lineHeight: SPEC.option.titleLineHeight,
+  },
+  optionHint: {
+    marginTop: rnSpacing['2xs'],
+    fontSize: SPEC.option.hintSize,
+    lineHeight: SPEC.option.hintLineHeight,
+  },
+})

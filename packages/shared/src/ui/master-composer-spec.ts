@@ -1,0 +1,110 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+
+/**
+ * 总管 AI 输入卡结构契约（2026-12-18 立，Web 桌面形态为唯一基准）。
+ *
+ * 为什么要有它：Web 的 `MessageInput`（DOM/CSS）与 RN 的 `InputArea`（原生视图）
+ * 曾经各写一套尺寸与结构，改了一端另一端不会跟，肉眼就能看出两张脸。
+ * 本文件把两边必须同值的几何、槽位顺序和档位面板规格收成唯一一份：
+ * - Web 侧源码类名由 `packages/shared/src/ui/__tests__/master-composer-wiring.test.ts` 钉住；
+ * - RN 侧 `InputArea` 与共享 `MasterTierPicker` 直接消费这些数值；
+ * - 档位选择器本身已收成唯一实现 `packages/app/src/components/MasterTierPicker.tsx`，
+ *   Web 经 react-native-web 承载、RN 原生承载，两端渲染的是同一个组件。
+ *
+ * 只允许用户明确要求「某一端单独变化」时才在这里新增分叉；否则一律改本文件同时生效。
+ */
+import {
+  GEOMETRY_PX,
+  ICON_SIZES,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+  STROKE_WIDTH,
+} from '@ihui/design-tokens'
+
+export const MASTER_COMPOSER_TOOLBAR_SLOTS = {
+  left: ['plus'],
+  right: ['voice', 'model', 'send'],
+} as const
+
+export const MASTER_COMPOSER_SPEC = {
+  shell: {
+    radius: rnRadiusFor.panel,
+    borderWidth: STROKE_WIDTH.base,
+  },
+  /** 顶部居中拖拽手柄：对齐 web `h-1.5 w-14 rounded-md border`（6×56，压在卡片上沿）。 */
+  handle: {
+    width: 56,
+    height: rnSpacing['xs-loose'],
+    radius: rnRadiusFor.control,
+    borderWidth: STROKE_WIDTH.base,
+    /** 命中盒高度（仅移动端放大触控面积，视觉仍按 6 高绘制）。 */
+    hitHeight: 24,
+  },
+  /** 文本区：web 外层 `px-3 pt-2`，textarea `text-body leading-snug`、`height: 3lh`、`pr-3`。 */
+  input: {
+    defaultLines: 3,
+    fontSize: rnType.body.size,
+    /** web `leading-snug` = 1.375 × 14 = 19.25；三行高 = 57.75。 */
+    lineHeight: rnType.body.size * 1.375,
+    wrapperPadX: rnSpacing.md,
+    wrapperPadTop: rnSpacing.sm,
+    padLeft: 0,
+    padRight: rnSpacing.md,
+    padTop: 0,
+    padBottom: 0,
+    placeholderOpacity: 0.7,
+  },
+  /** 工具条：web `px-2 pt-1 pb-2 gap-1` + 32 高控件。 */
+  toolbar: {
+    padX: rnSpacing.sm,
+    padTop: rnSpacing.xs,
+    padBottom: rnSpacing.sm,
+    gap: rnSpacing.xs,
+    control: GEOMETRY_PX.controlBox,
+    icon: ICON_SIZES.md,
+  },
+  /** 模型档位选择器：web 端与 RN 端共用 `MasterTierPicker` 的唯一规格。 */
+  tierPicker: {
+    trigger: {
+      height: GEOMETRY_PX.controlBox,
+      padX: rnSpacing['sm-loose'],
+      gap: rnSpacing.xs,
+      radius: rnRadiusFor.control,
+      borderWidth: STROKE_WIDTH.base,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      icon: ICON_SIZES.sm,
+      chevron: ICON_SIZES.xs,
+    },
+    panel: {
+      width: 260,
+      radius: rnRadiusFor.panel,
+      borderWidth: STROKE_WIDTH.base,
+      pad: rnSpacing['xs-loose'],
+      gap: rnSpacing.xs,
+      offset: rnSpacing['xs-loose'],
+      edge: rnSpacing.sm,
+      shadow: '0 8px 24px rgba(0, 0, 0, 0.16)',
+    },
+    hint: {
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.caption.lineHeight,
+      padX: rnSpacing.sm,
+      padTop: rnSpacing['2xs'],
+      padBottom: rnSpacing.xs,
+    },
+    option: {
+      padX: rnSpacing.sm,
+      padY: rnSpacing['xs-loose'],
+      radius: rnRadiusFor.control,
+      borderWidth: STROKE_WIDTH.base,
+      titleSize: rnType.label.size,
+      titleLineHeight: rnType.label.lineHeight,
+      hintSize: rnType.badge.size,
+      hintLineHeight: rnType.caption.lineHeight,
+      titleGap: rnSpacing['xs-loose'],
+      check: ICON_SIZES.xs,
+    },
+  },
+} as const
