@@ -211,17 +211,26 @@ function briefingLine(text: string, limit = 200): string {
 export function buildReportBriefing(
   items: readonly MasterReportItem[],
   now: Date = new Date(),
-  options: { execution?: MasterReportExecutionBudget | null } = {},
+  options: { execution?: MasterReportExecutionBudget | null; total?: number | null } = {},
 ): string {
   const digest = buildReportDigest(items, now)
   const pending = reportFilterCounts(items).pending
+  const requestedTotal =
+    typeof options.total === 'number' && Number.isFinite(options.total)
+      ? Math.max(0, Math.floor(options.total))
+      : 0
+  const cumulative = Math.max(digest.total, requestedTotal)
+  const partial = cumulative > digest.total
   const lines = [`值班简报 · ${localDateStamp(now)}`]
   if (digest.todayTotal === 0) {
     lines.push('今天还没有新的值班回报。')
   } else {
-    lines.push(`今日 ${digest.todayTotal} 轮：成功 ${digest.todayOk}，没跑成 ${digest.todayFailed}`)
+    const scope = partial ? `（已加载最近 ${digest.total} 条，按这部分统计）` : ''
+    lines.push(
+      `今日 ${digest.todayTotal} 轮：成功 ${digest.todayOk}，没跑成 ${digest.todayFailed}${scope}`,
+    )
   }
-  lines.push(`待处理 ${pending} 条 · 累计 ${digest.total} 条`)
+  lines.push(`待处理 ${pending} 条 · 累计 ${cumulative} 条`)
   if (options.execution) {
     lines.push(`今日执行剩余 ${options.execution.remaining}/${options.execution.dailyLimit}`)
   }

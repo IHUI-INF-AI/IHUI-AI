@@ -934,6 +934,8 @@ describe('MasterReportInbox 值班汇报收件箱', () => {
     await screen.findByRole('dialog', { name: '值班汇报' })
     expect(screen.getByText('今日早报')).toBeTruthy()
     expect(screen.queryByText('前天周报')).toBeNull()
+    expect(screen.getByText('最近 2 条里今日 2 轮')).toBeTruthy()
+    expect(screen.getByText('累计 3 条')).toBeTruthy()
     expect(screen.getByText('已展示最近 2 条 / 共 3 条')).toBeTruthy()
     const loadMore = await screen.findByRole('button', { name: '加载更早（还有 1 条）' })
     fireEvent.click(loadMore)
@@ -942,6 +944,8 @@ describe('MasterReportInbox 值班汇报收件箱', () => {
       expect(fetchMock.mock.calls.some((call) => String(call[0]).includes('limit=100'))).toBe(true),
     )
     await screen.findByText('前天周报')
+    expect(screen.getByText('今日 3 轮')).toBeTruthy()
+    expect(screen.getByText('累计 3 条')).toBeTruthy()
     expect(screen.queryByRole('button', { name: /加载更早/ })).toBeNull()
   })
 

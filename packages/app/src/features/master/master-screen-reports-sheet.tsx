@@ -339,6 +339,8 @@ export function MasterReportsSheet({
   }
 
   const hasItems = fullDigest.total > 0
+  const totalCount = Math.max(total, fullDigest.total)
+  const partial = totalCount > fullDigest.total
   const chipPalette = {
     activeBg: tk.brand.cta,
     activeBorder: tk.stroke.selected,
@@ -351,7 +353,7 @@ export function MasterReportsSheet({
   }
   const handleCopyBriefing = async () => {
     if (!onCopyBriefing || items.length === 0) return
-    const text = buildReportBriefing(items, new Date(), { execution })
+    const text = buildReportBriefing(items, new Date(), { execution, total: totalCount })
     try {
       const ok = await onCopyBriefing(text)
       setExecuteNotice(
@@ -387,10 +389,9 @@ export function MasterReportsSheet({
 
   return (
     <>
-      <Tappable
+      <Button variant="icon-muted" size="icon-sm"
         style={styles.sheetBackdrop}
         onPress={onClose}
-        accessibilityRole="button"
         accessibilityLabel="关闭值班汇报"
       />
       <View style={styles.sheet}>
@@ -413,9 +414,7 @@ export function MasterReportsSheet({
           </View>
           {onCopyBriefing && hasItems ? (
             <Tappable
-              style={styles.headerAction}
               onPress={() => void handleCopyBriefing()}
-              accessibilityRole="button"
               accessibilityLabel="复制简报"
             >
               <Copy size={ICON_SIZES.md} color={tk.text.secondary} />
@@ -427,11 +426,9 @@ export function MasterReportsSheet({
               style={styles.headerAction}
               onPress={onRefresh}
               disabled={loading || refreshing}
-              accessibilityRole="button"
-              accessibilityLabel="刷新值班汇报"
-            >
+              accessibilityLabel="刷新值班汇报">
               <RefreshCw size={ICON_SIZES.md} color={tk.text.secondary} />
-            </Tappable>
+            </Button>
           ) : null}
           <CloseButton onPress={onClose} accessibilityLabel="关闭" />
         </View>
@@ -459,7 +456,11 @@ export function MasterReportsSheet({
         {hasItems ? (
           <>
             <View style={styles.reportSummary}>
-              <Text style={styles.reportSummaryStrong}>{`今日 ${fullDigest.todayTotal} 轮`}</Text>
+              <Text style={styles.reportSummaryStrong}>
+                {partial
+                  ? `最近 ${fullDigest.total} 条里今日 ${fullDigest.todayTotal} 轮`
+                  : `今日 ${fullDigest.todayTotal} 轮`}
+              </Text>
               <Text style={styles.reportSummaryText}>{`成功 ${fullDigest.todayOk}`}</Text>
               <Text
                 style={
@@ -468,7 +469,7 @@ export function MasterReportsSheet({
               >
                 {`没跑成 ${fullDigest.todayFailed}`}
               </Text>
-              <Text style={styles.reportSummaryText}>{`累计 ${fullDigest.total} 条`}</Text>
+              <Text style={styles.reportSummaryText}>{`累计 ${totalCount} 条`}</Text>
               {execution ? (
                 <Text style={styles.reportSummaryText}>
                   {`今日执行剩余 ${execution.remaining}/${execution.dailyLimit}`}

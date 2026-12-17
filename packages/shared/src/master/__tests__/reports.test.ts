@@ -591,4 +591,23 @@ describe('report labels', () => {
       '值班简报 · 2026-12-17\n今天还没有新的值班回报。\n待处理 0 条 · 累计 0 条',
     )
   })
+
+  it('简报在只加载部分历史时使用真实总数并注明统计范围', () => {
+    const now = new Date('2026-12-17T12:00:00')
+    const rows = [
+      item({
+        id: 'p1',
+        title: '官网值守',
+        kind: 'always_on',
+        ok: false,
+        summary: '接口返回 500',
+        created_at: '2026-12-17T10:00:00',
+      }),
+    ]
+    const text = buildReportBriefing(rows, now, { total: 80 })
+    expect(text).toContain('今日 1 轮：成功 0，没跑成 1（已加载最近 1 条，按这部分统计）')
+    expect(text).toContain('待处理 1 条 · 累计 80 条')
+    expect(buildReportBriefing(rows, now, { total: 1 })).not.toContain('按这部分统计')
+    expect(buildReportBriefing(rows, now, { total: 0 })).toContain('累计 1 条')
+  })
 })

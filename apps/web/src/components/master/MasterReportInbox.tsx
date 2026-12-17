@@ -391,7 +391,9 @@ export function MasterReportInbox({
     }
     setCopyingBriefing(true)
     try {
-      await navigator.clipboard.writeText(buildReportBriefing(items, new Date(), { execution }))
+      await navigator.clipboard.writeText(
+        buildReportBriefing(items, new Date(), { execution, total }),
+      )
       toast.success('今日简报已复制', {
         description: '可以直接粘贴发给同事，或记到今天的日报里。',
       })
@@ -712,12 +714,16 @@ export function MasterReportInbox({
           ) : (
             <>
               <div className="mx-1 mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md bg-master-soft px-2.5 py-1.5 text-size-caption tabular-nums text-master-ink-subtle">
-                <span className="font-medium text-master-ink">今日 {fullDigest.todayTotal} 轮</span>
+                <span className="font-medium text-master-ink">
+                  {hasMoreReports
+                    ? `最近 ${items.length} 条里今日 ${fullDigest.todayTotal} 轮`
+                    : `今日 ${fullDigest.todayTotal} 轮`}
+                </span>
                 <span>成功 {fullDigest.todayOk}</span>
                 <span className={fullDigest.todayFailed > 0 ? 'text-master-red' : undefined}>
                   没跑成 {fullDigest.todayFailed}
                 </span>
-                <span className="text-master-ink-faint">累计 {fullDigest.total} 条</span>
+                <span className="text-master-ink-faint">累计 {total} 条</span>
                 {execution ? (
                   <span className="text-master-ink-faint">
                     今日执行剩余 {execution.remaining}/{execution.dailyLimit}

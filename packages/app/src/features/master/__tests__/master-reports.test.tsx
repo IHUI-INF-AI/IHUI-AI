@@ -877,9 +877,10 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
     expect(screen.getByText(/支招回执 · 已请总管为 1 条汇报支招/)).toBeTruthy()
   })
 
-  it('还有更早的汇报时显示已展示条数与加载更早按钮', () => {
+  it('还有更早的汇报时显示已展示条数、真实累计数并注明统计范围', () => {
     const reports = makeReports()
     const onLoadMore = vi.fn()
+    const onCopyBriefing = vi.fn((_text: string) => true)
     render(
       <MasterReportsSheet
         open
@@ -891,9 +892,16 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
         hasMore
         unread={0}
         onLoadMore={onLoadMore}
+        onCopyBriefing={onCopyBriefing}
       />,
     )
+    expect(screen.getByText('最近 3 条里今日 3 轮')).toBeTruthy()
+    expect(screen.getByText('累计 80 条')).toBeTruthy()
     expect(screen.getByText('已展示最近 3 条 / 共 80 条')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '复制简报' }))
+    const text = String(onCopyBriefing.mock.calls[0]?.[0] ?? '')
+    expect(text).toContain('（已加载最近 3 条，按这部分统计）')
+    expect(text).toContain('待处理 1 条 · 累计 80 条')
     fireEvent.click(screen.getByRole('button', { name: '加载更早的汇报，还有 77 条' }))
     expect(onLoadMore).toHaveBeenCalledTimes(1)
   })
