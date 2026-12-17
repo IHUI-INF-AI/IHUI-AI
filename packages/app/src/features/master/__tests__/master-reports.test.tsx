@@ -897,5 +897,28 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
     fireEvent.click(screen.getByRole('button', { name: '加载更早的汇报，还有 77 条' }))
     expect(onLoadMore).toHaveBeenCalledTimes(1)
   })
+
+  it('可按关键词搜索汇报并显示无匹配提示', () => {
+    const reports = makeReports()
+    render(
+      <MasterReportsSheet
+        open
+        onClose={() => {}}
+        styles={styles}
+        tk={tk}
+        items={reports.items}
+        unread={0}
+      />,
+    )
+    const search = screen.getByLabelText('搜索值班汇报')
+    fireEvent.change(search, { target: { value: '接口' } })
+    expect(screen.getByText('全部 1')).toBeTruthy()
+    expect(screen.queryByText('每日早报')).toBeNull()
+
+    fireEvent.change(search, { target: { value: '查无此项' } })
+    expect(
+      screen.getByText('没有找到匹配「查无此项」的值班汇报，换个关键词，或加载更早的历史再找找。'),
+    ).toBeTruthy()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

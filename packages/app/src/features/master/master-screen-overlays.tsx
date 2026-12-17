@@ -232,6 +232,7 @@ export function MasterScreenOverlays({
           onClose={() => setReportsOpen(false)}
           styles={styles as never}
           tk={tk}
+          colorScheme={mode}
           items={reports.items}
           total={reports.total ?? reports.items.length}
           hasMore={reports.hasMore ?? false}

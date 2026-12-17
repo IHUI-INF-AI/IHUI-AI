@@ -29,6 +29,7 @@ import {
   reportHandleAllTargets,
   reportHasMore,
   reportKindLabel,
+  reportMatchesQuery,
   reportStatusLabel,
   resolvedOriginalReportIds,
   showsReportDetail,
@@ -456,5 +457,33 @@ describe('report labels', () => {
     expect(reportHasMore(50, 120, 50)).toBe(true)
     expect(reportHasMore(120, 120, 150)).toBe(false)
     expect(reportHasMore(50, 500, 300)).toBe(false)
+  })
+
+  it('按关键词在标题、摘要、正文和类型名称里筛选汇报，并同步收窄筛选计数', () => {
+    const rows = [
+      item({
+        id: 'a',
+        title: '官网值守',
+        kind: 'always_on',
+        ok: false,
+        summary: '接口返回 500',
+        detail: '上游超时',
+      }),
+      item({ id: 'b', title: '每日早报', kind: 'schedule', ok: true, summary: '早报已生成' }),
+      item({ id: 'c', kind: 'master_auto_followup', ok: true, summary: '建议重试接口' }),
+    ]
+    expect(reportMatchesQuery(rows[0], '  500 ')).toBe(true)
+    expect(reportMatchesQuery(rows[0], '上游')).toBe(true)
+    expect(reportMatchesQuery(rows[2], '总管跟进')).toBe(true)
+    expect(reportMatchesQuery(rows[1], '接口')).toBe(false)
+    expect(reportMatchesQuery(rows[1], '')).toBe(true)
+    expect(filterReportItems(rows, 'all', '接口').map((row) => row.id)).toEqual(['a', 'c'])
+    expect(filterReportItems(rows, 'pending', '接口').map((row) => row.id)).toEqual(['a', 'c'])
+    expect(reportFilterCounts(rows, '接口')).toEqual({
+      all: 2,
+      pending: 2,
+      execution_succeeded: 0,
+      execution_failed: 0,
+    })
   })
 })

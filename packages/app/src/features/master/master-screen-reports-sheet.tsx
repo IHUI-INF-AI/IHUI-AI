@@ -11,7 +11,7 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { CheckCheck, ChevronDown, ChevronRight, Inbox, RefreshCw, X } from 'lucide-react-native'
+import { CheckCheck, ChevronDown, ChevronRight, Inbox, RefreshCw } from 'lucide-react-native'
 import {
   REPORT_BATCH_EXECUTION_LIMIT,
   REPORT_FILTERS,
@@ -48,6 +48,8 @@ import {
 import { FONT_WEIGHTS, ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 import { Button, OptionChip, Tappable } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
+import { SearchInput } from '../../components/SearchInput'
+import { CloseButton } from '../../components/CloseButton'
 import type { createMasterStyles } from './master-styles'
 import type {
   MasterReportBatchExecuteOutcome,
@@ -89,6 +91,7 @@ export function MasterReportsSheet({
   onExecuteBatch,
   onRequestFollowup,
   onRequestFollowups,
+  colorScheme = 'light',
   onLoadMore,
   onOpenHistory,
   titleLabel = REPORT_INBOX_TITLE,
@@ -97,6 +100,7 @@ export function MasterReportsSheet({
   onClose: () => void
   styles: ReturnType<typeof createMasterStyles>
   tk: AppThemeTokens
+  colorScheme?: 'light' | 'dark'
   items: MasterReportItem[]
   total?: number
   hasMore?: boolean
@@ -125,14 +129,22 @@ export function MasterReportsSheet({
 }) {
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
   const [filter, setFilter] = useState<ReportFilter>('all')
+  const [search, setSearch] = useState('')
   const [executeNotice, setExecuteNotice] = useState<{ ok: boolean; text: string } | null>(null)
   const [autoHandling, setAutoHandling] = useState(false)
   const [batchReceipt, setBatchReceipt] = useState<BatchReceiptState | null>(null)
   const [followupReceipt, setFollowupReceipt] = useState<BatchReceiptState | null>(null)
+  const trimmedSearch = search.trim()
   const fullDigest = useMemo(() => buildReportDigest(items, new Date()), [items])
-  const filteredItems = useMemo(() => filterReportItems(items, filter), [items, filter])
+  const filteredItems = useMemo(
+    () => filterReportItems(items, filter, trimmedSearch),
+    [items, filter, trimmedSearch],
+  )
   const digest = useMemo(() => buildReportDigest(filteredItems, new Date()), [filteredItems])
-  const filterCounts = useMemo(() => reportFilterCounts(items), [items])
+  const filterCounts = useMemo(
+    () => reportFilterCounts(items, trimmedSearch),
+    [items, trimmedSearch],
+  )
   const executedIds = useMemo(() => successfullyExecutedReportIds(items), [items])
   const resolvedIds = useMemo(() => resolvedOriginalReportIds(items), [items])
   const failedExecutions = useMemo(() => latestFailedExecutionByReportIds(items), [items])
@@ -162,6 +174,7 @@ export function MasterReportsSheet({
     if (!open) {
       setBatchReceipt(null)
       setFollowupReceipt(null)
+      setSearch('')
     }
   }, [open])
   if (!open) return null
@@ -346,14 +359,7 @@ export function MasterReportsSheet({
               <RefreshCw size={ICON_SIZES.md} color={tk.text.secondary} />
             </Tappable>
           ) : null}
-          <Tappable
-            style={styles.headerAction}
-            onPress={onClose}
-            accessibilityRole="button"
-            accessibilityLabel="关闭"
-          >
-            <X size={ICON_SIZES.md} color={tk.text.secondary} />
-          </Tappable>
+          <CloseButton onPress={onClose} accessibilityLabel="关闭" />
         </View>
 
         {errorText ? <Text style={styles.reportBodyHint}>{`读取失败：${errorText}`}</Text> : null}
@@ -394,6 +400,17 @@ export function MasterReportsSheet({
                   {`今日执行剩余 ${execution.remaining}/${execution.dailyLimit}`}
                 </Text>
               ) : null}
+            </View>
+
+            <View style={{ paddingHorizontal: rnSpacing.md, paddingBottom: rnSpacing.xs }}>
+              <SearchInput
+                value={search}
+                onChangeText={setSearch}
+                placeholder="搜索标题、摘要或正文"
+                accessibilityLabel="搜索值班汇报"
+                voiceEnabled={false}
+                colorScheme={colorScheme}
+              />
             </View>
 
             <View style={styles.reportFilterRow}>
@@ -558,7 +575,9 @@ export function MasterReportsSheet({
 
             {digest.total === 0 ? (
               <Text style={styles.reportFilterEmpty}>
-                这个筛选下没有值班汇报，切回「全部」看看。
+                {trimmedSearch
+                  ? `没有找到匹配「${trimmedSearch}」的值班汇报，换个关键词，或加载更早的历史再找找。`
+                  : '这个筛选下没有值班汇报，切回「全部」看看。'}
               </Text>
             ) : (
               <ScrollView

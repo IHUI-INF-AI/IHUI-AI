@@ -17,7 +17,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckCheck, ChevronDown, ChevronRight, Inbox, Loader2, RefreshCw } from 'lucide-react'
 
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Button, Input, TapTarget } from '@ihui/ui-react'
 import {
   REPORT_BATCH_EXECUTION_LIMIT,
   REPORT_FILTERS,
@@ -236,6 +236,7 @@ export function MasterReportInbox({
   const [requestingId, setRequestingId] = useState<string | null>(null)
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
   const [filter, setFilter] = useState<ReportFilter>('all')
+  const [search, setSearch] = useState('')
   const [reportLimit, setReportLimit] = useState(REPORT_PAGE_SIZE)
   const [batchExecuting, setBatchExecuting] = useState(false)
   const [batchFollowupExecuting, setBatchFollowupExecuting] = useState(false)
@@ -279,10 +280,17 @@ export function MasterReportInbox({
   const unread = data?.unread ?? 0
   const hasMoreReports = reportHasMore(items.length, total, reportLimit)
   const execution = data?.execution ?? null
+  const trimmedSearch = search.trim()
   const fullDigest = useMemo(() => buildReportDigest(items, new Date()), [items])
-  const filteredItems = useMemo(() => filterReportItems(items, filter), [items, filter])
+  const filteredItems = useMemo(
+    () => filterReportItems(items, filter, trimmedSearch),
+    [items, filter, trimmedSearch],
+  )
   const digest = useMemo(() => buildReportDigest(filteredItems, new Date()), [filteredItems])
-  const filterCounts = useMemo(() => reportFilterCounts(items), [items])
+  const filterCounts = useMemo(
+    () => reportFilterCounts(items, trimmedSearch),
+    [items, trimmedSearch],
+  )
   const pendingCount = filterCounts.pending
   const executedIds = useMemo(() => successfullyExecutedReportIds(items), [items])
   const resolvedIds = useMemo(() => resolvedOriginalReportIds(items), [items])
@@ -314,6 +322,7 @@ export function MasterReportInbox({
       setBatchReceipt(null)
       setFollowupReceipt(null)
       setHandleAllSummary(null)
+      setSearch('')
     }
   }, [open])
 
@@ -628,6 +637,16 @@ export function MasterReportInbox({
                 ) : null}
               </div>
 
+              <div className="mx-1 mb-1.5">
+                <Input
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="搜索标题、摘要或正文"
+                  aria-label="搜索值班汇报"
+                  className="h-7 text-size-caption"
+                />
+              </div>
+
               <div className="mx-1 mb-1.5 flex flex-wrap items-center gap-1">
                 {REPORT_FILTERS.map((option) => {
                   const active = filter === option.value
@@ -819,7 +838,9 @@ export function MasterReportInbox({
 
               {digest.total === 0 ? (
                 <p className="px-3 py-6 text-center text-label leading-5 text-master-ink-muted">
-                  这个筛选下没有值班汇报，切回「全部」看看。
+                  {trimmedSearch
+                    ? `没有找到匹配「${trimmedSearch}」的值班汇报，换个关键词，或加载更早的历史再找找。`
+                    : '这个筛选下没有值班汇报，切回「全部」看看。'}
                 </p>
               ) : (
                 <ul className="space-y-1">

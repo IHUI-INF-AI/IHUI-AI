@@ -285,36 +285,52 @@ function isPendingReport(
   return !item.ok && !resolvedSourceIds.has(item.id)
 }
 
-/** 按档位筛选值班汇报；计数与筛选共用同一份判据，不在两端各写一套。 */
+/** 关键词是否命中某条值班汇报：标题、摘要、正文、类型名称任一处包含即可。 */
+export function reportMatchesQuery(
+  item: MasterReportItem,
+  query: string | null | undefined,
+): boolean {
+  const needle = (query ?? '').trim().toLowerCase()
+  if (!needle) return true
+  return [item.title, item.summary, item.detail, reportKindLabel(item.kind)].some((text) =>
+    (text ?? '').toLowerCase().includes(needle),
+  )
+}
+
+/** 按档位与关键词筛选值班汇报；计数与筛选共用同一份判据，不在两端各写一套。 */
 export function filterReportItems(
   items: readonly MasterReportItem[],
   filter: ReportFilter,
+  query: string | null | undefined = '',
 ): MasterReportItem[] {
-  if (filter === 'all') return [...items]
+  const scoped = query ? items.filter((item) => reportMatchesQuery(item, query)) : [...items]
+  if (filter === 'all') return scoped
   if (filter === 'execution_succeeded') {
-    return items.filter((item) => item.kind === 'master_auto_execution' && item.ok)
+    return scoped.filter((item) => item.kind === 'master_auto_execution' && item.ok)
   }
   if (filter === 'execution_failed') {
-    return items.filter((item) => item.kind === 'master_auto_execution' && !item.ok)
+    return scoped.filter((item) => item.kind === 'master_auto_execution' && !item.ok)
   }
   const executedIds = successfullyExecutedReportIds(items)
   const resolvedSourceIds = resolvedFollowupSourceIds(items, executedIds)
-  return items.filter((item) => isPendingReport(item, executedIds, resolvedSourceIds))
+  return scoped.filter((item) => isPendingReport(item, executedIds, resolvedSourceIds))
 }
 
-/** 四个筛选档位各自的实时条数，供两端的筛选片展示角标。 */
+/** 四个筛选档位各自的实时条数，供两端的筛选片展示角标；有关键词时按命中范围计数。 */
 export function reportFilterCounts(
   items: readonly MasterReportItem[],
+  query: string | null | undefined = '',
 ): Record<ReportFilter, number> {
+  const scoped = query ? items.filter((item) => reportMatchesQuery(item, query)) : items
   const counts: Record<ReportFilter, number> = {
-    all: items.length,
+    all: scoped.length,
     pending: 0,
     execution_succeeded: 0,
     execution_failed: 0,
   }
   const executedIds = successfullyExecutedReportIds(items)
   const resolvedSourceIds = resolvedFollowupSourceIds(items, executedIds)
-  for (const item of items) {
+  for (const item of scoped) {
     if (item.kind === 'master_auto_execution') {
       if (item.ok) counts.execution_succeeded += 1
       else counts.execution_failed += 1

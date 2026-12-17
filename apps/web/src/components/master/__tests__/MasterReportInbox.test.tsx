@@ -944,5 +944,58 @@ describe('MasterReportInbox 值班汇报收件箱', () => {
     await screen.findByText('前天周报')
     expect(screen.queryByRole('button', { name: /加载更早/ })).toBeNull()
   })
+
+  it('可按关键词搜索汇报标题、摘要与正文，并显示无匹配提示', async () => {
+    const now = new Date().toISOString()
+    const payload = {
+      items: [
+        {
+          id: 'r1',
+          title: '官网值守',
+          kind: 'always_on',
+          ok: false,
+          status: 'failed',
+          summary: '接口返回 500',
+          detail: '上游接口超时',
+          created_at: now,
+        },
+        {
+          id: 'r2',
+          title: '每日早报',
+          kind: 'schedule',
+          ok: true,
+          status: 'success',
+          summary: '早报已生成',
+          detail: '',
+          created_at: now,
+        },
+      ],
+      total: 2,
+      unread: 0,
+      seen_at: null,
+      executing: [],
+      suggesting: [],
+    }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => okEnvelope(payload)),
+    )
+    renderInbox()
+
+    fireEvent.click(await screen.findByRole('button', { name: '值班汇报' }))
+    await screen.findByRole('dialog', { name: '值班汇报' })
+    const searchInput = screen.getByLabelText('搜索值班汇报')
+    fireEvent.change(searchInput, { target: { value: '接口' } })
+
+    expect(screen.getByText('官网值守')).toBeTruthy()
+    expect(screen.queryByText('每日早报')).toBeNull()
+    expect(screen.getByRole('button', { name: /^全部\s*1$/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^待处理\s*1$/ })).toBeTruthy()
+
+    fireEvent.change(searchInput, { target: { value: '查无此项' } })
+    expect(
+      screen.getByText('没有找到匹配「查无此项」的值班汇报，换个关键词，或加载更早的历史再找找。'),
+    ).toBeTruthy()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
