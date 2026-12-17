@@ -2390,6 +2390,7 @@ function countHandRolledAvatar(text, rel) {
   const r = rel || ''
   if (/\/__tests__\/|\/tests\/|\.test\./.test(r)) return 0
   if (/^packages\/ui-native\/src\/avatar\.tsx$/.test(r)) return 0
+  const fileIsAvatar = /(?:^|\/)[^/]*avatar[^/]*\.(?:tsx?|jsx?)$/i.test(r)
   let n = 0
   for (const tag of ['AppImage', 'Image']) {
     let from = 0
@@ -2402,7 +2403,7 @@ function countHandRolledAvatar(text, rel) {
       const open = readJsxOpeningTag(text, at)
       if (!open) continue
       const style = open.match(/\bstyle\s*=\s*\{([^}]*)\}/)
-      if (style && /avatar/i.test(style[1])) n += 1
+      if ((style && /avatar/i.test(style[1])) || /\bavatar/i.test(open) || fileIsAvatar) n += 1
     }
   }
   let tFrom = 0
@@ -3607,6 +3608,30 @@ function selfTest() {
       id: 'R39',
       want: 0,
       rel: 'packages/ui-native/src/avatar.tsx',
+    },
+    {
+      text: '<AppImage source={{ uri: item.avatar }} style={styles.icon} resizeMode="cover" />',
+      id: 'R39',
+      want: 1,
+      rel: 'apps/mobile-rn/src/components/AgentList.tsx',
+    },
+    {
+      text: '<Image source={avatarSource} style={styles.heroImage} resizeMode="cover" />',
+      id: 'R39',
+      want: 1,
+      rel: 'packages/app/src/features/carte/CarteScreen.tsx',
+    },
+    {
+      text: '<AppImage source={{ uri: cover }} style={styles.coverImg} />',
+      id: 'R39',
+      want: 1,
+      rel: 'packages/app/src/features/x/AgentAvatar.tsx',
+    },
+    {
+      text: '<AppImage source={{ uri: a.cover }} style={styles.cardCoverImg} resizeMode="cover" />',
+      id: 'R39',
+      want: 0,
+      rel: 'packages/app/src/features/community/CommunityHomeScreen.tsx',
     },
   ]
   let bad = 0

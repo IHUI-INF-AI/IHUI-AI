@@ -27,7 +27,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native'
-import { badgeBox, cardSurfaceRaised, AppImage, Tappable } from '@ihui/ui-native'
+import { Avatar, badgeBox, cardSurfaceRaised, Tappable } from '@ihui/ui-native'
 import { tokens } from '../theme/active-tokens'
 import { Check } from 'lucide-react-native'
 
@@ -138,15 +138,12 @@ function Row({
     >
       <View style={styles.rowLeft}>
         <View style={styles.logoWrap}>
-          {item.avatar ? (
-            <AppImage source={{ uri: item.avatar }} style={styles.icon} resizeMode="cover" />
-          ) : (
-            <View style={[styles.icon, styles.iconFallback]}>
-              <Text style={styles.iconFallbackText}>
-                {item.name.trim().charAt(0).toUpperCase() || '?'}
-              </Text>
-            </View>
-          )}
+          <Avatar
+            size={20}
+            name={item.name}
+            source={item.avatar ? { uri: item.avatar } : undefined}
+            textColor={tokens.text.primary}
+          />
         </View>
         {/*
           有副标题时才把 name 包进纵向列(nameCol)以叠加一行小字;
@@ -296,22 +293,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginLeft: rnSpacing.xs,
-  },
-  icon: {
-    width: 20,
-    height: 20,
-    borderRadius: rnRadiusFor.popover,
-  },
-  iconFallback: {
-    backgroundColor: tokens.surface.muted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  iconFallbackText: {
-    fontSize: rnType.badge.size,
-    lineHeight: rnType.badge.lineHeight,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.text.primary,
   },
   text: {
     flex: 1,
