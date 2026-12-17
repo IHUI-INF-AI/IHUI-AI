@@ -23652,6 +23652,8 @@
     "registerSuccess": "Registration successful",
     "inviteBound": "Invite relationship linked",
     "inviteBindFailed": "Could not link the invite relationship. Please try again later.",
+    "inviteCodeLabel": "Invite code",
+    "inviteCodeAutoFilled": "Invite code filled in automatically",
     "registerTitle": "Unified Register",
     "sendCodeFailed": "Failed to send verification code",
     "sessionExpired": "Your session has expired. Please sign in again.",
@@ -26197,14 +26199,16 @@
   "qrCode": {
     "title": "Scan QR code",
     "scanTip": "Scan the QR code with the ZHIHUI AI app",
-    "share": "Share",
+    "share": "Copy invite link",
     "loading": "Loading...",
     "loadFailed": "Failed to load QR code",
     "retry": "Retry",
     "scanHint": "Scan to connect",
     "inviteCode": "Invite code",
     "copied": "Link copied",
-    "copyFailed": "Copy failed"
+    "copyFailed": "Copy failed",
+    "copyCode": "Copy invite code",
+    "codeCopied": "Invite code copied"
   },
   "referrer": {
     "title": "Referrer",

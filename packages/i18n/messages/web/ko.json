@@ -23456,6 +23456,8 @@
     "registerSuccess": "회원가입 성공",
     "inviteBound": "초대 관계가 연결되었습니다",
     "inviteBindFailed": "초대 관계 연결에 실패했습니다. 나중에 다시 시도해 주세요",
+    "inviteCodeLabel": "초대 코드",
+    "inviteCodeAutoFilled": "초대 코드가 자동으로 입력되었습니다",
     "registerTitle": "통합 가입",
     "sendCodeFailed": "인증 코드 전송 실패",
     "sessionExpired": "세션이 만료되었습니다. 다시 로그인해 주세요.",
@@ -26001,14 +26003,16 @@
   "qrCode": {
     "title": "QR 코드 스캔",
     "scanTip": "지혜 AI 앱으로 QR 코드를 스캔하세요",
-    "share": "공유",
+    "share": "초대 링크 복사",
     "loading": "로딩 중...",
     "loadFailed": "QR 코드 로드 실패",
     "retry": "재시도",
     "scanHint": "스캔하여 친구가 되세요",
     "inviteCode": "초대 코드",
     "copied": "링크가 복사되었습니다",
-    "copyFailed": "복사 실패"
+    "copyFailed": "복사 실패",
+    "copyCode": "초대 코드 복사",
+    "codeCopied": "초대 코드가 복사되었습니다"
   },
   "referrer": {
     "title": "추천인",

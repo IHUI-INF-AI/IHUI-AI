@@ -251,6 +251,18 @@ export default function SsoRegisterPage() {
         footer={t('footerHint')}
       >
         <form onSubmit={handleRegister} className="space-y-4">
+          {inviteCode ? (
+            <div className="space-y-1.5">
+              <Label htmlFor="sso-invite-code">{t('inviteCodeLabel')}</Label>
+              <Input
+                id="sso-invite-code"
+                value={inviteCode}
+                readOnly
+                className="h-10 bg-muted/50"
+              />
+              <p className="text-label text-muted-foreground">{t('inviteCodeAutoFilled')}</p>
+            </div>
+          ) : null}
           <div className="space-y-1.5">
             <Label>{t('phone')}</Label>
             <Input

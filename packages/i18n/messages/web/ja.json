@@ -23462,6 +23462,8 @@
     "registerSuccess": "登録成功",
     "inviteBound": "招待関係を連携しました",
     "inviteBindFailed": "招待関係の連携に失敗しました。後でもう一度お試しください",
+    "inviteCodeLabel": "招待コード",
+    "inviteCodeAutoFilled": "招待コードを自動入力しました",
     "registerTitle": "統合登録",
     "sendCodeFailed": "認証コードの送信に失敗しました",
     "sessionExpired": "セッションの有効期限が切れました。再度ログインしてください。",
@@ -26007,14 +26009,16 @@
   "qrCode": {
     "title": "QR コードをスキャン",
     "scanTip": "生慧 AI アプリで QR コードをスキャンしてください",
-    "share": "共有",
+    "share": "招待リンクをコピー",
     "loading": "読み込み中...",
     "loadFailed": "QRコードの読み込みに失敗しました",
     "retry": "再試行",
     "scanHint": "スキャンして友達になる",
     "inviteCode": "招待コード",
     "copied": "リンクをコピーしました",
-    "copyFailed": "コピーに失敗しました"
+    "copyFailed": "コピーに失敗しました",
+    "copyCode": "招待コードをコピー",
+    "codeCopied": "招待コードをコピーしました"
   },
   "referrer": {
     "title": "紹介者",

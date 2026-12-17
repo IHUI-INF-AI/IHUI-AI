@@ -87,9 +87,23 @@ export default function QrCodePage(): React.JSX.Element {
   const onShare = async () => {
     const url = data?.url
     if (!url) return
+    const absoluteUrl = /^https?:\/\//i.test(url)
+      ? url
+      : `${window.location.origin}${url.startsWith('/') ? '' : '/'}${url}`
     try {
-      await navigator.clipboard.writeText(`${window.location.origin}${url}`)
+      await navigator.clipboard.writeText(absoluteUrl)
       toast.success(t('copied'))
+    } catch {
+      toast.error(t('copyFailed'))
+    }
+  }
+
+  const onCopyCode = async () => {
+    const code = data?.inviteCode
+    if (!code) return
+    try {
+      await navigator.clipboard.writeText(code)
+      toast.success(t('codeCopied'))
     } catch {
       toast.error(t('copyFailed'))
     }
@@ -112,6 +126,7 @@ export default function QrCodePage(): React.JSX.Element {
         error={q.isError ? t('loadFailed') : ''}
         onRetry={() => void q.refetch()}
         onShare={() => void onShare()}
+        onCopyCode={() => void onCopyCode()}
         onBack={() => router.back()}
         titleText={t('title')}
         tipText={t('scanHint')}

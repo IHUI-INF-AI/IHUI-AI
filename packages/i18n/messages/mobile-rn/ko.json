@@ -2527,8 +2527,12 @@
   "qrCode": {
     "title": "내 QR코드",
     "scanTip": "QR코드를 스캔하여 함께 학습하며 성장하세요",
-    "share": "공유",
-    "loadFailed": "QR 코드 불러오기 실패"
+    "share": "초대 링크 공유",
+    "loadFailed": "QR 코드 불러오기 실패",
+    "inviteCode": "초대 코드",
+    "copyCode": "초대 코드 복사",
+    "codeCopied": "초대 코드가 복사되었습니다",
+    "copyFailed": "복사에 실패했습니다. 초대 코드를 길게 눌러 직접 복사하세요."
   },
   "ranking": {
     "subtitle": "학습 랭킹, 자신의 순위를 확인하세요",

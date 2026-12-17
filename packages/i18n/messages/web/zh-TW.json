@@ -23632,6 +23632,8 @@
     "registerSuccess": "注冊成功",
     "inviteBound": "邀請關係已綁定",
     "inviteBindFailed": "邀請關係綁定失敗，可稍後在個人中心重試",
+    "inviteCodeLabel": "邀請碼",
+    "inviteCodeAutoFilled": "已自動填入邀請碼",
     "registerTitle": "統一注冊",
     "sendCodeFailed": "驗證碼發送失敗",
     "sessionExpired": "登入狀態已失效，請重新登入",
@@ -26175,14 +26177,16 @@
   "qrCode": {
     "title": "掃描 QR Code",
     "scanTip": "使用智匯 AI 用戶端掃描 QR Code",
-    "share": "分享",
+    "share": "複製邀請連結",
     "loading": "載入中...",
     "loadFailed": "二維碼載入失敗",
     "retry": "重試",
     "scanHint": "掃碼關注,成為好友",
     "inviteCode": "邀請碼",
     "copied": "連結已複製",
-    "copyFailed": "複製失敗"
+    "copyFailed": "複製失敗",
+    "copyCode": "複製邀請碼",
+    "codeCopied": "邀請碼已複製"
   },
   "referrer": {
     "title": "推薦人",

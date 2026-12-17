@@ -2527,8 +2527,12 @@
   "qrCode": {
     "title": "My QR Code",
     "scanTip": "Scan the QR code to learn and grow with me",
-    "share": "Share",
-    "loadFailed": "Failed to load QR code"
+    "share": "Share invite link",
+    "loadFailed": "Failed to load QR code",
+    "inviteCode": "Invite code",
+    "copyCode": "Copy invite code",
+    "codeCopied": "Invite code copied",
+    "copyFailed": "Copy failed. Press and hold the invite code to copy it manually."
   },
   "ranking": {
     "subtitle": "See where you rank this week",

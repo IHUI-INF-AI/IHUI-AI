@@ -23642,6 +23642,8 @@
     "registerSuccess": "注册成功",
     "inviteBound": "邀请关系已绑定",
     "inviteBindFailed": "邀请关系绑定失败，可稍后在个人中心重试",
+    "inviteCodeLabel": "邀请码",
+    "inviteCodeAutoFilled": "已自动填入邀请码",
     "registerTitle": "统一注册",
     "sendCodeFailed": "验证码发送失败",
     "sessionExpired": "登录状态已失效，请重新登录",
@@ -26185,14 +26187,16 @@
   "qrCode": {
     "title": "扫描二维码",
     "scanTip": "使用智汇 AI 客户端扫描二维码",
-    "share": "分享",
+    "share": "复制邀请链接",
     "loading": "加载中...",
     "loadFailed": "二维码加载失败",
     "retry": "重试",
     "scanHint": "扫码关注，成为好友",
     "inviteCode": "邀请码",
     "copied": "链接已复制",
-    "copyFailed": "复制失败"
+    "copyFailed": "复制失败",
+    "copyCode": "复制邀请码",
+    "codeCopied": "邀请码已复制"
   },
   "referrer": {
     "title": "推荐人",

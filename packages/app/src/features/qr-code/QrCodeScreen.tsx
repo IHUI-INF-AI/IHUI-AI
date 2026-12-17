@@ -21,7 +21,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { cardSurface, Button } from '@ihui/ui-native'
+import { buttonForeground, cardSurface, Button } from '@ihui/ui-native'
 /** 二维码共享屏 — props 注入式跨端组件 */
 export type { QrCodeItem, QrCodeScreenProps }
 
@@ -31,6 +31,7 @@ export function QrCodeScreen({
   loading,
   error,
   onShare,
+  onCopyCode,
   onBack,
   onRetry,
   titleText,
@@ -45,8 +46,10 @@ export function QrCodeScreen({
   titleText?: string
   /** 扫码提示成品文案;缺省取 t('qrCode.scanTip')(Web 用的是 scanHint 键) */
   tipText?: string
-  /** 邀请码前缀标签(如「邀请码」);缺省只渲染裸码 */
+  /** 邀请码标签;缺省取 t('qrCode.inviteCode')，任何端都不再裸奔 */
   codeLabel?: string
+  /** 复制邀请码(剪贴板与提示反馈由平台注入) */
+  onCopyCode?: () => void
   /** 二维码绘制由平台决定:Web 注入自绘 SVG,RN/小程序注入 SvgXml */
   renderQr?: () => ReactNode
   /** 服务端下发的 SVG 串由平台渲染(RN 用 react-native-svg,小程序用 rn-compat) */
@@ -130,9 +133,27 @@ export function QrCodeScreen({
             )}
           </View>
           <Text style={styles.tip}>{tipText ?? t('qrCode.scanTip')}</Text>
-          <Text style={styles.code}>
-            {codeLabel ? `${codeLabel}: ${info.inviteCode}` : info.inviteCode}
-          </Text>
+          <View style={styles.codeRow}>
+            <View style={styles.codeMeta}>
+              <Text style={styles.codeLabel}>
+                {(codeLabel ?? '').trim() || t('qrCode.inviteCode')}
+              </Text>
+              <Text style={styles.code} selectable>
+                {info.inviteCode}
+              </Text>
+            </View>
+            {onCopyCode ? (
+              <Button
+                variant="outline"
+                size="mini"
+                style={styles.copyBtn}
+                onPress={onCopyCode}
+                accessibilityLabel={t('qrCode.copyCode')}
+              >
+                <Text style={styles.copyText}>{t('qrCode.copyCode')}</Text>
+              </Button>
+            ) : null}
+          </View>
           <Button style={styles.shareBtn} onPress={onShare}>
             <Text style={styles.shareText}>{t('qrCode.share')}</Text>
           </Button>
@@ -175,12 +196,32 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
     },
+    codeRow: {
+      marginTop: rnSpacing.md,
+      alignSelf: 'stretch',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.sm,
+    },
+    codeMeta: { flex: 1, minWidth: 0 },
+    codeLabel: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     code: {
-      marginTop: rnSpacing.sm,
+      marginTop: rnSpacing.xs,
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.bold,
       letterSpacing: TYPE_TRACKING.stamp,
       color: tk.success.deepText,
+    },
+    copyBtn: { paddingHorizontal: rnSpacing.md },
+    copyText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: buttonForeground(tk, 'outline'),
+      fontWeight: FONT_WEIGHTS.medium,
     },
     shareBtn: { marginTop: rnSpacing.lg },
     shareText: {
