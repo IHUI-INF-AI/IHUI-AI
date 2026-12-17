@@ -60,12 +60,12 @@ export const NAVBAR_ACTION_MIN_WIDTH_PX = 28
 export const NAVBAR_ACTION_HEIGHT_PX = 32
 
 /**
- * 侧按钮图标墨迹 32:取 ICON_SIZES['4xl'](顶栏最大档)。
- * 2026-12-17 李总真机反馈「顶部标题栏图标太小」:原 glyphMd=20 偏弱,先抬到 24;
- * 复评再抬到 28(3xl)仍嫌小,第三轮定档 32(4xl),与 18px 标题、32dp 按钮盒成比例。
- * 顶栏所有图标(含返回键 backChevronGlyphPx)统一取本档 ICON_SIZES['4xl'],不再另分档位。
+ * 侧按钮图标墨迹 24:取 ICON_SIZES['2xl']。
+ * 2026-12-17 曾为「顶部标题栏图标太小」一路抬到 32(4xl);
+ * 2026-12-18 李总真机反馈顶栏按钮图标过大,回调到 24(2xl),与 16px 标题、32dp 按钮盒成比例。
+ * 顶栏所有图标(含返回键 backChevronGlyphPx)统一取本档 ICON_SIZES['2xl'],不再另分档位。
  */
-export const NAVBAR_ACTION_GLYPH_PX = ICON_SIZES['4xl']
+export const NAVBAR_ACTION_GLYPH_PX = ICON_SIZES['2xl']
 
 /** 侧按钮文字 14:取两端较大者(小程序 rightText 14px vs RN actionLabel 12),规则 2 可读更稳。 */
 export const NAVBAR_ACTION_LABEL_FONT_PX = rnType.body.size

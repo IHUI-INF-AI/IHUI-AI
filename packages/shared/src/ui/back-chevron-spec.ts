@@ -50,14 +50,13 @@ export function backChevronBoxStyle<U extends string | number>(
 /**
  * 图标墨迹边长(逻辑 px)。两端必须同一个数,差异只允许出现在单位换算。
  *
- * 2026-12-17 李总真机反馈「顶部标题栏图标太小」:原取 glyphMd=20,而 lucide ChevronLeft
- * 折线只占视框中间约 6×12 单位(实绘高 ≈ 尺寸的一半),20 的箭头在 56 页头里实测只有 12dp 高。
- * 2026-12-17 三轮定档:28(3xl)李总真机复评仍嫌小,再抬一档到 ICON_SIZES['4xl']=32,
- * 与顶栏操作图标统一取同一个 token、单一真相源;lucide ChevronLeft 折线实绘高约 16dp,仍居中于 36dp 命中方块 (tapBox)。
- * 字号倍率通道不变(×1.4 后 45dp 仍由核心取整输出)。
+ * 2026-12-17 李总真机反馈「顶部标题栏图标太小」曾一路抬到 ICON_SIZES['4xl'](32);
+ * 2026-12-18 李总真机反馈顶栏按钮图标过大,统一回调到 ICON_SIZES['2xl'](24),
+ * 与顶栏操作图标同一 token、单一真相源;仍居中于 36dp 命中方块 (tapBox)。
+ * 字号倍率通道不变(×1.4 后 34dp 仍由核心取整输出)。
  */
 export function backChevronGlyphPx(): number {
-  return ICON_SIZES['4xl']
+  return ICON_SIZES['2xl']
 }
 
 /** 按下态弱化值:两端此前各自写 0.6,收进一处(RN pressed 样式与小程序 hoverClass 同值)。 */
