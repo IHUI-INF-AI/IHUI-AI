@@ -1,0 +1,68 @@
+"""旧版 AgentLoop 模型调用跨模型自动兜底回归锁(2026-12-17)。
+
+覆盖:显式模型 error 回执切 auto、显式模型抛异常切 auto、auto 本身失败不冒充成功。
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pytest
+
+from app.core.llm_gateway import llm_gateway
+from app.services.agent_loop import _complete_with_auto_fallback
+
+_MSGS = [{"role": "user", "content": "你好"}]
+
+
+@pytest.mark.asyncio
+async def test_gateway_error_falls_back_to_auto(monkeypatch: Any) -> None:
+    calls: list[Any] = []
+
+    async def _complete(messages: Any, **kwargs: Any) -> dict[str, Any]:
+        calls.append(kwargs.get("model"))
+        if kwargs.get("model") == "primary":
+            return {"error": True, "errorCode": "rate_limit", "error_message": "boom"}
+        return {"content": "兜底成功", "model": "auto-model"}
+
+    monkeypatch.setattr(llm_gateway, "complete", _complete)
+    result, active = await _complete_with_auto_fallback(_MSGS, "primary")
+    assert result["content"] == "兜底成功"
+    assert active == "auto"
+    assert calls == ["primary", "auto"]
+
+    # 切过之后调用方把 active 带回来,后续轮次直接走 auto
+    await _complete_with_auto_fallback(_MSGS, active)
+    assert calls == ["primary", "auto", "auto"]
+
+
+@pytest.mark.asyncio
+async def test_exception_falls_back_to_auto(monkeypatch: Any) -> None:
+    calls: list[Any] = []
+
+    async def _complete(messages: Any, **kwargs: Any) -> dict[str, Any]:
+        calls.append(kwargs.get("model"))
+        if kwargs.get("model") == "primary":
+            raise TimeoutError("upstream timeout")
+        return {"content": "兜底成功"}
+
+    monkeypatch.setattr(llm_gateway, "complete", _complete)
+    result, active = await _complete_with_auto_fallback(_MSGS, "primary")
+    assert result["content"] == "兜底成功"
+    assert active == "auto"
+    assert calls == ["primary", "auto"]
+
+
+@pytest.mark.asyncio
+async def test_auto_route_error_raises_not_fake_success(monkeypatch: Any) -> None:
+    calls: list[Any] = []
+
+    async def _complete(messages: Any, **kwargs: Any) -> dict[str, Any]:
+        calls.append(kwargs.get("model"))
+        return {"error": True, "errorCode": "upstream_error", "error_message": "down"}
+
+    monkeypatch.setattr(llm_gateway, "complete", _complete)
+    with pytest.raises(RuntimeError, match="LLM 网关调用失败"):
+        await _complete_with_auto_fallback(_MSGS, "auto")
+    # auto 已是最宽路由,不重复兜底
+    assert calls == ["auto"]

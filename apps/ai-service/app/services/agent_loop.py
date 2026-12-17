@@ -120,6 +120,58 @@ async def _execute_tool_call(
     return status, "error"
 
 
+def _is_auto_model(model: str | None) -> bool:
+    return not model or str(model).strip().lower() == "auto"
+
+
+def _gateway_error_text(payload: Any) -> str:
+    """网关非流式失败回执:dict 带 error 字段即视为失败(可能同时带 error_message)。"""
+    if not isinstance(payload, dict) or not payload.get("error"):
+        return ""
+    return str(payload.get("error_message") or payload.get("error") or "llm gateway error")
+
+
+async def _complete_with_auto_fallback(
+    messages: list[dict[str, Any]],
+    model: str | None,
+    **kwargs: Any,
+) -> tuple[dict[str, Any], str | None]:
+    """调 llm_gateway.complete;显式模型失败(异常或 error 回执)时切 auto 路由兜底一次。
+
+    返回 (result, active_model)。显式模型成功后保持原模型;切过 auto 后调用方把
+    active_model 带到后续轮次,避免每轮都先撞一遍坏通道。auto 本身失败时抛错,
+    不把空/错误回执当成功返回。
+    """
+    async def _call(route: str | None) -> dict[str, Any]:
+        return await llm_gateway.complete(messages, model=route, **kwargs)
+
+    try:
+        result = await _call(model)
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:
+        if _is_auto_model(model):
+            raise
+        logger.warning("LLM 主模型 %s 调用失败,自动切换 auto 路由重试: %s", model, exc)
+        fallback = await _call("auto")
+        err = _gateway_error_text(fallback)
+        if err:
+            raise RuntimeError(f"LLM 网关 auto 兜底也失败: {err}") from exc
+        return fallback, "auto"
+
+    err = _gateway_error_text(result)
+    if not err:
+        return result, model
+    if _is_auto_model(model):
+        raise RuntimeError(f"LLM 网关调用失败: {err}")
+    logger.warning("LLM 主模型 %s 返回错误回执,自动切换 auto 路由重试: %s", model, err)
+    fallback = await _call("auto")
+    err = _gateway_error_text(fallback)
+    if err:
+        raise RuntimeError(f"LLM 网关 auto 兜底也失败: {err}")
+    return fallback, "auto"
+
+
 class AgentExecutor:
     """Agent 循环执行器。"""
 
@@ -335,6 +387,7 @@ class AgentExecutor:
             # 首轮播种 + 逐轮追加:history 只播种一次,之后 system 刷新 + assistant/
             # tool 逐条入列,保证 tool_calls 与 tool_call_id 的协议配对不被重建抹掉。
             seeded = False
+            active_model = model
 
             for i in range(max_iter):
                 # 检查是否被取消
@@ -375,8 +428,8 @@ class AgentExecutor:
                     messages[0] = {"role": "system", "content": system_prompt_content}
 
                 # 调用 LLM(tools 为空时 kwargs 里不出现 tools 键)
-                llm_result = await llm_gateway.complete(
-                    messages, model=model, **_tools_kwargs
+                llm_result, active_model = await _complete_with_auto_fallback(
+                    messages, active_model, **_tools_kwargs
                 )
                 assistant_content = str(llm_result.get("content", ""))
                 await memory_store.add(
@@ -736,7 +789,7 @@ class AgentExecutor:
             yield {"type": "thinking", "task_id": task_id, "message": "正在思考..."}
 
             # 调用 LLM
-            result = await llm_gateway.complete(messages, model=model)
+            result, _ = await _complete_with_auto_fallback(messages, model)
 
             # 保存 assistant 响应
             assistant_content = result.get("content", "")

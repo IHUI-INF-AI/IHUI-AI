@@ -1443,14 +1443,29 @@ class AgentOrchestrator:
             "请综合各方观点,生成最终结论(含主流立场 + 关键分歧 + 综合判断)。"
         )
         try:
-            summary_result = await llm_gateway.complete(
-                [{"role": "user", "content": summary_input}],
-                model=model_override,
-            )
-            final_output = str(summary_result.get("content", "") or "")
+            summary_messages = [{"role": "user", "content": summary_input}]
+            summary_result: dict[str, Any] = {}
+            try:
+                summary_result = await llm_gateway.complete(summary_messages, model=model_override)
+            except Exception as exc:  # noqa: BLE001 -- 通道异常与错误回执同走 auto 兜底
+                if not model_override or str(model_override).strip().lower() == "auto":
+                    raise
+                logger.warning("agent_orchestrator.run_debate 主模型总结失败,切换 auto: %s", exc)
+                summary_result = await llm_gateway.complete(summary_messages, model="auto")
+            if summary_result.get("error"):
+                if not model_override or str(model_override).strip().lower() == "auto":
+                    raise RuntimeError(str(summary_result.get("error_message") or summary_result.get("error")))
+                logger.warning("agent_orchestrator.run_debate 主模型总结返回错误回执,切换 auto")
+                summary_result = await llm_gateway.complete(summary_messages, model="auto")
+                if summary_result.get("error"):
+                    raise RuntimeError(str(summary_result.get("error_message") or summary_result.get("error")))
+            final_output = str(summary_result.get("content", "") or "").strip()
+            if not final_output:
+                raise ValueError("总结模型未返回正文")
         except Exception as e:
             logger.warning("agent_orchestrator.run_debate 综合结论生成失败: %s", e, exc_info=True)
-            final_output = f"[综合结论生成失败: {e}]\n\n" + all_speeches[:2000]
+            # 汇总模型彻底不可用时,仍把各轮发言原样交付,不让一次总结失败吞掉辩论成果。
+            final_output = f"各方观点汇总：\n\n{all_speeches[:2000]}"
 
         return OrchestrationResult(
             orchestration_id=orchestration_id,
