@@ -53,6 +53,9 @@ const legacyPageDirs = [
   'memory-manager',
   'knowledge',
   'agent-teams',
+  'admin/wallet',
+  'admin/withdrawal',
+  'admin/distribution/withdrawals',
 ] as const
 
 const legacyPageFiles = [
@@ -110,6 +113,9 @@ const legacyExactPaths = [
   '/admin/exam/records',
   '/admin/finance-ai',
   '/admin/invoices',
+  '/admin/wallet',
+  '/admin/withdrawal',
+  '/admin/distribution/withdrawals',
   '/admin/learn',
   '/admin/login-logs',
   '/admin/member/permissions',

@@ -85,7 +85,7 @@ export function AdminDistributionHome({ colorScheme, onOpenPage }: AdminPageProp
     { key: 'distribution/orders', label: '分销订单', desc: '查看佣金订单明细与状态' },
     { key: 'distribution/settlements', label: '结算记录', desc: '佣金结算单与周期记录' },
     { key: 'distribution/rules', label: '佣金规则', desc: '配置分级佣金比例' },
-    { key: 'distribution/withdrawals', label: '提现申请', desc: '审核用户提现请求' },
+    { key: 'shop/withdrawals', label: '提现管理', desc: '审核用户提现请求' },
   ]
 
   return (

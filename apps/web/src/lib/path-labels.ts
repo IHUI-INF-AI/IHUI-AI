@@ -283,11 +283,6 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
     spec: { ns: 'admin', key: 'title' },
     dynamicLabel: '结算记录',
   },
-  {
-    href: '/admin/distribution/withdrawals',
-    spec: { ns: 'admin', key: 'title' },
-    dynamicLabel: '提现申请',
-  },
   { href: '/admin/edu/exam', spec: { ns: 'admin', key: 'title' } },
   {
     href: '/admin/i18n-dashboard',
