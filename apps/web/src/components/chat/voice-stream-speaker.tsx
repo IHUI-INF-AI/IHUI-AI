@@ -364,10 +364,11 @@ export function VoiceStreamSpeaker() {
   // 票60 长尾(2026-10-21):朗读腿随输入框进非根窗格 ⇒ 播的是本窗格那次流式,不是根窗格的
   const chatStore = usePaneChatStore()
   const isStreaming = chatStore((s) => s.isStreaming)
-  // 2026-10-26:这里**不再**订阅 token(旧写法把 render 期那一枚带进 15 分钟后仍照发),
-  // 改为建连时 useWebAuthStore.getState() 现取,见下方 speakStream。
-  // 只订阅叶子值:最后一条 assistant 内容(字符串引用稳定)
+  // 2026-12-17 对标 Chrome(流式零空转):流式期间 selector 恒返回常量 '',
+  // 不再随每个 token 产出变化的字符串,本组件因此零重渲染;done 边沿 isStreaming
+  // 翻 false 时 selector 才扫描一次取最终正文(朗读也只在那一刻触发一次)。
   const content = chatStore((s) => {
+    if (s.isStreaming) return ''
     const msgs = s.messages
     for (let i = msgs.length - 1; i >= 0; i--) {
       const msg = msgs[i]
@@ -607,7 +608,7 @@ export function VoiceStreamSpeaker() {
         playbackRef.current = null
       }
     }
-    // content 在 done 边沿已是终值;仅以 isStreaming 变化驱动
+    // content 在 done 边沿已是终值(流式期间恒为 '');仅以 isStreaming 变化驱动
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isStreaming])
 

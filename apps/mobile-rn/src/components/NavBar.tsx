@@ -29,7 +29,7 @@ import { currentRnTheme, tokens } from '../theme/active-tokens'
 import { ICON_SIZES, FONT_WEIGHTS, rnCssColor } from '@ihui/design-tokens'
 import { Menu, MessageCircle, Search, X } from 'lucide-react-native'
 import type { AppIcon } from '@ihui/types'
-import { BackChevron } from '@ihui/rn-app'
+import { BackChevron, SegmentedTabs } from '@ihui/rn-app'
 import {
   NAVBAR_ACTION_GLYPH_PX,
   NAVBAR_ACTION_LABEL_FONT_PX,
@@ -310,53 +310,21 @@ export function NavBar({
           {!hasLeftContent ? <View style={styles.sidePlaceholder} /> : null}
         </>
       }
-      centerStyle={[
-        styles.center,
-        showTitleSwitch ? styles.centerSwitch : null,
-        startAlignTitle ? styles.centerStart : null,
-      ]}
+      centerStyle={[styles.center, startAlignTitle ? styles.centerStart : null]}
       center={
         showTitleSwitch ? (
-          <>
-            <Tappable
-              onPress={() => onActiveNav?.(0)}
-              hitSlop={ACTION_HIT_SLOP}
-              accessibilityRole="button"
-              accessibilityLabel={t('NavBar.text1')}
-              style={styles.titleSwitchChip}
-            >
-              <Text
-                style={[
-                  styles.titleSwitchText,
-                  activeTitleIndex === 0
-                    ? styles.titleSwitchTextActive
-                    : styles.titleSwitchTextIdle,
-                ]}
-                numberOfLines={1}
-              >
-                {t('NavBar.text1')}
-              </Text>
-            </Tappable>
-            <Tappable
-              onPress={() => onActiveNav?.(1)}
-              hitSlop={ACTION_HIT_SLOP}
-              accessibilityRole="button"
-              accessibilityLabel={t('ranking.title')}
-              style={styles.titleSwitchChip}
-            >
-              <Text
-                style={[
-                  styles.titleSwitchText,
-                  activeTitleIndex === 1
-                    ? styles.titleSwitchTextActive
-                    : styles.titleSwitchTextIdle,
-                ]}
-                numberOfLines={1}
-              >
-                {t('ranking.title')}
-              </Text>
-            </Tappable>
-          </>
+          <SegmentedTabs
+            items={[
+              { id: '0', label: t('NavBar.text1') },
+              { id: '1', label: t('ranking.title') },
+            ]}
+            value={String(activeTitleIndex)}
+            onChange={(id) => onActiveNav?.(id === '1' ? 1 : 0)}
+            style={{
+              width: Math.min(NAVBAR_TITLE_MAX_WIDTH_PX, Math.round(viewportWidth * 0.62)),
+            }}
+            testID="navbar-title-switch"
+          />
         ) : undefined
       }
       title={title}
@@ -526,28 +494,6 @@ const styles = StyleSheet.create({
     minWidth: NAVBAR_CENTER_MIN_WIDTH_PX,
     // 覆盖整行但自身不接收点击:侧钮仍可穿透点到
     pointerEvents: 'box-none',
-  },
-  // ai-home 首页标题切换(每日资讯/排行榜):与小程序端同一套中心双标签与激活态。
-  centerSwitch: {
-    flexDirection: 'row',
-    gap: rnSpacing.xl,
-  },
-  titleSwitchChip: {
-    height: 28,
-    paddingHorizontal: rnSpacing.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  titleSwitchText: {
-    fontSize: NAVBAR_TITLE_FONT_PX,
-  },
-  titleSwitchTextActive: {
-    color: tokens.brand.DEFAULT,
-    fontWeight: FONT_WEIGHTS.semibold,
-  },
-  titleSwitchTextIdle: {
-    color: tokens.text.secondary,
-    fontWeight: FONT_WEIGHTS.regular,
   },
   // 2× 字号 + 长标题:让标题从左侧按钮之后起排,避免与右侧操作区在屏心相撞。
   centerStart: {

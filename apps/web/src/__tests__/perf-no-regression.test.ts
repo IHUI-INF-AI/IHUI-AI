@@ -196,3 +196,61 @@ describe('隐藏态与派生订阅不得逐 token 空转(对标 Chrome)', () => 
     expect(ring).toMatch(/STREAM_USAGE_SAMPLE_MS = 250/)
   })
 })
+
+describe('多端通知/朗读/播报/版本族索引不得逐 token 空转(对标 Chrome)', () => {
+  it('WebSocket 多端同步桥独立于 4200 行 AI 面板根,通知帧不再重渲染整棵树', () => {
+    const panel = read('src/components/ai/ai-side-panel.tsx')
+    const rootBody = panel.slice(panel.indexOf('export function AISidePanel()'))
+    expect(rootBody).not.toMatch(/useWebSocket\(/)
+    expect(panel).toMatch(/function AISidePanelWsBridge\(\): null/)
+    expect(panel).toMatch(/<AISidePanelWsBridge \/>/)
+  })
+
+  it('自动朗读只订阅 isStreaming,完成边沿才从 store 现取终稿', () => {
+    const src = read('src/components/chat/voice-stream-speaker.tsx')
+    expect(src).toMatch(/if \(s\.isStreaming\) return ''/)
+    expect(src).not.toMatch(/chatStore\.getState\(\)\.messages/)
+  })
+
+  it('语音字幕条只在播报时挂载内容订阅,未播报零订阅', () => {
+    const src = read('src/components/chat/voice-companion.tsx')
+    expect(src).toMatch(/function SpeakingSubtitleBar/)
+    expect(src).toMatch(/\{speaking \? \(/)
+    // 外层组件体内不得再有常驻 subtitleText selector
+    const outer = src.slice(src.indexOf('export function VoiceCompanion('))
+    expect(outer).not.toMatch(/const subtitleText = useChatStore/)
+  })
+
+  it('屏幕阅读器播报只订阅 isStreaming,进度用定时器读取而非逐 token 重渲染', () => {
+    const src = read('src/components/chat/sr-stream-announcer.tsx')
+    expect(src).not.toMatch(/const contentLength = chatStore/)
+    expect(src).toMatch(/window\.setInterval/)
+    expect(src).toMatch(/chatStore\.getState\(\)\.messages/)
+  })
+
+  it('消息列表版本族位置一次线性建索引,禁止逐条 O(N²) 调用 versionFamilyPosition', () => {
+    const list = read('src/components/chat/message-list/MessageList.tsx')
+    expect(list).toMatch(/buildVersionInfoByMessageId\(messages\)/)
+    expect(list).not.toMatch(/versionFamilyPosition\(messages/)
+    const helper = read('src/lib/message-version-family-index.ts')
+    expect(helper).toMatch(/export function buildVersionInfoByMessageId/)
+  })
+})
+
+describe('统一文件预览栈不得静态进入全局首屏链(对标 Chrome)', () => {
+  it('AI 正文与工具卡都改为动态直连 UniversalFilePreview', () => {
+    for (const rel of [
+      'src/components/ai/markdown-stream.tsx',
+      'src/components/ai/tool-call-card.tsx',
+    ]) {
+      const src = read(rel)
+      expect(src, `${rel} 不得静态 import UniversalFilePreview`).not.toMatch(
+        /^import \{[^}]*UniversalFilePreview[^}]*\} from ['"]@\/components\/media\/universal-file-preview['"]/m,
+      )
+      expect(src, `${rel} 必须动态直连统一派发器`).toMatch(
+        /import\(['"]@\/components\/media\/universal-file-preview['"]\)/,
+      )
+      expect(src).toContain('<UniversalFilePreview')
+    }
+  })
+})

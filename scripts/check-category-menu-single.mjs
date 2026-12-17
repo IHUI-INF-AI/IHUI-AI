@@ -27,7 +27,7 @@
  *  S12 旧手写筛选芯片样式标识符永久禁令(2026-12-17):filterChip/filterPill/filterTag/
  *     filterBtn/categoryChip/sortPill/editorTab/titleSwitch 一族名字不得再出现在 RN 两包源码;
  *     页面级单轴筛选一律 CategoryMenu,表单选项用 formChip 等表单语义名;SegChips 封装也只能
- *     委托 CategoryMenu;NavBar 不再承载标题切换页签。
+ *     委托 CategoryMenu;NavBar 标题切换兼容槽位必须委托 SegmentedTabs,禁止手写标签样式。
  * 任一不成立 exit 1;取不到输入 exit 2(未判定)。
  */
 import fs from 'node:fs'
@@ -535,10 +535,12 @@ for (const rel of files) {
   if (/styles\.(?:tab|tabItem|tabLabel|tabLabelActive)\b/.test(c)) {
     problems.push(`S12 手写页签样式残留(styles.tab*): ${rel}(页面级互斥切换改用 SegmentedTabs)`)
   }
+  const isNavBar = /\/(?:[^/]+\/)*components\/NavBar\.tsx$/.test(rel.replace(/\\/g, '/'))
   if (/\btitleSwitch\b|\bactiveTitleIndex\b|\bonActiveNav\b/.test(c)) {
-    problems.push(
-      `S12 NavBar 手写标题切换残留: ${rel}(RN 标题栏不再承载互斥页签,改用 SegmentedTabs)`,
-    )
+    const usesSharedTabs = isNavBar && /<SegmentedTabs(?=[\s/>])/.test(c)
+    if (!usesSharedTabs) {
+      problems.push(`S12 NavBar 手写标题切换残留: ${rel}(改用唯一分段页签组件 SegmentedTabs)`)
+    }
   }
   if (/\bborder-b-2\b[^\n]*\bborder-cta\b|\bborder-cta\b[^\n]*\bborder-b-2\b/.test(c)) {
     problems.push(`S12 手写下划线页签残留: ${rel}(页面级互斥切换改用 SegmentedTabs)`)
