@@ -3209,7 +3209,12 @@ class AgentOrchestrator:
                 )
             except Exception as exc:  # noqa: BLE001 -- 通道异常与错误回执同走 auto 兜底
                 if not fallback_model or active_model == fallback_model:
-                    raise
+                    # 路由异常也返回 error 回执，交给上层按工具回执/重试收口，
+                    # 不让异常冲出循环丢掉此前已经成功的工具成果。
+                    return {
+                        "error": True,
+                        "errorMessage": f"{type(exc).__name__}: {exc}",
+                    }
                 primary_error = exc
             primary_empty = (
                 primary_error is None
@@ -3233,9 +3238,15 @@ class AgentOrchestrator:
                     agent.name,
                     str(err_text)[:200],
                 )
-                alt = await llm_gateway.complete(
-                    call_messages, model=fallback_model, **call_kwargs
-                )
+                try:
+                    alt = await llm_gateway.complete(
+                        call_messages, model=fallback_model, **call_kwargs
+                    )
+                except Exception as exc:  # noqa: BLE001 -- 兜底异常也转 error 回执
+                    return {
+                        "error": True,
+                        "errorMessage": f"auto 兜底异常: {type(exc).__name__}: {exc}",
+                    }
                 if not alt.get("error") or alt.get("content") or alt.get("tool_calls"):
                     active_model = fallback_model
                 return alt

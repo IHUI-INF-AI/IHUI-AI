@@ -235,6 +235,33 @@ class TestInvoke:
         assert calls == ["broken-model", "auto"]
 
     @pytest.mark.asyncio
+    async def test_auto_fallback_exception_returns_failed_step_not_uncaught(self, monkeypatch):
+        """主模型失败后 auto 兜底也抛异常，应落成带空产出错误码的失败步骤。"""
+        calls: list[str] = []
+
+        async def fake_complete(*_args, **kwargs):
+            model = kwargs.get("model")
+            calls.append(str(model))
+            if model == "auto":
+                raise TimeoutError("auto upstream timeout")
+            return {"content": "", "error": True, "errorMessage": "region unavailable"}
+
+        import app.services.agent_orchestrator as orchestrator_module
+
+        monkeypatch.setattr(orchestrator_module.llm_gateway, "complete", fake_complete)
+        result = await AgentOrchestrator().invoke(
+            agent_name="researcher",
+            user_input="兜底异常也不能冲出循环",
+            session_id="test-orch-auto-fallback-exc2",
+            model_override="broken-model",
+        )
+
+        assert result.status == "failed"
+        assert result.error_code == "AGENT_EMPTY_OUTPUT"
+        assert "auto upstream timeout" in (result.error or "")
+        assert calls[:2] == ["broken-model", "auto"]
+
+    @pytest.mark.asyncio
     async def test_failed_without_tool_calls_retries_whole_agent_once(self, monkeypatch):
         """零工具调用就失败 ⇒ 没有副作用，自动整轮重试一次把偶发失败救回。"""
         attempts: list[str] = []
