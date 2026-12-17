@@ -16668,8 +16668,14 @@
     "subtitle": "您收藏的內容",
     "tabs": {
       "all": "全部",
-      "file": "文件",
-      "project": "項目"
+      "project": "專案",
+      "file": "檔案",
+      "doc": "文件",
+      "post": "帖子",
+      "comment": "評論",
+      "aiworld": "AI世界",
+      "agent": "智慧體",
+      "other": "其他"
     },
     "title": "收藏夾"
   },

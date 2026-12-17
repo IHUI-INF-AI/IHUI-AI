@@ -6,6 +6,8 @@ import { randomBytes } from 'node:crypto'
 import { eq, and, ne, gt, desc, asc, sql, inArray } from 'drizzle-orm'
 import { db } from './index.js'
 import {
+  agents,
+  aiWorldItems,
   comments,
   circlePosts,
   docs,
@@ -281,7 +283,9 @@ export interface FavoriteWithTitle extends UserFavorite {
   title?: string
 }
 
-/** 按资源类型批量取标题:project/file/doc/post/comment → name/title/content。 */
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** 按资源类型批量取标题:project/file/doc/post/comment/aiworld/agent → name/title/content。 */
 async function resolveTitles(favorites: UserFavorite[]): Promise<Map<string, string>> {
   const byType = new Map<string, string[]>()
   for (const f of favorites) {
@@ -323,6 +327,24 @@ async function resolveTitles(favorites: UserFavorite[]): Promise<Map<string, str
           .from(comments)
           .where(inArray(comments.id, ids as never))
         for (const r of rows) titleById.set(`comment:${r.id}`, r.content)
+      } else if (type === 'aiworld') {
+        const validIds = ids.filter((id) => UUID_RE.test(id))
+        if (validIds.length > 0) {
+          const rows = await db
+            .select({ id: aiWorldItems.id, title: aiWorldItems.title })
+            .from(aiWorldItems)
+            .where(inArray(aiWorldItems.id, validIds as never))
+          for (const r of rows) titleById.set(`aiworld:${r.id}`, r.title)
+        }
+      } else if (type === 'agent') {
+        const validIds = ids.filter((id) => UUID_RE.test(id))
+        if (validIds.length > 0) {
+          const rows = await db
+            .select({ id: agents.agentId, name: agents.name })
+            .from(agents)
+            .where(inArray(agents.agentId, validIds as never))
+          for (const r of rows) titleById.set(`agent:${r.id}`, r.name)
+        }
       }
     } catch {
       // 单类资源查询失败不影响其余类型

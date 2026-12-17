@@ -16692,16 +16692,22 @@
     "q9Question": "セルフホストは対応していますか?"
   },
   "favorites": {
-    "empty": "コンテンツはまだありません。おしみに",
+    "empty": "お気に入りはありません",
     "loading": "読み込み中...",
-    "remove": "favorite",
-    "subtitle": "のなドキュメントとAPIリファレンス",
+    "remove": "お気に入り解除",
+    "subtitle": "保存したコンテンツ",
     "tabs": {
       "all": "すべて",
+      "project": "プロジェクト",
       "file": "ファイル",
-      "project": "プロジェクト"
+      "doc": "ドキュメント",
+      "post": "投稿",
+      "comment": "コメント",
+      "aiworld": "AIワールド",
+      "agent": "エージェント",
+      "other": "その他"
     },
-    "title": "おにり"
+    "title": "お気に入り"
   },
   "featureCenter": {
     "agents": {

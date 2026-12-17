@@ -2,18 +2,15 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 // i18n-content-exempt-file: 多语言常量数据定义(label/title/description等选项值,内容体系定为中文单语,产品决策2026-11-15) until 2027-05-31
-
 /**
- * Favorite 路由(mobile-rn 端 wrapper):收藏列表 —— 本仓收藏页的**唯一**取数与渲染入口。
+ * Favorite 路由(mobile-rn 端 wrapper + 共享模型):收藏列表 —— 本仓收藏页的唯一取数与交互模型。
  *
- * 2026-10-28 跨端重复屏合并:`packages/app/src/features/favorites/FavoritesScreen.tsx` 与
- * `packages/app/src/features/favorite/FavoriteScreen.tsx` 打的是同一个端点
- * (`GET /api/favorites`,取消收藏同一条 `DELETE /api/favorites/:resourceType/:resourceId`)、
- * 同一套意图(标题都是「我的收藏」)、卡片字段与删除确认一字不差,唯一差别是后者多一排 tab 筛选
- * ⇒ 前者是后者的真子集,已删除。`Favorites` 路由现在复用下面这份模型 + 同一枚共享屏(2026-12-17 起 Favorite 旧路由也已并入),
- * 不得再在任何 wrapper 里抄第二份取数或第二套列表 UI。
+ * 2026-10-28 跨端重复屏合并:共享层只保留一份 FavoriteScreen,模型与取数集中在下方
+ * useFavoriteScreenModel;Favorites 路由与小程序壳都复用这一份,禁止另抄第二套取数/渲染。
+ * 2026-12-17 旧 Favorite 路由已并入 Favorites;分类筛选与后端 GET /api/favorites 的
+ * resourceType 枚举一一对齐(project/file/doc/post/comment/aiworld/agent),传错类型会 400。
  *
- * 传输层字段名以 `packages/api-client/tests/favorites-field-contract.test.ts` 锁定的契约为准
+ * 传输层字段名以 packages/api-client/tests/favorites-field-contract.test.ts 锁定的契约为准
  * (后端列叫 resource*,共享视图模型 FavoriteItemRow 叫 target*),只在这一处边界转换。
  */
 import { useCallback, useMemo, useState } from 'react'
@@ -34,36 +31,15 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 const PAGE_SIZE = 20
 
-/**
- * 对齐说明:Uniapp 历史项目无独立收藏列表页(收藏散落在各详情页内),
- * 文案参照 shared bookmarks/favorites 命名空间 + tab 类型(全部/课程/直播/文章)中文硬编码。
- * mobile-rn/shared zh-CN 暂无 favorite.* key(translate 缺 key 返回 key 本身),
- * key 就绪后此覆盖自动失效(UNIAPP_TEXT 优先级高于 t,后续可删)。
- */
-const UNIAPP_TEXT: Record<string, string> = {
-  'favorite.title': '我的收藏',
-  'favorite.tabAll': '全部',
-  'favorite.tabCourse': '课程',
-  'favorite.tabLive': '直播',
-  'favorite.tabArticle': '文章',
-  'favorite.empty': '暂无收藏',
-  'favorite.loadFailed': '加载收藏失败',
-  'favorite.deleteTitle': '删除收藏',
-  'favorite.deleteFailed': '删除失败',
-}
+/** 首页主推智能体是固定品牌资源(非 agents 表主键),点击回首页同款对话入口,其余 agent 进详情。 */
+const FIXED_ASSISTANT_RESOURCE_ID = 'zhihui-ai-assistant'
 
-/** 共享屏 FavoriteScreen 的完整 props(含 colorScheme);由 Favorites 路由使用(Favorite 旧路由已并入)。 */
+/** 共享屏 FavoriteScreen 的完整 props(含 colorScheme);由 Favorites 路由与小程序壳共同使用。 */
 export function useFavoriteScreenModel(): FavoriteScreenProps & { onRetry: () => void } {
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
   const navigation = useNavigation<NavigationProp>()
   const [tab, setTab] = useState<FavoriteFilterTab>('all')
-
-  // t 包装:缺失 key 的中文兜底优先,其余回落 i18n
-  const uniappT = useCallback(
-    (key: string, params?: Record<string, string | number>) => UNIAPP_TEXT[key] ?? t(key, params),
-    [t],
-  )
 
   const fetcher = useCallback(
     async (query: { page: number; pageSize: number }) => {
@@ -93,9 +69,9 @@ export function useFavoriteScreenModel(): FavoriteScreenProps & { onRetry: () =>
           },
         }
       }
-      return { success: false as const, error: res.error || uniappT('favorite.loadFailed') }
+      return { success: false as const, error: res.error || t('favorite.loadFailed') }
     },
-    [tab, uniappT],
+    [tab, t],
   )
 
   const { items, loading, refreshing, loadingMore, error, total, refresh, loadMore, removeItem } =
@@ -105,14 +81,36 @@ export function useFavoriteScreenModel(): FavoriteScreenProps & { onRetry: () =>
 
   const onSelectTab = (next: FavoriteFilterTab) => {
     if (next === tab) return
+    // fetcher 依赖 tab,usePaginatedList 会自动重取;不要再调上一次闭包的 refresh 造成双请求竞速
     setTab(next)
-    // fetcher 已随 tab 变化触发 usePaginatedList 的自动重取;这里再 refresh 一次
-    // 调的是**上一次渲染**的闭包(绑旧 tab)⇒ 两个请求竞速,旧结果后到会覆盖新 tab 的列表。
   }
 
-  // 删除确认弹窗:uni.showModal → RN Alert(取消/删除·destructive)
+  const isItemOpenable = (item: FavoriteItemRow) =>
+    item.targetType === 'project' ||
+    item.targetType === 'post' ||
+    item.targetType === 'aiworld' ||
+    item.targetType === 'agent' ||
+    item.targetType === 'course' ||
+    item.targetType === 'live' ||
+    item.targetType === 'article' ||
+    item.targetType === 'news' ||
+    item.targetType === 'note'
+
   const onPressItem = (item: FavoriteItemRow) => {
     switch (item.targetType) {
+      case 'project':
+        navigation.navigate('AiWorkspaceProject', { id: item.targetId })
+        break
+      case 'aiworld':
+        navigation.navigate('AiWorldDetail', { id: item.targetId })
+        break
+      case 'agent':
+        if (item.targetId === FIXED_ASSISTANT_RESOURCE_ID) {
+          navigation.navigate('Chat', {})
+        } else {
+          navigation.navigate('AgentDetail', { id: item.targetId })
+        }
+        break
       case 'course':
         navigation.navigate('CourseDetail', { id: item.targetId })
         break
@@ -137,17 +135,17 @@ export function useFavoriteScreenModel(): FavoriteScreenProps & { onRetry: () =>
   }
 
   const onDelete = (item: FavoriteItemRow) => {
-    appAlert(uniappT('favorite.deleteTitle'), item.title, [
-      { text: uniappT('common.cancel'), style: 'cancel' },
+    appAlert(t('favorite.deleteTitle'), item.title, [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: uniappT('common.delete'),
+        text: t('common.delete'),
         style: 'destructive',
         onPress: async () => {
           const res = await deleteFavorite(item.targetType, item.targetId)
           if (res.success) {
             removeItem((i) => i.id === item.id)
           } else {
-            appAlert(uniappT('common.failed'), res.error || uniappT('favorite.deleteFailed'))
+            appAlert(t('common.failed'), res.error || t('favorite.deleteFailed'))
           }
         },
       },
@@ -155,8 +153,9 @@ export function useFavoriteScreenModel(): FavoriteScreenProps & { onRetry: () =>
   }
 
   return {
-    t: uniappT,
+    t,
     items,
+    total,
     activeTab: tab,
     onSelectTab,
     loading,
@@ -168,16 +167,16 @@ export function useFavoriteScreenModel(): FavoriteScreenProps & { onRetry: () =>
     onLoadMore: loadMore,
     onDelete,
     onPressItem,
+    isItemOpenable,
     onBack: () => navigation.goBack(),
     colorScheme: resolvedTheme,
     hasMore: items.length < total,
-    // 2026-12-16 第十二轮:收藏空态「去发现」原先 navigate('Home') 会另开一份栈外的旧首页
-    // (那套 10dp 横向留白体系与全站 16dp 不一致),现改为切到底部「社区」主 tab(HomeMain),
-    // 旧首页路由已随之一并拆除 —— 用户能走到的页面只剩 16dp 体系。
+    // 收藏空态「去发现」切到底部「社区」主 tab(HomeMain),不再另开旧首页路由。
     onGoDiscover: () => navigation.navigate('Main', { screen: 'HomeMain' }),
   }
 }
 
+/** 小程序壳 @rn-shells/FavoriteScreen 的承载出口(与 Favorites 路由同一份模型与共享屏)。 */
 export function FavoriteScreen() {
   const model = useFavoriteScreenModel()
   const navigation = useNavigation<NavigationProp>()
@@ -198,4 +197,3 @@ export function FavoriteScreen() {
     </AiAskScope>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -16,7 +16,7 @@ import { cn } from '@/lib/utils'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
-type ResourceType = 'project' | 'file' | 'doc' | 'post' | 'comment'
+type ResourceType = 'project' | 'file' | 'doc' | 'post' | 'comment' | 'aiworld' | 'agent'
 
 interface Favorite {
   id: string
@@ -33,18 +33,31 @@ const TYPE_ICON: Record<ResourceType, React.ComponentType<{ className?: string }
   doc: FileText,
   post: FileText,
   comment: FileText,
+  aiworld: Star,
+  agent: Star,
 }
 
-const TABS: { value: 'all' | ResourceType; labelKey: 'all' | 'project' | 'file' }[] = [
+const TABS: { value: 'all' | ResourceType; labelKey: 'all' | ResourceType }[] = [
   { value: 'all', labelKey: 'all' },
   { value: 'project', labelKey: 'project' },
   { value: 'file', labelKey: 'file' },
+  { value: 'doc', labelKey: 'doc' },
+  { value: 'post', labelKey: 'post' },
+  { value: 'comment', labelKey: 'comment' },
+  { value: 'aiworld', labelKey: 'aiworld' },
+  { value: 'agent', labelKey: 'agent' },
 ]
 
 const TAB_KEY: Record<string, string> = {
   all: 'tabs.all',
   project: 'tabs.project',
   file: 'tabs.file',
+  doc: 'tabs.doc',
+  post: 'tabs.post',
+  comment: 'tabs.comment',
+  aiworld: 'tabs.aiworld',
+  agent: 'tabs.agent',
+  other: 'tabs.other',
 }
 
 export default function FavoritesPage() {
@@ -130,6 +143,7 @@ export default function FavoritesPage() {
         <ul className="space-y-2 rounded-lg border border-stroke-default p-3">
           {items.map((item) => {
             const Icon = TYPE_ICON[item.resourceType] ?? FileText
+            const typeLabel = t(TAB_KEY[item.resourceType] ?? 'tabs.other')
             return (
               <li
                 key={item.id}
@@ -137,10 +151,10 @@ export default function FavoritesPage() {
               >
                 <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
                 <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
-                  {item.resourceType}
+                  {typeLabel}
                 </span>
                 <span className="min-w-0 flex-1 break-words text-body font-medium">
-                  {item.title || item.resourceId}
+                  {item.title || typeLabel}
                 </span>
                 <span className="shrink-0 text-label text-muted-foreground">
                   {dateFmt.format(new Date(item.createdAt))}
