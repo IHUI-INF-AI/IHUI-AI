@@ -23640,6 +23640,8 @@
     "registerBtn": "注册并授权",
     "registerFailed": "注册失败",
     "registerSuccess": "注册成功",
+    "inviteBound": "邀请关系已绑定",
+    "inviteBindFailed": "邀请关系绑定失败，可稍后在个人中心重试",
     "registerTitle": "统一注册",
     "sendCodeFailed": "验证码发送失败",
     "sessionExpired": "登录状态已失效，请重新登录",

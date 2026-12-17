@@ -23650,6 +23650,8 @@
     "registerBtn": "Sign Up & Authorize",
     "registerFailed": "Registration failed",
     "registerSuccess": "Registration successful",
+    "inviteBound": "Invite relationship linked",
+    "inviteBindFailed": "Could not link the invite relationship. Please try again later.",
     "registerTitle": "Unified Register",
     "sendCodeFailed": "Failed to send verification code",
     "sessionExpired": "Your session has expired. Please sign in again.",

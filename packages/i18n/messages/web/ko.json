@@ -23454,6 +23454,8 @@
     "registerBtn": "가입 및 인증",
     "registerFailed": "회원가입 실패",
     "registerSuccess": "회원가입 성공",
+    "inviteBound": "초대 관계가 연결되었습니다",
+    "inviteBindFailed": "초대 관계 연결에 실패했습니다. 나중에 다시 시도해 주세요",
     "registerTitle": "통합 가입",
     "sendCodeFailed": "인증 코드 전송 실패",
     "sessionExpired": "세션이 만료되었습니다. 다시 로그인해 주세요.",

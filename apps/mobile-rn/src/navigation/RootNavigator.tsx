@@ -362,6 +362,7 @@ import { AgentEditScreen } from '../screens/AgentEditScreen'
 import { ArticleDetailScreen } from '../screens/ArticleDetailScreen'
 import { ExamIntroScreen } from '../screens/ExamIntroScreen'
 import { ShareLandingScreen } from '../screens/ShareLandingScreen'
+import { ChatShareScreen } from '../screens/ChatShareScreen'
 import { ArticleListScreen } from '../screens/ArticleListScreen'
 import { PostDetailScreen } from '../screens/PostDetailScreen'
 import { PostCreateScreen } from '../screens/PostCreateScreen'
@@ -971,6 +972,8 @@ export type RootStackParamList = {
   Share: undefined
   // 门 301 还账(2026-11-06):分享落地页 RN 腿,入口为 web 分享链接 h5/share/:code deep link
   ShareLanding: { code: string }
+  // 2026-12-17:会话分享 16 位 token 深链 /chat/share/:id 独立原生屏(此前误映射 ShareLanding)
+  ChatShare: { id: string }
   SharedDemo: undefined
   // 2026-12-06 去冗余:Recharge 合并进 AppTopup(两者同组件同参数,Recharge 原为钱包页占位名)。
   AigcCover: { id: string; title: string }
@@ -1792,6 +1795,7 @@ function RootNavigatorInner() {
             <RootStack.Screen name="History" component={HistoryScreen} />
             <RootStack.Screen name="Share" component={ShareScreen} />
             <RootStack.Screen name="ShareLanding" component={ShareLandingScreen} />
+        <RootStack.Screen name="ChatShare" component={ChatShareScreen} />
             <RootStack.Screen name="SharedDemo" component={SharedDemoScreen} />
             {/* 2026-12-06 去冗余:Recharge 别名已删,统一走 AppTopup(同一屏/同参数,原别名是钱包页占位遗留)。 */}
             <RootStack.Screen name="AigcCover" component={AigcCoverScreen} />

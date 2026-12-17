@@ -69,7 +69,7 @@ function EarnCommissionScreen() {
         inviteCode={overview?.inviteCode ?? ''}
         inviteUrl={
           overview?.inviteCode
-            ? `${INVITE_BASE_URL}/register?inviteCode=${overview.inviteCode}`
+            ? `${INVITE_BASE_URL}/sso/register?inviteCode=${encodeURIComponent(overview.inviteCode)}`
             : ''
         }
         onCopyInvite={(url) => {

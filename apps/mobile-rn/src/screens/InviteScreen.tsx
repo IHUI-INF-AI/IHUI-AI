@@ -71,7 +71,7 @@ export function InviteScreen() {
               // 邀请链接仓库内无端点下发,按既有模式用真实 inviteCode 拼(DistributionScreen 同款);
               // 无邀请码就不给这个字段,不发 undefined。
               ...(inviteCode
-                ? { inviteUrl: `${INVITE_BASE_URL}/register?inviteCode=${inviteCode}` }
+                ? { inviteUrl: `${INVITE_BASE_URL}/sso/register?inviteCode=${encodeURIComponent(inviteCode)}` }
                 : {}),
               totalInvited: ov.invitedCount,
               totalReward: ov.totalCommission,

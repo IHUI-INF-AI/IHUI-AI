@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: a9edd32f3602660f785aaf95c23b3aa2c35a3401
-// inputsSha256: 623774d7a22c2fe9ca7d0ae5acf72f15267ec4d680d5118ee3773c862147932e
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 9249d9479bc378f10fbde51f18bb2f160a187aac8be2e776a3e9a6dc703f0873
+// sourceCommit: c5a7acce781b294a571edd64bfb1edc288d368d6
+// inputsSha256: b4625e2fce700a2850c5ca53b3a226f23f8b8b7d1f8f9a7fdaee325a944fa474
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 24fec049a2a29833c1b661a504a48f78e2ab10b3149f9588046f2fc0a9f2dcbc
 // input: apps/mobile-rn/src/navigation/linking.ts 92ee71f4dbe0242dd0ee4d2fb6fd840636270bbf337169567ac44e14d284d052
 // skipped: unauthedBranchScreens=7(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-17T14:01:07.848Z
+// generatedAt: 2026-12-17T15:17:44.030Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 442 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 443 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -373,6 +373,7 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'History', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Share', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ShareLanding', tab: false, requiresParams: true, requiredParams: ['code'] },
+  { name: 'ChatShare', tab: false, requiresParams: true, requiredParams: ['id'] },
   { name: 'SharedDemo', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'AigcCover', tab: false, requiresParams: true, requiredParams: ['id', 'title'] },
   { name: 'AigcPublish', tab: false, requiresParams: false, requiredParams: [] },
