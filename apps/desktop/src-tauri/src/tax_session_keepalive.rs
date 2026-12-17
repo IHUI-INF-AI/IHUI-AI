@@ -56,6 +56,11 @@ const DOCK_PROFILE_DIR: &str = "builtin-browser-profile/dock-profile";
 
 static STARTED: AtomicBool = AtomicBool::new(false);
 static PULLING: AtomicBool = AtomicBool::new(false);
+/// 最新有效税局快照还没成功写进管理员号池（例如本站主窗尚未登录/网络抖动）。
+/// 置位后由常驻巡检每 30 秒检查一次：本站登录态一出现就立刻用本地快照补推，
+/// 不再等下一个 8 分钟心跳周期；成功后才清位。
+static VAULT_PUSH_PENDING: AtomicBool = AtomicBool::new(false);
+static VAULT_RETRYING: AtomicBool = AtomicBool::new(false);
 static KEEPER_CREATING: AtomicBool = AtomicBool::new(false);
 /// 保活窗真实加载过页面（wry 创建失败时 add_child 仍可能返回 Ok，必须用页面加载事件验真）。
 static KEEPER_LOADED: AtomicBool = AtomicBool::new(false);
@@ -437,6 +442,16 @@ pub(crate) fn ensure_started(app: &AppHandle) {
         loop {
             std::thread::sleep(Duration::from_secs(30));
             ensure_keeper(&app);
+            // 本站登录态可能晚于桌面端启动才出现（用户稍后登录主窗）：一旦出现就立刻补推
+            // 最近一份有效税局快照，不等 8 分钟心跳周期，也不要求用户再打开税局页面。
+            if VAULT_PUSH_PENDING.load(Ordering::SeqCst)
+                && crate::desktop_agent_bridge::agent_token(&app).is_some()
+            {
+                let app_retry = app.clone();
+                tauri::async_runtime::spawn(async move {
+                    retry_pending_vault_push(&app_retry).await;
+                });
+            }
             if last_tick.elapsed() >= TAX_KEEPALIVE_INTERVAL {
                 last_tick = Instant::now();
                 tick(&app);
@@ -638,15 +653,77 @@ async fn pull_from_vault_inner(app: &AppHandle) -> bool {
     }
 }
 
+/// 本站登录态晚到时的补推入口：直接读最近一份已验真落盘的本地快照补写号池，
+/// 不依赖税局页面此刻仍打开着；失败保持待推状态，等下一轮 30 秒巡检再试。
+async fn retry_pending_vault_push(app: &AppHandle) {
+    if !VAULT_PUSH_PENDING.load(Ordering::SeqCst) {
+        return;
+    }
+    if VAULT_RETRYING.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let ok = retry_pending_vault_push_inner(app).await;
+    VAULT_RETRYING.store(false, Ordering::SeqCst);
+    if ok {
+        VAULT_PUSH_PENDING.store(false, Ordering::SeqCst);
+    }
+}
+
+async fn retry_pending_vault_push_inner(app: &AppHandle) -> bool {
+    if crate::desktop_agent_bridge::agent_token(app).is_none() {
+        return false;
+    }
+    let Ok(base) = app.path().app_local_data_dir() else {
+        return false;
+    };
+    let Ok(raw) = std::fs::read_to_string(base.join("etax-session.json")) else {
+        return false;
+    };
+    let Ok(snap) = serde_json::from_str::<serde_json::Value>(&raw) else {
+        return false;
+    };
+    let cookies = snap
+        .get("cookies")
+        .filter(|v| v.as_array().map(|a| !a.is_empty()).unwrap_or(false))
+        .cloned();
+    let ls = snap
+        .get("localStorage")
+        .filter(|v| v.is_object())
+        .cloned();
+    let (Some(cookies), Some(ls)) = (cookies, ls) else {
+        return false;
+    };
+    let has_tpass_token = ls
+        .get("xwcj_tpass_token")
+        .and_then(|x| x.as_str())
+        .map(|s| !s.trim().is_empty())
+        .unwrap_or(false);
+    if !has_tpass_token {
+        return false;
+    }
+    let saved_at = snap
+        .get("savedAt")
+        .and_then(|x| x.as_i64())
+        .unwrap_or_else(|| {
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map(|d| d.as_secs() as i64)
+                .unwrap_or(0)
+        });
+    push_snapshot_to_vault(app, &cookies, &ls, saved_at).await
+}
+
 /// 把已登录快照回写管理员号池（Cookie + localStorage）。只发计数日志，不打印任何票值。
 async fn push_snapshot_to_vault(
     app: &AppHandle,
     cookies: &serde_json::Value,
     localStorage: &serde_json::Value,
     saved_at: i64,
-) {
+) -> bool {
     let Some(token) = crate::desktop_agent_bridge::agent_token(app) else {
-        return;
+        // 没有本站登录票时先把待推标记立起来：主窗一登录，30 秒内自动补推。
+        VAULT_PUSH_PENDING.store(true, Ordering::SeqCst);
+        return false;
     };
     let api = crate::desktop_agent_bridge::api_base(app);
     let url = format!("{}/api/admin/tax-session/push", api.trim_end_matches('/'));
@@ -655,7 +732,8 @@ async fn push_snapshot_to_vault(
         .timeout(Duration::from_secs(15))
         .build()
     else {
-        return;
+        VAULT_PUSH_PENDING.store(true, Ordering::SeqCst);
+        return false;
     };
     let body = serde_json::json!({
         "accountKey": "admin",
@@ -676,20 +754,28 @@ async fn push_snapshot_to_vault(
             let status = resp.status();
             let text = resp.text().await.unwrap_or_default();
             if status.is_success() {
+                VAULT_PUSH_PENDING.store(false, Ordering::SeqCst);
                 log::info!(
                     "[tax-session] 已回写管理员号池: cookies={} localStorage={}",
                     cookies.as_array().map(|a| a.len()).unwrap_or(0),
                     localStorage.as_object().map(|o| o.len()).unwrap_or(0)
                 );
+                true
             } else {
+                VAULT_PUSH_PENDING.store(true, Ordering::SeqCst);
                 log::warn!(
                     "[tax-session] 回写管理员号池失败 HTTP {}: {}",
                     status.as_u16(),
                     text.chars().take(120).collect::<String>()
                 );
+                false
             }
         }
-        Err(e) => log::warn!("[tax-session] 回写管理员号池请求失败: {e}"),
+        Err(e) => {
+            VAULT_PUSH_PENDING.store(true, Ordering::SeqCst);
+            log::warn!("[tax-session] 回写管理员号池请求失败: {e}");
+            false
+        }
     }
 }
 
@@ -807,7 +893,7 @@ async fn save_snapshot_webview_inner(app: &AppHandle, wv: &Webview, label: &str)
     log::info!(
         "[tax-session] 税局会话快照已回写本地: cookies={cookie_count} localStorage={ls_count}"
     );
-    push_snapshot_to_vault(app, &cookies_val, &ls_obj, saved_at).await;
+    let _ = push_snapshot_to_vault(app, &cookies_val, &ls_obj, saved_at).await;
     // 其他标签刚完成真实登录并回写新快照：立即把停在 tpass 登录页的隐藏保活窗拉回 etax。
     if label != KEEPER_WEBVIEW_LABEL {
         let app_kick = app.clone();
