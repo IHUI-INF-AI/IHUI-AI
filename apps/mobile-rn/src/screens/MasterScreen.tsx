@@ -53,6 +53,7 @@ import {
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { masterStream } from '../api/master-stream'
 import { useMasterVoiceLoop } from '../hooks/use-master-voice-loop'
+import { MasterInputSlot } from '../components/chat/MasterInputSlot'
 import { WEB_BASE_URL } from '../lib/config'
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Master'>
@@ -229,6 +230,16 @@ export function MasterScreen() {
       sessionsLoading={chat.sessionsLoading}
       currentSessionId={chat.sessionId}
       onSend={(text) => void chat.send(text)}
+      renderComposer={(state) => (
+        <MasterInputSlot
+          state={state}
+          onVoiceStart={() => voice.start()}
+          onVoiceEnd={() => {
+            if (voice.recording) void voice.stop()
+          }}
+          voiceDuration={voice.duration}
+        />
+      )}
       onNewSession={chat.newSession}
       prefillDraft={prefill?.draft ?? null}
       prefillToken={prefill?.token ?? null}

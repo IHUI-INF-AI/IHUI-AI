@@ -11,18 +11,21 @@
  * - 历史回放：三端共用的 `/api/master/chat/history`
  * 会话指针按智能体分开存，换一只不会串历史。
  */
-import { useMemo } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { MasterScreen as SharedMasterScreen, useMasterChat } from '@ihui/rn-app'
 
 import { useTheme } from '../context/ThemeContext'
+import { useI18n } from '../i18n'
 import { masterStream } from '../api/master-stream'
 import {
   masterChatStorage as storage,
   masterChatRequest as request,
 } from '../utils/master-chat-bridge'
 import { WEB_BASE_URL } from '../lib/config'
+import { useVoiceRecorder } from '../hooks/use-voice-recorder'
+import { MasterInputSlot } from '../components/chat/MasterInputSlot'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'MasterAgentChat'>
@@ -32,6 +35,20 @@ export function MasterAgentChatScreen() {
   const navigation = useNavigation<Nav>()
   const route = useRoute<ChatRoute>()
   const { resolvedTheme } = useTheme()
+  const { t } = useI18n()
+  const [voiceError, setVoiceError] = useState('')
+  const composerRef = useRef<{ draft: string; setDraft: (text: string) => void } | null>(null)
+  // 输入区走首页那张唯一统一的 AI 输入卡（InputArea），语音转写追加进草稿不覆盖已输入内容。
+  const voiceRecorder = useVoiceRecorder({
+    onComplete: (text) => {
+      if (!text) return
+      const composer = composerRef.current
+      if (!composer) return
+      composer.setDraft(composer.draft ? `${composer.draft} ${text}` : text)
+    },
+    onUnavailable: () => setVoiceError(t('home.micPermHint')),
+    onSttFailed: () => setVoiceError(t('home.recordStartRetry')),
+  })
   const agentId = String(route.params?.agentId ?? '')
   const agentName = (route.params?.name ?? '').trim()
   const displayName = agentName || '这个智能体'
@@ -74,8 +91,29 @@ export function MasterAgentChatScreen() {
       masterName={displayName}
       messages={chat.messages}
       sending={chat.sending}
-      errorText={chat.errorText || undefined}
+      errorText={chat.errorText || voiceError || undefined}
       restoring={chat.restoring}
+      renderComposer={(state) => {
+        composerRef.current = { draft: state.draft, setDraft: state.setDraft }
+        return (
+          <MasterInputSlot
+            state={{
+              ...state,
+              onVoiceToggle: () => {
+                if (voiceRecorder.recording) void voiceRecorder.stop()
+                else void voiceRecorder.start()
+              },
+              voiceRecording: voiceRecorder.recording,
+              voiceBusy: voiceRecorder.transcribing,
+            }}
+            onVoiceStart={() => void voiceRecorder.start()}
+            onVoiceEnd={() => {
+              if (voiceRecorder.recording) void voiceRecorder.stop()
+            }}
+            voiceDuration={voiceRecorder.duration}
+          />
+        )
+      }}
       sessions={chat.sessions}
       sessionsLoading={chat.sessionsLoading}
       currentSessionId={chat.sessionId}

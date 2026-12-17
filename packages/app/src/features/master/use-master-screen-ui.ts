@@ -42,7 +42,7 @@ export interface MasterScreenUi {
   pendingAgent: MasterAgentSummary | null
   pendingDefinition: MasterAgentSummary | null
   originLabel: string | null
-  submit: () => void
+  submit: (text?: string) => void
   useOrigin: () => void
   toggleHistory: () => void
   toggleAgents: () => void
@@ -90,8 +90,8 @@ export function useMasterScreenUi(props: SharedMasterScreenProps): MasterScreenU
   const canSend = draft.trim().length > 0 && !sending
   const canEditDefinition = !!agentDraftLoader && !!agentDraftSaver
 
-  const submit = () => {
-    const text = draft.trim()
+  const submit = (textOverride?: string) => {
+    const text = (textOverride ?? draft).trim()
     if (!text || sending) return
     setDraft('')
     onSend(text)

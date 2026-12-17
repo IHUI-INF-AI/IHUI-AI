@@ -444,7 +444,7 @@ export function MasterComposer({
         variant="default"
         size="md"
         style={[styles.sendButton, canSend ? null : styles.sendButtonDisabled]}
-        onPress={onSubmit}
+        onPress={() => onSubmit()}
         disabled={!canSend}
         accessibilityLabel={sendLabel}
       >

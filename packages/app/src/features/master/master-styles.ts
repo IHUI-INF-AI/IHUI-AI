@@ -9,6 +9,7 @@ import {
   rnControlHeight,
   rnRadius,
   rnSpacing,
+  rnSpacingFor,
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
@@ -172,6 +173,12 @@ export function createMasterStyles(tk: AppThemeTokens) {
         paddingTop: rnSpacing.sm,
         paddingBottom: rnSpacing.md,
         backgroundColor: tk.surface.bg,
+      },
+      // 接入统一输入卡（2026-12-17）：PageFrame 给整块非滚动正文加了 pagePadX，
+      // 而 InputArea 自身已按 pagePadX 内缩；槽位反向抵消一层，卡片才和页头/BrandHero
+      // 落在同一条 16dp 对齐线上，而不是缩成 32dp。
+      composerSlot: {
+        marginHorizontal: -rnSpacingFor.pagePadX,
       },
       input: {
         flex: 1,
