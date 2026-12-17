@@ -16673,6 +16673,11 @@
     "q9Question": "Is self-hosting supported?"
   },
   "favorites": {
+      "moreTitle": "Other favorites",
+      "otherChat": "Chat favorites",
+      "otherImage": "Image favorites",
+      "otherCard": "Business card favorites",
+      "otherAiWorld": "AI World favorites",
     "empty": "No favorites yet",
     "loading": "Loading...",
     "remove": "Remove",

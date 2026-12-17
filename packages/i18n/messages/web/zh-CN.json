@@ -16673,6 +16673,11 @@
     "q9Question": "支持私有化部署吗？"
   },
   "favorites": {
+      "moreTitle": "其他类型的收藏",
+      "otherChat": "会话收藏",
+      "otherImage": "图片收藏",
+      "otherCard": "名片收藏",
+      "otherAiWorld": "AI 世界收藏",
     "empty": "暂无收藏内容",
     "loading": "加载中...",
     "remove": "取消收藏",

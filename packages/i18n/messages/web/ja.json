@@ -16693,6 +16693,11 @@
     "q9Question": "セルフホストは対応していますか?"
   },
   "favorites": {
+      "moreTitle": "その他のお気に入り",
+      "otherChat": "チャットのお気に入り",
+      "otherImage": "画像のお気に入り",
+      "otherCard": "名刺のお気に入り",
+      "otherAiWorld": "AI ワールドのお気に入り",
     "empty": "お気に入りはありません",
     "loading": "読み込み中...",
     "remove": "お気に入り解除",
