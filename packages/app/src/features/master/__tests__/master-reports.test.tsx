@@ -926,9 +926,7 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
     expect(screen.queryByText('每日早报')).toBeNull()
     expect(screen.getAllByText('接口').length).toBeGreaterThan(0)
     // 搜索命中后自动展开首个班组，明细里的「复制这条」直接可用，不用再点一次展开。
-    expect(
-      screen.getByRole('button', { name: /复制这条汇报：7×24 常驻 · 官网值守/ }),
-    ).toBeTruthy()
+    expect(screen.getByRole('button', { name: /复制这条汇报：7×24 常驻 · 官网值守/ })).toBeTruthy()
 
     fireEvent.change(search, { target: { value: '官网 500' } })
     expect(screen.getByText('全部 1')).toBeTruthy()
