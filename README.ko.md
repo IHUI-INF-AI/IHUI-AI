@@ -2225,7 +2225,6 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-17**
-- 🔧 기타:init eval workspace (0b6e1c7644)
 - 🚀 기능/개선:值班汇报搜索支持空格分隔多关键词 (4063ac7dfd)
 - ♻️ 리팩터:关闭按钮统一走共享 CloseButton 并新增 R43 守门 (071fb8be0c)
 - 🐞 수정:移动端发布流水线与构建守卫统一 fast.aizhs.top:8443 (83a2834f0e)

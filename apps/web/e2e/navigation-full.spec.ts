@@ -22,7 +22,6 @@ const TOP_LEVEL_PAGES = [
   '/plaza',
   '/circles',
   '/asks',
-  '/topics',
   '/learn',
   '/exam',
   '/vip',
