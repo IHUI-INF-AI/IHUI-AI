@@ -104,8 +104,6 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             pages: [
               p('经营统计', '/admin/statistics'),
               p('业务驾驶舱', '/admin/bi-dashboard'),
-              p('绩效看板', '/admin/performance-dashboard'),
-              p('错误看板', '/admin/error-dashboard'),
             ],
           },
           {
@@ -967,17 +965,15 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
       {
         id: 'cockpit',
         title: '运营总览',
-        summary: '经营、监控与错误看板。',
+        summary: '经营与监控。',
         capabilities: [
           {
             name: '运营后台',
-            summary: '管理后台总入口、经营统计与绩效/错误看板。',
+            summary: '管理后台总入口与经营统计。',
             href: '/admin',
             adminOnly: true,
             pages: [
               p('经营统计', '/admin/statistics'),
-              p('绩效看板', '/admin/performance-dashboard'),
-              p('错误看板', '/admin/error-dashboard'),
             ],
           },
           {
@@ -1066,13 +1062,6 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             summary: '运营工作流编排。',
             href: '/admin/workflows',
             adminOnly: true,
-          },
-          {
-            name: '灰度与事件',
-            summary: '灰度发布与发布规则。',
-            href: '/admin/gray-release',
-            adminOnly: true,
-            pages: [],
           },
           {
             name: 'API 运维',

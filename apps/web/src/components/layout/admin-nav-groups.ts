@@ -291,9 +291,6 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { href: '/admin/org-governance', labelKey: 'orgGovernance', icon: Building2 },
   // 2026-12-07 收敛:监控只留 /admin/monitor/wallboard 一张总墙;
   // 旧的 monitoring-dashboard 已删除,backend-health 不再挂导航。
-  { href: '/admin/performance-dashboard', labelKey: 'performanceDashboard', icon: Gauge },
-  { href: '/admin/error-dashboard', labelKey: 'errorDashboard', icon: AlertTriangle },
-  { href: '/admin/gray-release', labelKey: 'grayRelease', icon: GitBranch },
   // R6: API 管理
   { href: '/admin/api-groups', labelKey: 'apiGroups', icon: FolderTree },
   { href: '/admin/api-logs', labelKey: 'apiLogs', icon: ListChecks },
@@ -317,7 +314,6 @@ export const ADMIN_NAV: AdminNavItem[] = [
     icon: SlidersHorizontal,
   },
   // R6: 其他工具
-  { href: '/admin/mobile-adapter', labelKey: 'mobileAdapter', icon: Smartphone },
   { href: '/admin/feedbacks', labelKey: 'feedbacks', icon: MessageSquare },
   { href: '/admin/announcements', labelKey: 'announcements', icon: Megaphone },
   { href: '/admin/docs', labelKey: 'docs', icon: FileText },
@@ -352,7 +348,6 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { href: '/admin/integrations', labelKey: 'integrations', icon: Plug },
   // D15④: GitHub App 安装台账 + webhook 配置状态(2026-09-26 立)
   { href: '/admin/github-app', labelKey: 'githubApp', icon: GitBranch },
-  { href: '/admin/deploy-diagnosis', labelKey: 'deployDiagnosis', icon: Gauge },
   { href: '/admin/logs', labelKey: 'logs', icon: ScrollText },
   { href: '/admin/events', labelKey: 'events', icon: Activity },
   // API 平台管理
@@ -1202,12 +1197,6 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         labelKey: 'dashboard',
         icon: Activity,
         dynamicLabel: '健康检查',
-      },
-      {
-        href: '/admin/deploy-diagnosis',
-        labelKey: 'dashboard',
-        icon: GitBranch,
-        dynamicLabel: '部署诊断',
       },
     ],
   },
