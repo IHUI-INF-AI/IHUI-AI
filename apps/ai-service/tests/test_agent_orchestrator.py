@@ -209,6 +209,37 @@ class TestInvoke:
         assert calls == ["broken-model", "auto"]
 
     @pytest.mark.asyncio
+    async def test_auto_fallback_retries_once_and_recovers(self, monkeypatch):
+        """auto 兜底首包空/异常时立即再试一次，恢复后子代理正常完成。"""
+        calls: list[str] = []
+        auto_count = 0
+
+        async def fake_complete(*_args, **kwargs):
+            nonlocal auto_count
+            model = kwargs.get("model")
+            calls.append(str(model))
+            if model == "auto":
+                auto_count += 1
+                if auto_count == 1:
+                    return {"content": "", "tool_calls": [], "model": "auto"}
+                return {"content": "auto 第二次兜底成功", "model": "auto"}
+            return {"content": "", "error": True, "errorMessage": "primary down"}
+
+        import app.services.agent_orchestrator as orchestrator_module
+
+        monkeypatch.setattr(orchestrator_module.llm_gateway, "complete", fake_complete)
+        result = await AgentOrchestrator().invoke(
+            agent_name="researcher",
+            user_input="auto 偶发空回包也要救回来",
+            session_id="test-orch-auto-fallback-retry",
+            model_override="broken-model",
+        )
+
+        assert result.status == "completed"
+        assert result.output == "auto 第二次兜底成功"
+        assert calls == ["broken-model", "auto", "auto"]
+
+    @pytest.mark.asyncio
     async def test_primary_model_empty_reply_falls_back_to_auto(self, monkeypatch):
         """主模型返回空回包(无正文无工具)也必须切 auto，不把子代理判成空产出失败。"""
         calls: list[str] = []

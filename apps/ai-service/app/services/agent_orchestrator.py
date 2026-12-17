@@ -3238,16 +3238,32 @@ class AgentOrchestrator:
                     agent.name,
                     str(err_text)[:200],
                 )
-                try:
-                    alt = await llm_gateway.complete(
-                        call_messages, model=fallback_model, **call_kwargs
-                    )
-                except Exception as exc:  # noqa: BLE001 -- 兜底异常也转 error 回执
-                    return {
-                        "error": True,
-                        "errorMessage": f"auto 兜底异常: {type(exc).__name__}: {exc}",
-                    }
-                if not alt.get("error") or alt.get("content") or alt.get("tool_calls"):
+                alt: dict[str, Any] = {}
+                # auto 路由也立即重试一次：瞬时异常/空回包最常见，多给一次机会
+                # 能把大量偶发失败直接救回，两次都失败才按错误回执交上层收口。
+                for _attempt in range(2):
+                    try:
+                        alt = await llm_gateway.complete(
+                            call_messages, model=fallback_model, **call_kwargs
+                        )
+                    except Exception as exc:  # noqa: BLE001 -- 兜底异常也转 error 回执
+                        alt = {
+                            "error": True,
+                            "errorMessage": f"auto 兜底异常: {type(exc).__name__}: {exc}",
+                        }
+                        continue
+                    if not alt.get("error") and (
+                        str(alt.get("content") or "").strip()
+                        or (alt.get("tool_calls") or [])
+                    ):
+                        break
+                    if not alt.get("error"):
+                        alt = {
+                            **alt,
+                            "error": True,
+                            "errorMessage": "auto 兜底返回空回复",
+                        }
+                if not alt.get("error"):
                     active_model = fallback_model
                 return alt
             return result
