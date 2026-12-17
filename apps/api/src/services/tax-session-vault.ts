@@ -181,6 +181,91 @@ export async function putTaxSession(creds: TaxCredentials, opts: PutOptions = {}
   return { row: inserted[0], creds: payload as TaxCredentials }
 }
 
+export interface TaxSnapshotPushInput {
+  cookies?: TaxCookie[]
+  localStorage?: Record<string, string>
+  savedAt?: string
+  savedAtEpoch?: number
+}
+
+/**
+ * 桌面端内置浏览器登录成功/保活后回写号池快照（2026-12-17 补）。
+ *
+ * 为什么必须由桌面端回写：桌面端拿到的 localStorage（含 `xwcj_tpass_token`）只存在于
+ * 它自己的 WebView2 profile，服务端读不到另一台机器的页面存储；只同步 Cookie 会在下次
+ * 补种时把旧 token 塞回去，仍然进不了门户。这里只接受带真实登录令牌的快照，缺令牌
+ * 一律拒绝，避免登录页/匿名页把号池里的有效快照覆盖掉。
+ */
+export async function pushTaxSessionSnapshot(
+  input: TaxSnapshotPushInput,
+  accountKey: string = DEFAULT_ACCOUNT_KEY,
+): Promise<{ ok: boolean; reason?: string; cookieCount: number; localStorageCount: number }> {
+  const { row, creds } = await readTaxSession(accountKey)
+  if (!row || !creds) {
+    return { ok: false, reason: '号池尚无该账号的登录参数', cookieCount: 0, localStorageCount: 0 }
+  }
+  const cookies: TaxCookie[] = (input.cookies ?? [])
+    .filter((c) => c && typeof c.name === 'string' && c.name.trim() && typeof c.value === 'string')
+    .map((c) => ({
+      name: c.name.trim().slice(0, 120),
+      value: c.value,
+      domain: c.domain,
+      path: c.path || '/',
+      httpOnly: Boolean(c.httpOnly),
+      secure: c.secure !== false,
+    }))
+  const lsIn = input.localStorage && typeof input.localStorage === 'object' ? input.localStorage : {}
+  const localStorage: Record<string, string> = {}
+  for (const [k, v] of Object.entries(lsIn)) {
+    if (typeof v !== 'string') continue
+    localStorage[k.slice(0, 200)] = v.slice(0, 20_000)
+  }
+  const lsCount = Object.keys(localStorage).length
+  if (!cookies.length) {
+    return { ok: false, reason: '快照缺少 Cookie', cookieCount: 0, localStorageCount: lsCount }
+  }
+  if (
+    typeof localStorage['xwcj_tpass_token'] !== 'string' ||
+    !localStorage['xwcj_tpass_token'].trim()
+  ) {
+    return { ok: false, reason: '快照不含税局登录令牌，拒绝覆盖号池', cookieCount: cookies.length, localStorageCount: lsCount }
+  }
+  const parsedMs = input.savedAt ? Date.parse(input.savedAt) : NaN
+  const incomingMs = Number.isFinite(parsedMs)
+    ? parsedMs
+    : input.savedAtEpoch && input.savedAtEpoch > 0
+      ? input.savedAtEpoch * 1000
+      : Date.now()
+  const prevMs = Math.max(
+    creds.savedAt ? Date.parse(creds.savedAt) || 0 : 0,
+    creds.localStorageSavedAt ? Date.parse(creds.localStorageSavedAt) || 0 : 0,
+  )
+  // 只接受不早于现有快照的写入（留 60 秒时钟误差），防止另一个标签页/旧缓存把新票顶掉。
+  if (prevMs > 0 && incomingMs + 60_000 < prevMs) {
+    return {
+      ok: false,
+      reason: '快照时间早于号池现有快照，已忽略',
+      cookieCount: cookies.length,
+      localStorageCount: lsCount,
+    }
+  }
+  const savedIso = new Date(incomingMs).toISOString()
+  const next: TaxCredentials = {
+    ...creds,
+    cookies,
+    localStorage,
+    localStorageSavedAt: savedIso,
+    savedAt: savedIso,
+    note: '桌面端内置浏览器回写已登录会话快照',
+  }
+  await putTaxSession(next, {
+    accountKey,
+    displayName: creds.companyName || row.displayName || undefined,
+    probeIntervalMinutes: row.probeIntervalMinutes,
+  })
+  return { ok: true, cookieCount: cookies.length, localStorageCount: lsCount }
+}
+
 /**
  * 标记会话状态（2026-12-15 补）。
  * 同日重写 tax-session-browser 时调用了它，但本文件漏了导出 —— API 启动即报
@@ -255,9 +340,8 @@ export async function exportTaxSessionForDesktop(accountKey: string = DEFAULT_AC
   const newestMs = Math.max(
     creds.savedAt ? Date.parse(creds.savedAt) || 0 : 0,
     creds.localStorageSavedAt ? Date.parse(creds.localStorageSavedAt) || 0 : 0,
-    row?.updatedAt ? new Date(row.updatedAt).getTime() : 0,
     0,
-  )
+  ) || (row?.updatedAt ? new Date(row.updatedAt).getTime() : 0)
   return {
     ok: cookies.length > 0,
     cookies,
