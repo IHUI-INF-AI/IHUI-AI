@@ -48,7 +48,12 @@ function payload() {
           hint: '从对话里提炼的长期事实与偏好',
           total: 2,
           items: [
-            { id: 's1', text: '用户是李春川', importance: 0.7 },
+            {
+              id: 's1',
+              text: '用户是李春川',
+              importance: 0.7,
+              createdAt: '2026-12-17T08:30:00+08:00',
+            },
             { id: 's2', text: '没有足够的对话内容可提炼出值得长期记住的用户信息。', noise: true },
           ],
         },
@@ -99,6 +104,16 @@ describe('MasterMemoryPanel（真实记忆层）', () => {
     expect(screen.getByText('用户是李春川')).toBeTruthy()
     expect(screen.getByText('共 2 条')).toBeTruthy()
     expect(screen.getByText('共 1 条')).toBeTruthy()
+  })
+
+  it('引擎记忆条目带记住时间，缺时间的不编造', async () => {
+    mockLoad.mockResolvedValue(payload())
+    render(<MasterMemoryPanel />)
+    const time = await screen.findByText(/记住于/)
+    expect(time.tagName).toBe('TIME')
+    expect(time.getAttribute('datetime')).toBe('2026-12-17T08:30:00+08:00')
+    // user 层 u1 没给 createdAt：整页只应出现一条时间，不能凭空补一个「刚记住」。
+    expect(screen.getAllByText(/记住于/)).toHaveLength(1)
   })
 
   it('四层全空时展示空态说明', async () => {

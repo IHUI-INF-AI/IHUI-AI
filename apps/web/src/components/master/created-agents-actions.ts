@@ -84,6 +84,19 @@ export function createLifecycleActions(
     setSelected((prev) => toggleSetValue(prev, id))
   }
 
+  /** 一次勾选或取消当前清单里的多只（页头「全选当前」用；只动传入的 id，不误伤已选的其他项）。 */
+  function selectMany(ids: string[], checked: boolean) {
+    if (ids.length === 0) return
+    setSelected((prev) => {
+      const next = new Set(prev)
+      for (const id of ids) {
+        if (checked) next.add(id)
+        else next.delete(id)
+      }
+      return next
+    })
+  }
+
   async function bulkAction(action: 'disable' | 'restore') {
     if (bulkBusy) return
     const targets = selectableDefinitions.filter((item) => selected.has(item.id))
@@ -283,6 +296,7 @@ export function createLifecycleActions(
     copyDefinition,
     linkWorkspace,
     toggleSelect,
+    selectMany,
     bulkAction,
     bulkApplyByIds,
   }

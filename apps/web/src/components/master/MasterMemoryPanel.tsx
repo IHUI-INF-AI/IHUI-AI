@@ -56,6 +56,22 @@ const SCOPE_LABELS: Record<string, string> = {
   global: '全局记忆',
 }
 
+const MEMORY_CREATED_FORMAT = new Intl.DateTimeFormat('zh-CN', {
+  month: 'numeric',
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+})
+
+/** 记忆条目显示「什么时候记住的」：缺时间或格式不对就不显示，不编造。 */
+function memoryCreatedLabel(createdAt?: string): string {
+  if (!createdAt) return ''
+  const date = new Date(createdAt)
+  if (Number.isNaN(date.getTime())) return ''
+  return MEMORY_CREATED_FORMAT.format(date)
+}
+
 interface PanelGroup {
   /** 渲染键，带来源前缀保证唯一 */
   key: string
@@ -394,7 +410,7 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
       ) : null}
 
       {internalCount > 0 ? (
-        <div className="mb-2 flex items-center justify-between gap-2 rounded-lg border border-stroke-default bg-master-soft/60 px-2 py-1.5">
+        <div className="mb-2 flex items-center justify-between gap-2 rounded-lg bg-master-soft/60 px-2 py-1.5">
           <span className="min-w-0 text-size-caption leading-snug text-master-ink-muted">
             有 {internalCount} 条是跑分/自检脚本写进来的，不是你说过的话，会干扰对你的判断
           </span>
@@ -412,7 +428,7 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
       ) : null}
 
       {noiseCount > 0 ? (
-        <div className="mb-2 flex items-center justify-between gap-2 rounded-lg border border-stroke-default bg-master-soft/60 px-2 py-1.5">
+        <div className="mb-2 flex items-center justify-between gap-2 rounded-lg bg-master-soft/60 px-2 py-1.5">
           <span className="min-w-0 text-size-caption leading-snug text-master-ink-muted">
             已载入 {loaded} 条，其中 {noiseCount} 条是「模型没提炼出内容也算记住」的空话
           </span>
@@ -467,6 +483,16 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
                     >
                       <span className="min-w-0 flex-1 break-words">
                         {item.text}
+                        {item.createdAt && memoryCreatedLabel(item.createdAt) ? (
+                          <time
+                            dateTime={item.createdAt}
+                            title={`记住时间：${item.createdAt}`}
+                            suppressHydrationWarning
+                            className="ml-1 whitespace-nowrap text-size-badge tabular-nums text-master-ink-subtle"
+                          >
+                            记住于 {memoryCreatedLabel(item.createdAt)}
+                          </time>
+                        ) : null}
                         {item.toolName ? (
                           <span className="text-master-ink-subtle"> · {item.toolName}</span>
                         ) : null}
@@ -530,7 +556,7 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
           aria-modal="true"
           aria-labelledby="master-memory-forget-title"
         >
-          <div className="w-full max-w-xs rounded-xl border border-stroke-subtle bg-master-card p-4 text-master-ink shadow-elevation-xl">
+          <div className="w-full max-w-xs rounded-xl bg-master-card p-4 text-master-ink shadow-elevation-xl">
             <p
               id="master-memory-forget-title"
               className="text-compact font-semibold text-master-ink"
@@ -574,7 +600,7 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
           aria-modal="true"
           aria-labelledby="master-memory-purge-title"
         >
-          <div className="w-full max-w-sm rounded-xl border border-stroke-subtle bg-master-card p-4 text-master-ink shadow-elevation-xl">
+          <div className="w-full max-w-sm rounded-xl bg-master-card p-4 text-master-ink shadow-elevation-xl">
             <p
               id="master-memory-purge-title"
               className="text-compact font-semibold text-master-ink"
@@ -616,7 +642,7 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
           aria-modal="true"
           aria-labelledby="master-memory-sweep-title"
         >
-          <div className="w-full max-w-sm rounded-xl border border-stroke-subtle bg-master-card p-4 text-master-ink shadow-elevation-xl">
+          <div className="w-full max-w-sm rounded-xl bg-master-card p-4 text-master-ink shadow-elevation-xl">
             <p
               id="master-memory-sweep-title"
               className="text-compact font-semibold text-master-ink"

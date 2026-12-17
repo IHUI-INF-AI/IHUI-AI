@@ -397,6 +397,26 @@ describe('MasterCreatedAgentsPanel', () => {
     expect(screen.getByText('已选 1 个')).toBeTruthy()
   })
 
+  it('页头「全选当前」一键勾选当前清单并支持取消全选', async () => {
+    render(<MasterCreatedAgentsPanel />)
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+
+    fireEvent.click(screen.getByRole('button', { name: '全选当前 2 个' }))
+    expect(screen.getByText('已选 2 个')).toBeTruthy()
+    expect(
+      (screen.getByRole('checkbox', { name: '选择 内容策划助手' }) as HTMLInputElement).checked,
+    ).toBe(true)
+    expect(
+      (screen.getByRole('checkbox', { name: '选择 数据复盘助手' }) as HTMLInputElement).checked,
+    ).toBe(true)
+
+    fireEvent.click(screen.getByRole('button', { name: '取消全选当前' }))
+    expect(screen.queryByText('已选 2 个')).toBeNull()
+    expect(
+      (screen.getByRole('checkbox', { name: '选择 内容策划助手' }) as HTMLInputElement).checked,
+    ).toBe(false)
+  })
+
   it('删除只需要屏中确认一次，不再要求用户输入英文标识', async () => {
     render(<MasterCreatedAgentsPanel />)
 
