@@ -6,6 +6,7 @@
 
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import Link from 'next/link'
 import { useTranslations, useLocale } from 'next-intl'
 import { Star, Folder, FileText, Trash2, Loader2 } from 'lucide-react'
 
@@ -123,6 +124,22 @@ export default function FavoritesPage() {
             {t(TAB_KEY[tabItem.labelKey] ?? `tabs.${tabItem.labelKey}`)}
           </TapTarget>
         ))}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-label text-muted-foreground">
+        <span>{t('moreTitle')}:</span>
+        <Link href="/chat/favorites" className="text-primary hover:underline">
+          {t('otherChat')}
+        </Link>
+        <Link href="/image-gen/favorites" className="text-primary hover:underline">
+          {t('otherImage')}
+        </Link>
+        <Link href="/business-card/favorites" className="text-primary hover:underline">
+          {t('otherCard')}
+        </Link>
+        <Link href="/ai-world/favorites" className="text-primary hover:underline">
+          {t('otherAiWorld')}
+        </Link>
       </div>
 
       {!allow ? (

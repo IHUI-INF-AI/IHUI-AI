@@ -16663,6 +16663,11 @@
     "q9Question": "支持私有化部署嗎?"
   },
   "favorites": {
+      "moreTitle": "其他類型的收藏",
+      "otherChat": "對話收藏",
+      "otherImage": "圖片收藏",
+      "otherCard": "名片收藏",
+      "otherAiWorld": "AI 世界收藏",
     "empty": "暫無收藏內容",
     "loading": "加載中...",
     "remove": "取消收藏",
