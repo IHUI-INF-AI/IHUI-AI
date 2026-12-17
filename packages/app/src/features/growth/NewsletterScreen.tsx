@@ -17,13 +17,11 @@ import {
 import { ArrowRight, CheckCircle2, Mail, ShieldCheck } from 'lucide-react-native'
 
 import {
-  badgeBox,
   cardSurface,
   Checkbox,
   Input,
   Tappable,
   OptionChip,
-  badgeTextStyle,
   Button,
 } from '@ihui/ui-native'
 

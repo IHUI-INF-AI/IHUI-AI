@@ -274,12 +274,13 @@ describe('MasterScheduleDialog', () => {
 
   it('读不到定时任务时可点「重新读取」，不用关掉重开', async () => {
     let scheduleCalls = 0
+    let failSchedule = true
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string, init?: { method?: string }) => {
         if (String(url).endsWith('/api/master/schedule') && (init?.method ?? 'GET') === 'GET') {
           scheduleCalls += 1
-          if (scheduleCalls === 1) {
+          if (failSchedule) {
             return new Response(JSON.stringify({ detail: '暂时不可用' }), {
               status: 503,
               headers: new Headers({ 'content-type': 'application/json' }),
@@ -306,7 +307,8 @@ describe('MasterScheduleDialog', () => {
     )
     render(<MasterScheduleDialog open onClose={() => {}} />)
 
-    const retry = await screen.findByRole('button', { name: '重新读取' })
+    const retry = await screen.findByRole('button', { name: '重新读取' }, { timeout: 5000 })
+    failSchedule = false
     fireEvent.click(retry)
     expect(await screen.findByText('恢复后的那条')).toBeTruthy()
     expect(screen.queryByRole('button', { name: '重新读取' })).toBeNull()

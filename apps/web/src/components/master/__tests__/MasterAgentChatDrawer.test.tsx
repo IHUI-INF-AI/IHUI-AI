@@ -325,12 +325,13 @@ describe('MasterAgentChatDrawer', () => {
 
   it('历史列表读失败时说读不到并可重新读取，不冒充「还没有历史对话」', async () => {
     let sessionsCalls = 0
+    let failSessions = true
     vi.stubGlobal(
       'fetch',
       vi.fn((url: string, init?: RequestInit) => {
         if (String(url).endsWith('/chat/sessions') && (!init?.method || init.method === 'GET')) {
           sessionsCalls += 1
-          if (sessionsCalls === 1) {
+          if (failSessions) {
             return Promise.resolve(
               new Response(JSON.stringify({ detail: '列表暂时读不到' }), {
                 status: 503,
@@ -346,9 +347,10 @@ describe('MasterAgentChatDrawer', () => {
     renderDrawer()
 
     fireEvent.click(screen.getByRole('button', { name: '历史对话' }))
-    expect(await screen.findByText('历史对话没读出来')).toBeTruthy()
+    expect(await screen.findByText('历史对话没读出来', {}, { timeout: 5000 })).toBeTruthy()
     expect(screen.queryByText(/还没有历史对话/)).toBeNull()
 
+    failSessions = false
     fireEvent.click(screen.getByRole('button', { name: '重新读取' }))
     expect(await screen.findByText('第二段：查空指针')).toBeTruthy()
     expect(screen.queryByText('历史对话没读出来')).toBeNull()

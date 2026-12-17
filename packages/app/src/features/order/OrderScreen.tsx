@@ -183,7 +183,6 @@ export function OrderScreen({
             )
             return (
               <PressableCard
-                accessibilityRole="button"
                 style={styles.card}
                 onPress={() => onPressItem(item)}
                 colorScheme={colorScheme}

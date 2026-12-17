@@ -38,6 +38,7 @@ function ok(data: unknown) {
   return {
     ok: true,
     status: 200,
+    headers: new Headers({ 'content-type': 'application/json' }),
     json: async () => JSON.parse(body),
     text: async () => body,
   }
@@ -159,6 +160,7 @@ beforeEach(() => {
           return {
             ok: false,
             status: 500,
+            headers: new Headers({ 'content-type': 'application/json' }),
             json: async () => JSON.parse(body),
             text: async () => body,
           }

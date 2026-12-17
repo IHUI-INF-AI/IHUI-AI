@@ -136,6 +136,18 @@ if (-not (Test-Path -LiteralPath $LockCommon)) {
 function LogLine { param([string]$m) ("[{0}] {1}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss zzz'), $m) }
 function Log     { param([string]$m) Add-Content -Path $LogFile -Value (LogLine $m) }
 
+# ── 2026-12-18 根治多守护并发抢占:今晚 02:13:59 / 02:14:01 / 02:14:31 三个守护实例接连启动,
+#    互相覆盖部署窗口,把已跑到一半的 30 分钟构建直接打断重来。这里加进程级单实例文件锁:
+#    由操作系统在进程退出(含被服务管理器杀掉)时自动释放;拿不到锁的实例直接让路退出,
+#    绝不进入轮询、绝不覆盖正在进行的部署窗口。
+try {
+    $instanceLockPath = Join-Path $LockDir '.deploy-loop.instance'
+    $script:IhuiLoopInstanceLock = [System.IO.File]::Open($instanceLockPath, [System.IO.FileMode]::OpenOrCreate, [System.IO.FileAccess]::ReadWrite, [System.IO.FileShare]::None)
+} catch {
+    Log "跳过:已有部署守护实例在运行(单实例文件锁被占用),本实例退出让路:[$($_.Exception.Message)]"
+    exit 0
+}
+
 # ── 部署窗口(2026-10-26 立)──────────────────────────────────────────────────
 # 子进程 ihui-deploy.ps1 负责写 start/phase/close;本环只做两件事:
 #   ① 子进程长时间无输出时替活动窗口续心跳(否则监控 10 分钟判 Stale);
