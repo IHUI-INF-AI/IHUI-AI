@@ -1364,7 +1364,7 @@ async def master_chat_sessions(
 @router.get("/chat/reports")
 async def master_chat_reports(
     request: Request,
-    limit: int = Query(50, ge=1, le=100),
+    limit: int = Query(50, ge=1, le=300),
 ) -> dict[str, Any]:
     """值班汇报收件箱（2026-12-17）：解析定时/常驻回报并给出未读数。
 
@@ -1372,6 +1372,7 @@ async def master_chat_reports(
     把旧格式（无 metadata.title）与当前格式统一成结构化条目，供 Web/RN 两端
     做「今日汇总 + 按常驻任务分组」的同一份渲染。已读水位以 `report_seen`
     行落在同一会话内，天然按用户 Redis 持久化、跨设备同步。
+    `limit` 最多 300 条（与读取窗口同宽），供前端的「加载更早」逐页放大展示量。
     """
     principal = await require_request_user_id(request)
     user_id = None if principal == DEV_ANONYMOUS_PRINCIPAL else principal

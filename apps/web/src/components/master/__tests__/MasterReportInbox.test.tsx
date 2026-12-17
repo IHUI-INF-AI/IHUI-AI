@@ -902,5 +902,47 @@ describe('MasterReportInbox 值班汇报收件箱', () => {
     expect(screen.getByText(/批量回执 · 已交给总管 1 条/)).toBeTruthy()
     expect(screen.getByText(/支招回执 · 已请总管为 1 条汇报支招/)).toBeTruthy()
   })
+
+  it('历史汇报超过首屏条数时可加载更早并放大每页条数', async () => {
+    const now = new Date().toISOString()
+    const item = (id: string, title: string) => ({
+      id,
+      title,
+      kind: 'schedule',
+      ok: true,
+      status: 'success',
+      summary: `${title}完成`,
+      detail: '',
+      created_at: now,
+    })
+    const fetchMock = vi.fn((url: string) => {
+      const limit = Number(
+        new URL(String(url), 'http://localhost').searchParams.get('limit') ?? '50',
+      )
+      const all = [item('r1', '今日早报'), item('r2', '昨天晚报'), item('r3', '前天周报')]
+      return okEnvelope({
+        items: limit <= 50 ? all.slice(0, 2) : all,
+        total: all.length,
+        unread: 0,
+        seen_at: null,
+      })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    renderInbox()
+
+    fireEvent.click(await screen.findByRole('button', { name: '值班汇报' }))
+    await screen.findByRole('dialog', { name: '值班汇报' })
+    expect(screen.getByText('今日早报')).toBeTruthy()
+    expect(screen.queryByText('前天周报')).toBeNull()
+    expect(screen.getByText('已展示最近 2 条 / 共 3 条')).toBeTruthy()
+    const loadMore = await screen.findByRole('button', { name: '加载更早（还有 1 条）' })
+    fireEvent.click(loadMore)
+
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.some((call) => String(call[0]).includes('limit=100'))).toBe(true),
+    )
+    await screen.findByText('前天周报')
+    expect(screen.queryByRole('button', { name: /加载更早/ })).toBeNull()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

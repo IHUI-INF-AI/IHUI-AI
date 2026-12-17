@@ -7,6 +7,8 @@ import {
   REPORT_BATCH_EXECUTION_LIMIT,
   REPORT_FILTERS,
   REPORT_FOLLOWUP_BATCH_LIMIT,
+  REPORT_MAX_LIMIT,
+  REPORT_PAGE_SIZE,
   buildReportDigest,
   canRequestReportFollowup,
   executionDurationLabel,
@@ -15,6 +17,7 @@ import {
   filterReportItems,
   isExecutableReport,
   latestFailedExecutionByReportIds,
+  nextReportLimit,
   pendingExecutableReports,
   pendingFollowupReports,
   reportBatchFollowupSummary,
@@ -24,6 +27,7 @@ import {
   reportFilterCounts,
   reportHandleAllSummary,
   reportHandleAllTargets,
+  reportHasMore,
   reportKindLabel,
   reportStatusLabel,
   resolvedOriginalReportIds,
@@ -440,5 +444,17 @@ describe('report labels', () => {
       '一键处理完成：这次没有新请总管支招（跳过 2 条）。完成后结果会自动刷新到值班汇报里。',
     )
     expect(reportHandleAllSummary({})).toBe('这次没有可一键处理的待办。')
+  })
+
+  it('值班汇报加载更早按页放大上限，并判断是否还有更多历史', () => {
+    expect(REPORT_PAGE_SIZE).toBe(50)
+    expect(REPORT_MAX_LIMIT).toBe(300)
+    expect(nextReportLimit(50)).toBe(100)
+    expect(nextReportLimit(250)).toBe(300)
+    expect(nextReportLimit(300)).toBe(300)
+    expect(nextReportLimit(Number.NaN)).toBe(100)
+    expect(reportHasMore(50, 120, 50)).toBe(true)
+    expect(reportHasMore(120, 120, 150)).toBe(false)
+    expect(reportHasMore(50, 500, 300)).toBe(false)
   })
 })

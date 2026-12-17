@@ -9,6 +9,23 @@
  */
 
 export const REPORT_INBOX_TITLE = '值班汇报'
+/** 值班汇报首屏展示条数与「加载更早」每次追加条数。 */
+export const REPORT_PAGE_SIZE = 50
+/** 值班汇报单次读取上限，与后端读取窗口同宽（后端 limit 最大 300）。 */
+export const REPORT_MAX_LIMIT = 300
+
+/** 「加载更早」下一次请求的条数上限：每次多翻一页，最多到读取窗口上限。 */
+export function nextReportLimit(current: number): number {
+  const base = Number.isFinite(current)
+    ? Math.max(REPORT_PAGE_SIZE, Math.floor(current))
+    : REPORT_PAGE_SIZE
+  return Math.min(REPORT_MAX_LIMIT, base + REPORT_PAGE_SIZE)
+}
+
+/** 已展示条数还没覆盖总数、且还没到读取窗口上限时，还可以继续加载更早的汇报。 */
+export function reportHasMore(shown: number, total: number, limit: number): boolean {
+  return limit < REPORT_MAX_LIMIT && shown < total
+}
 
 export interface MasterReportExecutionBudget {
   usedToday: number

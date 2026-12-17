@@ -345,6 +345,9 @@ export function MasterScreen() {
       personaLabel="沟通偏好"
       reports={{
         items: reports.items,
+        total: reports.total,
+        hasMore: reports.hasMore,
+        loadingMore: reports.loadingMore,
         unread: reports.unread,
         execution: reports.execution,
         executing: reports.executing,
@@ -363,6 +366,7 @@ export function MasterScreen() {
         onExecuteBatch: reports.executeReports,
         onRequestFollowup: reports.requestFollowup,
         onRequestFollowups: reports.requestFollowups,
+        onLoadMore: reports.loadMore,
       }}
       reportsLabel="值班汇报"
       pulse={pulse}

@@ -23,6 +23,7 @@ import {
   REPORT_FILTERS,
   REPORT_FOLLOWUP_BATCH_LIMIT,
   REPORT_INBOX_TITLE,
+  REPORT_PAGE_SIZE,
   buildReportDigest,
   canRequestReportFollowup,
   executionDurationLabel,
@@ -31,6 +32,7 @@ import {
   filterReportItems,
   isExecutableReport,
   latestFailedExecutionByReportIds,
+  nextReportLimit,
   pendingExecutableReports,
   pendingFollowupReports,
   reportBatchFollowupSummary,
@@ -39,6 +41,7 @@ import {
   reportExecutionAttempts,
   reportFilterCounts,
   reportHandleAllSummary,
+  reportHasMore,
   reportKindLabel,
   reportStatusLabel,
   resolvedOriginalReportIds,
@@ -233,6 +236,7 @@ export function MasterReportInbox({
   const [requestingId, setRequestingId] = useState<string | null>(null)
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
   const [filter, setFilter] = useState<ReportFilter>('all')
+  const [reportLimit, setReportLimit] = useState(REPORT_PAGE_SIZE)
   const [batchExecuting, setBatchExecuting] = useState(false)
   const [batchFollowupExecuting, setBatchFollowupExecuting] = useState(false)
   const [autoHandling, setAutoHandling] = useState(false)
@@ -241,8 +245,8 @@ export function MasterReportInbox({
   const [followupReceipt, setFollowupReceipt] = useState<BatchReceiptState | null>(null)
 
   const reportsQuery = useQuery({
-    queryKey: ['master-reports'],
-    queryFn: () => masterApi<MasterReportsPayload>('/api/master/chat/reports?limit=50'),
+    queryKey: ['master-reports', reportLimit],
+    queryFn: () => masterApi<MasterReportsPayload>(`/api/master/chat/reports?limit=${reportLimit}`),
     staleTime: 10_000,
     refetchInterval: (query) => {
       const payload = query.state.data as MasterReportsPayload | undefined
@@ -271,7 +275,9 @@ export function MasterReportInbox({
 
   const data = reportsQuery.data
   const items = useMemo(() => data?.items ?? [], [data?.items])
+  const total = data?.total ?? items.length
   const unread = data?.unread ?? 0
+  const hasMoreReports = reportHasMore(items.length, total, reportLimit)
   const execution = data?.execution ?? null
   const fullDigest = useMemo(() => buildReportDigest(items, new Date()), [items])
   const filteredItems = useMemo(() => filterReportItems(items, filter), [items, filter])
@@ -891,19 +897,42 @@ export function MasterReportInbox({
 
               <div className="mt-2 flex items-center justify-between gap-2 border-t border-stroke-subtle px-1 pt-2">
                 <span className="text-size-caption text-master-ink-faint">
-                  {filter === 'all'
-                    ? `只展示最近 ${items.length} 条`
-                    : `当前筛选 ${filteredItems.length} 条 · 共最近 ${items.length} 条`}
+                  {hasMoreReports
+                    ? filter === 'all'
+                      ? `已展示最近 ${items.length} 条 / 共 ${total} 条`
+                      : `当前筛选 ${filteredItems.length} 条 · 已展示最近 ${items.length} 条 / 共 ${total} 条`
+                    : filter === 'all'
+                      ? `共 ${items.length} 条`
+                      : `当前筛选 ${filteredItems.length} 条 · 共最近 ${items.length} 条`}
                 </span>
-                <Button
-                  variant="bare"
-                  type="button"
-                  size="2xs"
-                  onClick={openFullHistory}
-                  className="px-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
-                >
-                  打开完整记录
-                </Button>
+                <div className="flex shrink-0 items-center gap-1">
+                  {hasMoreReports ? (
+                    <Button
+                      variant="bare"
+                      type="button"
+                      size="2xs"
+                      disabled={reportsQuery.isFetching}
+                      onClick={() => setReportLimit(nextReportLimit(reportLimit))}
+                      className="gap-1 px-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
+                    >
+                      {reportsQuery.isFetching ? (
+                        <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+                      ) : null}
+                      {reportsQuery.isFetching
+                        ? '正在加载更早…'
+                        : `加载更早（还有 ${Math.max(0, total - items.length)} 条）`}
+                    </Button>
+                  ) : null}
+                  <Button
+                    variant="bare"
+                    type="button"
+                    size="2xs"
+                    onClick={openFullHistory}
+                    className="px-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
+                  >
+                    打开完整记录
+                  </Button>
+                </div>
               </div>
             </>
           )}

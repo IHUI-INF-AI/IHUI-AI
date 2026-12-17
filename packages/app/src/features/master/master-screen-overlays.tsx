@@ -233,6 +233,9 @@ export function MasterScreenOverlays({
           styles={styles as never}
           tk={tk}
           items={reports.items}
+          total={reports.total ?? reports.items.length}
+          hasMore={reports.hasMore ?? false}
+          loadingMore={reports.loadingMore ?? false}
           unread={reports.unread}
           execution={reports.execution ?? null}
           executing={reports.executing ?? []}
@@ -251,6 +254,7 @@ export function MasterScreenOverlays({
           onExecuteBatch={reports.onExecuteBatch}
           onRequestFollowup={reports.onRequestFollowup}
           onRequestFollowups={reports.onRequestFollowups}
+          onLoadMore={reports.onLoadMore}
           onOpenHistory={onOpenSession ? () => onOpenSession('master-notify') : undefined}
           titleLabel={reportsLabel}
         />

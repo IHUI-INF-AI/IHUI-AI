@@ -10,7 +10,14 @@
  * 统计/分组判据仍走 `@ihui/shared` 的 `buildReportDigest`，本 hook 只管轮询与写入。
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { reportBatchFollowupSummary, reportBatchResultSummary } from '@ihui/shared/master'
+import {
+  REPORT_MAX_LIMIT,
+  REPORT_PAGE_SIZE,
+  nextReportLimit,
+  reportBatchFollowupSummary,
+  reportBatchResultSummary,
+  reportHasMore,
+} from '@ihui/shared/master'
 import type {
   MasterReportBatchExecuteResult,
   MasterReportBatchFollowupResult,
@@ -49,8 +56,11 @@ export interface MasterReportsState {
   followupId: string | null
   batchExecuting: boolean
   batchFollowupExecuting: boolean
+  hasMore: boolean
+  loadingMore: boolean
   errorText: string
   refresh: () => void
+  loadMore: () => void
   markAllRead: () => Promise<boolean>
   executeReport: (reportId: string) => Promise<MasterReportExecuteResult>
   executeReports: (reportIds: string[]) => Promise<MasterReportBatchExecuteOutcome>
@@ -84,7 +94,10 @@ export function useMasterReports({
   const [followupId, setFollowupId] = useState<string | null>(null)
   const [batchExecuting, setBatchExecuting] = useState(false)
   const [batchFollowupExecuting, setBatchFollowupExecuting] = useState(false)
+  const [reportLimit, setReportLimit] = useState(REPORT_PAGE_SIZE)
+  const [loadingMore, setLoadingMore] = useState(false)
   const [errorText, setErrorText] = useState('')
+  const reportLimitRef = useRef(REPORT_PAGE_SIZE)
   const aliveRef = useRef(true)
   const enabledRef = useRef(enabled)
   enabledRef.current = enabled
@@ -106,7 +119,9 @@ export function useMasterReports({
     }
     if (showRefreshing && aliveRef.current) setRefreshing(true)
     try {
-      const res = await req<MasterReportsPayload>('/api/master/chat/reports?limit=50')
+      const res = await req<MasterReportsPayload>(
+        `/api/master/chat/reports?limit=${reportLimitRef.current}`,
+      )
       if (!aliveRef.current) return
       if (!res.success || !res.data) {
         setErrorText(res.message || '值班汇报暂时读不出来')
@@ -152,6 +167,22 @@ export function useMasterReports({
   const refresh = useCallback(() => {
     void load(true)
   }, [load])
+
+  const loadMore = useCallback(() => {
+    if (loadingMore || reportLimitRef.current >= REPORT_MAX_LIMIT) return
+    const next = nextReportLimit(reportLimitRef.current)
+    if (next <= reportLimitRef.current) return
+    reportLimitRef.current = next
+    if (aliveRef.current) {
+      setReportLimit(next)
+      setLoadingMore(true)
+    }
+    void load(false).finally(() => {
+      if (aliveRef.current) setLoadingMore(false)
+    })
+  }, [load, loadingMore])
+
+  const hasMore = reportHasMore(items.length, total, reportLimit)
 
   const markAllRead = useCallback(async () => {
     const req = requestRef.current
@@ -365,8 +396,11 @@ export function useMasterReports({
     followupId,
     batchExecuting,
     batchFollowupExecuting,
+    hasMore,
+    loadingMore,
     errorText,
     refresh,
+    loadMore,
     markAllRead,
     executeReport,
     executeReports,

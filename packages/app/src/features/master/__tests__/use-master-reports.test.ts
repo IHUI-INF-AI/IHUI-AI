@@ -333,5 +333,44 @@ describe('useMasterReports', () => {
       report_ids: ['d1', 'd2'],
     })
   })
+
+  it('加载更早时放大每页条数并保留已加载的历史', async () => {
+    const makeItem = (id: string, title: string) => ({
+      id,
+      title,
+      kind: 'schedule',
+      ok: true,
+      status: 'success',
+      summary: title,
+      detail: '',
+      created_at: new Date().toISOString(),
+    })
+    const request = vi.fn(async (url: string) => {
+      const limit = Number(new URL(url, 'http://localhost').searchParams.get('limit') ?? '50')
+      return {
+        success: true,
+        data: {
+          items:
+            limit >= 100
+              ? [makeItem('r1', '今日早报'), makeItem('r2', '昨天晚报')]
+              : [makeItem('r1', '今日早报')],
+          total: 2,
+          unread: 0,
+          seen_at: null,
+        },
+      }
+    }) as unknown as MasterRequest
+    const { result } = renderHook(() => useMasterReports({ request, enabled: true }))
+    await waitFor(() => expect(result.current.items).toHaveLength(1))
+    expect(result.current.hasMore).toBe(true)
+
+    act(() => {
+      result.current.loadMore()
+    })
+    await waitFor(() => expect(result.current.items).toHaveLength(2))
+    expect(request).toHaveBeenCalledWith('/api/master/chat/reports?limit=100')
+    expect(result.current.hasMore).toBe(false)
+    expect(result.current.loadingMore).toBe(false)
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

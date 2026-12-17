@@ -406,6 +406,9 @@ export interface SharedMasterScreenProps {
    */
   reports?: {
     items: MasterReportItem[]
+    total?: number
+    hasMore?: boolean
+    loadingMore?: boolean
     unread: number
     execution?: MasterReportExecutionBudget | null
     executing?: MasterReportExecuting[]
@@ -432,6 +435,7 @@ export interface SharedMasterScreenProps {
       message: string
       result: MasterReportBatchFollowupResult | null
     }>
+    onLoadMore?: () => void
   }
   reportsLabel?: string
 }

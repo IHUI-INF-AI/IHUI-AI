@@ -68,6 +68,9 @@ export function MasterReportsSheet({
   styles,
   tk,
   items,
+  total = 0,
+  hasMore = false,
+  loadingMore = false,
   unread,
   execution = null,
   executing = [],
@@ -86,6 +89,7 @@ export function MasterReportsSheet({
   onExecuteBatch,
   onRequestFollowup,
   onRequestFollowups,
+  onLoadMore,
   onOpenHistory,
   titleLabel = REPORT_INBOX_TITLE,
 }: {
@@ -94,6 +98,9 @@ export function MasterReportsSheet({
   styles: ReturnType<typeof createMasterStyles>
   tk: AppThemeTokens
   items: MasterReportItem[]
+  total?: number
+  hasMore?: boolean
+  loadingMore?: boolean
   unread: number
   execution?: MasterReportExecutionBudget | null
   executing?: MasterReportExecuting[]
@@ -112,6 +119,7 @@ export function MasterReportsSheet({
   onExecuteBatch?: (reportIds: string[]) => Promise<MasterReportBatchExecuteOutcome>
   onRequestFollowup?: (reportId: string) => Promise<{ ok: boolean; message: string }>
   onRequestFollowups?: (reportIds: string[]) => Promise<MasterReportBatchFollowupOutcome>
+  onLoadMore?: () => void
   onOpenHistory?: () => void
   titleLabel?: string
 }) {
@@ -756,11 +764,34 @@ export function MasterReportsSheet({
 
             <View style={styles.reportFooter}>
               <Text style={styles.reportFooterHint}>
-                {filter === 'all'
-                  ? `只展示最近 ${items.length} 条`
-                  : `当前筛选 ${filteredItems.length} 条 · 共最近 ${items.length} 条`}
+                {hasMore
+                  ? `已展示最近 ${items.length} 条 / 共 ${total} 条`
+                  : filter === 'all'
+                    ? `只展示最近 ${items.length} 条`
+                    : `当前筛选 ${filteredItems.length} 条 · 共最近 ${items.length} 条`}
               </Text>
               <View style={styles.reportActionRow}>
+                {hasMore && onLoadMore ? (
+                  <Button
+                    variant="outline"
+                    size="mini"
+                    style={loadingMore ? styles.reportActionDisabled : undefined}
+                    onPress={onLoadMore}
+                    disabled={loadingMore}
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      loadingMore
+                        ? '正在加载更早的汇报'
+                        : `加载更早的汇报，还有 ${Math.max(0, total - items.length)} 条`
+                    }
+                  >
+                    <Text style={styles.reportActionText}>
+                      {loadingMore
+                        ? '正在加载更早…'
+                        : `加载更早（还有 ${Math.max(0, total - items.length)} 条）`}
+                    </Text>
+                  </Button>
+                ) : null}
                 <Button
                   variant="outline"
                   size="mini"
