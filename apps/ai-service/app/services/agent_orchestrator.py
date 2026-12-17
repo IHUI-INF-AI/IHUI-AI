@@ -1488,9 +1488,15 @@ class AgentOrchestrator:
             # 汇总模型彻底不可用时,仍把各轮发言原样交付,不让一次总结失败吞掉辩论成果。
             final_output = f"各方观点汇总：\n\n{all_speeches[:2000]}"
 
+        # 至少一位成员产出了有效发言即整轮算完成，个别失败保留在 steps/trace。
+        ordered_steps = _ordered_steps()
+        if any(s.status == "completed" and s.output for s in ordered_steps):
+            status = "completed"
+        elif any(s.status == "failed" for s in ordered_steps):
+            status = "failed"
         return OrchestrationResult(
             orchestration_id=orchestration_id,
-            steps=_ordered_steps(),
+            steps=ordered_steps,
             final_output=final_output,
             status=status,
             total_duration_ms=round((time.monotonic() - start) * 1000, 2),

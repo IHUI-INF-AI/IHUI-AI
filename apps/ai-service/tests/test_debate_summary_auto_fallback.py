@@ -116,4 +116,45 @@ async def test_debate_summary_empty_reply_falls_back_to_auto(monkeypatch: Any) -
     assert result.status == "completed"
     assert result.final_output == "空回包后的综合结论"
     assert calls == ["primary", "auto"]
+
+
+@pytest.mark.asyncio
+async def test_debate_partial_speaker_success_marks_completed(monkeypatch: Any) -> None:
+    """辩论中一名成员发言失败但另一名有有效观点时，整轮应算完成。"""
+    orchestrator = AgentOrchestrator()
+
+    async def fake_run_agent(agent: Any, user_input: str, *_: Any, **__: Any) -> AgentStepResult:
+        if agent.name == "researcher":
+            return AgentStepResult(
+                agent_name=agent.name,
+                input=user_input,
+                output="调研观点 agree",
+                status="completed",
+                duration_ms=1.0,
+            )
+        return AgentStepResult(
+            agent_name=agent.name,
+            input=user_input,
+            output="",
+            status="failed",
+            error="临时通道失败",
+        )
+
+    orchestrator._run_agent = fake_run_agent  # type: ignore[method-assign]
+
+    async def fake_complete(messages: Any, **kwargs: Any) -> dict[str, Any]:
+        return {"content": "综合结论：按调研观点推进"}
+
+    monkeypatch.setattr(llm_gateway, "complete", fake_complete)
+    result = await orchestrator.run_debate(
+        ["researcher", "coder"],
+        "该不该上云",
+        max_rounds=1,
+        session_id="s-debate-partial",
+        model_override="auto",
+    )
+
+    assert result.status == "completed"
+    assert "综合结论：按调研观点推进" in result.final_output
+    assert any(step.status == "failed" for step in result.steps)
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
