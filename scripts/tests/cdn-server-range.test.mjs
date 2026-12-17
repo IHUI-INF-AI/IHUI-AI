@@ -1,0 +1,133 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+
+/**
+ * H-1 镜像测试:deploy/cdn-server.js 的 Range 流式读取(2026-12-17 立)。
+ *
+ * 现场:1.34.1 -> 1.34.2 应用内更新走 CDN 的 Range 探针时,旧实现把 70MB 整包 readFile
+ * 进内存,既不认 Range(没有 206/Content-Range)也不流式,多路下载退化成整包重下。
+ * 这里起一个真实子进程 CDN(临时 root + 临时端口),用真实 HTTP 请求钉住:
+ *   全量 200 / 单段 206 / 后缀 206 / 开区间 206 / 越界 416 / HEAD 206 空体 / 不认 Range 416。
+ */
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { join, dirname, resolve } from 'node:path'
+import { tmpdir } from 'node:os'
+import { fileURLToPath } from 'node:url'
+import { createServer } from 'node:net'
+
+const HERE = dirname(fileURLToPath(import.meta.url))
+const CDN = resolve(HERE, '..', '..', 'deploy', 'cdn-server.js')
+const BODY = Buffer.alloc(4096)
+for (let i = 0; i < BODY.length; i += 1) BODY[i] = i % 251
+
+function freePort() {
+  return new Promise((resolvePort, reject) => {
+    const srv = createServer()
+    srv.once('error', reject)
+    srv.listen(0, '127.0.0.1', () => {
+      const { port } = srv.address()
+      srv.close((err) => (err ? reject(err) : resolvePort(port)))
+    })
+  })
+}
+
+async function startCdn() {
+  const root = mkdtempSync(join(tmpdir(), 'ihui-cdn-range-'))
+  const target = join(root, 'downloads', 'mobile', 'range-test.apk')
+  mkdirSync(dirname(target), { recursive: true })
+  writeFileSync(target, BODY)
+  const port = await freePort()
+  const child = spawn(
+    process.execPath,
+    [CDN, '--root', root, '--host', '127.0.0.1', '--http-port', String(port)],
+    { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true },
+  )
+  let logs = ''
+  child.stdout.on('data', (d) => (logs += String(d)))
+  child.stderr.on('data', (d) => (logs += String(d)))
+  const deadline = Date.now() + 8000
+  while (!logs.includes(`监听 127.0.0.1:${port}`)) {
+    if (child.exitCode !== null) throw new Error(`cdn 提前退出: ${logs}`)
+    if (Date.now() > deadline) {
+      child.kill()
+      throw new Error(`cdn 启动超时: ${logs}`)
+    }
+    await new Promise((r) => setTimeout(r, 50))
+  }
+  return {
+    base: `http://127.0.0.1:${port}/downloads/mobile/range-test.apk`,
+    stop: () => {
+      child.kill()
+      try {
+        rmSync(root, { recursive: true, force: true })
+      } catch {
+        /* 临时目录清理失败不影响判据 */
+      }
+    },
+  }
+}
+
+test('CDN Range:全量 200 且声明 Accept-Ranges / Content-Length 真值', async (t) => {
+  const cdn = await startCdn()
+  t.after(cdn.stop)
+  const res = await fetch(cdn.base)
+  assert.equal(res.status, 200)
+  assert.equal(res.headers.get('accept-ranges'), 'bytes')
+  assert.equal(res.headers.get('content-length'), String(BODY.length))
+  const got = Buffer.from(await res.arrayBuffer())
+  assert.ok(got.equals(BODY), '全量响应必须逐字节等于源文件')
+})
+
+test('CDN Range:单段 bytes=100-199 返回 206 + 正确 Content-Range 与切片', async (t) => {
+  const cdn = await startCdn()
+  t.after(cdn.stop)
+  const res = await fetch(cdn.base, { headers: { Range: 'bytes=100-199' } })
+  assert.equal(res.status, 206)
+  assert.equal(res.headers.get('content-range'), `bytes 100-199/${BODY.length}`)
+  assert.equal(res.headers.get('content-length'), '100')
+  const got = Buffer.from(await res.arrayBuffer())
+  assert.ok(got.equals(BODY.subarray(100, 200)), '206 响应必须是请求的那一段字节')
+})
+
+test('CDN Range:后缀 bytes=-50 与开区间 bytes=4000- 都按 206 结算', async (t) => {
+  const cdn = await startCdn()
+  t.after(cdn.stop)
+  const tail = await fetch(cdn.base, { headers: { Range: 'bytes=-50' } })
+  assert.equal(tail.status, 206)
+  assert.equal(tail.headers.get('content-range'), `bytes ${BODY.length - 50}-${BODY.length - 1}/${BODY.length}`)
+  assert.ok(Buffer.from(await tail.arrayBuffer()).equals(BODY.subarray(BODY.length - 50)))
+
+  const open = await fetch(cdn.base, { headers: { Range: 'bytes=4000-' } })
+  assert.equal(open.status, 206)
+  assert.equal(open.headers.get('content-range'), `bytes 4000-${BODY.length - 1}/${BODY.length}`)
+  assert.ok(Buffer.from(await open.arrayBuffer()).equals(BODY.subarray(4000)))
+})
+
+test('CDN Range:bytes=0-0 返回 1 字节 206;越界 bytes=999999- 必须 416 + bytes */size', async (t) => {
+  const cdn = await startCdn()
+  t.after(cdn.stop)
+  const one = await fetch(cdn.base, { headers: { Range: 'bytes=0-0' } })
+  assert.equal(one.status, 206)
+  assert.equal(one.headers.get('content-range'), `bytes 0-0/${BODY.length}`)
+  assert.equal((await one.arrayBuffer()).byteLength, 1)
+
+  const bad = await fetch(cdn.base, { headers: { Range: 'bytes=999999-' } })
+  assert.equal(bad.status, 416)
+  assert.equal(bad.headers.get('content-range'), `bytes */${BODY.length}`)
+  await bad.arrayBuffer()
+})
+
+test('CDN Range:HEAD + Range 只回头不回体,长度仍按所请求分段', async (t) => {
+  const cdn = await startCdn()
+  t.after(cdn.stop)
+  const res = await fetch(cdn.base, { method: 'HEAD', headers: { Range: 'bytes=0-9' } })
+  assert.equal(res.status, 206)
+  assert.equal(res.headers.get('content-length'), '10')
+  assert.equal(res.headers.get('content-range'), `bytes 0-9/${BODY.length}`)
+  assert.equal((await res.arrayBuffer()).byteLength, 0)
+})

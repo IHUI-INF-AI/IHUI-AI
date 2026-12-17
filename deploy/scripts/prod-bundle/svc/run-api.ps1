@@ -10,10 +10,13 @@
 #   不再硬编码 .pnpm/tsx@4.23.5(tsx 升级到 4.23.12 后旧路径 MODULE_NOT_FOUND 导致服务起不来)。
 # 日志: D:\DevEnv\logs\svc-api-nssm.log / svc-api-nssm-err.log(NSSM 捕获)
 # =============================================================================
-$env:PATH = "D:\DevEnv\runtimes\node;D:\DevEnv\tools\npm-global;$env:PATH"
+$env:PATH = "C:\DevEnv\runtimes\node22;C:\DevEnv\runtimes\node;C:\DevEnv\tools\npm-global;D:\DevEnv\runtimes\node22;D:\DevEnv\runtimes\node;D:\DevEnv\tools\npm-global;$env:PATH"
 # Swagger 调试文档 API Key(公网安全:无此 key 访问 /docs 被拒;key 存独立文件,不进 .env/git)
-if (Test-Path "D:\DevEnv\secrets\swagger-api-key.txt") {
-    $env:SWAGGER_API_KEY = (Get-Content "D:\DevEnv\secrets\swagger-api-key.txt" -Raw).Trim()
+foreach ($swaggerKeyPath in @('C:\DevEnv\secrets\swagger-api-key.txt', 'D:\DevEnv\secrets\swagger-api-key.txt')) {
+    if (Test-Path -LiteralPath $swaggerKeyPath) {
+        $env:SWAGGER_API_KEY = (Get-Content -LiteralPath $swaggerKeyPath -Raw).Trim()
+        break
+    }
 }
 
 # 仓库根不再写死(2026-10-12):把仓库路径写死进生产启动脚本,换机/换根后 NSSM 起的服务
@@ -68,7 +71,7 @@ function Resolve-IhuiPgIsReady {
     # 静默落空(那一处的症状是"手动跑对的、服务跑退回旧配置")。全落空返回 $null 由调用方喊出来。
     $cmd = Get-Command pg_isready.exe -ErrorAction SilentlyContinue
     if ($cmd -and (Test-Path -LiteralPath $cmd.Source)) { return $cmd.Source }
-    $candidates = @('D:\DevEnv\runtimes\pgsql\bin\pg_isready.exe') # 部署机 PG 客户端位(与 pg_dump 同目录)
+    $candidates = @('C:\DevEnv\runtimes\pgsql\bin\pg_isready.exe', 'D:\DevEnv\runtimes\pgsql\bin\pg_isready.exe') # 部署机 PG 客户端位(与 pg_dump 同目录)
     foreach ($root in @('C:\Program Files\PostgreSQL', 'D:\Program Files\PostgreSQL')) {
         if (-not (Test-Path -LiteralPath $root)) { continue }
         # 版本目录不写死:本文件头注记过一次"硬编码 tsx@4.23.5,升级后 MODULE_NOT_FOUND 导致
@@ -223,7 +226,25 @@ if ($PgWaitSeconds -le 0) {
 # tsx loader 走 --import 必须是 file:/// URI:Windows 反斜杠不能直接拼进 URI,先经 [Uri]
 # 规范化成正斜杠 + 百分号转义(AbsoluteUri 形如 file:///D:/... 或 file:///G:/...,三斜杠)。
 $tsxLoaderUri = ([Uri](Join-Path $Root 'apps\api\node_modules\tsx\dist\loader.mjs')).AbsoluteUri
-$nodeExe = 'D:\DevEnv\runtimes\node\node.exe'
+$nodeExe = $env:IHUI_NODE_EXE
+if (-not $nodeExe -or -not (Test-Path -LiteralPath $nodeExe)) {
+  $nodeExe = $null
+  foreach ($candidate in @(
+    'C:\DevEnv\runtimes\node22\node.exe',
+    'C:\DevEnv\runtimes\node\node.exe',
+    'D:\DevEnv\runtimes\node22\node.exe',
+    'D:\DevEnv\runtimes\node\node.exe'
+  )) {
+    if (Test-Path -LiteralPath $candidate) { $nodeExe = $candidate; break }
+  }
+}
+if (-not $nodeExe -or -not (Test-Path -LiteralPath $nodeExe)) {
+  $nodeCmd = Get-Command node.exe -ErrorAction SilentlyContinue
+  if ($nodeCmd -and (Test-Path -LiteralPath $nodeCmd.Source)) { $nodeExe = $nodeCmd.Source }
+}
+if (-not $nodeExe -or -not (Test-Path -LiteralPath $nodeExe)) {
+  throw "run-api.ps1: 找不到可执行的 node.exe(候选:C:\DevEnv\runtimes\node22、C:\DevEnv\runtimes\node、D:\DevEnv\runtimes\node22、D:\DevEnv\runtimes\node、PATH),拒绝启动服务"
+}
 $nodeArgs = @(
   '--require', (Join-Path $Root 'apps\api\node_modules\tsx\dist\preflight.cjs'),
   '--import', $tsxLoaderUri,
