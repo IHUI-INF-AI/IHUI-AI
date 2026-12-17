@@ -959,28 +959,32 @@ function analyzeText(text, file = '') {
   }
   visit(sf)
   // RN 二维码图片样式必须自身恒白底(qrImage/qrImg 不得用主题色)
+  // 直接遍历 AST 对象属性,覆盖 StyleSheet.create / 普通对象 / createStyles(tk) 返回对象
   if (isRn) {
-    for (const [, sheet] of styleSheets) {
-      for (const [key, init] of sheet) {
-        if (!/^qr(?:Image|Img)$/.test(key)) continue
-        const obj = unwrapExpr(init)
+    const checkQrImageObjects = (n) => {
+      if (
+        ts.isPropertyAssignment(n) &&
+        /^qr(?:Image|Img)$/.test(n.name.getText(sf).replace(/['"]/g, '')) &&
+        n.initializer &&
+        ts.isObjectLiteralExpression(n.initializer)
+      ) {
         let bg = null
-        if (obj && ts.isObjectLiteralExpression(obj)) {
-          for (const prop of obj.properties) {
-            if (
-              ts.isPropertyAssignment(prop) &&
-              prop.name.getText(sf).replace(/['"]/g, '') === 'backgroundColor'
-            ) {
-              bg = prop.initializer
-              break
-            }
+        for (const prop of n.initializer.properties) {
+          if (
+            ts.isPropertyAssignment(prop) &&
+            prop.name.getText(sf).replace(/['"]/g, '') === 'backgroundColor'
+          ) {
+            bg = prop.initializer
+            break
           }
         }
         if (!bg || !isWhiteRnColorExpr(bg)) {
-          push('I5', bg || init, `styles.${key} 缺少恒白底`)
+          push('I5', bg || n.initializer, `styles.${n.name.getText(sf)} 缺少恒白底`)
         }
       }
+      ts.forEachChild(n, checkQrImageObjects)
     }
+    checkQrImageObjects(sf)
   }
   return hits
 }
@@ -1245,6 +1249,13 @@ function selfTest() {
       rule: 'I5',
       want: 0,
       file: 'apps/mobile-rn/src/screens/Test.tsx',
+    },
+    {
+      name: 'I5 捕获 createStyles 返回对象 qrImage 缺恒白底',
+      text: 'function createStyles(tk) { return { qrImage: { width: 180, height: 180 } } }\nconst A = () => null',
+      rule: 'I5',
+      want: 1,
+      file: 'packages/app/src/features/Test.tsx',
     },
     {
       name: 'I5 捕获 RN qrImage 样式缺恒白底',
