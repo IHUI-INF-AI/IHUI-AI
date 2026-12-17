@@ -9542,6 +9542,51 @@ class AgentLoopV2:
                             (datetime.now(UTC) - iter_start).total_seconds() * 1000
                         )
                         iterations.append(iteration)
+                        # 2026-12-17:有成功动作的空回(恢复名额用完)≠ 无动作空完成。
+                        # 工具已经真跑成功时用成功工具回执收口为 completed,不丢成果;
+                        # 不重跑任何工具(避免重复副作用),无成功动作才按 AIS-059 判 ERROR。
+                        _successful_prior = [
+                            tr
+                            for _it in iterations
+                            for tr in (getattr(_it, "tool_results", None) or [])
+                            if self._tool_result_succeeded(tr)
+                        ]
+                        if _successful_prior:
+                            _tool_names = list(
+                                dict.fromkeys(
+                                    str(tr.name or "").strip()
+                                    for tr in _successful_prior
+                                    if str(tr.name or "").strip()
+                                )
+                            )
+                            _last_success = _successful_prior[-1]
+                            _receipt_raw = _last_success.result
+                            if isinstance(_receipt_raw, (dict, list)):
+                                _receipt_text = json.dumps(
+                                    _receipt_raw, ensure_ascii=False
+                                )
+                            else:
+                                _receipt_text = str(_receipt_raw or "")
+                            _fallback_response = (
+                                f"已完成工具调用：{'、'.join(_tool_names)[:300]}\n"
+                                "（末轮模型总结不可用，以下为工具执行回执）\n\n"
+                                f"{_receipt_text[:1200]}"
+                            ).strip()
+                            return AgentLoopResult(
+                                compaction_events=self._compaction_events,
+                                success=True,
+                                final_response=_fallback_response,
+                                iterations=iterations,
+                                total_duration_ms=(
+                                    (datetime.now(UTC) - start_time).total_seconds()
+                                    * 1000
+                                ),
+                                total_tokens_used=total_tokens,
+                                stop_reason=TurnStopReason.COMPLETED,
+                                output_continuations_used=output_continuations_used,
+                                subagent_dispatches=self._subagent_dispatches,
+                                tools_prefix_fingerprint=self._tools_prefix_fingerprint,
+                            )
                         return AgentLoopResult(
                             compaction_events=self._compaction_events,
                             success=False,
