@@ -24,7 +24,7 @@ import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { cancelSignUp, getMySignUps, submitSignUp } from '@ihui/api-client'
-import { BrandHero, BackChevron, PageShell } from '@ihui/rn-app'
+import { BrandHero, BackChevron, PageShell, ErrorToast } from '@ihui/rn-app'
 import { appAlert } from '../components/BottomPops'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
@@ -236,9 +236,7 @@ export function ExamSignUpScreen() {
           }
         />
       )}
-      {error && !loading ? (
-        <Text style={[styles.error, { color: tk.danger.deepText }]}>{error}</Text>
-      ) : null}
+      {error && !loading ? <ErrorToast message={error} /> : null}
     </PageShell>
   )
 }
@@ -288,12 +286,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: rnType.body.lineHeight,
     paddingTop: rnSpacing['2xl'],
-  },
-  error: {
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
-    textAlign: 'center',
-    padding: rnSpacing.lg,
   },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
 })

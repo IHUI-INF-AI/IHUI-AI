@@ -16,6 +16,7 @@ import {
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { PasswordField } from '../../components/PasswordField'
+import { FieldError } from '../../components/FieldError'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -194,7 +195,7 @@ function PwdInput({
         onVisibleChange={() => onToggle()}
         maxLength={maxLength}
       />
-      {error ? <Text style={styles.fieldError}>{error}</Text> : null}
+      {error ? <FieldError message={error} colorScheme={colorScheme} /> : null}
     </View>
   )
 }
@@ -227,11 +228,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,
-    },
-    fieldError: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.danger.deepText,
     },
     forgotRow: { alignItems: 'flex-end', paddingVertical: rnSpacing.xs },
     forgotText: {

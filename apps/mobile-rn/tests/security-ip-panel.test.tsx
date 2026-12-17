@@ -89,6 +89,10 @@ vi.mock('@ihui/rn-app', async () => {
         onChange: (e: { target: { value: string } }) => onChangeText(e.target.value),
       }),
     EmptyState: screenStates.EmptyState,
+    ErrorState: screenStates.ErrorState,
+    ErrorToast: () => null,
+    FieldError: ({ message }: { message?: string | null }) =>
+      message ? createElement('span', null, message) : null,
   }
 })
 
@@ -193,7 +197,7 @@ describe('IpWhitelistPanel', () => {
     render(createElement(IpWhitelistPanel))
     await waitFor(() => expect(screen.getByText('请先登录')).toBeTruthy())
     api.fetchApi.mockResolvedValueOnce(ok(['203.0.113.9']))
-    fireEvent.click(screen.getByText('请先登录'))
+    fireEvent.click(screen.getByText('重试'))
     await waitFor(() => expect(screen.getByText('203.0.113.9')).toBeTruthy())
     expect(api.fetchApi).toHaveBeenCalledTimes(2)
   })

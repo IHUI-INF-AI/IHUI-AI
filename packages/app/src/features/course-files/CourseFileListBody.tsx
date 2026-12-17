@@ -11,6 +11,7 @@ import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-toke
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import { cardSurface, Tappable, Refreshable } from '@ihui/ui-native'
+import { ErrorToast } from '../../components/ErrorToast'
 
 /** 课程文件行的公共字段(附件 / 资源两种列表项语义相同)。 */
 export interface CourseFileRow {
@@ -67,7 +68,7 @@ export function CourseFileListBody<T extends CourseFileRow>({
 
   return (
     <>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <ErrorToast message={error} /> : null}
 
       {loading && items.length === 0 ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
@@ -111,12 +112,6 @@ export function CourseFileListBody<T extends CourseFileRow>({
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
-    error: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
-    },
     listBody: { padding: rnSpacing['sm-loose'] },
     separator: { height: rnSpacingFor.cardGap },
     card: {

@@ -60,6 +60,8 @@ import type {
   MasterReportBatchFollowupOutcome,
 } from './use-master-reports'
 import { formatRunTime } from './master-org-meta'
+import { ErrorState } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 
 interface BatchReceiptState {
   summary: string
@@ -444,17 +446,25 @@ export function MasterReportsSheet({
           <CloseButton onPress={onClose} accessibilityLabel="关闭" />
         </View>
 
-        {errorText ? <Text style={styles.reportBodyHint}>{`读取失败：${errorText}`}</Text> : null}
-        {executeNotice ? (
-          <Text
-            style={[
-              styles.reportExecuteNotice,
-              executeNotice.ok ? styles.reportExecuteNoticeOk : styles.reportExecuteNoticeFail,
-            ]}
-          >
+        {errorText ? (
+          hasItems ? (
+            <ErrorToast message={`读取失败：${errorText}`} />
+          ) : (
+            <ErrorState
+              message={`读取失败：${errorText}`}
+              onRetry={onRefresh}
+              retryLabel="重试"
+              colorScheme={colorScheme}
+              dense
+            />
+          )
+        ) : null}
+        {executeNotice && executeNotice.ok ? (
+          <Text style={[styles.reportExecuteNotice, styles.reportExecuteNoticeOk]}>
             {executeNotice.text}
           </Text>
         ) : null}
+        {executeNotice && !executeNotice.ok ? <ErrorToast message={executeNotice.text} /> : null}
         {!errorText && loading && !hasItems ? (
           <Text style={styles.reportBodyHint}>正在读取…</Text>
         ) : null}
@@ -611,7 +621,7 @@ export function MasterReportsSheet({
                     <Text key={`${line.reportId}-${index}`} style={styles.reportBatchNoticeLine}>
                       <Text
                         style={
-                          line.queued ? styles.reportItemStatusOk : styles.reportItemStatusFail
+                          line.queued ? styles.reportItemStatusOk : styles.reportItemStatusDanger
                         }
                       >
                         {line.queued ? '已排队' : '跳过'}
@@ -645,7 +655,7 @@ export function MasterReportsSheet({
                     <Text key={`${line.reportId}-${index}`} style={styles.reportBatchNoticeLine}>
                       <Text
                         style={
-                          line.queued ? styles.reportItemStatusOk : styles.reportItemStatusFail
+                          line.queued ? styles.reportItemStatusOk : styles.reportItemStatusDanger
                         }
                       >
                         {line.queued ? '已排队' : '跳过'}
@@ -742,7 +752,7 @@ export function MasterReportsSheet({
                           <View
                             style={[
                               styles.reportDot,
-                              group.latestOk ? styles.reportDotOk : styles.reportDotFail,
+                              group.latestOk ? styles.reportDotOk : styles.reportDotDanger,
                             ]}
                           />
                           <Text style={styles.reportLatestText}>
@@ -792,7 +802,7 @@ export function MasterReportsSheet({
                                     style={
                                       item.ok
                                         ? styles.reportItemStatusOk
-                                        : styles.reportItemStatusFail
+                                        : styles.reportItemStatusDanger
                                     }
                                   >
                                     {reportStatusLabel(item.ok)}
@@ -859,7 +869,7 @@ export function MasterReportsSheet({
                                   </Text>
                                 ) : null}
                                 {isExecutableReport(item) && failedReason ? (
-                                  <Text style={styles.reportItemError}>
+                                  <Text style={styles.reportItemIssueText}>
                                     {`上次执行没跑成：${failedReason}`}
                                   </Text>
                                 ) : null}
@@ -873,7 +883,7 @@ export function MasterReportsSheet({
                                             style={
                                               attempt.ok
                                                 ? styles.reportItemStatusOk
-                                                : styles.reportItemStatusFail
+                                                : styles.reportItemStatusDanger
                                             }
                                           >{`第 ${index + 1} 次 ${reportStatusLabel(attempt.ok)}`}</Text>
                                           {`${duration ? ` · 用时 ${duration}` : ''}${

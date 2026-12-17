@@ -30,6 +30,8 @@ import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { RatingStars } from '../../components/RatingStars'
+import { ErrorToast } from '../../components/ErrorToast'
+import { FieldError } from '../../components/FieldError'
 
 /** AI 技能详情数据(平台无关,由 wrapper 从 AiSkillMeta 映射) */
 export interface AiSkillDetailData {
@@ -296,9 +298,9 @@ export function AiSkillDetailScreen({
                   )
                 })}
                 {missing.length > 0 && !invokeError ? (
-                  <Text style={styles.errorText}>{t('aiSkillDetail.invokeRequired')}</Text>
+                  <FieldError message={t('aiSkillDetail.invokeRequired')} />
                 ) : null}
-                {invokeError ? <Text style={styles.errorText}>{invokeError}</Text> : null}
+                {invokeError ? <ErrorToast message={invokeError} /> : null}
                 <View style={styles.actionRow}>
                   <Button disabled={invoking} onPress={handleInvoke}>
                     <Text style={styles.primaryBtnText}>
@@ -338,7 +340,12 @@ export function AiSkillDetailScreen({
                   ) : (
                     <>
                       <View style={styles.ratingRow}>
-                        <RatingStars value={rating} colorScheme={colorScheme} size="2xl" onChange={setRating} />
+                        <RatingStars
+                          value={rating}
+                          colorScheme={colorScheme}
+                          size="2xl"
+                          onChange={setRating}
+                        />
                       </View>
                       <TextField
                         colorScheme={colorScheme}
@@ -349,7 +356,7 @@ export function AiSkillDetailScreen({
                         maxLength={500}
                         style={styles.input}
                       />
-                      {ratingError ? <Text style={styles.errorText}>{ratingError}</Text> : null}
+                      {ratingError ? <FieldError message={ratingError} /> : null}
                       <View style={styles.actionRow}>
                         <Button
                           disabled={rating === 0}
@@ -524,11 +531,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       lineHeight: rnType.strong.lineHeight,
       color: tk.text.medium,
-    },
-    errorText: {
-      marginTop: rnSpacing.sm,
-      fontSize: rnType.label.size,
-      color: tk.error.onBg,
     },
     hintText: {
       fontSize: rnType.body.size,

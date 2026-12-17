@@ -63,6 +63,9 @@ export type { CategoryItem, ColorSchemeName } from './category/types'
 // ActivityIndicator、85 文件 341 处 activeOpacity)。这不是"大家不爱用共享件",
 // 是共享件根本导不出来。本条只补值导出,不动任何一面已导出的类型。
 export { AiAskScope, EmptyState, ErrorState, PressableCard, ScreenSkeleton } from './ScreenStates'
+export { ErrorToast } from './ErrorToast'
+export { FieldError } from './FieldError'
+export type { FieldErrorProps } from './FieldError'
 export type {
   AiAskScopeValue,
   ScreenSkeletonProps,

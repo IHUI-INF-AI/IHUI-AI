@@ -23,7 +23,8 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
-const { rnMocks } = vi.hoisted(() => ({
+const { rnMocks, toastMock } = vi.hoisted(() => ({
+  toastMock: vi.fn(),
   rnMocks: {
     getDocumentAsync: vi.fn(),
     fetchApi: vi.fn(),
@@ -32,6 +33,11 @@ const { rnMocks } = vi.hoisted(() => ({
     goBack: vi.fn(),
   },
 }))
+
+vi.mock('@ihui/shared/utils/host-toast', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>()
+  return { ...actual, showHostToast: toastMock }
+})
 
 vi.mock('expo-document-picker', () => ({
   getDocumentAsync: rnMocks.getDocumentAsync,
@@ -44,7 +50,13 @@ vi.mock('@ihui/api-client', () => ({
 }))
 
 vi.mock('@react-navigation/native', () => ({
-  createNavigationContainerRef: () => ({ isReady: () => false, getRootState: () => undefined, navigate: vi.fn(), dispatch: vi.fn(), addListener: vi.fn(() => () => {}) }),
+  createNavigationContainerRef: () => ({
+    isReady: () => false,
+    getRootState: () => undefined,
+    navigate: vi.fn(),
+    dispatch: vi.fn(),
+    addListener: vi.fn(() => () => {}),
+  }),
   useNavigation: () => ({ goBack: rnMocks.goBack, navigate: vi.fn() }),
 }))
 
@@ -96,6 +108,7 @@ function mockPickedFile(): void {
 }
 
 beforeEach(() => {
+  toastMock.mockClear()
   rnMocks.getConversationImportHistory.mockReset()
   rnMocks.getConversationImportHistory.mockResolvedValue(HISTORY_OK)
   rnMocks.fetchApi.mockReset()
@@ -119,9 +132,11 @@ describe('ConversationImport 错误身份(解析 / 历史两站)', () => {
     })
     await renderAndPick()
 
-    await waitFor(() => expect(screen.getByText('登录已过期,请重新登录')).toBeTruthy())
-    expect(screen.queryByText('提交的信息有误,请检查后重试')).toBeNull()
-    expect(screen.queryByText('Invalid or expired token')).toBeNull()
+    await waitFor(() =>
+      expect(toastMock).toHaveBeenCalledWith('登录已过期,请重新登录', { kind: 'error' }),
+    )
+    expect(toastMock).not.toHaveBeenCalledWith('提交的信息有误,请检查后重试', expect.anything())
+    expect(toastMock).not.toHaveBeenCalledWith('Invalid or expired token', expect.anything())
   })
 
   it('对照(同一消息、不带 status):认证类正则仍认得它 —— 2026-11-14 起不再误落参数类', async () => {
@@ -141,8 +156,10 @@ describe('ConversationImport 错误身份(解析 / 历史两站)', () => {
     })
     await renderAndPick()
 
-    await waitFor(() => expect(screen.getByText(/登录已过期|重新登录/)).toBeTruthy())
-    expect(screen.queryByText('提交的信息有误,请检查后重试')).toBeNull()
+    await waitFor(() =>
+      expect(toastMock).toHaveBeenCalledWith('登录已过期,请重新登录', { kind: 'error' }),
+    )
+    expect(toastMock).not.toHaveBeenCalledWith('提交的信息有误,请检查后重试', expect.anything())
   })
 
   it('对照(服务端中文文案):按原判序原样上屏,不被出口改写成通用文案', async () => {
@@ -152,7 +169,9 @@ describe('ConversationImport 错误身份(解析 / 历史两站)', () => {
     })
     await renderAndPick()
 
-    await waitFor(() => expect(screen.getByText('导出文件内容不符合所选来源格式')).toBeTruthy())
+    await waitFor(() =>
+      expect(toastMock).toHaveBeenCalledWith('导出文件内容不符合所选来源格式', { kind: 'error' }),
+    )
   })
 
   it('历史加载 401:抛出前身份已判序,共享渲染器插值出「重新登录」类文案', async () => {

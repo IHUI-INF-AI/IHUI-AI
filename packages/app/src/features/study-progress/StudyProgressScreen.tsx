@@ -15,6 +15,7 @@ import { BrandHero } from '../../components/BrandHero'
 
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { cardSurface, ProgressBar } from '@ihui/ui-native'
+import { ErrorToast } from '../../components/ErrorToast'
 
 /** 学习进度共享屏 — props 注入式跨端组件 */
 export type { StudyProgressData, StudyProgressScreenProps }
@@ -37,7 +38,7 @@ export function StudyProgressScreen({
   if (error || !progress) {
     return (
       <View style={styles.center}>
-        <Text style={styles.error}>{error || t('studyProgress.loadFailed')}</Text>
+        <ErrorToast message={error || t('studyProgress.loadFailed')} />
         <BackChevron
           onPress={onBack}
           label={t('common.back')}
@@ -133,12 +134,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
-    },
-    error: {
-      fontSize: rnType.body.size,
-      color: tk.danger.deepText,
-      marginBottom: rnSpacing.sm,
-      textAlign: 'center',
     },
     title: {
       marginTop: rnSpacing.sm,

@@ -14,6 +14,7 @@ import { BrandHero } from '../../components/BrandHero'
 import { Gift } from 'lucide-react-native'
 
 import { cardSurface, Button, buttonForeground, Refreshable } from '@ihui/ui-native'
+import { ErrorToast } from '../../components/ErrorToast'
 /** 邀请记录/Props 类型 re-export(单一来源 @ihui/types) */
 export type { InviteInfo, InviteRecordItem, InviteScreenProps }
 
@@ -62,7 +63,7 @@ export function InviteScreen({
           testID="invite-hero"
         />
       </View>
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      {error ? <ErrorToast message={error} /> : null}
 
       {loading && !info ? (
         <ScreenSkeleton variant="card" count={4} colorScheme={colorScheme} />
@@ -144,11 +145,6 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
     heroWrap: { marginBottom: rnSpacing.sm },
-    errorText: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      fontSize: rnType.body.size,
-      color: tk.danger.deepText,
-    },
     listBody: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,

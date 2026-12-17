@@ -21,6 +21,7 @@
  * 用例在 tests/token.test.ts,这里只测这一屏的接线与重试额度。
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { subscribeHostToast } from '@ihui/shared/utils/host-toast'
 import { createElement, type ReactNode } from 'react'
 import { render, fireEvent, waitFor, act } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
@@ -218,17 +219,29 @@ describe('PublishAccountsScreen — 二维码这一腿的凭据', () => {
     expect(api.ensureFreshToken.mock.calls.length).toBe(callsAfterFirstPaint + 1)
   })
 
-  it('重取仍失败 ⇒ 可见错误上屏(不把扫码区留成空白)', async () => {
-    const { container } = renderScreen()
-    await openQrFrame(container)
-
-    fireEvent.error(container.querySelector('img')!)
-    await waitFor(() => expect(container.querySelector('img')).toBeTruthy())
-    fireEvent.error(container.querySelector('img')!)
-
-    await waitFor(() => expect(container.textContent).toContain(val('common.failed')), {
-      timeout: 4000,
+  it('重取仍失败 ⇒ 经统一顶部错误弹窗可见(不把扫码区留成空白)', async () => {
+    const toasts: Array<{ message: string; kind: string }> = []
+    const off = subscribeHostToast((message, kind) => {
+      toasts.push({ message, kind })
     })
+    try {
+      const { container } = renderScreen()
+      await openQrFrame(container)
+
+      fireEvent.error(container.querySelector('img')!)
+      await waitFor(() => expect(container.querySelector('img')).toBeTruthy())
+      fireEvent.error(container.querySelector('img')!)
+
+      await waitFor(
+        () =>
+          expect(toasts.some((x) => x.message === val('common.failed') && x.kind === 'error')).toBe(
+            true,
+          ),
+        { timeout: 4000 },
+      )
+    } finally {
+      off()
+    }
   })
 
   it('阳性对照(反向锁):屏里不再留 getToken() 快照,出图必须过兜带', async () => {

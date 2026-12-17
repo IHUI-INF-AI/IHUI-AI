@@ -50,7 +50,7 @@ import {
   Tag,
   Trash2,
 } from 'lucide-react-native'
-import { CategoryMenu, SearchInput, TextField } from '@ihui/rn-app'
+import { CategoryMenu, SearchInput, TextField, FieldError } from '@ihui/rn-app'
 import {
   createVoiceNote,
   deleteVoiceNote,
@@ -388,9 +388,10 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
           )}
 
           {errorCode && (
-            <Text style={styles.errorText} testID="voice-note-error">
-              {t(`chat.voiceNote.errors.${errorCode}`)}
-            </Text>
+            <FieldError
+              message={t(`chat.voiceNote.errors.${errorCode}`)}
+              testID="voice-note-error"
+            />
           )}
 
           {phase === 'completed' && transcript && (
@@ -546,9 +547,10 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
           )}
 
           {listError && (
-            <Text style={styles.errorText} testID="voice-note-list-error">
-              {t('chat.voiceNote.errors.loadFailed')}
-            </Text>
+            <FieldError
+              message={t('chat.voiceNote.errors.loadFailed')}
+              testID="voice-note-list-error"
+            />
           )}
 
           {/* 归档列表(服务端事实源:新建→落库→插入对话→归档/分组/删除) */}
@@ -685,11 +687,6 @@ const styles = StyleSheet.create({
     marginLeft: rnSpacing.sm,
     fontSize: rnType.label.size,
     color: tokens.text.secondary,
-  },
-  errorText: {
-    fontSize: rnType.label.size,
-    color: tokens.danger.deepText,
-    marginBottom: rnSpacing.sm,
   },
   pendingText: {
     fontSize: rnType.label.size,

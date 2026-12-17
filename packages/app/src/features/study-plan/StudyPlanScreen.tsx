@@ -22,6 +22,7 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
 import { badgeBox, cardSurface, ProgressBar, Refreshable } from '@ihui/ui-native'
+import { ErrorToast } from '../../components/ErrorToast'
 /** 学习计划/Props 类型 re-export(单一来源 @ihui/types) */
 export type { PlanStatus, StudyPlanItem, StudyPlanScreenProps }
 
@@ -95,7 +96,7 @@ export function StudyPlanScreen({
         style={{ marginBottom: rnSpacing.sm }}
         testID="study-plan-hero"
       />
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      {error ? <ErrorToast message={error} /> : null}
 
       {loading && items.length === 0 ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
@@ -160,11 +161,6 @@ export function StudyPlanScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    errorText: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      fontSize: rnType.body.size,
-      color: tk.danger.deepText,
-    },
     listBody: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     card: {
       ...cardSurface(tk),

@@ -145,7 +145,7 @@ export function createOrgStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.primary,
     },
-    runError: {
+    runIssueDetail: {
       fontSize: rnType.badge.size,
       lineHeight: rnType.badge.lineHeight,
       color: tk.danger.deepText,

@@ -181,6 +181,7 @@ import {
   type ChatScreenMessage,
   type ChatScreenModel,
 } from '@ihui/rn-app'
+import { ErrorState } from '@ihui/rn-app'
 import { NavBar } from '../components/NavBar'
 import { AgentSelector } from '../components/chat/AgentSelector'
 import { ChatSearchModal } from '../components/chat/ChatSearchModal'
@@ -4385,18 +4386,13 @@ export function ChatScreen() {
           {materialDetailLoading ? (
             <Loading size={ICON_SIZES.xl} color={tokens.brand.DEFAULT} />
           ) : materialDetailError ? (
-            <View style={styles.detailDialogErrorWrap}>
-              <Text style={styles.detailDialogErrorText}>{materialDetailError}</Text>
-              <Button
-                variant="default"
-                size="sm"
-                onPress={() => materialDetailItem && handleMaterialDetail(materialDetailItem)}
-              >
-                <Text style={styles.detailDialogRetryText}>
-                  {tStatic('chat.voiceNote.action.retry')}
-                </Text>
-              </Button>
-            </View>
+            <ErrorState
+              message={materialDetailError}
+              onRetry={() => materialDetailItem && handleMaterialDetail(materialDetailItem)}
+              retryLabel={tStatic('chat.voiceNote.action.retry')}
+              colorScheme={resolvedTheme}
+              dense
+            />
           ) : materialDetailData ? (
             <ScrollView style={styles.detailDialogScroll}>
               {MATERIAL_DETAIL_FIELDS.map((f) => {
@@ -5211,21 +5207,6 @@ const styles = StyleSheet.create({
     fontSize: rnType.body.size,
     lineHeight: rnType.body.size + 4,
     color: tokens.text.primary,
-  },
-  detailDialogErrorWrap: {
-    alignSelf: 'center',
-    alignItems: 'center',
-    gap: rnSpacing.sm,
-  },
-  detailDialogErrorText: {
-    fontSize: rnType.label.size,
-    color: tokens.text.secondary,
-  },
-  detailDialogRetryText: {
-    fontSize: rnType.label.size,
-    lineHeight: rnType.label.lineHeight,
-    color: tokens.brand.ctaForeground,
-    fontWeight: FONT_WEIGHTS.semibold,
   },
   // ── 功能面板/来源面板(BottomPops 子内容样式) ──
   panelItem: {

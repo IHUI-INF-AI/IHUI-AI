@@ -25,6 +25,7 @@ import { TextField } from '../../components/TextField'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 
 import { Button, Loading } from '@ihui/ui-native'
+import { ErrorToast } from '../../components/ErrorToast'
 /** 账号设置共享屏 — props 注入式跨端组件(wrapper 负责 GET/PUT /account) */
 export type { SettingsAccountScreenProps }
 
@@ -93,7 +94,7 @@ export function SettingsAccountScreen({
           keyboardType="phone-pad"
           placeholderTextColor={tk.text.secondary}
         />
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {error ? <ErrorToast message={error} /> : null}
         {toast ? <Text style={styles.toast}>{toast}</Text> : null}
         <Button
           variant="default"
@@ -143,12 +144,6 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.inputBg,
       fontSize: rnType.title.size,
       color: tk.text.primary,
-    },
-    error: {
-      marginTop: rnSpacing.md,
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
     },
     toast: {
       marginTop: rnSpacing.md,

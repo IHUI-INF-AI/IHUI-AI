@@ -12,6 +12,7 @@ import { rnSpacing } from '@ihui/design-tokens'
 import { createExamIntroStyles } from './exam-intro-styles'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { Button } from '@ihui/ui-native'
+import { ErrorToast } from '../../components/ErrorToast'
 
 export interface ExamIntroStat {
   label: string
@@ -147,7 +148,7 @@ export function ExamIntroScreen({
                         <Text style={styles.historyMeta}>{row.timeText}</Text>
                       </View>
                       <Text
-                        style={[styles.historyScore, row.passed ? null : styles.historyScoreFailed]}
+                        style={[styles.historyScore, row.passed ? null : styles.historyScoreDanger]}
                       >
                         {row.scoreText}
                       </Text>
@@ -169,7 +170,7 @@ export function ExamIntroScreen({
             >
               <Text style={styles.startText}>{starting ? startingText : startText}</Text>
             </Button>
-            {errorText ? <Text style={styles.errorText}>{errorText}</Text> : null}
+            {errorText ? <ErrorToast message={errorText} /> : null}
           </>
         )}
       </ScrollView>

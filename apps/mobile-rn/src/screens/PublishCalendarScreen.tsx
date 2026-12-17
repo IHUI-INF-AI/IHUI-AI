@@ -31,7 +31,7 @@ import {
   rnType,
   rnControlHeight,
 } from '@ihui/design-tokens'
-import { BrandHero, TextField } from '@ihui/rn-app'
+import { BrandHero, TextField, ErrorToast, FieldError } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -243,7 +243,7 @@ export default function PublishCalendarScreen() {
           <Loading size={ICON_SIZES.xl} style={styles.stateBox} color={tokens.text.secondary} />
         ) : failed ? (
           <View style={styles.stateBox}>
-            <Text style={styles.errorText}>{t('publishCalendar.loadFailed')}</Text>
+            <ErrorToast message={t('publishCalendar.loadFailed')} />
             <Button variant="ghost" size="sm" onPress={() => void load()}>
               <Text style={styles.retry}>{t('common.retry')}</Text>
             </Button>
@@ -274,7 +274,7 @@ export default function PublishCalendarScreen() {
                         task.status === 'success'
                           ? styles.pillSuccess
                           : task.status === 'failed'
-                            ? styles.pillFailed
+                            ? styles.pillDanger
                             : null,
                       ]}
                     >
@@ -284,7 +284,7 @@ export default function PublishCalendarScreen() {
                           task.status === 'success'
                             ? styles.pillTextSuccess
                             : task.status === 'failed'
-                              ? styles.pillTextFailed
+                              ? styles.pillTextDanger
                               : null,
                         ]}
                       >
@@ -333,11 +333,7 @@ export default function PublishCalendarScreen() {
             <Text style={styles.muted}>
               {t('publishCalendar.createdAt')}: {fmtDate(panel.createdAt, true)}
             </Text>
-            {panel.error ? (
-              <Text style={styles.errorText} numberOfLines={3}>
-                {panel.error}
-              </Text>
-            ) : null}
+            {panel.error ? <FieldError message={panel.error} /> : null}
             {RESCHEDULABLE.has(panel.status) ? (
               <View style={styles.rescheduleBox}>
                 <Text style={styles.cardTitle}>{t('publishCalendar.reschedule')}</Text>
@@ -415,10 +411,10 @@ function makeStyles() {
       backgroundColor: tokens.surface.muted,
     },
     pillSuccess: { backgroundColor: tokens.success.light },
-    pillFailed: { backgroundColor: tokens.danger.light },
+    pillDanger: { backgroundColor: tokens.danger.light },
     pillText: { fontSize: rnType.badge.size, color: tokens.text.secondary },
     pillTextSuccess: { color: tokens.success.deepText, fontWeight: FONT_WEIGHTS.semibold },
-    pillTextFailed: { color: tokens.danger.deepText, fontWeight: FONT_WEIGHTS.semibold },
+    pillTextDanger: { color: tokens.danger.deepText, fontWeight: FONT_WEIGHTS.semibold },
     stateBox: {
       alignItems: 'center',
       justifyContent: 'center',
@@ -435,7 +431,6 @@ function makeStyles() {
       color: tokens.text.medium,
       lineHeight: rnType.label.lineHeight,
     },
-    errorText: { fontSize: rnType.label.size, color: tokens.danger.deepText },
     retry: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,

@@ -29,7 +29,12 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { rnMotion } from '@ihui/design-tokens'
 import { Animated, Modal, Platform } from './rn'
 import { useReduceMotionEnabled } from './use-reduce-motion'
-import { pushSameWindowModal, removeSameWindowModal, updateSameWindowModal } from './modal-overlay-host'
+import {
+  pushSameWindowModal,
+  removeSameWindowModal,
+  updateSameWindowModal,
+} from './modal-overlay-host'
+import { ModalOverlayHostSlot } from './modal-overlay-slot'
 
 export type AppModalVariant = 'fade' | 'slide' | 'full' | 'none'
 
@@ -88,7 +93,12 @@ export function AppModal({
   // web 没有原生取样,继续走 Modal(backdrop-filter 在 Modal 里同样生效)。
   if (sameWindow && Platform.OS !== 'web') {
     return (
-      <SameWindowLayer visible={visible} fade={variant === 'fade'} onRequestClose={onRequestClose} testID={testID}>
+      <SameWindowLayer
+        visible={visible}
+        fade={variant === 'fade'}
+        onRequestClose={onRequestClose}
+        testID={testID}
+      >
         {children}
       </SameWindowLayer>
     )
@@ -106,6 +116,7 @@ export function AppModal({
       testID={testID}
     >
       {children}
+      <ModalOverlayHostSlot />
     </Modal>
   )
 }
@@ -152,7 +163,11 @@ function SameWindowLayer({
           opacity.setValue(1)
         } else {
           opacity.setValue(0)
-          Animated.timing(opacity, { toValue: 1, duration: rnMotion.fast, useNativeDriver: true }).start()
+          Animated.timing(opacity, {
+            toValue: 1,
+            duration: rnMotion.fast,
+            useNativeDriver: true,
+          }).start()
         }
       }
     } else {

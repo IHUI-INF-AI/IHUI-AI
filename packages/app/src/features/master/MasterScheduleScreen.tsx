@@ -18,11 +18,13 @@ import { Plus, RefreshCw } from 'lucide-react-native'
 import { FONT_WEIGHTS, ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 import { Button, OptionChip, Refreshable, Tappable } from '@ihui/ui-native'
 import { ALWAYS_ON_INTERVAL_MINUTES } from '@ihui/shared/master'
+import { showHostToast } from '@ihui/shared/utils/host-toast'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { TextField } from '../../components/TextField'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 import { getTokens } from '../../theme/tokens'
 import { createScheduleStyles } from './master-schedule-styles'
 import {
@@ -173,7 +175,7 @@ export function MasterScheduleScreen({
         : null
       : onCreate
     if (!handler) {
-      setFormError('这个入口还没接上保存能力')
+      showHostToast('这个入口还没接上保存能力', { kind: 'error' })
       return
     }
     setBusy('form')
@@ -181,7 +183,7 @@ export function MasterScheduleScreen({
     try {
       const res = await handler(built.payload)
       if (!res.ok) {
-        setFormError(res.error || '没存成，稍后再试')
+        showHostToast(res.error || '没存成，稍后再试', { kind: 'error' })
         return
       }
       const targetAgent = draft.agent.trim()
@@ -197,7 +199,7 @@ export function MasterScheduleScreen({
       setComposing(false)
       setEditing(null)
     } catch {
-      setFormError('网络断了，稍后再试')
+      showHostToast('网络断了，稍后再试', { kind: 'error' })
     } finally {
       setBusy('')
     }
@@ -210,14 +212,14 @@ export function MasterScheduleScreen({
     try {
       const res = await onRun(item.taskId)
       if (!res.ok) {
-        setNotice(res.error || '试跑没成，稍后再试')
+        showHostToast(res.error || '试跑没成，稍后再试', { kind: 'error' })
         return
       }
       setNotice(
         item.kind === 'dispatch' ? '已让它在后台跑，结果会回到总管会话' : '已按这条提醒真发了一次',
       )
     } catch {
-      setNotice('网络断了，试跑没成')
+      showHostToast('网络断了，试跑没成', { kind: 'error' })
     } finally {
       setRunningId('')
     }
@@ -231,12 +233,14 @@ export function MasterScheduleScreen({
     try {
       const res = await onToggle(item.taskId, nextEnabled)
       if (!res.ok) {
-        setNotice(res.error || (nextEnabled ? '恢复没成，稍后再试' : '暂停没成，稍后再试'))
+        showHostToast(res.error || (nextEnabled ? '恢复没成，稍后再试' : '暂停没成，稍后再试'), {
+          kind: 'error',
+        })
         return
       }
       setNotice(nextEnabled ? '已恢复，会按原节奏接着跑' : '已暂停，恢复前不会再自动跑')
     } catch {
-      setNotice('网络断了，稍后再试')
+      showHostToast('网络断了，稍后再试', { kind: 'error' })
     } finally {
       setTogglingId('')
     }
@@ -258,13 +262,13 @@ export function MasterScheduleScreen({
     try {
       const res = await onDelete(item.taskId)
       if (!res.ok) {
-        setNotice(res.error || '没撤成，稍后再试')
+        showHostToast(res.error || '没撤成，稍后再试', { kind: 'error' })
         return
       }
       setExpandedId((prev) => (prev === item.taskId ? '' : prev))
       setNotice('已撤销定时任务')
     } catch {
-      setNotice('网络断了，稍后再试')
+      showHostToast('网络断了，稍后再试', { kind: 'error' })
     } finally {
       setDeletingId('')
     }
@@ -457,8 +461,8 @@ export function MasterScheduleScreen({
         </Text>
       ) : null}
       {formError ? (
-        /* error-presentation-exempt: 任务排期表单字段校验错误，按三分类约定留在提交按钮上方 */
-        <Text style={styles.errorText} accessibilityRole="alert">
+        /* error-presentation-exempt: 任务排期表单本地字段校验错误（标题/触发时间等），按三分类约定留在提交按钮上方；接口与网络失败走顶部错误提示 */
+        <Text style={styles.dangerText} accessibilityRole="alert">
           {formError}
         </Text>
       ) : null}
@@ -597,7 +601,7 @@ export function MasterScheduleScreen({
                   ) : null}
                 </View>
                 {notice ? <Text style={styles.noticeText}>{notice}</Text> : null}
-                {error && items.length > 0 ? <Text style={styles.errorText}>{error}</Text> : null}
+                {error && items.length > 0 ? <ErrorToast message={error} /> : null}
                 {visible.length === 0 ? (
                   <Text style={styles.meta}>这个筛选下暂时没有任务。</Text>
                 ) : (
@@ -643,7 +647,7 @@ export function MasterScheduleScreen({
                           </Text>
                         ) : null}
                         {item.lastError ? (
-                          <Text style={styles.errorText}>{item.lastError}</Text>
+                          <Text style={styles.dangerText}>{item.lastError}</Text>
                         ) : null}
                         {item.lastResult || item.lastError ? (
                           <Tappable

@@ -2,13 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import {
-  badgeTextStyle,
-  Refreshable,
-  Tappable,
-  badgeBox,
-  cardSurface,
-} from '@ihui/ui-native'
+import { badgeTextStyle, Refreshable, Tappable, badgeBox, cardSurface } from '@ihui/ui-native'
 import { useMemo, useState } from 'react'
 import { ChevronDown, ChevronRight, ListChecks, ScrollText } from 'lucide-react-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -37,6 +31,7 @@ import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
+import { FieldError } from '../../components/FieldError'
 /** 实例/任务状态(与后端 instance status 同域)。 */
 export type { WfInstanceStatus } from './instance-status'
 
@@ -227,7 +222,7 @@ export function WorkflowInstanceDetailScreen({
             </Text>
           </View>
           {inst.error ? (
-            <Text style={styles.errorText}>{`${t('workflowsPage.error')}: ${inst.error}`}</Text>
+            <FieldError message={`${t('workflowsPage.error')}: ${inst.error}`} />
           ) : null}
         </View>
 
@@ -280,9 +275,9 @@ export function WorkflowInstanceDetailScreen({
                   {open ? (
                     <View style={styles.taskBody}>
                       {task.error ? (
-                        <View style={styles.taskErrBox}>
+                        <View style={styles.taskProblemBox}>
                           <Text style={styles.jsonLabel}>{t('workflowsPage.error')}</Text>
-                          <Text style={styles.errorText}>{task.error}</Text>
+                          <FieldError message={task.error} />
                         </View>
                       ) : null}
                       <Text style={styles.jsonLabel}>{t('workflowsPage.input')}</Text>
@@ -364,11 +359,6 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     badgeText: {
       ...badgeTextStyle,
     },
-    errorText: {
-      fontSize: rnType.label.size,
-      color: tk.danger.deepText,
-      lineHeight: rnType.label.lineHeight,
-    },
     sectionHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
     sectionTitle: {
       fontSize: rnType.title.size,
@@ -417,7 +407,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       paddingBottom: rnSpacing['sm-loose'],
       gap: rnSpacing['xs-loose'],
     },
-    taskErrBox: { gap: rnSpacing['2xs'] },
+    taskProblemBox: { gap: rnSpacing['2xs'] },
     jsonLabel: {
       fontSize: rnType.caption.size,
       fontWeight: FONT_WEIGHTS.semibold,

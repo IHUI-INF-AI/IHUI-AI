@@ -22,6 +22,7 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Button, Dialog, Refreshable } from '@ihui/ui-native'
+import { ErrorToast } from '../../components/ErrorToast'
 /** 笔记管理共享屏(含编辑 Modal)— props 注入式跨端组件 */
 export type { NoteItem, NoteScreenProps }
 
@@ -100,7 +101,7 @@ export function NoteScreen({
       </View>
 
       {toast ? <Text style={styles.toastText}>{toast}</Text> : null}
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      {error ? <ErrorToast message={error} /> : null}
 
       <FlatList<NoteItem>
         style={styles.list}
@@ -223,13 +224,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.xs,
       fontSize: rnType.body.size,
       color: tk.brand.DEFAULT,
-    },
-    errorText: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.xs,
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
     },
     list: { flex: 1 },
     card: {

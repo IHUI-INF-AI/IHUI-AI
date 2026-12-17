@@ -26,7 +26,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, BackChevron, PageShell } from '@ihui/rn-app'
+import { BrandHero, BackChevron, PageShell, ErrorToast } from '@ihui/rn-app'
 import { mediaDevices, RTCPeerConnection, type MediaStream } from 'react-native-webrtc'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
@@ -229,7 +229,7 @@ export function EduAiVoiceScreen() {
             placeholderTextColor={tk.text.medium}
             style={fieldStyle}
           />
-          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {error ? <ErrorToast message={error} /> : null}
           {!active ? (
             <Button
               variant="default"
@@ -327,11 +327,6 @@ const styles = StyleSheet.create({
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
-  },
-  error: {
-    color: tokens.danger.deepText,
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
   },
   hint: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight },
 })

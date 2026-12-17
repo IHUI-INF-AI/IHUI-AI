@@ -25,6 +25,7 @@ import { BrandHero } from '../../components/BrandHero'
 
 import { badgeTextStyle, badgeBox, cardSurface, Button, Loading, Tappable } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
+import { FieldError } from '../../components/FieldError'
 export type { CourseHomeworkItem, CourseHomeworkScreenProps }
 
 /**
@@ -222,11 +223,7 @@ export function CourseHomeworkScreen({
                       maxLength={3000}
                       editable={!submitting}
                     />
-                    {submitError ? (
-                      <Text style={styles.error} accessibilityRole="text">
-                        {submitError}
-                      </Text>
-                    ) : null}
+                    {submitError ? <FieldError message={submitError} /> : null}
                     <View style={styles.answerActions}>
                       <Button
                         variant="ghost"
@@ -406,11 +403,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       color: tk.text.primary,
       backgroundColor: tk.surface.inputBg,
-    },
-    error: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.error.onBg,
     },
     answerActions: {
       flexDirection: 'row',

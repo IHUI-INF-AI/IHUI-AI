@@ -9,6 +9,7 @@ import { RefreshCw } from 'lucide-react-native'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 import { getTokens } from '../../theme/tokens'
 import { MasterArtifactCard } from './master-artifacts-card'
 import type { MasterArtifactView } from './use-master-artifacts'
@@ -150,7 +151,7 @@ export function MasterArtifactsScreen({
             }
           >
             {summary ? <Text style={styles.summary}>{summary}</Text> : null}
-            {openError ? <Text style={styles.openError}>{openError}</Text> : null}
+            {openError ? <ErrorToast message={openError} /> : null}
             {items.map((item) => (
               <MasterArtifactCard
                 key={item.id}

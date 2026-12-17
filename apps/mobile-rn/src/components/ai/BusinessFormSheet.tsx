@@ -30,7 +30,7 @@ import {
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { TextField } from '@ihui/rn-app'
+import { TextField, FieldError, ErrorToast } from '@ihui/rn-app'
 import {
   BUSINESS_FORM_FIELDS,
   applyFormAction,
@@ -315,7 +315,7 @@ function FormPanel({
                     multiline={f.type === 'multiline'}
                     style={s.input}
                   />
-                  {err ? <Text style={s.error}>{t(`${NS}.${formFieldErrorKey(err)}`)}</Text> : null}
+                  {err ? <FieldError message={t(`${NS}.${formFieldErrorKey(err)}`)} /> : null}
                   {f.type === 'attendees' && attendees.length > 0 ? (
                     <View style={s.attendeeWrap}>
                       {shownAttendees.map((a, i) => (
@@ -346,7 +346,7 @@ function FormPanel({
                 style={s.input}
               />
             ) : null}
-            {sendFailed ? <Text style={s.failed}>{t(`${NS}.status.failed`)}</Text> : null}
+            {sendFailed ? <ErrorToast message={t(`${NS}.status.failed`)} /> : null}
           </ScrollView>
 
           <View style={s.chrome}>
@@ -430,16 +430,6 @@ function createStyles() {
       backgroundColor: tokens.surface.inputBg,
       fontSize: rnType.body.size,
       color: tokens.text.primary,
-    },
-    error: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tokens.danger.deepText,
-    },
-    failed: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      color: tokens.danger.deepText,
     },
     attendeeWrap: {
       flexDirection: 'row',

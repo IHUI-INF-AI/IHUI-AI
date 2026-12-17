@@ -193,14 +193,16 @@ export function ConversationImportScreen() {
   const onParse = useCallback(
     async (picked: PickedImportFile, sourceValue: string): Promise<ImportParseResult> => {
       const source = toImportSource(sourceValue)
-      if (!source) return { ok: false, error: t('conversationImport.errorNoSource') }
+      if (!source) {
+        return { ok: false, error: t('conversationImport.errorNoSource'), errorKind: 'field' }
+      }
       // 先按来源白名单卡后缀:DocumentPicker 的 type 只能按 MIME 过滤,选到服务端必拒的
       // 文件时在这里给出可读错误,而不是把请求打到后端换回一个 400。
       if (!hasAllowedName(picked.name, source)) {
-        return { ok: false, error: t('conversationImport.errorFileType') }
+        return { ok: false, error: t('conversationImport.errorFileType'), errorKind: 'field' }
       }
       if (picked.size !== undefined && picked.size > MAX_IMPORT_FILE_SIZE) {
-        return { ok: false, error: t('conversationImport.fileTooLarge') }
+        return { ok: false, error: t('conversationImport.fileTooLarge'), errorKind: 'field' }
       }
 
       const formData = new FormData()

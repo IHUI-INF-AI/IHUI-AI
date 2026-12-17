@@ -20,7 +20,7 @@ import {
   rnType,
   rnControlHeight,
 } from '@ihui/design-tokens'
-import { BrandHero, CategoryMenu, TextField } from '@ihui/rn-app'
+import { BrandHero, CategoryMenu, TextField, ErrorState, FieldError } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -182,12 +182,13 @@ export default function AiWorldCreateScreen() {
                 color={tokens.text.secondary}
               />
             ) : categoriesError ? (
-              <View style={styles.inlineError}>
-                <Text style={styles.errorText}>{categoriesError}</Text>
-                <Button variant="ghost" size="sm" onPress={() => void loadCategories()}>
-                  <Text style={styles.retryText}>{t('aiWorldCreate.retry')}</Text>
-                </Button>
-              </View>
+              <ErrorState
+                message={categoriesError}
+                onRetry={() => void loadCategories()}
+                retryLabel={t('aiWorldCreate.retry')}
+                colorScheme={resolvedTheme}
+                dense
+              />
             ) : (
               <>
                 {/* 分类选择统一走共享 CategoryMenu(换行平铺);''=无分类 */}
@@ -225,7 +226,7 @@ export default function AiWorldCreateScreen() {
             />
           </View>
 
-          {error ? <Text style={styles.errorText}>{error}</Text> : null}
+          {error ? <FieldError message={error} /> : null}
 
           <Button
             variant="default"
@@ -284,13 +285,6 @@ const styles = StyleSheet.create({
   },
   textarea: { minHeight: 120, lineHeight: 21 },
   categoriesLoading: { alignSelf: 'flex-start', paddingVertical: rnSpacing.xs },
-  inlineError: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['sm-loose'] },
-  errorText: { fontSize: rnType.label.size, color: tokens.danger.deepText },
-  retryText: {
-    fontSize: rnType.label.size,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.text.primary,
-  },
   primaryBtn: {
     gap: rnSpacing['xs-loose'],
   },

@@ -92,6 +92,11 @@ export interface UseLoginFormOptions {
   ssoLogin?: () => Promise<LoginApiResult>
   /** 登录成功后回调(可选,各端注入,用于关闭弹窗/路由跳转) */
   onSuccess?: () => void
+  /**
+   * 接口/网络失败回调(可选)。提供时,接口失败不再写进 `form.error`(本地校验错误仍走
+   * `form.error`),由宿主统一送到全项目唯一的顶部错误弹窗;Web 不传则保持原行为。
+   */
+  onApiError?: (message: string) => void
   /** 是否启用记住密码功能(默认 true;false 时 rememberPassword/autoLogin 恒为 false) */
   enableRemember?: boolean
   /** 账号最小长度(默认 3,与 web 端 accountSchema 一致) */
@@ -164,6 +169,7 @@ export function useLoginForm(options: UseLoginFormOptions): UseLoginFormReturn {
     onLoginSuccess,
     ssoLogin,
     onSuccess,
+    onApiError,
     enableRemember = true,
     minAccountLength = 3,
     minPasswordLength = 6,
@@ -230,7 +236,9 @@ export function useLoginForm(options: UseLoginFormOptions): UseLoginFormReturn {
     try {
       const result = await loginApi(account, password)
       if (!result.success || !result.accessToken) {
-        setError(result.error ?? 'auth.loginFailed')
+        const message = result.error ?? 'auth.loginFailed'
+        if (onApiError) onApiError(message)
+        else setError(message)
         return
       }
 
@@ -258,7 +266,8 @@ export function useLoginForm(options: UseLoginFormOptions): UseLoginFormReturn {
 
       onSuccess?.()
     } catch {
-      setError('auth.loginFailed')
+      if (onApiError) onApiError('auth.loginFailed')
+      else setError('auth.loginFailed')
     } finally {
       setLoading(false)
     }
@@ -269,6 +278,7 @@ export function useLoginForm(options: UseLoginFormOptions): UseLoginFormReturn {
     storage,
     onLoginSuccess,
     onSuccess,
+    onApiError,
     enableRemember,
     rememberPassword,
     autoLogin,
@@ -283,17 +293,20 @@ export function useLoginForm(options: UseLoginFormOptions): UseLoginFormReturn {
     try {
       const result = await ssoLogin()
       if (!result.success || !result.accessToken) {
-        setError(result.error ?? 'auth.ssoFailed')
+        const message = result.error ?? 'auth.ssoFailed'
+        if (onApiError) onApiError(message)
+        else setError(message)
         return
       }
       await onLoginSuccess(result.accessToken, result.refreshToken ?? '', result.user)
       onSuccess?.()
     } catch {
-      setError('auth.ssoFailed')
+      if (onApiError) onApiError('auth.ssoFailed')
+      else setError('auth.ssoFailed')
     } finally {
       setSsoLoading(false)
     }
-  }, [ssoLogin, onLoginSuccess, onSuccess])
+  }, [ssoLogin, onLoginSuccess, onSuccess, onApiError])
 
   return {
     account,

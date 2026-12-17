@@ -68,6 +68,7 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { formatPrice } from '@ihui/shared/utils/format'
+import { FieldError } from '../../components/FieldError'
 
 /** BYOK 向导入口:与 web 基准端 settings/llm 同为 aiMagic 语义 */
 const MagicIcon = semanticIconComponent('aiMagic')
@@ -458,9 +459,7 @@ export function LlmSettingsScreen({
                     ) : null}
 
                     {p.lastTestStatus === 'failed' && p.lastTestError ? (
-                      <Text style={styles.errLine} numberOfLines={3}>
-                        {p.lastTestError}
-                      </Text>
+                      <FieldError message={p.lastTestError} />
                     ) : null}
 
                     {/* 模型区 */}
@@ -987,13 +986,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     metaOk: { color: tk.success.deepText },
     metaBad: { color: tk.danger.deepText },
-    errLine: {
-      fontSize: rnType.label.size,
-      color: tk.danger.deepText,
-      backgroundColor: tk.danger.light,
-      borderRadius: rnRadiusFor.tiny,
-      padding: rnSpacing.xs,
-    },
 
     modelsHead: {
       flexDirection: 'row',

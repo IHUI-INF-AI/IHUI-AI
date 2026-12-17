@@ -647,8 +647,7 @@ const SPEC_PROMPT_HINT = `请只返回一个合法 JSON 对象（不要 Markdown
   ],
   "texts": {
     "loading": {"key": "admin.gen.loading", "fallback": "加载中"},
-    "empty": {"key": "admin.gen.empty", "fallback": "暂无数据"},
-    "error": {"key": "admin.gen.error", "fallback": "加载失败"}
+    "empty": {"key": "admin.gen.empty", "fallback": "暂无数据"}, "error": {"key": "admin.gen.error", "fallback": "加载失败"}
   },
   "pagination": {"mode": "client", "pageSize": 20}
 }`

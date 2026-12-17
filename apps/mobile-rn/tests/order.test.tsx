@@ -15,11 +15,17 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { render, waitFor } from '@testing-library/react'
 import { createElement, type ReactNode } from 'react'
 
-const { apiMocks } = vi.hoisted(() => ({
+const { apiMocks, toastMock } = vi.hoisted(() => ({
   apiMocks: {
     fetchApi: vi.fn(),
   },
+  toastMock: vi.fn(),
 }))
+
+vi.mock('@ihui/shared/utils/host-toast', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>()
+  return { ...actual, showHostToast: toastMock }
+})
 
 vi.mock('@ihui/api-client', () => ({
   fetchApi: apiMocks.fetchApi,
@@ -121,6 +127,8 @@ vi.mock('@ihui/ui-native', () => ({
     ),
   // 加载态单源;订单屏的判据在数据与结算链,不在转圈外观
   Loading: () => null,
+  // 骨架屏呼吸动效读系统减弱动态效果偏好
+  useReduceMotionEnabled: () => false,
 }))
 
 import { OrderScreen } from '../src/screens/OrderScreen'
@@ -210,17 +218,21 @@ describe('OrderScreen 订单状态流转', () => {
       success: false,
       error: '服务器错误',
     })
-    const { getByText } = render(<OrderScreen />)
+    render(<OrderScreen />)
 
-    // wrapper 层 catch 分支总是显示 order.loadFailed
-    await waitFor(() => expect(getByText('order.loadFailed')).toBeTruthy())
+    // wrapper 层 catch 分支总是把 order.loadFailed 交给顶部 ErrorToast
+    await waitFor(() =>
+      expect(toastMock).toHaveBeenCalledWith('order.loadFailed', { kind: 'error' }),
+    )
   })
 
   it('加载失败无 error 字段:使用默认消息', async () => {
     apiMocks.fetchApi.mockResolvedValue({ success: false })
-    const { getByText } = render(<OrderScreen />)
+    render(<OrderScreen />)
 
-    await waitFor(() => expect(getByText('order.loadFailed')).toBeTruthy())
+    await waitFor(() =>
+      expect(toastMock).toHaveBeenCalledWith('order.loadFailed', { kind: 'error' }),
+    )
   })
 
   it('空列表:显示空状态', async () => {

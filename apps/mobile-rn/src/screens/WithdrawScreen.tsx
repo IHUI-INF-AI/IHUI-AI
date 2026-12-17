@@ -10,7 +10,13 @@ import { appAlert, BottomPops } from '../components/BottomPops'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi, getBalance } from '@ihui/api-client'
-import { getTokens, TextField, WithdrawScreen as SharedWithdrawScreen } from '@ihui/rn-app'
+import {
+  ErrorToast,
+  FieldError,
+  getTokens,
+  TextField,
+  WithdrawScreen as SharedWithdrawScreen,
+} from '@ihui/rn-app'
 import type { WithdrawBankCardOption } from '@ihui/types'
 import { rnRadiusFor, rnSpacing, rnSpacingFor, rnType, TYPE_TRACKING } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
@@ -38,6 +44,7 @@ export function WithdrawScreen() {
   const [bankCards, setBankCards] = useState<WithdrawBankCardOption[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [toastError, setToastError] = useState('')
   const [success, setSuccess] = useState('')
   // 可提现金额(对齐原项目 withdrawal/index.vue 顶部余额展示;真实来源 wallet.getBalance())
   const [balance, setBalance] = useState(0)
@@ -48,7 +55,8 @@ export function WithdrawScreen() {
   const [stepUpOpen, setStepUpOpen] = useState(false)
   const [totp, setTotp] = useState('')
   const [stepUpBusy, setStepUpBusy] = useState(false)
-  const [stepUpError, setStepUpError] = useState('')
+  const [stepUpFieldError, setStepUpFieldError] = useState('')
+  const [stepUpToastError, setStepUpToastError] = useState('')
 
   useEffect(() => {
     // 卸载守卫:余额请求返回前用户离开本屏,不应再 setState(React 警告 + 潜在脏状态)
@@ -58,11 +66,11 @@ export function WithdrawScreen() {
         if (cancelled) return
         // XUI-014:getBalance 的 balance 单位是分,共享屏按元展示 ⇒ 这里先除 100。
         if (res.success) setBalance(res.data.balance / 100)
-        else setError('余额加载失败，请检查网络后重试')
+        else setToastError('余额加载失败，请检查网络后重试')
       })
       .catch(() => {
         if (cancelled) return
-        setError('余额加载失败，请检查网络后重试')
+        setToastError('余额加载失败，请检查网络后重试')
       })
     return () => {
       cancelled = true
@@ -119,12 +127,13 @@ export function WithdrawScreen() {
       if (!resp.success) {
         // 机器码优先：errorCode 是稳定契约，文案会改；命中即拉 TOTP 面板而不是报错
         if (resp.errorCode === 'STEP_UP_REQUIRED') {
-          setStepUpError('')
+          setStepUpFieldError('')
+          setStepUpToastError('')
           setTotp('')
           setStepUpOpen(true)
           return 'stepup'
         }
-        setError(resp.error || t('withdraw.failed'))
+        setToastError(resp.error || t('withdraw.failed'))
         return 'fail'
       }
       setSuccess(t('withdraw.success'))
@@ -133,7 +142,7 @@ export function WithdrawScreen() {
       setSelectedBankCardId('')
       return 'ok'
     } catch {
-      setError(t('withdraw.failed'))
+      setToastError(t('withdraw.failed'))
       return 'fail'
     }
   }
@@ -141,6 +150,7 @@ export function WithdrawScreen() {
   const doWithdraw = async () => {
     setLoading(true)
     setError('')
+    setToastError('')
     setSuccess('')
     try {
       await submitWithdraw()
@@ -152,18 +162,19 @@ export function WithdrawScreen() {
   /** 提交 6 位 TOTP → 记账成功即关面板并自动重试提现（不让用户再填一遍表单）。 */
   const submitStepUp = async () => {
     if (!/^\d{6}$/.test(totp)) {
-      setStepUpError(t('withdraw.stepUpInvalid'))
+      setStepUpFieldError(t('withdraw.stepUpInvalid'))
       return
     }
     setStepUpBusy(true)
-    setStepUpError('')
+    setStepUpFieldError('')
+    setStepUpToastError('')
     try {
       const resp = await fetchApi<{ verified?: boolean }>('/api/auth/2fa/step-up', {
         method: 'POST',
         body: JSON.stringify({ code: totp }),
       })
       if (!resp.success) {
-        setStepUpError(resp.error || t('withdraw.stepUpFailed'))
+        setStepUpToastError(resp.error || t('withdraw.stepUpFailed'))
         return
       }
       setStepUpOpen(false)
@@ -176,7 +187,7 @@ export function WithdrawScreen() {
         setLoading(false)
       }
     } catch {
-      setStepUpError(t('withdraw.stepUpFailed'))
+      setStepUpToastError(t('withdraw.stepUpFailed'))
     } finally {
       setStepUpBusy(false)
     }
@@ -233,6 +244,7 @@ export function WithdrawScreen() {
         balance={balance}
         loading={loading}
         error={error}
+        toastError={toastError}
         success={success}
         onAmountChange={setAmount}
         methods={methods}
@@ -279,7 +291,10 @@ export function WithdrawScreen() {
             ]}
             value={totp}
             // 只收数字并截 6 位：粘贴带空格/连字符的码也能直接用
-            onChangeText={(v) => setTotp(v.replace(/\D/g, '').slice(0, 6))}
+            onChangeText={(v) => {
+              setTotp(v.replace(/\D/g, '').slice(0, 6))
+              setStepUpFieldError('')
+            }}
             keyboardType="number-pad"
             maxLength={6}
             placeholder={t('withdraw.stepUpPlaceholder')}
@@ -289,9 +304,8 @@ export function WithdrawScreen() {
             returnKeyType="done"
             onSubmitEditing={() => void submitStepUp()}
           />
-          {stepUpError ? (
-            <Text style={[styles.error, { color: tk.danger.deepText }]}>{stepUpError}</Text>
-          ) : null}
+          {stepUpFieldError ? <FieldError message={stepUpFieldError} /> : null}
+          {stepUpToastError ? <ErrorToast message={stepUpToastError} /> : null}
           <View style={styles.btnRow}>
             <Button
               style={{ flex: 1 }}
@@ -334,7 +348,6 @@ const styles = StyleSheet.create({
     letterSpacing: TYPE_TRACKING.codeWide,
     textAlign: 'center',
   },
-  error: { fontSize: rnType.label.size },
   btnRow: {
     marginTop: rnSpacing.xs,
     flexDirection: 'row',

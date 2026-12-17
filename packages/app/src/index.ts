@@ -624,6 +624,8 @@ export type { SearchInputProps } from './components'
  * 新增输入框不得在端内再手写一份 `useState(focused)`:那会让"两端取同一档"这件事退回散文约束。
  */
 export { TextField, LabeledField } from './components'
+export { ErrorToast, FieldError } from './components'
+export type { FieldErrorProps } from './components'
 export type { TextFieldProps, LabeledFieldProps } from './components'
 
 export { PasswordField } from './components'

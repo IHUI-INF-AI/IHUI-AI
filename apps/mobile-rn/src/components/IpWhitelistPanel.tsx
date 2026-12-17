@@ -17,7 +17,7 @@ import {
   rnRadiusFor,
   rnSpacing,
 } from '@ihui/design-tokens'
-import { EmptyState, TextField } from '@ihui/rn-app'
+import { EmptyState, ErrorState, ErrorToast, FieldError, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -43,6 +43,7 @@ export function IpWhitelistPanel() {
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [actionToast, setActionToast] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -66,17 +67,18 @@ export function IpWhitelistPanel() {
     if (busy) return
     setBusy(true)
     setActionError(null)
+    setActionToast(null)
     try {
       const res = await req()
       if (!res.success) {
-        setActionError(
-          res.status === 400 ? t('securityCenter.ipInvalid') : t('securityCenter.actionFailed'),
-        )
+        // 400 = 服务端判定的 IP 格式校验错误,留在输入区旁;其余请求/服务端失败统一走顶部 ErrorToast
+        if (res.status === 400) setActionError(t('securityCenter.ipInvalid'))
+        else setActionToast(t('securityCenter.actionFailed'))
         return
       }
       setIps(Array.isArray(res.data) ? res.data : [])
     } catch {
-      setActionError(t('securityCenter.actionFailed'))
+      setActionToast(t('securityCenter.actionFailed'))
     } finally {
       setBusy(false)
     }
@@ -116,14 +118,12 @@ export function IpWhitelistPanel() {
           <Loading size={ICON_SIZES.xl} color={tokens.text.secondary} />
         </View>
       ) : loadError ? (
-        <Button
-          variant="ghost"
-          size="sm"
-          onPress={() => void load()}
-          accessibilityLabel={loadError}
-        >
-          <Text style={styles.errorText}>{loadError}</Text>
-        </Button>
+        <ErrorState
+          message={loadError}
+          onRetry={() => void load()}
+          colorScheme={resolvedTheme}
+          dense
+        />
       ) : ips.length === 0 ? (
         <EmptyState
           title={t('securityCenter.ipEmpty')}
@@ -175,7 +175,8 @@ export function IpWhitelistPanel() {
           <Text style={styles.addText}>{t('securityCenter.ipAdd')}</Text>
         </Button>
       </View>
-      {actionError ? <Text style={styles.errorText}>{actionError}</Text> : null}
+      {actionError ? <FieldError message={actionError} /> : null}
+      {actionToast ? <ErrorToast message={actionToast} /> : null}
     </View>
   )
 }
@@ -225,11 +226,6 @@ const styles = StyleSheet.create({
     lineHeight: rnType.bodySm.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.ctaForeground,
-  },
-  errorText: {
-    fontSize: rnType.caption.size,
-    lineHeight: rnType.caption.lineHeight,
-    color: tokens.danger.deepText,
   },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

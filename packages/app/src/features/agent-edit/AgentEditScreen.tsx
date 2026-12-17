@@ -16,6 +16,7 @@ import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { Button, buttonForeground, Switch } from '@ihui/ui-native'
+import { ErrorToast } from '../../components/ErrorToast'
 /**
  * Agent 编辑共享屏 — 跨端唯一功能源(props 注入式，业务状态与取数全在宿主 wrapper)。
  *
@@ -75,11 +76,7 @@ export function AgentEditScreen({
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
         <Text style={styles.muted}>{t('agentEdit.subtitle')}</Text>
 
-        {error ? (
-          <Text style={styles.error} accessibilityRole="text">
-            {error}
-          </Text>
-        ) : null}
+        {error ? <ErrorToast message={error} /> : null}
 
         <Text style={styles.label}>{t('agentEdit.fieldName')}</Text>
         <TextField
@@ -221,12 +218,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
-    },
-    error: {
-      marginTop: rnSpacing.md,
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.error.onBg,
     },
     label: {
       marginTop: rnSpacing.md,

@@ -11,6 +11,7 @@ import { PLAN_PRIORITY_OPTIONS, PLAN_STEP_STATUS_OPTIONS, moveStepInList } from 
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { EmptyState } from '../../components/ScreenStates'
+import { FieldError } from '../../components/FieldError'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { createPlanStyles } from './plan-styles'
@@ -151,7 +152,7 @@ export function PlanFormScreen({
       />
       <KeyboardAware style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-          {error ? <Text style={styles.formErr}>{error}</Text> : null}
+          {error ? <FieldError message={error} colorScheme={colorScheme} /> : null}
 
           <Text style={styles.fieldLabel}>{t('planPage.formTitleLabel')}</Text>
           <TextField

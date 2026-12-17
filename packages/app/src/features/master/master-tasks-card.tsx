@@ -27,6 +27,7 @@ import type { AppThemeTokens } from '../../theme/tokens'
 import { fmtDuration, runAgentName, shortTime, toneBg, toneColor } from './master-tasks-meta'
 import type { createTaskStyles } from './master-tasks-styles'
 import { ICON_SIZES } from '@ihui/design-tokens'
+import { FieldError } from '../../components/FieldError'
 
 export function MasterTaskCard({
   run,
@@ -114,19 +115,9 @@ export function MasterTaskCard({
         ) : null}
       </View>
 
-      {run.errorMessage ? (
-        <Text style={styles.errorLine} numberOfLines={2}>
-          {/* 说法与 Web 同源（@ihui/shared 的 cleanRunErrorText）：先剥内部 id 再人话化，
-              库里常见的「…：True <内部编号>」不会把布尔或编号摆到用户面前。 */}
-          {cleanRunErrorText(run.errorMessage)}
-        </Text>
-      ) : null}
-      {controlError?.runId === run.id ? (
-        <Text style={styles.errorLine}>{controlError.message}</Text>
-      ) : null}
-      {talkError?.runId === run.id ? (
-        <Text style={styles.errorLine}>{talkError.message}</Text>
-      ) : null}
+      {run.errorMessage ? <FieldError message={cleanRunErrorText(run.errorMessage)} /> : null}
+      {controlError?.runId === run.id ? <FieldError message={controlError.message} /> : null}
+      {talkError?.runId === run.id ? <FieldError message={talkError.message} /> : null}
       {active && onTalk && talking ? (
         <View style={styles.talkRow}>
           <Input

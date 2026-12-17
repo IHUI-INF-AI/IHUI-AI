@@ -30,6 +30,7 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { getTokens } from '../../theme/tokens'
 import { createMasterOpsStyles } from './master-ops-styles'
+import { FieldError } from '../../components/FieldError'
 
 export interface MasterLedgerScreenProps {
   colorScheme: 'light' | 'dark'
@@ -146,7 +147,7 @@ export function MasterLedgerScreen({
 
           {settled && unavailable ? (
             <View style={styles.section}>
-              <Text style={styles.errorText}>账本暂时读不到，再试一次。</Text>
+              <FieldError message={'账本暂时读不到，再试一次。'} />
               {onRefresh ? (
                 <View style={styles.actions}>
                   <Button variant="secondary" size="sm" onPress={onRefresh}>

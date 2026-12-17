@@ -25,6 +25,8 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
 import { badgeBox, cardSurface, Button, Checkbox, Tappable, Refreshable } from '@ihui/ui-native'
+import { ErrorToast } from '../../components/ErrorToast'
+import { FieldError } from '../../components/FieldError'
 /** 银行卡列表共享屏 — props 注入式跨端组件 */
 export type { BankCardInput, BankCardItem, BankCardScreenProps }
 
@@ -64,7 +66,8 @@ export function BankCardScreen({
   const [number, setNumber] = useState('')
   const [formDefault, setFormDefault] = useState(false)
   const [formBusy, setFormBusy] = useState(false)
-  const [formError, setFormError] = useState('')
+  const [formFieldError, setFormFieldError] = useState('')
+  const [formToastError, setFormToastError] = useState('')
   const [rowBusy, setRowBusy] = useState<string | null>(null)
   const [confirmId, setConfirmId] = useState<string | null>(null)
   const [actionError, setActionError] = useState('')
@@ -74,7 +77,8 @@ export function BankCardScreen({
     setHolder('')
     setNumber('')
     setFormDefault(false)
-    setFormError('')
+    setFormFieldError('')
+    setFormToastError('')
     setAdding(false)
   }
 
@@ -82,15 +86,16 @@ export function BankCardScreen({
     if (!onAddCard || formBusy) return
     const digits = number.replace(/[\s-]/g, '')
     if (!bankName.trim() || !holder.trim()) {
-      setFormError(t('bankCard.formIncomplete'))
+      setFormFieldError(t('bankCard.formIncomplete'))
       return
     }
     if (!/^\d{12,19}$/.test(digits)) {
-      setFormError(t('bankCard.invalidNumber'))
+      setFormFieldError(t('bankCard.invalidNumber'))
       return
     }
     setFormBusy(true)
-    setFormError('')
+    setFormFieldError('')
+    setFormToastError('')
     try {
       await onAddCard({
         number: digits,
@@ -100,7 +105,7 @@ export function BankCardScreen({
       })
       resetForm()
     } catch {
-      setFormError(t('bankCard.addFailed'))
+      setFormToastError(t('bankCard.addFailed'))
     } finally {
       setFormBusy(false)
     }
@@ -164,8 +169,9 @@ export function BankCardScreen({
         style={{ marginBottom: rnSpacing.sm }}
         testID="bank-card-hero"
       />
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-      {actionError ? <Text style={styles.error}>{actionError}</Text> : null}
+      {error ? <ErrorToast message={error} /> : null}
+      {actionError ? <ErrorToast message={actionError} /> : null}
+      {formToastError ? <ErrorToast message={formToastError} /> : null}
 
       {adding && onAddCard ? (
         <View style={styles.form}>
@@ -228,7 +234,9 @@ export function BankCardScreen({
             </Text>
           </View>
 
-          {formError ? <Text style={styles.formError}>{formError}</Text> : null}
+          {formFieldError ? (
+            <FieldError message={formFieldError} colorScheme={colorScheme} />
+          ) : null}
 
           <View style={styles.formActions}>
             <Button
@@ -372,12 +380,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
     },
-    error: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.sm,
-      fontSize: rnType.body.size,
-      color: tk.danger.deepText,
-    },
     form: {
       ...cardSurface(tk),
       marginBottom: rnSpacing.md,
@@ -407,11 +409,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
-    },
-    formError: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
     },
     formActions: {
       flexDirection: 'row',

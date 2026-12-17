@@ -81,7 +81,7 @@ import { BadgeCheck, Phone, User } from 'lucide-react-native'
 import { StyleSheet, Text, View, type ViewStyle } from 'react-native'
 import { useState } from 'react'
 import { CarrierOneClickError, carrierLogin, getRecentPhone } from '../lib/carrier-one-click'
-import { PasswordField, TextField } from '@ihui/rn-app'
+import { ErrorToast, FieldError, PasswordField, TextField } from '@ihui/rn-app'
 import {
   CloseButton,
   Avatar,
@@ -209,7 +209,8 @@ export function LoginPopUp({
 }: LoginPopUpProps) {
   const { t } = useI18n()
   const [oneClickLoading, setOneClickLoading] = useState(false)
-  const [loginError, setLoginError] = useState('')
+  const [loginFieldError, setLoginFieldError] = useState('')
+  const [loginToastError, setLoginToastError] = useState('')
   const [pwdOpen, setPwdOpen] = useState(false)
   const [account, setAccount] = useState('')
   const [password, setPassword] = useState('')
@@ -220,12 +221,12 @@ export function LoginPopUp({
   const handleOneClickLogin = async () => {
     if (!onOneClickLogin || oneClickLoading) return
     setOneClickLoading(true)
-    setLoginError('')
+    setLoginToastError('')
     try {
       const res = await carrierLogin()
       await onOneClickLogin({ loginCode: res.accessToken ?? '', phoneCode: res.phone ?? '' })
     } catch {
-      setLoginError(t('lp.oneLoginFail'))
+      setLoginToastError(t('lp.oneLoginFail'))
     } finally {
       setOneClickLoading(false)
     }
@@ -235,15 +236,16 @@ export function LoginPopUp({
     if (!onPasswordLogin || pwdSubmitting) return
     const acc = account.trim()
     if (!acc || !password) {
-      setLoginError(t('login.accountPlaceholder'))
+      setLoginFieldError(t('login.accountPlaceholder'))
       return
     }
     setPwdSubmitting(true)
-    setLoginError('')
+    setLoginFieldError('')
+    setLoginToastError('')
     try {
       await onPasswordLogin(acc, password)
     } catch (err) {
-      setLoginError(toFriendlyOr(err, t('login.loginFailed')))
+      setLoginToastError(toFriendlyOr(err, t('login.loginFailed')))
     } finally {
       setPwdSubmitting(false)
     }
@@ -373,7 +375,8 @@ export function LoginPopUp({
                 )}
               </View>
             ) : null}
-            {loginError ? <Text style={styles.loginErrorText}>{loginError}</Text> : null}
+            {loginFieldError ? <FieldError message={loginFieldError} /> : null}
+            {loginToastError ? <ErrorToast message={loginToastError} /> : null}
             {showAgreementRow ? (
               <View style={styles.agreementRow}>
                 <Checkbox
@@ -534,7 +537,7 @@ function ProfileForm({
         />
       </View>
       {nicknameError ? (
-        <Text style={styles.errorText}>{nicknameError}</Text>
+        <FieldError message={nicknameError} />
       ) : (
         <Text style={styles.hintText}>{tStatic('uiText.nicknameLengthHint')}</Text>
       )}
@@ -591,7 +594,7 @@ function ProfileForm({
           </Button>
         ) : null}
       </View>
-      {phoneError ? <Text style={styles.errorText}>{phoneError}</Text> : null}
+      {phoneError ? <FieldError message={phoneError} /> : null}
 
       {/* 保存 / 登出 */}
       <View style={styles.footer}>
@@ -720,12 +723,6 @@ const styles = StyleSheet.create({
     fontSize: LOGIN_POPUP_BODY_FONT_PX,
     color: tokens.text.primary,
   },
-  loginErrorText: {
-    fontSize: LOGIN_POPUP_NOTE_FONT_PX,
-    color: tokens.danger.deepText,
-    textAlign: 'center',
-    marginBottom: LOGIN_POPUP_SECTION_GAP_PX,
-  },
   agreementCheckbox: { marginRight: LOGIN_POPUP_AGREEMENT_GAP_PX },
   agreementText: {
     fontSize: LOGIN_POPUP_AGREEMENT_FONT_PX,
@@ -812,12 +809,6 @@ const styles = StyleSheet.create({
   hintText: {
     fontSize: LOGIN_POPUP_NOTE_FONT_PX,
     color: tokens.text.medium,
-    marginTop: LOGIN_POPUP_NOTE_MARGIN_TOP_PX,
-    marginBottom: LOGIN_POPUP_SECTION_GAP_PX,
-  },
-  errorText: {
-    fontSize: LOGIN_POPUP_NOTE_FONT_PX,
-    color: tokens.danger.deepText,
     marginTop: LOGIN_POPUP_NOTE_MARGIN_TOP_PX,
     marginBottom: LOGIN_POPUP_SECTION_GAP_PX,
   },

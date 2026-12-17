@@ -21,6 +21,7 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
 import { badgeBox, Loading, Refreshable, badgeTextStyle } from '@ihui/ui-native'
+import { ErrorToast } from '../../components/ErrorToast'
 /** 直播屏/Props 类型 re-export(单一来源 @ihui/types) */
 export type { LiveScreenItem, LiveScreenProps }
 
@@ -81,7 +82,7 @@ export function LiveScreen({
         style={{ marginBottom: rnSpacing.sm }}
         testID="live-hero"
       />
-      {showError ? <Text style={styles.errorText}>{error}</Text> : null}
+      {showError ? <ErrorToast message={error} /> : null}
 
       {loading && items.length === 0 ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
@@ -145,11 +146,6 @@ export function LiveScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    errorText: {
-      paddingHorizontal: rnSpacing.lg,
-      fontSize: rnType.body.size,
-      color: tk.danger.deepText,
-    },
     listBody: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,

@@ -24,7 +24,7 @@ import {
   rnSpacing,
 } from '@ihui/design-tokens'
 import type { ToolApprovalScope } from '@ihui/types'
-import { TextField } from '@ihui/rn-app'
+import { TextField, ErrorToast } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import { useI18n } from '../../i18n'
 import { rpx } from '../../utils/rpx'
@@ -403,14 +403,10 @@ export function useToolApprovalQueue(): UseToolApprovalQueueResult {
                 ) : null}
                 <EnvironmentFacts event={current.event} t={t} />
                 {failedId === current.event.approvalId ? (
-                  <Text testID="tool-approval-send-failed" style={styles.error}>
-                    {t('toolApproval.sendFailed')}
-                  </Text>
+                  <ErrorToast message={t('toolApproval.sendFailed')} />
                 ) : null}
                 {current.event.sessionId ? null : (
-                  <Text testID="tool-approval-no-session" style={styles.error}>
-                    {t('toolApproval.noSession')}
-                  </Text>
+                  <ErrorToast message={t('toolApproval.noSession')} />
                 )}
                 <View style={styles.scopeRow}>
                   <Text style={styles.fieldLabel}>{t('toolApproval.scopeLabel')}</Text>
@@ -673,10 +669,6 @@ const styles = StyleSheet.create({
   envValue: {
     fontSize: rnType.label.size,
     color: tokens.text.secondary,
-  },
-  error: {
-    fontSize: rnType.label.size,
-    color: tokens.danger.deepText,
   },
   scopeRow: {
     gap: rnSpacing.xs,

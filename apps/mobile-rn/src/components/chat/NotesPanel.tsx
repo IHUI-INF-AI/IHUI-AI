@@ -18,6 +18,7 @@ import { formatShortDateTime } from '../../utils/date-utils'
 import { Tappable, Button } from '@ihui/ui-native'
 import { toFriendlyOr } from '@ihui/shared/utils'
 import Empty from '../common/Empty'
+import { ErrorToast } from '@ihui/rn-app'
 
 /** durationMs → `m:ss`;0/负值视为「无时长」(回空串,行上只留创建时间) */
 function formatDuration(durationMs: number): string {
@@ -73,13 +74,6 @@ const styles = StyleSheet.create({
     color: tokens.text.secondary,
   },
   // 空态沿用全仓 emptyText 口径(AgentList/BottomPopup 同值)
-  errorText: {
-    textAlign: 'center',
-    paddingTop: rnSpacing['2xl'],
-    paddingBottom: rnSpacing.sm,
-    fontSize: rnType.bodySm.size,
-    color: tokens.error.onBg,
-  },
   retryBtn: {
     alignSelf: 'center',
 
@@ -172,7 +166,7 @@ export function NotesPanel({
         <Text style={styles.loadingText}>{tStatic('about.loading')}</Text>
       ) : error ? (
         <>
-          <Text style={styles.errorText}>{error}</Text>
+          <ErrorToast message={error} />
           <Button
             variant="tertiary"
             size="regular"

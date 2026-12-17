@@ -25,6 +25,7 @@ import { createMasterEditorStyles } from './master-styles-editor'
 import type { MasterAgentCreateInput } from './use-master-agents'
 import { useMasterAgentCreateForm } from './master-agent-create-form-model'
 import { MasterAgentCreateFields } from './master-agent-create-fields'
+import { ErrorToast } from '../../components/ErrorToast'
 
 import {
   CloseButton,
@@ -102,8 +103,9 @@ export function MasterAgentCreateSheet({
           draftNote={draftNote}
           styles={styles}
           tk={tk}
-          error={localError || error}
+          fieldError={localError}
         />
+        {error ? <ErrorToast message={error} /> : null}
         <View style={styles.editorFooter}>
           <Button
             variant="secondary"

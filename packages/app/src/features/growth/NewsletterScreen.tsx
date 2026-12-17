@@ -16,14 +16,7 @@ import {
 } from '@ihui/design-tokens'
 import { ArrowRight, CheckCircle2, Mail, ShieldCheck } from 'lucide-react-native'
 
-import {
-  cardSurface,
-  Checkbox,
-  Input,
-  Tappable,
-  OptionChip,
-  Button,
-} from '@ihui/ui-native'
+import { cardSurface, Checkbox, Input, Tappable, OptionChip, Button } from '@ihui/ui-native'
 
 import {
   NEWSLETTER_INTERESTS,
@@ -36,6 +29,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { readList } from './read-list'
+import { FieldError } from '../../components/FieldError'
 
 export { NEWSLETTER_INTERESTS, NEWSLETTER_RECOMMENDED } from '@ihui/shared/data/growth'
 export type { NewsletterInterest } from '@ihui/shared/data/growth'
@@ -224,7 +218,7 @@ export function NewsletterScreen({
                 </Text>
               </View>
 
-              {status === 'error' ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
+              {status === 'error' ? <FieldError message={errorMsg} /> : null}
 
               <Button
                 variant="default"
@@ -346,11 +340,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     privacyLink: { color: tk.brand.cta, fontWeight: FONT_WEIGHTS.medium },
-    errorText: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      color: tk.danger.DEFAULT,
-    },
     cta: {
       gap: rnSpacing['2xs'],
     },

@@ -51,6 +51,8 @@ import { uploadFileWithProgress } from './AigcPublishUpload'
 import { tokens } from '../theme/active-tokens'
 import {
   CategoryMenu,
+  ErrorToast,
+  FieldError,
   ErrorState,
   ProfileScreen as SharedProfileScreen,
   ScreenSkeleton,
@@ -1068,7 +1070,8 @@ function EditProfileModal({
   const [avatarHint, setAvatarHint] = useState('')
   const [avatarUpdating, setAvatarUpdating] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [saveError, setSaveError] = useState('')
+  const [saveFieldError, setSaveFieldError] = useState('')
+  const [saveToastError, setSaveToastError] = useState('')
 
   useUiTextField({
     label: t('profile.nickPlaceholder'),
@@ -1083,7 +1086,8 @@ function EditProfileModal({
       setNickname(user.nickname ?? user.username ?? '')
       setAvatarHint('')
       setAvatarUpdating(false)
-      setSaveError('')
+      setSaveFieldError('')
+      setSaveToastError('')
     }
   }, [visible, user.nickname, user.username])
 
@@ -1139,21 +1143,22 @@ function EditProfileModal({
   const handleSave = async () => {
     const trimmed = nickname.trim()
     if (!trimmed) {
-      setSaveError(t('profile.nickEmpty'))
+      setSaveFieldError(t('profile.nickEmpty'))
       return
     }
     setSaving(true)
-    setSaveError('')
+    setSaveFieldError('')
+    setSaveToastError('')
     try {
       const res = await updateProfile({ nickname: trimmed })
       if (!res.success) {
-        setSaveError(apiFailureToText(res, t('profile.saveRetryLater')))
+        setSaveToastError(apiFailureToText(res, t('profile.saveRetryLater')))
         return
       }
       onSaved()
     } catch (e: unknown) {
       const detail = e instanceof Error ? e.message : typeof e === 'string' ? e : ''
-      setSaveError(detail.trim() ? toUserFriendlyMessage(e) : t('profile.netRetry'))
+      setSaveToastError(detail.trim() ? toUserFriendlyMessage(e) : t('profile.netRetry'))
     } finally {
       setSaving(false)
     }
@@ -1236,7 +1241,10 @@ function EditProfileModal({
           />
         </View>
 
-        {saveError ? <Text style={styles.editProfileError}>{saveError}</Text> : null}
+        {saveFieldError ? (
+          <FieldError message={saveFieldError} colorScheme={resolvedTheme} />
+        ) : null}
+        {saveToastError ? <ErrorToast message={saveToastError} /> : null}
       </ScrollView>
       <View style={styles.editProfileBtnRow}>
         <Button
@@ -1934,7 +1942,7 @@ function AudioItem({ item }: { item: AudioContent }): React.JSX.Element {
       </View>
       <View style={styles.contentBody}>
         {!item.audioUrl ? (
-          <Text style={styles.tabErrorText}>{t('profile.audioInvalidPlay')}</Text>
+          <Text style={styles.audioInvalidText}>{t('profile.audioInvalidPlay')}</Text>
         ) : (
           <View style={styles.audioPlayer}>
             <Button
@@ -2738,7 +2746,7 @@ const styles = StyleSheet.create({
   tabLoaderWrap: {
     paddingTop: rnSpacing.xl,
   },
-  tabErrorText: {
+  audioInvalidText: {
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,
     color: tokens.text.secondary,
@@ -2826,11 +2834,6 @@ const styles = StyleSheet.create({
     lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.ctaForeground,
-  },
-  editProfileError: {
-    fontSize: rnType.label.size,
-    color: tokens.danger.deepText,
-    marginBottom: rnSpacing.sm,
   },
   // ── 等级介绍 Modal:容器/遮罩/标题栏已交 BottomPops,这里只留内容段 ──
   levelIntroScroll: {

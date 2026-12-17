@@ -29,6 +29,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
+import { ErrorToast } from '../../components/ErrorToast'
 
 /** 订阅列表共享屏 — props 注入式跨端组件 */
 export type { SubscriptionsItem, SubscriptionsScreenProps }
@@ -168,7 +169,7 @@ export function SubscriptionsScreen({
         style={{ marginBottom: rnSpacing.sm }}
         testID="subscriptions-hero"
       />
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      {error ? <ErrorToast message={error} /> : null}
 
       {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
 
@@ -247,12 +248,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
-    },
-    errorText: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.sm,
-      fontSize: rnType.body.size,
-      color: tk.danger.deepText,
     },
     subtitle: {
       paddingBottom: rnSpacing.xs,

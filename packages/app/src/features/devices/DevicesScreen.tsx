@@ -57,6 +57,7 @@ import { DEVICE_TASK_STATUS_KEY } from './device-task-status'
 import { createStyles } from './devices-styles'
 import { Button, Checkbox, Input, Loading, Tappable } from '@ihui/ui-native'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
+import { ErrorToast } from '../../components/ErrorToast'
 /** 屏体端口:文案、时区语言、主题档、返回、轻提示、不可逆动作确认。 */
 export interface DevicesScreenProps {
   /** 半句文案取用:key 形如 `devices.title`,缺键由宿主 i18n 兜底 */
@@ -393,7 +394,7 @@ export function DevicesScreen({
               </Text>
             </View>
           ) : null}
-          {pairError ? <Text style={styles.error}>{pairError}</Text> : null}
+          {pairError ? <ErrorToast message={pairError} /> : null}
           <Button
             variant="default"
             style={[styles.button, pairing && styles.disabled]}
@@ -557,7 +558,7 @@ export function DevicesScreen({
                       {tasksLoading ? (
                         <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
                       ) : tasksError ? (
-                        <Text style={styles.error}>{tasksError}</Text>
+                        <ErrorToast message={tasksError} />
                       ) : tasks.length === 0 ? (
                         <EmptyState
                           bare
@@ -590,7 +591,7 @@ export function DevicesScreen({
                                   `${task.progress.stage} · ${Math.round(task.progress.percent)}%`}
                               </Text>
                             ) : null}
-                            {task.error ? <Text style={styles.error}>{task.error}</Text> : null}
+                            {task.error ? <ErrorToast message={task.error} /> : null}
                             {taskBusy === task.id ? null : task.progress?.stage ===
                               'awaiting_approval' ? (
                               task.approvalRequest?.kind === 'diff' ? (

@@ -14,12 +14,13 @@ import { showHostToast } from '@ihui/shared/utils/host-toast'
  * 2. **整屏或整块区域没有任何内容可展示**(必须重试才能继续)→ `ScreenStates.ErrorState`
  *    (共享整块错误态,自带重试按钮);恢复入口也可以做在内容区块本身上(如「我的」页六格统计格
  *    轻点重试),但**不得**再自绘页内错误条 + 重试按钮;
- * 3. **表单字段校验错误** → 留在字段/提交按钮附近,不属于本组件。
+ * 3. **表单字段校验错误** → 留在字段/提交按钮附近,统一用共享件 `FieldError`,不属于本组件。
  *
  * 已取消旧约定里「阻断态保留页内 retry 区」这一模糊口子(它曾让各屏补丁合法化,长出几十条
- * 自绘 errorBar/errorRow/errorBox)。机器守门:scripts/check-rn-ui-single-source.mjs R46 ——
- * 非白名单文件出现错误条样式键/引用或 accessibilityRole="alert" 即判红(豁免只认
- * `error-presentation-exempt: 原因`,`button-exempt` 不能代免)。
+ * 自绘 errorBar/errorRow/errorBox/errorText)。机器守门:scripts/check-rn-ui-single-source.mjs R46 ——
+ * 非白名单文件出现 error/err/fail 全族错误样式键(含 errorText/error/errorLine/failedTag)、
+ * styles 引用或 accessibilityRole="alert" 即判红(豁免只认 `error-presentation-exempt: 原因`,
+ * `button-exempt` 不能代免;ErrorToast/FieldError/ScreenStates 为统一出口白名单)。
  *
  * 本组件只发射一次(同一 message 不重复弹),不参与布局,也不新增端内 toast 态。
  */

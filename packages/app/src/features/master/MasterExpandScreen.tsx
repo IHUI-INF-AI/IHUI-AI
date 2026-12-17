@@ -39,6 +39,8 @@ import { BrandHero } from '../../components/BrandHero'
 import { TextField } from '../../components/TextField'
 import { getTokens } from '../../theme/tokens'
 import { createMasterOpsStyles } from './master-ops-styles'
+import { ErrorToast } from '../../components/ErrorToast'
+import { FieldError } from '../../components/FieldError'
 
 export interface MasterExpandScreenProps {
   colorScheme: 'light' | 'dark'
@@ -278,7 +280,7 @@ export function MasterExpandScreen({
 
           {staffBlocked ? (
             <View style={styles.section}>
-              <Text style={styles.errorText}>在编花名册暂时读不到，先别建岗，免得重复建。</Text>
+              <FieldError message={'在编花名册暂时读不到，先别建岗，免得重复建。'} />
               {onRefresh ? (
                 <View style={styles.actions}>
                   <Button variant="secondary" size="sm" onPress={onRefresh}>
@@ -322,7 +324,7 @@ export function MasterExpandScreen({
                 总管正在按你的目标想岗位和职责，一般 15 秒左右，请稍等…
               </Text>
             ) : null}
-            {proposeError ? <Text style={styles.errorText}>{proposeError}</Text> : null}
+            {proposeError ? <ErrorToast message={proposeError} /> : null}
             {proposals.length > 0 ? (
               <View style={styles.mutedBox}>
                 <Text style={styles.sectionTitle}>
@@ -451,11 +453,7 @@ export function MasterExpandScreen({
                 </Button>
               ) : null}
             </View>
-            {alwaysOnMsg ? (
-              <Text style={alwaysOnMsg.tone === 'error' ? styles.errorText : styles.sectionText}>
-                {alwaysOnMsg.text}
-              </Text>
-            ) : null}
+            {alwaysOnMsg ? <FieldError message={alwaysOnMsg.text} /> : null}
           </View>
         </ScrollView>
       </View>

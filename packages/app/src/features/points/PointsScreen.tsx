@@ -16,6 +16,7 @@ import { SectionHeader } from '../../components/SectionHeader'
 
 import { cardSurface, Button, buttonForeground, Loading, ProgressBar } from '@ihui/ui-native'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
+import { ErrorToast } from '../../components/ErrorToast'
 /**
  * PointsScreen — 跨端共享「积分中心屏」(门 39 六屏共享化第二批)。
  *
@@ -297,7 +298,7 @@ export function PointsScreen({
                   <Loading size={ICON_SIZES.xl} style={styles.txState} color={tk.text.secondary} />
                 ) : history.failed ? (
                   <View style={styles.txState}>
-                    <Text style={styles.errorText}>{t('points.signIn.historyLoadFailed')}</Text>
+                    <ErrorToast message={t('points.signIn.historyLoadFailed')} />
                     <Button
                       variant="ghost"
                       size="mini"
@@ -372,7 +373,7 @@ export function PointsScreen({
                 <Loading size={ICON_SIZES.xl} style={styles.txState} color={tk.text.secondary} />
               ) : txFailed ? (
                 <View style={styles.txState}>
-                  <Text style={styles.errorText}>{t('points.loadFailed')}</Text>
+                  <ErrorToast message={t('points.loadFailed')} />
                   <Button
                     variant="ghost"
                     size="mini"
@@ -433,11 +434,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacingFor.pagePadTop,
       gap: rnSpacing['sm-loose'],
       paddingBottom: rnSpacingFor.pageBottom,
-    },
-    errorText: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      color: tk.danger.deepText,
     },
     retry: {
       fontSize: rnType.bodySm.size,

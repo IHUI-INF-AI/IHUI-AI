@@ -7,7 +7,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { WebView } from 'react-native-webview'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import { getArtifactDownload } from '@ihui/api-client'
-import { PageShell } from '@ihui/rn-app'
+import { PageShell, ErrorToast } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import { tokens } from '../theme/active-tokens'
@@ -59,9 +59,7 @@ export function ArtifactPreviewScreen() {
     >
       {error ? (
         <View style={styles.center}>
-          <Text style={[styles.errorText, { color: tokens.error.onBg }]}>
-            {t('artifacts.previewFailed')}
-          </Text>
+          <ErrorToast message={t('artifacts.previewFailed')} />
         </View>
       ) : html === null ? (
         <View style={styles.center}>
@@ -84,7 +82,6 @@ export function ArtifactPreviewScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: tokens.surface.bg },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing.sm },
-  errorText: { fontSize: rnType.bodySm.size },
   loadingText: {
     fontSize: rnType.bodySm.size,
     lineHeight: rnType.bodySm.lineHeight,

@@ -625,21 +625,21 @@ const RULES = [
   // 错误呈现三分类(唯一决策表):
   //   ① 非阻断/可重试失败(页面已有内容)→ ErrorToast(顶部滑下,唯一出口)
   //   ② 整屏/整块无内容可展示(必须重试才能继续)→ ScreenStates.ErrorState(共享件自带重试)
-  //   ③ 表单字段校验错误 → 留在字段/提交按钮附近
+  //   ③ 表单字段校验错误 → 留在字段/提交按钮附近(统一用 FieldError 组件)
   // 取消第四形态「页内错误提示条 + 重试按钮」;恢复入口走 ErrorState 或内容区本身可点重试。
   //
   // 判据(非测试、非统一出口白名单文件):
-  //   a) 样式键定义命中错误条族(ERROR_BAR_KEY_RE):errorBar/errorBanner/errorStrip/errorRow/
-  //      errorBox/errorBlock/errorAlert/errorInline/errorWrap/errorRetry/errorRetryText/errorAction;
-  //   b) JSX 里引用 styles.<上述错误条键>;
+  //   a) 样式键定义命中所有错误提示族样式键(error/err/fail/failed 前缀的 camelCase 键,
+  //      如 error/errorText/errorLine/errorBar/errorAlert/errLine/failedTag/failedText);
+  //   b) JSX 里引用 styles.<上述错误键>(含 styles['errorText']);
   //   c) accessibilityRole="alert"(非白名单组件内自绘 alert 容器)。
   // 行内留痕 `error-presentation-exempt: 原因`(命中行上方 8 行内)放行;`button-exempt` 不能代免。
   // 存量按棘轮只拦新增(基线=HEAD 面逐文件计数),逐批迁移到 ErrorToast / ErrorState。
   {
     id: 'R46',
-    label: '手写页内错误提示条(本地 errorBar/errorRow/errorBox/errorWrap 等样式或 alert 容器,未走 ErrorToast/ErrorState)',
+    label: '手写页内错误呈现(本地 error*/err*/fail* 样式键、样式引用或 alert 容器,未走 ErrorToast/ErrorState/FieldError)',
     count: countHandRolledErrorBar,
-    fix: '错误提示只走三分类唯一出口:非阻断加载失败用 ErrorToast(顶部滑下);整屏/整块无内容可展示用 ScreenStates.ErrorState(自带重试);表单字段校验错误留在字段旁。删掉本地 errorBar/errorBanner/errorStrip/errorRow/errorBox/errorWrap/errorRetry 样式与自绘 alert 条;确需例外(如字段级校验)在命中行上方写 `error-presentation-exempt: 原因`',
+    fix: '错误提示只走三分类唯一出口:非阻断加载失败用 ErrorToast(顶部滑下);整屏/整块无内容可展示用 ScreenStates.ErrorState(自带重试);表单字段校验错误用 FieldError 留在字段旁。删掉本地 error/errorText/errorLine/errorBar/err*/failed* 样式与自绘 alert 条;确需例外(非错误文案的状态映射键等)在命中行上方写 `error-presentation-exempt: 原因`',
   },
 ]
 
@@ -2908,12 +2908,53 @@ function countHandRolledSkeleton(text, rel) {
  * UpdatePrompt / ApkUpdatePrompt / FloatBox / HostToastLayer),它们的 alert 与样式是基座自身。
  * 豁免:命中行上方 8 行内写 `error-presentation-exempt: 原因` 放行;`button-exempt` 不能代免。
  */
-const R46_BAR_KEY_RE =
-  /^(?:error|err|fail)(?:Bar|Banner|Strip|Row|Box|Block|Alert|Inline|Wrap|Retry|RetryText|Action|Sub)$/i
-const R46_BAR_REF_RE =
-  /\bstyles\s*\.\s*(?:error|err|fail)(?:Bar|Banner|Strip|Row|Box|Block|Alert|Inline|Wrap|Retry|RetryText|Action|Sub)\b/i
+// 2026-12-18 扩展:识别全部错误样式键(前缀 error/err/fail/failed、中缀/后缀 camelCase 如
+// flowErrorText/formErr/msgErrorCard/inlineError/listError/reportItemStatusFail、全大写常量
+// ERROR_MSG/FAILED_TEXT 与 snake_case 词元);故意不匹配 failure/errors 等小写数据词,
+// 避免误伤数据对象与 TS 类型字段。
+function isErrorStyleKey(key) {
+  if (typeof key !== 'string' || !key) return false
+  if (/^(?:error|err|fail|failed)(?:[A-Z0-9_$]|$)/.test(key)) return true
+  if (/(?:^|[a-z0-9_$])(?:Error|Err|Fail|Failed)(?:[A-Z0-9_$]|$)/.test(key)) return true
+  if (/(?:^|_)(?:ERROR|ERR|FAIL|FAILED)(?:_|$)/.test(key)) return true
+  if (/(?:^|_)(?:error|err|fail|failed)(?:_|$)/.test(key)) return true
+  return false
+}
+// 样式变量名:styles / s / st / shellStyles / imageStyles 等 *Styles 命名的样式对象。
+const R46_STYLE_OBJ_RE = /^(?:styles|[a-z][A-Za-z0-9_$]*[Ss]tyles?)$/
+function hasErrorStyleRef(line) {
+  const re = /\b([A-Za-z_$][A-Za-z0-9_$]*)\s*(?:\.\s*([A-Za-z_$][A-Za-z0-9_$]*)|\[\s*['"]([^'"]+)['"]\s*\])/g
+  let m
+  while ((m = re.exec(line))) {
+    if (!R46_STYLE_OBJ_RE.test(m[1])) continue
+    if (isErrorStyleKey(m[2] || m[3])) return true
+  }
+  return false
+}
+// 跳过 TS 类型字面量(如 TopupFail: { reason?: string }、controlError: { runId: string } | null),
+// 它们与样式键同形但不是样式对象。
+function r46LooksLikeTypeLiteral(lines, start) {
+  let block = ''
+  let depth = 0
+  let seen = false
+  for (let j = start; j < Math.min(lines.length, start + 16); j++) {
+    const l = lines[j] || ''
+    block += l + '\n'
+    for (const ch of l) {
+      if (ch === '{') {
+        depth += 1
+        seen = true
+      } else if (ch === '}') {
+        depth -= 1
+      }
+    }
+    if (seen && depth <= 0) break
+  }
+  return /\b(?:string|number|boolean|unknown|never|undefined|void|Promise|ReactNode|ReactElement)\b|=>|\|\s*null\b/.test(block)
+}
 const R46_ALLOW_FILES = [
   /(?:^|\/)packages\/app\/src\/components\/ErrorToast\.tsx$/,
+  /(?:^|\/)packages\/app\/src\/components\/FieldError\.tsx$/,
   /(?:^|\/)packages\/app\/src\/components\/ScreenStates\.tsx$/,
   /(?:^|\/)apps\/mobile-rn\/src\/components\/DevErrorToast\.tsx$/,
   /(?:^|\/)apps\/mobile-rn\/src\/components\/OfflineBanner\.tsx$/,
@@ -2943,13 +2984,12 @@ function countHandRolledErrorBar(text, rel, raw) {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
     let hit = false
-    // a) 样式键定义:errorBar/errorBanner/errorStrip/errorRow/errorBox/errorBlock/errorAlert/
-    //    errorInline/errorWrap/errorRetry/errorRetryText/errorAction/errorSub
-    const dm = line.match(/^\s{2,4}(?:'([^']+)'|"([^"]+)"|([A-Za-z0-9_$]+))\s*:\s*\{/)
+    // a) 样式键定义:error/errorText/flowErrorText/formError/msgErrorCard/listError/reportItemStatusFail 等
+    const dm = line.match(/^\s{2,8}(?:'([^']+)'|"([^"]+)"|([A-Za-z0-9_$]+))\s*:\s*\{/)
     const key = dm && (dm[1] || dm[2] || dm[3])
-    if (key && R46_BAR_KEY_RE.test(key)) hit = true
-    // b) JSX 引用 styles.<错误条键>
-    if (!hit && R46_BAR_REF_RE.test(line)) hit = true
+    if (key && isErrorStyleKey(key) && !r46LooksLikeTypeLiteral(lines, i)) hit = true
+    // b) 样式引用 styles.<错误条键> / styles['错误条键'] / shellStyles.<错误条键>
+    if (!hit && hasErrorStyleRef(line)) hit = true
     // c) 自绘 alert 容器(非白名单文件里的 accessibilityRole="alert")
     if (!hit && /accessibilityRole\s*=\s*["']alert["']/.test(line)) hit = true
     if (hit && !exempted(i)) n += 1
@@ -4505,12 +4545,155 @@ function selfTest() {
       want: 1,
       rel: 'packages/app/src/features/x/X.tsx',
     },
-    // 普通错误文字 / 表单错误文案键不算错误条(不误报 errorText / formError)
+    // 2026-12-18 扩展:中缀/后缀/全大写/蛇形错误样式族全部纳入,不再漏网
     {
-      text: 'const s = { errorText: { color: tk.danger.DEFAULT }, formError: { color: tk.danger.DEFAULT } }\n<Text style={styles.formError}>{formError}</Text>',
+      text: 'const s = {\n  flowErrorText: { color: tk.danger.deepText },\n}',
+      id: 'R46',
+      want: 1,
+      rel: 'packages/app/src/features/x/X.tsx',
+    },
+    {
+      text: '<Text style={styles.flowErrorText}>{flowError}</Text>',
+      id: 'R46',
+      want: 1,
+      rel: 'packages/app/src/features/x/X.tsx',
+    },
+    {
+      text: 'const s = {\n  formError: { color: tk.danger.DEFAULT },\n}',
+      id: 'R46',
+      want: 1,
+      rel: 'packages/app/src/features/x/X.tsx',
+    },
+    {
+      text: '<Text style={styles.formError}>{formError}</Text>',
+      id: 'R46',
+      want: 1,
+      rel: 'packages/app/src/features/x/X.tsx',
+    },
+    {
+      text: 'const s = {\n  msgErrorCard: { backgroundColor: tk.danger.light },\n}',
+      id: 'R46',
+      want: 1,
+      rel: 'packages/app/src/features/x/X.tsx',
+    },
+    {
+      text: '<View style={styles.inlineError} />',
+      id: 'R46',
+      want: 1,
+      rel: 'packages/app/src/features/x/X.tsx',
+    },
+    {
+      text: 'const s = {\n  listError: { color: tk.danger.deepText },\n}',
+      id: 'R46',
+      want: 1,
+      rel: 'packages/app/src/features/x/X.tsx',
+    },
+    {
+      text: '<Text style={styles["reportItemStatusFail"]}>没跑成</Text>',
+      id: 'R46',
+      want: 1,
+      rel: 'packages/app/src/features/x/X.tsx',
+    },
+    {
+      text: '<Text style={shellStyles.errMsg}>{err}</Text>',
+      id: 'R46',
+      want: 1,
+      rel: 'packages/app/src/features/x/X.tsx',
+    },
+    {
+      text: 'const s = {\n  ERROR_MSG: { color: tk.danger.deepText },\n}',
+      id: 'R46',
+      want: 1,
+      rel: 'packages/app/src/features/x/X.tsx',
+    },
+    {
+      text: '<Text style={styles.flow_error_text}>{err}</Text>',
+      id: 'R46',
+      want: 1,
+      rel: 'packages/app/src/features/x/X.tsx',
+    },
+    // 中性化后的状态/诊断键与普通数据字段不误报
+    {
+      text: '<Text style={styles.statusDanger}>{label}</Text>',
       id: 'R46',
       want: 0,
       rel: 'packages/app/src/features/x/X.tsx',
+    },
+    {
+      text: '<Text style={styles.headerRow}>{label}</Text>',
+      id: 'R46',
+      want: 0,
+      rel: 'packages/app/src/features/x/X.tsx',
+    },
+    {
+      text: 'const a = res.errors\nconst b = res.failure === null',
+      id: 'R46',
+      want: 0,
+      rel: 'packages/app/src/features/x/X.tsx',
+    },
+    // TS 类型字面量(路由名/对象字段类型)不是样式对象,不误报
+    {
+      text: 'type Route = {\n  TopupFail: { reason?: string }\n}',
+      id: 'R46',
+      want: 0,
+      rel: 'apps/mobile-rn/src/navigation/RootNavigator.tsx',
+    },
+    {
+      text: 'type State = {\n  controlError: {\n    runId: string\n    message: string\n  } | null\n}',
+      id: 'R46',
+      want: 0,
+      rel: 'packages/app/src/features/master/use-master-tasks-model.ts',
+    },
+    {
+      text: 'type X = {\n  failure: { id: string; message: string } | null\n}',
+      id: 'R46',
+      want: 0,
+      rel: 'packages/app/src/features/x/X.tsx',
+    },
+    // 状态枚举映射键可带理由豁免,无理由仍拦
+    {
+      text: 'const s = {\n  // error-presentation-exempt: 任务态势图标与配色映射键,状态枚举值不是错误提示\n  failed: { icon: "x" },\n}',
+      id: 'R46',
+      want: 0,
+      rel: 'apps/mobile-rn/src/components/ai/TaskStatusBar.tsx',
+    },
+    {
+      text: 'const s = {\n  failed: { icon: "x" },\n}',
+      id: 'R46',
+      want: 1,
+      rel: 'apps/mobile-rn/src/components/ai/TaskStatusBar.tsx',
+    },
+    // 2026-12-18 扩展:error/errorText/errorLine/failedTag 等纯文字错误样式一并纳入,不能再漏网
+    {
+      text: '<Text style={styles.errorText}>{error}</Text>',
+      id: 'R46',
+      want: 1,
+      rel: 'packages/app/src/features/x/X.tsx',
+    },
+    {
+      text: 'const s = {\n  errorText: { color: tk.danger.DEFAULT },\n}',
+      id: 'R46',
+      want: 1,
+      rel: 'packages/app/src/features/x/X.tsx',
+    },
+    {
+      text: '<Text style={styles.error}>{error}</Text>',
+      id: 'R46',
+      want: 1,
+      rel: 'packages/app/src/features/x/X.tsx',
+    },
+    {
+      text: "<Text style={styles['failedTag']}>{status}</Text>",
+      id: 'R46',
+      want: 1,
+      rel: 'packages/app/src/features/x/X.tsx',
+    },
+    // 统一字段级校验组件 FieldError 自身在白名单,允许 accessibilityRole=alert
+    {
+      text: '<Text accessibilityRole="alert">{message}</Text>',
+      id: 'R46',
+      want: 0,
+      rel: 'packages/app/src/components/FieldError.tsx',
     },
   ]
   let bad = 0

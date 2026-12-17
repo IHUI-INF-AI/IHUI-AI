@@ -22,11 +22,12 @@ import {
 } from '@ihui/design-tokens'
 import { BrandHero } from '../../components/BrandHero'
 import { SectionHeader } from '../../components/SectionHeader'
-import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { TextField } from '../../components/TextField'
 
-import { cardSurface, Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { cardSurface, Button, Refreshable } from '@ihui/ui-native'
+import { ErrorToast } from '../../components/ErrorToast'
 /** 钱包/Props 类型 re-export(单一来源 @ihui/types) */
 export type { WalletBalance, WalletOverview, WalletScreenProps }
 
@@ -96,7 +97,7 @@ export function WalletScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      {error ? <ErrorToast message={error} /> : null}
 
       <ScrollView
         keyboardShouldPersistTaps="handled"
@@ -123,12 +124,7 @@ export function WalletScreen({
                     : '—',
                 label: primaryCard.label,
               }}
-              icon={
-                <WalletIcon
-                  size={ICON_SIZES['2xl']}
-                  color={tk.vip.goldText}
-                />
-              }
+              icon={<WalletIcon size={ICON_SIZES['2xl']} color={tk.vip.goldText} />}
               colorScheme={colorScheme}
               testID="wallet-hero"
               style={styles.heroCard}
@@ -263,19 +259,13 @@ export function WalletScreen({
             ) : flows.loading ? (
               <ScreenSkeleton variant="list" count={3} colorScheme={colorScheme} />
             ) : flows.error ? (
-              <View style={styles.flowState}>
-                <Text style={styles.flowErrorText}>{flows.error}</Text>
-                {retryFlows ? (
-                  <Tappable
-                    style={styles.retryBtn}
-                    onPress={retryFlows}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('wallet.flowsRetry')}
-                  >
-                    <Text style={styles.retryText}>{t('wallet.flowsRetry')}</Text>
-                  </Tappable>
-                ) : null}
-              </View>
+              <ErrorState
+                message={flows.error}
+                onRetry={retryFlows}
+                retryLabel={t('wallet.flowsRetry')}
+                colorScheme={colorScheme}
+                dense
+              />
             ) : flows.items.length === 0 ? (
               <EmptyState bare title={t('wallet.flowsEmpty')} colorScheme={colorScheme} />
             ) : (
@@ -353,11 +343,6 @@ function FlowRow({ item, t, styles }: FlowRowProps) {
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    errorText: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      fontSize: rnType.body.size,
-      color: tk.danger.deepText,
-    },
     body: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     center: { alignItems: 'center', paddingVertical: rnSpacing['5xl'] },
     muted: {
@@ -494,18 +479,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     flowState: { alignItems: 'center', paddingVertical: rnSpacing.lg, gap: rnSpacing.sm },
-    flowErrorText: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      color: tk.danger.deepText,
-      textAlign: 'center',
-    },
-    retryBtn: { paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.xs },
-    retryText: {
-      fontSize: rnType.label.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
     loginBtnText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,

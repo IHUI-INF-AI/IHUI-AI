@@ -47,6 +47,7 @@ import {
   badgeTextStyle,
 } from '@ihui/ui-native'
 import { useDialogMaxHeightStyle } from '@ihui/ui-native/use-dialog-height'
+import { FieldError } from '../../components/FieldError'
 export type {
   EduTeacherClass,
   EduTeacherPlanForm,
@@ -731,13 +732,9 @@ export function EduTeacherStudyPlanScreen({
                     : t('eduTeacherStudyPlan.createPlanTitle')}
                 </Text>
 
-                {error ? (
-                  <Text style={styles.error} accessibilityRole="text">
-                    {error}
-                  </Text>
-                ) : null}
+                {error ? <FieldError message={error} /> : null}
                 {!canCreate ? (
-                  <Text style={styles.error}>{t('eduTeacherStudyPlan.selectClassFirst')}</Text>
+                  <FieldError message={t('eduTeacherStudyPlan.selectClassFirst')} />
                 ) : null}
 
                 {form ? (
@@ -884,12 +881,6 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.success.light,
       fontSize: rnType.label.size,
       color: tk.success.deepText,
-    },
-    error: {
-      marginTop: rnSpacing.sm,
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      color: tk.error.onBg,
     },
     /* 选择区 */
     filterCard: {

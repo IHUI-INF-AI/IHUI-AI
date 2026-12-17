@@ -17,10 +17,11 @@ import { useMemo } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ApiSettingsConfig, ApiSettingsScreenProps, ApiSettingsTestState } from '../../types'
-import { Check, Plug, X } from 'lucide-react-native'
+import { Check, Plug } from 'lucide-react-native'
 import { PasswordField } from '../../components/PasswordField'
 import { TextField } from '../../components/TextField'
 import { ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
@@ -180,10 +181,7 @@ export function ApiSettingsScreen({
             </View>
           ) : null}
           {testing === 'failed' ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <X size={ICON_SIZES.sm} color={tk.danger.deepText} strokeWidth={2.5} />
-              <Text style={styles.statusErr}>{testMsg || t('apiSettings.testFailed')}</Text>
-            </View>
+            <ErrorToast message={testMsg || t('apiSettings.testFailed')} />
           ) : null}
         </View>
 
@@ -271,12 +269,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.success.deepText,
-      marginTop: rnSpacing.sm,
-    },
-    statusErr: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
       marginTop: rnSpacing.sm,
     },
     toast: {

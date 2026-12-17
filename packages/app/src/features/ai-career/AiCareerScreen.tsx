@@ -25,6 +25,7 @@ import { BrandHero } from '../../components/BrandHero'
 import { TextField } from '../../components/TextField'
 
 import { cardSurface, Button, buttonForeground, OptionChip, Tappable } from '@ihui/ui-native'
+import { ErrorToast } from '../../components/ErrorToast'
 /** 导出格式选项(PDF/Word/PPT 为通用专名,无需 i18n) */
 const REPORT_FORMATS: ReadonlyArray<{ value: AiCareerReportFormat; label: string }> = [
   { value: 'pdf', label: 'PDF' },
@@ -138,7 +139,7 @@ export function AiCareerScreen({
           </View>
         ))}
 
-        {error ? <Text style={styles.errorText}>{error}</Text> : null}
+        {error ? <ErrorToast message={error} /> : null}
 
         <View style={styles.submitContainer}>
           <Button
@@ -305,11 +306,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.strong.size,
       color: tk.text.primary,
       lineHeight: rnType.strong.lineHeight,
-    },
-    errorText: {
-      color: tk.danger.deepText,
-      fontSize: rnType.body.size,
-      marginBottom: rnSpacing.sm,
     },
     submitContainer: {
       paddingVertical: rnSpacing['2xl'],

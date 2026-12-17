@@ -29,6 +29,7 @@ import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import { Button, Refreshable } from '@ihui/ui-native'
+import { ErrorToast } from '../../components/ErrorToast'
 /**
  * 通知列表共享屏 — props 注入式跨端组件
  *
@@ -218,7 +219,7 @@ export function NotificationListScreen({
         </View>
       ) : null}
 
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      {error ? <ErrorToast message={error} /> : null}
 
       {/*
         2026-12-15 真机 v160/v161:进消息页后列表顶部中央长期挂着「白色圆盘 + 中心灰点」,
@@ -272,11 +273,6 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     // 宿主自己画页头时整页底由宿主决定(Web 页面本身白底),屏只出内容,不铺自己的灰底。
     containerBare: { backgroundColor: 'transparent' },
-    errorText: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      fontSize: rnType.body.size,
-      color: tk.danger.deepText,
-    },
     // RN Web 的 ScrollView 默认按内容收缩(卡片 + 行尾操作被拉成"两个独立块");
     // 显式占满父宽,列表行才能拿到整行宽度。
     // 2026-12-15 真机 v160:此前是 `flexGrow: 0`(收缩到内容高度)。Android 上 ScrollView 一旦

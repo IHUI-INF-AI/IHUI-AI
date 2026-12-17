@@ -13,6 +13,7 @@ import { Loader2, Mic } from 'lucide-react-native'
 import { tokens } from '../../theme/active-tokens'
 import { ICON_SIZES, rnType, rnSpacing } from '@ihui/design-tokens'
 import { Button } from '@ihui/ui-native'
+import { ErrorToast } from '@ihui/rn-app'
 
 /** TTS 语音类型选项(P1.1 转语音 Modal,真实 TTS 已接入) */
 const TTS_VOICE_OPTIONS: readonly string[] = ['男声', '女声', '儿童'] as const
@@ -71,12 +72,6 @@ const styles = StyleSheet.create({
   realtimeTitle: {
     fontSize: rnType.bodySm.size,
     color: tokens.text.secondary,
-  },
-  realtimeErrorText: {
-    marginTop: rnSpacing.xs,
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
-    color: tokens.error.onBg,
   },
   realtimeBtn: {
     marginTop: rnSpacing['xs-loose'],
@@ -170,7 +165,7 @@ export function VoicePanel({
       {/* FF(D126)实时语音对话区:三态 UI 与回调契约(真实连接由调用方接线) */}
       <View style={styles.realtimeSection}>
         <Text style={styles.realtimeTitle}>{tStatic('uiText.realtimeVoiceChat')}</Text>
-        {realtimeState === 'error' ? <Text style={styles.realtimeErrorText}>{errText}</Text> : null}
+        {realtimeState === 'error' ? <ErrorToast message={errText} /> : null}
         <Button
           variant="tertiary"
           size="touch"

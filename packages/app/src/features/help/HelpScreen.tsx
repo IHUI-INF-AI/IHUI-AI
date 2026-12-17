@@ -35,6 +35,7 @@ import {
 } from '@ihui/ui-native'
 import { ChevronLeft, ChevronRight, LifeBuoy } from 'lucide-react-native'
 import { BrandHero } from '../../components/BrandHero'
+import { FieldError } from '../../components/FieldError'
 /** 帮助列表共享屏 — props 注入式跨端组件 */
 export type { HelpListItem, HelpScreenProps }
 export { filterHelpItems } from './filter-help-items'
@@ -253,7 +254,7 @@ export function HelpScreen({
                       : t('feedback.submit')}
                   </Text>
                 </Button>
-                {feedbackError ? <Text style={styles.errorText}>{feedbackError}</Text> : null}
+                {feedbackError ? <FieldError message={feedbackError} /> : null}
                 {feedbackStatus === 'success' ? (
                   <Text style={styles.feedbackOk}>{t('feedback.success')}</Text>
                 ) : null}
@@ -332,11 +333,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
-    },
-    errorText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
     },
     searchWrap: {
       paddingTop: rnSpacing.sm,

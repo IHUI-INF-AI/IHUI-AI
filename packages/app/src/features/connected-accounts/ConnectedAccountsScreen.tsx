@@ -20,6 +20,7 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Button, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
+import { ErrorToast } from '../../components/ErrorToast'
 /**
  * ConnectedAccountsScreen — 跨端共享「已连接账户屏」(门 39 六屏共享化第一批)。
  *
@@ -175,7 +176,7 @@ export function ConnectedAccountsScreen({
             <Loading size={ICON_SIZES.xl} style={styles.loading} color={tk.text.secondary} />
           ) : error ? (
             <View style={styles.centerBox}>
-              <Text style={styles.error}>{error}</Text>
+              <ErrorToast message={error} />
               {L.retry ? (
                 <Button variant="outline" onPress={onRefresh} accessibilityLabel={L.retry}>
                   <Text style={styles.outlineText}>{L.retry}</Text>
@@ -285,11 +286,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
       lineHeight: rnType.label.lineHeight,
       marginTop: rnSpacing['2xs'],
-    },
-    error: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      color: tk.danger.deepText,
     },
     loading: { paddingVertical: rnSpacing.lg },
     centerBox: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing.lg },

@@ -25,7 +25,7 @@ import {
   rnType,
   rnControlHeight,
 } from '@ihui/design-tokens'
-import { BrandHero, CategoryMenu, ErrorState, TextField } from '@ihui/rn-app'
+import { BrandHero, CategoryMenu, ErrorState, TextField, ErrorToast } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -245,12 +245,13 @@ export default function KnowledgeBaseEditScreen() {
               {categoriesLoading ? (
                 <Spinner style={styles.categoriesLoading} size="sm" color={tokens.text.secondary} />
               ) : categoriesError ? (
-                <View style={styles.inlineError}>
-                  <Text style={styles.errorText}>{categoriesError}</Text>
-                  <Button variant="ghost" size="sm" onPress={() => void loadCategories()}>
-                    <Text style={styles.retryText}>{t('knowledgeBaseEdit.retry')}</Text>
-                  </Button>
-                </View>
+                <ErrorState
+                  message={categoriesError}
+                  onRetry={() => void loadCategories()}
+                  retryLabel={t('knowledgeBaseEdit.retry')}
+                  colorScheme={resolvedTheme}
+                  dense
+                />
               ) : (
                 <>
                   {/* 分类选择统一走共享 CategoryMenu(换行平铺);编辑态不给「未分类」项,口径不变 */}
@@ -311,7 +312,7 @@ export default function KnowledgeBaseEditScreen() {
               />
             </View>
 
-            {error ? <Text style={styles.errorText}>{error}</Text> : null}
+            {error ? <ErrorToast message={error} /> : null}
 
             <Button
               variant="default"
@@ -350,12 +351,6 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: rnType.label.size, color: tokens.text.medium },
   stateBox: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing.sm },
   muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
-  errorText: { fontSize: rnType.label.size, color: tokens.danger.deepText },
-  retryText: {
-    fontSize: rnType.label.size,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.text.primary,
-  },
   card: {
     ...cardSurface(tokens),
     gap: rnSpacing.md,
@@ -382,7 +377,6 @@ const styles = StyleSheet.create({
   },
   textarea: { minHeight: 160, lineHeight: 21 },
   categoriesLoading: { alignSelf: 'flex-start', paddingVertical: rnSpacing.xs },
-  inlineError: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['sm-loose'] },
   primaryBtn: {
     gap: rnSpacing['xs-loose'],
   },

@@ -139,7 +139,7 @@ export function createScheduleStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
-    errorText: {
+    dangerText: {
       fontSize: rnType.badge.size,
       lineHeight: rnType.badge.lineHeight,
       color: tk.danger.deepText,

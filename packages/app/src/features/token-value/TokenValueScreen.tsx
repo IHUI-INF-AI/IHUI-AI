@@ -28,6 +28,7 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
 import { badgeBox, cardSurface, Tappable, Refreshable } from '@ihui/ui-native'
+import { ErrorToast } from '../../components/ErrorToast'
 /** TokenValue 共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type {
   TokenRecordType,
@@ -175,7 +176,7 @@ export function TokenValueScreen({
             </View>
             {error ? (
               <View style={{ paddingBottom: rnSpacing.xs }}>
-                <Text style={styles.errorText}>{error}</Text>
+                <ErrorToast message={error} />
               </View>
             ) : null}
           </View>
@@ -338,7 +339,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       marginBottom: rnSpacing.md,
     },
-    errorText: { color: tk.brandAccent.deep, fontSize: rnType.body.size },
     footerText: {
       paddingVertical: rnSpacing.md,
       textAlign: 'center',

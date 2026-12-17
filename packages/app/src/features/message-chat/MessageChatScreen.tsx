@@ -25,6 +25,7 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
 import { Button } from '@ihui/ui-native'
+import { ErrorToast } from '../../components/ErrorToast'
 /** 私聊消息(平台注入,字段对齐 mobile-rn MessageChatScreen ChatMsg) */
 export interface MessageChatMessage {
   id: string
@@ -94,7 +95,7 @@ export function MessageChatScreen({
   if (error && messages.length === 0) {
     return (
       <View style={styles.center}>
-        <Text style={styles.error}>{error}</Text>
+        <ErrorToast message={error} />
         <Button
           variant="default"
           size="touch"
@@ -178,13 +179,6 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       backgroundColor: tk.surface.bg,
       padding: rnSpacing.lg,
-    },
-    error: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.error.onBg,
-      marginBottom: rnSpacing.sm,
-      textAlign: 'center',
     },
     title: {
       flex: 1,

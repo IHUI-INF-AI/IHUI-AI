@@ -15,6 +15,7 @@ import {
 import type { OfflineRecord } from '@ihui/api-client'
 import type { OfflineRecordFormState } from '@ihui/rn-app'
 import { OfflineRecordsScreen as SharedOfflineRecordsScreen } from '@ihui/rn-app'
+import { showHostToast } from '../host/host-toast'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -130,14 +131,14 @@ export function OfflineRecordsScreen() {
         ? await updateOfflineRecord(editing.id, body)
         : await createOfflineRecord(body)
       if (!res.success) {
-        setFormError(t('offlineRecordsPage.saveFailed'))
+        showHostToast(t('offlineRecordsPage.saveFailed'), { kind: 'error' })
         return
       }
       setFormOpen(false)
       setEditing(null)
       await load()
     } catch {
-      setFormError(t('offlineRecordsPage.saveFailed'))
+      showHostToast(t('offlineRecordsPage.saveFailed'), { kind: 'error' })
     } finally {
       setSaving(false)
     }

@@ -33,7 +33,7 @@ import {
   rnType,
   rnControlHeight,
 } from '@ihui/design-tokens'
-import { BrandHero, TextField } from '@ihui/rn-app'
+import { BrandHero, TextField, ErrorToast } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -277,7 +277,7 @@ export default function DataRightsScreen() {
               {pkgLoading ? (
                 <Text style={styles.meta}>{t('dataRights.exportPackageLoading')}</Text>
               ) : null}
-              {pkgError ? <Text style={styles.error}>{pkgError}</Text> : null}
+              {pkgError ? <ErrorToast message={pkgError} /> : null}
               {pkgNotice ? (
                 <Text style={[styles.meta, { color: tokens.success.deep }]}>{pkgNotice}</Text>
               ) : null}
@@ -341,7 +341,7 @@ export default function DataRightsScreen() {
                   <Text style={styles.buttonText}>{t('dataRights.exportButton')}</Text>
                 )}
               </Button>
-              {exportError ? <Text style={styles.error}>{exportError}</Text> : null}
+              {exportError ? <ErrorToast message={exportError} /> : null}
               {exportData ? (
                 <View style={styles.resultBox}>
                   <Text style={styles.subTitle}>{t('dataRights.exportResult')}</Text>
@@ -377,7 +377,7 @@ export default function DataRightsScreen() {
                   <Text style={styles.buttonText}>{t('dataRights.portabilityButton')}</Text>
                 )}
               </Button>
-              {portError ? <Text style={styles.error}>{portError}</Text> : null}
+              {portError ? <ErrorToast message={portError} /> : null}
               {portability ? (
                 <View style={styles.resultBox}>
                   <Text style={styles.subTitle}>{t('dataRights.portabilityResult')}</Text>
@@ -438,7 +438,7 @@ export default function DataRightsScreen() {
                     editable={!erasing}
                     maxLength={16}
                   />
-                  {eraseError ? <Text style={styles.error}>{eraseError}</Text> : null}
+                  {eraseError ? <ErrorToast message={eraseError} /> : null}
                   <View style={styles.buttonRow}>
                     <Button
                       variant="outline"
@@ -540,7 +540,6 @@ function makeStyles() {
     },
     meta: { fontSize: rnType.label.size, color: tokens.text.medium },
     value: { fontSize: rnType.body.size, color: tokens.text.primary },
-    error: { fontSize: rnType.bodySm.size, color: tokens.danger.deepText },
     button: {
       marginTop: rnSpacing.xs,
     },

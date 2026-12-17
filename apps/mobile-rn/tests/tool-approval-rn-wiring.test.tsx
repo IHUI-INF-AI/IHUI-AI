@@ -26,6 +26,7 @@ import { fileURLToPath } from 'node:url'
 import type { ToolApprovalEvent } from '@ihui/api-client'
 import { I18nProvider, messages, getValueByPath } from '../src/i18n'
 import { useToolApprovalQueue } from '../src/components/ai/ToolApprovalSheet'
+import { subscribeHostToast } from '@ihui/shared/utils/host-toast'
 
 /** 决策回传的唯一观察点:每条实收到的 payload 原样存下来,断言打在它身上。 */
 const h = vi.hoisted(() => ({
@@ -491,23 +492,43 @@ describe('D136 ⑤ 环境事实三态绝不并桶(字段缺席 ≠ 未上报)', 
 describe('D136 ⑥ 决策回传失败必须响,不得静默当"已处理"', () => {
   it('上游不收(条目失效)⇒ 点名失败,条目留在待决队列,面板没有变成已完成', async () => {
     h.mode = 'fail'
-    const { send, tap, text } = mount()
-    send(event({ approvalId: 'ap-nope' }))
-    tap(realText('toolApproval.approve'))
-    await act(async () => {})
-    expect(h.calls).toHaveLength(1)
-    expect(text()).toContain(realText('toolApproval.sendFailed'))
-    expect(text()).not.toContain(realText('aiAssistantChat.terminalStatusCompleted'))
-    // 仍在待决:收起后入口点名它
-    const modal = h.modal as { onRequestClose?: () => void }
-    act(() => modal.onRequestClose!())
-    expect(text()).toContain(filled('toolApproval.openPanel', { count: 1 }))
+    const toasts: Array<{ message: string; kind: string }> = []
+    const off = subscribeHostToast((message, kind) => {
+      toasts.push({ message, kind })
+    })
+    try {
+      const { send, tap, text } = mount()
+      send(event({ approvalId: 'ap-nope' }))
+      tap(realText('toolApproval.approve'))
+      await act(async () => {})
+      expect(h.calls).toHaveLength(1)
+      expect(
+        toasts.some((x) => x.message === realText('toolApproval.sendFailed') && x.kind === 'error'),
+      ).toBe(true)
+      expect(text()).not.toContain(realText('aiAssistantChat.terminalStatusCompleted'))
+      // 仍在待决:收起后入口点名它
+      const modal = h.modal as { onRequestClose?: () => void }
+      act(() => modal.onRequestClose!())
+      expect(text()).toContain(filled('toolApproval.openPanel', { count: 1 }))
+    } finally {
+      off()
+    }
   })
 
-  it('sessionId 缺席时把"回传不成"写在脸上,而不是给一个静默失败的按钮', () => {
-    const { send, text } = mount()
-    send(event({ sessionId: undefined }))
-    expect(text()).toContain(realText('toolApproval.noSession'))
+  it('sessionId 缺席时把"回传不成"送统一错误弹窗,而不是给一个静默失败的按钮', () => {
+    const toasts: Array<{ message: string; kind: string }> = []
+    const off = subscribeHostToast((message, kind) => {
+      toasts.push({ message, kind })
+    })
+    try {
+      const { send } = mount()
+      send(event({ sessionId: undefined }))
+      expect(
+        toasts.some((x) => x.message === realText('toolApproval.noSession') && x.kind === 'error'),
+      ).toBe(true)
+    } finally {
+      off()
+    }
   })
 
   it('参数预览/危险档来自帧本身(不是端内造默认值):空字段用占位符,危险档按实参插值', () => {

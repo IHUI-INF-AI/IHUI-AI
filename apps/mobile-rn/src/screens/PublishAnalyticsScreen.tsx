@@ -24,7 +24,7 @@ import { BarChart3 } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
 import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
-import { BrandHero, CategoryMenu } from '@ihui/rn-app'
+import { BrandHero, CategoryMenu, ErrorToast } from '@ihui/rn-app'
 import { useTheme } from '../context/ThemeContext'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -151,7 +151,7 @@ export default function PublishAnalyticsScreen() {
           <Loading size={ICON_SIZES.xl} style={styles.stateBox} color={tokens.text.secondary} />
         ) : failed ? (
           <View style={styles.stateBox}>
-            <Text style={styles.errorText}>{t('publishAnalytics.loadFailed')}</Text>
+            <ErrorToast message={t('publishAnalytics.loadFailed')} />
             <Button variant="ghost" size="sm" onPress={() => void load(period)}>
               <Text style={styles.retry}>{t('common.retry')}</Text>
             </Button>
@@ -298,7 +298,6 @@ function makeStyles() {
       color: tokens.text.medium,
       lineHeight: rnType.label.lineHeight,
     },
-    errorText: { fontSize: rnType.bodySm.size, color: tokens.danger.deepText },
     retry: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,

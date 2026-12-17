@@ -33,6 +33,7 @@ import { assertRequiredPort } from '../../host/ports'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
+import { ErrorToast } from '../../components/ErrorToast'
 
 /** 消息中心 Tab/Item/Props 类型 re-export(单一来源 @ihui/types) */
 export type { MessageCenterItem, MessageConversationItem, MessageCenterScreenProps, MessageTab }
@@ -192,7 +193,7 @@ export function MessageCenterScreen({
         items={tabList.map((tab) => ({ id: tab.key, label: tab.label, count: tab.unread }))}
       />
 
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      {error ? <ErrorToast message={error} /> : null}
 
       {hasCustomBody ? (
         <ScrollView style={styles.scroll} contentContainerStyle={styles.listBody}>
@@ -395,12 +396,6 @@ function createStyles(tk: AppThemeTokens) {
     badgeText: {
       ...badgeTextStyle,
       color: tk.surface.light,
-    },
-    errorText: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
     },
     // 2026-12-15 真机:此前 ScrollView 没给 style,按内容高度撑开。Android 的
     // SwipeRefreshLayout 在父级高度不足/不确定时会把转圈圆盘(CircleImageView,40dp 白圆)

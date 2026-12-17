@@ -21,6 +21,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
+import { ErrorToast } from '../../components/ErrorToast'
 
 /** 圈子聊天共享屏 — props 注入式跨端组件(wrapper 保留 API 调用,共享层负责渲染+自动滚动) */
 export type { CircleChatMessage, CircleChatScreenProps }
@@ -57,7 +58,7 @@ export function CircleChatScreen({
   if (error && messages.length === 0) {
     return (
       <View style={styles.center}>
-        <Text style={styles.error}>{error}</Text>
+        <ErrorToast message={error} />
         <BackChevron
           onPress={onBack}
           label={t('common.back')}
@@ -199,13 +200,6 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       padding: rnSpacing.lg,
       backgroundColor: tk.surface.bg,
-    },
-    error: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
-      textAlign: 'center',
-      marginBottom: rnSpacing.sm,
     },
     backBtn: { marginTop: rnSpacing.md },
   })

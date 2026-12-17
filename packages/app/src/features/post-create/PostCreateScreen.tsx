@@ -24,6 +24,7 @@ import { BrandHero } from '../../components/BrandHero'
 import { TextField } from '../../components/TextField'
 
 import { Button } from '@ihui/ui-native'
+import { ErrorToast } from '../../components/ErrorToast'
 /** 发帖共享屏 — props 注入式跨端组件(表单类) */
 export type { PostCreateScreenProps }
 
@@ -107,7 +108,7 @@ export function PostCreateScreen({
         testID="post-create-hero"
       />
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {error ? <ErrorToast message={error} /> : null}
         <Text style={styles.label}>{t('postCreate.titleLabel')}</Text>
         <TextField
           colorScheme={colorScheme}
@@ -177,12 +178,6 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       marginBottom: rnSpacing.md,
-    },
-    error: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
-      marginBottom: rnSpacing.sm,
     },
     label: {
       marginTop: rnSpacing.md,

@@ -33,7 +33,6 @@ export function MasterAgentEditorFields({
   setFocusedField,
   styles,
   tk,
-  error,
 }: {
   form: MasterAgentDraft
   patch: <K extends keyof MasterAgentDraft>(key: K, value: MasterAgentDraft[K]) => void
@@ -41,7 +40,6 @@ export function MasterAgentEditorFields({
   setFocusedField: (value: string | null) => void
   styles: MasterStyles
   tk: MasterTokens
-  error: string
 }) {
   const chipPalette = {
     activeBg: tk.brand.cta,
@@ -269,8 +267,6 @@ export function MasterAgentEditorFields({
           </Text>
         </View>
       </Tappable>
-
-      {error ? <Text style={styles.sheetError}>{error}</Text> : null}
     </ScrollView>
   )
 }

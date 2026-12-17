@@ -254,15 +254,6 @@ export function createPlanStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     inputMultiline: { minHeight: 64, textAlignVertical: 'top' },
-    formErr: {
-      fontSize: rnType.label.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.error.onBg,
-      backgroundColor: tk.error.bg,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadiusFor.popover,
-    },
     stepCard: {
       ...cardSurface(tk),
       gap: rnSpacing.sm,

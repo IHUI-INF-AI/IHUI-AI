@@ -15,6 +15,7 @@ import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/Scre
 import { PageShell } from '../../components/PageShell'
 
 import { cardSurface, Tappable, Refreshable } from '@ihui/ui-native'
+import { ErrorToast } from '../../components/ErrorToast'
 /** 笔记列表/Props 类型 re-export(单一来源 @ihui/types) */
 export type { NoteListItem, NoteListScreenProps }
 
@@ -72,7 +73,7 @@ export function NoteListScreen({
           testID="note-hero"
         />
       </View>
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      {error ? <ErrorToast message={error} /> : null}
 
       {loading && items.length === 0 ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
@@ -130,12 +131,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.display.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.DEFAULT,
-    },
-    errorText: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
     },
     listBody: {
       paddingTop: rnSpacingFor.pagePadTop,

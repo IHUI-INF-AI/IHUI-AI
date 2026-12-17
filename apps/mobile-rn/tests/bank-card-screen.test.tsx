@@ -11,6 +11,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
 import { createElement } from 'react'
+import { subscribeHostToast } from '@ihui/shared/utils/host-toast'
 
 vi.mock('lucide-react-native', () => ({
   ChevronLeft: () => createElement('i', null),
@@ -125,6 +126,10 @@ describe('BankCardScreen 写闭环', () => {
 
   it('新增失败时显示错误且不收起表单', async () => {
     cleanup()
+    const toasts: Array<{ message: string; kind: string }> = []
+    const unsubscribe = subscribeHostToast((message, kind) => {
+      toasts.push({ message, kind })
+    })
     const onAddCard = vi.fn(async (_input: BankCardInput) => {
       throw new Error('duplicate')
     })
@@ -142,8 +147,13 @@ describe('BankCardScreen 写闭环', () => {
     })
     fireEvent.click(screen.getByText('common.save'))
 
-    await waitFor(() => expect(screen.getByText('bankCard.addFailed')).not.toBeNull())
+    await waitFor(() =>
+      expect(toasts.some((x) => x.message === 'bankCard.addFailed' && x.kind === 'error')).toBe(
+        true,
+      ),
+    )
     expect(screen.getByText('bankCard.formDefault')).not.toBeNull()
+    unsubscribe()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
