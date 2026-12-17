@@ -2116,6 +2116,11 @@ def _make_loop_v2_llm(model: str | None) -> Any:
                     messages, model="auto", **tools_kwargs, **model_kwargs
                 )
                 _raise_if_gateway_error(result, stream=False)
+                if (
+                    not str(result.get("content") or "").strip()
+                    and not result.get("tool_calls")
+                ):
+                    raise RuntimeError("auto 兜底返回空回复")
             if _finish_sink is not None:
                 _finish_sink["finish_reason"] = result.get("finish_reason")
             return {
@@ -2186,6 +2191,11 @@ def _make_loop_v2_llm(model: str | None) -> Any:
                 messages, model="auto", **tools_kwargs, **model_kwargs
             )
             _raise_if_gateway_error(result, stream=False)
+            if (
+                not str(result.get("content") or "").strip()
+                and not result.get("tool_calls")
+            ):
+                raise RuntimeError("auto 兜底返回空回复")
             if _finish_sink is not None:
                 _finish_sink["finish_reason"] = result.get("finish_reason")
             fallback_content = result.get("content", "")
@@ -2223,6 +2233,11 @@ def _make_loop_v2_llm(model: str | None) -> Any:
                 messages, model="auto", **tools_kwargs, **model_kwargs
             )
             _raise_if_gateway_error(result, stream=False)
+            if (
+                not str(result.get("content") or "").strip()
+                and not result.get("tool_calls")
+            ):
+                raise RuntimeError("auto 兜底返回空回复")
             if _finish_sink is not None:
                 _finish_sink["finish_reason"] = result.get("finish_reason")
             fallback_content = result.get("content", "")

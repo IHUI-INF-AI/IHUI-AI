@@ -154,4 +154,37 @@ async def test_stream_empty_reply_falls_back_to_auto(monkeypatch: Any) -> None:
     assert complete_models == ["auto"]
     assert out["content"] == "流式空回包兜底成功"
     assert seen == ["流式空回包兜底成功"]
+
+
+@pytest.mark.asyncio
+async def test_complete_fallback_empty_raises(monkeypatch: Any) -> None:
+    """auto 兜底也返回空包时抛错交给上层重试/收口，不返回空成功。"""
+    async def _complete(messages: Any, **kwargs: Any) -> dict[str, Any]:
+        return {"content": "   ", "tool_calls": [], "model": "auto-model"}
+
+    monkeypatch.setattr(llm_gateway, "complete", _complete)
+    llm = agents_router._make_loop_v2_llm("primary")
+
+    with pytest.raises(RuntimeError, match="auto 兜底返回空回复"):
+        await llm(_MSGS, [])
+
+
+@pytest.mark.asyncio
+async def test_stream_fallback_empty_raises(monkeypatch: Any) -> None:
+    """流式空包切 auto 后仍空包，同样显式抛错。"""
+    async def _astream(messages: Any, **kwargs: Any) -> Any:
+        yield {"type": "done", "model": "primary", "usage": {}}
+
+    async def _complete(messages: Any, **kwargs: Any) -> dict[str, Any]:
+        return {"content": "", "tool_calls": [], "model": "auto-model"}
+
+    monkeypatch.setattr(llm_gateway, "astream", _astream)
+    monkeypatch.setattr(llm_gateway, "complete", _complete)
+
+    async def _on_chunk(text: str) -> None:
+        return None
+
+    llm = agents_router._make_loop_v2_llm("primary")
+    with pytest.raises(RuntimeError, match="auto 兜底返回空回复"):
+        await llm(_MSGS, [], on_chunk=_on_chunk)
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
