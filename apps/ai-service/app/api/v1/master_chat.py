@@ -55,7 +55,7 @@ from ...services.master_model_tier import (
     resolve_master_model,
     set_current_tier,
 )
-from ...services.master_notify import DEFAULT_NOTIFY_SESSION
+from ...services.master_notify import DEFAULT_NOTIFY_SESSION, notify_master
 from ...services.master_persona_prefs import clear_persona_cache, get_master_persona
 from ...services.master_tools.registry import AgentRegistryTool
 from ...services.memory import memory_store
@@ -898,11 +898,26 @@ def _parse_report_row(row: dict[str, Any]) -> tuple[dict[str, Any], datetime | N
 
 async def _load_report_rows(user_id: str | None, scan_limit: int = 300) -> list[dict[str, Any]]:
     scoped_user_id = memory_store.scope_user_id(DEFAULT_NOTIFY_SESSION, user_id)
-    return await memory_store.get(
+    rows = await memory_store.get(
         DEFAULT_NOTIFY_SESSION,
         limit=scan_limit,
         user_id=scoped_user_id,
     )
+    if user_id:
+        # 兼容旧落点：2026-12-17 之前 notify_master 把默认会话名拼成 `<user>:master-notify`，
+        # 存储层又加一层用户前缀，旧回报实际落在 `memory:{user}:{user}:master-notify`。
+        # 新写入已统一到 `master-notify`，这里把旧行并回来，避免升级后历史值班汇报消失。
+        legacy_rows = await memory_store.get(
+            f"{user_id}:{DEFAULT_NOTIFY_SESSION}",
+            limit=scan_limit,
+            user_id=scoped_user_id,
+        )
+        if legacy_rows:
+            rows = sorted(
+                [*rows, *legacy_rows],
+                key=lambda row: str(row.get("timestamp") or ""),
+            )[-scan_limit:]
+    return rows
 
 
 @router.get("/chat/sessions")
@@ -1038,6 +1053,50 @@ async def master_chat_reports(
             "total": len(items_newest),
             "unread": unread,
             "seen_at": _history_timestamp(seen_raw) if seen_raw else None,
+        },
+    }
+
+
+class MasterReportCreateRequest(BaseModel):
+    """外部执行面写一条值班汇报到总管收件箱（只写当前登录用户自己的会话）。"""
+
+    title: str = Field(default="", max_length=120)
+    text: str = Field(min_length=1, max_length=4000)
+    source: str = Field(default="agent_report", max_length=60)
+    metadata: dict[str, Any] = Field(default_factory=dict)
+    push_im: bool = True
+
+
+@router.post("/chat/reports")
+async def master_chat_report_create(
+    request: Request,
+    body: MasterReportCreateRequest,
+) -> dict[str, Any]:
+    """写一条值班汇报（2026-12-17）：给协作团队研讨等后台执行面统一回报入口。
+
+    直接复用 `master_notify`：写 `master-notify` 会话 + 可选 IM 推送，并统一带
+    `metadata.source` 供值班汇报收件箱分组。写会话失败必须返回 500，不能假装已送达。
+    """
+    principal = await require_request_user_id(request)
+    user_id = "" if principal == DEV_ANONYMOUS_PRINCIPAL else principal
+    result = await notify_master(
+        user_id=user_id,
+        text=body.text,
+        title=body.title.strip() or None,
+        source=body.source.strip() or "agent_report",
+        metadata=body.metadata,
+        push_im=body.push_im and bool(user_id),
+    )
+    if not result.get("ok"):
+        raise HTTPException(status_code=500, detail="值班汇报写入失败")
+    return {
+        "code": 0,
+        "message": "ok",
+        "data": {
+            "written": bool(result.get("written")),
+            "sessionId": result.get("sessionId"),
+            "imPushCount": int(result.get("imPushCount") or 0),
+            "imPushOk": int(result.get("imPushOk") or 0),
         },
     }
 

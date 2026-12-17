@@ -38,6 +38,9 @@ export const MAX_DISCUSSION_AGENTS = 9
 /** 全队研讨默认轮数：两轮刚好让摘要回传并产生接力，再多轮会成倍拉长等待。 */
 export const DISCUSSION_ROUNDS = 2
 
+/** 写值班汇报的超时上限：汇报是收尾增强项，失败不能拖住研讨结果返回。 */
+const REPORT_TIMEOUT_MS = 15_000
+
 export type TeamDispatchState = 'completed' | 'failed'
 
 export interface TeamDispatchOutcome {
@@ -325,6 +328,100 @@ export function buildDiscussionDigest(
   return lines.join('\n')
 }
 
+function compactTask(text: string): string {
+  const clean = text.replace(/\s+/g, ' ').trim()
+  return clean.length > 120 ? `${clean.slice(0, 120)}…` : clean
+}
+
+export interface DiscussionReportInput {
+  ok: boolean
+  task: string
+  rounds: number
+  agentCount: number
+  replies: number
+  finalReplies?: Array<{ label: string; text: string }>
+  error?: string
+}
+
+/** 写进总管值班汇报的正文：控制长度，让值班汇报摘要一眼能看清结论。 */
+export function buildDiscussionReportText(input: DiscussionReportInput): string {
+  const task = compactTask(input.task)
+  if (!input.ok) {
+    const reason = (input.error || '未知原因').replace(/\s+/g, ' ').trim()
+    return [
+      `全队研讨没跑成：${reason}`,
+      `任务「${task}」：${input.rounds} 轮、${input.agentCount} 名成员，没写出可用回复。`,
+      '失败说明已写进协作团队通讯；完整过程在协作团队里能看。',
+    ].join('\n')
+  }
+  const lines = [
+    '全队研讨收口了（completed）。',
+    `任务「${task}」：${input.rounds} 轮研讨、${input.agentCount} 名成员、共写回 ${input.replies} 条回复。`,
+  ]
+  let used = 0
+  for (const reply of input.finalReplies ?? []) {
+    const clean = reply.text.replace(/\s+/g, ' ').trim()
+    const cut = clean.length > 300 ? `${clean.slice(0, 300)}…` : clean
+    const block = `【${reply.label}】${cut}`
+    if (used + block.length > 1800) break
+    lines.push(block)
+    used += block.length
+  }
+  lines.push('', '完整成员回复与汇总在协作团队通讯里能看。')
+  return lines.join('\n')
+}
+
+/** 全队研讨收口后写一条总管值班汇报（+ 绑定 IM 推送）；失败静默，不影响研讨结果。 */
+async function postDiscussionReport(input: {
+  authHeader: string
+  actorUserId: string
+  teamId: string
+  sourceEntryId: string
+  ok: boolean
+  task: string
+  rounds: number
+  agentCount: number
+  replies: number
+  finalReplies?: Array<{ label: string; text: string }>
+  error?: string
+}): Promise<boolean> {
+  let title = '全队研讨'
+  try {
+    const view = await agentTeamService.getTeam(input.actorUserId, input.teamId)
+    const name = view.team.name?.trim()
+    if (name) title = `全队研讨 · ${name}`.slice(0, 120)
+  } catch {
+    // 团队已解散或读不到名字时仍用通用标题回报，不丢这条结果。
+  }
+  try {
+    const response = await aiServiceFetch(null, '/api/v1/ai/master/chat/reports', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        Authorization: input.authHeader,
+      },
+      body: JSON.stringify({
+        title,
+        text: buildDiscussionReportText(input),
+        source: 'team_discussion',
+        metadata: {
+          teamId: input.teamId,
+          sourceEntryId: input.sourceEntryId,
+          ok: input.ok,
+          rounds: input.rounds,
+          agentCount: input.agentCount,
+          replies: input.replies,
+        },
+        push_im: true,
+      }),
+      timeoutMs: REPORT_TIMEOUT_MS,
+    })
+    return response.ok
+  } catch {
+    return false
+  }
+}
+
 /**
  * 全队两轮研讨：把同一个任务交给队内每个智能体，第 1 轮各自产出，汇总后第 2 轮带着摘要接力。
  * 所有回复都以各自智能体名义写回人类收件箱；单次失败不拖垮全队。
@@ -426,12 +523,25 @@ export async function dispatchTeamDiscussion(
   }
 
   if (replies === 0) {
+    const reason = `全队 ${totalPlanned} 次执行都没有产出回复`
+    await postDiscussionReport({
+      authHeader,
+      actorUserId: input.actorUserId,
+      teamId: input.teamId,
+      sourceEntryId: input.sourceEntryId,
+      ok: false,
+      task: message,
+      rounds,
+      agentCount: agentIds.length,
+      replies: 0,
+      error: reason,
+    })
     return {
       state: 'failed',
       rounds,
       agentCount: agentIds.length,
       replies: 0,
-      error: `全队 ${totalPlanned} 次执行都没有产出回复，失败说明已写进团队通讯`,
+      error: `${reason}，失败说明已写进团队通讯`,
     }
   }
 
@@ -454,6 +564,21 @@ export async function dispatchTeamDiscussion(
   } catch {
     // 汇总写不进去不影响已经完成的研讨与已写回的回复，只是少一条小结。
   }
+
+  // 再写一条总管值班汇报：团队屏、值班汇报收件箱和绑定 IM 都能收到这次研讨结果，
+  // 人不用守着团队屏等；写汇报失败不回滚已经完成的研讨。
+  await postDiscussionReport({
+    authHeader,
+    actorUserId: input.actorUserId,
+    teamId: input.teamId,
+    sourceEntryId: input.sourceEntryId,
+    ok: true,
+    task: message,
+    rounds: completedRounds || rounds,
+    agentCount: agentIds.length,
+    replies,
+    finalReplies,
+  })
 
   return {
     state: 'completed',

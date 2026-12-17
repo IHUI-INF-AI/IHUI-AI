@@ -260,8 +260,8 @@ class MasterScheduleTool:
             else:
                 payload["agents"] = _normalize_agents(mode, payload.get("agents"))
                 payload.pop("steps", None)
-            if "maxRounds" in payload and payload.get("maxRounds") is not None:
-                raw_rounds = payload.get("maxRounds")
+            raw_rounds = payload.get("maxRounds")
+            if "maxRounds" in payload and raw_rounds is not None:
                 if isinstance(raw_rounds, bool):
                     raise MasterToolError("SCHEDULE_ROUNDS_INVALID", "maxRounds 必须是 1~3 的整数")
                 try:
@@ -591,7 +591,7 @@ class MasterScheduleTool:
                     payload["triggerConfig"],
                     callback,
                     owner_user_id=user_id,
-                    **({"run_immediately": True} if payload.get("startNow") is True else {}),
+                    run_immediately=payload.get("startNow") is True,
                 )
                 if not result.get("ok"):
                     raise MasterToolError(

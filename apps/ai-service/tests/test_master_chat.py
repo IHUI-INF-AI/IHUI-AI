@@ -642,7 +642,10 @@ async def test_reports_endpoint_parses_groups_summary_and_unread(
     body = await master_chat_reports(request, limit=20)
 
     data = body["data"]
-    assert seen_reads == [{"session_id": "master-notify", "limit": 300, "user_id": "user-1"}]
+    assert seen_reads == [
+        {"session_id": "master-notify", "limit": 300, "user_id": "user-1"},
+        {"session_id": "user-1:master-notify", "limit": 300, "user_id": "user-1"},
+    ]
     assert data["total"] == 3
     assert data["unread"] == 1
     assert data["seen_at"] == "2026-12-17T10:02:00Z"
@@ -661,6 +664,130 @@ async def test_reports_endpoint_parses_groups_summary_and_unread(
     assert items[2]["ok"] is True
     assert "完成日报" in items[2]["summary"]
     assert items[2]["kind"] == "schedule"
+
+
+@pytest.mark.asyncio
+async def test_reports_endpoint_merges_legacy_double_prefixed_rows(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """旧版 notify_master 误写到双层用户前缀键，升级后仍要把旧回报并回来。"""
+    from app.api.v1.master_chat import master_chat_reports
+
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    canonical = [
+        {
+            "role": "assistant",
+            "content": "全队研讨 · 内容组\n\n全队研讨收口了（completed）。\n\n任务「写方案」：2 轮研讨、2 名成员、共写回 4 条回复。",
+            "metadata": {"source": "team_discussion", "master_notify": True, "title": "全队研讨 · 内容组"},
+            "timestamp": "2026-12-17T11:00:00",
+        }
+    ]
+    legacy = [
+        {
+            "role": "assistant",
+            "content": "旧回报\n\n完成旧任务",
+            "metadata": {"source": "scheduler", "master_notify": True, "title": "旧回报"},
+            "timestamp": "2026-12-17T09:00:00",
+        }
+    ]
+    reads: list[tuple[str, str | None]] = []
+
+    async def fake_get(session_id: str, limit: int = 100, *, user_id: str | None = None):
+        reads.append((session_id, user_id))
+        return legacy if session_id == "user-1:master-notify" else canonical
+
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+    monkeypatch.setattr(module.memory_store, "get", fake_get)
+
+    request = Request({"type": "http", "method": "GET", "path": "/api/v1/ai/master/chat/reports"})
+    body = await master_chat_reports(request, limit=20)
+
+    assert reads == [("master-notify", "user-1"), ("user-1:master-notify", "user-1")]
+    items = body["data"]["items"]
+    assert [item["title"] for item in items] == ["全队研讨 · 内容组", "旧回报"]
+    assert items[0]["kind"] == "team_discussion"
+
+
+@pytest.mark.asyncio
+async def test_report_create_endpoint_writes_via_master_notify(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """POST /chat/reports 统一走 notify_master，把团队研讨等后台结果写进值班汇报。"""
+    from app.api.v1 import master_chat as module
+    from app.api.v1.master_chat import MasterReportCreateRequest
+
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    calls: dict[str, Any] = {}
+
+    async def fake_notify(**kwargs: Any) -> dict[str, Any]:
+        calls.update(kwargs)
+        return {
+            "ok": True,
+            "written": True,
+            "sessionId": "master-notify",
+            "imPushCount": 1,
+            "imPushOk": 1,
+        }
+
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+    monkeypatch.setattr(module, "notify_master", fake_notify)
+    request = Request({"type": "http", "method": "POST", "path": "/api/v1/ai/master/chat/reports"})
+    body = await module.master_chat_report_create(
+        request,
+        MasterReportCreateRequest(
+            title=" 全队研讨 · 内容组 ",
+            text="全队研讨收口了（completed）。",
+            source="team_discussion",
+            metadata={"teamId": "team-1"},
+            push_im=True,
+        ),
+    )
+
+    assert calls == {
+        "user_id": "user-1",
+        "text": "全队研讨收口了（completed）。",
+        "title": "全队研讨 · 内容组",
+        "source": "team_discussion",
+        "metadata": {"teamId": "team-1"},
+        "push_im": True,
+    }
+    assert body["data"] == {
+        "written": True,
+        "sessionId": "master-notify",
+        "imPushCount": 1,
+        "imPushOk": 1,
+    }
+
+
+@pytest.mark.asyncio
+async def test_report_create_endpoint_fails_loudly_when_write_fails(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """写会话失败必须 500，不能假装已送达。"""
+    from fastapi import HTTPException
+
+    from app.api.v1 import master_chat as module
+    from app.api.v1.master_chat import MasterReportCreateRequest
+
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    async def fake_notify(**kwargs: Any) -> dict[str, Any]:
+        return {"ok": False, "written": False}
+
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+    monkeypatch.setattr(module, "notify_master", fake_notify)
+    request = Request({"type": "http", "method": "POST", "path": "/api/v1/ai/master/chat/reports"})
+    with pytest.raises(HTTPException) as exc:
+        await module.master_chat_report_create(
+            request,
+            MasterReportCreateRequest(text="写不进去的汇报"),
+        )
+    assert exc.value.status_code == 500
 
 
 @pytest.mark.asyncio
