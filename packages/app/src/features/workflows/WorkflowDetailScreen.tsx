@@ -30,7 +30,7 @@ import { getTokens } from '../../theme/tokens'
 import { INST_STATUS_KEYS, instBadgeBg, instBadgeFg } from './instance-status'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
-import { EmptyState } from '../../components/ScreenStates'
+import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import type { WorkflowListRow } from './WorkflowListScreen'
 import { TRIGGER_KEYS, TRIGGER_OPTIONS, type WfTriggerType } from './workflow-triggers'
 import type { WorkflowInstanceRow } from './WorkflowInstanceDetailScreen'
@@ -187,10 +187,7 @@ export function WorkflowDetailScreen({
           testID="workflows-hero"
         />
         <ScrollView contentContainerStyle={styles.scroll}>
-          <View style={styles.card}>
-            <View style={styles.skeletonRow} />
-            <View style={styles.skeletonRow} />
-          </View>
+          <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
         </ScrollView>
       </PageShell>
     )
@@ -758,7 +755,6 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.medium,
     },
-    skeletonRow: { height: 44, borderRadius: rnRadiusFor.card, backgroundColor: tk.surface.muted },
     formBlock: { gap: rnSpacing['xs-loose'] },
     formActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: rnSpacing.sm },
     fieldLabel: {

@@ -56,7 +56,7 @@ const BANNER_MASK_URI =
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { SectionHeader } from '../../components/SectionHeader'
 import { SearchInput } from '../../components/SearchInput'
-import { EmptyState } from '../../components/ScreenStates'
+import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { Avatar, badgeBox, AppImage, Button, Tappable } from '@ihui/ui-native'
@@ -260,8 +260,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.gray['200'],
     },
     /** 我的智能体 2026-12-14 改横滑卡后,chip/chipRow/chipText 三档退役(与最近使用同形)。 */
-    /** 推荐区骨架条:高度取正文字号档,颜色由调用点按主题填 surface.muted */
-    skeletonLine: { height: rnType.body.size, borderRadius: rnRadiusFor.tiny },
     // 头像框禁止圆形(李总定档,门 344 R37):32px 取 panel(12) < 短边一半。
     recentRow: { gap: rnSpacing.sm },
     recentCard: {
@@ -653,37 +651,8 @@ export function CommunityHomeScreen({
           style={styles.sectionHeader}
         />
         {recommendedLoading && recommended.length === 0 ? (
-          /* 骨架卡(2026-12-11):原实现只渲染一个「…」,真机上等于整片空白,
-             和"接口挂了"读不出区别。两张与正式卡同尺寸的骨架卡让加载态可见。 */
-          <View style={styles.grid}>
-            {[0, 1].map((slot) => (
-              <View
-                key={`recommended-skeleton-${slot}`}
-                style={[
-                  styles.card,
-                  {
-                    backgroundColor: surface.card,
-                    borderColor: tk.stroke.default,
-                    width: cardWidth,
-                    maxWidth: cardMaxWidth,
-                  },
-                ]}
-                accessibilityElementsHidden
-                importantForAccessibility="no-hide-descendants"
-              >
-                <View style={[styles.cardCover, { backgroundColor: surface.muted }]} />
-                <View style={styles.cardBody}>
-                  <View style={[styles.skeletonLine, { backgroundColor: surface.muted }]} />
-                  <View
-                    style={[styles.skeletonLine, { backgroundColor: surface.muted, width: '62%' }]}
-                  />
-                  <View
-                    style={[styles.skeletonLine, { backgroundColor: surface.muted, width: '40%' }]}
-                  />
-                </View>
-              </View>
-            ))}
-          </View>
+          /* 骨架卡(2026-12-17 收编共享 ScreenSkeleton grid 档):不再本屏手绘骨架块与呼吸样式。 */
+          <ScreenSkeleton variant="grid" count={2} colorScheme={colorScheme} />
         ) : recommended.length === 0 ? (
           /* 空态(2026-12-11):筛选 / 搜索无结果或首拉失败都必须有一句话,
              不允许「智能体推荐」标题下整片空白 —— 真机实拍被读成渲染失败。 */

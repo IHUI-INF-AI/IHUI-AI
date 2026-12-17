@@ -30,6 +30,7 @@ import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { createStudentStyles, STUDENT_PALETTE } from './student-styles'
 import { PageShell } from '../../components/PageShell'
+import { ScreenSkeleton } from '../../components/ScreenStates'
 import { BrandHero } from '../../components/BrandHero'
 
 import { Button, Loading, Tappable } from '@ihui/ui-native'
@@ -148,11 +149,7 @@ export function StudentCenterScreen({
     return (
       <PageShell style={styles.container} header={header}>
         <ScrollView contentContainerStyle={styles.scroll}>
-          <View style={styles.skeletonTitle} />
-          <View style={styles.card}>
-            <View style={styles.skeletonRow} />
-            <View style={styles.skeletonRow} />
-          </View>
+          <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
         </ScrollView>
       </PageShell>
     )

@@ -17,7 +17,7 @@ import { ScrollView, Text, View } from 'react-native'
 import { Tappable, Refreshable } from '@ihui/ui-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
-import { EmptyState } from '../../components/ScreenStates'
+import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { BackChevron } from '../../components/BackChevron'
 import { createTagsStyles } from './tags-styles'
 import type { TagCloudItem } from './TagsScreen'
@@ -117,10 +117,7 @@ export function TagDetailScreen({
     return (
       <PageShell style={styles.container} header={header}>
         <ScrollView contentContainerStyle={styles.scroll}>
-          <View style={styles.skeletonTitle} />
-          <View style={styles.card}>
-            <View style={styles.skeletonRow} />
-          </View>
+          <ScreenSkeleton variant="card" count={1} colorScheme={colorScheme} />
         </ScrollView>
       </PageShell>
     )
@@ -161,65 +158,67 @@ export function TagDetailScreen({
           {tag.description ? <Text style={styles.descText}>{tag.description}</Text> : null}
         </>
 
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>{t('tagsPage.resourcesTitle')}</Text>
-          {resourcesLoading ? (
-            <View style={styles.skeletonRow} />
-          ) : list.length === 0 ? (
-            <EmptyState
-              bare
-              bareSize="bodySm"
-              barePadding="none"
-              colorScheme={colorScheme}
-              title={t('tagsPage.emptyResources')}
-            />
-          ) : (
-            groups.map(([type, items]) => {
-              const Icon = RESOURCE_ICON[type] ?? FileText
-              return (
-                <View key={type} style={{ gap: rnSpacing['2xs'] }}>
-                  <View style={styles.groupHead}>
-                    <Icon size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={2} />
-                    <Text style={styles.groupLabel}>
-                      {t(GROUP_LABEL_KEYS[type] ?? 'tagsPage.groupOther')}
-                    </Text>
-                    <Text style={styles.groupCount}>({items.length})</Text>
+        {resourcesLoading ? (
+          <ScreenSkeleton variant="card" count={1} colorScheme={colorScheme} />
+        ) : (
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>{t('tagsPage.resourcesTitle')}</Text>
+            {list.length === 0 ? (
+              <EmptyState
+                bare
+                bareSize="bodySm"
+                barePadding="none"
+                colorScheme={colorScheme}
+                title={t('tagsPage.emptyResources')}
+              />
+            ) : (
+              groups.map(([type, items]) => {
+                const Icon = RESOURCE_ICON[type] ?? FileText
+                return (
+                  <View key={type} style={{ gap: rnSpacing['2xs'] }}>
+                    <View style={styles.groupHead}>
+                      <Icon size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={2} />
+                      <Text style={styles.groupLabel}>
+                        {t(GROUP_LABEL_KEYS[type] ?? 'tagsPage.groupOther')}
+                      </Text>
+                      <Text style={styles.groupCount}>({items.length})</Text>
+                    </View>
+                    <View style={[styles.resourceList, styles.card]}>
+                      {items.map((r) => {
+                        const rowInner = (
+                          <>
+                            <Icon size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
+                            <Text style={styles.resourceId} numberOfLines={1}>
+                              {r.resourceId.slice(0, 8)}
+                            </Text>
+                            <Text style={styles.resourceDate}>
+                              {formatDateByTemplateRaw(r.createdAt, 'MM-DD')}
+                            </Text>
+                          </>
+                        )
+                        return onOpenResource ? (
+                          <Tappable
+                            key={r.id}
+                            onPress={() => onOpenResource(r)}
+                            accessibilityRole="button"
+                            accessibilityLabel={r.resourceId}
+                            style={styles.resourceRow}
+                          >
+                            {rowInner}
+                          </Tappable>
+                        ) : (
+                          <View key={r.id} style={styles.resourceRow}>
+                            {rowInner}
+                          </View>
+                        )
+                      })}
+                    </View>
                   </View>
-                  <View style={[styles.resourceList, styles.card]}>
-                    {items.map((r) => {
-                      const rowInner = (
-                        <>
-                          <Icon size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
-                          <Text style={styles.resourceId} numberOfLines={1}>
-                            {r.resourceId.slice(0, 8)}
-                          </Text>
-                          <Text style={styles.resourceDate}>
-                            {formatDateByTemplateRaw(r.createdAt, 'MM-DD')}
-                          </Text>
-                        </>
-                      )
-                      return onOpenResource ? (
-                        <Tappable
-                          key={r.id}
-                          onPress={() => onOpenResource(r)}
-                          accessibilityRole="button"
-                          accessibilityLabel={r.resourceId}
-                          style={styles.resourceRow}
-                        >
-                          {rowInner}
-                        </Tappable>
-                      ) : (
-                        <View key={r.id} style={styles.resourceRow}>
-                          {rowInner}
-                        </View>
-                      )
-                    })}
-                  </View>
-                </View>
-              )
-            })
-          )}
-        </View>
+                )
+              })
+            )}
+          </View>
+        )}
       </ScrollView>
     </PageShell>
   )

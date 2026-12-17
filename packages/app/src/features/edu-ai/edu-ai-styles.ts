@@ -10,7 +10,6 @@ import {
   rnTokens,
   rnSpacing,
   rnType,
-  rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
@@ -179,13 +178,6 @@ export function createEduAiStyles(tk: AppThemeTokens) {
       lineHeight: rnType.bodySm.lineHeight,
       color: tk.error.onBg,
     },
-    skeletonTitle: {
-      height: 20,
-      width: 160,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.muted,
-    },
-    skeletonRow: { height: 72, borderRadius: rnRadiusFor.card, backgroundColor: tk.surface.muted },
     detailHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
     detailTitle: {
       fontSize: rnType.subtitle.size,

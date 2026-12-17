@@ -601,6 +601,20 @@ const RULES = [
     count: countHandRolledIconButton,
     fix: '纯图标按钮一律改用 @ihui/ui-native 的 Button:variant="icon-muted|secondary|tertiary|destructive|overlay...",size="icon-3xs|icon-2xs|icon-xs|icon-sm|icon|icon-lg|icon-xl";样式只留布局,禁止再写 Tappable 包单个图标自绘',
   },
+  // R45:手写骨架屏(2026-12-17 立,李总「所有组件统一整合共用一个」)。
+  // 各屏曾自建 skeletonTitle / skeletonRow / skeletonLine 等样式块,肤色/圆角/高度/呼吸动画各屏一套,
+  // 且多数是静态灰块(暗档还是浅灰底,加载时一片白斑)。
+  // 唯一出口 = packages/app/src/components/ScreenStates.tsx 的 ScreenSkeleton(list/card/grid 三档,
+  // 底色 surface.muted + 呼吸动画),RN 端 Loading variant="skeleton" 只是它的薄壳。
+  // 判据:非测试文件、且不在两个共享出口文件里的 `(skeleton|shimmer)*` 样式键,其样式体含
+  // height/width/backgroundColor/borderRadius 任一视觉属性即计 1;仅布局包裹(如 skeletonRoot 只给
+  // padding)不算手写骨架块。
+  {
+    id: 'R45',
+    label: '手写骨架屏(skeleton*/shimmer* 自绘样式块)',
+    count: countHandRolledSkeleton,
+    fix: '骨架加载态一律改用 components/ScreenStates 的 ScreenSkeleton(variant="list|card|grid", count, colorScheme 显式传主题)或 Loading variant="skeleton";禁止再写本地 skeleton*/shimmer* 骨架块样式',
+  },
 ]
 
 /**
@@ -2839,6 +2853,25 @@ function countHandRolledIconButton(text, rel) {
   return n
 }
 
+/**
+ * R45:手写骨架屏 —— 非共享出口文件里的 skeleton 或 shimmer 前缀样式块(自身带视觉几何/底色)。
+ * 两个共享出口文件放行:ScreenStates.tsx(唯一实现)与 mobile-rn 的 Loading.tsx(薄壳包装,
+ * skeletonRoot 只有布局 padding 也不会命中视觉属性判据)。
+ */
+function countHandRolledSkeleton(text, rel) {
+  if (/\/__tests__\/|\/tests\/|\.test\./.test(rel || '')) return 0
+  if (/(?:^|\/)packages\/app\/src\/components\/ScreenStates\.tsx$/.test(rel || '')) return 0
+  if (/(?:^|\/)apps\/mobile-rn\/src\/components\/common\/Loading\.tsx$/.test(rel || '')) return 0
+  if (!/(?:skeleton|shimmer)/i.test(text)) return 0
+  const re = /\b(?:skeleton|shimmer)[A-Za-z0-9_]*\s*:\s*\{([^{}]|\{[^{}]*\})*\}/gi
+  let n = 0
+  let m
+  while ((m = re.exec(text))) {
+    if (/(?:height|width|backgroundColor|borderRadius)\s*:/.test(m[0])) n += 1
+  }
+  return n
+}
+
 function countInText(text, rule, rel) {
   const clean = stripComments(text)
   if (typeof rule.count === 'function') return rule.count(clean, rel, text)
@@ -4286,6 +4319,43 @@ function selfTest() {
       id: 'R44',
       want: 0,
       rel: 'apps/mobile-rn/src/screens/X.tsx',
+    },
+    // R45:手写骨架屏(本地 skeleton*/shimmer* 骨架块样式)
+    {
+      text: 'const s = { skeletonRow: { height: 44, borderRadius: 16, backgroundColor: tk.surface.muted } }',
+      id: 'R45',
+      want: 1,
+      rel: 'packages/app/src/features/x/X.tsx',
+    },
+    {
+      text: 'const s = { skeletonTitle: { height: 20, width: 160, borderRadius: 8, backgroundColor: tk.surface.muted } }',
+      id: 'R45',
+      want: 1,
+      rel: 'packages/app/src/features/x/x-styles.ts',
+    },
+    {
+      text: 'const s = { skeletonRoot: { paddingVertical: rnSpacing.sm } }',
+      id: 'R45',
+      want: 0,
+      rel: 'packages/app/src/features/x/X.tsx',
+    },
+    {
+      text: 'const s = { skeletonRow: { height: 44, backgroundColor: tk.surface.muted } }',
+      id: 'R45',
+      want: 0,
+      rel: 'apps/mobile-rn/src/components/common/Loading.tsx',
+    },
+    {
+      text: '<ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />',
+      id: 'R45',
+      want: 0,
+      rel: 'packages/app/src/features/x/X.tsx',
+    },
+    {
+      text: 'const s = { skeletonRow: { height: 44, backgroundColor: tk.surface.muted } }',
+      id: 'R45',
+      want: 0,
+      rel: 'packages/app/src/components/ScreenStates.tsx',
     },
   ]
   let bad = 0

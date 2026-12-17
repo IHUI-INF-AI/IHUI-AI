@@ -36,7 +36,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
-import { EmptyState } from '../../components/ScreenStates'
+import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 /** 实例/任务状态(与后端 instance status 同域)。 */
@@ -191,10 +191,7 @@ export function WorkflowInstanceDetailScreen({
           testID="workflow-instance-detail-hero"
         />
         <ScrollView contentContainerStyle={styles.scroll}>
-          <View style={styles.card}>
-            <View style={styles.skeletonRow} />
-            <View style={styles.skeletonRow} />
-          </View>
+          <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
         </ScrollView>
       </PageShell>
     )
@@ -395,7 +392,6 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.medium,
     },
-    skeletonRow: { height: 44, borderRadius: rnRadiusFor.card, backgroundColor: tk.surface.muted },
     sectionHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
     sectionTitle: {
       fontSize: rnType.title.size,

@@ -15,7 +15,7 @@ import { CalendarClock, Paperclip, Pencil, Plus, Trash2 } from 'lucide-react-nat
 import { ScrollView, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
-import { EmptyState } from '../../components/ScreenStates'
+import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { createStudentStyles, STUDENT_PALETTE } from './student-styles'
@@ -235,10 +235,7 @@ export function OfflineRecordsScreen({
         ) : null}
 
         {loading && records.length === 0 ? (
-          <View style={styles.card}>
-            <View style={styles.skeletonRow} />
-            <View style={styles.skeletonRow} />
-          </View>
+          <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
         ) : records.length === 0 ? (
           <EmptyState
             colorScheme={colorScheme}

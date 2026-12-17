@@ -10,6 +10,7 @@ import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { createStatusStyles, STATUS_PALETTE } from './status-styles'
 import { PageShell } from '../../components/PageShell'
+import { ScreenSkeleton } from '../../components/ScreenStates'
 import { BrandHero } from '../../components/BrandHero'
 
 import { Button, Refreshable } from '@ihui/ui-native'
@@ -194,14 +195,7 @@ export function StatusScreen({
     return (
       <PageShell style={styles.container} header={header}>
         <ScrollView contentContainerStyle={styles.scroll}>
-          <View style={styles.skeletonTitle} />
-          <View style={styles.card}>
-            <View style={styles.skeletonRow} />
-          </View>
-          <View style={styles.card}>
-            <View style={styles.skeletonRow} />
-            <View style={styles.skeletonRow} />
-          </View>
+          <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
         </ScrollView>
       </PageShell>
     )
