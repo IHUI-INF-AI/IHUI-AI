@@ -147,7 +147,8 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
     )
     expect(screen.getByText('今日 3 轮')).toBeTruthy()
     expect(screen.getByText('成功 2')).toBeTruthy()
-    expect(screen.getByText('没跑成 1')).toBeTruthy()
+    // 顶部汇总与筛选片都会显示「没跑成 1」，两处都算通过。
+    expect(screen.getAllByText('没跑成 1').length).toBeGreaterThan(0)
     expect(screen.getByText('7×24 常驻 · 官网值守')).toBeTruthy()
     expect(screen.getByText('每日早报')).toBeTruthy()
 
@@ -514,6 +515,7 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
     )
     expect(screen.getByText('全部 7')).toBeTruthy()
     expect(screen.getByText('待处理 2')).toBeTruthy()
+    expect(screen.getByLabelText('没跑成，2 条')).toBeTruthy()
     expect(screen.getByText('执行成功 1')).toBeTruthy()
     expect(screen.getByText('执行失败 1')).toBeTruthy()
 
@@ -523,6 +525,12 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
     expect(screen.queryByText('总管跟进 · 运营组')).toBeNull()
     expect(screen.queryByText('总管执行结果 · 内容组')).toBeNull()
     expect(screen.getByText('当前筛选 2 条 · 共最近 7 条')).toBeTruthy()
+
+    fireEvent.click(screen.getByLabelText('没跑成，2 条'))
+    expect(screen.getByText('7×24 常驻 · 官网值守')).toBeTruthy()
+    expect(screen.getByText('总管执行结果 · 内容组')).toBeTruthy()
+    expect(screen.queryByText('每日早报')).toBeNull()
+    expect(screen.queryByText('总管执行结果 · 运营组')).toBeNull()
 
     fireEvent.click(screen.getByLabelText('执行成功，1 条'))
     expect(screen.getByText('总管执行结果 · 运营组')).toBeTruthy()

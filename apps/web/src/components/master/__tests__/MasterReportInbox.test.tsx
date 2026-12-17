@@ -508,6 +508,12 @@ describe('MasterReportInbox 值班汇报收件箱', () => {
     expect(screen.queryByText('总管执行结果 · 内容组')).toBeNull()
     expect(screen.getByText(/当前筛选 2 条/)).toBeTruthy()
 
+    fireEvent.click(screen.getByRole('button', { name: /^没跑成\s*2$/ }))
+    expect(screen.getByText('7×24 常驻 · 官网值守')).toBeTruthy()
+    expect(screen.getByText('总管执行结果 · 内容组')).toBeTruthy()
+    expect(screen.queryByText('每日早报')).toBeNull()
+    expect(screen.queryByText('总管执行结果 · 运营组')).toBeNull()
+
     fireEvent.click(screen.getByRole('button', { name: /执行成功/ }))
     expect(screen.getByText('总管执行结果 · 运营组')).toBeTruthy()
     expect(screen.queryByText('总管执行结果 · 内容组')).toBeNull()

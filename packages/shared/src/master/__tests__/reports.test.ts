@@ -243,10 +243,11 @@ describe('report labels', () => {
     expect(executionDurationLabel(-1)).toBe('')
   })
 
-  it('按全部/待处理/执行成功/执行失败筛选，并给出各档实时条数', () => {
+  it('按全部/待处理/没跑成/执行成功/执行失败筛选，并给出各档实时条数', () => {
     expect(REPORT_FILTERS.map((option) => option.label)).toEqual([
       '全部',
       '待处理',
+      '没跑成',
       '执行成功',
       '执行失败',
     ])
@@ -271,6 +272,7 @@ describe('report labels', () => {
     expect(reportFilterCounts(items)).toEqual({
       all: 6,
       pending: 2,
+      failed: 2,
       execution_succeeded: 1,
       execution_failed: 1,
     })
@@ -285,6 +287,10 @@ describe('report labels', () => {
     expect(filterReportItems(items, 'pending').map((entry) => entry.id)).toEqual([
       'bad-run',
       'follow-pending',
+    ])
+    expect(filterReportItems(items, 'failed').map((entry) => entry.id)).toEqual([
+      'bad-run',
+      'exec-fail',
     ])
     expect(filterReportItems(items, 'execution_succeeded').map((entry) => entry.id)).toEqual([
       'exec-ok',
@@ -320,9 +326,15 @@ describe('report labels', () => {
     expect(reportFilterCounts(items)).toEqual({
       all: 6,
       pending: 2,
+      failed: 3,
       execution_succeeded: 1,
       execution_failed: 1,
     })
+    expect(filterReportItems(items, 'failed').map((entry) => entry.id)).toEqual([
+      'resolved-source',
+      'unresolved-source',
+      'exec-fail',
+    ])
     expect(filterReportItems(items, 'pending').map((entry) => entry.id)).toEqual([
       'unresolved-source',
       'follow-pending',
@@ -497,6 +509,7 @@ describe('report labels', () => {
     expect(reportFilterCounts(rows, '接口')).toEqual({
       all: 2,
       pending: 2,
+      failed: 1,
       execution_succeeded: 0,
       execution_failed: 0,
     })

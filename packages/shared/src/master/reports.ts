@@ -332,17 +332,18 @@ export function successfullyExecutedReportIds(items: readonly MasterReportItem[]
   return ids
 }
 
-export type ReportFilter = 'all' | 'pending' | 'execution_succeeded' | 'execution_failed'
+export type ReportFilter = 'all' | 'pending' | 'failed' | 'execution_succeeded' | 'execution_failed'
 
 export interface ReportFilterOption {
   value: ReportFilter
   label: string
 }
 
-/** 两端共用的值班汇报筛选档位；顺序按「先看全部，再看要处理的，最后看执行结果」排。 */
+/** 两端共用的值班汇报筛选档位；顺序按「先看全部，再看要处理的与失败记录，最后看执行结果」排。 */
 export const REPORT_FILTERS: readonly ReportFilterOption[] = [
   { value: 'all', label: '全部' },
   { value: 'pending', label: '待处理' },
+  { value: 'failed', label: '没跑成' },
   { value: 'execution_succeeded', label: '执行成功' },
   { value: 'execution_failed', label: '执行失败' },
 ]
@@ -447,6 +448,7 @@ export function filterReportItems(
 ): MasterReportItem[] {
   const scoped = query ? items.filter((item) => reportMatchesQuery(item, query)) : [...items]
   if (filter === 'all') return scoped
+  if (filter === 'failed') return scoped.filter((item) => !item.ok)
   if (filter === 'execution_succeeded') {
     return scoped.filter((item) => item.kind === 'master_auto_execution' && item.ok)
   }
@@ -467,12 +469,14 @@ export function reportFilterCounts(
   const counts: Record<ReportFilter, number> = {
     all: scoped.length,
     pending: 0,
+    failed: 0,
     execution_succeeded: 0,
     execution_failed: 0,
   }
   const executedIds = successfullyExecutedReportIds(items)
   const resolvedSourceIds = resolvedFollowupSourceIds(items, executedIds)
   for (const item of scoped) {
+    if (!item.ok) counts.failed += 1
     if (item.kind === 'master_auto_execution') {
       if (item.ok) counts.execution_succeeded += 1
       else counts.execution_failed += 1
