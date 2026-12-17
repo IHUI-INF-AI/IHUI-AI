@@ -19,7 +19,6 @@ import { ChevronDown } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import {
   ICON_SIZES,
-  ELEVATION_STEPS,
   FONT_WEIGHTS,
   rnControlHeight,
   rnRadiusFor,
@@ -534,8 +533,6 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
       overflow: 'hidden',
-      // 浮层立体感:安卓靠 elevation,其余靠软阴影(不参与配色,只给层次)
-      ...ELEVATION_STEPS.lg,
     },
     panelGrid: {
       flexDirection: 'row',

@@ -15,6 +15,10 @@
  *
  * 取值依据:与 tokens.css 的 `--shadow-premium: 0 2px 8px var(--color-black-6)` 同量级起步,
  * sm/md/lg/xl 按 2/4/8 的 offset 与 radius 递增,opacity 0.05→0.16,符合移动端轻投影习惯。
+ *
+ * 使用边界(2026-12-18 定档):静息卡片/页面区块一律不投影(cardSurface 无影);遮罩上的弹层/菜单
+ * 用实底 + 1px 中性描边 + 遮罩分层,不靠投影;只有非模态悬浮控件(Toast/悬浮按钮/悬浮提示/悬浮面板)
+ * 才取档位,且投影层不得同时写 overflow:'hidden'(否则外散阴影会被自身或紧包父容器硬裁)。
  */
 
 /**

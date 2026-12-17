@@ -42,7 +42,6 @@ import {
   STROKE_WIDTH,
   rnType,
   FONT_WEIGHTS,
-  ELEVATION_STEPS,
   rnSpacing,
   rnRadiusFor,
   rnCssLight,
@@ -363,8 +362,6 @@ const styles = StyleSheet.create({
     borderColor: tokens.stroke.default,
     alignItems: 'center',
     justifyContent: 'center',
-    // 投影:弹层内行动按钮 → 档位 md(原 2/.1/6 + elevation 3)
-    ...ELEVATION_STEPS.md,
   } as ViewStyle,
   // button-exempt: 推广弹窗副钮为 gray800 深色底 + panel 圆角(xl)且无描边,共享 Button 变体无此行
   secondaryButton: {

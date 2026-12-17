@@ -46,7 +46,6 @@ import {
   rnSpacing,
   FONT_WEIGHTS,
   rnType,
-  ELEVATION_STEPS,
 } from '@ihui/design-tokens'
 import { modalScrim, sheetSurface } from '../theme/modal-surface'
 import { DIALOG_HEIGHT_RATIOS, type DialogHeightRatio } from '../lib/dialog-geometry'
@@ -438,7 +437,6 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     overflow: 'hidden',
-    ...ELEVATION_STEPS.lg,
   } as ViewStyle,
   header: {
     flexDirection: 'row',

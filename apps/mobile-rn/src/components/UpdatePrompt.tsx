@@ -32,7 +32,6 @@ import { HEADER_HEIGHT_PX } from '@ihui/rn-app'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
-  ELEVATION_STEPS,
   UPDATE_PROMPT,
   rnSpacing,
   rnType,
@@ -485,8 +484,6 @@ const styles = StyleSheet.create({
     gap: rnSpacing.md,
     paddingHorizontal: rnSpacing.xl,
     paddingVertical: rnSpacing.md,
-    // 投影:重启遮罩上的提示卡 → 档位 lg
-    ...ELEVATION_STEPS.lg,
   },
   applyingText: {
     color: tokens.text.primary,
@@ -513,8 +510,6 @@ const styles = StyleSheet.create({
     gap: rnSpacing.lg,
     alignItems: 'center',
     padding: rnSpacing.xl,
-    // 投影:强制阻塞卡片 → 档位 lg
-    ...ELEVATION_STEPS.lg,
   },
   mandatoryTitle: {
     color: tokens.text.primary,

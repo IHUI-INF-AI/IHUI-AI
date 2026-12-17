@@ -45,7 +45,6 @@ import type { LoginTab, ThirdPartyLoginOption, ThirdPartyPlatform } from '@ihui/
 import {
   STROKE_WIDTH,
   ICON_SIZES,
-  ELEVATION_STEPS,
   OAUTH_BRAND_COLORS,
   withAlpha,
   rnRadius,
@@ -1556,8 +1555,8 @@ const styles = StyleSheet.create({
     width: rpx(580),
     backgroundColor: tokens.surface.card,
     borderRadius: rnRadiusFor.panel,
-    // 投影:协议弹窗体 → 档位 xl(原 rpx(12)/.15/rpx(48) + elevation 8,视觉即 xl)
-    ...ELEVATION_STEPS.xl,
+    borderWidth: STROKE_WIDTH.base,
+    borderColor: tokens.stroke.default,
   },
   agreementModalHeader: {
     paddingTop: rnSpacing.xl,

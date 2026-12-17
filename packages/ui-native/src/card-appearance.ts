@@ -11,7 +11,7 @@
  * 三种写法并存,叠在一起就是李总说的「乱七八糟」。
  *
  * 本档只回答卡片表面三件事(与 buttonAppearance 同构):
- *   cardSurface(tk)        → 卡片底:surface.card + 卡片圆角档(无描边)
+ *   cardSurface(tk)        → 卡片底:surface.card + 卡片圆角档(无描边、无投影)
  *   cardSurfaceRaised(tk)  → 浮层/遮罩上才抬起可辨:卡片底 + 中性描边 stroke.default
  *   cardPadding            → 卡片内边距唯一档(12),需要另加行盒时再叠加
  *
@@ -21,7 +21,7 @@
  * raised 仅保留给浮层/遮罩上的卡片(更新重启提示、安装确认模态、导入分析 sheet 选项行)。
  */
 import type { ViewStyle } from 'react-native'
-import { STROKE_WIDTH, ELEVATION_STEPS, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import { STROKE_WIDTH, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 
 /** 只取本档真正用到的色槽(结构性最小集) */
 export interface CardSurfaceTokens {
@@ -33,22 +33,22 @@ export interface CardSurfaceTokens {
 export const CARD_PADDING = rnSpacingFor.cardPad
 
 /**
- * 静息卡片表面:只是「一块卡片」,不要描边。
+ * 静息卡片表面:只是「一块卡片」,不描边、不投影。
  *
- * 2026-12-17 美化细化:叠一层最轻的纸片投影(ELEVATION_STEPS.sm,不透明度 0.05 / 圆角 2 / elevation 2),
- * 白卡在页底上从「平面色块」变成「一张纸」,但远看仍是纯色、不加描边(与 2026-11-23 定档不冲突)。
- * 投影仍走 ELEVATION_STEPS 单一真相源,改档只改 elevation.ts 一处。
+ * 2026-12-18 统一去投影:RN 的 elevation / shadow 会被紧包父容器与 ScrollView 的边界裁切,
+ * 同一页里走 cardSurface 的卡片有影、没走 cardSurface 的块没影,视觉上就是「一会有一会没有」。
+ * 静息卡片与 Web <Card> 对齐为纯色块(仅 surface.card + 卡片圆角),层次靠页底色差与间距。
+ * 投影只留给真正悬浮在内容之上的非模态浮件,且投影层不得与 overflow:'hidden' 同层(否则自裁)。
  */
 export function cardSurface(_tk: CardSurfaceTokens): ViewStyle {
   return {
     backgroundColor: _tk.surface.card,
     borderRadius: rnRadiusFor.card,
-    ...ELEVATION_STEPS.sm,
   }
 }
 
 /**
- * 需要与同底色浮层区分时才加中性描边。
+ * 需要与同底色浮层区分时才加中性描边;与 cardSurface 同口径不带投影。
  *
  * tone 只允许两档:default(10% 黑/12% 白,常用)、subtle(6% 黑/8% 白,极轻分隔)。
  * stress 原因:部分存量卡原本用 stroke.subtle(更淡),直接换成 default 会整体变重,

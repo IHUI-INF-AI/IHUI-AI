@@ -30,7 +30,6 @@ import { AppModal } from './common/AppModal'
 
 import {
   ICON_SIZES,
-  ELEVATION_STEPS,
   FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
@@ -317,7 +316,6 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: CARD_MAX_WIDTH,
     overflow: 'hidden',
-    ...ELEVATION_STEPS.lg,
     paddingHorizontal: CARD_PADDING_HORIZONTAL,
     paddingVertical: CARD_PADDING_VERTICAL,
     alignItems: 'center',

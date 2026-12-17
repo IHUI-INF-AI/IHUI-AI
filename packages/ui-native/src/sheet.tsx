@@ -16,7 +16,7 @@ import {
 import { AppModal } from './app-modal'
 import { modalScrim } from './modal-panel'
 import { useAppColorScheme } from './color-scheme'
-import { ELEVATION_STEPS, cn } from '@ihui/design-tokens'
+import { cn } from '@ihui/design-tokens'
 import { DIALOG_HEIGHT_RATIOS, type DialogHeightRatio } from './dialog-geometry'
 import { useDialogMaxHeightStyle } from './use-dialog-height'
 import { useReduceMotionEnabled } from './use-reduce-motion'
@@ -156,10 +156,10 @@ export function Sheet({
         <Animated.View
           onStartShouldSetResponder={() => true}
           onResponderRelease={(e) => e.stopPropagation()}
-          // 投影走 ELEVATION_STEPS:原生端 shadow-* 类的 var(--shadow-elevation-*) 无法解析,用类会静默失样式
-          style={[{ transform: [{ translateY }] }, ELEVATION_STEPS.lg, maxHeightStyle]}
+          style={[{ transform: [{ translateY }] }, maxHeightStyle]}
           className={cn(
-            'absolute left-0 right-0 bg-card flex-col',
+            'absolute left-0 right-0 bg-card flex-col border-stroke-default',
+            side === 'bottom' ? 'border-t' : 'border-b',
             contentGap && CONTENT_GAP_CLASS[SHEET_CONTENT_GAP_PX],
             PADDING_CLASS[SHEET_PADDING_PX],
             side === 'bottom'
