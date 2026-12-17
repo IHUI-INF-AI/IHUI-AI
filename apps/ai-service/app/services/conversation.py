@@ -1050,7 +1050,12 @@ class ConversationService:
                 )
             except Exception as exc:
                 if is_auto:
-                    raise
+                    # 本来就是 auto 路由时异常不能冲出工具循环：转成标准错误回执，
+                    # 让上层用已成功的工具回执收口或按 [LLM 调用失败] 明确告知。
+                    return {
+                        "error": True,
+                        "error_message": f"{type(exc).__name__}: {exc}",
+                    }
                 logger.warning(
                     "对话主模型 %s 调用异常，自动切换 auto 路由重试: %s",
                     active_model,
