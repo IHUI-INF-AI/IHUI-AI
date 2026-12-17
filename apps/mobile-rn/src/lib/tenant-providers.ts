@@ -15,7 +15,8 @@
  *     (单租户兜底,见下方 COMPILE_FALLBACK 注释);
  *  4. 客户端不落 secret —— 接口本身也不下发 secret(仅 appId + extra 元数据)。
  */
-import { API_BASE_URL } from './config'
+import { API_BASE_URL, DIRECT_WEB_BASE_URL } from './config'
+import { createDirectFetchFallback, DIRECT_RETRY_COOLDOWN_MS } from './direct-transport'
 import * as Linking from '@/platform/linking'
 
 /** 后端返回的租户公开信息(不含任何凭据) */
@@ -199,7 +200,9 @@ export async function fetchTenantProviders(
   try {
     const fetchImpl = options.fetchImpl ?? (typeof fetch !== 'undefined' ? fetch : undefined)
     if (!fetchImpl) return null
-    const response = await fetchImpl(url, { method: 'GET', headers, signal: controller.signal })
+    const response = options.fetchImpl
+      ? await fetchImpl(url, { method: 'GET', headers, signal: controller.signal })
+      : await fetchDirectFirst(url, { method: 'GET', headers, signal: controller.signal })
     if (!response.ok) return null
     const json = (await response.json()) as unknown
     return extractPayload(json)
@@ -208,6 +211,23 @@ export async function fetchTenantProviders(
   } finally {
     clearTimeout(timer)
   }
+}
+
+/**
+ * 登录页预取只有 3 秒总预算，直连探针必须短于总预算，失败后仍有时间回退隧道。
+ * 全局默认实例的 5 秒探针会先被父级 3 秒中止，导致永远回退不到原域名。
+ */
+let tenantDirectFirst: ReturnType<typeof createDirectFetchFallback> | null = null
+function fetchDirectFirst(url: string, init: RequestInit): Promise<Response> {
+  if (!tenantDirectFirst) {
+    tenantDirectFirst = createDirectFetchFallback({
+      primaryBase: API_BASE_URL,
+      directBase: DIRECT_WEB_BASE_URL,
+      timeoutMs: Math.min(1_200, TENANT_PROVIDERS_TIMEOUT_MS - 1_000),
+      cooldownMs: DIRECT_RETRY_COOLDOWN_MS,
+    })
+  }
+  return tenantDirectFirst(url, init)
 }
 
 // ---- 模块级缓存:登录页挂载时预取一次,点击按钮时同步读缓存 ----

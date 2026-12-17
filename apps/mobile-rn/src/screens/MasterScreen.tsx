@@ -74,7 +74,10 @@ export function MasterScreen() {
     setPrefill({ draft, token: route.params?.prefillToken ?? Date.now() })
     navigation.setParams({ prefill: undefined, prefillToken: undefined })
   }, [navigation, route.params?.prefill, route.params?.prefillToken])
-  const chat = useMasterChat({ request, stream: masterStream, storage })
+  // Next 前门的总管 rewrite 源是 `/api/master/chat/:path*`：apiBase 取 `/master` 后，
+  // 共享 hook 拼出的 `/master/chat{,/stream,/sessions,/history}` 才会命中 rewrite 到
+  // ai-service 的 `/api/v1/ai/master/chat/*`；默认 `/v1/ai/master` 会绕过 rewrite 打到 8802。
+  const chat = useMasterChat({ request, stream: masterStream, storage, apiBase: '/master' })
   // 智能体管理(2026-12-06):清单与删除走共享 hook,屏只负责画。
   const agents = useMasterAgents({ request })
   // 记忆与沟通偏好(2026-12-11):与 Web 驾驶舱同一对端点,手机改完桌面下一句就生效。
