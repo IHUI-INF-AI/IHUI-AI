@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: f32bd3164d91a9588356cc0d564813a9a3fc9cdc
-// inputsSha256: 22efdda80d928c17db96c7c50f5a77bcd45d08d83696bdf1784562168702c795
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 9b82db6eca1d20a1d99271320fdc33ea0a5da480aec1a40bf9d5c43136702f8b
+// sourceCommit: b0e402e589d879c5ee2569c7491365ba503daa24
+// inputsSha256: af44308e96caeb80c2f3d16e51d333ad3cc81d1035713c75660cc2d9601578d6
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 2838a7a315423d224680ea33bf306f55482b6c86197314763f3b94207e0efe93
 // input: apps/mobile-rn/src/navigation/linking.ts 2d0f941098cc0a2d1d1e94dc801eb39aeeedc4d8b33e1dbbdbbcea76dd9a4f82
 // skipped: unauthedBranchScreens=7(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-17T07:41:22.462Z
+// generatedAt: 2026-12-17T09:45:33.136Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 447 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 446 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -217,7 +217,6 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'MyPapers', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'DistributionCompany', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Privacy', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'Agreement', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'About', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Status', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'SignUp', tab: false, requiresParams: false, requiredParams: [] },

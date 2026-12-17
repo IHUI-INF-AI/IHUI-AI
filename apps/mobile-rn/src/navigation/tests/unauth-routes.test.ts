@@ -29,7 +29,7 @@ describe('XUI-004 未登录分支路由注册', () => {
     expect(names).toEqual(
       expect.arrayContaining([
         'Privacy',
-        'Agreement',
+        'AgreementByType',
         'ChangePhone',
         'ChangePwd',
         'ForgotPassword',

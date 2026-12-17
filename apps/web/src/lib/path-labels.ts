@@ -373,7 +373,6 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/agents/featured', spec: { ns: 'agentsMyPage', key: 'title' } },
   { href: '/agents/my', spec: { ns: 'agentsMyPage', key: 'back' } },
   { href: '/agents/stats', spec: { ns: 'agentsStatsPage', key: 'back' } },
-  { href: '/agreement', spec: { ns: 'agreement', key: 'title' } },
   { href: '/agreement/[type]', spec: { ns: 'agreement', key: 'title' } },
   { href: '/ai-news', spec: { ns: 'aiNews', key: 'title' } },
   { href: '/ai-skills', spec: { ns: 'aiSkills', key: 'title' } },

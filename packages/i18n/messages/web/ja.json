@@ -32100,7 +32100,9 @@
     "refresh": "更新",
     "openFailed": "このリンクを開けません",
     "pdfDesc": "PDF の結合・分割・変換・透かし入れ",
-    "sttDesc": "音声の文字起こしと字幕生成"
+    "sttDesc": "音声の文字起こしと字幕生成",
+    "exchangeRatesTitle": "為替レートと換算",
+    "exchangeRatesDesc": "25 通貨 + USDT の参考レート、通貨名と金額換算"
   },
   "skillsMarket": {
     "title": "スキルマーケット",

@@ -275,7 +275,7 @@ export const PAGE_NAMES: Record<string, string> = {
   '/admin/hr-data': '人事数据',
   '/admin/hr-lifecycle': '人事生命周期',
   '/about': '关于',
-  '/agreement': '用户协议',
+  '/agreement/[type]': '用户协议',
   '/announcements': '公告',
   '/activities': '活动',
   '/blog': '博客',

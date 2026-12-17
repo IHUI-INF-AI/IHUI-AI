@@ -189,7 +189,7 @@ describe('AboutScreen 渲染与跳转', () => {
   it('10 条合规/帮助入口逐条跳到已注册屏(条目与顺序由共享分段表 ABOUT_ENTRY_IDS 定)', () => {
     renderScreen()
     const rows: Array<[string, string]> = [
-      ['menu.agreement', 'Agreement'],
+      ['menu.agreement', 'AgreementByType'],
       ['menu.privacy', 'Privacy'],
       ['menu.appPermission', 'AppPermission'],
       ['menu.usageRules', 'UsageRules'],
@@ -202,7 +202,13 @@ describe('AboutScreen 渲染与跳转', () => {
     ]
     for (const [key, target] of rows) {
       fireEvent.click(screen.getByText(val(key)))
-      expect(nav.navigate, `${key} 没跳 ${target}`).toHaveBeenCalledWith(target)
+      if (key === 'menu.agreement') {
+        expect(nav.navigate, `${key} 没跳 ${target}`).toHaveBeenCalledWith(target, {
+          type: 'user-agreement',
+        })
+      } else {
+        expect(nav.navigate, `${key} 没跳 ${target}`).toHaveBeenCalledWith(target)
+      }
     }
     expect(nav.navigate).toHaveBeenCalledTimes(rows.length)
   })

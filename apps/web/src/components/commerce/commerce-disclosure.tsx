@@ -44,11 +44,11 @@ export function CommerceDisclosure() {
         {SEP}
         <BusinessLicenseLink className={LINK_CLASS} />
         {SEP}
-        <Link href="/agreement?type=user" className={LINK_CLASS}>
+        <Link href="/agreement/user-agreement" className={LINK_CLASS}>
           {tv('termsUserDoc')}
         </Link>
         {SEP}
-        <Link href="/agreement?type=privacy" className={LINK_CLASS}>
+        <Link href="/agreement/privacy-policy" className={LINK_CLASS}>
           {t('privacyPolicy')}
         </Link>
         {SEP}

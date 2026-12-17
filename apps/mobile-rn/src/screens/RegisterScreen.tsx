@@ -125,7 +125,7 @@ export function RegisterScreen() {
 
   // 服务条款 / 隐私政策点击:跳转协议页面(对齐 LoginScreen 处理方式)
   const onOpenTerms = useCallback(() => {
-    navigation.navigate('Agreement')
+    navigation.navigate('AgreementByType', { type: 'user-agreement' })
   }, [navigation])
   const onOpenPrivacy = useCallback(() => {
     navigation.navigate('Privacy')
