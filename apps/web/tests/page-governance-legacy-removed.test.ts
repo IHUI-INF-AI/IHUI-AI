@@ -442,7 +442,7 @@ describe('公开检索文件与爬虫配置零死链', () => {
         if (entry.isDirectory()) {
           const next = /^\(.*\)$/.test(entry.name) ? segs : [...segs, entry.name]
           walkRoutes(join(dir, entry.name), next)
-        } else if (entry.name === 'page.tsx') {
+        } else if (entry.name === 'page.tsx' || entry.name === 'route.ts') {
           routeSegments.push(segs)
         }
       }
