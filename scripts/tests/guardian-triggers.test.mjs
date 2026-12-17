@@ -62,12 +62,17 @@ test('T8 反向回归锁:注册表里不得再有裸字符串 stagedTriggers', (
     assert.ok(src.includes(keep), `注册丢失:${keep}`)
   }
   // 2026-10-21:三条 glob 注册同理必须仍在 —— 本票是让 matcher 认 glob,不是把 glob 删成前缀。
+  // 比较前去掉空白,允许 prettier 把数组拆成多行;缺任何一项仍会判红。
+  const flatSrc = src.replace(/\s+/g, '').replace(/,\]/g, ']')
   for (const keep of [
     "stagedTriggers: ['apps/mobile-rn/**', 'packages/app/**']",
     "stagedTriggers: ['apps/**/*.ts', 'apps/**/*.tsx', 'packages/**/*.ts', 'packages/**/*.tsx', 'scripts/**/*.mjs']",
     "stagedTriggers: ['apps/**/*.tsx', 'apps/**/*.ts', 'packages/app/**/*.tsx', 'packages/**/*.ts']",
   ]) {
-    assert.ok(src.includes(keep), `glob 注册丢失(门会被摘线):${keep}`)
+    assert.ok(
+      flatSrc.includes(keep.replace(/\s+/g, '')),
+      `glob 注册丢失(门会被摘线):${keep}`,
+    )
   }
 })
 

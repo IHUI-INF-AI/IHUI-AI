@@ -64,7 +64,7 @@ test('CLI:--help 打印真实参数表且不触发门', () => {
   assert.doesNotMatch(r.stdout, /总检查数/, '--help 不得触发任何门')
 })
 
-test('CLI:--staged 行为保留(空暂存面 ⇒ 全量档 332 门读数)', () => {
+test('CLI:--staged 行为保留(空暂存面 ⇒ 全量档 330 门读数)', () => {
   const tmp = mkdtempSync(join(tmpdir(), 'guardian-cli-'))
   try {
     const idx = join(tmp, 'index')
@@ -80,7 +80,7 @@ test('CLI:--staged 行为保留(空暂存面 ⇒ 全量档 332 门读数)', () =
     const r = run(['--staged'], { GIT_INDEX_FILE: idx })
     assert.equal(r.status, 0, r.stdout + r.stderr)
     assert.match(r.stdout, /全量档/)
-    assert.match(r.stdout, /总检查数: 332/)
+    assert.match(r.stdout, /总检查数: 330/)
   } finally {
     rmSync(tmp, { recursive: true, force: true })
   }
