@@ -27,7 +27,7 @@ export interface DesktopFeedV2Payload {
 
 export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "schema": 2,
-  "version": "1.34.1",
+  "version": "1.34.2",
   "channel": "stable",
   "rollout": {
     "percent": 100
@@ -35,12 +35,12 @@ export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "minSupported": null,
   "revoked": [],
   "rollbackTo": null,
-  "notes": "桌面端 1.34.1：修复点击“立即重启”后退出码丢失导致未切换版本（兼容旧版交棒），并包含深链缺参崩溃与租户 401 会话修复。",
+  "notes": "桌面端 1.34.2：内置浏览器税局会话常驻保活与号池自动补种（免重复登录），停靠页运行时流畅度优化（事件驱动测量、隐藏态零轮询），并包含并发主线的界面与稳定性改进。",
   "payload": {
-    "url": "https://www.aizhs.top/dl/update?file=ihui-1.34.1-windows-x86_64.zip",
-    "size": 11260119,
-    "sha256": "92f4755efce10954c6af703064927e0b8fde74f32d8d5974248156caf7bc74b0",
-    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEg5clptM2IwZ1M4RUtoSE5DNzI3MmlGQ2RLbWV3SlhlM3RYWkIxVTcrS0NEYUQ0Zm9xREFZcDc2SjM5S0hqVnZwcVlicExYcUVRM29ucVlpNEVIQ1EwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NDMzODkxCWZpbGU6aWh1aS0xLjM0LjEtd2luZG93cy14ODZfNjQuemlwCkJLWXVnTUFvVkxvQUNxYkdSaC9WVjZ3RjZRTEE2Njdja1U1NE0yN1hpSUFVbzZTQjVvMEFWTHZhWDhJNXZSb083Um1tRmZGZlp4VEE3dFVwMGpBdkJBPT0K",
+    "url": "https://www.aizhs.top/dl/update?file=ihui-1.34.2-windows-x86_64.zip",
+    "size": 21448017,
+    "sha256": "e5638e790881bf6dd2a6a3d748f785997b286e1620d629a1a277a8c44373b854",
+    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEpEVmlLVlVxbkZOUVZrMmpxSGhTNXlxNEFPMENQb1hVT0lNcHZqUmtNU3Zvd3R5b0YyQUE3a2w1R3Y2cm9FZ0FYdFMzdlhtSU5TOGlYNDJnalJJZFFjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NTA5MTY5CWZpbGU6aWh1aS0xLjM0LjItd2luZG93cy14ODZfNjQuemlwCldMNTFtaEY0cFlyQkJZQUxpUENjRUhZOWxmWVJYNHVZaDZmTmNmamwzaGxUczV2aDEvaUJCMUx3MnZEeDlMVklNZjEydm95eVlCYmUzQnQ3K2NUUkJBPT0K",
     "format": "zip",
     "platform": "windows-x86_64",
     "minLauncher": "0.1.0"

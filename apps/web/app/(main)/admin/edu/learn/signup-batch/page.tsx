@@ -8,7 +8,7 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
-import { ChevronLeft, Download, Layers, Upload } from 'lucide-react'
+import { ChevronLeft, Download, Layers } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { exportToExcel } from '@/lib/export-utils'
 import { cn } from '@/lib/utils'
@@ -142,7 +142,7 @@ export default function AdminLearnSignupBatchPage() {
     <AdminPageContainer>
       <div>
         <AdminPageTitle>批量报名管理</AdminPageTitle>
-        <p className="page-subtitle">管理批量报名记录,支持导入与导出</p>
+        <p className="page-subtitle">查看批量报名记录，支持导出</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -163,10 +163,6 @@ export default function AdminLearnSignupBatchPage() {
         <Button variant="outline" size="sm" onClick={handleExport} disabled={rows.length === 0}>
           <Download className="h-4 w-4" />
           导出
-        </Button>
-        <Button size="sm" className="ml-auto">
-          <Upload className="h-4 w-4" />
-          导入报名
         </Button>
       </div>
 

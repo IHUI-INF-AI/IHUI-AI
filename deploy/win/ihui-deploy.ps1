@@ -2970,9 +2970,9 @@ function Build-Web {
                 $bldProc = Start-Process -FilePath (Join-Path $DevEnvRoot 'tools\npm-global\pnpm.cmd') -ArgumentList 'build' `
                     -WorkingDirectory $bwd -NoNewWindow -PassThru `
                     -RedirectStandardOutput $bldOut -RedirectStandardError $bldErr
-                # 2026-12-17:生产 webpack 冷构建实测超过 27 分钟(30 分钟墙钟在编译尾段误杀),放宽到 55 分钟。
-                if (-not $bldProc.WaitForExit(55 * 60 * 1000)) {
-                    Log "构建 try$try 超 55 分钟墙钟(pid=$($bldProc.Id))判挂死,taskkill /T 整树"
+                # 2026-12-17:生产 webpack 冷构建实测 39.5 分钟才编译完并进入 TS/静态生成,55 分钟墙钟仍在 TS 阶段误杀;放宽到 90 分钟。
+                if (-not $bldProc.WaitForExit(90 * 60 * 1000)) {
+                    Log "构建 try$try 超 90 分钟墙钟(pid=$($bldProc.Id))判挂死,taskkill /T 整树"
                     & taskkill /PID $bldProc.Id /T /F 2>&1 | Out-Null
                     $exitCode = 124
                 } else {
