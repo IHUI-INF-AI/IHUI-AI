@@ -13,8 +13,7 @@ import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { Card, CardContent, TapTarget } from '@ihui/ui-react'
 import { CHART_BLUE, CHART_AMBER, CHART_VIOLET, CHART_PINK } from '@ihui/design-tokens'
-import { AdminPageContainer } from '@/components/common/AdminPageContainer'
-import { AdminPageTitle } from '@/components/common/AdminPageTitle'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 interface MissingKey {
   key: string

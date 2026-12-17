@@ -75,6 +75,13 @@ export default defineConfig({
           '../../packages/shared/src/data/compare-content/index.ts',
         ),
       },
+      {
+        find: /^@ihui\/shared\/data\/ecosystem$/,
+        replacement: path.resolve(
+          __dirname,
+          '../../packages/shared/src/data/ecosystem/index.ts',
+        ),
+      },
       { find: /^react-native$/, replacement: 'react-native-web' },
       { find: /^lucide-react-native$/, replacement: 'lucide-react' },
       // lucide-react 1.x 只发 ESM(main 指向 dist/cjs 已不存在,module 才是 dist/esm),
