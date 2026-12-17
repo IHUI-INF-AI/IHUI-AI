@@ -67,6 +67,7 @@ vi.mock('../src/lib/token', () => ({
 }))
 
 import { useVoiceRecorder } from '../src/hooks/use-voice-recorder'
+import { VOICE_STT_BASE_URL } from '../src/lib/voice-stt'
 
 type HarnessApi = ReturnType<typeof useVoiceRecorder>
 
@@ -172,7 +173,7 @@ describe('useVoiceRecorder — 失败路径必须有用户可见反馈(不再静
       'file:///mock/recording.m4a',
       expect.objectContaining({
         language: 'zh',
-        aiServiceUrl: 'http://localhost:8803',
+        aiServiceUrl: VOICE_STT_BASE_URL,
         token: 'test-token',
       }),
     )

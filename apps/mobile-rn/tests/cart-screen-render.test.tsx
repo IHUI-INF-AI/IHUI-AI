@@ -163,7 +163,8 @@ describe('CartScreen 渲染委托与内容', () => {
     expect(screen.getByText('测试商品乙')).toBeDefined() // normalizeCartGoods 的 name 兜底
     expect(screen.getByText('¥12.50')).toBeDefined()
     expect(screen.getByText('¥7.00')).toBeDefined()
-    expect(screen.getByText(val('cart.title'))).toBeDefined()
+    // 品牌主卡与页头都可承载标题,这里判标题至少上屏一次(不锁唯一出处)
+    expect(screen.getAllByText(val('cart.title')).length).toBeGreaterThan(0)
     expect(screen.getByText(val('cart.selectAll'))).toBeDefined()
     expect(screen.getByText(val('cart.total') + ':')).toBeDefined()
     // 已选合计:12.5×2 + 7×1 = 32.00,件数 3
@@ -218,7 +219,7 @@ describe('CartScreen 渲染委托与内容', () => {
   it('没有任何裸 i18n 键上屏', async () => {
     selectGoods.mockImplementation(() => okList([{ id: '1', title: '甲', price: 1, quantity: 1 }]))
     const { container } = renderScreen()
-    await waitFor(() => expect(screen.queryByText(val('cart.title'))).not.toBeNull())
+    await waitFor(() => expect(screen.queryAllByText(val('cart.title')).length).toBeGreaterThan(0))
     const text = container.textContent ?? ''
     expect(text).not.toMatch(/\b(?:cart|common|payment|success)\.[A-Za-z][\w.]*/)
     // 阳性对照:同一把尺子喂一个真键名必须判红

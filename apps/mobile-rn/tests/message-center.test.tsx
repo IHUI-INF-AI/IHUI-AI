@@ -47,6 +47,8 @@ vi.mock('@react-navigation/native', async () => {
       addListener: vi.fn(() => () => {}),
     }),
     useNavigation: () => ({ navigate: apiMocks.navigate, goBack: apiMocks.goBack }),
+    // 深链 tab 参数统一由 useRoute 读取;无参数场景回落默认的通知 tab
+    useRoute: () => ({ params: {} }),
     useFocusEffect: (effect: () => void | (() => void)) =>
       useEffect(() => {
         const cleanup = effect()

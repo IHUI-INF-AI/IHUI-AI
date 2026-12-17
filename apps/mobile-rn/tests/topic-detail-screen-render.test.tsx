@@ -149,10 +149,10 @@ describe('TopicDetailScreen 渲染的是共享层那一份', () => {
       '正文内容',
       '小明',
     ]) {
-      expect(screen.queryByText(text), `「${text}」未上屏`).not.toBeNull()
+      expect(screen.queryAllByText(text), `「${text}」未上屏`).not.toHaveLength(0)
     }
     // 阳性对照:同一把尺子喂一个不存在的文本必须查不到(否则上面的循环是恒真的)
-    expect(screen.queryByText('__definitely_absent__')).toBeNull()
+    expect(screen.queryAllByText('__definitely_absent__')).toHaveLength(0)
   })
 
   it('没有任何裸 i18n 键上屏', async () => {

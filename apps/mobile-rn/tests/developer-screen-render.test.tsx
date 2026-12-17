@@ -191,7 +191,7 @@ describe('DeveloperScreen 渲染的是共享层那一份', () => {
   })
 
   it('复制密钥 / 续费 / 咨询客服 / 返回四条端能力各走既有出口', async () => {
-    renderScreen()
+    const { container } = renderScreen()
     await waitFor(() => expect(screen.queryByText('已创建 2 个')).not.toBeNull())
     fireEvent.click(screen.getByText(val('devSpace.copy')))
     expect(clipboard.setString).toHaveBeenCalledWith('ihui-pub-key-1')
@@ -201,7 +201,8 @@ describe('DeveloperScreen 渲染的是共享层那一份', () => {
     expect(nav.navigate).toHaveBeenCalledWith('DevEnterCover')
     fireEvent.click(screen.getByText(val('devSpace.contactDesc')))
     expect(nav.navigate).toHaveBeenCalledWith('CustomerService')
-    fireEvent.click(screen.getByText(val('devSpace.title')))
+    // 品牌主卡也显示同一标题;返回能力仍由页头导航条承载,按导航条节点点击
+    fireEvent.click(container.querySelector('[data-role="navbar"]') as Element)
     expect(nav.goBack).toHaveBeenCalled()
   })
 

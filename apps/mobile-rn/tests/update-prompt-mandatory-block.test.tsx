@@ -151,10 +151,18 @@ vi.mock('@ihui/ui-native', () => ({
   // 2026-12-14:按钮基座与同窗弹层宿主同属 ui-native 公共出口。
   // Button 替身保留 children(套件靠文字找按钮)与 onPress(点击要能触发业务),
   // 渲染成带 onClick 的元素;写成 () => null 会把按钮文字一起吞掉。
-  Button: (props: { children?: unknown; onPress?: () => void; disabled?: boolean }) =>
+  Button: (props: {
+    children?: unknown
+    onPress?: () => void
+    disabled?: boolean
+    accessibilityLabel?: string
+  }) =>
     createElement(
       'div',
-      { onClick: props.disabled ? undefined : props.onPress },
+      {
+        onClick: props.disabled ? undefined : props.onPress,
+        ...(props.accessibilityLabel ? { 'aria-label': props.accessibilityLabel } : {}),
+      },
       props.children as never,
     ),
   SameWindowModalHost: () => null,
@@ -192,8 +200,9 @@ vi.mock('@ihui/ui-native', () => ({
         : children,
     )
   },
-  // 加载态单源;本套件判的是强制更新阻塞层,不判转圈外观
+  // 加载态单源;本套件判的是强制更新阻塞层,不判转圈/读条外观
   Loading: () => null,
+  ProgressBar: () => null,
 }))
 // 登录页隐藏更新浮层是 2026-12-01 新增行为;本套件钉的是已登录态的 mandatory 呈现,
 // 故给 auth store 一个恒登录的替身,避免真实 SecureStore hydrate 影响用例。

@@ -40,6 +40,7 @@ vi.mock('@ihui/shared/chat/conversation-pin', () => ({
 }))
 vi.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ navigate: vi.fn(), goBack: vi.fn() }),
+  useRoute: () => ({ params: {} }),
 }))
 vi.mock('@react-navigation/native-stack', () => ({}))
 vi.mock('../src/i18n', () => ({

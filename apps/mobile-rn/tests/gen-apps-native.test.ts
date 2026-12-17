@@ -744,7 +744,7 @@ describe('产品对比原生承载（web /compare 与 /compare/ihui-vs-* 35 条�
   it('目录模式可点进详情、详情模式按维度并列两端取值', () => {
     expect(SHARED).toContain("t('comparePage.intro')")
     expect(SHARED).toContain('onPress={() => onPick(id)}')
-    expect(SHARED).toContain('IHUI AI vs {config.name}')
+    expect(SHARED).toContain('title={`IHUI AI vs ${config.name}`}')
     expect(SHARED).toContain('row.dimension')
     expect(SHARED).toContain('valueText(row.ihui, t)')
     expect(SHARED).toContain('valueText(row.competitor, t)')
