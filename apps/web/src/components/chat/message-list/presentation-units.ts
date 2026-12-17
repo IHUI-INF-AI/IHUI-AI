@@ -117,6 +117,86 @@ export function buildPresentationGroups(
   return groups
 }
 
+
+/**
+ * 流式尾消息快路径(2026-12-17 对标 Chrome):
+ * 前缀消息引用不变、仅末条消息对象被替换时,不重扫全部投影行、不重建整表分组;
+ * 直接从行尾部取末条消息的容器/活动组附注,只替换最后一组。
+ * 返回 null 表示结构翻转(单条↔容器、容器探索态变化、容器 id 变化等)需走全量重建。
+ */
+export function refreshPresentationGroupsTail(
+  prevGroups: readonly PresentationGroup[],
+  rows: readonly PresentationRow[],
+  messages: readonly ChatMessage[],
+): PresentationGroup[] | null {
+  if (messages.length === 0 || prevGroups.length === 0 || rows.length === 0) return null
+  const last = messages[messages.length - 1]
+  if (!last) return null
+  const lastGroupIndex = prevGroups.length - 1
+  const prevGroup = prevGroups[lastGroupIndex]
+  const prevLastBlock = prevGroup?.blocks[prevGroup.blocks.length - 1]
+  if (!prevGroup || !prevLastBlock || prevLastBlock.messageId !== last.id) return null
+
+  let container: ThinkingAgentRow | null = null
+  let activity: ActivityGroupRow | null = null
+  const lastRow = rows[rows.length - 1]!
+  if (lastRow.type === 'message') {
+    // 游离消息:投影末行就是它自己的消息行,零额外扫描。
+    if (lastRow.message.id !== last.id) return null
+  } else {
+    const tailTurnId = lastRow.turnId
+    for (let i = rows.length - 1; i >= 0; i -= 1) {
+      const row = rows[i]!
+      if (row.turnId !== tailTurnId) break
+      if (!activity && row.type === 'activity-group' && row.messageId === last.id) {
+        activity = row
+      }
+      if (row.type === 'thinkingAgent') {
+        const tailMessage = row.messages[row.messages.length - 1]
+        if (tailMessage?.id !== last.id) return null
+        container = row
+        break
+      }
+    }
+    if (!container) return null
+    if (activity && activity.turnId !== container.turnId) return null
+  }
+
+  if (container) {
+    if (!prevGroup.container || prevGroup.container.id !== container.id) return null
+    if (prevGroup.container.isExploring !== container.isExploring) return null
+    const nextBlock: PresentationBlock = {
+      message: last,
+      messageId: last.id,
+      activity,
+      container,
+      isExploring: container.isExploring || (activity?.isExploring ?? false),
+    }
+    const blocks = prevGroup.blocks.slice(0, -1)
+    blocks.push(nextBlock)
+    const nextGroups = prevGroups.slice()
+    nextGroups[lastGroupIndex] = { key: container.id, container, blocks }
+    return nextGroups
+  }
+
+  if (prevGroup.container !== null || prevGroup.key !== last.id) return null
+  const nextGroups = prevGroups.slice()
+  nextGroups[lastGroupIndex] = {
+    key: last.id,
+    container: null,
+    blocks: [
+      {
+        message: last,
+        messageId: last.id,
+        activity: null,
+        container: null,
+        isExploring: false,
+      },
+    ],
+  }
+  return nextGroups
+}
+
 /** 该分组是否携带"探索中"语义(容器位或任一子块的活动组位为真)。 */
 export function groupIsExploring(group: PresentationGroup): boolean {
   if (group.container?.isExploring) return true

@@ -32,8 +32,9 @@ import {
   blockIsProcessNarration,
   buildPresentationGroups,
   groupIsExploring,
+  refreshPresentationGroupsTail,
 } from './presentation-units'
-import type { PresentationBlock } from './presentation-units'
+import type { PresentationBlock, PresentationGroup } from './presentation-units'
 // 票64(2026-10-18 立):版本族读投影 —— regenerate/edit 的多版本 sibling
 // 只渲染激活版本,否则"点一次编辑出两个气泡"(纯函数在 @/lib/message-version-family)。
 // 票59 2/3(2026-10-22):投影吃用户手动切换态(activeVersionByRoot),并给出每条
@@ -838,9 +839,35 @@ export function MessageList({
   //
   // 2026-10-29:这一段整体上移到早退之前 —— 下面的投影分组/渲染块用到 useMemo/useCallback,
   // 放在 `messages.length === 0` 早退之后就违反 Rules of Hooks(本仓 2026-08-16 同型事故)。
-  const renderItems = enableVirtual
-    ? visibleMessages.slice(visibleRange.start, visibleRange.end + 1)
-    : visibleMessages
+  // 性能(2026-12-17 对标 Chrome):虚拟窗口 slice 每帧新数组会让下游分组 memo 全表失效。
+  // 窗口内消息引用逐项未变(流式尾消息在窗口外/未影响窗口)时复用上一帧切片数组。
+  const windowItemsCacheRef = React.useRef<{
+    start: number
+    end: number
+    items: ChatMessage[]
+  } | null>(null)
+  const renderItems = React.useMemo(() => {
+    if (!enableVirtual) {
+      windowItemsCacheRef.current = null
+      return visibleMessages
+    }
+    const start = visibleRange.start
+    const end = visibleRange.end
+    const slice = visibleMessages.slice(start, end + 1)
+    const prev = windowItemsCacheRef.current
+    if (prev && prev.start === start && prev.end === end && prev.items.length === slice.length) {
+      let same = true
+      for (let i = 0; i < slice.length; i += 1) {
+        if (prev.items[i] !== slice[i]) {
+          same = false
+          break
+        }
+      }
+      if (same) return prev.items
+    }
+    windowItemsCacheRef.current = { start, end, items: slice }
+    return slice
+  }, [enableVirtual, visibleMessages, visibleRange.start, visibleRange.end])
 
   const offsets = enableVirtual ? computeCumulative().offsets : []
   const paddings = enableVirtual
@@ -857,18 +884,81 @@ export function MessageList({
   // 投影分组:输入是**本帧窗口内**的消息(`renderItems`,未窗口化时即全集),
   // 输出只是"这些消息怎么分组"。窗口 count / offsets / measureItem 全部仍按消息算,
   // 因此窗口化语义与接入前逐字节一致(兼容性论证见 `presentation-units.ts` 头注 ①)。
-  const presentationGroups = React.useMemo(
-    () => buildPresentationGroups(presentation.rows, renderItems),
-    [presentation, renderItems],
-  )
+  // 流式每 token 前缀消息引用不变:复用前缀分组对象,只刷新最后一组(见
+  // refreshPresentationGroupsTail);结构翻转返回 null 时回退全量重建。
+  const presentationGroupsCacheRef = React.useRef<{
+    window: readonly ChatMessage[]
+    groups: PresentationGroup[]
+  } | null>(null)
+  const presentationGroups = React.useMemo(() => {
+    const prev = presentationGroupsCacheRef.current
+    if (prev && prev.window === renderItems) return prev.groups
+    if (prev && prev.window.length === renderItems.length && renderItems.length > 0) {
+      let samePrefix = true
+      for (let i = 0; i < renderItems.length - 1; i += 1) {
+        if (prev.window[i] !== renderItems[i]) {
+          samePrefix = false
+          break
+        }
+      }
+      const last = renderItems[renderItems.length - 1]
+      const prevLast = prev.window[renderItems.length - 1]
+      if (
+        samePrefix &&
+        last &&
+        prevLast &&
+        last !== prevLast &&
+        last.id === prevLast.id
+      ) {
+        const nextGroups = refreshPresentationGroupsTail(
+          prev.groups,
+          presentation.rows,
+          renderItems,
+        )
+        if (nextGroups) {
+          presentationGroupsCacheRef.current = { window: renderItems, groups: nextGroups }
+          return nextGroups
+        }
+      }
+    }
+    const groups = buildPresentationGroups(presentation.rows, renderItems)
+    presentationGroupsCacheRef.current = { window: renderItems, groups }
+    return groups
+  }, [presentation, renderItems])
   // 消息 → 它在整表里的下标。`isLast` / `isFocused` / 键盘导航都以这个下标为准,
   // 与窗口化前的 `visibleRange.start + idx` 完全同义。
+  // 性能(2026-12-17 对标 Chrome):流式只替换末条消息对象,id 顺序不变 ⇒ 复用旧 Map,
+  // 不再每帧 new Map 全表重建(此前每帧重算还会让 renderMessageBlock 回调失效)。
+  const realIndexCacheRef = React.useRef<{
+    messages: readonly ChatMessage[]
+    map: Map<string, number>
+  } | null>(null)
   const realIndexById = React.useMemo(() => {
+    const prev = realIndexCacheRef.current
+    if (prev && prev.messages.length === visibleMessages.length) {
+      if (visibleMessages.length === 0) return prev.map
+      let same = true
+      for (let i = 0; i < visibleMessages.length - 1; i += 1) {
+        if (prev.messages[i] !== visibleMessages[i]) {
+          same = false
+          break
+        }
+      }
+      if (
+        same &&
+        prev.messages[visibleMessages.length - 1]?.id ===
+          visibleMessages[visibleMessages.length - 1]?.id
+      ) {
+        realIndexCacheRef.current = { messages: visibleMessages, map: prev.map }
+        return prev.map
+      }
+    }
     const map = new Map<string, number>()
     for (let i = 0; i < visibleMessages.length; i += 1) {
       const m = visibleMessages[i]
       if (m) map.set(m.id, i)
     }
+    realIndexCacheRef.current = { messages: visibleMessages, map }
     return map
   }, [visibleMessages])
 
