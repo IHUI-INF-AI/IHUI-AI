@@ -13,7 +13,6 @@
  * `hooks/use-master-voice-loop.ts`，本文件只剩取数接线与 props 传递。
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Alert } from 'react-native'
 import {
   useFocusEffect,
   useIsFocused,
@@ -57,6 +56,7 @@ import { useMasterVoiceLoop } from '../hooks/use-master-voice-loop'
 import { copyText } from '../lib/clipboard-copy'
 import { MasterInputSlot } from '../components/chat/MasterInputSlot'
 import { MasterTierPicker } from '../components/chat/MasterTierPicker'
+import { appAlert } from '../components/BottomPops'
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Master'>
 
@@ -245,7 +245,7 @@ export function MasterScreen() {
           voiceDuration={voice.duration}
           voiceLevel={voice.level}
           onPlusToggle={() => {
-            Alert.alert('新对话', '当前对话会自动保留在历史记录里，可在右上角菜单随时找回。', [
+            appAlert('新对话', '当前对话会自动保留在历史记录里，可在右上角菜单随时找回。', [
               { text: '取消', style: 'cancel' },
               { text: '开始新对话', onPress: chat.newSession },
             ])
