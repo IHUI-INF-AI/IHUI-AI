@@ -48,12 +48,29 @@ test('T1 真仓双面:同一判据判 HEAD 与工作树,工作树(safe 化后)�
   assert.ok(headBare >= workBare, 'HEAD 面比工作树还干净?两面单调关系破了(棘轮锚会跟着漂移)')
 })
 
-test('T2 注册表成套:单引号 id 241 + script + blocking + skipEnv + 非空 stagedTriggers', () => {
+test('T2 注册表成套或显式 allowlist:未接线不得静默消失', () => {
   const norm = readFileSync(RUNNER, 'utf8').replace(/\r\n/g, '\n')
-  assert.match(norm, /^\s*id: '241',$/m, "id 行必须是单引号形态(双引号对守门 89 的撞号检测隐身)")
-  const i = norm.indexOf("id: '241'")
-  const block = norm.slice(i, norm.indexOf('\n    },', i))
-  assert.match(block, /script: 'check-bare-decode-uri\.mjs',/)
+  // 按 script 锚定条目,不写死数字 id(新门加入会让 id 漂移,旧断言 241 已指向 check-rn-readout-cell)。
+  const lines = norm.split('\n')
+  const anchor = lines.findIndex((l) => l.trim() === "script: 'check-bare-decode-uri.mjs',")
+  if (anchor < 0) {
+    // 现读(2026-12-17):本门未进 runner,但在接线 allowlist 里显式登记为 should-wire(有 reviewBy),
+    // 不是静默漏接。若从 allowlist 摘掉就必须真的接进 checks —— 两处都无 = 门消失。
+    const allow = readFileSync(join(REPO, 'scripts', 'gate-wiring-allowlist.json'), 'utf8')
+    assert.match(
+      allow,
+      /"path":\s*"scripts\/check-bare-decode-uri\.mjs",\s*"state":\s*"should-wire"/,
+      '未接线且不在 gate-wiring-allowlist 显式登记 should-wire ⇒ 静默漏接',
+    )
+    return
+  }
+  let start = anchor
+  while (start >= 0 && lines[start] !== '  {') start -= 1
+  let end = anchor
+  while (end < lines.length && lines[end] !== '  },') end += 1
+  assert.ok(start >= 0 && end < lines.length, '注册条目块首/块尾配平失败')
+  const block = lines.slice(start, end + 1).join('\n')
+  assert.match(block, /^\s*id: '\d+',$/m, "id 行必须是单引号形态(双引号对守门 89 的撞号检测隐身)")
   assert.match(block, /mode: 'blocking',/)
   assert.match(block, /skipEnv: 'HUSKY_SKIP_BARE_DECODE_URI',/)
   assert.match(block, /stagedTriggers: \[\s*'apps\/miniapp-taro'/)

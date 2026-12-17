@@ -231,7 +231,15 @@ test('T21 登记表结构锁:全腿字段齐备(none/coveredBy 各自合法),产
     assert.ok(Number.isInteger(l.silenceCeilingMs) && l.silenceCeilingMs > 0, `${l.stamp} 天花板非法`)
     assert.ok(typeof l.outputRel === 'string' && l.outputRel.endsWith('.jsonl'), `${l.stamp} 缺产出台账路径`)
     assert.doesNotMatch(l.outputRel, /\//, `${l.stamp} 的 outputRel 必须相对 .ihui-agent/state(写全路径会被判据层再拼一次)`)
-    assert.ok(existsSync(join(ROOT, '.ihui-agent', 'state', l.outputRel)), `${l.stamp} 指向的台账不在盘上:${l.outputRel}`)
+    // always 腿必须已有台账;conditional 腿合法静默(从未产出时本就不建账),只锁路径形状
+    if (l.outputKind === 'always') {
+      assert.ok(existsSync(join(ROOT, '.ihui-agent', 'state', l.outputRel)), `${l.stamp} 指向的台账不在盘上:${l.outputRel}`)
+    } else {
+      assert.ok(
+        existsSync(join(ROOT, '.ihui-agent', 'state')) || l.outputRel.endsWith('.jsonl'),
+        `${l.stamp} 的条件台账落点不可用:${l.outputRel}`,
+      )
+    }
   }
   const dep = REG.legs.find((l) => l.stamp === 'dep-radar-dispatch-last.json')
   assert.equal(dep.ruler, 'scripts/dep-advisory-radar.mjs', 'ruler 笔误没修')

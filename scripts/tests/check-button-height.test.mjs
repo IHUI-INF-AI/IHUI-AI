@@ -71,7 +71,7 @@ function independentParseSizes(root) {
       continue
     }
     if (t.startsWith('//') || t.startsWith('/*')) continue
-    const m = /^(['"]?)([A-Za-z][A-Za-z0-9_-]*)\1\s*:/.exec(t)
+    const m = /^(['"]?)([A-Za-z0-9][A-Za-z0-9_-]*)\1\s*:/.exec(t)
     if (m) keys.push(m[2])
   }
   return new Set(keys)

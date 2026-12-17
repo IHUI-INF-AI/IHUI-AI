@@ -164,7 +164,7 @@ $msgG44Other = 'git merge --ff-only 本轮远端 tip 分叉且自动收敛无效
 T '11h 不同故障族不共槽(构建失败 vs ff 分叉)' ((Get-AlertIdentitySig -Message $msgG44Other -Reason '') -ne (Get-AlertIdentitySig -Message $msgG21 -Reason '')) "另族:$(Get-AlertIdentitySig -Message $msgG44Other -Reason '')"
 
 Write-Output '[12] G-21 装车锁:身份合成真的接进派发入口与调用点(否则上面全绿只是模块自洽)'
-T '12a Invoke-FailNotify 有 -Reason 参数' ($src -match 'function Invoke-FailNotify \{[\r\n]+\s*param\([^\r\n]*\[string\]\$Reason') '派发入口不吃原因 ⇒ 本票等于没做'
+T '12a Invoke-FailNotify 有 -Reason 参数' ($src -match 'function Invoke-FailNotify \{[\s\S]{0,1500}?param\([^\r\n]*\[string\]\$Reason') '派发入口不吃原因 ⇒ 本票等于没做'
 T '12b 去重判定吃含原因身份' ($src -match 'Test-AlertDueByIdentity -Sig \$dedupSig') '仍吃消息面 $sig ⇒ 换病因照样被旧槽压住'
 T '12c 宽限窗锚点仍吃消息面(病因漂移不得重置宽限窗,否则换因反而永久静默)' ($src -match 'Test-AlertSuppressionGrace -Sig \$sig\b') '锚点换成含原因身份 ⇒ 每轮换因重新起锚,escalated 到不了'
 T '12d Fail 转发 -Reason' ($src -match 'Invoke-FailNotify -m \$m -Detail \$Detail -Reason \$Reason -Stall') 'Fail 通道没原因 ⇒ 构建/ff 类照样哑'

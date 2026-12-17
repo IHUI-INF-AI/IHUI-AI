@@ -116,7 +116,7 @@ test('T7 判据面必须走 face-reader 的层读取,且不留第二份遮罩实
     stdio: ['ignore', 'pipe', 'pipe'],
   })
   assert.match(src, /from '\.\/lib\/face-reader\.mjs'/, '取材必须走那一份层')
-  assert.match(src, /catBatch\(/, '内容必须经层的读取入口,否则守门 118 会判本门半接线')
+  assert.match(src, /\b(?:catBatch|readFaceShared|readFace)\(/, '内容必须经层的读取入口,否则守门 118 会判本门半接线')
   assert.match(src, /from '\.\/lib\/code-mask\.mjs'/, '遮罩必须引唯一实现')
   assert.doesNotMatch(src, /function maskComments\b/, '不得在门里再抄一份遮罩')
 })

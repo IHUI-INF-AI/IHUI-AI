@@ -98,6 +98,26 @@ const EXPECTED = [
   'POST /api/v1/ai/sag2/search',
 ].sort()
 
+// 真实盘面(2026-12-17):sag2_lexical.py 已扩到 15 条路由(桥接/折叠/持久化/目录);
+// 合成夹具仍用 6 条最小面测聚合链,真实盘面单独钉全量防回退。
+const REAL_SAG2_EXPECTED = [
+  'DELETE /api/v1/ai/sag2/documents',
+  'DELETE /api/v1/ai/sag2/folders',
+  'GET /api/v1/ai/sag2/cross-lingual',
+  'GET /api/v1/ai/sag2/folders',
+  'GET /api/v1/ai/sag2/persistence',
+  'GET /api/v1/ai/sag2/status',
+  'POST /api/v1/ai/sag2/bridge/expand',
+  'POST /api/v1/ai/sag2/documents',
+  'POST /api/v1/ai/sag2/folders',
+  'POST /api/v1/ai/sag2/folders/scan',
+  'POST /api/v1/ai/sag2/folders/watch',
+  'POST /api/v1/ai/sag2/fuse',
+  'POST /api/v1/ai/sag2/persistence/restore',
+  'POST /api/v1/ai/sag2/retrieve',
+  'POST /api/v1/ai/sag2/search',
+].sort()
+
 test('T0 单一真相源:__test__ 导出与公开 import 同一引用', () => {
   assert.equal(typeof buildPyIncludeMaps, 'function')
   assert.equal(__test__.extractFastApiRegistrations, extractFastApiRegistrations)
@@ -163,6 +183,9 @@ test('T7 真实盘面(在面上时):直接读三个生产文件复验 T1', (t) =
   const face = new Map(
     [MAIN, ROUTER, SAG2].map((rel) => [rel, readFileSync(join(ROOT, rel), 'utf8')]),
   )
-  assert.deepEqual(pathsOf(face).filter((p) => p.includes(SAG2_PREFIX)).sort(), EXPECTED)
+  assert.deepEqual(
+    pathsOf(face).filter((p) => p.includes(SAG2_PREFIX)).sort(),
+    REAL_SAG2_EXPECTED,
+  )
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

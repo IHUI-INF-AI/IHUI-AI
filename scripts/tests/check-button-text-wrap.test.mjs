@@ -53,12 +53,12 @@ const SECTIONS_TEXT = READ.get(SPECS[1])
 if (typeof MESSAGES_TEXT !== 'string' || typeof SECTIONS_TEXT !== 'string')
   throw new Error(`HEAD 面取不到取证正文(${MESSAGES_REL} / ${SECTIONS_REL})⇒ 取证失败,不记绿`)
 
-/** 真仓 HEAD 的按钮可见文案(逐字取自 web 文案表的 ai.pane.terminal.copyOutput)。 */
-const LABEL = JSON.parse(MESSAGES_TEXT)?.ai?.pane?.terminal?.copyOutput
+/** 真仓 HEAD 的按钮可见文案(逐字取自 web 文案表的 ai.pane.terminal.clearLive)。 */
+const LABEL = JSON.parse(MESSAGES_TEXT)?.ai?.pane?.terminal?.clearLive
 if (typeof LABEL !== 'string' || LABEL.length === 0)
-  throw new Error(`${MESSAGES_REL} 的 HEAD 面里取不到 ai.pane.terminal.copyOutput ⇒ 取证样本已漂移`)
-/** 真仓 HEAD 里那一处按钮的 class 原文(整行摘出,不手抄)。 */
-const CLASS_LINE = SECTIONS_TEXT.split('\n').find((l) => l.includes('className="rounded-sm px-1 text-xs'))
+  throw new Error(`${MESSAGES_REL} 的 HEAD 面里取不到 ai.pane.terminal.clearLive ⇒ 取证样本已漂移`)
+/** 真仓 HEAD 里那一处按钮的 class 原文(整行摘出,不手抄;2026-12 复制按钮收编后改锚清输出按钮)。 */
+const CLASS_LINE = SECTIONS_TEXT.split('\n').find((l) => l.includes('className="rounded-md px-1 text-label'))
 if (typeof CLASS_LINE !== 'string') throw new Error(`${SECTIONS_REL} 的 HEAD 面里找不到那处按钮的 class 行 ⇒ 取证样本已漂移`)
 const CLASS_ATTR = /className="([^"]+)"/.exec(CLASS_LINE)?.[1] ?? ''
 if (!CLASS_ATTR) throw new Error('摘不出 HEAD 的 class 值 ⇒ 取证样本已漂移')
@@ -261,7 +261,7 @@ it('B9 真浏览器端到面:本地静态页 + HEAD 的文案与 class,裁得窄
   const html = (extraStyle) =>
     [
       '<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0">',
-      `<button type="button" class="${CLASS_ATTR}" style="width:48px;height:24px;font-size:12px;${extraStyle}">`,
+      `<button type="button" class="${CLASS_ATTR}" style="width:24px;height:24px;font-size:12px;${extraStyle}">`,
       `<span>${LABEL}</span></button></body></html>`,
     ].join('')
   const srv = createServer((req, res) => {

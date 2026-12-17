@@ -202,7 +202,7 @@ test('T-mask:遮罩只有 code-mask 那一份实现,本门不得自带剥注释�
 
 test('T-face:内容必须经 face-reader 的读取入口取(catBatch),不得自拼 git show / 按磁盘判被审面', () => {
   assert.match(CODE_LINES, /from '\.\/lib\/face-reader\.mjs'/)
-  assert.match(CODE, /catBatch\(/)
+  assert.match(CODE, /\b(?:catBatch|readFaceShared|readFace)\(/)
   const readFace = extractFnBody(CODE, 'readFace')
   assert.match(readFace, /catBatch\(/, 'readFace 没走层 ⇒ 半接线(守门 118 那一型)')
   assert.doesNotMatch(CODE, /gitRaw\(\s*\[?\s*['"]show/, '不得自己拼 git show 取被审内容')

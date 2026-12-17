@@ -32,6 +32,7 @@ import {
   ABSENT,
   REPO_GIT_IDENTITY_ARGS,
   alignSharedIndex,
+  attestBypassCommit,
   casUpdateRef,
   git,
   headBlobOf,
@@ -275,6 +276,12 @@ export function healHeadWatermark({ root = SCRIPT_ROOT, maxRounds = 5 } = {}) {
       : { root }
     const ok = casUpdateRef(newCommit, head, casOpts)
     if (!ok) continue
+    attestBypassCommit(newCommit, {
+      root,
+      headBefore: head,
+      source: 'post-commit-watermark-heal',
+      reason: 'post-commit 同步补注溯源水印改写了 HEAD 对象(不改业务语义)',
+    })
     const worktree = syncWorktree(root, bad)
     const index = alignAfterHeal(root, bad, head)
     return {

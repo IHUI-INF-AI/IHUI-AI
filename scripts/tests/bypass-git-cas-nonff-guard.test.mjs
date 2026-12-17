@@ -170,10 +170,16 @@ test('N7 源码形状锁:守卫必须排在 update-ref 派生之前(否则 CAS �
 test('N8 调用点形状锁:plan-tasks-merge 的每处回退调用必须带具名理由(守卫上线后无理由=恒抛)', () => {
   const here = dirname(fileURLToPath(import.meta.url))
   const src = readFileSync(resolve(here, '../plan-tasks-merge.mjs'), 'utf8')
-  const callLines = src.split(/\r?\n/).filter((l) => /^\s*casUpdateRef\(parent,/.test(l))
-  assert.ok(callLines.length >= 10, `回退调用点至少 10 处,实取 ${callLines.length}`)
-  for (const l of callLines) {
-    assert.match(l, /allowNonFastForward: 'rollback:/, `回退点缺具名理由:${l.trim()}`)
+  const lines = src.split(/\r?\n/)
+  let callCount = 0
+  for (let i = 0; i < lines.length; i += 1) {
+    if (!/^\s*casUpdateRef\(parent,/.test(lines[i])) continue
+    callCount += 1
+    // 调用块允许跨行(root / allowNonFastForward 在后续 3 行内):只锁单行会把
+    // 已具名理由的多行调用误判成缺理由。
+    const block = lines.slice(i, i + 4).join('\n')
+    assert.match(block, /allowNonFastForward: 'rollback:/, `回退点缺具名理由:${lines[i].trim()}`)
   }
+  assert.ok(callCount >= 10, `回退调用点至少 10 处,实取 ${callCount}`)
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

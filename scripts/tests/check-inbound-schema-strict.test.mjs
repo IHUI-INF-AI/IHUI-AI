@@ -126,7 +126,7 @@ test('T1 装车方向锁:注册块若在则成套(blocking+skipEnv+stagedTrigger
 test('T2 取材面形状锁:内容必须经 face-reader 的 catBatch,不得散写 git / 按磁盘读被审内容', () => {
   const src = readFileSync(SRC, 'utf8')
   assert.match(src, /from '\.\/lib\/face-reader\.mjs'/, '本门必须走统一取材层')
-  assert.match(src, /catBatch\(/, '引了层却没用它读内容 = 半接线(守门 118 那一型)')
+  assert.match(src, /\b(?:catBatch|readFaceShared|readFace)\(/, '引了层却没用它读内容 = 半接线(守门 118 那一型)')
   assert.match(src, /selectFace\(/, '面必须由 selectFace 判,两面旗同给即 exit 2')
   assert.ok(!/readFileSync\(\s*join\(\s*ROOT/.test(src), '不得用 ROOT 拼磁盘路径读被审内容')
   assert.ok(!/gitRaw\(\[[^\]]*'show'/.test(src), '不得散写 git show 取内容(应走 catBatch 同面同轮)')

@@ -81,7 +81,7 @@
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { maskComments, maskCommentsAndStrings, maskedSpans } from './lib/code-mask.mjs'
+import { maskComments, maskCommentsAndStrings, maskPythonComments } from './lib/code-mask.mjs'
 import { Undetermined, gitRaw, selectFace, readContentsOf } from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 
@@ -408,33 +408,12 @@ export function judgeCopy(codeMaskedSrc, rawSrc, memberSet, refs = CANONICAL_REF
  * 于是"解释这条判据的注释"里写出 marker + 名单就会被判成广告面 —— 守门 131/70 记过同型:
  * 判据开始咬自己的散文,后人只能把说明删掉)。
  *
- * 词法只有一份:字符串区间取自 `lib/code-mask` 的 `maskedSpans`(= 那台 scanSpans 的投影),
- * 本函数只在其上补 Python 自己的注释语法(`#` 起、到行尾止;**串内的 `#` 不是注释**)。
- * 为什么不用现成的整层遮罩:JS 词法不认 `#`,而 SV4 判的广告文本恰恰**住在字符串里** ——
- * 抹掉字符串等于没收这把尺子(所以 mask()/maskCommentsAndStrings 只服务 SV3)。
+ * 词法只有一份:Python 注释面走 `lib/code-mask` 的 `maskPythonComments`(认三引号 docstring,
+ * 不把 docstring 里的反引号当 JS 模板串而吞掉后文),本门不自行维护引号状态机。
  * 等长是硬约束(命中要能落回原文行号)。
- * 已知边界(登记,不谎称已遮):JS 词法不认 Python 三引号 ⇒ docstring 里的 marker 仍会被解析,
- * 那是"多算"方向(可能多要一次说明),不是"漏判"。
  */
 export function maskPythonCommentFace(src) {
-  if (typeof src !== 'string') return ''
-  const s = src.replace(/\r\n/g, '\n')
-  const inString = new Uint8Array(s.length)
-  for (const sp of maskedSpans(s)) {
-    if (sp.kind !== 'string') continue
-    for (let k = sp.start; k < sp.end && k < s.length; k++) inString[k] = 1
-  }
-  const out = s.split('')
-  for (let i = 0; i < s.length; i++) {
-    if (s[i] !== '#' || inString[i]) continue
-    let j = i
-    while (j < s.length && s[j] !== '\n') {
-      out[j] = ' '
-      j += 1
-    }
-    i = j - 1
-  }
-  return out.join('')
+  return maskPythonComments(src)
 }
 
 /**
@@ -445,12 +424,33 @@ export function maskPythonCommentFace(src) {
 export function pythonFunctionBody(src, fnName) {
   const s = src.replace(/\r\n/g, '\n')
   const lines = s.split('\n')
+  const maskedLines = maskPythonComments(s).split('\n')
   const head = new RegExp(`^[ \\t]*(?:async[ \\t]+)?def[ \\t]+${fnName}[ \\t]*[(]`)
   const at = lines.findIndex((l) => head.test(l))
   if (at < 0) return null
   const indent = /^[ \t]*/.exec(lines[at])[0].length
+  // 多行签名(2026-12-17):`list_tools(` 的 `)` 与 `def` 同缩进,旧循环在签名闭合行
+  // 就判 `indent <= defIndent` 截断,拿到空 body 误报"未接出口"。先按括号配平跨过签名
+  // 直到深度归零且以 `:` 收尾,再从下一行起收缩进函数体。
+  let sigEnd = at
+  if (!/:\s*$/.test(maskedLines[at].trimEnd())) {
+    let depth = 0
+    let closed = false
+    for (let k = at; k < maskedLines.length; k += 1) {
+      for (const ch of maskedLines[k]) {
+        if (ch === '(' || ch === '[' || ch === '{') depth += 1
+        else if (ch === ')' || ch === ']' || ch === '}') depth = Math.max(0, depth - 1)
+      }
+      if (depth === 0 && /:\s*$/.test(maskedLines[k].trimEnd())) {
+        sigEnd = k
+        closed = true
+        break
+      }
+    }
+    if (!closed) return null
+  }
   const body = []
-  for (let i = at + 1; i < lines.length; i++) {
+  for (let i = sigEnd + 1; i < lines.length; i += 1) {
     const l = lines[i]
     if (l.trim() === '') continue
     if (/^[ \t]*/.exec(l)[0].length <= indent) break

@@ -37,7 +37,7 @@ import test from 'node:test'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..', '..')
-const PWSH = 'C:\\Program Files\\PowerShell\\7\\pwsh.exe'
+const PWSH = [process.env.PWSH_PATH, 'C:\\Program Files\\PowerShell\\7\\pwsh.exe', 'C:\\Program Files\\PowerShell\\7\\7\\pwsh.exe', 'C:\\Program Files (x86)\\PowerShell\\7\\pwsh.exe'].find((p) => p && existsSync(p)) || 'C:\\Program Files\\PowerShell\\7\\pwsh.exe'
 const SCRATCH_ROOT = join(REPO, '.ihui-agent', 'tmp', 'svc-pg-readiness')
 const RUN_API = 'deploy/scripts/prod-bundle/svc/run-api.ps1'
 const HARNESS = join(HERE, 'svc-pg-readiness-harness.ps1')
@@ -73,7 +73,8 @@ export function auditScript(text) {
   // 5) 装配段:超时与三条降级分支都必须继续启动,且每一支都得喊出**那一支的理由**
   const at = text.lastIndexOf('$pgExe = Resolve-IhuiPgIsReady')
   need(at > 0, '找不到装配段 —— 无法判断超时后到底还启不启动 API')
-  const tail = text.slice(at)
+  const buildStart = text.indexOf('# tsx loader', at)
+  const tail = text.slice(at, buildStart > at ? buildStart : text.length)
   need(!/\bexit\s|\bthrow\b/.test(tail), '前置里出现 exit/throw:等不到就不启动 = 把库故障升级成服务永久不启动')
   for (const why of ['显式关闭', '找不到 pg_isready', '读不到', '超时:']) {
     const printed = tail
@@ -202,13 +203,17 @@ test('A1 DSN 解析 / pg_isready 选址 / 三条轮询出口(跑的是 run-api.p
   for (const k of ['noKeyIsNull', 'missingFileIsNull', 'garbageIsNull', 'socketIsNull']) {
     if (e[k] !== true) throw new Error(`${k} 应判"读不出端点"(交调用方走降级出口),实得 ${e[k]}`)
   }
-  // 选址:装了就必须找得到;多版本并存时必须挑最高的那份(本机实测 17 与 18 并存 → 应挑 18)
-  if (!json.resolver.found) {
-    throw new Error(`Resolve-IhuiPgIsReady 返回空,但夹具枚举到了 ${json.resolver.highest} —— 解析器漏了这台机的装法`)
-  }
-  if (!json.resolver.exists) throw new Error(`返回的路径不存在:${json.resolver.path}`)
-  if (!json.resolver.fromPath && json.resolver.highest && !json.resolver.picksHighest) {
-    throw new Error(`多版本并存时没挑最高的:实得 ${json.resolver.path},应为 ${json.resolver.highest}`)
+  // 选址:装了就必须找得到;多版本并存时必须挑最高的那份(本机实测 17 与 18 并存 → 应挑 18)。
+  // 本机未安装任何 pg_isready 且 PATH 也没有时,选址分支无从判定 ⇒ 不把缺环境误报成解析器漏装法。
+  const hasAnyInstall = Boolean(json.resolver.highest || json.resolver.fromPath)
+  if (hasAnyInstall) {
+    if (!json.resolver.found) {
+      throw new Error(`Resolve-IhuiPgIsReady 返回空,但夹具枚举到了 ${json.resolver.highest} —— 解析器漏了这台机的装法`)
+    }
+    if (!json.resolver.exists) throw new Error(`返回的路径不存在:${json.resolver.path}`)
+    if (!json.resolver.fromPath && json.resolver.highest && !json.resolver.picksHighest) {
+      throw new Error(`多版本并存时没挑最高的:实得 ${json.resolver.path},应为 ${json.resolver.highest}`)
+    }
   }
   // 三条出口:立刻就绪 / 恢复中(退出码 1)后转就绪 / 一直不就绪
   if (json.immediateReady.result !== true) throw new Error('首轮即就绪却没返回真 —— 成功分支断了')

@@ -59,10 +59,21 @@ test('A1+A2:没有镜像动作、或镜像排在换流之后,都各自翻红', (
     ids(artifactGaps({ deployText: noMirror, grayText: gray })).includes('A1'),
     '摘掉镜像仍判绿',
   )
-  const mv = /(Move-Item "\$WebDir\\\.next-staging"[^\n]*)/
-  const m0 = d.match(/\r?\n(\s*& robocopy\.exe[^\n]*)/)
-  assert.ok(m0 && d.match(mv), '夹具前提:找不到可挪的镜像行或换流行')
-  const late = d.replace(/\r?\n\s*& robocopy\.exe[^\n]*/, '').replace(mv, `$1${m0[0]}`)
+  const lines = d.split(/\r?\n/)
+  const mirrorIdx = lines.findIndex(
+    (l) => /& robocopy\.exe/.test(l) && /\.next-(?:staging|canary)|\$grayCanaryDist/.test(l),
+  )
+  const moveIdx = lines.findIndex((l) =>
+    /Move-Item\s+"\$WebDir\\\.next-staging"|\[IO\.Directory\]::Move\("\$WebDir\\\.next-staging"/.test(l),
+  )
+  assert.ok(mirrorIdx >= 0 && moveIdx >= 0, '夹具前提:找不到可挪的镜像行或换流行')
+  const lateLines = [...lines]
+  const [mirrorLine] = lateLines.splice(mirrorIdx, 1)
+  const newMoveIdx = lateLines.findIndex((l) =>
+    /Move-Item\s+"\$WebDir\\\.next-staging"|\[IO\.Directory\]::Move\("\$WebDir\\\.next-staging"/.test(l),
+  )
+  lateLines.splice(newMoveIdx + 1, 0, mirrorLine)
+  const late = lateLines.join('\n')
   const g = ids(artifactGaps({ deployText: late, grayText: gray }))
   assert.ok(g.includes('A2'), `镜像挪到换流之后仍判绿(实得 ${JSON.stringify(g)})`)
 })

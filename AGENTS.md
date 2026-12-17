@@ -472,7 +472,7 @@ React 事件对象的 `e.currentTarget` 在 handler 返回后置 null:异步回�
 
 <!-- 2026-12-16 门207清偿:本节逐门速查条目(门 334/336/337/防膨胀/横向边线/RN 强调色/worktree 运行面等)与「不迁的三条硬约束」原文已整区逐字移入 .ihui-agent/archive/AGENTS_trim-2026-12-16.md;门名全量清单见 README.md「守门门名全量清单」,逐门判据见 docs/GATEKEEPERS.md,档位/跳过变量以 scripts/guardian-runner.mjs 现值为准。 -->
 
-- **已接线门点名(门 89 R4 双向可见,改名/下线前先补行)**:`check-ai-empty-state-coverage.mjs` `check-alert-identity-volatility.mjs` `check-cross-end-tokens.mjs` `check-disk-root-hygiene.mjs` `check-env-drift.mjs` `check-miniapp-css-landing.mjs` `check-miniapp-taro-style-parity.mjs` `check-miniapp-tokens-sync.mjs` `check-nav-dead-links.mjs` `check-prod-bundle-shadow.mjs` `check-public-path-probe.mjs` `check-rn-accent-surface.mjs` `check-semantic-icons.mjs` `check-service-binary-paths.mjs` `check-watermark-coverage.mjs` `check-worktree-runtime.mjs`。
+- **已接线门点名(门 89 R4 双向可见,改名/下线前先补行)**:`check-ai-empty-state-coverage.mjs` `check-alert-identity-volatility.mjs` `check-cross-end-tokens.mjs` `check-disk-root-hygiene.mjs` `check-env-drift.mjs` `check-miniapp-css-landing.mjs` `check-miniapp-taro-style-parity.mjs` `check-miniapp-tokens-sync.mjs` `check-nav-dead-links.mjs` `check-prod-bundle-shadow.mjs` `check-public-path-probe.mjs` `check-rn-accent-surface.mjs` `check-semantic-icons.mjs` `check-service-binary-paths.mjs` `check-watermark-coverage.mjs` `check-worktree-runtime.mjs` `check-auth-cookie-domain-scope.mjs`(跳过 `HUSKY_SKIP_AUTH_COOKIE_DOMAIN_SCOPE`) `check-compaction-denominator.mjs` `check-merge-addition-loss.mjs` `check-monitor-runtime-parity.mjs`;箭头图标唯一实现:`components/MoreLink.tsx`。
 
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
 
@@ -502,5 +502,3 @@ React 事件对象的 `e.currentTarget` 在 handler 返回后置 null:异步回�
 
 原 18KB 逐条索引已整区移入 `docs/AGENTS_guard-index-archive-2026-12-03.md`,避免逐字注入面超预算。
 查询与执行唯一入口:`node scripts/guardian-runner.mjs --only=<id|script>`;档位与应急跳过变量以 runner 及各门脚本现值为准。
-<!-- 2026-12-11 体积清偿:本节原 357-359 行(品牌 Logo 门 333 / 禁止分割线 / 空态 AI 入口覆盖)与 §114「其他 UI 硬规则」、§318(325 行空态 AI)逐字重复,整三段移入 .ihui-agent/archive/AGENTS_trim-2026-12-11.md;门名与判据以 runner / 门体现值为准,不另立第二份。 -->
-<!-- 2026-12-11 体积清偿:RN 容器底色分层原在本节有第二份(23 例旧版),与 §114 的 26 例新版逐字冲突 ⇒ 删旧留新,以 §114 那份为唯一正文。 -->

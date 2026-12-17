@@ -156,7 +156,7 @@ test('T6 留痕日志缺失 ⇒ exit 2(未判定,绝不静默绿)', () => {
     put(dir, 'a.txt', 'v1\n'); run('add', '-A'); run('commit', '-qm', 'c1')
     const r = runGate(dir)
     assert.equal(r.status, 2, `stdout=${r.stdout}\nstderr=${r.stderr}`)
-    assert.match(r.stderr, /无法判定/)
+    assert.match(`${r.stdout}${r.stderr}`, /未判定/)
   } finally { rmScratch(dir) }
 })
 

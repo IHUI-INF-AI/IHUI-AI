@@ -44,9 +44,9 @@ function makeRepo(dir) {
     0,
     'git archive HEAD scripts 失败:' + String(arc.stderr ?? arc.error ?? '').slice(0, 200),
   )
-  // Git Bash 的 GNU tar 会把 "C:" 当成远程主机语法 ⇒ 必须 --force-local + 正斜杠路径
-  const fsPath = (p) => String(p).replace(/\\/g, '/')
-  const untar = spawnSync('tar', ['--force-local', '-xf', fsPath(tar), '-C', fsPath(dir)], {
+  // 用相对归档名 + cwd=dir 解包:bsdtar/GNU tar 都接受,且不会把 C:/... 误当远程主机
+  const untar = spawnSync('tar', ['-xf', 'scripts-head.tar', '-C', '.'], {
+    cwd: dir,
     windowsHide: true,
     stdio: ['ignore', 'pipe', 'pipe'],
     encoding: 'utf8',

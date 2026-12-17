@@ -58,9 +58,10 @@ test('② 票键相符且 files>0 ⇒ 解析器判 ok,文件去重', () => {
 test('③ 调度分支:非零退出先读清单,合法则 session-ok;否则仍走原失败分支', () => {
   // 清单路径必须由 manifestPathOf(key) 现算,不能手拼 .ihui-agent 字面量。
   assert.ok(manifestPathOf(KEY).includes(KEY), '清单路径必须带票键')
+  assert.match(SOURCE, /const manifestAbs = join\(ROOT, manifestPathOf\(key\)\)/)
   assert.match(
     SOURCE,
-    /parseArtifactManifest\(\s*readFileSync\(\s*join\(ROOT,\s*manifestPathOf\(key\)\),\s*'utf8'\s*\),\s*key\s*\)/s,
+    /parseArtifactManifest\(\s*readFileSync\(\s*manifestAbs,\s*'utf8'\s*\),\s*key\s*\)/s,
     '非零退出分支必须先读本票清单',
   )
   assert.match(

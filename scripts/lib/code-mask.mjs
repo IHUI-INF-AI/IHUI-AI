@@ -763,4 +763,50 @@ export function maskScriptComments(src, dialect) {
   }
   return out.join('')
 }
+
+/**
+ * Python 面的**等长**注释遮罩(2026-12-17):`#` 到行尾换成空格,字符串/三引号 docstring
+ * 内原样保留(判据要读字符串里的广告名单,所以只遮注释不遮串)。
+ * 为什么不用 JS 词法:`maskedSpans` 不认 Python 三引号与 `#`,真仓 mcp_server.py 的
+ * docstring 里成对/未闭合反引号会把后文吞成模板串,导致文件尾追加的注释 arm 漏遮。
+ * 处理 `'`/`"`/`'''`/`"""`、反斜杠转义与未闭合单行串。
+ * @param {string} src 原文
+ * @returns {string} 与原文等长、同行号可对齐的遮罩面
+ */
+export function maskPythonComments(src) {
+  if (typeof src !== 'string') return ''
+  const s = src.replace(/\r\n/g, '\n')
+  const out = s.split('')
+  let i = 0
+  while (i < s.length) {
+    const c = s[i]
+    if (c === '#') {
+      while (i < s.length && s[i] !== '\n') {
+        out[i] = ' '
+        i += 1
+      }
+      continue
+    }
+    if (c === '"' || c === "'") {
+      const triple = s.startsWith(c.repeat(3), i)
+      const quote = triple ? c.repeat(3) : c
+      i += quote.length
+      while (i < s.length) {
+        if (s[i] === '\\') {
+          i += 2
+          continue
+        }
+        if (s.startsWith(quote, i)) {
+          i += quote.length
+          break
+        }
+        if (!triple && s[i] === '\n') break
+        i += 1
+      }
+      continue
+    }
+    i += 1
+  }
+  return out.join('')
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

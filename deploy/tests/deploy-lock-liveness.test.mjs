@@ -26,7 +26,7 @@
 // 只做"派生真实现场 + 断言结论",不在 JS 里重写判据(§22c:镜像只复读实现就是复读机)。
 // =============================================================================
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
 import { dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
@@ -35,7 +35,7 @@ import assert from 'node:assert/strict'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..', '..')
 const HARNESS = join(HERE, 'deploy-lock-liveness-harness.ps1')
-const PWSH = 'C:\\Program Files\\PowerShell\\7\\pwsh.exe'
+const PWSH = [process.env.PWSH_PATH, 'C:\\Program Files\\PowerShell\\7\\pwsh.exe', 'C:\\Program Files\\PowerShell\\7\\7\\pwsh.exe', 'C:\\Program Files (x86)\\PowerShell\\7\\pwsh.exe'].find((p) => p && existsSync(p)) || 'C:\\Program Files\\PowerShell\\7\\pwsh.exe'
 const SCRATCH_ROOT = join(REPO, '.ihui-agent', 'tmp', 'deploy-lock-liveness')
 
 function runHarness(name) {

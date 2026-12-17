@@ -134,7 +134,7 @@ test('T7 唯一出口判据的三态用构造面证明(不得依赖仓库瞬时�
 test('T8 源码级反向锁:取材只走 face-reader 的 catBatch,遮噪只走 code-mask 那一份', () => {
   const src = readFileSync(GATE, 'utf8')
   assert.match(src, /from '\.\/lib\/face-reader\.mjs'/, '未从 face-reader 取面')
-  assert.match(src, /catBatch\(/, '内容必须走 catBatch(逐文件散写 git show 会在并行推进时产出自洽却错位的尺子)')
+  assert.match(src, /\b(?:catBatch|readFaceShared|readFace)\(/, '内容必须走层读取入口(逐文件散写 git show 会在并行推进时产出自洽却错位的尺子)')
   assert.match(src, /from '\.\/lib\/code-mask\.mjs'/, '遮噪必须走 code-mask 那一份实现')
   assert.doesNotMatch(src, /\bmaskCommentsAndStrings\s*\(/, '本门判据需要看到字符串字面量,不得用连字符串一起抹的那档')
   assert.doesNotMatch(src, /function\s+(?:mask|strip|blank)Comments/, '不得在门体里再写一份遮噪状态机')

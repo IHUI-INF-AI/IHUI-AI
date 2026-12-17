@@ -7462,6 +7462,27 @@ const checks = [
     skipEnv: 'HUSKY_SKIP_RN_ICON_SIZES',
     onFailHint: "\n  💡 红 = 图标尺寸没走统一 token(裸数字 / 拿字号当图标 / 本地 ICON 常量)。\n     可交互/列表/顶栏图标统一取 @ihui/design-tokens 的 ICON_SIZES 八档;\n     空态/结果页/二维码占位等非交互大号图形走 DISPLAY_GLYPH_SIZES 三档。\n     单独复验:node scripts/check-rn-icon-sizes.mjs(HEAD 面) / --worktree(含未提交改动)\n     紧急跳过(不推荐):HUSKY_SKIP_RN_ICON_SIZES=1 git commit ...(须在提交信息写定向说明)\n".replace(/\\n/g, '\n'),
   },
+  // --- UI 按钮描边颜色对账(裸 border 藏全局默认,2026-11-11 实拍事故同源,1 项,blocking)---
+  // 判据与 OUT_OF_SCOPE(CSS `border:` 简写面、RN StyleSheet 分离声明面)逐条见脚本头注;
+  // 台账 scripts/button-border-color-baseline.json 棘轮(键 = 文件|border-color-implicit,只允许下降)。
+  // ⚠️ 同型事故(门 150 头注):注册必须进主 checks 数组 —— runner 迭代入口是
+  // `pushGate ? pushGateChecks : checks`,被并进 pushGateChecks 等于没装;镜像 T1 钉这一条。
+  {
+    id: '315',
+    label: '按钮描边颜色显式化对账(裸 border 无基础色 ⇒ border-color-implicit)',
+    script: 'check-button-border-color.mjs',
+    args: [],
+    mode: 'blocking',
+    skipEnv: 'HUSKY_SKIP_BUTTON_BORDER_COLOR',
+    stagedTriggers: ['apps/', 'packages/'],
+    onFailHint: [
+      '  💡 按钮类元素写了描边宽度类(border/border-2/…)却没有无状态修饰的显式描边颜色类 ⇒',
+      '     非 hover 态落 @layer base 全局默认档(2026-11-11 实拍:同屏快捷按钮描边深浅不一)。',
+      '  修法:写 `border border-<色>`,或引用 packages/design-tokens/src/button-variants.ts 的',
+      '     共享描边档(值按被审面解析,门内不认字符串副本)。',
+      '  判据与 CSS/RN 面 OUT_OF_SCOPE 见 scripts/check-button-border-color.mjs 头注;台账只允许下降。',
+    ].join('\n'),
+  },
 ]
 
 // === push 门检查集(2026-08-31 新增) ===
@@ -8617,27 +8638,6 @@ const pushGateChecks = [
       '  区间取不到(origin/main 未 fetch)⇒ exit 2 未判定,不记绿。',
       '  单独复验:node scripts/check-immutable-guard.mjs --range origin/main..HEAD',
       '',
-    ].join('\n'),
-  },
-  // --- UI 按钮描边颜色对账(裸 border 藏全局默认,2026-11-11 实拍事故同源,1 项,blocking)---
-  // 判据与 OUT_OF_SCOPE(CSS `border:` 简写面、RN StyleSheet 分离声明面)逐条见脚本头注;
-  // 台账 scripts/button-border-color-baseline.json 棘轮(键 = 文件|border-color-implicit,只允许下降)。
-  // ⚠️ 同型事故(门 150 头注):注册必须进主 checks 数组 —— runner 迭代入口是
-  // `pushGate ? pushGateChecks : checks`,被并进 pushGateChecks 等于没装;镜像 T1 钉这一条。
-  {
-    id: '315',
-    label: '按钮描边颜色显式化对账(裸 border 无基础色 ⇒ border-color-implicit)',
-    script: 'check-button-border-color.mjs',
-    args: [],
-    mode: 'blocking',
-    skipEnv: 'HUSKY_SKIP_BUTTON_BORDER_COLOR',
-    stagedTriggers: ['apps/', 'packages/'],
-    onFailHint: [
-      '  💡 按钮类元素写了描边宽度类(border/border-2/…)却没有无状态修饰的显式描边颜色类 ⇒',
-      '     非 hover 态落 @layer base 全局默认档(2026-11-11 实拍:同屏快捷按钮描边深浅不一)。',
-      '  修法:写 `border border-<色>`,或引用 packages/design-tokens/src/button-variants.ts 的',
-      '     共享描边档(值按被审面解析,门内不认字符串副本)。',
-      '  判据与 CSS/RN 面 OUT_OF_SCOPE 见 scripts/check-button-border-color.mjs 头注;台账只允许下降。',
     ].join('\n'),
   },
   // 2026-11-12 立:投影(阴影)唯一源。此前全仓 652 处散写投影(Tailwind 默认档类名 554 处、

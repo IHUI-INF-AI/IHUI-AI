@@ -376,7 +376,7 @@ function findPwsh() {
   const cands = [
     process.env.PWSH_PATH,
     'C:/Program Files/PowerShell/7/pwsh.exe',
-    'C:/Program Files (x86)/PowerShell/7/pwsh.exe',
+    'C:/Program Files (x86)/PowerShell/7/pwsh.exe', 'C:/Program Files/PowerShell/7/7/pwsh.exe',
   ].filter(Boolean)
   for (const p of cands) if (existsSync(p)) return p
   const w = spawnSync('where.exe', ['pwsh.exe'], { encoding: 'utf8', windowsHide: true })

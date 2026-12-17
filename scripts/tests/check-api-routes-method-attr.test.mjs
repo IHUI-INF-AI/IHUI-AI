@@ -554,14 +554,15 @@ test('T5 ⑤段:前一函数带 method:POST 且已闭合,后一函数(认不出�
 })
 
 // ─────────────────────────────────────────────────────────────────────────
-// T6 防过度收窄 · 裸 fetch 住在闭合界**之前**(同一函数体内)⇒ ⑤ 仍要借到 POST
+// T6 防过度收窄 · 具名函数块**未闭合**时,同一调用表达式内的 method 仍走 ⑤ 借到 POST
 // ─────────────────────────────────────────────────────────────────────────
 //
-// T5 的同一夹具,只把尾数组搬进 probeWrite 的闭合界**之内** —— 这正是 ⑤ 段的设计意图
-// (同函数体内 wrapper 的 method 归给体内调用,见 T2a 同款理由)。若实现把"起始行是
-// 具名函数就一律不借"(过度收窄),这条立刻翻红:后端对 /api/probe/write-again
-// **只注册 POST** ⇒ 归成 GET 就判死。
-test('T6 防过度收窄:裸 fetch 在闭合界之前(同一函数体)⇒ ⑤ 段仍借到 POST', () => {
+// 2026-12-07 收窄后 ⑤ 只认「本调用表达式区间内」的 method(同函数体前一条独立调用的
+// method 不再外借 —— 见 check-api-routes-method-attr 的生产现场注释)。本夹具把 method
+// 放在调用实参里、且距路径行 >3 行(避开 ③④ 的 ±3 行窗),函数块未闭合 ⇒ 必须由 ⑤ 段
+// 从 scope 起点扫到本行时命中。若实现把「起始行是具名函数就一律不借」过度收窄,这条翻红:
+// 后端对 /api/probe/write-again **只注册 POST** ⇒ 归成 GET 就判死。
+test('T6 防过度收窄:具名函数块未闭合 + 同一调用表达式内 method ⇒ ⑤ 段仍借到 POST', () => {
   const dir = root()
   try {
     put(dir, 'scripts/api-routes-baseline.json', BASELINE)
@@ -580,22 +581,18 @@ test('T6 防过度收窄:裸 fetch 在闭合界之前(同一函数体)⇒ ⑤ �
       [
         'async function probeWrite(page) {',
         "  const r = await fetchApi('/api/probe/write', {",
-        "    method: 'POST',", // ← 与调用行**同住一个未闭合的函数体**
+        "    method: 'POST',",
         '  })',
-        '  const probed = await page.evaluate(',
-        '    async (paths) => {',
-        '      const out = []',
-        '      for (const p of paths) {',
-        '        const res = await fetch(p, {',
-        "          credentials: 'include',",
-        '        })',
-        '        out.push(res)',
-        '      }',
-        '      return out',
-        '    },',
-        '    [',
-        "      '/api/probe/write-again',", // ← 闭合界之前 ⇒ 仍应借到 POST
-        '    ],',
+        '  const probed = await runProbe(',
+        '    page,',
+        '    null,',
+        '    null,',
+        "    { method: 'POST' },", // ← 同一调用表达式内,距路径行 >3 行(避开 ③④ 的窗)
+        '    null,',
+        '    null,',
+        '    null,',
+        '    null,',
+        "    '/api/probe/write-again',", // ← 函数块未闭合 ⇒ ⑤ 段应在本调用 span 内借到 POST
         '  )',
         '  return { r, probed }',
         '}',
@@ -608,7 +605,7 @@ test('T6 防过度收窄:裸 fetch 在闭合界之前(同一函数体)⇒ ⑤ �
     assert.deepEqual(
       missing,
       [],
-      `/api/probe/write-again 必须仍归 POST;判死 = ⑤ 段被过度收窄(闭合界之前也拒绝借)\n${JSON.stringify(missing, null, 1)}`,
+      `/api/probe/write-again 必须仍归 POST;判死 = ⑤ 段被过度收窄(同一调用表达式内也不借)\n${JSON.stringify(missing, null, 1)}`,
     )
     assert.equal(r.status, 0, `在册端点不得判红\n${r.out}`)
   } finally {

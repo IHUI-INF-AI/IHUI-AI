@@ -24,7 +24,7 @@
 // deploy/win/.deploy-loop.lock(脚本自己的 -SelfTestScratch 分支会拒收生产目录)。
 // =============================================================================
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
@@ -34,7 +34,7 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..', '..')
 const LOOP = join(REPO, 'deploy', 'win', 'ihui-deploy-loop.ps1')
 const HARNESS = join(HERE, 'deploy-lock-liveness-harness.ps1')
-const PWSH = 'C:\\Program Files\\PowerShell\\7\\pwsh.exe'
+const PWSH = [process.env.PWSH_PATH, 'C:\\Program Files\\PowerShell\\7\\pwsh.exe', 'C:\\Program Files\\PowerShell\\7\\7\\pwsh.exe', 'C:\\Program Files (x86)\\PowerShell\\7\\pwsh.exe'].find((p) => p && existsSync(p)) || 'C:\\Program Files\\PowerShell\\7\\pwsh.exe'
 const SCRATCH_ROOT = join(REPO, '.ihui-agent', 'tmp', 'deploy-loop-lock-preemption')
 
 function newDir(name) {
