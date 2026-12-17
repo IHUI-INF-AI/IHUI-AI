@@ -431,9 +431,17 @@ export function useAgentTeams(api: AgentTeamsApi): AgentTeamsScreenDataProps {
     if (!viewer) return []
     return inbox.map((entry) => {
       const classified = classifyInboxEntry(entry, viewer)
+      const isDiscussionSummary =
+        entry.kind === 'system' &&
+        (entry.payload.teamDiscussionSummary === true ||
+          entry.payload.teamDiscussionSummary === 'true')
       return {
         id: entry.id,
-        fromLabel: entry.fromMemberKind === 'agent' ? agentLabelOf(entry.fromMemberId) : '我',
+        fromLabel: isDiscussionSummary
+          ? '全队研讨汇总'
+          : entry.fromMemberKind === 'agent'
+            ? agentLabelOf(entry.fromMemberId)
+            : '我',
         text: classified.text,
         timeText: timeText(entry.createdAt),
         direction: classified.direction,

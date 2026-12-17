@@ -81,6 +81,8 @@ export interface TeamDiscussionOutcome {
   agentCount: number
   /** 两轮合计成功写回的回复条数 */
   replies: number
+  /** 研讨结束后自动写回时间线的汇总条目 id（写汇总失败时缺省，但不把已完成的研讨判失败） */
+  summaryEntryId?: string
   error?: string
 }
 
@@ -291,6 +293,38 @@ export function buildDiscussionRoundPrompt(
   ].join('\n')
 }
 
+/** 全队研讨收尾摘要：一眼看清几轮、几人、最终结论要点，给人和总管 list_inbox 共用。 */
+export function buildDiscussionDigest(
+  rounds: number,
+  agentCount: number,
+  replyCount: number,
+  finalReplies: Array<{ label: string; text: string }>,
+): string {
+  const lines = [
+    `全队研讨汇总：${rounds} 轮 · ${agentCount} 名成员 · 共写回 ${replyCount} 条回复。`,
+  ]
+  if (finalReplies.length === 0) {
+    lines.push('', '最终结论：（没有可用回复）')
+    return lines.join('\n')
+  }
+  lines.push('', '最终结论摘要：')
+  const perReply = 600
+  const totalBudget = 8000
+  let used = 0
+  for (const reply of finalReplies) {
+    const snippet =
+      reply.text.length > perReply ? `${reply.text.slice(0, perReply)}\n（已截断）` : reply.text
+    const block = `【${reply.label}】${snippet}`
+    if (used + block.length > totalBudget) {
+      lines.push('（其余成员结论较长，完整正文见上方各自回复）')
+      break
+    }
+    lines.push(block)
+    used += block.length
+  }
+  return lines.join('\n')
+}
+
 /**
  * 全队两轮研讨：把同一个任务交给队内每个智能体，第 1 轮各自产出，汇总后第 2 轮带着摘要接力。
  * 所有回复都以各自智能体名义写回人类收件箱；单次失败不拖垮全队。
@@ -337,6 +371,8 @@ export async function dispatchTeamDiscussion(
   let replies = 0
   let totalPlanned = 0
   let lastRoundReplies: Array<{ label: string; text: string }> = []
+  let finalReplies: Array<{ label: string; text: string }> = []
+  let completedRounds = 0
 
   for (let round = 1; round <= rounds; round += 1) {
     const summary = round === 1 ? '' : buildRoundSummary(lastRoundReplies)
@@ -381,6 +417,10 @@ export async function dispatchTeamDiscussion(
     )
     replies += succeeded.length
     lastRoundReplies = succeeded.map((item) => ({ label: item.label, text: item.text }))
+    if (lastRoundReplies.length > 0) {
+      finalReplies = lastRoundReplies
+      completedRounds = round
+    }
     // 一轮全挂就没有可回传的摘要，继续下一轮只会空转。
     if (lastRoundReplies.length === 0) break
   }
@@ -394,6 +434,33 @@ export async function dispatchTeamDiscussion(
       error: `全队 ${totalPlanned} 次执行都没有产出回复，失败说明已写进团队通讯`,
     }
   }
-  return { state: 'completed', rounds, agentCount: agentIds.length, replies }
+
+  // 研讨结束自动把最终结论压成一条系统汇总写回时间线：人不用翻十几条回复，总管也不用自己拼。
+  let summaryEntryId: string | undefined
+  try {
+    const digest = buildDiscussionDigest(
+      completedRounds || rounds,
+      agentIds.length,
+      replies,
+      finalReplies,
+    )
+    const summary = await agentTeamService.appendTeamSummary(input.teamId, {
+      toUserId: input.actorUserId,
+      text: digest,
+      idempotencyKey: `discussion-summary:${input.sourceEntryId}`,
+      discussionOf: input.sourceEntryId,
+    })
+    summaryEntryId = summary.entry.id
+  } catch {
+    // 汇总写不进去不影响已经完成的研讨与已写回的回复，只是少一条小结。
+  }
+
+  return {
+    state: 'completed',
+    rounds,
+    agentCount: agentIds.length,
+    replies,
+    ...(summaryEntryId ? { summaryEntryId } : {}),
+  }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

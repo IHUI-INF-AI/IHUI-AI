@@ -351,6 +351,44 @@ export function createAgentTeamService(options: AgentTeamServiceOptions = {}) {
     },
 
     /**
+     * 服务端写一条全队研讨汇总（2026-12-17）。
+     *
+     * 汇总不是某个智能体的发言，也不是人类发的消息：以 kind='system' 落在当前用户收件箱，
+     * 时间线里作为系统小结展示，便于总管用 list_inbox 一次看清全队结论。
+     * 校验同 appendAgentReply：团队存活、收件人仍在队、幂等键去重。
+     */
+    async appendTeamSummary(
+      teamId: string,
+      input: {
+        toUserId: string
+        text: string
+        idempotencyKey: string
+        discussionOf: string
+      },
+    ): Promise<InboxSendResult> {
+      const team = await repo.findTeamById(teamId)
+      if (!team || team.status !== 'active') {
+        throw new AgentTeamError(404, 'TEAM_NOT_FOUND', '团队不存在或已解散')
+      }
+      const to: AgentTeamMemberRef = { memberKind: 'human', memberId: input.toUserId }
+      await requireActiveMember(teamId, to)
+      return repo.insertInbox({
+        teamId,
+        fromMemberKind: 'human',
+        fromMemberId: input.toUserId,
+        toMemberKind: 'human',
+        toMemberId: input.toUserId,
+        kind: 'system',
+        idempotencyKey: input.idempotencyKey,
+        payload: {
+          text: input.text,
+          teamDiscussionSummary: true,
+          discussionOf: input.discussionOf,
+        },
+      })
+    },
+
+    /**
      * 服务端代智能体写回一条消息(派单结果与失败告知)。
      *
      * 与 sendInbox 的差别只有一处且必须留在注释里:F-350 规定"发送人只能是当前登录成员",

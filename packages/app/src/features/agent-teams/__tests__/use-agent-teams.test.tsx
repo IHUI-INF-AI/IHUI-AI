@@ -224,6 +224,16 @@ describe('useAgentTeams 共享状态层', () => {
             id: 'e2',
             payload: { text: '第二轮接力结果已写回' },
           },
+          {
+            ...INBOX[0]!,
+            id: 'e3',
+            fromMemberKind: 'human',
+            fromMemberId: 'user-1',
+            toMemberKind: 'human',
+            toMemberId: 'user-1',
+            kind: 'system',
+            payload: { text: '全队研讨汇总：2 轮 · 2 名成员', teamDiscussionSummary: true },
+          },
         ],
       })
       const tick = callbacks[callbacks.length - 1]
@@ -232,8 +242,13 @@ describe('useAgentTeams 共享状态层', () => {
         tick?.()
         await flush()
       })
-      expect(result.current.entries).toHaveLength(2)
+      expect(result.current.entries).toHaveLength(3)
       expect(result.current.entries[1]?.text).toBe('第二轮接力结果已写回')
+      // 自动汇总的系统条目不显示成“我”发的，而是醒目的「全队研讨汇总」。
+      expect(result.current.entries[2]).toMatchObject({
+        fromLabel: '全队研讨汇总',
+        direction: 'system',
+      })
       expect(INBOX_POLL_MS).toBe(5000)
       unmount()
     } finally {
