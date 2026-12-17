@@ -72,7 +72,7 @@ Typical weekly workflow:
 
 ### Onboarding
 
-1. Register at https://aizhs.top/register
+1. Register at https://aizhs.top/sso/register
 2. Workspace → Legal Center → Pick compliance framework (China / GDPR / HIPAA etc.)
 3. Import contract template library
 4. Connect case database (optional: Beidafabao / Westlaw)
@@ -182,7 +182,7 @@ console.log(similarCases.summary)
 ### Contact
 
 - **Unified contact email: lizong@aizhs.top** — one address for the team inbox, consultation, document requests and business enquiries. Mention the topic in your message; we reply within 24 hours.
-- Regulatory update subscription: https://aizhs.top/legal/feed
+- Regulatory update subscription: https://aizhs.top/news
 - 7×24 ticket system: https://aizhs.top/support
 - GitHub: https://github.com/IHUI-INF-AI/IHUI-AI
 - Website: https://aizhs.top

@@ -75,7 +75,7 @@
 
 ### 上手
 
-1. 注册账号 https://aizhs.top/register
+1. 注册账号 https://aizhs.top/sso/register
 2. 工作区 → 客服中心 → 接入渠道(微信公众号 / 邮箱 / 网页浮窗)
 3. 导入知识库(Confluence / 语雀 / Markdown / PDF)
 4. 配置智能分配规则(技能 / 负载 / 语言)

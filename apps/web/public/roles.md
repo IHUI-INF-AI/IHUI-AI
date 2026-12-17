@@ -39,7 +39,7 @@
 #### 1. 5 分钟 Hello World
 ```bash
 # 1. 注册账号
-https://aizhs.top/register
+https://aizhs.top/sso/register
 
 # 2. 创建第一个 Agent
 工作区 → Agent 市场 → 选择"客服 Agent"模板 → Fork

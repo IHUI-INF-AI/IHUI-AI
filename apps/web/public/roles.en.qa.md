@@ -76,7 +76,7 @@ Typical weekly workflow:
 
 ### Onboarding
 
-1. Register at https://aizhs.top/register
+1. Register at https://aizhs.top/sso/register
 2. Workspace → Testing Center → Connect code repo + test management platform
 3. Pick test template (Web / API / Mobile / Tauri 2)
 4. Run through 1 PR auto-regression demo

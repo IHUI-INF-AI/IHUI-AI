@@ -75,7 +75,7 @@
 
 ### 上手
 
-1. 注册账号 https://aizhs.top/register
+1. 注册账号 https://aizhs.top/sso/register
 2. 工作区 → 财务中心 → 选择会计准则(CAS / GAAP / IFRS)
 3. 接入银行 API / ERP 系统
 4. 配置税务规则(增值税 / 所得税 / VAT)

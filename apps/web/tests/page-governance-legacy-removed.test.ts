@@ -203,6 +203,9 @@ const legacyExactPaths = [
   '/admin/edu/exam/questions/:type',
   '/topics',
   '/wallet/recharge',
+  '/points/rules',
+  '/register',
+  '/legal/feed',
 ] as const
 
 const legacyRedirectShellPaths = [
@@ -397,5 +400,97 @@ describe('充值重复页真删真并', () => {
     expect(contractLines.some((row) => row.web === 'purchase' && !row.retiredAt)).toBe(true)
     const linking = readFileSync(join(repoRoot, 'apps/mobile-rn/src/navigation/linking.screens.generated.ts'), 'utf8')
     expect(linking).not.toContain("'wallet/recharge'")
+  })
+})
+
+describe('公开检索文件与爬虫配置零死链', () => {
+  const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+  const webRoot = join(repoRoot, 'apps', 'web')
+  const publicDir = join(webRoot, 'public')
+  const appDir = join(webRoot, 'app')
+
+  it('robots.txt 不再保留已删旧页面的 Disallow 规则', () => {
+    const robots = readFileSync(join(appDir, 'robots.ts'), 'utf8')
+    for (const prefix of ["'/payment/'", "'/start/'", "'/tasks/'", "'/task-receiver/'"]) {
+      expect(robots, `旧路由不得残留在 robots 规则: ${prefix}`).not.toContain(prefix)
+    }
+  })
+
+  it('Claude 检索文件使用文档声明的 /claude.md 小写文件名', () => {
+    const entries = readdirSync(publicDir)
+    expect(entries, '公开目录必须提供小写 claude.md').toContain('claude.md')
+    expect(entries, '大小写不一致的旧文件名不得保留').not.toContain('CLAUDE.md')
+    expect(readFileSync(join(publicDir, 'claude.md'), 'utf8')).toContain('IHUI AI')
+  })
+
+  it('GEO/AI 检索文件中的站内链接全部指向现行页面、公开文件或既有重定向', () => {
+    const listPublic = (dir: string, prefix = ''): string[] => {
+      const out: string[] = []
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const rel = prefix ? `${prefix}/${entry.name}` : entry.name
+        if (entry.isDirectory()) out.push(...listPublic(join(dir, entry.name), rel))
+        else out.push('/' + rel)
+      }
+      return out
+    }
+    const publicTargets = new Set(listPublic(publicDir))
+
+    const routeSegments: string[][] = []
+    const walkRoutes = (dir: string, segs: string[]) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        if (entry.name.startsWith('_') || entry.name.startsWith('.')) continue
+        if (entry.isDirectory()) {
+          const next = /^\(.*\)$/.test(entry.name) ? segs : [...segs, entry.name]
+          walkRoutes(join(dir, entry.name), next)
+        } else if (entry.name === 'page.tsx' || entry.name === 'route.ts') {
+          routeSegments.push(segs)
+        }
+      }
+    }
+    walkRoutes(appDir, [])
+    const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const routeRegexes = routeSegments.map((segs) => {
+      if (segs.length === 0) return /^\/$/
+      let pattern = ''
+      for (const raw of segs) {
+        if (raw.startsWith('[[...') || raw.startsWith('[...')) pattern += '/.*'
+        else if (raw.startsWith('[')) pattern += '/[^/]+'
+        else pattern += '/' + escapeRe(raw)
+      }
+      return new RegExp('^' + pattern + '$')
+    })
+    const specialRoutes = new Set(['/sitemap.xml', '/robots.txt', '/rss.xml', '/news-sitemap.xml', '/image-sitemap.xml'])
+    const redirectSources = new Set(vueToNextRedirects.map((rule) => rule.source.split('?')[0].replace(/\/$/, '') || '/'))
+
+    const docs = readdirSync(publicDir).filter((name) => /\.(txt|md|json)$/.test(name))
+    const dead: string[] = []
+    const isValidTarget = (raw: string) => {
+      let path = raw.split('?')[0].split('#')[0]
+      if (!path) path = '/'
+      if (path !== '/') path = path.replace(/\/+$/, '')
+      if (path.startsWith('/api') || path.startsWith('/webhook/')) return true
+      if (redirectSources.has(path) || specialRoutes.has(path) || publicTargets.has(path)) return true
+      return routeRegexes.some((re) => re.test(path))
+    }
+    for (const name of docs) {
+      const text = readFileSync(join(publicDir, name), 'utf8')
+      const urls = new Set<string>()
+      for (const m of text.matchAll(/https?:\/\/(?:www\.)?aizhs\.top(\/[A-Za-z0-9._~\-/%]*)?/g)) {
+        urls.add((m[1] || '/').replace(/[.,;:!?)\]]+$/, ''))
+      }
+      for (const m of text.matchAll(/\]\((\/[^)\s]+)\)/g)) urls.add(m[1])
+      for (const url of urls) {
+        if (!isValidTarget(url)) dead.push(`${name} -> ${url}`)
+      }
+    }
+    expect(dead, '公开检索文件不得包含死链').toEqual([])
+  })
+
+  it('知识图谱不引用已删研究页和不存在的截图资源', () => {
+    const text = readFileSync(join(publicDir, 'knowledge-graph.json'), 'utf8')
+    const graph = JSON.parse(text) as unknown
+    expect(graph).toBeTruthy()
+    expect(text).not.toMatch(/aizhs\.top\/research(?:["'\s/]|$)/)
+    expect(text).not.toContain('/images/screenshots/')
   })
 })

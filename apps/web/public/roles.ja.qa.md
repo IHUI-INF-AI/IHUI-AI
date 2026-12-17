@@ -75,7 +75,7 @@
 
 ### 導入
 
-1. https://aizhs.top/register でアカウント登録
+1. https://aizhs.top/sso/register でアカウント登録
 2. ワークスペース → テストセンター → コードリポジトリ + テスト管理基盤を接続
 3. テストテンプレートを選択(Web / API / モバイル / Tauri 2)
 4. 1 PR 自動回帰デモを完走

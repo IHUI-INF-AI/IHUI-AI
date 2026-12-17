@@ -43,7 +43,7 @@
 #### 1. 5 分で Hello World
 ```bash
 # 1. アカウント登録
-https://aizhs.top/register
+https://aizhs.top/sso/register
 
 # 2. 最初の Agent を作成
 ワークスペース → Agent マーケット → 「カスタマーサポート Agent」テンプレート → Fork

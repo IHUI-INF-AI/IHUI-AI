@@ -73,7 +73,7 @@
 
 ### 上手
 
-1. 注册账号 https://aizhs.top/register
+1. 注册账号 https://aizhs.top/sso/register
 2. 工作区 → 安全中心 → 选择"等保三级"或"GDPR"合规模板
 3. 接入代码仓库(GitHub / GitLab / Bitbucket)
 4. 接入 SIEM 平台(Splunk / Elastic 任选)

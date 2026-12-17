@@ -75,7 +75,7 @@
 
 ### 온보딩
 
-1. https://aizhs.top/register 에서 계정 등록
+1. https://aizhs.top/sso/register 에서 계정 등록
 2. 워크스페이스 → 재무 센터 → 회계 기준 선택 (CAS / GAAP / IFRS)
 3. 은행 API / ERP 시스템 연결
 4. 세무 룰 설정 (증치세 / 소득세 / VAT)

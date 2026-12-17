@@ -76,7 +76,7 @@
 
 ### 導入
 
-1. https://aizhs.top/register でアカウント登録
+1. https://aizhs.top/sso/register でアカウント登録
 2. ワークスペース → サポートセンター → チャネル接続(WeChat 公式アカウント / メール / Web ウィジェット)
 3. ナレッジベース取り込み(Confluence / Yuque / Markdown / PDF)
 4. 智能振り分けルール設定(スキル / 負荷 / 言語)

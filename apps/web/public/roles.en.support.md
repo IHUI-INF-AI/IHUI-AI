@@ -76,7 +76,7 @@ Typical daily workflow:
 
 ### Onboarding
 
-1. Register at https://aizhs.top/register
+1. Register at https://aizhs.top/sso/register
 2. Workspace → Support Center → Connect channels (WeChat Official Account / Email / Web Widget)
 3. Import knowledge base (Confluence / Yuque / Markdown / PDF)
 4. Configure smart assignment rules (skill / load / language)
