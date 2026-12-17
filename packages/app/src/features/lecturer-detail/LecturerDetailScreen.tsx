@@ -33,7 +33,15 @@ import {
 } from '@ihui/design-tokens'
 import { formatPrice } from '@ihui/shared/utils'
 import { formatCompactCount } from '@ihui/shared/utils/format'
-import { badgeTextStyle, badgeBox, cardSurface, AppImage, Button, Tappable } from '@ihui/ui-native'
+import {
+  Avatar,
+  badgeTextStyle,
+  badgeBox,
+  cardSurface,
+  AppImage,
+  Button,
+  Tappable,
+} from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -157,13 +165,11 @@ export function LecturerDetailScreen({
       <ScrollView contentContainerStyle={styles.scrollContent}>
         {/* 头部:头像 + 姓名/金牌徽章/头衔 + 关注按钮 */}
         <View style={styles.header}>
-          {info?.avatar ? (
-            <AppImage source={{ uri: info.avatar }} style={styles.avatar} />
-          ) : (
-            <View style={[styles.avatar, styles.avatarFallback]}>
-              <Text style={styles.avatarFallbackText}>{(info?.nickname ?? '').slice(0, 1)}</Text>
-            </View>
-          )}
+          <Avatar
+            size={64}
+            name={info?.nickname ?? ''}
+            source={info?.avatar ? { uri: info.avatar } : undefined}
+          />
           <View style={styles.headerBody}>
             <View style={styles.nameRow}>
               <Text style={styles.name} numberOfLines={1}>
@@ -275,15 +281,11 @@ export function LecturerDetailScreen({
               return (
                 <View key={r.id ?? String(idx)} style={styles.reviewCard}>
                   <View style={styles.reviewHeader}>
-                    {r.avatar ? (
-                      <AppImage source={{ uri: r.avatar }} style={styles.reviewAvatar} />
-                    ) : (
-                      <View style={[styles.reviewAvatar, styles.avatarFallback]}>
-                        <Text style={styles.reviewAvatarText}>
-                          {(r.nickname ?? '').slice(0, 1)}
-                        </Text>
-                      </View>
-                    )}
+                    <Avatar
+                      size={32}
+                      name={r.nickname ?? ''}
+                      source={r.avatar ? { uri: r.avatar } : undefined}
+                    />
                     <Text style={styles.reviewNickname} numberOfLines={1}>
                       {r.nickname ?? ''}
                     </Text>
@@ -364,22 +366,6 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.md, // rpx(24)
-    },
-    avatar: {
-      width: 64, // rpx(128)
-      height: 64, // rpx(128)
-      borderRadius: rnRadius['2xl'],
-      backgroundColor: tk.surface.muted,
-    },
-    avatarFallback: {
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    avatarFallbackText: {
-      fontSize: rnType.display.size,
-      lineHeight: rnType.display.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.secondary,
     },
     headerBody: {
       flex: 1,
@@ -517,17 +503,6 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.sm, // rpx(16)
-    },
-    reviewAvatar: {
-      width: 32, // rpx(64)
-      height: 32, // rpx(64)
-      borderRadius: rnRadiusFor.panel, // 头像框禁圆(门 344 R37):panel(12) < 短边一半
-      backgroundColor: tk.surface.muted,
-    },
-    reviewAvatarText: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      color: tk.text.secondary,
     },
     reviewNickname: {
       flex: 1,

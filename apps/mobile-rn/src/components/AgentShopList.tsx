@@ -13,7 +13,7 @@
  *
  * 平台特有:依赖 react-native FlatList/不适合共享层。
  */
-import { Button, cardSurface, AppImage, Tappable, Refreshable } from '@ihui/ui-native'
+import { Avatar, Button, cardSurface, Tappable, Refreshable } from '@ihui/ui-native'
 import { tokens } from '../theme/active-tokens'
 import { Star, ThumbsUp } from 'lucide-react-native'
 import { FlatList, StyleSheet, Text, View, type ListRenderItem } from 'react-native'
@@ -74,14 +74,13 @@ function keyExtractor(item: AgentShopItem, index: number): string {
 }
 
 function ShopAvatar({ name, avatar }: { name: string; avatar?: string }): React.JSX.Element {
-  if (avatar) {
-    return <AppImage source={{ uri: avatar }} style={styles.avatar} />
-  }
-  const initial = name.trim().charAt(0).toUpperCase() || '?'
   return (
-    <View style={[styles.avatar, styles.avatarFallback]}>
-      <Text style={styles.avatarFallbackText}>{initial}</Text>
-    </View>
+    <Avatar
+      size={60}
+      name={name}
+      source={avatar ? { uri: avatar } : undefined}
+      textColor={tokens.text.primary}
+    />
   )
 }
 
@@ -248,22 +247,6 @@ const styles = StyleSheet.create({
   },
   cardTop: {
     alignItems: 'flex-start',
-  },
-  avatar: {
-    width: 60,
-    height: 60,
-    borderRadius: rnRadiusFor.panel,
-    backgroundColor: tokens.surface.muted,
-  },
-  avatarFallback: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarFallbackText: {
-    fontSize: rnType.heading.size,
-    lineHeight: rnType.heading.lineHeight,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.text.primary,
   },
   cardBody: {
     flex: 1,

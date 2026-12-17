@@ -81,12 +81,6 @@ export function createTopicDetailStyles(tk: AppThemeTokens) {
     },
     cardPressed: { opacity: 0.6 },
     postUser: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    avatar: {
-      width: 32,
-      height: 32,
-      borderRadius: rnRadiusFor.panel,
-      backgroundColor: tk.surface.muted,
-    },
     userInfo: { flex: 1, gap: rnSpacing['2xs'] },
     author: {
       fontSize: rnType.bodySm.size,

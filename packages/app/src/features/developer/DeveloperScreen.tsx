@@ -17,7 +17,7 @@ import type { DeveloperScreenProps, DeveloperSpaceInfo } from '../../types'
 import { PressableCard } from '../../components/ScreenStates'
 import { createDeveloperStyles } from './developer-styles'
 
-import { AppImage, Button, Tappable } from '@ihui/ui-native'
+import { Avatar, AppImage, Button, Tappable } from '@ihui/ui-native'
 /**
  * DeveloperScreen 开发者空间页 —— 平台无关共享屏(RN 端与小程序端的唯一真相源)
  *
@@ -138,10 +138,10 @@ export function DeveloperScreen({
 
       {/* ① 头部用户卡 */}
       <View style={styles.headerCard}>
-        <AppImage
+        <Avatar
+          size={64}
+          name={displayName}
           source={{ uri: avatarUrl || DEVELOPER_DEFAULT_LOGO_URL }}
-          style={styles.avatar}
-          resizeMode="cover"
         />
         <Text style={styles.userName} numberOfLines={1}>
           {displayName}

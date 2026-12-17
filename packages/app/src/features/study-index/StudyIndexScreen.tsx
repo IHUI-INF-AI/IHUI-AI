@@ -49,6 +49,7 @@ import {
   GLYPH_BOX_SIZES,
 } from '@ihui/design-tokens'
 import {
+  Avatar,
   badgeTextStyle,
   badgeBox,
   AppImage,
@@ -263,7 +264,12 @@ export function StudyIndexScreen({
             ) : null}
             <View style={styles.gridAuthorRow}>
               {item.avatar ? (
-                <AppImage source={{ uri: item.avatar }} style={styles.gridAvatar} />
+                <Avatar
+                  size={12}
+                  name={author}
+                  source={{ uri: item.avatar }}
+                  style={{ marginRight: rnSpacing.sm }}
+                />
               ) : null}
               <Text style={styles.gridAuthor} numberOfLines={1}>
                 {author}
@@ -688,12 +694,6 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
     } as ViewStyle,
-    gridAvatar: {
-      width: 12,
-      height: 12,
-      borderRadius: rnRadiusFor.tiny,
-      marginRight: rnSpacing.sm,
-    } as ImageStyle,
     gridAuthor: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,

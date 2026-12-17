@@ -26,7 +26,6 @@ export function createDeveloperStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       marginBottom: rnSpacing['sm-loose'],
     },
-    avatar: { width: 64, height: 64, borderRadius: rnRadiusFor.hero },
     userName: {
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,

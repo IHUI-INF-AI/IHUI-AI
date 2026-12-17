@@ -13,7 +13,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { ArrowRight } from 'lucide-react-native'
-import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import type { LiveLecturerListItem, LiveLecturerListScreenProps } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -27,13 +27,11 @@ import {
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { cardSurface, AppImage, Refreshable } from '@ihui/ui-native'
+import { Avatar, cardSurface, Refreshable } from '@ihui/ui-native'
 export type { LiveLecturerListItem, LiveLecturerListScreenProps }
 
 /** 首屏骨架卡数量(对齐 web 列表首屏 1 列 3~4 张的观感) */
 const SKELETON_COUNT = 4
-/** 列表卡头像边长(web `h-12 w-12`) */
-const AVATAR_SIZE = 48
 
 /**
  * LiveLecturerListScreen 直播讲师列表(共享层)
@@ -151,13 +149,11 @@ export function LiveLecturerListScreen({
               colorScheme={colorScheme}
             >
               <View style={styles.cardHead}>
-                {item.avatar ? (
-                  <AppImage source={{ uri: item.avatar }} style={styles.avatar} />
-                ) : (
-                  <View style={[styles.avatar, styles.avatarFallback]}>
-                    <Text style={styles.avatarFallbackText}>{item.name.slice(0, 1)}</Text>
-                  </View>
-                )}
+                <Avatar
+                  size={48}
+                  name={item.name}
+                  source={item.avatar ? { uri: item.avatar } : undefined}
+                />
                 <View style={styles.cardHeadBody}>
                   <Text style={styles.name} numberOfLines={1}>
                     {item.name}
@@ -241,23 +237,6 @@ function createStyles(tk: AppThemeTokens) {
     cardHeadBody: {
       flex: 1,
       gap: rnSpacing.xs,
-    },
-    /* 头像框禁圆禁胶囊(李总定档,门 344 R37):取最大圆角档 hero(16) < 短边一半,圆角方块而非正圆 */
-    avatar: {
-      width: AVATAR_SIZE,
-      height: AVATAR_SIZE,
-      borderRadius: rnRadiusFor.hero,
-      backgroundColor: tk.surface.muted,
-    },
-    avatarFallback: {
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    avatarFallbackText: {
-      fontSize: rnType.heading.size,
-      lineHeight: rnType.heading.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.secondary,
     },
     name: {
       fontSize: rnType.title.size,

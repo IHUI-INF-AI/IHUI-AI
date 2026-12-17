@@ -46,7 +46,7 @@ export function CarteScreen({
       case 'hero':
         return (
           <View key={seg.id} style={styles.hero}>
-            <Image source={avatarSource} style={styles.heroAvatar} resizeMode="cover" />
+            <Image source={avatarSource} style={styles.heroImage} resizeMode="cover" />
             <View style={styles.heroTexts}>
               {seg.textKeys.map((key, row) => (
                 <Text key={key} style={row === 0 ? styles.heroLead : styles.heroSub}>
@@ -128,7 +128,7 @@ function createStyles(tk: AppThemeTokens) {
       borderTopLeftRadius: rnRadius['2xl'],
       borderTopRightRadius: rnRadius['2xl'],
     },
-    heroAvatar: { width: 64, height: 64, borderRadius: rnRadiusFor.panel },
+    heroImage: { width: 64, height: 64, borderRadius: rnRadiusFor.panel },
     heroTexts: { flex: 1 },
     heroLead: {
       fontSize: rnType.title.size,

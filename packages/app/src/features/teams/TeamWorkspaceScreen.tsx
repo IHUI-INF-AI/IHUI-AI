@@ -27,6 +27,7 @@ import { BrandHero } from '../../components/BrandHero'
 import { EmptyState } from '../../components/ScreenStates'
 
 import {
+  Avatar,
   badgeBox,
   cardSurface,
   Button,
@@ -34,7 +35,6 @@ import {
   Loading,
   Refreshable,
 } from '@ihui/ui-native'
-import { avatarInitial } from '@ihui/shared'
 /** 成员角色(与 api-client TeamRole 同形,共享层不依赖 api-client)。 */
 export type TeamWorkspaceRole = 'owner' | 'admin' | 'member'
 
@@ -278,9 +278,7 @@ export function TeamWorkspaceScreen({
             ) : (
               members.map((m) => (
                 <View key={m.id} style={styles.rowCard}>
-                  <View style={styles.avatarBox}>
-                    <Text style={styles.avatarInitial}>{avatarInitial(m.nickname)}</Text>
-                  </View>
+                  <Avatar size={40} name={m.nickname} />
                   <View style={styles.rowMain}>
                     <View style={styles.nameRow}>
                       <Text style={styles.rowTitle} numberOfLines={1}>
@@ -518,20 +516,6 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing['sm-loose'],
       padding: rnSpacing.md,
-    },
-    avatarBox: {
-      width: 40,
-      height: 40,
-      borderRadius: rnRadius['2xl'],
-      backgroundColor: tk.surface.muted,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    avatarInitial: {
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.secondary,
     },
     rowMain: { flex: 1, gap: rnSpacing['2xs'] },
     nameRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },

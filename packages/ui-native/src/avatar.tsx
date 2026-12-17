@@ -41,6 +41,10 @@ export interface AvatarProps extends Omit<ComponentProps<typeof View>, 'children
   textColor?: string
   imageStyle?: StyleProp<ImageStyle>
   textStyle?: StyleProp<TextStyle>
+  /** 远程图节点的测试标识(有图时挂在图片占位层) */
+  imageTestID?: string
+  /** 首字兜底节点的测试标识(只在无图/失败态暴露,不与图片同时出现) */
+  fallbackTestID?: string
 }
 
 function pxOfSize(size: AvatarSize | number | undefined): number {
@@ -55,6 +59,32 @@ function tokenTextPxOf(size: AvatarSize | number | undefined, px: number): numbe
   if (px <= 36) return rnType.body.size
   if (px <= 44) return rnType.subtitle.size
   return rnType.title.size
+}
+
+/**
+ * 头像圆角只从共享圆角角色里取,并且必须严格小于短边一半(R37:禁正圆、禁胶囊)。
+ * 之前只按 44/22 两档硬分,12px 这类小盒会拿到 control(6)=短边一半,变成正圆。
+ */
+function avatarRadiusOf(px: number, square: boolean): number {
+  const tiers = square
+    ? [rnRadiusFor.card, rnRadiusFor.control, rnRadiusFor.tiny]
+    : px >= 44
+      ? [
+          rnRadiusFor.hero,
+          rnRadiusFor.panel,
+          rnRadiusFor.card,
+          rnRadiusFor.control,
+          rnRadiusFor.tiny,
+        ]
+      : px >= 32
+        ? [rnRadiusFor.panel, rnRadiusFor.card, rnRadiusFor.control, rnRadiusFor.tiny]
+        : px >= 22
+          ? [rnRadiusFor.card, rnRadiusFor.control, rnRadiusFor.tiny]
+          : px >= 14
+            ? [rnRadiusFor.control, rnRadiusFor.tiny]
+            : [rnRadiusFor.tiny]
+  const limit = px / 2
+  return tiers.find((r) => r < limit) ?? 0
 }
 
 function sourceKeyOf(source: AvatarProps['source']): string {
@@ -78,6 +108,8 @@ export function Avatar({
   textColor,
   imageStyle,
   textStyle,
+  imageTestID,
+  fallbackTestID,
   style,
   className,
   accessibilityLabel,
@@ -93,14 +125,7 @@ export function Avatar({
     setFailed(false)
   }, [sourceKey])
 
-  const radius =
-    shape === 'square'
-      ? rnRadiusFor.card
-      : px >= 44
-        ? rnRadiusFor.hero
-        : px >= 22
-          ? rnRadiusFor.card
-          : rnRadiusFor.control
+  const radius = avatarRadiusOf(px, shape === 'square')
   const showImage = Boolean(source) && !failed
   const label = accessibilityLabel ?? name ?? '头像'
 
@@ -127,6 +152,7 @@ export function Avatar({
         fallback
       ) : (
         <Text
+          testID={showImage ? undefined : fallbackTestID}
           style={[
             {
               fontSize: tokenTextPxOf(size, px),
@@ -142,6 +168,7 @@ export function Avatar({
       )}
       {showImage ? (
         <AppImage
+          testID={imageTestID}
           source={source}
           resizeMode="cover"
           onError={() => setFailed(true)}

@@ -13,7 +13,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { Eye, PlayCircle } from 'lucide-react-native'
-import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnSpacingFor, rnRadiusFor } from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
 import type { LecturerProfileScreenProps, LiveLecturerChannelItem } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -27,11 +27,9 @@ import {
   ScreenSkeleton,
 } from '../../components/ScreenStates'
 
-import { badgeTextStyle, badgeBox, cardSurface, AppImage } from '@ihui/ui-native'
+import { Avatar, badgeTextStyle, badgeBox, cardSurface, AppImage } from '@ihui/ui-native'
 export type { LecturerProfileScreenProps, LiveLecturerChannelItem }
 
-/** 详情页头像边长(web `h-20 w-20`) */
-const AVATAR_SIZE = 80
 /** 「直播中」角标的小圆点直径(web `h-1.5 w-1.5`) */
 const LIVE_DOT_SIZE = 6
 
@@ -138,13 +136,11 @@ export function LecturerProfileScreen({
       />
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.profileCard}>
-          {lecturer.avatar ? (
-            <AppImage source={{ uri: lecturer.avatar }} style={styles.profileAvatar} />
-          ) : (
-            <View style={[styles.profileAvatar, styles.avatarFallback]}>
-              <Text style={styles.avatarFallbackText}>{lecturer.name.slice(0, 1)}</Text>
-            </View>
-          )}
+          <Avatar
+            size={80}
+            name={lecturer.name}
+            source={lecturer.avatar ? { uri: lecturer.avatar } : undefined}
+          />
           <View style={styles.profileBody}>
             <Text style={styles.profileName}>{lecturer.name}</Text>
             {lecturer.title ? <Text style={styles.profileTitle}>{lecturer.title}</Text> : null}
@@ -258,23 +254,6 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'flex-start',
       gap: rnSpacing.md,
       padding: rnSpacing.md,
-    },
-    /* 头像框禁圆禁胶囊(李总定档,门 344 R37):取最大圆角档 hero(16) < 短边一半,圆角方块而非正圆 */
-    profileAvatar: {
-      width: AVATAR_SIZE,
-      height: AVATAR_SIZE,
-      borderRadius: rnRadiusFor.hero,
-      backgroundColor: tk.surface.muted,
-    },
-    avatarFallback: {
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    avatarFallbackText: {
-      fontSize: rnType.displayXl.size,
-      lineHeight: rnType.displayXl.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.secondary,
     },
     /* flexShrink 不可省:长姓名/长简介必须压缩这一列,而不是把头像挤出卡外 */
     profileBody: {

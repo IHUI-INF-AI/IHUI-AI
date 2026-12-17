@@ -3,14 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import {
-  StyleSheet,
-  Text,
-  View,
-  type ImageStyle,
-  type TextStyle,
-  type ViewStyle,
-} from 'react-native'
+import { StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { User } from 'lucide-react-native'
 import {
   STROKE_WIDTH,
@@ -22,7 +15,7 @@ import {
 } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
-import { AppImage, Dialog, Tappable } from '@ihui/ui-native'
+import { Avatar, Dialog, Tappable } from '@ihui/ui-native'
 
 /** 身份切换弹层的一个身份选项(数据驱动,不写死文案) */
 export interface PlazaIdentityOption {
@@ -74,13 +67,12 @@ export function PlazaIdentitySheet({
       <Text style={styles.title}>{title ?? t('plaza.index.identityTitle')}</Text>
       {user ? (
         <View style={styles.userRow}>
-          {user.avatar ? (
-            <AppImage source={{ uri: user.avatar }} style={styles.avatarImage} />
-          ) : (
-            <View style={[styles.avatarBox, styles.avatarFallback]}>
-              <User size={ICON_SIZES['3xl']} color={tk.text.secondary} />
-            </View>
-          )}
+          <Avatar
+            size={56}
+            name={user.name}
+            source={user.avatar ? { uri: user.avatar } : undefined}
+            fallback={<User size={ICON_SIZES['3xl']} color={tk.text.secondary} />}
+          />
           <View style={styles.userInfo}>
             <Text style={styles.userName} numberOfLines={1}>
               {user.name}
@@ -131,21 +123,6 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.md,
-    } as ViewStyle,
-    avatarBox: {
-      width: 56,
-      height: 56,
-      borderRadius: rnRadiusFor.hero,
-    } as ViewStyle,
-    avatarImage: {
-      width: 56,
-      height: 56,
-      borderRadius: rnRadiusFor.hero,
-    } as ImageStyle,
-    avatarFallback: {
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: tk.surface.muted,
     } as ViewStyle,
     userInfo: {
       flex: 1,

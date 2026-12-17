@@ -524,6 +524,20 @@ const RULES = [
     count: countHandRolledOptionChip,
     fix: '可选/分页/开关标签一律改用 @ihui/ui-native 的 OptionChip:选中走 selected,单选/多选/页签走 role="radio|checkbox|tab|button",颜色/字重走 variant 或 palette,几何/圆角/描边由共享基座兜底;仅整行列表项(内含共享 Checkbox/Radio)保留行级 Tappable',
   },
+  // R39:头像重复手绘(2026-12-17 立,李总「所有组件统一走共享实现」)。
+  // 身份头像曾散落在几十个屏里各自拼 AppImage/Image + View 兜底 + Text 首字,
+  // 圆角/底色/失败兜底/首字规则各不相同。唯一出口 = @ihui/ui-native 的 Avatar。
+  // 判据:消费面(排除 ui-native 基座与测试)里:
+  //   a) <AppImage>/<Image> 的 style 表达式引用 *avatar* 样式键;
+  //   b) <Text> 引用 *avatar*Fallback/Text/Placeholder/Initials 样式键;
+  //   c) 直接调用 avatarInitial( 自算首字。
+  // 静态宣传图/骨架等非身份头像用非 avatar 命名样式键,不靠豁免放行。
+  {
+    id: 'R39',
+    label: '头像重复手绘(本地 AppImage/Image + 兜底 Text + avatarInitial)',
+    count: countHandRolledAvatar,
+    fix: '身份头像一律改用 @ihui/ui-native 的 Avatar:传 size/name/source,圆角、底色、图片覆盖、失败与首字兜底由共享基座统一;禁止在页面里用 AppImage/Image + Text 自拼头像或自调 avatarInitial',
+  },
 ]
 
 /**
@@ -2371,6 +2385,43 @@ function countHandRolledOptionChip(text, rel) {
   return n
 }
 
+/** R39:头像重复手绘 —— 消费面用 AppImage/Image + 兜底 Text + avatarInitial 自拼头像。 */
+function countHandRolledAvatar(text, rel) {
+  const r = rel || ''
+  if (/\/__tests__\/|\/tests\/|\.test\./.test(r)) return 0
+  if (/^packages\/ui-native\/src\/avatar\.tsx$/.test(r)) return 0
+  let n = 0
+  for (const tag of ['AppImage', 'Image']) {
+    let from = 0
+    while (true) {
+      const at = text.indexOf('<' + tag, from)
+      if (at < 0) break
+      from = at + tag.length + 1
+      const ch = text[at + 1 + tag.length]
+      if (ch && /[A-Za-z0-9_$]/.test(ch)) continue
+      const open = readJsxOpeningTag(text, at)
+      if (!open) continue
+      const style = open.match(/\bstyle\s*=\s*\{([^}]*)\}/)
+      if (style && /avatar/i.test(style[1])) n += 1
+    }
+  }
+  let tFrom = 0
+  while (true) {
+    const at = text.indexOf('<Text', tFrom)
+    if (at < 0) break
+    tFrom = at + 5
+    const ch = text[tFrom]
+    if (ch && /[A-Za-z0-9_$]/.test(ch)) continue
+    const open = readJsxOpeningTag(text, at)
+    if (!open) continue
+    const style = open.match(/\bstyle\s*=\s*\{([^}]*)\}/)
+    if (style && /avatar(?:FallbackText|Fallback|Placeholder|Initials|Text)\b/i.test(style[1])) n += 1
+  }
+  const initialCalls = text.match(/\bavatarInitial\s*\(/g)
+  if (initialCalls) n += initialCalls.length
+  return n
+}
+
 function countInText(text, rule, rel) {
   const clean = stripComments(text)
   if (typeof rule.count === 'function') return rule.count(clean, rel, text)
@@ -3525,6 +3576,37 @@ function selfTest() {
       id: 'R38',
       want: 0,
       rel: 'packages/ui-native/src/option-chip.tsx',
+    },
+    // R39:头像重复手绘 —— 本地 Image/兜底 Text/自算首字都拦,共享 Avatar 与静态宣传图放行
+    {
+      text: '<AppImage source={{ uri: avatar }} style={styles.avatar} />',
+      id: 'R39',
+      want: 1,
+      rel: 'packages/app/src/features/x/XScreen.tsx',
+    },
+    {
+      text: '<Avatar size={40} name={user.name} source={user.avatar ? { uri: user.avatar } : undefined} />',
+      id: 'R39',
+      want: 0,
+      rel: 'packages/app/src/features/x/XScreen.tsx',
+    },
+    {
+      text: '<Image source={src} style={styles.promoImage} resizeMode="cover" />',
+      id: 'R39',
+      want: 0,
+      rel: 'packages/app/src/features/x/XScreen.tsx',
+    },
+    {
+      text: '<Text style={styles.avatarFallbackText}>{avatarInitial(name)}</Text>',
+      id: 'R39',
+      want: 2,
+      rel: 'apps/mobile-rn/src/screens/XScreen.tsx',
+    },
+    {
+      text: '<AppImage source={src} style={styles.avatar} />\n{avatarInitial(name)}',
+      id: 'R39',
+      want: 0,
+      rel: 'packages/ui-native/src/avatar.tsx',
     },
   ]
   let bad = 0

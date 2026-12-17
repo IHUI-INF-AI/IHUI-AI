@@ -82,7 +82,7 @@ import { StyleSheet, Text, View, type ViewStyle } from 'react-native'
 import { useState } from 'react'
 import { CarrierOneClickError, carrierLogin, getRecentPhone } from '../lib/carrier-one-click'
 import { PasswordField, TextField } from '@ihui/rn-app'
-import { AppImage, Button, Checkbox, Loading as Spinner, Tappable } from '@ihui/ui-native'
+import { Avatar, Button, Checkbox, Loading as Spinner, Tappable } from '@ihui/ui-native'
 import { toFriendlyOr } from '@ihui/shared/utils'
 
 export type LoginPopUpRole = 'normal' | 'vip' | 'trader'
@@ -501,11 +501,12 @@ function ProfileForm({
         >
           {({ pressed }) => (
             <View style={[styles.face, pressed ? styles.avatarPressed : null]}>
-              {displayAvatar ? (
-                <AppImage source={{ uri: displayAvatar }} style={styles.avatarImage} />
-              ) : (
-                <Text style={styles.avatarPlaceholder}>{nickname ? nickname[0] : '?'}</Text>
-              )}
+              <Avatar
+                size={LOGIN_POPUP_AVATAR_BOX_PX}
+                name={nickname || '?'}
+                source={displayAvatar ? { uri: displayAvatar } : undefined}
+                backgroundColor={tokens.surface.card}
+              />
             </View>
           )}
         </Tappable>
@@ -739,23 +740,9 @@ const styles = StyleSheet.create({
   avatar: {
     width: LOGIN_POPUP_AVATAR_BOX_PX,
     height: LOGIN_POPUP_AVATAR_BOX_PX,
-    borderRadius: rnRadius['2xl'],
-    backgroundColor: tokens.surface.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
   },
   avatarPressed: {
     opacity: 0.6,
-  },
-  avatarImage: {
-    width: '100%',
-    height: '100%',
-  },
-  avatarPlaceholder: {
-    fontSize: LOGIN_POPUP_BODY_FONT_PX,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.text.secondary,
   },
   changeAvatar: {
     marginTop: LOGIN_POPUP_AVATAR_HINT_GAP_PX,

@@ -21,7 +21,7 @@ import { BrandHero } from '../../components/BrandHero'
 
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { createTopicDetailStyles } from './topic-detail-styles'
-import { AppImage, Button, Refreshable } from '@ihui/ui-native'
+import { Avatar, AppImage, Button, Refreshable } from '@ihui/ui-native'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 
 export interface TopicDetailPostView {
@@ -108,11 +108,11 @@ export function TopicDetailScreen({
       {({ pressed }) => (
         <View style={[styles.post, pressed ? styles.cardPressed : null]}>
           <View style={styles.postUser}>
-            {item.avatar ? (
-              <AppImage source={{ uri: item.avatar }} style={styles.avatar} />
-            ) : (
-              <View style={styles.avatar} />
-            )}
+            <Avatar
+              size={32}
+              name={item.author}
+              source={item.avatar ? { uri: item.avatar } : undefined}
+            />
             <View style={styles.userInfo}>
               <Text style={styles.author}>{item.author || t('topic.detail.anonymous')}</Text>
               <Text style={styles.time}>{topicFeedTime(item.createTime, locale)}</Text>
