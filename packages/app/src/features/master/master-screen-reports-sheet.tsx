@@ -13,15 +13,18 @@ import { useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { CheckCheck, ChevronDown, ChevronRight, Inbox, RefreshCw, X } from 'lucide-react-native'
 import {
+  REPORT_FILTERS,
   REPORT_INBOX_TITLE,
   buildReportDigest,
   canRequestReportFollowup,
   executionDurationLabel,
   executionElapsedLabel,
   executionFailureReason,
+  filterReportItems,
   isExecutableReport,
   latestFailedExecutionByReportIds,
   reportExecutionAttempts,
+  reportFilterCounts,
   reportKindLabel,
   reportStatusLabel,
   showsReportDetail,
@@ -30,9 +33,10 @@ import {
   type MasterReportExecutionAttempt,
   type MasterReportExecutionBudget,
   type MasterReportItem,
+  type ReportFilter,
 } from '@ihui/shared/master'
-import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
-import { Button, Tappable } from '@ihui/ui-native'
+import { FONT_WEIGHTS, ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
+import { Button, OptionChip, Tappable } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import type { createMasterStyles } from './master-styles'
 import { formatRunTime } from './master-org-meta'
@@ -83,8 +87,12 @@ export function MasterReportsSheet({
   titleLabel?: string
 }) {
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
+  const [filter, setFilter] = useState<ReportFilter>('all')
   const [executeNotice, setExecuteNotice] = useState<{ ok: boolean; text: string } | null>(null)
-  const digest = useMemo(() => buildReportDigest(items, new Date()), [items])
+  const fullDigest = useMemo(() => buildReportDigest(items, new Date()), [items])
+  const filteredItems = useMemo(() => filterReportItems(items, filter), [items, filter])
+  const digest = useMemo(() => buildReportDigest(filteredItems, new Date()), [filteredItems])
+  const filterCounts = useMemo(() => reportFilterCounts(items), [items])
   const executedIds = useMemo(() => successfullyExecutedReportIds(items), [items])
   const failedExecutions = useMemo(() => latestFailedExecutionByReportIds(items), [items])
   const executingByReport = useMemo(
@@ -107,7 +115,17 @@ export function MasterReportsSheet({
     setExecuteNotice({ ok: result.ok, text: result.message })
   }
 
-  const hasItems = digest.total > 0
+  const hasItems = fullDigest.total > 0
+  const chipPalette = {
+    activeBg: tk.brand.cta,
+    activeBorder: tk.stroke.selected,
+    activeText: tk.brand.ctaForeground,
+    activeWeight: FONT_WEIGHTS.semibold,
+    inactiveBg: 'transparent',
+    inactiveBorder: tk.stroke.default,
+    inactiveText: tk.text.secondary,
+    inactiveWeight: FONT_WEIGHTS.regular,
+  }
   const openHistory = () => {
     if (unread > 0) void onMarkAllRead?.()
     onClose()
@@ -184,16 +202,16 @@ export function MasterReportsSheet({
         {hasItems ? (
           <>
             <View style={styles.reportSummary}>
-              <Text style={styles.reportSummaryStrong}>{`今日 ${digest.todayTotal} 轮`}</Text>
-              <Text style={styles.reportSummaryText}>{`成功 ${digest.todayOk}`}</Text>
+              <Text style={styles.reportSummaryStrong}>{`今日 ${fullDigest.todayTotal} 轮`}</Text>
+              <Text style={styles.reportSummaryText}>{`成功 ${fullDigest.todayOk}`}</Text>
               <Text
                 style={
-                  digest.todayFailed > 0 ? styles.reportSummaryDanger : styles.reportSummaryText
+                  fullDigest.todayFailed > 0 ? styles.reportSummaryDanger : styles.reportSummaryText
                 }
               >
-                {`没跑成 ${digest.todayFailed}`}
+                {`没跑成 ${fullDigest.todayFailed}`}
               </Text>
-              <Text style={styles.reportSummaryText}>{`累计 ${digest.total} 条`}</Text>
+              <Text style={styles.reportSummaryText}>{`累计 ${fullDigest.total} 条`}</Text>
               {execution ? (
                 <Text style={styles.reportSummaryText}>
                   {`今日执行剩余 ${execution.remaining}/${execution.dailyLimit}`}
@@ -201,174 +219,210 @@ export function MasterReportsSheet({
               ) : null}
             </View>
 
-            <ScrollView style={styles.reportList} contentContainerStyle={styles.reportListContent}>
-              {digest.groups.map((group) => {
-                const expanded = expandedKey === group.key
-                const recent = group.items.slice(0, expanded ? EXPANDED_LIMIT : 0)
+            <View style={styles.reportFilterRow}>
+              {REPORT_FILTERS.map((option) => {
+                const count = filterCounts[option.value]
                 return (
-                  <View key={group.key} style={styles.reportGroup}>
-                    <Tappable
-                      style={styles.reportGroupHead}
-                      onPress={() => setExpandedKey(expanded ? null : group.key)}
-                      accessibilityRole="button"
-                      accessibilityLabel={group.title}
-                      accessibilityState={{ expanded }}
-                    >
-                      <View style={styles.reportGroupTitleRow}>
-                        {expanded ? (
-                          <ChevronDown size={ICON_SIZES.sm} color={tk.text.secondary} />
-                        ) : (
-                          <ChevronRight size={ICON_SIZES.sm} color={tk.text.secondary} />
-                        )}
-                        <Text style={styles.reportGroupTitle} numberOfLines={1}>
-                          {group.title}
-                        </Text>
-                        <Text style={styles.reportGroupKind}>{reportKindLabel(group.kind)}</Text>
-                      </View>
-                      <Text style={styles.reportGroupMeta}>
-                        {`今日 ${group.todayTotal} 轮${
-                          group.todayFailed > 0 ? ` · 没跑成 ${group.todayFailed}` : ''
-                        } · 累计 ${group.total} 轮`}
-                      </Text>
-                      <View style={styles.reportLatestRow}>
-                        <View
-                          style={[
-                            styles.reportDot,
-                            group.latestOk ? styles.reportDotOk : styles.reportDotFail,
-                          ]}
-                        />
-                        <Text style={styles.reportLatestText}>{group.latestSummary}</Text>
-                      </View>
-                    </Tappable>
-                    {expanded && recent.length > 0 ? (
-                      <View style={styles.reportItems}>
-                        {recent.map((item) => {
-                          const executed = executedIds.has(item.id)
-                          const liveExecution = executingByReport.get(item.id) ?? null
-                          const liveRunning = Boolean(liveExecution) && !executed
-                          const running = executingId === item.id || liveRunning
-                          const failedExecution = failedExecutions.get(item.id) ?? null
-                          const failedReason =
-                            !running && !executed && failedExecution
-                              ? executionFailureReason(failedExecution)
-                              : ''
-                          const elapsed = liveRunning
-                            ? executionElapsedLabel(liveExecution?.startedAt)
-                            : ''
-                          const attempts: MasterReportExecutionAttempt[] = isExecutableReport(item)
-                            ? reportExecutionAttempts(item.id, items)
-                            : []
-                          return (
-                            <View key={item.id} style={styles.reportItem}>
-                              <View style={styles.reportItemHead}>
-                                <Text
-                                  style={
-                                    item.ok
-                                      ? styles.reportItemStatusOk
-                                      : styles.reportItemStatusFail
-                                  }
-                                >
-                                  {reportStatusLabel(item.ok)}
-                                </Text>
-                                <Text style={styles.reportItemTime}>
-                                  {formatRunTime(item.created_at)}
-                                </Text>
-                              </View>
-                              <Text style={styles.reportItemSummary}>{item.summary}</Text>
-                              {showsReportDetail(item) && item.detail ? (
-                                <Text style={styles.reportItemSummary}>{item.detail}</Text>
-                              ) : null}
-                              {isExecutableReport(item) && onExecute ? (
-                                <Button
-                                  variant="outline"
-                                  size="mini"
-                                  style={
-                                    running || executed ? styles.reportActionDisabled : undefined
-                                  }
-                                  onPress={() => void handleExecute(item)}
-                                  disabled={running || executed}
-                                  accessibilityRole="button"
-                                  accessibilityLabel={
-                                    running
-                                      ? `总管执行中：${item.title}`
-                                      : executed
-                                        ? `总管已执行：${item.title}`
-                                        : failedReason
-                                          ? `再让总管试一次：${item.title}`
-                                          : `交给总管执行：${item.title}`
-                                  }
-                                >
-                                  {executingId === item.id
-                                    ? '正在交给总管…'
-                                    : liveRunning
-                                      ? '总管执行中…'
-                                      : executed
-                                        ? '总管已执行'
-                                        : failedReason
-                                          ? '再让总管试一次'
-                                          : '交给总管执行'}
-                                </Button>
-                              ) : null}
-                              {isExecutableReport(item) && liveRunning ? (
-                                <Text style={styles.reportItemSummary}>
-                                  {`总管正在后台执行这条建议${elapsed ? `（${elapsed}）` : ''}，完成后结果会自动出现在这里。`}
-                                </Text>
-                              ) : null}
-                              {isExecutableReport(item) && failedReason ? (
-                                <Text style={styles.reportItemError}>
-                                  {`上次执行没跑成：${failedReason}`}
-                                </Text>
-                              ) : null}
-                              {isExecutableReport(item) && attempts.length > 0 ? (
-                                <View style={styles.reportTimeline}>
-                                  {attempts.map((attempt, index) => {
-                                    const duration = executionDurationLabel(attempt.durationMs)
-                                    return (
-                                      <Text key={attempt.id} style={styles.reportItemSummary}>
-                                        <Text
-                                          style={
-                                            attempt.ok
-                                              ? styles.reportItemStatusOk
-                                              : styles.reportItemStatusFail
-                                          }
-                                        >{`第 ${index + 1} 次 ${reportStatusLabel(attempt.ok)}`}</Text>
-                                        {`${duration ? ` · 用时 ${duration}` : ''}${
-                                          attempt.createdAt
-                                            ? ` · ${formatRunTime(attempt.createdAt)}`
-                                            : ''
-                                        } — ${attempt.summary}`}
-                                      </Text>
-                                    )
-                                  })}
-                                </View>
-                              ) : null}
-                              {canRequestReportFollowup(item) && onRequestFollowup ? (
-                                <Button
-                                  variant="outline"
-                                  size="mini"
-                                  style={
-                                    followupId !== null ? styles.reportActionDisabled : undefined
-                                  }
-                                  onPress={() => void handleRequestFollowup(item)}
-                                  disabled={followupId !== null}
-                                  accessibilityRole="button"
-                                  accessibilityLabel={`请总管支招：${item.title}`}
-                                >
-                                  {followupId === item.id ? '总管正在支招…' : '请总管支招'}
-                                </Button>
-                              ) : null}
-                            </View>
-                          )
-                        })}
-                      </View>
-                    ) : null}
-                  </View>
+                  <OptionChip
+                    key={option.value}
+                    selected={filter === option.value}
+                    role="radio"
+                    onPress={() => {
+                      setFilter(option.value)
+                      setExpandedKey(null)
+                    }}
+                    accessibilityLabel={`${option.label}，${count} 条`}
+                    label={`${option.label} ${count}`}
+                    variant="outline"
+                    palette={chipPalette}
+                  />
                 )
               })}
-            </ScrollView>
+            </View>
+
+            {digest.total === 0 ? (
+              <Text style={styles.reportFilterEmpty}>
+                这个筛选下没有值班汇报，切回「全部」看看。
+              </Text>
+            ) : (
+              <ScrollView
+                style={styles.reportList}
+                contentContainerStyle={styles.reportListContent}
+              >
+                {digest.groups.map((group) => {
+                  const expanded = expandedKey === group.key
+                  const recent = group.items.slice(0, expanded ? EXPANDED_LIMIT : 0)
+                  return (
+                    <View key={group.key} style={styles.reportGroup}>
+                      <Tappable
+                        style={styles.reportGroupHead}
+                        onPress={() => setExpandedKey(expanded ? null : group.key)}
+                        accessibilityRole="button"
+                        accessibilityLabel={group.title}
+                        accessibilityState={{ expanded }}
+                      >
+                        <View style={styles.reportGroupTitleRow}>
+                          {expanded ? (
+                            <ChevronDown size={ICON_SIZES.sm} color={tk.text.secondary} />
+                          ) : (
+                            <ChevronRight size={ICON_SIZES.sm} color={tk.text.secondary} />
+                          )}
+                          <Text style={styles.reportGroupTitle} numberOfLines={1}>
+                            {group.title}
+                          </Text>
+                          <Text style={styles.reportGroupKind}>{reportKindLabel(group.kind)}</Text>
+                        </View>
+                        <Text style={styles.reportGroupMeta}>
+                          {`今日 ${group.todayTotal} 轮${
+                            group.todayFailed > 0 ? ` · 没跑成 ${group.todayFailed}` : ''
+                          } · 累计 ${group.total} 轮`}
+                        </Text>
+                        <View style={styles.reportLatestRow}>
+                          <View
+                            style={[
+                              styles.reportDot,
+                              group.latestOk ? styles.reportDotOk : styles.reportDotFail,
+                            ]}
+                          />
+                          <Text style={styles.reportLatestText}>{group.latestSummary}</Text>
+                        </View>
+                      </Tappable>
+                      {expanded && recent.length > 0 ? (
+                        <View style={styles.reportItems}>
+                          {recent.map((item) => {
+                            const executed = executedIds.has(item.id)
+                            const liveExecution = executingByReport.get(item.id) ?? null
+                            const liveRunning = Boolean(liveExecution) && !executed
+                            const running = executingId === item.id || liveRunning
+                            const failedExecution = failedExecutions.get(item.id) ?? null
+                            const failedReason =
+                              !running && !executed && failedExecution
+                                ? executionFailureReason(failedExecution)
+                                : ''
+                            const elapsed = liveRunning
+                              ? executionElapsedLabel(liveExecution?.startedAt)
+                              : ''
+                            const attempts: MasterReportExecutionAttempt[] = isExecutableReport(
+                              item,
+                            )
+                              ? reportExecutionAttempts(item.id, items)
+                              : []
+                            return (
+                              <View key={item.id} style={styles.reportItem}>
+                                <View style={styles.reportItemHead}>
+                                  <Text
+                                    style={
+                                      item.ok
+                                        ? styles.reportItemStatusOk
+                                        : styles.reportItemStatusFail
+                                    }
+                                  >
+                                    {reportStatusLabel(item.ok)}
+                                  </Text>
+                                  <Text style={styles.reportItemTime}>
+                                    {formatRunTime(item.created_at)}
+                                  </Text>
+                                </View>
+                                <Text style={styles.reportItemSummary}>{item.summary}</Text>
+                                {showsReportDetail(item) && item.detail ? (
+                                  <Text style={styles.reportItemSummary}>{item.detail}</Text>
+                                ) : null}
+                                {isExecutableReport(item) && onExecute ? (
+                                  <Button
+                                    variant="outline"
+                                    size="mini"
+                                    style={
+                                      running || executed ? styles.reportActionDisabled : undefined
+                                    }
+                                    onPress={() => void handleExecute(item)}
+                                    disabled={running || executed}
+                                    accessibilityRole="button"
+                                    accessibilityLabel={
+                                      running
+                                        ? `总管执行中：${item.title}`
+                                        : executed
+                                          ? `总管已执行：${item.title}`
+                                          : failedReason
+                                            ? `再让总管试一次：${item.title}`
+                                            : `交给总管执行：${item.title}`
+                                    }
+                                  >
+                                    {executingId === item.id
+                                      ? '正在交给总管…'
+                                      : liveRunning
+                                        ? '总管执行中…'
+                                        : executed
+                                          ? '总管已执行'
+                                          : failedReason
+                                            ? '再让总管试一次'
+                                            : '交给总管执行'}
+                                  </Button>
+                                ) : null}
+                                {isExecutableReport(item) && liveRunning ? (
+                                  <Text style={styles.reportItemSummary}>
+                                    {`总管正在后台执行这条建议${elapsed ? `（${elapsed}）` : ''}，完成后结果会自动出现在这里。`}
+                                  </Text>
+                                ) : null}
+                                {isExecutableReport(item) && failedReason ? (
+                                  <Text style={styles.reportItemError}>
+                                    {`上次执行没跑成：${failedReason}`}
+                                  </Text>
+                                ) : null}
+                                {isExecutableReport(item) && attempts.length > 0 ? (
+                                  <View style={styles.reportTimeline}>
+                                    {attempts.map((attempt, index) => {
+                                      const duration = executionDurationLabel(attempt.durationMs)
+                                      return (
+                                        <Text key={attempt.id} style={styles.reportItemSummary}>
+                                          <Text
+                                            style={
+                                              attempt.ok
+                                                ? styles.reportItemStatusOk
+                                                : styles.reportItemStatusFail
+                                            }
+                                          >{`第 ${index + 1} 次 ${reportStatusLabel(attempt.ok)}`}</Text>
+                                          {`${duration ? ` · 用时 ${duration}` : ''}${
+                                            attempt.createdAt
+                                              ? ` · ${formatRunTime(attempt.createdAt)}`
+                                              : ''
+                                          } — ${attempt.summary}`}
+                                        </Text>
+                                      )
+                                    })}
+                                  </View>
+                                ) : null}
+                                {canRequestReportFollowup(item) && onRequestFollowup ? (
+                                  <Button
+                                    variant="outline"
+                                    size="mini"
+                                    style={
+                                      followupId !== null ? styles.reportActionDisabled : undefined
+                                    }
+                                    onPress={() => void handleRequestFollowup(item)}
+                                    disabled={followupId !== null}
+                                    accessibilityRole="button"
+                                    accessibilityLabel={`请总管支招：${item.title}`}
+                                  >
+                                    {followupId === item.id ? '总管正在支招…' : '请总管支招'}
+                                  </Button>
+                                ) : null}
+                              </View>
+                            )
+                          })}
+                        </View>
+                      ) : null}
+                    </View>
+                  )
+                })}
+              </ScrollView>
+            )}
 
             <View style={styles.reportFooter}>
-              <Text style={styles.reportFooterHint}>{`只展示最近 ${items.length} 条`}</Text>
+              <Text style={styles.reportFooterHint}>
+                {filter === 'all'
+                  ? `只展示最近 ${items.length} 条`
+                  : `当前筛选 ${filteredItems.length} 条 · 共最近 ${items.length} 条`}
+              </Text>
               <View style={styles.reportActionRow}>
                 <Button
                   variant="outline"

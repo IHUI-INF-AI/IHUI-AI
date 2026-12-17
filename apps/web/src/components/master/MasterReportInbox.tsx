@@ -19,15 +19,18 @@ import { CheckCheck, ChevronDown, ChevronRight, Inbox, Loader2, RefreshCw } from
 
 import { Button, TapTarget } from '@ihui/ui-react'
 import {
+  REPORT_FILTERS,
   REPORT_INBOX_TITLE,
   buildReportDigest,
   canRequestReportFollowup,
   executionDurationLabel,
   executionElapsedLabel,
   executionFailureReason,
+  filterReportItems,
   isExecutableReport,
   latestFailedExecutionByReportIds,
   reportExecutionAttempts,
+  reportFilterCounts,
   reportKindLabel,
   reportStatusLabel,
   showsReportDetail,
@@ -36,6 +39,7 @@ import {
   type MasterReportExecutionAttempt,
   type MasterReportItem,
   type MasterReportsPayload,
+  type ReportFilter,
 } from '@ihui/shared/master'
 
 import { masterApi } from './master-api'
@@ -186,6 +190,7 @@ export function MasterReportInbox({
   const [executingId, setExecutingId] = useState<string | null>(null)
   const [requestingId, setRequestingId] = useState<string | null>(null)
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
+  const [filter, setFilter] = useState<ReportFilter>('all')
 
   const reportsQuery = useQuery({
     queryKey: ['master-reports'],
@@ -218,7 +223,10 @@ export function MasterReportInbox({
   const items = useMemo(() => data?.items ?? [], [data?.items])
   const unread = data?.unread ?? 0
   const execution = data?.execution ?? null
-  const digest = useMemo(() => buildReportDigest(items, new Date()), [items])
+  const fullDigest = useMemo(() => buildReportDigest(items, new Date()), [items])
+  const filteredItems = useMemo(() => filterReportItems(items, filter), [items, filter])
+  const digest = useMemo(() => buildReportDigest(filteredItems, new Date()), [filteredItems])
+  const filterCounts = useMemo(() => reportFilterCounts(items), [items])
   const executedIds = useMemo(() => successfullyExecutedReportIds(items), [items])
   const failedExecutions = useMemo(() => latestFailedExecutionByReportIds(items), [items])
   const executingByReport = useMemo(
@@ -381,19 +389,19 @@ export function MasterReportInbox({
                 重新读取
               </Button>
             </div>
-          ) : digest.total === 0 ? (
+          ) : fullDigest.total === 0 ? (
             <p className="px-3 py-6 text-center text-label leading-5 text-master-ink-muted">
               还没有值班回报。开启 7×24 常驻或定时任务后，每一轮结果都会记在这里。
             </p>
           ) : (
             <>
               <div className="mx-1 mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md bg-master-soft px-2.5 py-1.5 text-size-caption tabular-nums text-master-ink-subtle">
-                <span className="font-medium text-master-ink">今日 {digest.todayTotal} 轮</span>
-                <span>成功 {digest.todayOk}</span>
-                <span className={digest.todayFailed > 0 ? 'text-master-red' : undefined}>
-                  没跑成 {digest.todayFailed}
+                <span className="font-medium text-master-ink">今日 {fullDigest.todayTotal} 轮</span>
+                <span>成功 {fullDigest.todayOk}</span>
+                <span className={fullDigest.todayFailed > 0 ? 'text-master-red' : undefined}>
+                  没跑成 {fullDigest.todayFailed}
                 </span>
-                <span className="text-master-ink-faint">累计 {digest.total} 条</span>
+                <span className="text-master-ink-faint">累计 {fullDigest.total} 条</span>
                 {execution ? (
                   <span className="text-master-ink-faint">
                     今日执行剩余 {execution.remaining}/{execution.dailyLimit}
@@ -401,78 +409,113 @@ export function MasterReportInbox({
                 ) : null}
               </div>
 
-              <ul className="space-y-1">
-                {digest.groups.map((group) => {
-                  const expanded = expandedKey === group.key
-                  const recent = group.items.slice(0, expanded ? 6 : 0)
+              <div className="mx-1 mb-1.5 flex flex-wrap items-center gap-1">
+                {REPORT_FILTERS.map((option) => {
+                  const active = filter === option.value
                   return (
-                    <li key={group.key} className="rounded-md border border-stroke-subtle">
-                      <TapTarget
-                        type="button"
-                        onClick={() => setExpandedKey(expanded ? null : group.key)}
-                        aria-expanded={expanded}
-                        className="w-full rounded-md px-2 py-1.5 text-left transition-colors hover:bg-master-soft"
-                      >
-                        <div className="flex items-center gap-1.5">
-                          {expanded ? (
-                            <ChevronDown
-                              className="h-3 w-3 shrink-0 text-master-ink-faint"
-                              aria-hidden
-                            />
-                          ) : (
-                            <ChevronRight
-                              className="h-3 w-3 shrink-0 text-master-ink-faint"
-                              aria-hidden
-                            />
-                          )}
-                          <span className="min-w-0 flex-1 truncate text-label font-medium text-master-ink">
-                            {group.title}
-                          </span>
-                          <span className="shrink-0 rounded-md bg-master-soft-3 px-1.5 py-0.5 text-size-badge text-master-ink-subtle">
-                            {reportKindLabel(group.kind)}
-                          </span>
-                        </div>
-                        <p className="mt-1 pl-5 text-size-caption tabular-nums text-master-ink-subtle">
-                          今日 {group.todayTotal} 轮
-                          {group.todayFailed > 0 ? ` · 没跑成 ${group.todayFailed}` : ''} · 累计{' '}
-                          {group.total} 轮
-                        </p>
-                        <div className="mt-1 flex items-start gap-1.5 pl-5 text-size-caption">
-                          <span
-                            className={`mt-1 h-1.5 w-1.5 shrink-0 rounded-md ${reportDotClass(group.latestOk)}`}
-                            aria-hidden
-                          />
-                          <p className="min-w-0 flex-1 break-words leading-5 text-master-ink-subtle">
-                            {group.latestSummary}
-                          </p>
-                        </div>
-                      </TapTarget>
-                      {expanded && recent.length > 0 ? (
-                        <ul className="mx-2 border-t border-stroke-subtle px-1 pt-0.5">
-                          {recent.map((item) => (
-                            <ReportItemRow
-                              key={item.id}
-                              item={item}
-                              executing={executingId === item.id}
-                              executed={executedIds.has(item.id)}
-                              liveExecuting={executingByReport.get(item.id) ?? null}
-                              failedExecution={failedExecutions.get(item.id) ?? null}
-                              attempts={reportExecutionAttempts(item.id, items)}
-                              requesting={requestingId === item.id}
-                              onExecute={executeReport}
-                              onRequestFollowup={requestFollowup}
-                            />
-                          ))}
-                        </ul>
-                      ) : null}
-                    </li>
+                    <TapTarget
+                      key={option.value}
+                      type="button"
+                      onClick={() => {
+                        setFilter(option.value)
+                        setExpandedKey(null)
+                      }}
+                      aria-pressed={active}
+                      className={`rounded-md border border-stroke-default px-2 py-0.5 text-size-caption transition ${
+                        active
+                          ? 'border-stroke-default bg-master-soft-3 text-master-ink'
+                          : 'border-stroke-default bg-master-surface text-master-ink-muted hover:text-master-ink'
+                      }`}
+                    >
+                      {option.label}
+                      <span className="ml-1 text-master-ink-faint tabular-nums">
+                        {filterCounts[option.value]}
+                      </span>
+                    </TapTarget>
                   )
                 })}
-              </ul>
+              </div>
+
+              {digest.total === 0 ? (
+                <p className="px-3 py-6 text-center text-label leading-5 text-master-ink-muted">
+                  这个筛选下没有值班汇报，切回「全部」看看。
+                </p>
+              ) : (
+                <ul className="space-y-1">
+                  {digest.groups.map((group) => {
+                    const expanded = expandedKey === group.key
+                    const recent = group.items.slice(0, expanded ? 6 : 0)
+                    return (
+                      <li key={group.key} className="rounded-md border border-stroke-subtle">
+                        <TapTarget
+                          type="button"
+                          onClick={() => setExpandedKey(expanded ? null : group.key)}
+                          aria-expanded={expanded}
+                          className="w-full rounded-md px-2 py-1.5 text-left transition-colors hover:bg-master-soft"
+                        >
+                          <div className="flex items-center gap-1.5">
+                            {expanded ? (
+                              <ChevronDown
+                                className="h-3 w-3 shrink-0 text-master-ink-faint"
+                                aria-hidden
+                              />
+                            ) : (
+                              <ChevronRight
+                                className="h-3 w-3 shrink-0 text-master-ink-faint"
+                                aria-hidden
+                              />
+                            )}
+                            <span className="min-w-0 flex-1 truncate text-label font-medium text-master-ink">
+                              {group.title}
+                            </span>
+                            <span className="shrink-0 rounded-md bg-master-soft-3 px-1.5 py-0.5 text-size-badge text-master-ink-subtle">
+                              {reportKindLabel(group.kind)}
+                            </span>
+                          </div>
+                          <p className="mt-1 pl-5 text-size-caption tabular-nums text-master-ink-subtle">
+                            今日 {group.todayTotal} 轮
+                            {group.todayFailed > 0 ? ` · 没跑成 ${group.todayFailed}` : ''} · 累计{' '}
+                            {group.total} 轮
+                          </p>
+                          <div className="mt-1 flex items-start gap-1.5 pl-5 text-size-caption">
+                            <span
+                              className={`mt-1 h-1.5 w-1.5 shrink-0 rounded-md ${reportDotClass(group.latestOk)}`}
+                              aria-hidden
+                            />
+                            <p className="min-w-0 flex-1 break-words leading-5 text-master-ink-subtle">
+                              {group.latestSummary}
+                            </p>
+                          </div>
+                        </TapTarget>
+                        {expanded && recent.length > 0 ? (
+                          <ul className="mx-2 border-t border-stroke-subtle px-1 pt-0.5">
+                            {recent.map((item) => (
+                              <ReportItemRow
+                                key={item.id}
+                                item={item}
+                                executing={executingId === item.id}
+                                executed={executedIds.has(item.id)}
+                                liveExecuting={executingByReport.get(item.id) ?? null}
+                                failedExecution={failedExecutions.get(item.id) ?? null}
+                                attempts={reportExecutionAttempts(item.id, items)}
+                                requesting={requestingId === item.id}
+                                onExecute={executeReport}
+                                onRequestFollowup={requestFollowup}
+                              />
+                            ))}
+                          </ul>
+                        ) : null}
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
 
               <div className="mt-2 flex items-center justify-between gap-2 border-t border-stroke-subtle px-1 pt-2">
                 <span className="text-size-caption text-master-ink-faint">
-                  只展示最近 {items.length} 条
+                  {filter === 'all'
+                    ? `只展示最近 ${items.length} 条`
+                    : `当前筛选 ${filteredItems.length} 条 · 共最近 ${items.length} 条`}
                 </span>
                 <Button
                   variant="bare"

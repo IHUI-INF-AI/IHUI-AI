@@ -404,5 +404,114 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
     expect(screen.getByText(/用时 5 秒/)).toBeTruthy()
     expect(screen.getByText(/用时 12 秒/)).toBeTruthy()
   })
+
+  it('可按待处理、执行成功、执行失败筛选，切回全部恢复完整分组', () => {
+    const now = new Date().toISOString()
+    render(
+      <MasterReportsSheet
+        open
+        onClose={() => {}}
+        styles={styles}
+        tk={tk}
+        items={[
+          {
+            id: 'r1',
+            title: '7×24 常驻 · 官网值守',
+            kind: 'always_on',
+            ok: true,
+            status: 'success',
+            summary: '巡检完成',
+            detail: '',
+            created_at: now,
+          },
+          {
+            id: 'r2',
+            title: '7×24 常驻 · 官网值守',
+            kind: 'always_on',
+            ok: false,
+            status: 'failed',
+            summary: '接口返回 500',
+            detail: '',
+            created_at: now,
+          },
+          {
+            id: 'r3',
+            title: '每日早报',
+            kind: 'schedule',
+            ok: true,
+            status: 'success',
+            summary: '早报已生成',
+            detail: '',
+            created_at: now,
+          },
+          {
+            id: 'f1',
+            title: '总管跟进 · 内容组',
+            kind: 'master_auto_followup',
+            ok: true,
+            status: 'success',
+            summary: '建议补发一条通知',
+            detail: '',
+            created_at: now,
+          },
+          {
+            id: 'exec-fail',
+            title: '总管执行结果 · 内容组',
+            kind: 'master_auto_execution',
+            ok: false,
+            status: 'failed',
+            summary: '总管执行没跑成：模型超时',
+            detail: '',
+            created_at: now,
+            execution_of: 'f1',
+          },
+          {
+            id: 'f2',
+            title: '总管跟进 · 运营组',
+            kind: 'master_auto_followup',
+            ok: true,
+            status: 'success',
+            summary: '已执行完的建议',
+            detail: '',
+            created_at: now,
+          },
+          {
+            id: 'exec-ok',
+            title: '总管执行结果 · 运营组',
+            kind: 'master_auto_execution',
+            ok: true,
+            status: 'succeeded',
+            summary: '已把日报发到群里',
+            detail: '',
+            created_at: now,
+            execution_of: 'f2',
+          },
+        ]}
+        unread={0}
+      />,
+    )
+    expect(screen.getByText('全部 7')).toBeTruthy()
+    expect(screen.getByText('待处理 3')).toBeTruthy()
+    expect(screen.getByText('执行成功 1')).toBeTruthy()
+    expect(screen.getByText('执行失败 1')).toBeTruthy()
+
+    fireEvent.click(screen.getByLabelText('待处理，3 条'))
+    expect(screen.getByText('7×24 常驻 · 官网值守')).toBeTruthy()
+    expect(screen.queryByText('每日早报')).toBeNull()
+    expect(screen.queryByText('总管跟进 · 运营组')).toBeNull()
+    expect(screen.getByText('当前筛选 3 条 · 共最近 7 条')).toBeTruthy()
+
+    fireEvent.click(screen.getByLabelText('执行成功，1 条'))
+    expect(screen.getByText('总管执行结果 · 运营组')).toBeTruthy()
+    expect(screen.queryByText('总管执行结果 · 内容组')).toBeNull()
+
+    fireEvent.click(screen.getByLabelText('执行失败，1 条'))
+    expect(screen.getByText('总管执行结果 · 内容组')).toBeTruthy()
+    expect(screen.queryByText('总管执行结果 · 运营组')).toBeNull()
+
+    fireEvent.click(screen.getByLabelText('全部，7 条'))
+    expect(screen.getByText('每日早报')).toBeTruthy()
+    expect(screen.getByText('总管跟进 · 运营组')).toBeTruthy()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
