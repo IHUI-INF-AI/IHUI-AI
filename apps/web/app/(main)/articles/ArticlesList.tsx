@@ -47,7 +47,7 @@ export function ArticlesList({
       ) : error ? (
         <div className="form-error-box">{error.message}</div>
       ) : items.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8 text-center">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8 text-center">
           <FileText className="h-8 w-8 text-muted-foreground" />
           <p className="text-body text-muted-foreground">{t('empty')}</p>
         </div>

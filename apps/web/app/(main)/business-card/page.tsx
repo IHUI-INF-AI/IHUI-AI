@@ -149,7 +149,7 @@ export default function BusinessCardPage() {
         ) : mineErr ? (
           <div className="form-error-box">{(mineErr as Error).message}</div>
         ) : (mine ?? []).length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8 text-center">
+          <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8 text-center">
             <CreditCard className="h-8 w-8 text-muted-foreground" />
             <p className="text-body text-muted-foreground">{t('emptyMine')}</p>
           </div>
@@ -223,7 +223,7 @@ export default function BusinessCardPage() {
         ) : favErr ? (
           <div className="form-error-box">{(favErr as Error).message}</div>
         ) : (favs ?? []).length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8 text-center">
+          <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8 text-center">
             <Star className="h-8 w-8 text-muted-foreground" />
             <p className="text-body text-muted-foreground">{t('emptyFavorites')}</p>
           </div>

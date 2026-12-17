@@ -268,7 +268,7 @@ export function WorkbuddyCaptureDialog({
         )}
         {/* 网页登录:主入口 = 项目内嵌浏览器打开登录页 → 登录成功后自动获取授权与
             账号信息并自动回到本页入库;下级入口 = 系统默认浏览器打开,需手动粘贴导入 */}
-        <div className="space-y-2 rounded-md border border-stroke-default bg-muted/40 p-3">
+        <div className="space-y-2 rounded-md bg-muted/40 p-3">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
               <p className="text-body font-medium">{t('captureWbWebTitle')}</p>
@@ -365,7 +365,7 @@ export function WorkbuddyCaptureDialog({
                         : ''}
                     </span>
                     {item.encrypted && (
-                      <span className="rounded-md border border-stroke-warning/40 bg-amber-500/10 px-2 py-0.5 text-size-badge font-medium text-amber-600">
+                      <span className="rounded-md border border-stroke-warning-soft bg-amber-500/10 px-2 py-0.5 text-size-badge font-medium text-amber-600">
                         {t('captureWbEncrypted')}
                       </span>
                     )}

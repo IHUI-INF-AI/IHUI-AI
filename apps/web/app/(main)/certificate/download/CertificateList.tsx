@@ -48,7 +48,7 @@ export function CertificateList({
   }
   if (list.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8 text-center">
+      <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8 text-center">
         <Award className="h-8 w-8 text-muted-foreground/40" />
         <p className="text-body text-muted-foreground">{t('download.noCertificates')}</p>
       </div>

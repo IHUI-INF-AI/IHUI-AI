@@ -195,7 +195,7 @@ export default function ComputerUsePage() {
       </div>
 
       {/* 打开区 */}
-      <div className="mb-6 rounded-xl border border-stroke-default p-3">
+      <div className="mb-6 rounded-xl p-3">
         <div className="flex items-center gap-2">
           <input
             value={url}
@@ -235,7 +235,7 @@ export default function ComputerUsePage() {
               variant="outline"
               onClick={takeScreenshot}
               disabled={busy || !openInfo}
-              className="inline-flex items-center gap-1.5 rounded-md border border-stroke-field px-3 py-1.5 text-label font-medium transition hover:bg-accent disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-md border border-stroke-default px-3 py-1.5 text-label font-medium transition hover:bg-accent disabled:opacity-40"
             >
               <Camera className="h-3.5 w-3.5" /> {t('screenshot')}
             </Button>
@@ -251,7 +251,7 @@ export default function ComputerUsePage() {
               variant="outline"
               onClick={extractText}
               disabled={busy || !openInfo}
-              className="inline-flex items-center gap-1.5 rounded-md border border-stroke-field px-3 py-1.5 text-label font-medium transition hover:bg-accent disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-md border border-stroke-default px-3 py-1.5 text-label font-medium transition hover:bg-accent disabled:opacity-40"
             >
               <FileText className="h-3.5 w-3.5" /> {t('extractText')}
             </Button>
@@ -259,7 +259,7 @@ export default function ComputerUsePage() {
               variant="outline"
               onClick={() => refreshSnapshot()}
               disabled={busy || !openInfo}
-              className="inline-flex items-center gap-1.5 rounded-md border border-stroke-field px-3 py-1.5 text-label font-medium transition hover:bg-accent disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-md border border-stroke-default px-3 py-1.5 text-label font-medium transition hover:bg-accent disabled:opacity-40"
             >
               <ScanSearch className="h-3.5 w-3.5" /> {t('refreshSnapshot')}
             </Button>
@@ -267,7 +267,7 @@ export default function ComputerUsePage() {
               variant="outline"
               onClick={closeBrowser}
               disabled={busy || !openInfo}
-              className="inline-flex items-center gap-1.5 rounded-md border border-stroke-danger/40 px-3 py-1.5 text-label font-medium text-destructive transition hover:bg-destructive/10 disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-md border border-stroke-danger-soft px-3 py-1.5 text-label font-medium text-destructive transition hover:bg-destructive/10 disabled:opacity-40"
             >
               <CircleX className="h-3.5 w-3.5" /> {t('close')}
             </Button>
@@ -287,7 +287,7 @@ export default function ComputerUsePage() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* 截图预览 */}
-        <div className="rounded-xl border border-stroke-default p-3">
+        <div className="rounded-xl p-3">
           <h2 className="mb-2 flex items-center gap-2 section-title-sm">
             <Camera className="h-4 w-4" /> {t('screenshotTitle')}
           </h2>
@@ -306,7 +306,7 @@ export default function ComputerUsePage() {
         </div>
 
         {/* 输入操作 */}
-        <div className="rounded-xl border border-stroke-default p-3">
+        <div className="rounded-xl p-3">
           <h2 className="mb-3 flex items-center gap-2 section-title-sm">
             <Keyboard className="h-4 w-4" /> {t('inputTextTitle')}
           </h2>
@@ -348,7 +348,7 @@ export default function ComputerUsePage() {
       </div>
 
       {/* 快照列表 */}
-      <div className="mt-6 rounded-xl border border-stroke-default p-3">
+      <div className="mt-6 rounded-xl p-3">
         <h2 className="mb-2 flex items-center gap-2 section-title-sm">
           <MousePointerClick className="h-4 w-4" /> {t('snapshotTitle', { count: elements.length })}
         </h2>
@@ -423,7 +423,7 @@ export default function ComputerUsePage() {
 
       {/* 提取文本结果 */}
       {textResult && (
-        <div className="mt-6 rounded-xl border border-stroke-default p-3">
+        <div className="mt-6 rounded-xl p-3">
           <h2 className="mb-2 flex items-center gap-2 section-title-sm">
             <FileText className="h-4 w-4" /> {t('extractedTextTitle')}
           </h2>

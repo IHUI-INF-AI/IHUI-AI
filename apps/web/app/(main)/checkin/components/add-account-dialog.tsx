@@ -214,14 +214,14 @@ export function AddAccountDialog({
     <span
       className={`inline-flex items-center rounded-xl border border-stroke-default px-2 py-0.5 text-size-badge font-medium ${
         platform === 'qoder'
-          ? 'border-stroke-brand-ai/40 bg-purple-500/10 text-purple-600'
+          ? 'border-stroke-brand-ai-soft bg-purple-500/10 text-purple-600'
           : platform === 'workbuddy'
-            ? 'border-stroke-success/40 bg-emerald-500/10 text-emerald-600'
+            ? 'border-stroke-success-soft bg-emerald-500/10 text-emerald-600'
             : platform === 'minimax'
-              ? 'border-stroke-success/40 bg-teal-500/10 text-teal-600'
+              ? 'border-stroke-success-soft bg-teal-500/10 text-teal-600'
               : platform === 'doubao'
-                ? 'border-stroke-info/40 bg-sky-500/10 text-sky-600'
-                : 'border-stroke-warning/40 bg-orange-500/10 text-orange-600'
+                ? 'border-stroke-info-soft bg-sky-500/10 text-sky-600'
+                : 'border-stroke-warning-soft bg-orange-500/10 text-orange-600'
       }`}
     >
       {platform === 'qoder'
@@ -248,10 +248,7 @@ export function AddAccountDialog({
           <div className="space-y-4">
             {/* 智能导入(2026-10-13):打开即自动检测本机全部平台登录态,勾选一键导入,零 token 零平台选择 */}
             {desktop ? (
-              <div
-                data-testid="smart-scan-block"
-                className="space-y-2 rounded-md border border-stroke-default bg-muted/40 p-3"
-              >
+              <div data-testid="smart-scan-block" className="space-y-2 rounded-md bg-muted/40 p-3">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-body font-medium">{t('addSmartTitle')}</p>
                   <Button

@@ -342,7 +342,7 @@ export default function DeveloperEnterprisePage() {
             {(listsQ.data?.invoices ?? []).map((v) => (
               <div
                 key={v.id}
-                className="flex flex-wrap items-center gap-2 rounded-md border border-stroke-default px-2 py-1.5 text-label"
+                className="flex flex-wrap items-center gap-2 rounded-md px-2 py-1.5 text-label"
               >
                 <Badge status={v.status} />
                 <span className="font-medium">{v.title}</span>
@@ -401,7 +401,7 @@ export default function DeveloperEnterprisePage() {
             {(listsQ.data?.vouchers ?? []).map((v) => (
               <div
                 key={v.id}
-                className="flex flex-wrap items-center gap-2 rounded-md border border-stroke-default px-2 py-1.5 text-label"
+                className="flex flex-wrap items-center gap-2 rounded-md px-2 py-1.5 text-label"
               >
                 <Badge status={v.status} />
                 <span className="font-medium">{v.payerCompany}</span>
@@ -435,7 +435,7 @@ export default function DeveloperEnterprisePage() {
             (listsQ.data?.contracts ?? []).map((c) => (
               <div
                 key={c.id}
-                className="flex flex-wrap items-center gap-2 rounded-md border border-stroke-default px-2 py-1.5 text-label"
+                className="flex flex-wrap items-center gap-2 rounded-md px-2 py-1.5 text-label"
               >
                 <Badge status={c.status} />
                 <span className="font-medium">{c.title}</span>

@@ -35,7 +35,7 @@ export async function ManualNav({ prev, next }: ManualNavProps) {
           <div className="mt-1 text-body font-medium">{t(titleKey(prev))}</div>
         </Link>
       ) : (
-        <div className="rounded-lg border border-stroke-default bg-muted/20 p-3 opacity-50">
+        <div className="rounded-lg bg-muted/20 p-3 opacity-50">
           <div className="font-[weight:inherit] text-label font-mono text-muted-foreground">
             ← {t('common.firstChapter')}
           </div>
@@ -53,7 +53,7 @@ export async function ManualNav({ prev, next }: ManualNavProps) {
           <div className="mt-1 text-body font-medium">{t(titleKey(next))}</div>
         </Link>
       ) : (
-        <div className="rounded-lg border border-stroke-default bg-muted/20 p-3 text-right opacity-50">
+        <div className="rounded-lg bg-muted/20 p-3 text-right opacity-50">
           <div className="font-[weight:inherit] text-label font-mono text-muted-foreground">
             {t('common.lastChapter')} →
           </div>

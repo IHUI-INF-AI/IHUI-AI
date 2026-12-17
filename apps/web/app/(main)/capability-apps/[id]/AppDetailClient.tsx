@@ -69,7 +69,7 @@ export default function AppDetailClient() {
       ) : null}
 
       {error ? (
-        <div className="font-[weight:inherit] rounded-lg border border-stroke-danger/30 bg-red-500/10 px-3 py-2 text-body text-red-700 dark:text-red-300">
+        <div className="font-[weight:inherit] rounded-lg border border-stroke-danger-soft bg-red-500/10 px-3 py-2 text-body text-red-700 dark:text-red-300">
           {error}
         </div>
       ) : null}
