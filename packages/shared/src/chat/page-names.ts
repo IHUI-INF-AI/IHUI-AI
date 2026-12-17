@@ -209,7 +209,6 @@ export const PAGE_NAMES: Record<string, string> = {
   '/admin/product-identity': '产品身份管理',
   '/admin/promotion-rule': '促销规则',
   '/admin/projects': '项目管理',
-  '/admin/redis-monitor': 'Redis 监控', // 修正:原自动提取值为表头「内存」
   '/admin/relay-param-ops': '参数覆盖规则',
   '/admin/relay/auth-sessions': '授权会话管理', // 修正:原自动提取值为弹窗「撤销该授权会话?」
   '/admin/relay/capacity': '容量与趋势',
