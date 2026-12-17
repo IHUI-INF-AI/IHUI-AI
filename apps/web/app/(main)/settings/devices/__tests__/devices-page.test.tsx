@@ -64,6 +64,7 @@ vi.mock('@/components/feedback', () => ({
 vi.mock('@/components/common', () => ({
   BackButton: () => <div />,
   AuthGatePrompt: ({ message }: { message: string }) => <div>{message}</div>,
+  PageShell: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
 }))
 
 // UI 基元替身:保持 DOM 形状足够断言,避免 Radix portal 进测试环境
@@ -100,6 +101,7 @@ vi.mock('@ihui/ui-react', () => ({
   }) => <tr data-testid={testId}>{children}</tr>,
   TableHead: ({ children }: { children?: React.ReactNode }) => <th>{children}</th>,
   TableCell: ({ children }: { children?: React.ReactNode }) => <td>{children}</td>,
+  NativeSelect: (props: React.ComponentProps<'select'>) => <select {...props} />,
 }))
 
 vi.mock('lucide-react', () => ({

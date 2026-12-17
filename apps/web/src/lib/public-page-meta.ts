@@ -353,11 +353,41 @@ export const PUBLIC_PAGE_META = {
     title: {
       zh: '用户协议',
       'zh-TW': '使用者協議',
-      en: 'Terms of Service',
+      en: 'User Agreement',
       ja: '利用規約',
       ko: '이용약관',
     },
     canonical: '/agreement/user-agreement',
+  },
+  agreementPrivacy: {
+    title: {
+      zh: '隐私政策',
+      'zh-TW': '隱私政策',
+      en: 'Privacy Policy',
+      ja: 'プライバシーポリシー',
+      ko: '개인정보 처리방침',
+    },
+    canonical: '/agreement/privacy-policy',
+  },
+  agreementTerms: {
+    title: {
+      zh: '服务条款',
+      'zh-TW': '服務條款',
+      en: 'Terms of Service',
+      ja: 'サービス規約',
+      ko: '서비스 약관',
+    },
+    canonical: '/agreement/terms-of-service',
+  },
+  agreementDisclaimer: {
+    title: {
+      zh: '免责声明',
+      'zh-TW': '免責聲明',
+      en: 'Disclaimer',
+      ja: '免責事項',
+      ko: '면책 조항',
+    },
+    canonical: '/agreement/disclaimer',
   },
   aiWorld: {
     title: {

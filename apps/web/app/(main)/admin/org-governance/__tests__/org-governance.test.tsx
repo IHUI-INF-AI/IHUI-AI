@@ -67,6 +67,8 @@ vi.mock('@ihui/ui-react', () => ({
     </button>
   ),
   Input: (props: React.ComponentProps<'input'>) => <input {...props} />,
+  Textarea: (props: React.ComponentProps<'textarea'>) => <textarea {...props} />,
+  NativeSelect: (props: React.ComponentProps<'select'>) => <select {...props} />,
   Table: ({ children }: { children?: React.ReactNode }) => <table>{children}</table>,
   TableHeader: ({ children }: { children?: React.ReactNode }) => <thead>{children}</thead>,
   TableBody: ({ children }: { children?: React.ReactNode }) => <tbody>{children}</tbody>,

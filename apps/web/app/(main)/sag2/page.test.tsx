@@ -25,6 +25,22 @@ vi.mock('@ihui/ui-react', () => ({
   Input: (props: Record<string, unknown>) => (
     <input {...(props as React.InputHTMLAttributes<HTMLInputElement>)} />
   ),
+  Textarea: (props: Record<string, unknown>) => (
+    <textarea {...(props as React.TextareaHTMLAttributes<HTMLTextAreaElement>)} />
+  ),
+  SelectableChip: ({
+    selected,
+    variant: _variant,
+    children,
+    ...rest
+  }: Record<string, unknown>) => (
+    <button
+      aria-pressed={selected ? 'true' : 'false'}
+      {...(rest as React.ButtonHTMLAttributes<HTMLButtonElement>)}
+    >
+      {children as React.ReactNode}
+    </button>
+  ),
 }))
 
 import Sag2Page, { metadata } from './page'

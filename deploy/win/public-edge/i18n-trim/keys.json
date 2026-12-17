@@ -210,9 +210,6 @@
       "pwaInstall",
       "refund"
     ],
-    "/agreement": [
-      "agreement"
-    ],
     "/models-pricing": [
       "aiAssist",
       "appUpdate",

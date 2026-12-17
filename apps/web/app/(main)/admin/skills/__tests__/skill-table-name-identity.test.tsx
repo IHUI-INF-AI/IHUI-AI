@@ -102,7 +102,7 @@ describe('B · 源码锚点(反向对照):虚构的 id 字段不得回潮', () =
 
   it('SkillTable 的行 key 与删除实参都取 name(skill.id 不得回潮)', () => {
     const src = readFileSync(resolve(dir, 'SkillTable.tsx'), 'utf8')
-    expect(src).toMatch(/<tr\s+key=\{skill\.name\}/)
+    expect(src).toMatch(/rowKey=\{\(skill\) => skill\.name\}/)
     expect(src).toMatch(/onDelete\(skill\.name\)/)
     expect(src).not.toMatch(/skill\.id/)
   })
