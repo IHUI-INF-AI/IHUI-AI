@@ -2111,7 +2111,10 @@ function Write-TreeFilesByRename {
         }
         $dir = Split-Path -Parent $abs
         if ($dir -and -not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
-        $tmp = Join-Path $env:TEMP ("ihui-wt-" + [guid]::NewGuid().ToString('N') + ".tmp")
+        # 2026-12-17: 临时文件必须建在目标目录内(继承 Users 可读 ACL)；
+        # 放 SYSTEM 的 $env:TEMP 再 Move 会把 SYSTEM-only ACL 带进净面,admin/构建子进程读源码报 EPERM。
+        if (-not $dir) { $dir = $Wt }
+        $tmp = Join-Path $dir (".ihui-wt-" + [guid]::NewGuid().ToString('N') + ".tmp")
         cmd /c "cd /d `"$Root`" && git cat-file blob `"$Blob`" > `"$tmp`"" 2>$null | Out-Null
         if (-not (Test-Path -LiteralPath $tmp)) { return $false }
         try { [System.IO.File]::Move($tmp, $abs, $true); $script:__wtrWritten = $script:__wtrWritten + 1; return $true }
@@ -4536,12 +4539,13 @@ function Invoke-RenameFastForward {
                 }
             }
         }
-        $tmp = Join-Path $env:TEMP ("ihui-ff-" + [guid]::NewGuid().ToString('N') + ".tmp")
         $spec = "${Tip}:${rel}"
-        cmd /c "cd /d `"$Root`" && git cat-file blob `"$spec`" > `"$tmp`"" 2>$null | Out-Null
-        if (-not (Test-Path -LiteralPath $tmp)) { $failCount++; Log "FF-RENAME 取 blob 失败: $rel"; continue }
         $dir = Split-Path -Parent $abs
         if (-not (Test-Path -LiteralPath $dir)) { try { New-Item -ItemType Directory -Path $dir -Force | Out-Null } catch {} }
+        # 2026-12-17: 同 Write-TreeFilesByRename——临时文件落目标目录,避免 SYSTEM-only ACL 被改名带进工作树。
+        $tmp = Join-Path $dir (".ihui-ff-" + [guid]::NewGuid().ToString('N') + ".tmp")
+        cmd /c "cd /d `"$Root`" && git cat-file blob `"$spec`" > `"$tmp`"" 2>$null | Out-Null
+        if (-not (Test-Path -LiteralPath $tmp)) { $failCount++; Log "FF-RENAME 取 blob 失败: $rel"; continue }
         try { [System.IO.File]::Move($tmp, $abs, $true); $okCount++ }
         catch {
             $failCount++
