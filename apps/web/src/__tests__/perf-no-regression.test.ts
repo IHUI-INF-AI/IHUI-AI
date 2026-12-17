@@ -290,3 +290,16 @@ describe('消息列表流式渲染热路径与辅助面板节流(对标 Chrome)'
     expect(zonesBody).not.toMatch(/useChatStore\(\(s\) => s\.messages\)/)
   })
 })
+
+describe('流式遥测只按 500ms 节拍采样,不得 10 个 selector 逐 token 扫描(对标 Chrome)', () => {
+  it('读数统一由 readStreamStats 一次性读取,流式期间签名恒为常量', () => {
+    const src = read('src/hooks/use-stream-telemetry.ts')
+    expect(src).toMatch(/const TELEMETRY_TICK_MS = 500/)
+    expect(src).toMatch(/function readStreamStats\(state: ChatState\)/)
+    expect(src).toMatch(/function selectSettledStatsSignature\(state: ChatState\)/)
+    expect(src).toMatch(/if \(state\.isStreaming\) return ''/)
+    expect(src).toMatch(/chatStore\.getState\(\)/)
+    expect(src).not.toMatch(/countTools\(lastAssistantMessage\(s\)/)
+    expect(src).not.toMatch(/chatStore\(\(s\) => \{\s*const message = lastAssistantMessage\(s\)/)
+  })
+})
