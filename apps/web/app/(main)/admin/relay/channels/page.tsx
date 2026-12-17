@@ -22,6 +22,7 @@ import {
   FlaskConical,
   Power,
 } from 'lucide-react'
+import { toggleSetValue } from '@/lib/toggle-set'
 import { fetchApi } from '@/lib/api'
 import { useRelayOpsWs } from '@/hooks/use-relay-ops-ws'
 import {
@@ -333,14 +334,6 @@ export default function AdminRelayChannelsPage() {
   }
 
   // 2026-07-31 新增:批量选择 + 测试 Dialog 控制
-  const toggleSelect = (id: string) => {
-    setSelected((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
-  }
   const toggleSelectAll = (ids: string[]) => {
     setSelected((prev) => {
       if (ids.every((id) => prev.has(id))) return new Set()
@@ -605,7 +598,7 @@ export default function AdminRelayChannelsPage() {
                         <div className="flex flex-wrap items-center gap-2">
                           <Checkbox
                             checked={selected.has(g.id)}
-                            onCheckedChange={() => toggleSelect(g.id)}
+                            onCheckedChange={() => setSelected((prev) => toggleSetValue(prev, g.id))}
                             aria-label={`选择 ${g.name}`}
                           />
                           <Button
@@ -840,7 +833,7 @@ export default function AdminRelayChannelsPage() {
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="t-prompt">Prompt</Label>
+                <Label htmlFor="t-prompt">提示词</Label>
                 <Input
                   id="t-prompt"
                   value={testForm.prompt}
@@ -868,7 +861,7 @@ export default function AdminRelayChannelsPage() {
                   </div>
                   {testResult.success && (
                     <div className="flex items-center justify-between">
-                      <span className="text-muted-foreground">Tokens</span>
+                      <span className="text-muted-foreground">Token 用量</span>
                       <span className="tabular-nums font-medium">{testResult.tokensUsed}</span>
                     </div>
                   )}

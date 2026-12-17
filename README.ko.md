@@ -2225,6 +2225,8 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-18**
+- 🐞 수정:超2MB核心JS包移出入库面改由br解压还原(单文件2MB字节守门上限定) (7c5f1b9a3)
+- 🐞 수정:监控大屏回归锁改读现行视图，修复旧页删除后的 ENOENT (0e6949159)
 - ⚡ 성능:收编公开页边缘加速优化（JS 合并包+公开页字体子集+按路由语言字体） (e24538c5f)
 - 🔧 기타:复核 guardian-runner 并发合流后重封清单 (1a35a703e)
 - 🔧 기타:重封根护栏清单对齐 guardian-runner(描边门323下线后 7776687d) (4273f9842)

@@ -21,6 +21,7 @@ import {
   DialogTitle,
 } from '@ihui/ui-react'
 
+import { toggleSetValue } from '@/lib/toggle-set'
 import { apiOrThrow as api } from '@/lib/api'
 
 const PERMISSIONS_RESOURCE = '/api/admin/permissions'
@@ -74,15 +75,6 @@ export function RolePermissionDialog({ roleId, onClose }: Props) {
     onError: (e: Error) => toast.error(e.message),
   })
 
-  function toggle(id: string) {
-    setSelected((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
-  }
-
   const list = permsQuery.data?.list ?? []
   const loading = permsQuery.isLoading || rolePermsQuery.isLoading
 
@@ -110,7 +102,7 @@ export function RolePermissionDialog({ roleId, onClose }: Props) {
                 <Checkbox
                   className="mt-0.5"
                   checked={selected.has(p.id)}
-                  onCheckedChange={() => toggle(p.id)}
+                  onCheckedChange={() => setSelected((prev) => toggleSetValue(prev, p.id))}
                 />
                 <div className="min-w-0">
                   <div className="text-body font-medium">

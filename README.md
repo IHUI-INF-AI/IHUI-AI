@@ -90,6 +90,8 @@ RN font-size floor is enforced by [`scripts/check-rn-type-floor.mjs`](./scripts/
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-18**
+- 🐞 修复:超2MB核心JS包移出入库面改由br解压还原(单文件2MB字节守门上限定) (7c5f1b9a3)
+- 🐞 修复:监控大屏回归锁改读现行视图，修复旧页删除后的 ENOENT (0e6949159)
 - ⚡ 性能:收编公开页边缘加速优化（JS 合并包+公开页字体子集+按路由语言字体） (e24538c5f)
 - 🔧 工程/其他:复核 guardian-runner 并发合流后重封清单 (1a35a703e)
 - 🔧 工程/其他:重封根护栏清单对齐 guardian-runner(描边门323下线后 7776687d) (4273f9842)

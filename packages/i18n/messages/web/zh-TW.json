@@ -8442,9 +8442,7 @@
         "stageHunk": "暫存",
         "unstageHunk": "取消暫存",
         "staged": "已暫存",
-        "unstaged": "未暫存",
-        "accept": "接受",
-        "reject": "拒絕"
+        "unstaged": "未暫存"
       },
       "dragHandle": "拖動以調整面板位置",
       "elapsedTitle": "已耗時 {time}",
@@ -12977,6 +12975,7 @@
       "triggerAria": "開啟取樣參數設定",
       "personalityCustom": "自訂"
     },
+    "editComingSoon": "訊息編輯即將上線,敬請期待",
     "personalityPresets": {
       "default": {
         "label": "預設助手",
@@ -13665,6 +13664,7 @@
     "cancelTime": "取消時間",
     "close": "關閉",
     "closeAll": "關閉全部",
+    "comingSoon": "敬請期待",
     "confirm": "確認",
     "confirmTitle": "確認操作",
     "copyPath": "復制路徑",
@@ -22804,7 +22804,10 @@
       "runSuccess": "運行成功",
       "titleLabel": "標題",
       "titlePlaceholder": "請輸入文章標題",
-      "validate": "22 項自檢"
+      "validate": "22 項自檢",
+      "requestFailed": "請求失敗",
+      "networkError": "網路異常，請檢查連線後重試",
+      "validateFailed": "自檢失敗：{error}"
     }
   },
   "settings": {

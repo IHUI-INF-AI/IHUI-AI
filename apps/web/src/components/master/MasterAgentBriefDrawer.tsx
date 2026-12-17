@@ -22,7 +22,7 @@ import { TapTarget } from '@ihui/ui-react'
 import { agentAvatarStatus } from '@ihui/shared'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { setPendingAiPrompt } from '@/lib/ai-handoff-pending'
-import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
+import { useMasterOverlayTrap } from './use-master-overlay-trap'
 import { describeMasterError } from './master-error-text'
 import { AgentAvatar } from './agent-avatar'
 import { masterApi } from './master-api'
@@ -62,9 +62,6 @@ const STATUS_TEXT: Record<string, { label: string; tone: string }> = {
   blocked: { label: '受阻', tone: 'text-master-gold' },
 }
 
-const FOCUSABLE_SELECTOR =
-  'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])'
-
 export function MasterAgentBriefDrawer({
   item,
   ctx,
@@ -83,45 +80,8 @@ export function MasterAgentBriefDrawer({
   // 之前 Esc 关不掉、Tab 会跑到背后的清单上、关掉后焦点掉回页面顶部，
   // 键盘用户每看一次履历都要重新摸一遍位置。
   const panelRef = useRef<HTMLElement | null>(null)
-  const triggerRef = useRef<HTMLElement | null>(null)
   const stackId = `agent-brief:${useId()}`
-  const onCloseRef = useRef(onClose)
-  onCloseRef.current = onClose
-
-  useEffect(() => {
-    pushOverlay(stackId)
-    triggerRef.current = document.activeElement as HTMLElement | null
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        // 只让栈顶那一层消费 Esc：同时开着别的浮层时，一次 Esc 只退最上面这层。
-        if (!isTopOverlay(stackId)) return
-        onCloseRef.current()
-        return
-      }
-      if (event.key !== 'Tab' || !panelRef.current) return
-      const focusable = Array.from(
-        panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
-      )
-      if (focusable.length === 0) return
-      const first = focusable[0]!
-      const last = focusable[focusable.length - 1]!
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault()
-        last.focus()
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault()
-        first.focus()
-      }
-    }
-    document.addEventListener('keydown', onKeyDown)
-    panelRef.current?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)?.focus()
-    return () => {
-      document.removeEventListener('keydown', onKeyDown)
-      popOverlay(stackId)
-      // 还给「点开履历的那颗按钮」，不是页面顶部。
-      triggerRef.current?.focus()
-    }
-  }, [stackId])
+  useMasterOverlayTrap(stackId, panelRef, onClose)
 
   const [runs, setRuns] = useState<DefinitionRun[] | null>(null)
   const [loading, setLoading] = useState(false)

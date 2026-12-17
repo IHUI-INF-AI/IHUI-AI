@@ -399,7 +399,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.caption.size,
       fontWeight: FONT_WEIGHTS.bold,
       // 品牌底为恒定色,文字必须固定白色;surface.light 会随暗色反转成深灰,压在品牌底上对比度不足
-      color: rnCssLight.primaryForeground,
+      color: rnCssLight.white100,
       lineHeight: rnType.caption.lineHeight,
     },
     searchWrap: {

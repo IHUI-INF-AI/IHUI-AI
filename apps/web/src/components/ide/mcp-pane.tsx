@@ -419,24 +419,40 @@ function DetailPanel({
   const [values, setValues] = React.useState<Record<string, string>>({})
   const [skillDetail, setSkillDetail] = React.useState<McpSkill | null>(null)
   const [skillLoading, setSkillLoading] = React.useState(false)
+  const skillSeqRef = React.useRef(0)
 
   // skills tab:选中后加载详情(getSkill 返回 prompt_template)
   React.useEffect(() => {
     if (tab !== 'skills') {
+      skillSeqRef.current += 1
       setSkillDetail(null)
+      setSkillLoading(false)
       return
     }
     const raw = item.raw as McpSkill
     if (raw.prompt_template) {
+      skillSeqRef.current += 1
       setSkillDetail(raw)
+      setSkillLoading(false)
       return
     }
+    const mine = ++skillSeqRef.current
     setSkillLoading(true)
     getSkill(item.key)
       .then((r) => {
+        if (skillSeqRef.current !== mine) return
         if (r.success) setSkillDetail(r.data)
       })
-      .finally(() => setSkillLoading(false))
+      .catch(() => {
+        if (skillSeqRef.current !== mine) return
+        setSkillDetail(null)
+      })
+      .finally(() => {
+        if (skillSeqRef.current === mine) setSkillLoading(false)
+      })
+    return () => {
+      skillSeqRef.current += 1
+    }
   }, [tab, item.key, item.raw])
 
   // schema 字段提取(工具用 inputSchema,提示词用 arguments)
