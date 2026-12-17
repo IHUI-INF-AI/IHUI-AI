@@ -1,3 +1,7 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 """AgentLoopV2 模型闭包跨模型自动兜底回归锁(2026-12-17)。
 
 用户诉求:总管/员工执行链路不允许因单条模型通道故障就判“执行失败”。
@@ -103,3 +107,51 @@ async def test_explicit_auto_does_not_double_fallback(monkeypatch: Any) -> None:
     with pytest.raises(Exception):
         await llm(_MSGS, [])
     assert calls == ["auto"]
+
+
+@pytest.mark.asyncio
+async def test_complete_empty_reply_falls_back_to_auto(monkeypatch: Any) -> None:
+    calls: list[Any] = []
+
+    async def _complete(messages: Any, **kwargs: Any) -> dict[str, Any]:
+        calls.append(kwargs.get("model"))
+        if kwargs.get("model") == "primary":
+            return {"content": "  ", "tool_calls": [], "model": "primary"}
+        return {"content": "空回包兜底成功", "model": "auto-model"}
+
+    monkeypatch.setattr(llm_gateway, "complete", _complete)
+    llm = agents_router._make_loop_v2_llm("primary")
+
+    out = await llm(_MSGS, [])
+    assert out["content"] == "空回包兜底成功"
+    assert calls == ["primary", "auto"]
+
+
+@pytest.mark.asyncio
+async def test_stream_empty_reply_falls_back_to_auto(monkeypatch: Any) -> None:
+    stream_models: list[Any] = []
+    complete_models: list[Any] = []
+
+    async def _astream(messages: Any, **kwargs: Any) -> Any:
+        stream_models.append(kwargs.get("model"))
+        yield {"type": "done", "model": "primary", "usage": {"total_tokens": 1}}
+
+    async def _complete(messages: Any, **kwargs: Any) -> dict[str, Any]:
+        complete_models.append(kwargs.get("model"))
+        return {"content": "流式空回包兜底成功", "model": "auto-model"}
+
+    monkeypatch.setattr(llm_gateway, "astream", _astream)
+    monkeypatch.setattr(llm_gateway, "complete", _complete)
+    seen: list[str] = []
+
+    async def _on_chunk(text: str) -> None:
+        seen.append(text)
+
+    llm = agents_router._make_loop_v2_llm("primary")
+    out = await llm(_MSGS, [], on_chunk=_on_chunk)
+
+    assert stream_models == ["primary"]
+    assert complete_models == ["auto"]
+    assert out["content"] == "流式空回包兜底成功"
+    assert seen == ["流式空回包兜底成功"]
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

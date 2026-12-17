@@ -694,6 +694,37 @@ def _extract_tool_error(result: Any) -> tuple[str, str]:
     return str(code or "UNKNOWN"), str(msg)
 
 
+def _reply_is_empty(result: dict[str, Any]) -> bool:
+    """既没有正文也没有工具调用 ⇒ 空回包，显式通道可切 auto 再试。"""
+    if str(result.get("content") or "").strip():
+        return False
+    return not (result.get("tool_calls") or [])
+
+
+def _tool_receipt_summary(tool_calls: list[Any]) -> str:
+    """工具已成功执行但末轮模型失败/空回复时,用成功工具回执收口文本。"""
+    ok_calls = [tc for tc in tool_calls if getattr(tc, "ok", False)]
+    if not ok_calls:
+        return ""
+    names = list(
+        dict.fromkeys(
+            str(getattr(tc, "tool", "") or "").strip()
+            for tc in ok_calls
+            if str(getattr(tc, "tool", "") or "").strip()
+        )
+    )
+    raw = getattr(ok_calls[-1], "result", None)
+    try:
+        receipt = json.dumps(raw, ensure_ascii=False)
+    except (TypeError, ValueError):
+        receipt = str(raw or "")
+    return (
+        f"已完成工具调用：{'、'.join(names)[:300]}\n"
+        "（末轮模型总结不可用，以下为工具执行回执）\n\n"
+        f"{receipt[:1200]}"
+    ).strip()
+
+
 # ---------------------------------------------------------------------------
 # Service
 # ---------------------------------------------------------------------------
@@ -773,7 +804,7 @@ async def _stream_round(
 
     result = await _consume(model)
     is_auto = not model or str(model).strip().lower() == "auto"
-    if not result.get("error") or is_auto:
+    if (not result.get("error") and not _reply_is_empty(result)) or is_auto:
         return result
 
     logger.warning(
@@ -1011,11 +1042,11 @@ class ConversationService:
                 return await llm_gateway.complete(
                     call_messages, model="auto", **call_kwargs
                 )
-            if result.get("error") and not is_auto:
+            if (result.get("error") or _reply_is_empty(result)) and not is_auto:
                 logger.warning(
-                    "对话主模型 %s 调用失败，自动切换 auto 路由重试: %s",
+                    "对话主模型 %s 调用失败或空回包，自动切换 auto 路由重试: %s",
                     active_model,
-                    str(result.get("error_message") or result.get("error") or "")[:200],
+                    str(result.get("error_message") or result.get("error") or "empty reply")[:200],
                 )
                 active_model = "auto"
                 return await llm_gateway.complete(
@@ -1263,7 +1294,7 @@ class ConversationService:
                         "error": True,
                         "error_message": err_msg,
                     })
-                    final_response = f"[LLM 调用失败] {err_msg}"
+                    final_response = _tool_receipt_summary(tool_calls) or f"[LLM 调用失败] {err_msg}"
                     break
 
                 content = str(result.get("content", "") or "")
@@ -1290,7 +1321,7 @@ class ConversationService:
 
                 # 5.1 无 tool_call:最终回复
                 if not tool_calls_raw:
-                    final_response = content
+                    final_response = content.strip() or _tool_receipt_summary(tool_calls) or content
                     break
 
                 # 5.2 把 assistant 消息(含 tool_calls)加入上下文
@@ -1519,9 +1550,15 @@ class ConversationService:
                         })
                         # final_response 保留之前的 content 或设置错误提示
                         if not final_response:
-                            final_response = f"[LLM 摘要失败] {err_msg}"
+                            final_response = (
+                                _tool_receipt_summary(tool_calls)
+                                or f"[LLM 摘要失败] {err_msg}"
+                            )
                     else:
-                        final_response = str(summary.get("content", "") or "")
+                        final_response = (
+                            str(summary.get("content", "") or "").strip()
+                            or _tool_receipt_summary(tool_calls)
+                        )
                         stub = stub or summary.get("stub", False)
                         _stage_ms("llm_summarize", "ok", None, 0, "摘要腿给出回复(旧实现耗时写死 0.0 ⇒ 段账按未判定记)")
                         trace.append({

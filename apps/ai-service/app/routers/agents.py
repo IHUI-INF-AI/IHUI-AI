@@ -2101,6 +2101,8 @@ def _make_loop_v2_llm(model: str | None) -> Any:
                     messages, model=_active_model[0], **tools_kwargs, **model_kwargs
                 )
                 _raise_if_gateway_error(result, stream=False)
+                if not str(result.get("content") or "").strip() and not result.get("tool_calls"):
+                    raise RuntimeError("模型返回空回复")
             except Exception as exc:
                 if _is_auto_route(_active_model[0]):
                     raise
@@ -2205,9 +2207,38 @@ def _make_loop_v2_llm(model: str | None) -> Any:
                 "usage": result.get("usage"),
                 "model": result.get("model", ""),
             }
+        content = "".join(content_parts)
+        converted_tool_calls = _convert_openai_tool_calls(raw_tool_calls)
+        if (
+            not content.strip()
+            and not converted_tool_calls
+            and not _is_auto_route(_active_model[0])
+        ):
+            logger.warning(
+                "AgentLoopV2 流式主模型 %s 返回空回复,自动切换 auto 路由非流式兜底",
+                _active_model[0],
+            )
+            _active_model[0] = "auto"
+            result = await llm_gateway.complete(
+                messages, model="auto", **tools_kwargs, **model_kwargs
+            )
+            _raise_if_gateway_error(result, stream=False)
+            if _finish_sink is not None:
+                _finish_sink["finish_reason"] = result.get("finish_reason")
+            fallback_content = result.get("content", "")
+            if not isinstance(fallback_content, str):
+                fallback_content = "" if fallback_content is None else str(fallback_content)
+            if fallback_content:
+                await on_chunk(fallback_content)
+            return {
+                "content": fallback_content,
+                "tool_calls": _convert_openai_tool_calls(result.get("tool_calls")),
+                "usage": result.get("usage"),
+                "model": result.get("model", ""),
+            }
         return {
-            "content": "".join(content_parts),
-            "tool_calls": _convert_openai_tool_calls(raw_tool_calls),
+            "content": content,
+            "tool_calls": converted_tool_calls,
             "usage": usage,
             "model": model_used,
         }
