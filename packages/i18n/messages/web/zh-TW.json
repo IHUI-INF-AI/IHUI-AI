@@ -109,33 +109,6 @@
     "totalTokens": "總 Token",
     "window": "時間窗口"
   },
-  "selfHealing": {
-    "allGreen": "全綠",
-    "attempts": "嘗試輪數",
-    "disabledHint": "自癒引擎未開啟:請在 ai-service .env 設定 AGENT_SELF_HEALING_ENABLED=true 後重啟服務",
-    "durationHint": "自癒循環會真實執行 pytest 並呼叫 LLM 生成補丁,可能耗時數分鐘",
-    "failedCount": "失敗 {count}",
-    "healed": "已自癒",
-    "history": "嘗試歷史",
-    "lastRun": "末輪通過/失敗",
-    "loadFailed": "自癒執行失敗,請稍後重試",
-    "needLogin": "請先登入後使用自癒駕駛艙",
-    "noHistory": "無嘗試記錄",
-    "noPatch": "本輪未套用補丁",
-    "notHealed": "未全綠",
-    "passedCount": "通過 {count}",
-    "patchApplied": "已套用補丁",
-    "run": "執行",
-    "running": "自癒中…",
-    "status": "最終狀態",
-    "suggestions": "修復建議",
-    "subtitle": "輸入任務描述與目標路徑,引擎自動生成測試案例、執行 pytest、LLM 歸因失敗並套用補丁,循環至全綠。",
-    "targetLabel": "目標路徑",
-    "targetPlaceholder": "待測目錄或檔案絕對路徑(須在 MCP workspace 白名單內)",
-    "taskLabel": "任務描述",
-    "taskPlaceholder": "描述待自癒目標,如「修復 utils.normalize 的空輸入邊界行為」",
-    "title": "驗證自癒駕駛艙"
-  },
   "knowledgeCard": {
     "needRepoName": "請輸入儲存庫全名(owner/repo)",
     "needTitleContent": "請填寫標題與內容",
@@ -11442,14 +11415,6 @@
       "title": "思考過程"
     }
   },
-  "apiTest": {
-    "requestFailed": "請求失敗",
-    "response": "響應",
-    "send": "發送",
-    "subtitle": "發送自定義請求並查看響應",
-    "title": "API 測試",
-    "urlRequired": "請輸入請求 URL"
-  },
   "articles": {
     "allCategories": "全部分類",
     "backToList": "返回文章列表",
@@ -11691,21 +11656,6 @@
     "watchDuration": "觀看時長",
     "watchList": "觀看記錄",
     "watchTotal": "總觀看次數"
-  },
-  "biDashboard": {
-    "activeUsers": "活躍用戶",
-    "axisActive": "活躍",
-    "axisOrders": "訂單",
-    "axisRevenue": "收入",
-    "axisUsers": "用戶",
-    "coreMetricsHint": "用戶 / 訂單 / 收入 / 活躍用戶 數值橫向對比",
-    "coreMetricsTitle": "核心指標對比",
-    "loading": "加載中...",
-    "subtitle": "業務智能數據概覽",
-    "title": "BI 數據看板",
-    "totalOrders": "總訂單",
-    "totalRevenue": "總收入",
-    "totalUsers": "總用戶"
   },
   "blog": {
     "backToList": "返回博客列表",
@@ -14078,50 +14028,33 @@
     "system": "設計系統"
   },
   "detail": {
-    "activate": "啟用",
     "back": "返回",
-    "cancel": "取消",
     "capabilities": "能力",
     "close": "關閉",
     "compareTenants": "對比租戶",
-    "completedAt": "完成時間",
-    "confirmDelete": "確定刪除?",
     "containers": "容器",
     "containersHint": "容器列表提示",
     "correct": "正確",
     "correctLabel": "正確答案",
     "cpu": "CPU",
-    "deactivate": "停用",
     "definition": "定義",
-    "delete": "刪除",
-    "deleteConfirm": "確定刪除?此操作不可恢復。",
-    "description": "描述",
     "domain": "域名",
     "domainHint": "域名解析提示",
-    "editInfo": "編輯資訊",
     "estimatedHint": "預估說明",
     "highlight": "高亮",
     "manageBackups": "管理備份",
     "memory": "記憶體",
-    "name": "名稱",
-    "noInstances": "暫無實例",
     "question": "題目",
     "resources": "資源",
     "resourcesHint": "資源佔用提示",
     "resultCol": "結果",
-    "retry": "重試",
-    "saveInfo": "儲存資訊",
     "score": "得分",
     "shortcuts": "快捷鍵",
-    "startedAt": "開始時間",
     "status": "狀態",
     "statusHint": "狀態說明",
     "studentsLabel": "學生",
     "title": "詳情",
-    "trigger": "觸發器",
-    "triggerType": "觸發類型",
     "unanswered": "未作答",
-    "viewInstance": "檢視實例",
     "wrong": "錯誤",
     "wrongLabel": "錯誤答案"
   },
@@ -15622,8 +15555,6 @@
     "groups": {
       "title": "我的群組",
       "addMember": "添加成員",
-      "cancel": "取消",
-      "close": "關閉",
       "confirmDelete": "確定刪除該群組？",
       "createGroup": "創建群組",
       "createdAt": "創建時間",
@@ -15639,9 +15570,6 @@
       "members": "成員數",
       "owner": "群主",
       "save": "保存",
-      "subtitle": "創建和管理你的用戶群組",
-      "success": "操作成功",
-      "type": "類型",
       "userId": "用戶 ID"
     },
     "letters": {
@@ -16216,93 +16144,6 @@
   "eduCoursesPage": {
     "subtitle": "管理已報名的全部課程",
     "title": "我的課程"
-  },
-  "eduDashboardPage": {
-    "coursesCard": {
-      "completed": "已完成",
-      "title": "課程",
-      "total": "已報名"
-    },
-    "examsCard": {
-      "title": "考試與證書",
-      "totalCerts": "證書數量",
-      "totalExams": "考試總數"
-    },
-    "loading": "加載中...",
-    "progressCard": {
-      "title": "完成率"
-    },
-    "recentSection": {
-      "empty": "暫無學習記錄",
-      "progressLabel": "進度 {n}%",
-      "title": "最近學習",
-      "viewAll": "查看全部"
-    },
-    "stats": {
-      "completedCourses": "已完成課程",
-      "passedExams": "已通過考試",
-      "totalCerts": "證書數量",
-      "totalCourses": "已報名課程"
-    },
-    "subtitle": "查看你的學習數據與最近進度",
-    "title": "學習概覽"
-  },
-  "eduExamListPage": {
-    "bestScore": "最高分:{n}",
-    "duration": "{n} 分鐘",
-    "empty": "暫無考試",
-    "loading": "加載中...",
-    "notPassed": "未通過",
-    "passScore": "及格 {n}",
-    "passed": "已通過",
-    "questionCount": "{n} 題",
-    "retake": "再次考試",
-    "start": "開始考試",
-    "subtitle": "參加考試並查看成績",
-    "title": "在線考試",
-    "totalScore": "滿分 {n}"
-  },
-  "eduExamPage": {
-    "answeredProgress": "已答 {answered} / {total}",
-    "backToList": "返回考試列表",
-    "duration": "{n} 分鐘",
-    "loading": "加載中...",
-    "multiple": "多選",
-    "nextQuestion": "下一題",
-    "noQuestions": "暫無題目",
-    "notExists": "考試不存在",
-    "prevQuestion": "上一題",
-    "questionProgress": "第 {current} 題 / 共 {total} 題",
-    "single": "單選",
-    "submit": "提交考試"
-  },
-  "eduExamResultPage": {
-    "backList": "返回列表",
-    "backToList": "返回考試列表",
-    "correct": "答對",
-    "correctAnswer": "正確答案：{answer}",
-    "detail": "答題詳情",
-    "duration": "用時",
-    "failed": "未通過",
-    "loading": "加載中...",
-    "minutes": "{n} 分鐘",
-    "notExists": "結果不存在",
-    "passed": "恭喜通過",
-    "retry": "重新考試",
-    "score": "{n} 分",
-    "submittedAt": "提交時間：{time}",
-    "totalScore": "{score} / {total} 分",
-    "wrong": "答錯",
-    "yourAnswer": "你的答案：{answer}"
-  },
-  "eduNotesPage": {
-    "empty": "暫無筆記",
-    "generalNote": "通用筆記",
-    "loading": "加載中...",
-    "searchPlaceholder": "搜索筆記...",
-    "subtitle": "記錄與回顧學習心得",
-    "title": "學習筆記",
-    "loginHint": "請先登入後查看我的筆記"
   },
   "eduPoints": {
     "activeChannels": "啟用渠道",
@@ -18032,26 +17873,8 @@
     "title": "商業諮詢"
   },
   "invitations": {
-    "copied": "已復制",
-    "copy": "復制",
-    "emptyCodes": "暫無邀請碼，點擊右上角生成",
-    "emptyInvitees": "暫無已邀請用戶",
     "expiresAt": "過期時間",
-    "generate": "生成邀請碼",
-    "invitees": "已邀請用戶",
-    "loading": "加載中...",
-    "myCodes": "我的邀請碼",
-    "registeredAt": "注冊時間",
-    "reward": "獎勵",
-    "rewardValue": "邀請人 +{inviter} / 被邀請人 +{invitee} 積分",
-    "subtitle": "邀請好友，雙方均可獲得獎勵",
-    "title": "邀請有獎",
-    "user": "用戶",
-    "status": {
-      "expired": "已過期",
-      "unused": "有效",
-      "used": "已使用"
-    }
+    "rewardValue": "邀請人 +{inviter} / 被邀請人 +{invitee} 積分"
   },
   "kbArticleForm": {
     "articleInfo": "文章信息",
@@ -18320,15 +18143,8 @@
   },
   "learnMapPage": {
     "completed": "已完成",
-    "continueLearning": "繼續學習",
-    "defaultDesc": "規劃你的學習路徑，循序漸進掌握知識點",
     "defaultTitle": "學習地圖",
-    "empty": "暫無學習路徑",
-    "lessonsProgress": "{completed} / {total} 課時",
-    "loading": "加載中...",
-    "review": "復習",
-    "stageN": "第 {n} 階段",
-    "totalProgress": "總體進度"
+    "empty": "暫無學習路徑"
   },
   "learnPaymentConfirmPage": {
     "actions": {
@@ -19310,33 +19126,6 @@
     "clearAuthHint": "清除當前伺服器的授權憑證",
     "clearAuth": "清除授權"
   },
-  "member": {
-    "feedback": {
-      "cancel": "取消",
-      "contactPlaceholder": "便於我們與你聯系",
-      "contentPlaceholder": "請詳細描述...",
-      "empty": "暫無反饋記錄",
-      "fieldContact": "聯系方式(選填)",
-      "fieldContent": "內容",
-      "fieldTitle": "標題",
-      "fieldType": "類型",
-      "loading": "加載中...",
-      "replyLabel": "回復:{reply}",
-      "statusClosed": "已關閉",
-      "statusPending": "處理中",
-      "statusResolved": "已回復",
-      "submit": "提交",
-      "subtitle": "提交反饋,幫助我們做得更好",
-      "tabList": "歷史記錄",
-      "tabNew": "提交反饋",
-      "title": "意見反饋",
-      "titlePlaceholder": "請簡短描述問題",
-      "typeBug": "問題反饋",
-      "typeOther": "其他",
-      "typeQuestion": "使用諮詢",
-      "typeSuggestion": "功能建議"
-    }
-  },
   "memberAddressFormPage": {
     "cancel": "取消",
     "city": "市",
@@ -19364,21 +19153,7 @@
     "yuan": "元"
   },
   "memberDashboardPage": {
-    "defaultLevel": "普通會員",
-    "description": "一站式管理你的會員權益、訂單、積分與優惠",
-    "empty": "暫無訂單記錄",
-    "expireAt": "會員有效期至:",
-    "loading": "加載中...",
-    "recentOrders": "最近訂單",
-    "renew": "立即續費",
-    "stats": {
-      "coupon": "優惠券",
-      "level": "等級",
-      "orders": "訂單",
-      "points": "積分"
-    },
-    "title": "會員中心",
-    "viewAll": "查看全部"
+    "defaultLevel": "普通會員"
   },
   "memberExamRecordPage": {
     "detail": {
@@ -19440,45 +19215,8 @@
     "title": "我的考試報名",
     "total": "共 {n} 條"
   },
-  "memberSettingsPage": {
-    "description": "管理你的通知偏好與隱私設置",
-    "loading": "加載中...",
-    "notifTitle": "通知偏好",
-    "privacyTitle": "隱私設置",
-    "saveBtn": "保存設置",
-    "saved": "已保存",
-    "title": "會員設置",
-    "notif": {
-      "newsletter": "訂閱電子簡報",
-      "orderUpdates": "訂單狀態更新",
-      "points": "積分變動提醒",
-      "promotions": "促銷與優惠活動",
-      "unknown": "未知"
-    },
-    "privacy": {
-      "allowInvites": "允許他人邀請我",
-      "showActivity": "展示最近活動",
-      "showProfile": "公開個人主頁",
-      "unknown": "未知"
-    }
-  },
   "memberSubscriptionPage": {
-    "autoRenew": "自動續費",
-    "autoRenewOff": "未開啟",
-    "autoRenewOn": "已開啟",
-    "cancelSubscription": "取消訂閱",
-    "loading": "加載中...",
-    "noSubscription": "你還沒有訂閱任何會員計劃",
-    "renewNow": "立即續費",
-    "subscribeNow": "立即訂閱",
-    "subscriptionAmount": "訂閱金額",
-    "subtitle": "管理當前訂閱，續費或取消",
-    "title": "訂閱管理",
-    "status": {
-      "active": "生效中",
-      "cancelled": "已取消",
-      "expired": "已過期"
-    }
+    "cancelSubscription": "取消訂閱"
   },
   "members": {
     "allLevels": "全部等級",
@@ -20254,110 +19992,6 @@
     "navTrajectory": "呼叫軌跡",
     "navApiDocs": "API 文件"
   },
-  "modelsBillingPage": {
-    "consumeTrend": "+{n}% vs 上月",
-    "packages": {
-      "enterprise": {
-        "features": [
-          "200M tokens 額度",
-          "專屬模型通道",
-          "無限 API 令牌",
-          "專屬客戶經理",
-          "調用日誌永久",
-          "SLA 99.95%"
-        ]
-      },
-      "pro": {
-        "features": [
-          "15M tokens 額度",
-          "全部模型可用",
-          "20 個 API 令牌",
-          "優先技術支持",
-          "調用日誌 90 天"
-        ]
-      },
-      "starter": {
-        "features": ["1M tokens 額度", "基礎模型可用", "5 個 API 令牌", "社區支持"]
-      }
-    },
-    "productSchema": {
-      "brand": "智匯 AI",
-      "category": "Software > AI Development Platform > API Credits",
-      "currency": "CNY",
-      "description": "智匯 AI 全棧 AI 操作系統的 API 充值套餐,覆蓋個人開發者/小團隊/企業級需求,支持按量計費與包月套餐。",
-      "name": "智匯 AI 充值套餐",
-      "offers": {
-        "enterprise": {
-          "description": "200M tokens 額度,專屬模型通道,無限 API 令牌,專屬客戶經理,調用日誌永久,SLA 99.95%。",
-          "name": "企業包",
-          "price": "999"
-        },
-        "pro": {
-          "description": "15M tokens 額度,全部模型可用,20 個 API 令牌,優先技術支持,調用日誌 90 天。",
-          "name": "專業包",
-          "price": "99"
-        },
-        "starter": {
-          "description": "1M tokens 額度,基礎模型可用,5 個 API 令牌,社區支持。",
-          "name": "入門包",
-          "price": "9.9"
-        }
-      }
-    },
-    "rechargeCount": "累計 {n} 次充值"
-  },
-  "modelsGroupsPage": {
-    "description": "按場景/能力分組的模型清單",
-    "group": {
-      "1": {
-        "desc": "通用場景對話模型",
-        "name": "通用對話"
-      },
-      "2": {
-        "desc": "代碼補全/重構/審查",
-        "name": "代碼生成"
-      },
-      "3": {
-        "desc": "圖文理解/生成",
-        "name": "多模態"
-      },
-      "4": {
-        "desc": "數學/邏輯/分析",
-        "name": "推理分析"
-      },
-      "5": {
-        "desc": "長上下文摘要/分析",
-        "name": "長文本"
-      }
-    },
-    "title": "模型分組"
-  },
-  "modelsReferralPage": {
-    "link": {
-      "copy": "復制鏈接",
-      "reward": "好友注冊並消費滿 ¥10 後,您將獲得 {amount} 獎勵",
-      "tip": "分享您的專屬邀請鏈接給好友",
-      "title": "我的邀請鏈接"
-    },
-    "list": {
-      "joined": "注冊時間",
-      "reward": "獎勵",
-      "status": "狀態",
-      "statusLabels": {
-        "activated": "已激活",
-        "pending": "待激活"
-      },
-      "title": "邀請記錄",
-      "user": "用戶"
-    },
-    "stats": {
-      "activated": "已激活",
-      "invited": "已邀請",
-      "reward": "累計獎勵"
-    },
-    "subtitle": "邀請好友注冊,雙方均可獲得獎勵",
-    "title": "邀請獎勵"
-  },
   "musicGenerator": {
     "download": "下載",
     "durationLabel": "時長",
@@ -20393,13 +20027,6 @@
     "leaveConfirm": "確定退出此圈子？",
     "subtitle": "管理我的圈子",
     "title": "我的圈子"
-  },
-  "myComments": {
-    "delete": "刪除",
-    "deleteConfirm": "確定刪除此評論？",
-    "subtitle": "管理我的評論",
-    "targetType": "關聯對象",
-    "title": "我的評論"
   },
   "myResources": {
     "deleteConfirm": "確定刪除此資源？",
@@ -20481,37 +20108,6 @@
     "generating": "正在生成報告…",
     "startFailed": "啟動失敗"
   },
-  "costDashboard": {
-    "title": "成本看板",
-    "day": "按日",
-    "hour": "按小時",
-    "subtitle": "全鏈路成本帳本聚合:總成本 / Token(入·出)/ 耗時 / 步數,按工具與模型拆分的長條 + 時間走勢。",
-    "loading": "載入中…",
-    "loadFailed": "載入成本資料失敗",
-    "needLogin": "請先登入後查看成本看板(此功能僅對已登入使用者開放)",
-    "empty": "暫無成本紀錄,跑幾次 Agent 後這裡會展示聚合與走勢",
-    "totalCost": "總成本",
-    "estimatedCount": "估算 {count} 筆",
-    "totalToken": "總 Token",
-    "totalDuration": "總耗時",
-    "steps": "步數",
-    "costTokenTrend": "成本 / Token 走勢({granularity})",
-    "noSeries": "無時間序列資料",
-    "stepsSuffix": "{count} 步",
-    "byTool": "按工具",
-    "byModel": "按模型",
-    "budgetEvents": "預算事件",
-    "budgetEventsHint": "來自服務處理程序級環形緩衝(最近 200 條,重啟後清空);同支柱同類型事件按用量增幅去重,最新在前",
-    "budgetEventsEmpty": "暫無預算事件 —— 預算水位正常,或服務處理程序剛重啟",
-    "budgetWarning": "預警",
-    "budgetCritical": "嚴重",
-    "budgetDegrade": "自動降級",
-    "budgetDegradeReset": "降級恢復",
-    "budgetUsagePercent": "全域預算用量 {percent}",
-    "budgetDailyCost": "當日成本 {cost}",
-    "budgetDegradedTo": "已降級至 {model}",
-    "budgetHardStop": "硬停止"
-  },
   "memoryManager": {
     "title": "長期記憶管理",
     "extract": "歸納本會話",
@@ -20580,41 +20176,6 @@
     "click": "點擊",
     "extractedTextTitle": "提取文字"
   },
-  "agentStepRecorder": {
-    "title": "Agent Step 錄製回放",
-    "subtitle": "輸入 run_id,回放一次 Agent 執行的逐步工具呼叫,含 token/耗時/成本與成敗統計。",
-    "runIdPlaceholder": "輸入 run_id,例如 0f8a…",
-    "load": "載入",
-    "needLogin": "請先登入後檢視執行錄製(此功能僅對已登入使用者開放)",
-    "loadMsg": "輸入 run_id 開始載入錄製資料",
-    "stepCount": "步驟數",
-    "totalToken": "總 Token",
-    "totalDuration": "總耗時",
-    "totalCost": "總成本",
-    "stepCountSuffix": "{count} 條步驟",
-    "timeline": "步驟時間軸({count})",
-    "noSteps": "該執行暫無錄製步驟",
-    "typeTool": "工具呼叫",
-    "typeMessage": "訊息",
-    "typePlan": "計劃",
-    "inputSummary": "入參摘要",
-    "resultSummary": "結果摘要",
-    "httpSummary": "HTTP 摘要",
-    "decision": "決策",
-    "inputRaw": "原始輸入",
-    "diffEvidence": "變更證據",
-    "diffBefore": "變更前",
-    "diffAfter": "變更後",
-    "testEvidence": "測試結果",
-    "testPassed": "通過 {count}",
-    "testFailed": "失敗 {count}",
-    "rollbackEvidence": "可回滾",
-    "prev": "上一頁",
-    "pageInfo": "第 {page} / {totalPages} 頁 · 共 {total} 步",
-    "next": "下一頁",
-    "loading": "載入中…",
-    "loadFailed": "載入執行紀錄失敗"
-  },
   "agentTeams": {
     "title": "智慧代理團隊",
     "refresh": "重新整理",
@@ -20644,157 +20205,6 @@
     "topologyTitle": "Swarm 拓撲",
     "activityTitle": "活動流",
     "none": "無"
-  },
-  "workbuddyReset": {
-    "title": "WorkBuddy 程式一鍵重置",
-    "subtitle": "維護清理 · 登出重置 · 出廠重置（隔離區搬移，可逆）。目標為本機 WorkBuddy 桌面端的本地狀態。",
-    "nonDesktop": "此工具僅限智匯AI 桌面端使用（需要本機 IPC 能力）。",
-    "probeTitle": "本地狀態偵察",
-    "probeScanning": "正在掃描 ~/.workbuddy（體量較大時需要 1-2 分鐘）…",
-    "probeRoot": "目標目錄",
-    "probeRefresh": "重新掃描",
-    "probeTotal": "總佔用",
-    "probeReclaimable": "可安全回收（不丟任何使用者資料）",
-    "wbRunning": "WorkBuddy 執行中",
-    "wbNotRunning": "WorkBuddy 未執行",
-    "tierMaintenance": "可再生快取",
-    "tierWebviewLogout": "登入態",
-    "tierDeviceIdentity": "裝置身分",
-    "tierUserAsset": "使用者資產",
-    "tierNever": "不可動",
-    "maintTitle": "① 維護清理",
-    "maintDesc": "只清可再生快取與日誌（logs/traces/tmp/webview 快取/Crashpad 等）。登入態、記憶、技能、連接器、工作區全部保留。",
-    "maintCta": "開始維護清理",
-    "logoutTitle": "② 登出重置",
-    "logoutDesc": "刪除 webview 會話檔案，下次啟動回到登入頁；登入與裝置狀態全部歸零。",
-    "logoutDeviceIdOpt": "連帶清除裝置身分 device-id（應用下次啟動自行重新註冊）",
-    "logoutCta": "開始登出重置",
-    "factoryTitle": "③ 出廠重置",
-    "factoryDesc": "把 ~/.workbuddy 全部本地條目搬移到同卷隔離目錄（秒級、零丟失、可逆），應用按首次安裝重建。",
-    "factoryCta": "開始出廠重置",
-    "factoryConfirm": "⚠️ 此操作會把 WorkBuddy 全部本地狀態（含登入、會話、工作區索引）搬入隔離區——搬回即恢復，但應用需全部重新設定。確定繼續？",
-    "factoryConfirmYes": "確認出廠重置",
-    "factoryConfirmNo": "取消",
-    "killNote": "執行前會先關閉執行中的 WorkBuddy（含本對話所在的宿主）——執行後本應用的 AI 會話將結束，請先保存對話內容。",
-    "boundaryNote": "邊界：本工具只做本地狀態清理；伺服器端裝置解綁、帳號限制解除請走 WorkBuddy 官方管道（RepairApp / 客服）。不做任何指紋偽造。",
-    "errPrefix": "操作失敗",
-    "resultTitle": "執行結果",
-    "resultOk": "成功",
-    "resultFail": "失敗",
-    "restartHint": "如執行了登出/出廠重置：重新開啟 WorkBuddy 即按全新狀態啟動；出廠重置的隔離區路徑見 factory_reset 層詳情，把條目搬回原目錄即完整恢復。",
-    "quarantineTitle": "隔離區管理",
-    "quarantineDesc": "登出/出廠重置搬移的資料都在這裡，可一鍵原樣恢復；確認不要後可刪除釋放空間。",
-    "quarantineRefresh": "重新整理",
-    "quarantineEmpty": "暫無隔離區",
-    "qEntriesLabel": "條目",
-    "qRestore": "一鍵恢復",
-    "qDelete": "刪除",
-    "qDeleteConfirm": "刪除後資料不可找回，確認？",
-    "qRestored": "已恢復，探針與隔離區列表已重新整理。",
-    "qDeleted": "隔離區已刪除。",
-    "historyTitle": "操作歷史",
-    "historyEmpty": "暫無操作記錄",
-    "progressLabel": "執行進度",
-    "planPreview": "預覽計畫",
-    "planTitle": "計畫預覽(執行時逐條回傳進度)",
-    "planActDeleteDir": "整目錄刪除",
-    "planActDeleteFile": "刪除檔案",
-    "planActQuarantine": "搬入隔離區",
-    "planTruncated": "僅顯示體量最大的前 8 項，其餘見執行層詳情。",
-    "planEmpty": "無待執行條目(本就不存在或已清空)。",
-    "entriesShowAll": "顯示全部條目",
-    "entriesShowLess": "收起"
-  },
-  "qoderReset": {
-    "title": "Qoder 程式一鍵重置",
-    "subtitle": "維護清理 · 登出重置 · 出廠重置（隔離區搬移，可逆）。目標為本機 Qoder 桌面端的本地狀態。",
-    "nonDesktop": "此工具僅限智匯AI 桌面端使用（需要本機 IPC 能力）。",
-    "probeTitle": "本地狀態偵察",
-    "probeScanning": "正在掃描 ~/.workbuddy（體量較大時需要 1-2 分鐘）…",
-    "probeRoot": "目標目錄",
-    "probeRefresh": "重新掃描",
-    "probeTotal": "總佔用",
-    "probeReclaimable": "可安全回收（不丟任何使用者資料）",
-    "wbRunning": "Qoder 執行中",
-    "wbNotRunning": "Qoder 未執行",
-    "tierMaintenance": "可再生快取",
-    "tierWebviewLogout": "登入態",
-    "tierDeviceIdentity": "裝置身分",
-    "tierUserAsset": "使用者資產",
-    "tierNever": "不可動",
-    "maintTitle": "① 維護清理",
-    "maintDesc": "只清可再生快取與日誌（logs/traces/tmp/webview 快取/Crashpad 等）。登入態、記憶、技能、連接器、工作區全部保留。",
-    "maintCta": "開始維護清理",
-    "logoutTitle": "② 登出重置",
-    "logoutDesc": "刪除 webview 會話檔案，下次啟動回到登入頁；登入與裝置狀態全部歸零。",
-    "logoutDeviceIdOpt": "連帶清除裝置身分 installation_id/umid-cache.json（應用下次啟動自行重新註冊）",
-    "logoutCta": "開始登出重置",
-    "factoryTitle": "③ 出廠重置",
-    "factoryDesc": "把 ~/.workbuddy 全部本地條目搬移到同卷隔離目錄（秒級、零丟失、可逆），應用按首次安裝重建。",
-    "factoryCta": "開始出廠重置",
-    "factoryConfirm": "⚠️ 此操作會把 Qoder 全部本地狀態（含登入、會話、工作區索引）搬入隔離區——搬回即恢復，但應用需全部重新設定。確定繼續？",
-    "factoryConfirmYes": "確認出廠重置",
-    "factoryConfirmNo": "取消",
-    "killNote": "執行前會先關閉執行中的 Qoder（含本對話所在的宿主）——執行後本應用的 AI 會話將結束，請先保存對話內容。",
-    "boundaryNote": "邊界：本工具只做本地狀態清理；伺服器端裝置解綁、帳號限制解除請走 Qoder 官方管道（RepairApp / 客服）。不做任何指紋偽造。",
-    "errPrefix": "操作失敗",
-    "resultTitle": "執行結果",
-    "resultOk": "成功",
-    "resultFail": "失敗",
-    "restartHint": "如執行了登出/出廠重置：重新開啟 Qoder 即按全新狀態啟動；出廠重置的隔離區路徑見 factory_reset 層詳情，把條目搬回原目錄即完整恢復。",
-    "quarantineTitle": "隔離區管理",
-    "quarantineDesc": "登出/出廠重置搬移的資料都在這裡，可一鍵原樣恢復；確認不要後可刪除釋放空間。",
-    "quarantineRefresh": "重新整理",
-    "quarantineEmpty": "暫無隔離區",
-    "qEntriesLabel": "條目",
-    "qRestore": "一鍵恢復",
-    "qDelete": "刪除",
-    "qDeleteConfirm": "刪除後資料不可找回，確認？",
-    "qRestored": "已恢復，探針與隔離區列表已重新整理。",
-    "qDeleted": "隔離區已刪除。",
-    "historyTitle": "操作歷史",
-    "historyEmpty": "暫無操作記錄",
-    "progressLabel": "執行進度",
-    "planPreview": "預覽計畫",
-    "planTitle": "計畫預覽(執行時逐條回傳進度)",
-    "planActDeleteDir": "整目錄刪除",
-    "planActDeleteFile": "刪除檔案",
-    "planActQuarantine": "搬入隔離區",
-    "planTruncated": "僅顯示體量最大的前 8 項，其餘見執行層詳情。",
-    "planEmpty": "無待執行條目(本就不存在或已清空)。",
-    "entriesShowAll": "顯示全部條目",
-    "entriesShowLess": "收起",
-    "wizardTitle": "Qoder 登入被風控？一鍵解決",
-    "wizardIntro": "自動完成 14 層裝置身分徹底重置（含硬體指紋 MAC 改寫，舊值全程自動備份，期間網路會閃斷幾秒），然後一步步引導你更換網路出口。全程無需任何專業知識。⚠️ 重置完成後 24 小時內【切勿】登入 Qoder——每次嘗試登入都會讓風控重新計時，等於白重置；明天此時再正常登入。",
-    "wizardCriticalFailNote": "⚠️ 有必選層未能完成（見上方明細）。效果可能不完整，請重試，或以管理員身分執行本程式後再試。",
-    "wizardSkipIp": "無法更換網路？直接完成（進入 24 小時冷卻，明天再登入）",
-    "wizardIpFailMany": "⚠️ 多次偵測出口 IP 未變化或取得失敗。若確實無法換網路，可點上方「直接完成」跳過驗證。",
-    "wizardResidualReclean": "退出 Qoder 後，強制重跑一鍵重置（會先結束 Qoder 程序，再清殘留）",
-    "wizardStart": "一鍵徹底重置（約 1 分鐘）",
-    "wizardResetDone": "✅ 重置完成：{ok}/{total} 層成功",
-    "wizardIpBefore": "重置前出口 IP：{ip}（{location}）",
-    "wizardGuide": "請任選其一更換網路：① 拔掉光貓電源，等 1 分鐘再插上；② 手機開熱點，電腦連熱點。換好後點下方按鈕驗證。",
-    "wizardVerify": "我換好了網路，偵測新 IP",
-    "wizardIpUnchanged": "❌ 出口 IP 沒變——光貓可能還沒重撥成功，等 30 秒再拔一次電源（至少斷電 1 分鐘）。",
-    "wizardIpChanged": "✅ 新出口 IP：{ip}——舊 IP 已徹底脫開！",
-    "wizardCooldown": "第 3 步（自動完成）：裝置+網路雙重翻新已就位。⚠️ 24 小時內不要登入 Qoder——每次嘗試登入都會讓風控重新計時！明天此時直接正常登入即可。",
-    "wizardOptionalNote": "個別顯示未完成的是可選層（如瀏覽器開著導致 Cookie 清理跳過），不影響主體效果。",
-    "wizardNoLoc": "（本次未取得 IP 歸屬地，不影響換網路驗證）",
-    "wizardIpFetchFail": "⚠️ 出口 IP 取得失敗（網路波動），可稍後點下方按鈕重試取得。",
-    "wizardRefetch": "已補記基準出口 IP：{ip}（重置本身不影響網路，此 IP 即重置前出口）",
-    "wizardRefetchHint": "基準 IP 尚未取得：點下方按鈕先補記當前出口 IP 作為基準，再去換網路。",
-    "wizardIpBeforeNoLoc": "重置前出口 IP：{ip}",
-    "wizardCooldownActive": "⏳ 距上次一鍵重置不足 24 小時——冷卻期還剩約 {hours} 小時，期間請勿登入 Qoder。",
-    "wizardRestart": "重新開始嚮導",
-    "wizardAuditTitle": "🔍 重置徹底性驗證（殘留指紋稽核）",
-    "wizardAuditClean": "✅ 未發現舊身分殘留：目前 Qoder 現場已不含重置前的裝置/身分值。",
-    "wizardAuditResidual": "⚠️ 仍有 {n} 處舊身分殘留：下列檔案裡還能讀到重置前的身分值，請完全退出 Qoder 後重跑一鍵重置。",
-    "wizardAuditRerun": "重新檢測殘留",
-    "wizardAuditScanning": "正在掃描 Qoder 現場殘留…",
-    "wizardAuditFail": "⚠️ 殘留檢測失敗（不影響重置本身），可稍後點「重新檢測殘留」重試。",
-    "wizardSubtitle": "三步完成設備身份重置：一鍵重置 → 換網驗證 → 24 小時冷卻。",
-    "wizardAuditEntries": "檢視全部掃描明細",
-    "wizardAuditScope": "掃描範圍：{cn} 與 {roaming}，共 {files} 個檔案。"
   },
   "checkin": {
     "title": "簽到助手",
@@ -21913,32 +21323,10 @@
     "duration": "耗時",
     "eta": "預計剩餘",
     "files": "檔案",
-    "quickActions": {
-      "browseModels": "瀏覽模型",
-      "createKey": "建立金鑰",
-      "recharge": "儲值",
-      "title": "快捷操作",
-      "viewUsage": "查看用量"
-    },
     "rate": "速率",
-    "recentCalls": {
-      "cost": "費用",
-      "model": "模型",
-      "status": "狀態",
-      "time": "時間",
-      "title": "最近呼叫",
-      "tokens": "權杖數"
-    },
     "running": "執行中",
-    "stats": {
-      "activeModels": "活躍模型",
-      "balance": "餘額",
-      "todayCalls": "今日呼叫",
-      "todayCost": "今日消費"
-    },
     "steps": "步驟",
     "subagents": "子代理",
-    "subtitle": "即時工作狀態與關鍵指標",
     "terminals": "終端",
     "title": "總覽",
     "token": "權杖",
@@ -23077,19 +22465,7 @@
     "updateBtn": "更新"
   },
   "rankingPage": {
-    "col": {
-      "rank": "排名",
-      "score": "積分",
-      "user": "用戶"
-    },
     "empty": "暫無排行數據",
-    "loading": "加載中...",
-    "range": {
-      "month": "本月",
-      "total": "總計",
-      "unknown": "未知",
-      "week": "本週"
-    },
     "subtitle": "查看用戶積分與活躍度排名",
     "title": "綜合排行榜"
   },
@@ -23336,22 +22712,6 @@
     "empty": "暫無搜尋紀錄",
     "resultCount": "共 {count} 筆",
     "delete": "刪除"
-  },
-  "securityAuditPage": {
-    "colDesc": "描述",
-    "colIp": "IP",
-    "colTime": "時間",
-    "colType": "類型",
-    "empty": "暫無安全事件",
-    "loading": "加載中...",
-    "subtitle": "查看賬戶安全相關事件（已脫敏）",
-    "title": "安全審計",
-    "type": {
-      "login": "登入記錄",
-      "other": "其他",
-      "permission": "權限變更",
-      "sensitive": "敏感操作"
-    }
   },
   "selfMedia": {
     "automation": "自動化",
@@ -24344,27 +23704,20 @@
     "newUsers": "新增用戶"
   },
   "stats": {
-    "activated": "已啟用",
     "avg": "平均",
     "avgProgress": "平均進度",
     "completed": "已完成",
-    "completedCourses": "已完成課程",
     "critical": "嚴重",
     "empty": "暫無資料",
     "enrolled": "已註冊",
     "expired": "已過期",
     "healthy": "健康",
-    "invited": "邀請數",
     "latest": "最新",
     "models": "模型",
-    "passedExams": "通過考試",
     "platforms": "平臺",
-    "reward": "獎勵",
     "seats": "席位",
     "successRate": "成功率",
     "total": "總計",
-    "totalCerts": "證書總數",
-    "totalCourses": "課程總數",
     "totalFailed": "總失敗",
     "totalSize": "總大小",
     "totalStudy": "總學習時長",
@@ -24568,38 +23921,6 @@
   "tagsview": {
     "browser": "瀏覽器",
     "empty": "暫無打開的頁面"
-  },
-  "taskReceiver": {
-    "callbackFailed": "回傳失敗: {error}",
-    "deviceIdCopied": "設備 ID 已復制:{id}",
-    "deviceIdShow": "設備 ID:{id}",
-    "deviceLabel": "設備",
-    "emptyWaiting": "等待移動端下發任務",
-    "errorPrefix": "異常",
-    "execute": "執行",
-    "executed": "任務 {id} 執行完成,結果已回傳",
-    "loading": "加載中…",
-    "source": "來源",
-    "target": "下發至",
-    "title": "任務接收",
-    "wsConnected": "WS 已連接",
-    "wsDisconnected": "WS 斷開",
-    "status": {
-      "cancelled": "已取消",
-      "completed": "已完成",
-      "failed": "失敗",
-      "pending": "待執行",
-      "running": "執行中"
-    },
-    "approval": {
-      "approved": "已核准",
-      "denied": "已拒絕",
-      "hint": "請處理以下待核準任務",
-      "origin": "來源",
-      "target": "目標",
-      "approve": "核准",
-      "deny": "拒絕"
-    }
   },
   "tasksLog": {
     "confirmClean": "確定清理全部任務記錄?",
@@ -25679,8 +25000,6 @@
         "userIdRequired": "請輸入用戶ID"
       }
     },
-    "next": "下一頁",
-    "prev": "上一頁",
     "reset": "重設",
     "review": {
       "approve": "通過",
@@ -25695,8 +25014,7 @@
     "subtitle": "管理用戶提現申請與資金流轉",
     "tabDetail": "提現明細",
     "tabFlow": "資金流水",
-    "title": "提現管理",
-    "total": "共 {total} 條 第 {page}/{totalPages} 頁"
+    "title": "提現管理"
   },
   "workflows": {
     "backToList": "返回工作流列表",
@@ -26177,10 +25495,6 @@
     "sectionRightsBody": "您有權在遵守法律法規和本協議的前提下使用平臺功能，並依法享有資料存取、帳號註銷等權利。",
     "sectionObligations": "使用者義務",
     "sectionObligationsBody": "您應保證所提交資訊真實有效，不得利用平臺從事違法違規活動，也不得侵犯他人合法權益。"
-  },
-  "aiAssistantChat": {
-    "placeholder": "輸入問題，開始對話…",
-    "streaming": "正在產生…"
   },
   "aiMultimodal": {
     "title": "多模態創作",
@@ -27248,7 +26562,6 @@
   "modelPlaza": {
     "title": "模型市場",
     "compareBtn": "比對",
-    "selectProviderLabel": "選擇服務商",
     "providerTotal": "共 {count} 個模型",
     "loadFailed": "載入失敗,下拉重整重試",
     "emptyType": "該類型暫無模型",
@@ -27342,20 +26655,6 @@
   },
   "vipBenefit": {
     "title": "VIP 權益"
-  },
-  "vipTrader": {
-    "title": "VIP 操盤手",
-    "subtitle": "進階交易工具",
-    "badge": "VIP 專屬",
-    "heroDesc": "¥{price} · 贈送 {points} 點算力",
-    "entryTeam": "團隊",
-    "entryStats": "資料",
-    "entryWithdraw": "提現",
-    "benefits": "會員權益",
-    "benefitCount": "共 {count} 項",
-    "lifetime": "永久有效",
-    "opened": "已開通",
-    "openNow": "立即開通"
   },
   "withdraw": {
     "title": "提現",
@@ -27589,7 +26888,6 @@
   },
   "coupon": {
     "title": "優惠券",
-    "subtitle": "我的優惠券",
     "retry": "重試",
     "empty": "暫無優惠券",
     "minSpend": "滿 {amount} 可用",
@@ -28053,10 +27351,6 @@
   },
   "google": {
     "callback": "Google 登錄回調"
-  },
-  "h5": {
-    "title": "H5 頁面",
-    "share": "分享頁面"
   },
   "legal": {
     "title": "法律信息",
@@ -28628,91 +27922,6 @@
     "p95": "P95 延遲",
     "models": "模型數",
     "lastChecked": "最近檢查"
-  },
-  "patrol": {
-    "delete": "刪除",
-    "title": "主動巡邏",
-    "subtitle": "定時巡檢 CI/依賴/日誌/死鏈，發現問題主動發起對話",
-    "create": "新建巡檢",
-    "refresh": "重新整理",
-    "loading": "載入中…",
-    "empty": "暫無巡檢任務，點擊「新建巡檢」建立",
-    "statusActive": "啟用中",
-    "statusPaused": "已暫停",
-    "typeCi": "CI 巡檢",
-    "typeDependency": "依賴巡檢",
-    "typeLog": "日誌巡檢",
-    "typeDeadlink": "死鏈巡檢",
-    "typeCustom": "自訂巡檢",
-    "typeWorkspace": "工作區健康",
-    "nextRunAt": "下次巡檢",
-    "resultOk": "正常",
-    "resultIssue": "發現問題",
-    "resultError": "執行失敗",
-    "action": {
-      "runNow": "立即巡檢",
-      "pause": "暫停",
-      "resume": "恢復",
-      "edit": "編輯",
-      "delete": "刪除",
-      "history": "歷史",
-      "openConversation": "開啟會話"
-    },
-    "deleteConfirm": {
-      "title": "刪除巡檢任務",
-      "content": "確定刪除「{name}」嗎？巡檢歷史將一併刪除，此操作不可復原。"
-    },
-    "weekdayMo": "週一",
-    "weekdayTu": "週二",
-    "weekdayWe": "週三",
-    "weekdayTh": "週四",
-    "weekdayFr": "週五",
-    "weekdaySa": "週六",
-    "weekdaySu": "週日",
-    "form": {
-      "createTitle": "新建巡檢任務",
-      "editTitle": "編輯巡檢任務",
-      "desc": "設定巡檢類型、目標與巡檢計畫",
-      "name": "名稱",
-      "namePlaceholder": "例如：每日 CI 巡檢",
-      "patrolType": "巡檢類型",
-      "target": "巡檢目標",
-      "targetPlaceholder": "例如：儲存庫地址 / URL / 日誌範圍",
-      "prompt": "附加巡檢指令",
-      "promptPlaceholder": "需要重點檢查的內容（可選）…",
-      "frequency": "頻率",
-      "freqHourly": "每小時",
-      "freqDaily": "每天",
-      "freqWeekly": "每週",
-      "time": "執行時刻",
-      "weekdays": "週幾",
-      "errName": "請輸入名稱",
-      "errDays": "請至少選擇一個週幾"
-    },
-    "runs": {
-      "title": "巡檢歷史",
-      "empty": "暫無巡檢記錄",
-      "loading": "載入中…"
-    },
-    "toast": {
-      "created": "建立成功",
-      "updated": "已儲存",
-      "saveFailed": "儲存失敗",
-      "loadFailed": "載入失敗",
-      "runDone": "巡檢完成",
-      "runIssueFound": "發現問題，已注入告警會話",
-      "runFailed": "巡檢失敗",
-      "paused": "已暫停",
-      "resumed": "已恢復",
-      "updateFailed": "更新失敗",
-      "deleted": "已刪除",
-      "deleteFailed": "刪除失敗"
-    },
-    "cancel": "取消",
-    "save": "儲存",
-    "updated": "已更新",
-    "created": "已建立",
-    "saveFailed": "儲存失敗"
   },
   "atomicRollback": {
     "workspacePath": "工作區路徑",
@@ -31636,24 +30845,6 @@
     "accepting": "接受中",
     "acceptRule": "接受規則"
   },
-  "useCase": {
-    "customerSupport": {
-      "title": "客戶支援",
-      "subtitle": "用 AI 快速回覆客戶問題，縮短回應時間"
-    },
-    "knowledgeBase": {
-      "title": "知識庫",
-      "subtitle": "把散落的文件變成可檢索、可引用的答案"
-    },
-    "codeAssistant": {
-      "title": "程式碼助手",
-      "subtitle": "讀懂程式碼庫，幫團隊更快定位與修改"
-    },
-    "contentGeneration": {
-      "title": "內容生成",
-      "subtitle": "從大綱到成稿，批次產出結構化內容"
-    }
-  },
   "myQuests": {
     "title": "My Quests 看板",
     "total": "共 {count} 個任務",
@@ -32799,21 +31990,6 @@
     "recentOrders": "最近訂單",
     "viewAll": "查看全部",
     "noOrders": "暫無訂單"
-  },
-  "eduDashboard": {
-    "studyHours": "學習時長",
-    "totalCourses": "課程總數",
-    "completedCourses": "已完成課程",
-    "inProgressCourses": "進行中",
-    "avgProgress": "平均進度",
-    "totalExams": "考試總數",
-    "passedExams": "已通過考試",
-    "totalCerts": "證書數",
-    "title": "學習面板",
-    "recentCourses": "最近學習",
-    "viewAll": "查看全部",
-    "noCourses": "還沒有學習記錄",
-    "progress": "進度"
   },
   "wrongQuestions": {
     "loadMore": "載入更多",
