@@ -13,6 +13,7 @@ import { Loader2, ArrowLeft, Sparkles, Plus } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { formatCnyCents } from '@/lib/display-currency'
 import { Button, Card, CardContent, TapTarget } from '@ihui/ui-react'
+import { resolveAgentAvatarPath } from '@ihui/shared/constants'
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt } from '@/components/common'
 import { Avatar } from '@/components/data/Avatar'
@@ -151,7 +152,7 @@ export default function MyAgentsPage() {
                 <CardContent className="min-[640px]:p-3 space-y-2 p-3">
                   <div className="flex items-start gap-3">
                     <Avatar
-                      src={agent.avatar ?? undefined}
+                      src={resolveAgentAvatarPath(agent.avatar)}
                       name={agent.name}
                       size="md"
                       fallback={<Sparkles className="h-5 w-5 text-muted-foreground" />}

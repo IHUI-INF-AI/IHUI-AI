@@ -15,6 +15,7 @@ import { apiOrThrow } from '@/lib/api'
 import { formatCnyCents } from '@/lib/display-currency'
 import { Card, CardContent } from '@ihui/ui-react'
 import { CategoryHeader, AgentAvatar } from '@ihui/rn-app/pilot'
+import { resolveAgentAvatarPath } from '@ihui/shared/constants'
 import { cn } from '@/lib/utils'
 
 interface Category {
@@ -160,7 +161,11 @@ export default function AgentCategoryDetailPage() {
                 >
                   <div className="flex items-start gap-3">
                     {/* 条目头像同样走共享段(单源 AgentAvatar),web 不再自绘 */}
-                    <AgentAvatar avatar={agent.avatar} name={agent.name} colorScheme={theme} />
+                    <AgentAvatar
+                      avatar={resolveAgentAvatarPath(agent.avatar)}
+                      name={agent.name}
+                      colorScheme={theme}
+                    />
                     <div className="min-w-0 flex-1 space-y-1">
                       <h3 className="line-clamp-2 text-body font-medium group-hover:text-primary">
                         {agent.name}

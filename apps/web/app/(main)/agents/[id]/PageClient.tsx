@@ -14,6 +14,7 @@ import Image from 'next/image'
 import { apiOrThrow } from '@/lib/api'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
+import { resolveAgentAvatarPath } from '@ihui/shared/constants'
 import { Button, Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
 import { Avatar, VipBadge } from '@/components/data'
 import { DescriptionList } from '@/components/data/DescriptionList'
@@ -287,7 +288,7 @@ export default function AgentDetailPage() {
             <div className="space-y-3 p-3">
               <div className="flex items-start gap-3">
                 <Avatar
-                  src={agent.avatar ?? undefined}
+                  src={resolveAgentAvatarPath(agent.avatar)}
                   name={agent.name ?? 'A'}
                   size="lg"
                   shape="square"
