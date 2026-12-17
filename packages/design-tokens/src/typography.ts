@@ -131,8 +131,10 @@ export const GLYPH_BOX_SIZES = {
  *  xs 12 ↔ `h-3 w-3` / sm 14 ↔ `h-3.5 w-3.5` / md 16 ↔ `h-4 w-4` / lg 18(无对应类,密集工具栏档)/
  *  xl 20 ↔ `h-5 w-5` / 2xl 24 ↔ `h-6 w-6` / 3xl 28 / 4xl 32 ↔ `h-8 w-8`。
  *
- * 纪律:`<Icon size={…}>` 只取本表(写 `ICON_SIZES.md` 这类),禁再写字面量;
- * 存量由守门 344 的 R31 棘轮只拦新增,收编按批推进。
+ * 纪律:
+ * - 交互控件/列表/输入区里的图标只取本表(写 `ICON_SIZES.md` 这类),禁再写字面量;
+ * - 空态/结果页/二维码占位这类**非交互大号图形**走 `DISPLAY_GLYPH_SIZES`,不与本表混用;
+ * - 全 RN/共享屏由 `scripts/check-rn-icon-sizes.mjs` 守门,新增未走 token 直接红。
  */
 export const ICON_SIZES = {
   xs: 12,
@@ -146,6 +148,25 @@ export const ICON_SIZES = {
 } as const satisfies Record<string, number>
 
 export type IconSizeName = keyof typeof ICON_SIZES
+
+/**
+ * 非交互大号图形尺寸单一源(2026-12-17 立)。
+ *
+ * 与 `ICON_SIZES` 的分工:控件/列表/顶栏里的可交互图标一律进 `ICON_SIZES` 八档;
+ * 空态、支付结果页、二维码占位这类**不承担点击含义的大号 lucide 图形**仍属 lucide 实绘,
+ * 但视觉体量超出八档上限(32),此前散落 36/40/48/56/64/200/240 七种裸数字。
+ * 本表把它们收成三档,新增展示型图形只许从这三档取,避免再退回裸 `size={64}`。
+ *  - md 48:禁止页/广场空态/二维码小占位等中等展示图形
+ *  - lg 64:支付成功/失败等结果页主图形
+ *  - qrCanvas 200:二维码占位画布(真实二维码尚未生成时的整幅占位图形)
+ */
+export const DISPLAY_GLYPH_SIZES = {
+  md: 48,
+  lg: 64,
+  qrCanvas: 200,
+} as const satisfies Record<string, number>
+
+export type DisplayGlyphSizeName = keyof typeof DISPLAY_GLYPH_SIZES
 
 /**
  * 落档口径(2026-11-13 收口):以上 18 档在小程序端由 `app.css` 的 `@theme` 注册成 `text-*`

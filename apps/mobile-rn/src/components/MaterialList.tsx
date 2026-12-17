@@ -286,7 +286,7 @@ export default function MaterialList({
           >
             {({ pressed }) => (
               <View style={pressed ? styles.headerClosePressed : null}>
-                <X size={rnGeometry.glyphMd} color={tokens.text.secondary} />
+                <X size={ICON_SIZES.xl} color={tokens.text.secondary} />
               </View>
             )}
           </Tappable>

@@ -20,6 +20,7 @@
  * 新代码请直接用 `import { EmptyState } from '@ihui/rn-app'`,不要再经本件;
  * 本件仅为历史调用点保命,不再接受新能力(要加能力就加在共享层)。
  */
+import { ICON_SIZES } from '@ihui/design-tokens'
 import { tokens } from '../../theme/active-tokens'
 import { StyleSheet, type ImageStyle } from 'react-native'
 import { PackageOpen, type LucideIcon } from 'lucide-react-native'
@@ -47,9 +48,6 @@ export interface EmptyProps {
 }
 
 const DEFAULT_ICON = PackageOpen
-/** 极简档裸图标档的图标边长:端内这一形态的三处原本都是 32 */
-const EMPTY_BARE_ICON_SIZE = 32
-
 function isUrl(value: string): boolean {
   return value.startsWith('http://') || value.startsWith('https://')
 }
@@ -75,7 +73,7 @@ export default function Empty({
     if (icon !== undefined && typeof icon !== 'string') {
       if (typeof icon === 'function') {
         const IconNode = icon as LucideIcon
-        bareIcon = <IconNode size={EMPTY_BARE_ICON_SIZE} color={tokens.text.secondary} />
+        bareIcon = <IconNode size={ICON_SIZES['4xl']} color={tokens.text.secondary} />
       } else {
         bareIcon = icon as React.ReactNode
       }
@@ -103,7 +101,7 @@ export default function Empty({
     }
   } else {
     const IconNode = resolvedIcon as LucideIcon
-    iconNode = <IconNode size={40} color={tokens.text.secondary} />
+    iconNode = <IconNode size={ICON_SIZES['4xl']} color={tokens.text.secondary} />
   }
 
   return (

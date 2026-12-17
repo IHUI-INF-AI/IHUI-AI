@@ -157,7 +157,7 @@ export function AiWorldDetailScreen({
             </View>
           ) : (
             <View style={styles.coverFallback}>
-              <Sparkles size={36} color={tk.text.secondary} strokeWidth={1.5} />
+              <Sparkles size={ICON_SIZES['4xl']} color={tk.text.secondary} strokeWidth={1.5} />
             </View>
           )}
 

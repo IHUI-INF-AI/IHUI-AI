@@ -10,7 +10,7 @@
  */
 
 import { ShieldAlert } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { DISPLAY_GLYPH_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { StyleSheet, Text, View } from 'react-native'
 import { Button } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
@@ -28,7 +28,7 @@ export function ForbiddenScreen() {
   return (
     <View style={[styles.shell, { backgroundColor: tk.surface.bg, paddingTop: insets.top }]}>
       <View style={styles.center}>
-        <ShieldAlert size={48} color={tk.text.secondary} />
+        <ShieldAlert size={DISPLAY_GLYPH_SIZES.md} color={tk.text.secondary} />
         <Text style={[styles.title, { color: tk.text.primary }]}>没有访问权限</Text>
         <Text style={[styles.hint, { color: tk.text.secondary }]}>
           当前账号无权访问这个页面。请联系管理员开通权限，或返回首页继续使用其他功能。

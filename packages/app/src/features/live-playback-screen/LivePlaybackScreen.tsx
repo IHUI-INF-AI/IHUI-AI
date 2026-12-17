@@ -139,7 +139,7 @@ export function LivePlaybackScreen({
           <View style={styles.modalContent}>
             <Text style={styles.modalTitle}>{activeItem?.title}</Text>
             <View style={styles.playerArea}>
-              <Play size={36} color={rnCssLight.white95} />
+              <Play size={ICON_SIZES['4xl']} color={rnCssLight.white95} />
               <Text style={styles.playerHint}>{t('livePlayback.replayTitle')}</Text>
               {activeItem?.playUrl ? (
                 <Text style={styles.playerUrl} numberOfLines={1}>

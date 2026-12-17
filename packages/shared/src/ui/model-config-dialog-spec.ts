@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 
 // 跨端模型配置弹窗几何档 —— 值取"两端现档 + 裁决规则",两端组件文件不再各自抄裸数字。
 //
@@ -215,14 +215,14 @@ export const MODEL_CONFIG_SWITCH_THUMB_TRAVEL_PX =
  * 行内小字形 12(箭头 / 关闭叉)。裁决规则 1:两端现值已同(小程序 `LineIcon size={24}` 按 rpx
  * 折成 12px,RN `size={12}` 是 dp),收进一处只为不再分叉。
  */
-export const MODEL_CONFIG_INLINE_GLYPH_PX = 12
+export const MODEL_CONFIG_INLINE_GLYPH_PX = ICON_SIZES.xs
 
 /**
  * 块内字形 18(音色菜单的 Music/Mic、上传卡的 Check/Plus)。**两端同档** ——
  * 票⑤续(2026-09-26)小程序端把该槽位的 CDN 位图退役为 `<LineIcon>`
  * (plus/check/mic),墨迹一律经本档 × `TARO_RPX_PER_PX` 落位,与 RN 侧同值。
  */
-export const MODEL_CONFIG_BLOCK_GLYPH_PX = 18
+export const MODEL_CONFIG_BLOCK_GLYPH_PX = ICON_SIZES.lg
 
 /**
  * 录音按钮方块 64(RN `h-16 w-16`)。**机制差异,非取值分叉** —— 小程序端无录音界面
@@ -231,7 +231,7 @@ export const MODEL_CONFIG_BLOCK_GLYPH_PX = 18
 export const MODEL_CONFIG_RECORD_BUTTON_PX = 64
 
 /** 录音按钮内字形 24(RN `Square` / `Mic`)。同上,RN 独有元素。 */
-export const MODEL_CONFIG_RECORD_GLYPH_PX = 24
+export const MODEL_CONFIG_RECORD_GLYPH_PX = ICON_SIZES['2xl']
 
 /** 角标盒子结构:正方块 + 居中内容(定位/圆角通道各端保留,这里只统一几何)。 */
 export function modelConfigDeleteBadgeStyle<U extends string | number>(

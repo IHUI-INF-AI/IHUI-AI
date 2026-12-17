@@ -411,6 +411,27 @@ if (!process.env.HUSKY_SKIP_RN_UI_SINGLE_SOURCE) {
   }
 }
 
+// 0e2. RN 图标尺寸统一 token(2026-12-17 李总定案)─────────────────────
+// 立因(李总原话):「纳闷了 图标为啥不一样大呢?为啥不是统一token」——顶栏、
+// 列表、空态、按钮各自拿裸数字/rnType 字号/rnGeometry.glyph*/本地 ICON 常量当图标边长。
+// 判据单源 scripts/check-rn-icon-sizes.mjs:AST 判据四类,零容忍,红即回潮。
+// 应急:HUSKY_SKIP_RN_ICON_SIZES=1(判据误报时用,须在提交信息写定向说明)。
+if (!process.env.HUSKY_SKIP_RN_ICON_SIZES) {
+  try {
+    execSync('node scripts/check-rn-icon-sizes.mjs --staged', {
+      stdio: 'inherit',
+      cwd: process.cwd(),
+      windowsHide: true,
+    })
+  } catch {
+    console.error(
+      '❌ Pre-commit 图标尺寸 token 守门失败:本次改动在 RN 端写死了图标尺寸或绕开了统一 token。' +
+        '按上文逐条改成 @ihui/design-tokens 的 ICON_SIZES(交互图标)或 DISPLAY_GLYPH_SIZES(非交互大号图形)后重试。',
+    )
+    process.exit(1)
+  }
+}
+
   // 0e3. RN 页面容器间距唯一角色(2026-12-16 立)───────────────────────────
 // 立因(李总原话):「rn端为什么所有页面的容器上下间距数值乱七八糟各种数值呢?
 // 不能直接引用同一个 token 改一个数全局都变吗」——垂直方向此前无归属:

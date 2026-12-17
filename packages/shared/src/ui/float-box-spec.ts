@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { rnType, rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES, rnType, rnSpacing } from '@ihui/design-tokens'
 
 /**
  * FloatBox 族 —— 结构与几何单一源(小程序端与 RN 端共用),形状照 loading-spec / section-header-spec。
@@ -40,7 +40,7 @@ import { rnType, rnSpacing } from '@ihui/design-tokens'
  * (与 RN GlobalFloatBox 的 ICON_SIZE=36dp 同物理尺寸);那一档属按钮组载体专属,不进本表,
  * 本档此后只覆盖小程序收起箭头与 toast 状态图标。
  */
-export const FLOAT_BOX_ICON_SIZE_PX = 18
+export const FLOAT_BOX_ICON_SIZE_PX = ICON_SIZES.lg
 
 /**
  * 浮层正文字号 14:小程序端按钮 caption 28rpx = 14,toast 消息 FONT_SIZE 14 —— 两端已同(规则 1)。

@@ -169,7 +169,7 @@ export function TagsScreen({
                       onPress={() => onTagPress(tag.slug)}
                     >
                       <View style={styles.tagLink}>
-                        <Tag size={tier.size * 0.7} color={color} strokeWidth={2} />
+                        <Tag size={ICON_SIZES.xs} color={color} strokeWidth={2} />
                         <Text
                           style={{
                             fontSize: tier.size,

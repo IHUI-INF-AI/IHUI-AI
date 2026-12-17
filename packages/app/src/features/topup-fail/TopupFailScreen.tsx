@@ -9,6 +9,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TopupFailScreenProps } from '../../types'
 
 import {
+  DISPLAY_GLYPH_SIZES,
   FONT_WEIGHTS,
   GLYPH_BOX_SIZES,
   rnSpacing,
@@ -56,7 +57,7 @@ export function TopupFailScreen({
         testID="topup-fail-hero"
       />
       <View style={styles.body}>
-        <XCircle size={64} color={tk.danger.deepText} />
+        <XCircle size={DISPLAY_GLYPH_SIZES.lg} color={tk.danger.deepText} />
         <Text style={styles.titleText}>{t('wallet.rechargeFail')}</Text>
         <View style={styles.card}>
           <Text style={styles.reason}>{reason}</Text>

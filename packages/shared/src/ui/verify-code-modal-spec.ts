@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { rnType, rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES, rnType, rnSpacing } from '@ihui/design-tokens'
 
 /**
  * VerifyCodeModal 的结构与几何单一源(小程序端与 RN 端共用),形状照 login-popup-spec / navbar-spec。
@@ -91,7 +91,7 @@ export const VERIFY_CODE_PHONE_FONT_PX = rnType.body.size
 export const VERIFY_CODE_CLOSE_BOX_PX = 24
 
 /** × 字形字号 16(单侧档,规则6登记):仅 RN 有(现值 16,落既有档)。 */
-export const VERIFY_CODE_CLOSE_ICON_FONT_PX = rnType.title.size
+export const VERIFY_CODE_CLOSE_ICON_FONT_PX = ICON_SIZES.md
 
 /** 隐藏键盘接收器边长 1(单侧档,规则6登记):仅 RN 有(1×1 opacity 0 TextInput,G-978007);小程序走 6 枚 FocusInput。 */
 export const VERIFY_CODE_HIDDEN_INPUT_PX = 1

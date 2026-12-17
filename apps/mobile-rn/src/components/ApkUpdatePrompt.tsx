@@ -18,6 +18,7 @@ import { Animated, StyleSheet, Text, View } from 'react-native'
 import { Download, X } from 'lucide-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
+  ICON_SIZES,
   UPDATE_PROMPT,
   formatUpdateEta,
   formatUpdateSpeed,
@@ -151,9 +152,9 @@ export function ApkUpdatePromptView({
           <View style={UPDATE_CARD_STYLES.header}>
             <View style={UPDATE_CARD_STYLES.iconBadge}>
               {installing ? (
-                <Loading size={20} color={tokens.brandAccent.deep} />
+                <Loading size={ICON_SIZES.xl} color={tokens.brandAccent.deep} />
               ) : (
-                <Download size={UPDATE_PROMPT.icon.glyph} color={tokens.brandAccent.deep} />
+                <Download size={ICON_SIZES.lg} color={tokens.brandAccent.deep} />
               )}
             </View>
             <View style={UPDATE_CARD_STYLES.headerMain}>
@@ -172,7 +173,7 @@ export function ApkUpdatePromptView({
                     style={UPDATE_CARD_STYLES.closeBtn}
                     accessibilityLabel={t('appUpdate.close')}
                   >
-                    <X size={16} color={tokens.text.secondary} />
+                    <X size={ICON_SIZES.md} color={tokens.text.secondary} />
                   </Button>
                 )}
               </View>

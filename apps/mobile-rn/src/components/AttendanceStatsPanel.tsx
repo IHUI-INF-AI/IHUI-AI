@@ -23,7 +23,7 @@ import { useMemo } from 'react'
 import { StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { BarChart3 } from 'lucide-react-native'
 import { getTokens, type ConsoleBadgeTone } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnGeometry, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnGeometry, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { attendanceStatusLabel } from './attendance-status'
 import {
   OTHER_SEGMENT,
@@ -90,7 +90,7 @@ export function AttendanceStatsPanel({
       {/* ── 统计区:状态构成(数据源 = statusBreakdown + 服务端 total / attendanceRate)── */}
       <View style={styles.card}>
         <View style={styles.cardHead}>
-          <BarChart3 size={rnGeometry.controlGlyph} color={tk.text.secondary} strokeWidth={2} />
+          <BarChart3 size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={2} />
           <Text style={styles.cardTitle}>{t('eduAttendance.statusDistribution')}</Text>
           <Text style={styles.scopeText}>{scopeLabel}</Text>
         </View>
@@ -126,7 +126,7 @@ export function AttendanceStatsPanel({
       {/* ── 趋势区:逐时段堆叠构成 + 出勤率(数据源 = periodBreakdown 聚合)── */}
       <View style={styles.card}>
         <View style={styles.cardHead}>
-          <BarChart3 size={rnGeometry.controlGlyph} color={tk.text.secondary} strokeWidth={2} />
+          <BarChart3 size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={2} />
           <Text style={styles.cardTitle}>{t('eduAttendance.trendChartTitle')}</Text>
         </View>
         <Text style={styles.dim}>{t('eduAttendance.trendChartHint')}</Text>

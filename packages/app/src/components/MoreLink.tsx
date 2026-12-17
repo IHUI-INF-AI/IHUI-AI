@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 import {
   PixelRatio,
   Pressable,
@@ -47,10 +47,9 @@ import { getTokens, type AppThemeMode } from '../theme/tokens'
  */
 
 /**
- * 与 web 端 `text-xs` + `ChevronRight h-3 w-3` 同档;**与标签字号同档**也是设计约束(两者同比):
- * 故直接取共享 spec 的 `SECTION_HEADER_MORE_FONT_PX`(别名 LABEL_FONT_SIZE),端内不再各写一个 12。
+ * 箭头尺寸走全项目统一图标 token `ICON_SIZES.xs`(12,与 web `ChevronRight h-3 w-3` 同值),
+ * 仍按系统字号倍率同比放大;不再拿标签字号档(LABEL_FONT_SIZE)充当图标尺寸。
  */
-const ICON_SIZE = LABEL_FONT_SIZE
 /**
  * 与 RN `Text.maxFontSizeMultiplier` 同义的上限。
  *
@@ -132,7 +131,7 @@ export function MoreLink({
             {label}
           </Text>
           <ChevronRight
-            size={Math.round(ICON_SIZE * multiplier)}
+            size={Math.round(ICON_SIZES.xs * multiplier)}
             color={color}
             style={pressed ? styles.pressed : undefined}
           />

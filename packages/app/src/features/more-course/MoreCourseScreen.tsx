@@ -94,7 +94,7 @@ export function MoreCourseScreen({
             <View style={styles.cover} />
           ) : (
             <View style={[styles.cover, styles.coverFallback]}>
-              <BookOpen size={40} color={tk.text.medium} />
+              <BookOpen size={ICON_SIZES['4xl']} color={tk.text.medium} />
             </View>
           )}
           <View style={styles.cardBody}>

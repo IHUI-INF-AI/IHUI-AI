@@ -30,6 +30,7 @@ import { TAB_BAR_GAP_TOP_PX, TAB_BAR_MARGIN_H_PX } from '@ihui/shared/ui/tab-bar
 import { NAVBAR_SIDE_PADDING_PX } from '@ihui/shared/ui/navbar-spec'
 import { HEADER_HEIGHT_PX } from '@ihui/rn-app'
 import {
+  ICON_SIZES,
   FONT_WEIGHTS,
   ELEVATION_STEPS,
   UPDATE_PROMPT,
@@ -272,7 +273,7 @@ export function UpdatePrompt(): React.JSX.Element | null {
         accessibilityLabel={t('appUpdate.installing')}
       >
         <View style={styles.applyingCard}>
-          <Loading size={20} color={tokens.brandAccent.deep} />
+          <Loading size={ICON_SIZES.xl} color={tokens.brandAccent.deep} />
           <Text style={styles.applyingText}>{t('appUpdate.installing')}</Text>
         </View>
       </View>
@@ -300,7 +301,7 @@ export function UpdatePrompt(): React.JSX.Element | null {
       >
         <View style={styles.mandatoryCard}>
           <View style={UPDATE_CARD_STYLES.iconBadge}>
-            <RefreshCw size={28} color={tokens.brandAccent.deep} />
+            <RefreshCw size={ICON_SIZES['3xl']} color={tokens.brandAccent.deep} />
           </View>
           <Text style={styles.mandatoryTitle}>{t('appUpdate.title')}</Text>
           <Text style={styles.mandatoryBody}>{t('appUpdate.readyBody')}</Text>
@@ -370,9 +371,9 @@ export function UpdatePrompt(): React.JSX.Element | null {
           <View style={UPDATE_CARD_STYLES.header}>
             <View style={UPDATE_CARD_STYLES.iconBadge}>
               {state === 'ready' ? (
-                <Sparkles size={UPDATE_PROMPT.icon.glyph} color={tokens.brandAccent.deep} />
+                <Sparkles size={ICON_SIZES.lg} color={tokens.brandAccent.deep} />
               ) : (
-                <RefreshCw size={UPDATE_PROMPT.icon.glyph} color={tokens.brandAccent.deep} />
+                <RefreshCw size={ICON_SIZES.lg} color={tokens.brandAccent.deep} />
               )}
             </View>
             <View style={UPDATE_CARD_STYLES.headerMain}>
@@ -389,7 +390,7 @@ export function UpdatePrompt(): React.JSX.Element | null {
                   style={UPDATE_CARD_STYLES.closeBtn}
                   accessibilityLabel={t('appUpdate.close')}
                 >
-                  <X size={16} color={tokens.text.secondary} />
+                  <X size={ICON_SIZES.md} color={tokens.text.secondary} />
                 </Button>
               </View>
               <View style={UPDATE_CARD_STYLES.infoRow}>

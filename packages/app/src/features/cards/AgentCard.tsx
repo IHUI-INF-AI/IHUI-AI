@@ -4,6 +4,7 @@
 
 import { formatRating } from './card-rating'
 import {
+  DISPLAY_GLYPH_SIZES,
   FONT_WEIGHTS,
   rnHue,
   rnHueTintOnly,
@@ -91,7 +92,7 @@ export function AgentCard({
   const renderIcon = () => {
     if (typeof icon === 'function') {
       const IconComp = icon
-      return <IconComp size={48} color={tk.text.primary} />
+      return <IconComp size={DISPLAY_GLYPH_SIZES.md} color={tk.text.primary} />
     }
     if (typeof icon === 'string' && icon.startsWith('http')) {
       return <AppImage source={{ uri: icon }} style={styles.iconImg} />

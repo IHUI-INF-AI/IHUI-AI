@@ -11,10 +11,8 @@
 
 import { useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 
-/** bare 档裸图标尺寸:与完整档 EMPTY_ICON_PX(32)同档,不另造数字。 */
-const EMPTY_BARE_ICON_PX = 32
 import { avatarInitial, stripTypePrefix } from '@ihui/shared'
 import type { AgentMyAppsProps } from '@ihui/types'
 
@@ -46,7 +44,7 @@ export function AgentMyApps({
   const emptyIcon = useMemo(
     () => (
       <Bot
-        size={EMPTY_BARE_ICON_PX}
+        size={ICON_SIZES['4xl']}
         color={getTokens(colorScheme).text.medium}
         strokeWidth={1.75}
       />

@@ -18,7 +18,7 @@
  * 读到空,一条恒绿的配对比没有配对更坏。
  */
 import { INPUT_AREA_CONTAINER_PADDING_X_PX, INPUT_AREA_SHELL_HEIGHT_PX } from './input-area-spec'
-import { rnType, rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES, rnType, rnSpacing } from '@ihui/design-tokens'
 
 /**
  * 胶囊高 = AI 输入框外壳单行静态档(62)。
@@ -56,7 +56,7 @@ export const TAB_BAR_SHORT_VIEWPORT_DP = 480
 export const TAB_BAR_MARGIN_H_PX = INPUT_AREA_CONTAINER_PADDING_X_PX
 
 /** 图标盒 24(两端同值,现收进单一源) */
-export const TAB_BAR_ICON_SIZE_PX = 24
+export const TAB_BAR_ICON_SIZE_PX = ICON_SIZES['2xl']
 
 /** 标签字号 11(未选中) */
 export const TAB_BAR_FONT_SIZE_PX = rnType.caption.size

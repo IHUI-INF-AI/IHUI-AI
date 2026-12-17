@@ -9,6 +9,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TopupSuccessScreenProps } from '../../types'
 
 import {
+  DISPLAY_GLYPH_SIZES,
   ICON_SIZES,
   FONT_WEIGHTS,
   GLYPH_BOX_SIZES,
@@ -81,7 +82,7 @@ export function TopupSuccessScreen({
         testID="topup-success-hero"
       />
       <View style={styles.body}>
-        <CheckCircle2 size={64} color={tk.success.deep} />
+        <CheckCircle2 size={DISPLAY_GLYPH_SIZES.lg} color={tk.success.deep} />
         <Text style={styles.titleText}>{title ?? t('wallet.rechargeSuccess')}</Text>
         {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
         {notice ? (

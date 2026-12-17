@@ -95,7 +95,7 @@
  * 取值依据:收编前两端本就同值(小程序 inline `gap: rpx(16)` = 8px / RN
  * `TOGGLE_CHIP_GAP = 8`),等于 Tailwind spacing-2 档;此处只是把同一个数字从两份变一份。
  */
-import { rnType, rnSpacing, GEOMETRY_PX } from '@ihui/design-tokens'
+import { ICON_SIZES, rnType, rnSpacing, GEOMETRY_PX } from '@ihui/design-tokens'
 
 export const BOTTOM_ACTION_BAR_CHIP_ROW_GAP_PX = rnSpacing.sm
 
@@ -132,7 +132,7 @@ export const BOTTOM_ACTION_BAR_TEXT_FONT_PX = rnType.body.size
  * 本票(O81 票⑤)只把**载体**从 CDN 位图换成与 RN 同名的 lucide 字形,数值原样入表,
  * 以免端内再抄一枚裸数字(这一档此前只有语音钮以 `size={70}` 的裸 rpx 出现过)。
  */
-export const BOTTOM_ACTION_BAR_ICON_GLYPH_PX = 35
+export const BOTTOM_ACTION_BAR_ICON_GLYPH_PX = ICON_SIZES['4xl']
 
 /**
  * 【A 两端同档】已选模型条的前导图章 / 尾随 ChevronDown 墨迹 14。
@@ -144,7 +144,7 @@ export const BOTTOM_ACTION_BAR_ICON_GLYPH_PX = 35
  * 备注:这一枚此前被本文件登记成"小程序单端档、RN 无对照";实读推翻 ——
  * RN 有同槽(模型条尾随箭头),只是取了另一档,属取值分叉而非机制差异。
  */
-export const BOTTOM_ACTION_BAR_MODEL_BADGE_PX = 14
+export const BOTTOM_ACTION_BAR_MODEL_BADGE_PX = ICON_SIZES.sm
 
 /**
  * 【A 两端同档】附件「+」与发送钮的方块 32。
@@ -168,7 +168,7 @@ export const BOTTOM_ACTION_BAR_CONTROL_BOX_PX = GEOMETRY_PX.controlBox
  * 且 RN 的 `'发送'` 是硬编码中文(非 i18n)。两端统一走各自矢量通道
  * (小程序 `LineIcon name="plus"`,RN `lucide-react-native` 的 `Plus`)。
  */
-export const BOTTOM_ACTION_BAR_CONTROL_GLYPH_PX = GEOMETRY_PX.controlGlyph
+export const BOTTOM_ACTION_BAR_CONTROL_GLYPH_PX = ICON_SIZES.sm
 
 /**
  * 【A 两端同档】发送/停止槽的矢量字形墨迹 16(2026-10-15 再裁决)。
@@ -179,7 +179,7 @@ export const BOTTOM_ACTION_BAR_CONTROL_GLYPH_PX = GEOMETRY_PX.controlGlyph
  * (该端此前同槽先是字符 `↑`、后改 lucide `send` 纸飞机,均为旧裁决形态),
  * RN `lucide-react-native` 的 `ArrowUp`。
  */
-export const BOTTOM_ACTION_BAR_SEND_GLYPH_PX = GEOMETRY_PX.glyphSm
+export const BOTTOM_ACTION_BAR_SEND_GLYPH_PX = ICON_SIZES.md
 
 /**
  * 【B 单端档·小程序】条内行(chip 行 / 图标卡行 / 模型提示行)的行衬 10 与下衬 5。

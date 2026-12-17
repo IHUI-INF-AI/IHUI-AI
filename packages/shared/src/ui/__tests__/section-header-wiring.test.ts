@@ -196,9 +196,10 @@ function moreLinkProblems(src: string): string[] {
     out.push('MoreLink 未从 section-header-spec 取「更多」字号(别名 LABEL_FONT_SIZE)')
   if (!/SECTION_HEADER_ARROW_MARGIN_LEFT_PX as GAP/.test(code))
     out.push('MoreLink 未从 section-header-spec 取文字↔箭头间距(别名 GAP)')
-  if (!/const ICON_SIZE = LABEL_FONT_SIZE\b/.test(code))
-    out.push('MoreLink 的 ICON_SIZE 未由共享字号档派生(端内 12 回潮)')
-  if (/const ICON_SIZE = \d/.test(code)) out.push('MoreLink 的 ICON_SIZE 写成了数字字面量')
+  if (!/Math\.round\(ICON_SIZES\.xs \* multiplier\)/.test(code))
+    out.push('MoreLink 箭头尺寸未由统一图标档 ICON_SIZES.xs 派生(端内 12 回潮)')
+  if (/const ICON_SIZE = (?:\d|LABEL_FONT_SIZE)/.test(code))
+    out.push('MoreLink 不得再拿字号档/数字字面量充当图标尺寸')
   return out
 }
 
@@ -255,13 +256,13 @@ describe('③ RN 唯一渲染腿:四档直接消费 + 「更多」委托 MoreLin
   })
 })
 
-describe('④ 委托件 MoreLink:ICON_SIZE 由共享字号档派生', () => {
-  it('现态:两个别名都在位,ICON_SIZE 不再是局部常量', () => {
+describe('④ 委托件 MoreLink:箭头尺寸由统一图标 token 派生', () => {
+  it('现态:两个别名都在位,箭头直接消费 ICON_SIZES.xs', () => {
     expect(moreLinkProblems(MORE_SRC)).toEqual([])
   })
 
-  it('本锁有牙:ICON_SIZE 写回 12 ⇒ 判据必须红', () => {
-    const dirty = MORE_SRC.replace('const ICON_SIZE = LABEL_FONT_SIZE', 'const ICON_SIZE = 12')
+  it('本锁有牙:箭头尺寸写回裸 12 ⇒ 判据必须红', () => {
+    const dirty = MORE_SRC.replace('Math.round(ICON_SIZES.xs * multiplier)', '12')
     expect(dirty).not.toBe(MORE_SRC)
     expect(moreLinkProblems(dirty).length).toBeGreaterThan(0)
   })

@@ -105,11 +105,11 @@ export function PayResultScreen({
         {/* 状态圆标(对齐 miniapp 160rpx 圆角图标位) */}
         <View style={[styles.statusIcon, { backgroundColor: statusBg[status] }]}>
           {status === 'paid' ? (
-            <Check size={40} color={tk.surface.light} />
+            <Check size={ICON_SIZES['4xl']} color={tk.surface.light} />
           ) : status === 'failed' ? (
-            <X size={40} color={tk.surface.light} />
+            <X size={ICON_SIZES['4xl']} color={tk.surface.light} />
           ) : (
-            <Clock size={40} color={tk.surface.light} />
+            <Clock size={ICON_SIZES['4xl']} color={tk.surface.light} />
           )}
         </View>
         <Text style={styles.statusText}>{t(STATUS_KEY[status])}</Text>

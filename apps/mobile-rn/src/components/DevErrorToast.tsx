@@ -23,7 +23,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { tokens } from '../theme/active-tokens'
 import { X } from 'lucide-react-native'
 
-import { ELEVATION_STEPS, rnRadiusFor, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
+import { ICON_SIZES, ELEVATION_STEPS, rnRadiusFor, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
 import { badgeTextStyle, Tappable } from '@ihui/ui-native'
 import { t as tStatic } from '../i18n'
 
@@ -52,7 +52,6 @@ const FONT_SIZE = rnType.bodySm.size
 const LINE_HEIGHT = 18
 const STACK_FONT_SIZE = rnType.caption.size
 const STACK_MAX_HEIGHT = 220
-const ICON_SIZE = 16
 const BADGE_SIZE = 18
 /** richColors:error 语义红底白字(danger token 对齐 web --color-danger #dc2626) */
 const BG_COLOR = tokens.danger.DEFAULT
@@ -160,7 +159,7 @@ export function DevErrorToast() {
           accessibilityRole="button"
           accessibilityLabel={tStatic('common.close')}
         >
-          <X size={ICON_SIZE} color={TEXT_COLOR} />
+          <X size={ICON_SIZES.md} color={TEXT_COLOR} />
         </Tappable>
       </Tappable>
     </View>
@@ -223,8 +222,8 @@ const styles = StyleSheet.create({
     color: TEXT_COLOR,
   },
   closeBtn: {
-    width: ICON_SIZE + 8,
-    height: ICON_SIZE + 8,
+    width: ICON_SIZES.md + 8,
+    height: ICON_SIZES.md + 8,
     alignItems: 'center',
     justifyContent: 'center',
   },

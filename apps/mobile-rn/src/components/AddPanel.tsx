@@ -27,7 +27,7 @@ import { ChevronRight, Plus } from 'lucide-react-native'
 import { tokens } from '../theme/active-tokens'
 import { BottomPops } from './BottomPops'
 
-import { rnType, FONT_WEIGHTS, rnGeometry, rnSpacing, rnRadiusFor } from '@ihui/design-tokens'
+import { ICON_SIZES, rnType, FONT_WEIGHTS, rnSpacing, rnRadiusFor } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 import { Tappable } from '@ihui/ui-native'
 
@@ -38,7 +38,7 @@ export interface PlusButtonProps {
   active?: boolean
   onPress?: () => void
   disabled?: boolean
-  /** 图标尺寸,默认 20 */
+  /** 图标尺寸,默认 ICON_SIZES.sm(14,与输入区控件字形同档) */
   size?: number
   /** 无障碍标签,默认按激活态取「展开面板/收起面板」 */
   label?: string
@@ -48,7 +48,7 @@ export function PlusButton({
   active = false,
   onPress,
   disabled = false,
-  size = rnGeometry.controlGlyph,
+  size = ICON_SIZES.sm,
   label,
 }: PlusButtonProps) {
   const { t } = useI18n()
@@ -143,7 +143,7 @@ export function AddPanel({
                   </Text>
                 ) : null}
               </View>
-              <ChevronRight size={rnGeometry.glyphMd} color={tokens.text.secondary} />
+              <ChevronRight size={ICON_SIZES.xl} color={tokens.text.secondary} />
             </View>
           )}
         </Tappable>

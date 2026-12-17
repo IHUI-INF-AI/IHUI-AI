@@ -4,7 +4,7 @@
 
 import { StyleSheet, View } from 'react-native'
 import { Sparkles } from 'lucide-react-native'
-import { rnRadiusFor } from '@ihui/design-tokens'
+import { ICON_SIZES, rnRadiusFor } from '@ihui/design-tokens'
 import { getTokens } from '../../theme/tokens'
 
 import { AppImage } from '@ihui/ui-native'
@@ -36,7 +36,7 @@ export function AgentAvatar({ avatar, name, size = 40, colorScheme = 'light' }: 
 
   return (
     <View style={[box, styles.fallback, { backgroundColor: tk.surface.muted }]}>
-      <Sparkles size={Math.round(size / 2)} color={tk.text.secondary} />
+      <Sparkles size={ICON_SIZES.xl} color={tk.text.secondary} />
     </View>
   )
 }

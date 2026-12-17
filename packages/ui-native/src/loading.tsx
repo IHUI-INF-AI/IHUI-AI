@@ -3,14 +3,15 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { ComponentProps } from 'react'
+import { ICON_SIZES } from '@ihui/design-tokens'
 import { ActivityIndicator } from './rn'
 
 type LoadingSize = 'sm' | 'md' | 'lg'
 
 const sizeMap: Record<LoadingSize, number> = {
-  sm: 16,
-  md: 24,
-  lg: 32,
+  sm: ICON_SIZES.md,
+  md: ICON_SIZES['2xl'],
+  lg: ICON_SIZES['4xl'],
 }
 
 export interface LoadingProps extends Omit<ComponentProps<typeof ActivityIndicator>, 'size'> {
@@ -23,7 +24,7 @@ export interface LoadingProps extends Omit<ComponentProps<typeof ActivityIndicat
 }
 
 export function Loading({ size = 'md', ...props }: LoadingProps) {
-  const px = typeof size === 'number' ? size : (sizeMap[size] ?? 24)
+  const px = typeof size === 'number' ? size : (sizeMap[size] ?? ICON_SIZES['2xl'])
   /* spinner-exempt: Loading 组件本体,全仓唯一允许直接渲染 ActivityIndicator 的地方 */
   return <ActivityIndicator size={px} {...props} />
 }

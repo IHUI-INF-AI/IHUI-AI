@@ -42,6 +42,7 @@ import { X } from 'lucide-react-native'
 import { useI18n, tGlobal } from '../i18n'
 
 import {
+  ICON_SIZES,
   rnGeometry,
   rnRadius,
   rnSpacing,
@@ -281,7 +282,7 @@ export function BottomPops({
                   >
                     {({ pressed }) => (
                       <View style={pressed ? styles.closeButtonPressed : null}>
-                        <X size={rnGeometry.glyphMd} color={tokens.text.secondary} />
+                        <X size={ICON_SIZES.xl} color={tokens.text.secondary} />
                       </View>
                     )}
                   </Tappable>

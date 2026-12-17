@@ -10,6 +10,7 @@ import { StatusBar } from 'expo-status-bar'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { generateSsoCode } from '@ihui/api-client'
+import { ICON_SIZES } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -524,7 +525,7 @@ export function WebViewScreen({
             className="absolute inset-0 items-center justify-center"
             style={{ backgroundColor: tokens.surface.bg }}
           >
-            <Loading size={36} />
+            <Loading size={ICON_SIZES['4xl']} />
             <Text className="mt-3 text-sm text-muted-foreground">{t('common.loading')}</Text>
           </View>
         ) : null}

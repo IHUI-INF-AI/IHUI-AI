@@ -32,7 +32,7 @@ import { AddPanel, type AddPanelItem } from '../../components/AddPanel'
 import { InputArea, type InputImageItem } from '../../components/InputArea'
 import { InputDock } from '../../components/InputDock'
 import { Tappable } from '@ihui/ui-native'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import { BOTTOM_ACTION_BAR_CHIP_FONT_PX } from '@ihui/shared/ui/bottom-action-bar-spec'
 import { tokens } from '../../theme/active-tokens'
 import { useI18n } from '../../i18n'
@@ -61,7 +61,6 @@ export interface ChatInputBarProps extends BottomActionBarProps {
   onKeyboardHeightChange?: (height: number) => void
 }
 
-const PANEL_ICON_SIZE = 24
 
 /** 图标按钮组清单(相机/相册/本地文件/微信文件):输入栏「+」面板唯一一份,不另抄。 */
 const ICON_GROUP_ITEMS: ReadonlyArray<{
@@ -118,7 +117,7 @@ export function ChatInputBar(props: ChatInputBarProps) {
   const iconItems: AddPanelItem[] = ICON_GROUP_ITEMS.map((item) => ({
     key: item.type,
     label: t(item.label),
-    icon: <item.Icon size={PANEL_ICON_SIZE} color={tokens.text.secondary} />,
+    icon: <item.Icon size={ICON_SIZES['2xl']} color={tokens.text.secondary} />,
     onPress: () => props.onIconClick?.(item.type),
   }))
 
@@ -128,7 +127,7 @@ export function ChatInputBar(props: ChatInputBarProps) {
     extraItems.push({
       key: 'add-file',
       label: t('messageInput.addFile'),
-      icon: <Folder size={PANEL_ICON_SIZE} color={tokens.text.secondary} />,
+      icon: <Folder size={ICON_SIZES['2xl']} color={tokens.text.secondary} />,
       onPress: props.onAddFile,
     })
   }
@@ -136,7 +135,7 @@ export function ChatInputBar(props: ChatInputBarProps) {
     extraItems.push({
       key: 'function',
       label: t('chat.fnTitle'),
-      icon: <SquareFunction size={PANEL_ICON_SIZE} color={tokens.text.secondary} />,
+      icon: <SquareFunction size={ICON_SIZES['2xl']} color={tokens.text.secondary} />,
       onPress: props.onFunctionHandle,
     })
   }
@@ -144,7 +143,7 @@ export function ChatInputBar(props: ChatInputBarProps) {
     extraItems.push({
       key: 'compact',
       label: t('messageInput.compactButton'),
-      icon: <Scissors size={PANEL_ICON_SIZE} color={tokens.text.secondary} />,
+      icon: <Scissors size={ICON_SIZES['2xl']} color={tokens.text.secondary} />,
       onPress: props.onCompactContext,
       disabled: props.compactContextLoading === true,
     })
@@ -152,7 +151,7 @@ export function ChatInputBar(props: ChatInputBarProps) {
   extraItems.push({
     key: 'slash',
     label: t('slashCmd.paletteTitle'),
-    icon: <Slash size={PANEL_ICON_SIZE} color={tokens.text.secondary} />,
+    icon: <Slash size={ICON_SIZES['2xl']} color={tokens.text.secondary} />,
     onPress: openPalette,
   })
 
@@ -235,7 +234,7 @@ export function ChatInputBar(props: ChatInputBarProps) {
                 key: 'my-creation',
                 label: t('common.myCreation'),
                 subtitle: t('common.myCreationSubtitle'),
-                icon: <Library size={PANEL_ICON_SIZE} color={tokens.text.secondary} />,
+                icon: <Library size={ICON_SIZES['2xl']} color={tokens.text.secondary} />,
                 onPress: props.onShowMyCreation,
               }
             : undefined

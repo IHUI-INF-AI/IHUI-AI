@@ -26,6 +26,7 @@ import * as Haptics from 'expo-haptics'
 
 import { EDGE_FADE_HEIGHT_PX } from '@ihui/shared/ui/bottom-fade-spec'
 
+import { ICON_SIZES } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import BottomFadeMask from './BottomFadeMask'
 import {
@@ -320,7 +321,7 @@ function TabBarIcon({ tab, isActive, compact = false }: TabBarIconProps) {
       ) : null}
       <Animated.View style={{ transform: [{ scale }] }}>
         <GlyphIcon
-          size={compact ? 20 : 24}
+          size={compact ? ICON_SIZES.xl : ICON_SIZES['2xl']}
           color={isActive ? tokens.brandAccent.deep : tokens.text.secondary}
           strokeWidth={1.9}
         />

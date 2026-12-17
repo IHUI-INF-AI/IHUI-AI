@@ -23,7 +23,7 @@ import { tokens as tk } from '../theme/active-tokens'
 import { Star } from 'lucide-react-native'
 import type { AppIcon } from '@ihui/types'
 
-import { rnType, FONT_WEIGHTS, rnSpacing, rnRadiusFor } from '@ihui/design-tokens'
+import { ICON_SIZES, rnType, FONT_WEIGHTS, rnSpacing, rnRadiusFor } from '@ihui/design-tokens'
 import { HOME_CARD_PADDING_PX } from '@ihui/shared/ui/home-layout-spec'
 
 export interface FunctionBlock {
@@ -43,7 +43,7 @@ export interface FunctionBlockColumnProps {
 const CARD_PADDING = HOME_CARD_PADDING_PX
 const BLOCK_GAP = rnSpacing['sm-loose']
 const ICON_SIZE = 44
-const ICON_FONT_SIZE = rnType.headline.size
+const ICON_FONT_SIZE = ICON_SIZES['2xl']
 const ICON_MARGIN_RIGHT = rnSpacing.md
 const TITLE_FONT_SIZE = rnType.strong.size
 const DESC_FONT_SIZE = rnType.label.size
@@ -75,9 +75,9 @@ export function FunctionBlockColumn({
                 {block.icon}
               </Text>
             ) : block.icon ? (
-              <block.icon size={ICON_FONT_SIZE} color={tk.text.secondary} />
+              <block.icon size={ICON_SIZES.md} color={tk.text.secondary} />
             ) : (
-              <DEFAULT_ICON size={ICON_FONT_SIZE} color={tk.text.secondary} />
+              <DEFAULT_ICON size={ICON_SIZES.md} color={tk.text.secondary} />
             )}
           </View>
           <View style={styles.textWrap}>

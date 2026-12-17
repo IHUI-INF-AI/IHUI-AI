@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { rnType, rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES, rnType, rnSpacing } from '@ihui/design-tokens'
 
 /**
  * LoginPopUp 的结构与几何单一源(小程序端与 RN 端共用),形状照 loading-spec / section-header-spec。
@@ -179,7 +179,7 @@ export const LOGIN_POPUP_AGREEMENT_MARK_PX = rnSpacing.md
 export const LOGIN_POPUP_CLOSE_BUTTON_SIZE_PX = 32
 
 /** × 字形字号 18:落在既有字号档(12/14/18/24)上,无吸附(规则1,两端共用)。 */
-export const LOGIN_POPUP_CLOSE_ICON_FONT_PX = rnType.subtitle.size
+export const LOGIN_POPUP_CLOSE_ICON_FONT_PX = ICON_SIZES.lg
 
 /** × 关闭按钮距卡顶/右 8:RN 独有(抽屉头部区留白)。 */
 export const LOGIN_POPUP_CLOSE_INSET_PX = rnSpacing.sm
@@ -198,7 +198,7 @@ export const LOGIN_POPUP_ICON_BADGE_MARGIN_RIGHT_PX = rnSpacing['sm-loose']
  * 载体自 2026-09-29 起是 lucide 矢量(`User` / `BadgeCheck` / `Phone`),不再是"人 / 证 / 电"三个汉字
  * —— §4「UI 图标一律用矢量图标库」;该常量现在喂给图标的 `size`(像素),不是字号。
  */
-export const LOGIN_POPUP_ICON_GLYPH_FONT_PX = rnType.label.size
+export const LOGIN_POPUP_ICON_GLYPH_FONT_PX = ICON_SIZES.xs
 
 /**
  * hint/error 行字号 12(规则4:现值 11 非档 → 就近吸附 12)。

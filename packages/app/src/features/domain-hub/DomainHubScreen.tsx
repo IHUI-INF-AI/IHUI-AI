@@ -6,14 +6,13 @@ import type { ReactNode } from 'react'
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { ChevronRight, Compass } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnGeometry, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnGeometry, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
-import { ICON_SIZES } from '@ihui/design-tokens'
 
 import { cardSurface, Tappable } from '@ihui/ui-native'
 /**
@@ -98,7 +97,7 @@ export function DomainHubScreen({
             <Text numberOfLines={1} style={styles.rowLabel}>
               {item.label}
             </Text>
-            <ChevronRight size={rnGeometry.glyphSm} color={tk.text.secondary} />
+            <ChevronRight size={ICON_SIZES.md} color={tk.text.secondary} />
           </Tappable>
         ))}
       </ScrollView>

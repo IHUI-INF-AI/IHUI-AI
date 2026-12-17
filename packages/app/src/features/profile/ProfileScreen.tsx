@@ -258,7 +258,7 @@ export function ProfileScreen({
                       {item.value}
                     </Text>
                   ) : null}
-                  <ChevronRight size={Math.round(16 * fontMultiplier)} color={tk.text.secondary} />
+                  <ChevronRight size={Math.round(ICON_SIZES.md * fontMultiplier)} color={tk.text.secondary} />
                 </Tappable>
               ))}
             </View>

@@ -32,7 +32,7 @@ import Empty from './common/Empty'
 import { formatRelativeTime } from '@ihui/shared'
 import { Eye, MessageCircle, Share2, ThumbsUp, type LucideIcon } from 'lucide-react-native'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { HOME_CARD_PADDING_PX } from '@ihui/shared/ui/home-layout-spec'
 import { useI18n } from '../i18n'
 import { badgeBox, cardSurfaceRaised, AppImage, Tappable, Refreshable } from '@ihui/ui-native'
@@ -81,7 +81,6 @@ const TITLE_FONT_SIZE = rnType.strong.size
 const SUMMARY_FONT_SIZE = rnType.label.size
 const META_FONT_SIZE = rnType.caption.size
 
-const STAT_ICON_SIZE = 12
 const STAT_GAP = rnSpacing.xs
 const STAT_TEXT_SIZE = 11
 
@@ -114,7 +113,7 @@ function Stat({ icon: Icon, value }: StatProps) {
   if (value === undefined) return null
   return (
     <View style={styles.stat}>
-      <Icon size={STAT_ICON_SIZE} color={tokens.text.secondary} strokeWidth={1.8} />
+      <Icon size={ICON_SIZES.xs} color={tokens.text.secondary} strokeWidth={1.8} />
       <Text style={[styles.statText, scaleText(styles.statText)]} allowFontScaling={false}>
         {formatCount(value, t)}
       </Text>

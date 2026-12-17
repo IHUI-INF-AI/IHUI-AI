@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { rnType, rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES, rnType, rnSpacing } from '@ihui/design-tokens'
 
 /**
  * 模型列表的结构与几何单一源(小程序端与 RN 端共用),模式同 `back-chevron-spec.ts`。
@@ -163,7 +163,7 @@ export const MODEL_LIST_CONTENT_BOTTOM_PADDING_PX = rnSpacing['2xl']
  * 的 20 **不**并入本档(它与 40×44 logo 块同属上面那句裁决项)。
  * 小程序消费方式:`size={MODEL_LIST_AGENT_GLYPH_PX * TARO_RPX_PER_PX}`(LineIcon number 量纲 rpx)。
  */
-export const MODEL_LIST_AGENT_GLYPH_PX = 20
+export const MODEL_LIST_AGENT_GLYPH_PX = ICON_SIZES.xl
 
 /**
  * 选中态圆点徽标内的字形墨迹档(逻辑 px)。
@@ -174,7 +174,7 @@ export const MODEL_LIST_AGENT_GLYPH_PX = 20
  * 仍是文件头登记的行盒分叉,不在本档射程。
  * 消费面补齐(2026-09-26 复核):同上 —— RN 端此前写裸数字 `<CheckIcon size={12}>`,现引用本档。
  */
-export const MODEL_LIST_CHECK_GLYPH_PX = 12
+export const MODEL_LIST_CHECK_GLYPH_PX = ICON_SIZES.xs
 
 /** 勾选底盒边长(px)。两端同一个圆:半径一律取本档的一半(几何表达式,不写死数字、不取档位)。
  *  立因:此前 RN 写 20、小程序写 32rpx(=16px),同一元素两端差 4px。 */

@@ -7441,6 +7441,27 @@ const checks = [
       '',
     ].join('\n'),
   },
+  // 356 RN 图标尺寸统一 token 守门(2026-12-17 李总定案,接入全量档):
+  //   交互/列表/顶栏图标只认 ICON_SIZES 八档,空态/二维码占位等非交互大号走 DISPLAY_GLYPH_SIZES 三档;
+  //   lucide/Loading/图标包装禁裸数字、禁拿字号(rnType.*.size)或 rnGeometry.glyph* 当图标尺寸。
+  //   判面:缺省判 HEAD blob(--staged ⇒ 索引 blob;--worktree 人工复核),与 gate-face-declarations 的 auto 对齐。
+  {
+    id: '356',
+    label: '📐 RN 图标尺寸统一 token(裸数字/字号/几何别名/本地 ICON 常量即红)',
+    script: 'check-rn-icon-sizes.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: [
+      'apps/mobile-rn/src/',
+      'packages/app/src/',
+      'packages/ui-native/src/',
+      'packages/shared/src/ui/',
+      'packages/design-tokens/src/',
+      'scripts/check-rn-icon-sizes.mjs',
+    ],
+    skipEnv: 'HUSKY_SKIP_RN_ICON_SIZES',
+    onFailHint: "\n  💡 红 = 图标尺寸没走统一 token(裸数字 / 拿字号当图标 / 本地 ICON 常量)。\n     可交互/列表/顶栏图标统一取 @ihui/design-tokens 的 ICON_SIZES 八档;\n     空态/结果页/二维码占位等非交互大号图形走 DISPLAY_GLYPH_SIZES 三档。\n     单独复验:node scripts/check-rn-icon-sizes.mjs(HEAD 面) / --worktree(含未提交改动)\n     紧急跳过(不推荐):HUSKY_SKIP_RN_ICON_SIZES=1 git commit ...(须在提交信息写定向说明)\n".replace(/\\n/g, '\n'),
+  },
 ]
 
 // === push 门检查集(2026-08-31 新增) ===

@@ -218,7 +218,7 @@ export function SkillMarketListScreen({
               <View style={styles.metaRow}>
                 <View style={styles.rating}>
                   <Star
-                    size={rnType.caption.size}
+                    size={ICON_SIZES.xs}
                     color={tk.warning.amberText}
                     fill={tk.warning.amberText}
                     strokeWidth={2}

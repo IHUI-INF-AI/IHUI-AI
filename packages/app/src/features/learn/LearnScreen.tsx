@@ -210,7 +210,7 @@ export function LearnScreen({
                             resizeMode="cover"
                           />
                         ) : (
-                          <BookOpen size={40} color={tk.text.medium} />
+                          <BookOpen size={ICON_SIZES['4xl']} color={tk.text.medium} />
                         )}
                       </View>
                       <View style={styles.courseInfo}>
