@@ -913,6 +913,36 @@ class AgentOrchestrator:
         finally:
             self._accepting_steer = False
             unregister_task(run_key, task)
+        if (
+            result.status == "failed"
+            and not result.tool_calls
+            and not self._stop_requested
+            and not self._pause_requested
+        ):
+            # 2026-12-17:零工具调用就判失败 ⇒ 还没产生任何工具副作用，自动整轮重试一次。
+            # 与模型层 auto 兜底正交：模型全通道瞬时故障、空输出等都能再救一轮，
+            # 避免单个子智能体偶发失败把整支团队/并行批次带成 failed。
+            logger.warning(
+                "子智能体零工具调用失败，自动整轮重试一次(agent=%s, error=%s)",
+                agent.name,
+                str(result.error or result.error_code or "")[:200],
+            )
+            result = await self._run_agent(
+                agent,
+                user_input,
+                session_id,
+                model_override,
+                progress_callback,
+                chat_mode=chat_mode,
+                permission_mode=permission_mode,
+                tool_allow=tool_allow,
+                tool_deny=tool_deny,
+                resume_messages=None,
+                resume_iteration=0,
+                resume_output="",
+                user_id=user_id,
+                user_role=user_role,
+            )
         if runtime is not None:
             result.definition_id = runtime.id
             result.definition_version = runtime.version
@@ -3112,13 +3142,24 @@ class AgentOrchestrator:
         async def _complete_with_fallback(
             call_messages: list[dict[str, Any]], **call_kwargs: Any
         ) -> dict[str, Any]:
-            """主模型失败时自动切换跨厂商 auto 路由，不让单条通道抖动变成子代理失败。"""
+            """主模型失败(错误回执或抛异常)时自动切换跨厂商 auto 路由，不让单条通道抖动变成子代理失败。"""
             nonlocal active_model
-            result = await llm_gateway.complete(
-                call_messages, model=active_model, **call_kwargs
-            )
-            if result.get("error") and fallback_model and active_model != fallback_model:
-                err_text = result.get("errorMessage") or result.get("error") or "unknown"
+            primary_error: BaseException | None = None
+            result: dict[str, Any] = {}
+            try:
+                result = await llm_gateway.complete(
+                    call_messages, model=active_model, **call_kwargs
+                )
+            except Exception as exc:  # noqa: BLE001 -- 通道异常与错误回执同走 auto 兜底
+                if not fallback_model or active_model == fallback_model:
+                    raise
+                primary_error = exc
+            if (primary_error is not None or result.get("error")) and fallback_model and active_model != fallback_model:
+                err_text = (
+                    f"{type(primary_error).__name__}: {primary_error}"
+                    if primary_error is not None
+                    else (result.get("errorMessage") or result.get("error") or "unknown")
+                )
                 logger.warning(
                     "子智能体主模型失败(model=%s, agent=%s): %s，切换 auto 路由重试",
                     active_model,

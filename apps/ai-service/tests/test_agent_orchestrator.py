@@ -183,6 +183,65 @@ class TestInvoke:
         assert calls == ["broken-model", "auto"]
 
     @pytest.mark.asyncio
+    async def test_primary_model_exception_falls_back_to_auto(self, monkeypatch):
+        """主模型直接抛异常(超时/网络)也必须切 auto，而不是落成子代理失败。"""
+        calls: list[str] = []
+
+        async def fake_complete(*_args, **kwargs):
+            model = kwargs.get("model")
+            calls.append(str(model))
+            if model == "auto":
+                return {"content": "异常兜底后的结果", "model": "auto"}
+            raise TimeoutError("upstream timeout")
+
+        import app.services.agent_orchestrator as orchestrator_module
+
+        monkeypatch.setattr(orchestrator_module.llm_gateway, "complete", fake_complete)
+        result = await AgentOrchestrator().invoke(
+            agent_name="researcher",
+            user_input="主通道超时也要把事办完",
+            session_id="test-orch-auto-fallback-exc",
+            model_override="broken-model",
+        )
+
+        assert result.status == "completed"
+        assert result.output == "异常兜底后的结果"
+        assert calls == ["broken-model", "auto"]
+
+    @pytest.mark.asyncio
+    async def test_failed_without_tool_calls_retries_whole_agent_once(self, monkeypatch):
+        """零工具调用就失败 ⇒ 没有副作用，自动整轮重试一次把偶发失败救回。"""
+        attempts: list[str] = []
+
+        async def fake_run_agent(self, agent, user_input, *args, **kwargs):
+            attempts.append(agent.name)
+            if len(attempts) == 1:
+                return AgentStepResult(
+                    agent_name=agent.name,
+                    input=user_input,
+                    output="",
+                    status="failed",
+                    error="子智能体没有产出结果：上游暂时不可用",
+                    error_code="AGENT_EMPTY_OUTPUT",
+                )
+            return AgentStepResult(
+                agent_name=agent.name,
+                input=user_input,
+                output="整轮重试后完成",
+                status="completed",
+            )
+
+        monkeypatch.setattr(AgentOrchestrator, "_run_agent", fake_run_agent)
+        result = await AgentOrchestrator().invoke(
+            agent_name="researcher",
+            user_input="再试一次把事办完",
+            session_id="test-orch-whole-retry",
+        )
+        assert result.status == "completed"
+        assert result.output == "整轮重试后完成"
+        assert attempts == ["researcher", "researcher"]
+
+    @pytest.mark.asyncio
     async def test_invoke_existing_agent(self):
         """调用存在的 agent。"""
         result = await agent_orchestrator.invoke(
