@@ -34,6 +34,7 @@ export const USER_CENTER_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/users', label: '全部用户' },
   { href: '/admin/members', label: '会员' },
   { href: '/admin/auth-user-vip', label: 'VIP 记录' },
+  { href: '/admin/members/levels', label: '等级配置' },
 ]
 
 /** 健康检查:系统后端与 AI 供应商状态统一入口,排障时不用在两页之间猜。 */
@@ -182,6 +183,96 @@ export const FUNDS_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/withdrawal', label: '提现审核' },
 ]
 
+/** 分销中心:总览、订单、结算、规则、提现统一入口。 */
+export const DISTRIBUTION_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/distribution', label: '分销总览' },
+  { href: '/admin/distribution/orders', label: '分销订单' },
+  { href: '/admin/distribution/settlements', label: '结算记录' },
+  { href: '/admin/distribution/rules', label: '佣金规则' },
+  { href: '/admin/distribution/withdrawals', label: '提现申请' },
+]
+
+/** 学习内容:学习主页、直播、录播、资料、作业、记录、计划、地图、专题、提醒、社区统一入口。 */
+export const LEARN_CONTENT_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/edu/learn', label: '学习内容' },
+  { href: '/admin/edu/learn/live', label: '直播' },
+  { href: '/admin/edu/learn/recorded', label: '录播' },
+  { href: '/admin/edu/learn/materials', label: '资料' },
+  { href: '/admin/edu/learn/homework', label: '作业' },
+  { href: '/admin/edu/learn/records', label: '记录' },
+  { href: '/admin/edu/learn/plan', label: '计划' },
+  { href: '/admin/edu/learn/maps', label: '地图' },
+  { href: '/admin/edu/learn/topics', label: '专题' },
+  { href: '/admin/edu/learn/remind', label: '提醒' },
+  { href: '/admin/edu/learn/community', label: '社区' },
+]
+
+/** 生成式 UI 管理台:总览、AI 生成、审计台账、漂移检测、页面预览统一入口。 */
+export const GEN_UI_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/gen-ui', label: '生成式 UI' },
+  { href: '/admin/gen-ui/ai', label: 'AI 生成' },
+  { href: '/admin/gen-ui/audit-ledger', label: '审计台账' },
+  { href: '/admin/gen-ui/drift', label: '漂移检测' },
+  { href: '/admin/gen-ui/preview', label: '页面预览' },
+]
+
+/** 多语言看板:看板、语言对比、缺失 Key 统一入口。 */
+export const I18N_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/i18n-dashboard', label: '多语言看板' },
+  { href: '/admin/i18n-dashboard/compare', label: '语言对比' },
+  { href: '/admin/i18n-dashboard/missing', label: '缺失 Key' },
+]
+
+/** 积分中心:积分渠道、发放记录、积分规则统一入口。 */
+export const POINT_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/point', label: '积分管理' },
+  { href: '/admin/point/records', label: '积分记录' },
+  { href: '/admin/point/rules', label: '积分规则' },
+]
+
+/** 资源管理:资源总览、资源分类、商品分类、商品、标签统一入口。 */
+export const RESOURCES_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/resources', label: '资源总览' },
+  { href: '/admin/resources/categories', label: '资源分类' },
+  { href: '/admin/resources/product-categories', label: '商品分类' },
+  { href: '/admin/resources/products', label: '资源商品' },
+  { href: '/admin/resources/tags', label: '资源标签' },
+]
+
+/** SaaS 租户:租户列表、租户证书、运营指标统一入口。 */
+export const SAAS_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/saas', label: '租户管理' },
+  { href: '/admin/saas/certificates', label: '租户证书' },
+  { href: '/admin/saas/metrics', label: '运营指标' },
+]
+
+/** 短信中心:短信模板、发送运维、短信接收统一入口。 */
+export const SMS_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/sms', label: '短信管理' },
+  { href: '/admin/sms/operations', label: '短信运维' },
+  { href: '/admin/sms-receive', label: '短信接收' },
+]
+
+/** 主题中心:主题列表、新建、配色、字体、暗色模式、资源、预设、导出统一入口。 */
+export const THEME_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/theme', label: '主题列表' },
+  { href: '/admin/theme/create', label: '新建主题' },
+  { href: '/admin/theme/colors', label: '配色方案' },
+  { href: '/admin/theme/fonts', label: '字体设置' },
+  { href: '/admin/theme/dark-mode', label: '暗色模式' },
+  { href: '/admin/theme/assets', label: '主题资源' },
+  { href: '/admin/theme/presets', label: '主题预设' },
+  { href: '/admin/theme/export', label: '导出主题' },
+]
+
+/** 用户 Agent 资源:资源总览、音频、上下文、图片统一入口。 */
+export const USER_AGENT_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/user-agent-assets', label: '代理资源总览' },
+  { href: '/admin/user-agent-audio', label: '音频素材' },
+  { href: '/admin/user-agent-context', label: '上下文素材' },
+  { href: '/admin/user-agent-image', label: '图片素材' },
+]
+
 const WORKSPACES: AdminWorkspaceTab[][] = [
   PRICING_TABS,
   ANALYTICS_TABS,
@@ -207,6 +298,16 @@ const WORKSPACES: AdminWorkspaceTab[][] = [
   TAX_TABS,
   RELAY_TABS,
   FUNDS_TABS,
+  DISTRIBUTION_TABS,
+  LEARN_CONTENT_TABS,
+  GEN_UI_TABS,
+  I18N_TABS,
+  POINT_TABS,
+  RESOURCES_TABS,
+  SAAS_TABS,
+  SMS_TABS,
+  THEME_TABS,
+  USER_AGENT_TABS,
 ]
 
 export function AdminWorkspaceTabs({ items }: { items?: AdminWorkspaceTab[] }) {

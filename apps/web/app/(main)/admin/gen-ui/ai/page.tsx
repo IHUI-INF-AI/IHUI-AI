@@ -69,45 +69,15 @@ import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 const MagicIcon = semanticIconComponent('aiMagic')
 
 /** AI 页能产出的来源；rollback 只发生在管理台，不在本页 */
-type PublishSource = Exclude<PageSpecSource, 'rollback'>
+import {
+  PublishProvenance,
+  PROVENANCE_LABEL,
+  SAMPLE_REQUIREMENT,
+  AREA_CLASS,
+  generatedTableFromSpec,
+  FieldLabel,
+} from './gen-ui-ai-shared'
 
-interface PublishProvenance {
-  source: PublishSource
-  model: string | null
-  instruction: string | null
-}
-
-const PROVENANCE_LABEL: Record<PublishSource, string> = {
-  manual: '手动发布',
-  'ai-generate': 'AI 生成',
-  'ai-revise': 'AI 修订',
-}
-
-const SAMPLE_REQUIREMENT = [
-  '做一个系统参数管理页（表 sys_config，主键 config_id）。',
-  '列表列：config_key（代码字体）、config_value（超长截断）、config_type（badge）、remark。',
-  '顶部按 config_type 做 tabs 筛选（client）：string / number / boolean / json。',
-  '表单字段：config_key（必填）、config_value（必填，textarea）、config_type（select：string/number/boolean/json）、remark（textarea，占两列）。',
-  '允许新建、编辑、删除；删除需要二次确认。',
-].join('\n')
-
-const AREA_CLASS =
-  'w-full resize-y rounded-md border border-stroke-field bg-transparent p-3 font-mono text-xs leading-relaxed shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
-
-/** 从 spec 的 list 能力反推来源表；只有 gen.<AdminTable>.list 才能回读 gen_table 详情 */
-function generatedTableFromSpec(spec: { list: { capability: string } }): string | null {
-  const match = /^gen\.([a-z][a-z0-9_]{0,62})\.list$/.exec(spec.list.capability)
-  return match?.[1] ?? null
-}
-
-function FieldLabel({ children, hint }: { children: React.ReactNode; hint?: string }) {
-  return (
-    <div className="mb-1 flex items-baseline gap-2">
-      <span className="text-label font-medium">{children}</span>
-      {hint && <span className="text-size-caption text-muted-foreground">{hint}</span>}
-    </div>
-  )
-}
 
 export default function GenUiAiPage() {
   const { user } = useAuth()
