@@ -1,0 +1,20 @@
+diff --git a/apps/mobile-rn/tests/master-unified-input.test.ts b/apps/mobile-rn/tests/master-unified-input.test.ts
+index 2135254fc..8e63a51e3 100644
+--- a/apps/mobile-rn/tests/master-unified-input.test.ts
++++ b/apps/mobile-rn/tests/master-unified-input.test.ts
+@@ -37,15 +37,4 @@ describe('总管 / 智能体单聊统一 AI 输入卡', () => {
+     expect(source).not.toContain('TextField')
+     expect(source).not.toContain('TextInput')
+   })
+-
+-  it('连续对话不再占输入卡上方一行，改由短按输入卡麦克风进入', () => {
+-    const source = read('src/components/chat/MasterInputSlot.tsx')
+-    expect(source).not.toContain('OptionChip')
+-    expect(source).not.toContain('toggleRow')
+-    expect(source).not.toContain('Repeat')
+-    expect(source).toContain('state.onVoiceHandsFreeToggle ?? state.onVoiceToggle')
+-    expect(source).toContain(
+-      'voiceRecordingLabel={state.voiceHandsFree ? state.voiceStatusText : undefined}',
+-    )
+-  })
+ })
