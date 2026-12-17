@@ -66,3 +66,20 @@ async def test_auto_route_error_raises_not_fake_success(monkeypatch: Any) -> Non
         await _complete_with_auto_fallback(_MSGS, "auto")
     # auto 已是最宽路由,不重复兜底
     assert calls == ["auto"]
+
+
+@pytest.mark.asyncio
+async def test_empty_reply_falls_back_to_auto(monkeypatch: Any) -> None:
+    calls: list[Any] = []
+
+    async def _complete(messages: Any, **kwargs: Any) -> dict[str, Any]:
+        calls.append(kwargs.get("model"))
+        if kwargs.get("model") == "primary":
+            return {"content": "   ", "tool_calls": []}
+        return {"content": "空回包兜底成功"}
+
+    monkeypatch.setattr(llm_gateway, "complete", _complete)
+    result, active = await _complete_with_auto_fallback(_MSGS, "primary")
+    assert result["content"] == "空回包兜底成功"
+    assert active == "auto"
+    assert calls == ["primary", "auto"]

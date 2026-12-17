@@ -131,6 +131,13 @@ def _gateway_error_text(payload: Any) -> str:
     return str(payload.get("error_message") or payload.get("error") or "llm gateway error")
 
 
+def _reply_is_empty(payload: dict[str, Any]) -> bool:
+    """既没有正文也没有工具调用 ⇒ 空回包，显式通道可切 auto 再试。"""
+    if str(payload.get("content") or "").strip():
+        return False
+    return not (payload.get("tool_calls") or [])
+
+
 async def _complete_with_auto_fallback(
     messages: list[dict[str, Any]],
     model: str | None,
@@ -160,11 +167,15 @@ async def _complete_with_auto_fallback(
         return fallback, "auto"
 
     err = _gateway_error_text(result)
-    if not err:
+    if not err and not _reply_is_empty(result):
         return result, model
+    if not err and _is_auto_model(model):
+        return result, model
+    if not err:
+        err = "模型返回空回包"
     if _is_auto_model(model):
         raise RuntimeError(f"LLM 网关调用失败: {err}")
-    logger.warning("LLM 主模型 %s 返回错误回执,自动切换 auto 路由重试: %s", model, err)
+    logger.warning("LLM 主模型 %s 返回错误回执或空回包,自动切换 auto 路由重试: %s", model, err)
     fallback = await _call("auto")
     err = _gateway_error_text(fallback)
     if err:
