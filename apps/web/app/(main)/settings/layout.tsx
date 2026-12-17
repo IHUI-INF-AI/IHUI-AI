@@ -58,7 +58,6 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
   const shellTitledPaths = new Set([
     '/settings',
     '/settings/account-deletion',
-    '/settings/activity',
     '/settings/authorizations',
     '/settings/billing',
     '/settings/connected-accounts',
