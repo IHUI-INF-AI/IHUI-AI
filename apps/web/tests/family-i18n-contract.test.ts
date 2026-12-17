@@ -153,6 +153,8 @@ const FAMILIES: Family[] = [
      */
     sources: [
       'app/(main)/edu/parent/page.tsx',
+      'app/(main)/edu/parent/parent-views.tsx',
+      'app/(main)/edu/parent/bind/page.tsx',
       'app/(main)/edu/parent/children/[childId]/attendance/PageClient.tsx',
       'app/(main)/edu/parent/children/[childId]/courses/PageClient.tsx',
       'app/(main)/edu/parent/children/[childId]/meals/PageClient.tsx',
@@ -164,7 +166,13 @@ const FAMILIES: Family[] = [
     name: 'eduSchedule',
     nsLiteral: 'eduSchedule',
     nsPath: ['eduSchedule'],
-    sources: ['app/(main)/edu/edu-management/schedule/page.tsx'],
+    sources: [
+      'app/(main)/edu/edu-management/schedule/page.tsx',
+      'app/(main)/edu/edu-management/schedule/ScheduleEditDialog.tsx',
+      'app/(main)/edu/edu-management/schedule/TermDialog.tsx',
+      'app/(main)/edu/edu-management/schedule/ClassDialog.tsx',
+      'app/(main)/edu/edu-management/schedule/schedule-types.ts',
+    ],
     minReferenced: 55,
   },
   {
@@ -178,14 +186,30 @@ const FAMILIES: Family[] = [
     name: 'eduMeal',
     nsLiteral: 'eduMeal',
     nsPath: ['eduMeal'],
-    sources: ['app/(main)/edu/edu-management/meal/page.tsx'],
+    sources: [
+      'app/(main)/edu/edu-management/meal/page.tsx',
+      'app/(main)/edu/edu-management/meal/components/meal-edit-dialog.tsx',
+      'app/(main)/edu/edu-management/meal/components/template-dialog.tsx',
+      'app/(main)/edu/edu-management/meal/meal-shared.ts',
+    ],
     minReferenced: 60,
   },
   {
     name: 'eduProcurement',
     nsLiteral: 'eduProcurement',
     nsPath: ['eduProcurement'],
-    sources: ['app/(main)/edu/edu-management/procurement/page.tsx'],
+    sources: [
+      'app/(main)/edu/edu-management/procurement/page.tsx',
+      'app/(main)/edu/edu-management/procurement/components/ai-capture-tab.tsx',
+      'app/(main)/edu/edu-management/procurement/components/ledger-tab.tsx',
+      'app/(main)/edu/edu-management/procurement/components/procurement-edit-dialog.tsx',
+      'app/(main)/edu/edu-management/procurement/components/receipt-detail-dialog.tsx',
+      'app/(main)/edu/edu-management/procurement/components/stats-tab.tsx',
+      'app/(main)/edu/edu-management/procurement/components/status-badge.tsx',
+      'app/(main)/edu/edu-management/procurement/components/supplier-edit-dialog.tsx',
+      'app/(main)/edu/edu-management/procurement/components/supplier-tab.tsx',
+      'app/(main)/edu/edu-management/procurement/constants.ts',
+    ],
     minReferenced: 150,
     /**
      * 7 处 = SUPPLIER_CATEGORIES 的 value(蔬菜/肉禽/水产/粮油/调味/冻品/其他)。
@@ -259,7 +283,7 @@ const FAMILIES: Family[] = [
     nsLiteral: 'eduCoursesPage',
     nsPath: ['eduCoursesPage'],
     sources: ['app/(main)/learn/page.tsx'],
-    minReferenced: 2,
+    minReferenced: 1,
   },
   // aiGeneration(6 文件族内新增 15 枚;块内另有 226 枚属他人在用,故 onlyKeys 收窄)
   {
@@ -815,7 +839,7 @@ describe.each(FAMILIES)('家族 $name 取词契约', (fam: Family) => {
     expect(bad, `硬编码中文越过额度:${bad.map((b) => `${b.f}=${b.n}>${b.cap}`).join(' ')}`).toEqual(
       [],
     )
-  }, 30_000) // (PR#65 run 36350697722 'rules' 族超时红;本地热盘 0ms)。判据不变,仅预算 30s。 // 本用例逐族 spawn 权威守门脚本(跨进程 node 冷启动),CI 冷 runner 上单族可超默认 5s
+  }, 120_000) // 全仓体量增长后冷盘扫描约 40s,预算由 30s 上调至 120s;判据不变。 // 本用例逐族 spawn 权威守门脚本(跨进程 node 冷启动),CI 冷 runner 上单族可超默认 5s
 })
 
 describe('跨族卫生', () => {

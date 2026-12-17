@@ -14440,7 +14440,6 @@
       "probeError": "テスト失敗：{message}",
       "regenerateConfirm": "「{name}」の新しい接続情報を生成しますか？古い情報は直ちに無効になります。既存クライアントは新しい情報に切り替えてください。",
       "zeroBalanceHint": "このキーの残高は 0 です。そのまま呼び出すと「残高不足」になります。ウォレットからチャージしてから使用してください。",
-      "downloadSetupPackage": "ワンクリックインストールパッケージをダウンロード（キー同梱、ダブルクリックでインストール）",
       "manualSetupLink": "他の OS または手動設定をご希望ですか？接続ガイドを開く →",
       "testOk": "接続正常。利用可能なモデルは {count} 個です",
       "testInsufficientBalance": "キーは有効ですが、残高が不足しています。「チャージ」をクリックしてから使用してください。",
@@ -16172,8 +16171,7 @@
     "sections": "セクション目次"
   },
   "eduCoursesPage": {
-    "subtitle": "受講済みの全コースを管理",
-    "title": "マイコース"
+    "subtitle": "受講済みの全コースを管理"
   },
   "eduPoints": {
     "activeChannels": "ありチャネル",
@@ -28361,7 +28359,6 @@
     "emptyScores": "成績データがありません",
     "emptyStats": "統計データがありません",
     "emptyData": "データがありません",
-    "emptySubjects": "科目データがありません",
     "percentage": "百分率",
     "date": "日付",
     "actions": "操作",
@@ -28382,17 +28379,7 @@
     "scoreWithUnit": "{score}点",
     "studentId": "学生ID",
     "csvFileName": "成績エクスポート_{date}.csv",
-    "confirmDeleteScore": "この成績記録を削除しますか？",
-    "trendTitle": "成績推移分析",
-    "trendSubtitle": "学生 {studentId} の成績推移と不得意分野",
-    "scoreTrend": "成績推移",
-    "subjectScoreDistribution": "科目別成績分布",
-    "radarSeriesName": "成績",
-    "weaknesses": "不得意分野",
-    "weakBadge": "不得意",
-    "avgScoreStat": "平均点: {score}",
-    "scoreRateStat": "得点率: {percentage}%",
-    "examCountStat": "試験回数: {count}"
+    "confirmDeleteScore": "この成績記録を削除しますか？"
   },
   "eduParent": {
     "relationshipFather": "父",
@@ -28560,6 +28547,7 @@
     "exportFilePrefix": "時間割"
   },
   "eduHomework": {
+    "aiGradingPrompt": "担当教師の視点でこの生徒の宿題を評価し、完成度・正確さ・表現の質を判断してください。",
     "pageTitle": "宿題管理",
     "pageSubtitle": "生徒の宿題の提出・添削・採点を管理します",
     "selectTerm": "学期を選択",
@@ -28591,8 +28579,6 @@
     "studentLabel": "学生：",
     "contentLabel": "内容：",
     "submittedAtLabel": "提出日時：",
-    "commentPlaceholder": "任意（添削コメント）",
-    "submitGrade": "添削を送信",
     "aiHint": "AIが提出物を評閱し、点数と講評を提示します(手入力なし)。採択すると成績に保存されます。",
     "aiGrading": "AIが採点中...",
     "aiNoComment": "総評はありません",
@@ -29270,11 +29256,6 @@
       "empty": "記事がありません"
     },
     "detail": {
-      "notFound": "記事が存在しません",
-      "viewCount": "{count} 回閲覧",
-      "toc": "目次",
-      "prev": "前の記事",
-      "next": "次の記事"
     },
     "search": {
       "backToKb": "ナレッジベースに戻る",

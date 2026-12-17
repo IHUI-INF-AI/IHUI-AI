@@ -220,7 +220,7 @@ export default function ParentBindPage() {
         </CardHeader>
         <CardContent>
           {!allow ? (
-            <AuthGatePrompt message="请先登录后查看绑定列表" />
+            <AuthGatePrompt message={tc('loginRequired')} />
           ) : isLoading ? (
             <div className="flex items-center justify-center py-4 text-muted-foreground">
               <Loader2 className="h-5 w-5 animate-spin" />
