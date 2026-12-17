@@ -415,6 +415,60 @@ async def test_dispatch_team_max_rounds_runs_multi_round_discussion(
 
 
 @pytest.mark.asyncio
+async def test_dispatch_team_partial_success_still_completed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """团队里一名成员失败但有成员交付成果时，整轮应算完成并把失败留在步骤里。"""
+    from types import SimpleNamespace
+
+    from app.services.agent_teams import TeamContributor, TeamOrchestrator
+
+    definitions = [
+        _raw_definition("11111111-1111-4111-8111-111111111111", "team-a"),
+        _raw_definition("22222222-2222-4222-8222-222222222222", "team-b"),
+    ]
+
+    async def fake_round(self, **kwargs):  # type: ignore[no-untyped-def]
+        return SimpleNamespace(
+            round_id="round-partial",
+            round_index=0,
+            round_count=1,
+            strategy=kwargs["strategy"],
+            succeeded=1,
+            failed=1,
+            contributors=[
+                TeamContributor(name=kwargs["tasks"][0]["name"], task="a", status="completed", output="甲方案完成"),
+                TeamContributor(
+                    name=kwargs["tasks"][1]["name"],
+                    task="b",
+                    status="failed",
+                    output="",
+                    error="模型通道抖动",
+                ),
+            ],
+            aggregate={"merged_text": "甲方案完成"},
+            summary_context="summary",
+        )
+
+    monkeypatch.setattr(TeamOrchestrator, "run_round", fake_round)
+    envelope = await _tool(_run_handler(definitions, [])).handle(
+        {
+            "action": "dispatch",
+            "mode": "team",
+            "definitionId": definitions[0]["id"],
+            "goal": "一起完成方案",
+            "strategy": "consensus",
+            "agents": [{"definitionId": d["id"]} for d in definitions],
+        },
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is True
+    assert envelope["data"]["runStatus"] == "succeeded"
+    assert "甲方案完成" in envelope["data"]["output"]
+
+
+@pytest.mark.asyncio
 async def test_dispatch_decomposed_restricts_to_given_agents(monkeypatch: pytest.MonkeyPatch) -> None:
     from app.services.agent_orchestrator import (
         AgentOrchestrator,

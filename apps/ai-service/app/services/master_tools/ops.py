@@ -765,12 +765,15 @@ def _recursive_to_orchestration(rr: dict[str, Any]) -> Any:
                     ),
                 )
             )
-    failed = sum(1 for step in steps if step.status != "completed")
+    succeeded = sum(1 for step in steps if step.status == "completed")
+    merged = str(rr.get("merged_text") or "")
+    if not merged.strip():
+        merged = "\n\n".join(step.output for step in steps if step.output.strip())
     return OrchestrationResult(
         orchestration_id=f"recursive-{uuid.uuid4().hex[:8]}",
         steps=steps,
-        final_output=str(rr.get("merged_text") or ""),
-        status="completed" if steps and failed == 0 else "failed",
+        final_output=merged,
+        status="completed" if succeeded > 0 else "failed",
         total_duration_ms=round(sum(step.duration_ms for step in steps), 2),
         trace=[
             {
@@ -803,11 +806,16 @@ def _team_round_to_orchestration(rr: Any) -> Any:
     recommendation = str(rr.aggregate.get("recommendation") or "")
     if recommendation:
         merged = f"{merged}\n\n建议:{recommendation}" if merged else recommendation
+    succeeded = int(getattr(rr, "succeeded", 0) or 0) or sum(
+        1 for step in steps if step.status == "completed"
+    )
     return OrchestrationResult(
         orchestration_id=rr.round_id,
         steps=steps,
         final_output=merged,
-        status="completed" if rr.failed == 0 else "failed",
+        # 只要至少一名成员交付了内容，这轮就算完成（部分成员失败留在 steps/trace 里），
+        # 不能因为一名成员抖动就把全队成果判成「没跑成」。
+        status="completed" if succeeded > 0 else "failed",
         total_duration_ms=round(sum(step.duration_ms for step in steps), 2),
         trace=[
             {
@@ -852,7 +860,10 @@ def _team_multi_round_to_orchestration(data: dict[str, Any]) -> Any:
     recommendation = str(aggregate.get("recommendation") or "")
     if recommendation:
         merged = f"{merged}\n\n建议:{recommendation}" if merged else recommendation
-    all_ok = bool(rounds) and all(int(item.get("failed") or 0) == 0 for item in rounds)
+    last_succeeded = int(last.get("succeeded") or 0) or sum(
+        1 for step in steps if step.status == "completed"
+    )
+    last_ok = last_succeeded > 0
     trace = [
         {
             "round": item.get("round_index", index),
@@ -867,7 +878,8 @@ def _team_multi_round_to_orchestration(data: dict[str, Any]) -> Any:
         orchestration_id=str(last.get("round_id") or "team-multi-round"),
         steps=steps,
         final_output=merged,
-        status="completed" if all_ok else "failed",
+        # 末轮只要有人交付成果就按完成收口；失败成员保留在 steps/trace 中可见。
+        status="completed" if last_ok else "failed",
         total_duration_ms=round(sum(step.duration_ms for step in steps), 2),
         trace=trace,
     )
