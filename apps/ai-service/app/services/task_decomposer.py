@@ -155,8 +155,17 @@ class TaskDecomposer:
         if len(sub_tasks) > request.maxSubTasks:
             sub_tasks = sub_tasks[: request.maxSubTasks]
 
-        # 计算执行顺序 + 并行批次
-        execution_order = self.topological_sort(sub_tasks)
+        if not sub_tasks:
+            # LLM 返回空列表时不能把"零子任务"当成功结果交给编排层,回落简单分解。
+            sub_tasks = self._fallback_decompose(request)
+
+        # 计算执行顺序 + 并行批次;LLM 偶发给出依赖环时自动去掉成环边再排序,不让整次分解失败。
+        try:
+            execution_order = self.topological_sort(sub_tasks)
+        except ValueError as cycle_error:
+            logger.warning("分解结果存在依赖环,自动去除成环依赖后重排: %s", cycle_error)
+            self._drop_cycle_edges(sub_tasks)
+            execution_order = self.topological_sort(sub_tasks)
         parallel_batches = self.compute_parallel_batches(sub_tasks)
         total_dur = self._estimate_total_duration(sub_tasks, parallel_batches)
 
@@ -250,10 +259,20 @@ class TaskDecomposer:
         # 构建 agent 名集合(用于校验 recommendedAgentType)
         valid_agents = {str(a.get("name", "")) for a in request.availableAgents}
         sub_tasks: list[SubTask] = []
+        seen_ids: set[str] = set()
         for item in raw:
             if not isinstance(item, dict):
                 continue
             sid = str(item.get("id", "") or f"st-{uuid.uuid4().hex[:6]}")
+            # LLM 偶发违反"id 唯一"约束:重名会让拓扑排序按 id 折叠入度并把正常结果误判成环。
+            if sid in seen_ids:
+                suffix = 2
+                candidate = f"{sid}-{suffix}"
+                while candidate in seen_ids:
+                    suffix += 1
+                    candidate = f"{sid}-{suffix}"
+                sid = candidate
+            seen_ids.add(sid)
             deps_raw = item.get("dependencies", []) or []
             deps: list[SubTaskDependency] = []
             for d in deps_raw:
@@ -352,6 +371,42 @@ class TaskDecomposer:
             else:
                 expanded.append(st)
         return expanded
+
+    # =========================================================================
+    # 依赖环清理(LLM 非确定输出的兜底)
+    # =========================================================================
+
+    def _drop_cycle_edges(self, sub_tasks: list[SubTask]) -> None:
+        """去掉导致依赖环的边(LLM 把依赖写成环时自动纠正,原对象就地修改)。"""
+        by_id: dict[str, SubTask] = {}
+        for st in sub_tasks:
+            by_id.setdefault(st.id, st)
+        state: dict[str, int] = {sid: 0 for sid in by_id}  # 0 未访问 / 1 访问中 / 2 已完成
+
+        def visit(sid: str) -> None:
+            state[sid] = 1
+            st = by_id.get(sid)
+            if st is None:
+                state[sid] = 2
+                return
+            kept: list[SubTaskDependency] = []
+            for dep in st.dependencies:
+                target = dep.dependsOn
+                if target == sid:
+                    continue  # 自依赖直接去掉
+                if target in by_id:
+                    target_state = state.get(target, 0)
+                    if target_state == 1:
+                        continue  # 回边:保留它会成环
+                    if target_state == 0:
+                        visit(target)
+                kept.append(dep)
+            st.dependencies = kept
+            state[sid] = 2
+
+        for st in sub_tasks:
+            if state.get(st.id, 0) == 0:
+                visit(st.id)
 
     # =========================================================================
     # 拓扑排序(Kahn 算法)
