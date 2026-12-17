@@ -8,8 +8,6 @@ import { Award, Coins, Gift, ListChecks, Stamp } from 'lucide-react-native'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
-  rnCssDark,
-  rnCssLight,
   rnSpacing,
   rnSpacingFor,
   rnType,
@@ -183,7 +181,7 @@ export function PointsScreen({
     },
   ]
   const levelProgress = Math.min(100, Math.max(0, Math.round((level?.progress ?? 0) * 100)))
-  const masterGold = colorScheme === 'dark' ? rnCssDark.masterGold : rnCssLight.masterGold
+  const masterGold = tk.vip.goldText
 
   return (
     <PageShell

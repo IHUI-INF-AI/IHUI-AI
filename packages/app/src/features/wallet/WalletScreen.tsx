@@ -15,8 +15,6 @@ import {
   ICON_SIZES,
   FONT_WEIGHTS,
   rnControlHeight,
-  rnCssDark,
-  rnCssLight,
   rnRadius,
   rnSpacing,
   rnSpacingFor,
@@ -127,7 +125,7 @@ export function WalletScreen({
               icon={
                 <WalletIcon
                   size={ICON_SIZES['2xl']}
-                  color={colorScheme === 'dark' ? rnCssDark.masterGold : rnCssLight.masterGold}
+                  color={tk.vip.goldText}
                 />
               }
               colorScheme={colorScheme}

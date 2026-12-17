@@ -21,7 +21,6 @@ import {
   rnType,
   FONT_WEIGHTS,
   rnSpacingFor,
-  rnCssLight,
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
@@ -398,8 +397,8 @@ function createStyles(tk: AppThemeTokens) {
     providerTabIconText: {
       fontSize: rnType.caption.size,
       fontWeight: FONT_WEIGHTS.bold,
-      // 品牌底为恒定色,文字必须固定白色;surface.light 会随暗色反转成深灰,压在品牌底上对比度不足
-      color: rnCssLight.primaryForeground,
+      // 厂商品牌底为恒定色(外部品牌资产,不随主题变换),文字取基础 token 固定白色
+      color: baseTokens.surface.light,
       lineHeight: rnType.caption.lineHeight,
     },
     searchWrap: {

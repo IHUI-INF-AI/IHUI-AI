@@ -13,8 +13,6 @@ import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
   ICON_SIZES,
-  rnCssDark,
-  rnCssLight,
   rnRadius,
   rnSpacing,
   rnSpacingFor,
@@ -78,7 +76,7 @@ export function RankingScreen({
   const rangeItems = useMemo(() => RANGES.map((r) => ({ id: r, label: t(RANGE_KEYS[r]!) })), [t])
   const formatAmount = amountFormatter ?? ((value: number) => String(value))
   const me = top3.find((item) => item.isMe) ?? rest.find((item) => item.isMe)
-  const masterGold = colorScheme === 'dark' ? rnCssDark.masterGold : rnCssLight.masterGold
+  const masterGold = tk.vip.goldText
 
   const rankColor = (rank: number) => {
     if (rank === 1) return tk.warning.amberText

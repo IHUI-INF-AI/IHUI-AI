@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: dc4b7b07cefbf136aced1196ff3ec1465df7b826
-// inputsSha256: 83968cda0b01450267c3057f9374c593e50d1e4e9a0968de5c4ec5e7bc618dfd
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 77c21398b99c7134d1b4c4c2ff4bd251d8b24e61e3232a5530e064d37b9c7995
+// sourceCommit: 6ee07cc66983770136a242accfad1294aa271735
+// inputsSha256: eb4d9b65402c08ce4cd417d5579d949393a1b35d115d3693ad020278a7fe1db9
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 6914ef4b46d53c9acbd02c723a5d2bde566caca9195616b03db9f97dd0db8e4c
 // input: apps/mobile-rn/src/navigation/linking.ts 2d0f941098cc0a2d1d1e94dc801eb39aeeedc4d8b33e1dbbdbbcea76dd9a4f82
 // skipped: unauthedBranchScreens=7(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-16T18:18:27.428Z
+// generatedAt: 2026-12-17T07:51:11.795Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 443 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 446 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -78,6 +78,9 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'MasterHealth', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'MasterOrg', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'MasterSchedule', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'MasterLedger', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'MasterExpand', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'MasterMonetize', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'MasterAgentChat', tab: false, requiresParams: true, requiredParams: ['agentId'] },
   { name: 'SecurityCenter', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ApiKeys', tab: false, requiresParams: false, requiredParams: [] },

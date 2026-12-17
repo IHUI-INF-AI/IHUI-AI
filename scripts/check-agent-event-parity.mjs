@@ -222,6 +222,19 @@ const TS_BROADCAST_RE = /broadcastSSEEvent\(\s*\{[\s\S]{0,300}?type:\s*'([a-z_]+
   scanStats.tsBroadcast = hits;
 }
 
+// —— 1b2. TS SSE writeEvent(event, data) 具名帧辅助函数 ——
+// 如 subagent-dispatch.ts /messages/stream 的 writeEvent('update'|'done'|'gone', payload)
+const TS_WRITE_EVENT_RE = /writeEvent\(\s*['"]([a-z][\w-]*)['"]/g;
+{
+  const files = walk(path.join(ROOT, 'apps/api/src'), ['.ts']);
+  let hits = 0;
+  for (const f of files) {
+    const text = stripTsComments(readFileSync(f, 'utf-8'));
+    hits += forMatch(backendEvents, TS_WRITE_EVENT_RE, text, rel(f));
+  }
+  scanStats.tsWriteEvent = hits;
+}
+
 // —— 1c. TS AgentSSEEvent 声明契约(packages/types, 兜底三元动态广播)——
 const TS_CONTRACT_RE = /'([a-z_]+)'/g;
 {
