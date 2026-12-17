@@ -9,6 +9,7 @@ import { useTranslations, useLocale } from 'next-intl'
 import { AlertCircle } from 'lucide-react'
 
 import { PageHeader } from '@/components/layout'
+import { Button } from '@ihui/ui-react'
 import { EMPTY_STATS, fetchDetailedStats } from './helpers'
 import { AdminStatCards } from './AdminStatCards'
 import { AdminOverviewCharts } from './AdminOverviewCharts'
@@ -20,7 +21,7 @@ import { AdminPageContainer } from '@/components/common'
 export default function AdminDashboardPage() {
   const t = useTranslations('dashboard.admin')
   const locale = useLocale()
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, isFetching, refetch } = useQuery({
     queryKey: ['admin', 'stats', 'detailed'],
     queryFn: fetchDetailedStats,
     retry: false,
@@ -34,20 +35,24 @@ export default function AdminDashboardPage() {
     maximumFractionDigits: 0,
   })
 
+  if (isError) {
+    return (
+      <AdminPageContainer>
+        <PageHeader title={t('title')} subtitle={t('subtitle')} />
+        <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-stroke-default py-12 text-center">
+          <AlertCircle className="h-8 w-8 text-amber-600 dark:text-amber-500" />
+          <p className="text-body text-muted-foreground">{t('loadFailed')}</p>
+          <Button size="sm" variant="outline" onClick={() => refetch()} disabled={isFetching}>
+            {t('retry')}
+          </Button>
+        </div>
+      </AdminPageContainer>
+    )
+  }
+
   return (
     <AdminPageContainer>
-      <PageHeader
-        title={t('title')}
-        subtitle={t('subtitle')}
-        actions={
-          isError ? (
-            <span className="flex items-center gap-1 rounded-md bg-amber-500/10 px-2 py-1 text-label text-amber-600 dark:text-amber-500">
-              <AlertCircle className="h-3 w-3" />
-              {t('loadFailed')}
-            </span>
-          ) : undefined
-        }
-      />
+      <PageHeader title={t('title')} subtitle={t('subtitle')} />
 
       <AdminStatCards stats={stats} isLoading={isLoading} numFmt={numFmt} />
 

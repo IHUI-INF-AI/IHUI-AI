@@ -109,6 +109,15 @@
     "totalTokens": "Total tokens",
     "window": "Time window"
   },
+  "knowledgeList": {
+    "title": "Knowledge Base",
+    "subtitle": "Search your knowledge base and memories",
+    "searchPlaceholder": "Search knowledge base...",
+    "searchAriaLabel": "Search knowledge base",
+    "searchHint": "Enter keywords to search your knowledge base",
+    "empty": "No related content found",
+    "resultCount": "{count} results found"
+  },
   "knowledgeCard": {
     "needRepoName": "Please enter the full repository name (owner/repo)",
     "needTitleContent": "Title and content are required",
@@ -13892,7 +13901,8 @@
   "dashboard": {
     "admin": {
       "fileTypesTitle": "File Type Distribution",
-      "loadFailed": "Failed to load, showing placeholder data",
+      "loadFailed": "Failed to load. Please try again later.",
+      "retry": "Retry",
       "orderCount": "Orders",
       "orderStatsTitle": "Order Statistics",
       "orderStatusDistribution": "Order Status Distribution",
@@ -18249,22 +18259,18 @@
     "viewerCount": "{count} watching"
   },
   "livePlayPage": {
-    "danmuPlaceholder": "Send a message...",
-    "danmuTitle": "Live Chat",
     "detailBack": "Back to live",
+    "introTitle": "About this live",
     "loading": "Loading...",
-    "me": "Me",
-    "mockDanmu1Content": "The teacher explains clearly",
-    "mockDanmu1Name": "Student Zhang",
-    "mockDanmu2Content": "Finally understand this concept",
-    "mockDanmu2Name": "Student Li",
-    "mockDanmu3Content": "Looking forward to the next live",
-    "mockDanmu3Name": "Student Wang",
     "notFound": "Live session not found",
     "notLive": "Live stream has not started yet",
     "share": "Share",
+    "shareCopied": "Link copied",
+    "shareFailed": "Share failed. Please try again later.",
     "subscribe": "Subscribe",
+    "subscribeFailed": "Action failed. Please try again later.",
     "subscribed": "Subscribed",
+    "unsubscribed": "Unsubscribed",
     "viewCount": "{n} views"
   },
   "llmSettings": {

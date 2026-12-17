@@ -109,6 +109,15 @@
     "totalTokens": "총 토큰",
     "window": "시간 범위"
   },
+  "knowledgeList": {
+    "title": "지식 베이스",
+    "subtitle": "지식 베이스와 기억 검색",
+    "searchPlaceholder": "지식 베이스 검색...",
+    "searchAriaLabel": "지식 베이스 검색",
+    "searchHint": "키워드를 입력하여 지식 베이스 검색",
+    "empty": "관련 내용을 찾을 수 없습니다",
+    "resultCount": "{count}개의 결과를 찾았습니다"
+  },
   "knowledgeCard": {
     "needRepoName": "저장소 전체 이름(owner/repo)을 입력하세요",
     "needTitleContent": "제목과 내용은 필수입니다",
@@ -13912,7 +13921,8 @@
   "dashboard": {
     "admin": {
       "fileTypesTitle": "파일 유형 분포",
-      "loadFailed": "불러오기문서실패",
+      "loadFailed": "불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
+      "retry": "다시 시도",
       "orderCount": "주의문",
       "orderStatsTitle": "주의문통계",
       "orderStatusDistribution": "주문 상태 분포",
@@ -18269,22 +18279,18 @@
     "viewerCount": "{count}명 시청 중"
   },
   "livePlayPage": {
-    "danmuPlaceholder": "댓글 보내기...",
-    "danmuTitle": "댓글 인터랙션",
     "detailBack": "라이브로 돌아가기",
+    "introTitle": "라이브 소개",
     "loading": "로딩 중...",
-    "me": "나",
-    "mockDanmu1Content": "선생님 설명이 명확해요",
-    "mockDanmu1Name": "장 학생",
-    "mockDanmu2Content": "이 개념을 이제야 이해했어요",
-    "mockDanmu2Name": "이 학생",
-    "mockDanmu3Content": "다음 라이브가 기대돼요",
-    "mockDanmu3Name": "왕 학생",
     "notFound": "라이브가 존재하지 않습니다",
     "notLive": "아직 라이브 방송이 시작되지 않았습니다",
     "share": "공유",
+    "shareCopied": "링크가 복사되었습니다",
+    "shareFailed": "공유하지 못했습니다. 잠시 후 다시 시도해 주세요.",
     "subscribe": "구독",
+    "subscribeFailed": "작업하지 못했습니다. 잠시 후 다시 시도해 주세요.",
     "subscribed": "구독됨",
+    "unsubscribed": "구독을 취소했습니다",
     "viewCount": "{n} 시청"
   },
   "llmSettings": {
