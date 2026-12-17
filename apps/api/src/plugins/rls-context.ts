@@ -45,6 +45,13 @@
  * (clear 后 `release()` 归还),请求结束不会再有任何连接带残值。租约连接只承载上下文,
  * handler 的业务查询仍走 `db`/`dbRead` 池(见下一条边界)。
  *
+ * **2026-12-18 池饿死根治**:上一段的 `db.$client.reserve()` 已改为**独立租约池**
+ * (`getContextLeaseClient()`,不碰主查询池)+ **持有上限**(`LEASE_MAX_HOLD_MS`,
+ * 到期自动复位归还)+ 借不到时不写上下文(不再回落主池排队)。旧形态下每个已鉴权请求
+ * 从主池(上限 10)租走一条连接直到响应结束,10 个并发的长请求(LLM 往返 60s+)就能
+ * 把主池占光,其它查询排队 60–130s、/v1 全 503 —— 实测 2026-12-18 03:05–03:20。
+ * 现在租约只占租约池,且最长 10s 必归还;主查询池永远只跑查询。
+ *
  * 本修复的**边界(如实登记)**:它闭合的是「池化连接串行复用 + 复位打错连接」——
  * A 结束后同一条连接上 B 拿到的是 B、role 残值被清掉(有真库同池用例与租约句柄用例)。
  * 仍未闭合:handler 查询不经租约连接,所以"上下文能被 RLS 策略读到"这件事仍取决于
@@ -60,7 +67,9 @@ import type { FastifyPluginAsync, FastifyRequest, RouteOptions } from 'fastify'
 import fp from 'fastify-plugin'
 import { sql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/postgres-js'
-import type postgres from 'postgres'
+import postgres from 'postgres'
+import { buildPoolOptions } from '@ihui/database'
+import { config } from '../config/index.js'
 import { db } from '../db/index.js'
 import {
   assertNonSuperuserForScopedMode,
@@ -149,6 +158,43 @@ type ContextExecutor = Pick<typeof db, 'execute'>
 interface ContextLease {
   reserved: Awaited<ReturnType<postgres.Sql['reserve']>>
   executor: ContextExecutor
+  /**
+   * 幂等关闭出口:复位该连接上的上下文并归还连接。正常出口(onResponse)、
+   * 异常出口(onError/onRequestAbort)、**持有上限定时器**(2026-12-18)都走它,
+   * 并发触发也只真正执行一次。
+   */
+  close: () => Promise<void>
+}
+
+/**
+ * 上下文租约独立小池(2026-12-18 池饿死根治,生产实测 03:05–03:20)。
+ *
+ * 旧实现从主池 `db.$client.reserve()` 借独占连接并持有到响应结束:并发 10 个以上的
+ * 长请求(流式聊天/LLM 往返 60s+)就能把主池 10 条连接全部占成"租约",其它请求的
+ * 查询只能在池外排队(实测慢 SQL 60–130s、reserve deadline exceeded、/v1 全 503)。
+ *
+ * 现在拆成两道硬闸:
+ *  ① **独立池**:租约池只承载 set_config / 复位两条语句,永远不碰主查询池;
+ *  ② **持有上限**:租约最长持有 LEASE_MAX_HOLD_MS,到期自动复位并归还连接 ——
+ *     长请求不再能把连接占死;借不到租约的请求**不再回主池排队**,直接跳过上下文
+ *     写入(当前 RLS 策略在超级用户连接下本就不生效,应用层数据闸才是真正在挡的那层)。
+ */
+const CONTEXT_LEASE_POOL_MAX = 16
+const LEASE_MAX_HOLD_MS = 10_000
+/** 租约池借不到的告警节流(一次/10s),防止高峰把日志刷爆。 */
+const LEASE_UNAVAILABLE_LOG_INTERVAL_MS = 10_000
+let lastLeaseUnavailableLogAt = 0
+
+let contextLeaseClient: postgres.Sql | null = null
+function getContextLeaseClient(): postgres.Sql {
+  if (!contextLeaseClient) {
+    // 池选项统一走 buildPoolOptions(连接/空闲/生命周期/语句超时四道护栏同一出口)
+    contextLeaseClient = postgres(
+      config.DATABASE_URL,
+      buildPoolOptions({ max: CONTEXT_LEASE_POOL_MAX }),
+    )
+  }
+  return contextLeaseClient
 }
 
 /** 每个请求最多持有一条租约;WeakMap 不持有 request,无泄漏。 */
@@ -205,41 +251,76 @@ export async function reserveWithDeadline<T>(
   }
 }
 
+/**
+ * 组装一份带**持有上限**的上下文租约(导出供单测驱动假时钟)。
+ *
+ * 到期(LEASE_MAX_HOLD_MS)自动走 close():先复位该连接上的四个会话变量再归还连接。
+ * 正常短请求在响应结束时就会 close(),定时器被取消;只有跨不过 10s 的长请求才由
+ * 定时器兜底 —— 连接与主体都被清干净后回池,不再出现"连接 idle 却被请求占着"。
+ */
+export function createContextLease(
+  reserved: Awaited<ReturnType<postgres.Sql['reserve']>>,
+  executor: ContextExecutor,
+  holdMs = LEASE_MAX_HOLD_MS,
+): ContextLease {
+  let closing: Promise<void> | null = null
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const close = (): Promise<void> => {
+    if (closing) return closing
+    if (timer !== undefined) {
+      clearTimeout(timer)
+      timer = undefined
+    }
+    closing = (async () => {
+      try {
+        await releaseRequestContext(executor)
+      } catch (error) {
+        console.error('[request-context] clear context failed:', (error as Error).message)
+      } finally {
+        try {
+          reserved.release()
+        } catch {
+          // 归还失败不改写
+        }
+      }
+    })()
+    return closing
+  }
+  if (holdMs > 0) {
+    timer = setTimeout(() => void close(), holdMs)
+    timer.unref?.()
+  }
+  return { reserved, executor, close }
+}
+
 /** 固定一条连接:拿到句柄就返回,失败由调用方决定是否降级(不在这里吞错)。 */
 async function acquireContextLease(): Promise<ContextLease> {
   // 2026-12-10 池泄漏止血(生产实测):reserve() 的独占连接一旦某条出口没归还,
   // 池会被逐步占满 ⇒ 后续所有 db 查询排队 ⇒ 全站 /api/* 挂起(8843 实测 15s 超时,
-  // /api/health 仍 200)。当前 RLS 策略已被迁移删除,租约保护的"上下文"只剩
-  // 应用层数据闸(utils/scoped-guard.ts)在用;fail-open 回池上 set_config 的语义
-  // 与 F-221 之前一致,比"永久泄漏 ⇒ 全站挂"安全。开关只在生产 env 打开。
+  // /api/health 仍 200)。开关只在生产 env 打开。
   if (process.env.IHUI_DISABLE_CONTEXT_LEASE === '1') {
     throw new Error('context lease disabled by IHUI_DISABLE_CONTEXT_LEASE')
   }
-  const client = (db as unknown as { $client?: postgres.Sql }).$client
-  if (!client || typeof client.reserve !== 'function') {
-    throw new Error('db 未暴露底层 postgres.js 客户端($client),无法固定上下文连接')
+  // 2026-12-18:租约改从**独立租约池**借,不再从主查询池 db.$client 借(理由见常量块)。
+  const client = getContextLeaseClient()
+  if (typeof client.reserve !== 'function') {
+    throw new Error('租约池客户端不支持 reserve(),无法固定上下文连接')
   }
-  const reserved = await reserveWithDeadline(
-    client as unknown as { reserve: () => Promise<Awaited<ReturnType<postgres.Sql['reserve']>>> },
-  )
+  const reserved = await reserveWithDeadline(client)
   try {
     // drizzle 0.45 的 postgres-js driver 构造时读 client.options.parsers;
     // 而 postgres.js 的 reserve() 句柄不带 options(实测自有键只有
     // types/typed/unsafe/notify/array/json/file/release),直接 drizzle(reserved) 必抛
     // "Cannot read properties of undefined (reading 'parsers')"。
-    // 这里补回主 client 的同一套 options(含 parsers 与类型解码),连接语义不变。
+    // 这里补回租约池 client 的同一套 options(含 parsers 与类型解码),连接语义不变。
     const handle = reserved as unknown as { options?: unknown }
     if (handle.options === undefined) {
-      const mainOptions = (client as unknown as { options?: unknown }).options
-      if (mainOptions !== undefined) handle.options = mainOptions
+      const clientOptions = (client as unknown as { options?: unknown }).options
+      if (clientOptions !== undefined) handle.options = clientOptions
     }
-    return {
-      reserved,
-      executor: drizzle(reserved) as unknown as ContextExecutor,
-    }
+    return createContextLease(reserved, drizzle(reserved) as unknown as ContextExecutor)
   } catch (error) {
-    // 构造失败必须归还这条独占连接,否则每条请求泄漏一条 ⇒ 池耗尽 ⇒ 全站带主体的
-    // /api/* 请求卡在 reserve() 上(F-221 的同一类现场,根因在构造侧)。
+    // 构造失败必须归还这条独占连接,否则每条请求泄漏一条。
     try {
       ;(reserved as unknown as { release: () => void }).release()
     } catch {
@@ -299,18 +380,12 @@ async function releaseOnce(request: FastifyRequest): Promise<void> {
   requestsWithContext.delete(request)
   const lease = requestLeases.get(request)
   requestLeases.delete(request)
-  if (!lease) {
-    // 未固定连接(未鉴权空值路径 / reserve 降级):与旧版一致,在池上清零
-    await releaseRequestContext()
-    return
-  }
-  try {
-    // F-221:复位必须打回写入时那条连接
-    await releaseRequestContext(lease.executor)
-  } finally {
-    // 复位语句失败也要归还连接:泄漏一条池连接比残值更坏
-    lease.reserved.release()
-  }
+  // 2026-12-18:只有拿到租约才写过上下文,没有租约说明本请求从未写过,直接退出
+  // (旧实现这里会回落主池再发一次清零语句 —— 池满时那条语句会跟着无限排队)
+  if (!lease) return
+  // 复位必须打回写入时那条连接;若长请求已到持有上限(定时器已复位并归还),
+  // close() 返回同一个已完成 promise,不会重复归还
+  await lease.close()
 }
 
 /**
@@ -332,13 +407,22 @@ export async function applyRequestContext(request: FastifyRequest): Promise<void
     try {
       lease = await acquireContextLease()
     } catch (error) {
-      // 固定连接不可用时不阻断主链路(与旧版一致),但必须留痕:
-      // 此时复位退化为"池上另一条连接",残值风险回到 F-221 之前。
-      console.error('[request-context] reserve connection failed:', (error as Error).message)
+      // 2026-12-18(池饿死根治):租约池也借不到 ⇒ **不写上下文、不回主池排队**。
+      // 旧实现在这里 fallback 到主池 set_config —— 主池恰好被占满时,这条降级语句
+      // 跟着无限排队,把"请求挂死"放大成全站 503。当前 RLS 在超级用户连接下本就不
+      // 生效,应用层数据闸才是真正挡数据的那层,跳过上下文写入是安全降级。
+      // 告警节流:10s 内只打一条,附原因。
+      const now = Date.now()
+      if (now - lastLeaseUnavailableLogAt >= LEASE_UNAVAILABLE_LOG_INTERVAL_MS) {
+        lastLeaseUnavailableLogAt = now
+        console.error('[request-context] reserve connection failed:', (error as Error).message)
+      }
     }
-    await applyRequestContextValues(values, lease?.executor)
-    if (lease) requestLeases.set(request, lease)
-    requestsWithContext.add(request)
+    if (lease) {
+      await applyRequestContextValues(values, lease.executor)
+      requestLeases.set(request, lease)
+      requestsWithContext.add(request)
+    }
   }
 
   const principal = request.principal
@@ -398,22 +482,20 @@ export async function withRlsContext<T>(
   fn: () => Promise<T>,
   apiKeyId = '',
 ): Promise<T> {
-  // F-221:与请求路径同一口径 —— set/clear 固定在同一条连接上
+  // F-221:与请求路径同一口径 —— set/clear 固定在同一条连接上(租约池 + 持有上限)
   let lease: ContextLease | null = null
   try {
     lease = await acquireContextLease()
   } catch (error) {
     console.error('[request-context] reserve connection failed:', (error as Error).message)
   }
+  // 2026-12-18:借不到租约就不写上下文(不占主池、不排队),直接执行调用方逻辑
+  if (!lease) return fn()
   try {
-    await applyRequestContextValues({ userId, roleId: String(roleId), apiKeyId }, lease?.executor)
+    await applyRequestContextValues({ userId, roleId: String(roleId), apiKeyId }, lease.executor)
     return await fn()
   } finally {
-    try {
-      await releaseRequestContext(lease?.executor)
-    } finally {
-      lease?.reserved.release()
-    }
+    await lease.close()
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
