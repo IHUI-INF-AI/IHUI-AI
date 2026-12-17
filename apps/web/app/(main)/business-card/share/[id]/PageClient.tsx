@@ -27,7 +27,7 @@ import Image from 'next/image'
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { Button, Card, CardContent } from '@ihui/ui-react'
-import { getInitials } from '@/components/data/Avatar'
+import { Avatar } from '@/components/data/Avatar'
 
 interface BusinessCard {
   id: string
@@ -145,19 +145,12 @@ export default function CardSharePage() {
         className={cn('rounded-xl p-3 shadow-elevation-sm', TPL_STYLES[tpl] ?? TPL_STYLES.minimal)}
       >
         <div className="flex items-start gap-4">
-          {card.avatar ? (
-            <Image
-              src={card.avatar}
-              alt={card.name}
-              width={64}
-              height={64}
-              className="h-16 w-16 shrink-0 rounded-2xl object-cover"
-            />
-          ) : (
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-lg font-bold">
-              {getInitials(card.name)}
-            </div>
-          )}
+          <Avatar
+            src={card.avatar ?? undefined}
+            name={card.name}
+            size="xl"
+            className="shrink-0 bg-white/20 font-bold"
+          />
           <div className="min-w-0 flex-1 space-y-1">
             <h2 className="text-heading font-bold">{card.name}</h2>
             {card.title && <p className="text-body opacity-80">{card.title}</p>}

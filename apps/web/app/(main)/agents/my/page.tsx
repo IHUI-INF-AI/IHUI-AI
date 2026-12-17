@@ -6,7 +6,6 @@
 
 import * as React from 'react'
 import Link from 'next/link'
-import Image from 'next/image'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { Loader2, ArrowLeft, Sparkles, Plus } from 'lucide-react'
@@ -16,6 +15,7 @@ import { formatCnyCents } from '@/lib/display-currency'
 import { Button, Card, CardContent, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt } from '@/components/common'
+import { Avatar } from '@/components/data/Avatar'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
 interface Agent {
@@ -150,19 +150,12 @@ export default function MyAgentsPage() {
               <Card className="transition-colors hover:bg-accent/40">
                 <CardContent className="min-[640px]:p-3 space-y-2 p-3">
                   <div className="flex items-start gap-3">
-                    {agent.avatar ? (
-                      <Image
-                        src={agent.avatar}
-                        alt={agent.name}
-                        width={40}
-                        height={40}
-                        className="h-10 w-10 rounded-lg object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted">
-                        <Sparkles className="h-5 w-5 text-muted-foreground" />
-                      </div>
-                    )}
+                    <Avatar
+                      src={agent.avatar ?? undefined}
+                      name={agent.name}
+                      size="md"
+                      fallback={<Sparkles className="h-5 w-5 text-muted-foreground" />}
+                    />
                     <div className="min-w-0 flex-1 space-y-1">
                       <h3 className="line-clamp-2 text-body font-medium">{agent.name}</h3>
                       <span

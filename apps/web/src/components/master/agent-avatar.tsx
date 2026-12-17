@@ -21,6 +21,7 @@
 import { agentAvatarToneIndex, agentInitials, type AgentAvatarStatus } from '@ihui/shared'
 
 import { cn } from '@/lib/utils'
+import { Avatar } from '@/components/data/Avatar'
 
 const DOT_CLASS: Record<AgentAvatarStatus, string> = {
   running: 'bg-master-gold',
@@ -61,17 +62,18 @@ export function AgentAvatar({
       aria-hidden="true"
       className={cn('relative inline-flex shrink-0', className)}
     >
-      <span
+      <Avatar
+        name={label}
+        fallback={agentInitials(label)}
+        size="lg"
         className={cn(
           // 文字盒光学居中：固定高度 + leading-none + pt-px（门 350 同一口径）。
           // 头像框无描边（李总定档）：底色本身区分身份，不再叠任何 border。
-          'inline-flex items-center justify-center rounded-md pt-px font-semibold leading-none text-master-ink',
+          'pt-px font-semibold leading-none text-master-ink',
           tone,
           SIZE_CLASS[size],
         )}
-      >
-        {agentInitials(label)}
-      </span>
+      />
       {dot ? (
         <span
           data-testid="agent-avatar-status-dot"

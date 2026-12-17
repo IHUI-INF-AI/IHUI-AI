@@ -6,7 +6,6 @@
 
 import * as React from 'react'
 import Link from 'next/link'
-import Image from 'next/image'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { CreditCard, Plus, Star, Share2, Loader2, Pencil, Trash2 } from 'lucide-react'
@@ -16,7 +15,7 @@ import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Button, Card, CardContent, TapTarget } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
-import { getInitials } from '@/components/data/Avatar'
+import { Avatar } from '@/components/data/Avatar'
 
 interface BusinessCard {
   id: string
@@ -45,19 +44,12 @@ function CardItem({ card, footer }: { card: BusinessCard; footer?: React.ReactNo
   return (
     <Card className="overflow-hidden transition-colors hover:bg-accent/40">
       <CardContent className="min-[640px]:p-3 flex items-start gap-3 p-3">
-        {card.avatar ? (
-          <Image
-            src={card.avatar}
-            alt={card.name}
-            width={48}
-            height={48}
-            className="h-12 w-12 shrink-0 rounded-lg object-cover"
-          />
-        ) : (
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary/10 section-title-sm text-primary">
-            {getInitials(card.name)}
-          </div>
-        )}
+        <Avatar
+          src={card.avatar ?? undefined}
+          name={card.name}
+          size="lg"
+          className="shrink-0 bg-primary/10 text-primary"
+        />
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex items-center gap-2">
             <span className="font-medium">{card.name}</span>

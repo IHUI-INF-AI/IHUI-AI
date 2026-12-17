@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils'
 import { Button, Input, TapTarget } from '@ihui/ui-react'
 
 import { MessageBubble, type CsMessage } from '@/components/customer-service/MessageBubble'
+import { Avatar } from '@/components/data/Avatar'
 import { StatCards } from './StatCards'
 import type { CsSession, CsStats, SessionsData } from './types'
 import { AdminPageContainer } from '@/components/common'
@@ -149,19 +150,7 @@ export default function AdminCustomerServicePage() {
                     s.id === selectedId ? 'bg-accent' : 'hover:bg-muted/50',
                   )}
                 >
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted">
-                    {s.userAvatar ? (
-                      <img
-                        src={s.userAvatar}
-                        alt={s.userName}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <span className="text-body font-medium text-muted-foreground">
-                        {s.userName?.[0]?.toUpperCase() || '?'}
-                      </span>
-                    )}
-                  </div>
+                  <Avatar src={s.userAvatar || undefined} name={s.userName} size="md" />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <p className="truncate text-body font-medium">{s.userName}</p>

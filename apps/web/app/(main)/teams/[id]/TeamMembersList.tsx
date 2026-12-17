@@ -6,8 +6,8 @@
 
 import { useTranslations } from 'next-intl'
 import { Loader2, Trash2 } from 'lucide-react'
-import Image from 'next/image'
 import { Button } from '@ihui/ui-react'
+import { Avatar } from '@/components/data/Avatar'
 import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import { fmt } from './helpers'
@@ -28,17 +28,6 @@ const ROLE_LABEL_KEY: Record<Role, string> = {
   owner: 'roles.owner',
   admin: 'roles.admin',
   member: 'roles.member',
-}
-
-function Avatar({ src, name }: { src?: string; name: string }) {
-  if (src) {
-    return <Image src={src} alt={name} width={32} height={32} className="h-8 w-8 rounded-lg" />
-  }
-  return (
-    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted text-label font-medium">
-      {(name[0] ?? 'U').toUpperCase()}
-    </div>
-  )
 }
 
 export function TeamMembersList({
@@ -74,7 +63,7 @@ export function TeamMembersList({
             key={m.id}
             className="flex items-center gap-3 rounded-lg border border-stroke-default bg-card px-4 py-3"
           >
-            <Avatar src={m.avatar} name={m.nickname} />
+            <Avatar src={m.avatar ?? undefined} name={m.nickname} size="sm" />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <span className="break-words text-body font-medium">{m.nickname}</span>

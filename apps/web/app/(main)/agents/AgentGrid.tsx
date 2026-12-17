@@ -11,7 +11,7 @@ import { Loader2, Bot, LogIn } from 'lucide-react'
 import { useTranslations, useLocale } from 'next-intl'
 import { Card, CardContent, Button } from '@ihui/ui-react'
 import { Grid } from '@/components/layout'
-import { VipBadge } from '@/components/data'
+import { VipBadge, Avatar } from '@/components/data'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { toMediaImageUrl } from '@/lib/media-proxy'
 import { cn } from '@/lib/utils'
@@ -21,30 +21,6 @@ interface Props {
   agents: Agent[]
   isLoading: boolean
   error: unknown
-}
-
-/** 头像/封面加载失败时回落首字母牌 —— 避免 next/image 在灰底上留下破图图标 + alt 文案。 */
-function AgentAvatarImage({ src, name }: { src?: string | null; name: string }) {
-  const [failed, setFailed] = useState(false)
-  const initial = (name || '?').trim().charAt(0).toUpperCase()
-  if (!src || failed) {
-    return (
-      <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-card text-display font-semibold text-foreground">
-        {initial}
-      </div>
-    )
-  }
-  return (
-    <Image
-      width={64}
-      height={64}
-      unoptimized
-      src={toMediaImageUrl(src)}
-      alt=""
-      onError={() => setFailed(true)}
-      className="h-16 w-16 rounded-xl object-cover"
-    />
-  )
 }
 
 function AgentCoverImage({ src, name }: { src?: string | null; name: string }) {
@@ -121,13 +97,12 @@ export function AgentGrid({ agents, isLoading, error }: Props) {
                 <AgentCoverImage src={a.cover} name={a.name} />
               ) : (
                 <div className="flex h-full items-center justify-center">
-                  {a.avatar ? (
-                    <AgentAvatarImage src={a.avatar} name={a.name} />
-                  ) : (
-                    <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-card text-display font-semibold text-foreground">
-                      {(a.name || '?').trim().charAt(0).toUpperCase()}
-                    </div>
-                  )}
+                  <Avatar
+                    src={a.avatar ?? undefined}
+                    name={a.name}
+                    size="xl"
+                    className="bg-card text-display font-semibold text-foreground"
+                  />
                 </div>
               )}
               {a.isVipExclusive && (

@@ -1313,6 +1313,10 @@
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引 blob,默认 HEAD ⇒ HEAD blob,--worktree 仅人工逃生舱;门内 selectFace 自选面,逐文件对基线 web-empty-state-baseline.json 棘轮只拦新增;2026-12-15 建门,补登记面声明以消除 guardian 派发层未判定(exit 2)"
     },
+    "scripts/check-web-avatar-single-source.mjs": {
+      "face": "auto",
+      "reason": "按运行模式:--staged ⇒ 索引 blob,默认 HEAD ⇒ HEAD blob,--worktree 仅人工逃生舱;门内 selectFace 自选面,Web+扩展头像统一走共享 Avatar,零存量、新增即红;2026-12-17 李总定案建门"
+    },
     "scripts/check-web-mp-route-carriers.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"

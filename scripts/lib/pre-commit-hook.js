@@ -411,6 +411,27 @@ if (!process.env.HUSKY_SKIP_RN_UI_SINGLE_SOURCE) {
   }
 }
 
+// 0e1b. Web + 扩展头像单源(2026-12-17 李总定案)────────────────────────
+// 头像一律走共享 Avatar,无描边、不得正圆/胶囊;禁止手写 <img>/<Image>、getInitials 与本地 Avatar。
+// 判据单源 scripts/check-web-avatar-single-source.mjs(零存量,新增即红)。
+// 应急:HUSKY_SKIP_WEB_AVATAR_SINGLE_SOURCE=1(须在提交信息写定向说明)。
+if (!process.env.HUSKY_SKIP_WEB_AVATAR_SINGLE_SOURCE) {
+  try {
+    execSync('node scripts/check-web-avatar-single-source.mjs --staged', {
+      stdio: 'inherit',
+      cwd: process.cwd(),
+      windowsHide: true,
+    })
+  } catch {
+    console.error(
+      '❌ Pre-commit 头像单源守门失败:Web/扩展端头像必须走共享 <Avatar>,不得手写 <img>/<Image>、' +
+        'getInitials 首字盒、第二套 Avatar 组件,也不得给头像加 border/ring/rounded-full。' +
+        '请按上文提示迁回共享组件后重试。',
+    )
+    process.exit(1)
+  }
+}
+
 // 0e2. RN 图标尺寸统一 token(2026-12-17 李总定案)─────────────────────
 // 立因(李总原话):「纳闷了 图标为啥不一样大呢?为啥不是统一token」——顶栏、
 // 列表、空态、按钮各自拿裸数字/rnType 字号/rnGeometry.glyph*/本地 ICON 常量当图标边长。

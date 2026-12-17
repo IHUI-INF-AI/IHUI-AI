@@ -13,7 +13,7 @@ import { Card, CardContent } from '@ihui/ui-react'
 import { Badge } from '@/components/data'
 import { ViewMoreLink } from '@/components/common/view-more-link'
 import { getFormatters } from '@/lib/date-utils'
-import { getInitials } from '@/components/data/Avatar'
+import { Avatar } from '@/components/data/Avatar'
 import type { AiLiveChannel } from '@/lib/ai-news-api'
 
 interface Props {
@@ -104,9 +104,11 @@ export function LiveChannelsBlock({ channels }: Props) {
                 <p className="line-clamp-2 text-label text-muted-foreground">{c.intro}</p>
                 <div className="flex items-center justify-between gap-2 pt-1">
                   <div className="flex items-center gap-1.5">
-                    <span className="flex h-5 w-5 items-center justify-center rounded-md bg-primary/10 text-size-badge font-medium text-primary">
-                      {getInitials(c.lecturerName)}
-                    </span>
+                    <Avatar
+                      name={c.lecturerName}
+                      size="xs"
+                      className="bg-primary/10 text-primary"
+                    />
                     <span className="flex items-center gap-1 text-label text-muted-foreground">
                       <User className="h-3 w-3" />
                       {c.lecturerName}
