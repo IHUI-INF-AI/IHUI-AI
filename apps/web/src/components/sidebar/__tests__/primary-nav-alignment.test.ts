@@ -15,12 +15,16 @@ import { CONTENT_HUB_ITEMS, NAV_GROUPS } from '../nav-data'
 const mainNav = NAV_GROUPS.find((group) => group.label === 'mainNav')
 
 describe('Web 侧栏一级导航与三端规范对齐', () => {
-  it('顺序严格为 公司 → AI应用 → 社区 → 资讯', () => {
+  it('下方菜单栏顺序为 全部功能 → 公司 → AI应用 → 社区 → 资讯', () => {
     expect(mainNav).toBeDefined()
+    expect(mainNav?.items[0]).toMatchObject({
+      href: '/all',
+      labelKey: 'allFeatures',
+    })
     const expected = PRIMARY_NAV_WEB_ORDER.map(
       (id) => PRIMARY_NAV_SLOTS.find((slot) => slot.id === id)?.webPath,
     )
-    expect(mainNav?.items.map((item) => item.href)).toEqual(expected)
+    expect(mainNav?.items.slice(1).map((item) => item.href)).toEqual(expected)
   })
 
   it('公司入口只出现一次，且不再是独立隐藏分组', () => {
@@ -29,8 +33,8 @@ describe('Web 侧栏一级导航与三端规范对齐', () => {
       (item) => item.href === '/company',
     )
     expect(companyItems).toHaveLength(1)
-    expect(mainNav?.items[0]?.labelKey).toBe('companyGroup')
-    expect(mainNav?.items[0]?.dynamicLabel).toBeUndefined()
+    expect(mainNav?.items[1]?.labelKey).toBe('companyGroup')
+    expect(mainNav?.items[1]?.dynamicLabel).toBeUndefined()
   })
 
   it('我的不占顶部行，广场保留为社区页签', () => {

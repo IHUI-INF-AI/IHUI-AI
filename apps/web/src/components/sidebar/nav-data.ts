@@ -838,9 +838,12 @@ export const NAV_GROUPS: { label: string; labelText?: string; items: NavItem[] }
   // 主导航（2026-12-09 李总定稿，对齐 packages/shared/src/navigation/primary-nav.ts）：
   // 公司(/company) → AI应用(/agents) → 社区(/community) → 资讯(/news)。
   // 「我的」不占顶部行，由左侧账户行承载；「广场」降为社区内二级页签。
+  // 2026-12-18 李总定稿：下方菜单栏第一位固定为「全部功能」(/all)，
+  // 从热门组迁入；其余四枚主导航顺序不变。
   {
     label: 'mainNav',
     items: [
+      { href: '/all', labelKey: 'allFeatures', icon: LayoutGrid },
       {
         href: '/company',
         // 五语言 nav.companyGroup 已是「我的公司 / My Company」，不再硬编码中文，
@@ -859,14 +862,12 @@ export const NAV_GROUPS: { label: string; labelText?: string; items: NavItem[] }
   //    同 nav-data 旧注记记载的 /learn 同型病),保留业务分组那一份(那三份还带 children 子菜单)。
   //  - /settings/import —— 配置项,归设置页;设置页自有导航 helpers.ts NAV_GROUPS.navDeveloper 已登记,
   //    且 /settings/llm 页有按钮直达,删此处不丢入口。
+  // 2026-12-18 李总定稿:/all「全部功能」从本组迁到主导航菜单栏第一位，本组仅保留生态统一入口。
   {
     label: 'hotGroupLabel',
     items: [
       // D17 生态入口收敛:顶栏并列的 5 个市场入口在 /ecosystem 统一聚合(老 URL 直达仍可用)
       { href: '/ecosystem', labelKey: 'ecosystemHub', icon: LayoutGrid },
-      // 2026-12-04 修(报告 P0-2):/all 是全站唯一能搜到「钱包」等功能的索引页,
-      // 但此前 0 个链接入口。挂在热门组而不是主导航,避免挤占五主标签。
-      { href: '/all', labelKey: 'allFeatures', icon: LayoutGrid },
     ],
   },
   // 人事部分组(2026-11-15 立,2026-11-16 用户规范统一为域入口形态):
