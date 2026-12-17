@@ -40,6 +40,7 @@ export function createLifecycleActions(
     bulkBusy,
     setBulkBusy,
     setBulkDone,
+    bulkReceipt,
     setBulkReceipt,
     selected,
   } = src
@@ -97,28 +98,34 @@ export function createLifecycleActions(
     })
   }
 
-  async function bulkAction(action: 'disable' | 'restore') {
-    if (bulkBusy) return
-    const targets = selectableDefinitions.filter((item) => selected.has(item.id))
-    if (targets.length === 0) return
+  /**
+   * 批量动作的唯一执行体（2026-12-18）：逐条调端点、逐条收集结果，任何一条失败都不中断整批。
+   * 半路停下会让用户不知道哪些成了，所以整批跑完再一次性落回执。
+   */
+  async function runBulkItems(
+    action: 'disable' | 'enable' | 'restore',
+    targets: AgentDefinitionView[],
+  ): Promise<BulkActionReceipt | null> {
+    if (bulkBusy || targets.length === 0) return null
     setBulkBusy(true)
     setBulkDone(0)
     setBulkReceipt(null)
     setError('')
     setNotice('')
-    const label: BulkActionReceipt['label'] = action === 'disable' ? '停用' : '恢复'
+    const label: BulkActionReceipt['label'] =
+      action === 'disable' ? '停用' : action === 'enable' ? '启用' : '恢复'
     const records: BulkActionReceiptItem[] = []
     for (const item of targets) {
       try {
-        if (action === 'disable') {
-          await api(`/api/agent-registry/definitions/${item.id}/disable`, {
-            method: 'POST',
-            body: JSON.stringify({ ifVersion: item.version }),
-          })
-        } else {
+        if (action === 'restore') {
           await api(`/api/agent-registry/definitions/${item.id}/restore`, {
             method: 'POST',
             body: JSON.stringify({}),
+          })
+        } else {
+          await api(`/api/agent-registry/definitions/${item.id}/${action}`, {
+            method: 'POST',
+            body: JSON.stringify({ ifVersion: item.version }),
           })
         }
         records.push({ id: item.id, name: labelOf(item), ok: true })
@@ -135,23 +142,30 @@ export function createLifecycleActions(
     const receipt = receiptOf(label, records)
     setBulkBusy(false)
     setBulkReceipt(receipt)
-    // 失败项继续保持勾选，方便用户直接重试；成功的清掉。
-    setSelected(new Set(records.filter((item) => !item.ok).map((item) => item.id)))
     setNotice(
       `已${label} ${receipt.succeeded} 个${
         receipt.failed ? `，${receipt.failed} 个没成（失败项仍保持勾选，下面逐条写明原因）` : ''
       }。`,
     )
     await load(true)
+    if (action !== 'restore') await loadUnified(true)
+    return receipt
+  }
+
+  async function bulkAction(action: 'disable' | 'restore') {
+    const targets = selectableDefinitions.filter((item) => selected.has(item.id))
+    if (targets.length === 0) return
+    const receipt = await runBulkItems(action, targets)
+    // 失败项继续保持勾选，方便用户直接重试；成功的清掉。
+    if (receipt)
+      setSelected(new Set(receipt.items.filter((item) => !item.ok).map((item) => item.id)))
   }
 
   /**
    * 按 id 批量启停（2026-12-14）：「全部（三套）」视图里选中的可能不是自己的定义，
    * 所以目标从 defById 还原，而不是只看 selectableDefinitions。
-   * 逐个调已有单条端点，任何一个失败都不中断整批 —— 半路停下会让用户不知道哪些成了。
    */
   async function bulkApplyByIds(ids: string[], action: 'disable' | 'enable') {
-    if (bulkBusy) return
     const targets = ids
       .map((id) => defById?.get(id))
       .filter((item): item is AgentDefinitionView => Boolean(item))
@@ -159,40 +173,39 @@ export function createLifecycleActions(
       setError('选中的这几条读不到定义详情，刷新后再试')
       return
     }
-    setBulkBusy(true)
-    setBulkDone(0)
-    setBulkReceipt(null)
-    setError('')
-    setNotice('')
-    const label: BulkActionReceipt['label'] = action === 'disable' ? '停用' : '启用'
-    const records: BulkActionReceiptItem[] = []
-    for (const item of targets) {
-      try {
-        await api(`/api/agent-registry/definitions/${item.id}/${action}`, {
-          method: 'POST',
-          body: JSON.stringify({ ifVersion: item.version }),
-        })
-        records.push({ id: item.id, name: labelOf(item), ok: true })
-      } catch (err) {
-        records.push({
-          id: item.id,
-          name: labelOf(item),
-          ok: false,
-          reason: describeMasterError(err, `${label}失败`),
-        })
-      }
-      setBulkDone(records.length)
+    await runBulkItems(action, targets)
+  }
+
+  /**
+   * 只重试回执里的失败项（2026-12-18）：按 id 精确恢复目标，不再依赖当前勾选，
+   * 用户中途改了勾选也不会把别的智能体带进来；新回执会顶掉旧回执。
+   */
+  async function retryFailedBulk() {
+    if (bulkBusy || !bulkReceipt) return
+    const failedIds = new Set(bulkReceipt.items.filter((item) => !item.ok).map((item) => item.id))
+    if (failedIds.size === 0) return
+    const action: 'disable' | 'enable' | 'restore' =
+      bulkReceipt.label === '停用' ? 'disable' : bulkReceipt.label === '启用' ? 'enable' : 'restore'
+    const pool =
+      action === 'restore'
+        ? selectableDefinitions
+        : defById
+          ? [...defById.values()]
+          : selectableDefinitions
+    const targets = pool.filter((item) => failedIds.has(item.id))
+    if (targets.length === 0) {
+      setError('没找到失败项的最新定义，刷新后再试')
+      return
     }
-    const receipt = receiptOf(label, records)
-    setBulkBusy(false)
-    setBulkReceipt(receipt)
-    setNotice(
-      `已${label} ${receipt.succeeded} 个${
-        receipt.failed ? `，${receipt.failed} 个没成（下面逐条写明是哪只、为什么）` : ''
-      }。`,
-    )
-    await load(true)
-    await loadUnified(true)
+    const missing = failedIds.size - targets.length
+    const receipt = await runBulkItems(action, targets)
+    if (!receipt) return
+    if (missing > 0) {
+      setError(`还有 ${missing} 个失败项已不在当前清单里，已跳过；刷新后可以再确认。`)
+    }
+    if (action === 'restore' || view !== 'all') {
+      setSelected(new Set(receipt.items.filter((item) => !item.ok).map((item) => item.id)))
+    }
   }
 
   async function restoreDefinition(item: AgentDefinitionView) {
@@ -299,5 +312,6 @@ export function createLifecycleActions(
     selectMany,
     bulkAction,
     bulkApplyByIds,
+    retryFailedBulk,
   }
 }

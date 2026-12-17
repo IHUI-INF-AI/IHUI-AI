@@ -11,6 +11,7 @@
 import { Loader2, Trash2 } from 'lucide-react'
 
 import { MasterButton } from './master-button'
+import { MasterInlineNotice } from './master-inline-notice'
 import type { CreatedAgentsCtx } from './created-agents-data'
 
 export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
@@ -50,14 +51,14 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
               </div>
             </div>
 
-            <p className="mt-4 rounded-md border border-stroke-danger/25 bg-master-canvas px-3 py-2.5 text-size-label leading-5 text-master-ink-muted">
+            <p className="mt-4 rounded-md border border-stroke-danger-soft bg-master-canvas px-3 py-2.5 text-size-label leading-5 text-master-ink-muted">
               你只需要确认一次。删除前系统会自动检查这个智能体是否还被任务、会话或审批占用。
             </p>
 
             {ctx.deleteError && (
-              <p className="mt-2 rounded-md bg-master-red-soft px-3 py-2 text-size-label text-master-red">
+              <MasterInlineNotice tone="error" className="mt-2">
                 {ctx.deleteError}
-              </p>
+              </MasterInlineNotice>
             )}
 
             <div className="mt-5 flex justify-end gap-2">
@@ -110,14 +111,14 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
               </div>
             </div>
 
-            <p className="mt-4 rounded-md border border-stroke-danger/25 bg-master-canvas px-3 py-2.5 text-size-label leading-5 text-master-ink-muted">
+            <p className="mt-4 rounded-md border border-stroke-danger-soft bg-master-canvas px-3 py-2.5 text-size-label leading-5 text-master-ink-muted">
               只删除这一个角色，不影响其他智能体；已经跑过的任务记录和产物都保留。
             </p>
 
             {ctx.roleDeleteError && (
-              <p className="mt-2 rounded-md bg-master-red-soft px-3 py-2 text-size-label text-master-red">
+              <MasterInlineNotice tone="error" className="mt-2">
                 {ctx.roleDeleteError}
-              </p>
+              </MasterInlineNotice>
             )}
 
             <div className="mt-5 flex justify-end gap-2">
@@ -176,14 +177,14 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
               </div>
             </div>
 
-            <p className="mt-4 rounded-md border border-stroke-danger/25 bg-master-canvas px-3 py-2.5 text-size-label leading-5 text-master-ink-muted">
+            <p className="mt-4 rounded-md border border-stroke-danger-soft bg-master-canvas px-3 py-2.5 text-size-label leading-5 text-master-ink-muted">
               只删除这一个智能体，其他智能体和定义不受影响。如果它有结算记录，服务端会直接拒绝，不会部分删除。
             </p>
 
             {ctx.workspaceDeleteError && (
-              <p className="mt-2 rounded-md bg-master-red-soft px-3 py-2 text-size-label text-master-red">
+              <MasterInlineNotice tone="error" className="mt-2">
                 {ctx.workspaceDeleteError}
-              </p>
+              </MasterInlineNotice>
             )}
 
             <div className="mt-5 flex justify-end gap-2">

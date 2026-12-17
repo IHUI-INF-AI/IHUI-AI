@@ -11,6 +11,7 @@
 import { RefreshCw } from 'lucide-react'
 
 import { stripInternalIds } from './master-utils'
+import { MasterInlineNotice } from './master-inline-notice'
 import type { RegistryConsoleData } from './registry-console-data'
 import {
   approvalStatusStyle,
@@ -37,7 +38,7 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div
-            className="inline-flex items-center gap-0.5 rounded-md border border-stroke-default bg-master-surface p-0.5"
+            className="inline-flex items-center gap-0.5 rounded-md bg-master-surface p-0.5"
             role="tablist"
             aria-label="审批记录"
           >
@@ -89,7 +90,22 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
       <div className="min-h-0 flex-1 overflow-y-auto px-7 py-5">
         {((ctx.approvalTab === 'pending' && ctx.expiredApprovalCount > 0) ||
           (ctx.approvals.length > 0 && ctx.approvalApiCount < ctx.approvalTotal)) && (
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-stroke-warning/30 bg-master-gold-soft px-3 py-2 text-size-caption text-master-gold">
+          <MasterInlineNotice
+            tone="warning"
+            className="mb-3"
+            action={
+              ctx.approvalApiCount < ctx.approvalTotal ? (
+                <Button
+                  variant="bare"
+                  type="button"
+                  onClick={() => ctx.setApprovalLimit(ctx.approvalLimit + 20)}
+                  className="h-auto rounded-md border border-stroke-warning-soft bg-master-surface px-2 py-1 text-size-caption text-master-gold"
+                >
+                  加载更多
+                </Button>
+              ) : undefined
+            }
+          >
             <span>
               {ctx.approvalTab === 'pending' && ctx.expiredApprovalCount > 0
                 ? `已自动隐藏 ${ctx.expiredApprovalCount} 条过期审批。`
@@ -100,17 +116,7 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
                 ? ` 当前显示 ${ctx.approvalApiCount}/${ctx.approvalTotal} 条。`
                 : ''}
             </span>
-            {ctx.approvalApiCount < ctx.approvalTotal && (
-              <Button
-                variant="bare"
-                type="button"
-                onClick={() => ctx.setApprovalLimit(ctx.approvalLimit + 20)}
-                className="h-auto rounded-md border border-stroke-warning/50 bg-master-surface px-2 py-1 text-size-caption text-master-gold"
-              >
-                加载更多
-              </Button>
-            )}
-          </div>
+          </MasterInlineNotice>
         )}
         {ctx.approvals.length === 0 ? (
           <p className="rounded-lg border border-stroke-subtle bg-master-canvas py-14 text-center text-size-label text-master-ink-faint">

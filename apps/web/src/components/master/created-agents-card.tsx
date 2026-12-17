@@ -65,6 +65,9 @@ export function AgentDefinitionCard({
   const active = item.status === 'active'
   const runsTotal = item.stats?.runsTotal ?? 0
   const runs7d = item.stats?.runs7d ?? 0
+  const costPoints7d = Number(item.stats?.costPoints7d ?? 0)
+  const costText =
+    Number.isFinite(costPoints7d) && costPoints7d > 0 ? String(item.stats?.costPoints7d) : ''
   const lastRunAt = item.stats?.lastRunAt ?? ''
   const lastRunLabel = masterLastRunLabel(item.stats?.lastRunStatus)
   const retention = item.status === 'deleted' ? retentionText(item.purgeAfter) : ''
@@ -80,7 +83,7 @@ export function AgentDefinitionCard({
     <li
       className={`rounded-lg border border-stroke-default bg-master-canvas px-4 py-3.5 transition hover:bg-master-surface ${
         selected
-          ? 'border-stroke-warning/30'
+          ? 'border-stroke-warning-soft'
           : health
             ? health.borderClass
             : 'border-stroke-subtle hover:border-stroke-default'
@@ -148,6 +151,7 @@ export function AgentDefinitionCard({
             {runs7d > 0 && item.stats && (
               <span>· 成功率 {Math.round(item.stats.successRate * 100)}%</span>
             )}
+            {costText && <span>· 近 7 天用 {costText} 积分</span>}
             {runsTotal > 0 && lastRunAt && <span>· 最近 {dateText(lastRunAt)}</span>}
             {lastRunLabel && <span>· {lastRunLabel}</span>}
           </div>

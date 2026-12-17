@@ -248,7 +248,12 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
       </div>
 
       {opsView && opsView !== 'schedule' ? (
-        <div className="fixed inset-0 z-modal flex bg-black/25" role="dialog" aria-modal="true">
+        <div
+          className="fixed inset-0 z-modal flex bg-black/25"
+          role="dialog"
+          aria-modal="true"
+          aria-label="总管工作区"
+        >
           <button
             type="button"
             aria-label="关闭工作区"

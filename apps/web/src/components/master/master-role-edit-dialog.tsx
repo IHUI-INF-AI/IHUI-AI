@@ -15,6 +15,7 @@ import { Loader2, Pencil } from 'lucide-react'
 
 import { Textarea } from '@ihui/ui-react'
 import { MasterButton } from './master-button'
+import { MasterInlineNotice } from './master-inline-notice'
 import { masterApi } from './master-api'
 import { describeMasterError } from './master-error-text'
 import type { UnifiedAgentItem } from './master-types'
@@ -199,7 +200,7 @@ export function MasterRoleEditDialog({
                 onChange={(event) => setDisplayName(event.target.value)}
                 maxLength={128}
                 aria-label="角色显示名称"
-                className="mt-1 h-9 w-full rounded-md border border-stroke-default bg-master-canvas px-2.5 text-size-label text-master-ink outline-none focus:border-stroke-default"
+                className="mt-1 h-9 w-full rounded-md border border-stroke-default bg-master-canvas px-2.5 text-size-label text-master-ink focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
               />
             </label>
             <label className="block">
@@ -212,7 +213,7 @@ export function MasterRoleEditDialog({
                 rows={6}
                 maxLength={8000}
                 aria-label="角色系统提示词"
-                className="mt-1 w-full resize-y rounded-md border border-stroke-default bg-master-canvas px-2.5 py-2 text-size-label leading-5 text-master-ink outline-none focus:border-stroke-default"
+                className="mt-1 w-full resize-y rounded-md border border-stroke-default bg-master-canvas px-2.5 py-2 text-size-label leading-5 text-master-ink focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
               />
             </label>
             <label className="block">
@@ -224,7 +225,7 @@ export function MasterRoleEditDialog({
                 onChange={(event) => setSkillsText(event.target.value)}
                 placeholder="例如：写代码，查资料"
                 aria-label="角色能力标签"
-                className="mt-1 h-9 w-full rounded-md border border-stroke-default bg-master-canvas px-2.5 text-size-label text-master-ink outline-none placeholder:text-master-ink-faint focus:border-stroke-default"
+                className="mt-1 h-9 w-full rounded-md border border-stroke-default bg-master-canvas px-2.5 text-size-label text-master-ink placeholder:text-master-ink-faint focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
               />
             </label>
             <label className="block">
@@ -237,16 +238,16 @@ export function MasterRoleEditDialog({
                 rows={3}
                 placeholder="每行写一件它擅长的活"
                 aria-label="角色擅长任务"
-                className="mt-1 w-full resize-y rounded-md border border-stroke-default bg-master-canvas px-2.5 py-2 text-size-label leading-5 text-master-ink outline-none placeholder:text-master-ink-faint focus:border-stroke-default"
+                className="mt-1 w-full resize-y rounded-md border border-stroke-default bg-master-canvas px-2.5 py-2 text-size-label leading-5 text-master-ink placeholder:text-master-ink-faint focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
               />
             </label>
           </div>
         ) : null}
 
         {error && (
-          <p className="mt-2 rounded-md bg-master-red-soft px-3 py-2 text-size-label text-master-red">
+          <MasterInlineNotice tone="error" className="mt-2">
             {error}
-          </p>
+          </MasterInlineNotice>
         )}
 
         <div className="mt-5 flex justify-end gap-2">
