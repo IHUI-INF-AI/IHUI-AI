@@ -3598,6 +3598,31 @@ class AgentOrchestrator:
                 error=None,
             )
         except Exception as e:
+            # 工具已经实际成功执行后若后续步骤抛错，同样用成功工具回执收口，
+            # 不把已完成的动作丢掉、不重跑，也不把整步判成「没跑成」。
+            ok_tools = [str(tc.get("tool") or "") for tc in tool_calls if tc.get("ok")]
+            if ok_tools:
+                last_receipt = ""
+                for msg in reversed(messages):
+                    if msg.get("role") == "tool":
+                        last_receipt = str(msg.get("content") or "").strip()
+                        if last_receipt:
+                            break
+                tool_summary = "\n".join(dict.fromkeys(ok_tools))[:300]
+                receipt_output = (
+                    f"已完成工具调用：{tool_summary}\n"
+                    f"（末轮模型总结不可用，以下为工具执行回执）\n\n{last_receipt[:1200]}"
+                ).strip()
+                return AgentStepResult(
+                    agent_name=agent.name,
+                    input=user_input,
+                    output=receipt_output,
+                    status="completed",
+                    duration_ms=round((time.monotonic() - start) * 1000, 2),
+                    iterations=iterations,
+                    tool_calls=tool_calls,
+                    error=None,
+                )
             return AgentStepResult(
                 agent_name=agent.name,
                 input=user_input,
