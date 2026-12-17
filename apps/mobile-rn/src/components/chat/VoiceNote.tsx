@@ -591,7 +591,7 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
                       accessibilityLabel={t('quickNotes.groupPlaceholder')}
                       testID="voice-note-group-set"
                     >
-                      <Tag size={ICON_SIZES.sm} color={tokens.text.secondary} />
+                      <Tag size={ICON_SIZES.md} color={tokens.text.secondary} />
                     </Button>
                     {/* 归档/恢复:方向由当前分区决定 */}
                     {partition === 'active' ? (
@@ -603,7 +603,7 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
                         accessibilityLabel={t('quickNotes.archive')}
                         testID="voice-note-archive-action"
                       >
-                        <Archive size={ICON_SIZES.sm} color={tokens.text.secondary} />
+                        <Archive size={ICON_SIZES.md} color={tokens.text.secondary} />
                       </Button>
                     ) : (
                       <Button
@@ -614,7 +614,7 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
                         accessibilityLabel={t('quickNotes.unarchive')}
                         testID="voice-note-unarchive-action"
                       >
-                        <ArchiveRestore size={ICON_SIZES.sm} color={tokens.text.secondary} />
+                        <ArchiveRestore size={ICON_SIZES.md} color={tokens.text.secondary} />
                       </Button>
                     )}
                     <Button
@@ -626,7 +626,7 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
                       accessibilityLabel={t('chat.voiceNote.action.dismiss')}
                       testID="voice-note-archive-delete"
                     >
-                      <Trash2 size={ICON_SIZES.sm} color={tokens.text.secondary} />
+                      <Trash2 size={ICON_SIZES.md} color={tokens.text.secondary} />
                     </Button>
                   </View>
                   {groupEditing === note.id && (
@@ -649,7 +649,7 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
                         accessibilityLabel={t('quickNotes.edit')}
                         testID="voice-note-group-submit"
                       >
-                        <Check size={ICON_SIZES.sm} color={tokens.text.secondary} />
+                        <Check size={ICON_SIZES.md} color={tokens.text.secondary} />
                       </Button>
                     </View>
                   )}

@@ -249,7 +249,7 @@ export function VideoPlayerScreen({
                       accessibilityLabel={t('chat.menuShare')}
                       onPress={info.onPressShare}
                     >
-                      <Share2 size={ICON_SIZES.lg} color={tk.text.secondary} strokeWidth={2} />
+                      <Share2 size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
                     </Button>
                   ) : null}
                 </View>

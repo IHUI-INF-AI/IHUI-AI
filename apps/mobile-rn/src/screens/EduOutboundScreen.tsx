@@ -137,11 +137,7 @@ export function EduOutboundScreen() {
       backLabel={t('common.back')}
       colorScheme={resolvedTheme}
     >
-      <ScrollView
-        style={styles.body}
-        contentContainerStyle={styles.bodyContent}
-        keyboardShouldPersistTaps="handled"
-      >
+      <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent} keyboardShouldPersistTaps="handled">
         <BrandHero
           colorScheme={resolvedTheme}
           eyebrow="IHUI AI"
@@ -299,11 +295,6 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing.xl,
   },
   retry: { alignSelf: 'center', padding: rnSpacing.md },
-  retryText: {
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
-    fontWeight: FONT_WEIGHTS.semibold,
-  },
   card: {
     borderRadius: rnRadiusFor.card,
     paddingVertical: rnSpacing.md,

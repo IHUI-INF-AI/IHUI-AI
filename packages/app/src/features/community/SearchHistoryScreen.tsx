@@ -142,7 +142,7 @@ export function SearchHistoryScreen({
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
                   {deletingId === item.id ? (
-                    <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
+                    <Loading size={ICON_SIZES.md} color={tk.text.secondary} />
                   ) : (
                     <Trash2 size={ICON_SIZES.md} color={tk.text.secondary} />
                   )}
@@ -184,18 +184,6 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.xl,
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
-      color: tk.text.secondary,
-    },
-    centerBlock: {
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xl'],
-    },
-    muted: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
     },
     error: {

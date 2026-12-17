@@ -66,7 +66,7 @@ export function AccountPoolRowCard({
           onPress={() => onCheckin(row)}
           accessibilityLabel={t('accountPool.checkin')}
         >
-          <CalendarCheck size={ICON_SIZES.lg} color={tk.text.primary} />
+          <CalendarCheck size={ICON_SIZES.md} color={tk.text.primary} />
         </Button>
         <Button
           variant="tertiary"
@@ -76,9 +76,9 @@ export function AccountPoolRowCard({
           accessibilityLabel={row.isEnabled ? t('accountPool.disable') : t('accountPool.enable')}
         >
           {row.isEnabled ? (
-            <X size={ICON_SIZES.lg} color={tk.text.primary} />
+            <X size={ICON_SIZES.md} color={tk.text.primary} />
           ) : (
-            <Check size={ICON_SIZES.lg} color={tk.text.primary} />
+            <Check size={ICON_SIZES.md} color={tk.text.primary} />
           )}
         </Button>
         <Button
@@ -89,7 +89,7 @@ export function AccountPoolRowCard({
 
           accessibilityLabel={t('accountPool.delete')}
         >
-          <Trash2 size={ICON_SIZES.lg} color={tk.text.secondary} />
+          <Trash2 size={ICON_SIZES.md} color={tk.text.secondary} />
         </Button>
       </View>
     </View>

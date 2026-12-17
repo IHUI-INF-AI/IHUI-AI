@@ -108,7 +108,7 @@ export function AppTopupScreen({
         {seg.showUser && user ? (
           <View style={styles.userCard}>
             <Avatar
-              size={48}
+              size={'lg'}
               name={user.nickname ?? 'U'}
               source={user.avatar ? { uri: user.avatar } : undefined}
               textColor={tk.text.primary}

@@ -265,7 +265,7 @@ export default function AgentCategoriesScreen() {
                     }}
                   >
                     <Avatar
-                      size={36}
+                      size={'sm'}
                       name={agent.name}
                       source={avatarUri ? { uri: avatarUri } : undefined}
                       fallback={<Sparkles size={ICON_SIZES.md} color={tokens.text.secondary} />}

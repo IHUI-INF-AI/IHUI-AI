@@ -93,7 +93,6 @@ import {
   INPUT_AREA_COUNTER_BOTTOM_PX,
   INPUT_AREA_INPUT_PADDING_TOP_PX,
   INPUT_AREA_DOC_NAME_FONT_PX,
-  INPUT_AREA_ATTACHMENT_CLOSE_GLYPH_PX,
   // 票④:本文件剩余的可见几何档(裁决依据与"单端档"理由逐条写在 spec 的常数注释里)
   INPUT_AREA_DOC_NAME_STRIP_PX,
   INPUT_AREA_INPUT_FONT_PX,
@@ -460,7 +459,7 @@ export function InputArea({
 
           accessibilityLabel={t('iaa.removeAttach')}
         >
-          <X size={INPUT_AREA_ATTACHMENT_CLOSE_GLYPH_PX} color={tokens.text.secondary} />
+          <X size={ICON_SIZES.md} color={tokens.text.secondary} />
         </Button>
       </View>
     )
@@ -536,7 +535,7 @@ export function InputArea({
 
           accessibilityLabel={t('chat.clearModel')}
         >
-          <X size={INPUT_AREA_CONTROL_GLYPH_PX} color={tokens.text.secondary} />
+          <X size={ICON_SIZES.md} color={tokens.text.secondary} />
         </Button>
       ) : null}
     </View>
@@ -688,7 +687,7 @@ export function InputArea({
                     hitSlop={6}
                     accessibilityLabel={t('iaa.zoomIn')}
                   >
-                    <Maximize size={INPUT_AREA_GLYPH_MD_PX} color={tokens.text.secondary} />
+                    <Maximize size={ICON_SIZES.md} color={tokens.text.secondary} />
                   </Button>
                 </>
               )}
@@ -802,10 +801,10 @@ export function InputArea({
                   accessibilityLabel={micAccessibilityLabel ?? t('iaa.holdAsk')}
                 >
                   {voiceTranscribing ? (
-                    <Loading size={ICON_SIZES.xl} color={tokens.text.secondary} />
+                    <Loading size={ICON_SIZES.md} color={tokens.text.secondary} />
                   ) : (
                     <Mic
-                      size={INPUT_AREA_GLYPH_MD_PX}
+                      size={ICON_SIZES.md}
                       // 2026-10-16 黑白定档:录音中麦克风随主题取墨档(原红色 danger)
                       color={voiceRecording ? tokens.text.primary : tokens.text.secondary}
                     />
@@ -941,7 +940,7 @@ export function InputArea({
                 hitSlop={8}
                 accessibilityLabel={t('iaa.zoomOut')}
               >
-                <Minimize size={INPUT_AREA_GLYPH_MD_PX} color={tokens.text.secondary} />
+                <Minimize size={ICON_SIZES.md} color={tokens.text.secondary} />
               </Button>
             </View>
 
@@ -984,7 +983,7 @@ export function InputArea({
 
                 accessibilityLabel={t('iaa.holdAsk')}
               >
-                <Mic size={INPUT_AREA_GLYPH_MD_PX} color={tokens.text.secondary} />
+                <Mic size={ICON_SIZES.md} color={tokens.text.secondary} />
               </Button>
               {modelButtonNode}
               {onPlusToggle !== undefined ? (

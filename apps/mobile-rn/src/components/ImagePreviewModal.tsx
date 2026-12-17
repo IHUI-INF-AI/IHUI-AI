@@ -311,7 +311,7 @@ export default function ImagePreviewModal({
 
                   accessibilityLabel={t(`${ELEMENT_PACK_NAMESPACE}.imagePreview.prev`)}
                 >
-                  <ChevronLeft size={ICON_SIZES['3xl']} color={HUD_COLOR} />
+                  <ChevronLeft size={ICON_SIZES.md} color={HUD_COLOR} />
                 </Button>
                 <Button
                   variant="icon-muted"
@@ -321,7 +321,7 @@ export default function ImagePreviewModal({
 
                   accessibilityLabel={t(`${ELEMENT_PACK_NAMESPACE}.imagePreview.next`)}
                 >
-                  <ChevronRight size={ICON_SIZES['3xl']} color={HUD_COLOR} />
+                  <ChevronRight size={ICON_SIZES.md} color={HUD_COLOR} />
                 </Button>
               </>
             ) : null}
@@ -333,7 +333,7 @@ export default function ImagePreviewModal({
 
               accessibilityLabel={t(`${ELEMENT_PACK_NAMESPACE}.imagePreview.zoomOut`)}
             >
-              <Minus size={ICON_SIZES['2xl']} color={HUD_COLOR} />
+              <Minus size={ICON_SIZES.md} color={HUD_COLOR} />
             </Button>
             <Text style={styles.hudText}>{`${Math.round(zoom * 100)}%`}</Text>
             <Button
@@ -344,7 +344,7 @@ export default function ImagePreviewModal({
 
               accessibilityLabel={t(`${ELEMENT_PACK_NAMESPACE}.imagePreview.zoomIn`)}
             >
-              <Plus size={ICON_SIZES['2xl']} color={HUD_COLOR} />
+              <Plus size={ICON_SIZES.md} color={HUD_COLOR} />
             </Button>
             {onTransfer ? (
               <>
@@ -356,7 +356,7 @@ export default function ImagePreviewModal({
 
                   accessibilityLabel={t(`${ELEMENT_PACK_NAMESPACE}.imagePreview.save`)}
                 >
-                  <Download size={ICON_SIZES['2xl']} color={HUD_COLOR} />
+                  <Download size={ICON_SIZES.md} color={HUD_COLOR} />
                 </Button>
                 <Button
                   variant="icon-muted"
@@ -366,7 +366,7 @@ export default function ImagePreviewModal({
 
                   accessibilityLabel={t(`${ELEMENT_PACK_NAMESPACE}.imagePreview.copy`)}
                 >
-                  <Copy size={ICON_SIZES['2xl']} color={HUD_COLOR} />
+                  <Copy size={ICON_SIZES.md} color={HUD_COLOR} />
                 </Button>
               </>
             ) : null}

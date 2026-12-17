@@ -122,7 +122,6 @@ import LOGO_WORDMARK_DARK from '../../assets/images/logo-wordmark-dark.svg'
 import {
   Avatar,
   cardSurface,
-  cardSurfaceRaised,
   Button,
   Checkbox,
   KeyboardAware,
@@ -1213,7 +1212,7 @@ export function Drawer(props: DrawerProps) {
               >
                 {/* 收拢键图标(2026-10-15 用户定):与 web 端侧边栏拉出态同款的
                     PanelLeftRounded(箭头朝左 = 收拢方向);墨迹 text.medium 对齐 web text-foreground/80 */}
-                <PanelLeftRounded size={ICON_SIZES.xl} color={tokens.text.medium} />
+                <PanelLeftRounded size={ICON_SIZES.md} color={tokens.text.medium} />
               </Button>
             </View>
 
@@ -1378,9 +1377,9 @@ export function Drawer(props: DrawerProps) {
                             hitSlop={8}
                           >
                             {historySearchOpen ? (
-                              <X size={ICON_SIZES.xs} color={tokens.text.secondary} />
+                              <X size={ICON_SIZES.md} color={tokens.text.secondary} />
                             ) : (
-                              <Search size={ICON_SIZES.xs} color={tokens.text.secondary} />
+                              <Search size={ICON_SIZES.md} color={tokens.text.secondary} />
                             )}
                           </Button>
                           <Button
@@ -1395,7 +1394,7 @@ export function Drawer(props: DrawerProps) {
                             hitSlop={8}
                           >
                             <ListChecks
-                              size={ICON_SIZES.xs}
+                              size={ICON_SIZES.md}
                               color={batchMode ? tokens.brand.DEFAULT : tokens.text.secondary}
                             />
                           </Button>
@@ -1414,7 +1413,7 @@ export function Drawer(props: DrawerProps) {
                             hitSlop={8}
                           >
                             <ArrowUpDown
-                              size={ICON_SIZES.xs}
+                              size={ICON_SIZES.md}
                               color={
                                 historyNewestFirst ? tokens.text.secondary : tokens.brand.DEFAULT
                               }
@@ -1937,7 +1936,7 @@ const styles = StyleSheet.create({
   // web SidebarChatHistory: rounded-lg border border-stroke-default bg-card p-1.5,
   // 列表 max-h-44(176px)内部滚动 —— 长历史不再把下方主导航顶出屏幕。
   historyCard: {
-    ...cardSurfaceRaised(tokens),
+    ...cardSurface(tokens),
     // web 卡片是 w-full 无 mx-2(p-1.5 容器),宽度与上方「新建任务」按钮一致;
     // 外层已经是 px-2,本卡不得再加横向外边距,否则比 web 窄 8dp。
     // 2026-12-08 实拍量化:web 快捷区末行 248 → 卡片 252 = 4px;快捷行自带 mb-1(4),
@@ -2049,21 +2048,6 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.bg,
     // 投影:web 移动抽屉 shadow-elevation-xl → 同一档位
     ...ELEVATION_STEPS.xl,
-  },
-  headerLogo: {
-    width: HEADER_LOGO_WIDTH,
-    height: HEADER_LOGO_HEIGHT,
-    maxWidth: '100%',
-  },
-  modelIcon: {
-    width: ICON_SIZES.md,
-    height: ICON_SIZES.md,
-    borderRadius: rnRadiusFor.control,
-  },
-  modelIconFallback: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: tokens.surface.muted,
   },
   menuScrim: {
     ...StyleSheet.absoluteFill,

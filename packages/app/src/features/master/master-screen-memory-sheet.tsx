@@ -118,7 +118,7 @@ export function MasterMemorySheet({
 
                 accessibilityLabel="清空搜索"
               >
-                <X size={ICON_SIZES.sm} color={tk.text.secondary} />
+                <X size={ICON_SIZES.md} color={tk.text.secondary} />
               </Button>
             ) : null}
           </View>

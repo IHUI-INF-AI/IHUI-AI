@@ -73,9 +73,9 @@ export function MasterMessageRow({
             accessibilityLabel={speaking ? stopSpeakLabel : speakLabel}
           >
             {speaking ? (
-              <Square size={ICON_SIZES.xs} color={tk.text.secondary} />
+              <Square size={ICON_SIZES.md} color={tk.text.secondary} />
             ) : (
-              <Volume2 size={ICON_SIZES.xs} color={tk.text.secondary} />
+              <Volume2 size={ICON_SIZES.md} color={tk.text.secondary} />
             )}
           </Button>
         ) : null}
@@ -133,7 +133,7 @@ export function MasterSessionRow({
 
           accessibilityLabel={`删除对话:${item.title}`}
         >
-          <Trash2 size={ICON_SIZES.sm} color={tk.text.secondary} />
+          <Trash2 size={ICON_SIZES.md} color={tk.text.secondary} />
         </Button>
       ) : null}
     </Tappable>
@@ -269,9 +269,9 @@ export function MasterAgentRow({
           accessibilityLabel={`删除智能体:${item.name}`}
         >
           {busy ? (
-            <LoaderCircle size={ICON_SIZES.sm} color={tk.text.secondary} />
+            <LoaderCircle size={ICON_SIZES.md} color={tk.text.secondary} />
           ) : (
-            <Trash2 size={ICON_SIZES.sm} color={AGENT_DELETE_COLOR} />
+            <Trash2 size={ICON_SIZES.md} color={AGENT_DELETE_COLOR} />
           )}
         </Button>
       ) : null}

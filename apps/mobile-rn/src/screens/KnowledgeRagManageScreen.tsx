@@ -244,7 +244,7 @@ export default function KnowledgeRagManageScreen() {
 
           accessibilityLabel={t('knowledgeRagManage.delete')}
         >
-          <Trash2 size={ICON_SIZES.lg} color={tokens.danger.DEFAULT} />
+          <Trash2 size={ICON_SIZES.md} color={tokens.danger.DEFAULT} />
         </Button>
       </View>
     )
@@ -402,8 +402,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.sm,
     borderRadius: rnRadiusFor.popover,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.default,
     backgroundColor: tokens.surface.card,
   },
   selectAll: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
@@ -416,7 +414,6 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.danger.deepText,
   },
-  buttonDisabled: { opacity: 0.5 },
   loading: { paddingVertical: rnSpacing['2xl'] },
   errorBox: {
     paddingVertical: rnSpacing.lg,

@@ -60,7 +60,6 @@ import { Search, User, LayoutGrid, X } from 'lucide-react-native'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
 
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadiusFor,
@@ -450,9 +449,9 @@ export function PlazaScreen() {
               accessibilityLabel={t('common.search')}
             >
               {showSearch ? (
-                <X size={ICON_SIZES.xl} color={tokens.text.medium} />
+                <X size={ICON_SIZES.md} color={tokens.text.medium} />
               ) : (
-                <Search size={ICON_SIZES.xl} color={tokens.text.medium} />
+                <Search size={ICON_SIZES.md} color={tokens.text.medium} />
               )}
             </Button>
           }
@@ -560,8 +559,6 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 340,
     backgroundColor: tokens.surface.card,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.subtle,
     borderRadius: rnRadiusFor.panel,
     padding: rnSpacing['2xl'],
     alignItems: 'center',
@@ -590,37 +587,13 @@ const styles = StyleSheet.create({
     color: buttonForeground(tokens, 'outline'),
     marginBottom: rnSpacing.xs,
   } as TextStyle,
-  identitySubtext: {
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
-    color: tokens.text.medium,
-  },
-  identityButtons: { flexDirection: 'row', gap: rnSpacing.md, width: '100%' },
   identityBtn: {
     flex: 1,
-  },
-  identityBtnTextOutline: {
-    fontSize: rnType.strong.size,
-    lineHeight: rnType.strong.lineHeight,
-    color: tokens.text.primary,
-    fontWeight: FONT_WEIGHTS.semibold,
   },
   identityBtnTextPrimary: {
     fontSize: rnType.strong.size,
     color: tokens.brand.ctaForeground,
     fontWeight: FONT_WEIGHTS.semibold,
-  },
-  identityFooter: { marginTop: rnSpacing.xl, alignItems: 'center' },
-  identityFooterTitle: {
-    fontSize: rnType.body.size,
-    color: tokens.brandAccent.deep,
-    fontWeight: FONT_WEIGHTS.semibold,
-    marginBottom: rnSpacing['2xs'],
-  },
-  identityFooterText: {
-    fontSize: rnType.label.size,
-    lineHeight: rnType.label.lineHeight,
-    color: tokens.text.medium,
   },
   noticeList: { width: '100%', marginTop: rnSpacing.md, gap: rnSpacing.md },
   noticeItem: {

@@ -137,7 +137,7 @@ export function LecturerProfileScreen({
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.profileCard}>
           <Avatar
-            size={80}
+            size={'xl'}
             name={lecturer.name}
             source={lecturer.avatar ? { uri: lecturer.avatar } : undefined}
           />
@@ -238,12 +238,6 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
     },
     /* 返回行 */
-    headerTitle: {
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
     scroll: {
       paddingBottom: rnSpacingFor.pageBottom,
     },
