@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
 import { useChatStore } from '@/stores/chat'
+import { useStreamingThrottledMessages } from '@/hooks/use-streaming-throttled-messages'
 import { TaskContentGroupsView } from './d175-task-content-groups'
 import type { ToolTabKey } from './ai-side-panel-tools'
 // D179:监控区「关联 Issue」条(新文件组件,与本文件同挂 results 区首先例)
@@ -69,6 +70,19 @@ interface TaskMonitorZonesViewProps {
  * 每区一条可折叠分区:区头(区名 + 区内 Tab 数)→ 区内 Tab 子导航(role=tab,复用既有
  * id/testid 约定)→ 若激活 Tab 属于本区,在区内渲染其内容(与平铺模式同一 tabpanel 契约)。
  */
+/**
+ * 性能(2026-12-17 对标 Chrome):任务内容聚合的取数层单独下沉。
+ * 旧实现 TaskMonitorZonesView 顶层订阅整份 messages,流式每个 token 都会让整个
+ * 四分区/Tab 导航重渲染(尽管只有 results 区里的内容组真正用消息);现在父层只订阅
+ * conversationId,消息订阅仅存在于 results 区已展开的子树,并做 250ms 流式采样。
+ */
+function TaskContentGroupsFromStore() {
+  const rawMessages = useChatStore((s) => s.messages)
+  const streaming = useChatStore((s) => s.isStreaming)
+  const messages = useStreamingThrottledMessages(rawMessages, streaming)
+  return <TaskContentGroupsView messages={messages} />
+}
+
 export function TaskMonitorZonesView({
   activeTab,
   onSelectTab,
@@ -77,8 +91,6 @@ export function TaskMonitorZonesView({
   const tZone = useTranslations('taskMonitor')
   const tTab = useTranslations('aiToolsPanel')
   const [collapsed, setCollapsed] = React.useState<ReadonlySet<TaskZone>>(() => new Set())
-  // D175:任务内容聚合的取数面 = chat store 既有 messages(不新建采集链)
-  const messages = useChatStore((s) => s.messages)
   // D179:监控区「关联 Issue」条的取数面 = 当前会话 ID(条内自行取会话详情解析绑定)
   const conversationId = useChatStore((s) => s.conversationId)
 
@@ -120,7 +132,7 @@ export function TaskMonitorZonesView({
               <>
                 {/* D175 任务内容聚合:挂在 results「结果与来源」区首,区内 Tab 子导航之前。
                     三组清单(产出/网页查阅/来源)+ 各组空态 + 全空时的汇总描述,随任务持续更新 */}
-                {zone === 'results' && <TaskContentGroupsView messages={messages} />}
+                {zone === 'results' && <TaskContentGroupsFromStore />}
                 {/* D179:会话绑定的「关联 Issue」展示 + url 跳转挂载(竞品 highlights.linkedIssue;
                     取数链:conversationId → getConversation → metadata.issueBinding,未绑定不渲染) */}
                 {zone === 'results' && <LinkedIssueStrip conversationId={conversationId} />}

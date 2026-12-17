@@ -24,6 +24,7 @@ import {
 } from '@ihui/design-tokens'
 import { AppImage, Button, Input, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
+import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -45,6 +46,7 @@ interface OpenInfo {
 export function ComputerUseScreen() {
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
+  const { t } = useI18n()
   const tk = useMemo(() => getTokens(resolvedTheme), [resolvedTheme])
 
   const [url, setUrl] = useState('https://www.baidu.com')
@@ -207,7 +209,7 @@ export function ComputerUseScreen() {
             style={{ flex: 1 }}
             onPress={() => void takeScreenshot()}
           >
-            截图
+            {t('computerUse.screenshot')}
           </Button>
           <Button
             variant="ghost"
@@ -237,7 +239,7 @@ export function ComputerUseScreen() {
             style={{ flex: 1 }}
             onPress={() => void closeBrowser()}
           >
-            关闭
+            {t('computerUse.close')}
           </Button>
         </View>
 
@@ -267,7 +269,9 @@ export function ComputerUseScreen() {
               { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
             ]}
           >
-            <Text style={{ color: tk.text.secondary, fontSize: rnType.caption.size }}>截图</Text>
+            <Text style={{ color: tk.text.secondary, fontSize: rnType.caption.size }}>
+              {t('computerUse.screenshot')}
+            </Text>
             <AppImage
               source={{ uri: shot }}
               resizeMode="contain"

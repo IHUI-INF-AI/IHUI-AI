@@ -26,6 +26,7 @@ import {
 } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
+import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -49,6 +50,7 @@ export function RecruitmentDetailScreen() {
   const navigation = useNavigation<NavigationProp>()
   const route = useRoute<Route>()
   const { resolvedTheme } = useTheme()
+  const { t } = useI18n()
   const [plan, setPlan] = useState<RecruitmentPlan | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -148,7 +150,9 @@ export function RecruitmentDetailScreen() {
 
           {plan.requirements.length > 0 ? (
             <View style={styles.section}>
-              <Text style={[styles.sectionTitle, { color: tk.text.primary }]}>岗位要求</Text>
+              <Text style={[styles.sectionTitle, { color: tk.text.primary }]}>
+                {t('recruitmentDetailPage.requirementsTitle')}
+              </Text>
               {plan.requirements.map((item, index) => (
                 <View
                   key={`req-${index}`}

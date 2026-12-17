@@ -26,6 +26,7 @@ import {
 } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
+import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -52,6 +53,7 @@ const PAGE_SIZE = 20
 export function MyAppsScreen() {
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
+  const { t } = useI18n()
   const [items, setItems] = useState<GenAppItem[]>([])
   const [capItems, setCapItems] = useState<CapabilityAppItem[]>([])
   const [total, setTotal] = useState(0)
@@ -107,9 +109,9 @@ export function MyAppsScreen() {
           <BackChevron
             colorScheme={resolvedTheme}
             onPress={() => navigation.goBack()}
-            label="我的应用"
+            label={t('apps.myApps')}
           />
-          <Text style={[styles.title, { color: tk.text.primary }]}>我的应用</Text>
+          <Text style={[styles.title, { color: tk.text.primary }]}>{t('apps.myApps')}</Text>
           <Button
             variant="ghost"
             size="mini"
@@ -126,7 +128,7 @@ export function MyAppsScreen() {
       {loading && items.length === 0 ? (
         <View style={styles.center}>
           <Loading size={ICON_SIZES.xl} color={tk.text.primary} />
-          <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载应用…</Text>
+          <Text style={[styles.hint, { color: tk.text.secondary }]}>{t('apps.loadingApps')}</Text>
         </View>
       ) : error ? (
         <View style={styles.center}>
@@ -154,7 +156,7 @@ export function MyAppsScreen() {
               <BrandHero
                 colorScheme={resolvedTheme}
                 eyebrow="IHUI AI"
-                title={'我的应用'}
+                title={t('apps.myApps')}
                 style={{ marginBottom: rnSpacing.sm }}
               />
               {capItems.length > 0 ? (
@@ -245,7 +247,7 @@ export function MyAppsScreen() {
                     navigation.navigate('GenAppView', { appId: item.id, title: item.name } as never)
                   }
                 >
-                  打开
+                  {t('apps.open')}
                 </Button>
                 <Button
                   variant="secondary"

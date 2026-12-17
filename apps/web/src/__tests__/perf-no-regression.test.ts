@@ -193,7 +193,9 @@ describe('隐藏态与派生订阅不得逐 token 空转(对标 Chrome)', () => 
     expect(overlay).toMatch(/export function CanvasOverlay\([\s\S]*?if \(!open\) return null[\s\S]*?return <CanvasOverlayInner \/>/)
     const ring = read('src/components/ai/context-usage-ring.tsx')
     expect(ring).toMatch(/useStreamingThrottledMessages/)
-    expect(ring).toMatch(/STREAM_USAGE_SAMPLE_MS = 250/)
+    expect(ring).toMatch(/from '@\/hooks\/use-streaming-throttled-messages'/)
+    const throttled = read('src/hooks/use-streaming-throttled-messages.ts')
+    expect(throttled).toMatch(/STREAMING_MESSAGES_SAMPLE_MS = 250/)
   })
 })
 
@@ -252,5 +254,39 @@ describe('统一文件预览栈不得静态进入全局首屏链(对标 Chrome)'
       )
       expect(src).toContain('<UniversalFilePreview')
     }
+  })
+})
+
+describe('消息列表流式渲染热路径与辅助面板节流(对标 Chrome)', () => {
+  it('消息列表传给 MessageItem 的右键回调必须稳定引用,不得每 token 新建而击穿 React.memo', () => {
+    const list = read('src/components/chat/message-list/MessageList.tsx')
+    expect(list).not.toMatch(/onContextMenu=\{\(e\) =>/)
+    expect(list).toMatch(/onContextMenu=\{handleMessageContextMenu\}/)
+    expect(list).toMatch(/const handleMessageContextMenu = React\.useCallback/)
+    expect(list).toMatch(/contextMenuRef\.current = contextMenu/)
+    expect(list).toMatch(/visibleMessagesRef\.current = visibleMessages/)
+  })
+
+  it('消息列表派生的 TimelineEvent 按消息对象缓存,不再逐 token 全量 Date/ISO 解析', () => {
+    const deriv = read('src/components/chat/message-list/use-message-list-derivations.ts')
+    expect(deriv).toMatch(/messageEventsCacheRef = React\.useRef<WeakMap<ChatMessage, TimelineEvent\[\]>>/)
+    expect(deriv).toMatch(/eventCache\.get\(m\)/)
+    expect(deriv).not.toMatch(/timestamp: new Date\(m\.createdAt\)\.toISOString\(\),/)
+  })
+
+  it('滚动定位回调只依赖消息数量,不随每 token 重建', () => {
+    const scroll = read('src/components/chat/message-list/use-message-list-scroll.ts')
+    expect(scroll).toMatch(/\[messages\.length\],\n\s*\)/)
+    expect(scroll).not.toMatch(/pinWindowToIndex[\s\S]{0,400}\[messages\],\n\s*\)/)
+  })
+
+  it('进度面板与任务监控区流式期间按 250ms 采样消息,不逐 token 重渲染重面板', () => {
+    const pane = read('src/components/ai/agent-task-progress-pane.tsx')
+    expect(pane).toMatch(/useStreamingThrottledMessages\(chatMessagesRaw, chatIsStreaming\)/)
+    expect(pane).not.toMatch(/const messages = useChatStore\(\(s\) => s\.messages\)/)
+    const sections = read('src/components/ai/task-monitor-sections.tsx')
+    expect(sections).toMatch(/function TaskContentGroupsFromStore\(\)/)
+    const zonesBody = sections.slice(sections.indexOf('export function TaskMonitorZonesView('))
+    expect(zonesBody).not.toMatch(/useChatStore\(\(s\) => s\.messages\)/)
   })
 })

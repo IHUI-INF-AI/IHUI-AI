@@ -25,6 +25,7 @@ import {
 } from '@ihui/design-tokens'
 import { Button, Tappable, Loading, Input } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
+import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -74,6 +75,7 @@ async function requestJson<T>(path: string): Promise<T> {
 export function AiPersonasScreen() {
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
+  const { t } = useI18n()
   const tk = useMemo(() => getTokens(resolvedTheme), [resolvedTheme])
 
   const [personas, setPersonas] = useState<Persona[]>([])
@@ -213,8 +215,16 @@ export function AiPersonasScreen() {
                   {detailLoading ? <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} /> : null}
                   {detail ? (
                     <>
-                      <SchemaView title="输入契约" schema={detail.input_schema} tk={tk} />
-                      <SchemaView title="输出契约" schema={detail.output_schema} tk={tk} />
+                      <SchemaView
+                        title={t('eduAi.personas.inputSchema')}
+                        schema={detail.input_schema}
+                        tk={tk}
+                      />
+                      <SchemaView
+                        title={t('eduAi.personas.outputSchema')}
+                        schema={detail.output_schema}
+                        tk={tk}
+                      />
                     </>
                   ) : null}
                 </View>

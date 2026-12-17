@@ -27,6 +27,7 @@ import { formatPriceCny } from '@ihui/shared/utils/format'
 import { BrandHero, BackChevron, ErrorState, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
+import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -68,6 +69,7 @@ export function WithdrawalRecordsScreen() {
   const navigation = useNavigation<NavigationProp>()
   const route = useRoute<Route>()
   const { resolvedTheme } = useTheme()
+  const { t } = useI18n()
   const [summary, setSummary] = useState<Summary>({ totalWithdrawn: 0, pendingAmount: 0 })
   const [items, setItems] = useState<WithdrawalRow[]>([])
   const [total, setTotal] = useState(0)
@@ -163,7 +165,9 @@ export function WithdrawalRecordsScreen() {
                     },
                   ]}
                 >
-                  <Text style={[styles.label, { color: tk.text.secondary }]}>处理中</Text>
+                  <Text style={[styles.label, { color: tk.text.secondary }]}>
+                    {t('wallet.processingAmount')}
+                  </Text>
                   <Text style={[styles.value, { color: tk.text.primary }]}>
                     {yuan(summary.pendingAmount)}
                   </Text>

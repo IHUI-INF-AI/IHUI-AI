@@ -32,6 +32,7 @@ import {
 import { BrandHero, BackChevron, CategoryMenu, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
+import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -77,6 +78,7 @@ function dateText(value: string): string {
 export function EduHomeworkManagementScreen() {
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
+  const { t } = useI18n()
   const [terms, setTerms] = useState<Term[]>([])
   const [classes, setClasses] = useState<EduClass[]>([])
   const [termId, setTermId] = useState('')
@@ -172,9 +174,11 @@ export function EduHomeworkManagementScreen() {
           <BackChevron
             colorScheme={resolvedTheme}
             onPress={() => navigation.goBack()}
-            label="作业管理"
+            label={t('eduHomework.pageTitle')}
           />
-          <Text style={[styles.title, { color: tk.text.primary }]}>作业管理</Text>
+          <Text style={[styles.title, { color: tk.text.primary }]}>
+            {t('eduHomework.pageTitle')}
+          </Text>
           <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
             按学期/班级查看提交统计与作业清单
           </Text>
@@ -222,7 +226,7 @@ export function EduHomeworkManagementScreen() {
               <BrandHero
                 colorScheme={resolvedTheme}
                 eyebrow="IHUI AI"
-                title={'作业管理'}
+                title={t('eduHomework.pageTitle')}
                 style={{ marginBottom: rnSpacing.sm }}
               />
               <View style={styles.summaryRow}>

@@ -1405,7 +1405,10 @@
     "known": "了解",
     "cannotOpenLink": "このリンクを開けません。対応するアプリがインストールされているかご確認ください。",
     "cannotOpenSettings": "設定を開けませんでした。手動で設定から権限を有効にしてください。",
-    "shareFailed": "共有に失敗しました。しばらくしてから再度お試しください。"
+    "shareFailed": "共有に失敗しました。しばらくしてから再度お試しください。",
+    "mcp": {
+      "title": "MCP プロジェクト"
+    }
   },
   "network": {
     "offline": "ネットワークが切断されました。一部の機能は利用できません",
@@ -1567,6 +1570,10 @@
     "settings": {
       "infoName": "名称",
       "infoTitle": "開発者情報"
+    },
+    "relayKeys": {
+      "delete": "削除",
+      "revoke": "失効"
     }
   },
   "liveHost": {
@@ -2652,7 +2659,10 @@
     "title": "MCP プロジェクト"
   },
   "agentTimeline": {
-    "title": "アクティビティタイムライン"
+    "title": "アクティビティタイムライン",
+    "totalEvents": "イベント総数",
+    "totalTokens": "総トークン",
+    "totalCost": "総コスト"
   },
   "agentStepRecorder": {
     "title": "ステップ再生"
@@ -3922,7 +3932,8 @@
     "commissionTotal": "累計報酬",
     "withdrawable": "出金可能",
     "withdrawalPending": "出金処理中",
-    "withdrawn": "出金済み"
+    "withdrawn": "出金済み",
+    "processingAmount": "..."
   },
   "activity": {
     "empty": "アクティビティがありません",
@@ -4757,7 +4768,10 @@
       "submitNow": "即時公開",
       "submitSchedule": "予約公開"
     },
-    "statsRate": "成功率"
+    "statsRate": "成功率",
+    "workspace": {
+      "retryQr": "QR を再取得"
+    }
   },
   "spec": {
     "title": "規範テンプレート",
@@ -8104,7 +8118,8 @@
     "fenlei": "カテゴリ"
   },
   "chatSettingsPage": {
-    "model": "モデル"
+    "model": "モデル",
+    "systemPrompt": "システムプロンプト"
   },
   "eduExamListPage": {
     "start": "試験を開始"
@@ -8124,6 +8139,9 @@
     "dailyReview": {
       "questionLabel": "問題",
       "statAvgDifficulty": "平均難易度"
+    },
+    "topic": {
+      "title": "学習トピック"
     }
   },
   "learnPaymentConfirmPage": {
@@ -8207,6 +8225,23 @@
     },
     "video": {
       "error": "編成失敗"
+    },
+    "a2a": {
+      "agentId": "エージェント ID"
+    },
+    "personas": {
+      "inputSchema": "入力コントラクト",
+      "outputSchema": "出力コントラクト"
+    },
+    "voice": {
+      "title": "音声通話",
+      "calleeId": "相手ユーザー ID"
+    },
+    "orch": {
+      "status": "ステータス"
+    },
+    "forge": {
+      "execute": "再開"
     }
   },
   "articles": {
@@ -8802,7 +8837,9 @@
     "title": "API プレイグラウンド"
   },
   "computerUse": {
-    "title": "クラウドブラウザ"
+    "title": "クラウドブラウザ",
+    "screenshot": "スクリーンショット",
+    "close": "閉じる"
   },
   "adminConsole": {
     "title": "管理コンソール"
@@ -8822,7 +8859,9 @@
   "oauthPlatform": {
     "title": "オープンプラットフォーム",
     "manageHint": "アプリの登録とキー管理は App 内の「管理画面 → OAuth アプリ」から行えます。このページでは説明と自分の認可の確認ができます。",
-    "manageApps": "OAuth アプリを管理"
+    "manageApps": "OAuth アプリを管理",
+    "featuresTitle": "VIPアドレス",
+    "heroBadge": "プラットフォーム"
   },
   "docs": {
     "title": "ドキュメント"
@@ -9073,5 +9112,56 @@
   "switchPrefs": {
     "heroSubtitle": "自分の習慣に合わせて機能を切り替え、即時反映",
     "heroCountLabel": "件の設定"
+  },
+  "mobileDashboardPage": {
+    "devices": {
+      "title": "デバイス分布"
+    }
+  },
+  "recruitmentDetailPage": {
+    "requirementsTitle": "応募要件"
+  },
+  "eduProcurement": {
+    "ai": {
+      "resultTitle": "認識結果"
+    },
+    "common": {
+      "loading": "読み込み中…",
+      "noData": "データなし"
+    },
+    "pageTitle": "食堂購買記帳",
+    "action": {
+      "void": "無効化",
+      "delete": "削除"
+    },
+    "supplier": {
+      "colContact": "担当者",
+      "colPhone": "電話"
+    }
+  },
+  "eduHomework": {
+    "pageTitle": "宿題管理"
+  },
+  "knowledgeGraph": {
+    "title": "ナレッジグラフ"
+  },
+  "memberExamSignUpPage": {},
+  "apps": {
+    "myApps": "マイアプリ",
+    "loadingApps": "アプリを読み込み中…",
+    "open": "開く"
+  },
+  "featureCenter": {
+    "sdks": {
+      "viewDocs": "ドキュメントをる",
+      "download": "ダウンロード"
+    }
+  },
+  "modelsPricing": {
+    "retry": "再読み込み"
+  },
+  "examRegistration": {
+    "title": "試験申込",
+    "cancelBtn": "申込キャンセル"
   }
 }

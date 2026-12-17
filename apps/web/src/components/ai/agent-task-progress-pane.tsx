@@ -33,6 +33,7 @@ import { useProgressJumpStoreForPane } from '@/stores/progress-jump-store'
 import { useTimelineStore } from '@/stores/timeline-store'
 import { useLoginDialogStore } from '@/stores/login-dialog'
 import { useAgentProgress } from '@/hooks/use-agent-progress'
+import { useStreamingThrottledMessages } from '@/hooks/use-streaming-throttled-messages'
 import { useAgentRuntime } from '@/hooks/use-agent-runtime'
 import { useCommandHooksConfig } from '@/hooks/use-command-hooks-config'
 import { useHookAuditSummary } from '@/hooks/use-hook-audit-summary'
@@ -226,8 +227,12 @@ function AgentTaskProgressPaneInner() {
   }, [])
 
   // 从 useChatStore 同步 conversationId + 读取 messages(用于 planStep↔message 关联)
+  // 性能(2026-12-17 对标 Chrome):面板打开时也不逐 token 重渲染 900+ 行内层;
+  // 流式期间按 250ms 采样 messages(非流式立即同步),关联映射与上下文分母仍实时可感。
   const conversationId = useChatStore((s) => s.conversationId)
-  const chatMessages = useChatStore((s) => s.messages)
+  const chatMessagesRaw = useChatStore((s) => s.messages)
+  const chatIsStreaming = useChatStore((s) => s.isStreaming)
+  const chatMessages = useStreamingThrottledMessages(chatMessagesRaw, chatIsStreaming)
   React.useEffect(() => {
     if (conversationId !== threadId) {
       setThreadId(conversationId)
@@ -369,7 +374,8 @@ function AgentTaskProgressPaneInner() {
    * 选择逻辑收在 `resolveContextDenominatorModel` 一份实现里。
    */
   const currentModel = useChatStore((s) => s.currentModel)
-  const messages = useChatStore((s) => s.messages)
+  // 复用上方同一份流式节流消息(旧实现这里又订阅了一次 s.messages,同帧双倍重渲染)
+  const messages = chatMessages
   const usageByMessageId = useChatStore((s) => s.usageByMessageId)
   const usageFrameModel = React.useMemo(() => {
     for (let i = messages.length - 1; i >= 0; i -= 1) {

@@ -28,6 +28,7 @@ import { BrandHero, BackChevron, PageShell } from '@ihui/rn-app'
 import { appAlert } from '../components/BottomPops'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
+import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -57,6 +58,7 @@ interface GraphData {
 export function KnowledgeGraphScreen() {
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
+  const { t } = useI18n()
   const [text, setText] = useState('')
   const [graph, setGraph] = useState<GraphData>({
     entities: [],
@@ -146,9 +148,11 @@ export function KnowledgeGraphScreen() {
           <BackChevron
             colorScheme={resolvedTheme}
             onPress={() => navigation.goBack()}
-            label="知识图谱"
+            label={t('knowledgeGraph.title')}
           />
-          <Text style={[styles.title, { color: tk.text.primary }]}>知识图谱</Text>
+          <Text style={[styles.title, { color: tk.text.primary }]}>
+            {t('knowledgeGraph.title')}
+          </Text>
           <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
             {graph.stats.entity_count} 个实体 · {graph.stats.relation_count} 条关系
           </Text>
@@ -165,7 +169,7 @@ export function KnowledgeGraphScreen() {
           <BrandHero
             colorScheme={resolvedTheme}
             eyebrow="IHUI AI"
-            title={"知识图谱"}
+            title={t('knowledgeGraph.title')}
             style={{ marginBottom: rnSpacing.sm }}
           />
           <Input

@@ -21,7 +21,14 @@ import {
 } from '@ihui/api-client/endpoints/mcp'
 import { IHUI_CAPABILITY_DOCS } from '@ihui/shared'
 import { Button, Loading } from '@ihui/ui-native'
-import { BrandHero, BackChevron, CategoryMenu, SegmentedTabs, SearchInput, PageShell } from '@ihui/rn-app'
+import {
+  BrandHero,
+  BackChevron,
+  CategoryMenu,
+  SegmentedTabs,
+  SearchInput,
+  PageShell,
+} from '@ihui/rn-app'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
@@ -33,6 +40,7 @@ import {
 import { CapabilityDocList } from '../components/CapabilityDocList'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
+import { useI18n } from '../i18n'
 import { CATEGORY_LABEL } from '../utils/capability-category-label'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -47,6 +55,7 @@ interface CapabilityListPayload {
 export function CapabilityMarketScreen() {
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
+  const { t } = useI18n()
   const [tab, setTab] = useState<'market' | 'overview'>('market')
   const [input, setInput] = useState('')
   const [query, setQuery] = useState('')
@@ -111,9 +120,11 @@ export function CapabilityMarketScreen() {
           <BackChevron
             colorScheme={resolvedTheme}
             onPress={() => navigation.goBack()}
-            label="能力市场"
+            label={t('capabilityMarket.title')}
           />
-          <Text style={[styles.title, { color: tk.text.primary }]}>能力市场</Text>
+          <Text style={[styles.title, { color: tk.text.primary }]}>
+            {t('capabilityMarket.title')}
+          </Text>
           <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
             {tab === 'market'
               ? `MCP 工具 / 资源 / 提示词，共 ${total} 项`
@@ -183,7 +194,7 @@ export function CapabilityMarketScreen() {
               <BrandHero
                 colorScheme={resolvedTheme}
                 eyebrow="IHUI AI"
-                title={"能力市场"}
+                title={t('capabilityMarket.title')}
                 style={{ marginBottom: rnSpacing.sm }}
               />
               {items.map((cap) => (

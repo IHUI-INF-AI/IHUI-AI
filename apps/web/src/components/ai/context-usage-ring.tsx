@@ -30,6 +30,7 @@ import { TapTarget, Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { createPortal } from 'react-dom'
 import { usePaneChatStore } from '@/stores/chat-pane-context'
+import { useStreamingThrottledMessages } from '@/hooks/use-streaming-throttled-messages'
 import type { ChatMessage } from '@/stores/chat'
 import { compressConversation, type BudgetEvent } from '@ihui/api-client'
 // G-404(2026-09-29):/compress 成功是结构化重置信号 ⇒ 向 budget 写点登记一次性例外阶段。
@@ -372,27 +373,6 @@ function PanelRing({ ratio, usedTokens, maxTokens }: PanelRingProps) {
 // ============================================================================
 // 主组件
 // ============================================================================
-
-const STREAM_USAGE_SAMPLE_MS = 250
-
-/** 性能(2026-12-17 对标 Chrome):流式期间每 250ms 采样一次消息,避免每个 token 全量归因。 */
-function useStreamingThrottledMessages(messages: ChatMessage[], streaming: boolean): ChatMessage[] {
-  const [sample, setSample] = React.useState(messages)
-  const latestRef = React.useRef(messages)
-  latestRef.current = messages
-
-  React.useEffect(() => {
-    if (!streaming) setSample(messages)
-  }, [messages, streaming])
-
-  React.useEffect(() => {
-    if (!streaming) return
-    const timer = window.setInterval(() => setSample(latestRef.current), STREAM_USAGE_SAMPLE_MS)
-    return () => window.clearInterval(timer)
-  }, [streaming])
-
-  return streaming ? sample : messages
-}
 
 interface ContextUsageRingProps {
   /** 当前模型 id */

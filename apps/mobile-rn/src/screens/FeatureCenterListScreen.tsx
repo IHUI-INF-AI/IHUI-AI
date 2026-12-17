@@ -27,6 +27,7 @@ import { fetchApi } from '@ihui/api-client'
 import { BrandHero, BackChevron, ErrorState, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
+import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -58,6 +59,7 @@ export function FeatureCenterListScreen() {
   const navigation = useNavigation<NavigationProp>()
   const route = useRoute<Route>()
   const { resolvedTheme } = useTheme()
+  const { t } = useI18n()
   const section = route.params?.section ?? 'apis'
   const [items, setItems] = useState<FeatureItem[]>([])
   const [loading, setLoading] = useState(true)
@@ -169,7 +171,9 @@ export function FeatureCenterListScreen() {
                         size="sm"
                         onPress={() => void openExternal(item.docsUrl!)}
                       >
-                        <Text style={[styles.link, { color: tk.text.primary }]}>查看文档</Text>
+                        <Text style={[styles.link, { color: tk.text.primary }]}>
+                          {t('featureCenter.sdks.viewDocs')}
+                        </Text>
                       </Button>
                     ) : null}
                     {item.downloadUrl ? (
@@ -178,7 +182,9 @@ export function FeatureCenterListScreen() {
                         size="sm"
                         onPress={() => void openExternal(item.downloadUrl!)}
                       >
-                        <Text style={[styles.link, { color: tk.text.primary }]}>下载</Text>
+                        <Text style={[styles.link, { color: tk.text.primary }]}>
+                          {t('featureCenter.sdks.download')}
+                        </Text>
                       </Button>
                     ) : null}
                   </View>

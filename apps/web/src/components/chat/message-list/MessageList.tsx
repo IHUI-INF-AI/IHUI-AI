@@ -304,6 +304,26 @@ export function MessageList({
     onRequestSearch: openSearch,
   })
 
+  // 性能(2026-12-17 对标 Chrome):右键菜单回调必须稳定引用。
+  // 旧实现在 renderMessageBlock 里给每条消息传内联 onContextMenu 箭头函数,
+  // 每个流式 token MessageList 重渲染时都会生成新函数 ⇒ React.memo(MessageItem)
+  // 对**所有**已渲染消息全部失效,长会话流式时几十上百条消息和 Markdown 一起重跑。
+  // 改为一个稳定回调 + 事件源 data-message-id 查当前消息;右键是低频交互,查找零开销。
+  const contextMenuRef = React.useRef(contextMenu)
+  contextMenuRef.current = contextMenu
+  const visibleMessagesRef = React.useRef(visibleMessages)
+  visibleMessagesRef.current = visibleMessages
+  const handleMessageContextMenu = React.useCallback((event: React.MouseEvent) => {
+    const element = event.currentTarget as HTMLElement | null
+    const messageId = element?.getAttribute('data-message-id')
+    if (!messageId) return
+    const targetMessage = visibleMessagesRef.current.find((message) => message.id === messageId)
+    if (!targetMessage) return
+    const menu = contextMenuRef.current
+    menu.setData(targetMessage)
+    menu.contextMenuHandlers.onContextMenu(event)
+  }, [])
+
   // ── V3 #62(2026-09-27 立)搜索结果预览列表 ────────────────────────────
   // 唯一查询源仍是上面那条搜索条;这里把同一份查询喂给 useChatSearch,只为拿到
   // 「命中消息的摘要 + 时间」列表并可点选定位。匹配规则两侧共用
@@ -687,10 +707,7 @@ export function MessageList({
             onMessageHover={handleMessageHover}
             isSearchMatch={searchResultSet.has(m.id)}
             isSearchCurrent={searchCurrentId === m.id}
-            onContextMenu={(e) => {
-              contextMenu.setData(m)
-              contextMenu.contextMenuHandlers.onContextMenu(e)
-            }}
+            onContextMenu={handleMessageContextMenu}
             codeCollapseLines={codeCollapseLines}
             versionInfo={versionInfoByMessageId.get(m.id)}
             onSelectMessageVersion={onSelectMessageVersion}
@@ -730,7 +747,7 @@ export function MessageList({
       handleMessageHover,
       searchResultSet,
       searchCurrentId,
-      contextMenu,
+      handleMessageContextMenu,
       codeCollapseLines,
       versionInfoByMessageId,
       onSelectMessageVersion,

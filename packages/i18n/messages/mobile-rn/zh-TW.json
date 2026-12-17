@@ -1405,7 +1405,10 @@
     "known": "知道了",
     "cannotOpenLink": "無法開啟該連結，請確認是否已安裝對應應用程式",
     "cannotOpenSettings": "無法開啟設定頁，請手動到系統設定中開啟對應權限",
-    "shareFailed": "分享失敗，請稍後再試"
+    "shareFailed": "分享失敗，請稍後再試",
+    "mcp": {
+      "title": "MCP 項目"
+    }
   },
   "network": {
     "offline": "網路已中斷,部分功能不可用",
@@ -1567,6 +1570,10 @@
     "settings": {
       "infoName": "名稱",
       "infoTitle": "開發者信息"
+    },
+    "relayKeys": {
+      "delete": "刪除",
+      "revoke": "吊銷"
     }
   },
   "liveHost": {
@@ -2652,7 +2659,10 @@
     "title": "MCP 專案"
   },
   "agentTimeline": {
-    "title": "活動時間軸"
+    "title": "活動時間軸",
+    "totalEvents": "事件總數",
+    "totalTokens": "總 Token",
+    "totalCost": "總成本"
   },
   "agentStepRecorder": {
     "title": "步驟回看"
@@ -3922,7 +3932,8 @@
     "commissionTotal": "累計佣金",
     "withdrawable": "可提現佣金",
     "withdrawalPending": "在途提現",
-    "withdrawn": "已提現"
+    "withdrawn": "已提現",
+    "processingAmount": "處理中"
   },
   "activity": {
     "empty": "暫無活動",
@@ -4757,7 +4768,10 @@
       "submitNow": "立即發布",
       "submitSchedule": "定時發布"
     },
-    "statsRate": "成功率"
+    "statsRate": "成功率",
+    "workspace": {
+      "retryQr": "重新取得 QR Code"
+    }
   },
   "spec": {
     "title": "規範模板庫",
@@ -8104,7 +8118,8 @@
     "fenlei": "分類"
   },
   "chatSettingsPage": {
-    "model": "模型"
+    "model": "模型",
+    "systemPrompt": "系統提示詞"
   },
   "eduExamListPage": {
     "start": "開始考試"
@@ -8124,6 +8139,9 @@
     "dailyReview": {
       "questionLabel": "題目",
       "statAvgDifficulty": "平均難度"
+    },
+    "topic": {
+      "title": "學習專題"
     }
   },
   "learnPaymentConfirmPage": {
@@ -8207,6 +8225,23 @@
     },
     "video": {
       "error": "編排失敗"
+    },
+    "a2a": {
+      "agentId": "智能體 ID"
+    },
+    "personas": {
+      "inputSchema": "輸入契約",
+      "outputSchema": "輸出契約"
+    },
+    "voice": {
+      "title": "實時語音通話",
+      "calleeId": "對方用戶 ID"
+    },
+    "orch": {
+      "status": "運行狀態"
+    },
+    "forge": {
+      "execute": "繼續執行"
     }
   },
   "articles": {
@@ -8802,7 +8837,9 @@
     "title": "API 偵錯臺"
   },
   "computerUse": {
-    "title": "雲端瀏覽器"
+    "title": "雲端瀏覽器",
+    "screenshot": "截圖",
+    "close": "關閉"
   },
   "adminConsole": {
     "title": "管理後臺"
@@ -8822,7 +8859,9 @@
   "oauthPlatform": {
     "title": "開放平臺",
     "manageHint": "應用登記與密鑰管理可在 App 內「管理後臺 → OAuth 應用」完成；本頁用於說明與查看自己的授權。",
-    "manageApps": "管理 OAuth 應用"
+    "manageApps": "管理 OAuth 應用",
+    "featuresTitle": "平臺特性",
+    "heroBadge": "開放平臺"
   },
   "docs": {
     "title": "文件中心"
@@ -9073,5 +9112,56 @@
   "switchPrefs": {
     "heroSubtitle": "依你的習慣開關各項能力，設定即時生效",
     "heroCountLabel": "項設定"
+  },
+  "mobileDashboardPage": {
+    "devices": {
+      "title": "設備分佈"
+    }
+  },
+  "recruitmentDetailPage": {
+    "requirementsTitle": "崗位要求"
+  },
+  "eduProcurement": {
+    "ai": {
+      "resultTitle": "識別結果"
+    },
+    "common": {
+      "loading": "載入中…",
+      "noData": "暫無數據"
+    },
+    "pageTitle": "食堂採購記賬",
+    "action": {
+      "void": "作廢",
+      "delete": "刪除"
+    },
+    "supplier": {
+      "colContact": "聯絡人",
+      "colPhone": "電話"
+    }
+  },
+  "eduHomework": {
+    "pageTitle": "作業管理"
+  },
+  "knowledgeGraph": {
+    "title": "知識圖譜"
+  },
+  "memberExamSignUpPage": {},
+  "apps": {
+    "myApps": "我的應用",
+    "loadingApps": "正在載入應用…",
+    "open": "開啟"
+  },
+  "featureCenter": {
+    "sdks": {
+      "viewDocs": "查看文檔",
+      "download": "下載"
+    }
+  },
+  "modelsPricing": {
+    "retry": "重新載入"
+  },
+  "examRegistration": {
+    "title": "我的考試報名",
+    "cancelBtn": "取消報名"
   }
 }
