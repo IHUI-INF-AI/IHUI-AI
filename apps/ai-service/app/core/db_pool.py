@@ -46,25 +46,23 @@ def _env_int(name: str, fallback: int) -> int:
     return value if value > 0 else fallback
 
 
-# 单池上限（2026-12-13：max 30 → 10）。
-# 本机 PostgreSQL max_connections=200，同一台机常并存多个 ai-service 与 api 实例；
-# 按 30 算 7 个实例就把票用光（实测 18:12 打满 202/200、PG 崩进 recovery）。
-# 10 足够吃下日常并发，需要更大的实例用 AI_DB_POOL_MAX 上调，不要改回去。
+# 单池上限（2026-12-13：30 → 10；2026-12-18 扩容：10 → 16）。
+# 2026-12-13 时本机 PostgreSQL max_connections=200，同一台机常并存多个 ai-service 与 api
+# 实例，30×7 个实例就把票用光（实测 18:12 打满 202/200、PG 崩进 recovery），所以压到 10。
+# 2026-12-18 max_connections 已升到 500（postgresql.auto.conf），默认回到 16；需要更大的
+# 实例用 AI_DB_POOL_MAX 上调。容量口径见 docs/PERFORMANCE.md §4.3。
 _POOL_MIN_SIZE = _env_int("AI_DB_POOL_MIN", 2)
-_POOL_MAX_SIZE = _env_int("AI_DB_POOL_MAX", 10)
+_POOL_MAX_SIZE = _env_int("AI_DB_POOL_MAX", 16)
 
 
 def checkpoint_pool_max_size() -> int:
-    """checkpoint 池上限（默认 8，可用 AI_CHECKPOINT_POOL_MAX 覆盖）。
+    """checkpoint 池上限（默认 12，可用 AI_CHECKPOINT_POOL_MAX 覆盖）。
 
-    2026-12-13 从 20 下调，并收成**一个出口**：checkpoint 有两条实现
-    （app/services/agent_checkpoint.py 给 agent loop 用、
-    app/services/langgraph_checkpoint.py 给 langgraph 编排用），原先各自写死 20，
-    单实例就叠出 40 条。本机 max_connections=200，再加上 db_pool 共享池与 api 主池，
-    多实例并存必然打满（实测 18:12 打满 202/200 → PG 崩进 recovery → 全链路 502）。
-    checkpoint 是低频短事务，8 条足够。
+    2026-12-13 从 20 下调到 8（两条 checkpoint 实现原先各自写死 20，单实例就叠出 40 条，
+    当时 max_connections=200 多实例并存必然打满）；2026-12-18 扩容（max_connections=500）
+    默认回到 12。checkpoint 是低频短事务，12 条足够。
     """
-    return _env_int("AI_CHECKPOINT_POOL_MAX", 8)
+    return _env_int("AI_CHECKPOINT_POOL_MAX", 12)
 
 # 事件循环 -> 共享连接池(2026-09-12 修复:池按 loop 隔离)。
 # 原先用单一进程级 _pool,它在"首次创建它的 loop"上绑定;而自愈路径
@@ -116,7 +114,7 @@ async def get_shared_pool() -> asyncpg.Pool:
     """获取当前事件循环的共享 asyncpg 连接池(懒初始化)。
 
     池大小取自模块级 `_POOL_MIN_SIZE` / `_POOL_MAX_SIZE`(可用 AI_DB_POOL_MIN /
-    AI_DB_POOL_MAX 覆盖,默认 2 / 10)——不在调用处写死数字,避免两条池各自漂移。
+    AI_DB_POOL_MAX 覆盖,默认 2 / 16)——不在调用处写死数字,避免两条池各自漂移。
 
     池按事件循环隔离:同一 loop 内多次调用返回同一个池实例(避免连接数增长);
     不同 loop(含 asyncio.run 起的临时 loop)各自持有独立池,避免跨 loop 复用

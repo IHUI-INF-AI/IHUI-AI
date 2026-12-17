@@ -10,6 +10,7 @@ import {
   buildPoolOptions,
   createReadWriteDb,
   normalizeReplicaLagSec,
+  resolvePositiveIntEnv,
   schema,
   wrapClientWithLogger,
   type Database,
@@ -124,8 +125,11 @@ export const dbClient = writerClient
 // prepareQuery 互相递归;探测结果进程内缓存 10 分钟,不给请求增加往返。
 // ============================================================================
 
-/** 受控出口专用池上限:开放面只有 4 张表的读写,不该跟主池(40)抢连接。 */
-const SCOPED_POOL_MAX = 8
+/**
+ * 受控出口专用池上限:默认 16(2026-12-18 扩容 8 → 16,PG max_connections 已升 500),
+ * 可用 `SCOPED_POOL_MAX` 覆盖;它只服务 4 张受控表的读写,不跟主池抢连接。
+ */
+const SCOPED_POOL_MAX = resolvePositiveIntEnv('SCOPED_POOL_MAX', 16)
 
 /** 配了 DATABASE_APP_URL 才建独立池;两条都 null = 受控出口继续与 db 同池。 */
 // O13 补齐①(2026-09-21):scoped 池此前直接拿裸 postgres() 建,绕过了仓库既有的
@@ -133,7 +137,7 @@ const SCOPED_POOL_MAX = 8
 // slow-sql / n+1 检测对开放面完全失明。现在与主池同口径包装(同一 sqlLogger)。
 const scopedClient: typeof writerClient | null = config.DATABASE_APP_URL
   ? wrapClientWithLogger(
-      // DB-29/DB-31:受控出口与主池同口径护栏(max 仍固定 8,不参与 DB_POOL_MAX)。
+      // DB-29/DB-31:受控出口与主池同口径护栏(max 走 SCOPED_POOL_MAX,可用 env 覆盖)。
       postgres(config.DATABASE_APP_URL, buildPoolOptions({ max: SCOPED_POOL_MAX })),
       sqlLogger,
     )

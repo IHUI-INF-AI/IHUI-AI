@@ -29,13 +29,10 @@ import { drizzle } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
 import * as schema from './schema/index.js'
 import type { Database } from './client.js'
-import { buildPoolOptions } from './pool-options.js'
+import { buildPoolOptions, resolvePositiveIntEnv } from './pool-options.js'
 
-/** 读取正整数 env；缺省/非法回落到 fallback。 */
-function readPositiveIntEnv(name: string, fallback: number): number {
-  const raw = Number(process.env[name])
-  return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : fallback
-}
+/** 读取正整数 env；缺省/非法回落到 fallback（与其它池共用唯一出口）。 */
+const readPositiveIntEnv = resolvePositiveIntEnv
 
 /**
  * 每个租户连接池上限（env TENANT_POOL_MAX 可调，默认 10）。

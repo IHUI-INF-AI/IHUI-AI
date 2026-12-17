@@ -15,7 +15,7 @@
  *   ③ 并发 close(定时器与响应同时到)⇒ 复位/归还仍只发生一次。
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createContextLease } from '../src/plugins/rls-context.js'
+import { createContextLease, resolveContextLeasePoolMax } from '../src/plugins/rls-context.js'
 
 type LeaseArgs = Parameters<typeof createContextLease>
 
@@ -73,6 +73,23 @@ describe('上下文租约持有上限(2026-12-18 池饿死根治)', () => {
     await Promise.all([a, b])
     expect(calls.length).toBe(1)
     expect(release).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('上下文租约池上限（2026-12-18 扩容）', () => {
+  afterEach(() => {
+    delete process.env.CONTEXT_LEASE_POOL_MAX
+  })
+
+  it('默认 32；CONTEXT_LEASE_POOL_MAX 可覆盖；非法值回落默认', () => {
+    delete process.env.CONTEXT_LEASE_POOL_MAX
+    expect(resolveContextLeasePoolMax()).toBe(32)
+    process.env.CONTEXT_LEASE_POOL_MAX = '48'
+    expect(resolveContextLeasePoolMax()).toBe(48)
+    for (const bad of ['0', '-8', 'abc', '']) {
+      process.env.CONTEXT_LEASE_POOL_MAX = bad
+      expect(resolveContextLeasePoolMax()).toBe(32)
+    }
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

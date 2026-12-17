@@ -16,17 +16,19 @@
 /**
  * 默认单池连接上限。
  *
- * 2026-12-13 从 40 下调到 10：本机 PostgreSQL `max_connections=200`，而同一台机器
- * 上会同时存在多个 api 实例（8805 生产、各会话的 dev/临时实例）与多个 ai-service
- * 实例。按 40 算，5 个实例就把 200 张票用光，实测 18:12 直接出现
- * `remaining connection slots are reserved for roles with the SUPERUSER attribute`，
- * 随后 PG 崩溃、进入 recovery，整条 API 链路 502。
+ * 2026-12-13 曾从 40 下调到 10：当时本机 PostgreSQL `max_connections=200`，而同一台
+ * 机器上会同时存在多个 api 实例（8805 生产、各会话的 dev/临时实例）与多个 ai-service
+ * 实例，`40 × 实例数` 把 200 张票用光，PG 直接 `remaining connection slots are
+ * reserved for roles with the SUPERUSER attribute` 然后崩进 recovery。
  *
- * 取 10 的理由：单实例 10 条连接足够吃下本项目日常并发（每次查询毫秒级），
- * 10 × 10 实例 = 100，正好留出一半余量给 psql / 迁移 / 备份等临时连接。
- * 确实需要更大的实例（生产单机大流量）用 `DB_POOL_MAX` 显式上调，不要改回默认值。
+ * 2026-12-18 扩容（李总「现在就扩容 别等以后 彻底根治」）：`max_connections` 已从 200
+ * 升到 500（C:\IHUI-PGDATA\postgresql.auto.conf 的 `max_connections = '500'`），默认值
+ * 回到 20；生产实例用 `DB_POOL_MAX` 显式给到 30。
+ * 容量口径（全部进程合计必须 ≤ max_connections − 50，留给管理/备份/迁移/脚本）：
+ *   单实例 = 主池 DB_POOL_MAX(20) + 上下文租约池 CONTEXT_LEASE_POOL_MAX(32)
+ *          + 受控出口 SCOPED_POOL_MAX(16) ≈ 68；生产显式 30 + 32 + 12 = 74。
  */
-const DEFAULT_POOL_MAX = 10
+const DEFAULT_POOL_MAX = 20
 const DEFAULT_IDLE_TIMEOUT_SEC = 30
 const DEFAULT_CONNECT_TIMEOUT_SEC = 5
 const DEFAULT_MAX_LIFETIME_SEC = 30 * 60
@@ -61,15 +63,22 @@ function pickPositiveInt(value: number | undefined, fallback: number): number {
     : fallback
 }
 
-function resolveEnvInt(name: string, fallback: number): number {
+/**
+ * 读正整数型环境变量；缺失/非法/非正数一律回落 fallback。
+ * 各池专用上限（DB_POOL_MAX / CONTEXT_LEASE_POOL_MAX / SCOPED_POOL_MAX / TENANT_POOL_MAX）
+ * 共用这一个出口，不各自手写解析。
+ */
+export function resolvePositiveIntEnv(name: string, fallback: number): number {
   const raw = process.env[name]
   if (raw === undefined || raw === '') return fallback
   const parsed = Number(raw)
   return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : fallback
 }
 
+const resolveEnvInt = resolvePositiveIntEnv
+
 /**
- * 单池连接上限：显式参数 > DB_POOL_MAX > 默认 40。
+ * 单池连接上限：显式参数 > DB_POOL_MAX > 默认 20。
  * 多实例部署时 `max × 实例数` 必须 ≤ DB max_connections 的可用额度（见 docs/PERFORMANCE.md §4.3）。
  */
 export function resolvePoolMax(override?: number): number {

@@ -139,17 +139,33 @@
 
 ### 4.3 连接池配置
 
-| 参数 | 推荐值 | 说明 |
+> 2026-12-18 扩容（执行口径：现在就扩容、别等以后、彻底根治）：PostgreSQL `max_connections`
+> 200 → 500（`C:\IHUI-PGDATA\postgresql.auto.conf`，改前备份 `postgresql.auto.conf.bak-20261218`）；
+> 各池默认值同步上调，生产 `.env.production.local` 显式配置 `DB_POOL_MAX=30` /
+> `CONTEXT_LEASE_POOL_MAX=32` / `SCOPED_POOL_MAX=12`，ai-service `.env` 配置
+> `AI_DB_POOL_MAX=16` / `AI_CHECKPOINT_POOL_MAX=12`。
+
+| 参数 / 池 | 默认值（env 可调） | 说明 |
 |------|--------|------|
-| `max` | 40（`DB_POOL_MAX` 可调） | 单池上限；默认 40，可用环境变量覆盖。**容量校验：`max × 副本实例数 ≤ DB max_connections` 扣除其他进程后的可用额度** |
+| 主池 `max` | 20（`DB_POOL_MAX`） | 生产实例显式 30。**容量校验：所有池 × 实例数 ≤ max_connections 扣除管理/备份预留后的可用额度** |
+| 上下文租约池 | 32（`CONTEXT_LEASE_POOL_MAX`） | `apps/api/src/plugins/rls-context.ts`；每请求独占连接最长 10s 自动归还 |
+| 受控出口 scoped 池 | 16（`SCOPED_POOL_MAX`） | `apps/api/src/db/index.ts`；走 `DATABASE_APP_URL` 应用角色 |
+| 租户池 | 10（`TENANT_POOL_MAX`），总预算 320（`TENANT_TOTAL_CONNECTION_BUDGET`） | `packages/database/src/tenant-router.ts` |
+| ai-service 共享池 | 16（`AI_DB_POOL_MAX`） | `apps/ai-service/app/core/db_pool.py` |
+| ai-service checkpoint 池 | 12（`AI_CHECKPOINT_POOL_MAX`） | 两条 checkpoint 实现共用这一出口 |
 | `idle_timeout` | 30s | 空闲连接回收（postgres-js 单位为秒，旧代码误写 30000≈8.3h） |
 | `connect_timeout` | 5s | 建连/排队上限，超时返回错误而非无限等待 |
 | `max_lifetime` | 30min | 防止长连接累积 PostgreSQL 端 prepared statement |
 | `statement_timeout` | 30s（`DB_STATEMENT_TIMEOUT_MS` 可调） | 单条语句硬中断，慢查询不再永久占用一条连接 |
 
-配置位置：`packages/database/src/pool-options.ts` 统一构造，主池（`client.ts`）、读写分离 writer/replica
-（`read-replica.ts`）、受控出口 scoped 池（`apps/api/src/db/index.ts`，固定 `max=8`）、租户池
-（`tenant-router.ts`，固定 `max=10`）共用，避免某条池漏配护栏。
+**容量口径（max_connections=500）**：先留 50 张票给管理/备份/迁移/脚本，可用 ≈ 450。
+生产 API 单实例 = 30 + 32 + 12 = 74，ai-service 单实例 = 16 + 12 = 28，各会话 dev 实例默认
+= 20 + 32 + 16 = 68；多实例按同一公式累加，`Σ ≤ 450`。需要更多用户并发时先按公式核算再横向加实例；
+到顶后升 PG `max_connections` 或上 PgBouncer 事务池。单实例单池上限都可用 env 上调，无需改代码。
+
+配置位置：`packages/database/src/pool-options.ts` 统一构造（env 解析出口 `resolvePositiveIntEnv`），主池（`client.ts`）、读写分离 writer/replica
+（`read-replica.ts`）、受控出口 scoped 池（`apps/api/src/db/index.ts`，`SCOPED_POOL_MAX`）、租户池
+（`tenant-router.ts`，`TENANT_POOL_MAX`）共用，避免某条池漏配护栏。
 
 > 慢查询的"硬中断"由 `statement_timeout` 承担；`apps/api/src/plugins/slow-sql-killer.ts` 只做告警与统计，
 > 不执行 `pg_terminate_backend`（事件里没有后端 PID，误杀会波及其他实例连接）。

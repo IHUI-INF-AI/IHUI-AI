@@ -6,8 +6,8 @@
  * DB-31 夹具：池上限必须可配置（DB_POOL_MAX），不再写死；
  * 非法/非正数回退默认值，显式 config.max 优先。
  *
- * 默认值口径在 2026-12-13 由 40 下调为 10：本机 max_connections=200，同一台机
- * 并存多个 api / ai-service 实例时 40×实例数会吃光票并让 PG 崩进 recovery。
+ * 默认值口径：2026-12-13 由 40 下调为 10（当时 max_connections=200，多实例并存会被
+ * 40×实例数吃光）；2026-12-18 扩容（max_connections 已升 500）默认回到 20。
  * 详见 pool-options.ts 的 DEFAULT_POOL_MAX 注释与 tests/pool-options.test.ts。
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
@@ -41,20 +41,20 @@ describe('DB-31 池上限可配置', () => {
     delete process.env.DB_POOL_MAX
   })
 
-  it('默认 10，DB_POOL_MAX 覆盖', () => {
-    expect(resolvePoolMax()).toBe(10)
+  it('默认 20，DB_POOL_MAX 覆盖', () => {
+    expect(resolvePoolMax()).toBe(20)
     process.env.DB_POOL_MAX = '12'
     expect(resolvePoolMax()).toBe(12)
     expect(buildPoolOptions().max).toBe(12)
   })
 
-  it('非法/非正数回退默认 10', () => {
+  it('非法/非正数回退默认 20', () => {
     process.env.DB_POOL_MAX = 'abc'
-    expect(resolvePoolMax()).toBe(10)
+    expect(resolvePoolMax()).toBe(20)
     process.env.DB_POOL_MAX = '0'
-    expect(resolvePoolMax()).toBe(10)
+    expect(resolvePoolMax()).toBe(20)
     process.env.DB_POOL_MAX = '-3'
-    expect(resolvePoolMax()).toBe(10)
+    expect(resolvePoolMax()).toBe(20)
   })
 
   it('显式 config.max 优先于 env', () => {

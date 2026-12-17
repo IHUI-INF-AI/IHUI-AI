@@ -68,7 +68,7 @@ import fp from 'fastify-plugin'
 import { sql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
-import { buildPoolOptions } from '@ihui/database'
+import { buildPoolOptions, resolvePositiveIntEnv } from '@ihui/database'
 import { config } from '../config/index.js'
 import { db } from '../db/index.js'
 import {
@@ -179,11 +179,19 @@ interface ContextLease {
  *     长请求不再能把连接占死;借不到租约的请求**不再回主池排队**,直接跳过上下文
  *     写入(当前 RLS 策略在超级用户连接下本就不生效,应用层数据闸才是真正在挡的那层)。
  */
-const CONTEXT_LEASE_POOL_MAX = 16
+const DEFAULT_CONTEXT_LEASE_POOL_MAX = 32
 const LEASE_MAX_HOLD_MS = 10_000
 /** 租约池借不到的告警节流(一次/10s),防止高峰把日志刷爆。 */
 const LEASE_UNAVAILABLE_LOG_INTERVAL_MS = 10_000
 let lastLeaseUnavailableLogAt = 0
+
+/**
+ * 租约池上限:默认 32(2026-12-18 扩容 16 → 32,PG max_connections 已升 500),
+ * 可用 `CONTEXT_LEASE_POOL_MAX` 覆盖(非法/非正值回落默认,见 resolvePositiveIntEnv)。
+ */
+export function resolveContextLeasePoolMax(): number {
+  return resolvePositiveIntEnv('CONTEXT_LEASE_POOL_MAX', DEFAULT_CONTEXT_LEASE_POOL_MAX)
+}
 
 let contextLeaseClient: postgres.Sql | null = null
 function getContextLeaseClient(): postgres.Sql {
@@ -191,7 +199,7 @@ function getContextLeaseClient(): postgres.Sql {
     // 池选项统一走 buildPoolOptions(连接/空闲/生命周期/语句超时四道护栏同一出口)
     contextLeaseClient = postgres(
       config.DATABASE_URL,
-      buildPoolOptions({ max: CONTEXT_LEASE_POOL_MAX }),
+      buildPoolOptions({ max: resolveContextLeasePoolMax() }),
     )
   }
   return contextLeaseClient
