@@ -35,7 +35,9 @@ export function nextReportGroupLimit(current: number, total: number): number {
   const base = Number.isFinite(current)
     ? Math.max(REPORT_GROUP_PAGE_SIZE, Math.floor(current))
     : REPORT_GROUP_PAGE_SIZE
-  const cap = Number.isFinite(total) ? Math.max(0, Math.floor(total)) : base + REPORT_GROUP_PAGE_SIZE
+  const cap = Number.isFinite(total)
+    ? Math.max(0, Math.floor(total))
+    : base + REPORT_GROUP_PAGE_SIZE
   return Math.min(cap, base + REPORT_GROUP_PAGE_SIZE)
 }
 

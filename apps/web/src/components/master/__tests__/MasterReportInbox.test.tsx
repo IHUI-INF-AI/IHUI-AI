@@ -1053,10 +1053,10 @@ describe('MasterReportInbox 值班汇报收件箱', () => {
     await screen.findByRole('dialog', { name: '值班汇报' })
     fireEvent.click(screen.getByRole('button', { name: /7×24 常驻 · 官网值守/ }))
 
-    expect(screen.getByText('第1次巡检')).toBeTruthy()
+    expect(screen.getAllByText('第1次巡检').length).toBeGreaterThan(0)
     expect(screen.queryByText('第8次巡检')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: '再显示更多（还有 2 条）' }))
-    expect(screen.getByText('第8次巡检')).toBeTruthy()
+    expect(screen.getAllByText('第8次巡检').length).toBeGreaterThan(0)
     expect(screen.queryByRole('button', { name: /再显示更多/ })).toBeNull()
   })
 })

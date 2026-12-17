@@ -10,7 +10,6 @@
  * 分组统计走 `@ihui/shared` 的 `buildReportDigest`，不在这里另写一套口径。
  */
 import { useEffect, useMemo, useState } from 'react'
-CloseButton,
 import { ScrollView, Text, View } from 'react-native'
 import { CheckCheck, ChevronDown, ChevronRight, Copy, Inbox, RefreshCw } from 'lucide-react-native'
 import {
@@ -60,7 +59,6 @@ import type {
   MasterReportBatchFollowupOutcome,
 } from './use-master-reports'
 import { formatRunTime } from './master-org-meta'
-
 
 interface BatchReceiptState {
   summary: string
