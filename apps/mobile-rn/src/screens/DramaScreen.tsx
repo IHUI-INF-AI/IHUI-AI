@@ -7,9 +7,8 @@ import { useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, getTokens, PageShell, TextField } from '@ihui/rn-app'
+import { BrandHero, getTokens, LabeledField, PageShell } from '@ihui/rn-app'
 import {
-  STROKE_WIDTH,
   FONT_WEIGHTS,
   rnSpacing,
   rnType,
@@ -27,45 +26,6 @@ interface DramaResult {
   outline?: unknown
   original?: string
   rewritten?: string
-}
-
-function Field({
-  label,
-  value,
-  onChange,
-  multiline,
-  tk,
-  mode,
-}: {
-  label: string
-  value: string
-  onChange: (v: string) => void
-  multiline?: boolean
-  tk: ReturnType<typeof getTokens>
-  mode: 'light' | 'dark'
-}) {
-  return (
-    <View style={styles.field}>
-      <Text style={[styles.label, { color: tk.text.secondary }]}>{label}</Text>
-      <TextField
-        value={value}
-        onChangeText={onChange}
-        multiline={multiline}
-        colorScheme={mode}
-        placeholderTextColor={tk.text.secondary}
-        style={[
-          styles.input,
-          multiline && styles.textarea,
-          {
-            borderWidth: STROKE_WIDTH.base,
-            borderColor: tk.stroke.field,
-            color: tk.text.primary,
-            backgroundColor: tk.surface.inputBg,
-          },
-        ]}
-      />
-    </View>
-  )
 }
 
 export function DramaScreen() {
@@ -117,19 +77,17 @@ export function DramaScreen() {
           title={t('webViewPortal.dramaStudio')}
           style={{ marginBottom: rnSpacing.sm }}
         />
-        <Field
+        <LabeledField
           label={t('dramaScreen.scriptId')}
           value={scriptId}
-          onChange={setScriptId}
-          tk={tk}
-          mode={resolvedTheme}
+          onChangeText={setScriptId}
+          colorScheme={resolvedTheme}
         />
-        <Field
+        <LabeledField
           label={t('dramaScreen.scriptTitle')}
           value={scriptTitle}
-          onChange={setScriptTitle}
-          tk={tk}
-          mode={resolvedTheme}
+          onChangeText={setScriptTitle}
+          colorScheme={resolvedTheme}
         />
         <Tappable
           accessibilityRole="button"
@@ -150,39 +108,35 @@ export function DramaScreen() {
         <View style={styles.hr} />
         <View style={styles.row}>
           <View style={styles.half}>
-            <Field
+            <LabeledField
               label={t('dramaScreen.sceneIndex')}
               value={sceneIndex}
-              onChange={setSceneIndex}
-              tk={tk}
-              mode={resolvedTheme}
+              onChangeText={setSceneIndex}
+              colorScheme={resolvedTheme}
             />
           </View>
           <View style={styles.half}>
-            <Field
+            <LabeledField
               label={t('dramaScreen.lineIndex')}
               value={lineIndex}
-              onChange={setLineIndex}
-              tk={tk}
-              mode={resolvedTheme}
+              onChangeText={setLineIndex}
+              colorScheme={resolvedTheme}
             />
           </View>
         </View>
-        <Field
+        <LabeledField
           label={t('dramaScreen.lineContent')}
           value={content}
-          onChange={setContent}
+          onChangeText={setContent}
           multiline
-          tk={tk}
-          mode={resolvedTheme}
+          colorScheme={resolvedTheme}
         />
-        <Field
+        <LabeledField
           label={t('dramaScreen.instruction')}
           value={instruction}
-          onChange={setInstruction}
+          onChangeText={setInstruction}
           multiline
-          tk={tk}
-          mode={resolvedTheme}
+          colorScheme={resolvedTheme}
         />
         <Tappable
           accessibilityRole="button"
@@ -223,16 +177,7 @@ const styles = StyleSheet.create({
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
   },
-  field: { gap: rnSpacing.xs },
   label: { fontSize: rnType.caption.size },
-  input: {
-    borderRadius: rnRadiusFor.control,
-    fontSize: rnType.body.size,
-    lineHeight: rnType.body.lineHeight,
-    paddingHorizontal: rnSpacing.md,
-    paddingVertical: rnSpacing.xs,
-  },
-  textarea: { minHeight: 80, textAlignVertical: 'top' },
   row: { flexDirection: 'row', gap: rnSpacing.md },
   half: { flex: 1 },
   hr: { height: rnSpacing.md },

@@ -44,6 +44,8 @@ export { SearchInput } from './SearchInput'
 export type { SearchInputProps } from './SearchInput'
 
 export { TextField } from './TextField'
+export { LabeledField } from './LabeledField'
+export type { LabeledFieldProps } from './LabeledField'
 export type { TextFieldProps } from './TextField'
 
 export { PasswordField } from './PasswordField'

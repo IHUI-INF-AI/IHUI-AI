@@ -607,8 +607,8 @@ export type { SearchInputProps } from './components'
  * 带聚焦描边的输入框 —— RN/共享屏的唯一实现(§4"描边不得取墨档"的唯一例外位是聚焦态)。
  * 新增输入框不得在端内再手写一份 `useState(focused)`:那会让"两端取同一档"这件事退回散文约束。
  */
-export { TextField } from './components'
-export type { TextFieldProps } from './components'
+export { TextField, LabeledField } from './components'
+export type { TextFieldProps, LabeledFieldProps } from './components'
 
 export { PasswordField } from './components'
 export type { PasswordFieldProps } from './components'

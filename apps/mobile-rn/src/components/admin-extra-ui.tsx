@@ -8,7 +8,7 @@
  */
 import type { ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { CategoryMenu, getTokens } from '@ihui/rn-app'
+import { CategoryMenu, LabeledField, getTokens } from '@ihui/rn-app'
 import { STROKE_WIDTH, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { Button, Input } from '@ihui/ui-native'
 
@@ -153,20 +153,17 @@ export function LabeledInput({
   multiline?: boolean
   keyboardType?: 'default' | 'numeric' | 'email-address'
 }) {
+  const colorScheme: AdminColorScheme = tk.surface.bg === getTokens('dark').surface.bg ? 'dark' : 'light'
   return (
-    <View style={styles.block}>
-      <Text style={{ color: tk.text.secondary, fontSize: rnType.caption.size }}>{label}</Text>
-      <Input
-        plain
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={tk.text.tertiary}
-        multiline={multiline}
-        keyboardType={keyboardType}
-        style={inputStyleOf(tk, multiline)}
-      />
-    </View>
+    <LabeledField
+      colorScheme={colorScheme}
+      label={label}
+      value={value}
+      onChangeText={onChangeText}
+      placeholder={placeholder}
+      multiline={multiline}
+      keyboardType={keyboardType}
+    />
   )
 }
 
@@ -323,7 +320,6 @@ const styles = StyleSheet.create({
   },
   flex1: { flex: 1 },
   field: { gap: rnSpacing['2xs'] },
-  block: { gap: rnSpacing.xs },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
   actionBtn: { minWidth: 88 },

@@ -16,7 +16,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, PageShell, getTokens, SegmentedTabs, CategoryMenu } from '@ihui/rn-app'
+import { BrandHero, LabeledField, PageShell, getTokens, SegmentedTabs, CategoryMenu } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
@@ -25,7 +25,7 @@ import {
   rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { AppImage, Button, cardSurfaceRaised, Input, ProgressBar, Tappable } from '@ihui/ui-native'
+import { AppImage, Button, cardSurfaceRaised, ProgressBar, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -291,19 +291,19 @@ function AiTab({
         ) : (
           <Text style={[styles.meta, { color: tk.text.secondary }]}>还没有选择小票图片</Text>
         )}
-        <Field
+        <LabeledField
+          colorScheme={resolvedTheme}
           label="补充提示（可选）"
           value={hint}
-          onChange={setHint}
+          onChangeText={setHint}
           placeholder="例如：食堂 12 月第二周"
-          tk={tk}
         />
-        <Field
+        <LabeledField
+          colorScheme={resolvedTheme}
           label="备注（可选）"
           value={notes}
-          onChange={setNotes}
+          onChangeText={setNotes}
           placeholder="给这单留一句话"
-          tk={tk}
         />
         <Action
           label={analyzing ? 'AI 核对中…' : '开始 AI 记账'}
@@ -590,33 +590,33 @@ function SupplierTab({
       {error ? <PageError text={error} tk={tk} onRetry={() => void load()} /> : null}
       <View style={[styles.card, cardSurfaceRaised(tk)]}>
         <Text style={[styles.cardTitle, { color: tk.text.primary }]}>新增供应商</Text>
-        <Field
+        <LabeledField
+          colorScheme={resolvedTheme}
           label="名称（必填）"
           value={name}
-          onChange={setName}
+          onChangeText={setName}
           placeholder="供应商名称"
-          tk={tk}
         />
-        <Field
+        <LabeledField
+          colorScheme={resolvedTheme}
           label="品类"
           value={category}
-          onChange={setCategory}
+          onChangeText={setCategory}
           placeholder="蔬菜 / 肉类 / 粮油"
-          tk={tk}
         />
-        <Field
+        <LabeledField
+          colorScheme={resolvedTheme}
           label={t('eduProcurement.supplier.colContact')}
           value={contact}
-          onChange={setContact}
+          onChangeText={setContact}
           placeholder="联系人姓名"
-          tk={tk}
         />
-        <Field
+        <LabeledField
+          colorScheme={resolvedTheme}
           label={t('eduProcurement.supplier.colPhone')}
           value={phone}
-          onChange={setPhone}
+          onChangeText={setPhone}
           placeholder="联系电话"
-          tk={tk}
         />
         <Action
           label={saving ? '保存中…' : '保存供应商'}
@@ -787,42 +787,6 @@ function StatsTab({
   )
 }
 
-function Field({
-  label,
-  value,
-  onChange,
-  placeholder,
-  tk,
-}: {
-  label: string
-  value: string
-  onChange: (value: string) => void
-  placeholder: string
-  tk: Tokens
-}) {
-  return (
-    <View style={styles.field}>
-      <Text style={[styles.meta, { color: tk.text.secondary }]}>{label}</Text>
-      <Input
-        plain
-        value={value}
-        onChangeText={onChange}
-        placeholder={placeholder}
-        placeholderTextColor={tk.text.secondary}
-        style={[
-          styles.input,
-          {
-            borderWidth: STROKE_WIDTH.base,
-            backgroundColor: tk.surface.inputBg,
-            borderColor: tk.stroke.field,
-            color: tk.text.primary,
-          },
-        ]}
-      />
-    </View>
-  )
-}
-
 function Action({
   label,
   onPress,
@@ -884,15 +848,6 @@ const styles = StyleSheet.create({
     resizeMode: 'cover',
     width: '100%',
   },
-  field: { gap: rnSpacing.xs },
-  input: {
-    borderRadius: rnRadiusFor.control,
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
-    paddingHorizontal: rnSpacing.md,
-    paddingVertical: rnSpacing.sm,
-  },
-
   itemRow: {
     flexDirection: 'row',
     gap: rnSpacing.sm,

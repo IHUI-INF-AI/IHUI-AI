@@ -20,7 +20,7 @@ import {
   rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { TextField } from '../../components/TextField'
+import { LabeledField } from '../../components/LabeledField'
 import type { StageOption, StudyCategory, StudyPublishScreenProps } from '@ihui/types'
 import { X as CloseIcon } from 'lucide-react-native'
 import { BrandHero } from '../../components/BrandHero'
@@ -37,68 +37,6 @@ const STAGES: readonly StageOption[] = [
   { id: 1, name: '进阶' },
   { id: 2, name: '精通' },
 ] as const
-
-function LabeledInput({
-  label,
-  value,
-  onChangeText,
-  placeholder,
-  colorScheme,
-}: {
-  label: string
-  value: string
-  onChangeText: (v: string) => void
-  placeholder: string
-  colorScheme: 'light' | 'dark'
-}) {
-  const tk = getTokens(colorScheme)
-  const fieldStyles = useMemo(() => createFieldStyles(tk), [tk])
-  return (
-    <View style={fieldStyles.wrap}>
-      <Text style={fieldStyles.label}>{label}</Text>
-      <TextField
-        colorScheme={colorScheme}
-        style={fieldStyles.input}
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={tk.text.secondary}
-      />
-    </View>
-  )
-}
-
-function LabeledTextarea({
-  label,
-  value,
-  onChangeText,
-  placeholder,
-  colorScheme,
-}: {
-  label: string
-  value: string
-  onChangeText: (v: string) => void
-  placeholder: string
-  colorScheme: 'light' | 'dark'
-}) {
-  const tk = getTokens(colorScheme)
-  const fieldStyles = useMemo(() => createFieldStyles(tk), [tk])
-  return (
-    <View style={fieldStyles.wrap}>
-      <Text style={fieldStyles.label}>{label}</Text>
-      <TextField
-        colorScheme={colorScheme}
-        style={[fieldStyles.input, fieldStyles.textarea]}
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={tk.text.secondary}
-        multiline
-        textAlignVertical="top"
-      />
-    </View>
-  )
-}
 
 function CoverPicker({
   label,
@@ -354,14 +292,15 @@ function GroupForm({
         onClear={onCoverClear}
         colorScheme={colorScheme}
       />
-      <LabeledInput
+      <LabeledField
         label="合集标题"
         value={title}
         onChangeText={onTitleChange}
         placeholder="请输入合集标题"
         colorScheme={colorScheme}
       />
-      <LabeledTextarea
+      <LabeledField
+        multiline
         label="合集描述"
         value={content}
         onChangeText={onContentChange}
@@ -436,29 +375,31 @@ function VideoForm({
         onClear={onVideoClear}
         colorScheme={colorScheme}
       />
-      <LabeledInput
+      <LabeledField
         label="课程标题"
         value={title}
         onChangeText={onTitleChange}
         placeholder="请输入课程标题"
         colorScheme={colorScheme}
       />
-      <LabeledTextarea
+      <LabeledField
+        multiline
         label="课程描述"
         value={content}
         onChangeText={onContentChange}
         placeholder="请输入课程描述"
         colorScheme={colorScheme}
       />
-      <LabeledInput
+      <LabeledField
         label="关联AI应用"
         value={agent}
         onChangeText={onAgentChange}
-        // search-exempt: 发布表单的带 label 字段(LabeledInput 复用),不是搜索井——换 SearchInput 会拆掉 label 布局
+        // search-exempt: 发布表单的带 label 字段(LabeledField 统一承载),不是搜索井——换 SearchInput 会拆掉 label 布局
         placeholder="搜索智能体"
         colorScheme={colorScheme}
       />
-      <LabeledTextarea
+      <LabeledField
+        multiline
         label="置顶评论"
         value={remark}
         onChangeText={onRemarkChange}

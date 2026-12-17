@@ -13,7 +13,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchText } from '@ihui/api-client'
-import { BrandHero, PageShell, SegmentedTabs, getTokens } from '@ihui/rn-app'
+import { BrandHero, LabeledField, PageShell, SegmentedTabs, getTokens } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -23,7 +23,7 @@ import {
   rnType,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Button, Loading, Input } from '@ihui/ui-native'
+import { Button, Loading } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -291,35 +291,35 @@ export function A2AConsoleScreen() {
 
         {tab === 'register' ? (
           <View style={styles.section}>
-            <Field
+            <LabeledField
+              colorScheme={resolvedTheme}
               label={t('eduAi.a2a.agentId')}
               value={form.id}
-              onChange={(v) => setForm({ ...form, id: v })}
-              tk={tk}
+              onChangeText={(v) => setForm({ ...form, id: v })}
             />
-            <Field
+            <LabeledField
+              colorScheme={resolvedTheme}
               label="名称"
               value={form.name}
-              onChange={(v) => setForm({ ...form, name: v })}
-              tk={tk}
+              onChangeText={(v) => setForm({ ...form, name: v })}
             />
-            <Field
+            <LabeledField
+              colorScheme={resolvedTheme}
               label="能力（逗号分隔，可空）"
               value={form.capabilities}
-              onChange={(v) => setForm({ ...form, capabilities: v })}
-              tk={tk}
+              onChangeText={(v) => setForm({ ...form, capabilities: v })}
             />
-            <Field
+            <LabeledField
+              colorScheme={resolvedTheme}
               label="调用地址（可空）"
               value={form.endpoint}
-              onChange={(v) => setForm({ ...form, endpoint: v })}
-              tk={tk}
+              onChangeText={(v) => setForm({ ...form, endpoint: v })}
             />
-            <Field
+            <LabeledField
+              colorScheme={resolvedTheme}
               label="说明（可空）"
               value={form.description}
-              onChange={(v) => setForm({ ...form, description: v })}
-              tk={tk}
+              onChangeText={(v) => setForm({ ...form, description: v })}
               multiline
             />
             <Button onPress={() => void register()} disabled={submitting}>
@@ -330,18 +330,18 @@ export function A2AConsoleScreen() {
 
         {tab === 'tasks' ? (
           <View style={styles.section}>
-            <Field
+            <LabeledField
+              colorScheme={resolvedTheme}
               label="目标智能体 ID"
               value={taskAgent}
-              onChange={setTaskAgent}
-              tk={tk}
+              onChangeText={setTaskAgent}
               placeholder="例如 research-agent"
             />
-            <Field
+            <LabeledField
+              colorScheme={resolvedTheme}
               label="任务输入（JSON 对象）"
               value={taskInput}
-              onChange={setTaskInput}
-              tk={tk}
+              onChangeText={setTaskInput}
               multiline
             />
             <Button
@@ -391,46 +391,6 @@ export function A2AConsoleScreen() {
   )
 }
 
-function Field({
-  label,
-  value,
-  onChange,
-  tk,
-  multiline,
-  placeholder,
-}: {
-  label: string
-  value: string
-  onChange: (value: string) => void
-  tk: ReturnType<typeof getTokens>
-  multiline?: boolean
-  placeholder?: string
-}) {
-  return (
-    <View style={{ gap: rnSpacing.xs }}>
-      <Text style={{ color: tk.text.primary, fontSize: rnType.bodySm.size }}>{label}</Text>
-      <Input
-        plain
-        value={value}
-        onChangeText={onChange}
-        placeholder={placeholder}
-        placeholderTextColor={tk.text.tertiary}
-        multiline={multiline}
-        style={[
-          styles.input,
-          multiline && styles.inputMultiline,
-          {
-            borderWidth: STROKE_WIDTH.base,
-            backgroundColor: tk.surface.inputBg,
-            borderColor: tk.stroke.default,
-            color: tk.text.primary,
-          },
-        ]}
-      />
-    </View>
-  )
-}
-
 const styles = StyleSheet.create({
   body: {
     gap: rnSpacing.md,
@@ -452,12 +412,5 @@ const styles = StyleSheet.create({
     lineHeight: rnType.caption.lineHeight,
   },
   banner: { borderRadius: rnRadius.md, padding: rnSpacing.sm },
-  input: {
-    borderRadius: rnRadius.md,
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
-    padding: rnSpacing.sm,
-  },
-  inputMultiline: { minHeight: 96, textAlignVertical: 'top' },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
