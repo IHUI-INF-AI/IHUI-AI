@@ -72,6 +72,7 @@ const legacySources = [
 ] as const
 
 const legacyExactPaths = [
+  '/admin/oauth-audit-dashboard',
   '/admin/event-bus-monitor',
   '/admin/database-optimization',
   '/admin/certificate',
