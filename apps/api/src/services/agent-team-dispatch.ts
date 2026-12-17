@@ -413,6 +413,8 @@ async function postDiscussionReport(input: {
           replies: input.replies,
         },
         push_im: true,
+        // 研讨成功收口后让总管在后台先想一步（只写建议回报，不自动调工具以免循环派活）。
+        auto_followup: input.ok,
       }),
       timeoutMs: REPORT_TIMEOUT_MS,
     })

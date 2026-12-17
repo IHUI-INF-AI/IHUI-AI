@@ -20,6 +20,7 @@ import logging
 import os
 import re
 import time
+import uuid
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 from typing import Any
@@ -212,6 +213,80 @@ async def _master_system_prompt(
     memory = await _agent_memory_section(user_id, memory_query)
     extra = "\n\n".join(part for part in (_now_section(), catalog, reports, memory) if part)
     return f"{base}\n\n{extra}" if extra else base
+
+
+_AUTO_FOLLOWUP_TASKS: set[asyncio.Task[Any]] = set()
+_AUTO_FOLLOWUP_MAX_CHARS = 2000
+
+
+def _spawn_master_auto_followup(user_id: str, title: str, text: str) -> None:
+    """排一条后台总管自动跟进；不阻塞写汇报的 HTTP 响应，失败只记日志。"""
+    if not user_id:
+        return
+    task = asyncio.create_task(
+        _run_master_auto_followup(user_id=user_id, title=title, text=text)
+    )
+    _AUTO_FOLLOWUP_TASKS.add(task)
+    task.add_done_callback(_AUTO_FOLLOWUP_TASKS.discard)
+
+
+async def _run_master_auto_followup(user_id: str, title: str, text: str) -> None:
+    """值班汇报收口后让总管主动想一步（2026-12-17 立）。
+
+    只在后台生成「下一步建议」并写成一条新的值班汇报，不调用任何工具、不派单：
+    自动续做必须由用户看到建议后决定，否则总管 ↔ 全队研讨之间可能无限互相触发。
+    """
+    try:
+        display_name = normalize_master_display_name(None)
+        prompt = (
+            "你是总管。刚收到一条后台/协作团队收口的值班汇报：\n\n"
+            f"标题：{title or '值班汇报'}\n正文：\n{(text or '').strip()[:3000]}\n\n"
+            "请直接写出下一步推进建议（最多 3 条，按优先级），说清建议谁来做、先做什么、有什么风险。"
+            "不要重复汇报原文；当前处于自动跟进模式，没有可用工具，不要假装已经调用了工具或已经派单。"
+        )
+        system_prompt = await _master_system_prompt(display_name, user_id, title)
+        followup_session = f"auto-followup-{uuid.uuid4().hex[:12]}"
+        tier_token = set_current_tier(await _master_tier_for(user_id))
+        try:
+            result = await conversation_service.chat(
+                user_input=prompt,
+                session_id=followup_session,
+                model=await _master_model_for(user_id, None),
+                allowed_tools=[],
+                max_iterations=1,
+                user_id=user_id,
+                user_role=0,
+                system_prompt=system_prompt,
+                skip_intent=True,
+            )
+        finally:
+            reset_current_tier(tier_token)
+            # 自动跟进是一次性内部会话，用完即清，别在记忆里留下无数垃圾会话。
+            try:
+                await memory_store.clear(
+                    followup_session,
+                    user_id=memory_store.scope_user_id(followup_session, user_id),
+                )
+            except Exception:  # noqa: BLE001 -- 清临时会话失败不影响跟进结果
+                logger.debug("master auto followup cleanup failed", exc_info=True)
+        data = conversation_service.result_to_dict(result)
+        suggestion = str(data.get("final_response") or "").strip()
+        if not suggestion or suggestion.startswith(_LLM_FAILURE_PREFIX):
+            logger.info("master auto followup skipped: empty or failed response")
+            return
+        if len(suggestion) > _AUTO_FOLLOWUP_MAX_CHARS:
+            suggestion = f"{suggestion[:_AUTO_FOLLOWUP_MAX_CHARS]}…"
+        followup_title = f"总管跟进 · {title or '值班汇报'}".strip()[:120]
+        await notify_master(
+            user_id=user_id,
+            text=suggestion,
+            title=followup_title,
+            source="master_auto_followup",
+            metadata={"autoFollowup": True, "sourceTitle": title},
+            push_im=False,
+        )
+    except Exception as error:  # noqa: BLE001 -- 自动跟进失败不能影响主流程
+        logger.warning("[master-auto-followup] 自动跟进失败: %s", error)
 
 
 async def _master_model_for(user_id: str | None, explicit: str | None) -> str:
@@ -1106,6 +1181,10 @@ class MasterReportCreateRequest(BaseModel):
     source: str = Field(default="agent_report", max_length=60)
     metadata: dict[str, Any] = Field(default_factory=dict)
     push_im: bool = True
+    auto_followup: bool = Field(
+        default=False,
+        description="写完后是否让总管在后台自动生成一条下一步建议（只建议、不调工具）。",
+    )
 
 
 @router.post("/chat/reports")
@@ -1130,6 +1209,17 @@ async def master_chat_report_create(
     )
     if not result.get("ok"):
         raise HTTPException(status_code=500, detail="值班汇报写入失败")
+    auto_followup_scheduled = bool(
+        body.auto_followup
+        and user_id
+        and body.metadata.get("ok") is not False
+    )
+    if auto_followup_scheduled:
+        _spawn_master_auto_followup(
+            user_id=user_id,
+            title=body.title.strip() or "值班汇报",
+            text=body.text,
+        )
     return {
         "code": 0,
         "message": "ok",
@@ -1138,6 +1228,7 @@ async def master_chat_report_create(
             "sessionId": result.get("sessionId"),
             "imPushCount": int(result.get("imPushCount") or 0),
             "imPushOk": int(result.get("imPushOk") or 0),
+            "autoFollowupScheduled": auto_followup_scheduled,
         },
     }
 

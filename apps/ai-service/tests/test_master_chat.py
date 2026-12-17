@@ -760,6 +760,7 @@ async def test_report_create_endpoint_writes_via_master_notify(
         "sessionId": "master-notify",
         "imPushCount": 1,
         "imPushOk": 1,
+        "autoFollowupScheduled": False,
     }
 
 
@@ -788,6 +789,162 @@ async def test_report_create_endpoint_fails_loudly_when_write_fails(
             MasterReportCreateRequest(text="写不进去的汇报"),
         )
     assert exc.value.status_code == 500
+
+
+@pytest.mark.asyncio
+async def test_report_create_schedules_master_auto_followup_only_for_ok_reports(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """研讨成功收口可请求总管自动跟进；失败回报或未带标记时不自动唤醒。"""
+    from app.api.v1 import master_chat as module
+    from app.api.v1.master_chat import MasterReportCreateRequest
+
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    async def fake_notify(**kwargs: Any) -> dict[str, Any]:
+        return {"ok": True, "written": True, "sessionId": "master-notify"}
+
+    spawned: list[tuple[str, str, str]] = []
+
+    def fake_spawn(user_id: str, title: str, text: str) -> None:
+        spawned.append((user_id, title, text))
+
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+    monkeypatch.setattr(module, "notify_master", fake_notify)
+    monkeypatch.setattr(module, "_spawn_master_auto_followup", fake_spawn)
+    request = Request({"type": "http", "method": "POST", "path": "/api/v1/ai/master/chat/reports"})
+
+    ok_body = await module.master_chat_report_create(
+        request,
+        MasterReportCreateRequest(
+            title="全队研讨 · 内容组",
+            text="全队研讨收口了（completed）。",
+            metadata={"ok": True},
+            auto_followup=True,
+        ),
+    )
+    assert spawned == [("user-1", "全队研讨 · 内容组", "全队研讨收口了（completed）。")]
+    assert ok_body["data"]["autoFollowupScheduled"] is True
+
+    failed_body = await module.master_chat_report_create(
+        request,
+        MasterReportCreateRequest(
+            title="全队研讨 · 内容组",
+            text="全队研讨没跑成：超时",
+            metadata={"ok": False},
+            auto_followup=True,
+        ),
+    )
+    assert failed_body["data"]["autoFollowupScheduled"] is False
+    assert len(spawned) == 1
+
+
+@pytest.mark.asyncio
+async def test_run_master_auto_followup_writes_suggestion_without_tools(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """自动跟进只产出下一步建议并写成「总管跟进」值班汇报，不给工具防自动派活循环。"""
+    from app.api.v1 import master_chat as module
+
+    captured_chat: dict[str, Any] = {}
+    captured_notify: dict[str, Any] = {}
+
+    async def fake_system_prompt(*_args: Any, **_kwargs: Any) -> str:
+        return "SYS"
+
+    async def fake_model(_uid: str | None, _explicit: str | None) -> str:
+        return "test-model"
+
+    async def fake_tier(_uid: str | None) -> str:
+        return "auto"
+
+    async def fake_chat(**kwargs: Any) -> object:
+        captured_chat.update(kwargs)
+        return object()
+
+    async def fake_notify(**kwargs: Any) -> dict[str, Any]:
+        captured_notify.update(kwargs)
+        return {"ok": True}
+
+    monkeypatch.setattr(module, "_master_system_prompt", fake_system_prompt)
+    monkeypatch.setattr(module, "_master_model_for", fake_model)
+    monkeypatch.setattr(module, "_master_tier_for", fake_tier)
+    monkeypatch.setattr(module.conversation_service, "chat", fake_chat)
+    monkeypatch.setattr(
+        module.conversation_service,
+        "result_to_dict",
+        lambda _result: {"final_response": "建议先让内容组出 3 个选题，再交接给设计组。"},
+    )
+    monkeypatch.setattr(module, "notify_master", fake_notify)
+
+    await module._run_master_auto_followup(
+        "user-1",
+        "全队研讨 · 内容组",
+        "全队研讨收口了（completed）。",
+    )
+
+    assert captured_chat["allowed_tools"] == []
+    assert captured_chat["max_iterations"] == 1
+    assert captured_chat["skip_intent"] is True
+    assert str(captured_chat["session_id"]).startswith("auto-followup-")
+    assert "全队研讨 · 内容组" in captured_chat["user_input"]
+    assert "不要假装已经调用了工具" in captured_chat["user_input"]
+    assert captured_notify["source"] == "master_auto_followup"
+    assert captured_notify["title"] == "总管跟进 · 全队研讨 · 内容组"
+    assert captured_notify["push_im"] is False
+    assert captured_notify["metadata"] == {
+        "autoFollowup": True,
+        "sourceTitle": "全队研讨 · 内容组",
+    }
+    assert captured_notify["text"] == "建议先让内容组出 3 个选题，再交接给设计组。"
+
+
+@pytest.mark.asyncio
+async def test_run_master_auto_followup_swallows_failures(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """自动跟进异常不能冒泡拖垮写汇报；失败回复也不写成值班汇报。"""
+    from app.api.v1 import master_chat as module
+
+    notified: list[dict[str, Any]] = []
+
+    async def fake_system_prompt(*_args: Any, **_kwargs: Any) -> str:
+        return "SYS"
+
+    async def fake_model(_uid: str | None, _explicit: str | None) -> str:
+        return "test-model"
+
+    async def fake_tier(_uid: str | None) -> str:
+        return "auto"
+
+    async def failing_chat(**kwargs: Any) -> object:
+        raise RuntimeError("model down")
+
+    async def fake_notify(**kwargs: Any) -> dict[str, Any]:
+        notified.append(kwargs)
+        return {"ok": True}
+
+    monkeypatch.setattr(module, "_master_system_prompt", fake_system_prompt)
+    monkeypatch.setattr(module, "_master_model_for", fake_model)
+    monkeypatch.setattr(module, "_master_tier_for", fake_tier)
+    monkeypatch.setattr(module.conversation_service, "chat", failing_chat)
+    monkeypatch.setattr(module, "notify_master", fake_notify)
+
+    await module._run_master_auto_followup("user-1", "值班汇报", "正文")
+    assert notified == []
+
+    async def ok_chat(**kwargs: Any) -> object:
+        return object()
+
+    monkeypatch.setattr(module.conversation_service, "chat", ok_chat)
+    monkeypatch.setattr(
+        module.conversation_service,
+        "result_to_dict",
+        lambda _result: {"final_response": "[LLM 调用失败] 通道异常"},
+    )
+    await module._run_master_auto_followup("user-1", "值班汇报", "正文")
+    assert notified == []
 
 
 @pytest.mark.asyncio
