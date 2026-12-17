@@ -17,14 +17,15 @@ import type { RouteProp } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { PageShell, getTokens } from '@ihui/rn-app'
-import { Button, Loading } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 import { shareContent } from '@ihui/ui-native/share'
-import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
-import { FONT_WEIGHTS, STROKE_WIDTH, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { toFriendlyOr } from '@ihui/shared/utils'
+import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
+import Loading from '../components/common/Loading'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type ChatShareRoute = RouteProp<RootStackParamList, 'ChatShare'>
@@ -45,10 +46,7 @@ interface SharedConversationDetail {
 const SHARE_TOKEN_RE = /^[a-zA-Z0-9]{16}$/
 
 function formatMessageTime(value?: string): string {
-  if (!value) return ''
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
-  return formatDateByTemplate(date, 'YYYY-MM-DD HH:mm')
+  return formatDateByTemplate(value, 'YYYY-MM-DD HH:mm')
 }
 
 export function ChatShareScreen() {
@@ -108,8 +106,7 @@ export function ChatShareScreen() {
     >
       {loading ? (
         <View style={styles.center}>
-          <Loading size={20} color={tk.text.secondary} />
-          <Text style={styles.muted}>{t('common.loading')}</Text>
+          <Loading text={t('common.loading')} />
         </View>
       ) : error ? (
         <View style={styles.center}>
@@ -163,13 +160,16 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       alignItems: 'center',
       justifyContent: 'center',
       gap: rnSpacing.sm,
-      padding: rnSpacing.lg,
     },
-    content: { gap: rnSpacing.sm, padding: rnSpacing.md },
+    content: {
+      gap: rnSpacing.sm,
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom,
+    },
     card: {
       backgroundColor: tk.surface.card,
       borderColor: tk.stroke.default,
-      borderWidth: STROKE_WIDTH.base,
+      borderWidth: 1,
       borderRadius: rnRadius.md,
       padding: rnSpacing.md,
       gap: rnSpacing.xs,
@@ -185,17 +185,9 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       padding: rnSpacing.xs,
       fontSize: rnType.caption.size,
     },
-    messageText: {
-      color: tk.text.primary,
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-    },
+    messageText: { color: tk.text.primary, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight },
     muted: { color: tk.text.secondary, fontSize: rnType.caption.size },
     errorText: { color: tk.text.primary, fontSize: rnType.body.size, textAlign: 'center' },
-    buttonText: {
-      color: tk.text.primary,
-      fontSize: rnType.body.size,
-      fontWeight: FONT_WEIGHTS.medium,
-    },
+    buttonText: { color: tk.text.primary, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.medium },
   })
 }
