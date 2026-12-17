@@ -89,6 +89,7 @@ function buildScan(lines: string[], content: string): HealScan {
 
 /** 围栏行判据(两种写法同源,任何一处改动都必须两边同改)。 */
 function isFenceLine(line: string): boolean {
+  if (!line.includes('```') && !line.includes('~~~')) return false
   return FENCE_LINE_RE.test(line) || /^\s*```/.test(line)
 }
 
@@ -117,7 +118,6 @@ const VOID_HTML = new Set([
   'wbr',
 ])
 
-type InlineKind = 'backtick' | 'bold' | 'underbold' | 'strike'
 
 /** 检测未闭合的代码块围栏(奇数个 ``` 表示未闭合,流式中的常见情况)。 */
 export function hasUnclosedFence(content: string): boolean {
@@ -189,21 +189,21 @@ function shieldSetextUnderline(content: string): string {
  * 扫描顺序、奇偶翻转、opener 记账、isOnLastLine 谓词逐字不变。
  */
 function inlineDelimiterSuffix(scan: HealScan): string {
+  // 性能(2026-12-17 对标 Chrome):旧实现每行 stripInlineCode 重建字符串 + 4 次
+  // matchAll 正则迭代;改为每行单趟字符扫描,行内代码内跳过标记计数,无标记行直接跳过。
+  // 奇偶/末次出现行语义与原实现逐字等价:最终 parity=1 时 unmatched opener 必是
+  // 最后一次出现的那一个 ⇒ opener 在末行 ⇔ 最后一次出现发生在末行。
   const lines = scan.lines
   const lastLineIndex = lines.length - 1
   let inFence = false
-  const openersOnLastLine: Record<InlineKind, boolean> = {
-    backtick: false,
-    bold: false,
-    underbold: false,
-    strike: false,
-  }
-  const parity: Record<InlineKind, number> = {
-    backtick: 0,
-    bold: 0,
-    underbold: 0,
-    strike: 0,
-  }
+  let backtickParity = 0
+  let boldParity = 0
+  let underboldParity = 0
+  let strikeParity = 0
+  let lastBacktickLine = -1
+  let lastBoldLine = -1
+  let lastUnderboldLine = -1
+  let lastStrikeLine = -1
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i] ?? ''
     if (scan.fenceLine[i]) {
@@ -211,30 +211,58 @@ function inlineDelimiterSuffix(scan: HealScan): string {
       continue
     }
     if (inFence) continue
-    const visible = stripInlineCode(line)
-    const scan2 = (kind: InlineKind, re: RegExp, source: string): void => {
-      re.lastIndex = 0
-      for (const _match of source.matchAll(re)) {
-        void _match
-        parity[kind] ^= 1
-        if (parity[kind] === 1) openersOnLastLine[kind] = i === lastLineIndex
+    if (
+      !line.includes('`') &&
+      !line.includes('*') &&
+      !line.includes('_') &&
+      !line.includes('~')
+    ) {
+      continue
+    }
+    const tickAt = line.indexOf('`')
+    if (tickAt !== -1) {
+      let count = 0
+      let pos = tickAt
+      while (pos !== -1) {
+        count += 1
+        pos = line.indexOf('`', pos + 1)
+      }
+      backtickParity ^= count & 1
+      lastBacktickLine = i
+    }
+    let inCode = false
+    for (let j = 0; j < line.length; j += 1) {
+      const ch = line[j]
+      if (ch === '`') {
+        inCode = !inCode
+        continue
+      }
+      if (inCode) continue
+      const next = line[j + 1]
+      if (ch === '*' && next === '*') {
+        boldParity ^= 1
+        lastBoldLine = i
+        j += 1
+      } else if (ch === '_' && next === '_') {
+        underboldParity ^= 1
+        lastUnderboldLine = i
+        j += 1
+      } else if (ch === '~' && next === '~') {
+        strikeParity ^= 1
+        lastStrikeLine = i
+        j += 1
       }
     }
-    if (line.includes('`')) scan2('backtick', /`/g, line)
-    if (visible.includes('**')) scan2('bold', /\*\*/g, visible)
-    if (visible.includes('__')) scan2('underbold', /__/g, visible)
-    if (visible.includes('~~')) scan2('strike', /~~/g, visible)
   }
 
   const closers =
-    (parity.bold === 1 && openersOnLastLine.bold ? '**' : '') +
-    (parity.underbold === 1 && openersOnLastLine.underbold ? '__' : '') +
-    (parity.strike === 1 && openersOnLastLine.strike ? '~~' : '') +
-    (parity.backtick === 1 && openersOnLastLine.backtick ? '`' : '')
+    (boldParity === 1 && lastBoldLine === lastLineIndex ? '**' : '') +
+    (underboldParity === 1 && lastUnderboldLine === lastLineIndex ? '__' : '') +
+    (strikeParity === 1 && lastStrikeLine === lastLineIndex ? '~~' : '') +
+    (backtickParity === 1 && lastBacktickLine === lastLineIndex ? '`' : '')
 
   return closers + emphasisSuffix(scan.lastOutside)
 }
-
 function emphasisSuffix(line: string): string {
   const source = stripInlineCode(line)
   let starOpen = false
