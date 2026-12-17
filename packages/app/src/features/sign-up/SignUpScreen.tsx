@@ -6,7 +6,6 @@ import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { ClipboardList } from 'lucide-react-native'
 import {
-  ICON_SIZES,
   FONT_WEIGHTS,
   rnHue,
   rnSpacing,
@@ -19,8 +18,9 @@ import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/t
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
+import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
-import { Loading, badgeBox, cardSurfaceRaised, badgeTextStyle } from '@ihui/ui-native'
+import { badgeBox, cardSurfaceRaised, badgeTextStyle } from '@ihui/ui-native'
 /**
  * 我的报名共享屏 —— 承载 web /user/sign-up(课程报名 + 试卷报名两路聚合)。
  *
@@ -124,21 +124,11 @@ export function SignUpScreen({
       />
       <ScrollView contentContainerStyle={styles.scroll}>
         {loading ? (
-          stateBlock(
-            <>
-              <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
-              <Text style={styles.muted}>{L.loading}</Text>
-            </>,
-          )
+          <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
         ) : error ? (
           stateBlock(<Text style={styles.muted}>{error}</Text>)
         ) : rows.length === 0 ? (
-          stateBlock(
-            <>
-              <ClipboardList size={ICON_SIZES['4xl']} color={tk.text.secondary} strokeWidth={1.6} />
-              <Text style={styles.muted}>{L.empty}</Text>
-            </>,
-          )
+          <EmptyState icon={ClipboardList} title={L.empty} colorScheme={colorScheme} />
         ) : (
           <View style={styles.list}>
             {rows.map((row) => {

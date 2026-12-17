@@ -93,8 +93,8 @@ const mkEas =
   (entry, token) =>
   (args, opts = {}) =>
     sh(process.execPath, [entry, ...args], {
-      env: { EXPO_TOKEN: token || '', EAS_NON_INTERACTIVE: '1' },
       ...opts,
+      env: { EXPO_TOKEN: token || '', EAS_NON_INTERACTIVE: '1', ...(opts.env ?? {}) },
     })
 
 // ── 纯判据(镜像测试直接 import,不在测试里复抄) ──
@@ -242,7 +242,8 @@ export function assertOtaVersionPair(appConfigSrc, env = {}) {
   if (!usesRuntime && !usesPublic) {
     return {
       status: STATUS.UNJUDGED,
-      detail: 'app.config 未消费 IHUI_MOBILE_VERSION / EXPO_PUBLIC_IHUI_MOBILE_VERSION,判据被删,拒绝放行',
+      detail:
+        'app.config 未消费 IHUI_MOBILE_VERSION / EXPO_PUBLIC_IHUI_MOBILE_VERSION,判据被删,拒绝放行',
     }
   }
   if (!usesRuntime || !usesPublic) {
@@ -361,6 +362,46 @@ export function newestUpdateGroup(jsonBody, name) {
   for (const b of hit.updateBranches ?? []) walk(b.updateGroups)
   groups.sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? '')))
   return groups[0] ?? null
+}
+
+/**
+ * OTA 发布必须把生产公共环境变量显式喂给 `eas update`。
+ * 立因(2026-12-17 实测):`eas update --environment production` 只读 EAS 服务端环境变量,
+ * 本仓 production 环境零变量;`eas.json` 的 build.production.env 不会自动注入 update。
+ * 漏 inject 时 bundle 内 EXPO_PUBLIC_API_BASE_URL 退回默认 http://localhost:8802,
+ * 发布包启动即被判"指向本机回环"拒绝联网/拒启,所有用户网络全断。
+ */
+export function otaPublicEnvStatus(easJson, name) {
+  const env = easJson?.build?.[name]?.env
+  if (!env || typeof env !== 'object') {
+    return { status: STATUS.MISSING, detail: `eas.json 缺 build.${name}.env`, env: {} }
+  }
+  const api = String(env.EXPO_PUBLIC_API_BASE_URL ?? '').trim()
+  if (!api) {
+    return {
+      status: STATUS.MISSING,
+      detail: `build.${name}.env 缺 EXPO_PUBLIC_API_BASE_URL ⇒ OTA bundle 会回退 localhost`,
+      env: {},
+    }
+  }
+  if (/^https?:\/\/(?:localhost|127\.0\.0\.1|10\.0\.2\.2)(?::|\/|$)/i.test(api)) {
+    return {
+      status: STATUS.MISSING,
+      detail: `build.${name}.env 的 EXPO_PUBLIC_API_BASE_URL 指向本机回环(${api})`,
+      env: {},
+    }
+  }
+  const picked = {}
+  for (const [k, v] of Object.entries(env)) {
+    if (typeof v === 'string' && (k.startsWith('EXPO_PUBLIC_') || k === 'WX_APP_APPID')) {
+      picked[k] = v
+    }
+  }
+  return {
+    status: STATUS.FOUND,
+    detail: `注入 ${Object.keys(picked).sort().join('、')} (API=${api})`,
+    env: picked,
+  }
 }
 
 /**
@@ -508,6 +549,9 @@ function takeEvidence({ withEas = true, withConfig = true }) {
   const appJson = JSON.parse(readFileSync(join(RN_DIR, 'app.json'), 'utf8')).expo ?? {}
   const easJson = JSON.parse(readFileSync(join(RN_DIR, 'eas.json'), 'utf8'))
   const submit = checkSubmitProfile(easJson, { packageName: appJson?.android?.package })
+  const otaEnv = Object.fromEntries(
+    CHANNELS.map((name) => [name, otaPublicEnvStatus(easJson, name)]),
+  )
 
   let ign
   try {
@@ -668,6 +712,7 @@ function takeEvidence({ withEas = true, withConfig = true }) {
     saKey,
     submit,
     appJson,
+    otaEnv,
     slot,
     site,
     prodHost,
@@ -722,11 +767,10 @@ export function storeDimensionBasis({ root = ROOT, read = readFileSync } = {}) {
     journaled = hasTag(read(join(dir, 'meta/_journal.json'), 'utf8'))
     if (!journaled) {
       try {
-        const head = gitRaw(
-          ['show', 'HEAD:packages/database/drizzle/meta/_journal.json'],
-          root,
-          { timeout: 30_000, maxBuffer: 16 << 20 },
-        )
+        const head = gitRaw(['show', 'HEAD:packages/database/drizzle/meta/_journal.json'], root, {
+          timeout: 30_000,
+          maxBuffer: 16 << 20,
+        })
         if (hasTag(head)) {
           journaled = true
           diskLag = true
@@ -818,6 +862,13 @@ export function buildLegs(ev) {
       { k: 'Expo 身份', ...ev.whoami },
       { k: 'runtimeVersion 桶', ...ev.runtime },
       { k: `渠道 ${name}`, ...ch(name) },
+      {
+        k: 'OTA 公共环境变量',
+        ...(ev.otaEnv?.[name] ?? {
+          status: STATUS.UNJUDGED,
+          detail: '未取(eas.json build 环境变量未读取)',
+        }),
+      },
       {
         k: 'updates.url',
         status: ev.appJson?.updates?.url ? STATUS.FOUND : STATUS.MISSING,
@@ -1036,7 +1087,10 @@ async function main() {
       // 15 min 不够:2026-11-05/06 三次成功轮实测 3.5–9 min,而 2026-11-06T144615Z 一轮超过
       // 15 min 被 execFileSync 杀掉(exit=null,stdout 只剩入口横幅)。放宽到 30 min,超过才按
       // "真卡死"处理 —— 外层计划任务单轮上限 4h,不会因此无限挂。
-      { timeout: 1800000 },
+      {
+        timeout: 1800000,
+        env: ev.otaEnv?.[channel]?.env ?? {},
+      },
     )
     for (const line of summaryLines(r.out)) console.log(`  ${line}`)
     if (r.code !== 0) {
@@ -1276,6 +1330,7 @@ export const __test__ = {
   CLI_BOOL_FLAGS,
   probeRuntimeVersion,
   assertOtaVersionPair,
+  otaPublicEnvStatus,
   buildLegs,
   buildStoreLegs,
   render,
