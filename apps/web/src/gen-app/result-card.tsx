@@ -96,8 +96,8 @@ export function GenAppResultCard({ result }: { result: unknown }) {
   }
 
   return (
-    <section className="mt-2 overflow-hidden rounded-lg border border-stroke-success/80 bg-gradient-to-br from-white via-emerald-50/40 to-white shadow-elevation-sm">
-      <header className="flex items-start gap-3 border-b border-stroke-success/80 px-4 py-3.5">
+    <section className="mt-2 overflow-hidden rounded-lg border border-stroke-success-soft bg-gradient-to-br from-white via-emerald-50/40 to-white shadow-elevation-sm">
+      <header className="flex items-start gap-3 border-b border-stroke-success-soft px-4 py-3.5">
         <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-elevation-sm">
           <Sparkles className="h-4.5 w-4.5" />
         </span>

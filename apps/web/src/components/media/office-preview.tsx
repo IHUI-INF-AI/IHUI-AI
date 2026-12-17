@@ -560,7 +560,7 @@ function DocxBody({
         'line-height:1',
         'cursor:pointer',
         // 豁免类别: xlsx 网格内嵌 pin 的聚焦环(动态 DOM,不在 Tailwind class 体系;
-        // 环形投影仿 React 侧 ring-stroke-brand-ai/50 的选中反馈,非 elevation)
+        // 环形投影仿 React 侧 ring-stroke-brand-ai-soft 的选中反馈,非 elevation)
         pin.id === focusedAnnotationId ? 'box-shadow:0 0 0 2px rgba(124,58,237,.45)' : '',
       ].join(';')
       marker.addEventListener('click', (event) => {
@@ -789,8 +789,8 @@ function XlsxGrid({
       }}
       className={cn(
         'h-auto',
-        'ml-1 inline-flex h-4 w-4 items-center justify-center rounded-md border border-stroke-brand-ai/60 bg-violet-100 text-[9px] leading-none text-violet-700',
-        pin.id === focusedAnnotationId && 'ring-2 ring-stroke-brand-ai/50',
+        'ml-1 inline-flex h-4 w-4 items-center justify-center rounded-md border border-stroke-brand-ai-soft bg-violet-100 text-[9px] leading-none text-violet-700',
+        pin.id === focusedAnnotationId && 'ring-2 ring-stroke-brand-ai-soft',
       )}
     >
       {/* 2026-11-28:字符 ● → lucide 矢量圆点(fill 继承字色) */}
@@ -866,7 +866,7 @@ function XlsxGrid({
                   className={cn(
                     'border border-stroke-default bg-muted/50 px-2 py-1 text-left font-medium',
                     cellPins.some((pin) => pin.id === focusedAnnotationId) &&
-                      'ring-2 ring-inset ring-stroke-brand-ai/60',
+                      'ring-2 ring-inset ring-stroke-brand-ai-soft',
                   )}
                 >
                   {h}
@@ -902,7 +902,7 @@ function XlsxGrid({
                     className={cn(
                       'cursor-pointer border border-stroke-default px-2 py-1 hover:bg-muted/50',
                       cellPins.some((pin) => pin.id === focusedAnnotationId) &&
-                        'bg-violet-50 ring-2 ring-inset ring-stroke-brand-ai/60 dark:bg-violet-950/20',
+                        'bg-violet-50 ring-2 ring-inset ring-stroke-brand-ai-soft dark:bg-violet-950/20',
                     )}
                   >
                     {c}

@@ -31,7 +31,7 @@ export function CirclesPanel({ isLoading, error, circles }: Props) {
       ) : error ? (
         // 同 AsksPanel:文案必须经 toUserFriendlyMessage,否则 401 的原文会直接摊给用户,
         // 而带着 status 的身份在这一步又被丢一次(守门 135 的第二半)。
-        // 容器沿用既有的"染色底 + 完整描边"(bg-destructive/10 + border-stroke-danger/50),
+        // 容器沿用既有的"染色底 + 完整描边"(bg-destructive/10 + border-stroke-danger-soft),
         // 不是实底黑块;图标位刻意留空 —— §4 禁止把告警图形当错误态的唯一表达。
         <div className="form-error-box">{toUserFriendlyMessage(error)}</div>
       ) : circles.length === 0 ? (

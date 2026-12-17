@@ -110,7 +110,7 @@ export function GenerationFrame({
         {status === 'error' && error && (
           <div
             role="alert"
-            className="rounded-md border border-stroke-danger/30 bg-destructive/5 p-2 text-label text-destructive"
+            className="rounded-md border border-stroke-danger-soft bg-destructive/5 p-2 text-label text-destructive"
           >
             {error}
           </div>

@@ -205,7 +205,7 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
 
       {/* 合并冲突提示 */}
       {p.mergeConflicts && p.mergeConflicts.length > 0 && (
-        <div className="rounded-md border border-stroke-warning/40 bg-amber-500/5 p-2">
+        <div className="rounded-md border border-stroke-warning-soft bg-amber-500/5 p-2">
           <p className="text-label font-medium text-amber-700 dark:text-amber-400">
             合并冲突({p.mergeConflicts.length} 处,已用 LLM 自动解决)
           </p>

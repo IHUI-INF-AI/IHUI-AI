@@ -275,7 +275,7 @@ export function MessageCenterScreen({
                               accessibilityLabel={t('messageCenter.deleteConv')}
                               onPress={() => onDeleteConversation(conv)}
                             >
-                              <Trash2 size={ICON_SIZES.md} color={tk.text.secondary} />
+                              <Trash2 size={ICON_SIZES.sm} color={tk.text.secondary} />
                             </Button>
                           ) : null}
                           {/* 置顶切换(D20 G-11 端内接线):图标即动作,与 web 菜单同形;
@@ -289,9 +289,9 @@ export function MessageCenterScreen({
                               onPress={() => onTogglePin(conv)}
                             >
                               {conv.pinned ? (
-                                <PinOff size={ICON_SIZES.md} color={tk.text.primary} />
+                                <PinOff size={ICON_SIZES.sm} color={tk.text.primary} />
                               ) : (
-                                <Pin size={ICON_SIZES.md} color={tk.text.secondary} />
+                                <Pin size={ICON_SIZES.sm} color={tk.text.secondary} />
                               )}
                             </Button>
                           ) : null}

@@ -151,7 +151,7 @@ export function SelectionAnnotationBar({
           onPress={() => removeAllAnnotations(conversationId, messageId)}
           accessibilityLabel={t('selectionAnnotations.removeAll')}
         >
-          <Eraser size={ICON_SIZES.sm} color={tokens.text.secondary} />
+          <Eraser size={ICON_SIZES.md} color={tokens.text.secondary} />
         </Button>
       </View>
       {open ? (

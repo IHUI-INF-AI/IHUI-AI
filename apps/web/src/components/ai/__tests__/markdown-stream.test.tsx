@@ -380,7 +380,7 @@ describe('MarkdownStream - P2 中期增强 oneDark → oneLight 主题切换', (
     // 第一次:light
     mockUseTheme.mockReturnValue({ resolvedTheme: 'light' } as ReturnType<typeof mockUseTheme>)
     const content = '```js\nconst x = 1\n```'
-    const { container, rerender } = render(<MarkdownStream content={content} />)
+    const { container, rerender } = render(<MarkdownStream content={content} collapseLines={5} />)
 
     await waitFor(() => {
       expect(container.querySelector('[data-testid="syntax-highlighter"]')).toBeTruthy()
@@ -389,9 +389,10 @@ describe('MarkdownStream - P2 中期增强 oneDark → oneLight 主题切换', (
     const sh1 = container.querySelector('[data-testid="syntax-highlighter"]') as HTMLElement
     expect(sh1.getAttribute('data-style-key')).toContain('oneLight')
 
-    // 第二次:dark(re-render 期间所有 useTheme 调用都返回 dark)
+    // 第二次:dark。真实运行时由代码块内部 useTheme 订阅驱动；测试里的 useTheme 是静态桩，
+    // 用 prop 变化触发父级重渲染，验证样式对象确实从 light 引用切到 dark 引用。
     mockUseTheme.mockReturnValue({ resolvedTheme: 'dark' } as ReturnType<typeof mockUseTheme>)
-    rerender(<MarkdownStream content={content} />)
+    rerender(<MarkdownStream content={content} collapseLines={6} />)
 
     await waitFor(() => {
       const sh2 = container.querySelector('[data-testid="syntax-highlighter"]') as HTMLElement

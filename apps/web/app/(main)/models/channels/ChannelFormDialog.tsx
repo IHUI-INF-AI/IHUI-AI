@@ -216,7 +216,7 @@ export default function ChannelFormDialog({
               />
             </div>
           </div>
-          <div className="flex items-center justify-between rounded-md px-3 py-2">
+<div className="flex items-center justify-between rounded-md px-3 py-2">
             <Label htmlFor="ch-enabled" className="text-label">
               启用此渠道
             </Label>

@@ -3302,7 +3302,7 @@ export function ChatScreen() {
                 style={styles.materialCardClose}
                 accessibilityLabel={t('chat.matDeleteA11y')}
               >
-                <X size={ICON_SIZES.md} color={tokens.text.secondary} />
+                <X size={ICON_SIZES.sm} color={tokens.text.secondary} />
               </Button>
               <Text style={styles.materialCardTitle} numberOfLines={1}>
                 {card.title}
@@ -3335,7 +3335,7 @@ export function ChatScreen() {
                 style={styles.imgsListClose}
                 accessibilityLabel={t('chat.imageDelete')}
               >
-                <X size={ICON_SIZES.md} color={tokens.surface.light} />
+                <X size={ICON_SIZES.sm} color={tokens.surface.light} />
               </Button>
             </View>
           ))}
@@ -4794,7 +4794,7 @@ export function ChatScreen() {
             accessibilityLabel={t('chat.menuAnnotateImage')}
           >
             {/* D124:图片标注编辑器入口(与关闭钮同一行,左移一个按钮位) */}
-            <PenLine size={ICON_SIZES.md} color={tokens.text.primary} />
+            <PenLine size={ICON_SIZES.xl} color={tokens.text.primary} />
           </Button>
         </View>
       </AppModal>

@@ -418,7 +418,7 @@ export function PasswordLoginForm({
                 type="button"
                 onClick={() => void refreshCaptcha()}
                 aria-label={t('auth.captchaRefresh')}
-                className="inline-flex shrink-0 items-center justify-center rounded-md border border-stroke-field bg-background px-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                className="inline-flex shrink-0 items-center justify-center rounded-md border border-stroke-default bg-background px-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                 tabIndex={-1}
               >
                 <span
@@ -474,7 +474,7 @@ export function PasswordLoginForm({
               'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
               rememberPassword
                 ? 'border-transparent bg-cta text-cta-foreground'
-                : 'border-stroke-field bg-background group-hover:border-stroke-strong',
+                : 'border-stroke-default bg-background group-hover:border-stroke-strong',
             )}
           >
             {rememberPassword && <Check aria-hidden="true" className="h-3 w-3" strokeWidth={3} />}
@@ -524,7 +524,7 @@ export function PasswordLoginForm({
                   'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
                   savePassword
                     ? 'border-transparent bg-cta text-cta-foreground'
-                    : 'border-stroke-field bg-background group-hover:border-stroke-strong',
+                    : 'border-stroke-default bg-background group-hover:border-stroke-strong',
                 )}
               >
                 {savePassword && <Check aria-hidden="true" className="h-3 w-3" strokeWidth={3} />}

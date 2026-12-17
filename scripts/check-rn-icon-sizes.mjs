@@ -23,8 +23,11 @@
  *   C 参数/解构默认值 `size = 数字` 必须红(头像盒等非图标默认值在 ALLOWED_SIZE_DEFAULTS 逐条留痕);
  *   D 变量声明名字含 ICON|GLYPH|QR_SIZE|EMOJI_SIZE|DIAMOND_FONT_SIZE|QR_CLOSE_FONT_SIZE 的常量不得写死数字或取 rnType.*.size;
  *   E 样式键含 Icon|Glyph|Emoji 的 `fontSize` 不得取 rnType.*.size 或数字字面量(Text/emoji 字形也走 token);
- *   F `<Button>` 内图标尺寸按按钮档位收口:mini → ICON_SIZES.sm(14),其余 → ICON_SIZES.md(16),
+ *   F `<Button>` 内图标尺寸按按钮档位收口:mini / icon-3xs → ICON_SIZES.sm(14),
+ *     icon-xl → ICON_SIZES.xl(20),其余 → ICON_SIZES.md(16),
  *     顶栏纯图标动作例外白名单 ICON_SIZES['4xl'](32)。
+ *   G `<Avatar>` 的 size 是头像盒直径,组件契约允许逻辑 px 数字或 xs/sm/md/lg/xl 档,
+ *     不按图标字形尺寸判(避免把头像盒当成 lucide 图标)。
  *
  * 取材纪律:与 check-rn-ui-single-source 同面 —— `--staged` 判索引面、默认 HEAD 面、
  * `--worktree` 仅人工复核;取不到输入 exit 2 显式未判定。`--dir <path>` 可对任意目录做本地审计。
@@ -214,15 +217,25 @@ function scanSource(rel, text) {
   function checkButtonIcons(buttonOpening) {
     const open = buttonOpening
     let sizeAttr = null
+    let dynamicSize = false
     for (const a of open.attributes.properties) {
-      if (ts.isJsxAttribute(a) && a.name.getText(sf) === 'size' && a.initializer && ts.isStringLiteral(a.initializer)) {
-        sizeAttr = a.initializer.text
+      if (ts.isJsxAttribute(a) && a.name.getText(sf) === 'size' && a.initializer) {
+        if (ts.isStringLiteral(a.initializer)) sizeAttr = a.initializer.text
+        else if (ts.isJsxExpression(a.initializer)) dynamicSize = true
       }
     }
+    // 包装型按钮（CloseButton 等）的档位由调用方决定，静态判不出图标档位时不误报。
+    if (dynamicSize) return
     const parentEl = open.parent
     if (!parentEl || !ts.isJsxElement(parentEl)) return
     const btnLabel = sizeAttr || 'default'
-    const visitChild = (child) => {
+    const expectedIcon =
+        sizeAttr === 'mini' || sizeAttr === 'icon-3xs'
+          ? 'ICON_SIZES.sm'
+          : sizeAttr === 'icon-xl'
+            ? 'ICON_SIZES.xl'
+            : 'ICON_SIZES.md'
+      const visitChild = (child) => {
       if (ts.isJsxElement(child) || ts.isJsxSelfClosingElement(child)) {
         const openNode = ts.isJsxElement(child) ? child.openingElement : child
         const tag = openNode.tagName.getText(sf)
@@ -233,9 +246,11 @@ function scanSource(rel, text) {
             const expr = a.initializer.expression
             const txt = expr.getText(sf).replace(/\s+/g, '')
             const isHeader = txt === "ICON_SIZES['4xl']"
-            const ok = isHeader || (sizeAttr === 'mini' ? txt === 'ICON_SIZES.sm' : txt === 'ICON_SIZES.md')
+            // 移动更新卡的小钮图标取 UPDATE_PROMPT.mini.iconSize(与 md 同为 16),属跨端契约 token。
+            const isUpdateMini = txt === 'UPDATE_PROMPT.mini.iconSize' && expectedIcon === 'ICON_SIZES.md'
+            const ok = isHeader || isUpdateMini || txt === expectedIcon
             if (!ok) {
-              push(expr, `<Button size="${btnLabel}"> 内图标尺寸 ${txt} 与按钮档位口径不符(mini→ICON_SIZES.sm,其余→ICON_SIZES.md,顶栏动作→ICON_SIZES['4xl'])`)
+              push(expr, `<Button size="${btnLabel}"> 内图标尺寸 ${txt} 与按钮档位口径不符(mini/icon-3xs→ICON_SIZES.sm,icon-xl→ICON_SIZES.xl,其余→ICON_SIZES.md,顶栏动作→ICON_SIZES['4xl'])`)
             }
           }
         }
@@ -266,6 +281,8 @@ function scanSource(rel, text) {
         const expr = a.initializer.expression
         if (!expr) continue
         if (prop === 'size') {
+          // Avatar 的 size 是头像盒直径(组件契约允许逻辑 px),不是图标字形尺寸。
+          if (baseTag === 'Avatar') continue
           const nums = collectNumericLiterals(expr)
           const hasTypeOrGeo = containsNode(expr, (n) => isRnTypeSize(n) || isRnGeometryGlyph(n))
           if (qr) {
@@ -516,6 +533,26 @@ export function __test__() {
       name: 'Button 顶栏动作回落 3xl 必须红',
       src: `import { Plus } from 'lucide-react-native'\nexport const A = () => <Button size="regular"><Plus size={ICON_SIZES['3xl']} /></Button>`,
       want: 1,
+    },
+    {
+      name: 'Button icon-3xs 内图标取 sm 不红',
+      src: `import { X } from 'lucide-react-native'\nexport const A = () => <Button size="icon-3xs"><X size={ICON_SIZES.sm} /></Button>`,
+      want: 0,
+    },
+    {
+      name: 'Button icon-xl 内图标取 xl 不红',
+      src: `import { X } from 'lucide-react-native'\nexport const A = () => <Button size="icon-xl"><X size={ICON_SIZES.xl} /></Button>`,
+      want: 0,
+    },
+    {
+      name: 'Button 动态 size 表达式不误报',
+      src: `import { X } from 'lucide-react-native'\nexport const A = ({s}) => <Button size={s}><X size={ICON_SIZES.xl} /></Button>`,
+      want: 0,
+    },
+    {
+      name: 'Avatar 逻辑 px 尺寸不按图标判',
+      src: `export const A = () => <Avatar size={48} />`,
+      want: 0,
     },
   ]
   let failures = 0

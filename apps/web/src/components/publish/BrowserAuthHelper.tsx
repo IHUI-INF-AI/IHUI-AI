@@ -108,7 +108,7 @@ export function BrowserAuthHelper({
   )
 
   return (
-    <div className="space-y-2.5 rounded-md border border-stroke-warning/20 bg-orange-500/5 p-3">
+    <div className="space-y-2.5 rounded-md border border-stroke-warning-soft bg-orange-500/5 p-3">
       <div className="flex items-center gap-1.5 text-label font-medium text-orange-600 dark:text-orange-400">
         <Cookie className="h-3.5 w-3.5" />
         Cookie 获取教程(4 步)

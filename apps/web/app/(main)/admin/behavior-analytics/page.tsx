@@ -69,7 +69,7 @@ function daysAgo(n: number): string {
 }
 
 const inputCls =
-  'h-9 rounded-md border border-stroke-field bg-transparent px-3 text-sm shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'h-9 rounded-md border border-stroke-default bg-transparent px-3 text-sm shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
 
 export default function BehaviorAnalyticsPage() {
   const locale = useLocale()

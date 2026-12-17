@@ -22,7 +22,7 @@ import {
 } from 'react-native'
 import type { ViewStyle } from 'react-native'
 import { Check, ChevronDown, Gauge } from 'lucide-react-native'
-import { rnCssDark, rnCssLight, getRnTokens, rnSpacing } from '@ihui/design-tokens'
+import { STROKE_WIDTH, rnCssDark, rnCssLight, getRnTokens, rnSpacing } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 import {
   MODEL_TIER_OPTIONS,
@@ -249,7 +249,7 @@ const styles = StyleSheet.create({
     gap: SPEC.trigger.gap,
     paddingHorizontal: SPEC.trigger.padX,
     borderRadius: SPEC.trigger.radius,
-    borderWidth: SPEC.trigger.borderWidth,
+    borderWidth: STROKE_WIDTH.base,
   },
   triggerText: {
     fontSize: SPEC.trigger.fontSize,
@@ -265,7 +265,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: SPEC.panel.width,
     borderRadius: SPEC.panel.radius,
-    borderWidth: SPEC.panel.borderWidth,
+    borderWidth: STROKE_WIDTH.base,
     padding: SPEC.panel.pad,
   },
   panelHint: {
@@ -282,7 +282,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPEC.option.padX,
     paddingVertical: SPEC.option.padY,
     borderRadius: SPEC.option.radius,
-    borderWidth: SPEC.option.borderWidth,
+    borderWidth: STROKE_WIDTH.base,
   },
   optionTitleRow: {
     flexDirection: 'row',

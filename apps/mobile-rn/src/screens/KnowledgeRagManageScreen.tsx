@@ -243,7 +243,7 @@ export default function KnowledgeRagManageScreen() {
 
           accessibilityLabel={t('knowledgeRagManage.delete')}
         >
-          <Trash2 size={ICON_SIZES.lg} color={tokens.danger.DEFAULT} />
+          <Trash2 size={ICON_SIZES.md} color={tokens.danger.DEFAULT} />
         </Button>
       </View>
     )

@@ -252,9 +252,10 @@ function TurnstileEnabledShell({
         e.stopPropagation()
         setGateHint('请先完成上方的人机验证，再点登录')
         // 弹窗里控件可能在折叠区下方：把视线带过去，避免用户只看到一句提示却找不到控件。
-        document
-          .getElementById(TURNSTILE_ANCHOR_ID)
-          ?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+        const anchor = document.getElementById(TURNSTILE_ANCHOR_ID)
+        if (typeof anchor?.scrollIntoView === 'function') {
+          anchor.scrollIntoView({ block: 'center', behavior: 'smooth' })
+        }
       }
     },
     [enforceSubmitGate, sdkFailed, challengeStalled, token],

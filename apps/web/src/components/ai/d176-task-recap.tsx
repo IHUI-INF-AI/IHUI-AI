@@ -252,7 +252,7 @@ export function TaskRecapDialog({
 
             {phase === 'error' && (
               <p
-                className="rounded-md border border-stroke-danger/40 bg-destructive/10 px-2.5 py-2 text-size-caption leading-relaxed text-destructive"
+                className="rounded-md border border-stroke-danger-soft bg-destructive/10 px-2.5 py-2 text-size-caption leading-relaxed text-destructive"
                 data-testid="recap-generation-error"
                 role="alert"
               >

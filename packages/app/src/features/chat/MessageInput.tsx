@@ -179,7 +179,7 @@ export function MessageInput({
                   accessibilityLabel={t('common.remove')}
                   onPress={() => onRemoveFile(f.id)}
                 >
-                  <CloseIcon size={ICON_SIZES.xs} color={tk.surface.onBrand} />
+                  <CloseIcon size={ICON_SIZES.sm} color={tk.surface.onBrand} />
                 </Button>
               </View>
             ))}
@@ -198,9 +198,9 @@ export function MessageInput({
           hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
         >
           {isVoiceMode ? (
-            <Keyboard size={ICON_SIZES.xl} color={tk.text.secondary} />
+            <Keyboard size={ICON_SIZES.md} color={tk.text.secondary} />
           ) : (
-            <Mic size={ICON_SIZES.xl} color={tk.text.secondary} />
+            <Mic size={ICON_SIZES.md} color={tk.text.secondary} />
           )}
         </Button>
 
@@ -262,9 +262,9 @@ export function MessageInput({
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
             >
               {isFullscreen ? (
-                <Minimize size={ICON_SIZES.xl} color={tk.text.secondary} />
+                <Minimize size={ICON_SIZES.md} color={tk.text.secondary} />
               ) : (
-                <Maximize size={ICON_SIZES.xl} color={tk.text.secondary} />
+                <Maximize size={ICON_SIZES.md} color={tk.text.secondary} />
               )}
             </Button>
           ) : null}
@@ -277,7 +277,7 @@ export function MessageInput({
               onPress={onAddImage}
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
             >
-              <Plus size={ICON_SIZES.xl} color={tk.text.secondary} />
+              <Plus size={ICON_SIZES.md} color={tk.text.secondary} />
             </Button>
           ) : null}
           {showAddFileBtn && isFocused ? (
@@ -289,7 +289,7 @@ export function MessageInput({
               onPress={onAddFile}
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
             >
-              <Paperclip size={ICON_SIZES.xl} color={tk.text.secondary} />
+              <Paperclip size={ICON_SIZES.md} color={tk.text.secondary} />
             </Button>
           ) : null}
           {text.length > 0 && !isStreaming ? (
@@ -301,7 +301,7 @@ export function MessageInput({
               onPress={onClear}
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
             >
-              <X size={ICON_SIZES.xl} color={tk.text.secondary} />
+              <X size={ICON_SIZES.md} color={tk.text.secondary} />
             </Button>
           ) : null}
           {isStreaming ? (

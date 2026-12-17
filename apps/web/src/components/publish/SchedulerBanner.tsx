@@ -52,7 +52,7 @@ export function SchedulerBanner({ scheduler, overdue = 0, nextScheduledAt }: Pro
     return (
       <div
         role="alert"
-        className="flex flex-wrap items-center gap-2 rounded-md border border-stroke-danger/60 bg-rose-500/10 px-3 py-2 text-label text-rose-700 dark:border-stroke-danger dark:text-rose-300"
+        className="flex flex-wrap items-center gap-2 rounded-md border border-stroke-danger-soft bg-rose-500/10 px-3 py-2 text-label text-rose-700 dark:border-stroke-danger dark:text-rose-300"
       >
         <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden />
         <span className="font-medium">有 {overdue} 条排期已超过 5 分钟未执行</span>
@@ -70,7 +70,7 @@ export function SchedulerBanner({ scheduler, overdue = 0, nextScheduledAt }: Pro
     return (
       <div
         role="alert"
-        className="flex flex-wrap items-center gap-2 rounded-md border border-stroke-danger/60 bg-rose-500/10 px-3 py-2 text-label text-rose-700 dark:border-stroke-danger dark:text-rose-300"
+        className="flex flex-wrap items-center gap-2 rounded-md border border-stroke-danger-soft bg-rose-500/10 px-3 py-2 text-label text-rose-700 dark:border-stroke-danger dark:text-rose-300"
       >
         <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden />
         <span className="font-medium">自动发布调度未启动</span>
@@ -83,7 +83,7 @@ export function SchedulerBanner({ scheduler, overdue = 0, nextScheduledAt }: Pro
     return (
       <div
         role="alert"
-        className="flex flex-wrap items-center gap-2 rounded-md border border-stroke-warning/60 bg-amber-500/10 px-3 py-2 text-label text-amber-800 dark:border-stroke-warning dark:text-amber-300"
+        className="flex flex-wrap items-center gap-2 rounded-md border border-stroke-warning-soft bg-amber-500/10 px-3 py-2 text-label text-amber-800 dark:border-stroke-warning dark:text-amber-300"
       >
         <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden />
         <span className="font-medium">自动发布调度心跳异常</span>

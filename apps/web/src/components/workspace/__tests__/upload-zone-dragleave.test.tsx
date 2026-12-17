@@ -30,7 +30,7 @@ vi.mock('lucide-react', () => ({
  */
 
 const DRAGGING_CLASS = 'border-stroke-selected'
-const IDLE_CLASS = 'border-stroke-field'
+const IDLE_CLASS = 'border-stroke-default'
 
 /**
  * happy-dom / jsdom 都没有 DragEvent 构造器,fireEvent.dragLeave 的 relatedTarget

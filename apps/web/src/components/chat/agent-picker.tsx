@@ -40,7 +40,7 @@ import { usePaneChatStore } from '@/stores/chat-pane-context'
  *  - 与 D12 expert-packs 市场管理面共用同一 persona 数据面,这里**不写死名单**、
  *    **不定义第二份 persona/工具映射**,只消费 `name/description/tools` 投影。
  *  - 不新造下拉体系:复用 `@/components/ui/dropdown-menu`(与 ModelSelector/ModeSwitcher 同族)。
- *  - 胶囊形态与 ModelSelector 触发键同规格(h-8 / rounded-md / border-stroke-field / text-sm),
+ *  - 胶囊形态与 ModelSelector 触发键同规格(h-8 / rounded-md / border-stroke-default / text-sm),
  *    保证底栏单行时两枚控件视觉同权。
  */
 export function AgentPicker({ variant = 'pill' }: { variant?: 'pill' | 'row' }) {
@@ -82,7 +82,7 @@ export function AgentPicker({ variant = 'pill' }: { variant?: 'pill' | 'row' }) 
             variant === 'row'
               ? COMPOSER_MENU_ROW_CLASS
               : cn(
-                  'inline-flex min-w-0 items-center gap-1 rounded-md border border-stroke-field bg-card px-2 text-body font-medium transition-colors',
+                  'inline-flex min-w-0 items-center gap-1 rounded-md border border-stroke-default bg-card px-2 text-body font-medium transition-colors',
                   'hover:bg-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:cursor-not-allowed disabled:opacity-60',
                   // 选中专家时主色描边,让"当前不是默认助手"在底栏一眼可见
                   selectedAgentId && 'border-stroke-selected text-primary',

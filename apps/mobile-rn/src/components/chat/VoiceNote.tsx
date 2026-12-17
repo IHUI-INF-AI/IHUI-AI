@@ -363,7 +363,7 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
       >
         {/* 触发图标用 AudioLines 而非 Mic(2026-11-23):输入条已有长按麦克风(发语音消息),
             同排再放一枚 Mic 会被读成同一个功能;语音笔记是独立入口,图标必须可区分。 */}
-        <AudioLines size={ICON_SIZES.md} color={tokens.text.secondary} />
+        <AudioLines size={ICON_SIZES.sm} color={tokens.text.secondary} />
       </Button>
 
       <BottomPops

@@ -111,6 +111,13 @@ function stripBackground(
 const ONE_DARK = stripBackground(oneDark)
 const ONE_LIGHT = stripBackground(oneLight)
 
+// 流式正文三处 ReactMarkdown 共享同一份插件引用,避免每帧新建数组触发重解析。
+const STREAM_REMARK_PLUGINS: NonNullable<Options['remarkPlugins']> = [
+  [remarkGfm, { singleTilde: false }],
+  remarkMath,
+  remarkTrimCjkAutolink,
+]
+
 // MermaidDiagram 仅在客户端加载,不影响首屏 bundle
 const MermaidDiagram = dynamic(() => import('@/components/media/MermaidDiagram'), {
   ssr: false,
@@ -1205,7 +1212,7 @@ const StableBlock = React.memo(function StableBlock({
 }) {
   return (
     <ReactMarkdown
-      remarkPlugins={[[remarkGfm, { singleTilde: false }], remarkMath, remarkTrimCjkAutolink]}
+      remarkPlugins={STREAM_REMARK_PLUGINS}
       rehypePlugins={rehypePlugins}
       components={components}
     >
@@ -1236,7 +1243,7 @@ const ActiveBlock = React.memo(function ActiveBlock({
 }) {
   return (
     <ReactMarkdown
-      remarkPlugins={[[remarkGfm, { singleTilde: false }], remarkMath, remarkTrimCjkAutolink]}
+      remarkPlugins={STREAM_REMARK_PLUGINS}
       rehypePlugins={rehypePlugins}
       components={components}
     >
@@ -1275,7 +1282,7 @@ function bionicizeChildren(children: React.ReactNode, enabled: boolean): React.R
   return changed ? next : children
 }
 
-export function MarkdownStream({
+function MarkdownStreamImpl({
   content,
   isStreaming,
   collapseLines = 5,
@@ -1960,7 +1967,7 @@ export function MarkdownStream({
         </>
       ) : (
         <ReactMarkdown
-          remarkPlugins={[[remarkGfm, { singleTilde: false }], remarkMath, remarkTrimCjkAutolink]}
+          remarkPlugins={STREAM_REMARK_PLUGINS}
           rehypePlugins={rehypePlugins}
           components={components}
         >
@@ -1971,5 +1978,6 @@ export function MarkdownStream({
   )
 }
 
+export const MarkdownStream = React.memo(MarkdownStreamImpl)
 export default MarkdownStream
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

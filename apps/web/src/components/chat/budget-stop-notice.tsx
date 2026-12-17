@@ -63,7 +63,7 @@ function BudgetStopNotice({ facts }: { facts: BudgetStopFacts }) {
 
   return (
     <div
-      className="mx-2 my-1.5 rounded-md border border-stroke-warning/40 bg-amber-500/10 px-3 py-2 text-size-label leading-relaxed text-amber-900 dark:text-amber-200"
+      className="mx-2 my-1.5 rounded-md border border-stroke-warning-soft bg-amber-500/10 px-3 py-2 text-size-label leading-relaxed text-amber-900 dark:text-amber-200"
       data-testid="budget-stop-notice"
       data-reason-known={isKnownReason ? 'true' : 'false'}
     >
@@ -124,7 +124,7 @@ function latestStopped(items: BudgetStopApiItem[]): BudgetStopApiItem | null {
  * - 流内 `onBudget(level='stopped')` 到达时立即优先展示 live 帧；
  * - 查询失败静默 —— 不打断聊天，也不弹 toast（停止帧自身已提示一次）。
  */
-export function SessionBudgetStopNotice({ conversationId }: { conversationId: string | null }) {
+function SessionBudgetStopNoticeImpl({ conversationId }: { conversationId: string | null }) {
   const liveEvent = React.useSyncExternalStore(
     subscribeBudgetEvent,
     getBudgetEvent,
@@ -199,4 +199,6 @@ export function SessionBudgetStopNotice({ conversationId }: { conversationId: st
 
   return null
 }
+
+export const SessionBudgetStopNotice = React.memo(SessionBudgetStopNoticeImpl)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -183,9 +183,9 @@ export function CirclePostScreen({
                 disabled={uploading || images.length >= MAX_IMAGES}
               >
                 {uploading ? (
-                  <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
+                  <Loading size={ICON_SIZES.md} color={tk.text.secondary} />
                 ) : (
-                  <Plus size={ICON_SIZES['2xl']} color={tk.text.secondary} />
+                  <Plus size={ICON_SIZES.md} color={tk.text.secondary} />
                 )}
               </Button>
             ) : null}

@@ -112,7 +112,7 @@ export function VerifyClient() {
       </header>
 
       <section className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-        <div className="rounded-xl border border-stroke-field bg-shell-panel p-5">
+        <div className="rounded-xl bg-shell-panel p-5">
           <h2 className="section-title-sm text-foreground">1. 选择导出包</h2>
           <p className="font-[weight:inherit] mt-1 text-label leading-5 text-muted-foreground">
             从管理台「导出全部」下载的 <code className="rounded bg-muted px-1">.json</code>{' '}
@@ -131,7 +131,7 @@ export function VerifyClient() {
             type="button"
             onClick={() => inputRef.current?.click()}
             disabled={busy}
-            className="mt-5 flex w-full flex-col items-center justify-center rounded-md border border-dashed border-stroke-field px-4 py-10 text-center transition hover:border-stroke-selected/60 hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-5 flex w-full flex-col items-center justify-center rounded-md border border-dashed border-stroke-default px-4 py-10 text-center transition hover:border-stroke-selected-soft hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <span className="text-body font-medium text-foreground">
               {busy ? '正在验签…' : '点击选择 JSON 导出包'}
@@ -143,7 +143,7 @@ export function VerifyClient() {
 
           <div className="font-[weight:inherit] mt-4 flex flex-wrap items-center gap-3 text-label">
             <a
-              className="rounded-md border border-stroke-field px-3 py-1.5 text-foreground hover:border-stroke-selected/60"
+              className="rounded-md border border-stroke-default px-3 py-1.5 text-foreground hover:border-stroke-selected-soft"
               href="/api/gen-ui/spec-events/public-key"
               target="_blank"
               rel="noreferrer"
@@ -155,7 +155,7 @@ export function VerifyClient() {
                 variant="outline"
                 type="button"
                 onClick={reset}
-                className="rounded-md border border-stroke-field px-3 py-1.5 text-muted-foreground hover:text-foreground"
+                className="rounded-md border border-stroke-default px-3 py-1.5 text-muted-foreground hover:text-foreground"
               >
                 重新选择
               </Button>
@@ -163,7 +163,7 @@ export function VerifyClient() {
           </div>
         </div>
 
-        <div className="rounded-xl border border-stroke-field bg-shell-panel p-5">
+        <div className="rounded-xl bg-shell-panel p-5">
           <h2 className="section-title-sm text-foreground">2. 校验结果</h2>
 
           {!result && !error && !busy && (
@@ -174,7 +174,7 @@ export function VerifyClient() {
           )}
 
           {busy && (
-            <div className="font-[weight:inherit] mt-6 rounded-lg border border-stroke-field bg-muted/40 px-4 py-6 text-body text-muted-foreground">
+            <div className="font-[weight:inherit] mt-6 rounded-lg bg-muted/40 px-4 py-6 text-body text-muted-foreground">
               正在读取文件并调用公开验签接口…
             </div>
           )}
@@ -243,7 +243,7 @@ export function VerifyClient() {
         </div>
       </section>
 
-      <section className="rounded-xl border border-stroke-field bg-shell-panel p-5">
+      <section className="rounded-xl bg-shell-panel p-5">
         <h2 className="section-title-sm text-foreground">离线复核</h2>
         <p className="font-[weight:inherit] mt-1 text-label leading-5 text-muted-foreground">
           不信任本站时，用同一份公钥在本地跑 CLI；不需要 API、数据库或 HMAC secret。

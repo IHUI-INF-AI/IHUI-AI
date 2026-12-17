@@ -418,7 +418,7 @@ export function LlmProviderFormSheet({
                 }}
                 style={{ width: 44, height: 44 }}
               >
-                <ClipboardPaste size={ICON_SIZES.md} color={tone.text.primary} />
+                <ClipboardPaste size={ICON_SIZES.xl} color={tone.text.primary} />
               </Button>
             ) : null}
           </View>

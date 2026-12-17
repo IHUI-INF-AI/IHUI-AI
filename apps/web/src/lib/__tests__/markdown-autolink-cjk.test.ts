@@ -253,12 +253,16 @@ describe('接线锁:markdown-stream.tsx 三处 remarkPlugins 都装了本插件'
     )
   })
 
-  it('三处 remarkPlugins(StableBlock + 稳定前缀块外 + 无稳定前缀分支)全部注册', () => {
-    const hits = streamSrc.match(
-      /remarkPlugins=\{\[\[remarkGfm, \{ singleTilde: false \}\], remarkMath, remarkTrimCjkAutolink\]\}/g,
+  it('三处 remarkPlugins 共用同一常量(StableBlock + 稳定前缀块外 + 无稳定前缀分支)全部注册', () => {
+    expect(streamSrc).toMatch(
+      /const STREAM_REMARK_PLUGINS[^=]*= \[\s*\[remarkGfm, \{ singleTilde: false \}\],\s*remarkMath,\s*remarkTrimCjkAutolink,?\s*\]/,
     )
+    const hits = streamSrc.match(/remarkPlugins=\{STREAM_REMARK_PLUGINS\}/g)
     expect(hits?.length).toBe(3)
-    // 反向:原三参形态一个都不许留(留了就是漏接一处)
+    // 反向:原内联数组形态一个都不许留(避免任意一处漏接或逐帧新建数组)
+    expect(streamSrc).not.toContain(
+      'remarkPlugins={[[remarkGfm, { singleTilde: false }], remarkMath, remarkTrimCjkAutolink]}',
+    )
     expect(streamSrc).not.toContain(
       'remarkPlugins={[[remarkGfm, { singleTilde: false }], remarkMath]}',
     )

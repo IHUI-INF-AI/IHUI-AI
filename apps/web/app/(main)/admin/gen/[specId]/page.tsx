@@ -20,7 +20,7 @@ import type { CrudSpec } from '@/gen-ui/spec/schema'
 import { specPagePath } from '@/gen-ui/spec/links'
 import { GenericCrudPage } from '@/gen-ui/renderer/GenericCrudPage'
 import { cn } from '@/lib/utils'
-import { AdminPageContainer } from '@/components/common/AdminPageContainer'
+import { AdminPageContainer } from '@/components/common'
 
 // output:'export' 的 generateStaticParams 放在同段 layout.tsx(服务端):
 // 本文件是客户端组件,同一文件里再导出它会被 Next 直接判错。
@@ -58,11 +58,11 @@ export default function GeneratedSpecPage() {
         </div>
 
         {state.loading ? (
-          <div className="font-[weight:inherit] rounded-lg px-4 py-12 text-center text-body text-muted-foreground">
+          <div className="font-[weight:inherit] rounded-lg bg-muted/20 px-4 py-12 text-center text-body text-muted-foreground">
             正在读取页面配置…
           </div>
         ) : state.spec === null ? (
-          <div className="space-y-2 rounded-lg px-4 py-10 text-center">
+          <div className="space-y-2 rounded-lg bg-muted/20 px-4 py-10 text-center">
             <p className="font-[weight:inherit] text-body text-muted-foreground">
               这个页面还没有发布版本。
             </p>

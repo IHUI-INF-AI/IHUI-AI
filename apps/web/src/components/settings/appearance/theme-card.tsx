@@ -159,7 +159,7 @@ export function ThemeCard() {
         />
         <div className="flex justify-center rounded-xs border border-stroke-default bg-muted/30 p-2">
           <div
-            className="h-10 w-24 bg-primary/15 ring-1 ring-stroke-selected/30"
+            className="h-10 w-24 bg-primary/15 ring-1 ring-stroke-selected-soft"
             style={{ borderRadius: 'var(--radius-lg)' }}
             aria-hidden="true"
           />

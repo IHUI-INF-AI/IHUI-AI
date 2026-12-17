@@ -79,7 +79,7 @@ const chipVariants = cva(
       {
         variant: 'outline',
         selected: false,
-        class: 'border-stroke-field text-muted-foreground hover:text-foreground',
+        class: 'border-stroke-default text-muted-foreground hover:text-foreground',
       },
       {
         variant: 'cta',
@@ -89,7 +89,7 @@ const chipVariants = cva(
       {
         variant: 'cta',
         selected: false,
-        class: 'border-stroke-field text-muted-foreground hover:bg-muted hover:text-foreground',
+        class: 'border-stroke-default text-muted-foreground hover:bg-muted hover:text-foreground',
       },
       {
         variant: 'muted',

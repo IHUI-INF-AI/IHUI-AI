@@ -125,7 +125,7 @@ export default function MySkillPurchasesPage() {
           加载中…
         </div>
       ) : query.error ? (
-        <div className="rounded-lg border border-stroke-danger/50 bg-destructive/10 p-4 text-body text-destructive">
+        <div className="rounded-lg border border-stroke-danger-soft bg-destructive/10 p-4 text-body text-destructive">
           {(query.error as Error).message || '加载失败，请稍后重试'}
         </div>
       ) : items.length === 0 ? (

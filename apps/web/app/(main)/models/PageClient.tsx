@@ -98,7 +98,7 @@ export default function ModelsPageClient() {
   return (
     <PageShell className="space-y-4">
       {error && (
-        <div className="flex flex-wrap items-center gap-2 rounded-md border border-stroke-danger/30 bg-destructive/5 p-3 text-body text-destructive">
+        <div className="flex flex-wrap items-center gap-2 rounded-md border border-stroke-danger-soft bg-destructive/5 p-3 text-body text-destructive">
           <span>模型列表加载失败,请稍后重试</span>
           {errText.length > 0 && (
             <span className="text-caption text-destructive/80">{errText.slice(0, 120)}</span>

@@ -340,7 +340,7 @@ export function ShareScreen() {
                     onPress={() => setImageUri('')}
                     accessibilityLabel={t('chat.imageDelete')}
                   >
-                    <CloseIcon size={ICON_SIZES.md} color={tk.surface.light} />
+                    <CloseIcon size={ICON_SIZES.sm} color={tk.surface.light} />
                   </Button>
                 </View>
               ) : (

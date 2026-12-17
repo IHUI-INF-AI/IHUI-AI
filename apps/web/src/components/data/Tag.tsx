@@ -41,7 +41,7 @@ export function Tag({
       style={style}
       className={cn(
         'inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-stroke-default',
-        !color && 'border-stroke-field bg-muted text-muted-foreground',
+        !color && 'border-stroke-default bg-muted text-muted-foreground',
         sizeMap[size],
         className,
       )}

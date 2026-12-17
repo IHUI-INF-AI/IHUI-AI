@@ -87,7 +87,7 @@ export const HUB_TOKENS = {
   searchIcon:
     'pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground',
   searchInput:
-    'h-9 w-full rounded-md border border-stroke-default bg-background pl-8 pr-3 text-body text-foreground shadow-elevation-sm outline-none transition-colors placeholder:text-muted-foreground/70 hover:border-stroke-selected/30 focus:border-stroke-focus/50 focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus',
+    'h-9 w-full rounded-md border border-stroke-default bg-background pl-8 pr-3 text-body text-foreground shadow-elevation-sm outline-none transition-colors placeholder:text-muted-foreground/70 hover:border-stroke-selected-soft focus:border-stroke-focus focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus',
   body: 'mt-5 space-y-6',
   /** 单个分组 */
   section: 'space-y-2.5',
@@ -104,7 +104,7 @@ export const HUB_TOKENS = {
    * (globals.css 的 --lift-scale / --lift-offset + --shadow-elevation-lg)。
    * 显式挂类而不是只靠"main 内 bg-card 自动浮"那条选择器:本组件也可能被非 main 容器渲染。
    */
-  card: 'ui-lift group flex items-center gap-3 rounded-md border border-stroke-default bg-card p-3 shadow-elevation-sm hover:border-stroke-selected/40 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+  card: 'ui-lift group flex items-center gap-3 rounded-md border border-stroke-default bg-card p-3 shadow-elevation-sm hover:border-stroke-selected-soft focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
   /** 卡片图标砖:几何走 ICON_BRICK,与父项表头同尺寸 */
   cardIcon: `${ICON_BRICK} bg-muted text-muted-foreground transition-colors group-hover:bg-primary/10 group-hover:text-primary`,
   cardGlyph: ICON_GLYPH,
@@ -129,7 +129,7 @@ export const HUB_TOKENS = {
   /** 常用/最近快捷条:胶囊按钮,与卡片网格区分,不重复抢占主列表注意力 */
   quickRow: 'flex flex-wrap gap-2',
   quickChip:
-    'inline-flex items-center gap-1.5 rounded-md border border-stroke-default bg-card px-2.5 py-1.5 text-label text-foreground shadow-elevation-sm transition-colors hover:border-stroke-selected/40 hover:text-primary focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+    'inline-flex items-center gap-1.5 rounded-md border border-stroke-default bg-card px-2.5 py-1.5 text-label text-foreground shadow-elevation-sm transition-colors hover:border-stroke-selected-soft hover:text-primary focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
   quickIcon: 'h-3.5 w-3.5 shrink-0 text-muted-foreground',
 } as const
 

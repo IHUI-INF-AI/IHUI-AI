@@ -315,7 +315,7 @@ export default function AccountsPage() {
       <KeepaliveCenterPanel />
 
       {!loading && pendingPlatforms.length > 0 && (
-        <div className="rounded-md border border-dashed border-stroke-warning/30 bg-orange-500/5 p-3">
+        <div className="rounded-md border border-dashed border-stroke-warning-soft bg-orange-500/5 p-3">
           <div className="mb-1.5 flex items-center gap-2">
             <Button
               variant="warning"
@@ -343,7 +343,7 @@ export default function AccountsPage() {
                   key={s.platformId}
                   type="button"
                   onClick={() => openScanLogin(s.platformId)}
-                  className="h-auto inline-flex items-center gap-1 rounded-md border border-stroke-field bg-background px-2 py-1 text-label hover:bg-accent"
+                  className="h-auto inline-flex items-center gap-1 rounded-md border border-stroke-default bg-background px-2 py-1 text-label hover:bg-accent"
                 >
                   <span className="font-medium">{s.platformName}</span>
                   <span
@@ -358,7 +358,7 @@ export default function AccountsPage() {
             })}
           </div>
           {scanBlockedPlatform && (
-            <div className="mt-2 flex flex-wrap items-start gap-x-2 gap-y-1 rounded-md border border-stroke-warning/30 bg-amber-500/10 px-2 py-1.5 text-label text-amber-700 dark:text-amber-300">
+            <div className="mt-2 flex flex-wrap items-start gap-x-2 gap-y-1 rounded-md border border-stroke-warning-soft bg-amber-500/10 px-2 py-1.5 text-label text-amber-700 dark:text-amber-300">
               <span className="font-semibold">
                 {getPlatformSchema(scanBlockedPlatform)?.platformName ?? scanBlockedPlatform}{' '}
                 暂不支持扫码发布
@@ -417,7 +417,7 @@ export default function AccountsPage() {
               return (
                 <Card
                   key={a.id}
-                  className={cn(inCooldown && 'border-stroke-warning/40 opacity-60')}
+                  className={cn(inCooldown && 'border-stroke-warning-soft opacity-60')}
                 >
                   <CardContent className="min-[640px]:p-3 space-y-3 p-3">
                     {(() => {

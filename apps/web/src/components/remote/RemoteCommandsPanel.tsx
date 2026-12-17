@@ -105,14 +105,14 @@ export function RemoteCommandsPanel({ open, commands, onClose, onRemove, onSave 
           value={label}
           onChange={(e) => setLabel(e.target.value)}
           placeholder="按钮上显示的名字,例如「部署上线」"
-          className="font-[weight:inherit] w-full rounded-md border border-stroke-field bg-background px-2 py-1.5 text-label outline-none focus:border-stroke-focus"
+          className="font-[weight:inherit] w-full rounded-md border border-stroke-default bg-background px-2 py-1.5 text-label outline-none focus:border-stroke-focus"
         />
         <Textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
           rows={2}
           placeholder="要执行的命令,只能一行。多步动作请先写成 .bat/.ps1 再在这里调用"
-          className="font-[weight:inherit] w-full resize-none rounded-md border border-stroke-field bg-background px-2 py-1.5 text-label outline-none focus:border-stroke-focus"
+          className="font-[weight:inherit] w-full resize-none rounded-md border border-stroke-default bg-background px-2 py-1.5 text-label outline-none focus:border-stroke-focus"
         />
         <label className="flex items-center gap-2 text-[11px] text-muted-foreground">
           <input

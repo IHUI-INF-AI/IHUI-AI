@@ -43,7 +43,6 @@ const CORE_COLORS = [
   'destructive',
   'destructive-foreground',
   'stroke-default',
-  'stroke-field',
   'stroke-focus',
   'stroke-selected',
   'success',
@@ -80,6 +79,10 @@ describe('色变量守门:防浮层透明 bug 复发', () => {
       if (!re.test(darkBlock)) missing.push(name)
     }
     expect(missing, `dark .dark 缺少色变量: ${missing.join(', ')}`).toEqual([])
+  })
+
+  it('旧 stroke-field 别名已并入 default,不得回潮', () => {
+    expect(css).not.toMatch(/--color-stroke-field\s*:/)
   })
 
   it('popover 背景色为实色(非 transparent/未空),light 与 dark 都有值', () => {

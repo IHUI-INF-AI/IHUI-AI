@@ -52,19 +52,19 @@ const STATUS_CLS: Record<BatchStatus, { icon: string; bar: string; bg: string; b
     icon: 'text-emerald-500',
     bar: 'bg-emerald-500/60',
     bg: 'bg-emerald-500/[0.04]',
-    border: 'border-stroke-success/20',
+    border: 'border-stroke-success-soft',
   },
   failed: {
     icon: 'text-destructive',
     bar: 'bg-destructive/60',
     bg: 'bg-destructive/[0.04]',
-    border: 'border-stroke-danger/20',
+    border: 'border-stroke-danger-soft',
   },
   partial: {
     icon: 'text-amber-500',
     bar: 'bg-amber-500/60',
     bg: 'bg-amber-500/[0.04]',
-    border: 'border-stroke-warning/20',
+    border: 'border-stroke-warning-soft',
   },
 }
 

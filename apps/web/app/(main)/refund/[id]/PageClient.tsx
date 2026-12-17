@@ -206,7 +206,7 @@ export default function RefundDetailPage() {
       )}
 
       {data?.degraded && (
-        <div className="rounded-lg border border-stroke-warning/40 bg-amber-500/10 p-3 text-body text-amber-700 dark:text-amber-500">
+        <div className="rounded-lg border border-stroke-warning-soft bg-amber-500/10 p-3 text-body text-amber-700 dark:text-amber-500">
           数据降级：退款详情接口暂不可用，以下信息来自退款列表，审核记录暂不可见。
         </div>
       )}

@@ -181,7 +181,7 @@ export function CloudRunsView() {
           variant="outline"
           onClick={() => void loadList(data?.page ?? 1)}
           disabled={loading}
-          className="inline-flex items-center gap-2 rounded-md border border-stroke-field px-3 py-1.5 text-body transition hover:bg-muted disabled:opacity-40"
+          className="inline-flex items-center gap-2 rounded-md border border-stroke-default px-3 py-1.5 text-body transition hover:bg-muted disabled:opacity-40"
         >
           {loading ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -214,7 +214,7 @@ export function CloudRunsView() {
                 <Button
                   variant="outline"
                   onClick={() => void openDetail(run)}
-                  className="w-full rounded-md border border-stroke-field p-3 text-left transition hover:border-stroke-strong hover:bg-muted/30"
+                  className="w-full rounded-md border border-stroke-default p-3 text-left transition hover:border-stroke-strong hover:bg-muted/30"
                 >
                   <div className="mb-1 flex items-center justify-between gap-3">
                     <code className="truncate rounded bg-muted px-1 text-label text-muted-foreground">
@@ -249,7 +249,7 @@ export function CloudRunsView() {
                 variant="outline"
                 onClick={() => void loadList(Math.max(1, (data.page ?? 1) - 1))}
                 disabled={(data.page ?? 1) <= 1}
-                className="rounded-md border border-stroke-field px-3 py-1 transition hover:bg-muted disabled:opacity-40"
+                className="rounded-md border border-stroke-default px-3 py-1 transition hover:bg-muted disabled:opacity-40"
               >
                 {t('prev')}
               </Button>
@@ -260,7 +260,7 @@ export function CloudRunsView() {
                 variant="outline"
                 onClick={() => void loadList(Math.min(totalPages, (data.page ?? 1) + 1))}
                 disabled={(data.page ?? 1) >= totalPages}
-                className="rounded-md border border-stroke-field px-3 py-1 transition hover:bg-muted disabled:opacity-40"
+                className="rounded-md border border-stroke-default px-3 py-1 transition hover:bg-muted disabled:opacity-40"
               >
                 {t('next')}
               </Button>

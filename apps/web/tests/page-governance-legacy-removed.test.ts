@@ -794,6 +794,8 @@ describe('页面冗余、失效引导与旧开始页残留清理守卫', () => {
       'apps/web/app/(main)/admin/carousel/CarouselTable.tsx',
       'apps/web/app/(main)/admin/carousel/helpers.ts',
       'apps/web/app/(main)/admin/carousel/types.ts',
+      'apps/web/app/(main)/admin/api-debug/helpers.ts',
+      'apps/web/app/(main)/admin/api-logs/helpers.ts',
       'apps/web/app/(main)/admin/developer/helpers.ts',
       'apps/web/app/(main)/admin/live/categories/helpers.ts',
       'apps/web/app/(main)/admin/live/categories/LiveCategoryDialog.tsx',

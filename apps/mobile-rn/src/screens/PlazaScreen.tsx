@@ -450,9 +450,9 @@ export function PlazaScreen() {
               accessibilityLabel={t('common.search')}
             >
               {showSearch ? (
-                <X size={ICON_SIZES.xl} color={tokens.text.medium} />
+                <X size={ICON_SIZES.md} color={tokens.text.medium} />
               ) : (
-                <Search size={ICON_SIZES.xl} color={tokens.text.medium} />
+                <Search size={ICON_SIZES.md} color={tokens.text.medium} />
               )}
             </Button>
           }

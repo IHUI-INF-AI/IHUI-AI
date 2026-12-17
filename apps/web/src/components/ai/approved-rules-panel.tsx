@@ -146,7 +146,7 @@ export function ApprovedRulesPanel() {
 
       {loadError && (
         <div
-          className="rounded-md border border-stroke-danger/30 bg-destructive/5 px-3 py-2 text-label text-destructive"
+          className="rounded-md border border-stroke-danger-soft bg-destructive/5 px-3 py-2 text-label text-destructive"
           data-testid="approved-rules-error"
         >
           {t('loadFailed')}

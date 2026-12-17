@@ -1158,8 +1158,8 @@ function VisualSlideView({
               key={`annotation-shape-${shapeIndex}`}
               className={
                 hasOpen
-                  ? 'pointer-events-none absolute z-10 border-2 border-stroke-brand-ai/80 bg-violet-500/5'
-                  : 'pointer-events-none absolute z-10 border-2 border-stroke-success/70 bg-emerald-500/5'
+                  ? 'pointer-events-none absolute z-10 border-2 border-stroke-brand-ai-soft bg-violet-500/5'
+                  : 'pointer-events-none absolute z-10 border-2 border-stroke-success-soft bg-emerald-500/5'
               }
               style={{
                 left: `${shape.x * 100}%`,
@@ -1205,7 +1205,7 @@ function VisualSlideView({
                 [
                   'absolute z-30 flex min-w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-1 rounded-md px-1.5 text-size-badge font-semibold text-white shadow-elevation-md ring-2 ring-stroke-inverse transition-transform hover:scale-105 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stroke-brand-ai',
                   pin.status === 'resolved' ? 'bg-emerald-600' : 'bg-violet-600',
-                  focusedAnnotationId === pin.id ? 'ring-2 ring-stroke-brand-ai/70' : '',
+                  focusedAnnotationId === pin.id ? 'ring-2 ring-stroke-brand-ai-soft' : '',
                 ].join(' '),
               )}
               style={{ left: `${left}%`, top: `${top}%` }}

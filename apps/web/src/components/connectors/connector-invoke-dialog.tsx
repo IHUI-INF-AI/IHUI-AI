@@ -166,7 +166,7 @@ export function ConnectorInvokeDialog({ entry, open, onOpenChange }: Props) {
             </div>
 
             {isWrite && (
-              <div className="space-y-2 rounded-md border border-stroke-danger/40 bg-destructive/10 p-3">
+              <div className="space-y-2 rounded-md border border-stroke-danger-soft bg-destructive/10 p-3">
                 <p className="flex items-center gap-1.5 text-label text-destructive">
                   <ShieldAlert className="h-4 w-4" />
                   {t('writeWarning')}
@@ -179,7 +179,7 @@ export function ConnectorInvokeDialog({ entry, open, onOpenChange }: Props) {
             )}
 
             {error && (
-              <p className="rounded-md border border-stroke-danger/40 bg-destructive/10 p-2 text-label text-destructive">
+              <p className="rounded-md border border-stroke-danger-soft bg-destructive/10 p-2 text-label text-destructive">
                 {error}
               </p>
             )}
