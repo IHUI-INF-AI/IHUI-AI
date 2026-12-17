@@ -227,6 +227,7 @@ export function MasterReportInbox({
   const filteredItems = useMemo(() => filterReportItems(items, filter), [items, filter])
   const digest = useMemo(() => buildReportDigest(filteredItems, new Date()), [filteredItems])
   const filterCounts = useMemo(() => reportFilterCounts(items), [items])
+  const pendingCount = filterCounts.pending
   const executedIds = useMemo(() => successfullyExecutedReportIds(items), [items])
   const failedExecutions = useMemo(() => latestFailedExecutionByReportIds(items), [items])
   const executingByReport = useMemo(
@@ -322,7 +323,7 @@ export function MasterReportInbox({
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        aria-label={`${REPORT_INBOX_TITLE}${unread > 0 ? `，${unread} 条未读` : ''}`}
+        aria-label={`${REPORT_INBOX_TITLE}${unread > 0 ? `，${unread} 条未读` : ''}${pendingCount > 0 ? `，${pendingCount} 条待处理` : ''}`}
         className="relative z-50 inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
       >
         <Inbox className="h-3.5 w-3.5" aria-hidden />
@@ -330,6 +331,13 @@ export function MasterReportInbox({
         {unread > 0 ? (
           <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-master-red px-1 pt-px text-size-badge leading-none tabular-nums text-white">
             {unread > 99 ? '99+' : unread}
+          </span>
+        ) : pendingCount > 0 ? (
+          <span
+            title={`${pendingCount} 条待处理`}
+            className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-master-red-soft px-1 pt-px text-size-badge leading-none tabular-nums text-master-red"
+          >
+            {pendingCount > 99 ? '99+' : pendingCount}
           </span>
         ) : null}
       </TapTarget>

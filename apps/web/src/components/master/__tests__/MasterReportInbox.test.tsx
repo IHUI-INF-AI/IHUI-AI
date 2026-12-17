@@ -125,7 +125,10 @@ describe('MasterReportInbox 值班汇报收件箱', () => {
         fetchMock.mock.calls.some((call) => String(call[0]).includes('/chat/reports/read')),
       ).toBe(true),
     )
-    await waitFor(() => expect(screen.getByRole('button', { name: '值班汇报' })).toBeTruthy())
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /值班汇报，1 条待处理/ })).toBeTruthy(),
+    )
+    expect(screen.getByTitle('1 条待处理')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: '打开完整记录' }))
     expect(onOpenSession).toHaveBeenCalledWith('master-notify')
@@ -496,7 +499,7 @@ describe('MasterReportInbox 值班汇报收件箱', () => {
     fireEvent.click(await screen.findByRole('button', { name: '值班汇报' }))
     await screen.findByRole('dialog', { name: '值班汇报' })
 
-    const pendingChip = screen.getByRole('button', { name: /待处理/ })
+    const pendingChip = screen.getByRole('button', { name: /^待处理\s*\d+$/ })
     fireEvent.click(pendingChip)
     expect(pendingChip.getAttribute('aria-pressed')).toBe('true')
     expect(screen.getByText('7×24 常驻 · 官网值守')).toBeTruthy()

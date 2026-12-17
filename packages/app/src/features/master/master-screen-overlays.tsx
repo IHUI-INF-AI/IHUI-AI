@@ -8,6 +8,7 @@
  *
  * 一律画在屏的最上层，开关状态来自 use-master-screen-ui，数据来自宿主注入的 props。
  */
+import { reportFilterCounts } from '@ihui/shared/master'
 import { MasterAgentEditorSheet } from './MasterAgentEditorSheet'
 import { MasterAgentCreateSheet } from './MasterAgentCreateSheet'
 import { MasterAgentsSheet } from './master-screen-agents-sheet'
@@ -147,6 +148,7 @@ export function MasterScreenOverlays({
         historyLabel={historyLabel}
         reportsLabel={reportsLabel}
         reportsUnreadCount={reports?.unread ?? 0}
+        reportsPendingCount={reports ? reportFilterCounts(reports.items).pending : 0}
         onOpenReports={
           reports
             ? () => {

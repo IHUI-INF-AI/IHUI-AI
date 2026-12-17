@@ -46,6 +46,7 @@ export function MasterMoreSheet({
   historyLabel,
   reportsLabel = '值班汇报',
   reportsUnreadCount = 0,
+  reportsPendingCount = 0,
   onOpenAgents,
   onOpenTasks,
   onOpenReports,
@@ -88,6 +89,7 @@ export function MasterMoreSheet({
   historyLabel: string
   reportsLabel?: string
   reportsUnreadCount?: number
+  reportsPendingCount?: number
   onOpenReports?: () => void
   onOpenAgents?: () => void
   onOpenTasks?: () => void
@@ -125,6 +127,7 @@ export function MasterMoreSheet({
     icon: ReactNode
     onPress: () => void
     badge?: number
+    badgeSuffix?: '未读' | '待处理'
   }
   const press = (action: () => void) => () => {
     onClose()
@@ -136,23 +139,28 @@ export function MasterMoreSheet({
     icon: ReactNode,
     action: () => void,
     badge = 0,
+    badgeSuffix: '未读' | '待处理' = '未读',
   ): MoreRow => ({
     key,
     label,
     icon,
     onPress: press(action),
     badge,
+    badgeSuffix,
   })
 
   const execRows: MoreRow[] = []
   if (onOpenReports) {
+    const reportUnread = Math.max(0, reportsUnreadCount)
+    const reportPending = Math.max(0, reportsPendingCount)
     execRows.push(
       row(
         'reports',
         reportsLabel,
         <Inbox size={ICON_SIZES.lg} color={tk.text.secondary} />,
         onOpenReports,
-        reportsUnreadCount,
+        reportUnread > 0 ? reportUnread : reportPending,
+        reportUnread > 0 ? '未读' : '待处理',
       ),
     )
   }
@@ -334,7 +342,7 @@ export function MasterMoreSheet({
                   accessibilityRole="button"
                   accessibilityLabel={
                     item.badge && item.badge > 0
-                      ? `${item.label}，${item.badge} 条未读`
+                      ? `${item.label}，${item.badge} 条${item.badgeSuffix ?? '未读'}`
                       : item.label
                   }
                 >

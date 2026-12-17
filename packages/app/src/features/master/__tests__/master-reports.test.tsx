@@ -106,6 +106,28 @@ describe('MasterMoreSheet 值班汇报入口', () => {
     )
     expect(screen.getByRole('button', { name: '值班汇报' })).toBeTruthy()
   })
+
+  it('没有未读但有待处理汇报时入口显示待处理角标', () => {
+    render(
+      <MasterMoreSheet
+        open
+        onClose={() => {}}
+        styles={styles}
+        tk={tk}
+        agentsLabel="智能体"
+        tasksLabel="任务"
+        approvalsLabel="待确认"
+        approvalsCount={0}
+        historyLabel="历史"
+        reportsLabel="值班汇报"
+        reportsUnreadCount={0}
+        reportsPendingCount={3}
+        onOpenReports={() => {}}
+      />,
+    )
+    expect(screen.getByRole('button', { name: '值班汇报，3 条待处理' })).toBeTruthy()
+    expect(screen.getByText('3')).toBeTruthy()
+  })
 })
 
 describe('MasterReportsSheet 值班汇报抽屉', () => {
