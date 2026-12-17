@@ -223,6 +223,22 @@ describe('流式正文每帧不得新建插件数组或白算隐藏操作栏(对
     expect(link).toMatch(/export const MasterDefinitionLink = React\.memo\(MasterDefinitionLinkImpl\)/)
   })
 })
+
+describe('流式每帧不得扫描批注 DOM 或空通知归属(对标 Chrome)', () => {
+  it('批注层加载与锚定状态拆分,无批注时零 DOM 读取且状态引用稳定', () => {
+    const src = read('src/components/ai/reply-annotation.tsx')
+    expect(src).toMatch(/React\.useLayoutEffect\(\(\) => \{\s*\n\s*reload\(\)\s*\n\s*\}, \[reload\]\)/)
+    expect(src).toMatch(/if \(annotations\.length === 0 \|\| !conversationId \|\| !containerRef\.current\) \{[\s\S]*?setStates\(\(prev\) => \(Object\.keys\(prev\)\.length === 0 \? prev : \{\}\)\)/)
+    expect(src).toMatch(/nextKeys\.every\(\(key\) => prev\[key\] === next\[key\]\)/)
+    expect(src).not.toMatch(/React\.useLayoutEffect\(\(\) => \{\s*\n\s*reload\(\)\s*\n\s*if \(!conversationId/)
+  })
+
+  it('通知归属在空通知时直接返回共享空表,不遍历消息锚点', () => {
+    const src = read('src/components/chat/message-list/MessageList.tsx')
+    expect(src).toMatch(/const EMPTY_NOTICE_PLACEMENT: ReturnType<typeof placeNotices> = \{/)
+    expect(src).toMatch(/const noticePlacement = React\.useMemo\(\(\) => \{\s*\n\s*if \(notices\.length === 0\) return EMPTY_NOTICE_PLACEMENT/)
+  })
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 describe('隐藏态与派生订阅不得逐 token 空转(对标 Chrome)', () => {

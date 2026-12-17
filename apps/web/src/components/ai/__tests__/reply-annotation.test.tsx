@@ -114,4 +114,26 @@ describe('ReplyAnnotationLayer 删除 / 再编辑', () => {
     expect(screen.getByTestId(`annotation-item-${ann.id}`).textContent).toContain('改成 let 更合适')
   })
 })
+
+describe('ReplyAnnotationLayer 流式性能', () => {
+  it('无批注时 children 每次变化不重读本地存储、不写多余状态', () => {
+    const spy = vi.spyOn(localStorage, 'getItem')
+    const { rerender } = render(
+      <ReplyAnnotationLayer messageId={MSG} conversationId={CONV}>
+        <div>第一帧正文</div>
+      </ReplyAnnotationLayer>,
+    )
+    const readsAfterMount = spy.mock.calls.length
+    for (let i = 0; i < 5; i += 1) {
+      rerender(
+        <ReplyAnnotationLayer messageId={MSG} conversationId={CONV}>
+          <div>{`流式追加第 ${i} 帧`}</div>
+        </ReplyAnnotationLayer>,
+      )
+    }
+    expect(spy.mock.calls.length).toBe(readsAfterMount)
+    expect(screen.queryByTestId('annotation-rail')).toBeNull()
+    spy.mockRestore()
+  })
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

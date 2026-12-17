@@ -63,6 +63,13 @@ import { CompactionBoundaryReview } from '../compaction-boundary-review'
 // 2026-12-10:改按发生时刻插进消息之间(见下方 noticePlacement),不再在流尾堆日志块。
 import { ChatNoticeEntries } from '../notice-log'
 import { placeNotices } from '@ihui/shared/chat/notice-log'
+
+// 性能(2026-12-17 对标 Chrome):绝大多数会话没有留痕通知,空集时直接复用同一份空归属,
+// 不再每帧遍历全部消息收集 id/createdAt 做一次注定无项的定位。
+const EMPTY_NOTICE_PLACEMENT: ReturnType<typeof placeNotices> = {
+  beforeFirst: [],
+  afterMessage: new Map(),
+}
 import { useNoticeLog } from '@/lib/notice-log-store'
 // G-828(2026-10-04):窗口化的纯判据(区间 + 窗口外占位高度)单点住在 ../windowing,
 // 本组件不再手算 `offsets[len] - offsets[end+1]`。
@@ -605,6 +612,7 @@ export function MessageList({
     placement: ReturnType<typeof placeNotices>
   } | null>(null)
   const noticePlacement = React.useMemo(() => {
+    if (notices.length === 0) return EMPTY_NOTICE_PLACEMENT
     const cached = noticePlacementCache.current
     // 性能(2026-12-17 对标 Chrome):旧实现每帧为全部消息拼一条 `${id}:${createdAt}|...`
     // 大字符串(千条消息≈几十 KB/帧,25fps 持续分配触发 GC)。改为逐项引用比较:
