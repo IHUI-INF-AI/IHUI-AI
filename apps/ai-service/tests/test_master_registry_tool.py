@@ -581,4 +581,345 @@ async def test_create_keeps_explicit_valid_fields() -> None:
     assert captured["teamId"] == "123e4567-e89b-12d3-a456-426614174000"
     assert captured["systemPrompt"] == "你是打卡小助手。每天早上九点提醒一次。"
     assert captured["isDispatchable"] is False
+
+
+@pytest.mark.asyncio
+async def test_batch_disables_multiple_agents_by_name_and_summarizes() -> None:
+    """批量停用：每个条目各按 displayName 解析 id/版本，逐项回执并汇总。"""
+    calls: list[dict[str, Any]] = []
+    lookup = {
+        "打卡小助手": ("11111111-1111-4111-8111-111111111111", "daka-assistant", 3),
+        "会议纪要助手": ("22222222-2222-4222-8222-222222222222", "meeting-helper", 5),
+    }
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        calls.append(body)
+        if body["action"] == "inspect":
+            agent_id, name, version = lookup[body["displayName"]]
+            return httpx.Response(
+                200,
+                json={
+                    "code": 0,
+                    "data": {
+                        "result": {
+                            "id": agent_id,
+                            "name": name,
+                            "displayName": body["displayName"],
+                            "version": version,
+                        }
+                    },
+                },
+            )
+        return httpx.Response(
+            200,
+            json={
+                "code": 0,
+                "data": {
+                    "result": {
+                        "id": body["id"],
+                        "status": "disabled",
+                        "version": int(body["ifVersion"]) + 1,
+                    }
+                },
+            },
+        )
+
+    envelope = await _tool(handler).handle(
+        {
+            "action": "batch",
+            # 顶层占位字段（模型按完整 schema 回填）不得带进任何一条 ops 请求。
+            "id": "None",
+            "displayName": "None",
+            "limit": 0,
+            "items": [
+                {"action": "disable", "displayName": "打卡小助手"},
+                {"action": "disable", "displayName": "会议纪要助手"},
+            ],
+        },
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is True
+    assert envelope["action"] == "batch"
+    data = envelope["data"]
+    assert data["total"] == 2
+    assert data["succeeded"] == 2
+    assert data["pendingApproval"] == 0
+    assert data["failed"] == 0
+    assert [item["status"] for item in data["items"]] == ["done", "done"]
+    assert all(item["ok"] is True for item in data["items"])
+    assert data["items"][0]["target"] == "打卡小助手"
+    assert data["items"][0]["result"] == {"statusLabel": "已停用", "version": 4}
+    assert data["items"][1]["result"] == {"statusLabel": "已停用", "version": 6}
+    # 每条先 inspect 解析身份，再带着 id + 当前版本发 disable；绝不回传顶层占位字段。
+    assert calls[0] == {"action": "inspect", "displayName": "打卡小助手"}
+    assert calls[1] == {
+        "action": "disable",
+        "id": "11111111-1111-4111-8111-111111111111",
+        "ifVersion": 3,
+    }
+    assert calls[2] == {"action": "inspect", "displayName": "会议纪要助手"}
+    assert calls[3] == {
+        "action": "disable",
+        "id": "22222222-2222-4222-8222-222222222222",
+        "ifVersion": 5,
+    }
+    assert all("items" not in call and "limit" not in call for call in calls)
+
+
+@pytest.mark.asyncio
+async def test_batch_isolates_failures_and_continues_remaining_items() -> None:
+    """某一项查不到/子动作不合法只记该项失败，后面条目照常执行并如实计数。"""
+    calls: list[dict[str, Any]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        calls.append(body)
+        if body["action"] == "inspect":
+            if body["displayName"] == "查无此名":
+                return httpx.Response(
+                    404,
+                    json={"code": 404, "message": "智能体定义不存在", "errorCode": "AGENT_NOT_FOUND"},
+                )
+            return httpx.Response(
+                200,
+                json={
+                    "code": 0,
+                    "data": {
+                        "result": {
+                            "id": "33333333-3333-4333-8333-333333333333",
+                            "displayName": body["displayName"],
+                            "version": 2,
+                        }
+                    },
+                },
+            )
+        return httpx.Response(
+            200,
+            json={
+                "code": 0,
+                "data": {
+                    "result": {
+                        "id": "33333333-3333-4333-8333-333333333333",
+                        "status": "active" if body["action"] == "enable" else "disabled",
+                        "version": 3,
+                    }
+                },
+            },
+        )
+
+    envelope = await _tool(handler).handle(
+        {
+            "action": "batch",
+            "items": [
+                {"action": "disable", "displayName": "打卡小助手"},
+                {"action": "disable", "displayName": "查无此名"},
+                {"action": "create", "displayName": "不该在批量里建"},
+                {"action": "enable", "displayName": "会议纪要助手"},
+            ],
+        },
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is True
+    data = envelope["data"]
+    assert data["total"] == 4
+    assert data["succeeded"] == 2
+    assert data["pendingApproval"] == 0
+    assert data["failed"] == 2
+    by_index = {item["index"]: item for item in data["items"]}
+    assert [by_index[i]["status"] for i in range(4)] == ["done", "failed", "failed", "done"]
+    assert by_index[0]["result"] == {"statusLabel": "已停用", "version": 3}
+    assert by_index[1]["target"] == "查无此名"
+    assert by_index[1]["ok"] is False
+    assert by_index[1]["error"]["code"] == "AGENT_NOT_FOUND"
+    assert by_index[2]["action"] == "create"
+    assert by_index[2]["ok"] is False
+    assert by_index[2]["error"]["code"] == "AGENT_ACTION_INVALID"
+    assert by_index[3]["result"] == {"statusLabel": "能用", "version": 3}
+    # 非法子动作不产生 HTTP 调用；失败的那只不挡后面的条目。
+    assert not any(call.get("action") == "create" for call in calls)
+    assert any(call.get("action") == "enable" for call in calls)
+
+
+@pytest.mark.asyncio
+async def test_batch_delete_auto_prechecks_and_reports_pending_approval_per_item() -> None:
+    """批量删除：没带 precheckToken 时逐只自动预检；能删的逐只生成审批，有阻断项的记失败。"""
+    calls: list[dict[str, Any]] = []
+    ids = {
+        "打卡小助手": "44444444-4444-4444-8444-444444444444",
+        "有阻断的助手": "55555555-5555-4555-8555-555555555555",
+    }
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        calls.append(body)
+        if body["action"] == "inspect":
+            return httpx.Response(
+                200,
+                json={
+                    "code": 0,
+                    "data": {
+                        "result": {
+                            "id": ids[body["displayName"]],
+                            "displayName": body["displayName"],
+                            "version": 1,
+                        }
+                    },
+                },
+            )
+        if body["action"] == "precheck_delete":
+            if body["id"] == ids["有阻断的助手"]:
+                result = {
+                    "definitionId": body["id"],
+                    "blocking": [{"domain": "runs", "ids": ["run-1"], "message": "先 stop 或等待运行结束"}],
+                    "warnings": [],
+                    "precheckToken": "pc_should_not_be_used_123456",
+                }
+            else:
+                result = {
+                    "definitionId": body["id"],
+                    "blocking": [],
+                    "warnings": [],
+                    "precheckToken": "pc_token_for_daka_1234567890",
+                    "impactHash": "sha256:impact-1",
+                    "expiresAt": "2026-12-18T12:00:00.000Z",
+                }
+            return httpx.Response(200, json={"code": 0, "data": {"result": result}})
+        if body["action"] == "delete":
+            assert body["precheckToken"] == "pc_token_for_daka_1234567890"
+            return httpx.Response(
+                202,
+                json={
+                    "code": 0,
+                    "data": {
+                        "result": {
+                            "id": "appr-1",
+                            "status": "pending",
+                            "impactHash": "sha256:impact-1",
+                            "expiresAt": "2026-12-18T12:00:00.000Z",
+                        }
+                    },
+                },
+            )
+        raise AssertionError(f"unexpected action: {body['action']}")
+
+    envelope = await _tool(handler).handle(
+        {
+            "action": "batch",
+            "items": [
+                {"action": "delete", "displayName": "打卡小助手"},
+                {"action": "delete", "displayName": "有阻断的助手"},
+            ],
+        },
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is True
+    data = envelope["data"]
+    assert data["total"] == 2
+    assert data["succeeded"] == 0
+    assert data["pendingApproval"] == 1
+    assert data["failed"] == 1
+    first, second = data["items"]
+    assert first["status"] == "pending_approval"
+    assert first["ok"] is False
+    assert first["target"] == "打卡小助手"
+    assert first["approvalId"] == "appr-1"
+    assert first["error"]["code"] == "APPROVAL_REQUIRED"
+    assert second["status"] == "failed"
+    assert second["ok"] is False
+    assert second["target"] == "有阻断的助手"
+    assert second["error"]["code"] == "AGENT_DELETE_BLOCKED"
+    assert second["error"]["details"]["blocking"][0]["domain"] == "runs"
+    delete_calls = [call for call in calls if call["action"] == "delete"]
+    assert len(delete_calls) == 1
+    assert delete_calls[0]["id"] == ids["打卡小助手"]
+    # 两个目标都先自动预检过；有阻断项的那只没有走到 delete。
+    precheck_calls = [call for call in calls if call["action"] == "precheck_delete"]
+    assert [call["id"] for call in precheck_calls] == [ids["打卡小助手"], ids["有阻断的助手"]]
+
+
+@pytest.mark.asyncio
+async def test_batch_validates_input_shape_size_and_nested_batch() -> None:
+    """空 items、超上限、坏 JSON、非对象项、嵌套 batch 都要被拦住或逐项记失败。"""
+    calls: list[dict[str, Any]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        calls.append(body)
+        if body["action"] == "inspect":
+            return httpx.Response(
+                200,
+                json={
+                    "code": 0,
+                    "data": {
+                        "result": {
+                            "id": "66666666-6666-4666-8666-666666666666",
+                            "displayName": "打卡小助手",
+                            "version": 1,
+                        }
+                    },
+                },
+            )
+        return httpx.Response(
+            200,
+            json={"code": 0, "data": {"result": {"id": "66666666-6666-4666-8666-666666666666", "status": "disabled"}}},
+        )
+
+    tool = _tool(handler)
+    for bad_args in (
+        {"action": "batch"},
+        {"action": "batch", "items": []},
+        {"action": "batch", "items": "not-json"},
+        {"action": "batch", "items": json.dumps({"action": "disable"})},
+    ):
+        envelope = await tool.handle(bad_args, user_id="user-1")
+        assert envelope["ok"] is False
+        assert envelope["error"]["code"] == "AGENT_BATCH_INPUT_INVALID"
+    assert calls == []
+
+    too_many = await tool.handle(
+        {"action": "batch", "items": [{"action": "disable", "id": "66666666-6666-4666-8666-666666666666"}] * 21},
+        user_id="user-1",
+    )
+    assert too_many["ok"] is False
+    assert too_many["error"]["code"] == "AGENT_BATCH_INPUT_INVALID"
+    assert "20" in too_many["error"]["message"]
+    assert calls == []
+
+    # 嵌套 batch / 非对象项不炸整批，只记该项失败。
+    nested = await tool.handle(
+        {
+            "action": "batch",
+            "items": [
+                {"action": "batch", "items": [{"action": "disable", "displayName": "打卡小助手"}]},
+                "不是对象",
+                {"action": "disable", "displayName": "打卡小助手"},
+            ],
+        },
+        user_id="user-1",
+    )
+    assert nested["ok"] is True
+    data = nested["data"]
+    assert data["succeeded"] == 1
+    assert data["failed"] == 2
+    assert data["items"][0]["error"]["code"] == "AGENT_ACTION_INVALID"
+    assert data["items"][1]["error"]["code"] == "AGENT_BATCH_INPUT_INVALID"
+    assert data["items"][2]["status"] == "done"
+    assert [call["action"] for call in calls] == ["inspect", "disable"]
+
+    # 模型把 items 写成 JSON 字符串时也能还原执行。
+    calls.clear()
+    as_string = await tool.handle(
+        {
+            "action": "batch",
+            "items": json.dumps([{"action": "disable", "displayName": "打卡小助手"}]),
+        },
+        user_id="user-1",
+    )
+    assert as_string["ok"] is True
+    assert as_string["data"]["succeeded"] == 1
+    assert [call["action"] for call in calls] == ["inspect", "disable"]
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
