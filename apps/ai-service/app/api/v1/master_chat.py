@@ -54,6 +54,7 @@ from ...services.master_model_tier import (
     resolve_master_model,
     set_current_tier,
 )
+from ...services.master_notify import DEFAULT_NOTIFY_SESSION
 from ...services.master_persona_prefs import clear_persona_cache, get_master_persona
 from ...services.master_tools.registry import AgentRegistryTool
 from ...services.memory import memory_store
@@ -842,10 +843,11 @@ async def master_chat_sessions(
                 updated_at = stamp
         if not title and not last_message:
             continue
+        fallback_title = "值班汇报" if sid == DEFAULT_NOTIFY_SESSION else "未命名对话"
         sessions.append(
             {
                 "session_id": sid,
-                "title": custom_title or title or "未命名对话",
+                "title": custom_title or title or fallback_title,
                 "last_message": last_message,
                 "updated_at": updated_at,
             }

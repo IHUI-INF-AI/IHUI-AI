@@ -548,6 +548,46 @@ async def test_sessions_list_filters_prefix_and_sorts_by_recency(
     assert body["data"]["total"] == 2
 
 
+@pytest.mark.asyncio
+async def test_sessions_list_names_notify_inbox_as_duty_report(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """定时/常驻回报落进的 master-notify 会话要叫「值班汇报」，不显示成「未命名对话」。"""
+    from app.api.v1.master_chat import master_chat_sessions
+
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    async def fake_list(user_id: str | None = None) -> list[str]:
+        assert user_id == "user-1"
+        return ["master-notify", "master-1"]
+
+    rows: dict[str, list[dict[str, Any]]] = {
+        "master-notify": [
+            {"role": "assistant", "content": "7×24 常驻值班这一轮收口了", "timestamp": "2026-12-17T10:00:00"},
+        ],
+        "master-1": [
+            {"role": "user", "content": "第一件事", "timestamp": "2026-12-16T10:00:00"},
+        ],
+    }
+
+    async def fake_get(
+        session_id: str, limit: int = 100, *, user_id: str | None = None
+    ) -> list[dict[str, Any]]:
+        return rows.get(session_id, [])
+
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+    monkeypatch.setattr(module.memory_store, "list_sessions", fake_list)
+    monkeypatch.setattr(module.memory_store, "get", fake_get)
+
+    request = Request({"type": "http", "method": "GET", "path": "/api/v1/ai/master/chat/sessions"})
+    body = await master_chat_sessions(request, limit=10)
+
+    by_id = {item["session_id"]: item for item in body["data"]["sessions"]}
+    assert by_id["master-notify"]["title"] == "值班汇报"
+    assert by_id["master-1"]["title"] == "第一件事"
+
+
 # ---------------------------------------------------------------------------
 # 会话删除(2026-12-04 立)
 # ---------------------------------------------------------------------------

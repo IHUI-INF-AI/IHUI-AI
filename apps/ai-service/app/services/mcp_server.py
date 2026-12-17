@@ -22718,7 +22718,9 @@ def _install_master_tools() -> None:
         _raw_data = result.get("data") if isinstance(result, dict) else None
         data: dict[str, Any] = _raw_data if isinstance(_raw_data, dict) else {}
         lines: list[str] = []
-        if note:
+        # 7×24 常驻每约 5 分钟一轮：创建时那条静态说明只在新任务首轮或普通定时里带一次，
+        # 常驻成功请轮不再重复贴（否则值班汇报被同一段话刷屏）。
+        if note and not always_on:
             lines.append(note)
         if ok:
             status = str(data.get("status") or data.get("runStatus") or "")
@@ -22749,6 +22751,9 @@ def _install_master_tools() -> None:
                 text="\n\n".join(lines),
                 title=title,
                 source="scheduler",
+                # 7×24 常驻成功轮仍写进「值班汇报」会话留痕，但不再用 IM 每 5 分钟推一条；
+                # 失败轮照常推 IM —— 静默成功、异常必达，避免全天候值班变成消息轰炸。
+                push_im=not (always_on and ok),
             )
         return result if isinstance(result, dict) else {"ok": ok}
 

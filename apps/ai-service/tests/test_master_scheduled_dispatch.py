@@ -9,7 +9,8 @@
 2. single 形态把 name + goal 原样透传给 agent_ops；
 3. pipeline 形态透传 mode + steps + goal，agents 形态透传 agents；
 4. 缺参数在调 agent_ops 之前就被拒（INVALID_ARGS），不发起半截派单；
-5. 成功/失败都写回总管会话（notify_master 被调用，失败也带原因）。
+5. 成功/失败都写回总管会话（notify_master 被调用，失败也带原因）；
+6. 7×24 常驻成功轮写会话但不推 IM（静默成功），失败轮照常推 IM。
 """
 
 from __future__ import annotations
@@ -89,6 +90,7 @@ async def test_single_dispatch_passes_name_and_goal(
     }
     assert call["user_id"] == "user-1"
     assert notified and notified[0]["user_id"] == "user-1"
+    assert notified[0]["push_im"] is True
     assert "内容策划助手" in notified[0]["text"]
     assert "干完了" in notified[0]["text"]
 
@@ -156,5 +158,48 @@ async def test_failure_is_reported_back_to_master(
 
     assert result["ok"] is False
     assert notified and "没跑成" in notified[0]["text"]
+    assert "没有这个智能体" in notified[0]["text"]
+
+
+@pytest.mark.asyncio
+async def test_always_on_success_skips_im_push_and_static_note(
+    fake_ops: FakeAgentOps, notified: list[dict[str, Any]]
+) -> None:
+    """7×24 常驻成功轮：仍写值班汇报会话，但不推 IM、不重复创建时的静态备注。"""
+    result = await _handler()(
+        {
+            "__user_id": "user-1",
+            "definition": "内容策划助手",
+            "task": "巡检今日选题",
+            "title": "7×24 常驻 · 内容组",
+            "note": "已开启 7×24 常驻运转，产出会回报到总管对话。",
+        }
+    )
+
+    assert result["ok"] is True
+    assert notified and notified[0]["push_im"] is False
+    assert "已开启 7×24 常驻运转" not in notified[0]["text"]
+    assert "干完了" in notified[0]["text"]
+
+
+@pytest.mark.asyncio
+async def test_always_on_failure_still_pushes_im(
+    fake_ops: FakeAgentOps, notified: list[dict[str, Any]]
+) -> None:
+    """7×24 常驻失败轮必须照常推 IM：静默成功，异常必达。"""
+    fake_ops.result = {"ok": False, "error": {"code": "AGENT_NOT_FOUND", "message": "没有这个智能体"}}
+
+    await _handler()(
+        {
+            "__user_id": "user-1",
+            "definition": "内容策划助手",
+            "task": "巡检今日选题",
+            "title": "7×24 常驻 · 内容组",
+            "note": "已开启 7×24 常驻运转。",
+        }
+    )
+
+    assert notified and notified[0]["push_im"] is True
+    assert "没跑成" in notified[0]["text"]
     assert "没有这个智能体" in notified[0]["text"]
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

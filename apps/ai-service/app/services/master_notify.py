@@ -21,13 +21,13 @@ from .memory import memory_store
 logger = logging.getLogger(__name__)
 
 MASTER_BINDING_PREFIX = "im:master:bind:"
-_DEFAULT_NOTIFY_SESSION = "master-notify"
+DEFAULT_NOTIFY_SESSION = "master-notify"
 
 
 def _notify_session_id(user_id: str, session_id: str | None) -> str:
     if session_id:
         return session_id
-    return f"{user_id}:{_DEFAULT_NOTIFY_SESSION}"
+    return f"{user_id}:{DEFAULT_NOTIFY_SESSION}"
 
 
 def _redis_client() -> Any:
