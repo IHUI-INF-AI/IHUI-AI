@@ -21,6 +21,7 @@ vi.mock('../src/config/index.js', () => ({
 }))
 
 import { adminExtendedRoutes } from '../src/routes/admin-extended'
+import { adminDemandSquareRoutes } from '../src/routes/admin-demand-square'
 
 describe('admin-extended routes', () => {
   const server = Fastify({ logger: false })
@@ -31,6 +32,7 @@ describe('admin-extended routes', () => {
 
   it('GET /api/admin/menu 未登录返?401', async () => {
     await server.register(adminExtendedRoutes, { prefix: '/api/admin' })
+    await server.register(adminDemandSquareRoutes, { prefix: '/api/admin/demand-square' })
     await server.ready()
 
     const res = await server.inject({ method: 'GET', url: '/api/admin/menu' })

@@ -28,13 +28,14 @@
  */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { isAllowedProxyImageMime } from '../src/services/ai-feed-service.js'
 import { validateUploadHead, validateUploadFile } from '../src/utils/file-type-validator.js'
 import { UPLOAD_SESSION_STATUS, UPLOAD_SESSION_TERMINAL_STATUSES } from '@ihui/database'
 
 /** 仓库根由本文件位置推导（三层：tests → api → apps → 根），不用 cwd。 */
-const ROOT = new URL('../../../', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
+const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 const read = (...rel: string[]) => readFileSync(resolve(ROOT, ...rel), 'utf8')
 
 // ---------------------------------------------------------------------------

@@ -57,9 +57,9 @@ describe('daily-credits 纯口径', () => {
     )
     expect(pro.granted).toBe(300)
     expect(pro.used).toBe(0)
-    // 免费档默认 20：无档位额度时按常量
+    // 免费档默认与常量同源：2026-12-12 起提升到 100 点/天
     const free = dailyCreditStateOf({ ...baseRow, dailyPoints: 20, dailyPointsDate: '2026-11-23' }, at)
-    expect(free.granted).toBe(20)
+    expect(free.granted).toBe(DAILY_GRANT_POINTS)
   })
 
   it('用过一部分：used = granted - remaining', () => {

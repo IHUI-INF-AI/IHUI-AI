@@ -24,7 +24,9 @@ const stripComments = (s: string): string =>
   s.replace(/\/\/[^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '')
 
 const apiRoute = stripComments(read('../src/routes/admin-ops-wallboard.ts'))
-const wallboardPage = stripComments(read('../../web/app/(main)/admin/monitor/wallboard/page.tsx'))
+const wallboardPage = stripComments(
+  read('../../web/app/(main)/admin/monitor/wallboard/wallboard-view.tsx'),
+)
 const generatedPanels = read(
   '../../web/app/(main)/admin/monitor/panels/dashboard-config.generated.ts',
 )

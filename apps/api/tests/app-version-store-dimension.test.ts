@@ -206,7 +206,8 @@ describe('app-version store 维度(R1 不带 store 的旧语义逐字不变)', (
       payload: { version: '1.0.1', platform: 'android', buildNumber: 6 },
     })
     expect(res.statusCode).toBe(201)
-    const demote = queryOf(state.wheres[0])
+    // wheres[0] 是 2026-12-09 新增的同平台最大 buildNumber 防降级查询;降级谓词是带 status 的那条
+    const demote = latestWhere()
     expect(demote.sql).toContain('"platform"')
     expect(demote.sql).toContain('"status"')
     expect(demote.sql).toContain('is null')
@@ -231,7 +232,7 @@ describe('app-version store 维度(R1 不带 store 的旧语义逐字不变)', (
       },
     })
     expect(res.statusCode).toBe(201)
-    const demote = queryOf(state.wheres[0])
+    const demote = latestWhere()
     expect(demote.sql).toContain('"store"')
     expect(demote.params).toEqual(['android', 'latest', 'huawei'])
     const insertValues = state.values[0]
