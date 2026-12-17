@@ -366,7 +366,6 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { href: '/admin/shop/funds', labelKey: 'shopFunds', icon: Wallet },
   // OAuth 开放平台
   { href: '/admin/oauth/apps', labelKey: 'oauthApps', icon: Plug },
-  { href: '/admin/oauth-audit-dashboard', labelKey: 'oauthAuditDashboard', icon: Shield },
   { href: '/admin/oauth/tokens', labelKey: 'oauthTokens', icon: KeyRound },
   // 监控总仪表盘
   // 2026-12-13 收敛:监控只留 /admin/monitor/panels 一个入口,大屏是它的 view=wallboard 形态。

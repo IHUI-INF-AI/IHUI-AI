@@ -50,10 +50,6 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
     route: 'AdminConsole',
     params: { route: 'admin/security/threat-dashboard' },
   },
-  'admin/oauth-audit-dashboard': {
-    route: 'AdminConsole',
-    params: { route: 'admin/oauth-audit-dashboard' },
-  },
 
   // ── 教育 ──
   learn: { route: 'Learn' },
