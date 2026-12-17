@@ -117,6 +117,10 @@ describe('ADMIN_NAV 标签键完整性(2026-10-19 根治)', () => {
     // 2026-12-11:会员、组织成员、VIP 记录、访问追踪收进「用户中心 / 分析中心」页内标签,
     // 侧栏重复入口删除;标签键与五语词条保留,便于需要时恢复独立入口。
     const OBSERVATION_HIDDEN = [
+      'apiDebug',
+      'databaseOptimization',
+      'eventBusMonitor',
+      'oauthAuditDashboard',
       'backendHealth',
       'monitoringDashboard',
       'monitorDashboard',

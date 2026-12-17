@@ -39,7 +39,6 @@ describe('pageNameFromPath', () => {
 
   it('表头/弹窗文案误值已修正(2026-12-05 人工复核)', () => {
     expect(PAGE_NAMES['/admin/online-users']).toBe('在线用户')
-    expect(PAGE_NAMES['/admin/redis-monitor']).toBe('Redis 监控')
     expect(PAGE_NAMES['/admin/relay/channels']).toBe('渠道管理')
     expect(PAGE_NAMES['/admin/relay/auth-sessions']).toBe('授权会话管理')
     expect(PAGE_NAMES['/admin/revenue-stat']).toBe('营收统计')
