@@ -198,6 +198,16 @@
       "id": "R39",
       "label": "头像重复手绘(本地 AppImage/Image + 兜底 Text + avatarInitial)",
       "fix": "身份头像一律改用 @ihui/ui-native 的 Avatar:传 size/name/source,圆角、底色、图片覆盖、失败与首字兜底由共享基座统一;禁止在页面里用 AppImage/Image + Text 自拼头像或自调 avatarInitial"
+    },
+    {
+      "id": "R40",
+      "label": "非 Button 路径直取 buttonAppearance 自绘按钮外观",
+      "fix": "删掉消费面对 buttonAppearance 的直接调用,按钮改用 @ihui/ui-native 的 Button(variant/size);不可点占位用 Button disabled;样式只留布局/宽度/外边距"
+    },
+    {
+      "id": "R41",
+      "label": "Button 用 className 手写底色/圆角/内边距等视觉覆盖",
+      "fix": "删掉 Button className 上的 bg-*/rounded*/px-*/py-*/p-*/border-* 视觉类,改用共享 Button 的 variant/size;确认态请用共享语义变体(如 warning / warning-soft);className 只留外边距、宽高、对齐等布局类"
     }
   ],
   "totals": {
@@ -239,7 +249,9 @@
     "R36": 0,
     "R37": 0,
     "R38": 0,
-    "R39": 0
+    "R39": 0,
+    "R40": 0,
+    "R41": 0
   },
   "files": {
     "R1": {},
@@ -280,6 +292,8 @@
     "R36": {},
     "R37": {},
     "R38": {},
-    "R39": {}
+    "R39": {},
+    "R40": {},
+    "R41": {}
   }
 }

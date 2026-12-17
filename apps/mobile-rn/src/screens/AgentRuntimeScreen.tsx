@@ -20,7 +20,7 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, OptionChip, Tappable, Refreshable } from '@ihui/ui-native'
 import { BrandHero, TextField } from '@ihui/rn-app'
 import { rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { appAlert } from '../components/BottomPops'
@@ -253,15 +253,14 @@ export function AgentRuntimeScreen() {
               const active = probeMode === mode
               const words = permissionTierWordKeys(mode)
               return (
-                <Tappable
+                <OptionChip
                   key={mode}
+                  selected={active}
                   onPress={() => setProbeMode(mode)}
-                  className={`mb-2 mr-2 rounded-md px-3 py-1.5 ${active ? 'bg-cta' : 'bg-muted'}`}
-                >
-                  <Text className={`text-xs ${active ? 'text-cta-foreground' : 'text-foreground'}`}>
-                    {t(words.title)}
-                  </Text>
-                </Tappable>
+                  label={t(words.title)}
+                  variant="solid"
+                  style={{ marginBottom: rnSpacing.sm, marginRight: rnSpacing.sm }}
+                />
               )
             })}
           </View>
@@ -271,15 +270,14 @@ export function AgentRuntimeScreen() {
             {DANGER_LEVELS.map((level) => {
               const active = probeLevel === level
               return (
-                <Tappable
+                <OptionChip
                   key={level}
+                  selected={active}
                   onPress={() => setProbeLevel(level)}
-                  className={`mb-2 mr-2 rounded-md px-3 py-1.5 ${active ? 'bg-cta' : 'bg-muted'}`}
-                >
-                  <Text className={`text-xs ${active ? 'text-cta-foreground' : 'text-foreground'}`}>
-                    {t(dangerLevelKey(level))}
-                  </Text>
-                </Tappable>
+                  label={t(dangerLevelKey(level))}
+                  variant="solid"
+                  style={{ marginBottom: rnSpacing.sm, marginRight: rnSpacing.sm }}
+                />
               )
             })}
           </View>

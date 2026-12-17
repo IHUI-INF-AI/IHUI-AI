@@ -15,8 +15,9 @@
  * 二次确认，避免手机误触直接落盘/提交。
  */
 import { useCallback, useEffect, useState } from 'react'
-import { Button, Input, Loading, Tappable } from '@ihui/ui-native'
+import { Button, Input, Loading, OptionChip, Switch } from '@ihui/ui-native'
 import { Text, View } from 'react-native'
+import { rnSpacing } from '@ihui/design-tokens'
 import {
   getSpecPipelineStatus,
   getSpecWatchStatus,
@@ -345,17 +346,14 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
         ).map((item) => {
           const active = tool === item.key
           return (
-            <Button
+            <OptionChip
               key={item.key}
+              selected={active}
               onPress={() => setTool(item.key)}
-              className={`mb-2 mr-2 h-auto rounded-md px-3 py-1.5 ${
-                active ? 'bg-cta' : 'bg-muted'
-              }`}
-            >
-              <Text className={`text-xs ${active ? 'text-cta-foreground' : 'text-foreground'}`}>
-                {t(item.label)}
-              </Text>
-            </Button>
+              label={t(item.label)}
+              variant="solid"
+              style={{ marginBottom: rnSpacing.sm, marginRight: rnSpacing.sm }}
+            />
           )
         })}
       </View>
@@ -363,38 +361,27 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
       {tool === 'pipeline' ? (
         <View className="mt-1">
           <Text className="text-xs leading-5 text-muted-foreground">{t('spec.pipelineHint')}</Text>
-          <Tappable
-            onPress={() => setAutoCommit((prev) => !prev)}
-            disabled={pipelineBusy}
-            className="mt-2 flex-row items-center"
-          >
-            <View className={`h-5 w-9 rounded-md px-0.5 ${autoCommit ? 'bg-success' : 'bg-muted'}`}>
-              <View
-                className={`mt-0.5 h-4 w-4 rounded-md bg-cta-foreground ${autoCommit ? 'self-end' : 'self-start'}`}
-              />
-            </View>
+          <View className="mt-2 flex-row items-center">
+            <Switch checked={autoCommit} onCheckedChange={setAutoCommit} disabled={pipelineBusy} />
             <Text className="ml-2 text-xs text-foreground">{t('spec.pipelineAutoCommit')}</Text>
-          </Tappable>
+          </View>
           <Text className="mt-1 text-caption text-muted-foreground">
             {t('spec.pipelineAutoCommitHint')}
           </Text>
           <Button
+            className="mt-2"
+            variant={pipelineBusy ? 'tertiary' : pipelineConfirm ? 'warning' : 'primary'}
+            loading={pipelineBusy}
             onPress={() => void runPipeline()}
             disabled={pipelineBusy}
-            className={`mt-2 h-auto flex-row items-center justify-center rounded-md px-4 py-2.5 ${
-              pipelineBusy ? 'bg-muted' : pipelineConfirm ? 'bg-warning' : 'bg-cta'
-            }`}
           >
-            {pipelineBusy ? <Loading size={ICON_SIZES.md} color={tokens.text.inverse} /> : null}
-            <Text className="ml-2 text-sm font-semibold text-cta-foreground">
-              {t(
-                pipelineBusy
-                  ? 'spec.pipelineRunning'
-                  : pipelineConfirm
-                    ? 'spec.pipelineConfirm'
-                    : 'spec.pipelineRun',
-              )}
-            </Text>
+            {t(
+              pipelineBusy
+                ? 'spec.pipelineRunning'
+                : pipelineConfirm
+                  ? 'spec.pipelineConfirm'
+                  : 'spec.pipelineRun',
+            )}
           </Button>
           {pipelineConfirm ? (
             <Text className="mt-1 text-xs leading-5 text-warning-text">
@@ -409,26 +396,20 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
           {pipelineResult?.backupDir ? (
             <>
               <Button
+                className="mt-2"
+                variant={rollbackConfirm ? 'warning-soft' : 'secondary'}
+                size="sm"
+                loading={rollbackBusy}
                 onPress={() => void rollback()}
                 disabled={rollbackBusy}
-                className={`mt-2 h-auto flex-row items-center justify-center rounded-md border border-stroke-default px-4 py-2 ${
-                  rollbackConfirm
-                    ? 'border-stroke-warning bg-warning/10'
-                    : 'border-stroke-default bg-card'
-                }`}
               >
-                {rollbackBusy ? (
-                  <Loading size={ICON_SIZES.md} color={tokens.brand.DEFAULT} />
-                ) : null}
-                <Text className="ml-1 text-xs font-semibold text-foreground">
-                  {t(
-                    rollbackBusy
-                      ? 'spec.pipelineRunning'
-                      : rollbackConfirm
-                        ? 'spec.pipelineRollbackConfirm'
-                        : 'spec.pipelineRollback',
-                  )}
-                </Text>
+                {t(
+                  rollbackBusy
+                    ? 'spec.pipelineRunning'
+                    : rollbackConfirm
+                      ? 'spec.pipelineRollbackConfirm'
+                      : 'spec.pipelineRollback',
+                )}
               </Button>
               {rollbackConfirm ? (
                 <Text className="mt-1 text-xs text-warning-text">

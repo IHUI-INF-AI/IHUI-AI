@@ -41,10 +41,10 @@ import type { TFunction } from '@ihui/types'
 import { tokens } from '../../theme/active-tokens'
 import { SpecAdvancedPanel } from './SpecAdvancedPanel'
 import { SpecOpsPanel } from './SpecOpsPanel'
-import { Button, Input, Loading, Tappable } from '@ihui/ui-native'
+import { Button, Input, Loading, OptionChip } from '@ihui/ui-native'
 
 import { copyText } from '../../lib/clipboard-copy'
-import { ICON_SIZES } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 export interface SpecGeneratePanelProps {
   t: TFunction
 }
@@ -455,16 +455,15 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
           {SCOPES.map((s) => {
             const active = scopeType === s.key
             return (
-              <Tappable
+              <OptionChip
                 key={s.key}
+                selected={active}
                 onPress={() => setScopeType(s.key)}
                 disabled={busy}
-                className={`mb-2 mr-2 rounded-md px-3 py-1.5 ${active ? 'bg-cta' : 'bg-muted'}`}
-              >
-                <Text className={`text-xs ${active ? 'text-cta-foreground' : 'text-foreground'}`}>
-                  {t(s.label)}
-                </Text>
-              </Tappable>
+                label={t(s.label)}
+                variant="solid"
+                style={{ marginBottom: rnSpacing.sm, marginRight: rnSpacing.sm }}
+              />
             )
           })}
         </View>
@@ -540,18 +539,15 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
             {TOOLS.map((item) => {
               const active = tool === item.key
               return (
-                <Tappable
+                <OptionChip
                   key={item.key}
+                  selected={active}
                   onPress={() => onToggleTool(item.key)}
                   disabled={preparing || busy}
-                  className={`mb-2 mr-2 rounded-md border border-stroke-default px-3 py-1.5 ${
-                    active ? 'border-stroke-selected bg-cta' : 'border-stroke-default bg-card'
-                  }`}
-                >
-                  <Text className={`text-xs ${active ? 'text-cta-foreground' : 'text-foreground'}`}>
-                    {t(item.label)}
-                  </Text>
-                </Tappable>
+                  label={t(item.label)}
+                  variant="solid"
+                  style={{ marginBottom: rnSpacing.sm, marginRight: rnSpacing.sm }}
+                />
               )
             })}
           </View>
@@ -739,20 +735,15 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                 {REQUIREMENT_FORMATS.map((item) => {
                   const active = requirementFormat === item.key
                   return (
-                    <Tappable
+                    <OptionChip
                       key={item.key}
+                      selected={active}
                       onPress={() => setRequirementFormat(item.key)}
                       disabled={requirementBusy}
-                      className={`mb-2 mr-2 rounded-md px-3 py-1.5 ${
-                        active ? 'bg-cta' : 'bg-muted'
-                      }`}
-                    >
-                      <Text
-                        className={`text-xs ${active ? 'text-cta-foreground' : 'text-foreground'}`}
-                      >
-                        {t(item.label)}
-                      </Text>
-                    </Tappable>
+                      label={t(item.label)}
+                      variant="solid"
+                      style={{ marginBottom: rnSpacing.sm, marginRight: rnSpacing.sm }}
+                    />
                   )
                 })}
               </View>

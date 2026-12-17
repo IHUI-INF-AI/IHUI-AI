@@ -4,7 +4,7 @@
 
 /** 教务相关 9 个后台页的原生实现（答题卡 / 在线考试 / 编程题 / 班级成员 / 章节 / 付费配置 / 题库 / 学生与教师详情）。 */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Text, View } from 'react-native'
+import { View } from 'react-native'
 import {
   fetchApi,
   getExamById,
@@ -15,8 +15,8 @@ import {
   submitExamRecord,
 } from '@ihui/api-client'
 import { EmptyState } from '@ihui/rn-app'
-import { STROKE_WIDTH, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { rnSpacing } from '@ihui/design-tokens'
+import { OptionChip } from '@ihui/ui-native'
 import {
   ActionButton,
   ActionRow,
@@ -370,8 +370,10 @@ export function AdminAnswerOnline({ colorScheme }: AdminPageProps) {
                     ).map((opt) => {
                       const on = chosen.includes(opt.key)
                       return (
-                        <Tappable
+                        <OptionChip
                           key={opt.key}
+                          selected={on}
+                          role={multi ? 'checkbox' : 'radio'}
                           onPress={() => {
                             if (multi) {
                               const next = on
@@ -382,25 +384,16 @@ export function AdminAnswerOnline({ colorScheme }: AdminPageProps) {
                               setAns(q.id, opt.key)
                             }
                           }}
-                          style={{
-                            backgroundColor: on ? tk.brand.cta : tk.surface.inputBg,
-                            borderColor: on ? tk.stroke.selected : tk.stroke.field,
-                            borderRadius: rnRadiusFor.chip,
-                            borderWidth: STROKE_WIDTH.base,
-                            paddingHorizontal: rnSpacing.sm,
-                            paddingVertical: rnSpacing.xs,
+                          label={`${opt.key}. ${opt.label}`}
+                          palette={{
+                            activeBg: tk.brand.cta,
+                            activeBorder: tk.stroke.selected,
+                            activeText: tk.brand.ctaForeground,
+                            inactiveBg: tk.surface.inputBg,
+                            inactiveBorder: tk.stroke.field,
+                            inactiveText: tk.text.primary,
                           }}
-                        >
-                          <Text
-                            style={{
-                              color: on ? tk.brand.ctaForeground : tk.text.primary,
-                              fontSize: rnType.bodySm.size,
-                              lineHeight: rnType.bodySm.lineHeight,
-                            }}
-                          >
-                            {opt.key}. {opt.label}
-                          </Text>
-                        </Tappable>
+                        />
                       )
                     })}
                   </View>

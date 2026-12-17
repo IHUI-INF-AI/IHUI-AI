@@ -43,6 +43,9 @@ export const buttonVariants = cva(`flex flex-row ${SHARED_BUTTON_BASE_CLASS} rou
       'brand-outline': 'border border-stroke-selected bg-card text-foreground',
       success: 'bg-success text-success-foreground',
       'success-soft': 'bg-success/10 text-success',
+      // 警告/二次确认态统一档:替代各屏用 className 手拼 bg-warning / bg-warning/10
+      warning: 'bg-warning text-warning-foreground',
+      'warning-soft': 'border border-stroke-warning bg-warning/10 text-warning-text',
       'success-outline': 'border border-stroke-success bg-transparent text-success',
       // 反向对比档:落在品牌实底容器(如用户消息气泡)上的按钮,底取 ctaForeground、墨取 cta。
       inverse: 'bg-cta-foreground text-cta',
@@ -147,6 +150,8 @@ const BUTTON_LABEL_TONE: Record<string, string> = {
   'brand-outline': 'text-foreground',
   success: 'text-success-foreground',
   'success-soft': 'text-success',
+  warning: 'text-warning-foreground',
+  'warning-soft': 'text-warning-text',
   'success-outline': 'text-success',
   inverse: 'text-cta',
   // vip / overlay 档的文字色由 BUTTON_VARIANT_LABEL_STYLE 以固定 token 给(不随主题翻转),

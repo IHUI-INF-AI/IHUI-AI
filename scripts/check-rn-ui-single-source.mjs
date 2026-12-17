@@ -548,6 +548,16 @@ const RULES = [
     count: countDirectButtonAppearance,
     fix: '删掉消费面对 buttonAppearance 的直接调用,按钮改用 @ihui/ui-native 的 Button(variant/size);不可点占位用 Button disabled;样式只留布局/宽度/外边距',
   },
+  // R41:Button 仍用 className 手写底色/圆角/内边距等视觉覆盖(2026-12-17 立)。
+  // R35 只盯 style 覆盖,className 里的 `bg-cta/bg-warning/rounded-md/px-4/py-2.5`
+  // 会绕过基座 variant/size,造成同一粒按钮各屏各长一张脸。视觉档一律回到
+  // buttonVariants 的 variant/size;className/style 只留外边距、宽高、对齐等布局。
+  {
+    id: 'R41',
+    label: 'Button 用 className 手写底色/圆角/内边距等视觉覆盖',
+    count: countButtonClassNameVisualOverride,
+    fix: '删掉 Button className 上的 bg-*/rounded*/px-*/py-*/p-*/border-* 视觉类,改用共享 Button 的 variant/size;确认态请用共享语义变体(如 warning / warning-soft);className 只留外边距、宽高、对齐等布局类',
+  },
 ]
 
 /**
@@ -2474,6 +2484,95 @@ function countDirectButtonAppearance(text, rel) {
   return m ? m.length : 0
 }
 
+/**
+ * R41:Button 用 className 手写底色/圆角/内边距等视觉覆盖。
+ * 只拦视觉原子类;外边距(mt/mb)、宽高(h-auto/w-full)、对齐(flex-row/justify-*)、
+ * bg-transparent / px-0 / py-0 这类重置与布局类放行。行内 `button-exempt:` 豁免仍有效。
+ */
+function countButtonClassNameVisualOverride(text, rel, raw) {
+  if (/\/__tests__\/|\/tests\/|\.test\./.test(rel || '')) return 0
+  if (/(?:^|\/)packages\/ui-native\/src\/button\.tsx$/.test(rel || '')) return 0
+  const source = raw ?? text
+  const mask = stripAllCommentsKeepLen(source)
+  let n = 0
+  const re = /<Button(?![A-Za-z0-9_$])/g
+  let m
+  while ((m = re.exec(mask))) {
+    const start = m.index
+    let i = start + m[0].length
+    let depth = 0
+    let quote = null
+    let end = -1
+    for (; i < mask.length; i++) {
+      const c = mask[i]
+      if (quote) {
+        if (c === '\\') i++
+        else if (c === quote) quote = null
+        continue
+      }
+      if (c === "'" || c === '"' || c === '`') {
+        quote = c
+        continue
+      }
+      if (c === '{') depth++
+      else if (c === '}') depth--
+      else if (c === '>' && depth === 0) {
+        end = i
+        break
+      }
+    }
+    if (end < 0) continue
+    if (source.slice(Math.max(0, start - 240), end + 1).includes('button-exempt:')) continue
+    const tag = mask.slice(start, end + 1)
+    const cm = /\bclassName\s*=/.exec(tag)
+    if (!cm) continue
+    let j = cm.index + cm[0].length
+    while (j < tag.length && /\s/.test(tag[j])) j++
+    let val = ''
+    const q0 = tag[j]
+    if (q0 === '"' || q0 === "'" || q0 === '`') {
+      let k = j + 1
+      while (k < tag.length) {
+        if (tag[k] === '\\') {
+          k += 2
+          continue
+        }
+        if (tag[k] === q0) break
+        k++
+      }
+      val = tag.slice(j + 1, k)
+    } else if (q0 === '{') {
+      let d = 0
+      let q = null
+      let k = j
+      for (; k < tag.length; k++) {
+        const c = tag[k]
+        if (q) {
+          if (c === '\\') k++
+          else if (c === q) q = null
+          continue
+        }
+        if (c === "'" || c === '"' || c === '`') {
+          q = c
+          continue
+        }
+        if (c === '{') d++
+        else if (c === '}') {
+          d--
+          if (d === 0) break
+        }
+      }
+      val = tag.slice(j + 1, k)
+    } else {
+      continue
+    }
+    const VISUAL_CLASS =
+      /(?:^|[\s"'`{])(?:bg-(?!transparent(?:\b|["'`\s}]))[a-z0-9-]+|rounded(?:$|[\s"'`}])|rounded-[a-z0-9]+|px-(?!0(?:\b|["'`\s}]))[0-9.]+|py-(?!0(?:\b|["'`\s}]))[0-9.]+|p-(?!0(?:\b|["'`\s}]))[0-9.]+|border(?:$|[\s"'`}])|border-[a-z0-9-]+)/
+    if (VISUAL_CLASS.test(val)) n += 1
+  }
+  return n
+}
+
 function countInText(text, rule, rel) {
   const clean = stripComments(text)
   if (typeof rule.count === 'function') return rule.count(clean, rel, text)
@@ -3727,6 +3826,37 @@ function selfTest() {
       id: 'R40',
       want: 0,
       rel: 'packages/ui-native/src/button.tsx',
+    },
+    // R41:Button className 视觉覆盖
+    {
+      text: '<Button className="mt-2 rounded-md bg-warning px-4 py-2.5"><Text>运行</Text></Button>',
+      id: 'R41',
+      want: 1,
+      rel: 'apps/mobile-rn/src/components/spec/SpecOpsPanel.tsx',
+    },
+    {
+      text: '<Button className={`mt-2 ${busy ? \'bg-muted\' : \'bg-cta\'}`}><Text>运行</Text></Button>',
+      id: 'R41',
+      want: 1,
+      rel: 'apps/mobile-rn/src/components/spec/SpecOpsPanel.tsx',
+    },
+    {
+      text: '<Button variant="secondary" className="mt-2 h-auto"><Text>取消</Text></Button>',
+      id: 'R41',
+      want: 0,
+      rel: 'apps/mobile-rn/src/components/spec/SpecOpsPanel.tsx',
+    },
+    {
+      text: '<Button className="px-0" style={styles.tipMyModel}><Text>提示</Text></Button>',
+      id: 'R41',
+      want: 0,
+      rel: 'packages/app/src/features/study-index/StudyIndexScreen.tsx',
+    },
+    {
+      text: '<Button className="bg-transparent" style={styles.pickerBtn}><Text>选择</Text></Button>',
+      id: 'R41',
+      want: 0,
+      rel: 'packages/app/src/features/aigc-publish/AigcPublishScreen.tsx',
     },
   ]
   let bad = 0
