@@ -101,7 +101,14 @@ export function CanvasVersionMenu({ versions, onRevert }: CanvasVersionMenuProps
 type CanvasTab = 'preview' | 'code'
 
 /** 全屏画布 overlay(P0-4):store.open 驱动,Esc / X 关闭,预览与源码编辑闭环 */
+/** 性能(2026-12-17 对标 Chrome):关闭态不挂载内层,不订阅消息流做 turn 导航派生。 */
 export function CanvasOverlay() {
+  const open = useCanvasStore((s) => s.open)
+  if (!open) return null
+  return <CanvasOverlayInner />
+}
+
+function CanvasOverlayInner() {
   const t = useTranslations('chat')
   const open = useCanvasStore((s) => s.open)
   const content = useCanvasStore((s) => s.content)
