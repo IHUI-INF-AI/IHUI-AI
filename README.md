@@ -87,6 +87,11 @@ Wip snapshot restores are guarded by [`scripts/check-wip-snapshot-merge.mjs`](./
 <!-- END GENERATED NUMBERS -->
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
+**2026-12-17**
+- ♻️ 重构:手写复选框统一走共享 Checkbox 并新增 R42 守门 (f53a9cd56)
+- 🚀 新功能/改进:值班汇报支持批量请总管支招并防重复支招 (b7d9c1261)
+- ♻️ 重构:拆出密钥/渠道/财务共享模块并修复小程序名片命名空间冲突 (2f326159c)
+
 **2026-12-16**
 - 🐞 修复:登记工具只对 android/ios 要求安装包扩展名,web 等平台允许站点入口 URL (54f0631a6)
 - 🐞 修复:门52 无可见控制台守门清零——13 处 spawn 补 windowsHide: true (662a7d8f6)
