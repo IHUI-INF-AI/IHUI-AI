@@ -15,7 +15,7 @@ import {
   rnRadiusFor,
 } from '@ihui/design-tokens'
 
-import { cardSurface, Avatar, Button } from '@ihui/ui-native'
+import { cardSurface, Avatar, AppImage, Button } from '@ihui/ui-native'
 export interface BusinessCardProps {
   /** 头像 URL */
   avatar: string
