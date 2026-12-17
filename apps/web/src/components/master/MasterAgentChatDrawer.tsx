@@ -24,21 +24,6 @@ const FOCUSABLE_SELECTOR =
 
 export type { AgentChatTarget }
 
-const stampFormatter = new Intl.DateTimeFormat('zh-CN', {
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-  hour12: false,
-})
-
-/** 历史列表里的时间列：解析不了就留空，不显示 Invalid Date。 */
-function timeText(raw?: string | null): string {
-  if (!raw) return ''
-  const parsed = Date.parse(raw)
-  if (Number.isNaN(parsed)) return ''
-  return stampFormatter.format(new Date(parsed))
-}
 
 export function MasterAgentChatDrawer({
   agent,

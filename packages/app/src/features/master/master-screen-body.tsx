@@ -364,8 +364,6 @@ export function MasterComposer({
   inputFocused,
   setInputFocused,
   onSubmit,
-  onStop,
-  interruptAndSend,
   onVoiceToggle,
   voiceBusy,
   voiceRecording,
