@@ -24,6 +24,7 @@ import {
   reportFilterCounts,
   reportKindLabel,
   reportStatusLabel,
+  resolvedOriginalReportIds,
   showsReportDetail,
   suggestedReportIds,
   suggestingReportIds,
@@ -257,7 +258,7 @@ describe('report labels', () => {
     ]
     expect(reportFilterCounts(items)).toEqual({
       all: 6,
-      pending: 3,
+      pending: 2,
       execution_succeeded: 1,
       execution_failed: 1,
     })
@@ -272,7 +273,6 @@ describe('report labels', () => {
     expect(filterReportItems(items, 'pending').map((entry) => entry.id)).toEqual([
       'bad-run',
       'follow-pending',
-      'exec-fail',
     ])
     expect(filterReportItems(items, 'execution_succeeded').map((entry) => entry.id)).toEqual([
       'exec-ok',
@@ -280,6 +280,42 @@ describe('report labels', () => {
     expect(filterReportItems(items, 'execution_failed').map((entry) => entry.id)).toEqual([
       'exec-fail',
     ])
+  })
+
+  it('原汇报的跟进建议执行成功后，原汇报与旧失败执行都不再占待处理', () => {
+    const items = [
+      item({ id: 'resolved-source', kind: 'schedule', ok: false }),
+      item({ id: 'follow-resolved', kind: 'master_auto_followup', followup_of: 'resolved-source' }),
+      item({
+        id: 'exec-ok',
+        kind: 'master_auto_execution',
+        ok: true,
+        execution_of: 'follow-resolved',
+      }),
+      item({ id: 'unresolved-source', kind: 'always_on', ok: false }),
+      item({
+        id: 'follow-pending',
+        kind: 'master_auto_followup',
+        followup_of: 'unresolved-source',
+      }),
+      item({
+        id: 'exec-fail',
+        kind: 'master_auto_execution',
+        ok: false,
+        execution_of: 'follow-pending',
+      }),
+    ]
+    expect(reportFilterCounts(items)).toEqual({
+      all: 6,
+      pending: 2,
+      execution_succeeded: 1,
+      execution_failed: 1,
+    })
+    expect(filterReportItems(items, 'pending').map((entry) => entry.id)).toEqual([
+      'unresolved-source',
+      'follow-pending',
+    ])
+    expect([...resolvedOriginalReportIds(items)]).toEqual(['resolved-source'])
   })
 
   it('挑出可批量交给总管的待处理建议，跳过已成功执行与正在执行的', () => {

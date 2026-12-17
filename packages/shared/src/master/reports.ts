@@ -234,13 +234,38 @@ export const REPORT_FILTERS: readonly ReportFilterOption[] = [
   { value: 'execution_failed', label: '执行失败' },
 ]
 
+/** 原汇报对应的总管跟进已经成功执行，说明这条失败报告已跟进解决。 */
+function resolvedFollowupSourceIds(
+  items: readonly MasterReportItem[],
+  executedIds: ReadonlySet<string>,
+): Set<string> {
+  const ids = new Set<string>()
+  for (const item of items) {
+    if (item.kind === 'master_auto_followup' && item.followup_of && executedIds.has(item.id)) {
+      ids.add(item.followup_of)
+    }
+  }
+  return ids
+}
+
+/** 原汇报的跟进建议已有成功执行结果：这条原始失败报告已跟进解决。 */
+export function resolvedOriginalReportIds(items: readonly MasterReportItem[]): Set<string> {
+  return resolvedFollowupSourceIds(items, successfullyExecutedReportIds(items))
+}
+
 /**
- * 「待处理」口径：没跑成的值班回报、还没成功执行的总管跟进建议、失败的总管执行结果。
- * 已经成功执行过的跟进建议不再占待处理位，避免每天越积越多看着像没处理。
+ * 「待处理」口径：只算还没真正处理完的事——没跑成且没有成功跟进解决的值班回报、
+ * 还没成功执行的总管跟进建议。总管执行结果只是过程日志（失败原因已挂在其跟进建议上，
+ * 历次尝试也在时间线里），不再重复占待处理；已解决的原汇报也不占。
  */
-function isPendingReport(item: MasterReportItem, executedIds: ReadonlySet<string>): boolean {
+function isPendingReport(
+  item: MasterReportItem,
+  executedIds: ReadonlySet<string>,
+  resolvedSourceIds: ReadonlySet<string>,
+): boolean {
+  if (item.kind === 'master_auto_execution') return false
   if (item.kind === 'master_auto_followup') return !executedIds.has(item.id)
-  return !item.ok
+  return !item.ok && !resolvedSourceIds.has(item.id)
 }
 
 /** 按档位筛选值班汇报；计数与筛选共用同一份判据，不在两端各写一套。 */
@@ -256,7 +281,8 @@ export function filterReportItems(
     return items.filter((item) => item.kind === 'master_auto_execution' && !item.ok)
   }
   const executedIds = successfullyExecutedReportIds(items)
-  return items.filter((item) => isPendingReport(item, executedIds))
+  const resolvedSourceIds = resolvedFollowupSourceIds(items, executedIds)
+  return items.filter((item) => isPendingReport(item, executedIds, resolvedSourceIds))
 }
 
 /** 四个筛选档位各自的实时条数，供两端的筛选片展示角标。 */
@@ -270,12 +296,13 @@ export function reportFilterCounts(
     execution_failed: 0,
   }
   const executedIds = successfullyExecutedReportIds(items)
+  const resolvedSourceIds = resolvedFollowupSourceIds(items, executedIds)
   for (const item of items) {
     if (item.kind === 'master_auto_execution') {
       if (item.ok) counts.execution_succeeded += 1
       else counts.execution_failed += 1
     }
-    if (isPendingReport(item, executedIds)) counts.pending += 1
+    if (isPendingReport(item, executedIds, resolvedSourceIds)) counts.pending += 1
   }
   return counts
 }

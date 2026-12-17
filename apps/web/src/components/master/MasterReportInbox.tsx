@@ -40,6 +40,7 @@ import {
   reportFilterCounts,
   reportKindLabel,
   reportStatusLabel,
+  resolvedOriginalReportIds,
   showsReportDetail,
   suggestedReportIds,
   suggestingReportIds,
@@ -82,6 +83,7 @@ function ReportItemRow({
   executed = false,
   requesting = false,
   suggested = false,
+  resolved = false,
   liveExecuting = null,
   liveSuggesting = null,
   failedExecution = null,
@@ -94,6 +96,7 @@ function ReportItemRow({
   executed?: boolean
   requesting?: boolean
   suggested?: boolean
+  resolved?: boolean
   liveExecuting?: MasterReportExecuting | null
   liveSuggesting?: MasterReportSuggesting | null
   failedExecution?: MasterReportItem | null
@@ -129,6 +132,11 @@ function ReportItemRow({
         <p className="mt-0.5 break-words text-size-caption leading-5 text-master-ink-subtle">
           {item.summary}
         </p>
+        {resolved ? (
+          <p className="mt-0.5 text-size-caption leading-5 text-master-green">
+            总管跟进建议已执行成功，这条已跟进解决。
+          </p>
+        ) : null}
         {showsReportDetail(item) && item.detail ? (
           <p className="mt-1 whitespace-pre-wrap break-words text-size-caption leading-5 text-master-ink-faint">
             {item.detail}
@@ -268,6 +276,7 @@ export function MasterReportInbox({
   const filterCounts = useMemo(() => reportFilterCounts(items), [items])
   const pendingCount = filterCounts.pending
   const executedIds = useMemo(() => successfullyExecutedReportIds(items), [items])
+  const resolvedIds = useMemo(() => resolvedOriginalReportIds(items), [items])
   const failedExecutions = useMemo(() => latestFailedExecutionByReportIds(items), [items])
   const executingByReport = useMemo(
     () => new Map((data?.executing ?? []).map((entry) => [entry.reportId, entry])),
@@ -783,6 +792,7 @@ export function MasterReportInbox({
                                 attempts={reportExecutionAttempts(item.id, items)}
                                 requesting={requestingId === item.id}
                                 suggested={suggestedIds.has(item.id)}
+                                resolved={resolvedIds.has(item.id)}
                                 onExecute={executeReport}
                                 onRequestFollowup={requestFollowup}
                               />

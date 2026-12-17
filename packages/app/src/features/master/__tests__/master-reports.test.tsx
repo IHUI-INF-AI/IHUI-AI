@@ -513,15 +513,16 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
       />,
     )
     expect(screen.getByText('全部 7')).toBeTruthy()
-    expect(screen.getByText('待处理 3')).toBeTruthy()
+    expect(screen.getByText('待处理 2')).toBeTruthy()
     expect(screen.getByText('执行成功 1')).toBeTruthy()
     expect(screen.getByText('执行失败 1')).toBeTruthy()
 
-    fireEvent.click(screen.getByLabelText('待处理，3 条'))
+    fireEvent.click(screen.getByLabelText('待处理，2 条'))
     expect(screen.getByText('7×24 常驻 · 官网值守')).toBeTruthy()
     expect(screen.queryByText('每日早报')).toBeNull()
     expect(screen.queryByText('总管跟进 · 运营组')).toBeNull()
-    expect(screen.getByText('当前筛选 3 条 · 共最近 7 条')).toBeTruthy()
+    expect(screen.queryByText('总管执行结果 · 内容组')).toBeNull()
+    expect(screen.getByText('当前筛选 2 条 · 共最近 7 条')).toBeTruthy()
 
     fireEvent.click(screen.getByLabelText('执行成功，1 条'))
     expect(screen.getByText('总管执行结果 · 运营组')).toBeTruthy()
@@ -736,6 +737,17 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
             created_at: now,
             followup_of: 'd3',
           },
+          {
+            id: 'exec-d3',
+            title: '总管执行结果 · 周报任务',
+            kind: 'master_auto_execution',
+            ok: true,
+            status: 'succeeded',
+            summary: '已重试写入成功',
+            detail: '',
+            created_at: now,
+            execution_of: 'follow-d3',
+          },
         ]}
         unread={0}
         onRequestFollowup={onRequestFollowup}
@@ -745,6 +757,7 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
     fireEvent.click(screen.getByRole('button', { name: '周报任务' }))
     const suggestedButton = await screen.findByRole('button', { name: '总管已支招：周报任务' })
     fireEvent.click(suggestedButton)
+    expect(screen.getByText('总管跟进建议已执行成功，这条已跟进解决。')).toBeTruthy()
     expect(onRequestFollowup).not.toHaveBeenCalled()
   })
 

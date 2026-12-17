@@ -505,7 +505,8 @@ describe('MasterReportInbox 值班汇报收件箱', () => {
     expect(screen.getByText('7×24 常驻 · 官网值守')).toBeTruthy()
     expect(screen.queryByText('每日早报')).toBeNull()
     expect(screen.queryByText('总管跟进 · 运营组')).toBeNull()
-    expect(screen.getByText(/当前筛选 3 条/)).toBeTruthy()
+    expect(screen.queryByText('总管执行结果 · 内容组')).toBeNull()
+    expect(screen.getByText(/当前筛选 2 条/)).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: /执行成功/ }))
     expect(screen.getByText('总管执行结果 · 运营组')).toBeTruthy()
@@ -746,8 +747,19 @@ describe('MasterReportInbox 值班汇报收件箱', () => {
           created_at: now,
           followup_of: 'd3',
         },
+        {
+          id: 'exec-d3',
+          title: '总管执行结果 · 周报任务',
+          kind: 'master_auto_execution',
+          ok: true,
+          status: 'succeeded',
+          summary: '已重试写入成功',
+          detail: '',
+          created_at: now,
+          execution_of: 'follow-d3',
+        },
       ],
-      total: 2,
+      total: 3,
       unread: 0,
       seen_at: null,
       executing: [],
@@ -764,6 +776,7 @@ describe('MasterReportInbox 值班汇报收件箱', () => {
     fireEvent.click(screen.getByText('周报任务'))
     const suggestedButton = await screen.findByRole('button', { name: '总管已支招' })
     expect((suggestedButton as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByText('总管跟进建议已执行成功，这条已跟进解决。')).toBeTruthy()
   })
 
   it('正在支招的汇报显示支招中与用时，不重复列入批量支招', async () => {

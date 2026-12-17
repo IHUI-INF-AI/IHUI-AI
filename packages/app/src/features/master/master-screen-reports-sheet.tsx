@@ -32,6 +32,7 @@ import {
   reportFilterCounts,
   reportKindLabel,
   reportStatusLabel,
+  resolvedOriginalReportIds,
   showsReportDetail,
   suggestedReportIds,
   suggestingReportIds,
@@ -123,6 +124,7 @@ export function MasterReportsSheet({
   const digest = useMemo(() => buildReportDigest(filteredItems, new Date()), [filteredItems])
   const filterCounts = useMemo(() => reportFilterCounts(items), [items])
   const executedIds = useMemo(() => successfullyExecutedReportIds(items), [items])
+  const resolvedIds = useMemo(() => resolvedOriginalReportIds(items), [items])
   const failedExecutions = useMemo(() => latestFailedExecutionByReportIds(items), [items])
   const executingByReport = useMemo(
     () => new Map(executing.map((entry) => [entry.reportId, entry])),
@@ -551,6 +553,11 @@ export function MasterReportsSheet({
                                   </Text>
                                 </View>
                                 <Text style={styles.reportItemSummary}>{item.summary}</Text>
+                                {resolvedIds.has(item.id) ? (
+                                  <Text style={styles.reportItemSummary}>
+                                    总管跟进建议已执行成功，这条已跟进解决。
+                                  </Text>
+                                ) : null}
                                 {showsReportDetail(item) && item.detail ? (
                                   <Text style={styles.reportItemSummary}>{item.detail}</Text>
                                 ) : null}
