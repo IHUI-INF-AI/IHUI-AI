@@ -20,7 +20,7 @@ import {
   rnType,
 } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
-import { BrandHero, CategoryMenu } from '@ihui/rn-app'
+import { BrandHero, CategoryMenu, ErrorToast } from '@ihui/rn-app'
 import { useTheme } from '../context/ThemeContext'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -220,16 +220,7 @@ export default function VoiceSttScreen() {
             </Text>
           </Button>
 
-          {error ? (
-            <View style={styles.errorBox}>
-              <Text style={styles.errorText}>{error}</Text>
-              {file ? (
-                <Button variant="ghost" size="sm" onPress={() => void transcribe()}>
-                  <Text style={styles.retryText}>{t('voiceStt.retry')}</Text>
-                </Button>
-              ) : null}
-            </View>
-          ) : null}
+          <ErrorToast message={error} />
         </View>
 
         {busy ? (
@@ -313,21 +304,6 @@ const styles = StyleSheet.create({
     color: buttonForeground(tokens, 'primary'),
   },
   disabled: { opacity: 0.5 },
-  errorBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: rnSpacing['sm-loose'],
-    padding: rnSpacing['sm-loose'],
-    borderRadius: rnRadius.md,
-    backgroundColor: tokens.danger.light,
-  },
-  errorText: { flex: 1, fontSize: rnType.label.size, color: tokens.danger.deepText },
-  retryText: {
-    fontSize: rnType.label.size,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.danger.deepText,
-  },
   stateBox: {
     alignItems: 'center',
     justifyContent: 'center',

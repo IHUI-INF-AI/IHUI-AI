@@ -26,7 +26,6 @@ import {
   type KnowledgeDocSummary,
 } from '@ihui/api-client'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnSpacing,
@@ -34,7 +33,7 @@ import {
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { BrandHero, SearchInput } from '@ihui/rn-app'
+import { BrandHero, ErrorState, SearchInput } from '@ihui/rn-app'
 import Empty from '../components/common/Empty'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -338,20 +337,15 @@ export default function KnowledgeRagManageScreen() {
             {loading ? (
               <Loading size={ICON_SIZES.xl} style={styles.loading} color={tokens.text.secondary} />
             ) : error ? (
-              <View style={styles.errorBox}>
-                <Text style={styles.errorText}>{error}</Text>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  style={styles.retryBtn}
-                  onPress={() => {
-                    setLoading(true)
-                    void load()
-                  }}
-                >
-                  <Text style={styles.retryText}>{t('knowledgeRagManage.retry')}</Text>
-                </Button>
-              </View>
+              <ErrorState
+                message={error}
+                onRetry={() => {
+                  setLoading(true)
+                  void load()
+                }}
+                retryLabel={t('knowledgeRagManage.retry')}
+                colorScheme={resolvedTheme}
+              />
             ) : empty ? (
               <Empty
                 bare
@@ -418,20 +412,6 @@ const styles = StyleSheet.create({
   },
   buttonDisabled: { opacity: 0.5 },
   loading: { paddingVertical: rnSpacing['2xl'] },
-  errorBox: {
-    paddingVertical: rnSpacing.lg,
-    paddingHorizontal: rnSpacing.md,
-    borderRadius: rnRadiusFor.card,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.danger,
-    backgroundColor: tokens.surface.card,
-    gap: rnSpacing.sm,
-  },
-  errorText: { fontSize: rnType.bodySm.size, color: tokens.danger.deepText },
-  retryBtn: {
-    alignSelf: 'flex-start',
-  },
-  retryText: { fontSize: rnType.bodySm.size, color: tokens.text.primary },
   card: {
     ...cardSurface(tokens),
     flexDirection: 'row',

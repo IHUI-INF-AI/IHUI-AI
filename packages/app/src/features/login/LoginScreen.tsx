@@ -1373,6 +1373,7 @@ export function LoginScreen(props: LoginScreenProps) {
 
         {/* 错误提示(对齐 web ErrorAlert) */}
         {error ? (
+          // error-presentation-exempt: 登录表单提交失败提示,三分类第3类表单旁提示,留在提交区旁
           <View style={styles.errorAlert}>
             <AlertTriangle size={ICON_SIZES.sm} color={tk.danger.DEFAULT} />
             <Text style={styles.errorText}>{error}</Text>
@@ -1615,6 +1616,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       color: tk.text.primary,
       letterSpacing: TYPE_TRACKING.label,
     },
+    // error-presentation-exempt: 登录表单提交失败提示容器(三分类第3类,留在提交区旁)
     errorAlert: {
       flexDirection: 'row',
       alignItems: 'flex-start',

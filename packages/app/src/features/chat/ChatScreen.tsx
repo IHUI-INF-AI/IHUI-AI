@@ -17,6 +17,7 @@ import { ContextUsagePanel } from './ContextUsagePanel'
 import { ChatHeader } from './ChatHeader'
 import { ChatMessageList } from './ChatMessageList'
 import { ScrollJumpButton } from '../../components/ScrollJumpButton'
+import { ErrorToast } from '../../components/ErrorToast'
 import { scrollJumpCenteredAnchor, scrollJumpInsetPx } from '@ihui/shared/ui/scroll-jump-spec'
 import { JUMP_FAR_THRESHOLD, type JumpVisibility, type ScrollJumpReading } from '@ihui/shared/chat'
 
@@ -284,11 +285,7 @@ export function ChatScreen({
       {statusSlot ?? null}
       {queueSlot ?? null}
 
-      {error ? (
-        <View style={styles.errorWrap}>
-          <Text style={styles.errorText}>{error}</Text>
-        </View>
-      ) : null}
+      <ErrorToast message={error} />
 
       {inputSlot !== undefined ? (
         inputSlot
@@ -354,12 +351,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
-    },
-    errorWrap: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm },
-    errorText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
     },
     pickerOverlay: { flex: 1, backgroundColor: rnCssLight.black20 },
     pickerSheet: {
