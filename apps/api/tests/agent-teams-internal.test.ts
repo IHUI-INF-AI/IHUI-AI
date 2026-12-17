@@ -17,8 +17,9 @@ const { checkInternalServiceToken } = vi.hoisted(() => ({
 }))
 
 // 派单是跨服务真实调用(API→ai-service),这里只验路由自己的判序:该派时派一次、不该派时零次。
-const { dispatchTeamMessage } = vi.hoisted(() => ({
+const { dispatchTeamMessage, dispatchTeamDiscussion } = vi.hoisted(() => ({
   dispatchTeamMessage: vi.fn(),
+  dispatchTeamDiscussion: vi.fn(),
 }))
 
 vi.mock('../src/plugins/internal-service-token.js', () => ({
@@ -26,7 +27,9 @@ vi.mock('../src/plugins/internal-service-token.js', () => ({
 }))
 
 vi.mock('../src/services/agent-team-dispatch.js', () => ({
+  DISCUSSION_ROUNDS: 2,
   dispatchTeamMessage: (...args: unknown[]) => dispatchTeamMessage(...args),
+  dispatchTeamDiscussion: (...args: unknown[]) => dispatchTeamDiscussion(...args),
 }))
 
 import { agentTeamsInternalRoutes } from '../src/routes/agent-teams-internal.js'
@@ -71,6 +74,7 @@ afterEach(() => {
   vi.restoreAllMocks()
   checkInternalServiceToken.mockReset()
   dispatchTeamMessage.mockReset()
+  dispatchTeamDiscussion.mockReset()
 })
 
 describe('agent-teams internal ops', () => {
