@@ -13,7 +13,7 @@ import { tokens } from '../../theme/active-tokens'
  * 每条「✓ + 文案」;默认最后一条用 brandAccent.deep 加粗高亮。
  */
 export interface CheckBenefitListProps {
-  items: string[]
+  items: ReadonlyArray<string>
   /** 是否高亮最后一条(默认 true;购买须知类逐条平铺时传 false) */
   highlightLast?: boolean
 }
