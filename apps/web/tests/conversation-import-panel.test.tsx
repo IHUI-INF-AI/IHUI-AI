@@ -200,6 +200,11 @@ vi.mock('@ihui/ui-react', () => ({
   Card: UiCard,
   CardContent: UiCardContent,
   CloseButton: () => null,
+  SelectableCard: ({ children, onClick, disabled, selected, ...rest }: React.ComponentProps<'button'> & { selected?: boolean }) => (
+    <button type="button" onClick={onClick} disabled={disabled} aria-pressed={Boolean(selected)} {...rest}>
+      {children}
+    </button>
+  ),
 }))
 
 vi.mock('lucide-react', async (importOriginal) => {

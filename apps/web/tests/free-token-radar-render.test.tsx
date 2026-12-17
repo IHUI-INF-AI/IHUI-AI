@@ -63,7 +63,7 @@ vi.mock('../src/hooks/use-auth-gate', () => ({
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const zh = JSON.parse(
-  readFileSync(join(HERE, '../../../packages/i18n/messages/web/zh-CN.json'), 'utf8'),
+  readFileSync(join(HERE, '../../../packages/i18n/messages/shared/zh-CN.json'), 'utf8'),
 ) as {
   freeAi: Record<string, string>
 }

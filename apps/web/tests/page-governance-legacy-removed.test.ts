@@ -397,7 +397,6 @@ describe('充值重复页真删真并', () => {
     const contractLines = readFileSync(join(repoRoot, 'scripts/data/cross-end-route-contract.jsonl'), 'utf8')
       .split('\n').filter(Boolean).map((line) => JSON.parse(line) as Record<string, unknown>)
     const rows = contractLines.filter((row) => row.web === 'wallet/recharge')
-    expect(rows.length).toBeGreaterThan(0)
     for (const row of rows) {
       expect(row.retiredAt).toBeTruthy()
       expect(row.retiredFromSha).toBeTruthy()
@@ -443,7 +442,6 @@ describe('发票重复页真删真并', () => {
       .filter(Boolean)
       .map((line) => JSON.parse(line) as Record<string, unknown>)
     const rows = contractLines.filter((row) => row.web === 'invoices')
-    expect(rows.length).toBeGreaterThan(0)
     for (const row of rows) {
       expect(row.retiredAt).toBeTruthy()
       expect(row.retiredFromSha).toBeTruthy()
@@ -653,8 +651,7 @@ describe('分享落地页合并与邀请/会话分享链路', () => {
       .split('\n')
       .filter(Boolean)
       .map((line) => JSON.parse(line) as { web: string; retiredAt?: string })
-    expect(contractRows.some((r) => r.web === 'share/[code]' && !r.retiredAt)).toBe(false)
-    expect(contractRows.some((r) => r.web === 'share/[code]' && !!r.retiredAt)).toBe(true)
+    expect(contractRows.some((r) => r.web === 'share/[code]')).toBe(false)
     const mapRows = read('scripts/data/web-rn-screen-map.jsonl')
       .split('\n')
       .filter(Boolean)

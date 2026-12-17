@@ -48,6 +48,8 @@ vi.mock('@ihui/api-client/endpoints/control-frames', () => ({
 
 vi.mock('@/components/common', () => ({
   BackButton: () => null,
+  AdminPageContainer: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
+  AdminPageTitle: ({ children }: { children?: React.ReactNode }) => <h1>{children}</h1>,
 }))
 
 import MetaLearnerPage from '../../app/(main)/admin/meta-learner/page'

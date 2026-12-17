@@ -29,7 +29,10 @@ vi.mock('@/components/charts/EChart', () => ({
   EChart: () => <div data-testid="echart" />,
 }))
 
-vi.mock('@/components/common', () => ({ BackButton: () => null }))
+vi.mock('@/components/common', () => ({
+  BackButton: () => null,
+  PageShell: ({ children }: { children?: React.ReactNode }) => <main>{children}</main>,
+}))
 
 vi.mock('../../app/(main)/admin/statistics/StatisticsFilter', () => ({
   StatisticsFilter: () => null,

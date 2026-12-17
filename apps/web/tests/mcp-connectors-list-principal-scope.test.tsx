@@ -141,6 +141,7 @@ vi.mock('@ihui/ui-react', () => {
     SelectContent: Box,
     SelectItem: Box,
     Switch: () => <button type="button" role="switch" aria-checked={false} />,
+    Textarea: (props: any) => <textarea {...props} />,
   }
 })
 
@@ -152,6 +153,7 @@ vi.mock('@/components/common', () => ({
   AuthGatePrompt: ({ message }: { message?: string }) => (
     <div data-testid="auth-gate">{message}</div>
   ),
+  PageShell: ({ children }: { children?: React.ReactNode }) => <main>{children}</main>,
 }))
 vi.mock('@/components/feedback/ConfirmDialog', () => ({ ConfirmDialog: () => null }))
 vi.mock('@/components/data', () => ({

@@ -22,7 +22,10 @@ const fetchApiMock = vi.hoisted(() => vi.fn())
 
 vi.mock('@/lib/api', () => ({ fetchApi: fetchApiMock }))
 vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
-vi.mock('@/components/common', () => ({ BackButton: () => null }))
+vi.mock('@/components/common', () => ({
+  BackButton: () => null,
+  PageShell: ({ children }: { children?: React.ReactNode }) => <main>{children}</main>,
+}))
 vi.mock('@/components/feedback', () => ({
   Alert: ({ description }: { description?: React.ReactNode }) => (
     <div role="alert">{description}</div>

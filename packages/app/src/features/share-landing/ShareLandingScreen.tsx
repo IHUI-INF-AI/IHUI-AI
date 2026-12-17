@@ -43,6 +43,15 @@ export interface ShareLandingListItem {
   content: string
 }
 
+export interface ShareLandingToolCall {
+  id: string
+  toolName: string
+  status: 'running' | 'success' | 'error' | 'cancelled'
+  isError?: boolean
+  iteration?: number
+  durationMs?: number
+}
+
 export interface ShareLandingAnswer {
   thinking?: string
   text?: string
@@ -50,6 +59,8 @@ export interface ShareLandingAnswer {
   video?: ShareLandingVideo
   audio?: ShareLandingAudio
   lists?: ShareLandingListItem[]
+  /** 分享快照里的执行轨迹（隐私白名单子集，无 args/result） */
+  toolCalls?: ShareLandingToolCall[]
 }
 
 /** 只读分享落地页的全部静态内容（不含端内数据获取与路由） */
@@ -83,6 +94,10 @@ export interface ShareLandingScreenProps {
   renderAudio?: (audio: ShareLandingAudio) => ReactNode
   /** 平台专属正文渲染（web 走 markdown，小程序走原生 Text） */
   renderText?: (text: string) => ReactNode
+  /** 平台专属执行轨迹时序回放插槽（web 注入 TraceReplay；工具调用≥2 步时展示） */
+  renderTraceReplay?: (toolCalls: ShareLandingToolCall[]) => ReactNode
+  /** 平台专属审计报告导出插槽（web 注入 ExportAuditReport） */
+  renderAuditReport?: (question: string, toolCalls: ShareLandingToolCall[]) => ReactNode
   /** 平台专属底部栏；缺省为「再生成 + 分享好友」两操作 */
   footer?: ReactNode
 }
@@ -109,6 +124,8 @@ export function ShareLandingScreen({
   renderVideo,
   renderAudio,
   renderText,
+  renderTraceReplay,
+  renderAuditReport,
   footer,
 }: ShareLandingScreenProps) {
   const tk = getTokens(colorScheme)
@@ -117,6 +134,7 @@ export function ShareLandingScreen({
   const answer = content?.answer ?? {}
   const images = answer.images ?? []
   const lists = answer.lists ?? []
+  const toolCalls = answer.toolCalls ?? []
 
   return (
     <PageShell
@@ -289,6 +307,10 @@ export function ShareLandingScreen({
               </View>
             ))}
           </View>
+
+          {toolCalls.length >= 2 && renderTraceReplay ? renderTraceReplay(toolCalls) : null}
+
+          {toolCalls.length > 0 && renderAuditReport ? renderAuditReport(content.question, toolCalls) : null}
 
           {footer ?? (
             <View style={styles.actions}>

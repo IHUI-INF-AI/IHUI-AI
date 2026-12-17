@@ -22,6 +22,7 @@ import {
   type GenTableRow,
 } from '../gen-ui-shared'
 import { DataTable } from '@/components/data/DataTable'
+import { LogPager } from '@/components/common'
 
 const TABLE_PAGE_SIZE = 100
 
@@ -271,29 +272,15 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
       )}
 
       {tablesQuery.data && tablesQuery.data.total > TABLE_PAGE_SIZE && (
-        <div className="flex flex-wrap items-center justify-between gap-2 text-label text-muted-foreground">
-          <span>
-            共 {tablesQuery.data.total} 张表，第 {tablePage} / {tableTotalPages} 页
-          </span>
-          <div className="flex items-center gap-1">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={tablePage <= 1}
-              onClick={() => setTablePage((p) => Math.max(1, p - 1))}
-            >
-              上一页
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={tablePage >= tableTotalPages}
-              onClick={() => setTablePage((p) => Math.min(tableTotalPages, p + 1))}
-            >
-              下一页
-            </Button>
-          </div>
-        </div>
+        <LogPager
+          summary={`共 ${tablesQuery.data.total} 张表，第 ${tablePage} / ${tableTotalPages} 页`}
+          page={tablePage}
+          totalPages={tableTotalPages}
+          onPrev={() => setTablePage((p) => Math.max(1, p - 1))}
+          onNext={() => setTablePage((p) => Math.min(tableTotalPages, p + 1))}
+          prevLabel="上一页"
+          nextLabel="下一页"
+        />
       )}
 
       {detailQuery.isFetching && (
