@@ -84,7 +84,7 @@
         {
           "@type": "Organization",
           "name": "IHUI AI Research Team",
-          "url": "https://aizhs.top/research"
+          "url": "https://aizhs.top/about"
         }
       ],
       "knowsAbout": [
@@ -170,12 +170,6 @@
         "worstRating": "1",
         "reviewCount": "280"
       },
-      "screenshot": [
-        "https://aizhs.top/images/screenshots/dashboard.png",
-        "https://aizhs.top/images/screenshots/agent-market.png",
-        "https://aizhs.top/images/screenshots/workflow.png",
-        "https://aizhs.top/images/screenshots/knowledge-base.png"
-      ],
       "softwareRequirements": "Node.js 20+, PostgreSQL 18+, Redis 7+",
       "memoryRequirements": "4GB RAM minimum, 8GB recommended",
       "storageRequirements": "20GB available disk space",

@@ -72,7 +72,7 @@
 
 ### 上手
 
-1. 注册账号 https://aizhs.top/register
+1. 注册账号 https://aizhs.top/sso/register
 2. 工作区 → 法务中心 → 选择合规框架(中国 / GDPR / HIPAA 等)
 3. 导入合同模板库
 4. 接入判例数据库(可选:北大法宝 / Westlaw)
@@ -182,7 +182,7 @@ console.log(similarCases.summary)
 ### 联系
 
 - **统一联系邮箱:lizong@aizhs.top** —— 团队邮箱、咨询答疑、材料索取、商务合作全部走这一个地址;来信注明诉求类型,24 小时内回复。
-- 监管动态订阅:https://aizhs.top/legal/feed
+- 监管动态订阅:https://aizhs.top/news
 - 7×24 工单系统:https://aizhs.top/support
 - GitHub:https://github.com/IHUI-INF-AI/IHUI-AI
 - 官网:https://aizhs.top

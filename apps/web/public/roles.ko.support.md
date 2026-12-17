@@ -75,7 +75,7 @@
 
 ### 온보딩
 
-1. https://aizhs.top/register 에서 계정 등록
+1. https://aizhs.top/sso/register 에서 계정 등록
 2. 워크스페이스 → 지원 센터 → 채널 연결 (WeChat 공식 계정 / 이메일 / Web 위젯)
 3. 지식 베이스 가져오기 (Confluence / Yuque / Markdown / PDF)
 4. 지능형 배정 룰 설정 (스킬 / 부하 / 언어)

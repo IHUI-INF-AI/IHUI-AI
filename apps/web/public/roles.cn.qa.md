@@ -75,7 +75,7 @@
 
 ### 上手
 
-1. 注册账号 https://aizhs.top/register
+1. 注册账号 https://aizhs.top/sso/register
 2. 工作区 → 测试中心 → 接入代码仓库 + 测试管理平台
 3. 选择测试模板(Web / API / 移动端 / Tauri 2)
 4. 跑通 1 个 PR 自动回归 demo
