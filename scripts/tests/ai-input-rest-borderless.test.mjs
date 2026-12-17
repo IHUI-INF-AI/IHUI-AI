@@ -2,9 +2,12 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-// AI 输入框文字容器描边不变量(2026-11-23 用户定档):
-//   纯打字文字容器静息不画描边,只留填充底;聚焦时只出现一层墨环(亮纯黑/暗纯白)。
-// 这里锁住 RN/小程序两端实现形态,防止把常驻灰框或第二层内框加回来。
+// RN AI 输入卡结构对齐 web 生产实测(2026-12-18):
+//   web 真实 DOM = 外层 rounded-xl 1px field 描边(聚焦叠紫辉光)
+//     + 文本区包裹 px-3 pt-2 + 内层 textarea 自带 1px stroke-default 描边/圆角 6/py-2 px-3/默认 3 行高
+//     + 底部工具栏 px-2 pt-1 pb-2 / 32 高 ghost 按钮(左 +，右语音+模型+发送);
+//     聚焦时外层紫辉光 + 内层 TextField 墨档描边并存。
+// 2026-12-18 早前一版误判 web 是单层外框，把内层描边设透明导致与 web 不一致；这里改为钉住真实形态。
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
@@ -22,15 +25,39 @@ const cssBlock = (text, selector) => {
   return open >= 0 && close > open ? text.slice(open + 1, close) : ''
 }
 
-test('RN 大输入框:外层 fieldShell 独担 1px stroke.field 描边,内层文字框不再画第二层', () => {
+test('RN 大输入框:外层 fieldShell + 内层带 stroke-default 描边的 TextField,结构与 web 一致', () => {
   const src = read('apps/mobile-rn/src/components/InputArea.tsx')
   assert.match(src, /fieldShell:\s*\{[\s\S]*?borderColor: tokens\.stroke\.field/)
   assert.match(src, /fieldShellFocused:\s*\{[\s\S]*?borderColor: tokens\.stroke\.field/)
-  // 2026-12-18 回归:TextField 基座静息描边改补 tk.stroke.field 后,inputBare 漏写透明
-  // 会把单层外框变成「外框+内框」双层边框;静息态也必须由内层样式显式压成透明。
-  assert.match(src, /inputBare:\s*\{[\s\S]*?borderColor: 'transparent'/)
-  assert.match(src, /focusedStyle={styles\.inputFocusTransparent}/)
-  assert.match(src, /inputFocusTransparent:\s*\{[\s\S]*?borderColor: 'transparent'/)
+  // 内层文字框保留共享 TextField 基座的 field/focus 描边，不得再压成透明（那会退化成 web 没有的单外框）。
+  assert.doesNotMatch(src, /focusedStyle=\{styles\.inputFocusTransparent\}/)
+  assert.doesNotMatch(src, /inputFocusTransparent:/)
+  const inputBare = cssBlock(src, 'inputBare:')
+  assert.doesNotMatch(inputBare, /borderColor:\s*['"]transparent['"]/)
+  assert.match(inputBare, /paddingLeft: INPUT_AREA_INPUT_PADDING_X_PX/)
+  assert.match(inputBare, /paddingTop: rnSpacing\.sm/)
+  assert.match(inputBare, /paddingBottom: rnSpacing\.sm/)
+  assert.match(inputBare, /backgroundColor:\s*['"]transparent['"]/)
+  // 文本区包裹 px-3 pt-2（12/8）；工具条 px-2 pt-1 pb-2（8/4/8）+ 32 高按钮 = 44
+  assert.match(src, /textRow:\s*\{[\s\S]*?paddingHorizontal: rnSpacing\.md/)
+  assert.match(src, /textRow:\s*\{[\s\S]*?paddingTop: rnSpacing\.sm/)
+  const toolbarRow = cssBlock(src, 'toolbarRow:')
+  assert.match(toolbarRow, /gap: rnSpacing\.xs/)
+  assert.match(toolbarRow, /paddingHorizontal: rnSpacing\.sm/)
+  assert.match(toolbarRow, /paddingTop: rnSpacing\.xs/)
+  assert.match(toolbarRow, /paddingBottom: rnSpacing\.sm/)
+  assert.match(toolbarRow, /INPUT_AREA_IN_SHELL_BTN_PX \+ rnSpacing\.xs \+ rnSpacing\.sm/)
+  // 默认 3 行高（web textarea height:3lh）
+  assert.match(src, /AI_INPUT_DEFAULT_LINES = 3/)
+  assert.match(src, /AI_INPUT_DEFAULT_HEIGHT = rnType\.body\.lineHeight \* AI_INPUT_DEFAULT_LINES/)
+  // web 工具条顺序：+ 在左，语音/模型/发送在右
+  const plusAt = src.indexOf('<PlusButton active={plusActive} onPress={onPlusToggle} />')
+  const modelAt = src.indexOf('{voiceUiActive ? null : modelButtonNode}')
+  const sendAt = src.indexOf('{voiceUiActive ? null : sendInShellNode}')
+  assert.ok(
+    plusAt > 0 && modelAt > plusAt && sendAt > modelAt,
+    '工具条顺序应为 + → 语音/模型 → 发送',
+  )
 })
 
 test('RN 聊天输入栏单一入口:BottomActionBar 委托 ChatInputBar,不另起第二套描边', () => {
@@ -51,19 +78,19 @@ test('RN 共享聊天输入壳:内层文字容器静息透明,外层壳统一取
   }
 })
 
-test('小程序 AI 输入壳:field 灰描边走 stroke-field 单源(2rpx = 1px)', () => {
+test('小程序 AI 输入壳:field 灰描边走 stroke-default 单源(2rpx = 1px)', () => {
   const css = read('apps/miniapp-taro/src/pkg-ai/ai/chat.css')
   const block = cssBlock(css, '.search-box-bor')
-  assert.match(block, /border:\s*2rpx solid var\(--color-stroke-field\)/)
+  assert.match(block, /border:\s*2rpx solid var\(--color-stroke-default\)/)
 })
 
 test('web AI 输入卡:常态 field 灰描边,聚焦只加紫辉光不改描边', () => {
   const css = read('apps/web/app/globals.css')
   const shell = cssBlock(css, '.ai-input-shell {')
-  assert.match(shell, /border-color:\s*var\(--color-stroke-field\)/)
+  assert.match(shell, /border-color:\s*var\(--color-stroke-default\)/)
 
   const idleFocus = cssBlock(css, '.ai-input-shell--idle:focus-within')
-  assert.match(idleFocus, /border-color:\s*var\(--color-stroke-field\)/)
+  assert.match(idleFocus, /border-color:\s*var\(--color-stroke-default\)/)
   assert.match(idleFocus, /0 0 8px 0 var\(--color-ai-input-glow-soft\)/)
   assert.match(idleFocus, /0 0 22px -2px var\(--color-ai-input-glow-strong\)/)
   assert.doesNotMatch(idleFocus, /--chart-5|8b5cf6|violet/)
