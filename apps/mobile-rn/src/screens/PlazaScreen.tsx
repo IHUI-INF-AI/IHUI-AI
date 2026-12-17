@@ -46,7 +46,7 @@ import {
 } from '@ihui/rn-app'
 import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { navigateRoot, type RootNav } from '../navigation/navigate-root'
-import { drawerChatParams } from '../navigation/drawer-chat-params'
+import { openDrawerConversation, openDrawerHome, openDrawerNewChat } from '../navigation/drawer-actions'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import Drawer, { type DrawerConversationItem, type DrawerTab } from '../components/Drawer'
@@ -297,22 +297,9 @@ export function PlazaScreen() {
     showFloat(t('plaza.index.linkCopied'), 'success')
   }
 
-  const handleDrawerCreateNewChat = () => {
-    setDrawerVisible(false)
-    rootNav?.navigate('Main', { screen: 'AiMain' })
-  }
+  const handleDrawerCreateNewChat = () => openDrawerNewChat(rootNav, () => setDrawerVisible(false))
 
-  const handleDrawerSelectConversation = (id: string) => {
-    setDrawerVisible(false)
-    navigateRoot(
-      rootNav,
-      'Chat',
-      drawerChatParams(
-        id,
-        drawerConversations.find((c) => c.id === id),
-      ),
-    )
-  }
+  const handleDrawerSelectConversation = (id: string) => openDrawerConversation(rootNav, () => setDrawerVisible(false), id, drawerConversations)
 
   // [2026-10-24 修复并发写拼接残骸]原 376-385 把「删除会话」与一段引用不存在
   // (setPendingDeleteId/drawerTab 在本组件无声明)的「删帖子」IIFE 尾块焊在一起,
@@ -343,10 +330,7 @@ export function PlazaScreen() {
     navigateRoot(rootNav, 'MessageCenter')
   }
 
-  const handleDrawerGoHome = () => {
-    setDrawerVisible(false)
-    rootNav?.navigate('Main', { screen: 'HomeMain' })
-  }
+  const handleDrawerGoHome = () => openDrawerHome(rootNav, () => setDrawerVisible(false))
 
   const drawerUser = {
     avatar: user?.avatar,

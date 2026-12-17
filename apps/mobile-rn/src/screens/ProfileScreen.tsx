@@ -42,7 +42,7 @@ import * as FileSystem from '@/platform/fs'
 import * as ImagePicker from '@/platform/image-picker'
 import * as MediaLibrary from '@/platform/media-library'
 import { navigateRoot, type RootNav } from '../navigation/navigate-root'
-import { drawerChatParams } from '../navigation/drawer-chat-params'
+import { openDrawerConversation, openDrawerHome, openDrawerNewChat } from '../navigation/drawer-actions'
 import { uploadFileWithProgress } from './AigcPublishUpload'
 import { tokens } from '../theme/active-tokens'
 import {
@@ -493,25 +493,12 @@ export function ProfileScreen() {
       showFloat(t('profile.copyFailRetry'), 'warning')
     }
   }
-  const handleDrawerCreateNewChat = () => {
-    setDrawerVisible(false)
-    rootNav?.navigate('Main', { screen: 'AiMain' })
-  }
+  const handleDrawerCreateNewChat = () => openDrawerNewChat(rootNav, () => setDrawerVisible(false))
   // Uniapp 原项目跳 chat 传 12 参数(conversationId/title/modelName/agentId/type/source/系统消息/上下文/prompt/欢迎语/是否新会话/时间戳);
   // mobile-rn Chat 路由类型已扩展为 { conversationId, title, modelName, modelId, remark },
   // 这里补全 conversationId/title/modelName/modelId 对齐 Uniapp 关键字段;
   // remark 暂无 ConversationDetail 来源(后端未返回),留 undefined,后续接口扩展后补全。
-  const handleDrawerSelectConversation = (id: string) => {
-    setDrawerVisible(false)
-    navigateRoot(
-      rootNav,
-      'Chat',
-      drawerChatParams(
-        id,
-        drawerConversations.find((c) => c.id === id),
-      ),
-    )
-  }
+  const handleDrawerSelectConversation = (id: string) => openDrawerConversation(rootNav, () => setDrawerVisible(false), id, drawerConversations)
   const handleDrawerDeleteConversation = (id: string) => {
     appAlert(t('profile.dlgDelConvTitle'), t('profile.dlgDelConvBody'), [
       { text: t('common.cancel'), style: 'cancel' },
@@ -544,10 +531,7 @@ export function ProfileScreen() {
     setDrawerVisible(false)
     rootNav?.navigate('MessageCenter')
   }
-  const handleDrawerGoHome = () => {
-    setDrawerVisible(false)
-    rootNav?.navigate('Main', { screen: 'HomeMain' })
-  }
+  const handleDrawerGoHome = () => openDrawerHome(rootNav, () => setDrawerVisible(false))
 
   /** Drawer user 映射(AuthUser → Drawer user) */
   const drawerUser = {

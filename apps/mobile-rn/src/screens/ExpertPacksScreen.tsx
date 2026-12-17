@@ -5,9 +5,10 @@
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 
-import { ECOSYSTEM_MARKETS, type EcosystemMarketKey } from '@ihui/shared/data/ecosystem'
+import type { EcosystemMarketKey } from '@ihui/shared/data/ecosystem'
 import { ExpertPacksScreen as SharedExpertPacksScreen } from '@ihui/rn-app'
 import { appAlert } from '../components/BottomPops'
+import { openEcosystemMarket } from '../navigation/ecosystem-market-nav'
 
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -33,31 +34,8 @@ export function ExpertPacksScreen() {
   const counts = useEcosystemCounts()
 
   const openMarket = (key: EcosystemMarketKey) => {
-    const market = ECOSYSTEM_MARKETS[key]
-    if (market.rnRoute) {
-      // 路由名来自共享数据(字符串),与 RootStackParamList 的键一一对应;
-      // 这里用 switch 收窄,避免把任意字符串塞给 navigate 造成运行期找不到路由。
-      switch (market.rnRoute) {
-        case 'AiSkill':
-          navigation.navigate('AiSkill')
-          return
-        case 'McpStore':
-          navigation.navigate('McpStore')
-          return
-        case 'CapabilityMarket':
-          navigation.navigate('CapabilityMarket')
-          return
-        case 'SkillMarketList':
-          navigation.navigate('SkillMarketList')
-          return
-        case 'Connectors':
-          navigation.navigate('Connectors')
-          return
-        default:
-          break
-      }
-    }
-    appAlert(t('common.error'), t('company.pageNotAvailable'))
+    const opened = openEcosystemMarket(key, (route) => navigation.navigate(route))
+    if (!opened) appAlert(t('common.error'), t('company.pageNotAvailable'))
   }
 
   return (

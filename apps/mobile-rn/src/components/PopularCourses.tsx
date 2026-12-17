@@ -33,7 +33,7 @@ import { HOME_PAGE_GUTTER_X_PX } from '@ihui/shared/ui/home-layout-spec'
  */
 import { tokens, currentRnTheme } from '../theme/active-tokens'
 import { MoreLink, SegmentedTabs } from '@ihui/rn-app'
-import { useState } from 'react'
+import { useTabSelection } from '../hooks/use-tab-selection'
 import {
   FlatList,
   StyleSheet,
@@ -181,14 +181,9 @@ export default function PopularCourses({
   const cardWidth = (screenWidth - PAGE_GUTTER * 2 - GRID_GAP) / 2
   const hasHeader = Boolean(title) || Boolean(subtitle) || Boolean(onMore)
 
-  const [selectedTab, setSelectedTab] = useState(0)
+  const [selectedTab, handleTabPress] = useTabSelection(0, onTabChange)
   // 入门 Tab 用 courses;精选 Tab 优先 featuredCourses,缺省复用 courses(向后兼容单列表调用方)
   const activeCourses = selectedTab === 0 ? courses : (featuredCourses ?? courses)
-
-  const handleTabPress = (idx: number) => {
-    setSelectedTab(idx)
-    onTabChange?.(idx)
-  }
 
   const renderItem: ListRenderItem<PopularCourse> = ({ item }) => (
     <CourseCard item={item} width={cardWidth} onPress={onPress} />
