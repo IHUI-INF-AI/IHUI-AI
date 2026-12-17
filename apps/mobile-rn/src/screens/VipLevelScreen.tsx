@@ -12,7 +12,7 @@ import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type Nav = NativeStackNavigationProp<RootStackParamList>
-type Route = RouteProp<RootStackParamList, 'VipLevel'>
+type Route = RouteProp<RootStackParamList, 'VipUpgrade'>
 
 /** GET /api/vip/levels 的行(vip_levels 表投影,benefits 为 jsonb 数组) */
 interface VipLevelRow {

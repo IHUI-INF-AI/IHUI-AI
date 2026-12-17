@@ -11,25 +11,22 @@ import { navigateAfterVipPay } from '../src/navigation/vip-pay-exit'
 const route = (name: string) => RN_UI_ROUTES.find((r) => r.name === name)
 
 describe('nav-B 路由契约', () => {
-  it('ExamDetail 已注册且必填 id', () => {
-    expect(route('ExamDetail')).toMatchObject({
+  it('ExamResult 已注册且必填 id;ExamDetail 重复路由已并入不得复活', () => {
+    expect(route('ExamResult')).toMatchObject({
       tab: false,
       requiresParams: true,
       requiredParams: ['id'],
     })
+    expect(route('ExamDetail')).toBeUndefined()
   })
 
-  it('VipUpgrade 已注册且必填 id(与 VipLevel 同一壳)', () => {
+  it('VipUpgrade 已注册且必填 id;VipLevel 重复路由已并入不得复活', () => {
     expect(route('VipUpgrade')).toMatchObject({
       tab: false,
       requiresParams: true,
       requiredParams: ['id'],
     })
-    expect(route('VipLevel')).toMatchObject({
-      tab: false,
-      requiresParams: true,
-      requiredParams: ['id'],
-    })
+    expect(route('VipLevel')).toBeUndefined()
   })
 
   it('ExamQuestion 必填 examId、PayResult 必填 orderNo', () => {

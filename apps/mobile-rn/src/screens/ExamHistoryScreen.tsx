@@ -94,7 +94,7 @@ export function ExamHistoryScreen() {
       error={error}
       onRefresh={() => load(true)}
       onRetry={() => { void load(); }}
-      onPressItem={(id) => onNavigate('ExamDetail', { id })}
+      onPressItem={(id) => onNavigate('ExamResult', { id })}
       onBack={() => navigation.goBack()}
       colorScheme={resolvedTheme}
     />
