@@ -207,14 +207,11 @@ const PAGES: Array<{
   // 这些页面此前未收录 sitemap,且共享 (main) 工作区通用 title;现已有独立 metadata,
   // 加入 sitemap 供搜索引擎索引。均为登录后使用的深度能力页,优先级 0.5-0.6。
   { path: '/deep-research', changeFrequency: 'weekly', priority: 0.6 },
-  { path: '/memory-manager', changeFrequency: 'weekly', priority: 0.6 },
-  { path: '/context-compaction', changeFrequency: 'weekly', priority: 0.5 },
   { path: '/computer-use', changeFrequency: 'weekly', priority: 0.6 },
   { path: '/agent-plan', changeFrequency: 'weekly', priority: 0.6 },
   // 2026-12-11 第 41 轮移除 /agent-step-recorder：本批 8 个「深度能力页」里它是唯一需要登录的
   // （未登录 307 → /sso/login，公网与本地 8801 双面实测），sitemap 收录它只会把爬虫送到登录页。
-  // 同批 7 条（deep-research / cost-dashboard / memory-manager / context-compaction / computer-use
-  // / agent-plan / cloud-run）未登录均 200，保留。
+  // 同批未登录均 200 的深度能力页保留（/memory-manager 与 /context-compaction 已并入 /memory 与 /context/compression）。
   // 旧 /cloud-agent 已删除,只收录规范页 /cloud-run。
   { path: '/cloud-run', changeFrequency: 'weekly', priority: 0.6 },
 ]

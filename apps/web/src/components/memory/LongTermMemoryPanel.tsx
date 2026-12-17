@@ -35,7 +35,7 @@ const SAMPLE_MESSAGES: Array<{ role: string; content: string }> = [
   { role: 'assistant', content: '记住了,下次避免再用 npm 直接安装依赖' },
 ]
 
-export default function MemoryManagerPage() {
+export default function LongTermMemoryPanel() {
   const t = useTranslations('memoryManager')
   const [type, setType] = React.useState('')
   const [importanceMin, setImportanceMin] = React.useState(0)
