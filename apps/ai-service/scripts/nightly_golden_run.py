@@ -221,6 +221,31 @@ def _exit_code_for(regressions: list[str], summary: dict[str, Any]) -> int:
     return 1
 
 
+def _report_undetermined(rep: dict[str, Any]) -> str:
+    """供给中断/零可判用例的跑批不算「今天判过」,返回原因供上层记 exit 3。
+
+    run_function_call_golden 在号池耗尽时仍会写出 JSON(带 aborted_due_to_supply /
+    graded=0)。若把它当普通失败聚合,会出现 flaky=0、always_fail=0 → exit 0 并
+    写日期戳,把「没判」冒充成「判过」;按 §0.3 必须显式未判定并留待下轮重试。
+    """
+    if rep.get("aborted_due_to_supply"):
+        return "供给中断导致跑批中止(aborted_due_to_supply)"
+    if "graded" in rep:
+        try:
+            graded = int(rep.get("graded") or 0)
+        except (TypeError, ValueError):
+            graded = 0
+        if graded <= 0:
+            return f"可判用例为 0(graded={rep.get('graded')!r})"
+    try:
+        total = int(rep.get("total") or 0)
+    except (TypeError, ValueError):
+        total = 0
+    if total <= 0:
+        return "报告用例数为 0"
+    return ""
+
+
 def main() -> int:
     stamp = dt.datetime.now().strftime("%Y%m%d")
     log_path = TMP / f"golden-nightly-{stamp}.log"
@@ -282,6 +307,10 @@ def main() -> int:
             rep = json.loads(per_path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as exc:
             _log(log_path, f"UNDETERMINED: 第 {i} 次报告读不了: {exc}")
+            return 3
+        undetermined = _report_undetermined(rep)
+        if undetermined:
+            _log(log_path, f"UNDETERMINED: 第 {i} 次 {undetermined},本夜不写戳,留待下轮重试")
             return 3
         reports.append(rep)
         run_meta.append(

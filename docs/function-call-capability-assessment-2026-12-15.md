@@ -1116,3 +1116,15 @@ workbuddy 5 个号仍全部 429 code=14018 额度用尽（2026-12-16 22:02 直�
   4. P1-4 Agentic live 分支（`--model/--provider`）接线与 agentic 真实分；
   5. 8814 评测实例当前已重启为最新代码（pid 5956，/health 正常），但临时评测实例收尾仍需按运维规范处置。
 - **口径提醒**：本轮所有数字均为 2026-12-17 当日现读；供给中断相关失败（039–041 与 6 条跳过）不应当作产品退步；影子环境对 terminal/生图/记忆等为模拟回执，030 这类依赖终端真实输出的用例在产品分中需结合工具选择口径解读。
+
+## 13.30 续作：Agentic live 接线与夜间未判定守卫（2026-12-17 17:40 现读）
+
+- **P1-4 Agentic live 分支接线（补 §13.22）**：
+  - `agentloop_bfcl_agentic_bench.py` 新增 `_build_live_llm(args)`：`--provider` 为空 / `workbuddy` / `product` / `local`，或 `--model` 以 `workbuddy/` 开头时，直接走生产 `_make_loop_v2_llm`（同一 llm_gateway + 零付费账号池链路）；其它 provider 走 `--base-url` + `--api-key-env` 或 `LLM_PROVIDERS` 配置构造 `OpenAICompatLLM`，与 fs bench 复用同一适配器与 provider 读取器。
+  - 新增 `run_web_search_suite` 与 `run_memory_suite`：逐题跑真实 AgentLoopV2；memory 先按 scenario 跑 prereq 写快照再逐题提问；每跑一题刷新 partial JSON；连续供给失败达到 `--abort-on-supply`（默认 3）即中止并在结果标 `aborted_due_to_supply=true`，CLI 以退出码 3 表示未判定，不把供给失败混进模型分；`run_memory_prereq` 新增可选中止并在返回值标 `aborted_due_to_supply`。
+  - 验证：`apps/ai-service/tests/test_nightly_golden_run_repeat.py` + `fc-bench/enterprise/test_agentloop_bfcl_agentic_bench.py` **23 passed**（含新增 live 接线/套件/供给中止用例 7 条；Agentic 单文件 17 条）；另以 `--suite web_search --variant base --limit 1 --model workbuddy/hy4flash --provider workbuddy --abort-on-supply 1` 实跑确认 live 链路：号池给 `[error] admin 账号池 未配置上游渠道` 占位正文时被识别为供给失败、标 `aborted_due_to_supply=true` 并以 exit 3 收口，不冒充模型分。
+- **P0-2 夜间未判定守卫（补 §13.20）**：
+  - `nightly_golden_run.py` 新增 `_report_undetermined(rep)`：报告带 `aborted_due_to_supply=true`、`graded<=0` 或 `total<=0` 时视为未判定，`main()` 在读取任一次重复报告后立即返回 3，**不写当天日期戳、不覆盖 `fc-golden-nightly-latest.json`**；避免号池耗尽被聚合成 flaky=0/always_fail=0 → exit 0 并把「没判」写成「判过」。
+  - 新增回归锁：`test_report_undetermined_flags_supply_abort_and_zero_graded` 与 `test_main_returns_undetermined_without_writing_latest_on_supply_abort`（伪 runner 落盘供给中止报告，断言 `main()==3` 且 latest 未生成）。
+- **live 状态（不编造）**：截至 17:37，036 复测又试了 17:27/17:28/17:30/17:34/17:37 五次，全部在进入模型前被零付费 WorkBuddy 号池拦下（报 `WorkBuddy 上游不可用: 号池 3 个可用账号都在冷却/额度用尽中,最近恢复时间…`，最近恢复时间随失败请求滚动到约 1 分钟后），`called=[]`，仍记「未判定（供给不足）」；P1-5 32 条、P1-6 21 条与 020/030 live 复测同因未执行，不填假读数。
+- **守护进程**：`HKCU\...\Run` 的 `IHUI-Golden-Daily`（`pythonw.exe golden_watch.py`）已存在，日期戳停在 `2026-12-15`；本轮已启动该无窗守护并验证单实例端口 47531 监听：17:38 首次补跑触发夜间 3 次重复，第 1 次跑到 `0/3 passed`、47 条因供给中断熔断跳过，守卫按预期记 `UNDETERMINED` 返回 3，日期戳保持 `2026-12-15`、`fc-golden-nightly-latest.json` 未被覆盖，进程转入 30 分钟轮询；免费额度恢复后会自动重试，不再把「没判」写成「判过」。
