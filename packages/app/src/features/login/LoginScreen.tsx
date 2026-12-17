@@ -1627,11 +1627,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       backgroundColor: withAlpha(tk.danger.DEFAULT, 0.05),
       marginBottom: rnSpacing.lg,
     },
-    errorIcon: {
-      color: tk.danger.deepText,
-      fontSize: ICON_SIZES.sm,
-      lineHeight: rnType.bodySm.lineHeight,
-    },
     errorText: {
       flex: 1,
       color: tk.danger.deepText,
@@ -1720,11 +1715,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
-    areaArrow: {
-      fontSize: rnType.badge.size,
-      color: tk.text.medium,
-      marginLeft: rnSpacing['xs-loose'],
-    },
     phoneInputWithArea: {
       flex: 1,
       // 输入框不参与画框:边框/圆角/底色全部交给容器,照常态也要压掉 input 的通用边框
@@ -1791,19 +1781,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     passwordInput: {
       paddingRight: rnSpacing['4xl'],
     },
-    eyeBtn: {
-      position: 'absolute',
-      right: 8,
-      top: 0,
-      bottom: 0,
-      width: 28,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    eyeIcon: {
-      fontSize: ICON_SIZES.md,
-      lineHeight: rnType.title.lineHeight,
-    },
     forgotLink: {
       fontSize: rnType.label.size,
       color: tk.brand.DEFAULT,
@@ -1868,10 +1845,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       flex: 1,
       paddingVertical: rnSpacing['sm-loose'],
       paddingRight: rnSpacing.md,
-    },
-    historyItemDel: {
-      paddingVertical: rnSpacing.xs,
-      paddingLeft: rnSpacing.sm,
     },
     historyItemText: {
       fontSize: rnType.body.size,
@@ -1992,19 +1965,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     thirdPartyBtnDisabled: {
       opacity: 0.5,
     },
-    thirdPartyIconText: {
-      minWidth: 36,
-      minHeight: 36,
-      borderRadius: rnRadiusFor.card,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
-      fontSize: ICON_SIZES.sm,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-      textAlign: 'center',
-      lineHeight: rnType.bodySm.lineHeight,
-      textAlignVertical: 'center',
-    },
     // ===== QR tab =====
     qrContainer: {
       alignItems: 'center',
@@ -2102,10 +2062,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       height: 80,
       alignItems: 'center',
       justifyContent: 'center',
-    },
-    qrPlaceholderIconText: {
-      fontSize: GLYPH_BOX_SIZES['3xl'],
-      color: tk.text.medium,
     },
     // QR 操作行:刷新 + 打开网页
     qrActionRow: {

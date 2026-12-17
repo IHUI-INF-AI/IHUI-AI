@@ -222,12 +222,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
     },
-    title: {
-      marginTop: rnSpacing.sm,
-      fontSize: rnType.display.size,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
-    },
     error: {
       marginTop: rnSpacing.md,
       fontSize: rnType.body.size,

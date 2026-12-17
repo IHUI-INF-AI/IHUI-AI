@@ -354,7 +354,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   qrActions: { flexDirection: 'row', gap: rnSpacing.sm },
-  retry: { alignItems: 'center' },
   card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.xs, padding: rnSpacing.md },
   title: {
     fontSize: rnType.body.size,

@@ -187,12 +187,6 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing.lg,
       backgroundColor: tk.surface.bg,
     },
-    muted: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.secondary,
-      marginTop: rnSpacing.sm,
-    },
     title: {
       marginTop: rnSpacing.sm,
       marginBottom: rnSpacing.md,

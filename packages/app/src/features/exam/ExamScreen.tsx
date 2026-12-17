@@ -199,19 +199,6 @@ export function ExamScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    title: {
-      marginTop: rnSpacing.sm,
-      fontSize: rnType.heading.size,
-      lineHeight: rnType.heading.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
-    subtitle: {
-      marginTop: rnSpacing.sm,
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.secondary,
-    },
     toastText: {
       paddingVertical: rnSpacing.xs,
       fontSize: rnType.body.size,

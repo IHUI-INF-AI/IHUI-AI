@@ -7,7 +7,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { MessageCircle, User, UserCheck, UserPlus } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
-import { EmptyState, ErrorState } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { Avatar, cardSurface, Button, buttonForeground, Loading } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -95,9 +95,7 @@ export function UserPublicScreen({
       />
       <ScrollView contentContainerStyle={styles.body}>
         {loading ? (
-          <View style={styles.center}>
-            <Loading size={ICON_SIZES.xl} color={tk.brand.cta} />
-          </View>
+          <ScreenSkeleton variant="list" count={3} colorScheme={colorScheme} />
         ) : error ? (
           <ErrorState
             message={error}
@@ -189,7 +187,6 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     title: { ...rnType.heading, color: tk.text.primary },
     body: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
-    center: { alignItems: 'center', justifyContent: 'center', paddingVertical: rnSpacing['3xl'] },
     card: {
       ...cardSurface(tk),
       paddingVertical: rnSpacing.lg,

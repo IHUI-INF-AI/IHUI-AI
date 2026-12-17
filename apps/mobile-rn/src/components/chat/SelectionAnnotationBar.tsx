@@ -115,9 +115,6 @@ const styles = StyleSheet.create({
     fontSize: rnType.label.size,
     color: tokens.text.secondary,
   },
-  removeOne: {
-    padding: rnSpacing.xs,
-  },
 })
 
 /** 消息尾部划词批注条 */

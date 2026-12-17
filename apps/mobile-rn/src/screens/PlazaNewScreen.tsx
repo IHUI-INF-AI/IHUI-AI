@@ -234,9 +234,6 @@ function makeStyles() {
     },
     row: { flexDirection: 'row', gap: rnSpacing.md },
     rowCell: { flex: 1 },
-    submit: {
-      marginTop: rnSpacing.xl,
-    },
     submitDisabled: { opacity: 0.5 },
     submitText: {
       fontSize: rnType.title.size,

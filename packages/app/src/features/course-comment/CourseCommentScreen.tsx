@@ -128,7 +128,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
       marginBottom: rnSpacing.md,
     },
-    empty: { paddingVertical: rnSpacing['4xl'], alignItems: 'center' },
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,

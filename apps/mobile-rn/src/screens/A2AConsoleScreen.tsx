@@ -18,6 +18,7 @@ import {
   STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
+  RN_FONT_FAMILIES,
   rnRadius,
   rnSpacing,
   rnType,
@@ -407,7 +408,7 @@ const styles = StyleSheet.create({
   },
   meta: { fontSize: rnType.caption.size },
   mono: {
-    fontFamily: 'monospace',
+    fontFamily: RN_FONT_FAMILIES.mono,
     fontSize: rnType.caption.size,
     lineHeight: rnType.caption.lineHeight,
   },

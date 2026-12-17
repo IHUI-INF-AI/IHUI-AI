@@ -194,12 +194,6 @@ export function HrAttendanceScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    title: {
-      fontSize: rnType.strong.size,
-      lineHeight: rnType.strong.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
     body: {
       paddingTop: rnSpacingFor.pagePadTop,
       gap: rnSpacing.md,

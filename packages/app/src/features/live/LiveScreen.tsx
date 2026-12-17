@@ -145,13 +145,6 @@ export function LiveScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    title: {
-      flex: 1,
-      fontSize: rnType.heading.size,
-      lineHeight: rnType.heading.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
     errorText: {
       paddingHorizontal: rnSpacing.lg,
       fontSize: rnType.body.size,

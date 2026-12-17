@@ -93,12 +93,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
     },
-    empty: {
-      paddingVertical: rnSpacing.lg,
-      textAlign: 'center',
-      fontSize: rnType.body.size,
-      color: tk.text.secondary,
-    },
   })
 }
 

@@ -249,7 +249,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
     },
-    title: { ...rnType.heading, color: tk.text.primary },
     levelHeader: {
       paddingVertical: rnSpacing.md,
     },
