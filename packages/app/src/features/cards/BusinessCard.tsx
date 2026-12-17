@@ -7,10 +7,16 @@ import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor, rnRadius } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+  rnCssLight,
+} from '@ihui/design-tokens'
 
-import { cardSurface, AppImage, Button } from '@ihui/ui-native'
-import { avatarInitial } from '@ihui/shared'
+import { cardSurface, Avatar, AppImage, Button } from '@ihui/ui-native'
 export interface BusinessCardProps {
   /** 头像 URL */
   avatar: string
@@ -64,13 +70,13 @@ export function BusinessCard({
   const inner = (
     <Fragment>
       <View style={styles.userRow}>
-        <View style={styles.avatar}>
-          {avatar ? (
-            <AppImage source={{ uri: avatar }} style={styles.avatarImg} />
-          ) : (
-            <Text style={styles.avatarText}>{name.trim() ? avatarInitial(name) : 'U'}</Text>
-          )}
-        </View>
+        <Avatar
+          size={48}
+          name={name.trim() ? name : 'U'}
+          source={avatar ? { uri: avatar } : undefined}
+          backgroundColor={tk.brand.cta}
+          textColor={tk.brand.ctaForeground}
+        />
         <View style={styles.userMeta}>
           <Text style={styles.name}>{name}</Text>
           <Text style={styles.titleText}>{title}</Text>
@@ -151,44 +157,52 @@ function createStyles(tk: AppThemeTokens) {
     },
     pressed: { opacity: 0.6 },
     userRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
-    avatar: {
-      width: 48,
-      height: 48,
-      borderRadius: rnRadius['2xl'],
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
-      overflow: 'hidden',
-    },
-    avatarImg: { width: 48, height: 48, borderRadius: rnRadius['2xl'] },
-    avatarText: {
-      fontSize: rnType.heading.size,
-      lineHeight: rnType.heading.lineHeight,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.brand.ctaForeground,
-    },
     userMeta: { flex: 1, gap: rnSpacing.xs },
     name: {
       fontSize: rnType.subtitle.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    titleText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.brand.DEFAULT },
-    company: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
-    location: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    titleText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.brand.DEFAULT,
+    },
+    company: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
+    location: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     qrWrap: {
       width: 48,
       height: 48,
       borderRadius: rnRadiusFor.panel,
       overflow: 'hidden',
-      backgroundColor: tk.surface.card,
+      backgroundColor: rnCssLight.surfaceLight,
     },
-    qrImg: { width: 48, height: 48 },
-    bio: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    qrImg: { width: 48, height: 48, backgroundColor: rnCssLight.surfaceLight },
+    bio: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     contactRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.lg },
     contactItem: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
-    contactLabel: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
-    contactValue: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
+    contactLabel: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
+    contactValue: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.primary,
+    },
     actionsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
     contactBtnBox: {
       alignSelf: 'flex-start',

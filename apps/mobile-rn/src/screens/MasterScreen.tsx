@@ -53,7 +53,8 @@ import {
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { masterStream } from '../api/master-stream'
 import { useMasterVoiceLoop } from '../hooks/use-master-voice-loop'
-import { WEB_BASE_URL } from '../lib/config'
+import { copyText } from '../lib/clipboard-copy'
+import { MasterInputSlot } from '../components/chat/MasterInputSlot'
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Master'>
 
@@ -73,7 +74,10 @@ export function MasterScreen() {
     setPrefill({ draft, token: route.params?.prefillToken ?? Date.now() })
     navigation.setParams({ prefill: undefined, prefillToken: undefined })
   }, [navigation, route.params?.prefill, route.params?.prefillToken])
-  const chat = useMasterChat({ request, stream: masterStream, storage })
+  // Next 前门的总管 rewrite 源是 `/api/master/chat/:path*`：apiBase 取 `/master` 后，
+  // 共享 hook 拼出的 `/master/chat{,/stream,/sessions,/history}` 才会命中 rewrite 到
+  // ai-service 的 `/api/v1/ai/master/chat/*`；默认 `/v1/ai/master` 会绕过 rewrite 打到 8802。
+  const chat = useMasterChat({ request, stream: masterStream, storage, apiBase: '/master' })
   // 智能体管理(2026-12-06):清单与删除走共享 hook,屏只负责画。
   const agents = useMasterAgents({ request })
   // 记忆与沟通偏好(2026-12-11):与 Web 驾驶舱同一对端点,手机改完桌面下一句就生效。
@@ -85,21 +89,23 @@ export function MasterScreen() {
   // 同一份 shared 判据；当天播过水位写进 AsyncStorage，取不到不播也不记。
   const morningBrief = useMasterMorningBrief({ request, storage, enabled: isFocused })
   // 总管三态(2026-12-09):在跑/待确认/失败常驻，判据与 Web 同源。
+  // 2026-12-17 改走统一 API 通道（fetchApi 相对路径 → API_BASE_URL + 直连回退），
+  // 不再依赖裸域 WEB_BASE_URL；失败原因原样上抛给状态行显示。
   const pulse = useMasterPulse(
     {
       loadRuns: async () => {
         const res = await fetchApi<{
           items?: Array<{ status?: string; createdAt?: string }>
-        }>(`${WEB_BASE_URL}/api/agent-registry/runs`, { params: { limit: 100, excludeHidden: 1 } })
-        if (!res.success) throw new Error()
+        }>('/api/agent-registry/runs', { params: { limit: 100, excludeHidden: 1 } })
+        if (!res.success) throw new Error(res.error || '请求失败')
         return res.data?.items ?? []
       },
       loadPending: async () => {
         const res = await fetchApi<{ items?: unknown[]; total?: number }>(
-          `${WEB_BASE_URL}/api/agent-registry/approvals`,
+          '/api/agent-registry/approvals',
           { params: { status: 'pending', limit: 1 } },
         )
-        if (!res.success) throw new Error()
+        if (!res.success) throw new Error(res.error || '请求失败')
         return res.data?.total ?? res.data?.items?.length ?? 0
       },
     },
@@ -124,8 +130,8 @@ export function MasterScreen() {
   const [healthCriticalCount, setHealthCriticalCount] = useState<number | null>(null)
   const fetchTodayBoard = useCallback(async () => {
     const [scheduleResult, healthResult] = await Promise.allSettled([
-      fetchApi<{ items?: TodayScheduleLite[] }>(`${WEB_BASE_URL}/api/master/schedule`),
-      fetchApi<unknown>(`${WEB_BASE_URL}/api/agent-registry/runs/health?days=7`),
+      fetchApi<{ items?: TodayScheduleLite[] }>('/api/master/schedule'),
+      fetchApi<unknown>('/api/agent-registry/runs/health?days=7'),
     ])
     let schedule: number | null = null
     const items =
@@ -156,15 +162,16 @@ export function MasterScreen() {
     }, [fetchTodayBoard]),
   )
   // 今日总账右上角刷新（2026-12-17 对齐 Web）：不等 30 秒轮询，三态与今日定时一起重读。
+  const refreshPulse = pulse.refresh
   const refreshTodayBoard = useCallback(() => {
     setTodayScheduleLoading(true)
-    pulse.refresh()
+    refreshPulse()
     void fetchTodayBoard().then(({ schedule, critical }) => {
       setTodaySchedule(schedule)
       setHealthCriticalCount(critical)
       setTodayScheduleLoading(false)
     })
-  }, [fetchTodayBoard, pulse.refresh])
+  }, [fetchTodayBoard, refreshPulse])
 
   /**
    * 会话产物（2026-12-09）：输入框上方那条「产物 N」的计数来源。
@@ -173,7 +180,7 @@ export function MasterScreen() {
    */
   const artifacts = useMasterArtifacts({
     load: async (sessionId) => {
-      const res = await fetchApi<MasterArtifactApiPayload>(`${WEB_BASE_URL}/api/master/artifacts`, {
+      const res = await fetchApi<MasterArtifactApiPayload>('/api/master/artifacts', {
         params: { sessionId },
       })
       if (!res.success) throw new Error()
@@ -187,13 +194,11 @@ export function MasterScreen() {
   }, [chat.sessionId, chat.sending, syncArtifacts])
 
   /**
-   * 语音输入 + 连续对话 + 朗读回复（2026-12-10 抽出）：四条时序互相咬合，
-   * 单独一层管，屏只把状态递给共享屏。
+   * 语音输入 + 朗读回复（2026-12-17 改为按住说话、松手即发）：按下麦克风开始录音，
+   * 松手结束转写并自动发送；朗读仍由每条回复的喇叭按钮手动触发。
    */
-  const { voiceError, voice, handsFree, toggleHandsFree, tts } = useMasterVoiceLoop({
+  const { voiceError, voice, tts } = useMasterVoiceLoop({
     send: (text) => void chat.send(text),
-    sending: chat.sending,
-    messages: chat.messages,
     t,
   })
 
@@ -229,6 +234,16 @@ export function MasterScreen() {
       sessionsLoading={chat.sessionsLoading}
       currentSessionId={chat.sessionId}
       onSend={(text) => void chat.send(text)}
+      renderComposer={(state) => (
+        <MasterInputSlot
+          state={state}
+          holdToTalk
+          onVoiceStart={() => voice.start()}
+          onVoiceEnd={() => void voice.stop()}
+          voiceDuration={voice.duration}
+          voiceLevel={voice.level}
+        />
+      )}
       onNewSession={chat.newSession}
       prefillDraft={prefill?.draft ?? null}
       prefillToken={prefill?.token ?? null}
@@ -273,6 +288,8 @@ export function MasterScreen() {
       onOpenLedger={() => navigation.navigate('MasterLedger')}
       onOpenExpand={() => navigation.navigate('MasterExpand')}
       onOpenMonetize={() => navigation.navigate('MasterMonetize')}
+      onOpenTeams={() => navigation.navigate('MasterTeams')}
+      teamsLabel={t('agentTeamBoard.title')}
       onOpenAgentChat={(definitionId, name) =>
         navigation.navigate('MasterAgentChat', { agentId: definitionId, name })
       }
@@ -289,23 +306,9 @@ export function MasterScreen() {
       nudge={masterNudge.nudge}
       onDismissNudge={masterNudge.dismiss}
       sessionTasks={masterNudge.taskDock}
-      onVoiceToggle={() => {
-        if (voice.recording) void voice.stop()
-        else voice.start()
-      }}
       voiceRecording={voice.recording}
       voiceBusy={voice.transcribing}
       voiceErrorText={voiceError}
-      onVoiceHandsFreeToggle={toggleHandsFree}
-      voiceHandsFree={handsFree}
-      voiceHandsFreeLabel={t('masterVoice.handsFree')}
-      voiceStatusText={
-        handsFree
-          ? voice.recording
-            ? t('masterVoice.listening')
-            : t('masterVoice.continueAfterReply')
-          : ''
-      }
       onSpeakMessage={(id, text) => void tts.speak(id, text)}
       speakingMessageId={tts.speakingId}
       onStopSpeak={tts.stop}
@@ -327,13 +330,30 @@ export function MasterScreen() {
       personaLabel="沟通偏好"
       reports={{
         items: reports.items,
+        total: reports.total,
+        hasMore: reports.hasMore,
+        loadingMore: reports.loadingMore,
         unread: reports.unread,
+        execution: reports.execution,
+        executing: reports.executing,
+        suggesting: reports.suggesting,
         loading: reports.loading,
         refreshing: reports.refreshing,
         marking: reports.marking,
+        executingId: reports.executingId,
+        followupId: reports.followupId,
+        batchExecuting: reports.batchExecuting,
+        batchFollowupExecuting: reports.batchFollowupExecuting,
         errorText: reports.errorText,
         onRefresh: reports.refresh,
         onMarkAllRead: reports.markAllRead,
+        onExecute: reports.executeReport,
+        onExecuteBatch: reports.executeReports,
+        onRequestFollowup: reports.requestFollowup,
+        onRequestFollowups: reports.requestFollowups,
+        onLoadMore: reports.loadMore,
+        onCopyBriefing: (text) => copyText(text),
+        onCopyReport: (text) => copyText(text),
       }}
       reportsLabel="值班汇报"
       pulse={pulse}

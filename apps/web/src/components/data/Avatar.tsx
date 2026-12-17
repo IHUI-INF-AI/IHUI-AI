@@ -18,7 +18,7 @@ import type { AvatarShape, AvatarSize } from '@ihui/shared/ui/avatar-spec'
 
 interface AvatarProps {
   src?: string
-  fallback?: string
+  fallback?: React.ReactNode
   name?: string
   size?: AvatarSize
   /** 保留 prop 以兼容现有调用方;按项目规则"禁止纯圆形/胶囊形状容器样式",
@@ -52,6 +52,9 @@ export function Avatar({
 }: AvatarProps) {
   const [error, setError] = React.useState(false)
   const initials = fallback ?? getInitials(name)
+  React.useEffect(() => {
+    setError(false)
+  }, [src])
 
   return (
     <span

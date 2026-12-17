@@ -269,7 +269,7 @@ export function ModelRecordScreen({
               onPress={onSearch}
               accessibilityLabel={t('modelRecord.search')}
             >
-              <Search size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
+              <Search size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
               <Text style={styles.ctaText}>{t('modelRecord.search')}</Text>
             </Button>
           </View>
@@ -404,7 +404,7 @@ export function ModelRecordScreen({
               accessibilityLabel={t('modelRecord.prev')}
             >
               <ChevronLeft
-                size={ICON_SIZES.sm}
+                size={ICON_SIZES.md}
                 color={prevDisabled ? tk.text.secondary : tk.text.medium}
               />
               <Text style={[styles.pagerText, prevDisabled ? styles.pagerTextDisabled : null]}>
@@ -424,7 +424,7 @@ export function ModelRecordScreen({
                 {t('modelRecord.next')}
               </Text>
               <ChevronRight
-                size={ICON_SIZES.sm}
+                size={ICON_SIZES.md}
                 color={nextDisabled ? tk.text.secondary : tk.text.medium}
               />
             </Button>

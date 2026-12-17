@@ -17,7 +17,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
-import { Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, OptionChip, Refreshable } from '@ihui/ui-native'
 import { BrandHero, CategoryMenu, SearchInput, TextField } from '@ihui/rn-app'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { appAlert } from '../components/BottomPops'
@@ -315,17 +315,14 @@ export function TeamMemoryScreen() {
               {KINDS.map((k) => {
                 const active = editing.kind === k
                 return (
-                  <Tappable
+                  <OptionChip
                     key={k}
+                    selected={active}
                     onPress={() => setEditing((prev) => (prev ? { ...prev, kind: k } : prev))}
-                    className={`mb-2 mr-2 rounded-md px-3 py-1.5 ${active ? 'bg-cta' : 'bg-muted'}`}
-                  >
-                    <Text
-                      className={`text-xs ${active ? 'text-cta-foreground' : 'text-foreground'}`}
-                    >
-                      {kindLabel(t, k)}
-                    </Text>
-                  </Tappable>
+                    label={kindLabel(t, k)}
+                    variant="solid"
+                    style={{ marginBottom: rnSpacing.sm, marginRight: rnSpacing.sm }}
+                  />
                 )
               })}
             </View>

@@ -26,7 +26,7 @@ const PAGES = [
   { path: '/faq', name: 'faq' },
   { path: '/help', name: 'help' },
   { path: '/contact', name: 'contact' },
-  { path: '/download', name: 'download' },
+  { path: '/download/desktop', name: 'download-desktop' },
   { path: '/legal/terms', name: 'terms' },
 ] as const
 

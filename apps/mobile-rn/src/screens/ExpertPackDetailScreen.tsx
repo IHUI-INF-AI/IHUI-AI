@@ -6,9 +6,9 @@ import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import type { RouteProp } from '@react-navigation/native'
 
-import { ECOSYSTEM_MARKETS, type EcosystemMarketKey } from '@ihui/shared/data/ecosystem'
 import { ExpertPackDetailScreen as SharedExpertPackDetailScreen } from '@ihui/rn-app'
 import { appAlert } from '../components/BottomPops'
+import { openEcosystemMarket } from '../navigation/ecosystem-market-nav'
 
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -31,32 +31,6 @@ export function ExpertPackDetailScreen() {
   const { resolvedTheme } = useTheme()
   const counts = useEcosystemCounts()
 
-  const openMarket = (key: EcosystemMarketKey) => {
-    const market = ECOSYSTEM_MARKETS[key]
-    if (market.rnRoute) {
-      switch (market.rnRoute) {
-        case 'AiSkill':
-          navigation.navigate('AiSkill')
-          return
-        case 'McpStore':
-          navigation.navigate('McpStore')
-          return
-        case 'CapabilityMarket':
-          navigation.navigate('CapabilityMarket')
-          return
-        case 'SkillMarketList':
-          navigation.navigate('SkillMarketList')
-          return
-        case 'Connectors':
-          navigation.navigate('Connectors')
-          return
-        default:
-          break
-      }
-    }
-    appAlert(t('common.error'), t('company.pageNotAvailable'))
-  }
-
   return (
     <SharedExpertPackDetailScreen
       t={t}
@@ -64,7 +38,11 @@ export function ExpertPackDetailScreen() {
       onBack={() => navigation.goBack()}
       slug={route.params?.slug ?? ''}
       counts={counts}
-      onOpenMarket={openMarket}
+      onOpenMarket={(key) => {
+        if (!openEcosystemMarket(key, (route) => navigation.navigate(route))) {
+          appAlert(t('common.error'), t('company.pageNotAvailable'))
+        }
+      }}
       onOpenPackList={() => navigation.navigate('ExpertPacks')}
       onOpenHub={() => navigation.navigate('EcosystemHub')}
     />

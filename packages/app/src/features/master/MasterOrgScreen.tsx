@@ -17,7 +17,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { Network, RefreshCw } from 'lucide-react-native'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
-import { Refreshable, Tappable } from '@ihui/ui-native'
+import { Button, Refreshable, Tappable } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -127,15 +127,15 @@ export function MasterOrgScreen({
         onBack={goBack}
         actions={
           canLoad ? (
-            <Tappable
+            <Button
+              variant="icon-muted"
+              size="icon-lg"
               onPress={refresh}
-              style={styles.refresh}
-              accessibilityRole="button"
               accessibilityLabel={t('masterOrg.refresh')}
               hitSlop={8}
             >
-              <RefreshCw size={ICON_SIZES['3xl']} color={tk.text.medium} />
-            </Tappable>
+              <RefreshCw size={ICON_SIZES['4xl']} color={tk.text.medium} />
+            </Button>
           ) : undefined
         }
       >
@@ -225,15 +225,15 @@ export function MasterOrgScreen({
       onBack={goBack}
       actions={
         onRefresh ? (
-          <Tappable
+          <Button
+            variant="icon-muted"
+            size="icon-lg"
             onPress={refresh}
-            style={styles.refresh}
-            accessibilityRole="button"
             accessibilityLabel={t('masterOrg.refresh')}
             hitSlop={8}
           >
-            <RefreshCw size={ICON_SIZES['3xl']} color={tk.text.medium} />
-          </Tappable>
+            <RefreshCw size={ICON_SIZES['4xl']} color={tk.text.medium} />
+          </Button>
         ) : undefined
       }
     >

@@ -52,15 +52,14 @@ export function RatingStars({
         const star = index + 1
         const icon = (
           <Star
+            key={star}
             size={ICON_SIZES[size]}
             color={star <= filled ? activeColor : inactiveColor}
             fill={star <= filled ? activeFill : 'transparent'}
             strokeWidth={2}
           />
         )
-        if (!onChange) {
-          return <Star key={star} size={ICON_SIZES[size]} color={star <= filled ? activeColor : inactiveColor} fill={star <= filled ? activeFill : 'transparent'} strokeWidth={2} />
-        }
+        if (!onChange) return icon
         return (
           <Tappable
             key={star}

@@ -173,6 +173,17 @@ const CORE_WEB_KEYS = WEB_SHELL_KEYS.filter(
 const CORE_KEYS = Array.from(new Set<string>([...Object.keys(sharedZhCN), ...CORE_WEB_KEYS]))
 const HOME_KEYS = ['marketing', 'enterprise', 'home'] as const
 
+/**
+ * 登录页最小词库白名单（2026-12-17 立）。
+ *
+ * `/login` 是公开直达页，但根 layout 此前把它按 CORE 切片下发（shared 全量 187 个命名空间 +
+ * web 全局壳），原始 HTML 854KB / Brotli 201KB，而登录组件静态扫描只取 `auth`，全局宿主
+ * 也用这 4 个命名空间（a11y=GlobalShell、settings=CloseChoiceDialog、commandPalette=命令面板、
+ * common=通用兜底）。切成这 5 项后 HTML 130KB / Brotli 29KB；后续切页仍由
+ * `/i18n-messages` 按路径补词 + 缺键定向补丁兜底。
+ */
+const LOGIN_KEYS = ['auth', 'a11y', 'common', 'settings', 'commandPalette'] as const
+
 function escapeSeg(seg: string): string {
   return seg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
@@ -215,6 +226,9 @@ export function sliceRouteMessages(
 ): { messages: AbstractIntlMessages; complete: boolean } | null {
   const path = normalizeRoutePath(pathname)
   if (FULL_MESSAGES_ROUTES.has(path)) return null
+  if (path === '/login') {
+    return { messages: pickMessages(allMessages, LOGIN_KEYS), complete: false }
+  }
   const isHome = path === '/'
   for (const pattern of ROUTE_PATTERNS) {
     if (!pattern.re.test(path)) continue

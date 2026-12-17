@@ -30,7 +30,7 @@ const REPO = resolve(SCRIPTS_DIR, '..')
 const GATE_REL = 'check-mobile-api-base-bake.mjs'
 const RUNNER = join(REPO, 'scripts', 'guardian-runner.mjs')
 const GIT = process.env.GIT_BIN || 'git'
-const EXP = 'https://api.aizhs.top'
+const EXP = 'https://fast.aizhs.top:8443'
 
 const gitIn = (dir, args) =>
   execFileSync(GIT, ['-c', 'safe.directory=*', '-C', dir, ...args], {
@@ -258,13 +258,13 @@ function wsPinGaps(text) {
   return blocks.filter((x) => x.b[WS_VAR] === undefined).map((x) => x.where)
 }
 
-test('M10 真仓:两条 release 工作流的每个 REST 基址声明块都伴生 WS 基址,且三处取值逐字相同', () => {
+test('M10 生产配置统一走快臂：REST 与 WS 同基址皆钉在 fast.aizhs.top:8443', () => {
   const eas = JSON.parse(readText(join(REPO, 'apps', 'mobile-rn', 'eas.json')))
   const prod = eas.build.production.env
   REST_VAR in prod || assert.fail(`eas.json 缺 ${REST_VAR}`)
-  WS_VAR in prod || assert.fail(`eas.json 缺 ${WS_VAR} ⇒ 分域没钉,实时腿会跟着 REST 一起搬去快臂`)
-  assert.equal(prod[WS_VAR], EXP, `WS 必须钉在能握手的臂(${EXP})`)
-  assert.notEqual(prod[REST_VAR], prod[WS_VAR], 'REST 与 WS 同值 ⇒ 分域形同没做')
+  WS_VAR in prod || assert.fail(`eas.json 缺 ${WS_VAR} ⇒ 实时腿基址没显式钉住`) 
+  assert.equal(prod[REST_VAR], EXP, `REST 必须统一钉在 ${EXP}`)
+  assert.equal(prod[WS_VAR], EXP, `WS 必须统一钉在 ${EXP}`)
   for (const wf of ['mobile-apk-build.yml', 'mobile-ios-ipa-build.yml']) {
     const p = join(REPO, '.github', 'workflows', wf)
     const gaps = wsPinGaps(readText(p))

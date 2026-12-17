@@ -242,14 +242,15 @@ export function VideoPlayerScreen({
                     {info.title}
                   </Text>
                   {info.onPressShare ? (
-                    <Tappable
+                    <Button
+                      variant="icon-muted"
+                      size="icon-sm"
                       style={styles.infoShareBtn}
                       accessibilityLabel={t('chat.menuShare')}
                       onPress={info.onPressShare}
-                      accessibilityRole="button"
                     >
                       <Share2 size={ICON_SIZES.lg} color={tk.text.secondary} strokeWidth={2} />
-                    </Tappable>
+                    </Button>
                   ) : null}
                 </View>
                 {infoMeta ? <Text style={styles.infoMeta}>{infoMeta}</Text> : null}
@@ -447,7 +448,9 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    infoShareBtn: { marginLeft: rnSpacing.sm, padding: rnSpacing.xs },
+    infoShareBtn: {
+      marginLeft: rnSpacing.sm,
+    },
     infoMeta: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.body.size,

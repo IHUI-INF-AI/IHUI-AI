@@ -382,11 +382,32 @@ async def create_draft(
         {"role": "system", "content": _SYSTEM_PROMPT},
         {"role": "user", "content": f"请为以下目标制定计划:\n{goal}"},
     ]
-    result = await llm_gateway.complete(messages, model=model)
-    if result.get("stub"):
+    result: dict[str, Any] = {}
+    try:
+        result = await llm_gateway.complete(messages, model=model)
+        if isinstance(result, dict) and result.get("error"):
+            if model and str(model).strip().lower() != "auto":
+                logger.warning("plan_mode.create_draft 主模型返回错误回执,切换 auto 重试")
+                result = await llm_gateway.complete(messages, model="auto")
+            else:
+                result = {}
+    except Exception as exc:  # noqa: BLE001 -- 规划通道抖动不能让创建计划 500
+        if model and str(model).strip().lower() != "auto":
+            logger.warning("plan_mode.create_draft 主模型调用失败,切换 auto 重试: %s", exc)
+            try:
+                result = await llm_gateway.complete(messages, model="auto")
+            except Exception:
+                result = {}
+        else:
+            result = {}
+    if isinstance(result, dict) and result.get("stub"):
         plan_md = _placeholder_plan(goal)
     else:
-        plan_md = (result.get("content") or "").strip() or _placeholder_plan(goal)
+        plan_md = (
+            str(result.get("content") or "").strip()
+            if isinstance(result, dict) and not result.get("error")
+            else ""
+        ) or _placeholder_plan(goal)
 
     created_at = datetime.now(UTC).isoformat()
     record = PlanRecord(

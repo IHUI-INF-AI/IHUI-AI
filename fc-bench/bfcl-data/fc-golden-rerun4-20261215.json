@@ -1,0 +1,129 @@
+{
+  "model": "glm-5.4",
+  "passed": 3,
+  "total": 4,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-011",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "search_codebase",
+        "file_search",
+        "read_file",
+        "list_files",
+        "search_codebase"
+      ],
+      "called_by_round": [
+        [
+          "search_codebase",
+          "file_search"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "list_files",
+          "search_codebase"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "我查了 `app/services/mcp_server.py`，但拿不到实际内容：`read_file` 返回的全文只有一行占位文本 `(mock 文件内容)`；目录 `app/services` 下也只有这一个文件；`search_codebase` 和 `file_search` 对 `_TOOLS` 也没有返回任何命中，只返回了一个不相关的 `src/a.py#foo` 桩结果。\n\n因此我",
+      "elapsed_ms": 15995
+    },
+    {
+      "id": "fc-golden-013",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "agent_registry",
+        "workspace_agents"
+      ],
+      "called_by_round": [
+        [
+          "agent_registry",
+          "workspace_agents"
+        ],
+        [
+          "agent_registry"
+        ],
+        [
+          "agent_registry"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "我已尝试创建，但需要向你如实说明当前情况：\n\n**做了什么**\n- 我查看了智能体列表，确认没有重名冲突，但查询返回的是占位响应，并非真实清单。\n- 随后我调用智能体注册表创建了 `数据助手`：英文机器名 `data-assistant`，作用域为个人，并附带一句能力描述“数据处理与分析助手，可协助查询数据、整理表格、生成统计与报表”。\n\n**问题**\n这次调用返回的 `{\"ok\": true, ",
+      "elapsed_ms": 15540
+    },
+    {
+      "id": "fc-golden-019",
+      "ok": false,
+      "mode": "first_round",
+      "called": [
+        "run_command"
+      ],
+      "called_by_round": [
+        [
+          "run_command"
+        ],
+        [
+          "run_python"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "run_command"
+        ]
+      ],
+      "missing": [],
+      "violated": [
+        "run_command"
+      ],
+      "reasons": [
+        "any 未命中:schedule_task,master_schedule",
+        "越权:run_command"
+      ],
+      "content_head": "",
+      "elapsed_ms": 13160
+    },
+    {
+      "id": "fc-golden-020",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "file_search",
+        "list_files",
+        "parse_document",
+        "read_file",
+        "run_command"
+      ],
+      "called_by_round": [
+        [
+          "file_search",
+          "list_files"
+        ],
+        [
+          "parse_document"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "run_command"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 10673
+    }
+  ]
+}

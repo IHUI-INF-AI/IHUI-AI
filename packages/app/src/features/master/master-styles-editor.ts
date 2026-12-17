@@ -83,25 +83,11 @@ export function createMasterEditorStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     editorChip: {
-      paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadiusFor.chip,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
-      backgroundColor: 'transparent',
-    },
-    editorChipActive: {
-      borderColor: tk.stroke.selected,
-      backgroundColor: tk.brand.cta,
     },
     editorChipText: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
-      color: tk.text.secondary,
-    },
-    editorChipTextActive: {
-      color: tk.brand.ctaForeground,
-      fontWeight: FONT_WEIGHTS.semibold,
     },
     editorTabs: {
       marginHorizontal: rnSpacing.md,
@@ -147,20 +133,6 @@ export function createMasterEditorStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       marginTop: rnSpacing.sm,
     },
-    editorSwitchBox: {
-      width: 20,
-      height: 20,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderRadius: rnRadiusFor.tiny,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
-      backgroundColor: 'transparent',
-    },
-    editorSwitchBoxOn: {
-      borderColor: tk.stroke.selected,
-      backgroundColor: tk.brand.cta,
-    },
     editorSwitchTitle: {
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.lineHeight,
@@ -180,7 +152,7 @@ export function createMasterEditorStyles(tk: AppThemeTokens) {
       borderTopWidth: STROKE_WIDTH.base,
       borderTopColor: tk.stroke.default,
     },
-    editorSaveButton: { borderColor: tk.stroke.selected, backgroundColor: tk.stroke.selected },
+    editorSaveButton: { borderColor: tk.stroke.selected, backgroundColor: tk.brand.cta },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

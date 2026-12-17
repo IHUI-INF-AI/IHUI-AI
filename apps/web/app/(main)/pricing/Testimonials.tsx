@@ -11,21 +11,13 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Star } from 'lucide-react'
 import { Card, CardContent } from '@ihui/ui-react'
+import { Avatar } from '@/components/data/Avatar'
 
 interface Testimonial {
   name: string
   role: string
   company: string
   text: string
-}
-
-function getInitials(name: string): string {
-  return name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((s) => s[0])
-    .join('')
-    .toUpperCase()
 }
 
 export function Testimonials(): React.JSX.Element {
@@ -51,9 +43,11 @@ export function Testimonials(): React.JSX.Element {
               </div>
               <p className="text-body leading-relaxed text-foreground">{item.text}</p>
               <div className="mt-1 flex items-center gap-3">
-                <span className="flex h-9 w-9 items-center justify-center rounded-md bg-primary/10 text-label font-semibold text-primary">
-                  {getInitials(item.name)}
-                </span>
+                <Avatar
+                  name={item.name}
+                  size="md"
+                  className="bg-primary/10 font-semibold text-primary"
+                />
                 <div className="flex flex-col">
                   <span className="text-body font-medium text-foreground">{item.name}</span>
                   <span className="text-label text-muted-foreground">

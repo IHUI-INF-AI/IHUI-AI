@@ -17,12 +17,7 @@ import { UI_ROUTES } from '../src/lib/ui-routes.generated'
  * 被新页替代的旧后台页、旧页面壳、旧跳转兼容规则一律删除：
  * 旧书签/旧外链直接 404，不再保留 308/301 薄壳，也不允许并发批次回潮。
  */
-const legacyAdminDirs = [
-  'resource-product',
-  'resource-tag',
-  'agent-rule',
-  'user-center',
-] as const
+const legacyAdminDirs = ['resource-product', 'resource-tag', 'agent-rule', 'user-center'] as const
 
 const legacyPageDirs = [
   'article',
@@ -51,6 +46,7 @@ const legacyPageDirs = [
   'user/security',
   'payment',
   'payment/checkout',
+  'wallet/recharge',
   'settings/usage',
   'developer/pricing',
   'context-compaction',
@@ -77,6 +73,22 @@ const legacySources = [
 ] as const
 
 const legacyExactPaths = [
+  '/admin/user-agent-image',
+  '/admin/user-agent-context',
+  '/admin/user-agent-audio',
+  '/admin/api-logs',
+  '/admin/monitor/dashboard',
+  '/admin/mobile-adapter',
+  '/admin/performance-dashboard',
+  '/admin/deploy-diagnosis',
+  '/admin/gray-release',
+  '/admin/error-dashboard',
+  '/admin/api-debug',
+  '/admin/redis-monitor',
+  '/admin/server-recovery',
+  '/admin/oauth-audit-dashboard',
+  '/admin/event-bus-monitor',
+  '/admin/database-optimization',
   '/admin/certificate',
   '/admin/certificate/templates',
   '/admin/clawdbot/analytics',
@@ -156,6 +168,8 @@ const legacyExactPaths = [
   '/skills-market/earnings',
   '/skills-market/purchases',
   '/start',
+  '/settings/activity',
+  '/settings/appearance',
   '/settings/dashboard',
   '/student/my-comments',
   '/token-value',
@@ -187,6 +201,11 @@ const legacyExactPaths = [
   '/agent-teams',
   '/messages/private-letter',
   '/admin/edu/exam/questions/:type',
+  '/topics',
+  '/wallet/recharge',
+  '/points/rules',
+  '/register',
+  '/legal/feed',
 ] as const
 
 const legacyRedirectShellPaths = [
@@ -246,7 +265,9 @@ describe('旧后台页与旧地址零保留', () => {
 
   it('旧页面壳目录不得回潮', () => {
     for (const dir of legacyPageDirs) {
-      expect(existsSync(join(adminDir, '..', dir, 'page.tsx')), `旧页面壳不得回潮: ${dir}`).toBe(false)
+      expect(existsSync(join(adminDir, '..', dir, 'page.tsx')), `旧页面壳不得回潮: ${dir}`).toBe(
+        false,
+      )
     }
   })
 
@@ -326,3 +347,418 @@ describe('agent.md 强制规则固化', () => {
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+
+describe('订单详情待支付入口零死链', () => {
+  it('指向现行学习支付确认页，不引用已删除的 /payment/checkout', () => {
+    const page = readFileSync(
+      join(adminDir, '..', 'orders', '[id]', 'PageClient.tsx'),
+      'utf8',
+    )
+    expect(page).not.toContain('/payment/checkout')
+    expect(page).toContain('/learn/payment/confirm?orderNo=')
+  })
+})
+
+describe('充值重复页真删真并', () => {
+  const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+  it('/wallet/recharge 独立充值页已物理删除，不再出现在路由清单', () => {
+    expect(
+      existsSync(join(adminDir, '..', 'wallet', 'recharge', 'page.tsx')),
+      '旧充值页不得回潮',
+    ).toBe(false)
+    const routes = new Set(UI_ROUTES.map((route) => route.path))
+    expect(routes.has('/wallet/recharge')).toBe(false)
+    expect(routes.has('/purchase')).toBe(true)
+  })
+  it('入口统一指向 /purchase?tab=topup，购买中枢读取 tab 查询参数', () => {
+    const nav = readFileSync(join(repoRoot, 'apps/web/src/components/layout/FamilyNavBar.tsx'), 'utf8')
+    expect(nav).toContain("href: '/purchase?tab=topup'")
+    expect(nav).not.toContain("href: '/wallet/recharge'")
+    const wallet = readFileSync(join(repoRoot, 'apps/web/src/features/assets/views/wallet/index.tsx'), 'utf8')
+    expect(wallet).toContain('href="/purchase?tab=topup"')
+    const community = readFileSync(join(repoRoot, 'apps/web/app/(main)/community/PageClient.tsx'), 'utf8')
+    expect(community).toContain("'/recharge': '/purchase?tab=topup'")
+    const fail = readFileSync(join(repoRoot, 'apps/web/app/(main)/wallet/recharge/fail/PageClient.tsx'), 'utf8')
+    expect(fail).toContain("router.push('/purchase?tab=topup')")
+    const purchase = readFileSync(join(repoRoot, 'apps/web/app/(main)/purchase/PageClient.tsx'), 'utf8')
+    expect(purchase).toContain("searchParams.get('tab')")
+  })
+  it('跨端契约、路由命名空间与 RN 深链同步摘除 /wallet/recharge', () => {
+    const ns = JSON.parse(readFileSync(join(repoRoot, 'apps/web/src/i18n/route-ns-map.json'), 'utf8')) as Record<string, unknown>
+    expect('/wallet/recharge' in ns).toBe(false)
+    expect('/purchase' in ns).toBe(true)
+    const contractLines = readFileSync(join(repoRoot, 'scripts/data/cross-end-route-contract.jsonl'), 'utf8')
+      .split('\n').filter(Boolean).map((line) => JSON.parse(line) as Record<string, unknown>)
+    const rows = contractLines.filter((row) => row.web === 'wallet/recharge')
+    expect(rows.length).toBeGreaterThan(0)
+    for (const row of rows) {
+      expect(row.retiredAt).toBeTruthy()
+      expect(row.retiredFromSha).toBeTruthy()
+    }
+    expect(contractLines.some((row) => row.web === 'wallet/recharge' && !row.retiredAt)).toBe(false)
+    expect(contractLines.some((row) => row.web === 'purchase' && !row.retiredAt)).toBe(true)
+    const linking = readFileSync(join(repoRoot, 'apps/mobile-rn/src/navigation/linking.screens.generated.ts'), 'utf8')
+    expect(linking).not.toContain("'wallet/recharge'")
+  })
+})
+
+describe('发票重复页真删真并', () => {
+  const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+  it('/invoices 独立发票页已物理删除，不再出现在路由清单', () => {
+    expect(existsSync(join(adminDir, '..', 'invoices', 'page.tsx')), '旧发票页不得回潮').toBe(false)
+    expect(existsSync(join(adminDir, '..', 'invoices', 'PageClient.tsx'))).toBe(false)
+    const routes = new Set(UI_ROUTES.map((route) => route.path))
+    expect(routes.has('/invoices')).toBe(false)
+    expect(routes.has('/settings/billing')).toBe(true)
+  })
+  it('入口统一指向 /settings/billing?tab=invoices，账单页读取并同步 tab 查询参数', () => {
+    const nav = readFileSync(join(repoRoot, 'apps/web/src/components/sidebar/nav-data.ts'), 'utf8')
+    expect(nav).toContain("href: '/settings/billing?tab=invoices'")
+    expect(nav).not.toContain("href: '/invoices'")
+    const billing = readFileSync(
+      join(repoRoot, 'apps/web/app/(main)/settings/billing/page.tsx'),
+      'utf8',
+    )
+    expect(billing).toContain('window.location.search')
+    expect(billing).toContain("url.searchParams.set('tab', 'invoices')")
+  })
+  it('跨端契约、路由命名空间与 RN 深链同步摘除 /invoices', () => {
+    const ns = JSON.parse(
+      readFileSync(join(repoRoot, 'apps/web/src/i18n/route-ns-map.json'), 'utf8'),
+    ) as Record<string, unknown>
+    expect('/invoices' in ns).toBe(false)
+    expect('/settings/billing' in ns).toBe(true)
+    const contractLines = readFileSync(
+      join(repoRoot, 'scripts/data/cross-end-route-contract.jsonl'),
+      'utf8',
+    )
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line) as Record<string, unknown>)
+    const rows = contractLines.filter((row) => row.web === 'invoices')
+    expect(rows.length).toBeGreaterThan(0)
+    for (const row of rows) {
+      expect(row.retiredAt).toBeTruthy()
+      expect(row.retiredFromSha).toBeTruthy()
+    }
+    expect(contractLines.some((row) => row.web === 'invoices' && !row.retiredAt)).toBe(false)
+    const map = readFileSync(join(repoRoot, 'scripts/data/web-rn-screen-map.jsonl'), 'utf8')
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line) as Record<string, unknown>)
+    expect(map.some((row) => row.web === 'invoices')).toBe(false)
+    const linking = readFileSync(
+      join(repoRoot, 'apps/mobile-rn/src/navigation/linking.screens.generated.ts'),
+      'utf8',
+    )
+    expect(linking).not.toContain("Invoices: 'invoices'")
+  })
+})
+
+describe('公开检索文件与爬虫配置零死链', () => {
+  const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+  const webRoot = join(repoRoot, 'apps', 'web')
+  const publicDir = join(webRoot, 'public')
+  const appDir = join(webRoot, 'app')
+
+  it('robots.txt 不再保留已删旧页面的 Disallow 规则', () => {
+    const robots = readFileSync(join(appDir, 'robots.ts'), 'utf8')
+    for (const prefix of ["'/payment/'", "'/start/'", "'/tasks/'", "'/task-receiver/'"]) {
+      expect(robots, `旧路由不得残留在 robots 规则: ${prefix}`).not.toContain(prefix)
+    }
+  })
+
+  it('Claude 检索文件使用文档声明的 /claude.md 小写文件名', () => {
+    const entries = readdirSync(publicDir)
+    expect(entries, '公开目录必须提供小写 claude.md').toContain('claude.md')
+    expect(entries, '大小写不一致的旧文件名不得保留').not.toContain('CLAUDE.md')
+    expect(readFileSync(join(publicDir, 'claude.md'), 'utf8')).toContain('IHUI AI')
+  })
+
+  it('GEO/AI 检索文件中的站内链接全部指向现行页面、公开文件或既有重定向', () => {
+    const listPublic = (dir: string, prefix = ''): string[] => {
+      const out: string[] = []
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const rel = prefix ? `${prefix}/${entry.name}` : entry.name
+        if (entry.isDirectory()) out.push(...listPublic(join(dir, entry.name), rel))
+        else out.push('/' + rel)
+      }
+      return out
+    }
+    const publicTargets = new Set(listPublic(publicDir))
+
+    const routeSegments: string[][] = []
+    const walkRoutes = (dir: string, segs: string[]) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        if (entry.name.startsWith('_') || entry.name.startsWith('.')) continue
+        if (entry.isDirectory()) {
+          const next = /^\(.*\)$/.test(entry.name) ? segs : [...segs, entry.name]
+          walkRoutes(join(dir, entry.name), next)
+        } else if (entry.name === 'page.tsx' || entry.name === 'route.ts') {
+          routeSegments.push(segs)
+        }
+      }
+    }
+    walkRoutes(appDir, [])
+    const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const routeRegexes = routeSegments.map((segs) => {
+      if (segs.length === 0) return /^\/$/
+      let pattern = ''
+      for (const raw of segs) {
+        if (raw.startsWith('[[...') || raw.startsWith('[...')) pattern += '/.*'
+        else if (raw.startsWith('[')) pattern += '/[^/]+'
+        else pattern += '/' + escapeRe(raw)
+      }
+      return new RegExp('^' + pattern + '$')
+    })
+    const specialRoutes = new Set(['/sitemap.xml', '/robots.txt', '/rss.xml', '/news-sitemap.xml', '/image-sitemap.xml'])
+    const redirectSources = new Set(vueToNextRedirects.map((rule) => rule.source.split('?')[0].replace(/\/$/, '') || '/'))
+
+    const docs = readdirSync(publicDir).filter((name) => /\.(txt|md|json)$/.test(name))
+    const dead: string[] = []
+    const isValidTarget = (raw: string) => {
+      let path = raw.split('?')[0].split('#')[0]
+      if (!path) path = '/'
+      if (path !== '/') path = path.replace(/\/+$/, '')
+      if (path.startsWith('/api') || path.startsWith('/webhook/')) return true
+      if (redirectSources.has(path) || specialRoutes.has(path) || publicTargets.has(path)) return true
+      return routeRegexes.some((re) => re.test(path))
+    }
+    for (const name of docs) {
+      const text = readFileSync(join(publicDir, name), 'utf8')
+      const urls = new Set<string>()
+      for (const m of text.matchAll(/https?:\/\/(?:www\.)?aizhs\.top(\/[A-Za-z0-9._~\-/%]*)?/g)) {
+        urls.add((m[1] || '/').replace(/[.,;:!?)\]]+$/, ''))
+      }
+      for (const m of text.matchAll(/\]\((\/[^)\s]+)\)/g)) urls.add(m[1])
+      for (const url of urls) {
+        if (!isValidTarget(url)) dead.push(`${name} -> ${url}`)
+      }
+    }
+    expect(dead, '公开检索文件不得包含死链').toEqual([])
+  })
+
+  it('知识图谱不引用已删研究页和不存在的截图资源', () => {
+    const text = readFileSync(join(publicDir, 'knowledge-graph.json'), 'utf8')
+    const graph = JSON.parse(text) as unknown
+    expect(graph).toBeTruthy()
+    expect(text).not.toMatch(/aizhs\.top\/research(?:["'\s/]|$)/)
+    expect(text).not.toContain('/images/screenshots/')
+  })
+})
+
+describe('导航与公司能力入口零死链', () => {
+  it('侧栏、后台导航与公司部门页引用的静态页面全部存在', () => {
+    const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+    const webAppDir = join(repoRoot, 'apps', 'web', 'app')
+    const routeSegments: string[][] = []
+    const walkRoutes = (dir: string, segs: string[]) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        if (entry.name.startsWith('_') || entry.name.startsWith('.')) continue
+        if (entry.isDirectory()) {
+          const next = /^\(.*\)$/.test(entry.name) ? segs : [...segs, entry.name]
+          walkRoutes(join(dir, entry.name), next)
+        } else if (entry.name === 'page.tsx') {
+          routeSegments.push(segs)
+        }
+      }
+    }
+    walkRoutes(webAppDir, [])
+    const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const routeRegexes = routeSegments.map((segs) => {
+      if (segs.length === 0) return /^\/$/
+      let pattern = ''
+      for (const raw of segs) {
+        if (raw.startsWith('[[...') || raw.startsWith('[...')) pattern += '/.*'
+        else if (raw.startsWith('[')) pattern += '/[^/]+'
+        else pattern += '/' + escapeRe(raw)
+      }
+      return new RegExp('^' + pattern + '$')
+    })
+    const navigationFiles = [
+      'apps/web/src/components/layout/admin-nav-groups.ts',
+      'apps/web/src/components/sidebar/nav-data.ts',
+      'packages/shared/src/data/company/departments.ts',
+      'packages/shared/src/plugins-data/project-plugins.ts',
+    ]
+    const dead: string[] = []
+    for (const rel of navigationFiles) {
+      const text = readFileSync(join(repoRoot, rel), 'utf8')
+      text.split(/\r?\n/).forEach((line, index) => {
+        if (/^\s*(\/\/|\*|\/\*)/.test(line)) return
+        for (const match of line.matchAll(/href\s*:\s*['"`](\/[^'"`\s?#]*)/g)) {
+          let path = match[1].split('?')[0].split('#')[0]
+          if (!path || path === '/' || path.startsWith('/api')) continue
+          if (path.includes('${') || path.includes(':') || path.includes('*')) continue
+          if (path.endsWith('/')) path = path.slice(0, -1)
+          if (routeRegexes.some((re) => re.test(path))) continue
+          dead.push(`${rel}:${index + 1} -> ${path}`)
+        }
+      })
+    }
+    expect(dead, '导航 href 必须指向现存 page.tsx，不得指向已删页面').toEqual([])
+  })
+})
+
+describe('i18n 路由词库映射与真实路由大小写一致', () => {
+  it('每条真实页路由都在 route-ns-map 中有同名精确键', () => {
+    const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+    const routeNsMap = JSON.parse(
+      readFileSync(join(repoRoot, 'apps/web/src/i18n/route-ns-map.json'), 'utf8'),
+    ) as Record<string, readonly string[]>
+    const missing: string[] = []
+    for (const route of UI_ROUTES) {
+      const key = route.path
+        .split('/')
+        .map((seg) => (seg.startsWith(':') ? '*' : seg))
+        .join('/')
+      if (!(key in routeNsMap)) missing.push(key)
+    }
+    expect(missing, '路由大小写/动态段须与 route-ns-map 一致，否则首屏词库切片失效').toEqual([])
+  })
+
+  it('繁体中文用例路由沿用 zh-TW 真实目录大小写', () => {
+    const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+    const routeNsMap = JSON.parse(
+      readFileSync(join(repoRoot, 'apps/web/src/i18n/route-ns-map.json'), 'utf8'),
+    ) as Record<string, readonly string[]>
+    expect('/zh-TW/use-cases/ai-edu' in routeNsMap).toBe(true)
+    expect('/zh-tw/use-cases/ai-edu' in routeNsMap).toBe(false)
+  })
+})
+
+describe('分享落地页合并与邀请/会话分享链路', () => {
+  const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+  const read = (rel: string) => readFileSync(join(repoRoot, rel), 'utf8')
+
+  it('/share/[code] 重复分享页已物理删除，旧路由与跨端 active 行零保留', () => {
+    expect(existsSync(join(repoRoot, 'apps/web/app/(main)/share'))).toBe(false)
+    expect(UI_ROUTES.some((r) => r.path === '/share/:code')).toBe(false)
+    const routeNsMap = JSON.parse(read('apps/web/src/i18n/route-ns-map.json')) as Record<
+      string,
+      string[]
+    >
+    expect('/h5/share/*' in routeNsMap).toBe(true)
+    expect(routeNsMap['/h5/share/*']).toEqual(
+      expect.arrayContaining(['shareContentPage', 'traceReplay', 'taskStatus']),
+    )
+    const contractRows = read('scripts/data/cross-end-route-contract.jsonl')
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line) as { web: string; retiredAt?: string })
+    expect(contractRows.some((r) => r.web === 'share/[code]' && !r.retiredAt)).toBe(false)
+    expect(contractRows.some((r) => r.web === 'share/[code]' && !!r.retiredAt)).toBe(true)
+    const mapRows = read('scripts/data/web-rn-screen-map.jsonl')
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line) as { web: string })
+    expect(mapRows.some((r) => r.web === 'share/[code]')).toBe(false)
+  })
+
+  it('/h5/share 共享落地页承接轨迹回放与审计导出插槽', () => {
+    const page = read('apps/web/app/h5/share/[code]/PageClient.tsx')
+    expect(page).toContain('TraceReplay')
+    expect(page).toContain('ExportAuditReport')
+    expect(page).toContain('renderTraceReplay')
+    expect(page).toContain('renderAuditReport')
+    const shared = read('packages/app/src/features/share-landing/ShareLandingScreen.tsx')
+    expect(shared).toContain('renderTraceReplay')
+    expect(shared).toContain('renderAuditReport')
+    expect(shared).toContain('toolCalls')
+    const text = read('apps/web/app/h5/share/[code]/ShareText.tsx')
+    expect(text).toContain('singleTilde: false')
+  })
+
+  it('邀请二维码与 RN 邀请链接统一落到 /sso/register?inviteCode= 并接归因', () => {
+    const extras = read('apps/api/src/routes/user-extras.ts')
+    expect(extras).toContain('/sso/register?inviteCode=')
+    expect(extras).not.toContain('return `/share/${code}`')
+    const sso = read('apps/web/app/sso/register/PageClient.tsx')
+    expect(sso).toContain("searchParams.get('inviteCode')")
+    expect(sso).toContain("'/api/user/referrer'")
+    expect(sso).toContain('bindInviter')
+    for (const rel of [
+      'apps/mobile-rn/src/screens/DistributionScreen.tsx',
+      'apps/mobile-rn/src/screens/EarnCommissionScreen.tsx',
+      'apps/mobile-rn/src/screens/InviteScreen.tsx',
+    ]) {
+      const src = read(rel)
+      expect(src).toContain('/sso/register?inviteCode=')
+      expect(src).not.toContain('top/register?inviteCode=')
+    }
+    const plan = read('apps/web/app/(main)/commission/plan/page.tsx')
+    expect(plan).toContain('/sso/register?inviteCode=')
+  })
+
+  it('RN 会话分享独立原生屏承接 /chat/share/:id，不再误映射 ShareLanding', () => {
+    expect(existsSync(join(repoRoot, 'apps/mobile-rn/src/screens/ChatShareScreen.tsx'))).toBe(true)
+    const nav = read('apps/mobile-rn/src/navigation/RootNavigator.tsx')
+    expect(nav).toContain('ChatShare: { id: string }')
+    expect(nav).toContain('name="ChatShare" component={ChatShareScreen}')
+    const linking = read('apps/mobile-rn/src/navigation/linking.screens.generated.ts')
+    expect(linking).toContain("ChatShare: 'chat/share/:id'")
+    expect(linking).toContain("ShareLanding: 'h5/share/:code'")
+    expect(linking).not.toContain("ShareLanding: { path: 'share/:code'")
+    const row = read('scripts/data/cross-end-route-contract.jsonl')
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line) as { web: string; rn?: string; shared?: string | null })
+      .find((r) => r.web === 'chat/share/[id]')
+    expect(row?.rn).toBe('apps/mobile-rn/src/screens/ChatShareScreen.tsx')
+    expect(row?.shared).toBeNull()
+    const mapRow = read('scripts/data/web-rn-screen-map.jsonl')
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line) as { web: string; rn?: string })
+      .find((r) => r.web === 'chat/share/[id]')
+    expect(mapRow?.rn).toBe('apps/mobile-rn/src/screens/ChatShareScreen.tsx')
+  })
+})
+
+describe('页面冗余、失效引导与旧开始页残留清理守卫', () => {
+  const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+  const read = (rel: string) => readFileSync(join(repoRoot, rel), 'utf8')
+
+  it('分销中心邀请统计卡片去团队页使用「分销团队」文案，不再误写成返回', () => {
+    const page = read('apps/web/app/(main)/distribution/PageClient.tsx')
+    expect(page).toContain("/distribution/team")
+    expect(page).toContain("{t('distributionTeam')}")
+    expect(page).not.toContain("{tc('back')}")
+  })
+
+  it('五个无消费者的重复 *-shared.tsx 死文件已从页面目录物理删除', () => {
+    for (const rel of [
+      'apps/web/app/(main)/admin/gen-ui/ai/gen-ui-ai-shared.tsx',
+      'apps/web/app/(main)/admin/model-pricing-console/pricing-console-shared.tsx',
+      'apps/web/app/(main)/edu/edu-management/history/history-shared.tsx',
+      'apps/web/app/(main)/feature-center/documents/documents-shared.tsx',
+      'apps/web/app/(main)/tools/exchange-rates/exchange-rates-shared.tsx',
+    ]) {
+      expect(existsSync(join(repoRoot, rel)), rel).toBe(false)
+    }
+  })
+
+  it('/all 空态与说明引导到现行 /master，不再指向已删除的 /start', () => {
+    const page = read('apps/web/app/(main)/all/page.tsx')
+    expect(page).not.toContain('/start')
+    expect(page).toContain('href="/master"')
+    expect(page).toContain('AI 总管')
+  })
+
+  it('旧 /start 开始页整条无人引用的组件/配置/模型与测试残留不得回潮', () => {
+    for (const rel of [
+      'apps/web/app/(main)/start',
+      'apps/web/app/(main)/start/StartClient.tsx',
+      'apps/web/src/components/start',
+      'apps/web/src/config/start-services.ts',
+      'apps/web/src/config/__tests__/start-services.test.ts',
+      'apps/web/src/lib/pool-auto-model.ts',
+      'apps/web/e2e/start-cards-autosend.spec.ts',
+    ]) {
+      expect(existsSync(join(repoRoot, rel)), rel).toBe(false)
+    }
+    const playwright = read('apps/web/playwright.config.ts')
+    expect(playwright).not.toContain('start-cards-autosend')
+  })
+})

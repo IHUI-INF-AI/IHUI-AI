@@ -2495,7 +2495,7 @@ export default function RemotePage() {
         className={
           immersive
             ? 'relative flex-1 overflow-hidden bg-black max-lg:min-h-0 max-lg:rounded-none max-lg:border-0'
-            : 'relative overflow-hidden rounded-xl border border-stroke-default bg-black'
+            : 'relative overflow-hidden rounded-xl bg-black'
         }
       >
         {/* 缩放/平移只作用于本地画面，被控端分辨率不变；canvas 的 getBoundingClientRect

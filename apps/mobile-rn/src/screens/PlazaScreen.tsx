@@ -17,15 +17,7 @@
  * - FloatBox 悬浮提示
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import {
-  View,
-  Pressable,
-  Text,
-  StyleSheet,
-  type ImageStyle,
-  type ViewStyle,
-  type TextStyle,
-} from 'react-native'
+import { View, Pressable, Text, StyleSheet, type ViewStyle, type TextStyle } from 'react-native'
 import { AppModal } from '../components/common/AppModal'
 import { toDrawerConversationItem } from '../lib/conversation-drawer-item'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -46,7 +38,11 @@ import {
 } from '@ihui/rn-app'
 import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { navigateRoot, type RootNav } from '../navigation/navigate-root'
-import { drawerChatParams } from '../navigation/drawer-chat-params'
+import {
+  openDrawerConversation,
+  openDrawerHome,
+  openDrawerNewChat,
+} from '../navigation/drawer-actions'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import Drawer, { type DrawerConversationItem, type DrawerTab } from '../components/Drawer'
@@ -67,7 +63,6 @@ import {
   STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
-  rnRadius,
   rnRadiusFor,
   rnType,
   rnCssLight,
@@ -297,23 +292,6 @@ export function PlazaScreen() {
     showFloat(t('plaza.index.linkCopied'), 'success')
   }
 
-  const handleDrawerCreateNewChat = () => {
-    setDrawerVisible(false)
-    rootNav?.navigate('Main', { screen: 'AiMain' })
-  }
-
-  const handleDrawerSelectConversation = (id: string) => {
-    setDrawerVisible(false)
-    navigateRoot(
-      rootNav,
-      'Chat',
-      drawerChatParams(
-        id,
-        drawerConversations.find((c) => c.id === id),
-      ),
-    )
-  }
-
   // [2026-10-24 修复并发写拼接残骸]原 376-385 把「删除会话」与一段引用不存在
   // (setPendingDeleteId/drawerTab 在本组件无声明)的「删帖子」IIFE 尾块焊在一起,
   // 属另一会话旧基线回写事故。按本组件可查证符号(load/showFloat/loadDrawerConversations)
@@ -341,11 +319,6 @@ export function PlazaScreen() {
   const handleDrawerOpenMessages = () => {
     setDrawerVisible(false)
     navigateRoot(rootNav, 'MessageCenter')
-  }
-
-  const handleDrawerGoHome = () => {
-    setDrawerVisible(false)
-    rootNav?.navigate('Main', { screen: 'HomeMain' })
   }
 
   const drawerUser = {
@@ -469,10 +442,11 @@ export function PlazaScreen() {
             },
           ]}
           rightAction={
-            <Tappable
+            <Button
+              variant="icon-muted"
+              size="icon-lg"
               hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
               onPress={() => setShowSearch((v) => !v)}
-              accessibilityRole="button"
               accessibilityLabel={t('common.search')}
             >
               {showSearch ? (
@@ -480,7 +454,7 @@ export function PlazaScreen() {
               ) : (
                 <Search size={ICON_SIZES.xl} color={tokens.text.medium} />
               )}
-            </Tappable>
+            </Button>
           }
         />
       </NavChrome>
@@ -498,12 +472,14 @@ export function PlazaScreen() {
         onNavigate={handleDrawerNavigate}
         onNavigateCompany={handleDrawerNavigateCompany}
         onClaimFree={handleDrawerClaimFree}
-        onCreateNewChat={handleDrawerCreateNewChat}
-        onSelectConversation={handleDrawerSelectConversation}
+        onCreateNewChat={() => openDrawerNewChat(rootNav, () => setDrawerVisible(false))}
+        onSelectConversation={(id) =>
+          openDrawerConversation(rootNav, () => setDrawerVisible(false), id, drawerConversations)
+        }
         onDeleteConversation={handleDrawerDeleteConversation}
         onOpenSettings={handleDrawerOpenSettings}
         onOpenMessages={handleDrawerOpenMessages}
-        onGoHome={handleDrawerGoHome}
+        onGoHome={() => openDrawerHome(rootNav, () => setDrawerVisible(false))}
       />
       {/* 开发者须知弹窗(对齐原项目 plaza/index.vue L110-150,5 条规则文案逐字) */}
       <AppModal
@@ -566,7 +542,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.bg,
   } as ViewStyle,
   navIcon: {
-    fontSize: rnType.heading.size,
+    fontSize: ICON_SIZES.xl,
     lineHeight: rnType.heading.lineHeight,
     // 底是 surface.bg(暗色 #242424):恒定黑图标在暗色主题下 1.06 ⇒ 换随主题翻面的主文字档。
     color: tokens.text.primary,
@@ -605,21 +581,6 @@ const styles = StyleSheet.create({
     gap: rnSpacing.md,
     marginBottom: rnSpacing.xl,
   } as ViewStyle,
-  identityAvatar: {
-    width: 56,
-    height: 56,
-    borderRadius: rnRadius['2xl'],
-    backgroundColor: tokens.surface.muted,
-    overflow: 'hidden',
-  } as ImageStyle,
-  identityAvatarFallback: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  } as ViewStyle,
-  identityAvatarFallbackText: {
-    fontSize: rnType.displayXl.size,
-    lineHeight: rnType.displayXl.lineHeight,
-  } as TextStyle,
   identityUserInfo: {
     flex: 1,
   } as ViewStyle,

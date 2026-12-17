@@ -126,7 +126,7 @@ export function InvitationsScreen({
             disabled={generating}
           >
             {generating ? (
-              <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
+              <Loading size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
             ) : (
               <Gift size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
             )}

@@ -34,7 +34,7 @@ import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-nativ
 import type { TextStyle, ViewStyle } from 'react-native'
 import { AppModal } from './common/AppModal'
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg'
-import { Gift, Sparkles, UserPlus, X } from 'lucide-react-native'
+import { Gift, Sparkles, UserPlus } from 'lucide-react-native'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -48,7 +48,7 @@ import {
 import { modalSurface, modalScrim } from '../theme/modal-surface'
 import { useI18n } from '../i18n'
 import { currentRnTheme, tokens } from '../theme/active-tokens'
-import { Button, Tappable } from '@ihui/ui-native'
+import { CloseButton, Button } from '@ihui/ui-native'
 import { BenefitItem } from './common/BenefitItem'
 
 // ── 尺寸常量(对齐 IntroducePopup 命名常量惯例) ──
@@ -151,19 +151,13 @@ export function ShareRewardDialog(props: ShareRewardDialogProps): React.JSX.Elem
           </Svg>
 
           {/* 关闭 */}
-          <Tappable
+          <CloseButton
+            size="2xs"
             hitSlop={10}
             onPress={onClose}
-            style={styles.close}
-            accessibilityRole="button"
             accessibilityLabel={t('common.close')}
-          >
-            {({ pressed }) => (
-              <View style={pressed ? styles.closePressed : undefined}>
-                <X size={ICON_SIZES.lg} color={tokens.text.secondary} />
-              </View>
-            )}
-          </Tappable>
+            style={styles.close}
+          />
 
           {/* Hero:金渐变奖励徽章(圆角方章,rx 引用 rnRadius 档位 —— 门 11 禁容器纯圆、
            *  门 77 禁 SVG rx 字面量;光环/章面/内环/高光全在 Svg 内,图标 absolute inset 0 居中) */}
@@ -317,7 +311,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   } as ViewStyle,
-  closePressed: { opacity: 0.6 } as ViewStyle,
   coinWrap: {
     width: COIN_SIZE,
     height: COIN_SIZE,

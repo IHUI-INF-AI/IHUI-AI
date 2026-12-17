@@ -18,12 +18,13 @@ import { BrandHero, PageShell, getTokens } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
+  RN_FONT_FAMILIES,
   rnSpacing,
   rnType,
   rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Button, Input, Tappable } from '@ihui/ui-native'
+import { Button, Input, OptionChip } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -145,33 +146,16 @@ export function FigmaImportScreen() {
         />
 
         <View style={styles.chips}>
-          {TARGETS.map((item) => {
-            const on = item.key === target
-            return (
-              <Tappable
-                key={item.key}
-                onPress={() => setTarget(item.key)}
-                style={[
-                  styles.chip,
-                  {
-                    borderWidth: STROKE_WIDTH.base,
-                    backgroundColor: on ? tk.brand.cta : tk.surface.card,
-                    borderColor: on ? tk.stroke.selected : tk.stroke.default,
-                  },
-                ]}
-              >
-                <Text
-                  style={{
-                    color: on ? tk.brand.ctaForeground : tk.text.secondary,
-                    fontSize: rnType.caption.size,
-                    lineHeight: rnType.caption.lineHeight,
-                  }}
-                >
-                  {item.label}
-                </Text>
-              </Tappable>
-            )
-          })}
+          {TARGETS.map((item) => (
+            <OptionChip
+              key={item.key}
+              selected={item.key === target}
+              onPress={() => setTarget(item.key)}
+              label={item.label}
+              style={styles.chip}
+              textStyle={{ fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight }}
+            />
+          ))}
         </View>
 
         <Button
@@ -217,7 +201,7 @@ export function FigmaImportScreen() {
               selectable
               style={{
                 color: tk.text.primary,
-                fontFamily: 'monospace',
+                fontFamily: RN_FONT_FAMILIES.mono,
                 fontSize: rnType.caption.size,
                 lineHeight: rnType.caption.lineHeight,
               }}

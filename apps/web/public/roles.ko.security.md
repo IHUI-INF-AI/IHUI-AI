@@ -73,7 +73,7 @@
 
 ### 온보딩
 
-1. https://aizhs.top/register 에서 계정 등록
+1. https://aizhs.top/sso/register 에서 계정 등록
 2. 워크스페이스 → 보안 센터 → "MLPS 3급" 또는 "GDPR" 컴플라이언스 템플릿 선택
 3. 코드 리포지토리 (GitHub / GitLab / Bitbucket) 연결
 4. SIEM 플랫폼 (Splunk / Elastic 임의) 연결

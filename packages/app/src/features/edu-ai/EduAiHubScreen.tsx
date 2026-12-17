@@ -30,7 +30,7 @@ import { useWrapFocus } from '../../hooks/use-wrap-focus'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { RatingStars } from '../../components/RatingStars'
-import { EmptyState } from '../../components/ScreenStates'
+import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
@@ -556,11 +556,7 @@ export function EduAiHubScreen({
       />
       {searchBox(tab, searchPlaceholder, s.keyword)}
       {s.loading && s.rows.length === 0 ? (
-        <View style={styles.card}>
-          <View style={styles.skeletonTitle} />
-          <View style={styles.skeletonRow} />
-          <View style={styles.skeletonRow} />
-        </View>
+        <ScreenSkeleton variant="card" count={2} colorScheme={colorScheme} />
       ) : s.error && s.rows.length === 0 ? (
         <ErrorBox message={s.error} styles={styles} />
       ) : s.rows.length === 0 ? (
@@ -595,11 +591,7 @@ export function EduAiHubScreen({
         />
       </View>
       {s.detailLoading ? (
-        <View style={styles.card}>
-          <View style={styles.skeletonTitle} />
-          <View style={styles.skeletonRow} />
-          <View style={styles.skeletonRow} />
-        </View>
+        <ScreenSkeleton variant="card" count={2} colorScheme={colorScheme} />
       ) : s.detailError ? (
         <ErrorBox message={s.detailError} styles={styles} />
       ) : !s.detail ? (

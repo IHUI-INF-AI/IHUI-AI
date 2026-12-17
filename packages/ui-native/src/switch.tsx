@@ -5,6 +5,7 @@
 import { useEffect, useRef } from 'react'
 import { Animated, Pressable } from './rn'
 import { useAppColorScheme } from './color-scheme'
+import { useReduceMotionEnabled } from './use-reduce-motion'
 import { cn, rnMotion, rnDarkTokens, rnLightTokens } from '@ihui/design-tokens'
 import {
   SWITCH_DEFAULT_SIZE,
@@ -69,13 +70,20 @@ export function Switch({
   const translate = useRef(
     new Animated.Value(checked ? SWITCH_THUMB_TRANSLATE_X_PX[size] : 0),
   ).current
+  // 系统开了「减弱动态效果」:滑块直接落位,不播滑动补间
+  const reduceMotion = useReduceMotionEnabled()
   useEffect(() => {
+    const target = checked ? SWITCH_THUMB_TRANSLATE_X_PX[size] : 0
+    if (reduceMotion) {
+      translate.setValue(target)
+      return
+    }
     Animated.timing(translate, {
-      toValue: checked ? SWITCH_THUMB_TRANSLATE_X_PX[size] : 0,
+      toValue: target,
       duration: rnMotion.fast,
       useNativeDriver: true,
     }).start()
-  }, [checked, size, translate])
+  }, [checked, size, translate, reduceMotion])
 
   const w = SWITCH_TRACK_W_PX[size]
   const h = SWITCH_TRACK_H_PX[size]

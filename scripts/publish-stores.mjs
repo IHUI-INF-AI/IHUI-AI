@@ -437,11 +437,11 @@ export function runBuild({ versionCode = null, versionName = null, root = ROOT, 
     '-Abi',
     'arm64-v8a',
     '-ApiBaseUrl',
-    'https://www.aizhs.top',
+    'https://fast.aizhs.top:8443',
     '-WebBaseUrl',
-    'https://www.aizhs.top',
+    'https://fast.aizhs.top:8443',
     '-WsBaseUrl',
-    'https://api.aizhs.top',
+    'https://fast.aizhs.top:8443',
   ]
   args.push('-VersionCode', String(versionCode || derivedVersionCode(root)))
   if (versionName) args.push('-VersionName', String(versionName))

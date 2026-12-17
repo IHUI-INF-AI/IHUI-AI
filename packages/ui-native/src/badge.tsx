@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { ComponentProps } from 'react'
+import type { TextStyle } from 'react-native'
 import { Text, View } from './rn'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn, type BadgeBaseProps } from '@ihui/design-tokens'
@@ -17,7 +18,7 @@ import {
 
 /**
  * 平台专属项(不下沉 badge-spec,两端允许不同形,逐条登记):
- *  - `border border-border` / `bg-transparent`(outline 档):nativewind 不继承 web tokens 的边框默认色,
+ *  - `border border-stroke-default` / `bg-transparent`(outline 档):nativewind 不继承 web tokens 的边框默认色,
  *    RN 只在 outline 档显式给边框色类;web 是 base 带 `border` + 各档 `border-transparent`;
  *  - `accessibilityRole` / `accessibilityLabel`:RN 无障碍通道,web 走 div 语义 + focus-ring;
  *  - `flex-row`:web 的同义写法是 `inline-flex`;
@@ -34,6 +35,9 @@ const RADIUS_CLASS: Record<typeof BADGE_RADIUS_TIER, string> = { md: 'rounded-md
 const PADDING_X_CLASS: Record<number, string> = { 10: 'px-sm-loose' }
 const PADDING_Y_CLASS: Record<number, string> = { 2: 'py-2xs' }
 const TEXT_CLASS: Record<typeof BADGE_TEXT_TIER, string> = { xs: 'text-label' }
+
+/** 等宽数字:徽标里装未读数/余额等会变的数字时,宽度不随位数跳动(与 BrandHero/统计卡同款 tabular-nums)。 */
+const TABULAR_NUMS: TextStyle = { fontVariant: ['tabular-nums'] }
 
 /** 档名集合的消费形态:**类型级**键约束 —— spec 增档而本端没给类名 ⇒ tsc 直接红。 */
 const VARIANT_CLASS: Record<(typeof BADGE_VARIANT_TIERS)[number], string> = {
@@ -80,7 +84,10 @@ export function Badge({ variant, label, className, ...props }: BadgeProps) {
       accessibilityLabel={label}
       {...props}
     >
-      <Text className={cn('font-semibold', TEXT_CLASS[BADGE_TEXT_TIER], badgeTextVariants[v])}>
+      <Text
+        className={cn('font-semibold', TEXT_CLASS[BADGE_TEXT_TIER], badgeTextVariants[v])}
+        style={TABULAR_NUMS}
+      >
         {label}
       </Text>
     </View>

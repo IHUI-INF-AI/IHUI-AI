@@ -5,7 +5,6 @@
 'use client'
 
 import Link from 'next/link'
-import Image from 'next/image'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
 import { Star, Loader2, ArrowLeft, Trash2, Share2 } from 'lucide-react'
@@ -15,7 +14,7 @@ import { Button, Card, CardContent } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { getInitials } from '@/components/data/Avatar'
+import { Avatar } from '@/components/data/Avatar'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 
 interface BusinessCard {
@@ -115,19 +114,12 @@ export default function CardFavoritesPage() {
               >
                 <CardContent className="min-[640px]:p-3 p-3">
                   <div className="flex items-start gap-3">
-                    {card.avatar ? (
-                      <Image
-                        src={card.avatar}
-                        alt={card.name}
-                        width={48}
-                        height={48}
-                        className="h-12 w-12 shrink-0 rounded-xl object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 section-title-sm text-primary">
-                        {getInitials(card.name)}
-                      </div>
-                    )}
+                    <Avatar
+                      src={card.avatar ?? undefined}
+                      name={card.name}
+                      size="lg"
+                      className="shrink-0 bg-primary/10 text-primary"
+                    />
                     <div className="min-w-0 flex-1 space-y-1">
                       <Link href={`/business-card/share/${card.id}`}>
                         <span className="font-medium transition-colors hover:text-primary">

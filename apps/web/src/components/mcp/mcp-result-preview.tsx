@@ -39,7 +39,7 @@ export function McpResultPreview({ result, mimeType }: McpResultPreviewProps) {
   if (type.startsWith('image/') || (typeof result === 'string' && IMAGE_RE.test(result))) {
     const src = typeof result === 'string' ? result : ''
     return (
-      <div className="flex justify-center rounded-lg border border-stroke-default p-3">
+      <div className="flex justify-center rounded-lg p-3">
         <Image
           src={toMediaImageUrl(src)}
           alt="result"

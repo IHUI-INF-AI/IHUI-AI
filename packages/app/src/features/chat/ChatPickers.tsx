@@ -20,7 +20,6 @@ import {
   rnRadius,
   rnSpacing,
   rnType,
-  rnControlHeight,
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
@@ -30,8 +29,7 @@ import { DIALOG_HEIGHT_RATIOS } from '@ihui/ui-native/dialog-geometry'
 import { useDialogMaxHeightStyle } from '@ihui/ui-native/use-dialog-height'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { badgeBox, AppImage, AppModal, Button, Tappable } from '@ihui/ui-native'
-import { X as CloseIcon, Check } from 'lucide-react-native'
+import { CloseButton, badgeBox, AppImage, AppModal, Button, Radio, Tappable } from '@ihui/ui-native'
 export type ChatPickerMode = 'none' | 'model' | 'agent' | 'material'
 
 export interface ChatPickerModel {
@@ -149,15 +147,12 @@ export function ChatPickers({
         >
           <View style={styles.header}>
             <Text style={styles.title}>{t(titleKeyFor(mode))}</Text>
-            <Tappable
-              style={styles.closeButton}
+            <CloseButton
+              tone="primary"
               hitSlop={8}
               onPress={onClose}
-              accessibilityRole="button"
               accessibilityLabel={t('common.close')}
-            >
-              <CloseIcon size={ICON_SIZES.md} color={tokens.text.medium} />
-            </Tappable>
+            />
           </View>
 
           {mode === 'model' ? (
@@ -234,7 +229,7 @@ export function ChatPickers({
                         </Text>
                       ) : null}
                     </View>
-                    <Check size={ICON_SIZES.sm} color={tokens.brand.DEFAULT} />
+                    <Radio checked={active} />
                   </Tappable>
                 )
               })}
@@ -285,7 +280,9 @@ export function ChatPickers({
                       ) : null}
                     </View>
                     {onMaterialRemove ? (
-                      <Button variant="tertiary" size="mini"
+                      <Button
+                        variant="tertiary"
+                        size="mini"
                         style={styles.removeButton}
                         onPress={(event) => {
                           event.stopPropagation()
@@ -334,12 +331,6 @@ function createStyles(tokens: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,
     },
-    closeButton: {
-      width: rnControlHeight.compact,
-      height: rnControlHeight.compact,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
     body: {
       flexGrow: 0,
     },
@@ -369,7 +360,7 @@ function createStyles(tokens: AppThemeTokens) {
       justifyContent: 'center',
     },
     iconGlyph: {
-      fontSize: rnType.body.size,
+      fontSize: ICON_SIZES.sm,
       lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.secondary,

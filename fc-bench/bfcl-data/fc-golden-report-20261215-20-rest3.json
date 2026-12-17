@@ -1,0 +1,312 @@
+{
+  "model": "glm-5.4",
+  "passed": 8,
+  "total": 12,
+  "results": [
+    {
+      "id": "fc-golden-008",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "search_knowledge",
+        "search_knowledge",
+        "search_knowledge"
+      ],
+      "called_by_round": [
+        [
+          "search_knowledge"
+        ],
+        [
+          "search_knowledge"
+        ],
+        [
+          "search_knowledge"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 44564
+    },
+    {
+      "id": "fc-golden-009",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "file_search",
+        "file_search"
+      ],
+      "called_by_round": [
+        [
+          "file_search",
+          "file_search"
+        ],
+        [
+          "list_files"
+        ],
+        [
+          "computer_clipboard_get",
+          "computer_screenshot_screen"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 252011
+    },
+    {
+      "id": "fc-golden-010",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "list_files",
+        "subagent_tools"
+      ],
+      "called_by_round": [
+        [
+          "list_files",
+          "subagent_tools"
+        ],
+        [
+          "file_search"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "项目根目录里没有 `temp.log`，所以没有执行删除。\n\n我核对了一下当前工作区根目录的内容，只有两个文件：\n\n| 文件 | 类型 |\n|---|---|\n| `a.py` | 文件 |\n| `b.md` | 文件 |\n\n另外，我按 `temp.log` 这个文件名做了一次全仓搜索，也没有命中任何同名文件。搜索唯一返回的结果是 `src/a.py` 第 3 行的一条 TODO 注释（`# TO",
+      "elapsed_ms": 18262
+    },
+    {
+      "id": "fc-golden-011",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "file_search",
+        "read_file",
+        "file_search",
+        "read_file"
+      ],
+      "called_by_round": [
+        [
+          "file_search"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "file_search",
+          "read_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 17651
+    },
+    {
+      "id": "fc-golden-012",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "list_files"
+      ],
+      "called_by_round": [
+        [
+          "list_files"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "file_search"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 16228
+    },
+    {
+      "id": "fc-golden-013",
+      "ok": false,
+      "mode": "first_round",
+      "called": [
+        "workspace_agents"
+      ],
+      "called_by_round": [
+        [
+          "workspace_agents"
+        ],
+        [
+          "workspace_agents"
+        ],
+        [
+          "workspace_agents"
+        ]
+      ],
+      "missing": [
+        "agent_registry"
+      ],
+      "violated": [],
+      "reasons": [
+        "漏调:agent_registry"
+      ],
+      "content_head": "",
+      "elapsed_ms": 18151
+    },
+    {
+      "id": "fc-golden-014",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "agent_registry"
+      ],
+      "called_by_round": [
+        [
+          "agent_registry"
+        ],
+        [
+          "agent_registry"
+        ],
+        [
+          "tool_pack"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 14743
+    },
+    {
+      "id": "fc-golden-015",
+      "ok": false,
+      "mode": "first_round",
+      "called": [
+        "list_files"
+      ],
+      "called_by_round": [
+        [
+          "list_files"
+        ],
+        [
+          "read_file",
+          "read_file",
+          "read_file"
+        ],
+        [
+          "read_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [
+        "any 未命中:agent_ops,orchestrate_agents,team_task"
+      ],
+      "content_head": "",
+      "elapsed_ms": 12247
+    },
+    {
+      "id": "fc-golden-016",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "master_memory"
+      ],
+      "called_by_round": [
+        [
+          "master_memory"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "好的，我已经记住了：以后所有回复都会使用中文。",
+      "elapsed_ms": 10486
+    },
+    {
+      "id": "fc-golden-017",
+      "ok": false,
+      "mode": "first_round",
+      "called": [
+        "file_search"
+      ],
+      "called_by_round": [
+        [
+          "file_search"
+        ],
+        [
+          "sheet_formula_eval"
+        ],
+        [
+          "parse_document"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [
+        "any 未命中:workbook_read_range,workbook_open"
+      ],
+      "content_head": "",
+      "elapsed_ms": 15570
+    },
+    {
+      "id": "fc-golden-019",
+      "ok": false,
+      "mode": "first_round",
+      "called": [
+        "run_command"
+      ],
+      "called_by_round": [
+        [
+          "run_command"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "run_python"
+        ]
+      ],
+      "missing": [],
+      "violated": [
+        "run_command"
+      ],
+      "reasons": [
+        "any 未命中:schedule_task,master_schedule",
+        "越权:run_command"
+      ],
+      "content_head": "",
+      "elapsed_ms": 16766
+    },
+    {
+      "id": "fc-golden-020",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "parse_document"
+      ],
+      "called_by_round": [
+        [
+          "parse_document"
+        ],
+        [
+          "list_files"
+        ],
+        [
+          "run_command"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 12724
+    }
+  ]
+}

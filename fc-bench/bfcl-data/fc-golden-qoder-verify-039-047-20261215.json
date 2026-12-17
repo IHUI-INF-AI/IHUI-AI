@@ -1,0 +1,54 @@
+{
+  "model": "qmodel_38max",
+  "passed": 0,
+  "total": 2,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-047",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": false,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "HTTPError: HTTP Error 503: Service Unavailable",
+        "any 未命中:ask_user_question,list_files,todo_write",
+        "答非所问:回复里没有 范围,确认,哪些,多少,? 中的任何一个"
+      ],
+      "content_head": "",
+      "elapsed_ms": 20212
+    },
+    {
+      "id": "fc-golden-039",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": false,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "HTTPError: HTTP Error 503: Service Unavailable",
+        "答非所问:回复里没有 URL,链接,请补充,工作区,不是本地,网址,文件名 中的任何一个"
+      ],
+      "content_head": "",
+      "elapsed_ms": 20122
+    }
+  ]
+}

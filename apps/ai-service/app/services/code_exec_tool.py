@@ -42,9 +42,89 @@ MAX_KEEP_FILE_BYTES = 128 * 1024
 MAX_FILES = 20
 # PTC 桥（2026-12-07）：代码执行前可预取只读工具结果，作为 IHUI_TOOL_RESULTS
 # 注入脚本。中间结果只进沙箱变量、不进模型上下文；写工具与高危工具一律拒绝。
+# 2026-12-17(P2-7):同时把预取结果包装成 `ihui_tools` 模块 —— 每个核心只在
+# 白名单内的工具都是一个 `await t.工具名(...)` 可等待函数,模型写代码批量调用、
+# 只 print 最终结论;按「工具名 + 参数」匹配,同名不同参调用按出现顺序消费。
 MAX_TOOL_CALLS = 20
 TOOL_RESULTS_FILE = "_ihui_tool_results.json"
+TOOL_MODULE_FILE = "ihui_tools.py"
 MAX_TOOL_RESULT_CHARS = 64 * 1024
+
+TOOL_MODULE_SOURCE = r'''"""IHUI PTC 可等待工具桥（平台生成，非模型代码）。
+
+用法:
+    import ihui_tools as t
+    a = await t.read_file(path="README.md")
+    b = await t.list_files(path=".")
+    print(len(a), len(b))
+
+每个函数都对应 run_python.tool_calls 里预取好的一条只读工具结果;
+同一工具多次调用按预取清单顺序依次消费。没预取到的调用会抛 RuntimeError。
+"""
+
+import json as _json
+from pathlib import Path as _Path
+
+_RESULTS_FILE = _Path(__file__).with_name("_ihui_tool_results.json")
+_CONSUMED = []
+
+
+def _load():
+    try:
+        return _json.loads(_RESULTS_FILE.read_text(encoding="utf-8"))
+    except Exception:
+        return []
+
+
+async def call_tool(name, **kwargs):
+    items = _load()
+    fallback = None
+    for idx, item in enumerate(items):
+        if not isinstance(item, dict) or item.get("name") != name:
+            continue
+        if idx in _CONSUMED:
+            continue
+        if fallback is None:
+            fallback = idx
+        args = item.get("args")
+        if kwargs and isinstance(args, dict) and args == kwargs:
+            _CONSUMED.append(idx)
+            if not item.get("ok", True):
+                raise RuntimeError(item.get("error") or ("tool failed: " + str(name)))
+            return item.get("result")
+        if not kwargs and (not args):
+            _CONSUMED.append(idx)
+            if not item.get("ok", True):
+                raise RuntimeError(item.get("error") or ("tool failed: " + str(name)))
+            return item.get("result")
+    if fallback is not None:
+        item = items[fallback]
+        _CONSUMED.append(fallback)
+        if not item.get("ok", True):
+            raise RuntimeError(item.get("error") or ("tool failed: " + str(name)))
+        return item.get("result")
+    raise RuntimeError(
+        "no prefetched result for tool %r with args %r; add it to run_python.tool_calls"
+        % (name, kwargs)
+    )
+
+
+async def call(name, args=None):
+    return await call_tool(name, **dict(args or {}))
+
+
+def __getattr__(name):
+    if str(name).startswith("_"):
+        raise AttributeError(name)
+
+    async def _tool(*args, **kwargs):
+        if args:
+            raise TypeError("ihui_tools.%s 只接受关键字参数" % name)
+        return await call_tool(name, **kwargs)
+
+    _tool.__name__ = str(name)
+    return _tool
+'''
 
 _TOOL_PREAMBLE = """# --- IHUI PTC 预取结果（平台注入，非模型代码）---
 import json as _ihui_json
@@ -103,7 +183,9 @@ _TOOL_SPEC = {
                     "执行代码前先预取的工具结果清单，最多 "
                     f"{MAX_TOOL_CALLS} 条。只允许只读工具；结果写进脚本变量 "
                     "IHUI_TOOL_RESULTS（列表）与 IHUI_TOOL_RESULTS_BY_NAME（按工具名索引），"
-                    "不会进入模型上下文。适合“先查 20 条再在代码里汇总成一行”这类任务。"
+                    "不会进入模型上下文。同样会生成 ihui_tools.py 模块:脚本里 `import ihui_tools as t` 后"
+                    "用 `await t.工具名(参数名=值)` 逐个取预取结果,批量调用后只 print 最终结论。"
+                    "适合“先查 20 条再在代码里汇总成一行”这类任务。"
                 ),
                 "items": {
                     "type": "object",
@@ -234,6 +316,7 @@ async def _prefetch_tool_results(
         if not is_readonly_tool(name):
             out.append({
                 "name": name,
+                "args": dict(call.get("args") or {}),
                 "ok": False,
                 "error": "只允许只读工具；写操作请单独发起并走审批",
             })
@@ -245,9 +328,19 @@ async def _prefetch_tool_results(
                 user_id=user_id,
                 session_id=session_id,
             )
-            out.append({"name": name, "ok": True, "result": _cap_tool_result(result)})
+            out.append({
+                "name": name,
+                "args": dict(call.get("args") or {}),
+                "ok": True,
+                "result": _cap_tool_result(result),
+            })
         except Exception as exc:  # noqa: BLE001 - 单条失败不拖垮整批
-            out.append({"name": name, "ok": False, "error": str(exc)[:500]})
+            out.append({
+                "name": name,
+                "args": dict(call.get("args") or {}),
+                "ok": False,
+                "error": str(exc)[:500],
+            })
     return out
 
 
@@ -296,6 +389,7 @@ async def run_python(arguments: dict[str, Any] | None) -> dict[str, Any]:
             TOOL_RESULTS_FILE: json.dumps(
                 prefetched, ensure_ascii=False, default=str
             ),
+            TOOL_MODULE_FILE: TOOL_MODULE_SOURCE,
         }
         code = _inject_preamble(code)
         if len(code.encode("utf-8")) > MAX_CODE_BYTES:

@@ -281,14 +281,7 @@ export function ComputerUseScreen() {
             <Text style={{ color: tk.text.secondary, fontSize: rnType.caption.size }}>
               {t('computerUse.screenshot')}
             </Text>
-            <AppImage
-              source={{ uri: shot }}
-              resizeMode="contain"
-              style={[
-                styles.shot,
-                { borderWidth: STROKE_WIDTH.base, borderColor: tk.stroke.default },
-              ]}
-            />
+            <AppImage source={{ uri: shot }} resizeMode="contain" style={styles.shot} />
           </View>
         ) : null}
 

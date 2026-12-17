@@ -4,9 +4,8 @@
 
 'use client'
 
-import Image from 'next/image'
 import { Smartphone } from 'lucide-react'
-import { Card, CardHeader, CardTitle, CardContent } from '@ihui/ui-react'
+import { Card, CardHeader, CardTitle, CardContent, QrImage } from '@ihui/ui-react'
 
 interface Props {
   t: (k: string) => string
@@ -23,12 +22,11 @@ export function MiniappQrCard({ t }: Props) {
       </CardHeader>
       <CardContent>
         <div className="flex flex-col items-center gap-3">
-          <Image
+          <QrImage
             src="/images/common/miniapp-qr.png"
             alt={t('miniappQr')}
-            width={192}
-            height={192}
-            className="h-48 w-48 rounded-lg border border-stroke-default"
+            size="xl"
+            loading="lazy"
           />
           <p className="line-clamp-2 text-body text-muted-foreground">{t('miniappQrDesc')}</p>
         </div>

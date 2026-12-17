@@ -9,6 +9,7 @@ import {
   rnControlHeight,
   rnRadius,
   rnSpacing,
+  rnSpacingFor,
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
@@ -84,21 +85,14 @@ export function createMasterStyles(tk: AppThemeTokens) {
       emptyHost: { flex: 1 },
       // 空态卡片（欢迎语 + 开口示例 + 今日总账）在小屏/横屏/大字号下可滚动，不被输入条遮住。
       emptyScrollContent: { flexGrow: 1 },
+      // 空态内容区：今日总账与欢迎卡各自成卡，中间留出统一卡片间距，不再把总账嵌进欢迎卡里。
+      emptyStack: { paddingVertical: rnSpacing.md, gap: rnSpacing.md },
       listContent: { paddingVertical: rnSpacing.md, gap: rnSpacing.sm },
       bubbleRowUser: { flexDirection: 'row', justifyContent: 'flex-end' },
       bubbleRowAssistant: { flexDirection: 'row', justifyContent: 'flex-start' },
       // 总管回复改为竖排容器(2026-12-09):气泡下面要挂一颗朗读小喇叭;
       // 只给助手侧换成 column,用户气泡仍是单行靠右,视觉不变。
       assistantBlock: { alignItems: 'flex-start', gap: rnSpacing['2xs'] },
-      // 朗读按钮刻意做得很轻:12px 图标、无底无边,不让它抢气泡本身的注意力;
-      // 触摸区仍按 32×32 撑开,手指点得中。
-      speakButton: {
-        width: rnControlHeight.compact,
-        height: rnControlHeight.compact,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderRadius: rnRadiusFor.control,
-      },
       bubble: {
         maxWidth: '86%',
         paddingHorizontal: rnSpacing.md,
@@ -130,8 +124,7 @@ export function createMasterStyles(tk: AppThemeTokens) {
       bubbleErrorText: { color: tk.text.secondary, fontStyle: FONT_STYLES.italic },
       welcome: {
         ...cardSurfaceRaised(tk),
-        // 只留纵向呼吸:横向由 PageFrame gutter 统一(同 list/composer)。
-        marginVertical: rnSpacing.md,
+        // 横纵留白全部交给 emptyStack / PageFrame：卡片不再自带外边距，避免层层叠加后贴边。
         padding: rnSpacing.md,
         gap: rnSpacing.sm,
       },
@@ -173,6 +166,14 @@ export function createMasterStyles(tk: AppThemeTokens) {
         paddingBottom: rnSpacing.md,
         backgroundColor: tk.surface.bg,
       },
+      // 接入统一输入卡（2026-12-17）：PageFrame 给整块非滚动正文加了 pagePadX，
+      // 而 InputArea 自身已按 pagePadX 内缩；槽位反向抵消一层，卡片才和页头/BrandHero
+      // 落在同一条 16dp 对齐线上，而不是缩成 32dp。
+      // 顶部留出 12dp 呼吸：滚动区内容在槽位之前被裁切，没有这道缝，卡片会和「连续对话」贴在一起。
+      composerSlot: {
+        marginHorizontal: -rnSpacingFor.pagePadX,
+        paddingTop: rnSpacing.md,
+      },
       input: {
         flex: 1,
         maxHeight: 120,
@@ -201,7 +202,6 @@ export function createMasterStyles(tk: AppThemeTokens) {
         color: tk.brand.ctaForeground,
       },
       errorBar: {
-        marginBottom: rnSpacing.sm,
         padding: rnSpacing.sm,
         borderRadius: rnRadiusFor.popover,
         backgroundColor: tk.surface.card,

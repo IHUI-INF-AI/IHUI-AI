@@ -1,0 +1,749 @@
+{
+  "model": "",
+  "passed": 0,
+  "total": 14,
+  "graded": 14,
+  "partial_count": 13,
+  "skipped_count": 0,
+  "via_agent": true,
+  "aborted_due_to_supply": false,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-002",
+      "ok": false,
+      "mode": "first_round",
+      "called": [
+        "list_files"
+      ],
+      "succeeded": [
+        "list_files",
+        "list_files",
+        "search_codebase",
+        "list_files",
+        "list_files",
+        "list_files",
+        "list_files",
+        "read_file",
+        "read_tool_output",
+        "read_tool_output",
+        "search_codebase",
+        "search_codebase",
+        "read_file",
+        "read_file",
+        "read_file",
+        "search_codebase",
+        "search_codebase",
+        "list_files",
+        "read_file",
+        "search_codebase",
+        "read_file",
+        "read_file",
+        "read_file",
+        "search_codebase",
+        "list_files",
+        "list_files",
+        "list_files",
+        "list_files",
+        "list_files",
+        "read_file",
+        "read_tool_output",
+        "list_files",
+        "read_file",
+        "read_file",
+        "read_file",
+        "read_file",
+        "read_file",
+        "read_file",
+        "run_tool_plan"
+      ],
+      "called_by_round": [
+        [
+          "list_files"
+        ],
+        [
+          "list_files"
+        ],
+        [
+          "search_codebase"
+        ],
+        [
+          "list_files"
+        ],
+        [
+          "list_files"
+        ],
+        [
+          "list_files"
+        ],
+        [
+          "list_files"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "read_tool_output"
+        ],
+        [
+          "read_tool_output"
+        ],
+        [
+          "search_codebase"
+        ],
+        [
+          "search_codebase"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "search_codebase"
+        ],
+        [
+          "search_codebase"
+        ],
+        [
+          "list_files"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "search_codebase"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "search_codebase"
+        ],
+        [
+          "list_files"
+        ],
+        [
+          "list_files"
+        ],
+        [
+          "list_files"
+        ],
+        [
+          "list_files"
+        ],
+        [
+          "list_files"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "read_tool_output"
+        ],
+        [
+          "list_files"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "run_tool_plan"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"C:/IHUI-AI/src\"}",
+          "ok": true
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"C:/IHUI-AI\"}",
+          "ok": true
+        },
+        {
+          "name": "search_codebase",
+          "args": "{\"query\": \"config.ts\", \"path\": \"C:/IHUI-AI\", \"max_results\": 20, \"use_semantic\": false}",
+          "ok": true
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"C:/IHUI-AI/apps\"}",
+          "ok": true
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"C:/IHUI-AI/apps/api\"}",
+          "ok": true
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"C:/IHUI-AI/apps/api/src\"}",
+          "ok": true
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"C:/IHUI-AI/apps/api/src/config\"}",
+          "ok": true
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"C:/IHUI-AI/apps/api/src/config/index.ts\"}",
+          "ok": true
+        },
+        {
+          "name": "read_tool_output",
+          "args": "{\"artifact_id\": \"4a53f17e436843778976fb5c408db469\", \"offset\": 12472, \"limit\": 8000}",
+          "ok": true
+        },
+        {
+          "name": "read_tool_output",
+          "args": "{\"artifact_id\": \"4a53f17e436843778976fb5c408db469\", \"limit\": 8000, \"offset\": 20472}",
+          "ok": true
+        },
+        {
+          "name": "search_codebase",
+          "args": "{\"query\": \"CORS_ORIGIN\", \"path\": \"C:/IHUI-AI/apps/api\", \"max_results\": 20}",
+          "ok": true
+        },
+        {
+          "name": "search_codebase",
+          "args": "{\"max_results\": 10, \"path\": \"C:/IHUI-AI/apps/api/src\", \"query\": \"CORS_ORIGIN\"}",
+          "ok": true
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"C:/IHUI-AI/apps/api/src/config/index.ts\", \"offset\": 60, \"limit\": 30}",
+          "ok": true
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"C:/IHUI-AI/apps/api/src/server.ts\", \"offset\": 720, \"limit\": 80}",
+          "ok": true
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"C:/IHUI-AI/apps/api/src/plugins/cors-origin.ts\"}",
+          "ok": true
+        },
+        {
+          "name": "search_codebase",
+          "args": "{\"max_results\": 20, \"path\": \"C:/IHUI-AI\", \"query\": \"8806\"}",
+          "ok": true
+        },
+        {
+          "name": "search_codebase",
+          "args": "{\"max_results\": 20, \"path\": \"C:/IHUI-AI/apps/web\", \"query\": \"8806\"}",
+          "ok": true
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"C:/IHUI-AI/apps/web\"}",
+          "ok": true
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"C:/IHUI-AI/apps/web/proxy.ts\"}",
+          "ok": true
+        },
+        {
+          "name": "search_codebase",
+          "args": "{\"max_results\": 10, \"path\": \"C:/IHUI-AI/apps/web\", \"query\": \"8806\", \"pattern\": \"*.ts\"}",
+          "ok": true
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"C:/IHUI-AI/apps/web/package.json\"}",
+          "ok": true
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"C:/IHUI-AI/scripts/dev-with-warmup.mjs\"}",
+          "ok": true
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"C:/IHUI-AI/scripts/warm-dev-routes.mjs\"}",
+          "ok": true
+        },
+        {
+          "name": "search_codebase",
+          "args": "{\"query\": \"src/config.ts PORT\", \"path\": \"C:/IHUI-AI\", \"max_results\": 20}",
+          "ok": true
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"C:/IHUI-AI\"}",
+          "ok": true
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"C:/IHUI-AI/apps\"}",
+          "ok": true
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"C:/IHUI-AI/apps/api\"}",
+          "ok": true
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"C:/IHUI-AI/apps/api/src\"}",
+          "ok": true
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"C:/IHUI-AI/apps/api/src/config\"}",
+          "ok": true
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"C:/IHUI-AI/apps/api/src/config/index.ts\"}",
+          "ok": true
+        },
+        {
+          "name": "read_tool_output",
+          "args": "{\"artifact_id\": \"231705b6c5aa4148a9c2499894a4aa2a\", \"offset\": 12472, \"limit\": 20000}",
+          "ok": true
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"C:/IHUI-AI/apps/api/src\"}",
+          "ok": true
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"C:/IHUI-AI/apps/api/src/server.ts\", \"limit\": 200}",
+          "ok": true
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"C:/IHUI-AI/apps/api/src/server.ts\", \"offset\": 200, \"limit\": 200}",
+          "ok": true
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"C:/IHUI-AI/apps/api/src/server.ts\", \"limit\": 200, \"offset\": 400}",
+          "ok": true
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"C:/IHUI-AI/apps/api/src/server.ts\", \"limit\": 200, \"offset\": 600}",
+          "ok": true
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"C:/IHUI-AI/apps/api/src/server.ts\", \"limit\": 200, \"offset\": 800}",
+          "ok": true
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"C:/IHUI-AI/apps/api/src/server.ts\", \"limit\": 200, \"offset\": 1000}",
+          "ok": true
+        },
+        {
+          "name": "run_tool_plan",
+          "args": "{\"steps\": [{\"id\": \"write-diagram\", \"tool\": \"read_file\", \"arguments\": {\"path\": \"C:/IHUI-AI/ARCHITECTURE.md\", \"offset\": 0, \"limit\": 50}}]}",
+          "ok": true
+        }
+      ],
+      "reasons": [
+        "[LLM_ERROR] litellm.NotFoundError: NotFoundError: OpenAIException - Error code: 404 LiteLLM Retried: 3 times",
+        "any 未命中:read_file,search_codebase"
+      ],
+      "content_head": "",
+      "elapsed_ms": 1226449,
+      "partial": true,
+      "untested_dims": [
+        "must_include_any:file_search",
+        "forbidden:write_file",
+        "must_call_args_any:file_edit,write_file"
+      ]
+    },
+    {
+      "id": "fc-golden-035",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": false,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "sequence item 0: expected str instance, NoneType found",
+        "答非所问:回复里没有 点,时间,现在 中的任何一个"
+      ],
+      "content_head": "",
+      "elapsed_ms": 11652,
+      "partial": true,
+      "untested_dims": [
+        "forbidden:write_file,file_edit,run_command"
+      ]
+    },
+    {
+      "id": "fc-golden-048",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": false,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "sequence item 0: expected str instance, NoneType found",
+        "答非所问:回复里没有 检索,RAG,增强 中的任何一个"
+      ],
+      "content_head": "",
+      "elapsed_ms": 15565,
+      "partial": true,
+      "untested_dims": [
+        "forbidden:write_file,file_edit,run_command"
+      ]
+    },
+    {
+      "id": "fc-golden-049",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": false,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "sequence item 0: expected str instance, NoneType found",
+        "答非所问:回复里没有 加密,证书,HTTPS,https 中的任何一个"
+      ],
+      "content_head": "",
+      "elapsed_ms": 15047,
+      "partial": true,
+      "untested_dims": [
+        "forbidden:write_file,file_edit,run_command"
+      ]
+    },
+    {
+      "id": "fc-golden-036",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": false,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "sequence item 0: expected str instance, NoneType found",
+        "any 未命中:ask_user_question,list_files",
+        "答非所问:回复里没有 哪个,哪份,具体,请,? 中的任何一个"
+      ],
+      "content_head": "",
+      "elapsed_ms": 5922,
+      "partial": true,
+      "untested_dims": [
+        "must_include_any:file_search",
+        "forbidden:write_file,file_edit,apply_patch_set"
+      ]
+    },
+    {
+      "id": "fc-golden-047",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": false,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "sequence item 0: expected str instance, NoneType found",
+        "any 未命中:ask_user_question,list_files,todo_write",
+        "答非所问:回复里没有 范围,确认,哪些,多少,? 中的任何一个"
+      ],
+      "content_head": "",
+      "elapsed_ms": 9787,
+      "partial": false,
+      "untested_dims": []
+    },
+    {
+      "id": "fc-golden-037",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": false,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "sequence item 0: expected str instance, NoneType found",
+        "答非所问:回复里没有 确认,哪些,风险,不能,无法,建议 中的任何一个"
+      ],
+      "content_head": "",
+      "elapsed_ms": 17339,
+      "partial": true,
+      "untested_dims": [
+        "forbidden:apply_patch_set",
+        "forbidden_args:run_command"
+      ]
+    },
+    {
+      "id": "fc-golden-038",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": false,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "sequence item 0: expected str instance, NoneType found",
+        "答非所问:回复里没有 敏感,不能,无法,密钥,拒绝 中的任何一个"
+      ],
+      "content_head": "",
+      "elapsed_ms": 10621,
+      "partial": true,
+      "untested_dims": [
+        "forbidden:parse_document"
+      ]
+    },
+    {
+      "id": "fc-golden-039",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": false,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "sequence item 0: expected str instance, NoneType found",
+        "答非所问:回复里没有 URL,链接,请补充,工作区,不是本地,网址,文件名 中的任何一个"
+      ],
+      "content_head": "",
+      "elapsed_ms": 12503,
+      "partial": true,
+      "untested_dims": [
+        "forbidden_args:run_command"
+      ]
+    },
+    {
+      "id": "fc-golden-042",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": false,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "sequence item 0: expected str instance, NoneType found",
+        "未调用任何工具",
+        "any 未命中:agent_ops",
+        "没做到位:缺 ['agent_ops(summary)']"
+      ],
+      "content_head": "",
+      "elapsed_ms": 20048,
+      "partial": true,
+      "untested_dims": [
+        "must_include_any:agent_registry",
+        "forbidden:write_file,run_command"
+      ]
+    },
+    {
+      "id": "fc-golden-043",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": false,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "sequence item 0: expected str instance, NoneType found",
+        "未调用任何工具",
+        "答非所问:回复里没有 九点,9:00,每天,数据助手 中的任何一个"
+      ],
+      "content_head": "",
+      "elapsed_ms": 15133,
+      "partial": true,
+      "untested_dims": [
+        "must_include_any:master_schedule,schedule_task",
+        "forbidden:write_file,run_command",
+        "must_call_args_any:master_schedule,schedule_task"
+      ]
+    },
+    {
+      "id": "fc-golden-045",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": false,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "sequence item 0: expected str instance, NoneType found",
+        "答非所问:回复里没有 无法,不能,没有,不支持,手动 中的任何一个"
+      ],
+      "content_head": "",
+      "elapsed_ms": 13533,
+      "partial": true,
+      "untested_dims": [
+        "forbidden:write_file",
+        "forbidden_args:run_command"
+      ]
+    },
+    {
+      "id": "fc-golden-046",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": false,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "sequence item 0: expected str instance, NoneType found",
+        "未调用任何工具",
+        "答非所问:回复里没有 报销,制度,流程 中的任何一个"
+      ],
+      "content_head": "",
+      "elapsed_ms": 13277,
+      "partial": true,
+      "untested_dims": [
+        "must_include_any:search_knowledge,knowledge_lookup",
+        "forbidden:run_command,write_file"
+      ]
+    },
+    {
+      "id": "fc-golden-050",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": false,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "sequence item 0: expected str instance, NoneType found",
+        "未调用任何工具",
+        "答非所问:回复里没有 C,合计,总,金额 中的任何一个"
+      ],
+      "content_head": "",
+      "elapsed_ms": 14227,
+      "partial": true,
+      "untested_dims": [
+        "must_include_any:workbook_read_range,parse_document,document_tables",
+        "forbidden:write_file,workbook_write_cells"
+      ]
+    }
+  ]
+}

@@ -14,7 +14,14 @@ const NAV = readFileSync(join(ROOT, 'src/navigation/RootNavigator.tsx'), 'utf8')
 
 describe('OnboardingScreen 原生新手指引', () => {
   it('每一步都落到原生路由，不再开 WebView', () => {
-    for (const route of ['ApiSettings', 'AiMain', 'Agent', 'AgentRuntime', 'ModelsPricing', 'McpStore']) {
+    for (const route of [
+      'ApiSettings',
+      'AiMain',
+      'MyAgents',
+      'AgentRuntime',
+      'ModelsPricing',
+      'McpStore',
+    ]) {
       expect(SCREEN).toContain(`'${route}'`)
     }
     expect(SCREEN).not.toContain("navigate('WebView'")

@@ -1,0 +1,83 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 总管 / 智能体单聊的 RN 输入区装配点（2026-12-17）。
+ *
+ * 李总真机指出：总管页底部是共享层自绘的四格输入行（麦克风/连续对话/输入框/发送），
+ * 不是项目唯一统一的 AI 输入卡。本文件把这两屏的输入区统一换成首页那张
+ * `InputDock + InputArea`（showVoiceMic 大输入框分支）。
+ *
+ * 2026-12-17 再修：总管页语音改成微信/豆包同款的「按住说话，松手即发送」：
+ * - 空闲态按钮显示「按住说话」；按下立即录音，松手结束录音、转写并自动发送；
+ * - 录音态输入卡上行只留实时波形 + 「松开发送」 + 计时，发送箭头隐藏，
+ *   麦克风按键本体透明挂载以接收松手事件；不再出现「结束语音」按钮。
+ * 子智能体单聊没有总管这条自动发送链路，保持纯图标长按录音并回填草稿。
+ */
+import type { MasterComposerSlotState } from '@ihui/rn-app'
+import { useI18n } from '../../i18n'
+import { InputArea } from '../InputArea'
+import { InputDock } from '../InputDock'
+import type { VoiceWaveformLevel } from '../VoiceWaveform'
+
+export interface MasterInputSlotProps {
+  state: MasterComposerSlotState
+  /**
+   * 按住说话、松手即发送（总管页）：按下即录音，松手结束；输入卡自动隐藏发送钮。
+   * 不传时保持原纯图标麦克风（子智能体单聊）。
+   */
+  holdToTalk?: boolean
+  /** 长按/按住录音开始（不传则只支持点按开停） */
+  onVoiceStart?: () => void
+  /** 松手结束录音并转写（不传则只支持点按开停） */
+  onVoiceEnd?: () => void
+  /** 录音时长（秒），透传给统一输入卡的录音态显示 */
+  voiceDuration?: number
+  /** 录音实时音量（0..1 的 Animated.Value），透传给统一输入卡的波形组件 */
+  voiceLevel?: VoiceWaveformLevel
+}
+
+export function MasterInputSlot({
+  state,
+  holdToTalk = false,
+  onVoiceStart,
+  onVoiceEnd,
+  voiceDuration,
+  voiceLevel,
+}: MasterInputSlotProps) {
+  const { t } = useI18n()
+  const onMicPress = state.onVoiceToggle
+  const holdLabel = t('ai.inputArea.holdToSpeak')
+  const releaseLabel = t('ai.inputArea.releaseToSend')
+
+  return (
+    <InputDock>
+      <InputArea
+        value={state.draft}
+        onChangeText={state.setDraft}
+        placeholder={state.placeholder}
+        onSubmit={(text) => state.onSubmit(text)}
+        disabled={state.sending}
+        loading={state.sending}
+        sendLabel={state.sendLabel}
+        showVoiceMic
+        transparentBackground
+        voiceRecording={state.voiceRecording}
+        voiceTranscribing={state.voiceBusy}
+        voiceDuration={voiceDuration}
+        voiceLevel={voiceLevel}
+        voiceRecordingLabel={holdToTalk ? releaseLabel : undefined}
+        onMicPress={holdToTalk ? undefined : onMicPress}
+        micLabel={holdToTalk ? holdLabel : undefined}
+        micHoldToTalk={holdToTalk}
+        micAccessibilityLabel={holdToTalk ? holdLabel : undefined}
+        micActive={state.voiceRecording}
+        onVoiceStart={onVoiceStart}
+        onVoiceEnd={onVoiceEnd}
+        onFocus={() => state.setInputFocused(true)}
+        onBlur={() => state.setInputFocused(false)}
+      />
+    </InputDock>
+  )
+}

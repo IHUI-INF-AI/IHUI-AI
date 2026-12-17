@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-12T07:02:26.522Z",
+  "updatedAt": "2026-12-17",
   "count": 123,
   "dynamicCount": 3,
   "entries": {
@@ -46,7 +46,6 @@
     "apps/web/app/(main)/services/ServicesContent.tsx|tpl|services|cards.${key}.price": "template",
     "apps/web/app/(main)/services/ServicesContent.tsx|tpl|services|cards.${key}.title": "template",
     "apps/web/app/(main)/services/ServicesContent.tsx|tpl|services|cards.${key}.unit": "template",
-    "apps/web/app/(main)/share/[code]/export-audit-report.tsx|tpl|shareContentPage|auditStatus_${c.status}": "template",
     "apps/web/app/(main)/sponsor/CryptoDonation.tsx|tpl|crypto|${w.id}.name": "template",
     "apps/web/app/(main)/sponsor/CryptoDonation.tsx|tpl|crypto|${w.id}.network": "template",
     "apps/web/app/(main)/sponsor/SponsorContent.tsx|tpl|sponsor|${key}Desc": "template",
@@ -125,6 +124,7 @@
     "apps/web/src/components/publish/PublishCalendar.tsx|tpl|publish|calendar.${s}": "template",
     "apps/web/src/components/search/global-search-palette.tsx|tpl|sag2Lexical|filter_${key}": "template",
     "apps/web/src/components/settings/fold-policy-card.tsx|tpl|chat.foldPolicy|${m}Desc": "template",
-    "apps/web/src/components/settings/nav-tier-card.tsx|tpl|settings.navTiers|${tier as NavAdvancedTier}Desc": "template"
+    "apps/web/src/components/settings/nav-tier-card.tsx|tpl|settings.navTiers|${tier as NavAdvancedTier}Desc": "template",
+    "apps/web/app/h5/share/[code]/export-audit-report.tsx|tpl|shareContentPage|auditStatus_${c.status}": "template"
   }
 }

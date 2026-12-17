@@ -350,12 +350,11 @@ export const EDU_HUB_ITEMS: NavItem[] = [
  */
 export const CONTENT_HUB_ITEMS: NavItem[] = [
   { href: '/plaza', labelKey: 'plaza', icon: LayoutGrid, quick: true },
-  // 2026-12-04 修报告 P1-25:资讯/公告/话题/问答/圈子/资源属于内容域,
+  // 2026-12-04 修报告 P1-25:资讯/公告/问答/圈子/资源属于内容域,
   // 此前挂在 EDU_HUB_ITEMS 里导致这些页面面包屑一律显示「教育」。
   // 入口本身随内容域归位,页面与 URL 不变。
   { href: '/news', labelKey: 'news', icon: Newspaper, quick: true },
   { href: '/announcements', labelKey: 'announcements', icon: Megaphone },
-  { href: '/topics', labelKey: 'topics', icon: FileText, quick: true },
   { href: '/asks', labelKey: 'asks', icon: MessageSquare },
   { href: '/circles', labelKey: 'circles', icon: Users },
   { href: '/resources', labelKey: 'resources', icon: Package, quick: true },
@@ -437,7 +436,7 @@ export const TRADE_HUB_ITEMS: NavItem[] = [
   // 统一走会员定价 → /vip/details 下单。
   { href: '/pricing', labelKey: 'membershipPricing', icon: CreditCard },
   { href: '/orders', labelKey: 'orders', icon: ShoppingBag, quick: true },
-  { href: '/invoices', labelKey: 'invoices', icon: Receipt },
+  { href: '/settings/billing?tab=invoices', labelKey: 'invoices', icon: Receipt },
   { href: '/activities', labelKey: 'activities', icon: Gift },
   { href: '/oauth/my-authorized', labelKey: 'oauthMyAuthorized', icon: KeyRound },
   // 2026-12-17 页面治理(零入口孤儿页补登记):佣金计划页原先全站 0 入口。
@@ -887,7 +886,7 @@ export const NAV_GROUPS: { label: string; labelText?: string; items: NavItem[] }
     label: 'financeGroup',
     items: [
       { href: '/finance-ai', labelKey: 'financeAi', icon: Wallet },
-      { href: '/admin/fin-accounting', labelKey: 'finAccounting', icon: BookOpen, adminOnly: true },
+      { href: '/finance-accounting', labelKey: 'finAccounting', icon: BookOpen },
     ],
   },
   {

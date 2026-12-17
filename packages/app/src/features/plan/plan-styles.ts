@@ -80,11 +80,11 @@ export function createPlanStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
     },
     scroll: {
-  // 水平留白由 PageFrame 骨架 gut=pagePadX 统一给(2026-12-17),这里只留垂直呼吸。
-  paddingVertical: rnSpacing.md,
-  paddingBottom: rnSpacingFor.pageBottom,
-  gap: rnSpacing.md,
-},
+      // 水平留白由 PageFrame 骨架 gut=pagePadX 统一给(2026-12-17),这里只留垂直呼吸。
+      paddingVertical: rnSpacing.md,
+      paddingBottom: rnSpacingFor.pageBottom,
+      gap: rnSpacing.md,
+    },
     hero: { gap: rnSpacing.xs },
     heroTitle: {
       fontSize: rnType.heading.size,
@@ -316,19 +316,10 @@ export function createPlanStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.xs,
       borderRadius: rnRadiusFor.chip,
       borderWidth: STROKE_WIDTH.hairline,
-      borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.card,
     },
-    chipActive: { backgroundColor: tk.stroke.selected, borderColor: tk.stroke.selected },
     chipText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
-      color: tk.text.secondary,
-    },
-    chipTextActive: {
-      fontSize: rnType.label.size,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.selection.foreground,
     },
     noticeBox: {
       flexDirection: 'row',
@@ -384,13 +375,6 @@ export function createPlanStyles(tk: AppThemeTokens) {
       lineHeight: rnType.bodySm.lineHeight,
     },
     confirmActions: { flexDirection: 'row', gap: rnSpacing['xs-loose'] },
-    skeletonTitle: {
-      height: 20,
-      width: 160,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.muted,
-    },
-    skeletonRow: { height: 96, borderRadius: rnRadiusFor.card, backgroundColor: tk.surface.muted },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

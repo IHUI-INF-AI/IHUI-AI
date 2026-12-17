@@ -6,7 +6,7 @@
 
 协作团队（agent-teams）的对话面入口：团队本身（list / create / get /
 add_member / remove_member / dissolve）+ 收件箱与产物转交（list_inbox /
-send_message / mark_inbox_read / handoff）。与界面 `/api/agent-teams` 共用
+send_message / discuss / mark_inbox_read / handoff）。与界面 `/api/agent-teams` 共用
 同一份 `agentTeamService` 与归属判定，不另造语义。
 
 边界如实：
@@ -49,6 +49,7 @@ ACTION_VALUES = [
     "dissolve",
     "list_inbox",
     "send_message",
+    "discuss",
     "mark_inbox_read",
     "handoff",
 ]
@@ -58,7 +59,7 @@ INPUT_SCHEMA: dict[str, Any] = {
     "required": ["action"],
     "additionalProperties": False,
     "properties": {
-        "action": {"type": "string", "enum": ACTION_VALUES, "description": '动作名:list/create/get/add_member/remove_member/dissolve/list_inbox/send_message/mark_inbox_read/handoff'},
+        "action": {"type": "string", "enum": ACTION_VALUES, "description": '动作名:list/create/get/add_member/remove_member/dissolve/list_inbox/send_message/discuss/mark_inbox_read/handoff'},
         "teamId": {"type": "string", "maxLength": 64},
         "name": {"type": "string", "maxLength": 128},
         "memberKind": {"type": "string", "description": "成员类型:agent 智能体、human 真人", "enum": ["agent", "human"]},
@@ -75,6 +76,8 @@ INPUT_SCHEMA: dict[str, Any] = {
         "idempotencyKey": {"type": "string", "maxLength": 128},
         # send_message 后是否让收件智能体立刻执行（2026-12-08）。缺省只投递。
         "dispatch": {"type": "boolean"},
+        # discuss 全队研讨轮数，缺省 2：第 1 轮各自产出，第 2 轮带着全队摘要接力。
+        "rounds": {"type": "integer", "minimum": 1, "maximum": 2, "description": "discuss 轮数，缺省 2（1-2）"},
         "includeDissolved": {"type": "boolean"},
         "limit": {"type": "integer", "minimum": 1, "maximum": 50},
         "confirm": {"type": "boolean"},
@@ -93,6 +96,12 @@ DESCRIPTION = (
     "团队通讯：list_inbox 看流水（给 toMemberKind + toMemberId 只看某人收件箱）；"
     "send_message 发一条（text 是正文，收件人必须是团队成员；dispatch=true 时收件智能体"
     "会立刻真实执行这条正文，并把它的回复写回你的收件箱——这是「派活」，不是只发消息）；"
+    "discuss 召集全队智能体做自动研讨（text 是任务，teamId 必填；队内至少 2 个智能体才启动；"
+    "默认 2 轮：第 1 轮各自独立产出，服务端汇总后第 2 轮带着全队摘要接力补位与交接；"
+    "调用立即返回 pending，各成员回复会逐条写回你的收件箱，全部跑完后还会自动写回一条系统汇总"
+    "（最终结论摘要，几轮几人几条回复），并同步写一条总管值班汇报（绑定 IM 会推送）；"
+    "过一会儿用 list_inbox 查看结果；"
+    "同一任务可带 idempotencyKey 防重复启动；可选 rounds 1-2）；"
     "mark_inbox_read "
     "把一条标成已读；handoff 把产物转交给成员（artifactPath + toMemberKind + "
     "toMemberId；sha256 不传则本地按路径自动算，产物必须在 API 允许的转交根内）。"
@@ -114,6 +123,7 @@ _ACTION_FIELDS: dict[str, frozenset[str]] = {
     "send_message": frozenset(
         {"action", "teamId", "toMemberKind", "toMemberId", "text", "idempotencyKey", "dispatch"}
     ),
+    "discuss": frozenset({"action", "teamId", "text", "rounds", "idempotencyKey"}),
     "mark_inbox_read": frozenset({"action", "teamId", "entryId"}),
     "handoff": frozenset(
         {

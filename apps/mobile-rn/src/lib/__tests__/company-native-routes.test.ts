@@ -160,6 +160,11 @@ describe('公司能力库原生导航映射', () => {
       route: 'Main',
       params: { screen: 'NewsMain' },
     })
+    // /agents 与 /ai 是同一 AgentScreen（AiMain 主 tab），旧根栈 Agent 路由已并入
+    expect(companyNativeTargetOf('/agents')).toEqual({
+      route: 'Main',
+      params: { screen: 'AiMain' },
+    })
     // /enterprise 2026-12-15 起有独立原生屏：介绍 + 咨询入口，不再借道 CompanyMain
     expect(companyNativeTargetOf('/enterprise')).toEqual({ route: 'Enterprise' })
     expect(COMPANY_BROWSER_ONLY.enterprise).toBeUndefined()

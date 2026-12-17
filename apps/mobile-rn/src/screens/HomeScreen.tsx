@@ -163,9 +163,19 @@ import {
   rnSpacing,
   rnSpacingFor,
   rnType,
+  rnCssLight,
 } from '@ihui/design-tokens'
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
-import { Button, Input, KeyboardAware, Loading, log, Refreshable, Tappable } from '@ihui/ui-native'
+import {
+  CloseButton,
+  Button,
+  Input,
+  KeyboardAware,
+  Loading,
+  log,
+  Refreshable,
+  Tappable,
+} from '@ihui/ui-native'
 import { copyText } from '../lib/clipboard-copy'
 import { ensureAlbumPermission } from '../lib/album-permission'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'Home'>
@@ -1685,7 +1695,8 @@ export function HomeScreen() {
                   rootNav?.navigate('History')
                   break
                 case 'Bookmark':
-                  rootNav?.navigate('Bookmark')
+                  // 九宫格「我的收藏」统一进收藏主屏 Favorites(Bookmark 重复路由已下线)
+                  rootNav?.navigate('Favorites')
                   break
                 case 'CourseFilter':
                   rootNav?.navigate('CourseFilter')
@@ -1866,7 +1877,9 @@ export function HomeScreen() {
                 </View>
                 {/* 模型参数配置:原先在输入卡工具条上的滑杆钮(2026-12-07 收进模型弹层,
                     三屏工具条同序);点它先关列表再开配置,避免两层 Modal 叠着。 */}
-                <Tappable
+                <Button
+                  variant="icon-muted"
+                  size="icon-xl"
                   onPress={() => {
                     // 两个 Modal 不能在同一帧里一关一开(iOS 会报 presentation in progress;
                     // Android 偶发新弹层被旧弹层的 dismiss 动画带回)。先关列表,等一帧再开配置。
@@ -1874,14 +1887,15 @@ export function HomeScreen() {
                     setTimeout(() => setShowModelConfig(true), 220)
                   }}
                   hitSlop={8}
-                  style={shellStyles.modelSearchToggle}
-                  accessibilityRole="button"
+
                   accessibilityLabel={t('chat.modelConfig')}
                 >
                   <SlidersHorizontal size={ICON_SIZES.lg} color={tokens.text.secondary} />
-                </Tappable>
+                </Button>
                 {/* 搜索开关(图标钮,2026-10-15 用户定:最右上一个图标,不带文字) */}
-                <Tappable
+                <Button
+                  variant="icon-muted"
+                  size="icon-xl"
                   onPress={() => {
                     if (showModelSearch) {
                       setShowModelSearch(false)
@@ -1891,8 +1905,7 @@ export function HomeScreen() {
                     }
                   }}
                   hitSlop={8}
-                  style={shellStyles.modelSearchToggle}
-                  accessibilityRole="button"
+
                   accessibilityLabel={t('home.a11yModelSearch')}
                   accessibilityState={{ selected: showModelSearch }}
                 >
@@ -1900,15 +1913,12 @@ export function HomeScreen() {
                     size={ICON_SIZES.lg}
                     color={showModelSearch ? tokens.brand.cta : tokens.text.secondary}
                   />
-                </Tappable>
-                <Tappable
+                </Button>
+                <CloseButton
                   onPress={closeModelModal}
                   hitSlop={8}
-                  accessibilityRole="button"
                   accessibilityLabel={t('home.closeBtn')}
-                >
-                  <CloseIcon size={ICON_SIZES['2xl']} color={tokens.text.medium} />
-                </Tappable>
+                />
               </View>
               {/* 搜索框:头部搜索图标开关控制展开/收起(收起即清词);非空时跨全部分类过滤 */}
               {showModelSearch ? (
@@ -1928,14 +1938,16 @@ export function HomeScreen() {
                     accessibilityLabel={t('home.a11yModelSearchInput')}
                   />
                   {modelSearch ? (
-                    <Tappable
+                    <Button
+                      variant="icon-muted"
+                      size="icon-sm"
                       onPress={() => setModelSearch('')}
                       hitSlop={8}
-                      accessibilityRole="button"
+
                       accessibilityLabel={t('home.a11yClearQuery')}
                     >
                       <CloseIcon size={ICON_SIZES.lg} color={tokens.text.medium} />
-                    </Tappable>
+                    </Button>
                   ) : null}
                 </View>
               ) : null}
@@ -2025,14 +2037,11 @@ export function HomeScreen() {
           />
           <View style={[shellStyles.materialSheet, materialHeightStyle]}>
             <View style={shellStyles.materialSheetBar}>
-              <Tappable
+              <CloseButton
                 onPress={() => setShowMaterialList(false)}
                 hitSlop={8}
-                accessibilityRole="button"
                 accessibilityLabel={t('home.closeBtn')}
-              >
-                <CloseIcon size={ICON_SIZES['2xl']} color={tokens.text.medium} />
-              </Tappable>
+              />
             </View>
             <MaterialList
               categories={materialCategories}
@@ -2124,15 +2133,12 @@ export function HomeScreen() {
               <Image source={QrCodeImage} style={shellStyles.qrImage} resizeMode="contain" />
             </Tappable>
             <Text style={shellStyles.qrTitle}>{t('home.qrHint')}</Text>
-            <Tappable
+            <CloseButton
               hitSlop={8}
               onPress={() => setQrCodeVisible(false)}
               style={shellStyles.qrClose}
-              accessibilityRole="button"
               accessibilityLabel={t('home.closeBtn')}
-            >
-              <CloseIcon size={ICON_SIZES['2xl']} color={tokens.text.medium} />
-            </Tappable>
+            />
           </Tappable>
         </Tappable>
       </AppModal>
@@ -2186,14 +2192,16 @@ export function HomeScreen() {
                     <Text style={shellStyles.materialCardTitle} numberOfLines={1}>
                       {card.title}
                     </Text>
-                    <Tappable
+                    <Button
+                      variant="icon-muted"
+                      size="icon-3xs"
                       onPress={() => handleRemoveMaterialCard(card.uid)}
                       hitSlop={8}
-                      accessibilityRole="button"
+
                       accessibilityLabel={t('home.a11yRemoveMat')}
                     >
                       <CloseIcon size={ICON_SIZES.md} color={tokens.text.medium} />
-                    </Tappable>
+                    </Button>
                   </View>
                 ))}
               </View>
@@ -2530,6 +2538,7 @@ const shellStyles = {
     width: 240,
     height: 240,
     borderRadius: rnRadiusFor.card,
+    backgroundColor: rnCssLight.surfaceLight,
   } as const,
   qrTitle: {
     marginTop: rnSpacing['sm-loose'],

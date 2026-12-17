@@ -3,7 +3,6 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import {
-  STROKE_WIDTH,
   FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
@@ -20,7 +19,7 @@ import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { cardSurface, Button, buttonForeground, Tappable, Refreshable } from '@ihui/ui-native'
+import { cardSurface, Button, buttonForeground, OptionChip, Refreshable } from '@ihui/ui-native'
 /** 支付订单状态(字段对齐 mobile-rn PaymentScreen PaymentStatus) */
 export type PaymentOrderStatus = 'pending' | 'paid' | 'failed' | 'cancelled' | 'refunded'
 
@@ -117,19 +116,30 @@ export function PaymentScreen({
       {onChannelChange ? (
         <View style={styles.channelRow}>
           {(['wechat', 'alipay'] as const).map((key) => (
-            <Tappable
+            <OptionChip
               key={key}
-              accessibilityRole="button"
-              accessibilityState={{ selected: channel === key }}
-              style={[styles.channelChip, channel === key ? styles.channelChipActive : null]}
+              selected={channel === key}
+              role="radio"
               onPress={() => onChannelChange(key)}
-            >
-              <Text style={[styles.channelText, channel === key ? styles.channelTextActive : null]}>
-                {key === 'wechat'
+              label={
+                key === 'wechat'
                   ? t('payment.channelWechat') || '微信支付'
-                  : t('payment.channelAlipay') || '支付宝'}
-              </Text>
-            </Tappable>
+                  : t('payment.channelAlipay') || '支付宝'
+              }
+              variant="outline"
+              palette={{
+                activeBg: tk.brand.cta,
+                activeBorder: tk.stroke.selected,
+                activeText: tk.surface.light,
+                activeWeight: FONT_WEIGHTS.semibold,
+                inactiveBg: 'transparent',
+                inactiveBorder: tk.stroke.default,
+                inactiveText: tk.text.secondary,
+                inactiveWeight: FONT_WEIGHTS.regular,
+              }}
+              style={styles.channelChip}
+              textStyle={styles.channelText}
+            />
           ))}
         </View>
       ) : null}
@@ -262,19 +272,6 @@ function statusToStyle(status: PaymentOrderStatus, tk: AppThemeTokens) {
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    title: {
-      marginTop: rnSpacing.sm,
-      fontSize: rnType.display.size,
-      lineHeight: rnType.display.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
-    subtitle: {
-      marginTop: rnSpacing.sm,
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.secondary,
-    },
     channelRow: {
       flexDirection: 'row',
       gap: rnSpacing.sm,
@@ -284,18 +281,12 @@ function createStyles(tk: AppThemeTokens) {
       height: rnControlHeight.compact,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
-      alignItems: 'center',
       justifyContent: 'center',
     },
-    channelChipActive: { backgroundColor: tk.stroke.selected, borderColor: tk.stroke.selected },
     channelText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
-      color: tk.text.secondary,
     },
-    channelTextActive: { color: tk.surface.light, fontWeight: FONT_WEIGHTS.semibold },
     errorWrap: { paddingVertical: rnSpacing.sm },
     errorText: {
       fontSize: rnType.body.size,

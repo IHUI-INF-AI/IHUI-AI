@@ -5,8 +5,6 @@
 import { FONT_WEIGHTS, ICON_SIZES, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import {
   badgeBox,
-  buttonAppearance,
-  buttonForeground,
   Button,
   cardSurface,
   Tappable,
@@ -153,17 +151,14 @@ export function ActivityScreen({
                     ) : null}
                   </View>
                   {/*
-                    历史上这里是 Touchable 系容器(`style={styles.joinBtn}`,没有按压反馈属性) —— 没有 onPress。
-                    伤害不止"点不动":Pressability 的 onStartShouldSetResponder 返回 !disabled,
-                    所以这个内层 Touchable 一定抢走 responder,松手时自己无 onPress、外层卡片的
-                    跳转也收不到事件 ⇒ 整块「立即参与」是点击死区。现在有 onJoin 才是按钮,
-                    没有就退回静态 View(留在正文可点区里,点击照常落到卡片上)。
+                    无 onJoin 时展示禁用态共享 Button(不响应按压,点击照常落到外层卡片跳转);
+                    不再用 View + buttonAppearance 手拼第二套按钮外观。
                   */}
                   {onJoin ? null : (
                     <View style={styles.footer}>
-                      <View style={styles.joinBtn}>
-                        <Text style={styles.joinText}>{t('activities.join')}</Text>
-                      </View>
+                      <Button variant="tertiary" size="sm" disabled>
+                        {t('activities.join')}
+                      </Button>
                     </View>
                   )}
                 </Tappable>
@@ -266,17 +261,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     footer: { flexDirection: 'row', justifyContent: 'flex-end' },
-    joinBtn: {
-      ...buttonAppearance(tk, 'tertiary', 'compact'),
-      paddingHorizontal: rnSpacing.md,
-    },
-    joinBtnBusy: { opacity: 0.5 },
-    joinText: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: buttonForeground(tk, 'tertiary'),
-    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

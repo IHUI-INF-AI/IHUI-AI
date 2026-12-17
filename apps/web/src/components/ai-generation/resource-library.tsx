@@ -98,16 +98,12 @@ export function ResourceLibrary({ type }: ResourceLibraryProps) {
             width={800}
             height={600}
             unoptimized
-            className="h-auto max-h-[70vh] w-full rounded-md border border-stroke-default"
+            className="h-auto max-h-[70vh] w-full rounded-md"
           />
         )
       case 'video':
         return (
-          <video
-            src={toMediaStreamUrl(url)}
-            controls
-            className="w-full rounded-md border border-stroke-default"
-          >
+          <video src={toMediaStreamUrl(url)} controls className="w-full rounded-md">
             <track kind="captions" />
           </video>
         )

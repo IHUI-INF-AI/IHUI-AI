@@ -70,22 +70,32 @@ function leftInsetFrom(box: HeaderActionBox): number {
 /**
  * 由标题行的实测几何算出标题列的左右避让。
  *
- * 为什么**按侧**算而不是两侧取同一个值:
- * 360dp 宽的屏上「返回 40 + 标题 102 + 图标按钮 118 + 两侧留白 32」已经把宽度吃满,
- * 若为了标题仍在屏幕正中而两侧同取 130,标题框只剩 100dp,比标题本身(102dp)还窄,
- * 会被压成省略号 —— 那比偏一点更难看。按侧算,标题在**剩余可用宽度**里居中:
- * 不与任何一侧动作重叠,也不会被截断,代价是动作特别宽时标题略偏一侧。
+ * 核心约束(2026-12-17 李总真机再报「总管文字没居中」):标题列必须相对页头几何中心居中,
+ * 左右避让必须取同一个值,否则标题中点在「左右槽之间」,偏移量 =(左避让 − 右避让)/2
+ * (总管页右侧带状态文字 + 两个图标时实测左偏 43dp)。
+ *
+ * 两侧都宽到连一档最小标题宽度都留不出来时,才退回按侧避让:宁可标题略偏,
+ * 也不把它压成 0 宽或被省略号截没。正常页面(包括右侧只有纯图标按钮的页头)
+ * 取两侧避让的较大值作为对称避让,标题始终留在屏幕正中。
  *
  * 未量到(首帧未布局、或该侧本来就没有动作)的一侧退回下限,避免跳位。
  */
+const MIN_CENTERED_TITLE_WIDTH_PX = rnSpacing['6xl']
+
 export function resolveHeaderSideInsets(geometry: HeaderSideGeometry): HeaderSideInsets {
-  const left = geometry.leading ? leftInsetFrom(geometry.leading) : Number.NaN
-  const right = geometry.trailing
+  const leftRaw = geometry.leading ? leftInsetFrom(geometry.leading) : Number.NaN
+  const rightRaw = geometry.trailing
     ? rightInsetFrom(geometry.trailing, geometry.rowWidth)
     : Number.NaN
-  return {
-    left: Math.max(HEADER_SIDE_INSET_PX, Number.isNaN(left) ? 0 : left),
-    right: Math.max(HEADER_SIDE_INSET_PX, Number.isNaN(right) ? 0 : right),
+  const left = Math.max(HEADER_SIDE_INSET_PX, Number.isNaN(leftRaw) ? 0 : leftRaw)
+  const right = Math.max(HEADER_SIDE_INSET_PX, Number.isNaN(rightRaw) ? 0 : rightRaw)
+  const rowWidth = finite(geometry.rowWidth)
+  if (!Number.isNaN(rowWidth) && rowWidth > 0) {
+    const symmetric = Math.max(left, right)
+    if (rowWidth - symmetric * 2 >= MIN_CENTERED_TITLE_WIDTH_PX) {
+      return { left: symmetric, right: symmetric }
+    }
   }
+  return { left, right }
 }
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -33,17 +33,8 @@ import { VOICE_STT_BASE_URL, voiceSttFromFileUri } from '../lib/voice-stt'
 import { getToken } from '../lib/token'
 import type { VoiceInputMinimalProps } from '@ihui/types'
 
-import {
-  STROKE_WIDTH,
-  ICON_SIZES,
-  ELEVATION_STEPS,
-  RADIUS_FULL,
-  rnRadiusFor,
-  rnSpacing,
-  rnType,
-  rnControlHeight,
-} from '@ihui/design-tokens'
-import { Button, Tappable } from '@ihui/ui-native'
+import { ICON_SIZES, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { Button } from '@ihui/ui-native'
 import { X as CloseIcon } from 'lucide-react-native'
 
 export interface VoiceInputProps extends VoiceInputMinimalProps {
@@ -271,15 +262,17 @@ export function VoiceInput({
 
       {/* 清除按钮(有结果时显示,对齐原版 clearIcon) */}
       {lastResult !== '' ? (
-        <Tappable
-          style={styles.clearBtn}
+        <Button
+          variant="tertiary"
+          size="icon-3xs"
+
           onPress={handleClear}
           hitSlop={6}
-          accessibilityRole="button"
+
           accessibilityLabel={t('voice.clearResult')}
         >
           <CloseIcon size={ICON_SIZES.md} color={tokens.text.secondary} />
-        </Tappable>
+        </Button>
       ) : null}
     </View>
   )
@@ -292,26 +285,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: rnSpacing.sm,
   } as ViewStyle,
-  mask: {
-    ...StyleSheet.absoluteFill,
-    zIndex: 5,
-  } as ViewStyle,
-  imageToggleBtn: {
-    width: 32,
-    height: 32,
-    // 角色档 control(图标按钮)→ sm(4)
-    borderRadius: rnRadiusFor.control,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.default,
-    backgroundColor: tokens.surface.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-  } as ViewStyle,
-  imageToggleIcon: {
-    fontSize: rnType.subtitle.size,
-    lineHeight: rnType.strong.lineHeight,
-    color: tokens.text.secondary,
-  } as TextStyle,
   waveRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -338,48 +311,6 @@ const styles = StyleSheet.create({
   idleText: {
     fontSize: rnType.body.size,
     color: tokens.text.secondary,
-  } as TextStyle,
-  clearBtn: {
-    width: 24,
-    height: rnControlHeight.mini,
-    // 24×24 正方盒 ⇒ 走 full 角色(Yoga 把超半边圆角钳到半边,渲染即 12,与 24 / 2 同值)。
-    // 不用 size / 2 表达式的原因:高度写的是 rnControlHeight.mini(变量),守门 150 量不出同值正方盒
-    // 就按「判不出」报 B1;换角色引用后,角色表与盒形两条判据各自成立,不需要任何自述。
-    borderRadius: RADIUS_FULL,
-    backgroundColor: tokens.surface.muted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  } as ViewStyle,
-  imagePopup: {
-    position: 'absolute',
-    bottom: '110%',
-    left: 0,
-    flexDirection: 'row',
-    gap: rnSpacing.xs,
-    padding: rnSpacing.sm,
-    // 角色档 popover(贴锚点的轻量浮层,不是弹窗体也不是卡片)→ md(6)
-    borderRadius: rnRadiusFor.popover,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.default,
-    backgroundColor: tokens.surface.card,
-    zIndex: 10,
-    // 投影:语音输入浮条 → 档位 md(原 4/.12/8 + elevation 4)
-    ...ELEVATION_STEPS.md,
-  } as ViewStyle,
-  popupItem: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: rnSpacing['sm-loose'],
-    paddingVertical: rnSpacing['xs-loose'],
-  } as ViewStyle,
-  popupEmoji: {
-    fontSize: rnType.heading.size,
-    lineHeight: rnType.title.lineHeight,
-  } as TextStyle,
-  popupLabel: {
-    fontSize: rnType.caption.size,
-    color: tokens.text.secondary,
-    marginTop: rnSpacing['2xs'],
   } as TextStyle,
 })
 

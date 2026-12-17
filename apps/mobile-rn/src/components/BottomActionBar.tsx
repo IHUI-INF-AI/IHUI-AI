@@ -127,7 +127,7 @@ const ROW_GAP = rnSpacing.md
 /** 旧模式文字按钮字号:与输入框同一档,取共享源(原 15 不在 design-tokens 字号档上)。 */
 const ACTION_BUTTON_FONT_SIZE = BOTTOM_ACTION_BAR_TEXT_FONT_PX
 const ICON_BUTTON_SIZE = 44
-const ICON_BUTTON_EMOJI_SIZE = 18
+const ICON_BUTTON_EMOJI_SIZE = ICON_SIZES.lg
 /** 字距不是尺寸(守门 128 因键名含 spacing 会把它计入读数),不进几何表,登记为读数噪音。 */
 const LABEL_LETTER_SPACING = 0.2
 
@@ -254,7 +254,7 @@ function IconButton({ action }: BottomActionBarItemProps) {
       style={[styles.iconButton, (isDisabled || isLoading) && styles.buttonDisabled]}
     >
       {isLoading ? (
-        <Loading size={ICON_SIZES.xl} color={tokens.text.primary} />
+        <Loading size={ICON_SIZES.md} color={tokens.text.primary} />
       ) : (
         <Text style={styles.iconButtonEmoji} allowFontScaling={false}>
           {icon}

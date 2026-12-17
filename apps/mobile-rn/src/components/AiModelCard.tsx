@@ -221,11 +221,11 @@ export default function AiModelCard({
           </View>
           <View style={styles.groupFooterRight}>
             {GROUP_ACTIONS.map((action) => (
-              <Tappable
+              <Button
                 key={action.key}
-                style={styles.actionBtn}
+                variant="icon-muted"
+                size="icon-3xs"
                 onPress={stopBubble(() => actionCallbacks[action.key]?.(data))}
-                accessibilityRole="button"
                 accessibilityLabel={t(action.label)}
               >
                 <action.glyph
@@ -237,7 +237,7 @@ export default function AiModelCard({
                   }
                   fill={action.key === 'favorite' && favorited ? tokens.brand.DEFAULT : 'none'}
                 />
-              </Tappable>
+              </Button>
             ))}
             {type === 'buy' ? (
               <Button
@@ -429,9 +429,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   // 操作按钮扩触控区至 ≥32pt(原命中区仅 16×16 图标本体,远低于最低触控标准)
-  actionBtn: {
-    padding: rnSpacing.xs,
-  },
   payDetailRow: {
     flexDirection: 'row',
     alignItems: 'center',

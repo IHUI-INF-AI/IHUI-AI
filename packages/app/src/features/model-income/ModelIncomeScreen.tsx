@@ -8,26 +8,20 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import type { ModelIncomeItem, ModelIncomeScreenProps, ModelIncomeTab } from '../../types'
 
-import {
-  STROKE_WIDTH,
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-  rnRadiusFor,
-  rnRadius,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
 import {
+  Avatar,
   cardSurface,
   Button,
   buttonForeground,
   Sheet,
   Tappable,
   Refreshable,
+  Radio,
 } from '@ihui/ui-native'
 /** ModelIncome 共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { ModelIncomeItem, ModelIncomeScreenProps, ModelIncomeTab }
@@ -208,9 +202,12 @@ export function ModelIncomeScreen({
               {item.createdAt ? <Text style={styles.cardTime}>{item.createdAt}</Text> : null}
               <View style={styles.cardMain}>
                 {item.userNickname ? (
-                  <View style={styles.cardAvatar}>
-                    <Text style={styles.cardAvatarText}>{item.userNickname.charAt(0)}</Text>
-                  </View>
+                  <Avatar
+                    size={44}
+                    name={item.userNickname}
+                    textColor={tk.text.primary}
+                    style={{ marginRight: rnSpacing['sm-loose'] }}
+                  />
                 ) : null}
                 {item.userNickname || item.orderAmount !== undefined || item.rate !== undefined ? (
                   <View style={styles.cardInfo}>
@@ -274,7 +271,7 @@ export function ModelIncomeScreen({
             </View>
             <Text style={styles.payName}>{t('modelIncome.withdrawModal.wechat')}</Text>
           </View>
-          <View style={styles.payRadio} />
+          <Radio checked />
         </View>
         <Text style={styles.modalNote}>{t('modelIncome.withdrawModal.moreMethods')}</Text>
         <Button variant="default" style={styles.modalBtn} onPress={onConfirmWithdraw}>
@@ -366,21 +363,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     cardMain: { flexDirection: 'row', alignItems: 'center', marginTop: rnSpacing['sm-loose'] },
-    cardAvatar: {
-      width: 44,
-      height: 44,
-      borderRadius: rnRadius['2xl'],
-      backgroundColor: tk.surface.muted,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginRight: rnSpacing['sm-loose'],
-    },
-    cardAvatarText: {
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
     cardInfo: { flex: 1 },
     cardName: {
       fontSize: rnType.title.size,
@@ -442,14 +424,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,
-    },
-    payRadio: {
-      width: 18,
-      height: 18,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: STROKE_WIDTH.emphasis,
-      borderColor: tk.stroke.selected,
-      backgroundColor: tk.brand.cta,
     },
     modalNote: {
       marginTop: rnSpacing.md,

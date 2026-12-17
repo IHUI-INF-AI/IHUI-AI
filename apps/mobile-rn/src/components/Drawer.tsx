@@ -65,7 +65,7 @@ import {
 } from 'react-native'
 import { AppModal } from './common/AppModal'
 import { appAlert } from './BottomPops'
-import { drawerActionKey, drawerActionSpec, avatarInitial } from '@ihui/shared'
+import { drawerActionKey, drawerActionSpec } from '@ihui/shared'
 import { useOrgServerStore, folderNameById } from '@ihui/shared/chat/conversation-org-server'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation, useNavigationState } from '@react-navigation/native'
@@ -89,7 +89,6 @@ import {
   ArrowUpDown,
   Bell,
   Bot,
-  Check,
   ChevronDown,
   ChevronRight,
   ChevronUp,
@@ -121,11 +120,12 @@ import { archiveConversation, unarchiveConversation, updateConversation } from '
 import LOGO_WORDMARK_LIGHT from '../../assets/images/logo-wordmark.svg' // icon-bitmap-exempt: 品牌多色字标(web logo.svg 同源,非线形 UI 图标) until 2027-01-15
 import LOGO_WORDMARK_DARK from '../../assets/images/logo-wordmark-dark.svg'
 import {
+  Avatar,
   cardSurface,
   cardSurfaceRaised,
   Button,
+  Checkbox,
   KeyboardAware,
-  AppImage,
   Tappable,
 } from '@ihui/ui-native' // icon-bitmap-exempt: 品牌多色字标暗主题版(同 LOGO_WORDMARK_LIGHT 理由) until 2027-01-15
 import { TextField } from '@ihui/rn-app'
@@ -456,11 +456,7 @@ function SwipeableConversationItem({
           onLongPress={onLongPress ? () => onLongPress(item) : undefined}
           android_ripple={{ color: tokens.surface.muted }}
         >
-          {selected ? (
-            <View className="mr-2 h-4 w-4 items-center justify-center rounded-md bg-success">
-              <Check size={ICON_SIZES.md} color={tokens.surface.light} />
-            </View>
-          ) : null}
+          {selected ? <Checkbox checked style={{ marginRight: rnSpacing.sm }} /> : null}
           <View style={{ flex: 1, minWidth: 0 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: rnSpacing.xs }}>
               <Text
@@ -476,9 +472,7 @@ function SwipeableConversationItem({
               >
                 {item.title}
               </Text>
-              {folderName ? (
-                <FolderOpen size={ICON_SIZES.md} color={tokens.text.medium} />
-              ) : null}
+              {folderName ? <FolderOpen size={ICON_SIZES.md} color={tokens.text.medium} /> : null}
             </View>
             <Text
               numberOfLines={1}
@@ -616,18 +610,17 @@ function NavExpandableRow({ item }: { item: NavRowModel }) {
             {item.label}
           </Text>
         </Tappable>
-        <Tappable
-          style={{ width: WEB_ROW_HEIGHT, height: WEB_ROW_HEIGHT }}
+        <Button
+          variant="icon-muted"
+          size="icon-lg"
           onPress={() => setExpanded((v) => !v)}
-          className="items-center justify-center rounded-md active:opacity-60"
-          accessibilityRole="button"
           accessibilityLabel={item.label}
           android_ripple={{ color: tokens.surface.muted }}
         >
           <View style={{ transform: [{ rotate: expanded ? '0deg' : '-90deg' }] }}>
             <ChevronDown size={ICON_SIZES.md} color={tokens.text.secondary} />
           </View>
-        </Tappable>
+        </Button>
       </View>
       {expanded && item.children ? (
         // web NAV_CHILD_CLASS pl-5 = 20px 左缩进(与父级图标位置对齐)
@@ -995,7 +988,6 @@ export function Drawer(props: DrawerProps) {
   const isLoggedIn = Boolean(authUser?.id)
   const displayName = authUser?.nickname || user.nickname
   const displayAvatar = authUser?.avatar || user.avatar
-  const initials = avatarInitial(displayName || t('drawer.notLoggedIn'))
 
   /** 未登录 → Login 路由(对齐 web UserRow 登录入口) */
   const handleLoginPress = useCallback(() => {
@@ -1212,18 +1204,17 @@ export function Drawer(props: DrawerProps) {
               >
                 <LogoWordmark width={HEADER_LOGO_WIDTH} height={HEADER_LOGO_HEIGHT} />
               </Tappable>
-              <Tappable
-                style={undefined}
+              <Button
+                variant="icon-muted"
+                size="icon-lg"
                 onPress={onClose}
-                className="h-9 w-9 items-center justify-center rounded-md active:opacity-60"
                 android_ripple={{ color: tokens.surface.muted }}
-                accessibilityRole="button"
                 accessibilityLabel={t('common.panelCollapse')}
               >
                 {/* 收拢键图标(2026-10-15 用户定):与 web 端侧边栏拉出态同款的
                     PanelLeftRounded(箭头朝左 = 收拢方向);墨迹 text.medium 对齐 web text-foreground/80 */}
                 <PanelLeftRounded size={ICON_SIZES.xl} color={tokens.text.medium} />
-              </Tappable>
+              </Button>
             </View>
 
             {/* 会话列表(可滚动)+ 多端一致滚动淡出:包装层与视口同界,遮罩贴上下沿(仅溢出方向) */}
@@ -1375,42 +1366,43 @@ export function Drawer(props: DrawerProps) {
                               </Text>
                             </View>
                           ) : null}
-                          <Tappable
+                          <Button
+                            variant="icon-muted"
+                            size="icon-3xs"
                             onPress={() => {
                               setHistorySearchOpen((v) => !v)
                               if (historySearchOpen) setHistoryQuery('')
                             }}
-                            accessibilityRole="button"
                             accessibilityLabel={t(drawerActionKey('search'))}
                             accessibilityState={{ expanded: historySearchOpen }}
                             hitSlop={8}
-                            style={styles.historyHeaderIcon}
                           >
                             {historySearchOpen ? (
                               <X size={ICON_SIZES.xs} color={tokens.text.secondary} />
                             ) : (
                               <Search size={ICON_SIZES.xs} color={tokens.text.secondary} />
                             )}
-                          </Tappable>
-                          <Tappable
+                          </Button>
+                          <Button
+                            variant="icon-muted"
+                            size="icon-3xs"
                             onPress={() => {
                               setBatchMode((v) => !v)
                               setSelectedIds([])
                             }}
-                            accessibilityRole="button"
                             accessibilityLabel={t(drawerActionKey('multiSelect'))}
                             accessibilityState={{ selected: batchMode }}
                             hitSlop={8}
-                            style={styles.historyHeaderIcon}
                           >
                             <ListChecks
                               size={ICON_SIZES.xs}
                               color={batchMode ? tokens.brand.DEFAULT : tokens.text.secondary}
                             />
-                          </Tappable>
-                          <Tappable
+                          </Button>
+                          <Button
+                            variant="icon-muted"
+                            size="icon-3xs"
                             onPress={() => setHistoryNewestFirst((v) => !v)}
-                            accessibilityRole="button"
                             accessibilityLabel={
                               historyNewestFirst
                                 ? t(
@@ -1420,7 +1412,6 @@ export function Drawer(props: DrawerProps) {
                                 : t(drawerActionKey('sort'))
                             }
                             hitSlop={8}
-                            style={styles.historyHeaderIcon}
                           >
                             <ArrowUpDown
                               size={ICON_SIZES.xs}
@@ -1428,7 +1419,7 @@ export function Drawer(props: DrawerProps) {
                                 historyNewestFirst ? tokens.text.secondary : tokens.brand.DEFAULT
                               }
                             />
-                          </Tappable>
+                          </Button>
                         </View>
                       ) : null}
                     </View>
@@ -1707,15 +1698,16 @@ export function Drawer(props: DrawerProps) {
                             )}
                           </View>
                         </Pressable>
-                        <Tappable
+                        <Button
+                          variant="icon-muted"
+                          size="icon-3xs"
                           onPress={openAllFunctions}
-                          accessibilityRole="button"
+
                           accessibilityLabel={t('drawer.customEmptyHint')}
                           hitSlop={8}
-                          style={styles.historyHeaderIcon}
                         >
                           <Plus size={ICON_SIZES.md} color={tokens.text.secondary} />
-                        </Tappable>
+                        </Button>
                       </View>
                       {customOpen ? (
                         <Tappable
@@ -1838,13 +1830,12 @@ export function Drawer(props: DrawerProps) {
                   style={drawerRowStyle}
                   android_ripple={{ color: tokens.surface.muted }}
                 >
-                  {displayAvatar ? (
-                    <AppImage source={{ uri: displayAvatar }} style={styles.userAvatar} />
-                  ) : (
-                    <View style={[styles.userAvatar, styles.userAvatarFallback]}>
-                      <Text style={styles.userAvatarInitials}>{initials}</Text>
-                    </View>
-                  )}
+                  <Avatar
+                    size={USER_AVATAR_SIZE}
+                    name={displayName || t('drawer.notLoggedIn')}
+                    source={displayAvatar ? { uri: displayAvatar } : undefined}
+                    textColor={tokens.text.secondary}
+                  />
                   <Text
                     numberOfLines={1}
                     className="flex-1"
@@ -1862,7 +1853,7 @@ export function Drawer(props: DrawerProps) {
                   onPress={handleLoginPress}
                   accessibilityLabel={t('common.login')}
                 >
-                  <LogIn size={ICON_SIZES.xl} color={tokens.brand.ctaForeground} />
+                  <LogIn size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
                   <Text
                     className="flex-1"
                     style={{
@@ -1961,13 +1952,6 @@ const styles = StyleSheet.create({
     flexGrow: 0,
   },
   // web 历史卡标题行右侧三枚 20×20 图标钮(h-5 w-5,12px 图标)
-  historyHeaderIcon: {
-    width: 20,
-    height: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: rnRadiusFor.control,
-  },
   // web SearchInput size=sm 高 28;RN 用紧凑控件档 32,避免裸数值
   historySearchInput: {
     height: rnControlHeight.compact,
@@ -2080,24 +2064,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: tokens.surface.muted,
-  },
-  userAvatar: {
-    width: USER_AVATAR_SIZE,
-    height: USER_AVATAR_SIZE,
-    // web SidebarUserRow 头像 h-7 w-7 rounded-md:28dp + control 档 6px,
-    // 与导航行同一圆角语言,不再用 2xl 的 16px 胶囊化。
-    borderRadius: rnRadiusFor.control,
-  },
-  userAvatarFallback: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: tokens.surface.muted,
-  },
-  userAvatarInitials: {
-    fontSize: rnType.label.size,
-    lineHeight: rnType.label.lineHeight,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.text.secondary,
   },
   menuScrim: {
     ...StyleSheet.absoluteFill,

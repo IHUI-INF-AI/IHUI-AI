@@ -20,7 +20,14 @@ import Svg, { Line, Path } from 'react-native-svg'
 import { fetchApi } from '@ihui/api-client'
 import { PageShell, getTokens } from '@ihui/rn-app'
 import { Button, Input } from '@ihui/ui-native'
-import { STROKE_WIDTH, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  FONT_WEIGHTS,
+  RN_FONT_FAMILIES,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+} from '@ihui/design-tokens'
 import {
   CanvasSyncController,
   aiPanelTabOfNodeType,
@@ -1060,8 +1067,6 @@ function makeStyles(tk: AppTokens) {
       position: 'relative',
       overflow: 'hidden',
       borderRadius: rnRadiusFor.card,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
     hintOverlay: {
@@ -1127,7 +1132,7 @@ function makeStyles(tk: AppTokens) {
       textAlignVertical: 'top',
     },
     dagMono: {
-      fontFamily: 'monospace',
+      fontFamily: RN_FONT_FAMILIES.mono,
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
     },

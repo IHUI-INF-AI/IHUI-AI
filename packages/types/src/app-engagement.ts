@@ -110,29 +110,6 @@ export interface BookmarkItem {
   createdAt: string
 }
 
-/** Bookmark 屏 props */
-export interface BookmarkScreenProps {
-  t: TFunction
-  items: BookmarkItem[]
-  loading: boolean
-  refreshing: boolean
-  error: string
-  onRefresh: () => void
-  /** 点击列表项回调,平台注入导航跳转(参数为 BookmarkItem 完整对象,平台依据 targetType 决定目标路由) */
-  onPressItem: (item: BookmarkItem) => void
-  /** 删除收藏回调,平台注入实际 API 调用 + 列表状态更新 */
-  onRemove: (item: BookmarkItem) => void | Promise<void>
-  /** 是否还有下一页(后端 GET /api/favorites 为 page/pageSize 真分页,以 total 判到底) */
-  hasMore?: boolean
-  /** 正在加载下一页 —— 底部展示加载态并屏蔽重复触发 */
-  loadingMore?: boolean
-  /** 触底/点击「加载更多」时取下一页;平台注入真实分页请求 */
-  onLoadMore?: () => void
-  onBack: () => void
-  /** 已解析配色方案,驱动 tokens 明暗;默认 'light' */
-  colorScheme?: 'light' | 'dark'
-}
-
 /** 通知类型(与后端 /api/notifications 契约对齐) */
 export type NotificationType = 'system' | 'order' | 'course' | 'social' | string
 
@@ -474,8 +451,12 @@ export interface CheckInScreenProps {
   colorScheme?: 'light' | 'dark'
 }
 
-/** 收藏项(对齐 mobile-rn FavoriteScreen FavoriteItem) */
-export type FavoriteFilterTab = 'all' | 'course' | 'live' | 'article' | 'post' | 'aigc' | 'news'
+/**
+ * 收藏分类页签 —— 除 all 外必须与后端 FAVORITE_RESOURCE_TYPES 一一对齐
+ * (apps/api/src/routes/social.ts)。传后端未登记的类型会被 zod 400。
+ */
+export type FavoriteFilterTab =
+  'all' | 'project' | 'file' | 'doc' | 'post' | 'comment' | 'aiworld' | 'agent'
 export interface FavoriteItemRow {
   id: string
   targetType: string
@@ -487,6 +468,8 @@ export interface FavoriteItemRow {
 export interface FavoriteScreenProps {
   t: TFunction
   items: FavoriteItemRow[]
+  /** 当前筛选下的总条数(分页总数;不传时退回 items.length) */
+  total?: number
   activeTab: FavoriteFilterTab
   onSelectTab: (tab: FavoriteFilterTab) => void
   loading: boolean
@@ -498,6 +481,10 @@ export interface FavoriteScreenProps {
   onRefresh: () => void
   onLoadMore: () => void
   onDelete: (item: FavoriteItemRow) => void
+  /** 点击收藏卡片打开目标内容(平台注入;不传 = 卡片仅展示与删除) */
+  onPressItem?: (item: FavoriteItemRow) => void
+  /** 当前条目是否可点开(平台按是否有对应详情路由判定;不传 = 有 onPressItem 就都可点) */
+  isItemOpenable?: (item: FavoriteItemRow) => boolean
   onBack: () => void
   /** 空态「去发现」CTA 的跳转注入(平台行为由壳注入;undefined = 不渲染该 CTA) */
   onGoDiscover?: () => void

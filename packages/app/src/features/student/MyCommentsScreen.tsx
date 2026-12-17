@@ -15,7 +15,7 @@ import type { LucideIcon } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
-import { EmptyState } from '../../components/ScreenStates'
+import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { BackChevron } from '../../components/BackChevron'
 import { createStudentStyles, STUDENT_PALETTE } from './student-styles'
 import { ListPager } from './ListPager'
@@ -124,10 +124,7 @@ export function MyCommentsScreen({
         />
 
         {loading && items.length === 0 ? (
-          <View style={styles.card}>
-            <View style={styles.skeletonRow} />
-            <View style={styles.skeletonRow} />
-          </View>
+          <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
         ) : items.length === 0 ? (
           <EmptyState
             colorScheme={colorScheme}
@@ -176,10 +173,12 @@ export function MyCommentsScreen({
                       </Text>
                     </View>
                   </Tappable>
-                  <Tappable
-                    style={styles.iconBtn}
+                  <Button
+                    variant="icon-muted"
+                    size="icon-2xs"
+
                     disabled={deleting}
-                    accessibilityRole="button"
+
                     accessibilityLabel={t('studentPage.delete')}
                     onPress={() => onDelete?.(comment)}
                   >
@@ -188,7 +187,7 @@ export function MyCommentsScreen({
                       color={STUDENT_PALETTE.rejected.fg}
                       strokeWidth={2}
                     />
-                  </Tappable>
+                  </Button>
                 </View>
               )
             })}

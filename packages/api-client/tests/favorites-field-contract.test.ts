@@ -23,7 +23,7 @@
  * (`user_subscriptions.target_type` / history 路由自述),所以本文件只在 FavoriteItem 的
  * **块内**判名字,绝不对整文件下结论 —— 那会把别的实体的正当写法判成违规。
  */
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
@@ -97,18 +97,53 @@ describe('收藏字段口径:FavoriteItem 必须等于后端真实回传键', ()
     expect(body.slice(0, 1600)).toMatch(/\.select\(\)\s*\n?\s*\.from\(userFavorites\)/)
   })
 
-  it('三个消费端读的是同一套名字(不再有一端留着旧词)', () => {
+  it('收藏分类页签只允许后端支持的类型(不再把 Uniapp 假类型直接发成 resourceType)', () => {
+    const types = read('packages/types/src/app-engagement.ts')
+    const tabMatch = types.match(
+      /export type FavoriteFilterTab =([\s\S]*?)export interface FavoriteItemRow/,
+    )
+    expect(tabMatch).not.toBeNull()
+    const tabs = [...(tabMatch?.[1] ?? '').matchAll(/'([a-z]+)'/g)].map((m) => m[1])
+    expect(tabs.length).toBeGreaterThan(0)
+    const routes = read(ROUTES)
+    const enumMatch = routes.match(/const FAVORITE_RESOURCE_TYPES = \[([\s\S]*?)\] as const/)
+    expect(enumMatch).not.toBeNull()
+    const allowed = [...(enumMatch?.[1] ?? '').matchAll(/'([a-z]+)'/g)].map((m) => m[1])
+    expect(tabs[0]).toBe('all')
+    expect(tabs.slice(1)).toEqual(allowed)
+    for (const ghost of ['course', 'live', 'article', 'aigc', 'news']) {
+      expect(tabs).not.toContain(ghost)
+    }
+  })
+
+  it('收藏标题富化覆盖 aiworld 与 agent(两类真实可收藏资源不得整卡空白)', () => {
+    const queries = read(QUERIES)
+    expect(queries).toMatch(/type === 'aiworld'[\s\S]{0,500}aiWorldItems/)
+    expect(queries).toMatch(/type === 'agent'[\s\S]{0,500}agents\.agentId/)
+  })
+
+  it('收藏消费端契约统一:RN/扩展同名字段,小程序只走 @rn-shells/FavoritesScreen,旧页不得回流', () => {
     for (const rel of [
       // 2026-10-28 跨端重复屏合并:RN 侧收藏取数只剩这一份模型
-      // (Favorites 路由与 Favorite 路由共用;见 scripts/tests/cross-end-collection-screen-merge.test.mjs)
-      'apps/mobile-rn/src/screens/FavoriteScreen.tsx',
+      // (Favorites 路由复用 useFavoriteScreenModel;见 scripts/tests/cross-end-collection-screen-merge.test.mjs)
+      'apps/mobile-rn/src/screens/useFavoriteScreenModel.ts',
       'apps/extension/entrypoints/sidepanel/pages/FavoritesPage.tsx',
-      'apps/miniapp-taro/src/pkg-user/favorites/index.tsx',
     ]) {
       expect(read(rel)).toMatch(/resourceType/)
     }
-    // RN 的 BookmarkScreen 也必须走收藏契约,而不是打一条后端不存在的 /api/bookmarks
-    expect(read('apps/mobile-rn/src/screens/BookmarkScreen.tsx')).toMatch(/getFavorites/)
+    // 小程序唯一收藏镜像页走统一 RN 壳 @rn-shells/FavoritesScreen(旧 pkg-user 页已下线)
+    const mini = read('apps/miniapp-taro/src/pkg-mirror/favorites/index.tsx')
+    expect(mini).toMatch(/@rn-shells\/FavoritesScreen/)
+    expect(mini).not.toMatch(/@rn-shells\/FavoriteScreen/)
+    // 旧收藏页/书签页与书签共享屏、RN 壳均已删除,旧地址直接 404,不得回潮
+    for (const gone of [
+      'apps/miniapp-taro/src/pkg-user/favorites/index.tsx',
+      'apps/miniapp-taro/src/pkg-user/bookmark/index.tsx',
+      'apps/mobile-rn/src/screens/BookmarkScreen.tsx',
+      'packages/app/src/features/bookmark/BookmarkScreen.tsx',
+    ]) {
+      expect(existsSync(join(REPO, gone))).toBe(false)
+    }
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

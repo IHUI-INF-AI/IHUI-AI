@@ -199,10 +199,20 @@ export interface TaxSnapshotPushInput {
 export async function pushTaxSessionSnapshot(
   input: TaxSnapshotPushInput,
   accountKey: string = DEFAULT_ACCOUNT_KEY,
+  opts: { createIfMissing?: boolean } = {},
 ): Promise<{ ok: boolean; reason?: string; cookieCount: number; localStorageCount: number }> {
-  const { row, creds } = await readTaxSession(accountKey)
-  if (!row || !creds) {
+  const { row, creds: existing } = await readTaxSession(accountKey)
+  if (!row && !opts.createIfMissing) {
     return { ok: false, reason: '号池尚无该账号的登录参数', cookieCount: 0, localStorageCount: 0 }
+  }
+  // 普通用户第一次在自己电脑上登录电子税务局时，号池里还没有他的档案：
+  // 路由层按登录身份派生归属键并允许「首次推送即建档」，这里给出无密码的基线凭据，
+  // 仅用于承载快照（Cookie + localStorage）。管理员仍要求先有登录参数。
+  const creds: TaxCredentials = existing ?? {
+    loginName: '',
+    password: '',
+    nsrsbh: '',
+    note: '首次登录电子税务局，由桌面端快照自动建档',
   }
   const cookies: TaxCookie[] = (input.cookies ?? [])
     .filter((c) => c && typeof c.name === 'string' && c.name.trim() && typeof c.value === 'string')
@@ -260,8 +270,8 @@ export async function pushTaxSessionSnapshot(
   }
   await putTaxSession(next, {
     accountKey,
-    displayName: creds.companyName || row.displayName || undefined,
-    probeIntervalMinutes: row.probeIntervalMinutes,
+    displayName: creds.companyName || row?.displayName || undefined,
+    probeIntervalMinutes: row?.probeIntervalMinutes,
   })
   return { ok: true, cookieCount: cookies.length, localStorageCount: lsCount }
 }

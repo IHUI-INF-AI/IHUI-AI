@@ -44,6 +44,7 @@
  *   R35 <Button> 手写视觉覆盖    → 底色/描边/圆角/字号一律走 variant/size,样式键只留布局
  *   R36 头像描边零容忍          → 头像框一律无描边(禁止 borderWidth/borderColor/伪环)
  *   R37 头像禁圆禁胶囊          → 头像不得取圆形/胶囊(圆角必须小于短边一半,禁 full/半边/2xl 压小盒)
+ *   R38 手写选择片              → 可选/分页/开关标签一律走 @ihui/ui-native 的 OptionChip,不得再用 Tappable 自绘 chip
  *
  * 棘轮口径(§12e:与本次提交无关的红门不得 blocking):
  *   - 基线 = HEAD 面逐文件计数,落 scripts/data/rn-ui-single-source-baseline.json
@@ -76,6 +77,7 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { lineOf } from './lib/scan-utils.mjs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import ts from 'typescript'
 import {
   Undetermined,
   catBatch,
@@ -467,7 +469,7 @@ const RULES = [
     id: 'R33',
     label: '本地同名组件影子实现(与共享组件同名却另写一份)',
     count: countLocalShadowComponent,
-    fix: '共享组件一律直接 import(@ihui/ui-native 的 Avatar / Badge / Button / Card 等,ScreenStates 的 EmptyState/ErrorState/ScreenSkeleton,RatingStars 的评分星星、LabeledField 的带标签字段);确需封装就另起语义名(如 ToneBadge),不得与共享组件同名',
+    fix: '共享组件一律直接 import(@ihui/ui-native 的 Avatar / Badge / Button / Card 等,ScreenStates 的 EmptyState/ErrorState/ScreenSkeleton,RatingStars 的评分星星、LabeledField 的带标签字段、OptionChip 的可选标签);确需封装就另起语义名(如 ToneBadge),不得与共享组件同名',
   },
   // R34:<Button> 叠旧外观(2026-12-16 立)。Button 与 buttonAppearance 曾并行两套外观,
   // 共用样式键把 ...buttonAppearance(...) 挂在 <Button> 上时,className 固定高度会压过
@@ -509,7 +511,109 @@ const RULES = [
     id: 'R37',
     label: '头像成圆/胶囊(full、半径≥短边一半、rounded-full)',
     count: countAvatarShape,
-    fix: '头像圆角取小于短边一半的档位:12~16px 取 control(6) 或 tiny(2),22~32px 取 card(8) 或 panel(12),≥48px 取 hero(16);禁止 rnRadiusFor.full / RADIUS_FULL / rnRadius[\'2xl\'] 压 32px 及以下小盒、禁止 AVATAR_SIZE / 2、禁止 rounded-full',
+    fix: "头像圆角取小于短边一半的档位:12~16px 取 control(6) 或 tiny(2),22~32px 取 card(8) 或 panel(12),≥48px 取 hero(16);禁止 rnRadiusFor.full / RADIUS_FULL / rnRadius['2xl'] 压 32px 及以下小盒、禁止 AVATAR_SIZE / 2、禁止 rounded-full",
+  },
+  // R38:手写选择片(2026-12-17 立)。可选标签/分页/开关片曾散落在数十个屏里用
+  // Tappable + 本地 *Chip / *ChipActive 样式自绘,选中态与底色各写一套。唯一出口 =
+  // @ihui/ui-native 的 OptionChip(variant/palette 承接语义色,role 承接单选/多选/页签)。
+  // 判据只看消费面(排除 ui-native 基座与测试)的 Tappable 块:
+  //   a) 角色 radio/checkbox 且块内没有共享 Radio/Checkbox/Button —— 纯度自绘选择件即红;
+  //   b) Tappable 样式引用了 *ChipActive/*PillActive 等选中态样式键,或 *Chip/*Pill + 选中状态。
+  {
+    id: 'R38',
+    label: '手写选择片(Tappable/Button + 本地样式或 className 自绘)',
+    count: countHandRolledOptionChip,
+    fix: '可选/分页/开关标签一律改用 @ihui/ui-native 的 OptionChip:选中走 selected,单选/多选/页签走 role="radio|checkbox|tab|button",颜色/字重走 variant 或 palette,几何/圆角/描边由共享基座兜底;禁止用 Tappable/Button 配 bg-cta/bg-muted 或 brand.cta 内联样式自绘紧凑选择片;仅整行列表项/卡片(内含共享 Checkbox/Radio)保留行级 Tappable',
+  },
+  // R39:头像重复手绘(2026-12-17 立,李总「所有组件统一走共享实现」)。
+  // 身份头像曾散落在几十个屏里各自拼 AppImage/Image + View 兜底 + Text 首字,
+  // 圆角/底色/失败兜底/首字规则各不相同。唯一出口 = @ihui/ui-native 的 Avatar。
+  // 判据:消费面(排除 ui-native 基座与测试)里:
+  //   a) <AppImage>/<Image> 的 style 表达式引用 *avatar* 样式键;
+  //   b) <Text> 引用 *avatar*Fallback/Text/Placeholder/Initials 样式键;
+  //   c) 直接调用 avatarInitial( 自算首字。
+  // 静态宣传图/骨架等非身份头像用非 avatar 命名样式键,不靠豁免放行。
+  {
+    id: 'R39',
+    label: '头像重复手绘(本地 AppImage/Image + 兜底 Text + avatarInitial)',
+    count: countHandRolledAvatar,
+    fix: '身份头像一律改用 @ihui/ui-native 的 Avatar:传 size/name/source,圆角、底色、图片覆盖、失败与首字兜底由共享基座统一;禁止在页面里用 AppImage/Image + Text 自拼头像或自调 avatarInitial',
+  },
+  // R40:非 Button 路径直取 buttonAppearance(2026-12-17 立,李总「所有按钮都得统一」)。
+  // 按钮外观基座只在 @ihui/ui-native 的 button.tsx 内部使用;消费面仍散落
+  // `...buttonAppearance(tk, ...)` 手拼 View/Tappable 按钮,导致禁用态、按压反馈、
+  // 主题翻面、高度档位各自为政。所有消费面按钮统一走共享 Button(variant/size)。
+  {
+    id: 'R40',
+    label: '非 Button 路径直取 buttonAppearance 自绘按钮外观',
+    count: countDirectButtonAppearance,
+    fix: '删掉消费面对 buttonAppearance 的直接调用,按钮改用 @ihui/ui-native 的 Button(variant/size);不可点占位用 Button disabled;样式只留布局/宽度/外边距',
+  },
+  // R41:Button 仍用 className 手写底色/圆角/内边距等视觉覆盖(2026-12-17 立)。
+  // R35 只盯 style 覆盖,className 里的 `bg-cta/bg-warning/rounded-md/px-4/py-2.5`
+  // 会绕过基座 variant/size,造成同一粒按钮各屏各长一张脸。视觉档一律回到
+  // buttonVariants 的 variant/size;className/style 只留外边距、宽高、对齐等布局。
+  {
+    id: 'R41',
+    label: 'Button 用 className 手写底色/圆角/内边距等视觉覆盖',
+    count: countButtonClassNameVisualOverride,
+    fix: '删掉 Button className 上的 bg-*/rounded*/px-*/py-*/p-*/border-* 视觉类,改用共享 Button 的 variant/size;确认态请用共享语义变体(如 warning / warning-soft);className 只留外边距、宽高、对齐等布局类',
+  },
+  // R42:手写复选框盒(2026-12-17 立,李总「所有组件统一走共享实现」)。
+  // 复选框曾散落各屏自绘 16–20px 带描边小盒 + Check 图标,选中色、圆角、描边、
+  // 勾号各自为政;绑定行内交互的还容易与共享 Checkbox 行为分叉。唯一出口 =
+  // @ihui/ui-native 的 Checkbox(整行可点留空 onCheckedChange,独立勾选传回调)。
+  // 判据:
+  //   a) StyleSheet 键名含 check / SwitchBox 且同时定义 width+height+borderRadius+
+  //      (borderWidth|borderColor|backgroundColor) 的本地勾选框盒;
+  //   b) 行内 <View className="... h-4/w-4 ... rounded/border/bg-*"> 紧包 <Check 图标>。
+  {
+    id: 'R42',
+    label: '手写复选框盒(本地 check/checkBox 样式或 className 自绘 + Check 图标)',
+    count: countHandRolledCheckbox,
+    fix: '复选框一律改用 @ihui/ui-native 的 Checkbox:整行可点时留空 onCheckedChange 渲染纯视觉勾选框,由外层行响应按压;独立勾选传 onCheckedChange;禁止自绘带描边小盒或 h-4 w-4 bg-*/border-* 选中块 + Check 图标',
+  },
+  // R43:手写关闭按钮(2026-12-17 立,李总「所有按钮统一走共享实现」)。
+  // 关闭钮曾散落各屏用 Tappable/Pressable 包一个 X/CloseIcon 自绘,命中区、图标尺寸、
+  // 按压态、无障碍角色各屏一套。唯一出口 = @ihui/rn-app 的 CloseButton(尺寸取
+  // ICON_BUTTON_SIZES 五档、颜色走 muted/primary/onDark、交互继承共享 Button)。
+  // 判据:
+  //   a) <Tappable|Pressable ...> 的 accessibilityLabel 为关闭/close/dismiss/收起类文案
+  //      (含 t('common.close')/closeLabel/关闭),且标签体内直接渲染 <X|CloseIcon>;
+  //   b) 带三元切换的搜索开关(如 t('common.close') : t('common.search'))、纯文字「收起」、
+  //      删除/移除角标(accessibilityLabel 非关闭类)与遮罩层不在此档。
+  {
+    id: 'R43',
+    label: '手写关闭按钮(Tappable/Pressable + X/CloseIcon 自绘)',
+    count: countHandRolledCloseButton,
+    fix: '关闭按钮一律改用 @ihui/ui-native 的 CloseButton:尺寸取 3xs/2xs/sm/lg/xl 五档,色调取 muted/primary/onDark,无障碍文案经 accessibilityLabel 传入;禁止再自绘 Tappable/Pressable 包 X/CloseIcon',
+  },
+  // R44:手写纯图标按钮(2026-12-17 立,李总「所有按钮都得统一 整个项目不允许乱七八糟」)。
+  // 纯图标钮曾散落 91 处 <Tappable> 包单个 lucide 图标自绘,命中区/按压态/禁用态/图标尺寸
+  // 各屏一套。唯一出口 = @ihui/ui-native 的 Button(variant="icon-muted|secondary|tertiary|
+  // destructive|overlay...", size="icon-3xs..icon-xl")。
+  // 判据:非测试文件的 <Tappable> 标签体只含一个自闭合图标元素,且不是图片手势类——
+  // accessibilityRole 为 image/imagebutton 等非 button 角色、或只挂 onLongPress 不挂 onPress
+  // 的长按手势(二维码/图片保存)不在此档。
+  {
+    id: 'R44',
+    label: '手写纯图标按钮(Tappable 包单个图标自绘)',
+    count: countHandRolledIconButton,
+    fix: '纯图标按钮一律改用 @ihui/ui-native 的 Button:variant="icon-muted|secondary|tertiary|destructive|overlay...",size="icon-3xs|icon-2xs|icon-xs|icon-sm|icon|icon-lg|icon-xl";样式只留布局,禁止再写 Tappable 包单个图标自绘',
+  },
+  // R45:手写骨架屏(2026-12-17 立,李总「所有组件统一整合共用一个」)。
+  // 各屏曾自建 skeletonTitle / skeletonRow / skeletonLine 等样式块,肤色/圆角/高度/呼吸动画各屏一套,
+  // 且多数是静态灰块(暗档还是浅灰底,加载时一片白斑)。
+  // 唯一出口 = packages/app/src/components/ScreenStates.tsx 的 ScreenSkeleton(list/card/grid 三档,
+  // 底色 surface.muted + 呼吸动画),RN 端 Loading variant="skeleton" 只是它的薄壳。
+  // 判据:非测试文件、且不在两个共享出口文件里的 `(skeleton|shimmer)*` 样式键,其样式体含
+  // height/width/backgroundColor/borderRadius 任一视觉属性即计 1;仅布局包裹(如 skeletonRoot 只给
+  // padding)不算手写骨架块。
+  {
+    id: 'R45',
+    label: '手写骨架屏(skeleton*/shimmer* 自绘样式块)',
+    count: countHandRolledSkeleton,
+    fix: '骨架加载态一律改用 components/ScreenStates 的 ScreenSkeleton(variant="list|card|grid", count, colorScheme 显式传主题)或 Loading variant="skeleton";禁止再写本地 skeleton*/shimmer* 骨架块样式',
   },
 ]
 
@@ -576,7 +680,8 @@ function countDirectAlert(text, rel, raw) {
  * - 行内留痕 `button-exempt: 原因`(写在该样式键上方 6 行内)放行,一处只认领一块;
  * - 先剥注释再判,注释里的示例不算;测试文件与 button-appearance.ts 本体免判。
  */
-const R26_BTN_KEY = /(?:(?:Btn|Button)(?:Outline|Solid|Fill|Primary|Secondary|Ghost|Danger|Small|Large|Mini)?|Submit|Retry|Cta|Action|Trigger|Ghost|Confirm|Cancel|Withdraw|Upgrade|Purchase|Complete|Follow|Logout|Go)(?:Small|Large|Mini)?$|^(?:btn|button)(?:Outline|Solid|Fill|Primary|Secondary|Ghost|Danger|Text|Small|Large|Mini)?$/i
+const R26_BTN_KEY =
+  /(?:(?:Btn|Button)(?:Outline|Solid|Fill|Primary|Secondary|Ghost|Danger|Small|Large|Mini)?|Submit|Retry|Cta|Action|Trigger|Ghost|Confirm|Cancel|Withdraw|Upgrade|Purchase|Complete|Follow|Logout|Go)(?:Small|Large|Mini)?$|^(?:btn|button)(?:Outline|Solid|Fill|Primary|Secondary|Ghost|Danger|Text|Small|Large|Mini)?$/i
 const R26_STATE_KEY = /(?:Pressed|Disabled|Active|Hover|Face)$/i
 
 function countHandRolledButtonBlocks(text, rel, original) {
@@ -610,12 +715,23 @@ function countHandRolledButtonBlocks(text, rel, original) {
         const hasBorder = /borderWidth\s*:/.test(b) && /borderColor\s*:/.test(b)
         const hasHeight = /(?:^|\n)\s*(?:minHeight|height)\s*:/.test(b)
         const hasPaddingV = /(?:^|\n)\s*paddingVertical\s*:/.test(b)
+        // 2026-12-17 补词缝:按钮高度不一定写 height/paddingVertical —— 简写 padding 与
+        // paddingTop/paddingBottom 撑高的手写按钮(如 Help 相邻文章卡、选文件钮)此前全漏判。
+        const hasPaddingShorthand = /(?:^|\n)\s*padding(?:Top|Bottom)?\s*:/.test(b)
         const hasRadius = /borderRadius\s*:/.test(b)
         const migrated = /buttonAppearance\s*\(/.test(b)
         const width = (b.match(/^\s*width\s*:\s*([^,\n]+)/m) || [])[1]
         const fullWidth = width ? /100%|auto|flex/.test(width) : false
         const squareIcon = width && !fullWidth
-        if (!exempt && !migrated && (hasBg || hasBorder) && (hasHeight || hasPaddingV) && hasRadius && !squareIcon) n += 1
+        if (
+          !exempt &&
+          !migrated &&
+          (hasBg || hasBorder) &&
+          (hasHeight || hasPaddingV || hasPaddingShorthand) &&
+          hasRadius &&
+          !squareIcon
+        )
+          n += 1
       }
       key = null
     }
@@ -678,9 +794,7 @@ function countHandRolledBadge(text, rel, original) {
       body = parts.join('\n')
     }
     i = end
-    const exempt = raw
-      .slice(Math.max(0, start - 6), start + 1)
-      .some((l) => /badge-exempt:/.test(l))
+    const exempt = raw.slice(Math.max(0, start - 6), start + 1).some((l) => /badge-exempt:/.test(l))
     if (exempt) continue
     if (isBox) {
       const hasGeometry =
@@ -806,8 +920,9 @@ function countHandRolledEmpty(text, rel, raw) {
   // function EmptyState() 反而成了免检牌。现只认「真的消费了共享出口」:从 ScreenStates /
   // @ihui/rn-app 引入 EmptyState,或从端内 common/Empty 适配壳引入 Empty。
   const sharedEmpty =
-    /import\s+[^;\n]*\bEmptyState\b[^;\n]*from\s+['"](?:@ihui\/rn-app|[^'"]*ScreenStates)['"]/.test(mask) ||
-    /import\s+(?:type\s+)?[^;\n]*\bEmpty\b[^;\n]*from\s+['"][^'"]*common\/Empty['"]/.test(mask)
+    /import\s+[^;\n]*\bEmptyState\b[^;\n]*from\s+['"](?:@ihui\/rn-app|[^'"]*ScreenStates)['"]/.test(
+      mask,
+    ) || /import\s+(?:type\s+)?[^;\n]*\bEmpty\b[^;\n]*from\s+['"][^'"]*common\/Empty['"]/.test(mask)
   if (sharedEmpty) return 0
   const rawLines = (raw ?? text).split('\n')
   for (let i = 0; i < rawLines.length; i++) {
@@ -822,7 +937,8 @@ function countHandRolledEmpty(text, rel, raw) {
  * 唯一实现自身文件(ui-native 源码、ScreenStates/SearchInput)与测试文件免判;
  * 端内 common/Empty、common/Loading 属于适配壳/区块级包装,不在此档。
  */
-const R33_SHADOW_NAMES = /^(?:Avatar|Badge|Button|Card|CardHeader|CardTitle|CardDescription|CardContent|CardFooter|EmptyState|ErrorState|ScreenSkeleton|AppImage|Tappable|Switch|Checkbox|Radio|ProgressBar|AppModal|PressScale|FadeSlideIn|Tooltip|Sheet|Dialog|Collapsible|VipBadge|RatingStars|LabeledField)$/
+const R33_SHADOW_NAMES =
+  /^(?:Avatar|Badge|Button|Card|CardHeader|CardTitle|CardDescription|CardContent|CardFooter|EmptyState|ErrorState|ScreenSkeleton|AppImage|Tappable|Switch|Checkbox|Radio|ProgressBar|AppModal|PressScale|FadeSlideIn|Tooltip|Sheet|Dialog|Collapsible|VipBadge|RatingStars|LabeledField|OptionChip)$/
 /**
  * R34 专用计数:<Button> 的 style 引用了含 ...buttonAppearance(...) 的样式块,
  * 或 style 内联直接展开 buttonAppearance —— Button 与旧外观基座两套实现打架。
@@ -942,7 +1058,8 @@ function countButtonWithLegacyAppearance(text, rel) {
   return n
 }
 
-const R35_VISUAL_PROP_RE = /\b(?:backgroundColor|borderColor|borderRadius|borderWidth|fontSize|fontWeight)\s*:/
+const R35_VISUAL_PROP_RE =
+  /\b(?:backgroundColor|borderColor|borderRadius|borderWidth|fontSize|fontWeight)\s*:/
 
 /** R35 专用:同文件样式块是否给 Button 叠了视觉属性;块上方 240 字符内留 button-exempt: 的块放行。 */
 function styleBlockHasButtonVisualOverride(mask, raw, key) {
@@ -1065,10 +1182,16 @@ function countButtonWithVisualOverride(text, rel, raw) {
 function countLocalShadowComponent(text, rel) {
   if (/\/__tests__\/|\/tests\/|\.test\./.test(rel || '')) return 0
   if (/(?:^|\/)packages\/ui-native\/src\//.test(rel || '')) return 0
-  if (/(?:^|\/)packages\/app\/src\/components\/(?:ScreenStates|SearchInput|RatingStars|LabeledField)\.tsx$/.test(rel || '')) return 0
+  if (
+    /(?:^|\/)packages\/app\/src\/components\/(?:ScreenStates|SearchInput|RatingStars|LabeledField)\.tsx$/.test(
+      rel || '',
+    )
+  )
+    return 0
   const mask = stripAllCommentsKeepLen(text)
   let n = 0
-  const re = /^\s*(?:export\s+)?(?:default\s+)?(?:function\s+([A-Z][A-Za-z0-9_]*)\s*\(|(?:const|let|var)\s+([A-Z][A-Za-z0-9_]*)\s*(?::[^=]+)?=)/gm
+  const re =
+    /^\s*(?:export\s+)?(?:default\s+)?(?:function\s+([A-Z][A-Za-z0-9_]*)\s*\(|(?:const|let|var)\s+([A-Z][A-Za-z0-9_]*)\s*(?::[^=]+)?=)/gm
   let m
   while ((m = re.exec(mask))) {
     const name = m[1] || m[2]
@@ -1089,7 +1212,11 @@ function countHandRolledSearchField(text, rel, raw) {
   const exempt = new Set()
   for (let i = 0; i < rawLines.length; i++) {
     if (!R27_EXEMPT.test(rawLines[i])) continue
-    for (let k = Math.max(0, i - R27_EXEMPT_RADIUS); k <= Math.min(rawLines.length - 1, i + R27_EXEMPT_RADIUS); k++) {
+    for (
+      let k = Math.max(0, i - R27_EXEMPT_RADIUS);
+      k <= Math.min(rawLines.length - 1, i + R27_EXEMPT_RADIUS);
+      k++
+    ) {
       exempt.add(k)
     }
   }
@@ -2246,7 +2373,8 @@ function resolveAvatarPx(expr, consts) {
   m = /^rnRadius\[\s*['"]([A-Za-z0-9]+)['"]\s*\]$/.exec(s)
   if (m) return R37_STEP_PX[m[1]] ?? NaN
   if (s === 'RADIUS_FULL' || s === 'rnRadius.full' || s === 'rnRadiusFor.full') return 999
-  if (/^[A-Za-z_$][\w$]*$/.test(s) && Object.prototype.hasOwnProperty.call(consts, s)) return consts[s]
+  if (/^[A-Za-z_$][\w$]*$/.test(s) && Object.prototype.hasOwnProperty.call(consts, s))
+    return consts[s]
   return NaN
 }
 
@@ -2265,7 +2393,8 @@ function countAvatarShape(text, rel, raw) {
     if (r >= 999) return 1
     const w = resolveAvatarPx(wRaw, consts)
     const h = resolveAvatarPx(hRaw, consts)
-    if (!Number.isFinite(r) || !Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) return 0
+    if (!Number.isFinite(r) || !Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0)
+      return 0
     return r >= Math.min(w, h) / 2 ? 1 : 0
   }
   const blocks = collectAvatarBlocks(mask)
@@ -2284,12 +2413,14 @@ function countAvatarShape(text, rel, raw) {
   for (let i = 0; i < lines.length; i++) {
     if (blockLines.has(i)) continue
     const line = lines[i]
-    if (/\brounded-(?:full|pill)\b/.test(line) && (fileIsAvatar || R36_AVATAR_KEY.test(line))) n += 1
+    if (/\brounded-(?:full|pill)\b/.test(line) && (fileIsAvatar || R36_AVATAR_KEY.test(line)))
+      n += 1
   }
   if (fileIsAvatar) {
     const probes = []
     for (const sm of mask.matchAll(/style=\{\s*\{([^{}]*)\}\s*\}/g)) probes.push(sm[1])
-    for (const sm of mask.matchAll(/\b(?:const|let)\s+[A-Za-z_$][\w$]*\s*=\s*\{([^{}]*)\}/g)) probes.push(sm[1])
+    for (const sm of mask.matchAll(/\b(?:const|let)\s+[A-Za-z_$][\w$]*\s*=\s*\{([^{}]*)\}/g))
+      probes.push(sm[1])
     for (const body of probes) {
       const r = (/\bborderRadius\s*:\s*([^,\n}]+)/.exec(body) || [])[1]
       if (r == null) continue
@@ -2297,6 +2428,449 @@ function countAvatarShape(text, rel, raw) {
       const h = (/\bheight\s*:\s*([^,\n}]+)/.exec(body) || [])[1]
       n += judge(w, h, r)
     }
+  }
+  return n
+}
+
+/** 提取 JSX 开标签(括号/引号平衡,遇到顶层 > 结束)。 */
+function readJsxOpeningTag(text, start) {
+  let depth = 0
+  let quote = ''
+  for (let i = start; i < text.length; i++) {
+    const ch = text[i]
+    if (quote) {
+      if (ch === '\\') i += 1
+      else if (ch === quote) quote = ''
+      continue
+    }
+    if (ch === '"' || ch === "'" || ch === '`') {
+      quote = ch
+      continue
+    }
+    if (ch === '{') depth += 1
+    else if (ch === '}') depth -= 1
+    else if (ch === '>' && depth === 0) return text.slice(start, i + 1)
+  }
+  return ''
+}
+
+/** R38:手写选择片 —— 消费面仍用 Tappable + 本地 Chip/Pill 样式自绘可选标签。 */
+function countHandRolledOptionChip(text, rel) {
+  const r = rel || ''
+  if (/\/__tests__\/|\/tests\/|\.test\./.test(r)) return 0
+  if (/^packages\/ui-native\/src\//.test(r)) return 0
+  let n = 0
+  let from = 0
+  while (true) {
+    const at = text.indexOf('<Tappable', from)
+    if (at < 0) break
+    from = at + 9
+    const ch = text[at + 9]
+    if (ch && /[A-Za-z0-9_$]/.test(ch)) continue
+    const open = readJsxOpeningTag(text, at)
+    if (!open) continue
+    const closeAt = text.indexOf('</Tappable>', at + open.length)
+    const block = text.slice(at, closeAt < 0 ? at + open.length : closeAt + 11)
+    const role =
+      (open.match(/accessibilityRole\s*=\s*["'](radio|checkbox|tab|button)["']/) || [])[1] || ''
+    const refs = [...open.matchAll(/styles\.([A-Za-z0-9_$]+)/g)].map((m) => m[1])
+    const hasSelectedState = /accessibilityState\s*=\s*\{\{[^}]*(?:selected|checked)/.test(open)
+    const activeChip = refs.some((k) => /(?:Chip|Pill)(?:Active|On|Selected|Checked)$/i.test(k))
+    const baseChip = refs.some((k) => /(?:Chip|Pill)$/i.test(k))
+    const rowLevel = refs.some((k) => /(?:Row|Card|Item)$/i.test(k))
+    // className 自绘紧凑选择片(px-3 py-1.5 + 选中态 bg-cta/border-stroke-selected)
+    const classChip =
+      /\bpx-3\s+py-1\.5\b/.test(open) &&
+      /(?:bg-cta|border-stroke-selected)/.test(open) &&
+      /(?:active|selected|checked)/i.test(open)
+    // 内联样式自绘选择片(选中态 brand.cta / surface.inputBg + 水平垂直内边距)
+    const styleChip =
+      /(?:brand\.cta|surface\.inputBg)/.test(open) &&
+      /(?:paddingHorizontal|paddingVertical)/.test(open)
+    if (
+      activeChip ||
+      classChip ||
+      styleChip ||
+      (baseChip && (role === 'radio' || role === 'checkbox' || role === 'tab'))
+    ) {
+      n += 1
+      continue
+    }
+    if ((role === 'radio' || role === 'checkbox') && !rowLevel) {
+      const wrapsShared = /<(?:Radio|Checkbox|Button)\b/.test(block)
+      if (!wrapsShared) n += 1
+    }
+  }
+  // Button 被当成选择片涂 className 底色(应由 OptionChip 承接)
+  let fromBtn = 0
+  while (true) {
+    const at = text.indexOf('<Button', fromBtn)
+    if (at < 0) break
+    fromBtn = at + 7
+    const ch = text[fromBtn]
+    if (ch && /[A-Za-z0-9_$]/.test(ch)) continue
+    const open = readJsxOpeningTag(text, at)
+    if (!open) continue
+    if (
+      /\bpx-3\s+py-1\.5\b/.test(open) &&
+      /(?:bg-cta|bg-muted)/.test(open) &&
+      /(?:active|selected|checked)/i.test(open)
+    ) {
+      n += 1
+    }
+  }
+  return n
+}
+
+/** R39:头像重复手绘 —— 消费面用 AppImage/Image + 兜底 Text + avatarInitial 自拼头像。 */
+function countHandRolledAvatar(text, rel) {
+  const r = rel || ''
+  if (/\/__tests__\/|\/tests\/|\.test\./.test(r)) return 0
+  if (/^packages\/ui-native\/src\/avatar\.tsx$/.test(r)) return 0
+  const fileIsAvatar = /(?:^|\/)[^/]*avatar[^/]*\.(?:tsx?|jsx?)$/i.test(r)
+  let n = 0
+  for (const tag of ['AppImage', 'Image']) {
+    let from = 0
+    while (true) {
+      const at = text.indexOf('<' + tag, from)
+      if (at < 0) break
+      from = at + tag.length + 1
+      const ch = text[at + 1 + tag.length]
+      if (ch && /[A-Za-z0-9_$]/.test(ch)) continue
+      const open = readJsxOpeningTag(text, at)
+      if (!open) continue
+      const style = open.match(/\bstyle\s*=\s*\{([^}]*)\}/)
+      if ((style && /avatar/i.test(style[1])) || /\bavatar/i.test(open) || fileIsAvatar) n += 1
+    }
+  }
+  let tFrom = 0
+  while (true) {
+    const at = text.indexOf('<Text', tFrom)
+    if (at < 0) break
+    tFrom = at + 5
+    const ch = text[tFrom]
+    if (ch && /[A-Za-z0-9_$]/.test(ch)) continue
+    const open = readJsxOpeningTag(text, at)
+    if (!open) continue
+    const style = open.match(/\bstyle\s*=\s*\{([^}]*)\}/)
+    if (style && /avatar(?:FallbackText|Fallback|Placeholder|Initials|Text)\b/i.test(style[1]))
+      n += 1
+  }
+  const initialCalls = text.match(/\bavatarInitial\s*\(/g)
+  if (initialCalls) n += initialCalls.length
+  return n
+}
+
+/** R40:非 Button 路径直取 buttonAppearance(按钮已统一走共享 Button)。 */
+function countDirectButtonAppearance(text, rel) {
+  const r = rel || ''
+  if (/\/__tests__\/|\/tests\/|\.test\./.test(r)) return 0
+  if (/^packages\/ui-native\/src\//.test(r)) return 0
+  const m = text.match(/\bbuttonAppearance\s*\(/g)
+  return m ? m.length : 0
+}
+
+/**
+ * R41:Button 用 className 手写底色/圆角/内边距等视觉覆盖。
+ * 只拦视觉原子类;外边距(mt/mb)、宽高(h-auto/w-full)、对齐(flex-row/justify-*)、
+ * bg-transparent / px-0 / py-0 这类重置与布局类放行。行内 `button-exempt:` 豁免仍有效。
+ */
+function countButtonClassNameVisualOverride(text, rel, raw) {
+  if (/\/__tests__\/|\/tests\/|\.test\./.test(rel || '')) return 0
+  if (/(?:^|\/)packages\/ui-native\/src\/button\.tsx$/.test(rel || '')) return 0
+  const source = raw ?? text
+  const mask = stripAllCommentsKeepLen(source)
+  let n = 0
+  const re = /<Button(?![A-Za-z0-9_$])/g
+  let m
+  while ((m = re.exec(mask))) {
+    const start = m.index
+    let i = start + m[0].length
+    let depth = 0
+    let quote = null
+    let end = -1
+    for (; i < mask.length; i++) {
+      const c = mask[i]
+      if (quote) {
+        if (c === '\\') i++
+        else if (c === quote) quote = null
+        continue
+      }
+      if (c === "'" || c === '"' || c === '`') {
+        quote = c
+        continue
+      }
+      if (c === '{') depth++
+      else if (c === '}') depth--
+      else if (c === '>' && depth === 0) {
+        end = i
+        break
+      }
+    }
+    if (end < 0) continue
+    if (source.slice(Math.max(0, start - 240), end + 1).includes('button-exempt:')) continue
+    const tag = mask.slice(start, end + 1)
+    const cm = /\bclassName\s*=/.exec(tag)
+    if (!cm) continue
+    let j = cm.index + cm[0].length
+    while (j < tag.length && /\s/.test(tag[j])) j++
+    let val = ''
+    const q0 = tag[j]
+    if (q0 === '"' || q0 === "'" || q0 === '`') {
+      let k = j + 1
+      while (k < tag.length) {
+        if (tag[k] === '\\') {
+          k += 2
+          continue
+        }
+        if (tag[k] === q0) break
+        k++
+      }
+      val = tag.slice(j + 1, k)
+    } else if (q0 === '{') {
+      let d = 0
+      let q = null
+      let k = j
+      for (; k < tag.length; k++) {
+        const c = tag[k]
+        if (q) {
+          if (c === '\\') k++
+          else if (c === q) q = null
+          continue
+        }
+        if (c === "'" || c === '"' || c === '`') {
+          q = c
+          continue
+        }
+        if (c === '{') d++
+        else if (c === '}') {
+          d--
+          if (d === 0) break
+        }
+      }
+      val = tag.slice(j + 1, k)
+    } else {
+      continue
+    }
+    const VISUAL_CLASS =
+      /(?:^|[\s"'`{])(?:bg-(?!transparent(?:\b|["'`\s}]))[a-z0-9-]+|rounded(?:$|[\s"'`}])|rounded-[a-z0-9]+|px-(?!0(?:\b|["'`\s}]))[0-9.]+|py-(?!0(?:\b|["'`\s}]))[0-9.]+|p-(?!0(?:\b|["'`\s}]))[0-9.]+|border(?:$|[\s"'`}])|border-[a-z0-9-]+)/
+    if (VISUAL_CLASS.test(val)) n += 1
+  }
+  return n
+}
+
+/**
+ * R42:手写复选框盒(本地 check/checkBox 样式或 h-4 w-4 选中块 + Check 图标)。
+ * 共享 Checkbox 的几何/描边/选中色/勾号由 @ihui/ui-native 统一兜底;
+ * 消费面只许引用 <Checkbox>,不再自建带描边小盒。知识库屏给共享 Checkbox
+ * 加 marginTop 的 `checkBox: { marginTop }` 无尺寸/描边,不算手绘盒。
+ */
+function countHandRolledCheckbox(text, rel) {
+  if (/\/__tests__\/|\/tests\/|\.test\./.test(rel || '')) return 0
+  if (/(?:^|\/)packages\/ui-native\/src\/checkbox\.tsx$/.test(rel || '')) return 0
+  let n = 0
+  const boxRe = /([A-Za-z0-9_$]+)\s*:\s*\{([^{}]*)\}/g
+  let m
+  while ((m = boxRe.exec(text))) {
+    const key = m[1]
+    if (!/(?:[Cc]heck|[Ss]witchBox)/.test(key)) continue
+    const body = m[2]
+    if (!/\bwidth\s*:/.test(body) || !/\bheight\s*:/.test(body)) continue
+    if (!/\bborderRadius\s*:/.test(body)) continue
+    if (!/\b(?:borderWidth|borderColor|backgroundColor)\s*:/.test(body)) continue
+    n += 1
+  }
+  const inlineRe =
+    /<View\b[^>]*\bclassName\s*=\s*["'`][^"'`]*\b(?:w-[45]|h-[45])\b[^"'`]*\b(?:rounded|border|bg-)[^"'`]*["'`][^>]*>[\s\S]{0,160}?<Check\b/g
+  const inline = text.match(inlineRe)
+  if (inline) n += inline.length
+  return n
+}
+
+function countHandRolledCloseButton(text, rel) {
+  if (/\/__tests__\/|\/tests\/|\.test\./.test(rel || '')) return 0
+  if (/(?:^|\/)packages\/ui-native\/src\/close-button\.tsx$/.test(rel || '')) return 0
+  let n = 0
+  const btnRe = /<(Tappable|Pressable)\b([^>]*)>([\s\S]*?)<\/\1>/g
+  let m
+  while ((m = btnRe.exec(text))) {
+    const attrs = m[2]
+    const body = m[3]
+    const labelMatch = attrs.match(
+      /\baccessibilityLabel\s*=\s*(?:"([^"]*)"|'([^']*)'|\{((?:[^{}]|\{[^{}]*\})*)\})/,
+    )
+    if (!labelMatch) continue
+    const labelExpr = labelMatch[1] ?? labelMatch[2] ?? labelMatch[3] ?? ''
+    if (/\?/.test(labelExpr)) continue
+    if (!/(?:close|dismiss|关闭|收起)/i.test(labelExpr)) continue
+    if (!/<(?:X|CloseIcon)\b/.test(body)) continue
+    if (/<CloseButton\b/.test(body)) continue
+    n += 1
+  }
+  return n
+}
+
+/**
+ * R44:手写纯图标按钮 —— 消费面仍用 <Tappable> 包单个(或 View 包裹的)图标元素自绘。
+ * 用 TypeScript AST 解析,避免属性里带 `=>`/对象/三元时正则被截断。
+ * 放行:非 button 角色、只挂 onLongPress 的长按手势、含文字(Text/JsxText/表达式内容)、
+ * 含图片类元素(AppImage/Image/Avatar/Animated.*)的图片或视频封面。
+ */
+function countHandRolledIconButton(text, rel) {
+  if (/\/__tests__\/|\/tests\/|\.test\./.test(rel || '')) return 0
+  if (/(?:^|\/)packages\/ui-native\/src\/(?:button|close-button)\.tsx$/.test(rel || '')) return 0
+  if (!/<Tappable\b/.test(text)) return 0
+  const sf = ts.createSourceFile(
+    rel || 'x.tsx',
+    text,
+    ts.ScriptTarget.Latest,
+    true,
+    /\.ts$/.test(rel || '') && !/\.tsx$/.test(rel || '') ? ts.ScriptKind.TS : ts.ScriptKind.TSX,
+  )
+  const NON_ICON = new Set([
+    'View',
+    'Text',
+    'Image',
+    'AppImage',
+    'Avatar',
+    'LogoWordmark',
+    'ProgressBar',
+    'Pressable',
+    'Tappable',
+    'Button',
+    'CloseButton',
+    'OptionChip',
+    'ScrollView',
+    'TextInput',
+    'TextField',
+    'Switch',
+    'Checkbox',
+    'Radio',
+    'ActivityIndicator',
+    'Loading',
+    'Svg',
+    'Path',
+    'Circle',
+    'Rect',
+    'Defs',
+    'LinearGradient',
+    'Stop',
+    'MaterialList',
+    'Video',
+  ])
+  const IMAGE_LIKE = /^(?:AppImage|Image|Avatar|LogoWordmark|Video|Animated(?:\.|$))/
+  let n = 0
+  const attrName = (a) => (ts.isJsxAttribute(a) ? a.name.getText(sf) : '')
+  const roleOf = (attrs) => {
+    for (const a of attrs) {
+      if (!ts.isJsxAttribute(a)) continue
+      const name = attrName(a)
+      if (name !== 'accessibilityRole' && name !== 'role') continue
+      const init = a.initializer
+      if (!init) return ''
+      if (ts.isStringLiteral(init)) return init.text
+      if (ts.isJsxExpression(init) && init.expression) {
+        if (
+          ts.isStringLiteral(init.expression) ||
+          ts.isNoSubstitutionTemplateLiteral(init.expression)
+        ) {
+          return init.expression.text
+        }
+        return 'dynamic'
+      }
+      return ''
+    }
+    return ''
+  }
+  const visit = (node) => {
+    if (ts.isJsxElement(node) && node.openingElement.tagName.getText(sf) === 'Tappable') {
+      const attrs = node.openingElement.attributes.properties
+      const names = attrs.filter(ts.isJsxAttribute).map(attrName)
+      const role = roleOf(attrs)
+      if (role && role !== 'button') {
+        ts.forEachChild(node, visit)
+        return
+      }
+      if (!names.includes('onPress')) {
+        ts.forEachChild(node, visit)
+        return
+      }
+      let hasText = false
+      let hasImageLike = false
+      let hasNonIconContent = false
+      let iconCount = 0
+      const containsJsx = (e) => {
+        if (!e) return false
+        if (ts.isJsxElement(e) || ts.isJsxSelfClosingElement(e) || ts.isJsxFragment(e)) return true
+        let found = false
+        ts.forEachChild(e, (c) => {
+          if (!found && containsJsx(c)) found = true
+        })
+        return found
+      }
+      const scan = (x) => {
+        if (ts.isJsxText(x)) {
+          if (x.getText(sf).trim()) hasText = true
+          return
+        }
+        if (ts.isJsxExpression(x)) {
+          // 空表达式(注释占位)放行;子树里含 JSX 的条件/映射继续下钻;其余表达式视为内容(标签/计数/函数文字)
+          const e = x.expression
+          if (!e) return
+          if (containsJsx(e)) {
+            ts.forEachChild(e, scan)
+            return
+          }
+          hasNonIconContent = true
+          return
+        }
+        if (ts.isJsxSelfClosingElement(x) || ts.isJsxOpeningElement(x)) {
+          const tag = x.tagName.getText(sf)
+          if (tag === 'Text' || tag === 'TextField') hasText = true
+          if (IMAGE_LIKE.test(tag)) hasImageLike = true
+          const base = tag.split('.')[0]
+          if (!NON_ICON.has(tag) && !NON_ICON.has(base) && !IMAGE_LIKE.test(tag)) iconCount += 1
+          return
+        }
+        if (ts.isJsxElement(x)) {
+          const tag = x.openingElement.tagName.getText(sf)
+          if (tag === 'Text' || tag === 'TextField') hasText = true
+          if (IMAGE_LIKE.test(tag)) hasImageLike = true
+          const base = tag.split('.')[0]
+          if (!NON_ICON.has(tag) && !NON_ICON.has(base) && !IMAGE_LIKE.test(tag)) iconCount += 1
+          for (const c of x.children) scan(c)
+          return
+        }
+        if (ts.isJsxFragment(x)) {
+          for (const c of x.children) scan(c)
+          return
+        }
+        ts.forEachChild(x, scan)
+      }
+      for (const c of node.children) scan(c)
+      if (!hasText && !hasImageLike && !hasNonIconContent && iconCount === 1) n += 1
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(sf)
+  return n
+}
+
+/**
+ * R45:手写骨架屏 —— 非共享出口文件里的 skeleton 或 shimmer 前缀样式块(自身带视觉几何/底色)。
+ * 两个共享出口文件放行:ScreenStates.tsx(唯一实现)与 mobile-rn 的 Loading.tsx(薄壳包装,
+ * skeletonRoot 只有布局 padding 也不会命中视觉属性判据)。
+ */
+function countHandRolledSkeleton(text, rel) {
+  if (/\/__tests__\/|\/tests\/|\.test\./.test(rel || '')) return 0
+  if (/(?:^|\/)packages\/app\/src\/components\/ScreenStates\.tsx$/.test(rel || '')) return 0
+  if (/(?:^|\/)apps\/mobile-rn\/src\/components\/common\/Loading\.tsx$/.test(rel || '')) return 0
+  if (!/(?:skeleton|shimmer)/i.test(text)) return 0
+  const re = /\b(?:skeleton|shimmer)[A-Za-z0-9_]*\s*:\s*\{([^{}]|\{[^{}]*\})*\}/gi
+  let n = 0
+  let m
+  while ((m = re.exec(text))) {
+    if (/(?:height|width|backgroundColor|borderRadius)\s*:/.test(m[0])) n += 1
   }
   return n
 }
@@ -2919,170 +3493,143 @@ function selfTest() {
     // R26 手写按钮外观块:三件套齐该拦 / 展开基座放行 / 方形图标钮不算 /
     // 状态叠加不算 / 文字键不算 / 留痕放行
     {
-      text:
-        "    submitBtn: {\n      height: rnControlHeight.touch,\n      borderRadius: rnRadius.md,\n      backgroundColor: tk.brand.cta,\n      alignItems: 'center',\n    },",
+      text: "    submitBtn: {\n      height: rnControlHeight.touch,\n      borderRadius: rnRadius.md,\n      backgroundColor: tk.brand.cta,\n      alignItems: 'center',\n    },",
       id: 'R26',
       want: 1,
     },
     {
-      text:
-        "    submitBtn: {\n      ...buttonAppearance(tk, 'primary', 'touch'),\n      marginTop: 8,\n    },",
+      text: "    submitBtn: {\n      ...buttonAppearance(tk, 'primary', 'touch'),\n      marginTop: 8,\n    },",
       id: 'R26',
       want: 0,
     },
     {
-      text:
-        '    closeBtn: {\n      width: 32,\n      height: 32,\n      borderRadius: 16,\n      backgroundColor: tk.surface.muted,\n    },',
+      text: '    closeBtn: {\n      width: 32,\n      height: 32,\n      borderRadius: 16,\n      backgroundColor: tk.surface.muted,\n    },',
       id: 'R26',
       want: 0,
     },
     {
-      text:
-        '    btnPressed: {\n      height: 44,\n      borderRadius: 6,\n      backgroundColor: c,\n    },',
+      text: '    btnPressed: {\n      height: 44,\n      borderRadius: 6,\n      backgroundColor: c,\n    },',
       id: 'R26',
       want: 0,
     },
     {
-      text:
-        '    submitBtnText: {\n      height: 44,\n      borderRadius: 6,\n      backgroundColor: c,\n    },',
+      text: '    submitBtnText: {\n      height: 44,\n      borderRadius: 6,\n      backgroundColor: c,\n    },',
       id: 'R26',
       want: 0,
     },
     {
-      text:
-        '// button-exempt: 原生截图浮层\n    zoomBtn: {\n      height: 44,\n      borderRadius: 6,\n      backgroundColor: c,\n    },',
+      text: '// button-exempt: 原生截图浮层\n    zoomBtn: {\n      height: 44,\n      borderRadius: 6,\n      backgroundColor: c,\n    },',
       id: 'R26',
       want: 0,
     },
     {
       // 2026-12-16:带类型断言的收尾(`} as ViewStyle,` / `} as const,`)同样计数
-      text:
-        "    submitBtn: {\n      height: 44,\n      borderRadius: 6,\n      backgroundColor: tk.brand.cta,\n    } as ViewStyle,",
+      text: '    submitBtn: {\n      height: 44,\n      borderRadius: 6,\n      backgroundColor: tk.brand.cta,\n    } as ViewStyle,',
       id: 'R26',
       want: 1,
     },
     {
-      text:
-        "    submitBtn: {\n      height: 44,\n      borderRadius: 6,\n      backgroundColor: tk.brand.cta,\n    } as const,",
+      text: '    submitBtn: {\n      height: 44,\n      borderRadius: 6,\n      backgroundColor: tk.brand.cta,\n    } as const,',
       id: 'R26',
       want: 1,
     },
     {
-      text:
-        "    submitBtn: {\n      ...buttonAppearance(tk, 'primary', 'touch'),\n    } as ViewStyle,",
+      text: "    submitBtn: {\n      ...buttonAppearance(tk, 'primary', 'touch'),\n    } as ViewStyle,",
       id: 'R26',
       want: 0,
     },
     {
       // 2026-12-16:带类型断言的块也能认领 button-exempt 留痕
-      text:
-        '// button-exempt: 会员金标身份色\n    zoomBtn: {\n      height: 44,\n      borderRadius: 6,\n      backgroundColor: c,\n    } as ViewStyle,',
+      text: '// button-exempt: 会员金标身份色\n    zoomBtn: {\n      height: 44,\n      borderRadius: 6,\n      backgroundColor: c,\n    } as ViewStyle,',
       id: 'R26',
       want: 0,
     },
     {
       // 2026-12-16:补认 paddingVertical 撑高的手写按钮(原只认显式 height/minHeight)
-      text:
-        "    submitBtn: {\n      paddingVertical: rnSpacing.md,\n      borderRadius: rnRadiusFor.control,\n      backgroundColor: tk.brand.cta,\n      alignItems: 'center',\n    },",
+      text: "    submitBtn: {\n      paddingVertical: rnSpacing.md,\n      borderRadius: rnRadiusFor.control,\n      backgroundColor: tk.brand.cta,\n      alignItems: 'center',\n    },",
       id: 'R26',
       want: 1,
     },
     {
-      text:
-        "    submitBtn: {\n      ...buttonAppearance(tk, 'primary', 'regular'),\n      paddingHorizontal: rnSpacing.md,\n    },",
+      text: "    submitBtn: {\n      ...buttonAppearance(tk, 'primary', 'regular'),\n      paddingHorizontal: rnSpacing.md,\n    },",
       id: 'R26',
       want: 0,
     },
     {
-      text:
-        '// button-exempt: 跨端几何契约常量钉死\n    submitBtn: {\n      paddingVertical: rnSpacing.md,\n      borderRadius: rnRadiusFor.control,\n      backgroundColor: tk.brand.cta,\n    },',
+      text: '// button-exempt: 跨端几何契约常量钉死\n    submitBtn: {\n      paddingVertical: rnSpacing.md,\n      borderRadius: rnRadiusFor.control,\n      backgroundColor: tk.brand.cta,\n    },',
       id: 'R26',
       want: 0,
     },
     {
       // 2026-12-16:语义键名(非 *Btn/*Button)且大小写不敏感
-      text:
-        "    submit: {\n      height: rnControlHeight.touch,\n      borderRadius: rnRadiusFor.control,\n      backgroundColor: tk.brand.cta,\n    },",
+      text: '    submit: {\n      height: rnControlHeight.touch,\n      borderRadius: rnRadiusFor.control,\n      backgroundColor: tk.brand.cta,\n    },',
       id: 'R26',
       want: 1,
     },
     {
-      text:
-        "    action: {\n      paddingVertical: rnSpacing.sm,\n      borderRadius: rnRadiusFor.control,\n      backgroundColor: tk.surface.muted,\n    },",
+      text: '    action: {\n      paddingVertical: rnSpacing.sm,\n      borderRadius: rnRadiusFor.control,\n      backgroundColor: tk.surface.muted,\n    },',
       id: 'R26',
       want: 1,
     },
     {
       // 2026-12-16:纯描边按钮(无 backgroundColor,只带 borderWidth + borderColor)
-      text:
-        "    retryBtn: {\n      paddingVertical: rnSpacing.xs,\n      borderRadius: rnRadiusFor.control,\n      borderWidth: 1,\n      borderColor: tk.stroke.default,\n    },",
+      text: '    retryBtn: {\n      paddingVertical: rnSpacing.xs,\n      borderRadius: rnRadiusFor.control,\n      borderWidth: 1,\n      borderColor: tk.stroke.default,\n    },',
       id: 'R26',
       want: 1,
     },
     {
-      text:
-        "    ghost: {\n      minHeight: rnControlHeight.medium,\n      borderRadius: rnRadiusFor.control,\n      borderWidth: StyleSheet.hairlineWidth,\n      borderColor: tk.stroke.default,\n    },",
+      text: '    ghost: {\n      minHeight: rnControlHeight.medium,\n      borderRadius: rnRadiusFor.control,\n      borderWidth: StyleSheet.hairlineWidth,\n      borderColor: tk.stroke.default,\n    },',
       id: 'R26',
       want: 1,
     },
     {
-      text:
-        "    ctaGhost: {\n      minHeight: 40,\n      borderRadius: rnRadiusFor.control,\n      backgroundColor: tk.surface.card,\n    },",
+      text: '    ctaGhost: {\n      minHeight: 40,\n      borderRadius: rnRadiusFor.control,\n      backgroundColor: tk.surface.card,\n    },',
       id: 'R26',
       want: 1,
     },
     {
-      text:
-        "    actionDisabled: {\n      height: 44,\n      borderRadius: 6,\n      backgroundColor: c,\n    },",
+      text: '    actionDisabled: {\n      height: 44,\n      borderRadius: 6,\n      backgroundColor: c,\n    },',
       id: 'R26',
       want: 0,
     },
     {
-      text:
-        "    answerEntry: {\n      minHeight: 32,\n      borderRadius: rnRadius.md,\n      backgroundColor: tk.surface.card,\n    },",
+      text: '    answerEntry: {\n      minHeight: 32,\n      borderRadius: rnRadius.md,\n      backgroundColor: tk.surface.card,\n    },',
       id: 'R26',
       want: 0,
     },
     {
-      text:
-        "    masterEntry: {\n      padding: 16,\n      borderRadius: rnRadiusFor.card,\n      backgroundColor: tk.surface.card,\n    },",
+      text: '    masterEntry: {\n      padding: 16,\n      borderRadius: rnRadiusFor.card,\n      backgroundColor: tk.surface.card,\n    },',
       id: 'R26',
       want: 0,
     },
     {
-      text:
-        '// button-exempt: 跨端几何契约\n    stateGhostBtn: {\n      paddingVertical: 9,\n      borderRadius: rnRadiusFor.control,\n      borderWidth: 1,\n      borderColor: tk.stroke.subtle,\n    },',
+      text: '// button-exempt: 跨端几何契约\n    stateGhostBtn: {\n      paddingVertical: 9,\n      borderRadius: rnRadiusFor.control,\n      borderWidth: 1,\n      borderColor: tk.stroke.subtle,\n    },',
       id: 'R26',
       want: 0,
     },
     // R32:手搓徽标几何 —— 盒/文字未走 badgeBox/badgeTextStyle 即红;方形数字角标与纯色叠加放行
     {
-      text:
-        "    badge: {\n      paddingHorizontal: rnSpacing.sm,\n      paddingVertical: 2,\n      borderRadius: rnRadiusFor.chip,\n      backgroundColor: tk.surface.muted,\n    },",
+      text: '    badge: {\n      paddingHorizontal: rnSpacing.sm,\n      paddingVertical: 2,\n      borderRadius: rnRadiusFor.chip,\n      backgroundColor: tk.surface.muted,\n    },',
       id: 'R32',
       want: 1,
     },
     {
-      text:
-        "    badge: {\n      ...badgeBox,\n      backgroundColor: tk.surface.muted,\n    },",
+      text: '    badge: {\n      ...badgeBox,\n      backgroundColor: tk.surface.muted,\n    },',
       id: 'R32',
       want: 0,
     },
     {
-      text:
-        "    badge: {\n      minWidth: 16,\n      height: 16,\n      paddingHorizontal: rnSpacing.xs,\n      borderRadius: rnRadiusFor.chip,\n      backgroundColor: tk.danger.DEFAULT,\n    },",
+      text: '    badge: {\n      minWidth: 16,\n      height: 16,\n      paddingHorizontal: rnSpacing.xs,\n      borderRadius: rnRadiusFor.chip,\n      backgroundColor: tk.danger.DEFAULT,\n    },',
       id: 'R32',
       want: 0,
     },
     {
-      text:
-        '    badgeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },',
+      text: '    badgeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },',
       id: 'R32',
       want: 1,
     },
     {
-      text:
-        '    badgeText: {\n      ...badgeTextStyle,\n      color: tk.text.secondary,\n    },',
+      text: '    badgeText: {\n      ...badgeTextStyle,\n      color: tk.text.secondary,\n    },',
       id: 'R32',
       want: 0,
     },
@@ -3092,8 +3639,7 @@ function selfTest() {
       want: 0,
     },
     {
-      text:
-        '// badge-exempt: 排名角标数字，走方形角标几何\n    rankBadgeText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight } as TextStyle,',
+      text: '// badge-exempt: 排名角标数字，走方形角标几何\n    rankBadgeText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight } as TextStyle,',
       id: 'R32',
       want: 0,
     },
@@ -3134,7 +3680,12 @@ function selfTest() {
       want: 0,
       rel: 'packages/ui-native/src/button.tsx',
     },
-    { text: 'function renderButtonLabel() {}', id: 'R30', want: 0, rel: 'apps/mobile-rn/src/x.tsx' },
+    {
+      text: 'function renderButtonLabel() {}',
+      id: 'R30',
+      want: 0,
+      rel: 'apps/mobile-rn/src/x.tsx',
+    },
     // R31:手搓空态 —— 自绘 emptyText/emptyWrap 一套即红;已消费 EmptyState 的文件与豁免留痕放行
     {
       text: 'const s = StyleSheet.create({ emptyWrap: { flex: 1 }, emptyText: { color: c } })',
@@ -3155,7 +3706,12 @@ function selfTest() {
       want: 0,
       rel: 'apps/mobile-rn/src/screens/XScreen.tsx',
     },
-    { text: '// 注释里的 emptyText: 不算\nconst s = {}', id: 'R31', want: 0, rel: 'apps/mobile-rn/src/x.tsx' },
+    {
+      text: '// 注释里的 emptyText: 不算\nconst s = {}',
+      id: 'R31',
+      want: 0,
+      rel: 'apps/mobile-rn/src/x.tsx',
+    },
     {
       text: '// empty-exempt: 这是空草稿占位不是空态\nconst s = { emptyText: {} }',
       id: 'R31',
@@ -3165,7 +3721,11 @@ function selfTest() {
     // 豁免通道统一:行注释与块注释都认(2026-12-15 修 —— rawLines 曾取剥过注释的 clean 文本,
     // 行注释留痕到计数函数时已被抹空,整族 `// xxx-exempt:` 静默失效)
     { text: '// alert-exempt: 系统级权限引导用原生弹窗\nAlert.alert(t, m)', id: 'R25', want: 0 },
-    { text: '// clipboard-exempt: 只读剪贴板判断\nawait Clipboard.setStringAsync(s)', id: 'R21', want: 0 },
+    {
+      text: '// clipboard-exempt: 只读剪贴板判断\nawait Clipboard.setStringAsync(s)',
+      id: 'R21',
+      want: 0,
+    },
     { text: '// log-exempt: 启动期排查\nconsole.log(x)', id: 'R11', want: 0 },
     { text: '// money-exempt: 分转元本地手算\nconst y = (x / 100).toFixed(2)', id: 'R15', want: 0 },
     {
@@ -3174,42 +3734,82 @@ function selfTest() {
       want: 1,
     },
     // R26 扩围:Btn 中缀变体(followBtnOutline / resultBtnOutline)也要拦
-    { text: 'const s = StyleSheet.create({\n  followBtnOutline: {\n    borderWidth: 1,\n    borderColor: c,\n    borderRadius: 6,\n    paddingVertical: 6,\n  },\n})', id: 'R26', want: 1 },
+    {
+      text: 'const s = StyleSheet.create({\n  followBtnOutline: {\n    borderWidth: 1,\n    borderColor: c,\n    borderRadius: 6,\n    paddingVertical: 6,\n  },\n})',
+      id: 'R26',
+      want: 1,
+    },
     // R31 补词缝:本地 function EmptyState 不再是免检牌,必须真的 import 共享出口
-    { text: 'function EmptyState() { return null }\nconst s = StyleSheet.create({ emptyText: { color: c } })', id: 'R31', want: 1, rel: 'apps/mobile-rn/src/components/ModelList.tsx' },
+    {
+      text: 'function EmptyState() { return null }\nconst s = StyleSheet.create({ emptyText: { color: c } })',
+      id: 'R31',
+      want: 1,
+      rel: 'apps/mobile-rn/src/components/ModelList.tsx',
+    },
     // R33:本地同名组件声明拦下;共享 import 与唯一实现自身放行
-    { text: 'function Avatar({ uri }) { return null }', id: 'R33', want: 1, rel: 'packages/app/src/features/chat-room/ChatRoomScreen.tsx' },
-    { text: "import { Avatar } from '@ihui/ui-native'\nconst x = <Avatar />", id: 'R33', want: 0, rel: 'packages/app/src/features/chat-room/ChatRoomScreen.tsx' },
-    { text: 'export function EmptyState() { return null }', id: 'R33', want: 0, rel: 'packages/app/src/components/ScreenStates.tsx' },
-    { text: 'const Badge = memo(function Badge() { return null })', id: 'R33', want: 1, rel: 'apps/mobile-rn/src/x.tsx' },
-    { text: 'function Checkbox() { return null }', id: 'R33', want: 1, rel: 'apps/mobile-rn/src/x.tsx' },
-    { text: 'function Radio() { return null }', id: 'R33', want: 1, rel: 'apps/mobile-rn/src/x.tsx' },
-    { text: 'function ProgressBar() { return null }', id: 'R33', want: 1, rel: 'apps/mobile-rn/src/x.tsx' },
+    {
+      text: 'function Avatar({ uri }) { return null }',
+      id: 'R33',
+      want: 1,
+      rel: 'packages/app/src/features/chat-room/ChatRoomScreen.tsx',
+    },
+    {
+      text: "import { Avatar } from '@ihui/ui-native'\nconst x = <Avatar />",
+      id: 'R33',
+      want: 0,
+      rel: 'packages/app/src/features/chat-room/ChatRoomScreen.tsx',
+    },
+    {
+      text: 'export function EmptyState() { return null }',
+      id: 'R33',
+      want: 0,
+      rel: 'packages/app/src/components/ScreenStates.tsx',
+    },
+    {
+      text: 'const Badge = memo(function Badge() { return null })',
+      id: 'R33',
+      want: 1,
+      rel: 'apps/mobile-rn/src/x.tsx',
+    },
+    {
+      text: 'function Checkbox() { return null }',
+      id: 'R33',
+      want: 1,
+      rel: 'apps/mobile-rn/src/x.tsx',
+    },
+    {
+      text: 'function Radio() { return null }',
+      id: 'R33',
+      want: 1,
+      rel: 'apps/mobile-rn/src/x.tsx',
+    },
+    {
+      text: 'function ProgressBar() { return null }',
+      id: 'R33',
+      want: 1,
+      rel: 'apps/mobile-rn/src/x.tsx',
+    },
     // R34:<Button> 不得再挂 buttonAppearance 样式块;纯布局放行,Tappable 与内联/注释不误伤
     {
-      text:
-        "const s = StyleSheet.create({\n  saveBtn: {\n    ...buttonAppearance(tk, 'primary', 'touch'),\n    marginTop: 8,\n  },\n})\n<Button style={styles.saveBtn} onPress={f}>保存</Button>",
+      text: "const s = StyleSheet.create({\n  saveBtn: {\n    ...buttonAppearance(tk, 'primary', 'touch'),\n    marginTop: 8,\n  },\n})\n<Button style={styles.saveBtn} onPress={f}>保存</Button>",
       id: 'R34',
       want: 1,
       rel: 'apps/mobile-rn/src/x.tsx',
     },
     {
-      text:
-        "const s = StyleSheet.create({\n  saveBtn: { marginTop: 8 },\n})\n<Button variant=\"default\" size=\"touch\" style={styles.saveBtn} onPress={f}>保存</Button>",
+      text: 'const s = StyleSheet.create({\n  saveBtn: { marginTop: 8 },\n})\n<Button variant="default" size="touch" style={styles.saveBtn} onPress={f}>保存</Button>',
       id: 'R34',
       want: 0,
       rel: 'apps/mobile-rn/src/x.tsx',
     },
     {
-      text:
-        "const s = StyleSheet.create({\n  saveBtn: {\n    ...buttonAppearance(tk, 'primary', 'touch'),\n  },\n})\n<Button style={{ ...buttonAppearance(tk, 'primary', 'touch') }} onPress={f}>保存</Button>",
+      text: "const s = StyleSheet.create({\n  saveBtn: {\n    ...buttonAppearance(tk, 'primary', 'touch'),\n  },\n})\n<Button style={{ ...buttonAppearance(tk, 'primary', 'touch') }} onPress={f}>保存</Button>",
       id: 'R34',
       want: 1,
       rel: 'apps/mobile-rn/src/x.tsx',
     },
     {
-      text:
-        "const s = StyleSheet.create({\n  saveBtn: {\n    ...buttonAppearance(tk, 'primary', 'touch'),\n  },\n})\n<Tappable style={styles.saveBtn} onPress={f}>保存</Tappable>",
+      text: "const s = StyleSheet.create({\n  saveBtn: {\n    ...buttonAppearance(tk, 'primary', 'touch'),\n  },\n})\n<Tappable style={styles.saveBtn} onPress={f}>保存</Tappable>",
       id: 'R34',
       want: 0,
       rel: 'apps/mobile-rn/src/x.tsx',
@@ -3228,29 +3828,25 @@ function selfTest() {
       rel: 'apps/mobile-rn/src/x.tsx',
     },
     {
-      text:
-        "const s = StyleSheet.create({\n  saveBtn: {\n    borderRadius: rnRadius.md,\n    marginTop: 8,\n  },\n})\n<Button style={styles.saveBtn} onPress={f}>保存</Button>",
+      text: 'const s = StyleSheet.create({\n  saveBtn: {\n    borderRadius: rnRadius.md,\n    marginTop: 8,\n  },\n})\n<Button style={styles.saveBtn} onPress={f}>保存</Button>',
       id: 'R35',
       want: 1,
       rel: 'apps/mobile-rn/src/x.tsx',
     },
     {
-      text:
-        "const s = StyleSheet.create({\n  saveBtn: {\n    marginTop: 8,\n    paddingHorizontal: 16,\n  },\n})\n<Button variant=\"default\" size=\"regular\" style={styles.saveBtn} onPress={f}>保存</Button>",
+      text: 'const s = StyleSheet.create({\n  saveBtn: {\n    marginTop: 8,\n    paddingHorizontal: 16,\n  },\n})\n<Button variant="default" size="regular" style={styles.saveBtn} onPress={f}>保存</Button>',
       id: 'R35',
       want: 0,
       rel: 'apps/mobile-rn/src/x.tsx',
     },
     {
-      text:
-        "const s = StyleSheet.create({\n  // button-exempt: VIP 金色身份色\n  buyBtn: {\n    backgroundColor: VIP_GOLD,\n  },\n})\n<Button style={styles.buyBtn} onPress={f}>购买</Button>",
+      text: 'const s = StyleSheet.create({\n  // button-exempt: VIP 金色身份色\n  buyBtn: {\n    backgroundColor: VIP_GOLD,\n  },\n})\n<Button style={styles.buyBtn} onPress={f}>购买</Button>',
       id: 'R35',
       want: 0,
       rel: 'apps/mobile-rn/src/x.tsx',
     },
     {
-      text:
-        "const s = StyleSheet.create({\n  saveBtn: {\n    backgroundColor: tk.brand.cta,\n  },\n})\n<Tappable style={styles.saveBtn} onPress={f}>保存</Tappable>",
+      text: 'const s = StyleSheet.create({\n  saveBtn: {\n    backgroundColor: tk.brand.cta,\n  },\n})\n<Tappable style={styles.saveBtn} onPress={f}>保存</Tappable>',
       id: 'R35',
       want: 0,
       rel: 'apps/mobile-rn/src/x.tsx',
@@ -3263,49 +3859,49 @@ function selfTest() {
     },
     // R36:头像框描边零容忍 —— 任何 borderWidth/borderColor/伪环都拦;borderWidth:0 与输入框样式放行
     {
-      text: "const s = StyleSheet.create({\n  podiumAvatar: {\n    width: 48,\n    borderWidth: 2,\n    borderColor: tk.stroke.default,\n  },\n})",
+      text: 'const s = StyleSheet.create({\n  podiumAvatar: {\n    width: 48,\n    borderWidth: 2,\n    borderColor: tk.stroke.default,\n  },\n})',
       id: 'R36',
       want: 2,
       rel: 'packages/app/src/x.tsx',
     },
     {
-      text: "const s = StyleSheet.create({\n  listAvatar: {\n    borderWidth: 1,\n    borderColor: tk.stroke.default,\n  },\n})",
+      text: 'const s = StyleSheet.create({\n  listAvatar: {\n    borderWidth: 1,\n    borderColor: tk.stroke.default,\n  },\n})',
       id: 'R36',
       want: 2,
       rel: 'packages/app/src/x.tsx',
     },
     {
-      text: "const s = StyleSheet.create({\n  avatar: {\n    borderWidth: AVATAR_BORDER_WIDTH,\n    borderColor: tokens.stroke.default,\n  },\n})",
+      text: 'const s = StyleSheet.create({\n  avatar: {\n    borderWidth: AVATAR_BORDER_WIDTH,\n    borderColor: tokens.stroke.default,\n  },\n})',
       id: 'R36',
       want: 2,
       rel: 'apps/mobile-rn/src/x.tsx',
     },
     {
-      text: "const s = StyleSheet.create({\n  avatar: {\n    borderWidth: 1,\n    borderColor: tokens.stroke.selected,\n  },\n})",
+      text: 'const s = StyleSheet.create({\n  avatar: {\n    borderWidth: 1,\n    borderColor: tokens.stroke.selected,\n  },\n})',
       id: 'R36',
       want: 2,
       rel: 'apps/mobile-rn/src/LoginPopUp.tsx',
     },
     {
-      text: "const s = StyleSheet.create({\n  avatar: {\n    borderWidth: 0,\n  },\n})",
+      text: 'const s = StyleSheet.create({\n  avatar: {\n    borderWidth: 0,\n  },\n})',
       id: 'R36',
       want: 0,
       rel: 'apps/mobile-rn/src/x.tsx',
     },
     {
-      text: "const s = StyleSheet.create({\n  avatarWrap: {\n    paddingHorizontal: rnSpacing.sm,\n    backgroundColor: tokens.surface.card,\n  },\n})",
+      text: 'const s = StyleSheet.create({\n  avatarWrap: {\n    paddingHorizontal: rnSpacing.sm,\n    backgroundColor: tokens.surface.card,\n  },\n})',
       id: 'R36',
       want: 1,
       rel: 'apps/mobile-rn/src/UserInfoCard.tsx',
     },
     {
-      text: "const s = StyleSheet.create({\n  avatarWrap: {\n    paddingVertical: rnSpacing.sm,\n    backgroundColor: tokens.surface.card,\n  },\n})",
+      text: 'const s = StyleSheet.create({\n  avatarWrap: {\n    paddingVertical: rnSpacing.sm,\n    backgroundColor: tokens.surface.card,\n  },\n})',
       id: 'R36',
       want: 0,
       rel: 'apps/mobile-rn/src/UserInfoCard.tsx',
     },
     {
-      text: "const s = StyleSheet.create({\n  avatarUrlInput: {\n    borderWidth: 1,\n    borderColor: tk.stroke.default,\n  },\n})",
+      text: 'const s = StyleSheet.create({\n  avatarUrlInput: {\n    borderWidth: 1,\n    borderColor: tk.stroke.default,\n  },\n})',
       id: 'R36',
       want: 0,
       rel: 'packages/app/src/x.tsx',
@@ -3317,38 +3913,38 @@ function selfTest() {
       rel: 'packages/app/src/x.tsx',
     },
     {
-      text: "const styles = StyleSheet.create({\n  row: {\n    borderWidth: 2,\n    borderColor: tk.stroke.default,\n  },\n})",
+      text: 'const styles = StyleSheet.create({\n  row: {\n    borderWidth: 2,\n    borderColor: tk.stroke.default,\n  },\n})',
       id: 'R36',
       want: 0,
       rel: 'packages/app/src/x.tsx',
     },
     {
-      text: "export function MasterAgentAvatar() {\n  return <View style={{ width: 28, height: 28, borderRadius: rnRadiusFor.card, backgroundColor: tk.surface.muted }} />\n}",
+      text: 'export function MasterAgentAvatar() {\n  return <View style={{ width: 28, height: 28, borderRadius: rnRadiusFor.card, backgroundColor: tk.surface.muted }} />\n}',
       id: 'R36',
       want: 0,
       rel: 'packages/app/src/features/master/master-agent-avatar.tsx',
     },
     {
-      text: "export function MasterAgentAvatar() {\n  return <View style={{ borderWidth: 1, borderColor: tk.vip.goldText }} />\n}",
+      text: 'export function MasterAgentAvatar() {\n  return <View style={{ borderWidth: 1, borderColor: tk.vip.goldText }} />\n}',
       id: 'R36',
       want: 2,
       rel: 'packages/app/src/features/master/master-agent-avatar.tsx',
     },
     {
-      text: "export function FooAvatar() {\n  return <View style={{ borderColor: tk.warning.amberText }} />\n}",
+      text: 'export function FooAvatar() {\n  return <View style={{ borderColor: tk.warning.amberText }} />\n}',
       id: 'R36',
       want: 1,
       rel: 'packages/app/src/features/foo/FooAvatar.tsx',
     },
     {
-      text: "// 头像 borderWidth: 2 只写在注释里不算\nexport function FooAvatar() {\n  return <View style={{ width: 28, height: 28, borderRadius: rnRadiusFor.card }} />\n}",
+      text: '// 头像 borderWidth: 2 只写在注释里不算\nexport function FooAvatar() {\n  return <View style={{ width: 28, height: 28, borderRadius: rnRadiusFor.card }} />\n}',
       id: 'R36',
       want: 0,
       rel: 'packages/app/src/features/foo/FooAvatar.tsx',
     },
     // R37:头像禁圆禁胶囊 —— 半径 >= 短边一半、full、半边写法与 rounded-full 都拦
     {
-      text: "const s = StyleSheet.create({\n  podiumAvatar: {\n    width: 48,\n    height: 48,\n    borderRadius: rnRadiusFor.hero,\n  },\n})",
+      text: 'const s = StyleSheet.create({\n  podiumAvatar: {\n    width: 48,\n    height: 48,\n    borderRadius: rnRadiusFor.hero,\n  },\n})',
       id: 'R37',
       want: 0,
       rel: 'packages/app/src/x.tsx',
@@ -3360,37 +3956,37 @@ function selfTest() {
       rel: 'apps/mobile-rn/src/ArticleDetailScreen.tsx',
     },
     {
-      text: "const s = StyleSheet.create({\n  userAvatar: {\n    width: 48,\n    height: 48,\n    borderRadius: rnRadiusFor.full,\n  },\n})",
+      text: 'const s = StyleSheet.create({\n  userAvatar: {\n    width: 48,\n    height: 48,\n    borderRadius: rnRadiusFor.full,\n  },\n})',
       id: 'R37',
       want: 1,
       rel: 'packages/app/src/features/app-topup/AppTopupScreen.tsx',
     },
     {
-      text: "const s = StyleSheet.create({\n  miniAvatar: {\n    width: 22,\n    height: 22,\n    borderRadius: rnRadiusFor.panel,\n  },\n})",
+      text: 'const s = StyleSheet.create({\n  miniAvatar: {\n    width: 22,\n    height: 22,\n    borderRadius: rnRadiusFor.panel,\n  },\n})',
       id: 'R37',
       want: 1,
       rel: 'packages/app/src/features/ai-group/AiGroupScreen.tsx',
     },
     {
-      text: "const s = StyleSheet.create({\n  avatar: {\n    width: 16,\n    height: 16,\n    borderRadius: rnRadiusFor.control,\n  },\n})",
+      text: 'const s = StyleSheet.create({\n  avatar: {\n    width: 16,\n    height: 16,\n    borderRadius: rnRadiusFor.control,\n  },\n})',
       id: 'R37',
       want: 0,
       rel: 'apps/mobile-rn/src/components/PopularCourses.tsx',
     },
     {
-      text: "const s = StyleSheet.create({\n  avatarWrap: {\n    width: 24,\n    height: 24,\n    borderRadius: rnRadiusFor.card,\n  },\n})",
+      text: 'const s = StyleSheet.create({\n  avatarWrap: {\n    width: 24,\n    height: 24,\n    borderRadius: rnRadiusFor.card,\n  },\n})',
       id: 'R37',
       want: 0,
       rel: 'packages/app/src/features/plaza/PlazaScreen.tsx',
     },
     {
-      text: "const s = StyleSheet.create({\n  gridAvatar: {\n    width: 12,\n    height: 12,\n    borderRadius: rnRadiusFor.popover,\n  },\n})",
+      text: 'const s = StyleSheet.create({\n  gridAvatar: {\n    width: 12,\n    height: 12,\n    borderRadius: rnRadiusFor.popover,\n  },\n})',
       id: 'R37',
       want: 1,
       rel: 'packages/app/src/features/study-index/StudyIndexScreen.tsx',
     },
     {
-      text: "const AVATAR_SIZE = 48\nconst s = StyleSheet.create({\n  avatar: {\n    width: AVATAR_SIZE,\n    height: AVATAR_SIZE,\n    borderRadius: AVATAR_SIZE / 2,\n  },\n})",
+      text: 'const AVATAR_SIZE = 48\nconst s = StyleSheet.create({\n  avatar: {\n    width: AVATAR_SIZE,\n    height: AVATAR_SIZE,\n    borderRadius: AVATAR_SIZE / 2,\n  },\n})',
       id: 'R37',
       want: 1,
       rel: 'packages/app/src/features/lecturer/LecturerListScreen.tsx',
@@ -3402,7 +3998,7 @@ function selfTest() {
       rel: 'packages/app/src/features/profile/ProfileScreen.tsx',
     },
     {
-      text: "const s = StyleSheet.create({\n  avatar: {\n    width: 80,\n    height: 24,\n    borderRadius: rnRadiusFor.panel,\n  },\n})",
+      text: 'const s = StyleSheet.create({\n  avatar: {\n    width: 80,\n    height: 24,\n    borderRadius: rnRadiusFor.panel,\n  },\n})',
       id: 'R37',
       want: 1,
       rel: 'packages/app/src/x.tsx',
@@ -3414,10 +4010,355 @@ function selfTest() {
       rel: 'packages/app/src/x.tsx',
     },
     {
-      text: "const s = StyleSheet.create({\n  row: {\n    width: 32,\n    height: 32,\n    borderRadius: rnRadiusFor.panel,\n  },\n})",
+      text: 'const s = StyleSheet.create({\n  row: {\n    width: 32,\n    height: 32,\n    borderRadius: rnRadiusFor.panel,\n  },\n})',
       id: 'R37',
       want: 0,
       rel: 'packages/app/src/x.tsx',
+    },
+    // R38:手写选择片 —— Tappable 自绘可选标签一律拦,OptionChip 与含共享输入件的整行放行
+    {
+      text: "const s = StyleSheet.create({ chip: { paddingHorizontal: 8 }, chipActive: { backgroundColor: '#111' } })\n<Tappable style={[styles.chip, active && styles.chipActive]} onPress={f}><Text>日</Text></Tappable>",
+      id: 'R38',
+      want: 1,
+      rel: 'packages/app/src/features/x/XScreen.tsx',
+    },
+    {
+      text: '<OptionChip selected={active} role="radio" onPress={f} label="日" style={styles.chip} />',
+      id: 'R38',
+      want: 0,
+      rel: 'packages/app/src/features/x/XScreen.tsx',
+    },
+    {
+      text: '<Tappable style={styles.row} onPress={f} accessibilityRole="checkbox" accessibilityState={{ checked: done }}><Checkbox checked={done} /><Text>任务</Text></Tappable>',
+      id: 'R38',
+      want: 0,
+      rel: 'packages/app/src/features/x/XScreen.tsx',
+    },
+    {
+      text: '<Tappable style={styles.option} onPress={f} accessibilityRole="radio" accessibilityState={{ checked: active }}><Text>个人</Text></Tappable>',
+      id: 'R38',
+      want: 1,
+      rel: 'apps/mobile-rn/src/screens/ChatScreen.tsx',
+    },
+    {
+      text: '<Tappable style={styles.pageChip} onPress={f} accessibilityRole="link"><Text>打开</Text></Tappable>',
+      id: 'R38',
+      want: 0,
+      rel: 'packages/app/src/features/x/XScreen.tsx',
+    },
+    {
+      text: '<Tappable accessibilityRole="radio" style={styles.chip}><Text>日</Text></Tappable>',
+      id: 'R38',
+      want: 0,
+      rel: 'packages/ui-native/src/option-chip.tsx',
+    },
+    // R39:头像重复手绘 —— 本地 Image/兜底 Text/自算首字都拦,共享 Avatar 与静态宣传图放行
+    {
+      text: '<AppImage source={{ uri: avatar }} style={styles.avatar} />',
+      id: 'R39',
+      want: 1,
+      rel: 'packages/app/src/features/x/XScreen.tsx',
+    },
+    {
+      text: '<Avatar size={40} name={user.name} source={user.avatar ? { uri: user.avatar } : undefined} />',
+      id: 'R39',
+      want: 0,
+      rel: 'packages/app/src/features/x/XScreen.tsx',
+    },
+    {
+      text: '<Image source={src} style={styles.promoImage} resizeMode="cover" />',
+      id: 'R39',
+      want: 0,
+      rel: 'packages/app/src/features/x/XScreen.tsx',
+    },
+    {
+      text: '<Text style={styles.avatarFallbackText}>{avatarInitial(name)}</Text>',
+      id: 'R39',
+      want: 2,
+      rel: 'apps/mobile-rn/src/screens/XScreen.tsx',
+    },
+    {
+      text: '<AppImage source={src} style={styles.avatar} />\n{avatarInitial(name)}',
+      id: 'R39',
+      want: 0,
+      rel: 'packages/ui-native/src/avatar.tsx',
+    },
+    {
+      text: '<AppImage source={{ uri: item.avatar }} style={styles.icon} resizeMode="cover" />',
+      id: 'R39',
+      want: 1,
+      rel: 'apps/mobile-rn/src/components/AgentList.tsx',
+    },
+    {
+      text: '<Image source={avatarSource} style={styles.heroImage} resizeMode="cover" />',
+      id: 'R39',
+      want: 1,
+      rel: 'packages/app/src/features/carte/CarteScreen.tsx',
+    },
+    {
+      text: '<AppImage source={{ uri: cover }} style={styles.coverImg} />',
+      id: 'R39',
+      want: 1,
+      rel: 'packages/app/src/features/x/AgentAvatar.tsx',
+    },
+    {
+      text: '<AppImage source={{ uri: a.cover }} style={styles.cardCoverImg} resizeMode="cover" />',
+      id: 'R39',
+      want: 0,
+      rel: 'packages/app/src/features/community/CommunityHomeScreen.tsx',
+    },
+    // R38 扩展:className/内联样式自绘紧凑选择片与 Button 误用同样拦
+    {
+      text: "<Tappable className={`mb-2 mr-2 rounded-md px-3 py-1.5 ${active ? 'bg-cta' : 'bg-muted'}`}><Text>日</Text></Tappable>",
+      id: 'R38',
+      want: 1,
+      rel: 'apps/mobile-rn/src/screens/XScreen.tsx',
+    },
+    {
+      text: '<Tappable style={{ backgroundColor: on ? tk.brand.cta : tk.surface.inputBg, paddingHorizontal: rnSpacing.sm, paddingVertical: rnSpacing.xs }}><Text>正确</Text></Tappable>',
+      id: 'R38',
+      want: 1,
+      rel: 'apps/mobile-rn/src/components/X.tsx',
+    },
+    {
+      text: "<Button className={`rounded-md px-3 py-1.5 ${active ? 'bg-cta' : 'bg-muted'}`}><Text>流水线</Text></Button>",
+      id: 'R38',
+      want: 1,
+      rel: 'apps/mobile-rn/src/screens/Y.tsx',
+    },
+    {
+      text: "<Tappable className={`mt-2 rounded-md border p-3 ${checked ? 'border-stroke-selected bg-muted' : 'border-stroke-default'}`}><Text>来源</Text></Tappable>",
+      id: 'R38',
+      want: 0,
+      rel: 'apps/mobile-rn/src/screens/Z.tsx',
+    },
+    // R40:消费面不得直接调用 buttonAppearance
+    {
+      text: "const s = StyleSheet.create({ btn: { ...buttonAppearance(tk, 'tertiary', 'compact') } })",
+      id: 'R40',
+      want: 1,
+      rel: 'packages/app/src/features/x/XScreen.tsx',
+    },
+    {
+      text: '<Button variant="tertiary" size="sm" disabled>{t(\'activities.join\')}</Button>',
+      id: 'R40',
+      want: 0,
+      rel: 'packages/app/src/features/x/XScreen.tsx',
+    },
+    {
+      text: "const s = { ...buttonAppearance(tk, 'default', 'regular') }",
+      id: 'R40',
+      want: 0,
+      rel: 'packages/ui-native/src/button.tsx',
+    },
+    // R41:Button className 视觉覆盖
+    {
+      text: '<Button className="mt-2 rounded-md bg-warning px-4 py-2.5"><Text>运行</Text></Button>',
+      id: 'R41',
+      want: 1,
+      rel: 'apps/mobile-rn/src/components/spec/SpecOpsPanel.tsx',
+    },
+    {
+      text: "<Button className={`mt-2 ${busy ? 'bg-muted' : 'bg-cta'}`}><Text>运行</Text></Button>",
+      id: 'R41',
+      want: 1,
+      rel: 'apps/mobile-rn/src/components/spec/SpecOpsPanel.tsx',
+    },
+    {
+      text: '<Button variant="secondary" className="mt-2 h-auto"><Text>取消</Text></Button>',
+      id: 'R41',
+      want: 0,
+      rel: 'apps/mobile-rn/src/components/spec/SpecOpsPanel.tsx',
+    },
+    {
+      text: '<Button className="px-0" style={styles.tipMyModel}><Text>提示</Text></Button>',
+      id: 'R41',
+      want: 0,
+      rel: 'packages/app/src/features/study-index/StudyIndexScreen.tsx',
+    },
+    {
+      text: '<Button className="bg-transparent" style={styles.pickerBtn}><Text>选择</Text></Button>',
+      id: 'R41',
+      want: 0,
+      rel: 'packages/app/src/features/aigc-publish/AigcPublishScreen.tsx',
+    },
+    // R42:手写复选框盒(本地样式盒 / className 选中块 + Check 图标)
+    {
+      text: "const styles = StyleSheet.create({ checkBox: { width: 18, height: 18, borderRadius: 6, borderWidth: 1, borderColor: '#000' } })",
+      id: 'R42',
+      want: 1,
+      rel: 'apps/mobile-rn/src/screens/X.tsx',
+    },
+    {
+      text: "const styles = StyleSheet.create({ check: { width: 16, height: 16, borderRadius: 8, backgroundColor: '#000' } })",
+      id: 'R42',
+      want: 1,
+      rel: 'apps/mobile-rn/src/components/X.tsx',
+    },
+    {
+      text: "const styles = StyleSheet.create({ editorSwitchBox: { width: 20, height: 20, borderRadius: 4, borderWidth: 1, borderColor: '#000' } })",
+      id: 'R42',
+      want: 1,
+      rel: 'packages/app/src/features/master/X.tsx',
+    },
+    {
+      text: '<View className="mr-2 h-4 w-4 items-center justify-center rounded-md bg-success"><Check size={16} /></View>',
+      id: 'R42',
+      want: 1,
+      rel: 'apps/mobile-rn/src/components/Drawer.tsx',
+    },
+    {
+      text: "const styles = StyleSheet.create({ checkBox: { marginTop: rnSpacing['2xs'] } })",
+      id: 'R42',
+      want: 0,
+      rel: 'packages/app/src/features/knowledge-base/KnowledgeBaseScreen.tsx',
+    },
+    {
+      text: '<Tappable onPress={toggle}><View style={styles.row}><Checkbox checked={checked} /></View></Tappable>',
+      id: 'R42',
+      want: 0,
+      rel: 'apps/mobile-rn/src/screens/X.tsx',
+    },
+    // R43:手写关闭按钮(Tappable/Pressable + X/CloseIcon)
+    {
+      text: "<Tappable onPress={onClose} accessibilityLabel={t('common.close')}><X size={16} /></Tappable>",
+      id: 'R43',
+      want: 1,
+      rel: 'apps/mobile-rn/src/screens/X.tsx',
+    },
+    {
+      text: '<Pressable onPress={onClose} accessibilityLabel="关闭"><X size={20} /></Pressable>',
+      id: 'R43',
+      want: 1,
+      rel: 'packages/app/src/features/x/X.tsx',
+    },
+    {
+      text: '<Tappable onPress={onClose} accessibilityLabel={closeLabel}><CloseIcon size={18} /></Tappable>',
+      id: 'R43',
+      want: 1,
+      rel: 'apps/mobile-rn/src/components/X.tsx',
+    },
+    {
+      text: "<Tappable onPress={toggle} accessibilityLabel={opened ? t('common.close') : t('common.search')}><X size={20} /></Tappable>",
+      id: 'R43',
+      want: 0,
+      rel: 'packages/app/src/features/search/SearchScreen.tsx',
+    },
+    {
+      text: "<Tappable onPress={remove} accessibilityLabel={t('chat.imageDelete')}><X size={12} /></Tappable>",
+      id: 'R43',
+      want: 0,
+      rel: 'apps/mobile-rn/src/screens/ChatScreen.tsx',
+    },
+    {
+      text: "<Tappable onPress={onClose} accessibilityLabel={t('common.close')}><CloseButton onPress={onClose} accessibilityLabel={t('common.close')} /></Tappable>",
+      id: 'R43',
+      want: 0,
+      rel: 'apps/mobile-rn/src/screens/X.tsx',
+    },
+    // R44:手写纯图标按钮(Tappable 包单个图标)
+    {
+      text: '<Tappable onPress={refresh} accessibilityRole="button" accessibilityLabel={t("common.refresh")}><RefreshCw size={20} /></Tappable>',
+      id: 'R44',
+      want: 1,
+      rel: 'apps/mobile-rn/src/screens/X.tsx',
+    },
+    {
+      text: '<Tappable onPress={remove}><Trash2 size={16} /></Tappable>',
+      id: 'R44',
+      want: 1,
+      rel: 'packages/app/src/features/x/X.tsx',
+    },
+    {
+      text: '<Tappable ref={viewRef} onLongPress={capture}><QrCode size={120} /></Tappable>',
+      id: 'R44',
+      want: 0,
+      rel: 'apps/mobile-rn/src/screens/X.tsx',
+    },
+    {
+      text: '<Tappable onLongPress={save} accessibilityRole="imagebutton"><Image source={qr} /></Tappable>',
+      id: 'R44',
+      want: 0,
+      rel: 'packages/app/src/features/x/X.tsx',
+    },
+    {
+      text: '<Button variant="icon-muted" size="icon-sm" onPress={refresh}><RefreshCw size={16} /></Button>',
+      id: 'R44',
+      want: 0,
+      rel: 'apps/mobile-rn/src/screens/X.tsx',
+    },
+    {
+      text: '<Tappable onPress={save}><Text>保存</Text></Tappable>',
+      id: 'R44',
+      want: 0,
+      rel: 'apps/mobile-rn/src/screens/X.tsx',
+    },
+    {
+      text: '<Tappable onPress={() => onRefresh(ref)}><RefreshCw size={20} /></Tappable>',
+      id: 'R44',
+      want: 1,
+      rel: 'apps/mobile-rn/src/screens/X.tsx',
+    },
+    {
+      text: '<Tappable onPress={go}><View style={s.box}><ChevronLeft size={16} /></View></Tappable>',
+      id: 'R44',
+      want: 1,
+      rel: 'packages/app/src/features/x/X.tsx',
+    },
+    {
+      text: '<Tappable onPress={row.onPress}><View>{row.label}</View><ChevronRight size={16} /></Tappable>',
+      id: 'R44',
+      want: 0,
+      rel: 'packages/app/src/features/x/X.tsx',
+    },
+    {
+      text: '<Tappable onPress={() => onPlay(item.videoUrl)}><AppImage source={poster} /><Play size={24} /></Tappable>',
+      id: 'R44',
+      want: 0,
+      rel: 'apps/mobile-rn/src/screens/X.tsx',
+    },
+    {
+      text: '<Tappable onPress={go} accessibilityRole="imagebutton"><Play size={24} /></Tappable>',
+      id: 'R44',
+      want: 0,
+      rel: 'apps/mobile-rn/src/screens/X.tsx',
+    },
+    // R45:手写骨架屏(本地 skeleton*/shimmer* 骨架块样式)
+    {
+      text: 'const s = { skeletonRow: { height: 44, borderRadius: 16, backgroundColor: tk.surface.muted } }',
+      id: 'R45',
+      want: 1,
+      rel: 'packages/app/src/features/x/X.tsx',
+    },
+    {
+      text: 'const s = { skeletonTitle: { height: 20, width: 160, borderRadius: 8, backgroundColor: tk.surface.muted } }',
+      id: 'R45',
+      want: 1,
+      rel: 'packages/app/src/features/x/x-styles.ts',
+    },
+    {
+      text: 'const s = { skeletonRoot: { paddingVertical: rnSpacing.sm } }',
+      id: 'R45',
+      want: 0,
+      rel: 'packages/app/src/features/x/X.tsx',
+    },
+    {
+      text: 'const s = { skeletonRow: { height: 44, backgroundColor: tk.surface.muted } }',
+      id: 'R45',
+      want: 0,
+      rel: 'apps/mobile-rn/src/components/common/Loading.tsx',
+    },
+    {
+      text: '<ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />',
+      id: 'R45',
+      want: 0,
+      rel: 'packages/app/src/features/x/X.tsx',
+    },
+    {
+      text: 'const s = { skeletonRow: { height: 44, backgroundColor: tk.surface.muted } }',
+      id: 'R45',
+      want: 0,
+      rel: 'packages/app/src/components/ScreenStates.tsx',
     },
   ]
   let bad = 0

@@ -27,7 +27,7 @@ interface SelectionAnnotationBarProps {
 }
 
 /** 消息尾部划词批注条:无批注时整体不渲染(零占位)。 */
-function SelectionAnnotationBarImpl({ conversationId, messageId }: SelectionAnnotationBarProps) {
+export function SelectionAnnotationBar({ conversationId, messageId }: SelectionAnnotationBarProps) {
   const t = useTranslations('chat')
   const key = selectionAnnotationKey(conversationId, messageId)
   const annotations = useSelectionAnnotationsStore(
@@ -77,14 +77,14 @@ function SelectionAnnotationBarImpl({ conversationId, messageId }: SelectionAnno
           onClick={() => removeAllAnnotations(conversationId, messageId)}
           aria-label={t('selectionAnnotations.removeAll')}
           data-testid={`selection-annotation-remove-all-${messageId}`}
-          className="border border-border bg-card shadow-elevation-sm hover:border-destructive/40 hover:text-destructive"
+          className="border border-stroke-default bg-card shadow-elevation-sm hover:border-stroke-danger/40 hover:text-destructive"
          variant="icon-muted">
           <Eraser aria-hidden />
         </Button>
       </div>
       {open && (
         <div
-          className="absolute left-0 top-full z-10 mt-1 w-full max-w-md rounded-lg border border-border bg-card p-3 shadow-elevation-md"
+          className="absolute left-0 top-full z-10 mt-1 w-full max-w-md rounded-lg border border-stroke-default bg-card p-3 shadow-elevation-md"
           role="group"
           aria-label={t('selectionAnnotations.hoverHint')}
           data-testid={`selection-annotation-panel-${messageId}`}
@@ -119,7 +119,7 @@ function SelectionAnnotationBarImpl({ conversationId, messageId }: SelectionAnno
                       aria-label={t('selectionAnnotations.commentAriaLabel')}
                       data-testid={`selection-annotation-comment-input-${messageId}-${index}`}
                       className={cn(
-                        'min-w-0 flex-1 rounded-md border border-border bg-background px-2 py-1 text-label',
+                        'min-w-0 flex-1 rounded-md border border-stroke-default bg-background px-2 py-1 text-label',
                         'text-foreground placeholder:text-muted-foreground',
                         ' focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
                       )}
@@ -146,8 +146,8 @@ function SelectionAnnotationBarImpl({ conversationId, messageId }: SelectionAnno
                       data-testid={`selection-annotation-remove-${messageId}-${index}`}
                       className={cn(
                         'h-auto',
-                        'inline-flex items-center rounded-md border border-border bg-card p-1 text-muted-foreground',
-                        'shadow-elevation-sm transition-colors hover:border-destructive/40 hover:text-destructive',
+                        'inline-flex items-center rounded-md border border-stroke-default bg-card p-1 text-muted-foreground',
+                        'shadow-elevation-sm transition-colors hover:border-stroke-danger/40 hover:text-destructive',
                         ' focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
                       )}
                     >
@@ -163,6 +163,4 @@ function SelectionAnnotationBarImpl({ conversationId, messageId }: SelectionAnno
     </div>
   )
 }
-
-export const SelectionAnnotationBar = React.memo(SelectionAnnotationBarImpl)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

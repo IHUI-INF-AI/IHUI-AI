@@ -1,0 +1,483 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+"""BFCL v4 Agentic 适配器的离线测试(不连模型、不连网)。"""
+
+from __future__ import annotations
+
+import asyncio
+import sys
+from pathlib import Path
+
+import pytest
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parents[1] / "apps" / "ai-service"))
+
+if not (HERE.parent / ".deps" / "bfcl_eval").exists():
+    pytest.skip("缺少 fc-bench/.deps/bfcl_eval", allow_module_level=True)
+
+import agentloop_bfcl_agentic_bench as ab  # noqa: E402
+
+
+class _ScriptedLLM:
+    """按调用次数返回 OpenAI 兼容 dict 的假模型。"""
+
+    def __init__(self, script):
+        self.script = list(script)
+        self.calls = 0
+        self.seen = []
+
+    async def __call__(self, messages, tools, tool_choice=None, **kwargs):
+        self.calls += 1
+        self.seen.append(
+            [
+                (t.get("name") or (t.get("function") or {}).get("name") or "")
+                if isinstance(t, dict)
+                else getattr(t, "name", "")
+                for t in tools
+            ]
+        )
+        if self.script:
+            item = self.script.pop(0)
+        else:
+            item = {"content": "done", "tool_calls": None}
+        if callable(item):
+            item = item(messages, tools)
+        return item
+
+
+def test_web_search_loader_variants_and_answer_aliases():
+    base = ab.load_web_search_cases("base")
+    assert len(base) == 100
+    assert base[0]["id"] == "web_search_base_0"
+    assert base[0]["show_snippet"] is True
+    assert base[0]["ground_truth"], "ground_truth 别名不能为空"
+    no_snip = ab.load_web_search_cases("no_snippet", limit=5)
+    assert len(no_snip) == 5
+    assert all(c["show_snippet"] is False for c in no_snip)
+    assert no_snip[0]["id"] == "web_search_no_snippet_0"
+
+
+def test_parse_so360_mobile_html_decodes_jump_and_skips_translate(monkeypatch):
+    html_text = (
+        '<a class=alink href="https://m.so.com/jump?u=https%3A%2F%2Fexample.com%2Fa&m=1">'
+        '<h3 class="res-title">Example <em>Title</em></h3></a>'
+        '<p class="g-main summary">First <b>snippet</b></p>'
+        '<a class=alink href="https://m.so.com/jump?u=https%3A%2F%2Ffanyi.so.com%2F%3Fsrc%3Done">'
+        '<h3 class="res-title g-flex">q_360翻译</h3></a>'
+        '<a class=alink href="https://m.so.com/jump?u=https%3A%2F%2Fexample.com%2Fb&m=2">'
+        '<h3 class="res-title">Second</h3></a><div class="summary">Second snippet</div>'
+    )
+    parsed = ab._parse_so360_mobile_html(html_text, 5)
+    assert [r["title"] for r in parsed] == ["Example Title", "Second"]
+    assert parsed[0]["href"] == "https://example.com/a"
+    assert parsed[0]["body"] == "First snippet"
+    assert parsed[1]["body"] == "Second snippet"
+
+
+def test_default_web_search_falls_back_to_so360_when_ddg_unreachable(monkeypatch):
+    monkeypatch.setattr(ab, "_DDG_DOWN_UNTIL", 0.0)
+    monkeypatch.setenv("IHUI_EVAL_WEB_SEARCH_BACKEND", "auto")
+
+    def boom(*_args, **_kwargs):
+        raise TimeoutError("ddg blocked")
+
+    monkeypatch.setattr(ab, "_ddg_html_search", boom)
+    monkeypatch.setattr(ab, "_toutiao_search", lambda kw, n, r: [])
+    monkeypatch.setattr(ab, "_bing_rss_search", lambda kw, n, r: [])
+    monkeypatch.setattr(
+        ab,
+        "_so360_mobile_search",
+        lambda kw, n, r: [{"title": "ok", "href": "https://ok", "body": kw}],
+    )
+    out = ab.default_web_search("query", 3, "wt-wt")
+    assert out == [{"title": "ok", "href": "https://ok", "body": "query"}]
+
+
+def test_parse_toutiao_html_decodes_h5_url_and_extracts_summary():
+    html_text = (
+        '<div class="result-content"><a class="l-card-title" '
+        'href="https://article.zlink.toutiao.com/J4?h5_url=https%3A%2F%2Fm.sohu.com%2Fa%2F1">'
+        '<em>福布斯</em> 2025 榜单</a><div class="l-natural_summary">张一鸣身家 655 亿美元</div></div>'
+        '<div class="result-content"><a class="l-card-title" href="https://fanyi.toutiao.com/mobile">'
+        '在线翻译</a></div>'
+    )
+    parsed = ab._parse_toutiao_html(html_text, 5)
+    assert [r["title"] for r in parsed] == ["福布斯 2025 榜单"]
+    assert parsed[0]["href"] == "https://m.sohu.com/a/1"
+    assert "655" in parsed[0]["body"]
+
+
+def test_default_web_search_prefers_toutiao_when_ddg_unreachable(monkeypatch):
+    monkeypatch.setattr(ab, "_DDG_DOWN_UNTIL", 0.0)
+    monkeypatch.setenv("IHUI_EVAL_WEB_SEARCH_BACKEND", "auto")
+
+    def boom(*_args, **_kwargs):
+        raise TimeoutError("ddg blocked")
+
+    monkeypatch.setattr(ab, "_ddg_html_search", boom)
+    monkeypatch.setattr(
+        ab, "_toutiao_search", lambda kw, n, r: [{"title": "头条", "href": "https://t", "body": kw}]
+    )
+    out = ab.default_web_search("query", 3, "wt-wt")
+    assert out == [{"title": "头条", "href": "https://t", "body": "query"}]
+
+
+def test_web_world_snippet_toggle_and_error_shape():
+    def fake_search(keywords, max_results, region):
+        assert keywords == "tea"
+        return [
+            {"title": "A", "href": "https://a", "body": "snippet A"},
+            {"title": "B", "href": "https://b", "body": "snippet B"},
+        ]
+
+    full = ab.WebSearchWorld(show_snippet=True, search_fn=fake_search)
+    out = full.search_engine_query("tea", max_results=1)
+    assert len(out) == 1 and out[0]["body"] == "snippet A"
+    lean = ab.WebSearchWorld(show_snippet=False, search_fn=fake_search)
+    out2 = lean.search_engine_query("tea", max_results=5)
+    assert len(out2) == 2 and all("body" not in r for r in out2)
+
+    def boom(*_a, **_k):
+        raise RuntimeError("network down")
+
+    bad = ab.WebSearchWorld(search_fn=boom)
+    assert "error" in bad.search_engine_query("tea")
+    assert "error" in ab.WebSearchWorld(fetch_fn=boom).fetch_url_content("https://x")
+
+
+def test_web_tool_names_match_official_docs():
+    tools = {t.name for t in ab.WebSearchWorld().tools()}
+    assert tools == {"search_engine_query", "fetch_url_content"}
+
+
+def test_run_web_case_calls_tool_then_scores_answer():
+    llm = _ScriptedLLM(
+        [
+            {
+                "content": "",
+                "tool_calls": [
+                    {"id": "c1", "name": "search_engine_query", "args": {"keywords": "tea", "max_results": 2}}
+                ],
+            },
+            {"content": "The answer is 42.", "tool_calls": None},
+        ]
+    )
+    case = {
+        "id": "web_search_base_0",
+        "suite": "web_search_base",
+        "source_id": "web_search_0",
+        "question": [[{"role": "user", "content": "Who is 42?"}]],
+        "ground_truth": ["42"],
+        "show_snippet": True,
+    }
+    res = asyncio.run(
+        ab.run_web_case(
+            case,
+            llm,
+            search_fn=lambda kw, n, r: [{"title": "T", "href": "https://t", "body": "42 is the answer"}],
+        )
+    )
+    assert res["ok"] is True
+    assert llm.calls >= 2
+    assert any(c["name"] == "search_engine_query" for c in res["calls"])
+    assert "search_engine_query" in llm.seen[0]
+
+
+def test_run_web_case_wrong_answer_is_not_ok():
+    llm = _ScriptedLLM([{"content": "I think it is 7.", "tool_calls": None}])
+    case = {
+        "id": "web_search_base_1",
+        "suite": "web_search_base",
+        "question": [[{"role": "user", "content": "what?"}]],
+        "ground_truth": ["42"],
+        "show_snippet": True,
+    }
+    res = asyncio.run(ab.run_web_case(case, llm))
+    assert res["ok"] is False
+    assert res["verdict"].get("error_type") == "agentic:answer_not_found"
+
+
+def test_memory_loaders_cover_three_backends_and_scenarios():
+    kv = ab.load_memory_cases("kv")
+    assert len(kv) == 155
+    assert kv[0]["id"].startswith("memory_kv_")
+    counts: dict[str, int] = {}
+    for c in kv:
+        counts[c["scenario"]] = counts.get(c["scenario"], 0) + 1
+    assert counts == {"student": 50, "customer": 30, "healthcare": 25, "finance": 25, "notetaker": 25}
+    vec = ab.load_memory_cases("vector", scenario="finance", limit=3)
+    assert len(vec) == 3 and all(c["id"].startswith("memory_vector_") for c in vec)
+    rec = ab.load_memory_cases("rec_sum")
+    assert len(rec) == 155 and rec[0]["id"].startswith("memory_rec_sum_")
+    assert len(ab.load_memory_prereq("customer")) == 10
+
+
+def test_local_memory_backend_kv_roundtrip_and_snapshot(tmp_path):
+    api = ab.LocalMemoryBackend("kv")
+    assert "status" in api.core_memory_add(key="user_name", value="Alice")
+    assert api.core_memory_add(key="user_name", value="Bob")["error"]
+    assert "Alice" in str(api.core_memory_retrieve("user_name"))
+    assert api.core_memory_list_keys() == ["user_name"]
+    assert api.core_memory_key_search("alice")[0]["key"] == "user_name"
+    assert api.core_memory_replace("user_name", "Carol")["status"]
+    assert "Carol" in str(api.core_memory_retrieve("user_name"))
+    snap = tmp_path / "snap.json"
+    api.save(snap)
+    loaded = ab.LocalMemoryBackend.load(snap, "kv")
+    assert loaded.core_memory == {"user_name": "Carol"}
+    assert loaded.core_memory_remove("user_name")["status"]
+    assert loaded.core_memory_clear()["status"] == "Core memory cleared."
+
+
+def test_local_memory_backend_vector_and_rec_sum():
+    vec = ab.LocalMemoryBackend("vector")
+    r1 = vec.core_memory_add(text="I love green tea")
+    assert isinstance(r1.get("vec_id"), int)
+    vec.archival_memory_add(text="flight to Paris on Monday")
+    hits = vec.core_memory_retrieve(query="tea", top_k=1)
+    assert hits and "tea" in hits[0]["text"]
+    assert vec.core_memory_update(vec_id=r1["vec_id"], new_text="I love coffee")["status"]
+    assert any("coffee" in h["text"] for h in vec.core_memory_retrieve(query="coffee"))
+    assert vec.core_memory_remove(vec_id=r1["vec_id"])["status"]
+    assert vec.core_memory_retrieve_all() == []
+
+    rec = ab.LocalMemoryBackend("rec_sum")
+    rec.memory_append("Name is Alice")
+    rec.memory_append("Lives in Seattle")
+    assert "Seattle" in rec.memory_retrieve()
+    assert rec.memory_replace("Seattle", "Boston")["status"]
+    assert "Boston" in rec.memory_retrieve() and "Seattle" not in rec.memory_retrieve()
+    rec.memory_update("fresh")
+    assert rec.memory_retrieve() == "fresh"
+    rec.memory_clear()
+    assert "no memory" in rec.memory_retrieve().lower()
+
+
+def test_memory_tool_names_match_official_docs_for_all_backends():
+    for backend in ab.MEMORY_BACKENDS:
+        docs = ab._load_func_docs(ab.MEMORY_DOC_FILES[backend])
+        expected = {d["name"] for d in docs}
+        api = ab.LocalMemoryBackend(backend)
+        got = {t.name for t in api.tools()}
+        assert got == expected, (backend, expected - got, got - expected)
+
+
+def test_memory_case_uses_snapshot_and_scores(tmp_path):
+    api = ab.LocalMemoryBackend("kv")
+    api.core_memory_add("name", "Alice")
+    api.save(ab.memory_snapshot_path(tmp_path, "customer", "kv"))
+    llm = _ScriptedLLM(
+        [
+            {
+                "content": "",
+                "tool_calls": [
+                    {"id": "c1", "name": "core_memory_retrieve", "args": {"key": "name"}}
+                ],
+            },
+            {"content": "Your name is Alice.", "tool_calls": None},
+        ]
+    )
+    case = {
+        "id": "memory_kv_0-customer-0",
+        "source_id": "memory_0-customer-0",
+        "scenario": "customer",
+        "question": [[{"role": "user", "content": "What is my name?"}]],
+        "ground_truth": ["Alice"],
+    }
+    res = asyncio.run(ab.run_memory_case(case, "kv", llm, tmp_path))
+    assert res["ok"] is True
+    assert any(c["name"] == "core_memory_retrieve" for c in res["calls"])
+    assert "core_memory_retrieve" in llm.seen[0]
+
+
+def test_memory_prereq_runner_persists_snapshot(tmp_path):
+    llm = _ScriptedLLM([])
+    out = asyncio.run(
+        ab.run_memory_prereq(
+            "notetaker", "rec_sum", llm, tmp_path, max_iterations=2, turn_timeout=30.0
+        )
+    )
+    assert out["entries"] > 0
+    assert Path(out["snapshot"]).exists()
+
+
+def test_format_sensitivity_matrix_has_26_variants_and_5200_combos():
+    matrix = ab.load_format_sensitivity_matrix()
+    assert len(matrix["configs"]) == 26
+    assert len(matrix["entries"]) == 200
+    assert matrix["total"] == 5200
+    cfg = matrix["configs"][0]
+    parsed = ab.parse_format_config(cfg)
+    assert parsed.get("ret_fmt") and parsed.get("func_doc_fmt")
+    a = ab.format_instruction(matrix["configs"][0])
+    b = ab.format_instruction(matrix["configs"][-1])
+    assert a != b
+    wrapped = ab.wrap_system_prompt("BASE", cfg)
+    assert "BASE" in wrapped and cfg in wrapped
+
+
+def test_supply_error_detector_matches_workbuddy_cooldown_message():
+    assert ab._is_supply_error("WorkBuddy 上游不可用: 号池 3 个可用账号都在冷却/额度用尽中")
+    assert ab._is_supply_error("openai_compat_http_429: rate limited")
+    assert ab._is_supply_error("WorkBuddy 未配置上游渠道(该模型没有可用账号/渠道)")
+    assert not ab._is_supply_error("")
+    assert not ab._is_supply_error("agentic:answer_not_found")
+    placeholder = {
+        "error": "",
+        "ok": False,
+        "final_text": "[error] admin 账号池 未配置上游渠道(该模型没有可用账号/渠道,属接入缺失)",
+        "verdict": {"valid": False, "error_name": "agentic:answer_not_found"},
+    }
+    assert "未配置上游渠道" in ab._supply_error_of_result(placeholder)
+    assert ab._supply_error_of_result({"error": "", "final_text": "normal answer"}) == ""
+
+
+def test_web_search_suite_aborts_after_consecutive_supply_failures(tmp_path, monkeypatch):
+    calls = []
+
+    async def fake_run_web_case(case, llm, **kwargs):
+        calls.append(case["id"])
+        return {
+            "id": case["id"],
+            "suite": case.get("suite"),
+            "ok": False,
+            "error": "RuntimeError: WorkBuddy 上游不可用: 号池 3 个可用账号都在冷却/额度用尽中",
+            "verdict": {"valid": False},
+            "final_text": "",
+            "calls": [],
+            "elapsed_ms": 1,
+        }
+
+    monkeypatch.setattr(ab, "run_web_case", fake_run_web_case)
+    cases = [
+        {"id": "w1", "suite": "web_search_base"},
+        {"id": "w2", "suite": "web_search_base"},
+        {"id": "w3", "suite": "web_search_base"},
+    ]
+    out = tmp_path / "web.partial.json"
+    res = asyncio.run(
+        ab.run_web_search_suite(
+            cases,
+            object(),
+            suite_name="web_search_base",
+            results_out=out,
+            abort_on_supply=2,
+        )
+    )
+    assert res["aborted_due_to_supply"] is True
+    assert res["executed"] == 2
+    assert res["passed"] == 0
+    assert res["accuracy"] == 0.0
+    assert len(calls) == 2
+    assert out.exists()
+
+
+def test_memory_suite_runs_prereq_per_scenario_and_scores_cases(tmp_path, monkeypatch):
+    prereq_calls = []
+
+    async def fake_prereq(scenario, backend, llm, result_dir, **kwargs):
+        prereq_calls.append((scenario, backend, kwargs.get("abort_on_supply")))
+        return {
+            "scenario": scenario,
+            "backend": backend,
+            "entries": 1,
+            "calls": 1,
+            "errors": [],
+            "aborted_due_to_supply": False,
+            "snapshot": str(tmp_path / f"{scenario}.json"),
+        }
+
+    async def fake_case(case, backend, llm, result_dir, **kwargs):
+        return {
+            "id": case["id"],
+            "suite": f"memory_{backend}",
+            "scenario": case["scenario"],
+            "ok": True,
+            "error": "",
+            "verdict": {"valid": True},
+            "final_text": "ok",
+            "calls": [],
+            "elapsed_ms": 1,
+        }
+
+    monkeypatch.setattr(ab, "run_memory_prereq", fake_prereq)
+    monkeypatch.setattr(ab, "run_memory_case", fake_case)
+    cases = [
+        {"id": "m1", "scenario": "customer"},
+        {"id": "m2", "scenario": "finance"},
+        {"id": "m3", "scenario": "customer"},
+    ]
+    res = asyncio.run(
+        ab.run_memory_suite(
+            cases,
+            "kv",
+            object(),
+            tmp_path,
+            results_out=tmp_path / "mem.json",
+            abort_on_supply=2,
+        )
+    )
+    assert prereq_calls == [("customer", "kv", 2), ("finance", "kv", 2)]
+    assert res["executed"] == 3
+    assert res["passed"] == 3
+    assert res["accuracy"] == 1.0
+    assert res["aborted_due_to_supply"] is False
+    assert (tmp_path / "mem.json").exists()
+
+
+def test_memory_suite_stops_when_prereq_aborts_on_supply(tmp_path, monkeypatch):
+    async def fake_prereq(scenario, backend, llm, result_dir, **kwargs):
+        return {
+            "scenario": scenario,
+            "backend": backend,
+            "entries": 10,
+            "calls": 0,
+            "errors": ["RuntimeError: WorkBuddy 上游不可用"],
+            "aborted_due_to_supply": True,
+            "snapshot": "",
+        }
+
+    async def fail_case(*args, **kwargs):  # pragma: no cover - 不应被调用
+        raise AssertionError("prereq 供给中止后不应继续跑 case")
+
+    monkeypatch.setattr(ab, "run_memory_prereq", fake_prereq)
+    monkeypatch.setattr(ab, "run_memory_case", fail_case)
+    res = asyncio.run(
+        ab.run_memory_suite(
+            [{"id": "m1", "scenario": "customer"}],
+            "kv",
+            object(),
+            tmp_path,
+            abort_on_supply=2,
+        )
+    )
+    assert res["aborted_due_to_supply"] is True
+    assert res["executed"] == 0
+    assert res["accuracy"] is None
+
+
+def test_build_live_llm_requires_model_and_builds_openai_compat(monkeypatch):
+    from types import SimpleNamespace
+
+    with pytest.raises(SystemExit):
+        ab._build_live_llm(SimpleNamespace(model="", provider="nvidia"))
+
+    monkeypatch.setenv("TEST_FC_BENCH_KEY", "test-key")
+    llm = ab._build_live_llm(
+        SimpleNamespace(
+            model="test/model",
+            provider="nvidia",
+            base_url="http://127.0.0.1:9999/v1",
+            api_key_env="TEST_FC_BENCH_KEY",
+            api_secret_env="",
+            http_timeout=12.0,
+        )
+    )
+    assert getattr(llm, "base_url", "") == "http://127.0.0.1:9999/v1"
+    assert getattr(llm, "api_key", "") == "test-key"
+    assert getattr(llm, "timeout", 0) == 12.0
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

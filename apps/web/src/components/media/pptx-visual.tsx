@@ -1104,7 +1104,7 @@ function VisualSlideView({
   return (
     <figure data-testid="pptx-visual-slide" className="mx-auto w-full max-w-[880px]">
       <div
-        className="relative w-full overflow-hidden rounded-xs shadow-elevation-sm ring-1 ring-stroke-default"
+        className="relative w-full overflow-hidden rounded-xs shadow-elevation-sm"
         style={
           {
             aspectRatio: `${cx} / ${cy}`,

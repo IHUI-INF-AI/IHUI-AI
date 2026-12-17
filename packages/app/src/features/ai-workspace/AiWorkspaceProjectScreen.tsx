@@ -12,7 +12,6 @@ import {
   Trash2,
   Upload,
   Users,
-  X,
 } from 'lucide-react-native'
 import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
 import type {
@@ -28,8 +27,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
-
-import { badgeBox, cardSurface, buttonForeground, Button, Tappable } from '@ihui/ui-native'
+import { CloseButton, badgeBox, cardSurface, buttonForeground, Button } from '@ihui/ui-native'
 import { formatDateYmd } from '@ihui/shared/utils/date-utils'
 import { formatFileSize as formatFileSizeShared } from '@ihui/shared/utils/format'
 export type {
@@ -325,7 +323,7 @@ export function AiWorkspaceProjectScreen({
                         onPress={() => onConvert(file)}
                         disabled={busy}
                       >
-                        <Sparkles size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={2} />
+                        <Sparkles size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
                         <Text style={styles.actionBtnText}>
                           {converting
                             ? t('aiWorkspace.converting')
@@ -341,7 +339,7 @@ export function AiWorkspaceProjectScreen({
                         onPress={() => onRemove(file)}
                         disabled={busy}
                       >
-                        <Trash2 size={ICON_SIZES.sm} color={tk.error.onBg} strokeWidth={2} />
+                        <Trash2 size={ICON_SIZES.md} color={tk.error.onBg} strokeWidth={2} />
                         <Text style={[styles.actionBtnText, styles.actionBtnDanger]}>
                           {removing ? t('aiWorkspace.removing') : t('common.delete')}
                         </Text>
@@ -363,14 +361,11 @@ export function AiWorkspaceProjectScreen({
                 {t('aiWorkspace.convertResult')}
               </Text>
               {onCloseConvertResult ? (
-                <Tappable
+                <CloseButton
                   style={styles.closeBtn}
                   onPress={onCloseConvertResult}
-                  accessibilityRole="button"
                   accessibilityLabel={t('common.close')}
-                >
-                  <X size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
-                </Tappable>
+                />
               ) : null}
             </View>
             <Text style={styles.convertFileName} numberOfLines={1}>
@@ -562,7 +557,6 @@ function createStyles(tk: AppThemeTokens) {
     /* 转换结果 */
     closeBtn: {
       marginLeft: 'auto',
-      padding: rnSpacing.xs,
     },
     convertFileName: {
       fontSize: rnType.caption.size,

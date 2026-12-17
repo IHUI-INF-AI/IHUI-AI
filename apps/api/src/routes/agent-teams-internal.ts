@@ -6,7 +6,7 @@
  * 总管智能体 · 协作团队内部操作面（2026-12-08 新增）。
  *
  * 给 ai-service 的 `agent_teams` 工具用：让总管对话能列出、建队、看详情、
- * 管成员、解散、收发收件箱消息、标记已读、转交产物。判定与
+ * 管成员、解散、收发收件箱消息、召集全队两轮研讨、标记已读、转交产物。判定与
  * `/api/agent-teams` 公共面共用同一份 `agentTeamService`，不另造一套
  * 归属/唯一性/校验语义。
  *
@@ -22,7 +22,11 @@ import { z } from 'zod'
 import { checkInternalServiceToken } from '../plugins/internal-service-token.js'
 import { error, parseOrThrow, success } from '../utils/response.js'
 import { AgentTeamError, agentTeamService, type TeamView } from '../services/agent-team-service.js'
-import { dispatchTeamMessage } from '../services/agent-team-dispatch.js'
+import {
+  DISCUSSION_ROUNDS,
+  dispatchTeamDiscussion,
+  dispatchTeamMessage,
+} from '../services/agent-team-dispatch.js'
 
 const opsSchema = z
   .object({
@@ -35,6 +39,7 @@ const opsSchema = z
       'dissolve',
       'list_inbox',
       'send_message',
+      'discuss',
       'mark_inbox_read',
       'handoff',
     ]),
@@ -53,6 +58,8 @@ const opsSchema = z
     text: z.string().min(1).max(4000).optional(),
     /** send_message 后是否让收件智能体立刻执行（2026-12-08）。缺省只投递。 */
     dispatch: z.boolean().optional(),
+    /** discuss 的研讨轮数，缺省 2，夹在 1..2。 */
+    rounds: z.number().int().min(1).max(2).optional(),
     entryId: z.uuid().optional(),
     artifactPath: z.string().min(1).max(1024).optional(),
     sha256: z
@@ -268,6 +275,91 @@ export async function agentTeamsInternalRoutes(server: FastifyInstance): Promise
           success({
             action: 'send_message',
             result: { duplicated: sent.duplicated, entry, dispatch: outcome },
+          }),
+        )
+      }
+
+      if (body.action === 'discuss') {
+        const teamId = requireField(body.teamId, 'teamId')
+        const text = requireField(body.text, 'text').trim()
+        if (!text) {
+          throw new AgentTeamError(400, 'TEAM_ACTION_INVALID', 'action 缺少字段 text')
+        }
+        const view = await agentTeamService.getTeam(userId, teamId)
+        const agentIds = view.members
+          .filter((member) => !member.leftAt && member.memberKind === 'agent')
+          .map((member) => member.memberId)
+        const rounds = body.rounds ?? DISCUSSION_ROUNDS
+        if (agentIds.length < 2) {
+          return reply.send(
+            success({
+              action: 'discuss',
+              result: {
+                discussion: {
+                  state: 'skipped',
+                  reason:
+                    agentIds.length === 0
+                      ? '团队里还没有智能体，先把员工拉进来再开全队研讨。'
+                      : '团队里只有 1 个智能体，直接用 send_message 并带 dispatch=true 派单给它就行。',
+                  agents: agentIds.length,
+                  rounds: 0,
+                },
+              },
+            }),
+          )
+        }
+        const sourceKey = body.idempotencyKey
+          ? `discuss:${body.idempotencyKey}`
+          : `discuss_${randomUUID()}`
+        const sent = await agentTeamService.sendInbox(userId, teamId, {
+          fromMember: { memberKind: 'human', memberId: userId },
+          toMember: { memberKind: 'human', memberId: userId },
+          kind: 'message',
+          payload: { text, scope: 'team-discussion' },
+          idempotencyKey: sourceKey,
+        })
+        if (sent.duplicated) {
+          return reply.send(
+            success({
+              action: 'discuss',
+              result: {
+                duplicated: true,
+                entry: presentInboxEntry(sent.entry),
+                discussion: {
+                  state: 'skipped',
+                  reason: '这次全队研讨已经开过，不重复执行。',
+                  agents: agentIds.length,
+                  rounds: 0,
+                },
+              },
+            }),
+          )
+        }
+        try {
+          await agentTeamService.markInboxRead(userId, teamId, sent.entry.id)
+        } catch {
+          // 标已读只是卫生动作，失败不影响研讨启动。
+        }
+        void dispatchTeamDiscussion({
+          request: null,
+          authHeader: request.headers.authorization,
+          actorUserId: userId,
+          teamId,
+          agentIds,
+          text,
+          sourceEntryId: sent.entry.id,
+          rounds,
+        }).catch((err: unknown) => {
+          request.log.error({ err, teamId }, '总管发起的全队研讨后台执行异常')
+        })
+        return reply.send(
+          success({
+            action: 'discuss',
+            result: {
+              duplicated: false,
+              entry: presentInboxEntry(sent.entry),
+              discussion: { state: 'pending', agents: agentIds.length, rounds },
+            },
           }),
         )
       }

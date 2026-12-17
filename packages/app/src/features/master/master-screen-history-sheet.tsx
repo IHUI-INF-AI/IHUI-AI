@@ -6,7 +6,6 @@
  * 「AI 总管」的历史对话抽屉（2026-12-10 O76 第三十二刀），从 master-screen-sheets 拆出。
  */
 import { FlatList, Text, View } from 'react-native'
-import { X } from 'lucide-react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { EmptyState } from '../../components/ScreenStates'
 import { InlineAiAsk } from '../../components/InlineAiAsk'
@@ -14,8 +13,7 @@ import { MasterSessionRow } from './master-screen-items'
 import type { MasterSessionSummary } from './master-screen-types'
 import type { createMasterStyles } from './master-styles'
 
-import { Tappable } from '@ihui/ui-native'
-import { ICON_SIZES } from '@ihui/design-tokens'
+import { CloseButton, Tappable } from '@ihui/ui-native'
 export function MasterHistorySheet({
   open,
   onClose,
@@ -53,14 +51,7 @@ export function MasterHistorySheet({
       <View style={styles.sheet}>
         <View style={styles.sheetHeader}>
           <Text style={styles.sheetTitle}>历史对话</Text>
-          <Tappable
-            style={styles.headerAction}
-            onPress={onClose}
-            accessibilityRole="button"
-            accessibilityLabel="关闭"
-          >
-            <X size={ICON_SIZES.md} color={tk.text.secondary} />
-          </Tappable>
+          <CloseButton onPress={onClose} accessibilityLabel="关闭" />
         </View>
         {sessionsLoading && (sessions?.length ?? 0) === 0 ? (
           <Text style={styles.sheetHint}>正在取会话…</Text>

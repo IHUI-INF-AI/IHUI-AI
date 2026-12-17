@@ -36,6 +36,12 @@
 export { Tappable } from './tappable'
 export { Button, buttonVariants, type ButtonProps } from './button'
 export {
+  CloseButton,
+  type CloseButtonProps,
+  type CloseButtonSize,
+  type CloseButtonTone,
+} from './close-button'
+export {
   buttonAppearance,
   buttonForeground,
   type ButtonAppearanceTokens,
@@ -65,6 +71,7 @@ export { Loading, type LoadingProps } from './loading'
 export { Refreshable, type RefreshableProps } from './refreshable'
 // 远程图唯一口:加载失败换成同尺寸占位块,不再留白洞
 export { AppImage, type AppImageProps } from './app-image'
+export { DocumentImage, type DocumentImageProps } from './document-image'
 // 键盘避让唯一口:behavior 一处决定(iOS padding / 安卓 adjustResize)
 export { KeyboardAware, type KeyboardAwareProps } from './keyboard-aware'
 export { VipBadge } from './vip-badge'
@@ -82,10 +89,24 @@ export { Avatar, type AvatarProps } from './avatar'
 export { Badge, badgeVariants, type BadgeProps } from './badge'
 // 只读徽标的几何唯一档(2026-12-15):三根面 `badge`/`statusBadge`/`typeBadge` 同一张脸,
 // 颜色仍由调用方按语义叠加 —— 导出缺了这一行,全端 30+ 处 import 会整片 TS2305。
-export { badgeBox, badgeTextStyle, BADGE_PADDING_X, BADGE_PADDING_Y, BADGE_RADIUS } from './badge-appearance'
+export {
+  badgeBox,
+  badgeTextStyle,
+  BADGE_PADDING_X,
+  BADGE_PADDING_Y,
+  BADGE_RADIUS,
+} from './badge-appearance'
 export { Switch, type SwitchProps } from './switch'
 export { Checkbox, type CheckboxProps } from './checkbox'
 export { Radio, type RadioProps } from './radio'
+export {
+  OptionChip,
+  type OptionChipProps,
+  type OptionChipPalette,
+  type OptionChipVariant,
+  type OptionChipRole,
+  type OptionChipInactiveSurface,
+} from './option-chip'
 export { ProgressBar, type ProgressBarProps } from './progress-bar'
 export { AppColorSchemeContext, AppColorSchemeProvider, useAppColorScheme } from './color-scheme'
 export {
@@ -113,6 +134,7 @@ export { Collapsible, type CollapsibleProps } from './collapsible'
 // - haptics：触感单源，宿主注入 expo-haptics，共享层只发意图。
 export { PressScale, type PressScaleProps } from './press-scale'
 export { FadeSlideIn, type FadeSlideInProps } from './fade-slide-in'
+export { useReduceMotionEnabled } from './use-reduce-motion'
 export {
   setHapticsAdapter,
   setHapticsEnabled,
@@ -131,11 +153,7 @@ export * from './business/types'
 export { DIALOG_HEIGHT_RATIOS, type DialogHeightRatio } from './dialog-geometry'
 export { useDialogHeightStyle, useDialogMaxHeightStyle } from './use-dialog-height'
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-export {
-  ModalPanel,
-  modalScrim,
-  type ModalPanelProps,
-} from './modal-panel'
+export { ModalPanel, modalScrim, type ModalPanelProps } from './modal-panel'
 export {
   SameWindowModalHost,
   closeTopSameWindowModal,

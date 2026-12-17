@@ -3,49 +3,79 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 「AI 总管」共享屏的页头小徽章、默认欢迎语与时间格式（2026-12-10 O76 第三十二刀）。
+ * 「AI 总管」共享屏的状态摘要、默认欢迎语与时间格式（2026-12-10 O76 第三十二刀）。
  */
-import { Text, View } from 'react-native'
 import { judgeMasterPulse, type MasterPulseCounts } from '@ihui/shared'
-import { rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import type { AppThemeTokens } from '../../theme/tokens'
+import type { MasterPulseMeta } from './use-master-pulse'
 
 // color-literal-exempt: 删除类操作的专用红(比 danger 档更深更沉,三端历史一致);换 token 会与危险提示红糊在一起
 export const AGENT_DELETE_COLOR = '#d9534f'
 
-/** 总管三态小徽章：与 Web 侧栏、悬浮窗同一判据，说人话不甩数字堆。 */
-export function MasterPulseInline({ pulse, tk }: { pulse: MasterPulseCounts; tk: AppThemeTokens }) {
+/**
+ * 总管三态摘要（与 Web 侧栏、悬浮窗同一判据，说人话不甩数字堆）。
+ *
+ * 2026-12-17：状态文字不再放进页头右侧动作槽（会把居中标题挤偏），改由品牌主卡副标题承载。
+ */
+export function masterPulseSummary(pulse: MasterPulseCounts): string {
   const state = judgeMasterPulse(pulse)
-  const textStyle = {
-    fontSize: rnType.badge.size,
-    lineHeight: rnType.badge.lineHeight,
-    color: tk.text.secondary,
+  if (state === 'unknown') return '未同步'
+  if (state === 'quiet') return '空闲'
+  const parts: string[] = []
+  if (pulse.active) parts.push(`${pulse.active} 在跑`)
+  if (pulse.pending) parts.push(`${pulse.pending} 待确认`)
+  if (pulse.failed) parts.push(`${pulse.failed} 失败`)
+  return parts.join(' · ')
+}
+
+export type MasterPulseStatusTone = 'muted' | 'info' | 'success' | 'warning' | 'danger'
+
+export interface MasterPulseStatusView {
+  text: string
+  tone: MasterPulseStatusTone
+}
+
+function shortStatusReason(raw?: string | null): string {
+  const text = (raw ?? '').replace(/\s+/g, ' ').trim()
+  return text.length > 36 ? `${text.slice(0, 36)}…` : text
+}
+
+/**
+ * 总管状态行的唯一文案与色调口径（2026-12-17 立）：
+ * 加载中、刷新中、全部成功、部分失败、全部失败分别说人话；失败时带原因并提示可点按重试。
+ */
+export function describeMasterPulseStatus(
+  pulse: MasterPulseCounts & Partial<MasterPulseMeta>,
+): MasterPulseStatusView {
+  const phase = pulse.phase ?? 'ready'
+  if (phase === 'loading') return { text: '总管状态读取中…', tone: 'info' }
+  if (pulse.refreshing) return { text: '正在刷新总管状态…', tone: 'info' }
+  if (phase === 'error') {
+    const reason = shortStatusReason(pulse.errorText)
+    return {
+      text: reason ? `未同步：${reason} · 点按重试` : '未同步：服务暂不可用 · 点按重试',
+      tone: 'danger',
+    }
   }
-  if (state === 'unknown') {
-    return <Text style={textStyle}>未同步</Text>
+  if (phase === 'partial') {
+    const missingText =
+      pulse.missing === 'runs'
+        ? '运行数据未取到'
+        : pulse.missing === 'pending'
+          ? '待确认未取到'
+          : '部分数据未取到'
+    return { text: `部分未同步：${missingText} · 点按重试`, tone: 'warning' }
   }
-  if (state === 'quiet') {
-    return (
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: rnSpacing['2xs'] }}>
-        <View
-          style={{
-            width: 6,
-            height: 6,
-            borderRadius: rnRadiusFor.full,
-            backgroundColor: tk.success.deepText,
-          }}
-        />
-        <Text style={textStyle}>空闲</Text>
-      </View>
-    )
-  }
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs }}>
-      {pulse.active ? <Text style={textStyle}>{pulse.active} 在跑</Text> : null}
-      {pulse.pending ? <Text style={textStyle}>{pulse.pending} 待确认</Text> : null}
-      {pulse.failed ? <Text style={textStyle}>{pulse.failed} 失败</Text> : null}
-    </View>
-  )
+  const summary = masterPulseSummary(pulse)
+  if (summary === '未同步') return { text: '未同步 · 点按重试', tone: 'danger' }
+  const tone: MasterPulseStatusTone =
+    (pulse.failed ?? 0) > 0
+      ? 'danger'
+      : (pulse.pending ?? 0) > 0
+        ? 'warning'
+        : (pulse.active ?? 0) > 0
+          ? 'success'
+          : 'muted'
+  return { text: `总管状态：${summary}`, tone }
 }
 
 export const DEFAULT_WELCOME = [

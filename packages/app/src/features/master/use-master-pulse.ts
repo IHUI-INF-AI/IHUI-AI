@@ -3,11 +3,12 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 总管三态的移动端取数（2026-12-09 立）。
+ * 总管三态的移动端取数（2026-12-09 立；2026-12-17 补加载/部分失败/失败态）。
  *
  * Web 侧栏与悬浮窗各自已有轮询；RN 与小程序此前没有「在跑 / 待确认 / 失败」的常驻口径。
- * 这里只做一件事：按宿主注入的两条取数回调轮询，收敛成 `MasterPulseCounts`，
- * 判据与显示都交给 `@ihui/shared` 的 `judgeMasterPulse` 与屏内组件，不在端内再判一次。
+ * 这里只做一件事：按宿主注入的两条取数回调轮询，收敛成 `MasterPulseCounts`，并明确记录
+ * 本轮是加载中、全部成功、部分失败还是全部失败 —— 供状态行区分「读取中 / 空闲 / 待确认未取到 /
+ * 未同步：<原因> · 点按重试」，不再把几种情况糊成一句「未同步」。
  *
  * 纪律：任一维取不到就落 null，绝不沿用上一轮数字冒充当前状态。
  */
@@ -21,13 +22,28 @@ export interface MasterPulseSource {
   loadPending: () => Promise<number>
 }
 
-export interface MasterPulseState extends MasterPulseCounts {
-  /** 立刻重读一轮（今日总账右上角刷新钮用；不等 30 秒轮询） */
+export type MasterPulsePhase = 'loading' | 'ready' | 'partial' | 'error'
+export type MasterPulseMissing = 'runs' | 'pending' | null
+
+export interface MasterPulseMeta {
+  phase: MasterPulsePhase
+  refreshing: boolean
+  missing: MasterPulseMissing
+  errorText: string | null
+}
+
+export interface MasterPulseState extends MasterPulseCounts, MasterPulseMeta {
+  /** 立刻重读一轮（状态行/今日总账刷新钮用；不等 30 秒轮询） */
   refresh: () => void
 }
 
 const ACTIVE = new Set(['queued', 'running', 'paused', 'blocked'])
 const FAILED_WINDOW_MS = 24 * 60 * 60 * 1000
+
+function errorReason(error: unknown): string {
+  if (error instanceof Error && error.message.trim()) return error.message.trim()
+  return ''
+}
 
 export function useMasterPulse(
   source: MasterPulseSource,
@@ -39,6 +55,10 @@ export function useMasterPulse(
     failed: null,
     pending: null,
   })
+  const [phase, setPhase] = useState<MasterPulsePhase>('loading')
+  const [missing, setMissing] = useState<MasterPulseMissing>(null)
+  const [errorText, setErrorText] = useState<string | null>(null)
+  const [refreshing, setRefreshing] = useState(false)
   const sourceRef = useRef(source)
   sourceRef.current = source
   const tickRef = useRef<() => void>(() => {})
@@ -47,7 +67,13 @@ export function useMasterPulse(
     if (!enabled) return
     let cancelled = false
     const tick = async () => {
+      if (cancelled) return
+      setRefreshing(true)
       const next: MasterPulseCounts = { active: null, failed: null, pending: null }
+      let runsOk = false
+      let pendingOk = false
+      let runsError = ''
+      let pendingError = ''
       try {
         const runs = await sourceRef.current.loadRuns()
         const now = Date.now()
@@ -57,15 +83,30 @@ export function useMasterPulse(
           const at = Date.parse(String(run.createdAt ?? ''))
           return Number.isFinite(at) && now - at <= FAILED_WINDOW_MS
         }).length
-      } catch {
+        runsOk = true
+      } catch (error) {
         // 保持 null：这一路没取到
+        runsError = errorReason(error)
       }
       try {
         next.pending = await sourceRef.current.loadPending()
-      } catch {
+        pendingOk = true
+      } catch (error) {
         // 同上
+        pendingError = errorReason(error)
       }
-      if (!cancelled) setCounts(next)
+      if (cancelled) return
+      setCounts(next)
+      setRefreshing(false)
+      if (runsOk && pendingOk) {
+        setPhase('ready')
+        setMissing(null)
+        setErrorText(null)
+        return
+      }
+      setPhase(runsOk || pendingOk ? 'partial' : 'error')
+      setMissing(runsOk && !pendingOk ? 'pending' : !runsOk && pendingOk ? 'runs' : null)
+      setErrorText(runsError || pendingError || null)
     }
 
     tickRef.current = () => void tick()
@@ -79,7 +120,10 @@ export function useMasterPulse(
 
   const refresh = useCallback(() => tickRef.current(), [])
 
-  return useMemo(() => ({ ...counts, refresh }), [counts, refresh])
+  return useMemo(
+    () => ({ ...counts, phase, refreshing, missing, errorText, refresh }),
+    [counts, phase, refreshing, missing, errorText, refresh],
+  )
 }
 
 export default useMasterPulse

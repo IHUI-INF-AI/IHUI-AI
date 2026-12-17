@@ -95,7 +95,7 @@ export function MasterArtifactCard({
             style={styles.openBtn}
             accessibilityLabel={`${t('masterArtifacts.open')} ${item.name}`}
           >
-            <ExternalLink size={ICON_SIZES.xs} color={tk.brandAccent.deep} />
+            <ExternalLink size={ICON_SIZES.sm} color={tk.brandAccent.deep} />
             <Text style={styles.openText}>{t('masterArtifacts.open')}</Text>
           </Button>
         ) : null}

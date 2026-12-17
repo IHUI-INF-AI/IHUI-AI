@@ -16,11 +16,11 @@ import {
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import {
+  Button,
   badgeBox,
   cardSurfaceRaised,
   AppImage,
   Loading,
-  Tappable,
   Refreshable,
 } from '@ihui/ui-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -199,15 +199,17 @@ export function CircleIndexScreen({
         </ScrollView>
       )}
       {hideFab ? null : (
-        <Tappable
+        <Button
+          variant="default"
+          size="icon-xl"
           onPress={onCreatePost}
-          accessibilityRole="button"
+
           accessibilityLabel={t('circle.index.goPublish')}
           style={styles.fab}
           pressedStyle={styles.fabPressed}
         >
           <Plus size={ICON_SIZES['2xl']} color={tk.brand.ctaForeground} />
-        </Tappable>
+        </Button>
       )}
     </PageShell>
   )
@@ -321,6 +323,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
     },
+    // button-exempt: 悬浮发布主按钮保留 56 品牌圆钮几何
     fab: {
       position: 'absolute',
       right: rnSpacing.lg,

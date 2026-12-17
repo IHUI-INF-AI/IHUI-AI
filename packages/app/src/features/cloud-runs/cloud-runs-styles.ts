@@ -18,7 +18,6 @@ import {
   rnType,
   rnRadiusFor,
   rnSpacingFor,
-  rnControlHeight,
 } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
@@ -80,14 +79,6 @@ export function createCloudRunsStyles(tk: AppThemeTokens) {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
       color: tk.text.medium,
-    },
-    // 2026-12-17 顶栏纯图标按钮:36×36 方形命中盒(= rnControlHeight.regular)
-    headerIconBtn: {
-      width: rnControlHeight.regular,
-      height: rnControlHeight.regular,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderRadius: rnRadiusFor.control,
     },
     statusRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
     statusDot: { width: 8, height: 8, borderRadius: rnRadiusFor.tiny },

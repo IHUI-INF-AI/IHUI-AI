@@ -18,6 +18,7 @@ import {
   DialogFooter,
   Button,
   Badge,
+  DocumentImage,
 } from '@ihui/ui-react'
 import type { ProcurementItem, ProcurementRow, VerificationFull } from '../types'
 import { PROC_KEY, VERIFY_TYPE_KEYS } from '../constants'
@@ -285,11 +286,10 @@ export function ReceiptDetailDialog({
             {hasImage && (
               <div>
                 <h4 className="mb-2 section-title-sm">{t('detail.imageTitle')}</h4>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <DocumentImage
                   src={p.receiptImageUrl ?? undefined}
                   alt={t('detail.imageAlt')}
-                  className="max-h-96 w-full rounded-md border border-stroke-default object-contain"
+                  imageClassName="max-h-96 w-full object-contain"
                 />
               </div>
             )}

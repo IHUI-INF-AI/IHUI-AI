@@ -185,6 +185,12 @@ export function createAuthPersistStorage<S>(
  * 在**读时**一次性 seal 回写(判据是信封层数,不是"是否存在密文")。
  */
 export function createWorkPanelPersistStorage<S>(
+  base: PersistStorage<S>,
+): PersistStorage<S>
+export function createWorkPanelPersistStorage<S>(
+  base: PersistStorage<S> | undefined,
+): PersistStorage<S> | undefined
+export function createWorkPanelPersistStorage<S>(
   base: PersistStorage<S> | undefined,
 ): PersistStorage<S> | undefined {
   return createVaultBackedPersistStorage({

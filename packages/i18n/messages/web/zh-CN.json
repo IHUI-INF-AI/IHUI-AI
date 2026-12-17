@@ -109,6 +109,15 @@
     "totalTokens": "总 Token",
     "window": "时间窗口"
   },
+  "knowledgeList": {
+    "title": "知识库",
+    "subtitle": "搜索你的知识库与记忆内容",
+    "searchPlaceholder": "搜索知识库...",
+    "searchAriaLabel": "搜索知识库",
+    "searchHint": "输入关键词搜索知识库内容",
+    "empty": "没有找到相关内容",
+    "resultCount": "共找到 {count} 条结果"
+  },
   "knowledgeCard": {
     "needRepoName": "请输入仓库全名(owner/repo)",
     "needTitleContent": "请填写标题和内容",
@@ -1469,7 +1478,7 @@
       "fieldTags": "标签",
       "fieldTitle": "标题",
       "loading": "加载中...",
-      "mockMode": "演示数据",
+      "loadFailed": "加载失败，请稍后重试",
       "next": "下一页",
       "noData": "暂无数据",
       "pageOf": "{page}/{totalPages}",
@@ -1565,7 +1574,7 @@
       "fieldPublished": "已发布",
       "fieldSlug": "Slug",
       "loading": "加载中...",
-      "mockMode": "演示数据",
+      "loadFailed": "加载失败，请稍后重试",
       "namePlaceholder": "请输入圈子名称",
       "nameRequired": "圈子名称不能为空",
       "next": "下一页",
@@ -1658,7 +1667,7 @@
       "keywordLabel": "关键词",
       "keywordPlaceholder": "搜索评论内容...",
       "loading": "加载中...",
-      "mockMode": "演示数据(后端接口不可用)",
+      "loadFailed": "加载失败，请稍后重试",
       "next": "下一页",
       "noData": "暂无数据",
       "noReplies": "暂无回复",
@@ -13892,7 +13901,8 @@
   "dashboard": {
     "admin": {
       "fileTypesTitle": "文件类型分布",
-      "loadFailed": "数据加载失败，显示占位数据",
+      "loadFailed": "数据加载失败，请稍后重试",
+      "retry": "重试",
       "orderCount": "订单数量",
       "orderStatsTitle": "订单统计",
       "orderStatusDistribution": "订单状态分布",
@@ -14420,7 +14430,6 @@
       "probeError": "测试失败：{message}",
       "regenerateConfirm": "为「{name}」生成新的接入凭证？旧凭证会立即失效；若已有客户端在用，需要改用新凭证。",
       "zeroBalanceHint": "该密钥当前余额为 0：直接调用会提示「余额不足」。请先充值，从钱包划入额度后再使用。",
-      "downloadSetupPackage": "下载一键安装包（已含密钥，双击即装）",
       "manualSetupLink": "其他系统或想手动配置？打开接入向导 →",
       "testOk": "连接正常，平台可用模型 {count} 个",
       "testInsufficientBalance": "密钥有效，但余额不足：请先点「充值」再使用",
@@ -16152,8 +16161,7 @@
     "sections": "章节目录"
   },
   "eduCoursesPage": {
-    "subtitle": "管理已报名的全部课程",
-    "title": "我的课程"
+    "subtitle": "管理已报名的全部课程"
   },
   "eduPoints": {
     "activeChannels": "启用渠道",
@@ -16670,8 +16678,14 @@
     "subtitle": "您收藏的内容",
     "tabs": {
       "all": "全部",
+      "project": "项目",
       "file": "文件",
-      "project": "项目"
+      "doc": "文档",
+      "post": "帖子",
+      "comment": "评论",
+      "aiworld": "AI世界",
+      "agent": "智能体",
+      "other": "其他"
     },
     "title": "收藏夹"
   },
@@ -18251,22 +18265,18 @@
     "viewerCount": "{count} 人在线"
   },
   "livePlayPage": {
-    "danmuPlaceholder": "发送弹幕...",
-    "danmuTitle": "弹幕互动",
     "detailBack": "返回直播",
+    "introTitle": "直播介绍",
     "loading": "加载中...",
-    "me": "我",
-    "mockDanmu1Content": "老师讲得很清晰",
-    "mockDanmu1Name": "张同学",
-    "mockDanmu2Content": "这个知识点终于懂了",
-    "mockDanmu2Name": "李同学",
-    "mockDanmu3Content": "期待下次直播",
-    "mockDanmu3Name": "王同学",
     "notFound": "直播不存在",
     "notLive": "尚未开始直播",
     "share": "分享",
+    "shareCopied": "链接已复制",
+    "shareFailed": "分享失败，请稍后重试",
     "subscribe": "订阅",
+    "subscribeFailed": "操作失败，请稍后重试",
     "subscribed": "已订阅",
+    "unsubscribed": "已取消订阅",
     "viewCount": "{n} 观看"
   },
   "llmSettings": {
@@ -19437,37 +19447,16 @@
       "title": "对话管理"
     },
     "contact": {
-      "channels": {
-        "email": "邮箱",
-        "emailDesc": "邮件咨询，工作日 24 小时回复",
-        "phone": "电话",
-        "phoneDesc": "7x24 小时服务热线",
-        "qq": "QQ 群",
-        "qqDesc": "加入官方 QQ 群交流",
-        "wechat": "微信",
-        "wechatDesc": "添加官方微信咨询"
-      },
-      "form": {
-        "email": "邮箱",
-        "emailPlaceholder": "请输入您的邮箱",
-        "message": "内容",
-        "messagePlaceholder": "请详细描述您的问题...",
-        "name": "您的姓名",
-        "namePlaceholder": "请输入您的姓名",
-        "subject": "主题",
-        "subjectPlaceholder": "请输入咨询主题",
-        "submit": "提交咨询",
-        "title": "在线咨询"
-      },
-      "hours": {
-        "closed": "休息",
-        "holiday": "节假日",
-        "title": "服务时间",
-        "weekday": "工作日",
-        "weekend": "周末"
-      },
-      "subtitle": "如有任何问题，欢迎通过以下方式联系我们",
-      "title": "联系我们"
+      "title": "联系我们",
+      "subtitle": "商务合作、企业采购与技术支持请联系以下渠道",
+      "emailTitle": "商务邮箱",
+      "emailDesc": "企业采购、私有化部署与定制方案咨询",
+      "businessTitle": "企业需求表单",
+      "businessDesc": "填写企业咨询表单，我们会在 1 个工作日内联系您",
+      "businessAction": "提交企业咨询",
+      "supportTitle": "客服支持",
+      "supportDesc": "账户、计费与使用问题可通过帮助中心提交工单",
+      "supportAction": "前往帮助中心"
     },
     "contextLength": "上下文长度",
     "detail": {
@@ -23636,6 +23625,10 @@
     "registerBtn": "注册并授权",
     "registerFailed": "注册失败",
     "registerSuccess": "注册成功",
+    "inviteBound": "邀请关系已绑定",
+    "inviteBindFailed": "邀请关系绑定失败，可稍后在个人中心重试",
+    "inviteCodeLabel": "邀请码",
+    "inviteCodeAutoFilled": "已自动填入邀请码",
     "registerTitle": "统一注册",
     "sendCodeFailed": "验证码发送失败",
     "sessionExpired": "登录状态已失效，请重新登录",
@@ -26179,14 +26172,16 @@
   "qrCode": {
     "title": "扫描二维码",
     "scanTip": "使用智汇 AI 客户端扫描二维码",
-    "share": "分享",
+    "share": "复制邀请链接",
     "loading": "加载中...",
     "loadFailed": "二维码加载失败",
     "retry": "重试",
     "scanHint": "扫码关注，成为好友",
     "inviteCode": "邀请码",
     "copied": "链接已复制",
-    "copyFailed": "复制失败"
+    "copyFailed": "复制失败",
+    "copyCode": "复制邀请码",
+    "codeCopied": "邀请码已复制"
   },
   "referrer": {
     "title": "推荐人",
@@ -28524,7 +28519,6 @@
     "emptyScores": "暂无成绩数据",
     "emptyStats": "暂无统计数据",
     "emptyData": "暂无数据",
-    "emptySubjects": "暂无科目数据",
     "percentage": "百分比",
     "date": "日期",
     "actions": "操作",
@@ -28545,17 +28539,7 @@
     "scoreWithUnit": "{score}分",
     "studentId": "学生ID",
     "csvFileName": "成绩导出_{date}.csv",
-    "confirmDeleteScore": "确定删除该成绩记录？",
-    "trendTitle": "成绩趋势分析",
-    "trendSubtitle": "学生 {studentId} 的成绩趋势与薄弱环节",
-    "scoreTrend": "成绩趋势",
-    "subjectScoreDistribution": "科目成绩分布",
-    "radarSeriesName": "成绩",
-    "weaknesses": "薄弱环节",
-    "weakBadge": "薄弱",
-    "avgScoreStat": "平均分: {score}",
-    "scoreRateStat": "得分率: {percentage}%",
-    "examCountStat": "考试次数: {count}"
+    "confirmDeleteScore": "确定删除该成绩记录？"
   },
   "eduParent": {
     "relationshipFather": "父亲",
@@ -28723,6 +28707,7 @@
     "exportFilePrefix": "课程表"
   },
   "eduHomework": {
+    "aiGradingPrompt": "请以任课老师视角评阅这份学生作业,判断完成度、正确性与表达质量。",
     "pageTitle": "作业管理",
     "pageSubtitle": "管理学生作业提交、批改和评分",
     "selectTerm": "选择学期",
@@ -28754,8 +28739,6 @@
     "studentLabel": "学生：",
     "contentLabel": "内容：",
     "submittedAtLabel": "提交时间：",
-    "commentPlaceholder": "可选，批改评语",
-    "submitGrade": "提交批改",
     "aiHint": "由 AI 评阅并给出分数与评语，不再手工填写；可采纳后写回成绩。",
     "aiGrading": "AI 批改中...",
     "aiNoComment": "暂未给出总评语",
@@ -29433,11 +29416,6 @@
       "empty": "暂无文章"
     },
     "detail": {
-      "notFound": "文章不存在",
-      "viewCount": "{count} 次浏览",
-      "toc": "目录",
-      "prev": "上一篇",
-      "next": "下一篇"
     },
     "search": {
       "backToKb": "返回知识库",
@@ -32092,7 +32070,9 @@
     "refresh": "刷新",
     "openFailed": "无法打开该链接",
     "pdfDesc": "PDF 合并、拆分、转换与水印",
-    "sttDesc": "语音转文字与字幕生成"
+    "sttDesc": "语音转文字与字幕生成",
+    "exchangeRatesTitle": "汇率换算",
+    "exchangeRatesDesc": "实时汇率查询与多币种换算"
   },
   "skillsMarket": {
     "title": "自进化技能市场",

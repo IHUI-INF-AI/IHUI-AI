@@ -357,7 +357,7 @@ export const PUBLIC_PAGE_META = {
       ja: '利用規約',
       ko: '이용약관',
     },
-    canonical: '/agreement',
+    canonical: '/agreement/user-agreement',
   },
   aiWorld: {
     title: {

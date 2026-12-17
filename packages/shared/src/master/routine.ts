@@ -11,8 +11,9 @@
  *    每约 5 分钟自动接一轮；若上一轮还在跑，调度器不会叠跑，等它干完再接下一轮；
  *  - `startNow: true`：建完立刻先跑第一轮，不让老板等第一个间隔；
  *  - 只建好 1 个岗位：走单人自动派活（dispatchTo + task）；
- *  - 建好多个岗位：走 parallel 工作流，一条常驻排班只占 1 个配额，各人按岗位职责
- *    并行产出，跑完由调度器把结果回报到总管会话；
+ *  - 建好多个岗位：走 team 团队协作工作流（两轮研讨），一条常驻排班只占 1 个配额：
+ *    首轮各人按岗位职责并行产出，系统把聚合摘要回传给每位成员，第二轮自动接着
+ *    别人的结论补位、质疑与交接；跑完由调度器把最终结果回报到总管会话；
  *  - 岗位职责、团队名、目标都先清洗与截断，空名/重名按在位口径收口，最多 9 人（调度器上限）。
  *
  * 只生成请求体，不替老板发请求：开不开启由人决定，开启后可在「待办」里暂停或撤销。
@@ -52,7 +53,9 @@ export interface AlwaysOnSchedulePayload {
   /** 建完立刻先跑第一轮（后端负责马上派第一单，不等第一个间隔）。 */
   startNow: true
   dispatchTo?: string
-  mode?: 'parallel'
+  mode?: 'team'
+  /** 团队协作多轮研讨轮数：两轮让上一轮摘要回传给每位成员，自动补位交接。 */
+  maxRounds?: number
   task: string
   agents?: Array<{ name: string; goal: string }>
 }
@@ -123,9 +126,10 @@ export function buildAlwaysOnSchedule(
     title,
     everyMinutes: ALWAYS_ON_INTERVAL_MINUTES,
     startNow: true,
-    mode: 'parallel',
+    mode: 'team',
+    maxRounds: 2,
     task: withSafetyTail(
-      `7×24 常驻值班：围绕「${goal}」各人按岗位职责主动推进，优先接续上一轮没做完的事，再挑一件最值得做的；有产出交可直接使用的结果和下一步，没新进展就直说，不要凑数。`,
+      `7×24 常驻值班：围绕「${goal}」各人按岗位职责主动推进。每轮先看上一轮汇总，接续别人没做完或交接给你的事，再挑一件最值得做的推进；两轮研讨内彼此补位、质疑与交接，别重复劳动。有产出交可直接使用的结果和下一步，没新进展就直说，不要凑数。`,
       MAX_TASK,
     ),
     agents: members.map((member) => ({

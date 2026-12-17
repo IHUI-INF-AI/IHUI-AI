@@ -6,17 +6,9 @@ import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { MessageCircle, User, UserCheck, UserPlus } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import {
-  ICON_SIZES,
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-  rnRadius,
-} from '@ihui/design-tokens'
-import { EmptyState, ErrorState } from '../../components/ScreenStates'
-import { cardSurface, Button, buttonForeground, AppImage, Loading } from '@ihui/ui-native'
-import { avatarInitial } from '@ihui/shared'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { Avatar, cardSurface, Button, buttonForeground, Loading } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
@@ -86,8 +78,6 @@ export function UserPublicScreen({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
 
-  const initials = avatarInitial(user?.nickname)
-
   return (
     <PageShell
       style={styles.container}
@@ -105,9 +95,7 @@ export function UserPublicScreen({
       />
       <ScrollView contentContainerStyle={styles.body}>
         {loading ? (
-          <View style={styles.center}>
-            <Loading size={ICON_SIZES.xl} color={tk.brand.cta} />
-          </View>
+          <ScreenSkeleton variant="list" count={3} colorScheme={colorScheme} />
         ) : error ? (
           <ErrorState
             message={error}
@@ -124,13 +112,11 @@ export function UserPublicScreen({
         ) : (
           <View style={styles.card}>
             <View style={styles.profileRow}>
-              {user.avatar ? (
-                <AppImage source={{ uri: user.avatar }} style={styles.avatar} />
-              ) : (
-                <View style={[styles.avatar, styles.avatarFallback]}>
-                  <Text style={styles.avatarFallbackText}>{initials}</Text>
-                </View>
-              )}
+              <Avatar
+                size={80}
+                name={user.nickname}
+                source={user.avatar ? { uri: user.avatar } : undefined}
+              />
               <View style={styles.profileMeta}>
                 <Text style={styles.nickname}>{user.nickname}</Text>
                 {user.bio ? <Text style={styles.bio}>{user.bio}</Text> : null}
@@ -173,7 +159,7 @@ export function UserPublicScreen({
                   ]}
                 >
                   {followPending ? (
-                    <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
+                    <Loading size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
                   ) : following ? (
                     <UserCheck size={ICON_SIZES.md} color={tk.text.secondary} />
                   ) : (
@@ -199,9 +185,7 @@ export function UserPublicScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    title: { ...rnType.heading, color: tk.text.primary },
     body: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
-    center: { alignItems: 'center', justifyContent: 'center', paddingVertical: rnSpacing['3xl'] },
     card: {
       ...cardSurface(tk),
       paddingVertical: rnSpacing.lg,
@@ -212,14 +196,6 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'flex-start',
       gap: rnSpacing.lg,
     },
-    avatar: {
-      width: 80,
-      height: 80,
-      borderRadius: rnRadius['2xl'],
-      backgroundColor: tk.surface.muted,
-    },
-    avatarFallback: { alignItems: 'center', justifyContent: 'center' },
-    avatarFallbackText: { ...rnType.display, color: tk.text.medium },
     profileMeta: { flex: 1, minWidth: 0, gap: rnSpacing.xs },
     nickname: { ...rnType.heading, color: tk.text.primary },
     bio: { ...rnType.body, color: tk.text.secondary },
@@ -272,7 +248,6 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
     },
     btnDisabled: { opacity: 0.6 },
-    btnPressed: { opacity: 0.6 },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

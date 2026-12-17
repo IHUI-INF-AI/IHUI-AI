@@ -85,7 +85,7 @@ export function Sheet({ open, onOpenChange, children, side = 'bottom' }: SheetPr
       >
         {/* 拖拽手柄:12rpx = RN h-1.5(6pt);`[12rpx]` 写法勿改回 rpx 裸值 */}
         <View className="mb-lg items-center">
-          <View className="h-[12rpx] w-4xl rounded bg-border" />
+          <View className="h-[12rpx] w-4xl rounded bg-stroke-default" />
         </View>
         {children}
       </View>

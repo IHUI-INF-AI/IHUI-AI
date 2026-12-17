@@ -5,12 +5,10 @@
 import { useMemo } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { Check } from 'lucide-react-native'
 import type { AppTopupScreenProps } from '../../types'
 
 import {
   STROKE_WIDTH,
-  ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
@@ -27,11 +25,12 @@ import { BrandHero } from '../../components/BrandHero'
 import {
   cardSurface,
   cardSurfaceRaised,
-  AppImage,
   AppModal,
   ModalPanel,
+  Avatar,
   modalScrim,
   Button,
+  Radio,
   Tappable,
   Refreshable,
 } from '@ihui/ui-native'
@@ -108,13 +107,12 @@ export function AppTopupScreen({
       >
         {seg.showUser && user ? (
           <View style={styles.userCard}>
-            {user.avatar ? (
-              <AppImage source={{ uri: user.avatar }} style={styles.userAvatar} />
-            ) : (
-              <View style={[styles.userAvatar, styles.userAvatarPlaceholder]}>
-                <Text style={styles.userAvatarText}>{(user.nickname ?? 'U').slice(0, 1)}</Text>
-              </View>
-            )}
+            <Avatar
+              size={48}
+              name={user.nickname ?? 'U'}
+              source={user.avatar ? { uri: user.avatar } : undefined}
+              textColor={tk.text.primary}
+            />
             <View style={styles.userInfo}>
               <Text style={styles.userName}>{user.nickname ?? tx.guest ?? '游客'}</Text>
               {user.subtitle ? <Text style={styles.userSub}>{user.subtitle}</Text> : null}
@@ -181,9 +179,7 @@ export function AppTopupScreen({
                 <Text style={[styles.payLabel, payMethod === method.id && styles.payLabelActive]}>
                   {method.label}
                 </Text>
-                {payMethod === method.id ? (
-                  <Check size={ICON_SIZES.lg} color={tk.brand.DEFAULT} />
-                ) : null}
+                <Radio checked={payMethod === method.id} />
               </Tappable>
             ))}
           </View>
@@ -232,12 +228,6 @@ export function AppTopupScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    title: {
-      fontSize: rnType.heading.size,
-      lineHeight: rnType.heading.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
     scroll: { flex: 1 },
     userCard: {
       ...cardSurface(tk),
@@ -246,18 +236,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing['sm-loose'],
       margin: rnSpacing['sm-loose'],
       padding: rnSpacing.lg,
-    },
-    userAvatar: { width: 48, height: 48, borderRadius: rnRadiusFor.hero },
-    userAvatarPlaceholder: {
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: tk.surface.muted,
-    },
-    userAvatarText: {
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
     },
     userInfo: { flex: 1, gap: rnSpacing.xs },
     userName: {

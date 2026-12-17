@@ -42,7 +42,7 @@ import {
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { Button, Loading, Tappable, shareContent } from '@ihui/ui-native'
+import { Avatar, Button, Loading, Tappable, shareContent } from '@ihui/ui-native'
 
 type Route = RouteProp<RootStackParamList, 'ArticleDetail'>
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -213,14 +213,16 @@ export function ArticleDetailScreen() {
             {/* 评论数:原 article.comments 字段未在后端 ArticleDetailItem 契约中,暂展示 0 */}
             <Text style={styles.actionCount}>0</Text>
           </Tappable>
-          <Tappable
+          <Button
+            variant="icon-muted"
+            size="icon-3xs"
             style={styles.actionItem}
             onPress={handleShare}
-            accessibilityRole="button"
+
             accessibilityLabel={tStatic('chat.msg.share2')}
           >
             <Share2 size={ICON_SIZES.lg} color={tokens.text.secondary} />
-          </Tappable>
+          </Button>
         </View>
       ) : null}
 
@@ -250,11 +252,13 @@ export function ArticleDetailScreen() {
             }
             renderItem={({ item }) => (
               <View style={styles.commentItem}>
-                <View style={styles.commentAvatar}>
-                  <Text style={styles.commentAvatarText}>
-                    {(item.author.nickname || t('common.user'))[0] ?? t('common.user').slice(0, 1)}
-                  </Text>
-                </View>
+                <Avatar
+                  size={32}
+                  name={item.author.nickname || t('common.user')}
+                  backgroundColor={tokens.brand.cta}
+                  textColor={tokens.brand.ctaForeground}
+                  style={{ marginRight: rnSpacing['sm-loose'] }}
+                />
                 <View style={styles.commentBody}>
                   <Text style={styles.commentNickname} numberOfLines={1}>
                     {item.author.nickname || t('ranking.anonymous')}
@@ -318,14 +322,6 @@ const styles = StyleSheet.create({
     gap: rnSpacing.xs,
     minHeight: 40,
   } as ViewStyle,
-  actionIcon: {
-    fontSize: rnType.subtitle.size,
-    lineHeight: rnType.subtitle.lineHeight,
-    color: tokens.text.secondary,
-  } as TextStyle,
-  actionIconActive: {
-    color: tokens.danger.deepText,
-  } as TextStyle,
   actionCount: {
     fontSize: rnType.bodySm.size,
     color: tokens.text.secondary,
@@ -355,22 +351,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     paddingVertical: rnSpacing['sm-loose'],
   } as ViewStyle,
-  commentAvatar: {
-    width: 32,
-    height: 32,
-    // 头像框禁圆禁胶囊(门 344 R37):32px 取 panel(12) < 短边一半,2xl(16) 恰为半圆。
-    borderRadius: rnRadiusFor.panel,
-    backgroundColor: tokens.brand.cta,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: rnSpacing['sm-loose'],
-  } as ViewStyle,
-  commentAvatarText: {
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
-    color: tokens.brand.ctaForeground,
-    fontWeight: FONT_WEIGHTS.semibold,
-  } as TextStyle,
   commentBody: {
     flex: 1,
   } as ViewStyle,

@@ -236,12 +236,6 @@ export function OrderScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    title: {
-      fontSize: rnType.heading.size,
-      lineHeight: rnType.heading.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
     // 水平留白由 PageFrame 统一给(pagePadX):搜索框/错误条不再自带水平外边距,
     // 与分类钮、热力图卡、订单卡四者左缘同线(2026-12-16 李总真机反馈「我的订单页不对」)。
     searchInput: {

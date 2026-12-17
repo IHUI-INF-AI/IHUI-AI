@@ -16,6 +16,7 @@
  */
 import { useEffect, useRef } from 'react'
 import { Animated, Easing, type StyleProp, type ViewStyle } from 'react-native'
+import { useReduceMotionEnabled } from './use-reduce-motion'
 
 export interface FadeSlideInProps {
   children: React.ReactNode
@@ -38,10 +39,13 @@ export function FadeSlideIn({
   style,
   enabled = true,
 }: FadeSlideInProps) {
-  const v = useRef(new Animated.Value(enabled ? 0 : 1)).current
+  // 系统开了「减弱动态效果」就自动不播动画，调用方无需逐处传 enabled
+  const reduceMotion = useReduceMotionEnabled()
+  const active = enabled && !reduceMotion
+  const v = useRef(new Animated.Value(active ? 0 : 1)).current
 
   useEffect(() => {
-    if (!enabled) {
+    if (!active) {
       v.setValue(1)
       return
     }
@@ -54,7 +58,7 @@ export function FadeSlideIn({
     })
     anim.start()
     return () => anim.stop()
-  }, [v, delay, duration, enabled])
+  }, [v, delay, duration, active])
 
   const translateY = v.interpolate({ inputRange: [0, 1], outputRange: [offsetY, 0] })
 

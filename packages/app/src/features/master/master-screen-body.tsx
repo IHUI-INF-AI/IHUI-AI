@@ -23,7 +23,6 @@ import {
   ShieldCheck,
   Sparkles,
   Sunrise,
-  X,
 } from 'lucide-react-native'
 import { getTokens } from '../../theme/tokens'
 import type { createMasterStyles } from './master-styles'
@@ -31,7 +30,7 @@ import type { MasterMemoryDistilled } from './master-chat-types'
 import { masterStatusLabel, type MasterPulseCounts } from '@ihui/shared'
 import { MasterTodayBoard } from './master-today-board'
 
-import { Button, FadeSlideIn, Input, Tappable } from '@ihui/ui-native'
+import { CloseButton, Button, FadeSlideIn, Input, Tappable } from '@ihui/ui-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
 type ScreenStyles = ReturnType<typeof createMasterStyles>
 
@@ -66,46 +65,9 @@ export function MasterEmptyState({
   const hasTodayBoard =
     !!pulse || todaySchedule !== undefined || todayScheduleLoading === true || !!onRefreshTodayBoard
   return (
-    <View style={styles.welcome}>
-      {/* 2026-12-12 美化细化:欢迎语逐行浮入(70ms 递减 stagger),让"第一次见面"有呼吸感 */}
-      {restoring ? (
-        <FadeSlideIn delay={80}>
-          <Text style={styles.welcomeLine}>正在读回上次的对话…</Text>
-        </FadeSlideIn>
-      ) : (
-        welcomeLines.map((line, index) => (
-          <FadeSlideIn key={`${index}-${line}`} delay={80 + index * 70}>
-            <Text style={styles.welcomeLine}>{line}</Text>
-          </FadeSlideIn>
-        ))
-      )}
-      {originLabel ? (
-        <FadeSlideIn delay={80 + welcomeLines.length * 70}>
-          <Text style={styles.welcomeHint}>
-            我看见你在「{originLabel}」页,点下方「接着这页聊」我就能直接看这一页。
-          </Text>
-        </FadeSlideIn>
-      ) : null}
-      {!restoring && starterPrompts && starterPrompts.length > 0 && onPickStarter ? (
-        <FadeSlideIn delay={80 + welcomeLines.length * 70}>
-          <View style={styles.starterBox}>
-            <Text style={styles.starterHint}>不知道怎么说？点一句填进输入框，改完再发：</Text>
-            {starterPrompts.map((text) => (
-              <Tappable
-                key={text}
-                style={styles.starterItem}
-                onPress={() => onPickStarter(text)}
-                accessibilityRole="button"
-                accessibilityLabel={`填入示例：${text}`}
-              >
-                <Text style={styles.starterText}>{text}</Text>
-              </Tappable>
-            ))}
-          </View>
-        </FadeSlideIn>
-      ) : null}
+    <View style={styles.emptyStack}>
       {!restoring && hasTodayBoard ? (
-        <FadeSlideIn delay={120 + welcomeLines.length * 70}>
+        <FadeSlideIn delay={80}>
           <MasterTodayBoard
             tk={tk}
             pulse={pulse}
@@ -116,6 +78,45 @@ export function MasterEmptyState({
           />
         </FadeSlideIn>
       ) : null}
+      <View style={styles.welcome}>
+        {/* 2026-12-12 美化细化:欢迎语逐行浮入(70ms 递减 stagger),让"第一次见面"有呼吸感 */}
+        {restoring ? (
+          <FadeSlideIn delay={80}>
+            <Text style={styles.welcomeLine}>正在读回上次的对话…</Text>
+          </FadeSlideIn>
+        ) : (
+          welcomeLines.map((line, index) => (
+            <FadeSlideIn key={`${index}-${line}`} delay={80 + index * 70}>
+              <Text style={styles.welcomeLine}>{line}</Text>
+            </FadeSlideIn>
+          ))
+        )}
+        {originLabel ? (
+          <FadeSlideIn delay={80 + welcomeLines.length * 70}>
+            <Text style={styles.welcomeHint}>
+              我看见你在「{originLabel}」页,点下方「接着这页聊」我就能直接看这一页。
+            </Text>
+          </FadeSlideIn>
+        ) : null}
+        {!restoring && starterPrompts && starterPrompts.length > 0 && onPickStarter ? (
+          <FadeSlideIn delay={80 + welcomeLines.length * 70}>
+            <View style={styles.starterBox}>
+              <Text style={styles.starterHint}>不知道怎么说？点一句填进输入框，改完再发：</Text>
+              {starterPrompts.map((text) => (
+                <Tappable
+                  key={text}
+                  style={styles.starterItem}
+                  onPress={() => onPickStarter(text)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`填入示例：${text}`}
+                >
+                  <Text style={styles.starterText}>{text}</Text>
+                </Tappable>
+              ))}
+            </View>
+          </FadeSlideIn>
+        ) : null}
+      </View>
     </View>
   )
 }
@@ -190,8 +191,22 @@ export function MasterNoticeBars({
     if (!result.ok) setUndoError(result.error || '撤销没成功，稍后再试')
     setUndoBusy(false)
   }
+  // 没有任何可见通知时整块不渲染，避免空容器在滚动区与输入区之间多留一段空白。
+  const hasNotices = !!(
+    errorText ||
+    onDelegateToMaster ||
+    (sessionTasks && onOpenSessionTasks) ||
+    nudge ||
+    morningBrief ||
+    originLabel ||
+    (onOpenArtifacts && artifactsCount > 0) ||
+    (memoryNotice && total > 0) ||
+    voiceErrorText ||
+    voiceStatusText
+  )
+  if (!hasNotices) return null
   return (
-    <>
+    <View style={styles.noticeStack}>
       {errorText ? (
         <View style={styles.errorBar}>
           <Text style={styles.errorBarText}>{errorText}</Text>
@@ -242,14 +257,12 @@ export function MasterNoticeBars({
             <Text style={styles.morningBriefText}>{nudge.detail}</Text>
           </View>
           {onDismissNudge ? (
-            <Tappable
+            <CloseButton
+              size="3xs"
               onPress={onDismissNudge}
               hitSlop={8}
-              accessibilityRole="button"
               accessibilityLabel="收起总管留言"
-            >
-              <X size={ICON_SIZES.sm} color={tk.text.secondary} />
-            </Tappable>
+            />
           ) : null}
         </View>
       ) : null}
@@ -264,14 +277,12 @@ export function MasterNoticeBars({
             <Text style={styles.morningBriefText}>{morningBrief.detail}</Text>
           </View>
           {onDismissMorningBrief ? (
-            <Tappable
+            <CloseButton
+              size="3xs"
               onPress={onDismissMorningBrief}
               hitSlop={8}
-              accessibilityRole="button"
               accessibilityLabel="收起晨报"
-            >
-              <X size={ICON_SIZES.sm} color={tk.text.secondary} />
-            </Tappable>
+            />
           ) : null}
         </View>
       ) : null}
@@ -322,14 +333,12 @@ export function MasterNoticeBars({
             </Button>
           ) : null}
           {onDismissMemoryNotice ? (
-            <Tappable
+            <CloseButton
+              size="3xs"
               onPress={onDismissMemoryNotice}
               hitSlop={8}
-              accessibilityRole="button"
               accessibilityLabel="收起记忆提示"
-            >
-              <X size={ICON_SIZES.sm} color={tk.text.secondary} />
-            </Tappable>
+            />
           ) : null}
         </View>
       ) : null}
@@ -345,7 +354,7 @@ export function MasterNoticeBars({
           </Text>
         </View>
       ) : null}
-    </>
+    </View>
   )
 }
 
@@ -444,7 +453,7 @@ export function MasterComposer({
         variant="default"
         size="md"
         style={[styles.sendButton, canSend ? null : styles.sendButtonDisabled]}
-        onPress={onSubmit}
+        onPress={() => onSubmit()}
         disabled={!canSend}
         accessibilityLabel={sendLabel}
       >

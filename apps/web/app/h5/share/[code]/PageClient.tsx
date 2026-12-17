@@ -9,8 +9,6 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useTheme } from '@/hooks/use-theme'
 import { Check, Link2, Share2 } from 'lucide-react'
-import ReactMarkdown from 'react-markdown'
-import remarkGfm from 'remark-gfm'
 import { fetchShareContent, type ShareContent } from '@ihui/api-client'
 import {
   ShareLandingScreen,
@@ -22,6 +20,9 @@ import type { TFunction } from '@ihui/types'
 import { cn } from '@/lib/utils'
 import { formatDate } from '@/lib/date-utils'
 import { Button } from '@ihui/ui-react'
+import { TraceReplay } from '@/components/ai/trace-replay'
+import { ExportAuditReport } from './export-audit-report'
+import { ShareText } from './ShareText'
 
 /**
  * h5 分享落地页(web 真消费点)。
@@ -173,11 +174,16 @@ export default function H5SharePage(): React.JSX.Element {
           onShareFriend={wechatShare}
           colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
           formatTime={formatDate}
-          renderText={(text) => (
-            <div className="prose prose-sm max-w-none break-words text-body leading-relaxed">
-              <ReactMarkdown remarkPlugins={[remarkGfm]} components={{ hr: () => null }}>
-                {text}
-              </ReactMarkdown>
+          renderText={(text) => <ShareText text={text} />}
+          renderTraceReplay={(toolCalls) => (
+            <div className="mt-4">
+              {/* 分享快照白名单剥离了 args，补空对象满足 ToolCall 结构类型 */}
+              <TraceReplay toolCalls={toolCalls.map((c) => ({ ...c, args: {} }))} />
+            </div>
+          )}
+          renderAuditReport={(question, toolCalls) => (
+            <div>
+              <ExportAuditReport question={question} toolCalls={toolCalls} />
             </div>
           )}
           renderVideo={(video: ShareLandingVideo) => (

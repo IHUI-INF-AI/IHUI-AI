@@ -31,7 +31,6 @@ import {
 import { BackChevron } from '../../components/BackChevron'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { SearchInput } from '../../components/SearchInput'
-import { avatarInitial } from '@ihui/shared'
 import {
   EmptyState,
   ErrorState,
@@ -39,9 +38,9 @@ import {
   ScreenSkeleton,
 } from '../../components/ScreenStates'
 import {
+  Avatar,
   badgeBox,
   cardSurface,
-  AppImage,
   Loading,
   Button,
   Tappable,
@@ -354,11 +353,11 @@ export function TeamScreen({
                     </Text>
                   </View>
                 ) : null}
-                {item.avatar ? (
-                  <AppImage source={{ uri: item.avatar }} style={styles.avatarImg} />
-                ) : (
-                  <Text style={styles.avatarInitial}>{avatarInitial(item.nickname)}</Text>
-                )}
+                <Avatar
+                  size={44}
+                  name={item.nickname}
+                  source={item.avatar ? { uri: item.avatar } : undefined}
+                />
               </View>
               <View style={styles.memberInfo}>
                 <View style={styles.nameRow}>
@@ -558,10 +557,11 @@ function TreeNodeRow({
     <View>
       <View style={[styles.treeRow, { marginLeft: indent }]}>
         {canExpand ? (
-          <Tappable
+          <Button
+            variant="icon-muted"
+            size="icon-3xs"
             onPress={() => onToggle(node.id)}
             hitSlop={8}
-            accessibilityRole="button"
             accessibilityHint={t('distribution.treeCollapseHint')}
             style={styles.treeArrow}
           >
@@ -570,7 +570,7 @@ function TreeNodeRow({
             ) : (
               <ChevronRight size={ICON_SIZES.sm} color={iconColor} />
             )}
-          </Tappable>
+          </Button>
         ) : (
           <View style={styles.treeArrowSpacer} />
         )}
@@ -580,13 +580,11 @@ function TreeNodeRow({
           disabled={!onPressNode}
           accessibilityRole={onPressNode ? 'button' : undefined}
         >
-          <View style={styles.treeAvatar}>
-            {node.avatar ? (
-              <AppImage source={{ uri: node.avatar }} style={styles.treeAvatarImg} />
-            ) : (
-              <Text style={styles.treeAvatarInitial}>{avatarInitial(displayName)}</Text>
-            )}
-          </View>
+          <Avatar
+            size={28}
+            name={displayName}
+            source={node.avatar ? { uri: node.avatar } : undefined}
+          />
           <View style={styles.treeNameBox}>
             <Text style={styles.treeName} numberOfLines={1}>
               {displayName}
@@ -705,22 +703,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       padding: rnSpacingFor.cardPad,
     },
-    avatarBox: {
-      position: 'relative',
-      width: 44,
-      height: 44,
-      borderRadius: rnRadius['2xl'],
-      backgroundColor: tk.surface.muted,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    avatarImg: { width: '100%', height: '100%', borderRadius: rnRadius['2xl'] }, // 跟随父容器圆角(16px,父盒 44px,非圆形;门 344 R37)
-    avatarInitial: {
-      fontSize: rnType.subtitle.size,
-      lineHeight: rnType.subtitle.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.secondary,
-    },
+    avatarBox: { position: 'relative', width: 44, height: 44 },
     rankBadge: {
       position: 'absolute',
       left: 0,
@@ -856,21 +839,6 @@ function createStyles(tk: AppThemeTokens) {
     treeArrow: { width: 20, alignItems: 'center' },
     treeArrowSpacer: { width: 20 },
     treeNodeBody: { flex: 1, flexDirection: 'row', alignItems: 'center' },
-    treeAvatar: {
-      width: 28,
-      height: 28,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.muted,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    treeAvatarImg: { width: '100%', height: '100%', borderRadius: rnRadius.md },
-    treeAvatarInitial: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.secondary,
-    },
     treeNameBox: { flex: 1, marginLeft: rnSpacing.sm, marginRight: rnSpacing.sm },
     treeName: {
       fontSize: rnType.body.size,

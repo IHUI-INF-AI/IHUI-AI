@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { memo, useEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 
 import { useLocale, useTranslations } from 'next-intl'
 import { Tooltip } from '@/components/feedback'
@@ -386,7 +386,7 @@ export function LiveUsageChip({ usage, model }: { usage: unknown; model?: string
   return (
     <Tooltip content={detail}>
       <span
-        className="inline-flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-md border border-primary/20 bg-primary/5 px-2 py-0.5 text-label text-muted-foreground/90"
+        className="inline-flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-md border border-stroke-selected/20 bg-primary/5 px-2 py-0.5 text-label text-muted-foreground/90"
         data-testid="message-live-usage"
         aria-label={t('messageUsage.ariaLabel')}
       >
@@ -396,7 +396,7 @@ export function LiveUsageChip({ usage, model }: { usage: unknown; model?: string
         </span>
         {prompt !== null && (
           <>
-            <span className="h-2.5 w-px shrink-0 bg-border" aria-hidden />
+            <span className="h-2.5 w-px shrink-0 bg-stroke-default" aria-hidden />
             <span className="tabular-nums">
               {t('sessionUsage.promptTokens')} {formatCompactTokens(prompt)}
             </span>
@@ -404,7 +404,7 @@ export function LiveUsageChip({ usage, model }: { usage: unknown; model?: string
         )}
         {hasReasoning && (
           <>
-            <span className="h-2.5 w-px shrink-0 bg-border" aria-hidden />
+            <span className="h-2.5 w-px shrink-0 bg-stroke-default" aria-hidden />
             <span className="tabular-nums">
               {tm('reasoningTokens')} {formatCompactTokens(reasoning ?? 0)}
             </span>
@@ -412,14 +412,14 @@ export function LiveUsageChip({ usage, model }: { usage: unknown; model?: string
         )}
         {completion !== null && (!hasReasoning || (content ?? 0) > 0) && (
           <>
-            <span className="h-2.5 w-px shrink-0 bg-border" aria-hidden />
+            <span className="h-2.5 w-px shrink-0 bg-stroke-default" aria-hidden />
             <span className="tabular-nums">
               {t('sessionUsage.completionTokens')}{' '}
               {formatCompactTokens(hasReasoning ? (content ?? 0) : completion)}
             </span>
           </>
         )}
-        <span className="h-2.5 w-px shrink-0 bg-border" aria-hidden />
+        <span className="h-2.5 w-px shrink-0 bg-stroke-default" aria-hidden />
         <span className="tabular-nums opacity-70" suppressHydrationWarning>
           ≈ {totalCost === null ? '—' : formatEstimatedCny(totalCost)}
         </span>
@@ -440,7 +440,7 @@ export function LiveUsageChip({ usage, model }: { usage: unknown; model?: string
  * 样式 text-xs muted;hover 用 Tooltip 展示完整明细(不用原生 title)。
  * 仅对 usageByMessageId 有数据的消息渲染(无数据返回 null)。
  */
-function MessageUsageMetricsImpl({ messageId, model }: { messageId: string; model?: string }) {
+export function MessageUsageMetrics({ messageId, model }: { messageId: string; model?: string }) {
   const t = useTranslations('ai.message.metrics')
   const tc = useTranslations('chat')
   // 票60 步序四:窗格寻址。根窗格无 Provider ⇒ 单例;非根窗格读各自实例。
@@ -568,8 +568,4 @@ function MessageUsageMetricsImpl({ messageId, model }: { messageId: string; mode
     </Tooltip>
   )
 }
-
-// 性能(2026-12-17 对标 Chrome):流式正文每 token 都会让父件重渲染;用量条只在自身 store
-// 订阅或 id/model 变化时更新,记忆化避免每帧白跑翻译/价目查询等 Hook。
-export const MessageUsageMetrics = memo(MessageUsageMetricsImpl)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -1369,7 +1369,7 @@ export function AiSkillResultDialog({
           srcDoc={result.content}
           title={result.skillId}
           sandbox=""
-          className="thin-scroll h-[180px] w-full rounded-md border border-stroke-default bg-background"
+          className="thin-scroll h-[180px] w-full rounded-md bg-background"
         />
       ) : result.contentType === 'json' ? (
         <pre className="thin-scroll max-h-[180px] overflow-auto rounded-md bg-muted/50 p-2 text-size-badge leading-snug">

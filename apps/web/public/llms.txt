@@ -64,8 +64,8 @@
 
 ## 可选:法律与信任
 
-- [服务协议](/agreement)
-- [隐私政策](/privacy)
+- [服务协议](/agreement/user-agreement)
+- [隐私政策](/agreement/privacy-policy)
 - [退款政策](/refund)
-- [积分规则](/points/rules)
+- [积分规则](/docs/manual/billing)
 - 工信部 ICP 备案:见页脚

@@ -18,7 +18,6 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { SearchInput } from '../../components/SearchInput'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import type { CategoryItem } from '../../components/category/types'
-import { avatarInitial } from '@ihui/shared'
 import { Globe, User } from 'lucide-react-native'
 import type { PlazaItem, PlazaScreenProps, StatusChip } from '@ihui/types'
 
@@ -37,7 +36,7 @@ import {
 } from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { BrandHero } from '../../components/BrandHero'
-import { cardSurface, AppImage, Button, Refreshable } from '@ihui/ui-native'
+import { Avatar, cardSurface, AppImage, Button, Refreshable } from '@ihui/ui-native'
 import { PlazaIdentitySheet } from './PlazaIdentitySheet'
 import { PlazaDetailModal } from './PlazaDetailModal'
 
@@ -81,12 +80,6 @@ function formatDate(dateStr: string | undefined): string {
 
 function formatDateRange(start: string | undefined, end: string | undefined): string {
   return `${formatDate(start)}——${formatDate(end)}`
-}
-
-function avatarText(name: string): string {
-  // 判据唯一实现 = 共享层 avatarInitial(跳过「[官方]」这类前缀符号);
-  // 本屏历史语义是"空名留白"而不是 '?',空值分支保留。
-  return name.trim() ? avatarInitial(name) : ''
 }
 
 export function PlazaScreen({
@@ -212,15 +205,15 @@ export function PlazaScreen({
               </Text>
             ) : null}
             <View style={styles.cardMeta}>
-              <View style={styles.avatarWrap}>
-                <View style={styles.avatarFallback}>
-                  {author.trim() ? (
-                    <Text style={styles.avatarText}>{avatarText(author)}</Text>
-                  ) : (
+              <Avatar
+                size={24}
+                name={author}
+                fallback={
+                  author.trim() ? undefined : (
                     <PLACEHOLDER_AVATAR size={ICON_SIZES.sm} color={tk.text.medium} />
-                  )}
-                </View>
-              </View>
+                  )
+                }
+              />
               <Text style={styles.author} numberOfLines={1}>
                 {author}
               </Text>
@@ -417,17 +410,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacingFor.pagePadX,
       paddingVertical: rnSpacing.md,
     } as ViewStyle,
-    searchInput: {
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.inputBg,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['sm-loose'],
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      color: tk.text.primary,
-    } as TextStyle,
     listContent: {
       paddingHorizontal: rnSpacingFor.pagePadX,
       paddingTop: rnSpacingFor.pagePadTop,
@@ -519,23 +501,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       marginBottom: rnSpacing.sm,
     } as ViewStyle,
-    avatarWrap: {
-      width: 24,
-      height: 24,
-      borderRadius: rnRadiusFor.card,
-      overflow: 'hidden',
-    } as ViewStyle,
-    avatarFallback: {
-      width: '100%',
-      height: '100%',
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: tk.surface.muted,
-    } as ViewStyle,
-    avatarText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-    } as TextStyle,
     author: {
       flex: 1,
       fontSize: rnType.body.size,
@@ -602,7 +567,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.ctaForeground,
       textAlign: 'center',
       lineHeight: rnType.displayXl.lineHeight,
-      fontSize: rnType.displayXl.size,
+      fontSize: ICON_SIZES['3xl'],
       fontWeight: FONT_WEIGHTS.light,
     } as TextStyle,
   })

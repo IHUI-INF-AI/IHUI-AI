@@ -3728,6 +3728,13 @@
       "when": 1797433200000,
       "tag": "20261216230000_ai_canvases",
       "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 535,
+      "when": 1797502800000,
+      "tag": "20261217182000_fin_tax_filing_history",
+      "breakpoints": true
     }
   ]
 }

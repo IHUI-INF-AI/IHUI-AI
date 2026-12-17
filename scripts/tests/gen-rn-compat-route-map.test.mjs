@@ -302,7 +302,7 @@ test('C1 键在册且指向逐字相等 ⇒ 判"已覆盖"(prettier 后的裸键
 test('C2 反向牙(本轮真事):同键不同值必须判"有变化",否则改指向永远落不了盘', () => {
   const entries = [
     ['A', '/x/index'],
-    ['B', '/pkg-mirror/course/index'],
+    ['B', '/pkg-learn/course/list-legacy-fixture'],
   ]
   assert.equal(
     GEN.routeMapCovers(entries, PRETTY_MAP),
@@ -571,7 +571,7 @@ test('S3 登记表已覆盖的路由名一律以登记表为准(补充表不得�
   const r = buildRouteMapFromText(
     nav,
     [reg(RN('VipScreen'), 'pkg-shop/vip/index')],
-    [{ route: 'Vip', rn: RN('VipScreen'), miniapp: 'pages/member/index' }],
+    [{ route: 'Vip', rn: RN('VipScreen'), miniapp: 'pkg-legacy/vip/index' }],
   )
   assert.equal(r.map.get('Vip'), '/pkg-shop/vip/index')
   assert.equal(r.supplementApplied, 0)

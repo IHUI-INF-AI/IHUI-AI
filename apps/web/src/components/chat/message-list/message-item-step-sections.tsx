@@ -65,7 +65,7 @@ export interface MessageStepSectionsProps {
   setFoldedView: (action: boolean | ((prev: boolean) => boolean)) => void
 }
 
-function MessageStepSectionsImpl({
+export function MessageStepSections({
   message: m,
   t,
   tTool,
@@ -113,7 +113,7 @@ function MessageStepSectionsImpl({
             仅当消息含 ≥2 个 diff 卡且已注册批量回调时显示;左侧聚合徽章展示应用进度 */}
         {diffStats.total >= 2 && (onApplyAllDiffs || onRejectAllDiffs) && (
           <div
-            className="flex items-center justify-between gap-2 rounded-md border bg-muted/30 px-3 py-1.5"
+            className="flex items-center justify-between gap-2 rounded-md border border-stroke-default bg-muted/30 px-3 py-1.5"
             data-testid={`batch-diff-bar-${m.id}`}
           >
             <span className="text-label text-muted-foreground">
@@ -248,42 +248,4 @@ function MessageStepSectionsImpl({
     </StreamGroup>
   )
 }
-
-/**
- * 步骤区只消费消息的工具/计划/终端/子代理等元数据,不消费流式正文 content。
- * 流式每 token 都会换新的 message 对象;旧实现无 memo,整棵工具卡/计划步骤子树随正文重渲染。
- * 自定义判等:message 只比本组件实际读取的字段,其余 props 浅比较。
- */
-function messageStepSectionsPropsEqual(
-  prev: MessageStepSectionsProps,
-  next: MessageStepSectionsProps,
-): boolean {
-  const a = prev.message
-  const b = next.message
-  if (a !== b) {
-    const aDuration = typeof a.meta?.durationMs === 'number' ? a.meta.durationMs : null
-    const bDuration = typeof b.meta?.durationMs === 'number' ? b.meta.durationMs : null
-    if (
-      a.id !== b.id ||
-      a.toolCallSummary !== b.toolCallSummary ||
-      a.toolCalls !== b.toolCalls ||
-      a.subagentActivities !== b.subagentActivities ||
-      a.terminalTasks !== b.terminalTasks ||
-      a.planSteps !== b.planSteps ||
-      aDuration !== bDuration
-    ) {
-      return false
-    }
-  }
-  for (const key of Object.keys(next) as Array<keyof MessageStepSectionsProps>) {
-    if (key === 'message') continue
-    if (!Object.is(prev[key], next[key])) return false
-  }
-  return true
-}
-
-export const MessageStepSections = React.memo(
-  MessageStepSectionsImpl,
-  messageStepSectionsPropsEqual,
-)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

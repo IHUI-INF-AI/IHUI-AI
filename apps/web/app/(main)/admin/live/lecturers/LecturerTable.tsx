@@ -8,6 +8,7 @@ import { Edit, Trash2, Users } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { Avatar } from '@/components/data/Avatar'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import type { Lecturer } from './types'
@@ -30,9 +31,7 @@ export function LecturerTable({ list, isLoading, error, onEdit, onDelete, delete
       render: (l) => (
         <>
           <div className="flex items-center gap-2">
-            {l.avatar ? (
-              <img src={l.avatar} alt={l.name} className="h-8 w-8 rounded-lg object-cover" />
-            ) : null}
+            <Avatar src={l.avatar ?? undefined} name={l.name} size="sm" />
             <span className="font-medium">{l.name}</span>
           </div>
         </>

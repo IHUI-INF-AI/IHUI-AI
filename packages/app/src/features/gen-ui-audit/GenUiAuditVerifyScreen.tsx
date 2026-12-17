@@ -19,6 +19,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
+  RN_FONT_FAMILIES,
   rnRadiusFor,
   rnSpacing,
   rnSpacingFor,
@@ -364,7 +365,7 @@ const createStyles = (tk: AppThemeTokens) =>
       color: tk.text.primary,
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
-      fontFamily: 'monospace',
+      fontFamily: RN_FONT_FAMILIES.mono,
     },
     codeBlock: {
       marginTop: rnSpacing.xs,
@@ -376,7 +377,7 @@ const createStyles = (tk: AppThemeTokens) =>
       color: tk.text.primary,
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
-      fontFamily: 'monospace',
+      fontFamily: RN_FONT_FAMILIES.mono,
     },
   })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

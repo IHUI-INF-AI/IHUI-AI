@@ -126,7 +126,7 @@ async def test_empty_reply_without_tool_prior_bounded_then_error() -> None:
 
 
 async def test_empty_reply_recovery_bounded() -> None:
-    """兜底有界:工具轮 + 空回 + 两次提示重试仍空 ⇒ 判 ERROR,不无限重试。"""
+    """兜底有界:工具轮 + 空回 + 两次提示重试仍空 ⇒ 用成功工具回执收口 completed,不无限重试。"""
     calls = {"n": 0}
 
     async def mock_llm(messages, tools, tool_choice=None):
@@ -143,8 +143,10 @@ async def test_empty_reply_recovery_bounded() -> None:
     loop = AgentLoopV2(mock_llm, [_weather_tool()], max_iterations=8)
     result = await loop.run(_messages())
 
-    assert result.success is False
-    assert result.stop_reason == "error"
+    assert result.success is True
+    assert result.stop_reason == "completed"
+    assert "get_weather" in result.final_response
+    assert "晴" in result.final_response
     # 工具轮 + 空回轮 + 两次重试轮 = 4,不会重试到 max_iterations
     assert calls["n"] == 4
 

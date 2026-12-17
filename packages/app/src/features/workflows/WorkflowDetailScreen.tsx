@@ -30,7 +30,7 @@ import { getTokens } from '../../theme/tokens'
 import { INST_STATUS_KEYS, instBadgeBg, instBadgeFg } from './instance-status'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
-import { EmptyState } from '../../components/ScreenStates'
+import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import type { WorkflowListRow } from './WorkflowListScreen'
 import { TRIGGER_KEYS, TRIGGER_OPTIONS, type WfTriggerType } from './workflow-triggers'
 import type { WorkflowInstanceRow } from './WorkflowInstanceDetailScreen'
@@ -43,7 +43,7 @@ import {
   badgeTextStyle,
   cardSurface,
   Button,
-  Tappable,
+  OptionChip,
   Refreshable,
 } from '@ihui/ui-native'
 import { formatDateTimeYmdHmRaw } from '@ihui/shared/utils/date-utils'
@@ -187,10 +187,7 @@ export function WorkflowDetailScreen({
           testID="workflows-hero"
         />
         <ScrollView contentContainerStyle={styles.scroll}>
-          <View style={styles.card}>
-            <View style={styles.skeletonRow} />
-            <View style={styles.skeletonRow} />
-          </View>
+          <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
         </ScrollView>
       </PageShell>
     )
@@ -315,16 +312,26 @@ export function WorkflowDetailScreen({
               <Text style={styles.fieldLabel}>{t('workflowsPage.fieldTrigger')}</Text>
               <View style={styles.chipRow}>
                 {TRIGGER_OPTIONS.map((opt) => (
-                  <Tappable
+                  <OptionChip
                     key={opt}
-                    style={[styles.chip, editTrigger === opt && styles.chipActive]}
-                    accessibilityRole="button"
+                    selected={editTrigger === opt}
+                    role="radio"
                     onPress={() => setEditTrigger(opt)}
-                  >
-                    <Text style={[styles.chipText, editTrigger === opt && styles.chipActiveText]}>
-                      {t(TRIGGER_KEYS[opt])}
-                    </Text>
-                  </Tappable>
+                    label={t(TRIGGER_KEYS[opt])}
+                    variant="solid"
+                    palette={{
+                      activeBg: tk.brand.cta,
+                      activeBorder: tk.stroke.selected,
+                      activeText: tk.brand.ctaForeground,
+                      activeWeight: FONT_WEIGHTS.semibold,
+                      inactiveBg: tk.surface.inputBg,
+                      inactiveBorder: tk.stroke.strong,
+                      inactiveText: tk.text.secondary,
+                      inactiveWeight: FONT_WEIGHTS.regular,
+                    }}
+                    style={styles.chip}
+                    textStyle={styles.chipText}
+                  />
                 ))}
               </View>
               <View style={styles.formActions}>
@@ -357,7 +364,7 @@ export function WorkflowDetailScreen({
                 disabled={busy}
                 onPress={startEditInfo}
               >
-                <Info size={ICON_SIZES.sm} color={tk.text.medium} strokeWidth={2} />
+                <Info size={ICON_SIZES.md} color={tk.text.medium} strokeWidth={2} />
                 <Text style={styles.outlineBtnText}>{t('workflowsPage.editInfo')}</Text>
               </Button>
               <Button
@@ -378,7 +385,7 @@ export function WorkflowDetailScreen({
                 disabled={busy || !wf.isActive}
                 onPress={() => void runAction(onTrigger)}
               >
-                <Play size={ICON_SIZES.sm} color={tk.brand.ctaForeground} strokeWidth={2.4} />
+                <Play size={ICON_SIZES.md} color={tk.brand.ctaForeground} strokeWidth={2.4} />
                 <Text style={styles.primaryBtnText}>{t('workflowsPage.triggerNow')}</Text>
               </Button>
               <Button
@@ -392,7 +399,7 @@ export function WorkflowDetailScreen({
                   setActionErr(null)
                 }}
               >
-                <Trash2 size={ICON_SIZES.lg} color={tk.danger.DEFAULT} strokeWidth={2} />
+                <Trash2 size={ICON_SIZES.md} color={tk.danger.DEFAULT} strokeWidth={2} />
               </Button>
             </View>
           )}
@@ -492,7 +499,7 @@ export function WorkflowDetailScreen({
                         disabled={busy}
                         onPress={() => void runAction(() => onCancelInstance(i.id))}
                       >
-                        <Square size={ICON_SIZES.xs} color={tk.warning.amberText} strokeWidth={2} />
+                        <Square size={ICON_SIZES.sm} color={tk.warning.amberText} strokeWidth={2} />
                         <Text style={[styles.linkBtnText, { color: tk.warning.amberText }]}>
                           {t('workflowsPage.cancelAction')}
                         </Text>
@@ -523,7 +530,7 @@ export function WorkflowDetailScreen({
                   onPress={() => onPage(Math.max(1, instPage - 1))}
                 >
                   <ChevronLeft
-                    size={ICON_SIZES.sm}
+                    size={ICON_SIZES.md}
                     color={instPage <= 1 ? tk.text.secondary : tk.text.medium}
                     strokeWidth={2.4}
                   />
@@ -545,7 +552,7 @@ export function WorkflowDetailScreen({
                     {t('workflowsPage.next')}
                   </Text>
                   <ChevronRight
-                    size={ICON_SIZES.sm}
+                    size={ICON_SIZES.md}
                     color={instPage >= totalPages ? tk.text.secondary : tk.text.medium}
                     strokeWidth={2.4}
                   />
@@ -748,7 +755,6 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.medium,
     },
-    skeletonRow: { height: 44, borderRadius: rnRadiusFor.card, backgroundColor: tk.surface.muted },
     formBlock: { gap: rnSpacing['xs-loose'] },
     formActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: rnSpacing.sm },
     fieldLabel: {
@@ -781,16 +787,11 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       paddingVertical: rnSpacing['xs-loose'],
       borderRadius: rnRadius.md,
       borderWidth: STROKE_WIDTH.hairline,
-      borderColor: tk.stroke.strong,
-      backgroundColor: tk.surface.inputBg,
     },
-    chipActive: { backgroundColor: tk.stroke.selected, borderColor: tk.stroke.selected },
     chipText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
-      color: tk.text.secondary,
     },
-    chipActiveText: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     tabsSwitch: { marginBottom: rnSpacing['sm-loose'] },
     instRow: {
       gap: rnSpacing.xs,

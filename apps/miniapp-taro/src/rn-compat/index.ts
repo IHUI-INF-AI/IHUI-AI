@@ -63,6 +63,8 @@ export type LayoutChangeEvent = {
 export type NativeSyntheticEvent<T> = { nativeEvent: T }
 export type StatusBarStyle = 'default' | 'light-content' | 'dark-content'
 export type AccessibilityRole = string
+/** Pressable 按下态回调参数(ui-native/button.tsx 跨端类型位) */
+export type PressableStateCallbackType = { pressed: boolean }
 export type Transitions = Record<string, unknown>
 export type StyleAttrs = Record<string, unknown>
 

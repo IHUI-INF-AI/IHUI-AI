@@ -9,7 +9,7 @@ import type { RankingDetailScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 
-import { cardSurface, AppImage } from '@ihui/ui-native'
+import { Avatar, cardSurface } from '@ihui/ui-native'
 /** RankingDetailScreen props re-export(单一来源 @ihui/types) */
 export type { RankingDetailScreenProps }
 
@@ -37,13 +37,12 @@ export function RankingDetailScreen({
     <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
       <View style={styles.card}>
         <View style={styles.row1}>
-          {detail.avatar ? (
-            <AppImage source={{ uri: detail.avatar }} style={styles.logo} />
-          ) : (
-            <View style={[styles.logo, styles.logoFallback]}>
-              <Text style={styles.logoText}>{detail.title.slice(0, 1)}</Text>
-            </View>
-          )}
+          <Avatar
+            size={64}
+            name={detail.title}
+            source={detail.avatar ? { uri: detail.avatar } : undefined}
+            textColor={tk.text.primary}
+          />
           <View style={styles.titleDesc}>
             <Text style={styles.title} numberOfLines={1}>
               {detail.title}
@@ -68,10 +67,9 @@ export function RankingDetailScreen({
             <Text style={[styles.metricLabel, { color: tk.text.medium }]}>
               {t('rankingDetail.rank') || '排名'}
             </Text>
-            <Text
-              style={[styles.metricValue, { color: tk.text.primary }]}
-              numberOfLines={1}
-            >{rankLabel}</Text>
+            <Text style={[styles.metricValue, { color: tk.text.primary }]} numberOfLines={1}>
+              {rankLabel}
+            </Text>
           </View>
           {hasStudyHours ? (
             <View style={styles.metric}>
@@ -110,19 +108,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
     },
     row1: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
-    logo: {
-      width: 64,
-      height: 64,
-      borderRadius: rnRadiusFor.panel,
-      backgroundColor: tk.surface.muted,
-    },
-    logoFallback: { alignItems: 'center', justifyContent: 'center' },
-    logoText: {
-      fontSize: rnType.display.size,
-      lineHeight: rnType.display.lineHeight,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
-    },
     titleDesc: { flex: 1, gap: rnSpacing['xs-loose'] },
     title: {
       fontSize: rnType.subtitle.size,
@@ -144,7 +129,11 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
     },
     metricLabel: { fontSize: rnType.caption.size },
-    metricValue: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+    metricValue: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     contextBox: {
       backgroundColor: 'transparent',
       borderRadius: rnRadiusFor.card,

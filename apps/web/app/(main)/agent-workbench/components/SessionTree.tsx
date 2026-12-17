@@ -50,7 +50,7 @@ function TreeNode({ node, depth }: { node: AgentSession; depth: number }) {
     <div className="relative" style={{ paddingLeft: depth * 14 }}>
       {depth > 0 && (
         <span
-          className="absolute top-0 bottom-0 w-px bg-border"
+          className="absolute top-0 bottom-0 w-px bg-stroke-default"
           style={{ left: (depth - 1) * 14 + 6 }}
         />
       )}

@@ -73,7 +73,6 @@ const NAV_LABEL_KEY: Record<AdminNavItem['labelKey'], string> = {
   grayRelease: 'nav.grayRelease',
   apiDebug: 'nav.apiDebug',
   apiGroups: 'nav.apiGroups',
-  apiLogs: 'nav.apiLogs',
   apiUsage: 'nav.apiUsage',
   developer: 'nav.developer',
   dict: 'nav.dict',
@@ -120,9 +119,6 @@ const NAV_LABEL_KEY: Record<AdminNavItem['labelKey'], string> = {
   developerLink: 'nav.developerLink',
   identityProportion: 'nav.identityProportion',
   productIdentity: 'nav.productIdentity',
-  userAgentAudio: 'nav.userAgentAudio',
-  userAgentContext: 'nav.userAgentContext',
-  userAgentImage: 'nav.userAgentImage',
   userAgentAssets: 'nav.userAgentAssets',
   authAccounts: 'nav.authAccounts',
   authDept: 'nav.authDept',
@@ -208,11 +204,143 @@ const NAV_GROUP_KEY: Record<AdminGroupKey, string> = {
 const STORAGE_KEY = 'adminNav.collapsed'
 /** 2026-12-13:旧后台别名页已物理删除,动态菜单只剩真实入口。 */
 const REDUNDANT_ADMIN_HREFS = new Set([
-  '/admin/user-agent-audio',
-  '/admin/user-agent-context',
-  '/admin/user-agent-image',
+  '/admin/projects',
+  '/admin/live',
+  '/admin/point',
+  '/admin/news',
+  '/admin/agents/settlement',
+  '/admin/demand-square',
+  '/admin/ai-cost',
+  '/admin/org-governance',
+  '/admin/api-groups',
+  '/admin/api-usage',
+  '/admin/developer',
+  '/admin/dict',
+  '/admin/sms',
+  '/admin/sms-receive',
+  '/admin/notification-channels',
+  '/admin/notification-preferences',
+  '/admin/notification-logs',
+  '/admin/recommendation-config',
+  '/admin/docs',
+  '/admin/help',
+  '/admin/roles',
+  '/admin/permissions',
+  '/admin/workflows',
+  '/admin/tags',
+  '/admin/skills',
+  '/admin/skill-market',
+  '/admin/skill-categories',
+  '/admin/skill-stats',
+  '/admin/skill-versions',
+  '/admin/skill-batch',
+  '/admin/home-schema',
+  '/admin/integrations',
+  '/admin/github-app',
+  '/admin/logs',
+  '/admin/events',
+  '/admin/api-platform/apps',
+  '/admin/api-platform/packages',
+  '/admin/api-platform/billing',
+  '/admin/api-platform/usage',
+  '/admin/shop/products',
+  '/admin/shop/funds',
+  '/admin/oauth/apps',
+  '/admin/oauth/tokens',
+  '/admin/monitor/funnel',
+  '/admin/monitor/alerts',
+  '/admin/member/blacklist',
+  '/admin/system/monitor',
+  '/admin/system/tasks',
+  '/admin/realname-audit',
+  '/admin/task-developer',
+  '/admin/agent-task',
+  '/admin/advertise',
+  '/admin/ai-gc',
+  '/admin/crew',
+  '/admin/knowledge-rag',
+  '/admin/developer-link',
+  '/admin/identity-proportion',
+  '/admin/product-identity',
+  '/admin/user-agent-assets',
+  '/admin/zhs',
+  '/admin/auth-accounts',
+  '/admin/auth-dept',
+  '/admin/auth-find-info',
+  '/admin/auth-role',
+  '/admin/auth-veri-codes',
+  '/admin/edu/organization',
+  '/admin/edu/platform',
+  '/admin/edu/user-platform',
+  '/admin/edu/zhs-identity',
+  '/admin/edu/course/audit',
+  '/admin/edu/course/pay',
+  '/admin/edu/course/platform-log',
+  '/admin/system/tasks/log',
+  '/admin/roles/auth-user',
+  '/admin/roles/select-user',
+  '/admin/oss/files',
+  '/admin/notification-dispatch',
+  '/admin/contact',
+  '/admin/about-us',
+  '/admin/message-overview',
+  '/admin/plugins-stats',
+  '/admin/exam-marking',
+  '/admin/edu/exam/papers-random',
+  '/admin/edu/exam/papers-manual',
+  '/admin/edu/exam/papers-template',
 ])
 const GROUPED_HREFS = new Set<string>(ADMIN_NAV_GROUPS.flatMap((g) => g.items.map((i) => i.href)))
+/** 2026-12-17:后台侧栏收敛(220→80 项)。低频/运维调试/重复子页不再挂侧栏,页面本身仍可直达;取消隐藏即恢复入口。 */
+const SIDEBAR_HIDDEN_GROUP_HREFS = new Set<string>([
+  '/admin/i18n-dashboard/compare',
+  '/admin/comment-logs',
+  '/admin/edu/exam/questions',
+  '/admin/live/categories',
+  '/admin/gen-apps/reports',
+  '/admin/demand-audit',
+  '/admin/relay/key-pool',
+  '/admin/relay/account-pool',
+  '/admin/relay/auth-sessions',
+  '/admin/relay/tasks',
+  '/admin/relay/discovery',
+  '/admin/relay/logs',
+  '/admin/relay/alert-rules',
+  '/admin/relay/capacity',
+  '/admin/relay/insights',
+  '/admin/relay/enterprise',
+  '/admin/relay/plugins',
+  '/admin/relay/peak-pricing',
+  '/admin/relay/key-scheduling',
+  '/admin/relay/error-rules',
+  '/admin/relay/prompt-audit',
+  '/admin/relay/user-attributes',
+  '/admin/relay/data-management',
+  '/admin/backup-jobs',
+  '/admin/relay/channels',
+  '/admin/relay-param-ops',
+  '/admin/channel-quota',
+  '/admin/topup-config',
+  '/admin/im-channels',
+  '/admin/wechat-hub',
+  '/admin/search-hot-words',
+  '/admin/vip-enterprise-leads',
+  '/admin/vip-funnel',
+  '/admin/monetization',
+  '/admin/edu/answer/online',
+  '/admin/edu/exam/categories',
+  '/admin/edu/exam/records',
+  '/admin/edu/class/schedule',
+  '/admin/downloads',
+  '/admin/monitor/panels',
+  '/admin/private-letters',
+  '/admin/circles/dynamics',
+  '/admin/news/categories',
+])
+const VISIBLE_ADMIN_GROUPS = ADMIN_NAV_GROUPS.map((g) => ({
+  ...g,
+  items: g.items.filter((i) => !SIDEBAR_HIDDEN_GROUP_HREFS.has(i.href)),
+})).filter((g) => g.items.length > 0)
 /** 2026-12-07:后台天天要点的入口固定在首屏,其余未归组入口收进「更多」。 */
 const PINNED_FLAT_HREFS = new Set([
   '/admin',
@@ -478,13 +606,13 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
               )}
             </div>
           )}
-          {ADMIN_NAV_GROUPS.map(renderGroup)}
+          {VISIBLE_ADMIN_GROUPS.map(renderGroup)}
         </nav>
       </aside>
 
       <nav className="flex flex-wrap gap-1 rounded-md bg-muted/40 p-2 pb-2 min-[1024px]:hidden">
         {pinnedFlatItems.map((item) => renderItem(item, isActive(item.href), true))}
-        {(moreFlatItems.length > 0 || ADMIN_NAV_GROUPS.length > 0) && (
+        {(moreFlatItems.length > 0 || VISIBLE_ADMIN_GROUPS.length > 0) && (
           <Button
             variant="ghost"
             type="button"
@@ -496,7 +624,7 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
             <LayoutGrid className="h-3.5 w-3.5 shrink-0" />
             {t('common.more')}
             <span className="text-size-badge tabular-nums text-muted-foreground/70">
-              {ADMIN_NAV_GROUPS.reduce(
+              {VISIBLE_ADMIN_GROUPS.reduce(
                 (sum, group) => sum + group.items.length,
                 moreFlatItems.length,
               )}
@@ -511,7 +639,7 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
         )}
         {showAllFlat && (
           <div id="admin-nav-mobile-more" className="w-full space-y-2 pt-1">
-            {ADMIN_NAV_GROUPS.map((group) => (
+            {VISIBLE_ADMIN_GROUPS.map((group) => (
               <div key={group.groupKey} className="space-y-1">
                 <div className="px-2 pt-1 text-label font-semibold text-muted-foreground">
                   {t(NAV_GROUP_KEY[group.groupKey])}

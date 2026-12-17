@@ -26,7 +26,7 @@ import { AgreementDialog } from './AgreementDialog'
 import { ContactDialog } from './ContactDialog'
 import { Tooltip } from '@/components/feedback'
 import { toMediaImageUrl } from '@/lib/media-proxy'
-import { TapTarget } from '@ihui/ui-react'
+import { QrImage, TapTarget } from '@ihui/ui-react'
 import {
   BUSINESS_LICENSE_PUBLIC,
   BusinessLicenseLink,
@@ -80,10 +80,8 @@ const ECOSYSTEM_GROUPS: readonly { titleKey: string; items: readonly Icon[] }[] 
 //   Page 7 同步减小 minHeight = calc(100vh - 1rem - 12rem) 让 footer 整体可见不被切。
 const SECTION_TITLE = 'text-size-caption font-semibold uppercase tracking-wider text-foreground/60'
 const ICON_BOX =
-  'flex h-7 w-7 items-center justify-center rounded border bg-card transition-colors hover:border-stroke-strong'
+  'flex h-7 w-7 items-center justify-center rounded bg-card transition-colors hover:bg-muted'
 const ICON_IMG = 'h-4 w-4 object-contain'
-const QR_BOX = 'h-16 w-16 overflow-hidden rounded border border-stroke-strong bg-zinc-900 p-0.5'
-const QR_IMG = 'h-full w-full object-contain'
 const FOOTER_BTN = 'text-muted-foreground transition-colors hover:text-primary cursor-pointer'
 
 // mono 图标(白前景+透明背景):亮色 invert 白→黑可见,暗色 invert-0 还原白
@@ -134,17 +132,6 @@ function PlatformIcon({
 }
 
 function QrItem({ qr, t }: { qr: Qr; t: ReturnType<typeof useTranslations<'footer'>> }) {
-  const img = (
-    <Image
-      src={toMediaImageUrl(qr.src)}
-      alt={t(qr.altKey)}
-      width={64}
-      height={64}
-      className={QR_IMG}
-      {...IMG_LAZY}
-    />
-  )
-
   // 2026-07-20:action='copy' → 点击复制 copyValue(如微信号)到剪贴板 + sonner toast 引导
   // 历史:曾用 weixin:// 协议,PC 微信 4.x 已关闭协议跳转,改用复制最稳
   const handleCopy = React.useCallback(async () => {
@@ -193,11 +180,11 @@ function QrItem({ qr, t }: { qr: Qr; t: ReturnType<typeof useTranslations<'foote
         className="cursor-pointer transition-opacity hover:opacity-80"
         aria-label={`点击复制微信号: ${qr.copyValue ?? ''}`}
       >
-        <div className={QR_BOX}>{img}</div>
+        <QrImage src={toMediaImageUrl(qr.src)} alt={t(qr.altKey)} size="xs" loading="lazy" />
       </button>
     ) : (
       <div className="cursor-pointer transition-opacity hover:opacity-80" aria-label={t(qr.altKey)}>
-        <div className={QR_BOX}>{img}</div>
+        <QrImage src={toMediaImageUrl(qr.src)} alt={t(qr.altKey)} size="xs" loading="lazy" />
       </div>
     )
 
@@ -212,23 +199,14 @@ function QrItem({ qr, t }: { qr: Qr; t: ReturnType<typeof useTranslations<'foote
         - 默认 scale-95 + opacity-0,group-hover/qr 时 scale-100 + opacity-100,
           transition-all duration-200 滑入
         - pointer-events-none 避免弹窗遮挡 trigger 自身 hover
-        - bg-popover + border border-stroke-default + shadow-lg 与项目 Popover 视觉一致;无圆角违规
+        - bg-popover + shadow-lg 与项目 Popover 视觉一致;二维码外框无描边;无圆角违规
       */}
       <div
         role="tooltip"
         className="pointer-events-none absolute bottom-full left-1/2 z-popover mb-2 -translate-x-1/2 scale-95 opacity-0 transition-all duration-200 group-hover/qr:scale-100 group-hover/qr:opacity-100"
       >
-        <div className="rounded-md border border-stroke-strong bg-popover p-3 shadow-elevation-lg">
-          <div className="h-[240px] w-[240px] overflow-hidden rounded-md bg-zinc-900 p-3">
-            <Image
-              src={toMediaImageUrl(qr.src)}
-              alt={t(qr.altKey)}
-              width={240}
-              height={240}
-              className="h-full w-full object-contain"
-              loading="lazy"
-            />
-          </div>
+        <div className="rounded-md bg-popover p-3 shadow-elevation-lg">
+          <QrImage src={toMediaImageUrl(qr.src)} alt={t(qr.altKey)} size="3xl" loading="lazy" />
         </div>
       </div>
       <span className="text-size-badge leading-tight text-muted-foreground">{t(qr.altKey)}</span>
@@ -536,14 +514,14 @@ export function SiteFooter({ className }: { className?: string }) {
           >
             {t('icp') + '-2'}
           </a>
-          <span className="text-border">·</span>
+          <span className="text-stroke-default">·</span>
           <Link
             href="/settings/model-record"
             className="whitespace-nowrap transition-colors hover:text-primary"
           >
             {t('modelRecord')}
           </Link>
-          <span className="text-border">·</span>
+          <span className="text-stroke-default">·</span>
           <span>{t('copyright')}</span>
         </div>
       </div>

@@ -269,7 +269,7 @@ export default function AgentDetailPage() {
         </div>
       ) : (
         <>
-          <div className="overflow-hidden rounded-lg border border-stroke-default">
+          <div className="overflow-hidden rounded-lg">
             <div className="relative h-32 w-full bg-muted">
               {agent.cover ? (
                 <Image src={agent.cover} alt={agent.name} fill className="object-cover" />

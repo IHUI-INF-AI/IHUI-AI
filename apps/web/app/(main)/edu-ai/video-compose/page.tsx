@@ -396,7 +396,7 @@ export default function EduAiVideoComposePage() {
                   <li key={stepKey} className="relative flex gap-3 pb-4 last:pb-0">
                     {!isLast && (
                       <span
-                        className="absolute left-[15px] top-8 h-[calc(100%-1rem)] w-px bg-border"
+                        className="absolute left-[15px] top-8 h-[calc(100%-1rem)] w-px bg-stroke-default"
                         aria-hidden="true"
                       />
                     )}

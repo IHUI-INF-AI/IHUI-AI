@@ -28,7 +28,7 @@ import {
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { SectionHeader } from '../../components/SectionHeader'
-import { badgeTextStyle, cardSurface, AppImage, Button, Tappable } from '@ihui/ui-native'
+import { Avatar, badgeTextStyle, cardSurface, Button, Tappable } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { PageShell } from '../../components/PageShell'
@@ -123,15 +123,17 @@ export function MessageCenterScreen({
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('messageCenter.title')}</Text>
           {onPressSettings ? (
-            <Tappable
-              style={styles.headerAction}
+            <Button
+              variant="icon-muted"
+              size="icon-lg"
+
               onPress={onPressSettings}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              accessibilityRole="button"
+
               accessibilityLabel={t('messageCenter.settings')}
             >
-              <Settings size={ICON_SIZES['3xl']} color={tk.text.medium} strokeWidth={2} />
-            </Tappable>
+              <Settings size={ICON_SIZES['4xl']} color={tk.text.medium} strokeWidth={2} />
+            </Button>
           ) : null}
         </PageShell.Header>
       }
@@ -228,15 +230,12 @@ export function MessageCenterScreen({
                           testID={`conversation-${conv.id}`}
                         >
                           <View style={styles.convAvatarWrap}>
-                            {conv.avatar ? (
-                              <AppImage source={{ uri: conv.avatar }} style={styles.convAvatar} />
-                            ) : (
-                              <View style={[styles.convAvatar, styles.convAvatarFallback]}>
-                                <Text style={styles.convAvatarText}>
-                                  {conv.name.trim().charAt(0).toUpperCase() || '?'}
-                                </Text>
-                              </View>
-                            )}
+                            <Avatar
+                              size={rnControlHeight.touch}
+                              name={conv.name}
+                              source={conv.avatar ? { uri: conv.avatar } : undefined}
+                              textColor={tk.text.primary}
+                            />
                             {conv.unread && conv.unread > 0 ? (
                               <View style={[styles.badge, styles.convUnread]}>
                                 <Text style={styles.badgeText}>
@@ -267,23 +266,25 @@ export function MessageCenterScreen({
                           </View>
                           {/* 删除会话(小程序 MessageActions 的 onDelete 同形):回调不传则整颗按钮不渲染 */}
                           {onDeleteConversation ? (
-                            <Tappable
-                              style={styles.convActionBtn}
+                            <Button
+                              variant="icon-muted"
+                              size="icon-3xs"
+
                               hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
-                              accessibilityRole="button"
+
                               accessibilityLabel={t('messageCenter.deleteConv')}
                               onPress={() => onDeleteConversation(conv)}
                             >
                               <Trash2 size={ICON_SIZES.md} color={tk.text.secondary} />
-                            </Tappable>
+                            </Button>
                           ) : null}
                           {/* 置顶切换(D20 G-11 端内接线):图标即动作,与 web 菜单同形;
                           onTogglePin 不传则整颗按钮不渲染(其它端零影响) */}
                           {onTogglePin ? (
-                            <Tappable
-                              style={styles.convPinBtn}
+                            <Button
+                              variant="icon-muted"
+                              size="icon-3xs"
                               hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
-                              accessibilityRole="button"
                               accessibilityLabel={pinActionLabel(conv.pinned)}
                               onPress={() => onTogglePin(conv)}
                             >
@@ -292,7 +293,7 @@ export function MessageCenterScreen({
                               ) : (
                                 <Pin size={ICON_SIZES.md} color={tk.text.secondary} />
                               )}
-                            </Tappable>
+                            </Button>
                           ) : null}
                         </Tappable>
                         {idx < conversations.length - 1 ? (
@@ -426,19 +427,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
     },
     convAvatarWrap: { position: 'relative' },
-    convAvatar: {
-      width: rnControlHeight.touch,
-      height: rnControlHeight.touch,
-      borderRadius: rnRadiusFor.card,
-      backgroundColor: tk.surface.muted,
-    },
-    convAvatarFallback: { alignItems: 'center', justifyContent: 'center' },
-    convAvatarText: {
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
     convUnread: { position: 'absolute', top: -4, right: -4 },
     convContent: { flex: 1, minWidth: 0 },
     convHeaderRow: {
@@ -465,7 +453,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.secondary,
     },
-    convPinBtn: { paddingHorizontal: rnSpacing.xs, justifyContent: 'center' },
     convActionBtn: { paddingHorizontal: rnSpacing.xs, justifyContent: 'center' },
     loadMoreBtn: {
       alignSelf: 'center',

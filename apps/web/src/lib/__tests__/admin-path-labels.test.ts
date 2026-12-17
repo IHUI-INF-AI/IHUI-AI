@@ -61,14 +61,12 @@ const adminPaths = [
   '/admin/workflows',
   '/admin/logs',
   '/admin/events',
-  '/admin/api-debug',
   '/admin/monitor/alerts',
   '/admin/shop/products',
   '/admin/oauth/apps',
   '/admin/edu/organization',
   '/admin/edu/course/audit',
   '/admin/system/login-logs',
-  '/admin/user-agent-audio',
   '/admin/exam-marking',
 ]
 

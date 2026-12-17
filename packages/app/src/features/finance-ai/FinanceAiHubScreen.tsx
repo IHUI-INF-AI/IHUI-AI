@@ -22,8 +22,8 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { EmptyState } from '../../components/ScreenStates'
 
-import { Button, Tappable } from '@ihui/ui-native'
-import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
+import { Button, OptionChip } from '@ihui/ui-native'
+import { FONT_WEIGHTS, ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 /**
  * 财务部板块共享屏(RP-46 miniapp-taro/RN 镜像,2026-11-12 立)。
  *
@@ -131,6 +131,14 @@ export function FinanceAiHubScreen({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createFinanceAiStyles(tk), [tk])
   const k = (name: string) => `financeAi.${name}`
+  const chipPalette = {
+    activeBg: FINANCE_AI_PALETTE.emerald.bg,
+    activeText: FINANCE_AI_PALETTE.emerald.fg,
+    activeWeight: FONT_WEIGHTS.semibold,
+    inactiveBg: tk.surface.inputBg,
+    inactiveText: tk.text.primary,
+    inactiveWeight: FONT_WEIGHTS.regular,
+  }
 
   const ctaLabel = (taskId: string, ready: string) =>
     busy ? (busy === taskId ? t(k('starting')) : t(k('idle'))) : ready
@@ -235,26 +243,25 @@ export function FinanceAiHubScreen({
             ).map((opt) => {
               const active = tax.general === opt.general
               return (
-                <Tappable
+                <OptionChip
                   key={opt.label}
-                  style={[styles.targetChip, active ? styles.targetChipActive : null]}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: active }}
+                  selected={active}
+                  role="radio"
                   onPress={() => onTaxChange({ general: opt.general })}
-                >
-                  {active ? (
-                    <Check
-                      size={ICON_SIZES.sm}
-                      color={FINANCE_AI_PALETTE.emerald.fg}
-                      strokeWidth={2.5}
-                    />
-                  ) : null}
-                  <Text
-                    style={[styles.targetChipText, active ? styles.targetChipTextActive : null]}
-                  >
-                    {opt.label}
-                  </Text>
-                </Tappable>
+                  label={opt.label}
+                  leading={
+                    active ? (
+                      <Check
+                        size={ICON_SIZES.sm}
+                        color={FINANCE_AI_PALETTE.emerald.fg}
+                        strokeWidth={2.5}
+                      />
+                    ) : undefined
+                  }
+                  palette={chipPalette}
+                  style={styles.targetChip}
+                  textStyle={styles.targetChipText}
+                />
               )
             })}
           </View>
@@ -337,26 +344,25 @@ export function FinanceAiHubScreen({
             {AUTOMATION_TARGETS.map((id) => {
               const active = automation.selected.includes(id)
               return (
-                <Tappable
+                <OptionChip
                   key={id}
-                  style={[styles.targetChip, active ? styles.targetChipActive : null]}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: active }}
+                  selected={active}
+                  role="checkbox"
                   onPress={() => toggleTarget(id)}
-                >
-                  {active ? (
-                    <Check
-                      size={ICON_SIZES.sm}
-                      color={FINANCE_AI_PALETTE.emerald.fg}
-                      strokeWidth={2.5}
-                    />
-                  ) : null}
-                  <Text
-                    style={[styles.targetChipText, active ? styles.targetChipTextActive : null]}
-                  >
-                    {t(TARGET_LABEL_KEY[id])}
-                  </Text>
-                </Tappable>
+                  label={t(TARGET_LABEL_KEY[id])}
+                  leading={
+                    active ? (
+                      <Check
+                        size={ICON_SIZES.sm}
+                        color={FINANCE_AI_PALETTE.emerald.fg}
+                        strokeWidth={2.5}
+                      />
+                    ) : undefined
+                  }
+                  palette={chipPalette}
+                  style={styles.targetChip}
+                  textStyle={styles.targetChipText}
+                />
               )
             })}
           </View>
@@ -368,26 +374,25 @@ export function FinanceAiHubScreen({
             ].map((opt) => {
               const active = automation.submitMode === opt.mode
               return (
-                <Tappable
+                <OptionChip
                   key={opt.mode}
-                  style={[styles.targetChip, active ? styles.targetChipActive : null]}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: active }}
+                  selected={active}
+                  role="radio"
                   onPress={() => onAutomationChange({ submitMode: opt.mode })}
-                >
-                  {active ? (
-                    <Check
-                      size={ICON_SIZES.sm}
-                      color={FINANCE_AI_PALETTE.emerald.fg}
-                      strokeWidth={2.5}
-                    />
-                  ) : null}
-                  <Text
-                    style={[styles.targetChipText, active ? styles.targetChipTextActive : null]}
-                  >
-                    {opt.label}
-                  </Text>
-                </Tappable>
+                  label={opt.label}
+                  leading={
+                    active ? (
+                      <Check
+                        size={ICON_SIZES.sm}
+                        color={FINANCE_AI_PALETTE.emerald.fg}
+                        strokeWidth={2.5}
+                      />
+                    ) : undefined
+                  }
+                  palette={chipPalette}
+                  style={styles.targetChip}
+                  textStyle={styles.targetChipText}
+                />
               )
             })}
           </View>

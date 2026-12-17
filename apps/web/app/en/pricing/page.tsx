@@ -385,7 +385,7 @@ export default function PricingLandingPage() {
           <p className="font-medium text-foreground/80">{COMPANY_LICENSE.name}</p>
           <p className="mt-1">
             Unified Social Credit Code {COMPANY_LICENSE.creditCode}
-            <span className="mx-1.5 text-border">|</span>
+            <span className="mx-1.5 text-stroke-default">|</span>
             Registered Address {COMPANY_LICENSE.address}
           </p>
           <p className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
@@ -397,14 +397,14 @@ export default function PricingLandingPage() {
             >
               吉ICP备2025027274号-2
             </a>
-            <span className="text-border">·</span>
+            <span className="text-stroke-default">·</span>
             <Link
               href="/business-license"
               className="whitespace-nowrap transition-colors hover:text-primary"
             >
               Business License
             </Link>
-            <span className="text-border">·</span>
+            <span className="text-stroke-default">·</span>
             <Link
               href="/pricing"
               className="whitespace-nowrap transition-colors hover:text-primary"

@@ -33,8 +33,8 @@ import {
   setStreamFrameCapture,
   type RawStreamFrame,
 } from '@ihui/api-client'
-import { Copy, Download, Play, Square, Trash2, X } from 'lucide-react-native'
-import { Button, Tappable, shareContent } from '@ihui/ui-native'
+import { Copy, Download, Play, Square, Trash2 } from 'lucide-react-native'
+import { CloseButton, Button, Tappable, shareContent } from '@ihui/ui-native'
 import type { TFunction } from '@ihui/types'
 import { tokens } from '../../theme/active-tokens'
 import { CategoryMenu, EmptyState } from '@ihui/rn-app'
@@ -153,14 +153,7 @@ export function StreamInspectorSheet({ visible, t, onClose, onToast }: StreamIns
             <Text style={styles.title}>{t('chat.streamInspectorTitle')}</Text>
             <Text style={styles.subtitle}>{t('chat.streamInspectorSubtitle')}</Text>
           </View>
-          <Tappable
-            hitSlop={8}
-            onPress={onClose}
-            accessibilityRole="button"
-            accessibilityLabel={t('common.close')}
-          >
-            <X size={ICON_SIZES.md} color={tokens.text.medium} />
-          </Tappable>
+          <CloseButton hitSlop={8} onPress={onClose} accessibilityLabel={t('common.close')} />
         </View>
 
         <FlatList
@@ -294,17 +287,19 @@ function FrameRow({
         <Text style={styles.rawPreview} numberOfLines={1}>
           {frame.raw}
         </Text>
-        <Tappable
+        <Button
+          variant="icon-muted"
+          size="icon-3xs"
           hitSlop={6}
           onPress={(e) => {
             e.stopPropagation()
             onCopy()
           }}
-          accessibilityRole="button"
+
           accessibilityLabel={t('chat.streamInspectorCopyOne')}
         >
           <Copy size={ICON_SIZES.xs} color={tokens.text.secondary} />
-        </Tappable>
+        </Button>
       </Tappable>
       {expanded ? (
         <Text style={styles.rawFull}>

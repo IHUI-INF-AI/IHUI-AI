@@ -296,7 +296,7 @@ export default function ComputerUsePage() {
             <img
               src={screenshot}
               alt={t('screenshotTitle')}
-              className="w-full rounded-lg border border-stroke-default bg-muted"
+              className="w-full rounded-lg bg-muted"
             />
           ) : (
             <div className="flex h-52 items-center justify-center rounded-lg border border-stroke-default border-dashed text-body text-muted-foreground">

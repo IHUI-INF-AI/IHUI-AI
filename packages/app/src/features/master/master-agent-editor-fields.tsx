@@ -8,15 +8,14 @@
  * 角色、并发/轮次、权限档、记忆闭环、工具/技能都上屏；工具与技能用逗号或
  * 换行分隔输入，提交时由请求层解析去重。
  */
-import { Check } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
 import { AGENT_ROLE_VALUES, masterRoleLabel } from '@ihui/shared'
 import type { createMasterStyles } from './master-styles'
 import type { getTokens } from '../../theme/tokens'
 import type { MasterAgentDraft } from './use-master-agents'
 
-import { Input, Tappable } from '@ihui/ui-native'
-import { ICON_SIZES } from '@ihui/design-tokens'
+import { Checkbox, Input, OptionChip, Tappable } from '@ihui/ui-native'
+import { FONT_WEIGHTS } from '@ihui/design-tokens'
 type MasterStyles = ReturnType<typeof createMasterStyles>
 type MasterTokens = ReturnType<typeof getTokens>
 
@@ -44,6 +43,16 @@ export function MasterAgentEditorFields({
   tk: MasterTokens
   error: string
 }) {
+  const chipPalette = {
+    activeBg: tk.brand.cta,
+    activeBorder: tk.stroke.selected,
+    activeText: tk.brand.ctaForeground,
+    activeWeight: FONT_WEIGHTS.semibold,
+    inactiveBg: 'transparent',
+    inactiveBorder: tk.stroke.default,
+    inactiveText: tk.text.secondary,
+    inactiveWeight: FONT_WEIGHTS.regular,
+  }
   return (
     <ScrollView
       style={styles.editorScroll}
@@ -81,17 +90,18 @@ export function MasterAgentEditorFields({
         {AGENT_ROLE_VALUES.map((value) => {
           const selected = form.role === value
           return (
-            <Tappable
+            <OptionChip
               key={value}
-              style={[styles.editorChip, selected ? styles.editorChipActive : null]}
+              selected={selected}
+              role="radio"
               onPress={() => patch('role', value)}
-              accessibilityRole="button"
               accessibilityLabel={`角色 ${masterRoleLabel(value)}`}
-            >
-              <Text style={[styles.editorChipText, selected ? styles.editorChipTextActive : null]}>
-                {masterRoleLabel(value)}
-              </Text>
-            </Tappable>
+              label={masterRoleLabel(value)}
+              variant="outline"
+              palette={chipPalette}
+              style={styles.editorChip}
+              textStyle={styles.editorChipText}
+            />
           )
         })}
       </View>
@@ -216,17 +226,18 @@ export function MasterAgentEditorFields({
         {PERMISSION_MODES.map((option) => {
           const selected = form.permissionMode === option.value
           return (
-            <Tappable
+            <OptionChip
               key={option.value || 'inherit'}
-              style={[styles.editorChip, selected ? styles.editorChipActive : null]}
+              selected={selected}
+              role="radio"
               onPress={() => patch('permissionMode', option.value)}
-              accessibilityRole="button"
               accessibilityLabel={`权限档 ${option.label}`}
-            >
-              <Text style={[styles.editorChipText, selected ? styles.editorChipTextActive : null]}>
-                {option.label}
-              </Text>
-            </Tappable>
+              label={option.label}
+              variant="outline"
+              palette={chipPalette}
+              style={styles.editorChip}
+              textStyle={styles.editorChipText}
+            />
           )
         })}
       </View>
@@ -237,13 +248,7 @@ export function MasterAgentEditorFields({
         accessibilityRole="button"
         accessibilityLabel={form.memoryEnabled ? '关闭记忆闭环' : '打开记忆闭环'}
       >
-        <View
-          style={[styles.editorSwitchBox, form.memoryEnabled ? styles.editorSwitchBoxOn : null]}
-        >
-          {form.memoryEnabled ? (
-            <Check size={ICON_SIZES.xs} color={tk.brand.ctaForeground} />
-          ) : null}
-        </View>
+        <Checkbox checked={form.memoryEnabled} />
         <View style={styles.sessionBody}>
           <Text style={styles.editorSwitchTitle}>启用记忆闭环</Text>
           <Text style={styles.agentMeta}>关掉＝无状态，不记会话历史。</Text>
@@ -256,13 +261,7 @@ export function MasterAgentEditorFields({
         accessibilityRole="button"
         accessibilityLabel={form.isDispatchable ? '关闭接调度' : '打开接调度'}
       >
-        <View
-          style={[styles.editorSwitchBox, form.isDispatchable ? styles.editorSwitchBoxOn : null]}
-        >
-          {form.isDispatchable ? (
-            <Check size={ICON_SIZES.xs} color={tk.brand.ctaForeground} />
-          ) : null}
-        </View>
+        <Checkbox checked={form.isDispatchable} />
         <View style={styles.sessionBody}>
           <Text style={styles.editorSwitchTitle}>接进总管调度</Text>
           <Text style={styles.agentMeta}>

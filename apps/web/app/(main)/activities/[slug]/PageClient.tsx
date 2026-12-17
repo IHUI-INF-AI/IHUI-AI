@@ -129,7 +129,7 @@ export default function ActivityDetailPage() {
         {t('backToList')}
       </button>
 
-      <div className="overflow-hidden rounded-lg border border-stroke-default bg-card">
+      <div className="overflow-hidden rounded-lg bg-card">
         {a.banner ? (
           <div className="relative h-48 w-full min-[640px]:h-64">
             <Image src={a.banner} alt={a.title} fill className="object-cover" />

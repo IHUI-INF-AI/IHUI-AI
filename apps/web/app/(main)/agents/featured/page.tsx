@@ -16,6 +16,7 @@ import { formatCnyCents } from '@/lib/display-currency'
 import { Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { AiAssistButton } from '@/components/ai/ai-assist'
+import { Avatar } from '@/components/data/Avatar'
 
 interface Agent {
   agentId: string
@@ -116,19 +117,12 @@ export default function FeaturedAgentsPage() {
                 </div>
                 <CardContent className="min-[640px]:p-3 space-y-2 p-3">
                   <div className="flex items-start gap-2">
-                    {agent.avatar ? (
-                      <Image
-                        src={agent.avatar}
-                        alt={agent.name}
-                        width={32}
-                        height={32}
-                        className="h-8 w-8 rounded-lg object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted">
-                        <Sparkles className="h-4 w-4 text-muted-foreground" />
-                      </div>
-                    )}
+                    <Avatar
+                      src={agent.avatar ?? undefined}
+                      name={agent.name}
+                      size="sm"
+                      fallback={<Sparkles className="h-4 w-4 text-muted-foreground" />}
+                    />
                     <h3 className="line-clamp-2 pt-1 text-body font-medium">{agent.name}</h3>
                   </div>
                   <p className="line-clamp-2 text-label text-muted-foreground">

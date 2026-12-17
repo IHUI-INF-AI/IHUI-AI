@@ -18,7 +18,7 @@ import { View, Text, ScrollView } from 'react-native'
 import { useI18n } from '../i18n'
 import { useUiTextField } from '../lib/use-ui-text-field'
 import type { ModelConfigType } from '@ihui/ui-native'
-import { Button, Sheet, Switch } from '@ihui/ui-native'
+import { Button, OptionChip, Sheet, Switch } from '@ihui/ui-native'
 import { ChevronLeft } from 'lucide-react-native'
 import { currentRnTheme, tokens } from '../theme/active-tokens'
 // 本组件所有会显形的几何数字(选项胶囊内衬与间距 / 参数输入框内衬 / 字段标签间距 / 字形)
@@ -28,13 +28,9 @@ import { currentRnTheme, tokens } from '../theme/active-tokens'
 // (本端条目 margin、小程序容器 `gap`),换机制属重构不在本票,故只统一数值。
 import {
   MODEL_CONFIG_CHIP_GAP_PX,
-  MODEL_CONFIG_CHIP_PAD_X_PX,
-  MODEL_CONFIG_CHIP_PAD_Y_PX,
-  MODEL_CONFIG_INLINE_GLYPH_PX,
   MODEL_CONFIG_INPUT_PAD_X_PX,
   MODEL_CONFIG_LABEL_GAP_PX,
   MODEL_CONFIG_SYS_PROMPT_MIN_HEIGHT_PX,
-  modelConfigChipInnerStyle,
   modelConfigChipItemMarginStyle,
   modelConfigInputBoxStyle,
   modelConfigLabelGapStyle,
@@ -51,6 +47,7 @@ const toUnit = (px: number) => px
 export type ModelType = ModelConfigType
 
 import type { ModelConfig } from '../lib/model-config'
+import { ICON_SIZES } from '@ihui/design-tokens'
 
 export type { ModelConfig } from '../lib/model-config'
 
@@ -142,26 +139,20 @@ function buildInitialValues(variables: ModelConfigVariable[]): Record<string, un
 
 function Chip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
   return (
-    <Tappable
+    <OptionChip
+      selected={active}
       onPress={onPress}
-      className="rounded-md active:opacity-60"
-      style={{
-        ...modelConfigChipInnerStyle(
-          MODEL_CONFIG_CHIP_PAD_X_PX,
-          MODEL_CONFIG_CHIP_PAD_Y_PX,
-          toUnit,
-        ),
-        ...modelConfigChipItemMarginStyle(MODEL_CONFIG_CHIP_GAP_PX, toUnit),
-        backgroundColor: active ? tokens.success.light : tokens.surface.muted,
+      label={label}
+      variant="soft"
+      bordered={false}
+      palette={{
+        activeBg: tokens.success.light,
+        activeText: tokens.success.deepText,
+        inactiveBg: tokens.surface.muted,
+        inactiveText: tokens.text.secondary,
       }}
-    >
-      <Text
-        className="text-xs"
-        style={{ color: active ? tokens.success.deepText : tokens.text.secondary }}
-      >
-        {label}
-      </Text>
-    </Tappable>
+      style={modelConfigChipItemMarginStyle(MODEL_CONFIG_CHIP_GAP_PX, toUnit)}
+    />
   )
 }
 
@@ -239,7 +230,7 @@ function RatioSelector({
           onPress={() => setSizeIndex(null)}
           accessibilityLabel={t('common.back')}
         >
-          <ChevronLeft size={MODEL_CONFIG_INLINE_GLYPH_PX} color={tokens.text.secondary} />
+          <ChevronLeft size={ICON_SIZES.md} color={tokens.text.secondary} />
         </Button>
         <Text className="text-xs font-medium" style={{ color: tokens.text.medium }}>
           {sizeKey}

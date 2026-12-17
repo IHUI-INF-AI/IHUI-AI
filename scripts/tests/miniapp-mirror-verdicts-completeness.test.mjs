@@ -103,21 +103,22 @@ describe('miniapp-mirror-verdicts 完整性', () => {
     }
   })
 
-  it('StudyProgressScreen 两条 miniapp 路由都被逐条检查(不被 Map 末条覆盖)', () => {
+  it('StudyProgressScreen miniapp 路由与登记一致(误配的 pages/study/index 已摘除)', () => {
     const rows = readLedger()
     const routes = readRegistryRoutes()
     const expectedList = routes.get(STUDY_PROGRESS_SHARED)
     assert.ok(Array.isArray(expectedList), `${STUDY_PROGRESS_SHARED}: registry 必须登记该屏`)
-    assert.equal(expectedList.length, 2, `${STUDY_PROGRESS_SHARED}: 应恰有两条 miniapp 路由`)
-    // 显式断言"两条路由都被检查":两条都必须进入本轮比对集合,且台账 route 落其中一条。
+    assert.equal(expectedList.length, 1, `${STUDY_PROGRESS_SHARED}: 应仅有一条 miniapp 路由`)
+    // pages/study/index 是学习中心枢纽页,不是镜像屏(pages/study/index.tsx 头注
+    // 已注明 2026-11-13 摘除误配),比对集合只保留 pkg-mirror3/study-progress/index。
     assert.deepEqual(
       [...expectedList].sort(),
-      ['pages/study/index', 'pkg-mirror3/study-progress/index'],
-      '两条路由必须都在比对集合里(顺序不敏感)',
+      ['pkg-mirror3/study-progress/index'],
+      '仅保留合法镜像路由 pkg-mirror3/study-progress/index',
     )
     const row = rows.find((r) => r.shared === STUDY_PROGRESS_SHARED)
     assert.ok(row, `台账缺 StudyProgressScreen 行:${STUDY_PROGRESS_SHARED}`)
-    assert.ok(expectedList.includes(row.route), `台账 route ${row.route} 必须是两条之一`)
+    assert.ok(expectedList.includes(row.route), `台账 route ${row.route} 必须是登记路由`)
   })
 
   it('Chat 已登记为 not-applicable 且带真实小程序路由', () => {

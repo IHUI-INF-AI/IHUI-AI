@@ -225,12 +225,7 @@ export function VideoGenSora2() {
               <p className="text-body text-muted-foreground">{t('noResult')}</p>
             ) : null}
             {videos.map((url) => (
-              <video
-                key={url}
-                src={toMediaStreamUrl(url)}
-                controls
-                className="w-full rounded-md border border-stroke-default"
-              >
+              <video key={url} src={toMediaStreamUrl(url)} controls className="w-full rounded-md">
                 <track kind="captions" />
               </video>
             ))}

@@ -26,7 +26,6 @@ const SITE_URL = SITE_ORIGIN
 // - /settings/      用户设置(账号/API key/隐私/安全日志)
 // - /wallet/        钱包(充值/提现/记录)
 // - /orders/        订单详情
-// - /payment/       支付流程(含 checkout 回调)
 // - /member/        会员私有面板(地址/优惠券/历史)
 // - /user/          用户私有资料(fans/follow/exam/profile)
 // - /student/       学生私有数据(笔记/错题/证书)
@@ -41,8 +40,6 @@ const SITE_URL = SITE_ORIGIN
 // - /plan/          计划任务(私有)
 // - /spec/          规格生成(私有)
 // - /schedule/      日程(私有)
-// - /tasks/         任务接收(私有)
-// - /task-receiver/ 任务接收(私有)
 // - /developer/relay/keys/ 模型 API key 管理(敏感凭证)
 // - /developer/logs/       模型调用日志(私有)
 // - /models/usage/         模型用量(私有)
@@ -58,7 +55,6 @@ const DISALLOWED_PATHS = [
   '/settings/',
   '/wallet/',
   '/orders/',
-  '/payment/',
   '/member/',
   '/user/',
   '/student/',
@@ -70,11 +66,9 @@ const DISALLOWED_PATHS = [
   '/workspace/',
   '/memory/',
   '/publish/',
-  '/start/',
   '/plan/',
   '/spec/',
   '/schedule/',
-  '/tasks/',
   '/developer/relay/keys/',
   '/developer/logs/',
   '/models/usage/',

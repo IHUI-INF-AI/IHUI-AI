@@ -387,7 +387,7 @@ function Timeline({ task }: { task: AgentTaskView }) {
   }
 
   return (
-    <div className="relative space-y-3 before:absolute before:bottom-3 before:left-[15px] before:top-3 before:w-px before:bg-border">
+    <div className="relative space-y-3 before:absolute before:bottom-3 before:left-[15px] before:top-3 before:w-px before:bg-stroke-default">
       {steps.map((step, index) => {
         const kind = stepKind(step)
         return (

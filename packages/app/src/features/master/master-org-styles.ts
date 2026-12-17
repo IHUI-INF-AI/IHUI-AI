@@ -9,10 +9,8 @@ import { StyleSheet } from 'react-native'
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
-  rnControlHeight,
   rnSpacing,
   rnType,
-  rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
 import { badgeBox, badgeTextStyle, cardSurfaceRaised } from '@ihui/ui-native'
@@ -31,17 +29,6 @@ export function orgRunTone(tk: AppThemeTokens): Record<RunTone, { bg: string; fg
 export function createOrgStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     body: { flex: 1 },
-    refresh: {
-      // 2026-12-17 顶栏图标统一 24dp(ICON_SIZES 2xl):按钮盒同步由 mini(24) 抬到 regular(36),
-      // 24 图标在 36 盒里四周留 6dp,放在 56 高的页头里不贴边、命中区也达标。
-      width: rnControlHeight.regular,
-      height: rnControlHeight.regular,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderRadius: rnRadiusFor.control,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
-    },
     list: { flex: 1 },
     listContent: {
       // 水平留白由 PageFrame 骨架 gut=pagePadX 统一给(见 master-artifacts-styles 注释)。

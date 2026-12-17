@@ -6,7 +6,7 @@
  * 「AI 总管」的「我的智能体」抽屉（2026-12-10 O76 第三十二刀），从 master-screen-sheets 拆出。
  */
 import { FlatList, Text, View } from 'react-native'
-import { Plus, X } from 'lucide-react-native'
+import { Plus } from 'lucide-react-native'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 import { InlineAiAsk } from '../../components/InlineAiAsk'
 import type { AppThemeTokens } from '../../theme/tokens'
@@ -15,7 +15,7 @@ import { MasterAgentRow } from './master-screen-items'
 import type { MasterAgentSummary } from './master-screen-types'
 import type { createMasterStyles } from './master-styles'
 
-import { Tappable } from '@ihui/ui-native'
+import { CloseButton, Tappable } from '@ihui/ui-native'
 export function MasterAgentsSheet({
   open,
   onClose,
@@ -85,14 +85,7 @@ export function MasterAgentsSheet({
                 <Text style={styles.headerActionText}>{createAgentLabel}</Text>
               </Tappable>
             ) : null}
-            <Tappable
-              style={styles.headerAction}
-              onPress={onClose}
-              accessibilityRole="button"
-              accessibilityLabel="关闭"
-            >
-              <X size={ICON_SIZES.md} color={tk.text.secondary} />
-            </Tappable>
+            <CloseButton onPress={onClose} accessibilityLabel="关闭" />
           </View>
         </View>
         {agentDeleteError || definitionDeleteError ? (

@@ -295,7 +295,7 @@ export default function WalletPage({ focusRedeem = false }: { focusRedeem?: bool
             </div>
           </div>
           <div className="flex gap-2">
-            <Link href="/wallet/recharge">
+            <Link href="/purchase?tab=topup">
               <Button>
                 <Plus className="h-4 w-4" />
                 {t('recharge')}

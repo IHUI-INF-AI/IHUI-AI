@@ -34,7 +34,14 @@ import {
   rnRadius,
 } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
-import { cardSurface, Button, KeyboardAware, AppImage, Tappable } from '@ihui/ui-native'
+import {
+  CloseButton,
+  cardSurface,
+  Button,
+  KeyboardAware,
+  AppImage,
+  Tappable,
+} from '@ihui/ui-native'
 
 /** 画布内相邻采样点的最小位移(px):小于此位移不记点,抑制手抖产生密集垃圾点 */
 const MIN_POINT_GAP = rnSpacing['2xs']
@@ -461,15 +468,13 @@ export function ImageAnnotator({ visible, imageUri, onCancel, onSave }: ImageAnn
       <KeyboardAware style={styles.root}>
         <View style={styles.header}>
           <Text style={styles.headerTitle}>{tStatic('uiText.annotateImage')}</Text>
-          <Tappable
+          <CloseButton
+            size="2xs"
+            tone="onDark"
             hitSlop={8}
             onPress={onCancel}
-            style={styles.headerClose}
-            accessibilityRole="button"
             accessibilityLabel={t('annot.closeA11y')}
-          >
-            <X size={ICON_SIZES.xl} color={rnCssLight.white95} />
-          </Tappable>
+          />
         </View>
 
         <View style={styles.canvasWrap} onLayout={handleCanvasLayout}>
@@ -675,7 +680,7 @@ export function ImageAnnotator({ visible, imageUri, onCancel, onSave }: ImageAnn
                 accessibilityRole="button"
                 accessibilityLabel={t('annot.markAddA11y')}
               >
-                <Check size={ICON_SIZES.lg} color={tokens.text.primary} />
+                <Check size={ICON_SIZES.md} color={tokens.text.primary} />
               </Button>
               <Button
                 variant="tertiary"
@@ -685,7 +690,7 @@ export function ImageAnnotator({ visible, imageUri, onCancel, onSave }: ImageAnn
                 accessibilityRole="button"
                 accessibilityLabel={t('annot.markDropA11y')}
               >
-                <X size={ICON_SIZES.lg} color={tokens.text.primary} />
+                <X size={ICON_SIZES.md} color={tokens.text.primary} />
               </Button>
             </View>
           ) : null}

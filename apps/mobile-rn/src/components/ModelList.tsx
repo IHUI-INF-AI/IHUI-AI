@@ -26,7 +26,7 @@
 import { useEffect, useRef } from 'react'
 import { currentRnTheme, tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
-import { Bot, Check as CheckIcon, type LucideIcon } from 'lucide-react-native'
+import { Bot, type LucideIcon } from 'lucide-react-native'
 import { BrandIcon } from './brand-icon'
 import type { ModelTier, ModelUsageCategory } from '@ihui/types'
 import {
@@ -50,13 +50,11 @@ import {
   rnRadiusFor,
   TYPE_TRACKING,
 } from '@ihui/design-tokens'
-import { badgeTextStyle, badgeBox, Loading, Tappable } from '@ihui/ui-native'
+import { badgeTextStyle, badgeBox, Checkbox, Loading, Tappable } from '@ihui/ui-native'
 import { EmptyState } from '@ihui/rn-app'
 import {
   MODEL_LIST_AGENT_GLYPH_PX,
   MODEL_LIST_BADGE_MARGIN_LEFT_PX,
-  MODEL_LIST_CHECK_BOX_PX,
-  MODEL_LIST_CHECK_GLYPH_PX,
   MODEL_LIST_CONTENT_BOTTOM_PADDING_PX,
   MODEL_LIST_NAME_FONT_PX,
   MODEL_LIST_SECTION_HEADER_FONT_PX,
@@ -166,16 +164,6 @@ function resolveTitle(group: ModelListGroup, t: (k: string) => string): string {
   return group.vendor ?? 'model.catOther'
 }
 
-function Check(): React.ReactElement {
-  return (
-    <View style={styles.check}>
-      {/* 勾的墨迹档两端共用(小程序端 LineIcon check 同取该档 × TARO_RPX_PER_PX)——
-          端内不再留第二份 12,改锚即两端跟随 */}
-      <CheckIcon size={MODEL_LIST_CHECK_GLYPH_PX} color={tokens.brand.ctaForeground} />
-    </View>
-  )
-}
-
 function Row({
   item,
   index,
@@ -266,7 +254,7 @@ function Row({
             <Text style={styles.paidBadgeText}>{t('agentMarket.paid')}</Text>
           </View>
         )}
-        {selected ? <Check /> : null}
+        {selected ? <Checkbox checked /> : null}
       </Tappable>
     </Animated.View>
   )
@@ -298,7 +286,7 @@ function AgentModeRow({
       <View style={styles.body}>
         <Text style={styles.name}>{t('model.agentMode')}</Text>
       </View>
-      {selected ? <Check /> : null}
+      {selected ? <Checkbox checked /> : null}
     </Tappable>
   )
 }
@@ -485,8 +473,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   iconEmoji: {
-    // 块内字形 20:与小程序 popup 的首字母 10 同属上面那个 logo 块裁决项,一并保留
-    fontSize: rnType.heading.size,
+    // 块内字形走 ICON_SIZES.xl(20),与 lucide 分支 ICON_SIZES.xl 同档
+    fontSize: ICON_SIZES.xl,
     lineHeight: rnType.heading.lineHeight,
     // 首字母颜色与 lucide 分支(item.icon 组件)同 token:主题自适应,
     // 否则暗色模式下继承默认黑字落在 muted 深底上不可读(2026-10-15 用户报)
@@ -552,20 +540,6 @@ const styles = StyleSheet.create({
   paidBadgeText: {
     ...badgeTextStyle,
     color: tokens.warning.amberText,
-  },
-  check: {
-    width: MODEL_LIST_CHECK_BOX_PX,
-    height: MODEL_LIST_CHECK_BOX_PX,
-    borderRadius: MODEL_LIST_CHECK_BOX_PX / 2,
-    backgroundColor: tokens.brand.cta,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  checkText: {
-    color: tokens.brand.ctaForeground,
-    fontSize: rnType.label.size,
-    fontWeight: FONT_WEIGHTS.bold,
-    lineHeight: rnType.label.lineHeight,
   },
   // 加载态外壳(空态本体已走共享 EmptyState:bareSize=label / barePadding=xl = 原字号 12 / 留白 20)
   loadingBox: {

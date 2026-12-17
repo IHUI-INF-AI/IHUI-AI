@@ -71,7 +71,7 @@ export function PostCreateScreen() {
           整行、且命中区止于 margin 外沿)留在外层 pickBtnSlot;胶囊可视盒(边框/底色/圆角/
           padding)原样进内层,pressed 淡出覆盖整颗胶囊 —— 与旧函数形态同形同感。 */}
       <Button variant="secondary" size="sm" style={styles.pickBtnSlot} onPress={pickTopic}>
-        <Hash size={ICON_SIZES.sm} color={tokens.brand.DEFAULT} />
+        <Hash size={ICON_SIZES.md} color={tokens.brand.DEFAULT} />
         <Text style={styles.pickBtnText}>{t('postCreate.pickTopic')}</Text>
       </Button>
       <SharedPostCreateScreen

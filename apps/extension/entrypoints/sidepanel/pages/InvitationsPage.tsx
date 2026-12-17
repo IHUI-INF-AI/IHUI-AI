@@ -9,7 +9,7 @@
 import { useEffect, useState } from 'react'
 import { Gift, User } from 'lucide-react'
 import { getInvitedUsers, type InvitedUser } from '@ihui/api-client'
-import { Card, CardContent } from '@ihui/ui-react'
+import { Avatar, Card, CardContent } from '@ihui/ui-react'
 import { useI18n } from '../../../src/i18n'
 import { fmtDate } from '../../../lib/date-utils'
 
@@ -81,18 +81,12 @@ export default function InvitationsPage() {
         items.map((u) => (
           <Card key={u.id} className="hover:bg-muted/50 transition-colors">
             <CardContent className="p-3 flex items-center gap-2.5 min-[640px]:p-3">
-              {u.avatar ? (
-                <img
-                  src={u.avatar}
-                  alt=""
-                  className="w-10 h-10 rounded-md object-cover shrink-0"
-                  loading="lazy"
-                />
-              ) : (
-                <div className="w-10 h-10 rounded-md bg-muted shrink-0 flex items-center justify-center text-base">
-                  <User size={20} className="text-muted-foreground" aria-hidden />
-                </div>
-              )}
+              <Avatar
+                src={u.avatar ?? undefined}
+                name={u.nickname}
+                size="md"
+                fallback={<User size={20} className="text-muted-foreground" aria-hidden />}
+              />
               <div className="flex-1 min-w-0">
                 <div className="font-medium text-sm truncate">{u.nickname}</div>
                 <div className="text-size-caption text-muted-foreground mt-0.5">

@@ -199,7 +199,7 @@ export function EduShopScreen({
                           disabled={actionPending}
                           style={[styles.buyBtn, actionPending && styles.btnDisabled]}
                         >
-                          <ShoppingCart size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
+                          <ShoppingCart size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
                           <Text style={styles.buyBtnText}>{t('eduShop.buy')}</Text>
                         </Button>
                       </View>

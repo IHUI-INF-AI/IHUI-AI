@@ -11,6 +11,7 @@ IM 推送失败不回滚会话消息，也不能把「没推出去」说成「�
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import Any
 
@@ -25,9 +26,16 @@ DEFAULT_NOTIFY_SESSION = "master-notify"
 
 
 def _notify_session_id(user_id: str, session_id: str | None) -> str:
-    if session_id:
-        return session_id
-    return f"{user_id}:{DEFAULT_NOTIFY_SESSION}"
+    """默认落点固定为 `master-notify`。
+
+    2026-12-17 修正：此前返回 `f"{user_id}:{DEFAULT_NOTIFY_SESSION}"`，而
+    `memory_store.add` 还会再按 user_id 加一层前缀，最终键变成
+    `memory:{user_id}:{user_id}:master-notify`；值班汇报收件箱读的却是
+    `memory:{user_id}:master-notify`，默认会话里的回报因此读不到。
+    `user_id` 只用于存储隔离，不再拼进会话名。
+    """
+    del user_id  # 保留参数签名，调用方无需改动
+    return session_id or DEFAULT_NOTIFY_SESSION
 
 
 def _redis_client() -> Any:
@@ -138,18 +146,29 @@ async def notify_master(
         **({"title": clean_title} if clean_title else {}),
         **(metadata or {}),
     }
-    try:
-        await memory_store.add(
+    written = False
+    last_write_error: Exception | None = None
+    for attempt in range(3):
+        try:
+            await memory_store.add(
+                target_session,
+                "assistant",
+                payload_text,
+                metadata=meta,
+                user_id=user_id,
+            )
+            written = True
+            break
+        except Exception as error:  # noqa: BLE001 -- 会话写失败重试后仍须显式回报
+            last_write_error = error
+            if attempt < 2:
+                await asyncio.sleep(0.15 * (attempt + 1))
+    if not written:
+        logger.error(
+            "[master_notify] 写总管会话失败 session=%s: %s",
             target_session,
-            "assistant",
-            payload_text,
-            metadata=meta,
-            user_id=user_id,
+            last_write_error,
         )
-        written = True
-    except Exception as error:  # noqa: BLE001 -- 会话写失败必须显式回报，不能假装完成回报已送达
-        logger.error("[master_notify] 写总管会话失败 session=%s: %s", target_session, error)
-        written = False
 
     pushes: list[dict[str, Any]] = []
     if push_im:

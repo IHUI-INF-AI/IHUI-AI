@@ -13,10 +13,10 @@ interface Props {
   search: string
   setSearch: (v: string) => void
   onCreate: () => void
-  mockMode: boolean
+  loadFailed: boolean
 }
 
-export function AsksFilter({ search, setSearch, onCreate, mockMode }: Props) {
+export function AsksFilter({ search, setSearch, onCreate, loadFailed }: Props) {
   const t = useTranslations('admin.asks')
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -41,9 +41,12 @@ export function AsksFilter({ search, setSearch, onCreate, mockMode }: Props) {
           {t('create')}
         </Button>
       </div>
-      {mockMode && (
-        <div className="w-full rounded-md border border-stroke-warning/30 bg-amber-500/10 px-3 py-2 text-label text-amber-700 dark:text-amber-400">
-          [!] {t('mockMode')}
+      {loadFailed && (
+        <div
+          role="alert"
+          className="w-full rounded-md border border-stroke-danger/30 bg-red-50 px-3 py-2 text-label text-red-700 dark:bg-red-950/30 dark:text-red-400"
+        >
+          {t('loadFailed')}
         </div>
       )}
     </div>

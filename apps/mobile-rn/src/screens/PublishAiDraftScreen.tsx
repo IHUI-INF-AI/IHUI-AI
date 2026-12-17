@@ -20,7 +20,7 @@ import {
   rnSpacing,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Button, Loading, Tappable, Input } from '@ihui/ui-native'
+import { Button, Loading, OptionChip, Input } from '@ihui/ui-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -194,33 +194,16 @@ export function PublishAiDraftScreen() {
 
           <Text style={[styles.label, { color: tk.text.secondary }]}>语气</Text>
           <View style={styles.chipRow}>
-            {TONES.map((item) => {
-              const active = tone === item
-              return (
-                <Tappable
-                  key={item}
-                  onPress={() => setTone(item)}
-                  style={[
-                    styles.chip,
-                    {
-                      borderWidth: STROKE_WIDTH.base,
-                      borderColor: active ? tk.stroke.selected : tk.stroke.subtle,
-                      backgroundColor: active ? tk.brand.cta : 'transparent',
-                    },
-                  ]}
-                >
-                  <Text
-                    style={{
-                      color: active ? tk.brand.ctaForeground : tk.text.secondary,
-                      fontSize: rnType.bodySm.size,
-                      lineHeight: rnType.bodySm.lineHeight,
-                    }}
-                  >
-                    {item}
-                  </Text>
-                </Tappable>
-              )
-            })}
+            {TONES.map((item) => (
+              <OptionChip
+                key={item}
+                selected={tone === item}
+                onPress={() => setTone(item)}
+                label={item}
+                inactiveSurface="transparent"
+                style={styles.chip}
+              />
+            ))}
           </View>
 
           <Text style={[styles.label, { color: tk.text.secondary }]}>目标平台 *</Text>
@@ -232,33 +215,17 @@ export function PublishAiDraftScreen() {
             </Text>
           ) : (
             <View style={styles.chipRow}>
-              {platforms.map((item) => {
-                const active = selected.includes(item)
-                return (
-                  <Tappable
-                    key={item}
-                    onPress={() => toggle(item)}
-                    style={[
-                      styles.chip,
-                      {
-                        borderWidth: STROKE_WIDTH.base,
-                        borderColor: active ? tk.stroke.selected : tk.stroke.subtle,
-                        backgroundColor: active ? tk.brand.cta : 'transparent',
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={{
-                        color: active ? tk.brand.ctaForeground : tk.text.secondary,
-                        fontSize: rnType.bodySm.size,
-                        lineHeight: rnType.bodySm.lineHeight,
-                      }}
-                    >
-                      {item}
-                    </Text>
-                  </Tappable>
-                )
-              })}
+              {platforms.map((item) => (
+                <OptionChip
+                  key={item}
+                  role="checkbox"
+                  selected={selected.includes(item)}
+                  onPress={() => toggle(item)}
+                  label={item}
+                  inactiveSurface="transparent"
+                  style={styles.chip}
+                />
+              ))}
             </View>
           )}
 

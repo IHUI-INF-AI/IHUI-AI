@@ -18,25 +18,27 @@
  */
 
 import { useMemo } from 'react'
-import { FlatList, ScrollView, Text } from 'react-native'
+import { FlatList, ScrollView, Text, View } from 'react-native'
 import { MoreHorizontal, Plus } from 'lucide-react-native'
 import { BackChevron } from '../../components/BackChevron'
 import { getTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { createMasterStyles } from './master-styles'
-import { DEFAULT_WELCOME, MasterPulseInline } from './master-screen-chrome'
+import { DEFAULT_WELCOME } from './master-screen-chrome'
+import { MasterPulseStatusRow } from './master-pulse-status-row'
 import { MasterMessageRow } from './master-screen-items'
 import { MasterComposer, MasterEmptyState, MasterNoticeBars } from './master-screen-body'
 import { MasterScreenOverlays } from './master-screen-overlays'
 import { useMasterScreenUi } from './use-master-screen-ui'
 import type { SharedMasterScreenProps } from './master-screen-types'
 
-import { KeyboardAware, Tappable } from '@ihui/ui-native'
+import { Button, KeyboardAware } from '@ihui/ui-native'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 export type {
   MasterAgentSummary,
   MasterChatMessage,
+  MasterComposerSlotState,
   MasterSessionSummary,
   SharedMasterScreenProps,
 } from './master-screen-types'
@@ -54,6 +56,7 @@ export function MasterScreen(props: SharedMasterScreenProps) {
     starterPrompts,
     placeholder = '跟总管说点什么…',
     sendLabel = '发送',
+    renderComposer,
     newSessionLabel = '新对话',
     listBottomInset = 0,
     restoring = false,
@@ -103,27 +106,34 @@ export function MasterScreen(props: SharedMasterScreenProps) {
         <PageShell.Header>
           {onBack ? <BackChevron colorScheme={mode} onPress={onBack} /> : null}
           <Text numberOfLines={1}>{masterName}</Text>
-          {pulse ? <MasterPulseInline pulse={pulse} tk={tk} /> : null}
           {/* 页头收敛(2026-12-10):只留「新对话」一个主操作 + 「⋯」溢出菜单。
               低频入口(智能体/任务/待确认/历史)收进底部菜单,标题行不再挤 5 个按钮。 */}
+          {/* 2026-12-17 李总真机再报「总管文字没居中」:页头右侧只保留两枚纯图标动作,
+              标题不再被右槽占位挤离屏幕中心。 */}
+          {/* 2026-12-17 最优形态:BrandHero 不承载动态状态(副标题本就是页面说明位),
+              运行三态改由卡片下方独立状态行承载,可点按重试。 */}
           {/* 2026-12-17 顶栏按钮统一纯图标(李总真机定规):「新对话」去文字只留 28dp 加号,
               文案由 accessibilityLabel(newSessionLabel) 承担;图标盒 36×36 走 headerIconAction。 */}
-          <Tappable
-            style={styles.headerIconAction}
+          <Button
+            variant="icon-muted"
+            size="icon-lg"
+
             onPress={onNewSession}
-            accessibilityRole="button"
+
             accessibilityLabel={newSessionLabel}
           >
-            <Plus size={ICON_SIZES['3xl']} color={tk.text.primary} strokeWidth={2} />
-          </Tappable>
-          <Tappable
-            style={styles.headerIconAction}
+            <Plus size={ICON_SIZES['4xl']} color={tk.text.primary} strokeWidth={2} />
+          </Button>
+          <Button
+            variant="icon-muted"
+            size="icon-lg"
+
             onPress={() => ui.setMoreOpen(true)}
-            accessibilityRole="button"
+
             accessibilityLabel="更多"
           >
-            <MoreHorizontal size={ICON_SIZES['3xl']} color={tk.text.primary} strokeWidth={2} />
-          </Tappable>
+            <MoreHorizontal size={ICON_SIZES['4xl']} color={tk.text.primary} strokeWidth={2} />
+          </Button>
         </PageShell.Header>
       }
     >
@@ -134,6 +144,13 @@ export function MasterScreen(props: SharedMasterScreenProps) {
         style={{ marginBottom: rnSpacing.sm }}
         testID="master-hero"
       />
+      {pulse ? (
+        <MasterPulseStatusRow
+          tk={tk}
+          pulse={pulse}
+          onPress={onRefreshTodayBoard ?? pulse.refresh}
+        />
+      ) : null}
       <KeyboardAware style={styles.container}>
         {messages.length === 0 ? (
           <ScrollView
@@ -195,7 +212,7 @@ export function MasterScreen(props: SharedMasterScreenProps) {
           onDismissMemoryNotice={onDismissMemoryNotice}
           onUndoMemoryNotice={onUndoMemoryNotice}
           voiceErrorText={voiceErrorText}
-          voiceStatusText={voiceStatusText}
+          voiceStatusText={voiceRecording || voiceBusy ? '' : voiceStatusText}
           morningBrief={morningBrief}
           onDismissMorningBrief={onDismissMorningBrief}
           nudge={nudge}
@@ -206,26 +223,50 @@ export function MasterScreen(props: SharedMasterScreenProps) {
           delegateLabel={delegateLabel}
         />
 
-        <MasterComposer
-          styles={styles}
-          tk={tk}
-          draft={ui.draft}
-          setDraft={ui.setDraft}
-          placeholder={placeholder}
-          sendLabel={sendLabel}
-          canSend={ui.canSend}
-          sending={sending}
-          inputFocused={ui.inputFocused}
-          setInputFocused={ui.setInputFocused}
-          onSubmit={ui.submit}
-          onVoiceToggle={onVoiceToggle}
-          voiceBusy={voiceBusy}
-          voiceRecording={voiceRecording}
-          voiceLabel={voiceLabel}
-          onVoiceHandsFreeToggle={onVoiceHandsFreeToggle}
-          voiceHandsFree={voiceHandsFree}
-          voiceHandsFreeLabel={voiceHandsFreeLabel}
-        />
+        {renderComposer ? (
+          <View style={styles.composerSlot}>
+            {renderComposer({
+              draft: ui.draft,
+              setDraft: ui.setDraft,
+              placeholder,
+              sendLabel,
+              canSend: ui.canSend,
+              sending,
+              inputFocused: ui.inputFocused,
+              setInputFocused: ui.setInputFocused,
+              onSubmit: ui.submit,
+              onVoiceToggle,
+              voiceBusy,
+              voiceRecording,
+              voiceLabel,
+              onVoiceHandsFreeToggle,
+              voiceHandsFree,
+              voiceHandsFreeLabel,
+              voiceStatusText,
+            })}
+          </View>
+        ) : (
+          <MasterComposer
+            styles={styles}
+            tk={tk}
+            draft={ui.draft}
+            setDraft={ui.setDraft}
+            placeholder={placeholder}
+            sendLabel={sendLabel}
+            canSend={ui.canSend}
+            sending={sending}
+            inputFocused={ui.inputFocused}
+            setInputFocused={ui.setInputFocused}
+            onSubmit={ui.submit}
+            onVoiceToggle={onVoiceToggle}
+            voiceBusy={voiceBusy}
+            voiceRecording={voiceRecording}
+            voiceLabel={voiceLabel}
+            onVoiceHandsFreeToggle={onVoiceHandsFreeToggle}
+            voiceHandsFree={voiceHandsFree}
+            voiceHandsFreeLabel={voiceHandsFreeLabel}
+          />
+        )}
 
         <MasterScreenOverlays ui={ui} screen={props} styles={styles as never} tk={tk} mode={mode} />
       </KeyboardAware>

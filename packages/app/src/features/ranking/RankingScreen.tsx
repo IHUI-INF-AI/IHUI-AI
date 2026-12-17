@@ -25,14 +25,14 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { PageShell } from '../../components/PageShell'
 
 import {
+  Avatar,
   badgeBox,
   cardSurface,
-  AppImage,
   Refreshable,
   Tappable,
   badgeTextStyle,
 } from '@ihui/ui-native'
-import { avatarInitial, rankBadgeText } from '@ihui/shared'
+import { rankBadgeText } from '@ihui/shared'
 /** 排行榜/Props 类型 re-export(单一来源 @ihui/types) */
 export type { RankingItem, RankingRange, RankingScreenProps }
 
@@ -151,13 +151,11 @@ export function RankingScreen({
               onPress={() => onItemPress?.(item)}
               testID={`ranking-podium-${item.rank}`}
             >
-              <View style={styles.podiumAvatar}>
-                {item.avatar ? (
-                  <AppImage source={{ uri: item.avatar }} style={styles.avatarImg} />
-                ) : (
-                  <Text style={styles.avatarInitial}>{avatarInitial(item.nickname)}</Text>
-                )}
-              </View>
+              <Avatar
+                size={48}
+                name={item.nickname}
+                source={item.avatar ? { uri: item.avatar } : undefined}
+              />
               <Text style={styles.podiumName} numberOfLines={1}>
                 {item.nickname || t('ranking.anonymous')}
               </Text>
@@ -192,13 +190,11 @@ export function RankingScreen({
             <Text style={[styles.rankText, { color: rankColor(item.rank) }]}>
               {rankBadgeText(item.rank)}
             </Text>
-            <View style={styles.listAvatar}>
-              {item.avatar ? (
-                <AppImage source={{ uri: item.avatar }} style={styles.avatarImg} />
-              ) : (
-                <Text style={styles.avatarInitial}>{avatarInitial(item.nickname)}</Text>
-              )}
-            </View>
+            <Avatar
+              size={44}
+              name={item.nickname}
+              source={item.avatar ? { uri: item.avatar } : undefined}
+            />
             <View style={styles.listInfo}>
               <Text style={styles.listName} numberOfLines={1}>
                 {item.nickname || t('ranking.anonymous')}
@@ -307,21 +303,12 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       padding: rnSpacingFor.cardPad,
     },
-    cardMe: { borderColor: tk.stroke.selected, backgroundColor: tk.stroke.subtle },
+    cardMe: { borderColor: tk.stroke.selected, backgroundColor: tk.surface.muted },
     rankText: {
       width: 36,
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
-    },
-    listAvatar: {
-      width: 44,
-      height: 44,
-      borderRadius: rnRadius['2xl'],
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: tk.surface.muted,
-      overflow: 'hidden',
     },
     listInfo: { flex: 1, marginLeft: rnSpacing['sm-loose'], marginRight: rnSpacing.sm },
     listName: {

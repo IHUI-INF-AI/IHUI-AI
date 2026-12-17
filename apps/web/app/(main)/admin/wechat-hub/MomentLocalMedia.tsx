@@ -133,10 +133,12 @@ export default function MomentLocalMedia({
         <span>本地媒体</span>
       </Button>
       {open ? (
-        <div className="mt-2 space-y-2 rounded-md border border-stroke-field p-2">
+        <div className="mt-2 space-y-2 p-2">
           {error ? <p className="font-[weight:inherit] text-label text-danger">{error}</p> : null}
           {!loading && files?.length === 0 ? (
-            <p className="font-[weight:inherit] text-label text-muted-foreground">该动态没有本地媒体文件。</p>
+            <p className="font-[weight:inherit] text-label text-muted-foreground">
+              该动态没有本地媒体文件。
+            </p>
           ) : null}
           {files && files.length > 0 ? (
             <div className="grid grid-cols-3 gap-2">
@@ -153,7 +155,7 @@ export default function MomentLocalMedia({
                         aria-label={file.name}
                         controls
                         preload="metadata"
-                        className="max-h-80 w-full rounded-md border border-stroke-field bg-black"
+                        className="max-h-80 w-full rounded-md bg-black"
                       />
                     </div>
                   )
@@ -165,7 +167,7 @@ export default function MomentLocalMedia({
                       href={url}
                       target="_blank"
                       rel="noreferrer"
-                      className="block overflow-hidden rounded-md border border-stroke-field"
+                      className="block overflow-hidden rounded-md"
                     >
                       <img
                         src={url}

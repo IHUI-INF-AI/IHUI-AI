@@ -61,6 +61,28 @@ $env:SCHEDULE_ENABLED = 'false'
 $env:CHECKIN_SCHEDULER_ENABLED = 'false'
 $env:DB_SYNC_SCHEDULER_ENABLED = 'false'
 $env:IHUI_EVAL_PORT = "$Port"
+# 2026-12-17(P0-1 评测影子沙箱):via-agent 产品分评测要覆盖写盘/执行类用例而不碰仓库 ——
+# 影子工作区由 golden runner 每用例清空重建;只有评测实例开这个开关,生产(8803)不开。
+$env:AGENT_EVAL_SHADOW = '1'
+if (-not $env:AGENT_EVAL_SHADOW_WORKSPACE) {
+  $env:AGENT_EVAL_SHADOW_WORKSPACE = Join-Path $Root '.ihui-agent\state\fc-eval-workspace'
+}
+# 2026-12-17: 账号池反代固定走本机 8802(admin 账号池 API 实例)。
+# ai-service/.env 的 API_SERVICE_URL=8805 是业务 API 基址,不是账号池网关;不显式指定
+# 时 account_pool_route 会按 API_SERVICE_URL 拼出 8805/v1,admin 号池模型(如
+# raccoon/sn-glm-5-3-flash、workbuddy/hy4flash)请求打到 8805 后会挂到 300s 超时。
+if (-not $env:ACCOUNT_POOL_GATEWAY_BASE) {
+  $gatewayBase = if ($env:IHUI_EVAL_ACCOUNT_POOL_BASE) { $env:IHUI_EVAL_ACCOUNT_POOL_BASE } else { 'http://127.0.0.1:8802/v1' }
+  if ($gatewayBase -notmatch '/v1/?$') { $gatewayBase = $gatewayBase.TrimEnd('/') + '/v1' }
+  $env:ACCOUNT_POOL_GATEWAY_BASE = $gatewayBase
+}
+# 评测实例固定走账号池 relay 通道:auto 会在运营池快照刷新后对 doubao 切到 pool 票,
+# 而 pool 票不支持 admin 号池的 doubao/... 渠道句柄,表现为部分用例突然
+# MODEL_NOT_CONFIGURED(2026-12-17 实测)。relay 用服务端 key 走同一 admin 号池,
+# 全程一致;调用方显式给了 ACCOUNT_POOL_TRANSPORT 则尊重显式值。
+if (-not $env:ACCOUNT_POOL_TRANSPORT) {
+  $env:ACCOUNT_POOL_TRANSPORT = 'relay'
+}
 
 $args = @(
   '-m', 'uvicorn', 'app.main:app',

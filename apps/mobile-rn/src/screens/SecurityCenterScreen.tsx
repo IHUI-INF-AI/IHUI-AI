@@ -43,6 +43,7 @@ import {
   rnType,
   rnControlHeight,
   rnRadiusFor,
+  DISPLAY_GLYPH_SIZES,
 } from '@ihui/design-tokens'
 import { BrandHero, PasswordField, ScreenSkeleton, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
@@ -401,7 +402,11 @@ export default function SecurityCenterScreen() {
             <>
               <Text style={styles.muted}>{t('securityCenter.twoFactor.scanHint')}</Text>
               <View style={styles.qrWrap}>
-                <QRCode value={setup.uri} size={168} />
+                <QRCode
+                  value={setup.uri}
+                  size={DISPLAY_GLYPH_SIZES.qrCanvas}
+                  backgroundColor={rnLightTokens.surface.light}
+                />
               </View>
               <Text style={styles.muted}>{t('securityCenter.twoFactor.manualKey')}</Text>
               <Text selectable style={styles.secret}>

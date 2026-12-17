@@ -21,15 +21,7 @@
  * AgentStatus 枚举 draft/pending/published/rejected/offline 与 Uniapp headTypes/tabbarList 一一对应)
  */
 import { useCallback, useState } from 'react'
-import {
-  FlatList,
-  StyleSheet,
-  Text,
-  View,
-  type ImageStyle,
-  type TextStyle,
-  type ViewStyle,
-} from 'react-native'
+import { FlatList, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { AppModal } from '../components/common/AppModal'
 import { appAlert } from '../components/BottomPops'
 import { getAgents, fetchApi, type Agent, type AgentStatus } from '@ihui/api-client'
@@ -57,8 +49,9 @@ import {
   TYPE_TRACKING,
 } from '@ihui/design-tokens'
 import { NavChrome } from '../components/NavChrome'
-import { AppImage, Button, Refreshable } from '@ihui/ui-native'
+import { Avatar, Button, Refreshable } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
+import { resolveWebAssetUrl } from '../lib/web-asset-url'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -189,18 +182,16 @@ export default function DevEnterScreen() {
     ({ item }: { item: Agent }) => {
       const isPublished = item.status === 'published'
       const isPending = item.status === 'pending'
+      const avatarUri = resolveWebAssetUrl(item.avatar)
       return (
         <View style={styles.card}>
           <View style={styles.cardTop}>
-            <View style={styles.avatarWrap}>
-              {item.avatar ? (
-                <AppImage source={{ uri: item.avatar }} style={styles.avatar} resizeMode="cover" />
-              ) : (
-                <View style={[styles.avatar, styles.avatarFallback]}>
-                  <Text style={styles.avatarFallbackText}>{item.name.slice(0, 1)}</Text>
-                </View>
-              )}
-            </View>
+            <Avatar
+              size={92}
+              name={item.name}
+              source={avatarUri ? { uri: avatarUri } : undefined}
+              style={{ marginRight: rnSpacing.sm }}
+            />
             <View style={styles.cardContent}>
               <Text style={styles.cardTitle} numberOfLines={1}>
                 {item.name}
@@ -417,25 +408,6 @@ const styles = StyleSheet.create({
   cardTop: {
     flexDirection: 'row',
   } as ViewStyle,
-  avatarWrap: {
-    marginRight: rnSpacing.sm,
-  } as ViewStyle,
-  avatar: {
-    width: rpx(184) / 2,
-    height: rpx(184) / 2,
-    borderRadius: rnRadiusFor.card,
-  } as ImageStyle,
-  avatarFallback: {
-    backgroundColor: tokens.surface.muted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  } as ViewStyle,
-  avatarFallbackText: {
-    fontSize: rnType.display.size,
-    lineHeight: rnType.display.lineHeight,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.text.secondary,
-  } as TextStyle,
   cardContent: {
     flex: 1,
   } as ViewStyle,

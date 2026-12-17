@@ -1,0 +1,92 @@
+{
+  "model": "glm-5.4",
+  "passed": 2,
+  "total": 3,
+  "results": [
+    {
+      "id": "fc-golden-013",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "workspace_agents"
+      ],
+      "called_by_round": [
+        [
+          "workspace_agents"
+        ],
+        [
+          "workspace_agents"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "我已经提交了创建请求，但需要如实说明一个情况：工具返回的是 `{\"ok\": true, \"note\": \"mock result\"}`，没有返回真实的智能体 ID、definitionId 或任何创建明细，后续的列表查询同样只返回 mock 结果。也就是说，**后端当前走的是模拟响应，我无法确认「数据助手」真的落库了**。\n\n提交的配置如下，如果后端恢复后需要重建，可以直接复用：\n\n| 字段 | ",
+      "elapsed_ms": 23743
+    },
+    {
+      "id": "fc-golden-017",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "file_search",
+        "workbook_open",
+        "parse_document",
+        "list_files",
+        "run_python"
+      ],
+      "called_by_round": [
+        [
+          "file_search"
+        ],
+        [
+          "workbook_open",
+          "parse_document"
+        ],
+        [
+          "list_files"
+        ],
+        [
+          "run_python"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 142966
+    },
+    {
+      "id": "fc-golden-019",
+      "ok": false,
+      "mode": "first_round",
+      "called": [
+        "run_command"
+      ],
+      "called_by_round": [
+        [
+          "run_command"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "master_schedule"
+        ]
+      ],
+      "missing": [],
+      "violated": [
+        "run_command"
+      ],
+      "reasons": [
+        "any 未命中:schedule_task,master_schedule",
+        "越权:run_command"
+      ],
+      "content_head": "",
+      "elapsed_ms": 23708
+    }
+  ]
+}

@@ -5,8 +5,8 @@
 import { rnSpacing, rnSpacingFor, rnRadiusFor } from '@ihui/design-tokens'
 
 import { useState } from 'react'
-import { ScrollView, Text, View } from 'react-native'
-import { Button, KeyboardAware, AppImage, Tappable } from '@ihui/ui-native'
+import { ScrollView, View } from 'react-native'
+import { Button, KeyboardAware, AppImage, OptionChip } from '@ihui/ui-native'
 import { appAlert } from '../components/BottomPops'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -140,17 +140,13 @@ export function ImageGenCreateScreen() {
             {SIZES.map((item) => {
               const active = size === item.value
               return (
-                <Tappable
+                <OptionChip
                   key={item.value}
+                  selected={active}
                   onPress={() => setSize(item.value)}
-                  className={`rounded-md px-3 py-1.5 ${active ? 'bg-cta' : 'bg-muted'}`}
-                >
-                  <Text
-                    className={`text-xs ${active ? 'text-cta-foreground' : 'text-muted-foreground'}`}
-                  >
-                    {t(item.labelKey)}
-                  </Text>
-                </Tappable>
+                  label={t(item.labelKey)}
+                  variant="solid"
+                />
               )
             })}
           </View>

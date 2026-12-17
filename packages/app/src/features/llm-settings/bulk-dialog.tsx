@@ -18,8 +18,8 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { Button, Tappable } from '@ihui/ui-native'
-import { Download, FileJson, Upload, X } from 'lucide-react-native'
+import { CloseButton, Button, OptionChip } from '@ihui/ui-native'
+import { Download, FileJson, Upload } from 'lucide-react-native'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -255,15 +255,12 @@ export function LlmBulkDialog({
         borderBottomColor: tone.stroke.default,
       }}
     >
-      <Tappable
-        accessibilityRole="button"
+      <CloseButton
+        tone="primary"
         accessibilityLabel={t('a11y.close')}
         onPress={onClose}
-        style={{ padding: rnSpacing.xs }}
         hitSlop={8}
-      >
-        <X size={ICON_SIZES.xl} color={tone.text.primary} />
-      </Tappable>
+      />
       <Text
         style={{
           fontSize: rnType.title.size,
@@ -362,37 +359,37 @@ export function LlmBulkDialog({
             <Text style={labelStyle}>{t('llmSettings.v2.bulk.formatLabel')}</Text>
             <View style={{ flexDirection: 'row', gap: rnSpacing.xs }}>
               {(['json', 'env'] as const).map((f) => (
-                <Tappable
-                  accessibilityRole="button"
+                <OptionChip
                   key={f}
+                  selected={format === f}
+                  role="radio"
                   onPress={() => setFormat(f)}
+                  label={f === 'json' ? 'JSON' : 'ENV'}
+                  leading={
+                    <FileJson
+                      size={ICON_SIZES.sm}
+                      color={format === f ? tone.brand.cta : tone.text.tertiary}
+                    />
+                  }
+                  variant="outline"
+                  palette={{
+                    activeBg: tone.surface.card,
+                    activeBorder: tone.brand.cta,
+                    activeText: tone.text.primary,
+                    activeWeight: FONT_WEIGHTS.regular,
+                    inactiveBg: tone.surface.card,
+                    inactiveBorder: tone.stroke.default,
+                    inactiveText: tone.text.tertiary,
+                    inactiveWeight: FONT_WEIGHTS.regular,
+                  }}
                   style={{
                     flex: 1,
+                    alignSelf: 'stretch',
                     height: rnControlHeight.compact,
-                    borderRadius: rnRadiusFor.chip,
-                    borderWidth: STROKE_WIDTH.base,
-                    borderColor: format === f ? tone.brand.cta : tone.stroke.default,
-                    alignItems: 'center',
                     justifyContent: 'center',
-                    flexDirection: 'row',
                     gap: rnSpacing['xs-loose'],
-                    backgroundColor: tone.surface.card,
                   }}
-                >
-                  <FileJson
-                    size={ICON_SIZES.sm}
-                    color={format === f ? tone.brand.cta : tone.text.tertiary}
-                  />
-                  <Text
-                    style={{
-                      fontSize: rnType.bodySm.size,
-                      lineHeight: rnType.bodySm.lineHeight,
-                      color: format === f ? tone.text.primary : tone.text.tertiary,
-                    }}
-                  >
-                    {f === 'json' ? 'JSON' : 'ENV'}
-                  </Text>
-                </Tappable>
+                />
               ))}
             </View>
             <Button style={{ marginTop: rnSpacing.sm }} onPress={doExport}>
@@ -421,8 +418,10 @@ export function LlmBulkDialog({
               {t('llmSettings.v2.bulk.importDesc')}
             </Text>
             {onPickFile ? (
-              <Tappable
-                accessibilityRole="button"
+              <Button
+                variant="outline"
+                size="sm"
+                style={{ marginBottom: rnSpacing.xs }}
                 onPress={async () => {
                   const text = await onPickFile()
                   if (text) {
@@ -430,26 +429,9 @@ export function LlmBulkDialog({
                     setHint(t('llmSettings.v2.bulk.fileLoaded'))
                   }
                 }}
-                style={{
-                  height: rnControlHeight.compact,
-                  borderRadius: rnRadiusFor.control,
-                  borderWidth: STROKE_WIDTH.base,
-                  borderColor: tone.stroke.default,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  marginBottom: rnSpacing.xs,
-                }}
               >
-                <Text
-                  style={{
-                    fontSize: rnType.bodySm.size,
-                    lineHeight: rnType.bodySm.lineHeight,
-                    color: tone.text.secondary,
-                  }}
-                >
-                  {t('llmSettings.v2.bulk.pickFile')}
-                </Text>
-              </Tappable>
+                {t('llmSettings.v2.bulk.pickFile')}
+              </Button>
             ) : null}
             <TextField
               value={importText}

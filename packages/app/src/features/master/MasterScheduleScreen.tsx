@@ -15,8 +15,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { Plus, RefreshCw } from 'lucide-react-native'
-import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
-import { Button, Refreshable, Tappable } from '@ihui/ui-native'
+import { FONT_WEIGHTS, ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
+import { Button, OptionChip, Refreshable, Tappable } from '@ihui/ui-native'
 import { ALWAYS_ON_INTERVAL_MINUTES } from '@ihui/shared/master'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -318,18 +318,27 @@ export function MasterScheduleScreen({
         {TRIGGER_KINDS.map((kind) => {
           const active = draft.kind === kind.key
           return (
-            <Tappable
+            <OptionChip
               key={kind.key}
-              style={[styles.formChip, active ? styles.formChipActive : null]}
+              selected={active}
+              role="radio"
               onPress={() => patchDraft({ kind: kind.key })}
-              accessibilityRole="button"
-              accessibilityState={{ selected: active }}
               accessibilityLabel={kind.label}
-            >
-              <Text style={active ? styles.formChipTextActive : styles.formChipText}>
-                {kind.label}
-              </Text>
-            </Tappable>
+              label={kind.label}
+              variant="outline"
+              palette={{
+                activeBg: tk.surface.muted,
+                activeBorder: tk.stroke.selected,
+                activeText: tk.text.primary,
+                activeWeight: FONT_WEIGHTS.semibold,
+                inactiveBg: tk.surface.card,
+                inactiveBorder: tk.stroke.default,
+                inactiveText: tk.text.secondary,
+                inactiveWeight: FONT_WEIGHTS.semibold,
+              }}
+              style={styles.formChip}
+              textStyle={styles.formChipText}
+            />
           )
         })}
       </View>
@@ -417,15 +426,27 @@ export function MasterScheduleScreen({
           {agentNames.map((name) => {
             const active = draft.agent.trim() === name
             return (
-              <Tappable
+              <OptionChip
                 key={name}
-                style={[styles.formChip, active ? styles.formChipActive : null]}
+                selected={active}
+                role="checkbox"
                 onPress={() => patchDraft({ agent: active ? '' : name })}
-                accessibilityRole="button"
                 accessibilityLabel={`指派给 ${name}`}
-              >
-                <Text style={active ? styles.formChipTextActive : styles.formChipText}>{name}</Text>
-              </Tappable>
+                label={name}
+                variant="outline"
+                palette={{
+                  activeBg: tk.surface.muted,
+                  activeBorder: tk.stroke.selected,
+                  activeText: tk.text.primary,
+                  activeWeight: FONT_WEIGHTS.semibold,
+                  inactiveBg: tk.surface.card,
+                  inactiveBorder: tk.stroke.default,
+                  inactiveText: tk.text.secondary,
+                  inactiveWeight: FONT_WEIGHTS.semibold,
+                }}
+                style={styles.formChip}
+                textStyle={styles.formChipText}
+              />
             )
           })}
         </ScrollView>
@@ -485,15 +506,15 @@ export function MasterScheduleScreen({
             testID="master-schedule-filter"
           />
           {onRefresh ? (
-            <Tappable
+            <Button
+              variant="icon-muted"
+              size="icon-lg"
               onPress={() => void onRefresh()}
-              style={styles.refresh}
-              accessibilityRole="button"
               accessibilityLabel="刷新定时任务"
               hitSlop={8}
             >
-              <RefreshCw size={ICON_SIZES['3xl']} color={tk.text.medium} />
-            </Tappable>
+              <RefreshCw size={ICON_SIZES['4xl']} color={tk.text.medium} />
+            </Button>
           ) : null}
         </View>
       }

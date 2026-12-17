@@ -9,7 +9,7 @@ import { ScrollView, Text, View } from 'react-native'
 import type { PlanDocument, PlanProgressStats } from '@ihui/shared/plan'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
-import { EmptyState } from '../../components/ScreenStates'
+import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { BackChevron } from '../../components/BackChevron'
 import { createPlanStyles, PLAN_PALETTE } from './plan-styles'
 import { PageShell } from '../../components/PageShell'
@@ -171,7 +171,7 @@ export function PlanListScreen({
         accessibilityLabel={t('planPage.create')}
         onPress={onCreate}
       >
-        <Plus size={ICON_SIZES.sm} color={tk.brand.ctaForeground} strokeWidth={2.4} />
+        <Plus size={ICON_SIZES.md} color={tk.brand.ctaForeground} strokeWidth={2.4} />
         <Text style={[styles.primaryBtnText, { fontSize: rnType.bodySm.size }]}>
           {t('planPage.create')}
         </Text>
@@ -183,13 +183,7 @@ export function PlanListScreen({
     return (
       <PageShell style={styles.container} header={header}>
         <ScrollView contentContainerStyle={styles.scroll}>
-          <View style={styles.skeletonTitle} />
-          <View style={styles.card}>
-            <View style={styles.skeletonRow} />
-          </View>
-          <View style={styles.card}>
-            <View style={styles.skeletonRow} />
-          </View>
+          <ScreenSkeleton variant="card" count={2} colorScheme={colorScheme} />
         </ScrollView>
       </PageShell>
     )

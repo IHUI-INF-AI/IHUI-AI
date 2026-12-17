@@ -111,11 +111,11 @@ function PaneNodeView(props: ViewProps & { node: PaneNode }) {
 const RESIZER_CLASS: Record<PaneSplitAxis, { track: string; line: string }> = {
   x: {
     track: 'w-2 shrink-0 cursor-col-resize flex items-center justify-center',
-    line: 'h-full w-px bg-border',
+    line: 'h-full w-px bg-stroke-default',
   },
   y: {
     track: 'h-2 shrink-0 cursor-row-resize flex items-center justify-center',
-    line: 'w-full h-px bg-border',
+    line: 'w-full h-px bg-stroke-default',
   },
 }
 

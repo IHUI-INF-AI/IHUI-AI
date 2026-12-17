@@ -13,8 +13,8 @@
  */
 import { useEffect, useState } from 'react'
 import { ScrollView, Text, View, type ViewStyle } from 'react-native'
-import { Button, Switch, Tappable } from '@ihui/ui-native'
-import { Copy, X } from 'lucide-react-native'
+import { CloseButton, Button, OptionChip, Switch } from '@ihui/ui-native'
+import { Copy } from 'lucide-react-native'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -142,15 +142,12 @@ export function LlmCopyModelDialog({
           borderBottomColor: tone.stroke.default,
         }}
       >
-        <Tappable
-          accessibilityRole="button"
+        <CloseButton
+          tone="primary"
           accessibilityLabel={t('a11y.close')}
           onPress={onClose}
-          style={{ padding: rnSpacing.xs }}
           hitSlop={8}
-        >
-          <X size={ICON_SIZES.xl} color={tone.text.primary} />
-        </Tappable>
+        />
         <Text
           style={{
             fontSize: rnType.title.size,
@@ -209,37 +206,36 @@ export function LlmCopyModelDialog({
           </Text>
         ) : (
           targets.map((p) => (
-            <Tappable
-              accessibilityRole="button"
+            <OptionChip
               key={String(p.id)}
+              selected={targetId === p.id}
+              role="radio"
               onPress={() => setTargetId(p.id)}
+              label={p.name}
+              leading={
+                <Copy
+                  size={ICON_SIZES.sm}
+                  color={targetId === p.id ? tone.text.primary : tone.text.tertiary}
+                />
+              }
+              variant="outline"
+              palette={{
+                activeBorder: tone.brand.cta,
+                activeBg: tone.surface.card,
+                activeText: tone.text.primary,
+                activeWeight: FONT_WEIGHTS.regular,
+                inactiveBg: tone.surface.card,
+                inactiveBorder: tone.stroke.default,
+                inactiveText: tone.text.primary,
+                inactiveWeight: FONT_WEIGHTS.regular,
+              }}
               style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: rnSpacing.xs,
+                alignSelf: 'stretch',
+                marginBottom: rnSpacing.xs,
                 paddingVertical: rnSpacing.xs,
                 paddingHorizontal: rnSpacing.sm,
-                borderRadius: rnRadiusFor.chip,
-                borderWidth: STROKE_WIDTH.base,
-                borderColor: targetId === p.id ? tone.brand.cta : tone.stroke.default,
-                backgroundColor: tone.surface.card,
-                marginBottom: rnSpacing.xs,
               }}
-            >
-              <Copy
-                size={ICON_SIZES.sm}
-                color={targetId === p.id ? tone.text.primary : tone.text.tertiary}
-              />
-              <Text
-                style={{
-                  fontSize: rnType.bodySm.size,
-                  lineHeight: rnType.bodySm.lineHeight,
-                  color: tone.text.primary,
-                }}
-              >
-                {p.name}
-              </Text>
-            </Tappable>
+            />
           ))
         )}
 

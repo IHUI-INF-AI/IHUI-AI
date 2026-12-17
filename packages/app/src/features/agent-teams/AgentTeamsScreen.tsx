@@ -86,6 +86,8 @@ export interface AgentTeamsScreenProps {
   hideHeader?: boolean
   /** 承载器自带底色时置真,屏不铺 surface.bg */
   hideBackground?: boolean
+  /** 团队列表页的返回（RN 宿主用；选中团队后仍返回列表，不直接退屏） */
+  onBack?: () => void
 
   teams: AgentTeamsTeamRow[]
   selectedTeamId: string | null
@@ -115,6 +117,9 @@ export interface AgentTeamsScreenProps {
 
   dispatching: boolean
   onDispatch: (text: string, toMemberId: string) => void
+  /** 全队两轮研讨：把输入框里的任务交给队内所有智能体接力完成 */
+  discussing: boolean
+  onDiscuss: (text: string) => void
 
   dissolving: boolean
   onDissolve: () => void
@@ -130,6 +135,7 @@ export function AgentTeamsScreen({
   colorScheme = 'light',
   hideHeader = false,
   hideBackground = false,
+  onBack,
   teams,
   selectedTeamId,
   onSelectTeam,
@@ -153,6 +159,8 @@ export function AgentTeamsScreen({
   onRefreshInbox,
   dispatching,
   onDispatch,
+  discussing,
+  onDiscuss,
   dissolving,
   onDissolve,
 }: AgentTeamsScreenProps) {
@@ -179,8 +187,15 @@ export function AgentTeamsScreen({
 
   const submitDispatch = () => {
     const text = dispatchText.trim()
-    if (!text || !effectiveDispatchTo || dispatching) return
+    if (!text || !effectiveDispatchTo || dispatching || discussing) return
     onDispatch(text, effectiveDispatchTo)
+    setDispatchText('')
+  }
+
+  const submitDiscuss = () => {
+    const text = dispatchText.trim()
+    if (!text || dispatching || discussing || dispatchTargets.length < 2) return
+    onDiscuss(text)
     setDispatchText('')
   }
 
@@ -191,7 +206,7 @@ export function AgentTeamsScreen({
       title={selected ? selected.name : t('agentTeamBoard.title')}
       subtitle={selected ? null : t('agentTeamBoard.subtitle')}
       backLabel={t('common.back')}
-      onBack={selected ? onBackToList : undefined}
+      onBack={selected ? onBackToList : onBack}
       colorScheme={colorScheme}
     >
       <BrandHero
@@ -228,7 +243,7 @@ export function AgentTeamsScreen({
                 </Text>
               </Button>
               <Button variant="outline" size="sm" onPress={onRefresh} style={styles.ghostBtn}>
-                <RefreshCw size={ICON_SIZES.xs} color={tk.text.secondary} strokeWidth={2} />
+                <RefreshCw size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
                 <Text style={styles.ghostBtnText}>{t('agentTeamBoard.refresh')}</Text>
               </Button>
             </View>
@@ -271,14 +286,15 @@ export function AgentTeamsScreen({
                 </Text>
               </View>
               {member.isOwner ? null : (
-                <Tappable
-                  accessibilityRole="button"
+                <Button
+                  variant="icon-muted"
+                  size="icon-3xs"
+
                   accessibilityLabel={`${member.label} ${t('common.remove')}`}
                   onPress={() => onRemoveMember(member)}
-                  style={styles.iconBtn}
                 >
                   <X size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={2} />
-                </Tappable>
+                </Button>
               )}
             </View>
           ))}
@@ -302,7 +318,7 @@ export function AgentTeamsScreen({
                 </Button>
               ) : null}
               <Button variant="outline" size="sm" onPress={onRefreshInbox} style={styles.ghostBtn}>
-                <RefreshCw size={ICON_SIZES.xs} color={tk.text.secondary} strokeWidth={2} />
+                <RefreshCw size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
                 <Text style={styles.ghostBtnText}>{t('agentTeamBoard.refresh')}</Text>
               </Button>
             </View>
@@ -372,22 +388,46 @@ export function AgentTeamsScreen({
                   style={[styles.dispatchInput, focusedInput === 'dispatch' && styles.inputFocused]}
                   maxLength={4000}
                 />
-                <Button
-                  variant="default"
-                  disabled={dispatching || !dispatchText.trim()}
-                  onPress={submitDispatch}
-                  style={[
-                    styles.primaryBtn,
-                    (dispatching || !dispatchText.trim()) && styles.btnDisabled,
-                  ]}
-                >
-                  <Send size={ICON_SIZES.sm} color={tk.brand.ctaForeground} strokeWidth={2} />
-                  <Text style={styles.primaryBtnText}>
-                    {dispatching
-                      ? t('agentTeamBoard.dispatching')
-                      : t('agentTeamBoard.dispatchAction')}
-                  </Text>
-                </Button>
+                <View style={styles.actionRow}>
+                  <Button
+                    variant="default"
+                    disabled={dispatching || discussing || !dispatchText.trim()}
+                    onPress={submitDispatch}
+                    style={[
+                      styles.primaryBtn,
+                      styles.actionBtn,
+                      (dispatching || discussing || !dispatchText.trim()) && styles.btnDisabled,
+                    ]}
+                  >
+                    <Send size={ICON_SIZES.md} color={tk.brand.ctaForeground} strokeWidth={2} />
+                    <Text style={styles.primaryBtnText}>
+                      {dispatching
+                        ? t('agentTeamBoard.dispatching')
+                        : t('agentTeamBoard.dispatchAction')}
+                    </Text>
+                  </Button>
+                  {dispatchTargets.length >= 2 ? (
+                    <Button
+                      variant="outline"
+                      disabled={dispatching || discussing || !dispatchText.trim()}
+                      onPress={submitDiscuss}
+                      style={[
+                        styles.actionBtn,
+                        (dispatching || discussing || !dispatchText.trim()) && styles.btnDisabled,
+                      ]}
+                    >
+                      <Users size={ICON_SIZES.md} color={tk.text.medium} strokeWidth={2} />
+                      <Text style={styles.ghostBtnText}>
+                        {discussing
+                          ? t('agentTeamBoard.discussing')
+                          : t('agentTeamBoard.discussAction')}
+                      </Text>
+                    </Button>
+                  ) : null}
+                </View>
+                {dispatchTargets.length >= 2 ? (
+                  <Text style={styles.metaText}>{t('agentTeamBoard.discussHint')}</Text>
+                ) : null}
               </>
             )}
           </View>
@@ -469,7 +509,7 @@ export function AgentTeamsScreen({
           )}
 
           <Button variant="outline" size="sm" onPress={onRefresh} style={styles.ghostBtn}>
-            <RefreshCw size={ICON_SIZES.xs} color={tk.text.secondary} strokeWidth={2} />
+            <RefreshCw size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
             <Text style={styles.ghostBtnText}>{t('agentTeamBoard.refresh')}</Text>
           </Button>
         </ScrollView>
@@ -634,6 +674,12 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     inputFocused: { borderColor: tk.stroke.selected },
+    actionRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.sm,
+    },
+    actionBtn: { flex: 1 },
     primaryBtn: {
       gap: rnSpacing['xs-loose'],
     },

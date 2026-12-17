@@ -11,7 +11,14 @@ import { openExternal } from '@ihui/ui-native'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import { WEB_BASE_URL } from '../lib/webview-portal-config'
+import { DIRECT_WEB_BASE_URL } from '../lib/config'
+import { createDirectFetchFallback } from '../lib/direct-transport'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+
+const fetchDownloads = createDirectFetchFallback({
+  primaryBase: WEB_BASE_URL,
+  directBase: DIRECT_WEB_BASE_URL,
+})
 
 /**
  * 下载中心原生屏(对齐 web `/download/<platform>`)。
@@ -30,7 +37,7 @@ export function DownloadHubScreen() {
   const load = useCallback(async () => {
     setState('loading')
     try {
-      const res = await fetch(`${WEB_BASE_URL}/downloads.json`)
+      const res = await fetchDownloads(`${WEB_BASE_URL}/downloads.json`)
       if (!res.ok) throw new Error(`http-${res.status}`)
       const body = (await res.json()) as { downloads?: DownloadInfoMap }
       setInfo(body.downloads ?? {})

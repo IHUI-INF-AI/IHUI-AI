@@ -1547,7 +1547,7 @@
       "title": "API 设置"
     }
   },
-  "businessCard": {
+  "businessCardEditor": {
     "title": "我的名片",
     "uploaded": "名片已上传",
     "savedToAlbum": "已保存到相册",
@@ -5768,7 +5768,11 @@
     "distance": "距"
   },
   "TagInput": {
+    "p1": "输入标签后按回车添加",
     "p2": "已达上限"
+  },
+  "VipUpgradeToast": {
+    "p1": "升级会员，解锁更多专属权益"
   },
   "eduAi": {
     "groups": {

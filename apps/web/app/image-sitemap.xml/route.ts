@@ -24,7 +24,7 @@ export const dynamic = 'force-static'
 
 const SITE_URL = process.env.NEXT_PUBLIC_BASE_URL || 'https://www.aizhs.top'
 const IMAGES_ROOT = path.join(process.cwd(), 'public', 'images')
-const LICENSE_URL = 'https://www.aizhs.top/agreement'
+const LICENSE_URL = 'https://www.aizhs.top/agreement/user-agreement'
 
 // 走查 apps/web/public/images/ 所有文件,产出 sitemap 友好的图片清单
 function collectImages(): Array<{ url: string; relPath: string }> {

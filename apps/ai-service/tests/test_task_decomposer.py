@@ -799,6 +799,54 @@ class TestDecompose:
         assert len(result.subTasks) == 1
         assert result.executionOrder == ["st-1"]
 
+    @pytest.mark.asyncio
+    async def test_llm_cyclic_dependencies_are_broken_not_failed(self):
+        """LLM 返回依赖环 → 自动去环重排,不让整次任务分解失败。"""
+        llm_content = self._make_llm_response([
+            {"id": "st-1", "description": "step 1", "recommendedAgentType": "coder",
+             "dependencies": [{"dependsOn": "st-2"}]},
+            {"id": "st-2", "description": "step 2", "recommendedAgentType": "coder",
+             "dependencies": [{"dependsOn": "st-1"}]},
+        ])
+        with patch("app.services.task_decomposer.llm_gateway") as mock:
+            mock.complete = AsyncMock(return_value={"content": llm_content})
+            result = await task_decomposer.decompose({
+                "task": "build",
+                "availableAgents": [{"name": "coder"}],
+            })
+        assert len(result.subTasks) == 2
+        assert sorted(result.executionOrder) == ["st-1", "st-2"]
+        assert sum(len(batch) for batch in result.parallelBatches) == 2
+
+    @pytest.mark.asyncio
+    async def test_llm_duplicate_ids_are_made_unique(self):
+        """LLM 违反 id 唯一约束 → 自动改名,不把正常任务误判成环。"""
+        llm_content = self._make_llm_response([
+            {"id": "st-1", "description": "step 1", "recommendedAgentType": "coder"},
+            {"id": "st-1", "description": "step 2", "recommendedAgentType": "coder"},
+        ])
+        with patch("app.services.task_decomposer.llm_gateway") as mock:
+            mock.complete = AsyncMock(return_value={"content": llm_content})
+            result = await task_decomposer.decompose({
+                "task": "build",
+                "availableAgents": [{"name": "coder"}],
+            })
+        ids = [st.id for st in result.subTasks]
+        assert len(ids) == 2 and len(set(ids)) == 2
+
+    @pytest.mark.asyncio
+    async def test_llm_empty_subtasks_falls_back(self):
+        """LLM 返回空 subTasks → 回落简单分解,不把零子任务当成功。"""
+        llm_content = self._make_llm_response([])
+        with patch("app.services.task_decomposer.llm_gateway") as mock:
+            mock.complete = AsyncMock(return_value={"content": llm_content})
+            result = await task_decomposer.decompose({
+                "task": "build",
+                "availableAgents": [{"name": "coder"}],
+            })
+        assert len(result.subTasks) == 1
+        assert result.executionOrder == ["st-1"]
+
 
 # =============================================================================
 # 9. _recursive_expand(5 tests)

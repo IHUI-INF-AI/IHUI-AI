@@ -45,7 +45,7 @@ function AssetGrid({ assets, loading }: { assets: ExtractedFileAsset[]; loading:
           href={asset.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="group relative aspect-square overflow-hidden rounded-md border border-stroke-default bg-muted"
+          className="group relative aspect-square overflow-hidden rounded-md bg-muted"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img

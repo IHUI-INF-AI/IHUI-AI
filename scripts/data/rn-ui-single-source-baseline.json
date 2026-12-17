@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-17T07:04:45.863Z",
-  "fileCount": 1359,
+  "generatedAt": "2026-12-17T13:46:10.269Z",
+  "fileCount": 1375,
   "rules": [
     {
       "id": "R1",
@@ -167,7 +167,7 @@
     {
       "id": "R33",
       "label": "本地同名组件影子实现(与共享组件同名却另写一份)",
-      "fix": "共享组件一律直接 import(@ihui/ui-native 的 Avatar / Badge / Button / Card 等,ScreenStates 的 EmptyState/ErrorState/ScreenSkeleton,RatingStars 的评分星星);确需封装就另起语义名(如 ToneBadge),不得与共享组件同名"
+      "fix": "共享组件一律直接 import(@ihui/ui-native 的 Avatar / Badge / Button / Card 等,ScreenStates 的 EmptyState/ErrorState/ScreenSkeleton,RatingStars 的评分星星、LabeledField 的带标签字段、OptionChip 的可选标签);确需封装就另起语义名(如 ToneBadge),不得与共享组件同名"
     },
     {
       "id": "R34",
@@ -188,6 +188,46 @@
       "id": "R37",
       "label": "头像成圆/胶囊(full、半径≥短边一半、rounded-full)",
       "fix": "头像圆角取小于短边一半的档位:12~16px 取 control(6) 或 tiny(2),22~32px 取 card(8) 或 panel(12),≥48px 取 hero(16);禁止 rnRadiusFor.full / RADIUS_FULL / rnRadius['2xl'] 压 32px 及以下小盒、禁止 AVATAR_SIZE / 2、禁止 rounded-full"
+    },
+    {
+      "id": "R38",
+      "label": "手写选择片(Tappable/Button + 本地样式或 className 自绘)",
+      "fix": "可选/分页/开关标签一律改用 @ihui/ui-native 的 OptionChip:选中走 selected,单选/多选/页签走 role=\"radio|checkbox|tab|button\",颜色/字重走 variant 或 palette,几何/圆角/描边由共享基座兜底;禁止用 Tappable/Button 配 bg-cta/bg-muted 或 brand.cta 内联样式自绘紧凑选择片;仅整行列表项/卡片(内含共享 Checkbox/Radio)保留行级 Tappable"
+    },
+    {
+      "id": "R39",
+      "label": "头像重复手绘(本地 AppImage/Image + 兜底 Text + avatarInitial)",
+      "fix": "身份头像一律改用 @ihui/ui-native 的 Avatar:传 size/name/source,圆角、底色、图片覆盖、失败与首字兜底由共享基座统一;禁止在页面里用 AppImage/Image + Text 自拼头像或自调 avatarInitial"
+    },
+    {
+      "id": "R40",
+      "label": "非 Button 路径直取 buttonAppearance 自绘按钮外观",
+      "fix": "删掉消费面对 buttonAppearance 的直接调用,按钮改用 @ihui/ui-native 的 Button(variant/size);不可点占位用 Button disabled;样式只留布局/宽度/外边距"
+    },
+    {
+      "id": "R41",
+      "label": "Button 用 className 手写底色/圆角/内边距等视觉覆盖",
+      "fix": "删掉 Button className 上的 bg-*/rounded*/px-*/py-*/p-*/border-* 视觉类,改用共享 Button 的 variant/size;确认态请用共享语义变体(如 warning / warning-soft);className 只留外边距、宽高、对齐等布局类"
+    },
+    {
+      "id": "R42",
+      "label": "手写复选框盒(本地 check/checkBox 样式或 className 自绘 + Check 图标)",
+      "fix": "复选框一律改用 @ihui/ui-native 的 Checkbox:整行可点时留空 onCheckedChange 渲染纯视觉勾选框,由外层行响应按压;独立勾选传 onCheckedChange;禁止自绘带描边小盒或 h-4 w-4 bg-*/border-* 选中块 + Check 图标"
+    },
+    {
+      "id": "R43",
+      "label": "手写关闭按钮(Tappable/Pressable + X/CloseIcon 自绘)",
+      "fix": "关闭按钮一律改用 @ihui/ui-native 的 CloseButton:尺寸取 3xs/2xs/sm/lg/xl 五档,色调取 muted/primary/onDark,无障碍文案经 accessibilityLabel 传入;禁止再自绘 Tappable/Pressable 包 X/CloseIcon"
+    },
+    {
+      "id": "R44",
+      "label": "手写纯图标按钮(Tappable 包单个图标自绘)",
+      "fix": "纯图标按钮一律改用 @ihui/ui-native 的 Button:variant=\"icon-muted|secondary|tertiary|destructive|overlay...\",size=\"icon-3xs|icon-2xs|icon-xs|icon-sm|icon|icon-lg|icon-xl\";样式只留布局,禁止再写 Tappable 包单个图标自绘"
+    },
+    {
+      "id": "R45",
+      "label": "手写骨架屏(skeleton*/shimmer* 自绘样式块)",
+      "fix": "骨架加载态一律改用 components/ScreenStates 的 ScreenSkeleton(variant=\"list|card|grid\", count, colorScheme 显式传主题)或 Loading variant=\"skeleton\";禁止再写本地 skeleton*/shimmer* 骨架块样式"
     }
   ],
   "totals": {
@@ -213,10 +253,10 @@
     "R20": 0,
     "R21": 0,
     "R22": 0,
-    "R23": 0,
+    "R23": 2,
     "R24": 0,
     "R25": 0,
-    "R26": 1,
+    "R26": 0,
     "R27": 0,
     "R28": 0,
     "R29": 0,
@@ -227,7 +267,15 @@
     "R34": 0,
     "R35": 0,
     "R36": 0,
-    "R37": 0
+    "R37": 0,
+    "R38": 0,
+    "R39": 0,
+    "R40": 0,
+    "R41": 0,
+    "R42": 0,
+    "R43": 0,
+    "R44": 0,
+    "R45": 0
   },
   "files": {
     "R1": {},
@@ -252,12 +300,12 @@
     "R20": {},
     "R21": {},
     "R22": {},
-    "R23": {},
+    "R23": {
+      "packages/app/src/features/master/use-master-reports.ts": 2
+    },
     "R24": {},
     "R25": {},
-    "R26": {
-      "packages/app/src/features/master/master-styles-reports.ts": 1
-    },
+    "R26": {},
     "R27": {},
     "R28": {},
     "R29": {},
@@ -268,6 +316,14 @@
     "R34": {},
     "R35": {},
     "R36": {},
-    "R37": {}
+    "R37": {},
+    "R38": {},
+    "R39": {},
+    "R40": {},
+    "R41": {},
+    "R42": {},
+    "R43": {},
+    "R44": {},
+    "R45": {}
   }
 }

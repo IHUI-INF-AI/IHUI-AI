@@ -24,7 +24,7 @@ export const linking: LinkingOptions<RootStackParamList> = {
       // 会写入 /HomeMain 路径,必须显式列出否则 react-navigation 认不出嵌套路由,渲染空白)
       Main: {
         screens: {
-          AiMain: 'ai',
+          AiMain: { path: 'ai', alias: ['agents'] },
           HomeMain: '',
           CompanyMain: 'company',
           NewsMain: 'news',
@@ -53,7 +53,6 @@ export const linking: LinkingOptions<RootStackParamList> = {
       Order: 'orders',
       Wallet: 'wallet',
       Settings: 'settings',
-      Favorite: 'favorites',
       MessageCenter: 'messages',
       Vip: 'vip',
       Points: 'points',

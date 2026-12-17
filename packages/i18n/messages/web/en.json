@@ -109,6 +109,15 @@
     "totalTokens": "Total tokens",
     "window": "Time window"
   },
+  "knowledgeList": {
+    "title": "Knowledge Base",
+    "subtitle": "Search your knowledge base and memories",
+    "searchPlaceholder": "Search knowledge base...",
+    "searchAriaLabel": "Search knowledge base",
+    "searchHint": "Enter keywords to search your knowledge base",
+    "empty": "No related content found",
+    "resultCount": "{count} results found"
+  },
   "knowledgeCard": {
     "needRepoName": "Please enter the full repository name (owner/repo)",
     "needTitleContent": "Title and content are required",
@@ -1168,7 +1177,7 @@
       "fieldTags": "Tags",
       "fieldTitle": "Title",
       "loading": "Loading...",
-      "mockMode": "Demo Data",
+      "loadFailed": "Failed to load. Please try again later.",
       "next": "Next",
       "noData": "No Data",
       "pageOf": "{page}/{totalPages}",
@@ -1264,7 +1273,7 @@
       "fieldPublished": "Published",
       "fieldSlug": "Slug",
       "loading": "Loading...",
-      "mockMode": "Demo Data",
+      "loadFailed": "Failed to load. Please try again later.",
       "namePlaceholder": "Enter circle name",
       "nameRequired": "Circle name cannot be empty",
       "next": "Next",
@@ -1357,7 +1366,7 @@
       "keywordLabel": "Keyword",
       "keywordPlaceholder": "Search comment content...",
       "loading": "Loading...",
-      "mockMode": "Demo data (backend unavailable)",
+      "loadFailed": "Failed to load. Please try again later.",
       "next": "Next",
       "noData": "No Data",
       "noReplies": "No replies",
@@ -13892,7 +13901,8 @@
   "dashboard": {
     "admin": {
       "fileTypesTitle": "File Type Distribution",
-      "loadFailed": "Failed to load, showing placeholder data",
+      "loadFailed": "Failed to load. Please try again later.",
+      "retry": "Retry",
       "orderCount": "Orders",
       "orderStatsTitle": "Order Statistics",
       "orderStatusDistribution": "Order Status Distribution",
@@ -14420,7 +14430,6 @@
       "probeError": "Test failed: {message}",
       "regenerateConfirm": "Generate new credentials for “{name}”? The old credentials will stop working immediately; existing clients must switch to the new ones.",
       "zeroBalanceHint": "This key has a zero balance. Calls will fail with “insufficient balance”. Top up from your wallet before using it.",
-      "downloadSetupPackage": "Download one-click setup package (key included; double-click to install)",
       "manualSetupLink": "Other OS or prefer manual setup? Open the setup guide →",
       "testOk": "Connection OK; {count} models available",
       "testInsufficientBalance": "The key is valid, but the balance is insufficient. Top up before using it.",
@@ -16152,8 +16161,7 @@
     "sections": "Sections"
   },
   "eduCoursesPage": {
-    "subtitle": "Manage all enrolled courses",
-    "title": "My Courses"
+    "subtitle": "Manage all enrolled courses"
   },
   "eduPoints": {
     "activeChannels": "Active Channels",
@@ -16670,8 +16678,14 @@
     "subtitle": "Your saved items",
     "tabs": {
       "all": "All",
+      "project": "Projects",
       "file": "Files",
-      "project": "Projects"
+      "doc": "Docs",
+      "post": "Posts",
+      "comment": "Comments",
+      "aiworld": "AI World",
+      "agent": "Agents",
+      "other": "Other"
     },
     "title": "Favorites"
   },
@@ -18251,22 +18265,18 @@
     "viewerCount": "{count} watching"
   },
   "livePlayPage": {
-    "danmuPlaceholder": "Send a message...",
-    "danmuTitle": "Live Chat",
     "detailBack": "Back to live",
+    "introTitle": "About this live",
     "loading": "Loading...",
-    "me": "Me",
-    "mockDanmu1Content": "The teacher explains clearly",
-    "mockDanmu1Name": "Student Zhang",
-    "mockDanmu2Content": "Finally understand this concept",
-    "mockDanmu2Name": "Student Li",
-    "mockDanmu3Content": "Looking forward to the next live",
-    "mockDanmu3Name": "Student Wang",
     "notFound": "Live session not found",
     "notLive": "Live stream has not started yet",
     "share": "Share",
+    "shareCopied": "Link copied",
+    "shareFailed": "Share failed. Please try again later.",
     "subscribe": "Subscribe",
+    "subscribeFailed": "Action failed. Please try again later.",
     "subscribed": "Subscribed",
+    "unsubscribed": "Unsubscribed",
     "viewCount": "{n} views"
   },
   "llmSettings": {
@@ -19437,37 +19447,16 @@
       "title": "Chats"
     },
     "contact": {
-      "channels": {
-        "email": "Email",
-        "emailDesc": "Email inquiry, replied within 24 hours on business days",
-        "phone": "Phone",
-        "phoneDesc": "24/7 service hotline",
-        "qq": "QQ Group",
-        "qqDesc": "Join the official QQ group to communicate",
-        "wechat": "WeChat",
-        "wechatDesc": "Add official WeChat for inquiries"
-      },
-      "form": {
-        "email": "Email",
-        "emailPlaceholder": "Please enter your email",
-        "message": "Message",
-        "messagePlaceholder": "Please describe your issue in detail...",
-        "name": "Your Name",
-        "namePlaceholder": "Please enter your name",
-        "subject": "Subject",
-        "subjectPlaceholder": "Please enter the subject",
-        "submit": "Submit",
-        "title": "Online Consultation"
-      },
-      "hours": {
-        "closed": "Closed",
-        "holiday": "Holidays",
-        "title": "Service Hours",
-        "weekday": "Weekdays",
-        "weekend": "Weekends"
-      },
-      "subtitle": "If you have any questions, please contact us via the following methods",
-      "title": "Contact Us"
+      "title": "Contact us",
+      "subtitle": "Contact us for business partnerships, enterprise procurement, and technical support.",
+      "emailTitle": "Business email",
+      "emailDesc": "Enterprise procurement, private deployment, and custom solutions.",
+      "businessTitle": "Enterprise inquiry",
+      "businessDesc": "Fill out the enterprise inquiry form and we will get back to you within one business day.",
+      "businessAction": "Submit enterprise inquiry",
+      "supportTitle": "Customer support",
+      "supportDesc": "Submit a ticket for account, billing, or usage issues through the help center.",
+      "supportAction": "Go to help center"
     },
     "contextLength": "Context",
     "detail": {
@@ -23646,6 +23635,10 @@
     "registerBtn": "Sign Up & Authorize",
     "registerFailed": "Registration failed",
     "registerSuccess": "Registration successful",
+    "inviteBound": "Invite relationship linked",
+    "inviteBindFailed": "Could not link the invite relationship. Please try again later.",
+    "inviteCodeLabel": "Invite code",
+    "inviteCodeAutoFilled": "Invite code filled in automatically",
     "registerTitle": "Unified Register",
     "sendCodeFailed": "Failed to send verification code",
     "sessionExpired": "Your session has expired. Please sign in again.",
@@ -26191,14 +26184,16 @@
   "qrCode": {
     "title": "Scan QR code",
     "scanTip": "Scan the QR code with the ZHIHUI AI app",
-    "share": "Share",
+    "share": "Copy invite link",
     "loading": "Loading...",
     "loadFailed": "Failed to load QR code",
     "retry": "Retry",
     "scanHint": "Scan to connect",
     "inviteCode": "Invite code",
     "copied": "Link copied",
-    "copyFailed": "Copy failed"
+    "copyFailed": "Copy failed",
+    "copyCode": "Copy invite code",
+    "codeCopied": "Invite code copied"
   },
   "referrer": {
     "title": "Referrer",
@@ -28536,7 +28531,6 @@
     "emptyScores": "No score data yet",
     "emptyStats": "No statistics data yet",
     "emptyData": "No data",
-    "emptySubjects": "No subject data yet",
     "percentage": "Percentage",
     "date": "Date",
     "actions": "Actions",
@@ -28557,17 +28551,7 @@
     "scoreWithUnit": "{score} pts",
     "studentId": "Student ID",
     "csvFileName": "grades_export_{date}.csv",
-    "confirmDeleteScore": "Delete this score record?",
-    "trendTitle": "Score Trend Analysis",
-    "trendSubtitle": "Score trends and weak areas for student {studentId}",
-    "scoreTrend": "Score Trend",
-    "subjectScoreDistribution": "Subject Score Distribution",
-    "radarSeriesName": "Score",
-    "weaknesses": "Weak Areas",
-    "weakBadge": "Weak",
-    "avgScoreStat": "Average score: {score}",
-    "scoreRateStat": "Score rate: {percentage}%",
-    "examCountStat": "Exam count: {count}"
+    "confirmDeleteScore": "Delete this score record?"
   },
   "eduParent": {
     "relationshipFather": "Father",
@@ -28735,6 +28719,7 @@
     "exportFilePrefix": "Schedule"
   },
   "eduHomework": {
+    "aiGradingPrompt": "Please review this student's homework from the subject teacher's perspective, assessing completeness, accuracy, and expression quality.",
     "pageTitle": "Homework Management",
     "pageSubtitle": "Manage student homework submissions, grading and scores",
     "selectTerm": "Select term",
@@ -28766,8 +28751,6 @@
     "studentLabel": "Student: ",
     "contentLabel": "Content: ",
     "submittedAtLabel": "Submitted at: ",
-    "commentPlaceholder": "Optional, grading comment",
-    "submitGrade": "Submit grade",
     "aiHint": "AI reviews the submission and proposes a score and comment — no manual entry. Adopt to save it.",
     "aiGrading": "AI grading...",
     "aiNoComment": "No overall comment",
@@ -29445,11 +29428,6 @@
       "empty": "No articles yet"
     },
     "detail": {
-      "notFound": "Article not found",
-      "viewCount": "{count} views",
-      "toc": "Contents",
-      "prev": "Previous",
-      "next": "Next"
     },
     "search": {
       "backToKb": "Back to knowledge base",
@@ -32114,7 +32092,9 @@
     "refresh": "Refresh",
     "openFailed": "Unable to open this link",
     "pdfDesc": "Merge, split, convert and watermark PDF files",
-    "sttDesc": "Speech-to-text and subtitle generation"
+    "sttDesc": "Speech-to-text and subtitle generation",
+    "exchangeRatesTitle": "Currency Converter",
+    "exchangeRatesDesc": "Live exchange rates and multi-currency conversion"
   },
   "skillsMarket": {
     "title": "Skill Market",

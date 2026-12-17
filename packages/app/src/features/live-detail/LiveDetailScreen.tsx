@@ -320,7 +320,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     videoIcon: {
-      fontSize: rnType.display.size,
+      fontSize: ICON_SIZES['2xl'],
       lineHeight: rnType.display.lineHeight,
       color: rnCssLight.white95,
     },

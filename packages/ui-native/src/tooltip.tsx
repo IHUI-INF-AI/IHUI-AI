@@ -8,6 +8,7 @@ import { Animated, Pressable, Text, View, type ViewStyle } from './rn'
 import { AppModal } from './app-modal'
 import { ELEVATION_STEPS, cn, type RnElevation } from '@ihui/design-tokens'
 import { Tappable } from './tappable'
+import { useReduceMotionEnabled } from './use-reduce-motion'
 import {
   TOOLTIP_GAP_PX,
   TOOLTIP_PADDING_X_PX,
@@ -22,7 +23,7 @@ import {
  *  - `ANIM_DURATION` / `MAX_WIDTH`:本端单端档,web 端没有对应槽位(属产品定档,spec 头注已登记待裁);
  *  - `delayLongPress={300}` 长按触发:移动端无 hover 通道,web 是 hover/focus(规则6 机制差,不下沉);
  *  - `Modal` + `measureInWindow` 自绘定位:本端的定位承载,web 走 Radix Popper 的 `sideOffset` prop;
- *  - `border-border`:nativewind 不继承 web tokens 的边框默认色,须显式给边框色类;
+ *  - `border border-stroke-default`:nativewind 不继承 web tokens 的边框默认色,须显式给边框色类;
  *  - 无 `z-popover` / `overflow-hidden` / Arrow:本端没有 z-index 通道、不经父容器裁剪、无箭头件;
  *  - 字色落内层 Text:View 不着字色(web 落在 Content 根);
  *  - 类名字面量:必须留在本文件 —— nativewind 只扫本包源,spec 文件不在扫描面内,拼串产不出规则。
@@ -73,6 +74,8 @@ export function Tooltip({ children, content, side = 'top' }: TooltipProps) {
   const [contentSize, setContentSize] = useState<ContentSize | null>(null)
   const opacity = useRef(new Animated.Value(0)).current
   const triggerRef = useRef<View>(null)
+  // 系统开了「减弱动态效果」:气泡直接显示,不播淡入补间
+  const reduceMotion = useReduceMotionEnabled()
 
   const show = useCallback(() => {
     // 显式标注形参:RN 宿主下由 RN 的类型给,小程序宿主下 `View` 来自 @tarojs/components,
@@ -87,6 +90,10 @@ export function Tooltip({ children, content, side = 'top' }: TooltipProps) {
 
   useEffect(() => {
     if (visible) {
+      if (reduceMotion) {
+        opacity.setValue(1)
+        return
+      }
       Animated.timing(opacity, {
         toValue: 1,
         duration: ANIM_DURATION,
@@ -95,7 +102,7 @@ export function Tooltip({ children, content, side = 'top' }: TooltipProps) {
     } else {
       opacity.setValue(0)
     }
-  }, [visible, opacity])
+  }, [visible, opacity, reduceMotion])
 
   const shadowClass = SHADOW_CLASS[TOOLTIP_SHADOW_TIER]
 

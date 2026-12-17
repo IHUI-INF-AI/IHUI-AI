@@ -14,9 +14,8 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { Button, Tappable } from '@ihui/ui-native'
+import { Button, Checkbox, Tappable } from '@ihui/ui-native'
 import { CategoryMenu } from '@ihui/rn-app'
-import { Check } from 'lucide-react-native'
 import * as DocumentPicker from '@/platform/document-picker'
 import { fetchApi } from '@ihui/api-client'
 import { toFriendlyOr } from '@ihui/shared/utils'
@@ -29,7 +28,7 @@ import type {
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import { useHostPorts } from '../host/use-host-ports'
-import { ICON_SIZES, rnDarkTokens, rnLightTokens, rnSpacingFor } from '@ihui/design-tokens'
+import { rnSpacingFor } from '@ihui/design-tokens'
 import { formatFileSize as formatFileSizeShared } from '@ihui/shared/utils/format'
 import Loading from '../components/common/Loading'
 
@@ -59,8 +58,6 @@ export function CliImportPanel() {
   const { resolvedTheme } = useTheme()
   const { onToast } = useHostPorts()
   const isDark = resolvedTheme === 'dark'
-  // 勾选图标取主题的第三档文字灰(与相邻 text-muted-foreground 同档),不再写死色值
-  const checkColor = (isDark ? rnDarkTokens : rnLightTokens).text.tertiary
 
   const [sources, setSources] = useState<SourceOption[]>([])
   const [history, setHistory] = useState<ImportHistoryItem[]>([])
@@ -297,7 +294,7 @@ export function CliImportPanel() {
                   <Text className="mr-2 flex-1 text-xs font-medium text-foreground">
                     {provider.name}
                   </Text>
-                  {checked ? <Check size={ICON_SIZES.sm} color={checkColor} /> : null}
+                  <Checkbox checked={checked} />
                 </View>
                 <Text className="mt-1 text-xs text-muted-foreground" numberOfLines={1}>
                   {provider.baseUrl || provider.providerCode}

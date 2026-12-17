@@ -14,9 +14,10 @@
  * `[rn-voice] useVoiceRecorder STT failed reason=other detail=Unsupported FormDataPart
  * implementation`。所有走 STT 的入口都经本文件转换，避免各调用方各写一份。
  */
-import { voiceSttFromReactNative } from '@ihui/api-client'
+import { VoiceSttHttpError, voiceSttFromReactNative } from '@ihui/api-client'
 import { File } from '../platform/fs'
-import { API_BASE_URL } from './config'
+import { API_BASE_URL, DIRECT_WEB_BASE_URL } from './config'
+import { isDirectReachable } from './direct-transport'
 
 export interface VoiceSttMobileOptions {
   language?: string
@@ -36,7 +37,7 @@ export interface VoiceSttMobileOptions {
  */
 export const VOICE_STT_BASE_URL = API_BASE_URL
 
-export function voiceSttFromFileUri(
+export async function voiceSttFromFileUri(
   fileUri: string,
   options?: VoiceSttMobileOptions,
 ): Promise<string> {
@@ -48,10 +49,32 @@ export function voiceSttFromFileUri(
     // 无原生模块的预览环境构造失败时退回旧式对象，由 api-client 按旧路径发送。
     file = undefined
   }
-  const resolved: VoiceSttMobileOptions = {
-    ...options,
-    aiServiceUrl: options?.aiServiceUrl ?? VOICE_STT_BASE_URL,
+  const requestedBase = options?.aiServiceUrl ?? VOICE_STT_BASE_URL
+  const run = (aiServiceUrl: string): Promise<string> => {
+    const resolved: VoiceSttMobileOptions = {
+      ...options,
+      aiServiceUrl,
+    }
+    return voiceSttFromReactNative(fileUri, file ? { ...resolved, file } : resolved)
   }
-  return voiceSttFromReactNative(fileUri, file ? { ...resolved, file } : resolved)
+
+  // 语音转写上传音频体积大、跨境隧道易超时：直连已确认可用时优先走国内入口；
+  // 只有网络层失败才回退主站一次，服务端已回 HTTP 错误（如 401/400）不重复上传。
+  if (
+    requestedBase === VOICE_STT_BASE_URL &&
+    DIRECT_WEB_BASE_URL &&
+    isDirectReachable()
+  ) {
+    try {
+      return await run(DIRECT_WEB_BASE_URL)
+    } catch (err) {
+      if (err instanceof VoiceSttHttpError) throw err
+      if (err instanceof Error && (err.name === 'AbortError' || err.name === 'TimeoutError')) {
+        throw err
+      }
+      return run(VOICE_STT_BASE_URL)
+    }
+  }
+  return run(requestedBase)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

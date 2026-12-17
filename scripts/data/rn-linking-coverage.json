@@ -1,18 +1,18 @@
 {
-  "generatedAt": "2026-12-17T05:31:35.438Z",
+  "generatedAt": "2026-12-17T15:17:51.135Z",
   "inputSha256": {
-    "contract": "215ba17807f4305a154e18d1174cea4b047667b8db050463ea0522a9a9b516a8",
-    "navigator": "6914ef4b46d53c9acbd02c723a5d2bde566caca9195616b03db9f97dd0db8e4c",
-    "overrides": "64cd15297952a212bde00e4558ee2f1b300b7634e5baf553c8b0e86e275e59a0"
+    "contract": "5449aa594c012bfaa326ccac581548e35e50d20be6cd5f7275f26d94821cf859",
+    "navigator": "24fec049a2a29833c1b661a504a48f78e2ab10b3149f9588046f2fc0a9f2dcbc",
+    "overrides": "d9dbe4e00052cdc8232c20a1e07cba17f7535c5851d4529f4b36475ccef151ab"
   },
-  "contractRowsWithRn": 820,
-  "coveredRows": 820,
-  "resolvedRows": 819,
+  "contractRowsWithRn": 797,
+  "coveredRows": 797,
+  "resolvedRows": 796,
   "aliasMerged": 1,
   "unresolvedRows": 0,
-  "screenCount": 332,
-  "aliasRows": 487,
-  "nestedTabs": 2,
+  "screenCount": 328,
+  "aliasRows": 468,
+  "nestedTabs": 3,
   "unresolved": [],
   "screens": {
     "A2AConsole": "a2a",
@@ -51,9 +51,7 @@
         "admin/ai-skills",
         "admin/ai-world/sites",
         "admin/announcements",
-        "admin/api-debug",
         "admin/api-groups",
-        "admin/api-logs",
         "admin/api-platform/apps",
         "admin/api-platform/billing",
         "admin/api-platform/packages",
@@ -83,12 +81,10 @@
         "admin/crew",
         "admin/crew/:id",
         "admin/customer-service",
-        "admin/database-optimization",
         "admin/demand-audit",
         "admin/demand-audit/:id",
         "admin/demand-square",
         "admin/demand-square/:id",
-        "admin/deploy-diagnosis",
         "admin/developer",
         "admin/developer-link",
         "admin/dict",
@@ -157,13 +153,10 @@
         "admin/edu/teacher/review",
         "admin/edu/user-platform",
         "admin/edu/zhs-identity",
-        "admin/error-dashboard",
-        "admin/event-bus-monitor",
         "admin/events",
         "admin/exam-marking",
         "admin/exchange-rates",
         "admin/feedbacks",
-        "admin/fin-accounting",
         "admin/gen-apps/reports",
         "admin/gen-ui",
         "admin/gen-ui/ai",
@@ -172,7 +165,6 @@
         "admin/gen-ui/preview",
         "admin/gen/:specId",
         "admin/github-app",
-        "admin/gray-release",
         "admin/help",
         "admin/home-schema",
         "admin/hr-approval",
@@ -206,12 +198,10 @@
         "admin/menu-permission",
         "admin/message-overview",
         "admin/meta-learner",
-        "admin/mobile-adapter",
         "admin/model-pricing",
         "admin/model-pricing-console",
         "admin/monetization",
         "admin/monitor/alerts",
-        "admin/monitor/dashboard",
         "admin/monitor/funnel",
         "admin/monitor/panels",
         "admin/news",
@@ -220,7 +210,6 @@
         "admin/notification-dispatch",
         "admin/notification-logs",
         "admin/notification-preferences",
-        "admin/oauth-audit-dashboard",
         "admin/oauth/apps",
         "admin/oauth/audit",
         "admin/oauth/tokens",
@@ -230,7 +219,6 @@
         "admin/oss",
         "admin/oss-config",
         "admin/oss/files",
-        "admin/performance-dashboard",
         "admin/permissions",
         "admin/plugins-stats",
         "admin/point",
@@ -245,7 +233,6 @@
         "admin/providers-health",
         "admin/realname-audit",
         "admin/recommendation-config",
-        "admin/redis-monitor",
         "admin/refund",
         "admin/refund/:id",
         "admin/relay",
@@ -291,7 +278,6 @@
         "admin/security/ip-reputation",
         "admin/security/threat-dashboard",
         "admin/sensitive-word",
-        "admin/server-recovery",
         "admin/shop/funds",
         "admin/shop/products",
         "admin/shop/withdrawals",
@@ -332,9 +318,6 @@
         "admin/topup-config",
         "admin/unauthorized",
         "admin/user-agent-assets",
-        "admin/user-agent-audio",
-        "admin/user-agent-context",
-        "admin/user-agent-image",
         "admin/user-margin",
         "admin/user-stat",
         "admin/users",
@@ -348,6 +331,7 @@
         "admin/withdrawal",
         "admin/workflows",
         "admin/zhs",
+        "finance-accounting",
         "mobile-dashboard"
       ]
     },
@@ -373,7 +357,6 @@
         "agent-workbench"
       ]
     },
-    "Agent": "agents",
     "AgentDetail": "agents/:id",
     "AgentCategories": {
       "path": "agents/categories",
@@ -462,9 +445,10 @@
     },
     "BusinessCardEdit": "business-card/edit",
     "Favorites": {
-      "path": "chat/favorites",
+      "path": "favorites",
       "alias": [
-        "business-card/favorites"
+        "business-card/favorites",
+        "chat/favorites"
       ]
     },
     "BusinessLicense": "business-license",
@@ -482,13 +466,7 @@
       ]
     },
     "ChatSettings": "chat/settings",
-    "ShareLanding": {
-      "path": "share/:code",
-      "alias": [
-        "chat/share/:id",
-        "h5/share/:code"
-      ]
-    },
+    "ChatShare": "chat/share/:id",
     "ChatTemplates": "chat/templates",
     "ChatWorkbench": "chat/workbench",
     "CheckinAssistant": "checkin",
@@ -661,12 +639,7 @@
         "domains/trade"
       ]
     },
-    "DownloadHub": {
-      "path": "download",
-      "alias": [
-        "download/:platform"
-      ]
-    },
+    "DownloadHub": "download/:platform",
     "Drama": "drama",
     "EarningsHub": "earnings",
     "EcosystemHub": "ecosystem",
@@ -732,7 +705,6 @@
         "help/:slug"
       ]
     },
-    "Favorite": "favorites",
     "FeatureCenter": "feature-center",
     "FeatureCenterList": {
       "path": "feature-center/apis",
@@ -755,6 +727,7 @@
     "FundData": "fund-data",
     "GenUiAuditVerify": "gen-ui-audit-verify",
     "Groups": "groups",
+    "ShareLanding": "h5/share/:code",
     "DeveloperWebhooks": "hooks",
     "HrAttendance": "hr/my-attendance",
     "HrSelfService": {
@@ -776,7 +749,6 @@
     "ImageGenGallery": "image-gen/gallery",
     "ImageGenTemplates": "image-gen/templates",
     "Invitations": "invitations",
-    "Invoices": "invoices",
     "KnowledgeBaseList": "knowledge-base",
     "KnowledgeEntryReading": "knowledge-base/:id",
     "KnowledgeBaseEdit": {
@@ -809,8 +781,7 @@
     "Purchase": {
       "path": "purchase",
       "alias": [
-        "learn/buyconfirm",
-        "wallet/recharge"
+        "learn/buyconfirm"
       ]
     },
     "Payment": "learn/payment/confirm",
@@ -958,12 +929,10 @@
     "Settings": {
       "path": "settings",
       "alias": [
-        "settings/appearance",
         "settings/preferences"
       ]
     },
     "AccountCancel": "settings/account-deletion",
-    "SettingsActivity": "settings/activity",
     "SecuritySettings": {
       "path": "settings/agent-security",
       "alias": [
@@ -1044,7 +1013,6 @@
       ]
     },
     "VoiceStt": "tools/voice-stt",
-    "TopicList": "topics",
     "Traders": "traders",
     "UseCase": {
       "path": "use-cases",

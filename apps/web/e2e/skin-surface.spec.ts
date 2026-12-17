@@ -20,7 +20,7 @@ import { test, expect, type Page } from '@playwright/test'
 
 import { PINK_SKIN } from '../src/lib/theme-skins'
 
-const SURFACES = ['/chat', '/settings/appearance', '/'] as const
+const SURFACES = ['/chat', '/settings/preferences', '/'] as const
 
 /** 面积阈值(px²):只量"大面",细线与小图标不参与 */
 const MIN_AREA = 2400

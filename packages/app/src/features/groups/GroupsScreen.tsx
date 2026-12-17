@@ -44,7 +44,7 @@ import { EmptyState } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { badgeBox, cardSurface, Button, buttonForeground, Loading } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Avatar, Button, buttonForeground, Loading } from '@ihui/ui-native'
 import { BrandHero } from '../../components/BrandHero'
 export type GroupFilter = 'all' | 'mine'
 
@@ -352,9 +352,7 @@ export function GroupsScreen({
               >
                 <View style={styles.card}>
                   <View style={styles.itemHead}>
-                    <View style={styles.avatar}>
-                      <Text style={styles.avatarText}>{(group.name || '?').slice(0, 1)}</Text>
-                    </View>
+                    <Avatar size={36} name={group.name || '?'} />
                     <View style={styles.itemMain}>
                       <View style={styles.titleRow}>
                         <Text style={styles.itemName} numberOfLines={1}>
@@ -419,7 +417,7 @@ export function GroupsScreen({
                           onPress={() => void handleAddMember(group)}
                           disabled={adding || !memberId.trim()}
                         >
-                          <UserPlus size={ICON_SIZES.sm} color={tk.text.primary} />
+                          <UserPlus size={ICON_SIZES.md} color={tk.text.primary} />
                           <Text style={styles.smallButtonText}>{t('eduAi.groups.addMember')}</Text>
                         </Button>
                       </View>
@@ -439,9 +437,9 @@ export function GroupsScreen({
                     >
                       <Text style={styles.secondaryButtonText}>{t('eduAi.groups.memberList')}</Text>
                       {expanded ? (
-                        <ChevronUp size={ICON_SIZES.sm} color={tk.text.primary} />
+                        <ChevronUp size={ICON_SIZES.md} color={tk.text.primary} />
                       ) : (
-                        <ChevronDown size={ICON_SIZES.sm} color={tk.text.primary} />
+                        <ChevronDown size={ICON_SIZES.md} color={tk.text.primary} />
                       )}
                     </Button>
                     <Button
@@ -451,7 +449,7 @@ export function GroupsScreen({
                       onPress={() => startEdit(group)}
                       accessibilityLabel={t('eduAi.groups.edit')}
                     >
-                      <Pencil size={ICON_SIZES.lg} color={tk.text.primary} />
+                      <Pencil size={ICON_SIZES.md} color={tk.text.primary} />
                     </Button>
                     <Button
                       variant="outline"
@@ -465,7 +463,7 @@ export function GroupsScreen({
                       disabled={busy}
                       accessibilityLabel={t('eduAi.groups.delete')}
                     >
-                      <Trash2 size={ICON_SIZES.lg} color={tk.danger.deepText} />
+                      <Trash2 size={ICON_SIZES.md} color={tk.danger.deepText} />
                     </Button>
                   </View>
                 </View>
@@ -546,20 +544,6 @@ function createStyles(tk: AppThemeTokens) {
     cellTwo: { flexGrow: 1, flexBasis: '46%', width: undefined },
     cellThree: { flexGrow: 1, flexBasis: '30%', width: undefined },
     itemHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['sm-loose'] },
-    avatar: {
-      width: 36,
-      height: 36,
-      borderRadius: rnRadiusFor.card,
-      backgroundColor: tk.surface.muted,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    avatarText: {
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.secondary,
-    },
     itemMain: { flex: 1, gap: rnSpacing['2xs'] },
     titleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     itemName: {
@@ -629,11 +613,6 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing['5xl'],
-    },
-    muted: {
-      fontSize: rnType.bodySm.size,
-      color: tk.text.secondary,
-      lineHeight: rnType.bodySm.lineHeight,
     },
     errorText: {
       fontSize: rnType.bodySm.size,

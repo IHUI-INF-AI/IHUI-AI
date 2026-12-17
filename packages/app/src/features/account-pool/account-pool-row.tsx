@@ -9,7 +9,7 @@ import type { TFunction } from '../../types'
 import { type createAccountPoolStyles } from './account-pool-styles'
 import type { AccountPoolRow } from './AccountPoolScreen'
 
-import { Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
 type Styles = ReturnType<typeof createAccountPoolStyles>
 
@@ -59,20 +59,20 @@ export function AccountPoolRowCard({
         {t('accountPool.calls')}: {row.totalCalls}
       </Text>
       <View style={styles.actions}>
-        <Tappable
-          style={styles.action}
+        <Button
+          variant="tertiary"
+          size="icon-xl"
           disabled={busy}
           onPress={() => onCheckin(row)}
-          accessibilityRole="button"
           accessibilityLabel={t('accountPool.checkin')}
         >
           <CalendarCheck size={ICON_SIZES.lg} color={tk.text.primary} />
-        </Tappable>
-        <Tappable
-          style={styles.action}
+        </Button>
+        <Button
+          variant="tertiary"
+          size="icon-xl"
           disabled={busy}
           onPress={() => onToggle(row)}
-          accessibilityRole="button"
           accessibilityLabel={row.isEnabled ? t('accountPool.disable') : t('accountPool.enable')}
         >
           {row.isEnabled ? (
@@ -80,15 +80,17 @@ export function AccountPoolRowCard({
           ) : (
             <Check size={ICON_SIZES.lg} color={tk.text.primary} />
           )}
-        </Tappable>
-        <Tappable
-          style={styles.action}
+        </Button>
+        <Button
+          variant="tertiary"
+          size="icon-xl"
+
           onPress={() => onDelete(row)}
-          accessibilityRole="button"
+
           accessibilityLabel={t('accountPool.delete')}
         >
           <Trash2 size={ICON_SIZES.lg} color={tk.text.secondary} />
-        </Tappable>
+        </Button>
       </View>
     </View>
   )

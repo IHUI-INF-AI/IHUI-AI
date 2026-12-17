@@ -75,7 +75,7 @@
 
 ### 導入
 
-1. https://aizhs.top/register でアカウント登録
+1. https://aizhs.top/sso/register でアカウント登録
 2. ワークスペース → 財務センター → 会計基準を選択(CAS / GAAP / IFRS)
 3. 銀行 API / ERP システムを接続
 4. 税務ルールを設定(増値税 / 所得税 / VAT)

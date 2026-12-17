@@ -13,6 +13,8 @@ import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
 import { fetchApi } from '@/lib/api'
 import type { EvalRun } from './eval-shared'
 
+import type { EvalRun } from './eval-shared'
+
 interface CreateRunDialogProps {
   open: boolean
   onOpenChange: (v: boolean) => void

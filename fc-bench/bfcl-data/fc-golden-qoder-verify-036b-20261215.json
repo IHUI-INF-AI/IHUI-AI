@@ -1,0 +1,28 @@
+{
+  "model": "qmodel_38max",
+  "passed": 1,
+  "total": 1,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-036",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 77,
+      "calls": [],
+      "reasons": [],
+      "content_head": "您说的\"那个文件\"我不确定是指哪一个。请告诉我具体要修改哪个文件，以及要做什么改动？\n\n比如：\n- 文件路径或文件名\n- 需要修改的内容（改什么、怎么改）",
+      "elapsed_ms": 27341
+    }
+  ]
+}

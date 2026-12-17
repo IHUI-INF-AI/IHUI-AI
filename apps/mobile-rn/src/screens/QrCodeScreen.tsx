@@ -11,14 +11,20 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { QrCodeScreen as SharedQrCodeScreen, type QrCodeItem } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
+import { useHostPorts } from '../host/use-host-ports'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 import { shareContent } from '@ihui/ui-native/share'
+import { copyText } from '../lib/clipboard-copy'
+
+/** 站内邀请链接补全为可分享的绝对地址(服务端下发站内相对路径) */
+const INVITE_ORIGIN = 'https://www.aizhs.top'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 export function QrCodeScreen() {
   const { resolvedTheme } = useTheme()
   const { t } = useI18n()
+  const { onToast } = useHostPorts()
   const navigation = useNavigation<NavigationProp>()
   const [info, setInfo] = useState<QrCodeItem | null>(null)
   const [loading, setLoading] = useState(true)
@@ -50,11 +56,20 @@ export function QrCodeScreen() {
 
   const onShare = async () => {
     if (!info) return
+    const url = /^https?:\/\//i.test(info.url)
+      ? info.url
+      : `${INVITE_ORIGIN}${info.url.startsWith('/') ? '' : '/'}${info.url}`
     try {
-      await shareContent({ message: info.url })
+      await shareContent({ message: url })
     } catch {
       // ignore
     }
+  }
+
+  const onCopyCode = () => {
+    if (!info) return
+    if (copyText(info.inviteCode)) onToast(t('qrCode.codeCopied'))
+    else onToast(t('qrCode.copyFailed'))
   }
 
   return (
@@ -64,8 +79,10 @@ export function QrCodeScreen() {
       loading={loading}
       error={error}
       onShare={onShare}
+      onCopyCode={onCopyCode}
       onBack={() => navigation.goBack()}
       onRetry={reload}
+      codeLabel={t('qrCode.inviteCode')}
       colorScheme={resolvedTheme}
       renderQrSvg={(xml) => <SvgXml xml={xml} style={{ width: 176, height: 176 }} />}
     />

@@ -143,12 +143,6 @@ export function InviteScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    title: {
-      fontSize: rnType.heading.size,
-      lineHeight: rnType.heading.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
     heroWrap: { marginBottom: rnSpacing.sm },
     errorText: {
       paddingHorizontal: rnSpacing['sm-loose'],

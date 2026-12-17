@@ -39,7 +39,7 @@ import { NavChrome } from '../components/NavChrome'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { Button, badgeBox, cardSurface, AppImage, Loading, Tappable } from '@ihui/ui-native'
+import { Avatar, Button, badgeBox, cardSurface, AppImage, Loading, Tappable } from '@ihui/ui-native'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -253,41 +253,39 @@ export default function AgentCategoriesScreen() {
                 <Text style={styles.hint}>{t('agentCategories.noAgents')}</Text>
               </View>
             ) : (
-              agents.map((agent) => (
-                <Tappable
-                  key={agent.agentId}
-                  style={styles.agentRow}
-                  onPress={() => {
-                    setPanel(null)
-                    navigation.navigate('AgentDetail', { id: agent.agentId })
-                  }}
-                >
-                  {agent.avatar ? (
-                    <AppImage
-                      source={{ uri: resolveWebAssetUrl(agent.avatar) ?? '' }}
-                      style={styles.agentAvatar}
-                      resizeMode="cover"
+              agents.map((agent) => {
+                const avatarUri = resolveWebAssetUrl(agent.avatar)
+                return (
+                  <Tappable
+                    key={agent.agentId}
+                    style={styles.agentRow}
+                    onPress={() => {
+                      setPanel(null)
+                      navigation.navigate('AgentDetail', { id: agent.agentId })
+                    }}
+                  >
+                    <Avatar
+                      size={36}
+                      name={agent.name}
+                      source={avatarUri ? { uri: avatarUri } : undefined}
+                      fallback={<Sparkles size={ICON_SIZES.md} color={tokens.text.secondary} />}
                     />
-                  ) : (
-                    <View style={styles.agentAvatar}>
-                      <Sparkles size={ICON_SIZES.md} color={tokens.text.secondary} />
+                    <View style={styles.agentMain}>
+                      <Text style={styles.agentName} numberOfLines={1}>
+                        {agent.name}
+                      </Text>
+                      <Text style={styles.desc} numberOfLines={2}>
+                        {agent.description || t('agentCategories.noDescription')}
+                      </Text>
                     </View>
-                  )}
-                  <View style={styles.agentMain}>
-                    <Text style={styles.agentName} numberOfLines={1}>
-                      {agent.name}
+                    <Text style={[styles.price, agent.isFree && styles.free]}>
+                      {agent.isFree
+                        ? t('agentCategories.free')
+                        : t('agentCategories.price', { price: agent.price })}
                     </Text>
-                    <Text style={styles.desc} numberOfLines={2}>
-                      {agent.description || t('agentCategories.noDescription')}
-                    </Text>
-                  </View>
-                  <Text style={[styles.price, agent.isFree && styles.free]}>
-                    {agent.isFree
-                      ? t('agentCategories.free')
-                      : t('agentCategories.price', { price: agent.price })}
-                  </Text>
-                </Tappable>
-              ))
+                  </Tappable>
+                )
+              })
             )}
           </View>
         ) : null}
@@ -396,15 +394,6 @@ function makeStyles() {
       alignItems: 'center',
       gap: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.sm,
-    },
-    agentAvatar: {
-      width: 36,
-      height: 36,
-      borderRadius: rnRadiusFor.card,
-      backgroundColor: tokens.surface.muted,
-      alignItems: 'center',
-      justifyContent: 'center',
-      overflow: 'hidden',
     },
     agentMain: { flex: 1, gap: rnSpacing['2xs'] },
     agentName: {

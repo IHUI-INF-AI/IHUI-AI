@@ -9,7 +9,7 @@ import Image from 'next/image'
 import { cn } from '@/lib/utils'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { CloseButton, Button } from '@ihui/ui-react'
-import { getInitials } from '@/components/data/Avatar'
+import { Avatar } from '@/components/data/Avatar'
 import { formatTimeOnly } from '@/lib/date-utils'
 // CSP img-src 收窄后,所有外部 http(s) 图片必须走同源代理 /api/media/image,否则被 CSP 拦
 import { toMediaImageUrl } from '@/lib/media-proxy'
@@ -49,21 +49,21 @@ export function MessageBubble({ message, isSelf }: Props) {
 
   return (
     <div className={cn('group flex items-start gap-2', isSelf ? 'flex-row-reverse' : 'flex-row')}>
-      <div
+      <Avatar
+        name={isSelf ? '客' : message.sender}
+        size="sm"
         className={cn(
-          'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-label font-medium',
-          isSelf ? 'bg-cta text-cta-foreground' : 'bg-muted text-muted-foreground',
+          'shrink-0',
+          isSelf ? 'bg-cta font-medium text-cta-foreground' : 'text-muted-foreground',
         )}
-      >
-        {isSelf ? '客' : getInitials(message.sender)}
-      </div>
+      />
       <div className={cn('flex max-w-[75%] flex-col', isSelf ? 'items-end' : 'items-start')}>
         {message.type === 'image' ? (
           <Button
             variant="bare"
             type="button"
             onClick={() => setZoomed(true)}
-            className="h-auto block max-h-48 overflow-hidden rounded-md border border-stroke-field"
+            className="h-auto block max-h-48 overflow-hidden rounded-md"
           >
             <Image
               src={toMediaImageUrl(message.content)}

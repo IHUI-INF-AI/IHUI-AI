@@ -228,11 +228,11 @@ describe('TagsView 视觉守门', () => {
     const link = outerDiv.querySelector('a')
     expect(link, '应有 a 标签').not.toBeNull()
     // 当前 tag 是 active(addTag 后默认激活)
-    // 2026-08-13 用户反馈:pure black/white 太突兀,active 态定稿为 outline-2 + outline-border(主题灰),
+    // 2026-08-13 用户反馈:pure black/white 太突兀,active 态定稿为 outline-2 + outline-stroke-default(主题灰),
     //   与全局边框同色、对比度刚好可辨,不占元素内部空间。
     // 2026-08-17 重构误回退成 outline-black/dark:outline-white,本测试随定稿方案同步恢复断言。
     expect(link!.className, 'active tag 应用 outline-2 宽度').toContain('outline-2')
-    expect(link!.className, 'active tag 应用 outline-border 主题灰').toContain('outline-border')
+    expect(link!.className, 'active tag 应用 outline-stroke-default 主题灰').toContain('outline-stroke-default')
     expect(link!.className, 'active tag 不应再用纯黑描边').not.toContain('outline-black')
     expect(link!.className, 'active tag 不应再用纯白描边').not.toContain('dark:outline-white')
   })

@@ -55,9 +55,9 @@ const STEPS: Step[] = [
   {
     id: 'agent',
     title: '让 Agent 执行任务',
-    description: '创建一个智能体，交给它一件可验收的小事。',
-    actionLabel: '去智能体',
-    go: (navigation) => navigation.navigate('Agent'),
+    description: '创建并管理你的智能体，交给它一件可验收的小事。',
+    actionLabel: '去我的智能体',
+    go: (navigation) => navigation.navigate('MyAgents'),
   },
   {
     id: 'timeline',

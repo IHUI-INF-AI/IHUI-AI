@@ -127,10 +127,7 @@ export function CheckInQrPanel({
           </div>
         ) : qr ? (
           <>
-            <div
-              className="rounded-md border border-stroke-strong bg-popover p-3"
-              data-testid="attendance-qr"
-            >
+            <div className="rounded-md bg-white p-3" data-testid="attendance-qr">
               <QRCodeSVG value={qr.payload} size={QR_SIZE} level="M" />
             </div>
             <div className="space-y-2">

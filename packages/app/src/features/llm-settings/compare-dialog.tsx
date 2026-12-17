@@ -13,8 +13,8 @@
  * 三端同一形态,窄屏也不用猜哪一格属于谁。
  */
 import { useEffect, useMemo, useState } from 'react'
-import { ScrollView, Text, View, type ViewStyle } from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { ScrollView, Text, View } from 'react-native'
+import { Button, CloseButton, OptionChip, Tappable } from '@ihui/ui-native'
 import {
   ArrowLeftRight,
   Check,
@@ -29,7 +29,6 @@ import {
   STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
-  rnControlHeight,
   rnSpacing,
   rnTokens,
   rnType,
@@ -38,7 +37,6 @@ import {
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 import { formatPrice } from '@ihui/shared/utils/format'
 import { FormSurfaceShell, type LlmFormLayout } from './form-surface-shell'
-
 export interface LlmCompareModelView {
   id: number | string
   modelId: string
@@ -167,21 +165,6 @@ export function LlmCompareDialog({
     })
   }
 
-  const chipBase: ViewStyle = {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: rnSpacing.xs,
-    paddingHorizontal: rnSpacing.xs,
-    paddingVertical: rnSpacing.xs,
-    borderRadius: rnRadiusFor.chip,
-    borderWidth: STROKE_WIDTH.base,
-    // 基础色(2026-12-13):base 只给宽度不给色、使用处 spread 后才补 —— RN 缺省边框色落黑,
-    // 任何忘补的调用方都出黑边。base 给默认浅描边,使用处仍可整体覆盖。
-    borderColor: tone.stroke.default,
-    marginRight: rnSpacing['2xs'],
-    marginBottom: rnSpacing['2xs'],
-  }
-
   const hiBg = tone.success.lighter
   const hiFg = tone.success.deepText
 
@@ -289,15 +272,12 @@ export function LlmCompareDialog({
           borderBottomColor: tone.stroke.default,
         }}
       >
-        <Tappable
-          accessibilityRole="button"
+        <CloseButton
+          tone="primary"
           accessibilityLabel={t('a11y.close')}
           onPress={onClose}
-          style={{ padding: rnSpacing.xs }}
           hitSlop={8}
-        >
-          <X size={ICON_SIZES.xl} color={tone.text.primary} />
-        </Tappable>
+        />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] }}>
           <ArrowLeftRight size={ICON_SIZES.md} color={tone.text.primary} />
           <Text
@@ -375,46 +355,64 @@ export function LlmCompareDialog({
               {options.map((o) => {
                 const checked = selected.has(String(o.model.id))
                 return (
-                  <Tappable
-                    accessibilityRole="button"
+                  <OptionChip
                     key={String(o.model.id)}
+                    selected={checked}
+                    role="checkbox"
                     onPress={() => toggle(o.model.id)}
-                    style={{
-                      ...chipBase,
-                      borderColor: checked ? tone.brand.cta : tone.stroke.default,
-                      backgroundColor: checked ? tone.surface.card : 'transparent',
+                    leading={
+                      checked ? (
+                        <CheckCircle2 size={ICON_SIZES.xs} color={tone.text.primary} />
+                      ) : (
+                        <Circle size={ICON_SIZES.xs} color={tone.text.tertiary} />
+                      )
+                    }
+                    label={
+                      <>
+                        <Text
+                          style={{
+                            fontSize: rnType.caption.size,
+                            lineHeight: rnType.caption.lineHeight,
+                            color: tone.text.primary,
+                          }}
+                          numberOfLines={1}
+                        >
+                          {o.model.displayName || o.model.modelId}
+                        </Text>
+                        <Text
+                          style={{
+                            fontSize: rnType.caption.size,
+                            lineHeight: rnType.caption.lineHeight,
+                            color: tone.text.tertiary,
+                          }}
+                        >
+                          · {o.provider.name}
+                        </Text>
+                        {/* 默认模型皇冠:金色走单一色源 rnTokens.warning.amberText(#f59e0b 亮/#fbbf24 暗),
+                            此前是手抄 #f59e0b 字面量,跨端令牌对账判红。 */}
+                        {o.model.isDefault ? (
+                          <Crown size={ICON_SIZES.xs} color={rnTokens.warning.amberText} />
+                        ) : null}
+                      </>
+                    }
+                    variant="outline"
+                    palette={{
+                      activeBg: tone.surface.card,
+                      activeBorder: tone.brand.cta,
+                      activeText: tone.text.primary,
+                      activeWeight: FONT_WEIGHTS.regular,
+                      inactiveBg: 'transparent',
+                      inactiveBorder: tone.stroke.default,
+                      inactiveText: tone.text.primary,
+                      inactiveWeight: FONT_WEIGHTS.regular,
                     }}
-                  >
-                    {checked ? (
-                      <CheckCircle2 size={ICON_SIZES.xs} color={tone.text.primary} />
-                    ) : (
-                      <Circle size={ICON_SIZES.xs} color={tone.text.tertiary} />
-                    )}
-                    <Text
-                      style={{
-                        fontSize: rnType.caption.size,
-                        lineHeight: rnType.caption.lineHeight,
-                        color: tone.text.primary,
-                      }}
-                      numberOfLines={1}
-                    >
-                      {o.model.displayName || o.model.modelId}
-                    </Text>
-                    <Text
-                      style={{
-                        fontSize: rnType.caption.size,
-                        lineHeight: rnType.caption.lineHeight,
-                        color: tone.text.tertiary,
-                      }}
-                    >
-                      · {o.provider.name}
-                    </Text>
-                    {/* 默认模型皇冠:金色走单一色源 rnTokens.warning.amberText(#f59e0b 亮/#fbbf24 暗),
-                        此前是手抄 #f59e0b 字面量,跨端令牌对账判红。 */}
-                    {o.model.isDefault ? (
-                      <Crown size={ICON_SIZES.xs} color={rnTokens.warning.amberText} />
-                    ) : null}
-                  </Tappable>
+                    style={{
+                      marginRight: rnSpacing['2xs'],
+                      marginBottom: rnSpacing['2xs'],
+                      paddingHorizontal: rnSpacing.xs,
+                      paddingVertical: rnSpacing.xs,
+                    }}
+                  />
                 )
               })}
             </View>
@@ -575,28 +573,9 @@ export function LlmCompareDialog({
           borderTopColor: tone.stroke.default,
         }}
       >
-        <Tappable
-          accessibilityRole="button"
-          onPress={onClose}
-          style={{
-            height: rnControlHeight.compact,
-            borderRadius: rnRadiusFor.control,
-            borderWidth: STROKE_WIDTH.base,
-            borderColor: tone.stroke.strong,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Text
-            style={{
-              fontSize: rnType.bodySm.size,
-              lineHeight: rnType.bodySm.lineHeight,
-              color: tone.text.primary,
-            }}
-          >
-            {t('llmSettings.v2.compareDialog.close')}
-          </Text>
-        </Tappable>
+        <Button variant="outline" size="sm" onPress={onClose}>
+          {t('llmSettings.v2.compareDialog.close')}
+        </Button>
       </View>
     </>
   )

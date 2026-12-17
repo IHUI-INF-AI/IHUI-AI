@@ -4,7 +4,14 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { badgeBox, cardSurface, buttonForeground, Loading, Button, Tappable } from '@ihui/ui-native'
+import {
+  badgeBox,
+  cardSurface,
+  buttonForeground,
+  Loading,
+  Button,
+  OptionChip,
+} from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronLeft, ChevronRight, FileText, Plus } from 'lucide-react-native'
@@ -24,6 +31,7 @@ import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
 import { appAlert } from '../components/BottomPops'
+import { usePageNavigator } from '../hooks/use-page-navigator'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -43,7 +51,7 @@ const STATUS_KEYS: Record<string, string> = {
 }
 
 /**
- * 发票管理 —— 对齐 web `/invoices`。
+ * 发票管理 —— 对齐 web `/settings/billing?tab=invoices`。
  *
  * 端点按 apps/api/src/routes/order.ts 现读(前缀 /api,登录态):
  *  - GET  /api/invoices/applications?page&pageSize ⇒ { list, total, page, pageSize }
@@ -120,11 +128,9 @@ export default function InvoicesScreen() {
   }, [load])
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
-  const goPage = (next: number) => {
-    const target = Math.max(1, Math.min(totalPages, next))
-    setPage(target)
+  const goPage = usePageNavigator(totalPages, setPage, (target) => {
     void load(target)
-  }
+  })
 
   const onSubmit = async () => {
     const amount = amountText.trim()
@@ -184,7 +190,7 @@ export default function InvoicesScreen() {
             style={styles.applyBtn}
             onPress={() => setFormOpen((v) => !v)}
           >
-            <Plus size={ICON_SIZES.sm} color={tokens.brand.ctaForeground} />
+            <Plus size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
             <Text style={styles.applyBtnText}>
               {formOpen ? t('common.cancel') : t('invoices.apply')}
             </Text>
@@ -197,17 +203,26 @@ export default function InvoicesScreen() {
             <Text style={styles.label}>{t('invoices.invoiceType')}</Text>
             <View style={styles.typeRow}>
               {(['personal', 'company'] as const).map((type) => (
-                <Tappable
+                <OptionChip
                   key={type}
-                  style={[styles.typeChip, invoiceType === type && styles.typeChipActive]}
+                  selected={invoiceType === type}
+                  role="radio"
                   onPress={() => setInvoiceType(type)}
-                >
-                  <Text
-                    style={[styles.typeChipText, invoiceType === type && styles.typeChipTextActive]}
-                  >
-                    {typeLabel(type)}
-                  </Text>
-                </Tappable>
+                  label={typeLabel(type)}
+                  variant="outline"
+                  palette={{
+                    activeBg: tokens.surface.muted,
+                    activeBorder: tokens.stroke.selected,
+                    activeText: tokens.brandAccent.deep,
+                    activeWeight: FONT_WEIGHTS.semibold,
+                    inactiveBg: 'transparent',
+                    inactiveBorder: tokens.stroke.strong,
+                    inactiveText: tokens.text.secondary,
+                    inactiveWeight: FONT_WEIGHTS.regular,
+                  }}
+                  style={styles.typeChip}
+                  textStyle={styles.typeChipText}
+                />
               ))}
             </View>
             <Text style={styles.label}>{t('invoices.amount')}</Text>
@@ -302,7 +317,7 @@ export default function InvoicesScreen() {
                   onPress={() => goPage(page - 1)}
                   disabled={page <= 1}
                 >
-                  <ChevronLeft size={ICON_SIZES.sm} color={tokens.text.primary} />
+                  <ChevronLeft size={ICON_SIZES.md} color={tokens.text.primary} />
                   <Text style={styles.pageBtnText}>{t('invoices.prev')}</Text>
                 </Button>
                 <Text style={styles.pageInfo}>{t('invoices.pageInfo', { page, totalPages })}</Text>
@@ -314,7 +329,7 @@ export default function InvoicesScreen() {
                   disabled={page >= totalPages}
                 >
                   <Text style={styles.pageBtnText}>{t('invoices.next')}</Text>
-                  <ChevronRight size={ICON_SIZES.sm} color={tokens.text.primary} />
+                  <ChevronRight size={ICON_SIZES.md} color={tokens.text.primary} />
                 </Button>
               </View>
             ) : null}
@@ -366,17 +381,9 @@ function makeStyles() {
       height: rnControlHeight.compact,
       paddingHorizontal: rnSpacing['md-loose'],
       borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tokens.stroke.strong,
-      alignItems: 'center',
       justifyContent: 'center',
     },
-    typeChipActive: {
-      borderColor: tokens.stroke.selected,
-      backgroundColor: tokens.surface.muted,
-    },
-    typeChipText: { fontSize: rnType.label.size, color: tokens.text.secondary },
-    typeChipTextActive: { color: tokens.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold },
+    typeChipText: { fontSize: rnType.label.size },
     input: {
       height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,

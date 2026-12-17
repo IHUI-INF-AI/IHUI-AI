@@ -202,7 +202,7 @@ export function ConnectedAccountsScreen({
                         disabled={unbindingId === binding.id}
                         accessibilityLabel={L.unbind}
                       >
-                        <Link2Off size={ICON_SIZES.sm} color={tk.danger.DEFAULT} />
+                        <Link2Off size={ICON_SIZES.md} color={tk.danger.DEFAULT} />
                         {L.unbind}
                       </Button>
                     ) : (
@@ -213,7 +213,7 @@ export function ConnectedAccountsScreen({
                         onPress={() => onBind(platform)}
                         accessibilityLabel={L.bind}
                       >
-                        <Link2 size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
+                        <Link2 size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
                         <Text style={styles.buttonText}>{L.bind}</Text>
                       </Button>
                     )}
@@ -235,7 +235,7 @@ export function ConnectedAccountsScreen({
                     disabled={unbindingId === binding.id}
                     accessibilityLabel={L.unbind}
                   >
-                    <Link2Off size={ICON_SIZES.sm} color={tk.danger.DEFAULT} />
+                    <Link2Off size={ICON_SIZES.md} color={tk.danger.DEFAULT} />
                     {L.unbind}
                   </Button>
                 </View>
@@ -252,13 +252,6 @@ export function ConnectedAccountsScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    title: {
-      marginTop: rnSpacing.sm,
-      fontSize: rnType.display.size,
-      lineHeight: rnType.display.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
     body: {
       paddingTop: rnSpacingFor.pagePadTop,
       gap: rnSpacing.md,

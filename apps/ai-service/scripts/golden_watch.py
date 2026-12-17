@@ -64,6 +64,34 @@ def _due(now: dt.datetime, at_hour: int, at_minute: int) -> bool:
     return (now.hour, now.minute) >= (at_hour, at_minute)
 
 
+def _run_pending_if_needed(now: dt.datetime) -> bool:
+    """剩余 live 评测全部完成前先跑它,并暂缓夜间跑批(避免抢光当天免费额度)。
+
+    返回 True 表示 pending 阶段已全部完成(可以继续夜间 golden);False 表示
+    仍有阶段未完成(供给不足或本轮未到退避时间),夜间跑批本次让位。
+    """
+    try:
+        import pending_live_eval as pending
+    except Exception as exc:  # noqa: BLE001 - 守卫不能因导入失败退出
+        _log_watch_error(now, f"pending_live_eval import: {type(exc).__name__}: {exc}")
+        return True
+    if pending.all_stages_completed():
+        return True
+    if not pending.should_attempt(now):
+        return False
+    try:
+        pending.main()
+    except Exception as exc:  # noqa: BLE001
+        _log_watch_error(now, f"pending_live_eval: {type(exc).__name__}: {exc}")
+    return pending.all_stages_completed()
+
+
+def _log_watch_error(now: dt.datetime, text: str) -> None:
+    (REPO / ".tmp").mkdir(parents=True, exist_ok=True)
+    with (REPO / ".tmp" / "golden-watch.err.log").open("a", encoding="utf-8") as fh:
+        fh.write(f"{now.isoformat(timespec='seconds')} {text}\n")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--at", default="03:30", help="每天几点后补跑,格式 HH:MM")
@@ -76,7 +104,8 @@ def main() -> int:
     while True:
         now = dt.datetime.now()
         today = now.strftime("%Y-%m-%d")
-        if _due(now, at_hour, at_minute) and not _already_ran_today(today):
+        pending_done = _run_pending_if_needed(now)
+        if pending_done and _due(now, at_hour, at_minute) and not _already_ran_today(today):
             ran_ok = False
             try:
                 from nightly_golden_run import main as run_once
@@ -85,9 +114,7 @@ def main() -> int:
                 # 3=网关未起(undetermined)不算,要等下一轮重试,绝不把没判写成判过。
                 ran_ok = run_once() in (0, 1, 2)
             except Exception as exc:  # noqa: BLE001 - 守卫本身不能因单次失败退出
-                (REPO / ".tmp").mkdir(parents=True, exist_ok=True)
-                with (REPO / ".tmp" / "golden-watch.err.log").open("a", encoding="utf-8") as fh:
-                    fh.write(f"{now.isoformat(timespec='seconds')} {type(exc).__name__}: {exc}\n")
+                _log_watch_error(now, f"{type(exc).__name__}: {exc}")
             if ran_ok:
                 _mark_ran(today)
         if args.once:

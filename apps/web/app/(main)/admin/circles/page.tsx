@@ -133,7 +133,7 @@ export default function AdminCirclesPage() {
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const list = data?.list ?? []
-  const mockMode = !!error && list.length === 0
+  const loadFailed = !!error && list.length === 0
 
   return (
     <AdminPageContainer>
@@ -141,7 +141,7 @@ export default function AdminCirclesPage() {
         search={search}
         setSearch={setSearch}
         onCreate={openCreate}
-        mockMode={mockMode}
+        loadFailed={loadFailed}
       />
       <CirclesTable
         list={list}

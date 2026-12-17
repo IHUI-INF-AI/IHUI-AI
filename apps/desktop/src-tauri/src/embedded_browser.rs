@@ -56,7 +56,7 @@
 //! ## 降级兜底(2026-10-16 补)
 //!
 //! `unstable` 多 webview 是 Tauri 官方标注的实验特性,极端环境可能建不出来。
-//! 故 `open_or_navigate` 有两条降级路:**①裸窗 `WindowBuilder::build` 失败**;
+//! 故 popout 建窗有两条降级路:**①裸窗 `WindowBuilder::build` 失败**;
 //! **②裸窗建起来但 `add_child` 失败** —— 都退到 `spawn_degraded_window`:
 //! 用 `WebviewWindowBuilder` 建「窗口自带 webview」的单窗(label 仍是
 //! `embedded-browser`,于是窗口 label == webview label),**多标签不可用,但
@@ -100,6 +100,10 @@ const BROWSER_MIN_HEIGHT: u32 = 640;
 
 /// 内容 webview label 前缀;完整 label = `browser-tab-<id>`。
 pub(crate) const TAB_LABEL_PREFIX: &str = "browser-tab-";
+
+/// SSO 兜底登录在右侧工作区开的标签 id,登录成功后只关这一枚,不误伤其他标签。
+/// 2026-12-17:浏览器已全面停靠,不再有独立窗可关。
+static SSO_DOCK_TAB: Mutex<Option<u64>> = Mutex::new(None);
 
 /// 内置浏览器的独立 profile 目录名(位于 `app_local_data_dir()` 下)。
 ///
@@ -1106,7 +1110,7 @@ struct Session {
     tabs: Vec<TabInfo>,
     active: Option<u64>,
     /// true = `Window::add_child`(unstable 多 webview)建窗失败,已降级为
-    /// **单 webview 窗**(窗口 label 即 webview label,无多标签)。见 `open_or_navigate`。
+    /// **单 webview 窗**(窗口 label 即 webview label,无多标签)。仅 popout 降级时使用。
     degraded: bool,
     /// 2026-11-25:窗口是否处于「画中画小窗」模式(缩到 420×280、置顶、不抢焦点)。
     pip: bool,
@@ -1220,7 +1224,8 @@ fn tab_label(id: u64) -> String {
 
 /// 标签 id → 内容 webview label(供商店账号等其他模块定位某个标签的 Cookie 罐)。
 pub(crate) fn tab_webview_label(id: u64) -> String {
-    tab_label(id)
+    // 2026-12-17:浏览器统一在右侧工作区，webview 由 dock 持有，label 前缀不同。
+    crate::embedded_browser_dock::webview_label(id)
 }
 
 /// 取当前活动标签页的 webview(供签到探针读 cookie / url 用)。
@@ -1713,82 +1718,6 @@ fn spawn_tab_webview(
         .map_err(|e| IpcError::internal(format!("创建标签页失败: {e}")))
 }
 
-/// 降级:用 `WebviewWindowBuilder` 建「窗口自带 webview」的单窗(不依赖 unstable
-/// `add_child`)。只在裸窗 `WindowBuilder::build` 于该环境不可用时走这条路 ——
-/// 代价是多标签不可用,但浏览/工具条/点选/DevTools 照常。
-fn spawn_degraded_window(
-    app: &AppHandle,
-    title: Option<String>,
-    parsed: Url,
-) -> Result<(), IpcError> {
-    let id = app.state::<BrowserManager>().with(|s| {
-        s.next_id += 1;
-        s.next_id
-    });
-    let app_for_nav = app.clone();
-    // F-100:降级窗同样注入 per-webview 令牌(单 webview 也是独立一条链路)。
-    let sentinel_token = new_sentinel_token();
-    let browser_args_str = browser_args();
-    let (win_w, win_h) = capped_browser_inner_size(app);
-    let mut degraded_builder = tauri::WebviewWindowBuilder::new(
-        app,
-        BROWSER_WINDOW_LABEL,
-        WebviewUrl::External(parsed.clone()),
-    )
-    .title(title.unwrap_or_else(|| "智汇AI 浏览器".to_string()))
-    .inner_size(win_w, win_h)
-    .min_inner_size(900.0, 640.0)
-    .resizable(true)
-    .center()
-    .decorations(true)
-    .background_color(Color(0x24, 0x24, 0x24, 0xff))
-    .additional_browser_args(&browser_args_str)
-    // 税局 SSO 弹窗：允许 WebView2 原生新窗，否则登录按钮无响应。
-    .on_new_window(|_, _| tauri::webview::NewWindowResponse::Allow);
-    if let Some(dir) = browser_data_dir(app) {
-        degraded_builder = degraded_builder.data_directory(dir);
-    }
-    degraded_builder
-    .initialization_script(bar_js_with_token(&sentinel_token))
-    .initialization_script(pick_js_with_token(&sentinel_token))
-    .on_navigation(move |url| {
-        if let Some(action) = parse_sentinel(url) {
-            if !sentinel_dispatch_allowed(url, &action, &sentinel_token) {
-                log::warn!("[embedded-browser] 拒绝伪造/缺少令牌的哨兵导航");
-                return false;
-            }
-            // F-107:点选上报只接受当前活跃标签(令牌已确保来自本 webview)。
-            if matches!(action, SentinelAction::Picked(_)) {
-                let active = app_for_nav.state::<BrowserManager>().with(|s| s.active);
-                if active != Some(id) {
-                    log::warn!("[embedded-browser] 拒绝非活跃标签的点选上报");
-                    return false;
-                }
-            }
-            let a = app_for_nav.clone();
-            tauri::async_runtime::spawn(async move {
-                handle_sentinel(a, action).await;
-            });
-            false
-        } else {
-            true
-        }
-    })
-    .build()
-    .map_err(|e| IpcError::internal(format!("内嵌浏览器窗口创建失败: {e}")))?;
-    app.state::<BrowserManager>().with(|s| {
-        s.tabs.push(TabInfo {
-            id,
-            url: parsed.to_string(),
-            title: parsed.to_string(),
-        });
-        s.active = Some(id);
-        s.degraded = true;
-    });
-    Ok(())
-}
-
-// ==================== 建窗 / 建标签 ====================
 
 /// 浏览器窗的初始内容尺寸：默认 1280×860，但必须收进当前屏幕工作区。
 ///
@@ -1882,8 +1811,81 @@ fn add_tab_webview(
     Ok(())
 }
 
-/// 打开(或复用)浏览器窗口。已存在则让当前标签导航到 `url`。
-pub async fn open_or_navigate(
+/// 降级:用 `WebviewWindowBuilder` 建「窗口自带 webview」的单窗(裸窗 `build` 失败时用)。
+/// 代价是多标签不可用,但浏览/工具条/点选/DevTools 照常。仅 popout 路径会走到。
+fn spawn_degraded_window(
+    app: &AppHandle,
+    title: Option<String>,
+    parsed: Url,
+) -> Result<(), IpcError> {
+    let id = app.state::<BrowserManager>().with(|s| {
+        s.next_id += 1;
+        s.next_id
+    });
+    let app_for_nav = app.clone();
+    let sentinel_token = new_sentinel_token();
+    let browser_args_str = browser_args();
+    let (win_w, win_h) = capped_browser_inner_size(app);
+    let mut degraded_builder = tauri::WebviewWindowBuilder::new(
+        app,
+        BROWSER_WINDOW_LABEL,
+        WebviewUrl::External(parsed.clone()),
+    )
+    .title(title.unwrap_or_else(|| "智汇AI 浏览器".to_string()))
+    .inner_size(win_w, win_h)
+    .min_inner_size(900.0, 640.0)
+    .resizable(true)
+    .center()
+    .decorations(true)
+    .background_color(Color(0x24, 0x24, 0x24, 0xff))
+    .additional_browser_args(&browser_args_str)
+    .on_new_window(|_, _| tauri::webview::NewWindowResponse::Allow);
+    if let Some(dir) = browser_data_dir(app) {
+        degraded_builder = degraded_builder.data_directory(dir);
+    }
+    degraded_builder
+    .initialization_script(bar_js_with_token(&sentinel_token))
+    .initialization_script(pick_js_with_token(&sentinel_token))
+    .on_navigation(move |url| {
+        if let Some(action) = parse_sentinel(url) {
+            if !sentinel_dispatch_allowed(url, &action, &sentinel_token) {
+                log::warn!("[embedded-browser] 拒绝伪造/缺少令牌的哨兵导航");
+                return false;
+            }
+            if matches!(action, SentinelAction::Picked(_)) {
+                let active = app_for_nav.state::<BrowserManager>().with(|s| s.active);
+                if active != Some(id) {
+                    log::warn!("[embedded-browser] 拒绝非活跃标签的点选上报");
+                    return false;
+                }
+            }
+            let a = app_for_nav.clone();
+            tauri::async_runtime::spawn(async move {
+                handle_sentinel(a, action).await;
+            });
+            false
+        } else {
+            true
+        }
+    })
+    .build()
+    .map_err(|e| IpcError::internal(format!("内嵌浏览器窗口创建失败: {e}")))?;
+    app.state::<BrowserManager>().with(|s| {
+        s.tabs.push(TabInfo {
+            id,
+            url: parsed.to_string(),
+            title: parsed.to_string(),
+        });
+        s.active = Some(id);
+        s.degraded = true;
+    });
+    Ok(())
+}
+/// 用户主动「弹出窗口」专用：把 URL 打开为一个真正的独立浏览器窗口。
+/// 2026-12-17 产品规则：这是**唯一**允许建独立窗的入口，且只能由用户主动触发
+/// （工作区浏览器工具条的「弹出窗口」按钮）。所有程序自动打开路径一律走 dock。
+/// 完整多标签实现（裸窗 + `add_child`），失败时降级单 webview。
+pub async fn open_popout_window(
     app: AppHandle,
     url: String,
     title: Option<String>,
@@ -1910,12 +1912,13 @@ pub async fn open_or_navigate(
             }
         });
         let _ = window.show();
+        let _ = window.unminimize();
         let _ = window.set_focus();
         return Ok(());
     }
 
     // 新建:裸窗 + 第一个内容 webview(unstable 多 webview)。两条降级路:
-    // ①裸窗建不起来;②裸窗建起来但 add_child 失败 —— 都退到「窗口自带 webview」的单窗。
+    // ①裸窗建不起来;②裸窗建起来但 add_child 失败 —— 都退到单 webview 单窗。
     let (win_w, win_h) = capped_browser_inner_size(&app);
     let bare = tauri::window::WindowBuilder::new(&app, BROWSER_WINDOW_LABEL)
         .title(title.clone().unwrap_or_else(|| "智汇AI 浏览器".to_string()))
@@ -1923,9 +1926,6 @@ pub async fn open_or_navigate(
         .min_inner_size(900.0, 640.0)
         .resizable(true)
         .center()
-        // 原生装饰条保留:工具条是注入进第三方页面的,`data-tauri-drag-region`
-        // 需要 IPC(Tauri 注入层)才能拖动,而第三方站点 CSP 不放行 IPC ⇒ 自绘
-        // 标题栏拖不动窗口。保留系统标题栏换取可靠的移动/最小化/关闭。
         .decorations(true)
         .background_color(Color(0x24, 0x24, 0x24, 0xff))
         .build();
@@ -1941,10 +1941,6 @@ pub async fn open_or_navigate(
         s.next_id += 1;
         s.next_id
     });
-    // 先亮窗再建标签:`WindowBuilder` 刚 build 完时 `inner_size()` 拿到的是**请求值**
-    // (实测 1920x1290),系统随后才按屏幕可用区收窄(实际 1294x822),而 `add_child`
-    // 用的正是这个尺寸 —— 子 webview 会大出窗口一圈、内容被裁。亮窗后等一拍让
-    // tao 完成首次布局与尺寸收敛,再取实际值建子 webview。
     let _ = window.show();
     std::thread::sleep(Duration::from_millis(150));
     if let Err(e) = add_tab_webview(&window, &app, id, &parsed) {
@@ -1962,7 +1958,6 @@ pub async fn open_or_navigate(
         s.degraded = false;
     });
     // 关窗钩子:商店账号页进来之后,关窗要先把会话级 Cookie 转持久并回写种子。
-    // 必须在 webview 销毁**之前**跑(Rust 侧同步执行),否则 CookieManager 已经没了。
     {
         let app_ev = app.clone();
         window.on_window_event(move |event| {
@@ -1976,9 +1971,8 @@ pub async fn open_or_navigate(
 
 /// 把地址作为**新标签**打开(商店账号等其他模块复用这条建标签路径)。
 ///
-/// 返回 `(标签 id, 该标签内容 webview 的 label)`:
-/// - 窗口不在时先建窗,首个标签由 [`open_or_navigate`] 建立;
-/// - 降级模式(单 webview 窗)没有多标签,退化为「当前页导航」,label 即窗口 label。
+/// 返回 `(标签 id, 该标签内容 webview 的 label)`:标签一律建在右侧工作区 dock。
+/// 2026-12-17 起不再建独立窗;label 为 dock 标签的 webview label。
 ///
 /// **必须在工作线程(async task)上调用** —— `add_child` 会阻塞等待主线程执行,
 /// 主线程直接调会自锁(见模块头「建窗时序铁律」)。
@@ -1990,64 +1984,17 @@ pub(crate) async fn open_tab_for_url(
     if !is_browsable_url(&url) {
         return None;
     }
-    let parsed: Url = url.trim().parse().ok()?;
-    if app.get_window(BROWSER_WINDOW_LABEL).is_none() {
-        // 窗口标题固定用浏览器自身名字;调用方给的 title 只当**标签标题** ——
-        // 否则第一枚标签会把窗口标题改成平台名(如「华为AGC」),看着像开了个独立窗口。
-        if open_or_navigate(app.clone(), url, None).await.is_err() {
-            return None;
-        }
-        let (id, degraded) = app.state::<BrowserManager>().with(|s| (s.active, s.degraded));
-        let id = id?;
-        let label = if degraded {
-            BROWSER_WINDOW_LABEL.to_string()
-        } else {
-            tab_label(id)
-        };
-        if let Some(t) = title {
-            app.state::<BrowserManager>().with(|s| {
-                if let Some(tab) = s.tabs.iter_mut().find(|x| x.id == id) {
-                    tab.title = t;
-                }
-            });
-            refresh_active_bar(&app);
-        }
-        return Some((id, label));
-    }
-
-    let degraded = app.state::<BrowserManager>().with(|s| s.degraded);
-    if degraded {
-        if let Some(wv) = active_webview(&app) {
-            let _ = wv.navigate(parsed);
-        }
-        let id = app.state::<BrowserManager>().with(|s| s.active)?;
-        return Some((id, BROWSER_WINDOW_LABEL.to_string()));
-    }
-
-    let window = app.get_window(BROWSER_WINDOW_LABEL)?;
-    let id = app
-        .state::<BrowserManager>()
-        .with(|s| s.reserve_tab(parsed.to_string(), title.unwrap_or_else(|| parsed.to_string())))?;
-    if add_tab_webview(&window, &app, id, &parsed).is_err() {
-        app.state::<BrowserManager>().with(|s| s.release_tab(id));
-        return None;
-    }
-    // 隐藏当前标签、激活新建的这一个(与工具条 "+" 完全同一条路径)
-    let prev = app.state::<BrowserManager>().with(|s| s.activate_tab(id));
-    if let Some(prev_id) = prev {
-        if let Some(wv) = app.get_webview(&tab_label(prev_id)) {
-            let _ = wv.hide();
-        }
-    }
-    refresh_active_bar(&app);
-    let _ = window.show();
-    let _ = window.set_focus();
-    Some((id, tab_label(id)))
+    // 2026-12-17 产品规则:一律在右侧工作区开标签,不再建独立窗。
+    // 店铺账号/签到等调用方只要 (id, label),由 dock 提供同一契约。
+    crate::embedded_browser_dock::new_tab_labelled(&app, url, title)
 }
 
 /// 把某个已存在的标签切到前台(批量开完标签后回到第一个)。
 pub(crate) async fn activate_tab(app: AppHandle, id: u64) {
-    handle_sentinel(app, SentinelAction::Switch(id)).await;
+    // 浏览器统一在右侧工作区，标签切换走 dock。
+    if let Err(e) = crate::embedded_browser_dock::switch_tab(&app, id) {
+        log::warn!("[embedded-browser] 切换停靠标签 {id} 失败: {e}");
+    }
 }
 
 // ==================== 哨兵动作处理 ====================
@@ -2485,73 +2432,82 @@ pub async fn embedded_browser_open(
     url: String,
     title: Option<String>,
 ) -> Result<(), IpcError> {
-    open_or_navigate(app, url, title).await
+    if !is_browsable_url(&url) {
+        return Err(IpcError::permission(
+            "内嵌浏览器只支持 http/https 地址".to_string(),
+        ));
+    }
+    // 一律在右侧工作区开标签，绝不创建独立窗口。
+    let tab = crate::embedded_browser_dock::new_tab_labelled(&app, url, title)
+        .ok_or_else(|| IpcError::internal("在右侧工作区开浏览器标签失败".to_string()))?;
+    if let Ok(mut g) = SSO_DOCK_TAB.lock() {
+        *g = Some(tab.0);
+    }
+    Ok(())
 }
 
 /// 关闭(并销毁)内嵌浏览器窗口及其全部标签页。
 #[tauri::command]
 pub async fn embedded_browser_close(app: AppHandle) -> Result<(), IpcError> {
-    if let Some(window) = app.get_window(BROWSER_WINDOW_LABEL) {
-        window
-            .close()
-            .map_err(|e| IpcError::internal(format!("关闭内嵌浏览器窗口失败: {e}")))?;
+    // SSO 场景：只关 SSO 登录标签，不误伤工作区里用户自己的其它标签。
+    let sso_id = SSO_DOCK_TAB.lock().ok().and_then(|g| *g);
+    if let Some(id) = sso_id {
+        let _ = crate::embedded_browser_dock::close_tab(&app, id);
+        if let Ok(mut g) = SSO_DOCK_TAB.lock() {
+            *g = None;
+        }
     }
-    app.state::<BrowserManager>().with(|s| {
-        *s = Session::default();
-    });
     Ok(())
 }
 
 /// 查询内嵌浏览器窗口状态(窗口在不在、当前地址、标签列表)。
 #[tauri::command]
-pub fn embedded_browser_state(app: AppHandle) -> BrowserStateDto {    if app.get_window(BROWSER_WINDOW_LABEL).is_none() {
-        return BrowserStateDto {
-            open: false,
-            url: None,
-            tabs: vec![],
-            active: None,
-            degraded: false,
-            pip: false,
-        };
+pub fn embedded_browser_state(app: AppHandle) -> BrowserStateDto {
+    // 2026-12-17:浏览器状态以右侧工作区 dock 为准（旧独立窗不再存在）。
+    let v = crate::embedded_browser_dock::state_json(&app);
+    let open = v.get("open").and_then(|x| x.as_bool()).unwrap_or(false);
+    let url = v.get("url").and_then(|x| x.as_str()).map(|s| s.to_string());
+    let active = v.get("active").and_then(|x| x.as_u64());
+    let tabs = v
+        .get("tabs")
+        .and_then(|x| x.as_array())
+        .map(|arr| {
+            arr.iter()
+                .map(|t| TabInfo {
+                    id: t.get("id").and_then(|x| x.as_u64()).unwrap_or(0),
+                    url: t.get("url").and_then(|x| x.as_str()).unwrap_or("").to_string(),
+                    title: t.get("title").and_then(|x| x.as_str()).unwrap_or("").to_string(),
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    BrowserStateDto {
+        open,
+        url,
+        tabs,
+        active,
+        degraded: false,
+        pip: false,
     }
-    app.state::<BrowserManager>().with(|s| {
-        let url = s
-            .active
-            .and_then(|id| s.tabs.iter().find(|t| t.id == id))
-            .map(|t| t.url.clone());
-        BrowserStateDto {
-            open: true,
-            url,
-            tabs: s.tabs.clone(),
-            active: s.active,
-            degraded: s.degraded,
-            pip: s.pip,
-        }
-    })
 }
 
 /// 进入/退出内嵌浏览器画中画小窗(enable 缺省 = 切换)。
 #[tauri::command]
 pub fn embedded_browser_pip(
     app: AppHandle,
-    enable: Option<bool>,
+    _enable: Option<bool>,
 ) -> Result<BrowserStateDto, IpcError> {
-    let window = app
-        .get_window(BROWSER_WINDOW_LABEL)
-        .ok_or_else(|| IpcError::internal("内嵌浏览器窗口未打开"))?;
-    set_browser_pip(&app, &window, enable);
+    // 浏览器统一在右侧工作区，独立窗画中画能力已不适用；保留命令仅为前端调用兼容。
     Ok(embedded_browser_state(app))
 }
 
 /// 新建标签页(可指定 URL;不合法则去主页)。
 #[tauri::command]
 pub async fn embedded_browser_new_tab(app: AppHandle, url: Option<String>) -> Result<(), IpcError> {
-    if app.get_window(BROWSER_WINDOW_LABEL).is_none() {
-        return open_or_navigate(app, url.unwrap_or_else(|| HOME_URL.to_string()), None).await;
-    }
-    let action = SentinelAction::NewTab(url.filter(|u| is_browsable_url(u)));
-    handle_sentinel(app, action).await;
-    Ok(())
+    // 浏览器统一在右侧工作区，新建标签直接用 dock 的新标签能力。
+    crate::embedded_browser_dock::new_tab(&app, url.filter(|u| is_browsable_url(u)))
+        .map(|_| ())
+        .map_err(IpcError::internal)
 }
 
 /// 打开当前标签页的开发者工具。

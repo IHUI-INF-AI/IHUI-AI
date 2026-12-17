@@ -85,16 +85,11 @@ export function createPdfToolsStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadiusFor.chip,
       borderWidth: STROKE_WIDTH.hairline,
-      borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.card,
     },
-    chipActive: { backgroundColor: tk.stroke.subtle, borderColor: tk.stroke.default },
     chipText: {
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.lineHeight,
-      color: tk.text.secondary,
     },
-    chipTextActive: { color: tk.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold },
     field: { gap: rnSpacing['xs-loose'] },
     fieldLabel: {
       fontSize: rnType.bodySm.size,
@@ -134,7 +129,7 @@ export function createPdfToolsStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
-    posCellActive: { backgroundColor: tk.stroke.subtle, borderColor: tk.stroke.default },
+    posCellActive: { backgroundColor: tk.surface.muted, borderColor: tk.stroke.default },
     posText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,

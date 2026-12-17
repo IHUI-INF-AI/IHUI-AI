@@ -15,7 +15,7 @@ import {
 
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Check, ChevronUp, Gem, Radio, Star, X as CloseIcon } from 'lucide-react-native'
+import { Check, ChevronUp, Gem, Radio, Star } from 'lucide-react-native'
 import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AppIcon } from '@ihui/types'
 import type { VipBenefitItem, VipBenefitScreenProps } from '../../types'
@@ -24,8 +24,8 @@ import { VipMatrix } from '../vip-compare/VipMatrix'
 import { TIERS } from './vip-benefit-tier-catalog'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
-
 import {
+  CloseButton,
   badgeTextStyle,
   badgeBox,
   cardSurface,
@@ -205,13 +205,7 @@ export function VipBenefitScreen({
           <View style={[styles.popupCard, popupMaxStyle]}>
             <View style={styles.popupHead}>
               <Text style={styles.popupTitle}>{popup.title}</Text>
-              <Tappable
-                accessibilityRole="button"
-                onPress={popup.onClose}
-                accessibilityLabel={t('common.close')}
-              >
-                <CloseIcon size={ICON_SIZES['2xl']} color={tk.text.secondary} />
-              </Tappable>
+              <CloseButton onPress={popup.onClose} accessibilityLabel={t('common.close')} />
             </View>
             <ScrollView style={styles.popupBody} contentContainerStyle={styles.popupBodyInner}>
               {popup.kind === 'matrix' ? (
@@ -255,7 +249,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
     },
-    title: { ...rnType.heading, color: tk.text.primary },
     levelHeader: {
       paddingVertical: rnSpacing.md,
     },
@@ -385,7 +378,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     cardIcon: {
-      fontSize: rnType.display.size,
+      fontSize: ICON_SIZES['2xl'],
       lineHeight: rnType.display.lineHeight,
       textAlign: 'center',
       marginBottom: rnSpacing.xs,

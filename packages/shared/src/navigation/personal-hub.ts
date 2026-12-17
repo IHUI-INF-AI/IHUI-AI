@@ -256,7 +256,7 @@ const MENU_ITEMS: readonly PersonalHubEntry[] = [
     iconKey: 'star',
     webHref: '/favorites',
     rn: { kind: 'route', name: 'Favorites' },
-    miniapp: '/pkg-user/favorites/index',
+    miniapp: '/pkg-mirror/favorites/index',
     requiresAuth: true,
     hubSection: 'study',
     webSidebar: 'learning',
@@ -372,7 +372,8 @@ const MENU_ITEMS: readonly PersonalHubEntry[] = [
     webOnly: true,
   }),
   // 2026-12-13 删除:旧 /share 根页只是 redirect('/'),不是真实功能页;
-  // 分享结果页 /share/[code] 仍保留,但不再在“我的”里投放一个会跳回首页的入口。
+  // 2026-12-17 合并:分享落地页统一为 /h5/share/[code]（旧 /share/[code] 已删除）,
+  // 仍不在“我的”里投放一个会跳回首页的入口。
   // —— 账号与安全 ——
   entry({
     key: 'profileEdit',

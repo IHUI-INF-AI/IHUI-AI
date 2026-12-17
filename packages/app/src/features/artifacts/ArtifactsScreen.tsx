@@ -334,7 +334,7 @@ export function ArtifactsScreen({
             disabled={!canDownload || downloading}
             onPress={() => canDownload && onDownload?.(item)}
           >
-            <Download size={ICON_SIZES.xs} color={tk.text.primary} />
+            <Download size={ICON_SIZES.sm} color={tk.text.primary} />
             <Text style={styles.actionText}>{t('artifacts.download')}</Text>
           </Button>
           {item.kind === 'html_report' && onPreview ? (
@@ -346,7 +346,7 @@ export function ArtifactsScreen({
               accessibilityLabel={t('artifacts.preview')}
               onPress={() => onPreview(item)}
             >
-              <Eye size={ICON_SIZES.xs} color={tk.text.primary} />
+              <Eye size={ICON_SIZES.sm} color={tk.text.primary} />
               <Text style={styles.actionText}>{t('artifacts.preview')}</Text>
             </Button>
           ) : null}
@@ -407,7 +407,7 @@ export function ArtifactsScreen({
               disabled={loadingMore}
               onPress={onRefresh}
             >
-              <RefreshCw size={ICON_SIZES.xs} color={tk.text.primary} />
+              <RefreshCw size={ICON_SIZES.sm} color={tk.text.primary} />
               <Text style={styles.refreshText}>{t('artifacts.refresh')}</Text>
             </Button>
           </View>

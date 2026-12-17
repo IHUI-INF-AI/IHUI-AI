@@ -39,7 +39,7 @@
     pwsh -File scripts/build-mobile-rn-release.ps1                  # 默认双 ABI(arm64-v8a+x86_64);versionCode 由 app-version.json 换算
     pwsh -File scripts/build-mobile-rn-release.ps1 -Abi x86_64      # 单 ABI(模拟器/快速验证)
     pwsh -File scripts/build-mobile-rn-release.ps1 -FullAbi         # 含 x86(32位, 一般不必要)
-    pwsh -File scripts/build-mobile-rn-release.ps1 -ApiBaseUrl https://www.aizhs.top -WebBaseUrl https://www.aizhs.top -WsBaseUrl https://api.aizhs.top   # 生产包(REST 走 www 快臂,WS 必须钉 api 臂)
+    pwsh -File scripts/build-mobile-rn-release.ps1 -ApiBaseUrl https://fast.aizhs.top:8443 -WebBaseUrl https://fast.aizhs.top:8443 -WsBaseUrl https://fast.aizhs.top:8443   # 生产包(API/WS/Web 统一走国内唯一入口)
     pwsh -File scripts/build-mobile-rn-release.ps1 -ApiBaseUrl http://192.168.1.7:8802 -WebBaseUrl http://192.168.1.7:8801   # 局域网真机联调
     pwsh -File scripts/build-mobile-rn-release.ps1 -AllowLocalBackend   # 本机回环 + adb reverse(不给这旗会被 2.5 拒绝)
 .PARAMETER VersionCode
@@ -71,11 +71,11 @@
 .PARAMETER WsBaseUrl
   烤进包的 WebSocket 基址(写 EXPO_PUBLIC_WS_BASE_URL)。缺省 = 回落到 ApiBaseUrl
   (与 `src/lib/config.ts` 的 `WS_BASE_URL = process.env.EXPO_PUBLIC_WS_BASE_URL || API_BASE_URL` 同语义)。
-  为什么必须由脚本管(2026-10-28 真机实测事故):REST 切到 www 快臂后,WS 跟着回落 www,
+  为什么必须由脚本管(历史事故,2026-10-28 真机实测):REST 曾走 www 快臂而 WS 回落 www,
   而 `wss://www.aizhs.top/ws/notifications` 全程拿不到 101 —— EdgeOne 那一跳把 Upgrade 剥掉,
   api 侧只看到一条普通 GET ⇒ 404 ⇒ 客户端按 1/1/3/25 秒的节奏无限换票重连(实测 1 小时内
-  每 30 秒 4 次 `/ws/ticket`),通知通道一条都没连上。产物里没有第二处能表达这条分域,
-  所以它必须与 API/WEB 一起显式烤入并在构建后回读复核。
+  每 30 秒 4 次 `/ws/ticket`),通知通道一条都没连上。2026-12-17 起 API/WS/Web 已统一到
+  fast.aizhs.top:8443(同端口承载三路),这里保留旧臂拒绝判据防止未来配置回退。
 .PARAMETER AllowLocalBackend
   显式允许产出连回环地址(localhost/127.0.0.1/10.0.2.2)的包,配 `adb reverse` 用。
   **不给这个旗就不许产出连回环的包** —— 缺省直接拒绝构建,而不是等人装到手机上才发现全不通。
@@ -604,12 +604,12 @@ if (Test-ApexRedirectUrl $Backend.Web) { $apex += "WEB=$($Backend.Web)" }
 if ($apex.Count -gt 0) {
   Write-Error ("REFUSED: release build would bake an apex host that 301-redirects to www: " + ($apex -join ', ') +
     " | why: 301 rewrites POST into GET, so POST-only routes (/api/auth/login ...) return 404 on device." +
-    " | fix: pass -ApiBaseUrl https://api.aizhs.top (-WebBaseUrl https://www.aizhs.top).")
+    " | fix: pass -ApiBaseUrl https://fast.aizhs.top:8443 (-WebBaseUrl https://fast.aizhs.top:8443).")
   throw (
     "拒绝产出基址为裸 apex 的 release 包:$($apex -join ', ')。" +
     "2026-10-21 真机实测:aizhs.top 对 POST 回 301 → www.aizhs.top,301 把 POST 改写成 GET," +
     "于是 /api/auth/login 这类只注册 POST 的路由一律 404(真机提示 `Route GET:/api/auth/login not found`)。" +
-    "正解:显式传 -ApiBaseUrl https://api.aizhs.top(或 https://www.aizhs.top/api),Web 用 https://www.aizhs.top。" +
+    "正解:API/WS/Web 统一显式传 https://fast.aizhs.top:8443。" +
     "禁止的出路:加旗放行 —— 这是服务端实测行为,不是本地联调偏好。"
   )
 }
@@ -619,12 +619,12 @@ if ($apex.Count -gt 0) {
 if (-not $AllowLocalBackend -and (Test-WsArmCannotUpgrade $Backend.Ws)) {
   Write-Error ("REFUSED: release build would bake a WS arm that cannot complete the handshake: WS=" + $Backend.Ws +
     " | why: wss://www.aizhs.top/ws/notifications returns 404 while wss://api.aizhs.top returns 101 (EdgeOne hop drops Upgrade)." +
-    " | fix: pass -WsBaseUrl https://api.aizhs.top (REST may stay on https://www.aizhs.top).")
+    " | fix: pass -WsBaseUrl https://fast.aizhs.top:8443.")
   throw (
     "拒绝产出 WS 基址落在 $($Backend.Ws) 的 release 包(来源:$($Backend.WsSrc))。" +
     "2026-10-28 真机实测:同一条 www 臂上 `/ws/ticket` 200、`/ws/notifications` 404 —— 换票换得到、" +
     "握手永远握不上,客户端于是按 1/1/3/25 秒退避无限重连(每小时 ~480 次换票),通知通道一条都不通。" +
-    "正解:显式传 -WsBaseUrl https://api.aizhs.top(REST 可以继续走 www 快臂)。" +
+    "正解:API/WS/Web 统一显式传 https://fast.aizhs.top:8443。" +
     "禁止的出路:把这一维降级成 warning,或加旗放行 —— 那等于把「装上手机、看着能登录、收不到任何通知」留给下一个人。"
   )
 }

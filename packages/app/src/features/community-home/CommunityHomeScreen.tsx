@@ -56,10 +56,10 @@ const BANNER_MASK_URI =
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { SectionHeader } from '../../components/SectionHeader'
 import { SearchInput } from '../../components/SearchInput'
-import { EmptyState } from '../../components/ScreenStates'
+import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { badgeBox, AppImage, Button, Tappable } from '@ihui/ui-native'
+import { Avatar, badgeBox, AppImage, Button, Tappable } from '@ihui/ui-native'
 import { formatPriceCny } from '@ihui/shared/utils/format'
 export type CommunityHomeLabelKey =
   | 'title'
@@ -158,37 +158,9 @@ export interface CommunityHomeScreenProps {
   contentPaddingTop?: number
 }
 
-function AvatarDot({
-  agent,
-  colorScheme,
-  styles,
-}: {
-  agent: CommunityHomeAgent
-  colorScheme: 'light' | 'dark'
-  styles: ReturnType<typeof createStyles>
-}) {
-  const tk = getTokens(colorScheme)
-  if (agent.avatar) {
-    return <AppImage source={{ uri: agent.avatar }} style={styles.avatar} />
-  }
+function AvatarDot({ agent }: { agent: CommunityHomeAgent }) {
   return (
-    <View
-      style={[
-        styles.avatar,
-        { alignItems: 'center', justifyContent: 'center', backgroundColor: tk.surface.muted },
-      ]}
-    >
-      <Text
-        style={{
-          fontSize: rnType.caption.size,
-          lineHeight: rnType.caption.lineHeight,
-          fontWeight: FONT_WEIGHTS.semibold,
-          color: tk.text.secondary,
-        }}
-      >
-        {(agent.name || '?').trim().charAt(0).toUpperCase()}
-      </Text>
-    </View>
+    <Avatar size={32} name={agent.name} source={agent.avatar ? { uri: agent.avatar } : undefined} />
   )
 }
 
@@ -233,8 +205,6 @@ function createStyles(tk: AppThemeTokens) {
     bannerRow: { gap: rnSpacing.md, paddingVertical: rnSpacing['2xs'] },
     banner: {
       borderRadius: rnRadiusFor.card,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.subtle,
       overflow: 'hidden',
       justifyContent: 'flex-end',
     },
@@ -290,10 +260,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.gray['200'],
     },
     /** 我的智能体 2026-12-14 改横滑卡后,chip/chipRow/chipText 三档退役(与最近使用同形)。 */
-    /** 推荐区骨架条:高度取正文字号档,颜色由调用点按主题填 surface.muted */
-    skeletonLine: { height: rnType.body.size, borderRadius: rnRadiusFor.tiny },
     // 头像框禁止圆形(李总定档,门 344 R37):32px 取 panel(12) < 短边一半。
-    avatar: { width: 32, height: 32, borderRadius: rnRadiusFor.panel },
     recentRow: { gap: rnSpacing.sm },
     recentCard: {
       width: 224,
@@ -337,14 +304,6 @@ function createStyles(tk: AppThemeTokens) {
     cardCover: { height: 128, width: '100%' },
     cardCoverImg: { width: '100%', height: '100%' },
     cardCoverFallback: { alignItems: 'center', justifyContent: 'center' },
-    cardAvatarLarge: { width: 64, height: 64, borderRadius: rnRadiusFor.hero },
-    cardInitial: {
-      width: 64,
-      height: 64,
-      borderRadius: rnRadiusFor.hero,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
     cardBody: { flexGrow: 1, padding: rnSpacing.md, gap: rnSpacing['xs-loose'] },
     vipBadge: {
       ...badgeBox,
@@ -511,7 +470,6 @@ export function CommunityHomeScreen({
                     styles.banner,
                     {
                       backgroundColor: fallbackTone,
-                      borderColor: hasImage ? tk.stroke.default : 'rgba(255,255,255,0.18)',
                       width: bannerWidth,
                       height: bannerHeight,
                     },
@@ -614,7 +572,7 @@ export function CommunityHomeScreen({
                 accessibilityRole="button"
                 accessibilityLabel={a.name}
               >
-                <AvatarDot agent={a} colorScheme={colorScheme} styles={styles} />
+                <AvatarDot agent={a} />
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.recentName, { color: txt.primary }]} numberOfLines={1}>
                     {a.name}
@@ -671,7 +629,7 @@ export function CommunityHomeScreen({
                 accessibilityRole="button"
                 accessibilityLabel={a.name}
               >
-                <AvatarDot agent={a} colorScheme={colorScheme} styles={styles} />
+                <AvatarDot agent={a} />
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.recentName, { color: txt.primary }]} numberOfLines={1}>
                     {a.name}
@@ -693,37 +651,8 @@ export function CommunityHomeScreen({
           style={styles.sectionHeader}
         />
         {recommendedLoading && recommended.length === 0 ? (
-          /* 骨架卡(2026-12-11):原实现只渲染一个「…」,真机上等于整片空白,
-             和"接口挂了"读不出区别。两张与正式卡同尺寸的骨架卡让加载态可见。 */
-          <View style={styles.grid}>
-            {[0, 1].map((slot) => (
-              <View
-                key={`recommended-skeleton-${slot}`}
-                style={[
-                  styles.card,
-                  {
-                    backgroundColor: surface.card,
-                    borderColor: tk.stroke.default,
-                    width: cardWidth,
-                    maxWidth: cardMaxWidth,
-                  },
-                ]}
-                accessibilityElementsHidden
-                importantForAccessibility="no-hide-descendants"
-              >
-                <View style={[styles.cardCover, { backgroundColor: surface.muted }]} />
-                <View style={styles.cardBody}>
-                  <View style={[styles.skeletonLine, { backgroundColor: surface.muted }]} />
-                  <View
-                    style={[styles.skeletonLine, { backgroundColor: surface.muted, width: '62%' }]}
-                  />
-                  <View
-                    style={[styles.skeletonLine, { backgroundColor: surface.muted, width: '40%' }]}
-                  />
-                </View>
-              </View>
-            ))}
-          </View>
+          /* 骨架卡(2026-12-17 收编共享 ScreenSkeleton grid 档):不再本屏手绘骨架块与呼吸样式。 */
+          <ScreenSkeleton variant="grid" count={2} colorScheme={colorScheme} />
         ) : recommended.length === 0 ? (
           /* 空态(2026-12-11):筛选 / 搜索无结果或首拉失败都必须有一句话,
              不允许「智能体推荐」标题下整片空白 —— 真机实拍被读成渲染失败。 */
@@ -762,22 +691,13 @@ export function CommunityHomeScreen({
                     />
                   ) : (
                     <View style={[styles.cardCoverImg, styles.cardCoverFallback]}>
-                      {a.avatar ? (
-                        <AppImage source={{ uri: a.avatar }} style={styles.cardAvatarLarge} />
-                      ) : (
-                        <View style={[styles.cardInitial, { backgroundColor: surface.card }]}>
-                          <Text
-                            style={{
-                              fontSize: rnType.display.size,
-                              lineHeight: rnType.display.lineHeight,
-                              fontWeight: FONT_WEIGHTS.bold,
-                              color: txt.primary,
-                            }}
-                          >
-                            {(a.name || '?').trim().charAt(0).toUpperCase()}
-                          </Text>
-                        </View>
-                      )}
+                      <Avatar
+                        size={64}
+                        name={a.name}
+                        source={a.avatar ? { uri: a.avatar } : undefined}
+                        backgroundColor={surface.card}
+                        textColor={txt.primary}
+                      />
                     </View>
                   )}
                   {a.isVipExclusive ? (

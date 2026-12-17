@@ -192,7 +192,7 @@ export const FUNCTION_CATALOG: readonly FunctionCatalogItem[] = [
     keywords: '社区 community',
   },
   {
-    route: 'Favorite',
+    route: 'Favorites',
     labelKey: 'functionCatalog.favorite',
     group: 'content',
     keywords: '收藏 favorite',
@@ -349,7 +349,7 @@ export const FUNCTION_CATALOG_DEEPLINK_ONLY: readonly string[] = [
   'NewsCategory',
   'RecruitmentDetail',
   'GenAppData',
-  'VipLevel',
+  'VipUpgrade',
 ]
 
 /** 非功能入口：错误页、首次引导、内部组件验证页 */

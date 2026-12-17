@@ -12,7 +12,7 @@ import { BrandHero } from '../../components/BrandHero'
 import { SectionHeader } from '../../components/SectionHeader'
 import { createToolsStyles } from './tools-styles'
 import { PageShell } from '../../components/PageShell'
-import { EmptyState } from '../../components/ScreenStates'
+import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import { Button, Tappable, Refreshable } from '@ihui/ui-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
@@ -129,10 +129,7 @@ export function ToolsScreen({
         header={hideHeader ? null : header}
       >
         <ScrollView contentContainerStyle={hideBackground ? styles.scrollFlush : styles.scroll}>
-          <View style={styles.skeletonTitle} />
-          <View style={styles.skeletonRow} />
-          <View style={styles.skeletonRow} />
-          <View style={styles.skeletonRow} />
+          <ScreenSkeleton variant="list" count={3} colorScheme={colorScheme} />
         </ScrollView>
       </PageShell>
     )

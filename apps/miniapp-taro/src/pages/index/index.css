@@ -23,7 +23,7 @@
   /* 容器 / 背景色 */
   --color-nav-bg: var(--color-link-bg);
   --color-nav-title: var(--color-foreground);
-  --color-stroke-field-bg: var(--color-link-bg);
+  --color-input-bg: var(--color-link-bg);
   --color-active-bg: var(--color-link-bg);
   --color-card-subtle: var(--color-card);
   --color-bg-warm: var(--color-background);

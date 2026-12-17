@@ -33,6 +33,8 @@
 export interface CarouselItem {
   img: string
   link?: string
+  /** 是否响应点击（默认跟随是否传入 onItemClick；false 时即使有回调也不响应） */
+  clickable?: boolean
   /** 可选标题(轮播图内显示) */
   title?: string
   /** 可选副标题 */

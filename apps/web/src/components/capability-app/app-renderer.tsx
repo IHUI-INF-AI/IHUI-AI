@@ -558,12 +558,7 @@ function ImageBlock({ block }: BlockProps) {
   return (
     <figure className="space-y-1">
       {/* eslint-disable-next-line @next/next/no-img-element -- 声明式应用的图片源是数据,不经 next/image 域名白名单 */}
-      <img
-        src={block.src}
-        alt={block.alt}
-        loading="lazy"
-        className="max-h-80 w-auto rounded-lg border border-stroke-default"
-      />
+      <img src={block.src} alt={block.alt} loading="lazy" className="max-h-80 w-auto rounded-lg" />
       {block.caption ? (
         <figcaption className="font-[weight:inherit] text-label text-muted-foreground">
           {block.caption}

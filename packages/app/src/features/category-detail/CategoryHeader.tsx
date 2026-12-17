@@ -90,7 +90,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       backgroundColor: tk.surface.muted,
     },
-    iconText: { fontSize: rnType.heading.size },
+    iconText: { fontSize: ICON_SIZES.xl },
     body: { flex: 1, minWidth: 0, gap: rnSpacing.sm },
     name: {
       fontSize: rnType.heading.size,

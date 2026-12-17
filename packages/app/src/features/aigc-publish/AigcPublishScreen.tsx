@@ -23,7 +23,7 @@ import {
 import { TextField } from '../../components/TextField'
 import { assertRequiredPort } from '../../host/ports'
 
-import { AppImage, Button, Loading, ProgressBar, Tappable } from '@ihui/ui-native'
+import { AppImage, Button, Loading, OptionChip, ProgressBar } from '@ihui/ui-native'
 import { X as CloseIcon } from 'lucide-react-native'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 /** AIGC 发布作品共享屏 — 表单型 props 注入式跨端组件(纯 UI,不依赖平台 API) */
@@ -80,6 +80,7 @@ export function AigcPublishScreen({
   assertRequiredPort('onToast', onToast)
 
   const tk = getTokens(colorScheme)
+  const primary = tk.brand.DEFAULT
   const styles = useMemo(() => createStyles(tk), [tk])
   const showTextInput = workType === 'text'
   /** 宿主可收敛类型档;缺省四档全开(与 RN 原行为一致) */
@@ -112,23 +113,37 @@ export function AigcPublishScreen({
         <Text style={styles.label}>{t('aigcPublish.labelType')}</Text>
         <View style={styles.typeRow}>
           {typeOptions.map((opt) => (
-            <Tappable
-              accessibilityRole="button"
+            <OptionChip
               key={opt.key}
-              style={[styles.typeChip, workType === opt.key && styles.typeChipActive]}
+              selected={workType === opt.key}
+              role="radio"
               onPress={() => onWorkTypeChange(opt.key)}
-            >
-              <Text
-                style={[styles.typeChipText, workType === opt.key && styles.typeChipTextActive]}
-              >
-                {t(opt.labelKey)}
-              </Text>
-              <Text
-                style={[styles.typeChipDesc, workType === opt.key && styles.typeChipDescActive]}
-              >
-                {t(opt.descKey)}
-              </Text>
-            </Tappable>
+              variant="solid"
+              bordered={false}
+              palette={{
+                activeBg: primary,
+                activeBorder: 'transparent',
+                activeText: tk.surface.light,
+                inactiveBg: tk.surface.card,
+                inactiveBorder: 'transparent',
+                inactiveText: tk.text.medium,
+              }}
+              style={styles.typeChip}
+              label={
+                <>
+                  <Text
+                    style={[styles.typeChipText, workType === opt.key && styles.typeChipTextActive]}
+                  >
+                    {t(opt.labelKey)}
+                  </Text>
+                  <Text
+                    style={[styles.typeChipDesc, workType === opt.key && styles.typeChipDescActive]}
+                  >
+                    {t(opt.descKey)}
+                  </Text>
+                </>
+              }
+            />
           ))}
         </View>
 
@@ -175,7 +190,7 @@ export function AigcPublishScreen({
             >
               {uploading ? (
                 <View style={styles.pickerBtnInner}>
-                  <Loading size={ICON_SIZES.xl} color={tk.text.primary} />
+                  <Loading size={ICON_SIZES.md} color={tk.text.primary} />
                   <Text style={styles.pickerBtnTextUploading}>
                     {typeof uploadProgress === 'number'
                       ? t('aigcPublish.uploading', {
@@ -203,15 +218,17 @@ export function AigcPublishScreen({
               {files.map((f) => (
                 <View key={f.id} style={styles.fileItem}>
                   <AppImage source={{ uri: f.url }} style={styles.fileImage} resizeMode="cover" />
-                  <Tappable
-                    accessibilityRole="button"
+                  <Button
+                    variant="destructive"
+                    size="icon-3xs"
+
                     hitSlop={11}
                     style={styles.fileRemove}
                     accessibilityLabel={t('common.remove')}
                     onPress={() => onRemoveFile(f.id)}
                   >
                     <CloseIcon size={ICON_SIZES.sm} color={tk.surface.light} />
-                  </Tappable>
+                  </Button>
                 </View>
               ))}
               {files.length < 5 ? (
@@ -272,7 +289,7 @@ export function AigcPublishScreen({
 
         <Button variant="default" style={styles.submitBtn} onPress={onSubmit} disabled={saving}>
           {saving ? (
-            <Loading size={ICON_SIZES.xl} color={tk.surface.light} />
+            <Loading size={ICON_SIZES.md} color={tk.surface.light} />
           ) : (
             <Text style={styles.submitText}>{t('aigcPublish.submitBtn')}</Text>
           )}
@@ -320,12 +337,11 @@ function createStyles(tk: AppThemeTokens) {
     typeRow: { flexDirection: 'row', gap: rnSpacing.sm },
     typeChip: {
       flex: 1,
+      flexDirection: 'column',
       paddingVertical: rnSpacing['sm-loose'],
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.card,
       alignItems: 'center',
     },
-    typeChipActive: { backgroundColor: primary },
     typeChipText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
@@ -411,12 +427,6 @@ function createStyles(tk: AppThemeTokens) {
       position: 'absolute',
       top: -6,
       right: -6,
-      width: 22,
-      height: 22,
-      borderRadius: rnRadiusFor.panel,
-      backgroundColor: tk.error.onBg,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     // button-exempt: 附件添加瓦片是 76×76 方形虚线占位框,不是常规文本按钮
     fileAdd: {
@@ -431,7 +441,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     fileAddIcon: {
-      fontSize: rnType.display.size,
+      fontSize: ICON_SIZES['2xl'],
       color: tk.text.medium,
       lineHeight: rnType.subtitle.lineHeight,
     },

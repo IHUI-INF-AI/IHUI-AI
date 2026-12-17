@@ -41,7 +41,7 @@
 #### 1. 5-Minute Hello World
 ```bash
 # 1. Register an account
-https://aizhs.top/register
+https://aizhs.top/sso/register
 
 # 2. Create your first Agent
 Workspace → Agent Marketplace → Pick the "Customer Service Agent" template → Fork

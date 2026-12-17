@@ -44,9 +44,9 @@ export const METRO_LOG = join(LOG_DIR, 'rn-live-preview.log')
 export const PID_FILE = join(LOG_DIR, 'rn-live-preview.pid')
 // 真机烤生产基址;H5 预览仍用 8806 的 localhost:8807 反代(两者不可合并,见头注 ②)
 const METRO_ENV = {
-  EXPO_PUBLIC_API_BASE_URL: 'https://api.aizhs.top',
-  EXPO_PUBLIC_WEB_URL: 'https://www.aizhs.top',
-  EXPO_PUBLIC_WS_BASE_URL: 'https://api.aizhs.top',
+  EXPO_PUBLIC_API_BASE_URL: 'https://fast.aizhs.top:8443',
+  EXPO_PUBLIC_WEB_URL: 'https://fast.aizhs.top:8443',
+  EXPO_PUBLIC_WS_BASE_URL: 'https://fast.aizhs.top:8443',
   CI: '1',
   EXPO_NO_TELEMETRY: '1',
 }

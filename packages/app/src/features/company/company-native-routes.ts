@@ -39,20 +39,14 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
     route: 'AdminConsole',
     params: { route: 'admin/edu/reports/lessonstudy' },
   },
-  'admin/fin-accounting': { route: 'AdminConsole', params: { route: 'admin/fin-accounting' } },
+  'finance-accounting': { route: 'AdminConsole', params: { route: 'finance-accounting' } },
   'admin/hr-attendance': { route: 'AdminConsole', params: { route: 'admin/hr-attendance' } },
   'admin/hr-approval': { route: 'AdminConsole', params: { route: 'admin/hr-approval' } },
   'admin/monitor/panels': { route: 'AdminConsole', params: { route: 'admin/monitor/panels' } },
   'admin/circles/dynamics': { route: 'AdminConsole', params: { route: 'admin/circles/dynamics' } },
-  'admin/gray-release': { route: 'AdminConsole', params: { route: 'admin/gray-release' } },
-  'admin/api-debug': { route: 'AdminConsole', params: { route: 'admin/api-debug' } },
   'admin/security/threat-dashboard': {
     route: 'AdminConsole',
     params: { route: 'admin/security/threat-dashboard' },
-  },
-  'admin/oauth-audit-dashboard': {
-    route: 'AdminConsole',
-    params: { route: 'admin/oauth-audit-dashboard' },
   },
 
   // ── 教育 ──
@@ -110,7 +104,8 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
   'developer/team': { route: 'Team' },
   playground: { route: 'Playground' },
   models: { route: 'ModelPlaza' },
-  agents: { route: 'Agent' },
+  // Web /agents = AI 应用主 tab（AiMain 即 AgentScreen）；旧 RootStack Agent 路由已并入
+  agents: { route: 'Main', params: { screen: 'AiMain' } },
   memory: { route: 'Memory' },
   workspace: { route: 'Workspace' },
   'knowledge-base': { route: 'KnowledgeBaseList' },
@@ -139,13 +134,8 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
     params: { route: 'admin/agents/settlement' },
   },
   'admin/api-groups': { route: 'AdminConsole', params: { route: 'admin/api-groups' } },
-  'admin/api-logs': { route: 'AdminConsole', params: { route: 'admin/api-logs' } },
   'admin/api-usage': { route: 'AdminConsole', params: { route: 'admin/api-usage' } },
   'admin/bi-dashboard': { route: 'AdminConsole', params: { route: 'admin/bi-dashboard' } },
-  'admin/database-optimization': {
-    route: 'AdminConsole',
-    params: { route: 'admin/database-optimization' },
-  },
   'admin/demand-square': { route: 'AdminConsole', params: { route: 'admin/demand-square' } },
   'admin/edu/certificate': { route: 'AdminConsole', params: { route: 'admin/edu/certificate' } },
   'admin/edu/certificate/issued': {
@@ -175,11 +165,6 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
     route: 'AdminConsole',
     params: { route: 'admin/edu/reports/signup' },
   },
-  'admin/error-dashboard': { route: 'AdminConsole', params: { route: 'admin/error-dashboard' } },
-  'admin/event-bus-monitor': {
-    route: 'AdminConsole',
-    params: { route: 'admin/event-bus-monitor' },
-  },
   'admin/hr-data': { route: 'AdminConsole', params: { section: 'hr-data' } },
   'admin/hr-lifecycle': { route: 'AdminConsole', params: { route: 'admin/hr-lifecycle' } },
   'admin/meta-learner': { route: 'AdminConsole', params: { route: 'admin/meta-learner' } },
@@ -188,10 +173,6 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
   'admin/news/categories': { route: 'AdminConsole', params: { route: 'admin/news/categories' } },
   'admin/oauth/apps': { route: 'AdminConsole', params: { route: 'admin/oauth/apps' } },
   'admin/oauth/tokens': { route: 'AdminConsole', params: { route: 'admin/oauth/tokens' } },
-  'admin/performance-dashboard': {
-    route: 'AdminConsole',
-    params: { route: 'admin/performance-dashboard' },
-  },
   'admin/security/anomalies': {
     route: 'AdminConsole',
     params: { route: 'admin/security/anomalies' },
@@ -205,7 +186,7 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
   'developer/limits': { route: 'DeveloperLimits' },
   'developer/notifications': { route: 'DeveloperNotifications' },
   'developer/settings': { route: 'DeveloperSettings' },
-  favorites: { route: 'Favorite' },
+  favorites: { route: 'Favorites' },
   feedback: { route: 'Feedback' },
   groups: { route: 'Groups' },
   invitations: { route: 'Invitations' },

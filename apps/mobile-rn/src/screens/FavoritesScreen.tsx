@@ -3,21 +3,38 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * Favorites 路由(mobile-rn 端 wrapper):收藏列表。
+ * Favorites 路由(mobile-rn 端 wrapper):收藏列表 —— 全站唯一收藏页。
  *
- * 2026-10-28 跨端重复屏合并:共享层 `features/favorites/FavoritesScreen` 与
- * `features/favorite/FavoriteScreen` 打同一个端点(`GET /api/favorites`)、同一套意图
- * (标题都是「我的收藏」)、卡片字段与删除确认一字不差,唯一差别是后者多一排 tab 筛选
- * (全部/课程/直播/文章)⇒ 前者是后者的真子集,已删除。本路由因此渲染同一枚共享屏、
- * 复用同一份模型(`useFavoriteScreenModel`),不再自带第二套取数与渲染。
- * 路由名保留 = 抽屉/菜单入口的既有指向;把两条路由并成一条是后续产品面动作
- * (要同步 drawer-nav 与 ui-routes 派生件),不在本票射程。
+ * 2026-10-28 跨端重复屏合并:本路由渲染共享层唯一一枚 FavoriteScreen、复用同一份模型
+ * useFavoriteScreenModel,不再自带第二套取数与渲染。2026-12-17 起 Favorite 旧路由已并入
+ * 本路由;旧 wrapper 上的 AiAskScope 同步迁到这里,保证「问 AI」入口不随路由合并丢失,
+ * 也让分类筛选/删除/点击详情继续只走一份实现。
  */
-import { FavoriteScreen as SharedFavoriteScreen } from '@ihui/rn-app'
-import { useFavoriteScreenModel } from './FavoriteScreen'
+import { useMemo } from 'react'
+import { useNavigation } from '@react-navigation/native'
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
+import { AiAskScope, FavoriteScreen as SharedFavoriteScreen } from '@ihui/rn-app'
+import { useI18n } from '../i18n'
+import type { RootStackParamList } from '../navigation/RootNavigator'
+import { useFavoriteScreenModel } from './useFavoriteScreenModel'
 
 export function FavoritesScreen() {
   const model = useFavoriteScreenModel()
-  return <SharedFavoriteScreen {...model} colorScheme={model.colorScheme} onRetry={model.onRetry} />
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>()
+  const { t } = useI18n()
+  const askScope = useMemo(
+    () => ({
+      label: t('common.askAi'),
+      onAskAi: () =>
+        navigation.navigate('Chat', {
+          autoSendPrompt: '帮我梳理「我的收藏」里保存的内容，并给出下一步建议。',
+        }),
+    }),
+    [navigation, t],
+  )
+  return (
+    <AiAskScope value={askScope}>
+      <SharedFavoriteScreen {...model} colorScheme={model.colorScheme} onRetry={model.onRetry} />
+    </AiAskScope>
+  )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

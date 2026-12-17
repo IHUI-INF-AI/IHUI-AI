@@ -18,8 +18,8 @@ import { useNavigation, type NavigationProp } from '@react-navigation/native'
 import { appAlert } from '../components/BottomPops'
 import { eduParentChildren } from '@ihui/api-client'
 import { BrandHero, getTokens, PageShell, SegmentedTabs } from '@ihui/rn-app'
-import { STROKE_WIDTH, ICON_SIZES, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import { Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
+import { Button, Loading, Tappable, Refreshable } from '@ihui/ui-native'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -197,21 +197,13 @@ function EduParentScreen() {
       backLabel={t('common.back')}
       colorScheme={resolvedTheme}
       actions={
-        <Tappable
+        <Button
+          variant="outline"
+          size="mini"
           onPress={() => navigation.navigate('EduMyAttendance')}
-          accessibilityRole="button"
-          style={{
-            borderWidth: STROKE_WIDTH.base,
-            borderColor: tk.stroke.strong,
-            borderRadius: rnRadiusFor.control,
-            paddingHorizontal: rnSpacing.md,
-            paddingVertical: rnSpacing.xs,
-          }}
         >
-          <Text style={{ color: tk.text.secondary, fontSize: rnType.label.size }}>
-            {t('eduMyAttendance.title')}
-          </Text>
-        </Tappable>
+          {t('eduMyAttendance.title')}
+        </Button>
       }
     >
       <View style={styles.tabBar}>

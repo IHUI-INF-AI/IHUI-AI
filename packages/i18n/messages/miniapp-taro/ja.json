@@ -1547,7 +1547,7 @@
       "title": "API 設定"
     }
   },
-  "businessCard": {
+  "businessCardEditor": {
     "title": "マイ名刺",
     "uploaded": "名刺をアップロードしました",
     "savedToAlbum": "アルバムに保存しました",
@@ -5765,7 +5765,11 @@
     "distance": "あと"
   },
   "TagInput": {
+    "p1": "タグを入力して Enter で追加",
     "p2": "上限に達しました"
+  },
+  "VipUpgradeToast": {
+    "p1": "メンバーシップをアップグレードして特典をさらに解放"
   },
   "eduAi": {
     "groups": {

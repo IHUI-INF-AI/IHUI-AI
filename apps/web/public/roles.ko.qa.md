@@ -75,7 +75,7 @@
 
 ### 온보딩
 
-1. https://aizhs.top/register 에서 계정 등록
+1. https://aizhs.top/sso/register 에서 계정 등록
 2. 워크스페이스 → 테스트 센터 → 코드 리포지토리 + 테스트 관리 플랫폼 연결
 3. 테스트 템플릿 선택 (Web / API / 모바일 / Tauri 2)
 4. 1 PR 자동 회귀 데모 완주

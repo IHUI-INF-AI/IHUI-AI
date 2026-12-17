@@ -8,9 +8,24 @@
  * 三条摘要类型同时也是数据层（use-master-chat / use-master-agents）的共用契约，
  * 因此这里只做搬迁，不做改名 —— 任何改名都要同步三处。
  */
+import type { ReactNode } from 'react'
 import type { MasterPulseCounts } from '@ihui/shared'
-import type { MasterReportItem } from '@ihui/shared/master'
+import type {
+  MasterReportBatchExecuteResult,
+  MasterReportBatchFollowupResult,
+  MasterReportExecuting,
+  MasterReportExecutionBudget,
+  MasterReportItem,
+  MasterReportSuggesting,
+} from '@ihui/shared/master'
 import type { MasterMemoryDistilled } from './master-chat-types'
+import type { MasterPulseMeta } from './use-master-pulse'
+
+/** 总管三态 + 本轮状态元信息（加载/刷新/部分失败），由宿主 useMasterPulse 提供 */
+export type MasterScreenPulse = MasterPulseCounts &
+  Partial<MasterPulseMeta> & {
+    refresh?: () => void
+  }
 import type {
   MasterAgentCreateInput,
   MasterAgentDraft,
@@ -90,6 +105,33 @@ export interface MasterPersonaValue {
 }
 
 /**
+ * 输入区渲染槽交给宿主的完整状态（2026-12-17）。
+ *
+ * 草稿与聚焦态住共享屏 useMasterScreenUi，宿主不能另持一份（否则预填、开口示例、
+ * 发送清空会分裂）；宿主只需用这份状态渲染本端统一的 AI 输入卡，提交仍回共享 submit。
+ */
+export interface MasterComposerSlotState {
+  draft: string
+  setDraft: (text: string) => void
+  placeholder: string
+  sendLabel: string
+  canSend: boolean
+  sending: boolean
+  inputFocused: boolean
+  setInputFocused: (focused: boolean) => void
+  onSubmit: (text?: string) => void
+  onVoiceToggle?: () => void
+  voiceBusy: boolean
+  voiceRecording: boolean
+  voiceLabel: string
+  onVoiceHandsFreeToggle?: () => void
+  voiceHandsFree: boolean
+  voiceHandsFreeLabel: string
+  /** 语音连续对话态的中性提示（如「在听，说完自动发送」），供统一输入卡在录音态就地显示 */
+  voiceStatusText?: string
+}
+
+/**
  * 「AI 总管」跨端共享屏(2026-12-04 立)。
  *
  * 为什么下沉到这里:web 端已有完整总管(`components/master/*` + ai-service
@@ -123,6 +165,11 @@ export interface SharedMasterScreenProps {
   starterPrompts?: readonly string[]
   placeholder?: string
   sendLabel?: string
+  /**
+   * 输入区渲染槽（2026-12-17）：宿主可传入 RN 统一 AI 输入卡（InputDock + InputArea），
+   * 避免总管页与智能体单聊自绘输入行；不传则沿用共享层默认输入栏（旧宿主/小程序）。
+   */
+  renderComposer?: (state: MasterComposerSlotState) => ReactNode
   newSessionLabel?: string
   /** 列表底部留白(宿主底部 Tab 会遮住最后一条时由宿主补) */
   listBottomInset?: number
@@ -248,12 +295,18 @@ export interface SharedMasterScreenProps {
   expandLabel?: string
   onOpenMonetize?: () => void
   monetizeLabel?: string
+  /**
+   * 协作团队（2026-12-17）：建队、拉智能体、看团队通讯并直接派单。
+   * 与 Web 共用同一份 `AgentTeamsScreen` 和 `useAgentTeams` 状态层。
+   */
+  onOpenTeams?: () => void
+  teamsLabel?: string
   opsGroupLabel?: string
   /**
    * 总管三态（2026-12-09）：与 Web 侧栏胶囊、悬浮窗同一条判据
    * （@ihui/shared 的 judgeMasterPulse）。不传就不显示，窄屏宿主可以只留对话。
    */
-  pulse?: MasterPulseCounts
+  pulse?: MasterScreenPulse
   /** 今日定时条数（空态今日总账用）；取不到传 null，显示「—」 */
   todaySchedule?: number | null
   todayScheduleLoading?: boolean
@@ -301,12 +354,13 @@ export interface SharedMasterScreenProps {
   voiceErrorText?: string
   /**
    * 连续对话（2026-12-09）：开启后说完一句自动转写发送、回答结束自动接着听，
-   * 不用每句都点麦克风。传了才显示「连续」按钮；录音实现与断句策略归各宿主
-   * （RN 靠录音音量自动断句，小程序受平台限制需用户点一下结束）。
+   * 不用每句都点麦克风。录音实现与断句策略归各宿主（RN 靠录音音量自动断句）。
+   * 2026-12-17：RN 统一输入卡不再单占一行放「连续对话」按钮，改由输入卡麦克风短按切换；
+   * 默认旧输入栏（未注入 renderComposer 的宿主）仍按此回调显示独立按钮。
    */
   onVoiceHandsFreeToggle?: () => void
   voiceHandsFree?: boolean
-  /** 连续按钮读法（默认「连续对话」）；退出时拼成「退出<label>」。 */
+  /** 连续对话读法（默认「连续对话」）；无障碍文案退出时拼成「退出<label>」。 */
   voiceHandsFreeLabel?: string
   /** 中性状态提示（如「在听，说完自动发送」）；与 voiceErrorText 同位置，错误优先。 */
   voiceStatusText?: string
@@ -355,13 +409,38 @@ export interface SharedMasterScreenProps {
    */
   reports?: {
     items: MasterReportItem[]
+    total?: number
+    hasMore?: boolean
+    loadingMore?: boolean
     unread: number
+    execution?: MasterReportExecutionBudget | null
+    executing?: MasterReportExecuting[]
+    suggesting?: MasterReportSuggesting[]
     loading?: boolean
     refreshing?: boolean
     marking?: boolean
+    executingId?: string | null
+    followupId?: string | null
+    batchExecuting?: boolean
+    batchFollowupExecuting?: boolean
     errorText?: string
     onRefresh?: () => void
     onMarkAllRead: () => Promise<boolean>
+    onExecute?: (reportId: string) => Promise<{ ok: boolean; message: string }>
+    onExecuteBatch?: (reportIds: string[]) => Promise<{
+      ok: boolean
+      message: string
+      result: MasterReportBatchExecuteResult | null
+    }>
+    onRequestFollowup?: (reportId: string) => Promise<{ ok: boolean; message: string }>
+    onRequestFollowups?: (reportIds: string[]) => Promise<{
+      ok: boolean
+      message: string
+      result: MasterReportBatchFollowupResult | null
+    }>
+    onLoadMore?: () => void
+    onCopyBriefing?: (text: string) => boolean | Promise<boolean>
+    onCopyReport?: (text: string) => boolean | Promise<boolean>
   }
   reportsLabel?: string
 }

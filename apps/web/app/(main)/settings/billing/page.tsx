@@ -108,6 +108,20 @@ export default function BillingPage() {
   const { allow } = useAuthGate()
   const locale = useLocale()
   const [tab, setTab] = React.useState<'orders' | 'invoices'>('orders')
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return
+    const urlTab = new URLSearchParams(window.location.search).get('tab')
+    if (urlTab === 'invoices') setTab('invoices')
+  }, [])
+  const changeTab = React.useCallback((v: string) => {
+    const next = v === 'invoices' ? 'invoices' : 'orders'
+    setTab(next)
+    if (typeof window === 'undefined') return
+    const url = new URL(window.location.href)
+    if (next === 'invoices') url.searchParams.set('tab', 'invoices')
+    else url.searchParams.delete('tab')
+    window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`)
+  }, [])
   const [orderPage, setOrderPage] = React.useState(1)
   const [invoicePage, setInvoicePage] = React.useState(1)
 
@@ -469,7 +483,7 @@ export default function BillingPage() {
           </CardContent>
         </Card>
       ) : null}
-      <Tabs value={tab} onValueChange={(v) => setTab(v as 'orders' | 'invoices')}>
+      <Tabs value={tab} onValueChange={changeTab}>
         <TabsList>
           <TabsTrigger value="orders">{t('billingOrders')}</TabsTrigger>
           <TabsTrigger value="invoices">{t('billingInvoices')}</TabsTrigger>

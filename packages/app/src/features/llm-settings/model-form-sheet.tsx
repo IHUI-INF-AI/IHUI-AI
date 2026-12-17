@@ -18,8 +18,8 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { Switch, Button, Tappable } from '@ihui/ui-native'
-import { ChevronDown, Code2, Copy, Settings2, Sparkles, X } from 'lucide-react-native'
+import { CloseButton, Switch, Button, Tappable } from '@ihui/ui-native'
+import { ChevronDown, Code2, Copy, Settings2, Sparkles } from 'lucide-react-native'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -283,15 +283,12 @@ export function LlmModelFormSheet({
           borderBottomColor: tone.stroke.default,
         }}
       >
-        <Tappable
-          accessibilityRole="button"
+        <CloseButton
+          tone="primary"
           accessibilityLabel={t('a11y.close')}
           onPress={onClose}
-          style={{ padding: rnSpacing.xs }}
           hitSlop={8}
-        >
-          <X size={ICON_SIZES.xl} color={tone.text.primary} />
-        </Tappable>
+        />
         <Text
           style={{
             fontSize: rnType.title.size,
@@ -419,15 +416,17 @@ export function LlmModelFormSheet({
               </Text>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs }}>
-              <Tappable
-                accessibilityRole="button"
+              <Button
+                variant="icon-muted"
+                size="icon-3xs"
+
                 accessibilityLabel={t('a11y.copyCode')}
                 onPress={copyAsJson}
-                style={{ padding: rnSpacing.xs }}
+
                 hitSlop={6}
               >
                 <Copy size={ICON_SIZES.sm} color={tone.text.secondary} />
-              </Tappable>
+              </Button>
               <Tappable
                 accessibilityRole="button"
                 onPress={() => setShowAdvanced((s) => !s)}
@@ -484,28 +483,14 @@ export function LlmModelFormSheet({
               </Text>
             </View>
             {PRESETS.map((p) => (
-              <Tappable
-                accessibilityRole="button"
+              <Button
                 key={p.key}
+                variant="outline"
+                size="mini"
                 onPress={() => applyPreset(p.params)}
-                style={{
-                  paddingHorizontal: rnSpacing.xs,
-                  paddingVertical: rnSpacing.xs,
-                  borderRadius: rnRadiusFor.tiny,
-                  borderWidth: STROKE_WIDTH.base,
-                  borderColor: tone.stroke.default,
-                }}
               >
-                <Text
-                  style={{
-                    fontSize: rnType.caption.size,
-                    lineHeight: rnType.caption.lineHeight,
-                    color: tone.text.secondary,
-                  }}
-                >
-                  {t(`llmSettings.v2.modelParams.${p.labelKey}`)}
-                </Text>
-              </Tappable>
+                {t(`llmSettings.v2.modelParams.${p.labelKey}`)}
+              </Button>
             ))}
           </View>
 

@@ -46,6 +46,11 @@ def test_pool_prefix_is_not_rewritten():
     # "已在池里" 放行 ⇒ 掉到 _resolve_provider 读 .env 里不存在的
     # workbuddy_relay 配置 ⇒ MODEL_NOT_CONFIGURED,号明明在却用不上。
     assert route.gateway_model_of("workbuddy/deepseek-v4-flash") == "workbuddy/deepseek-v4-flash"
+    # 2026-12-17:raccoon/ 也是 8802 网关上的 admin 账号池渠道句柄，不落 .env
+    assert route.gateway_model_of("raccoon/sn-glm-5-3-flash") == "raccoon/sn-glm-5-3-flash"
+    # 2026-12-17:admin 号池其他渠道句柄同样交给 8802 网关，不落 .env
+    for name in ("doubao/seed-lite-7b", "cursor/composer-2.5", "loomy/spark-x2.6", "zcode/glm-5.3-flash"):
+        assert route.gateway_model_of(name) == name
     assert route.gateway_model_of("ihui/glm-5.3") is None
     assert route.account_pool_resolution("ihui/glm-5.3") is None
 

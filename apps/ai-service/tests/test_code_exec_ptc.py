@@ -147,4 +147,70 @@ async def test_no_tool_calls_keeps_script_byte_identical(monkeypatch: pytest.Mon
     written = {item["path"]: item["content"] for item in calls if item.get("action") == "write_file"}
     script = next(text for path, text in written.items() if path.startswith("_ihui_run_"))
     assert script == code
+
+
+async def test_prefetch_writes_awaitable_ihui_tools_module(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = _install_dispatch(monkeypatch)
+    from app.services.mcp_server import mcp_server
+
+    async def fake_call(name: str, args: dict, **kwargs: object) -> dict:
+        return {"files": ["a.txt"], "path": args.get("path")}
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call)
+    result = await cet.run_python(
+        {
+            "code": "import ihui_tools as t\nprint('x')",
+            "tool_calls": [
+                {"name": "list_files", "args": {}},
+                {"name": "read_file", "args": {"path": "README.md"}},
+            ],
+        }
+    )
+    assert result["ok"] is True
+    written = {item["path"]: item["content"] for item in calls if item.get("action") == "write_file"}
+    assert cet.TOOL_MODULE_FILE in written
+    payload = json.loads(written[cet.TOOL_RESULTS_FILE])
+    assert payload[0]["name"] == "list_files" and payload[0]["args"] == {}
+    assert payload[1]["args"] == {"path": "README.md"}
+
+
+async def test_ihui_tools_awaits_prefetched_results_in_order(tmp_path) -> None:
+    import asyncio
+    import importlib.util
+
+    results = [
+        {"name": "read_file", "args": {"path": "a.md"}, "ok": True, "result": {"content": "A"}},
+        {"name": "read_file", "args": {"path": "b.md"}, "ok": True, "result": {"content": "B"}},
+        {"name": "read_file", "args": {"path": "bad.md"}, "ok": False, "error": "boom"},
+    ]
+    (tmp_path / "_ihui_tool_results.json").write_text(
+        json.dumps(results, ensure_ascii=False), encoding="utf-8"
+    )
+    mod_path = tmp_path / "ihui_tools.py"
+    mod_path.write_text(cet.TOOL_MODULE_SOURCE, encoding="utf-8")
+    spec = importlib.util.spec_from_file_location("ihui_tools_under_test", mod_path)
+    mod = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(mod)
+
+    a = await mod.__getattr__("read_file")(path="a.md")
+    b = await mod.call("read_file", {"path": "b.md"})
+    assert a == {"content": "A"} and b == {"content": "B"}
+
+
+async def test_ihui_tools_raises_when_call_not_prefetched(tmp_path) -> None:
+    import asyncio
+    import importlib.util
+
+    (tmp_path / "_ihui_tool_results.json").write_text("[]", encoding="utf-8")
+    mod_path = tmp_path / "ihui_tools.py"
+    mod_path.write_text(cet.TOOL_MODULE_SOURCE, encoding="utf-8")
+    spec = importlib.util.spec_from_file_location("ihui_tools_under_test2", mod_path)
+    mod = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(mod)
+
+    with pytest.raises(RuntimeError) as exc:
+        await mod.call_tool("web_search", query="x")
+    assert "no prefetched result" in str(exc.value)
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

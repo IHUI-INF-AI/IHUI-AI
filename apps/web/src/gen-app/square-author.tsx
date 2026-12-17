@@ -12,6 +12,7 @@ import { useParams } from 'next/navigation'
 import { ArrowLeft, Heart, Loader2, UserRound } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
+import { Avatar } from '@/components/data/Avatar'
 import { getSquareAuthor, toggleFavorite } from './client'
 import type { GenAppSquareAuthor, GenAppSquareItem } from './types'
 
@@ -140,18 +141,13 @@ export function AppSquareAuthorPage() {
       ) : data ? (
         <>
           <header className="flex items-center gap-4 rounded-2xl border border-stroke-default bg-white p-6">
-            {data.user.avatar ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={data.user.avatar}
-                alt={data.user.name || '应用作者头像'}
-                className="h-16 w-16 rounded-2xl object-cover"
-              />
-            ) : (
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
-                <UserRound className="h-8 w-8" />
-              </div>
-            )}
+            <Avatar
+              src={data.user.avatar ?? undefined}
+              name={data.user.name || '应用作者'}
+              size="xl"
+              className="bg-slate-100 text-slate-500"
+              fallback={<UserRound className="h-8 w-8" />}
+            />
             <div>
               <h1 className="text-heading font-bold text-slate-900">
                 {data.user.name || '应用作者'}

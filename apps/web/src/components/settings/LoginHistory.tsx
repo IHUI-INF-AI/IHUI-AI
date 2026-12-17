@@ -98,7 +98,7 @@ export function LoginHistory() {
                 <span className="font-mono">{recent.ip ?? '-'}</span>
                 {recent.userAgent ? (
                   <>
-                    <span className="text-border">·</span>
+                    <span className="text-stroke-default">·</span>
                     <span className="min-w-0 flex-1 truncate">{recent.userAgent}</span>
                   </>
                 ) : null}

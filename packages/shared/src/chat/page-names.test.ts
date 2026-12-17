@@ -39,7 +39,6 @@ describe('pageNameFromPath', () => {
 
   it('表头/弹窗文案误值已修正(2026-12-05 人工复核)', () => {
     expect(PAGE_NAMES['/admin/online-users']).toBe('在线用户')
-    expect(PAGE_NAMES['/admin/redis-monitor']).toBe('Redis 监控')
     expect(PAGE_NAMES['/admin/relay/channels']).toBe('渠道管理')
     expect(PAGE_NAMES['/admin/relay/auth-sessions']).toBe('授权会话管理')
     expect(PAGE_NAMES['/admin/revenue-stat']).toBe('营收统计')
@@ -47,7 +46,7 @@ describe('pageNameFromPath', () => {
     expect(PAGE_NAMES['/admin/visit-trend']).toBe('访问趋势')
     // 2026-12-11:/admin/post 是岗位管理,不是论坛帖子;旧值会让 AI 把人事页叫成帖子页。
     expect(PAGE_NAMES['/admin/post']).toBe('岗位管理')
-    expect(PAGE_NAMES['/admin/fin-accounting']).toBe('财务账套')
+    expect(PAGE_NAMES['/finance-accounting']).toBe('财务账套')
   })
 
   it('字典无重复值污染(纯提示语不得当页名)', () => {

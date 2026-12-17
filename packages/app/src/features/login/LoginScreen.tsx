@@ -21,11 +21,11 @@ import {
   rnType,
   withAlpha,
   rnControlHeight,
-  GLYPH_BOX_SIZES,
   FONT_WEIGHTS,
   rnRadiusFor,
   rnSpacingFor,
   TYPE_TRACKING,
+  rnCssLight,
 } from '@ihui/design-tokens'
 import type { LoginScreenProps, TFunction } from '../../types'
 // LoginTab / QrLoginConfig / QrLoginStatus / ThirdPartyLoginOption / ThirdPartyPlatform
@@ -101,6 +101,7 @@ const imageStyles = StyleSheet.create({
   qrImage: {
     width: 200,
     height: 200,
+    backgroundColor: rnCssLight.surfaceLight,
   },
   qrPlatformIcon: {
     width: 20,
@@ -495,7 +496,7 @@ function WeChatLoginButton({
       accessibilityLabel={t('auth.wechatLoginBtn')}
     >
       {loading ? (
-        <Loading size={ICON_SIZES.xl} color={tk.surface.light} />
+        <Loading size={ICON_SIZES.md} color={tk.surface.light} />
       ) : (
         <>
           {opt.iconNode ? (
@@ -554,18 +555,20 @@ function HistoryDropdown({
             </Text>
           </Tappable>
           {onRemove ? (
-            <Tappable
-              style={styles.historyItemDel}
+            <Button
+              variant="icon-muted"
+              size="icon-3xs"
+
               onPress={() => {
                 onRemove(acc)
                 if (items.length <= 1) onClose()
               }}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              accessibilityRole="button"
+
               accessibilityLabel={t('auth.removeAccount')}
             >
               <X size={ICON_SIZES.sm} color={tk.text.secondary} />
-            </Tappable>
+            </Button>
           ) : null}
         </View>
       ))}
@@ -674,7 +677,7 @@ function EmailTabContent({
             accessibilityLabel={t('auth.getVerificationCode')}
           >
             {sending ? (
-              <Loading size={ICON_SIZES.xl} color={tk.text.primary} />
+              <Loading size={ICON_SIZES.md} color={tk.text.primary} />
             ) : (
               <Text style={styles.sendCodeBtnText}>
                 {countdown > 0
@@ -876,7 +879,7 @@ function PhoneTabContent({
             accessibilityLabel={t('auth.getVerificationCode')}
           >
             {sending ? (
-              <Loading size={ICON_SIZES.xl} color={tk.text.primary} />
+              <Loading size={ICON_SIZES.md} color={tk.text.primary} />
             ) : (
               <Text style={styles.sendCodeBtnText}>
                 {countdown > 0
@@ -1624,11 +1627,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       backgroundColor: withAlpha(tk.danger.DEFAULT, 0.05),
       marginBottom: rnSpacing.lg,
     },
-    errorIcon: {
-      color: tk.danger.deepText,
-      fontSize: rnType.body.size,
-      lineHeight: rnType.bodySm.lineHeight,
-    },
     errorText: {
       flex: 1,
       color: tk.danger.deepText,
@@ -1717,11 +1715,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
-    areaArrow: {
-      fontSize: rnType.badge.size,
-      color: tk.text.medium,
-      marginLeft: rnSpacing['xs-loose'],
-    },
     phoneInputWithArea: {
       flex: 1,
       // 输入框不参与画框:边框/圆角/底色全部交给容器,照常态也要压掉 input 的通用边框
@@ -1788,19 +1781,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     passwordInput: {
       paddingRight: rnSpacing['4xl'],
     },
-    eyeBtn: {
-      position: 'absolute',
-      right: 8,
-      top: 0,
-      bottom: 0,
-      width: 28,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    eyeIcon: {
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-    },
     forgotLink: {
       fontSize: rnType.label.size,
       color: tk.brand.DEFAULT,
@@ -1865,10 +1845,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       flex: 1,
       paddingVertical: rnSpacing['sm-loose'],
       paddingRight: rnSpacing.md,
-    },
-    historyItemDel: {
-      paddingVertical: rnSpacing.xs,
-      paddingLeft: rnSpacing.sm,
     },
     historyItemText: {
       fontSize: rnType.body.size,
@@ -1989,19 +1965,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     thirdPartyBtnDisabled: {
       opacity: 0.5,
     },
-    thirdPartyIconText: {
-      minWidth: 36,
-      minHeight: 36,
-      borderRadius: rnRadiusFor.card,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
-      fontSize: rnType.bodySm.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-      textAlign: 'center',
-      lineHeight: rnType.bodySm.lineHeight,
-      textAlignVertical: 'center',
-    },
     // ===== QR tab =====
     qrContainer: {
       alignItems: 'center',
@@ -2014,7 +1977,9 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: rnRadius.md,
-      // renderQrPanel 注入时由 iframe/WebView 自己渲染二维码面板(含边框/背景);
+      // 二维码必须恒白底,暗色主题下也要能扫码;无描边。
+      backgroundColor: rnCssLight.surfaceLight,
+      // renderQrPanel 注入时由 iframe/WebView 自己渲染二维码面板;
       // 未注入时由 qrBoxPlaceholder 提供 dashed border + 浅灰背景(条件应用)。
     },
     // 占位状态专用样式(未注入 renderQrPanel 时应用):dashed border + 浅灰背景
@@ -2097,10 +2062,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       height: 80,
       alignItems: 'center',
       justifyContent: 'center',
-    },
-    qrPlaceholderIconText: {
-      fontSize: GLYPH_BOX_SIZES['3xl'],
-      color: tk.text.medium,
     },
     // QR 操作行:刷新 + 打开网页
     qrActionRow: {

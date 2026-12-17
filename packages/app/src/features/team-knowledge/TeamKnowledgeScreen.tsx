@@ -40,6 +40,7 @@ import {
   Button,
   buttonForeground,
   Loading,
+  OptionChip,
   Tappable,
   Refreshable,
   badgeTextStyle,
@@ -329,9 +330,9 @@ export function TeamKnowledgeScreen({
             }}
           >
             {loading ? (
-              <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
+              <Loading size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
             ) : (
-              <Search size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
+              <Search size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
             )}
             <Text style={styles.primaryBtnText}>{t('teamKnowledge.searchBtn')}</Text>
           </Button>
@@ -343,7 +344,7 @@ export function TeamKnowledgeScreen({
           disabled={!canOperate}
           onPress={() => setSpaceForm((open) => !open)}
         >
-          <Plus size={ICON_SIZES.sm} color={tk.text.primary} />
+          <Plus size={ICON_SIZES.md} color={tk.text.primary} />
           <Text style={styles.outlineBtnText}>{t('teamKnowledge.newSpaceBtn')}</Text>
         </Button>
 
@@ -361,24 +362,22 @@ export function TeamKnowledgeScreen({
               style={styles.input}
             />
             <View style={styles.toggleRow}>
-              <Tappable
-                accessibilityRole="button"
-                style={[styles.toggle, !restricted && styles.toggleActive]}
+              <OptionChip
+                variant="soft"
+                role="radio"
+                selected={!restricted}
                 onPress={() => setRestricted(false)}
-              >
-                <Text style={!restricted ? styles.toggleTextActive : styles.toggleText}>
-                  {t('teamKnowledge.teamVisible')}
-                </Text>
-              </Tappable>
-              <Tappable
-                accessibilityRole="button"
-                style={[styles.toggle, restricted && styles.toggleActive]}
+                label={t('teamKnowledge.teamVisible')}
+                textStyle={styles.toggleText}
+              />
+              <OptionChip
+                variant="soft"
+                role="radio"
+                selected={restricted}
                 onPress={() => setRestricted(true)}
-              >
-                <Text style={restricted ? styles.toggleTextActive : styles.toggleText}>
-                  {t('teamKnowledge.restricted')}
-                </Text>
-              </Tappable>
+                label={t('teamKnowledge.restricted')}
+                textStyle={styles.toggleText}
+              />
             </View>
             {spaceError ? <Text style={styles.error}>{spaceError}</Text> : null}
             <View style={styles.actions}>
@@ -391,7 +390,7 @@ export function TeamKnowledgeScreen({
                 }}
               >
                 {savingSpace ? (
-                  <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
+                  <Loading size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
                 ) : null}
                 <Text style={styles.primaryBtnText}>{t('teamKnowledge.saveBtn')}</Text>
               </Button>
@@ -505,7 +504,7 @@ export function TeamKnowledgeScreen({
                         disabled={!canEdit || loading}
                         onPress={() => setItemForm((open) => !open)}
                       >
-                        <Plus size={ICON_SIZES.sm} color={tk.text.primary} />
+                        <Plus size={ICON_SIZES.md} color={tk.text.primary} />
                         <Text style={styles.outlineBtnText}>{t('teamKnowledge.newItemBtn')}</Text>
                       </Button>
                     ) : null}
@@ -544,7 +543,7 @@ export function TeamKnowledgeScreen({
                         }}
                       >
                         {savingItem ? (
-                          <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
+                          <Loading size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
                         ) : null}
                         <Text style={styles.primaryBtnText}>{t('teamKnowledge.saveBtn')}</Text>
                       </Button>
@@ -614,9 +613,9 @@ export function TeamKnowledgeScreen({
                             }}
                           >
                             {busyId === item.id ? (
-                              <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
+                              <Loading size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
                             ) : (
-                              <Send size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
+                              <Send size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
                             )}
                             <Text style={styles.primaryBtnText}>
                               {t('teamKnowledge.publishBtn')}
@@ -633,7 +632,7 @@ export function TeamKnowledgeScreen({
                               void handleStatus(item, 'archived')
                             }}
                           >
-                            <Archive size={ICON_SIZES.sm} color={tk.danger.deepText} />
+                            <Archive size={ICON_SIZES.md} color={tk.danger.deepText} />
                             <Text style={styles.dangerText}>{t('teamKnowledge.archiveBtn')}</Text>
                           </Button>
                         </View>
@@ -782,28 +781,9 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     toggleRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
-    toggle: {
-      height: rnControlHeight.compact,
-      paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.strong,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    toggleActive: {
-      borderColor: tk.stroke.selected,
-      backgroundColor: tk.surface.muted,
-    },
     toggleText: {
       fontSize: rnType.badge.size,
       lineHeight: rnType.badge.lineHeight,
-      color: tk.text.secondary,
-    },
-    toggleTextActive: {
-      fontSize: rnType.badge.size,
-      color: tk.text.primary,
-      fontWeight: FONT_WEIGHTS.semibold,
     },
     formCard: {
       ...cardSurface(tk),

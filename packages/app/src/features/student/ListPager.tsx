@@ -48,7 +48,7 @@ export function ListPager({ t, page, totalPages, onPageChange, styles }: ListPag
         onPress={() => onPageChange(Math.max(1, page - 1))}
       >
         <ChevronLeft
-          size={ICON_SIZES.sm}
+          size={ICON_SIZES.md}
           color={prevDisabled ? styles.pagerBtnTextDisabled.color : undefined}
           strokeWidth={2}
         />
@@ -69,7 +69,7 @@ export function ListPager({ t, page, totalPages, onPageChange, styles }: ListPag
           {t('studentPage.next')}
         </Text>
         <ChevronRight
-          size={ICON_SIZES.sm}
+          size={ICON_SIZES.md}
           color={nextDisabled ? styles.pagerBtnTextDisabled.color : undefined}
           strokeWidth={2}
         />

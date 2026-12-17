@@ -153,7 +153,7 @@ export function PrivacyPolicyModal({ visible, onAgree }: PrivacyPolicyModalProps
               accessibilityRole="button"
               accessibilityLabel={t('privacy.agreeA11y')}
             >
-              <Check size={ICON_SIZES.sm} color={tokens.surface.light} strokeWidth={2.25} />
+              <Check size={ICON_SIZES.md} color={tokens.surface.light} strokeWidth={2.25} />
               <Text style={styles.agreeText}>{tStatic('auth.agreementNoticeAgree')}</Text>
             </Button>
           </View>

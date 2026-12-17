@@ -24,7 +24,6 @@ import {
   rnSpacingFor,
   rnType,
   rnRadiusFor,
-  rnRadius,
 } from '@ihui/design-tokens'
 import { SearchInput } from '../../components/SearchInput'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -35,7 +34,7 @@ import {
   badgeTextStyle,
   badgeBox,
   cardSurface,
-  AppImage,
+  Avatar,
   Loading,
   Refreshable,
 } from '@ihui/ui-native'
@@ -109,13 +108,11 @@ export function LecturerListScreen({
     >
       {({ pressed }) => (
         <View style={[styles.card, pressed ? styles.pressed : null]}>
-          {item.avatar ? (
-            <AppImage source={{ uri: item.avatar }} style={styles.avatar} />
-          ) : (
-            <View style={[styles.avatar, styles.avatarFallback]}>
-              <Text style={styles.avatarFallbackText}>{item.name.slice(0, 1)}</Text>
-            </View>
-          )}
+          <Avatar
+            size={60}
+            name={item.name}
+            source={item.avatar ? { uri: item.avatar } : undefined}
+          />
           <View style={styles.cardBody}>
             <View style={styles.nameRow}>
               <Text style={styles.name} numberOfLines={1}>
@@ -238,22 +235,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md, // rpx(24)
       padding: rnSpacing.md, // rpx(24)
       borderRadius: rnRadiusFor.card, // rpx(16)
-    },
-    avatar: {
-      width: 60, // rpx(120)
-      height: 60, // rpx(120)
-      borderRadius: rnRadius['2xl'], // rpx(60) 圆形讲师头像:半径=宽高一半即几何真圆
-      backgroundColor: tk.surface.muted,
-    },
-    avatarFallback: {
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    avatarFallbackText: {
-      fontSize: rnType.headline.size,
-      lineHeight: rnType.headline.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.secondary,
     },
     cardBody: {
       flex: 1,

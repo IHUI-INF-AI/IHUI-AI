@@ -8,6 +8,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
+  RN_FONT_FAMILIES,
   rnRadiusFor,
   rnSpacing,
   rnSpacingFor,
@@ -79,7 +80,7 @@ export function OpenClawScreen({
               style={styles.cta}
               onPress={onDeploy}
             >
-              <Rocket size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
+              <Rocket size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
               <Text style={styles.ctaText}>{t('models.openclaw.hero.deploy')}</Text>
             </Button>
             <Button
@@ -89,7 +90,7 @@ export function OpenClawScreen({
               style={styles.ghost}
               onPress={onOpenDocs}
             >
-              <Terminal size={ICON_SIZES.sm} color={tk.text.primary} />
+              <Terminal size={ICON_SIZES.md} color={tk.text.primary} />
               <Text style={styles.ghostText}>{t('models.openclaw.hero.docs')}</Text>
             </Button>
           </View>
@@ -142,36 +143,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacingFor.pageBottom,
     },
 
-    hero: {
-      ...cardSurface(tk),
-      padding: rnSpacing.md,
-      gap: rnSpacing.xs,
-    },
-    heroIcon: {
-      width: rnSpacing['3xl'],
-      height: rnSpacing['3xl'],
-      borderRadius: rnRadiusFor.control,
-      // r3-cta-exempt: 图标砖只载一枚 Rocket 图标(渲染处 color={tk.brand.ctaForeground} 配对),不承载文字 until 2027-02-14
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    h1: {
-      fontSize: rnType.headline.size,
-      lineHeight: rnType.headline.lineHeight,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
-    },
     lead: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.size * 1.6,
       color: tk.text.secondary,
       paddingHorizontal: rnSpacing['2xs'],
-    },
-    subtitle: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.size * 1.6,
-      color: tk.text.secondary,
     },
     ctaRow: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing['2xs'] },
     cta: {
@@ -245,12 +221,12 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.primary,
-      fontFamily: 'monospace',
+      fontFamily: RN_FONT_FAMILIES.mono,
     },
     codeComment: {
       fontSize: rnType.caption.size,
       color: tk.text.medium,
-      fontFamily: 'monospace',
+      fontFamily: RN_FONT_FAMILIES.mono,
     },
   })
 }

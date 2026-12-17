@@ -109,6 +109,15 @@
     "totalTokens": "総トークン",
     "window": "時間ウィンドウ"
   },
+  "knowledgeList": {
+    "title": "ナレッジベース",
+    "subtitle": "ナレッジベースと記憶を検索",
+    "searchPlaceholder": "ナレッジベースを検索...",
+    "searchAriaLabel": "ナレッジベースを検索",
+    "searchHint": "キーワードを入力してナレッジベースを検索",
+    "empty": "関連する内容が見つかりませんでした",
+    "resultCount": "{count} 件の結果が見つかりました"
+  },
   "knowledgeCard": {
     "needRepoName": "リポジトリ名(owner/repo)を入力してください",
     "needTitleContent": "タイトルと内容は必須です",
@@ -1198,7 +1207,7 @@
       "fieldTags": "タグ",
       "fieldTitle": "タイトル",
       "loading": "読み込み中...",
-      "mockMode": "デモデータ",
+      "loadFailed": "読み込みに失敗しました。しばらくしてから再試行してください。",
       "next": "次のページ",
       "noData": "データなし",
       "pageOf": "{page}/{totalPages}",
@@ -1294,7 +1303,7 @@
       "fieldPublished": "公開済み",
       "fieldSlug": "スラッグ",
       "loading": "読み込み中...",
-      "mockMode": "デモデータ",
+      "loadFailed": "読み込みに失敗しました。しばらくしてから再試行してください。",
       "namePlaceholder": "サークルを",
       "nameRequired": "サークルはです",
       "next": "次のページ",
@@ -1387,7 +1396,7 @@
       "keywordLabel": "キーワード",
       "keywordPlaceholder": "コメント内容を検索...",
       "loading": "読み込み中...",
-      "mockMode": "デモデータ（バックエンドAPI不可）",
+      "loadFailed": "読み込みに失敗しました。しばらくしてから再試行してください。",
       "next": "次へ",
       "noData": "データなし",
       "noReplies": "返信なし",
@@ -13912,7 +13921,8 @@
   "dashboard": {
     "admin": {
       "fileTypesTitle": "ファイルタイプ",
-      "loadFailed": "みみドキュメント",
+      "loadFailed": "読み込みに失敗しました。しばらくしてから再試行してください。",
+      "retry": "再試行",
       "orderCount": "注文Count",
       "orderStatsTitle": "注文統計",
       "orderStatusDistribution": "ステータス",
@@ -14440,7 +14450,6 @@
       "probeError": "テスト失敗：{message}",
       "regenerateConfirm": "「{name}」の新しい接続情報を生成しますか？古い情報は直ちに無効になります。既存クライアントは新しい情報に切り替えてください。",
       "zeroBalanceHint": "このキーの残高は 0 です。そのまま呼び出すと「残高不足」になります。ウォレットからチャージしてから使用してください。",
-      "downloadSetupPackage": "ワンクリックインストールパッケージをダウンロード（キー同梱、ダブルクリックでインストール）",
       "manualSetupLink": "他の OS または手動設定をご希望ですか？接続ガイドを開く →",
       "testOk": "接続正常。利用可能なモデルは {count} 個です",
       "testInsufficientBalance": "キーは有効ですが、残高が不足しています。「チャージ」をクリックしてから使用してください。",
@@ -16172,8 +16181,7 @@
     "sections": "セクション目次"
   },
   "eduCoursesPage": {
-    "subtitle": "受講済みの全コースを管理",
-    "title": "マイコース"
+    "subtitle": "受講済みの全コースを管理"
   },
   "eduPoints": {
     "activeChannels": "ありチャネル",
@@ -16684,16 +16692,22 @@
     "q9Question": "セルフホストは対応していますか?"
   },
   "favorites": {
-    "empty": "コンテンツはまだありません。おしみに",
+    "empty": "お気に入りはありません",
     "loading": "読み込み中...",
-    "remove": "favorite",
-    "subtitle": "のなドキュメントとAPIリファレンス",
+    "remove": "お気に入り解除",
+    "subtitle": "保存したコンテンツ",
     "tabs": {
       "all": "すべて",
+      "project": "プロジェクト",
       "file": "ファイル",
-      "project": "プロジェクト"
+      "doc": "ドキュメント",
+      "post": "投稿",
+      "comment": "コメント",
+      "aiworld": "AIワールド",
+      "agent": "エージェント",
+      "other": "その他"
     },
-    "title": "おにり"
+    "title": "お気に入り"
   },
   "featureCenter": {
     "agents": {
@@ -18271,22 +18285,18 @@
     "viewerCount": "{count} 人が視聴中"
   },
   "livePlayPage": {
-    "danmuPlaceholder": "コメントを送信...",
-    "danmuTitle": "コメントインタラクション",
     "detailBack": "ライブに戻る",
+    "introTitle": "ライブ概要",
     "loading": "読み込み中...",
-    "me": "私",
-    "mockDanmu1Content": "先生の説明は分かりやすい",
-    "mockDanmu1Name": "張さん",
-    "mockDanmu2Content": "この知識ポイントがやっと分かった",
-    "mockDanmu2Name": "李さん",
-    "mockDanmu3Content": "次回の配信を楽しみにしています",
-    "mockDanmu3Name": "王さん",
     "notFound": "ライブが見つかりません",
     "notLive": "ライブ配信はまだ開始されていません",
     "share": "共有",
+    "shareCopied": "リンクをコピーしました",
+    "shareFailed": "共有に失敗しました。しばらくしてから再試行してください。",
     "subscribe": "購読",
+    "subscribeFailed": "操作に失敗しました。しばらくしてから再試行してください。",
     "subscribed": "購読済み",
+    "unsubscribed": "購読を解除しました",
     "viewCount": "{n} 視聴"
   },
   "llmSettings": {
@@ -19457,37 +19467,16 @@
       "title": "チャット管理"
     },
     "contact": {
-      "channels": {
-        "email": "メール",
-        "emailDesc": "メール相談、営業日内 24 時間以内に返信",
-        "phone": "電話",
-        "phoneDesc": "24 時間 365 日サービスホットライン",
-        "qq": "QQ グループ",
-        "qqDesc": "公式 QQ グループに参加して交流",
-        "wechat": "微信",
-        "wechatDesc": "公式 WeChat を追加してご相談"
-      },
-      "form": {
-        "email": "メール",
-        "emailPlaceholder": "メールアドレスを入力してください",
-        "message": "内容",
-        "messagePlaceholder": "問題を詳細に記述してください...",
-        "name": "お名前",
-        "namePlaceholder": "お名前を入力してください",
-        "subject": "件名",
-        "subjectPlaceholder": "相談件名を入力してください",
-        "submit": "相談を送信",
-        "title": "オンライン相談"
-      },
-      "hours": {
-        "closed": "休業",
-        "holiday": "祝日",
-        "title": "サービス時間",
-        "weekday": "平日",
-        "weekend": "週末"
-      },
-      "subtitle": "ご質問がある場合は、以下の方法でお問い合わせください",
-      "title": "お問い合わせ"
+      "title": "お問い合わせ",
+      "subtitle": "ビジネス提携、法人向け購入、技術サポートは以下の窓口までご連絡ください",
+      "emailTitle": "ビジネスメール",
+      "emailDesc": "法人向け購入、プライベートデプロイ、カスタムソリューションのご相談",
+      "businessTitle": "企業向けお問い合わせ",
+      "businessDesc": "企業向けフォームにご記入ください。1 営業日以内にご連絡いたします",
+      "businessAction": "企業向けお問い合わせを送信",
+      "supportTitle": "カスタマーサポート",
+      "supportDesc": "アカウント、請求、利用に関する問題はヘルプセンターからチケットをご提出ください",
+      "supportAction": "ヘルプセンターへ"
     },
     "contextLength": "コンテキスト：",
     "detail": {
@@ -23456,6 +23445,10 @@
     "registerBtn": "登録して認証",
     "registerFailed": "登録失敗",
     "registerSuccess": "登録成功",
+    "inviteBound": "招待関係を連携しました",
+    "inviteBindFailed": "招待関係の連携に失敗しました。後でもう一度お試しください",
+    "inviteCodeLabel": "招待コード",
+    "inviteCodeAutoFilled": "招待コードを自動入力しました",
     "registerTitle": "統合登録",
     "sendCodeFailed": "認証コードの送信に失敗しました",
     "sessionExpired": "セッションの有効期限が切れました。再度ログインしてください。",
@@ -26001,14 +25994,16 @@
   "qrCode": {
     "title": "QR コードをスキャン",
     "scanTip": "生慧 AI アプリで QR コードをスキャンしてください",
-    "share": "共有",
+    "share": "招待リンクをコピー",
     "loading": "読み込み中...",
     "loadFailed": "QRコードの読み込みに失敗しました",
     "retry": "再試行",
     "scanHint": "スキャンして友達になる",
     "inviteCode": "招待コード",
     "copied": "リンクをコピーしました",
-    "copyFailed": "コピーに失敗しました"
+    "copyFailed": "コピーに失敗しました",
+    "copyCode": "招待コードをコピー",
+    "codeCopied": "招待コードをコピーしました"
   },
   "referrer": {
     "title": "紹介者",
@@ -28346,7 +28341,6 @@
     "emptyScores": "成績データがありません",
     "emptyStats": "統計データがありません",
     "emptyData": "データがありません",
-    "emptySubjects": "科目データがありません",
     "percentage": "百分率",
     "date": "日付",
     "actions": "操作",
@@ -28367,17 +28361,7 @@
     "scoreWithUnit": "{score}点",
     "studentId": "学生ID",
     "csvFileName": "成績エクスポート_{date}.csv",
-    "confirmDeleteScore": "この成績記録を削除しますか？",
-    "trendTitle": "成績推移分析",
-    "trendSubtitle": "学生 {studentId} の成績推移と不得意分野",
-    "scoreTrend": "成績推移",
-    "subjectScoreDistribution": "科目別成績分布",
-    "radarSeriesName": "成績",
-    "weaknesses": "不得意分野",
-    "weakBadge": "不得意",
-    "avgScoreStat": "平均点: {score}",
-    "scoreRateStat": "得点率: {percentage}%",
-    "examCountStat": "試験回数: {count}"
+    "confirmDeleteScore": "この成績記録を削除しますか？"
   },
   "eduParent": {
     "relationshipFather": "父",
@@ -28545,6 +28529,7 @@
     "exportFilePrefix": "時間割"
   },
   "eduHomework": {
+    "aiGradingPrompt": "担当教師の視点でこの生徒の宿題を評価し、完成度・正確さ・表現の質を判断してください。",
     "pageTitle": "宿題管理",
     "pageSubtitle": "生徒の宿題の提出・添削・採点を管理します",
     "selectTerm": "学期を選択",
@@ -28576,8 +28561,6 @@
     "studentLabel": "学生：",
     "contentLabel": "内容：",
     "submittedAtLabel": "提出日時：",
-    "commentPlaceholder": "任意（添削コメント）",
-    "submitGrade": "添削を送信",
     "aiHint": "AIが提出物を評閱し、点数と講評を提示します(手入力なし)。採択すると成績に保存されます。",
     "aiGrading": "AIが採点中...",
     "aiNoComment": "総評はありません",
@@ -29255,11 +29238,6 @@
       "empty": "記事がありません"
     },
     "detail": {
-      "notFound": "記事が存在しません",
-      "viewCount": "{count} 回閲覧",
-      "toc": "目次",
-      "prev": "前の記事",
-      "next": "次の記事"
     },
     "search": {
       "backToKb": "ナレッジベースに戻る",
@@ -32104,7 +32082,9 @@
     "refresh": "更新",
     "openFailed": "このリンクを開けません",
     "pdfDesc": "PDF の結合・分割・変換・透かし入れ",
-    "sttDesc": "音声の文字起こしと字幕生成"
+    "sttDesc": "音声の文字起こしと字幕生成",
+    "exchangeRatesTitle": "為替換算",
+    "exchangeRatesDesc": "リアルタイム為替レートと多通貨換算"
   },
   "skillsMarket": {
     "title": "スキルマーケット",

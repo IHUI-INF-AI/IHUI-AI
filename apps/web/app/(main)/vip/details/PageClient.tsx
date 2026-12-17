@@ -349,7 +349,7 @@ function DetailsContent() {
           {tp('amount')}:{' '}
           <span className="font-bold text-foreground">{formatCNY(order.amount)}</span>
         </p>
-        <div className="flex justify-center rounded-lg border border-stroke-default bg-white p-3">
+        <div className="flex justify-center rounded-lg bg-white p-3">
           <QRCodeCanvas value={qrValue} size={240} level="M" />
         </div>
         <p className="text-label text-muted-foreground">

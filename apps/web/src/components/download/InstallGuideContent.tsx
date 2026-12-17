@@ -5,9 +5,11 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 
 import { Button } from '@ihui/ui-react'
 import type { DownloadPlatform } from '@/config/downloads.config'
+import { copyTextToClipboard } from '@/lib/clipboard'
 
 /**
  * CLI 的 npm 安装命令。
@@ -33,19 +35,25 @@ export function InstallGuideContent({
   guideKey: string
 }) {
   const guideText = t(guideKey)
+  const tFooter = useTranslations('footer')
   // 2026-08-06 修复:copied state 从 cli 分支内提升到组件顶层——原实现
   // `if (platform === 'cli')` 块内调用 useState,违反 Rules of Hooks(条件 Hook),
   // 平台切换时 Hook 顺序变化会导致 React 运行时崩溃。
   const [copied, setCopied] = React.useState(false)
+  const [copyFailed, setCopyFailed] = React.useState(false)
 
   // CLI:渲染 npm 命令块(可复制)
   if (platform === 'cli') {
-    const handleCopy = () => {
-      if (typeof navigator !== 'undefined' && navigator.clipboard) {
-        void navigator.clipboard.writeText(CLI_INSTALL_COMMAND)
+    const handleCopy = async () => {
+      setCopyFailed(false)
+      const ok = await copyTextToClipboard(CLI_INSTALL_COMMAND)
+      if (ok) {
         setCopied(true)
         setTimeout(() => setCopied(false), 1500)
+        return
       }
+      setCopied(false)
+      setCopyFailed(true)
     }
     return (
       <div className="space-y-3">
@@ -54,10 +62,15 @@ export function InstallGuideContent({
           <code className="flex-1 rounded-md bg-muted px-3 py-2 font-mono text-body text-foreground">
             {CLI_INSTALL_COMMAND}
           </code>
-          <Button variant="outline" size="sm" onClick={handleCopy}>
+          <Button variant="outline" size="sm" onClick={() => void handleCopy()}>
             {copied ? t('downloadCopied') : t('downloadCopy')}
           </Button>
         </div>
+        {copyFailed && (
+          <p role="status" className="text-label text-amber-600 dark:text-amber-400">
+            {tFooter('copyFailed')}
+          </p>
+        )}
         <p className="text-label text-muted-foreground">
           {t('downloadCliUsageHint')} <code className="font-mono">ihui --help</code>
         </p>

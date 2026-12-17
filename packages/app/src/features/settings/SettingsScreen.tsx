@@ -17,7 +17,7 @@ import {
 import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { View, Text, StyleSheet, ScrollView } from 'react-native'
-import { Check, ChevronRight, Moon, RefreshCw, Sun } from 'lucide-react-native'
+import { ChevronRight, Moon, RefreshCw, Sun } from 'lucide-react-native'
 import type { SettingsScreenProps, SharedNotificationToggles } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PressableCard } from '../../components/ScreenStates'
@@ -28,7 +28,7 @@ import {
   groupedListSectionTitle,
 } from '../../components/grouped-list/GroupedList'
 
-import { AppImage, AppModal, Switch, Button, Tappable } from '@ihui/ui-native'
+import { Avatar, AppModal, Switch, Button, Radio, Tappable } from '@ihui/ui-native'
 type NotifKey = keyof SharedNotificationToggles
 
 /** 语言选项(小程序语言页多一个副行英文名;RN 不传 description 即不渲染) */
@@ -449,7 +449,12 @@ function SelectRow({
 }) {
   const Glyph = icon ? THEME_GLYPHS[icon] : null
   return (
-    <Tappable accessibilityRole="button" style={styles.plainRow} onPress={onPress}>
+    <Tappable
+      accessibilityRole="radio"
+      accessibilityState={{ selected }}
+      style={styles.plainRow}
+      onPress={onPress}
+    >
       {Glyph ? (
         <View style={styles.rowLead}>
           <Glyph size={ICON_SIZES.xl} color={selected ? tk.brandAccent.deep : tk.text.secondary} />
@@ -466,7 +471,7 @@ function SelectRow({
       ) : (
         <Text style={styles.rowLabel}>{label}</Text>
       )}
-      {selected ? <Check size={ICON_SIZES.md} color={styles.checkMark.color} /> : null}
+      <Radio checked={selected} />
     </Tappable>
   )
 }
@@ -529,21 +534,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       borderColor: tk.stroke.subtle,
       gap: rnSpacing.md,
     },
-    avatar: {
-      width: 48,
-      height: 48,
-      borderRadius: rnRadiusFor.card,
-      backgroundColor: tk.surface.muted,
-      alignItems: 'center',
-      justifyContent: 'center',
-      overflow: 'hidden',
-    },
-    avatarText: {
-      fontSize: rnType.heading.size,
-      lineHeight: rnType.heading.lineHeight,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
-    },
     userMeta: { flex: 1, gap: rnSpacing['2xs'] },
     nickname: {
       fontSize: rnType.title.size,
@@ -594,12 +584,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
       color: tk.text.medium,
-    },
-    checkMark: {
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      color: tk.brandAccent.deep,
-      fontWeight: FONT_WEIGHTS.bold,
     },
     switchRow: { ...groupedListRowStyle(tk, colorScheme) },
     logoutBtn: {

@@ -4,7 +4,6 @@
 
 /* eslint-disable @typescript-eslint/no-unused-vars -- 见下方 props 契约说明 */
 
-import { memo } from 'react'
 import { PenLine, Paperclip, Quote } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
@@ -39,7 +38,7 @@ export interface SelectionActionsProps {
   onAnnotate: () => void
 }
 
-function SelectionActionsImpl({
+export function SelectionActions({
   messageId,
   hasError,
   isUser,
@@ -63,7 +62,7 @@ function SelectionActionsImpl({
         type="button"
         onClick={onQuote}
         data-testid={`message-quote-selection-${messageId}`}
-        className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-label text-muted-foreground shadow-elevation-sm transition-colors hover:border-stroke-strong hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+        className="inline-flex items-center gap-1 rounded-md border border-stroke-default bg-card px-2 py-1 text-label text-muted-foreground shadow-elevation-sm transition-colors hover:border-stroke-strong hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
       >
         <Quote className="h-3 w-3" aria-hidden />
         <span>{t('quoteSelection')}</span>
@@ -73,7 +72,7 @@ function SelectionActionsImpl({
         type="button"
         onClick={onAddAttachment}
         data-testid={`message-selection-attachment-${messageId}`}
-        className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-label text-muted-foreground shadow-elevation-sm transition-colors hover:border-stroke-strong hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+        className="inline-flex items-center gap-1 rounded-md border border-stroke-default bg-card px-2 py-1 text-label text-muted-foreground shadow-elevation-sm transition-colors hover:border-stroke-strong hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
       >
         <Paperclip className="h-3 w-3" aria-hidden />
         <span>{t('selectionActions.addAsAttachment')}</span>
@@ -83,7 +82,7 @@ function SelectionActionsImpl({
         type="button"
         onClick={onAnnotate}
         data-testid={`message-selection-annotate-${messageId}`}
-        className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-label text-muted-foreground shadow-elevation-sm transition-colors hover:border-stroke-strong hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+        className="inline-flex items-center gap-1 rounded-md border border-stroke-default bg-card px-2 py-1 text-label text-muted-foreground shadow-elevation-sm transition-colors hover:border-stroke-strong hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
       >
         <PenLine className="h-3 w-3" aria-hidden />
         <span>{t('selectionAnnotations.add')}</span>
@@ -91,6 +90,4 @@ function SelectionActionsImpl({
     </div>
   )
 }
-
-export const SelectionActions = memo(SelectionActionsImpl)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

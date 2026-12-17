@@ -15,21 +15,21 @@ export async function generateMetadata(): Promise<Metadata> {
 export const FALLBACK_CONTACTS: ContactItem[] = [
   {
     icon: 'wechat',
-    label: '微信咨询',
-    value: 'ihui-ai(添加时备注"咨询")',
+    label: '在线客服',
+    value: '提交工单，获取人工支持',
     href: '/support?source=contact',
-  },
-  {
-    icon: 'phone',
-    label: '客服电话',
-    value: '400-000-0000',
-    href: 'tel:400-000-0000',
   },
   {
     icon: 'mail',
     label: '商务邮箱',
     value: 'lizong@aizhs.top',
     href: 'mailto:lizong@aizhs.top',
+  },
+  {
+    icon: 'mail',
+    label: '客服邮箱',
+    value: 'support@aizhs.top',
+    href: 'mailto:support@aizhs.top',
   },
   {
     icon: 'globe',

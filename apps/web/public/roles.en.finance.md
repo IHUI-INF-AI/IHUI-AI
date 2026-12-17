@@ -75,7 +75,7 @@ Typical monthly workflow:
 
 ### Onboarding
 
-1. Register at https://aizhs.top/register
+1. Register at https://aizhs.top/sso/register
 2. Workspace → Finance Center → Pick accounting standard (CAS / GAAP / IFRS)
 3. Connect bank API / ERP system
 4. Configure tax rules (VAT / income tax / VAT)

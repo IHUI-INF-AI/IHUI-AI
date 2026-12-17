@@ -23,7 +23,7 @@ import {
   eduHistorySources,
   eduHistoryStudents,
 } from '@ihui/api-client'
-import { BrandHero, PageShell, getTokens, SegmentedTabs } from '@ihui/rn-app'
+import { BrandHero, EmptyState, PageShell, getTokens, SegmentedTabs } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
@@ -264,7 +264,7 @@ function OverviewTab({
     return <ErrorLine text={error} tk={tk} onRetry={() => void load()} />
   }
   if (!overview) {
-    return <Text style={[styles.pageHint, { color: tk.text.secondary }]}>暂无数据</Text>
+    return <EmptyState dense title="暂无数据" colorScheme={resolvedTheme} />
   }
 
   return (
@@ -305,7 +305,14 @@ function OverviewTab({
 
       <Section title="班级汇总" tk={tk}>
         {overview.classes.length === 0 ? (
-          <Text style={[styles.meta, { color: tk.text.secondary }]}>暂无班级数据</Text>
+          <EmptyState
+            bare
+            title="暂无班级数据"
+            bareSize="caption"
+            bareTone="secondary"
+            barePadding="sm"
+            colorScheme={resolvedTheme}
+          />
         ) : (
           overview.classes.map((row) => (
             <View key={row.class_name} style={styles.rowBetween}>

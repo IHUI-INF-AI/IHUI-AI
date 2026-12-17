@@ -82,11 +82,11 @@ type ProfileRoute = keyof RootStackParamList
 type RootRoute = keyof RootStackParamList
 
 /** 特殊菜单 key:M4 WebView 承载入口(非路由名,onNavigate 内单独处理) */
-export type MenuSpecialKey = 'CompanyHub'
+export type MenuSpecialKey = 'CompanyHub' | 'AiMain'
 
 export type MenuItem =
   | {
-      key: ProfileRoute
+      key: ProfileRoute | MenuSpecialKey
       labelKey: string
       labelText?: string
       icon: AppIcon | string
@@ -325,7 +325,8 @@ export const MENU_SECTIONS: MenuSection[] = [
       // 「我的收藏」曾在此再挂一条 Favorite(单数):两条路由渲染同一枚共享屏、共用同一份
       // useFavoriteScreenModel(见 FavoriteScreen/FavoritesScreen 头注),菜单上就是同名的两条入口。
       // 抽屉侧只挂 Favorites(drawer-nav 的「我的学习」父项也指向它),故按抽屉口径保留
-      // Favorites、删掉这一条;Favorite 路由本身保留(深层链接与既有指向不受影响)。
+      // Favorites、删掉这一条;2026-12-17 已将 Favorite 路由并入 Favorites,三条 Web 收藏深链
+      // 统一走 Favorites(canonical /favorites + alias chat/favorites、business-card/favorites)。
       { key: 'MessageCenter', labelKey: 'menu.messageCenter', icon: MessageCircle },
       { key: 'MessageSystem', labelKey: 'menu.messageSystem', icon: Bell, viaParent: true },
       { key: 'MessageDirect', labelKey: 'menu.messageDirect', icon: MailOpen, viaParent: true },
@@ -354,7 +355,7 @@ export const MENU_SECTIONS: MenuSection[] = [
   {
     titleKey: 'menu.sectionAgent',
     items: [
-      { key: 'Agent', labelKey: 'menu.agent', icon: Bot },
+      { key: 'AiMain', labelKey: 'menu.agent', icon: Bot },
       // 助手管理(对齐原项目 dev_enter pageType=index「我的智能体」:草稿/审核中/已发布管理)
       { key: 'Assistant', labelKey: 'menu.assistant', icon: Puzzle },
       { key: 'AgentMarket', labelKey: 'menu.agentMarket', icon: Store, viaParent: true },

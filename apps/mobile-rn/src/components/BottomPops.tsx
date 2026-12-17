@@ -38,11 +38,9 @@ import {
 } from 'react-native'
 import { AppModal } from './common/AppModal'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { X } from 'lucide-react-native'
 import { useI18n, tGlobal } from '../i18n'
 
 import {
-  ICON_SIZES,
   rnGeometry,
   rnRadius,
   rnSpacing,
@@ -55,8 +53,8 @@ import { DIALOG_HEIGHT_RATIOS, type DialogHeightRatio } from '../lib/dialog-geom
 import { useDialogMaxHeightStyle } from '../lib/use-dialog-height'
 import {
   Button,
+  CloseButton,
   KeyboardAware,
-  Tappable,
   setOpenAppSettingsFailureHandler,
   setOpenExternalFailureHandler,
 } from '@ihui/ui-native'
@@ -97,7 +95,6 @@ const DRAG_CLOSE_THRESHOLD = 80 // 下拉超过此阈值触发关闭
 const HEADER_PADDING_H = rnSpacing.xl
 const HEADER_PADDING_V = rnSpacing.lg
 const TITLE_FONT_SIZE = rnType.titleLg.size
-const CLOSE_BUTTON_SIZE = 32
 const CONTENT_PADDING_H = rnSpacing.xl
 const CONTENT_PADDING_B = rnSpacing.lg
 
@@ -273,19 +270,11 @@ export function BottomPops({
                   {/* 守门 131 那一型:函数形态 style 落在 Pressable 上会被 cssInterop 展开成空对象,
                     整份内联样式静默消失。closeButton 只有定尺寸与居中(无底色/描边/圆角,即无绘制),
                     故布局档以静态对象形态留在外层,只把按压态 opacity 下移到子 View 数组形态。 */}
-                  <Tappable
-                    style={styles.closeButton}
+                  <CloseButton
                     onPress={handleClose}
                     hitSlop={8}
-                    accessibilityRole="button"
                     accessibilityLabel={t('common.close')}
-                  >
-                    {({ pressed }) => (
-                      <View style={pressed ? styles.closeButtonPressed : null}>
-                        <X size={ICON_SIZES.xl} color={tokens.text.secondary} />
-                      </View>
-                    )}
-                  </Tappable>
+                  />
                 </View>
               </View>
             </View>
@@ -474,20 +463,11 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.bold,
     color: tokens.text.primary,
   } as TextStyle,
-  closeButton: {
-    width: CLOSE_BUTTON_SIZE,
-    height: CLOSE_BUTTON_SIZE,
-    alignItems: 'center',
-    justifyContent: 'center',
-  } as ViewStyle,
   headerRight: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: rnSpacing.sm,
     flexShrink: 0,
-  } as ViewStyle,
-  closeButtonPressed: {
-    opacity: 0.6,
   } as ViewStyle,
   contentInner: {
     paddingHorizontal: CONTENT_PADDING_H,

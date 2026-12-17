@@ -243,7 +243,7 @@ export function ImageBlock({ block }: { block: GenAppBlock }) {
     )
   }
   return (
-    <figure className="overflow-hidden rounded-[var(--gen-radius)] border border-stroke-default bg-white shadow-elevation-sm">
+    <figure className="overflow-hidden rounded-[var(--gen-radius)] bg-white shadow-elevation-sm">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={src} alt={alt} className="max-h-[560px] w-full object-cover" loading="lazy" />
       {caption && (
@@ -259,7 +259,7 @@ export function VideoBlock({ block }: { block: GenAppBlock }) {
   const src = asString(blockProp(block, 'src') ?? blockProp(block, 'url'))
   if (!src) return null
   return (
-    <div className="overflow-hidden rounded-[var(--gen-radius)] border border-stroke-default bg-black shadow-elevation-sm">
+    <div className="overflow-hidden rounded-[var(--gen-radius)] bg-black shadow-elevation-sm">
       {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
       <video src={src} controls className="w-full" preload="metadata" />
     </div>

@@ -237,6 +237,13 @@ export type { PageShellProps } from './page-shell'
 export { CategoryBar } from './components/category-bar'
 export type { CategoryBarItem, CategoryBarProps } from './components/category-bar'
 
+export { Avatar } from './components/avatar'
+export type { AvatarProps } from './components/avatar'
+export { QrImage } from './components/qr-image'
+export type { QrImageProps, QrImageSize } from './components/qr-image'
+export { DocumentImage } from './components/document-image'
+export type { DocumentImageProps } from './components/document-image'
+
 // EngineModeToggle agent 执行引擎切换(阶段3,2026-11-15):本地/云端/自动三态,
 // 纯展示组件,模式值与回调由调用方注入(不依赖 zustand store,跨端复用)。
 export { EngineModeToggle } from './components/engine-mode-toggle'

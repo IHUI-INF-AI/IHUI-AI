@@ -135,6 +135,28 @@ async def test_parallel_dispatch_passes_agents(
 
 
 @pytest.mark.asyncio
+async def test_team_dispatch_passes_max_rounds(
+    fake_ops: FakeAgentOps, notified: list[dict[str, Any]]
+) -> None:
+    """7×24 team 常驻回调必须把 maxRounds 传给 agent_ops，不能在隐藏 handler 丢掉。"""
+    agents = [{"name": "选题策划助手"}, {"name": "竞品分析助手"}]
+    await _handler()(
+        {
+            "__user_id": "user-1",
+            "mode": "team",
+            "task": "两轮研讨本周增长方案",
+            "agents": agents,
+            "maxRounds": 2,
+        }
+    )
+
+    args = fake_ops.calls[0]["arguments"]
+    assert args["mode"] == "team"
+    assert args["maxRounds"] == 2
+    assert args["agents"] == agents
+
+
+@pytest.mark.asyncio
 async def test_pipeline_without_steps_is_rejected_before_dispatch(
     fake_ops: FakeAgentOps, notified: list[dict[str, Any]]
 ) -> None:
@@ -202,4 +224,37 @@ async def test_always_on_failure_still_pushes_im(
     assert notified and notified[0]["push_im"] is True
     assert "没跑成" in notified[0]["text"]
     assert "没有这个智能体" in notified[0]["text"]
+
+
+@pytest.mark.asyncio
+async def test_always_on_accepted_but_run_failed_pushes_im_and_reports_failure(
+    fake_ops: FakeAgentOps, notified: list[dict[str, Any]]
+) -> None:
+    """派单受理成功（ok=True）但子任务 status=failed：常驻轮仍须推 IM 且按没跑成回报。"""
+    fake_ops.result = {
+        "ok": True,
+        "data": {
+            "status": "failed",
+            "error": "子智能体没有产出结果",
+            "errorCode": "AGENT_EMPTY_OUTPUT",
+            "runId": "run-failed-1",
+        },
+    }
+
+    result = await _handler()(
+        {
+            "__user_id": "user-1",
+            "definition": "内容策划助手",
+            "task": "巡检今日选题",
+            "title": "7×24 常驻 · 内容组",
+        }
+    )
+
+    assert result["ok"] is True
+    assert notified and notified[0]["push_im"] is True
+    assert "没跑成" in notified[0]["text"]
+    assert "子智能体没有产出结果" in notified[0]["text"]
+    assert "run-failed-1" in notified[0]["text"]
+    # 成功措辞不得与失败原因同时出现。
+    assert "收口了" not in notified[0]["text"]
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

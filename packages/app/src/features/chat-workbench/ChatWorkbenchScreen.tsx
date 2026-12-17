@@ -123,7 +123,7 @@ export function ChatWorkbenchScreen({
                 accessibilityLabel={t('chatWorkbenchPage.openWebWorkbench')}
                 onPress={onOpenWebWorkbench}
               >
-                <Monitor size={ICON_SIZES['3xl']} color={tk.text.primary} strokeWidth={2} />
+                <Monitor size={ICON_SIZES['4xl']} color={tk.text.primary} strokeWidth={2} />
               </Button>
             ) : null}
             {onOpenHistory ? (
@@ -135,7 +135,7 @@ export function ChatWorkbenchScreen({
                 accessibilityLabel={t('chatWorkbenchPage.history')}
                 onPress={onOpenHistory}
               >
-                <History size={ICON_SIZES['3xl']} color={tk.text.primary} strokeWidth={2} />
+                <History size={ICON_SIZES['4xl']} color={tk.text.primary} strokeWidth={2} />
               </Button>
             ) : null}
             {onNewConversation ? (
@@ -147,7 +147,7 @@ export function ChatWorkbenchScreen({
                 accessibilityLabel={t('chatWorkbenchPage.newConversation')}
                 onPress={onNewConversation}
               >
-                <Plus size={ICON_SIZES['3xl']} color={tk.text.primary} strokeWidth={2} />
+                <Plus size={ICON_SIZES['4xl']} color={tk.text.primary} strokeWidth={2} />
               </Button>
             ) : null}
           </View>

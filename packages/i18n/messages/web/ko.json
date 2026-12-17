@@ -109,6 +109,15 @@
     "totalTokens": "총 토큰",
     "window": "시간 범위"
   },
+  "knowledgeList": {
+    "title": "지식 베이스",
+    "subtitle": "지식 베이스와 기억 검색",
+    "searchPlaceholder": "지식 베이스 검색...",
+    "searchAriaLabel": "지식 베이스 검색",
+    "searchHint": "키워드를 입력하여 지식 베이스 검색",
+    "empty": "관련 내용을 찾을 수 없습니다",
+    "resultCount": "{count}개의 결과를 찾았습니다"
+  },
   "knowledgeCard": {
     "needRepoName": "저장소 전체 이름(owner/repo)을 입력하세요",
     "needTitleContent": "제목과 내용은 필수입니다",
@@ -1198,7 +1207,7 @@
       "fieldTags": "태그",
       "fieldTitle": "제목",
       "loading": "로딩 중...",
-      "mockMode": "데모 데이터",
+      "loadFailed": "불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
       "next": "다음",
       "noData": "데이터 없음",
       "pageOf": "{page}/{totalPages}",
@@ -1294,7 +1303,7 @@
       "fieldPublished": "게시됨",
       "fieldSlug": "슬러그",
       "loading": "로딩 중...",
-      "mockMode": "데모 데이터",
+      "loadFailed": "불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
       "namePlaceholder": "서클 이름 입력",
       "nameRequired": "서클 이름은 필수입니다",
       "next": "다음",
@@ -1387,7 +1396,7 @@
       "keywordLabel": "키워드",
       "keywordPlaceholder": "댓글 내용 검색...",
       "loading": "로딩 중...",
-      "mockMode": "데모 데이터（백엔드 API 사용 불가）",
+      "loadFailed": "불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
       "next": "다음",
       "noData": "데이터 없음",
       "noReplies": "답글 없음",
@@ -13912,7 +13921,8 @@
   "dashboard": {
     "admin": {
       "fileTypesTitle": "파일 유형 분포",
-      "loadFailed": "불러오기문서실패",
+      "loadFailed": "불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
+      "retry": "다시 시도",
       "orderCount": "주의문",
       "orderStatsTitle": "주의문통계",
       "orderStatusDistribution": "주문 상태 분포",
@@ -14440,7 +14450,6 @@
       "probeError": "테스트 실패: {message}",
       "regenerateConfirm": "\"{name}\"의 새 접속 정보를 생성하시겠습니까? 기존 정보는 즉시 무효화되며, 기존 클라이언트는 새 정보로 전환해야 합니다.",
       "zeroBalanceHint": "이 키의 잔액은 0입니다. 그대로 호출하면 '잔액 부족'이 표시됩니다. 지갑에서 충전한 후 사용하세요.",
-      "downloadSetupPackage": "원클릭 설치 패키지 다운로드(키 포함, 더블클릭으로 설치)",
       "manualSetupLink": "다른 OS 또는 수동 설정이 필요하신가요? 연결 가이드 열기 →",
       "testOk": "연결 정상. 사용 가능한 모델 {count}개",
       "testInsufficientBalance": "키는 유효하지만 잔액이 부족합니다. '충전'을 클릭한 후 사용하세요.",
@@ -16172,8 +16181,7 @@
     "sections": "섹션 목차"
   },
   "eduCoursesPage": {
-    "subtitle": "수강 신청한 모든 강의 관리",
-    "title": "내 강의"
+    "subtitle": "수강 신청한 모든 강의 관리"
   },
   "eduPoints": {
     "activeChannels": "활성 채널",
@@ -16684,14 +16692,20 @@
     "q9Question": "자체 호스팅이 지원되나요?"
   },
   "favorites": {
-    "empty": "콘텐츠가 없습니다",
+    "empty": "즐겨찾기가 없습니다",
     "loading": "로딩 중...",
-    "remove": "제거",
-    "subtitle": "포괄적인의개발문서및API참조",
+    "remove": "즐겨찾기 삭제",
+    "subtitle": "저장한 콘텐츠",
     "tabs": {
       "all": "전체",
+      "project": "프로젝트",
       "file": "파일",
-      "project": "프로젝트"
+      "doc": "문서",
+      "post": "게시글",
+      "comment": "댓글",
+      "aiworld": "AI 월드",
+      "agent": "에이전트",
+      "other": "기타"
     },
     "title": "즐겨찾기"
   },
@@ -18271,22 +18285,18 @@
     "viewerCount": "{count}명 시청 중"
   },
   "livePlayPage": {
-    "danmuPlaceholder": "댓글 보내기...",
-    "danmuTitle": "댓글 인터랙션",
     "detailBack": "라이브로 돌아가기",
+    "introTitle": "라이브 소개",
     "loading": "로딩 중...",
-    "me": "나",
-    "mockDanmu1Content": "선생님 설명이 명확해요",
-    "mockDanmu1Name": "장 학생",
-    "mockDanmu2Content": "이 개념을 이제야 이해했어요",
-    "mockDanmu2Name": "이 학생",
-    "mockDanmu3Content": "다음 라이브가 기대돼요",
-    "mockDanmu3Name": "왕 학생",
     "notFound": "라이브가 존재하지 않습니다",
     "notLive": "아직 라이브 방송이 시작되지 않았습니다",
     "share": "공유",
+    "shareCopied": "링크가 복사되었습니다",
+    "shareFailed": "공유하지 못했습니다. 잠시 후 다시 시도해 주세요.",
     "subscribe": "구독",
+    "subscribeFailed": "작업하지 못했습니다. 잠시 후 다시 시도해 주세요.",
     "subscribed": "구독됨",
+    "unsubscribed": "구독을 취소했습니다",
     "viewCount": "{n} 시청"
   },
   "llmSettings": {
@@ -19457,37 +19467,16 @@
       "title": "채팅 관리"
     },
     "contact": {
-      "channels": {
-        "email": "이메일",
-        "emailDesc": "이메일 문의, 영업일 24시간 이내 회신",
-        "phone": "전화",
-        "phoneDesc": "24시간 연중무휴 서비스 핫라인",
-        "qq": "QQ 그룹",
-        "qqDesc": "공식 QQ 그룹에 가입하여 소통",
-        "wechat": "위챗",
-        "wechatDesc": "공식 WeChat을 추가하여 문의"
-      },
-      "form": {
-        "email": "이메일",
-        "emailPlaceholder": "이메일을 입력하세요",
-        "message": "내용",
-        "messagePlaceholder": "문제를 자세히 설명해 주세요...",
-        "name": "이름",
-        "namePlaceholder": "이름을 입력하세요",
-        "subject": "제목",
-        "subjectPlaceholder": "문의 제목을 입력하세요",
-        "submit": "문의 제출",
-        "title": "온라인 상담"
-      },
-      "hours": {
-        "closed": "휴무",
-        "holiday": "공휴일",
-        "title": "서비스 시간",
-        "weekday": "주중",
-        "weekend": "주말"
-      },
-      "subtitle": "질문이 있으시면 아래 방법으로 문의해 주세요",
-      "title": "문의하기"
+      "title": "문의하기",
+      "subtitle": "비즈니스 제휴, 기업 구매 및 기술 지원은 아래 채널로 문의해 주세요",
+      "emailTitle": "비즈니스 이메일",
+      "emailDesc": "기업 구매, 프라이빗 배포 및 맞춤형 솔루션 문의",
+      "businessTitle": "기업 문의 양식",
+      "businessDesc": "기업 문의 양식을 작성해 주세요. 1영업일 이내에 연락드리겠습니다",
+      "businessAction": "기업 문의 제출",
+      "supportTitle": "고객 지원",
+      "supportDesc": "계정, 결제 및 사용 문제는 도움말 센터에서 티켓을 제출해 주세요",
+      "supportAction": "도움말 센터로 이동"
     },
     "contextLength": "컨텍스트:",
     "detail": {
@@ -23450,6 +23439,10 @@
     "registerBtn": "가입 및 인증",
     "registerFailed": "회원가입 실패",
     "registerSuccess": "회원가입 성공",
+    "inviteBound": "초대 관계가 연결되었습니다",
+    "inviteBindFailed": "초대 관계 연결에 실패했습니다. 나중에 다시 시도해 주세요",
+    "inviteCodeLabel": "초대 코드",
+    "inviteCodeAutoFilled": "초대 코드가 자동으로 입력되었습니다",
     "registerTitle": "통합 가입",
     "sendCodeFailed": "인증 코드 전송 실패",
     "sessionExpired": "세션이 만료되었습니다. 다시 로그인해 주세요.",
@@ -25995,14 +25988,16 @@
   "qrCode": {
     "title": "QR 코드 스캔",
     "scanTip": "지혜 AI 앱으로 QR 코드를 스캔하세요",
-    "share": "공유",
+    "share": "초대 링크 복사",
     "loading": "로딩 중...",
     "loadFailed": "QR 코드 로드 실패",
     "retry": "재시도",
     "scanHint": "스캔하여 친구가 되세요",
     "inviteCode": "초대 코드",
     "copied": "링크가 복사되었습니다",
-    "copyFailed": "복사 실패"
+    "copyFailed": "복사 실패",
+    "copyCode": "초대 코드 복사",
+    "codeCopied": "초대 코드가 복사되었습니다"
   },
   "referrer": {
     "title": "추천인",
@@ -28340,7 +28335,6 @@
     "emptyScores": "성적 데이터가 없습니다",
     "emptyStats": "통계 데이터가 없습니다",
     "emptyData": "데이터가 없습니다",
-    "emptySubjects": "과목 데이터가 없습니다",
     "percentage": "백분율",
     "date": "날짜",
     "actions": "작업",
@@ -28361,17 +28355,7 @@
     "scoreWithUnit": "{score}점",
     "studentId": "학생 ID",
     "csvFileName": "성적_내보내기_{date}.csv",
-    "confirmDeleteScore": "이 성적 기록을 삭제하시겠습니까?",
-    "trendTitle": "성적 추이 분석",
-    "trendSubtitle": "학생 {studentId}의 성적 추이와 취약 부분",
-    "scoreTrend": "성적 추이",
-    "subjectScoreDistribution": "과목별 성적 분포",
-    "radarSeriesName": "성적",
-    "weaknesses": "취약 부분",
-    "weakBadge": "취약",
-    "avgScoreStat": "평균점수: {score}",
-    "scoreRateStat": "득점률: {percentage}%",
-    "examCountStat": "시험 횟수: {count}"
+    "confirmDeleteScore": "이 성적 기록을 삭제하시겠습니까?"
   },
   "eduParent": {
     "relationshipFather": "아버지",
@@ -28539,6 +28523,7 @@
     "exportFilePrefix": "시간표"
   },
   "eduHomework": {
+    "aiGradingPrompt": "담당 교사의 관점에서 이 학생의 숙제를 평가하여 완성도, 정확성, 표현의 질을 판단하세요.",
     "pageTitle": "과제 관리",
     "pageSubtitle": "학생 과제 제출, 채점 및 점수를 관리합니다",
     "selectTerm": "학기 선택",
@@ -28570,8 +28555,6 @@
     "studentLabel": "학생: ",
     "contentLabel": "내용: ",
     "submittedAtLabel": "제출 시간: ",
-    "commentPlaceholder": "선택 사항, 채점 코멘트",
-    "submitGrade": "채점 제출",
     "aiHint": "AI가 제출물을 검토해 점수와 총평을 제시합니다(수동 입력 없음). 채택하면 성적에 저장됩니다.",
     "aiGrading": "AI 채점 중...",
     "aiNoComment": "총평 없음",
@@ -29249,11 +29232,6 @@
       "empty": "문서가 없습니다"
     },
     "detail": {
-      "notFound": "문서가 존재하지 않습니다",
-      "viewCount": "{count}회 조회",
-      "toc": "목차",
-      "prev": "이전 문서",
-      "next": "다음 문서"
     },
     "search": {
       "backToKb": "지식 베이스로 돌아가기",
@@ -32098,7 +32076,9 @@
     "refresh": "새로고침",
     "openFailed": "이 링크를 열 수 없습니다",
     "pdfDesc": "PDF 병합, 분할, 변환 및 워터마크",
-    "sttDesc": "음성 텍스트 변환 및 자막 생성"
+    "sttDesc": "음성 텍스트 변환 및 자막 생성",
+    "exchangeRatesTitle": "환율 변환",
+    "exchangeRatesDesc": "실시간 환율 조회 및 다중 통화 변환"
   },
   "skillsMarket": {
     "title": "스킬 마켓",

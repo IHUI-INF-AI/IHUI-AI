@@ -2469,8 +2469,12 @@
   "qrCode": {
     "title": "マイQRコード",
     "scanTip": "上のQRコードをスキャンして、一緒に学び成長しましょう",
-    "share": "共有",
-    "loadFailed": "QR コードの読み込みに失敗"
+    "share": "招待リンクを共有",
+    "loadFailed": "QR コードの読み込みに失敗",
+    "inviteCode": "招待コード",
+    "copyCode": "招待コードをコピー",
+    "codeCopied": "招待コードをコピーしました",
+    "copyFailed": "コピーに失敗しました。招待コードを長押しして手動でコピーしてください。"
   },
   "ranking": {
     "subtitle": "学習ランキング。自分の順位をチェック!!",

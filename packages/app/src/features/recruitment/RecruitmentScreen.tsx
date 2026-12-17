@@ -35,12 +35,23 @@
 import { useMemo } from 'react'
 import { Image, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native'
 import {
-  TRADER_PLAN_PROMO_KEYS, TRADER_PLAN_SEGMENTS, type TraderPlanImageSlot, type TraderPlanSegment, } from '@ihui/shared/constants/trader-plan-promo'
+  TRADER_PLAN_PROMO_KEYS,
+  TRADER_PLAN_SEGMENTS,
+  type TraderPlanImageSlot,
+  type TraderPlanSegment,
+} from '@ihui/shared/constants/trader-plan-promo'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadius } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnCssLight,
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+} from '@ihui/design-tokens'
 
-import { cardSurface, Button, Tappable } from '@ihui/ui-native'
+import { Avatar, cardSurface, Button, Tappable } from '@ihui/ui-native'
 export type { TraderPlanImageSlot, TraderPlanSegment }
 
 export interface TraderPlanPromoProps {
@@ -136,9 +147,7 @@ export function RecruitmentScreen({
           if (seg.id === 'founder') {
             return (
               <View key={seg.id} style={styles.founderRow}>
-                {seg.imageSlot ? (
-                  <Image source={sources[seg.imageSlot]} style={styles.avatar} resizeMode="cover" />
-                ) : null}
+                {seg.imageSlot ? <Avatar size={50} source={sources[seg.imageSlot]} /> : null}
                 <View style={styles.founderText}>{renderTexts(seg)}</View>
               </View>
             )
@@ -195,9 +204,13 @@ function createStyles(tk: AppThemeTokens) {
     },
     segmentBlock: { marginTop: rnSpacing.md },
     founderRow: { flexDirection: 'row', alignItems: 'center' },
-    avatar: { width: 50, height: 50, borderRadius: rnRadius['2xl'] },
     founderText: { flex: 1, marginLeft: rnSpacing.md },
-    founder: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    founder: {
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     recommend: {
       marginTop: rnSpacing['2xs'],
       fontSize: rnType.bodySm.size,
@@ -211,8 +224,17 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.danger.deepText,
     },
     qrBlock: { marginTop: rnSpacing.md, alignItems: 'center' },
-    qrWrap: { alignItems: 'center' },
-    qrcode: { width: 176, height: 176 },
+    qrWrap: {
+      alignItems: 'center',
+      padding: rnSpacing.sm,
+      borderRadius: rnRadiusFor.card,
+      backgroundColor: rnCssLight.surfaceLight,
+    },
+    qrcode: {
+      width: 176,
+      height: 176,
+      backgroundColor: rnCssLight.surfaceLight,
+    },
     auxText: {
       marginTop: rnSpacing['xs-loose'],
       fontSize: rnType.caption.size,

@@ -77,6 +77,22 @@ export type {
   MasterOrgSourceGroup,
   MasterOrgTree,
 } from './features/master/master-org-meta'
+// 智能体协作团队: Web/RN 共用同一屏与同一状态层(2026-12-17 上收)
+export { AgentTeamsScreen } from './features/agent-teams/AgentTeamsScreen'
+export type {
+  AgentTeamsCandidate,
+  AgentTeamsDirection,
+  AgentTeamsEntryRow,
+  AgentTeamsMemberRow,
+  AgentTeamsScreenProps,
+  AgentTeamsTeamRow,
+} from './features/agent-teams/AgentTeamsScreen'
+export { useAgentTeams } from './features/agent-teams/use-agent-teams'
+export type {
+  AgentTeamsAgentOption,
+  AgentTeamsApi,
+  AgentTeamsScreenDataProps,
+} from './features/agent-teams/use-agent-teams'
 export { useMasterArtifacts, toMasterArtifactView } from './features/master/use-master-artifacts'
 export type {
   MasterArtifactApiPayload,
@@ -88,6 +104,7 @@ export type {
 export type {
   MasterAgentSummary,
   MasterChatMessage,
+  MasterComposerSlotState,
   MasterSessionSummary,
   SharedMasterScreenProps,
 } from './features/master/MasterScreen'
@@ -155,7 +172,6 @@ export type { MyAgentRow, MyAgentsScreenProps } from './features/my-agents/MyAge
 export { FeedbackScreen } from './features/feedback/FeedbackScreen'
 export { FeedbackHistoryScreen } from './features/feedback/FeedbackHistoryScreen'
 export { FeedbackDetailScreen } from './features/feedback-detail/FeedbackDetailScreen'
-export { BookmarkScreen } from './features/bookmark/BookmarkScreen'
 export { NotificationListScreen } from './features/notification/NotificationListScreen'
 export { HistoryScreen } from './features/history/HistoryScreen'
 export { CertificateScreen } from './features/certificate/CertificateScreen'
@@ -697,7 +713,6 @@ export type {
   FeedbackDetailScreenProps,
   BookmarkTargetType,
   BookmarkItem,
-  BookmarkScreenProps,
   NotificationType,
   NotificationListItem,
   NotificationListScreenProps,

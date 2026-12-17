@@ -25,17 +25,6 @@ import type { AppThemeTokens } from '../../theme/tokens'
 export function createScheduleStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     body: { flex: 1 },
-    refresh: {
-      // 2026-12-17 顶栏图标统一 24dp(ICON_SIZES 2xl):按钮盒同步由 mini(24) 抬到 regular(36),
-      // 24 图标在 36 盒里四周留 6dp,放在 56 高的页头里不贴边、命中区也达标。
-      width: rnControlHeight.regular,
-      height: rnControlHeight.regular,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderRadius: rnRadiusFor.control,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
-    },
     list: { flex: 1 },
     listContent: {
       // 水平留白由 PageFrame 骨架 gut=pagePadX 统一给(见 master-artifacts-styles 注释)。
@@ -100,25 +89,12 @@ export function createScheduleStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
     },
     formChip: {
-      ...badgeBox,
       minHeight: rnControlHeight.mini,
       paddingHorizontal: rnSpacing.sm,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.card,
-    },
-    formChipActive: {
-      borderColor: tk.stroke.selected,
-      backgroundColor: tk.surface.muted,
+      justifyContent: 'center',
     },
     formChipText: {
       ...badgeTextStyle,
-      color: tk.text.secondary,
-    },
-    formChipTextActive: {
-      ...badgeTextStyle,
-      color: tk.text.primary,
-      fontWeight: FONT_WEIGHTS.semibold,
     },
     card: {
       ...cardSurfaceRaised(tk),

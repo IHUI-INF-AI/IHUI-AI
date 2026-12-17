@@ -245,7 +245,7 @@ export function IntroducePopup({
             onPress={requestClose}
             accessibilityLabel={tStatic('common.close')}
           >
-            <X size={ICON_SIZES.xl} color={tokens.text.secondary} />
+            <X size={ICON_SIZES.sm} color={tokens.text.secondary} />
           </Button>
         </View>
 

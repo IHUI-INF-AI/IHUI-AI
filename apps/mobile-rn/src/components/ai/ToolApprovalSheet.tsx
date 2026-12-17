@@ -28,7 +28,7 @@ import { TextField } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import { useI18n } from '../../i18n'
 import { rpx } from '../../utils/rpx'
-import { cardSurface, Button, KeyboardAware, Tappable } from '@ihui/ui-native'
+import { cardSurface, Button, KeyboardAware, OptionChip, Tappable } from '@ihui/ui-native'
 import { DIALOG_HEIGHT_RATIOS } from '../../lib/dialog-geometry'
 import { useDialogMaxHeightStyle } from '../../lib/use-dialog-height'
 
@@ -321,7 +321,7 @@ export function useToolApprovalQueue(): UseToolApprovalQueueResult {
           style={styles.openPill}
           onPress={() => setPanelOpen(true)}
         >
-          <ShieldAlert size={ICON_SIZES.sm} color={tokens.brand.ctaForeground} />
+          <ShieldAlert size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
           <Text style={styles.openPillText}>
             {t('toolApproval.openPanel', { count: pending.length })}
           </Text>
@@ -418,42 +418,37 @@ export function useToolApprovalQueue(): UseToolApprovalQueueResult {
                     {SCOPE_OPTIONS.map((opt) => {
                       const active = scope === opt.value
                       return (
-                        <Tappable
+                        <OptionChip
                           key={opt.value}
-                          accessibilityRole="radio"
-                          accessibilityState={{ selected: active }}
+                          role="radio"
+                          variant="soft"
+                          selected={active}
                           testID={`tool-approval-scope-${opt.value}`}
-                          style={active ? styles.scopeOptionActive : styles.scopeOption}
                           onPress={() => setScope(opt.value)}
-                        >
-                          <Text style={active ? styles.scopeTextActive : styles.scopeText}>
-                            {t(opt.labelKey)}
-                          </Text>
-                        </Tappable>
+                          label={t(opt.labelKey)}
+                          style={styles.scopeOption}
+                        />
                       )
                     })}
                   </View>
                 </View>
                 {showGrantRule ? (
                   <View style={styles.field}>
-                    <Tappable
-                      accessibilityRole="checkbox"
-                      accessibilityState={{ checked: grantRule }}
+                    <OptionChip
+                      role="checkbox"
+                      variant="soft"
+                      selected={grantRule}
                       testID="tool-approval-grant-rule"
-                      style={[
-                        grantRule ? styles.scopeOptionActive : styles.scopeOption,
-                        styles.chipRow,
-                      ]}
                       onPress={() => setGrantRule((v) => !v)}
-                    >
-                      <ShieldCheck
-                        size={ICON_SIZES.sm}
-                        color={grantRule ? tokens.text.primary : tokens.text.secondary}
-                      />
-                      <Text style={grantRule ? styles.scopeTextActive : styles.scopeText}>
-                        {t('toolApproval.grantRuleToggle')}
-                      </Text>
-                    </Tappable>
+                      label={t('toolApproval.grantRuleToggle')}
+                      leading={
+                        <ShieldCheck
+                          size={ICON_SIZES.sm}
+                          color={grantRule ? tokens.text.primary : tokens.text.secondary}
+                        />
+                      }
+                      style={styles.scopeOption}
+                    />
                     <Text style={styles.meta}>
                       {t('toolApproval.grantRuleDesc', { prefix: grantPrefix })}
                     </Text>
@@ -696,33 +691,6 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing['xs-loose'],
     borderRadius: rnRadiusFor.control,
     borderWidth: STROKE_WIDTH.hairline,
-    borderColor: tokens.stroke.default,
-    backgroundColor: tokens.surface.card,
-  },
-  scopeOptionActive: {
-    paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing['xs-loose'],
-    borderRadius: rnRadiusFor.control,
-    borderWidth: STROKE_WIDTH.hairline,
-    borderColor: tokens.stroke.default,
-    backgroundColor: tokens.surface.muted,
-  },
-  scopeText: {
-    fontSize: rnType.label.size,
-    lineHeight: rnType.label.lineHeight,
-    color: tokens.text.secondary,
-  },
-  scopeTextActive: {
-    fontSize: rnType.label.size,
-    fontWeight: FONT_WEIGHTS.medium,
-    color: tokens.text.primary,
-  },
-  // 规则开关复用档位 chip 的半径/描边,只加行内排布(不另立一份控件档圆角)
-  chipRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: rnSpacing.xs,
   },
   // 输入控件档 = rnRadiusFor.control;常态描边取 border.light(墨档只允许出现在聚焦态,
   // 而聚焦态由 @ihui/rn-app 的 TextField 内部给出,端内不再手写第二份聚焦状态)

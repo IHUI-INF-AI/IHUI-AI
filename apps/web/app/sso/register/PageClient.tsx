@@ -41,6 +41,7 @@ export default function SsoRegisterPage() {
   const searchParams = useSearchParams()
   const redirectUrl = searchParams.get('redirect') || '/'
   const clientId = searchParams.get('client_id') || 'web'
+  const inviteCode = (searchParams.get('inviteCode') || '').trim()
 
   const { token, user } = useAuthStore()
   const [phone, setPhone] = React.useState('')
@@ -56,6 +57,30 @@ export default function SsoRegisterPage() {
   const countdown = useDeadlineCountdown(codeDeadline)
   const [registerSuccess, setRegisterSuccess] = React.useState(false)
   const [showAgreeErr, setShowAgreeErr] = React.useState(false)
+  const inviteBindTriedRef = React.useRef(false)
+
+  /**
+   * 邀请归因：二维码 / RN 邀请链接统一落到 /sso/register?inviteCode=...。
+   * 注册成功或已登录访问时自动调 /api/user/referrer 绑定推荐人；失败不阻塞注册/跳转。
+   */
+  const bindInviter = React.useCallback(async () => {
+    if (!inviteCode || inviteBindTriedRef.current) return
+    inviteBindTriedRef.current = true
+    try {
+      const r = await fetchApi<{ parentId?: string }>('/api/user/referrer', {
+        method: 'POST',
+        body: JSON.stringify({ code: inviteCode }),
+      })
+      if (r.success) toast.success(t('inviteBound'))
+      else if (!/已绑定|already/i.test(r.error || '')) toast.error(r.error || t('inviteBindFailed'))
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t('inviteBindFailed'))
+    }
+  }, [inviteCode, t])
+
+  React.useEffect(() => {
+    if (token && user && inviteCode) void bindInviter()
+  }, [token, user, inviteCode, bindInviter])
 
   const handleClose = React.useCallback(() => {
     // 2026-09-22:redirect 为受保护的同源路径时直接跳回必被登录守卫 307 弹回本页
@@ -137,6 +162,7 @@ export default function SsoRegisterPage() {
         useAuthStore.getState().setUser(r.data.user)
         setRegisterSuccess(true)
         toast.success(t('registerSuccess'))
+        await bindInviter()
         await generateCodeAndRedirect()
       } else {
         toast.error(!r.success ? r.error : t('registerFailed'))
@@ -225,6 +251,18 @@ export default function SsoRegisterPage() {
         footer={t('footerHint')}
       >
         <form onSubmit={handleRegister} className="space-y-4">
+          {inviteCode ? (
+            <div className="space-y-1.5">
+              <Label htmlFor="sso-invite-code">{t('inviteCodeLabel')}</Label>
+              <Input
+                id="sso-invite-code"
+                value={inviteCode}
+                readOnly
+                className="h-10 bg-muted/50"
+              />
+              <p className="text-label text-muted-foreground">{t('inviteCodeAutoFilled')}</p>
+            </div>
+          ) : null}
           <div className="space-y-1.5">
             <Label>{t('phone')}</Label>
             <Input

@@ -74,7 +74,7 @@ Typical daily workflow:
 
 ### Onboarding
 
-1. Register at https://aizhs.top/register
+1. Register at https://aizhs.top/sso/register
 2. Workspace → Security Center → Pick "MLPS Level 3" or "GDPR" compliance template
 3. Connect code repository (GitHub / GitLab / Bitbucket)
 4. Connect SIEM platform (Splunk / Elastic, any)

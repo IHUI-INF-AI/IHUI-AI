@@ -11,6 +11,7 @@
 import { Text, View } from 'react-native'
 import { FONT_WEIGHTS, rnRadiusFor } from '@ihui/design-tokens'
 import { agentAvatarToneIndex, agentInitials, type AgentAvatarStatus } from '@ihui/shared'
+import { Avatar } from '@ihui/ui-native'
 
 import type { AppThemeTokens } from '../../theme/tokens'
 
@@ -53,28 +54,25 @@ export function MasterAgentAvatar({
       importantForAccessibility="no-hide-descendants"
       style={{ width: SIZES[size], height: SIZES[size] }}
     >
-      <View
-        style={{
-          width: '100%',
-          height: '100%',
-          borderRadius: rnRadiusFor.card,
-          backgroundColor: tone,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <Text
-          style={{
-            fontSize: TEXT_SIZE[size],
-            lineHeight: TEXT_SIZE[size] + 2,
-            fontWeight: FONT_WEIGHTS.semibold,
-            color: tk.text.primary,
-            textAlign: 'center',
-          }}
-        >
-          {agentInitials(label)}
-        </Text>
-      </View>
+      <Avatar
+        size={SIZES[size]}
+        name={label}
+        backgroundColor={tone}
+        textColor={tk.text.primary}
+        fallback={
+          <Text
+            style={{
+              fontSize: TEXT_SIZE[size],
+              lineHeight: TEXT_SIZE[size] + 2,
+              fontWeight: FONT_WEIGHTS.semibold,
+              color: tk.text.primary,
+              textAlign: 'center',
+            }}
+          >
+            {agentInitials(label)}
+          </Text>
+        }
+      />
       {dotColor ? (
         <View
           testID="master-agent-avatar-status-dot"

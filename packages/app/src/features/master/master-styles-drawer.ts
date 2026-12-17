@@ -83,11 +83,6 @@ export function createMasterDrawerStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
-    sessionDelete: {
-      paddingHorizontal: rnSpacing.xs,
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadiusFor.control,
-    },
     sheetEmpty: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.lg,

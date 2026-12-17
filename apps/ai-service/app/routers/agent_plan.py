@@ -34,7 +34,6 @@ from ..core.default_model import (
 )
 from ..core.hook_runtime import build_registered_hook_runtime
 from ..core.jwt_auth import actor_user_id
-from ..core.llm_gateway import llm_gateway
 from ..core.token_baseline import CHAIN_MAIN
 from ..services.agent_loop_v2 import (
     AgentLoopV2,
@@ -53,7 +52,6 @@ from ..services.plan_mode import (
     update_task_status,
     validate_transition,
 )
-from ..utils.tool_call_args import normalize_tool_call_args
 
 logger = logging.getLogger(__name__)
 
@@ -119,33 +117,15 @@ class TaskStatusRequest(BaseModel):
 
 
 def _make_loop_v2_llm(model: str | None) -> Any:
-    """构造 AgentLoopV2 的 llm_complete_fn(包装 llm_gateway.complete)。"""
+    """构造 AgentLoopV2 的 llm_complete_fn。
 
-    async def _llm(messages: list[dict[str, Any]], tools: list[Any]) -> dict[str, Any]:
-        result = await llm_gateway.complete(messages, model=model)
-        tool_calls = result.get("tool_calls")
-        converted: list[dict[str, Any]] | None = None
-        if tool_calls:
-            converted = []
-            for tc in tool_calls:
-                fn = tc.get("function") or {}
-                raw = fn.get("arguments")
-                # 单一真相源：字符串形态 args（含残缺/截断）走 normalize_tool_call_args 修复解析，
-                # 遵循统一工程规范；非字符串（已是对象等）原样透传，维持契约不变。
-                args = normalize_tool_call_args(raw) if isinstance(raw, str) else (raw or {})
-                converted.append(
-                    {
-                        "id": tc.get("id", ""),
-                        "name": fn.get("name", ""),
-                        "args": args,
-                    }
-                )
-        return {
-            "content": result.get("content", ""),
-            "tool_calls": converted,
-        }
+    单一真相源(2026-12-17):直接复用 agents.py 的唯一包装器,与 execute/stream/engine
+    同一实现 —— 自动透传 tools schema、显式模型失败自动切 auto 兜底;此前这里私留的
+    简化版既不转发 tools 也没有模型兜底,计划执行会退化成零工具/单通道失败。
+    """
+    from .agents import _make_loop_v2_llm as _agents_make_loop_v2_llm
 
-    return _llm
+    return _agents_make_loop_v2_llm(model)
 
 
 def _build_readonly_tools(tool_names: frozenset[str]) -> list[ToolDefinition]:

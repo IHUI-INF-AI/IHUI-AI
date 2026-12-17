@@ -17,7 +17,7 @@ import {
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { RatingStars } from '../../components/RatingStars'
-import { EmptyState } from '../../components/ScreenStates'
+import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
@@ -337,10 +337,7 @@ export function SupportScreen({
           {detailErr && !detailLoading ? <Text style={styles.errorText}>{detailErr}</Text> : null}
 
           {detailLoading ? (
-            <View style={styles.card}>
-              <View style={styles.skeletonRow} />
-              <View style={styles.skeletonRow} />
-            </View>
+            <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
           ) : detail ? (
             <>
               <View style={styles.card}>
@@ -411,7 +408,13 @@ export function SupportScreen({
               ) : canRate ? (
                 <View style={styles.card}>
                   <Text style={styles.cardTitle}>{t('supportPage.serviceRating')}</Text>
-                  <RatingStars value={stars} colorScheme={colorScheme} size="2xl" onChange={setStars} rateLabel={(n) => `评分 ${n} 星`} />
+                  <RatingStars
+                    value={stars}
+                    colorScheme={colorScheme}
+                    size="2xl"
+                    onChange={setStars}
+                    rateLabel={(n) => `评分 ${n} 星`}
+                  />
                   <TextField
                     colorScheme={colorScheme}
                     style={[styles.input, styles.replyInput]}
@@ -551,10 +554,7 @@ export function SupportScreen({
             </Button>
           </View>
         ) : loading && tickets.length === 0 ? (
-          <View style={styles.card}>
-            <View style={styles.skeletonRow} />
-            <View style={styles.skeletonRow} />
-          </View>
+          <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
         ) : tickets.length === 0 ? (
           <View style={styles.emptyBox}>
             {/* 2026-12-17 美化细化:手绘 Ticket 淡灰图标+灰字收编共享 EmptyState 紧凑档(暖纸底金线图标砖) */}
@@ -571,9 +571,9 @@ export function SupportScreen({
                 style={[styles.secondaryBtn, styles.emptyBtn, styles.assistBtn]}
                 onPress={onEmptyAssist}
               >
-                <Sparkles size={ICON_SIZES.sm} color={tk.text.medium} strokeWidth={2} />
+                <Sparkles size={ICON_SIZES.md} color={tk.text.medium} strokeWidth={2} />
                 <Text style={styles.secondaryBtnText}>{emptyAssistLabel}</Text>
-                <ArrowRight size={ICON_SIZES.sm} color={tk.text.medium} strokeWidth={2} />
+                <ArrowRight size={ICON_SIZES.md} color={tk.text.medium} strokeWidth={2} />
               </Button>
             ) : null}
             <Button

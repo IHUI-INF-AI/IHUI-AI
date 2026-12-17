@@ -2116,7 +2116,10 @@ function Write-TreeFilesByRename {
         }
         $dir = Split-Path -Parent $abs
         if ($dir -and -not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
-        $tmp = Join-Path $env:TEMP ("ihui-wt-" + [guid]::NewGuid().ToString('N') + ".tmp")
+        # 2026-12-17: 临时文件必须建在目标目录内(继承 Users 可读 ACL)；
+        # 放 SYSTEM 的 $env:TEMP 再 Move 会把 SYSTEM-only ACL 带进净面,admin/构建子进程读源码报 EPERM。
+        if (-not $dir) { $dir = $Wt }
+        $tmp = Join-Path $dir (".ihui-wt-" + [guid]::NewGuid().ToString('N') + ".tmp")
         cmd /c "cd /d `"$Root`" && git cat-file blob `"$Blob`" > `"$tmp`"" 2>$null | Out-Null
         if (-not (Test-Path -LiteralPath $tmp)) { return $false }
         try { [System.IO.File]::Move($tmp, $abs, $true); $script:__wtrWritten = $script:__wtrWritten + 1; return $true }
@@ -2278,7 +2281,23 @@ function Export-CleanBuildSource {
         if (-not (Test-Path -LiteralPath $idx)) { throw "read-tree 没产出临时索引:$idx" }
         # 2026-12-08:全量检出同样改"改名覆盖写入"。checkout-index 在本机对已存在文件恒报
         # File exists(unlink 被挂成 DeletePending),全量导出因此永远失败并 FALLBACK。
-        if (-not (Write-TreeFilesByRename -Wt $Wt -Sha $Sha -RelPaths @())) { throw "改名写入失败(逐枚校验不通过)" }
+        # 2026-12-17:新建空目录优先走 git 原生 checkout-index 批量导出(实测 29840 文件 16.5 秒);
+        # 旧路径逐枚起 cmd/git cat-file 实测 2 枚/秒,整树要 2 小时。批量失败再回退逐枚改名兜底。
+        $fastOk = $false
+        try {
+            $ckOut = @(& git @gitFace -C $Root -c core.longpaths=true checkout-index --force --all --prefix="$prefix" 2>&1)
+            if ($LASTEXITCODE -eq 0) {
+                $fastOk = $true
+                Log '[clean-out] checkout-index 批量导出完成'
+            } else {
+                Log ("[clean-out] checkout-index 批量导出失败(exit={0})，回退逐枚改名:{1}" -f $LASTEXITCODE, (($ckOut | Select-Object -First 3) -join ' | '))
+            }
+        } catch {
+            Log "[clean-out] checkout-index 批量导出异常，回退逐枚改名:$_"
+        }
+        if (-not $fastOk) {
+            if (-not (Write-TreeFilesByRename -Wt $Wt -Sha $Sha -RelPaths @())) { throw "改名写入失败(逐枚校验不通过)" }
+        }
         $files = @(Get-ChildItem -LiteralPath $Wt -Recurse -File -Force -ErrorAction SilentlyContinue).Count
         if ($files -le 0) { throw "改名写入后源码层为空 ⇒ 拒绝用来构建" }
         Log ("[clean-out] 源码检出完成:{0} 个文件 @ {1}" -f $files, $Sha.Substring(0, 10))
@@ -2959,8 +2978,9 @@ function Build-Web {
                 $bldProc = Start-Process -FilePath (Join-Path $DevEnvRoot 'tools\npm-global\pnpm.cmd') -ArgumentList 'build' `
                     -WorkingDirectory $bwd -NoNewWindow -PassThru `
                     -RedirectStandardOutput $bldOut -RedirectStandardError $bldErr
-                if (-not $bldProc.WaitForExit(30 * 60 * 1000)) {
-                    Log "构建 try$try 超 30 分钟墙钟(pid=$($bldProc.Id))判挂死,taskkill /T 整树"
+                # 2026-12-17:生产 webpack 冷构建实测 39.5 分钟才编译完并进入 TS/静态生成,55 分钟墙钟仍在 TS 阶段误杀;放宽到 90 分钟。
+                if (-not $bldProc.WaitForExit(90 * 60 * 1000)) {
+                    Log "构建 try$try 超 90 分钟墙钟(pid=$($bldProc.Id))判挂死,taskkill /T 整树"
                     & taskkill /PID $bldProc.Id /T /F 2>&1 | Out-Null
                     $exitCode = 124
                 } else {
@@ -4524,12 +4544,13 @@ function Invoke-RenameFastForward {
                 }
             }
         }
-        $tmp = Join-Path $env:TEMP ("ihui-ff-" + [guid]::NewGuid().ToString('N') + ".tmp")
         $spec = "${Tip}:${rel}"
-        cmd /c "cd /d `"$Root`" && git cat-file blob `"$spec`" > `"$tmp`"" 2>$null | Out-Null
-        if (-not (Test-Path -LiteralPath $tmp)) { $failCount++; Log "FF-RENAME 取 blob 失败: $rel"; continue }
         $dir = Split-Path -Parent $abs
         if (-not (Test-Path -LiteralPath $dir)) { try { New-Item -ItemType Directory -Path $dir -Force | Out-Null } catch {} }
+        # 2026-12-17: 同 Write-TreeFilesByRename——临时文件落目标目录,避免 SYSTEM-only ACL 被改名带进工作树。
+        $tmp = Join-Path $dir (".ihui-ff-" + [guid]::NewGuid().ToString('N') + ".tmp")
+        cmd /c "cd /d `"$Root`" && git cat-file blob `"$spec`" > `"$tmp`"" 2>$null | Out-Null
+        if (-not (Test-Path -LiteralPath $tmp)) { $failCount++; Log "FF-RENAME 取 blob 失败: $rel"; continue }
         try { [System.IO.File]::Move($tmp, $abs, $true); $okCount++ }
         catch {
             $failCount++

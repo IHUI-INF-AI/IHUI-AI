@@ -29,17 +29,6 @@ export function createMasterOpsStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.sm,
     },
-    refresh: {
-      // 2026-12-17 顶栏图标统一 24dp(ICON_SIZES 2xl):按钮盒同步由 mini(24) 抬到 regular(36),
-      // 24 图标在 36 盒里四周留 6dp,放在 56 高的页头里不贴边、命中区也达标。
-      width: rnControlHeight.regular,
-      height: rnControlHeight.regular,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderRadius: rnRadiusFor.control,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
-    },
     section: {
       ...cardSurfaceRaised(tk),
       padding: rnSpacing['sm-loose'],

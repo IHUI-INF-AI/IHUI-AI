@@ -46,14 +46,15 @@ import {
   rnControlHeight,
   FONT_WEIGHTS,
   rnRadiusFor,
+  GLYPH_BOX_SIZES,
 } from '@ihui/design-tokens'
 import {
+  Avatar,
   badgeTextStyle,
   badgeBox,
   AppImage,
   Loading,
   Button,
-  Tappable,
   Refreshable,
 } from '@ihui/ui-native'
 export type { StudyTrackCategory, StudyVideoItem }
@@ -262,7 +263,12 @@ export function StudyIndexScreen({
             ) : null}
             <View style={styles.gridAuthorRow}>
               {item.avatar ? (
-                <AppImage source={{ uri: item.avatar }} style={styles.gridAvatar} />
+                <Avatar
+                  size={12}
+                  name={author}
+                  source={{ uri: item.avatar }}
+                  style={{ marginRight: rnSpacing.sm }}
+                />
               ) : null}
               <Text style={styles.gridAuthor} numberOfLines={1}>
                 {author}
@@ -462,15 +468,17 @@ export function StudyIndexScreen({
       )}
 
       {onPublish ? (
-        <Tappable
+        <Button
+          variant="default"
+          size="icon-xl"
           onPress={onPublish}
           // 悬浮发布钮是全屏最显眼的单一动作,按下必须立刻有回执(2026-11-13)。
           style={styles.fab}
-          accessibilityRole="button"
+
           accessibilityLabel="发布视频"
         >
           <Plus size={ICON_SIZES['2xl']} color={tk.brand.ctaForeground} />
-        </Tappable>
+        </Button>
       ) : null}
     </View>
   )
@@ -479,6 +487,7 @@ export function StudyIndexScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg } as ViewStyle,
+    // button-exempt: 悬浮发布主按钮保留 56 品牌圆钮几何
     fab: {
       position: 'absolute',
       right: 24,
@@ -504,17 +513,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacingFor.pagePadX,
       paddingVertical: rnSpacing.sm,
     } as ViewStyle,
-    searchInput: {
-      height: rnControlHeight.touch,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
-      paddingHorizontal: rnSpacing.md,
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      color: tk.text.primary,
-      backgroundColor: tk.surface.inputBg,
-    } as TextStyle,
     // 赛道分类 chip 切换
     scrollTitleWrap: {
       paddingVertical: rnSpacing.sm,
@@ -539,8 +537,6 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.sm,
     } as ViewStyle,
     previewIcon: {
-      fontSize: rnType.heading.size,
-      lineHeight: rnType.heading.lineHeight,
       marginRight: rnSpacing.sm,
     } as TextStyle,
     // 模型预览行
@@ -563,8 +559,8 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     } as ViewStyle,
     previewModelEmoji: {
-      fontSize: rnType.heading.size,
-      lineHeight: rnType.heading.lineHeight,
+      fontSize: GLYPH_BOX_SIZES.md,
+      lineHeight: GLYPH_BOX_SIZES.md,
     } as TextStyle,
     previewModelBody: {
       flex: 1,
@@ -649,11 +645,6 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     } as ViewStyle,
-    gridCoverPlaceholderText: {
-      fontSize: rnType.display.size,
-      lineHeight: rnType.display.lineHeight,
-      color: tk.text.medium,
-    } as TextStyle,
     // 标题+日期覆盖层
     gridCoverInfo: {
       position: 'absolute',
@@ -689,12 +680,6 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
     } as ViewStyle,
-    gridAvatar: {
-      width: 12,
-      height: 12,
-      borderRadius: rnRadiusFor.tiny,
-      marginRight: rnSpacing.sm,
-    } as ImageStyle,
     gridAuthor: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
@@ -718,8 +703,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['xs-loose'],
     } as ViewStyle,
     tipIcon: {
-      fontSize: rnType.heading.size,
-      lineHeight: rnType.heading.lineHeight,
       marginRight: rnSpacing.sm,
     } as TextStyle,
     tipScrollContainer: {

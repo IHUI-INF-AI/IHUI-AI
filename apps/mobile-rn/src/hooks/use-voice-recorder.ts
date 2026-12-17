@@ -22,6 +22,7 @@
  * 这是移动端"说完自动发送"的唯一可靠信号(小程序没有等价音量接口,那边只能点按结束)。
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Animated } from 'react-native'
 import {
   AudioModule,
   RecordingPresets,
@@ -330,7 +331,32 @@ export function useVoiceRecorder({
     if (recording && duration >= RECORD_MAX_SECONDS) void stop()
   }, [recording, duration, stop])
 
-  return { recording, transcribing, duration, start, stop, cancel }
+  // 录音实时音量(0..1):每 100ms 读一次 metering,写到 Animated.Value 供波形组件直接驱动
+  // 原生缩放 —— 不走 React state,避免 10Hz 更新触发宿主屏整屏重渲染。
+  // dBFS 常见区间 -45(很轻/底噪)~ -10(贴近说话),映射到 0..1 后由 VoiceWaveform clamp。
+  const levelRef = useRef(new Animated.Value(0))
+  useEffect(() => {
+    if (!recording) {
+      levelRef.current.setValue(0)
+      return
+    }
+    const timer = setInterval(() => {
+      let db: number | undefined
+      try {
+        db = recorder.getStatus().metering
+      } catch {
+        return
+      }
+      if (typeof db !== 'number' || Number.isNaN(db)) return
+      levelRef.current.setValue(Math.max(0, Math.min(1, (db + 45) / 35)))
+    }, 100)
+    return () => {
+      clearInterval(timer)
+      levelRef.current.setValue(0)
+    }
+  }, [recording, recorder])
+
+  return { recording, transcribing, duration, level: levelRef.current, start, stop, cancel }
 }
 
 export default useVoiceRecorder

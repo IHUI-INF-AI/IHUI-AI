@@ -64,14 +64,6 @@ import {
   judgeBlockStability,
 } from '@/lib/markdown-stable-split'
 import { healIncompleteMarkdown } from '@/lib/markdown-incomplete-heal'
-
-// 性能(2026-12-17 对标 Chrome):流式正文每帧都渲染 ActiveBlock/无 stable 分支,
-// 旧实现每帧新建三组插件数组与 GFM 选项对象;外提为模块常量后所有分支共享同一引用。
-const STREAM_REMARK_PLUGINS: NonNullable<Options['remarkPlugins']> = [
-  [remarkGfm, { singleTilde: false }],
-  remarkMath,
-  remarkTrimCjkAutolink,
-]
 // 2026-10-29(遵循统一工程规范):静态长文档块级虚拟化 —— 流式已完且 ≥16384 字符时
 // 只挂可视区块 + overscan,窗口外不进 React 树(用上下占位撑住总高)。
 // 刻意**不用** content-visibility / contain-intrinsic-size(AGENTS G-828 明文禁恢复)。
@@ -152,7 +144,7 @@ const UniversalFilePreview = dynamic(
     ssr: false,
     loading: () => (
       <div
-        className="my-2 h-16 animate-pulse rounded-md border border-border bg-muted/30"
+        className="my-2 h-16 animate-pulse rounded-md border border-stroke-default bg-muted/30"
         aria-hidden
       />
     ),
@@ -313,7 +305,7 @@ function InlineHtmlPreview({ code }: { code: string }) {
   const t = useTranslations('chat')
   const openCanvas = useCanvasStore((s) => s.openCanvas)
   return (
-    <div className="relative my-2 overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-700">
+    <div className="relative my-2 overflow-hidden rounded-lg border border-stroke-default dark:border-stroke-strong">
       <div className="flex items-center justify-between gap-2 bg-zinc-100 px-2 py-1 dark:bg-zinc-900">
         <span className="text-size-badge font-medium text-muted-foreground">
           {t('artifactPreview')}
@@ -1093,7 +1085,7 @@ function MarkdownLink({
         target="_blank"
         rel="noopener noreferrer"
         download={fileName}
-        className="my-0 flex items-center gap-2 rounded-md border border-border bg-streamed-container-bg px-3 py-2 text-body transition-colors hover:bg-streamed-container-bg-hover"
+        className="my-0 flex items-center gap-2 rounded-md border border-stroke-default bg-streamed-container-bg px-3 py-2 text-body transition-colors hover:bg-streamed-container-bg-hover"
         onClick={(e) => {
           // D76 残余②:正文产物链接反向聚焦。仅当消息流里有同锚点产物卡时接管
           // (preventDefault + ihui:focus-artifact);无卡保持原下载行为不改语义。
@@ -1119,7 +1111,7 @@ function MarkdownLink({
         href={hrefStr}
         target="_blank"
         rel="noopener noreferrer"
-        className="my-0 inline-flex items-center gap-1.5 rounded-md border border-border bg-streamed-container-bg px-2.5 py-1 text-body transition-colors hover:bg-streamed-container-bg-hover"
+        className="my-0 inline-flex items-center gap-1.5 rounded-md border border-stroke-default bg-streamed-container-bg px-2.5 py-1 text-body transition-colors hover:bg-streamed-container-bg-hover"
       >
         <Play className="h-3.5 w-3.5" aria-hidden />
         <span>{children}</span>
@@ -1213,7 +1205,7 @@ const StableBlock = React.memo(function StableBlock({
 }) {
   return (
     <ReactMarkdown
-      remarkPlugins={STREAM_REMARK_PLUGINS}
+      remarkPlugins={[[remarkGfm, { singleTilde: false }], remarkMath, remarkTrimCjkAutolink]}
       rehypePlugins={rehypePlugins}
       components={components}
     >
@@ -1244,7 +1236,7 @@ const ActiveBlock = React.memo(function ActiveBlock({
 }) {
   return (
     <ReactMarkdown
-      remarkPlugins={STREAM_REMARK_PLUGINS}
+      remarkPlugins={[[remarkGfm, { singleTilde: false }], remarkMath, remarkTrimCjkAutolink]}
       rehypePlugins={rehypePlugins}
       components={components}
     >
@@ -1283,7 +1275,7 @@ function bionicizeChildren(children: React.ReactNode, enabled: boolean): React.R
   return changed ? next : children
 }
 
-function MarkdownStreamImpl({
+export function MarkdownStream({
   content,
   isStreaming,
   collapseLines = 5,
@@ -1503,14 +1495,14 @@ function MarkdownStreamImpl({
       },
       th({ children }) {
         return (
-          <th className="border border-border px-3 py-1.5 text-left font-medium">
+          <th className="border border-stroke-default px-3 py-1.5 text-left font-medium">
             {bionicizeChildren(children, bionicReading)}
           </th>
         )
       },
       td({ children }) {
         return (
-          <td className="border border-border px-3 py-1.5">
+          <td className="border border-stroke-default px-3 py-1.5">
             {bionicizeChildren(children, bionicReading)}
           </td>
         )
@@ -1558,7 +1550,7 @@ function MarkdownStreamImpl({
       },
       blockquote({ children }) {
         return (
-          <blockquote className="my-0 border-l-2 border-border pl-3 text-muted-foreground italic">
+          <blockquote className="my-0 border-l-2 border-stroke-default pl-3 text-muted-foreground italic">
             {bionicizeChildren(children, bionicReading)}
           </blockquote>
         )
@@ -1968,7 +1960,7 @@ function MarkdownStreamImpl({
         </>
       ) : (
         <ReactMarkdown
-          remarkPlugins={STREAM_REMARK_PLUGINS}
+          remarkPlugins={[[remarkGfm, { singleTilde: false }], remarkMath, remarkTrimCjkAutolink]}
           rehypePlugins={rehypePlugins}
           components={components}
         >
@@ -1978,9 +1970,6 @@ function MarkdownStreamImpl({
     </div>
   )
 }
-
-export const MarkdownStream = React.memo(MarkdownStreamImpl)
-MarkdownStream.displayName = 'MarkdownStream'
 
 export default MarkdownStream
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

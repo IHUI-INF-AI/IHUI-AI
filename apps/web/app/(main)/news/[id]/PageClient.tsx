@@ -148,7 +148,7 @@ export default function NewsDetailPage() {
               </header>
 
               {article.coverImage && (
-                <div className="my-4 overflow-hidden rounded-lg border border-stroke-default">
+                <div className="my-4 overflow-hidden rounded-lg">
                   <Image
                     src={article.coverImage}
                     alt={article.title}

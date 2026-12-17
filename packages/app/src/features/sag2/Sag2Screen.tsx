@@ -378,21 +378,6 @@ export function Sag2Screen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     screen: { flex: 1, backgroundColor: tk.surface.bg } as ViewStyle,
-    navBar: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
-      borderBottomWidth: STROKE_WIDTH.base,
-      borderBottomColor: tk.stroke.default,
-    } as ViewStyle,
-    navTitle: {
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    } as TextStyle,
     body: { flex: 1 } as ViewStyle,
     bodyContent: {
       paddingTop: rnSpacingFor.pagePadTop,
@@ -431,10 +416,10 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.strong,
     } as ViewStyle,
     badgeReady: {
-      backgroundColor: tk.stroke.selected,
+      backgroundColor: tk.brand.cta,
       borderColor: tk.stroke.selected,
     } as ViewStyle,
-    badgeMuted: { backgroundColor: tk.stroke.subtle, borderColor: tk.stroke.strong } as ViewStyle,
+    badgeMuted: { backgroundColor: tk.surface.muted, borderColor: tk.stroke.strong } as ViewStyle,
     badgeText: { ...badgeTextStyle } as TextStyle,
     badgeReadyText: { color: tk.brand.ctaForeground } as TextStyle,
     badgeMutedText: { color: tk.text.secondary } as TextStyle,
@@ -501,7 +486,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
     } as TextStyle,
-    primaryBtnPressed: { opacity: 0.6 } as ViewStyle,
     modelCalls: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
@@ -552,7 +536,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
     } as TextStyle,
-    fuseBtnPressed: { opacity: 0.6 } as ViewStyle,
     fuseResult: { gap: rnSpacing.xs } as ViewStyle,
     fuseRow: {
       fontSize: rnType.caption.size,

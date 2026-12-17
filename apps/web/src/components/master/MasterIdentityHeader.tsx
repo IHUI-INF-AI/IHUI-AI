@@ -204,7 +204,7 @@ export function MasterPixelAvatar() {
   return (
     <span
       aria-hidden
-      className="relative h-[52px] w-[52px] shrink-0 overflow-hidden rounded-md bg-master-avatar ring-1 ring-inset ring-stroke-subtle"
+      className="relative h-[52px] w-[52px] shrink-0 overflow-hidden rounded-md bg-master-avatar"
     >
       <span className="absolute left-[14px] top-[15px] h-[7px] w-[7px] rounded-xs bg-master-soft-2" />
       <span className="absolute left-[30px] top-[15px] h-[7px] w-[7px] rounded-xs bg-master-soft-2" />

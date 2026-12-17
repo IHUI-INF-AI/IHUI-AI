@@ -10,7 +10,7 @@ import {
   TOPUP_DEFAULT_YUAN as DEFAULT_YUAN,
 } from '@ihui/shared/constants/topup'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { cardSurface, buttonForeground, Loading, Button, Tappable } from '@ihui/ui-native'
+import { cardSurface, buttonForeground, Loading, Button, OptionChip } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Check, Crown, Wallet } from 'lucide-react-native'
@@ -26,6 +26,7 @@ import {
   rnSpacing,
   rnType,
   rnControlHeight,
+  DISPLAY_GLYPH_SIZES,
 } from '@ihui/design-tokens'
 import { BrandHero, TextField, SegmentedTabs } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
@@ -368,32 +369,52 @@ export default function PurchaseScreen() {
             />
             <View style={styles.quickRow}>
               {QUICK_AMOUNTS.map((v) => (
-                <Tappable
+                <OptionChip
                   key={v}
-                  style={[styles.quickChip, amountText === String(v) && styles.quickChipActive]}
+                  selected={amountText === String(v)}
+                  role="radio"
                   onPress={() => pickQuick(v)}
-                >
-                  <Text
-                    style={[styles.quickText, amountText === String(v) && styles.quickTextActive]}
-                  >
-                    ¥{v}
-                  </Text>
-                </Tappable>
+                  label={`¥${v}`}
+                  variant="outline"
+                  palette={{
+                    activeBg: tokens.surface.muted,
+                    activeBorder: tokens.stroke.selected,
+                    activeText: tokens.brandAccent.deep,
+                    activeWeight: FONT_WEIGHTS.semibold,
+                    inactiveBg: 'transparent',
+                    inactiveBorder: tokens.stroke.strong,
+                    inactiveText: tokens.text.secondary,
+                    inactiveWeight: FONT_WEIGHTS.regular,
+                  }}
+                  style={styles.quickChip}
+                  textStyle={styles.quickText}
+                />
               ))}
             </View>
 
             <Text style={styles.label}>{t('wallet.rechargeMethod')}</Text>
             <View style={styles.methodRow}>
               {(['wechat', 'alipay'] as const).map((m) => (
-                <Tappable
+                <OptionChip
                   key={m}
-                  style={[styles.methodChip, method === m && styles.methodChipActive]}
+                  selected={method === m}
+                  role="radio"
                   onPress={() => setMethod(m)}
-                >
-                  <Text style={[styles.methodText, method === m && styles.methodTextActive]}>
-                    {t(m === 'wechat' ? 'purchase.wechat' : 'purchase.alipay')}
-                  </Text>
-                </Tappable>
+                  label={t(m === 'wechat' ? 'purchase.wechat' : 'purchase.alipay')}
+                  variant="outline"
+                  palette={{
+                    activeBg: tokens.surface.muted,
+                    activeBorder: tokens.stroke.selected,
+                    activeText: tokens.brandAccent.deep,
+                    activeWeight: FONT_WEIGHTS.semibold,
+                    inactiveBg: 'transparent',
+                    inactiveBorder: tokens.stroke.strong,
+                    inactiveText: tokens.text.secondary,
+                    inactiveWeight: FONT_WEIGHTS.regular,
+                  }}
+                  style={styles.methodChip}
+                  textStyle={styles.methodText}
+                />
               ))}
             </View>
 
@@ -424,7 +445,11 @@ export default function PurchaseScreen() {
                   {method === 'alipay' ? t('purchase.alipayScan') : t('purchase.wechatScan')}
                 </Text>
                 <View style={styles.qrCanvas}>
-                  <QRCode value={qrValue} size={180} />
+                  <QRCode
+                    value={qrValue}
+                    size={DISPLAY_GLYPH_SIZES.qrCanvas}
+                    backgroundColor={rnLightTokens.surface.light}
+                  />
                 </View>
                 <Text style={styles.muted}>{t('purchase.waitingPay')}</Text>
                 <Text style={styles.muted}>
@@ -502,33 +527,17 @@ function makeStyles() {
       height: rnControlHeight.compact,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tokens.stroke.strong,
-      alignItems: 'center',
       justifyContent: 'center',
     },
-    quickChipActive: {
-      borderColor: tokens.stroke.selected,
-      backgroundColor: tokens.surface.muted,
-    },
-    quickText: { fontSize: rnType.label.size, color: tokens.text.secondary },
-    quickTextActive: { color: tokens.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold },
+    quickText: { fontSize: rnType.label.size },
     methodRow: { flexDirection: 'row', gap: rnSpacing.sm },
     methodChip: {
       flex: 1,
       height: rnControlHeight.regular,
       borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tokens.stroke.strong,
-      alignItems: 'center',
       justifyContent: 'center',
     },
-    methodChipActive: {
-      borderColor: tokens.stroke.selected,
-      backgroundColor: tokens.surface.muted,
-    },
-    methodText: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
-    methodTextActive: { color: tokens.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold },
+    methodText: { fontSize: rnType.bodySm.size },
     noteBox: {
       flexDirection: 'row',
       gap: rnSpacing['xs-loose'],

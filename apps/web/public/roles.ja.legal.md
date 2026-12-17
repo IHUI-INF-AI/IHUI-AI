@@ -72,7 +72,7 @@
 
 ### 導入
 
-1. https://aizhs.top/register でアカウント登録
+1. https://aizhs.top/sso/register でアカウント登録
 2. ワークスペース → 法務センター → コンプライアンスフレームワーク選択(中国 / GDPR / HIPAA など)
 3. 契約テンプレートライブラリを取り込み
 4. 判例データベースを接続(任意:Beidafabao / Westlaw)
@@ -182,7 +182,7 @@ console.log(similarCases.summary)
 ### 連絡先
 
 - **統合連絡先メール:lizong@aizhs.top** —— チーム窓口・ご相談・資料請求・ビジネスはすべてこのアドレスへ。用件をご記入ください。24 時間以内に返信します。
-- 規制動態サブスクリプション:https://aizhs.top/legal/feed
+- 規制動態サブスクリプション:https://aizhs.top/news
 - 7×24 チケットシステム:https://aizhs.top/support
 - GitHub:https://github.com/IHUI-INF-AI/IHUI-AI
 - 公式サイト:https://aizhs.top

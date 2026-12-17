@@ -37,7 +37,7 @@ export type MenuEntry = { url: string; icon: IconName; k: string; fb: string }
 /** 本端特有导航入口(共享屏无对应段;保留为不砍端内既有出口),取词前缀 distribution.company. */
 export const MENU: ReadonlyArray<MenuEntry> = [
   { url: '/pages/distribution/team', icon: 'users', k: 'menuTeam', fb: '团队' },
-  { url: '/pages/distribution/commission', icon: 'wallet', k: 'menuCommission', fb: '佣金' },
+  { url: '/pkg-shop/wallet/commission/index', icon: 'wallet', k: 'menuCommission', fb: '佣金' },
   { url: '/pages/distribution/withdraw', icon: 'wallet', k: 'menuWithdraw', fb: '提现' },
 ]
 

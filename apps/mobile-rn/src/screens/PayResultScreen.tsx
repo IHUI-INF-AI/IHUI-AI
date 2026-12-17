@@ -26,6 +26,7 @@ import { PayResultScreen as SharedPayResultScreen } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { goHomeFromRoot } from '../navigation/navigate-root'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type Route = RouteProp<RootStackParamList, 'PayResult'>
@@ -91,7 +92,6 @@ export function PayResultScreen() {
   }, [orderNo, check])
 
   /** 回首页(对齐 miniapp switchTab 首页,复用 RN Main Tab 跳转惯例) */
-  const goHome = () => navigation.navigate('Main', { screen: 'HomeMain' })
   /** 查订单(对齐 miniapp navigateTo /pages/order/list → RN Order 订单列表) */
   const goOrders = () => navigation.navigate('Order')
 
@@ -102,7 +102,7 @@ export function PayResultScreen() {
       amount={amount}
       checking={checking}
       onRefresh={() => void check()}
-      onBackHome={goHome}
+      onBackHome={() => goHomeFromRoot(navigation)}
       onViewOrders={goOrders}
       onBack={() => navigation.goBack()}
       colorScheme={resolvedTheme}

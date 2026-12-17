@@ -12,30 +12,12 @@ import {
   type Agent,
   type AgentPermission,
 } from '@ihui/api-client'
-import { Button, Card, CardContent, CardHeader, CardTitle, VipBadge } from '@ihui/ui-react'
+import { Avatar, Button, Card, CardContent, CardHeader, CardTitle, VipBadge } from '@ihui/ui-react'
 import { useI18n } from '../../../src/i18n'
 import AgentRuntimePanel from '../components/AgentRuntimePanel'
 
-const AVATAR_CLASS =
-  'inline-flex items-center justify-center w-7 h-7 rounded-md bg-muted text-card text-xs font-semibold shrink-0 overflow-hidden'
 const ROW_CLASS = 'flex items-center gap-2'
 const DESC_CLASS = 'm-0 text-xs text-muted leading-normal'
-
-function Avatar({ agent }: { agent: Agent }) {
-  if (agent.avatar) {
-    return (
-      <span className={AVATAR_CLASS} aria-hidden>
-        <img src={agent.avatar} alt={agent.name} className="w-full h-full object-cover" />
-      </span>
-    )
-  }
-  const initial = (agent.name?.trim()?.[0] || 'A').toUpperCase()
-  return (
-    <span className={AVATAR_CLASS} aria-hidden>
-      {initial}
-    </span>
-  )
-}
 
 function AgentList() {
   const navigate = useNavigate()
@@ -105,7 +87,7 @@ function AgentList() {
             >
               <CardHeader>
                 <div className={ROW_CLASS}>
-                  <Avatar agent={a} />
+                  <Avatar src={a.avatar ?? undefined} name={a.name || 'A'} size="sm" />
                   <CardTitle>{a.name}</CardTitle>
                   {a.isVipExclusive ? <VipBadge /> : null}
                 </div>
@@ -233,7 +215,7 @@ function AgentDetail({ id }: { id: string }) {
         <Card>
           <CardHeader>
             <div className={ROW_CLASS}>
-              <Avatar agent={agent} />
+              <Avatar src={agent.avatar ?? undefined} name={agent.name || 'A'} size="sm" />
               <CardTitle>{agent.name}</CardTitle>
               {agent.isVipExclusive ? <VipBadge size="md" /> : null}
             </div>

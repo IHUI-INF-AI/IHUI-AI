@@ -13,7 +13,7 @@
  */
 import { useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { Input, Tappable } from '@ihui/ui-native'
+import { Button, CloseButton, Input, Tappable } from '@ihui/ui-native'
 import { Brain, RefreshCw, Search, X } from 'lucide-react-native'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
@@ -81,27 +81,20 @@ export function MasterMemorySheet({
             ) : null}
           </View>
           {onRefresh ? (
-            <Tappable
-              style={styles.headerAction}
+            <Button
+              variant="icon-muted"
+              size="icon-sm"
               onPress={onRefresh}
               disabled={loading}
-              accessibilityRole="button"
               accessibilityLabel="刷新记忆"
             >
               <RefreshCw
                 size={ICON_SIZES.md}
                 color={loading ? tk.text.secondary : tk.text.secondary}
               />
-            </Tappable>
+            </Button>
           ) : null}
-          <Tappable
-            style={styles.headerAction}
-            onPress={onClose}
-            accessibilityRole="button"
-            accessibilityLabel="关闭"
-          >
-            <X size={ICON_SIZES.md} color={tk.text.secondary} />
-          </Tappable>
+          <CloseButton onPress={onClose} accessibilityLabel="关闭" />
         </View>
 
         {allTotal > 0 ? (
@@ -118,13 +111,15 @@ export function MasterMemorySheet({
               <Input value={keyword} onChangeText={setKeyword} placeholder="搜记忆内容" />
             </View>
             {keyword ? (
-              <Tappable
+              <Button
+                variant="icon-muted"
+                size="icon-3xs"
                 onPress={() => setKeyword('')}
-                accessibilityRole="button"
+
                 accessibilityLabel="清空搜索"
               >
                 <X size={ICON_SIZES.sm} color={tk.text.secondary} />
-              </Tappable>
+              </Button>
             ) : null}
           </View>
         ) : null}

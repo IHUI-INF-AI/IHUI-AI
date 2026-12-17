@@ -5,13 +5,14 @@
 // ai-entry-exempt: 邀请码空态在共享 DistributionScreen 的 qrSheet 内,AI 出口已由该屏 InlineAiAsk 承担 until 2027-03-08
 import { useTheme } from '../context/ThemeContext'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnType,
   rnRadiusFor,
   rnSpacingFor,
   rnSpacing,
+  rnCssLight,
+  DISPLAY_GLYPH_SIZES,
 } from '@ihui/design-tokens'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -95,9 +96,9 @@ export function DistributionScreen() {
     setFloatType(type)
     setFloatVisible(true)
   }, [])
-  // 邀请链接 = 域名/register?inviteCode=user.inviteCode(对齐 Uniapp 分销页分享链接)
+  // 邀请链接 = 域名/sso/register?inviteCode=user.inviteCode（旧 /register 路由不存在，统一到现有 SSO 注册页）
   const inviteCode = user?.inviteCode
-  const inviteLink = inviteCode ? `${INVITE_BASE_URL}/register?inviteCode=${inviteCode}` : ''
+  const inviteLink = inviteCode ? `${INVITE_BASE_URL}/sso/register?inviteCode=${encodeURIComponent(inviteCode)}` : ''
 
   /** 复制邀请链接到剪贴板(对齐 Uniapp 分销页 copyInviteLink,非阻断 Toast 反馈) */
   const handleCopyInviteLink = useCallback(() => {
@@ -412,9 +413,9 @@ export function DistributionScreen() {
       <View ref={qrRef} collapsable={false} style={shellStyles.qrNodeBox}>
         <QRCode
           value={inviteLink}
-          size={176}
-          color={tokens.text.primary}
-          backgroundColor={tokens.surface.light}
+          size={DISPLAY_GLYPH_SIZES.qrCanvas}
+          color={rnCssLight.foreground}
+          backgroundColor={rnCssLight.card}
           ecl="M"
         />
       </View>
@@ -521,9 +522,7 @@ const shellStyles = {
     width: 200,
     height: 200,
     borderRadius: rnRadiusFor.panel,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.default,
-    backgroundColor: tokens.surface.card,
+    backgroundColor: rnCssLight.card,
     alignItems: 'center',
     justifyContent: 'center',
   } as const,

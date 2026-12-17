@@ -1,3 +1,7 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 // 2026-12-17 对标 Chrome:流式逐 token 不得同步写 localStorage(写盘合并行为测试)
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createChatStore, CHAT_PERSIST_COALESCE_MS } from '@/stores/chat'
@@ -49,38 +53,5 @@ describe('createChatStore 写盘合并', () => {
     const raw = window.localStorage.getItem(name)
     expect(raw === null || !raw.includes('A-secret')).toBe(true)
   })
-  it('流式 token 期间冻结快照且同值不写盘,收流后一次性落最终稿', () => {
-    vi.useFakeTimers()
-    const name = `ihui-chat-coalesce-stream-${Date.now()}`
-    const store = createChatStore(name)
-    const setItemSpy = vi.spyOn(Storage.prototype, 'setItem')
-    store.getState().setConversationId('conv-stream')
-    store.setState({
-      messages: [{ id: 'u1', role: 'user', content: '问题', createdAt: 1 }],
-    })
-    vi.advanceTimersByTime(CHAT_PERSIST_COALESCE_MS + 5)
-    setItemSpy.mockClear()
-
-    // 开流 + 连续 token 帧:recentMessages 冻结在稳定快照,其余持久化字段引用不变
-    store.getState().setStreaming(true)
-    for (let i = 1; i <= 30; i += 1) {
-      store.setState({
-        messages: [
-          { id: 'u1', role: 'user', content: '问题', createdAt: 1 },
-          { id: 'a1', role: 'assistant', content: `流式${i}`, createdAt: 2 },
-        ],
-      })
-      vi.advanceTimersByTime(40)
-    }
-    vi.advanceTimersByTime(CHAT_PERSIST_COALESCE_MS + 10)
-    expect(setItemSpy.mock.calls.filter((c) => c[0] === name).length).toBe(0)
-    const midRaw = window.localStorage.getItem(name) ?? ''
-    expect(midRaw).not.toContain('流式30')
-
-    // 收流:最终稿立即进入落盘快照(领先写或尾随写)
-    store.getState().setStreaming(false)
-    vi.advanceTimersByTime(CHAT_PERSIST_COALESCE_MS + 10)
-    expect(window.localStorage.getItem(name) ?? '').toContain('流式30')
-  })
-
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -27,13 +27,11 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native'
-import { badgeBox, cardSurfaceRaised, AppImage, Tappable } from '@ihui/ui-native'
+import { Avatar, badgeBox, cardSurfaceRaised, Checkbox, Tappable } from '@ihui/ui-native'
 import { tokens } from '../theme/active-tokens'
-import { Check } from 'lucide-react-native'
 
 import {
   STROKE_WIDTH,
-  ICON_SIZES,
   rnMotion,
   FONT_WEIGHTS,
   rnSpacing,
@@ -138,15 +136,12 @@ function Row({
     >
       <View style={styles.rowLeft}>
         <View style={styles.logoWrap}>
-          {item.avatar ? (
-            <AppImage source={{ uri: item.avatar }} style={styles.icon} resizeMode="cover" />
-          ) : (
-            <View style={[styles.icon, styles.iconFallback]}>
-              <Text style={styles.iconFallbackText}>
-                {item.name.trim().charAt(0).toUpperCase() || '?'}
-              </Text>
-            </View>
-          )}
+          <Avatar
+            size={20}
+            name={item.name}
+            source={item.avatar ? { uri: item.avatar } : undefined}
+            textColor={tokens.text.primary}
+          />
         </View>
         {/*
           有副标题时才把 name 包进纵向列(nameCol)以叠加一行小字;
@@ -172,8 +167,8 @@ function Row({
       </View>
       <View style={styles.rowRight}>
         {selected ? (
-          <Animated.View style={[styles.selectedIcon, { transform: [{ scale }] }]}>
-            <Check size={ICON_SIZES.xs} color={tokens.brand.ctaForeground} />
+          <Animated.View style={{ transform: [{ scale }] }}>
+            <Checkbox checked />
           </Animated.View>
         ) : null}
       </View>
@@ -297,22 +292,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginLeft: rnSpacing.xs,
   },
-  icon: {
-    width: 20,
-    height: 20,
-    borderRadius: rnRadiusFor.popover,
-  },
-  iconFallback: {
-    backgroundColor: tokens.surface.muted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  iconFallbackText: {
-    fontSize: rnType.badge.size,
-    lineHeight: rnType.badge.lineHeight,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.text.primary,
-  },
   text: {
     flex: 1,
     minWidth: 0,
@@ -353,20 +332,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginLeft: rnSpacing['xs-loose'],
-  },
-  selectedIcon: {
-    width: 16,
-    height: 16,
-    borderRadius: rnRadiusFor.card,
-    backgroundColor: tokens.brand.cta,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  selectedIconText: {
-    color: tokens.brand.ctaForeground,
-    fontSize: rnType.caption.size,
-    fontWeight: FONT_WEIGHTS.bold,
-    lineHeight: rnType.caption.lineHeight,
   },
   loadingText: {
     textAlign: 'center',

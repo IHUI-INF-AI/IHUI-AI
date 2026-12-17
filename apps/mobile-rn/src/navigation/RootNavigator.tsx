@@ -75,6 +75,7 @@ import { MasterScheduleScreen } from '../screens/MasterScheduleScreen'
 import { MasterLedgerScreen } from '../screens/MasterLedgerScreen'
 import { MasterExpandScreen } from '../screens/MasterExpandScreen'
 import { MasterMonetizeScreen } from '../screens/MasterMonetizeScreen'
+import { MasterTeamsScreen } from '../screens/MasterTeamsScreen'
 import { MasterAgentChatScreen } from '../screens/MasterAgentChatScreen'
 import { PersonalHubScreen } from '../screens/PersonalHubScreen'
 import SecurityCenterScreen from '../screens/SecurityCenterScreen'
@@ -361,6 +362,7 @@ import { AgentEditScreen } from '../screens/AgentEditScreen'
 import { ArticleDetailScreen } from '../screens/ArticleDetailScreen'
 import { ExamIntroScreen } from '../screens/ExamIntroScreen'
 import { ShareLandingScreen } from '../screens/ShareLandingScreen'
+import { ChatShareScreen } from '../screens/ChatShareScreen'
 import { ArticleListScreen } from '../screens/ArticleListScreen'
 import { PostDetailScreen } from '../screens/PostDetailScreen'
 import { PostCreateScreen } from '../screens/PostCreateScreen'
@@ -386,7 +388,6 @@ import { MessageChatScreen } from '../screens/MessageChatScreen'
 import { NotificationListScreen } from '../screens/NotificationListScreen'
 import { SearchScreen } from '../screens/SearchScreen'
 import { HistoryScreen } from '../screens/HistoryScreen'
-import { BookmarkScreen } from '../screens/BookmarkScreen'
 import { ShareScreen } from '../screens/ShareScreen'
 import { SharedDemoScreen } from '../screens/SharedDemoScreen'
 import AigcCoverScreen from '../screens/AigcCoverScreen'
@@ -447,7 +448,6 @@ import { OrderScreen } from '../screens/OrderScreen'
 import SettingsScreen from '../screens/SettingsScreen'
 import OnDeviceModelScreen from '../screens/OnDeviceModelScreen'
 import { FavoritesScreen } from '../screens/FavoritesScreen'
-import { FavoriteScreen } from '../screens/FavoriteScreen'
 import { FollowScreen } from '../screens/FollowScreen'
 import { SubscriptionsScreen } from '../screens/SubscriptionsScreen'
 import { CertificateScreen } from '../screens/CertificateScreen'
@@ -582,7 +582,6 @@ export type RootStackParamList = {
   Favorites: undefined
   // Following(2026-09-04 收敛):功能为 Follow 子集,路由删除,菜单入口并入 Follow
   Subscriptions: undefined
-  Agent: undefined
   Register: undefined
   OrderRefund: undefined
   Payment: undefined
@@ -595,7 +594,6 @@ export type RootStackParamList = {
   ReferralCenter: undefined
   Certificate: undefined
   Follow: undefined
-  Favorite: undefined
   MessageCenter: { type?: string } | undefined
   ProfileEdit: undefined
   /** 「我的」页长尾入口收口页(首页九宫格只留高频,低频功能在此分组折叠 + 搜索) */
@@ -649,6 +647,8 @@ export type RootStackParamList = {
   MasterExpand: undefined
   /** 一人公司 · 变现路径（2026-12-17 立）：上架草案 / 检查清单 / 预填上架页 / 跟进提醒 */
   MasterMonetize: undefined
+  /** 协作团队（2026-12-17 立）：建队 / 拉智能体 / 团队通讯与直接派单 */
+  MasterTeams: undefined
   /** 子智能体单聊（2026-12-16 立）：直接问某只智能体，不派单不改配置 */
   MasterAgentChat: { agentId: string; name?: string }
   PersonalHub: undefined
@@ -899,8 +899,7 @@ export type RootStackParamList = {
   RefundHistory: undefined
   PointRule: undefined
   PointHistory: undefined
-  VipLevel: { id: string }
-  // nav-B:跨端逻辑名 pages/vip/upgrade 在 RN 的落点,复用 VipLevel 壳(同一屏,参数契约一致)
+  // nav-B:跨端逻辑名 pages/vip/upgrade 在 RN 的唯一落点(旧 VipLevel 重复路由已并入)
   VipUpgrade: { id: string }
   VipBenefit: undefined
   VipCompare: undefined
@@ -957,9 +956,8 @@ export type RootStackParamList = {
   NoteList: undefined
   StudyPlan: undefined
   StudyProgress: undefined
+  // 考试记录详情(成绩页与 ExamHistory 列表条目统一落此),一个屏只保留一条路由
   ExamResult: { id: string }
-  // nav-B:考试记录详情(ExamHistory 列表条目落点),复用 ExamResult 壳,参数为记录 id
-  ExamDetail: { id: string }
   ExamHistory: undefined
   ExamQuestion: { examId: string }
   // 门 301 还账(2026-11-06):试卷介绍屏 RN 腿,入口由 ExamScreen「开始考试」进入
@@ -971,10 +969,11 @@ export type RootStackParamList = {
   NotificationList: undefined
   Search: { q?: string } | undefined
   History: undefined
-  Bookmark: undefined
   Share: undefined
   // 门 301 还账(2026-11-06):分享落地页 RN 腿,入口为 web 分享链接 h5/share/:code deep link
   ShareLanding: { code: string }
+  // 2026-12-17:会话分享 16 位 token 深链 /chat/share/:id 独立原生屏(此前误映射 ShareLanding)
+  ChatShare: { id: string }
   SharedDemo: undefined
   // 2026-12-06 去冗余:Recharge 合并进 AppTopup(两者同组件同参数,Recharge 原为钱包页占位名)。
   AigcCover: { id: string; title: string }
@@ -1475,6 +1474,11 @@ function RootNavigatorInner() {
               options={{ headerShown: false }}
             />
             <RootStack.Screen
+              name="MasterTeams"
+              component={MasterTeamsScreen}
+              options={{ headerShown: false }}
+            />
+            <RootStack.Screen
               name="MasterAgentChat"
               component={MasterAgentChatScreen}
               options={{ headerShown: false }}
@@ -1723,7 +1727,6 @@ function RootNavigatorInner() {
             <RootStack.Screen name="RefundHistory" component={RefundHistoryScreen} />
             <RootStack.Screen name="PointRule" component={PointRuleScreen} />
             <RootStack.Screen name="PointHistory" component={PointHistoryScreen} />
-            <RootStack.Screen name="VipLevel" component={VipLevelScreen} />
             <RootStack.Screen name="VipUpgrade" component={VipLevelScreen} />
             <RootStack.Screen name="VipBenefit" component={VipBenefitScreen} />
             <RootStack.Screen name="VipCompare" component={VipCompareScreen} />
@@ -1780,7 +1783,6 @@ function RootNavigatorInner() {
             <RootStack.Screen name="StudyPlan" component={StudyPlanScreen} />
             <RootStack.Screen name="StudyProgress" component={StudyProgressScreen} />
             <RootStack.Screen name="ExamResult" component={ExamResultScreen} />
-            <RootStack.Screen name="ExamDetail" component={ExamResultScreen} />
             <RootStack.Screen name="ExamHistory" component={ExamHistoryScreen} />
             <RootStack.Screen name="ExamQuestion" component={ExamQuestionScreen} />
             <RootStack.Screen name="ExamIntro" component={ExamIntroScreen} />
@@ -1791,9 +1793,9 @@ function RootNavigatorInner() {
             <RootStack.Screen name="NotificationList" component={NotificationListScreen} />
             <RootStack.Screen name="Search" component={SearchScreen} />
             <RootStack.Screen name="History" component={HistoryScreen} />
-            <RootStack.Screen name="Bookmark" component={BookmarkScreen} />
             <RootStack.Screen name="Share" component={ShareScreen} />
             <RootStack.Screen name="ShareLanding" component={ShareLandingScreen} />
+        <RootStack.Screen name="ChatShare" component={ChatShareScreen} />
             <RootStack.Screen name="SharedDemo" component={SharedDemoScreen} />
             {/* 2026-12-06 去冗余:Recharge 别名已删,统一走 AppTopup(同一屏/同参数,原别名是钱包页占位遗留)。 */}
             <RootStack.Screen name="AigcCover" component={AigcCoverScreen} />
@@ -1902,14 +1904,12 @@ function RootNavigatorInner() {
             <RootStack.Screen name="Settings" component={SettingsScreen} />
             <RootStack.Screen name="OnDeviceModel" component={OnDeviceModelScreen} />
             <RootStack.Screen name="Favorites" component={FavoritesScreen} />
-            <RootStack.Screen name="Favorite" component={FavoriteScreen} />
             <RootStack.Screen name="Follow" component={FollowScreen} />
             <RootStack.Screen name="Subscriptions" component={SubscriptionsScreen} />
             <RootStack.Screen name="Certificate" component={CertificateScreen} />
             <RootStack.Screen name="MessageCenter" component={MessageCenterScreen} />
             <RootStack.Screen name="ProfileEdit" component={ProfileEditScreen} />
             <RootStack.Screen name="ProfileAllFunctions" component={ProfileAllFunctionsScreen} />
-            <RootStack.Screen name="Agent" component={AgentScreen} />
             {/* P0(2026-09-04):讲师列表/详情(镜像 miniapp pages/teacher/*,课程交易链路) */}
             <RootStack.Screen name="TeacherList" component={TeacherListScreen} />
             <RootStack.Screen name="TeacherDetail" component={TeacherDetailScreen} />

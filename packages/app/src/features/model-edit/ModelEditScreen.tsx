@@ -32,7 +32,14 @@ import { BrandHero } from '../../components/BrandHero'
 import { assertRequiredPort } from '../../host/ports'
 import { MODEL_EDIT_READ_ONLY_FIELDS } from '@ihui/shared/constants'
 
-import { cardSurface, Button, buttonForeground, Tappable } from '@ihui/ui-native'
+import {
+  cardSurface,
+  Avatar,
+  Button,
+  buttonForeground,
+  OptionChip,
+  Tappable,
+} from '@ihui/ui-native'
 /** 模型编辑共享屏 — props 注入式表单型跨端组件 */
 export type {
   ModelEditAudience,
@@ -123,9 +130,7 @@ export function ModelEditScreen({
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.baseCard}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{baseInfo.name.charAt(0)}</Text>
-          </View>
+          <Avatar size={48} name={baseInfo.name} style={{ marginRight: rnSpacing.md }} />
           <View style={styles.baseMain}>
             <Text style={styles.baseName} numberOfLines={1}>
               {baseInfo.name}
@@ -150,20 +155,27 @@ export function ModelEditScreen({
           {categoryOptions.map((c) => {
             const active = fields.categories.includes(c.id)
             return (
-              <Tappable
-                accessibilityRole="button"
+              <OptionChip
                 key={c.id}
-                style={[
-                  styles.chip,
-                  active && styles.chipActive,
-                  isCategoryReadOnly && styles.chipDisabled,
-                ]}
-                onPress={isCategoryReadOnly ? undefined : () => onToggleCategory(c.id)}
+                role="checkbox"
+                selected={active}
                 disabled={isCategoryReadOnly}
-                accessibilityState={{ disabled: isCategoryReadOnly }}
-              >
-                <Text style={[styles.chipText, active && styles.chipTextActive]}>{c.label}</Text>
-              </Tappable>
+                onPress={() => onToggleCategory(c.id)}
+                label={c.label}
+                variant="solid"
+                palette={{
+                  activeBg: tk.surface.muted,
+                  activeBorder: tk.stroke.selected,
+                  activeText: tk.text.primary,
+                  activeWeight: FONT_WEIGHTS.semibold,
+                  inactiveBg: tk.surface.inputBg,
+                  inactiveBorder: tk.stroke.default,
+                  inactiveText: tk.text.medium,
+                  inactiveWeight: FONT_WEIGHTS.regular,
+                }}
+                style={[styles.chip, isCategoryReadOnly && styles.chipDisabled]}
+                textStyle={styles.chipText}
+              />
             )
           })}
         </View>
@@ -176,20 +188,27 @@ export function ModelEditScreen({
           {deptOptions.map((d) => {
             const active = fields.dept === d.id
             return (
-              <Tappable
-                accessibilityRole="button"
+              <OptionChip
                 key={d.id}
-                style={[
-                  styles.chip,
-                  active && styles.chipActive,
-                  isDeptReadOnly && styles.chipDisabled,
-                ]}
-                onPress={isDeptReadOnly ? undefined : () => onChange('dept', d.id)}
+                role="radio"
+                selected={active}
                 disabled={isDeptReadOnly}
-                accessibilityState={{ disabled: isDeptReadOnly }}
-              >
-                <Text style={[styles.chipText, active && styles.chipTextActive]}>{d.label}</Text>
-              </Tappable>
+                onPress={() => onChange('dept', d.id)}
+                label={d.label}
+                variant="solid"
+                palette={{
+                  activeBg: tk.surface.muted,
+                  activeBorder: tk.stroke.selected,
+                  activeText: tk.text.primary,
+                  activeWeight: FONT_WEIGHTS.semibold,
+                  inactiveBg: tk.surface.inputBg,
+                  inactiveBorder: tk.stroke.default,
+                  inactiveText: tk.text.medium,
+                  inactiveWeight: FONT_WEIGHTS.regular,
+                }}
+                style={[styles.chip, isDeptReadOnly && styles.chipDisabled]}
+                textStyle={styles.chipText}
+              />
             )
           })}
         </View>
@@ -199,16 +218,26 @@ export function ModelEditScreen({
           {SALE_TYPE_OPTIONS.map((opt) => {
             const active = fields.saleType === opt.id
             return (
-              <Tappable
-                accessibilityRole="button"
+              <OptionChip
                 key={opt.id}
-                style={[styles.chip, active && styles.chipActive]}
+                role="radio"
+                selected={active}
                 onPress={() => onChange('saleType', opt.id)}
-              >
-                <Text style={[styles.chipText, active && styles.chipTextActive]}>
-                  {t(opt.labelKey)}
-                </Text>
-              </Tappable>
+                label={t(opt.labelKey)}
+                variant="solid"
+                palette={{
+                  activeBg: tk.surface.muted,
+                  activeBorder: tk.stroke.selected,
+                  activeText: tk.text.primary,
+                  activeWeight: FONT_WEIGHTS.semibold,
+                  inactiveBg: tk.surface.inputBg,
+                  inactiveBorder: tk.stroke.default,
+                  inactiveText: tk.text.medium,
+                  inactiveWeight: FONT_WEIGHTS.regular,
+                }}
+                style={styles.chip}
+                textStyle={styles.chipText}
+              />
             )
           })}
         </View>
@@ -223,22 +252,27 @@ export function ModelEditScreen({
               {cycleOptions.map((c) => {
                 const active = fields.cycle === c.value
                 return (
-                  <Tappable
-                    accessibilityRole="button"
+                  <OptionChip
                     key={c.value}
-                    style={[
-                      styles.chip,
-                      active && styles.chipActive,
-                      isCycleReadOnly && styles.chipDisabled,
-                    ]}
-                    onPress={isCycleReadOnly ? undefined : () => onChange('cycle', c.value)}
+                    role="radio"
+                    selected={active}
                     disabled={isCycleReadOnly}
-                    accessibilityState={{ disabled: isCycleReadOnly }}
-                  >
-                    <Text style={[styles.chipText, active && styles.chipTextActive]}>
-                      {c.label}
-                    </Text>
-                  </Tappable>
+                    onPress={() => onChange('cycle', c.value)}
+                    label={c.label}
+                    variant="solid"
+                    palette={{
+                      activeBg: tk.surface.muted,
+                      activeBorder: tk.stroke.selected,
+                      activeText: tk.text.primary,
+                      activeWeight: FONT_WEIGHTS.semibold,
+                      inactiveBg: tk.surface.inputBg,
+                      inactiveBorder: tk.stroke.default,
+                      inactiveText: tk.text.medium,
+                      inactiveWeight: FONT_WEIGHTS.regular,
+                    }}
+                    style={[styles.chip, isCycleReadOnly && styles.chipDisabled]}
+                    textStyle={styles.chipText}
+                  />
                 )
               })}
             </View>
@@ -265,20 +299,27 @@ export function ModelEditScreen({
                   {freeDurations.map((d) => {
                     const active = fields.freeDur === d
                     return (
-                      <Tappable
-                        accessibilityRole="button"
+                      <OptionChip
                         key={d}
-                        style={[
-                          styles.chip,
-                          active && styles.chipActive,
-                          isFreeDurReadOnly && styles.chipDisabled,
-                        ]}
-                        onPress={isFreeDurReadOnly ? undefined : () => onChange('freeDur', d)}
+                        role="radio"
+                        selected={active}
                         disabled={isFreeDurReadOnly}
-                        accessibilityState={{ disabled: isFreeDurReadOnly }}
-                      >
-                        <Text style={[styles.chipText, active && styles.chipTextActive]}>{d}</Text>
-                      </Tappable>
+                        onPress={() => onChange('freeDur', d)}
+                        label={String(d)}
+                        variant="solid"
+                        palette={{
+                          activeBg: tk.surface.muted,
+                          activeBorder: tk.stroke.selected,
+                          activeText: tk.text.primary,
+                          activeWeight: FONT_WEIGHTS.semibold,
+                          inactiveBg: tk.surface.inputBg,
+                          inactiveBorder: tk.stroke.default,
+                          inactiveText: tk.text.medium,
+                          inactiveWeight: FONT_WEIGHTS.regular,
+                        }}
+                        style={[styles.chip, isFreeDurReadOnly && styles.chipDisabled]}
+                        textStyle={styles.chipText}
+                      />
                     )
                   })}
                 </View>
@@ -292,26 +333,27 @@ export function ModelEditScreen({
               {discountOptions.map((d) => {
                 const active = fields.discount === d.id
                 return (
-                  <Tappable
-                    accessibilityRole="button"
+                  <OptionChip
                     key={d.id}
-                    style={[
-                      styles.chip,
-                      active && styles.chipActive,
-                      isDiscountReadOnly && styles.chipDisabled,
-                    ]}
-                    onPress={
-                      isDiscountReadOnly
-                        ? undefined
-                        : () => onChange('discount', active ? '' : d.id)
-                    }
+                    role="checkbox"
+                    selected={active}
                     disabled={isDiscountReadOnly}
-                    accessibilityState={{ disabled: isDiscountReadOnly }}
-                  >
-                    <Text style={[styles.chipText, active && styles.chipTextActive]}>
-                      {d.label}
-                    </Text>
-                  </Tappable>
+                    onPress={() => onChange('discount', active ? '' : d.id)}
+                    label={d.label}
+                    variant="solid"
+                    palette={{
+                      activeBg: tk.surface.muted,
+                      activeBorder: tk.stroke.selected,
+                      activeText: tk.text.primary,
+                      activeWeight: FONT_WEIGHTS.semibold,
+                      inactiveBg: tk.surface.inputBg,
+                      inactiveBorder: tk.stroke.default,
+                      inactiveText: tk.text.medium,
+                      inactiveWeight: FONT_WEIGHTS.regular,
+                    }}
+                    style={[styles.chip, isDiscountReadOnly && styles.chipDisabled]}
+                    textStyle={styles.chipText}
+                  />
                 )
               })}
             </View>
@@ -326,20 +368,27 @@ export function ModelEditScreen({
           {audienceOptions.map((a) => {
             const active = fields.audience === a.value
             return (
-              <Tappable
-                accessibilityRole="button"
+              <OptionChip
                 key={a.value}
-                style={[
-                  styles.chip,
-                  active && styles.chipActive,
-                  isAudienceReadOnly && styles.chipDisabled,
-                ]}
-                onPress={isAudienceReadOnly ? undefined : () => onChange('audience', a.value)}
+                role="radio"
+                selected={active}
                 disabled={isAudienceReadOnly}
-                accessibilityState={{ disabled: isAudienceReadOnly }}
-              >
-                <Text style={[styles.chipText, active && styles.chipTextActive]}>{a.label}</Text>
-              </Tappable>
+                onPress={() => onChange('audience', a.value)}
+                label={a.label}
+                variant="solid"
+                palette={{
+                  activeBg: tk.surface.muted,
+                  activeBorder: tk.stroke.selected,
+                  activeText: tk.text.primary,
+                  activeWeight: FONT_WEIGHTS.semibold,
+                  inactiveBg: tk.surface.inputBg,
+                  inactiveBorder: tk.stroke.default,
+                  inactiveText: tk.text.medium,
+                  inactiveWeight: FONT_WEIGHTS.regular,
+                }}
+                style={[styles.chip, isAudienceReadOnly && styles.chipDisabled]}
+                textStyle={styles.chipText}
+              />
             )
           })}
         </View>
@@ -370,21 +419,6 @@ function createStyles(tk: AppThemeTokens) {
     headerSpacer: { width: 40 },
     body: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     baseCard: { flexDirection: 'row', marginBottom: rnSpacing.sm },
-    avatar: {
-      width: 48,
-      height: 48,
-      borderRadius: rnRadius['2xl'],
-      backgroundColor: tk.surface.muted,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginRight: rnSpacing.md,
-    },
-    avatarText: {
-      fontSize: rnType.heading.size,
-      lineHeight: rnType.heading.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
     baseMain: { flex: 1 },
     baseName: {
       fontSize: rnType.title.size,
@@ -423,19 +457,12 @@ function createStyles(tk: AppThemeTokens) {
       height: rnControlHeight.regular,
       borderRadius: rnRadius.md,
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.inputBg,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
-    chipActive: { borderColor: tk.stroke.selected, backgroundColor: tk.stroke.subtle },
     chipDisabled: { opacity: 0.55 },
     chipText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
-      color: tk.text.medium,
     },
-    chipTextActive: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
     paidCard: {
       ...cardSurface(tk),
       marginTop: rnSpacing.md,

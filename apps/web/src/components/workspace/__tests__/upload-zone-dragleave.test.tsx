@@ -25,12 +25,12 @@ vi.mock('lucide-react', () => ({
  * G-815968 UploadZone dragleave 守卫(正反成对)。
  *
  * dragleave 在指针于区域内子元素间移动时也会触发;若无 relatedTarget 守卫,
- * 遮罩(dragging 态,体现为 border-brand-accent-deep + bg-primary/5)会被误闪掉。
+ * 遮罩(dragging 态,体现为 border-stroke-selected + bg-primary/5)会被误闪掉。
  * ① relatedTarget 落在区域内 ⇒ dragging 保持 true;② 落在容器外 ⇒ 复位 false。
  */
 
-const DRAGGING_CLASS = 'border-brand-accent-deep'
-const IDLE_CLASS = 'border-input'
+const DRAGGING_CLASS = 'border-stroke-selected'
+const IDLE_CLASS = 'border-stroke-field'
 
 /**
  * happy-dom / jsdom 都没有 DragEvent 构造器,fireEvent.dragLeave 的 relatedTarget

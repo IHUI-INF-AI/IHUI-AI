@@ -9,7 +9,6 @@ import {
   Link2,
   Key,
   Settings,
-  Activity,
   UserX,
   Shield,
   Download,
@@ -23,7 +22,6 @@ import {
   Monitor,
   ShieldCheck,
   UserShield,
-  Palette,
 } from 'lucide-react'
 
 /**
@@ -32,7 +30,7 @@ import {
  * 2026-12-16 实测事故:lucide 的 `LogIn` 在 Next 桶优化(optimizePackageImports)下被解析成
  * undefined,设置中心导航渲染到这一项就抛 `Element type is invalid`,整页被 loading 骨架永久兜住
  * (HTTP 仍是 200,服务端日志每次请求新增一条 digest 1059497589)。冒烟实测命中
- * /settings/appearance 与 /settings/preferences,其余设置子页被未登录重定向挡住才没暴露。
+ * /settings/preferences,其余设置子页被未登录重定向挡住才没暴露。
  * 同一坑 2026-12-15 已在 auth-gate-prompt 撞过(6 个页面崩),此处按同一口径内联。
  * 本文件是 .ts 不能写 JSX,故用 createElement 构造。
  */
@@ -98,10 +96,8 @@ export const NAV_GROUPS: readonly SettingsNavGroup[] = [
     labelKey: 'navPreferences',
     items: [
       { href: '/settings/notifications', labelKey: 'notificationsTitle', icon: Bell },
-      { href: '/settings/activity', labelKey: 'activityTitle', icon: Activity },
       { href: '/settings/preferences', labelKey: 'preferencesTitle', icon: Settings },
-      // 2026-11-15:外观与排版(字号/字重/行高/宽度/详细度/AI 回复风格)独立成页
-      { href: '/settings/appearance', labelKey: 'appearance', icon: Palette },
+      // 2026-12-17:外观与排版已并入 /settings/preferences,不再保留独立入口。
     ],
   },
   {
@@ -154,12 +150,6 @@ export const SUB_PAGES = [
     icon: Settings,
     titleKey: 'preferencesTitle',
     descKey: 'preferencesDesc',
-  },
-  {
-    href: '/settings/activity',
-    icon: Activity,
-    titleKey: 'activityTitle',
-    descKey: 'activityDesc',
   },
   {
     href: '/settings/account-deletion',

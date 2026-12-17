@@ -82,7 +82,7 @@ export function McpResourceViewer({ resource }: McpResourceViewerProps) {
       {isApp ? (
         <McpAppFrame server={server} uri={uri} html={content} title={name} />
       ) : isImage && content ? (
-        <div className="flex justify-center rounded-lg border border-stroke-default p-3">
+        <div className="flex justify-center rounded-lg p-3">
           <Image
             src={toMediaImageUrl(content)}
             alt={name}

@@ -42,6 +42,84 @@ export function createMasterReportStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.danger.deepText,
     },
+    reportFilterRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: rnSpacing.xs,
+      marginHorizontal: rnSpacing['sm-loose'],
+      marginBottom: rnSpacing.sm,
+    },
+    reportHighlight: {
+      backgroundColor: tk.warning.amberLight,
+      color: tk.warning.amberText,
+      borderRadius: rnRadiusFor.tiny,
+    },
+    reportFilterEmptyBox: {
+      alignItems: 'center',
+      gap: rnSpacing.sm,
+      paddingHorizontal: rnSpacing['sm-loose'],
+      paddingVertical: rnSpacing.lg,
+    },
+    reportFilterEmpty: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.text.secondary,
+      textAlign: 'center',
+    },
+    reportSuggestingNotice: {
+      marginHorizontal: rnSpacing['sm-loose'],
+      marginBottom: rnSpacing.sm,
+      paddingHorizontal: rnSpacing.sm,
+      paddingVertical: rnSpacing['xs-loose'],
+      borderRadius: rnRadiusFor.popover,
+      backgroundColor: tk.surface.muted,
+    },
+    reportSuggestingText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
+    reportBatchNotice: {
+      marginHorizontal: rnSpacing['sm-loose'],
+      marginBottom: rnSpacing.sm,
+      paddingHorizontal: rnSpacing.sm,
+      paddingVertical: rnSpacing.xs,
+      gap: rnSpacing.xs,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.stroke.default,
+      borderRadius: rnRadiusFor.popover,
+      backgroundColor: tk.surface.card,
+    },
+    reportBatchNoticeHead: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      justifyContent: 'space-between',
+      gap: rnSpacing.sm,
+    },
+    reportBatchNoticeTitle: {
+      flex: 1,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
+    reportBatchNoticeClose: {
+      paddingHorizontal: rnSpacing.xs,
+      paddingVertical: rnSpacing['2xs'],
+      borderRadius: rnRadiusFor.chip,
+    },
+    reportBatchNoticeCloseText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
+    reportBatchReceiptScroll: { maxHeight: rnSpacing['4xl'] * 3 },
+    reportBatchNoticeLine: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     reportList: { flex: 1 },
     reportListContent: {
       paddingHorizontal: rnSpacing['sm-loose'],
@@ -107,6 +185,13 @@ export function createMasterReportStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.xs,
       gap: rnSpacing.sm,
     },
+    reportGroupMore: {
+      borderTopWidth: STROKE_WIDTH.hairline,
+      borderTopColor: tk.stroke.default,
+      paddingHorizontal: rnSpacing.sm,
+      paddingVertical: rnSpacing.xs,
+      alignItems: 'flex-start',
+    },
     reportItem: { gap: rnSpacing['2xs'] },
     reportItemHead: {
       flexDirection: 'row',
@@ -136,6 +221,18 @@ export function createMasterReportStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
+    reportItemError: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.danger.deepText,
+    },
+    reportTimeline: {
+      gap: rnSpacing['2xs'],
+      marginTop: rnSpacing.xs,
+      paddingLeft: rnSpacing.xs,
+      borderLeftWidth: STROKE_WIDTH.hairline,
+      borderLeftColor: tk.stroke.default,
+    },
     reportFooter: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -158,13 +255,6 @@ export function createMasterReportStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.xs,
     },
-    reportAction: {
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
-    },
     reportActionDisabled: { opacity: 0.45 },
     reportActionText: {
       fontSize: rnType.caption.size,
@@ -178,6 +268,14 @@ export function createMasterReportStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
     },
+    reportExecuteNotice: {
+      paddingHorizontal: rnSpacing['sm-loose'],
+      paddingVertical: rnSpacing.xs,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+    },
+    reportExecuteNoticeOk: { color: tk.success.deepText },
+    reportExecuteNoticeFail: { color: tk.danger.deepText },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

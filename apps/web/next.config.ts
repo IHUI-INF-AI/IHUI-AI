@@ -5,7 +5,8 @@
 import type { NextConfig } from 'next'
 import createNextIntlPlugin from 'next-intl/plugin'
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { createRequire } from 'node:module'
+import { dirname, join } from 'node:path'
 import { vueToNextRedirects } from './src/config/redirects.config'
 import { buildAiServiceEdgeRewrites } from './src/config/ai-service-edge'
 import { buildCsp } from './src/config/csp'
@@ -21,6 +22,12 @@ import {
 // 本文件不再写第二份仓库名;同一值经 `env` 注入给客户端(见 nextConfig.env)。
 const isGitHubPages = process.env.GITHUB_PAGES === 'true'
 const basePath = resolveBasePath()
+// lucide-react 只装在 apps/web(共享包 packages/ui-native 只有 RN 版依赖);
+// Turbopack/webpack 的别名若写裸包名 'lucide-react',会从 packages/ui-native 目录向上解析而找不到。
+// 这里按 apps/web 自己的包解析到实体的 lucide-react,让共享包里的 lucide-react-native 导入有唯一落点。
+const webLucideReactDir = dirname(
+  createRequire(join(process.cwd(), 'package.json')).resolve('lucide-react/package.json'),
+)
 
 /**
  * 对外版本号(2026-11-28 全端统一):真源 = 仓库根 `app-version.json`。
@@ -239,7 +246,7 @@ const nextConfig: NextConfig = {
       // web 收编试点:共享屏(React Native 源码)在 web 侧经 react-native-web 承载,
       // lucide-react-native 与 lucide-react 同名导出同构,换成纯 DOM 实现。
       'react-native': 'react-native-web',
-      'lucide-react-native': 'lucide-react',
+      'lucide-react-native': webLucideReactDir,
       // 2026-12-04:next build 走 Turbopack 时,react-native-svg 的 native 入口会把 fabric/TurboModuleRegistry
       // 拖进 web 产物导致构建失败。官方 web 产物 elements.web.js 自带 Svg + 全部形状(纯 DOM,只依赖 web/WebShape),
       // 与 webpack 腿保持同一目标。二维码共享屏的 SVG 渲染走平台注入,不从这里取 SvgXml。
@@ -255,7 +262,7 @@ const nextConfig: NextConfig = {
     config.resolve.alias = config.resolve.alias || {}
     // webpack 构建腿与 turbopack 同一套试点别名(keep in sync)。
     config.resolve.alias['react-native$'] = 'react-native-web'
-    config.resolve.alias['lucide-react-native$'] = 'lucide-react'
+    config.resolve.alias['lucide-react-native$'] = webLucideReactDir
     // react-native-svg 的默认入口是 RN 原生实现(含 Flow 类型语法 + fabric/TurboModuleRegistry),
     // web 腿必须走官方 web 产物 elements.web.js(自带 Svg 与全部形状,纯 DOM);否则 ui-native 的
     // switch 会拖入原生模块,生产构建必失败。turbopack 腿同源(keep in sync)。

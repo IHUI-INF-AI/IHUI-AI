@@ -266,7 +266,7 @@ export function VoiceToolbar(props: VoiceToolbarProps) {
                 aria-hidden="true"
                 className={cn(
                   'h-2.5 w-2.5 shrink-0 rounded-md',
-                  recording ? 'bg-red-500' : 'bg-border',
+                  recording ? 'bg-red-500' : 'bg-stroke-default',
                 )}
               />
             </DropdownMenu.Item>
@@ -288,7 +288,7 @@ export function VoiceToolbar(props: VoiceToolbarProps) {
                 aria-hidden="true"
                 className={cn(
                   'h-2.5 w-2.5 shrink-0 rounded-md',
-                  playback ? 'bg-emerald-500' : 'bg-border',
+                  playback ? 'bg-emerald-500' : 'bg-stroke-default',
                 )}
               />
             </DropdownMenu.Item>
@@ -311,7 +311,7 @@ export function VoiceToolbar(props: VoiceToolbarProps) {
                 aria-hidden="true"
                 className={cn(
                   'h-2.5 w-2.5 shrink-0 rounded-md',
-                  handsFree ? 'bg-sky-500' : 'bg-border',
+                  handsFree ? 'bg-sky-500' : 'bg-stroke-default',
                 )}
               />
             </DropdownMenu.Item>

@@ -2469,8 +2469,12 @@
   "qrCode": {
     "title": "我的二維碼",
     "scanTip": "掃描上方的二維碼,一起學習成長",
-    "share": "分享",
-    "loadFailed": "載入 QR Code 失敗"
+    "share": "分享邀請連結",
+    "loadFailed": "載入 QR Code 失敗",
+    "inviteCode": "邀請碼",
+    "copyCode": "複製邀請碼",
+    "codeCopied": "邀請碼已複製",
+    "copyFailed": "複製失敗，請長按邀請碼手動複製"
   },
   "ranking": {
     "subtitle": "學習排行榜,看看你排第幾",

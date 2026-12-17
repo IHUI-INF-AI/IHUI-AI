@@ -24,6 +24,7 @@ import { RankingDetailScreen } from '@ihui/rn-app'
 import { NavBar } from '../components/NavBar'
 import Drawer, { type DrawerConversationItem, type DrawerTab } from '../components/Drawer'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { goHomeFromRoot } from '../navigation/navigate-root'
 import type { RankingItem } from '@ihui/types'
 import { toRankingRows } from '@ihui/shared'
 import { useI18n } from '../i18n'
@@ -110,7 +111,6 @@ export default function RankingDetailScreenWrapper() {
     setHistory((prev) => prev.filter((c) => c.id !== convId))
   const onOpenSettings = () => navigation.navigate('Settings')
   const onOpenMessages = () => navigation.navigate('MessageCenter')
-  const onGoHome = () => navigation.navigate('Main', { screen: 'HomeMain' })
 
   /**
    * 壳自取数(2026-11-01,2026-12-16 修正数据源):route.params 经 rn-compat 只承载标量
@@ -197,7 +197,7 @@ export default function RankingDetailScreenWrapper() {
         onDeleteConversation={onDeleteConversation}
         onOpenSettings={onOpenSettings}
         onOpenMessages={onOpenMessages}
-        onGoHome={onGoHome}
+        onGoHome={() => goHomeFromRoot(navigation)}
         colorScheme={resolvedTheme}
       />
       <Drawer
@@ -213,7 +213,7 @@ export default function RankingDetailScreenWrapper() {
         onDeleteConversation={onDeleteConversation}
         onOpenSettings={onOpenSettings}
         onOpenMessages={onOpenMessages}
-        onGoHome={onGoHome}
+        onGoHome={() => goHomeFromRoot(navigation)}
       />
     </View>
   )

@@ -83,9 +83,9 @@ jobs:
     # 生产基址必须覆盖到 gradle 的 createBundleReleaseJsAndAssets(见 mobile-apk-build.yml
     # 2026-10-13 那次事故:只挂 prebuild 会让 localhost:8802 被内联进 JS)
     env:
-      EXPO_PUBLIC_API_BASE_URL: https://www.aizhs.top
-      EXPO_PUBLIC_WS_BASE_URL: https://api.aizhs.top
-      EXPO_PUBLIC_WEB_URL: https://aizhs.top
+      EXPO_PUBLIC_API_BASE_URL: https://fast.aizhs.top:8443
+      EXPO_PUBLIC_WS_BASE_URL: https://fast.aizhs.top:8443
+      EXPO_PUBLIC_WEB_URL: https://fast.aizhs.top:8443
       STORE_EXECUTE: ${{ github.event_name == 'push' || inputs.execute }}
       STORE_REQUIRED: ${{ inputs.required || 'google-play' }}
     steps:

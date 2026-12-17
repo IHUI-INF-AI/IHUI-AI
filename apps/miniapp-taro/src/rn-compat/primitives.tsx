@@ -84,6 +84,7 @@ export interface RNCompatProps {
   accessibilityRole?: AccessibilityRole
   accessibilityLabel?: string
   accessibilityHint?: string
+  accessibilityValue?: { min?: number; max?: number; now?: number; text?: string }
   /**
    * 焦点/弹层契约的 RN 原生 props。小程序没有等价能力:
    * 这里只补类型面,让共享屏(Modal 内容节点)在小程序宿主可编译;

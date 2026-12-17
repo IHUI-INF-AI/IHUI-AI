@@ -382,4 +382,61 @@ async def test_handoff_missing_file_fails_before_http() -> None:
     assert envelope["ok"] is False
     assert envelope["error"]["code"] == "ARTIFACT_NOT_FOUND"
     assert calls == []
+
+
+@pytest.mark.asyncio
+async def test_discuss_passes_team_text_rounds_and_key() -> None:
+    captured: dict[str, Any] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured.update(json.loads(request.content))
+        return httpx.Response(
+            200,
+            json={
+                "code": 0,
+                "message": "success",
+                "data": {
+                    "action": "discuss",
+                    "result": {
+                        "duplicated": False,
+                        "entry": {"id": "entry-1", "kind": "message", "text": "一起研讨增长方案"},
+                        "discussion": {"state": "pending", "agents": 3, "rounds": 2},
+                    },
+                },
+            },
+        )
+
+    tool = _tool(handler)
+    envelope = await tool.handle(
+        {
+            "action": "discuss",
+            "teamId": "team-1",
+            "text": "一起研讨增长方案",
+            "rounds": 2,
+            "idempotencyKey": "master-discuss-1",
+            "toMemberId": "should-be-dropped",
+            "dispatch": True,
+        },
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is True
+    assert envelope["data"]["discussion"] == {"state": "pending", "agents": 3, "rounds": 2}
+    # 只带 discuss 自己的字段：收件人/派单开关等无关字段在发 HTTP 前被裁掉。
+    assert captured == {
+        "action": "discuss",
+        "teamId": "team-1",
+        "text": "一起研讨增长方案",
+        "rounds": 2,
+        "idempotencyKey": "master-discuss-1",
+    }
+
+
+def test_discuss_is_in_schema_and_description() -> None:
+    from app.services.master_tools.teams import ACTION_VALUES, DESCRIPTION, INPUT_SCHEMA
+
+    assert "discuss" in ACTION_VALUES
+    assert "discuss" in INPUT_SCHEMA["properties"]["action"]["enum"]
+    assert "rounds" in INPUT_SCHEMA["properties"]
+    assert "discuss" in DESCRIPTION
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

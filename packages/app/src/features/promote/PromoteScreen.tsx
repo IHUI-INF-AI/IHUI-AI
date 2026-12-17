@@ -18,7 +18,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, Refreshable } from '@ihui/ui-native'
 export type { PromoteStatus, PromoteInfo, PromoteInviteRecord, PromoteScreenProps }
 
 const STATUS_KEYS: Record<PromoteStatus, string> = {
@@ -127,13 +127,9 @@ export function PromoteScreen({
                     {copied ? t('promote.copySuccess') : t('promote.copyLink')}
                   </Text>
                 </Button>
-                <Tappable
-                  accessibilityRole="button"
-                  style={[styles.linkBtn, styles.shareBtn]}
-                  onPress={onShare}
-                >
+                <Button variant="secondary" style={styles.linkBtn} onPress={onShare}>
                   <Text style={styles.linkBtnText}>{t('promote.shareBtn')}</Text>
-                </Tappable>
+                </Button>
               </View>
               <Text style={styles.codeText}>
                 {t('promote.referralCode')}: {info.referralCode}
@@ -261,7 +257,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
       alignItems: 'center',
     },
-    shareBtn: { backgroundColor: tk.surface.card },
     // 分享钮底是 surface.card(亮白/暗深),与 linkBtn 同用一档文字时原先取 surface.light —— 亮色主题下
     // 白字压白卡 1.00、暗色主题下 1.21。改用随主题翻面的主文字档后两端各自达标。
     linkBtnText: {

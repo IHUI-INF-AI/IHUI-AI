@@ -8,6 +8,7 @@
  *
  * 一律画在屏的最上层，开关状态来自 use-master-screen-ui，数据来自宿主注入的 props。
  */
+import { reportFilterCounts } from '@ihui/shared/master'
 import { MasterAgentEditorSheet } from './MasterAgentEditorSheet'
 import { MasterAgentCreateSheet } from './MasterAgentCreateSheet'
 import { MasterAgentsSheet } from './master-screen-agents-sheet'
@@ -87,6 +88,8 @@ export function MasterScreenOverlays({
     expandLabel = '扩编',
     onOpenMonetize,
     monetizeLabel = '变现',
+    onOpenTeams,
+    teamsLabel = '协作团队',
     opsGroupLabel = '一人公司',
     onOpenAgentChat,
     memory,
@@ -145,6 +148,7 @@ export function MasterScreenOverlays({
         historyLabel={historyLabel}
         reportsLabel={reportsLabel}
         reportsUnreadCount={reports?.unread ?? 0}
+        reportsPendingCount={reports ? reportFilterCounts(reports.items).pending : 0}
         onOpenReports={
           reports
             ? () => {
@@ -170,6 +174,8 @@ export function MasterScreenOverlays({
         expandLabel={expandLabel}
         onOpenMonetize={onOpenMonetize}
         monetizeLabel={monetizeLabel}
+        onOpenTeams={onOpenTeams}
+        teamsLabel={teamsLabel}
         opsGroupLabel={opsGroupLabel}
         onOpenMemory={memory ? toggleMemory : undefined}
         onOpenPersona={persona ? togglePersona : undefined}
@@ -226,14 +232,32 @@ export function MasterScreenOverlays({
           onClose={() => setReportsOpen(false)}
           styles={styles as never}
           tk={tk}
+          colorScheme={mode}
           items={reports.items}
+          total={reports.total ?? reports.items.length}
+          hasMore={reports.hasMore ?? false}
+          loadingMore={reports.loadingMore ?? false}
           unread={reports.unread}
+          execution={reports.execution ?? null}
+          executing={reports.executing ?? []}
+          suggesting={reports.suggesting ?? []}
           loading={reports.loading ?? false}
           refreshing={reports.refreshing ?? false}
           marking={reports.marking ?? false}
+          executingId={reports.executingId ?? null}
+          followupId={reports.followupId ?? null}
+          batchExecuting={reports.batchExecuting ?? false}
+          batchFollowupExecuting={reports.batchFollowupExecuting ?? false}
           errorText={reports.errorText ?? ''}
           onRefresh={reports.onRefresh}
           onMarkAllRead={reports.onMarkAllRead}
+          onExecute={reports.onExecute}
+          onExecuteBatch={reports.onExecuteBatch}
+          onRequestFollowup={reports.onRequestFollowup}
+          onRequestFollowups={reports.onRequestFollowups}
+          onLoadMore={reports.onLoadMore}
+          onCopyBriefing={reports.onCopyBriefing}
+          onCopyReport={reports.onCopyReport}
           onOpenHistory={onOpenSession ? () => onOpenSession('master-notify') : undefined}
           titleLabel={reportsLabel}
         />

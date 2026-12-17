@@ -204,12 +204,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.danger.deepText,
     },
-    title: {
-      marginTop: rnSpacing.sm,
-      fontSize: rnType.heading.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
     tabsSwitch: {},
     errorBar: {
       paddingVertical: rnSpacing.sm,

@@ -401,7 +401,7 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
                             <span
                               className={cn(
                                 'h-1.5 w-1.5 shrink-0 rounded-full',
-                                active ? 'bg-info' : 'bg-border',
+                                active ? 'bg-info' : 'bg-stroke-default',
                               )}
                             />
                             <span className="truncate">{label}</span>

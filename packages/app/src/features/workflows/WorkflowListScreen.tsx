@@ -18,7 +18,7 @@ import {
 } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
-import { EmptyState } from '../../components/ScreenStates'
+import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
@@ -27,6 +27,7 @@ import { BrandHero } from '../../components/BrandHero'
 import {
   Button,
   Refreshable,
+  OptionChip,
   Tappable,
   badgeBox,
   cardSurfaceRaised,
@@ -154,7 +155,7 @@ export function WorkflowListScreen({
         accessibilityLabel={t('workflowsPage.create')}
         onPress={() => setCreateOpen((o) => !o)}
       >
-        <Plus size={ICON_SIZES.sm} color={tk.brand.ctaForeground} strokeWidth={2.4} />
+        <Plus size={ICON_SIZES.md} color={tk.brand.ctaForeground} strokeWidth={2.4} />
         <Text style={styles.createBtnText}>{t('workflowsPage.create')}</Text>
       </Button>
     </PageShell.Header>
@@ -205,16 +206,26 @@ export function WorkflowListScreen({
             <Text style={styles.fieldLabel}>{t('workflowsPage.fieldTrigger')}</Text>
             <View style={styles.chipRow}>
               {TRIGGER_OPTIONS.map((opt) => (
-                <Tappable
+                <OptionChip
                   key={opt}
-                  style={[styles.chip, trigger === opt && styles.chipActive]}
-                  accessibilityRole="button"
+                  selected={trigger === opt}
+                  role="radio"
                   onPress={() => setTrigger(opt)}
-                >
-                  <Text style={[styles.chipText, trigger === opt && styles.chipActiveText]}>
-                    {t(TRIGGER_KEYS[opt])}
-                  </Text>
-                </Tappable>
+                  label={t(TRIGGER_KEYS[opt])}
+                  variant="solid"
+                  palette={{
+                    activeBg: tk.brand.cta,
+                    activeBorder: tk.stroke.selected,
+                    activeText: tk.brand.ctaForeground,
+                    activeWeight: FONT_WEIGHTS.semibold,
+                    inactiveBg: tk.surface.muted,
+                    inactiveBorder: tk.stroke.strong,
+                    inactiveText: tk.text.secondary,
+                    inactiveWeight: FONT_WEIGHTS.regular,
+                  }}
+                  style={styles.chip}
+                  textStyle={styles.chipText}
+                />
               ))}
             </View>
 
@@ -258,10 +269,7 @@ export function WorkflowListScreen({
             </Button>
           </View>
         ) : loading && items.length === 0 ? (
-          <View style={styles.card}>
-            <View style={styles.skeletonRow} />
-            <View style={styles.skeletonRow} />
-          </View>
+          <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
         ) : items.length === 0 ? (
           <View style={styles.emptyBox}>
             <EmptyState
@@ -348,17 +356,6 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.md,
     },
-    hero: { gap: rnSpacing.xs },
-    heroTitle: {
-      fontSize: rnType.heading.size,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
-    },
-    heroSubtitle: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      color: tk.text.secondary,
-    },
     card: {
       ...cardSurfaceRaised(tk, 'subtle'),
 
@@ -442,16 +439,11 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       paddingVertical: rnSpacing['xs-loose'],
       borderRadius: rnRadius.md,
       borderWidth: STROKE_WIDTH.hairline,
-      borderColor: tk.stroke.strong,
-      backgroundColor: tk.surface.muted,
     },
-    chipActive: { backgroundColor: tk.stroke.selected, borderColor: tk.stroke.selected },
     chipText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
-      color: tk.text.secondary,
     },
-    chipActiveText: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     formErr: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
@@ -480,7 +472,6 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       alignItems: 'center',
     },
     // emptyText 已收编到共享 EmptyState bare 档(2026-12-14);emptyBox 的虚线框属本屏视觉,保留。
-    skeletonRow: { height: 44, borderRadius: rnRadiusFor.card, backgroundColor: tk.surface.muted },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

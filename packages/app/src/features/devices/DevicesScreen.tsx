@@ -55,7 +55,7 @@ import type { DeviceTaskExecutionPayload, DeviceTaskFileDiff, OnToast } from '@i
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 import { DEVICE_TASK_STATUS_KEY } from './device-task-status'
 import { createStyles } from './devices-styles'
-import { Button, Input, Loading, Tappable } from '@ihui/ui-native'
+import { Button, Checkbox, Input, Loading, Tappable } from '@ihui/ui-native'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 /** 屏体端口:文案、时区语言、主题档、返回、轻提示、不可逆动作确认。 */
 export interface DevicesScreenProps {
@@ -401,7 +401,7 @@ export function DevicesScreen({
             disabled={pairing}
           >
             {pairing ? (
-              <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
+              <Loading size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
             ) : (
               <Text style={styles.buttonText}>
                 {pair ? t('devices.pairRegenerate') : t('devices.pairGenerate')}
@@ -513,11 +513,7 @@ export function DevicesScreen({
                         style={styles.checkRow}
                         onPress={() => setReviewDiff((v) => !v)}
                       >
-                        <View style={[styles.checkBox, reviewDiff ? styles.checkBoxOn : null]}>
-                          {reviewDiff ? (
-                            <Check size={ICON_SIZES.xs} color={tk.brand.ctaForeground} />
-                          ) : null}
-                        </View>
+                        <Checkbox checked={reviewDiff} />
                         <View style={styles.checkTextWrap}>
                           <Text style={styles.checkLabel}>{t('devices.reviewDiffToggle')}</Text>
                           <Text style={styles.meta}>{t('devices.reviewDiffHint')}</Text>
@@ -627,19 +623,7 @@ export function DevicesScreen({
                                               )
                                             }
                                           >
-                                            <View
-                                              style={[
-                                                styles.checkBox,
-                                                checked ? styles.checkBoxOn : null,
-                                              ]}
-                                            >
-                                              {checked ? (
-                                                <Check
-                                                  size={ICON_SIZES.xs}
-                                                  color={tk.brand.ctaForeground}
-                                                />
-                                              ) : null}
-                                            </View>
+                                            <Checkbox checked={checked} />
                                             <View style={styles.diffFileMeta}>
                                               <Text style={styles.diffPath} numberOfLines={1}>
                                                 {file.path}

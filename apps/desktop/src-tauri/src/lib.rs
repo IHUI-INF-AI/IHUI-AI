@@ -7336,7 +7336,7 @@ pub fn run() {
             // 现把 ihui:// 条目喂给与 on_open_url 同一个 dispatch_deep_links(闸门/去重/pending
             // 队列/唤起全复用);非深链参数维持只唤起。
             // 默认浏览器拉起：`--ihui-url <url>` 或系统透传的 http/https。
-            // 走 1280 宽独立浏览器窗口，不占右侧窄停靠页。
+            // 走右侧工作区浏览器标签（不弹独立浏览器窗口）。
             // 2026-12-15:文件关联。双击文件 → Launcher 原样透传路径 → 这里单独接住,
             // 转 ihui://open-file 交给前端。**不能**落进下面的 url_from_args ——
             // 那条分支是「用内置浏览器开标签」,拿本地路径去开必然失败。
@@ -7347,12 +7347,9 @@ pub fn run() {
             if let Some(url) = crate::default_browser::url_from_args(&argv) {
                 let handle = app.clone();
                 tauri::async_runtime::spawn(async move {
-                    // 默认浏览器拉起走「新增标签」，不覆盖用户当前正在看的页面。
-                    if crate::embedded_browser::open_tab_for_url(handle, url, None)
-                        .await
-                        .is_none()
-                    {
-                        log::warn!("[default-browser] 打开链接失败");
+                    // 默认浏览器拉起走右侧工作区浏览器标签，不弹独立窗口、不覆盖当前页。
+                    if let Err(e) = crate::embedded_browser_dock::open_link(handle, url).await {
+                        log::warn!("[default-browser] 打开链接失败: {e}");
                     }
                 });
                 return;
@@ -8321,12 +8318,9 @@ pub fn run() {
             if let Some(url) = crate::default_browser::url_from_args(&launch_args) {
                 let handle = app.handle().clone();
                 tauri::async_runtime::spawn(async move {
-                    // 冷启动同样按标签打开；窗口不存在时 open_tab_for_url 会自动开窗。
-                    if crate::embedded_browser::open_tab_for_url(handle, url, None)
-                        .await
-                        .is_none()
-                    {
-                        log::warn!("[default-browser] 冷启动打开链接失败");
+                    // 冷启动同样在右侧工作区浏览器标签打开；不弹独立浏览器窗口。
+                    if let Err(e) = crate::embedded_browser_dock::open_link(handle, url).await {
+                        log::warn!("[default-browser] 冷启动打开链接失败: {e}");
                     }
                 });
             }

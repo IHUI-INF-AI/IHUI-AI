@@ -2,14 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import {
-  ICON_SIZES,
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnType,
-  rnRadiusFor,
-  rnSpacingFor,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
 import { HOME_PAGE_GUTTER_X_PX } from '@ihui/shared/ui/home-layout-spec'
 
 /**
@@ -33,7 +26,7 @@ import { HOME_PAGE_GUTTER_X_PX } from '@ihui/shared/ui/home-layout-spec'
  */
 import { tokens, currentRnTheme } from '../theme/active-tokens'
 import { MoreLink, SegmentedTabs } from '@ihui/rn-app'
-import { useState } from 'react'
+import { useTabSelection } from '../hooks/use-tab-selection'
 import {
   FlatList,
   StyleSheet,
@@ -43,7 +36,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
-import { badgeTextStyle, badgeBox, cardSurfaceRaised, Tappable } from '@ihui/ui-native'
+import { Avatar, badgeTextStyle, badgeBox, cardSurfaceRaised, Tappable } from '@ihui/ui-native'
 import { BookOpen } from 'lucide-react-native'
 // 卡宽按应用框架实际宽(430 壳)取而非视口宽(2026-10-15 修溢出):web 预览 #root 被壳约束
 // 430,useWindowDimensions 返回整窗 ~586 → 双卡行按 562 算总宽超壳被 #root 裁掉右侧一张;
@@ -96,13 +89,6 @@ const COURSE_TAB_KEYS: ReadonlyArray<string> = [
   'popularCourses.tabHotPick',
 ]
 
-/** 取字符串首字符(中英文/表情兼容);空串回退 ? */
-function firstChar(text: string): string {
-  const trimmed = text.trim()
-  if (trimmed.length === 0) return '?'
-  return trimmed.slice(0, 1)
-}
-
 function keyExtractor(item: PopularCourse): string {
   return item.id
 }
@@ -117,7 +103,6 @@ function CourseCard({ item, width, onPress }: CourseCardProps): React.JSX.Elemen
   const { t } = useI18n()
   const showFree = item.isFree
   const showVip = item.isVip
-  const instructorInitial = firstChar(item.instructor).toUpperCase()
 
   return (
     <Tappable onPress={() => onPress?.(item.id)} style={[styles.card, { width }]}>
@@ -139,9 +124,7 @@ function CourseCard({ item, width, onPress }: CourseCardProps): React.JSX.Elemen
 
         {/* 讲师行:头像 + 讲师名 + 课时数 */}
         <View style={styles.instructorRow}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{instructorInitial}</Text>
-          </View>
+          <Avatar size={16} name={item.instructor} textColor={tokens.text.primary} />
           <Text style={styles.instructorName} numberOfLines={1}>
             {item.instructor}
           </Text>
@@ -181,14 +164,9 @@ export default function PopularCourses({
   const cardWidth = (screenWidth - PAGE_GUTTER * 2 - GRID_GAP) / 2
   const hasHeader = Boolean(title) || Boolean(subtitle) || Boolean(onMore)
 
-  const [selectedTab, setSelectedTab] = useState(0)
+  const [selectedTab, handleTabPress] = useTabSelection(0, onTabChange)
   // 入门 Tab 用 courses;精选 Tab 优先 featuredCourses,缺省复用 courses(向后兼容单列表调用方)
   const activeCourses = selectedTab === 0 ? courses : (featuredCourses ?? courses)
-
-  const handleTabPress = (idx: number) => {
-    setSelectedTab(idx)
-    onTabChange?.(idx)
-  }
 
   const renderItem: ListRenderItem<PopularCourse> = ({ item }) => (
     <CourseCard item={item} width={cardWidth} onPress={onPress} />
@@ -318,20 +296,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: rnSpacing.xs,
     marginTop: rnSpacing.xs,
-  },
-  avatar: {
-    width: 16,
-    height: 16,
-    // 头像框禁圆禁胶囊(门 344 R37):16px 盒取 control(6) < 短边一半,panel(12) 会成圆。
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.surface.muted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: {
-    fontSize: rnType.badge.size,
-    fontWeight: FONT_WEIGHTS.bold,
-    color: tokens.text.primary,
   },
   instructorName: {
     fontSize: rnType.label.size,

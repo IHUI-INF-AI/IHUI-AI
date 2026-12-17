@@ -171,8 +171,8 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
     },
-    validCard: { borderColor: tk.stroke.success, backgroundColor: tk.stroke.success },
-    invalidCard: { borderColor: tk.stroke.danger, backgroundColor: tk.stroke.danger },
+    validCard: { borderColor: tk.stroke.success, backgroundColor: tk.success.light },
+    invalidCard: { borderColor: tk.stroke.danger, backgroundColor: tk.danger.light },
     resultTitle: {
       fontSize: rnType.subtitle.size,
       lineHeight: rnType.subtitle.lineHeight,

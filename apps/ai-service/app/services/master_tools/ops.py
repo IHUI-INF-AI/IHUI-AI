@@ -215,7 +215,7 @@ INPUT_SCHEMA: dict[str, Any] = {
                 "acceptEdits 让写文件等编辑动作走安全自动批准，不开放 bypassPermissions。"
             ),
         },
-        "maxRounds": {"type": "integer", "minimum": 1, "maximum": 6, "description": "debate/critique 轮次"},
+        "maxRounds": {"type": "integer", "minimum": 1, "maximum": 6, "description": "debate/critique 轮次；team 为多轮研讨轮次（执行侧最多 3 轮）"},
         "maxConversationTasks": {
             "type": "integer",
             "minimum": 1,
@@ -765,12 +765,15 @@ def _recursive_to_orchestration(rr: dict[str, Any]) -> Any:
                     ),
                 )
             )
-    failed = sum(1 for step in steps if step.status != "completed")
+    succeeded = sum(1 for step in steps if step.status == "completed")
+    merged = str(rr.get("merged_text") or "")
+    if not merged.strip():
+        merged = "\n\n".join(step.output for step in steps if step.output.strip())
     return OrchestrationResult(
         orchestration_id=f"recursive-{uuid.uuid4().hex[:8]}",
         steps=steps,
-        final_output=str(rr.get("merged_text") or ""),
-        status="completed" if steps and failed == 0 else "failed",
+        final_output=merged,
+        status="completed" if succeeded > 0 else "failed",
         total_duration_ms=round(sum(step.duration_ms for step in steps), 2),
         trace=[
             {
@@ -803,11 +806,16 @@ def _team_round_to_orchestration(rr: Any) -> Any:
     recommendation = str(rr.aggregate.get("recommendation") or "")
     if recommendation:
         merged = f"{merged}\n\n建议:{recommendation}" if merged else recommendation
+    succeeded = int(getattr(rr, "succeeded", 0) or 0) or sum(
+        1 for step in steps if step.status == "completed"
+    )
     return OrchestrationResult(
         orchestration_id=rr.round_id,
         steps=steps,
         final_output=merged,
-        status="completed" if rr.failed == 0 else "failed",
+        # 只要至少一名成员交付了内容，这轮就算完成（部分成员失败留在 steps/trace 里），
+        # 不能因为一名成员抖动就把全队成果判成「没跑成」。
+        status="completed" if succeeded > 0 else "failed",
         total_duration_ms=round(sum(step.duration_ms for step in steps), 2),
         trace=[
             {
@@ -817,6 +825,63 @@ def _team_round_to_orchestration(rr: Any) -> Any:
                 "failed": rr.failed,
             }
         ],
+    )
+
+
+def _team_multi_round_to_orchestration(data: dict[str, Any]) -> Any:
+    """把 TeamOrchestrator.run_multi_rounds 的多轮结果归一成 OrchestrationResult。
+
+    与单轮共用同一个出口：steps 取末轮各成员的最新产出，trace 逐轮留存
+    成功/失败数与策略，final_output 取末轮聚合正文，账本与前端不必认识
+    第二种团队结果形状。
+    """
+    from ..agent_orchestrator import AgentStepResult, OrchestrationResult
+
+    rounds: list[dict[str, Any]] = [
+        item for item in (data.get("rounds") or []) if isinstance(item, dict)
+    ]
+    last: dict[str, Any] = rounds[-1] if rounds else {}
+    contributors = last.get("contributors") or []
+    steps = [
+        AgentStepResult(
+            agent_name=str(item.get("name") or ""),
+            input="",
+            output=str(item.get("output") or ""),
+            status=str(item.get("status") or "failed"),
+            duration_ms=float(item.get("duration_ms") or 0.0),
+            error=item.get("error"),
+        )
+        for item in contributors
+        if isinstance(item, dict)
+    ]
+    raw_aggregate = last.get("aggregate")
+    aggregate = raw_aggregate if isinstance(raw_aggregate, dict) else {}
+    merged = str(aggregate.get("merged_text") or last.get("summary_context") or "")
+    recommendation = str(aggregate.get("recommendation") or "")
+    if recommendation:
+        merged = f"{merged}\n\n建议:{recommendation}" if merged else recommendation
+    last_succeeded = int(last.get("succeeded") or 0) or sum(
+        1 for step in steps if step.status == "completed"
+    )
+    last_ok = last_succeeded > 0
+    trace = [
+        {
+            "round": item.get("round_index", index),
+            "strategy": item.get("strategy"),
+            "succeeded": int(item.get("succeeded") or 0),
+            "failed": int(item.get("failed") or 0),
+            "summary": str(item.get("summary_context") or "")[:500],
+        }
+        for index, item in enumerate(rounds)
+    ]
+    return OrchestrationResult(
+        orchestration_id=str(last.get("round_id") or "team-multi-round"),
+        steps=steps,
+        final_output=merged,
+        # 末轮只要有人交付成果就按完成收口；失败成员保留在 steps/trace 中可见。
+        status="completed" if last_ok else "failed",
+        total_duration_ms=round(sum(step.duration_ms for step in steps), 2),
+        trace=trace,
     )
 
 
@@ -1712,7 +1777,12 @@ class AgentOpsTool:
                 },
             )
         registry_status = to_run_registry_status(result.status)
-        first_error = next((step for step in result.steps if step.status == "failed"), None)
+        # 部分成员失败但整轮已完成时，不把个别失败挂成整轮错误；失败明细仍在 steps 里。
+        first_error = (
+            next((step for step in result.steps if step.status == "failed"), None)
+            if result.status == "failed"
+            else None
+        )
         await session.status(
             registry_status,
             error_code=first_error.error_code if first_error else None,
@@ -2455,6 +2525,8 @@ class AgentOpsTool:
             if mode in ("debate", "critique"):
                 default_rounds = 3 if mode == "debate" else 2
                 estimated = len(resolved) * int(payload.get("maxRounds") or default_rounds)
+            elif mode == "team":
+                estimated = len(resolved) * max(1, min(3, int(payload.get("maxRounds") or 1)))
             elif mode == "hierarchical":
                 estimated = int(payload.get("maxConversationTasks") or 4) * int(
                     payload.get("maxSubTasks") or 5
@@ -2809,13 +2881,32 @@ class AgentOpsTool:
             else:
                 from ..agent_teams import TeamOrchestrator
 
-                team = await TeamOrchestrator(orchestrator=orchestrator).run_round(
-                    objective=goal,
-                    tasks=team_tasks,
-                    strategy=str(payload.get("strategy") or "merge"),
-                    max_concurrency=min(len(team_tasks), 5),
-                )
-                result = _team_round_to_orchestration(team)
+                team_orchestrator = TeamOrchestrator(orchestrator=orchestrator)
+                # team 也支持多轮研讨：第 2 轮起把上一轮聚合摘要真正交到每个成员
+                # 手里（agent_orchestrator.invoke_parallel 注入 round_context），
+                # 最多 3 轮，避免一次调用把账号池额度烧穿。
+                team_rounds = max(1, min(3, int(payload.get("maxRounds") or 1)))
+                if team_rounds > 1:
+                    team_multi = await team_orchestrator.run_multi_rounds(
+                        objective=goal,
+                        rounds=[
+                            {
+                                "tasks": team_tasks,
+                                "strategy": str(payload.get("strategy") or "merge"),
+                                "max_concurrency": min(len(team_tasks), 5),
+                            }
+                            for _ in range(team_rounds)
+                        ],
+                    )
+                    result = _team_multi_round_to_orchestration(team_multi)
+                else:
+                    team = await team_orchestrator.run_round(
+                        objective=goal,
+                        tasks=team_tasks,
+                        strategy=str(payload.get("strategy") or "merge"),
+                        max_concurrency=min(len(team_tasks), 5),
+                    )
+                    result = _team_round_to_orchestration(team)
         except asyncio.CancelledError:
             # 硬取消：先写终态事件和 run 行，再把取消向上抛；不能让父 run 停在 running。
             # 2026-12-14:超时掐断与用户停止同为 CancelledError,按已跑时长分诊,
@@ -2883,7 +2974,11 @@ class AgentOpsTool:
             # 多模式里任一参与者被优雅停止，父 run 必须落 canceled，不能把部分结果报成 succeeded。
             result.status = "canceled"
         registry_status = to_run_registry_status(result.status)
-        first_error = next((step for step in result.steps if step.status == "failed"), None)
+        first_error = (
+            next((step for step in result.steps if step.status == "failed"), None)
+            if result.status == "failed"
+            else None
+        )
         for index, step in enumerate(result.steps, start=1):
             await session.append(
                 "step",

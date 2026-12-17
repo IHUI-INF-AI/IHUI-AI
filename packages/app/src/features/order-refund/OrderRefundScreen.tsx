@@ -23,7 +23,7 @@ import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { cardSurface, Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { cardSurface, Button, Refreshable, OptionChip } from '@ihui/ui-native'
 /** 退款订单项(平台注入,字段对齐 mobile-rn OrderRefundScreen Order 子集) */
 export interface OrderRefundItem {
   id: string
@@ -173,22 +173,18 @@ export function OrderRefundScreen({
                 <View style={styles.refundForm}>
                   <Text style={styles.formLabel}>{t('orderRefund.reasonLabel')}</Text>
                   <View style={styles.reasonRow}>
-                    {reasonOptions.map((option) => {
-                      const active = reason === option.label
-                      return (
-                        <Tappable
-                          key={option.id}
-                          style={[styles.reasonChip, active && styles.reasonChipActive]}
-                          onPress={() => onReasonChange(option.label)}
-                          accessibilityRole="radio"
-                          accessibilityState={{ selected: active }}
-                        >
-                          <Text style={[styles.reasonText, active && styles.reasonTextActive]}>
-                            {option.label}
-                          </Text>
-                        </Tappable>
-                      )
-                    })}
+                    {reasonOptions.map((option) => (
+                      <OptionChip
+                        key={option.id}
+                        role="radio"
+                        variant="outline"
+                        selected={reason === option.label}
+                        onPress={() => onReasonChange(option.label)}
+                        label={option.label}
+                        style={styles.reasonChip}
+                        textStyle={styles.reasonText}
+                      />
+                    ))}
                   </View>
                   <TextField
                     colorScheme={colorScheme}
@@ -242,19 +238,6 @@ export function OrderRefundScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    title: {
-      marginTop: rnSpacing.sm,
-      fontSize: rnType.display.size,
-      lineHeight: rnType.display.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
-    subtitle: {
-      marginTop: rnSpacing.sm,
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.secondary,
-    },
     errorWrap: { paddingVertical: rnSpacing.sm },
     errorText: {
       fontSize: rnType.body.size,
@@ -326,17 +309,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.xs,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadiusFor.chip,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.card,
     },
-    reasonChipActive: { borderColor: tk.stroke.selected },
     reasonText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
-      color: tk.text.medium,
     },
-    reasonTextActive: { color: tk.brand.DEFAULT, fontWeight: FONT_WEIGHTS.semibold },
     formInput: {
       marginTop: rnSpacing.sm,
       paddingVertical: rnSpacing.sm,

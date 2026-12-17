@@ -17,6 +17,7 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  DocumentImage,
   Input,
   Label,
   TapTarget,
@@ -130,14 +131,11 @@ export function AiCaptureTab({ onGoLedger }: { onGoLedger: (id: string) => void 
 
           {imageUrl ? (
             <div className="space-y-2">
-              <div className="relative overflow-hidden rounded-md border border-stroke-default bg-muted/30">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={imageUrl}
-                  alt={t('ai.previewAlt')}
-                  className="max-h-80 w-full object-contain"
-                />
-              </div>
+              <DocumentImage
+                src={imageUrl}
+                alt={t('ai.previewAlt')}
+                imageClassName="max-h-80 w-full object-contain"
+              />
               <div className="flex items-center justify-between text-label text-muted-foreground">
                 <span>{(imageUrl.length / 1024 / 1024).toFixed(2)} MB(data URI)</span>
                 <Button

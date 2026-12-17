@@ -4,7 +4,7 @@
 
 import { useMemo, useState } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
-import { CheckCircle2, Sparkles, X } from 'lucide-react-native'
+import { CheckCircle2, Sparkles } from 'lucide-react-native'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -23,11 +23,11 @@ import {
   badgeBox,
   cardSurface,
   Button,
+  CloseButton,
   DIALOG_HEIGHT_RATIOS,
   Input,
   Loading,
   Sheet,
-  Tappable,
   badgeTextStyle,
 } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
@@ -267,7 +267,7 @@ export function WrongQuestionsScreen({
                 accessibilityLabel={t('wrongQuestions.aiExplain')}
               >
                 {explainingId === item.questionId ? (
-                  <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
+                  <Loading size={ICON_SIZES.sm} color={tk.text.secondary} />
                 ) : (
                   <Sparkles size={ICON_SIZES.sm} color={tk.text.secondary} />
                 )}
@@ -283,7 +283,7 @@ export function WrongQuestionsScreen({
                   accessibilityLabel={t('wrongQuestions.markAsResolved')}
                 >
                   {resolvingId === item.questionId ? (
-                    <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
+                    <Loading size={ICON_SIZES.sm} color={tk.text.secondary} />
                   ) : (
                     <CheckCircle2 size={ICON_SIZES.sm} color={tk.text.secondary} />
                   )}
@@ -323,9 +323,11 @@ export function WrongQuestionsScreen({
           <Text style={styles.sheetTitle} numberOfLines={1}>
             {t('wrongQuestions.aiExplain')} · {explanation?.title}
           </Text>
-          <Tappable onPress={onCloseExplanation} hitSlop={8}>
-            <X size={ICON_SIZES.lg} color={tk.text.secondary} />
-          </Tappable>
+          <CloseButton
+            size="sm"
+            onPress={onCloseExplanation}
+            accessibilityLabel={t('common.close')}
+          />
         </View>
         <Text style={styles.explainText}>{explanation?.text}</Text>
       </Sheet>

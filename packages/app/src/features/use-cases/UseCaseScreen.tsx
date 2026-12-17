@@ -18,6 +18,7 @@ import {
 import { Tappable } from '@ihui/ui-native'
 
 import type { TFunction } from '../../types'
+import { useDetailBack } from '../../hooks/use-detail-back'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -47,13 +48,7 @@ export function UseCaseScreen({ t, colorScheme, onBack, useCaseId }: UseCaseScre
 
   const active = activeId ? USE_CASE_INDEX.find((i) => i.id === activeId) : undefined
 
-  const handleBack = () => {
-    if (activeId) {
-      setActiveId(null)
-      return
-    }
-    onBack()
-  }
+  const handleBack = useDetailBack(activeId, setActiveId, onBack)
 
   return (
     <PageShell

@@ -4,7 +4,7 @@
 
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Package, Wallet, X } from 'lucide-react-native'
+import { Package, Wallet } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type {
   DistributionProduct,
@@ -27,6 +27,7 @@ import {
   rnType,
   FONT_WEIGHTS,
   rnRadiusFor,
+  rnCssLight,
 } from '@ihui/design-tokens'
 import { formatPrice } from '@ihui/shared/utils'
 import { BackChevron } from '../../components/BackChevron'
@@ -34,9 +35,11 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { InlineAiAsk } from '../../components/InlineAiAsk'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import {
+  CloseButton,
   cardSurface,
   buttonForeground,
   AppImage,
+  Avatar,
   Dialog,
   Button,
   Tappable,
@@ -44,7 +47,6 @@ import {
 } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
-
 export type {
   DistributionProduct,
   DistributionInfo,
@@ -109,7 +111,6 @@ export function DistributionScreen({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
   const canWithdrawNow = canWithdraw(info, withdrawing)
-  const overviewInitial = (overviewCard?.nickname ?? 'U').charAt(0) || 'U'
 
   return (
     <PageShell
@@ -188,16 +189,13 @@ export function DistributionScreen({
         >
           {overviewCard ? (
             <View style={styles.overviewCard}>
-              <View style={styles.overviewAvatar}>
-                {overviewCard.avatar ? (
-                  <AppImage
-                    source={{ uri: overviewCard.avatar }}
-                    style={styles.overviewAvatarImg}
-                  />
-                ) : (
-                  <Text style={styles.overviewAvatarText}>{overviewInitial}</Text>
-                )}
-              </View>
+              <Avatar
+                size={48}
+                name={overviewCard.nickname || 'U'}
+                source={overviewCard.avatar ? { uri: overviewCard.avatar } : undefined}
+                backgroundColor={tk.brand.cta}
+                textColor={tk.brand.ctaForeground}
+              />
               <View style={styles.overviewInfo}>
                 <Text style={styles.overviewName}>{overviewCard.nickname}</Text>
                 {overviewCard.identity ? (
@@ -356,7 +354,7 @@ export function DistributionScreen({
           onPress={serviceFloat.onPress}
           accessibilityLabel={serviceFloat.label}
         >
-          <Wallet size={ICON_SIZES.lg} color={tk.brand.ctaForeground} />
+          <Wallet size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
           <View style={styles.serviceFloatInfo}>
             <Text style={styles.serviceFloatLabel}>{serviceFloat.label}</Text>
             <Text style={styles.serviceFloatAmount}>{formatPrice(serviceFloat.amount)}</Text>
@@ -373,14 +371,7 @@ export function DistributionScreen({
           padding={12}
           className="border-0"
           headerAction={
-            <Tappable
-              style={styles.qrCloseBtn}
-              onPress={qrSheet.onClose}
-              accessibilityRole="button"
-              accessibilityLabel={qrSheet.title}
-            >
-              <X size={ICON_SIZES.lg} color={tk.text.secondary} />
-            </Tappable>
+            <CloseButton onPress={qrSheet.onClose} accessibilityLabel={qrSheet.title} />
           }
         >
           <View style={styles.qrBody}>
@@ -510,7 +501,13 @@ function createStyles(tk: AppThemeTokens) {
     qrBody: { gap: rnSpacing.sm },
     qrCloseBtn: { padding: rnSpacing.sm },
     qrCodeBox: { alignItems: 'center', justifyContent: 'center', minHeight: 180 },
-    qrImage: { width: 180, height: 180 },
+    qrImage: {
+      width: 180,
+      height: 180,
+      padding: rnSpacing.xs,
+      borderRadius: rnRadiusFor.panel,
+      backgroundColor: rnCssLight.surfaceLight,
+    },
     qrPlaceholder: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
@@ -565,22 +562,6 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.sm,
-    },
-    overviewAvatar: {
-      width: 48,
-      height: 48,
-      borderRadius: rnRadiusFor.hero,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
-      overflow: 'hidden',
-    },
-    overviewAvatarImg: { width: 48, height: 48 },
-    overviewAvatarText: {
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.brand.ctaForeground,
     },
     overviewInfo: { flex: 1, gap: rnSpacing['2xs'] },
     overviewName: {

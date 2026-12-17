@@ -15,9 +15,9 @@
     "Maximize2",
     "Minimize2"
   ],
-  "generatedAt": "2026-12-16",
+  "generatedAt": "2026-12-17",
   "face": "worktree",
-  "count": 361,
+  "count": 358,
   "pairs": [
     "apps/web/app/(auth)/callback/OAuthStatusView.tsx::ArrowUpRight",
     "apps/web/app/(main)/admin/AdminDataMonitor.tsx::AlertCircle",
@@ -175,9 +175,6 @@
     "apps/web/app/(main)/settings/LanguageCard.tsx::ChevronDown",
     "apps/web/app/(main)/settings/gateway/CompactionTab.tsx::ChevronDown",
     "apps/web/app/(main)/settings/gateway/ProvidersHealthTab.tsx::Eye",
-    "apps/web/app/(main)/share/[code]/AnswerArea.tsx::ChevronDown",
-    "apps/web/app/(main)/share/[code]/BottomBar.tsx::ExternalLink",
-    "apps/web/app/(main)/share/[code]/BottomBar.tsx::Link",
     "apps/web/app/(main)/skills/market/earnings/page.tsx::ArrowUpRight",
     "apps/web/app/(main)/spec/[id]/PageClient.tsx::AlertCircle",
     "apps/web/app/(main)/spec/page.tsx::AlertCircle",

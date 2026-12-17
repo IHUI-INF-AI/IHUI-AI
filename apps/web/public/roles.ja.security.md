@@ -74,7 +74,7 @@
 
 ### 導入
 
-1. https://aizhs.top/register でアカウント登録
+1. https://aizhs.top/sso/register でアカウント登録
 2. ワークスペース → セキュリティセンター → 「MLPS 3 級」または「GDPR」コンプライアンステンプレートを選択
 3. コードリポジトリ(GitHub / GitLab / Bitbucket)を接続
 4. SIEM プラットフォーム(Splunk / Elastic 任意)を接続

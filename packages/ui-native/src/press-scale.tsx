@@ -24,6 +24,7 @@ import { forwardRef, useRef } from 'react'
 import { Animated, Pressable, type PressableProps, type StyleProp, type ViewStyle } from './rn'
 import { triggerHaptic, type HapticKind } from './haptics'
 import { rnMotionSpring } from '@ihui/design-tokens'
+import { useReduceMotionEnabled } from './use-reduce-motion'
 
 export interface PressScaleProps extends Omit<PressableProps, 'style'> {
   style?: StyleProp<ViewStyle>
@@ -55,6 +56,8 @@ export const PressScale = forwardRef<unknown, PressScaleProps>(function PressSca
   ref,
 ) {
   const scale = useRef(new Animated.Value(1)).current
+  // 系统开了「减弱动态效果」时不播缩放弹簧（触感保留，按压仍有反馈）
+  const reduceMotion = useReduceMotionEnabled()
 
   return (
     <Animated.View style={[containerStyle, { transform: [{ scale }] }]}>
@@ -64,22 +67,26 @@ export const PressScale = forwardRef<unknown, PressScaleProps>(function PressSca
         {...rest}
         ref={ref as never}
         onPressIn={(e) => {
-          Animated.spring(scale, {
-            toValue: scaleTo,
-            useNativeDriver: true,
-            speed: rnMotionSpring.press,
-            bounciness: 0,
-          }).start()
+          if (!reduceMotion) {
+            Animated.spring(scale, {
+              toValue: scaleTo,
+              useNativeDriver: true,
+              speed: rnMotionSpring.press,
+              bounciness: 0,
+            }).start()
+          }
           if (haptic) triggerHaptic(haptic)
           onPressIn?.(e)
         }}
         onPressOut={(e) => {
-          Animated.spring(scale, {
-            toValue: 1,
-            useNativeDriver: true,
-            speed: rnMotionSpring.release,
-            bounciness: 6,
-          }).start()
+          if (!reduceMotion) {
+            Animated.spring(scale, {
+              toValue: 1,
+              useNativeDriver: true,
+              speed: rnMotionSpring.release,
+              bounciness: 6,
+            }).start()
+          }
           onPressOut?.(e)
         }}
         style={style}

@@ -12,7 +12,6 @@ import {
 } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnGeometry,
@@ -22,7 +21,7 @@ import {
   rnType,
 } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
-import { AppImage, Tappable, Button } from '@ihui/ui-native'
+import { AppImage, OptionChip, Tappable, Button } from '@ihui/ui-native'
 export type ChatActionBarIconType = 'camera' | 'album' | 'file' | 'wxfile'
 
 export interface ChatActionBarAction {
@@ -159,19 +158,20 @@ export function ChatActionBar({
               {modelLabel}
             </Text>
             {onShowModelList ? (
-              <ChevronDown size={ICON_SIZES.xs} color={tk.text.secondary} />
+              <ChevronDown size={ICON_SIZES.sm} color={tk.text.secondary} />
             ) : null}
           </Button>
           {onShowModelConfig ? (
-            <Tappable
-              accessibilityRole="button"
-              style={styles.configBtn}
+            <Button
+              variant="icon-muted"
+              size="icon-lg"
+
               onPress={onShowModelConfig}
               hitSlop={4}
               accessibilityLabel={t('bab.modelConfig')}
             >
               <Settings size={ICON_SIZES.sm} color={tk.text.secondary} />
-            </Tappable>
+            </Button>
           ) : null}
         </View>
       ) : null}
@@ -187,15 +187,17 @@ export function ChatActionBar({
                 resizeMode="cover"
               />
               {onImageRemove ? (
-                <Tappable
-                  accessibilityRole="button"
+                <Button
+                  variant="destructive"
+                  size="icon-3xs"
+
                   style={styles.imageRemove}
                   hitSlop={8}
                   onPress={() => onImageRemove(index)}
                   accessibilityLabel={t('chat.imageDelete')}
                 >
                   <CloseIcon size={ICON_SIZES.xs} color={tk.surface.onBrand} />
-                </Tappable>
+                </Button>
               ) : null}
             </View>
           ))}
@@ -223,23 +225,28 @@ export function ChatActionBar({
             </Button>
           ))}
           {toggles.map((tg: ChatActionBarToggle) => (
-            <Tappable
-              accessibilityRole="tab"
+            <OptionChip
+              role="tab"
               key={tg.key}
-              style={[
-                styles.toggleChip,
-                tg.active && styles.toggleChipActive,
-                tg.disabled && styles.disabled,
-              ]}
+              style={[styles.toggleChip, tg.disabled && styles.disabled]}
+              selected={tg.active === true}
               onPress={() => onToggle?.(tg.key)}
               disabled={tg.disabled === true}
-              accessibilityState={{ selected: tg.active }}
               accessibilityLabel={tg.label}
-            >
-              <Text style={[styles.toggleText, tg.active && styles.toggleTextActive]}>
-                {tg.label}
-              </Text>
-            </Tappable>
+              label={tg.label}
+              variant="outline"
+              palette={{
+                activeBg: tk.surface.muted,
+                activeBorder: tk.stroke.default,
+                activeText: tk.text.primary,
+                activeWeight: FONT_WEIGHTS.semibold,
+                inactiveBg: tk.surface.card,
+                inactiveBorder: tk.stroke.default,
+                inactiveText: tk.text.secondary,
+                inactiveWeight: FONT_WEIGHTS.regular,
+              }}
+              textStyle={styles.toggleText}
+            />
           ))}
         </View>
       ) : null}
@@ -287,24 +294,26 @@ export function ChatActionBar({
             </Tappable>
           ) : null}
           {onFangda ? (
-            <Tappable
-              accessibilityRole="button"
-              style={styles.iconBtn}
+            <Button
+              variant="icon-muted"
+              size="icon-xl"
+
               onPress={onFangda}
               accessibilityLabel={t('bab.enlarge')}
             >
               <Maximize2 size={ICON_SIZES.md} color={tk.text.secondary} />
-            </Tappable>
+            </Button>
           ) : null}
           {onShowMyCreation ? (
-            <Tappable
-              accessibilityRole="button"
+            <Button
+              variant="icon-muted"
+              size="icon-xl"
               style={styles.iconBtn}
               onPress={onShowMyCreation}
               accessibilityLabel={t('common.myCreation')}
             >
               <Sparkles size={ICON_SIZES.md} color={tk.text.secondary} />
-            </Tappable>
+            </Button>
           ) : null}
         </View>
       ) : null}
@@ -379,12 +388,6 @@ function createStyles(tk: AppThemeTokens) {
       position: 'absolute',
       top: rnSpacing['2xs'],
       right: rnSpacing['2xs'],
-      width: IMAGE_REMOVE_SIZE,
-      height: IMAGE_REMOVE_SIZE,
-      borderRadius: IMAGE_REMOVE_SIZE / 2,
-      backgroundColor: tk.danger.DEFAULT,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     row: {
       flexDirection: 'row',
@@ -396,7 +399,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
     },
     actionGlyph: {
-      fontSize: rnType.title.size,
+      fontSize: ICON_SIZES.md,
       lineHeight: rnType.title.lineHeight,
       color: tk.text.secondary,
     },
@@ -408,21 +411,11 @@ function createStyles(tk: AppThemeTokens) {
     toggleChip: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadiusFor.chip,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.card,
-    },
-    toggleChipActive: {
-      borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.muted,
     },
     toggleText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
-      color: tk.text.secondary,
     },
-    toggleTextActive: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
     iconGroup: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -435,7 +428,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     iconGlyph: {
-      fontSize: rnType.title.size,
+      fontSize: ICON_SIZES.md,
       lineHeight: rnType.title.lineHeight,
       color: tk.text.secondary,
     },

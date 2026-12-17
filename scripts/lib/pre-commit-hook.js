@@ -411,6 +411,47 @@ if (!process.env.HUSKY_SKIP_RN_UI_SINGLE_SOURCE) {
   }
 }
 
+// 0e1b. Web + 扩展头像单源(2026-12-17 李总定案)────────────────────────
+// 头像一律走共享 Avatar,无描边、不得正圆/胶囊;禁止手写 <img>/<Image>、getInitials 与本地 Avatar。
+// 判据单源 scripts/check-web-avatar-single-source.mjs(零存量,新增即红)。
+// 应急:HUSKY_SKIP_WEB_AVATAR_SINGLE_SOURCE=1(须在提交信息写定向说明)。
+if (!process.env.HUSKY_SKIP_WEB_AVATAR_SINGLE_SOURCE) {
+  try {
+    execSync('node scripts/check-web-avatar-single-source.mjs --staged', {
+      stdio: 'inherit',
+      cwd: process.cwd(),
+      windowsHide: true,
+    })
+  } catch {
+    console.error(
+      '❌ Pre-commit 头像单源守门失败:Web/扩展端头像必须走共享 <Avatar>,不得手写 <img>/<Image>、' +
+        'getInitials 首字盒、第二套 Avatar 组件,也不得给头像加 border/ring/rounded-full。' +
+        '请按上文提示迁回共享组件后重试。',
+    )
+    process.exit(1)
+  }
+}
+
+// 0e1c. 全项目图片 / 视频 / 二维码描边单源(2026-12-17 李总定案)──────────────
+// 图片/视频一律无描边;二维码走 QrImage(Web/扩展)/RN 恒白底无描边;证照票据走 DocumentImage(仅最轻 subtle)。
+// 判据单源 scripts/check-image-border-single-source.mjs(AST,零存量,新增即红)。
+// 应急:HUSKY_SKIP_IMAGE_BORDER_SINGLE_SOURCE=1(须在提交信息写定向说明)。
+if (!process.env.HUSKY_SKIP_IMAGE_BORDER_SINGLE_SOURCE) {
+  try {
+    execSync('node scripts/check-image-border-single-source.mjs --staged', {
+      stdio: 'inherit',
+      cwd: process.cwd(),
+      windowsHide: true,
+    })
+  } catch {
+    console.error(
+      '❌ Pre-commit 图片描边单源守门失败:图片/视频/二维码不允许描边。' +
+        '请按上文逐条去掉媒体容器 border/ring/outline;证照票据迁 DocumentImage,二维码迁 QrImage 后重试。',
+    )
+    process.exit(1)
+  }
+}
+
 // 0e2. RN 图标尺寸统一 token(2026-12-17 李总定案)─────────────────────
 // 立因(李总原话):「纳闷了 图标为啥不一样大呢?为啥不是统一token」——顶栏、
 // 列表、空态、按钮各自拿裸数字/rnType 字号/rnGeometry.glyph*/本地 ICON 常量当图标边长。
@@ -432,7 +473,7 @@ if (!process.env.HUSKY_SKIP_RN_ICON_SIZES) {
   }
 }
 
-  // 0e3. RN 页面容器间距唯一角色(2026-12-16 立)───────────────────────────
+// 0e3. RN 页面容器间距唯一角色(2026-12-16 立)───────────────────────────
 // 立因(李总原话):「rn端为什么所有页面的容器上下间距数值乱七八糟各种数值呢?
 // 不能直接引用同一个 token 改一个数全局都变吗」——垂直方向此前无归属:
 // 顶部呼吸硬编码 rnSpacing.xl、底部各屏自写 24/32/40/48/96,pageBottom 角色 0 消费。
@@ -456,49 +497,49 @@ if (!process.env.HUSKY_SKIP_RN_PAGE_SPACING_ROLES) {
 }
 
 // 0e4. Web 端表单控件单源(2026-12-15 立)──────────────────────────────
-  // 立因:裸 <textarea> 242 文件 / 裸 <select> 135 文件,而 form/ 族早就在,Textarea 只有 17 个文件在用。
-  // 与 RN 端「33 处手搓搜索框」同一型病,规模大 7 倍;设闸只拦新增。
-  // 判据单源 scripts/check-web-form-controls-single-source.mjs(差值棘轮,基线 web-form-controls-baseline.json)。
-  if (!process.env.HUSKY_SKIP_WEB_FORM_CONTROLS) {
-    try {
-      execSync('node scripts/check-web-form-controls-single-source.mjs --staged', {
-        stdio: 'inherit',
-        cwd: process.cwd(),
-        windowsHide: true,
-      })
-    } catch {
-      console.error(
-        '❌ Pre-commit 表单控件单源守门失败:本次改动在 Web 端手搓了 textarea 或 select。' +
-          '原生协议零改写用 @ihui/ui-react 的 Textarea / NativeSelect;要 label/error/计数/多选复合能力用 @/components/form 的 Textarea / Select;' +
-          '确需自定义几何行内写 form-exempt: <原因>。逐条出口见门脚本 RULES.fix。' +
-          '存量迁移请对齐基线(node scripts/check-web-form-controls-single-source.mjs --update-baseline)。',
-      )
-      process.exit(1)
-    }
+// 立因:裸 <textarea> 242 文件 / 裸 <select> 135 文件,而 form/ 族早就在,Textarea 只有 17 个文件在用。
+// 与 RN 端「33 处手搓搜索框」同一型病,规模大 7 倍;设闸只拦新增。
+// 判据单源 scripts/check-web-form-controls-single-source.mjs(差值棘轮,基线 web-form-controls-baseline.json)。
+if (!process.env.HUSKY_SKIP_WEB_FORM_CONTROLS) {
+  try {
+    execSync('node scripts/check-web-form-controls-single-source.mjs --staged', {
+      stdio: 'inherit',
+      cwd: process.cwd(),
+      windowsHide: true,
+    })
+  } catch {
+    console.error(
+      '❌ Pre-commit 表单控件单源守门失败:本次改动在 Web 端手搓了 textarea 或 select。' +
+        '原生协议零改写用 @ihui/ui-react 的 Textarea / NativeSelect;要 label/error/计数/多选复合能力用 @/components/form 的 Textarea / Select;' +
+        '确需自定义几何行内写 form-exempt: <原因>。逐条出口见门脚本 RULES.fix。' +
+        '存量迁移请对齐基线(node scripts/check-web-form-controls-single-source.mjs --update-baseline)。',
+    )
+    process.exit(1)
   }
+}
 
-  // 0e3. Web 端空态单源(2026-12-15 立)──────────────────────────────
-  // 立因:apps/web 带「暂无/还没有」文案的 200+ 文件里,精确判据下 15 个是手搓空态;
-  // Empty 组件全仓此前只有 1 个调用点 —— 不是不想复用,是它长期只有 64 图标砖一档,
-  // 后台表格要的「图标 + 一行灰字」根本表达不出来。三档补齐后设闸,只拦本次新增。
-  // 判据单源 scripts/check-web-empty-state-single-source.mjs(差值棘轮,基线 web-empty-state-baseline.json)。
-  if (!process.env.HUSKY_SKIP_WEB_EMPTY_STATE) {
-    try {
-      execSync('node scripts/check-web-empty-state-single-source.mjs --staged', {
-        stdio: 'inherit',
-        cwd: process.cwd(),
-        windowsHide: true,
-      })
-    } catch {
-      console.error(
-        '❌ Pre-commit Web 空态单源守门失败:本次改动在 Web 端手搓了一套空态。' +
-          '整屏用 <Empty icon title description action />;表格/列表行内用 <Empty variant="bare" icon title />;' +
-          '卡片内紧凑档用 variant="dense"。特化布局行内写 empty-exempt: <原因>。' +
-          '存量迁移请对齐基线(node scripts/check-web-empty-state-single-source.mjs --update-baseline)并在提交信息写明意图。',
-      )
-      process.exit(1)
-    }
+// 0e3. Web 端空态单源(2026-12-15 立)──────────────────────────────
+// 立因:apps/web 带「暂无/还没有」文案的 200+ 文件里,精确判据下 15 个是手搓空态;
+// Empty 组件全仓此前只有 1 个调用点 —— 不是不想复用,是它长期只有 64 图标砖一档,
+// 后台表格要的「图标 + 一行灰字」根本表达不出来。三档补齐后设闸,只拦本次新增。
+// 判据单源 scripts/check-web-empty-state-single-source.mjs(差值棘轮,基线 web-empty-state-baseline.json)。
+if (!process.env.HUSKY_SKIP_WEB_EMPTY_STATE) {
+  try {
+    execSync('node scripts/check-web-empty-state-single-source.mjs --staged', {
+      stdio: 'inherit',
+      cwd: process.cwd(),
+      windowsHide: true,
+    })
+  } catch {
+    console.error(
+      '❌ Pre-commit Web 空态单源守门失败:本次改动在 Web 端手搓了一套空态。' +
+        '整屏用 <Empty icon title description action />;表格/列表行内用 <Empty variant="bare" icon title />;' +
+        '卡片内紧凑档用 variant="dense"。特化布局行内写 empty-exempt: <原因>。' +
+        '存量迁移请对齐基线(node scripts/check-web-empty-state-single-source.mjs --update-baseline)并在提交信息写明意图。',
+    )
+    process.exit(1)
   }
+}
 
 // 0e2. 收编屏行数回涨(2026-12-13 立)──────────────────────────────
 // 立因(真实事故):`41bf6dfc5` 基于早于 `a38587ae0` 的旧基线合并,把设备屏整块盖回
@@ -2318,9 +2359,16 @@ if (process.env.HUSKY_SKIP_BADGE_VERTICAL_CENTER !== '1') {
 // 本地只读扫 3 个目录(<1s),与提交内容无关也绿。
 // 跳过方法(紧急):HUSKY_SKIP_PANEL_GRID_WIDTH=1 git commit ...
 if (process.env.HUSKY_SKIP_PANEL_GRID_WIDTH !== '1') {
-  if (!run('🔲 面板族网格列数守门(按容器宽度而非视口, 2026-12-15 立)...', 'node scripts/check-panel-grid-width.mjs')) {
+  if (
+    !run(
+      '🔲 面板族网格列数守门(按容器宽度而非视口, 2026-12-15 立)...',
+      'node scripts/check-panel-grid-width.mjs',
+    )
+  ) {
     console.error('❌ 面板族网格列数守门失败,提交已阻止')
-    console.error('   修复:grid-cols-[repeat(auto-fit,minmax(min(100%,Npx),1fr))];卡片 260、统计与资讯 150')
+    console.error(
+      '   修复:grid-cols-[repeat(auto-fit,minmax(min(100%,Npx),1fr))];卡片 260、统计与资讯 150',
+    )
     console.error('   自检:node scripts/check-panel-grid-width.mjs --self-test --list')
     console.error('   紧急跳过:HUSKY_SKIP_PANEL_GRID_WIDTH=1 git commit ...')
     process.exit(1)
@@ -2335,9 +2383,16 @@ if (process.env.HUSKY_SKIP_PANEL_GRID_WIDTH !== '1') {
 // 本地只读 3 个文件(<1s)。
 // 跳过方法(紧急):HUSKY_SKIP_MODEL_ROW_DISPLAY_NAME=1 git commit ...
 if (process.env.HUSKY_SKIP_MODEL_ROW_DISPLAY_NAME !== '1') {
-  if (!run('🏷  模型行展示名单一源守门(代号/档位必须走中文标签, 2026-12-15 立)...', 'node scripts/check-model-row-display-name.mjs')) {
+  if (
+    !run(
+      '🏷  模型行展示名单一源守门(代号/档位必须走中文标签, 2026-12-15 立)...',
+      'node scripts/check-model-row-display-name.mjs',
+    )
+  ) {
     console.error('❌ 模型行展示名单一源守门失败,提交已阻止')
-    console.error('   修复:展示名必须走 modelRowLabelOf / internalCodenameLabelOf / routeModeLabelOf,并传 provider')
+    console.error(
+      '   修复:展示名必须走 modelRowLabelOf / internalCodenameLabelOf / routeModeLabelOf,并传 provider',
+    )
     console.error('   自检:node scripts/check-model-row-display-name.mjs --self-test')
     console.error('   紧急跳过:HUSKY_SKIP_MODEL_ROW_DISPLAY_NAME=1 git commit ...')
     process.exit(1)

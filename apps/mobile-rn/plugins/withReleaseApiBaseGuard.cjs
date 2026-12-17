@@ -82,7 +82,7 @@ const BLOCK = [
   '        def raw = new String(apiBaseGuardBundlePath.bytes, \'ISO-8859-1\')',
   '        def hits = ["localhost:${port}", "127.0.0.1:${port}", "10.0.2.2:${port}"].findAll { raw.contains(it) }',
   '        if (!hits.isEmpty()) {',
-  '            def fixCmd = \'① 命令行注入真实域名: $env:EXPO_PUBLIC_API_BASE_URL=\\\'https://www.aizhs.top\\\'; .\\\\gradlew.bat :app:assembleRelease\'',
+  '            def fixCmd = \'① 命令行注入真实域名: $env:EXPO_PUBLIC_API_BASE_URL=\\\'https://fast.aizhs.top:8443\\\'; .\\\\gradlew.bat :app:assembleRelease\'',
   '            throw new GradleException("[api-base-guard] 拒绝产出:release bundle 内出现回环 API 基址 "',
   '                + hits.join(\'、\') + "(端口 ${port})。\\n"',
   '                + \'  后果:该包装到任何设备都会被 src/lib/config.ts 的运行时判据拒绝启动 —— 不是"可能连不上",是 100% 起不来。\\n\'',

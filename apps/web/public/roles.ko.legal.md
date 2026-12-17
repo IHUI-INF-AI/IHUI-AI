@@ -72,7 +72,7 @@
 
 ### 온보딩
 
-1. https://aizhs.top/register 에서 계정 등록
+1. https://aizhs.top/sso/register 에서 계정 등록
 2. 워크스페이스 → 법무 센터 → 컴플라이언스 프레임워크 선택 (중국 / GDPR / HIPAA 등)
 3. 계약 템플릿 라이브러리 가져오기
 4. 판례 데이터베이스 연결 (선택: Beidafabao / Westlaw)
@@ -182,7 +182,7 @@ console.log(similarCases.summary)
 ### 연락처
 
 - **통합 연락 이메일: lizong@aizhs.top** — 팀 문의, 상담, 자료 요청, 비즈니스 협의 모두 이 주소로 보내 주세요. 문의 유형을 적어 주시면 24시간 이내 회신합니다.
-- 규제 동태 구독: https://aizhs.top/legal/feed
+- 규제 동태 구독: https://aizhs.top/news
 - 7×24 티켓 시스템: https://aizhs.top/support
 - GitHub: https://github.com/IHUI-INF-AI/IHUI-AI
 - 공식 사이트: https://aizhs.top

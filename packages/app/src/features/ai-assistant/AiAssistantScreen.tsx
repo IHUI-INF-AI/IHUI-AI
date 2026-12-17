@@ -16,7 +16,7 @@ import { SearchInput } from '../../components/SearchInput'
 import { ErrorToast } from '../../components/ErrorToast'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { cardSurface, Button, Refreshable } from '@ihui/ui-native'
+import { cardSurface, Avatar, Button, Refreshable } from '@ihui/ui-native'
 /** AI 助手共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AiAssistantScreenProps }
 
@@ -103,9 +103,7 @@ export function AiAssistantScreen({
             colorScheme={colorScheme}
           >
             <View style={styles.cardHead}>
-              <View style={styles.avatar}>
-                <Text style={styles.avatarText}>{item.name.charAt(0)}</Text>
-              </View>
+              <Avatar size={44} name={item.name} style={{ marginRight: rnSpacing['sm-loose'] }} />
               <View style={styles.cardMain}>
                 <Text style={styles.name} numberOfLines={1}>
                   {item.name}
@@ -166,21 +164,6 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacingFor.cardPad,
     },
     cardHead: { flexDirection: 'row' },
-    avatar: {
-      width: 44,
-      height: 44,
-      borderRadius: rnRadiusFor.panel,
-      backgroundColor: tk.surface.muted,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginRight: rnSpacing['sm-loose'],
-    },
-    avatarText: {
-      fontSize: rnType.heading.size,
-      lineHeight: rnType.heading.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
     cardMain: { flex: 1 },
     name: {
       fontSize: rnType.title.size,

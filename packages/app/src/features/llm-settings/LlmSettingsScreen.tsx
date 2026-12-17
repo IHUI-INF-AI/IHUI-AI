@@ -62,7 +62,7 @@ import {
   Loading,
   Switch,
   Button,
-  Tappable,
+  OptionChip,
 } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -324,7 +324,7 @@ export function LlmSettingsScreen({
                 accessibilityRole="button"
                 accessibilityLabel={t('byok.fab')}
               >
-                <MagicIcon size={ICON_SIZES['3xl']} color={tk.brand.ctaForeground} />
+                <MagicIcon size={ICON_SIZES['4xl']} color={tk.brand.ctaForeground} />
               </Button>
             ) : null}
           </View>
@@ -475,7 +475,7 @@ export function LlmSettingsScreen({
                           onPress={() => onAddModel(p)}
                           style={styles.linkBtn}
                         >
-                          <Plus size={ICON_SIZES.xs} color={tk.brand.cta} />
+                          <Plus size={ICON_SIZES.sm} color={tk.brand.cta} />
                           <Text style={styles.linkText}>{t('llmSettings.v2.addModel')}</Text>
                         </Button>
                       ) : null}
@@ -526,16 +526,16 @@ export function LlmSettingsScreen({
                               {hasModelActions ? (
                                 <View style={styles.modelOps}>
                                   {onTestModel ? (
-                                    <Tappable
+                                    <Button
+                                      variant="icon-muted"
+                                      size="icon-2xs"
                                       onPress={() => onTestModel(p, m)}
                                       hitSlop={4}
-                                      style={styles.iconBtn}
                                       pressedStyle={styles.btnPressed}
                                       disabled={
                                         isPend(`test-model:${p.id}:${m.id}`) ||
                                         p.hasApiKey === false
                                       }
-                                      accessibilityRole="button"
                                       accessibilityLabel={t('llmSettings.v2.test')}
                                     >
                                       {isPend(`test-model:${p.id}:${m.id}`) ? (
@@ -543,52 +543,56 @@ export function LlmSettingsScreen({
                                       ) : (
                                         <Zap size={ICON_SIZES.sm} color={tk.text.medium} />
                                       )}
-                                    </Tappable>
+                                    </Button>
                                   ) : null}
                                   {onCompareModel ? (
-                                    <Tappable
+                                    <Button
+                                      variant="icon-muted"
+                                      size="icon-2xs"
                                       onPress={() => onCompareModel(p, m)}
                                       hitSlop={4}
-                                      style={styles.iconBtn}
                                       pressedStyle={styles.btnPressed}
-                                      accessibilityRole="button"
                                       accessibilityLabel={t('llmSettings.v2.compare')}
                                     >
                                       <ArrowLeftRight size={ICON_SIZES.sm} color={tk.text.medium} />
-                                    </Tappable>
+                                    </Button>
                                   ) : null}
                                   {onCopyModel ? (
-                                    <Tappable
+                                    <Button
+                                      variant="icon-muted"
+                                      size="icon-2xs"
                                       onPress={() => onCopyModel(p, m)}
                                       hitSlop={4}
-                                      style={styles.iconBtn}
+
                                       pressedStyle={styles.btnPressed}
-                                      accessibilityRole="button"
+
                                       accessibilityLabel={t('llmSettings.v2.copyToProvider')}
                                     >
                                       <Copy size={ICON_SIZES.sm} color={tk.text.medium} />
-                                    </Tappable>
+                                    </Button>
                                   ) : null}
                                   {onEditModel ? (
-                                    <Tappable
+                                    <Button
+                                      variant="icon-muted"
+                                      size="icon-2xs"
                                       onPress={() => onEditModel(p, m)}
                                       hitSlop={4}
-                                      style={styles.iconBtn}
+
                                       pressedStyle={styles.btnPressed}
-                                      accessibilityRole="button"
+
                                       accessibilityLabel={t('llmSettings.v2.edit')}
                                     >
                                       <Edit3 size={ICON_SIZES.sm} color={tk.text.medium} />
-                                    </Tappable>
+                                    </Button>
                                   ) : null}
                                   {onDeleteModel ? (
-                                    <Tappable
+                                    <Button
+                                      variant="icon-muted"
+                                      size="icon-2xs"
                                       onPress={() => onDeleteModel(p, m)}
                                       hitSlop={4}
-                                      style={styles.iconBtn}
                                       pressedStyle={styles.btnPressed}
                                       disabled={isPend(`del-model:${p.id}:${m.id}`)}
-                                      accessibilityRole="button"
                                       accessibilityLabel={t('llmSettings.v2.delete')}
                                     >
                                       {isPend(`del-model:${p.id}:${m.id}`) ? (
@@ -596,7 +600,7 @@ export function LlmSettingsScreen({
                                       ) : (
                                         <Trash2 size={ICON_SIZES.sm} color={tk.text.secondary} />
                                       )}
-                                    </Tappable>
+                                    </Button>
                                   ) : null}
                                 </View>
                               ) : null}
@@ -651,9 +655,9 @@ export function LlmSettingsScreen({
                               disabled={isPend(`test:${p.id}`) || p.hasApiKey === false}
                             >
                               {isPend(`test:${p.id}`) ? (
-                                <Loading size={ICON_SIZES.xl} color={tk.text.medium} />
+                                <Loading size={ICON_SIZES.md} color={tk.text.medium} />
                               ) : (
-                                <ShieldCheck size={ICON_SIZES.xs} color={tk.text.medium} />
+                                <ShieldCheck size={ICON_SIZES.md} color={tk.text.medium} />
                               )}
                               <Text style={styles.minorBtnText}>{t('llmSettings.v2.test')}</Text>
                             </Button>
@@ -668,9 +672,9 @@ export function LlmSettingsScreen({
                               disabled={isPend(`fetch:${p.id}`)}
                             >
                               {isPend(`fetch:${p.id}`) ? (
-                                <Loading size={ICON_SIZES.xl} color={tk.text.medium} />
+                                <Loading size={ICON_SIZES.md} color={tk.text.medium} />
                               ) : (
-                                <Sparkles size={ICON_SIZES.xs} color={tk.text.medium} />
+                                <Sparkles size={ICON_SIZES.md} color={tk.text.medium} />
                               )}
                               <Text style={styles.minorBtnText}>
                                 {t('llmSettings.v2.fetchModels')}
@@ -685,19 +689,19 @@ export function LlmSettingsScreen({
                               style={styles.minorBtn}
                               pressedStyle={styles.btnPressed}
                             >
-                              <Edit3 size={ICON_SIZES.xs} color={tk.text.medium} />
+                              <Edit3 size={ICON_SIZES.md} color={tk.text.medium} />
                               <Text style={styles.minorBtnText}>{t('llmSettings.v2.edit')}</Text>
                             </Button>
                           ) : null}
                         </View>
                         {onDeleteProvider ? (
-                          <Tappable
+                          <Button
+                            variant="icon-muted"
+                            size="icon-2xs"
                             onPress={() => onDeleteProvider(p)}
                             hitSlop={4}
-                            style={styles.iconBtn}
                             pressedStyle={styles.btnPressed}
                             disabled={isPend(`del-provider:${p.id}`)}
-                            accessibilityRole="button"
                             accessibilityLabel={t('llmSettings.v2.delete')}
                           >
                             {isPend(`del-provider:${p.id}`) ? (
@@ -705,7 +709,7 @@ export function LlmSettingsScreen({
                             ) : (
                               <Trash2 size={ICON_SIZES.sm} color={tk.text.secondary} />
                             )}
-                          </Tappable>
+                          </Button>
                         ) : null}
                       </View>
                     ) : null}
@@ -750,17 +754,26 @@ export function LlmSettingsScreen({
             {wizardStep === 0 ? (
               <View style={styles.chipWrap}>
                 {wizardProviders.map((p) => (
-                  <Tappable
+                  <OptionChip
                     key={p.code}
+                    selected={selectedCode === p.code}
+                    role="radio"
                     onPress={() => onSelectProvider(p.code)}
-                    style={[styles.wchip, selectedCode === p.code && styles.chipOn]}
-                    pressedStyle={styles.btnPressed}
-                    accessibilityRole="button"
-                  >
-                    <Text style={selectedCode === p.code ? styles.chipOnText : styles.chipText}>
-                      {p.name}
-                    </Text>
-                  </Tappable>
+                    label={p.name}
+                    variant="solid"
+                    palette={{
+                      activeBg: tk.brand.cta,
+                      activeBorder: tk.stroke.selected,
+                      activeText: tk.brand.ctaForeground,
+                      activeWeight: FONT_WEIGHTS.semibold,
+                      inactiveBg: tk.surface.muted,
+                      inactiveBorder: tk.stroke.default,
+                      inactiveText: tk.text.secondary,
+                      inactiveWeight: FONT_WEIGHTS.regular,
+                    }}
+                    style={styles.wchip}
+                    textStyle={styles.chipText}
+                  />
                 ))}
               </View>
             ) : null}
@@ -852,7 +865,7 @@ export function LlmSettingsScreen({
               pressedStyle={styles.btnPressed}
             >
               {actionPending ? (
-                <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
+                <Loading size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
               ) : (
                 <Text style={styles.primaryBtnText}>
                   {t(
@@ -903,24 +916,14 @@ function createStyles(tk: AppThemeTokens) {
     emptyExtra: { gap: rnSpacing.sm },
 
     headerActions: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    chipOn: { backgroundColor: tk.stroke.selected, borderColor: tk.stroke.selected },
     chipText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
-      color: tk.text.secondary,
-    },
-    chipOnText: {
-      fontSize: rnType.label.size,
-      color: tk.brand.ctaForeground,
-      fontWeight: FONT_WEIGHTS.semibold,
     },
     wchip: {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.muted,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
     },
 
     list: { gap: rnSpacing.sm },
@@ -1099,13 +1102,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
       color: tk.text.medium,
-    },
-    iconBtn: {
-      width: 28,
-      height: 28,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderRadius: rnRadius.md,
     },
     linkBtn: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['2xs'] },
     linkText: {

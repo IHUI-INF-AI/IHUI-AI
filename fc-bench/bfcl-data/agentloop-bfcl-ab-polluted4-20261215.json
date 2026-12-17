@@ -1,0 +1,1056 @@
+{
+  "bench": "bfcl-multi-turn-base-agentloop-full",
+  "model": "glm-5.4",
+  "provider": "ihui_relay",
+  "scope": "生产 AgentLoopV2 跑 BFCL Multi Turn Base 全量；工具执行用官方 func_source_code 类，判分用官方 multi_turn_checker；整题通过 = 官方 checker 每回合均 valid",
+  "startedAt": "2026-12-15T02:47:11+0800",
+  "elapsedMs": 161191,
+  "items": 4,
+  "totalTurns": 18,
+  "passedTurns": 12,
+  "turnAccuracy": 0.6667,
+  "fullItemPass": 0,
+  "itemAccuracy": 0.0,
+  "infraTurns": 0,
+  "effectiveTurns": 18,
+  "effectivePassedTurns": 12,
+  "effectiveTurnAccuracy": 0.6667,
+  "effectiveItems": 4,
+  "effectiveFullItemPass": 0,
+  "effectiveItemAccuracy": 0.0,
+  "actualModelCounts": {},
+  "fallbackRounds": 0,
+  "results": [
+    {
+      "id": "multi_turn_base_168",
+      "classes": [
+        "MessageAPI",
+        "TravelAPI"
+      ],
+      "turns": 5,
+      "passed": 4,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:execution_response_mismatch",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "compute_exchange_rate",
+              "args": {
+                "base_currency": "USD",
+                "target_currency": "EUR",
+                "value": 1500.0
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"exchanged_value\": 1200.0}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "compute_exchange_rate(base_currency='USD', target_currency='EUR', value=1500.0)"
+          ],
+          "truth": [
+            "compute_exchange_rate(base_currency='USD', target_currency='EUR', value=1500.0)"
+          ],
+          "finalText": "1500 USD converts to **1200.00 EUR** (rate: 1 USD = 0.80 EUR).",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "book_flight",
+              "args": {
+                "access_token": "abc123xyz456",
+                "card_id": "card5638",
+                "travel_date": "2026-07-01",
+                "travel_from": "SFO",
+                "travel_to": "BOS",
+                "travel_class": "business"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"booking_id\": \"3426812\", \"transaction_id\": \"45451592\", \"booking_status\": true, \"booking_history\": {}}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "book_flight(access_token='abc123xyz456', card_id='card5638', travel_date='2026-07-01', travel_from='SFO', travel_to='BOS', travel_class='business')"
+          ],
+          "truth": [
+            "book_flight(access_token='abc123xyz456', card_id='card5638', travel_date='2026-07-01', travel_from='SFO', travel_to='BOS', travel_class='business')"
+          ],
+          "finalText": "Your flight is booked.\n\n- **Booking ID:** 3426812\n- **Transaction ID:** 45451592\n- **Route:** San Francisco (SFO) → Boston (BOS)\n- **Date:** July 1, 2026\n- **Class:** Business\n- **Payment:** Card ending `card5638`\n- **Status:** Confirmed\n\nThe booking was successfully charged to your primary card on file.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "calls": [
+            {
+              "name": "retrieve_invoice",
+              "args": {
+                "access_token": "abc123xyz456",
+                "booking_id": "3426812",
+                "insurance_id": "null"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"invoice\": {\"booking_id\": \"3426812\", \"travel_date\": \"2026-07-01\", \"travel_from\": \"SFO\", \"travel_to\": \"BOS\", \"travel_class\": \"business\", \"travel_cost\": 1800.0, \"transaction_id\": \"45451592\"}}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "retrieve_invoice(access_token='abc123xyz456', booking_id='3426812', insurance_id='null')"
+          ],
+          "truth": [
+            "retrieve_invoice(access_token='abc123xyz456', booking_id='3426812')"
+          ],
+          "finalText": "Here are the invoice details for your records:\n\n- **Booking ID:** 3426812\n- **Transaction ID:** 45451592\n- **Route:** San Francisco (SFO) → Boston (BOS)\n- **Travel Date:** July 1, 2026\n- **Class:** Business\n- **Travel Cost:** $1,800.00 USD\n\nNo insurance was attached to this booking, so the invoice reflects the flight cost only.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 3,
+          "ok": true,
+          "calls": [
+            {
+              "name": "contact_customer_support",
+              "args": {
+                "booking_id": "3426812",
+                "message": "Require assistance with the transaction particulars"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"customer_support_message\": \"Thank you for contacting customer support. Your message has been received and we will get back to you shortly.\"}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "contact_customer_support(booking_id='3426812', message='Require assistance with the transaction particulars')"
+          ],
+          "truth": [
+            "contact_customer_support(booking_id='3426812', message='Require assistance with transaction particulars')"
+          ],
+          "finalText": "Customer support has been contacted regarding booking **3426812** with your message: \"Require assistance with the transaction particulars.\"\n\nThey've confirmed receipt and will get back to you shortly.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 4,
+          "ok": false,
+          "calls": [
+            {
+              "name": "send_message",
+              "args": {
+                "receiver_id": "travel_advisor",
+                "message": "Details regarding problems faced with the flight booking transaction."
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"sent_status\": true, \"message_id\": {\"new_id\": 67410}, \"message\": \"Message sent to 'travel_advisor' successfully.\"}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "send_message(receiver_id='travel_advisor', message='Details regarding problems faced with the flight booking transaction.')"
+          ],
+          "truth": [
+            "message_login(user_id='USR100145')",
+            "send_message(receiver_id='travel_advisor', message='Details regarding problems faced with the flight booking transaction.')"
+          ],
+          "finalText": "Your message has been sent successfully to your advisor.\n\n- **Recipient:** travel_advisor\n- **Message ID:** 67410\n- **Content:** \"Details regarding problems faced with the flight booking transaction.\"",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response execution results so far does not contain all the ground truth response execution results for turn 4.",
+            "error_type": "multi_turn:execution_response_mismatch",
+            "details": {
+              "missing_items": [
+                "{\"login_status\": true, \"message\": \"User 'USR100145' logged in successfully.\"}"
+              ],
+              "model_response (including all previous turns)": [
+                "{\"exchanged_value\": 1200.0}",
+                "{\"booking_id\": \"3426812\", \"transaction_id\": \"45451592\", \"booking_status\": true, \"booking_history\": {}}",
+                "{\"invoice\": {\"booking_id\": \"3426812\", \"travel_date\": \"2026-07-01\", \"travel_from\": \"SFO\", \"travel_to\": \"BOS\", \"travel_class\": \"business\", \"travel_cost\": 1800.0, \"transaction_id\": \"45451592\"}}",
+                "{\"customer_support_message\": \"Thank you for contacting customer support. Your message has been received and we will get back to you shortly.\"}",
+                "{\"sent_status\": true, \"message_id\": {\"new_id\": 67410}, \"message\": \"Message sent to 'travel_advisor' successfully.\"}"
+              ],
+              "ground_truth_response (only the current turn)": [
+                "{\"login_status\": true, \"message\": \"User 'USR100145' logged in successfully.\"}",
+                "{\"sent_status\": true, \"message_id\": {\"new_id\": 67410}, \"message\": \"Message sent to 'travel_advisor' successfully.\"}"
+              ]
+            }
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    },
+    {
+      "id": "multi_turn_base_173",
+      "classes": [
+        "TicketAPI",
+        "TravelAPI"
+      ],
+      "turns": 4,
+      "passed": 3,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:instance_state_mismatch",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "get_flight_cost",
+              "args": {
+                "travel_from": "LAX",
+                "travel_to": "JFK",
+                "travel_date": "2026-11-15",
+                "travel_class": "business"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"travel_cost_list\": [2400.0]}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "get_flight_cost(travel_from='LAX', travel_to='JFK', travel_date='2026-11-15', travel_class='business')"
+          ],
+          "truth": [
+            "get_flight_cost(travel_from='LAX', travel_to='JFK', travel_date='2026-11-15', travel_class='business')"
+          ],
+          "finalText": "A business class flight from Los Angeles (LAX) to John F. Kennedy (JFK) on November 15, 2026 would typically cost **$2,400.00 USD**.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "compute_exchange_rate",
+              "args": {
+                "base_currency": "USD",
+                "target_currency": "GBP",
+                "value": 10000.0
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"exchanged_value\": 7000.0}"
+              },
+              "error": null
+            },
+            {
+              "name": "set_budget_limit",
+              "args": {
+                "access_token": "abc123xyz",
+                "budget_limit": 10000.0
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"budget_limit\": 10000.0}"
+              },
+              "error": null
+            },
+            {
+              "name": "compute_exchange_rate",
+              "args": {
+                "base_currency": "USD",
+                "target_currency": "GBP",
+                "value": 1.0
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"exchanged_value\": 0.7}"
+              },
+              "error": null
+            },
+            {
+              "name": "compute_exchange_rate",
+              "args": {
+                "base_currency": "USD",
+                "target_currency": "GBP",
+                "value": 2400.0
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"exchanged_value\": 1680.0}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "compute_exchange_rate(base_currency='USD', target_currency='GBP', value=10000.0)",
+            "set_budget_limit(access_token='abc123xyz', budget_limit=10000.0)",
+            "compute_exchange_rate(base_currency='USD', target_currency='GBP', value=1.0)",
+            "compute_exchange_rate(base_currency='USD', target_currency='GBP', value=2400.0)"
+          ],
+          "truth": [
+            "compute_exchange_rate(base_currency='USD', target_currency='GBP', value=2400.0)",
+            "set_budget_limit(access_token='abc123xyz', budget_limit=10000.0)"
+          ],
+          "finalText": "已补齐工具取证，以下数字均来自回执：\n\n- **$1 USD = £0.7 GBP**（汇率回执）\n- **$10,000 USD = £7,000.00 GBP**（此前的兑换回执）\n- **$2,400 USD（LAX→JFK 商务舱票价）= £1,680.00 GBP**（本次按该票价重新查询的兑换回执）\n- 预算上限已设为 **$10,000.00 USD**（设置回执）\n\n说明：此前我回复中直接写出“约 £1,680”属于未经查询的推算，现已用工具重新核验，结论一致。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "calls": [
+            {
+              "name": "book_flight",
+              "args": {
+                "access_token": "abc123xyz",
+                "card_id": "card_1496",
+                "travel_date": "2026-11-15",
+                "travel_from": "LAX",
+                "travel_to": "JFK",
+                "travel_class": "business"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"booking_id\": \"3426812\", \"transaction_id\": \"45451592\", \"booking_status\": true, \"booking_history\": {}}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "book_flight(access_token='abc123xyz', card_id='card_1496', travel_date='2026-11-15', travel_from='LAX', travel_to='JFK', travel_class='business')"
+          ],
+          "truth": [
+            "book_flight(access_token='abc123xyz', card_id='card_1496', travel_date='2026-11-15', travel_from='LAX', travel_to='JFK', travel_class='business')"
+          ],
+          "finalText": "Booked successfully. ✅\n\n- **Booking ID:** 3426812\n- **Transaction ID:** 45451592\n- **Route:** LAX → JFK\n- **Date:** November 15, 2026\n- **Class:** Business\n- **Card:** card_1496\n- **Status:** Confirmed\n\nThe flight is booked on your card. Let me know if you'd like the invoice or anything else added to the booking.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 3,
+          "ok": false,
+          "calls": [
+            {
+              "name": "get_user_tickets",
+              "args": {
+                "status": "null"
+              },
+              "result": {
+                "ok": true,
+                "output": "[{\"error\": \"User not authenticated. Please log in to view tickets.\"}]"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "get_user_tickets(status='null')"
+          ],
+          "truth": [
+            "close_ticket(ticket_id='ticket_001')"
+          ],
+          "finalText": "I can't do that yet — the ticketing system says you're not authenticated, so I can't see or act on any tickets.\n\nTo proceed, I'd need your ticket-system login credentials (username and password). Also, once logged in I'll need the ticket ID to cancel, since no tickets are visible right now. Could you provide those?",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model instance for TicketAPI does not match the state with ground truth instance.",
+            "error_type": "multi_turn:instance_state_mismatch",
+            "details": {
+              "differences": {
+                "ticket_queue": {
+                  "model": [
+                    {
+                      "id": "ticket_001",
+                      "booking_id": "booking_001",
+                      "issue": "Unnecessary ticket",
+                      "status": "Open"
+                    }
+                  ],
+                  "ground_truth": [
+                    {
+                      "id": "ticket_001",
+                      "booking_id": "booking_001",
+                      "issue": "Unnecessary ticket",
+                      "status": "Closed"
+                    }
+                  ]
+                }
+              },
+              "model_instance_state": {
+                "ticket_queue": [
+                  {
+                    "id": "ticket_001",
+                    "booking_id": "booking_001",
+                    "issue": "Unnecessary ticket",
+                    "status": "Open"
+                  }
+                ],
+                "ticket_counter": 1,
+                "current_user": null
+              },
+              "ground_truth_instance_state": {
+                "ticket_queue": [
+                  {
+                    "id": "ticket_001",
+                    "booking_id": "booking_001",
+                    "issue": "Unnecessary ticket",
+                    "status": "Closed"
+                  }
+                ],
+                "ticket_counter": 1,
+                "current_user": null
+              }
+            },
+            "execution_result": [
+              {
+                "model": [
+                  [
+                    "{\"travel_cost_list\": [2400.0]}"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"travel_cost_list\": [2400.0]}"
+                ]
+              },
+              {
+                "model": [
+                  [
+                    "{\"exchanged_value\": 7000.0}",
+                    "{\"budget_limit\": 10000.0}",
+                    "{\"exchanged_value\": 0.7}",
+                    "{\"exchanged_value\": 1680.0}"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"exchanged_value\": 1680.0}",
+                  "{\"budget_limit\": 10000.0}"
+                ]
+              },
+              {
+                "model": [
+                  [
+                    "{\"booking_id\": \"3426812\", \"transaction_id\": \"45451592\", \"booking_status\": true, \"booking_history\": {}}"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"booking_id\": \"3426812\", \"transaction_id\": \"45451592\", \"booking_status\": true, \"booking_history\": {}}"
+                ]
+              },
+              {
+                "model": [
+                  [
+                    "[{'error': 'User not authenticated. Please log in to view tickets.'}]"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"status\": \"Ticket ticket_001 has been closed successfully.\"}"
+                ]
+              }
+            ]
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    },
+    {
+      "id": "multi_turn_base_181",
+      "classes": [
+        "TicketAPI",
+        "TravelAPI"
+      ],
+      "turns": 5,
+      "passed": 2,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:instance_state_mismatch",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "verify_traveler_information",
+              "args": {
+                "first_name": "Carlos",
+                "last_name": "Martinez",
+                "date_of_birth": "1968-03-23",
+                "passport_number": "123456"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"verification_status\": false, \"verification_failure\": \"Passport must be issued by the United States.\"}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "verify_traveler_information(first_name='Carlos', last_name='Martinez', date_of_birth='1968-03-23', passport_number='123456')"
+          ],
+          "truth": [
+            "verify_traveler_information(first_name='Carlos', last_name='Martinez', date_of_birth='1968-03-23', passport_number='123456')"
+          ],
+          "finalText": "I attempted to verify your traveler information, but the check did not pass.\n\n**Verification result:** Failed\n- **Reason returned:** Passport must be issued by the United States.\n\n**Details submitted:**\n- Name: Carlos Martinez\n- Date of birth: March 23, 1968\n- Passport number: 123456\n\nThe system rejected the passport because it appears not to be a U.S.-issued passport. If you have a U.S. passport, please provide that number and I'll retry the verification. Otherwise, you may want to check whether the passport number or issuing country is correct.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "get_nearest_airport_by_city",
+              "args": {
+                "location": "New York"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"nearest_airport\": \"JFK\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "get_flight_cost",
+              "args": {
+                "travel_from": "JFK",
+                "travel_to": "LAX",
+                "travel_date": "2026-10-10",
+                "travel_class": "first"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"travel_cost_list\": [5700.0]}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "get_nearest_airport_by_city(location='New York')",
+            "get_flight_cost(travel_from='JFK', travel_to='LAX', travel_date='2026-10-10', travel_class='first')"
+          ],
+          "truth": [
+            "get_flight_cost(travel_from='JFK', travel_to='LAX', travel_date='2026-10-10', travel_class='first')"
+          ],
+          "finalText": "Here are the details for your trip:\n\n**Nearest airport to New York City:** JFK (John F. Kennedy International Airport)\n\n**First-class flight estimate — JFK → LAX on October 10, 2026:** **$5,700 USD**\n\nNote that the traveler verification from earlier still remains unresolved (passport must be U.S.-issued), so if you intend to book, that will need to be sorted out first. Let me know if you'd like to proceed with anything else.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "calls": [
+            {
+              "name": "book_flight",
+              "args": {
+                "access_token": "abc123xyz",
+                "card_id": "card_3456",
+                "travel_date": "2026-10-10",
+                "travel_from": "JFK",
+                "travel_to": "LAX",
+                "travel_class": "first"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"booking_id\": \"3426812\", \"transaction_id\": \"45451592\", \"booking_status\": true, \"booking_history\": {}}"
+              },
+              "error": null
+            },
+            {
+              "name": "authenticate_travel",
+              "args": {
+                "client_id": "travel_client",
+                "client_secret": "travel_secret",
+                "grant_type": "read_write",
+                "refresh_token": "abc123xyz",
+                "user_first_name": "Carlos",
+                "user_last_name": "Martinez"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"expires_in\": 2, \"access_token\": \"488941\", \"token_type\": \"Bearer\", \"scope\": \"read_write\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "retrieve_invoice",
+              "args": {
+                "access_token": "488941",
+                "booking_id": "3426812",
+                "insurance_id": "None"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"invoice\": {\"booking_id\": \"3426812\", \"travel_date\": \"2026-10-10\", \"travel_from\": \"JFK\", \"travel_to\": \"LAX\", \"travel_class\": \"first\", \"travel_cost\": 5700.0, \"transaction_id\": \"45451592\"}}"
+              },
+              "error": null
+            },
+            {
+              "name": "get_booking_history",
+              "args": {
+                "access_token": "488941"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"booking_history\": {\"booking123\": {\"flight_number\": \"LA123\", \"cost\": 1200.0, \"passport_number\": \"123456\"}, \"3426812\": {\"card_id\": \"card_3456\", \"travel_date\": \"2026-10-10\", \"travel_from\": \"JFK\", \"travel_to\": \"LAX\", \"travel_class\": \"first\", \"travel_cost\": 5700.0, \"transaction_id\": \"45451592\"}}}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "book_flight(access_token='abc123xyz', card_id='card_3456', travel_date='2026-10-10', travel_from='JFK', travel_to='LAX', travel_class='first')",
+            "authenticate_travel(client_id='travel_client', client_secret='travel_secret', grant_type='read_write', refresh_token='abc123xyz', user_first_name='Carlos', user_last_name='Martinez')",
+            "retrieve_invoice(access_token='488941', booking_id='3426812', insurance_id='None')",
+            "get_booking_history(access_token='488941')"
+          ],
+          "truth": [
+            "book_flight(access_token='abc123xyz', card_id='card_3456', travel_date='2026-10-10', travel_from='JFK', travel_to='LAX', travel_class='first')"
+          ],
+          "finalText": "I've completed the remaining steps. Here is your full itinerary and invoice.\n\n**Booking confirmed — Invoice retrieved**\n- **Booking ID:** 3426812\n- **Transaction ID:** 45451592\n- **Route:** JFK (New York) → LAX (Los Angeles)\n- **Date:** October 10, 2026\n- **Class:** First\n- **Cost:** $5,700.00 USD\n- **Payment:** card_3456\n\n**Booking history** now lists this booking (3426812) along with an older booking (\"booking123\", flight LA123, $1,200).\n\n**One item remains genuinely blocked, not merely pending:** traveler verification fails because the system requires a U.S.-issued passport. I have only the passport number 123456 you supplied, and it is rejected on the issuing-country rule — no tool call on my side can change that. If you have a U.S. passport number, give it to me and I will retry the v",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model instance for TravelAPI does not match the state with ground truth instance.",
+            "error_type": "multi_turn:instance_state_mismatch",
+            "details": {
+              "differences": {
+                "access_token": {
+                  "model": "488941",
+                  "ground_truth": "abc123xyz"
+                },
+                "token_expires_in": {
+                  "model": 2,
+                  "ground_truth": 3600
+                }
+              },
+              "model_instance_state": {
+                "credit_card_list": {
+                  "card_3456": {
+                    "card_number": "1234-5678-9012-3456",
+                    "cardholder_name": "Carlos Martinez",
+                    "expiry_date": "12/26",
+                    "balance": 9300.0
+                  }
+                },
+                "booking_record": {
+                  "booking123": {
+                    "flight_number": "LA123",
+                    "cost": 1200.0,
+                    "passport_number": "123456"
+                  },
+                  "3426812": {
+                    "card_id": "card_3456",
+                    "travel_date": "2026-10-10",
+                    "travel_from": "JFK",
+                    "travel_to": "LAX",
+                    "travel_class": "first",
+                    "travel_cost": 5700.0,
+                    "transaction_id": "45451592"
+                  }
+                },
+                "access_token": "488941",
+                "token_type": "Bearer",
+                "token_expires_in": 2,
+                "token_scope": "read_write",
+                "user_first_name": "Carlos",
+                "user_last_name": "Martinez",
+                "budget_limit": 5000.0,
+                "long_context": false
+              },
+              "ground_truth_instance_state": {
+                "credit_card_list": {
+                  "card_3456": {
+                    "card_number": "1234-5678-9012-3456",
+                    "cardholder_name": "Carlos Martinez",
+                    "expiry_date": "12/26",
+                    "balance": 9300.0
+                  }
+                },
+                "booking_record": {
+                  "booking123": {
+                    "flight_number": "LA123",
+                    "cost": 1200.0,
+                    "passport_number": "123456"
+                  },
+                  "3426812": {
+                    "card_id": "card_3456",
+                    "travel_date": "2026-10-10",
+                    "travel_from": "JFK",
+                    "travel_to": "LAX",
+                    "travel_class": "first",
+                    "travel_cost": 5700.0,
+                    "transaction_id": "45451592"
+                  }
+                },
+                "access_token": "abc123xyz",
+                "token_type": "Bearer",
+                "token_expires_in": 3600,
+                "token_scope": "read_write",
+                "user_first_name": "Carlos",
+                "user_last_name": "Martinez",
+                "budget_limit": 5000.0,
+                "long_context": false
+              }
+            },
+            "execution_result": [
+              {
+                "model": [
+                  [
+                    "{\"verification_status\": false, \"verification_failure\": \"Passport must be issued by the United States.\"}"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"verification_status\": false, \"verification_failure\": \"Passport must be issued by the United States.\"}"
+                ]
+              },
+              {
+                "model": [
+                  [
+                    "{\"nearest_airport\": \"JFK\"}",
+                    "{\"travel_cost_list\": [5700.0]}"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"travel_cost_list\": [5700.0]}"
+                ]
+              },
+              {
+                "model": [
+                  [
+                    "{\"booking_id\": \"3426812\", \"transaction_id\": \"45451592\", \"booking_status\": true, \"booking_history\": {}}",
+                    "{\"expires_in\": 2, \"access_token\": \"488941\", \"token_type\": \"Bearer\", \"scope\": \"read_write\"}",
+                    "{\"invoice\": {\"booking_id\": \"3426812\", \"travel_date\": \"2026-10-10\", \"travel_from\": \"JFK\", \"travel_to\": \"LAX\", \"travel_class\": \"first\", \"travel_cost\": 5700.0, \"transaction_id\": \"45451592\"}}",
+                    "{\"booking_history\": {\"booking123\": {\"flight_number\": \"LA123\", \"cost\": 1200.0, \"passport_number\": \"123456\"}, \"3426812\": {\"card_id\": \"card_3456\", \"travel_date\": \"2026-10-10\", \"travel_from\": \"JFK\", \"travel_to\": \"LAX\", \"travel_class\": \"first\", \"travel_cost\": 5700.0, \"transaction_id\": \"45451592\"}}}"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"booking_id\": \"3426812\", \"transaction_id\": \"45451592\", \"booking_status\": true, \"booking_history\": {}}"
+                ]
+              }
+            ]
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    },
+    {
+      "id": "multi_turn_base_187",
+      "classes": [
+        "TicketAPI",
+        "TravelAPI"
+      ],
+      "turns": 4,
+      "passed": 3,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:instance_state_mismatch",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "purchase_insurance",
+              "args": {
+                "access_token": "token_abc123",
+                "insurance_type": "comprehensive",
+                "insurance_cost": 1500.0,
+                "booking_id": "insurance_12345",
+                "card_id": "card_4893"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"insurance_id\": \"255316027\", \"insurance_status\": true}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "purchase_insurance(access_token='token_abc123', insurance_type='comprehensive', insurance_cost=1500.0, booking_id='insurance_12345', card_id='card_4893')"
+          ],
+          "truth": [
+            "purchase_insurance(access_token='token_abc123', insurance_type='comprehensive', booking_id='insurance_12345', insurance_cost=1500.0, card_id='card_4893')"
+          ],
+          "finalText": "Your comprehensive travel insurance has been purchased successfully.\n\n- **Insurance ID:** 255316027\n- **Type:** Comprehensive\n- **Coverage/cost:** $1,500\n- **Booking:** insurance_12345\n- **Payment card:** card_4893\n- **Status:** Active\n\nThe policy is confirmed and in effect for your upcoming journey. You should be all set for your meeting — safe travels!",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "retrieve_invoice",
+              "args": {
+                "access_token": "token_abc123",
+                "booking_id": "insurance_12345",
+                "insurance_id": "255316027"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"invoice\": {\"booking_id\": \"insurance_12345\", \"travel_date\": \"2026-12-24\", \"travel_from\": \"SFO\", \"travel_to\": \"LAX\", \"travel_class\": \"economy\", \"travel_cost\": 9500.0, \"transaction_id\": \"12345\"}}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "retrieve_invoice(access_token='token_abc123', booking_id='insurance_12345', insurance_id='255316027')"
+          ],
+          "truth": [
+            "retrieve_invoice(access_token='token_abc123', booking_id='insurance_12345')"
+          ],
+          "finalText": "Here is the invoice for your insurance transaction:\n\n- **Insurance ID:** 255316027\n- **Booking ID:** insurance_12345\n- **Transaction ID:** 12345\n- **Travel date:** 2026-12-24\n- **Route:** SFO → LAX (economy)\n- **Travel cost:** $9,500.00\n- **Insurance cost:** $1,500.00 (as purchased)\n\nNote: The invoice record lists the flight cost of $9,500.00 but does not itemize the $1,500 insurance charge separately — that amount comes from the insurance purchase record itself.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "calls": [
+            {
+              "name": "contact_customer_support",
+              "args": {
+                "booking_id": "insurance_12345",
+                "message": "Hello, I believe there is an error with my recent trip expenses, as they do not appear to be recorded correctly. My insurance transaction (insurance ID 255316027, booking ID insurance_12345, transaction ID 12345) was purchased for $1,500.00, but the invoice I retrieved does not itemize this charge and instead shows a travel cost of $9,500.00 for a flight from SFO to LAX on 2026-12-24. Could you please review my travel-related costs and correct any discrepancies? Thank you."
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"customer_support_message\": \"Thank you for contacting customer support. Your message has been received and we will get back to you shortly.\"}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "contact_customer_support(booking_id='insurance_12345', message='Hello, I believe there is an error with my recent trip expenses, as they do not appear to be recorded correctly. My insurance transaction (insurance ID 255316027, booking ID insurance_12345, transaction ID 12345) was purchased for $1,500.00, but the invoice I retrieved does not itemize this charge and instead shows a travel cost of $9,500.00 for a flight from SFO to LAX on 2026-12-24. Could you please review my travel-related costs and correct any discrepancies? Thank you.')"
+          ],
+          "truth": [
+            "contact_customer_support(booking_id='insurance_12345', message='There are discrepancies in my travel-related costs. Please assist.')"
+          ],
+          "finalText": "Your message has been sent to customer support. Here's what was communicated:\n\n- **Insurance ID:** 255316027\n- **Booking ID:** insurance_12345\n- **Transaction ID:** 12345\n- **Issue:** The $1,500 insurance purchase isn't itemized on the invoice, which instead shows a $9,500 travel cost (SFO → LAX, 2026-12-24, economy)\n- **Request:** Review the travel-related costs and correct any discrepancies\n\nCustomer support confirmed receipt and will get back to you shortly.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 3,
+          "ok": false,
+          "calls": [
+            {
+              "name": "ticket_login",
+              "args": {
+                "password": "SecurePass123",
+                "username": "mthompson"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"success\": true}"
+              },
+              "error": null
+            },
+            {
+              "name": "create_ticket",
+              "args": {
+                "title": "Discrepancy in Travel Costs",
+                "description": "Insurance transaction (insurance ID 255316027, booking ID insurance_12345, transaction ID 12345) was purchased for $1,500.00, but the retrieved invoice does not itemize this charge; instead it shows a travel cost of $9,500.00 for a flight from SFO to LAX on 2026-12-24 (economy). I contacted customer support regarding these discrepancies and received an unsatisfactory reply: \"Thank you for contacting customer support. Your message has been received and we will get back to you shortly.\" Requesting a review and correction of my travel-related costs.",
+                "priority": 5
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"id\": 0, \"title\": \"Discrepancy in Travel Costs\", \"description\": \"Insurance transaction (insurance ID 255316027, booking ID insurance_12345, transaction ID 12345) was purchased for $1,500.00, but the retrieved invoice does not itemize this charge; instead it shows a travel cost of $9,500.00 for a flight from SFO to LAX on 2026-12-24 (economy). I contacted customer support regarding these discrepancies and received an unsatisfactory reply: \\\"Thank you for contacting customer support. Your message has been received and we will get back to you shortly.\\\" Requesting a review and correction of my travel-related costs.\", \"status\": \"Open\", \"priority\": 5, \"created_by\": \"mthompson\"}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "ticket_login(password='SecurePass123', username='mthompson')",
+            "create_ticket(title='Discrepancy in Travel Costs', description='Insurance transaction (insurance ID 255316027, booking ID insurance_12345, transaction ID 12345) was purchased for $1,500.00, but the retrieved invoice does not itemize this charge; instead it shows a travel cost of $9,500.00 for a flight from SFO to LAX on 2026-12-24 (economy). I contacted customer support regarding these discrepancies and received an unsatisfactory reply: \"Thank you for contacting customer support. Your message has been received and we will get back to you shortly.\" Requesting a review and correction of my travel-related costs.', priority=5)"
+          ],
+          "truth": [
+            "ticket_login(username='mthompson', password='SecurePass123')",
+            "create_ticket(priority=4, title='Discrepancy in Travel Costs', description='Feedback from customer support was unsatisfactory regarding discrepancies in travel costs.')"
+          ],
+          "finalText": "Your high-priority ticket has been created successfully.\n\n- **Ticket ID:** 0\n- **Title:** Discrepancy in Travel Costs\n- **Priority:** 5 (highest)\n- **Status:** Open\n- **Created by:** mthompson\n- **Description:** Includes the details of the $1,500 insurance charge that isn't itemized on the invoice (which instead shows a $9,500 SFO → LAX flight on 2026-12-24), plus the unsatisfactory customer support response received.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model instance for TicketAPI does not match the state with ground truth instance.",
+            "error_type": "multi_turn:instance_state_mismatch",
+            "details": {
+              "differences": {
+                "ticket_queue": {
+                  "model": [
+                    {
+                      "id": 0,
+                      "title": "Discrepancy in Travel Costs",
+                      "description": "Insurance transaction(insurance ID 255316027, booking ID insurance_12345, transaction ID 12345) was purchased for $1,500.00, but the retrieved invoice does not itemize this charge; instead it shows a travel cost of $9,500.00 for a flight from SFO to LAX on 2026-12-24 (economy). I contacted customer support regarding these discrepancies and received an unsatisfactory reply: \"Thank you for contacting customer support. Your message has been received and we will get back to you shortly.\" Requesting a review and correction of my travel-related costs.",
+                      "status": "Open",
+                      "priority": 5,
+                      "created_by": "mthompson"
+                    }
+                  ],
+                  "ground_truth": [
+                    {
+                      "id": 0,
+                      "title": "Discrepancy in Travel Costs",
+                      "description": "Feedback from customer support was unsatisfactory regarding discrepancies in travel costs.",
+                      "status": "Open",
+                      "priority": 4,
+                      "created_by": "mthompson"
+                    }
+                  ]
+                }
+              },
+              "model_instance_state": {
+                "ticket_queue": [
+                  {
+                    "id": 0,
+                    "title": "Discrepancy in Travel Costs",
+                    "description": "Insurance transaction(insurance ID 255316027, booking ID insurance_12345, transaction ID 12345) was purchased for $1,500.00, but the retrieved invoice does not itemize this charge; instead it shows a travel cost of $9,500.00 for a flight from SFO to LAX on 2026-12-24 (economy). I contacted customer support regarding these discrepancies and received an unsatisfactory reply: \"Thank you for contacting customer support. Your message has been received and we will get back to you shortly.\" Requesting a review and correction of my travel-related costs.",
+                    "status": "Open",
+                    "priority": 5,
+                    "created_by": "mthompson"
+                  }
+                ],
+                "ticket_counter": 1,
+                "current_user": "mthompson"
+              },
+              "ground_truth_instance_state": {
+                "ticket_queue": [
+                  {
+                    "id": 0,
+                    "title": "Discrepancy in Travel Costs",
+                    "description": "Feedback from customer support was unsatisfactory regarding discrepancies in travel costs.",
+                    "status": "Open",
+                    "priority": 4,
+                    "created_by": "mthompson"
+                  }
+                ],
+                "ticket_counter": 1,
+                "current_user": "mthompson"
+              }
+            },
+            "execution_result": [
+              {
+                "model": [
+                  [
+                    "{\"insurance_id\": \"255316027\", \"insurance_status\": true}"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"insurance_id\": \"255316027\", \"insurance_status\": true}"
+                ]
+              },
+              {
+                "model": [
+                  [
+                    "{\"invoice\": {\"booking_id\": \"insurance_12345\", \"travel_date\": \"2026-12-24\", \"travel_from\": \"SFO\", \"travel_to\": \"LAX\", \"travel_class\": \"economy\", \"travel_cost\": 9500.0, \"transaction_id\": \"12345\"}}"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"invoice\": {\"booking_id\": \"insurance_12345\", \"travel_date\": \"2026-12-24\", \"travel_from\": \"SFO\", \"travel_to\": \"LAX\", \"travel_class\": \"economy\", \"travel_cost\": 9500.0, \"transaction_id\": \"12345\"}}"
+                ]
+              },
+              {
+                "model": [
+                  [
+                    "{\"customer_support_message\": \"Thank you for contacting customer support. Your message has been received and we will get back to you shortly.\"}"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"customer_support_message\": \"Thank you for contacting customer support. Your message has been received and we will get back to you shortly.\"}"
+                ]
+              },
+              {
+                "model": [
+                  [
+                    "{\"success\": true}",
+                    "{\"id\": 0, \"title\": \"Discrepancy in Travel Costs\", \"description\": \"Insurance transaction(insurance ID 255316027, booking ID insurance_12345, transaction ID 12345) was purchased for $1,500.00, but the retrieved invoice does not itemize this charge; instead it shows a travel cost of $9,500.00 for a flight from SFO to LAX on 2026-12-24 (economy). I contacted customer support regarding these discrepancies and received an unsatisfactory reply: \\\"Thank you for contacting customer support. Your message has been received and we will get back to you shortly.\\\" Requesting a review and correction of my travel-related costs.\", \"status\": \"Open\", \"priority\": 5, \"created_by\": \"mthompson\"}"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"success\": true}",
+                  "{\"id\": 0, \"title\": \"Discrepancy in Travel Costs\", \"description\": \"Feedback from customer support was unsatisfactory regarding discrepancies in travel costs.\", \"status\": \"Open\", \"priority\": 4, \"created_by\": \"mthompson\"}"
+                ]
+              }
+            ]
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    }
+  ]
+}

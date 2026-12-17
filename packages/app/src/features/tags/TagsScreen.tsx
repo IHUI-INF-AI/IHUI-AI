@@ -8,7 +8,7 @@ import { ScrollView, Text, View } from 'react-native'
 import { ICON_SIZES, FONT_WEIGHTS, withAlpha, rnSpacing } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
-import { EmptyState } from '../../components/ScreenStates'
+import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { BackChevron } from '../../components/BackChevron'
 import {
   TAG_CHIP_COLORS,
@@ -120,13 +120,7 @@ export function TagsScreen({
     return (
       <PageShell style={styles.container} header={header}>
         <ScrollView contentContainerStyle={styles.scroll}>
-          <View style={styles.skeletonTitle} />
-          <View style={styles.card}>
-            <View style={styles.skeletonRow} />
-          </View>
-          <View style={styles.card}>
-            <View style={styles.skeletonRow} />
-          </View>
+          <ScreenSkeleton variant="card" count={2} colorScheme={colorScheme} />
         </ScrollView>
       </PageShell>
     )

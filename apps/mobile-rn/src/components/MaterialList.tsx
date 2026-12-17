@@ -26,18 +26,12 @@ import { formatDate } from '@ihui/shared/utils/date-utils'
 import { CategoryMenu } from '@ihui/rn-app'
 import Empty from './common/Empty'
 import { useI18n, t as tStatic } from '../i18n'
-import { FileText, Image as ImageIcon, Library, Music, Video, X } from 'lucide-react-native'
+import { FileText, Image as ImageIcon, Library, Music, Video } from 'lucide-react-native'
 import { FlatList, StyleSheet, Text, View, type ListRenderItem } from 'react-native'
 import { useCallback, useEffect, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
-import {
-  ICON_SIZES,
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnType,
-  rnRadiusFor,
-} from '@ihui/design-tokens'
-import { AppImage, Button, Tappable } from '@ihui/ui-native'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { CloseButton, AppImage, Button, Tappable } from '@ihui/ui-native'
 
 /** 素材类型(文本/图片/视频/音频;doc 保留向后兼容,供 AigcList/Assistant 屏使用) */
 export type MaterialType = 'text' | 'image' | 'video' | 'audio' | 'doc'
@@ -277,18 +271,7 @@ export default function MaterialList({
       <View style={styles.header}>
         <Text style={styles.headerTitle}>{tStatic('common.myCreation')}</Text>
         {onClose ? (
-          <Tappable
-            hitSlop={8}
-            onPress={onClose}
-            accessibilityRole="button"
-            accessibilityLabel={t('common.close')}
-          >
-            {({ pressed }) => (
-              <View style={pressed ? styles.headerClosePressed : null}>
-                <X size={ICON_SIZES.xl} color={tokens.text.secondary} />
-              </View>
-            )}
-          </Tappable>
+          <CloseButton hitSlop={8} onPress={onClose} accessibilityLabel={t('common.close')} />
         ) : null}
       </View>
 

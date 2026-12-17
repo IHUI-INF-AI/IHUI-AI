@@ -109,6 +109,15 @@
     "totalTokens": "總 Token",
     "window": "時間窗口"
   },
+  "knowledgeList": {
+    "title": "知識庫",
+    "subtitle": "搜尋你的知識庫與記憶內容",
+    "searchPlaceholder": "搜尋知識庫...",
+    "searchAriaLabel": "搜尋知識庫",
+    "searchHint": "輸入關鍵詞搜尋知識庫內容",
+    "empty": "沒有找到相關內容",
+    "resultCount": "共找到 {count} 條結果"
+  },
   "knowledgeCard": {
     "needRepoName": "請輸入儲存庫全名(owner/repo)",
     "needTitleContent": "請填寫標題與內容",
@@ -1469,7 +1478,7 @@
       "fieldTags": "標簽",
       "fieldTitle": "標題",
       "loading": "加載中...",
-      "mockMode": "演示數據",
+      "loadFailed": "載入失敗，請稍後重試",
       "next": "下一頁",
       "noData": "暫無數據",
       "pageOf": "{page}/{totalPages}",
@@ -1565,7 +1574,7 @@
       "fieldPublished": "已發布",
       "fieldSlug": "Slug",
       "loading": "加載中...",
-      "mockMode": "演示數據",
+      "loadFailed": "載入失敗，請稍後重試",
       "namePlaceholder": "請輸入圈子名稱",
       "nameRequired": "圈子名稱不能為空",
       "next": "下一頁",
@@ -1658,7 +1667,7 @@
       "keywordLabel": "關鍵詞",
       "keywordPlaceholder": "搜索評論內容...",
       "loading": "加載中...",
-      "mockMode": "演示數據(後端接口不可用)",
+      "loadFailed": "載入失敗，請稍後重試",
       "next": "下一頁",
       "noData": "暫無數據",
       "noReplies": "暫無回復",
@@ -13882,7 +13891,8 @@
   "dashboard": {
     "admin": {
       "fileTypesTitle": "文件類型分佈",
-      "loadFailed": "數據加載失敗,顯示佔位數據",
+      "loadFailed": "數據加載失敗，請稍後重試",
+      "retry": "重試",
       "orderCount": "訂單數量",
       "orderStatsTitle": "訂單統計",
       "orderStatusDistribution": "訂單狀態分佈",
@@ -14410,7 +14420,6 @@
       "probeError": "測試失敗：{message}",
       "regenerateConfirm": "為「{name}」生成新的接入憑證？舊憑證會立即失效；若已有用戶端在使用，需要改用新憑證。",
       "zeroBalanceHint": "該金鑰目前餘額為 0：直接呼叫會提示「餘額不足」。請先充值，從錢包劃入額度後再使用。",
-      "downloadSetupPackage": "下載一鍵安裝包（已含金鑰，雙擊即裝）",
       "manualSetupLink": "其他系統或想手動設定？開啟接入向導 →",
       "testOk": "連接正常，平臺可用模型 {count} 個",
       "testInsufficientBalance": "金鑰有效，但餘額不足：請先點「充值」再使用",
@@ -16142,8 +16151,7 @@
     "sections": "章節目錄"
   },
   "eduCoursesPage": {
-    "subtitle": "管理已報名的全部課程",
-    "title": "我的課程"
+    "subtitle": "管理已報名的全部課程"
   },
   "eduPoints": {
     "activeChannels": "啟用渠道",
@@ -16660,8 +16668,14 @@
     "subtitle": "您收藏的內容",
     "tabs": {
       "all": "全部",
-      "file": "文件",
-      "project": "項目"
+      "project": "專案",
+      "file": "檔案",
+      "doc": "文件",
+      "post": "帖子",
+      "comment": "評論",
+      "aiworld": "AI世界",
+      "agent": "智慧體",
+      "other": "其他"
     },
     "title": "收藏夾"
   },
@@ -18241,22 +18255,18 @@
     "viewerCount": "{count} 人在線"
   },
   "livePlayPage": {
-    "danmuPlaceholder": "發送彈幕...",
-    "danmuTitle": "彈幕互動",
     "detailBack": "返回直播",
+    "introTitle": "直播介紹",
     "loading": "加載中...",
-    "me": "我",
-    "mockDanmu1Content": "老師講得很清晰",
-    "mockDanmu1Name": "張同學",
-    "mockDanmu2Content": "這個知識點終於懂了",
-    "mockDanmu2Name": "李同學",
-    "mockDanmu3Content": "期待下次直播",
-    "mockDanmu3Name": "王同學",
     "notFound": "直播不存在",
     "notLive": "尚未開始直播",
     "share": "分享",
+    "shareCopied": "連結已複製",
+    "shareFailed": "分享失敗，請稍後重試",
     "subscribe": "訂閱",
+    "subscribeFailed": "操作失敗，請稍後重試",
     "subscribed": "已訂閱",
+    "unsubscribed": "已取消訂閱",
     "viewCount": "{n} 觀看"
   },
   "llmSettings": {
@@ -19427,37 +19437,16 @@
       "title": "對話管理"
     },
     "contact": {
-      "channels": {
-        "email": "郵箱",
-        "emailDesc": "郵件諮詢,工作日 24 小時回復",
-        "phone": "電話",
-        "phoneDesc": "7x24 小時服務熱線",
-        "qq": "QQ 群",
-        "qqDesc": "加入官方 QQ 群交流",
-        "wechat": "微信",
-        "wechatDesc": "添加官方微信諮詢"
-      },
-      "form": {
-        "email": "郵箱",
-        "emailPlaceholder": "請輸入您的郵箱",
-        "message": "內容",
-        "messagePlaceholder": "請詳細描述您的問題...",
-        "name": "您的姓名",
-        "namePlaceholder": "請輸入您的姓名",
-        "subject": "主題",
-        "subjectPlaceholder": "請輸入諮詢主題",
-        "submit": "提交諮詢",
-        "title": "在線諮詢"
-      },
-      "hours": {
-        "closed": "休息",
-        "holiday": "節假日",
-        "title": "服務時間",
-        "weekday": "工作日",
-        "weekend": "週末"
-      },
-      "subtitle": "如有任何問題,歡迎通過以下方式聯系我們",
-      "title": "聯系我們"
+      "title": "聯繫我們",
+      "subtitle": "商務合作、企業採購與技術支援請聯繫以下渠道",
+      "emailTitle": "商務信箱",
+      "emailDesc": "企業採購、私有化部署與客製化方案諮詢",
+      "businessTitle": "企業需求表單",
+      "businessDesc": "填寫企業諮詢表單，我們會在 1 個工作日內聯繫您",
+      "businessAction": "提交企業諮詢",
+      "supportTitle": "客服支援",
+      "supportDesc": "帳戶、計費與使用問題可透過幫助中心提交工單",
+      "supportAction": "前往幫助中心"
     },
     "contextLength": "上下文長度",
     "detail": {
@@ -23626,6 +23615,10 @@
     "registerBtn": "注冊並授權",
     "registerFailed": "注冊失敗",
     "registerSuccess": "注冊成功",
+    "inviteBound": "邀請關係已綁定",
+    "inviteBindFailed": "邀請關係綁定失敗，可稍後在個人中心重試",
+    "inviteCodeLabel": "邀請碼",
+    "inviteCodeAutoFilled": "已自動填入邀請碼",
     "registerTitle": "統一注冊",
     "sendCodeFailed": "驗證碼發送失敗",
     "sessionExpired": "登入狀態已失效，請重新登入",
@@ -26169,14 +26162,16 @@
   "qrCode": {
     "title": "掃描 QR Code",
     "scanTip": "使用智匯 AI 用戶端掃描 QR Code",
-    "share": "分享",
+    "share": "複製邀請連結",
     "loading": "載入中...",
     "loadFailed": "二維碼載入失敗",
     "retry": "重試",
     "scanHint": "掃碼關注,成為好友",
     "inviteCode": "邀請碼",
     "copied": "連結已複製",
-    "copyFailed": "複製失敗"
+    "copyFailed": "複製失敗",
+    "copyCode": "複製邀請碼",
+    "codeCopied": "邀請碼已複製"
   },
   "referrer": {
     "title": "推薦人",
@@ -28514,7 +28509,6 @@
     "emptyScores": "暫無成績數據",
     "emptyStats": "暫無統計數據",
     "emptyData": "暫無數據",
-    "emptySubjects": "暫無科目數據",
     "percentage": "百分比",
     "date": "日期",
     "actions": "操作",
@@ -28535,17 +28529,7 @@
     "scoreWithUnit": "{score}分",
     "studentId": "學生ID",
     "csvFileName": "成績匯出_{date}.csv",
-    "confirmDeleteScore": "確定刪除該成績記錄？",
-    "trendTitle": "成績趨勢分析",
-    "trendSubtitle": "學生 {studentId} 的成績趨勢與薄弱環節",
-    "scoreTrend": "成績趨勢",
-    "subjectScoreDistribution": "科目成績分佈",
-    "radarSeriesName": "成績",
-    "weaknesses": "薄弱環節",
-    "weakBadge": "薄弱",
-    "avgScoreStat": "平均分: {score}",
-    "scoreRateStat": "得分率: {percentage}%",
-    "examCountStat": "考試次數: {count}"
+    "confirmDeleteScore": "確定刪除該成績記錄？"
   },
   "eduParent": {
     "relationshipFather": "父親",
@@ -28713,6 +28697,7 @@
     "exportFilePrefix": "課程表"
   },
   "eduHomework": {
+    "aiGradingPrompt": "請以任課老師視角評閱這份學生作業，判斷完成度、正確性與表達質量。",
     "pageTitle": "作業管理",
     "pageSubtitle": "管理學生作業提交、批改和評分",
     "selectTerm": "選擇學期",
@@ -28744,8 +28729,6 @@
     "studentLabel": "學生：",
     "contentLabel": "內容：",
     "submittedAtLabel": "提交時間：",
-    "commentPlaceholder": "可選，批改評語",
-    "submitGrade": "提交批改",
     "aiHint": "由 AI 評閱並給出分數與評語,不再手工填寫;可採納後寫回成績。",
     "aiGrading": "AI 批改中...",
     "aiNoComment": "暫未給出總評語",
@@ -29423,11 +29406,6 @@
       "empty": "暫無文章"
     },
     "detail": {
-      "notFound": "文章不存在",
-      "viewCount": "{count} 次瀏覽",
-      "toc": "目錄",
-      "prev": "上一篇",
-      "next": "下一篇"
     },
     "search": {
       "backToKb": "返回知識庫",
@@ -32092,7 +32070,9 @@
     "refresh": "重新整理",
     "openFailed": "無法開啟此連結",
     "pdfDesc": "PDF 合併、拆分、轉換與浮水印",
-    "sttDesc": "語音轉文字與字幕產生"
+    "sttDesc": "語音轉文字與字幕產生",
+    "exchangeRatesTitle": "匯率換算",
+    "exchangeRatesDesc": "即時匯率查詢與多幣種換算"
   },
   "skillsMarket": {
     "title": "自進化技能市場",

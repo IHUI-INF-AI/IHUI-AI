@@ -678,7 +678,7 @@ export function SidebarUserRow({
         label: t('moreAppearanceSettings'),
         itemClassName: 'mt-1',
         onSelect: () => {
-          navigate('/settings/appearance')
+          navigate('/settings/preferences')
           onCloseMobile()
         },
       },

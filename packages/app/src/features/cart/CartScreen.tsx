@@ -8,7 +8,7 @@ import { Minus, Package, Plus, Trash2 } from 'lucide-react-native'
 import { getTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { createCartStyles } from './cart-styles'
-import { AppImage, Button, Checkbox, Tappable } from '@ihui/ui-native'
+import { AppImage, Button, Checkbox } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
@@ -108,37 +108,43 @@ export function CartScreen({
         </Text>
         <Text style={styles.price}>¥{item.price.toFixed(2)}</Text>
         <View style={styles.qtyRow}>
-          <Tappable
-            style={[styles.qtyBtn, item.quantity <= 1 ? styles.qtyBtnDisabled : null]}
+          <Button
+            variant="secondary"
+            size="icon-3xs"
+
             disabled={item.quantity <= 1}
             onPress={() => onQuantityChange(item.id, -1)}
-            accessibilityRole="button"
+
             accessibilityLabel="-"
           >
             <Minus
               size={ICON_SIZES.sm}
               color={item.quantity <= 1 ? tk.text.secondary : tk.text.secondary}
             />
-          </Tappable>
+          </Button>
           <Text style={styles.qtyValue}>{item.quantity}</Text>
-          <Tappable
-            style={styles.qtyBtn}
+          <Button
+            variant="secondary"
+            size="icon-3xs"
+
             onPress={() => onQuantityChange(item.id, 1)}
-            accessibilityRole="button"
+
             accessibilityLabel="+"
           >
             <Plus size={ICON_SIZES.sm} color={tk.text.secondary} />
-          </Tappable>
+          </Button>
         </View>
       </View>
-      <Tappable
-        style={styles.deleteBtn}
+      <Button
+        variant="icon-muted"
+        size="icon-sm"
+
         onPress={() => onRemove(item.id)}
-        accessibilityRole="button"
+
         accessibilityLabel={t('common.delete')}
       >
         <Trash2 size={ICON_SIZES.lg} color={tk.danger.DEFAULT} strokeWidth={2} />
-      </Tappable>
+      </Button>
     </View>
   )
 

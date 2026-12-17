@@ -8,7 +8,7 @@ import { UserCheck, UserPlus } from 'lucide-react-native'
 import { getTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { createUserFansStyles } from './user-fans-styles'
-import { AppImage, Button } from '@ihui/ui-native'
+import { Avatar, Button } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
@@ -108,13 +108,11 @@ export function UserFansScreen({
             <Text style={styles.total}>{t('userFans.total', { total })}</Text>
             {rows.map((fan) => (
               <View key={fan.id} style={styles.row}>
-                {fan.avatarUrl ? (
-                  <AppImage source={{ uri: fan.avatarUrl }} style={styles.avatar} />
-                ) : (
-                  <View style={[styles.avatar, styles.avatarFallback]}>
-                    <Text style={styles.avatarText}>{fan.nickname.slice(0, 1)}</Text>
-                  </View>
-                )}
+                <Avatar
+                  size={44}
+                  name={fan.nickname}
+                  source={fan.avatarUrl ? { uri: fan.avatarUrl } : undefined}
+                />
                 <View style={styles.rowMain}>
                   <Text style={styles.nickname} numberOfLines={1}>
                     {fan.nickname}
@@ -140,7 +138,7 @@ export function UserFansScreen({
                     disabled={pendingUserId !== null}
                     accessibilityLabel={t('userFans.follow')}
                   >
-                    <UserPlus size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
+                    <UserPlus size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
                     <Text style={styles.followBtnText}>{t('userFans.follow')}</Text>
                   </Button>
                 )}

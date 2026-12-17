@@ -16,6 +16,7 @@ import {
   DialogTitle,
   DialogFooter,
   Button,
+  DocumentImage,
   Input,
   Label,
   Switch,
@@ -77,13 +78,11 @@ export function CertTemplateDialog({
           {showPreview ? (
             <div className="space-y-3">
               {form.backgroundImage.trim() ? (
-                <div className="overflow-hidden rounded-md border border-stroke-default">
-                  <img
-                    src={form.backgroundImage.trim()}
-                    alt={form.name}
-                    className="max-h-64 w-full object-contain"
-                  />
-                </div>
+                <DocumentImage
+                  src={form.backgroundImage.trim()}
+                  alt={form.name}
+                  imageClassName="max-h-64 w-full object-contain"
+                />
               ) : (
                 <div className="flex h-32 items-center justify-center rounded-md border border-stroke-default text-body text-muted-foreground">
                   {t('placeholderBackgroundImage')}

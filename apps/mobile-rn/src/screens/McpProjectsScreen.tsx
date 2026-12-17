@@ -14,7 +14,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, CategoryMenu, PageShell, SegmentedTabs, getTokens } from '@ihui/rn-app'
+import { BrandHero, CategoryMenu, EmptyState, PageShell, SegmentedTabs, getTokens } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -292,7 +292,14 @@ export function McpProjectsScreen() {
         {tab === 'prompts' ? (
           <View style={styles.list}>
             {prompts.length === 0 && !loading ? (
-              <Text style={{ color: tk.text.secondary }}>暂无 Prompt 模板。</Text>
+              <EmptyState
+                bare
+                title="暂无 Prompt 模板。"
+                bareSize="body"
+                bareTone="secondary"
+                barePadding="none"
+                colorScheme={resolvedTheme}
+              />
             ) : null}
             {prompts.map((prompt) => (
               <View

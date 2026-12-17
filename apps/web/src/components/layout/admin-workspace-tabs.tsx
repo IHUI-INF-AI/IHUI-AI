@@ -27,6 +27,7 @@ export const ANALYTICS_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/visit-tracking', label: '访问统计' },
   { href: '/admin/visit-trend', label: '访问趋势' },
   { href: '/admin/statistics', label: '统计快照' },
+  { href: '/admin/downloads', label: '下载统计' },
 ]
 
 /** 用户中心:全部用户、会员、VIP 记录统一入口;组织成员已并入全部用户。 */
@@ -34,6 +35,7 @@ export const USER_CENTER_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/users', label: '全部用户' },
   { href: '/admin/members', label: '会员' },
   { href: '/admin/auth-user-vip', label: 'VIP 记录' },
+  { href: '/admin/members/levels', label: '等级配置' },
 ]
 
 /** 健康检查:系统后端与 AI 供应商状态统一入口,排障时不用在两页之间猜。 */
@@ -74,7 +76,10 @@ export const STUDENT_TABS: AdminWorkspaceTab[] = [
 export const EXAM_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/edu/exam', label: '考试管理' },
   { href: '/admin/edu/exam/arrangements', label: '考试安排' },
+  { href: '/admin/edu/exam/questions', label: '题库管理' },
+  { href: '/admin/edu/exam/categories', label: '考试分类' },
   { href: '/admin/edu/exam/grades', label: '考试成绩' },
+  { href: '/admin/edu/exam/records', label: '考试记录' },
   { href: '/admin/edu/exam/ranking', label: '成绩排名' },
 ]
 
@@ -150,10 +155,9 @@ export const OAUTH_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/oauth/audit', label: '授权审计' },
 ]
 
-/** 监控中心:面板、实时监控、告警、转化漏斗统一入口。 */
+/** 监控中心:面板、告警、转化漏斗统一入口。 */
 export const MONITOR_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/monitor/panels', label: '监控面板' },
-  { href: '/admin/monitor/dashboard', label: '实时监控' },
   { href: '/admin/monitor/alerts', label: '告警' },
   { href: '/admin/monitor/funnel', label: '转化漏斗' },
 ]
@@ -162,6 +166,7 @@ export const MONITOR_TABS: AdminWorkspaceTab[] = [
 export const SCHEDULE_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/schedule', label: '定时任务' },
   { href: '/admin/schedule/logs', label: '执行日志' },
+  { href: '/admin/backup-jobs', label: '备份任务' },
 ]
 
 /** 税务:税务管理与电子税务局会话托管统一入口。 */
@@ -170,16 +175,172 @@ export const TAX_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/tax-session', label: '会话托管' },
 ]
 
-/** 中转站:站点首页与运行总览统一入口。 */
+/** 中转站:全部运营子页统一入口，避免侧栏收敛后子页失去导航入口。 */
 export const RELAY_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/relay', label: '中转站' },
   { href: '/admin/relay/overview', label: '运行总览' },
+  { href: '/admin/relay/models', label: '中转模型' },
+  { href: '/admin/relay/channels', label: '渠道映射' },
+  { href: '/admin/relay/key-pool', label: '密钥池' },
+  { href: '/admin/relay/account-pool', label: '账号池' },
+  { href: '/admin/relay/key-scheduling', label: '调度控制' },
+  { href: '/admin/relay/auth-sessions', label: '授权会话' },
+  { href: '/admin/relay/tasks', label: '任务管理' },
+  { href: '/admin/relay/discovery', label: '动态发现' },
+  { href: '/admin/relay/logs', label: '中转日志' },
+  { href: '/admin/relay/alert-rules', label: '告警规则' },
+  { href: '/admin/relay/error-rules', label: '错误透传' },
+  { href: '/admin/relay/capacity', label: '容量与趋势' },
+  { href: '/admin/relay/insights', label: '运营洞察' },
+  { href: '/admin/relay/enterprise', label: '企业合规' },
+  { href: '/admin/relay/plugins', label: '插件系统' },
+  { href: '/admin/relay/peak-pricing', label: '分时倍率' },
+  { href: '/admin/relay/prompt-audit', label: '提示词审计' },
+  { href: '/admin/relay/user-attributes', label: '用户属性' },
+  { href: '/admin/relay/data-management', label: '数据管理' },
+  { href: '/admin/relay-param-ops', label: '参数覆盖' },
+]
+
+/** 内容审核:评论、日志与应用举报统一入口。 */
+export const MODERATION_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/comments', label: '评论管理' },
+  { href: '/admin/comment-logs', label: '评论日志' },
+  { href: '/admin/video-logs', label: '视频日志' },
+  { href: '/admin/gen-apps/reports', label: '应用举报' },
+  { href: '/admin/demand-audit', label: '需求审核' },
+]
+
+/** 直播管理:直播、分类、讲师统一入口。 */
+export const LIVE_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/live', label: '直播管理' },
+  { href: '/admin/live/categories', label: '直播分类' },
+  { href: '/admin/live/lecturers', label: '讲师管理' },
+]
+
+/** 圈子管理:圈子与动态统一入口。 */
+export const CIRCLES_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/circles', label: '圈子管理' },
+  { href: '/admin/circles/dynamics', label: '圈子动态' },
+]
+
+/** 资讯管理:资讯与分类统一入口。 */
+export const NEWS_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/news', label: '资讯管理' },
+  { href: '/admin/news/categories', label: '资讯分类' },
+]
+
+/** 营销运营:规则、变现、热词与会员转化统一入口。 */
+export const MARKETING_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/promotion-rule', label: '营销规则' },
+  { href: '/admin/monetization', label: '变现管理' },
+  { href: '/admin/search-hot-words', label: '搜索热词' },
+  { href: '/admin/vip-enterprise-leads', label: '企业询价线索' },
+  { href: '/admin/vip-funnel', label: '会员转化漏斗' },
+]
+
+/** 渠道与集成配置:基础配置、配额、充值与消息渠道统一入口。 */
+export const CONFIG_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/configs', label: '系统配置' },
+  { href: '/admin/channel-quota', label: '渠道配额' },
+  { href: '/admin/topup-config', label: '充值配置' },
+  { href: '/admin/im-channels', label: '消息渠道' },
+  { href: '/admin/wechat-hub', label: '微信中心' },
+]
+
+/** 客户支持:客服、工单、工单回复与私信统一入口。 */
+export const SUPPORT_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/customer-service', label: '客服' },
+  { href: '/admin/ticket', label: '工单' },
+  { href: '/admin/ticket-reply', label: '工单回复' },
+  { href: '/admin/private-letters', label: '私信管理' },
 ]
 
 /** 资金:用户钱包与提现审核统一入口(两页此前均零入口)。 */
 export const FUNDS_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/wallet', label: '用户钱包' },
   { href: '/admin/withdrawal', label: '提现审核' },
+]
+
+/** 分销中心:总览、订单、结算、规则、提现统一入口。 */
+export const DISTRIBUTION_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/distribution', label: '分销总览' },
+  { href: '/admin/distribution/orders', label: '分销订单' },
+  { href: '/admin/distribution/settlements', label: '结算记录' },
+  { href: '/admin/distribution/rules', label: '佣金规则' },
+  { href: '/admin/distribution/withdrawals', label: '提现申请' },
+]
+
+/** 学习内容:学习主页、直播、录播、资料、作业、记录、计划、地图、专题、提醒、社区统一入口。 */
+export const LEARN_CONTENT_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/edu/learn', label: '学习内容' },
+  { href: '/admin/edu/learn/live', label: '直播' },
+  { href: '/admin/edu/learn/recorded', label: '录播' },
+  { href: '/admin/edu/learn/materials', label: '资料' },
+  { href: '/admin/edu/learn/homework', label: '作业' },
+  { href: '/admin/edu/learn/records', label: '记录' },
+  { href: '/admin/edu/learn/plan', label: '计划' },
+  { href: '/admin/edu/learn/maps', label: '地图' },
+  { href: '/admin/edu/learn/topics', label: '专题' },
+  { href: '/admin/edu/learn/remind', label: '提醒' },
+  { href: '/admin/edu/learn/community', label: '社区' },
+]
+
+/** 生成式 UI 管理台:总览、AI 生成、审计台账、漂移检测、页面预览统一入口。 */
+export const GEN_UI_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/gen-ui', label: '生成式 UI' },
+  { href: '/admin/gen-ui/ai', label: 'AI 生成' },
+  { href: '/admin/gen-ui/audit-ledger', label: '审计台账' },
+  { href: '/admin/gen-ui/drift', label: '漂移检测' },
+  { href: '/admin/gen-ui/preview', label: '页面预览' },
+]
+
+/** 多语言看板:看板、语言对比、缺失 Key 统一入口。 */
+export const I18N_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/i18n-dashboard', label: '多语言看板' },
+  { href: '/admin/i18n-dashboard/compare', label: '语言对比' },
+  { href: '/admin/i18n-dashboard/missing', label: '缺失 Key' },
+]
+
+/** 积分中心:积分渠道、发放记录、积分规则统一入口。 */
+export const POINT_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/point', label: '积分管理' },
+  { href: '/admin/point/records', label: '积分记录' },
+  { href: '/admin/point/rules', label: '积分规则' },
+]
+
+/** 资源管理:资源总览、资源分类、商品分类、商品、标签统一入口。 */
+export const RESOURCES_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/resources', label: '资源总览' },
+  { href: '/admin/resources/categories', label: '资源分类' },
+  { href: '/admin/resources/product-categories', label: '商品分类' },
+  { href: '/admin/resources/products', label: '资源商品' },
+  { href: '/admin/resources/tags', label: '资源标签' },
+]
+
+/** SaaS 租户:租户列表、租户证书、运营指标统一入口。 */
+export const SAAS_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/saas', label: '租户管理' },
+  { href: '/admin/saas/certificates', label: '租户证书' },
+  { href: '/admin/saas/metrics', label: '运营指标' },
+]
+
+/** 短信中心:短信模板、发送运维、短信接收统一入口。 */
+export const SMS_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/sms', label: '短信管理' },
+  { href: '/admin/sms/operations', label: '短信运维' },
+  { href: '/admin/sms-receive', label: '短信接收' },
+]
+
+/** 主题中心:主题列表、新建、配色、字体、暗色模式、资源、预设、导出统一入口。 */
+export const THEME_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/theme', label: '主题列表' },
+  { href: '/admin/theme/create', label: '新建主题' },
+  { href: '/admin/theme/colors', label: '配色方案' },
+  { href: '/admin/theme/fonts', label: '字体设置' },
+  { href: '/admin/theme/dark-mode', label: '暗色模式' },
+  { href: '/admin/theme/assets', label: '主题资源' },
+  { href: '/admin/theme/presets', label: '主题预设' },
+  { href: '/admin/theme/export', label: '导出主题' },
 ]
 
 const WORKSPACES: AdminWorkspaceTab[][] = [
@@ -207,6 +368,22 @@ const WORKSPACES: AdminWorkspaceTab[][] = [
   TAX_TABS,
   RELAY_TABS,
   FUNDS_TABS,
+  DISTRIBUTION_TABS,
+  LEARN_CONTENT_TABS,
+  GEN_UI_TABS,
+  I18N_TABS,
+  POINT_TABS,
+  RESOURCES_TABS,
+  SAAS_TABS,
+  SMS_TABS,
+  THEME_TABS,
+  MODERATION_TABS,
+  LIVE_TABS,
+  CIRCLES_TABS,
+  NEWS_TABS,
+  MARKETING_TABS,
+  CONFIG_TABS,
+  SUPPORT_TABS,
 ]
 
 export function AdminWorkspaceTabs({ items }: { items?: AdminWorkspaceTab[] }) {

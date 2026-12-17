@@ -1547,7 +1547,7 @@
       "title": "API Settings"
     }
   },
-  "businessCard": {
+  "businessCardEditor": {
     "title": "My card",
     "uploaded": "Business card uploaded",
     "savedToAlbum": "Saved to album",
@@ -5765,7 +5765,11 @@
     "distance": "To"
   },
   "TagInput": {
+    "p1": "Type a tag and press Enter to add",
     "p2": "Limit reached"
+  },
+  "VipUpgradeToast": {
+    "p1": "Upgrade your membership to unlock more benefits"
   },
   "eduAi": {
     "groups": {

@@ -187,6 +187,30 @@ export function sendTeamMessage(
   })
 }
 
+/** 全队研讨的受理结果：pending 表示后台两轮接力已启动，回复会逐条落进团队通讯。 */
+export interface TeamDiscussionResult {
+  discussion?: {
+    state: 'pending' | 'skipped' | 'failed'
+    reason?: string
+    agents?: number
+    rounds?: number
+  }
+}
+
+/**
+ * 把一条任务交给全队智能体做两轮研讨（2026-12-17 立）。
+ * 第 1 轮各自独立产出，服务端汇总后第 2 轮带着摘要接力；受理即返回，回复后台写入通讯。
+ */
+export function discussTeam(
+  id: string,
+  input: { text: string; idempotencyKey: string },
+): Promise<TeamDiscussionResult> {
+  return request(`/api/agent-teams/${encodeURIComponent(id)}/discuss`, {
+    method: 'POST',
+    body: JSON.stringify({ text: input.text, idempotencyKey: input.idempotencyKey }),
+  })
+}
+
 /** 一次把投给自己的未读清空，返回实际清掉的条数。 */
 export function markAllTeamInboxRead(id: string): Promise<{ marked: number }> {
   return request(`/api/agent-teams/${encodeURIComponent(id)}/inbox/read-all`, { method: 'POST' })

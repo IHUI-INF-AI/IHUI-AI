@@ -27,6 +27,7 @@ interface CapturedProps {
   codeLabel?: string
   renderQr?: () => React.ReactNode
   onShare: () => void
+  onCopyCode?: () => void
   onRetry: () => void
   onBack: () => void
   colorScheme?: 'light' | 'dark'
@@ -145,6 +146,16 @@ describe('我的二维码 × QrCodeScreen 装配', () => {
       await Promise.resolve()
     })
     expect(mocks.toasts).toEqual(['success:copied', 'error:copyFailed'])
+  })
+
+  it('复制邀请码按钮把裸码复制到剪贴板并给出成功提示', async () => {
+    render(React.createElement(QrCodePage))
+    expect(typeof lastProps().onCopyCode).toBe('function')
+    await act(async () => {
+      lastProps().onCopyCode?.()
+      await Promise.resolve()
+    })
+    expect(mocks.toasts).toEqual(['success:codeCopied'])
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

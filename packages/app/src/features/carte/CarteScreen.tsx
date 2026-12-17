@@ -11,14 +11,14 @@ import {
   rnSpacing,
   rnSpacingFor,
   rnType,
-  rnRadiusFor,
   rnRadius,
+  rnCssLight,
 } from '@ihui/design-tokens'
 import { CARTE_I18N_KEYS, CARTE_SEGMENTS, type CarteSegment } from '@ihui/shared/constants'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CarteScreenProps } from '../../types'
 import { PageShell } from '../../components/PageShell'
-import { cardSurface } from '@ihui/ui-native'
+import { Avatar, cardSurface } from '@ihui/ui-native'
 
 /**
  * 社群宣传卡共享屏(RN 端唯一实现,props 注入式跨端组件)。
@@ -46,7 +46,11 @@ export function CarteScreen({
       case 'hero':
         return (
           <View key={seg.id} style={styles.hero}>
-            <Image source={avatarSource} style={styles.heroAvatar} resizeMode="cover" />
+            <Avatar
+              size={64}
+              source={avatarSource}
+              fallback={<Users size={ICON_SIZES.xl} color={tk.text.secondary} />}
+            />
             <View style={styles.heroTexts}>
               {seg.textKeys.map((key, row) => (
                 <Text key={key} style={row === 0 ? styles.heroLead : styles.heroSub}>
@@ -110,12 +114,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
     },
-    title: {
-      fontSize: rnType.subtitle.size,
-      lineHeight: rnType.subtitle.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
     card: {
       ...cardSurface(tk),
       overflow: 'hidden',
@@ -128,7 +126,6 @@ function createStyles(tk: AppThemeTokens) {
       borderTopLeftRadius: rnRadius['2xl'],
       borderTopRightRadius: rnRadius['2xl'],
     },
-    heroAvatar: { width: 64, height: 64, borderRadius: rnRadiusFor.panel },
     heroTexts: { flex: 1 },
     heroLead: {
       fontSize: rnType.title.size,
@@ -150,7 +147,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     qrWrap: { alignItems: 'center', marginTop: rnSpacing.lg },
-    qrImage: { width: 192, height: 192 },
+    qrImage: { width: 192, height: 192, backgroundColor: rnCssLight.surfaceLight },
     scanRow: {
       flexDirection: 'row',
       alignItems: 'center',

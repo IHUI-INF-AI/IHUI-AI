@@ -75,9 +75,9 @@ export function FunctionBlockColumn({
                 {block.icon}
               </Text>
             ) : block.icon ? (
-              <block.icon size={ICON_SIZES.md} color={tk.text.secondary} />
+              <block.icon size={ICON_FONT_SIZE} color={tk.text.secondary} />
             ) : (
-              <DEFAULT_ICON size={ICON_SIZES.md} color={tk.text.secondary} />
+              <DEFAULT_ICON size={ICON_FONT_SIZE} color={tk.text.secondary} />
             )}
           </View>
           <View style={styles.textWrap}>

@@ -8,9 +8,10 @@
 11,964 tokens,没有任何一道闸在涨的时候报红 —— 只能靠事后读 fc-bench 才发现。
 
 两档上限都取"现值 + 少量余量",不是拍脑袋的目标值:
-- 动态装载开(默认):24 枚 / 8,523 tokens(核心 17 + 常驻高危 3 + 元工具 4);
-  上限 26 枚 / 9,200 tokens。
-- 动态装载关(回退档):43 枚 / 11,964 tokens;上限 45 枚 / 12,500 tokens。
+- 动态装载开(默认,2026-12-17 P2-10 收紧后现读):17 枚 / 8,726 tokens
+  (核心 10 + 常驻高危 3 + 元工具 4);上限 20 枚 / 9,200 tokens。
+- 动态装载关(回退档,39 枚输出契约绑定后现读):36 枚 / 12,792 tokens;
+  上限 40 枚 / 13,000 tokens。
 
 要加新的常驻工具,先在这条用例里把上限抬上去,并在提交信息里写清为什么
 它必须常驻(符合 DEFAULT_CORE_TOOLS 的"高频、低歧义"标准),否则加不进来。
@@ -28,10 +29,10 @@ from app.routers import agents
 from app.services.mcp_server import mcp_server
 
 # 首轮面硬上限。改动必须同笔改这里,不许静默放量。
-DYNAMIC_MAX_TOOLS = 26
+DYNAMIC_MAX_TOOLS = 20
 DYNAMIC_MAX_TOKENS = 9_200
-STATIC_MAX_TOOLS = 45
-STATIC_MAX_TOKENS = 12_500
+STATIC_MAX_TOOLS = 40
+STATIC_MAX_TOKENS = 13_000
 
 
 def _build_surface() -> tuple[list[object], int]:

@@ -7,7 +7,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
 
 import { AskListScreen } from '../src/features/ask-list/AskListScreen'
-import { BookmarkScreen } from '../src/features/bookmark/BookmarkScreen'
 import { McpStoreScreen, type McpStoreItem } from '../src/features/mcp-store/McpStoreScreen'
 
 vi.mock('lucide-react-native', async () => {
@@ -175,7 +174,7 @@ const MCP_ITEMS: McpStoreItem[] = [
 
 afterEach(cleanup)
 
-describe('MCP 商店、问答与书签三屏品牌化精修', () => {
+describe('MCP 商店与问答两屏品牌化精修', () => {
   it('MCP 商店展示品牌主卡、筛选按钮与补齐内边距的服务卡片', () => {
     const { getByTestId, getByText } = render(
       <McpStoreScreen
@@ -233,36 +232,6 @@ describe('MCP 商店、问答与书签三屏品牌化精修', () => {
     expect(getByText('IHUI Q&A')).toBeTruthy()
     expect(getByText('askList.heroSubtitle')).toBeTruthy()
     expect(getByTestId('ask-card-a1')).toBeTruthy()
-  })
-
-  it('书签页展示品牌主卡并恢复真实卡片表面与稳定操作锚点', () => {
-    const { getByTestId, getByText } = render(
-      <BookmarkScreen
-        t={t}
-        items={[
-          {
-            id: 'b1',
-            targetType: 'article',
-            targetId: 't1',
-            title: '稍后阅读',
-            createdAt: '2026-12-17',
-          },
-        ]}
-        loading={false}
-        refreshing={false}
-        error=""
-        onRefresh={() => undefined}
-        onPressItem={() => undefined}
-        onRemove={() => undefined}
-        onBack={() => undefined}
-        colorScheme="light"
-      />,
-    )
-    expect(getByTestId('bookmark-hero')).toBeTruthy()
-    expect(getByText('IHUI BOOKMARKS')).toBeTruthy()
-    expect(getByText('bookmark.heroSubtitle')).toBeTruthy()
-    expect(getByTestId('bookmark-card-b1')).toBeTruthy()
-    expect(getByTestId('bookmark-remove-b1')).toBeTruthy()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

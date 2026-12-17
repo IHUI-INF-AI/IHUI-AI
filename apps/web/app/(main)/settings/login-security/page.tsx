@@ -36,6 +36,7 @@ import {
   Input,
   Label,
   purgeRememberedPasswordVault,
+  QrImage,
   Switch,
   TapTarget,
 } from '@ihui/ui-react'
@@ -655,11 +656,11 @@ export default function LoginSecurityPage() {
             <>
               <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-start">
                 {mfaSetup.qrDataUrl && (
-                  // eslint-disable-next-line @next/next/no-img-element -- data URL 二维码无需 next/image 优化
-                  <img
+                  <QrImage
                     src={mfaSetup.qrDataUrl}
                     alt={s('scanQr')}
-                    className="h-36 w-36 shrink-0 rounded-md border border-stroke-default"
+                    size="md"
+                    className="shrink-0"
                   />
                 )}
                 <div className="flex-1 space-y-2">

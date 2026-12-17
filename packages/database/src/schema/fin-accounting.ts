@@ -622,6 +622,49 @@ export type FinFilingReturn = typeof finFilingReturn.$inferSelect
 export type NewFinFilingReturn = typeof finFilingReturn.$inferInsert
 
 /**
+ * 税局申报历史(2026-12-17 立,自动取数落库)。
+ *
+ * 来自电子税务局「已申报信息」清单(listSbxx),按 (客户, 税局记录 ID) 幂等:
+ * 同一张申报表反复同步不会长重复行。与 fin_filing_task 的区别:
+ *   - fin_filing_task 是平台「该报什么」的日历/进度;
+ *   - 本表是税局「已经报过什么」的事实记录,只读,不参与状态流转。
+ */
+export const finTaxFilingHistory = pgTable(
+  'fin_tax_filing_history',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    clientId: uuid('client_id')
+      .notNull()
+      .references(() => finClient.id, { onDelete: 'cascade' }),
+    /** 税局记录唯一标识(sbuuid,缺失时退回 pzxh/组合键) */
+    externalId: varchar('external_id', { length: 120 }).notNull(),
+    /** 平台税种口径 VAT / CIT / IIT / SURTAX / STAMP / … */
+    taxType: varchar('tax_type', { length: 20 }).notNull(),
+    /** 税款所属期:YYYY-MM / YYYY-Qn / YYYY,不规则区间为起~止 */
+    period: varchar('period', { length: 30 }).notNull(),
+    periodStart: date('period_start'),
+    periodEnd: date('period_end'),
+    /** 申报日期 */
+    declaredAt: date('declared_at'),
+    /** 税局申报表代码 / 表名 */
+    formCode: varchar('form_code', { length: 40 }),
+    formName: varchar('form_name', { length: 200 }),
+    /** 应纳税额(税局回传,元) */
+    declaredTax: numeric('declared_tax', { precision: 16, scale: 2 }),
+    syncedAt: timestamp('synced_at', { withTimezone: true }).defaultNow().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({
+    externalUq: uniqueIndex('uq_fin_tax_filing_history').on(t.clientId, t.externalId),
+    clientPeriodIdx: index('ix_fin_tax_filing_history_client').on(t.clientId, t.period),
+  }),
+)
+
+export type FinTaxFilingHistory = typeof finTaxFilingHistory.$inferSelect
+export type NewFinTaxFilingHistory = typeof finTaxFilingHistory.$inferInsert
+
+/**
  * 凭证附件(票据影像)。
  *
  * 代账留痕的硬要求:一张凭证背后必须有票(发票/回单/自制单据)。

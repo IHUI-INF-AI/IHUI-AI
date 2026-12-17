@@ -79,11 +79,10 @@ nodeLinker: isolated
 #      拖慢全仓构建/typecheck;且路径变更波及脚本/服务/计划任务里的硬编码。
 # 结论:store 与仓库同卷,node_modules 全部变硬链接,重复归零。
 confirmModulesPurge: false
-# 2026-12-06 实测回退:C 盘根建目录被 Everyone(DENY)(ADD) 拒绝 ⇒ 一切 install 卡在
-# EPERM mkdir 'C:\IHUI-PNPM-STORE';且仓库已迁 D:\IHUI-AI,上方"store 与仓库同卷"的
-# 前提本身也已反转。store 回到 §26 真身 D:/DevEnv/tools/pnpm/store(与 deploy 的
-# PNPM_HOME 同一份),交互与部署同源,不再另起缓存目录。
-storeDir: 'D:/DevEnv/tools/pnpm/store'
+# 2026-12-17 本机实测:D 盘不存在,主仓 node_modules/.modules.yaml 与真实 store 均在
+# C:\DevEnv\tools\pnpm\store\v11(200692 文件),沿用 D 路径会让 pnpm install 直接
+# ENOENT mkdir '\\?' 失败并触发净面回退。storeDir 改回同卷真身 C 盘。
+storeDir: 'C:/DevEnv/tools/pnpm/store'
 
 # ============== mobile-rn (Expo + RN) Metro hoist 配置 ==============
 # 解决 pnpm isolated linker 与 Metro bundler 不兼容问题(2026-07-25)

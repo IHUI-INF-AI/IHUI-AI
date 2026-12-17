@@ -239,21 +239,6 @@ function MasterDefinitionLink({ toolCalls }: { toolCalls: ChatMessage['toolCalls
   )
 }
 
-/**
- * 折叠策略的自适应输入只在「挂载初始化」与「用户切换折叠策略」时读取。
- * 旧写法每次正文 token 都因 m.content.length 变化重建对象并重装 window 监听，
- * 流式时每条消息每秒白做 25 次 reduce/map 与监听器摘挂。
- */
-function stepDimsOf(message: ChatMessage, isUser: boolean) {
-  const toolCalls = message.toolCalls ?? []
-  return {
-    contentChars: isUser ? 0 : message.content.length || (message.reasoning?.length ?? 0),
-    toolCallCount: toolCalls.length,
-    durationMs: toolCalls.reduce((sum, tc) => sum + (tc.durationMs ?? 0), 0),
-    toolNames: toolCalls.map((tc) => tc.toolName),
-  }
-}
-
 const MessageItem = React.memo(function MessageItem({
   message: m,
   isLast,
@@ -303,8 +288,6 @@ const MessageItem = React.memo(function MessageItem({
   const longMessageCollapse = useAppearanceStore((s) => s.longMessageCollapse)
   const collapseLines = useAppearanceStore((s) => s.collapseLines)
   const [messageExpanded, setMessageExpanded] = React.useState(false)
-  // 2026-12-17 对标 Chrome:稳定回调引用,推理/工具帧刷新时不击穿正文块记忆化边界。
-  const toggleMessageExpanded = React.useCallback(() => setMessageExpanded((previous) => !previous), [])
   // 外观 v3:单条消息样式覆盖(只产出 --message-* 增量变量)
   const messageOverride = useAppearanceScopeStore((s) => s.messages[m.id])
   const messageVars = React.useMemo(() => messageStyleVars(messageOverride), [messageOverride])
@@ -485,11 +468,22 @@ const MessageItem = React.memo(function MessageItem({
   const [foldPolicyMode, setFoldPolicyMode] = React.useState<FoldPolicyMode>(() =>
     readFoldPolicyMode(),
   )
-  // 流式正文每个 token 都会换 m；镜像到 ref，策略列表监听只挂一次、触发时再算最新维度。
-  const latestMessageRef = React.useRef(m)
-  latestMessageRef.current = m
-  const latestIsUserRef = React.useRef(isUser)
-  latestIsUserRef.current = isUser
+  // 自适应三维输入:正文字数(正文未到时用 reasoning 字数兜底,覆盖"先想后答"场景)/
+  // 工具调用数/工具耗时求和(BaseToolCall.durationMs)
+  // 2026-10-29 补第四维 `toolNames`(语义维):语义例外集(永不折叠工具)此前只在类目卡层
+  // 生效,**消息级「中间步骤」开关吃不到** —— 于是含 AskUserQuestion / Agent / ImageGen
+  // 这类"等人回话 / 子代理树 / 独立 UI"的轮次,三维读数一大照样被折叠收起。
+  // 判据不在此处另立:名单与判定只在 `tool-category.ts`(经 `fold-policy` 转出),
+  // 本处只负责把工具名如实递进去(§0.6 单一真相源)。
+  const stepDims = React.useMemo(
+    () => ({
+      contentChars: isUser ? 0 : m.content.length || (m.reasoning?.length ?? 0),
+      toolCallCount: m.toolCalls?.length ?? 0,
+      durationMs: (m.toolCalls ?? []).reduce((sum, tc) => sum + (tc.durationMs ?? 0), 0),
+      toolNames: (m.toolCalls ?? []).map((tc) => tc.toolName),
+    }),
+    [isUser, m.content.length, m.reasoning, m.toolCalls],
+  )
   // 2026-10-29 立:单条消息内工具卡窗口化(默认挂前 ACTIVITY_WINDOW_LIMIT 张,
   // 点「展开其余 N 项」全量挂载)。展开态是消息级、不持久化:
   // 流式追加使 toolCalls 变长时,已展开的保持展开(布尔不变),未展开的按新长度
@@ -533,7 +527,7 @@ const MessageItem = React.memo(function MessageItem({
     [foldedView, canFold, foldedAway, toolCallWindow.visible],
   )
   const [showSteps, setShowStepsState] = React.useState<boolean>(() =>
-    resolveInitialStepsOpen(foldPolicyMode, stepDimsOf(m, isUser)),
+    resolveInitialStepsOpen(foldPolicyMode, stepDims),
   )
   // 统一 set 入口:任何显式展开/收起都登记 override(含 onOpenChange 的函数式更新)
   const setShowSteps = React.useCallback((action: boolean | ((prev: boolean) => boolean)) => {
@@ -555,17 +549,12 @@ const MessageItem = React.memo(function MessageItem({
       const mode = readFoldPolicyMode()
       setFoldPolicyMode(mode)
       if (stepsOverrideRef.current === null) {
-        setShowStepsState(
-          resolveInitialStepsOpen(
-            mode,
-            stepDimsOf(latestMessageRef.current, latestIsUserRef.current),
-          ),
-        )
+        setShowStepsState(resolveInitialStepsOpen(mode, stepDims))
       }
     }
     window.addEventListener(FOLD_POLICY_EVENT, sync)
     return () => window.removeEventListener(FOLD_POLICY_EVENT, sync)
-  }, [])
+  }, [stepDims])
   // ─── 差距⑥(2026-10-30 立):终态确认后过程文本折叠 ───────────────────────
   // 追加类目 `resolveProcessTextInitialOpen` 的消费位(判据不在本组件复算):
   //   · 回合进入终态(`turnFinalTextConfirmed` 由 MessageList 从既有 store 事实投影)
@@ -617,31 +606,28 @@ const MessageItem = React.memo(function MessageItem({
   // 流式期间组头 = 此刻正在做的这一行(遵循统一工程规范
   // 而不是一句"展开查看更多步骤"的哑标题);结束后组头回落到步数摘要(由 StreamGroup 渲染)。
   // 头行禁止出现英文工具码名 —— 映射不到的插件/MCP 名走 "调用 {tool}" 措辞。
-  // 性能(2026-12-17 对标 Chrome):正文流式每 token 只追加 content,工具调用/计划步骤引用不变;
-  // 描述工具调用与组头标题之前每帧都重跑,这里按元数据引用记忆化,只把结果交给已记忆化的步骤区。
-  const stepsHeadline = React.useMemo(() => {
-    if (!streamingThis) return undefined
-    const activeToolCall =
-      m.toolCalls?.find((tc) => tc.status === 'running') ?? m.toolCalls?.[m.toolCalls.length - 1]
-    const activeCallView = activeToolCall
-      ? describeToolCall({
-          toolName: activeToolCall.toolName,
-          args: activeToolCall.args,
-          status: activeToolCall.status,
-        })
-      : null
-    const activeCallTitle = activeCallView
-      ? activeCallView.nameKey
-        ? tStream(activeCallView.nameKey)
-        : tStream('activityTool', { tool: activeCallView.codeName })
-      : ''
-    const activeStepTitle = m.planSteps?.find((s) => s.status === 'in_progress')?.step
-    return activeCallTitle !== ''
+  const activeToolCall =
+    m.toolCalls?.find((tc) => tc.status === 'running') ?? m.toolCalls?.[m.toolCalls.length - 1]
+  const activeCallView = activeToolCall
+    ? describeToolCall({
+        toolName: activeToolCall.toolName,
+        args: activeToolCall.args,
+        status: activeToolCall.status,
+      })
+    : null
+  const activeCallTitle = activeCallView
+    ? activeCallView.nameKey
+      ? tStream(activeCallView.nameKey)
+      : tStream('activityTool', { tool: activeCallView.codeName })
+    : ''
+  const activeStepTitle = m.planSteps?.find((s) => s.status === 'in_progress')?.step
+  const stepsHeadline = !streamingThis
+    ? undefined
+    : activeCallTitle !== ''
       ? `${activeCallTitle}${activeCallView?.subject ? ` ${activeCallView.subject}` : ''}`
       : activeStepTitle
         ? humanizeToolText(activeStepTitle, (key) => tStream(key))
         : tStream('statusRunning')
-  }, [streamingThis, m.toolCalls, m.planSteps, tStream])
 
   // 完成后的组头 → 语义摘要(2026-10-29):把哑标题"N 个步骤"升级成
   // "2 个文件 · 1 次检索 · 1 次分析"。分类判据只走 shared 的 toolCategory(§0.6),
@@ -715,34 +701,30 @@ const MessageItem = React.memo(function MessageItem({
   // 判据:正文开始时刻的 reasoning 长度基线,基线之后新增的思考才视为"新思考"
   const reasoningBaselineRef = React.useRef<number | null>(null)
 
-  // 维护基线:正文开始时快照当前 reasoning 长度;content 清空(regenerate)时重置。
-  // 只依赖「是否已有正文 / reasoning 长度」两个标量：旧写法直接依赖 m.content 全串，
-  // 流式每个 token 都白跑两条 effect（基线早已固定，条件也不再变化）。
-  const hasContent = m.content.length > 0
-  const reasoningLength = m.reasoning?.length ?? 0
+  // 维护基线:正文开始时快照当前 reasoning 长度;content 清空(regenerate)时重置
   React.useEffect(() => {
-    if (!hasContent) {
+    if (m.content.length === 0) {
       reasoningBaselineRef.current = null
     } else if (reasoningBaselineRef.current === null) {
-      reasoningBaselineRef.current = reasoningLength
+      reasoningBaselineRef.current = m.reasoning?.length ?? 0
     }
-  }, [hasContent, reasoningLength])
+  }, [m.content, m.reasoning])
 
   // 流式正文中检测到基线之外新增的 reasoning → 自动展开
   React.useEffect(() => {
     if (
       streamingThis &&
-      reasoningLength > 0 &&
-      hasContent &&
+      m.reasoning &&
+      m.content.length > 0 &&
       reasoningBaselineRef.current !== null &&
-      reasoningLength > reasoningBaselineRef.current &&
+      m.reasoning.length > reasoningBaselineRef.current &&
       !reasoningExpanded &&
       !userTouchedRef.current
     ) {
       autoExpandedRef.current = true
       setReasoningExpanded(true)
     }
-  }, [streamingThis, reasoningLength, reasoningExpanded, hasContent])
+  }, [streamingThis, m.reasoning, reasoningExpanded, m.content])
 
   // 2026-08-29:流结束后 — 自动展开的思考区收起(让位正文);
   // 同时重置手动标记,使 regenerate 能恢复完整自动生命周期
@@ -835,7 +817,7 @@ const MessageItem = React.memo(function MessageItem({
       longMessageCollapse={longMessageCollapse}
       collapseLines={collapseLines}
       messageExpanded={messageExpanded}
-      onToggleExpanded={toggleMessageExpanded}
+      onToggleExpanded={() => setMessageExpanded((previous) => !previous)}
       tAppearance={tAppearance}
     />
   )
@@ -843,9 +825,7 @@ const MessageItem = React.memo(function MessageItem({
   // 票(2026-11-16):操作栏收纳 —— 高频键(可见性/复制/重新生成)留行内,
   // 低频键收进「更多」下拉,避免窄 AI 面板里 18 键顶出右边界。
   // 菜单项沿用原按钮的 testid / aria-pressed / disabled,行为与可测试性不因收纳改变。
-  const actionBarVisible = !streamingThis && m.content.length > 0 && (showTimestamps || showUsage || showActions)
   const moreItems: MessageMoreMenuItem[] = []
-  if (actionBarVisible) {
   if (!isSystem) {
     moreItems.push({
       key: 'pin',
@@ -968,8 +948,6 @@ const MessageItem = React.memo(function MessageItem({
     })
   }
 
-  }
-
   return (
     <div
       className={cn(
@@ -978,8 +956,8 @@ const MessageItem = React.memo(function MessageItem({
         isHighlighted && 'ring-1 ring-stroke-focus/30 animate-message-highlight-pulse',
         // Phase 23: 搜索匹配高亮(当前匹配 ring-2 优先于普通匹配 ring-1);
         // 2026-11-28:yellow-400 裸色亮色下对白底 1.4:1 几乎不可见且无暗档 → amber 亮暗双档
-        isSearchMatch && !isSearchCurrent && 'ring-1 ring-amber-500/60 dark:ring-amber-400/60',
-        isSearchCurrent && 'ring-2 ring-amber-500 dark:ring-amber-400',
+        isSearchMatch && !isSearchCurrent && 'ring-1 ring-stroke-warning/60',
+        isSearchCurrent && 'ring-2 ring-stroke-warning',
       )}
       data-message-id={m.id}
       data-message-focused={isFocused ? 'true' : 'false'}
@@ -1286,7 +1264,7 @@ const MessageItem = React.memo(function MessageItem({
           - 按钮 28x28px / 6px 圆角 / 16px 图标(原项目 --fcd-btn-size/--fcd-btn-radius/--fcd-btn-icon-size)
           - AI 消息(9按钮): Eye/EyeOff / Like / Copy / Download(条件) / Share / Code(条件) / Regenerate / Megaphone / Reply
           - 用户消息(4按钮): Copy / Edit / Reply / Delete */}
-      {actionBarVisible && (
+      {!streamingThis && m.content.length > 0 && (showTimestamps || showUsage || showActions) && (
         <div className="msg-hover-reveal flex items-center gap-1">
           {/* 时间戳 — 随按钮一起 hover 显示;时间戳/用量可分别在设置页关闭 */}
           {(showTimestamps || showUsage) &&
@@ -1406,12 +1384,10 @@ const MessageItem = React.memo(function MessageItem({
         <SelectionAnnotationBar conversationId={conversationId ?? ''} messageId={m.id} />
       )}
 
-      {/* 2026-08-02:社区发布对话框(Megaphone 按钮触发)— 原项目 publishToCommunity。
-          仅在打开时挂载：旧写法无条件渲染，导致每次正文 token 都执行
-          plainTextForClipboard(全文) 并把整段弹窗/圈子查询 Hook 常驻在每条消息上。 */}
-      {!isUser && publishDialogOpen && (
+      {/* 2026-08-02:社区发布对话框(Megaphone 按钮触发)— 原项目 publishToCommunity */}
+      {!isUser && (
         <CommunityPublishDialog
-          open
+          open={publishDialogOpen}
           onOpenChange={setPublishDialogOpen}
           content={plainTextForClipboard(m.content)}
           images={messageImages}
@@ -1419,8 +1395,8 @@ const MessageItem = React.memo(function MessageItem({
       )}
       {/* 2026-09-12 立(修复 D9):Checkpoint/Rewind 面板(RotateCcw 按钮触发)。
           面板为纯内容组件 + 自带网络调用,故用项目既有 Dialog 包裹;无 checkpoint 时面板显示空态。 */}
-      {!isUser && rewindDialogOpen && (
-        <Dialog open onOpenChange={setRewindDialogOpen}>
+      {!isUser && (
+        <Dialog open={rewindDialogOpen} onOpenChange={setRewindDialogOpen}>
           <DialogContent className="sm:max-w-lg">
             <DialogHeader>
               <DialogTitle>{tAiChat('checkpoint.title')}</DialogTitle>
@@ -1432,9 +1408,9 @@ const MessageItem = React.memo(function MessageItem({
       {/* 2026-09-12 立(四竞品对齐 P0-1):消息编辑 Dialog(Edit 按钮触发)。
           保存并重跑 → 派发 ihui:edit-message → MessageList → editMessageAndRerun:
           后端事务更新用户消息内容 + 删除其后消息,前端截断后以新内容流式重跑。 */}
-      {isUser && editDialogOpen && (
+      {isUser && (
         <MessageEditDialog
-          open
+          open={editDialogOpen}
           onOpenChange={(open) => {
             setEditDialogOpen(open)
             if (!open) setEditDraft('')
@@ -1453,9 +1429,9 @@ const MessageItem = React.memo(function MessageItem({
       {/* 票64(2026-10-18 立):AI 消息编辑 Dialog(保存为新版本)。
           保存 → 派发 ihui:edit-ai-message → MessageList → editAiMessageAsVersion:
           服务端在版本族里落新 sibling,原版本保留可切换;不重跑、不截断后续消息。 */}
-      {!isUser && !isSystem && aiEditDialogOpen && (
+      {!isUser && !isSystem && (
         <MessageAiEditDialog
-          open
+          open={aiEditDialogOpen}
           onOpenChange={(open) => {
             setAiEditDialogOpen(open)
             if (!open) setAiEditDraft('')

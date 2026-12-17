@@ -7,20 +7,12 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TeamDetailScreenProps } from '../../types'
 
-import {
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-  rnRadiusFor,
-  rnRadius,
-} from '@ihui/design-tokens'
-import { cardSurface, Button } from '@ihui/ui-native'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { cardSurface, Avatar, Button } from '@ihui/ui-native'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { formatPrice } from '@ihui/shared/utils/format'
-import { avatarInitial } from '@ihui/shared'
 
 /** TeamDetailScreen props re-export(单一来源 @ihui/types) */
 export type { TeamDetailScreenProps }
@@ -65,8 +57,6 @@ export function TeamDetailScreen({
         : [],
     [member, t],
   )
-
-  const initials = avatarInitial(member?.nickname)
 
   // 加载中/失败/空态(不渲染 member 卡片,避免访问空对象字段)
   if (!member) {
@@ -123,9 +113,12 @@ export function TeamDetailScreen({
       />
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
         <View style={styles.memberCard}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{initials}</Text>
-          </View>
+          <Avatar
+            size={48}
+            name={member.nickname}
+            backgroundColor={tk.brand.cta}
+            textColor={tk.brand.ctaForeground}
+          />
           <View style={styles.memberMeta}>
             <Text style={styles.nickname}>{member.nickname}</Text>
             <Text style={styles.metaText}>
@@ -174,12 +167,6 @@ export function TeamDetailScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     root: { flex: 1, backgroundColor: tk.surface.bg },
-    title: {
-      fontSize: rnType.heading.size,
-      lineHeight: rnType.heading.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
     scroll: { flex: 1 },
     scrollContent: {
       paddingTop: rnSpacingFor.pagePadTop,
@@ -192,20 +179,6 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       paddingVertical: rnSpacing['md-loose'],
       gap: rnSpacing.md,
-    },
-    avatar: {
-      width: 48,
-      height: 48,
-      borderRadius: rnRadius['2xl'],
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    avatarText: {
-      fontSize: rnType.headline.size,
-      lineHeight: rnType.headline.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
     },
     memberMeta: { flex: 1, gap: rnSpacing.xs },
     nickname: {

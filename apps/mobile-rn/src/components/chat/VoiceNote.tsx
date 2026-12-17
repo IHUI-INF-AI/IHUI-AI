@@ -78,7 +78,7 @@ import { useI18n } from '../../i18n'
 import { useVoiceRecorder } from '../../hooks/use-voice-recorder'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import { DIALOG_HEIGHT_RATIOS } from '../../lib/dialog-geometry'
-import { badgeBox, Button, Loading, Tappable } from '@ihui/ui-native'
+import { badgeBox, Button, Loading, OptionChip } from '@ihui/ui-native'
 
 /** RN locale → whisper 语言提示(兜底 zh,与 VoiceInput/useVoiceRecorder 默认同档) */
 const STT_LANGUAGE: Record<string, string> = {
@@ -353,18 +353,18 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
 
   return (
     <View>
-      <Tappable
+      <Button
+        variant="icon-muted"
+        size="icon-3xs"
         onPress={() => setOpen((v) => !v)}
         hitSlop={4}
-        accessibilityRole="button"
         accessibilityLabel={t('chat.voiceNote.title')}
         testID="voice-note-trigger"
-        style={styles.trigger}
       >
         {/* 触发图标用 AudioLines 而非 Mic(2026-11-23):输入条已有长按麦克风(发语音消息),
             同排再放一枚 Mic 会被读成同一个功能;语音笔记是独立入口,图标必须可区分。 */}
         <AudioLines size={ICON_SIZES.md} color={tokens.text.secondary} />
-      </Tappable>
+      </Button>
 
       <BottomPops
         visible={open}
@@ -415,7 +415,7 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
                 onPress={startRecording}
                 testID="voice-note-start"
               >
-                <Mic size={ICON_SIZES.sm} color={tokens.brand.ctaForeground} />
+                <Mic size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
                 <Text style={styles.primaryBtnText}>{t('chat.voiceNote.action.start')}</Text>
               </Button>
             )}
@@ -430,9 +430,9 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
                 testID="voice-note-stop"
               >
                 {transcribing ? (
-                  <Loading size={ICON_SIZES.xl} color={tokens.brand.ctaForeground} />
+                  <Loading size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
                 ) : (
-                  <Square size={ICON_SIZES.xs} color={tokens.brand.ctaForeground} />
+                  <Square size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
                 )}
                 <Text style={styles.primaryBtnText}>{t('chat.voiceNote.action.stop')}</Text>
               </Button>
@@ -474,7 +474,7 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
                 accessibilityLabel={t('chat.voiceNote.action.insertToInput')}
                 testID="voice-note-insert-current"
               >
-                <ClipboardPaste size={ICON_SIZES.xs} color={tokens.text.secondary} />
+                <ClipboardPaste size={ICON_SIZES.md} color={tokens.text.secondary} />
                 <Text style={styles.outlineBtnText}>
                   {t('chat.voiceNote.action.insertToInput')}
                 </Text>
@@ -504,17 +504,25 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
 
           {/* 分区切换:活跃 ⇄ 已归档(票面②「新建→归档」在 RN 上可见的那一半) */}
           <View style={styles.groupRow}>
-            <Tappable
-              style={[styles.chip, partition === 'archived' ? styles.chipActive : null]}
+            <OptionChip
+              selected={partition === 'archived'}
+              role="button"
               onPress={() => setPartition((prev) => (prev === 'active' ? 'archived' : 'active'))}
-              accessibilityRole="button"
               accessibilityLabel={t('quickNotes.archived')}
               testID="voice-note-partition-toggle"
-            >
-              <Text style={[styles.chipText, partition === 'archived' && styles.chipActiveText]}>
-                {t('quickNotes.archived')}
-              </Text>
-            </Tappable>
+              label={t('quickNotes.archived')}
+              variant="solid"
+              palette={{
+                activeBg: tokens.brand.cta,
+                activeBorder: tokens.stroke.selected,
+                activeText: tokens.brand.ctaForeground,
+                inactiveBg: 'transparent',
+                inactiveBorder: tokens.stroke.strong,
+                inactiveText: tokens.text.secondary,
+              }}
+              style={styles.chip}
+              textStyle={styles.chipText}
+            />
           </View>
 
           {groups.length > 0 && (
@@ -572,49 +580,54 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
                       </Button>
                     )}
                     {/* 改分组:分组键只落服务端,输入框开在本行下方 */}
-                    <Tappable
+                    <Button
+                      variant="icon-muted"
+                      size="icon-3xs"
                       onPress={() => {
                         setGroupEditing(note.id)
                         setGroupDraft('')
                       }}
                       hitSlop={6}
-                      accessibilityRole="button"
                       accessibilityLabel={t('quickNotes.groupPlaceholder')}
                       testID="voice-note-group-set"
                     >
                       <Tag size={ICON_SIZES.sm} color={tokens.text.secondary} />
-                    </Tappable>
+                    </Button>
                     {/* 归档/恢复:方向由当前分区决定 */}
                     {partition === 'active' ? (
-                      <Tappable
+                      <Button
+                        variant="icon-muted"
+                        size="icon-3xs"
                         onPress={() => void toggleArchived(note.id, true)}
                         hitSlop={6}
-                        accessibilityRole="button"
                         accessibilityLabel={t('quickNotes.archive')}
                         testID="voice-note-archive-action"
                       >
                         <Archive size={ICON_SIZES.sm} color={tokens.text.secondary} />
-                      </Tappable>
+                      </Button>
                     ) : (
-                      <Tappable
+                      <Button
+                        variant="icon-muted"
+                        size="icon-3xs"
                         onPress={() => void toggleArchived(note.id, false)}
                         hitSlop={6}
-                        accessibilityRole="button"
                         accessibilityLabel={t('quickNotes.unarchive')}
                         testID="voice-note-unarchive-action"
                       >
                         <ArchiveRestore size={ICON_SIZES.sm} color={tokens.text.secondary} />
-                      </Tappable>
+                      </Button>
                     )}
-                    <Tappable
+                    <Button
+                      variant="icon-muted"
+                      size="icon-3xs"
                       onPress={() => void removeNote(note.id)}
                       hitSlop={6}
-                      accessibilityRole="button"
+
                       accessibilityLabel={t('chat.voiceNote.action.dismiss')}
                       testID="voice-note-archive-delete"
                     >
                       <Trash2 size={ICON_SIZES.sm} color={tokens.text.secondary} />
-                    </Tappable>
+                    </Button>
                   </View>
                   {groupEditing === note.id && (
                     <View style={styles.groupEditor} testID="voice-note-group-editor">
@@ -627,15 +640,17 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
                         placeholderTextColor={tokens.text.secondary}
                         testID="voice-note-group-input"
                       />
-                      <Tappable
+                      <Button
+                        variant="icon-muted"
+                        size="icon-3xs"
                         onPress={() => void assignGroup(note.id, groupDraft)}
                         hitSlop={6}
-                        accessibilityRole="button"
+
                         accessibilityLabel={t('quickNotes.edit')}
                         testID="voice-note-group-submit"
                       >
                         <Check size={ICON_SIZES.sm} color={tokens.text.secondary} />
-                      </Tappable>
+                      </Button>
                     </View>
                   )}
                 </View>
@@ -648,7 +663,6 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
 }
 
 const styles = StyleSheet.create({
-  trigger: { paddingHorizontal: rnSpacing.xs, paddingVertical: rnSpacing.xs },
   // 底色/圆角/投影/限高由 BottomPops 底座统一提供(scroll=false + standard 档);
   // 本层只保留原 panel 的内边距(md),内部两段滚动区(转写框 128 / 归档 220)各自滚动。
   panelBody: {
@@ -731,19 +745,13 @@ const styles = StyleSheet.create({
   },
   chip: {
     borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.strong,
     borderRadius: rnRadiusFor.chip, // chip 档 md(6)
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing.xs,
   },
-  // 选中胶囊走 RN 既有范式(ChatTemplatesScreen/ArticleEditScreen 同尺):brand.cta 底 +
-  // ctaForeground 字,两态自适应;不得用 surface.light(两态恒白 ⇒ 白卡上选中态不可见)
-  chipActive: { backgroundColor: tokens.stroke.selected, borderColor: tokens.stroke.selected },
-  chipActiveText: { color: tokens.brand.ctaForeground },
   chipText: {
     fontSize: rnType.caption.size,
     lineHeight: rnType.caption.lineHeight,
-    color: tokens.text.secondary,
   },
   archiveList: { maxHeight: 220 },
   archiveItem: {

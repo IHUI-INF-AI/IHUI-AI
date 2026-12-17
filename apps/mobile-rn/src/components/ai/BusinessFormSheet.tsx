@@ -465,7 +465,7 @@ function createStyles() {
       gap: rnSpacing['xs-loose'],
     },
     reject: {},
-    approve: { backgroundColor: tokens.stroke.selected, borderColor: tokens.stroke.selected },
+    approve: { backgroundColor: tokens.brand.cta, borderColor: tokens.stroke.selected },
     actionDisabled: { opacity: 0.5 },
     actionText: {
       fontSize: rnType.bodySm.size,

@@ -16,7 +16,15 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, LabeledField, PageShell, getTokens, SegmentedTabs, CategoryMenu } from '@ihui/rn-app'
+import {
+  BrandHero,
+  EmptyState,
+  LabeledField,
+  PageShell,
+  getTokens,
+  SegmentedTabs,
+  CategoryMenu,
+} from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
@@ -25,7 +33,7 @@ import {
   rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { AppImage, Button, cardSurfaceRaised, ProgressBar, Tappable } from '@ihui/ui-native'
+import { Button, cardSurfaceRaised, DocumentImage, ProgressBar, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -281,13 +289,7 @@ function AiTab({
           <Action label="从相册选" onPress={() => void pick('album')} tk={tk} />
         </View>
         {image ? (
-          <AppImage
-            source={{ uri: image.uri }}
-            style={[
-              styles.receipt,
-              { borderWidth: STROKE_WIDTH.base, borderColor: tk.stroke.default },
-            ]}
-          />
+          <DocumentImage source={{ uri: image.uri }} style={styles.receipt} resizeMode="contain" />
         ) : (
           <Text style={[styles.meta, { color: tk.text.secondary }]}>还没有选择小票图片</Text>
         )}
@@ -430,7 +432,14 @@ function LedgerTab({
           {t('eduProcurement.common.loading')}
         </Text>
       ) : rows.length === 0 ? (
-        <Text style={[styles.meta, { color: tk.text.secondary }]}>暂无采购单</Text>
+        <EmptyState
+          bare
+          title="暂无采购单"
+          bareSize="caption"
+          bareTone="secondary"
+          barePadding="sm"
+          colorScheme={resolvedTheme}
+        />
       ) : (
         rows.map((row) => (
           <View key={row.id} style={[styles.card, cardSurfaceRaised(tk)]}>
@@ -843,9 +852,7 @@ const styles = StyleSheet.create({
   rowBetween: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   actionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
   receipt: {
-    borderRadius: rnRadiusFor.popover,
     height: 180,
-    resizeMode: 'cover',
     width: '100%',
   },
   itemRow: {

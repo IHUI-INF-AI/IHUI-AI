@@ -31,6 +31,8 @@ import { useEffect, useRef, useState } from 'react'
 import {
   createNotificationClient,
   type WebSocketClient,
+  type WebSocketClientOptions,
+  type WebSocketLike,
   type WSNotification,
 } from '@ihui/api-client'
 
@@ -44,6 +46,10 @@ export interface UseWebSocketReturn {
 export interface NotificationWebSocketConfig {
   baseUrl: string
   tokenProvider: () => string | null
+  /** 可选：端内自定义 WebSocket 工厂（如 RN 的直连优先 + 自动回退）；不传沿用全局 WebSocket。 */
+  webSocketFactory?: (url: string) => WebSocketLike
+  /** 可选：端内自定义换票实现（如 RN 走 REST 传输层直连优先）；不传沿用 fetchWsTicket。 */
+  ticketProvider?: (accessToken: string) => Promise<string | null | undefined>
 }
 
 interface SocketListener {
@@ -81,7 +87,12 @@ function publish(socket: SharedSocket, message: WSNotification): void {
   for (const listener of socket.listeners) listener.onMessage(message)
 }
 
-function acquire(key: string, baseUrl: string, tokenProvider: () => string | null): SharedSocket {
+function acquire(
+  key: string,
+  baseUrl: string,
+  tokenProvider: () => string | null,
+  providers: Pick<NotificationWebSocketConfig, 'webSocketFactory' | 'ticketProvider'>,
+): SharedSocket {
   const existing = sockets.get(key)
   if (existing) {
     if (existing.disposeTimer) {
@@ -100,6 +111,12 @@ function acquire(key: string, baseUrl: string, tokenProvider: () => string | nul
     disposeTimer: null,
   }
   sockets.set(key, socket)
+  const overrides: Partial<WebSocketClientOptions<WSNotification>> = {}
+  if (providers.webSocketFactory) overrides.webSocketFactory = providers.webSocketFactory
+  const ticketProvider = providers.ticketProvider
+  if (ticketProvider) {
+    overrides.ticketProvider = (accessToken) => ticketProvider(accessToken)
+  }
   const client = createNotificationClient(
     { baseUrl, tokenProvider },
     {
@@ -107,6 +124,7 @@ function acquire(key: string, baseUrl: string, tokenProvider: () => string | nul
       onClose: () => setConnected(socket, false),
       onMessage: (message) => publish(socket, message),
     },
+    overrides,
   )
   socket.client = client
   client.connect()
@@ -146,7 +164,10 @@ export function useNotificationWebSocket(
       return
     }
     const key = keyOf(baseUrl, token)
-    const socket = acquire(key, baseUrl, () => configRef.current.tokenProvider())
+    const socket = acquire(key, baseUrl, () => configRef.current.tokenProvider(), {
+      webSocketFactory: configRef.current.webSocketFactory,
+      ticketProvider: configRef.current.ticketProvider,
+    })
     const listener: SocketListener = {
       onConnected: setConnectedState,
       onMessage: (message) => setLastMessage(message),

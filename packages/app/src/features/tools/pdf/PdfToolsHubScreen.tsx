@@ -24,8 +24,8 @@ import { PageShell } from '../../../components/PageShell'
 import { BrandHero } from '../../../components/BrandHero'
 import { SegmentedTabs } from '../../../components/common/SegmentedTabs'
 
-import { Button, ProgressBar, Tappable } from '@ihui/ui-native'
-import { ICON_SIZES, rnRadius, rnSpacing } from '@ihui/design-tokens'
+import { Button, OptionChip, ProgressBar, Tappable } from '@ihui/ui-native'
+import { FONT_WEIGHTS, ICON_SIZES, rnRadius, rnSpacing } from '@ihui/design-tokens'
 /** 三入口（对齐 web /tools/pdf/{merge,split,watermark} 三路由）。 */
 export type PdfToolTab = 'merge' | 'split' | 'watermark'
 
@@ -331,15 +331,17 @@ export function PdfToolsHubScreen({
         </Text>
         <Text style={styles.fileMeta}>{formatSize(file.size, t('pdfToolsPage.unitKb'))}</Text>
       </View>
-      <Tappable
-        style={styles.iconBtn}
+      <Button
+        variant="icon-muted"
+        size="icon-2xs"
+
         hitSlop={{ top: 6, bottom: 6 }}
-        accessibilityRole="button"
+
         accessibilityLabel={t('pdfToolsPage.removeFile')}
         onPress={onRemove}
       >
         <Trash2 size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
-      </Tappable>
+      </Button>
     </View>
   )
 
@@ -398,34 +400,40 @@ export function PdfToolsHubScreen({
             <Text style={styles.fileMeta}>{formatSize(it.size, t('pdfToolsPage.unitKb'))}</Text>
           </View>
           <View style={styles.orderBtns}>
-            <Tappable
-              style={styles.iconBtn}
+            <Button
+              variant="icon-muted"
+              size="icon-2xs"
+
               hitSlop={{ top: 6, bottom: 6 }}
-              accessibilityRole="button"
+
               accessibilityLabel={t('pdfToolsPage.moveUp')}
               onPress={() => moveMergeItem(index, -1)}
             >
               <ChevronUp size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
-            </Tappable>
-            <Tappable
-              style={styles.iconBtn}
+            </Button>
+            <Button
+              variant="icon-muted"
+              size="icon-2xs"
+
               hitSlop={{ top: 6, bottom: 6 }}
-              accessibilityRole="button"
+
               accessibilityLabel={t('pdfToolsPage.moveDown')}
               onPress={() => moveMergeItem(index, 1)}
             >
               <ChevronDown size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
-            </Tappable>
+            </Button>
           </View>
-          <Tappable
-            style={styles.iconBtn}
+          <Button
+            variant="icon-muted"
+            size="icon-2xs"
+
             hitSlop={{ top: 6, bottom: 6 }}
-            accessibilityRole="button"
+
             accessibilityLabel={t('pdfToolsPage.removeFile')}
             onPress={() => setMergeItems((prev) => prev.filter((x) => x.id !== it.id))}
           >
             <Trash2 size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
-          </Tappable>
+          </Button>
         </View>
       ))}
       <View style={styles.submitRow}>
@@ -459,16 +467,26 @@ export function PdfToolsHubScreen({
         <Text style={styles.fieldLabel}>{t('pdfToolsPage.modeLabel')}</Text>
         <View style={styles.chipRow}>
           {SPLIT_MODES.map((m) => (
-            <Tappable
+            <OptionChip
               key={m.key}
-              style={[styles.chip, mode === m.key ? styles.chipActive : null]}
-              accessibilityRole="button"
+              selected={mode === m.key}
+              role="radio"
               onPress={() => setMode(m.key)}
-            >
-              <Text style={[styles.chipText, mode === m.key ? styles.chipTextActive : null]}>
-                {t(m.labelKey)}
-              </Text>
-            </Tappable>
+              label={t(m.labelKey)}
+              variant="soft"
+              palette={{
+                activeBg: tk.surface.muted,
+                activeBorder: tk.stroke.default,
+                activeText: tk.brandAccent.deep,
+                activeWeight: FONT_WEIGHTS.semibold,
+                inactiveBg: tk.surface.card,
+                inactiveBorder: tk.stroke.default,
+                inactiveText: tk.text.secondary,
+                inactiveWeight: FONT_WEIGHTS.regular,
+              }}
+              style={styles.chip}
+              textStyle={styles.chipText}
+            />
           ))}
         </View>
       </View>

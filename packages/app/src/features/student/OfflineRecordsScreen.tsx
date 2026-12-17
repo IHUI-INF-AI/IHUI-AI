@@ -15,14 +15,14 @@ import { CalendarClock, Paperclip, Pencil, Plus, Trash2 } from 'lucide-react-nat
 import { ScrollView, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
-import { EmptyState } from '../../components/ScreenStates'
+import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { createStudentStyles, STUDENT_PALETTE } from './student-styles'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { Button, Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 export interface OfflineRecordAttachmentItem {
   url: string
@@ -111,7 +111,7 @@ export function OfflineRecordsScreen({
           accessibilityLabel={t('offlineRecordsPage.create')}
           onPress={() => onCreate?.()}
         >
-          <Plus size={ICON_SIZES.sm} color={tk.text.primary} strokeWidth={2} />
+          <Plus size={ICON_SIZES.md} color={tk.text.primary} strokeWidth={2} />
           <Text style={styles.pagerBtnText}>{t('offlineRecordsPage.create')}</Text>
         </Button>
       </View>
@@ -235,10 +235,7 @@ export function OfflineRecordsScreen({
         ) : null}
 
         {loading && records.length === 0 ? (
-          <View style={styles.card}>
-            <View style={styles.skeletonRow} />
-            <View style={styles.skeletonRow} />
-          </View>
+          <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
         ) : records.length === 0 ? (
           <EmptyState
             colorScheme={colorScheme}
@@ -285,17 +282,19 @@ export function OfflineRecordsScreen({
                     ) : null}
                   </View>
                 </View>
-                <Tappable
-                  style={styles.iconBtn}
-                  accessibilityRole="button"
+                <Button
+                  variant="icon-muted"
+                  size="icon-2xs"
+
                   accessibilityLabel={t('offlineRecordsPage.edit')}
                   onPress={() => onEdit?.(record)}
                 >
                   <Pencil size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
-                </Tappable>
-                <Tappable
-                  style={styles.iconBtn}
-                  accessibilityRole="button"
+                </Button>
+                <Button
+                  variant="icon-muted"
+                  size="icon-2xs"
+
                   accessibilityLabel={t('studentPage.delete')}
                   onPress={() => onDelete?.(record)}
                 >
@@ -304,7 +303,7 @@ export function OfflineRecordsScreen({
                     color={STUDENT_PALETTE.rejected.fg}
                     strokeWidth={2}
                   />
-                </Tappable>
+                </Button>
               </View>
             ))}
           </View>

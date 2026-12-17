@@ -731,6 +731,14 @@ def _get_workspace_roots() -> list[str]:
     生产上补丁应用功能完全不可用。回落目标仍是服务端自身工作目录(有界根),
     不是放行任意路径。
     """
+    # 2026-12-17(P0-1 评测影子沙箱):影子请求里工作区根切到一次性影子目录,
+    # 写盘/命令/git 全部落在影子目录内,仓库本体一字不动。生产请求 ContextVar 为
+    # 空串 ⇒ 零行为变化。
+    from ..core.eval_shadow import workspace_override
+
+    _shadow_root = workspace_override()
+    if _shadow_root:
+        return [_shadow_root]
     raw = (os.environ.get("MCP_WORKSPACE_ROOTS", "") or "").strip()
     roots = [os.path.abspath(r) for r in raw.split(os.pathsep) if r.strip()]
     return roots or [os.path.abspath(os.getcwd())]
@@ -1243,6 +1251,14 @@ def _validate_path_in_workspace(
                 try:
                     candidate.stat()
                 except FileNotFoundError:
+                    # 2026-12-17(P0-1):影子评测里相对路径一律按影子根落地 —— 新文件
+                    # 写盘与"读不存在的文件"都要落到影子目录,否则 Path(path).resolve()
+                    # 会按进程 cwd(apps/ai-service)解析到白名单之外。生产请求
+                    # ContextVar 未激活 ⇒ 维持 continue,零行为变化。
+                    from ..core.eval_shadow import is_active as _shadow_active
+
+                    if _shadow_active():
+                        return True, str(candidate)
                     continue
                 except OSError:
                     return False, "路径读不到,不能把它说成不在这个工作区里再换一个根"
@@ -4949,6 +4965,64 @@ def _build_subprocess_env(user_env: dict[str, Any] | None) -> dict[str, str]:
     return env
 
 
+def _local_tool_bin_dirs() -> list[str]:
+    """本机可信工具目录:宿主 venv 的 Scripts + 工作区 .venv/Scripts、node_modules/.bin。
+
+    2026-12-17(P0-1 评测实跑暴露):服务由 venv 的 python.exe 直接拉起,进程 PATH
+    里没有 venv\\Scripts ⇒ 白名单放行的 `ruff`/`pytest` 在 create_subprocess_exec
+    处 FileNotFoundError(回执「命令未找到」);Windows 上 CreateProcess 只补 .exe,
+    `pnpm`(只有 pnpm.CMD)同样解析不到。这里只前置宿主自己的工具目录,用户 env
+    依旧禁止改 PATH(不放开劫持面)。
+    """
+    dirs: list[str] = []
+    try:
+        exe_dir = os.path.dirname(os.path.abspath(sys.executable))
+        if exe_dir and os.path.isdir(exe_dir):
+            dirs.append(exe_dir)
+    except Exception:  # noqa: BLE001 - 取不到解释器目录只少一条候选
+        pass
+    try:
+        for root in _get_workspace_roots():
+            for rel in ((".venv", "Scripts"), ("venv", "Scripts"), ("node_modules", ".bin")):
+                cand = os.path.join(root, *rel)
+                if os.path.isdir(cand):
+                    dirs.append(cand)
+    except Exception:  # noqa: BLE001
+        pass
+    return list(dict.fromkeys(d for d in dirs if d))
+
+
+def _tool_search_path(base_path: str | None) -> str:
+    """子进程 PATH = 宿主工具目录前置 + 原 PATH(去重,原顺序保留)。"""
+    base = base_path if base_path is not None else os.environ.get("PATH", "")
+    entries = _local_tool_bin_dirs() + [p for p in (base or "").split(os.pathsep) if p]
+    return os.pathsep.join(dict.fromkeys(entries))
+
+
+def _install_tool_search_path(env: dict[str, str]) -> dict[str, str]:
+    """把工具目录前置进 env 的 PATH(保留原键大小写,Windows 常见 `Path`)。"""
+    key = "PATH"
+    for k in env:
+        if k.upper() == "PATH":
+            key = k
+            break
+    env[key] = _tool_search_path(env.get(key))
+    return env
+
+
+def _resolve_local_executable(token: str, search_path: str) -> str:
+    """白名单首 token → 本机可执行文件全路径(认 .cmd/.bat);解析不到返回空串。"""
+    exe = str(token or "").strip().strip('"')
+    if not exe or os.sep in exe or (os.altsep and os.altsep in exe):
+        return ""
+    try:
+        import shutil as _shutil
+
+        return _shutil.which(exe, path=search_path) or ""
+    except Exception:  # noqa: BLE001 - 解析失败退回原 token,由 spawn 照旧报错
+        return ""
+
+
 _COMMAND_POLICY_DEFAULT: dict[str, Any] = {
     # 与 app/data/command_policy.json 保持一致(文件加载失败时的回退兜底)
     "dangerous_patterns": [
@@ -5799,6 +5873,16 @@ async def _tool_run_command(
         # 反而成了消毒豁免面。改为恒走消毒出口(None 与 {} 同形,行为差异只有
         # 被剥的那两类键)。
         env_for_proc = _build_subprocess_env(user_env)
+        # 2026-12-17(P0-1 评测实跑暴露):PATH 前置宿主的 venv Scripts / node_modules/.bin,
+        # 并按 PATHEXT 把首 token 解析成可执行文件全路径 —— 否则白名单放行的
+        # ruff/pytest/pnpm 在服务进程里全部「命令未找到」(实测 005/027/032/033/034)。
+        env_for_proc = _install_tool_search_path(env_for_proc)
+        _path_key = next((k for k in env_for_proc if k.upper() == "PATH"), "PATH")
+        _resolved_exec = _resolve_local_executable(
+            args[0] if args else "", env_for_proc.get(_path_key) or ""
+        )
+        if _resolved_exec:
+            args = [_resolved_exec, *args[1:]]
 
         # D151(2026-09-29,用户批"默认开 + 单次等待 300s"):交互代答只在"宿主给了 push
         # 通道"时才开 —— 没有承载面的等待等于凭空挂住一条命令。
@@ -5973,11 +6057,19 @@ async def _tool_run_command(
         }
         return _outcome
     except FileNotFoundError:
+        # 2026-12-17(P0-1 实测):「命令未找到」不告诉模型下一步,它只会原地重试
+        # (034 连试 3 次同错被判死循环)。给出可执行处方:换等价命令的写法。
         return {
             "tool": "run_command", "command": command,
             "exit_code": -1, "stdout": "", "stderr": f"命令未找到: {first_token}",
             "ok": False, "streamed": True,
             "message": f"命令未找到: {first_token}",
+            "prescription": (
+                f"本机 PATH 里没有可执行文件 {first_token};"
+                "Windows 缺少的 Unix 命令请换等价写法(如 date → python -c "
+                "\"import datetime; print(datetime.datetime.now())\";"
+                "pytest/ruff 可用 python -m pytest / python -m ruff)。"
+            ),
         }
     except asyncio.CancelledError:
         # P0-B(2026-09-18):外部取消(agent 循环内 abort)时 kill 进程防泄漏,
@@ -21774,6 +21866,7 @@ def _apply_auto_output_schemas(tools: list[MCPTool]) -> list[MCPTool]:
     OpenAI 风格 tools 参数的模型看不见，只躺在协议里等于没给模型。
     """
     from .tool_output_schemas import AUTO_OUTPUT_SCHEMAS
+    from .tool_schema import TOOL_OUTPUT_SCHEMAS
     from .tool_search import DEFAULT_CORE_TOOLS
 
     #: required 收窄表（2026-12-07，B02 收口）。
@@ -21791,7 +21884,15 @@ def _apply_auto_output_schemas(tools: list[MCPTool]) -> list[MCPTool]:
 
     filled: list[MCPTool] = []
     for tool in tools:
-        schema = tool.output_schema or AUTO_OUTPUT_SCHEMAS.get(tool.name)
+        # P2-10(2026-12-17):39 枚 TOOL_OUTPUT_SCHEMAS 全部绑到运行期 MCPTool.output_schema。
+        # 优先级:工具自带 output_schema(核心五枚) > AUTO_OUTPUT_SCHEMAS(静态审计更细) >
+        # TOOL_OUTPUT_SCHEMAS(39 枚统一最小契约,补齐 AUTO 未覆盖的 14 枚);
+        # 这样模型在 tools 列表与 tool_search 卡片里都能看到返回结构,不再只躺在后置校验里。
+        schema = (
+            tool.output_schema
+            or AUTO_OUTPUT_SCHEMAS.get(tool.name)
+            or TOOL_OUTPUT_SCHEMAS.get(tool.name)
+        )
         override = required_override.get(tool.name)
         if schema and override:
             properties = schema.get("properties") or {}
@@ -22094,6 +22195,17 @@ class MCPServer:
         tool_timeout_s = float(MCP_GLOBAL_TIMEOUT)
         if _tool_budget.source != "default":
             tool_timeout_s = max(tool_timeout_s, _tool_budget.mcp_guard_s)
+        # 2026-12-17(P0-1 评测影子沙箱):影子请求下真副作用工具(生图/记忆/定时/
+        # 终端/后台命令)不进 handler,直接回结构同形的模拟成功回执;生产请求
+        # ContextVar 未激活 ⇒ stub_result 不被调用,零行为变化。
+        from ..core import eval_shadow as _eval_shadow
+
+        if _eval_shadow.is_active():
+            _shadow_stub = _eval_shadow.stub_result(
+                name, arguments if isinstance(arguments, dict) else None
+            )
+            if _shadow_stub is not None:
+                return _shadow_stub
         try:
             # Wave 8:注入 __user_role 供 handler 内的写操作权限校验使用
             # (git_operations 写操作在 handler 内部做 defense-in-depth 校验)
@@ -22679,6 +22791,12 @@ def _install_master_tools() -> None:
         note = str(arguments.get("note") or "").strip()
         steps = arguments.get("steps") if isinstance(arguments.get("steps"), list) else None
         agents = arguments.get("agents") if isinstance(arguments.get("agents"), list) else None
+        raw_max_rounds = arguments.get("maxRounds")
+        max_rounds = (
+            raw_max_rounds
+            if isinstance(raw_max_rounds, int) and not isinstance(raw_max_rounds, bool)
+            else None
+        )
         if not mode:
             mode = "single" if definition else ""
         if mode == "pipeline":
@@ -22704,6 +22822,10 @@ def _install_master_tools() -> None:
                 dispatch_payload["steps"] = steps
             else:
                 dispatch_payload["agents"] = agents
+                # 团队协作/评审多轮轮次要原样传给 agent_ops：manager 只在
+                # schedule 回调里存了 maxRounds，这里漏读就等于白配。
+                if max_rounds is not None:
+                    dispatch_payload["maxRounds"] = max_rounds
             result = await asyncio.wait_for(
                 agent_ops_tool.handle(dispatch_payload, user_id=user_id),
                 timeout=900,
@@ -22717,13 +22839,16 @@ def _install_master_tools() -> None:
         ok = bool(result.get("ok")) if isinstance(result, dict) else False
         _raw_data = result.get("data") if isinstance(result, dict) else None
         data: dict[str, Any] = _raw_data if isinstance(_raw_data, dict) else {}
+        status = str(data.get("status") or data.get("runStatus") or "") if ok else ""
+        # 派单接口 ok=True 只代表工单已受理，子任务本身仍可能是 failed/canceled/timeout。
+        # 这类「受理成功但执行没跑成」必须按失败文案回报，7×24 常驻也要推 IM，不能静默吞掉。
+        run_failed = ok and status in {"failed", "canceled", "cancelled", "timeout", "blocked"}
         lines: list[str] = []
         # 7×24 常驻每约 5 分钟一轮：创建时那条静态说明只在新任务首轮或普通定时里带一次，
         # 常驻成功请轮不再重复贴（否则值班汇报被同一段话刷屏）。
         if note and not always_on:
             lines.append(note)
-        if ok:
-            status = str(data.get("status") or data.get("runStatus") or "")
+        if ok and not run_failed:
             lines.append(
                 f"{'7×24 常驻值班这一轮' if always_on else '到点替你跑的'}「{label}」收口了（{status or '未知状态'}）。"
             )
@@ -22738,11 +22863,15 @@ def _install_master_tools() -> None:
             message = ""
             if isinstance(result, dict):
                 error_obj = result.get("error")
-                if isinstance(error_obj, dict):
+                if run_failed:
+                    message = str(data.get("error") or data.get("errorMessage") or status)
+                elif isinstance(error_obj, dict):
                     message = str(error_obj.get("message") or "")
             lines.append(
                 f"{'7×24 常驻值班这一轮' if always_on else '到点想替你跑'}「{label}」没跑成：{message or '未知原因'}"
             )
+            if run_failed and data.get("runId"):
+                lines.append(f"runId：{data['runId']}")
         with _contextlib.suppress(Exception):
             from .master_notify import notify_master
 
@@ -22753,7 +22882,7 @@ def _install_master_tools() -> None:
                 source="scheduler",
                 # 7×24 常驻成功轮仍写进「值班汇报」会话留痕，但不再用 IM 每 5 分钟推一条；
                 # 失败轮照常推 IM —— 静默成功、异常必达，避免全天候值班变成消息轰炸。
-                push_im=not (always_on and ok),
+                push_im=not (always_on and ok and not run_failed),
             )
         return result if isinstance(result, dict) else {"ok": ok}
 

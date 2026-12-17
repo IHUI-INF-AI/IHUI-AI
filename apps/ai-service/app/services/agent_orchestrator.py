@@ -364,6 +364,27 @@ class AgentRegistry:
 # Orchestrator
 # ---------------------------------------------------------------------------
 
+ROUND_CONTEXT_HEADER = "[班组上一轮汇总 · 请接着这份结论继续推进，不要重复别人已经做完的事；有分歧就明确写出你的判断]"
+
+
+def task_with_round_context(task_desc: str, context: Any) -> str:
+    """把团队多轮协作的上一轮汇总真正拼进子代理任务正文。
+
+    `TeamOrchestrator.run_multi_rounds` 会把上一轮聚合摘要写进
+    `task["context"]["round_context"]`；若执行器只认 `session_id` 而忽略它，
+    第二轮子代理就看不出上一轮聊过什么，"多轮研讨"只剩 trace 上的空壳。
+    这里集中做唯一的拼接判据，调用方与单测共用同一份行为。
+    """
+    if not isinstance(context, dict):
+        return task_desc
+    raw = context.get("round_context")
+    if not isinstance(raw, str) or not raw.strip():
+        return task_desc
+    text = raw.strip()
+    if ROUND_CONTEXT_HEADER in task_desc:
+        return task_desc
+    return f"{task_desc}\n\n{ROUND_CONTEXT_HEADER}\n{text}"
+
 
 class AgentOrchestrator:
     """多智能体编排器。"""
@@ -1166,9 +1187,18 @@ class AgentOrchestrator:
         joined = "\n\n---\n\n".join(
             f"[{r.agent_name}]: {r.output}" for r in ordered if r.status == "completed"
         )
+        any_completed = any(r.status == "completed" for r in ordered)
         any_failed = any(r.status == "failed" for r in ordered)
         any_stub = any(r.status == "stub" for r in ordered)
-        batch_status = "failed" if any_failed else ("stub" if any_stub else "completed")
+        # 至少一名成员交付有效输出时整批按 completed 收口；失败成员保留在 steps/trace。
+        if any_completed:
+            batch_status = "completed"
+        elif any_failed:
+            batch_status = "failed"
+        elif any_stub:
+            batch_status = "stub"
+        else:
+            batch_status = "completed"
         return OrchestrationResult(
             orchestration_id=orchestration_id,
             steps=ordered,
@@ -1422,18 +1452,51 @@ class AgentOrchestrator:
             "请综合各方观点,生成最终结论(含主流立场 + 关键分歧 + 综合判断)。"
         )
         try:
-            summary_result = await llm_gateway.complete(
-                [{"role": "user", "content": summary_input}],
-                model=model_override,
-            )
-            final_output = str(summary_result.get("content", "") or "")
+            summary_messages = [{"role": "user", "content": summary_input}]
+            summary_result: dict[str, Any] = {}
+            try:
+                summary_result = await llm_gateway.complete(summary_messages, model=model_override)
+            except Exception as exc:  # noqa: BLE001 -- 通道异常与错误回执同走 auto 兜底
+                if not model_override or str(model_override).strip().lower() == "auto":
+                    raise
+                logger.warning("agent_orchestrator.run_debate 主模型总结失败,切换 auto: %s", exc)
+                summary_result = await llm_gateway.complete(summary_messages, model="auto")
+            if summary_result.get("error"):
+                if not model_override or str(model_override).strip().lower() == "auto":
+                    raise RuntimeError(str(summary_result.get("error_message") or summary_result.get("error")))
+                logger.warning("agent_orchestrator.run_debate 主模型总结返回错误回执,切换 auto")
+                summary_result = await llm_gateway.complete(summary_messages, model="auto")
+                if summary_result.get("error"):
+                    raise RuntimeError(str(summary_result.get("error_message") or summary_result.get("error")))
+            final_output = str(summary_result.get("content", "") or "").strip()
+            if (
+                not final_output
+                and model_override
+                and str(model_override).strip().lower() != "auto"
+            ):
+                logger.warning("agent_orchestrator.run_debate 主模型总结返回空正文,切换 auto")
+                summary_result = await llm_gateway.complete(summary_messages, model="auto")
+                if summary_result.get("error"):
+                    raise RuntimeError(
+                        str(summary_result.get("error_message") or summary_result.get("error"))
+                    )
+                final_output = str(summary_result.get("content", "") or "").strip()
+            if not final_output:
+                raise ValueError("总结模型未返回正文")
         except Exception as e:
             logger.warning("agent_orchestrator.run_debate 综合结论生成失败: %s", e, exc_info=True)
-            final_output = f"[综合结论生成失败: {e}]\n\n" + all_speeches[:2000]
+            # 汇总模型彻底不可用时,仍把各轮发言原样交付,不让一次总结失败吞掉辩论成果。
+            final_output = f"各方观点汇总：\n\n{all_speeches[:2000]}"
 
+        # 至少一位成员产出了有效发言即整轮算完成，个别失败保留在 steps/trace。
+        ordered_steps = _ordered_steps()
+        if any(s.status == "completed" and s.output for s in ordered_steps):
+            status = "completed"
+        elif any(s.status == "failed" for s in ordered_steps):
+            status = "failed"
         return OrchestrationResult(
             orchestration_id=orchestration_id,
-            steps=_ordered_steps(),
+            steps=ordered_steps,
             final_output=final_output,
             status=status,
             total_duration_ms=round((time.monotonic() - start) * 1000, 2),
@@ -1563,8 +1626,10 @@ class AgentOrchestrator:
                 })
                 if r.status == "completed":
                     proposals.append({"idx": idx, "agent": agent_name, "output": r.output})
-                else:
-                    status = "failed"
+            # 只要至少一名成员给出方案，投票阶段就能继续产出获胜方案；
+            # 个别成员失败保留在 steps/trace 中，不把整轮投票判成「没跑成」。
+            if proposals:
+                status = "completed"
 
             assert self._multi_state is not None
             self._multi_state["completed"] = completed
@@ -1937,7 +2002,8 @@ class AgentOrchestrator:
                 })
                 if rp.status == "completed" and rp.output:
                     current_proposal = rp.output
-                else:
+                # 改进失败但已有初始方案时保留原方案并继续算完成，失败留在 steps/trace。
+                if not current_proposal.strip():
                     status = "failed"
                 assert self._multi_state is not None
                 self._multi_state["completed"] = {
@@ -1958,6 +2024,9 @@ class AgentOrchestrator:
                 if rp.status == "completed" and rp.output:
                     current_proposal = rp.output
 
+        # 提案失败但后续改进/轮次已经产出可用方案时，同样按完成收口；失败保留在 steps/trace。
+        if current_proposal.strip():
+            status = "completed"
         return OrchestrationResult(
             orchestration_id=orchestration_id,
             steps=_ordered_steps(),
@@ -2313,6 +2382,11 @@ class AgentOrchestrator:
             f"[{r.agent_name}]: {r.output}"
             for r in ordered if r.status == "completed" and r.output
         ) or "[所有子任务执行失败]"
+        # 至少一个子任务有成果时整轮按完成收口；失败子任务保留在 steps/trace。
+        if any(r.status == "completed" and r.output for r in ordered):
+            status = "completed"
+        elif any(r.status == "failed" for r in ordered):
+            status = "failed"
         return OrchestrationResult(
             orchestration_id=orchestration_id,
             steps=ordered,
@@ -2335,15 +2409,14 @@ class AgentOrchestrator:
         trace: list[dict[str, Any]],
     ) -> OrchestrationResult:
         statuses = [step.status for step in step_results]
-        status = (
-            "failed"
-            if any(item == "failed" for item in statuses)
-            else (
-                "stub"
-                if statuses and all(item == "stub" for item in statuses)
-                else "completed"
-            )
-        )
+        if any(item == "completed" for item in statuses):
+            status = "completed"
+        elif any(item == "failed" for item in statuses):
+            status = "failed"
+        elif statuses and all(item == "stub" for item in statuses):
+            status = "stub"
+        else:
+            status = "completed"
         parts = [
             f"## 对话任务 {index + 1}: {step.input}\n\n{step.output}"
             for index, step in enumerate(step_results)
@@ -2787,6 +2860,11 @@ class AgentOrchestrator:
             for r in step_results if r.status == "completed" and r.output
         ) or "[所有 agent 执行失败]"
 
+        # 至少一名成员交付有效输出时整轮算完成，个别失败保留在 steps/trace。
+        if any(r.status == "completed" and r.output for r in step_results):
+            status = "completed"
+        elif any(r.status == "failed" for r in step_results):
+            status = "failed"
         return OrchestrationResult(
             orchestration_id=orchestration_id,
             steps=step_results,
@@ -2836,8 +2914,9 @@ class AgentOrchestrator:
 
         async def _run_one(task_index: int, task_spec: dict[str, Any]) -> dict[str, Any]:
             name = str(task_spec.get("name", ""))
-            task_desc = str(task_spec.get("task", ""))
+            raw_task_desc = str(task_spec.get("task", ""))
             context = task_spec.get("context") or {}
+            task_desc = task_with_round_context(raw_task_desc, context)
             t0 = time.monotonic()
 
             # 为每个 task 创建带 index 的进度回调
@@ -2853,7 +2932,7 @@ class AgentOrchestrator:
             if not self._get_agent(name):
                 return {
                     "name": name,
-                    "task": task_desc,
+                    "task": raw_task_desc,
                     "status": "failed",
                     "output": "",
                     "error": f"Agent 不存在: {name}",
@@ -2877,7 +2956,7 @@ class AgentOrchestrator:
                     )
                     return {
                         "name": name,
-                        "task": task_desc,
+                        "task": raw_task_desc,
                         "status": result.status,
                         "output": result.output,
                         "error": result.error,
@@ -2886,7 +2965,7 @@ class AgentOrchestrator:
                 except Exception as e:
                     return {
                         "name": name,
-                        "task": task_desc,
+                        "task": raw_task_desc,
                         "status": "failed",
                         "output": "",
                         "error": str(e),
@@ -2939,7 +3018,7 @@ class AgentOrchestrator:
         task = asyncio.current_task()
         register_task(key, task)
         try:
-            return await self._run_agent_impl(
+            result = await self._run_agent_impl(
                 agent,
                 user_input,
                 session_id,
@@ -2955,6 +3034,36 @@ class AgentOrchestrator:
                 user_id=user_id,
                 user_role=user_role,
             )
+            if (
+                result.status == "failed"
+                and not result.tool_calls
+                and not self._stop_requested
+                and not self._pause_requested
+            ):
+                # 2026-12-17:零工具调用就判失败 ⇒ 还没产生任何工具副作用，自动整轮重试一次。
+                # 下沉到统一执行入口后,单派发/并行/团队/辩论/评审/流水线等所有模式一致生效。
+                logger.warning(
+                    "子智能体零工具调用失败，自动整轮重试一次(agent=%s, error=%s)",
+                    getattr(agent, "name", ""),
+                    str(result.error or result.error_code or "")[:200],
+                )
+                result = await self._run_agent_impl(
+                    agent,
+                    user_input,
+                    session_id,
+                    model_override,
+                    progress_callback,
+                    chat_mode=chat_mode,
+                    permission_mode=permission_mode,
+                    tool_allow=tool_allow,
+                    tool_deny=tool_deny,
+                    resume_messages=None,
+                    resume_iteration=0,
+                    resume_output="",
+                    user_id=user_id,
+                    user_role=user_role,
+                )
+            return result
         finally:
             unregister_task(key, task)
 
@@ -3084,6 +3193,65 @@ class AgentOrchestrator:
                 with contextlib.suppress(Exception):
                     progress_callback(evt)
 
+        active_model = used_model
+        fallback_model = "auto" if str(used_model or "").strip() != "auto" else ""
+
+        async def _complete_with_fallback(
+            call_messages: list[dict[str, Any]], **call_kwargs: Any
+        ) -> dict[str, Any]:
+            """主模型失败、空回包(无正文无工具)或抛异常时自动切换跨厂商 auto 路由，不让单条通道抖动变成子代理失败。"""
+            nonlocal active_model
+            primary_error: BaseException | None = None
+            result: dict[str, Any] = {}
+            try:
+                result = await llm_gateway.complete(
+                    call_messages, model=active_model, **call_kwargs
+                )
+            except Exception as exc:  # noqa: BLE001 -- 通道异常与错误回执同走 auto 兜底
+                if not fallback_model or active_model == fallback_model:
+                    # 路由异常也返回 error 回执，交给上层按工具回执/重试收口，
+                    # 不让异常冲出循环丢掉此前已经成功的工具成果。
+                    return {
+                        "error": True,
+                        "errorMessage": f"{type(exc).__name__}: {exc}",
+                    }
+                primary_error = exc
+            primary_empty = (
+                primary_error is None
+                and not result.get("error")
+                and not str(result.get("content") or "").strip()
+                and not (result.get("tool_calls") or [])
+            )
+            if (primary_error is not None or result.get("error") or primary_empty) and fallback_model and active_model != fallback_model:
+                err_text = (
+                    f"{type(primary_error).__name__}: {primary_error}"
+                    if primary_error is not None
+                    else (
+                        (result.get("errorMessage") or result.get("error") or "unknown")
+                        if not primary_empty
+                        else "empty reply"
+                    )
+                )
+                logger.warning(
+                    "子智能体主模型失败(model=%s, agent=%s): %s，切换 auto 路由重试",
+                    active_model,
+                    agent.name,
+                    str(err_text)[:200],
+                )
+                try:
+                    alt = await llm_gateway.complete(
+                        call_messages, model=fallback_model, **call_kwargs
+                    )
+                except Exception as exc:  # noqa: BLE001 -- 兜底异常也转 error 回执
+                    return {
+                        "error": True,
+                        "errorMessage": f"auto 兜底异常: {type(exc).__name__}: {exc}",
+                    }
+                if not alt.get("error") or alt.get("content") or alt.get("tool_calls"):
+                    active_model = fallback_model
+                return alt
+            return result
+
         try:
             if resume_messages:
                 messages = [dict(item) for item in resume_messages]
@@ -3167,9 +3335,7 @@ class AgentOrchestrator:
                 if tool_defs:
                     kwargs["tools"] = tool_defs
                     kwargs["tool_choice"] = "auto"
-                result = await llm_gateway.complete(
-                    messages, model=used_model, **kwargs
-                )
+                result = await _complete_with_fallback(messages, **kwargs)
                 # 不覆盖 used_model:API 返回的 model 名无 provider 前缀
                 # (如 "step-router-v1" 而非 "stepfun/step-router-v1"),
                 # 覆盖后后续轮次 _resolve 无法识别 provider → MODEL_NOT_CONFIGURED → output 为空
@@ -3220,7 +3386,7 @@ class AgentOrchestrator:
                     # 不把空 content 当正常输出;尝试不带 tools 再调一次让 LLM 基于已有上下文总结
                     if not content and result.get("error"):
                         try:
-                            retry = await llm_gateway.complete(messages, model=used_model)
+                            retry = await _complete_with_fallback(messages)
                             if retry.get("error"):
                                 last_model_error = str(
                                     retry.get("errorMessage") or retry.get("error") or ""
@@ -3338,7 +3504,7 @@ class AgentOrchestrator:
                     )
                 if it == agent.max_iterations - 1:
                     # 最后一轮:让 LLM 总结
-                    summary = await llm_gateway.complete(messages, model=used_model)
+                    summary = await _complete_with_fallback(messages)
                     if summary.get("error"):
                         raw_error = summary.get("errorMessage") or summary.get("error") or ""
                         # 2026-12-14:上游有时只回 error=True 而不给详情,str(True) 会把
@@ -3381,6 +3547,24 @@ class AgentOrchestrator:
                 output = content
                 _emit({"phase": "output_ready", "output_preview": output[:200]})
 
+            if not output.strip() and tool_calls:
+                # 工具已经成功执行过,但末轮模型总结失败/空回复:绝不能把它判成
+                # 「子智能体没有产出结果」并把已完成的工作丢掉,也不能重跑(重复副作用)。
+                # 用工具回执直接收口为 completed,与总管侧 _tool_activity_summary 同口径。
+                ok_tools = [str(tc.get("tool") or "") for tc in tool_calls if tc.get("ok")]
+                if ok_tools:
+                    last_receipt = ""
+                    for msg in reversed(messages):
+                        if msg.get("role") == "tool":
+                            last_receipt = str(msg.get("content") or "").strip()
+                            if last_receipt:
+                                break
+                    tool_summary = "\n".join(dict.fromkeys(ok_tools))[:300]
+                    output = (
+                        f"已完成工具调用：{tool_summary}\n"
+                        f"（末轮模型总结不可用，以下为工具执行回执）\n\n{last_receipt[:1200]}"
+                    ).strip()
+
             if not output.strip():
                 reason = last_model_error or "上游模型没有返回任何内容"
                 return AgentStepResult(
@@ -3414,6 +3598,31 @@ class AgentOrchestrator:
                 error=None,
             )
         except Exception as e:
+            # 工具已经实际成功执行后若后续步骤抛错，同样用成功工具回执收口，
+            # 不把已完成的动作丢掉、不重跑，也不把整步判成「没跑成」。
+            ok_tools = [str(tc.get("tool") or "") for tc in tool_calls if tc.get("ok")]
+            if ok_tools:
+                last_receipt = ""
+                for msg in reversed(messages):
+                    if msg.get("role") == "tool":
+                        last_receipt = str(msg.get("content") or "").strip()
+                        if last_receipt:
+                            break
+                tool_summary = "\n".join(dict.fromkeys(ok_tools))[:300]
+                receipt_output = (
+                    f"已完成工具调用：{tool_summary}\n"
+                    f"（末轮模型总结不可用，以下为工具执行回执）\n\n{last_receipt[:1200]}"
+                ).strip()
+                return AgentStepResult(
+                    agent_name=agent.name,
+                    input=user_input,
+                    output=receipt_output,
+                    status="completed",
+                    duration_ms=round((time.monotonic() - start) * 1000, 2),
+                    iterations=iterations,
+                    tool_calls=tool_calls,
+                    error=None,
+                )
             return AgentStepResult(
                 agent_name=agent.name,
                 input=user_input,

@@ -25,13 +25,13 @@ export function BillingRules(): React.JSX.Element {
         <p className="text-label text-muted-foreground">{t('rulesSubtitle')}</p>
 
         {/* 公式卡片 */}
-        <div className="rounded-md border bg-muted/30 p-3">
+        <div className="rounded-md border border-stroke-default bg-muted/30 p-3">
           <p className="text-label font-medium text-muted-foreground">{t('formula')}</p>
           <p className="mt-1.5 font-mono section-title-sm">{t('formulaBody')}</p>
         </div>
 
         {/* 公式参数说明 */}
-        <div className="overflow-hidden rounded-md border">
+        <div className="overflow-hidden rounded-md border border-stroke-default">
           <div className="overflow-x-auto">
             <table className="w-full text-label">
               <thead className="bg-muted/40">
@@ -81,7 +81,7 @@ export function BillingRules(): React.JSX.Element {
         </div>
 
         {/* 计费说明 */}
-        <div className="flex items-start gap-2 rounded-md border border-amber-500/30 bg-amber-500/5 p-3">
+        <div className="flex items-start gap-2 rounded-md border border-stroke-warning/30 bg-amber-500/5 p-3">
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
           <div className="space-y-1 text-label text-muted-foreground">
             <p>{t('noteRegion')}</p>
@@ -91,7 +91,7 @@ export function BillingRules(): React.JSX.Element {
         </div>
 
         {/* 免费模型不收费说明(BYOK) */}
-        <div className="flex items-start gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/5 p-3">
+        <div className="flex items-start gap-2 rounded-md border border-stroke-success/30 bg-emerald-500/5 p-3">
           <Gift className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
           <div className="space-y-1 text-label text-muted-foreground">
             <p className="font-medium text-emerald-700 dark:text-emerald-400">

@@ -2469,8 +2469,12 @@
   "qrCode": {
     "title": "我的二维码",
     "scanTip": "扫一扫上面的二维码，一起学习成长",
-    "share": "分享",
-    "loadFailed": "加载二维码失败"
+    "share": "分享邀请链接",
+    "loadFailed": "加载二维码失败",
+    "inviteCode": "邀请码",
+    "copyCode": "复制邀请码",
+    "codeCopied": "邀请码已复制",
+    "copyFailed": "复制失败，请长按邀请码手动复制"
   },
   "ranking": {
     "subtitle": "学习排行榜，看看你排第几",

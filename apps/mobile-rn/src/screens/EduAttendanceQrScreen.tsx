@@ -41,10 +41,10 @@ import {
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
-  rnRadiusFor,
   rnSpacing,
   rnType,
   rnCssLight,
+  DISPLAY_GLYPH_SIZES,
 } from '@ihui/design-tokens'
 import { appAlert } from '../components/BottomPops'
 import { useAuthStore, selectIsAuthenticated } from '../stores/auth-store'
@@ -89,9 +89,7 @@ const parseAttendancePayload = (raw: string): string | null => {
   }
 }
 
-/** 二维码边长:与 DistributionScreen 的分享码同档(176),不另立尺寸。 */
-const QR_SIZE = 176
-
+/** 二维码画布统一取 DISPLAY_GLYPH_SIZES.qrCanvas(180),与分享码/收款码同档。 */
 // =============================================================================
 // 屏一:教师出码
 // =============================================================================
@@ -209,7 +207,7 @@ export function EduAttendanceQrScreen() {
             colorScheme={resolvedTheme}
           />
           <Text>
-            <QrCode size={ICON_SIZES['2xl']} color={tk.text.primary} />
+            <QrCode size={ICON_SIZES['4xl']} color={tk.text.primary} />
             {`  ${t('eduAttendanceQr.title')}`}
           </Text>
         </PageShell.Header>
@@ -261,7 +259,7 @@ export function EduAttendanceQrScreen() {
             <View style={styles.qrBox}>
               <QRCodeSvg
                 value={qr.payload}
-                size={QR_SIZE}
+                size={DISPLAY_GLYPH_SIZES.qrCanvas}
                 color={tk.gray.black}
                 backgroundColor={rnCssLight.surfaceLight}
                 ecl="M"
@@ -276,7 +274,7 @@ export function EduAttendanceQrScreen() {
               onPress={() => classId && void fetchQr(classId)}
               style={styles.refreshBtn}
             >
-              <RefreshCw size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
+              <RefreshCw size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
               <Text style={styles.refreshBtnText}>{t('eduAttendanceQr.refresh')}</Text>
             </Button>
           </>
@@ -457,24 +455,6 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
     center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
     section: { gap: rnSpacing.sm },
     sectionTitle: { color: tk.text.secondary, fontSize: rnType.caption.size },
-    classRow: { flexDirection: 'row' },
-    classChip: {
-      borderRadius: rnRadiusFor.chip,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.xs,
-      marginRight: rnSpacing.sm,
-      backgroundColor: tk.surface.card,
-    },
-    classChipOn: { backgroundColor: tk.stroke.selected, borderColor: tk.stroke.selected },
-    classChipText: {
-      color: tk.text.primary,
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      maxWidth: 180,
-    },
-    classChipOnText: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     qrArea: {
       flex: 1,
       alignItems: 'center',
@@ -487,8 +467,6 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
       borderRadius: rnRadius.xl,
       // 二维码安静区必须恒白(暗主题翻面即扫不出),取明暗同值的浅色面板档
       backgroundColor: rnCssLight.surfaceLight,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
     },
     readout: {
       color: tk.text.primary,

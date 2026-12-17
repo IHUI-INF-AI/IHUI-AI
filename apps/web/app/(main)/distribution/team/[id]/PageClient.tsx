@@ -9,13 +9,13 @@ import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { Loader2, ArrowLeft, Users, Crown, Calendar, ChevronRight } from 'lucide-react'
-import Image from 'next/image'
 
 import { apiOrThrow } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt } from '@/components/common'
 import { Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
+import { Avatar } from '@/components/data/Avatar'
 
 interface TeamMember {
   id: string
@@ -106,7 +106,6 @@ export default function DistributionTeamDetailPage() {
   const treeNode = treeData ? findInTree(treeData.tree, params.id) : null
   const subordinates = treeNode?.children ?? []
   const displayName = member?.nickname || member?.username || t('defaultName')
-  const initials = (displayName || 'U')[0]?.toUpperCase()
 
   if (isLoading) {
     return (
@@ -145,19 +144,12 @@ export default function DistributionTeamDetailPage() {
       <Card>
         <CardContent className="min-[640px]:p-3 space-y-4 p-3">
           <div className="flex items-center gap-4">
-            {member.avatar ? (
-              <Image
-                src={member.avatar}
-                alt={displayName}
-                width={64}
-                height={64}
-                className="h-16 w-16 rounded-2xl object-cover"
-              />
-            ) : (
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 text-heading font-bold text-primary">
-                {initials}
-              </div>
-            )}
+            <Avatar
+              src={member.avatar ?? undefined}
+              name={displayName}
+              size="xl"
+              className="bg-primary/10 font-bold text-primary"
+            />
             <div className="min-w-0 flex-1 space-y-1">
               <h1 className="text-heading font-bold tracking-tight">{displayName}</h1>
               {member.username && (
@@ -211,19 +203,11 @@ export default function DistributionTeamDetailPage() {
                 href={`/distribution/team/${sub.id}`}
                 className={cn('flex items-center gap-3 p-3 transition-colors hover:bg-accent/40')}
               >
-                {sub.avatar ? (
-                  <Image
-                    src={sub.avatar}
-                    alt=""
-                    width={32}
-                    height={32}
-                    className="h-8 w-8 rounded-lg object-cover"
-                  />
-                ) : (
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted text-label font-medium">
-                    {(sub.nickname ?? sub.username ?? 'U')[0]?.toUpperCase()}
-                  </div>
-                )}
+                <Avatar
+                  src={sub.avatar ?? undefined}
+                  name={sub.nickname ?? sub.username ?? undefined}
+                  size="sm"
+                />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-body font-medium">
                     {sub.nickname || sub.username || '-'}

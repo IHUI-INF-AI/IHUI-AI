@@ -9,7 +9,6 @@ import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
 import { Users, Loader2, ArrowLeft, Crown } from 'lucide-react'
-import Image from 'next/image'
 
 import { apiOrThrow } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -26,6 +25,7 @@ import {
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatCnyCents } from '@/lib/display-currency'
+import { Avatar } from '@/components/data/Avatar'
 
 interface TeamCenterData {
   totalInvitees: number
@@ -175,19 +175,11 @@ export default function DistributionTeamPage() {
                       <TableRow key={it.id}>
                         <TableCell className="px-4 py-2.5">
                           <div className="flex items-center gap-2">
-                            {it.avatar ? (
-                              <Image
-                                src={it.avatar}
-                                alt=""
-                                width={24}
-                                height={24}
-                                className="h-6 w-6 rounded-md"
-                              />
-                            ) : (
-                              <div className="flex h-6 w-6 items-center justify-center rounded-md bg-muted text-label font-medium">
-                                {(it.nickname ?? 'U')[0]?.toUpperCase()}
-                              </div>
-                            )}
+                            <Avatar
+                              src={it.avatar ?? undefined}
+                              name={it.nickname ?? undefined}
+                              size="xs"
+                            />
                             <span className="font-medium">{it.nickname ?? '-'}</span>
                           </div>
                         </TableCell>

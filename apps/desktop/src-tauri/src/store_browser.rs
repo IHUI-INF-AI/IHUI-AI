@@ -16,7 +16,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde::Serialize;
 use tauri::webview::cookie::{Cookie, Expiration, SameSite};
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::{AppHandle, Manager, WebviewWindow};
 
 const STORE_WINDOW_PREFIX: &str = "store-account-";
 /// 已打开账号窗口的静默保活间隔:太密会触发平台风控,太疏起不到滑动续期作用。
@@ -1097,10 +1097,9 @@ fn platform_domain(p: &AutoOpenPlatform) -> String {
 /// `IHUI_STORE_WINDOW_MODE=1` 退回「每平台一个独立 WebviewWindow」的旧形态
 /// (账号间 profile 完全隔离,适合多账号同时在线);其余情况一律走内置标签。
 fn store_tabs_mode() -> bool {
-    !matches!(
-        std::env::var("IHUI_STORE_WINDOW_MODE").ok().as_deref(),
-        Some("1")
-    )
+    // 2026-12-17 产品规则:任何时候都不弹独立浏览器窗,店铺后台一律走
+    // 右侧工作区的内置浏览器标签。旧 IHUI_STORE_WINDOW_MODE=1 独立窗模式已废弃。
+    true
 }
 
 /// 在内置浏览器里为各平台各开一个标签(用户口径:一窗多标签,不许跳出程序外)。
@@ -1584,107 +1583,12 @@ fn open_store_window(
     hidden: bool,
     skip_if_exists: bool,
 ) -> Result<(), String> {
+    // 2026-12-17 产品规则:任何时候都不弹独立浏览器窗。
+    // 该函数是旧的「每账号一个独立 profile 窗」实现，已由 store_tabs_mode() 恒真旁路；
+    // 万一被别处触达，也强制改为右侧工作区的内置浏览器标签，绝不建顶层窗。
+    let _ = (key, title, &page_script, hidden, skip_if_exists);
     ensure_keepalive(app);
-    let label = window_label(key);
-    if let Some(win) = app.get_webview_window(&label) {
-        if skip_if_exists {
-            return Ok(());
-        }
-        win.navigate(parsed.clone())
-            .map_err(|e| format!("切换登录页失败:{e}"))?;
-        let _ = win.show();
-        let _ = win.set_focus();
-        return Ok(());
-    }
-
-    let data_dir: PathBuf = app
-        .path()
-        .app_local_data_dir()
-        .map_err(|e| format!("取本机数据目录失败:{e}"))?
-        .join("store-browser-profiles")
-        .join(key);
-    std::fs::create_dir_all(&data_dir)
-        .map_err(|e| format!("创建账号浏览器配置失败:{e}"))?;
-
-    let browser_args_str = crate::embedded_browser::browser_args();
-    let (win_w, win_h) = crate::embedded_browser::capped_browser_inner_size(app);
-    let mut builder = WebviewWindowBuilder::new(app, label, WebviewUrl::External(parsed.clone()))
-        .title(title)
-        .inner_size(win_w, win_h)
-        .min_inner_size(900.0, 640.0)
-        .resizable(true)
-        .center()
-        .decorations(true)
-        .additional_browser_args(&browser_args_str)
-        .data_directory(data_dir)
-        // 页面侧请求分析 + 心跳识别 + 保活重放(值只在页面内存,不落盘)
-        .initialization_script(page_script)
-        // OAuth/扫码弹窗走 WebView2 默认实现(同一账号环境,登录后回跳主窗)
-        .on_new_window(|_, _| tauri::webview::NewWindowResponse::Allow);
-    if hidden {
-        builder = builder.visible(false);
-    }
-    let win = builder
-        .build()
-        .map_err(|e| format!("打开账号登录窗失败:{e}"))?;
-    // 关窗即回写:心跳是 10 分钟一轮,首次登录后人多半立刻关窗,等不到那一轮。
-    // 用 prevent_close 拦一次:先续期 + 回写,写完再真正关 —— 否则窗口先销毁,
-    // CookieManager 跟着没了,set_cookie/dump 都会落空。第二次回调直接放行。
-    {
-        let win_ev = win.clone();
-        let done = AtomicBool::new(false);
-        win.on_window_event(move |event| {
-            let tauri::WindowEvent::CloseRequested { api, .. } = event else {
-                return;
-            };
-            if done.swap(true, Ordering::SeqCst) {
-                return;
-            }
-            api.prevent_close();
-            // 顺序要紧:先把会话级 Cookie 改写成持久版,再 dump 进种子。
-            // 反过来的话种子拿到的是无 Expires 的 session cookie,下次注入回去照样关窗即丢。
-            let kept = renew_store_cookies(&win_ev, false, None);
-            let written = dump_store_sessions(win_ev.app_handle());
-            log::info!(
-                "[store-browser] 关窗: {} 枚会话级 Cookie 已转持久, 回写 {} 个平台种子",
-                kept,
-                written
-            );
-            let _ = win_ev.close();
-        });
-    }
-    // 原生种 Cookie(HttpOnly 也能种):建窗时已按 login_url 起过一次加载,这里把种子写进
-    // profile 的 CookieManager 后再导航一次,保证真正那一次请求的首帧就带登录态。
-    let platform = key.split("__").next().unwrap_or("");
-    if let Some(seed) = load_session_seed(platform) {
-        let (applied, skipped) =
-            seed_native_cookies(&win, parsed.host_str().unwrap_or(""), &seed);
-        if applied > 0 {
-            // WebView2 会对个别不合规 Cookie 值静默拒收(实测 base64 尾 `=` 的两枚会话 Cookie
-            // 落不进库),所以这里同时报「补写成功数 / 种子里应有数 / 已有跳过数」,差异一眼可见。
-            let want = seed
-                .get("cookies")
-                .and_then(|v| v.as_array())
-                .map(|a| a.len())
-                .unwrap_or(0);
-            let _ = win.navigate(parsed.clone());
-            log::info!(
-                "[store-browser] 平台 {} 种子补写 {}/{} 枚(profile 已有 {} 枚跳过,未覆盖)",
-                platform,
-                applied,
-                want,
-                skipped
-            );
-        } else if skipped > 0 {
-            // 一条都不缺 ⇒ 不动它。重新导航会打断用户正在进行的登录/上传,得不偿失。
-            log::info!(
-                "[store-browser] 平台 {} 种子全部已在 profile({} 枚),不注入不导航",
-                platform,
-                skipped
-            );
-        }
-    }
-    Ok(())
+    crate::embedded_browser_dock::new_tab(app, Some(parsed.to_string())).map(|_| ())
 }
 
 /// 复刻 web 端 `storeProfileKey` 的 FNV-1a 32 位哈希(base36),与

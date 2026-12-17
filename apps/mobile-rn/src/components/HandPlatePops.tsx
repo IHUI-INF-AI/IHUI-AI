@@ -250,15 +250,6 @@ const styles = StyleSheet.create({
     lineHeight: rnType.bodySm.lineHeight,
     color: tokens.text.secondary,
   } as TextStyle,
-  purchasePayBtnDisabled: {
-    opacity: 0.6,
-  } as ViewStyle,
-  purchasePayBtnText: {
-    fontSize: rnType.title.size,
-    lineHeight: rnType.body.lineHeight,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.brand.ctaForeground,
-  } as TextStyle,
 })
 
 export default HandPlatePops

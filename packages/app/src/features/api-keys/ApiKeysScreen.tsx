@@ -40,6 +40,7 @@ import {
   buttonForeground,
   Loading,
   Button,
+  OptionChip,
   Tappable,
   badgeTextStyle,
 } from '@ihui/ui-native'
@@ -290,14 +291,26 @@ export function ApiKeysScreen({
               {permissionOptions.map((opt) => {
                 const checked = permissions.includes(opt.value)
                 return (
-                  <Tappable
-                    accessibilityRole="button"
+                  <OptionChip
                     key={opt.value}
+                    selected={checked}
+                    role="checkbox"
                     onPress={() => togglePerm(opt.value)}
-                    style={[styles.permChip, checked && styles.permChipOn]}
-                  >
-                    <Text style={[styles.permText, checked && styles.permTextOn]}>{opt.label}</Text>
-                  </Tappable>
+                    label={opt.label}
+                    variant="outline"
+                    palette={{
+                      activeBg: tk.surface.muted,
+                      activeBorder: tk.stroke.selected,
+                      activeText: tk.brand.ctaForeground,
+                      activeWeight: FONT_WEIGHTS.semibold,
+                      inactiveBg: tk.surface.inputBg,
+                      inactiveBorder: tk.stroke.default,
+                      inactiveText: tk.text.secondary,
+                      inactiveWeight: FONT_WEIGHTS.regular,
+                    }}
+                    style={styles.permChip}
+                    textStyle={styles.permText}
+                  />
                 )
               })}
             </View>
@@ -322,7 +335,7 @@ export function ApiKeysScreen({
           disabled={creating}
         >
           {creating ? (
-            <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
+            <Loading size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
           ) : (
             <Text style={styles.buttonText}>{t('apiKeys.createButton')}</Text>
           )}
@@ -373,8 +386,9 @@ export function ApiKeysScreen({
                   <Text selectable style={styles.mono}>
                     {visible[key.id] ? key.key : maskKey(key.key)}
                   </Text>
-                  <Tappable
-                    accessibilityRole="button"
+                  <Button
+                    variant="icon-muted"
+                    size="icon-3xs"
                     accessibilityLabel={visible[key.id] ? t('common.hide') : t('common.show')}
                     onPress={() => setVisible((v) => ({ ...v, [key.id]: !v[key.id] }))}
                     hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
@@ -384,15 +398,17 @@ export function ApiKeysScreen({
                     ) : (
                       <Eye size={ICON_SIZES.sm} color={tk.text.secondary} />
                     )}
-                  </Tappable>
-                  <Tappable
-                    accessibilityRole="button"
+                  </Button>
+                  <Button
+                    variant="icon-muted"
+                    size="icon-3xs"
+
                     accessibilityLabel={t('apiKeys.copySecret')}
                     onPress={() => onCopy?.(key.key, 'key')}
                     hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                   >
                     <Copy size={ICON_SIZES.sm} color={tk.text.secondary} />
-                  </Tappable>
+                  </Button>
                 </View>
                 <View style={styles.chips}>
                   {permissionOptions
@@ -556,20 +572,13 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.xs,
     },
     permChip: {
-      paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
       borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.inputBg,
     },
-    permChipOn: { borderColor: tk.stroke.selected, backgroundColor: tk.stroke.subtle },
     permText: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
-      color: tk.text.secondary,
     },
-    permTextOn: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     button: {
       marginTop: rnSpacing.xs,
     },

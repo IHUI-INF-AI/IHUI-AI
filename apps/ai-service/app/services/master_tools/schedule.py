@@ -91,6 +91,12 @@ INPUT_SCHEMA: dict[str, Any] = {
             },
         },
         "task": {"type": "string", "maxLength": 4000},
+        "maxRounds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3,
+            "description": "team 多轮研讨轮次（1=单轮汇总，2~3=上一轮摘要回传给每位成员继续深化）；debate/critique 也可用",
+        },
         "startNow": {
             "type": "boolean",
             "description": "为 true 时建完立刻跑第一轮，不等下一个间隔（7×24 常驻开工用）",
@@ -114,7 +120,8 @@ DESCRIPTION = (
     "① 提醒 —— text 必填，到点把这句话写进总管会话（绑了 IM 会同步推）；"
     "② 自动派活（工作流）—— 单智能体：dispatchTo 给名字或定义 id、task 写要它做的事；"
     "多智能体流水线：mode=\"pipeline\" + steps=[{name, inputTemplate}（支持 {input}/{prev_output}）] "
-    "+ task 作初始输入；并行/评审等：mode=\"parallel|debate|vote|critique|team\" + agents=[{name, goal}]。"
+    "+ task 作初始输入；并行/评审等：mode=\"parallel|debate|vote|critique|team\" + agents=[{name, goal}]，"
+    "team 可给 maxRounds=2~3 让上一轮摘要回传给成员多轮研讨（默认 1 轮）。"
     "到点自动跑，跑完把结果和失败原因汇报回总管会话。"
     "update 改一条（taskId 必填）：只给要改的字段——改时间给时间三选一、改文案给 text、"
     "改派活目标给 dispatchTo/mode，没给的沿用原值；暂停给 enabled=false（保留原配置，不再自动跑），"
@@ -253,6 +260,22 @@ class MasterScheduleTool:
             else:
                 payload["agents"] = _normalize_agents(mode, payload.get("agents"))
                 payload.pop("steps", None)
+            raw_rounds = payload.get("maxRounds")
+            if "maxRounds" in payload and raw_rounds is not None:
+                if isinstance(raw_rounds, bool):
+                    raise MasterToolError("SCHEDULE_ROUNDS_INVALID", "maxRounds 必须是 1~3 的整数")
+                try:
+                    rounds = int(raw_rounds)
+                except (TypeError, ValueError) as error:
+                    raise MasterToolError(
+                        "SCHEDULE_ROUNDS_INVALID", "maxRounds 必须是 1~3 的整数"
+                    ) from error
+                if rounds < 1 or rounds > 3:
+                    raise MasterToolError("SCHEDULE_ROUNDS_INVALID", "maxRounds 只能是 1~3 轮")
+                if mode in ("debate", "critique", "team"):
+                    payload["maxRounds"] = rounds
+                else:
+                    payload.pop("maxRounds", None)
         elif dispatch_to:
             # 自动派活形态：到点把 task 真的派给该智能体跑，跑完回报。
             if not task:
@@ -289,6 +312,8 @@ class MasterScheduleTool:
                     dispatch_args["steps"] = payload["steps"]
                 if payload.get("agents"):
                     dispatch_args["agents"] = payload["agents"]
+                if payload.get("maxRounds") is not None:
+                    dispatch_args["maxRounds"] = payload["maxRounds"]
             else:
                 dispatch_args["definition"] = payload["dispatchTo"]
             if title:
@@ -328,6 +353,8 @@ class MasterScheduleTool:
             params["steps"] = args.get("steps")
         if args.get("agents"):
             params["agents"] = args.get("agents")
+        if args.get("maxRounds") is not None:
+            params["maxRounds"] = args.get("maxRounds")
         if args.get("title"):
             params["title"] = args.get("title")
         return params
@@ -623,6 +650,7 @@ class MasterScheduleTool:
                         "mode",
                         "agents",
                         "steps",
+                        "maxRounds",
                     )
                     if key in payload
                 }

@@ -13,7 +13,7 @@ import { useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { RefreshCw } from 'lucide-react-native'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
-import { Button, Refreshable, Tappable } from '@ihui/ui-native'
+import { Button, Refreshable } from '@ihui/ui-native'
 import {
   ALWAYS_ON_INTERVAL_MINUTES,
   EXPAND_PROMPT,
@@ -235,15 +235,15 @@ export function MasterExpandScreen({
       onBack={onBack}
       actions={
         onRefresh ? (
-          <Tappable
+          <Button
+            variant="icon-muted"
+            size="icon-lg"
             onPress={onRefresh}
-            style={styles.refresh}
-            accessibilityRole="button"
             accessibilityLabel="刷新扩编清单"
             hitSlop={8}
           >
-            <RefreshCw size={ICON_SIZES['3xl']} color={tk.text.medium} />
-          </Tappable>
+            <RefreshCw size={ICON_SIZES['4xl']} color={tk.text.medium} />
+          </Button>
         ) : undefined
       }
     >

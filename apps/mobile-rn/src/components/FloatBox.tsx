@@ -28,8 +28,8 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
-import { log, Tappable } from '@ihui/ui-native'
-import { AlertCircle, AlertTriangle, Check, Info, X, type LucideIcon } from 'lucide-react-native'
+import { CloseButton, log } from '@ihui/ui-native'
+import { AlertCircle, AlertTriangle, Check, Info, type LucideIcon } from 'lucide-react-native'
 import {
   FLOAT_BOX_FONT_SIZE_PX,
   FLOAT_BOX_ICON_SIZE_PX,
@@ -41,7 +41,7 @@ import {
   FLOAT_BOX_TOAST_TOP_OFFSET_PX,
 } from '@ihui/shared/ui/float-box-spec'
 
-import { ICON_SIZES, rnType, rnCssColor, rnSpacing, rnRadiusFor } from '@ihui/design-tokens'
+import { ICON_SIZES, rnCssColor, rnRadiusFor } from '@ihui/design-tokens'
 // toast 上限按应用框架实际宽(430 壳)取(2026-10-15 修溢出):原用视口宽 586×0.8=450,
 // 超长文案时 toast 横跨出 #root 被裁右侧;原生无 #root 回退窗口宽行为不变(与 SearchOverlay 同轨)。
 import { useAppFrameWidth } from './Carousel'
@@ -77,7 +77,7 @@ export const FLOAT_BOX_Z_INDEX = 9999
 // 删它属逻辑清理、超出本票范围,登记见 float-box-spec 文末第 1)条。
 // 该回退样式的行高**不再在端内留第二份数字**:取两端共用锚档 FLOAT_BOX_TEXT_LINE_HEIGHT_PX,
 // 小程序端 FloatBox 的 caption 行高用的就是同一档(现值同为 20)—— 同锚即同值。
-const ICON_FONT_SIZE = rnType.title.size
+const ICON_FONT_SIZE = ICON_SIZES.md
 export const FLOAT_BOX_MAX_WIDTH_RATIO = 0.8
 /** 进场位移:从顶部上方滑入(对齐 web sonner 的 slide-down),配合 fade 形成「滑下」观感 */
 export const SLIDE_DISTANCE_PX = 40
@@ -292,15 +292,13 @@ export function FloatBox({
           {message}
         </Text>
       </View>
-      <Tappable
-        accessibilityRole="button"
+      <CloseButton
+        size="3xs"
+        tone="onDark"
         accessibilityLabel="关闭"
         onPress={dismiss}
-        style={styles.closeBtn}
         hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-      >
-        <X size={ICON_SIZES.md} color={surface.fg} />
-      </Tappable>
+      />
     </Animated.View>
   )
 }
@@ -325,10 +323,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: FLOAT_BOX_TOAST_ROW_GAP_PX,
-  } as ViewStyle,
-  closeBtn: {
-    marginLeft: FLOAT_BOX_TOAST_ROW_GAP_PX,
-    padding: rnSpacing['2xs'],
   } as ViewStyle,
   icon: {
     width: FLOAT_BOX_ICON_SIZE_PX,
