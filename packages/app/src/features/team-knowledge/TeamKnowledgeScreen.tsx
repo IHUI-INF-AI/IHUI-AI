@@ -44,6 +44,7 @@ import {
   badgeTextStyle,
 } from '@ihui/ui-native'
 import { BrandHero } from '../../components/BrandHero'
+import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 export type TeamKnowledgeRole = 'viewer' | 'editor' | 'owner'
 export type TeamKnowledgeKind = 'memory' | 'wiki' | 'card'
 export type TeamKnowledgeStatus = 'draft' | 'published' | 'archived'
@@ -416,9 +417,14 @@ export function TeamKnowledgeScreen({
             </View>
 
             {loading && spaces.length === 0 ? (
-              <Text style={styles.muted}>{t('common.loading')}</Text>
+              <ScreenSkeleton colorScheme={mode} variant="list" count={2} />
             ) : spaces.length === 0 ? (
-              <Text style={styles.muted}>{t('teamKnowledge.emptySpaces')}</Text>
+              <EmptyState
+                bare
+                title={t('teamKnowledge.emptySpaces')}
+                colorScheme={mode}
+                bareTone="secondary"
+              />
             ) : (
               spaces.map((space) => (
                 <Tappable
@@ -454,7 +460,12 @@ export function TeamKnowledgeScreen({
               <>
                 <Text style={styles.sectionTitle}>{t('teamKnowledge.membersTitle')}</Text>
                 {memberList.length === 0 ? (
-                  <Text style={styles.muted}>{t('teamKnowledge.emptyMembers')}</Text>
+                  <EmptyState
+                    bare
+                    title={t('teamKnowledge.emptyMembers')}
+                    colorScheme={mode}
+                    bareTone="secondary"
+                  />
                 ) : (
                   <View style={styles.chips}>
                     {memberList.map((member) => (
@@ -552,9 +563,14 @@ export function TeamKnowledgeScreen({
                 ) : null}
 
                 {loading && itemList.length === 0 ? (
-                  <Text style={styles.muted}>{t('common.loading')}</Text>
+                  <ScreenSkeleton colorScheme={mode} variant="list" count={3} />
                 ) : itemList.length === 0 ? (
-                  <Text style={styles.muted}>{t('teamKnowledge.emptyItems')}</Text>
+                  <EmptyState
+                    bare
+                    title={t('teamKnowledge.emptyItems')}
+                    colorScheme={mode}
+                    bareTone="secondary"
+                  />
                 ) : (
                   itemList.map((item) => (
                     <View key={item.id} style={styles.card}>
@@ -716,7 +732,9 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing.lg,
       gap: rnSpacing.xs,
     },
-    cardActive: { borderColor: tk.brandAccent.deep },
+    // 2026-12-17 美化细化:原 cardActive 只写了 borderColor 而 cardSurface 无 borderWidth ⇒ 选中态根本看不见;
+    // 现补 1px stroke.selected(容器描边系统里"选中"角色的唯一色槽),静息卡仍零描边。
+    cardActive: { borderWidth: 1, borderColor: tk.stroke.selected },
     rowHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     itemTitle: {
       flexShrink: 1,

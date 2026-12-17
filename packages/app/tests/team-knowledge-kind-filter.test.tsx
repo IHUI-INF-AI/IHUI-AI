@@ -34,6 +34,7 @@ vi.mock('@ihui/ui-native', () => ({
   badgeTextStyle: () => ({}),
   buttonForeground: () => '#fff',
   cardSurface: () => ({}),
+  cardSurfaceRaised: () => ({}),
   Button: ({ children }: { children?: unknown }) => createElement('div', {}, children as never),
   Loading: () => null,
   Tappable: ({ children }: { children?: unknown }) => createElement('div', {}, children as never),
@@ -45,6 +46,17 @@ vi.mock('react-native', () => ({
   StyleSheet: { create: (styles: unknown) => styles, hairlineWidth: 1 },
   Text: ({ children }: { children?: unknown }) => createElement('span', {}, children as never),
   View: ({ children }: { children?: unknown }) => createElement('div', {}, children as never),
+  Pressable: ({ children }: { children?: unknown }) => createElement('div', {}, children as never),
+  Animated: {
+    View: ({ children }: { children?: unknown }) => createElement('div', {}, children as never),
+    Value: class {
+      interpolate() {
+        return this
+      }
+    },
+    timing: () => ({ start: () => {} }),
+  },
+  Easing: { out: (f: unknown) => f, quad: (f: unknown) => f },
 }))
 
 import { TeamKnowledgeScreen } from '../src/features/team-knowledge/TeamKnowledgeScreen'
