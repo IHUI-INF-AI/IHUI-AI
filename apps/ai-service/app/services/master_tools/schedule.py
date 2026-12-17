@@ -564,7 +564,7 @@ class MasterScheduleTool:
                     payload["triggerConfig"],
                     callback,
                     owner_user_id=user_id,
-                    **({"run_immediately": True} if payload.get("startNow") is True else {}),
+                    run_immediately=payload.get("startNow") is True,
                 )
                 if not result.get("ok"):
                     raise MasterToolError(
