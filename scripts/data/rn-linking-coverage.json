@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-17T16:33:15.748Z",
+  "generatedAt": "2026-12-17T20:47:26.611Z",
   "inputSha256": {
-    "contract": "1a9269339138e6eb06853895a6082e4c19b9fe07b29b937034fafbe5f7ac6202",
-    "navigator": "24fec049a2a29833c1b661a504a48f78e2ab10b3149f9588046f2fc0a9f2dcbc",
+    "contract": "c8525c85d6430291a19c62a9fe085be9f2cfc48bfdf8bf6f29b9a51fc1403d21",
+    "navigator": "62c119a27a1979bcdab811baf47e385125da2294144a09954b12999c85330a48",
     "overrides": "d9dbe4e00052cdc8232c20a1e07cba17f7535c5851d4529f4b36475ccef151ab"
   },
-  "contractRowsWithRn": 794,
-  "coveredRows": 794,
-  "resolvedRows": 793,
+  "contractRowsWithRn": 790,
+  "coveredRows": 790,
+  "resolvedRows": 789,
   "aliasMerged": 1,
   "unresolvedRows": 0,
-  "screenCount": 328,
-  "aliasRows": 465,
+  "screenCount": 325,
+  "aliasRows": 464,
   "nestedTabs": 3,
   "unresolved": [],
   "screens": {
@@ -521,12 +521,7 @@
       ]
     },
     "ComputerUse": "computer-use",
-    "Connectors": {
-      "path": "connectors",
-      "alias": [
-        "ecosystem/connectors/:key"
-      ]
-    },
+    "Connectors": "connectors",
     "CustomerService": {
       "path": "contact",
       "alias": [
@@ -639,9 +634,6 @@
     "DownloadHub": "download/:platform",
     "Drama": "drama",
     "EarningsHub": "earnings",
-    "EcosystemHub": "ecosystem",
-    "ExpertPacks": "ecosystem/expert-packs",
-    "ExpertPackDetail": "ecosystem/expert-packs/:slug",
     "EduAi": {
       "path": "edu-ai/policy",
       "alias": [

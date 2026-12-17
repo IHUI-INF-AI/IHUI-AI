@@ -91,7 +91,7 @@ vi.mock('next-intl', () => ({
     const translate = (key: string) => msgs[key] ?? key
     return Object.assign(translate, { has: (key: string) => key in msgs }) as typeof translate
   },
-  // GlobalTopBar 的 TopBarEcosystemMenu(2026-09-25 起)调用 useLocale,缺失会让整组测试红
+  // 部分布局子组件调用 useLocale,缺失会让整组测试红
   useLocale: () => currentLocale.value,
 }))
 

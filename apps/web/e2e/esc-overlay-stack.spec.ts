@@ -55,7 +55,6 @@ import type { Page } from '@playwright/test'
  */
 
 const LOGIN_ENTRY = 'button:has-text("请先登录")'
-const ECOSYSTEM_TRIGGER = 'global-topbar-ecosystem-trigger'
 
 /** 层的存在性按 DOM 数,不按可访问性树 —— 理由见 expectDialogs 注记②。 */
 const dialogCount = (page: Page) =>
@@ -117,17 +116,17 @@ test.describe('Esc 无层栈协议:真机逐层退出', () => {
     )
   })
 
-  test('③ 点外关闭不得留幽灵:生态 Popover 被 Dialog 顶掉后,后续浮层的 Esc 仍要正常', async ({
+  test('③ 点外关闭不得留幽灵:顶栏自绘 Popover 被 Dialog 顶掉后,后续浮层的 Esc 仍要正常', async ({
     page,
   }) => {
-    const trigger = page.getByTestId(ECOSYSTEM_TRIGGER)
+    const trigger = page.locator('button[aria-haspopup="menu"]').first()
     const loginDialog = page.getByTestId('login-dialog')
 
     // 自绘栈层用 aria-expanded 判(票面要求的另一维),它不是 Radix Dialog 而是 topbar 自绘 portal
     await trigger.click()
     await expect(trigger).toHaveAttribute('aria-expanded', 'true', { timeout: 10000 })
 
-    // 点登录入口:生态 Popover 当场被点外关闭。协议要求它同时 popOverlay —— 这一步机器上不可见,
+    // 点登录入口:顶栏 Popover 当场被点外关闭。协议要求它同时 popOverlay —— 这一步机器上不可见,
     // 只能靠"之后的 Esc 有没有被一个已经不存在的浮层压住"反证,所以下面两断言才是本用例的正身。
     await page.locator(LOGIN_ENTRY).first().click()
     await expect(trigger).toHaveAttribute('aria-expanded', 'false', { timeout: 10000 })

@@ -856,20 +856,7 @@ export const NAV_GROUPS: { label: string; labelText?: string; items: NavItem[] }
       { href: '/news', labelKey: 'news', icon: Newspaper },
     ],
   },
-  // 热门分组(2026-08-01 新增):高频常用功能快捷入口,放在首页下方
-  // 2026-10-19 P1 收敛:本组由 5 项降为 1 项。逐项去向(纯减法,页面一个不删):
-  //  - /publish/history、/ai-world、/models —— 与各自业务分组重复登记(React key=href 会双条目,
-  //    同 nav-data 旧注记记载的 /learn 同型病),保留业务分组那一份(那三份还带 children 子菜单)。
-  //  - /settings/import —— 配置项,归设置页;设置页自有导航 helpers.ts NAV_GROUPS.navDeveloper 已登记,
-  //    且 /settings/llm 页有按钮直达,删此处不丢入口。
-  // 2026-12-18 李总定稿:/all「全部功能」从本组迁到主导航菜单栏第一位，本组仅保留生态统一入口。
-  {
-    label: 'hotGroupLabel',
-    items: [
-      // D17 生态入口收敛:顶栏并列的 5 个市场入口在 /ecosystem 统一聚合(老 URL 直达仍可用)
-      { href: '/ecosystem', labelKey: 'ecosystemHub', icon: LayoutGrid },
-    ],
-  },
+  // 热门分组已随「生态市场」聚合页下线而移除:全部功能在主导航第一位,5 个市场直达入口收敛到插件市场顶部。
   // 人事部分组(2026-11-15 立,2026-11-16 用户规范统一为域入口形态):
   // 侧边栏只留一枚「人事部」(/domains/hr),点击后右侧工作区页展示员工自助三页
   // (我的考勤/我的请假/我的工资条,所有登录用户)与 HR 管理两页(adminOnly)。

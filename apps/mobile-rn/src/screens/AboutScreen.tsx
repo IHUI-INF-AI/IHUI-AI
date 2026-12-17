@@ -98,7 +98,7 @@ export function AboutScreen() {
       label: t('affiliates.heroTitle'),
       onPress: () => onNavigate('Affiliates'),
     },
-    // 2026-12-14 第二批：免费开始用 AI / 订阅简报 / Beta 内测 / 专家包，四屏同属"官网栏目"。
+    // 2026-12-14 第二批：免费开始用 AI / 订阅简报，同属"官网栏目"。
     {
       id: 'free-ai',
       label: t('freeAi.heroTitle'),
@@ -108,11 +108,6 @@ export function AboutScreen() {
       id: 'newsletter',
       label: t('newsletter.hero.title'),
       onPress: () => onNavigate('Newsletter'),
-    },
-    {
-      id: 'expert-packs',
-      label: t('ecosystem.bundlesSection'),
-      onPress: () => onNavigate('ExpertPacks'),
     },
     // 2026-12-14 第三批：下载中心（桌面版/扩展/CLI 安装包直链，读 /downloads.json 运行期出口）。
     {

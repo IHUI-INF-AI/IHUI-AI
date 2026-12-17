@@ -144,7 +144,6 @@ import { PlaygroundScreen } from '../screens/PlaygroundScreen'
 import { ComputerUseScreen } from '../screens/ComputerUseScreen'
 import { AdminConsoleScreen, type AdminSection } from '../screens/AdminConsoleScreen'
 import { DeveloperConsoleScreen, type DeveloperSection } from '../screens/DeveloperConsoleScreen'
-import { EcosystemHubScreen } from '../screens/EcosystemHubScreen'
 import { ForgeScreen } from '../screens/ForgeScreen'
 import { FigmaImportScreen } from '../screens/FigmaImportScreen'
 import { OauthPlatformScreen } from '../screens/OauthPlatformScreen'
@@ -251,8 +250,6 @@ import { SponsorScreen } from '../screens/SponsorScreen'
 import { AffiliatesScreen } from '../screens/AffiliatesScreen'
 import { FreeAiScreen } from '../screens/FreeAiScreen'
 import { NewsletterScreen } from '../screens/NewsletterScreen'
-import { ExpertPacksScreen } from '../screens/ExpertPacksScreen'
-import { ExpertPackDetailScreen } from '../screens/ExpertPackDetailScreen'
 import { DownloadHubScreen } from '../screens/DownloadHubScreen'
 import { OpenClawScreen } from '../screens/OpenClawScreen'
 import { ResourceEditScreen } from '../screens/ResourceEditScreen'
@@ -730,7 +727,6 @@ export type RootStackParamList = {
   ComputerUse: undefined
   AdminConsole: { section?: AdminSection; route?: string } | undefined
   DeveloperConsole: { section?: DeveloperSection } | undefined
-  EcosystemHub: undefined
   Forge: undefined
   FigmaImport: undefined
   OauthPlatform: undefined
@@ -840,10 +836,6 @@ export type RootStackParamList = {
   /** 订阅简报（对齐 web /newsletter；表单在端内真能提交）。 */
   Newsletter: undefined
   /** Beta 内测报名（对齐 web /play-beta）。 */
-  /** 专家包列表（对齐 web /ecosystem/expert-packs）。 */
-  ExpertPacks: undefined
-  /** 专家包详情（对齐 web /ecosystem/expert-packs/[slug]；认不出的 slug 渲染"未找到"态）。 */
-  ExpertPackDetail: { slug: string }
   /** 下载中心（对齐 web /download/[platform]；版本与安装包读 /downloads.json 运行期出口）。 */
   DownloadHub: undefined
   /** OpenClaw 网关介绍（对齐 web /models/openclaw）。 */
@@ -1564,7 +1556,6 @@ function RootNavigatorInner() {
             <RootStack.Screen name="ComputerUse" component={ComputerUseScreen} />
             <RootStack.Screen name="AdminConsole" component={AdminConsoleScreen} />
             <RootStack.Screen name="DeveloperConsole" component={DeveloperConsoleScreen} />
-            <RootStack.Screen name="EcosystemHub" component={EcosystemHubScreen} />
             <RootStack.Screen name="Forge" component={ForgeScreen} />
             <RootStack.Screen name="FigmaImport" component={FigmaImportScreen} />
             <RootStack.Screen name="OauthPlatform" component={OauthPlatformScreen} />
@@ -1672,8 +1663,6 @@ function RootNavigatorInner() {
             <RootStack.Screen name="Affiliates" component={AffiliatesScreen} />
             <RootStack.Screen name="FreeAi" component={FreeAiScreen} />
             <RootStack.Screen name="Newsletter" component={NewsletterScreen} />
-            <RootStack.Screen name="ExpertPacks" component={ExpertPacksScreen} />
-            <RootStack.Screen name="ExpertPackDetail" component={ExpertPackDetailScreen} />
             <RootStack.Screen name="DownloadHub" component={DownloadHubScreen} />
             <RootStack.Screen name="OpenClaw" component={OpenClawScreen} />
             <RootStack.Screen name="ResourceEdit" component={ResourceEditScreen} />

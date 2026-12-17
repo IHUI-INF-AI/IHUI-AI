@@ -324,20 +324,15 @@ const Sidebar = React.memo(function Sidebar({ id, mobileOpen, onCloseMobile }: S
   }, [allVisibleItems, pathname])
 
   // 2026-12-04 修(报告 P2-7):原 18 项平铺,900px 高度下必须滚动、末项只露一截。
-  // 高频两组(主导航 + 热门)常驻,其余域入口收进「更多」,默认收起 —— 入口一个不删,
+  // 其余域入口收进「更多」。
   // 展开后 9 条全在;当前路由命中隐藏组时自动展开,正在用的入口不会被藏。
   // 分组数据面(NAV_GROUPS)不动,这里只改渲染顺序与收纳,避免动到其他消费方与快照。
   const primaryGroups = React.useMemo(
     () => visibleGroups.filter((g) => g.label === 'mainNav'),
     [visibleGroups],
   )
-  // 热门组(生态市场/全部功能)保持在末尾:它是二级快捷入口,不是主导航。
-  const hotGroups = React.useMemo(
-    () => visibleGroups.filter((g) => g.label === 'hotGroupLabel'),
-    [visibleGroups],
-  )
   const secondaryGroups = React.useMemo(
-    () => visibleGroups.filter((g) => g.label !== 'mainNav' && g.label !== 'hotGroupLabel'),
+    () => visibleGroups.filter((g) => g.label !== 'mainNav'),
     [visibleGroups],
   )
   const secondaryActive = React.useMemo(
@@ -420,22 +415,7 @@ const Sidebar = React.memo(function Sidebar({ id, mobileOpen, onCloseMobile }: S
         {/* 侧边栏任务列表卡片(展开态显示) */}
         <SidebarChatHistoryMemo collapsed={collapsedState} />
 
-        {/* 2026-12-18 李总定稿侧栏顺序:热门(生态市场/全部功能) → 自定义 → 下方菜单栏(主导航四格与各域入口) */}
-        {hotGroups.map((group, gi) => (
-          <NavGroupSection
-            key={group.label || 'hot-group'}
-            group={group}
-            collapsed={collapsedState}
-            activeHref={activeHref}
-            onCloseMobile={onCloseMobile}
-            registerRef={registerRef}
-            t={t}
-            scope={scope}
-            isFirst={gi === 0}
-            onBeforeNav={handleBeforeNav}
-          />
-        ))}
-
+        {/* 2026-12-18 李总定稿侧栏顺序:自定义 → 下方菜单栏(主导航首格「全部功能」与各域入口) */}
         {/* 自定义栏(2026-10-16 立):登录态专属,未登录时组件内部返回 null */}
         <CustomNavSectionMemo
           collapsed={collapsedState}

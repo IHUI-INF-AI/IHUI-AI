@@ -74,17 +74,6 @@ export const SIDEBAR_NAV_SOURCE: readonly SidebarNavSourceEntry[] = [
     webHref: '/',
   },
   {
-    key: 'ecosystem',
-    groupKey: 'hot',
-    groupLabelKey: 'hotGroupLabel',
-    groupLabel: '热门',
-    groupVariant: 'hot',
-    itemLabelKey: 'ecosystemHub',
-    itemLabel: '生态',
-    iconKey: 'layoutGrid',
-    webHref: '/ecosystem',
-  },
-  {
     key: 'hr',
     groupKey: 'hr',
     groupLabelKey: 'hrGroup',

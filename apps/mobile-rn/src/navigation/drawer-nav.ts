@@ -114,7 +114,7 @@ import type { DrawerTab } from '../components/Drawer'
  *  - web 用 href + children 表达的层级,本端用 route target + children 表达 ——
  *    故本文件引入 `children`,让「知识库 / 我的学习 / 用户中心」像 web 一样可展开;
  *  - web 有而 RN **无原生路由**的项(媒体任务 /media-tasks、
- *    生态 /ecosystem、学生 /student)一律不渲染 —— 不放假入口(既有纪律,见下方注释);
+ *    学生 /student)一律不渲染 —— 不放假入口(既有纪律,见下方注释);
  *  - RN 独有的分组(社区域、推广组)与新增项(高级工具 / 开发者 / 工作区 / 对话历史)
  *    按用户授权"可以增加移动端独立选项"保留,统一排在 web 骨架之后,不打断 web 顺序。
  *
@@ -162,7 +162,6 @@ type DrawerNavRouteName =
   | 'ComputerUse'
   | 'AdminConsole'
   | 'DeveloperConsole'
-  | 'EcosystemHub'
   | 'Forge'
   | 'FigmaImport'
   | 'OauthPlatform'
@@ -374,16 +373,9 @@ export const DRAWER_MAIN_ITEMS: readonly DrawerNavItem[] = [
 ]
 
 export const DRAWER_NAV_GROUPS: readonly DrawerNavGroup[] = [
-  // 1. 热门(对齐 web hotGroupLabel)
-  //    web 该组两枚:/ecosystem(生态聚合页)+ /all(全部功能索引页),共用 LayoutGrid 图标。
-  //    RN 逐项对照(2026-12-08 机主验收口径「同形同色同骨架」,行数也必须一样):
-  //      · 生态市场 —— RN 无对应原生路由 ⇒ 不放假入口(既有纪律),此行缺位;
-  //      · 全部功能 —— ProfileAllFunctionsScreen 与 web /all 同义(搜索 + 分组折叠的
-  //        全站功能索引),取 LayoutGrid 图标与 web 同形;
-  //      · 远程控制电脑 —— 移动端高频独立入口(2026-12-06 用户实报「远程入口用户
-  //        怎么能找到」),占掉 web「生态市场」那一行,属移动端独立选项。
-  //    内容发布 / AI 世界 已从本组撤出:两者都在 profileMenuData 里,经「全部功能」
-  //    (即本组第二行)一跳可达,入口不丢;web 侧它们也住在各自业务分组,不在热门组。
+  // 1. 热门(移动端高频快捷组)
+  //    RN 两项:远程控制电脑 + 全部功能(ProfileAllFunctions，与 web 主导航首位 /all 同义，共用 LayoutGrid 图标)。
+  //    内容发布 / AI 世界 已从本组撤出:两者都在 profileMenuData 里,经「全部功能」一跳可达,入口不丢。
   {
     key: 'hot',
     titleKey: 'drawer.groupHot',
@@ -923,13 +915,6 @@ export const DRAWER_NAV_GROUPS: readonly DrawerNavGroup[] = [
         Icon: Globe,
         route: 'ComputerUse',
         target: { type: 'route', name: 'ComputerUse' },
-      },
-      {
-        // 2026-12-14:web /ecosystem(技能/MCP/连接器/智能体市场统一入口)
-        labelKey: 'ecosystem.title',
-        Icon: LayoutGrid,
-        route: 'EcosystemHub',
-        target: { type: 'route', name: 'EcosystemHub' },
       },
       {
         // 2026-12-14:web /forge(锻造流水线台账)

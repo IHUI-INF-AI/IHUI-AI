@@ -300,13 +300,13 @@ describe('useCustomNav —— 跨设备实时同步(焦点/可见性重拉)', ()
     const { result } = renderHook(() => useCustomNav())
     await flush()
 
-    server.hrefs = ['/models', '/ecosystem']
+    server.hrefs = ['/models', '/plugins']
     await act(async () => {
       document.dispatchEvent(new Event('visibilitychange'))
       await vi.advanceTimersByTimeAsync(301)
     })
     await flush()
-    expect(result.current.customHrefs).toEqual(['/models', '/ecosystem'])
+    expect(result.current.customHrefs).toEqual(['/models', '/plugins'])
   })
 
   it('远端删除也跟着删(A 删项 → B 聚焦后不再复活)', async () => {
@@ -470,11 +470,11 @@ describe('useCustomNav —— 云端收藏里"此刻不认识"的项不得被静
 
     server.writes = []
     await act(async () => {
-      result.current.addHref('/ecosystem')
+      result.current.addHref('/plugins')
     })
     await flush()
     const last = server.writes[server.writes.length - 1]
-    expect(last).toEqual(['/models', DYNAMIC, '/ecosystem'])
+    expect(last).toEqual(['/models', DYNAMIC, '/plugins'])
   })
 })
 

@@ -10,7 +10,7 @@ import { PageShell } from '@/components/common'
 
 export const metadata: Metadata = {
   title: '插件市场',
-  description: '探索本项目内置插件与全网热门 AI 插件脚本市场',
+  description: '找插件、开功能，一键添加到 AI 对话',
 }
 
 export default async function PluginsPage() {

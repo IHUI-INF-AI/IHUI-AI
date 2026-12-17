@@ -56,6 +56,7 @@ const legacyPageDirs = [
   'admin/wallet',
   'admin/withdrawal',
   'admin/distribution/withdrawals',
+  'ecosystem',
 ] as const
 
 const legacyPageFiles = [
@@ -151,6 +152,10 @@ const legacyExactPaths = [
   '/master/agents',
   '/master/tasks',
   '/messages',
+  '/ecosystem',
+  '/ecosystem/connectors/:key',
+  '/ecosystem/expert-packs',
+  '/ecosystem/expert-packs/:slug',
   '/models/api-docs',
   '/models/billing',
   '/models/chats',
@@ -315,6 +320,37 @@ describe('旧后台页与旧地址零保留', () => {
     }
   })
 })
+describe('生态市场旧目录不得回潮', () => {
+  it('旧聚合组件目录与旧页面实体已物理删除', () => {
+    const webRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
+    expect(existsSync(join(webRoot, 'src', 'components', 'ecosystem')), '旧组件目录不得回潮').toBe(
+      false,
+    )
+    expect(existsSync(join(webRoot, 'app', '(main)', 'ecosystem')), '旧页面目录不得回潮').toBe(false)
+  })
+
+  it('源码不再保留指向 /ecosystem 的入口或跳转字面量', () => {
+    const webRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
+    const scanDirs = ['app', 'src']
+    const skip = new Set(['node_modules', '.next', 'dist', 'tests', '__tests__', '.tmp'])
+    const legacyRef = /['"`]\/ecosystem(?:\/|['"`])/
+    const hits: string[] = []
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        if (skip.has(entry.name) || entry.name.startsWith('.')) continue
+        const full = join(dir, entry.name)
+        if (entry.isDirectory()) walk(full)
+        else if (/\.(tsx?|mjs|js)$/.test(entry.name)) {
+          const text = readFileSync(full, 'utf8')
+          if (legacyRef.test(text)) hits.push(full)
+        }
+      }
+    }
+    for (const dir of scanDirs) walk(join(webRoot, dir))
+    expect(hits, `仍有代码引用旧生态路由: ${hits.join(', ')}`).toEqual([])
+  })
+})
+
 describe('旧资产入口链接不得回潮', () => {
   it('源码里不再有指向 /wallet、/points、/edu-points、/token-value、/vip/credits 的整段字面量', () => {
     const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
@@ -397,6 +433,7 @@ describe('充值重复页真删真并', () => {
     const contractLines = readFileSync(join(repoRoot, 'scripts/data/cross-end-route-contract.jsonl'), 'utf8')
       .split('\n').filter(Boolean).map((line) => JSON.parse(line) as Record<string, unknown>)
     const rows = contractLines.filter((row) => row.web === 'wallet/recharge')
+    expect(rows.length).toBeGreaterThan(0)
     for (const row of rows) {
       expect(row.retiredAt).toBeTruthy()
       expect(row.retiredFromSha).toBeTruthy()
@@ -442,6 +479,7 @@ describe('发票重复页真删真并', () => {
       .filter(Boolean)
       .map((line) => JSON.parse(line) as Record<string, unknown>)
     const rows = contractLines.filter((row) => row.web === 'invoices')
+    expect(rows.length).toBeGreaterThan(0)
     for (const row of rows) {
       expect(row.retiredAt).toBeTruthy()
       expect(row.retiredFromSha).toBeTruthy()
@@ -651,7 +689,8 @@ describe('分享落地页合并与邀请/会话分享链路', () => {
       .split('\n')
       .filter(Boolean)
       .map((line) => JSON.parse(line) as { web: string; retiredAt?: string })
-    expect(contractRows.some((r) => r.web === 'share/[code]')).toBe(false)
+    expect(contractRows.some((r) => r.web === 'share/[code]' && !r.retiredAt)).toBe(false)
+    expect(contractRows.some((r) => r.web === 'share/[code]' && !!r.retiredAt)).toBe(true)
     const mapRows = read('scripts/data/web-rn-screen-map.jsonl')
       .split('\n')
       .filter(Boolean)
@@ -794,8 +833,6 @@ describe('页面冗余、失效引导与旧开始页残留清理守卫', () => {
       'apps/web/app/(main)/admin/carousel/CarouselTable.tsx',
       'apps/web/app/(main)/admin/carousel/helpers.ts',
       'apps/web/app/(main)/admin/carousel/types.ts',
-      'apps/web/app/(main)/admin/api-debug/helpers.ts',
-      'apps/web/app/(main)/admin/api-logs/helpers.ts',
       'apps/web/app/(main)/admin/developer/helpers.ts',
       'apps/web/app/(main)/admin/live/categories/helpers.ts',
       'apps/web/app/(main)/admin/live/categories/LiveCategoryDialog.tsx',

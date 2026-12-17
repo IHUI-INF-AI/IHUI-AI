@@ -43,10 +43,10 @@ describe('侧边栏简洁模式:可见项计量', () => {
     // 变更 NAV_GROUPS 时须同步更新本数字与本注释。
     // 〔2026-12-09〕/company 入口入侧栏(无档位),可见总数 15 → 16。
     // 2026-12-17:财务分组保留财务助手 + 财务账套两枚入口，可见总数实跑 15；改 NAV_GROUPS 须同步更新
-    expect(flattenNavItems(sidebarTree()).length).toBe(15)
+    expect(flattenNavItems(sidebarTree()).length).toBe(14)
   })
 
-  it('侧边栏树四档全隐藏后只留 14 项(即收掉 1 项)', () => {
+  it('侧边栏树四档全隐藏后只留 13 项(即收掉 1 项)', () => {
     // 1 = 开发者域入口(/domains/developer,标 developer 档)—— 整域唯一留在侧边栏的项。
     // 原 21 项 = 域入口 + 20 子项,但 2026-11-16 收敛后 20 子项已移入
     // DEVELOPER_HUB_ITEMS(域入口页消费),侧边栏只剩域入口 1 枚标档。
@@ -55,7 +55,7 @@ describe('侧边栏简洁模式:可见项计量', () => {
     const full = flattenNavItems(all).length
     const simplified = flattenNavItems(filterNavItemsByTier(all, ALL_NAV_TIERS)).length
     expect(full - simplified).toBe(1)
-    expect(simplified).toBe(14)
+    expect(simplified).toBe(13)
   })
 
   it('AI 域清单四档全隐藏后收掉 29 项(收敛没让档位判据失效)', () => {
@@ -158,7 +158,6 @@ describe('侧边栏简洁模式:分档归属与继承', () => {
     const visible = flattenNavItems(filterNavItemsByTier(tree, ALL_NAV_TIERS))
     for (const href of [
       '/community',
-      '/ecosystem',
       '/domains/edu',
       '/domains/content',
       '/domains/trade',
