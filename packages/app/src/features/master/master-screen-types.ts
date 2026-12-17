@@ -437,6 +437,7 @@ export interface SharedMasterScreenProps {
     }>
     onLoadMore?: () => void
     onCopyBriefing?: (text: string) => boolean | Promise<boolean>
+    onCopyReport?: (text: string) => boolean | Promise<boolean>
   }
   reportsLabel?: string
 }

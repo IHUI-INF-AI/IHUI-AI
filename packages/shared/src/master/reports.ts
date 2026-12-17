@@ -238,6 +238,34 @@ export function buildReportBriefing(
   return lines.join('\n')
 }
 
+function localDateTimeStamp(iso: string | null | undefined): string {
+  if (!iso) return ''
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+/**
+ * 单条值班汇报的可复制文本：状态、班组、类型、时间、摘要与完整正文。
+ * 供用户把某一条失败回报直接转给同事或贴进工单，Web 与 RN 共用同一份格式。
+ */
+export function buildReportShareText(item: MasterReportItem): string {
+  const lines: string[] = []
+  const title = (item.title || '').trim() || REPORT_INBOX_TITLE
+  lines.push(`【${reportStatusLabel(item.ok)}】${title}`)
+  const meta = [reportKindLabel(item.kind), localDateTimeStamp(item.created_at)].filter(Boolean)
+  if (meta.length > 0) lines.push(meta.join(' · '))
+  const summary = (item.summary || '').trim()
+  if (summary) lines.push(summary)
+  const detail = (item.detail || '').trim()
+  if (detail && detail !== summary) {
+    lines.push('')
+    lines.push(detail)
+  }
+  return lines.join('\n')
+}
+
 export function reportKindLabel(kind: string): string {
   if (kind === 'always_on') return '7×24 常驻'
   if (kind === 'schedule') return '定时任务'

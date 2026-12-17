@@ -12,6 +12,7 @@ import {
   REPORT_PAGE_SIZE,
   buildReportBriefing,
   buildReportDigest,
+  buildReportShareText,
   canRequestReportFollowup,
   executionDurationLabel,
   executionElapsedLabel,
@@ -524,6 +525,28 @@ describe('report labels', () => {
       { text: '，已重试', match: false },
       { text: '接口', match: true },
     ])
+  })
+
+  it('生成单条值班汇报的可复制文本，包含状态、班组、类型、时间、摘要与完整正文', () => {
+    const row = item({
+      id: 's1',
+      title: '官网值守',
+      kind: 'always_on',
+      ok: false,
+      summary: '接口返回 500',
+      detail: '第一行原因\n第二行补充',
+      created_at: '2026-12-17T08:05:00',
+    })
+    const text = buildReportShareText(row)
+    expect(text).toBe(
+      '【没跑成】官网值守\n7×24 常驻 · 2026-12-17 08:05\n接口返回 500\n\n第一行原因\n第二行补充',
+    )
+    const sameDetail = buildReportShareText(
+      item({ title: '', summary: '早报已生成', detail: '早报已生成', kind: 'schedule', ok: true }),
+    )
+    expect(sameDetail).toContain('【成功】值班汇报')
+    expect(sameDetail.endsWith('早报已生成')).toBe(true)
+    expect(sameDetail).not.toContain('\n\n早报已生成')
   })
 
   it('生成可复制的今日值班简报，包含今日汇总、待处理、执行额度与各班组最新动态', () => {

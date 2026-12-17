@@ -949,6 +949,32 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
     expect(screen.getByText('今日简报已复制，可以直接粘贴到微信、飞书或日报里。')).toBeTruthy()
   })
 
+  it('展开某条汇报后可单独复制这条汇报文本', async () => {
+    const reports = makeReports()
+    const onCopyReport = vi.fn((_text: string) => true)
+    render(
+      <MasterReportsSheet
+        open
+        onClose={() => {}}
+        styles={styles}
+        tk={tk}
+        items={reports.items}
+        unread={0}
+        onCopyReport={onCopyReport}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: '7×24 常驻 · 官网值守' }))
+    const buttons = await screen.findAllByRole('button', {
+      name: /复制这条汇报：7×24 常驻 · 官网值守/,
+    })
+    fireEvent.click(buttons[1])
+    await waitFor(() => expect(onCopyReport).toHaveBeenCalledTimes(1))
+    const text = String(onCopyReport.mock.calls[0]?.[0] ?? '')
+    expect(text).toContain('【没跑成】7×24 常驻 · 官网值守')
+    expect(text).toContain('接口返回 500')
+    expect(screen.getByText('这条汇报已复制，可以直接粘贴发给同事或贴进工单里。')).toBeTruthy()
+  })
+
   it('同一班组超过首屏 6 条时可再显示更多', () => {
     const base = Date.now()
     const items = Array.from({ length: 8 }, (_, index) => ({

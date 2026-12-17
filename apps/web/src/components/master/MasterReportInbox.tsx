@@ -27,6 +27,7 @@ import {
   REPORT_PAGE_SIZE,
   buildReportBriefing,
   buildReportDigest,
+  buildReportShareText,
   canRequestReportFollowup,
   executionDurationLabel,
   executionElapsedLabel,
@@ -120,6 +121,7 @@ function ReportItemRow({
   query = '',
   onExecute,
   onRequestFollowup,
+  onCopyReport,
 }: {
   item: MasterReportItem
   executing?: boolean
@@ -134,6 +136,7 @@ function ReportItemRow({
   query?: string
   onExecute?: (item: MasterReportItem) => void
   onRequestFollowup?: (item: MasterReportItem) => void
+  onCopyReport?: (item: MasterReportItem) => void
 }) {
   const liveRunning = Boolean(liveExecuting) && !executed
   const running = executing || liveRunning
@@ -245,6 +248,17 @@ function ReportItemRow({
           <p className="mt-1 text-size-caption leading-5 text-master-ink-muted">
             {`总管正在为这条汇报支招${suggestionElapsed ? `（${suggestionElapsed}）` : ''}，想好后会生成新的「总管跟进」建议。`}
           </p>
+        ) : null}
+        {onCopyReport ? (
+          <Button
+            variant="bare"
+            type="button"
+            size="2xs"
+            onClick={() => onCopyReport(item)}
+            className="mt-1.5 gap-1 border border-stroke-default px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
+          >
+            复制这条
+          </Button>
         ) : null}
       </div>
     </li>
@@ -385,6 +399,21 @@ export function MasterReportInbox({
       toast.error('没复制成', { description: describeMasterError(err, '稍后再试一次') })
     } finally {
       setCopyingBriefing(false)
+    }
+  }
+
+  const copyReport = async (item: MasterReportItem) => {
+    if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
+      toast.error('没复制成', { description: '当前环境不支持剪贴板，请打开完整记录手动复制。' })
+      return
+    }
+    try {
+      await navigator.clipboard.writeText(buildReportShareText(item))
+      toast.success('这条汇报已复制', {
+        description: '可以直接粘贴发给同事，或贴进工单里。',
+      })
+    } catch (err) {
+      toast.error('没复制成', { description: describeMasterError(err, '稍后再试一次') })
     }
   }
 
@@ -987,6 +1016,7 @@ export function MasterReportInbox({
                                 resolved={resolvedIds.has(item.id)}
                                 onExecute={executeReport}
                                 onRequestFollowup={requestFollowup}
+                                onCopyReport={(target) => void copyReport(target)}
                               />
                             ))}
                           </ul>

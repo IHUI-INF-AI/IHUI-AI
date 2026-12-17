@@ -20,6 +20,7 @@ import {
   REPORT_INBOX_TITLE,
   buildReportBriefing,
   buildReportDigest,
+  buildReportShareText,
   canRequestReportFollowup,
   executionDurationLabel,
   executionElapsedLabel,
@@ -119,6 +120,7 @@ export function MasterReportsSheet({
   onRequestFollowup,
   onRequestFollowups,
   onCopyBriefing,
+  onCopyReport,
   colorScheme = 'light',
   onLoadMore,
   onOpenHistory,
@@ -152,6 +154,7 @@ export function MasterReportsSheet({
   onRequestFollowup?: (reportId: string) => Promise<{ ok: boolean; message: string }>
   onRequestFollowups?: (reportIds: string[]) => Promise<MasterReportBatchFollowupOutcome>
   onCopyBriefing?: (text: string) => boolean | Promise<boolean>
+  onCopyReport?: (text: string) => boolean | Promise<boolean>
   onLoadMore?: () => void
   onOpenHistory?: () => void
   titleLabel?: string
@@ -354,6 +357,21 @@ export function MasterReportsSheet({
       setExecuteNotice(
         ok
           ? { ok: true, text: '今日简报已复制，可以直接粘贴到微信、飞书或日报里。' }
+          : { ok: false, text: '没复制成，请稍后再试或打开完整记录手动复制。' },
+      )
+    } catch {
+      setExecuteNotice({ ok: false, text: '没复制成，请稍后再试或打开完整记录手动复制。' })
+    }
+  }
+
+  const handleCopyReport = async (item: MasterReportItem) => {
+    if (!onCopyReport) return
+    const text = buildReportShareText(item)
+    try {
+      const ok = await onCopyReport(text)
+      setExecuteNotice(
+        ok
+          ? { ok: true, text: '这条汇报已复制，可以直接粘贴发给同事或贴进工单里。' }
           : { ok: false, text: '没复制成，请稍后再试或打开完整记录手动复制。' },
       )
     } catch {
@@ -854,6 +872,17 @@ export function MasterReportsSheet({
                                   <Text style={styles.reportItemSummary}>
                                     {`总管正在为这条汇报支招${suggestionElapsed ? `（${suggestionElapsed}）` : ''}，想好后会生成新的「总管跟进」建议。`}
                                   </Text>
+                                ) : null}
+                                {onCopyReport ? (
+                                  <Button
+                                    variant="outline"
+                                    size="mini"
+                                    onPress={() => void handleCopyReport(item)}
+                                    accessibilityRole="button"
+                                    accessibilityLabel={`复制这条汇报：${item.title}`}
+                                  >
+                                    复制这条
+                                  </Button>
                                 ) : null}
                               </View>
                             )

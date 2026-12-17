@@ -1035,6 +1035,41 @@ describe('MasterReportInbox 值班汇报收件箱', () => {
     }
   })
 
+  it('展开某条汇报后可单独复制这条汇报文本', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    const original = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    })
+    try {
+      const base = reportsPayload(0)
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(() =>
+          okEnvelope({
+            items: [base.items[1]],
+            total: 1,
+            unread: 0,
+            seen_at: null,
+          }),
+        ),
+      )
+      renderInbox()
+      fireEvent.click(await screen.findByRole('button', { name: '值班汇报' }))
+      await screen.findByRole('dialog', { name: '值班汇报' })
+      fireEvent.click(screen.getByRole('button', { name: /7×24 常驻 · 官网值守/ }))
+      fireEvent.click(await screen.findByRole('button', { name: '复制这条' }))
+      await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1))
+      const text = String(writeText.mock.calls[0]?.[0] ?? '')
+      expect(text).toContain('【没跑成】7×24 常驻 · 官网值守')
+      expect(text).toContain('接口返回 500')
+    } finally {
+      if (original) Object.defineProperty(navigator, 'clipboard', original)
+      else Reflect.deleteProperty(navigator, 'clipboard')
+    }
+  })
+
   it('同一班组超过首屏 6 条时可再显示更多', async () => {
     const base = Date.now()
     const items = Array.from({ length: 8 }, (_, index) => ({

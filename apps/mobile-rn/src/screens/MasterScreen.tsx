@@ -369,6 +369,7 @@ export function MasterScreen() {
         onRequestFollowups: reports.requestFollowups,
         onLoadMore: reports.loadMore,
         onCopyBriefing: (text) => copyText(text),
+        onCopyReport: (text) => copyText(text),
       }}
       reportsLabel="值班汇报"
       pulse={pulse}
