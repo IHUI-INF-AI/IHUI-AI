@@ -724,42 +724,94 @@ async def _stream_round(
     形状对齐 complete():content / tool_calls / model / stub[/error/error_message]。
     astream 的 tool_calls 事件与 complete 的 tool_calls 同形(流尾聚合产出),
     所以下游的解析与错误分支一字不用改,只是"拿结果的时机"变成流结束后。
+
+    2026-12-17:显式模型流式失败(异常或 error 事件)时自动切跨厂商 auto 路由,
+    改走非流式 complete 收口；已流出的前缀与兜底正文重叠时只补缺口,避免重复。
     """
-    parts: list[str] = []
-    tool_calls: list[dict[str, Any]] = []
-    used_model: str | None = None
-    stub = False
-    error_message: str | None = None
-    async for ev in llm_gateway.astream(messages, model=model, **call_kwargs):
-        if not isinstance(ev, dict):
-            continue
-        kind = ev.get("type")
-        if kind == "chunk":
-            text = str(ev.get("content") or "")
-            if not text:
-                continue
-            parts.append(text)
+
+    async def _consume(route_model: str | None) -> dict[str, Any]:
+        parts: list[str] = []
+        tool_calls: list[dict[str, Any]] = []
+        used_model: str | None = None
+        stub = False
+        error_message: str | None = None
+        try:
+            async for ev in llm_gateway.astream(
+                messages, model=route_model, **call_kwargs
+            ):
+                if not isinstance(ev, dict):
+                    continue
+                kind = ev.get("type")
+                if kind == "chunk":
+                    text = str(ev.get("content") or "")
+                    if not text:
+                        continue
+                    parts.append(text)
+                    try:
+                        await on_token(text)
+                    except Exception:  # noqa: BLE001 - 推送失败不影响聚合,最终文本仍要落库
+                        logger.debug("on_token 回调异常(已忽略)", exc_info=True)
+                elif kind == "tool_calls":
+                    tool_calls.extend(ev.get("tool_calls") or [])
+                elif kind == "done":
+                    used_model = str(ev.get("model") or used_model or "") or used_model
+                    stub = bool(ev.get("stub", False))
+                elif kind == "error":
+                    error_message = str(ev.get("message") or "未知错误")
+        except Exception as exc:  # noqa: BLE001 -- 流中断与 error 事件同走 auto 兜底
+            error_message = f"{type(exc).__name__}: {exc}"
+        result: dict[str, Any] = {
+            "content": "".join(parts),
+            "tool_calls": tool_calls,
+            "model": used_model,
+            "stub": stub,
+        }
+        if error_message is not None:
+            result["error"] = True
+            result["error_message"] = error_message
+        return result
+
+    result = await _consume(model)
+    is_auto = not model or str(model).strip().lower() == "auto"
+    if not result.get("error") or is_auto:
+        return result
+
+    logger.warning(
+        "对话流式主模型 %s 调用失败，自动切换 auto 路由非流式兜底: %s",
+        model,
+        str(result.get("error_message") or "")[:200],
+    )
+    emitted = str(result.get("content") or "")
+    try:
+        alt = await llm_gateway.complete(messages, model="auto", **call_kwargs)
+    except Exception as exc:  # noqa: BLE001 -- 兜底异常也返回结果形状,交给上游统一收口
+        alt = {"error": True, "error_message": f"{type(exc).__name__}: {exc}"}
+    if alt.get("error"):
+        result["error_message"] = str(
+            alt.get("error_message") or alt.get("error") or result.get("error_message") or "未知错误"
+        )
+        return result
+    fallback_content = alt.get("content", "")
+    if not isinstance(fallback_content, str):
+        fallback_content = "" if fallback_content is None else str(fallback_content)
+    if fallback_content:
+        suffix = (
+            fallback_content[len(emitted):]
+            if emitted and fallback_content.startswith(emitted)
+            else fallback_content
+        )
+        if suffix:
             try:
-                await on_token(text)
-            except Exception:  # noqa: BLE001 - 推送失败不影响聚合,最终文本仍要落库
+                await on_token(suffix)
+            except Exception:  # noqa: BLE001 - 推送失败不影响聚合
                 logger.debug("on_token 回调异常(已忽略)", exc_info=True)
-        elif kind == "tool_calls":
-            tool_calls.extend(ev.get("tool_calls") or [])
-        elif kind == "done":
-            used_model = str(ev.get("model") or used_model or "") or used_model
-            stub = bool(ev.get("stub", False))
-        elif kind == "error":
-            error_message = str(ev.get("message") or "未知错误")
-    result: dict[str, Any] = {
-        "content": "".join(parts),
-        "tool_calls": tool_calls,
-        "model": used_model,
-        "stub": stub,
+    return {
+        "content": fallback_content,
+        "tool_calls": alt.get("tool_calls") or [],
+        "model": alt.get("model") or "auto",
+        "stub": bool(alt.get("stub", False)),
+        "_auto_fallback_used": True,
     }
-    if error_message is not None:
-        result["error"] = True
-        result["error_message"] = error_message
-    return result
 
 
 class ConversationService:
@@ -934,7 +986,42 @@ class ConversationService:
         stub = False
         intent = IntentResult(intent="other", confidence=0.0)
         used_model = model or "default"
+        active_model = model
         final_response = ""
+
+        async def _complete_with_auto(
+            call_messages: list[dict[str, Any]], call_kwargs: dict[str, Any]
+        ) -> dict[str, Any]:
+            """主对话模型调用：显式通道错误/异常时自动切 auto 路由，一旦切过后续沿用。"""
+            nonlocal active_model
+            is_auto = not active_model or str(active_model).strip().lower() == "auto"
+            try:
+                result = await llm_gateway.complete(
+                    call_messages, model=active_model, **call_kwargs
+                )
+            except Exception as exc:
+                if is_auto:
+                    raise
+                logger.warning(
+                    "对话主模型 %s 调用异常，自动切换 auto 路由重试: %s",
+                    active_model,
+                    str(exc)[:200],
+                )
+                active_model = "auto"
+                return await llm_gateway.complete(
+                    call_messages, model="auto", **call_kwargs
+                )
+            if result.get("error") and not is_auto:
+                logger.warning(
+                    "对话主模型 %s 调用失败，自动切换 auto 路由重试: %s",
+                    active_model,
+                    str(result.get("error_message") or result.get("error") or "")[:200],
+                )
+                active_model = "auto"
+                return await llm_gateway.complete(
+                    call_messages, model="auto", **call_kwargs
+                )
+            return result
         # G-815969(2026-10-31)「已到达本进程的半截回答必须显式落库」——三条**显式**
         # 本地状态,不是猜测,也不是从 memory_store 反查(反查要读库,取消路径不该再
         # 发查询):
@@ -1145,15 +1232,15 @@ class ConversationService:
                     call_kwargs["tools"] = tools
                     call_kwargs["tool_choice"] = "auto"
                 if on_token is None:
-                    result = await llm_gateway.complete(
-                        messages, model=model, **call_kwargs
-                    )
+                    result = await _complete_with_auto(messages, call_kwargs)
                 else:
                     # 2026-12-03 流式打磨:逐字通道下每轮都走 astream —— 模型这一轮
                     # 说的话(过渡语或最终答案)边生成边交给前端,不用等整轮跑完。
                     result = await _stream_round(
-                        messages, model, call_kwargs, on_token
+                        messages, active_model, call_kwargs, on_token
                     )
+                    if result.pop("_auto_fallback_used", False):
+                        active_model = "auto"
                 used_model = result.get("model", used_model)
                 stub = result.get("stub", False) or stub
 
@@ -1408,9 +1495,11 @@ class ConversationService:
                     # 产出的是 tool_calls,换成流式会把判断逻辑整个改掉,不动。
                     if on_token is not None:
                         await _emit_event(on_event, "stage", {"stage": "summarize"})
-                        summary = await _stream_round(messages, model, {}, on_token)
+                        summary = await _stream_round(messages, active_model, {}, on_token)
+                        if summary.pop("_auto_fallback_used", False):
+                            active_model = "auto"
                     else:
-                        summary = await llm_gateway.complete(messages, model=model)
+                        summary = await _complete_with_auto(messages, {})
                     # P0-7: summarize 调用检查 error
                     if summary.get("error"):
                         err_msg = summary.get("error_message", "未知错误")
