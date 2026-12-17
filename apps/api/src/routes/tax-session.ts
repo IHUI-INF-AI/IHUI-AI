@@ -24,6 +24,7 @@ import {
   exportTaxSessionForDesktop,
   listTaxSessions,
   probeTaxSession,
+  pushTaxSessionSnapshot,
   putTaxSession,
   readTaxSession,
   toView,
@@ -60,6 +61,14 @@ const putSchema = z.object({
 })
 
 const probeSchema = z.object({ accountKey: z.string().min(1).max(64).optional() })
+
+const pushSchema = z.object({
+  accountKey: z.string().min(1).max(64).optional(),
+  cookies: z.array(cookieSchema).max(200),
+  localStorage: z.record(z.string().max(200), z.string().max(20_000)).optional(),
+  savedAt: z.string().max(64).optional(),
+  savedAtEpoch: z.number().int().optional(),
+})
 
 const taxSessionRoutes: FastifyPluginAsync = async (app) => {
   app.get('/', { preHandler: requireAdmin }, async () => success(await listTaxSessions()))
@@ -106,6 +115,22 @@ const taxSessionRoutes: FastifyPluginAsync = async (app) => {
     if (!parsed.success) return reply.code(400).send(error(400, '账号标识不合法'))
     reply.header('Cache-Control', 'no-store')
     return success(await exportTaxSessionForDesktop(parsed.data.accountKey ?? DEFAULT_ACCOUNT_KEY))
+  })
+
+  /**
+   * 桌面端内置浏览器登录成功/保活后回写号池快照（Cookie + localStorage）。
+   * 仅管理员本人可写；缺 `xwcj_tpass_token` 的快照直接拒绝，防止登录页覆盖有效会话。
+   */
+  app.post('/push', { preHandler: requireAdmin }, async (req, reply) => {
+    const parsed = pushSchema.safeParse(req.body ?? {})
+    if (!parsed.success) return reply.code(400).send(error(400, '税局会话快照格式不正确'))
+    reply.header('Cache-Control', 'no-store')
+    const result = await pushTaxSessionSnapshot(
+      parsed.data,
+      parsed.data.accountKey ?? DEFAULT_ACCOUNT_KEY,
+    )
+    if (!result.ok) return reply.code(409).send(error(409, result.reason || '税局会话快照未写入'))
+    return success(result)
   })
 
   app.get('/:accountKey', { preHandler: requireAdmin }, async (req, reply) => {
