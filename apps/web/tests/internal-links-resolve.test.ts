@@ -32,9 +32,15 @@ const dynamicRoutes = routes
   .filter((r) => r.includes('['))
   .map((r) => new RegExp('^' + r.replace(/\[[^\]]+\]/g, '[^/]+') + '$'))
 
+const routeSet = new Set(routes)
+const routeExistsCache = new Map<string, boolean>()
+
 function routeExists(href: string): boolean {
-  if (routes.includes(href)) return true
-  return dynamicRoutes.some((re) => re.test(href))
+  const cached = routeExistsCache.get(href)
+  if (cached !== undefined) return cached
+  const exists = routeSet.has(href) || dynamicRoutes.some((re) => re.test(href))
+  routeExistsCache.set(href, exists)
+  return exists
 }
 
 function collectFiles(dir: string, out: string[] = []): string[] {
