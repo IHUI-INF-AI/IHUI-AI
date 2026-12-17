@@ -81,7 +81,6 @@ const PAGE_KIND_MAP: Record<string, AdminActionKind> = {
   'edu/course/audit': 'course-audit',
   'hr-approval': 'hr-approval',
   'shop/withdrawals': 'shop-withdrawals',
-  'distribution/withdrawals': 'shop-withdrawals',
   'menu-permission': 'menu-permission',
   'gen-apps/reports': 'gen-apps-reports',
   'circles/dynamics': 'circles-dynamics',

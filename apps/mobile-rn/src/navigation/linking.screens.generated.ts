@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=5449aa594c012bfaa326ccac581548e35e50d20be6cd5f7275f26d94821cf859 navigator=24fec049a2a29833c1b661a504a48f78e2ab10b3149f9588046f2fc0a9f2dcbc overrides=d9dbe4e00052cdc8232c20a1e07cba17f7535c5851d4529f4b36475ccef151ab
+// inputSha256: contract=1a9269339138e6eb06853895a6082e4c19b9fe07b29b937034fafbe5f7ac6202 navigator=24fec049a2a29833c1b661a504a48f78e2ab10b3149f9588046f2fc0a9f2dcbc overrides=d9dbe4e00052cdc8232c20a1e07cba17f7535c5851d4529f4b36475ccef151ab
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -79,7 +79,6 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
       'admin/distribution/orders',
       'admin/distribution/rules',
       'admin/distribution/settlements',
-      'admin/distribution/withdrawals',
       'admin/docs',
       'admin/downloads',
       'admin/edu',
@@ -313,9 +312,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
       'admin/vip-funnel',
       'admin/visit-tracking',
       'admin/visit-trend',
-      'admin/wallet',
       'admin/wechat-hub',
-      'admin/withdrawal',
       'admin/workflows',
       'admin/zhs',
       'finance-accounting',
