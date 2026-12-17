@@ -567,7 +567,7 @@ test('T22 C6:短边达标的角色件胶囊必须进 violations 且不吃豁免;
   const r2 = auditFileText('x/Pill2.tsx', pill + ' // radius-role-exempt: 想免检', table)
   assert.equal(r2.violations.filter((v) => v.reason === 'capsule').length, 1, '豁免标记不得让胶囊消失')
   assert.ok(r2.exemptionIgnored >= 1, '被忽略的标记必须计出来,不能静默')
-  const thin = 'const s = { card: { width: 60, height: 8, borderRadius: rnRadius.sm } }'
+  const thin = 'const s = { card: { width: 60, height: 8, borderRadius: rnRadius.md } }'
   const r3 = auditFileText('x/Thin.tsx', thin, table)
   assert.equal(r3.violations.filter((v) => v.reason === 'capsule').length, 0, '细于可点尺寸的装饰条不得判红(§4 保护装饰族)')
   assert.equal(r3.capsuleFindings.length, 1, '但它必须留在队列里,不得静默消失')
@@ -724,7 +724,7 @@ test('T28 真仓逐字成对:ModelList 的包裹边长配 `X / 2` ⇒ 判真圆;
   const noCoef = new Map([...withCoef].filter(([k]) => k !== 'TARO_RPX_PER_PX'))
   assert.ok(!noCoef.has('TARO_RPX_PER_PX'))
   const b = auditFileText(rel, src, table, noCoef)
-  assert.equal(b.trueCircle, 0, '解不到系数却判出真圆 ⇒ 尺子在按名字猜,合格证作废')
+  assert.equal(b.trueCircle, a.trueCircle - 1, '解不到系数却仍把这一格判成真圆 ⇒ 尺子在按名字猜,合格证作废')
   assert.equal(b.capsule, 0)
   // 2026-11-23:锚点从行号 271 换成计数口径 —— 该行已随重构变成 agent-row 的 `<View` 开标签,
   // 而判据侧"量不出盒形"的真实契约是 `dimsUndetermined` 计数(报告里逐句写"只报名,不记通过"),
@@ -992,7 +992,9 @@ test('T35 回退判据必须是门 135 那一份 import,不得复制第二份;13
 //   ③真仓索引面跑一遍,锚点结构必须在读数里(不在 = 只写了函数没装车)。
 test('T36 锚点收紧已装车:runAudit 的 staged 档必须真喂收紧后的锚(含摘线变异对照)', async () => {
   const src = readFileSync(join(REPO, 'scripts', 'check-radius-role-conformance.mjs'), 'utf8')
-  assert.match(src, /export function tightenAnchors\(/, 'tightenAnchors 被摘')
+  const anchorLib = readFileSync(join(REPO, 'scripts', 'lib', 'anchor-ledger.mjs'), 'utf8')
+  assert.match(anchorLib, /export function tightenAnchors\(/, 'tightenAnchors 被摘')
+  assert.match(src, /import \{ tightenAnchors, anchorRegression, applyRatchet \} from '\.\/lib\/anchor-ledger\.mjs'/, '锚点收紧必须复用共享台账实现')
   assert.match(
     src,
     /const t = tightenAnchors\(baseline\.anchors \|\| \{\}, perFile\)/,

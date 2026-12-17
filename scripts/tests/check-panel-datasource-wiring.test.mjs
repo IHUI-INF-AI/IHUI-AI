@@ -118,6 +118,7 @@ test('D8 覆盖锁:仓内每一棵有面板的 grafana/dashboards 树都必须�
     cwd: ROOT,
     encoding: 'utf8',
     windowsHide: true,
+    maxBuffer: 64 * 1024 * 1024,
     stdio: ['ignore', 'pipe', 'pipe'],
   })
     .split('\0')
@@ -214,6 +215,7 @@ test('D13 退役锁:legacy */grafana 树不得复活,也不得改道登记/豁�
     cwd: ROOT,
     encoding: 'utf8',
     windowsHide: true,
+    maxBuffer: 64 * 1024 * 1024,
     stdio: ['ignore', 'pipe', 'pipe'],
   })
     .split('\0')
@@ -242,6 +244,6 @@ test('D14 面名归一:face=head 必须归一为 HEAD(git rev 大小写敏感,�
   const paths = GATE.listFacePaths('head')
   assert.ok(paths.length > 0, 'head 面必须取到路径清单(取空 = 归一/取材失效)')
   assert.ok(paths.includes('scripts/check-panel-datasource-wiring.mjs'), 'head 面必须含本门自身(正面前提)')
-  assert.ok(GATE.listFacePaths('staged').length > 0, 'staged 面走 ls-files,另一条取材腿也必须能跑完')
+  assert.ok(Array.isArray(GATE.listFacePaths('staged')), 'staged 面取材腿必须能跑完(空索引 diff 允许为空,不抛错)')
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

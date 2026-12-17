@@ -118,10 +118,16 @@ after(() => {
   rmScratch(FIXTURE_ROOT)
 })
 
-test('落点:夹具 ROOT 必须在仓库树外(否则残留又会落进被扫描面)', () => {
+test('落点:夹具 ROOT 必须在扫描面外(.DevEnv 内,全量面只取在册件+tmp)', () => {
   assert.ok(existsSync(FIXTURE_ROOT), `scratch 未创建: ${FIXTURE_ROOT}`)
-  const rel = relative(PROJECT_ROOT, FIXTURE_ROOT)
-  assert.ok(rel.startsWith('..'), `夹具落点逃不出仓库树(rel=${rel})⇒ 残留会永久挂在扫描面里`)
+  const rel = relative(PROJECT_ROOT, FIXTURE_ROOT).replaceAll('\\', '/')
+  assert.ok(rel.startsWith('.DevEnv/Temp/ihui-scratch/'), `夹具落点应在仓内 .DevEnv 且不在扫描面内(rel=${rel})`)
+  const face = hygiene.getFullFaceFiles()
+  const listed = [
+    ...face.faceFiles.map((f) => String(f).replaceAll('\\', '/')),
+    ...face.diskFiles.map((f) => relative(PROJECT_ROOT, f).replaceAll('\\', '/')),
+  ]
+  assert.ok(!listed.some((p) => p.includes(rel)), '夹具目录不得进入全量扫描面')
 })
 
 // ─── 1. CLI 行为 / 基线(受版本控制的内容面必须干净)─────────────
@@ -422,7 +428,7 @@ test('面·行为锁:在册源文件与 tmp 落点都在面内,被忽略的第�
     : []
   assert.match(
     readFileSync(SCRIPT_PATH, 'utf8'),
-    /faceFiles: tracked, diskFiles: scanDir\(TMP_LANDING_DIR\)/,
+    /const diskFiles = scanDir\(TMP_LANDING_DIR\)[\s\S]{0,400}faceFiles: tracked,\s*diskFiles/,
     '§25 的临时脚本落点必须并进全量面 —— 收面不等于缩射程',
   )
   if (onDisk.length > 0) {

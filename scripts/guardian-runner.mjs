@@ -7483,24 +7483,6 @@ const checks = [
       '  判据与 CSS/RN 面 OUT_OF_SCOPE 见 scripts/check-button-border-color.mjs 头注;台账只允许下降。',
     ].join('\n'),
   },
-]
-
-// === push 门检查集(2026-08-31 新增) ===
-// .husky/pre-push 直跑 `pnpm typecheck:full`,多会话并行时被其他会话非暂存损坏文件误伤
-// (上千个 TS1005 全部来自非暂存文件,却输出"❌ 全量 typecheck 失败,推送已阻止")。
-// 新增 scripts/check-typecheck.mjs 包装做 staged-scope 降级判定(全部报错文件均不在
-// 暂存区 → 降级为警告放行),经 --push-gate 显式启用;hook 本体不在改动允许范围内。
-const pushGateChecks = [
-  {
-    id: '23',
-    label: '📋 staged 文件清单(info)',
-    script: 'check-staged-files.mjs',
-    args: [],
-    mode: 'info',
-    // 本门读的正是本次暂存区内容 ⇒ 射程就是"任何提交"。此前留空不是"跑全量",而是让
-    // 本通道结构上不复跑(提交通道把空读成任何提交都跑,两通道在此反义)。
-    stagedTriggers: ['**/*'],
-  },
   // --- 角色档合规对账(元素类别→档位,77 不判的那一型)(1 项,blocking)---
   {
     id: '150',
@@ -7521,6 +7503,24 @@ const pushGateChecks = [
       '  存量还剩多少:同命令加 --json(数字一律现读,勿照文档抄)。',
       '  紧急跳过:HUSKY_SKIP_RADIUS_ROLE_CONFORMANCE=1(仅限红确属他人文件时)。',
     ].join('\n'),
+  },
+]
+
+// === push 门检查集(2026-08-31 新增) ===
+// .husky/pre-push 直跑 `pnpm typecheck:full`,多会话并行时被其他会话非暂存损坏文件误伤
+// (上千个 TS1005 全部来自非暂存文件,却输出"❌ 全量 typecheck 失败,推送已阻止")。
+// 新增 scripts/check-typecheck.mjs 包装做 staged-scope 降级判定(全部报错文件均不在
+// 暂存区 → 降级为警告放行),经 --push-gate 显式启用;hook 本体不在改动允许范围内。
+const pushGateChecks = [
+  {
+    id: '23',
+    label: '📋 staged 文件清单(info)',
+    script: 'check-staged-files.mjs',
+    args: [],
+    mode: 'info',
+    // 本门读的正是本次暂存区内容 ⇒ 射程就是"任何提交"。此前留空不是"跑全量",而是让
+    // 本通道结构上不复跑(提交通道把空读成任何提交都跑,两通道在此反义)。
+    stagedTriggers: ['**/*'],
   },
   // --- 旁路落地声明面对账(写回旧态那一型;G-978069 复裁判据落地)(1 项,blocking)---
   {
