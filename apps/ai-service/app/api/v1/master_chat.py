@@ -294,7 +294,7 @@ def _spawn_master_auto_followup(
 def _usable_master_text(data: dict[str, Any]) -> str:
     """从会话结果里取可用正文；空回复或 `[LLM 调用失败]` 一律视为没有结果。"""
     text = str(data.get("final_response") or "").strip()
-    if not text or text.startswith(_LLM_FAILURE_PREFIX):
+    if not text or text.startswith(_MASTER_FAILURE_PREFIXES):
         return ""
     return text
 
@@ -766,6 +766,11 @@ def _enforce_browser_fallback_notice(data: dict[str, Any]) -> dict[str, Any]:
 
 
 _LLM_FAILURE_PREFIX = "[LLM 调用失败]"
+_MASTER_FAILURE_PREFIXES = (
+    _LLM_FAILURE_PREFIX,
+    "[LLM 摘要失败]",
+    "[对话编排失败]",
+)
 
 # 总管会话 ID 前缀(2026-12-04 立,与 /chat/sessions 同源)。
 # memory_store 的会话空间是所有对话共用的(通用对话同样落 `memory:*`),

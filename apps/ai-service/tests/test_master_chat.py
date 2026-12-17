@@ -2602,4 +2602,16 @@ async def test_master_system_prompt_includes_reports_section(
     prompt = await module._master_system_prompt("总管", "user-1")
     assert "## 最近值班汇报" in prompt
     assert "全队研讨 · 内容组" in prompt
+
+
+@pytest.mark.parametrize(
+    "prefix",
+    ["[LLM 调用失败]", "[LLM 摘要失败]", "[对话编排失败]"],
+)
+def test_usable_master_text_rejects_all_failure_prefixes(prefix: str) -> None:
+    """摘要失败/编排失败与调用失败一样视为无结果，触发上层自动兜底重试。"""
+    from app.api.v1 import master_chat as module
+
+    assert module._usable_master_text({"final_response": f"{prefix} 通道抖动"}) == ""
+    assert module._usable_master_text({"final_response": "正常完成的结果"}) == "正常完成的结果"
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
