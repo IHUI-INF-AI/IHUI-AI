@@ -4,7 +4,7 @@
 
 'use client'
 import { useTranslations } from 'next-intl'
-import { Edit, Trash2, Shield } from 'lucide-react'
+import { Trash2, Shield } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
@@ -74,11 +74,6 @@ export function ParamsTable({ rows, isLoading, error, onDelete, deletePending }:
       render: (param) => (
         <>
           <div className="flex items-center justify-end gap-1">
-            <Tooltip content={t('edit')}>
-              <Button variant="ghost" size="sm">
-                <Edit className="h-4 w-4" />
-              </Button>
-            </Tooltip>
             <Tooltip content={t('delete')}>
               <span className="inline-flex">
                 <Button
