@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: 4fbb5b9c7b3047f611f5c7ec47663c0b654ff386
-// inputsSha256: e98fbb84d260a009f72dac21f390425a863d350370cec6cf3440fd10440e8db6
+// sourceCommit: 0979a9e7641a0155137222f64f35c9e61d071bba
+// inputsSha256: 153e4de4d2a799669e6a121aad73d2a758a5755caf9ced7a1a05994a205f8d1c
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -559,7 +559,7 @@
 // input: apps/web/app/(main)/edu/edu-management/schedule/page.tsx d921cb679e60da35e3f22657a2d063f182d3d11a2b446fca1c1726ee59801acf
 // input: apps/web/app/(main)/edu/edu-management/scheduling/page.tsx 5ee1d0f6e76fb0e6bd806814d02a02d914c30a18f754e2def172d3c39a856864
 // input: apps/web/app/(main)/edu/edu-management/study-plan/page.tsx a694a3bcf917afe21dab9bf015fcc45374464695a31d9812080d144a00503899
-// input: apps/web/app/(main)/edu/parent/bind/page.tsx 4bcf070cfb95cbc2e04a14980a0e10c2327dcaae5ba916bfe56dd67c339b03bb
+// input: apps/web/app/(main)/edu/parent/bind/page.tsx 1e3c90f79376641618934aa39a21c7cfd5bc3c9745934393be3eb40135403fab
 // input: apps/web/app/(main)/edu/parent/children/[childId]/attendance/page.tsx 1dfff0a7ded915c98ab6af725586589c87f271ce319059cf48989e7179097589
 // input: apps/web/app/(main)/edu/parent/children/[childId]/courses/page.tsx 1dfff0a7ded915c98ab6af725586589c87f271ce319059cf48989e7179097589
 // input: apps/web/app/(main)/edu/parent/children/[childId]/grades/page.tsx 1dfff0a7ded915c98ab6af725586589c87f271ce319059cf48989e7179097589
@@ -878,7 +878,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx 4a0640b91b55cdce036d25bc117851a18a7f6f3b1ed45a9a484ad8d1d3030b6e
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2026-12-17T08:08:35.824Z
+// generatedAt: 2026-12-17T08:11:00.543Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
