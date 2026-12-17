@@ -166,6 +166,44 @@ describe('运行时流畅度(对标 Chrome)不得回潮', () => {
     expect(src).toMatch(/export const MessageInput = memo\(MessageInputImpl\)/)
   })
 })
+
+describe('流式每个 token 不得重跑步骤子树与富锚点 AST(对标 Chrome)', () => {
+  it('步骤区只按消息元数据字段记忆化,正文追加不再重渲染工具卡/计划卡', () => {
+    const src = read('src/components/chat/message-list/message-item-step-sections.tsx')
+    expect(src).toMatch(/function messageStepSectionsPropsEqual\(/)
+    expect(src).toMatch(/a\.toolCallSummary !== b\.toolCallSummary/)
+    expect(src).toMatch(/a\.toolCalls !== b\.toolCalls/)
+    expect(src).toMatch(/a\.planSteps !== b\.planSteps/)
+    expect(src).toMatch(/for \(const key of Object\.keys\(next\) as Array<keyof MessageStepSectionsProps>\)/)
+    expect(src).toMatch(/export const MessageStepSections = React\.memo\(\s*MessageStepSectionsImpl,\s*messageStepSectionsPropsEqual,\s*\)/)
+    expect(src).not.toMatch(/export function MessageStepSections\(/)
+  })
+
+  it('消息项组头/工具描述与常驻子组件都按稳定引用记忆化', () => {
+    const item = read('src/components/chat/message-list/MessageItem.tsx')
+    expect(item).toMatch(/const stepsHeadline = React\.useMemo\(\(\) => \{[\s\S]*?describeToolCall\(/)
+    expect(item).toMatch(/\}, \[streamingThis, m\.toolCalls, m\.planSteps, tStream\]\)/)
+    const parts = read('src/components/chat/message-list/message-item-parts.tsx')
+    expect(parts).toMatch(/export const MessageUsageMetrics = memo\(MessageUsageMetricsImpl\)/)
+    const annotations = read('src/components/chat/message-list/d180-selection-annotations.tsx')
+    expect(annotations).toMatch(/export const SelectionAnnotationBar = React\.memo\(SelectionAnnotationBarImpl\)/)
+    const selection = read('src/components/chat/message-list/message-item-selection-actions.tsx')
+    expect(selection).toMatch(/export const SelectionActions = memo\(SelectionActionsImpl\)/)
+  })
+
+  it('富锚点存在性判定单趟扫标签名,不再为含尖括号正文每帧构建整篇 AST', () => {
+    const shared = readFileSync(
+      path.resolve(root, '../../packages/shared/src/chat/rich-anchors.ts'),
+      'utf8',
+    )
+    const fn = shared.match(/export function hasRichAnchors\(input: string\): boolean \{[\s\S]*?\n\}/)?.[0] ?? ''
+    expect(fn).toMatch(/while \(cursor < input\.length\)/)
+    expect(fn).toMatch(/input\.indexOf\('<', cursor\)/)
+    expect(fn).toMatch(/STRICT_TAG_NAME\.test\(name\) && isRichAnchorTag\(name\)/)
+    expect(fn).not.toMatch(/parseRichAnchors/)
+    expect(fn).not.toMatch(/countRichAnchors/)
+  })
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 describe('隐藏态与派生订阅不得逐 token 空转(对标 Chrome)', () => {

@@ -615,28 +615,31 @@ const MessageItem = React.memo(function MessageItem({
   // 流式期间组头 = 此刻正在做的这一行(遵循统一工程规范
   // 而不是一句"展开查看更多步骤"的哑标题);结束后组头回落到步数摘要(由 StreamGroup 渲染)。
   // 头行禁止出现英文工具码名 —— 映射不到的插件/MCP 名走 "调用 {tool}" 措辞。
-  const activeToolCall =
-    m.toolCalls?.find((tc) => tc.status === 'running') ?? m.toolCalls?.[m.toolCalls.length - 1]
-  const activeCallView = activeToolCall
-    ? describeToolCall({
-        toolName: activeToolCall.toolName,
-        args: activeToolCall.args,
-        status: activeToolCall.status,
-      })
-    : null
-  const activeCallTitle = activeCallView
-    ? activeCallView.nameKey
-      ? tStream(activeCallView.nameKey)
-      : tStream('activityTool', { tool: activeCallView.codeName })
-    : ''
-  const activeStepTitle = m.planSteps?.find((s) => s.status === 'in_progress')?.step
-  const stepsHeadline = !streamingThis
-    ? undefined
-    : activeCallTitle !== ''
+  // 性能(2026-12-17 对标 Chrome):正文流式每 token 只追加 content,工具调用/计划步骤引用不变;
+  // 描述工具调用与组头标题之前每帧都重跑,这里按元数据引用记忆化,只把结果交给已记忆化的步骤区。
+  const stepsHeadline = React.useMemo(() => {
+    if (!streamingThis) return undefined
+    const activeToolCall =
+      m.toolCalls?.find((tc) => tc.status === 'running') ?? m.toolCalls?.[m.toolCalls.length - 1]
+    const activeCallView = activeToolCall
+      ? describeToolCall({
+          toolName: activeToolCall.toolName,
+          args: activeToolCall.args,
+          status: activeToolCall.status,
+        })
+      : null
+    const activeCallTitle = activeCallView
+      ? activeCallView.nameKey
+        ? tStream(activeCallView.nameKey)
+        : tStream('activityTool', { tool: activeCallView.codeName })
+      : ''
+    const activeStepTitle = m.planSteps?.find((s) => s.status === 'in_progress')?.step
+    return activeCallTitle !== ''
       ? `${activeCallTitle}${activeCallView?.subject ? ` ${activeCallView.subject}` : ''}`
       : activeStepTitle
         ? humanizeToolText(activeStepTitle, (key) => tStream(key))
         : tStream('statusRunning')
+  }, [streamingThis, m.toolCalls, m.planSteps, tStream])
 
   // 完成后的组头 → 语义摘要(2026-10-29):把哑标题"N 个步骤"升级成
   // "2 个文件 · 1 次检索 · 1 次分析"。分类判据只走 shared 的 toolCategory(§0.6),
