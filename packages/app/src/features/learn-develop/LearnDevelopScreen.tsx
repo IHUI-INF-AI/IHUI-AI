@@ -239,11 +239,11 @@ function createStyles(tk: AppThemeTokens) {
       width: 187,
       marginTop: rnSpacing['2xl'],
     } as ViewStyle,
-    // button-exempt: 订阅详情钮用琥珀身份色(warning.amber)+ 同色柔光,六变体无琥珀档
+    // button-exempt: 订阅详情钮用琥珀身份色(warning.amber)+ 同色柔光,共享 Button 变体无琥珀档
     detailsButton: {
       borderRadius: rnRadiusFor.control,
       backgroundColor: tk.warning.amber,
-      // 豁免类别:身份色效果光(琥珀底 + 同色柔光,六变体无此档;非层级投影)
+      // 豁免类别:身份色效果光(琥珀底 + 同色柔光,共享 Button 变体无此档;非层级投影)
       elevation: 3,
       shadowColor: tk.warning.amberLight,
       shadowOffset: { width: 0, height: 0 },

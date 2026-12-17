@@ -1898,7 +1898,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     // 深色档案下 = #262626,压在恒定的品牌绿上就成了"绿底深灰字"(2026-09-29 真机实拍),
     // 而同枚按钮的图标(wx-white.svg)是白的。品牌底恒定 ⇒ 其上前景也必须恒定。
     // button-exempt: 微信品牌绿是第三方登录的身份色(OAUTH_BRAND_COLORS.wechat),
-    // 六变体里没有也不该有品牌位;高度已走 rnControlHeight.medium(40)。
+    // 共享 Button 变体里没有也不该有品牌位;高度已走 rnControlHeight.medium(40)。
     wechatLoginBtn: {
       flexDirection: 'row',
       height: rnControlHeight.medium,
