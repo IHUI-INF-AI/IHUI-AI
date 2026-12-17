@@ -364,6 +364,27 @@ class AgentRegistry:
 # Orchestrator
 # ---------------------------------------------------------------------------
 
+ROUND_CONTEXT_HEADER = "[班组上一轮汇总 · 请接着这份结论继续推进，不要重复别人已经做完的事；有分歧就明确写出你的判断]"
+
+
+def task_with_round_context(task_desc: str, context: Any) -> str:
+    """把团队多轮协作的上一轮汇总真正拼进子代理任务正文。
+
+    `TeamOrchestrator.run_multi_rounds` 会把上一轮聚合摘要写进
+    `task["context"]["round_context"]`；若执行器只认 `session_id` 而忽略它，
+    第二轮子代理就看不出上一轮聊过什么，"多轮研讨"只剩 trace 上的空壳。
+    这里集中做唯一的拼接判据，调用方与单测共用同一份行为。
+    """
+    if not isinstance(context, dict):
+        return task_desc
+    raw = context.get("round_context")
+    if not isinstance(raw, str) or not raw.strip():
+        return task_desc
+    text = raw.strip()
+    if ROUND_CONTEXT_HEADER in task_desc:
+        return task_desc
+    return f"{task_desc}\n\n{ROUND_CONTEXT_HEADER}\n{text}"
+
 
 class AgentOrchestrator:
     """多智能体编排器。"""
@@ -2836,8 +2857,9 @@ class AgentOrchestrator:
 
         async def _run_one(task_index: int, task_spec: dict[str, Any]) -> dict[str, Any]:
             name = str(task_spec.get("name", ""))
-            task_desc = str(task_spec.get("task", ""))
+            raw_task_desc = str(task_spec.get("task", ""))
             context = task_spec.get("context") or {}
+            task_desc = task_with_round_context(raw_task_desc, context)
             t0 = time.monotonic()
 
             # 为每个 task 创建带 index 的进度回调
@@ -2853,7 +2875,7 @@ class AgentOrchestrator:
             if not self._get_agent(name):
                 return {
                     "name": name,
-                    "task": task_desc,
+                    "task": raw_task_desc,
                     "status": "failed",
                     "output": "",
                     "error": f"Agent 不存在: {name}",
@@ -2877,7 +2899,7 @@ class AgentOrchestrator:
                     )
                     return {
                         "name": name,
-                        "task": task_desc,
+                        "task": raw_task_desc,
                         "status": result.status,
                         "output": result.output,
                         "error": result.error,
@@ -2886,7 +2908,7 @@ class AgentOrchestrator:
                 except Exception as e:
                     return {
                         "name": name,
-                        "task": task_desc,
+                        "task": raw_task_desc,
                         "status": "failed",
                         "output": "",
                         "error": str(e),

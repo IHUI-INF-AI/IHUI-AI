@@ -75,6 +75,7 @@ import { MasterScheduleScreen } from '../screens/MasterScheduleScreen'
 import { MasterLedgerScreen } from '../screens/MasterLedgerScreen'
 import { MasterExpandScreen } from '../screens/MasterExpandScreen'
 import { MasterMonetizeScreen } from '../screens/MasterMonetizeScreen'
+import { MasterTeamsScreen } from '../screens/MasterTeamsScreen'
 import { MasterAgentChatScreen } from '../screens/MasterAgentChatScreen'
 import { PersonalHubScreen } from '../screens/PersonalHubScreen'
 import SecurityCenterScreen from '../screens/SecurityCenterScreen'
@@ -649,6 +650,8 @@ export type RootStackParamList = {
   MasterExpand: undefined
   /** 一人公司 · 变现路径（2026-12-17 立）：上架草案 / 检查清单 / 预填上架页 / 跟进提醒 */
   MasterMonetize: undefined
+  /** 协作团队（2026-12-17 立）：建队 / 拉智能体 / 团队通讯与直接派单 */
+  MasterTeams: undefined
   /** 子智能体单聊（2026-12-16 立）：直接问某只智能体，不派单不改配置 */
   MasterAgentChat: { agentId: string; name?: string }
   PersonalHub: undefined
@@ -1472,6 +1475,11 @@ function RootNavigatorInner() {
             <RootStack.Screen
               name="MasterMonetize"
               component={MasterMonetizeScreen}
+              options={{ headerShown: false }}
+            />
+            <RootStack.Screen
+              name="MasterTeams"
+              component={MasterTeamsScreen}
               options={{ headerShown: false }}
             />
             <RootStack.Screen

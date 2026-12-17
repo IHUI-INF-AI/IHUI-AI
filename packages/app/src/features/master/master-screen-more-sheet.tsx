@@ -65,6 +65,8 @@ export function MasterMoreSheet({
   onOpenExpand,
   monetizeLabel = '变现',
   onOpenMonetize,
+  teamsLabel = '协作团队',
+  onOpenTeams,
   onOpenMemory,
   onOpenPersona,
   onOpenHistory,
@@ -105,6 +107,8 @@ export function MasterMoreSheet({
   onOpenExpand?: () => void
   monetizeLabel?: string
   onOpenMonetize?: () => void
+  teamsLabel?: string
+  onOpenTeams?: () => void
   onOpenMemory?: () => void
   onOpenPersona?: () => void
   onOpenHistory?: () => void
@@ -215,6 +219,16 @@ export function MasterMoreSheet({
         monetizeLabel,
         <Coins size={ICON_SIZES.lg} color={tk.text.secondary} />,
         onOpenMonetize,
+      ),
+    )
+  }
+  if (onOpenTeams) {
+    opsRows.push(
+      row(
+        'teams',
+        teamsLabel,
+        <Users size={ICON_SIZES.lg} color={tk.text.secondary} />,
+        onOpenTeams,
       ),
     )
   }

@@ -617,6 +617,53 @@ async def test_create_parallel_accepts_agents_with_goals(fake_scheduler: FakeSch
 
 
 @pytest.mark.asyncio
+async def test_create_team_workflow_passes_max_rounds(fake_scheduler: FakeScheduler) -> None:
+    tool = MasterScheduleTool()
+    envelope = await tool.handle(
+        {
+            "action": "create",
+            "mode": "team",
+            "task": "一起研讨本周增长方案",
+            "agents": [
+                {"name": "内容策划助手", "goal": "出选题"},
+                {"name": "竞品分析助手", "goal": "盯竞品动态"},
+            ],
+            "maxRounds": 2,
+            "everyMinutes": 60,
+        },
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is True
+    args = fake_scheduler.add_calls[0]["callback"]["args"]
+    assert args["mode"] == "team"
+    assert args["maxRounds"] == 2
+    assert envelope["data"]["mode"] == "team"
+
+
+@pytest.mark.asyncio
+async def test_create_team_rejects_out_of_range_max_rounds(
+    fake_scheduler: FakeScheduler,
+) -> None:
+    tool = MasterScheduleTool()
+    for bad in (0, 4, "abc", True):
+        envelope = await tool.handle(
+            {
+                "action": "create",
+                "mode": "team",
+                "task": "一起研讨",
+                "agents": [{"name": "甲"}, {"name": "乙"}],
+                "maxRounds": bad,
+                "everyMinutes": 60,
+            },
+            user_id="user-1",
+        )
+        assert envelope["ok"] is False, bad
+        assert envelope["error"]["code"] == "SCHEDULE_ROUNDS_INVALID"
+    assert fake_scheduler.add_calls == []
+
+
+@pytest.mark.asyncio
 async def test_create_rejects_dispatch_to_with_workflow_mode(fake_scheduler: FakeScheduler) -> None:
     tool = MasterScheduleTool()
     envelope = await tool.handle(

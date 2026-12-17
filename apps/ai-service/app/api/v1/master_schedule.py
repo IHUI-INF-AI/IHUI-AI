@@ -69,6 +69,7 @@ class ScheduleCreateBody(BaseModel):
     mode: str | None = Field(default=None, max_length=32)
     agents: list[dict[str, Any]] | None = None
     steps: list[dict[str, Any]] | None = None
+    maxRounds: int | None = Field(default=None, ge=1, le=3)
     # 7×24 常驻开工（2026-12-17）：建完立刻先跑第一轮，不等第一个间隔。
     startNow: bool | None = None
 
@@ -90,6 +91,7 @@ class ScheduleUpdateBody(BaseModel):
     mode: str | None = Field(default=None, max_length=32)
     agents: list[dict[str, Any]] | None = None
     steps: list[dict[str, Any]] | None = None
+    maxRounds: int | None = Field(default=None, ge=1, le=3)
     # 暂停/恢复（2026-12-17）：false 保留原配置不再触发，true 按原节奏接着跑。
     enabled: bool | None = None
 

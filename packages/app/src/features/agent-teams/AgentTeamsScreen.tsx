@@ -86,6 +86,8 @@ export interface AgentTeamsScreenProps {
   hideHeader?: boolean
   /** 承载器自带底色时置真,屏不铺 surface.bg */
   hideBackground?: boolean
+  /** 团队列表页的返回（RN 宿主用；选中团队后仍返回列表，不直接退屏） */
+  onBack?: () => void
 
   teams: AgentTeamsTeamRow[]
   selectedTeamId: string | null
@@ -130,6 +132,7 @@ export function AgentTeamsScreen({
   colorScheme = 'light',
   hideHeader = false,
   hideBackground = false,
+  onBack,
   teams,
   selectedTeamId,
   onSelectTeam,
@@ -191,7 +194,7 @@ export function AgentTeamsScreen({
       title={selected ? selected.name : t('agentTeamBoard.title')}
       subtitle={selected ? null : t('agentTeamBoard.subtitle')}
       backLabel={t('common.back')}
-      onBack={selected ? onBackToList : undefined}
+      onBack={selected ? onBackToList : onBack}
       colorScheme={colorScheme}
     >
       <BrandHero

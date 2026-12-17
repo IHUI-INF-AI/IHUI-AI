@@ -51,14 +51,6 @@
       "evidence": "apps/mobile-rn/src/screens/DevicesScreen.tsx:93 export default function DevicesScreen()(无 props)、:51-58 直接取 api-client 设备/会话端点与 NavBar/BottomPops 宿主件、:52 取 design-tokens 自建 StyleSheet;共享 packages/app/src/features/devices/DevicesScreen.tsx:63 DevicesScreenProps、:112 受控函数组件。"
     },
     {
-      "shared": "AgentTeamsScreen",
-      "verdict": "manual-shell-required",
-      "owner": "agent-teams",
-      "expires": "2027-06-30",
-      "reason": "共享屏 props 必填 30 项（teams/members/inboxLoading/onAddMember/onDispatch/onDissolve 等业务数据与派发回调），seedable 造器判 needs-data 无法自动生成薄壳；Web 侧已由 apps/web/src/components/shared-agent-teams-page.tsx 承载，RN 侧尚未接路由，壳需宿主自管数据层后手写。",
-      "evidence": "node scripts/check-rn-host-shell-coverage.mjs 现读：AgentTeamsScreen total 292 covered 281 未覆盖；scaffold 拒绝理由=缺 props 契约→修解析器后 requiredPropsOf 返回 needs-data（30 项必填）；apps/mobile-rn/src 全目录 grep AgentTeamsScreen = 0 处；apps/web/src/components/shared-agent-teams-page.tsx:10 有 Web 引用。"
-    },
-    {
       "shared": "HomeDashboardScreen",
       "verdict": "manual-shell-required",
       "owner": "home-dashboard",

@@ -248,6 +248,12 @@ export interface SharedMasterScreenProps {
   expandLabel?: string
   onOpenMonetize?: () => void
   monetizeLabel?: string
+  /**
+   * 协作团队（2026-12-17）：建队、拉智能体、看团队通讯并直接派单。
+   * 与 Web 共用同一份 `AgentTeamsScreen` 和 `useAgentTeams` 状态层。
+   */
+  onOpenTeams?: () => void
+  teamsLabel?: string
   opsGroupLabel?: string
   /**
    * 总管三态（2026-12-09）：与 Web 侧栏胶囊、悬浮窗同一条判据
