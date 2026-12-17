@@ -28,6 +28,8 @@ export interface MasterReportItem {
   created_at: string | null
   /** 「总管执行结果」指向原「总管跟进」报告的 id。 */
   execution_of?: string | null
+  /** 总管执行耗时（毫秒）；旧回报没记录时为 None。 */
+  duration_ms?: number | null
 }
 
 export interface MasterReportExecuting {
@@ -189,11 +191,49 @@ export function latestFailedExecutionByReportIds(
   return failures
 }
 
+export interface MasterReportExecutionAttempt {
+  id: string
+  ok: boolean
+  status: string
+  summary: string
+  createdAt: string | null
+  durationMs: number | null
+}
+
+/** 某条「总管跟进」的历次执行尝试（按时间从早到晚），供两端画执行时间线。 */
+export function reportExecutionAttempts(
+  reportId: string,
+  items: readonly MasterReportItem[],
+): MasterReportExecutionAttempt[] {
+  return items
+    .filter((item) => item.kind === 'master_auto_execution' && item.execution_of === reportId)
+    .sort((a, b) => timeOf(a.created_at) - timeOf(b.created_at))
+    .map((item) => ({
+      id: item.id,
+      ok: item.ok,
+      status: item.status,
+      summary: item.summary,
+      createdAt: item.created_at,
+      durationMs: item.duration_ms ?? null,
+    }))
+}
+
 /** 从失败执行报告里抽出人话原因，去掉固定前缀避免和界面标题重复。 */
 export function executionFailureReason(item: Pick<MasterReportItem, 'summary' | 'detail'>): string {
   const raw = (item.summary || item.detail || '').trim()
   if (!raw) return '原因未记录'
   return raw.replace(/^总管执行没跑成[：:]\s*/, '').trim() || '原因未记录'
+}
+
+/** 执行耗时文案：不到 1 秒、秒、分秒或整分钟；旧记录没有耗时返回空串。 */
+export function executionDurationLabel(ms: number | null | undefined): string {
+  if (ms === null || ms === undefined || !Number.isFinite(ms) || ms < 0) return ''
+  if (ms < 1000) return '不到 1 秒'
+  const seconds = Math.round(ms / 1000)
+  if (seconds < 60) return `${seconds} 秒`
+  const minutes = Math.floor(seconds / 60)
+  const rest = seconds % 60
+  return rest ? `${minutes} 分 ${rest} 秒` : `${minutes} 分钟`
 }
 
 /** 执行中用时文案（随轮询刷新），让用户不用盲等。 */

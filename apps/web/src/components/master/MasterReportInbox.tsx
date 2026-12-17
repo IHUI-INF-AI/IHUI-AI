@@ -22,15 +22,18 @@ import {
   REPORT_INBOX_TITLE,
   buildReportDigest,
   canRequestReportFollowup,
+  executionDurationLabel,
   executionElapsedLabel,
   executionFailureReason,
   isExecutableReport,
   latestFailedExecutionByReportIds,
+  reportExecutionAttempts,
   reportKindLabel,
   reportStatusLabel,
   showsReportDetail,
   successfullyExecutedReportIds,
   type MasterReportExecuting,
+  type MasterReportExecutionAttempt,
   type MasterReportItem,
   type MasterReportsPayload,
 } from '@ihui/shared/master'
@@ -59,6 +62,7 @@ function ReportItemRow({
   requesting = false,
   liveExecuting = null,
   failedExecution = null,
+  attempts = [],
   onExecute,
   onRequestFollowup,
 }: {
@@ -68,6 +72,7 @@ function ReportItemRow({
   requesting?: boolean
   liveExecuting?: MasterReportExecuting | null
   failedExecution?: MasterReportItem | null
+  attempts?: MasterReportExecutionAttempt[]
   onExecute?: (item: MasterReportItem) => void
   onRequestFollowup?: (item: MasterReportItem) => void
 }) {
@@ -129,6 +134,28 @@ function ReportItemRow({
           <p className="mt-1 break-words text-size-caption leading-5 text-master-red">
             {`上次执行没跑成：${failedReason}`}
           </p>
+        ) : null}
+        {isExecutableReport(item) && attempts.length > 0 ? (
+          <div className="mt-1 space-y-0.5 border-l border-stroke-subtle pl-2">
+            {attempts.map((attempt, index) => {
+              const duration = executionDurationLabel(attempt.durationMs)
+              return (
+                <p
+                  key={attempt.id}
+                  className="break-words text-size-caption leading-5 text-master-ink-faint"
+                >
+                  <span
+                    className={attempt.ok ? 'text-master-ink-muted' : 'text-master-red'}
+                  >{`第 ${index + 1} 次 ${reportStatusLabel(attempt.ok)}`}</span>
+                  {duration ? ` · 用时 ${duration}` : ''}
+                  {attempt.createdAt
+                    ? ` · ${formatSessionTime(attempt.createdAt ?? undefined)}`
+                    : ''}
+                  {` — ${attempt.summary}`}
+                </p>
+              )
+            })}
+          </div>
         ) : null}
         {canRequestReportFollowup(item) && onRequestFollowup ? (
           <Button
@@ -430,6 +457,7 @@ export function MasterReportInbox({
                               executed={executedIds.has(item.id)}
                               liveExecuting={executingByReport.get(item.id) ?? null}
                               failedExecution={failedExecutions.get(item.id) ?? null}
+                              attempts={reportExecutionAttempts(item.id, items)}
                               requesting={requestingId === item.id}
                               onExecute={executeReport}
                               onRequestFollowup={requestFollowup}

@@ -141,6 +141,13 @@ export function createMasterReportStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.danger.deepText,
     },
+    reportTimeline: {
+      gap: rnSpacing['2xs'],
+      marginTop: rnSpacing.xs,
+      paddingLeft: rnSpacing.xs,
+      borderLeftWidth: STROKE_WIDTH.hairline,
+      borderLeftColor: tk.stroke.default,
+    },
     reportFooter: {
       flexDirection: 'row',
       alignItems: 'center',
