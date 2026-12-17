@@ -109,6 +109,15 @@
     "totalTokens": "総トークン",
     "window": "時間ウィンドウ"
   },
+  "knowledgeList": {
+    "title": "ナレッジベース",
+    "subtitle": "ナレッジベースと記憶を検索",
+    "searchPlaceholder": "ナレッジベースを検索...",
+    "searchAriaLabel": "ナレッジベースを検索",
+    "searchHint": "キーワードを入力してナレッジベースを検索",
+    "empty": "関連する内容が見つかりませんでした",
+    "resultCount": "{count} 件の結果が見つかりました"
+  },
   "knowledgeCard": {
     "needRepoName": "リポジトリ名(owner/repo)を入力してください",
     "needTitleContent": "タイトルと内容は必須です",
@@ -13912,7 +13921,8 @@
   "dashboard": {
     "admin": {
       "fileTypesTitle": "ファイルタイプ",
-      "loadFailed": "みみドキュメント",
+      "loadFailed": "読み込みに失敗しました。しばらくしてから再試行してください。",
+      "retry": "再試行",
       "orderCount": "注文Count",
       "orderStatsTitle": "注文統計",
       "orderStatusDistribution": "ステータス",
@@ -18269,22 +18279,18 @@
     "viewerCount": "{count} 人が視聴中"
   },
   "livePlayPage": {
-    "danmuPlaceholder": "コメントを送信...",
-    "danmuTitle": "コメントインタラクション",
     "detailBack": "ライブに戻る",
+    "introTitle": "ライブ概要",
     "loading": "読み込み中...",
-    "me": "私",
-    "mockDanmu1Content": "先生の説明は分かりやすい",
-    "mockDanmu1Name": "張さん",
-    "mockDanmu2Content": "この知識ポイントがやっと分かった",
-    "mockDanmu2Name": "李さん",
-    "mockDanmu3Content": "次回の配信を楽しみにしています",
-    "mockDanmu3Name": "王さん",
     "notFound": "ライブが見つかりません",
     "notLive": "ライブ配信はまだ開始されていません",
     "share": "共有",
+    "shareCopied": "リンクをコピーしました",
+    "shareFailed": "共有に失敗しました。しばらくしてから再試行してください。",
     "subscribe": "購読",
+    "subscribeFailed": "操作に失敗しました。しばらくしてから再試行してください。",
     "subscribed": "購読済み",
+    "unsubscribed": "購読を解除しました",
     "viewCount": "{n} 視聴"
   },
   "llmSettings": {

@@ -109,6 +109,15 @@
     "totalTokens": "總 Token",
     "window": "時間窗口"
   },
+  "knowledgeList": {
+    "title": "知識庫",
+    "subtitle": "搜尋你的知識庫與記憶內容",
+    "searchPlaceholder": "搜尋知識庫...",
+    "searchAriaLabel": "搜尋知識庫",
+    "searchHint": "輸入關鍵詞搜尋知識庫內容",
+    "empty": "沒有找到相關內容",
+    "resultCount": "共找到 {count} 條結果"
+  },
   "knowledgeCard": {
     "needRepoName": "請輸入儲存庫全名(owner/repo)",
     "needTitleContent": "請填寫標題與內容",
@@ -1469,7 +1478,7 @@
       "fieldTags": "標簽",
       "fieldTitle": "標題",
       "loading": "加載中...",
-      "mockMode": "演示數據",
+      "loadFailed": "載入失敗，請稍後重試",
       "next": "下一頁",
       "noData": "暫無數據",
       "pageOf": "{page}/{totalPages}",
@@ -1565,7 +1574,7 @@
       "fieldPublished": "已發布",
       "fieldSlug": "Slug",
       "loading": "加載中...",
-      "mockMode": "演示數據",
+      "loadFailed": "載入失敗，請稍後重試",
       "namePlaceholder": "請輸入圈子名稱",
       "nameRequired": "圈子名稱不能為空",
       "next": "下一頁",
@@ -1658,7 +1667,7 @@
       "keywordLabel": "關鍵詞",
       "keywordPlaceholder": "搜索評論內容...",
       "loading": "加載中...",
-      "mockMode": "演示數據(後端接口不可用)",
+      "loadFailed": "載入失敗，請稍後重試",
       "next": "下一頁",
       "noData": "暫無數據",
       "noReplies": "暫無回復",
@@ -13882,7 +13891,8 @@
   "dashboard": {
     "admin": {
       "fileTypesTitle": "文件類型分佈",
-      "loadFailed": "數據加載失敗,顯示佔位數據",
+      "loadFailed": "數據加載失敗，請稍後重試",
+      "retry": "重試",
       "orderCount": "訂單數量",
       "orderStatsTitle": "訂單統計",
       "orderStatusDistribution": "訂單狀態分佈",
@@ -18239,22 +18249,18 @@
     "viewerCount": "{count} 人在線"
   },
   "livePlayPage": {
-    "danmuPlaceholder": "發送彈幕...",
-    "danmuTitle": "彈幕互動",
     "detailBack": "返回直播",
+    "introTitle": "直播介紹",
     "loading": "加載中...",
-    "me": "我",
-    "mockDanmu1Content": "老師講得很清晰",
-    "mockDanmu1Name": "張同學",
-    "mockDanmu2Content": "這個知識點終於懂了",
-    "mockDanmu2Name": "李同學",
-    "mockDanmu3Content": "期待下次直播",
-    "mockDanmu3Name": "王同學",
     "notFound": "直播不存在",
     "notLive": "尚未開始直播",
     "share": "分享",
+    "shareCopied": "連結已複製",
+    "shareFailed": "分享失敗，請稍後重試",
     "subscribe": "訂閱",
+    "subscribeFailed": "操作失敗，請稍後重試",
     "subscribed": "已訂閱",
+    "unsubscribed": "已取消訂閱",
     "viewCount": "{n} 觀看"
   },
   "llmSettings": {

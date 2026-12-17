@@ -474,7 +474,7 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/legal/terms', spec: { ns: 'legal.terms', key: 'title' } },
   { href: '/legal/usage-policy', spec: { ns: 'legal.usagePolicy', key: 'title' } },
   { href: '/live/[id]', spec: { ns: 'live', key: 'detailBack' } },
-  { href: '/live/[id]/play', spec: { ns: 'livePlayPage', key: 'mockDanmu1Name' } },
+  { href: '/live/[id]/play', spec: { ns: 'nav', key: 'live' } },
   { href: '/live/host', spec: { ns: 'liveHost', key: 'startSuccess' } },
   { href: '/login', spec: { ns: 'common', key: 'login' } },
   { href: '/mcp-store', spec: { ns: 'mcpProjects', key: 'store' } },
