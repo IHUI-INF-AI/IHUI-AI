@@ -491,6 +491,7 @@ function analyzeText(text, file = '') {
     if (
       [
         'img',
+        'picture',
         'video',
         'canvas',
         'iframe',
@@ -527,6 +528,8 @@ function analyzeText(text, file = '') {
         'FastImage',
         'ExpoImage',
         'VideoPlayer',
+        'WebView',
+        'CameraView',
         'AiWorldBrandImage',
         'ImagePreviewModal',
         'DocumentImage',
@@ -1386,6 +1389,20 @@ function selfTest() {
       text: 'const styles = StyleSheet.create({ canvasSurface: { flex: 1, borderRadius: 8, backgroundColor: tk.surface.card } })\nconst A = () => <View style={styles.canvasSurface}><Svg /></View>',
       rule: 'I3',
       want: 0,
+      file: 'apps/mobile-rn/src/screens/Test.tsx',
+    },
+    {
+      name: 'I3 捕获 RN WebView 直贴描边',
+      text: 'const A = () => <WebView source={u} style={{ width: "100%", height: 300, borderWidth: STROKE_WIDTH.base, borderColor: tk.stroke.default }} />',
+      rule: 'I3',
+      want: 1,
+      file: 'apps/mobile-rn/src/screens/Test.tsx',
+    },
+    {
+      name: 'I3 捕获 RN CameraView 直贴描边',
+      text: 'const A = () => <CameraView style={{ flex: 1, borderWidth: STROKE_WIDTH.base, borderColor: tk.stroke.default }} />',
+      rule: 'I3',
+      want: 1,
       file: 'apps/mobile-rn/src/screens/Test.tsx',
     },
   ]
