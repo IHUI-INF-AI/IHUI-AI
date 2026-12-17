@@ -403,6 +403,59 @@ describe('充值重复页真删真并', () => {
   })
 })
 
+describe('发票重复页真删真并', () => {
+  const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+  it('/invoices 独立发票页已物理删除，不再出现在路由清单', () => {
+    expect(existsSync(join(adminDir, '..', 'invoices', 'page.tsx')), '旧发票页不得回潮').toBe(false)
+    expect(existsSync(join(adminDir, '..', 'invoices', 'PageClient.tsx'))).toBe(false)
+    const routes = new Set(UI_ROUTES.map((route) => route.path))
+    expect(routes.has('/invoices')).toBe(false)
+    expect(routes.has('/settings/billing')).toBe(true)
+  })
+  it('入口统一指向 /settings/billing?tab=invoices，账单页读取并同步 tab 查询参数', () => {
+    const nav = readFileSync(join(repoRoot, 'apps/web/src/components/sidebar/nav-data.ts'), 'utf8')
+    expect(nav).toContain("href: '/settings/billing?tab=invoices'")
+    expect(nav).not.toContain("href: '/invoices'")
+    const billing = readFileSync(
+      join(repoRoot, 'apps/web/app/(main)/settings/billing/page.tsx'),
+      'utf8',
+    )
+    expect(billing).toContain('window.location.search')
+    expect(billing).toContain("url.searchParams.set('tab', 'invoices')")
+  })
+  it('跨端契约、路由命名空间与 RN 深链同步摘除 /invoices', () => {
+    const ns = JSON.parse(
+      readFileSync(join(repoRoot, 'apps/web/src/i18n/route-ns-map.json'), 'utf8'),
+    ) as Record<string, unknown>
+    expect('/invoices' in ns).toBe(false)
+    expect('/settings/billing' in ns).toBe(true)
+    const contractLines = readFileSync(
+      join(repoRoot, 'scripts/data/cross-end-route-contract.jsonl'),
+      'utf8',
+    )
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line) as Record<string, unknown>)
+    const rows = contractLines.filter((row) => row.web === 'invoices')
+    expect(rows.length).toBeGreaterThan(0)
+    for (const row of rows) {
+      expect(row.retiredAt).toBeTruthy()
+      expect(row.retiredFromSha).toBeTruthy()
+    }
+    expect(contractLines.some((row) => row.web === 'invoices' && !row.retiredAt)).toBe(false)
+    const map = readFileSync(join(repoRoot, 'scripts/data/web-rn-screen-map.jsonl'), 'utf8')
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line) as Record<string, unknown>)
+    expect(map.some((row) => row.web === 'invoices')).toBe(false)
+    const linking = readFileSync(
+      join(repoRoot, 'apps/mobile-rn/src/navigation/linking.screens.generated.ts'),
+      'utf8',
+    )
+    expect(linking).not.toContain("Invoices: 'invoices'")
+  })
+})
+
 describe('公开检索文件与爬虫配置零死链', () => {
   const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
   const webRoot = join(repoRoot, 'apps', 'web')
