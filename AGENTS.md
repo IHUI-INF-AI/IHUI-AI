@@ -31,6 +31,7 @@
 - 18 零 worktree/零整仓复制;并行实验走云主机或 isolated-git 私有索引;副本按内容判(≥2 仓库标志目录且 .git 缺失/失效)。
 - 19 **浏览器铁律(2026-12-15 机主三次纠正,最高优先级)**:禁新开 Chrome 窗口/测试窗口、禁新建或复制 Chrome 配置目录;**自动化、调试、验证同样禁止自起 Chromium/Playwright 自带内核**。要真浏览器内核只许两个载体:①项目桌面端(智汇AI)内置浏览器;②机主真实在用的浏览器窗口(日常默认豆包内置浏览器右侧工作区标签,禁独立弹窗、禁超容器、右缘下缘 0px 贴边)。需取网页会话时,读机主浏览器自己的 Cookie 库或走桌面端 cookie jar,**不得另起浏览器**。违反即视为严重错误,交付作废。
 - 20 **登录只走令牌(2026-12-15 李总定规)**:AI 登录一律用短期 JWT/SSO code/已保活会话,不向李总要密码或验证码,不猜解、不重置冻结密码;后端令牌走 benchmarks/tool-use/mint_e2e_token.mjs 现签,桌面走 SSO code;仅真机无令牌入口时经当次授权用 **DEV** 一次性注入,验收即删、不入库。
+- 21 **真机自动调试不动系统方向设置(2026-12-18 李总纠偏)**:自动验收/调试禁止用 `adb shell settings put system accelerometer_rotation`/`user_rotation` 改手机方向锁定后不还原,更不得收尾时写死 `1`(等于取消李总的「方向锁定」,屏幕随重力乱转);确需临时锁竖屏,先读原值存盘、结束原样写回(细则 §17c)。
 - 机器事实(盘符/gitdir/远端/代理/服务宿主/PowerShell 身份/TEMP)每次用时现测,本文不写死。
 - 计划:唯一 PROJECT_PLAN.md,完成即删行,认领即租约(日期+持有者)。
 - 测试:禁连生产库(PG 8810/Redis 8811),跑两次行数不变才算过。
@@ -259,6 +260,7 @@ push 前必须确认远端无并发会话新提交(`git-push-converge.mjs` 六�
 ## 17. UI 改动验证强制规则(强制)
 UI 改动必须真机/真浏览器验证(截图或 e2e),禁止只凭代码审查声明"改好了";web 样式改动 commit message 带 `Verified-DOM:` trailer(`check-style-verification.mjs`,warn)。
 - **17b e2e skip / 固定等待**:制度与台账见 §1 与 `apps/web/e2e/SKIP-WAIT-POLICY.md`;裸 skip 或无编号 skip 判失败;固定等待只用于不可观察的计时窗口并紧邻 `// WAIT-POLICY:TIMING-<id>`;守门 311 `check-e2e-skip-wait-policy.mjs`(blocking)。
+- **17c 真机自动调试不得改用户方向锁定(2026-12-18 立,李总投诉纠偏)**:自动调试/自动真机验收为统一竖屏截图直接 `adb shell settings put system accelerometer_rotation 0`、`user_rotation 0`,收尾又把 `accelerometer_rotation` "恢复"成 `1`(= 方向锁定被取消、屏幕随重力横竖乱转)——算改坏用户手机状态。规矩:①**优先不改**这两个系统设置,截图是什么方向就按什么方向;②必须临时固定时,动手前先 `settings get system accelerometer_rotation`/`user_rotation` 读出原值存盘(存进会话或 `.ihui-agent/tmp/`),收尾按原值原样写回,禁止写死 `0`/`1`;③恢复后 `settings get` 复验并在汇报里贴读数。
 ## 18. 启动项目语义(强制)
 "启动项目"= `pnpm dev` 全栈(web+api+ai-service);单端启动须显式说端名。`dev`/`dev:clean`/`dev:stable` 三条入口统一走启动器(拿锁在 spawn 前)。
 - **常驻服务按需启停(2026-11-10 机主令)**:开发服务只在有人用时跑,收尾必须 `pnpm dev:safe:stop` 停掉;禁止开机自启常驻白占(IHUI-DevStack / IHUI-DevStackWatchdog / IHUI-ImageCDN-Watch 三任务已禁用;自启安装器与看门狗默认拒注/拒复活,判据单源 `scripts/lib/dev-stack-residency-policy.mjs`,仅 `IHUI_DEV_AUTOSTART_OWNER_ALLOW=1` 显式放行)。
