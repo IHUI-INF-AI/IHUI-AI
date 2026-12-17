@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-17T12:36:26.263Z",
+  "generatedAt": "2026-12-17T13:29:30.301Z",
   "inputSha256": {
-    "contract": "c23fa08ad51d968a350d2225a11b057568a62d5e908bb775f0868b1b96830de6",
-    "navigator": "9b82db6eca1d20a1d99271320fdc33ea0a5da480aec1a40bf9d5c43136702f8b",
+    "contract": "2e18d536b9ecda37a6d556129b79352c8462b3ed5703ddad3766af4d3c36cc1c",
+    "navigator": "d3208b1ed20b04b23e1b9c60bb329c50e4cd39c90671a95a36f4d674849d60ce",
     "overrides": "64cd15297952a212bde00e4558ee2f1b300b7634e5baf553c8b0e86e275e59a0"
   },
   "contractRowsWithRn": 799,
@@ -10,8 +10,8 @@
   "resolvedRows": 798,
   "aliasMerged": 1,
   "unresolvedRows": 0,
-  "screenCount": 330,
-  "aliasRows": 468,
+  "screenCount": 329,
+  "aliasRows": 469,
   "nestedTabs": 2,
   "unresolved": [],
   "screens": {
@@ -446,9 +446,10 @@
     },
     "BusinessCardEdit": "business-card/edit",
     "Favorites": {
-      "path": "chat/favorites",
+      "path": "favorites",
       "alias": [
-        "business-card/favorites"
+        "business-card/favorites",
+        "chat/favorites"
       ]
     },
     "BusinessLicense": "business-license",
@@ -711,7 +712,6 @@
         "help/:slug"
       ]
     },
-    "Favorite": "favorites",
     "FeatureCenter": "feature-center",
     "FeatureCenterList": {
       "path": "feature-center/apis",

@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: bd18718dc0751af385ac5c09ea0eb0c0c03d1230
-// inputsSha256: 22efdda80d928c17db96c7c50f5a77bcd45d08d83696bdf1784562168702c795
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 9b82db6eca1d20a1d99271320fdc33ea0a5da480aec1a40bf9d5c43136702f8b
-// input: apps/mobile-rn/src/navigation/linking.ts 2d0f941098cc0a2d1d1e94dc801eb39aeeedc4d8b33e1dbbdbbcea76dd9a4f82
+// sourceCommit: ea375f2e1d64965a7c023c22794b9efe3fc7bbb0
+// inputsSha256: 993a54e7bd73c2713b20a2a6434bce098476c69274e944467c52bdee26da2336
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx d3208b1ed20b04b23e1b9c60bb329c50e4cd39c90671a95a36f4d674849d60ce
+// input: apps/mobile-rn/src/navigation/linking.ts f75bc07817cf148dd3a84633454ff94290c661ab9e25a13e8dfbc3a057ffe23b
 // skipped: unauthedBranchScreens=7(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-17T07:58:53.540Z
+// generatedAt: 2026-12-17T13:29:30.941Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 447 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 446 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -468,7 +468,6 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Settings', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'OnDeviceModel', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Favorites', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'Favorite', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Follow', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Subscriptions', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Certificate', tab: false, requiresParams: false, requiredParams: [] },

@@ -192,7 +192,7 @@ export const FUNCTION_CATALOG: readonly FunctionCatalogItem[] = [
     keywords: '社区 community',
   },
   {
-    route: 'Favorite',
+    route: 'Favorites',
     labelKey: 'functionCatalog.favorite',
     group: 'content',
     keywords: '收藏 favorite',

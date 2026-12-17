@@ -448,7 +448,6 @@ import { OrderScreen } from '../screens/OrderScreen'
 import SettingsScreen from '../screens/SettingsScreen'
 import OnDeviceModelScreen from '../screens/OnDeviceModelScreen'
 import { FavoritesScreen } from '../screens/FavoritesScreen'
-import { FavoriteScreen } from '../screens/FavoriteScreen'
 import { FollowScreen } from '../screens/FollowScreen'
 import { SubscriptionsScreen } from '../screens/SubscriptionsScreen'
 import { CertificateScreen } from '../screens/CertificateScreen'
@@ -596,7 +595,6 @@ export type RootStackParamList = {
   ReferralCenter: undefined
   Certificate: undefined
   Follow: undefined
-  Favorite: undefined
   MessageCenter: { type?: string } | undefined
   ProfileEdit: undefined
   /** 「我的」页长尾入口收口页(首页九宫格只留高频,低频功能在此分组折叠 + 搜索) */
@@ -1910,7 +1908,6 @@ function RootNavigatorInner() {
             <RootStack.Screen name="Settings" component={SettingsScreen} />
             <RootStack.Screen name="OnDeviceModel" component={OnDeviceModelScreen} />
             <RootStack.Screen name="Favorites" component={FavoritesScreen} />
-            <RootStack.Screen name="Favorite" component={FavoriteScreen} />
             <RootStack.Screen name="Follow" component={FollowScreen} />
             <RootStack.Screen name="Subscriptions" component={SubscriptionsScreen} />
             <RootStack.Screen name="Certificate" component={CertificateScreen} />

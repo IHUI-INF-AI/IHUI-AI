@@ -75,6 +75,32 @@ test('收藏族:取数与渲染各只有一份,Favorites 路由不再自立第�
   }
 })
 
+test('收藏族:Favorite 双路由已并入 Favorites(2026-12-17 裁决),不得复活', () => {
+  const navText = read('apps/mobile-rn/src/navigation/RootNavigator.tsx')
+  assert.equal(
+    /<RootStack\.Screen\s+name="Favorite"/.test(navText),
+    false,
+    'Favorite 路由已并入 Favorites,不得新增第二枚同名收藏路由',
+  )
+  const linkingText = read('apps/mobile-rn/src/navigation/linking.ts')
+  assert.equal(
+    /^\s*Favorite:\s*'favorites'/m.test(linkingText),
+    false,
+    'linking.ts 不得再给 Favorite 单独挂 /favorites',
+  )
+  const gen = read('apps/mobile-rn/src/navigation/linking.screens.generated.ts')
+  assert.match(
+    gen,
+    /Favorites:\s*\{\s*path:\s*['"]favorites['"]\s*,\s*alias:\s*\[\s*['"]business-card\/favorites['"]\s*,\s*['"]chat\/favorites['"]\s*\]\s*\}/,
+    '三条 Web 收藏深链必须统一归到 Favorites(canonical favorites + 两条 alias)',
+  )
+  assert.equal(/^\s*['"]?Favorite['"]?:/m.test(gen), false, '生成物不得再出现 Favorite 屏幕')
+  const uiRoutesText = read('apps/mobile-rn/src/constants/ui-routes.generated.ts')
+  assert.equal(/name:\s*['"]Favorite['"]/.test(uiRoutesText), false, 'RN AI 可导航白名单不得留 Favorite 路由')
+  const routeMapText = read('apps/miniapp-taro/src/rn-compat/route-map.generated.ts')
+  assert.equal(/^\s*Favorite:/m.test(routeMapText), false, '小程序 RN 路由映射不得留 Favorite 死条目')
+})
+
 test('关注族:FollowingScreen 从未有 RN 消费方(路由与屏文件都不在位)', () => {
   assert.equal(
     existsSync(rel(`${RN}/FollowingScreen.tsx`)),
