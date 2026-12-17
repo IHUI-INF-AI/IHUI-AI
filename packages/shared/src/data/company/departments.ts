@@ -673,7 +673,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
           {
             name: '账套与申报',
             summary: '客户、凭证复核、报表结账与税务申报。',
-            href: '/admin/fin-accounting',
+            href: '/finance-accounting',
             adminOnly: true,
           },
         ],

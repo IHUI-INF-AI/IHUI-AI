@@ -20,7 +20,7 @@
  * 没有权威数据源就不能"猜"。到期待办到点由人确认改期(updateFilingTask 可改 dueDate)。
  */
 
-import { and, asc, desc, eq, gte, isNull, lte, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, inArray, isNull, lte, sql } from 'drizzle-orm'
 
 import { db } from '../../db/index.js'
 import { AppError } from '../../errors/AppError.js'
@@ -335,11 +335,21 @@ export async function listFilingTasks(params: {
   includeCompleted?: boolean
   page?: number
   limit?: number
+  /** 归属过滤：传登录用户 ID 时只返回本人名下客户的申报任务；管理员不传即全量 */
+  ownerUserId?: string | null | undefined
 }) {
   const page = Math.max(1, params.page ?? 1)
   const limit = Math.min(200, Math.max(1, params.limit ?? 20))
   const where = [sql`true`]
   if (params.clientId) where.push(eq(finFilingTask.clientId, params.clientId))
+  if (params.ownerUserId) {
+    where.push(
+      inArray(
+        finFilingTask.clientId,
+        db.select({ id: finClient.id }).from(finClient).where(eq(finClient.createdBy, params.ownerUserId)),
+      ),
+    )
+  }
   if (params.status) {
     if (!STATUSES.includes(params.status as FilingStatus)) {
       throw new AppError('status 非法', 400, 'FIN_FILING_BAD_STATUS')
@@ -451,12 +461,22 @@ export async function filingDeadlines(params?: {
   clientId?: string
   today?: string
   upcomingDays?: number
+  /** 归属过滤：传登录用户 ID 时只看本人名下客户的任务 */
+  ownerUserId?: string | null | undefined
 }) {
   const today = assertDate(params?.today ?? new Date().toISOString().slice(0, 10), 'today')
   const days = Math.min(60, Math.max(1, params?.upcomingDays ?? 7))
   const horizon = addDays(today, days)
   const where = [sql`${finFilingTask.status} NOT IN ('accepted')`]
   if (params?.clientId) where.push(eq(finFilingTask.clientId, params.clientId))
+  if (params?.ownerUserId) {
+    where.push(
+      inArray(
+        finFilingTask.clientId,
+        db.select({ id: finClient.id }).from(finClient).where(eq(finClient.createdBy, params.ownerUserId)),
+      ),
+    )
+  }
   const rows = await db
     .select()
     .from(finFilingTask)
@@ -472,9 +492,22 @@ export async function filingDeadlines(params?: {
 }
 
 /** 客户维度看板:核定数/本月应报/待办/逾期/已受理 */
-export async function filingSummary(params?: { clientId?: string; today?: string }) {
+export async function filingSummary(params?: {
+  clientId?: string
+  today?: string
+  /** 归属过滤：传登录用户 ID 时只统计本人名下客户的任务 */
+  ownerUserId?: string | null | undefined
+}) {
   const today = assertDate(params?.today ?? new Date().toISOString().slice(0, 10), 'today')
   const where = params?.clientId ? [eq(finFilingTask.clientId, params.clientId)] : [sql`true`]
+  if (params?.ownerUserId) {
+    where.push(
+      inArray(
+        finFilingTask.clientId,
+        db.select({ id: finClient.id }).from(finClient).where(eq(finClient.createdBy, params.ownerUserId)),
+      ),
+    )
+  }
   const rows = await db
     .select()
     .from(finFilingTask)

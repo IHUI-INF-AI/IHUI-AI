@@ -702,7 +702,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       },
       // 2026-12-11:财务账套是客户→账套→凭证→报表→报税的主线,原先侧栏完全没有入口。
       {
-        href: '/admin/fin-accounting',
+        href: '/finance-accounting',
         labelKey: 'dashboard',
         icon: BookOpen,
         dynamicLabel: '财务账套',

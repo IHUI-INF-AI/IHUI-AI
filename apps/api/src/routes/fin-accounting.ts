@@ -5,16 +5,17 @@
 /**
  * 财务代账路由(前缀 /api/fin-accounting)。
  *
- * 权限两档:
- *   · finance:ledger:view   —— 读客户/账套/余额/报表/凭证
- *   · finance:ledger:manage —— 建客户/账套、改科目、写期初、制单、过账、结账
- * 系统管理员(roleId>=1)按 requirePermission 的既定语义直接放行。
+ * 平台共用、数据各自独立(2026-12-17 起):
+ *   · 登录即可进入（不再要求 finance:ledger:* 权限点）；
+ *   · 管理员看全量；普通登录用户只能访问本人创建的客户及其名下账套/凭证/发票/银行/资产；
+ *   · 准入与归属校验统一走 fin-ownership.ts 的插件级闸门 finGuard，
+ *     列表类接口把 finOwnerId(request) 传进服务层过滤。
  */
 
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 
-import { requirePermission } from '../plugins/require-permission.js'
+import { finGuard, finOwnerId } from './fin-ownership.js'
 import { AppError } from '../errors/AppError.js'
 import { success } from '../utils/response.js'
 import {
@@ -110,9 +111,7 @@ import {
 
 // 共享 schema/helper 在 fin-accounting-shared.ts(拆自本文件的 99~236 行)
 import {
-  MANAGE,
   PERIOD,
-  VIEW,
   accountBody,
   badRequest,
   clientBody,
@@ -131,14 +130,16 @@ import {
 import { finTaxRoutes } from './fin-tax-routes.js'
 
 export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
+  // 平台共用、数据各自独立：插件级准入闸（鉴权 + 路由级归属校验）
+  server.addHook('preHandler', finGuard)
   // ============================ 客户 ============================
-  server.post('/clients', { preHandler: requirePermission(MANAGE) }, async (request, reply) => {
+  server.post('/clients', async (request, reply) => {
     const parsed = clientBody.safeParse(request.body)
     if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
     await guard(reply, () => createClient(parsed.data, userIdOf(request)))
   })
 
-  server.get('/clients', { preHandler: requirePermission(VIEW) }, async (request, reply) => {
+  server.get('/clients', async (request, reply) => {
     const q = request.query as { page?: string; limit?: string; keyword?: string; status?: string }
     await guard(reply, () =>
       listClients({
@@ -146,18 +147,18 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
         limit: q.limit ? Number(q.limit) : undefined,
         keyword: q.keyword,
         status: q.status,
+        ownerUserId: finOwnerId(request),
       }),
     )
   })
 
-  server.get('/clients/:id', { preHandler: requirePermission(VIEW) }, async (request, reply) => {
+  server.get('/clients/:id', async (request, reply) => {
     const { id } = request.params as { id: string }
     await guard(reply, () => getClient(id))
   })
 
   server.patch(
     '/clients/:id',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = clientBody.partial().safeParse(request.body)
       if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
@@ -168,7 +169,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.post(
     '/clients/:id/archive',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const { id } = request.params as { id: string }
       await guard(reply, () => archiveClient(id))
@@ -176,25 +176,24 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
   )
 
   // ============================ 账套 ============================
-  server.post('/ledgers', { preHandler: requirePermission(MANAGE) }, async (request, reply) => {
+  server.post('/ledgers', async (request, reply) => {
     const parsed = ledgerBody.safeParse(request.body)
     if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
     await guard(reply, () => createLedger(parsed.data, userIdOf(request)))
   })
 
-  server.get('/ledgers', { preHandler: requirePermission(VIEW) }, async (request, reply) => {
+  server.get('/ledgers', async (request, reply) => {
     const q = request.query as { clientId?: string }
-    await guard(reply, () => listLedgers(q.clientId))
+    await guard(reply, () => listLedgers(q.clientId, finOwnerId(request)))
   })
 
-  server.get('/ledgers/:id', { preHandler: requirePermission(VIEW) }, async (request, reply) => {
+  server.get('/ledgers/:id', async (request, reply) => {
     const { id } = request.params as { id: string }
     await guard(reply, () => getLedger(id))
   })
 
   server.patch(
     '/ledgers/:id',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = z
         .object({
@@ -213,7 +212,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
   // ============================ 科目 ============================
   server.get(
     '/ledgers/:id/accounts',
-    { preHandler: requirePermission(VIEW) },
     async (request, reply) => {
       const q = request.query as { category?: string; enabled?: string }
       const { id } = request.params as { id: string }
@@ -228,7 +226,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.post(
     '/ledgers/:id/accounts',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = accountBody.safeParse(request.body)
       if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
@@ -239,7 +236,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.patch(
     '/ledgers/:id/accounts/:code',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = z
         .object({
@@ -257,7 +253,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
   // ============================ 期初余额 ============================
   server.get(
     '/ledgers/:id/opening',
-    { preHandler: requirePermission(VIEW) },
     async (request, reply) => {
       const q = request.query as { period?: string }
       const { id } = request.params as { id: string }
@@ -267,7 +262,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.put(
     '/ledgers/:id/opening',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = openingBody.safeParse(request.body)
       if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
@@ -278,7 +272,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.get(
     '/ledgers/:id/opening/summary',
-    { preHandler: requirePermission(VIEW) },
     async (request, reply) => {
       const q = request.query as { period?: string }
       const { id } = request.params as { id: string }
@@ -289,7 +282,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
   // ============================ 凭证 ============================
   server.post(
     '/ledgers/:id/vouchers',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = voucherBody.safeParse(request.body)
       if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
@@ -300,7 +292,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.get(
     '/ledgers/:id/vouchers',
-    { preHandler: requirePermission(VIEW) },
     async (request, reply) => {
       const q = request.query as { period?: string; status?: string; page?: string; limit?: string }
       const { id } = request.params as { id: string }
@@ -317,7 +308,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.post(
     '/ledgers/:id/vouchers/import',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = importBody.safeParse(request.body)
       if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
@@ -328,7 +318,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.post(
     '/ledgers/:id/vouchers/post-batch',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = z
         .object({ ids: z.array(z.string().uuid()).min(1).max(500) })
@@ -338,7 +327,7 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
     },
   )
 
-  server.get('/vouchers/:id', { preHandler: requirePermission(VIEW) }, async (request, reply) => {
+  server.get('/vouchers/:id', async (request, reply) => {
     const { id } = request.params as { id: string }
     await guard(reply, () => getVoucher(id))
   })
@@ -346,7 +335,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
   // 凭证附件:文件本体走 /api/files/upload/form,这里只挂引用与指纹
   server.get(
     '/vouchers/:id/attachments',
-    { preHandler: requirePermission(VIEW) },
     async (request, reply) => {
       const { id } = request.params as { id: string }
       await guard(reply, () => listVoucherAttachments(id))
@@ -355,7 +343,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.post(
     '/vouchers/:id/attachments',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = z
         .object({
@@ -378,7 +365,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.delete(
     '/vouchers/:id/attachments/:attachmentId',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const { id, attachmentId } = request.params as { id: string; attachmentId: string }
       await guard(reply, () => removeVoucherAttachment(id, attachmentId))
@@ -387,7 +373,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.patch(
     '/vouchers/:id',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = z
         .object({
@@ -407,7 +392,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.delete(
     '/vouchers/:id',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const { id } = request.params as { id: string }
       await guard(reply, () => deleteVoucher(id))
@@ -416,7 +400,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.post(
     '/vouchers/:id/post',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const { id } = request.params as { id: string }
       await guard(reply, () => postVoucher(id, userIdOf(request)))
@@ -425,7 +408,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.post(
     '/vouchers/:id/reverse',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = z.object({ period: PERIOD.optional() }).safeParse(request.body ?? {})
       if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
@@ -437,7 +419,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
   // ============================ 余额与报表 ============================
   server.get(
     '/ledgers/:id/trial-balance',
-    { preHandler: requirePermission(VIEW) },
     async (request, reply) => {
       const q = request.query as { period?: string }
       const { id } = request.params as { id: string }
@@ -450,7 +431,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.post(
     '/ledgers/:id/trial-balance/refresh',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = z.object({ period: PERIOD }).safeParse(request.body)
       if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
@@ -461,7 +441,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.get(
     '/ledgers/:id/balance-sheet',
-    { preHandler: requirePermission(VIEW) },
     async (request, reply) => {
       const q = request.query as { period?: string }
       const { id } = request.params as { id: string }
@@ -473,7 +452,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.get(
     '/ledgers/:id/income-statement',
-    { preHandler: requirePermission(VIEW) },
     async (request, reply) => {
       const q = request.query as { period?: string }
       const { id } = request.params as { id: string }
@@ -486,7 +464,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
   // ============================ 账簿报表 ============================
   server.get(
     '/ledgers/:id/detail-ledger',
-    { preHandler: requirePermission(VIEW) },
     async (request, reply) => {
       const q = request.query as { accountCode?: string; periodFrom?: string; periodTo?: string }
       const { id } = request.params as { id: string }
@@ -499,7 +476,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.get(
     '/ledgers/:id/general-ledger',
-    { preHandler: requirePermission(VIEW) },
     async (request, reply) => {
       const q = request.query as { period?: string }
       const { id } = request.params as { id: string }
@@ -511,7 +487,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.get(
     '/ledgers/:id/journal',
-    { preHandler: requirePermission(VIEW) },
     async (request, reply) => {
       const q = request.query as { periodFrom?: string; periodTo?: string; limit?: string }
       const { id } = request.params as { id: string }
@@ -524,7 +499,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.get(
     '/ledgers/:id/cash-flow',
-    { preHandler: requirePermission(VIEW) },
     async (request, reply) => {
       const q = request.query as { period?: string }
       const { id } = request.params as { id: string }
@@ -537,7 +511,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
   // ============================ 辅助核算台账 ============================
   server.get(
     '/ledgers/:id/aux-report',
-    { preHandler: requirePermission(VIEW) },
     async (request, reply) => {
       const q = request.query as { dim?: string; periodFrom?: string; periodTo?: string }
       const { id } = request.params as { id: string }
@@ -551,7 +524,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
   // ============================ 固定资产台账与折旧 ============================
   server.get(
     '/ledgers/:id/assets',
-    { preHandler: requirePermission(VIEW) },
     async (request, reply) => {
       const q = request.query as { status?: string }
       const { id } = request.params as { id: string }
@@ -565,7 +537,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.get(
     '/ledgers/:id/assets/summary',
-    { preHandler: requirePermission(VIEW) },
     async (request, reply) => {
       const { id } = request.params as { id: string }
       await guard(reply, async () => {
@@ -577,7 +548,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.post(
     '/ledgers/:id/assets',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = z
         .object({
@@ -611,7 +581,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.get(
     '/assets/:assetId',
-    { preHandler: requirePermission(VIEW) },
     async (request, reply) => {
       const { assetId } = request.params as { assetId: string }
       await guard(reply, () => getAsset(assetId))
@@ -620,7 +589,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.patch(
     '/assets/:assetId',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = z
         .object({
@@ -644,7 +612,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.post(
     '/assets/:assetId/dispose',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = z.object({ disposalPeriod: PERIOD }).safeParse(request.body)
       if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
@@ -655,7 +622,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.get(
     '/ledgers/:id/assets/depreciation-preview',
-    { preHandler: requirePermission(VIEW) },
     async (request, reply) => {
       const q = request.query as { period?: string }
       const { id } = request.params as { id: string }
@@ -667,7 +633,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.post(
     '/ledgers/:id/assets/depreciate',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = z.object({ period: PERIOD }).safeParse(request.body)
       if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
@@ -680,7 +645,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
   // 多客户逐条独立成败,一条失败不回滚其余;每条给出真值(成功 id / 错误码)。
   server.post(
     '/bulk/close-period',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = z
         .object({
@@ -719,7 +683,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.post(
     '/ledgers/:id/close',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = z.object({ period: PERIOD }).safeParse(request.body)
       if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
@@ -740,7 +703,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.post(
     '/ledgers/:id/reopen',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = z.object({ period: PERIOD }).safeParse(request.body)
       if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
@@ -751,7 +713,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.get(
     '/ledgers/:id/periods',
-    { preHandler: requirePermission(VIEW) },
     async (request, reply) => {
       const { id } = request.params as { id: string }
       await guard(reply, () => getPeriodStatus(id))
@@ -761,7 +722,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
   // ============================ 年结 ============================
   server.post(
     '/ledgers/:id/year-end',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = z
         .object({ year: z.number().int().min(2000).max(2100) })
@@ -774,7 +734,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.get(
     '/ledgers/:id/year-ends',
-    { preHandler: requirePermission(VIEW) },
     async (request, reply) => {
       const { id } = request.params as { id: string }
       await guard(reply, () => listYearEnds(id))
@@ -783,7 +742,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.get(
     '/ledgers/:id/year-end/:year',
-    { preHandler: requirePermission(VIEW) },
     async (request, reply) => {
       const { id, year } = request.params as { id: string; year: string }
       await guard(reply, () => getYearEnd(id, Number(year)))
@@ -793,7 +751,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
   // ============================ 发票台账 ============================
   server.post(
     '/ledgers/:id/invoices',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = invoiceBody.safeParse(request.body)
       if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
@@ -804,7 +761,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.get(
     '/ledgers/:id/invoices',
-    { preHandler: requirePermission(VIEW) },
     async (request, reply) => {
       const q = request.query as {
         period?: string
@@ -828,7 +784,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.post(
     '/ledgers/:id/invoices/import',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = z
         .object({ invoices: z.array(invoiceBody).min(1).max(1000) })
@@ -841,7 +796,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.get(
     '/ledgers/:id/invoices/summary',
-    { preHandler: requirePermission(VIEW) },
     async (request, reply) => {
       const q = request.query as { period?: string }
       const { id } = request.params as { id: string }
@@ -854,7 +808,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.patch(
     '/invoices/:id/status',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = z
         .object({
@@ -870,7 +823,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.post(
     '/invoices/:id/link-voucher',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = z.object({ voucherId: z.string().uuid() }).safeParse(request.body)
       if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
@@ -881,7 +833,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.delete(
     '/invoices/:id',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const { id } = request.params as { id: string }
       await guard(reply, () => deleteInvoice(id))
@@ -891,7 +842,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
   // 发票验真:本地勾稽必做;外部查验源未接时落 unavailable,不冒充 verified
   server.post(
     '/invoices/:id/verify',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = z
         .object({ providerId: z.string().max(50).optional() })
@@ -905,7 +855,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
   // ============================ 银行流水与对账 ============================
   server.post(
     '/ledgers/:id/bank-accounts',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = z
         .object({
@@ -924,7 +873,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.get(
     '/ledgers/:id/bank-accounts',
-    { preHandler: requirePermission(VIEW) },
     async (request, reply) => {
       const { id } = request.params as { id: string }
       await guard(reply, () => listBankAccounts(id))
@@ -933,7 +881,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.post(
     '/ledgers/:id/bank-accounts/:accountId/statements/import',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = z
         .object({ statements: z.array(statementBody).min(1).max(2000) })
@@ -946,7 +893,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.get(
     '/ledgers/:id/statements',
-    { preHandler: requirePermission(VIEW) },
     async (request, reply) => {
       const q = request.query as {
         period?: string
@@ -968,7 +914,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.post(
     '/ledgers/:id/statements/auto-match',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = z
         .object({ period: PERIOD, dateWindowDays: z.number().int().min(0).max(30).optional() })
@@ -983,7 +928,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.post(
     '/statements/:id/match',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = z.object({ voucherId: z.string().uuid() }).safeParse(request.body)
       if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
@@ -994,7 +938,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.post(
     '/statements/:id/unmatch',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const { id } = request.params as { id: string }
       await guard(reply, () => unmatchStatement(id))
@@ -1003,7 +946,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.post(
     '/statements/:id/ignore',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = z
         .object({ reason: z.string().max(200).optional() })
@@ -1016,7 +958,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.post(
     '/statements/attach',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = z
         .object({
@@ -1033,7 +974,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.get(
     '/ledgers/:id/reconcile',
-    { preHandler: requirePermission(VIEW) },
     async (request, reply) => {
       const q = request.query as { period?: string }
       const { id } = request.params as { id: string }
@@ -1046,7 +986,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
   // ============================ 凭证复核 ============================
   server.post(
     '/vouchers/:id/submit-review',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const { id } = request.params as { id: string }
       await guard(reply, () => submitReview(id))
@@ -1055,7 +994,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.post(
     '/vouchers/:id/approve-review',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = z
         .object({ comment: z.string().max(2000).optional() })
@@ -1068,7 +1006,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.post(
     '/vouchers/:id/reject-review',
-    { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = z.object({ comment: z.string().min(2).max(2000) }).safeParse(request.body)
       if (!parsed.success)
@@ -1080,7 +1017,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.get(
     '/ledgers/:id/review-queue',
-    { preHandler: requirePermission(VIEW) },
     async (request, reply) => {
       const q = request.query as { status?: string; page?: string; limit?: string }
       const { id } = request.params as { id: string }
@@ -1097,7 +1033,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
 
   server.get(
     '/ledgers/:id/review-summary',
-    { preHandler: requirePermission(VIEW) },
     async (request, reply) => {
       const q = request.query as { period?: string }
       const { id } = request.params as { id: string }

@@ -39,7 +39,7 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
     route: 'AdminConsole',
     params: { route: 'admin/edu/reports/lessonstudy' },
   },
-  'admin/fin-accounting': { route: 'AdminConsole', params: { route: 'admin/fin-accounting' } },
+  'finance-accounting': { route: 'AdminConsole', params: { route: 'finance-accounting' } },
   'admin/hr-attendance': { route: 'AdminConsole', params: { route: 'admin/hr-attendance' } },
   'admin/hr-approval': { route: 'AdminConsole', params: { route: 'admin/hr-approval' } },
   'admin/monitor/panels': { route: 'AdminConsole', params: { route: 'admin/monitor/panels' } },

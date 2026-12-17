@@ -99,6 +99,7 @@ import {
 import { startImageTaskWorker, stopImageTaskWorker } from './workers/image-task-worker.js'
 import { startFinInvoiceInboxWorker } from './workers/fin-invoice-inbox-worker.js'
 import { startFinTaxAutomationWorker, stopFinTaxAutomationWorker } from './workers/fin-tax-automation-worker.js'
+import { startFinEtaxSyncWorker } from './workers/fin-etax-sync-worker.js'
 import { startBackupCronScheduler, stopBackupCronScheduler } from './jobs/backup-jobs-cron.js'
 import { startHrJobsScheduler, stopHrJobsScheduler } from './jobs/hr-jobs-cron.js'
 import { startFinFilingCronScheduler, stopFinFilingCronScheduler } from './jobs/fin-filing-cron.js'
@@ -453,6 +454,12 @@ function startBackgroundSchedulers(server: Awaited<ReturnType<typeof buildServer
   // 并对 7 天内到期任务按账/票取数生成草稿申报表;只备表,不代提交、不代缴款。
   if (startFinTaxAutomationWorker(server.log)) {
     server.log.info('fin tax automation worker started')
+  }
+
+  // 启动税局自动取数守护(2026-12-17 立):按已托管的税局会话向电子税务局取税种核定,
+  // 幂等写入该会话归属客户的核定表;会话失效时只标记需重新登录,不动别的状态。
+  if (startFinEtaxSyncWorker(server.log)) {
+    server.log.info('fin etax sync worker started')
   }
 
   // 启动 LiteLLM 真网 AI 价表同步(启动 30s 后首跑,之后每 24h 一次,
