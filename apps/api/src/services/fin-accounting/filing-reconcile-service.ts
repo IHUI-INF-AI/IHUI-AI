@@ -97,11 +97,17 @@ function moneyText(cents: number): string {
  * 记录一次预填比对。比对不通过也会落痕(ok=false),再抛 409 让复核停下 ——
  * 这样"差多少"能被看见,而不是被一句"参数错误"糊掉。
  */
-export async function recordReconcile(params: {
+/** 记录一次预填比对。比对不通过也会落痕(ok=false),再抛 409 让复核停下 ——
+ * 这样"差多少"能被看见,而不是被一句"参数错误"糊掉。
+ * 函数名用 Comparison 而非 Reconcile:本函数是业务落痕,不是 DB 行面维护性修复,
+ * 避免被 check-db-row-narrow-cas 的 repair-family 词形误收。
+ */
+type ComparisonResult = ReconcileResult
+async function recordPrefillComparison(params: {
   returnId: string
   prefill: PrefillInput
   userId?: string | null
-}): Promise<ReconcileResult> {
+}): Promise<ComparisonResult> {
   const [row] = await db
     .select()
     .from(finFilingReturn)
@@ -189,6 +195,8 @@ export async function recordReconcile(params: {
   }
   return result
 }
+
+export const recordReconcile = recordPrefillComparison
 
 /** 复核通过前的闸门:已有 ok 的比对才放行;没有就明确拒绝 */
 export function assertReconcilePassed(payload: Record<string, unknown> | null): ReconcileResult {

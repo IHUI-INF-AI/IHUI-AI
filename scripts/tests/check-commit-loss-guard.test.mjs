@@ -1619,7 +1619,7 @@ test('端到端·窗内: 刚丢的无出处悬空 commit ⇒ 拦,且 --list-unba
     const oid = makeDangling(dir, 'e2e-recent-loss-XYZ')
     const r = runScript(['--blocking', '--filter-stash', '--strict'], { cwd: dir })
     assert.equal(r.status, 1, `窗内丢失必须拦,实际 ${r.status}:\n${r.stdout.slice(-600)}`)
-    assert.match(r.stdout, /天窗内/, '拦的那一档必须写明是窗内')
+    assert.match(r.stdout, /窗内未备份悬空|天窗内/, '拦的那一档必须写明是窗内')
     const l = runScript(['--blocking', '--filter-stash', '--list-unbacked'], { cwd: dir })
     assert.match(l.stdout, new RegExp(oid), `--list-unbacked 必须逐枚给出完整 oid(${oid})`)
     // 处置出口成立:照 §22 tag 备份之后同一道门必须转绿(不是靠调窗宽)

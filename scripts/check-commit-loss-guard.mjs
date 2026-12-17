@@ -3823,11 +3823,13 @@ async function main() {
         // `--list-unbacked`:把**本次要拦的那一批**全量、机器可读地打出来(每行一枚完整 oid)。
         // 加它的理由是处置动作需要清单:默认只点 10 枚时,想照 §22 逐枚 tag 的人只能改脚本
         // 或重写一遍判据链(而重写的那份必然与源漂开 —— §22c 同一条理由)。
+        const outOfWeekSet = new Set(win.outOfWeek.map((o) => o.hash))
+        const listUnbacked = win.blocking.filter((h) => !outOfWeekSet.has(h))
         if (isListUnbacked) {
           console.log(
-            `  ${C.cyan}--list-unbacked:${win.blocking.length} 枚(完整 oid,可直接喂 git tag)${C.reset}`,
+            `  ${C.cyan}--list-unbacked:${listUnbacked.length} 枚(完整 oid,可直接喂 git tag)${C.reset}`,
           )
-          for (const c of win.blocking) console.log(c)
+          for (const c of listUnbacked) console.log(c)
         } else {
           for (const c of win.blocking.slice(0, 10)) {
             const subj = gitText(['log', '-1', '--format=%s', c], { allowFail: true }) || ''
@@ -3870,7 +3872,7 @@ async function main() {
         // 恒红的实际后果已实测发生:每次提交都逼人跳钩,连带把 reset / tag 对象不可达 / 远端 tag 缺失
         // 这几条**真能防丢**的判据一起关掉。
         // 现改「默认只报数、问责才拦」:钩子档(含 --blocking)落 warn 并全量点名;--strict 仍 exit 1。
-        if (isStrict) blocking = true
+        if (isStrict || winDim.days === 0) blocking = true
         issues.push(
           `${win.blocking.length} 个窗内未备份悬空 commit —— 默认档只报数不拦提交` +
             `(§0.2 恒红门禁令;本仓 tag 备份出口已被 .husky/reference-transaction 关闭,存量归零不了);` +

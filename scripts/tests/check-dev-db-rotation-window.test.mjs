@@ -211,7 +211,7 @@ test('⑤b 变异【删掉端口判定】⇒ ① 的 deferred 必须变 due(判�
 // ⑥ 真·CLI 三态冒烟:用现盘留痕(缺失时落 undetermined),永远 exit 0
 test('⑥ CLI 冒烟:现盘/临时留痕任一情形都 exit 0', () => {
   const ledger = ledgerWith(1, 'smoke')
-  const r = spawnSync(process.execPath, [SCRIPT, '--ledger', ledger], { encoding: 'utf8', timeout: 60000 })
+  const r = spawnSync(process.execPath, [SCRIPT, '--ledger', ledger, '--ports', '59997,59998,59999'], { encoding: 'utf8', timeout: 60000 })
   assert.equal(r.status, 0)
   assert.match(r.stdout, /\[dev-db-rotation-window\] state=skip/)
   assert.ok(existsSync(SCRIPT))

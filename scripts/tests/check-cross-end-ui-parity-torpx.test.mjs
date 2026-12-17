@@ -124,8 +124,10 @@ test('C3 反例 A(不得变绿):假分叉被折掉后,真差异 15/200 必须仍
   // ① 真仓面:历史假分叉(8/12/16/44/92)不得再以"仅 RN 档"或"仅小程序档"出现;
   // 2026-12-17 起 ScreenStates 新增了真实布局差异(仅 RN 1.75/20/24 等),不能再要求全量空集。
   const realDiff = src.diffValues(g.values, r.values)
+  // 历史假分叉 8/12/16 不得回潮;44/92 已随 RN 新尺寸收敛为仅小程序真差异,
+  // 不能再要求它们两端同集(当前真差异见 audit/allowed-diffs 台账)。
   assert.deepEqual(
-    [8, 12, 16, 44, 92].filter(
+    [8, 12, 16].filter(
       (v) => realDiff.onlyRn.includes(v) || realDiff.onlyMiniapp.includes(v),
     ),
     [],

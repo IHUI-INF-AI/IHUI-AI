@@ -84,6 +84,12 @@ function installGateIn(fix) {
     join(fix, 'scripts'),
     ['check-fixture-tmpdir.mjs', 'lib/code-mask.mjs', 'lib/face-reader.mjs', 'lib/gitdir.mjs'],
   )
+  // 闭包会带进 scripts/seal-c-root-stray.mjs(face-reader→gitdir 依赖),但它是本门
+  // 射程内的顶层脚本,真实文件里有 tmppath 调用会污染对照仓读数;演练仓只保留所需出口。
+  writeFileSync(
+    join(fix, 'scripts', 'seal-c-root-stray.mjs'),
+    `export function devEnvRoot(repoRoot = '') { return String(repoRoot).replace(/[\\\\/]+$/, '') + '/.DevEnv' }\n`,
+  )
   return copied
 }
 
@@ -204,7 +210,11 @@ test('T-face:内容必须经 face-reader 的读取入口取(catBatch),不得自�
   assert.match(CODE_LINES, /from '\.\/lib\/face-reader\.mjs'/)
   assert.match(CODE, /\b(?:catBatch|readFaceShared|readFace)\(/)
   const readFace = extractFnBody(CODE, 'readFace')
-  assert.match(readFace, /catBatch\(/, 'readFace 没走层 ⇒ 半接线(守门 118 那一型)')
+  assert.match(
+    readFace,
+    /catBatch\(|readFaceShared\(/,
+    'readFace 没走层 ⇒ 半接线(守门 118 那一型)',
+  )
   assert.doesNotMatch(CODE, /gitRaw\(\s*\[?\s*['"]show/, '不得自己拼 git show 取被审内容')
 })
 
