@@ -417,3 +417,15 @@ describe('流式 Markdown 修复不得每帧全文重复拆行扫描(对标 Chro
     expect(src).not.toMatch(/function isOnLastLine\(/)
   })
 })
+describe('流式 Markdown 稳定切分不得每帧全文拆行与四次全篇正则(对标 Chrome)', () => {
+  it('切点扫描按 indexOf 逐行推进,围栏行 includes 预判,禁切闸按必需字符短路', () => {
+    const src = read('src/lib/markdown-stable-split.ts')
+    expect(src).toMatch(/content\.includes\('\['\) && LINK_REFERENCE_DEFINITION_RE\.test\(content\)/)
+    expect(src).toMatch(/content\.includes\('\$'\) && DISPLAY_MATH_OPEN_RE\.test\(content\)/)
+    expect(src).toMatch(/content\.includes\('\[\^'\) && FOOTNOTE_RE\.test\(content\)/)
+    expect(src).toMatch(/content\.includes\('<'\) && BLOCK_HTML_RE\.test\(content\)/)
+    expect(src).not.toMatch(/const lines = content\.split\('\\n'\)/)
+    expect(src).toMatch(/while \(start <= content\.length\)/)
+    expect(src).toMatch(/line\.includes\('```'\) \|\| line\.includes\('~~~'\)/)
+  })
+})
