@@ -249,9 +249,7 @@ export function AppQrPanel({ refreshKey, agreementAccepted }: AppQrPanelProps) {
   const isExpired = status === 'expired'
   return (
     <div className={`${QR_PANEL_STATE_BOX} gap-3`}>
-      <div
-        className={`relative rounded-lg border border-stroke-strong bg-popover p-3${isExpired ? ' opacity-30' : ''}`}
-      >
+      <div className={`relative rounded-md bg-white p-3${isExpired ? ' opacity-30' : ''}`}>
         {qrContent && <QRCodeSVG value={qrContent} size={QR_SIZE} level="M" />}
         {isExpired && (
           <div className="absolute inset-0 flex items-center justify-center">

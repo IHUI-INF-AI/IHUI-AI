@@ -163,6 +163,7 @@ import {
   rnSpacing,
   rnSpacingFor,
   rnType,
+  rnCssLight,
 } from '@ihui/design-tokens'
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
 import {
@@ -2530,6 +2531,7 @@ const shellStyles = {
     width: 240,
     height: 240,
     borderRadius: rnRadiusFor.card,
+    backgroundColor: rnCssLight.surfaceLight,
   } as const,
   qrTitle: {
     marginTop: rnSpacing['sm-loose'],

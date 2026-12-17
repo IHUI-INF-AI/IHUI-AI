@@ -133,7 +133,7 @@ export default function MomentLocalMedia({
         <span>本地媒体</span>
       </Button>
       {open ? (
-        <div className="mt-2 space-y-2 rounded-md border border-stroke-field p-2">
+        <div className="mt-2 space-y-2 p-2">
           {error ? <p className="font-[weight:inherit] text-label text-danger">{error}</p> : null}
           {!loading && files?.length === 0 ? (
             <p className="font-[weight:inherit] text-label text-muted-foreground">

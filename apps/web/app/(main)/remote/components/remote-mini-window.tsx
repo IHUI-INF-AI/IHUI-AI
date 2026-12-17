@@ -20,7 +20,7 @@ interface RemoteMiniWindowProps {
  */
 export function RemoteMiniWindow({ canvasRef, onInput, onClose }: RemoteMiniWindowProps) {
   return (
-    <div className="absolute bottom-20 right-3 z-50 overflow-hidden rounded-lg border border-stroke-inverse dark:border-stroke-strong bg-black shadow-elevation-xl">
+    <div className="absolute bottom-20 right-3 z-50 overflow-hidden rounded-lg bg-black shadow-elevation-xl">
       <canvas
         ref={canvasRef}
         width={960}

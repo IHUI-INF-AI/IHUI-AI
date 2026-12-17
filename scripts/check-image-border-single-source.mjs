@@ -13,15 +13,18 @@
  * - 卡片/输入框/按钮等界面容器描边体系不在本门射程。
  *
  * 判据(纯 AST,不靠正则猜):
- *   I1 Web/扩展图片/视频直贴描边:<img>/<Image>/<video> 自身 className/style 带 border/ring/outline;
- *      <QrImage>/<DocumentImage> 调用点额外叠加 border/ring。
- *   I2 Web/扩展纯媒体容器描边:只包一个图片/视频(可带条件渲染的纯媒体)的 div/span/figure/a/button
- *      等原生标签带 border/ring/outline。卡片容器含文字/标题/按钮时不判。
- *   I3 RN 图片/视频/二维码描边:AppImage/Image/ImageBackground/FastImage 等媒体组件自身 style 解析出
- *      borderWidth>0 或非透明 borderColor;纯媒体 View/Tappable 等容器描边;qrBox/qrWrap/qrCanvas 等
- *      二维码专用容器描边(条件分支里的空态占位虚线框不算)。
+ *   I1 Web/扩展图片/视频/二维码直贴描边:img/Image/video/canvas/QRCodeSVG/QRCodeCanvas/
+ *      QrImage/DocumentImage/ImageViewer/VideoPlayer/PDFViewer/ThreeDViewer 自身 className/style
+ *      带 border/ring/outline;<QrImage>/<DocumentImage> 调用点额外叠加 border/ring/rounded-full。
+ *   I2 Web/扩展纯媒体容器描边:只包一个图片/视频/画布/二维码(可带绝对定位遮罩/条件渲染的
+ *      纯媒体)的 div/span/figure/a/button 等原生标签带 border/ring/outline;二维码专用
+ *      外框常量(如 QR_PANEL_BOX)带描边直接判红。卡片容器含文字/标题/按钮时不判。
+ *   I3 RN 图片/视频/二维码描边:AppImage/Image/ImageBackground/FastImage/VideoPlayer/
+ *      AiWorldBrandImage 等媒体组件自身 style/className 解析出 borderWidth>0 或非透明
+ *      borderColor;纯媒体 View/Tappable 等容器描边;coverItem/mediaTile/thumb 等媒体瓦片
+ *      及 qrBox/qrWrap/qrCanvas 等二维码专用容器描边(条件分支里的空态占位虚线框不算)。
  *   I4 共享组件退化:QrImage 必须白底 + p-2 静区且无 border/ring/rounded-full;
- *      DocumentImage(Web/RN)只允许 border-stroke-subtle + rounded-md + 白底。
+ *      DocumentImage(Web/RN)只允许 1px stroke-subtle + rounded-md + 白底。
  *
  * 行内豁免:同一行或上一行写 `image-border-exempt: <不少于6字的原因>` 方可豁免(验过才免,会过期)。
  *
@@ -54,6 +57,8 @@ const ROOTS = [
   'apps/web/app',
   'apps/web/src',
   'apps/extension/entrypoints',
+  'apps/extension/src',
+  'apps/extension/lib',
   'packages/ui-react/src',
   'packages/ui-native/src',
   'packages/app/src',
@@ -86,24 +91,6 @@ const RULES = [
     fix: '恢复 QrImage 白底静区无描边、DocumentImage 仅最轻 subtle 边界',
   },
 ]
-
-const SKIP_DIRS = new Set([
-  'node_modules',
-  '.next',
-  '.next-prod',
-  '.next-dev',
-  'dist',
-  'build',
-  '.turbo',
-  '__tests__',
-  'tests',
-  'e2e',
-  'stories',
-  '.git',
-  'coverage',
-  '.output',
-  '.wxt',
-])
 
 const isCandidate = (p) => {
   if (!/\.(tsx?|jsx?)$/.test(p)) return false
@@ -385,9 +372,56 @@ function analyzeText(text, file = '') {
     return ''
   }
 
+  function exprIdentifiers(expr) {
+    const out = []
+    if (!expr) return out
+    const walk = (n) => {
+      if (ts.isIdentifier(n)) {
+        out.push(n.text)
+        return
+      }
+      ts.forEachChild(n, walk)
+    }
+    walk(expr)
+    return out
+  }
+
+  function classNameIdents(openEl) {
+    const p = getAttr(openEl, 'className')
+    if (!p || !p.initializer || !ts.isJsxExpression(p.initializer)) return []
+    return exprIdentifiers(p.initializer.expression)
+  }
+
+  /** 二维码纯外框类名常量(如 QR_PANEL_BOX / qrBoxClass);状态提示卡(STATE/CARD/TEXT)不在内。 */
+  function isQrFrameIdent(name) {
+    if (!/qr/i.test(name)) return false
+    if (!/(?:box|panel|frame|wrap|container|canvas|image|class)/i.test(name)) return false
+    if (/(?:state|card|text|title|desc|button|action|msg|hint|label|tab)/i.test(name)) return false
+    return true
+  }
+
   function isWebMediaTag(tag) {
     const base = tag.split('.').pop()
-    if (base === 'img' || base === 'video') return true
+    if (
+      [
+        'img',
+        'video',
+        'canvas',
+        'QRCodeSVG',
+        'QRCodeCanvas',
+        'QrImage',
+        'DocumentImage',
+        'ImageViewer',
+        'VideoPlayer',
+        'PDFViewer',
+        'ThreeDViewer',
+        'CoverImage',
+        'FileImage',
+        'MarkdownImage',
+        'MarkdownVideo',
+      ].includes(base)
+    )
+      return true
     if (base === 'Image') {
       const mod = importMap.get('Image')
       if (mod && /lucide/.test(mod)) return false
@@ -397,9 +431,21 @@ function analyzeText(text, file = '') {
   }
   function isRnMediaTag(tag) {
     const base = tag.split('.').pop()
-    if (['AppImage', 'ImageBackground', 'FastImage', 'ExpoImage'].includes(base)) return true
-    if (base === 'Image') {
-      const mod = importMap.get('Image')
+    if (
+      [
+        'AppImage',
+        'ImageBackground',
+        'FastImage',
+        'ExpoImage',
+        'VideoPlayer',
+        'AiWorldBrandImage',
+        'ImagePreviewModal',
+        'DocumentImage',
+      ].includes(base)
+    )
+      return true
+    if (base === 'Image' || base === 'Video') {
+      const mod = importMap.get(base)
       if (mod && /lucide/.test(mod)) return false
       return true
     }
@@ -504,6 +550,24 @@ function analyzeText(text, file = '') {
     const m = raw.match(/\b\w+\.(qr[A-Za-z0-9_]+)/)
     return m ? m[1] : ''
   }
+  function stylePropKeys(openEl) {
+    const p = getAttr(openEl, 'style')
+    if (!p || !p.initializer || !ts.isJsxExpression(p.initializer) || !p.initializer.expression)
+      return []
+    const keys = new Set()
+    const walk = (n) => {
+      if (
+        ts.isPropertyAccessExpression(n) &&
+        ts.isIdentifier(n.expression) &&
+        /styles?$/i.test(n.expression.text)
+      ) {
+        keys.add(n.name.text)
+      }
+      ts.forEachChild(n, walk)
+    }
+    walk(p.initializer.expression)
+    return [...keys]
+  }
 
   // ── 纯媒体子树分析 ───────────────────────────────────────────────────────
   function analyzeChildren(children, fileRn) {
@@ -521,6 +585,11 @@ function analyzeText(text, file = '') {
       }
       if (base === 'Fragment') {
         if (ts.isJsxElement(el)) el.children.forEach(scanChild)
+        return
+      }
+      // 绝对定位遮罩(如二维码过期图标、图片角标)不改变「纯媒体容器」语义
+      const elCls = getClassText(openElOf(el))
+      if (/\b(?:absolute|pointer-events-none)\b/.test(elCls)) {
         return
       }
       // 嵌套的非媒体元素:这张卡片有标题/按钮/占位图标等业务语义,不算纯媒体容器
@@ -556,11 +625,12 @@ function analyzeText(text, file = '') {
       }
       if (ts.isBinaryExpression(e)) {
         const k = e.operatorToken.kind
-        if (
-          k === ts.SyntaxKind.AmpersandAmpersandToken ||
-          k === ts.SyntaxKind.BarBarToken ||
-          k === ts.SyntaxKind.QuestionQuestionToken
-        ) {
+        if (k === ts.SyntaxKind.AmpersandAmpersandToken) {
+          // 条件表达式左侧是布尔条件(如 expired && 遮罩),不是业务内容
+          scanExpr(e.right, depth + 1)
+          return
+        }
+        if (k === ts.SyntaxKind.BarBarToken || k === ts.SyntaxKind.QuestionQuestionToken) {
           scanExpr(e.left, depth + 1)
           scanExpr(e.right, depth + 1)
           return
@@ -681,13 +751,11 @@ function analyzeText(text, file = '') {
             )
           }
         }
-        // QrImage / DocumentImage 调用点不得外挂 border/ring/rounded-full
+        // QrImage / DocumentImage 调用点不得外挂 rounded-full/pill(描边由 I1 媒体直贴统一拦)
         if (base === 'QrImage' || base === 'DocumentImage') {
           const cls = getClassText(openEl)
-          const toks = borderTokens(cls, 'media')
-          if (toks.length > 0 || /\brounded-(?:full|pill)\b/.test(cls)) {
-            push('I1', lineNode, `${tag} ${toks.join(',')}`)
-          }
+          const rounded = cls.match(/\brounded-(?:full|pill)\b/)
+          if (rounded) push('I1', lineNode, `${tag} ${rounded[0]}`)
         }
         // Web 纯媒体容器
         if (
@@ -698,10 +766,32 @@ function analyzeText(text, file = '') {
         ) {
           const cls = getClassText(openEl)
           const toks = borderTokens(cls, 'wrapper')
-          if (toks.length > 0) {
+          const styleAttr = getAttr(openEl, 'style')
+          const inlineBorder =
+            !!(
+              styleAttr &&
+              styleAttr.initializer &&
+              ts.isJsxExpression(styleAttr.initializer) &&
+              styleAttr.initializer.expression
+            ) && webInlineStyleHasBorder(styleAttr.initializer.expression)
+          const roleAttr = getAttr(openEl, 'role')
+          const roleText =
+            roleAttr && roleAttr.initializer && ts.isStringLiteral(roleAttr.initializer)
+              ? roleAttr.initializer.text
+              : ''
+          if (toks.length > 0 || inlineBorder) {
+            const qrFrameByIdent = classNameIdents(openEl).some(isQrFrameIdent)
             const st = analyzeChildren(node.children, false)
-            if (st.hasMedia && !st.hasText && !st.hasOther) {
-              push('I2', lineNode, `${tag} ${toks.join(',')}`)
+            if (
+              roleText === 'application' ||
+              qrFrameByIdent ||
+              (st.hasMedia && !st.hasText && !st.hasOther)
+            ) {
+              push(
+                'I2',
+                lineNode,
+                `${tag}${roleText ? ' role=application' : ''} ${toks.join(',')}${inlineBorder ? ' style-border' : ''}`.trim(),
+              )
             }
           }
         }
@@ -735,21 +825,34 @@ function analyzeText(text, file = '') {
           file !== SHARED_RN_DOC
         ) {
           const styleAttr = getAttr(openEl, 'style')
+          let toks = []
           if (
             styleAttr &&
             styleAttr.initializer &&
             ts.isJsxExpression(styleAttr.initializer) &&
             styleAttr.initializer.expression
           ) {
-            const toks = rnStyleTokens(styleAttr.initializer.expression)
-            if (toks.length > 0) {
-              const st = analyzeChildren(node.children, true)
-              const key = stylePropKey(openEl)
-              const qrBoxKey =
-                /^qr(?:Box|Wrap|Canvas|NodeBox|Image|ImageBox|Frame|Container)$/i.test(key)
-              if ((st.hasMedia && !st.hasText && !st.hasOther) || (qrBoxKey && st.hasMedia)) {
-                push('I3', lineNode, `${tag}${key ? ' styles.' + key : ''} ${toks.join(',')}`)
-              }
+            toks = rnStyleTokens(styleAttr.initializer.expression)
+          }
+          const classToks = borderTokens(getClassText(openEl), 'wrapper')
+          const allToks = [...new Set([...toks, ...classToks])]
+          if (allToks.length > 0) {
+            const st = analyzeChildren(node.children, true)
+            const keys = stylePropKeys(openEl)
+            const qrBoxKey = keys.find((k) =>
+              /^qr(?:Box|Wrap|Canvas|NodeBox|Image|ImageBox|Frame|Container)$/i.test(k),
+            )
+            const mediaTileKey = keys.find((k) =>
+              /^(?:coverItem|coverTile|coverOption|coverImage|thumb(?:nail)?|photo|media(?:Box|Frame|Tile|Wrap|Preview)|image(?:Box|Frame|Tile|Wrap|Preview|Container))$/i.test(
+                k,
+              ),
+            )
+            if (
+              (st.hasMedia && !st.hasText && !st.hasOther) ||
+              ((qrBoxKey || mediaTileKey) && st.hasMedia)
+            ) {
+              const key = qrBoxKey || mediaTileKey || keys[0] || stylePropKey(openEl)
+              push('I3', lineNode, `${tag}${key ? ' styles.' + key : ''} ${allToks.join(',')}`)
             }
           }
         }
@@ -875,6 +978,118 @@ function selfTest() {
       want: 0,
       file: SHARED_WEB_QR,
     },
+    {
+      name: 'I1 捕获 canvas 描边',
+      text: '<canvas width={200} height={200} className="rounded-md border border-stroke-default bg-muted" />',
+      rule: 'I1',
+      want: 1,
+      file: 'apps/web/src/components/Test.tsx',
+    },
+    {
+      name: 'I1 捕获 ImageViewer 外挂描边',
+      text: '<ImageViewer src={url} alt="x" className="max-h-[480px] border border-stroke-default" />',
+      rule: 'I1',
+      want: 1,
+      file: 'apps/web/src/components/Test.tsx',
+    },
+    {
+      name: 'I1 捕获 VideoPlayer 外挂描边',
+      text: '<VideoPlayer src={url} className="aspect-video border border-stroke-default" />',
+      rule: 'I1',
+      want: 1,
+      file: 'apps/web/src/components/Test.tsx',
+    },
+    {
+      name: 'I1 捕获二维码 SVG 自身描边',
+      text: '<QRCodeSVG value={v} size={200} className="border border-stroke-default" />',
+      rule: 'I1',
+      want: 1,
+      file: 'apps/web/src/components/Test.tsx',
+    },
+    {
+      name: 'I2 捕获二维码 SVG 纯容器描边',
+      text: '<div className="rounded-md border border-stroke-strong bg-white p-3"><QRCodeSVG value={v} size={200} /></div>',
+      rule: 'I2',
+      want: 1,
+      file: 'apps/web/src/components/Test.tsx',
+    },
+    {
+      name: 'I2 捕获二维码专用外框常量描边',
+      text: "const QR_PANEL_BOX = 'relative rounded-md border border-stroke-default bg-white'\nconst A = () => <div className={QR_PANEL_BOX}><iframe /></div>",
+      rule: 'I2',
+      want: 1,
+      file: 'apps/web/src/components/Test.tsx',
+    },
+    {
+      name: 'I2 捕获带绝对遮罩的二维码容器描边',
+      text: '<div className="rounded-md border border-stroke-default bg-white p-3"><QRCodeSVG value={v} size={200} />{expired && <div className="absolute inset-0 flex items-center justify-center"><XCircle /></div>}</div>',
+      rule: 'I2',
+      want: 1,
+      file: 'apps/web/src/components/Test.tsx',
+    },
+    {
+      name: 'I2 捕获画布型预览容器描边',
+      text: '<div role="application" tabIndex={0} className="h-[60vh] overflow-auto border border-stroke-default outline-none"><div dangerouslySetInnerHTML={{ __html: svg }} /></div>',
+      rule: 'I2',
+      want: 1,
+      file: 'apps/web/src/components/Test.tsx',
+    },
+    {
+      name: 'I2 捕获纯媒体容器 inline style 描边',
+      text: '<div style={{ border: \'1px solid red\' }}><img src={u} alt="" /></div>',
+      rule: 'I2',
+      want: 1,
+      file: 'apps/web/src/components/Test.tsx',
+    },
+    {
+      name: 'I2 二维码加文案的卡片容器不误报',
+      text: '<div className="rounded-md border border-stroke-default bg-card p-3"><QrImage src={u} alt="qr" /><p>请扫码</p></div>',
+      rule: 'I2',
+      want: 0,
+      file: 'apps/web/src/components/Test.tsx',
+    },
+    {
+      name: 'I1 扩展 src 目录同样受管',
+      text: '<img src={u} alt="" className="rounded-md border border-stroke-default" />',
+      rule: 'I1',
+      want: 1,
+      file: 'apps/extension/src/components/Test.tsx',
+    },
+    {
+      name: 'I3 捕获 RN VideoPlayer 自身描边',
+      text: "const styles = StyleSheet.create({ v: { borderWidth: 1, borderColor: '#000' } })\nconst A = () => <VideoPlayer source={x} style={styles.v} />",
+      rule: 'I3',
+      want: 1,
+      file: 'apps/mobile-rn/src/screens/Test.tsx',
+    },
+    {
+      name: 'I3 捕获 RN AiWorldBrandImage 自身描边',
+      text: "const styles = StyleSheet.create({ v: { borderWidth: 1, borderColor: '#000' } })\nconst A = () => <AiWorldBrandImage uri={u} style={styles.v} />",
+      rule: 'I3',
+      want: 1,
+      file: 'apps/mobile-rn/src/screens/Test.tsx',
+    },
+    {
+      name: 'I3 捕获 RN 封面瓦片选中描边',
+      text: "const styles = StyleSheet.create({ coverItem: { width: '48%', borderWidth: 2, borderColor: '#000' }, coverItemActive: { borderColor: '#fff' } })\nconst A = ({ c, sel }) => <Tappable style={[styles.coverItem, sel && styles.coverItemActive]}><AppImage source={{ uri: c.url }} /><Text>{c.label}</Text></Tappable>",
+      rule: 'I3',
+      want: 1,
+      file: 'packages/app/src/features/aigc-cover/Test.tsx',
+    },
+    {
+      name: 'I3 RN 二维码卡片容器含文案不误报',
+      text: "const styles = StyleSheet.create({ qrCard: { borderWidth: 1, borderColor: '#000' } })\nconst A = () => <View style={styles.qrCard}><Text>扫码</Text><Image source={{ uri: u }} /><Text>提示</Text></View>",
+      rule: 'I3',
+      want: 0,
+      file: 'apps/mobile-rn/src/screens/Test.tsx',
+    },
+    {
+      name: 'I3 捕获 RN 纯媒体容器 className 描边',
+      text: '<View className="rounded-md border border-stroke-default"><AppImage source={{ uri: u }} /></View>',
+      rule: 'I3',
+      want: 1,
+      file: 'apps/mobile-rn/src/screens/Test.tsx',
+    },
   ]
   let failed = 0
   for (const c of cases) {
@@ -928,7 +1143,7 @@ function main() {
     }
     throw e
   }
-  const missing = files.filter((p) => texts[p] == null)
+  const missing = files.filter((p) => texts[p] === null || texts[p] === undefined)
   if (missing.length > 0) {
     console.error(`❌ 未判定:${face} 面有 ${missing.length} 个文件取不到(首:${missing[0]})`)
     process.exit(2)

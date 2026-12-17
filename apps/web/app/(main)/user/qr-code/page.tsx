@@ -44,12 +44,7 @@ function QrPlaceholder({ content }: { content: string }) {
   }, [content, origin])
 
   if (!value) {
-    return (
-      <div
-        className="mx-auto h-56 w-56 rounded-md border border-stroke-default bg-white"
-        aria-hidden="true"
-      />
-    )
+    return <div className="mx-auto h-56 w-56 rounded-md bg-white" aria-hidden="true" />
   }
 
   return (

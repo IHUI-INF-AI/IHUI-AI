@@ -133,7 +133,7 @@ export function OfficeConvertPreview({ src, name, ext, className }: OfficeConver
         <span>→ PDF · LibreOffice</span>
         <span className="ml-auto">{t('officePreviewLabel')}</span>
       </div>
-      <div className="h-[520px] overflow-hidden rounded-md border border-stroke-default bg-background">
+      <div className="h-[520px] overflow-hidden rounded-md bg-background">
         <PDFViewer url={pdfUrl} className="h-full" />
       </div>
     </div>

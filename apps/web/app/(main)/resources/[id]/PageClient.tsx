@@ -160,11 +160,7 @@ export default function ResourceDetailPage() {
       </header>
 
       {resource.coverImage && (
-        <ImageViewer
-          src={resource.coverImage}
-          alt={resource.title}
-          className="max-h-[420px] border border-stroke-default"
-        />
+        <ImageViewer src={resource.coverImage} alt={resource.title} className="max-h-[420px]" />
       )}
 
       <Card>

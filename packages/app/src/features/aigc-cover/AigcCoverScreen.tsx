@@ -11,7 +11,6 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
@@ -116,7 +115,7 @@ export function AigcCoverScreen({
               <Tappable
                 accessibilityRole="button"
                 key={c.id}
-                style={[styles.coverItem, selectedId === c.id && styles.coverItemActive]}
+                style={styles.coverItem}
                 onPress={() => onSelectCover(c.id)}
               >
                 <AppImage source={{ uri: c.url }} style={styles.coverImage} resizeMode="cover" />
@@ -199,10 +198,7 @@ function createStyles(tk: AppThemeTokens) {
       overflow: 'hidden',
       backgroundColor: tk.surface.card,
       paddingBottom: rnSpacing.sm,
-      borderWidth: STROKE_WIDTH.emphasis,
-      borderColor: 'transparent',
     },
-    coverItemActive: { borderColor: tk.stroke.selected },
     coverImage: { width: '100%', aspectRatio: 1, backgroundColor: tk.surface.muted },
     coverLabel: {
       marginTop: rnSpacing['xs-loose'],

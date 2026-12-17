@@ -15,6 +15,7 @@ import {
   rnType,
   rnRadiusFor,
   rnSpacingFor,
+  rnCssLight,
 } from '@ihui/design-tokens'
 import { Button, Tappable, openExternal } from '@ihui/ui-native'
 
@@ -220,13 +221,15 @@ export function DouyinWorkspaceScreen() {
                   {t('douyinWorkspace.loginQrTitle')}
                 </Text>
                 {qrToken ? (
-                  <Image
-                    accessibilityLabel={t('douyinWorkspace.loginQrTitle')}
-                    source={{ uri: qrUri, headers: { Authorization: `Bearer ${qrToken}` } }}
-                    style={styles.qrImage}
-                    resizeMode="contain"
-                    onError={() => setQrMsg(t('douyinWorkspace.loginExpired'))}
-                  />
+                  <View style={styles.qrCanvas}>
+                    <Image
+                      accessibilityLabel={t('douyinWorkspace.loginQrTitle')}
+                      source={{ uri: qrUri, headers: { Authorization: `Bearer ${qrToken}` } }}
+                      style={styles.qrImage}
+                      resizeMode="contain"
+                      onError={() => setQrMsg(t('douyinWorkspace.loginExpired'))}
+                    />
+                  </View>
                 ) : (
                   <Loading />
                 )}
@@ -338,6 +341,11 @@ const styles = StyleSheet.create({
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
+  },
+  qrCanvas: {
+    padding: rnSpacing.sm,
+    borderRadius: rnRadiusFor.card,
+    backgroundColor: rnCssLight.surfaceLight,
   },
   qrImage: { width: 220, height: 220 },
   qrHint: {
