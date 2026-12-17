@@ -803,9 +803,13 @@ def _humanize_llm_failure(data: dict[str, Any]) -> dict[str, Any]:
     排障口径不变;final_response 换成中文动作句。
     """
     text = str(data.get("final_response") or "")
-    if not text.startswith(_LLM_FAILURE_PREFIX):
+    _matched_prefix = next(
+        (prefix for prefix in _MASTER_FAILURE_PREFIXES if text.startswith(prefix)),
+        "",
+    )
+    if not _matched_prefix:
         return data
-    raw = text[len(_LLM_FAILURE_PREFIX):].strip()
+    raw = text[len(_matched_prefix):].strip()
     low = raw.lower()
     if "429" in low or "rate limit" in low or "quota" in low or "余额" in raw or "额度" in raw:
         kind = "rate_limit"
@@ -1029,7 +1033,7 @@ def remember_master_turn(
     messages: list[dict[str, Any]] = []
     if user_text:
         messages.append({"role": "user", "content": user_text})
-    if reply_text and not reply_text.startswith(_LLM_FAILURE_PREFIX):
+    if reply_text and not reply_text.startswith(_MASTER_FAILURE_PREFIXES):
         messages.append({"role": "assistant", "content": reply_text})
     try:
         candidates = extract_candidates_from_session(
