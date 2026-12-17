@@ -14,8 +14,10 @@
 //      并确认密码框切换不牵连确认密码框。
 //   3. **无障碍标签取正典 a11y 键** —— `a11y.showPassword/hidePassword` 描述"点它会做什么",
 //      与 LoginScreen / ApiSettingsScreen / Web PasswordInput 同一对正典。
-//   4. **两端词典都得有这些键** —— 共享屏由 `@ihui/rn-app` 提供、宿主只传自己的 t。
-//      取键名写对而词典缺键,屏幕上剩下的是裸键名,比中文更糟(与 login-screen-sso-label 同族判据)。
+//   4. **词典得有共享屏正典 a11y 键** —— 共享屏由 `@ihui/rn-app` 提供、宿主只传自己的 t。
+//      取键名写对而词典缺键,屏幕上剩下的是裸键名/无障碍标签裸露,比中文更糟(与 login-screen-sso-label 同族判据)。
+//      2026-11-30 起密码框走共享 PasswordField,旧可见键 register.show/hide 已无消费并按死键清扫移除
+//      (台账 scripts/data/i18n-key-removals.json),词典对账以 a11y.showPassword/hidePassword 为准。
 //
 // 判据一律落在渲染出的 DOM 与词典 JSON 上,不查截图、不查"调用过 setState"。
 
@@ -227,24 +229,12 @@ describe('对齐端口 ③:密码可见性切换(受控真回路)', () => {
   })
 })
 
-describe('对齐端口 ④:两端词典逐键查实(裸键名不得上屏)', () => {
+describe('对齐端口 ④:词典逐键查实(裸键名不得上屏)', () => {
   const packs = (end: string, loc: string) =>
     JSON.parse(readFileSync(join(MSG_DIR, end, `${loc}.json`), 'utf8')) as Record<
       string,
       Record<string, string>
     >
-
-  for (const end of ['miniapp-taro', 'mobile-rn'] as const) {
-    for (const loc of LOCALES) {
-      it(`${end}/${loc}:register.show 与 register.hide 必须都是非空译文`, () => {
-        const reg = packs(end, loc).register ?? {}
-        for (const key of ['show', 'hide'] as const) {
-          expect(typeof reg[key]).toBe('string')
-          expect((reg[key] ?? '').trim().length).toBeGreaterThan(0)
-        }
-      })
-    }
-  }
 
   for (const loc of LOCALES) {
     it(`shared/${loc}:a11y.showPassword 与 a11y.hidePassword 必须是非空译文(切换按钮无障碍面)`, () => {
@@ -256,24 +246,14 @@ describe('对齐端口 ④:两端词典逐键查实(裸键名不得上屏)', () 
     })
   }
 
-  it('两端同名键的译文必须逐字一致(同义键不许各自漂)', () => {
-    for (const loc of LOCALES) {
-      const mini = packs('miniapp-taro', loc).register ?? {}
-      const rn = packs('mobile-rn', loc).register ?? {}
-      for (const key of ['show', 'hide'] as const) {
-        expect(rn[key]).toBe(mini[key])
-      }
-    }
-  })
-
   it('en 值不得夹中文;ko 值不得夹汉字 —— 键在 ≠ 语种对', () => {
     const en = [
-      packs('miniapp-taro', 'en').register.show,
-      packs('miniapp-taro', 'en').register.hide,
+      packs('shared', 'en').a11y.showPassword,
+      packs('shared', 'en').a11y.hidePassword,
     ]
     const ko = [
-      packs('miniapp-taro', 'ko').register.show,
-      packs('miniapp-taro', 'ko').register.hide,
+      packs('shared', 'ko').a11y.showPassword,
+      packs('shared', 'ko').a11y.hidePassword,
     ]
     expect(en.join('')).not.toMatch(/[\u3400-\u4dbf\u4e00-\u9fff\u3040-\u30ff]/)
     expect(ko.join('')).not.toMatch(/[\u3400-\u4dbf\u4e00-\u9fff]/)
