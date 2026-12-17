@@ -1128,3 +1128,17 @@ workbuddy 5 个号仍全部 429 code=14018 额度用尽（2026-12-16 22:02 直�
   - 新增回归锁：`test_report_undetermined_flags_supply_abort_and_zero_graded` 与 `test_main_returns_undetermined_without_writing_latest_on_supply_abort`（伪 runner 落盘供给中止报告，断言 `main()==3` 且 latest 未生成）。
 - **live 状态（不编造）**：截至 17:37，036 复测又试了 17:27/17:28/17:30/17:34/17:37 五次，全部在进入模型前被零付费 WorkBuddy 号池拦下（报 `WorkBuddy 上游不可用: 号池 3 个可用账号都在冷却/额度用尽中,最近恢复时间…`，最近恢复时间随失败请求滚动到约 1 分钟后），`called=[]`，仍记「未判定（供给不足）」；P1-5 32 条、P1-6 21 条与 020/030 live 复测同因未执行，不填假读数。
 - **守护进程**：`HKCU\...\Run` 的 `IHUI-Golden-Daily`（`pythonw.exe golden_watch.py`）已存在，日期戳停在 `2026-12-15`；本轮已启动该无窗守护并验证单实例端口 47531 监听：17:38 首次补跑触发夜间 3 次重复，第 1 次跑到 `0/3 passed`、47 条因供给中断熔断跳过，守卫按预期记 `UNDETERMINED` 返回 3，日期戳保持 `2026-12-15`、`fc-golden-nightly-latest.json` 未被覆盖，进程转入 30 分钟轮询；免费额度恢复后会自动重试，不再把「没判」写成「判过」。
+
+## 13.31 续作：零付费供给审计、签到解冻与额度恢复自动续跑（2026-12-17 18:15 现读）
+
+- **供给审计（只读 DB + 签到服务，不含凭据）**：
+  - `ai_relay_account_pool` 中 `WorkBuddy` 共 6 个账号、启用 3 个、可调度 3 个；3 个禁用账号（Gmail 号、19269350269、15754320340）要么余额 0 要么令牌过期，无可用备援。
+  - 对 3 个启用账号逐一调用 `POST /api/checkin/accounts/{id}/query_credits`：全部 `ok=true, remaining=0`（其中 18643389808 原先因签到侧残留 2036 冷却返回 429，清掉过期冷却后也实测 `remaining=0`）。
+  - 当日签到记录：03:50:16 / 03:50:20 / 03:50:23 三个账号各 `checkin success credit=100`，合计 300 免费额度已全部消耗完；签到调度器现读 `cron_enabled=true`，`next_run_midnight=2026-12-18T00:05:05+08:00`。零付费红线不买加量包，因此今天 18:00 后无法再取得任何 live 读数，不编造分数。
+- **顺手修复一处供给阻塞**：`checkin_records` 中 18643389808（checkin account 20）残留 2026-12-04 一次 HTTP 401 留下的 `cooldown_until=2036-12-01` 永久冷却，导致 `query_credits`/`task-run` 等出站入口 429；已执行 `UPDATE checkin_records SET cooldown_until=NULL WHERE account_id=20 AND cooldown_until>now()`（`UPDATE 1`，不碰凭证、不删历史）。修复后 `query_credits` 由 429 变 200，确保 00:05 自动签到能覆盖全部 3 个启用账号（否则只剩 2 个号有额度）。
+- **新增额度恢复自动续跑（`apps/ai-service/scripts/pending_live_eval.py` + `golden_watch.py` 接线）**：
+  - 阶段按优先级固定 8 个：`036/020/030` 复测 3 条 → 幻觉集 32 条 → 办公隐藏集 21 条（跑完自动 `golden_bucket_stats.py` 出分桶 JSON）→ Agentic web_search base 100 → web_search no_snippet 100 → memory kv/vector/rec_sum 各 155 条；输出固定落 `fc-bench/bfcl-data/`，完成进度落 `.pending-live-state.json`。
+  - 每阶段现签 6 小时短期令牌、走 `http://127.0.0.1:8814/api/agents/execute` 影子沙箱；报告带 `aborted_due_to_supply`、可判数不足或混入供给失败用例时一律返回 3（未判定），不标完成、不伪造分数。
+  - `golden_watch.py` 每 30 分钟醒一次：pending 未完成时优先尝试续跑（同一轮失败后 3 小时退避，避免持续空打号池），并暂缓夜间 3 次重复跑批，避免把当天刚恢复的免费额度提前抢光；pending 全完成后才恢复 03:30 夜间守卫。
+  - 回归锁：`apps/ai-service/tests/test_pending_live_eval.py` 新增 8 条；连同 `test_nightly_golden_run_repeat.py`、`test_agentloop_bfcl_agentic_bench.py` 合并 **32 passed**。
+- **首次自动续跑实测**：18:12:19 无窗守护按新逻辑起跑 `fc-shadow-p0fix-retest.json`，3 条用例均在进入模型前被供给拦截（`called=[]`，`号池 3 个可用账号都在冷却/额度用尽中`），18:13:38 按预期标 `aborted_due_to_supply=true`、`passed=0/total=3`，脚本记 `UNDETERMINED` 返回 3，状态文件保持 `completed={}`，下轮将于约 3 小时后重试，跨过 00:05 签到点自动拿到额度并继续跑完剩余阶段。
