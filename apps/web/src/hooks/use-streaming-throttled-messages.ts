@@ -141,31 +141,38 @@ export function useStreamingThrottledStoreMessages<TState, TMessages>(
 ): TMessages {
   const storeLike = store as Partial<SubscribableStore<TState>>
   const live = typeof storeLike.getState === 'function' && typeof storeLike.subscribe === 'function'
+  // 单测等把 useChatStore mock 成纯 selector 函数(无 getState/subscribe)时直接按旧方式取值:
+  // 这类 mock 每次调用 selector 都会新建数组,若仍经 useSyncExternalStore 取快照会被判成
+  // 每帧都在变,触发 React "Maximum update depth exceeded" 死循环。
+  if (!live) {
+    return (store as unknown as (selector: (state: TState) => TMessages) => TMessages)(selectMessages)
+  }
+  // eslint-disable-next-line react-hooks/rules-of-hooks -- live 由 store 形态决定且同一挂载期内不变
+  return useLiveStreamingThrottledStoreMessages(store, selectMessages, selectStreaming)
+}
+
+function useLiveStreamingThrottledStoreMessages<TState, TMessages>(
+  store: SubscribableStore<TState>,
+  selectMessages: (state: TState) => TMessages,
+  selectStreaming: (state: TState) => boolean,
+): TMessages {
   const trackerRef = React.useRef<{
     store: SubscribableStore<TState>
     tracker: StoreMessagesTracker<TState, TMessages>
   } | null>(null)
-  if (live && (trackerRef.current === null || trackerRef.current.store !== store)) {
+  if (trackerRef.current === null || trackerRef.current.store !== store) {
     trackerRef.current = {
       store,
       tracker: createStoreMessagesTracker(store, selectMessages, selectStreaming),
     }
   }
-  const tracker = live && trackerRef.current ? trackerRef.current.tracker : null
-  if (tracker) tracker.updateSelectors(selectMessages, selectStreaming)
+  const tracker = trackerRef.current.tracker
+  tracker.updateSelectors(selectMessages, selectStreaming)
 
   const subscribe = React.useCallback(
-    (onStoreChange: () => void) => (tracker ? tracker.subscribe(onStoreChange) : () => {}),
+    (onStoreChange: () => void) => tracker.subscribe(onStoreChange),
     [tracker],
   )
-  const getSnapshot = React.useCallback((): TMessages => {
-    if (tracker) return tracker.getSnapshot()
-    // 单测等把 useChatStore mock 成纯 selector 函数(无 getState/subscribe)时走只读取值,
-    // 不建立外部订阅;真实运行期的 zustand bound store 恒带 getState/subscribe,不会到这里。
-    return (store as unknown as (selector: (state: TState) => TMessages) => TMessages)(
-      selectMessages,
-    )
-  }, [tracker, store, selectMessages])
+  const getSnapshot = React.useCallback((): TMessages => tracker.getSnapshot(), [tracker])
   return React.useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
