@@ -24,7 +24,7 @@ import { ADD_TEXT_REFERENCE_EVENT } from '@/components/chat/annotation-anchor'
 export const VISUAL_STYLE_FIELDS = [
   'color',
   'backgroundColor',
-  'border border-stroke-default',
+  'border',
   'borderRadius',
   'fontSize',
   'margin',

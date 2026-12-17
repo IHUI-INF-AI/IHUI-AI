@@ -5,7 +5,6 @@
 'use client'
 
 import * as React from 'react'
-import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { BarChart3, Clock, Loader2 } from 'lucide-react'
 
@@ -13,7 +12,7 @@ import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle 
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
-import { durationFmt, scoreCls, type EvalRun } from './eval-shared'
+import { durationFmt, scoreCls, type EvalRun, type EvalRunResult } from './eval-shared'
 
 interface RunDetailDialogProps {
   run: EvalRun | null
