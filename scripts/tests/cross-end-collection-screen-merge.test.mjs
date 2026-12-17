@@ -34,7 +34,11 @@ test('合并结果:favorites/FollowingScreen 两枚兄弟屏已从共享层删�
     `${SHARED}/favorites/FavoritesScreen.tsx`,
     `${SHARED}/following/FollowingScreen.tsx`,
   ]) {
-    assert.equal(existsSync(rel(gone)), false, `${gone} 仍在位:重复屏又长回来了(要加回请先证明它不是子集)`)
+    assert.equal(
+      existsSync(rel(gone)),
+      false,
+      `${gone} 仍在位:重复屏又长回来了(要加回请先证明它不是子集)`,
+    )
   }
   // 父目录一并收干净,空目录留在那儿会被 IDE / 后续 glob 读成"这一族还在"
   for (const goneDir of [`${SHARED}/favorites`, `${SHARED}/following`]) {
@@ -64,7 +68,11 @@ test('收藏族:取数与渲染各只有一份,Favorites 路由不再自立第�
   assert.match(model, /export function useFavoriteScreenModel/)
 
   const alias = read(`${RN}/FavoritesScreen.tsx`)
-  assert.match(alias, /from '@ihui\/rn-app'/, 'Favorites 路由必须仍委托共享层(门 237 R4 的下沉率锚点)')
+  assert.match(
+    alias,
+    /from '@ihui\/rn-app'/,
+    'Favorites 路由必须仍委托共享层(门 237 R4 的下沉率锚点)',
+  )
   assert.match(alias, /useFavoriteScreenModel/)
   for (const second of ['getFavorites', 'deleteFavorite', 'usePaginatedList']) {
     assert.equal(
@@ -96,9 +104,17 @@ test('收藏族:Favorite 双路由已并入 Favorites(2026-12-17 裁决),不得�
   )
   assert.equal(/^\s*['"]?Favorite['"]?:/m.test(gen), false, '生成物不得再出现 Favorite 屏幕')
   const uiRoutesText = read('apps/mobile-rn/src/constants/ui-routes.generated.ts')
-  assert.equal(/name:\s*['"]Favorite['"]/.test(uiRoutesText), false, 'RN AI 可导航白名单不得留 Favorite 路由')
+  assert.equal(
+    /name:\s*['"]Favorite['"]/.test(uiRoutesText),
+    false,
+    'RN AI 可导航白名单不得留 Favorite 路由',
+  )
   const routeMapText = read('apps/miniapp-taro/src/rn-compat/route-map.generated.ts')
-  assert.equal(/^\s*Favorite:/m.test(routeMapText), false, '小程序 RN 路由映射不得留 Favorite 死条目')
+  assert.equal(
+    /^\s*Favorite:/m.test(routeMapText),
+    false,
+    '小程序 RN 路由映射不得留 Favorite 死条目',
+  )
 })
 
 test('关注族:FollowingScreen 从未有 RN 消费方(路由与屏文件都不在位)', () => {
@@ -128,7 +144,9 @@ test('镜像凭据与登记表仍指向存活的超集屏(门 237 R1 的三文�
     assert.ok(existsSync(rel(entry.rn)), `登记表指向的 RN 屏不在位: ${entry.rn}`)
   }
   // 小程序两张页各自只声明一枚共享屏:一页两声明就是假精度
-  const decl = (p) => [...read(p).matchAll(/packages\/app\/src\/features\/([a-z-]+)\/([A-Z]\w*Screen)/g)]
+  const decl = (p) => [
+    ...read(p).matchAll(/packages\/app\/src\/features\/([a-z-]+)\/([A-Z]\w*Screen)/g),
+  ]
   for (const [page, only] of [
     ['apps/miniapp-taro/src/pkg-user/favorites/index.tsx', 'favorite/FavoriteScreen'],
     ['apps/miniapp-taro/src/pkg-user/following/index.tsx', 'follow/FollowScreen'],
