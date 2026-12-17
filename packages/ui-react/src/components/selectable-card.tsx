@@ -87,7 +87,7 @@ const cardVariants = cva(
       // 为什么需要这一档:卡片 border 是 1px,选中若把 border 换成强调色再变粗成 2px,
       // 整卡会比邻居多占 1px、一行卡片里出现错位。outline 不占布局,是 AGENTS §4
       // 「状态不改宽,仅强调容器允许 2px」唯一合规的「加粗」写法。
-      // 原写法 `outline-border` 是旧别名,这里改用角色正名 `outline-stroke-default`(同值)。
+      // 选中描边统一取角色正名 `outline-stroke-default`(旧别名已删除)。
       {
         variant: 'ring',
         selected: true,

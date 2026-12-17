@@ -903,7 +903,7 @@ function createStyles(tk: AppThemeTokens) {
     emptyExtra: { gap: rnSpacing.sm },
 
     headerActions: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    chipOn: { backgroundColor: tk.stroke.selected, borderColor: tk.stroke.selected },
+    chipOn: { backgroundColor: tk.brand.cta, borderColor: tk.stroke.selected },
     chipText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,

@@ -563,7 +563,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.inputBg,
     },
-    permChipOn: { borderColor: tk.stroke.selected, backgroundColor: tk.stroke.subtle },
+    permChipOn: { borderColor: tk.stroke.selected, backgroundColor: tk.surface.muted },
     permText: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,

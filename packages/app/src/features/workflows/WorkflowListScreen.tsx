@@ -445,7 +445,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       borderColor: tk.stroke.strong,
       backgroundColor: tk.surface.muted,
     },
-    chipActive: { backgroundColor: tk.stroke.selected, borderColor: tk.stroke.selected },
+    chipActive: { backgroundColor: tk.brand.cta, borderColor: tk.stroke.selected },
     chipText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,

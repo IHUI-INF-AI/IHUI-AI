@@ -764,7 +764,7 @@ export function TagsView() {
                     'group relative h-9 min-w-0 max-w-[200px] cursor-pointer gap-1 pl-8 pr-1 text-label',
                     active
                       ? // active(当前显示页面):外描边突出当前页,不占元素内部空间。
-                        //   2026-08-13 用户反馈:pure black/white 太突兀,定稿 outline-2 outline-border(主题灰)。
+                        //   2026-08-13 用户反馈:pure black/white 太突兀,定稿 outline-2 outline-stroke-default(主题灰)。
                         //   2026-08-17 重构误回退成 outline-black/white,现恢复定稿方案(见 85294855d5)。
                         'bg-card font-medium text-foreground hover:bg-card outline outline-2 outline-stroke-default'
                       : isPinned

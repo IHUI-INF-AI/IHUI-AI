@@ -358,8 +358,8 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
-    noticeSuccess: { backgroundColor: tk.stroke.successer, borderColor: tk.stroke.success },
-    noticeError: { backgroundColor: tk.stroke.danger, borderColor: tk.stroke.danger },
+    noticeSuccess: { backgroundColor: tk.success.lighter, borderColor: tk.stroke.success },
+    noticeError: { backgroundColor: tk.danger.light, borderColor: tk.stroke.danger },
     noticeText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,

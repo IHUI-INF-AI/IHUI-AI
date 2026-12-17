@@ -467,7 +467,7 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
       marginRight: rnSpacing.sm,
       backgroundColor: tk.surface.card,
     },
-    classChipOn: { backgroundColor: tk.stroke.selected, borderColor: tk.stroke.selected },
+    classChipOn: { backgroundColor: tk.brand.cta, borderColor: tk.stroke.selected },
     classChipText: {
       color: tk.text.primary,
       fontSize: rnType.caption.size,

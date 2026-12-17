@@ -428,7 +428,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    chipActive: { borderColor: tk.stroke.selected, backgroundColor: tk.stroke.subtle },
+    chipActive: { borderColor: tk.stroke.selected, backgroundColor: tk.surface.muted },
     chipDisabled: { opacity: 0.55 },
     chipText: {
       fontSize: rnType.body.size,

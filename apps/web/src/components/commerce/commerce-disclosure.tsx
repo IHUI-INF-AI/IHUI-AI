@@ -17,7 +17,7 @@ import {
 } from '@/components/legal/business-license-dialog'
 
 const LINK_CLASS = 'whitespace-nowrap transition-colors hover:text-primary'
-const SEP = <span className="text-border">·</span>
+const SEP = <span className="text-stroke-default">·</span>
 
 export function CommerceDisclosure() {
   const t = useTranslations('footer')
@@ -29,7 +29,7 @@ export function CommerceDisclosure() {
       <p className="font-medium text-foreground/80">{t('companyName')}</p>
       <p className="mt-1">
         {tbl('creditCode')} {BUSINESS_LICENSE_PUBLIC.creditCode}
-        <span className="mx-1.5 text-border">|</span>
+        <span className="mx-1.5 text-stroke-default">|</span>
         {tbl('address')} {BUSINESS_LICENSE_PUBLIC.address}
       </p>
       <p className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">

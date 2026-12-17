@@ -475,7 +475,7 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
       data-i18n-key={renderedI18nKey}
     >
       {depth > 0 && (
-        <div className="absolute left-0 top-1 bottom-1 w-px bg-border/40" aria-hidden />
+        <div className="absolute left-0 top-1 bottom-1 w-px bg-stroke-default/40" aria-hidden />
       )}
       {depth === 0 && (
         <div

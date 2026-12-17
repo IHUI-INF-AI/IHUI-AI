@@ -289,7 +289,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    channelChipActive: { backgroundColor: tk.stroke.selected, borderColor: tk.stroke.selected },
+    channelChipActive: { backgroundColor: tk.brand.cta, borderColor: tk.stroke.selected },
     channelText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,

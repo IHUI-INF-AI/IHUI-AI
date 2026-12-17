@@ -811,7 +811,7 @@ function SyncHistoryTimeline() {
       {open && (
         <div className="relative ml-2 mt-2 space-y-2 pl-4">
           {/* 时间轴线(absolute span,非单边 border) */}
-          <span aria-hidden className="absolute bottom-0 left-0 top-0 w-px bg-border/60" />
+          <span aria-hidden className="absolute bottom-0 left-0 top-0 w-px bg-stroke-default/60" />
           {isLoading ? (
             <div className="flex items-center gap-2 py-2 text-label text-muted-foreground">
               <Loader2 className="h-3 w-3 animate-spin" />
@@ -848,7 +848,7 @@ function SyncHistoryItem({
       {/* 时间轴圆点(装饰点,豁免 rounded-full) */}
       <span
         aria-hidden
-        className="absolute -left-4 top-1.5 h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-border"
+        className="absolute -left-4 top-1.5 h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-stroke-default"
       />
       <div className="flex flex-wrap items-center gap-2 text-size-caption">
         <span className="tabular-nums text-muted-foreground">

@@ -77,9 +77,12 @@ const ROLES = [
 ]
 const ROLE_SET = new Set(ROLES)
 const ALPHA_ROLES = new Set(['subtle', 'default', 'strong', 'inverse', 'field'])
-const LEGACY_VAR = /--color-(border|input|ring|border-medium|border-light)\b/
+const LEGACY_VAR = /--color-(border-medium|border-light|border|input|ring)(?![\w-])/
 const LEGACY_CLASS =
   /^(?:border-(?:border|input|ring|border-medium|border-light|master-[a-z-]+)|ring-(?:ring|border|border-medium|master-[a-z-]+)|outline-(?:border|input|ring|master-[a-z-]+))(?:\/[\d.]+)?$/
+/** 全工具前缀的旧描边颜色类(防回潮,含带变体前缀与透明度后缀的写法) */
+const LEGACY_UTIL =
+  /(?<![A-Za-z0-9_/.$\-])(?:[A-Za-z0-9_\-\[\]&=>~*+.%#]+:)*!?(?:bg|text|fill|stroke|divide|placeholder|decoration|from|via|to|shadow|caret|accent|outline|ring|border(?:-[trblxyse])?)-(?:border|input|ring|border-medium|border-light)(?:\/[\d.]+)?(?![A-Za-z0-9_-])/
 const SCAN_ROOTS = [
   'apps/web/src',
   'apps/web/app',
@@ -669,6 +672,10 @@ for (const file of filesToScan) {
     if (file !== 'packages/design-tokens/src/token-registry.ts' && LEGACY_VAR.test(line)) {
       add('R2', file, no, `历史描边变量已禁用: ${LEGACY_VAR.exec(line)?.[0]}`)
     }
+    if (file !== 'packages/design-tokens/src/token-registry.ts') {
+      const legacyUtil = LEGACY_UTIL.exec(line)
+      if (legacyUtil) add('R2', file, no, `历史描边工具类已禁用: ${legacyUtil[0]}`)
+    }
 
     // CSS 声明式检查(含 TS/TSX 内联 CSS 字符串)
     for (const m of line.matchAll(CSS_DECL)) {
@@ -735,7 +742,7 @@ for (const file of filesToScan) {
     if (classText && /(?:\/\^|new RegExp).*?(?:border|ring|outline)/.test(classText)) continue
     if (classText && /(?:border|ring|outline)/.test(classText)) {
       const TOKEN_RE =
-        /(?<![A-Za-z0-9_/.$-])(!?(?:[A-Za-z0-9_\-\[\]&=>~*+.%#]+:)*!?(?:border|ring|outline)(?:-[A-Za-z0-9#\[\]()./%_-]+)?)(?![A-Za-z0-9_-])/g
+        /(?<![A-Za-z0-9_/.$-])(!?(?:[A-Za-z0-9_\-\[\]&=>~*+.%#]+:)*!?(?:border|ring|outline)(?:-\[[^\]\s]+\]|-[A-Za-z0-9#./%_-]+)?)(?![A-Za-z0-9_-])/g
       for (const m of classText.matchAll(TOKEN_RE)) {
         const tok = m[1]
         // 跳过 JS 对象键/属性尾部冒号(如 border: / borderColor:)

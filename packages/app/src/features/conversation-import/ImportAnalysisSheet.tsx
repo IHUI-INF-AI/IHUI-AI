@@ -384,7 +384,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing['sm-loose'],
       gap: rnSpacing['2xs'],
     },
-    scenarioRowActive: { borderColor: tk.stroke.selected, backgroundColor: tk.stroke.subtle },
+    scenarioRowActive: { borderColor: tk.stroke.selected, backgroundColor: tk.surface.muted },
     scenarioTitle: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,

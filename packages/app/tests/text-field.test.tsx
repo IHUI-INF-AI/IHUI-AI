@@ -183,7 +183,7 @@ describe('TextField 与 web/小程序同源', () => {
   // 宽度档已按文档口径经 BORDER_WIDTH_CLASS 映射自 @ihui/shared/ui/input-spec
   // (packages/ui-react/src/components/input.tsx:30 定义 `{ 1: 'border' }`、:41 铺设),
   // 色档字面量按同一文件的注释(:21-24「类名字面量必须留在本文件」)留在 :44 单列一行。
-  // 旧断言 `/border border-input/` 把「同一条 class 字符串里的排版相邻」当成了契约,
+  // 旧断言把「同一条 class 字符串里的排版相邻」当成了契约,
   // 实现缩到档位映射后即假红 —— 两件都丢才是真红,于是拆成两把尺子并按原文摘除取证。
   const WIDTH_TIER = /BORDER_WIDTH_CLASS\s*(?::[^=\n]+)?=\s*\{[^{}]*\bborder\b[^{}]*\}/
   const COLOR_TIER = /['"]border-stroke-field['"]/

@@ -3161,7 +3161,7 @@ export function AISidePanel() {
               >
                 <span
                   aria-hidden="true"
-                  className="h-1 w-10 rounded-xs bg-border/70 transition-[width,background-color] duration-150 group-hover:w-12 group-hover:bg-foreground/30 group-active:w-12 group-active:bg-foreground/45"
+                  className="h-1 w-10 rounded-xs bg-stroke-default/70 transition-[width,background-color] duration-150 group-hover:w-12 group-hover:bg-foreground/30 group-active:w-12 group-active:bg-foreground/45"
                 />
                 {/* 收起态的解释(2026-12-10 立,2026-12-11 改为常驻):面板被拉近满高会**自动**
                     收成这条输入条,这时必须一直有句话告诉用户"它没坏、点箭头能回去"。

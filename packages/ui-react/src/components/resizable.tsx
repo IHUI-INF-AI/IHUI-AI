@@ -92,7 +92,7 @@ export const ResizableHandle = React.forwardRef<HTMLDivElement, ResizableHandleP
         {/* 内层可见细线(双层 div 结构,禁用 before: 伪元素方案) */}
         <div
           className={cn(
-            'rounded bg-border/50 transition-colors hover:bg-border',
+            'rounded bg-stroke-default/50 transition-colors hover:bg-stroke-default',
             isHorizontal(direction) ? 'h-8 w-0.5' : 'w-8 h-0.5',
           )}
         />

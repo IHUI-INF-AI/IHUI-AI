@@ -38,7 +38,7 @@
  *
  * 浅色优雅风,无霓虹/无渐变,系统字体(无 ttf),复用 @ihui/design-tokens 的 rnLightTokens。
  */
-import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
+import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react'
 import {
   Platform,
   Pressable,
@@ -64,6 +64,9 @@ import {
 import { useWrapFocus } from '../hooks/use-wrap-focus'
 import { Search, Mic, Keyboard, X } from 'lucide-react-native'
 import { Tappable } from '@ihui/ui-native/tappable'
+
+/** 跨端输入框实例句柄:RN 为 TextInput 类实例,小程序为 rn-compat 的命令式句柄。 */
+export type SearchInputRef = ComponentRef<typeof TextInput>
 
 export interface SearchInputProps {
   value: string
@@ -93,7 +96,7 @@ export interface SearchInputProps {
    * 转发到内部 TextInput 的 ref —— 供"打开弹层即聚焦"这类既有场景使用。
    * 不设这一位会逼调用方回退到手搓搜索井,所以它是本出口的必备能力位,不是可选项。
    */
-  inputRef?: Ref<TextInput>
+  inputRef?: Ref<SearchInputRef>
   /** 测试标识(挂在输入本体上,与旧 TextField 的 testID 语义一致) */
   testID?: string
   /**

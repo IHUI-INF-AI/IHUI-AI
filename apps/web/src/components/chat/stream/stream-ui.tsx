@@ -533,7 +533,7 @@ export function StreamGroup({
           'absolute left-[7px] w-px transition-colors',
           // 引导线只在展开且确有内容时出现,收起态保持零装饰。
           // 起点落在头行下沿(top-6 = 头行 24px 高;头行与普通行同档后同步改),不从语义图标底部钻出来。
-          open ? 'top-6 bottom-1 bg-border/70' : 'h-0 opacity-0',
+          open ? 'top-6 bottom-1 bg-stroke-default/70' : 'h-0 opacity-0',
         )}
       />
       <div className="flex items-center gap-1">

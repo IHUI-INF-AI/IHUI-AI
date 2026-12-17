@@ -386,7 +386,7 @@ export function LiveUsageChip({ usage, model }: { usage: unknown; model?: string
   return (
     <Tooltip content={detail}>
       <span
-        className="inline-flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-md border border-primary/20 bg-primary/5 px-2 py-0.5 text-label text-muted-foreground/90"
+        className="inline-flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-md border border-stroke-selected/20 bg-primary/5 px-2 py-0.5 text-label text-muted-foreground/90"
         data-testid="message-live-usage"
         aria-label={t('messageUsage.ariaLabel')}
       >
@@ -396,7 +396,7 @@ export function LiveUsageChip({ usage, model }: { usage: unknown; model?: string
         </span>
         {prompt !== null && (
           <>
-            <span className="h-2.5 w-px shrink-0 bg-border" aria-hidden />
+            <span className="h-2.5 w-px shrink-0 bg-stroke-default" aria-hidden />
             <span className="tabular-nums">
               {t('sessionUsage.promptTokens')} {formatCompactTokens(prompt)}
             </span>
@@ -404,7 +404,7 @@ export function LiveUsageChip({ usage, model }: { usage: unknown; model?: string
         )}
         {hasReasoning && (
           <>
-            <span className="h-2.5 w-px shrink-0 bg-border" aria-hidden />
+            <span className="h-2.5 w-px shrink-0 bg-stroke-default" aria-hidden />
             <span className="tabular-nums">
               {tm('reasoningTokens')} {formatCompactTokens(reasoning ?? 0)}
             </span>
@@ -412,14 +412,14 @@ export function LiveUsageChip({ usage, model }: { usage: unknown; model?: string
         )}
         {completion !== null && (!hasReasoning || (content ?? 0) > 0) && (
           <>
-            <span className="h-2.5 w-px shrink-0 bg-border" aria-hidden />
+            <span className="h-2.5 w-px shrink-0 bg-stroke-default" aria-hidden />
             <span className="tabular-nums">
               {t('sessionUsage.completionTokens')}{' '}
               {formatCompactTokens(hasReasoning ? (content ?? 0) : completion)}
             </span>
           </>
         )}
-        <span className="h-2.5 w-px shrink-0 bg-border" aria-hidden />
+        <span className="h-2.5 w-px shrink-0 bg-stroke-default" aria-hidden />
         <span className="tabular-nums opacity-70" suppressHydrationWarning>
           ≈ {totalCost === null ? '—' : formatEstimatedCny(totalCost)}
         </span>

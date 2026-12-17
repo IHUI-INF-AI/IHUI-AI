@@ -548,7 +548,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.subtle,
     },
-    methodCardActive: { borderColor: tk.stroke.warning, backgroundColor: tk.stroke.subtle },
+    methodCardActive: { borderColor: tk.stroke.warning, backgroundColor: tk.surface.muted },
     methodBadge: {
       minWidth: 26,
       minHeight: 26,

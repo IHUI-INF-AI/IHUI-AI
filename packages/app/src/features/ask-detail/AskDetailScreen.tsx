@@ -180,7 +180,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
       marginBottom: rnSpacing.md,
     },
-    accepted: { borderColor: tk.stroke.success, backgroundColor: tk.stroke.success },
+    accepted: { borderColor: tk.stroke.success, backgroundColor: tk.success.light },
     answerHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     acceptedTag: {
       fontSize: rnType.caption.size,

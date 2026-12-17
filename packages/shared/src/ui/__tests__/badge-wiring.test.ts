@@ -13,7 +13,7 @@
  *     只 import 不用 = 「造好没装车」,而这正是本票唯一真正要防的事(视觉照旧分叉,
  *     账上却写着已收口);
  *  ④ 平台专属项保留 —— web 的 hover / focus-ring / transition-colors / inline-flex、
- *     RN 的 flex-row / accessibilityRole / border-border 是"承载机制差异,允许不同形",
+ *     RN 的 flex-row / accessibilityRole / border-stroke-default 是"承载机制差异,允许不同形",
  *     下沉时误删即属越界收口;反向混入同样要拦(不该下沉却下沉了);
  *  ⑤ 导出面不回退 —— Badge / badgeVariants 两端壳与两端桶都在位,防调用点断供;
  *  ⑥ 档名集合两端一致 + 色档分歧在案 ——
@@ -205,7 +205,7 @@ function platformOnlyProblems(src: string, side: string): string[] {
   if (side === 'RN') {
     if (!/flex-row/.test(code)) out.push('RN 壳丢了平台专属 flex-row(横排承载)')
     if (!/accessibilityRole/.test(code)) out.push('RN 壳丢了平台专属 accessibilityRole')
-    if (!/border-border/.test(code)) out.push('RN 壳丢了平台专属 border-border(边框色类)')
+    if (!/border-stroke-default/.test(code)) out.push('RN 壳丢了平台专属 border-stroke-default(边框色类)')
     if (/hover:/.test(code)) out.push('RN 壳混入了 web 专属 hover:(无 CSS :hover 通道)')
     if (/focus:/.test(code)) out.push('RN 壳混入了 web 专属 focus:(无 CSS :focus 通道)')
     if (/inline-flex/.test(code)) out.push('RN 壳混入了 web 专属 inline-flex')
@@ -396,7 +396,7 @@ describe('④ 平台专属项:允许不同形,但不许下沉时误删,也不许
     expect(platformOnlyProblems(WEB_SRC, 'web')).toEqual([])
   })
 
-  it('现态:RN 保留 flex-row / accessibilityRole / border-border,且不混入 web 通道', () => {
+  it('现态:RN 保留 flex-row / accessibilityRole / border-stroke-default,且不混入 web 通道', () => {
     expect(platformOnlyProblems(RN_SRC, 'RN')).toEqual([])
   })
 

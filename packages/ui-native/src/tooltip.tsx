@@ -22,7 +22,7 @@ import {
  *  - `ANIM_DURATION` / `MAX_WIDTH`:本端单端档,web 端没有对应槽位(属产品定档,spec 头注已登记待裁);
  *  - `delayLongPress={300}` 长按触发:移动端无 hover 通道,web 是 hover/focus(规则6 机制差,不下沉);
  *  - `Modal` + `measureInWindow` 自绘定位:本端的定位承载,web 走 Radix Popper 的 `sideOffset` prop;
- *  - `border-border`:nativewind 不继承 web tokens 的边框默认色,须显式给边框色类;
+ *  - `border border-stroke-default`:nativewind 不继承 web tokens 的边框默认色,须显式给边框色类;
  *  - 无 `z-popover` / `overflow-hidden` / Arrow:本端没有 z-index 通道、不经父容器裁剪、无箭头件;
  *  - 字色落内层 Text:View 不着字色(web 落在 Content 根);
  *  - 类名字面量:必须留在本文件 —— nativewind 只扫本包源,spec 文件不在扫描面内,拼串产不出规则。

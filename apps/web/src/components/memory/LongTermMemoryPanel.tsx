@@ -168,7 +168,7 @@ export default function LongTermMemoryPanel() {
           <NativeSelect
             value={type}
             onChange={(e) => setType(e.target.value)}
-            className="rounded-md border bg-background px-2 py-1.5 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+            className="rounded-md border border-stroke-default bg-background px-2 py-1.5 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
           >
             <option value="">{t('all')}</option>
             {MEMORY_TYPES.map((mt) => (
@@ -183,7 +183,7 @@ export default function LongTermMemoryPanel() {
           <NativeSelect
             value={importanceMin}
             onChange={(e) => setImportanceMin(Number(e.target.value))}
-            className="rounded-md border bg-background px-2 py-1.5 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+            className="rounded-md border border-stroke-default bg-background px-2 py-1.5 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
           >
             <option value={0}>{t('all')}</option>
             <option value={3}>≥3</option>
@@ -198,13 +198,13 @@ export default function LongTermMemoryPanel() {
 
       {/* 手动新增 */}
       {newOpen && (
-        <div className="mb-4 rounded-xl border p-3">
+        <div className="mb-4 rounded-xl border border-stroke-default p-3">
           <label className="mb-2 flex items-center gap-1.5 text-body font-medium">
             {t('type')}
             <NativeSelect
               value={newType}
               onChange={(e) => setNewType(e.target.value)}
-              className="rounded-md border bg-background px-2 py-1 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+              className="rounded-md border border-stroke-default bg-background px-2 py-1 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
             >
               {MEMORY_TYPES.map((mt) => (
                 <option key={mt} value={mt}>
@@ -218,13 +218,13 @@ export default function LongTermMemoryPanel() {
             onChange={(e) => setNewContent(e.target.value)}
             placeholder={t('contentPlaceholder')}
             rows={2}
-            className="w-full rounded-md border bg-background px-3 py-2 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+            className="w-full rounded-md border border-stroke-default bg-background px-3 py-2 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
           />
           <div className="mt-2 flex justify-end gap-2">
             <Button
               variant="bare"
               onClick={() => setNewOpen(false)}
-              className="h-auto rounded-md border border-input px-3 py-1.5 text-body transition hover:bg-muted"
+              className="h-auto rounded-md border border-stroke-field px-3 py-1.5 text-body transition hover:bg-muted"
             >
               {t('cancel')}
             </Button>
@@ -261,7 +261,7 @@ export default function LongTermMemoryPanel() {
         </div>
       )}
       {empty && (
-        <div className="flex items-center justify-center gap-2 rounded-xl border py-16 text-body text-muted-foreground">
+        <div className="flex items-center justify-center gap-2 rounded-xl border border-stroke-default py-16 text-body text-muted-foreground">
           <Search className="h-5 w-5" /> {t('empty')}
         </div>
       )}
@@ -271,7 +271,7 @@ export default function LongTermMemoryPanel() {
           {items.map((entry) => {
             const label = MEMORY_TYPE_LABELS[entry.type] ?? entry.type
             return (
-              <div key={entry.memory_id} className="rounded-xl border p-3">
+              <div key={entry.memory_id} className="rounded-xl border border-stroke-default p-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded bg-cta/10 px-1.5 py-0.5 text-label font-medium text-primary">
                     {label}
@@ -290,7 +290,7 @@ export default function LongTermMemoryPanel() {
                         void runOp(() => markMemoryImportant(entry.memory_id), entry.memory_id)
                       }
                       disabled={busyId === entry.memory_id || entry.importance >= 5}
-                      className="h-auto inline-flex items-center gap-1 rounded-md border border-input px-2 py-1 text-label transition hover:bg-muted disabled:opacity-40"
+                      className="h-auto inline-flex items-center gap-1 rounded-md border border-stroke-field px-2 py-1 text-label transition hover:bg-muted disabled:opacity-40"
                     >
                       {busyId === entry.memory_id ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -305,7 +305,7 @@ export default function LongTermMemoryPanel() {
                         void runOp(() => deleteMemoryEntry(entry.memory_id), entry.memory_id)
                       }
                       disabled={busyId === entry.memory_id}
-                      className="h-auto inline-flex items-center gap-1 rounded-md border border-destructive/40 px-2 py-1 text-label text-destructive transition hover:bg-destructive/10 disabled:opacity-40"
+                      className="h-auto inline-flex items-center gap-1 rounded-md border border-stroke-danger/40 px-2 py-1 text-label text-destructive transition hover:bg-destructive/10 disabled:opacity-40"
                     >
                       {busyId === entry.memory_id ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -330,7 +330,7 @@ export default function LongTermMemoryPanel() {
                     {(entry.keywords ?? []).map((kw) => (
                       <span
                         key={`k-${kw}`}
-                        className="rounded bg-background px-1.5 py-0.5 text-label text-muted-foreground/70 ring-1 ring-border"
+                        className="rounded bg-background px-1.5 py-0.5 text-label text-muted-foreground/70 ring-1 ring-stroke-default"
                       >
                         {kw}
                       </span>

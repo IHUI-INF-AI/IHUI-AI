@@ -7462,6 +7462,46 @@ const checks = [
     skipEnv: 'HUSKY_SKIP_RN_ICON_SIZES',
     onFailHint: "\n  💡 红 = 图标尺寸没走统一 token(裸数字 / 拿字号当图标 / 本地 ICON 常量)。\n     可交互/列表/顶栏图标统一取 @ihui/design-tokens 的 ICON_SIZES 八档;\n     空态/结果页/二维码占位等非交互大号图形走 DISPLAY_GLYPH_SIZES 三档。\n     单独复验:node scripts/check-rn-icon-sizes.mjs(HEAD 面) / --worktree(含未提交改动)\n     紧急跳过(不推荐):HUSKY_SKIP_RN_ICON_SIZES=1 git commit ...(须在提交信息写定向说明)\n".replace(/\\n/g, '\n'),
   },
+  // 容器描边角色系统(12 角色 + 三档宽度白名单,唯一真相源 packages/design-tokens/src/styles/tokens.css)。
+  // R1 12 角色单源;R2 旧别名/旧工具类清零 + 三档宽度白名单;R3 中性 alpha 角色禁再叠 /N;
+  // R4 角色表齐全;R5 豁免必须有理由。
+  {
+    id: '323',
+    label: '🧱 容器描边体系(blocking:12 角色单源 + 三档宽度白名单 + 旧别名/旧工具类清零)',
+    script: 'check-border-system.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: ['apps/', 'packages/', 'scripts/check-border-system.mjs'],
+    skipEnv: 'HUSKY_SKIP_BORDER_SYSTEM',
+    onFailHint: [
+      '  💡 取角色名:stroke-subtle(嵌套内区)/ stroke-default(卡片面板)/ stroke-strong(弹层菜单)/',
+      '     stroke-inverse(玻璃深色浮层)/ stroke-field(输入控件)/ stroke-focus(聚焦,唯一墨档)/',
+      '     stroke-selected(选中强调)/ stroke-danger/warning/success/info/brand-ai(语义反馈)。',
+      '  💡 宽度只允许三档:STROKE_WIDTH.hairline/base/emphasis(0.5 / 1 / 2),禁任意 px 字面量。',
+      '  💡 不得在 alpha 角色上再写 /N(subtle/default/strong/inverse/field 已是 alpha),',
+      '     旧 --color-border/--color-input/--color-ring/--color-border-medium 与对应工具类已清零。',
+      '  单独复验:node scripts/check-border-system.mjs',
+    ].join('\n'),
+  },
+  // --- UI 按钮描边颜色对账(裸 border 藏全局默认,2026-11-11 实拍事故同源,1 项,blocking)---
+  // 判据与 OUT_OF_SCOPE(CSS `border:` 简写面、RN StyleSheet 分离声明面)逐条见脚本头注;
+  // 台账 scripts/button-border-color-baseline.json 棘轮(键 = 文件|border-color-implicit,只允许下降)。
+  {
+    id: '315',
+    label: '按钮描边颜色显式化对账(裸 border 无基础色 ⇒ border-color-implicit)',
+    script: 'check-button-border-color.mjs',
+    args: [],
+    mode: 'blocking',
+    skipEnv: 'HUSKY_SKIP_BUTTON_BORDER_COLOR',
+    stagedTriggers: ['apps/', 'packages/'],
+    onFailHint: [
+      '  💡 按钮类元素写了描边宽度类(border/border-2/…)却没有无状态修饰的显式描边颜色类 ⇒',
+      '     非 hover 态落 @layer base 全局默认档(2026-11-11 实拍:同屏快捷按钮描边深浅不一)。',
+      '  修法:写 `border border-<色>`,或引用 packages/design-tokens/src/button-variants.ts 的',
+      '     共享描边档(值按被审面解析,门内不认字符串副本)。',
+      '  判据与 CSS/RN 面 OUT_OF_SCOPE 见 scripts/check-button-border-color.mjs 头注;台账只允许下降。',
+    ].join('\n'),
+  },
 ]
 
 // === push 门检查集(2026-08-31 新增) ===
@@ -8619,27 +8659,6 @@ const pushGateChecks = [
       '',
     ].join('\n'),
   },
-  // --- UI 按钮描边颜色对账(裸 border 藏全局默认,2026-11-11 实拍事故同源,1 项,blocking)---
-  // 判据与 OUT_OF_SCOPE(CSS `border:` 简写面、RN StyleSheet 分离声明面)逐条见脚本头注;
-  // 台账 scripts/button-border-color-baseline.json 棘轮(键 = 文件|border-color-implicit,只允许下降)。
-  // ⚠️ 同型事故(门 150 头注):注册必须进主 checks 数组 —— runner 迭代入口是
-  // `pushGate ? pushGateChecks : checks`,被并进 pushGateChecks 等于没装;镜像 T1 钉这一条。
-  {
-    id: '315',
-    label: '按钮描边颜色显式化对账(裸 border 无基础色 ⇒ border-color-implicit)',
-    script: 'check-button-border-color.mjs',
-    args: [],
-    mode: 'blocking',
-    skipEnv: 'HUSKY_SKIP_BUTTON_BORDER_COLOR',
-    stagedTriggers: ['apps/', 'packages/'],
-    onFailHint: [
-      '  💡 按钮类元素写了描边宽度类(border/border-2/…)却没有无状态修饰的显式描边颜色类 ⇒',
-      '     非 hover 态落 @layer base 全局默认档(2026-11-11 实拍:同屏快捷按钮描边深浅不一)。',
-      '  修法:写 `border border-<色>`,或引用 packages/design-tokens/src/button-variants.ts 的',
-      '     共享描边档(值按被审面解析,门内不认字符串副本)。',
-      '  判据与 CSS/RN 面 OUT_OF_SCOPE 见 scripts/check-button-border-color.mjs 头注;台账只允许下降。',
-    ].join('\n'),
-  },
   // 2026-11-12 立:投影(阴影)唯一源。此前全仓 652 处散写投影(Tailwind 默认档类名 554 处、
   // 具体 px 模糊半径 / 字面色值 88 处、RN 写死四元组 24 处),同一张卡片三端三个深浅,
   // 而尺子只有"写完"没有"装车" —— 按 §0.9「造好没装车 = 没有」补进提交链。
@@ -8729,35 +8748,6 @@ const pushGateChecks = [
       '  自检:node scripts/check-mirror-surface-parity.mjs --self-test(11 例)',
       '  紧急跳过(不推荐):HUSKY_SKIP_MIRROR_SURFACE_PARITY=1 git commit ...',
       '',
-    ].join('\n'),
-  },
-  // 容器描边角色系统(2026-11-15 立):角色层 + Phase 2 收口后防回潮。
-  // R1 角色源头只允许 rgba/var;R2 禁 border-border/N(双层 alpha);R3 border-primary / ring-primary 仅 focus;
-  // R4 ui-react 原语宽度只允许 1/2;R5 三端 8 角色齐全;R6 alpha 角色禁再叠 /N。
-  {
-    id: '323',
-    label: '🧱 容器描边角色系统(blocking:8 角色单源 + 禁双层 alpha / 墨档容器描边)',
-    script: 'check-border-system.mjs',
-    args: [],
-    mode: 'blocking',
-    stagedTriggers: [
-      'apps/web/',
-      'apps/extension/',
-      'apps/miniapp-taro/',
-      'apps/mobile-rn/',
-      'packages/ui-react/',
-      'packages/app/',
-      'packages/shared/',
-      'packages/design-tokens/',
-    ],
-    skipEnv: 'HUSKY_SKIP_BORDER_SYSTEM',
-    onFailHint: [
-      '  💡 取角色名:stroke-subtle(嵌套内区)/ stroke-default(卡片面板)/ stroke-strong(弹层菜单)/',
-      '     stroke-inverse(玻璃深色浮层)/ stroke-field(输入控件)/ stroke-focus(聚焦,唯一墨档)/',
-      '     stroke-selected(选中强调)/ stroke-danger(错误态)。',
-      '  💡 不得在 alpha 角色上再写 /N(subtle/default/strong/inverse/field 已是 alpha),',
-      '     容器描边也不得取 border-primary / ring-primary(聚焦态除外)。',
-      '  单独复验:node scripts/check-border-system.mjs',
     ].join('\n'),
   },
   {

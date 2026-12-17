@@ -19,7 +19,7 @@ import {
  *  ⇒ 取值档一律取自 card-spec,本文件只做"档 → 本端承载类"的映射。
  *
  * 2026-11-23 用户定档:卡片容器静息不画描边,只保留 `bg-card` 表面填充
- * (原 `border border-border` 已移除;页面底 surface.bg 与卡片 surface.card 的色差负责分层)。
+ * (原卡片描边已移除;页面底 surface.bg 与卡片 surface.card 的色差负责分层)。
  */
 const RADIUS_CLASS: Record<typeof CARD_RADIUS_TIER, string> = { lg: 'rounded-lg' }
 const PADDING_CLASS: Record<number, string> = { 12: 'p-md' }

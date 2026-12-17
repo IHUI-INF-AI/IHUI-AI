@@ -738,7 +738,7 @@ const styles = StyleSheet.create({
   },
   // 选中胶囊走 RN 既有范式(ChatTemplatesScreen/ArticleEditScreen 同尺):brand.cta 底 +
   // ctaForeground 字,两态自适应;不得用 surface.light(两态恒白 ⇒ 白卡上选中态不可见)
-  chipActive: { backgroundColor: tokens.stroke.selected, borderColor: tokens.stroke.selected },
+  chipActive: { backgroundColor: tokens.brand.cta, borderColor: tokens.stroke.selected },
   chipActiveText: { color: tokens.brand.ctaForeground },
   chipText: {
     fontSize: rnType.caption.size,

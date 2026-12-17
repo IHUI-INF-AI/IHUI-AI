@@ -834,7 +834,7 @@ export function CollaborationStream({ dispatchId, className }: CollaborationStre
                   // G-877 分割线残余:原 border-l 单边描边改判据认可的"导引轨"机械形
                   // (absolute + top/bottom 上界成对 + w-px 背景细条,视觉等价,不再落在棘轮射程)
                   <span
-                    className="absolute bottom-0 left-1/2 top-3 w-px -translate-x-1/2 bg-border"
+                    className="absolute bottom-0 left-1/2 top-3 w-px -translate-x-1/2 bg-stroke-default"
                     aria-hidden="true"
                   />
                 )}
