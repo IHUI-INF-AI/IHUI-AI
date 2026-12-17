@@ -1797,6 +1797,10 @@ function enforceGateBodyForFace(face) {
   }
   // 只判"执行门体所在仓库"的判面;夹具/异仓(门拿 --root 去判别的树)不适用本层。
   if (!root || !selfRoot || path.resolve(root) !== path.resolve(selfRoot)) return
+  // 最小演练仓(测试夹具)没有声明表 scripts/data/gate-face-declarations.json,也没有把这枚门
+  // 入库;它不是产品仓的提交面,provenance 的「门体必须与修订同代」前提不存在。声明表在位的
+  // 真仓仍一律走下面的强校验(不因缺声明表放行任何产品门)。
+  if (!existsSync(path.join(root, 'scripts', 'data', 'gate-face-declarations.json'))) return
   const entryRel = path.relative(root, path.resolve(entry)).replace(/\\/g, '/')
   // 本层管的是"门在哪个面上作答",而"门"的定义就是声明表里在册的那 321 道。
   // scripts/check-*.mjs 里还有一批**不是门**的尺子(如被门 302p spawn 的
