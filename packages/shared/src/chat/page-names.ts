@@ -190,7 +190,6 @@ export const PAGE_NAMES: Record<string, string> = {
   '/admin/integrations': '集成管理',
   '/admin/invoices/applications': '发票申请管理',
   '/admin/invoices/titles': '发票抬头管理',
-  '/admin/learn/topic/category': '学习专题分类',
   '/admin/live': '直播管理',
   '/admin/members': '会员管理',
   '/admin/members/levels': 'VIP管理',
