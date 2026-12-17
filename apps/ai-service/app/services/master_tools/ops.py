@@ -215,7 +215,7 @@ INPUT_SCHEMA: dict[str, Any] = {
                 "acceptEdits 让写文件等编辑动作走安全自动批准，不开放 bypassPermissions。"
             ),
         },
-        "maxRounds": {"type": "integer", "minimum": 1, "maximum": 6, "description": "debate/critique 轮次"},
+        "maxRounds": {"type": "integer", "minimum": 1, "maximum": 6, "description": "debate/critique 轮次；team 为多轮研讨轮次（执行侧最多 3 轮）"},
         "maxConversationTasks": {
             "type": "integer",
             "minimum": 1,
@@ -817,6 +817,58 @@ def _team_round_to_orchestration(rr: Any) -> Any:
                 "failed": rr.failed,
             }
         ],
+    )
+
+
+def _team_multi_round_to_orchestration(data: dict[str, Any]) -> Any:
+    """把 TeamOrchestrator.run_multi_rounds 的多轮结果归一成 OrchestrationResult。
+
+    与单轮共用同一个出口：steps 取末轮各成员的最新产出，trace 逐轮留存
+    成功/失败数与策略，final_output 取末轮聚合正文，账本与前端不必认识
+    第二种团队结果形状。
+    """
+    from ..agent_orchestrator import AgentStepResult, OrchestrationResult
+
+    rounds: list[dict[str, Any]] = [
+        item for item in (data.get("rounds") or []) if isinstance(item, dict)
+    ]
+    last: dict[str, Any] = rounds[-1] if rounds else {}
+    contributors = last.get("contributors") or []
+    steps = [
+        AgentStepResult(
+            agent_name=str(item.get("name") or ""),
+            input="",
+            output=str(item.get("output") or ""),
+            status=str(item.get("status") or "failed"),
+            duration_ms=float(item.get("duration_ms") or 0.0),
+            error=item.get("error"),
+        )
+        for item in contributors
+        if isinstance(item, dict)
+    ]
+    aggregate = last.get("aggregate") if isinstance(last.get("aggregate"), dict) else {}
+    merged = str(aggregate.get("merged_text") or last.get("summary_context") or "")
+    recommendation = str(aggregate.get("recommendation") or "")
+    if recommendation:
+        merged = f"{merged}\n\n建议:{recommendation}" if merged else recommendation
+    all_ok = bool(rounds) and all(int(item.get("failed") or 0) == 0 for item in rounds)
+    trace = [
+        {
+            "round": item.get("round_index", index),
+            "strategy": item.get("strategy"),
+            "succeeded": int(item.get("succeeded") or 0),
+            "failed": int(item.get("failed") or 0),
+            "summary": str(item.get("summary_context") or "")[:500],
+        }
+        for index, item in enumerate(rounds)
+    ]
+    return OrchestrationResult(
+        orchestration_id=str(last.get("round_id") or "team-multi-round"),
+        steps=steps,
+        final_output=merged,
+        status="completed" if all_ok else "failed",
+        total_duration_ms=round(sum(step.duration_ms for step in steps), 2),
+        trace=trace,
     )
 
 
@@ -2455,6 +2507,8 @@ class AgentOpsTool:
             if mode in ("debate", "critique"):
                 default_rounds = 3 if mode == "debate" else 2
                 estimated = len(resolved) * int(payload.get("maxRounds") or default_rounds)
+            elif mode == "team":
+                estimated = len(resolved) * max(1, min(3, int(payload.get("maxRounds") or 1)))
             elif mode == "hierarchical":
                 estimated = int(payload.get("maxConversationTasks") or 4) * int(
                     payload.get("maxSubTasks") or 5
@@ -2809,13 +2863,32 @@ class AgentOpsTool:
             else:
                 from ..agent_teams import TeamOrchestrator
 
-                team = await TeamOrchestrator(orchestrator=orchestrator).run_round(
-                    objective=goal,
-                    tasks=team_tasks,
-                    strategy=str(payload.get("strategy") or "merge"),
-                    max_concurrency=min(len(team_tasks), 5),
-                )
-                result = _team_round_to_orchestration(team)
+                team_orchestrator = TeamOrchestrator(orchestrator=orchestrator)
+                # team 也支持多轮研讨：第 2 轮起把上一轮聚合摘要真正交到每个成员
+                # 手里（agent_orchestrator.invoke_parallel 注入 round_context），
+                # 最多 3 轮，避免一次调用把账号池额度烧穿。
+                team_rounds = max(1, min(3, int(payload.get("maxRounds") or 1)))
+                if team_rounds > 1:
+                    team_multi = await team_orchestrator.run_multi_rounds(
+                        objective=goal,
+                        rounds=[
+                            {
+                                "tasks": team_tasks,
+                                "strategy": str(payload.get("strategy") or "merge"),
+                                "max_concurrency": min(len(team_tasks), 5),
+                            }
+                            for _ in range(team_rounds)
+                        ],
+                    )
+                    result = _team_multi_round_to_orchestration(team_multi)
+                else:
+                    team = await team_orchestrator.run_round(
+                        objective=goal,
+                        tasks=team_tasks,
+                        strategy=str(payload.get("strategy") or "merge"),
+                        max_concurrency=min(len(team_tasks), 5),
+                    )
+                    result = _team_round_to_orchestration(team)
         except asyncio.CancelledError:
             # 硬取消：先写终态事件和 run 行，再把取消向上抛；不能让父 run 停在 running。
             # 2026-12-14:超时掐断与用户停止同为 CancelledError,按已跑时长分诊,

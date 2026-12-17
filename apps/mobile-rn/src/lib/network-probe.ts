@@ -24,6 +24,7 @@
  */
 import type { ProbeRound, ProbeSample } from '@ihui/shared/utils/connectivity'
 import { API_BASE_URL, APP_USER_AGENT, EGRESS_PROBE_URL } from './config'
+import { fetchWithDirectFallback } from './direct-transport'
 
 /** 健康检查路径(与 API 端 `GET /api/health` 对齐;该路径在 api 侧被记为免鉴权、免审计噪音)。 */
 const PROBE_PATH = '/api/health'
@@ -62,7 +63,7 @@ export async function probeTarget(
     controller.abort()
   }, timeoutMs)
   try {
-    const resp = await fetch(url, {
+    const resp = await fetchWithDirectFallback(url, {
       method: 'GET',
       signal: controller.signal,
       headers: { 'User-Agent': APP_USER_AGENT },

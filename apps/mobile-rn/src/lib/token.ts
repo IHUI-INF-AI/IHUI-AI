@@ -32,6 +32,7 @@ import {
   REFRESH_TOKEN_STORAGE_KEY,
 } from './config'
 import { mobileRnDeviceFingerprintCollector } from './device-fingerprint'
+import { installRnDirectTransports } from './direct-transport'
 import { deleteSecureItem, getSecureItem, setSecureItem } from './auth/secure-store'
 import { classifyRefreshFailureStatus } from './auto-login-policy'
 import {
@@ -316,6 +317,7 @@ async function refreshAccessToken(): Promise<string | null> {
  * 同样不在此处调用 `expireSession()` / `clearToken()`:那会把一次 I/O 故障换成"用户被登出"。
  */
 export async function initApi(): Promise<void> {
+  installRnDirectTransports()
   setBaseUrl(API_BASE_URL)
   setUserAgent(APP_USER_AGENT)
   // 2026-11-17 立:客户端签名(服务端据此认出"自家原生客户端",取代可伪造的 UA 判据)。

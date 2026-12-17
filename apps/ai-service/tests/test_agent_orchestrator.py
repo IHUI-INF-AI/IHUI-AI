@@ -25,7 +25,9 @@ from app.services.agent_orchestrator import (
     AgentRegistry,
     AgentStepResult,
     OrchestrationResult,
+    ROUND_CONTEXT_HEADER,
     agent_orchestrator,
+    task_with_round_context,
 )
 from app.services.memory import memory_store
 
@@ -574,6 +576,55 @@ class TestInvokeParallel:
         for r in result["results"]:
             assert r["status"] == "completed"
             assert r["output"].startswith("done-")
+
+    @pytest.mark.asyncio
+    async def test_invoke_parallel_injects_round_context_into_prompt(self, monkeypatch):
+        """团队多轮协作：上一轮汇总必须真的进入第二轮子代理任务正文。"""
+        seen: dict[str, str] = {}
+
+        async def mock_invoke(
+            agent_name,
+            user_input,
+            session_id=None,
+            model_override=None,
+            progress_callback=None,
+            tool_allow=None,
+            tool_deny=None,
+        ):
+            seen[agent_name] = user_input
+            return AgentStepResult(
+                agent_name=agent_name,
+                input=user_input,
+                output="ok",
+                status="completed",
+                duration_ms=1.0,
+            )
+
+        monkeypatch.setattr(agent_orchestrator, "invoke", mock_invoke)
+        result = await agent_orchestrator.invoke_parallel(
+            [
+                {
+                    "name": "coder",
+                    "task": "第二轮：把方案落成代码",
+                    "context": {"round_context": "第一轮结论：先做登录页，reviewer 提醒补测试"},
+                }
+            ]
+        )
+
+        assert result["ok"] is True
+        assert seen["coder"].startswith("第二轮：把方案落成代码")
+        assert ROUND_CONTEXT_HEADER in seen["coder"]
+        assert "第一轮结论：先做登录页" in seen["coder"]
+        # 返回结构里仍保留原始任务描述，不让内部注入污染调用方账本
+        assert result["results"][0]["task"] == "第二轮：把方案落成代码"
+
+    def test_task_with_round_context_is_idempotent_and_ignores_blank(self):
+        ctx = {"round_context": "上一轮摘要"}
+        once = task_with_round_context("原任务", ctx)
+        assert once.count(ROUND_CONTEXT_HEADER) == 1
+        assert task_with_round_context(once, ctx) == once
+        assert task_with_round_context("原任务", {"round_context": "   "}) == "原任务"
+        assert task_with_round_context("原任务", None) == "原任务"
 
     @pytest.mark.asyncio
     async def test_invoke_parallel_partial_failure(self, monkeypatch):

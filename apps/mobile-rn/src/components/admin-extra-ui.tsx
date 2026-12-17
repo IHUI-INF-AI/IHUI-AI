@@ -10,7 +10,8 @@ import type { ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { CategoryMenu, LabeledField, getTokens } from '@ihui/rn-app'
 import { STROKE_WIDTH, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
-import { Button, Input } from '@ihui/ui-native'
+import { Input } from '@ihui/ui-native'
+export { ActionButton } from './ActionButton'
 
 export type AdminColorScheme = 'light' | 'dark'
 export type AdminTk = ReturnType<typeof getTokens>
@@ -223,33 +224,6 @@ export function ActionRow({ children }: { children: ReactNode }) {
   return <View style={styles.actions}>{children}</View>
 }
 
-export function ActionButton({
-  label,
-  onPress,
-  variant = 'default',
-  loading,
-  disabled,
-}: {
-  label: string
-  onPress: () => void
-  variant?: 'default' | 'outline' | 'destructive'
-  loading?: boolean
-  disabled?: boolean
-}) {
-  return (
-    <Button
-      variant={variant}
-      size="sm"
-      loading={loading}
-      disabled={disabled}
-      onPress={onPress}
-      style={styles.actionBtn}
-    >
-      {label}
-    </Button>
-  )
-}
-
 export function LoadingLine({ tk }: { tk: AdminTk }) {
   return <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>加载中…</Text>
 }
@@ -322,6 +296,5 @@ const styles = StyleSheet.create({
   field: { gap: rnSpacing['2xs'] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
-  actionBtn: { minWidth: 88 },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

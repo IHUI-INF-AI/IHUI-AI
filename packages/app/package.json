@@ -32,6 +32,11 @@
       "import": "./src/features/*.tsx",
       "default": "./src/features/*.tsx"
     },
+    "./features/agent-teams/use-agent-teams": {
+      "types": "./src/features/agent-teams/use-agent-teams.ts",
+      "import": "./src/features/agent-teams/use-agent-teams.ts",
+      "default": "./src/features/agent-teams/use-agent-teams.ts"
+    },
     "./features/master/use-master-chat": {
       "types": "./src/features/master/use-master-chat.ts",
       "import": "./src/features/master/use-master-chat.ts",

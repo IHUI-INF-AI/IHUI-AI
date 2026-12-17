@@ -87,6 +87,8 @@ export function MasterScreenOverlays({
     expandLabel = '扩编',
     onOpenMonetize,
     monetizeLabel = '变现',
+    onOpenTeams,
+    teamsLabel = '协作团队',
     opsGroupLabel = '一人公司',
     onOpenAgentChat,
     memory,
@@ -170,6 +172,8 @@ export function MasterScreenOverlays({
         expandLabel={expandLabel}
         onOpenMonetize={onOpenMonetize}
         monetizeLabel={monetizeLabel}
+        onOpenTeams={onOpenTeams}
+        teamsLabel={teamsLabel}
         opsGroupLabel={opsGroupLabel}
         onOpenMemory={memory ? toggleMemory : undefined}
         onOpenPersona={persona ? togglePersona : undefined}

@@ -273,6 +273,8 @@ export function MasterScreen() {
       onOpenLedger={() => navigation.navigate('MasterLedger')}
       onOpenExpand={() => navigation.navigate('MasterExpand')}
       onOpenMonetize={() => navigation.navigate('MasterMonetize')}
+      onOpenTeams={() => navigation.navigate('MasterTeams')}
+      teamsLabel={t('agentTeamBoard.title')}
       onOpenAgentChat={(definitionId, name) =>
         navigation.navigate('MasterAgentChat', { agentId: definitionId, name })
       }

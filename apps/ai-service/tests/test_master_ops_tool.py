@@ -333,6 +333,88 @@ async def test_dispatch_team_aggregates_contributors(monkeypatch: pytest.MonkeyP
 
 
 @pytest.mark.asyncio
+async def test_dispatch_team_max_rounds_runs_multi_round_discussion(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """team 模式给 maxRounds=2 时走 run_multi_rounds，trace 逐轮留存。"""
+    from app.services.agent_teams import TeamOrchestrator
+
+    definitions = [
+        _raw_definition("11111111-1111-4111-8111-111111111111", "team-a"),
+        _raw_definition("22222222-2222-4222-8222-222222222222", "team-b"),
+    ]
+    calls: list[tuple[str, str, dict[str, Any]]] = []
+    captured: dict[str, Any] = {}
+
+    async def fake_round(self, **kwargs):  # type: ignore[no-untyped-def]
+        raise AssertionError("maxRounds=2 不应只跑单轮 run_round")
+
+    async def fake_multi(self, **kwargs):  # type: ignore[no-untyped-def]
+        captured.update(kwargs)
+        names = [task["name"] for task in kwargs["rounds"][0]["tasks"]]
+        return {
+            "objective": kwargs["objective"],
+            "rounds": [
+                {
+                    "round_id": f"round-{index}",
+                    "round_index": index,
+                    "strategy": kwargs["rounds"][index]["strategy"],
+                    "succeeded": 2,
+                    "failed": 0,
+                    "contributors": [
+                        {
+                            "name": names[0],
+                            "task": "a",
+                            "status": "completed",
+                            "output": f"甲-第{index + 1}轮",
+                            "error": None,
+                            "duration_ms": 1.0,
+                        },
+                        {
+                            "name": names[1],
+                            "task": "b",
+                            "status": "completed",
+                            "output": f"乙-第{index + 1}轮",
+                            "error": None,
+                            "duration_ms": 1.0,
+                        },
+                    ],
+                    "aggregate": {
+                        "merged_text": f"第{index + 1}轮汇总结论",
+                        "recommendation": "第二轮补测试",
+                    },
+                    "summary_context": f"第{index + 1}轮摘要",
+                }
+                for index in range(2)
+            ],
+            "final_summary_context": "第2轮摘要",
+        }
+
+    monkeypatch.setattr(TeamOrchestrator, "run_round", fake_round)
+    monkeypatch.setattr(TeamOrchestrator, "run_multi_rounds", fake_multi)
+    envelope = await _tool(_run_handler(definitions, calls)).handle(
+        {
+            "action": "dispatch",
+            "mode": "team",
+            "definitionId": definitions[0]["id"],
+            "goal": "一起完成方案",
+            "maxRounds": 2,
+            "agents": [{"definitionId": d["id"]} for d in definitions],
+        },
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is True
+    assert len(captured["rounds"]) == 2
+    assert captured["rounds"][0]["tasks"][0]["name"] == "team-a"
+    data = envelope["data"]
+    assert data["runStatus"] == "succeeded"
+    assert "第2轮汇总结论" in data["output"]
+    assert "第二轮补测试" in data["output"]
+    assert [step["agent"] for step in data["steps"]] == ["team-a", "team-b"]
+
+
+@pytest.mark.asyncio
 async def test_dispatch_decomposed_restricts_to_given_agents(monkeypatch: pytest.MonkeyPatch) -> None:
     from app.services.agent_orchestrator import (
         AgentOrchestrator,

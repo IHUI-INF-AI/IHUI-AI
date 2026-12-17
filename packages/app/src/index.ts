@@ -77,6 +77,22 @@ export type {
   MasterOrgSourceGroup,
   MasterOrgTree,
 } from './features/master/master-org-meta'
+// 智能体协作团队: Web/RN 共用同一屏与同一状态层(2026-12-17 上收)
+export { AgentTeamsScreen } from './features/agent-teams/AgentTeamsScreen'
+export type {
+  AgentTeamsCandidate,
+  AgentTeamsDirection,
+  AgentTeamsEntryRow,
+  AgentTeamsMemberRow,
+  AgentTeamsScreenProps,
+  AgentTeamsTeamRow,
+} from './features/agent-teams/AgentTeamsScreen'
+export { useAgentTeams } from './features/agent-teams/use-agent-teams'
+export type {
+  AgentTeamsAgentOption,
+  AgentTeamsApi,
+  AgentTeamsScreenDataProps,
+} from './features/agent-teams/use-agent-teams'
 export { useMasterArtifacts, toMasterArtifactView } from './features/master/use-master-artifacts'
 export type {
   MasterArtifactApiPayload,

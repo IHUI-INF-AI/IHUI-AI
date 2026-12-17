@@ -22679,6 +22679,12 @@ def _install_master_tools() -> None:
         note = str(arguments.get("note") or "").strip()
         steps = arguments.get("steps") if isinstance(arguments.get("steps"), list) else None
         agents = arguments.get("agents") if isinstance(arguments.get("agents"), list) else None
+        raw_max_rounds = arguments.get("maxRounds")
+        max_rounds = (
+            raw_max_rounds
+            if isinstance(raw_max_rounds, int) and not isinstance(raw_max_rounds, bool)
+            else None
+        )
         if not mode:
             mode = "single" if definition else ""
         if mode == "pipeline":
@@ -22704,6 +22710,10 @@ def _install_master_tools() -> None:
                 dispatch_payload["steps"] = steps
             else:
                 dispatch_payload["agents"] = agents
+                # 团队协作/评审多轮轮次要原样传给 agent_ops：manager 只在
+                # schedule 回调里存了 maxRounds，这里漏读就等于白配。
+                if max_rounds is not None:
+                    dispatch_payload["maxRounds"] = max_rounds
             result = await asyncio.wait_for(
                 agent_ops_tool.handle(dispatch_payload, user_id=user_id),
                 timeout=900,

@@ -30,7 +30,7 @@ describe('buildAlwaysOnSchedule', () => {
     expect(payload!.task).toContain('对外发送')
   })
 
-  it('多个新岗位走 parallel 一条常驻工作流，每人带职责、目标与 7×24 值班约束', () => {
+  it('多个新岗位走 team 两轮协作一条常驻工作流，每人带职责、目标与 7×24 值班约束', () => {
     const payload = buildAlwaysOnSchedule({
       teamName: '电商带货小组',
       goal: '把新品卖出去',
@@ -43,7 +43,8 @@ describe('buildAlwaysOnSchedule', () => {
     expect(payload).not.toBeNull()
     expect(payload!.everyMinutes).toBe(ALWAYS_ON_INTERVAL_MINUTES)
     expect(payload!.startNow).toBe(true)
-    expect(payload!.mode).toBe('parallel')
+    expect(payload!.mode).toBe('team')
+    expect(payload!.maxRounds).toBe(2)
     expect(payload!.dispatchTo).toBeUndefined()
     expect(payload!.agents?.map((item) => item.name)).toEqual(['选品调研', '卖点提炼'])
     for (const agent of payload!.agents ?? []) {
@@ -55,6 +56,8 @@ describe('buildAlwaysOnSchedule', () => {
     expect(payload!.agents![0]!.goal).toContain('按预算找能卖的商品')
     expect(payload!.task).toContain('把新品卖出去')
     expect(payload!.task).toContain('7×24 常驻值班')
+    expect(payload!.task).toContain('上一轮汇总')
+    expect(payload!.task).toContain('两轮研讨')
     expect(payload!.task).toContain('对外发送')
   })
 
