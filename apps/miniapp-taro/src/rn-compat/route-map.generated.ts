@@ -19,7 +19,6 @@ export const RN_ROUTE_MAP: Record<string, string> = {
   Activity: '/pkg-content/activity/index',
   ActivityDetail: '/pkg-content/activity-detail-shared/index',
   Addresses: '/pkg-user/addresses/index',
-  Agent: '/pkg-ai/ai/agent',
   AgentChat: '/pkg-user/agent-chat/index',
   AgentCreate: '/pkg-user/agent-create/index',
   AgentDetail: '/pkg-ai/ai/agent-detail',

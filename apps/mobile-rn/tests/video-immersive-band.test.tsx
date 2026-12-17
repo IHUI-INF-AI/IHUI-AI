@@ -396,7 +396,6 @@ describe('② 带位仍由 App 根 View 单点绘制(全屏态不得有第二层
       News: PAGE_BG,
       ProfileMain: PAGE_BG,
       AiMain: PAGE_BG,
-      Agent: PAGE_BG,
       Settings: PAGE_BG,
       Cart: PAGE_BG,
       Chat: PAGE_BG,

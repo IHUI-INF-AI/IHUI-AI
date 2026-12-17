@@ -105,7 +105,8 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
   'developer/team': { route: 'Team' },
   playground: { route: 'Playground' },
   models: { route: 'ModelPlaza' },
-  agents: { route: 'Agent' },
+  // Web /agents = AI 应用主 tab（AiMain 即 AgentScreen）；旧 RootStack Agent 路由已并入
+  agents: { route: 'Main', params: { screen: 'AiMain' } },
   memory: { route: 'Memory' },
   workspace: { route: 'Workspace' },
   'knowledge-base': { route: 'KnowledgeBaseList' },
