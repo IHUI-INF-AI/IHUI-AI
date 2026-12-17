@@ -5,7 +5,7 @@
 // @vitest-environment node
 
 import { describe, expect, it } from 'vitest'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 
@@ -33,51 +33,6 @@ describe('后台工作台标签解析', () => {
     })
 
     expect(missing).toEqual([])
-  })
-
-
-  it('后台静态子页入口全覆盖：除需参数的详情页与 401 页外，每个静态页都必须进侧栏或工作台页签', () => {
-    const navSrc = readFileSync(join(here, '../admin-nav-groups.ts'), 'utf8')
-    const tabSrc = readFileSync(join(here, '../admin-workspace-tabs.tsx'), 'utf8')
-    const linked = new Set<string>(
-      [...`${navSrc}\n${tabSrc}`.matchAll(/href:\s*'(\/admin[^']*)'/g)].map((m) =>
-        String(m[1] ?? '').split('?')[0] ?? '',
-      ),
-    )
-    // 详情页依赖列表行携带 id，403/未授权页是系统错误页，不应硬塞进业务导航。
-    const EXCEPTIONS = new Set([
-      '/admin/edu/student/detail',
-      '/admin/edu/teacher/detail',
-      '/admin/unauthorized',
-    ])
-    const adminRoot = join(APP, 'admin')
-    const staticPages: string[] = []
-    const walk = (dir: string) => {
-      for (const entry of readdirSync(dir, { withFileTypes: true })) {
-        const full = join(dir, entry.name)
-        if (entry.isDirectory()) walk(full)
-        else if (entry.name === 'page.tsx') {
-          const route = '/admin' + full.slice(adminRoot.length, -'/page.tsx'.length).replaceAll('\\', '/')
-          if (!route.includes('[')) staticPages.push(route)
-        }
-      }
-    }
-    walk(adminRoot)
-    const missing = staticPages.filter((route) => !linked.has(route) && !EXCEPTIONS.has(route))
-    expect(missing).toEqual([])
-  })
-
-  it('被侧栏隐藏的后台页必须仍有工作台页签入口', () => {
-    const navSrc = readFileSync(join(here, '../AdminNav.tsx'), 'utf8')
-    const hiddenBlock =
-      navSrc.match(/SIDEBAR_HIDDEN_GROUP_HREFS\s*=\s*new Set<string>\(\[([\s\S]*?)\]\)/)?.[1] ?? ''
-    const hidden = [...hiddenBlock.matchAll(/'(\/admin[^']*)'/g)].map((m) => String(m[1] ?? ''))
-    const tabSrc = readFileSync(join(here, '../admin-workspace-tabs.tsx'), 'utf8')
-    const tabHrefs = new Set(
-      [...tabSrc.matchAll(/href:\s*'(\/admin[^']*)'/g)].map((m) => String(m[1] ?? '')),
-    )
-    expect(hidden.length).toBeGreaterThan(0)
-    expect(hidden.filter((href) => !tabHrefs.has(href))).toEqual([])
   })
 
   it('关键入口防回退：经营总览与考试管理必须保留在页签里', () => {

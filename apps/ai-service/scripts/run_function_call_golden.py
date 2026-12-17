@@ -1839,6 +1839,13 @@ _SUPPLY_FAILURE_MARKERS = (
     "未配置上游渠道",
     "并发已达上限",
     "额度已用尽",
+    # 2026-12-17:admin 号池 doubao 免费账号短暂限流后网关回落普通路由,
+    # 回传 422 MODEL_NOT_CONFIGURED;并发过高时也会出现 rate limited/临时限制。
+    # 这些是供给没给够,不能写成产品能力 FAIL。
+    "MODEL_NOT_CONFIGURED",
+    "rate limited",
+    "rate_limit",
+    "临时限制使用",
 )
 
 

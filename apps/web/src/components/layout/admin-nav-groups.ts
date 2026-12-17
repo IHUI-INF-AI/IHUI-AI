@@ -139,6 +139,7 @@ export interface AdminNavItem {
     | 'grayRelease'
     | 'apiDebug'
     | 'apiGroups'
+    | 'apiLogs'
     | 'apiUsage'
     | 'developer'
     | 'dict'
@@ -184,6 +185,9 @@ export interface AdminNavItem {
     | 'developerLink'
     | 'identityProportion'
     | 'productIdentity'
+    | 'userAgentAudio'
+    | 'userAgentContext'
+    | 'userAgentImage'
     | 'userAgentAssets'
     | 'authAccounts'
     | 'authDept'
@@ -287,8 +291,15 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { href: '/admin/org-governance', labelKey: 'orgGovernance', icon: Building2 },
   // 2026-12-07 收敛:监控只留 /admin/monitor/wallboard 一张总墙;
   // 旧的 monitoring-dashboard 已删除,backend-health 不再挂导航。
+  { href: '/admin/performance-dashboard', labelKey: 'performanceDashboard', icon: Gauge },
+  { href: '/admin/error-dashboard', labelKey: 'errorDashboard', icon: AlertTriangle },
+  { href: '/admin/database-optimization', labelKey: 'databaseOptimization', icon: Database },
+  { href: '/admin/event-bus-monitor', labelKey: 'eventBusMonitor', icon: Activity },
+  { href: '/admin/gray-release', labelKey: 'grayRelease', icon: GitBranch },
   // R6: API 管理
+  { href: '/admin/api-debug', labelKey: 'apiDebug', icon: Terminal },
   { href: '/admin/api-groups', labelKey: 'apiGroups', icon: FolderTree },
+  { href: '/admin/api-logs', labelKey: 'apiLogs', icon: ListChecks },
   { href: '/admin/api-usage', labelKey: 'apiUsage', icon: BarChart3 },
   // R6: 开发者工具
   { href: '/admin/developer', labelKey: 'developer', icon: Code2 },
@@ -309,6 +320,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
     icon: SlidersHorizontal,
   },
   // R6: 其他工具
+  { href: '/admin/mobile-adapter', labelKey: 'mobileAdapter', icon: Smartphone },
   { href: '/admin/feedbacks', labelKey: 'feedbacks', icon: MessageSquare },
   { href: '/admin/announcements', labelKey: 'announcements', icon: Megaphone },
   { href: '/admin/docs', labelKey: 'docs', icon: FileText },
@@ -343,6 +355,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { href: '/admin/integrations', labelKey: 'integrations', icon: Plug },
   // D15④: GitHub App 安装台账 + webhook 配置状态(2026-09-26 立)
   { href: '/admin/github-app', labelKey: 'githubApp', icon: GitBranch },
+  { href: '/admin/deploy-diagnosis', labelKey: 'deployDiagnosis', icon: Gauge },
   { href: '/admin/logs', labelKey: 'logs', icon: ScrollText },
   { href: '/admin/events', labelKey: 'events', icon: Activity },
   // API 平台管理
@@ -355,6 +368,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { href: '/admin/shop/funds', labelKey: 'shopFunds', icon: Wallet },
   // OAuth 开放平台
   { href: '/admin/oauth/apps', labelKey: 'oauthApps', icon: Plug },
+  { href: '/admin/oauth-audit-dashboard', labelKey: 'oauthAuditDashboard', icon: Shield },
   { href: '/admin/oauth/tokens', labelKey: 'oauthTokens', icon: KeyRound },
   // 监控总仪表盘
   // 2026-12-13 收敛:监控只留 /admin/monitor/panels 一个入口,大屏是它的 view=wallboard 形态。
@@ -1192,6 +1206,42 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         labelKey: 'dashboard',
         icon: Activity,
         dynamicLabel: '健康检查',
+      },
+      {
+        href: '/admin/database-optimization',
+        labelKey: 'dashboard',
+        icon: Database,
+        dynamicLabel: '数据库监控',
+      },
+      {
+        href: '/admin/redis-monitor',
+        labelKey: 'dashboard',
+        icon: Server,
+        dynamicLabel: 'Redis 监控',
+      },
+      {
+        href: '/admin/api-debug',
+        labelKey: 'dashboard',
+        icon: Code2,
+        dynamicLabel: 'API 调试',
+      },
+      {
+        href: '/admin/event-bus-monitor',
+        labelKey: 'dashboard',
+        icon: Radio,
+        dynamicLabel: '事件总线',
+      },
+      {
+        href: '/admin/deploy-diagnosis',
+        labelKey: 'dashboard',
+        icon: GitBranch,
+        dynamicLabel: '部署诊断',
+      },
+      {
+        href: '/admin/server-recovery',
+        labelKey: 'dashboard',
+        icon: Server,
+        dynamicLabel: '服务器运维/恢复中心',
       },
     ],
   },

@@ -2225,6 +2225,11 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-17**
+- 🔧 기타:锁定商店兜底出包链三路基址必须走 fast.aizhs.top:8443 (ce8bcb8a52)
+- 🔧 기타:init eval workspace (05092319b4)
+- 🚀 기능/개선:值班汇报支持单条复制（Web 与 RN 共用同一格式） (472d9e1b0c)
+- 🐞 수정:商店出包与真机热更预览统一 fast.aizhs.top:8443 (ec7af55518)
+- 🔧 기타:init eval workspace (0b6e1c7644)
 - 🚀 기능/개선:值班汇报搜索支持空格分隔多关键词 (4063ac7dfd)
 - ♻️ 리팩터:关闭按钮统一走共享 CloseButton 并新增 R43 守门 (071fb8be0c)
 - 🐞 수정:移动端发布流水线与构建守卫统一 fast.aizhs.top:8443 (83a2834f0e)

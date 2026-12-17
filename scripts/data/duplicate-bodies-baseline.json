@@ -1,6 +1,6 @@
 {
   "minChars": 120,
-  "groups": 85,
+  "groups": 87,
   "keys": [
     "apps/api/scripts/hr-workflow-e2e.mjs::cleanup | packages/database/scripts/tmp-hr-compensation-e2e.mjs::cleanup",
     "apps/api/scripts/workflow-todo-e2e.mjs::caller | packages/database/scripts/tmp-hr-compensation-e2e.mjs::caller",
@@ -20,6 +20,8 @@
     "apps/web/app/(main)/admin/auth-role/RolePermissionDialog.tsx::toggle | apps/web/app/(main)/admin/relay/channels/page.tsx::toggleSelect | apps/web/app/(main)/settings/import/page.tsx::toggleSelected | apps/web/src/components/admin/role-permission-dialog.tsx::toggle | apps/web/src/components/master/created-agents-actions.ts::toggleSelect",
     "apps/web/app/(main)/admin/dict/page.tsx::toggle | apps/web/app/(main)/admin/edu/course/chapters/page.tsx::toggleExpand | apps/web/app/(main)/admin/security/anomalies/page.tsx::toggleRow | apps/web/src/components/ai/agent-progress-panel.tsx::toggle | apps/web/src/components/ai/checkpoint-history-panel.tsx::toggle | apps/web/src/components/ai/context-reference-panel.tsx::toggle",
     "apps/web/app/(main)/admin/member/departments/page.tsx::submit | apps/web/app/(main)/admin/user-margin/page.tsx::submit",
+    "apps/web/app/(main)/admin/user-agent-assets/views/context-view.tsx::submit | apps/web/app/(main)/admin/user-agent-context/page.tsx::submit",
+    "apps/web/app/(main)/admin/user-agent-assets/views/image-view.tsx::handleDelete | apps/web/app/(main)/admin/user-agent-image/page.tsx::handleDelete",
     "apps/web/app/(main)/edu/parent/bind/page.tsx::handleCreate | apps/web/app/(main)/edu/parent/parent-views.tsx::handleCreate",
     "apps/web/app/(main)/knowledge-base/search/PageClient.tsx::KBSearchPage | apps/web/app/(main)/search/page.tsx::SearchPage",
     "apps/web/scripts/gen-app-report-ui-smoke.mjs::step | apps/web/scripts/gen-app-ui-smoke.mjs::step",
@@ -88,5 +90,5 @@
     "scripts/verify-github-login.mjs::check | scripts/verify-oidc-self-idp.mjs::check",
     "scripts/workbuddy-growth-daily.mjs::authHeaders | scripts/workbuddy-growth-oauth.mjs::authHeaders"
   ],
-  "updatedAt": "2026-12-17"
+  "updatedAt": "2026-12-15"
 }

@@ -6,7 +6,7 @@
  * TopicsPage — 话题列表(2026-07-25 立)。
  *
  * 数据源:getTopics() → GET /topics(分页 PageData<Topic>)。
- * 列表项:话题名 + 描述 + 讨论数 + 关注数,点击 chrome.tabs.create 跳 web 学习专题详情。
+ * 列表项:话题名 + 描述 + 讨论数 + 关注数,点击 chrome.tabs.create 跳 web 详情。
  */
 import { useEffect, useState } from 'react'
 import { getTopics, type Topic } from '@ihui/api-client'
@@ -84,7 +84,7 @@ export default function TopicsPage() {
           <Card
             key={tp.id}
             className="rounded-lg border-stroke-default shadow-none cursor-pointer hover:bg-muted/50 transition-colors"
-            onClick={() => openItemInWeb(`/learn/topic/${encodeURIComponent(tp.id)}`)}
+            onClick={() => openItemInWeb(`/topics/${encodeURIComponent(tp.id)}`)}
           >
             <CardContent className="p-3 min-[640px]:p-3">
               <div className="flex items-center gap-1.5">

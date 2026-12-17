@@ -72,22 +72,6 @@ const legacySources = [
 ] as const
 
 const legacyExactPaths = [
-  '/admin/user-agent-image',
-  '/admin/user-agent-context',
-  '/admin/user-agent-audio',
-  '/admin/api-logs',
-  '/admin/monitor/dashboard',
-  '/admin/mobile-adapter',
-  '/admin/performance-dashboard',
-  '/admin/deploy-diagnosis',
-  '/admin/gray-release',
-  '/admin/error-dashboard',
-  '/admin/api-debug',
-  '/admin/redis-monitor',
-  '/admin/server-recovery',
-  '/admin/oauth-audit-dashboard',
-  '/admin/event-bus-monitor',
-  '/admin/database-optimization',
   '/admin/certificate',
   '/admin/certificate/templates',
   '/admin/clawdbot/analytics',
@@ -200,7 +184,6 @@ const legacyExactPaths = [
   '/agent-teams',
   '/messages/private-letter',
   '/admin/edu/exam/questions/:type',
-  '/topics',
 ] as const
 
 const legacyRedirectShellPaths = [
