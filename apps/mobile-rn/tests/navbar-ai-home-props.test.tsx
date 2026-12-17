@@ -85,6 +85,22 @@ describe('NavBar ai-home 离散槽位真消费', () => {
     expect(onFeedbackClick).toHaveBeenCalledTimes(1)
   })
 
+  it('ai-home:标题切换索引与回调真消费', () => {
+    const onActiveNav = vi.fn()
+    const { rerender } = render(
+      <NavBar variant="ai-home" title="T" activeTitleIndex={0} onActiveNav={onActiveNav} />,
+    )
+    const daily = screen.getByText('NavBar.text1')
+    const ranking = screen.getByText('ranking.title')
+    expect((daily as HTMLElement).style.fontWeight).not.toBe('')
+    fireEvent.click(daily)
+    expect(onActiveNav).toHaveBeenLastCalledWith(0)
+    fireEvent.click(ranking)
+    expect(onActiveNav).toHaveBeenLastCalledWith(1)
+    rerender(<NavBar variant="ai-home" title="T" activeTitleIndex={1} onActiveNav={onActiveNav} />)
+    expect(screen.getByText('ranking.title')).toBeTruthy()
+  })
+
   it('onPack 返回首页', () => {
     const onPack = vi.fn()
     render(<NavBar variant="ai-home" title="T" onPack={onPack} />)

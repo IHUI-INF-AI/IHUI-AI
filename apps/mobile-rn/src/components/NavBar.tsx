@@ -102,6 +102,10 @@ export interface NavBarProps {
   onFeedbackClick?: () => void
   /** 返回首页按钮(ai-home 左槽,与返回上一页区分) */
   onPack?: () => void
+  /** ai-home 模式:标题切换当前索引(0=每日资讯,1=排行榜) */
+  activeTitleIndex?: number
+  /** ai-home 模式:标题切换回调(接收索引) */
+  onActiveNav?: (index: number) => void
 }
 
 /// 行高/侧占位/按钮盒/字号不在本文件取数 —— 唯一源是 @ihui/shared/ui/navbar-spec(与小程序端同档);
@@ -194,6 +198,8 @@ export function NavBar({
   showFeedback,
   onFeedbackClick,
   onPack,
+  activeTitleIndex = 0,
+  onActiveNav,
 }: NavBarProps) {
   const { t } = useI18n()
   const { width: viewportWidth, fontScale } = useWindowDimensions()
@@ -208,6 +214,7 @@ export function NavBar({
   // 6 字以上标题在 2× 下居中会与右槽重叠:改为靠左起排,给右槽让出确定宽度。
   const startAlignTitle = largeText && (title?.length ?? 0) >= 6
   const aiHome = variant === 'ai-home'
+  const showTitleSwitch = aiHome && onActiveNav !== undefined
   const contentHeight = subtitle ? NAVBAR_ROW_HEIGHT_SUBTITLE_PX : NAVBAR_ROW_HEIGHT_PX
   const ink = textColor ?? tokens.text.primary
   const subInk = textColor ?? tokens.text.secondary
@@ -303,7 +310,55 @@ export function NavBar({
           {!hasLeftContent ? <View style={styles.sidePlaceholder} /> : null}
         </>
       }
-      centerStyle={[styles.center, startAlignTitle ? styles.centerStart : null]}
+      centerStyle={[
+        styles.center,
+        showTitleSwitch ? styles.centerSwitch : null,
+        startAlignTitle ? styles.centerStart : null,
+      ]}
+      center={
+        showTitleSwitch ? (
+          <>
+            <Tappable
+              onPress={() => onActiveNav?.(0)}
+              hitSlop={ACTION_HIT_SLOP}
+              accessibilityRole="button"
+              accessibilityLabel={t('NavBar.text1')}
+              style={styles.titleSwitchChip}
+            >
+              <Text
+                style={[
+                  styles.titleSwitchText,
+                  activeTitleIndex === 0
+                    ? styles.titleSwitchTextActive
+                    : styles.titleSwitchTextIdle,
+                ]}
+                numberOfLines={1}
+              >
+                {t('NavBar.text1')}
+              </Text>
+            </Tappable>
+            <Tappable
+              onPress={() => onActiveNav?.(1)}
+              hitSlop={ACTION_HIT_SLOP}
+              accessibilityRole="button"
+              accessibilityLabel={t('ranking.title')}
+              style={styles.titleSwitchChip}
+            >
+              <Text
+                style={[
+                  styles.titleSwitchText,
+                  activeTitleIndex === 1
+                    ? styles.titleSwitchTextActive
+                    : styles.titleSwitchTextIdle,
+                ]}
+                numberOfLines={1}
+              >
+                {t('ranking.title')}
+              </Text>
+            </Tappable>
+          </>
+        ) : undefined
+      }
       title={title}
       titleStyle={[
         styles.title,
@@ -471,6 +526,28 @@ const styles = StyleSheet.create({
     minWidth: NAVBAR_CENTER_MIN_WIDTH_PX,
     // 覆盖整行但自身不接收点击:侧钮仍可穿透点到
     pointerEvents: 'box-none',
+  },
+  // ai-home 首页标题切换(每日资讯/排行榜):与小程序端同一套中心双标签与激活态。
+  centerSwitch: {
+    flexDirection: 'row',
+    gap: rnSpacing.xl,
+  },
+  titleSwitchChip: {
+    height: 28,
+    paddingHorizontal: rnSpacing.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  titleSwitchText: {
+    fontSize: NAVBAR_TITLE_FONT_PX,
+  },
+  titleSwitchTextActive: {
+    color: tokens.brand.DEFAULT,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
+  titleSwitchTextIdle: {
+    color: tokens.text.secondary,
+    fontWeight: FONT_WEIGHTS.regular,
   },
   // 2× 字号 + 长标题:让标题从左侧按钮之后起排,避免与右侧操作区在屏心相撞。
   centerStart: {
