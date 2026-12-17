@@ -8472,9 +8472,7 @@
         "stageHunk": "ステージ",
         "unstageHunk": "ステージ解除",
         "staged": "ステージ済み",
-        "unstaged": "未ステージ",
-        "accept": "承認",
-        "reject": "拒否"
+        "unstaged": "未ステージ"
       },
       "dragHandle": "ドラッグして位置を調整",
       "elapsedTitle": "経過 {time}",
@@ -12910,6 +12908,7 @@
       "triggerAria": "サンプリングパラメータを開く",
       "personalityCustom": "カスタム"
     },
+    "editComingSoon": "メッセージ編集は近日公開予定",
     "personalityPresets": {
       "default": {
         "label": "デフォルト助手",
@@ -13695,6 +13694,7 @@
     "cancelTime": "キャンセル時間",
     "close": "閉じる",
     "closeAll": "すべて閉じる",
+    "comingSoon": "近日公開",
     "confirm": "確認",
     "confirmTitle": "確認",
     "copyPath": "パスをコピー",
@@ -22636,7 +22636,10 @@
       "runSuccess": "実行成功",
       "titleLabel": "タイトル",
       "titlePlaceholder": "記事タイトルを入力してください",
-      "validate": "22項目自己検証"
+      "validate": "22項目自己検証",
+      "requestFailed": "リクエストに失敗しました",
+      "networkError": "ネットワークエラーです。接続を確認して再試行してください",
+      "validateFailed": "自己点検に失敗しました：{error}"
     }
   },
   "settings": {

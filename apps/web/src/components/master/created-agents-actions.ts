@@ -4,6 +4,7 @@
 /** 「我的智能体」的启停/复制/批量动作：只依赖取数层 ctx，不自己持有状态。 */
 'use client'
 
+import { toggleSetValue } from '@/lib/toggle-set'
 import { describeMasterError } from './master-error-text'
 import { masterApi as api } from './master-api'
 import type { AgentChatTarget } from './MasterAgentChatDrawer'
@@ -62,12 +63,7 @@ export function createLifecycleActions(
   }
 
   function toggleSelect(id: string) {
-    setSelected((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
+    setSelected((prev) => toggleSetValue(prev, id))
   }
 
   async function bulkAction(action: 'disable' | 'restore') {

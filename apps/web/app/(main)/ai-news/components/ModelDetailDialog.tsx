@@ -105,7 +105,7 @@ export function ModelDetailDialog({ entry, open, onClose, searchQuery = '' }: Pr
     { label: t('outputPrice'), value: entry.outputPrice },
     { label: t('releaseDate'), value: entry.releaseDate },
     { label: t('license'), value: entry.license },
-  ].filter((r) => r.value)
+  ].filter((r) => r.value !== null && r.value !== undefined && r.value !== '')
 
   function handleQuickImport() {
     if (!platform) return

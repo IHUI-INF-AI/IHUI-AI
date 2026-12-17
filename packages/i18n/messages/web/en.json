@@ -8442,9 +8442,7 @@
         "stageHunk": "Stage",
         "unstageHunk": "Unstage",
         "staged": "Staged",
-        "unstaged": "Unstaged",
-        "accept": "Accept",
-        "reject": "Reject"
+        "unstaged": "Unstaged"
       },
       "dragHandle": "Drag to reposition",
       "elapsedTitle": "Elapsed {time}",
@@ -12986,6 +12984,7 @@
       "triggerAria": "Open sampling parameters",
       "personalityCustom": "Custom"
     },
+    "editComingSoon": "Message editing is coming soon",
     "personalityPresets": {
       "default": {
         "label": "Default assistant",
@@ -13675,6 +13674,7 @@
     "cancelTime": "Cancel Time",
     "close": "Close",
     "closeAll": "Close All",
+    "comingSoon": "Coming Soon",
     "confirm": "Confirm",
     "confirmTitle": "Confirm",
     "copyPath": "Copy Path",
@@ -22826,7 +22826,10 @@
       "runSuccess": "Run succeeded",
       "titleLabel": "Title",
       "titlePlaceholder": "Enter article title",
-      "validate": "22-check validation"
+      "validate": "22-check validation",
+      "requestFailed": "Request failed",
+      "networkError": "Network error. Check your connection and try again.",
+      "validateFailed": "Validation failed: {error}"
     }
   },
   "settings": {

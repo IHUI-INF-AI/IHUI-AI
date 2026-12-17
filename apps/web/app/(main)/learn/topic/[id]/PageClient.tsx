@@ -43,20 +43,29 @@ export default function LearnTopicDetailPage() {
 
   const [premiumLessons, setPremiumLessons] = React.useState<TopicLesson[]>([])
   const [premiumError, setPremiumError] = React.useState(false)
+  const premiumSeqRef = React.useRef(0)
 
   React.useEffect(() => {
     if (data?.source === 'premium') {
+      const mine = ++premiumSeqRef.current
       setPremiumError(false)
       fetchPremiumLessons(id)
-        .then(setPremiumLessons)
+        .then((list) => {
+          if (premiumSeqRef.current !== mine) return
+          setPremiumLessons(list)
+        })
         .catch(() => {
+          if (premiumSeqRef.current !== mine) return
           setPremiumLessons([])
           setPremiumError(true)
         })
-    } else {
-      setPremiumLessons([])
-      setPremiumError(false)
+      return () => {
+        premiumSeqRef.current += 1
+      }
     }
+    premiumSeqRef.current += 1
+    setPremiumLessons([])
+    setPremiumError(false)
   }, [data, id])
 
   if (isLoading)
