@@ -86,7 +86,7 @@ export function SearchHistoryScreen({
               accessibilityRole="button"
               accessibilityLabel={t('searchHistoryPage.clearAll')}
             >
-              <Trash2 size={ICON_SIZES['2xl']} color={tk.text.primary} strokeWidth={2} />
+              <Trash2 size={ICON_SIZES['3xl']} color={tk.text.primary} strokeWidth={2} />
             </Button>
           ) : null}
         </PageShell.Header>

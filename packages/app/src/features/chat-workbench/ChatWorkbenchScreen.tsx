@@ -111,7 +111,7 @@ export function ChatWorkbenchScreen({
           <Text numberOfLines={1}>{t('chatWorkbenchPage.title')}</Text>
           <View style={styles.headerActions}>
             {/*
-              2026-12-17 顶栏按钮统一「纯图标 + 24dp」(李总真机定规):
+              2026-12-17 顶栏按钮统一「纯图标 + 28dp」(李总真机定规):
               去文字后语义交由 accessibilityLabel,a11yLabel 文案沿用原按钮名;盒统一 regular(36)。
             */}
             {onOpenWebWorkbench ? (
@@ -123,7 +123,7 @@ export function ChatWorkbenchScreen({
                 accessibilityLabel={t('chatWorkbenchPage.openWebWorkbench')}
                 onPress={onOpenWebWorkbench}
               >
-                <Monitor size={ICON_SIZES['2xl']} color={tk.text.primary} strokeWidth={2} />
+                <Monitor size={ICON_SIZES['3xl']} color={tk.text.primary} strokeWidth={2} />
               </Button>
             ) : null}
             {onOpenHistory ? (
@@ -135,7 +135,7 @@ export function ChatWorkbenchScreen({
                 accessibilityLabel={t('chatWorkbenchPage.history')}
                 onPress={onOpenHistory}
               >
-                <History size={ICON_SIZES['2xl']} color={tk.text.primary} strokeWidth={2} />
+                <History size={ICON_SIZES['3xl']} color={tk.text.primary} strokeWidth={2} />
               </Button>
             ) : null}
             {onNewConversation ? (
@@ -147,7 +147,7 @@ export function ChatWorkbenchScreen({
                 accessibilityLabel={t('chatWorkbenchPage.newConversation')}
                 onPress={onNewConversation}
               >
-                <Plus size={ICON_SIZES['2xl']} color={tk.text.primary} strokeWidth={2} />
+                <Plus size={ICON_SIZES['3xl']} color={tk.text.primary} strokeWidth={2} />
               </Button>
             ) : null}
           </View>
