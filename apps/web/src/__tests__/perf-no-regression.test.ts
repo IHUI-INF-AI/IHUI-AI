@@ -405,3 +405,15 @@ describe('代码块语法高亮不得拉全量语言包(对标 Chrome)', () => {
     expect(light).toMatch(/SyntaxHighlighterLight\.alias\(name, aliases\)/)
   })
 })
+describe('流式 Markdown 修复不得每帧全文重复拆行扫描(对标 Chrome)', () => {
+  it('末行 setext 检查走 lastIndexOf 短路,围栏统计用单趟扫描事实并跳过无 $ / 无 < 正文', () => {
+    const src = read('src/lib/markdown-incomplete-heal.ts')
+    expect(src).toMatch(/lastIndexOf\('\\n'\)/)
+    expect(src).toMatch(/function buildScan\(lines: string\[\], content: string\)/)
+    expect(src).toMatch(/if \(!scan\.hasDollar\) return ''/)
+    expect(src).toMatch(/if \(!scan\.hasLt\) return ''/)
+    expect(src).toMatch(/if \(!line\.includes\('`'\)\) return line/)
+    expect(src).not.toMatch(/const matches = content\.match\(\/```\/g\)/)
+    expect(src).not.toMatch(/function isOnLastLine\(/)
+  })
+})

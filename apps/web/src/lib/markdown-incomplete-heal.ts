@@ -48,12 +48,43 @@ interface HealScan {
   lines: string[]
   /** 逐行是否命中围栏行判据(FENCE_LINE_RE 或 /^\s*```/) */
   fenceLine: boolean[]
+  /** 扫描终态的围栏是否仍开着(等价于原 endsInsideFenceOrCode 的 inFence) */
+  finalInFence: boolean
+  /** 围栏外最后一条正文行(与 lastOutsideFenceLineOf 同一趟产出) */
+  lastOutside: string
+  /** 是否已出现过与围栏无关的表格分隔行(等价 tableSuffix 原全文循环) */
+  hasTableSeparator: boolean
+  /** 是否含 $ / < (高频正文的廉价快速门,避免整篇 masked 拼接或 HTML 栈扫描) */
+  hasDollar: boolean
+  hasLt: boolean
 }
 
-function buildScan(lines: string[]): HealScan {
+function buildScan(lines: string[], content: string): HealScan {
   const fenceLine = new Array<boolean>(lines.length)
-  for (let i = 0; i < lines.length; i++) fenceLine[i] = isFenceLine(lines[i] ?? '')
-  return { lines, fenceLine }
+  let inFence = false
+  let lastOutside = ''
+  let hasTableSeparator = false
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? ''
+    const fence = isFenceLine(line)
+    fenceLine[i] = fence
+    if (fence) {
+      inFence = !inFence
+      continue
+    }
+    if (inFence) continue
+    lastOutside = line
+    if (!hasTableSeparator && TABLE_SEPARATOR_RE.test(line)) hasTableSeparator = true
+  }
+  return {
+    lines,
+    fenceLine,
+    finalInFence: inFence,
+    lastOutside,
+    hasTableSeparator,
+    hasDollar: content.includes('$'),
+    hasLt: content.includes('<'),
+  }
 }
 
 /** 围栏行判据(两种写法同源,任何一处改动都必须两边同改)。 */
@@ -63,16 +94,7 @@ function isFenceLine(line: string): boolean {
 
 /** 围栏外最后一条正文行(与旧 lastOutsideFenceLine 同一扫描:命中围栏行即翻状态,状态内不取)。 */
 function lastOutsideFenceLineOf(scan: HealScan): string {
-  let inFence = false
-  let last = ''
-  for (let i = 0; i < scan.lines.length; i++) {
-    if (scan.fenceLine[i]) {
-      inFence = !inFence
-      continue
-    }
-    if (!inFence) last = scan.lines[i] ?? ''
-  }
-  return last
+  return scan.lastOutside
 }
 
 const ZWSP = '\u200b'
@@ -99,8 +121,13 @@ type InlineKind = 'backtick' | 'bold' | 'underbold' | 'strike'
 
 /** 检测未闭合的代码块围栏(奇数个 ``` 表示未闭合,流式中的常见情况)。 */
 export function hasUnclosedFence(content: string): boolean {
-  const matches = content.match(/```/g)
-  return matches !== null && matches.length % 2 === 1
+  let count = 0
+  let pos = content.indexOf('```')
+  while (pos !== -1) {
+    count += 1
+    pos = content.indexOf('```', pos + 3)
+  }
+  return count % 2 === 1
 }
 
 /**
@@ -114,7 +141,7 @@ export function healIncompleteMarkdown(content: string): IncompleteMarkdownHeal 
   let text = fenceHealed ? `${shielded}\n\`\`\`\n` : shielded
 
   // D1d:全文只拆这一次;各子判据吃同一份行数组 + 同一趟行级事实
-  const scan = buildScan(text.split('\n'))
+  const scan = buildScan(text.split('\n'), text)
 
   const suffix =
     inlineDelimiterSuffix(scan) +
@@ -132,11 +159,17 @@ export function healIncompleteMarkdown(content: string): IncompleteMarkdownHeal 
 
 /** 末行若是 setext 下划线(上一行有正文),前插零宽,避免流式半截 `-`/`=` 升成标题。 */
 function shieldSetextUnderline(content: string): string {
-  if (!content.includes('\n')) return content
+  // 性能(2026-12-17 对标 Chrome):旧实现每帧全文 split('\n') 只为看最后一行是否
+  // setext 下划线;绝大多数帧最后一行不是 `-`/`=` ⇒ 用 lastIndexOf 取末行直接短路,
+  // 只有命中罕见形态才拆行数围栏,语义逐字不变。
+  const nl = content.lastIndexOf('\n')
+  if (nl === -1) return content
+  const last = content.slice(nl + 1)
+  if (!SETEXT_UNDERLINE_RE.test(last)) return content
   const lines = content.split('\n')
   const lastIdx = lines.length - 1
-  const last = lines[lastIdx]
-  if (last === undefined || !SETEXT_UNDERLINE_RE.test(last)) return content
+  const tip = lines[lastIdx]
+  if (tip === undefined) return content
   let fences = 0
   for (let i = 0; i < lastIdx; i++) {
     if (isFenceLine(lines[i] ?? '')) fences += 1
@@ -145,7 +178,7 @@ function shieldSetextUnderline(content: string): string {
   const prev = lines[lastIdx - 1] ?? ''
   if (prev.trim() === '' || isFenceLine(prev)) return content
   const next = lines.slice()
-  next[lastIdx] = ZWSP + last
+  next[lastIdx] = ZWSP + tip
   return next.join('\n')
 }
 
@@ -157,13 +190,13 @@ function shieldSetextUnderline(content: string): string {
  */
 function inlineDelimiterSuffix(scan: HealScan): string {
   const lines = scan.lines
+  const lastLineIndex = lines.length - 1
   let inFence = false
-  let offset = 0
-  const openers: Record<InlineKind, number> = {
-    backtick: -1,
-    bold: -1,
-    underbold: -1,
-    strike: -1,
+  const openersOnLastLine: Record<InlineKind, boolean> = {
+    backtick: false,
+    bold: false,
+    underbold: false,
+    strike: false,
   }
   const parity: Record<InlineKind, number> = {
     backtick: 0,
@@ -171,42 +204,35 @@ function inlineDelimiterSuffix(scan: HealScan): string {
     underbold: 0,
     strike: 0,
   }
-  lines.forEach((line, i) => {
-    const lineStart = offset
-    offset += line.length + 1
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i] ?? ''
     if (scan.fenceLine[i]) {
       inFence = !inFence
-      return
+      continue
     }
-    if (inFence) return
+    if (inFence) continue
     const visible = stripInlineCode(line)
     const scan2 = (kind: InlineKind, re: RegExp, source: string): void => {
       re.lastIndex = 0
-      for (const m of source.matchAll(re)) {
+      for (const _match of source.matchAll(re)) {
+        void _match
         parity[kind] ^= 1
-        if (parity[kind] === 1) openers[kind] = lineStart + (m.index ?? 0)
+        if (parity[kind] === 1) openersOnLastLine[kind] = i === lastLineIndex
       }
     }
-    scan2('backtick', /`/g, line)
-    scan2('bold', /\*\*/g, visible)
-    scan2('underbold', /__/g, visible)
-    scan2('strike', /~~/g, visible)
-  })
+    if (line.includes('`')) scan2('backtick', /`/g, line)
+    if (visible.includes('**')) scan2('bold', /\*\*/g, visible)
+    if (visible.includes('__')) scan2('underbold', /__/g, visible)
+    if (visible.includes('~~')) scan2('strike', /~~/g, visible)
+  }
 
   const closers =
-    (parity.bold === 1 && openers.bold >= 0 && isOnLastLine(lines, openers.bold) ? '**' : '') +
-    (parity.underbold === 1 && openers.underbold >= 0 && isOnLastLine(lines, openers.underbold)
-      ? '__'
-      : '') +
-    (parity.strike === 1 && openers.strike >= 0 && isOnLastLine(lines, openers.strike)
-      ? '~~'
-      : '') +
-    (parity.backtick === 1 && openers.backtick >= 0 && isOnLastLine(lines, openers.backtick)
-      ? '`'
-      : '')
+    (parity.bold === 1 && openersOnLastLine.bold ? '**' : '') +
+    (parity.underbold === 1 && openersOnLastLine.underbold ? '__' : '') +
+    (parity.strike === 1 && openersOnLastLine.strike ? '~~' : '') +
+    (parity.backtick === 1 && openersOnLastLine.backtick ? '`' : '')
 
-  const last = lastOutsideFenceLineOf(scan)
-  return closers + emphasisSuffix(last)
+  return closers + emphasisSuffix(scan.lastOutside)
 }
 
 function emphasisSuffix(line: string): string {
@@ -273,6 +299,7 @@ function linkSuffix(scan: HealScan): string {
 }
 
 function htmlSuffix(scan: HealScan, text: string): string {
+  if (!scan.hasLt) return ''
   const stack: string[] = []
   let inFence = false
   for (let i = 0; i < scan.lines.length; i++) {
@@ -364,8 +391,7 @@ const TABLE_SEPARATOR_RE = /^[\s|:\-+=]*-[\s|:\-+=]*$/
 
 function tableSuffix(scan: HealScan): string {
   if (endsInsideFenceOrCode(scan)) return ''
-  const lines = scan.lines
-  const line = lastOutsideFenceLineOf(scan)
+  const line = scan.lastOutside
   if (!/^\s*\|/.test(line)) return ''
   const visible = stripInlineCode(line)
   // 去掉首尾各一个竖线后，按剩余竖线数 + 1 计列数（已由 tmp-verify 全 11 例验证）。
@@ -381,16 +407,7 @@ function tableSuffix(scan: HealScan): string {
   // 已出现分隔行，说明表格已成立、末行是**数据行**，再补分隔行会把数据行误升成新表头
   // （组件测试 G-824 实测:| a |/| --- |/| 999 | 被错补成 …| 999 |\n| --- |）。
   // 故:仅在"末正文行之前不存在分隔行"时补（此时末行是待成立的表头）。
-  let inFence = false
-  for (let i = 0; i < lines.length; i++) {
-    if (scan.fenceLine[i]) {
-      inFence = !inFence
-      continue
-    }
-    if (inFence) continue
-    const row = lines[i] ?? ''
-    if (TABLE_SEPARATOR_RE.test(row)) return ''
-  }
+  if (scan.hasTableSeparator) return ''
   return `\n|${' --- |'.repeat(cells)}`
 }
 
@@ -399,6 +416,8 @@ function tableSuffix(scan: HealScan): string {
  * (旧实现 maskFenceAndInlineCode 先 map+join 出一个全文串,再 replace、再 split 回来取末行)。
  */
 function mathSuffix(scan: HealScan): string {
+  // 高频快路径:全文没有 $ 时不可能补公式闭合符,跳过整篇 masked 串重建/match/replace/split
+  if (!scan.hasDollar) return ''
   // 精确复现 HEAD 版 mathSuffix:它吃的是"掩码后整串",displayOdd 分支用整串
   // slice(idx) 拼接(把单 $ 移到末尾),否则整串 replace(/\$\$/g)。行内 $ 的奇偶判定
   // 依赖这个整串的末行,所以这条路径必须重建 masked 串(其余子判据仍走惰性 scan 不重建)。
@@ -445,22 +464,9 @@ function mathSuffix(scan: HealScan): string {
 }
 
 function endsInsideFenceOrCode(scan: HealScan): boolean {
-  const lines = scan.lines
-  let inFence = false
-  let last = ''
-  for (let i = 0; i < lines.length; i++) {
-    if (scan.fenceLine[i]) {
-      inFence = !inFence
-      last = ''
-      continue
-    }
-    if (inFence) {
-      last = ''
-      continue
-    }
-    last = lines[i] ?? ''
-  }
-  if (inFence) return true
+  if (scan.finalInFence) return true
+  const last = scan.lastOutside
+  if (!last.includes('`')) return false
   let inCode = false
   for (const ch of last) {
     if (ch === '`') inCode = !inCode
@@ -469,6 +475,8 @@ function endsInsideFenceOrCode(scan: HealScan): boolean {
 }
 
 function stripInlineCode(line: string): string {
+  // 高频快路径:无行内代码反引号时原样返回,避免逐字符拼串
+  if (!line.includes('`')) return line
   let inCode = false
   let out = ''
   for (const ch of line) {
@@ -480,18 +488,6 @@ function stripInlineCode(line: string): string {
     out += inCode ? ' ' : ch
   }
   return out
-}
-
-function isOnLastLine(lines: string[], charOffset: number): boolean {
-  let offset = 0
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i]
-    if (line === undefined) break
-    const start = offset
-    offset += line.length + 1
-    if (charOffset >= start && charOffset < offset) return i === lines.length - 1
-  }
-  return false
 }
 
 function isListMarkerStar(source: string, index: number): boolean {
