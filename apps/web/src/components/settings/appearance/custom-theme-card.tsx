@@ -34,7 +34,7 @@ const PALETTE_KEYS = [
   'foreground',
   'card',
   'muted',
-  'border border-stroke-default',
+  'border',
 ] as const
 type PaletteKey = (typeof PALETTE_KEYS)[number]
 type ThemeMode = 'light' | 'dark'

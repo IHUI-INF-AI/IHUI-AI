@@ -422,7 +422,7 @@ function sanitizePalette(raw: unknown, fallback: CustomThemePalette): CustomThem
     'foreground',
     'card',
     'muted',
-    'border border-stroke-default',
+    'border',
   ] as const) {
     const value = input[key]
     if (typeof value === 'string' && HEX_COLOR.test(value)) out[key] = value.toLowerCase()

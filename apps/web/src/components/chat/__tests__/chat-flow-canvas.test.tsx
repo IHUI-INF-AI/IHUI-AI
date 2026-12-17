@@ -8,7 +8,6 @@
  *
  * 钉住用户要的形态:AI 面板不是死消息流,而是无限画布里一个一个框往下流式输出。
  */
-import * as React from 'react'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ChatMessage } from '@/stores/chat'

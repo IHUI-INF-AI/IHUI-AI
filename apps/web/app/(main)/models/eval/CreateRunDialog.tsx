@@ -12,6 +12,8 @@ import { Loader2, Play } from 'lucide-react'
 import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Input, Label } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 
+import type { EvalRun } from './eval-shared'
+
 interface CreateRunDialogProps {
   open: boolean
   onOpenChange: (v: boolean) => void

@@ -100,7 +100,7 @@ const THEME_PALETTE_KEYS = [
   'foreground',
   'card',
   'muted',
-  'border border-stroke-default',
+  'border',
 ] as const
 
 /** 色觉辅助滤镜定义:挂在文档里供 CSS filter: url(#id) 引用 */
