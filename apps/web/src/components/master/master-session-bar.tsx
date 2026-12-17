@@ -168,11 +168,13 @@ export function MasterSessionBar({
     onNew()
   }
 
-  // O74 搜索：客户端按标题+末条消息过滤（大小写不敏感），零额外接口。
+  // O74 搜索：客户端按标题 + 末条消息 + 服务端带回的会话正文过滤（大小写不敏感），零额外接口。
   const sessionKeyword = sessionFilter.trim().toLowerCase()
   const visibleSessions = (sessionsQuery.data ?? []).filter((item) =>
     sessionKeyword
-      ? `${item.title} ${item.last_message}`.toLowerCase().includes(sessionKeyword)
+      ? `${item.title} ${item.last_message} ${item.search_text ?? ''}`
+          .toLowerCase()
+          .includes(sessionKeyword)
       : true,
   )
 

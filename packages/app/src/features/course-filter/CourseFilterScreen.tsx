@@ -142,15 +142,7 @@ export function CourseFilterScreen({
         </View>
       </View>
 
-      <ErrorToast message={error && items.length > 0 ? error : null} />
-      {error && items.length === 0 ? (
-        <View style={styles.errorBar}>
-          <Text style={styles.errorText}>{error}</Text>
-          <Button variant="ghost" size="sm" onPress={onRefresh}>
-            <Text style={styles.retryText}>{t('courseFilter.retry')}</Text>
-          </Button>
-        </View>
-      ) : null}
+      <ErrorToast message={error} />
 
       {loading && items.length === 0 ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
@@ -253,22 +245,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
-    },
-    errorBar: {
-      paddingVertical: rnSpacing.sm,
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-    },
-    errorText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
-    },
-    retryText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.brand.DEFAULT,
     },
     center: { alignItems: 'center', paddingVertical: rnSpacing['3xl'] },
     emptyText: {

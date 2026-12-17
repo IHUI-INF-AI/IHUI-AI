@@ -16,6 +16,7 @@
  *   不再出现「结束语音」按钮或底部空排。
  * 子智能体单聊没有总管这条自动发送链路，保持纯图标长按录音并回填草稿。
  */
+import type { ReactNode } from 'react'
 import type { MasterComposerSlotState } from '@ihui/rn-app'
 import { useI18n } from '../../i18n'
 import { InputArea } from '../InputArea'
@@ -37,6 +38,12 @@ export interface MasterInputSlotProps {
   voiceDuration?: number
   /** 录音实时音量（0..1 的 Animated.Value），透传给统一输入卡的波形组件 */
   voiceLevel?: VoiceWaveformLevel
+  /** 左侧「+」回调（对齐 web 工具条；总管页用于新对话等快捷动作） */
+  onPlusToggle?: () => void
+  /** 「+」激活态 */
+  plusActive?: boolean
+  /** 工具条模型位自定义节点（对齐 web 的 modelSlot；总管页放 MasterTierPicker） */
+  modelSlot?: ReactNode
 }
 
 export function MasterInputSlot({
@@ -46,6 +53,9 @@ export function MasterInputSlot({
   onVoiceEnd,
   voiceDuration,
   voiceLevel,
+  onPlusToggle,
+  plusActive = false,
+  modelSlot,
 }: MasterInputSlotProps) {
   const { t } = useI18n()
   const onMicPress = state.onVoiceToggle
@@ -72,8 +82,12 @@ export function MasterInputSlot({
         onMicPress={holdToTalk ? undefined : onMicPress}
         micLabel={holdToTalk ? holdLabel : undefined}
         micHoldToTalk={holdToTalk}
+        micIconOnly={holdToTalk}
         micAccessibilityLabel={holdToTalk ? holdLabel : undefined}
         micActive={state.voiceRecording}
+        onPlusToggle={onPlusToggle}
+        plusActive={plusActive}
+        modelSlot={modelSlot}
         onVoiceStart={onVoiceStart}
         onVoiceEnd={onVoiceEnd}
         onFocus={() => state.setInputFocused(true)}

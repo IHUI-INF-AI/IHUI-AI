@@ -21,6 +21,7 @@ import type { HelpListItem, HelpScreenProps } from '../../types'
 import { PageShell } from '../../components/PageShell'
 
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 import { filterHelpItems } from './filter-help-items'
 import { assertRequiredPort } from '../../host/ports'
 
@@ -82,7 +83,7 @@ export function HelpScreen({
 
   // 过滤住在共享屏:两端(以及以后从手写页转过来的端)拿到同一套判定,不在壳里各写一份。
   const visibleItems = useMemo(() => filterHelpItems(items, searchValue), [items, searchValue])
-  // 首屏失败(无任何数据)走整屏 ErrorState;已有数据时仍保留列表 + 内联错误条,不清空用户已看到的内容
+  // 首屏失败(无任何数据)走整屏 ErrorState;已有数据时仍保留列表 + 顶部滑下 ErrorToast,不清空用户已看到的内容
   const firstLoadFailed = Boolean(error) && items.length === 0 && !loading
 
   // slug 详情态:与 web `help/[slug]` 同一组信息(category/updatedAt/viewCount/prev/next),
@@ -171,11 +172,7 @@ export function HelpScreen({
         />
       </View>
 
-      {error && items.length > 0 ? (
-        <View style={styles.errorBar}>
-          <Text style={styles.errorText}>{error}</Text>
-        </View>
-      ) : null}
+      <ErrorToast message={error && items.length > 0 ? error : null} />
 
       {onSearchChange ? (
         <View style={styles.searchWrap}>
@@ -336,7 +333,6 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    errorBar: { paddingVertical: rnSpacing.sm },
     errorText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,

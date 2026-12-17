@@ -9,7 +9,7 @@
  * 因此这里只做搬迁，不做改名 —— 任何改名都要同步三处。
  */
 import type { ReactNode } from 'react'
-import type { MasterPulseCounts } from '@ihui/shared'
+import type { MasterModelTier, MasterPulseCounts } from '@ihui/shared'
 import type {
   MasterReportBatchExecuteResult,
   MasterReportBatchFollowupResult,
@@ -102,6 +102,8 @@ export interface MasterPersonaValue {
   style: 'brief' | 'detailed' | null
   proactivity: 'proactive' | 'passive' | null
   preferredName: string | null
+  /** 模型档位（与 Web 的 MasterTierPicker 读写同一份 modelTier，2026-12-18 补齐）。 */
+  modelTier: MasterModelTier | null
 }
 
 /**

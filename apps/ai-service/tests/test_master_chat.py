@@ -549,6 +549,47 @@ async def test_sessions_list_filters_prefix_and_sorts_by_recency(
 
 
 @pytest.mark.asyncio
+async def test_sessions_list_carries_history_text_for_in_session_search(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """会话内搜索要能搜到早期正文：search_text 汇总全部 user/assistant 消息，不混入标题行。"""
+    from app.api.v1.master_chat import master_chat_sessions
+
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    async def fake_list(user_id: str | None = None) -> list[str]:
+        return ["master-1"]
+
+    rows: dict[str, list[dict[str, Any]]] = {
+        "master-1": [
+            {"role": "user", "content": "帮我查一下库存", "timestamp": "2026-12-01T10:00:00"},
+            {"role": "assistant", "content": "结果是蓝色钥匙还有三把", "timestamp": "2026-12-01T10:00:05"},
+            {"role": "user", "content": "再核对一遍", "timestamp": "2026-12-01T10:00:10"},
+            {"role": "assistant", "content": "核对完了", "timestamp": "2026-12-01T10:00:15"},
+            {"role": "session_title", "content": "标题里的词不该混进正文", "timestamp": "2026-12-01T10:00:20"},
+        ],
+    }
+
+    async def fake_get(
+        session_id: str, limit: int = 100, *, user_id: str | None = None
+    ) -> list[dict[str, Any]]:
+        return rows.get(session_id, [])
+
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+    monkeypatch.setattr(module.memory_store, "list_sessions", fake_list)
+    monkeypatch.setattr(module.memory_store, "get", fake_get)
+
+    request = Request({"type": "http", "method": "GET", "path": "/api/v1/ai/master/chat/sessions"})
+    body = await master_chat_sessions(request, limit=10)
+
+    item = body["data"]["sessions"][0]
+    assert "蓝色钥匙" in item["search_text"]
+    assert "再核对一遍" in item["search_text"]
+    assert "标题里的词" not in item["search_text"]
+
+
+@pytest.mark.asyncio
 async def test_sessions_list_names_notify_inbox_as_duty_report(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

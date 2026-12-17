@@ -199,18 +199,6 @@ export function createMasterStyles(tk: AppThemeTokens) {
         fontWeight: FONT_WEIGHTS.bold,
         color: tk.brand.ctaForeground,
       },
-      errorBar: {
-        padding: rnSpacing.sm,
-        borderRadius: rnRadiusFor.popover,
-        backgroundColor: tk.surface.card,
-        borderWidth: STROKE_WIDTH.base,
-        borderColor: tk.stroke.default,
-      },
-      errorBarText: {
-        fontSize: rnType.caption.size,
-        lineHeight: rnType.caption.lineHeight,
-        color: tk.text.secondary,
-      },
     }),
     ...createMasterBarStyles(tk),
     ...createMasterMenuStyles(tk),

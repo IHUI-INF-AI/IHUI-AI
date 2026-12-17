@@ -45,24 +45,16 @@ export interface PlusButtonProps {
   active?: boolean
   onPress?: () => void
   disabled?: boolean
-  /** 图标尺寸,默认 ICON_SIZES.sm(14,与输入区控件字形同档) */
-  size?: number
   /** 无障碍标签,默认按激活态取「展开面板/收起面板」 */
   label?: string
 }
 
-export function PlusButton({
-  active = false,
-  onPress,
-  disabled = false,
-  size = ICON_SIZES.sm,
-  label,
-}: PlusButtonProps) {
+export function PlusButton({ active = false, onPress, disabled = false, label }: PlusButtonProps) {
   const { t } = useI18n()
   return (
     <Button
       variant={active ? 'default' : 'icon-muted'}
-      size="icon-lg"
+      size="icon-sm"
       onPress={onPress}
       disabled={disabled}
       hitSlop={4}
@@ -73,7 +65,10 @@ export function PlusButton({
         {/* 实底取 brand.cta,前景必须取它的**配对档** ctaForeground —— 此前写的是 surface.light,
             而 AGENTS §4 明列"底取 brand.cta、字却取 surface.light"为跨档错配(亮档下白压白)。
             前景与底不同档不是观感偏好问题:守门 83 的 R1/R7 就是把这一型判红的。 */}
-        <Plus size={size} color={active ? tokens.brand.ctaForeground : tokens.text.secondary} />
+        <Plus
+          size={ICON_SIZES.md}
+          color={active ? tokens.brand.ctaForeground : tokens.text.secondary}
+        />
       </View>
     </Button>
   )

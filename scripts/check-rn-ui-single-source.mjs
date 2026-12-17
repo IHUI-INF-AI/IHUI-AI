@@ -45,6 +45,7 @@
  *   R36 头像描边零容忍          → 头像框一律无描边(禁止 borderWidth/borderColor/伪环)
  *   R37 头像禁圆禁胶囊          → 头像不得取圆形/胶囊(圆角必须小于短边一半,禁 full/半边/2xl 压小盒)
  *   R38 手写选择片              → 可选/分页/开关标签一律走 @ihui/ui-native 的 OptionChip,不得再用 Tappable 自绘 chip
+ *   R46 手写页内错误提示条      → 错误呈现三分类:ErrorToast(顶部滑下)/ ScreenStates.ErrorState(整块+重试)/ 表单字段旁;禁自绘 errorBar + 重试按钮
  *
  * 棘轮口径(§12e:与本次提交无关的红门不得 blocking):
  *   - 基线 = HEAD 面逐文件计数,落 scripts/data/rn-ui-single-source-baseline.json
@@ -614,6 +615,31 @@ const RULES = [
     label: '手写骨架屏(skeleton*/shimmer* 自绘样式块)',
     count: countHandRolledSkeleton,
     fix: '骨架加载态一律改用 components/ScreenStates 的 ScreenSkeleton(variant="list|card|grid", count, colorScheme 显式传主题)或 Loading variant="skeleton";禁止再写本地 skeleton*/shimmer* 骨架块样式',
+  },
+  // R46:手写页内错误提示条(2026-12-18 立,李总「请求超时这类报错怎么能在这显示?为啥没统一到
+  // 全项目唯一的从上往下滑出的错误弹窗?」)。
+  // 病根:2026-12-09 的「临时错误统一走 ErrorToast」只写在 ErrorToast.tsx 注释里,没有任何机器判据,
+  // 约定还留了「阻断态保留页内 retry 区」的模糊口子;结果各屏各自在页面流里画红条 + 重试按钮
+  // (errorBar/errorRow/errorBox/errorWrap/errorAlert…),同一件事几十条出口,补丁一路绿灯。
+  //
+  // 错误呈现三分类(唯一决策表):
+  //   ① 非阻断/可重试失败(页面已有内容)→ ErrorToast(顶部滑下,唯一出口)
+  //   ② 整屏/整块无内容可展示(必须重试才能继续)→ ScreenStates.ErrorState(共享件自带重试)
+  //   ③ 表单字段校验错误 → 留在字段/提交按钮附近
+  // 取消第四形态「页内错误提示条 + 重试按钮」;恢复入口走 ErrorState 或内容区本身可点重试。
+  //
+  // 判据(非测试、非统一出口白名单文件):
+  //   a) 样式键定义命中错误条族(ERROR_BAR_KEY_RE):errorBar/errorBanner/errorStrip/errorRow/
+  //      errorBox/errorBlock/errorAlert/errorInline/errorWrap/errorRetry/errorRetryText/errorAction;
+  //   b) JSX 里引用 styles.<上述错误条键>;
+  //   c) accessibilityRole="alert"(非白名单组件内自绘 alert 容器)。
+  // 行内留痕 `error-presentation-exempt: 原因`(命中行上方 8 行内)放行;`button-exempt` 不能代免。
+  // 存量按棘轮只拦新增(基线=HEAD 面逐文件计数),逐批迁移到 ErrorToast / ErrorState。
+  {
+    id: 'R46',
+    label: '手写页内错误提示条(本地 errorBar/errorRow/errorBox/errorWrap 等样式或 alert 容器,未走 ErrorToast/ErrorState)',
+    count: countHandRolledErrorBar,
+    fix: '错误提示只走三分类唯一出口:非阻断加载失败用 ErrorToast(顶部滑下);整屏/整块无内容可展示用 ScreenStates.ErrorState(自带重试);表单字段校验错误留在字段旁。删掉本地 errorBar/errorBanner/errorStrip/errorRow/errorBox/errorWrap/errorRetry 样式与自绘 alert 条;确需例外(如字段级校验)在命中行上方写 `error-presentation-exempt: 原因`',
   },
 ]
 
@@ -2875,6 +2901,62 @@ function countHandRolledSkeleton(text, rel) {
   return n
 }
 
+/**
+ * R46:手写页内错误提示条 —— 非统一出口文件里的错误条样式键 / 引用 / alert 自绘容器。
+ *
+ * 白名单 = 统一错误呈现组件本体(ErrorToast / ScreenStates / DevErrorToast / OfflineBanner /
+ * UpdatePrompt / ApkUpdatePrompt / FloatBox / HostToastLayer),它们的 alert 与样式是基座自身。
+ * 豁免:命中行上方 8 行内写 `error-presentation-exempt: 原因` 放行;`button-exempt` 不能代免。
+ */
+const R46_BAR_KEY_RE =
+  /^(?:error|err|fail)(?:Bar|Banner|Strip|Row|Box|Block|Alert|Inline|Wrap|Retry|RetryText|Action|Sub)$/i
+const R46_BAR_REF_RE =
+  /\bstyles\s*\.\s*(?:error|err|fail)(?:Bar|Banner|Strip|Row|Box|Block|Alert|Inline|Wrap|Retry|RetryText|Action|Sub)\b/i
+const R46_ALLOW_FILES = [
+  /(?:^|\/)packages\/app\/src\/components\/ErrorToast\.tsx$/,
+  /(?:^|\/)packages\/app\/src\/components\/ScreenStates\.tsx$/,
+  /(?:^|\/)apps\/mobile-rn\/src\/components\/DevErrorToast\.tsx$/,
+  /(?:^|\/)apps\/mobile-rn\/src\/components\/OfflineBanner\.tsx$/,
+  /(?:^|\/)apps\/mobile-rn\/src\/components\/UpdatePrompt\.tsx$/,
+  /(?:^|\/)apps\/mobile-rn\/src\/components\/ApkUpdatePrompt\.tsx$/,
+  /(?:^|\/)apps\/mobile-rn\/src\/components\/FloatBox\.tsx$/,
+  /(?:^|\/)apps\/mobile-rn\/src\/host\/HostToastLayer\.tsx$/,
+]
+
+function countHandRolledErrorBar(text, rel, raw) {
+  rel = rel || ''
+  if (/\/__tests__\/|\/tests\/|\.test\./.test(rel)) return 0
+  if (R46_ALLOW_FILES.some((re) => re.test(rel))) return 0
+  const rawLines = (raw ?? text).split('\n')
+  const lines = text.split('\n')
+  const used = new Set()
+  const exempted = (idx) => {
+    for (let j = idx; j >= Math.max(0, idx - 8); j--) {
+      if (/error-presentation-exempt:/.test(rawLines[j] || '') && !used.has(j)) {
+        used.add(j)
+        return true
+      }
+    }
+    return false
+  }
+  let n = 0
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]
+    let hit = false
+    // a) 样式键定义:errorBar/errorBanner/errorStrip/errorRow/errorBox/errorBlock/errorAlert/
+    //    errorInline/errorWrap/errorRetry/errorRetryText/errorAction/errorSub
+    const dm = line.match(/^\s{2,4}(?:'([^']+)'|"([^"]+)"|([A-Za-z0-9_$]+))\s*:\s*\{/)
+    const key = dm && (dm[1] || dm[2] || dm[3])
+    if (key && R46_BAR_KEY_RE.test(key)) hit = true
+    // b) JSX 引用 styles.<错误条键>
+    if (!hit && R46_BAR_REF_RE.test(line)) hit = true
+    // c) 自绘 alert 容器(非白名单文件里的 accessibilityRole="alert")
+    if (!hit && /accessibilityRole\s*=\s*["']alert["']/.test(line)) hit = true
+    if (hit && !exempted(i)) n += 1
+  }
+  return n
+}
+
 function countInText(text, rule, rel) {
   const clean = stripComments(text)
   if (typeof rule.count === 'function') return rule.count(clean, rel, text)
@@ -4359,6 +4441,76 @@ function selfTest() {
       id: 'R45',
       want: 0,
       rel: 'packages/app/src/components/ScreenStates.tsx',
+    },
+    // R46:手写页内错误提示条(错误呈现三分类:ErrorToast / ErrorState / 表单字段旁)
+    {
+      text: 'const s = {\n  errorBar: { backgroundColor: tk.error.bg },\n}',
+      id: 'R46',
+      want: 1,
+      rel: 'packages/app/src/features/x/X.tsx',
+    },
+    {
+      text: '<View style={styles.errorBar}><Text>{error}</Text></View>',
+      id: 'R46',
+      want: 1,
+      rel: 'packages/app/src/features/x/X.tsx',
+    },
+    {
+      text: '<View style={styles.errorWrap}><Button onPress={onRetry}><Text>重试</Text></Button></View>',
+      id: 'R46',
+      want: 1,
+      rel: 'packages/app/src/features/x/X.tsx',
+    },
+    {
+      text: '<Text style={styles.errorText} accessibilityRole="alert">{formError}</Text>',
+      id: 'R46',
+      want: 1,
+      rel: 'packages/app/src/features/x/X.tsx',
+    },
+    // 统一出口:ErrorToast / ErrorState / 白名单组件本体 不计数
+    {
+      text: '<ErrorToast message={error} />',
+      id: 'R46',
+      want: 0,
+      rel: 'packages/app/src/features/x/X.tsx',
+    },
+    {
+      text: '<ErrorState message={error} onRetry={onRefresh} colorScheme={colorScheme} />',
+      id: 'R46',
+      want: 0,
+      rel: 'packages/app/src/features/x/X.tsx',
+    },
+    {
+      text: 'const s = {\n  errorBar: { backgroundColor: tk.error.bg },\n}\n<View accessibilityRole="alert" />',
+      id: 'R46',
+      want: 0,
+      rel: 'packages/app/src/components/ErrorToast.tsx',
+    },
+    {
+      text: 'const s = {\n  errorBar: { backgroundColor: tk.error.bg },\n}',
+      id: 'R46',
+      want: 0,
+      rel: 'packages/app/src/features/x/__tests__/x.test.tsx',
+    },
+    // 豁免通道:error-presentation-exempt 放行;button-exempt 不能代免(本次补丁钻的就是这个口子)
+    {
+      text: '/* error-presentation-exempt: 任务排期表单字段校验错误 */\n<Text accessibilityRole="alert">{formError}</Text>',
+      id: 'R46',
+      want: 0,
+      rel: 'packages/app/src/features/x/X.tsx',
+    },
+    {
+      text: '/* button-exempt: 错误提示条内嵌重试胶囊 */\nconst s = {\n  errorBar: { backgroundColor: tk.error.bg },\n}',
+      id: 'R46',
+      want: 1,
+      rel: 'packages/app/src/features/x/X.tsx',
+    },
+    // 普通错误文字 / 表单错误文案键不算错误条(不误报 errorText / formError)
+    {
+      text: 'const s = { errorText: { color: tk.danger.DEFAULT }, formError: { color: tk.danger.DEFAULT } }\n<Text style={styles.formError}>{formError}</Text>',
+      id: 'R46',
+      want: 0,
+      rel: 'packages/app/src/features/x/X.tsx',
     },
   ]
   let bad = 0

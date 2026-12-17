@@ -54,6 +54,8 @@ export interface MasterSessionSummary {
   session_id: string
   title: string
   last_message: string
+  /** 会话内全部 user/assistant 正文的拼接(截断 2000 字),供历史下拉做正文搜索。 */
+  search_text?: string
   updated_at: string | null
 }
 

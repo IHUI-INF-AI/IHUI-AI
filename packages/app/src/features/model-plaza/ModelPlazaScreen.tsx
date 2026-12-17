@@ -25,6 +25,7 @@ import {
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 import { SearchInput } from '../../components/SearchInput'
 import { SectionHeader } from '../../components/SectionHeader'
 import { payModeLabel, providerDisplayName } from './provider-mappings'
@@ -245,11 +246,7 @@ export function ModelPlazaScreen({
         </View>
       ) : null}
 
-      {error ? (
-        <View style={styles.errorBar}>
-          <Text style={styles.errorText}>{error}</Text>
-        </View>
-      ) : null}
+      <ErrorToast message={error} />
 
       {/* 模型类型切换走全仓唯一分段页签 */}
       <SegmentedTabs
@@ -399,7 +396,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.caption.size,
       fontWeight: FONT_WEIGHTS.bold,
       // 品牌底为恒定色,文字必须固定白色;surface.light 会随暗色反转成深灰,压在品牌底上对比度不足
-      color: rnCssLight.white100,
+      color: rnCssLight.primaryForeground,
       lineHeight: rnType.caption.lineHeight,
     },
     searchWrap: {
@@ -423,14 +420,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       color: tk.text.secondary,
       lineHeight: rnType.body.lineHeight,
-    },
-    errorBar: {
-      paddingVertical: rnSpacing.sm,
-    },
-    errorText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
     },
     typeSwitch: {
       marginVertical: rnSpacing['sm-loose'],

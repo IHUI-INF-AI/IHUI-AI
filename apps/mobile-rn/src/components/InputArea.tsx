@@ -10,7 +10,7 @@
  *
  * 设计要点(2026-11-23 用户定档:除高度外与 web 输入卡全量统一):
  * - 容器:浅色 surface.card 底 + 顶部 1px border,flex column,底部对齐
- * - 输入卡两层:上行 1~6 行文本 + 右上角 Maximize 展开;下行工具条(麦克风/模型/配置/加号/发送)
+ * - 输入卡两层:顶部居中拖拽手柄 + 上行 1~6 行文本;下行工具条(+/语音笔记 | 语音/模型/发送)
  * - 字符计数与 web 同逻辑:不设上限,有内容才显示「{count} 字符」,小号 muted;不再出现 N/上限
  * - 模型钮与 web ModelSelector 触发钮同形:ghost 无边框无底色,品牌图标 16 + 名称 + ChevronDown
  * - 发送按钮:32×32(工具条内),品牌色底,圆角 sm(4) —— 角色档 control;停止态用 Square 图标
@@ -60,9 +60,9 @@ import {
   ArrowUp,
   ChevronDown,
   FileText,
+  AudioLines,
   Film,
   Image as ImageIcon,
-  Maximize,
   Mic,
   Minimize,
   Play,
@@ -93,7 +93,6 @@ import {
   INPUT_AREA_COUNTER_BOTTOM_PX,
   INPUT_AREA_INPUT_PADDING_TOP_PX,
   INPUT_AREA_DOC_NAME_FONT_PX,
-  INPUT_AREA_ATTACHMENT_CLOSE_GLYPH_PX,
   // 票④:本文件剩余的可见几何档(裁决依据与"单端档"理由逐条写在 spec 的常数注释里)
   INPUT_AREA_DOC_NAME_STRIP_PX,
   INPUT_AREA_INPUT_FONT_PX,
@@ -109,8 +108,6 @@ import {
    * 正是那条注点名的漏侧形态:盒比 spec 档大 8,且门 128 读成"仅小程序档 20"。
    */
   INPUT_AREA_EXPAND_BTN_BOX_PX,
-  // 语音/键盘切换钮的图标墨迹 20:与小程序端 `<LineIcon name="mic"/"keyboard">` 同一枚档
-  INPUT_AREA_GLYPH_MD_PX,
   // 缩略图占位图标 24:与同行文档缩略图同档
   INPUT_AREA_THUMB_GLYPH_PX,
   INPUT_AREA_CONTROL_GLYPH_PX,
@@ -250,6 +247,18 @@ export interface InputAreaProps {
   /** 打开模型参数配置(按钮旁滑杆钮) */
   onOpenModelConfig?: () => void
   /**
+   * 模型位自定义节点(2026-12-18,对齐 web MessageInput.modelSlot):
+   * 总管页放 MasterTierPicker(仪表图标 + 自动档/快档/强档 + 箭头),
+   * 提供后替代默认模型选择钮，位置与 web 工具条一致(语音与发送之间)。
+   */
+  modelSlot?: ReactNode
+  /**
+   * 语音按钮纯图标展示(2026-12-18,对齐 web 工具条 RealtimeVoiceButton):
+   * 仍保留 micLabel 作为无障碍文案，但界面只画 32×32 的 AudioLines 波形图标，
+   * 不再在按钮里排「按住说话」文字。
+   */
+  micIconOnly?: boolean
+  /**
    * 透明底模式(2026-10-16 HomeScreen 底部停靠区用):仅让**容器层**让位
    * (去 surface.card 底色与顶描边)。2026-10-20 用户反转定稿:AI 输入框
    * 外壳(fieldShell)**恒实底**(surface.card + 描边);停靠区容器本身也不设背景,
@@ -350,6 +359,8 @@ export function InputArea({
   selectedModelName = null,
   onClearModel,
   onOpenModelConfig,
+  modelSlot,
+  micIconOnly = false,
   transparentBackground = false,
 }: InputAreaProps) {
   const { t } = useI18n()
@@ -403,7 +414,7 @@ export function InputArea({
   const longPressStartedRef = useRef(false)
 
   const hasImages = (images?.length ?? 0) > 0
-  const hasModelSelect = onOpenModelSelect !== undefined
+  const hasModelSelect = onOpenModelSelect !== undefined || modelSlot != null
   const showAddBtn = onImageAdd !== undefined
   const voiceUiActive = voiceRecording || voiceTranscribing
 
@@ -464,7 +475,7 @@ export function InputArea({
 
           accessibilityLabel={t('iaa.removeAttach')}
         >
-          <X size={INPUT_AREA_ATTACHMENT_CLOSE_GLYPH_PX} color={tokens.text.secondary} />
+          <X size={ICON_SIZES.md} color={tokens.text.secondary} />
         </Button>
       </View>
     )
@@ -540,11 +551,14 @@ export function InputArea({
 
           accessibilityLabel={t('chat.clearModel')}
         >
-          <X size={INPUT_AREA_CONTROL_GLYPH_PX} color={tokens.text.secondary} />
+          <X size={ICON_SIZES.md} color={tokens.text.secondary} />
         </Button>
       ) : null}
     </View>
   ) : null
+
+  // Web 的 modelSlot 口子：总管页传入自己的档位选择器，替换默认模型钮。
+  const resolvedModelButtonNode = modelSlot ?? modelButtonNode
 
   return (
     <View
@@ -582,8 +596,20 @@ export function InputArea({
                   : null,
             ]}
           >
-            {/* 上行:文本区(默认 1 行,最高 6 行)+ 右上角四箭头展开钮。
-                与 web 一致:输入不设上限,字符计数在有内容时出现在工具条右侧。 */}
+            {/* 顶部居中拖拽手柄(对齐 web 输入卡上沿的小横条)：点击进入全屏编辑，
+                不再在输入框右上角压一枚四箭头大按钮。 */}
+            {voiceUiActive ? null : (
+              <Tappable
+                style={styles.expandHandleHit}
+                onPress={() => setIsExpanded(true)}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={t('iaa.zoomIn')}
+              >
+                <View style={styles.expandHandle} />
+              </Tappable>
+            )}
+            {/* 上行:文本区(默认 3 行,最高 6 行),对齐 web 输入卡结构。 */}
             <View style={[styles.textRow, voiceUiActive ? styles.textRowVoice : null]}>
               {voiceUiActive ? (
                 <View style={styles.voiceAreaInShell}>
@@ -682,17 +708,6 @@ export function InputArea({
                       {t('charCount', { count: value.length })}
                     </Text>
                   ) : null}
-                  {/* 四箭头展开钮(右上角):点击后输入卡贴屏幕顶、文本区撑满展示全部内容 */}
-                  <Button
-                    variant="icon-muted"
-                    size="icon-3xs"
-                    style={styles.expandBtn}
-                    onPress={() => setIsExpanded(true)}
-                    hitSlop={6}
-                    accessibilityLabel={t('iaa.zoomIn')}
-                  >
-                    <Maximize size={INPUT_AREA_GLYPH_MD_PX} color={tokens.text.secondary} />
-                  </Button>
                 </>
               )}
             </View>
@@ -723,7 +738,7 @@ export function InputArea({
                 micHoldToTalk ? (
                   <Button
                     variant="ghost"
-                    size="sm"
+                    size={micIconOnly ? 'icon-sm' : 'sm'}
                     onPressIn={() => {
                       if (disabled || voiceTranscribing) return
                       RNKeyboard.dismiss()
@@ -742,21 +757,29 @@ export function InputArea({
                     accessibilityState={{ selected: micActive === true }}
                     accessibilityLabel={micAccessibilityLabel ?? micLabel}
                   >
-                    <View style={styles.micLabelContent}>
-                      {voiceTranscribing ? (
+                    {micIconOnly ? (
+                      voiceTranscribing ? (
                         <Loading size={ICON_SIZES.md} color={tokens.text.secondary} />
                       ) : (
-                        <Mic size={ICON_SIZES.md} color={tokens.text.primary} />
-                      )}
-                      <Text style={styles.micLabelText} numberOfLines={1}>
-                        {micLabel}
-                      </Text>
-                    </View>
+                        <AudioLines size={ICON_SIZES.md} color={tokens.text.secondary} />
+                      )
+                    ) : (
+                      <View style={styles.micLabelContent}>
+                        {voiceTranscribing ? (
+                          <Loading size={ICON_SIZES.md} color={tokens.text.secondary} />
+                        ) : (
+                          <Mic size={ICON_SIZES.md} color={tokens.text.primary} />
+                        )}
+                        <Text style={styles.micLabelText} numberOfLines={1}>
+                          {micLabel}
+                        </Text>
+                      </View>
+                    )}
                   </Button>
                 ) : (
                   <Button
                     variant={micActive ? 'default' : 'ghost'}
-                    size="sm"
+                    size={micIconOnly ? 'icon-sm' : 'sm'}
                     onPress={onMicPress}
                     onLongPress={() => {
                       longPressStartedRef.current = true
@@ -773,25 +796,42 @@ export function InputArea({
                     accessibilityState={{ selected: micActive === true }}
                     accessibilityLabel={micAccessibilityLabel ?? micLabel}
                   >
-                    <View style={styles.micLabelContent}>
-                      {voiceTranscribing ? (
+                    {micIconOnly ? (
+                      voiceTranscribing ? (
                         <Loading
                           size={ICON_SIZES.md}
                           color={micActive ? tokens.brand.ctaForeground : tokens.text.secondary}
                         />
                       ) : (
-                        <Mic
+                        <AudioLines
                           size={ICON_SIZES.md}
-                          color={micActive ? tokens.brand.ctaForeground : tokens.text.primary}
+                          color={micActive ? tokens.brand.ctaForeground : tokens.text.secondary}
                         />
-                      )}
-                      <Text
-                        style={[styles.micLabelText, micActive ? styles.micLabelTextActive : null]}
-                        numberOfLines={1}
-                      >
-                        {micActive ? (micActiveLabel ?? micLabel) : micLabel}
-                      </Text>
-                    </View>
+                      )
+                    ) : (
+                      <View style={styles.micLabelContent}>
+                        {voiceTranscribing ? (
+                          <Loading
+                            size={ICON_SIZES.md}
+                            color={micActive ? tokens.brand.ctaForeground : tokens.text.secondary}
+                          />
+                        ) : (
+                          <Mic
+                            size={ICON_SIZES.md}
+                            color={micActive ? tokens.brand.ctaForeground : tokens.text.primary}
+                          />
+                        )}
+                        <Text
+                          style={[
+                            styles.micLabelText,
+                            micActive ? styles.micLabelTextActive : null,
+                          ]}
+                          numberOfLines={1}
+                        >
+                          {micActive ? (micActiveLabel ?? micLabel) : micLabel}
+                        </Text>
+                      </View>
+                    )}
                   </Button>
                 )
               ) : (
@@ -815,10 +855,10 @@ export function InputArea({
                   accessibilityLabel={micAccessibilityLabel ?? t('iaa.holdAsk')}
                 >
                   {voiceTranscribing ? (
-                    <Loading size={ICON_SIZES.xl} color={tokens.text.secondary} />
+                    <Loading size={ICON_SIZES.md} color={tokens.text.secondary} />
                   ) : (
                     <Mic
-                      size={INPUT_AREA_GLYPH_MD_PX}
+                      size={ICON_SIZES.md}
                       // 2026-10-16 黑白定档:录音中麦克风随主题取墨档(原红色 danger)
                       color={voiceRecording ? tokens.text.primary : tokens.text.secondary}
                     />
@@ -826,7 +866,7 @@ export function InputArea({
                 </Button>
               )}
 
-              {voiceUiActive ? null : modelButtonNode}
+              {voiceUiActive ? null : resolvedModelButtonNode}
               {/* 字符计数已上移到文本行右上(见 textRow 分支):工具条这一行在
                   360 逻辑宽上放不下 7 个控件,留在这里会把发送键顶出屏幕 */}
               {/* 发送按钮(工具条右侧)。录音/转写中隐藏：按住说话松手即完成转写并发送，
@@ -932,12 +972,11 @@ export function InputArea({
               <Button
                 variant="icon-muted"
                 size="icon-3xs"
-                style={styles.expandBtn}
                 onPress={() => setIsExpanded(false)}
                 hitSlop={8}
                 accessibilityLabel={t('iaa.zoomOut')}
               >
-                <Minimize size={INPUT_AREA_GLYPH_MD_PX} color={tokens.text.secondary} />
+                <Minimize size={ICON_SIZES.md} color={tokens.text.secondary} />
               </Button>
             </View>
 
@@ -979,9 +1018,9 @@ export function InputArea({
 
                 accessibilityLabel={t('iaa.holdAsk')}
               >
-                <Mic size={INPUT_AREA_GLYPH_MD_PX} color={tokens.text.secondary} />
+                <Mic size={ICON_SIZES.md} color={tokens.text.secondary} />
               </Button>
-              {modelButtonNode}
+              {resolvedModelButtonNode}
               {onPlusToggle !== undefined ? (
                 <PlusButton active={plusActive} onPress={onPlusToggle} />
               ) : null}
@@ -1110,7 +1149,7 @@ const styles = StyleSheet.create({
     borderWidth: INPUT_AREA_SHELL_BORDER_PX,
     // 2026-11-23 用户定档:与 web .ai-input-shell 同档 —— 常态 1px field 灰描边,
     // 聚焦只加双层紫辉光,不再换墨档/黑描边。1px 宽度恒占位,零布局跳动。
-    borderColor: tokens.stroke.field,
+    borderColor: tokens.stroke.default,
     backgroundColor: tokens.surface.card,
     // web 外壳 padding 为 0:内边距由文本区(px-3 pt-2)和工具条(px-2 pt-1 pb-2)各自承担
   },
@@ -1158,9 +1197,9 @@ const styles = StyleSheet.create({
   /** 实时语音对话模式激活态:只换浅底,不改宽高(状态不改几何,门 212 同源口径) */
   inputBare: {
     // 对齐 web textarea:`border border-stroke-default rounded-md px-3 py-2 bg-transparent`,
-    // 描边与聚焦墨档色由共享 TextField 基座按主题提供;右侧 32 给放大钮让位(32 = 12+20+间距)
+    // 左右内边距对称 12(展开手柄已移到卡片顶部居中,不再在框内右侧占位)。
     paddingLeft: INPUT_AREA_INPUT_PADDING_X_PX,
-    paddingRight: rnSpacing['3xl'],
+    paddingRight: INPUT_AREA_INPUT_PADDING_X_PX,
     paddingTop: rnSpacing.sm,
     paddingBottom: rnSpacing.sm,
     fontSize: INPUT_AREA_INPUT_FONT_PX,
@@ -1238,7 +1277,7 @@ const styles = StyleSheet.create({
   // 大输入框聚焦:外层描边保持 field 灰只叠双层紫辉光,内层 TextField 按共享基座
   // 显示 stroke.focus 聚焦墨档描边(2026-12-18 实测 web 为「外圈紫辉光 + 内圈墨黑聚焦框」)。
   fieldShellFocused: {
-    borderColor: tokens.stroke.field,
+    borderColor: tokens.stroke.default,
     boxShadow: AI_INPUT_GLOW_SHADOW,
   },
   // 模型钮(工具条内:ghost 无边框无底色,与 web ModelSelector 触发钮同形)。
@@ -1275,16 +1314,24 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
     flexShrink: 1,
   },
-  // 右上角四箭头展开钮(Mobile 替代 web 顶部拖拽手柄):盒 20、图标 16;绝对定位在
-  // 内层文字框右上内侧,不占文本行高;10/16 与文本区 8/12 内衬同源节奏。
-  expandBtn: {
+  // 顶部居中拖拽手柄(对齐 web 输入卡上沿的小横条):绝对定位不占布局高度,
+  // 点按仍进全屏编辑;命中盒沿用展开钮规格档(INPUT_AREA_EXPAND_BTN_BOX_PX)。
+  expandHandleHit: {
     position: 'absolute',
-    top: rnSpacing.sm + rnSpacing.xs,
-    right: rnSpacing.md + rnSpacing.xs,
-    width: INPUT_AREA_EXPAND_BTN_BOX_PX,
+    top: rnSpacing['2xs'],
+    left: 0,
+    right: 0,
     height: INPUT_AREA_EXPAND_BTN_BOX_PX,
     alignItems: 'center',
     justifyContent: 'center',
+    zIndex: 2,
+  },
+  expandHandle: {
+    width: rnSpacing['2xl'],
+    height: rnSpacing.xs,
+    borderRadius: rnRadiusFor.tiny,
+    backgroundColor: tokens.stroke.strong,
+    opacity: 0.7,
   },
   sendInShell: {
     width: INPUT_AREA_IN_SHELL_BTN_PX,
@@ -1324,11 +1371,11 @@ const styles = StyleSheet.create({
     marginRight: rnSpacing.xs,
     fontVariant: ['tabular-nums'],
   },
-  // 字符计数(AI 卡文本行右上,2026-12-05):与展开钮同排,给它左侧留 6 间距。
-  // 从工具条搬上来是因为 7 个控件 + 计数在 360 逻辑宽上放不下,发送键会被挤出屏幕。
+  // 字符计数(AI 卡文本行右上,2026-12-05):从工具条搬到文本行右上。
+  // 展开手柄已移到卡片顶部居中,计数不再给它让位,贴文本行右上 12/8 内衬。
   counterInTextRow: {
     position: 'absolute',
-    right: rnSpacing.md + rnSpacing.xs + INPUT_AREA_EXPAND_BTN_BOX_PX + rnSpacing.xs,
+    right: rnSpacing.md,
     top: rnSpacing.sm + rnSpacing.xs,
     fontSize: rnType.badge.size,
     lineHeight: rnType.badge.lineHeight,

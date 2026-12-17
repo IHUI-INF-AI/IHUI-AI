@@ -9,6 +9,7 @@ import type { PromotionCouponStatus, PromotionCoupon, PromotionScreenProps } fro
 
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
@@ -62,11 +63,7 @@ export function PromotionScreen({
         style={{ marginBottom: rnSpacing.sm }}
         testID="promotion-hero"
       />
-      {error ? (
-        <View style={styles.errorBar}>
-          <Text style={styles.errorText}>{error}</Text>
-        </View>
-      ) : null}
+      <ErrorToast message={error} />
       <FlatList<PromotionCoupon>
         data={items}
         keyExtractor={(item) => item.id}
@@ -121,12 +118,6 @@ export function PromotionScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    errorBar: { paddingVertical: rnSpacing.sm },
-    errorText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
-    },
     listBody: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
