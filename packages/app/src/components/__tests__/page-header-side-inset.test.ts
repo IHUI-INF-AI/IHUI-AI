@@ -58,6 +58,20 @@ describe('页头标题列左右避让', () => {
     expect(insets.right).toBeGreaterThan(100 + 12)
   })
 
+  it('两侧宽度不等但中间放得下标题时,左右避让取同值,标题保持屏幕几何居中', () => {
+    // 2026-12-17 真机(总管页):左侧返回键、右侧两枚纯图标动作,实测右槽比左槽宽。
+    // 之前按侧返回 (64, 98),标题中点在「剩余空间」里,实际左偏 (98-64)/2 = 17dp;
+    // 同一屏右侧再挂状态文字时左偏 43dp,李总真机报「总管文字没居中」。
+    // 居中优先:取两侧避让的较大值作为对称避让,标题框仍留在屏幕正中。
+    const insets = resolveHeaderSideInsets(
+      geometry({ rowWidth: 296, leading: box(0, 36), trailing: box(210, 40) }),
+    )
+    expect(insets).toEqual({ left: 98, right: 98 })
+    expect(insets.left).toBe(insets.right)
+    // 对称避让后仍留出 100dp 给标题,「总管」完整放下
+    expect(296 - insets.left - insets.right).toBe(100)
+  })
+
   it('两侧都宽时互不干扰,且同输入重复计算稳定', () => {
     const g = geometry({ rowWidth: 328, leading: box(0, 120), trailing: box(200, 128) })
     const first = resolveHeaderSideInsets(g)
@@ -67,6 +81,14 @@ describe('页头标题列左右避让', () => {
     expect(first.right).toBe(140)
     // 两侧都算完仍给标题留出可用宽度(328-132-140=56),不是负数
     expect(g.rowWidth - first.left - first.right).toBeGreaterThan(0)
+  })
+
+  it('居中区窄到放不出最小标题宽度时,才退回按侧避让保证标题可见', () => {
+    // 对称取 140 后只剩 48dp(< 64 下限):宁可略偏,也不把标题压成 0 宽
+    const insets = resolveHeaderSideInsets(
+      geometry({ rowWidth: 328, leading: box(0, 120), trailing: box(200, 128) }),
+    )
+    expect(insets).toEqual({ left: 132, right: 140 })
   })
 
   it('布局没量到/宽度非法的一侧退回下限,不把 NaN 传进样式', () => {

@@ -25,7 +25,7 @@ import { getTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { createMasterStyles } from './master-styles'
-import { DEFAULT_WELCOME, MasterPulseInline } from './master-screen-chrome'
+import { DEFAULT_WELCOME, masterPulseSummary } from './master-screen-chrome'
 import { MasterMessageRow } from './master-screen-items'
 import { MasterComposer, MasterEmptyState, MasterNoticeBars } from './master-screen-body'
 import { MasterScreenOverlays } from './master-screen-overlays'
@@ -105,9 +105,10 @@ export function MasterScreen(props: SharedMasterScreenProps) {
         <PageShell.Header>
           {onBack ? <BackChevron colorScheme={mode} onPress={onBack} /> : null}
           <Text numberOfLines={1}>{masterName}</Text>
-          {pulse ? <MasterPulseInline pulse={pulse} tk={tk} /> : null}
           {/* 页头收敛(2026-12-10):只留「新对话」一个主操作 + 「⋯」溢出菜单。
               低频入口(智能体/任务/待确认/历史)收进底部菜单,标题行不再挤 5 个按钮。 */}
+          {/* 2026-12-17 李总真机再报「总管文字没居中」:三态状态移入 BrandHero 副标题,
+              页头右侧只保留两枚纯图标动作,标题不再被右槽占位挤离屏幕中心。 */}
           {/* 2026-12-17 顶栏按钮统一纯图标(李总真机定规):「新对话」去文字只留 28dp 加号,
               文案由 accessibilityLabel(newSessionLabel) 承担;图标盒 36×36 走 headerIconAction。 */}
           <Tappable
@@ -133,6 +134,7 @@ export function MasterScreen(props: SharedMasterScreenProps) {
         colorScheme={colorScheme}
         eyebrow="IHUI AI"
         title={masterName}
+        subtitle={pulse ? masterPulseSummary(pulse) : undefined}
         style={{ marginBottom: rnSpacing.sm }}
         testID="master-hero"
       />
