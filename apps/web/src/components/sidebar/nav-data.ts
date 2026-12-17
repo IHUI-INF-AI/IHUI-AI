@@ -350,12 +350,11 @@ export const EDU_HUB_ITEMS: NavItem[] = [
  */
 export const CONTENT_HUB_ITEMS: NavItem[] = [
   { href: '/plaza', labelKey: 'plaza', icon: LayoutGrid, quick: true },
-  // 2026-12-04 修报告 P1-25:资讯/公告/话题/问答/圈子/资源属于内容域,
+  // 2026-12-04 修报告 P1-25:资讯/公告/问答/圈子/资源属于内容域,
   // 此前挂在 EDU_HUB_ITEMS 里导致这些页面面包屑一律显示「教育」。
   // 入口本身随内容域归位,页面与 URL 不变。
   { href: '/news', labelKey: 'news', icon: Newspaper, quick: true },
   { href: '/announcements', labelKey: 'announcements', icon: Megaphone },
-  { href: '/topics', labelKey: 'topics', icon: FileText, quick: true },
   { href: '/asks', labelKey: 'asks', icon: MessageSquare },
   { href: '/circles', labelKey: 'circles', icon: Users },
   { href: '/resources', labelKey: 'resources', icon: Package, quick: true },
