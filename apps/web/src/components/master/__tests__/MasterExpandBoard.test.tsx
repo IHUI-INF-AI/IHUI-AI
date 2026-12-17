@@ -278,7 +278,7 @@ describe('MasterExpandBoard', () => {
     expect(btn.disabled).toBe(false)
   })
 
-  it('刚建好多个岗位可一键 7×24 常驻开工：不绑钟点、合一条 parallel、立刻先跑第一轮', async () => {
+  it('刚建好多个岗位可一键 7×24 常驻开工：不绑钟点、合一条 team 多轮协作、立刻先跑第一轮', async () => {
     ledgerState.staff = CONTENT_KIT.roles.slice(0, 3).map((r) => staffOf(r.displayName))
     masterApi.mockImplementation(async (path: string) => {
       if (path === '/api/master/schedule') return { taskId: 'sch-1' }
@@ -303,6 +303,7 @@ describe('MasterExpandBoard', () => {
       everyMinutes: number
       startNow: boolean
       mode: string
+      maxRounds?: number
       task: string
       text: string
       agents: Array<{ name: string; goal: string }>
@@ -310,7 +311,8 @@ describe('MasterExpandBoard', () => {
     expect(body.everyMinutes).toBe(5)
     expect(body.startNow).toBe(true)
     expect(body.dailyAt).toBeUndefined()
-    expect(body.mode).toBe('parallel')
+    expect(body.mode).toBe('team')
+    expect(body.maxRounds).toBe(2)
     expect(body.agents.map((a) => a.name)).toEqual(['审稿编辑', '账号运营'])
     expect(body.agents[0]?.goal).toContain('挑事实错误')
     expect(body.agents[0]?.goal).toContain('7×24 常驻值班')

@@ -45,7 +45,7 @@ describe('MasterRunControlPanel', () => {
     )
 
     render(<MasterRunControlPanel />)
-    fireEvent.change(screen.getByLabelText('runId'), { target: { value: 'run-1' } })
+    fireEvent.change(screen.getByLabelText('任务编号'), { target: { value: 'run-1' } })
     fireEvent.click(screen.getByRole('button', { name: '暂停' }))
 
     const result = await screen.findByTestId('run-control-result')
@@ -78,7 +78,7 @@ describe('MasterRunControlPanel', () => {
     )
 
     render(<MasterRunControlPanel />)
-    fireEvent.change(screen.getByLabelText('runId'), { target: { value: 'run 2' } })
+    fireEvent.change(screen.getByLabelText('任务编号'), { target: { value: 'run 2' } })
     fireEvent.change(screen.getByLabelText('中途提示'), {
       target: { value: '补充风险点' },
     })
@@ -106,7 +106,7 @@ describe('MasterRunControlPanel', () => {
     )
 
     render(<MasterRunControlPanel />)
-    fireEvent.change(screen.getByLabelText('runId'), { target: { value: 'run-3' } })
+    fireEvent.change(screen.getByLabelText('任务编号'), { target: { value: 'run-3' } })
     fireEvent.click(screen.getByRole('button', { name: '暂停' }))
 
     await screen.findByText(/AGENT_RUN_ALREADY_TERMINAL: run 已终态/)

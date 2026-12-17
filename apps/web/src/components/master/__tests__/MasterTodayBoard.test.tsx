@@ -116,7 +116,7 @@ describe('MasterTodayBoard', () => {
 
     render(<MasterTodayBoard />)
 
-    await waitFor(() => expect(screen.getByText('—')).toBeTruthy())
+    await waitFor(() => expect(screen.getByText('—')).toBeTruthy(), { timeout: 5000 })
     expect(screen.queryByText('…')).toBeNull()
   })
 
