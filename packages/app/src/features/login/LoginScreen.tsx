@@ -405,14 +405,14 @@ function ThirdPartyLoginArea({
             borderRadius: rnRadiusFor.card,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: tk.text.secondary,
+            backgroundColor: tk.brand.DEFAULT,
           },
           !!opt.brandColor && { backgroundColor: opt.brandColor },
         ]}
       >
         <Text
           style={{
-            color: tk.surface.light,
+            color: opt.brandColor ? OAUTH_BUTTON_FOREGROUND : tk.brand.ctaForeground,
             fontSize: rnType.caption.size,
             fontWeight: FONT_WEIGHTS.semibold,
             lineHeight: rnType.caption.lineHeight,
@@ -1095,14 +1095,14 @@ function QrTabContent({ t, styles, tk, qrConfig, qrPlatforms, renderQrPanel }: Q
                         borderRadius: rnRadius.md,
                         alignItems: 'center',
                         justifyContent: 'center',
-                        backgroundColor: tk.text.secondary,
+                        backgroundColor: tk.brand.DEFAULT,
                       },
                       !!p.brandColor && { backgroundColor: p.brandColor },
                     ]}
                   >
                     <Text
                       style={{
-                        color: tk.surface.light,
+                        color: p.brandColor ? OAUTH_BUTTON_FOREGROUND : tk.brand.ctaForeground,
                         fontSize: rnType.badge.size,
                         fontWeight: FONT_WEIGHTS.semibold,
                         lineHeight: rnType.badge.lineHeight,

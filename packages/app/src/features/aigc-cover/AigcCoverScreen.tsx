@@ -18,6 +18,7 @@ import {
   rnSpacingFor,
   rnType,
   rnRadiusFor,
+  rnCssLight,
 } from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -184,7 +185,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     previewBadgeText: {
       ...badgeTextStyle,
-      color: tk.surface.light,
+      // 黑色半透明标签底恒定为暗色,文字必须固定白色;surface.light 在深色主题会反转成深灰
+      color: rnCssLight.white98,
     },
     /* 页签:外观由 SegmentedTabs 自带,这里只留与网格之间的间距 */
     filterSwitch: { marginBottom: rnSpacing.md },

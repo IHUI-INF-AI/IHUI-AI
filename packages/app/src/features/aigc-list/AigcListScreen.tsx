@@ -9,6 +9,7 @@ import {
   rnSpacing,
   rnType,
   rnRadiusFor,
+  rnCssLight,
 } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
@@ -351,7 +352,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     videoBadgeText: {
       ...badgeTextStyle,
-      color: tk.surface.light,
+      // 黑色半透明标签底恒定为暗色,文字必须固定白色;surface.light 在深色主题会反转成深灰
+      color: rnCssLight.white98,
     },
     mediaFooter: { padding: rnSpacing.md },
     cardTitle: {
