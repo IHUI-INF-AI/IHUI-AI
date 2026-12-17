@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-17T10:46:02.170Z",
+  "generatedAt": "2026-12-17T10:57:22.002Z",
   "inputSha256": {
-    "contract": "1c2d55e2a31c5c5aebcb7fc5f321893ff54dc032384f9e0f96f4df368bfde683",
+    "contract": "6254511d6d77b98f9231838477d6030b7ed31a6a3815e65799adcf75c49bc5ed",
     "navigator": "2838a7a315423d224680ea33bf306f55482b6c86197314763f3b94207e0efe93",
     "overrides": "64cd15297952a212bde00e4558ee2f1b300b7634e5baf553c8b0e86e275e59a0"
   },
-  "contractRowsWithRn": 805,
-  "coveredRows": 805,
-  "resolvedRows": 804,
+  "contractRowsWithRn": 804,
+  "coveredRows": 804,
+  "resolvedRows": 803,
   "aliasMerged": 1,
   "unresolvedRows": 0,
   "screenCount": 330,
-  "aliasRows": 474,
+  "aliasRows": 473,
   "nestedTabs": 2,
   "unresolved": [],
   "screens": {
@@ -204,7 +204,6 @@
         "admin/model-pricing-console",
         "admin/monetization",
         "admin/monitor/alerts",
-        "admin/monitor/dashboard",
         "admin/monitor/funnel",
         "admin/monitor/panels",
         "admin/news",

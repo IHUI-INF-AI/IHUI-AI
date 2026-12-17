@@ -151,10 +151,9 @@ export const OAUTH_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/oauth/audit', label: '授权审计' },
 ]
 
-/** 监控中心:面板、实时监控、告警、转化漏斗统一入口。 */
+/** 监控中心:面板、告警、转化漏斗统一入口。 */
 export const MONITOR_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/monitor/panels', label: '监控面板' },
-  { href: '/admin/monitor/dashboard', label: '实时监控' },
   { href: '/admin/monitor/alerts', label: '告警' },
   { href: '/admin/monitor/funnel', label: '转化漏斗' },
 ]
