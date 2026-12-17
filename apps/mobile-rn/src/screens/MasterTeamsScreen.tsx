@@ -82,7 +82,9 @@ const rnAgentTeamsApi: AgentTeamsApi = {
     unwrap(fetchApi<unknown>(memberPath(id, memberKind, memberId), { method: 'DELETE' })),
   listInbox: (id) =>
     unwrap(
-      fetchApi<{ entries: AgentTeamInboxEntry[] }>(`/api/agent-teams/${encodeURIComponent(id)}/inbox`),
+      fetchApi<{ entries: AgentTeamInboxEntry[] }>(
+        `/api/agent-teams/${encodeURIComponent(id)}/inbox`,
+      ),
     ),
   sendMessage: (id, input) =>
     unwrap(
@@ -106,6 +108,15 @@ const rnAgentTeamsApi: AgentTeamsApi = {
     unwrap(
       fetchApi<{ marked: number }>(`/api/agent-teams/${encodeURIComponent(id)}/inbox/read-all`, {
         method: 'POST',
+      }),
+    ),
+  discussTeam: (id, input) =>
+    unwrap(
+      fetchApi<{
+        discussion?: { state?: string; reason?: string; agents?: number; rounds?: number }
+      }>(`/api/agent-teams/${encodeURIComponent(id)}/discuss`, {
+        method: 'POST',
+        body: JSON.stringify({ text: input.text, idempotencyKey: input.idempotencyKey }),
       }),
     ),
   listAgents: async (): Promise<AgentTeamsAgentOption[]> => {

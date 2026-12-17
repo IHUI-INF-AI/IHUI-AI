@@ -64,12 +64,22 @@ export interface AgentTeamsApi {
     dispatch?: { state?: string; error?: string; reason?: string }
   }>
   markAllRead(id: string): Promise<{ marked: number }>
+  /** 全队两轮研讨：任务原文交给队内所有智能体，先各自产出，再带着全队摘要接力。 */
+  discussTeam(
+    id: string,
+    input: { text: string; idempotencyKey: string },
+  ): Promise<{
+    discussion?: { state?: string; reason?: string; agents?: number; rounds?: number }
+  }>
   listAgents(): Promise<AgentTeamsAgentOption[]>
 }
 
 export type AgentTeamsScreenDataProps = Omit<AgentTeamsScreenProps, 't' | 'colorScheme'>
 
 const TIME_FMT = new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit' })
+
+/** 团队通讯后台自动拉取间隔：智能体回复是后台异步写入的，靠它边跑边出现在时间线里。 */
+export const INBOX_POLL_MS = 5000
 
 function timeText(iso: string): string {
   const date = new Date(iso)
@@ -93,6 +103,7 @@ export function useAgentTeams(api: AgentTeamsApi): AgentTeamsScreenDataProps {
   const [creating, setCreating] = useState(false)
   const [adding, setAdding] = useState(false)
   const [dispatching, setDispatching] = useState(false)
+  const [discussing, setDiscussing] = useState(false)
   const [dissolving, setDissolving] = useState(false)
   const [readingAll, setReadingAll] = useState(false)
   const [confirmDissolve, setConfirmDissolve] = useState(false)
@@ -134,6 +145,35 @@ export function useAgentTeams(api: AgentTeamsApi): AgentTeamsScreenDataProps {
     void loadTeams()
     void loadAgents()
   }, [loadAgents, loadTeams])
+
+  // 选中团队后自动轮询团队通讯：派单/全队研讨的回复由后台智能体写回，
+  // 不需要用户反复手点刷新；失败静默（后台轮询不弹错打扰输入），下次 tick 重试。
+  useEffect(() => {
+    if (!selectedId) return
+    let disposed = false
+    let busy = false
+    const tick = async () => {
+      if (busy || disposed) return
+      busy = true
+      try {
+        const box = await api.listInbox(selectedId)
+        if (!disposed && aliveRef.current && selectedIdRef.current === selectedId) {
+          setInbox(Array.isArray(box.entries) ? box.entries : [])
+        }
+      } catch {
+        // 后台自动刷新失败不覆盖用户正在看的通讯，也不弹错。
+      } finally {
+        busy = false
+      }
+    }
+    const timer = setInterval(() => {
+      void tick()
+    }, INBOX_POLL_MS)
+    return () => {
+      disposed = true
+      clearInterval(timer)
+    }
+  }, [api, selectedId])
 
   const openTeam = useCallback(
     async (id: string) => {
@@ -293,6 +333,40 @@ export function useAgentTeams(api: AgentTeamsApi): AgentTeamsScreenDataProps {
     [api, dispatching, refreshInbox],
   )
 
+  const handleDiscuss = useCallback(
+    async (text: string) => {
+      const id = selectedIdRef.current
+      if (!id || discussing) return
+      setDiscussing(true)
+      setNotice(null)
+      try {
+        const result = await api.discussTeam(id, {
+          text,
+          idempotencyKey: makeIdempotencyKey('discuss'),
+        })
+        if (!aliveRef.current) return
+        const state = result.discussion?.state
+        if (state === 'failed') {
+          setError(`全队研讨没有启动：${result.discussion?.reason ?? '未知原因'}`)
+        } else if (state === 'skipped') {
+          setNotice(result.discussion?.reason ?? '这次没有启动全队研讨。')
+        } else {
+          const agents = result.discussion?.agents
+          const rounds = result.discussion?.rounds
+          setNotice(
+            `已交给全队${agents ? ` ${agents} 个` : ''}智能体${rounds ? `，自动 ${rounds} 轮研讨` : ''}，回复会自动出现在团队通讯里。`,
+          )
+        }
+        await refreshInbox()
+      } catch (err) {
+        if (aliveRef.current) setError(describeError(err))
+      } finally {
+        if (aliveRef.current) setDiscussing(false)
+      }
+    },
+    [api, discussing, refreshInbox],
+  )
+
   const handleMarkAllRead = useCallback(async () => {
     const id = selectedIdRef.current
     if (!id || readingAll) return
@@ -311,7 +385,8 @@ export function useAgentTeams(api: AgentTeamsApi): AgentTeamsScreenDataProps {
   }, [api, readingAll, refreshInbox])
 
   const agentLabelOf = useCallback(
-    (memberId: string) => agents.find((item) => item.id === memberId)?.label ?? memberId.slice(0, 8),
+    (memberId: string) =>
+      agents.find((item) => item.id === memberId)?.label ?? memberId.slice(0, 8),
     [agents],
   )
 
@@ -343,7 +418,9 @@ export function useAgentTeams(api: AgentTeamsApi): AgentTeamsScreenDataProps {
   const candidatesForScreen = useMemo<AgentTeamsCandidate[]>(() => {
     if (!view) return []
     const joined = new Set(
-      view.members.filter((member) => member.memberKind === 'agent').map((member) => member.memberId),
+      view.members
+        .filter((member) => member.memberKind === 'agent')
+        .map((member) => member.memberId),
     )
     return agents
       .filter((item) => !joined.has(item.id))
@@ -395,6 +472,8 @@ export function useAgentTeams(api: AgentTeamsApi): AgentTeamsScreenDataProps {
     onRefreshInbox: () => void refreshInbox(),
     dispatching,
     onDispatch: (text, toMemberId) => void handleDispatch(text, toMemberId),
+    discussing,
+    onDiscuss: (text) => void handleDiscuss(text),
     dissolving,
     onDissolve: () => void handleDissolve(),
   }
