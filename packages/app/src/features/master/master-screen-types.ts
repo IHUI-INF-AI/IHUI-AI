@@ -19,6 +19,13 @@ import type {
   MasterReportSuggesting,
 } from '@ihui/shared/master'
 import type { MasterMemoryDistilled } from './master-chat-types'
+import type { MasterPulseMeta } from './use-master-pulse'
+
+/** 总管三态 + 本轮状态元信息（加载/刷新/部分失败），由宿主 useMasterPulse 提供 */
+export type MasterScreenPulse = MasterPulseCounts &
+  Partial<MasterPulseMeta> & {
+    refresh?: () => void
+  }
 import type {
   MasterAgentCreateInput,
   MasterAgentDraft,
@@ -297,7 +304,7 @@ export interface SharedMasterScreenProps {
    * 总管三态（2026-12-09）：与 Web 侧栏胶囊、悬浮窗同一条判据
    * （@ihui/shared 的 judgeMasterPulse）。不传就不显示，窄屏宿主可以只留对话。
    */
-  pulse?: MasterPulseCounts
+  pulse?: MasterScreenPulse
   /** 今日定时条数（空态今日总账用）；取不到传 null，显示「—」 */
   todaySchedule?: number | null
   todayScheduleLoading?: boolean

@@ -54,7 +54,6 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 import { masterStream } from '../api/master-stream'
 import { useMasterVoiceLoop } from '../hooks/use-master-voice-loop'
 import { MasterInputSlot } from '../components/chat/MasterInputSlot'
-import { WEB_BASE_URL } from '../lib/config'
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Master'>
 
@@ -89,21 +88,23 @@ export function MasterScreen() {
   // 同一份 shared 判据；当天播过水位写进 AsyncStorage，取不到不播也不记。
   const morningBrief = useMasterMorningBrief({ request, storage, enabled: isFocused })
   // 总管三态(2026-12-09):在跑/待确认/失败常驻，判据与 Web 同源。
+  // 2026-12-17 改走统一 API 通道（fetchApi 相对路径 → API_BASE_URL + 直连回退），
+  // 不再依赖裸域 WEB_BASE_URL；失败原因原样上抛给状态行显示。
   const pulse = useMasterPulse(
     {
       loadRuns: async () => {
         const res = await fetchApi<{
           items?: Array<{ status?: string; createdAt?: string }>
-        }>(`${WEB_BASE_URL}/api/agent-registry/runs`, { params: { limit: 100, excludeHidden: 1 } })
-        if (!res.success) throw new Error()
+        }>('/api/agent-registry/runs', { params: { limit: 100, excludeHidden: 1 } })
+        if (!res.success) throw new Error(res.error || '请求失败')
         return res.data?.items ?? []
       },
       loadPending: async () => {
         const res = await fetchApi<{ items?: unknown[]; total?: number }>(
-          `${WEB_BASE_URL}/api/agent-registry/approvals`,
+          '/api/agent-registry/approvals',
           { params: { status: 'pending', limit: 1 } },
         )
-        if (!res.success) throw new Error()
+        if (!res.success) throw new Error(res.error || '请求失败')
         return res.data?.total ?? res.data?.items?.length ?? 0
       },
     },
@@ -128,8 +129,8 @@ export function MasterScreen() {
   const [healthCriticalCount, setHealthCriticalCount] = useState<number | null>(null)
   const fetchTodayBoard = useCallback(async () => {
     const [scheduleResult, healthResult] = await Promise.allSettled([
-      fetchApi<{ items?: TodayScheduleLite[] }>(`${WEB_BASE_URL}/api/master/schedule`),
-      fetchApi<unknown>(`${WEB_BASE_URL}/api/agent-registry/runs/health?days=7`),
+      fetchApi<{ items?: TodayScheduleLite[] }>('/api/master/schedule'),
+      fetchApi<unknown>('/api/agent-registry/runs/health?days=7'),
     ])
     let schedule: number | null = null
     const items =
@@ -160,15 +161,16 @@ export function MasterScreen() {
     }, [fetchTodayBoard]),
   )
   // 今日总账右上角刷新（2026-12-17 对齐 Web）：不等 30 秒轮询，三态与今日定时一起重读。
+  const refreshPulse = pulse.refresh
   const refreshTodayBoard = useCallback(() => {
     setTodayScheduleLoading(true)
-    pulse.refresh()
+    refreshPulse()
     void fetchTodayBoard().then(({ schedule, critical }) => {
       setTodaySchedule(schedule)
       setHealthCriticalCount(critical)
       setTodayScheduleLoading(false)
     })
-  }, [fetchTodayBoard, pulse.refresh])
+  }, [fetchTodayBoard, refreshPulse])
 
   /**
    * 会话产物（2026-12-09）：输入框上方那条「产物 N」的计数来源。
@@ -177,7 +179,7 @@ export function MasterScreen() {
    */
   const artifacts = useMasterArtifacts({
     load: async (sessionId) => {
-      const res = await fetchApi<MasterArtifactApiPayload>(`${WEB_BASE_URL}/api/master/artifacts`, {
+      const res = await fetchApi<MasterArtifactApiPayload>('/api/master/artifacts', {
         params: { sessionId },
       })
       if (!res.success) throw new Error()
