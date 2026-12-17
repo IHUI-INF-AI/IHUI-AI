@@ -20,7 +20,7 @@ import {
   type MasterReportItem,
 } from '@ihui/shared/master'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import type { createMasterStyles } from './master-styles'
 import { formatRunTime } from './master-org-meta'
@@ -209,11 +209,10 @@ export function MasterReportsSheet({
             <View style={styles.reportFooter}>
               <Text style={styles.reportFooterHint}>{`只展示最近 ${items.length} 条`}</Text>
               <View style={styles.reportActionRow}>
-                <Tappable
-                  style={[
-                    styles.reportAction,
-                    marking || unread <= 0 ? styles.reportActionDisabled : null,
-                  ]}
+                <Button
+                  variant="outline"
+                  size="mini"
+                  style={marking || unread <= 0 ? styles.reportActionDisabled : undefined}
                   onPress={() => void onMarkAllRead?.()}
                   disabled={marking || unread <= 0 || !onMarkAllRead}
                   accessibilityRole="button"
@@ -223,15 +222,16 @@ export function MasterReportsSheet({
                     <CheckCheck size={ICON_SIZES.sm} color={tk.text.secondary} />
                     <Text style={styles.reportActionText}>全部已读</Text>
                   </View>
-                </Tappable>
-                <Tappable
-                  style={styles.reportAction}
+                </Button>
+                <Button
+                  variant="outline"
+                  size="mini"
                   onPress={openHistory}
                   accessibilityRole="button"
                   accessibilityLabel="打开完整记录"
                 >
                   <Text style={styles.reportActionText}>打开完整记录</Text>
-                </Tappable>
+                </Button>
               </View>
             </View>
           </>
