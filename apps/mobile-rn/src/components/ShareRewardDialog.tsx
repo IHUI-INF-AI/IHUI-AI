@@ -311,7 +311,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   } as ViewStyle,
-  closePressed: { opacity: 0.6 } as ViewStyle,
   coinWrap: {
     width: COIN_SIZE,
     height: COIN_SIZE,

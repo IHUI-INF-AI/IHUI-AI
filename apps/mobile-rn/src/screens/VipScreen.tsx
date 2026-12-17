@@ -884,7 +884,6 @@ export function VipScreen() {
 
 // ── 样式常量(圆角守门:仅 2/4/6/8/12/16,无 rounded-full) ──
 const ENTRY_TITLE_FONT_SIZE = rnType.bodySm.size
-const ENTRY_BUTTON_FONT_SIZE = rnType.bodySm.size
 
 // 对齐 Uniapp 20rpx(≈10px)价格卡片圆角
 const PLAN_ITEM_RADIUS = rnRadius.lg
@@ -910,19 +909,9 @@ const SERVICE_HINT_FONT_SIZE = rnType.label.size
 
 const SUBSCRIBE_BUTTON_FONT_SIZE = rnType.bodySm.size
 
-const TRADER_TITLE_FONT_SIZE = rnType.strong.size
-const TRADER_SUBTITLE_FONT_SIZE = rnType.label.size
-
 const QR_CLOSE_FONT_SIZE = ICON_SIZES.sm
 
-// 底色统一走 CTA 档(原 Uniapp #5088fa 主题色已退役);文字成对取 ctaForeground
-const ACCENT_COLOR = tokens.brand.cta
-
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: tokens.surface.bg,
-  } as ViewStyle,
   // 新客体验横幅(与 Web 端顶部 ¥19.9 横幅同口径)
   experienceBanner: {
     marginHorizontal: rnSpacingFor.pagePadX,
@@ -970,15 +959,6 @@ const styles = StyleSheet.create({
   entryButtonSlot: {
     flex: 1,
   } as ViewStyle,
-  entryButtonPressed: {
-    opacity: 0.6,
-  } as ViewStyle,
-  entryButtonText: {
-    fontSize: ENTRY_BUTTON_FONT_SIZE,
-    lineHeight: ENTRY_BUTTON_FONT_SIZE + 2,
-    color: tokens.text.primary,
-    fontWeight: FONT_WEIGHTS.medium,
-  } as TextStyle,
   // ── 价格卡片 Tab ──
   planCard: {
     ...cardSurface(tokens),
@@ -987,9 +967,6 @@ const styles = StyleSheet.create({
     padding: rnSpacing['md-loose'],
   } as ViewStyle,
   // ── 价格卡片列表 ──
-  planScroll: {
-    marginTop: rnSpacing['sm-loose'],
-  } as ViewStyle,
   planList: {
     gap: PLAN_ITEM_GAP,
     paddingBottom: rnSpacing.xs,
@@ -1000,9 +977,6 @@ const styles = StyleSheet.create({
     borderColor: tokens.stroke.default,
     borderRadius: PLAN_ITEM_RADIUS,
     padding: PLAN_ITEM_PADDING,
-  } as ViewStyle,
-  planItemPressed: {
-    opacity: 0.6,
   } as ViewStyle,
   planHeader: {
     flexDirection: 'row',
@@ -1128,35 +1102,9 @@ const styles = StyleSheet.create({
   } as TextStyle,
   // ── 操盘手专属权益横幅 ──
   // 守门 131 改型:同上,margin 槽位在外,可视盒在 face。
-  traderBanner: {
-    marginHorizontal: rnSpacingFor.pagePadX,
-    marginTop: rnSpacing['sm-loose'],
-  } as ViewStyle,
-  traderBannerFace: {
-    width: '100%',
-    backgroundColor: ACCENT_COLOR,
-    borderRadius: rnRadiusFor.card,
-    paddingHorizontal: rnSpacing['md-loose'],
-    paddingVertical: rnSpacing['sm-loose'],
-  } as ViewStyle,
   traderBannerPressed: {
     opacity: 0.6,
   } as ViewStyle,
-  traderBannerTitle: {
-    fontSize: TRADER_TITLE_FONT_SIZE,
-    lineHeight: TRADER_TITLE_FONT_SIZE + 4,
-    fontWeight: FONT_WEIGHTS.semibold,
-    // 2026-12-11 真机:底色是 brand.cta(暗档纯白 / 亮档纯黑),字必须取成对的 ctaForeground。
-    // 原来取 text.primary,暗档是 #FAFAFA —— 白底白字,「操盘手专属权益」整行看不见。
-    color: tokens.brand.ctaForeground,
-  } as TextStyle,
-  traderBannerSubtitle: {
-    marginTop: rnSpacing.xs,
-    fontSize: TRADER_SUBTITLE_FONT_SIZE,
-    lineHeight: TRADER_SUBTITLE_FONT_SIZE + 4,
-    color: tokens.brand.ctaForeground,
-    opacity: 0.72,
-  } as TextStyle,
   // ── 私董会服务弹窗(BottomPops 子内容样式) ──
   serviceCard: {
     width: '100%',

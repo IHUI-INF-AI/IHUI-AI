@@ -378,21 +378,6 @@ export function Sag2Screen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     screen: { flex: 1, backgroundColor: tk.surface.bg } as ViewStyle,
-    navBar: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
-      borderBottomWidth: STROKE_WIDTH.base,
-      borderBottomColor: tk.stroke.default,
-    } as ViewStyle,
-    navTitle: {
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    } as TextStyle,
     body: { flex: 1 } as ViewStyle,
     bodyContent: {
       paddingTop: rnSpacingFor.pagePadTop,
@@ -501,7 +486,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
     } as TextStyle,
-    primaryBtnPressed: { opacity: 0.6 } as ViewStyle,
     modelCalls: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
@@ -552,7 +536,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
     } as TextStyle,
-    fuseBtnPressed: { opacity: 0.6 } as ViewStyle,
     fuseResult: { gap: rnSpacing.xs } as ViewStyle,
     fuseRow: {
       fontSize: rnType.caption.size,

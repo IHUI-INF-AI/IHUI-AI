@@ -420,10 +420,6 @@ export function ShareScreen() {
 
 function createStyles(tk: RnThemeTokens) {
   return StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: tk.surface.bg,
-    } as ViewStyle,
     scroll: {
       flex: 1,
     } as ViewStyle,

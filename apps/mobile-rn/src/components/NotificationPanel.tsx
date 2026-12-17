@@ -251,7 +251,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginRight: rnSpacing['sm-loose'],
   } as ViewStyle,
-  iconText: { fontSize: ICON_SIZES.md } as TextStyle,
   info: { flex: 1, minWidth: 0 } as ViewStyle,
   title: {
     fontSize: rnType.title.size,
@@ -264,20 +263,6 @@ const styles = StyleSheet.create({
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,
     color: tokens.text.secondary,
-  } as TextStyle,
-  close: {
-    width: 24,
-    height: 24,
-    borderRadius: rnRadiusFor.panel,
-    backgroundColor: tokens.surface.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginLeft: rnSpacing.sm,
-  } as ViewStyle,
-  closeText: {
-    fontSize: rnType.body.size,
-    lineHeight: rnType.body.lineHeight,
-    color: tokens.text.medium,
   } as TextStyle,
   body: { paddingLeft: rnSpacing['4xl'] } as ViewStyle,
   message: {

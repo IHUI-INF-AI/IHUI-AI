@@ -513,17 +513,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacingFor.pagePadX,
       paddingVertical: rnSpacing.sm,
     } as ViewStyle,
-    searchInput: {
-      height: rnControlHeight.touch,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
-      paddingHorizontal: rnSpacing.md,
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      color: tk.text.primary,
-      backgroundColor: tk.surface.inputBg,
-    } as TextStyle,
     // 赛道分类 chip 切换
     scrollTitleWrap: {
       paddingVertical: rnSpacing.sm,
@@ -656,11 +645,6 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     } as ViewStyle,
-    gridCoverPlaceholderText: {
-      fontSize: rnType.display.size,
-      lineHeight: rnType.display.lineHeight,
-      color: tk.text.medium,
-    } as TextStyle,
     // 标题+日期覆盖层
     gridCoverInfo: {
       position: 'absolute',

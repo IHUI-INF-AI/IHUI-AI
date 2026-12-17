@@ -322,14 +322,6 @@ const styles = StyleSheet.create({
     gap: rnSpacing.xs,
     minHeight: 40,
   } as ViewStyle,
-  actionIcon: {
-    fontSize: ICON_SIZES.lg,
-    lineHeight: rnType.subtitle.lineHeight,
-    color: tokens.text.secondary,
-  } as TextStyle,
-  actionIconActive: {
-    color: tokens.danger.deepText,
-  } as TextStyle,
   actionCount: {
     fontSize: rnType.bodySm.size,
     color: tokens.text.secondary,

@@ -410,17 +410,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacingFor.pagePadX,
       paddingVertical: rnSpacing.md,
     } as ViewStyle,
-    searchInput: {
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.inputBg,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['sm-loose'],
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      color: tk.text.primary,
-    } as TextStyle,
     listContent: {
       paddingHorizontal: rnSpacingFor.pagePadX,
       paddingTop: rnSpacingFor.pagePadTop,

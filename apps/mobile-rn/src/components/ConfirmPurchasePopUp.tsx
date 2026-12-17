@@ -438,9 +438,6 @@ const styles = StyleSheet.create({
     // 外观收编 R26:取消钮走 secondary / medium(40)档,仅保留布局伸展。
     flex: 1,
   } as ViewStyle,
-  cancelButtonPressed: {
-    backgroundColor: tokens.surface.muted,
-  } as ViewStyle,
   cancelButtonText: {
     fontSize: BUTTON_FONT_SIZE,
     lineHeight: BUTTON_FONT_SIZE + 2,

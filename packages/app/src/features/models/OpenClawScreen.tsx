@@ -143,36 +143,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacingFor.pageBottom,
     },
 
-    hero: {
-      ...cardSurface(tk),
-      padding: rnSpacing.md,
-      gap: rnSpacing.xs,
-    },
-    heroIcon: {
-      width: rnSpacing['3xl'],
-      height: rnSpacing['3xl'],
-      borderRadius: rnRadiusFor.control,
-      // r3-cta-exempt: 图标砖只载一枚 Rocket 图标(渲染处 color={tk.brand.ctaForeground} 配对),不承载文字 until 2027-02-14
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    h1: {
-      fontSize: rnType.headline.size,
-      lineHeight: rnType.headline.lineHeight,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
-    },
     lead: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.size * 1.6,
       color: tk.text.secondary,
       paddingHorizontal: rnSpacing['2xs'],
-    },
-    subtitle: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.size * 1.6,
-      color: tk.text.secondary,
     },
     ctaRow: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing['2xs'] },
     cta: {

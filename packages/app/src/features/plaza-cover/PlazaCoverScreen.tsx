@@ -102,23 +102,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.xl,
     } as ViewStyle,
-    hero: {
-      alignItems: 'center',
-      paddingVertical: rnSpacing['3xl'],
-      gap: rnSpacing.md,
-    } as ViewStyle,
-    heroEmoji: { fontSize: GLYPH_BOX_SIZES.hero } as TextStyle,
-    heroTitle: {
-      fontSize: rnType.display.size,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
-    } as TextStyle,
-    heroSubtitle: {
-      fontSize: rnType.body.size,
-      color: tk.text.secondary,
-      textAlign: 'center',
-      lineHeight: rnType.body.lineHeight,
-    } as TextStyle,
     featureGrid: {
       flexDirection: 'row',
       flexWrap: 'wrap',

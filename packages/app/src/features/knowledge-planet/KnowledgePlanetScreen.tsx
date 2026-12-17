@@ -145,12 +145,6 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       backgroundColor: tk.surface.bg,
     } as ViewStyle,
-    title: {
-      fontSize: rnType.heading.size,
-      lineHeight: rnType.heading.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    } as TextStyle,
     flex: { flex: 1 } as ViewStyle,
     list: {
       paddingBottom: rnSpacingFor.pageBottom,

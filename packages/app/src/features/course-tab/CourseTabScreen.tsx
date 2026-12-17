@@ -421,9 +421,6 @@ function createStyles(tk: AppThemeTokens) {
       width: '100%',
       height: '100%',
     } as ImageStyle,
-    pathCoverEmoji: {
-      fontSize: GLYPH_BOX_SIZES.md,
-    } as TextStyle,
     pathTitle: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.body.size,
@@ -474,9 +471,6 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       position: 'relative',
     } as ViewStyle,
-    popularCoverEmoji: {
-      fontSize: GLYPH_BOX_SIZES.md,
-    } as TextStyle,
     vipBadge: {
       ...badgeBox,
       position: 'absolute',
@@ -520,18 +514,6 @@ function createStyles(tk: AppThemeTokens) {
     } as TextStyle,
 
     // 全部课程
-    searchInput: {
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.inputBg,
-      paddingHorizontal: rnSpacing.md,
-      height: rnControlHeight.touch,
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      color: tk.text.primary,
-      marginBottom: rnSpacing.md,
-    } as TextStyle,
     errorWrap: {
       alignItems: 'center',
       gap: rnSpacing.sm,
@@ -563,9 +545,6 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     } as ViewStyle,
-    courseImageEmoji: {
-      fontSize: GLYPH_BOX_SIZES.md,
-    } as TextStyle,
     courseInfo: {
       flex: 1,
       padding: rnSpacing.md,

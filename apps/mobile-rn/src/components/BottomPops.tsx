@@ -95,7 +95,6 @@ const DRAG_CLOSE_THRESHOLD = 80 // 下拉超过此阈值触发关闭
 const HEADER_PADDING_H = rnSpacing.xl
 const HEADER_PADDING_V = rnSpacing.lg
 const TITLE_FONT_SIZE = rnType.titleLg.size
-const CLOSE_BUTTON_SIZE = 32
 const CONTENT_PADDING_H = rnSpacing.xl
 const CONTENT_PADDING_B = rnSpacing.lg
 
@@ -464,20 +463,11 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.bold,
     color: tokens.text.primary,
   } as TextStyle,
-  closeButton: {
-    width: CLOSE_BUTTON_SIZE,
-    height: CLOSE_BUTTON_SIZE,
-    alignItems: 'center',
-    justifyContent: 'center',
-  } as ViewStyle,
   headerRight: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: rnSpacing.sm,
     flexShrink: 0,
-  } as ViewStyle,
-  closeButtonPressed: {
-    opacity: 0.6,
   } as ViewStyle,
   contentInner: {
     paddingHorizontal: CONTENT_PADDING_H,
