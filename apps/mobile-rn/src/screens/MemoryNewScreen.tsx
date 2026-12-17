@@ -221,7 +221,7 @@ export default function MemoryNewScreen() {
             onPress={() => void submit()}
             disabled={saving}
           >
-            {saving ? <Loading size={ICON_SIZES.xl} color={tokens.brand.ctaForeground} /> : null}
+            {saving ? <Loading size={ICON_SIZES.md} color={tokens.brand.ctaForeground} /> : null}
             <Text style={styles.primaryBtnText}>
               {saving ? t('memoryNew.submitting') : t('memoryNew.submit')}
             </Text>

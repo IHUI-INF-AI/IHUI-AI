@@ -188,7 +188,7 @@ export function StudentCenterScreen({
                 accessibilityLabel={t(labelKey)}
                 onPress={() => onExport?.(format)}
               >
-                <Icon size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={2} />
+                <Icon size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
                 <Text style={styles.exportBtnText}>{t(labelKey)}</Text>
               </Button>
             ))}

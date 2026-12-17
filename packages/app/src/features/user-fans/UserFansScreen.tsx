@@ -140,7 +140,7 @@ export function UserFansScreen({
                     disabled={pendingUserId !== null}
                     accessibilityLabel={t('userFans.follow')}
                   >
-                    <UserPlus size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
+                    <UserPlus size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
                     <Text style={styles.followBtnText}>{t('userFans.follow')}</Text>
                   </Button>
                 )}

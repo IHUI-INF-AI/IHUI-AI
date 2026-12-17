@@ -321,7 +321,7 @@ export function useToolApprovalQueue(): UseToolApprovalQueueResult {
           style={styles.openPill}
           onPress={() => setPanelOpen(true)}
         >
-          <ShieldAlert size={ICON_SIZES.sm} color={tokens.brand.ctaForeground} />
+          <ShieldAlert size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
           <Text style={styles.openPillText}>
             {t('toolApproval.openPanel', { count: pending.length })}
           </Text>

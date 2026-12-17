@@ -411,7 +411,13 @@ export function SupportScreen({
               ) : canRate ? (
                 <View style={styles.card}>
                   <Text style={styles.cardTitle}>{t('supportPage.serviceRating')}</Text>
-                  <RatingStars value={stars} colorScheme={colorScheme} size="2xl" onChange={setStars} rateLabel={(n) => `评分 ${n} 星`} />
+                  <RatingStars
+                    value={stars}
+                    colorScheme={colorScheme}
+                    size="2xl"
+                    onChange={setStars}
+                    rateLabel={(n) => `评分 ${n} 星`}
+                  />
                   <TextField
                     colorScheme={colorScheme}
                     style={[styles.input, styles.replyInput]}
@@ -571,9 +577,9 @@ export function SupportScreen({
                 style={[styles.secondaryBtn, styles.emptyBtn, styles.assistBtn]}
                 onPress={onEmptyAssist}
               >
-                <Sparkles size={ICON_SIZES.sm} color={tk.text.medium} strokeWidth={2} />
+                <Sparkles size={ICON_SIZES.md} color={tk.text.medium} strokeWidth={2} />
                 <Text style={styles.secondaryBtnText}>{emptyAssistLabel}</Text>
-                <ArrowRight size={ICON_SIZES.sm} color={tk.text.medium} strokeWidth={2} />
+                <ArrowRight size={ICON_SIZES.md} color={tk.text.medium} strokeWidth={2} />
               </Button>
             ) : null}
             <Button

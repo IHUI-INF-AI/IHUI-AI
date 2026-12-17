@@ -42,7 +42,11 @@ import * as FileSystem from '@/platform/fs'
 import * as ImagePicker from '@/platform/image-picker'
 import * as MediaLibrary from '@/platform/media-library'
 import { navigateRoot, type RootNav } from '../navigation/navigate-root'
-import { openDrawerConversation, openDrawerHome, openDrawerNewChat } from '../navigation/drawer-actions'
+import {
+  openDrawerConversation,
+  openDrawerHome,
+  openDrawerNewChat,
+} from '../navigation/drawer-actions'
 import { uploadFileWithProgress } from './AigcPublishUpload'
 import { tokens } from '../theme/active-tokens'
 import {
@@ -989,7 +993,9 @@ export function ProfileScreen() {
         onNavigateCompany={handleDrawerNavigateCompany}
         onClaimFree={handleDrawerClaimFree}
         onCreateNewChat={() => openDrawerNewChat(rootNav, () => setDrawerVisible(false))}
-        onSelectConversation={(id) => openDrawerConversation(rootNav, () => setDrawerVisible(false), id, drawerConversations)}
+        onSelectConversation={(id) =>
+          openDrawerConversation(rootNav, () => setDrawerVisible(false), id, drawerConversations)
+        }
         onDeleteConversation={handleDrawerDeleteConversation}
         onOpenSettings={handleDrawerOpenSettings}
         onOpenMessages={handleDrawerOpenMessages}
@@ -2223,7 +2229,7 @@ function VideoPlayerModal({ url, visible, onClose }: VideoPlayerModalProps): Rea
                 style={styles.videoModalClose}
                 accessibilityLabel={t('common.close')}
               >
-                <X size={ICON_SIZES.xl} color={rnCssLight.white98} />
+                <X size={ICON_SIZES.md} color={rnCssLight.white98} />
               </Button>
             </View>
           </TouchableWithoutFeedback>
@@ -2630,7 +2636,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   videoPlayIconText: {
-    fontSize: rnType.display.size,
+    fontSize: ICON_SIZES['2xl'],
     lineHeight: rnType.display.lineHeight,
     color: tokens.surface.light,
     marginLeft: rnSpacing.xs,
@@ -2644,7 +2650,7 @@ const styles = StyleSheet.create({
     width: 36,
   },
   audioPlayIcon: {
-    fontSize: rnType.title.size,
+    fontSize: ICON_SIZES.md,
     lineHeight: rnType.title.lineHeight,
     color: tokens.brand.foreground,
     marginLeft: rnSpacing['2xs'],
@@ -2665,7 +2671,7 @@ const styles = StyleSheet.create({
     width: 32,
   },
   audioDownloadIcon: {
-    fontSize: rnType.title.size,
+    fontSize: ICON_SIZES.md,
     color: tokens.text.secondary,
   },
   videoModalOverlay: {

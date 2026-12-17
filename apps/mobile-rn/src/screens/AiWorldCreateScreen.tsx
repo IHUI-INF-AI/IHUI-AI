@@ -234,7 +234,7 @@ export default function AiWorldCreateScreen() {
             disabled={saving}
           >
             {saving ? (
-              <Loading size={ICON_SIZES.xl} color={tokens.brand.ctaForeground} />
+              <Loading size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
             ) : (
               <Send size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
             )}

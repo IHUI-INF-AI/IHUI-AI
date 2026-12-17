@@ -121,7 +121,9 @@ export default function InvoicesScreen() {
   }, [load])
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
-  const goPage = usePageNavigator(totalPages, setPage, (target) => { void load(target) })
+  const goPage = usePageNavigator(totalPages, setPage, (target) => {
+    void load(target)
+  })
 
   const onSubmit = async () => {
     const amount = amountText.trim()
@@ -181,7 +183,7 @@ export default function InvoicesScreen() {
             style={styles.applyBtn}
             onPress={() => setFormOpen((v) => !v)}
           >
-            <Plus size={ICON_SIZES.sm} color={tokens.brand.ctaForeground} />
+            <Plus size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
             <Text style={styles.applyBtnText}>
               {formOpen ? t('common.cancel') : t('invoices.apply')}
             </Text>
@@ -299,7 +301,7 @@ export default function InvoicesScreen() {
                   onPress={() => goPage(page - 1)}
                   disabled={page <= 1}
                 >
-                  <ChevronLeft size={ICON_SIZES.sm} color={tokens.text.primary} />
+                  <ChevronLeft size={ICON_SIZES.md} color={tokens.text.primary} />
                   <Text style={styles.pageBtnText}>{t('invoices.prev')}</Text>
                 </Button>
                 <Text style={styles.pageInfo}>{t('invoices.pageInfo', { page, totalPages })}</Text>
@@ -311,7 +313,7 @@ export default function InvoicesScreen() {
                   disabled={page >= totalPages}
                 >
                   <Text style={styles.pageBtnText}>{t('invoices.next')}</Text>
-                  <ChevronRight size={ICON_SIZES.sm} color={tokens.text.primary} />
+                  <ChevronRight size={ICON_SIZES.md} color={tokens.text.primary} />
                 </Button>
               </View>
             ) : null}

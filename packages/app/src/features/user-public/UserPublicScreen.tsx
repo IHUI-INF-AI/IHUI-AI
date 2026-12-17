@@ -173,7 +173,7 @@ export function UserPublicScreen({
                   ]}
                 >
                   {followPending ? (
-                    <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
+                    <Loading size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
                   ) : following ? (
                     <UserCheck size={ICON_SIZES.md} color={tk.text.secondary} />
                   ) : (

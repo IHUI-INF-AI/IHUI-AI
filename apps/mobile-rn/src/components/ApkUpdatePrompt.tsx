@@ -173,7 +173,7 @@ export function ApkUpdatePromptView({
                     style={UPDATE_CARD_STYLES.closeBtn}
                     accessibilityLabel={t('appUpdate.close')}
                   >
-                    <X size={ICON_SIZES.md} color={tokens.text.secondary} />
+                    <X size={ICON_SIZES.sm} color={tokens.text.secondary} />
                   </Button>
                 )}
               </View>

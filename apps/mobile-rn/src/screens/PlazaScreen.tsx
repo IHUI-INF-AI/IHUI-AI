@@ -46,7 +46,11 @@ import {
 } from '@ihui/rn-app'
 import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { navigateRoot, type RootNav } from '../navigation/navigate-root'
-import { openDrawerConversation, openDrawerHome, openDrawerNewChat } from '../navigation/drawer-actions'
+import {
+  openDrawerConversation,
+  openDrawerHome,
+  openDrawerNewChat,
+} from '../navigation/drawer-actions'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import Drawer, { type DrawerConversationItem, type DrawerTab } from '../components/Drawer'
@@ -477,7 +481,9 @@ export function PlazaScreen() {
         onNavigateCompany={handleDrawerNavigateCompany}
         onClaimFree={handleDrawerClaimFree}
         onCreateNewChat={() => openDrawerNewChat(rootNav, () => setDrawerVisible(false))}
-        onSelectConversation={(id) => openDrawerConversation(rootNav, () => setDrawerVisible(false), id, drawerConversations)}
+        onSelectConversation={(id) =>
+          openDrawerConversation(rootNav, () => setDrawerVisible(false), id, drawerConversations)
+        }
         onDeleteConversation={handleDrawerDeleteConversation}
         onOpenSettings={handleDrawerOpenSettings}
         onOpenMessages={handleDrawerOpenMessages}
@@ -544,7 +550,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.bg,
   } as ViewStyle,
   navIcon: {
-    fontSize: rnType.heading.size,
+    fontSize: ICON_SIZES.xl,
     lineHeight: rnType.heading.lineHeight,
     // 底是 surface.bg(暗色 #242424):恒定黑图标在暗色主题下 1.06 ⇒ 换随主题翻面的主文字档。
     color: tokens.text.primary,

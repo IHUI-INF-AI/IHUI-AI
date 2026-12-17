@@ -46,6 +46,7 @@ import {
   rnControlHeight,
   FONT_WEIGHTS,
   rnRadiusFor,
+  GLYPH_BOX_SIZES,
 } from '@ihui/design-tokens'
 import {
   badgeTextStyle,
@@ -539,8 +540,6 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.sm,
     } as ViewStyle,
     previewIcon: {
-      fontSize: rnType.heading.size,
-      lineHeight: rnType.heading.lineHeight,
       marginRight: rnSpacing.sm,
     } as TextStyle,
     // 模型预览行
@@ -563,8 +562,8 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     } as ViewStyle,
     previewModelEmoji: {
-      fontSize: rnType.heading.size,
-      lineHeight: rnType.heading.lineHeight,
+      fontSize: GLYPH_BOX_SIZES.md,
+      lineHeight: GLYPH_BOX_SIZES.md,
     } as TextStyle,
     previewModelBody: {
       flex: 1,
@@ -718,8 +717,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['xs-loose'],
     } as ViewStyle,
     tipIcon: {
-      fontSize: rnType.heading.size,
-      lineHeight: rnType.heading.lineHeight,
       marginRight: rnSpacing.sm,
     } as TextStyle,
     tipScrollContainer: {

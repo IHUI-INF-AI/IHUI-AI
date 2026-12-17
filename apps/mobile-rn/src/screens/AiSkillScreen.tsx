@@ -221,7 +221,7 @@ export function AiSkillScreen() {
               disabled={importing}
             >
               {importing ? (
-                <Loading size={ICON_SIZES.xl} color={tokens.brand.ctaForeground} />
+                <Loading size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
               ) : null}
               <Text style={styles.successText}>
                 {importing ? t('aiSkill.importing') : t('aiSkillDetail.importBtn')}

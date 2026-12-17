@@ -182,9 +182,9 @@ export function VoicePanel({
           accessibilityLabel={realtimeLabel}
         >
           {realtimeState === 'connecting' ? (
-            <Loader2 size={ICON_SIZES.lg} color={tokens.text.secondary} />
+            <Loader2 size={ICON_SIZES.md} color={tokens.text.secondary} />
           ) : (
-            <Mic size={ICON_SIZES.lg} color={tokens.text.primary} />
+            <Mic size={ICON_SIZES.md} color={tokens.text.primary} />
           )}
           <Text style={styles.realtimeBtnText}>{realtimeLabel}</Text>
         </Button>
@@ -202,9 +202,9 @@ export function VoicePanel({
               accessibilityLabel={turnBusy ? t('chat.thinkingShort') : t('voice.holdToTalk')}
             >
               {turnBusy ? (
-                <Loader2 size={ICON_SIZES.lg} color={tokens.text.secondary} />
+                <Loader2 size={ICON_SIZES.md} color={tokens.text.secondary} />
               ) : (
-                <Mic size={ICON_SIZES.lg} color={tokens.text.primary} />
+                <Mic size={ICON_SIZES.md} color={tokens.text.primary} />
               )}
               <Text style={styles.realtimeBtnText}>
                 {turnBusy ? t('chat.thinking') : t('voice.holdToTalk')}

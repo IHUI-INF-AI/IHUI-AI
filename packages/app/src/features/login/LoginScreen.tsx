@@ -495,7 +495,7 @@ function WeChatLoginButton({
       accessibilityLabel={t('auth.wechatLoginBtn')}
     >
       {loading ? (
-        <Loading size={ICON_SIZES.xl} color={tk.surface.light} />
+        <Loading size={ICON_SIZES.md} color={tk.surface.light} />
       ) : (
         <>
           {opt.iconNode ? (
@@ -674,7 +674,7 @@ function EmailTabContent({
             accessibilityLabel={t('auth.getVerificationCode')}
           >
             {sending ? (
-              <Loading size={ICON_SIZES.xl} color={tk.text.primary} />
+              <Loading size={ICON_SIZES.md} color={tk.text.primary} />
             ) : (
               <Text style={styles.sendCodeBtnText}>
                 {countdown > 0
@@ -876,7 +876,7 @@ function PhoneTabContent({
             accessibilityLabel={t('auth.getVerificationCode')}
           >
             {sending ? (
-              <Loading size={ICON_SIZES.xl} color={tk.text.primary} />
+              <Loading size={ICON_SIZES.md} color={tk.text.primary} />
             ) : (
               <Text style={styles.sendCodeBtnText}>
                 {countdown > 0
@@ -1626,7 +1626,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     },
     errorIcon: {
       color: tk.danger.deepText,
-      fontSize: rnType.body.size,
+      fontSize: ICON_SIZES.sm,
       lineHeight: rnType.bodySm.lineHeight,
     },
     errorText: {
@@ -1798,7 +1798,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       justifyContent: 'center',
     },
     eyeIcon: {
-      fontSize: rnType.title.size,
+      fontSize: ICON_SIZES.md,
       lineHeight: rnType.title.lineHeight,
     },
     forgotLink: {
@@ -1995,7 +1995,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       borderRadius: rnRadiusFor.card,
       borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
-      fontSize: rnType.bodySm.size,
+      fontSize: ICON_SIZES.sm,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       textAlign: 'center',

@@ -377,7 +377,7 @@ export function ShareScreen() {
               accessibilityLabel={t('share.submit')}
             >
               {sharing ? (
-                <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
+                <Loading size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
               ) : (
                 <Text style={styles.shareBtnText}>{t('share.submit')}</Text>
               )}
@@ -468,7 +468,7 @@ function createStyles(tk: RnThemeTokens) {
       opacity: 0.6,
     } as ViewStyle,
     pickerIcon: {
-      fontSize: rnType.displayXl.size,
+      fontSize: ICON_SIZES['3xl'],
       lineHeight: rnType.displayXl.lineHeight,
       color: tk.text.secondary,
     } as TextStyle,

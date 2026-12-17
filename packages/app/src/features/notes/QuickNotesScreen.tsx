@@ -182,7 +182,7 @@ export function QuickNotesScreen({
                 accessibilityRole="button"
                 accessibilityLabel={t('quickNotes.insert')}
               >
-                <CornerDownLeft size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
+                <CornerDownLeft size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
                 <Text style={styles.insertBtnText}>{t('quickNotes.insert')}</Text>
               </Button>
               <Button

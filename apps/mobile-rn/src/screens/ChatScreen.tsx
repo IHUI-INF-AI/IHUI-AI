@@ -3380,7 +3380,7 @@ export function ChatScreen() {
               accessibilityLabel={labelTxt}
             >
               <Icon
-                size={ICON_SIZES['2xl']}
+                size={ICON_SIZES.md}
                 color={active ? tokens.brand.DEFAULT : tokens.text.secondary}
               />
               <Text style={[styles.modelTypeLabel, active ? styles.modelTypeLabelActive : null]}>

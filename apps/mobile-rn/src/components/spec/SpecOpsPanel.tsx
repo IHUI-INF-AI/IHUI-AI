@@ -385,7 +385,7 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
               pipelineBusy ? 'bg-muted' : pipelineConfirm ? 'bg-warning' : 'bg-cta'
             }`}
           >
-            {pipelineBusy ? <Loading size={ICON_SIZES.xl} color={tokens.text.inverse} /> : null}
+            {pipelineBusy ? <Loading size={ICON_SIZES.md} color={tokens.text.inverse} /> : null}
             <Text className="ml-2 text-sm font-semibold text-cta-foreground">
               {t(
                 pipelineBusy
@@ -418,7 +418,7 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
                 }`}
               >
                 {rollbackBusy ? (
-                  <Loading size={ICON_SIZES.xl} color={tokens.brand.DEFAULT} />
+                  <Loading size={ICON_SIZES.md} color={tokens.brand.DEFAULT} />
                 ) : null}
                 <Text className="ml-1 text-xs font-semibold text-foreground">
                   {t(
@@ -477,7 +477,7 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
                 disabled={statusBusy}
               >
                 {statusBusy ? (
-                  <Loading size={ICON_SIZES.xl} color={tokens.brand.DEFAULT} />
+                  <Loading size={ICON_SIZES.md} color={tokens.brand.DEFAULT} />
                 ) : (
                   <Text className="text-xs font-semibold text-foreground">
                     {t('spec.pipelineStatusQuery')}
@@ -503,7 +503,7 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
               disabled={watchBusy}
             >
               {watchBusy ? (
-                <Loading size={ICON_SIZES.xl} color={tokens.brand.DEFAULT} />
+                <Loading size={ICON_SIZES.md} color={tokens.brand.DEFAULT} />
               ) : (
                 <Text className="text-xs font-semibold text-foreground">
                   {t('spec.watchRefresh')}

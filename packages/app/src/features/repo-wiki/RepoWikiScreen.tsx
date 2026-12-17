@@ -264,9 +264,9 @@ export function RepoWikiScreen({
                 }}
               >
                 {loading ? (
-                  <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
+                  <Loading size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
                 ) : (
-                  <RefreshCw size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
+                  <RefreshCw size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
                 )}
                 <Text style={styles.primaryBtnText}>{t('repoWiki.searchBtn')}</Text>
               </Button>
@@ -324,7 +324,7 @@ export function RepoWikiScreen({
                         }}
                         accessibilityLabel={t('repoWiki.view')}
                       >
-                        <Eye size={ICON_SIZES.lg} color={tk.brand.ctaForeground} />
+                        <Eye size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
                       </Button>
                       <Button
                         variant="outline"
@@ -338,9 +338,9 @@ export function RepoWikiScreen({
                         accessibilityLabel={t('repoWiki.delete')}
                       >
                         {busyId === doc.id ? (
-                          <Loading size={ICON_SIZES.xl} color={tk.danger.deepText} />
+                          <Loading size={ICON_SIZES.md} color={tk.danger.deepText} />
                         ) : (
-                          <Trash2 size={ICON_SIZES.lg} color={tk.danger.deepText} />
+                          <Trash2 size={ICON_SIZES.md} color={tk.danger.deepText} />
                         )}
                       </Button>
                     </View>

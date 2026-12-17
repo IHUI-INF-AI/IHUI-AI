@@ -314,7 +314,7 @@ function createStyles(tokens: AppThemeTokens) {
       marginBottom: rnSpacing.md,
     },
     newChatGlyph: {
-      fontSize: rnType.body.size,
+      fontSize: ICON_SIZES.sm,
       lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,

@@ -105,7 +105,7 @@ const MESSAGE_FONT_SIZE = rnType.bodySm.size
 
 const PRODUCT_ROW_PADDING = rnSpacing.md
 const PRODUCT_THUMB_SIZE = 48
-const PRODUCT_THUMB_EMOJI_SIZE = 24
+const PRODUCT_THUMB_EMOJI_SIZE = ICON_SIZES['2xl']
 
 const BUTTON_FONT_SIZE = rnType.body.size
 

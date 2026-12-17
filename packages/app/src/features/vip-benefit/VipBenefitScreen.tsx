@@ -385,7 +385,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     cardIcon: {
-      fontSize: rnType.display.size,
+      fontSize: ICON_SIZES['2xl'],
       lineHeight: rnType.display.lineHeight,
       textAlign: 'center',
       marginBottom: rnSpacing.xs,

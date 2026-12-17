@@ -345,14 +345,18 @@ export function EmptyState({
       <View style={[styles.stateGlyphCircle, dense && styles.stateGlyphCircleDense, glyphTone]}>
         {icon ? (
           resolveEmptyIcon(icon, {
-            size: dense ? 22 : EMPTY_ICON_PX,
+            size: dense ? ICON_SIZES.xl : EMPTY_ICON_PX,
             color: master.masterGold,
             strokeWidth: 1.75,
           })
         ) : glyph ? (
           <Text style={[styles.stateGlyph, { color: master.masterGold }]}>{glyph}</Text>
         ) : (
-          <Inbox size={dense ? ICON_SIZES.xl : EMPTY_ICON_PX} color={master.masterGold} strokeWidth={1.75} />
+          <Inbox
+            size={dense ? ICON_SIZES.xl : EMPTY_ICON_PX}
+            color={master.masterGold}
+            strokeWidth={1.75}
+          />
         )}
       </View>
       <Text style={[styles.stateTitle, dense && styles.stateTitleDense]}>{title}</Text>
@@ -426,7 +430,11 @@ export function ErrorState({
       testID={testID}
     >
       <View style={[styles.stateGlyphCircle, dense && styles.stateGlyphCircleDense, glyphTone]}>
-        <TriangleAlert size={dense ? ICON_SIZES.xl : EMPTY_ICON_PX} color={tk.danger.DEFAULT} strokeWidth={1.75} />
+        <TriangleAlert
+          size={dense ? ICON_SIZES.xl : EMPTY_ICON_PX}
+          color={tk.danger.DEFAULT}
+          strokeWidth={1.75}
+        />
       </View>
       <Text style={[styles.stateTitle, dense && styles.stateTitleDense]}>{message}</Text>
       {onRetry ? (

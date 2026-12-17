@@ -26,6 +26,7 @@ import {
   rnSpacing,
   rnType,
   rnControlHeight,
+  DISPLAY_GLYPH_SIZES,
 } from '@ihui/design-tokens'
 import { BrandHero, TextField, SegmentedTabs } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
@@ -424,7 +425,7 @@ export default function PurchaseScreen() {
                   {method === 'alipay' ? t('purchase.alipayScan') : t('purchase.wechatScan')}
                 </Text>
                 <View style={styles.qrCanvas}>
-                  <QRCode value={qrValue} size={180} />
+                  <QRCode value={qrValue} size={DISPLAY_GLYPH_SIZES.qrCanvas} />
                 </View>
                 <Text style={styles.muted}>{t('purchase.waitingPay')}</Text>
                 <Text style={styles.muted}>

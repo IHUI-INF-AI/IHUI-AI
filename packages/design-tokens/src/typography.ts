@@ -133,7 +133,9 @@ export const GLYPH_BOX_SIZES = {
  *
  * 纪律:
  * - 交互控件/列表/输入区里的图标只取本表(写 `ICON_SIZES.md` 这类),禁再写字面量;
- * - 空态/结果页/二维码占位这类**非交互大号图形**走 `DISPLAY_GLYPH_SIZES`,不与本表混用;
+ * - 空态/结果页/二维码画布这类**非交互大号图形**走 `DISPLAY_GLYPH_SIZES`,不与本表混用;
+ * - 顶栏动作图标统一 `ICON_SIZES['3xl']`(28);按钮内图标 mini→`ICON_SIZES.sm`(14)、其余→`ICON_SIZES.md`(16),
+ *   顶栏纯图标动作例外 `ICON_SIZES['3xl']`;
  * - 全 RN/共享屏由 `scripts/check-rn-icon-sizes.mjs` 守门,新增未走 token 直接红。
  */
 export const ICON_SIZES = {
@@ -158,12 +160,12 @@ export type IconSizeName = keyof typeof ICON_SIZES
  * 本表把它们收成三档,新增展示型图形只许从这三档取,避免再退回裸 `size={64}`。
  *  - md 48:禁止页/广场空态/二维码小占位等中等展示图形
  *  - lg 64:支付成功/失败等结果页主图形
- *  - qrCanvas 200:二维码占位画布(真实二维码尚未生成时的整幅占位图形)
+ *  - qrCanvas 180:二维码画布统一档(真实二维码与未生成占位共用;200 盒内留 10px 边距)
  */
 export const DISPLAY_GLYPH_SIZES = {
   md: 48,
   lg: 64,
-  qrCanvas: 200,
+  qrCanvas: 180,
 } as const satisfies Record<string, number>
 
 export type DisplayGlyphSizeName = keyof typeof DISPLAY_GLYPH_SIZES

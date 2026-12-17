@@ -133,7 +133,7 @@ export function NavBar({
             style={viewStyles.backBtn()}
             aria-label="返回"
           >
-            <ChevronLeft size={ICON_SIZES.xl} color={tk.brand.DEFAULT} />
+            <ChevronLeft size={ICON_SIZES['3xl']} color={tk.brand.DEFAULT} />
           </div>
         ) : (
           <div style={viewStyles.sidePlaceholder()} />

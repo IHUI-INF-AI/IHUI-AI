@@ -309,7 +309,7 @@ function createStyles(tokens: AppThemeTokens) {
       color: tokens.brand.ctaForeground,
     },
     talkGlyph: {
-      fontSize: rnType.body.size,
+      fontSize: ICON_SIZES.sm,
       lineHeight: rnType.body.lineHeight,
       color: tokens.text.primary,
     },

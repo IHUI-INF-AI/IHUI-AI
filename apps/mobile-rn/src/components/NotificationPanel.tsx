@@ -254,7 +254,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginRight: rnSpacing['sm-loose'],
   } as ViewStyle,
-  iconText: { fontSize: rnType.title.size } as TextStyle,
+  iconText: { fontSize: ICON_SIZES.md } as TextStyle,
   info: { flex: 1, minWidth: 0 } as ViewStyle,
   title: {
     fontSize: rnType.title.size,

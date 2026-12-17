@@ -183,9 +183,9 @@ export function AiPlanCard({
           testID="ai-plan-run"
         >
           {running ? (
-            <Loading size={ICON_SIZES.xl} color={tk.text.primary} />
+            <Loading size={ICON_SIZES.md} color={tk.text.primary} />
           ) : (
-            <Sparkles size={ICON_SIZES.sm} color={tk.text.primary} />
+            <Sparkles size={ICON_SIZES.md} color={tk.text.primary} />
           )}
           <Text style={styles.runText}>{running ? labels.running : labels.run}</Text>
         </Button>

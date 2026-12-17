@@ -321,7 +321,7 @@ export function SkillMarketPurchasesScreen({
                       setReason('')
                     }}
                   >
-                    <RotateCcw size={ICON_SIZES.sm} color={tk.brandAccent.deep} strokeWidth={2} />
+                    <RotateCcw size={ICON_SIZES.md} color={tk.brandAccent.deep} strokeWidth={2} />
                     <Text style={styles.requestBtnText}>
                       {request?.status === 'rejected'
                         ? t('skillsMarket.requestAgain')

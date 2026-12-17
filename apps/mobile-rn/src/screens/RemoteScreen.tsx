@@ -212,7 +212,7 @@ export function RemoteScreen() {
       colorScheme={resolvedTheme}
       actions={
         <Tappable onPress={() => void onRefresh()} accessibilityLabel="刷新设备" className="p-2">
-          <RefreshCw size={ICON_SIZES.lg} color={tokens.text.secondary} />
+          <RefreshCw size={ICON_SIZES['3xl']} color={tokens.text.secondary} />
         </Tappable>
       }
     >

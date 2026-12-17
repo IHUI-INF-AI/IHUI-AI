@@ -147,7 +147,7 @@ function ShopRow({
               >
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                   <ThumbsUp
-                    size={ICON_SIZES.xs}
+                    size={ICON_SIZES.sm}
                     color={item.isThumbs ? tokens.brand.DEFAULT : tokens.text.secondary}
                   />
                   <Text
@@ -168,7 +168,7 @@ function ShopRow({
               >
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                   <Star
-                    size={ICON_SIZES.xs}
+                    size={ICON_SIZES.sm}
                     color={item.isCollect ? tokens.brand.DEFAULT : tokens.text.secondary}
                   />
                   <Text

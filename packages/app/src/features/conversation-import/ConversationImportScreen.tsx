@@ -341,7 +341,7 @@ export function ConversationImportScreen({
           disabled={picking || committing}
         >
           {picking ? (
-            <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
+            <Loading size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
           ) : (
             <FileUp size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
           )}
@@ -475,7 +475,7 @@ export function ConversationImportScreen({
                       style={styles.resultBtn}
                       onPress={() => setAnalysisTarget(c)}
                     >
-                      <Sparkles size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
+                      <Sparkles size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
                       <Text style={styles.resultBtnText}>
                         {t('conversationImport.analysisOpen')}
                       </Text>

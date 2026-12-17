@@ -401,7 +401,7 @@ export function DevicesScreen({
             disabled={pairing}
           >
             {pairing ? (
-              <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
+              <Loading size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
             ) : (
               <Text style={styles.buttonText}>
                 {pair ? t('devices.pairRegenerate') : t('devices.pairGenerate')}

@@ -15,6 +15,7 @@ import {
   rnType,
   rnSpacing,
   rnSpacingFor,
+  GLYPH_BOX_SIZES,
 } from '@ihui/design-tokens'
 import {
   BadgeCheck,
@@ -144,7 +145,12 @@ export function ProfileAllFunctionsScreen(): React.JSX.Element {
         />
 
         {visibleSections.length === 0 ? (
-          <EmptyState dense icon={SearchX} title={t('profile.noFunctionsFound')} colorScheme={resolvedTheme} />
+          <EmptyState
+            dense
+            icon={SearchX}
+            title={t('profile.noFunctionsFound')}
+            colorScheme={resolvedTheme}
+          />
         ) : (
           visibleSections.map((section) => {
             const isOpen = normalizedQuery.length > 0 || expanded[section.titleKey] === true
@@ -315,10 +321,10 @@ const styles = StyleSheet.create({
     gap: rnSpacing.md,
   },
   menuIconText: {
-    width: 20,
+    width: GLYPH_BOX_SIZES.xs,
     textAlign: 'center',
-    fontSize: rnType.title.size,
-    lineHeight: rnType.title.lineHeight,
+    fontSize: GLYPH_BOX_SIZES.xs,
+    lineHeight: GLYPH_BOX_SIZES.xs,
   },
   menuLabel: {
     flex: 1,

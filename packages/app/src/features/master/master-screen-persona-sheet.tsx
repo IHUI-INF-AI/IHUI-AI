@@ -246,7 +246,7 @@ export function MasterPersonaSheet({
               disabled={saving}
               style={{ gap: rnSpacing.xs }}
             >
-              <Check size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
+              <Check size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
               <Text
                 style={{
                   fontSize: rnType.bodySm.size,

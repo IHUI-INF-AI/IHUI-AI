@@ -475,7 +475,7 @@ export function LlmSettingsScreen({
                           onPress={() => onAddModel(p)}
                           style={styles.linkBtn}
                         >
-                          <Plus size={ICON_SIZES.xs} color={tk.brand.cta} />
+                          <Plus size={ICON_SIZES.sm} color={tk.brand.cta} />
                           <Text style={styles.linkText}>{t('llmSettings.v2.addModel')}</Text>
                         </Button>
                       ) : null}
@@ -651,9 +651,9 @@ export function LlmSettingsScreen({
                               disabled={isPend(`test:${p.id}`) || p.hasApiKey === false}
                             >
                               {isPend(`test:${p.id}`) ? (
-                                <Loading size={ICON_SIZES.xl} color={tk.text.medium} />
+                                <Loading size={ICON_SIZES.md} color={tk.text.medium} />
                               ) : (
-                                <ShieldCheck size={ICON_SIZES.xs} color={tk.text.medium} />
+                                <ShieldCheck size={ICON_SIZES.md} color={tk.text.medium} />
                               )}
                               <Text style={styles.minorBtnText}>{t('llmSettings.v2.test')}</Text>
                             </Button>
@@ -668,9 +668,9 @@ export function LlmSettingsScreen({
                               disabled={isPend(`fetch:${p.id}`)}
                             >
                               {isPend(`fetch:${p.id}`) ? (
-                                <Loading size={ICON_SIZES.xl} color={tk.text.medium} />
+                                <Loading size={ICON_SIZES.md} color={tk.text.medium} />
                               ) : (
-                                <Sparkles size={ICON_SIZES.xs} color={tk.text.medium} />
+                                <Sparkles size={ICON_SIZES.md} color={tk.text.medium} />
                               )}
                               <Text style={styles.minorBtnText}>
                                 {t('llmSettings.v2.fetchModels')}
@@ -685,7 +685,7 @@ export function LlmSettingsScreen({
                               style={styles.minorBtn}
                               pressedStyle={styles.btnPressed}
                             >
-                              <Edit3 size={ICON_SIZES.xs} color={tk.text.medium} />
+                              <Edit3 size={ICON_SIZES.md} color={tk.text.medium} />
                               <Text style={styles.minorBtnText}>{t('llmSettings.v2.edit')}</Text>
                             </Button>
                           ) : null}
@@ -852,7 +852,7 @@ export function LlmSettingsScreen({
               pressedStyle={styles.btnPressed}
             >
               {actionPending ? (
-                <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
+                <Loading size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
               ) : (
                 <Text style={styles.primaryBtnText}>
                   {t(

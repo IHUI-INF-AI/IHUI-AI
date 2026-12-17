@@ -19,6 +19,7 @@ import {
   rnRadiusFor,
   rnSpacingFor,
   rnRadius,
+  GLYPH_BOX_SIZES,
 } from '@ihui/design-tokens'
 import {
   groupedListCardStyle,
@@ -258,7 +259,10 @@ export function ProfileScreen({
                       {item.value}
                     </Text>
                   ) : null}
-                  <ChevronRight size={Math.round(ICON_SIZES.md * fontMultiplier)} color={tk.text.secondary} />
+                  <ChevronRight
+                    size={Math.round(ICON_SIZES.md * fontMultiplier)}
+                    color={tk.text.secondary}
+                  />
                 </Tappable>
               ))}
             </View>
@@ -542,7 +546,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     // 与设置页同一套:分组卡片 + 行壳全部来自 grouped-list 工厂(改一处全端同变)
     menuCard: groupedListCardStyle(),
     menuItem: { ...groupedListRowStyle(tk, colorScheme), gap: rnSpacing['sm-loose'] },
-    menuIcon: { fontSize: rnType.title.size },
+    menuIcon: { fontSize: GLYPH_BOX_SIZES.xs, lineHeight: GLYPH_BOX_SIZES.xs },
     menuLabel: {
       flex: 1,
       fontSize: rnType.title.size,

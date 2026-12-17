@@ -239,7 +239,7 @@ export function AiWorldEditScreen({
             disabled={saving}
           >
             {saving ? (
-              <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
+              <Loading size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
             ) : (
               <Save size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
             )}

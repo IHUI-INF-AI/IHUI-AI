@@ -510,7 +510,7 @@ export function InputArea({
         accessibilityLabel={sendLabel ?? 'send'}
       >
         {loading ? (
-          <Loading size={ICON_SIZES.xl} color={tokens.brand.ctaForeground} />
+          <Loading size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
         ) : (
           <ArrowUp size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
         )}
@@ -820,7 +820,7 @@ export function InputArea({
             accessibilityLabel={sendLabel ?? 'send'}
           >
             {loading ? (
-              <Loading size={ICON_SIZES.xl} color={tokens.brand.ctaForeground} />
+              <Loading size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
             ) : (
               <ArrowUp size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
             )}
@@ -981,7 +981,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   thumbPlaceholderIcon: {
-    fontSize: rnType.display.size,
+    fontSize: ICON_SIZES['2xl'],
     lineHeight: rnType.display.lineHeight,
   },
   docIcon: {
@@ -1038,7 +1038,7 @@ const styles = StyleSheet.create({
     backgroundColor: rnCssLight.black40,
   },
   videoBadgeIcon: {
-    fontSize: rnType.heading.size,
+    fontSize: ICON_SIZES.xl,
     lineHeight: rnType.heading.lineHeight,
     color: rnCssLight.white95,
     textShadowColor: rnCssLight.black50,

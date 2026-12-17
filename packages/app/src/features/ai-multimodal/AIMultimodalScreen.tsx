@@ -168,7 +168,7 @@ export function AIMultimodalScreen({
           disabled={!canSend}
         >
           {loading ? (
-            <Loading size={ICON_SIZES.xl} color={tk.surface.light} />
+            <Loading size={ICON_SIZES.md} color={tk.surface.light} />
           ) : (
             <Text style={styles.sendText}>{t('aiMultimodal.send')}</Text>
           )}

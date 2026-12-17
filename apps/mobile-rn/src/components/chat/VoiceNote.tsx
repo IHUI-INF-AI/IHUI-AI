@@ -415,7 +415,7 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
                 onPress={startRecording}
                 testID="voice-note-start"
               >
-                <Mic size={ICON_SIZES.sm} color={tokens.brand.ctaForeground} />
+                <Mic size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
                 <Text style={styles.primaryBtnText}>{t('chat.voiceNote.action.start')}</Text>
               </Button>
             )}
@@ -430,9 +430,9 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
                 testID="voice-note-stop"
               >
                 {transcribing ? (
-                  <Loading size={ICON_SIZES.xl} color={tokens.brand.ctaForeground} />
+                  <Loading size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
                 ) : (
-                  <Square size={ICON_SIZES.xs} color={tokens.brand.ctaForeground} />
+                  <Square size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
                 )}
                 <Text style={styles.primaryBtnText}>{t('chat.voiceNote.action.stop')}</Text>
               </Button>
@@ -474,7 +474,7 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
                 accessibilityLabel={t('chat.voiceNote.action.insertToInput')}
                 testID="voice-note-insert-current"
               >
-                <ClipboardPaste size={ICON_SIZES.xs} color={tokens.text.secondary} />
+                <ClipboardPaste size={ICON_SIZES.md} color={tokens.text.secondary} />
                 <Text style={styles.outlineBtnText}>
                   {t('chat.voiceNote.action.insertToInput')}
                 </Text>
