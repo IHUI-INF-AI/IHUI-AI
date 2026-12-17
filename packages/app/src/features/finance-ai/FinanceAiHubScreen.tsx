@@ -5,6 +5,7 @@
 import { useMemo } from 'react'
 import {
   Calculator,
+  Check,
   CircuitBoard,
   Landmark,
   MessageSquare,
