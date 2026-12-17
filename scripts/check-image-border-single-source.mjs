@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * 全项目图片 / 视频 / 二维码描边单一真相源守门(零存量,新增即红)。
@@ -79,7 +80,11 @@ const RULES = [
     label: 'RN 图片/视频/二维码描边',
     fix: '媒体组件/纯媒体容器/二维码专用容器去掉 borderWidth 与 borderColor;证照走 DocumentImage,二维码保持恒白底',
   },
-  { id: 'I4', label: '共享二维码/证照组件规范退化', fix: '恢复 QrImage 白底静区无描边、DocumentImage 仅最轻 subtle 边界' },
+  {
+    id: 'I4',
+    label: '共享二维码/证照组件规范退化',
+    fix: '恢复 QrImage 白底静区无描边、DocumentImage 仅最轻 subtle 边界',
+  },
 ]
 
 const SKIP_DIRS = new Set([
@@ -187,12 +192,18 @@ function analyzeText(text, file = '') {
   // 共享组件自身规范检查(I4)
   const rawBody = hideComments(text)
   if (file === SHARED_WEB_QR) {
-    const okBase = rawBody.includes('bg-white') && rawBody.includes('p-2') && rawBody.includes('rounded-md')
+    const okBase =
+      rawBody.includes('bg-white') && rawBody.includes('p-2') && rawBody.includes('rounded-md')
     const bad =
       /\b(?:border(?:-[a-z0-9/[\]]+)?|ring(?:-[a-z0-9/[\]]+)?|rounded-full|rounded-pill)\b/.test(
         rawBody,
       )
-    if (!okBase || bad) hits.push({ rule: 'I4', line: 1, detail: 'QrImage 必须白底+p-2 静区+rounded-md,禁止描边/正圆' })
+    if (!okBase || bad)
+      hits.push({
+        rule: 'I4',
+        line: 1,
+        detail: 'QrImage 必须白底+p-2 静区+rounded-md,禁止描边/正圆',
+      })
   }
   if (file === SHARED_WEB_DOC) {
     const okBase =
@@ -200,7 +211,12 @@ function analyzeText(text, file = '') {
       rawBody.includes('rounded-md') &&
       rawBody.includes('bg-white')
     const bad = /border-stroke-(?:default|strong|field)|rounded-full|rounded-pill/.test(rawBody)
-    if (!okBase || bad) hits.push({ rule: 'I4', line: 1, detail: 'Web DocumentImage 只允许 border-stroke-subtle+rounded-md+白底' })
+    if (!okBase || bad)
+      hits.push({
+        rule: 'I4',
+        line: 1,
+        detail: 'Web DocumentImage 只允许 border-stroke-subtle+rounded-md+白底',
+      })
   }
   if (file === SHARED_RN_DOC) {
     const okBase =
@@ -209,7 +225,12 @@ function analyzeText(text, file = '') {
       rawBody.includes('rnRadius.md') &&
       rawBody.includes('rnCssLight.surfaceLight')
     const bad = /stroke\.(?:default|strong|field)|rounded-full|RADIUS_FULL/.test(rawBody)
-    if (!okBase || bad) hits.push({ rule: 'I4', line: 1, detail: 'RN DocumentImage 只允许 1px subtle+rnRadius.md+恒白底' })
+    if (!okBase || bad)
+      hits.push({
+        rule: 'I4',
+        line: 1,
+        detail: 'RN DocumentImage 只允许 1px subtle+rnRadius.md+恒白底',
+      })
   }
 
   const importMap = new Map()
@@ -285,7 +306,12 @@ function analyzeText(text, file = '') {
       }
       return s
     }
-    if (ts.isParenthesizedExpression(expr) || ts.isAsExpression(expr) || ts.isNonNullExpression(expr) || ts.isSatisfiesExpression(expr)) {
+    if (
+      ts.isParenthesizedExpression(expr) ||
+      ts.isAsExpression(expr) ||
+      ts.isNonNullExpression(expr) ||
+      ts.isSatisfiesExpression(expr)
+    ) {
       return collectClassText(expr.expression, depth + 1, seen)
     }
     if (ts.isConditionalExpression(expr)) {
@@ -409,7 +435,8 @@ function analyzeText(text, file = '') {
     const e = unwrapExpr(expr)
     if (!e) return false
     if (ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e)) {
-      return /^\s*(?:transparent|rgba?\([^)]*,\s*0(?:\.0+)?\)|#[0-9a-f]{8}$)/i.test(e.text) && /transparent|#00000000/i.test(e.text)
+      return /^\s*(?:transparent|rgba?\([^)]*,\s*0(?:\.0+)?\)|#[0-9a-f]{8}$)/i.test(e.text) &&
+        /transparent|#00000000/i.test(e.text)
         ? true
         : /^\s*transparent\s*$/i.test(e.text)
     }
@@ -471,7 +498,8 @@ function analyzeText(text, file = '') {
   }
   function stylePropKey(openEl) {
     const p = getAttr(openEl, 'style')
-    if (!p || !p.initializer || !ts.isJsxExpression(p.initializer) || !p.initializer.expression) return ''
+    if (!p || !p.initializer || !ts.isJsxExpression(p.initializer) || !p.initializer.expression)
+      return ''
     const raw = p.initializer.expression.getText(sf)
     const m = raw.match(/\b\w+\.(qr[A-Za-z0-9_]+)/)
     return m ? m[1] : ''
@@ -514,7 +542,13 @@ function analyzeText(text, file = '') {
         return
       }
       if (ts.isNumericLiteral(e)) return
-      if (e.kind === ts.SyntaxKind.TrueKeyword || e.kind === ts.SyntaxKind.FalseKeyword || e.kind === ts.SyntaxKind.NullKeyword || e.kind === ts.SyntaxKind.UndefinedKeyword) return
+      if (
+        e.kind === ts.SyntaxKind.TrueKeyword ||
+        e.kind === ts.SyntaxKind.FalseKeyword ||
+        e.kind === ts.SyntaxKind.NullKeyword ||
+        e.kind === ts.SyntaxKind.UndefinedKeyword
+      )
+        return
       if (ts.isConditionalExpression(e)) {
         scanExpr(e.whenTrue, depth + 1)
         scanExpr(e.whenFalse, depth + 1)
@@ -522,7 +556,11 @@ function analyzeText(text, file = '') {
       }
       if (ts.isBinaryExpression(e)) {
         const k = e.operatorToken.kind
-        if (k === ts.SyntaxKind.AmpersandAmpersandToken || k === ts.SyntaxKind.BarBarToken || k === ts.SyntaxKind.QuestionQuestionToken) {
+        if (
+          k === ts.SyntaxKind.AmpersandAmpersandToken ||
+          k === ts.SyntaxKind.BarBarToken ||
+          k === ts.SyntaxKind.QuestionQuestionToken
+        ) {
           scanExpr(e.left, depth + 1)
           scanExpr(e.right, depth + 1)
           return
@@ -539,7 +577,12 @@ function analyzeText(text, file = '') {
       }
       if (ts.isIdentifier(e)) {
         const init = constMap.get(e.text)
-        if (init && (ts.isJsxElement(init) || ts.isJsxSelfClosingElement(init) || ts.isConditionalExpression(init))) {
+        if (
+          init &&
+          (ts.isJsxElement(init) ||
+            ts.isJsxSelfClosingElement(init) ||
+            ts.isConditionalExpression(init))
+        ) {
           const before = state.hasOther
           state.hasOther = before
           scanExpr(init, depth + 1)
@@ -583,13 +626,15 @@ function analyzeText(text, file = '') {
         const name = prop.name.getText(sf).replace(/['"]/g, '')
         if (!/^border(?:Width|Color|Style|Top|Right|Bottom|Left)?$/.test(name)) continue
         const init = unwrapExpr(prop.initializer)
-        if (init && ts.isStringLiteral(init) && /^(?:0|0px|none|transparent)$/i.test(init.text)) continue
+        if (init && ts.isStringLiteral(init) && /^(?:0|0px|none|transparent)$/i.test(init.text))
+          continue
         if (init && ts.isNumericLiteral(init) && Number(init.text) === 0) continue
         return true
       }
       return false
     }
-    if (ts.isArrayLiteralExpression(e)) return e.elements.some((x) => webInlineStyleHasBorder(x, depth + 1, seen))
+    if (ts.isArrayLiteralExpression(e))
+      return e.elements.some((x) => webInlineStyleHasBorder(x, depth + 1, seen))
     if (ts.isConditionalExpression(e)) {
       return (
         webInlineStyleHasBorder(e.whenTrue, depth + 1, seen) ||
@@ -620,11 +665,20 @@ function analyzeText(text, file = '') {
           const toks = borderTokens(cls, 'media')
           const styleAttr = getAttr(openEl, 'style')
           let inlineBorder = false
-          if (styleAttr && styleAttr.initializer && ts.isJsxExpression(styleAttr.initializer) && styleAttr.initializer.expression) {
+          if (
+            styleAttr &&
+            styleAttr.initializer &&
+            ts.isJsxExpression(styleAttr.initializer) &&
+            styleAttr.initializer.expression
+          ) {
             inlineBorder = webInlineStyleHasBorder(styleAttr.initializer.expression)
           }
           if (toks.length > 0 || inlineBorder) {
-            push('I1', lineNode, `${tag}${toks.length ? ' ' + toks.join(',') : ''}${inlineBorder ? ' style-border' : ''}`)
+            push(
+              'I1',
+              lineNode,
+              `${tag}${toks.length ? ' ' + toks.join(',') : ''}${inlineBorder ? ' style-border' : ''}`,
+            )
           }
         }
         // QrImage / DocumentImage 调用点不得外挂 border/ring/rounded-full
@@ -656,7 +710,12 @@ function analyzeText(text, file = '') {
         if (isRnMediaTag(tag) && file !== SHARED_RN_DOC) {
           const styleAttr = getAttr(openEl, 'style')
           let toks = []
-          if (styleAttr && styleAttr.initializer && ts.isJsxExpression(styleAttr.initializer) && styleAttr.initializer.expression) {
+          if (
+            styleAttr &&
+            styleAttr.initializer &&
+            ts.isJsxExpression(styleAttr.initializer) &&
+            styleAttr.initializer.expression
+          ) {
             toks = rnStyleTokens(styleAttr.initializer.expression)
           }
           const cls = getClassText(openEl)
@@ -670,16 +729,24 @@ function analyzeText(text, file = '') {
           ts.isJsxElement(node) &&
           !isRnMediaTag(tag) &&
           !isRnQrTag(tag) &&
-          /^(?:View|Tappable|Pressable|TouchableOpacity|TouchableHighlight|TouchableWithoutFeedback|Animated\.View)$/.test(tag) &&
+          /^(?:View|Tappable|Pressable|TouchableOpacity|TouchableHighlight|TouchableWithoutFeedback|Animated\.View)$/.test(
+            tag,
+          ) &&
           file !== SHARED_RN_DOC
         ) {
           const styleAttr = getAttr(openEl, 'style')
-          if (styleAttr && styleAttr.initializer && ts.isJsxExpression(styleAttr.initializer) && styleAttr.initializer.expression) {
+          if (
+            styleAttr &&
+            styleAttr.initializer &&
+            ts.isJsxExpression(styleAttr.initializer) &&
+            styleAttr.initializer.expression
+          ) {
             const toks = rnStyleTokens(styleAttr.initializer.expression)
             if (toks.length > 0) {
               const st = analyzeChildren(node.children, true)
               const key = stylePropKey(openEl)
-              const qrBoxKey = /^qr(?:Box|Wrap|Canvas|NodeBox|Image|ImageBox|Frame|Container)$/i.test(key)
+              const qrBoxKey =
+                /^qr(?:Box|Wrap|Canvas|NodeBox|Image|ImageBox|Frame|Container)$/i.test(key)
               if ((st.hasMedia && !st.hasText && !st.hasOther) || (qrBoxKey && st.hasMedia)) {
                 push('I3', lineNode, `${tag}${key ? ' styles.' + key : ''} ${toks.join(',')}`)
               }
@@ -796,7 +863,7 @@ function selfTest() {
     },
     {
       name: 'I4 捕获 QrImage 规范退化',
-      text: "export function QrImage() { return <span className=\"bg-white p-2 border border-stroke-default\" /> }",
+      text: 'export function QrImage() { return <span className="bg-white p-2 border border-stroke-default" /> }',
       rule: 'I4',
       want: 1,
       file: SHARED_WEB_QR,
@@ -899,3 +966,4 @@ if (
 ) {
   main()
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

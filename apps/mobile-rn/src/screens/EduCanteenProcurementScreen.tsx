@@ -16,7 +16,14 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, LabeledField, PageShell, getTokens, SegmentedTabs, CategoryMenu } from '@ihui/rn-app'
+import {
+  BrandHero,
+  LabeledField,
+  PageShell,
+  getTokens,
+  SegmentedTabs,
+  CategoryMenu,
+} from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,

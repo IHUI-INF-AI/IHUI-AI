@@ -225,12 +225,7 @@ export function VideoGenQwen() {
               </div>
             ) : null}
             {videos.map((url) => (
-              <video
-                key={url}
-                src={toMediaStreamUrl(url)}
-                controls
-                className="w-full rounded-md"
-              >
+              <video key={url} src={toMediaStreamUrl(url)} controls className="w-full rounded-md">
                 <track kind="captions" />
               </video>
             ))}

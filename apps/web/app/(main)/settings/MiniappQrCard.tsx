@@ -22,7 +22,12 @@ export function MiniappQrCard({ t }: Props) {
       </CardHeader>
       <CardContent>
         <div className="flex flex-col items-center gap-3">
-          <QrImage src="/images/common/miniapp-qr.png" alt={t('miniappQr')} size="xl" loading="lazy" />
+          <QrImage
+            src="/images/common/miniapp-qr.png"
+            alt={t('miniappQr')}
+            size="xl"
+            loading="lazy"
+          />
           <p className="line-clamp-2 text-body text-muted-foreground">{t('miniappQrDesc')}</p>
         </div>
       </CardContent>

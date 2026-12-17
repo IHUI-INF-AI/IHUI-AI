@@ -382,6 +382,26 @@ def _run_office_buckets(log_path: Path) -> str:
     return ""
 
 
+def _eval_env(base_env: dict[str, str]) -> dict[str, str]:
+    """评测子进程环境:Agentic CLI 直连 admin 号池网关必须显式给基址与 relay 票。
+
+    2026-12-17 实测:ai-service .env 的 API_SERVICE_URL=8805 会让 CLI 打错网关;
+    `raccoon/...`、`doubao/...` 等 admin 号池渠道句柄要经 8802/8815 的 /v1 账号
+    池反代。可用 IHUI_EVAL_ACCOUNT_POOL_BASE 指向专用评测网关(如 8815)。
+    """
+    env = dict(base_env)
+    base = (
+        env.get("IHUI_EVAL_ACCOUNT_POOL_BASE")
+        or env.get("ACCOUNT_POOL_GATEWAY_BASE")
+        or "http://127.0.0.1:8802/v1"
+    ).strip().rstrip("/")
+    if not base.endswith("/v1"):
+        base += "/v1"
+    env["ACCOUNT_POOL_GATEWAY_BASE"] = base
+    env["ACCOUNT_POOL_TRANSPORT"] = "relay"
+    return env
+
+
 def _assert_eval_instance(log_path: Path) -> bool:
     if not RUNNER.exists() or not AGENTIC_RUNNER.exists():
         _log(log_path, "UNDETERMINED: runner 不存在")
@@ -414,7 +434,7 @@ def main(argv: list[str] | None = None) -> int:
             continue
         out_path = DATA / spec.out_name
         progress_log = TMP / f"pending-live-{spec.stage_id}-progress.log"
-        env = dict(os.environ)
+        env = _eval_env(os.environ)
         if spec.needs_agent_token:
             token = nightly._mint_token(log_path)
             if not token:

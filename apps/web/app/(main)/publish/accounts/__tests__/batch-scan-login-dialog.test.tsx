@@ -69,6 +69,15 @@ vi.mock('@ihui/ui-react', () => ({
   DialogFooter: ({ children }: React.PropsWithChildren<Record<string, unknown>>) => (
     <div>{children}</div>
   ),
+  QrImage: ({
+    src,
+    alt,
+    'data-testid': testId,
+  }: {
+    src: string
+    alt: string
+    'data-testid'?: string
+  }) => <img src={src} alt={alt} data-testid={testId} />,
 }))
 
 vi.mock('@ihui/api-client', () => ({
@@ -270,7 +279,9 @@ describe('BatchScanLoginDialog 内置档走扫码任务通道(2026-09-29)', () =
     )
     await startInternalQueue()
 
-    await waitFor(() => expect(startScanLogin).toHaveBeenCalledWith('bilibili', { reuseSession: true }))
+    await waitFor(() =>
+      expect(startScanLogin).toHaveBeenCalledWith('bilibili', { reuseSession: true }),
+    )
     // 恰好 2 次:zhihu 现起 + bilibili 预热;轮到 bilibili 必须接管,不许第 3 次起任务
     expect(startScanLogin).toHaveBeenCalledTimes(2)
     expect(getScanLoginStatus).toHaveBeenCalledWith('task-zhihu')
@@ -325,7 +336,9 @@ describe('BatchScanLoginDialog 内置档走扫码任务通道(2026-09-29)', () =
     )
     await startInternalQueue()
 
-    await waitFor(() => expect(startScanLogin).toHaveBeenCalledWith('bilibili', { reuseSession: true }))
+    await waitFor(() =>
+      expect(startScanLogin).toHaveBeenCalledWith('bilibili', { reuseSession: true }),
+    )
     expect(onSuccess).toHaveBeenCalled()
   })
 
@@ -363,7 +376,9 @@ describe('BatchScanLoginDialog 内置档走扫码任务通道(2026-09-29)', () =
     render(renderDialog(true))
     await startInternalQueue()
 
-    await waitFor(() => expect(startScanLogin).toHaveBeenCalledWith('bilibili', { reuseSession: true }))
+    await waitFor(() =>
+      expect(startScanLogin).toHaveBeenCalledWith('bilibili', { reuseSession: true }),
+    )
     fireEvent.click(screen.getByText('accounts.batchScanStop'))
     await waitFor(() => expect(cancelScanLogin).toHaveBeenCalledWith('task-zhihu'))
     await waitFor(() => expect(cancelScanLogin).toHaveBeenCalledWith('task-bilibili'))

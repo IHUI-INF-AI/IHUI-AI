@@ -103,11 +103,7 @@ export function ResourceLibrary({ type }: ResourceLibraryProps) {
         )
       case 'video':
         return (
-          <video
-            src={toMediaStreamUrl(url)}
-            controls
-            className="w-full rounded-md"
-          >
+          <video src={toMediaStreamUrl(url)} controls className="w-full rounded-md">
             <track kind="captions" />
           </video>
         )

@@ -189,10 +189,7 @@ export default function PlazaDetailPageClient() {
           {images.length > 0 ? (
             <div className="grid gap-2 sm:grid-cols-2">
               {images.map((src, index) => (
-                <div
-                  key={`${src}-${index}`}
-                  className="overflow-hidden rounded-lg bg-secondary/40"
-                >
+                <div key={`${src}-${index}`} className="overflow-hidden rounded-lg bg-secondary/40">
                   <img
                     src={src}
                     alt={`${item.title} ${index + 1}`}

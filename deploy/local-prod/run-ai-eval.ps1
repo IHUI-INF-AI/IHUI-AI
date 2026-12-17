@@ -72,7 +72,16 @@ if (-not $env:AGENT_EVAL_SHADOW_WORKSPACE) {
 # 时 account_pool_route 会按 API_SERVICE_URL 拼出 8805/v1,admin 号池模型(如
 # raccoon/sn-glm-5-3-flash、workbuddy/hy4flash)请求打到 8805 后会挂到 300s 超时。
 if (-not $env:ACCOUNT_POOL_GATEWAY_BASE) {
-  $env:ACCOUNT_POOL_GATEWAY_BASE = 'http://127.0.0.1:8802/v1'
+  $gatewayBase = if ($env:IHUI_EVAL_ACCOUNT_POOL_BASE) { $env:IHUI_EVAL_ACCOUNT_POOL_BASE } else { 'http://127.0.0.1:8802/v1' }
+  if ($gatewayBase -notmatch '/v1/?$') { $gatewayBase = $gatewayBase.TrimEnd('/') + '/v1' }
+  $env:ACCOUNT_POOL_GATEWAY_BASE = $gatewayBase
+}
+# 评测实例固定走账号池 relay 通道:auto 会在运营池快照刷新后对 doubao 切到 pool 票,
+# 而 pool 票不支持 admin 号池的 doubao/... 渠道句柄,表现为部分用例突然
+# MODEL_NOT_CONFIGURED(2026-12-17 实测)。relay 用服务端 key 走同一 admin 号池,
+# 全程一致;调用方显式给了 ACCOUNT_POOL_TRANSPORT 则尊重显式值。
+if (-not $env:ACCOUNT_POOL_TRANSPORT) {
+  $env:ACCOUNT_POOL_TRANSPORT = 'relay'
 }
 
 $args = @(

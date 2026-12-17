@@ -73,11 +73,7 @@ export default function BusinessLicensePage() {
             <ScanLine className="h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" />
             <span>{t('viewScan')}</span>
           </a>
-          <DocumentImage
-            src={COMPANY_LICENSE.scanPath}
-            alt={t('imageAlt')}
-            className="w-full"
-          />
+          <DocumentImage src={COMPANY_LICENSE.scanPath} alt={t('imageAlt')} className="w-full" />
         </div>
 
         <p className="pb-4 text-size-caption leading-relaxed text-muted-foreground">

@@ -125,10 +125,7 @@ export function MessageInput({
               ) : (
                 <Tappable
                   accessibilityRole="button"
-                  style={[
-                    styles.agentVarImageBtn,
-                    v.value ? null : styles.agentVarImageBtnEmpty,
-                  ]}
+                  style={[styles.agentVarImageBtn, v.value ? null : styles.agentVarImageBtnEmpty]}
                   onPress={() => onAgentVariableImageChange?.(i)}
                 >
                   {v.value ? (

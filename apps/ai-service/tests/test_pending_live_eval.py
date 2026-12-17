@@ -60,8 +60,18 @@ def test_agentic_stage_commands_set_backend_and_provider(tmp_path: Path) -> None
     cmd = memory.build_cmd(tmp_path / "m.json", tmp_path / "m.log")
     assert cmd[cmd.index("--suite") + 1] == "memory"
     assert cmd[cmd.index("--memory-backend") + 1] == "vector"
-    assert cmd[cmd.index("--model") + 1] == "workbuddy/hy4flash"
+    assert cmd[cmd.index("--model") + 1] == pending.MODEL
+    assert pending.MODEL.startswith("doubao/"), "2026-12-17 起默认走 admin 号池 doubao"
     assert not memory.needs_agent_token
+
+
+def test_eval_env_forces_admin_pool_gateway_and_relay_transport() -> None:
+    env = pending._eval_env({"IHUI_EVAL_ACCOUNT_POOL_BASE": "http://127.0.0.1:8815"})
+    assert env["ACCOUNT_POOL_GATEWAY_BASE"] == "http://127.0.0.1:8815/v1"
+    assert env["ACCOUNT_POOL_TRANSPORT"] == "relay"
+    env2 = pending._eval_env({"ACCOUNT_POOL_GATEWAY_BASE": "http://127.0.0.1:8802/v1"})
+    assert env2["ACCOUNT_POOL_GATEWAY_BASE"] == "http://127.0.0.1:8802/v1"
+    assert env2["ACCOUNT_POOL_TRANSPORT"] == "relay"
 
 
 def test_report_undetermined_rejects_supply_abort_and_short_graded() -> None:

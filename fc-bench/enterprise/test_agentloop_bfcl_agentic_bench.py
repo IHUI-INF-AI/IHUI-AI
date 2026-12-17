@@ -86,6 +86,8 @@ def test_default_web_search_falls_back_to_so360_when_ddg_unreachable(monkeypatch
         raise TimeoutError("ddg blocked")
 
     monkeypatch.setattr(ab, "_ddg_html_search", boom)
+    monkeypatch.setattr(ab, "_toutiao_search", lambda kw, n, r: [])
+    monkeypatch.setattr(ab, "_bing_rss_search", lambda kw, n, r: [])
     monkeypatch.setattr(
         ab,
         "_so360_mobile_search",
@@ -93,6 +95,35 @@ def test_default_web_search_falls_back_to_so360_when_ddg_unreachable(monkeypatch
     )
     out = ab.default_web_search("query", 3, "wt-wt")
     assert out == [{"title": "ok", "href": "https://ok", "body": "query"}]
+
+
+def test_parse_toutiao_html_decodes_h5_url_and_extracts_summary():
+    html_text = (
+        '<div class="result-content"><a class="l-card-title" '
+        'href="https://article.zlink.toutiao.com/J4?h5_url=https%3A%2F%2Fm.sohu.com%2Fa%2F1">'
+        '<em>福布斯</em> 2025 榜单</a><div class="l-natural_summary">张一鸣身家 655 亿美元</div></div>'
+        '<div class="result-content"><a class="l-card-title" href="https://fanyi.toutiao.com/mobile">'
+        '在线翻译</a></div>'
+    )
+    parsed = ab._parse_toutiao_html(html_text, 5)
+    assert [r["title"] for r in parsed] == ["福布斯 2025 榜单"]
+    assert parsed[0]["href"] == "https://m.sohu.com/a/1"
+    assert "655" in parsed[0]["body"]
+
+
+def test_default_web_search_prefers_toutiao_when_ddg_unreachable(monkeypatch):
+    monkeypatch.setattr(ab, "_DDG_DOWN_UNTIL", 0.0)
+    monkeypatch.setenv("IHUI_EVAL_WEB_SEARCH_BACKEND", "auto")
+
+    def boom(*_args, **_kwargs):
+        raise TimeoutError("ddg blocked")
+
+    monkeypatch.setattr(ab, "_ddg_html_search", boom)
+    monkeypatch.setattr(
+        ab, "_toutiao_search", lambda kw, n, r: [{"title": "头条", "href": "https://t", "body": kw}]
+    )
+    out = ab.default_web_search("query", 3, "wt-wt")
+    assert out == [{"title": "头条", "href": "https://t", "body": "query"}]
 
 
 def test_web_world_snippet_toggle_and_error_shape():

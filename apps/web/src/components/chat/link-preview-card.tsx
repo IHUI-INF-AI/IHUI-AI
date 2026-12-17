@@ -175,10 +175,7 @@ export function LinkPreviewCard({
     >
       <span
         aria-hidden
-        className={cn(
-          'grid h-8 w-8 shrink-0 place-items-center rounded-lg',
-          tileTone,
-        )}
+        className={cn('grid h-8 w-8 shrink-0 place-items-center rounded-lg', tileTone)}
       >
         {preview.status === 'ok' && iconSrc && failedIcon !== preview.icon ? (
           // eslint-disable-next-line @next/next/no-img-element -- 20px 固定尺寸的 data URL 图标,无需 next/image 管线

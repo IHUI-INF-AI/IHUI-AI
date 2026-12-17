@@ -303,13 +303,103 @@ def _bing_rss_search(keywords: str, max_results: int, region: str) -> list[dict[
     return out
 
 
-def default_web_search(keywords: str, max_results: int = 10, region: str = "wt-wt") -> list[dict[str, str]]:
-    """零成本默认检索:DuckDuckGo HTML 优先;国内直连不可达时自动回退 m.so.com。
+def _toutiao_target_href(href: str) -> str:
+    """头条跳转链解开:优先 h5_url 指向的原文地址,再退 url 参数。"""
+    href = (href or "").strip()
+    if not href:
+        return ""
+    href = urllib.parse.urljoin("https://so.toutiao.com", href)
+    try:
+        qs = urllib.parse.parse_qs(urllib.parse.urlparse(href).query)
+        for key in ("h5_url", "url"):
+            target = qs.get(key, [""])[0]
+            if target.startswith("http"):
+                return target
+    except Exception:  # noqa: BLE001
+        pass
+    return href
 
-    2026-12-17 实测:本机(长春)直连 DuckDuckGo 必超时,BFCL v4 Agentic 的
-    web_search 套件每条题都会先空耗 20s 再拿到 error 工具结果,真实分测不出来;
-    国内可达的必应 RSS / 360 移动搜索端点返回结构稳定,且无需 key/付费,作为回退后端。
-    可用 `IHUI_EVAL_WEB_SEARCH_BACKEND=duckduckgo|bing_rss|so360_mobile` 强制单后端。
+
+def _parse_toutiao_html(html_text: str, max_results: int) -> list[dict[str, str]]:
+    """解析头条搜索页:div.result-content 取标题/摘要并还原 h5_url 原文链接。"""
+    try:
+        from bs4 import BeautifulSoup
+    except Exception:  # noqa: BLE001 - 理论装环境已有;缺失时返回空走下一步回退
+        return []
+    soup = BeautifulSoup(html_text or "", "lxml")
+    out: list[dict[str, str]] = []
+    seen: set[str] = set()
+    for card in soup.select("div.result-content"):
+        title_el = card.select_one("a.l-card-title, a[class*='title'], h3")
+        if not title_el:
+            continue
+        title = _strip_search_tags(title_el.get_text(" ", strip=True))
+        if not title:
+            continue
+        href = _toutiao_target_href(str(title_el.get("href") or ""))
+        if not href or href in seen or "fanyi.toutiao.com" in href or "翻译" in title:
+            continue
+        texts: list[str] = []
+        for el in card.select(
+            "[class*='summary'], [class*='abstract'], [class*='l-natural'], p"
+        ):
+            text = _strip_search_tags(el.get_text(" ", strip=True))
+            if len(text) >= 12 and text != title:
+                texts.append(text)
+        body = max(texts, key=len) if texts else _strip_search_tags(card.get_text(" ", strip=True))
+        if body.startswith(title):
+            body = body[len(title):].strip()
+        seen.add(href)
+        out.append({"title": title, "href": href, "body": body[:500]})
+        if len(out) >= max(1, int(max_results)):
+            break
+    return out
+
+
+def _toutiao_search(keywords: str, max_results: int, region: str) -> list[dict[str, str]]:
+    del region
+    url = "https://so.toutiao.com/search?" + urllib.parse.urlencode({"keyword": keywords})
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": _MOBILE_SEARCH_UA,
+            "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
+            "Accept": "text/html,application/xhtml+xml",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=15) as resp:  # noqa: S310 - 公开检索页
+        html_text = resp.read().decode("utf-8", errors="replace")
+    results = _parse_toutiao_html(html_text, max_results)
+    # 长英文问句在中文索引里容易只匹配首个词/翻译卡片:结果过少时退回前几个实词再搜
+    if len(results) < 2:
+        words = [w for w in re.findall(r"[A-Za-z0-9][A-Za-z0-9'-]+", keywords) if len(w) > 2]
+        if len(words) > 4:
+            short = " ".join(words[:4])
+            if short.lower() != keywords.strip().lower():
+                url2 = "https://so.toutiao.com/search?" + urllib.parse.urlencode({"keyword": short})
+                req2 = urllib.request.Request(url2, headers=req.headers)
+                try:
+                    with urllib.request.urlopen(req2, timeout=15) as resp2:  # noqa: S310
+                        extra = _parse_toutiao_html(
+                            resp2.read().decode("utf-8", errors="replace"), max_results
+                        )
+                    seen = {r["href"] for r in results}
+                    for item in extra:
+                        if item["href"] not in seen:
+                            results.append(item)
+                            seen.add(item["href"])
+                except Exception:  # noqa: BLE001
+                    pass
+    return results[: max(1, int(max_results))]
+
+
+def default_web_search(keywords: str, max_results: int = 10, region: str = "wt-wt") -> list[dict[str, str]]:
+    """零成本默认检索:DuckDuckGo HTML 优先;国内直连不可达时回退头条/必应/360。
+
+    2026-12-17 实测:本机(长春)直连 DuckDuckGo/Google 必超时;必应 RSS 对英文多词
+    查询只按首词匹配,360 移动连续请求后反爬。头条搜索国内直连 1~2s 返回真实结果、
+    摘要和原文链(经 h5_url 解码),作为主回退;必应 RSS 与 360 移动留作后续兜底。
+    可用 `IHUI_EVAL_WEB_SEARCH_BACKEND=duckduckgo|toutiao|bing_rss|so360_mobile` 强制单后端。
     """
     global _DDG_DOWN_UNTIL
     backend = (os.environ.get("IHUI_EVAL_WEB_SEARCH_BACKEND") or "auto").strip().lower()
@@ -321,6 +411,15 @@ def default_web_search(keywords: str, max_results: int = 10, region: str = "wt-w
                 if backend != "auto":
                     raise
                 _DDG_DOWN_UNTIL = time.monotonic() + _DDG_DOWN_TTL_S
+    if backend in ("auto", "toutiao", "tt"):
+        try:
+            results = _toutiao_search(keywords, max_results, region)
+        except Exception:  # noqa: BLE001 - 单个回退后端失败不影响下一个
+            if backend != "auto":
+                raise
+            results = []
+        if results:
+            return results
     if backend in ("auto", "bing_rss", "bing", "rss"):
         try:
             results = _bing_rss_search(keywords, max_results, region)

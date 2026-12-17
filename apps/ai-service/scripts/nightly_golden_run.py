@@ -62,7 +62,10 @@ HEALTH_URL = (
     if AGENT_URL.endswith("/api/agents/execute")
     else AGENT_URL + "/health"
 )
-MODEL = os.environ.get("GOLDEN_MODEL", "workbuddy/hy4flash")
+# 2026-12-17 李总拍板:夜间跑批改走 admin 号池模型(workbuddy 免费额度每日 300
+# 会耗尽,且 3 个启用号并发上限低)。默认 doubao/seed-lite-7b:admin 号池 10 号启用,
+# 直测带 tools 返回 tool_calls 稳定;仍可用 GOLDEN_MODEL 显式覆盖。
+MODEL = os.environ.get("GOLDEN_MODEL", "doubao/seed-lite-7b")
 REPEAT = max(1, int(os.environ.get("GOLDEN_NIGHTLY_REPEAT", "3") or "3"))
 WAIT_SECONDS = 120
 POLL_SECONDS = 5

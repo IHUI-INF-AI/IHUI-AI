@@ -87,6 +87,15 @@ vi.mock('@ihui/ui-react', () => ({
   SelectItem: ({ children }: React.PropsWithChildren<Record<string, unknown>>) => (
     <div>{children}</div>
   ),
+  QrImage: ({
+    src,
+    alt,
+    'data-testid': testId,
+  }: {
+    src: string
+    alt: string
+    'data-testid'?: string
+  }) => <img src={src} alt={alt} data-testid={testId} />,
 }))
 
 vi.mock('@/components/form/Textarea', () => ({
@@ -198,7 +207,9 @@ describe('单平台扫码登录弹窗 —— 必须走纯 HTTP 那条通的腿',
 
   it('A1 发起走 startScanLogin,绝不走线上 404 的 createBrowserSession', async () => {
     await openAndStart()
-    await waitFor(() => expect(startScanLogin).toHaveBeenCalledWith('zhihu', { reuseSession: true }))
+    await waitFor(() =>
+      expect(startScanLogin).toHaveBeenCalledWith('zhihu', { reuseSession: true }),
+    )
     expect(createBrowserSession).not.toHaveBeenCalled()
     expect(detectLoginFromCdp).not.toHaveBeenCalled()
   })
@@ -262,7 +273,9 @@ describe('单平台扫码登录弹窗 —— 必须走纯 HTTP 那条通的腿',
   it('A6 带默认平台的入口一打开就预热(startScanLogin 在点击前已发出)', async () => {
     render(<ScanLoginDialog open onOpenChange={vi.fn()} defaultPlatform="zhihu" />)
     await screen.findByText('accounts.startScanLogin')
-    await waitFor(() => expect(startScanLogin).toHaveBeenCalledWith('zhihu', { reuseSession: true }))
+    await waitFor(() =>
+      expect(startScanLogin).toHaveBeenCalledWith('zhihu', { reuseSession: true }),
+    )
     // 预热只发一次:此时用户还没点任何东西
     expect(startScanLogin).toHaveBeenCalledTimes(1)
   })
@@ -270,7 +283,9 @@ describe('单平台扫码登录弹窗 —— 必须走纯 HTTP 那条通的腿',
   it('A6b 预热不等于自动开扫:二维码不进入轮询,用户仍看到「开始扫码登录」', async () => {
     render(<ScanLoginDialog open onOpenChange={vi.fn()} defaultPlatform="zhihu" />)
     await screen.findByText('accounts.startScanLogin')
-    await waitFor(() => expect(startScanLogin).toHaveBeenCalledWith('zhihu', { reuseSession: true }))
+    await waitFor(() =>
+      expect(startScanLogin).toHaveBeenCalledWith('zhihu', { reuseSession: true }),
+    )
     // 预热只是把后端任务点起来:界面停在 idle,没有轮询、没有二维码
     expect(getScanLoginStatus).not.toHaveBeenCalled()
     expect(fetchScanLoginQr).not.toHaveBeenCalled()
@@ -344,6 +359,5 @@ describe('单平台扫码登录弹窗 —— 必须走纯 HTTP 那条通的腿',
     )
     expect(window.localStorage.getItem('ihui:scan-login:reuse-session')).toBe('0')
   })
-
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

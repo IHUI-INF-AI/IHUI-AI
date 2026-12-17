@@ -9,7 +9,16 @@ import { useTranslations } from 'next-intl'
 import { ShieldCheck, Loader2, Copy, Check } from 'lucide-react'
 import { toast } from '@/components/common'
 
-import { Card, CardHeader, CardTitle, CardContent, Button, Input, Label, QrImage } from '@ihui/ui-react'
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+  Button,
+  Input,
+  Label,
+  QrImage,
+} from '@ihui/ui-react'
 import { PasswordInput } from '@/components/ui/password-input'
 import { fetchApi } from '@/lib/api'
 import { toMediaImageUrl } from '@/lib/media-proxy'

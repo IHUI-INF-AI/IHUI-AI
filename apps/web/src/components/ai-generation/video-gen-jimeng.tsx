@@ -208,12 +208,7 @@ export function VideoGenJimeng() {
               <p className="text-body text-destructive">{task.message}</p>
             ) : null}
             {videos.map((url) => (
-              <video
-                key={url}
-                src={toMediaStreamUrl(url)}
-                controls
-                className="w-full rounded-md"
-              >
+              <video key={url} src={toMediaStreamUrl(url)} controls className="w-full rounded-md">
                 <track kind="captions" />
               </video>
             ))}

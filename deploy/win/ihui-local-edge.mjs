@@ -257,7 +257,40 @@ function sendBadGateway(res, err) {
 
 const HOME_CACHE_PREFIX = '/__ihui_home__'
 const LOGIN_CACHE_PREFIX = '/__ihui_login__'
+const PUBLIC_PAGE_CACHE_PREFIX = '/__ihui_public__'
+const PUBLIC_CACHE_TTL_MS = Number(process.env.IHUI_LOCAL_EDGE_PUBLIC_CACHE_MS || 600000)
+const PUBLIC_CACHE_STALE_MS = Number(process.env.IHUI_LOCAL_EDGE_PUBLIC_STALE_MS || 1800000)
 const HOME_LOCALES = new Set(['zh-CN', 'zh-TW', 'en', 'ja', 'ko'])
+// 首页导航直达的公开营销页：匿名 GET 可按 locale/币种/语言分桶缓存，避免每次点进去吃 100~600ms SSR。
+// /login?* 动态形态与 /settings/model-record 等可能读取登录态的页面不在名单内。
+const PUBLIC_PAGE_ROUTES = new Map([
+  ['/plugins', '/plugins'],
+  ['/self-media/automation', '/self-media/automation'],
+  ['/artifacts', '/artifacts'],
+  ['/company', '/company'],
+  ['/agents', '/agents'],
+  ['/community', '/community'],
+  ['/news', '/news'],
+  ['/ecosystem', '/ecosystem'],
+  ['/all', '/all'],
+  ['/pricing', '/pricing'],
+  ['/vip/enterprise?intent=content', '/vip/enterprise?intent=content'],
+  ['/about', '/about'],
+])
+const PUBLIC_PREWARM_ROUTES = [
+  ['/pricing', true],
+  ['/plugins', true],
+  ['/agents', true],
+  ['/artifacts', true],
+  ['/community', true],
+  ['/about', true],
+  ['/self-media/automation', false],
+  ['/company', false],
+  ['/news', false],
+  ['/ecosystem', false],
+  ['/all', false],
+  ['/vip/enterprise?intent=content', false],
+]
 
 function parseCookieMap(cookieHeader) {
   const map = {}
@@ -304,6 +337,8 @@ function loginCacheKey(req) {
     if (req.headers.cookie) return null
     return url
   }
+  const publicRoute = PUBLIC_PAGE_ROUTES.get(url)
+  if (publicRoute) return `${PUBLIC_PAGE_CACHE_PREFIX}${publicRoute}|${suffix}`
   return null
 }
 
@@ -315,20 +350,39 @@ function isLoginCacheKey(key) {
   return String(key || '').startsWith(LOGIN_CACHE_PREFIX)
 }
 
+function publicPageRouteOfKey(key) {
+  const value = String(key || '')
+  if (!value.startsWith(PUBLIC_PAGE_CACHE_PREFIX)) return null
+  const rest = value.slice(PUBLIC_PAGE_CACHE_PREFIX.length)
+  const parts = rest.split('|')
+  if (parts.length < 4) return null
+  return { path: parts.slice(0, -3).join('|'), suffix: parts.slice(-3).join('|') }
+}
+
+function isPublicPageCacheKey(key) {
+  return String(key || '').startsWith(PUBLIC_PAGE_CACHE_PREFIX)
+}
+
 function requestPathForKey(key) {
   if (isHomeCacheKey(key)) return '/'
   if (isLoginCacheKey(key)) return '/login'
+  const publicEntry = publicPageRouteOfKey(key)
+  if (publicEntry) return publicEntry.path
   return key
 }
 
 function variantSuffixOfKey(key) {
-  return isHomeCacheKey(key) ? key.slice(HOME_CACHE_PREFIX.length) : key.slice(LOGIN_CACHE_PREFIX.length)
+  if (isHomeCacheKey(key)) return key.slice(HOME_CACHE_PREFIX.length)
+  if (isLoginCacheKey(key)) return key.slice(LOGIN_CACHE_PREFIX.length)
+  const publicEntry = publicPageRouteOfKey(key)
+  if (publicEntry) return publicEntry.suffix
+  return String(key || '').slice(LOGIN_CACHE_PREFIX.length)
 }
 
 /** 缓存桶请求只把归一后的 locale、货币 cookie 带给上游，与桶后缀保持一致。 */
 function fetchHeadersForKey(req, key) {
   const headers = loginFetchHeaders(req)
-  if (!isHomeCacheKey(key) && !isLoginCacheKey(key)) return headers
+  if (!isHomeCacheKey(key) && !isLoginCacheKey(key) && !isPublicPageCacheKey(key)) return headers
   const [locale, currency] = variantSuffixOfKey(key).split('|')
   const parts = [`locale=${locale}`]
   if (currency && currency !== 'auto') parts.push(`ihui-display-currency=${currency}`)
@@ -448,11 +502,17 @@ function buildLoginEarlyHints(html) {
 
 /** 显式 CNY + 中文 / USD + 英文 与 auto 桶只在货币属性上不同，可直接派生，无需再等 SSR。 */
 function deriveCurrencyTargetForBase(key) {
-  if (!isHomeCacheKey(key) && !isLoginCacheKey(key)) return null
+  let prefix
+  if (isHomeCacheKey(key)) prefix = HOME_CACHE_PREFIX
+  else if (isLoginCacheKey(key)) prefix = LOGIN_CACHE_PREFIX
+  else {
+    const publicEntry = publicPageRouteOfKey(key)
+    if (!publicEntry) return null
+    prefix = `${PUBLIC_PAGE_CACHE_PREFIX}${publicEntry.path}|`
+  }
   const [locale, currency, lang] = variantSuffixOfKey(key).split('|')
   if (currency !== 'auto' || (lang !== 'zh' && lang !== 'en')) return null
   const target = lang === 'en' ? 'USD' : 'CNY'
-  const prefix = isHomeCacheKey(key) ? HOME_CACHE_PREFIX : LOGIN_CACHE_PREFIX
   // 显式币种桶不按 Accept-Language 分语言（htmlVariantSuffix 固定落 zh），
   // 所以 USD 显式桶的键是 locale|USD|zh，对应 auto+英文 的 base。
   return { key: `${prefix}${locale}|${target}|zh`, target }
@@ -479,8 +539,9 @@ function deriveCurrencyHtml(raw, target) {
 }
 
 async function storeLoginEntry(key, entry) {
-  entry.expiresAt = Date.now() + LOGIN_CACHE_TTL_MS
-  entry.staleUntil = entry.expiresAt + LOGIN_CACHE_STALE_MS
+  const publicPage = isPublicPageCacheKey(key)
+  entry.expiresAt = Date.now() + (publicPage ? PUBLIC_CACHE_TTL_MS : LOGIN_CACHE_TTL_MS)
+  entry.staleUntil = entry.expiresAt + (publicPage ? PUBLIC_CACHE_STALE_MS : LOGIN_CACHE_STALE_MS)
   entry.variants = new Map()
   entry.earlyHints = buildLoginEarlyHints(entry.raw.toString('utf8'))
   const makeVariant = (enc, body) => {
@@ -494,8 +555,9 @@ async function storeLoginEntry(key, entry) {
   }
   entry.variants.set('identity', makeVariant(null, entry.raw))
   try {
+    const brQuality = publicPage ? 9 : 11
     const [br, gzip] = await Promise.all([
-      compressBuffer(entry.raw, 'br', 11),
+      compressBuffer(entry.raw, 'br', brQuality),
       compressBuffer(entry.raw, 'gzip', 6),
     ])
     entry.variants.set('br', makeVariant('br', br))
@@ -504,7 +566,7 @@ async function storeLoginEntry(key, entry) {
     for (const enc of ['br', 'gzip']) buildLoginVariant({ headers: { 'accept-encoding': enc } }, entry)
   }
   loginCache.set(key, entry)
-  while (loginCache.size > 32) loginCache.delete(loginCache.keys().next().value)
+  while (loginCache.size > 96) loginCache.delete(loginCache.keys().next().value)
   const derived = deriveCurrencyTargetForBase(key)
   if (derived) {
     const derivedRaw = deriveCurrencyHtml(entry.raw, derived.target)
@@ -605,7 +667,7 @@ function findJsonObjectEnd(text, start) {
   return -1
 }
 
-function shrinkLoginMessagesHtml(raw) {
+function rewriteInitialMessagesHtml(raw, picker) {
   try {
     const html = raw.toString('utf8')
     if (!html.includes('initialMessages')) return raw
@@ -636,8 +698,8 @@ function shrinkLoginMessagesHtml(raw) {
         const objEnd = objStart >= 0 ? findJsonObjectEnd(flight, objStart) : -1
         if (objEnd > objStart) {
           const orig = JSON.parse(flight.slice(objStart, objEnd))
-          const picked = pickLoginMessages(orig)
-          if (Object.keys(picked).length > 0) {
+          const picked = picker(orig)
+          if (picked && Object.keys(picked).length > 0) {
             arr[1] = flight.slice(0, objStart) + JSON.stringify(picked) + flight.slice(objEnd)
             out += OPEN + JSON.stringify(arr).replace(/</g, '\\u003c') + ')'
             changed = true
@@ -656,6 +718,79 @@ function shrinkLoginMessagesHtml(raw) {
   } catch {
     return raw
   }
+}
+
+function shrinkLoginMessagesHtml(raw) {
+  return rewriteInitialMessagesHtml(raw, pickLoginMessages)
+}
+
+// 公开营销页首帧词库裁剪：线上构建仍把共享词库全量（/artifacts 甚至 663 个命名空间）塞进 RSC。
+// 只保留「全局壳词条 + 本页命名空间 + 共享词库遮罩内的键」，所有译文值仍取线上页面自己的对象，不改文案。
+const PUBLIC_I18N_TRIM_ROOT = resolve(HERE, 'public-edge', 'i18n-trim')
+let publicI18nKeys = null
+let publicI18nKeysLoaded = false
+const publicI18nMasks = new Map()
+
+function loadPublicI18nKeys() {
+  if (publicI18nKeysLoaded) return publicI18nKeys
+  publicI18nKeysLoaded = true
+  try {
+    const parsed = JSON.parse(readFileSync(resolve(PUBLIC_I18N_TRIM_ROOT, 'keys.json'), 'utf8'))
+    if (parsed && Array.isArray(parsed.fullBase) && parsed.routeExtras && typeof parsed.routeExtras === 'object') {
+      publicI18nKeys = parsed
+    }
+  } catch {}
+  return publicI18nKeys
+}
+
+function loadPublicI18nMask(locale) {
+  if (publicI18nMasks.has(locale)) return publicI18nMasks.get(locale)
+  let mask = null
+  try {
+    mask = JSON.parse(readFileSync(resolve(PUBLIC_I18N_TRIM_ROOT, `mask-${locale}.json`), 'utf8'))
+  } catch {
+    try {
+      mask = JSON.parse(readFileSync(resolve(PUBLIC_I18N_TRIM_ROOT, 'mask-zh-CN.json'), 'utf8'))
+    } catch {}
+  }
+  publicI18nMasks.set(locale, mask)
+  return mask
+}
+
+function pickMaskedMessage(value, mask) {
+  if (mask === true || mask === null || typeof mask !== 'object') return value
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined
+  const out = {}
+  for (const key of Object.keys(mask)) {
+    if (!Object.prototype.hasOwnProperty.call(value, key)) continue
+    const picked = pickMaskedMessage(value[key], mask[key])
+    if (picked !== undefined) out[key] = picked
+  }
+  return out
+}
+
+function publicPagePickedMessages(orig, routePath, locale) {
+  const config = loadPublicI18nKeys()
+  const mask = loadPublicI18nMask(locale)
+  if (!config || !mask) return null
+  const fullKeys = new Set([...config.fullBase, ...(config.routeExtras[routePath] || [])])
+  const picked = {}
+  for (const ns of Object.keys(orig)) {
+    if (fullKeys.has(ns)) {
+      picked[ns] = orig[ns]
+      continue
+    }
+    if (!Object.prototype.hasOwnProperty.call(mask, ns)) continue
+    const value = mask[ns] === true ? orig[ns] : pickMaskedMessage(orig[ns], mask[ns])
+    if (value === undefined || value === null) continue
+    if (typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === 0) continue
+    picked[ns] = value
+  }
+  return picked
+}
+
+function shrinkPublicPageMessagesHtml(raw, routePath, locale) {
+  return rewriteInitialMessagesHtml(raw, (orig) => publicPagePickedMessages(orig, routePath, locale))
 }
 
 function requestLoginEntry(url, headers) {
@@ -685,6 +820,11 @@ function requestLoginEntry(url, headers) {
           }
           const isLoginPath = url === '/login' || url.startsWith('/login?')
           if (isLoginPath) raw = shrinkLoginMessagesHtml(raw)
+          else if (PUBLIC_PAGE_ROUTES.has(url)) {
+            const localeRaw = parseCookieMap(headers.cookie).locale
+            const locale = HOME_LOCALES.has(localeRaw) ? localeRaw : 'zh-CN'
+            raw = shrinkPublicPageMessagesHtml(raw, url.split('?')[0], locale)
+          }
           if (isLoginPath || url === '/') raw = injectLoginDynamicPreloads(raw)
           delete headers['date']
           delete headers['etag']
@@ -731,7 +871,13 @@ function sendLoginEntry(req, res, entry, cacheState, started) {
 
 function sendCachedFamilyEarlyHints(res, key) {
   if (typeof res.writeEarlyHints !== 'function' || res.headersSent || res.writableEnded) return
-  const prefix = isHomeCacheKey(key) ? HOME_CACHE_PREFIX : isLoginCacheKey(key) ? LOGIN_CACHE_PREFIX : ''
+  let prefix = ''
+  if (isHomeCacheKey(key)) prefix = HOME_CACHE_PREFIX
+  else if (isLoginCacheKey(key)) prefix = LOGIN_CACHE_PREFIX
+  else {
+    const publicEntry = publicPageRouteOfKey(key)
+    if (publicEntry) prefix = `${PUBLIC_PAGE_CACHE_PREFIX}${publicEntry.path}|`
+  }
   if (!prefix) return
   for (const [k, v] of loginCache) {
     if (!k.startsWith(prefix) || !v.earlyHints || !v.earlyHints.length) continue
@@ -757,7 +903,7 @@ function serveLogin(req, res, key, started) {
   // 冷桶（如首次访问的外语/外币）回源可能要等数秒：先用同族已缓存 HTML 的静态资源清单发 103，
   // 让浏览器在等待 SSR 时就开始下载已在边缘命中缓存的 JS/CSS/字体，HTML 到达后直接出首屏。
   sendCachedFamilyEarlyHints(res, key)
-  refreshLogin(key, isHomeCacheKey(key) || isLoginCacheKey(key) ? fetchHeadersForKey(req, key) : loginFetchHeaders(req))
+  refreshLogin(key, isHomeCacheKey(key) || isLoginCacheKey(key) || isPublicPageCacheKey(key) ? fetchHeadersForKey(req, key) : loginFetchHeaders(req))
     .then((result) => {
       if (result.cacheable) {
         sendLoginEntry(req, res, result.entry, 'MISS', started)
@@ -795,7 +941,7 @@ function prewarmLogin() {
 }
 
 function prewarmHeadersForKey(key) {
-  if (!isHomeCacheKey(key) && !isLoginCacheKey(key)) return prewarmHeaders(key)
+  if (!isHomeCacheKey(key) && !isLoginCacheKey(key) && !isPublicPageCacheKey(key)) return prewarmHeaders(key)
   const [locale, currency, lang] = variantSuffixOfKey(key).split('|')
   const headers = prewarmHeaders(requestPathForKey(key))
   const parts = [`locale=${locale}`]
@@ -819,6 +965,28 @@ function prewarmHome() {
     .catch((err) => {
       if (process.env.IHUI_LOCAL_EDGE_LOG === '1') console.log(`${new Date().toISOString()} prewarm / failed: ${err.message}`)
     })), Promise.resolve())
+}
+
+// 公开营销页按 8 分钟节流预热：只热默认中文桶与英文 Accept-Language 桶（各自派生 CNY/USD 桶），
+// 其余语言/币种和其余公开页首次访问时再按需缓存，避免每 30 秒刷新周期把 Next 打满。
+let lastPublicPrewarmAt = 0
+let publicPrewarmPromise = null
+function prewarmPublicPages() {
+  if (!(LOGIN_CACHE_TTL_MS > 0)) return Promise.resolve()
+  if (publicPrewarmPromise) return publicPrewarmPromise
+  const now = Date.now()
+  if (now - lastPublicPrewarmAt < Math.max(60000, Math.floor(PUBLIC_CACHE_TTL_MS * 0.8))) return Promise.resolve()
+  lastPublicPrewarmAt = now
+  const keys = []
+  for (const [route, withEnglish] of PUBLIC_PREWARM_ROUTES) {
+    keys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|zh`)
+    if (withEnglish) keys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|en`)
+  }
+  publicPrewarmPromise = keys.reduce((chain, key) => chain.then(() => refreshLogin(key, prewarmHeadersForKey(key))
+    .catch((err) => {
+      if (process.env.IHUI_LOCAL_EDGE_LOG === '1') console.log(`${new Date().toISOString()} prewarm public failed ${key}: ${err.message}`)
+    })), Promise.resolve()).finally(() => { publicPrewarmPromise = null })
+  return publicPrewarmPromise
 }
 
 function staticCacheKey(req) {
@@ -1186,8 +1354,19 @@ function prewarmStatic() {
   if (staticPrewarmPromise) return staticPrewarmPromise
   const run = async () => {
     const htmlSources = []
+    const seenFamilies = new Set()
     for (const [key, entry] of loginCache) {
-      if (entry && entry.raw && (isLoginCacheKey(key) || isHomeCacheKey(key))) htmlSources.push(entry.raw.toString('utf8'))
+      if (!entry || !entry.raw) continue
+      let family = ''
+      if (isHomeCacheKey(key)) family = 'home'
+      else if (isLoginCacheKey(key)) family = 'login'
+      else {
+        const publicEntry = publicPageRouteOfKey(key)
+        if (publicEntry) family = `public:${publicEntry.path}`
+      }
+      if (!family || seenFamilies.has(family)) continue
+      seenFamilies.add(family)
+      htmlSources.push(entry.raw.toString('utf8'))
     }
     if (htmlSources.length === 0) return
     const urls = [...new Set([
@@ -1221,7 +1400,7 @@ function prewarmStatic() {
 }
 
 function warmAll() {
-  prewarmLogin().then(() => prewarmHome()).then(() => prewarmStatic()).catch(() => {})
+  prewarmLogin().then(() => prewarmHome()).then(() => prewarmPublicPages()).then(() => prewarmStatic()).catch(() => {})
 }
 
 function handle(req, res) {

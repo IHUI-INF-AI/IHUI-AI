@@ -98,11 +98,7 @@ export function BusinessLicenseDialog({
               <ScanLine className="h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" />
               <span>{t('viewScan')}</span>
             </a>
-            <DocumentImage
-              src={COMPANY_LICENSE.scanPath}
-              alt={t('imageAlt')}
-              className="w-full"
-            />
+            <DocumentImage src={COMPANY_LICENSE.scanPath} alt={t('imageAlt')} className="w-full" />
           </div>
 
           <p className="text-size-caption leading-relaxed text-muted-foreground">
@@ -118,13 +114,7 @@ export function BusinessLicenseDialog({
  * BusinessLicenseLink — 文字链入口，点开即弹层（自管 open 状态）
  * 供 SiteFooter 与 CommerceDisclosure 复用，避免各自维护弹层状态。
  */
-export function BusinessLicenseLink({
-  className,
-  label,
-}: {
-  className?: string
-  label?: string
-}) {
+export function BusinessLicenseLink({ className, label }: { className?: string; label?: string }) {
   const t = useTranslations('businessLicense')
   const [open, setOpen] = useState(false)
 
