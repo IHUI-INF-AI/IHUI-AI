@@ -30,7 +30,7 @@ export default function SettingsLoading() {
       {/* 内容卡片骨架 */}
       <div className="space-y-4">
         {Array.from({ length: 3 }).map((_, i) => (
-          <div key={i} className="rounded-lg border border-stroke-default p-3">
+          <div key={i} className="rounded-lg p-3">
             <div className="mb-4 space-y-2">
               <div className="skeleton h-5 w-40 rounded" />
               <div className="skeleton h-3 w-64 rounded-xs" />

@@ -117,7 +117,7 @@ export default function SpecListPage() {
               ))}
             </div>
           ) : (
-            <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8 text-center">
+            <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8 text-center">
               <FileText className="h-8 w-8 text-muted-foreground/50" />
               <p className="text-body text-muted-foreground">暂无 Spec,点击右上角生成</p>
               <AiAssistButton ctx={{ channel: 'list', errorCode: 'spec.empty' }} />

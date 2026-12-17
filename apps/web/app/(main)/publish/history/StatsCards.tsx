@@ -66,7 +66,7 @@ export function StatsCards({ stats, failureKinds }: StatsCardsProps) {
         <StatCard label={t('stats.successRate')} value={rate} />
       </StatGrid>
       {kindTotal > 0 ? (
-        <div className="rounded-md border border-stroke-default p-3">
+        <div className="rounded-md p-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <span className="text-body font-medium">失败原因分布</span>
             <span className="font-[weight:inherit] text-label text-muted-foreground tabular-nums">

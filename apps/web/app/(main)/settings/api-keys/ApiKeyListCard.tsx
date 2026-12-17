@@ -135,7 +135,7 @@ export function ApiKeyListCard({
         ) : (
           <div className="space-y-2">
             {list.map((k) => (
-              <div key={k.id} className="rounded-md border border-stroke-default p-3">
+              <div key={k.id} className="rounded-md p-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex items-center gap-2">

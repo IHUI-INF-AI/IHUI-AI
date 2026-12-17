@@ -2291,7 +2291,7 @@ export default function RemotePage() {
       </RemoteHeaderBar>
 
       {showDevicePicker && (
-        <div className="flex flex-col gap-2 rounded-lg border border-stroke-subtle p-3">
+        <div className="flex flex-col gap-2 rounded-lg p-3">
           <span className="text-body font-medium">同账号在线设备</span>
           <div className="flex flex-wrap gap-2">
             {devices.map((d) => (
@@ -2330,13 +2330,13 @@ export default function RemotePage() {
 
       {/* 远程开机：记过 MAC 又不在线的设备，借同网段在线设备发魔术包唤醒 */}
       {offlineKnown.length > 0 && (phase === 'idle' || phase === 'error') && (
-        <div className="flex flex-col gap-2 rounded-lg border border-stroke-subtle p-3">
+        <div className="flex flex-col gap-2 rounded-lg p-3">
           <span className="text-body font-medium">已关机的设备（可远程开机）</span>
           <div className="flex flex-wrap gap-2">
             {offlineKnown.map((k) => (
               <div
                 key={k.deviceId}
-                className="flex min-w-[220px] items-center gap-3 rounded-md border border-stroke-strong p-3"
+                className="flex min-w-[220px] items-center gap-3 rounded-md p-3"
               >
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-black/5 dark:bg-white/10">
                   <Power className="h-5 w-5" />
@@ -2371,7 +2371,7 @@ export default function RemotePage() {
       )}
 
       {!showDevicePicker && devicesKnown && (phase === 'idle' || phase === 'error') && (
-        <div className="font-[weight:inherit] rounded-lg border border-stroke-subtle px-3 py-2 text-body text-black/60 dark:text-white/60">
+        <div className="font-[weight:inherit] rounded-lg px-3 py-2 text-body text-black/60 dark:text-white/60">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span>
               {devicesError
@@ -2417,7 +2417,7 @@ export default function RemotePage() {
       )}
 
       {desktop && (
-        <div className="font-[weight:inherit] flex flex-wrap items-center gap-3 rounded-lg border border-stroke-subtle px-3 py-2 text-body">
+        <div className="font-[weight:inherit] flex flex-wrap items-center gap-3 rounded-lg px-3 py-2 text-body">
           <span className="font-medium">本机作为被控端</span>
           {hostState === 'off' && (
             <button
@@ -2608,7 +2608,7 @@ export default function RemotePage() {
               : 'font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 text-label'
           }
         >
-          <div className="flex gap-0.5 rounded-md border border-stroke-default p-0.5">
+          <div className="flex gap-0.5 rounded-md p-0.5">
             {TOUCH_MODE_OPTIONS.map(({ value: mode, label }) => (
               <button
                 key={mode}

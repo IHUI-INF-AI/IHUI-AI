@@ -240,7 +240,7 @@ export default function PageClient({
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-4 p-4">
-      <header className="flex flex-wrap items-center gap-3 rounded-lg border border-stroke-default bg-background px-4 py-3">
+      <header className="flex flex-wrap items-center gap-3 rounded-lg bg-background px-4 py-3">
         <div className="mr-auto">
           <h1 className="text-base font-semibold text-foreground">{t('title')}</h1>
           <p className="font-[weight:inherit] text-label text-muted-foreground">{t('subtitle')}</p>
@@ -295,7 +295,7 @@ export default function PageClient({
       {error ? (
         <div
           role="alert"
-          className="font-[weight:inherit] rounded-md border border-stroke-default bg-muted px-3 py-2 text-body text-foreground"
+          className="font-[weight:inherit] rounded-md bg-muted px-3 py-2 text-body text-foreground"
         >
           {t('error')}: {error}
         </div>
@@ -303,7 +303,7 @@ export default function PageClient({
 
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-[minmax(280px,1fr)_minmax(0,2fr)]">
         <section className={`${CARD_CLASS} gap-3 p-4`}>
-          <div className="flex flex-col gap-2 rounded-md border border-stroke-default bg-muted/30 p-3">
+          <div className="flex flex-col gap-2 rounded-md bg-muted/30 p-3">
             <button
               type="button"
               onClick={() => setFoldersOpen((value) => !value)}
@@ -362,7 +362,7 @@ export default function PageClient({
                     return (
                       <div
                         key={folder.root}
-                        className="flex flex-wrap items-center gap-1.5 rounded border border-stroke-default bg-background px-2 py-1.5"
+                        className="flex flex-wrap items-center gap-1.5 rounded bg-background px-2 py-1.5"
                       >
                         <span
                           className="font-[weight:inherit] mr-auto truncate text-label text-foreground"
@@ -534,7 +534,7 @@ export default function PageClient({
               ? quick?.items.map((item) => (
                   <article
                     key={`${item.path}-${item.citation.byte_range[0]}`}
-                    className="rounded-lg border border-stroke-default bg-background p-3 transition-colors hover:bg-accent/50"
+                    className="rounded-lg bg-background p-3 transition-colors hover:bg-accent/50"
                   >
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-body font-medium text-foreground">{item.path}</span>
@@ -551,7 +551,7 @@ export default function PageClient({
               : deep?.results.map((row) => (
                   <article
                     key={row.key}
-                    className="rounded-lg border border-stroke-default bg-background p-3 transition-colors hover:bg-accent/50"
+                    className="rounded-lg bg-background p-3 transition-colors hover:bg-accent/50"
                   >
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-body font-medium text-foreground">{row.path}</span>
@@ -573,7 +573,7 @@ export default function PageClient({
           </div>
 
           {deep ? (
-            <div className="font-[weight:inherit] max-h-40 shrink-0 space-y-1 overflow-y-auto rounded-md border border-stroke-default bg-muted px-3 py-2 text-label text-foreground">
+            <div className="font-[weight:inherit] max-h-40 shrink-0 space-y-1 overflow-y-auto rounded-md bg-muted px-3 py-2 text-label text-foreground">
               <p className="font-medium">
                 {t('trace')} · {deep.status} · {deep.duration_ms}ms
               </p>

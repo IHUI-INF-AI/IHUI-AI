@@ -120,7 +120,7 @@ export default function MySkillPurchasesPage() {
       {!allow ? (
         <AuthGatePrompt message="登录后查看你的购买记录" />
       ) : query.isLoading ? (
-        <div className="flex items-center justify-center gap-2 rounded-lg border border-stroke-default py-12 text-body text-muted-foreground">
+        <div className="flex items-center justify-center gap-2 rounded-lg py-12 text-body text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
           加载中…
         </div>
@@ -129,7 +129,7 @@ export default function MySkillPurchasesPage() {
           {(query.error as Error).message || '加载失败，请稍后重试'}
         </div>
       ) : items.length === 0 ? (
-        <div className="rounded-lg border border-stroke-default border-dashed p-10 text-center">
+        <div className="rounded-lg p-10 text-center">
           <ShoppingBag className="mx-auto mb-2 h-10 w-10 opacity-30" />
           <p className="text-body font-medium">还没有购买记录</p>
           <p className="mt-1 text-label text-muted-foreground">

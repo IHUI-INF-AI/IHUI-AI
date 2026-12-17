@@ -482,7 +482,7 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
               </div>
             )}
             {task.status === 'draft' && editing && (
-              <div className="space-y-2 rounded-md bg-muted/20 p-3">
+              <div className="space-y-2 rounded-md bg-background p-3">
                 <label
                   className="block text-label text-muted-foreground"
                   htmlFor={`draft-title-${task.id}`}
@@ -546,7 +546,7 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
               </pre>
             )}
             {canReschedule && rescheduling && (
-              <div className="space-y-2 rounded-md bg-muted/20 p-3">
+              <div className="space-y-2 rounded-md bg-background p-3">
                 <label
                   className="flex flex-wrap items-center gap-2"
                   htmlFor={`reschedule-${task.id}`}
@@ -596,7 +596,7 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
               </div>
             )}
             {canConfirm && !editing && (
-              <div className="space-y-2 rounded-md bg-muted/20 p-2">
+              <div className="space-y-2 rounded-md bg-background p-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-muted-foreground">{t('history.confirmWhen')}</span>
                   <SelectableChip

@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { CheckCircle2, Loader2, Mail } from 'lucide-react'
+import { CheckCircle2, Loader2, Mail, Phone } from 'lucide-react'
 import { Button, Input } from '@ihui/ui-react'
 import { Textarea, Select, Checkbox } from '@/components/form'
 import { fetchApi } from '@/lib/api'
@@ -117,7 +117,7 @@ export function InquiryForm(): React.JSX.Element {
 
   if (submitted) {
     return (
-      <div className="ui-card rounded-lg border border-stroke-default bg-card p-3 text-center space-y-3">
+      <div className="ui-card rounded-lg bg-card p-3 text-center space-y-3">
         <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-500" />
         <h3 className="section-title">{t('inquiry.success.title')}</h3>
         <p className="text-body text-muted-foreground">{t('inquiry.success.message')}</p>
@@ -127,8 +127,8 @@ export function InquiryForm(): React.JSX.Element {
             lizong@aizhs.top
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <Mail className="h-4 w-4 text-muted-foreground" />
-            support@aizhs.top
+            <Phone className="h-4 w-4 text-muted-foreground" />
+            400-888-0000
           </span>
         </div>
         <Button variant="outline" size="sm" className="mt-2" onClick={() => setSubmitted(false)}>

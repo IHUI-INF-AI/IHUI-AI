@@ -356,7 +356,7 @@ export default function AutomationPage() {
               return (
                 <div
                   key={ex.id}
-                  className="flex flex-col gap-2 rounded-lg border border-stroke-default bg-card p-3 transition-colors hover:bg-accent/40"
+                  className="flex flex-col gap-2 rounded-lg bg-card p-3 transition-colors hover:bg-accent/40"
                 >
                   <div className="flex items-center gap-2">
                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
@@ -490,7 +490,7 @@ export default function AutomationPage() {
 
                 {/* 编辑表单 */}
                 {isEditing && (
-                  <div className="space-y-2.5 rounded-md border border-stroke-default p-3">
+                  <div className="space-y-2.5 rounded-md p-3">
                     <div className="grid grid-cols-2 gap-2">
                       <div className="space-y-1">
                         <Label htmlFor={`hour-${task.id}`} className="text-label">

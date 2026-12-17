@@ -258,10 +258,7 @@ export default function RefundDetailPage() {
                     : (STATUS_CONFIG.pending ?? null)
               const RecIcon = cfg?.icon
               return (
-                <div
-                  key={record.id}
-                  className="flex items-start gap-3 rounded-lg border border-stroke-default p-3"
-                >
+                <div key={record.id} className="flex items-start gap-3 rounded-lg p-3">
                   <div
                     className={cn(
                       'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',

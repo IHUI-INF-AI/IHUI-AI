@@ -641,7 +641,7 @@ export default function DevicesPage() {
               <div
                 data-testid="pair-code-display"
                 className={cn(
-                  'rounded-lg border border-stroke-default p-4 text-center font-mono text-4xl font-bold tracking-[0.5em]',
+                  'rounded-lg p-4 text-center font-mono text-4xl font-bold tracking-[0.5em]',
                   pairExpired ? 'text-muted-foreground' : 'text-primary',
                 )}
               >
@@ -925,10 +925,7 @@ export default function DevicesPage() {
             </div>
           ) : null}
           {approvalPanel ? (
-            <div
-              className="mt-3 space-y-2 rounded-lg border border-stroke-subtle p-3"
-              data-testid="approval-panel"
-            >
+            <div className="mt-3 space-y-2 rounded-lg p-3" data-testid="approval-panel">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-label font-medium text-foreground">
                   {approvalPanel.diff ? t('devices.diffTitle') : t('devices.approvalTitle')}
@@ -945,7 +942,7 @@ export default function DevicesPage() {
                       {approvalPanel.diff.files.map((f) => (
                         <div
                           key={f.path}
-                          className="rounded-md border border-stroke-subtle p-2"
+                          className="rounded-md p-2"
                           data-testid={`diff-file-${f.path}`}
                         >
                           <div className="flex items-start gap-2">
