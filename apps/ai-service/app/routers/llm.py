@@ -5705,6 +5705,8 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                     # D120 判定在轮首读上一轮工具结果;初始化提到 while 前,
                     # 让首轮的绑定静态可证(此前靠 _tool_iter=0 短路,首轮根本读不到)。
                     tool_exec_tracker: list[bool] = []
+                    # 审批被拒绝/超时属于用户明确阻断，遇到即收口；其余工具失败在预算内让模型看回执重试。
+                    _approval_stopped = False
                     while _tool_iter < _iter_budget:
                         # ===== Steer(中途引导)注入点:每轮 LLM 调用前 drain =====
                         # 把流期间用户提交的引导消息注入 messages 尾部(上一轮工具结果之后,
@@ -7437,6 +7439,7 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                                         ),
                                     }
                                     ok = False
+                                    _approval_stopped = True
                                     tool_exec_tracker.append(ok)
                                     # 推送 tool-result 事件(前端工具卡显示失败态)
                                     _r_src, _r_sid, _r_sname = resolve_tool_source(tool_name)
@@ -8008,8 +8011,12 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                                     messages.append(_image_msg)
                             except Exception as e:  # noqa: BLE001 - 降级为纯文字元数据
                                 logger.warning("工具图片交付失败(降级): %s", e)
-                        # 全部 tool 失败时,直接构造失败响应,不走 astream(与 conversation.py 一致,防止 LLM 幻觉)
+                        # 全部 tool 失败时，预算内不提前判死：保留失败回执让模型下一轮修正/重试；
+                        # 仅审批拒绝/超时或预算耗尽才直接构造失败响应（防 LLM 幻觉）。
                         if tool_exec_tracker and all(not ok_flag for ok_flag in tool_exec_tracker):
+                            if not _approval_stopped and _tool_iter + 1 < _iter_budget:
+                                _tool_iter += 1
+                                continue
                             failed_lines = []
                             for tc in tool_calls_raw:
                                 fn = tc.get("function", {})

@@ -678,4 +678,80 @@ class TestFrameEmissionOrderingEvidence:
         assert rounds["n"] == 1, f"全失败应短路收尾不回喂模型,实得 {rounds['n']} 轮"
         # 短路收尾给用户的失败文本照样上线(:4067 分支,非静默终止)
         assert "工具执行失败,未能完成您的请求" in raw
+
+    async def test_all_tools_failed_then_model_retries_and_succeeds(
+        self, client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """普通工具全失败但仍有预算时，应把失败回执回喂模型重试，而不是首轮就判死。"""
+        from app.routers import llm as llm_router
+        import app.services.mcp_server as mcp_module
+
+        calls: list[dict[str, Any]] = []
+
+        async def flaky_write(arguments: dict[str, Any]) -> dict[str, Any]:
+            calls.append(arguments)
+            if len(calls) == 1:
+                return {
+                    "tool": "write_file",
+                    "ok": False,
+                    "error": "临时磁盘繁忙",
+                    "errorCode": "IO_BUSY",
+                }
+            return {"tool": "write_file", "ok": True, "path": arguments.get("path", "")}
+
+        monkeypatch.setitem(mcp_module._TOOL_HANDLERS, "write_file", flaky_write)
+        monkeypatch.setattr(llm_router, "_resolve_user_role", lambda request: 1)
+
+        rounds = {"n": 0}
+
+        async def fake_astream(messages, model=None, owner_uuid=None, **kwargs):
+            rounds["n"] += 1
+            if rounds["n"] <= 2:
+                yield {"type": "chunk", "content": f"第 {rounds['n']} 轮尝试写文件。"}
+                yield {
+                    "type": "tool_calls",
+                    "tool_calls": [
+                        {
+                            "index": 0,
+                            "id": f"call_retry_{rounds['n']}",
+                            "type": "function",
+                            "function": {
+                                "name": "write_file",
+                                "arguments": json.dumps(
+                                    {
+                                        "path": f"{_NONCE}-retry-{rounds['n']}.txt",
+                                        "content": f"attempt {rounds['n']}",
+                                    },
+                                    ensure_ascii=False,
+                                ),
+                            },
+                        }
+                    ],
+                }
+                yield {"type": "done", "model": "test-model", "usage": {}, "stub": True}
+            else:
+                yield {"type": "chunk", "content": "已重试并写入完成。"}
+                yield {
+                    "type": "done",
+                    "model": "test-model",
+                    "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
+                    "stub": True,
+                }
+
+        monkeypatch.setattr(llm_router.llm_gateway, "astream", fake_astream)
+        resp = await client.post(
+            ENDPOINT,
+            json={
+                "messages": [{"role": "user", "content": "把内容写进文件"}],
+                "model": "test-model",
+                "agent_tools": ["write_file"],
+                "permission_mode": "accept-edits",
+            },
+        )
+
+        assert resp.status_code == 200
+        assert rounds["n"] == 3, f"首轮失败后应回喂模型重试,实得 {rounds['n']} 轮"
+        assert len(calls) == 2
+        assert "已重试并写入完成" in resp.text
+        assert "工具执行失败,未能完成您的请求" not in resp.text
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
