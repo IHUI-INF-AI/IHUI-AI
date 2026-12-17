@@ -105,15 +105,15 @@ export function TokenUsageChart({ agentId, timeRange, refreshKey }: TokenUsageCh
         ) : (
           <div className="space-y-4">
             <div className="grid grid-cols-2 min-[640px]:grid-cols-3 gap-2">
-              <div className="rounded-md border border-stroke-default bg-muted/30 p-2">
+              <div className="rounded-md bg-muted/30 p-2">
                 <div className="text-size-badge text-muted-foreground">{t('totalConsumption')}</div>
                 <div className="text-body font-bold">{formatToken(total)}</div>
               </div>
-              <div className="rounded-md border border-stroke-default bg-muted/30 p-2">
+              <div className="rounded-md bg-muted/30 p-2">
                 <div className="text-size-badge text-muted-foreground">{t('avg')}</div>
                 <div className="text-body font-bold">{formatToken(avg)}</div>
               </div>
-              <div className="rounded-md border border-stroke-default bg-muted/30 p-2">
+              <div className="rounded-md bg-muted/30 p-2">
                 <div className="text-size-badge text-muted-foreground">{t('peak')}</div>
                 <div className="text-body font-bold">{formatToken(totals.peak)}</div>
               </div>

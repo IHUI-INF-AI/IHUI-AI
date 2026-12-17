@@ -210,7 +210,7 @@ export default function AppSquarePage() {
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
       <PromptDialogRenderer />
-      <header className="overflow-hidden rounded-2xl border border-stroke-default bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-900 p-6 text-white shadow-elevation-sm sm:p-9">
+      <header className="overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-900 p-6 text-white shadow-elevation-sm sm:p-9">
         <div className="flex items-center gap-2 text-label font-medium text-emerald-200">
           <Compass className="h-4 w-4" />
           IHUI 生成应用广场
@@ -239,7 +239,7 @@ export default function AppSquarePage() {
       </header>
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex rounded-xl border border-stroke-default bg-white p-1">
+        <div className="flex rounded-xl bg-white p-1">
           {SORTS.map((item) => {
             const Icon = item.icon
             return (
@@ -296,7 +296,7 @@ export default function AppSquarePage() {
           {error}
         </div>
       ) : (data?.items.length ?? 0) === 0 ? (
-        <div className="font-[weight:inherit] rounded-2xl border border-dashed border-stroke-strong bg-white py-20 text-center text-body text-slate-500">
+        <div className="font-[weight:inherit] rounded-2xl bg-white py-20 text-center text-body text-slate-500">
           <p>还没有应用。回对话里说一句“给我做一个应用”就能开始。</p>
           <div className="mt-3 flex justify-center">
             <AiAssistButton ctx={{ channel: 'list', errorCode: 'app_square.empty' }} />

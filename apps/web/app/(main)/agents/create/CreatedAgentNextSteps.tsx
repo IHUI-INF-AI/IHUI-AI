@@ -20,7 +20,7 @@ export function CreatedAgentNextSteps({ agentId, agentName }: Props) {
   return (
     <section
       aria-labelledby="created-agent-next-steps-title"
-      className="space-y-4 rounded-lg border border-stroke-selected/30 bg-primary/5 p-5"
+      className="space-y-4 rounded-lg border border-stroke-selected-soft bg-primary/5 p-5"
     >
       <div className="flex items-start gap-3">
         <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
@@ -28,7 +28,7 @@ export function CreatedAgentNextSteps({ agentId, agentName }: Props) {
           <h2 id="created-agent-next-steps-title" className="font-semibold">
             智能体「{agentName}」已创建
           </h2>
-          <p className="page-subtitle">
+          <p className="font-[weight:inherit] mt-1 text-body text-muted-foreground">
             现在就把第一个任务交给它，创建后无需再返回列表寻找入口。
           </p>
         </div>

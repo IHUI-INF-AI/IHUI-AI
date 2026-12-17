@@ -105,7 +105,7 @@ export function ModelDetailDialog({ entry, open, onClose, searchQuery = '' }: Pr
     { label: t('outputPrice'), value: entry.outputPrice },
     { label: t('releaseDate'), value: entry.releaseDate },
     { label: t('license'), value: entry.license },
-  ].filter((r) => r.value !== null && r.value !== undefined && r.value !== '')
+  ].filter((r) => r.value)
 
   function handleQuickImport() {
     if (!platform) return
@@ -256,7 +256,7 @@ export function ModelDetailDialog({ entry, open, onClose, searchQuery = '' }: Pr
 
         {/* 官方资源 + 一键导入 */}
         {platform ? (
-          <div className="mx-5 mb-5 rounded-lg border border-stroke-default bg-muted/20 px-4 py-3">
+          <div className="mx-5 mb-5 rounded-lg bg-muted/20 px-4 py-3">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0 space-y-1.5">
                 <h4 className="text-label font-semibold text-muted-foreground">

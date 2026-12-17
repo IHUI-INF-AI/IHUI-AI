@@ -162,10 +162,7 @@ export default function ReportPanel({ accountId }: { accountId: string }) {
                         : `${report.stats.medianReplySeconds}s`,
                   },
                 ].map((item) => (
-                  <div
-                    key={item.label}
-                    className="rounded-md border border-stroke-subtle bg-muted/20 px-3 py-2"
-                  >
+                  <div key={item.label} className="rounded-md bg-muted/20 px-3 py-2">
                     <p className="text-size-caption text-muted-foreground">{item.label}</p>
                     <p className="section-title-sm">{item.value}</p>
                   </div>
@@ -173,7 +170,7 @@ export default function ReportPanel({ accountId }: { accountId: string }) {
               </div>
 
               {report.highlights.length > 0 ? (
-                <ul className="space-y-1 rounded-md border border-stroke-subtle p-3">
+                <ul className="space-y-1 rounded-md p-3">
                   {report.highlights.map((highlight) => (
                     <li key={highlight} className="text-label text-muted-foreground">
                       · {highlight}

@@ -37,7 +37,7 @@ function DocRow({
   onDelete: () => void
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-md border border-stroke-subtle px-3 py-2">
+    <div className="flex items-center justify-between gap-3 rounded-md px-3 py-2">
       <div className="min-w-0">
         <p className="truncate text-body font-medium">{doc.title}</p>
         <p className="font-[weight:inherit] text-label text-muted-foreground">
@@ -120,7 +120,7 @@ export default function KnowledgeDocsCard({ accountId }: { accountId: string }) 
             value={text}
             onChange={(e) => setText(e.target.value)}
             rows={6}
-            className="font-[weight:inherit] w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-body outline-none focus:border-stroke-focus"
+            className="font-[weight:inherit] w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 text-body outline-none focus:border-stroke-focus"
             placeholder="粘贴制度、价格表、FAQ；入库后按切片检索。"
           />
           <p className="font-[weight:inherit] text-label text-muted-foreground">
@@ -198,7 +198,7 @@ export default function KnowledgeDocsCard({ accountId }: { accountId: string }) 
               {hits.map((hit) => (
                 <div
                   key={`${hit.docId}-${hit.chunkIndex}`}
-                  className="font-[weight:inherit] rounded-md border border-stroke-subtle p-3 text-body"
+                  className="font-[weight:inherit] rounded-md p-3 text-body"
                 >
                   <p className="whitespace-pre-wrap">{hit.content}</p>
                   <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">

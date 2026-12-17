@@ -200,7 +200,7 @@ export default function AgentPlanProgressPage() {
         )}
 
         {/* 计划元信息 */}
-        <div className="rounded-xl border border-stroke-default p-3">
+        <div className="rounded-xl p-3">
           <div className="mb-2 flex items-center justify-between gap-3">
             <span className="section-title-sm">{detail.goal}</span>
             <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-muted px-2.5 py-0.5 text-label font-medium">
@@ -251,7 +251,7 @@ export default function AgentPlanProgressPage() {
         </div>
 
         {/* 任务进度 */}
-        <div className="mt-4 rounded-xl border border-stroke-default p-3">
+        <div className="mt-4 rounded-xl p-3">
           <h2 className="mb-3 flex items-center gap-2 section-title-sm">
             <ListChecks className="h-4 w-4" /> 任务进度
           </h2>
@@ -314,7 +314,7 @@ export default function AgentPlanProgressPage() {
         </div>
 
         {/* 版本历史 */}
-        <div className="mt-4 rounded-xl border border-stroke-default p-3">
+        <div className="mt-4 rounded-xl p-3">
           <h2 className="mb-3 flex items-center gap-2 section-title-sm">
             <Layers className="h-4 w-4" /> 版本历史(点击切换查看差异)
           </h2>
@@ -411,7 +411,7 @@ export default function AgentPlanProgressPage() {
         </p>
       )}
 
-      <div className="rounded-xl border border-stroke-default p-3">
+      <div className="rounded-xl p-3">
         <h2 className="mb-3 flex items-center gap-2 section-title-sm">
           <ListChecks className="h-4 w-4" /> 最近查看({recent.length})
         </h2>
@@ -425,7 +425,7 @@ export default function AgentPlanProgressPage() {
               <li key={p.plan_id}>
                 <TapTarget
                   onClick={() => openRecent(p)}
-                  className="w-full rounded-md border border-stroke-field p-3 text-left transition hover:border-stroke-strong hover:bg-muted/30"
+                  className="w-full rounded-md border border-stroke-default p-3 text-left transition hover:border-stroke-strong hover:bg-muted/30"
                 >
                   <div className="mb-1 flex items-center justify-between gap-3">
                     <code className="truncate rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground">

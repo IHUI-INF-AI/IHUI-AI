@@ -15,7 +15,6 @@ import { apiOrThrow } from '@/lib/api'
 import { formatCnyCents } from '@/lib/display-currency'
 import { Card, CardContent } from '@ihui/ui-react'
 import { CategoryHeader, AgentAvatar } from '@ihui/rn-app/pilot'
-import { resolveAgentAvatarPath } from '@ihui/shared/constants'
 import { cn } from '@/lib/utils'
 
 interface Category {
@@ -147,7 +146,7 @@ export default function AgentCategoryDetailPage() {
 
         {agentsData ? (
           agents.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8">
+            <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
               <Sparkles className="h-8 w-8 text-muted-foreground/40" />
               <p className="text-body text-muted-foreground">{t('emptyAgents')}</p>
             </div>
@@ -161,11 +160,7 @@ export default function AgentCategoryDetailPage() {
                 >
                   <div className="flex items-start gap-3">
                     {/* 条目头像同样走共享段(单源 AgentAvatar),web 不再自绘 */}
-                    <AgentAvatar
-                      avatar={resolveAgentAvatarPath(agent.avatar)}
-                      name={agent.name}
-                      colorScheme={theme}
-                    />
+                    <AgentAvatar avatar={agent.avatar} name={agent.name} colorScheme={theme} />
                     <div className="min-w-0 flex-1 space-y-1">
                       <h3 className="line-clamp-2 text-body font-medium group-hover:text-primary">
                         {agent.name}

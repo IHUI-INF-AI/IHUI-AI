@@ -10,7 +10,6 @@ import Image from 'next/image'
 import { Loader2, Bot, LogIn } from 'lucide-react'
 import { useTranslations, useLocale } from 'next-intl'
 import { Card, CardContent, Button } from '@ihui/ui-react'
-import { resolveAgentAvatarPath } from '@ihui/shared/constants'
 import { Grid } from '@/components/layout'
 import { VipBadge, Avatar } from '@/components/data'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
@@ -67,7 +66,7 @@ export function AgentGrid({ agents, isLoading, error }: Props) {
     // 若仍出现 401(如鉴权回归),给出登录入口而不是裸错误文案
     if ((error as Error & { status?: number }).status === 401) {
       return (
-        <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-stroke-default border-dashed py-12 text-center">
+        <div className="flex flex-col items-center justify-center gap-3 rounded-lg py-12 text-center">
           <LogIn className="h-10 w-10 text-muted-foreground/40" />
           <p className="text-body text-muted-foreground">{t('loginRequired')}</p>
           <Button size="sm" onClick={() => openLoginDialogOnce('/agents')}>
@@ -81,7 +80,7 @@ export function AgentGrid({ agents, isLoading, error }: Props) {
 
   if (agents.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-12 text-center">
+      <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-12 text-center">
         <Bot className="h-10 w-10 text-muted-foreground/40" />
         <p className="text-body text-muted-foreground">{t('empty')}</p>
       </div>
@@ -99,7 +98,7 @@ export function AgentGrid({ agents, isLoading, error }: Props) {
               ) : (
                 <div className="flex h-full items-center justify-center">
                   <Avatar
-                    src={resolveAgentAvatarPath(a.avatar)}
+                    src={a.avatar ?? undefined}
                     name={a.name}
                     size="xl"
                     className="bg-card text-display font-semibold text-foreground"

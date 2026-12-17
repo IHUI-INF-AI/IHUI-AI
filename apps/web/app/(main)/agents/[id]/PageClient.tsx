@@ -14,7 +14,6 @@ import Image from 'next/image'
 import { apiOrThrow } from '@/lib/api'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
-import { resolveAgentAvatarPath } from '@ihui/shared/constants'
 import { Button, Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
 import { Avatar, VipBadge } from '@/components/data'
 import { DescriptionList } from '@/components/data/DescriptionList'
@@ -264,7 +263,7 @@ export default function AgentDetailPage() {
       ) : error ? (
         <div className="form-error-box">{(error as Error).message}</div>
       ) : !agent ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-12 text-center">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-12 text-center">
           <Sparkles className="h-10 w-10 text-muted-foreground/40" />
           <p className="text-body text-muted-foreground">{t('notFound')}</p>
         </div>
@@ -288,7 +287,7 @@ export default function AgentDetailPage() {
             <div className="space-y-3 p-3">
               <div className="flex items-start gap-3">
                 <Avatar
-                  src={resolveAgentAvatarPath(agent.avatar)}
+                  src={agent.avatar ?? undefined}
                   name={agent.name ?? 'A'}
                   size="lg"
                   shape="square"

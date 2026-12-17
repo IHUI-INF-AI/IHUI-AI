@@ -265,7 +265,7 @@ export default function JobsPanel({ accountId }: { accountId: string }) {
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 rows={3}
-                className="font-[weight:inherit] w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-body"
+                className="font-[weight:inherit] w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 text-body"
                 placeholder={
                   kind === 'moment'
                     ? '到点发布到朋友圈；可只发图不写文字'
@@ -340,7 +340,7 @@ export default function JobsPanel({ accountId }: { accountId: string }) {
             jobs.map((job) => (
               <div
                 key={job.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-stroke-field px-3 py-2"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-md px-3 py-2"
               >
                 <div className="min-w-0">
                   <div className="text-body font-medium">

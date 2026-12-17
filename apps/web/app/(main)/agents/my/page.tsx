@@ -13,7 +13,6 @@ import { Loader2, ArrowLeft, Sparkles, Plus } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { formatCnyCents } from '@/lib/display-currency'
 import { Button, Card, CardContent, TapTarget } from '@ihui/ui-react'
-import { resolveAgentAvatarPath } from '@ihui/shared/constants'
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt } from '@/components/common'
 import { Avatar } from '@/components/data/Avatar'
@@ -140,7 +139,7 @@ export default function MyAgentsPage() {
       ) : error ? (
         <div className="form-error-box">{(error as Error).message}</div>
       ) : agents.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8 text-center text-muted-foreground">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8 text-center text-muted-foreground">
           <Sparkles className="h-8 w-8 opacity-40" />
           <p className="text-body">{t('empty')}</p>
         </div>
@@ -152,7 +151,7 @@ export default function MyAgentsPage() {
                 <CardContent className="min-[640px]:p-3 space-y-2 p-3">
                   <div className="flex items-start gap-3">
                     <Avatar
-                      src={resolveAgentAvatarPath(agent.avatar)}
+                      src={agent.avatar ?? undefined}
                       name={agent.name}
                       size="md"
                       fallback={<Sparkles className="h-5 w-5 text-muted-foreground" />}

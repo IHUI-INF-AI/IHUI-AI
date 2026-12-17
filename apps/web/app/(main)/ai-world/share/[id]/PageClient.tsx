@@ -147,7 +147,7 @@ export default function AiWorldSharePage() {
               <input
                 readOnly
                 value={shareUrl}
-                className="flex h-9 flex-1 rounded-md border border-stroke-field bg-muted/50 px-3 py-1 text-body text-muted-foreground"
+                className="flex h-9 flex-1 rounded-md border border-stroke-default bg-muted/50 px-3 py-1 text-body text-muted-foreground"
               />
               <Button size="sm" onClick={copyLink}>
                 <Copy className="mr-1.5 h-4 w-4" />
@@ -156,7 +156,7 @@ export default function AiWorldSharePage() {
             </div>
           </div>
 
-          <div className="flex flex-col items-center gap-2 rounded-lg border border-stroke-default border-dashed p-3">
+          <div className="flex flex-col items-center gap-2 rounded-lg p-3">
             <div className="flex h-32 w-32 items-center justify-center rounded-lg bg-muted">
               <Share2 className="h-12 w-12 text-muted-foreground/40" />
             </div>
