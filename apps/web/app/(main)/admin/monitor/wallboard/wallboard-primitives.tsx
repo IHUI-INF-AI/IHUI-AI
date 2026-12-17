@@ -133,7 +133,7 @@ export function Panel({
   return (
     <section
       className={cn(
-        'ui-lift wb-panel relative flex min-h-0 flex-col rounded-xl border border-stroke-default bg-card',
+        'ui-lift wb-panel relative flex min-h-0 flex-col rounded-xl bg-card',
         className,
       )}
     >
@@ -204,7 +204,7 @@ export function StatCell({
   hint?: string
 }) {
   return (
-    <div className="rounded-lg border border-stroke-default bg-muted/60 px-2.5 py-2">
+    <div className="rounded-lg bg-muted/60 px-2.5 py-2">
       <div className="text-size-badge tracking-[0.12em] text-muted-foreground">{label}</div>
       <div
         className={cn(
@@ -289,7 +289,7 @@ export function platformPrefixOf(url: string): {
 export function ChartEmpty({ text }: { text: string }) {
   return (
     <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-      <span className="rounded-md border border-stroke-default bg-card px-2.5 py-1 text-size-badge text-muted-foreground">
+      <span className="rounded-md bg-card px-2.5 py-1 text-size-badge text-muted-foreground">
         {text}
       </span>
     </div>

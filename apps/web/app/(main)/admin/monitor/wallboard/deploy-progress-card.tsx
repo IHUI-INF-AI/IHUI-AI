@@ -74,7 +74,7 @@ export function DeployProgressCard() {
   const readFailed = !!error || (!!d?.readError && !d?.window)
 
   return (
-    <section className="ui-lift wb-panel relative flex min-h-0 flex-col rounded-lg border border-stroke-default bg-card">
+    <section className="ui-lift wb-panel relative flex min-h-0 flex-col rounded-lg bg-card">
       <header className="flex shrink-0 items-center gap-2 px-3 pt-2 pb-1">
         {/* 豁免类别:彩色效果光 */}
         <span className="h-3 w-[3px] rounded-xs bg-info shadow-[0_0_8px_color-mix(in_srgb,var(--color-info)_80%,transparent)]" />
@@ -159,7 +159,7 @@ export function DeployProgressCard() {
             )}
 
             {data?.buildFail ? (
-              <div className="font-[weight:inherit] rounded-md border border-stroke-danger/30 bg-destructive/5 px-2 py-1.5 text-label">
+              <div className="font-[weight:inherit] rounded-md border border-stroke-danger-soft bg-destructive/5 px-2 py-1.5 text-label">
                 <p className="font-medium text-destructive">最近一次构建失败</p>
                 <p className="mt-1 text-muted-foreground">
                   {fmtHead(data.buildFail.head)} · {fmtTime(data.buildFail.ts)}

@@ -450,7 +450,7 @@ function HookEditor({
             {/* 条件表达式 */}
             <Field label={t('fieldCondition')} hint={t.raw('conditionHint') as string}>
               <Textarea
-                className="flex min-h-[80px] w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+                className="flex min-h-[80px] w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
                 value={draft.condition}
                 onChange={(e) => onChange({ condition: e.target.value })}
                 placeholder='{"and":[{"==":["tool","write_file"]},{"contains":["args.path",".env"]}]}'
@@ -474,7 +474,7 @@ function HookEditor({
 
           {/* 测试结果 */}
           {testResult && (
-            <div className="mt-4 rounded-md border border-stroke-default bg-muted/30 p-3">
+            <div className="mt-4 rounded-md bg-muted/30 p-3">
               <div className="mb-2 flex items-center gap-2">
                 <span className="text-label font-semibold">{t('testResultTitle')}</span>
                 <Badge
@@ -550,7 +550,7 @@ function HookActionConfigForm({
   )
   if (draft.actionType === 'webhook') {
     return (
-      <div className="flex flex-col gap-3 rounded-md border border-stroke-default p-3">
+      <div className="flex flex-col gap-3 rounded-md p-3">
         <Field label="URL" required>
           <Input
             value={draft.webhookUrl}
@@ -569,7 +569,7 @@ function HookActionConfigForm({
         </Field>
         <Field label={t('fieldHeaders')}>
           <Textarea
-            className="flex min-h-[60px] w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+            className="flex min-h-[60px] w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
             value={draft.webhookHeaders}
             onChange={(e) => onChange({ webhookHeaders: e.target.value })}
             spellCheck={false}
@@ -577,7 +577,7 @@ function HookActionConfigForm({
         </Field>
         <Field label={t('fieldBodyTemplate')} hint={t.raw('bodyTemplateHint') as string}>
           <Textarea
-            className="flex min-h-[80px] w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+            className="flex min-h-[80px] w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
             value={draft.webhookBody}
             onChange={(e) => onChange({ webhookBody: e.target.value })}
             spellCheck={false}
@@ -588,10 +588,10 @@ function HookActionConfigForm({
   }
   if (draft.actionType === 'script') {
     return (
-      <div className="flex flex-col gap-3 rounded-md border border-stroke-default p-3">
+      <div className="flex flex-col gap-3 rounded-md p-3">
         <Field label={t('fieldShellCommand')} required hint={t('shellCommandHint')}>
           <Textarea
-            className="flex min-h-[80px] w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+            className="flex min-h-[80px] w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
             value={draft.scriptCommand}
             onChange={(e) => onChange({ scriptCommand: e.target.value })}
             placeholder={`echo "event=$HOOK_EVENT" >> hooks.log`}
@@ -604,7 +604,7 @@ function HookActionConfigForm({
   }
   if (draft.actionType === 'notify') {
     return (
-      <div className="flex flex-col gap-3 rounded-md border border-stroke-default p-3">
+      <div className="flex flex-col gap-3 rounded-md p-3">
         <Field label={t('fieldNotifyChannel')}>
           <TypedSelect
             value={draft.notifyChannel}
@@ -644,7 +644,7 @@ function HookActionConfigForm({
             </Field>
             <Field label={t('fieldHeaders')}>
               <Textarea
-                className="flex min-h-[60px] w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+                className="flex min-h-[60px] w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
                 value={draft.webhookHeaders}
                 onChange={(e) => onChange({ webhookHeaders: e.target.value })}
                 spellCheck={false}
@@ -657,7 +657,7 @@ function HookActionConfigForm({
   }
   // log
   return (
-    <div className="flex flex-col gap-3 rounded-md border border-stroke-default p-3">
+    <div className="flex flex-col gap-3 rounded-md p-3">
       <Field label={t('fieldLogMessage')} hint={t.raw('logMessageHint') as string}>
         <Input
           value={draft.logMessage}
@@ -724,7 +724,7 @@ function LogRow({ log, showHookId = true }: { log: HookLog; showHookId?: boolean
   return (
     <div
       className={cn(
-        'rounded-md border border-stroke-default bg-card px-3 py-2 text-label',
+        'rounded-md bg-card px-3 py-2 text-label',
         log.success
           ? 'border-stroke-default'
           : 'border-stroke-danger bg-red-50/40 dark:border-stroke-danger dark:bg-red-950/30',

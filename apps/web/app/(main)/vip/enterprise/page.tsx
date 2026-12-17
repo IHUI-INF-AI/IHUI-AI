@@ -282,7 +282,7 @@ export default function VipEnterprisePage() {
             />
           </div>
           {seatsValid ? (
-            <div className="space-y-1 rounded-lg border border-stroke-subtle bg-muted/30 p-3 text-body">
+            <div className="space-y-1 rounded-lg bg-muted/30 p-3 text-body">
               <div className="font-medium">按 {seatsNum} 人估算</div>
               <div className="text-text-secondary">
                 企业版 ¥{enterpriseYearYuan.toLocaleString('zh-CN')} / 年，含{' '}

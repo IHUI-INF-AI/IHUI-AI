@@ -113,7 +113,7 @@ export function CanvasToolbar({
 }: CanvasToolbarProps) {
   const chip = syncChip(dirty, hasProject, sync)
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-2 rounded-lg border border-stroke-default bg-card px-3 py-2">
+    <div className="flex shrink-0 flex-wrap items-center gap-2 rounded-lg bg-card px-3 py-2">
       <Button
         type="button"
         size="icon-sm"
@@ -161,17 +161,35 @@ export function CanvasToolbar({
           <Redo2 className="h-4 w-4" />
         </Button>
         <div className="flex items-center gap-1 rounded-md bg-muted/40 px-1">
-          <Button type="button" size="icon-sm" variant="icon-muted" aria-label="缩小" onClick={onZoomOut}>
+          <Button
+            type="button"
+            size="icon-sm"
+            variant="icon-muted"
+            aria-label="缩小"
+            onClick={onZoomOut}
+          >
             <ZoomOut className="h-4 w-4" />
           </Button>
           <span className="w-11 text-center text-size-caption tabular-nums text-muted-foreground">
             {zoomPercent}%
           </span>
-          <Button type="button" size="icon-sm" variant="icon-muted" aria-label="放大" onClick={onZoomIn}>
+          <Button
+            type="button"
+            size="icon-sm"
+            variant="icon-muted"
+            aria-label="放大"
+            onClick={onZoomIn}
+          >
             <ZoomIn className="h-4 w-4" />
           </Button>
         </div>
-        <Button type="button" size="icon-sm" variant="icon-muted" aria-label="适配全部节点" onClick={onFitView}>
+        <Button
+          type="button"
+          size="icon-sm"
+          variant="icon-muted"
+          aria-label="适配全部节点"
+          onClick={onFitView}
+        >
           <Maximize className="h-4 w-4" />
         </Button>
         <Button type="button" size="sm" variant="outline" onClick={onImportAiPanels}>
@@ -179,7 +197,11 @@ export function CanvasToolbar({
           <span>导入 AI 面板组件</span>
         </Button>
         <Button type="button" size="sm" onClick={onSave} disabled={sync.saving}>
-          {sync.saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+          {sync.saving ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <Save className="h-3.5 w-3.5" />
+          )}
           <span>保存</span>
         </Button>
         <Button type="button" size="sm" variant="outline" onClick={onSwitchToDag}>

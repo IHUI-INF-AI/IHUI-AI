@@ -47,7 +47,7 @@ export function CoverageProbeSummary({ catalog }: { catalog: CoverageCatalog }) 
       {items.map((item) => (
         <div
           key={item.key}
-          className="flex items-center gap-1.5 rounded-md border border-stroke-subtle bg-muted/20 px-2.5 py-1.5"
+          className="flex items-center gap-1.5 rounded-md bg-muted/20 px-2.5 py-1.5"
         >
           <span className="section-title-sm tabular-nums text-foreground">{item.value}</span>
           <span className="text-size-caption text-muted-foreground">{item.label}</span>

@@ -329,7 +329,7 @@ export function GoalCard(props: GoalCardProps) {
                     onPress={startEditing}
                     accessibilityLabel={t('goalCard.editAriaLabel')}
                   >
-                    <Pencil size={ICON_SIZES.sm} color={tokens.text.medium} />
+                    <Pencil size={ICON_SIZES.md} color={tokens.text.medium} />
                   </Button>
                   <Button
                     variant="icon-muted"
@@ -404,7 +404,7 @@ export function GoalCard(props: GoalCardProps) {
                         onPress={() => props.onRemoveBlocker(index)}
                         accessibilityLabel={t('goalCard.blockerRemove')}
                       >
-                        <X size={ICON_SIZES.sm} color={tokens.text.medium} />
+                        <X size={ICON_SIZES.md} color={tokens.text.medium} />
                       </Button>
                     </View>
                   ))}
@@ -498,8 +498,6 @@ const s = StyleSheet.create({
     paddingHorizontal: rnSpacing['xs-loose'],
     paddingVertical: rnSpacing.xs,
     borderRadius: rnRadiusFor.control,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.default,
     backgroundColor: tokens.surface.card,
   },
   bannerText: {

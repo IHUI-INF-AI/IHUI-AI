@@ -249,7 +249,7 @@ function DataTable<TData>({
                 value={currentPageSize}
                 onChange={(e) => handlePageSizeChange(Number(e.target.value))}
                 aria-label={labels.perPageCountAriaLabel}
-                className="h-8 rounded-md border border-stroke-field bg-transparent px-2 text-sm shadow-elevation-sm transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+                className="h-8 rounded-md border border-stroke-default bg-transparent px-2 text-sm shadow-elevation-sm transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
               >
                 {pageSizeOptions.map((s) => (
                   <option key={s} value={s}>
@@ -263,7 +263,7 @@ function DataTable<TData>({
         </div>
       )}
 
-      <div className="overflow-hidden rounded-lg border border-stroke-default bg-card">
+      <div className="overflow-hidden rounded-lg bg-card">
         <div className="overflow-x-auto">
           <Table
             style={

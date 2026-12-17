@@ -87,7 +87,7 @@ export function FundingSection({ items }: Props) {
   return (
     <section
       aria-label={t('funding.label')}
-      className="overflow-hidden rounded-lg border border-stroke-default bg-card shadow-elevation-sm"
+      className="overflow-hidden rounded-lg bg-card shadow-elevation-sm"
     >
       <div className="flex flex-row items-center justify-between gap-3 p-3 pb-3">
         <div className="space-y-1">
@@ -143,7 +143,7 @@ export function FundingSection({ items }: Props) {
 
       <div className="grid grid-cols-1 gap-4 p-3 pt-3 min-[768px]:grid-cols-3">
         {filtered.length === 0 ? (
-          <div className="col-span-full rounded-lg border border-stroke-default border-dashed bg-muted/20 p-3 text-center text-label text-muted-foreground">
+          <div className="col-span-full rounded-lg bg-muted/20 p-3 text-center text-label text-muted-foreground">
             {t('funding.empty')}
           </div>
         ) : null}

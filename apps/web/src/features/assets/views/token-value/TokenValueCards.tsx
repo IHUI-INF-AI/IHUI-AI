@@ -26,7 +26,7 @@ export function TokenValueCards({ cards, isLoading }: Props) {
       {cards.map((c) => (
         <div
           key={c.label}
-          className="rounded-lg border border-stroke-default bg-card p-3 text-card-foreground shadow-elevation-md"
+          className="rounded-lg bg-card p-3 text-card-foreground shadow-elevation-md"
         >
           <div className="flex items-center justify-between gap-2">
             <TruncatedText

@@ -254,7 +254,7 @@ export default function AskPanel({ accountId }: { accountId: string }) {
 
           {sqlResult ? (
             <div className="space-y-2">
-              <div className="rounded-md border border-stroke-subtle bg-muted/10 p-3">
+              <div className="rounded-md bg-muted/10 p-3">
                 <div className="mb-1 flex flex-wrap items-center gap-2">
                   <span className="text-size-caption text-muted-foreground">
                     {sqlResult.rowCount > 0 ? `查询返回 ${sqlResult.rowCount} 行` : '查询无结果'}
@@ -336,7 +336,7 @@ export default function AskPanel({ accountId }: { accountId: string }) {
 
           {result ? (
             <div className="space-y-3">
-              <div className="rounded-md border border-stroke-subtle bg-muted/10 p-3">
+              <div className="rounded-md bg-muted/10 p-3">
                 <div className="mb-1 flex flex-wrap items-center gap-2">
                   <span className="text-size-caption text-muted-foreground">
                     {result.generatedBy === 'llm' ? '模型归纳' : '本地检索（模型不可用）'}
@@ -360,7 +360,7 @@ export default function AskPanel({ accountId }: { accountId: string }) {
                   <p className="text-size-caption text-muted-foreground">
                     参考了 {result.citations.length} 条消息
                   </p>
-                  <ul className="max-h-[280px] space-y-1 overflow-auto rounded-md border border-stroke-subtle p-2">
+                  <ul className="max-h-[280px] space-y-1 overflow-auto rounded-md p-2">
                     {result.citations.slice(0, 20).map((citation) => (
                       <li
                         key={citation.messageId}

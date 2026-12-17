@@ -79,7 +79,7 @@ function MarqueeRow({
   const monoFilter = ' invert dark:invert-0'
   const darkInvertFilter = ' dark:invert'
   return (
-    <div className="relative overflow-hidden rounded-lg border border-stroke-default bg-card px-3 py-3">
+    <div className="relative overflow-hidden rounded-lg bg-card px-3 py-3">
       <span className="sr-only">{containerLabel}</span>
       <div className="flex whitespace-nowrap will-change-transform animate-marquee">
         {loop.map((brand, idx) => {
@@ -114,22 +114,22 @@ export function BrandMarquee() {
     // 会把 1fr 轨道撑爆,整个 grid 总宽超过父容器,导致 marquee 容器右侧超出工作展示区右侧。
     // min-w-0 让 section 在 grid item 里能缩到 min-content 以下,
     // 外层 MarqueeRow 的 overflow-hidden 才能真正把 marquee 限在轨道宽度内。
-    <section className="w-full min-w-0 space-y-2" aria-label="品牌展示">
+    <section className="w-full min-w-0 space-y-2" aria-label="Brand marquee">
       <header className="flex items-center justify-center gap-1.5 text-size-caption font-medium uppercase tracking-[0.3em] text-muted-foreground/70">
         <Sparkles className="h-3 w-3 text-primary" />
-        <span>已获 24+ 品牌与 14 个经典品牌信赖</span>
+        <span>TRUSTED BY 24+ BRANDS · 14 LEGACY</span>
       </header>
       {/* 第一行:原模型 + 推广平台 */}
       <MarqueeRow
         brands={MARQUEE_BRANDS}
         loopKey="brand"
-        containerLabel="品牌展示主行"
+        containerLabel="Brand marquee — main row"
       />
       {/* 第二行:原版 14 槽位品牌(从 home.marquee namespace 取名) — 横长方形容器 */}
       <MarqueeRow
         brands={SCHOOL_BRANDS}
         loopKey="school"
-        containerLabel="品牌展示经典行"
+        containerLabel="Brand marquee — legacy row"
         shape="wide"
         namespace="home.marquee"
       />

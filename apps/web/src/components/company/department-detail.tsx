@@ -154,7 +154,7 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
           </section>
         ))
       ) : (
-        <section className="rounded-2xl border border-stroke-default bg-card p-8 text-center">
+        <section className="rounded-2xl bg-card p-8 text-center">
           <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
             <Sparkles className="h-5 w-5" aria-hidden />
           </span>
@@ -168,7 +168,7 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
         </section>
       )}
 
-      <section className="rounded-xl border border-stroke-subtle bg-muted/40 p-4">
+      <section className="rounded-xl bg-muted/40 p-4">
         <p className="text-label leading-relaxed text-muted-foreground">
           能力卡只做入口整合：点主页面直达，展开「另有 N 个页面」可看同一能力的其他入口。
           所有页面都在；找不到时到能力库「全部页面」按部门检索。

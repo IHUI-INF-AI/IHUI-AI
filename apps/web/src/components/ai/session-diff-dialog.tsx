@@ -47,7 +47,7 @@ export function SessionDiffDialog() {
             {changes.map((c) => {
               const isOpen = expanded[c.filePath] === true
               return (
-                <li key={c.filePath} className="rounded-lg border border-stroke-default bg-card">
+                <li key={c.filePath} className="rounded-lg bg-card">
                   <TapTarget
                     type="button"
                     className="flex w-full items-center gap-2 px-2 py-1.5 text-left text-body hover:bg-accent/50"

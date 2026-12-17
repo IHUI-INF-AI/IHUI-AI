@@ -125,7 +125,7 @@ export function ChildrenListView({
 
   if (items.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-4 rounded-lg border border-stroke-default border-dashed py-12">
+      <div className="flex flex-col items-center justify-center gap-4 rounded-lg py-12">
         <Users className="h-12 w-12 text-muted-foreground" />
         <div className="text-center">
           <p className="text-body font-medium">{t('emptyNoChildren')}</p>
@@ -141,7 +141,7 @@ export function ChildrenListView({
         <TapTarget
           key={child.bindingId}
           onClick={() => onSelectChild(child.studentId)}
-          className="group rounded-md border border-stroke-field bg-card p-3 text-left transition-colors hover:bg-accent"
+          className="group rounded-md border border-stroke-default bg-card p-3 text-left transition-colors hover:bg-accent"
         >
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-body font-bold text-primary">
@@ -293,7 +293,7 @@ export function CoursesView({ childId }: { childId: string }) {
 
   if (courses.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8">
+      <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
         <BookOpen className="h-8 w-8 text-muted-foreground" />
         <p className="text-body text-muted-foreground">{t('emptyNoCourses')}</p>
       </div>
@@ -393,7 +393,7 @@ export function MealsView({ childId }: { childId: string }) {
 
   if (meals.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8">
+      <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
         <UtensilsCrossed className="h-8 w-8 text-muted-foreground" />
         <p className="text-body text-muted-foreground">{t('emptyNoMeals')}</p>
       </div>
@@ -414,10 +414,7 @@ export function MealsView({ childId }: { childId: string }) {
             </CardHeader>
             <CardContent className="space-y-2">
               {items.map((m) => (
-                <div
-                  key={m.id}
-                  className="rounded-lg border border-stroke-default bg-card px-3 py-2"
-                >
+                <div key={m.id} className="rounded-lg bg-card px-3 py-2">
                   <p className="text-body font-medium">{m.dishName}</p>
                   {m.ingredients && (
                     <p className="mt-1 text-label text-muted-foreground">{m.ingredients}</p>
@@ -608,7 +605,7 @@ export function StudyPlansView({ childId }: { childId: string }) {
 
   if (plans.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8">
+      <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
         <ClipboardList className="h-8 w-8 text-muted-foreground" />
         <p className="text-body text-muted-foreground">{t('emptyNoStudyPlans')}</p>
       </div>
@@ -703,7 +700,7 @@ export function GradesView({ childId }: { childId: string }) {
 
   if (grades.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8">
+      <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
         <Award className="h-8 w-8 text-muted-foreground" />
         <p className="text-body text-muted-foreground">{t('emptyNoGrades')}</p>
       </div>
@@ -760,7 +757,7 @@ export function GradesView({ childId }: { childId: string }) {
               return (
                 <div
                   key={g.id}
-                  className="flex items-center justify-between rounded-lg border border-stroke-default bg-card px-4 py-3"
+                  className="flex items-center justify-between rounded-lg bg-card px-4 py-3"
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
@@ -845,7 +842,7 @@ export function AttendanceView({ childId }: { childId: string }) {
 
   if (records.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8">
+      <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
         <CalendarCheck className="h-8 w-8 text-muted-foreground" />
         <p className="text-body text-muted-foreground">{t('emptyNoAttendance')}</p>
       </div>
@@ -896,7 +893,7 @@ export function AttendanceView({ childId }: { childId: string }) {
             {records.map((r) => (
               <div
                 key={r.id}
-                className="flex items-center justify-between rounded-lg border border-stroke-default bg-card px-4 py-3"
+                className="flex items-center justify-between rounded-lg bg-card px-4 py-3"
               >
                 <div className="flex items-center gap-3">
                   <div className="text-body font-medium">{r.date}</div>
@@ -1039,7 +1036,7 @@ export function BindingsManagement() {
                 onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
                   setRelationship(e.target.value)
                 }
-                className="flex h-10 w-full rounded-md border border-stroke-field bg-background px-3 py-2 text-body focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+                className="flex h-10 w-full rounded-md border border-stroke-default bg-background px-3 py-2 text-body focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
               >
                 {RELATIONSHIP_OPTIONS.map((value) => (
                   <option key={value} value={value}>
@@ -1092,7 +1089,7 @@ export function BindingsManagement() {
               {bindings.map((b) => (
                 <div
                   key={b.id}
-                  className="flex items-center justify-between rounded-lg border border-stroke-default bg-card px-4 py-3"
+                  className="flex items-center justify-between rounded-lg bg-card px-4 py-3"
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">

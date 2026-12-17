@@ -33,7 +33,7 @@ export function CompanyPageCatalog({ deptId, query }: CompanyPageCatalogProps) {
 
   if (groups.length === 0) {
     return (
-      <section className="rounded-2xl border border-stroke-default bg-card p-8 text-center">
+      <section className="rounded-2xl bg-card p-8 text-center">
         <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
           <Search className="h-5 w-5" aria-hidden />
         </span>
@@ -71,7 +71,7 @@ export function CompanyPageCatalog({ deptId, query }: CompanyPageCatalogProps) {
               </Link>
             </div>
 
-            <div className="overflow-hidden rounded-xl border border-stroke-default bg-card">
+            <div className="overflow-hidden rounded-xl bg-card">
               {visible.map((entry) => (
                 <div
                   key={entry.path}

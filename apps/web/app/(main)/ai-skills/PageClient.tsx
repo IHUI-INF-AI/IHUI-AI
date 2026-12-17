@@ -227,7 +227,7 @@ export default function AiSkillsPageClient() {
 
       {/* 搜索框 + Tab 栏 */}
       <div className="flex flex-col gap-3 min-[640px]:flex-row min-[640px]:items-center min-[640px]:justify-between">
-        <div className="flex items-center gap-1 rounded-lg border border-stroke-default bg-card p-1">
+        <div className="flex items-center gap-1 rounded-lg bg-card p-1">
           {(
             [
               { key: 'all', label: t('tabAll') },
@@ -258,7 +258,7 @@ export default function AiSkillsPageClient() {
           aria-label={t('searchPlaceholder')}
         />
         {/* P3 #37:排序切换(名称 / 热度),热度=stats 调用数降序 */}
-        <div className="flex items-center gap-1 rounded-lg border border-stroke-default bg-card p-1">
+        <div className="flex items-center gap-1 rounded-lg bg-card p-1">
           {(
             [
               { key: 'name', label: t('sortName') },
@@ -297,13 +297,13 @@ export default function AiSkillsPageClient() {
           )}
 
           {error && (
-            <div className="rounded-md border border-stroke-danger/50 bg-destructive/10 p-3 text-body text-destructive">
+            <div className="rounded-md border border-stroke-danger-soft bg-destructive/10 p-3 text-body text-destructive">
               {t('loadFailed')}
             </div>
           )}
 
           {!isLoading && !error && filtered.length === 0 && (
-            <div className="rounded-lg border border-stroke-default bg-card py-8 text-center text-body text-muted-foreground">
+            <div className="rounded-lg bg-card py-8 text-center text-body text-muted-foreground">
               {t('empty')}
             </div>
           )}

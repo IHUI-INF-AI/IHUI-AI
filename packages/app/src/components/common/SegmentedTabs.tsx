@@ -13,7 +13,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { badgeTextStyle, Tappable } from '@ihui/ui-native'
-import { STROKE_WIDTH, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ColorSchemeName } from '../category/types'
 
@@ -163,11 +163,10 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
       padding: rnSpacing.xs,
       borderRadius: rnRadiusFor.control,
-      borderWidth: STROKE_WIDTH.hairline,
-      borderColor: tk.stroke.default,
       // 轨道是「控件内槽」不是卡片:取 surface.muted 一块实底,与全站小件同一档。
       // 2026-12-14 实机:原写法亮档 withAlpha(muted,0.3)、暗档 6% 白,在卡片上是一层说不出
       // 是什么的膜,和旁边卡片/输入框对不上;且半透明叠色违反「一层边界」。
+      // 2026-12-17 去描边:实底已与卡面分层,不再叠一条 hairline 描边。
       backgroundColor: tk.surface.muted,
     },
     trackDisabled: { opacity: 0.5 },

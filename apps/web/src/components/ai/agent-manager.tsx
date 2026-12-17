@@ -43,7 +43,7 @@ export function AgentManager({ agents, onSelect, onCreate, selectedId }: AgentMa
   const active = agents.filter((a) => a.status === 'running').length
 
   return (
-    <div className="flex h-full flex-col overflow-hidden ui-card rounded-lg border border-stroke-default bg-card">
+    <div className="flex h-full flex-col overflow-hidden ui-card rounded-lg bg-card">
       <div className="flex items-center justify-between bg-muted/30 p-3">
         <div className="flex items-center gap-2">
           <Bot className="h-5 w-5 text-primary" />
@@ -78,7 +78,7 @@ export function AgentManager({ agents, onSelect, onCreate, selectedId }: AgentMa
                     onClick={() => onSelect?.(agent.id)}
                     className={cn(
                       'flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left transition-colors',
-                      isSel ? 'bg-primary/10 ring-1 ring-stroke-focus/30' : 'hover:bg-muted/50',
+                      isSel ? 'bg-primary/10 ring-1 ring-stroke-focus' : 'hover:bg-muted/50',
                     )}
                   >
                     <Icon

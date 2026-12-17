@@ -90,7 +90,7 @@ export default function FigmaImportPage() {
         <p className="text-label text-muted-foreground">{t('subtitle')}</p>
       </header>
 
-      <section className="space-y-3 rounded-lg border border-stroke-default bg-card p-3">
+      <section className="space-y-3 rounded-lg bg-card p-3">
         <div className="flex flex-wrap gap-1.5">
           {TARGETS.map((k) => (
             <Button
@@ -116,7 +116,7 @@ export default function FigmaImportPage() {
             value={fileKey}
             onChange={(e) => setFileKey(e.target.value)}
             placeholder={t('fileKeyPlaceholder')}
-            className="h-9 rounded-md border border-stroke-field bg-background px-3 text-body outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+            className="h-9 rounded-md border border-stroke-default bg-background px-3 text-body outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
           />
           <input
             value={nodeId}
@@ -125,7 +125,7 @@ export default function FigmaImportPage() {
               if (e.key === 'Enter' && !running) void run()
             }}
             placeholder={t('nodeIdPlaceholder')}
-            className="h-9 rounded-md border border-stroke-field bg-background px-3 text-body outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+            className="h-9 rounded-md border border-stroke-default bg-background px-3 text-body outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
           />
         </div>
 
@@ -149,7 +149,7 @@ export default function FigmaImportPage() {
       )}
 
       {result && (
-        <section className="space-y-3 rounded-lg border border-stroke-default bg-card p-3">
+        <section className="space-y-3 rounded-lg bg-card p-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
               <Code2 className="h-4 w-4 shrink-0 text-primary" />

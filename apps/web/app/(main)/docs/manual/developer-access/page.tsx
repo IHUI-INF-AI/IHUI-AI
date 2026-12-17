@@ -54,7 +54,7 @@ export default function ManualDeveloperAccessPage() {
       {/* 8.1 创建 API Key */}
       <section id="create-key" className="mt-10 space-y-3">
         <h2 className="text-heading font-bold">8.1 创建 API Key</h2>
-        <div className="font-[weight:inherit] rounded-lg border border-stroke-default bg-card p-3 space-y-3 text-body">
+        <div className="font-[weight:inherit] rounded-lg bg-card p-3 space-y-3 text-body">
           <ol className="ml-4 list-decimal space-y-2 text-muted-foreground">
             <li>
               在浏览器打开{' '}
@@ -91,7 +91,7 @@ export default function ManualDeveloperAccessPage() {
           现改为已验证可用的做法:填接口地址 + 完整接入凭证(与 8.2+ 客户端同源)。 */}
       <section id="one-click" className="mt-10 space-y-3">
         <h2 className="text-heading font-bold">8.2 接入 Codex（两步完成）</h2>
-        <div className="font-[weight:inherit] rounded-lg border border-stroke-default bg-card p-3 space-y-3 text-body">
+        <div className="font-[weight:inherit] rounded-lg bg-card p-3 space-y-3 text-body">
           <p className="text-muted-foreground">
             Codex 支持自定义 OpenAI 兼容地址，所以不必另装工具，填两项就能用：<b>接口地址</b>
             <code className="mx-1 rounded bg-muted px-1 text-label">https://www.aizhs.top/v1</code>
@@ -121,7 +121,7 @@ export default function ManualDeveloperAccessPage() {
               去创建 API Key
             </a>
           </div>
-          <details className="rounded-md border border-stroke-default px-3 py-2">
+          <details className="rounded-md px-3 py-2">
             <summary className="cursor-pointer text-label font-medium">
               进阶：先验证凭证（PowerShell / macOS 终端）
             </summary>
@@ -146,7 +146,7 @@ export default function ManualDeveloperAccessPage() {
         <h2 className="text-heading font-bold">
           8.2+ 其他客户端（Cursor / Cline / 任何 OpenAI 兼容工具）
         </h2>
-        <div className="font-[weight:inherit] rounded-lg border border-stroke-default bg-card p-3 space-y-4 text-body">
+        <div className="font-[weight:inherit] rounded-lg bg-card p-3 space-y-4 text-body">
           <p className="text-muted-foreground">
             平台走标准 OpenAI 兼容接口，任何支持「自定义 Base URL」的工具只需填两项：<b>接口地址</b>
             <code className="mx-1 rounded bg-muted px-1 text-label">https://www.aizhs.top/v1</code>
@@ -202,7 +202,7 @@ export default function ManualDeveloperAccessPage() {
       {/* 8.3 模型列表 */}
       <section id="models" className="mt-10 space-y-3">
         <h2 className="text-heading font-bold">8.3 获取平台可用模型列表</h2>
-        <div className="font-[weight:inherit] rounded-lg border border-stroke-default bg-card p-3 space-y-3 text-body">
+        <div className="font-[weight:inherit] rounded-lg bg-card p-3 space-y-3 text-body">
           <p className="text-muted-foreground">
             平台所有对外的模型都通过标准接口下发，任何 OpenAI
             兼容客户端都能自动读取。把下面命令里的凭证替换成你自己的：
@@ -224,7 +224,7 @@ export default function ManualDeveloperAccessPage() {
       {/* 8.4 调用示例 */}
       <section id="example" className="mt-10 space-y-3">
         <h2 className="text-heading font-bold">8.4 直接调用示例</h2>
-        <div className="font-[weight:inherit] rounded-lg border border-stroke-default bg-card p-3 space-y-3 text-body">
+        <div className="font-[weight:inherit] rounded-lg bg-card p-3 space-y-3 text-body">
           <pre className="overflow-x-auto rounded-md bg-muted p-3 text-label">
             <code>{`curl https://www.aizhs.top/v1/chat/completions \\
   -H "Authorization: Bearer <你的完整接入凭证>" \\
@@ -241,7 +241,7 @@ export default function ManualDeveloperAccessPage() {
       {/* 8.5 常见问题 */}
       <section id="faq" className="mt-10 space-y-3">
         <h2 className="text-heading font-bold">8.5 常见问题</h2>
-        <div className="font-[weight:inherit] rounded-lg border border-stroke-default bg-card p-3 space-y-3 text-body">
+        <div className="font-[weight:inherit] rounded-lg bg-card p-3 space-y-3 text-body">
           <div className="space-y-1">
             <p className="font-medium">提示「余额不足」</p>
             <p className="text-muted-foreground">

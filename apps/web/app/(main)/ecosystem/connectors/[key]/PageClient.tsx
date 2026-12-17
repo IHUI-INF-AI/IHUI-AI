@@ -89,10 +89,7 @@ export default function ConnectorAuthDetailPageClient() {
         <p className="mt-1 text-label text-muted-foreground">{t('connectorAuthReadonlyHint')}</p>
       </header>
 
-      <section
-        aria-labelledby="connector-auth-state"
-        className="rounded-lg border border-stroke-default bg-card p-3"
-      >
+      <section aria-labelledby="connector-auth-state" className="rounded-lg bg-card p-3">
         <h2 id="connector-auth-state" className="mb-1 text-body font-medium">
           {t('connectorAuthStateTitle')}
         </h2>
@@ -124,10 +121,7 @@ export default function ConnectorAuthDetailPageClient() {
         {entry.last_error ? <Row label={t('lastErrorLabel')} value={entry.last_error} /> : null}
       </section>
 
-      <section
-        aria-labelledby="connector-auth-scope"
-        className="mt-4 rounded-lg border border-stroke-default bg-card p-3"
-      >
+      <section aria-labelledby="connector-auth-scope" className="mt-4 rounded-lg bg-card p-3">
         <h2 id="connector-auth-scope" className="mb-1 text-body font-medium">
           {t('connectorAuthScopeTitle')}
         </h2>
@@ -155,10 +149,7 @@ export default function ConnectorAuthDetailPageClient() {
         </ul>
       </section>
 
-      <section
-        aria-labelledby="connector-auth-docs"
-        className="mt-4 rounded-lg border border-stroke-default bg-card p-3"
-      >
+      <section aria-labelledby="connector-auth-docs" className="mt-4 rounded-lg bg-card p-3">
         <div className="mb-1 flex items-center gap-2">
           <h2 id="connector-auth-docs" className="text-body font-medium">
             {tc('docList')}

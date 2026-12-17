@@ -22,7 +22,7 @@ import { BrandHero } from '../../components/BrandHero'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 
-import { badgeBox, cardSurfaceRaised, Button, badgeTextStyle } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, badgeTextStyle } from '@ihui/ui-native'
 /** 类型徽章色档(端内把 @ihui/types 的类型枚举映射成这七档) */
 export type MemoryTypeTone = 'blue' | 'violet' | 'amber' | 'emerald' | 'rose' | 'cyan' | 'gray'
 
@@ -270,7 +270,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     card: {
-      ...cardSurfaceRaised(tk, 'subtle'),
+      ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,
       gap: rnSpacing['sm-loose'],
     },
@@ -315,7 +315,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     input: {
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.field,
+      borderColor: tk.stroke.default,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.sm,

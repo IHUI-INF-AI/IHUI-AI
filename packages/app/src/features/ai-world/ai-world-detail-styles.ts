@@ -5,7 +5,7 @@
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { cardSurfaceRaised } from '@ihui/ui-native'
+import { cardSurface } from '@ihui/ui-native'
 
 export function createAiWorldDetailStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
@@ -25,7 +25,7 @@ export function createAiWorldDetailStyles(tk: AppThemeTokens) {
     },
     scroll: { padding: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom },
     card: {
-      ...cardSurfaceRaised(tk, 'subtle'),
+      ...cardSurface(tk),
       padding: rnSpacing.md,
       gap: rnSpacing['sm-loose'],
     },

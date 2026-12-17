@@ -224,7 +224,7 @@ export function CoveragePanel({ connectors, onRefresh }: CoveragePanelProps) {
   const totalOperations = catalog ? catalog.totals.apis : 0
 
   return (
-    <section className="space-y-3 rounded-lg border border-stroke-subtle bg-card p-4">
+    <section className="space-y-3 rounded-lg bg-card p-4">
       <header className="flex flex-wrap items-center gap-2.5">
         <div className="min-w-0 flex-1">
           <h2 className="section-title-sm text-foreground">平台 API 目录覆盖</h2>
@@ -274,7 +274,7 @@ export function CoveragePanel({ connectors, onRefresh }: CoveragePanelProps) {
           正在加载目录…
         </div>
       ) : error ? (
-        <div className="space-y-2 rounded-md border border-stroke-danger/50 bg-destructive/10 p-3">
+        <div className="space-y-2 rounded-md border border-stroke-danger-soft bg-destructive/10 p-3">
           <p className="text-label text-destructive">目录加载失败,请稍后重试</p>
           <Button variant="outline" size="sm" onClick={() => void refetch()}>
             <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
@@ -282,7 +282,7 @@ export function CoveragePanel({ connectors, onRefresh }: CoveragePanelProps) {
           </Button>
         </div>
       ) : catalog?.catalog_state === 'unjudged' ? (
-        <div className="flex flex-col items-center gap-2 rounded-md border border-stroke-subtle bg-muted/20 py-10 text-center">
+        <div className="flex flex-col items-center gap-2 rounded-md bg-muted/20 py-10 text-center">
           <Unplug className="h-7 w-7 text-muted-foreground" />
           <p className="text-body font-medium text-foreground">目录台账未就绪(未判定)</p>
           <p className="max-w-md text-size-caption text-muted-foreground">
@@ -302,7 +302,7 @@ export function CoveragePanel({ connectors, onRefresh }: CoveragePanelProps) {
         <>
           <CoverageProbeSummary catalog={catalog} />
           {(catalog.unenumerated_domains ?? []).length > 0 ? (
-            <div className="space-y-1.5 rounded-md border border-stroke-subtle bg-muted/20 p-2.5">
+            <div className="space-y-1.5 rounded-md bg-muted/20 p-2.5">
               <p className="text-size-caption font-medium text-foreground">
                 未展开域 {catalog.unenumerated_domains.length} 个(台账遗留,未纳入下方分组)
               </p>

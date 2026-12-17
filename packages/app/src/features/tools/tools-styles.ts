@@ -12,7 +12,7 @@ import {
 } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { cardSurfaceRaised } from '@ihui/ui-native'
+import { cardSurface } from '@ihui/ui-native'
 
 /** 工具中心共享屏样式(Wave2 tools 域;颜色全部走既有 token,零硬编码)。 */
 export function createToolsStyles(tk: AppThemeTokens) {
@@ -45,7 +45,7 @@ export function createToolsStyles(tk: AppThemeTokens) {
     cardInRow: { flex: 1 },
     cardPlaceholder: { flex: 1 },
     card: {
-      ...cardSurfaceRaised(tk, 'subtle'),
+      ...cardSurface(tk),
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing['sm-loose'],
@@ -74,7 +74,7 @@ export function createToolsStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     errorBox: {
-      ...cardSurfaceRaised(tk, 'subtle'),
+      ...cardSurface(tk),
       alignItems: 'center',
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing['2xl'],

@@ -64,17 +64,17 @@ const STATUS_META = {
   running: {
     labelKey: 'statusRunning',
     dot: 'bg-amber-500',
-    chip: 'border-stroke-warning/20 bg-amber-500/10 text-amber-700 dark:text-amber-300',
+    chip: 'border-stroke-warning-soft bg-amber-500/10 text-amber-700 dark:text-amber-300',
   },
   completed: {
     labelKey: 'statusCompleted',
     dot: 'bg-emerald-500',
-    chip: 'border-stroke-success/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+    chip: 'border-stroke-success-soft bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
   },
   failed: {
     labelKey: 'statusFailed',
     dot: 'bg-destructive',
-    chip: 'border-stroke-danger/20 bg-destructive/10 text-destructive',
+    chip: 'border-stroke-danger-soft bg-destructive/10 text-destructive',
   },
   canceled: {
     labelKey: 'statusCanceled',
@@ -205,7 +205,7 @@ export function TaskRow({
       onClick={onSelect}
       data-testid={`agent-task-row-${task.taskId}`}
       className={cn(
-        'group w-full rounded-md border border-stroke-default bg-card p-4 text-left transition-colors',
+        'group w-full rounded-md bg-card p-4 text-left transition-colors',
         'hover:border-stroke-strong hover:bg-accent/30',
         selected ? 'border-stroke-selected ring-1 ring-stroke-selected' : 'border-stroke-default',
       )}
@@ -255,7 +255,7 @@ export function WorkspaceCard({ compact = false }: { compact?: boolean }) {
   const [pickerOpen, setPickerOpen] = React.useState(false)
 
   return (
-    <div className={cn('rounded-xl border border-stroke-default bg-card p-3', compact && 'p-2.5')}>
+    <div className={cn('rounded-xl bg-card p-3', compact && 'p-2.5')}>
       <div className="flex items-start gap-2.5">
         <span className="rounded-md bg-amber-500/10 p-1.5 text-amber-600">
           <Folder className="h-4 w-4" />
@@ -312,7 +312,7 @@ export function WorkspaceCard({ compact = false }: { compact?: boolean }) {
 export function GuideCard() {
   const t = useTranslations('agentTaskCenter')
   return (
-    <div className="rounded-xl border border-stroke-default bg-card p-5">
+    <div className="rounded-xl bg-card p-5">
       <div className="flex items-center gap-2">
         <span className="rounded-lg bg-primary/10 p-2 text-primary">
           <Sparkles className="h-4 w-4" />
@@ -339,7 +339,7 @@ export function GuideCard() {
           </div>
         ))}
       </div>
-      <div className="mt-5 flex items-start gap-2 rounded-lg border border-stroke-warning/20 bg-amber-500/10 p-3 text-caption leading-relaxed text-amber-800 dark:text-amber-200">
+      <div className="mt-5 flex items-start gap-2 rounded-lg border border-stroke-warning-soft bg-amber-500/10 p-3 text-caption leading-relaxed text-amber-800 dark:text-amber-200">
         <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
         <p>{t('guidePendingHint')}</p>
       </div>
@@ -400,7 +400,7 @@ function Timeline({ task }: { task: AgentTaskView }) {
             >
               <StepIcon kind={kind} />
             </span>
-            <div className="min-w-0 flex-1 rounded-lg border border-stroke-default bg-background px-3 py-2.5">
+            <div className="min-w-0 flex-1 rounded-lg bg-background px-3 py-2.5">
               <div className="flex flex-wrap items-center gap-1.5">
                 <p className="text-label font-medium">{stepTitle(step, t)}</p>
                 {step.approval ? <ApprovalChip state={step.approval.state} /> : null}
@@ -459,7 +459,7 @@ export function TaskDetail({
 
   return (
     <div className="space-y-4" data-testid="agent-task-detail">
-      <div className="rounded-xl border border-stroke-default bg-card p-5">
+      <div className="rounded-xl bg-card p-5">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
             <p className="text-caption font-medium text-muted-foreground">{t('detailTitle')}</p>
@@ -496,7 +496,7 @@ export function TaskDetail({
         </div>
 
         {pending ? (
-          <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-stroke-warning/25 bg-amber-500/10 p-3 text-amber-800 dark:text-amber-200">
+          <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-stroke-warning-soft bg-amber-500/10 p-3 text-amber-800 dark:text-amber-200">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
             <div className="min-w-0 flex-1 text-caption leading-relaxed">
               <p className="font-medium">{t('approvalBannerTitle')}</p>
@@ -509,7 +509,7 @@ export function TaskDetail({
         ) : null}
 
         {outcome.kind === 'result' ? (
-          <div className="mt-4 rounded-lg border border-stroke-success/20 bg-emerald-500/10 p-3">
+          <div className="mt-4 rounded-lg border border-stroke-success-soft bg-emerald-500/10 p-3">
             <p className="flex items-center gap-1.5 text-caption font-semibold text-emerald-700 dark:text-emerald-300">
               <CheckCircle2 className="h-3.5 w-3.5" />
               {ta('result')}
@@ -519,7 +519,7 @@ export function TaskDetail({
         ) : null}
 
         {outcome.kind === 'error' ? (
-          <div className="mt-4 rounded-lg border border-stroke-danger/20 bg-destructive/10 p-3">
+          <div className="mt-4 rounded-lg border border-stroke-danger-soft bg-destructive/10 p-3">
             <p className="flex items-center gap-1.5 text-caption font-semibold text-destructive">
               <XCircle className="h-3.5 w-3.5" />
               {ta('error')}
@@ -549,7 +549,7 @@ export function TaskDetail({
                 }}
                 placeholder={t('injectPlaceholder')}
                 maxLength={2000}
-                className="h-8 min-w-0 flex-1 rounded-md border border-stroke-field bg-background px-2.5 text-label outline-none transition-colors placeholder:text-muted-foreground focus:border-stroke-focus"
+                className="h-8 min-w-0 flex-1 rounded-md border border-stroke-default bg-background px-2.5 text-label outline-none transition-colors placeholder:text-muted-foreground focus:border-stroke-focus"
                 data-testid="agent-task-inject-input"
               />
               <Button
@@ -595,7 +595,7 @@ export function TaskDetail({
         </div>
       </div>
 
-      <div className="rounded-xl border border-stroke-default bg-card p-5">
+      <div className="rounded-xl bg-card p-5">
         <div className="flex items-center justify-between gap-2">
           <h3 className="section-title-sm">{t('timeline')}</h3>
           <span className="text-caption text-muted-foreground">{t('timelineHint')}</span>
@@ -646,7 +646,7 @@ export function EmptyState({ mode, onNew }: { mode: Mode; onNew: () => void }) {
   const t = useTranslations('agentTaskCenter')
   const isCurrent = mode === 'current'
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-stroke-default bg-muted/15 px-6 py-16 text-center">
+    <div className="flex flex-col items-center justify-center rounded-xl bg-muted/15 px-6 py-16 text-center">
       <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-background text-muted-foreground shadow-elevation-sm">
         <ListChecks className="h-5 w-5" />
       </span>

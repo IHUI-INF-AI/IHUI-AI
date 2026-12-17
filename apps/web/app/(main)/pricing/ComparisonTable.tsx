@@ -34,19 +34,14 @@ export function ComparisonTable(): React.JSX.Element {
   return (
     <section className="mx-auto mt-14 max-w-5xl">
       <div className="text-center">
-        <h2 className="page-heading">
-          {t('comparison.title')}
-        </h2>
+        <h2 className="page-heading">{t('comparison.title')}</h2>
         <p className="mx-auto mt-2 max-w-2xl text-body text-muted-foreground min-[768px]:text-base">
           {t('comparison.subtitle')}
         </p>
       </div>
       <ul className="mt-8 grid grid-cols-2 gap-3 min-[640px]:grid-cols-3 min-[1024px]:grid-cols-5">
         {CAPABILITY_KEYS.map((key) => (
-          <li
-            key={key}
-            className="flex items-center gap-2 rounded-md border border-stroke-default bg-card p-2 text-body"
-          >
+          <li key={key} className="flex items-center gap-2 rounded-md bg-card p-2 text-body">
             <Check className="h-4 w-4 shrink-0 text-emerald-500" />
             <span className="font-medium">{t(key)}</span>
           </li>

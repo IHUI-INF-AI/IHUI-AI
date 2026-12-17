@@ -74,16 +74,16 @@ export default function MemoryScopePage() {
     return (
       <div className="mx-auto w-full max-w-4xl space-y-4">
         <div className="flex items-center gap-3">
-          <Button aria-label="返回记忆列表" asChild variant="ghost" size="icon">
+          <Button aria-label="复制链接" asChild variant="ghost" size="icon">
             <Link href="/memory">
               <ArrowLeft className="h-4 w-4" />
             </Link>
           </Button>
           <h1 className="text-heading font-bold">无效的作用域</h1>
         </div>
-        <div className="flex items-center gap-2 rounded-md border border-stroke-danger/50 bg-destructive/10 p-3 text-body text-destructive">
+        <div className="flex items-center gap-2 rounded-md border border-stroke-danger-soft bg-destructive/10 p-3 text-body text-destructive">
           <AlertCircle className="h-4 w-4 shrink-0" />
-          作用域 &ldquo;{rawScope}&rdquo; 不存在，有效值：全局、项目、会话、用户
+          作用域 &ldquo;{rawScope}&rdquo; 不存在,有效值:global / project / session / user
         </div>
       </div>
     )
@@ -93,7 +93,7 @@ export default function MemoryScopePage() {
     <div className="px-4 py-4 mx-auto w-full max-w-5xl space-y-5">
       <header className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <Button aria-label="返回记忆列表" asChild variant="ghost" size="icon">
+          <Button aria-label="复制链接" asChild variant="ghost" size="icon">
             <Link href="/memory">
               <ArrowLeft className="h-4 w-4" />
             </Link>
@@ -129,7 +129,7 @@ export default function MemoryScopePage() {
       </div>
 
       {error && (
-        <div className="flex items-center gap-2 rounded-md border border-stroke-danger/50 bg-destructive/10 p-3 text-body text-destructive">
+        <div className="flex items-center gap-2 rounded-md border border-stroke-danger-soft bg-destructive/10 p-3 text-body text-destructive">
           <AlertCircle className="h-4 w-4 shrink-0" />
           {error}
         </div>
@@ -143,7 +143,7 @@ export default function MemoryScopePage() {
       )}
 
       {!loading && !error && filtered.length === 0 && (
-        <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-stroke-default bg-card py-8 text-center">
+        <div className="flex flex-col items-center justify-center gap-3 rounded-lg bg-card py-8 text-center">
           <Brain className="h-10 w-10 text-muted-foreground/50" />
           <p className="text-label text-muted-foreground">该作用域下还没有记忆条目</p>
           <div className="flex flex-wrap items-center justify-center gap-2">

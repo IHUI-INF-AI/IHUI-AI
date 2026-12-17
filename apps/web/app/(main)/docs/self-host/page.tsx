@@ -74,7 +74,7 @@ export default function SelfHostPage() {
 
       {/* Hero */}
       <header className="space-y-4 text-center">
-        <div className="inline-flex items-center gap-2 rounded border border-stroke-default bg-card px-3 py-1 text-label font-medium text-muted-foreground">
+        <div className="inline-flex items-center gap-2 rounded bg-card px-3 py-1 text-label font-medium text-muted-foreground">
           <Container className="h-3.5 w-3.5" />
           自托管部署
         </div>
@@ -90,7 +90,7 @@ export default function SelfHostPage() {
       {/* 方式一:Docker Compose */}
       <section id="docker-compose" className="mt-16 space-y-6">
         <h2 className="page-title">方式一:Docker Compose 单机版(5 分钟)</h2>
-        <div className="rounded-lg border border-stroke-default bg-card p-3 space-y-4">
+        <div className="rounded-lg bg-card p-3 space-y-4">
           <p className="font-[weight:inherit] text-body text-muted-foreground">
             适合个人开发者、小团队、PoC 验证。一台服务器即可运行全部服务。
           </p>
@@ -143,7 +143,7 @@ open http://localhost:8801
 # 管理员:admin(口令由部署环境注入,首次登录后立即改密)`}
           />
 
-          <div className="font-[weight:inherit] rounded-lg border border-stroke-default bg-background p-3 text-body">
+          <div className="font-[weight:inherit] rounded-lg bg-background p-3 text-body">
             <p className="font-semibold">服务端口</p>
             <ul className="ml-4 mt-2 list-disc space-y-1 text-muted-foreground">
               <li>
@@ -169,7 +169,7 @@ open http://localhost:8801
       {/* 方式二:K8s */}
       <section id="kubernetes" className="mt-16 space-y-6">
         <h2 className="page-title">方式二:Kubernetes Helm Chart(高可用)</h2>
-        <div className="rounded-lg border border-stroke-default bg-card p-3 space-y-4">
+        <div className="rounded-lg bg-card p-3 space-y-4">
           <p className="font-[weight:inherit] text-body text-muted-foreground">
             适合企业生产环境,支持水平扩展、滚动升级、自动备份、监控告警。
           </p>
@@ -275,7 +275,7 @@ kubectl get ingress -n ihui`}
       <section id="ops" className="mt-16 space-y-6">
         <h2 className="page-title">运维与监控</h2>
         <div className="grid gap-4 min-[768px]:grid-cols-2">
-          <div className="rounded-lg border border-stroke-default bg-card p-3">
+          <div className="rounded-lg bg-card p-3">
             <h3 className="flex items-center section-title">
               <BarChart3 className="mr-1.5 inline h-5 w-5" />
               监控
@@ -294,7 +294,7 @@ kubectl get ingress -n ihui`}
               <li>日志:JSON 格式,对接 ELK / Loki</li>
             </ul>
           </div>
-          <div className="rounded-lg border border-stroke-default bg-card p-3">
+          <div className="rounded-lg bg-card p-3">
             <h3 className="flex items-center section-title">
               <Save className="mr-1.5 inline h-5 w-5" />
               备份
@@ -312,7 +312,7 @@ kubectl get ingress -n ihui`}
       </section>
 
       {/* 下一步 */}
-      <section className="mt-16 rounded-lg border border-stroke-default bg-gradient-to-br from-primary/5 to-primary/10 p-3 text-center">
+      <section className="mt-16 rounded-lg bg-gradient-to-br from-primary/5 to-primary/10 p-3 text-center">
         <h2 className="page-title">下一步</h2>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <a

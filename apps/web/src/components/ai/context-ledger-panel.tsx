@@ -44,10 +44,7 @@ export function ContextLedgerBreakdown({ ledger }: { ledger: ContextLedgerRecord
   const usageByCategory = new Map(ledger.categories.map((item) => [item.category, item]))
 
   return (
-    <div
-      className="mt-3 rounded-md border border-stroke-subtle bg-muted/20 p-2.5"
-      data-testid="context-ledger"
-    >
+    <div className="mt-3 rounded-md bg-muted/20 p-2.5" data-testid="context-ledger">
       <div className="mb-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-size-caption">
         <span className="font-medium text-foreground" data-testid="context-ledger-round">
           第 {ledger.turnIndex} 轮

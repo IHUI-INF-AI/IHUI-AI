@@ -93,7 +93,7 @@ export function RichUseCasePage({
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />
       <PageShell as="main" back={backButton} className="mx-auto w-full max-w-6xl">
         <section className="space-y-5 text-center">
-          <div className="inline-flex items-center gap-2 rounded border border-stroke-default bg-card px-3 py-1 text-label font-medium text-muted-foreground">
+          <div className="inline-flex items-center gap-2 rounded bg-card px-3 py-1 text-label font-medium text-muted-foreground">
             <Icon className="h-3.5 w-3.5 text-primary" />
             {heroBadge}
           </div>
@@ -116,7 +116,7 @@ export function RichUseCasePage({
         </section>
 
         {problems.length > 0 && (
-          <section className="mt-16 rounded-lg border border-stroke-default bg-card p-3">
+          <section className="mt-16 rounded-lg bg-card p-3">
             <div className="flex items-center gap-3">
               <AlertTriangle className="h-6 w-6 text-destructive" />
               <h2 className="page-heading">{problemTitle}</h2>
@@ -142,10 +142,7 @@ export function RichUseCasePage({
             </h2>
             <div className="mt-8 grid grid-cols-1 gap-6 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-3">
               {capabilities.map((c, i) => (
-                <div
-                  key={c.title}
-                  className="rounded-lg border border-stroke-default bg-card p-3 shadow-elevation-sm"
-                >
+                <div key={c.title} className="rounded-lg bg-card p-3 shadow-elevation-sm">
                   <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-cta/10 section-title-sm text-primary">
                     {i + 1}
                   </div>
@@ -158,11 +155,11 @@ export function RichUseCasePage({
         )}
 
         {cases.length > 0 && (
-          <section className="mt-16 rounded-2xl border border-stroke-default bg-cta/5 p-3">
+          <section className="mt-16 rounded-2xl bg-cta/5 p-3">
             <h2 className="text-center page-heading">{casesTitle}</h2>
             <div className="mt-8 grid grid-cols-1 gap-6 min-[768px]:grid-cols-3">
               {cases.map((cs, i) => (
-                <div key={i} className="rounded-lg border border-stroke-default bg-card p-3">
+                <div key={i} className="rounded-lg bg-card p-3">
                   <h3 className="text-base font-semibold">{cs.title}</h3>
                   <p className="mt-2 text-body leading-relaxed text-muted-foreground">{cs.desc}</p>
                 </div>
@@ -184,7 +181,7 @@ export function RichUseCasePage({
             )}
             <div className="mt-8 grid grid-cols-1 gap-4 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-4">
               {toolchain.map((t, i) => (
-                <div key={i} className="rounded-lg border border-stroke-default bg-card p-3">
+                <div key={i} className="rounded-lg bg-card p-3">
                   <h3 className="section-title-sm">{t.name}</h3>
                   <p className="mt-2 text-label leading-relaxed text-muted-foreground">
                     {t.purpose}
@@ -195,7 +192,7 @@ export function RichUseCasePage({
           </section>
         )}
 
-        <section className="mt-16 rounded-lg border border-stroke-default bg-card p-3 text-center">
+        <section className="mt-16 rounded-lg bg-card p-3 text-center">
           <Sparkles className="mx-auto h-10 w-10 text-primary" />
           <h2 className="mt-4 page-heading">{ctaTitle}</h2>
           <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">
@@ -210,7 +207,7 @@ export function RichUseCasePage({
             </Link>
             <Link
               href="/use-cases"
-              className="inline-flex h-11 items-center justify-center rounded-md border border-stroke-field bg-background px-8 text-body font-medium hover:bg-accent"
+              className="inline-flex h-11 items-center justify-center rounded-md border border-stroke-default bg-background px-8 text-body font-medium hover:bg-accent"
             >
               {ctaSecondaryLabel} <ArrowRight className="ml-2 h-4 w-4" />
             </Link>

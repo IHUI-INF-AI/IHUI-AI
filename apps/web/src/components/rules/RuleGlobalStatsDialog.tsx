@@ -88,7 +88,7 @@ function RuleGlobalStatsDialog({ onClose }: RuleGlobalStatsDialogProps) {
       className="fixed inset-0 z-modal flex items-center justify-center bg-white/40 p-3 dark:bg-black/40"
       onClick={(e) => e.target === e.currentTarget && onClose?.()}
     >
-      <div className="flex max-h-[80vh] w-full max-w-lg flex-col space-y-3 rounded-lg border border-stroke-default bg-card p-3 shadow-elevation-lg">
+      <div className="flex max-h-[80vh] w-full max-w-lg flex-col space-y-3 rounded-lg bg-card p-3 shadow-elevation-lg">
         <div className="flex items-center justify-between">
           <span className="section-title-sm">
             <BarChart3 className="mr-1 inline h-3.5 w-3.5" />
@@ -103,7 +103,7 @@ function RuleGlobalStatsDialog({ onClose }: RuleGlobalStatsDialogProps) {
             {tCommon('loading')}
           </div>
         ) : error ? (
-          <div className="font-[weight:inherit] rounded-md border border-stroke-danger/50 bg-destructive/10 px-3 py-2 text-label text-destructive">
+          <div className="font-[weight:inherit] rounded-md border border-stroke-danger-soft bg-destructive/10 px-3 py-2 text-label text-destructive">
             {error}
           </div>
         ) : stats ? (
@@ -131,7 +131,7 @@ function RuleGlobalStatsDialog({ onClose }: RuleGlobalStatsDialogProps) {
                   stats.topRules.map((r, idx) => (
                     <div
                       key={r.id}
-                      className="flex items-center gap-2 rounded-md border border-stroke-default bg-background px-2 py-1"
+                      className="flex items-center gap-2 rounded-md bg-background px-2 py-1"
                     >
                       <span className="w-4 text-right text-size-badge text-muted-foreground">
                         {idx + 1}

@@ -194,7 +194,7 @@ export default function UseCasesIndexPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />
       <PageShell as="main" className="mx-auto w-full max-w-6xl">
         <section className="space-y-5 text-center">
-          <div className="inline-flex items-center gap-2 rounded border border-stroke-default bg-card px-3 py-1 text-label font-medium text-muted-foreground">
+          <div className="inline-flex items-center gap-2 rounded bg-card px-3 py-1 text-label font-medium text-muted-foreground">
             <Sparkles className="h-3.5 w-3.5 text-primary" />
             15 个可落地场景
           </div>
@@ -225,7 +225,7 @@ export default function UseCasesIndexPage() {
                   <Link
                     key={uc.slug}
                     href={`/use-cases/${uc.slug}`}
-                    className="group rounded-lg border border-stroke-default bg-card p-3 shadow-elevation-sm"
+                    className="group rounded-lg bg-card p-3 shadow-elevation-sm"
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">

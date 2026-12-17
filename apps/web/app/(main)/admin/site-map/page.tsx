@@ -110,7 +110,7 @@ export default function AdminSiteMapPage() {
             { label: '我的公司', value: counts.company },
             { label: '动态页面', value: dynamicCount },
           ].map((item) => (
-            <div key={item.label} className="border-stroke-default bg-card rounded-xl border p-4">
+            <div key={item.label} className="bg-card rounded-xl p-4">
               <p className="text-muted-foreground text-label">{item.label}</p>
               <p className="mt-1 text-display font-semibold tabular-nums">{item.value}</p>
             </div>
@@ -197,7 +197,7 @@ export default function AdminSiteMapPage() {
               ))}
           </div>
         ) : (
-          <div className="border-stroke-default bg-card mt-6 rounded-xl border p-8 text-center">
+          <div className="bg-card mt-6 rounded-xl p-8 text-center">
             <p className="text-body font-medium">没有匹配的页面</p>
             <p className="text-muted-foreground mt-1 text-label">
               换个中文页名或路径关键词，或切回「全部页面」。

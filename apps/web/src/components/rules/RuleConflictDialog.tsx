@@ -111,7 +111,7 @@ function RuleConflictDialog({ rules, onClose }: RuleConflictDialogProps) {
       className="fixed inset-0 z-modal flex items-center justify-center bg-white/40 p-3 dark:bg-black/40"
       onClick={(e) => e.target === e.currentTarget && onClose?.()}
     >
-      <div className="flex max-h-[85vh] w-full max-w-lg flex-col space-y-3 rounded-lg border border-stroke-default bg-card p-3 shadow-elevation-lg">
+      <div className="flex max-h-[85vh] w-full max-w-lg flex-col space-y-3 rounded-lg bg-card p-3 shadow-elevation-lg">
         <div className="flex items-center justify-between">
           <span className="section-title-sm">{t('conflictDetectTitle')}</span>
           <CloseButton aria-label={tCommon('close')} onClick={onClose} />
@@ -123,7 +123,7 @@ function RuleConflictDialog({ rules, onClose }: RuleConflictDialogProps) {
             {t('detecting')}
           </div>
         ) : error ? (
-          <div className="font-[weight:inherit] rounded-md border border-stroke-danger/50 bg-destructive/10 px-3 py-2 text-label text-destructive">
+          <div className="font-[weight:inherit] rounded-md border border-stroke-danger-soft bg-destructive/10 px-3 py-2 text-label text-destructive">
             {error}
           </div>
         ) : conflicts.length === 0 ? (
@@ -156,7 +156,7 @@ function RuleConflictDialog({ rules, onClose }: RuleConflictDialogProps) {
             {conflicts.map((conflict, idx) => (
               <div
                 key={`${conflict.type}-${idx}`}
-                className="space-y-1.5 rounded-md border border-stroke-default bg-background px-3 py-2"
+                className="space-y-1.5 rounded-md bg-background px-3 py-2"
               >
                 <div className="flex items-center gap-2">
                   <span

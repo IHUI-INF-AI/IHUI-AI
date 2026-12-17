@@ -53,7 +53,7 @@ export function CompareContent({
     <main className="mx-auto w-full max-w-6xl px-4 py-4">
       {/* Hero */}
       <section className="space-y-5 text-center">
-        <div className="inline-flex items-center gap-2 rounded border border-stroke-default bg-card px-3 py-1 text-label font-medium text-muted-foreground">
+        <div className="inline-flex items-center gap-2 rounded bg-card px-3 py-1 text-label font-medium text-muted-foreground">
           <Layers className="h-3.5 w-3.5 text-primary" />
           深度对比
         </div>
@@ -80,7 +80,7 @@ export function CompareContent({
       </section>
 
       {/* 对比表格 */}
-      <section className="mt-12 overflow-x-auto ui-card rounded-lg border border-stroke-default bg-card shadow-elevation-sm">
+      <section className="mt-12 overflow-x-auto ui-card rounded-lg bg-card shadow-elevation-sm">
         <table className="w-full">
           <thead>
             <tr className="bg-muted/30">
@@ -125,7 +125,7 @@ export function CompareContent({
       </p>
 
       {/* 总结 */}
-      <section className="mt-12 rounded-2xl border border-stroke-default bg-primary/5 p-3">
+      <section className="mt-12 rounded-2xl bg-primary/5 p-3">
         <div className="flex items-start gap-3">
           <Rocket className="h-6 w-6 shrink-0 text-primary" />
           <div>
@@ -138,7 +138,7 @@ export function CompareContent({
       </section>
 
       {/* CTA */}
-      <section className="mt-12 ui-hero rounded-2xl border border-stroke-default bg-card p-3 text-center">
+      <section className="mt-12 ui-hero rounded-2xl bg-card p-3 text-center">
         <Sparkles className="mx-auto h-10 w-10 text-primary" />
         <h2 className="mt-4 page-heading">30 分钟体验 IHUI AI</h2>
         <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">

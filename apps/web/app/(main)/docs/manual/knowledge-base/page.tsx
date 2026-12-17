@@ -60,7 +60,7 @@ export default function ManualKnowledgeBasePage() {
       {/* 什么是知识库 */}
       <section id="what-is-kb" className="mt-10 space-y-3">
         <h2 className="text-heading font-bold">4.1 什么是知识库?</h2>
-        <div className="font-[weight:inherit] rounded-lg border border-stroke-default bg-card p-3 space-y-2 text-body text-muted-foreground">
+        <div className="font-[weight:inherit] rounded-lg bg-card p-3 space-y-2 text-body text-muted-foreground">
           <p>
             <strong>知识库 = 你上传的文档 + AI 检索系统</strong>。Agent 对话时,先从知识库找相关内容,
             再基于找到的内容回答,每个回答都附引用编号 [1] [2] [3]。
@@ -94,7 +94,7 @@ export default function ManualKnowledgeBasePage() {
       {/* 新建知识库 */}
       <section id="create-kb" className="mt-10 space-y-3">
         <h2 className="text-heading font-bold">4.2 新建知识库</h2>
-        <div className="font-[weight:inherit] rounded-lg border border-stroke-default bg-card p-3 space-y-3 text-body text-muted-foreground">
+        <div className="font-[weight:inherit] rounded-lg bg-card p-3 space-y-3 text-body text-muted-foreground">
           <ol className="ml-4 list-decimal space-y-1">
             <li>左侧栏点击"知识库" → 右上角"+ 新建知识库"</li>
             <li>
@@ -128,7 +128,7 @@ export default function ManualKnowledgeBasePage() {
       {/* 上传文档 */}
       <section id="upload-docs" className="mt-10 space-y-3">
         <h2 className="text-heading font-bold">4.3 上传文档</h2>
-        <div className="font-[weight:inherit] rounded-lg border border-stroke-default bg-card p-3 space-y-3 text-body text-muted-foreground">
+        <div className="font-[weight:inherit] rounded-lg bg-card p-3 space-y-3 text-body text-muted-foreground">
           <ol className="ml-4 list-decimal space-y-1">
             <li>知识库详情页点击"上传文档"或拖拽文件到上传区</li>
             <li>
@@ -182,7 +182,7 @@ export default function ManualKnowledgeBasePage() {
       {/* 检索测试 */}
       <section id="test-search" className="mt-10 space-y-3">
         <h2 className="text-heading font-bold">4.4 检索测试(验证效果)</h2>
-        <div className="font-[weight:inherit] rounded-lg border border-stroke-default bg-card p-3 space-y-2 text-body text-muted-foreground">
+        <div className="font-[weight:inherit] rounded-lg bg-card p-3 space-y-2 text-body text-muted-foreground">
           <ol className="ml-4 list-decimal space-y-1">
             <li>知识库详情页 → "检索测试"标签</li>
             <li>
@@ -211,7 +211,7 @@ export default function ManualKnowledgeBasePage() {
       {/* 挂载到 Agent */}
       <section id="attach-agent" className="mt-10 space-y-3">
         <h2 className="text-heading font-bold">4.5 挂载到 Agent</h2>
-        <div className="font-[weight:inherit] rounded-lg border border-stroke-default bg-card p-3 space-y-3 text-body text-muted-foreground">
+        <div className="font-[weight:inherit] rounded-lg bg-card p-3 space-y-3 text-body text-muted-foreground">
           <ol className="ml-4 list-decimal space-y-1">
             <li>左侧栏"我的 Agent" → 编辑目标 Agent</li>
             <li>左侧"知识库"区域 → "+ 添加知识库"</li>
@@ -243,7 +243,7 @@ export default function ManualKnowledgeBasePage() {
       {/* 管理文档 */}
       <section id="manage-docs" className="mt-10 space-y-3">
         <h2 className="text-heading font-bold">4.6 管理文档</h2>
-        <div className="font-[weight:inherit] rounded-lg border border-stroke-default bg-card p-3 space-y-2 text-body text-muted-foreground">
+        <div className="font-[weight:inherit] rounded-lg bg-card p-3 space-y-2 text-body text-muted-foreground">
           <ul className="ml-4 list-disc space-y-1">
             <li>
               <strong>查看</strong>:知识库详情页 → 文档列表

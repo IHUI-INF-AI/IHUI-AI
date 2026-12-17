@@ -376,7 +376,7 @@ export function TaskDetailDialog({
 
             {/* 状态流转 */}
             {legalTargets?.length > 0 && (
-              <div className="space-y-2 rounded-md border border-stroke-default p-2.5">
+              <div className="space-y-2 rounded-md p-2.5">
                 <Label className="flex items-center gap-1.5 text-label font-medium">
                   <ArrowRightCircle className="h-3.5 w-3.5" />
                   <CenteredText>{t('transition')}</CenteredText>
@@ -399,7 +399,7 @@ export function TaskDetailDialog({
                             ? STATUS_BADGE_CLASS[status]
                             : isLegal
                               ? 'border border-stroke-default bg-background hover:bg-accent'
-                              : 'cursor-not-allowed border border-stroke-subtle bg-muted/30 text-muted-foreground/40',
+                              : 'cursor-not-allowed bg-muted/30 text-muted-foreground/40',
                         )}
                       >
                         {t(status)}
@@ -448,7 +448,7 @@ export function TaskDetailDialog({
               </span>
             </div>
             {mergedChanges.length === 0 ? (
-              <div className="rounded-md border border-stroke-default border-dashed py-3 text-center text-label text-muted-foreground">
+              <div className="rounded-md py-3 text-center text-label text-muted-foreground">
                 {deliverablesLoading ? td('loading') : td('filesEmpty')}
               </div>
             ) : (

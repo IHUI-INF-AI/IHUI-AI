@@ -182,7 +182,7 @@ export default function ConversationsPage() {
                 const isExpanded = expandedId === c.conversationId
                 const isEditing = editingId === c.conversationId
                 return (
-                  <div key={c.id} className="rounded-lg border border-stroke-default bg-card p-3">
+                  <div key={c.id} className="rounded-lg bg-card p-3">
                     <div className="flex items-center gap-3">
                       <button
                         onClick={() => toggleExpand(c.conversationId)}

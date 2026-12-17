@@ -13,7 +13,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { Button, Refreshable, badgeBox, badgeTextStyle, cardSurfaceRaised } from '@ihui/ui-native'
+import { Button, Refreshable, badgeBox, badgeTextStyle, cardSurface } from '@ihui/ui-native'
 /**
  * ConnectorsScreen — 跨端共享「连接器管理屏」(G-921 第二枚,2026-10-21)。
  *
@@ -304,7 +304,7 @@ function createStyles(tk: AppThemeTokens) {
     body: { flex: 1 },
     bodyContent: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     quickBox: {
-      ...cardSurfaceRaised(tk),
+      ...cardSurface(tk),
       marginBottom: rnSpacing.md,
       paddingVertical: rnSpacing.md,
     },
@@ -343,7 +343,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.error.onBg,
     },
     card: {
-      ...cardSurfaceRaised(tk, 'subtle'),
+      ...cardSurface(tk),
       marginBottom: rnSpacing.md,
       padding: rnSpacingFor.cardPad,
     },

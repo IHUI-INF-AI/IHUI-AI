@@ -43,9 +43,9 @@ import { cn } from '../lib/utils'
 
 const cardVariants = cva(
   [
-    // 描边色必须显式给：Tailwind 的 `border` 只管宽度，不写颜色会落到 currentColor，
-    // 选中时文字变主色，边框会跟着变成主色 —— 看起来像"整卡高亮"，与本意不符。
-    'cursor-pointer rounded-md border border-stroke-default p-3 transition-colors',
+    // 未选中不画可见描边(静息靠底色/悬浮反馈),只留透明边框占位;
+    // 选中态由 border-stroke-selected 上色,几何宽度不变。
+    'cursor-pointer rounded-md border border-transparent p-3 transition-colors',
     'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
     'disabled:pointer-events-none disabled:opacity-50',
   ].join(' '),

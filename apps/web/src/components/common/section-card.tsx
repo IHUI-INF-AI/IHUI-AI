@@ -21,7 +21,7 @@ export function SectionCard({
   children: React.ReactNode
 }) {
   return (
-    <section className="rounded-lg border border-stroke-subtle bg-card p-3">
+    <section className="rounded-lg bg-card p-3">
       <div className="mb-2 flex items-center justify-between gap-2">
         <h2 className="section-title-sm">{title}</h2>
         {actions}

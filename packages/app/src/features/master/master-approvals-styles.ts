@@ -16,7 +16,7 @@ import {
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { cardSurfaceRaised } from '@ihui/ui-native'
+import { cardSurface } from '@ihui/ui-native'
 
 export function createApprovalStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
@@ -51,7 +51,7 @@ export function createApprovalStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     card: {
-      ...cardSurfaceRaised(tk),
+      ...cardSurface(tk),
       padding: rnSpacing['sm-loose'],
       gap: rnSpacing.xs,
     },

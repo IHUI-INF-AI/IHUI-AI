@@ -13,7 +13,12 @@
  * 集中到购买中枢,用户不必在充值页/订阅页之间来回找。
  */
 import * as React from 'react'
-import { TOPUP_QUICK_AMOUNTS as QUICK_AMOUNTS, TOPUP_MIN_YUAN as MIN_YUAN, TOPUP_MAX_YUAN as MAX_YUAN, TOPUP_DEFAULT_YUAN as DEFAULT_YUAN } from '@ihui/shared/constants/topup'
+import {
+  TOPUP_QUICK_AMOUNTS as QUICK_AMOUNTS,
+  TOPUP_MIN_YUAN as MIN_YUAN,
+  TOPUP_MAX_YUAN as MAX_YUAN,
+  TOPUP_DEFAULT_YUAN as DEFAULT_YUAN,
+} from '@ihui/shared/constants/topup'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Loader2, Wallet } from 'lucide-react'
@@ -149,7 +154,7 @@ export function TopupTab() {
 
           <div
             className={cn(
-              'flex items-start gap-2 rounded-md border border-stroke-subtle bg-muted/40 p-3',
+              'flex items-start gap-2 rounded-md bg-muted/40 p-3',
               'text-label text-muted-foreground',
             )}
           >

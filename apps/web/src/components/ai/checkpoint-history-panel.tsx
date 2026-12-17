@@ -50,7 +50,7 @@ export function CheckpointHistoryPanel({
   }
 
   return (
-    <div className="rounded-lg border border-stroke-default bg-card">
+    <div className="rounded-lg bg-card">
       <div className="flex items-center gap-2 px-4 py-2.5">
         <History className="h-4 w-4 text-primary" />
         <h3 className="section-title-sm">{t('title')}</h3>

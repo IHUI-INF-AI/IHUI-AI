@@ -93,7 +93,7 @@ function RuleEditDialog() {
       className="fixed inset-0 z-modal flex items-center justify-center bg-white/40 p-3 dark:bg-black/40"
       onClick={(e) => e.target === e.currentTarget && closeEditor()}
     >
-      <div className="w-full max-w-lg space-y-3 rounded-lg border border-stroke-default bg-card p-3 shadow-elevation-lg">
+      <div className="w-full max-w-lg space-y-3 rounded-lg bg-card p-3 shadow-elevation-lg">
         <div className="flex items-center justify-between">
           <span className="section-title-sm">
             {editingRule ? t('editRuleTitle') : t('newRule')}

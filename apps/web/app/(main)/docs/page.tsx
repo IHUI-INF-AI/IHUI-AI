@@ -189,7 +189,7 @@ export default function DocsIndexPage() {
         dangerouslySetInnerHTML={{ __html: jsonLdHtml(docsJsonLd) }}
       />
 
-      <section className="rounded-xl border border-stroke-default bg-gradient-to-br from-primary/5 via-card to-primary/10 p-4">
+      <section className="rounded-xl bg-gradient-to-br from-primary/5 via-card to-primary/10 p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 items-start gap-3">
             <span className="rounded-lg bg-primary/10 p-2">
@@ -209,7 +209,7 @@ export default function DocsIndexPage() {
                     key={label}
                     className={
                       label.startsWith('AI')
-                        ? 'rounded-md border border-stroke-brand-ai/70 bg-violet-50 px-2 py-0.5 text-label font-medium text-violet-700 dark:border-stroke-brand-ai dark:bg-violet-950/40 dark:text-violet-300'
+                        ? 'rounded-md border border-stroke-brand-ai-soft bg-violet-50 px-2 py-0.5 text-label font-medium text-violet-700 dark:border-stroke-brand-ai dark:bg-violet-950/40 dark:text-violet-300'
                         : 'rounded-md border border-stroke-default bg-background px-2 py-0.5 text-label text-muted-foreground'
                     }
                   >
@@ -244,7 +244,7 @@ export default function DocsIndexPage() {
         {docSections.map((section) => (
           <section
             key={section.title}
-            className="rounded-lg border border-stroke-default bg-card p-3"
+            className="rounded-lg bg-card p-3"
           >
             <div className="flex items-center gap-2">
               <span className="font-[weight:inherit] text-display">
@@ -282,7 +282,7 @@ export default function DocsIndexPage() {
       <RepositoryFilesSection />
       <ProjectFilesSection />
 
-      <div className="rounded-lg border border-stroke-default bg-gradient-to-br from-primary/5 to-primary/10 p-3 text-center">
+      <div className="rounded-lg bg-gradient-to-br from-primary/5 to-primary/10 p-3 text-center">
         <p className="font-[weight:inherit] text-body text-muted-foreground">
           文档未覆盖到的问题?{' '}
           <a href="https://www.aizhs.top/faq" className="text-primary underline">

@@ -64,31 +64,31 @@ const STATE_TONE: Record<
     soft: 'bg-amber-400',
     core: 'bg-amber-400',
     dot: 'bg-amber-400',
-    line: 'border-stroke-warning/30',
+    line: 'border-stroke-warning-soft',
   },
   listening: {
     soft: 'bg-emerald-400',
     core: 'bg-emerald-500',
     dot: 'bg-emerald-500',
-    line: 'border-stroke-success/30',
+    line: 'border-stroke-success-soft',
   },
   thinking: {
     soft: 'bg-sky-400',
     core: 'bg-sky-500',
     dot: 'bg-sky-500',
-    line: 'border-stroke-info/30',
+    line: 'border-stroke-info-soft',
   },
   speaking: {
     soft: 'bg-violet-500',
     core: 'bg-violet-500',
     dot: 'bg-violet-500',
-    line: 'border-stroke-brand-ai/30',
+    line: 'border-stroke-brand-ai-soft',
   },
   error: {
     soft: 'bg-destructive',
     core: 'bg-destructive',
     dot: 'bg-destructive',
-    line: 'border-stroke-danger/30',
+    line: 'border-stroke-danger-soft',
   },
 }
 
@@ -154,7 +154,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
         style={{ paddingTop: 'max(0.9rem, env(safe-area-inset-top))' }}
       >
         <div className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-md border border-stroke-subtle bg-card shadow-elevation-sm">
+          <span className="flex h-8 w-8 items-center justify-center rounded-md bg-card shadow-elevation-sm">
             <AudioLines className="h-4 w-4 text-foreground" aria-hidden />
           </span>
           <span className="text-size-body-sm font-semibold tracking-wide text-foreground">
@@ -179,7 +179,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
 
       {/* 状态胶囊:一个会呼吸的色点 + 一句话 */}
       <div className="relative z-10 mt-4 flex justify-center">
-        <div className="inline-flex items-center gap-2 rounded-md border border-stroke-subtle bg-card px-3.5 py-1.5 shadow-elevation-sm">
+        <div className="inline-flex items-center gap-2 rounded-md bg-card px-3.5 py-1.5 shadow-elevation-sm">
           <span
             className={cn(
               'h-1.5 w-1.5 rounded-full',
@@ -289,7 +289,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
       {/* 字幕:用户一句、助手一段,各自一张卡片 */}
       <div className="relative z-10 max-h-[42vh] space-y-3 overflow-y-auto px-5 pb-1">
         {heardText ? (
-          <div className="mx-auto max-w-md rounded-2xl border border-stroke-subtle bg-card px-4 py-3">
+          <div className="mx-auto max-w-md rounded-2xl bg-card px-4 py-3">
             <p className="text-size-badge font-semibold tracking-[0.12em] text-muted-foreground/60">
               你说
             </p>
@@ -300,7 +300,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
         ) : null}
 
         {saidText ? (
-          <div className="mx-auto max-w-md rounded-2xl border border-stroke-subtle bg-card px-5 py-4 shadow-elevation-md">
+          <div className="mx-auto max-w-md rounded-2xl bg-card px-5 py-4 shadow-elevation-md">
             <p className="text-size-badge font-semibold tracking-[0.12em] text-muted-foreground/60">
               回复
             </p>

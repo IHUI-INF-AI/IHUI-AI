@@ -303,7 +303,7 @@ export function MaintenanceDialog({ open, onOpenChange }: MaintenanceDialogProps
         )}
         <div className="space-y-3">
           {/* 一键解决风控向导(傻瓜式主入口,2026-10-10) */}
-          <div className="space-y-2 rounded-md border border-stroke-warning/50 bg-amber-500/10 p-3">
+          <div className="space-y-2 rounded-md border border-stroke-warning-soft bg-amber-500/10 p-3">
             <p className="text-body font-medium">{t('wizardTitle')}</p>
             {/* 24h 冷却常驻条:只要处于冷却期(无论哪个 Step)都显示,反复提醒“别登录” */}
             {lastResetAt && Date.now() - lastResetAt < 24 * 3600_000 && (
@@ -406,7 +406,7 @@ export function MaintenanceDialog({ open, onOpenChange }: MaintenanceDialogProps
             )}
             {/* 残留指纹审计面板:只在真的扫过之后出现(未扫过时 wizardAudit 为 null) */}
             {wizardAudit && (
-              <div className="space-y-1 rounded border border-stroke-subtle bg-background p-2">
+              <div className="space-y-1 rounded bg-background p-2">
                 <p className="text-label font-medium">{t('wizardAuditTitle')}</p>
                 {wizardAuditing && (
                   <p className="text-label text-muted-foreground">{t('wizardAuditScanning')}</p>

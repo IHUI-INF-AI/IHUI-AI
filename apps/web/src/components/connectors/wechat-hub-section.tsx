@@ -62,7 +62,7 @@ export function WechatHubSection() {
   }, [refresh])
 
   return (
-    <section className="space-y-2.5 rounded-lg border border-stroke-default bg-card p-4">
+    <section className="space-y-2.5 rounded-lg bg-card p-4">
       <div className="flex items-start gap-2">
         <PlatformIcon type="wechat" size={18} className="mt-0.5" />
         <div className="flex-1 space-y-0.5">
@@ -72,7 +72,7 @@ export function WechatHubSection() {
           </div>
           <p className="text-label text-muted-foreground">{t('wechatHubHint')}</p>
         </div>
-        <Button variant="ghost" size="sm" onClick={() => void refresh()} aria-label="刷新">
+        <Button variant="ghost" size="sm" onClick={() => void refresh()} aria-label="refresh">
           <RefreshCw className="h-3.5 w-3.5" />
         </Button>
       </div>
@@ -100,7 +100,7 @@ export function WechatHubSection() {
               {accounts.slice(0, 5).map((a) => (
                 <li
                   key={a.id}
-                  className="flex flex-wrap items-center gap-2 rounded-md border border-stroke-subtle bg-muted/20 px-3 py-1.5"
+                  className="flex flex-wrap items-center gap-2 rounded-md bg-muted/20 px-3 py-1.5"
                 >
                   <Workflow className="h-4 w-4 shrink-0 text-muted-foreground" />
                   <div className="min-w-0 flex-1">

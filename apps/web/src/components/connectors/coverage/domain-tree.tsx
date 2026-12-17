@@ -38,7 +38,7 @@ export function CoverageDomainTree({
   const domainApis = apis.filter((api) => api.domain === domain.key)
 
   return (
-    <section className="rounded-lg border border-stroke-subtle bg-card">
+    <section className="rounded-lg bg-card">
       <div className="flex flex-wrap items-center gap-2.5 px-3 py-2.5">
         <button
           type="button"

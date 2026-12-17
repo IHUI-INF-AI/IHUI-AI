@@ -23,7 +23,7 @@ export default function NewMemoryPage() {
   return (
     <div className="px-4 py-4 mx-auto w-full max-w-3xl space-y-5">
       <header className="flex items-center gap-3">
-        <Button aria-label="返回记忆列表" asChild variant="ghost" size="icon">
+        <Button aria-label="复制链接" asChild variant="ghost" size="icon">
           <Link href="/memory">
             <ArrowLeft className="h-4 w-4" />
           </Link>
@@ -34,7 +34,7 @@ export default function NewMemoryPage() {
         </div>
       </header>
 
-      <div className="rounded-lg border border-stroke-default bg-card p-3">
+      <div className="rounded-lg bg-card p-3">
         <MemoryForm onSubmit={handleSubmit} submitLabel="创建记忆" />
       </div>
     </div>

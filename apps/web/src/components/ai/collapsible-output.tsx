@@ -68,11 +68,7 @@ export function CollapsibleOutput({
   const hasBody = hasLines || hasContent || !!error
 
   return (
-    <Collapsible
-      open={open}
-      onOpenChange={setOpen}
-      className={cn('rounded-lg border border-stroke-default bg-card', className)}
-    >
+    <Collapsible open={open} onOpenChange={setOpen} className={cn('rounded-lg bg-card', className)}>
       <CollapsibleTrigger className="flex w-full items-center gap-2 px-3 py-2 text-left transition-colors hover:bg-accent/50">
         <StatusIcon className={cn('h-4 w-4 shrink-0', statusClassName)} />
         <span className="flex-1 truncate text-body font-medium">{title}</span>

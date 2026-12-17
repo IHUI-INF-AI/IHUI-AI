@@ -15,14 +15,7 @@ import {
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import {
-  Button,
-  badgeBox,
-  cardSurfaceRaised,
-  AppImage,
-  Loading,
-  Refreshable,
-} from '@ihui/ui-native'
+import { Button, badgeBox, cardSurface, AppImage, Loading, Refreshable } from '@ihui/ui-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CircleListItem, CircleListScreenProps } from '../../types'
 
@@ -208,7 +201,7 @@ export function CircleIndexScreen({
           style={styles.fab}
           pressedStyle={styles.fabPressed}
         >
-          <Plus size={ICON_SIZES['2xl']} color={tk.brand.ctaForeground} />
+          <Plus size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
         </Button>
       )}
     </PageShell>
@@ -244,7 +237,7 @@ function createStyles(tk: AppThemeTokens) {
       width: '100%',
     },
     card: {
-      ...cardSurfaceRaised(tk),
+      ...cardSurface(tk),
       width: '100%',
       marginBottom: rnSpacing.sm,
       overflow: 'hidden',

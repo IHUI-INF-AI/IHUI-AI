@@ -33,7 +33,7 @@ import {
   rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Button, cardSurfaceRaised, DocumentImage, ProgressBar, Tappable } from '@ihui/ui-native'
+import { Button, cardSurface, DocumentImage, ProgressBar, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -280,7 +280,7 @@ function AiTab({
         style={{ marginBottom: rnSpacing.sm }}
       />
       {error ? <PageError text={error} tk={tk} onRetry={() => void analyze()} /> : null}
-      <View style={[styles.card, cardSurfaceRaised(tk)]}>
+      <View style={[styles.card, cardSurface(tk)]}>
         <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
           拍小票，AI 三轮核对后落台账
         </Text>
@@ -316,7 +316,7 @@ function AiTab({
       </View>
 
       {result ? (
-        <View style={[styles.card, cardSurfaceRaised(tk)]}>
+        <View style={[styles.card, cardSurface(tk)]}>
           <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
             {t('eduProcurement.ai.resultTitle')}
           </Text>
@@ -442,7 +442,7 @@ function LedgerTab({
         />
       ) : (
         rows.map((row) => (
-          <View key={row.id} style={[styles.card, cardSurfaceRaised(tk)]}>
+          <View key={row.id} style={[styles.card, cardSurface(tk)]}>
             <View style={styles.rowBetween}>
               <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
                 {row.supplierName ?? '未填供应商'}
@@ -597,7 +597,7 @@ function SupplierTab({
         style={{ marginBottom: rnSpacing.sm }}
       />
       {error ? <PageError text={error} tk={tk} onRetry={() => void load()} /> : null}
-      <View style={[styles.card, cardSurfaceRaised(tk)]}>
+      <View style={[styles.card, cardSurface(tk)]}>
         <Text style={[styles.cardTitle, { color: tk.text.primary }]}>新增供应商</Text>
         <LabeledField
           colorScheme={resolvedTheme}
@@ -643,7 +643,7 @@ function SupplierTab({
         <Text style={[styles.meta, { color: tk.text.secondary }]}>还没有供应商</Text>
       ) : (
         rows.map((row) => (
-          <View key={row.id} style={[styles.card, cardSurfaceRaised(tk)]}>
+          <View key={row.id} style={[styles.card, cardSurface(tk)]}>
             <View style={styles.rowBetween}>
               <Text style={[styles.cardTitle, { color: tk.text.primary }]}>{row.name}</Text>
               <Text style={[styles.badge, { color: tk.text.secondary }]}>
@@ -725,13 +725,13 @@ function StatsTab({
               { label: '明细项数', value: `${stats.summary.itemCount} 项` },
               { label: '单均金额', value: money(stats.summary.avgAmount) },
             ].map((item) => (
-              <View key={item.label} style={[styles.metric, cardSurfaceRaised(tk)]}>
+              <View key={item.label} style={[styles.metric, cardSurface(tk)]}>
                 <Text style={[styles.meta, { color: tk.text.secondary }]}>{item.label}</Text>
                 <Text style={[styles.metricValue, { color: tk.text.primary }]}>{item.value}</Text>
               </View>
             ))}
           </View>
-          <View style={[styles.card, cardSurfaceRaised(tk)]}>
+          <View style={[styles.card, cardSurface(tk)]}>
             <Text style={[styles.cardTitle, { color: tk.text.primary }]}>品类排行</Text>
             {stats.byCategory.length === 0 ? (
               <Text style={[styles.meta, { color: tk.text.secondary }]}>
@@ -756,7 +756,7 @@ function StatsTab({
               ))
             )}
           </View>
-          <View style={[styles.card, cardSurfaceRaised(tk)]}>
+          <View style={[styles.card, cardSurface(tk)]}>
             <Text style={[styles.cardTitle, { color: tk.text.primary }]}>供应商排行</Text>
             {stats.bySupplier.length === 0 ? (
               <Text style={[styles.meta, { color: tk.text.secondary }]}>
@@ -773,7 +773,7 @@ function StatsTab({
               ))
             )}
           </View>
-          <View style={[styles.card, cardSurfaceRaised(tk)]}>
+          <View style={[styles.card, cardSurface(tk)]}>
             <Text style={[styles.cardTitle, { color: tk.text.primary }]}>月度走势</Text>
             {stats.byMonth.length === 0 ? (
               <Text style={[styles.meta, { color: tk.text.secondary }]}>
@@ -831,7 +831,7 @@ const styles = StyleSheet.create({
   },
   center: { alignItems: 'center', paddingVertical: rnSpacing.sm },
   card: {
-    // 2026-12-14 收编:卡面(卡底 + 卡片圆角 + stroke.default 描边)统一取 cardSurfaceRaised,
+    // 2026-12-14 收编:卡面统一取 cardSurface(2026-12-17 起静息卡片去描边),
     // 原来 9 处调用各自重复写同一串内联色值;这里只留间距与内边距。
     gap: rnSpacing.sm,
     padding: rnSpacing.md,

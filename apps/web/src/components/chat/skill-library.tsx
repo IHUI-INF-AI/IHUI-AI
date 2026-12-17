@@ -962,7 +962,7 @@ function SkillEditDialog({ skill, onCancel, onSave }: SkillEditDialogProps) {
   }
 
   return (
-    <div className="space-y-2 rounded-xl border border-stroke-default bg-card p-2">
+    <div className="space-y-2 rounded-xl bg-card p-2">
       <div className="flex items-center justify-between">
         <span className="text-size-caption font-medium text-foreground">
           {skill ? t('editTitle') : t('createTitle')}
@@ -1141,7 +1141,7 @@ export function AiSkillInvokeDialog({
   // 占位 skill:显示引导 + GitHub 链接
   if (!skill.available) {
     return (
-      <div className="space-y-2 rounded-xl border border-stroke-default bg-card p-2">
+      <div className="space-y-2 rounded-xl bg-card p-2">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5">
             <span className="text-size-caption font-medium text-foreground">{skill.name}</span>
@@ -1210,7 +1210,7 @@ export function AiSkillInvokeDialog({
   }
 
   return (
-    <div className="space-y-2 rounded-xl border border-stroke-default bg-card p-2">
+    <div className="space-y-2 rounded-xl bg-card p-2">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1.5">
           <span className="text-size-caption font-medium text-foreground">{skill.name}</span>
@@ -1268,7 +1268,7 @@ export function AiSkillInvokeDialog({
                 rows={key === 'content' || key === 'text' ? 3 : 2}
                 className={cn(
                   'thin-scroll w-full resize-none rounded-md border bg-background px-2 py-1 text-label leading-snug outline-none placeholder:text-muted-foreground/60 focus:border-stroke-focus',
-                  isMissing ? 'border-stroke-danger/60' : 'border-stroke-default',
+                  isMissing ? 'border-stroke-danger-soft' : 'border-stroke-default',
                 )}
               />
             ) : (
@@ -1293,7 +1293,7 @@ export function AiSkillInvokeDialog({
                 aria-label={td(labelKey)}
                 className={cn(
                   'w-full rounded-md border bg-background px-2 py-1 text-label outline-none placeholder:text-muted-foreground/60 focus:border-stroke-focus',
-                  isMissing ? 'border-stroke-danger/60' : 'border-stroke-default',
+                  isMissing ? 'border-stroke-danger-soft' : 'border-stroke-default',
                 )}
               />
             )}
@@ -1347,7 +1347,7 @@ export function AiSkillResultDialog({
 }: AiSkillResultDialogProps) {
   const t = useTranslations('chat.skillLibrary')
   return (
-    <div className="space-y-2 rounded-xl border border-stroke-default bg-card p-2">
+    <div className="space-y-2 rounded-xl bg-card p-2">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1.5">
           <span className="text-size-caption font-medium text-foreground">

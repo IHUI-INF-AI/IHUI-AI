@@ -46,7 +46,7 @@ export function SortableSection({ section, index, onToggle }: SortableSectionPro
       ref={setNodeRef}
       style={style}
       className={cn(
-        'flex items-center gap-3 rounded-lg border border-stroke-default bg-card px-3 py-2.5 transition-shadow',
+        'flex items-center gap-3 rounded-lg bg-card px-3 py-2.5 transition-shadow',
         isDragging && 'shadow-elevation-lg',
         !section.enabled && 'opacity-50',
       )}

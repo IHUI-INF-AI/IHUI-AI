@@ -166,7 +166,7 @@ export default function CrewPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-3 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-4">
-        <div className="flex items-center gap-3 rounded-lg border border-stroke-default bg-card p-3">
+        <div className="flex items-center gap-3 rounded-lg bg-card p-3">
           {health.ok ? (
             <CheckCircle2 className="h-5 w-5 text-emerald-600" />
           ) : (
@@ -177,21 +177,21 @@ export default function CrewPage() {
             <p className="text-label text-muted-foreground">{health.service ?? 'crew-service'}</p>
           </div>
         </div>
-        <div className="flex items-center gap-3 rounded-lg border border-stroke-default bg-card p-3">
+        <div className="flex items-center gap-3 rounded-lg bg-card p-3">
           <Users className="h-5 w-5 text-primary" />
           <div>
             <p className="section-title-sm">{agents.length} 角色</p>
             <p className="text-label text-muted-foreground">已注册智能体</p>
           </div>
         </div>
-        <div className="flex items-center gap-3 rounded-lg border border-stroke-default bg-card p-3">
+        <div className="flex items-center gap-3 rounded-lg bg-card p-3">
           <Activity className="h-5 w-5 text-sky-600" />
           <div>
             <p className="section-title-sm">{sessions.length} 会话</p>
             <p className="text-label text-muted-foreground">最近 50 条</p>
           </div>
         </div>
-        <div className="flex items-center gap-3 rounded-lg border border-stroke-default bg-card p-3">
+        <div className="flex items-center gap-3 rounded-lg bg-card p-3">
           <TrendingUp className="h-5 w-5 text-emerald-600" />
           <div>
             <p className="section-title-sm">
@@ -210,13 +210,13 @@ export default function CrewPage() {
       </div>
 
       {agentsQ.data && agents.length > 0 && (
-        <div className="rounded-lg border border-stroke-default bg-card">
+        <div className="rounded-lg bg-card">
           <div className="px-4 py-2.5">
             <p className="text-body font-medium">角色配置</p>
           </div>
           <div className="grid grid-cols-1 gap-2 p-3 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-3">
             {agents.map((a) => (
-              <div key={a.role} className="rounded border border-stroke-default p-2.5">
+              <div key={a.role} className="rounded p-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-body font-medium">{a.role}</span>
                   <span className="text-label text-muted-foreground">{a.llmModelId || '默认'}</span>
@@ -240,7 +240,7 @@ export default function CrewPage() {
         </div>
       )}
 
-      <div className="rounded-lg border border-stroke-default bg-card">
+      <div className="rounded-lg bg-card">
         <div className="px-4 py-2.5">
           <p className="text-body font-medium">会话列表</p>
         </div>
@@ -326,7 +326,7 @@ export default function CrewPage() {
                 value={form.inputMessage}
                 onChange={(e) => setForm({ ...form, inputMessage: e.target.value })}
                 placeholder="例如:撰写一份关于 RAG 知识库使用最佳实践的总结报告"
-                className="flex w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-body shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+                className="flex w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 text-body shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
               />
             </div>
             <div className="grid grid-cols-1 gap-3 min-[768px]:grid-cols-2">
@@ -345,7 +345,7 @@ export default function CrewPage() {
                   id="modelId"
                   value={form.modelId}
                   onChange={(e) => setForm({ ...form, modelId: e.target.value })}
-                  className="flex h-9 w-full rounded-md border border-stroke-field bg-transparent px-3 py-1 text-body shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+                  className="flex h-9 w-full rounded-md border border-stroke-default bg-transparent px-3 py-1 text-body shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
                 >
                   <option value="">默认 ({defaultModel})</option>
                   {models.map((m) => (

@@ -260,7 +260,7 @@ export default function QuickstartPage() {
 
       {/* Hero */}
       <header className="space-y-4 text-center">
-        <div className="inline-flex items-center gap-2 rounded border border-stroke-default bg-card px-3 py-1 text-label font-medium text-muted-foreground">
+        <div className="inline-flex items-center gap-2 rounded bg-card px-3 py-1 text-label font-medium text-muted-foreground">
           <BookOpen className="h-3.5 w-3.5" />
           快速开始
         </div>
@@ -294,7 +294,7 @@ export default function QuickstartPage() {
         <h2 className="page-title">方式一:在线版(5 分钟上手)</h2>
 
         <ol className="space-y-6">
-          <li className="rounded-lg border border-stroke-default bg-card p-3">
+          <li className="rounded-lg bg-card p-3">
             <div className="flex items-start gap-4">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-cta text-cta-foreground text-lg font-bold">
                 1
@@ -319,7 +319,7 @@ export default function QuickstartPage() {
             </div>
           </li>
 
-          <li className="rounded-lg border border-stroke-default bg-card p-3">
+          <li className="rounded-lg bg-card p-3">
             <div className="flex items-start gap-4">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-cta text-cta-foreground text-lg font-bold">
                 2
@@ -348,7 +348,7 @@ export default function QuickstartPage() {
             </div>
           </li>
 
-          <li className="rounded-lg border border-stroke-default bg-card p-3">
+          <li className="rounded-lg bg-card p-3">
             <div className="flex items-start gap-4">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-cta text-cta-foreground text-lg font-bold">
                 3
@@ -387,7 +387,7 @@ export default function QuickstartPage() {
             </div>
           </li>
 
-          <li className="rounded-lg border border-stroke-default bg-card p-3">
+          <li className="rounded-lg bg-card p-3">
             <div className="flex items-start gap-4">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-cta text-cta-foreground text-lg font-bold">
                 4
@@ -419,7 +419,7 @@ export default function QuickstartPage() {
             </div>
           </li>
 
-          <li className="rounded-lg border border-stroke-default bg-card p-3">
+          <li className="rounded-lg bg-card p-3">
             <div className="flex items-start gap-4">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-cta text-cta-foreground text-lg font-bold">
                 5
@@ -468,7 +468,7 @@ export default function QuickstartPage() {
       {/* 自托管 */}
       <section id="self-host" className="mt-16 space-y-6">
         <h2 className="page-title">方式二:自托管(5 分钟 Docker 部署)</h2>
-        <div className="rounded-lg border border-stroke-default bg-card p-3 space-y-4">
+        <div className="rounded-lg bg-card p-3 space-y-4">
           <p className="font-[weight:inherit] text-body text-muted-foreground">
             适合需要数据私有化、定制化、合规审计的企业用户。
           </p>
@@ -488,7 +488,7 @@ docker compose up -d
 # 4. 访问
 open http://localhost:8801`}
           />
-          <div className="font-[weight:inherit] rounded-lg border border-stroke-default bg-background p-3 text-body">
+          <div className="font-[weight:inherit] rounded-lg bg-background p-3 text-body">
             <p className="font-semibold">最低硬件要求</p>
             <ul className="ml-4 mt-2 list-disc space-y-1 text-muted-foreground">
               <li>CPU:2 核</li>
@@ -509,7 +509,7 @@ open http://localhost:8801`}
       </section>
 
       {/* 下一步 */}
-      <section className="mt-16 rounded-lg border border-stroke-default bg-gradient-to-br from-primary/5 to-primary/10 p-3 text-center">
+      <section className="mt-16 rounded-lg bg-gradient-to-br from-primary/5 to-primary/10 p-3 text-center">
         <h2 className="page-title">下一步</h2>
         <p className="font-[weight:inherit] mx-auto mt-2 max-w-2xl text-body text-muted-foreground">
           上手后,深入探索智汇 AI 的更多能力。

@@ -16,7 +16,7 @@ import {
 } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { badgeBox, buttonForeground, cardSurfaceRaised, badgeTextStyle } from '@ihui/ui-native'
+import { badgeBox, buttonForeground, cardSurface, badgeTextStyle } from '@ihui/ui-native'
 
 /**
  * 工单状态语义色板(与 web helpers.ts STATUS_BADGE 同源:
@@ -81,7 +81,7 @@ export function createSupportStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.sm,
     },
     card: {
-      ...cardSurfaceRaised(tk, 'subtle'),
+      ...cardSurface(tk),
       padding: rnSpacing.md,
       gap: rnSpacing['sm-loose'],
     },

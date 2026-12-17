@@ -73,7 +73,7 @@ export function WechatClawbotSection() {
   }
 
   return (
-    <section className="space-y-2.5 rounded-lg border border-stroke-default bg-card p-4">
+    <section className="space-y-2.5 rounded-lg bg-card p-4">
       <div className="flex items-start gap-2">
         <PlatformIcon type="wechat" size={18} className="mt-0.5" />
         <div className="flex-1 space-y-0.5">
@@ -83,7 +83,7 @@ export function WechatClawbotSection() {
           </div>
           <p className="text-label text-muted-foreground">{t('wechatClawbotHint')}</p>
         </div>
-        <Button variant="ghost" size="sm" onClick={() => void refresh()} aria-label="刷新">
+        <Button variant="ghost" size="sm" onClick={() => void refresh()} aria-label="refresh">
           <RefreshCw className="h-3.5 w-3.5" />
         </Button>
       </div>
@@ -100,7 +100,7 @@ export function WechatClawbotSection() {
           {channels.map((ch) => (
             <li
               key={ch.id}
-              className="flex flex-wrap items-center gap-2 rounded-md border border-stroke-subtle bg-muted/20 px-3 py-2"
+              className="flex flex-wrap items-center gap-2 rounded-md bg-muted/20 px-3 py-2"
             >
               <PlugZap
                 className={`h-4 w-4 shrink-0 ${ch.connected ? 'text-primary' : 'text-muted-foreground'}`}

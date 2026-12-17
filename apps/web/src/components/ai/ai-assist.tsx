@@ -336,10 +336,7 @@ export function AiDiagnosisCard({
       <section
         data-testid="ai-diagnosis-card"
         data-state="anonymous"
-        className={cn(
-          'rounded-lg border border-stroke-default bg-card p-4 shadow-elevation-sm',
-          className,
-        )}
+        className={cn('rounded-lg bg-card p-4 shadow-elevation-sm', className)}
       >
         <div className="flex items-start gap-3">
           <span
@@ -371,7 +368,7 @@ export function AiDiagnosisCard({
         data-testid="ai-diagnosis-card"
         data-state="loading"
         className={cn(
-          'flex items-center gap-2.5 rounded-xl border border-stroke-default bg-card p-4 text-caption text-muted-foreground shadow-elevation-sm',
+          'flex items-center gap-2.5 rounded-xl bg-card p-4 text-caption text-muted-foreground shadow-elevation-sm',
           className,
         )}
         aria-live="polite"
@@ -387,10 +384,7 @@ export function AiDiagnosisCard({
       <section
         data-testid="ai-diagnosis-card"
         data-state="failed"
-        className={cn(
-          'rounded-lg border border-stroke-default bg-card p-4 shadow-elevation-sm',
-          className,
-        )}
+        className={cn('rounded-lg bg-card p-4 shadow-elevation-sm', className)}
       >
         <p className="text-caption text-muted-foreground">{t('diagnosisFailed')}</p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -413,10 +407,7 @@ export function AiDiagnosisCard({
     <section
       data-testid="ai-diagnosis-card"
       data-state="ready"
-      className={cn(
-        'rounded-lg border border-stroke-default bg-card p-4 shadow-elevation-sm',
-        className,
-      )}
+      className={cn('rounded-lg bg-card p-4 shadow-elevation-sm', className)}
       aria-live="polite"
     >
       <div className="flex items-center gap-2">
@@ -618,10 +609,7 @@ export function AiPlanCard({ plan, className }: { plan: AiAssistPlan; className?
   return (
     <section
       data-testid="ai-plan-card"
-      className={cn(
-        'rounded-xl border border-stroke-default bg-card p-4 shadow-elevation-sm',
-        className,
-      )}
+      className={cn('rounded-xl bg-card p-4 shadow-elevation-sm', className)}
     >
       <div className="flex items-center gap-2">
         <Sparkles className="h-4 w-4 shrink-0 text-foreground" aria-hidden="true" />

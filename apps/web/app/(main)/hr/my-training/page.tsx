@@ -65,7 +65,7 @@ export default function MyTrainingPage() {
 
   return (
     <FeaturePageShell title={t('myTrainingTitle')}>
-      <div className="mb-3 rounded-lg border border-stroke-subtle bg-card p-3">
+      <div className="mb-3 rounded-lg bg-card p-3">
         <p className="text-size-caption text-muted-foreground">{t('trTotalHours')}</p>
         <p className="mt-1 text-display font-semibold tabular-nums">
           {hours?.totalHours ?? '0.0'}

@@ -72,14 +72,14 @@ export function PointsMallTab({ active }: { active: boolean }) {
           <span>{t('loading')}</span>
         </div>
       ) : mallQ.error ? (
-        <div className="rounded-lg border border-stroke-default bg-card p-3 text-center">
+        <div className="rounded-lg bg-card p-3 text-center">
           <p className="mb-3 text-body text-muted-foreground">{(mallQ.error as Error).message}</p>
           <Button variant="outline" size="sm" onClick={() => void mallQ.refetch()}>
             {tm('retry')}
           </Button>
         </div>
       ) : items.length === 0 ? (
-        <div className="mx-auto flex max-w-sm flex-col items-center justify-center gap-2 rounded-xl border border-stroke-default border-dashed py-8 text-center">
+        <div className="mx-auto flex max-w-sm flex-col items-center justify-center gap-2 rounded-xl py-8 text-center">
           <Gift className="h-8 w-8 shrink-0 text-muted-foreground opacity-40" />
           <p className="text-body text-muted-foreground">{tm('empty')}</p>
         </div>

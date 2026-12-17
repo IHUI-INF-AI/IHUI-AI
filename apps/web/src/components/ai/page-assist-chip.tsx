@@ -53,7 +53,7 @@ export function PageAssistChip({ onAnalyze, className }: PageAssistChipProps) {
   return (
     <div
       className={cn(
-        'flex items-center justify-between gap-2 rounded-md border border-stroke-subtle bg-muted/30 px-2 py-1.5',
+        'flex items-center justify-between gap-2 rounded-md bg-muted/30 px-2 py-1.5',
         className,
       )}
       data-testid="page-assist-chip"

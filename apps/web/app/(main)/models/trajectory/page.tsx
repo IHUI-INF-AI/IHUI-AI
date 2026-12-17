@@ -18,7 +18,19 @@ import {
   RefreshCw,
 } from 'lucide-react'
 
-import { Button, Card, CardContent, CardHeader, CardTitle, Tooltip, TooltipContent, TooltipTrigger, TooltipProvider, Badge, TapTarget } from '@ihui/ui-react'
+import {
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+  TooltipProvider,
+  Badge,
+  TapTarget,
+} from '@ihui/ui-react'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -281,8 +293,13 @@ function TrajectoryErrorState({
         <History className="h-5 w-5" />
         <h1 className="section-title">{t('trajectory.title')}</h1>
       </div>
-      <div className="rounded-lg border border-stroke-subtle bg-card">
-        <ErrorState message={error} hint={t('trajectory.error')} retryLabel={t('trajectory.retry')} onRetry={onRetry} />
+      <div className="rounded-lg bg-card">
+        <ErrorState
+          message={error}
+          hint={t('trajectory.error')}
+          retryLabel={t('trajectory.retry')}
+          onRetry={onRetry}
+        />
       </div>
     </PageShell>
   )
@@ -297,7 +314,7 @@ function EmptyState({ t }: { t: ReturnType<typeof useTranslations<'models'>> }) 
         <History className="h-5 w-5" />
         <h1 className="section-title">{t('trajectory.title')}</h1>
       </div>
-      <div className="flex flex-col items-center justify-center rounded-lg border border-stroke-subtle bg-card py-16 text-center">
+      <div className="flex flex-col items-center justify-center rounded-lg bg-card py-16 text-center">
         <Activity className="mb-3 h-10 w-10 text-muted-foreground/40" />
         <p className="text-body text-muted-foreground">{t('trajectory.noData')}</p>
         {/* 无轨迹记录不再只有一行说明:让 AI 解释轨迹是什么、怎么产生第一条(§0b) */}
@@ -354,7 +371,6 @@ export default function TrajectoryPage() {
   return (
     <TooltipProvider>
       <PageShell className="space-y-4">
-
         {/* 标题 */}
         <div className="flex items-center gap-2">
           <History className="h-5 w-5" />

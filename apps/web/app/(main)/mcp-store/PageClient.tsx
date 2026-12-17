@@ -347,7 +347,7 @@ export default function McpStorePageClient() {
           </div>
         )}
         {error && (
-          <div className="rounded-md border border-stroke-danger/50 bg-destructive/10 p-3 text-body text-destructive">
+          <div className="rounded-md border border-stroke-danger-soft bg-destructive/10 p-3 text-body text-destructive">
             {t('loadFailed')}
           </div>
         )}
@@ -384,7 +384,7 @@ export default function McpStorePageClient() {
             )}
           </div>
           {registeredServers.length === 0 ? (
-            <div className="rounded-lg border border-stroke-default bg-card py-6 text-center text-body text-muted-foreground">
+            <div className="rounded-lg bg-card py-6 text-center text-body text-muted-foreground">
               {t('registeredEmpty')}
             </div>
           ) : (
@@ -392,7 +392,7 @@ export default function McpStorePageClient() {
               {registeredServers.map((srv) => (
                 <div
                   key={srv.name}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-stroke-default bg-card px-3 py-2.5"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-card px-3 py-2.5"
                 >
                   <div className="flex min-w-0 items-center gap-2">
                     <Plug className="h-4 w-4 shrink-0 text-primary" />

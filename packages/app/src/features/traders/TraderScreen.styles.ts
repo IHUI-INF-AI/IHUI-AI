@@ -4,7 +4,7 @@
 
 import { StyleSheet } from 'react-native'
 import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
-import { badgeBox, badgeTextStyle, cardSurfaceRaised } from '@ihui/ui-native'
+import { badgeBox, badgeTextStyle, cardSurface } from '@ihui/ui-native'
 
 import type { AppThemeTokens } from '../../theme/tokens'
 
@@ -16,7 +16,7 @@ export function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
     },
     card: {
-      ...cardSurfaceRaised(tk, 'subtle'),
+      ...cardSurface(tk),
       padding: rnSpacing.md,
       gap: rnSpacing.sm,
     },
@@ -118,7 +118,7 @@ export function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.overlay.modal,
     },
     sheet: {
-      ...cardSurfaceRaised(tk, 'default'),
+      ...cardSurface(tk),
       padding: rnSpacing.lg,
       gap: rnSpacing.sm,
       maxHeight: '80%',

@@ -233,7 +233,7 @@ export default function VipPage() {
 
       {/* 续费提醒:到期前七天内出现,折扣与天数全部来自后端同一套口径 */}
       {renewalDue && (
-        <div className="flex flex-col items-center justify-between gap-3 rounded-lg border border-stroke-strong bg-muted/40 p-3 min-[640px]:flex-row">
+        <div className="flex flex-col items-center justify-between gap-3 rounded-lg bg-muted/40 p-3 min-[640px]:flex-row">
           <div className="flex flex-wrap items-center gap-2 text-body">
             <Clock className="h-4 w-4 shrink-0 text-amber-500" />
             <span className="font-medium">
@@ -259,7 +259,7 @@ export default function VipPage() {
 
       {/* 首单引流：新客首月 ¥19.9（每人限一次）；无体验档时回落原立即开通入口 */}
       {!myVip && (
-        <div className="flex flex-col items-center justify-between gap-3 rounded-lg border border-stroke-warning/30 bg-amber-50/40 p-3 min-[640px]:flex-row">
+        <div className="flex flex-col items-center justify-between gap-3 rounded-lg border border-stroke-warning-soft bg-amber-50/40 p-3 min-[640px]:flex-row">
           <div className="flex items-center gap-2 text-body">
             <Sparkles className="h-4 w-4 shrink-0 text-amber-500" />
             {triallevel ? (
@@ -300,7 +300,7 @@ export default function VipPage() {
 
       {/* 免费 vs 会员额度对比:把"付费到底多得到什么"直接摆在用户眼前 */}
       {!myVip && paidDailyPoints > 0 && (
-        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-lg border border-stroke-subtle bg-muted/30 p-3 text-body">
+        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-lg bg-muted/30 p-3 text-body">
           <span className="text-muted-foreground">
             {t('quotaFreeLabel')}{' '}
             <span className="font-semibold text-foreground">
@@ -327,7 +327,7 @@ export default function VipPage() {
         // 2026-09-30 登录态门
         <AuthGatePrompt message={tc('loginRequired')} actionLabel={tc('login')} />
       ) : myVip ? (
-        <Card className="border-stroke-warning/40 bg-amber-50/40">
+        <Card className="border-stroke-warning-soft bg-amber-50/40">
           <CardContent className="min-[640px]:p-3 flex flex-col gap-2 p-3 min-[640px]:flex-row min-[640px]:items-center min-[640px]:justify-between">
             <div className="space-y-1">
               <p className="text-label text-muted-foreground">{t('currentLevel')}</p>
@@ -362,7 +362,7 @@ export default function VipPage() {
       ) : null}
 
       {showingFallback && fallbackDegraded && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-stroke-warning/30 bg-amber-50/40 p-3 text-body">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-stroke-warning-soft bg-amber-50/40 p-3 text-body">
           <span className="text-muted-foreground">{tc('loadFailed')}</span>
           <Button variant="outline" size="sm" onClick={() => void loadLevels()}>
             {t('retry')}
@@ -383,7 +383,7 @@ export default function VipPage() {
           </Button>
         </div>
       ) : cardLevels.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
           <Crown className="h-8 w-8 text-muted-foreground" />
           <p className="text-body text-muted-foreground">{t('empty')}</p>
         </div>
@@ -419,7 +419,7 @@ export default function VipPage() {
                 key={level.id}
                 className={cn(
                   'relative flex flex-col transition-shadow',
-                  isPopular && 'border-stroke-warning/50 shadow-elevation-lg',
+                  isPopular && 'border-stroke-warning-soft shadow-elevation-lg',
                 )}
               >
                 {isPopular && (
@@ -517,7 +517,7 @@ export default function VipPage() {
         </div>
       )}
 
-      <div className="rounded-lg border border-stroke-default bg-muted/30 p-3 text-center text-label text-muted-foreground">
+      <div className="rounded-lg bg-muted/30 p-3 text-center text-label text-muted-foreground">
         {t('faqHint')}
       </div>
       <div className="text-center">

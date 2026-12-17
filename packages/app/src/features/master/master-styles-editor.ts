@@ -8,7 +8,7 @@
 import { STROKE_WIDTH, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { cardSurfaceRaised } from '@ihui/ui-native'
+import { cardSurface } from '@ihui/ui-native'
 
 export function createMasterEditorStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
@@ -26,7 +26,7 @@ export function createMasterEditorStyles(tk: AppThemeTokens) {
       backgroundColor: tk.overlay.modal,
     },
     editorCard: {
-      ...cardSurfaceRaised(tk),
+      ...cardSurface(tk),
       width: '100%',
       maxWidth: 520,
       overflow: 'hidden',

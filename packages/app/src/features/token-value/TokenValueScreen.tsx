@@ -27,7 +27,7 @@ import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { badgeBox, cardSurface, cardSurfaceRaised, Tappable, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Tappable, Refreshable } from '@ihui/ui-native'
 /** TokenValue 共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type {
   TokenRecordType,
@@ -280,7 +280,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     // 推荐档只加中性 1px 描边,不再改底色:旧写法「1.5px 无描边色 + muted 底」在亮暗两档
     // 都会落到 RN 默认黑描边(muted 在暗档还比卡片亮),真机看是两片黑框。
-    pkgCardPopular: { ...cardSurfaceRaised(tk, 'default') },
+    pkgCardPopular: { ...cardSurface(tk) },
     popularBadge: {
       ...badgeBox,
       backgroundColor: tk.brand.cta,

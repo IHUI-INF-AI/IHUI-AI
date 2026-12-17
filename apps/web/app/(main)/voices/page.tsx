@@ -244,7 +244,7 @@ export default function VoicesPage() {
       <p className="text-label text-muted-foreground">{t('uploadHint')}</p>
 
       {error && (
-        <div className="rounded-md border border-stroke-danger/50 bg-destructive/10 p-3 text-body text-destructive">
+        <div className="rounded-md border border-stroke-danger-soft bg-destructive/10 p-3 text-body text-destructive">
           {error}
         </div>
       )}
@@ -255,7 +255,7 @@ export default function VoicesPage() {
         </div>
       )}
 
-      <div className="overflow-hidden rounded-md border border-stroke-subtle bg-card">
+      <div className="overflow-hidden rounded-md bg-card">
         {!allow ? (
           <AuthGatePrompt message={tGate('loginRequired')} />
         ) : listQuery.isLoading ? (
@@ -264,7 +264,7 @@ export default function VoicesPage() {
             {t('loading')}
           </div>
         ) : listQuery.error ? (
-          <div className="m-4 rounded-md border border-stroke-danger/50 bg-destructive/10 p-3 text-body text-destructive">
+          <div className="m-4 rounded-md border border-stroke-danger-soft bg-destructive/10 p-3 text-body text-destructive">
             {String((listQuery.error as Error).message ?? '') || t('loadFailed')}
           </div>
         ) : voices.length === 0 ? (
@@ -410,7 +410,7 @@ function VoiceDetailPanel({ voiceId: vid }: { voiceId: string }) {
 
   if (detailQuery.error || !detailQuery.data) {
     return (
-      <div className="ui-card rounded-lg border border-stroke-danger/30 bg-destructive/5 p-2 text-label text-destructive">
+      <div className="ui-card rounded-lg border border-stroke-danger-soft bg-destructive/5 p-2 text-label text-destructive">
         {String((detailQuery.error as Error)?.message ?? '') || t('notFound')}
       </div>
     )

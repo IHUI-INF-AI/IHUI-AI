@@ -112,7 +112,6 @@ function createStyles(tk: AppThemeTokens) {
       // 2026-12-15:与 NotificationCard 同一口径 —— 未读不整块染色,
       // 只留标题行红点(dot)识别;此前的 danger.light 浅红底会让一屏未读像告警墙。
       backgroundColor: tk.surface.card,
-      borderColor: tk.stroke.default,
     },
     titleRow: {
       flexDirection: 'row',

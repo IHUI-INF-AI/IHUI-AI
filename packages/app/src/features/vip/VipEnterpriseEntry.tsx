@@ -17,7 +17,7 @@ import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '@ihui/types'
 
-import { cardSurfaceRaised, Button } from '@ihui/ui-native'
+import { cardSurface, Button } from '@ihui/ui-native'
 export interface VipEnterpriseEntryProps {
   t: TFunction
   onPress: () => void
@@ -51,7 +51,7 @@ export function VipEnterpriseEntry({ t, onPress, colorScheme = 'light' }: VipEnt
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     card: {
-      ...cardSurfaceRaised(tk),
+      ...cardSurface(tk),
       marginHorizontal: rnSpacing.lg,
       marginBottom: rnSpacing.lg,
       padding: rnSpacing.lg,

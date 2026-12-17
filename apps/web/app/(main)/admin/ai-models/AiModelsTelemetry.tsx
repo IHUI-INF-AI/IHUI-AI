@@ -64,9 +64,7 @@ function Tile({
     </div>
   )
   return (
-    <div
-      className={cn('min-w-0 rounded-md border border-stroke-subtle bg-muted/20 p-2.5', className)}
-    >
+    <div className={cn('min-w-0 rounded-md bg-muted/20 p-2.5', className)}>
       <div className="truncate text-label text-muted-foreground">{label}</div>
       <div className={cn('mt-1 truncate text-heading font-bold tabular-nums', tone)}>{value}</div>
       {subTip && subTip !== sub ? <Tooltip content={subTip}>{body}</Tooltip> : body}
@@ -253,7 +251,7 @@ export function AiModelsTelemetry({
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-2 min-[768px]:grid-cols-3 min-[1536px]:grid-cols-5">
               {Array.from({ length: 5 }, (_, i) => (
-                <div key={i} className="rounded-md border border-stroke-subtle p-2.5">
+                <div key={i} className="rounded-md p-2.5">
                   <div className="h-3 w-16 animate-pulse rounded-xs bg-muted" />
                   <div className="mt-2 h-5 w-20 animate-pulse rounded-xs bg-muted" />
                   <div className="mt-2 h-3 w-24 animate-pulse rounded-xs bg-muted" />

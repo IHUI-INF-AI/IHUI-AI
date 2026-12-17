@@ -214,7 +214,7 @@ export function NotificationFeed({ tab, partition, view }: NotificationFeedProps
 
   if (view === 'timeline') {
     return (
-      <div className="rounded-lg border border-stroke-default p-3">
+      <div className="rounded-lg bg-card p-3">
         <Timeline
           items={rows.map((n) => ({
             title: n.title,
@@ -251,9 +251,7 @@ export function NotificationFeed({ tab, partition, view }: NotificationFeedProps
 
   // 已归档分区不按已读/未读分节:这里的组织维度是"何时收走的",未读只是行的一个属性。
   if (partition === 'archived') {
-    return (
-      <div className="space-y-1 rounded-lg border border-stroke-default">{rows.map(renderRow)}</div>
-    )
+    return <div className="space-y-1 rounded-lg bg-card">{rows.map(renderRow)}</div>
   }
 
   return (
@@ -262,15 +260,11 @@ export function NotificationFeed({ tab, partition, view }: NotificationFeedProps
       {unreadRows.length > 0 && (
         <div className="space-y-1">
           <p className="px-1 text-label font-semibold text-muted-foreground">{t('important')}</p>
-          <div className="space-y-1 rounded-lg border border-stroke-default">
-            {unreadRows.map(renderRow)}
-          </div>
+          <div className="space-y-1 rounded-lg bg-card">{unreadRows.map(renderRow)}</div>
         </div>
       )}
       {readRows.length > 0 && (
-        <div className="space-y-1 rounded-lg border border-stroke-default">
-          {readRows.map(renderRow)}
-        </div>
+        <div className="space-y-1 rounded-lg bg-card">{readRows.map(renderRow)}</div>
       )}
     </div>
   )

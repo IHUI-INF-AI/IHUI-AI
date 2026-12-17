@@ -407,7 +407,7 @@ export default function MediaTasksPage() {
           </div>
 
           {error && (
-            <div className="rounded-md border border-stroke-danger/50 bg-destructive/10 p-3 text-body text-destructive">
+            <div className="rounded-md border border-stroke-danger-soft bg-destructive/10 p-3 text-body text-destructive">
               {error}
             </div>
           )}
@@ -456,14 +456,14 @@ export default function MediaTasksPage() {
               onDelete={deleteTask}
             />
           ) : (
-            <div className="overflow-hidden rounded-md border border-stroke-subtle bg-card">
+            <div className="overflow-hidden rounded-md bg-card">
               {listQuery.isLoading ? (
                 <div className="flex items-center justify-center py-10 text-muted-foreground">
                   <Loader2 className="mr-2 h-5 w-5 animate-spin" />
                   {t('loading')}
                 </div>
               ) : listQuery.error ? (
-                <div className="m-4 rounded-md border border-stroke-danger/50 bg-destructive/10 p-3 text-body text-destructive">
+                <div className="m-4 rounded-md border border-stroke-danger-soft bg-destructive/10 p-3 text-body text-destructive">
                   {(listQuery.error as Error).message}
                 </div>
               ) : tasks.length === 0 ? (

@@ -143,19 +143,23 @@ export function SideTaskLifecycleCard({
 
           {onAction ? (
             <div className="flex flex-wrap items-center gap-1">
-              <Button variant="secondary" size="xs"
-  type="button"
-  onClick={() => onAction('close')}
-  data-action="close"
->
+              <Button
+                variant="secondary"
+                size="xs"
+                type="button"
+                onClick={() => onAction('close')}
+                data-action="close"
+              >
                 {t('action.close')}
               </Button>
               {view.state === 'expired' ? (
-                <Button variant="secondary" size="xs"
-  type="button"
-  onClick={() => onAction('cleanup')}
-  data-action="cleanup"
->
+                <Button
+                  variant="secondary"
+                  size="xs"
+                  type="button"
+                  onClick={() => onAction('cleanup')}
+                  data-action="cleanup"
+                >
                   {t('action.cleanup')}
                 </Button>
               ) : null}
@@ -168,7 +172,7 @@ export function SideTaskLifecycleCard({
               aria-modal="true"
               aria-label={t('closeConfirm.title')}
               data-side-task-confirm="open"
-              className="flex flex-col gap-2 rounded-md border border-stroke-subtle bg-background p-2"
+              className="flex flex-col gap-2 rounded-md bg-background p-2"
             >
               <p className="text-label font-medium" data-side-task-confirm-title="true">
                 {t('closeConfirm.title')}
@@ -183,11 +187,13 @@ export function SideTaskLifecycleCard({
                 })}
               </p>
               <div className="flex items-center gap-1">
-                <Button variant="secondary" size="xs"
-  type="button"
-  onClick={() => onAction?.('confirmClose')}
-  data-action="confirmClose"
->
+                <Button
+                  variant="secondary"
+                  size="xs"
+                  type="button"
+                  onClick={() => onAction?.('confirmClose')}
+                  data-action="confirmClose"
+                >
                   {t('closeConfirm.confirm')}
                 </Button>
                 <TapTarget

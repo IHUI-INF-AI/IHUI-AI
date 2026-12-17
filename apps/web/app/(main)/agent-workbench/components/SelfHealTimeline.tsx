@@ -47,14 +47,14 @@ function HealItem({ evt, isLast }: { evt: SelfHealEvent; isLast: boolean }) {
           !finished && 'animate-pulse',
         )}
       />
-      <div className="rounded-md border border-stroke-default bg-background p-2">
+      <div className="rounded-md bg-background p-2">
         <div className="flex items-center gap-2">
           <Icon className={cn('h-3.5 w-3.5 shrink-0', cfg.color, !finished && 'animate-spin')} />
           <span className={cn('text-size-badge font-medium', cfg.color)}>
             {finished ? (ok ? t('resultOk') : t('resultFail')) : t('phaseStarted')}
           </span>
           {evt.iteration !== null && (
-            <span className="shrink-0 rounded-md border border-stroke-subtle bg-muted/40 px-1 py-0.5 text-size-badge text-muted-foreground">
+            <span className="shrink-0 rounded-md bg-muted/40 px-1 py-0.5 text-size-badge text-muted-foreground">
               {t('iterationLabel', { n: evt.iteration })}
             </span>
           )}
@@ -94,7 +94,7 @@ function HealItem({ evt, isLast }: { evt: SelfHealEvent; isLast: boolean }) {
 export function SelfHealTimeline({ events }: Props) {
   const t = useTranslations('agentWorkbench.selfHealTimeline')
   return (
-    <div className="flex h-full flex-col rounded-lg border border-stroke-default bg-card">
+    <div className="flex h-full flex-col rounded-lg bg-card">
       <div className="flex items-center gap-2 px-3 py-2 text-body">
         <ShieldCheck className="h-3.5 w-3.5 text-muted-foreground" />
         <span className="font-medium">{t('title')}</span>

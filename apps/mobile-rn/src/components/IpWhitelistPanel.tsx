@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { Button, cardSurfaceRaised, Loading } from '@ihui/ui-native'
+import { Button, cardSurface, Loading } from '@ihui/ui-native'
 import { fetchApi } from '@ihui/api-client'
 import type { ApiResult } from '@ihui/types'
 import { ShieldCheck } from 'lucide-react-native'
@@ -182,7 +182,7 @@ export function IpWhitelistPanel() {
 
 const styles = StyleSheet.create({
   card: {
-    ...cardSurfaceRaised(tokens, 'subtle'),
+    ...cardSurface(tokens),
     padding: rnSpacing.md,
     gap: rnSpacing.sm,
   },

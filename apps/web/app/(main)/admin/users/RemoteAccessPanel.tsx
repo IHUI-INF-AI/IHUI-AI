@@ -53,7 +53,7 @@ export function RemoteAccessPanel({ users }: Props) {
   const rows = users.slice(0, 300)
 
   return (
-    <section className="mt-4 rounded-lg border border-stroke-default bg-card">
+    <section className="mt-4 rounded-lg bg-card">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-t-lg bg-muted/40 px-4 py-3">
         <ShieldCheck className="h-4 w-4 text-primary" />
         <h2 className="text-title font-semibold">远程终端权限</h2>

@@ -113,7 +113,7 @@ export default function CertificateDetailClient() {
       ) : error ? (
         <div className="form-error-box">{(error as Error).message}</div>
       ) : !data ? (
-        <div className="rounded-lg border border-stroke-default border-dashed py-8 text-center text-body text-muted-foreground">
+        <div className="rounded-lg py-8 text-center text-body text-muted-foreground">
           <Award className="mx-auto mb-2 h-8 w-8 text-muted-foreground/40" />
           {t('notFound')}
         </div>
@@ -151,7 +151,7 @@ export default function CertificateDetailClient() {
 
 function MetaRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between rounded-lg border border-stroke-default bg-card px-3 py-2">
+    <div className="flex items-center justify-between rounded-lg bg-card px-3 py-2">
       <span className="text-label text-muted-foreground">{label}</span>
       <span className="font-medium text-foreground">{value}</span>
     </div>

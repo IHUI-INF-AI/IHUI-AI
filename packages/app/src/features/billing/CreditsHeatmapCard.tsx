@@ -26,7 +26,7 @@ import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState } from '../../components/ScreenStates'
 
-import { cardSurfaceRaised, Tappable } from '@ihui/ui-native'
+import { cardSurface, Tappable } from '@ihui/ui-native'
 /**
  * 积分消耗热力图共享卡(对齐 web `apps/web/src/components/billing/credits-heatmap-card.tsx`)。
  *
@@ -188,7 +188,7 @@ export function CreditsHeatmapCard({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     card: {
-      ...cardSurfaceRaised(tk),
+      ...cardSurface(tk),
       // 水平留白由页面骨架 PageFrame 统一给(pagePadX),卡片自身不再垫 marginHorizontal,
       // 否则「订单页」热力图会比搜索框/订单卡窄一圈(2026-12-16 李总真机反馈)。
       marginBottom: rnSpacing.md,

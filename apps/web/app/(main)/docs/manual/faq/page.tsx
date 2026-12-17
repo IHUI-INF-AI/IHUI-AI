@@ -231,7 +231,7 @@ export default function ManualFaqPage() {
             {group.items.map((item, idx) => (
               <details
                 key={idx}
-                className="group rounded-lg border border-stroke-default bg-card p-3 transition-colors open:bg-accent/30"
+                className="group rounded-lg bg-card p-3 transition-colors open:bg-accent/30"
               >
                 <summary className="cursor-pointer list-none text-body font-medium">
                   <span className="mr-2 text-muted-foreground">Q{idx + 1}.</span>
@@ -312,7 +312,7 @@ export default function ManualFaqPage() {
             </p>
           </a>
         </div>
-        <div className="font-[weight:inherit] rounded-lg border border-stroke-default bg-muted/30 p-3 text-label text-muted-foreground">
+        <div className="font-[weight:inherit] rounded-lg bg-muted/30 p-3 text-label text-muted-foreground">
           <Lightbulb className="mr-1 inline h-3.5 w-3.5 align-text-bottom" aria-hidden />
           <strong>提效技巧</strong>:联系客服时附上 ① 账号邮箱 ② 问题截图 ③ 复现步骤 ④ 浏览器 / 系统,
           可大幅缩短解决时间。Pro / Team 用户有专属优先通道。
@@ -320,7 +320,7 @@ export default function ManualFaqPage() {
       </section>
 
       {/* 完结 */}
-      <section className="mt-12 rounded-lg border border-stroke-default bg-cta/5 p-3 text-center ring-1 ring-stroke-selected/20">
+      <section className="mt-12 rounded-lg border border-stroke-default bg-cta/5 p-3 text-center ring-1 ring-stroke-selected-soft">
         <p className="section-title">
           <PartyPopper className="mr-1.5 inline h-5 w-5 align-text-bottom" aria-hidden />
           手册完结

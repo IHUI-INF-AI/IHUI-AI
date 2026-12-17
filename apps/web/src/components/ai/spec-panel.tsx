@@ -52,7 +52,7 @@ export function SpecPanel({ className }: { className?: string }) {
   const p = useSpecPanel()
 
   return (
-    <div className={cn('rounded-xl border border-stroke-default bg-card p-3', className)}>
+    <div className={cn('rounded-xl bg-card p-3', className)}>
       {/* 范围选择 */}
       <SpecScopeSelector p={p} />
 
@@ -68,14 +68,14 @@ export function SpecPanel({ className }: { className?: string }) {
           <div className="mt-2">
             {/* spec 标签页 */}
             {p.tabMode === 'spec' && (
-              <div className="max-h-[55vh] overflow-auto rounded-md border border-stroke-default bg-background p-3">
+              <div className="max-h-[55vh] overflow-auto rounded-md bg-background p-3">
                 <MarkdownViewer content={p.result.spec} />
               </div>
             )}
 
             {/* diff 标签页 */}
             {p.tabMode === 'diff' && (
-              <div className="max-h-[55vh] overflow-auto rounded-md border border-stroke-default bg-background p-2">
+              <div className="max-h-[55vh] overflow-auto rounded-md bg-background p-2">
                 {p.diffResult?.diff ? (
                   <DiffView diff={p.diffResult.diff} className="text-label leading-5" />
                 ) : (

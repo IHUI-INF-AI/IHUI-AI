@@ -12,11 +12,13 @@
  *
  * 本档只回答卡片表面三件事(与 buttonAppearance 同构):
  *   cardSurface(tk)        → 卡片底:surface.card + 卡片圆角档(无描边)
- *   cardSurfaceRaised(tk)  → 需要抬起可辨时:卡片底 + 中性描边 stroke.default
+ *   cardSurfaceRaised(tk)  → 浮层/遮罩上才抬起可辨:卡片底 + 中性描边 stroke.default
  *   cardPadding            → 卡片内边距唯一档(12),需要另加行盒时再叠加
  *
  * 静息卡片不画描边是 2026-11-23 定档(与 <Card> 组件的 bg-card rounded-lg 一致),
  * 靠页底与卡面的色差分层的;叠在图片/画布上的浮层卡片才用 raised 档。
+ * 2026-12-17 全仓收口:静息页面卡片(110 处调用 + 手写描边 26 处)统一改 cardSurface 去描边,
+ * raised 仅保留给浮层/遮罩上的卡片(更新重启提示、安装确认模态、导入分析 sheet 选项行)。
  */
 import type { ViewStyle } from 'react-native'
 import { STROKE_WIDTH, ELEVATION_STEPS, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'

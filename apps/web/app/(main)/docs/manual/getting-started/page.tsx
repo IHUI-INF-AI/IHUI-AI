@@ -47,7 +47,7 @@ export default function ManualGettingStartedPage() {
       {/* 注册账号 */}
       <section id="register" className="mt-10 space-y-3">
         <h2 className="text-heading font-bold">1.1 注册账号</h2>
-        <div className="font-[weight:inherit] rounded-lg border border-stroke-default bg-card p-3 space-y-3 text-body">
+        <div className="font-[weight:inherit] rounded-lg bg-card p-3 space-y-3 text-body">
           <ol className="ml-4 list-decimal space-y-2 text-muted-foreground">
             <li>
               打开浏览器,访问{' '}
@@ -93,7 +93,7 @@ export default function ManualGettingStartedPage() {
       {/* 登录 */}
       <section id="login" className="mt-10 space-y-3">
         <h2 className="text-heading font-bold">1.2 登录</h2>
-        <div className="font-[weight:inherit] rounded-lg border border-stroke-default bg-card p-3 space-y-3 text-body">
+        <div className="font-[weight:inherit] rounded-lg bg-card p-3 space-y-3 text-body">
           <ol className="ml-4 list-decimal space-y-2 text-muted-foreground">
             <li>
               访问{' '}
@@ -121,7 +121,7 @@ export default function ManualGettingStartedPage() {
       {/* 界面导览 */}
       <section id="ui-tour" className="mt-10 space-y-3">
         <h2 className="text-heading font-bold">1.3 界面导览</h2>
-        <div className="font-[weight:inherit] rounded-lg border border-stroke-default bg-card p-3 space-y-4 text-body text-muted-foreground">
+        <div className="font-[weight:inherit] rounded-lg bg-card p-3 space-y-4 text-body text-muted-foreground">
           <div>
             <p className="font-medium text-foreground">
               <MapPin className="mr-1 inline h-4 w-4 align-text-bottom" aria-hidden />
@@ -178,7 +178,7 @@ export default function ManualGettingStartedPage() {
       {/* 首次对话 */}
       <section id="first-chat" className="mt-10 space-y-3">
         <h2 className="text-heading font-bold">1.4 第一次 AI 对话</h2>
-        <div className="font-[weight:inherit] rounded-lg border border-stroke-default bg-card p-3 space-y-3 text-body">
+        <div className="font-[weight:inherit] rounded-lg bg-card p-3 space-y-3 text-body">
           <ol className="ml-4 list-decimal space-y-2 text-muted-foreground">
             <li>
               点击左侧栏"新建对话"按钮(或快捷键{' '}
