@@ -160,6 +160,7 @@ export function LogDetailDialog({
   logId: string | null
   onOpenChange: (open: boolean) => void
 }) {
+  const t = useTranslations('relayLogs')
   const locale = useLocale()
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ['admin', 'relay', 'logs', 'detail', logId],
