@@ -111,7 +111,7 @@ test.describe('钱包银行卡管理页', () => {
   test('真实登录态下新增、设默认、删除，后端落库一致', async ({ authenticatedPage }) => {
     test.setTimeout(60_000)
     const page = authenticatedPage
-    await page.goto('/wallet/bank-cards')
+    await page.goto('/assets/bank-cards')
     await expect(page.getByTestId('bank-card-add')).toBeVisible({ timeout: 30_000 })
 
     // 只清显式卡；历史提现投影 readOnly，不能被测试删除。
@@ -176,7 +176,7 @@ test.describe('钱包银行卡管理页', () => {
         }),
       })
     })
-    await page.goto('/wallet/withdraw')
+    await page.goto('/assets/withdraw')
     await page.getByText('银行卡', { exact: true }).click()
     await expect(page.getByText('可编辑银行')).toBeVisible({ timeout: 15_000 })
     // 历史提现投影只有掩码、没有可解密绑定 id，不能出现在可选项里。

@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=5d9c5944c3b405e7c5944dea0633c837898214cc677d359f28c91c0ee17a107c navigator=ae8a06c7a0bf8e4f95ff2a55e3029793a26eaf715efee610f769e434e7c1e8c6 overrides=e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4
+// inputSha256: contract=8b82eef87da5babf508ef5503496c6b024e90aca2b3193067def1ed5897b4941 navigator=ae8a06c7a0bf8e4f95ff2a55e3029793a26eaf715efee610f769e434e7c1e8c6 overrides=e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -292,7 +292,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   Assets: 'assets',
   Automations: 'automations',
   AvailableChannels: 'available-channels',
-  BankCard: 'wallet/bank-cards',
+  BankCard: 'assets/bank-cards',
   BusinessCard: { path: 'business-card', alias: ['business-card/share/:id'] },
   BusinessCardEdit: 'business-card/edit',
   BusinessLicense: 'business-license',
@@ -644,8 +644,8 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   TenantApps: 'settings/tenant-apps',
   Tools: { path: 'tools', alias: ['web-tools'] },
   TopicDetail: 'learn/topic/:id',
-  TopupFail: 'wallet/recharge/fail',
-  TopupSuccess: 'wallet/recharge/success',
+  TopupFail: 'assets/recharge/fail',
+  TopupSuccess: 'assets/recharge/success',
   Traders: 'traders',
   Usage: 'models/usage',
   UsageRules: 'rules',
@@ -679,8 +679,8 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   VipRefund: 'vip/refund',
   VoiceLibrary: 'voices',
   VoiceStt: 'tools/voice-stt',
-  Withdraw: 'wallet/withdraw',
-  WithdrawalRecords: 'wallet/withdraw/records',
+  Withdraw: 'assets/withdraw',
+  WithdrawalRecords: 'assets/withdraw/records',
   WorkflowDetail: 'workflows/:id',
   WorkflowInstanceDetail: 'workflows/instances/:id',
   WorkflowList: 'workflows',

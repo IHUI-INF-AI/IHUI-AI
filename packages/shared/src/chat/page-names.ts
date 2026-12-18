@@ -33,8 +33,8 @@ export const PAGE_NAMES: Record<string, string> = {
   '/settings': '设置',
   '/settings/devices': '设备与派单',
   '/orders': '订单',
-  '/wallet/bank-cards': '银行卡',
-  '/wallet/withdraw': '提现',
+  '/assets/bank-cards': '银行卡',
+  '/assets/withdraw': '提现',
   '/vip': '会员',
   // 2026-12-14:小程序 pages/member/* 五页统一落这个 web 真页,此前字典未收录 ⇒ 总管来源条哑。
   '/member/dashboard': '会员中心',

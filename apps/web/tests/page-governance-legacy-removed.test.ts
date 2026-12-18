@@ -291,6 +291,12 @@ const legacyExactPaths = [
   '/user/security',
   '/vip/credits',
   '/wallet',
+  '/wallet/withdraw',
+  '/wallet/withdraw/records',
+  '/wallet/bank-cards',
+  '/wallet/recharge',
+  '/wallet/recharge/success',
+  '/wallet/recharge/fail',
   '/api-test',
   '/boot-status',
   '/bi-dashboard',
@@ -314,7 +320,6 @@ const legacyExactPaths = [
   '/messages/:type',
   '/admin/edu/exam/questions/:type',
   '/topics',
-  '/wallet/recharge',
   '/points/rules',
   '/register',
   '/legal/feed',
@@ -380,6 +385,19 @@ describe('旧后台页与旧地址零保留', () => {
       expect(existsSync(join(adminDir, '..', dir, 'page.tsx')), `旧页面壳不得回潮: ${dir}`).toBe(
         false,
       )
+    }
+  })
+
+  it('旧 /wallet 目录整体不得回潮，资金子页统一挂 /assets/*', () => {
+    expect(existsSync(join(adminDir, '..', 'wallet')), '旧 /wallet 目录不得回潮').toBe(false)
+    for (const page of [
+      'withdraw/page.tsx',
+      'withdraw/records/page.tsx',
+      'bank-cards/page.tsx',
+      'recharge/success/page.tsx',
+      'recharge/fail/page.tsx',
+    ]) {
+      expect(existsSync(join(adminDir, '..', 'assets', page)), `新资产子页缺失: ${page}`).toBe(true)
     }
   })
 
@@ -531,7 +549,7 @@ describe('充值重复页真删真并', () => {
     )
     expect(community).toContain("'/recharge': '/purchase?tab=topup'")
     const fail = readFileSync(
-      join(repoRoot, 'apps/web/app/(main)/wallet/recharge/fail/PageClient.tsx'),
+      join(repoRoot, 'apps/web/app/(main)/assets/recharge/fail/PageClient.tsx'),
       'utf8',
     )
     expect(fail).toContain("router.push('/purchase?tab=topup')")
@@ -1046,7 +1064,7 @@ describe('页面冗余、失效引导与旧开始页残留清理守卫', () => {
   })
 
   it('充值结果页无凭据时不再假转圈、不再重复给两个同去向按钮，也不残留英文加载文案', () => {
-    const page = read('apps/web/app/(main)/wallet/recharge/success/PageClient.tsx')
+    const page = read('apps/web/app/(main)/assets/recharge/success/PageClient.tsx')
     expect(page).toContain("t('rechargeSuccessOrderMissing')")
     expect(page).toContain("t('rechargeSuccessQrUnavailable')")
     expect(page).toContain("t('loading')")

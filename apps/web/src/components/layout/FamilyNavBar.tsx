@@ -143,7 +143,7 @@ const FAMILIES: Family[] = [
       { href: '/distribution', labelKey: 'distributionOverview' },
       { href: '/distribution/orders', labelKey: 'distributionOrders' },
       { href: '/distribution/commission', labelKey: 'commissionNav' },
-      // 2026-12-17:/wallet/withdraw 与 /wallet/withdraw/records 归钱包族单主
+      // 2026-12-17:/assets/withdraw 与 /assets/withdraw/records 归钱包族单主
       // (同 href 挂两族会让两族同时点亮,也违反族表单主约束),分销族不再重复登记。
       { href: '/distribution/referrer', labelKey: 'referrerNav' },
       { href: '/distribution/team', labelKey: 'distributionTeam' },
@@ -176,9 +176,9 @@ const FAMILIES: Family[] = [
     items: [
       { href: '/assets', labelKey: 'assets' },
       { href: '/purchase?tab=topup', labelKey: 'rechargeNav' },
-      { href: '/wallet/withdraw', labelKey: 'withdrawNav' },
-      { href: '/wallet/withdraw/records', labelKey: 'withdrawRecordsNav' },
-      { href: '/wallet/bank-cards', labelKey: 'bankCards' },
+      { href: '/assets/withdraw', labelKey: 'withdrawNav' },
+      { href: '/assets/withdraw/records', labelKey: 'withdrawRecordsNav' },
+      { href: '/assets/bank-cards', labelKey: 'bankCards' },
     ],
   },
 ]

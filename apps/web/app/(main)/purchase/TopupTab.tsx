@@ -7,7 +7,7 @@
 /**
  * 统一购买页 — 充值 Tab(2026-09-16 立)。
  *
- * 与既有 /wallet/recharge 保持同一资金链路(不新增支付通道、不改变记账):
+ * 与既有充值资金链路保持同一实现(不新增支付通道、不改变记账):
  *   POST /api/payments/{wechat|alipay}/create?amount=N → 跳转支付结果页轮询。
  * 本 Tab 的价值在于把"快捷金额档位 + 金额校验 + 支付方式 + 到账说明"
  * 集中到购买中枢,用户不必在充值页/订阅页之间来回找。
@@ -78,7 +78,7 @@ export function TopupTab() {
     }
     setSubmitting(true)
     try {
-      // 2026-09-18 修复(与 /wallet/recharge 同源):微信金额单位为分、带 orderType=2 才入账、
+      // 2026-09-18 修复(与既有充值链路同源):微信金额单位为分、带 orderType=2 才入账、
       // 微信走 native 扫码下单;支付凭据透传到结果页展示,不再"下单即成功"。
       const r =
         method === 'wechat'
@@ -98,9 +98,9 @@ export function TopupTab() {
         toast.error(t('paymentChannelUnavailable'))
         return
       }
-      // W-07:同 /wallet/recharge,二维码凭据只留在本标签页 sessionStorage,URL 只带 orderNo
+      // W-07:二维码凭据只留在本标签页 sessionStorage,URL 只带 orderNo
       saveRechargeQr(r.data.outTradeNo, { codeUrl: r.data.codeUrl, payUrl: r.data.payUrl })
-      router.push(`/wallet/recharge/success?orderNo=${encodeURIComponent(r.data.outTradeNo)}`)
+      router.push(`/assets/recharge/success?orderNo=${encodeURIComponent(r.data.outTradeNo)}`)
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t('submitFailed'))
     } finally {
