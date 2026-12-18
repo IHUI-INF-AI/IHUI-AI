@@ -37,8 +37,8 @@ export const PLATFORM_META: Record<string, PlatformMeta> = {
     labelKey: 'platformDingtalk',
     appIdLabel: 'AppKey',
     extra: [
-      { key: 'agent_id', label: 'AgentID' },
-      { key: 'robot_code', label: 'RobotCode' },
+      { key: 'agent_id', labelKey: 'fieldAgentId' },
+      { key: 'robot_code', labelKey: 'fieldRobotCode' },
       { key: 'robot_mode', labelKey: 'fieldRobotMode' },
       { key: 'redirect_uri', labelKey: 'fieldRedirectUri' },
     ],
@@ -47,7 +47,7 @@ export const PLATFORM_META: Record<string, PlatformMeta> = {
     labelKey: 'platformWecom',
     appIdLabel: 'CorpID',
     extra: [
-      { key: 'agent_id', label: 'AgentID' },
+      { key: 'agent_id', labelKey: 'fieldAgentId' },
       { key: 'redirect_uri', labelKey: 'fieldRedirectUri' },
     ],
   },
