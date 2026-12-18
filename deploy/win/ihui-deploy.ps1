@@ -2203,6 +2203,30 @@ function Sync-CleanBuildSourceIncremental {
         if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue }
     }
     if ($get.Count -gt 0) {
+        # 2026-12-18 提速:单次 ls-tree + 单次 cat-file --batch 流式写入并逐枚自证 blob 哈希(Node 脚本),
+        # 取代逐文件 fork git (100 文件 38s → <1s);任何失败都原样回落旧逐枚路径,安全语义不变。
+        $fastOk = $false
+        $syncHelper = Join-Path $PSScriptRoot 'ihui-clean-sync.mjs'
+        $nodeSync = Resolve-NodeExe
+        if ((Test-Path -LiteralPath $syncHelper) -and $nodeSync) {
+            $pathsFile = Join-Path $CleanBuildRootDefault ('.sync-paths-' + [guid]::NewGuid().ToString('N') + '.txt')
+            try {
+                Set-Content -LiteralPath $pathsFile -Value ($get -join "`n") -Encoding utf8 -NoNewline -ErrorAction Stop
+                $syncOut = @(& $nodeSync $syncHelper --repo $Root --wt $Wt --sha $To --paths $pathsFile 2>&1)
+                $syncRc = $LASTEXITCODE
+                if ($syncRc -eq 0) {
+                    $fastOk = $true
+                    Log ("[clean-out] 批量流式同步完成:写入并逐枚校验 {0} 枚 @ {1}" -f $get.Count, $To.Substring(0, 10))
+                } else {
+                    Log ("[clean-out] WARN 批量流式同步失败(exit={0})⇒ 回退逐枚路径: {1}" -f $syncRc, (($syncOut | Select-Object -Last 2) -join ' '))
+                }
+            } catch {
+                Log "[clean-out] WARN 批量流式同步异常⇒ 回退逐枚路径:$_"
+            } finally {
+                Remove-Item -LiteralPath $pathsFile -Force -ErrorAction SilentlyContinue
+            }
+        }
+        if (-not $fastOk) {
         $idx = Join-Path $CleanBuildRootDefault ('.src-index-' + $To.Substring(0, 12))
         Remove-Item -LiteralPath $idx -Force -ErrorAction SilentlyContinue
         $prefix = $Wt.TrimEnd('\') + '\'
@@ -2251,6 +2275,7 @@ function Sync-CleanBuildSourceIncremental {
             $exp = $expect[$get[$i]]
             if (-not $exp) { Log "[clean-out] 增量同步校验缺期望哈希:$($get[$i]) ⇒ 全量导出"; return $false }
             if ("$($got[$i])".Trim() -ne $exp) { Log "[clean-out] 增量同步内容不一致:$($get[$i]) ⇒ 全量导出"; return $false }
+        }
         }
     }
     try { Set-Content -LiteralPath (Join-Path $Wt $CleanBuildShaFile) -Value $To -NoNewline -ErrorAction Stop } catch { Log "[clean-out] WARN 版本标记未落盘:$_" }
