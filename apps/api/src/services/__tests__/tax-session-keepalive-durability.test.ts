@@ -46,6 +46,8 @@ describe('税局会话永久保活耐久契约', () => {
     expect(vault).toContain('probeTpassSso(finalCreds ?? creds)')
     expect(vault).toContain('mergedSso.changed')
     expect(vault).toContain('host: TAX_TPASS_HOST')
+    expect(vault).toContain('cookieValueFingerprint')
+    expect(vault).toContain('finalCreds = { ...finalCreds, savedAt: now.toISOString() }')
   })
 
   it('存在独立常驻保活进程与带看门狗的独立服务启动器', () => {

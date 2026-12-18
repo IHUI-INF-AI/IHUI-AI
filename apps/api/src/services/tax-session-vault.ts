@@ -633,6 +633,15 @@ export async function probeTaxSession(
     }
   }
 
+  // 服务端如果轮换或自动换发了新的业务/SSO 票据值，推进快照时间，
+  // 让桌面端下次打开税局页面时按「号池更新」自动拉取新票，而不是被旧时间戳挡住。
+  if (
+    finalCreds &&
+    cookieValueFingerprint(finalCreds.cookies) !== cookieValueFingerprint(creds.cookies)
+  ) {
+    finalCreds = { ...finalCreds, savedAt: now.toISOString() }
+  }
+
   const mergedCredsEnc = finalCreds ? JSON.stringify(encryptJSON(finalCreds)) : null
 
   // 永久保活节奏：正常时 3~5 分钟内必须由税局真实确认并滑动续期一次（即使号池行里
@@ -662,6 +671,20 @@ export async function probeTaxSession(
 }
 
 /**
+ * Cookie 业务值指纹（只比较域/路径/名/值，不比较过期时间）：
+ * 用来判断服务端续期或 SSO 自动换票是否真的改变了票据值；只有值变了才推进快照时间，
+ * 让桌面端下次打开税局页面时能自动拉取服务端换到的新票。
+ */
+function cookieValueFingerprint(cookies: TaxCookie[] | undefined): string {
+  return (cookies ?? [])
+    .map((c) =>
+      [c.name, (c.domain || '').replace(/^\./, '').toLowerCase(), c.path || '/', c.value].join('|'),
+    )
+    .sort()
+    .join('; ')
+}
+
+/**
  * 只合并税局返回的 SSO Set-Cookie 轮换，不改会话状态与探活时间。
  * 用 credentialsEnc 做乐观锁，避免本进程合并 SSO 票时覆盖另一个进程刚轮换的业务票。
  */
@@ -678,7 +701,14 @@ export async function mergeTaxSessionCookies(
       defaultPath: '/',
     })
     if (!merged.changed) return null
-    const nextCreds: TaxCredentials = { ...creds, cookies: merged.cookies }
+    const valueChanged =
+      cookieValueFingerprint(merged.cookies) !== cookieValueFingerprint(creds.cookies)
+    const nowIso = new Date().toISOString()
+    const nextCreds: TaxCredentials = {
+      ...creds,
+      cookies: merged.cookies,
+      ...(valueChanged ? { savedAt: nowIso } : {}),
+    }
     const updated = await db
       .update(taxSessionVault)
       .set({
