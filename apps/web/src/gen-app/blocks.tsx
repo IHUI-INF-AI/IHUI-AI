@@ -73,7 +73,7 @@ function GhostButton({
     <button
       type="button"
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-[var(--gen-radius)] border border-stroke-default bg-white px-4 py-2 text-body font-medium text-slate-700 transition hover:bg-[var(--gen-primary-soft)] disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex items-center justify-center gap-2 rounded-[var(--gen-radius)] border border-line-container bg-white px-4 py-2 text-body font-medium text-slate-700 transition hover:bg-[var(--gen-primary-soft)] disabled:cursor-not-allowed disabled:opacity-50',
         className,
       )}
       {...props}
@@ -172,7 +172,7 @@ export function HeroBlock({ block }: { block: GenAppBlock }) {
                   className={cn(
                     'inline-flex items-center gap-2 rounded-[var(--gen-radius)] px-4 py-2.5 text-body font-medium transition',
                     action.style === 'ghost'
-                      ? 'border border-stroke-inverse dark:border-stroke-strong text-white hover:bg-white/10'
+                      ? 'border border-line-inverse dark:border-line-container-strong text-white hover:bg-white/10'
                       : 'bg-white text-slate-900 hover:bg-white/90',
                   )}
                 >
@@ -328,7 +328,7 @@ export function CardGridBlock({ block }: { block: GenAppBlock }) {
               <a
                 key={index}
                 href={href}
-                className="group ui-lift overflow-hidden rounded-[var(--gen-radius)] border border-stroke-default bg-white shadow-elevation-sm"
+                className="group ui-lift overflow-hidden rounded-[var(--gen-radius)] border border-line-container bg-white shadow-elevation-sm"
               >
                 {inner}
               </a>
@@ -611,7 +611,7 @@ export function RecordListBlock({ block }: { block: GenAppBlock }) {
                 {showStatus && (
                   <span
                     className={cn(
-                      'shrink-0 rounded-md border border-stroke-default px-2 py-0.5 text-caption font-medium',
+                      'shrink-0 rounded-md border border-line-container px-2 py-0.5 text-caption font-medium',
                       statusTone(record.status),
                     )}
                   >
@@ -688,7 +688,7 @@ function RecordTable({
                 <td className="px-3 py-2">
                   <span
                     className={cn(
-                      'rounded-md border border-stroke-default px-2 py-0.5 text-caption',
+                      'rounded-md border border-line-container px-2 py-0.5 text-caption',
                       statusTone(record.status),
                     )}
                   >
@@ -806,7 +806,7 @@ function FileField({
   return (
     <div className="space-y-2 rounded-[var(--gen-radius)] bg-slate-50/60 p-3">
       <div className="flex flex-wrap items-center gap-2">
-        <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-white px-3 py-2 text-label font-medium text-slate-700 shadow-elevation-sm ring-1 ring-stroke-default hover:bg-slate-100">
+        <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-white px-3 py-2 text-label font-medium text-slate-700 shadow-elevation-sm ring-1 ring-line-container hover:bg-slate-100">
           {uploading ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
           ) : (
@@ -835,7 +835,7 @@ function FileField({
         </div>
       ) : null}
       <input
-        className="font-[weight:inherit] w-full rounded-md border border-stroke-default bg-white px-3 py-2 text-label text-slate-600 outline-none focus:border-stroke-selected"
+        className="font-[weight:inherit] w-full rounded-md border border-line-container bg-white px-3 py-2 text-label text-slate-600 outline-none focus:border-line-selected"
         value={text.startsWith('asset://') ? '' : text}
         placeholder="也可以直接粘贴文件 / 图片 URL"
         disabled={!uploadAllowed}
@@ -856,7 +856,7 @@ function FieldInput({
   onChange: (value: unknown) => void
 }) {
   const base =
-    'w-full rounded-[var(--gen-radius)] border border-stroke-default bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-stroke-selected focus:ring-2 focus:ring-stroke-selected'
+    'w-full rounded-[var(--gen-radius)] border border-line-container bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-line-selected focus:ring-2 focus:ring-line-selected'
   if (field.type === 'long_text' || field.type === 'json') {
     return (
       <Textarea
@@ -904,10 +904,10 @@ function FieldInput({
                 )
               }
               className={cn(
-                'rounded-md border border-stroke-default px-3 py-1.5 text-label font-medium transition',
+                'rounded-md border border-line-container px-3 py-1.5 text-label font-medium transition',
                 active
-                  ? 'border-stroke-selected bg-[var(--gen-primary-soft)] text-[var(--gen-primary-text)]'
-                  : 'border-stroke-default bg-white text-slate-600',
+                  ? 'border-line-selected bg-[var(--gen-primary-soft)] text-[var(--gen-primary-text)]'
+                  : 'border-line-container bg-white text-slate-600',
               )}
             >
               {option.label}
@@ -924,7 +924,7 @@ function FieldInput({
           type="checkbox"
           checked={Boolean(value)}
           onChange={(event) => onChange(event.target.checked)}
-          className="h-4 w-4 rounded border-stroke-strong text-[var(--gen-primary)]"
+          className="h-4 w-4 rounded border-line-container-strong text-[var(--gen-primary)]"
         />
         是
       </label>
@@ -1164,7 +1164,7 @@ export function RecordDetailBlock({ block }: { block: GenAppBlock }) {
           <div className="flex items-center justify-between">
             <span
               className={cn(
-                'rounded-md border border-stroke-default px-2.5 py-1 text-label font-medium',
+                'rounded-md border border-line-container px-2.5 py-1 text-label font-medium',
                 statusTone(record.status),
               )}
             >

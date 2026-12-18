@@ -313,7 +313,7 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.semibold,
   },
   badge: { fontSize: rnType.label.size },
-  // 2026-12-14 收编:卡面(卡底 + 卡片圆角 + stroke.subtle 描边)由 cardSurfaceRaised 统一,
+  // 2026-12-14 收编:卡面(卡底 + 卡片圆角 + line.divider 描边)由 cardSurfaceRaised 统一,
   // 7 处调用不再各自重复内联色值;这里只留内边距与间距。
   card: { padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'] },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: rnSpacing.md },

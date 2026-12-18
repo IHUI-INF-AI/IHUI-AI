@@ -83,7 +83,7 @@ const STATUS_META: Record<DriftStatus, { label: string; className: string; dotCl
     },
     error: {
       label: '阻断',
-      className: 'border-stroke-danger bg-red-50 text-red-700',
+      className: 'border-line-danger bg-red-50 text-red-700',
       dotClassName: 'bg-red-500',
     },
     unavailable: {
@@ -167,7 +167,7 @@ export default function GenUiDriftPage() {
           <span
             data-testid="gen-ui-drift-patrol-status"
             className={cn(
-              'inline-flex items-center gap-1 rounded-md border border-stroke-default px-2 py-0.5 text-caption',
+              'inline-flex items-center gap-1 rounded-md border border-line-container px-2 py-0.5 text-caption',
               meta.className,
             )}
           >
@@ -233,7 +233,7 @@ export default function GenUiDriftPage() {
           type="button"
           onClick={() => void patrolQuery.refetch()}
           disabled={patrolQuery.isFetching}
-          className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-stroke-default px-3 py-1.5 text-body text-muted-foreground hover:bg-muted disabled:opacity-50"
+          className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-line-container px-3 py-1.5 text-body text-muted-foreground hover:bg-muted disabled:opacity-50"
         >
           {patrolQuery.isFetching ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -247,12 +247,12 @@ export default function GenUiDriftPage() {
       <section
         data-testid="gen-ui-drift-patrol"
         className={cn(
-          'rounded-lg border border-stroke-default bg-shell-panel p-4',
+          'rounded-lg border border-line-container bg-shell-panel p-4',
           last?.blockingCount || last?.unavailableCount || last?.error
-            ? 'border-stroke-danger'
+            ? 'border-line-danger'
             : last?.warningCount
               ? ''
-              : 'border-stroke-default',
+              : 'border-line-container',
         )}
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -262,7 +262,7 @@ export default function GenUiDriftPage() {
                 <Clock className="h-4 w-4 text-muted-foreground" />
                 自动巡检
               </h2>
-              <span className="inline-flex rounded-md border border-stroke-default bg-muted px-2 py-0.5 text-caption text-muted-foreground">
+              <span className="inline-flex rounded-md border border-line-container bg-muted px-2 py-0.5 text-caption text-muted-foreground">
                 {patrolQuery.isLoading
                   ? '读取中'
                   : patrol?.enabled
@@ -280,7 +280,7 @@ export default function GenUiDriftPage() {
             data-testid="gen-ui-drift-patrol-run"
             onClick={() => runPatrol.mutate()}
             disabled={runPatrol.isPending}
-            className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-stroke-default px-3 py-1.5 text-body text-muted-foreground hover:bg-muted disabled:opacity-50"
+            className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-line-container px-3 py-1.5 text-body text-muted-foreground hover:bg-muted disabled:opacity-50"
           >
             {runPatrol.isPending ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -311,7 +311,7 @@ export default function GenUiDriftPage() {
         )}
 
         {last?.error && (
-          <p className="font-[weight:inherit] mt-3 rounded-md border border-stroke-danger bg-red-50 px-3 py-2 text-label text-red-700">
+          <p className="font-[weight:inherit] mt-3 rounded-md border border-line-danger bg-red-50 px-3 py-2 text-label text-red-700">
             巡检执行失败：{last.error}
           </p>
         )}
@@ -319,7 +319,7 @@ export default function GenUiDriftPage() {
         {last && !last.error && last.blockingCount > 0 && (
           <div
             data-testid="gen-ui-drift-patrol-alert"
-            className="font-[weight:inherit] mt-3 flex items-start gap-2 rounded-md border border-stroke-danger bg-red-50 px-3 py-2 text-label text-red-700"
+            className="font-[weight:inherit] mt-3 flex items-start gap-2 rounded-md border border-line-danger bg-red-50 px-3 py-2 text-label text-red-700"
           >
             <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
             <div>
@@ -369,14 +369,14 @@ export default function GenUiDriftPage() {
           )}
 
         {runPatrol.isError && (
-          <p className="font-[weight:inherit] mt-3 rounded-md border border-stroke-danger bg-red-50 px-3 py-2 text-label text-red-700">
+          <p className="font-[weight:inherit] mt-3 rounded-md border border-line-danger bg-red-50 px-3 py-2 text-label text-red-700">
             手动巡检失败：{runPatrol.error instanceof Error ? runPatrol.error.message : '未知错误'}
           </p>
         )}
       </section>
 
       {patrolQuery.isError && (
-        <div className="font-[weight:inherit] rounded-lg border border-stroke-danger bg-red-50 px-4 py-6 text-body text-red-700">
+        <div className="font-[weight:inherit] rounded-lg border border-line-danger bg-red-50 px-4 py-6 text-body text-red-700">
           读取失败：{patrolQuery.error instanceof Error ? patrolQuery.error.message : '未知错误'}
         </div>
       )}
@@ -407,12 +407,12 @@ export default function GenUiDriftPage() {
             </div>
             <div
               className={cn(
-                'rounded-lg border border-stroke-default p-4',
+                'rounded-lg border border-line-container p-4',
                 last.blockingCount || last.unavailableCount
-                  ? 'border-stroke-danger bg-red-50'
+                  ? 'border-line-danger bg-red-50'
                   : last.warningCount
                     ? 'bg-amber-50'
-                    : 'border-stroke-default bg-shell-panel',
+                    : 'border-line-container bg-shell-panel',
               )}
             >
               <div

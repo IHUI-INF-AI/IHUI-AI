@@ -271,7 +271,7 @@ export function MasterPersonaSettings({
               }
               maxLength={12}
               placeholder={t('preferredNamePlaceholder')}
-              className={`h-8 w-full rounded-md border border-stroke-default bg-master-surface px-2.5 text-size-caption text-master-ink ${MASTER_FOCUS_RING}`}
+              className={`h-8 w-full rounded-md border border-line-container bg-master-surface px-2.5 text-size-caption text-master-ink ${MASTER_FOCUS_RING}`}
             />
           </div>
 

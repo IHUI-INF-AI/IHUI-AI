@@ -902,7 +902,7 @@ export function WebWorkPanel() {
   const panelLayoutClass = React.useMemo(() => {
     if (panelLayout === 'full') return 'fixed inset-0 z-[1000] rounded-none bg-shell-panel'
     if (panelLayout === 'float')
-      return 'fixed right-4 top-16 bottom-16 z-[1000] w-[min(920px,72vw)] rounded-xl border border-stroke-default bg-shell-panel shadow-elevation-lg'
+      return 'fixed right-4 top-16 bottom-16 z-[1000] w-[min(920px,72vw)] rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg'
     // 2026-12-12 立：停靠页四周统一留 8px 呼吸位（与窗口/AI 面板同一条 0.5rem 间距）。
     // 外层用浅灰承托色，白色页面与白色 App 背景之间才有可见边界；页面仍铺满内层卡片。
     return 'absolute inset-0 z-[1000] rounded-xl bg-neutral-200/60 p-2'
@@ -1639,7 +1639,7 @@ export function WebWorkPanel() {
         // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 查找条容器承接内部输入框/按钮冒泡的 Escape 关闭；输入框本身可聚焦、按钮键盘可达
         <div
           data-testid="dock-find-bar"
-          className="absolute right-3 top-1 z-[1100] flex items-center gap-1 rounded-lg border border-stroke-default bg-shell-panel px-2 py-1.5 shadow-elevation-lg"
+          className="absolute right-3 top-1 z-[1100] flex items-center gap-1 rounded-lg border border-line-container bg-shell-panel px-2 py-1.5 shadow-elevation-lg"
           onKeyDown={(e) => {
             if (e.key === 'Escape') {
               e.preventDefault()
@@ -1697,8 +1697,8 @@ export function WebWorkPanel() {
           }}
         >
           {/* stroke-exempt: 居中浮层面板，按 L3 保留 1px 中性描边 */}
-          <div className="flex max-h-[68vh] w-[min(720px,94%)] flex-col overflow-hidden rounded-xl border border-stroke-default bg-shell-panel shadow-elevation-lg">
-            <div className="flex items-center justify-between border-b border-stroke-default px-4 py-3">
+          <div className="flex max-h-[68vh] w-[min(720px,94%)] flex-col overflow-hidden rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg">
+            <div className="flex items-center justify-between border-b border-line-container px-4 py-3">
               <div className="flex items-center gap-2 text-label font-medium text-foreground">
                 <Download className="h-4 w-4" />
                 {tw('downloadsTitle')}
@@ -1833,8 +1833,8 @@ export function WebWorkPanel() {
           }}
         >
           {/* stroke-exempt: 居中浮层面板，按 L3 保留 1px 中性描边 */}
-          <div className="flex max-h-[68vh] w-[min(620px,94%)] flex-col overflow-hidden rounded-xl border border-stroke-default bg-shell-panel shadow-elevation-lg">
-            <div className="flex items-center justify-between border-b border-stroke-default px-4 py-3">
+          <div className="flex max-h-[68vh] w-[min(620px,94%)] flex-col overflow-hidden rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg">
+            <div className="flex items-center justify-between border-b border-line-container px-4 py-3">
               <div className="flex items-center gap-2 text-label font-medium text-foreground">
                 <ShieldCheck className="h-4 w-4" />
                 {tw('sitePermissions')}

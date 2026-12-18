@@ -34,7 +34,7 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
             aria-modal="true"
             aria-labelledby="delete-agent-title"
             onSubmit={ctx.confirmDelete}
-            className="relative w-full max-w-[440px] rounded-xl border border-stroke-subtle bg-master-surface p-5 shadow-elevation-xl"
+            className="relative w-full max-w-[440px] rounded-xl border border-line-divider bg-master-surface p-5 shadow-elevation-xl"
           >
             <div className="flex items-start gap-3">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-master-red-soft">
@@ -96,7 +96,7 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-role-title"
-            className="relative w-full max-w-[440px] rounded-xl border border-stroke-subtle bg-master-surface p-5 shadow-elevation-xl"
+            className="relative w-full max-w-[440px] rounded-xl border border-line-divider bg-master-surface p-5 shadow-elevation-xl"
           >
             <div className="flex items-start gap-3">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-master-red-soft">
@@ -162,7 +162,7 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-workspace-title"
-            className="relative w-full max-w-[440px] rounded-xl border border-stroke-subtle bg-master-surface p-5 shadow-elevation-xl"
+            className="relative w-full max-w-[440px] rounded-xl border border-line-divider bg-master-surface p-5 shadow-elevation-xl"
           >
             <div className="flex items-start gap-3">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-master-red-soft">

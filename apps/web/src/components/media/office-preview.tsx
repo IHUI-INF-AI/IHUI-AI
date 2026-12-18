@@ -798,7 +798,7 @@ function XlsxGrid({
       className={cn(
         'h-auto',
         'ml-1 inline-flex h-4 w-4 items-center justify-center rounded-md bg-violet-100 text-[9px] leading-none text-violet-700',
-        pin.id === focusedAnnotationId && 'ring-2 ring-stroke-selected',
+        pin.id === focusedAnnotationId && 'ring-2 ring-line-selected',
       )}
     >
       {/* 2026-11-28:字符 ● → lucide 矢量圆点(fill 继承字色) */}
@@ -872,9 +872,9 @@ function XlsxGrid({
                   rowSpan={span?.rowSpan}
                   style={{ ...xlsxCellCss(cell), width: columnWidths[i] }}
                   className={cn(
-                    'border border-stroke-default bg-muted/50 px-2 py-1 text-left font-medium',
+                    'border border-line-container bg-muted/50 px-2 py-1 text-left font-medium',
                     cellPins.some((pin) => pin.id === focusedAnnotationId) &&
-                      'ring-2 ring-inset ring-stroke-selected',
+                      'ring-2 ring-inset ring-line-selected',
                   )}
                 >
                   {h}
@@ -908,9 +908,9 @@ function XlsxGrid({
                       setState((prev) => ({ ...prev, selected: { row: ri + 1, col: ci } }))
                     }}
                     className={cn(
-                      'cursor-pointer border border-stroke-default px-2 py-1 hover:bg-muted/50',
+                      'cursor-pointer border border-line-container px-2 py-1 hover:bg-muted/50',
                       cellPins.some((pin) => pin.id === focusedAnnotationId) &&
-                        'bg-violet-50 ring-2 ring-inset ring-stroke-selected dark:bg-violet-950/20',
+                        'bg-violet-50 ring-2 ring-inset ring-line-selected dark:bg-violet-950/20',
                     )}
                   >
                     {c}
@@ -1238,7 +1238,7 @@ export function OfficePreview({
                 type="button"
                 data-testid="office-lazy-btn"
                 onClick={() => void load()}
-                className="h-auto rounded-md border border-stroke-default px-2.5 py-1 text-label text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className="h-auto rounded-md border border-line-container px-2.5 py-1 text-label text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
                 <span>{t('officeLazyLoad')}</span>
               </Button>

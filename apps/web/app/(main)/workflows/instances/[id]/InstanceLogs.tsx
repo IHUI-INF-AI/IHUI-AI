@@ -42,7 +42,7 @@ export function InstanceLogs({
           {t('instanceDetail.logs')}
         </h2>
         <Select value={logLevel} onValueChange={(v) => setLogLevel(v as 'all' | LogLevel)}>
-          <SelectTrigger className="h-8 rounded-md border border-stroke-default bg-transparent px-2 py-1 text-label shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus">
+          <SelectTrigger className="h-8 rounded-md border border-line-container bg-transparent px-2 py-1 text-label shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

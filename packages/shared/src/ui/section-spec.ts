@@ -10,7 +10,7 @@ import { rnSpacingFor } from '@ihui/design-tokens'
  * 立因：描边体系收敛到「7 颜色角色 + 7 线型」之后，页面里仍有一个更底层的问题没被回答——
  * **「区域」在代码里没有载体**。区域容器就是一个带 `className` 的裸 `<div>`，谁想画框就画框，
  * 守门只能在事后按「结构标签 + 四边 border + stroke」去猜它是不是区域（R8 曾积 81 条待判），
- * 而 `<div className="rounded-md border border-stroke-default">` 在 DOM 上无法区分「区域 / 卡片 / 控件」。
+ * 而 `<div className="rounded-md border border-line-container">` 在 DOM 上无法区分「区域 / 卡片 / 控件」。
  * ⇒ 纪律解决不了语义缺失。本表配套的两端薄壳（Web `ui-react/section.tsx`、RN `app/Section.tsx`）
  * 把「区域」变成一次组件选择：选了 Section，物理上就不可能出现四边描边。
  *

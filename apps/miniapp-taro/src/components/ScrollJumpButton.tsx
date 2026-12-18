@@ -45,12 +45,12 @@ export { scrollJumpInsetRpx, pxToTaroRpx } from '@ihui/shared/ui'
 
 /**
  * 色角色 → 本端 CSS 变量:surface=`--color-background`(web bg-background)、
- * ink=`--color-foreground`、hairline=`--color-stroke-default`(web border-stroke-default 同名同值)。
+ * ink=`--color-foreground`、hairline=`--color-line-container`(web border-line-container 同名同值)。
  */
 const BOX_STYLE = scrollJumpBoxStyle(toUnit, {
   surface: 'var(--color-background)',
   ink: 'var(--color-foreground)',
-  hairline: 'var(--color-stroke-default)',
+  hairline: 'var(--color-line-container)',
 })
 
 export interface ScrollJumpButtonProps {

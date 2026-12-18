@@ -178,7 +178,7 @@ export default function InformationItem({
                 style={{
                   padding: `${rpx(taroSpacing['xs'])} ${rpx(taroSpacing['sm'])}`,
                   borderRadius: rnRadius.lg,
-                  border: '2rpx solid var(--color-stroke-strong)',
+                  border: '2rpx solid var(--color-line-container-strong)',
                 }}
               >
                 <Text

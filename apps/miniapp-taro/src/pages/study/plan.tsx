@@ -186,14 +186,14 @@ export default function StudyPlan() {
             </Text>
             {/* 输入框对齐 RN fieldStyles.input:border light / radius 12dp→24rpx / h 50dp→100rpx / px 12dp→24rpx / bg surface.muted */}
             <FocusInput
-              className="h-[100rpx] px-[24rpx] bg-muted border border-stroke-default rounded-md text-title text-foreground mb-[24rpx]"
+              className="h-[100rpx] px-[24rpx] bg-muted border border-line-container rounded-md text-title text-foreground mb-[24rpx]"
               placeholder={t('study.publish.titlePlaceholder')}
               value={newTitle}
               onInput={(e) => setNewTitle(e.detail.value)}
             />
             <View className="flex items-center mb-[24rpx]">
               <FocusInput
-                className="flex-1 h-[100rpx] px-[24rpx] bg-muted border border-stroke-default rounded-md text-title text-foreground"
+                className="flex-1 h-[100rpx] px-[24rpx] bg-muted border border-line-container rounded-md text-title text-foreground"
                 type="number"
                 placeholder={t('study.planPage.target', { n: 30 })}
                 value={newTarget}

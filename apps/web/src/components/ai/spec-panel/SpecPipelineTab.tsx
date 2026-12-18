@@ -50,13 +50,13 @@ export function SpecPipelineTab({ p }: { p: SpecPanelApi }) {
           value={p.pipelineIdInput}
           onChange={(e) => p.setPipelineIdInput(e.target.value)}
           placeholder={t('pipelineIdPlaceholder')}
-          className="h-7 rounded-md border border-stroke-default bg-background px-2 text-label text-foreground placeholder:text-muted-foreground focus:border-stroke-focus focus:outline-none"
+          className="h-7 rounded-md border border-line-container bg-background px-2 text-label text-foreground placeholder:text-muted-foreground focus:border-line-focus focus:outline-none"
         />
         <Button
           variant="outline"
           type="button"
           onClick={p.handleRefreshPipelineStatus}
-          className="flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md border border-stroke-default bg-background px-2 text-label text-foreground hover:bg-muted/60"
+          className="flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md border border-line-container bg-background px-2 text-label text-foreground hover:bg-muted/60"
           size="xs"
         >
           <History className="h-3 w-3" />
@@ -68,7 +68,7 @@ export function SpecPipelineTab({ p }: { p: SpecPanelApi }) {
             type="button"
             onClick={p.handleRollback}
             disabled={p.pipelineLoading}
-            className="flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md border border-stroke-default bg-background px-2 text-label text-red-600 hover:bg-red-500/10 disabled:opacity-60"
+            className="flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md border border-line-container bg-background px-2 text-label text-red-600 hover:bg-red-500/10 disabled:opacity-60"
             size="xs"
           >
             <RotateCcw className="h-3 w-3" />

@@ -130,7 +130,7 @@ function renderCell(
       const text =
         column.valueLabels?.[String(raw)] ?? localizeOptionLabel(String(raw), String(raw))
       return (
-        <span className="font-[weight:inherit] inline-flex items-center whitespace-nowrap rounded-md border border-stroke-default bg-muted/40 px-2 py-0.5 text-label text-foreground">
+        <span className="font-[weight:inherit] inline-flex items-center whitespace-nowrap rounded-md border border-line-container bg-muted/40 px-2 py-0.5 text-label text-foreground">
           {text}
         </span>
       )
@@ -498,7 +498,7 @@ export function GenericCrudPage({
         </div>
       )}
 
-      <div className="table-shell border-stroke-default">
+      <div className="table-shell border-line-container">
         <Table>
           <TableHeader className="bg-muted/50">
             <TableRow>

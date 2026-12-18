@@ -35,8 +35,8 @@ const TAB_VALUES: CouponStatus[] = ['unused', 'used', 'expired']
 
 const STATUS_CLS: Record<CouponStatus, string> = {
   unused: 'bg-emerald-50/40 dark:bg-emerald-950/10',
-  used: 'border-stroke-default bg-muted/20 opacity-70',
-  expired: 'border-stroke-default bg-muted/20 opacity-70',
+  used: 'border-line-container bg-muted/20 opacity-70',
+  expired: 'border-line-container bg-muted/20 opacity-70',
 }
 
 const TAB_KEY: Record<string, string> = {

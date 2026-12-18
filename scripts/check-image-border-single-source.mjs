@@ -9,7 +9,7 @@
  * 2026-12-17 李总定档:
  * - 所有图片/视频(封面、缩略图、生成图、截图、Logo、任务素材、附件预览、直播画面)一律无描边;
  * - 二维码统一走共享 QrImage(Web/扩展:白底 + 静区留白 p-2、无描边)或 RN 平台白底容器(无描边);
- * - 白底证照/票据/证书扫描件统一走共享 DocumentImage,只允许最轻 border-stroke-subtle(1px);
+ * - 白底证照/票据/证书扫描件统一走共享 DocumentImage,只允许最轻 border-line-divider(1px);
  * - 卡片/输入框/按钮等界面容器描边体系不在本门射程。
  *
  * 判据(纯 AST,不靠正则猜):
@@ -24,7 +24,7 @@
  *      borderColor;纯媒体 View/Tappable 等容器描边;coverItem/mediaTile/thumb 等媒体瓦片
  *      及 qrBox/qrWrap/qrCanvas 等二维码专用容器描边(条件分支里的空态占位虚线框不算)。
  *   I4 共享组件退化:QrImage 必须白底 + p-2 静区且无 border/ring/rounded-full;
- *      DocumentImage(Web/RN)只允许 1px stroke-subtle + rounded-md + 白底。
+ *      DocumentImage(Web/RN)只允许 1px 线型 divider(border-line-divider / tk.line.divider) + rounded-md + 白底。
  *   I5 二维码恒白底/静区退化:Web 原始 QRCodeSVG/QRCodeCanvas 必须自带白底 + marginSize,
  *      或包在 bg-white + 内距容器里;RN QRCode/QRCodeSvg 必须显式恒白 backgroundColor,
  *      qrImage/qrImg 样式必须恒白底(禁止跟随暗色主题翻转)。
@@ -202,24 +202,30 @@ function analyzeText(text, file = '') {
   }
   if (file === SHARED_WEB_DOC) {
     const okBase =
-      rawBody.includes('border-stroke-subtle') &&
+      rawBody.includes('border-line-divider') &&
       rawBody.includes('rounded-md') &&
       rawBody.includes('bg-white')
-    const bad = /border-stroke-(?:default|strong|field)|rounded-full|rounded-pill/.test(rawBody)
+    const bad =
+      /border-line-(?:container|container-strong|inverse|focus|selected|danger)|rounded-full|rounded-pill/.test(
+        rawBody,
+      )
     if (!okBase || bad)
       hits.push({
         rule: 'I4',
         line: 1,
-        detail: 'Web DocumentImage 只允许 border-stroke-subtle+rounded-md+白底',
+        detail: 'Web DocumentImage 只允许 border-line-divider+rounded-md+白底',
       })
   }
   if (file === SHARED_RN_DOC) {
     const okBase =
       rawBody.includes('STROKE_WIDTH.base') &&
-      rawBody.includes('tk.stroke.subtle') &&
+      rawBody.includes('tk.line.divider') &&
       rawBody.includes('rnRadius.md') &&
       rawBody.includes('rnCssLight.surfaceLight')
-    const bad = /stroke\.(?:default|strong|field)|rounded-full|RADIUS_FULL/.test(rawBody)
+    const bad =
+      /line\.(?:container|containerStrong|inverse|focus|selected|danger)|rounded-full|RADIUS_FULL/.test(
+        rawBody,
+      )
     if (!okBase || bad)
       hits.push({
         rule: 'I4',
@@ -1050,14 +1056,14 @@ function selfTest() {
   const cases = [
     {
       name: 'I1 捕获 img 描边',
-      text: '<img src="/a.png" alt="" className="h-10 w-10 rounded-md border border-stroke-default" />',
+      text: '<img src="/a.png" alt="" className="h-10 w-10 rounded-md border border-line-container" />',
       rule: 'I1',
       want: 1,
       file: 'apps/web/src/components/Test.tsx',
     },
     {
       name: 'I1 捕获 video 描边',
-      text: '<video src="/a.mp4" className="w-full rounded-md border border-stroke-default" />',
+      text: '<video src="/a.mp4" className="w-full rounded-md border border-line-container" />',
       rule: 'I1',
       want: 1,
       file: 'apps/web/src/components/Test.tsx',
@@ -1071,21 +1077,21 @@ function selfTest() {
     },
     {
       name: 'I2 捕获纯媒体容器描边',
-      text: '<div className="overflow-hidden rounded-md border border-stroke-default"><img src={url} alt="" /></div>',
+      text: '<div className="overflow-hidden rounded-md border border-line-container"><img src={url} alt="" /></div>',
       rule: 'I2',
       want: 1,
       file: 'apps/web/src/components/Test.tsx',
     },
     {
       name: 'I2 卡片容器含标题不误报',
-      text: '<div className="rounded-lg border border-stroke-default p-3"><img src={url} alt="" /><h2>标题</h2></div>',
+      text: '<div className="rounded-lg border border-line-container p-3"><img src={url} alt="" /><h2>标题</h2></div>',
       rule: 'I2',
       want: 0,
       file: 'apps/web/src/components/Test.tsx',
     },
     {
       name: 'I2 聚焦 outline 不误报',
-      text: '<button className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-stroke-focus"><img src={url} alt="" /></button>',
+      text: '<button className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-line-focus"><img src={url} alt="" /></button>',
       rule: 'I2',
       want: 0,
       file: 'apps/web/src/components/Test.tsx',
@@ -1134,14 +1140,14 @@ function selfTest() {
     },
     {
       name: 'I1 捕获 QrImage 外挂描边',
-      text: '<QrImage src={url} alt="qr" size="lg" className="border border-stroke-default" />',
+      text: '<QrImage src={url} alt="qr" size="lg" className="border border-line-container" />',
       rule: 'I1',
       want: 1,
       file: 'apps/web/src/components/Test.tsx',
     },
     {
       name: 'I4 捕获 QrImage 规范退化',
-      text: 'export function QrImage() { return <span className="bg-white p-2 border border-stroke-default" /> }',
+      text: 'export function QrImage() { return <span className="bg-white p-2 border border-line-container" /> }',
       rule: 'I4',
       want: 1,
       file: SHARED_WEB_QR,
@@ -1155,77 +1161,77 @@ function selfTest() {
     },
     {
       name: 'I1 捕获 canvas 描边',
-      text: '<canvas width={200} height={200} className="rounded-md border border-stroke-default bg-muted" />',
+      text: '<canvas width={200} height={200} className="rounded-md border border-line-container bg-muted" />',
       rule: 'I1',
       want: 1,
       file: 'apps/web/src/components/Test.tsx',
     },
     {
       name: 'I1 捕获 iframe 直贴描边',
-      text: '<iframe src={u} title="preview" className="h-40 w-full rounded-md border border-stroke-default" />',
+      text: '<iframe src={u} title="preview" className="h-40 w-full rounded-md border border-line-container" />',
       rule: 'I1',
       want: 1,
       file: 'apps/web/src/components/Test.tsx',
     },
     {
       name: 'I2 捕获 iframe + 条件加载占位容器描边',
-      text: 'const A = ({ loading, src }) => <div className="overflow-hidden rounded-md border border-stroke-subtle bg-white">{loading || !src ? <div className="flex h-40 items-center justify-center"><Loader2 className="h-5 w-5 animate-spin" /></div> : <iframe src={src} title="p" className="h-40 w-full" />}</div>',
+      text: 'const A = ({ loading, src }) => <div className="overflow-hidden rounded-md border border-line-divider bg-white">{loading || !src ? <div className="flex h-40 items-center justify-center"><Loader2 className="h-5 w-5 animate-spin" /></div> : <iframe src={src} title="p" className="h-40 w-full" />}</div>',
       rule: 'I2',
       want: 1,
       file: 'apps/web/src/components/Test.tsx',
     },
     {
       name: 'I2 iframe 卡片带标题按钮不误报',
-      text: '<div className="rounded-lg border border-stroke-default"><div><span>预览</span><button>打开画布</button></div><iframe src={u} title="p" className="w-full" /></div>',
+      text: '<div className="rounded-lg border border-line-container"><div><span>预览</span><button>打开画布</button></div><iframe src={u} title="p" className="w-full" /></div>',
       rule: 'I2',
       want: 0,
       file: 'apps/web/src/components/Test.tsx',
     },
     {
       name: 'I1 捕获 ImageViewer 外挂描边',
-      text: '<ImageViewer src={url} alt="x" className="max-h-[480px] border border-stroke-default" />',
+      text: '<ImageViewer src={url} alt="x" className="max-h-[480px] border border-line-container" />',
       rule: 'I1',
       want: 1,
       file: 'apps/web/src/components/Test.tsx',
     },
     {
       name: 'I1 捕获 VideoPlayer 外挂描边',
-      text: '<VideoPlayer src={url} className="aspect-video border border-stroke-default" />',
+      text: '<VideoPlayer src={url} className="aspect-video border border-line-container" />',
       rule: 'I1',
       want: 1,
       file: 'apps/web/src/components/Test.tsx',
     },
     {
       name: 'I1 捕获二维码 SVG 自身描边',
-      text: '<QRCodeSVG value={v} size={200} className="border border-stroke-default" />',
+      text: '<QRCodeSVG value={v} size={200} className="border border-line-container" />',
       rule: 'I1',
       want: 1,
       file: 'apps/web/src/components/Test.tsx',
     },
     {
       name: 'I2 捕获二维码 SVG 纯容器描边',
-      text: '<div className="rounded-md border border-stroke-strong bg-white p-3"><QRCodeSVG value={v} size={200} /></div>',
+      text: '<div className="rounded-md border border-line-container-strong bg-white p-3"><QRCodeSVG value={v} size={200} /></div>',
       rule: 'I2',
       want: 1,
       file: 'apps/web/src/components/Test.tsx',
     },
     {
       name: 'I2 捕获二维码专用外框常量描边',
-      text: "const QR_PANEL_BOX = 'relative rounded-md border border-stroke-default bg-white'\nconst A = () => <div className={QR_PANEL_BOX}><iframe /></div>",
+      text: "const QR_PANEL_BOX = 'relative rounded-md border border-line-container bg-white'\nconst A = () => <div className={QR_PANEL_BOX}><iframe /></div>",
       rule: 'I2',
       want: 1,
       file: 'apps/web/src/components/Test.tsx',
     },
     {
       name: 'I2 捕获带绝对遮罩的二维码容器描边',
-      text: '<div className="rounded-md border border-stroke-default bg-white p-3"><QRCodeSVG value={v} size={200} />{expired && <div className="absolute inset-0 flex items-center justify-center"><XCircle /></div>}</div>',
+      text: '<div className="rounded-md border border-line-container bg-white p-3"><QRCodeSVG value={v} size={200} />{expired && <div className="absolute inset-0 flex items-center justify-center"><XCircle /></div>}</div>',
       rule: 'I2',
       want: 1,
       file: 'apps/web/src/components/Test.tsx',
     },
     {
       name: 'I2 捕获画布型预览容器描边',
-      text: '<div role="application" tabIndex={0} className="h-[60vh] overflow-auto border border-stroke-default outline-none"><div dangerouslySetInnerHTML={{ __html: svg }} /></div>',
+      text: '<div role="application" tabIndex={0} className="h-[60vh] overflow-auto border border-line-container outline-none"><div dangerouslySetInnerHTML={{ __html: svg }} /></div>',
       rule: 'I2',
       want: 1,
       file: 'apps/web/src/components/Test.tsx',
@@ -1239,14 +1245,14 @@ function selfTest() {
     },
     {
       name: 'I2 二维码加文案的卡片容器不误报',
-      text: '<div className="rounded-md border border-stroke-default bg-card p-3"><QrImage src={u} alt="qr" /><p>请扫码</p></div>',
+      text: '<div className="rounded-md border border-line-container bg-card p-3"><QrImage src={u} alt="qr" /><p>请扫码</p></div>',
       rule: 'I2',
       want: 0,
       file: 'apps/web/src/components/Test.tsx',
     },
     {
       name: 'I1 扩展 src 目录同样受管',
-      text: '<img src={u} alt="" className="rounded-md border border-stroke-default" />',
+      text: '<img src={u} alt="" className="rounded-md border border-line-container" />',
       rule: 'I1',
       want: 1,
       file: 'apps/extension/src/components/Test.tsx',
@@ -1281,7 +1287,7 @@ function selfTest() {
     },
     {
       name: 'I3 捕获 RN 纯媒体容器 className 描边',
-      text: '<View className="rounded-md border border-stroke-default"><AppImage source={{ uri: u }} /></View>',
+      text: '<View className="rounded-md border border-line-container"><AppImage source={{ uri: u }} /></View>',
       rule: 'I3',
       want: 1,
       file: 'apps/mobile-rn/src/screens/Test.tsx',
@@ -1372,14 +1378,14 @@ function selfTest() {
     },
     {
       name: 'I2 捕获含条件加载/报错状态的画布容器描边',
-      text: 'const A = ({ loading, err }) => <div className="rounded-lg border border-stroke-default bg-muted/40 p-2"><canvas width={200} height={200} />{loading && <span className="text-muted-foreground">加载中</span>}{err && <span role="alert" className="text-destructive">加载失败</span>}</div>',
+      text: 'const A = ({ loading, err }) => <div className="rounded-lg border border-line-container bg-muted/40 p-2"><canvas width={200} height={200} />{loading && <span className="text-muted-foreground">加载中</span>}{err && <span role="alert" className="text-destructive">加载失败</span>}</div>',
       rule: 'I2',
       want: 1,
       file: 'apps/web/src/components/Test.tsx',
     },
     {
       name: 'I3 捕获 RN 画布 Surface 样式描边',
-      text: 'const styles = StyleSheet.create({ canvasSurface: { flex: 1, borderRadius: 8, borderWidth: STROKE_WIDTH.base, borderColor: tk.stroke.default } })\nconst A = () => <View style={styles.canvasSurface}><Svg /></View>',
+      text: 'const styles = StyleSheet.create({ canvasSurface: { flex: 1, borderRadius: 8, borderWidth: STROKE_WIDTH.base, borderColor: tk.line.container } })\nconst A = () => <View style={styles.canvasSurface}><Svg /></View>',
       rule: 'I3',
       want: 1,
       file: 'apps/mobile-rn/src/screens/Test.tsx',
@@ -1393,14 +1399,14 @@ function selfTest() {
     },
     {
       name: 'I3 捕获 RN WebView 直贴描边',
-      text: 'const A = () => <WebView source={u} style={{ width: "100%", height: 300, borderWidth: STROKE_WIDTH.base, borderColor: tk.stroke.default }} />',
+      text: 'const A = () => <WebView source={u} style={{ width: "100%", height: 300, borderWidth: STROKE_WIDTH.base, borderColor: tk.line.container }} />',
       rule: 'I3',
       want: 1,
       file: 'apps/mobile-rn/src/screens/Test.tsx',
     },
     {
       name: 'I3 捕获 RN CameraView 直贴描边',
-      text: 'const A = () => <CameraView style={{ flex: 1, borderWidth: STROKE_WIDTH.base, borderColor: tk.stroke.default }} />',
+      text: 'const A = () => <CameraView style={{ flex: 1, borderWidth: STROKE_WIDTH.base, borderColor: tk.line.container }} />',
       rule: 'I3',
       want: 1,
       file: 'apps/mobile-rn/src/screens/Test.tsx',

@@ -90,7 +90,7 @@ export default function AgentCategoriesPage() {
           action={
             <AiAssistButton ctx={{ channel: 'list', errorCode: 'agents.categories_empty' }} />
           }
-          className="rounded-lg border border-stroke-default border-dashed"
+          className="rounded-lg border border-line-container border-dashed"
         />
       ) : (
         <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">

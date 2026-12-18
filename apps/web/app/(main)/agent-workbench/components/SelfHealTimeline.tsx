@@ -39,7 +39,7 @@ function HealItem({ evt, isLast }: { evt: SelfHealEvent; isLast: boolean }) {
   const Icon = cfg.icon
   return (
     <div className="relative pl-4">
-      {!isLast && <span className="absolute left-[3px] top-3 bottom-0 w-px bg-stroke-default" />}
+      {!isLast && <span className="absolute left-[3px] top-3 bottom-0 w-px bg-line-container" />}
       <span
         className={cn(
           'absolute left-0 top-3 h-1.5 w-1.5 rounded-md bg-current',

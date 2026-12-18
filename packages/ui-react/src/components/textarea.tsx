@@ -24,14 +24,14 @@ import { useInInputShell } from './input'
  * 与单行 Input 的差异(机制差异,非取值分叉,逐条登记):
  *  - 不消费 INPUT_HEIGHT_PX:多行框高度由 rows / 内容 / 调用方 className 决定,
  *    固定 36 高会直接裁切内容;纵向内边距用 py-2(单行是 py-1 + 固定高居中补偿)。
- *  - 其余四档(圆角 md / 横距 12 / 字号 sm / 边框宽 1)与描边色 border-stroke-default、
+ *  - 其余四档(圆角 md / 横距 12 / 字号 sm / 边框宽 1)与描边色 border-line-container、
  *    bg-transparent、shadow-elevation-sm、focus 环、disabled/placeholder 通道完全一致。
  *  - 类名字面量必须留在本文件(Tailwind 不扫 spec),调用方 className 经 cn 覆盖。
  */
 const RADIUS_CLASS: Record<typeof INPUT_RADIUS_TIER, string> = { md: 'rounded-md' }
 const PADDING_X_CLASS: Record<number, string> = { 12: 'px-3' }
 const TEXT_CLASS: Record<typeof INPUT_TEXT_TIER, string> = { sm: 'text-sm' }
-const BORDER_WIDTH_CLASS: Record<number, string> = { 1: 'border border-stroke-default' }
+const BORDER_WIDTH_CLASS: Record<number, string> = { 1: 'border border-line-container' }
 
 const Textarea = React.forwardRef<HTMLTextAreaElement, React.ComponentProps<'textarea'>>(
   ({ className, ...props }, ref) => {
@@ -48,7 +48,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, React.ComponentProps<'tex
             : cn(
                 RADIUS_CLASS[INPUT_RADIUS_TIER],
                 BORDER_WIDTH_CLASS[INPUT_BORDER_WIDTH_PX],
-                'border-stroke-default shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+                'border-line-container shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
               ),
           className,
         )}

@@ -540,7 +540,7 @@ function DetailPanel({
                   value={values[f.name] ?? ''}
                   onChange={(e) => setValues((prev) => ({ ...prev, [f.name]: e.target.value }))}
                   placeholder={f.description || ''}
-                  className="h-6 rounded-md border border-stroke-default bg-background px-2 text-label focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+                  className="h-6 rounded-md border border-line-container bg-background px-2 text-label focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
                 />
               </label>
             ))
@@ -580,7 +580,7 @@ function DetailPanel({
             value={values.args ?? ''}
             onChange={(e) => setValues((prev) => ({ ...prev, args: e.target.value }))}
             placeholder={t('mcpPane.slashArgsHint')}
-            className="h-6 rounded-md border border-stroke-default bg-background px-2 text-label focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+            className="h-6 rounded-md border border-line-container bg-background px-2 text-label focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
           />
         </div>
       )}

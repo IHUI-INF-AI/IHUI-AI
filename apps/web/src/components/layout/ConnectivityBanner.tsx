@@ -62,7 +62,7 @@ export function ConnectivityBanner() {
         aria-live="polite"
         data-testid="connectivity-banner"
         data-kind={banner}
-        className="animate-error-slide-down flex max-w-[80%] items-center gap-2 rounded-xl border border-stroke-default bg-card px-4 py-2.5 text-body text-foreground shadow-elevation-lg"
+        className="animate-error-slide-down flex max-w-[80%] items-center gap-2 rounded-xl border border-line-container bg-card px-4 py-2.5 text-body text-foreground shadow-elevation-lg"
       >
         <Icon
           className="h-[18px] w-[18px] shrink-0"

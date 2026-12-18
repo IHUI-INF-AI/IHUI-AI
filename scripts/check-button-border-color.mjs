@@ -1061,7 +1061,7 @@ export async function selfTest(repoRoot = ROOT) {
     const m = sharedBorderConstsOf(s)
     if (!m.has('SHARED_BUTTON_VARIANT_CLASSES.outline')) return false
     // 断言绑语义不绑令牌名(2026-12-13):outline 的语义 = "有宽度 + 有无状态基础色"。
-    // 色档名会随令牌系统换代(border-input → border-stroke-default,2026-11 容器描边系统),
+    // 色档名会随令牌系统换代(border-input → border-line-container,2026-11 容器描边系统),
     // 旧断言写死 border-input 后腐烂成恒红 —— 判据该问"有没有基础色",不该问"叫什么名"。
     const cls = m.get('SHARED_BUTTON_VARIANT_CLASSES.outline').split(/\s+/)
     return (

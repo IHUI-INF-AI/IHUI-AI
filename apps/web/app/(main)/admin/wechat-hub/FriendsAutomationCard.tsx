@@ -340,7 +340,7 @@ export default function FriendsAutomationCard({ accountId }: { accountId: string
                   return (
                     <li
                       key={request.requestId}
-                      className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-stroke-subtle px-3 py-2"
+                      className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-line-divider px-3 py-2"
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-baseline gap-x-2">

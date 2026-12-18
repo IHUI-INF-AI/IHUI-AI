@@ -56,7 +56,7 @@ export function SchedulerBanner({ scheduler, overdue = 0, nextScheduledAt }: Pro
     return (
       <div
         role="alert"
-        className="flex flex-wrap items-center gap-2 rounded-md border bg-rose-500/10 px-3 py-2 text-label text-rose-700 dark:border-stroke-danger dark:text-rose-300"
+        className="flex flex-wrap items-center gap-2 rounded-md border bg-rose-500/10 px-3 py-2 text-label text-rose-700 dark:border-line-danger dark:text-rose-300"
       >
         <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden />
         <span className="font-medium">{t('scheduler.overdueTitle', { count: overdue })}</span>
@@ -74,7 +74,7 @@ export function SchedulerBanner({ scheduler, overdue = 0, nextScheduledAt }: Pro
     return (
       <div
         role="alert"
-        className="flex flex-wrap items-center gap-2 rounded-md border bg-rose-500/10 px-3 py-2 text-label text-rose-700 dark:border-stroke-danger dark:text-rose-300"
+        className="flex flex-wrap items-center gap-2 rounded-md border bg-rose-500/10 px-3 py-2 text-label text-rose-700 dark:border-line-danger dark:text-rose-300"
       >
         <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden />
         <span className="font-medium">{t('scheduler.stoppedTitle')}</span>

@@ -418,7 +418,7 @@ export function PasswordLoginForm({
                 type="button"
                 onClick={() => void refreshCaptcha()}
                 aria-label={t('auth.captchaRefresh')}
-                className="inline-flex shrink-0 items-center justify-center rounded-md border border-stroke-default bg-background px-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                className="inline-flex shrink-0 items-center justify-center rounded-md border border-line-container bg-background px-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                 tabIndex={-1}
               >
                 <span
@@ -470,11 +470,11 @@ export function PasswordLoginForm({
               }
             }}
             className={cn(
-              'flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-md border border-stroke-default outline-none transition-all duration-200',
-              'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+              'flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-md border border-line-container outline-none transition-all duration-200',
+              'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
               rememberPassword
                 ? 'border-transparent bg-cta text-cta-foreground'
-                : 'border-stroke-default bg-background group-hover:border-stroke-strong',
+                : 'border-line-container bg-background group-hover:border-line-container-strong',
             )}
           >
             {rememberPassword && <Check aria-hidden="true" className="h-3 w-3" strokeWidth={3} />}
@@ -520,11 +520,11 @@ export function PasswordLoginForm({
                   }
                 }}
                 className={cn(
-                  'flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-md border border-stroke-default outline-none transition-all duration-200',
-                  'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+                  'flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-md border border-line-container outline-none transition-all duration-200',
+                  'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
                   savePassword
                     ? 'border-transparent bg-cta text-cta-foreground'
-                    : 'border-stroke-default bg-background group-hover:border-stroke-strong',
+                    : 'border-line-container bg-background group-hover:border-line-container-strong',
                 )}
               >
                 {savePassword && <Check aria-hidden="true" className="h-3 w-3" strokeWidth={3} />}

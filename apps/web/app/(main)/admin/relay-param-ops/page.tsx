@@ -443,7 +443,7 @@ export default function AdminRelayParamOpsPage() {
                 value={form.opsText}
                 onChange={(e) => setForm((f) => ({ ...f, opsText: e.target.value }))}
                 rows={10}
-                className="w-full rounded-md border border-stroke-default bg-background p-2 font-mono text-label"
+                className="w-full rounded-md border border-line-container bg-background p-2 font-mono text-label"
                 placeholder='[{"op":"set","path":"temperature","value":0.2}]'
               />
             </div>
@@ -481,7 +481,7 @@ export default function AdminRelayParamOpsPage() {
                 value={sampleBody}
                 onChange={(e) => setSampleBody(e.target.value)}
                 rows={8}
-                className="w-full rounded-md border border-stroke-default bg-background p-2 font-mono text-label"
+                className="w-full rounded-md border border-line-container bg-background p-2 font-mono text-label"
               />
             </div>
             <Button size="sm" onClick={() => dryRunMut.mutate()} disabled={dryRunMut.isPending}>
@@ -496,7 +496,7 @@ export default function AdminRelayParamOpsPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <Label className="text-label">{t('dryRunOriginal')}</Label>
-                  <pre className="max-h-64 overflow-auto rounded-md border border-stroke-default bg-muted/30 p-2 text-label">
+                  <pre className="max-h-64 overflow-auto rounded-md border border-line-container bg-muted/30 p-2 text-label">
                     {JSON.stringify(dryRunResult.originalBody, null, 2)}
                   </pre>
                 </div>
@@ -504,7 +504,7 @@ export default function AdminRelayParamOpsPage() {
                   <Label className="text-label">
                     {dryRunResult.modified ? t('dryRunModified') : t('dryRunNoChange')}
                   </Label>
-                  <pre className="max-h-64 overflow-auto rounded-md border border-stroke-default bg-muted/30 p-2 text-label">
+                  <pre className="max-h-64 overflow-auto rounded-md border border-line-container bg-muted/30 p-2 text-label">
                     {JSON.stringify(dryRunResult.modifiedBody, null, 2)}
                   </pre>
                 </div>

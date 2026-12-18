@@ -28,7 +28,7 @@ export interface LegalDocTagGroup {
   title: string
   intro?: string
   tags: string[]
-  /** 受限类标签走 danger token 档(对齐 web border-stroke-danger/bg-destructive/5)。 */
+  /** 受限类标签走 danger token 档(对齐 web border-line-danger/bg-destructive/5)。 */
   danger?: boolean
 }
 

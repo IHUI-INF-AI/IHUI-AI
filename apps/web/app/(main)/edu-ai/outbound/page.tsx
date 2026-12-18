@@ -85,9 +85,9 @@ interface CreateForm {
 
 const EMPTY_FORM: CreateForm = { name: '', script: '', phoneNumbers: '' }
 const TEXTAREA_CLASS =
-  'flex w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 text-sm shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'flex w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-sm shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
 const STATUS_BADGE: Record<CampaignStatus, string> = {
-  created: 'bg-gray-500/10 text-gray-600 border-stroke-subtle',
+  created: 'bg-gray-500/10 text-gray-600 border-line-divider',
   running: 'bg-emerald-500/10 text-emerald-600',
   paused: 'bg-amber-500/10 text-amber-600',
   stopped: 'bg-red-500/10 text-red-600',

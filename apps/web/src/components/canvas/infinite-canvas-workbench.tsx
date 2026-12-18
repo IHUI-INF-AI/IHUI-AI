@@ -474,12 +474,12 @@ export function InfiniteCanvasWorkbench({ onSwitchToDag }: { onSwitchToDag: () =
               variant={BackgroundVariant.Dots}
               gap={24}
               size={1}
-              color="var(--color-stroke-default)"
+              color="var(--color-line-container)"
             />
             <MiniMap
               pannable
               zoomable
-              className="!rounded-lg !border !border-stroke-default !bg-card"
+              className="!rounded-lg !border !border-line-container !bg-card"
               maskColor="rgba(127,127,127,0.12)"
             />
           </ReactFlow>
@@ -517,7 +517,7 @@ export function InfiniteCanvasWorkbench({ onSwitchToDag }: { onSwitchToDag: () =
           )}
 
           {sync.status === 'conflict' && (
-            <div className="absolute bottom-4 left-1/2 z-20 flex max-w-[92%] -translate-x-1/2 flex-wrap items-center gap-2 rounded-lg border border-stroke-strong bg-card px-3 py-2 shadow-elevation-md">
+            <div className="absolute bottom-4 left-1/2 z-20 flex max-w-[92%] -translate-x-1/2 flex-wrap items-center gap-2 rounded-lg border border-line-container-strong bg-card px-3 py-2 shadow-elevation-md">
               <span className="text-label text-foreground">{sync.error ?? t('remoteUpdated')}</span>
               <Button type="button" size="sm" onClick={() => void controller.overwriteRemote()}>
                 {t('overwriteRemote')}
@@ -529,7 +529,7 @@ export function InfiniteCanvasWorkbench({ onSwitchToDag }: { onSwitchToDag: () =
           )}
 
           {sync.status === 'error' && (
-            <div className="absolute bottom-4 left-1/2 z-20 flex max-w-[92%] -translate-x-1/2 items-center gap-2 rounded-lg border border-stroke-strong bg-card px-3 py-2 shadow-elevation-md">
+            <div className="absolute bottom-4 left-1/2 z-20 flex max-w-[92%] -translate-x-1/2 items-center gap-2 rounded-lg border border-line-container-strong bg-card px-3 py-2 shadow-elevation-md">
               <span className="truncate text-label text-destructive">{sync.error ?? t('saveFailed')}</span>
               <Button
                 type="button"

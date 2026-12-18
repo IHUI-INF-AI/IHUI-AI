@@ -94,32 +94,32 @@ export function OptionChip({
     variant === 'outline'
       ? {
           activeBg: tk.surface.card,
-          activeBorder: tk.stroke.selected,
+          activeBorder: tk.line.selected,
           activeText: tk.brand.DEFAULT,
           activeWeight: FONT_WEIGHTS.semibold,
           inactiveBg: tk.surface.card,
-          inactiveBorder: tk.stroke.default,
+          inactiveBorder: tk.line.container,
           inactiveText: tk.text.medium,
           inactiveWeight: FONT_WEIGHTS.regular,
         }
       : variant === 'soft'
         ? {
             activeBg: tk.surface.muted,
-            activeBorder: tk.stroke.default,
+            activeBorder: tk.line.container,
             activeText: tk.text.primary,
             activeWeight: FONT_WEIGHTS.medium,
             inactiveBg: tk.surface.card,
-            inactiveBorder: tk.stroke.default,
+            inactiveBorder: tk.line.container,
             inactiveText: tk.text.secondary,
             inactiveWeight: FONT_WEIGHTS.regular,
           }
         : {
             activeBg: tk.brand.cta,
-            activeBorder: tk.stroke.selected,
+            activeBorder: tk.line.selected,
             activeText: tk.brand.ctaForeground,
             activeWeight: FONT_WEIGHTS.medium,
             inactiveBg,
-            inactiveBorder: tk.stroke.default,
+            inactiveBorder: tk.line.container,
             inactiveText: tk.text.secondary,
             inactiveWeight: FONT_WEIGHTS.regular,
           }
@@ -130,8 +130,8 @@ export function OptionChip({
       : (paletteOverride?.inactiveBg ?? basePalette.inactiveBg),
     borderColor: selected
       ? (paletteOverride?.activeBorder ??
-        (variant === 'soft' ? tk.stroke.default : tk.stroke.selected))
-      : (paletteOverride?.inactiveBorder ?? tk.stroke.default),
+        (variant === 'soft' ? tk.line.container : tk.line.selected))
+      : (paletteOverride?.inactiveBorder ?? tk.line.container),
     color: selected
       ? (paletteOverride?.activeText ?? basePalette.activeText)
       : (paletteOverride?.inactiveText ?? basePalette.inactiveText),

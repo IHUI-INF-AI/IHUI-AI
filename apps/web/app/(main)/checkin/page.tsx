@@ -735,7 +735,7 @@ export default function CheckinPage() {
       {actionError && (
         <div
           role="alert"
-          className="mb-4 rounded-md border border-stroke-danger bg-destructive/10 p-3 text-body text-destructive"
+          className="mb-4 rounded-md border border-line-danger bg-destructive/10 p-3 text-body text-destructive"
         >
           {actionError}
         </div>

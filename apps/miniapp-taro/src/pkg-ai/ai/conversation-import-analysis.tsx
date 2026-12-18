@@ -256,7 +256,7 @@ export function ImportAnalysisPanel({
                           {name}
                         </Text>
                         <FocusInput
-                          className="h-[72rpx] px-[20rpx] text-body-sm leading-[normal] text-foreground bg-card rounded-md border border-stroke-default"
+                          className="h-[72rpx] px-[20rpx] text-body-sm leading-[normal] text-foreground bg-card rounded-md border border-line-container"
                           value={variables[name] ?? ''}
                           placeholder={tt(
                             'conversationImport.analysisVarPlaceholder',
@@ -328,8 +328,8 @@ function ScenarioRow({
 }) {
   return (
     <ThemeRoot
-      className={`p-[20rpx] mb-[12rpx] rounded-md border border-stroke-default bg-card ${
-        active ? 'border-stroke-strong' : 'border-stroke-default'
+      className={`p-[20rpx] mb-[12rpx] rounded-md border border-line-container bg-card ${
+        active ? 'border-line-container-strong' : 'border-line-container'
       }`}
     >
       <View onClick={onClick} hoverClass="opacity-80">
@@ -358,8 +358,8 @@ function CategoryChip({
     <View
       onClick={onClick}
       hoverClass="opacity-80"
-      className={`px-[20rpx] py-[10rpx] rounded-md border border-stroke-default ${
-        active ? 'bg-primary border-stroke-strong' : 'bg-card border-stroke-default'
+      className={`px-[20rpx] py-[10rpx] rounded-md border border-line-container ${
+        active ? 'bg-primary border-line-container-strong' : 'bg-card border-line-container'
       }`}
     >
       <Text className="text-caption text-foreground">{label}</Text>

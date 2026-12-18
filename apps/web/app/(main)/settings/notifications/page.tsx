@@ -403,8 +403,8 @@ export default function NotificationsPage() {
                         role="radio"
                         aria-checked={checked}
                         onClick={() => void handleSelectRingtone(ring.id)}
-                        className={`flex w-full items-center gap-3 rounded-md border border-stroke-default px-3 py-2 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus ${
-                          checked ? 'border-stroke-strong bg-muted/40' : 'border-stroke-default'
+                        className={`flex w-full items-center gap-3 rounded-md border border-line-container px-3 py-2 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus ${
+                          checked ? 'border-line-container-strong bg-muted/40' : 'border-line-container'
                         }`}
                       >
                         <span className="min-w-0 flex-1 text-body">

@@ -92,7 +92,7 @@ const SAMPLE_REQUIREMENT = [
 ].join('\n')
 
 const AREA_CLASS =
-  'w-full resize-y rounded-md border border-stroke-default bg-transparent p-3 font-mono text-xs leading-relaxed shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'w-full resize-y rounded-md border border-line-container bg-transparent p-3 font-mono text-xs leading-relaxed shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
 
 /** 从 spec 的 list 能力反推来源表；只有 gen.<AdminTable>.list 才能回读 gen_table 详情 */
 function generatedTableFromSpec(spec: { list: { capability: string } }): string | null {
@@ -578,7 +578,7 @@ export default function GenUiAiPage() {
         <div className="flex flex-wrap items-center gap-2">
           <input
             id="gen-ui-ai-existing-spec"
-            className="font-[weight:inherit] min-w-48 flex-1 rounded-md border border-stroke-default bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+            className="font-[weight:inherit] min-w-48 flex-1 rounded-md border border-line-container bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
             value={existingSpecId}
             onChange={(event) => setExistingSpecId(event.target.value)}
             placeholder="例如 ai.e2e_gen_widget"
@@ -588,7 +588,7 @@ export default function GenUiAiPage() {
             id="gen-ui-ai-load-variant"
             value={loadVariant}
             onChange={(event) => setLoadVariant(event.target.value as 'published' | 'draft')}
-            className="font-[weight:inherit] h-9 rounded-md border border-stroke-default bg-transparent px-2 text-label"
+            className="font-[weight:inherit] h-9 rounded-md border border-line-container bg-transparent px-2 text-label"
             aria-label="加载版本"
           >
             <option value="published">已发布</option>
@@ -627,7 +627,7 @@ export default function GenUiAiPage() {
         </FieldLabel>
         <div className="flex flex-wrap items-center gap-2">
           <input
-            className="font-[weight:inherit] min-w-48 flex-1 rounded-md border border-stroke-default bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+            className="font-[weight:inherit] min-w-48 flex-1 rounded-md border border-line-container bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
             value={sourceTable}
             onChange={(event) => {
               setSourceTable(event.target.value)
@@ -664,7 +664,7 @@ export default function GenUiAiPage() {
 
         <FieldLabel hint="可选：字段名与类型，模型据此对齐列 key">表结构提示</FieldLabel>
         <input
-          className="font-[weight:inherit] w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+          className="font-[weight:inherit] w-full rounded-md border border-line-container bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
           value={tableHint}
           onChange={(event) => setTableHint(event.target.value)}
           spellCheck={false}
@@ -888,7 +888,7 @@ export default function GenUiAiPage() {
               <div
                 data-testid="gen-ui-ai-drift-panel"
                 className={cn(
-                  'rounded-md border border-stroke-default px-2 py-1.5 text-size-caption',
+                  'rounded-md border border-line-container px-2 py-1.5 text-size-caption',
                   drift.report.status === 'error'
                     ? 'bg-destructive/10 text-destructive'
                     : drift.report.status === 'warning' || drift.report.status === 'unavailable'

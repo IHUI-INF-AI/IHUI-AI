@@ -778,7 +778,7 @@ function AppContent({
     // 故取浅色 surface.bg 与页面底色一致;沉浸屏(VideoPlayer)例外见上方 O57 注释;
     // 暗色主题全量落地时再随主题切换。
     // 2026-12-18:皮肤(水墨山河)激活时把同一张皮肤色板写进 NativeWind CSS 变量(vars),
-    // 让 className 取色通道(Tailwind bg-background/bg-card/bg-muted/text-foreground/border-stroke-default)
+    // 让 className 取色通道(Tailwind bg-background/bg-card/bg-muted/text-foreground/border-line-container)
     // 与 JS token 通道拿到同一组颜色 —— 此前 className 屏在皮肤下仍是基准灰白,页底/卡片两色打架。
     <View
       testID="app-root"

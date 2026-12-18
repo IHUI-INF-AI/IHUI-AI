@@ -20,7 +20,7 @@
 }
 
 .admin-table tbody tr {
-  border-top: 1px solid var(--color-stroke-default);
+  border-top: 1px solid var(--color-line-container);
 }
 
 .admin-table tbody tr:hover {

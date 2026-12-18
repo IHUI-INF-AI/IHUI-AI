@@ -88,7 +88,7 @@ export class ContentToolbar {
       'padding:4px',
       'background:var(--color-card)',
       'color:var(--color-foreground)',
-      'border:1px solid var(--color-stroke-default)',
+      'border:1px solid var(--color-line-container)',
       'border-radius:${RADIUS_CSS_PX.md}',
       'box-shadow:var(--shadow-toolbar);',
       'font-size:var(--text-label, 12px)',
@@ -228,7 +228,7 @@ export class ContentToolbar {
       'appearance:none',
       'background:transparent',
       'color:inherit',
-      'border:1px solid var(--color-stroke-selected)',
+      'border:1px solid var(--color-line-selected)',
       'border-radius:${RADIUS_CSS_PX.md}',
       'padding:4px 8px',
       'font:inherit',
@@ -261,8 +261,8 @@ export class ContentToolbar {
       #${TOOLBAR_ID}, .ihui-ctx-popup {
         --color-card: hsl(0 0% 10%);
         --color-foreground: hsl(0 0% 98%);
-        --color-stroke-default: rgba(255, 255, 255, 0.14);
-        --color-stroke-selected: #a3c4d6;
+        --color-line-container: rgba(255, 255, 255, 0.14);
+        --color-line-selected: #a3c4d6;
         --color-accent: hsl(0 0% 19%);
         --color-accent-strong: #404040;
         --color-accent-foreground: #fafafa;
@@ -291,7 +291,7 @@ export class ContentToolbar {
       #${TOOLBAR_ID} button:hover {
         background: var(--color-accent) !important;
         color: var(--color-accent-foreground) !important;
-        border-color: var(--color-stroke-default) !important;
+        border-color: var(--color-line-container) !important;
       }
       #${TOOLBAR_ID} button:active {
         background: var(--color-accent-strong) !important;
@@ -308,7 +308,7 @@ export class ContentToolbar {
         padding: 10px 12px;
         background: var(--color-card);
         color: var(--color-foreground);
-        border: 1px solid var(--color-stroke-default);
+        border: 1px solid var(--color-line-container);
         border-radius: ${RADIUS_CSS_PX.md};
         box-shadow: var(--shadow-popup);
         font-size: var(--text-label, 12px);
@@ -351,7 +351,7 @@ export class ContentToolbar {
         appearance: none;
         background: transparent;
         color: var(--color-foreground);
-        border: 1px solid var(--color-stroke-selected);
+        border: 1px solid var(--color-line-selected);
         border-radius: ${RADIUS_CSS_PX.md};
         padding: 3px 8px;
         font: inherit;

@@ -517,7 +517,7 @@ export function SpecAdvancedPanel({
             textAlignVertical="top"
             placeholder={t('spec.impactPlaceholder')}
             placeholderTextColor={tokens.text.secondary}
-            className="mt-2 min-h-24 rounded-md border border-stroke-default px-3 py-2 text-sm text-foreground"
+            className="mt-2 min-h-24 rounded-md border border-line-container px-3 py-2 text-sm text-foreground"
           />
           <View className="mt-2 flex-row flex-wrap">
             <ActionButton
@@ -740,7 +740,7 @@ export function SpecAdvancedPanel({
                   style={focusStyle('review')}
                   placeholder={t('spec.reviewCommentPlaceholder')}
                   placeholderTextColor={tokens.text.secondary}
-                  className="mt-1 rounded-md border border-stroke-default px-3 py-2 text-sm text-foreground"
+                  className="mt-1 rounded-md border border-line-container px-3 py-2 text-sm text-foreground"
                 />
               ) : null}
               {reviewStatus === 'approved' || reviewStatus === 'rejected' ? (
@@ -771,7 +771,7 @@ export function SpecAdvancedPanel({
             <Text className="mt-1 text-xs text-muted-foreground">{t('spec.branchEmpty')}</Text>
           ) : null}
           {branches.map((branch) => (
-            <View key={branch.specId} className="mt-2 border-b border-stroke-subtle pb-2">
+            <View key={branch.specId} className="mt-2 border-b border-line-divider pb-2">
               <View className="flex-row items-center justify-between">
                 <Text className="text-xs font-medium text-foreground">{branch.name}</Text>
                 <Text className="text-xs text-muted-foreground">
@@ -815,7 +815,7 @@ export function SpecAdvancedPanel({
           ) : null}
           <ErrorToast message={branchDiffError} />
           {branchDiff ? (
-            <View className="mt-2 border-b border-stroke-subtle pb-2">
+            <View className="mt-2 border-b border-line-divider pb-2">
               <Text className="text-xs font-semibold text-foreground">
                 {t('spec.branchDiffTitle')} · {branchDiff.branchName}
               </Text>
@@ -877,7 +877,7 @@ export function SpecAdvancedPanel({
             autoCorrect={false}
             placeholder={t('spec.branchNamePlaceholder')}
             placeholderTextColor={tokens.text.secondary}
-            className="mt-2 rounded-md border border-stroke-default px-3 py-2 text-sm text-foreground"
+            className="mt-2 rounded-md border border-line-container px-3 py-2 text-sm text-foreground"
           />
           <FieldError message={branchFormError} />
           <Text className="mt-2 text-xs text-muted-foreground">{t('spec.branchBaseVersion')}</Text>
@@ -892,7 +892,7 @@ export function SpecAdvancedPanel({
             autoCorrect={false}
             placeholder={t('spec.branchBaseVersionPlaceholder')}
             placeholderTextColor={tokens.text.secondary}
-            className="mt-1 rounded-md border border-stroke-default px-3 py-2 text-sm text-foreground"
+            className="mt-1 rounded-md border border-line-container px-3 py-2 text-sm text-foreground"
           />
           <View className="mt-2 flex-row flex-wrap">
             <ActionButton

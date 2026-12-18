@@ -176,7 +176,7 @@ export function AttendanceTrendChart({
     <div className="h-80" role="img" aria-label={ariaLabel}>
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart data={series}>
-          <CartesianGrid strokeDasharray="3 3" className="stroke-stroke-default" />
+          <CartesianGrid strokeDasharray="3 3" className="stroke-line-container" />
           <XAxis dataKey="period" className="text-label" />
           <YAxis
             yAxisId="count"

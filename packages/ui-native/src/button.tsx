@@ -37,11 +37,11 @@ export const buttonVariants = cva(`flex flex-row ${SHARED_BUTTON_BASE_CLASS} rou
       ...SHARED_BUTTON_VARIANT_CLASSES,
       // 与 buttonAppearance 六变体同一张语义表:secondary=卡底+中性描边,tertiary=灰底;
       // primary/ghost/outline/danger 分别落到共享 default/ghost/outline/destructive 档。
-      secondary: 'border border-stroke-default bg-card text-foreground',
+      secondary: 'border border-line-container bg-card text-foreground',
       tertiary: 'bg-muted text-foreground',
-      'destructive-outline': 'border border-stroke-danger bg-transparent text-destructive',
-      'destructive-soft': 'border border-stroke-danger bg-destructive/10 text-destructive',
-      'brand-outline': 'border border-stroke-selected bg-card text-foreground',
+      'destructive-outline': 'border border-line-danger bg-transparent text-destructive',
+      'destructive-soft': 'border border-line-danger bg-destructive/10 text-destructive',
+      'brand-outline': 'border border-line-selected bg-card text-foreground',
       success: 'bg-success text-success-foreground',
       'success-soft': 'bg-success/10 text-success',
       // 警告/二次确认态统一档:替代各屏用 className 手拼 bg-warning / bg-warning/10

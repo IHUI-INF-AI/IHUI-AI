@@ -40,9 +40,9 @@ import { Highlighted } from '@/components/search/highlighted'
 type Mode = 'quick' | 'deep'
 
 const FIELD_CLASS =
-  'w-full rounded-md border border-stroke-default bg-background px-3 py-2 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-stroke-focus'
+  'w-full rounded-md border border-line-container bg-background px-3 py-2 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-line-focus'
 
-const CARD_CLASS = 'flex min-h-0 flex-col rounded-lg border border-stroke-default bg-background'
+const CARD_CLASS = 'flex min-h-0 flex-col rounded-lg border border-line-container bg-background'
 
 const META_CLASS = 'rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground'
 /**
@@ -50,7 +50,7 @@ const META_CLASS = 'rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground
  * 「这类文件到底能不能进索引」，需要和计数类信息区分开。
  */
 const PROBE_CLASS =
-  'rounded border border-stroke-default px-1.5 py-0.5 text-xs text-muted-foreground'
+  'rounded border border-line-container px-1.5 py-0.5 text-xs text-muted-foreground'
 
 /** 扩展名快捷筛选：与全局检索面板同一套分组，避免两处口径不一致。 */
 type ExtFilter = 'all' | 'text' | 'office'
@@ -246,10 +246,10 @@ export default function PageClient({
           <p className="font-[weight:inherit] text-label text-muted-foreground">{t('subtitle')}</p>
         </div>
         <span
-          className={`font-[weight:inherit] rounded-md border border-stroke-default px-2 py-1 text-label transition-colors ${
+          className={`font-[weight:inherit] rounded-md border border-line-container px-2 py-1 text-label transition-colors ${
             status?.ready
-              ? 'border-stroke-selected bg-cta text-cta-foreground'
-              : 'border-stroke-default bg-muted text-muted-foreground'
+              ? 'border-line-selected bg-cta text-cta-foreground'
+              : 'border-line-container bg-muted text-muted-foreground'
           }`}
         >
           {status?.ready ? t('ready') : t('empty')}
@@ -353,7 +353,7 @@ export default function PageClient({
                 </p>
                 <div className="max-h-40 space-y-1 overflow-y-auto pr-1">
                   {(folders?.folders ?? []).length === 0 ? (
-                    <p className="font-[weight:inherit] rounded border border-dashed border-stroke-default px-2 py-1.5 text-label text-muted-foreground">
+                    <p className="font-[weight:inherit] rounded border border-dashed border-line-container px-2 py-1.5 text-label text-muted-foreground">
                       {t('noFolders')}
                     </p>
                   ) : null}
@@ -445,7 +445,7 @@ export default function PageClient({
           </div>
 
           {notice ? (
-            <p className="font-[weight:inherit] rounded-md border border-stroke-default bg-muted px-3 py-2 text-label text-foreground">
+            <p className="font-[weight:inherit] rounded-md border border-line-container bg-muted px-3 py-2 text-label text-foreground">
               {notice} · {t('modelCalls')}
             </p>
           ) : null}
@@ -506,19 +506,19 @@ export default function PageClient({
           />
 
           {initialPath ? (
-            <p className="font-[weight:inherit] truncate rounded-md border border-stroke-default bg-muted px-3 py-2 text-label text-foreground">
+            <p className="font-[weight:inherit] truncate rounded-md border border-line-container bg-muted px-3 py-2 text-label text-foreground">
               {t('fromPalette')} · <span className="font-mono">{initialPath}</span>
             </p>
           ) : null}
 
           {deep && !deep.judge.executed ? (
-            <p className="font-[weight:inherit] rounded-md border border-stroke-default bg-muted px-3 py-2 text-label text-foreground">
+            <p className="font-[weight:inherit] rounded-md border border-line-container bg-muted px-3 py-2 text-label text-foreground">
               {t('judgeOff')} · {deep.judge.mode} · {deep.judge.reason}
             </p>
           ) : null}
 
           {fused ? (
-            <p className="font-[weight:inherit] rounded-md border border-stroke-default bg-muted px-3 py-2 text-label text-foreground">
+            <p className="font-[weight:inherit] rounded-md border border-line-container bg-muted px-3 py-2 text-label text-foreground">
               {fused.channels.join(' + ')} · {fused.results.length} · k={fused.rrf_k}
             </p>
           ) : null}

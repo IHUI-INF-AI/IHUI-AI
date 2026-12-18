@@ -256,7 +256,7 @@ export function MemoryGraphPanel() {
                     x2={b.x}
                     y2={b.y}
                     stroke="currentColor"
-                    className="text-stroke-default"
+                    className="text-line-container"
                     strokeWidth={1}
                   />
                   <text
@@ -327,7 +327,7 @@ export function MemoryGraphPanel() {
 
 function cnNode(hit: boolean, selected: boolean): string {
   if (selected) return 'fill-primary stroke-primary'
-  return hit ? 'fill-primary/60 stroke-primary/60' : 'fill-muted stroke-stroke-default'
+  return hit ? 'fill-primary/60 stroke-primary/60' : 'fill-muted stroke-line-container'
 }
 
 export default MemoryGraphPanel

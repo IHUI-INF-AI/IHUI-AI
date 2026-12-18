@@ -95,7 +95,7 @@ export function CheckinTabs({
       aria-label={t('filterAll')}
       value={value ?? 'all'}
       onChange={(e) => onChange(e.target.value === 'all' ? null : Number(e.target.value))}
-      className="h-8 rounded-md border border-stroke-default bg-background px-2 text-label"
+      className="h-8 rounded-md border border-line-container bg-background px-2 text-label"
     >
       <option value="all">{t('filterAll')}</option>
       {accounts.map((account) => (

@@ -124,7 +124,7 @@ export default function LearnTopicDetailPage() {
             <Tooltip>
               <TooltipTrigger asChild>
                 <span
-                  className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-md border border-stroke-default px-2 py-0.5 text-size-badge font-medium shadow-elevation-sm"
+                  className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-md border border-line-container px-2 py-0.5 text-size-badge font-medium shadow-elevation-sm"
                   aria-label={source === 'premium' ? t('premiumTopic') : t('courseTopic')}
                 >
                   {source === 'premium' ? (

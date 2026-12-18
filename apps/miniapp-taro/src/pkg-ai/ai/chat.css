@@ -71,7 +71,7 @@
   margin: var(--spacing-xs-loose);
   padding: var(--spacing-sm) var(--spacing-md-loose);
   background: var(--color-card);
-  border: 2rpx solid var(--color-stroke-default);
+  border: 2rpx solid var(--color-line-container);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-elevation-sm);
   font-size: var(--text-body-sm);
@@ -115,7 +115,7 @@
   color: var(--color-primary-foreground);
   /* 描边实际由下方 border-image 渐变绘制;此处显式色仅作 border-image 不被支持时的回退,
      取渐变同档配套变量,避免隐式落 currentColor(暗色下 primary-foreground 翻黑) */
-  border: 2rpx solid var(--color-stroke-inverse);
+  border: 2rpx solid var(--color-line-inverse);
   border-image: linear-gradient(
       275deg,
       var(--color-white-45) -32%,
@@ -128,7 +128,7 @@
 }
 .msg-item.assistant .bubble {
   background: var(--color-card);
-  border: 2rpx solid var(--color-stroke-default);
+  border: 2rpx solid var(--color-line-container);
   color: var(--color-foreground);
 }
 .bubble-text {
@@ -1180,7 +1180,7 @@
   padding: 10rpx 15rpx 10rpx 25rpx;
   /* 与 web .ai-input-shell 同档:常态 1px field 灰描边(聚焦只加紫辉光,不换墨色)。
      聚焦辉光由 InputArea.tsx 的 --color-ai-input-glow-* 内联样式叠加。 */
-  border: 2rpx solid var(--color-stroke-default);
+  border: 2rpx solid var(--color-line-container);
 }
 
 /* 放大态 search-box 子容器(对齐原 .search_boxa:height 100% + space-between + flex-end) */
@@ -1355,7 +1355,7 @@
 .ctx-usage-ledger {
   margin-top: var(--spacing-xs);
   padding-top: var(--spacing-xs);
-  border-top: 2rpx solid var(--color-stroke-default);
+  border-top: 2rpx solid var(--color-line-container);
 }
 .ctx-usage-ledger-head {
   display: flex;
@@ -1419,7 +1419,7 @@
   margin: var(--spacing-xs) var(--spacing-md);
   padding: var(--spacing-sm) var(--spacing-md);
   background: var(--color-card);
-  border: 2rpx solid var(--color-stroke-default);
+  border: 2rpx solid var(--color-line-container);
   border-radius: var(--radius-md);
 }
 .compact-boundary-head {
@@ -1441,7 +1441,7 @@
 .compact-boundary-panel {
   margin-top: var(--spacing-xs);
   padding-top: var(--spacing-xs);
-  border-top: 2rpx solid var(--color-stroke-default);
+  border-top: 2rpx solid var(--color-line-container);
 }
 .compact-boundary-row {
   padding: var(--spacing-2xs) 0;

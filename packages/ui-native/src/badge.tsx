@@ -18,7 +18,7 @@ import {
 
 /**
  * 平台专属项(不下沉 badge-spec,两端允许不同形,逐条登记):
- *  - `border border-stroke-default` / `bg-transparent`(outline 档):nativewind 不继承 web tokens 的边框默认色,
+ *  - `border border-line-container` / `bg-transparent`(outline 档):nativewind 不继承 web tokens 的边框默认色,
  *    RN 只在 outline 档显式给边框色类;web 是 base 带 `border` + 各档 `border-transparent`;
  *  - `accessibilityRole` / `accessibilityLabel`:RN 无障碍通道,web 走 div 语义 + focus-ring;
  *  - `flex-row`:web 的同义写法是 `inline-flex`;
@@ -44,7 +44,7 @@ const VARIANT_CLASS: Record<(typeof BADGE_VARIANT_TIERS)[number], string> = {
   default: 'bg-primary',
   secondary: 'bg-secondary',
   destructive: 'bg-destructive',
-  outline: 'border border-stroke-default bg-transparent',
+  outline: 'border border-line-container bg-transparent',
 }
 
 const badgeTextVariants: Record<(typeof BADGE_VARIANT_TIERS)[number], string> = {

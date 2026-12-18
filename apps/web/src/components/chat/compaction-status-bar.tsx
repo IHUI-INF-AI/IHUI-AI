@@ -363,7 +363,7 @@ function ArchiveViewerDialog({
               <TapTarget
                 type="button"
                 onClick={() => openDetail(a.id)}
-                className="w-full rounded-md border border-stroke-default px-3 py-2 text-left text-label transition-colors hover:bg-muted/50"
+                className="w-full rounded-md border border-line-container px-3 py-2 text-left text-label transition-colors hover:bg-muted/50"
               >
                 <span className="font-medium">{t('viewArchived', { count: a.messageCount })}</span>
                 <span className="ml-2 text-muted-foreground">

@@ -988,7 +988,7 @@ export default function GradesPage() {
                 <div className="h-64">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={statsData.distribution}>
-                      <CartesianGrid strokeDasharray="3 3" className="stroke-stroke-default" />
+                      <CartesianGrid strokeDasharray="3 3" className="stroke-line-container" />
                       <XAxis dataKey="range" className="text-label" />
                       <YAxis className="text-label" allowDecimals={false} />
                       <Tooltip />

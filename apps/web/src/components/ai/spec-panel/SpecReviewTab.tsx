@@ -74,7 +74,7 @@ export function SpecReviewTab({ p }: { p: SpecPanelApi }) {
               value={p.reviewComment}
               onChange={(e) => p.setReviewComment(e.target.value)}
               placeholder={t('rejectReasonPlaceholder')}
-              className="h-7 flex-1 rounded-md border border-stroke-default bg-background px-2 text-label text-foreground placeholder:text-muted-foreground focus:border-stroke-focus focus:outline-none"
+              className="h-7 flex-1 rounded-md border border-line-container bg-background px-2 text-label text-foreground placeholder:text-muted-foreground focus:border-line-focus focus:outline-none"
             />
           </>
         )}

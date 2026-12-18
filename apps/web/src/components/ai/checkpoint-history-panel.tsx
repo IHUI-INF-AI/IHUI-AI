@@ -99,10 +99,10 @@ export function CheckpointHistoryPanel({
               return (
                 <li key={cp.id} className="relative flex gap-3">
                   {!isLast && (
-                    <span className="absolute left-[7px] top-7 h-[calc(100%-0.5rem)] w-px bg-stroke-default" />
+                    <span className="absolute left-[7px] top-7 h-[calc(100%-0.5rem)] w-px bg-line-container" />
                   )}
 
-                  <span className="z-10 mt-0.5 h-3.5 w-3.5 shrink-0 rounded-full border-2 border-stroke-selected bg-card" />
+                  <span className="z-10 mt-0.5 h-3.5 w-3.5 shrink-0 rounded-full border-2 border-line-selected bg-card" />
                   <div className="min-w-0 flex-1 pb-2">
                     <div className="flex items-center justify-between gap-2">
                       <button

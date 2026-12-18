@@ -61,13 +61,13 @@ export default function AnnouncementsPage() {
   if (error) {
     return (
       <div className="m-2 flex flex-col items-center gap-2">
-        <div className="bg-destructive/10 text-destructive px-2.5 py-2 rounded-md border border-stroke-danger text-xs text-center">
+        <div className="bg-destructive/10 text-destructive px-2.5 py-2 rounded-md border border-line-danger text-xs text-center">
           {error}
         </div>
         <button
           type="button"
           onClick={() => void load()}
-          className="px-3 py-1.5 text-xs rounded-md border border-stroke-default bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
+          className="px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
         >
           {t('common.retry')}
         </button>
@@ -90,7 +90,7 @@ export default function AnnouncementsPage() {
             const isOpen = !!expanded[a.id]
             const preview = stripHtml(a.content).slice(0, 80)
             return (
-              <Card key={a.id} className="rounded-lg border-stroke-default shadow-none">
+              <Card key={a.id} className="rounded-lg border-line-container shadow-none">
                 <CardHeader
                   className="px-3 py-2 cursor-pointer hover:bg-muted/50 transition-colors"
                   onClick={() => toggle(a.id)}

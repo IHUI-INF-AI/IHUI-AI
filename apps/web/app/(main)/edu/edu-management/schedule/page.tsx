@@ -280,7 +280,7 @@ function ScheduleEditDialog({
                     className={cn(
                       'h-7 w-7 rounded-md transition-all',
                       c.value,
-                      form.color === c.value && 'ring-2 ring-offset-2 ring-stroke-focus',
+                      form.color === c.value && 'ring-2 ring-offset-2 ring-line-focus',
                     )}
                     onClick={() => update('color', c.value)}
                   />
@@ -411,7 +411,7 @@ function TermDialog({
           <label className="flex items-center gap-2 text-body">
             <input
               type="checkbox"
-              className="h-4 w-4 rounded-md border-stroke-strong focus-visible:border-stroke-focus"
+              className="h-4 w-4 rounded-md border-line-container-strong focus-visible:border-line-focus"
               checked={isCurrent}
               onChange={(e) => setIsCurrent(e.target.checked)}
             />

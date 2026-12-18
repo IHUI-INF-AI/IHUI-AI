@@ -79,7 +79,7 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
             type="button"
             onClick={() => void ctx.reload()}
             disabled={ctx.loading}
-            className="h-auto inline-flex items-center gap-1.5 rounded-md border border-stroke-default bg-master-surface px-3 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-50"
+            className="h-auto inline-flex items-center gap-1.5 rounded-md border border-line-container bg-master-surface px-3 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${ctx.loading ? 'animate-spin' : ''}`} />
             {t('refresh')}
@@ -118,7 +118,7 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
           </MasterInlineNotice>
         )}
         {ctx.approvals.length === 0 ? (
-          <p className="rounded-lg border border-stroke-subtle bg-master-canvas py-14 text-center text-size-label text-master-ink-faint">
+          <p className="rounded-lg border border-line-divider bg-master-canvas py-14 text-center text-size-label text-master-ink-faint">
             {ctx.approvalTab === 'pending' ? t('emptyPending') : t('emptyHistory')}
           </p>
         ) : (
@@ -128,7 +128,7 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
               return (
                 <li
                   key={item.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-stroke-subtle bg-master-canvas px-4 py-3.5"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line-divider bg-master-canvas px-4 py-3.5"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="flex flex-wrap items-center gap-2 text-size-body font-medium text-master-ink-muted">
@@ -172,7 +172,7 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
                       onClick={() => {
                         ctx.setApproval(item)
                       }}
-                      className="h-auto rounded-md border border-stroke-default bg-master-surface px-3 py-1.5 text-size-label text-master-ink-muted transition hover:bg-master-soft-3"
+                      className="h-auto rounded-md border border-line-container bg-master-surface px-3 py-1.5 text-size-label text-master-ink-muted transition hover:bg-master-soft-3"
                     >
                       {t('goConfirm')}
                     </Button>

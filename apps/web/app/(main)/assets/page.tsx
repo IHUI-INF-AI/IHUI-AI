@@ -191,7 +191,7 @@ export default function AssetsPage() {
             variant="outline"
             type="button"
             onClick={exportSummary}
-            className="font-[weight:inherit] border-stroke-default text-muted-foreground hover:bg-muted inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-body"
+            className="font-[weight:inherit] border-line-container text-muted-foreground hover:bg-muted inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-body"
           >
             <Download className="h-4 w-4" />
             {t('exportList')}
@@ -227,7 +227,7 @@ export default function AssetsPage() {
               const Icon = ICONS[card.id]
               return (
                 <Link key={card.id} href={card.href} className="group">
-                  <Card className="hover:border-stroke-default h-full transition-colors">
+                  <Card className="hover:border-line-container h-full transition-colors">
                     <CardContent className="p-5 min-[640px]:p-5">
                       <div className="text-muted-foreground flex items-center justify-between">
                         <span className="font-[weight:inherit] inline-flex items-center gap-2 text-body">

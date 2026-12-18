@@ -145,7 +145,7 @@ export function UpdatePrompt() {
     fontWeight: FONT_WEIGHTS.medium,
     borderWidth: STROKE_WIDTH.base,
     borderStyle: 'solid',
-    borderColor: 'var(--color-stroke-default)',
+    borderColor: 'var(--color-line-container)',
     backgroundColor: 'rgba(127, 127, 127, 0.06)',
   }
 

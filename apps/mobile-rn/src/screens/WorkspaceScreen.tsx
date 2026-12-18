@@ -346,7 +346,7 @@ export function WorkspaceScreen() {
                     onChangeText={setName}
                     placeholder={t('workspace.namePlaceholder')}
                     placeholderTextColor={tokens.text.secondary}
-                    className="rounded-md border border-stroke-default px-3 py-2 text-sm text-foreground"
+                    className="rounded-md border border-line-container px-3 py-2 text-sm text-foreground"
                   />
                   <TextField
                     colorScheme={resolvedTheme}
@@ -356,7 +356,7 @@ export function WorkspaceScreen() {
                     numberOfLines={3}
                     placeholder={t('workspace.descriptionPlaceholder')}
                     placeholderTextColor={tokens.text.secondary}
-                    className="mt-2 rounded-md border border-stroke-default px-3 py-2 text-sm text-foreground"
+                    className="mt-2 rounded-md border border-line-container px-3 py-2 text-sm text-foreground"
                   />
                   <Button
                     size="sm"

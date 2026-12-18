@@ -502,8 +502,8 @@ function DetailsContent() {
                 <label
                   key={m.id}
                   className={cn(
-                    'flex cursor-pointer items-center gap-3 rounded-lg border border-stroke-default px-3 py-2.5 text-body transition-colors',
-                    method === m.id ? 'border-stroke-selected bg-primary/5' : 'hover:bg-accent',
+                    'flex cursor-pointer items-center gap-3 rounded-lg border border-line-container px-3 py-2.5 text-body transition-colors',
+                    method === m.id ? 'border-line-selected bg-primary/5' : 'hover:bg-accent',
                   )}
                 >
                   <input

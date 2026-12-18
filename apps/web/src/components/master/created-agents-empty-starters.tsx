@@ -149,7 +149,7 @@ export function CreatedAgentsEmptyStart({
               return (
                 <li
                   key={item.id}
-                  className="group flex items-center gap-2 rounded-md border border-stroke-default bg-master-surface px-3 py-2.5 transition hover:border-stroke-default"
+                  className="group flex items-center gap-2 rounded-md border border-line-container bg-master-surface px-3 py-2.5 transition hover:border-line-container"
                 >
                   {/* 名字与简介分成两级字号：同档字号并排时，「DevOps 工程师 Docker/…」会读成一句没有分隔的话。
                       整组用一个 min-w-0 flex-1 容器承住，窄窗口下名字先截断，不再把按钮挤出去。
@@ -221,7 +221,7 @@ export function CreatedAgentsEmptyStart({
               setPendingAiPrompt(text)
               useAiPanelStore.getState().openMaster()
             }}
-            className="max-w-[560px] rounded-md border border-stroke-default bg-master-surface px-3 py-1.5 text-left text-size-caption text-master-ink-muted transition hover:text-master-ink"
+            className="max-w-[560px] rounded-md border border-line-container bg-master-surface px-3 py-1.5 text-left text-size-caption text-master-ink-muted transition hover:text-master-ink"
           >
             {text}
           </TapTarget>

@@ -18,7 +18,7 @@ import { getTokens, type AppThemeMode } from '../theme/tokens'
  * 带聚焦描边的输入框 —— RN/共享屏的唯一实现。
  *
  * 立因:原生 TextInput 默认**没有任何聚焦视觉反馈**,而 web 端自 2026 起一直是
- * `focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus`(墨档:亮纯黑/暗纯白)。登录页当时是就地手写的一份
+ * `focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus`(墨档:亮纯黑/暗纯白)。登录页当时是就地手写的一份
  * `FocusInput`,其余 60+ 个输入框连聚焦态都没有 —— 于是同一个动作在三个端上
  * 表现成三种样子,而用户报的是"所有输入框的激活态描边没了"。
  *
@@ -27,8 +27,8 @@ import { getTokens, type AppThemeMode } from '../theme/tokens'
  * 对账门只能证明"两端都有聚焦",证不了"两端取同一档"。
  *
  * 三档取色与 web 逐字同形,不是近似:
- *  - 常态:1px `stroke.default` 描边 + control 圆角 + 内边距,聚焦只换描边颜色、几何不变
- * (web 的 `border border-stroke-default` → `focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus` 也是换色不换宽);
+ *  - 常态:1px `line.container` 描边 + control 圆角 + 内边距,聚焦只换描边颜色、几何不变
+ * (web 的 `border border-line-container` → `focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus` 也是换色不换宽);
  *    调用方自带描边/内边距时排在后面,直接覆盖这一档,不会被本组件改写。
  *  - 聚焦:`tokens.line.focus` 墨档(亮 #000000 / 暗 #FFFFFF,随主题反转)。
  *    这是 AGENTS §4"描边不得取墨档"的**唯一例外位**(聚焦态),守门 83 的 R8 按
@@ -68,11 +68,11 @@ export function useInInputShell(): boolean {
 }
 
 /** 常态描边占位:宽度恒定,颜色由主题按 stroke 角色给,聚焦只换颜色 ⇒ 零布局跳动。
- *  静息色 = `stroke.default`(输入框专用描边角色,rgba(0,0,0,.14) / 暗 rgba(255,255,255,.16));
+ *  静息色 = `line.container`(输入框专用描边角色,rgba(0,0,0,.14) / 暗 rgba(255,255,255,.16));
  *  此前是 `transparent` ⇒ 全仓 209 处 TextField 在页面上没有任何可见轮廓(2026-11-26 逐页截图实测),
  *  调用方除非自己补底色,否则用户看不出哪里能输入。
  *
- *  2026-12-15 补齐:上面这句「静息色 = stroke.default」此前只是注释里的意图 —— `RESTING_BORDER`
+ *  2026-12-15 补齐:上面这句「静息色 = line.container」此前只是注释里的意图 —— `RESTING_BORDER`
  *  是模块级常量拿不到主题色,实现一直停在 `transparent`(真机 IP 白名单输入框就是一个看不见的框)。
  *  现在颜色改由渲染期补 `tk.line.container`,这里只留几何与 `transparent` 兜底。 */
 const RESTING_BORDER: TextStyle = {

@@ -972,11 +972,11 @@ const MessageItem = React.memo(function MessageItem({
       className={cn(
         'group/msg relative flex w-full flex-col gap-1 px-1',
         isUser ? 'items-end' : 'items-start',
-        isHighlighted && 'ring-1 ring-stroke-focus animate-message-highlight-pulse',
+        isHighlighted && 'ring-1 ring-line-focus animate-message-highlight-pulse',
         // Phase 23: 搜索匹配高亮(当前匹配 ring-2 优先于普通匹配 ring-1);
         // 2026-11-28:yellow-400 裸色亮色下对白底 1.4:1 几乎不可见且无暗档 → amber 亮暗双档
-        isSearchMatch && !isSearchCurrent && 'ring-1 ring-stroke-selected',
-        isSearchCurrent && 'ring-2 ring-stroke-selected',
+        isSearchMatch && !isSearchCurrent && 'ring-1 ring-line-selected',
+        isSearchCurrent && 'ring-2 ring-line-selected',
       )}
       data-message-id={m.id}
       data-message-focused={isFocused ? 'true' : 'false'}

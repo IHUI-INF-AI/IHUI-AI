@@ -175,7 +175,7 @@ export function McpPromptManager() {
             </div>
           )}
           {previewPrompt?.template && (
-            <pre className="max-h-[300px] overflow-auto rounded-md border border-stroke-default bg-muted/30 p-3 text-label whitespace-pre-wrap">
+            <pre className="max-h-[300px] overflow-auto rounded-md border border-line-container bg-muted/30 p-3 text-label whitespace-pre-wrap">
               {previewPrompt.template}
             </pre>
           )}

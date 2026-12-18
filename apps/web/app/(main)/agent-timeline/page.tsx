@@ -175,7 +175,7 @@ export default function AgentTimelinePage() {
           onChange={(e) => setSessionId(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && void load(sessionId)}
           placeholder={t('sessionIdPlaceholder')}
-          className="flex-1 rounded-md border border-stroke-default bg-background px-3 py-2 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+          className="flex-1 rounded-md border border-line-container bg-background px-3 py-2 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
         />
         <Button
           onClick={() => void load(sessionId)}
@@ -258,7 +258,7 @@ export default function AgentTimelinePage() {
                     <TapTarget
                       onClick={() => setExpanded((p) => (p === ev.ref_id ? null : ev.ref_id))}
                       className={cn(
-                        'w-full rounded-md border border-stroke-default p-3 text-left transition',
+                        'w-full rounded-md border border-line-container p-3 text-left transition',
                         isError
                           ? 'hover:bg-destructive/5'
                           : 'hover:bg-muted/40',

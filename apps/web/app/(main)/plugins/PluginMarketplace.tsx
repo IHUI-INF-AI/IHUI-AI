@@ -473,7 +473,7 @@ export function PluginMarketplace() {
             aria-label={t('filterCategory')}
             value={effectiveCategory}
             onChange={(e) => updatePrefs({ category: e.target.value as CategoryFilter })}
-            className="h-8 appearance-none rounded-md bg-muted/60 py-1 pl-2.5 pr-7 text-label font-medium text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-stroke-focus"
+            className="h-8 appearance-none rounded-md bg-muted/60 py-1 pl-2.5 pr-7 text-label font-medium text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-line-focus"
           >
             <option value="all">{t('categoryAll')}</option>
             {categoryOptions.map((opt) => (
@@ -585,7 +585,7 @@ export function PluginMarketplace() {
                 variant="bare"
                 type="button"
                 onClick={() => setMarketLimit((n) => n + MARKET_PAGE_SIZE)}
-                className="h-auto rounded-md border border-stroke-subtle bg-background px-4 py-1.5 text-label font-medium text-foreground transition-colors hover:bg-accent [&>span]:translate-y-[var(--text-vcenter-offset)]"
+                className="h-auto rounded-md border border-line-divider bg-background px-4 py-1.5 text-label font-medium text-foreground transition-colors hover:bg-accent [&>span]:translate-y-[var(--text-vcenter-offset)]"
               >
                 <span>{t('loadMoreCount', { count: remainingMarketCount })}</span>
               </Button>
@@ -725,7 +725,7 @@ function ProjectPluginCard({
 }) {
   const Icon = plugin.icon
   const focusClass =
-    'rounded-md focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+    'rounded-md focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
   return (
     <div className="group h-full">
       <Card className="flex h-full flex-col gap-3 p-3 transition-all hover:bg-accent/40">
@@ -936,7 +936,7 @@ function MarketPluginCard({
                   'flex-1 inline-flex items-center justify-center gap-1 rounded-md border px-2.5 text-label font-medium transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
                   isAddedToChat
                     ? 'bg-cta/10 text-primary'
-                    : 'border-stroke-subtle bg-background text-foreground hover:bg-accent',
+                    : 'border-line-divider bg-background text-foreground hover:bg-accent',
                 )}
               >
                 {isAddedToChat ? (
@@ -986,7 +986,7 @@ function MarketPluginCard({
             <Link
               href={plugin.url}
               onClick={onRecordClick}
-              className="inline-flex h-8 w-full items-center justify-center gap-1 rounded-md border border-stroke-subtle bg-background px-3 text-label font-medium text-foreground transition-colors hover:bg-accent [&>span]:translate-y-[var(--text-vcenter-offset)]"
+              className="inline-flex h-8 w-full items-center justify-center gap-1 rounded-md border border-line-divider bg-background px-3 text-label font-medium text-foreground transition-colors hover:bg-accent [&>span]:translate-y-[var(--text-vcenter-offset)]"
             >
               <span>{openLabel}</span>
               <ArrowRight className="h-3 w-3" />
@@ -997,7 +997,7 @@ function MarketPluginCard({
               target="_blank"
               rel="noopener noreferrer"
               onClick={onRecordClick}
-              className="inline-flex h-8 w-full items-center justify-center gap-1 rounded-md border border-stroke-subtle bg-background px-3 text-label font-medium text-foreground transition-colors hover:bg-accent [&>span]:translate-y-[var(--text-vcenter-offset)]"
+              className="inline-flex h-8 w-full items-center justify-center gap-1 rounded-md border border-line-divider bg-background px-3 text-label font-medium text-foreground transition-colors hover:bg-accent [&>span]:translate-y-[var(--text-vcenter-offset)]"
             >
               <span>{visitLabel}</span>
               <ExternalLink className="h-3 w-3" />

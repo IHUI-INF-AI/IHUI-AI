@@ -249,7 +249,7 @@ export default function VoicesPage() {
       )}
 
       {info && (
-        <div className="rounded-md border border-stroke-selected bg-primary/10 p-3 text-body text-primary">
+        <div className="rounded-md border border-line-selected bg-primary/10 p-3 text-body text-primary">
           {info}
         </div>
       )}

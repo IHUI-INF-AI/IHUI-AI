@@ -48,10 +48,10 @@ export function MasterReportToolbar({
                 v.setExpandedKey(null)
               }}
               aria-pressed={active}
-              className={`rounded-md border border-stroke-default px-2 py-0.5 text-size-caption transition ${
+              className={`rounded-md border border-line-container px-2 py-0.5 text-size-caption transition ${
                 active
-                  ? 'border-stroke-default bg-master-soft-3 text-master-ink'
-                  : 'border-stroke-default bg-master-surface text-master-ink-muted hover:text-master-ink'
+                  ? 'border-line-container bg-master-soft-3 text-master-ink'
+                  : 'border-line-container bg-master-surface text-master-ink-muted hover:text-master-ink'
               }`}
             >
               {option.label}
@@ -75,7 +75,7 @@ export function MasterReportToolbar({
                   v.requestingId !== null
                 }
                 onClick={() => void b.handleAllPending()}
-                className="gap-1 border border-stroke-default bg-master-soft-3 px-2 text-size-caption text-master-ink hover:bg-master-soft disabled:opacity-45"
+                className="gap-1 border border-line-container bg-master-soft-3 px-2 text-size-caption text-master-ink hover:bg-master-soft disabled:opacity-45"
               >
                 {b.autoHandling ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> : null}
                 {b.autoHandling
@@ -92,7 +92,7 @@ export function MasterReportToolbar({
                 size="2xs"
                 disabled={b.batchExecuting || b.autoHandling}
                 onClick={() => void b.executeBatch()}
-                className="gap-1 border border-stroke-default px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
+                className="gap-1 border border-line-container px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
               >
                 {b.batchExecuting ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> : null}
                 {b.batchExecuting
@@ -107,7 +107,7 @@ export function MasterReportToolbar({
                 size="2xs"
                 disabled={b.batchFollowupExecuting || v.requestingId !== null || b.autoHandling}
                 onClick={() => void b.executeBatchFollowup()}
-                className="gap-1 border border-stroke-default px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
+                className="gap-1 border border-line-container px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
               >
                 {b.batchFollowupExecuting ? (
                   <Loader2 className="h-3 w-3 animate-spin" aria-hidden />

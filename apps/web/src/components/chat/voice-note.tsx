@@ -470,7 +470,7 @@ export function VoiceNote({
         createPortal(
           <div
             className={cn(
-              'fixed w-72 rounded-md border border-stroke-strong bg-popover p-3 text-popover-foreground shadow-elevation-md',
+              'fixed w-72 rounded-md border border-line-container-strong bg-popover p-3 text-popover-foreground shadow-elevation-md',
               NESTED_FLOATING_Z_CLASS,
             )}
             style={{ position: 'fixed', left: panelPos.left, bottom: panelPos.bottom }}
@@ -497,14 +497,14 @@ export function VoiceNote({
             {showPhaseLabel && (
               <div
                 className={cn(
-                  'mb-2 rounded-md border border-stroke-default px-2 py-1 text-label',
+                  'mb-2 rounded-md border border-line-container px-2 py-1 text-label',
                   phase === 'completed' &&
                     'bg-emerald-500/5 text-emerald-600',
                   phase === 'cancelled' &&
-                    'border-stroke-default bg-muted/30 text-muted-foreground',
+                    'border-line-container bg-muted/30 text-muted-foreground',
                   (phase === 'failed' || phase === 'error' || phase === 'interrupted') &&
                     'bg-destructive/5 text-destructive',
-                  busy && phase !== 'failed' && 'border-stroke-default bg-muted/30 text-foreground',
+                  busy && phase !== 'failed' && 'border-line-container bg-muted/30 text-foreground',
                 )}
                 data-testid="voice-note-phase"
                 data-phase={phase}
@@ -778,7 +778,7 @@ export function VoiceNote({
                           data-testid="voice-note-group-editor"
                         >
                           <input
-                            className="min-w-0 flex-1 rounded-md border border-stroke-default bg-background px-1.5 py-0.5 text-label"
+                            className="min-w-0 flex-1 rounded-md border border-line-container bg-background px-1.5 py-0.5 text-label"
                             value={groupDraft}
                             onChange={(e) => setGroupDraft(e.target.value)}
                             onKeyDown={(e) => {

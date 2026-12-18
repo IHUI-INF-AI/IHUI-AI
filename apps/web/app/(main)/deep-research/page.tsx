@@ -117,7 +117,7 @@ export default function DeepResearchPage() {
           onChange={(e) => setQuery(e.target.value)}
           rows={3}
           placeholder={t('queryPlaceholder')}
-          className="w-full resize-y rounded-md border border-stroke-default bg-background p-3 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+          className="w-full resize-y rounded-md border border-line-container bg-background p-3 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
         />
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <label className="flex items-center gap-2 text-body text-muted-foreground">
@@ -130,7 +130,7 @@ export default function DeepResearchPage() {
               onChange={(e) =>
                 setIterations(Math.max(1, Math.min(10, Number(e.target.value) || 4)))
               }
-              className="w-20 rounded-md border border-stroke-default bg-background px-2 py-1 text-body"
+              className="w-20 rounded-md border border-line-container bg-background px-2 py-1 text-body"
             />
           </label>
           <Button

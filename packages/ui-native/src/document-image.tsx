@@ -16,7 +16,7 @@ export type DocumentImageProps = AppImageProps
 
 /**
  * 白底证照 / 票据 / 证书扫描件的统一展示容器（RN，2026-12-17 李总定案）。
- * 只给纸张类内容最轻的边界（stroke.subtle + 1px），普通图片与封面不描边。
+ * 只给纸张类内容最轻的边界（line.divider + 1px），普通图片与封面不描边。
  */
 export function DocumentImage({ style, ...rest }: DocumentImageProps) {
   const scheme = useAppColorScheme()
@@ -27,7 +27,7 @@ export function DocumentImage({ style, ...rest }: DocumentImageProps) {
       style={[
         {
           borderWidth: STROKE_WIDTH.base,
-          borderColor: tk.stroke.subtle,
+          borderColor: tk.line.divider,
           borderRadius: rnRadius.md,
           backgroundColor: rnCssLight.surfaceLight,
         },

@@ -41,7 +41,7 @@ export function Radio({
           height: 18,
           borderRadius: rnRadiusFor.full,
           borderWidth: STROKE_WIDTH.base,
-          borderColor: checked ? tk.stroke.selected : tk.stroke.strong,
+          borderColor: checked ? tk.line.selected : tk.line.containerStrong,
           alignItems: 'center',
           justifyContent: 'center',
         },

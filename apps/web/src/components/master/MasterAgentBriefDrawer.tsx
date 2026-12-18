@@ -176,9 +176,9 @@ export function MasterAgentBriefDrawer({
         aria-modal="true"
         aria-label={t('briefAria', { name: label.title })}
         data-testid="agent-brief-drawer"
-        className="relative flex h-full w-full max-w-[520px] flex-col border-l border-stroke-subtle bg-master-surface shadow-elevation-xl"
+        className="relative flex h-full w-full max-w-[520px] flex-col border-l border-line-divider bg-master-surface shadow-elevation-xl"
       >
-        <header className="flex shrink-0 items-center gap-3 border-b border-stroke-subtle px-4 py-3">
+        <header className="flex shrink-0 items-center gap-3 border-b border-line-divider px-4 py-3">
           <AgentAvatar
             name={label.title}
             status={agentAvatarStatus({
@@ -319,7 +319,7 @@ export function MasterAgentBriefDrawer({
           )}
         </div>
 
-        <footer className="flex shrink-0 flex-wrap items-center gap-2 border-t border-stroke-subtle px-4 py-3">
+        <footer className="flex shrink-0 flex-wrap items-center gap-2 border-t border-line-divider px-4 py-3">
           {canDispatch ? (
             <MasterDispatchButton
               agentName={label.title}

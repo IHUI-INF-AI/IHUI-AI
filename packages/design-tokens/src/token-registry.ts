@@ -98,104 +98,55 @@ const SEMANTIC_COLOR_ENTRIES: ReadonlyArray<TokenEntry> = [
   { name: '--color-info-foreground', type: 'color', defaultValue: 'hsl(0 0% 98%)' },
 ]
 
-/** 容器描边 7 角色(2026-12-18 三层模型收敛 17→7):
- *  结构层级 neutrals(subtle/default/strong/inverse)+ 交互态(focus/selected)+ 状态仅 danger。
- *  原 warning/success/info/brand-ai 与 6 个固定 35% 的 -soft 淡边档已删除:状态容器用浅底色 +
- *  图标/文字色表达,不画描边;历史别名 --color-border / --color-input / --color-border-medium /
- *  --color-ring 与旧档 field 已全量清零;产品代码只允许引用 --color-stroke-*,守门 check-border-system 白名单强校验。 */
-const STROKE_COLOR_ENTRIES: ReadonlyArray<TokenEntry> = [
-  {
-    name: '--color-stroke-subtle',
-    type: 'color',
-    defaultValue: 'rgba(0, 0, 0, 0.06)',
-    description: '弱描边:嵌套内区/弱分区',
-  },
-  {
-    name: '--color-stroke-default',
-    type: 'color',
-    defaultValue: 'rgba(0, 0, 0, 0.12)',
-    description: '默认描边(合并原 field):容器/浮起卡片/弹层/输入框/表格;亮 12% / 暗 14%',
-  },
-  {
-    name: '--color-stroke-strong',
-    type: 'color',
-    defaultValue: 'rgba(0, 0, 0, 0.2)',
-    description: '强描边:悬停/强调/更强边界;亮 20% / 暗 24%',
-  },
-  {
-    name: '--color-stroke-inverse',
-    type: 'color',
-    defaultValue: 'rgba(255, 255, 255, 0.2)',
-    description: '反色描边:深色/反色表面上的线(不参与普通容器分层)',
-  },
-  {
-    name: '--color-stroke-focus',
-    type: 'color',
-    defaultValue: '#000000',
-    description: '聚焦描边(亮纯黑/暗纯白;唯一允许取墨档的描边角色)',
-  },
-  {
-    name: '--color-stroke-selected',
-    type: 'color',
-    defaultValue: '#456f88',
-    description: '选中/强调容器描边(亮#456f88/暗#a3c4d6,随 accent 主题覆盖)',
-  },
-  {
-    name: '--color-stroke-danger',
-    type: 'color',
-    defaultValue: '#dc2626',
-    description: '错误态页面描边(亮#dc2626/暗#ef4444;状态容器本身不画描边,仅错误控件态使用)',
-  },
-]
-
 /**
- * 线型语义组(2026-12-18 立):页面层唯一可选的描边句柄,7 个键全部 var() 指向上面的
- * stroke 角色,不另存色值。用途只有 5 个(divider/container/focus/selected/danger);
- * container-strong 是 container 的状态变体,inverse 是深色表面的上下文。
+ * 描边 7 线型(2026-12-19 单层化定稿):全端唯一一套描边词汇,值直接住 tokens.css(--color-line-*)。
+ * 用途只有 5 个(divider/container/focus/selected/danger);container-strong 是 container 的状态变体,
+ * inverse 是深色表面的上下文。历史别名 --color-border / --color-input / --color-border-medium /
+ * --color-ring、旧档 field 与第二套颜色角色 stroke-* 已全量清零;守门 check-border-system 白名单强校验。
  * 契约表 = packages/design-tokens/src/line-roles.ts。
  */
 const LINE_ROLE_ENTRIES: ReadonlyArray<TokenEntry> = [
   {
     name: '--color-line-divider',
     type: 'color',
-    defaultValue: 'var(--color-stroke-subtle)',
-    description: '分割线(单边,hairline 0.5px;列表/表格/区块分隔)',
+    defaultValue: 'rgba(0, 0, 0, 0.06)',
+    description: '最轻线(原 subtle 档):默认单边分割(hairline 0.5px);小徽章/标签可 1px 轻边界;禁止区域/卡片四边框',
   },
   {
     name: '--color-line-container',
     type: 'color',
-    defaultValue: 'var(--color-stroke-default)',
-    description: '容器边(浮层/弹层/控件;base 1px)',
+    defaultValue: 'rgba(0, 0, 0, 0.12)',
+    description: '常规边界:浮层/弹层/控件/表格(1px);亮 12% / 暗 14%',
   },
   {
     name: '--color-line-container-strong',
     type: 'color',
-    defaultValue: 'var(--color-stroke-strong)',
-    description: '容器边的强调变体(hover/激活/前置浮层)',
+    defaultValue: 'rgba(0, 0, 0, 0.2)',
+    description: '边界强调变体(hover/激活/前置浮层,1px);亮 20% / 暗 24%',
   },
   {
     name: '--color-line-inverse',
     type: 'color',
-    defaultValue: 'var(--color-stroke-inverse)',
-    description: '深色表面上的同一线型(上下文选用,不是独立用途)',
+    defaultValue: 'rgba(255, 255, 255, 0.2)',
+    description: '深色/反色表面上的线(上下文选用,不参与普通容器分层)',
   },
   {
     name: '--color-line-focus',
     type: 'color',
-    defaultValue: 'var(--color-stroke-focus)',
-    description: '聚焦环(emphasis 2px;全项目唯一允许取墨的描边)',
+    defaultValue: '#000000',
+    description: '聚焦环(2px outline;亮纯黑/暗纯白,全项目唯一允许取墨的描边)',
   },
   {
     name: '--color-line-selected',
     type: 'color',
-    defaultValue: 'var(--color-stroke-selected)',
-    description: '选中边(单选卡/多选行/当前项)',
+    defaultValue: '#456f88',
+    description: '选中/强调边界(亮#456f88/暗#a3c4d6,随 accent 主题覆盖;与 focus 叠加时以 focus 为准,不叠双圈)',
   },
   {
     name: '--color-line-danger',
     type: 'color',
-    defaultValue: 'var(--color-stroke-danger)',
-    description: '错误态边(仅非法控件)',
+    defaultValue: '#dc2626',
+    description: '错误控件态边界(亮#dc2626/暗#ef4444;状态容器本身不画描边)',
   },
 ]
 
@@ -705,7 +656,6 @@ const BLACK_OPACITY_ENTRIES: ReadonlyArray<TokenEntry> = buildOpacityEntries(
 /** 所有 token 类别数组,用于合并为最终注册表。 */
 const ALL_TOKEN_GROUPS: ReadonlyArray<ReadonlyArray<TokenEntry>> = [
   SEMANTIC_COLOR_ENTRIES,
-  STROKE_COLOR_ENTRIES,
   LINE_ROLE_ENTRIES,
   AI_INPUT_GLOW_ENTRIES,
   SIDEBAR_COLOR_ENTRIES,

@@ -135,7 +135,7 @@ export function AppSquareAuthorPage() {
           加载中…
         </div>
       ) : error ? (
-        <div className="font-[weight:inherit] rounded-2xl border border-stroke-danger bg-rose-50 p-6 text-body text-rose-700">
+        <div className="font-[weight:inherit] rounded-2xl border border-line-danger bg-rose-50 p-6 text-body text-rose-700">
           {error}
         </div>
       ) : data ? (

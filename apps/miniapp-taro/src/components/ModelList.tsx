@@ -260,7 +260,7 @@ export default function ModelList({
                   width: rpx(40),
                   height: rpx(40),
                   borderRadius: rnRadius.lg,
-                  background: 'var(--color-stroke-default)',
+                  background: 'var(--color-line-container)',
                 }}
               />
               <View
@@ -268,7 +268,7 @@ export default function ModelList({
                 style={{
                   width: rpx(160),
                   height: rpx(16),
-                  background: 'var(--color-stroke-default)',
+                  background: 'var(--color-line-container)',
                   borderRadius: rnRadius.lg,
                 }}
               />
@@ -608,7 +608,7 @@ export default function ModelList({
         {showArchived
           ? split.archived.map((group) => (
               <View key={`archived-${group.category}`}>
-                {/* 分组标题:用途分类 + 数量(用间距分隔,不用 border border-stroke-default 分割线)*/}
+                {/* 分组标题:用途分类 + 数量(用间距分隔,不用 border border-line-container 分割线)*/}
                 <View
                   style={{
                     padding: `${rpx(taroSpacing.sm)} ${rpx(taroSpacing.md)} ${rpx(taroSpacing['2xs'])}`,

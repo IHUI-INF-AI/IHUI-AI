@@ -179,7 +179,7 @@ export function AgentTaskSubagentBatch(props: AgentTaskSubagentBatchProps) {
                   type="button"
                   className={cn(
                     'h-auto',
-                    'shrink-0 cursor-pointer rounded-md border border-stroke-subtle px-1 py-0.5 tabular-nums transition-colors hover:bg-muted',
+                    'shrink-0 cursor-pointer rounded-md border border-line-divider px-1 py-0.5 tabular-nums transition-colors hover:bg-muted',
                     sourceMeta.tone,
                   )}
                   data-testid={`subagent-batch-failure-source-dist-${source}`}

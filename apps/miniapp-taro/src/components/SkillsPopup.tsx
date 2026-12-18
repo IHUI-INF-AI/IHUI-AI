@@ -105,7 +105,7 @@ export default function SkillsPopup({
             {filtered.map((agent) => (
               <View
                 key={agent.id}
-                className={`flex items-center p-md mb-sm rounded-xl ${selectedId === agent.id ? 'bg-primary/10 border border-stroke-selected' : 'bg-muted'}`}
+                className={`flex items-center p-md mb-sm rounded-xl ${selectedId === agent.id ? 'bg-primary/10 border border-line-selected' : 'bg-muted'}`}
                 onClick={() => handleSelect(agent)}
                 hoverClass="opacity-60"
               >

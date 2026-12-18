@@ -90,7 +90,7 @@ function DispatchComposerPopover({
       onClose={onClose}
       role="dialog"
       testId="master-dispatch-composer"
-      className="w-[320px] rounded-xl border border-stroke-subtle bg-master-surface p-3 shadow-elevation-xl"
+      className="w-[320px] rounded-xl border border-line-divider bg-master-surface p-3 shadow-elevation-xl"
     >
       <p className="text-size-label font-semibold text-master-ink">{t('composerTitle', { name: agentName })}</p>
       <Textarea
@@ -108,7 +108,7 @@ function DispatchComposerPopover({
         placeholder={t('composerPlaceholder')}
         aria-label={t('composerAria', { name: agentName })}
         data-testid="master-dispatch-input"
-        className={`mt-2 w-full resize-none rounded-md border border-stroke-default bg-master-canvas px-2.5 py-2 text-size-label leading-5 text-master-ink placeholder:text-master-ink-faint ${MASTER_FOCUS_RING}`}
+        className={`mt-2 w-full resize-none rounded-md border border-line-container bg-master-canvas px-2.5 py-2 text-size-label leading-5 text-master-ink placeholder:text-master-ink-faint ${MASTER_FOCUS_RING}`}
       />
       <div className="mt-2 flex items-center justify-between gap-2">
         <span className="text-size-badge text-master-ink-faint">{t('composerHint')}</span>

@@ -32,7 +32,7 @@
  * - 同一个 (r,g,b,a) 只允许一种写法;禁 hsl() / oklch() / 三位 hex / 大写 hex。
  * - 各端副本(rn-tokens.ts / app.css / style.ts / mobile global.css)由派生器生成:
  *   改形态只改本文件再跑派生,禁止手改副本(§4 派生态纪律)。
- * - 与门 323 R1 同一条契约:alpha 角色(stroke-subtle/default/strong/inverse)必须 rgba()。
+ * - 与门 323 R1 同一条契约:alpha 线型档(line-divider/container/container-strong/inverse)必须 rgba()。
  */
 
 @theme {
@@ -167,36 +167,25 @@
   --color-ai-input-glow-soft: rgba(139, 92, 246, 0.1);
   --color-ai-input-glow-strong: rgba(139, 92, 246, 0.18);
 
-  /* ===== 容器描边 7 角色(2026-11-15 立,2026-12-18 三层模型收敛 17→7) =====
-   * 结构层级(中性):subtle 嵌套内区/单边分隔 · default 唯一常规线(控件/浮层/表格) ·
-   *   strong 悬停/强调边界 · inverse 深色/反色表面上的线(不参与普通容器分层)。
-   * 交互态:focus 聚焦(墨档,唯一例外位,2px outline) · selected 选中/强调(随 accent 主题覆盖)。
-   * 状态只留 danger 一种(必须有边界的错误控件态);原 warning/success/info/brand-ai 四档与
-   *   6 个固定 35% 的状态淡边档(-soft)已删除:状态容器用「浅底色 + 图标/文字色」表达,不画描边。
-   * field 已并入 default;selected 与当前主题强调色 --color-brand-accent-deep 同值,由 globals.css 的 accent 规则绑定。 */
-  --color-stroke-subtle: rgba(0, 0, 0, 0.06);
-  --color-stroke-default: rgba(0, 0, 0, 0.12);
-  --color-stroke-strong: rgba(0, 0, 0, 0.2);
-  --color-stroke-inverse: rgba(255, 255, 255, 0.2);
-  --color-stroke-focus: #000000;
-  --color-stroke-selected: #456f88;
-  --color-stroke-danger: #dc2626;
-
-  /* ===== 线型语义 5 档(2026-12-18 立,页面层唯一可选的描边句柄) =====
-   * 页面/业务组件不再直接选「多深的灰」(stroke-<role> 降级为组件内部实现细节),
-   * 只回答「这条线是什么用途」。值全部指向上面的 7 角色,零观感变化:
-   *   divider 分割线(单边,hairline 宽度) · container 容器边(浮层/控件,base)
-   *   container-strong 容器边的强调变体(hover/激活) · focus 聚焦环(emphasis 2px)
-   *   selected 选中边 · danger 错误态边 · inverse 深色表面上的同一线型(由上下文选用)
-   * 状态容器(warning/success/info)仍然不画描边:浅底色 + 图标/文字色。
-   * 契约表唯一实现:packages/design-tokens/src/line-roles.ts;守门 check-border-system.mjs 按此对账。 */
-  --color-line-divider: var(--color-stroke-subtle);
-  --color-line-container: var(--color-stroke-default);
-  --color-line-container-strong: var(--color-stroke-strong);
-  --color-line-inverse: var(--color-stroke-inverse);
-  --color-line-focus: var(--color-stroke-focus);
-  --color-line-selected: var(--color-stroke-selected);
-  --color-line-danger: var(--color-stroke-danger);
+  /* ===== 描边 7 线型(唯一对外词汇,2026-12-19 单层化定稿) =====
+   * 页面与组件只回答「这条线是什么用途」:Web 写 border-line-<role> / var(--color-line-<role>),
+   * RN 写 tokens.line.<role>,不再另设一套「颜色角色」命名。数值直接住在这里,亮/暗各一份:
+   *   divider          最轻线(原 subtle 档):默认单边分隔;小徽章/标签可 1px 轻边界;禁止区域/卡片四边框
+   *   container        常规边界:浮层/控件/表格(1px)
+   *   container-strong 边界强调变体:hover/激活(1px)
+   *   inverse          深色/反色表面上的线(随上下文选用,不参与普通容器分层)
+   *   focus            聚焦环:全项目唯一允许取墨(黑/白),2px outline
+   *   selected         选中/强调边界(1px,随主题强调色 --color-brand-accent-deep 覆盖;与 focus 叠加时以 focus 为准,不叠双圈)
+   *   danger           错误控件态边界(1px);状态容器(warning/success/info)不画描边,用浅底色 + 图标/文字色
+   * 宽度真相源 stroke.ts 的 STROKE_WIDTH(默认 1px / focus 2px / 发丝分隔 hairline 0.5px)。
+   * 契约表唯一实现:packages/design-tokens/src/line-roles.ts;守门 check-border-system.mjs 对账。 */
+  --color-line-divider: rgba(0, 0, 0, 0.06);
+  --color-line-container: rgba(0, 0, 0, 0.12);
+  --color-line-container-strong: rgba(0, 0, 0, 0.2);
+  --color-line-inverse: rgba(255, 255, 255, 0.2);
+  --color-line-focus: #000000;
+  --color-line-selected: #456f88;
+  --color-line-danger: #dc2626;
   --color-success: #21c45d;
   --color-success-foreground: #fafafa;
   --color-warning: #f59f0a;
@@ -632,7 +621,6 @@
   --color-warning-rgb: 245, 159, 10;
   --color-info-rgb: 13, 162, 231;
   --color-danger-rgb: 220, 38, 38;
-  --color-stroke-danger-rgb: 220, 38, 38;
 }
 
 /* ============ 透明度色板(共享 — 2026-07-24 从 web 本地 design-tokens.css 迁移) ============ */
@@ -905,15 +893,15 @@ select:-webkit-autofill:focus {
   --color-master-blue-foreground: #1c2733;
   --color-master-violet-foreground: #2b2133;
   --color-master-orange-foreground: #33241a;
-  /* 容器描边 7 角色暗色覆盖:中性三档白 alpha 比黑 alpha 更柔和,避免"粉笔描边";
-     宽度三档由 stroke.ts 单源提供 */
-  --color-stroke-subtle: rgba(255, 255, 255, 0.08);
-  --color-stroke-default: rgba(255, 255, 255, 0.14);
-  --color-stroke-strong: rgba(255, 255, 255, 0.24);
-  --color-stroke-inverse: rgba(0, 0, 0, 0.3);
-  --color-stroke-focus: #ffffff;
-  --color-stroke-selected: #a3c4d6;
-  --color-stroke-danger: #ef4444;
+  /* 描边 7 线型暗色档(与亮档同名同序,值直接住这里:
+     中性三档白 alpha 比黑 alpha 更柔和,避免"粉笔描边";宽度三档由 stroke.ts 单源提供) */
+  --color-line-divider: rgba(255, 255, 255, 0.08);
+  --color-line-container: rgba(255, 255, 255, 0.14);
+  --color-line-container-strong: rgba(255, 255, 255, 0.24);
+  --color-line-inverse: rgba(0, 0, 0, 0.3);
+  --color-line-focus: #ffffff;
+  --color-line-selected: #a3c4d6;
+  --color-line-danger: #ef4444;
   --color-success: #2dd269;
   --color-success-foreground: #fafafa;
   --color-warning: #eea62b;
@@ -1048,7 +1036,6 @@ select:-webkit-autofill:focus {
   --color-warning-rgb: 238, 166, 43;
   --color-info-rgb: 48, 174, 232;
   --color-danger-rgb: 239, 68, 68;
-  --color-stroke-danger-rgb: 239, 68, 68;
 }
 
 /* ============ 全局基础变量(2026-07-27 上提自 web 本地 design-tokens.css) ============

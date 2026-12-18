@@ -58,7 +58,7 @@ export function McpResultPreview({ result, mimeType }: McpResultPreviewProps) {
       return <McpDataStructure data={parsed} />
     } catch {
       return (
-        <pre className="max-h-[400px] overflow-auto rounded-lg border border-stroke-default bg-muted/30 p-3 text-label whitespace-pre-wrap">
+        <pre className="max-h-[400px] overflow-auto rounded-lg border border-line-container bg-muted/30 p-3 text-label whitespace-pre-wrap">
           {result}
         </pre>
       )

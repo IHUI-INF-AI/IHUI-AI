@@ -440,7 +440,7 @@ const Sidebar = React.memo(function Sidebar({ id, mobileOpen, onCloseMobile }: S
               aria-expanded={hotOpen}
               aria-controls={hotContentId}
               data-testid="sidebar-hot-toggle"
-              className="group/grp flex h-9 w-full items-center gap-2 rounded-md px-2.5 py-2 section-title-sm tracking-wider text-muted-foreground/60 transition-colors hover:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+              className="group/grp flex h-9 w-full items-center gap-2 rounded-md px-2.5 py-2 section-title-sm tracking-wider text-muted-foreground/60 transition-colors hover:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
             >
               <span className="min-w-0 whitespace-nowrap text-left text-destructive">
                 {t('hotGroupLabel')}

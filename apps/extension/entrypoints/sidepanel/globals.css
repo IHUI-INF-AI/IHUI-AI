@@ -82,7 +82,7 @@
  *   根因:Tailwind v4 preflight 不重置 <button> 默认 outline,原生 <button> 在 :focus /
  *        :focus-visible 启发式匹配时显示浏览器默认 outline(Chrome 2-3px 黑色描边)。
  *   修复:全局移除 button 默认 outline,焦点可见性由组件自身 hover 背景色变化承担。
- *        2026-11-23 起全站聚焦环只剩 --color-stroke-focus 一个墨档(outline),不再画灰 ring。
+ *        2026-11-23 起全站聚焦环只剩 --color-line-focus 一个墨档(outline),不再画灰 ring。
  */
 button:focus,
 button:focus-visible {

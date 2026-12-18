@@ -216,7 +216,7 @@ function insertTranslation(_original: string, translated: string) {
     .tx {
       /* shadow DOM 隔离环境内保留品牌强调色;左侧分隔线取固定深色档案的 stroke-selected 角色 */
       --color-info: #14b8a6;
-      --color-stroke-selected: #a3c4d6;
+      --color-line-selected: #a3c4d6;
       --color-info-foreground: #0f766e;
       --color-info-muted: rgba(20, 184, 166, 0.08);
       display: block;
@@ -224,7 +224,7 @@ function insertTranslation(_original: string, translated: string) {
       padding: 6px 10px;
       background: var(--color-info-muted);
       color: var(--color-info-foreground);
-      border-left: 2px solid var(--color-stroke-selected);
+      border-left: 2px solid var(--color-line-selected);
       border-radius: ${RADIUS_CSS_PX.md};
       font-size: var(--text-label, 12px);
       line-height: 1.5;

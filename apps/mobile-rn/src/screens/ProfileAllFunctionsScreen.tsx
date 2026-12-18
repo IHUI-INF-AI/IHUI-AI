@@ -139,7 +139,7 @@ export function ProfileAllFunctionsScreen(): React.JSX.Element {
           style={{ marginBottom: rnSpacing.sm }}
         />
         {/* 搜索框走全仓唯一出口 SearchInput(与资讯/文章列表同形同高同描边);
-            此前这里是第二套:44 高 + stroke.strong 描边 + 绝对定位图标手搓。 */}
+            此前这里是第二套:44 高 + line.containerStrong 描边 + 绝对定位图标手搓。 */}
         <SearchInput
           value={query}
           onChangeText={setQuery}

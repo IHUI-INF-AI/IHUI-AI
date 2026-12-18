@@ -10,13 +10,13 @@
  * 而"取哪一档 / 常态该不该涂透明"这两条恰恰是最需要被量一次的东西。
  * 判据与接线分开,规则才测得到(同 AGENTS §"auto-login-policy 单独成文件"那条理由)。
  *
- * 规矩只有一句,两端同值:聚焦上色取 `var(--color-stroke-focus)`(亮纯黑/暗纯白,AGENTS §4
+ * 规矩只有一句,两端同值:聚焦上色取 `var(--color-line-focus)`(亮纯黑/暗纯白,AGENTS §4
  * 「唯一例外位:输入框/选择控件的聚焦态描边取墨档」);RN 侧同一条例外在
  * `packages/app/src/components/TextField.tsx`。
  */
 
 /** 聚焦描边的唯一取档处 */
-export const FOCUS_INK_BORDER = 'var(--color-stroke-focus)'
+export const FOCUS_INK_BORDER = 'var(--color-line-focus)'
 
 /** 常态为聚焦预留的描边位(调用方自己没画 border 时才补) */
 export const RESTING_BORDER_PLACEHOLDER = {
@@ -29,7 +29,7 @@ export type FieldInlineStyle = { borderWidth?: string; borderStyle?: string; bor
 
 /**
  * 调用方这一串 class 里是否已经自己画了描边(有 ⇒ 常态不得覆盖它,否则可见边框会消失)。
- * 工具类可能带变体前缀(`focus:border-stroke-focus`)、染色后缀、裸 rpx 任意值
+ * 工具类可能带变体前缀(`focus:border-line-focus`)、染色后缀、裸 rpx 任意值
  * (不带 `length:` 提示的那种),所以按 `:` 切段后判"某段以 border 开头";`rounded-*`/`divide-*` 不是本元素的描边。
  */
 export function hasRestingBorder(className?: string): boolean {
@@ -44,7 +44,7 @@ export function hasRestingBorder(className?: string): boolean {
 
 /**
  * 常态:没画过描边的输入框先占 1px 透明位 —— weapp 全局 `box-sizing: border-box` 由 preflight 给定,
- * 预留后聚焦只换颜色 ⇒ 不产生 1px 布局跳动(与 web `border border-stroke-default` → 聚焦 2px outline 墨环同形)。
+ * 预留后聚焦只换颜色 ⇒ 不产生 1px 布局跳动(与 web `border border-line-container` → 聚焦 2px outline 墨环同形)。
  * 聚焦:换成墨档。已画描边的调用方:两种情况下都**只**在聚焦时改颜色。
  */
 export function computeFocusStyle(

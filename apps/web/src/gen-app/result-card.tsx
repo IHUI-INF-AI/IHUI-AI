@@ -127,7 +127,7 @@ export function GenAppResultCard({ result }: { result: unknown }) {
               {pages.slice(0, 8).map((page, index) => (
                 <span
                   key={`${page.path ?? page.title ?? index}`}
-                  className="inline-flex items-center gap-1 rounded-lg border border-stroke-default bg-white px-2 py-1 text-caption text-slate-600"
+                  className="inline-flex items-center gap-1 rounded-lg border border-line-container bg-white px-2 py-1 text-caption text-slate-600"
                 >
                   <LayoutGrid className="h-3 w-3 text-slate-400" />
                   {page.title || page.path || t('pageDefault', { index: index + 1 })}
@@ -190,7 +190,7 @@ export function GenAppResultCard({ result }: { result: unknown }) {
             <>
               <Link
                 href={publicPath}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-stroke-default bg-white px-3 py-2 text-label font-medium text-slate-700 transition hover:text-emerald-700"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-line-container bg-white px-3 py-2 text-label font-medium text-slate-700 transition hover:text-emerald-700"
               >
                 {t('openPublic')}
                 <ExternalLink className="h-3.5 w-3.5" />
@@ -199,7 +199,7 @@ export function GenAppResultCard({ result }: { result: unknown }) {
                 variant="bare"
                 type="button"
                 onClick={() => void copyPublic()}
-                className="h-auto inline-flex items-center gap-1.5 rounded-xl border border-stroke-default bg-white px-3 py-2 text-label font-medium text-slate-500 transition hover:text-emerald-700"
+                className="h-auto inline-flex items-center gap-1.5 rounded-xl border border-line-container bg-white px-3 py-2 text-label font-medium text-slate-500 transition hover:text-emerald-700"
               >
                 {copied ? (
                   <Check className="h-3.5 w-3.5 text-emerald-600" />

@@ -66,10 +66,10 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
               key={item.id}
               href={`/company/departments/${item.id}`}
               aria-current={active ? 'page' : undefined}
-              className={`shrink-0 rounded-md border border-stroke-default px-3 py-1.5 text-label transition-colors ${
+              className={`shrink-0 rounded-md border border-line-container px-3 py-1.5 text-label transition-colors ${
                 active
                   ? 'border-transparent bg-cta text-cta-foreground'
-                  : 'border-stroke-default bg-card text-muted-foreground hover:text-foreground'
+                  : 'border-line-container bg-card text-muted-foreground hover:text-foreground'
               }`}
             >
               {item.name}
@@ -109,7 +109,7 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
             />
             <Link
               href={`/company/capabilities?tab=pages&dept=${dept.id}`}
-              className="inline-flex items-center gap-1 rounded-md border border-stroke-default bg-background px-3 py-2 text-label text-foreground transition-colors hover:bg-accent"
+              className="inline-flex items-center gap-1 rounded-md border border-line-container bg-background px-3 py-2 text-label text-foreground transition-colors hover:bg-accent"
             >
               <span>{t('allPages', { count: allPageCount })}</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden />
@@ -117,7 +117,7 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
             {dept.domainHref && (
               <Link
                 href={dept.domainHref}
-                className="inline-flex items-center gap-1 rounded-md border border-stroke-default bg-background px-3 py-2 text-label text-foreground transition-colors hover:bg-accent"
+                className="inline-flex items-center gap-1 rounded-md border border-line-container bg-background px-3 py-2 text-label text-foreground transition-colors hover:bg-accent"
               >
                 <LayoutGrid className="h-3.5 w-3.5" aria-hidden />
                 <span>{t('domainWorkbench', { domain: dept.domainName ?? '' })}</span>
@@ -126,7 +126,7 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
             )}
             <Link
               href="/company/capabilities"
-              className="inline-flex items-center gap-1 rounded-md border border-stroke-default bg-background px-3 py-2 text-label text-foreground transition-colors hover:bg-accent"
+              className="inline-flex items-center gap-1 rounded-md border border-line-container bg-background px-3 py-2 text-label text-foreground transition-colors hover:bg-accent"
             >
               <span>{t('libraryTitle')}</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden />

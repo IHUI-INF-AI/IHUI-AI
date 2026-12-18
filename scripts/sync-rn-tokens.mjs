@@ -282,9 +282,9 @@ export function rnLiteralFromSource(srcValue) {
   return { ok: false, reason: `源值归一后 RN 不可解析:${norm.slice(0, 60)}` }
 }
 
-// CSS 变量别名解引用(`var(--color-stroke-subtle)` → 同主题表里该变量的真值)的**唯一实现**
+// CSS 变量别名解引用(`var(--color-line-divider)` → 同主题表里该变量的真值)的**唯一实现**
 // 在守门 check-cross-end-tokens.mjs 的 resolveVarAliases(经 __test__ 取,本文件不另写一份):
-// 线型层 `--color-line-*` 的值就是 `var(--color-stroke-*)` 别名,门与派生器同解一链,红绿才同口径。
+// 线型层 `--color-line-*` 的值直接写在 tokens.css(亮/暗两档直写,不再经 --color-stroke-* 别名中转),仍保留链式解引用兜底。
 
 // ───────────────────────────────────────────────────────────────── 计划 ─────────────────────────────────────────────────────────────────
 

@@ -26,7 +26,7 @@ export function Timeline({ items, mode = 'left', className }: TimelineProps) {
     <div className={cn('relative', className)}>
       <div
         className={cn(
-          'absolute top-0 bottom-0 w-px bg-stroke-default',
+          'absolute top-0 bottom-0 w-px bg-line-container',
           mode === 'left' && 'left-3',
           mode === 'right' && 'right-3',
         )}

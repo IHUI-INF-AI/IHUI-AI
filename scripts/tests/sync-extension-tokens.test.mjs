@@ -161,11 +161,15 @@ test('T5 反向对照:同一份判据吃派生态必须零红(证明它不是恒
   assert.ok(r.counts.derived > 0, '至少要真的比对了派生档(0 = 判据没跑起来)')
 })
 
-test('T6 不吞内容:相对 HEAD,只允许已登记的历史别名迁移、stroke 角色新增与 2026-12-18 描边三层模型 17→7 的角色收敛,其余受管键零丢失', () => {
-  // 2026-12-18:content.ts 隔离色板的左缘线随描边三层模型从 --color-stroke-info 改名 --color-stroke-selected
+test('T6 不吞内容:相对 HEAD,只允许已登记的旧别名迁移与 2026-12-19 描边单层化 stroke-*→line-* 改名,其余受管键零丢失', () => {
+  // 2026-12-18:content.ts 隔离色板的左缘线随描边三层模型改名 --color-line-selected
+  // 2026-12-19:描边单层化,旧 --color-stroke-* 全量改名为 --color-line-*(divider/container/container-strong/...)
   const RENAMED = new Map([
-    ['--color-border', '--color-stroke-default'],
-    ['--color-stroke-info', '--color-stroke-selected'],
+    ['--color-border', '--color-line-container'],
+    ['--color-stroke-info', '--color-line-selected'],
+    ['--color-stroke-default', '--color-line-container'],
+    ['--color-stroke-focus', '--color-line-focus'],
+    ['--color-stroke-selected', '--color-line-selected'],
   ])
   const ADDED = new Set()
   // 2026-12-18 描边三层模型收敛:17→7 删除 10 个角色(warning/success/info/brand-ai + 6 个 -soft 淡边档),

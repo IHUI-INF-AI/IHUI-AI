@@ -67,7 +67,7 @@ export default function MemberBenefitsPage() {
           icon={Award}
           title="暂无权益数据"
           action={<AiAssistButton ctx={{ channel: 'list', errorCode: 'benefits.empty' }} />}
-          className="rounded-lg border border-stroke-default border-dashed"
+          className="rounded-lg border border-line-container border-dashed"
         />
       ) : (
         <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">

@@ -176,21 +176,9 @@ export default {
           DEFAULT: 'var(--color-brand-accent)',
           foreground: 'var(--color-brand-accent-foreground)',
         },
-        /* 容器描边 7 角色(2026-11-15 立,2026-12-18 三层模型收敛):v3 两端(miniapp-taro / mobile-rn)写
-         * border-stroke-* / ring-stroke-* 时必须有对应键,否则静默生成不出规则。
-         * 值统一指向 tokens.css 的角色变量,单一源头不变。 */
-        stroke: {
-          subtle: 'var(--color-stroke-subtle)',
-          default: 'var(--color-stroke-default)',
-          strong: 'var(--color-stroke-strong)',
-          inverse: 'var(--color-stroke-inverse)',
-          focus: 'var(--color-stroke-focus)',
-          selected: 'var(--color-stroke-selected)',
-          danger: 'var(--color-stroke-danger)',
-        },
-        /* 线型语义组(2026-12-18 立):页面层唯一可选的描边句柄,与 Web @theme 的
-         * --color-line-* 同源。页面只写 border-line-<role>,不再选颜色深浅;
-         * stroke 组保留给 packages 组件内部使用。 */
+        /* 描边 7 线型(2026-12-19 单层化定稿,全端唯一一套描边词汇):v3 两端(miniapp-taro / mobile-rn)写
+         * border-line-* / ring-line-* / outline-line-* 时必须有对应键,否则静默生成不出规则。
+         * 值统一指向 tokens.css 的 --color-line-* 变量,单一源头不变;旧 stroke 组已删除。 */
         line: {
           divider: 'var(--color-line-divider)',
           container: 'var(--color-line-container)',

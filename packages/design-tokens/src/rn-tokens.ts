@@ -76,30 +76,12 @@ export type RnAgentNameTokens = {
 }
 
 /**
- * 描边角色档(7 角色,2026-11-15 立;2026-12-18 三层模型收敛 17→7)。
- *
- * 立因:守门 323 的 R5「三端角色齐全」要求 tokens.css / tailwind-preset.js / rn-tokens.ts
- * **三张表都具名可查**;此前本表只有内联字面量,判据在 RN 侧看不见"表在不在",
- * 于是"三端同源"这条只能在 web 两张表上成立。类型名是本表的机器可查锚点,改名等于撤表。
- * 保留 = 结构层级 subtle/default/strong/inverse + 交互态 focus/selected + 状态 danger;
- * 原 warning/success/info/brand-ai 与 6 个 -soft 淡边档已删除(状态容器改为浅底色 + 文字/图标色)。
- */
-export type RnStrokeTokens = {
-  subtle: string
-  default: string
-  strong: string
-  inverse: string
-  focus: string
-  selected: string
-  danger: string
-}
-
-/**
- * 线型用途层(2026-12-18 立,与 Web `--color-line-*` 同一张用途表 line-roles.ts):
- * 页面/业务层只回答「这条线是什么用途」(`tokens.line.<role>`),颜色仍是 stroke 角色(组件层颜料)。
- * 映射固定:divider→subtle, container→default, containerStrong→strong, inverse→inverse,
- * focus→focus, selected→selected, danger→danger;值必须与同表 stroke 逐档相等
- * (锁在 packages/design-tokens/tests/line-roles.test.ts,禁止在页面另取一档)。
+ * 描边 7 线型(2026-12-19 单层化定稿,与 Web `--color-line-*` 同一张用途表 line-roles.ts):
+ * 全端唯一一套描边词汇,只回答「这条线是什么用途」(`tokens.line.<role>`),不再另设颜色角色表。
+ *   divider 最轻线(发丝分隔/小徽章轻边界) · container 常规边界 · containerStrong 边界强调变体 ·
+ *   inverse 深色表面 · focus 聚焦环(唯一取墨) · selected 选中边界(focus 叠加时以 focus 为准) ·
+ *   danger 错误控件态边界;状态容器(warning/success/info)不画描边。
+ * 值由 sync-rn-tokens.mjs 从 tokens.css 的 --color-line-* 派生;锁在 line-roles.test.ts。
  */
 export type RnLineTokens = {
   divider: string
@@ -241,17 +223,7 @@ export const rnTokens = {
   agentName: { DEFAULT: '#517bff' } satisfies RnAgentNameTokens,
   /* AI 微光族亮档(2026-12-12 品牌 AI 质感):只做光晕/边缘发光,不做实底;派生自 tokens.css */
   glow: { goldSoft: 'rgba(212, 175, 106, 0.1)', goldStrong: 'rgba(212, 175, 106, 0.26)' },
-  /* 描边角色档(7 角色):值与 rnCssLight.stroke* 同源,由 sync-rn-tokens.mjs 派生(--color-stroke-*) */
-  stroke: {
-    subtle: 'rgba(0, 0, 0, 0.06)',
-    default: 'rgba(0,0,0,0.12)',
-    strong: 'rgba(0,0,0,0.2)',
-    inverse: 'rgba(255, 255, 255, 0.2)',
-    focus: '#000000',
-    selected: '#456f88',
-    danger: '#dc2626',
-  },
-  /* 线型用途层(页面层唯一句柄):逐档等于上面的 stroke 角色;映射表 line-roles.ts */
+  /* 描边 7 线型(全端唯一描边句柄,由 sync-rn-tokens.mjs 从 tokens.css 的 --color-line-* 派生) */
   line: {
     divider: 'rgba(0, 0, 0, 0.06)',
     container: 'rgba(0,0,0,0.12)',
@@ -351,9 +323,7 @@ export type RnThemeTokens = {
   /* 智能体卡片名称链接色(--color-agent-name;明暗同值,派生自 tokens.css)。
      形状取 { DEFAULT } 而非裸字符串,原因见 rnTokens 内同档注释(active-tokens 逐命名空间覆写)。 */
   agentName: RnAgentNameTokens
-  /* 描边角色档(2026-11-15 立)。聚焦档是全项目唯一允许取墨的描边角色。 */
-  stroke: RnStrokeTokens
-  /* 线型用途层(页面层唯一可写的描边句柄;逐档等于同表 stroke,用途表 line-roles.ts) */
+  /* 描边 7 线型(全端唯一描边句柄;焦点档是全项目唯一允许取墨的描边;用途表 line-roles.ts) */
   line: RnLineTokens
   /* AI 输入卡聚焦紫辉光(--color-ai-input-glow-*;明暗同值,派生自 tokens.css) */
   aiInputGlow: RnAiInputGlowTokens
@@ -454,17 +424,7 @@ export const rnLightTokens: RnThemeTokens = {
   agentName: { DEFAULT: '#517bff' },
   /* AI 微光族亮档(2026-12-12 品牌 AI 质感):只做光晕/边缘发光,不做实底;派生自 tokens.css */
   glow: { goldSoft: 'rgba(212, 175, 106, 0.1)', goldStrong: 'rgba(212, 175, 106, 0.26)' },
-  /* 描边角色档(7 角色):值与 rnCssLight.stroke* 同源,由 sync-rn-tokens.mjs 派生(--color-stroke-*),勿手改 */
-  stroke: {
-    subtle: 'rgba(0, 0, 0, 0.06)',
-    default: 'rgba(0,0,0,0.12)',
-    strong: 'rgba(0,0,0,0.2)',
-    inverse: 'rgba(255, 255, 255, 0.2)',
-    focus: '#000000',
-    selected: '#456f88',
-    danger: '#dc2626',
-  },
-  /* 线型用途层(页面层唯一句柄):逐档等于上面的 stroke 角色;映射表 line-roles.ts */
+  /* 描边 7 线型亮档:由 sync-rn-tokens.mjs 从 tokens.css 的 --color-line-* 派生,勿手改 */
   line: {
     divider: 'rgba(0, 0, 0, 0.06)',
     container: 'rgba(0,0,0,0.12)',
@@ -582,17 +542,7 @@ export const rnDarkTokens: RnThemeTokens = {
   agentName: { DEFAULT: '#517bff' },
   /* AI 微光族暗档(2026-12-12 品牌 AI 质感):深底上更亮,0.14 / 0.34;派生自 tokens.css */
   glow: { goldSoft: 'rgba(230, 201, 134, 0.14)', goldStrong: 'rgba(230, 201, 134, 0.34)' },
-  /* 描边角色档(7 角色):值与 rnCssDark.stroke* 同源,由 sync-rn-tokens.mjs 派生(--color-stroke-*),勿手改 */
-  stroke: {
-    subtle: 'rgba(255, 255, 255, 0.08)',
-    default: 'rgba(255,255,255,0.14)',
-    strong: 'rgba(255,255,255,0.24)',
-    inverse: 'rgba(0, 0, 0, 0.3)',
-    focus: '#FFFFFF',
-    selected: '#a3c4d6',
-    danger: '#ef4444',
-  },
-  /* 线型用途层(页面层唯一句柄):逐档等于上面的 stroke 角色;映射表 line-roles.ts */
+  /* 描边 7 线型暗档:由 sync-rn-tokens.mjs 从 tokens.css .dark 的 --color-line-* 派生,勿手改 */
   line: {
     divider: 'rgba(255, 255, 255, 0.08)',
     container: 'rgba(255,255,255,0.14)',
@@ -634,7 +584,7 @@ export const rnDarkTokens: RnThemeTokens = {
  *   - `getRnTokens` 调它(共享屏,按皮肤缓存一份克隆)
  *   - App 根节点把同一张色板写进 NativeWind CSS 变量
  * 六键口径与 web `--custom-*` 通道一致:primary→brand.DEFAULT / background→surface.bg /
- * foreground→text.primary / card→surface.card / muted→surface.muted+inputBg / border→stroke.default。
+ * foreground→text.primary / card→surface.card / muted→surface.muted+inputBg / border→line.container。
  * 状态色(success/warning/danger)是语义色,不随皮肤染。
  */
 export function applyRnSkinToTokens(
@@ -660,8 +610,8 @@ export function applyRnSkinToTokens(
   target.text.secondary = isLight ? '#59625F' : '#B6B1A5'
   target.text.tertiary = isLight ? '#8A8578' : '#8F8A80'
   target.text.medium = isLight ? '#414A47' : '#CFCABE'
-  target.stroke.default = palette.border
-  target.stroke.strong = isLight ? '#A9A192' : '#4A5459'
+  target.line.container = palette.border
+  target.line.containerStrong = isLight ? '#A9A192' : '#4A5459'
   // 强调色取山水青绿(石青),与朱砂主色形成「印章 + 山色」的中国画对位
   target.brandAccent.DEFAULT = isLight ? INK_MOTIF.jade : '#5E8C79'
   target.brandAccent.light = isLight ? '#E7EFE9' : '#1F2B27'
@@ -673,7 +623,7 @@ export function applyRnSkinToTokens(
  *
  * 与 `applyRnSkinToTokens` 同一张 SKIN_PRESETS 色板、同一口径;mobile-rn 的 App 根节点经
  * `vars()` 挂到根 View,让 Tailwind className(bg-background / bg-card / bg-muted /
- * text-foreground / text-muted-foreground / border-stroke-default / bg-brand)在皮肤下
+ * text-foreground / text-muted-foreground / border-line-container / bg-brand)在皮肤下
  * 与 JS token 通道取到同一组颜色 —— 这是第三条取色通道(前两条:mobile-rn 内存单例、共享层 getRnTokens)。
  * 不返回 CTA / 状态色:CTA 保持基准档明暗反转,状态色是语义色不随皮肤染。
  */
@@ -692,8 +642,8 @@ export function rnSkinCssVars(mode: RnThemeMode, skin: SkinPresetId): Record<str
     '--color-secondary': palette.muted,
     '--color-accent': palette.muted,
     '--color-brand': palette.primary,
-    '--color-stroke-default': palette.border,
-    '--color-stroke-strong': isLight ? '#A9A192' : '#4A5459',
+    '--color-line-container': palette.border,
+    '--color-line-container-strong': isLight ? '#A9A192' : '#4A5459',
   }
 }
 
@@ -815,13 +765,13 @@ export const rnCssLight = {
   masterOrangeForeground: '#ffffff',
   aiInputGlowSoft: 'rgba(139, 92, 246, 0.1)',
   aiInputGlowStrong: 'rgba(139, 92, 246, 0.18)',
-  strokeSubtle: 'rgba(0, 0, 0, 0.06)',
-  strokeDefault: 'rgba(0, 0, 0, 0.12)',
-  strokeStrong: 'rgba(0, 0, 0, 0.2)',
-  strokeInverse: 'rgba(255, 255, 255, 0.2)',
-  strokeFocus: '#000000',
-  strokeSelected: '#456f88',
-  strokeDanger: '#dc2626',
+  lineDivider: 'rgba(0, 0, 0, 0.06)',
+  lineContainer: 'rgba(0, 0, 0, 0.12)',
+  lineContainerStrong: 'rgba(0, 0, 0, 0.2)',
+  lineInverse: 'rgba(255, 255, 255, 0.2)',
+  lineFocus: '#000000',
+  lineSelected: '#456f88',
+  lineDanger: '#dc2626',
   successForeground: '#fafafa',
   warningForeground: '#fafafa',
   info: '#0da2e7',
@@ -1056,13 +1006,13 @@ export const rnCssDark = {
   masterOrangeForeground: '#33241a',
   aiInputGlowSoft: 'rgba(139, 92, 246, 0.1)',
   aiInputGlowStrong: 'rgba(139, 92, 246, 0.18)',
-  strokeSubtle: 'rgba(255, 255, 255, 0.08)',
-  strokeDefault: 'rgba(255, 255, 255, 0.14)',
-  strokeStrong: 'rgba(255, 255, 255, 0.24)',
-  strokeInverse: 'rgba(0, 0, 0, 0.3)',
-  strokeFocus: '#ffffff',
-  strokeSelected: '#a3c4d6',
-  strokeDanger: '#ef4444',
+  lineDivider: 'rgba(255, 255, 255, 0.08)',
+  lineContainer: 'rgba(255, 255, 255, 0.14)',
+  lineContainerStrong: 'rgba(255, 255, 255, 0.24)',
+  lineInverse: 'rgba(0, 0, 0, 0.3)',
+  lineFocus: '#ffffff',
+  lineSelected: '#a3c4d6',
+  lineDanger: '#ef4444',
   successForeground: '#fafafa',
   warningForeground: '#fafafa',
   info: '#30aee8',

@@ -211,10 +211,11 @@ export {
   type RadiusRole,
 } from './radius.js'
 // 描边宽度唯一真相源(全端共用):只允许 hairline/base/emphasis 三档,
-// 颜色角色取 tokens.css 的 --color-stroke-*;守门 check-border-system 逐值复核。
+// 颜色取 tokens.css 的 --color-line-* 7 线型;守门 check-border-system 逐值复核。
 export { STROKE_WIDTH, STROKE_WIDTH_RPX, type StrokeWidthToken } from './stroke.js'
-// 线型用途层唯一真相源(2026-12-18 立):页面/业务层只回答「线是什么用途」(border-line-* / tokens.line.*),
-// 7 个 stroke 颜色角色降级为组件层颜料。守门 check-border-system 的 R1/R12 按本表对账。
+// 描边 7 线型唯一真相源(2026-12-19 单层化定稿):页面/组件/RN/扩展统一只回答「线是什么用途」
+// (border-line-* / --color-line-* / tokens.line.*),不再有第二套颜色角色命名。
+// 守门 check-border-system 的 R1/R2/R5/R8 按本表对账。
 export {
   LINE_ROLES,
   PAGE_LINE_ROLES,

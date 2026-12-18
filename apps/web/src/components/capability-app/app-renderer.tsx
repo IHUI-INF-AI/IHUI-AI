@@ -405,7 +405,7 @@ function BadgeBlock({ block }: BlockProps) {
   return (
     <span
       className={cn(
-        'font-[weight:inherit] inline-flex items-center rounded-md border border-stroke-default px-2 py-0.5 text-label',
+        'font-[weight:inherit] inline-flex items-center rounded-md border border-line-container px-2 py-0.5 text-label',
         TONE_CLASS[tone],
       )}
     >
@@ -516,7 +516,7 @@ function TableBlock({ block, bindings }: BlockProps) {
     block.rows && block.rows.length > 0 ? block.rows : asRows(boundValue(block, bindings))
   if (rows.length === 0) return null
   return (
-    <div className="table-shell border-stroke-default">
+    <div className="table-shell border-line-container">
       <table className="font-[weight:inherit] w-full border-collapse text-body">
         <thead className="bg-muted/60">
           <tr>
@@ -754,7 +754,7 @@ function FieldControl({
 }) {
   const t = useTranslations('apps')
   const inputClass =
-    'w-full rounded-md border border-stroke-default bg-background px-2.5 py-1.5 text-sm focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus'
+    'w-full rounded-md border border-line-container bg-background px-2.5 py-1.5 text-sm focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus'
   if (field.kind === 'textarea') {
     return (
       <Textarea

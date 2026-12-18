@@ -237,7 +237,7 @@ export default function AdminAiSkillStatsPage() {
               <Link
                 key={skill.skillName}
                 href={`/ai-skills/${skill.skillName}`}
-                className="flex items-center justify-between rounded-md border border-stroke-default bg-background px-3 py-2 text-body transition-colors hover:bg-accent/50"
+                className="flex items-center justify-between rounded-md border border-line-container bg-background px-3 py-2 text-body transition-colors hover:bg-accent/50"
               >
                 <div className="flex items-center gap-2">
                   <span className="font-medium">{skill.skillName}</span>

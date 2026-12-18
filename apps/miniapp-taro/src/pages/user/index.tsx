@@ -1055,7 +1055,7 @@ export default function UserIndex() {
               <View
                 ariaRole="button"
                 ariaLabel={tt('share.title', '分享')}
-                className="ml-[20rpx] flex-shrink-0 w-[72rpx] h-[72rpx] rounded-lg flex items-center justify-center border border-solid border-stroke-default"
+                className="ml-[20rpx] flex-shrink-0 w-[72rpx] h-[72rpx] rounded-lg flex items-center justify-center border border-solid border-line-container"
                 style={{ background: 'var(--color-card)' }}
                 hoverClass="opacity-60"
                 onClick={openSharePopup}
@@ -1511,7 +1511,7 @@ export default function UserIndex() {
         {/* 退出登录 */}
         {isLogin ? (
           <View
-            className="mx-[20rpx] my-[48rpx] h-[96rpx] leading-[96rpx] text-center border border-stroke-selected text-primary rounded-lg text-strong"
+            className="mx-[20rpx] my-[48rpx] h-[96rpx] leading-[96rpx] text-center border border-line-selected text-primary rounded-lg text-strong"
             hoverClass="opacity-60"
             onClick={handleLogout}
           >

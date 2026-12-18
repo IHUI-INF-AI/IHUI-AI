@@ -35,10 +35,10 @@ export const COLORS = {
   bgPrimary: { light: '#f5f5f5', dark: '#242424' },
   bgSecondary: { light: '#ffffff', dark: '#1a1a1a' },
   bgTertiary: { light: '#ebebeb', dark: '#262626' },
-  border: { light: 'rgba(0, 0, 0, 0.1)', dark: 'rgba(255, 255, 255, 0.12)' },
-  divider: { light: 'rgba(0, 0, 0, 0.1)', dark: 'rgba(255, 255, 255, 0.12)' },
+  border: { light: 'rgba(0, 0, 0, 0.12)', dark: 'rgba(255, 255, 255, 0.14)' },
+  divider: { light: 'rgba(0, 0, 0, 0.06)', dark: 'rgba(255, 255, 255, 0.08)' },
   /* 以下 1 字段为 COLORS_MAPPING 中声明而本块尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
-  borderMedium: { light: 'rgba(0, 0, 0, 0.18)', dark: 'rgba(255, 255, 255, 0.22)' },
+  borderMedium: { light: 'rgba(0, 0, 0, 0.2)', dark: 'rgba(255, 255, 255, 0.24)' },
   /* 以下 1 字段为 COLORS_MAPPING 中声明而本块尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
   brandAccentDeep: { light: '#456f88', dark: '#a3c4d6' },
 } as const

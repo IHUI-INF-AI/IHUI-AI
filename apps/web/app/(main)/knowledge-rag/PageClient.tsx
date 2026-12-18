@@ -114,7 +114,7 @@ export default function KnowledgeRagPageClient() {
           </Button>
           <Link
             href="/knowledge-rag/manage"
-            className="inline-flex items-center gap-1.5 rounded-md border border-stroke-default bg-background px-3 py-1.5 text-body transition-colors hover:bg-accent"
+            className="inline-flex items-center gap-1.5 rounded-md border border-line-container bg-background px-3 py-1.5 text-body transition-colors hover:bg-accent"
           >
             <Settings className="h-4 w-4" />
             <span>{t('manage')}</span>

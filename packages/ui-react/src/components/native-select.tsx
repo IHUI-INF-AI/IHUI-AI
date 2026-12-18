@@ -40,7 +40,7 @@ const HEIGHT_CLASS: Record<number, string> = { 36: 'h-9' }
 const RADIUS_CLASS: Record<typeof INPUT_RADIUS_TIER, string> = { md: 'rounded-md' }
 const PADDING_X_CLASS: Record<number, string> = { 12: 'px-3' }
 const TEXT_CLASS: Record<typeof INPUT_TEXT_TIER, string> = { sm: 'text-sm' }
-const BORDER_WIDTH_CLASS: Record<number, string> = { 1: 'border border-stroke-default' }
+const BORDER_WIDTH_CLASS: Record<number, string> = { 1: 'border border-line-container' }
 
 const NativeSelect = React.forwardRef<HTMLSelectElement, React.ComponentProps<'select'>>(
   ({ className, children, ...props }, ref) => {
@@ -48,13 +48,13 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, React.ComponentProps<'s
       <select
         ref={ref}
         className={cn(
-          'flex w-full cursor-pointer bg-transparent py-1 shadow-elevation-sm transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:cursor-not-allowed disabled:opacity-50',
+          'flex w-full cursor-pointer bg-transparent py-1 shadow-elevation-sm transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:cursor-not-allowed disabled:opacity-50',
           HEIGHT_CLASS[INPUT_HEIGHT_PX],
           RADIUS_CLASS[INPUT_RADIUS_TIER],
           BORDER_WIDTH_CLASS[INPUT_BORDER_WIDTH_PX],
           PADDING_X_CLASS[INPUT_PADDING_X_PX],
           TEXT_CLASS[INPUT_TEXT_TIER],
-          'border-stroke-default',
+          'border-line-container',
           className,
         )}
         {...props}

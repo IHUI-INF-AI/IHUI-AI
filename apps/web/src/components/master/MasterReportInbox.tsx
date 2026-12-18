@@ -81,7 +81,7 @@ export function MasterReportInbox({
         <div
           role="dialog"
           aria-label={REPORT_INBOX_TITLE}
-          className="absolute left-0 top-full z-50 mt-1 max-h-[28rem] w-[22rem] max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-lg border border-stroke-default bg-master-surface p-2 shadow-elevation-lg"
+          className="absolute left-0 top-full z-50 mt-1 max-h-[28rem] w-[22rem] max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-lg border border-line-container bg-master-surface p-2 shadow-elevation-lg"
         >
           <div className="flex items-center justify-between gap-2 px-1 pb-1.5">
             <span className="inline-flex items-center gap-1.5 text-label font-medium text-master-ink">
@@ -138,7 +138,7 @@ export function MasterReportInbox({
                 variant="bare"
                 type="button"
                 onClick={() => void v.reportsQuery.refetch()}
-                className="mt-1.5 h-auto rounded-md border border-stroke-default px-2.5 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
+                className="mt-1.5 h-auto rounded-md border border-line-container px-2.5 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
               >
                 {t('reload')}
               </Button>
@@ -177,7 +177,7 @@ export function MasterReportInbox({
               <MasterReportNotices v={v} b={b} />
               <MasterReportGroups v={v} onCopyReport={(item) => void clip.copyReport(item)} />
 
-              <div className="mt-2 flex items-center justify-between gap-2 border-t border-stroke-subtle px-1 pt-2">
+              <div className="mt-2 flex items-center justify-between gap-2 border-t border-line-divider px-1 pt-2">
                 <span className="text-size-caption text-master-ink-faint">
                   {v.hasMoreReports
                     ? v.filter === 'all'

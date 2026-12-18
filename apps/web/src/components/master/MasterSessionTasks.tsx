@@ -126,7 +126,7 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
                       type="button"
                       disabled={busy !== null}
                       onClick={() => void control(run.id, 'pause')}
-                      className="inline-flex items-center gap-0.5 rounded border border-stroke-default px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2 disabled:opacity-40"
+                      className="inline-flex items-center gap-0.5 rounded border border-line-container px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2 disabled:opacity-40"
                     >
                       <Pause className="h-2.5 w-2.5" aria-hidden />
                       {t('pause')}
@@ -149,7 +149,7 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
                     type="button"
                     onClick={() => void toggleLogs(run.id)}
                     aria-expanded={openLogsFor === run.id}
-                    className="inline-flex items-center gap-0.5 rounded-md border border-stroke-default px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2"
+                    className="inline-flex items-center gap-0.5 rounded-md border border-line-container px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2"
                   >
                     <FileText className="h-2.5 w-2.5" aria-hidden />
                     {t('logs')}
@@ -165,7 +165,7 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
                         variant="outline"
                         type="button"
                         onClick={() => followup('retry', run)}
-                        className="inline-flex items-center gap-0.5 rounded-md border border-stroke-default px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2"
+                        className="inline-flex items-center gap-0.5 rounded-md border border-line-container px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2"
                       >
                         {t('retry')}
                       </Button>
@@ -173,7 +173,7 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
                         variant="outline"
                         type="button"
                         onClick={() => followup('reassign', run)}
-                        className="inline-flex items-center gap-0.5 rounded-md border border-stroke-default px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2"
+                        className="inline-flex items-center gap-0.5 rounded-md border border-line-container px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2"
                       >
                         {t('reassign')}
                       </Button>
@@ -181,7 +181,7 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
                         variant="outline"
                         type="button"
                         onClick={() => followup('takeover', run)}
-                        className="inline-flex items-center gap-0.5 rounded-md border border-stroke-default px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2"
+                        className="inline-flex items-center gap-0.5 rounded-md border border-line-container px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2"
                       >
                         {t('takeover')}
                       </Button>

@@ -46,7 +46,7 @@ export default function WalletPage() {
   }
   if (error) {
     return (
-      <div className="bg-destructive/10 text-destructive px-2.5 py-2 ui-card rounded-lg border border-stroke-danger m-2 text-xs">
+      <div className="bg-destructive/10 text-destructive px-2.5 py-2 ui-card rounded-lg border border-line-danger m-2 text-xs">
         {error}
       </div>
     )

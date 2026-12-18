@@ -66,7 +66,7 @@ export default function VipPayConfirm({
         <View className="flex space-x-md mb-lg">
           <View
             className={`flex-1 flex items-center justify-center py-md rounded-lg border-2 ${
-              paymentMethod === 'wechat' ? 'border-stroke-selected bg-primary/10' : 'vip-border'
+              paymentMethod === 'wechat' ? 'border-line-selected bg-primary/10' : 'vip-border'
             }`}
             onClick={() => onMethodChange?.('wechat')}
             hoverClass="opacity-60"
@@ -81,7 +81,7 @@ export default function VipPayConfirm({
           </View>
           <View
             className={`flex-1 flex items-center justify-center py-md rounded-lg border-2 ${
-              paymentMethod === 'alipay' ? 'border-stroke-selected bg-primary/10' : 'vip-border'
+              paymentMethod === 'alipay' ? 'border-line-selected bg-primary/10' : 'vip-border'
             }`}
             onClick={() => onMethodChange?.('alipay')}
             hoverClass="opacity-60"

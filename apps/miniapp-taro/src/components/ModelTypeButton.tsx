@@ -64,7 +64,7 @@ export default function ModelTypeButton({
     <View
       className={`flex flex-col items-center justify-center mr-md px-md py-sm rounded-md transition-colors ${
         active
-          ? 'bg-primary/10 border border-stroke-selected'
+          ? 'bg-primary/10 border border-line-selected'
           : 'bg-muted border border-transparent'
       }`}
       onClick={() => onClick?.(type)}

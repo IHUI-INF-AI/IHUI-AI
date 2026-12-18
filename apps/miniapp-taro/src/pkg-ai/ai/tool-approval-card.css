@@ -10,7 +10,7 @@
 /*
  * D136 页内确认卡样式(2026-10-01 立)。
  * 纪律:半径只取 var(--radius-*) 单一真源(sm/md/lg,≤2xl,不写死 px、不用胶囊档);
- * 静态描边一律取 --color-stroke-default / --color-stroke-strong,**不取墨档**
+ * 静态描边一律取 --color-line-container / --color-line-container-strong,**不取墨档**
  * (AGENTS §4:唯一例外位是输入框聚焦态,本卡没有输入控件);
  * 主操作实底与前景成对(--color-cta / --color-cta-foreground),选中档用底色反转表达,
  * 不靠"描边变黑"暗示选中(选中态取墨档在禁止之列)。
@@ -59,7 +59,7 @@
   gap: var(--spacing-xs-loose);
   margin-top: 14rpx;
   padding: 10rpx var(--spacing-sm);
-  border: 2rpx solid var(--color-stroke-default);
+  border: 2rpx solid var(--color-line-container);
   border-radius: var(--radius-md);
   background: var(--color-muted);
 }
@@ -97,7 +97,7 @@
   display: block;
   max-height: 160rpx;
   padding: var(--spacing-xs-loose);
-  border: 2rpx solid var(--color-stroke-default);
+  border: 2rpx solid var(--color-line-container);
   border-radius: var(--radius-md);
   background: var(--color-muted);
   font-size: var(--text-badge);
@@ -116,7 +116,7 @@
 .tac-scope-btn {
   flex: 1;
   padding: 10rpx var(--spacing-xs);
-  border: 2rpx solid var(--color-stroke-default);
+  border: 2rpx solid var(--color-line-container);
   border-radius: var(--radius-md);
   background: var(--color-background);
   text-align: center;
@@ -125,7 +125,7 @@
 }
 
 .tac-scope-btn.is-active {
-  border-color: var(--color-stroke-strong);
+  border-color: var(--color-line-container-strong);
   background: var(--color-brand-accent-tint);
   color: var(--color-brand-accent);
   font-weight: var(--font-weight-medium);
@@ -153,7 +153,7 @@
 }
 
 .tac-reject {
-  border: 2rpx solid var(--color-stroke-default);
+  border: 2rpx solid var(--color-line-container);
   background: var(--color-background);
   color: var(--color-danger);
 }
@@ -171,7 +171,7 @@
 .tac-records {
   margin: var(--spacing-xs-loose) var(--spacing-sm-loose) 0;
   padding: 14rpx var(--spacing-sm);
-  border: 2rpx solid var(--color-stroke-default);
+  border: 2rpx solid var(--color-line-container);
   border-radius: var(--radius-md);
   background: var(--color-muted);
 }
@@ -225,7 +225,7 @@
   flex-shrink: 0;
   max-width: 260rpx;
   padding: 10rpx 14rpx;
-  border: 2rpx solid var(--color-stroke-strong);
+  border: 2rpx solid var(--color-line-container-strong);
   border-radius: var(--radius-md);
   background: var(--color-card);
 }

@@ -4,7 +4,7 @@
 
 // 统一分类菜单(台账「RN 分类菜单统一收口」)的取证:唯一组件 CategoryMenu、唯一呈现
 // (收起触发按钮 + 锚定换行面板)。无 variant/wrap/横滑 第二形态;选中 chip 走 brand.cta 反转,
-// 已激活触发器描边取 stroke.selected 回显。入口从 '@ihui/rn-app' 取,顺带钉住导出链不断。
+// 已激活触发器描边取 line.selected 回显。入口从 '@ihui/rn-app' 取,顺带钉住导出链不断。
 import { describe, it, expect, vi } from 'vitest'
 import { render, fireEvent, waitFor } from '@testing-library/react'
 
@@ -75,11 +75,11 @@ describe('CategoryMenu 唯一呈现:收起触发 + 锚定面板', () => {
     expect(fg).toContain(rgbOf(tk.brand.ctaForeground))
   })
 
-  it('已激活(非首项)触发器描边取 stroke.selected 回显', () => {
+  it('已激活(非首项)触发器描边取 line.selected 回显', () => {
     const tk = getTokens('light')
     const { container } = render(<CategoryMenu items={ITEMS} selectedId="b" onSelect={() => {}} />)
     const box = triggerOf(container).querySelector('div') as HTMLElement
-    expect(box.style.borderColor).toBe(rgbOf(tk.stroke.selected))
+    expect(box.style.borderColor).toBe(rgbOf(tk.line.selected))
   })
 
   it('disabled:触发器仍回显但按压不开面板', () => {
@@ -123,7 +123,7 @@ describe('CategoryMenu 唯一呈现:收起触发 + 锚定面板', () => {
     expect(container.textContent).toContain('AAA')
     // 回落到首项不算「已激活」,描边仍是 field
     const box = triggerOf(container).querySelector('div') as HTMLElement
-    expect(box.style.borderColor).not.toBe(rgbOf(getTokens('light').stroke.selected))
+    expect(box.style.borderColor).not.toBe(rgbOf(getTokens('light').line.selected))
   })
 })
 

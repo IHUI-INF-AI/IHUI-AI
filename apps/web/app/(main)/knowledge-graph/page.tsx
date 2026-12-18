@@ -181,10 +181,10 @@ export default function KnowledgeGraphPage() {
       {feedback && (
         <div
           className={cn(
-            'flex items-center gap-2 rounded-md border border-stroke-default px-3 py-2 text-body',
+            'flex items-center gap-2 rounded-md border border-line-container px-3 py-2 text-body',
             feedback.type === 'success'
               ? 'bg-green-50 text-green-800 dark:bg-green-950 dark:text-green-200'
-              : 'border-stroke-danger bg-red-50 text-red-800 dark:border-stroke-danger dark:bg-red-950 dark:text-red-200',
+              : 'border-line-danger bg-red-50 text-red-800 dark:border-line-danger dark:bg-red-950 dark:text-red-200',
           )}
         >
           <AlertCircle className="h-4 w-4" />

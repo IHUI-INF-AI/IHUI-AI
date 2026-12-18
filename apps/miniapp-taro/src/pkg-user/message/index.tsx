@@ -592,7 +592,7 @@ export default function MessageIndex() {
           return (
             <View
               key={(room.id || room.name) as string}
-              className={`flex flex-row items-start gap-[24rpx] rounded-lg border border-stroke-default px-[32rpx] py-[24rpx] ${
+              className={`flex flex-row items-start gap-[24rpx] rounded-lg border border-line-container px-[32rpx] py-[24rpx] ${
                 unread ? 'bg-primary/5' : 'bg-card'
               }`}
               onClick={() => {

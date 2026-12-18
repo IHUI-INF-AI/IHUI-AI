@@ -37,7 +37,7 @@ export default function EmptyState({
       <Text className="text-body text-muted-foreground">{text}</Text>
       {prompt ? (
         <View
-          className="mt-3 rounded-md border border-stroke-default px-4 py-1.5"
+          className="mt-3 rounded-md border border-line-container px-4 py-1.5"
           onClick={handleAskAi}
         >
           <Text className="text-label text-brand">问 AI</Text>

@@ -12,7 +12,7 @@
  *  3. 终端输出(TerminalCard)— 命令 + 状态 + 输出(可复制)
  *
  * 视觉对齐项目 tokens(src/app.css):卡片底 --color-streamed-container-bg,
- * 边框 --color-stroke-default,状态色 --color-success / --color-warning / --color-danger,
+ * 边框 --color-line-container,状态色 --color-success / --color-warning / --color-danger,
  * 图标用 LineIcon(禁用 emoji / 原生 alert)。容器圆角用具体数值(禁 rounded-full)。
  */
 import { View, Text } from '@tarojs/components'

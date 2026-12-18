@@ -46,7 +46,7 @@ export function PageIndexSwitcher({ active }: { active: 'all' | 'company' }) {
               ...PILL_BASE,
               color: 'var(--color-text-secondary, #66727d)',
               background: 'var(--color-surface-card, #fff)',
-              border: '1px solid var(--color-stroke-default-light, #e8edf2)',
+              border: '1px solid var(--color-line-container, #e8edf2)',
             }
         return isActive ? (
           <span

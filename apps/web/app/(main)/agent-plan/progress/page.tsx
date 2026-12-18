@@ -296,13 +296,13 @@ export default function AgentPlanProgressPage() {
               {tasksData?.tasks.map((task) => (
                 <li
                   key={task.task_id}
-                  className="flex items-center gap-2.5 rounded-lg border border-stroke-default px-3 py-2 text-body"
+                  className="flex items-center gap-2.5 rounded-lg border border-line-container px-3 py-2 text-body"
                 >
                   <span
-                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border border-stroke-default ${
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border border-line-container ${
                       task.status === 'done'
                         ? 'bg-emerald-500 text-white'
-                        : 'border-stroke-strong text-transparent'
+                        : 'border-line-container-strong text-transparent'
                     }`}
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" />
@@ -341,8 +341,8 @@ export default function AgentPlanProgressPage() {
                   variant="bare"
                   key={v.version}
                   onClick={() => void selectVersion(v.version)}
-                  className={`h-auto inline-flex items-center gap-1.5 rounded-md border border-stroke-default px-3 py-1.5 text-body transition hover:bg-muted ${
-                    v.version === selectedVersion ? 'border-stroke-selected bg-primary/10' : ''
+                  className={`h-auto inline-flex items-center gap-1.5 rounded-md border border-line-container px-3 py-1.5 text-body transition hover:bg-muted ${
+                    v.version === selectedVersion ? 'border-line-selected bg-primary/10' : ''
                   }`}
                 >
                   v{v.version}
@@ -409,7 +409,7 @@ export default function AgentPlanProgressPage() {
           onChange={(e) => setPlanId(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && void loadPlan(planId)}
           placeholder={t('placeholder')}
-          className="flex-1 rounded-md border border-stroke-default bg-background px-3 py-2 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+          className="flex-1 rounded-md border border-line-container bg-background px-3 py-2 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
         />
         <Button
           onClick={() => void loadPlan(planId)}
@@ -446,7 +446,7 @@ export default function AgentPlanProgressPage() {
               <li key={p.plan_id}>
                 <TapTarget
                   onClick={() => openRecent(p)}
-                  className="w-full rounded-md border border-stroke-default p-3 text-left transition hover:border-stroke-strong hover:bg-muted/30"
+                  className="w-full rounded-md border border-line-container p-3 text-left transition hover:border-line-container-strong hover:bg-muted/30"
                 >
                   <div className="mb-1 flex items-center justify-between gap-3">
                     <code className="truncate rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground">

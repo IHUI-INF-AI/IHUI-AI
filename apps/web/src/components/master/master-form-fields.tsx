@@ -23,9 +23,9 @@ import { Plus, X } from 'lucide-react'
  * 统一成 2px stroke-focus 外轮廓，亮暗主题都由描边角色令牌接管。
  */
 export const MASTER_FOCUS_RING =
-  'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
 
-export const inputClass = `w-full rounded-md border border-stroke-default bg-master-canvas px-2.5 py-2 text-size-label text-master-ink placeholder:text-master-ink-faint disabled:cursor-not-allowed disabled:bg-master-soft-2 disabled:text-master-ink-muted ${MASTER_FOCUS_RING}`
+export const inputClass = `w-full rounded-md border border-line-container bg-master-canvas px-2.5 py-2 text-size-label text-master-ink placeholder:text-master-ink-faint disabled:cursor-not-allowed disabled:bg-master-soft-2 disabled:text-master-ink-muted ${MASTER_FOCUS_RING}`
 
 export function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -130,7 +130,7 @@ export function TokenListField({
             type="button"
             onClick={add}
             aria-label={t('tokenAddAria', { label })}
-            className="inline-flex shrink-0 items-center rounded-md border border-stroke-default px-2.5 text-master-ink-muted transition hover:bg-master-soft-2"
+            className="inline-flex shrink-0 items-center rounded-md border border-line-container px-2.5 text-master-ink-muted transition hover:bg-master-soft-2"
           >
             <Plus className="h-3.5 w-3.5" />
           </Button>

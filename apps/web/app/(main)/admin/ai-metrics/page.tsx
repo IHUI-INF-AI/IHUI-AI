@@ -229,7 +229,7 @@ export default function AiMetricsPage() {
         </div>
         <Link
           href="/admin/ai-cost"
-          className="inline-flex h-9 items-center gap-1.5 rounded-md border border-stroke-default bg-transparent px-3 text-body shadow-elevation-sm hover:bg-muted/50"
+          className="inline-flex h-9 items-center gap-1.5 rounded-md border border-line-container bg-transparent px-3 text-body shadow-elevation-sm hover:bg-muted/50"
         >
           <span>{t('backToCost')}</span>
         </Link>

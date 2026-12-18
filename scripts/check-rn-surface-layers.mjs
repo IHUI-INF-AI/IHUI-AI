@@ -39,7 +39,7 @@
  *      输入框就"消失"了。确需随卡片同底时行内写 `input-bg-exempt: <原因>` 豁免。
  *   R6(blocking)区域/行容器禁铺 `surface.bg` —— 页底只属于页面根,内层刷页底色就是在卡片里
  *      打一块同色洞。页面根形状(flex:1 且无内边距)与全屏画布写 `region-bg-exempt` 放行。
- *   R7(blocking)描边只许八角色 `stroke.*`,`tk.border.light` / `tk.border.medium` 旧族零容忍
+ *   R7(blocking)描边只许七线型 `tokens.line.*`,`tk.border.light` / `tk.border.medium` 旧族零容忍
  *      —— 2026-12-14 全仓一次性收编(543 处 / 246 文件),立判据防回潮。旧族值与角色档不同源
  *      (亮档 0.16 vs 0.18、暗档 0.20 vs 0.22),两套并存即两套观感,故不给豁免口子。
  *   R8(blocking)className 风格的 Tailwind 屏/组件禁写调色板工具类(bg-gray-100 / border-neutral-200 /
@@ -56,7 +56,7 @@
  *      `surface.bg` —— 四层契约 L3 要走 `surface.inputBg`;铺页底色是在卡片里打一块灰洞。
  *   R11(blocking)弹层/面板键(Popup/Modal/Dialog/Sheet 结尾)禁铺 `surface.bg` —— 弹层一律
  *      `surface.card`,铺页底会与页底同色、浮不出来。
- *   R12(blocking)className 卡片禁叠静息描边 —— `bg-card` 同串再写 `border border-stroke-default/strong`
+ *   R12(blocking)className 卡片禁叠静息描边 —— `bg-card` 同串再写 `border border-line-container/strong`
  *      即回归「卡片四边框」旧观感(2026-12-17 定档:静息卡片无描边,靠底色+圆角+间距分层)。
  *      交互控件/浮层确有描边需求时行内写 `card-border-exempt: <原因>`。
  *   R13(blocking)className 大块容器禁铺 `bg-muted` 实底 —— 四层契约 L1 区域容器透明,
@@ -134,7 +134,7 @@ const LEGACY_STROKE_RE =
   /\b(?:tk|tokens|tone|theme|baseTokens|lightTokens|darkTokens|t)\.border\.(?:light|medium)\b/
 /**
  * R8(2026-12-16 立):Tailwind className 风格的屏/组件禁再写调色板类(neutral/gray/red/amber/orange/emerald/white/black …)
- * 作容器底、描边或状态字色 —— 必须走语义令牌类(bg-muted / bg-card / border-stroke-default /
+ * 作容器底、描边或状态字色 —— 必须走语义令牌类(bg-muted / bg-card / border-line-container /
  * text-danger-text / text-success-text / text-warning-text / bg-warning/10 …)。
  * 立因(李总 2026-12-16 实报「各个区域容器背景色跟页底色有冲突且不一致」):16 个 Tailwind 风格屏整文件
  * 绕过四层契约与 tokens,写 bg-neutral-800 / bg-gray-100 / border-gray-200 / text-red-600 等调色板类,
@@ -558,7 +558,7 @@ export function judgeSource(src, relPath = '') {
           line: i + 1,
           key: '<stroke>',
           rule: 'R7',
-          detail: '描边取了 border.light/medium 旧族,必须走 stroke.* 八角色',
+          detail: '描边取了 border.light/medium 旧族,必须走 tokens.line.* 七线型',
         })
       }
     }
@@ -603,13 +603,13 @@ export function judgeSource(src, relPath = '') {
       const hasToken = (t) => tokens.includes(t)
       const hasCardBg = hasToken('bg-card')
       const hasCardBorder =
-        hasToken('border') && tokens.some((t) => /^border-stroke-(?:default|strong)$/.test(t))
+        hasToken('border') && tokens.some((t) => /^border-line-(?:container|container-strong)$/.test(t))
       if (hasCardBg && hasCardBorder && !/card-border-exempt\s*:/.test(windowText)) {
         blocking.push({
           line: i + 1,
           key: '<class>',
           rule: 'R12',
-          detail: 'className 静态卡片叠描边(bg-card + border stroke),静息卡片应无描边',
+          detail: 'className 静态卡片叠描边(bg-card + border-line-*),静息卡片应无描边',
         })
       }
       const hasMuted = hasToken('bg-muted')
@@ -836,23 +836,23 @@ function selfTest() {
     ['card: { borderWidth: 1, borderColor: tk.border.light },', 1, 0],
     ['card: { borderWidth: 1, borderColor: tk.border.medium },', 1, 0],
     ['<View style={{ borderBottomColor: tokens.border.light }} />', 1, 0],
-    ['card: { borderWidth: 1, borderColor: tk.stroke.default },', 0, 0],
-    ['card: { borderWidth: 1, borderColor: tk.stroke.strong },', 0, 0],
+    ['card: { borderWidth: 1, borderColor: tk.line.container },', 0, 0],
+    ['card: { borderWidth: 1, borderColor: tk.line.containerStrong },', 0, 0],
     // R8(2026-12-16):className 调色板工具类零容忍;语义类与透明遮罩放行
     ['<View className="bg-gray-100 px-3 py-2" />', 1, 0],
     ['<View className="border-neutral-200 rounded-xl" />', 1, 0],
     ['<Text className="text-red-600 text-xs">x</Text>', 1, 0],
     ['<View className="bg-muted rounded-xl" />', 0, 0],
-    ['<View className="bg-card border-stroke-default" />', 0, 0],
+    ['<View className="bg-card border-line-container" />', 0, 0],
     ['<View className="bg-black/40" />', 0, 0],
     ['<View className="bg-white/15" />', 0, 0],
     ['// palette-bg-exempt: 轮播指示点白点\n<View className="bg-white" />', 0, 0],
     ['// border-gray-200 注释里的类名不算用量\n<View className="bg-card" />', 0, 0],
     // R12-R14(2026-12-18):className 通道契约
-    ['<View className="rounded-lg border border-stroke-default bg-card p-3" />', 1, 0],
+    ['<View className="rounded-lg border border-line-container bg-card p-3" />', 1, 0],
     ['<View className="rounded-lg bg-card p-3" />', 0, 0],
     [
-      '<View className="rounded-lg border border-stroke-default bg-card p-3" /> // card-border-exempt: 可选卡控件',
+      '<View className="rounded-lg border border-line-container bg-card p-3" /> // card-border-exempt: 可选卡控件',
       0,
       0,
     ],

@@ -30,7 +30,7 @@ export function MasterMonetizeArtifactStep({
 }) {
   const t = useTranslations('masterMonetize')
   return (
-    <li className="rounded-lg border border-stroke-subtle bg-master-surface px-3 py-2.5">
+    <li className="rounded-lg border border-line-divider bg-master-surface px-3 py-2.5">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 className="text-size-label font-medium text-master-ink">{t('artifactTitle')}</h3>

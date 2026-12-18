@@ -20,10 +20,10 @@ import { __test__ } from '../check-skin-surface-coverage.mjs'
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 
 const TOKENS =
-  ':root{--color-background:#fff;--color-mystery:#123;--color-success-500:#0f0;--color-stroke-subtle:rgba(0,0,0,.06);}'
+  ':root{--color-background:#fff;--color-mystery:#123;--color-success-500:#0f0;--color-line-divider:rgba(0,0,0,.06);}'
 const SKIN_OK =
-  "html[data-custom-theme='true'] {\n  --color-background: var(--custom-light-card);\n  --color-stroke-subtle: var(--custom-light-border);\n}\n" +
-  "html.dark[data-custom-theme='true'] {\n  --color-background: var(--custom-dark-card);\n  --color-stroke-subtle: var(--custom-dark-border);\n}\n"
+  "html[data-custom-theme='true'] {\n  --color-background: var(--custom-light-card);\n  --color-line-divider: var(--custom-light-border);\n}\n" +
+  "html.dark[data-custom-theme='true'] {\n  --color-background: var(--custom-dark-card);\n  --color-line-divider: var(--custom-dark-border);\n}\n"
 const LEDGER = [{ pattern: 'success-*', reason: '语义色恒定' }]
 
 test('未登记角色被点名;家族豁免生效', () => {

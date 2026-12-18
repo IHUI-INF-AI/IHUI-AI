@@ -96,7 +96,7 @@ export function RunDetailDialog({
           <Button
             size="icon-3xs"
             onClick={onClose}
-            className="border border-stroke-default bg-master-surface text-master-ink-muted hover:bg-master-soft-2 hover:text-master-ink-muted"
+            className="border border-line-container bg-master-surface text-master-ink-muted hover:bg-master-soft-2 hover:text-master-ink-muted"
             aria-label={t('closeAria')}
             variant="icon-muted"
           >
@@ -146,7 +146,7 @@ export function RunDetailDialog({
               {steps.map((step, index) => (
                 <li
                   key={`${step.agent ?? 'step'}-${index}`}
-                  className="flex items-center gap-2 rounded border border-stroke-subtle bg-master-surface px-2 py-1 text-size-caption"
+                  className="flex items-center gap-2 rounded border border-line-divider bg-master-surface px-2 py-1 text-size-caption"
                 >
                   <span className="min-w-0 flex-1 truncate text-master-ink-muted">
                     {step.agent || t('stepFallback', { index: index + 1 })}

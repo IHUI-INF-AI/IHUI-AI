@@ -19,7 +19,7 @@ export function RegistryDefinitionDrawer({ ctx }: { ctx: RegistryConsoleData }) 
   const selected = ctx.selected
   return (
     // 豁免类别:方向性边缘影(右侧抽屉向左投影,档位表无方向位)
-    <aside className="fixed inset-y-0 right-0 z-40 w-full max-w-[430px] overflow-y-auto border-l border-stroke-subtle bg-master-surface p-6 text-master-ink-muted shadow-[-12px_0_40px_var(--color-master-drawer-shadow)]">
+    <aside className="fixed inset-y-0 right-0 z-40 w-full max-w-[430px] overflow-y-auto border-l border-line-divider bg-master-surface p-6 text-master-ink-muted shadow-[-12px_0_40px_var(--color-master-drawer-shadow)]">
       <section>
         <div className="flex items-start justify-between gap-2">
           <div>
@@ -30,7 +30,7 @@ export function RegistryDefinitionDrawer({ ctx }: { ctx: RegistryConsoleData }) 
           <Button
             variant="bare"
             type="button"
-            className="h-auto rounded-md border border-stroke-default px-2.5 py-1 text-size-caption text-master-ink-muted"
+            className="h-auto rounded-md border border-line-container px-2.5 py-1 text-size-caption text-master-ink-muted"
             onClick={() => ctx.setSelected(null)}
           >
             {t('close')}

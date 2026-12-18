@@ -442,7 +442,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
           onFocus={() => setFocusedField('workspace')}
           onBlur={() => setFocusedField(null)}
           style={focusedField === 'workspace' ? { borderColor: tokens.line.focus } : undefined}
-          className="mt-1 rounded-md border border-stroke-default px-3 py-2 text-sm text-foreground"
+          className="mt-1 rounded-md border border-line-container px-3 py-2 text-sm text-foreground"
         />
         {preparing ? (
           <View className="mt-2 flex-row items-center">
@@ -482,7 +482,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
             onFocus={() => setFocusedField('scopePath')}
             onBlur={() => setFocusedField(null)}
             style={focusedField === 'scopePath' ? { borderColor: tokens.line.focus } : undefined}
-            className="rounded-md border border-stroke-default px-3 py-2 text-sm text-foreground"
+            className="rounded-md border border-line-container px-3 py-2 text-sm text-foreground"
           />
         ) : null}
 
@@ -499,7 +499,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
         </Button>
 
         {result ? (
-          <View className="mt-4 border-t border-stroke-subtle pt-3">
+          <View className="mt-4 border-t border-line-divider pt-3">
             <View className="flex-row items-center justify-between">
               <Text className="text-sm font-semibold text-foreground">{t('spec.resultTitle')}</Text>
               <Button variant="outline" size="sm" onPress={() => void copySpec()}>
@@ -535,7 +535,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
           </View>
         ) : null}
 
-        <View className="mt-4 border-t border-stroke-subtle pt-3">
+        <View className="mt-4 border-t border-line-divider pt-3">
           <Text className="text-xs font-medium text-muted-foreground">{t('spec.toolsTitle')}</Text>
           <View className="mt-2 flex-row flex-wrap">
             {TOOLS.map((item) => {
@@ -584,7 +584,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                   key={entry.timestamp}
                   onPress={() => void onLoadVersion(entry.timestamp)}
                   disabled={versionBusy !== ''}
-                  className="mt-2 border-b border-stroke-subtle pb-2"
+                  className="mt-2 border-b border-line-divider pb-2"
                 >
                   <View className="flex-row items-center justify-between">
                     <Text className="text-xs font-medium text-foreground">{entry.timestamp}</Text>
@@ -675,7 +675,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
               {tasks?.tasks.map((task, index) => (
                 <View
                   key={`${task.title}-${index}`}
-                  className="mt-2 border-b border-stroke-subtle pb-2"
+                  className="mt-2 border-b border-line-divider pb-2"
                 >
                   <Text className="text-xs font-medium text-foreground">
                     {task.priority} · {task.estimated_complexity}
@@ -759,7 +759,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                   borderColor:
                     focusedField === 'requirement' ? tokens.line.focus : tokens.line.container,
                 }}
-                className="mt-1 min-h-28 rounded-md border border-stroke-default px-3 py-2 text-sm text-foreground"
+                className="mt-1 min-h-28 rounded-md border border-line-container px-3 py-2 text-sm text-foreground"
               />
               <FieldError message={requirementFormError} />
               <Button

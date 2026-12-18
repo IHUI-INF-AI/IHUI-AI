@@ -292,7 +292,7 @@ export function MessageUsageBadge({
 // --fcd-btn-size:28px → h-7 w-7 | --fcd-btn-radius:6px → rounded-md | --fcd-btn-icon-size:16px → h-4 w-4
 // _message-list.scss .message-actions: display:flex; gap:8px; opacity:1(始终显示)
 export const ACTION_BTN_CLASS =
-  'inline-flex items-center justify-center h-7 w-7 rounded-md text-muted-foreground hover:text-primary hover:bg-muted/60 transition-all duration-200 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'inline-flex items-center justify-center h-7 w-7 rounded-md text-muted-foreground hover:text-primary hover:bg-muted/60 transition-all duration-200 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
 
 /** 毫秒 → 紧凑秒串(用于首 token / 总耗时):<1s 显示两位小数,>=1s 一位小数。 */
 function formatSeconds(ms: number): string {
@@ -396,7 +396,7 @@ export function LiveUsageChip({ usage, model }: { usage: unknown; model?: string
         </span>
         {prompt !== null && (
           <>
-            <span className="h-2.5 w-px shrink-0 bg-stroke-default" aria-hidden />
+            <span className="h-2.5 w-px shrink-0 bg-line-container" aria-hidden />
             <span className="tabular-nums">
               {t('sessionUsage.promptTokens')} {formatCompactTokens(prompt)}
             </span>
@@ -404,7 +404,7 @@ export function LiveUsageChip({ usage, model }: { usage: unknown; model?: string
         )}
         {hasReasoning && (
           <>
-            <span className="h-2.5 w-px shrink-0 bg-stroke-default" aria-hidden />
+            <span className="h-2.5 w-px shrink-0 bg-line-container" aria-hidden />
             <span className="tabular-nums">
               {tm('reasoningTokens')} {formatCompactTokens(reasoning ?? 0)}
             </span>
@@ -412,14 +412,14 @@ export function LiveUsageChip({ usage, model }: { usage: unknown; model?: string
         )}
         {completion !== null && (!hasReasoning || (content ?? 0) > 0) && (
           <>
-            <span className="h-2.5 w-px shrink-0 bg-stroke-default" aria-hidden />
+            <span className="h-2.5 w-px shrink-0 bg-line-container" aria-hidden />
             <span className="tabular-nums">
               {t('sessionUsage.completionTokens')}{' '}
               {formatCompactTokens(hasReasoning ? (content ?? 0) : completion)}
             </span>
           </>
         )}
-        <span className="h-2.5 w-px shrink-0 bg-stroke-default" aria-hidden />
+        <span className="h-2.5 w-px shrink-0 bg-line-container" aria-hidden />
         <span className="tabular-nums opacity-70" suppressHydrationWarning>
           ≈ {totalCost === null ? '—' : formatEstimatedCny(totalCost)}
         </span>

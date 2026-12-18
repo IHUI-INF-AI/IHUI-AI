@@ -530,7 +530,7 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
                       disabled={saving}
                       rows={5}
                       onChange={(e) => setEditText(e.target.value)}
-                      className="thin-scroll flex w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 text-body shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+                      className="thin-scroll flex w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-body shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                     />
                   </>
                 ) : (
@@ -584,7 +584,7 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
                       setRescheduleAt(e.target.value)
                       setRescheduleError(null)
                     }}
-                    className="rounded-md border border-stroke-default bg-transparent px-2 py-1 text-body"
+                    className="rounded-md border border-line-container bg-transparent px-2 py-1 text-body"
                   />
                 </label>
                 {rescheduleError && (
@@ -652,7 +652,7 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
                           setConfirmAt(e.target.value)
                           setConfirmError(null)
                         }}
-                        className="rounded-md border border-stroke-default bg-transparent px-2 py-1 text-body"
+                        className="rounded-md border border-line-container bg-transparent px-2 py-1 text-body"
                       />
                     </label>
                   )}

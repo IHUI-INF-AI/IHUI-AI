@@ -173,7 +173,7 @@ export default function ContextOverviewPage() {
             <Link
               key={p.href}
               href={p.href}
-              className="group flex flex-col gap-1 rounded-lg border border-stroke-default bg-card p-3 transition-colors hover:bg-accent"
+              className="group flex flex-col gap-1 rounded-lg border border-line-container bg-card p-3 transition-colors hover:bg-accent"
             >
               <div className="flex items-center justify-between">
                 <p className="text-body font-medium">{t(p.titleKey)}</p>

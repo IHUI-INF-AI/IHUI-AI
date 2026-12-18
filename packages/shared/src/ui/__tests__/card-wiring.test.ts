@@ -299,16 +299,16 @@ describe('④ 平台专属项:允许不同形,但不许下沉时误删', () => {
     expect(platformOnlyProblems(RN_SRC, 'RN')).toEqual([])
   })
 
-  it('本锁有牙:给 RN 壳加回 border-stroke-default ⇒ 平台专属判据必须红', () => {
-    const dirty = RN_SRC.replace("cn('bg-card'", "cn('border border-stroke-default bg-card'")
+  it('本锁有牙:给 RN 壳加回 border-line-container ⇒ 平台专属判据必须红', () => {
+    const dirty = RN_SRC.replace("cn('bg-card'", "cn('border border-line-container bg-card'")
     expect(dirty).not.toBe(RN_SRC)
     expect(platformOnlyProblems(dirty, 'RN').length).toBeGreaterThan(0)
   })
 
   it('本锁有牙:web 壳删掉 ui-lift ⇒ 平台专属判据必须红', () => {
     const dirty = WEB_SRC.replace(
-      "'ui-lift border border-stroke-default bg-card text-card-foreground'",
-      "'border border-stroke-default bg-card text-card-foreground'",
+      "'ui-lift border border-line-container bg-card text-card-foreground'",
+      "'border border-line-container bg-card text-card-foreground'",
     )
     expect(dirty).not.toBe(WEB_SRC)
     expect(platformOnlyProblems(dirty, 'web').length).toBeGreaterThan(0)

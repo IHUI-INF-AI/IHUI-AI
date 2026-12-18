@@ -376,7 +376,7 @@ export const WebViewFrame = React.forwardRef<HTMLDivElement, WebViewFrameProps>(
                   size="sm"
                   type="button"
                   onClick={onRetry}
-                  className="rounded-md border border-stroke-default px-3 py-1.5 text-xs hover:bg-muted"
+                  className="rounded-md border border-line-container px-3 py-1.5 text-xs hover:bg-muted"
                 >
                   {labels.retry}
                 </Button>

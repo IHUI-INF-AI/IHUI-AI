@@ -156,13 +156,13 @@ function selfTest() {
     },
     {
       name: 'A3 捕获 Avatar 描边',
-      text: '<Avatar name="张三" className="border border-stroke-default" />',
+      text: '<Avatar name="张三" className="border border-line-container" />',
       id: 'A3',
       want: 1,
     },
     {
       name: 'A3 捕获 Avatar ring',
-      text: '<Avatar\n  name="张三"\n  className="ring-1 ring-stroke-subtle"\n/>',
+      text: '<Avatar\n  name="张三"\n  className="ring-1 ring-line-divider"\n/>',
       id: 'A3',
       want: 1,
     },

@@ -182,7 +182,7 @@ export default function ManualGettingStartedPage() {
           <ol className="ml-4 list-decimal space-y-2 text-muted-foreground">
             <li>
               点击左侧栏"新建对话"按钮(或快捷键{' '}
-              <kbd className="font-[weight:inherit] rounded border border-stroke-default bg-muted px-1.5 py-0.5 text-label">
+              <kbd className="font-[weight:inherit] rounded border border-line-container bg-muted px-1.5 py-0.5 text-label">
                 Ctrl + K
               </kbd>
               )
@@ -195,7 +195,7 @@ export default function ManualGettingStartedPage() {
             </li>
             <li>
               按{' '}
-              <kbd className="font-[weight:inherit] rounded border border-stroke-default bg-muted px-1.5 py-0.5 text-label">
+              <kbd className="font-[weight:inherit] rounded border border-line-container bg-muted px-1.5 py-0.5 text-label">
                 Enter
               </kbd>{' '}
               发送(

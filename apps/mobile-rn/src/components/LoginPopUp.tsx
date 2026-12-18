@@ -151,8 +151,8 @@ export interface LoginPopUpProps {
 
 // 可见几何数字唯一源在 @ihui/shared/ui/login-popup-spec(与小程序端同表,逐档裁决见该文件注释);
 // RN 单位是 dp,与逻辑 px 1:1,故本文件直接取用。
-// 头像描边对齐小程序端(rounded-2xl border border-stroke-selected):1px + stroke.selected 强调档;
-// 原先 RN 独有的 3dp + stroke.strong 粗环已收口(门 344 R36 头像描边档,宽度只写 1)。
+// 头像描边对齐小程序端(rounded-2xl border border-line-selected):1px + line.selected 强调档;
+// 原先 RN 独有的 3dp + line.containerStrong 粗环已收口(门 344 R36 头像描边档,宽度只写 1)。
 
 /** 中英文校验:汉字计 1 单位,字母/数字计 0.5 单位,上限 3 单位(对齐原 vue onInput)。 */
 function filterNickname(raw: string): string {

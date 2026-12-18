@@ -256,7 +256,7 @@ export default function VideoPage() {
             {t(currentVendor.descKey)}
           </Text>
           <FocusTextarea
-            className="w-full min-h-[192rpx] p-[24rpx] text-label bg-transparent border border-stroke-default rounded-md box-border"
+            className="w-full min-h-[192rpx] p-[24rpx] text-label bg-transparent border border-line-container rounded-md box-border"
             placeholder={t('ai.video.promptPlaceholder')}
             maxlength={500}
             value={prompt}
@@ -311,13 +311,13 @@ export default function VideoPage() {
             {resultUrl ? (
               <View className="flex gap-[16rpx] mt-[24rpx]">
                 <Button
-                  className="flex-1 h-[80rpx] leading-[80rpx] text-label rounded-md border border-stroke-default bg-transparent text-muted-foreground"
+                  className="flex-1 h-[80rpx] leading-[80rpx] text-label rounded-md border border-line-container bg-transparent text-muted-foreground"
                   onClick={onDownload}
                 >
                   {t('ai.video.download')}
                 </Button>
                 <Button
-                  className="flex-1 h-[80rpx] leading-[80rpx] text-label rounded-md border border-stroke-default bg-transparent text-muted-foreground"
+                  className="flex-1 h-[80rpx] leading-[80rpx] text-label rounded-md border border-line-container bg-transparent text-muted-foreground"
                   onClick={onShare}
                   openType="share"
                 >

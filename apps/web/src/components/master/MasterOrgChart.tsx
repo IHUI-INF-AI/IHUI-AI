@@ -196,7 +196,7 @@ export function MasterOrgChart({
               <span className="text-size-badge text-master-ink-faint">{t(SOURCE_HINT_KEYS[source])}</span>
             </div>
 
-            <div className="mt-2 space-y-2 border-l border-stroke-default pl-3.5">
+            <div className="mt-2 space-y-2 border-l border-line-container pl-3.5">
               {Array.from(roles.entries()).map(([role, list]) => {
                 const key = `${source}:${role}`
                 const expanded = expandedRoles.has(key)

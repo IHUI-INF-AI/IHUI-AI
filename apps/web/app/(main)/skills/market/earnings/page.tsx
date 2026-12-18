@@ -129,7 +129,7 @@ export default function SkillEarningsPage() {
           <input
             id="settlement-month"
             type="month"
-            className="h-9 rounded-md border border-stroke-default bg-background px-3 text-body"
+            className="h-9 rounded-md border border-line-container bg-background px-3 text-body"
             value={settlementMonth}
             onChange={(event) => setSettlementMonth(event.target.value)}
           />
@@ -137,7 +137,7 @@ export default function SkillEarningsPage() {
             <Button
               variant="outline"
               type="button"
-              className="inline-flex items-center rounded-md border border-stroke-default px-3 text-label font-medium hover:bg-muted/40"
+              className="inline-flex items-center rounded-md border border-line-container px-3 text-label font-medium hover:bg-muted/40"
               onClick={() => setSettlementMonth('')}
             >
               {t('settlementAllPeriods')}
@@ -326,7 +326,7 @@ export default function SkillEarningsPage() {
               </Link>
               <Link
                 href="/wallet/withdraw/records"
-                className="inline-flex items-center gap-1 rounded-md border border-stroke-default px-4 py-2 text-label font-medium hover:bg-muted/40"
+                className="inline-flex items-center gap-1 rounded-md border border-line-container px-4 py-2 text-label font-medium hover:bg-muted/40"
               >
                 {tWallet('withdrawRecords')}
               </Link>

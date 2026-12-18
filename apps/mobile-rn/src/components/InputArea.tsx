@@ -1276,7 +1276,7 @@ const styles = StyleSheet.create({
     borderColor: tokens.line.containerStrong,
   },
   // 大输入框聚焦:外层描边保持 field 灰只叠双层紫辉光,内层 TextField 按共享基座
-  // 显示 stroke.focus 聚焦墨档描边(2026-12-18 实测 web 为「外圈紫辉光 + 内圈墨黑聚焦框」)。
+  // 显示 line.focus 聚焦墨档描边(2026-12-18 实测 web 为「外圈紫辉光 + 内圈墨黑聚焦框」)。
   fieldShellFocused: {
     borderColor: tokens.line.container,
     boxShadow: AI_INPUT_GLOW_SHADOW,
@@ -1329,7 +1329,7 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
   expandHandle: {
-    // 对齐 web `h-1.5 w-14 rounded-md border border-stroke-default bg-card`：
+    // 对齐 web `h-1.5 w-14 rounded-md border border-line-container bg-card`：
     // 56×6 的卡片色小横条，描边与卡片同源，压在卡片上沿正中。
     width: MASTER_COMPOSER_SPEC.handle.width,
     height: MASTER_COMPOSER_SPEC.handle.height,

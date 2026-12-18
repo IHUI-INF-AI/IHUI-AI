@@ -17,9 +17,9 @@ import { Pressable, View, type StyleProp, type ViewStyle } from './rn'
  * RN Checkbox —— 对齐 web `Checkbox`(packages/ui-react/src/components/checkbox.tsx)的唯一勾选框。
  * 几何/配色逐项同源:
  *  - 16×16,圆角取 `rnRadiusFor.control`(md=6px,同 web rounded-md);
- *  - 未选 1px 描边 `stroke.default` + `surface.bg`;选中 `brand.cta` 实底 + `brand.ctaForeground` 勾;
+ *  - 未选 1px 描边 `line.container` + `surface.bg`;选中 `brand.cta` 实底 + `brand.ctaForeground` 勾;
  *  - 勾为 12px 级矢量折线(纯 View 双边框,颜色随 checkColor);
- *  - 错误态未选描边取 `stroke.danger`。
+ *  - 错误态未选描边取 `line.danger`。
  * 整行可点的场景(任务项/列表卡片)把 `onCheckedChange` 留空即渲染纯视觉勾选框,交互由外层行承担,
  * 避免 Pressable 嵌套导致的双触发;独立场景直接传 `onCheckedChange`。
  */
@@ -66,7 +66,7 @@ export function Checkbox({
     height: boxSize,
     borderRadius: rnRadiusFor.control,
     borderWidth: STROKE_WIDTH.base,
-    borderColor: checked ? 'transparent' : error ? tk.stroke.danger : tk.stroke.default,
+    borderColor: checked ? 'transparent' : error ? tk.line.danger : tk.line.container,
     backgroundColor: checked ? activeColor : tk.surface.bg,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,

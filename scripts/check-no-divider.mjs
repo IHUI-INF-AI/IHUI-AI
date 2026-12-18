@@ -167,17 +167,21 @@ const BORDER_STYLE_TOKENS = new Set(['solid', 'dashed', 'dotted', 'double', 'non
 /** 中性描边色档(这些档就是"线"本身;其余色名一律当强调) */
 const NEUTRAL_COLOR_ROOTS = new Set(['border', 'input', 'muted', 'card', 'background'])
 /**
- * 角色化中性档整名(2026-12-05 P0):容器描边系统 2026-11-15 上线后,
- * `stroke-subtle/default/strong/field` 是官方中性线,但词根 `stroke` 若直接进
- * NEUTRAL_COLOR_ROOTS 会把 `stroke-selected/danger/focus` 也拉成中性 ⇒ 必须整名精确匹配。
+ * 角色化中性档整名(2026-12-19 单层化):描边只有 7 个线型 `line-*`,
+ * 其中 divider/container/container-strong 是中性线(其余 inverse/focus/selected/danger 属强调)。
  * `master-line` / `master-soft-3/4` 是 Master 子应用的中性分档;`gen-border` 是 gen-app 的
  * 生成内容描边档。只收实测由"分隔线"消费的档,`master-line-3`(抽屉边)等结构边不收。
  */
 const NEUTRAL_EXACT_TOKENS = new Set([
+  'line-divider',
+  'line-container',
+  'line-container-strong',
+  // HEAD 棘轮锚点:旧命名(stroke-subtle/default/strong/field)在新门里同步算中性,
+  // 否则改名后重扫 HEAD 会把存量判成 0,把合法改名误报成“新增单边分隔线”。
   'stroke-subtle',
   'stroke-default',
   'stroke-strong',
-  'stroke-default',
+  'stroke-field',
   'master-line',
   'master-soft-3',
   'master-soft-4',
@@ -445,7 +449,7 @@ export function classifyBgToken(cls) {
   ) {
     return { neutral: true, opacity }
   }
-  // `bg-[var(--gen-border)]` / `bg-[var(--color-stroke-subtle)]`:任意值色档也要回落到同一张中性表,
+  // `bg-[var(--gen-border)]` / `bg-[var(--color-line-divider)]`:任意值色档也要回落到同一张中性表,
   // 否则 gen-app 的 DividerBlock 只要换个写法就整族消失(2026-12-05 P0)。
   const arb = /^\[(?:color:)?var\(\s*--([\w-]+)\s*\)\]$/.exec(rest)
   if (arb) {
@@ -702,10 +706,13 @@ const GAP_LINE_BG_TOKENS = new Set([
   'divider',
   'hairline',
   'separator',
+  'line-divider',
+  'line-container',
+  'line-container-strong',
   'stroke-subtle',
   'stroke-default',
   'stroke-strong',
-  'stroke-default',
+  'stroke-field',
   'master-line',
   'gen-border',
 ])
@@ -762,7 +769,7 @@ const VERTICAL_SIDES = new Set(['l', 'r'])
 const ACCENT_COLOR_ROOT_RE =
   /(primary|brand|accent|info|success|warning|danger|error|cta|link|focus|ring|select|active)/i
 const NEUTRAL_COLOR_ROOT_RE =
-  /(border|input|muted|card|background|divider|hairline|separator|stroke|master-soft|master-line|gen-border|gray|grey|neutral|slate|zinc|stone)/i
+  /(border|input|muted|card|background|divider|hairline|separator|line|stroke|master-soft|master-line|gen-border|gray|grey|neutral|slate|zinc|stone)/i
 
 /**
  * 一段颜色引用是不是中性描边档。
@@ -1291,6 +1298,45 @@ export function scanRnStyleObjects(text, skip = interpolationBraceIndices(text))
       label: 'rn-style semantic divider',
       snippet: text.split('\n')[line - 1].trim().slice(0, 140),
     })
+  }
+
+  // 族 7 RN 面补丁(2026-12-19 实测漏网 — SearchInput 面板输入行下方那条发丝线):
+  // 宽度与颜色拆写在两处 —— 样式键里只有 `height: STROKE_WIDTH.hairline`,颜色放到 JSX 的
+  // `style={[styles.xxx, { backgroundColor: tokens.line.container }]}` 里。
+  // 上面的循环要求在同一个花括号块里同时看见 height 与 backgroundColor,拆两处就整条漏掉。
+  // 判据:同一个 style 数组里既引用了宽度为发丝档的 styles.<key>,又内联了中性 backgroundColor ⇒ 线由背景色画。
+  for (const arr of text.matchAll(/\bstyle\s*=\s*\{\s*\[([^\]]*)\]/g)) {
+    const inner = arr[1]
+    const bgm = /\bbackgroundColor\s*:\s*([^,;}\n]*)/.exec(inner)
+    if (!bgm || !isNeutralColorRef(bgm[1])) continue
+    let matched = false
+    for (const ref of inner.matchAll(/\bstyles\.([A-Za-z_$][\w$]*)/g)) {
+      const key = ref[1]
+      const keyRe = new RegExp(`(?:^|[{,\\s])${key}\\s*:\\s*{`)
+      const km = keyRe.exec(text)
+      if (!km) continue
+      const block = enclosingBraceBlock(text, km.index + km[0].length - 1, skip)
+      if (!block) continue
+      const hm = /\b(height|width)\s*:\s*([^,;{}\n]*)/.exec(block.inner)
+      if (!hm) continue
+      const grade = rnHairlineGrade(hm[2])
+      if (grade !== 'hair' && !/hairlineWidth/.test(hm[2])) continue
+      const { line, col } = lineColAt(text, arr.index)
+      if (hits.some((x) => x.line === line && x.label === 'rn-style split bg hairline divider')) {
+        matched = true
+        break
+      }
+      hits.push({
+        line,
+        col,
+        level: 'blocking',
+        label: 'rn-style split bg hairline divider',
+        snippet: text.split('\n')[line - 1].trim().slice(0, 140),
+      })
+      matched = true
+      break
+    }
+    if (matched) continue
   }
   return { hits, undetermined, undeterminedRows }
 }
@@ -2360,6 +2406,59 @@ export function selfTest() {
     },
   )
 
+  t(
+    'S66b 族 7 RN 面拆分写法:样式键给发丝 height、JSX style 数组里给中性 backgroundColor ⇒ 照判',
+    () => {
+      const r = scanSource(
+        'apps/web/f.tsx',
+        [
+          'const styles = {',
+          '  panelDivider: { height: STROKE_WIDTH.hairline, marginTop: 8 },',
+          '}',
+          'export const A = () => (',
+          '  <View style={[styles.panelDivider, { backgroundColor: tokens.line.container }]} />',
+          ')',
+        ].join('\n'),
+      )
+      ok(
+        r.single.length === 1 && r.single[0].label === 'rn-style split bg hairline divider',
+        JSON.stringify(r.single),
+      )
+      ok(r.single[0].level === 'blocking', r.single[0].level)
+      ok(r.single[0].line === 5, `行号要落回 style 数组那一行,实际 ${r.single[0].line}`)
+      const thick = scanSource(
+        'apps/web/f.tsx',
+        [
+          'const styles = {',
+          '  well: { height: 44 },',
+          '}',
+          'export const A = () => <View style={[styles.well, { backgroundColor: tokens.surface.muted }]} />',
+        ].join('\n'),
+      )
+      ok(thick.single.length === 0, '高度不是发丝档不判')
+      const colored = scanSource(
+        'apps/web/f.tsx',
+        [
+          'const styles = {',
+          '  bar: { height: 1 },',
+          '}',
+          'export const A = () => <View style={[styles.bar, { backgroundColor: brand.cta }]} />',
+        ].join('\n'),
+      )
+      ok(colored.single.length === 0, '彩色底不判')
+      const noBg = scanSource(
+        'apps/web/f.tsx',
+        [
+          'const styles = {',
+          '  bar: { height: 1 },',
+          '}',
+          'export const A = () => <View style={[styles.bar]} />',
+        ].join('\n'),
+      )
+      ok(noBg.single.length === 0, '数组里没写 backgroundColor 不判')
+    },
+  )
+
   t('S67 族 7 跨行:轴 token 与中性底分行写在同一 className 表达式 ⇒ 照判;结构件/彩色仍放过', () => {
     const r = scanSource(
       'apps/web/f.tsx',
@@ -2390,12 +2489,12 @@ export function selfTest() {
 
   // ── 2026-12-05 P0:角色化中性档 / 低透明墨线 / gap 缝线 / RN 语义线 ──
   t('S70 stroke 中性档整名 ⇒ 单边照判;彩色 stroke 仍放过', () => {
-    ok(hit('  <div className="border-t border-stroke-default" />')?.level === 'blocking')
+    ok(hit('  <div className="border-t border-line-container" />')?.level === 'blocking')
     ok(
-      hit('  <div className="border-b border-[var(--color-stroke-subtle)]" />')?.level ===
+      hit('  <div className="border-b border-[var(--color-line-divider)]" />')?.level ===
         'blocking',
     )
-    ok(hit('  <div className="border-t border-stroke-selected" />') === null)
+    ok(hit('  <div className="border-t border-line-selected" />') === null)
   })
   t('S71 master/gen 中性档 ⇒ 单边与发丝线照判;结构抽屉边仍放过', () => {
     ok(hit('  <div className="border-b border-master-soft-3" />')?.level === 'blocking')
@@ -2458,7 +2557,7 @@ export function selfTest() {
     ok(hit2('  <div className="w-full h-px bg-gen-border" />')?.level === 'blocking')
   })
   t('S76 CSS 侧 stroke 变量 ⇒ 中性单边照判', () => {
-    const hits = css('.x {\n  border-top: 1px solid var(--color-stroke-default);\n}')
+    const hits = css('.x {\n  border-top: 1px solid var(--color-line-container);\n}')
     ok(hits.length === 1 && hits[0].level === 'blocking', JSON.stringify(hits))
   })
 
@@ -2472,7 +2571,7 @@ export function selfTest() {
     ok(hit('  <div className="flex border-l border-border" />')?.level === 'blocking')
   })
   t('S78 线程轨:竖边 + 纵向位移 + 同轴 padding ⇒ 放过;缺任一半照判', () => {
-    ok(hit('  <div className="mt-2 space-y-1.5 border-l border-stroke-subtle pl-2" />') === null)
+    ok(hit('  <div className="mt-2 space-y-1.5 border-l border-line-divider pl-2" />') === null)
     ok(hit('  <div className="border-l border-border pl-2" />')?.level === 'blocking')
     ok(hit('  <div className="mt-2 border-l border-border" />')?.level === 'blocking')
   })
@@ -2526,7 +2625,7 @@ export function selfTest() {
   })
   t('S85 border-style 词不冒充颜色:虚线单边照判;border-none 不画线', () => {
     ok(
-      hit('  <span className="border-b border-dotted border-stroke-subtle" />')?.level ===
+      hit('  <span className="border-b border-dotted border-line-divider" />')?.level ===
         'blocking',
     )
     ok(hit('  <div className="border-b border-none" />') === null)
@@ -2551,7 +2650,7 @@ export function selfTest() {
       ).hits.length === 1,
     )
     ok(
-      scanCssBoxLines('.refund-step-line{width:2rpx;flex:1;background:var(--color-stroke-default)}')
+      scanCssBoxLines('.refund-step-line{width:2rpx;flex:1;background:var(--color-line-container)}')
         .hits.length === 0,
     )
     ok(

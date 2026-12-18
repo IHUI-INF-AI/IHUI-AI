@@ -75,7 +75,7 @@ export function LearningProgressCard() {
                       </span>
                     </div>
                     <div
-                      className="mt-2 overflow-hidden rounded-xs bg-stroke-default"
+                      className="mt-2 overflow-hidden rounded-xs bg-line-container"
                       style={{ height: HOME_PROGRESS_BAR_HEIGHT_PX }}
                     >
                       <div

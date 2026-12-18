@@ -181,7 +181,7 @@ export default function AgentCategoryDetailPage() {
                 <Link
                   key={agent.agentId}
                   href={`/agents/${agent.agentId}`}
-                  className="group rounded-lg border border-stroke-default p-3 transition-colors hover:bg-accent/40"
+                  className="group rounded-lg border border-line-container p-3 transition-colors hover:bg-accent/40"
                 >
                   <div className="flex items-start gap-3">
                     {/* 条目头像同样走共享段(单源 AgentAvatar),web 不再自绘 */}

@@ -87,12 +87,12 @@ export function AgentDefinitionCard({
   })
   return (
     <li
-      className={`rounded-lg border border-stroke-default bg-master-canvas px-4 py-3.5 transition hover:bg-master-surface ${
+      className={`rounded-lg border border-line-container bg-master-canvas px-4 py-3.5 transition hover:bg-master-surface ${
         selected
           ? ''
           : health
             ? health.borderClass
-            : 'border-stroke-subtle hover:border-stroke-default'
+            : 'border-line-divider hover:border-line-container'
       }`}
     >
       <div className="flex items-start gap-3">

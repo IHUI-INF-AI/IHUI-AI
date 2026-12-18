@@ -98,7 +98,7 @@ export function NewsletterContent(): React.JSX.Element {
                   <li key={a.slug}>
                     <Link
                       href={`/news/blog/${a.slug}`}
-                      className="flex items-center justify-between rounded-md border border-stroke-default px-3 py-2 text-body text-foreground transition-colors hover:bg-muted/50"
+                      className="flex items-center justify-between rounded-md border border-line-container px-3 py-2 text-body text-foreground transition-colors hover:bg-muted/50"
                     >
                       <span>{t(`${a.key}.title`)}</span>
                       <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
@@ -112,7 +112,7 @@ export function NewsletterContent(): React.JSX.Element {
       ) : (
         <div className="mt-10 grid grid-cols-1 gap-6 min-[768px]:grid-cols-5">
           {/* Benefits */}
-          <Card className="border-stroke-default min-[768px]:col-span-2">
+          <Card className="border-line-container min-[768px]:col-span-2">
             <CardContent className="min-[640px]:p-3 p-3">
               <h2 className="mb-3 section-title-sm text-foreground">{t('benefits.title')}</h2>
               <ul className="space-y-2.5">
@@ -127,7 +127,7 @@ export function NewsletterContent(): React.JSX.Element {
           </Card>
 
           {/* Form */}
-          <Card className="border-stroke-default min-[768px]:col-span-3">
+          <Card className="border-line-container min-[768px]:col-span-3">
             <CardContent className="min-[640px]:p-3 p-3">
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="space-y-1.5">
@@ -161,10 +161,10 @@ export function NewsletterContent(): React.JSX.Element {
                       <label
                         key={tag}
                         className={cn(
-                          'flex cursor-pointer items-center gap-2 rounded-md border border-stroke-default px-3 py-2 text-label transition-colors',
+                          'flex cursor-pointer items-center gap-2 rounded-md border border-line-container px-3 py-2 text-label transition-colors',
                           interests.has(tag)
-                            ? 'border-stroke-selected bg-primary/5 text-foreground'
-                            : 'border-stroke-default text-muted-foreground hover:bg-muted/50',
+                            ? 'border-line-selected bg-primary/5 text-foreground'
+                            : 'border-line-container text-muted-foreground hover:bg-muted/50',
                         )}
                       >
                         <Checkbox

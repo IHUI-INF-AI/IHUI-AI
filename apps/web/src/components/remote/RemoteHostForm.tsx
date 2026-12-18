@@ -21,7 +21,7 @@ import type { RemoteAuthMethod, RemoteHost } from './remote-hosts'
 import { Button, TapTarget, Textarea } from '@ihui/ui-react'
 
 export const INPUT_CLS =
-  'h-9 w-full rounded-md border border-stroke-default bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-stroke-focus focus:outline-none'
+  'h-9 w-full rounded-md border border-line-container bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-line-focus focus:outline-none'
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -190,7 +190,7 @@ export function RemoteHostForm({
         <>
           <Field label={t('fieldPrivateKey')}>
             <Textarea
-              className="font-[weight:inherit] min-h-[96px] w-full resize-y rounded-md border border-stroke-default bg-background p-2 font-mono text-label text-foreground placeholder:text-muted-foreground focus:border-stroke-focus focus:outline-none"
+              className="font-[weight:inherit] min-h-[96px] w-full resize-y rounded-md border border-line-container bg-background p-2 font-mono text-label text-foreground placeholder:text-muted-foreground focus:border-line-focus focus:outline-none"
               value={draft.privateKey ?? ''}
               onChange={(e) => onPatch({ privateKey: e.target.value })}
               placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"

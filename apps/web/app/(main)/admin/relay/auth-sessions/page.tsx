@@ -275,7 +275,7 @@ export default function RelayAuthSessionsPage() {
         ) : (
         <ul className="space-y-2">
           {sessions.map((s) => (
-            <li key={s.id} className="rounded-lg border border-stroke-default p-3">
+            <li key={s.id} className="rounded-lg border border-line-container p-3">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant={STATUS_BADGE[s.status] ?? 'outline'}>{s.status}</Badge>
                 <span className="text-body font-medium">

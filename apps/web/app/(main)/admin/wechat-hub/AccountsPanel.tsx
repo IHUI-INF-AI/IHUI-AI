@@ -99,7 +99,7 @@ export default function AccountsPanel({
                 key={account.id}
                 className={cn(
                   'transition-colors',
-                  selected ? 'border-stroke-strong bg-muted/30' : 'hover:border-stroke-default',
+                  selected ? 'border-line-container-strong bg-muted/30' : 'hover:border-line-container',
                 )}
               >
                 <CardContent className="space-y-3 p-4">

@@ -44,7 +44,7 @@ const BADGE_VARIANT_CLASSES: Record<(typeof BADGE_VARIANT_TIERS)[number], string
   default: 'bg-primary',
   secondary: 'bg-secondary',
   destructive: 'bg-destructive',
-  outline: 'border border-stroke-default bg-transparent',
+  outline: 'border border-line-container bg-transparent',
 }
 const BADGE_TEXT_VARIANT_CLASSES: Record<(typeof BADGE_VARIANT_TIERS)[number], string> = {
   default: 'text-primary-foreground',

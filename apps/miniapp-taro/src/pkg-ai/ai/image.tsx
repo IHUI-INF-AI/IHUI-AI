@@ -173,13 +173,13 @@ export default function ImagePage() {
       {result ? (
         <View className="flex gap-[16rpx] px-[32rpx] pb-[16rpx]">
           <Button
-            className="flex-1 text-label rounded-md h-[80rpx] leading-[80rpx] border border-stroke-default bg-transparent text-muted-foreground"
+            className="flex-1 text-label rounded-md h-[80rpx] leading-[80rpx] border border-line-container bg-transparent text-muted-foreground"
             onClick={onDownload}
           >
             {t('ai.image.download')}
           </Button>
           <Button
-            className="flex-1 text-label rounded-md h-[80rpx] leading-[80rpx] border border-stroke-default bg-transparent text-muted-foreground"
+            className="flex-1 text-label rounded-md h-[80rpx] leading-[80rpx] border border-line-container bg-transparent text-muted-foreground"
             openType="share"
           >
             {t('ai.image.share')}
@@ -188,7 +188,7 @@ export default function ImagePage() {
             className={`flex-1 text-label rounded-md h-[80rpx] leading-[80rpx] ${
               isFavorited
                 ? 'bg-cta text-cta-foreground'
-                : 'border border-stroke-default bg-transparent text-muted-foreground'
+                : 'border border-line-container bg-transparent text-muted-foreground'
             }`}
             onClick={onToggleFavorite}
           >
@@ -215,7 +215,7 @@ export default function ImagePage() {
       ) : null}
       <View className="py-[24rpx] px-[32rpx]">
         <FocusTextarea
-          className="w-full min-h-[192rpx] p-[24rpx] bg-transparent border border-stroke-default rounded-md text-label box-border"
+          className="w-full min-h-[192rpx] p-[24rpx] bg-transparent border border-line-container rounded-md text-label box-border"
           value={prompt}
           placeholder={t('ai.image.placeholder')}
           maxlength={500}

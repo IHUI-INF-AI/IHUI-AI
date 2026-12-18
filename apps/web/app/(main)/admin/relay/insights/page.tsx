@@ -136,7 +136,7 @@ export default function InsightsPage() {
           {insights.map((i, idx) => (
             <Card
               key={idx}
-              className={cn('border border-stroke-default', SEV_STYLE[i.severity].border)}
+              className={cn('border border-line-container', SEV_STYLE[i.severity].border)}
             >
               <CardContent className="min-[640px]:p-3 space-y-1.5 p-3">
                 <div className="flex flex-wrap items-center gap-2">

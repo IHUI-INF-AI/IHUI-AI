@@ -15,7 +15,7 @@
  * 集中定义,两边 @import 引用 → 真正"一模一样"。
  *
  * 视觉规范(2026-07-26 锁定):
- *   - 容器:rounded-xl border border-stroke-default bg-card p-3(compact: p-3)
+ *   - 容器:rounded-xl border border-line-container bg-card p-3(compact: p-3)
  *   - 阴影:subtle 双层 0_4px_24px + 0_1px_4px
  *   - 顶部:logo (31×31 rounded-md) + welcome.svg/baiwelcome.svg 浅/深主题并排
  *   - 关闭按钮(右上角,onClose 存在时):lucide-react X 图标

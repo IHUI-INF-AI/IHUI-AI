@@ -43,7 +43,7 @@ export function SpecScopeSelector({ p }: { p: SpecPanelApi }) {
                 aria-pressed={isActive}
                 className={cn(
                   'flex h-7 items-center gap-1 px-2 text-label font-medium transition-colors',
-                  idx < SCOPE_OPTIONS.length - 1 && 'border-stroke-default',
+                  idx < SCOPE_OPTIONS.length - 1 && 'border-line-container',
                   isActive
                     ? 'bg-cta text-cta-foreground'
                     : 'bg-muted text-muted-foreground hover:bg-muted/80',
@@ -66,7 +66,7 @@ export function SpecScopeSelector({ p }: { p: SpecPanelApi }) {
               ? t('scopeFilePlaceholder')
               : t('scopeDirPlaceholder')
           }
-          className="h-7 flex-1 rounded-md border border-stroke-default bg-background px-2 text-label text-foreground placeholder:text-muted-foreground focus:border-stroke-focus focus:outline-none"
+          className="h-7 flex-1 rounded-md border border-line-container bg-background px-2 text-label text-foreground placeholder:text-muted-foreground focus:border-line-focus focus:outline-none"
         />
       )}
       <Button
@@ -110,7 +110,7 @@ export function SpecResultHeader({ p }: { p: SpecPanelApi }) {
             <NativeSelect
               value={p.selectedVersion}
               onChange={(e) => void p.handleLoadVersion(e.target.value)}
-              className="h-6 rounded-md border border-stroke-default bg-background px-1 text-label text-foreground focus:outline-none"
+              className="h-6 rounded-md border border-line-container bg-background px-1 text-label text-foreground focus:outline-none"
             >
               <option value="latest">{t('latest')}</option>
               {p.history.map((h) => (
@@ -131,7 +131,7 @@ export function SpecResultHeader({ p }: { p: SpecPanelApi }) {
           disabled={p.diffLoading}
           className={cn(
             'h-auto',
-            'flex items-center gap-1 rounded-md border border-stroke-default bg-background px-2 py-1 text-label text-foreground hover:bg-muted/60',
+            'flex items-center gap-1 rounded-md border border-line-container bg-background px-2 py-1 text-label text-foreground hover:bg-muted/60',
             p.diffLoading && 'cursor-not-allowed opacity-60',
           )}
         >
@@ -148,7 +148,7 @@ export function SpecResultHeader({ p }: { p: SpecPanelApi }) {
         variant="outline"
         type="button"
         onClick={p.handleDownload}
-        className="ml-auto flex items-center gap-1 rounded-md border border-stroke-default bg-background px-2 py-1 text-label text-foreground hover:bg-muted/60"
+        className="ml-auto flex items-center gap-1 rounded-md border border-line-container bg-background px-2 py-1 text-label text-foreground hover:bg-muted/60"
       >
         <Download className="h-3 w-3" />
         <span>{t('exportAction')}</span>
@@ -237,7 +237,7 @@ export function SpecWatchControl({ p }: { p: SpecPanelApi }) {
         onClick={p.handleStartWatch}
         disabled={p.watchLoading || !p.activeWorkspacePath}
         className={cn(
-          'flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md border border-stroke-default bg-background text-foreground hover:bg-muted/60',
+          'flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md border border-line-container bg-background text-foreground hover:bg-muted/60',
           (p.watchLoading || !p.activeWorkspacePath) && 'cursor-not-allowed opacity-60',
         )}
       >
@@ -250,7 +250,7 @@ export function SpecWatchControl({ p }: { p: SpecPanelApi }) {
         type="button"
         onClick={p.refreshWatchStatus}
         disabled={p.watchLoading}
-        className="flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md border border-stroke-default bg-background text-foreground hover:bg-muted/60 disabled:opacity-60"
+        className="flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md border border-line-container bg-background text-foreground hover:bg-muted/60 disabled:opacity-60"
       >
         <EyeOff className="h-3 w-3" />
         <span>{t('refresh')}</span>

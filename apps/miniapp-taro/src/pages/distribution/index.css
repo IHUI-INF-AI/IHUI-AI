@@ -11,7 +11,7 @@
  *   surface.bg → --color-background   surface.card → --color-card
  *   surface.muted → --color-muted     text.primary → --color-foreground
  *   text.secondary → --color-muted-foreground   text.tertiary → --color-text-tertiary
- *   brand.DEFAULT → --color-primary   border.light → --color-stroke-default
+ *   brand.DEFAULT → --color-primary   border.light → --color-line-container
  */
 
 .dist-page {
@@ -62,7 +62,7 @@
 /* ===== 身份验证弹窗 ===== */
 .dist-verify {
   background: var(--color-card);
-  border: 2rpx solid var(--color-stroke-default);
+  border: 2rpx solid var(--color-line-container);
   border-radius: var(--radius-lg);
   padding: var(--spacing-2xl) var(--spacing-lg);
   width: 100%;
@@ -103,7 +103,7 @@
   width: 100%;
   height: var(--spacing-4xl);
   background: var(--color-muted);
-  border: 2rpx solid var(--color-stroke-default);
+  border: 2rpx solid var(--color-line-container);
   border-radius: var(--radius-md);
   padding: 0 var(--spacing-md);
   font-size: var(--text-body);

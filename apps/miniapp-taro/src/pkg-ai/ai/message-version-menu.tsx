@@ -79,7 +79,7 @@ export default function MessageVersionMenu({
         <LineIcon
           name="chevron-left"
           size={28}
-          color={prev ? 'var(--color-muted-foreground)' : 'var(--color-stroke-default)'}
+          color={prev ? 'var(--color-muted-foreground)' : 'var(--color-line-container)'}
         />
       </View>
       <Text className="min-w-3xl text-center text-caption font-semibold leading-none tabular-nums text-muted-foreground">
@@ -95,7 +95,7 @@ export default function MessageVersionMenu({
         <LineIcon
           name="chevron-right"
           size={28}
-          color={next ? 'var(--color-muted-foreground)' : 'var(--color-stroke-default)'}
+          color={next ? 'var(--color-muted-foreground)' : 'var(--color-line-container)'}
         />
       </View>
       <View

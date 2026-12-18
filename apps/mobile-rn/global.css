@@ -216,13 +216,6 @@
 
   /* 以下 9 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
   --color-muted-soft: #f0f0f0;
-  --color-stroke-subtle: rgba(0, 0, 0, 0.06);
-  --color-stroke-default: rgba(0, 0, 0, 0.12);
-  --color-stroke-strong: rgba(0, 0, 0, 0.2);
-  --color-stroke-inverse: rgba(255, 255, 255, 0.2);
-  --color-stroke-focus: #000000;
-  --color-stroke-selected: #456f88;
-  --color-stroke-danger: #dc2626;
 
   /* 以下 3 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
   --color-ai-input-glow: #8b5cf6;
@@ -288,16 +281,15 @@
   --color-master-drawer-shadow: rgba(0, 0, 0, 0.12);
 
   /* 以下 1 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
-  --color-stroke-danger-rgb: 220, 38, 38;
 
   /* 以下 7 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
-  --color-line-divider: var(--color-stroke-subtle);
-  --color-line-container: var(--color-stroke-default);
-  --color-line-container-strong: var(--color-stroke-strong);
-  --color-line-inverse: var(--color-stroke-inverse);
-  --color-line-focus: var(--color-stroke-focus);
-  --color-line-selected: var(--color-stroke-selected);
-  --color-line-danger: var(--color-stroke-danger);
+  --color-line-divider: rgba(0, 0, 0, 0.06);
+  --color-line-container: rgba(0, 0, 0, 0.12);
+  --color-line-container-strong: rgba(0, 0, 0, 0.2);
+  --color-line-inverse: rgba(255, 255, 255, 0.2);
+  --color-line-focus: #000000;
+  --color-line-selected: #456f88;
+  --color-line-danger: #dc2626;
 }
 
 .dark {
@@ -425,13 +417,6 @@
 
   /* 以下 9 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
   --color-muted-soft: #262626;
-  --color-stroke-subtle: rgba(255, 255, 255, 0.08);
-  --color-stroke-default: rgba(255, 255, 255, 0.14);
-  --color-stroke-strong: rgba(255, 255, 255, 0.24);
-  --color-stroke-inverse: rgba(0, 0, 0, 0.3);
-  --color-stroke-focus: #ffffff;
-  --color-stroke-selected: #a3c4d6;
-  --color-stroke-danger: #ef4444;
 
   /* 以下 1 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
 
@@ -492,7 +477,15 @@
   --color-master-drawer-shadow: rgba(0, 0, 0, 0.55);
 
   /* 以下 1 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
-  --color-stroke-danger-rgb: 239, 68, 68;
+
+  /* 以下 7 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
+  --color-line-divider: rgba(255, 255, 255, 0.08);
+  --color-line-container: rgba(255, 255, 255, 0.14);
+  --color-line-container-strong: rgba(255, 255, 255, 0.24);
+  --color-line-inverse: rgba(0, 0, 0, 0.3);
+  --color-line-focus: #ffffff;
+  --color-line-selected: #a3c4d6;
+  --color-line-danger: #ef4444;
 }
 
 /* 全局统一字体:对齐历史 Uniapp 项目 AlimamaFangYuanTi(2026-08-13 立,H19)

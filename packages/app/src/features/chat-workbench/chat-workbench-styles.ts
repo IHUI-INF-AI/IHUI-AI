@@ -13,7 +13,7 @@
  * - shellClass(整屏)    → container
  * - railClass(左会话栏) → rail(web 是并列栏,移动端一屏只放得下栏 ⇒ 全屏化)
  * - centerClass(中主区) → center(移动端会话本体由薄壳跳既有 Chat 屏承载,本屏只留提示面)
- * - 选中行 border-l-stroke-selected → rowActive.borderLeftColor
+ * - 选中行 border-l-line-selected → rowActive.borderLeftColor
  *   (强调描边取 brandAccent,不取墨档 = §4 描边铁律)
  */
 

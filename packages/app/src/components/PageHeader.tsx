@@ -90,14 +90,14 @@ export interface PageHeaderProps extends Omit<ViewProps, 'style' | 'children'> {
  *
  * 2026-12-14 李总「本项目彻底不用液态玻璃了…给我设置为纯色」:
  * 原实现是一枚玻璃面(取样源 + 受光层 + 冷调染色 + 顶缘白线 + 底缘暗线 + 投影)。
- * 取样/模糊/受光层全部摘除,现在就是一块纯色面:`surface.card` + 一条 `stroke.default`
+ * 取样/模糊/受光层全部摘除,现在就是一块纯色面:`surface.card` + 一条 `line.container`
  * 细描边。
  *
  * 2026-12-18 李总「顶部标题栏跟底部菜单栏要做项目统一的悬浮起来的效果」:
  * 顶栏外框与底栏胶囊共用 `FLOATING_BAR_ELEVATION` 投影档(数值仍出自 ELEVATION_STEPS 唯一源),
  * 四周不再铺页面底色板 —— 滚动正文从圆角外沿与留白处可见,只剩卡片自身悬浮在内容之上。
  *
- * 描边档 2026-12-14 由 `stroke.subtle`(6%) 提到 `stroke.default`(10%):
+ * 描边档 2026-12-14 由 `line.divider`(6%) 提到 `line.container`(10%):
  * 纯色化后 #FFFFFF 面与 #F5F5F5 页底只有 4% 亮度差,6% 描边在真机上几乎看不见;
  * 与底栏 `BAR_SURFACE`(theme/bar-surface.ts) 同档,顶底一致。
  */

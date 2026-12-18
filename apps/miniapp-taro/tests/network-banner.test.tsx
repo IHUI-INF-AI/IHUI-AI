@@ -88,7 +88,7 @@ describe('小程序连通性浮层', () => {
     expect(html).not.toContain('-webkit-backdrop-filter')
     // 圆角 rnRadius.xl(12px) → 24rpx
     expect(html).toContain('border-radius:24rpx')
-    // 描边取中性 stroke.default(rgba(0, 0, 0, 0.1)),不再是语义实底
+    // 描边取中性 line.container(rgba(0, 0, 0, 0.1)),不再是语义实底
     expect(html).toContain('border:1rpx solid rgba(0, 0, 0, 0.1)')
   })
 

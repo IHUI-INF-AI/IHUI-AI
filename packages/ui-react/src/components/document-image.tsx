@@ -18,7 +18,7 @@ export interface DocumentImageProps {
  * 白底证照 / 票据 / 证书扫描件的统一展示容器（2026-12-17 李总定案）。
  *
  * 这类内容天然白底，在白底页面上需要一条最轻的边界来界定纸张范围：
- * 统一走 rounded-md + border-stroke-subtle，禁止各个页面自行写 border-stroke-default。
+ * 统一走 rounded-md + border-line-divider，禁止各个页面自行写 border-line-container。
  * 普通封面、生成图、缩略图、截图、Logo 一律不使用本组件（直接不描边）。
  */
 export function DocumentImage({
@@ -31,7 +31,7 @@ export function DocumentImage({
   return (
     // stroke-exempt: 白底证照/票据白纸边界只走共享最轻边框
     <div
-      className={cn('overflow-hidden rounded-md border border-stroke-subtle bg-white', className)}
+      className={cn('overflow-hidden rounded-md border border-line-divider bg-white', className)}
     >
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element

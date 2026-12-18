@@ -237,7 +237,7 @@ export function CliImportPanel() {
         <Text className="text-sm font-semibold text-foreground">{t('cliImport.fileTitle')}</Text>
         <Tappable
           onPress={() => void onPickFile()}
-          className="mt-3 items-center rounded-md border border-dashed border-stroke-default py-3"
+          className="mt-3 items-center rounded-md border border-dashed border-line-container py-3"
         >
           <Text className="text-xs text-muted-foreground">
             {file ? file.name : t('cliImport.chooseFile')}
@@ -289,7 +289,7 @@ export function CliImportPanel() {
                   })
                 }
                 className={`mt-2 rounded-md border p-3 ${
-                  checked ? 'border-stroke-selected' : 'border-stroke-default'
+                  checked ? 'border-line-selected' : 'border-line-container'
                 }`}
               >
                 <View className="flex-row items-center justify-between">
@@ -343,7 +343,7 @@ export function CliImportPanel() {
           <Text className="mt-2 text-xs text-muted-foreground">{t('cliImport.historyEmpty')}</Text>
         ) : (
           history.slice(0, 20).map((item) => (
-            <View key={item.id} className="mt-2 border-b border-stroke-subtle pb-2">
+            <View key={item.id} className="mt-2 border-b border-line-divider pb-2">
               <View className="flex-row items-center justify-between">
                 <Text className="mr-2 flex-1 text-xs text-foreground" numberOfLines={1}>
                   {item.sourcePath || item.source}

@@ -401,8 +401,8 @@ const RULES = [
     count: countHandRolledButtonBlocks,
     fix: '<Button> 一律用 variant / size 属性;其余自绘按钮容器展开 @ihui/ui-native 的 buttonAppearance(tk, variant, size):变体只有 primary / secondary / tertiary / ghost / outline / danger,尺寸取 rnControlHeight 的 mini / compact / regular / medium / touch;方形图标钮与状态叠加(Pressed/Disabled/Active/Hover/Face)不在此档,原文件行内留痕 button-exempt: 原因',
   },
-  // R27:手搓搜索框(2026-12-15 立)。同一件"搜索"在端内有第二套外壳:44 高 + stroke.strong 描边 +
-  // 自己绝对定位放大镜,与 SearchInput(40 高 / stroke.default / 内置放大镜清除语音)不同形不同档。
+  // R27:手搓搜索框(2026-12-15 立)。同一件"搜索"在端内有第二套外壳:44 高 + line.containerStrong 描边 +
+  // 自己绝对定位放大镜,与 SearchInput(40 高 / line.container / 内置放大镜清除语音)不同形不同档。
   // 存量 15 文件按 HEAD 逐文件差值棘轮只拦新增,新文件一律从 0 起判。
   {
     id: 'R27',
@@ -846,9 +846,9 @@ function countHandRolledBadge(text, rel, original) {
 /**
  * R27 专用计数:手搓搜索框 —— 「搜索」这件事的第二套外壳。
  *
- * 唯一出口 = packages/app/src/components/SearchInput.tsx(40 高 / control 圆角 / stroke.default 描边 /
+ * 唯一出口 = packages/app/src/components/SearchInput.tsx(40 高 / control 圆角 / line.container 描边 /
  * 内置放大镜与清除 / 聚焦品牌色 / 可选语音切换)。实测端内有 15 个文件仍用
- * `TextField`+`placeholder` 手搓搜索框,形态各异:44 高 + stroke.strong 描边 + 绝对定位图标、
+ * `TextField`+`placeholder` 手搓搜索框,形态各异:44 高 + line.containerStrong 描边 + 绝对定位图标、
  * 或自带清除按钮却与 SearchInput 不同色(2026-12-15 全部功能页收编时逐屏核对)。
  *
  * 判据只认"搜索语义的 placeholder":值里含`搜索`或`search`/`Search`,且同文件出现
@@ -2326,7 +2326,7 @@ function countSemanticColor(clean, rel, raw) {
  *
  * 立因:李总先追问「头像框为什么有那么粗、跟背景色高对比的描边」,收成 1px 后进一步纠偏 ——
  * 「头像框就不允许有描边,而且不能是圆形;胶囊型圆形的守门也没有彻底啊」。
- * 旧守门盲区:① 门 323 只扫 Web、门 342 R7 不判 stroke.strong/常量宽度;② 门 11/150 的几何
+ * 旧守门盲区:① 门 323 只扫 Web、门 342 R7 不判 line.containerStrong/常量宽度;② 门 11/150 的几何
  * 定性把「正方盒 + 半径到半边」当允许的真圆放行,RN 头像又普遍用 rnRadiusFor.full /
  * rnRadius['2xl'] 压 32px 盒 / AVATAR_SIZE / 2 —— 圆形头像从三道门缝里漏过。
  * 本档在 RN 三根面(门 344 射程)内彻底堵死:头像=无描边 + 非圆非胶囊。
@@ -2574,10 +2574,10 @@ function countHandRolledOptionChip(text, rel) {
     const activeChip = refs.some((k) => /(?:Chip|Pill)(?:Active|On|Selected|Checked)$/i.test(k))
     const baseChip = refs.some((k) => /(?:Chip|Pill)$/i.test(k))
     const rowLevel = refs.some((k) => /(?:Row|Card|Item)$/i.test(k))
-    // className 自绘紧凑选择片(px-3 py-1.5 + 选中态 bg-cta/border-stroke-selected)
+    // className 自绘紧凑选择片(px-3 py-1.5 + 选中态 bg-cta/border-line-selected)
     const classChip =
       /\bpx-3\s+py-1\.5\b/.test(open) &&
-      /(?:bg-cta|border-stroke-selected)/.test(open) &&
+      /(?:bg-cta|border-line-selected)/.test(open) &&
       /(?:active|selected|checked)/i.test(open)
     // 内联样式自绘选择片(选中态 brand.cta / surface.inputBg + 水平垂直内边距)
     const styleChip =
@@ -3969,12 +3969,12 @@ function selfTest() {
     },
     {
       // 2026-12-16:纯描边按钮(无 backgroundColor,只带 borderWidth + borderColor)
-      text: '    retryBtn: {\n      paddingVertical: rnSpacing.xs,\n      borderRadius: rnRadiusFor.control,\n      borderWidth: 1,\n      borderColor: tk.stroke.default,\n    },',
+      text: '    retryBtn: {\n      paddingVertical: rnSpacing.xs,\n      borderRadius: rnRadiusFor.control,\n      borderWidth: 1,\n      borderColor: tk.line.container,\n    },',
       id: 'R26',
       want: 1,
     },
     {
-      text: '    ghost: {\n      minHeight: rnControlHeight.medium,\n      borderRadius: rnRadiusFor.control,\n      borderWidth: StyleSheet.hairlineWidth,\n      borderColor: tk.stroke.default,\n    },',
+      text: '    ghost: {\n      minHeight: rnControlHeight.medium,\n      borderRadius: rnRadiusFor.control,\n      borderWidth: StyleSheet.hairlineWidth,\n      borderColor: tk.line.container,\n    },',
       id: 'R26',
       want: 1,
     },
@@ -3999,7 +3999,7 @@ function selfTest() {
       want: 0,
     },
     {
-      text: '// button-exempt: 跨端几何契约\n    stateGhostBtn: {\n      paddingVertical: 9,\n      borderRadius: rnRadiusFor.control,\n      borderWidth: 1,\n      borderColor: tk.stroke.subtle,\n    },',
+      text: '// button-exempt: 跨端几何契约\n    stateGhostBtn: {\n      paddingVertical: 9,\n      borderRadius: rnRadiusFor.control,\n      borderWidth: 1,\n      borderColor: tk.line.divider,\n    },',
       id: 'R26',
       want: 0,
     },
@@ -4298,25 +4298,25 @@ function selfTest() {
     },
     // R36:头像框描边零容忍 —— 任何 borderWidth/borderColor/伪环都拦;borderWidth:0 与输入框样式放行
     {
-      text: 'const s = StyleSheet.create({\n  podiumAvatar: {\n    width: 48,\n    borderWidth: 2,\n    borderColor: tk.stroke.default,\n  },\n})',
+      text: 'const s = StyleSheet.create({\n  podiumAvatar: {\n    width: 48,\n    borderWidth: 2,\n    borderColor: tk.line.container,\n  },\n})',
       id: 'R36',
       want: 2,
       rel: 'packages/app/src/x.tsx',
     },
     {
-      text: 'const s = StyleSheet.create({\n  listAvatar: {\n    borderWidth: 1,\n    borderColor: tk.stroke.default,\n  },\n})',
+      text: 'const s = StyleSheet.create({\n  listAvatar: {\n    borderWidth: 1,\n    borderColor: tk.line.container,\n  },\n})',
       id: 'R36',
       want: 2,
       rel: 'packages/app/src/x.tsx',
     },
     {
-      text: 'const s = StyleSheet.create({\n  avatar: {\n    borderWidth: AVATAR_BORDER_WIDTH,\n    borderColor: tokens.stroke.default,\n  },\n})',
+      text: 'const s = StyleSheet.create({\n  avatar: {\n    borderWidth: AVATAR_BORDER_WIDTH,\n    borderColor: tokens.line.container,\n  },\n})',
       id: 'R36',
       want: 2,
       rel: 'apps/mobile-rn/src/x.tsx',
     },
     {
-      text: 'const s = StyleSheet.create({\n  avatar: {\n    borderWidth: 1,\n    borderColor: tokens.stroke.selected,\n  },\n})',
+      text: 'const s = StyleSheet.create({\n  avatar: {\n    borderWidth: 1,\n    borderColor: tokens.line.selected,\n  },\n})',
       id: 'R36',
       want: 2,
       rel: 'apps/mobile-rn/src/LoginPopUp.tsx',
@@ -4340,7 +4340,7 @@ function selfTest() {
       rel: 'apps/mobile-rn/src/UserInfoCard.tsx',
     },
     {
-      text: 'const s = StyleSheet.create({\n  avatarUrlInput: {\n    borderWidth: 1,\n    borderColor: tk.stroke.default,\n  },\n})',
+      text: 'const s = StyleSheet.create({\n  avatarUrlInput: {\n    borderWidth: 1,\n    borderColor: tk.line.container,\n  },\n})',
       id: 'R36',
       want: 0,
       rel: 'packages/app/src/x.tsx',
@@ -4352,7 +4352,7 @@ function selfTest() {
       rel: 'packages/app/src/x.tsx',
     },
     {
-      text: 'const styles = StyleSheet.create({\n  row: {\n    borderWidth: 2,\n    borderColor: tk.stroke.default,\n  },\n})',
+      text: 'const styles = StyleSheet.create({\n  row: {\n    borderWidth: 2,\n    borderColor: tk.line.container,\n  },\n})',
       id: 'R36',
       want: 0,
       rel: 'packages/app/src/x.tsx',
@@ -4566,7 +4566,7 @@ function selfTest() {
       rel: 'apps/mobile-rn/src/screens/Y.tsx',
     },
     {
-      text: "<Tappable className={`mt-2 rounded-md border p-3 ${checked ? 'border-stroke-selected bg-muted' : 'border-stroke-default'}`}><Text>来源</Text></Tappable>",
+      text: "<Tappable className={`mt-2 rounded-md border p-3 ${checked ? 'border-line-selected bg-muted' : 'border-line-container'}`}><Text>来源</Text></Tappable>",
       id: 'R38',
       want: 0,
       rel: 'apps/mobile-rn/src/screens/Z.tsx',

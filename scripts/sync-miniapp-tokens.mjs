@@ -73,9 +73,9 @@ const COLORS_MAPPING = {
   bgPrimary: '--color-background',
   bgSecondary: '--color-card',
   bgTertiary: '--color-muted',
-  border: '--color-stroke-default',
-  divider: '--color-stroke-default',
-  borderMedium: '--color-stroke-strong',
+  border: '--color-line-container',
+  divider: '--color-line-divider',
+  borderMedium: '--color-line-container-strong',
   // 2026-10-20:选中态强调色(与 RN 端 brandAccent.deep 同值)。必须进 JS 派生态:
   // 实测(微信开发者工具渲染级截图)自定义 tabBar 内联 style 里的 var(--color-*) 全部不解析
   // ⇒ 选中图标回落成默认黑、指示条透明、光晕 filter 因含 var() 而整体失效。

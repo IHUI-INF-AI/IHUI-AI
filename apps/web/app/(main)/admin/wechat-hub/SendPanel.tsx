@@ -162,7 +162,7 @@ export default function SendPanel({ accountId }: { accountId: string }) {
               value={text}
               onChange={(e) => setText(e.target.value)}
               rows={5}
-              className="font-[weight:inherit] w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 text-body outline-none focus:border-stroke-focus"
+              className="font-[weight:inherit] w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-body outline-none focus:border-line-focus"
               placeholder="支持多行；iLink 会剥离 Markdown 标记后按纯文本发送。"
             />
             <p className="font-[weight:inherit] text-label text-muted-foreground">

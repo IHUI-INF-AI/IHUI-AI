@@ -376,7 +376,7 @@ export function MasterAssistantPanel() {
                 aria-label={t('moreAria')}
                 data-testid="master-more-menu"
                 hidden={!moreOpen}
-                className="absolute right-0 top-full z-40 mt-1 w-[232px] max-w-[calc(100vw-3rem)] rounded-xl border border-stroke-default bg-master-surface p-1.5 shadow-elevation-xl"
+                className="absolute right-0 top-full z-40 mt-1 w-[232px] max-w-[calc(100vw-3rem)] rounded-xl border border-line-container bg-master-surface p-1.5 shadow-elevation-xl"
               >
                 {overflowGroups.map((group) => (
                   <div

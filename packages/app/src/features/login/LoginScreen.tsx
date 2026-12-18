@@ -1651,7 +1651,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     // 容器底两档统一取 tk.surface.muted(暗=#262626 / 亮=#EBEBEB)= web 与小程序的 --color-muted 同档。
     // 原暗档自立 `tk.gray[700]`(#404040)是端内另取一档,与另两端差 26 个明度级(真机 Redmi 实拍
     // rgb(64,64,64) 对上),2026-09-30 收口。描边同理并到 tk.line.container
-    // (#E5E5E5 / #383838 = --color-stroke-default 两档逐位同值),不得再取 surface.light/gray.black 自拼 alpha。
+    // (#E5E5E5 / #383838 = --color-line-container 两档逐位同值),不得再取 surface.light/gray.black 自拼 alpha。
     tabSwitch: { marginBottom: rnSpacing.lg },
     tabContent: {
       gap: rnSpacing.none,

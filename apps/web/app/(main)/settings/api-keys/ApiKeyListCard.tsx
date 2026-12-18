@@ -151,7 +151,7 @@ export function ApiKeyListCard({
                           'rounded-md px-1.5 py-0 text-size-badge',
                           k.status === 'active'
                             ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                            : 'border-stroke-default bg-muted text-muted-foreground',
+                            : 'border-line-container bg-muted text-muted-foreground',
                         )}
                       >
                         {k.status === 'active'

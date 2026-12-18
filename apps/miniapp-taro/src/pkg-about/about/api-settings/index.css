@@ -65,7 +65,7 @@
   padding: 0 var(--spacing-4xl) 0 var(--spacing-sm-loose);
   box-sizing: border-box;
   background: var(--color-background);
-  border: 2rpx solid var(--color-stroke-default);
+  border: 2rpx solid var(--color-line-container);
   border-radius: var(--radius-md);
   font-size: var(--text-body-sm);
   color: var(--color-foreground);
@@ -116,7 +116,7 @@
 .btn-ghost {
   background: transparent;
   color: var(--color-primary);
-  border: 2rpx solid var(--color-stroke-selected);
+  border: 2rpx solid var(--color-line-selected);
 }
 .test-row {
   display: flex;

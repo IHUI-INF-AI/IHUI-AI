@@ -158,7 +158,7 @@ describe('RN composer follows the shared Web-baseline spec', () => {
     expect(src).toContain('MASTER_COMPOSER_SPEC.handle.borderWidth')
     expect(src).toContain('MASTER_COMPOSER_SPEC.toolbar.gap')
     expect(src).toContain('MASTER_COMPOSER_SPEC.toolbar.control')
-    expect(src).not.toMatch(/expandHandle:\s*\{[^}]*backgroundColor:\s*tokens\.stroke\.strong/)
+    expect(src).not.toMatch(/expandHandle:\s*\{[^}]*backgroundColor:\s*tokens\.line\.containerStrong/)
   })
 
   it('行为级对齐 Web：拖拽调高、清空/计数、流式打断并发送与停止', () => {
@@ -268,7 +268,7 @@ describe('Web baseline stays pinned to the same spec', () => {
     const core = norm(stripComments(read(WEB_INPUT_CORE)))
     expect(core).toContain('px-3 pt-2')
     expect(core).toContain('h-1.5 w-14')
-    expect(core).toContain('rounded-md border border-stroke-default bg-card')
+    expect(core).toContain('rounded-md border border-line-container bg-card')
     expect(core).toContain("height: customHeight ?? '3lh'")
     expect(core).toContain('text-body leading-snug')
     expect(core).toContain("'pr-3'")
@@ -276,7 +276,7 @@ describe('Web baseline stays pinned to the same spec', () => {
 
   it('web 输入壳与工具条类名与 spec 同值', () => {
     const input = norm(stripComments(read(WEB_MESSAGE_INPUT)))
-    expect(input).toContain('rounded-xl border border-stroke-default bg-card')
+    expect(input).toContain('rounded-xl border border-line-container bg-card')
     expect(input).toContain('px-2 pb-2 pt-1')
     expect(input).toContain('gap-1')
   })

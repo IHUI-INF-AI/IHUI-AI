@@ -156,7 +156,7 @@ export default function BusinessCardEditPage() {
                 {t('businessCardEditor.fieldName')}
               </Text>
               <Input
-                className="h-xl rounded-md border border-stroke-default px-md text-body bg-card"
+                className="h-xl rounded-md border border-line-container px-md text-body bg-card"
                 value={form.name}
                 placeholder={t('businessCardEditor.fieldNamePlaceholder')}
                 onInput={(e) => setField('name', e.detail.value)}
@@ -168,7 +168,7 @@ export default function BusinessCardEditPage() {
                 {t('businessCardEditor.fieldTitle')}
               </Text>
               <Input
-                className="h-xl rounded-md border border-stroke-default px-md text-body bg-card"
+                className="h-xl rounded-md border border-line-container px-md text-body bg-card"
                 value={form.title}
                 placeholder={t('businessCardEditor.fieldTitlePlaceholder')}
                 onInput={(e) => setField('title', e.detail.value)}
@@ -180,7 +180,7 @@ export default function BusinessCardEditPage() {
                 {t('businessCardEditor.fieldCompany')}
               </Text>
               <Input
-                className="h-xl rounded-md border border-stroke-default px-md text-body bg-card"
+                className="h-xl rounded-md border border-line-container px-md text-body bg-card"
                 value={form.company}
                 placeholder={t('businessCardEditor.fieldCompanyPlaceholder')}
                 onInput={(e) => setField('company', e.detail.value)}
@@ -192,7 +192,7 @@ export default function BusinessCardEditPage() {
                 {t('businessCardEditor.fieldPhone')}
               </Text>
               <Input
-                className="h-xl rounded-md border border-stroke-default px-md text-body bg-card"
+                className="h-xl rounded-md border border-line-container px-md text-body bg-card"
                 type="number"
                 value={form.phone}
                 placeholder={t('businessCardEditor.fieldPhonePlaceholder')}
@@ -205,7 +205,7 @@ export default function BusinessCardEditPage() {
                 {t('businessCardEditor.fieldEmail')}
               </Text>
               <Input
-                className="h-xl rounded-md border border-stroke-default px-md text-body bg-card"
+                className="h-xl rounded-md border border-line-container px-md text-body bg-card"
                 value={form.email}
                 placeholder={t('businessCardEditor.fieldEmailPlaceholder')}
                 onInput={(e) => setField('email', e.detail.value)}
@@ -217,7 +217,7 @@ export default function BusinessCardEditPage() {
                 {t('businessCardEditor.fieldWechat')}
               </Text>
               <Input
-                className="h-xl rounded-md border border-stroke-default px-md text-body bg-card"
+                className="h-xl rounded-md border border-line-container px-md text-body bg-card"
                 value={form.wechat}
                 placeholder={t('businessCardEditor.fieldWechatPlaceholder')}
                 onInput={(e) => setField('wechat', e.detail.value)}
@@ -229,7 +229,7 @@ export default function BusinessCardEditPage() {
                 {t('businessCardEditor.fieldAddress')}
               </Text>
               <Input
-                className="h-xl rounded-md border border-stroke-default px-md text-body bg-card"
+                className="h-xl rounded-md border border-line-container px-md text-body bg-card"
                 value={form.address}
                 placeholder={t('businessCardEditor.fieldAddressPlaceholder')}
                 onInput={(e) => setField('address', e.detail.value)}
@@ -241,7 +241,7 @@ export default function BusinessCardEditPage() {
                 {t('businessCardEditor.fieldAvatar')}
               </Text>
               <Input
-                className="h-xl rounded-md border border-stroke-default px-md text-body bg-card"
+                className="h-xl rounded-md border border-line-container px-md text-body bg-card"
                 value={form.avatar}
                 placeholder={t('businessCardEditor.fieldAvatarPlaceholder')}
                 onInput={(e) => setField('avatar', e.detail.value)}
@@ -251,7 +251,7 @@ export default function BusinessCardEditPage() {
             <View className="flex flex-col gap-xs">
               <Text className="text-label text-muted-foreground">{t('businessCardEditor.fieldBio')}</Text>
               <Textarea
-                className="h-4xl rounded-md border border-stroke-default p-md text-body bg-card"
+                className="h-4xl rounded-md border border-line-container p-md text-body bg-card"
                 value={form.intro}
                 placeholder={t('businessCardEditor.fieldBioPlaceholder')}
                 onInput={(e) => setField('intro', e.detail.value)}
@@ -270,7 +270,7 @@ export default function BusinessCardEditPage() {
                   setField('template', TEMPLATE_VALUES[Number(e.detail.value)] ?? 'minimal')
                 }
               >
-                <View className="h-xl ui-control rounded-md border border-stroke-default px-md flex items-center text-body bg-card">
+                <View className="h-xl ui-control rounded-md border border-line-container px-md flex items-center text-body bg-card">
                   {templateLabels[templateIndex]}
                 </View>
               </Picker>

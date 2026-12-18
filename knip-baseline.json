@@ -8183,8 +8183,7 @@
         "V1RunAgentWorkflowResponse"
       ],
       "packages/design-tokens/src/rn-tokens.ts": [
-        "RnAiInputGlowTokens",
-        "RnStrokeTokens"
+        "RnAiInputGlowTokens"
       ],
       "apps/miniapp-taro/src/utils/avatar-url-core.ts": [
         "AvatarResolveOptions"

@@ -195,10 +195,10 @@ function BuyConfirmContent() {
                   onClick={() => setPayMethod(m)}
                   className={cn(
                     'h-auto',
-                    'flex w-full items-center justify-between rounded-md border border-stroke-default px-3 py-2 text-body transition-colors',
+                    'flex w-full items-center justify-between rounded-md border border-line-container px-3 py-2 text-body transition-colors',
                     payMethod === m
-                      ? 'border-stroke-selected bg-primary/5 text-foreground'
-                      : 'border-stroke-default text-muted-foreground hover:text-foreground',
+                      ? 'border-line-selected bg-primary/5 text-foreground'
+                      : 'border-line-container text-muted-foreground hover:text-foreground',
                   )}
                 >
                   <span>{m === 'wechat' ? t('wechatPay') : t('alipay')}</span>

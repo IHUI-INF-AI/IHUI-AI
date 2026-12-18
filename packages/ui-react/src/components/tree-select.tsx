@@ -195,7 +195,7 @@ const TreeSelect = React.forwardRef<HTMLButtonElement, TreeSelectProps>(
               aria-expanded={hasChildren ? isExpanded : undefined}
               aria-level={depth + 1}
               className={cn(
-                'flex cursor-default select-none items-center gap-1 rounded-md py-1.5 pr-2 text-sm outline-none hover:bg-accent hover:text-accent-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+                'flex cursor-default select-none items-center gap-1 rounded-md py-1.5 pr-2 text-sm outline-none hover:bg-accent hover:text-accent-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
                 value === node.id && 'bg-accent text-accent-foreground',
               )}
               style={{ paddingLeft: `${depth * 16 + 8}px` }}
@@ -252,7 +252,7 @@ const TreeSelect = React.forwardRef<HTMLButtonElement, TreeSelectProps>(
           aria-haspopup="tree"
           onClick={() => setOpen((p) => !p)}
           className={cn(
-            'flex h-9 w-full items-center justify-between whitespace-nowrap rounded-md border border-stroke-default bg-transparent px-3 py-2 text-sm shadow-elevation-sm placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus disabled:cursor-not-allowed disabled:opacity-50',
+            'flex h-9 w-full items-center justify-between whitespace-nowrap rounded-md border border-line-container bg-transparent px-3 py-2 text-sm shadow-elevation-sm placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus disabled:cursor-not-allowed disabled:opacity-50',
             !selectedPath && 'text-muted-foreground',
           )}
         >
@@ -262,7 +262,7 @@ const TreeSelect = React.forwardRef<HTMLButtonElement, TreeSelectProps>(
           />
         </button>
         {open && !disabled && (
-          <div className="absolute left-0 right-0 top-[calc(100%+4px)] z-popover ui-popover rounded-md border border-stroke-strong bg-popover text-popover-foreground shadow-elevation-md">
+          <div className="absolute left-0 right-0 top-[calc(100%+4px)] z-popover ui-popover rounded-md border border-line-container-strong bg-popover text-popover-foreground shadow-elevation-md">
             <div className="px-2 py-1.5">
               <SearchInput
                 placeholder={labels.searchPlaceholder}

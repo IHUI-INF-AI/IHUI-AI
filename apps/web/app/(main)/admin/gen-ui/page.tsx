@@ -512,7 +512,7 @@ export default function GenUiConsolePage() {
                   </span>
                 )}
                 {!publishedRow && (
-                  <span className="rounded-md border border-stroke-default px-2 py-0.5 text-size-badge text-muted-foreground">
+                  <span className="rounded-md border border-line-container px-2 py-0.5 text-size-badge text-muted-foreground">
                     尚未发布
                   </span>
                 )}
@@ -601,7 +601,7 @@ export default function GenUiConsolePage() {
               {validation ? (
                 <div
                   className={cn(
-                    'font-[weight:inherit] rounded-lg border border-stroke-default px-3 py-2 text-label',
+                    'font-[weight:inherit] rounded-lg border border-line-container px-3 py-2 text-label',
                     validation.ok
                       ? 'bg-primary/5 text-primary'
                       : 'bg-destructive/10 text-destructive',
@@ -650,9 +650,9 @@ export default function GenUiConsolePage() {
                 <div
                   data-testid="gen-ui-drift-panel"
                   className={cn(
-                    'font-[weight:inherit] rounded-lg border border-stroke-default px-3 py-2 text-label',
+                    'font-[weight:inherit] rounded-lg border border-line-container px-3 py-2 text-label',
                     !drift.report.applicable
-                      ? 'border-stroke-default text-muted-foreground'
+                      ? 'border-line-container text-muted-foreground'
                       : drift.report.status === 'error'
                         ? 'bg-destructive/10 text-destructive'
                         : drift.report.status === 'warning' || drift.report.status === 'unavailable'

@@ -271,7 +271,7 @@ export function CommandPalette({
             onKeyDown={onKeyDown}
             wrapperClassName="p-1.5 flex-1 min-w-0"
           />
-          <kbd className="mr-2 shrink-0 rounded border border-stroke-default bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
+          <kbd className="mr-2 shrink-0 rounded border border-line-container bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
             ESC
           </kbd>
         </div>
@@ -304,7 +304,7 @@ export function CommandPalette({
                           {agent.detail}
                         </div>
                       </div>
-                      <span className="shrink-0 rounded border border-stroke-default bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
+                      <span className="shrink-0 rounded border border-line-container bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
                         {t('agentsActionHint')}
                       </span>
                     </TapTarget>
@@ -356,7 +356,7 @@ export function CommandPalette({
                             </div>
                           </div>
                           {item.shortcut && (
-                            <kbd className="shrink-0 rounded border border-stroke-default bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
+                            <kbd className="shrink-0 rounded border border-line-container bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
                               {item.shortcut}
                             </kbd>
                           )}

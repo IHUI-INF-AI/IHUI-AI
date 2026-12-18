@@ -207,7 +207,7 @@ function createStyles(tk: AppThemeTokens) {
     card: {
       ...cardSurfaceRaised(tk, 'subtle'),
       padding: rnSpacingFor.cardPad,
-      // 卡片面取 surface.card:暗档比页面底深约 10 级,轮廓立得起来;light 档与 bg 同为纯白,靠 stroke.subtle 立轮廓
+      // 卡片面取 surface.card:暗档比页面底深约 10 级,轮廓立得起来;light 档与 bg 同为纯白,靠 line.divider 立轮廓
       marginBottom: rnSpacingFor.cardGap,
     },
     cardHead: {

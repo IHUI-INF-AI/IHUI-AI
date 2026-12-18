@@ -175,7 +175,7 @@ export function InSiteMessagePane({ msgType, onOpen }: InSiteMessagePaneProps) {
         return (
           <View
             key={row.id}
-            className={`rounded-lg border border-stroke-default px-[32rpx] py-[24rpx] ${
+            className={`rounded-lg border border-line-container px-[32rpx] py-[24rpx] ${
               unread ? 'bg-primary/5' : 'bg-card'
             }`}
             onClick={() => {

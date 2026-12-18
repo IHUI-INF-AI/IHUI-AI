@@ -70,7 +70,7 @@ export function AgentCreateForm({
           onChange={(e) => update('description', e.target.value)}
           placeholder={t('fieldDescriptionPlaceholder')}
           rows={4}
-          className="flex w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+          className="flex w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
         />
       </div>
 
@@ -171,7 +171,7 @@ export function AgentCreateForm({
           value={form.remark}
           onChange={(e) => update('remark', e.target.value)}
           rows={2}
-          className="flex w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+          className="flex w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
         />
       </div>
 
@@ -243,7 +243,7 @@ function SkillCheckboxList({ selected, onChange }: SkillCheckboxListProps) {
         return (
           <label
             key={skill.id}
-            className="flex cursor-pointer items-start gap-2 ui-control rounded-md border bg-card px-3 py-2 text-body transition-colors hover:bg-accent/50 has-[:checked]:border-stroke-selected has-[:checked]:bg-primary/5"
+            className="flex cursor-pointer items-start gap-2 ui-control rounded-md border bg-card px-3 py-2 text-body transition-colors hover:bg-accent/50 has-[:checked]:border-line-selected has-[:checked]:bg-primary/5"
           >
             <input
               type="checkbox"

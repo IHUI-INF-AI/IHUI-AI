@@ -28,7 +28,7 @@ import { cn } from '../lib/utils'
 // 图标尺寸档(2026-09-17 用户指令:全项目图标按钮唯一尺寸 32×32,单一来源 @ihui/design-tokens icon-button.ts)
 // icon-xs/icon-sm/icon 三档全部同值,仅保留名称兼容既有调用
 const buttonVariants = cva(
-  `inline-flex ${SHARED_BUTTON_BASE_CLASS} gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0`,
+  `inline-flex ${SHARED_BUTTON_BASE_CLASS} gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0`,
   {
     variants: {
       // DEAD_TIER_PRUNE 2026-12-13:删掉 7 个 0 消费的 variant(hero-cta / login / card-action /
@@ -88,7 +88,7 @@ const buttonVariants = cva(
         // 档是同一件事的两种描述,且 `px-3 py-1.5` 永远被 size 档的 `px-4 py-2` 覆盖
         // (cva 里 size 排在 variant 之后)⇒ 档位写进去的内边距是死代码,用了也出不来
         // 设计值。需要"描边 + hover 变 accent"的按钮一律走 `variant="outline"`
-        // (其描边已统一为角色名 `border-stroke-default`,零观感变化)。
+        // (其描边已统一为角色名 `border-line-container`,零观感变化)。
       },
       size: {
         // 共享档位(唯一源)先展开;下面只在基座之外追加

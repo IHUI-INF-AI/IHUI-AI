@@ -4,44 +4,44 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * check-border-system.mjs — 描边体系白名单守门(2026-11-15 立;2026-12-18 三层模型收敛:7 角色 + 宽度三档白名单)
+ * check-border-system.mjs — 描边体系白名单守门(2026-11-15 立;2026-12-19 单层化定稿:只留 7 线型 + 三档宽度)
  *
  * 集成位置: scripts/guardian-runner.mjs 第 **323** 项(blocking)
  *
- * 单一真相源(2026-12-18 三层模型:页面不选色,只共享组件选):
- *   - 角色 7 个: packages/design-tokens/src/styles/tokens.css 的 --color-stroke-*
- *     (subtle/default/strong/inverse/focus/selected/danger)
- *     alpha 角色 4 个(subtle/default/strong/inverse)只允许 rgba(),不透明状态色三个(focus/selected/danger)
- *     已删 10 个: warning/success/info/brand-ai 与 6 个 -soft 淡边档(状态容器改「浅底色 + 图标/文字色」,不画描边)
+ * 单一真相源(2026-12-19 单层化:全端只有一套描边词汇,不再分「页面线型 / 组件颜色角色」):
+ *   - 7 线型: packages/design-tokens/src/styles/tokens.css 的 --color-line-*
+ *     (divider / container / container-strong / inverse / focus / selected / danger),亮/暗两档各直写色值;
+ *     alpha 线型 4 个(divider/container/container-strong/inverse)只允许 rgba(),
+ *     不透明线型 3 个(focus/selected/danger)允许 #rrggbb / rgb() / rgba();
+ *     旧第二套颜色角色 --color-stroke-* / tokens.stroke.* / *-stroke-<role> 已全量删除,禁回潮。
  *   - 宽度三档: packages/design-tokens/src/stroke.ts 的 STROKE_WIDTH(hairline 0.5 / base 1 / emphasis 2)
- *   - 分层: L1 区域容器无框(靠间距/底色分区)、L2 卡片无框(bg-card + 圆角)、L3 浮层/弹层/控件 1px default(强调 strong)、
- *     列表/表格单边分割线 subtle、反色 inverse、交互态 focus(2px 墨线)/selected、错误控件态 danger
+ *   - 分层: L1 区域容器无框(靠间距/底色分区)、L2 卡片无框(bg-card + 圆角)、L3 浮层/弹层/控件 1px container
+ *     (强调 container-strong)、最轻线 divider(默认单边分隔;小徽章/标签可 1px 轻边界,禁止区域/卡片四边框)、
+ *     inverse 反色表面、交互态 focus(2px 墨线)/selected(与 focus 叠加时以 focus 为准,不叠双圈)、错误控件态 danger。
  *
  * 判据(白名单制,不在名单内一律判红):
- *   R1  token 源头:7 角色在 :root 与 .dark 都齐;alpha 角色(subtle/default/strong/inverse)
- *       只允许 rgba(),不透明角色允许 hex/rgb/rgba;禁止 var() 指向别的色板。
- *   R2  历史别名/旧类已全量清零:border-border / border-input / border-ring / border-light /
- *       border-master-*、stroke-field(已并入 default)、--color-border/input/ring/border-medium/border-light/master-* 全仓产品代码禁入,
- *       tokens.css 也不保留兼容别名;@theme / Tailwind preset / globals / 小程序/RN 生成区不得出现。
- *   R3  描边颜色只认角色/线型:组件层(packages/ui-react、ui-native、design-tokens)只认 *-stroke-<role>(7 角色);
- *       页面层(apps/web、apps/extension、apps/mobile-rn/src、packages/app/src)只认 *-line-<role>(7 线型,
- *       契约表 packages/design-tokens/src/line-roles.ts);禁止原始调色板、主色/前景/背景类、
- *       任意值颜色 border-[#...]/ring-[var(...)];CSS 描边值的 var() 只能是 --color-stroke-* 或 --color-line-*;禁止裸色值。
+ *   R1  token 源头:7 线型在亮/暗两档都齐且直写色值;alpha 4 个只允许 rgba(),不透明 3 个允许 hex/rgb/rgba;
+ *       禁止 var() 转指别的色板;禁止再定义 --color-stroke-*。
+ *   R2  历史命名全量清零:--color-stroke-* / *-stroke-<role> 工具类 / RN tokens.stroke.* / RnStrokeTokens;
+ *       旧别名 border-border / border-input / border-ring / border-light / border-master-* / field 等同样禁入。
+ *   R3  描边只认 7 线型:全端只认 *-line-<role>(divider/container/container-strong/inverse/focus/selected/danger,
+ *       契约表 packages/design-tokens/src/line-roles.ts);禁止原始调色板、主色/前景/背景类、任意值颜色
+ *       border-[#...]/ring-[var(...)];CSS 描边值的 var() 只能是 --color-line-*;禁止裸色值。
  *   R4  宽度只认三档:Web/Tailwind 只允许默认 border / border-0 / border-2 与小程序 hero 显式 2rpx/4rpx;
  *       CSS 只允许 0 / 0.5px / 1px / 2px / 1rpx / 2rpx / 4rpx;RN/borderWidth 只允许 STROKE_WIDTH.*、
  *       共享规格里 AST 证实静态派生自 STROKE_WIDTH 三档的 <SPEC>.<path>.borderWidth 或 0
  *       (小程序内联 1rpx/2rpx/4rpx/rpx(2)/rpx(4));ring 宽度只允许 0/1/2。
- *   R5  四张角色表齐全且只含 7 角色:tokens.css / tailwind-preset.ts / rn-tokens.ts / token-registry.ts
- *       都必须含 7 个角色;副本里多出未登记角色(含把退役档塞回)同样判红;
+ *   R5  四张线型表齐全且只含 7 线型:tokens.css / tailwind-preset.ts / rn-tokens.ts / token-registry.ts
+ *       都必须含 7 个 line 键;多出未登记键或回潮第二套 stroke 表同样判红;
  *       stroke.ts 必须导出三档宽度与小程序 rpx 换算。
- *   R6  所有描边角色一律禁叠 /N(含不透明状态色):要淡边改用浅底色 bg-xxx/N + 图标/文字色,不要画描边;要边界取原值。
+ *   R6  所有线型一律禁叠 /N:要更淡用 divider,不要调透明度;要边界取原值。
  *   R7  豁免必须带理由且可审计:行内 stroke-exempt: <理由> / border-width-exempt: <理由>,
  *       文件级 stroke-exempt-file: <理由>;无理由豁免一律判红。
- *   R8  区域容器禁四边描边(L1 区域容器 / L2 卡片无框,2026-12-18 三层模型收紧到全部 7 角色):结构标签(div/section/
+ *   R8  区域容器禁四边描边(L1 区域容器 / L2 卡片无框,全部 7 线型):结构标签(div/section/
  *       article/aside/header/footer/main/nav/form/fieldset/ul/ol/dl/figure/details)的 className 同时出现
- *       「四边 border + 任意 border-stroke-<role>」即判区域框违规(含状态色四边框、无圆角/无内边距/虚线框)。
+ *       「四边 border + 任意 border-line-<role>」即判区域框违规(含无圆角/无内边距/虚线框)。
  *       浮层(absolute/fixed/bg-popover)、交互控件(tabIndex/contentEditable/cursor-pointer/hover·focus
- *       边框/ring-stroke/扩展 role)、加载 Spinner(animate-spin)、条件分支描边与带 stroke-exempt: <理由> 的豁免除外。
+ *       边框/ring-line/扩展 role)、加载 Spinner(animate-spin)、条件分支描边与带 stroke-exempt: <理由> 的豁免除外。
  *       合规出路 = `<Section>`(L1 区域唯一载体:透明无框,或 surface="muted" 给底不给线;
  *       两端薄壳 ui-react/section.tsx、rn-app/Section.tsx,几何单源 @ihui/shared/ui/section-spec)。
  *       差值棘轮:锚点 = 该文件 HEAD 违规数,只拦新增。
@@ -50,21 +50,14 @@
  *       即为「外层一圈 + 内层一圈」双圈回归。差值棘轮:锚点 = 该文件 HEAD 违规数,只拦新增。
  *   R10 静态区域壳 CSS 禁回潮(2026-12-18 立):globals.css 的 .table-shell 与 surfaces.css 的
  *       .shell-page-fallback 基础规则禁止出现非零 border 声明(静态壳靠圆角/底色/间距分层,不画四边描边)。
- *   R11 RN 静息卡面禁描边(2026-12-18 立;三层模型收紧到全部 7 角色):RN 样式对象同时含 backgroundColor 为 surface.card、
- *       borderWidth: STROKE_WIDTH.* 与静态 borderColor(*.stroke.<role> / *.line.<role>)即判手写卡面回潮;
+ *   R11 RN 静息卡面禁描边(2026-12-18 立,全部 7 线型):RN 样式对象同时含 backgroundColor 为 surface.card、
+ *       borderWidth: STROKE_WIDTH.* 与静态 borderColor(*.line.<role>)即判手写卡面回潮;
  *       浮层/弹层/停靠条/可点击控件/选择态(条件 borderColor)/带 stroke-exempt: <理由> 的显式豁免除外。
  *       差值棘轮:锚点 = 该文件 HEAD 违规数,只拦新增。
- *   R12 页面层禁颜色角色(2026-12-18 立):页面/业务层(apps/web、apps/extension、apps/mobile-rn/src、
- *       packages/app/src)出现 *-stroke-<role> 即红,只能写 *-line-<role>;stroke 角色降级为
- *       packages 组件内部实现细节(浮层/控件/卡面由组件自己选色,页面只回答“这条线是什么用途”)。
  *   R13 页面层手写输入控件禁自带描边(2026-12-18 立):页面/业务层裸 <input>/<textarea>/<select>
- *       的 className 同时带 border 与 border-(stroke|line)-* ⇒ 绕过共享 Input/InputShell 自绘边框。
+ *       的 className 同时带 border 与 border-line-* ⇒ 绕过共享 Input/InputShell 自绘边框。
  *       checkbox/radio/file/hidden/range/color/submit 等非文本控件、sr-only、border-0、带
  *       stroke-exempt: <理由> 的显式豁免除外。差值棘轮:锚点 = 该文件 HEAD 违规数,只拦新增。
- *   R14 未实施(有因,2026-12-18):RN 路由页(screens/)直接写 borderColor: tokens.stroke.<role>
- *       暂不设卡口——同期有并发会话在批量美化 RN 路由页(实测 48 个文件在途),新增卡口会把对方
- *       在途改动一律判红,违反"不扰动并发会话"约束。RN 页面层的线由组件给(cardSurface / Section /
- *       Input 壳),现有 tokens.stroke.* 属存量,随页面改造被组件替代;该批次合入后再立项补卡口。
  *
  * 用法: node scripts/check-border-system.mjs [--staged] [--worktree]
  * 退出: 0 通过 / 1 违规 / 2 无法判定
@@ -98,13 +91,9 @@ if (picked.error) {
 const face = picked.face
 const isStaged = face === 'staged'
 
-/** 7 角色(2026-12-18 三层模型:页面不选色;原 warning/success/info/brand-ai 与 6 个 -soft 档已删) */
-const ROLES = ['subtle', 'default', 'strong', 'inverse', 'focus', 'selected', 'danger']
-const ROLE_SET = new Set(ROLES)
-
-/** 线型语义(2026-12-18 立):页面层唯一可选的描边句柄,契约表 = packages/design-tokens/src/line-roles.ts。
+/** 7 线型(2026-12-19 单层化定稿,全端唯一描边词汇;契约表 = packages/design-tokens/src/line-roles.ts)。
  *  用途只有 5 个(divider/container/focus/selected/danger);container-strong 是 container 的状态变体,
- *  inverse 是深色表面的上下文,两者都不新增语义。 */
+ *  inverse 是深色表面的上下文,两者都不新增语义。本文件顶上的名单只是取用拷贝,单一真相在契约表。 */
 const LINE_ROLES = [
   'divider',
   'container',
@@ -115,24 +104,23 @@ const LINE_ROLES = [
   'danger',
 ]
 const LINE_ROLE_SET = new Set(LINE_ROLES)
-/** 组件层(packages/ui-react、ui-native、design-tokens)是唯一允许直接写 stroke 颜色角色的地方,
- *  也就是描边的“颜料”;页面/业务层只回答用途。判据落在 PAGE_LAYER 的正向命中上,组件层无需单独匹配。 */
-/** 页面/业务层:只许 line 线型,出现 stroke 角色即 R12。
- *  apps/miniapp-taro 已退役(机主 2026-12 定档不再维护),不纳入 R12 强制改名面,
- *  仍按原 R3 的 stroke 角色白名单检查,不再新增迁移成本。 */
+/** 页面/业务层:只许 line 线型(R13 判面)。 */
 const PAGE_LAYER = /^(?:apps\/(?:web|extension|mobile-rn)|packages\/app)\//
-const ALPHA_ROLES = new Set(['subtle', 'default', 'strong', 'inverse'])
+/** alpha 线型 4 个(必须 rgba());不透明 3 个(focus/selected/danger)允许 hex/rgb/rgba。 */
+const ALPHA_ROLES = new Set(['divider', 'container', 'container-strong', 'inverse'])
 const roleKeyOf = (role) => role.replace(/-([a-z])/g, (_, c) => c.toUpperCase())
-const LEGACY_VAR = /--color-(stroke-field|border-medium|border-light|border|input|ring)(?![\w-])/
+const LEGACY_VAR = /--color-(?:stroke-[a-z-]+|border-medium|border-light|border|input|ring)(?![\w-])/
 const LEGACY_CLASS =
   /^(?:border-(?:border|input|ring|border-medium|border-light|master-[a-z-]+)|ring-(?:ring|border|border-medium|master-[a-z-]+)|outline-(?:border|input|ring|master-[a-z-]+))(?:\/[\d.]+)?$/
 /** 全工具前缀的旧描边颜色类(防回潮,含带变体前缀与透明度后缀的写法) */
 const LEGACY_UTIL =
   /(?<![A-Za-z0-9_/.$\-])(?:[A-Za-z0-9_\-\[\]&=>~*+.%#]+:)*!?(?:bg|text|fill|stroke|divide|placeholder|decoration|from|via|to|shadow|caret|accent|outline|ring|border(?:-[trblxyse])?)-(?:border|input|ring|border-medium|border-light)(?:\/[\d.]+)?(?![A-Za-z0-9_-])/
-/** field 档已并入 default(2026-12-18):旧字段/旧类/旧变量名一律防回潮 */
-const LEGACY_STROKE_FIELD =
-  /(?<![A-Za-z0-9_/.$\-])(?:[A-Za-z0-9_\-\[\]&=>~*+.%#]+:)*!?(?:bg|divide|outline|ring|border(?:-[trblxyse])?)-stroke-field(?:\/[\d.]+)?(?![A-Za-z0-9_-])/
-const LEGACY_STROKE_FIELD_RN = /\bstrokeField\b|\bstroke\??\.field\b/
+/** 第二套 stroke 颜色角色已删除(2026-12-19 单层化):任何 *-stroke-<role> 工具类一律禁回潮 */
+const LEGACY_STROKE_UTIL =
+  /(?<![A-Za-z0-9_/.$\-])(?:[A-Za-z0-9_\-\[\]&=>~*+.%#]+:)*!?(?:bg|text|fill|stroke|divide|placeholder|decoration|from|via|to|shadow|caret|accent|outline|ring|border(?:-[trxytrblse])?)-(?:stroke-(?:subtle|default|strong|inverse|focus|selected|danger|field))(?:\/[\d.]+)?(?![A-Za-z0-9_-])/
+/** RN/TS 侧旧 stroke 表引用:stroke.<role> 点访问、strokeField、RnStrokeTokens 类型 */
+const LEGACY_STROKE_RN =
+  /\b(?:tokens|tk|tone)\.stroke\b|\bstroke\??\.(?:subtle|default|strong|inverse|focus|selected|danger|field)\b|\bstrokeField\b|\bRnStrokeTokens\b/
 const SCAN_ROOTS = [
   'apps/web/src',
   'apps/web/app',
@@ -190,6 +178,23 @@ const INLINE_VALUE_ALLOW =
  * 取不到(该面没有这份 blob)⇒ null,调用方判 exit 2;派生失败 ⇒ 当场 exit 2,不回落另一面。
  */
 let stagedBlobCache = null
+
+// HEAD 基线里的旧 stroke 命名归一化为 7 线型语义，供 R8/R9/R11/R13 棘轮对锚(改名不算新增)
+function normalizeHeadStroke(src) {
+  if (!src) return src
+  const roleMap = {
+    subtle: 'divider',
+    default: 'container',
+    strong: 'container-strong',
+    inverse: 'inverse',
+    focus: 'focus',
+    selected: 'selected',
+    danger: 'danger',
+  }
+  return src
+    .replace(/\b(border|ring|outline)-stroke-(subtle|default|strong|inverse|focus|selected|danger)\b/g, (_, p, r) => `${p}-line-${roleMap[r]}`)
+    .replace(/\.stroke\.(subtle|default|strong|inverse|focus|selected|danger)\b/g, (_, r) => `.line.${roleMap[r].replace(/-([a-z])/g, (_, c) => c.toUpperCase())}`)
+}
 
 function readBlob(rel) {
   try {
@@ -416,14 +421,11 @@ function checkCssValue(ruleHint, file, no, prop, value, exemptWidth) {
     const name = m[1]
     if (LEGACY_VAR.test(name)) add('R2', file, no, `${prop} 使用历史别名 ${name}`)
     else {
-      const sm = /^--color-stroke-(.+)$/.exec(name)
       const lm = /^--color-line-(.+)$/.exec(name)
-      if (sm) {
-        if (!ROLE_SET.has(sm[1])) add('R3', file, no, `${prop} 使用非 stroke 角色变量 ${name}`)
-      } else if (lm) {
+      if (lm) {
         if (!LINE_ROLE_SET.has(lm[1])) add('R3', file, no, `${prop} 使用非线型变量 ${name}`)
       } else {
-        add('R3', file, no, `${prop} 使用非描边角色变量 ${name}`)
+        add('R3', file, no, `${prop} 使用非描边线型变量 ${name}`)
       }
     }
   }
@@ -478,35 +480,14 @@ function checkCssValue(ruleHint, file, no, prop, value, exemptWidth) {
   }
 }
 
-function roleSuffixCheck(utilKind, role, opacity, file, no, token) {
-  if (!ROLE_SET.has(role)) {
-    add(
-      'R3',
-      file,
-      no,
-      `${token} 角色 ${role} 不在描边角色名单(7 角色:subtle/default/strong/inverse/focus/selected/danger)`,
-    )
-    return
-  }
-  if (opacity !== undefined) {
-    add(
-      'R6',
-      file,
-      no,
-      `${token} 描边角色禁叠 /${opacity}(淡边改浅底色 bg-xxx/N + 图标/文字色,不画描边;要边界用原值)`,
-    )
-    return
-  }
-}
-
-/** 线型后缀校验(2026-12-18 立):页面层只认 7 个线型键,用途只有 5 个。 */
+/** 7 线型后缀校验(2026-12-19 单层化):全端唯一词汇,禁叠 /N。 */
 function lineSuffixCheck(utilKind, role, opacity, file, no, token) {
   if (!LINE_ROLE_SET.has(role)) {
     add(
       'R3',
       file,
       no,
-      `${token} 线型 ${role} 不在线型名单(divider/container/container-strong/inverse/focus/selected/danger;契约表 line-roles.ts)`,
+      `${token} 线型 ${role} 不在 7 线型名单(divider/container/container-strong/inverse/focus/selected/danger;契约表 line-roles.ts)`,
     )
     return
   }
@@ -515,21 +496,6 @@ function lineSuffixCheck(utilKind, role, opacity, file, no, token) {
     return
   }
   void utilKind
-}
-
-/** R12 差值棘轮(2026-12-18 定档,§12e):索引面(本次提交的新增行)整条判红;
- *  全量/工作树面按「该文件 HEAD 同模式计数」只拦新增、存量只报数——否则页面层尚未改名的
- *  存量会把所有人判红,逼出 --no-verify。 */
-const R12_HEAD_PATTERN = /(?:border(?:-[xytrblse])?-|ring-|outline-)stroke-[A-Za-z0-9-]+/g
-const r12Counts = new Map()
-const r12FirstLine = new Map()
-function r12Note(file, no, detail) {
-  if (isStaged) {
-    add('R12', file, no, detail)
-    return
-  }
-  r12Counts.set(file, (r12Counts.get(file) ?? 0) + 1)
-  if (!r12FirstLine.has(file)) r12FirstLine.set(file, no)
 }
 
 function checkToken(rawToken, file, no, line) {
@@ -556,15 +522,12 @@ function checkToken(rawToken, file, no, line) {
     if (/^border-(?:[xytrblse]-)?transparent$/.test(token)) return
     const sm = /^border(?:-[xytrblse])?-stroke-(.+?)(?:\/(\d+))?$/.exec(token)
     if (sm) {
-      if (PAGE_LAYER.test(file)) {
-        r12Note(
-          file,
-          no,
-          `${token} 页面层禁止使用 stroke 颜色角色,改用 border-line-<divider|container|container-strong|inverse|focus|selected|danger>`,
-        )
-        return
-      }
-      roleSuffixCheck('border', sm[1], sm[2], file, no, token)
+      add(
+        'R2',
+        file,
+        no,
+        `${token} 使用已删除的第二套 stroke 颜色角色,改 border-line-<divider|container|container-strong|inverse|focus|selected|danger>`,
+      )
       return
     }
     const lm = /^border(?:-[xytrblse])?-line-(.+?)(?:\/(\d+))?$/.exec(token)
@@ -573,7 +536,7 @@ function checkToken(rawToken, file, no, line) {
       return
     }
     if (LEGACY_CLASS.test(token) || /^border-(?:border|input|ring|light|master-)/.test(token)) {
-      add('R2', file, no, `${token} 是历史描边别名,须改 stroke 角色`)
+      add('R2', file, no, `${token} 是历史描边别名,须改 7 线型 border-line-*`)
       return
     }
     if (
@@ -583,7 +546,7 @@ function checkToken(rawToken, file, no, line) {
       add('R4', file, no, `${token} 宽度超出三档或使用任意值`)
       return
     }
-    add('R3', file, no, `${token} 不在描边白名单(颜色只认 stroke 角色)`)
+    add('R3', file, no, `${token} 不在描边白名单(颜色只认 7 线型 border-line-<role>)`)
     return
   }
   if (token.startsWith('ring')) {
@@ -596,11 +559,7 @@ function checkToken(rawToken, file, no, line) {
     }
     const sm = /^ring-stroke-(.+?)(?:\/(\d+))?$/.exec(token)
     if (sm) {
-      if (PAGE_LAYER.test(file)) {
-        r12Note(file, no, `${token} 页面层禁止使用 stroke 颜色角色,改用 ring-line-<role>`)
-        return
-      }
-      roleSuffixCheck('ring', sm[1], sm[2], file, no, token)
+      add('R2', file, no, `${token} 使用已删除的第二套 stroke 颜色角色,改 ring-line-<role>`)
       return
     }
     const lm = /^ring-line-(.+?)(?:\/(\d+))?$/.exec(token)
@@ -609,10 +568,10 @@ function checkToken(rawToken, file, no, line) {
       return
     }
     if (LEGACY_CLASS.test(token) || /^ring-(?:border|ring|master-)/.test(token)) {
-      add('R2', file, no, `${token} 是历史 ring 别名,须改 stroke 角色`)
+      add('R2', file, no, `${token} 是历史 ring 别名,须改 7 线型 ring-line-*`)
       return
     }
-    add('R3', file, no, `${token} 不在 ring 白名单(只认 stroke 角色/透明/背景遮罩)`)
+    add('R3', file, no, `${token} 不在 ring 白名单(只认 7 线型/透明/背景遮罩)`)
     return
   }
   if (token.startsWith('outline')) {
@@ -623,11 +582,7 @@ function checkToken(rawToken, file, no, line) {
     }
     const sm = /^outline-stroke-(.+?)(?:\/(\d+))?$/.exec(token)
     if (sm) {
-      if (PAGE_LAYER.test(file)) {
-        r12Note(file, no, `${token} 页面层禁止使用 stroke 颜色角色,改用 outline-line-<role>`)
-        return
-      }
-      roleSuffixCheck('outline', sm[1], sm[2], file, no, token)
+      add('R2', file, no, `${token} 使用已删除的第二套 stroke 颜色角色,改 outline-line-<role>`)
       return
     }
     const lm = /^outline-line-(.+?)(?:\/(\d+))?$/.exec(token)
@@ -636,15 +591,15 @@ function checkToken(rawToken, file, no, line) {
       return
     }
     if (LEGACY_CLASS.test(token) || /^outline-(?:border|ring|primary)/.test(token)) {
-      add('R2', file, no, `${token} 是历史 outline 别名,须改 stroke 角色`)
+      add('R2', file, no, `${token} 是历史 outline 别名,须改 7 线型 outline-line-*`)
       return
     }
-    add('R3', file, no, `${token} 不在 outline 白名单(只认 stroke 角色)`)
+    add('R3', file, no, `${token} 不在 outline 白名单(只认 7 线型 outline-line-*)`)
     return
   }
 }
 
-// R1 · 角色源头:7 角色(alpha 4 个 + 不透明 3 个)× 亮/暗两套,alpha 角色只允许 rgba(),不允许转指其他色板
+// R1 · 线型源头:7 线型(alpha 4 个 + 不透明 3 个)× 亮/暗两套,直写色值;alpha 只允许 rgba(),禁 var() 转指
 {
   const css = readBlob('packages/design-tokens/src/styles/tokens.css')
   if (css === null) {
@@ -652,105 +607,40 @@ function checkToken(rawToken, file, no, line) {
     process.exit(2)
   }
   const seen = new Map()
+  const TOKENS_REL = 'packages/design-tokens/src/styles/tokens.css'
   css.split(/\r?\n/).forEach((raw, i) => {
     const line = raw.replace(/\/\*.*?\*\//g, '')
-    const m = /^\s*--color-stroke-([a-z-]+)\s*:\s*([^;]+);/.exec(line)
-    if (!m) return
-    const role = m[1]
-    const value = m[2].trim()
-    if (role.endsWith('-rgb')) {
-      if (!ROLE_SET.has(role.slice(0, -4)) || !/^\d+\s*,\s*\d+\s*,\s*\d+$/.test(value))
-        add(
-          'R1',
-          'packages/design-tokens/src/styles/tokens.css',
-          i + 1,
-          `不透明角色通道三元组非法: stroke-${role}`,
-        )
+    if (/^\s*--color-stroke-[a-z-]+\s*:/.test(line)) {
+      add('R1', TOKENS_REL, i + 1, '第二套 stroke 颜色角色不得回潮(7 线型是唯一描边词汇)')
       return
     }
-    if (!ROLE_SET.has(role)) {
-      add(
-        'R1',
-        'packages/design-tokens/src/styles/tokens.css',
-        i + 1,
-        `未知描边角色 stroke-${role}`,
-      )
-      return
-    }
-    if (/^var\(/.test(value)) {
-      add(
-        'R1',
-        'packages/design-tokens/src/styles/tokens.css',
-        i + 1,
-        `stroke-${role} 不得 var() 转指: ${value}`,
-      )
-    } else if (ALPHA_ROLES.has(role) && !/^rgba\(/.test(value)) {
-      add(
-        'R1',
-        'packages/design-tokens/src/styles/tokens.css',
-        i + 1,
-        `alpha 角色 stroke-${role} 必须用 rgba(): ${value}`,
-      )
-    } else if (!ALPHA_ROLES.has(role) && !/^(?:#[0-9a-f]{3,8}|rgba?\()/i.test(value)) {
-      add(
-        'R1',
-        'packages/design-tokens/src/styles/tokens.css',
-        i + 1,
-        `不透明角色 stroke-${role} 值非法: ${value}`,
-      )
-    }
-    seen.set(role, (seen.get(role) ?? 0) + 1)
-  })
-  for (const role of ROLES) {
-    const n = seen.get(role) ?? 0
-    if (n < 2) {
-      add(
-        'R1',
-        'packages/design-tokens/src/styles/tokens.css',
-        0,
-        `stroke-${role} 需同时定义亮/暗两套(当前 ${n} 处)`,
-      )
-    }
-  }
-
-  // R1 补 · 线型语义(2026-12-18):7 个线型键必须齐全,且只能 var() 指向合法 stroke 角色,
-  // 不另存第二份色值(否则 line 会变成第二个颜色源头)。
-  const lineSeen = new Set()
-  css.split(/\r?\n/).forEach((raw, i) => {
-    const line = raw.replace(/\/\*.*?\*\//g, '')
     const m = /^\s*--color-line-([a-z-]+)\s*:\s*([^;]+);/.exec(line)
     if (!m) return
     const role = m[1]
     const value = m[2].trim()
     if (!LINE_ROLE_SET.has(role)) {
-      add('R1', 'packages/design-tokens/src/styles/tokens.css', i + 1, `未知线型角色 line-${role}`)
+      add('R1', TOKENS_REL, i + 1, `未知线型 line-${role}`)
       return
     }
-    lineSeen.add(role)
-    const target = /^var\(--color-stroke-([a-z-]+)\)$/.exec(value)
-    if (!target || !ROLE_SET.has(target[1])) {
-      add(
-        'R1',
-        'packages/design-tokens/src/styles/tokens.css',
-        i + 1,
-        `line-${role} 必须 var() 指向 --color-stroke-<role>,实际 ${value}`,
-      )
+    if (/^var\(/.test(value)) {
+      add('R1', TOKENS_REL, i + 1, `line-${role} 必须直写色值,不得 var() 转指: ${value}`)
+    } else if (ALPHA_ROLES.has(role) && !/^rgba\(/.test(value)) {
+      add('R1', TOKENS_REL, i + 1, `alpha 线型 line-${role} 必须用 rgba(): ${value}`)
+    } else if (!ALPHA_ROLES.has(role) && !/^(?:#[0-9a-f]{3,8}|rgba?\()/i.test(value)) {
+      add('R1', TOKENS_REL, i + 1, `不透明线型 line-${role} 值非法: ${value}`)
     }
+    seen.set(role, (seen.get(role) ?? 0) + 1)
   })
   for (const role of LINE_ROLES) {
-    if (!lineSeen.has(role)) {
-      add(
-        'R1',
-        'packages/design-tokens/src/styles/tokens.css',
-        0,
-        `缺少线型 line-${role}(7 个线型键必须齐全)`,
-      )
+    const n = seen.get(role) ?? 0
+    if (n < 2) {
+      add('R1', TOKENS_REL, 0, `line-${role} 需同时定义亮/暗两套(当前 ${n} 处)`)
     }
   }
 }
 
-// R1 补二 · 线型名单 ↔ 契约表对账(2026-12-18):本文件顶上的 LINE_ROLES 只是取用拷贝,
-// 单一真相在 packages/design-tokens/src/line-roles.ts。两份名单漂移 ⇒ R12 的放行/判红整张错位。
+// R1 补二 · 线型名单 ↔ 契约表对账:本文件顶上的 LINE_ROLES 只是取用拷贝,
+// 单一真相在 packages/design-tokens/src/line-roles.ts。两份名单漂移 ⇒ 守门整张错位。
 {
   const contract = readBlob('packages/design-tokens/src/line-roles.ts')
   if (contract === null) {
@@ -758,61 +648,27 @@ function checkToken(rawToken, file, no, line) {
     process.exit(2)
   }
   const block = /export const LINE_ROLES\s*=\s*\{([\s\S]*?)\n\}\s*as const/.exec(contract)
-  const keys = block ? [...block[1].matchAll(/^\s{2}'?([a-z-]+)'?:\s*\{/gm)].map((x) => x[1]) : []
-  const same = keys.length === LINE_ROLES.length && keys.every((k) => LINE_ROLE_SET.has(k))
+  const entries = block
+    ? [...block[1].matchAll(/^\s{2}'?([a-z-]+)'?:\s*'(--color-[a-z-]+)'/gm)]
+    : []
+  const keys = entries.map((x) => x[1])
+  const varsOk = entries.every(([, key, v]) => v === `--color-line-${key}`)
+  const same = keys.length === LINE_ROLES.length && keys.every((k) => LINE_ROLE_SET.has(k)) && varsOk
   if (!same) {
     add(
       'R1',
       'packages/design-tokens/src/line-roles.ts',
       0,
-      `契约表 LINE_ROLES 键[${keys.join(',') || '解析失败'}] 与守门名单[${LINE_ROLES.join(',')}] 不一致`,
+      `契约表 LINE_ROLES[${keys.join(',') || '解析失败'}] 与守门名单[${LINE_ROLES.join(',')}]/--color-line-<role> 不一致`,
     )
   }
 }
 
-// R5 · 四张角色表齐全 + 宽度单一源
+// R5 · 四张线型表齐全且只含 7 线型 + 宽度单一源(2026-12-19 单层化)
 {
-  const SOURCES = [
-    ['packages/design-tokens/src/styles/tokens.css', (role) => `--color-stroke-${role}:`],
-    ['packages/design-tokens/src/tailwind-preset.ts', (role) => role],
-    ['packages/design-tokens/src/rn-tokens.ts', (role) => role],
-    ['packages/design-tokens/src/token-registry.ts', (role) => `--color-stroke-${role}`],
-  ]
-  for (const [rel, needle] of SOURCES) {
-    const src = readBlob(rel)
-    if (src === null) {
-      console.error(`[check-border-system] 无法读取 ${rel},按未判定 exit 2`)
-      process.exit(2)
-    }
-    if (rel.endsWith('tailwind-preset.ts') && !/stroke\s*:\s*\{/.test(src)) {
-      add('R5', rel, 0, '缺少 stroke 角色表')
-    }
-    for (const role of ROLES) {
-      const n = needle(role)
-      const key = roleKeyOf(role)
-      const presetStroke = rel.includes('tailwind-preset')
-        ? (() => {
-            const start = src.indexOf('stroke: {')
-            if (start === -1) return ''
-            const tail = src.slice(start, start + 3000)
-            const end = tail.indexOf('\n        },')
-            return end === -1 ? tail : tail.slice(0, end)
-          })()
-        : ''
-      const present = rel.includes('tailwind-preset')
-        ? new RegExp(`['"]?(?:${role}|${key})['"]?\\s*:`).test(presetStroke)
-        : rel.endsWith('rn-tokens.ts')
-          ? new RegExp(`\\b${key}\\s*:`).test(src)
-          : src.includes(n)
-      if (!present) add('R5', rel, 0, `缺角色 ${role}`)
-    }
-  }
-  // R5 补 · 角色溢出:任何一张角色表多出 7 角色之外的新档 ⇒ 红。
-  // 源头 tokens.css 由 R1「未知描边角色」先拦;这里堵的是只改副本(tailwind/rn/registry)的漏网,
-  // 以及把退役档(如 field)重新塞回副本的写法。
-  const strokeBlocksOf = (src) => {
+  const blocksOf = (src, ns) => {
     const out = []
-    const re = /stroke\s*:\s*\{/g
+    const re = new RegExp(`${ns}\\s*:\\s*\\{`, 'g')
     let m
     while ((m = re.exec(src))) {
       let i = m.index + m[0].length
@@ -827,25 +683,79 @@ function checkToken(rawToken, file, no, line) {
     }
     return out
   }
-  const strokeKeysOf = (block) =>
+  const keysOf = (block) =>
     [...block.matchAll(/(?:^|[\s,{])['"]?([a-z][a-z-]*)['"]?\s*:/g)].map((x) => x[1])
-  for (const rel of [
-    'packages/design-tokens/src/tailwind-preset.ts',
-    'packages/design-tokens/src/rn-tokens.ts',
-  ]) {
-    const src = readBlob(rel) ?? ''
-    if (strokeBlocksOf(src).length === 0) add('R5', rel, 0, '缺少 stroke 角色表(无法判定是否溢出)')
-    for (const blockDef of strokeBlocksOf(src)) {
-      for (const key of new Set(strokeKeysOf(blockDef))) {
-        if (!ROLE_SET.has(key)) add('R5', rel, 0, `多出未登记描边角色 ${key}`)
-      }
+  const RN_KEY_TO_ROLE = new Map(LINE_ROLES.map((r) => [roleKeyOf(r), r]))
+
+  const TOKENS_REL = 'packages/design-tokens/src/styles/tokens.css'
+  const tokensSrc = readBlob(TOKENS_REL)
+  if (tokensSrc === null) {
+    console.error(`[check-border-system] 无法读取 ${TOKENS_REL},按未判定 exit 2`)
+    process.exit(2)
+  }
+  for (const role of LINE_ROLES) {
+    if (!tokensSrc.includes(`--color-line-${role}:`)) add('R5', TOKENS_REL, 0, `缺线型 ${role}`)
+  }
+
+  const PRESET_REL = 'packages/design-tokens/src/tailwind-preset.ts'
+  const presetSrc = readBlob(PRESET_REL)
+  if (presetSrc === null) {
+    console.error(`[check-border-system] 无法读取 ${PRESET_REL},按未判定 exit 2`)
+    process.exit(2)
+  }
+  if (/(?:^|[\s,{])stroke\s*:\s*\{/.test(presetSrc)) {
+    add('R5', PRESET_REL, 0, '第二套 stroke 角色表不得回潮(tokens.css 的 --color-stroke-* 已删除)')
+  }
+  const presetLineBlocks = blocksOf(presetSrc, 'line')
+  if (presetLineBlocks.length === 0) add('R5', PRESET_REL, 0, '缺少 line 线型表')
+  for (const block of presetLineBlocks) {
+    for (const key of new Set(keysOf(block))) {
+      if (!LINE_ROLE_SET.has(key)) add('R5', PRESET_REL, 0, `line 表多出未登记线型 ${key}`)
     }
   }
-  {
-    const rel = 'packages/design-tokens/src/token-registry.ts'
-    const src = readBlob(rel) ?? ''
-    for (const m of src.matchAll(/name:\s*'--color-stroke-([a-z-]+)'/g)) {
-      if (!ROLE_SET.has(m[1])) add('R5', rel, 0, `多出未登记描边角色 ${m[1]}`)
+  const presetJoined = presetLineBlocks.join('\n')
+  for (const role of LINE_ROLES) {
+    if (!new RegExp(`['"]?${role}['"]?\\s*:`).test(presetJoined)) {
+      add('R5', PRESET_REL, 0, `line 表缺线型 ${role}`)
+    }
+  }
+
+  const RN_REL = 'packages/design-tokens/src/rn-tokens.ts'
+  const rnSrc = readBlob(RN_REL)
+  if (rnSrc === null) {
+    console.error(`[check-border-system] 无法读取 ${RN_REL},按未判定 exit 2`)
+    process.exit(2)
+  }
+  if (/(?:^|\n)\s*stroke\s*:\s*\{/.test(rnSrc)) {
+    add('R5', RN_REL, 0, '第二套 stroke 角色表不得回潮(rnTokens 只保留 line 表)')
+  }
+  const rnLineBlocks = blocksOf(rnSrc, 'line')
+  if (rnLineBlocks.length === 0) add('R5', RN_REL, 0, '缺少 line 线型表')
+  for (const block of rnLineBlocks) {
+    for (const key of new Set(keysOf(block))) {
+      if (!RN_KEY_TO_ROLE.has(key)) add('R5', RN_REL, 0, `line 表多出未登记线型键 ${key}`)
+    }
+  }
+  const rnJoined = rnLineBlocks.join('\n')
+  for (const role of LINE_ROLES) {
+    const key = roleKeyOf(role)
+    if (!new RegExp(`\\b${key}\\s*:`).test(rnJoined)) {
+      add('R5', RN_REL, 0, `line 表缺线型 ${role}(${key})`)
+    }
+  }
+
+  const REG_REL = 'packages/design-tokens/src/token-registry.ts'
+  const registrySrc = readBlob(REG_REL)
+  if (registrySrc === null) {
+    console.error(`[check-border-system] 无法读取 ${REG_REL},按未判定 exit 2`)
+    process.exit(2)
+  }
+  if (/name:\s*'--color-stroke-/.test(registrySrc)) {
+    add('R5', REG_REL, 0, 'token-registry 不得回潮 --color-stroke-* 条目')
+  }
+  for (const role of LINE_ROLES) {
+    if (!registrySrc.includes(`'--color-line-${role}'`)) {
+      add('R5', REG_REL, 0, `token-registry 缺线型 --color-line-${role}`)
     }
   }
 
@@ -864,38 +774,7 @@ function checkToken(rawToken, file, no, line) {
   }
   if (!/STROKE_WIDTH_RPX/.test(strokeSrc))
     add('R5', 'packages/design-tokens/src/stroke.ts', 0, '缺少小程序 STROKE_WIDTH_RPX 换算')
-
-  // R5 补 · 线型表(2026-12-18):tailwind-preset 必须有 line 组且七键齐全,
-  // 否则 v3 两端(miniapp-taro / mobile-rn)写 border-line-* 时静默生成不出规则。
-  const presetSrc = readBlob('packages/design-tokens/src/tailwind-preset.ts') ?? ''
-  const lineBlockStart = presetSrc.indexOf('line: {')
-  if (lineBlockStart === -1) {
-    add('R5', 'packages/design-tokens/src/tailwind-preset.ts', 0, '缺少 line 线型表')
-  } else {
-    const tail = presetSrc.slice(lineBlockStart, lineBlockStart + 1200)
-    const end = tail.indexOf('\n        },')
-    const block = end === -1 ? tail : tail.slice(0, end)
-    for (const role of LINE_ROLES) {
-      const key = role.includes('-') ? `'${role}'` : role
-      if (!new RegExp(`['"]?${key.replace(/'/g, '')}['"]?\\s*:`).test(block)) {
-        add('R5', 'packages/design-tokens/src/tailwind-preset.ts', 0, `line 表缺线型 ${role}`)
-      }
-    }
-  }
-  const registrySrc = readBlob('packages/design-tokens/src/token-registry.ts') ?? ''
-  for (const role of LINE_ROLES) {
-    if (!registrySrc.includes(`--color-line-${role}`)) {
-      add(
-        'R5',
-        'packages/design-tokens/src/token-registry.ts',
-        0,
-        `token-registry 缺线型 --color-line-${role}`,
-      )
-    }
-  }
-}
-
-// 组装待审判行:工作树全量;索引面仅本次新增行
+}// 组装待审判行:工作树全量;索引面仅本次新增行
 const lines = []
 const stageFiles = new Set()
 if (isStaged) {
@@ -1037,15 +916,15 @@ for (const file of filesToScan) {
     if (file !== 'packages/design-tokens/src/token-registry.ts' && LEGACY_VAR.test(line)) {
       add('R2', file, no, `历史描边变量已禁用: ${LEGACY_VAR.exec(line)?.[0]}`)
     }
-    if (file !== 'packages/design-tokens/src/token-registry.ts') {
+    {
       const legacyUtil = LEGACY_UTIL.exec(line)
       if (legacyUtil) add('R2', file, no, `历史描边工具类已禁用: ${legacyUtil[0]}`)
-      const legacyFieldUtil = LEGACY_STROKE_FIELD.exec(line)
-      if (legacyFieldUtil)
-        add('R2', file, no, `stroke-field 已并入 default,禁止回潮: ${legacyFieldUtil[0]}`)
-      const legacyFieldRn = LEGACY_STROKE_FIELD_RN.exec(line)
-      if (legacyFieldRn)
-        add('R2', file, no, `描边 field 档已并入 default,禁止回潮: ${legacyFieldRn[0]}`)
+      const legacyStrokeUtil = LEGACY_STROKE_UTIL.exec(line)
+      if (legacyStrokeUtil)
+        add('R2', file, no, `旧 stroke 颜色角色已删除,改 7 线型 line-*: ${legacyStrokeUtil[0]}`)
+      const legacyStrokeRn = LEGACY_STROKE_RN.exec(line)
+      if (legacyStrokeRn)
+        add('R2', file, no, `旧 stroke 描边表已删除,改 tokens.line.<role>: ${legacyStrokeRn[0]}`)
     }
 
     // CSS 声明式检查(含 TS/TSX 内联 CSS 字符串)
@@ -1064,26 +943,21 @@ for (const file of filesToScan) {
           if (!value) continue
           if (/^(?:string|number|ColorValue)\b/.test(value)) continue
           if (
-            /#[0-9a-f]{3,8}\b|(?:rgba?|hsla?|oklch)\s*\(|var\(\s*--color-(?!stroke-|line-)/i.test(
-              value,
-            )
+            /#[0-9a-f]{3,8}\b|(?:rgba?|hsla?|oklch)\s*\(|var\(\s*--color-(?!line-)/i.test(value)
           ) {
-            if (
-              !INLINE_VALUE_ALLOW.test(value) &&
-              !/var\(\s*--color-(?:stroke|line)-/.test(value)
-            ) {
-              add('R3', file, no, `${prop} 内联原始色值/非角色变量: ${value.slice(0, 70)}`)
+            if (!INLINE_VALUE_ALLOW.test(value) && !/var\(\s*--color-line-/.test(value)) {
+              add('R3', file, no, `${prop} 内联原始色值/非线型变量: ${value.slice(0, 70)}`)
             }
           } else {
             const strLit = /^['"]([^'"]+)['"]$/.exec(value)
             if (
               strLit &&
               !/^(?:transparent|currentColor|none|inherit)$/.test(strLit[1]) &&
-              !/^var\(--color-(?:stroke|line)-/.test(strLit[1])
+              !/^var\(--color-line-/.test(strLit[1])
             ) {
-              add('R3', file, no, `${prop} 静态色值不在角色白名单: ${strLit[1]}`)
-            } else if (!INLINE_VALUE_ALLOW.test(value) && !/stroke|line/i.test(value)) {
-              add('R3', file, no, `${prop} 值未体现 stroke/line 角色: ${value.slice(0, 70)}`)
+              add('R3', file, no, `${prop} 静态色值不在线型白名单: ${strLit[1]}`)
+            } else if (!INLINE_VALUE_ALLOW.test(value) && !/line/i.test(value)) {
+              add('R3', file, no, `${prop} 值未体现 line 线型: ${value.slice(0, 70)}`)
             }
           }
         }
@@ -1150,34 +1024,6 @@ for (const file of filesToScan) {
   }
 }
 
-// R12 · 差值棘轮收口:对全量/工作树面，把「页面层 stroke 颜色角色」按文件与 HEAD 计数比对，只拦新增。
-if (!isStaged && r12Counts.size) {
-  let headR12 = new Map()
-  try {
-    headR12 = catBatch(
-      ROOT,
-      [...r12Counts.keys()].map((f) => `HEAD:${f}`),
-    )
-  } catch (e) {
-    console.error(
-      `[check-border-system] ⏭ 未判定:R12 取 HEAD 基线失败(${e instanceof Error ? e.message : String(e)})`,
-    )
-    process.exit(2)
-  }
-  for (const [rel, count] of r12Counts) {
-    const headSrc = headR12.get(`HEAD:${rel}`) ?? ''
-    const headCount = (headSrc.match(R12_HEAD_PATTERN) || []).length
-    if (count > headCount) {
-      add(
-        'R12',
-        rel,
-        r12FirstLine.get(rel) ?? 0,
-        `页面层使用 stroke 颜色角色新增 ${count - headCount} 处(HEAD ${headCount} → 当前 ${count});页面层只回答「这条线是什么用途」,改写 border-line-<divider|container|container-strong|inverse|focus|selected|danger>`,
-      )
-    }
-  }
-}
-
 // R8 · 区域容器禁四边描边(L1 区域容器 / L2 卡片不画四边框;2026-12-18 三层模型:全部 7 角色都不许写成四边框)
 // 判据与 .ihui-agent/tmp/stroke-region-audit 同源:TS AST 取结构标签的 className 字符串字面量 token。
 const R8_REGION_TAGS = new Set([
@@ -1231,12 +1077,12 @@ function r8CollectText(node, parts) {
 function r8HasBorderToken(node) {
   const parts = []
   r8CollectText(node, parts)
-  return parts.some((p) => /border-(?:stroke|line)|border-dashed|\bborder\b/.test(p.text))
+  return parts.some((p) => /border-line|border-dashed|\bborder\b/.test(p.text))
 }
 
 function r8FramesOf(rel, src) {
   const frames = []
-  if (!/border-(?:stroke|line)-[a-z-]+/.test(src)) return frames
+  if (!/border-line-[a-z-]+/.test(src)) return frames
   if (
     !/<(?:div|section|article|aside|header|footer|main|nav|form|fieldset|ul|ol|dl|figure|details)[\s>]/.test(
       src,
@@ -1270,9 +1116,7 @@ function r8FramesOf(rel, src) {
           const toks = joined.split(/\s+/).filter(Boolean)
           const openText = node.getText(sf)
           const hasAllBorder = toks.some((t) => /^border(?:-2)?$/.test(r8BareToken(t)))
-          const hasStroke = toks.some((t) =>
-            /^border-(?:stroke|line)-[a-z-]+$/.test(r8BareToken(t)),
-          )
+          const hasStroke = toks.some((t) => /^border-line-[a-z-]+$/.test(r8BareToken(t)))
           if (hasAllBorder && hasStroke) {
             const keep =
               /\bbg-popover\b/.test(joined) ||
@@ -1284,7 +1128,7 @@ function r8FramesOf(rel, src) {
               /(?:hover|focus|focus-visible|focus-within|active|data-\[|group-|peer-|aria-)[^\s]*:border/.test(
                 joined,
               ) ||
-              toks.some((t) => /^!?ring-(?:stroke|line)-/.test(t)) ||
+              toks.some((t) => /^!?ring-line-/.test(t)) ||
               /\brole="(?:dialog|alertdialog|menu|listbox|tooltip|button|tab|option|checkbox|radio|switch|combobox|textbox)"/.test(
                 openText,
               )
@@ -1341,7 +1185,7 @@ if (r8Current.length) {
   }
   for (const { rel, frames } of r8Current) {
     const headSrc = headMap.get(`HEAD:${rel}`) ?? null
-    const headFrames = headSrc ? r8FramesOf(rel, headSrc) : []
+    const headFrames = headSrc ? r8FramesOf(rel, normalizeHeadStroke(headSrc)) : []
     if (frames.length > headFrames.length) {
       const where = frames
         .slice(0, 3)
@@ -1401,7 +1245,7 @@ function r9FramesOf(rel, src) {
       const isProvider = R9_SHELL_TAGS.has(tag)
       const hasAllBorder =
         toks.some((t) => /^!?border(?:-2)?$/.test(t)) &&
-        toks.some((t) => /border-(?:stroke|line)-/.test(t)) &&
+        toks.some((t) => /border-line-/.test(t)) &&
         !toks.some((t) => /^!?border-0$/.test(t))
       const ownsFocus =
         toks.some((t) => t.includes('focus-within:') && /border/.test(t)) ||
@@ -1447,7 +1291,7 @@ if (r9Current.length) {
   }
   for (const { rel, frames } of r9Current) {
     const headSrc = headMap.get(`HEAD:${rel}`) ?? null
-    const headFrames = headSrc ? r9FramesOf(rel, headSrc) : []
+    const headFrames = headSrc ? r9FramesOf(rel, normalizeHeadStroke(headSrc)) : []
     if (frames.length > headFrames.length) {
       const where = frames
         .slice(0, 3)
@@ -1576,7 +1420,7 @@ function r11FramesOf(rel, src) {
           /^STROKE_WIDTH\.(?:base|hairline|emphasis)$/.test(bw) &&
           /\.surface\.card\b/.test(bg) &&
           !/[?:]|\|\||&&/.test(bg) &&
-          /\.(?:stroke|line)\.(?:subtle|default|strong|inverse|focus|selected|danger|divider|container|container-strong)$/.test(
+          /\.line\.(?:divider|container|container-strong|containerStrong|inverse|focus|selected|danger)$/.test(
             bc,
           ) &&
           !/[?:]|\|\||&&/.test(bc)
@@ -1629,7 +1473,7 @@ if (r11Current.length) {
   }
   for (const { rel, frames } of r11Current) {
     const headSrc = headMap.get(`HEAD:${rel}`) ?? null
-    const headFrames = headSrc ? r11FramesOf(rel, headSrc) : []
+    const headFrames = headSrc ? r11FramesOf(rel, normalizeHeadStroke(headSrc)) : []
     if (frames.length > headFrames.length) {
       const where = frames
         .slice(0, 3)
@@ -1692,7 +1536,7 @@ function r13FramesOf(rel, src) {
         const drawsOwnFrame =
           !skip &&
           toks.some((t) => /^!?border(?:-[trblxyse])?(?:-2)?$/.test(t)) &&
-          toks.some((t) => /border-(?:stroke|line)-/.test(t))
+          toks.some((t) => /border-line-/.test(t))
         if (drawsOwnFrame) {
           const line0 = sf.getLineAndCharacterOfPosition(open.getStart(sf)).line
           const near = [
@@ -1741,7 +1585,7 @@ if (r13Current.length) {
   }
   for (const { rel, frames } of r13Current) {
     const headSrc = headMap.get(`HEAD:${rel}`) ?? null
-    const headFrames = headSrc ? r13FramesOf(rel, headSrc) : []
+    const headFrames = headSrc ? r13FramesOf(rel, normalizeHeadStroke(headSrc)) : []
     if (frames.length > headFrames.length) {
       const where = frames
         .slice(0, 3)
@@ -1759,19 +1603,19 @@ if (r13Current.length) {
 
 if (violations.length === 0) {
   console.log(
-    `[check-border-system] ✅ 描边体系 ${ROLES.length} 角色 + 三档宽度白名单通过(${isStaged ? '索引面' : '工作树'})`,
+    `[check-border-system] ✅ 描边体系 ${LINE_ROLES.length} 个线型 + 三档宽度白名单通过(${isStaged ? '索引面' : '工作树'})`,
   )
   process.exit(0)
 }
 console.error(`[check-border-system] ❌ 发现 ${violations.length} 条描边违规:`)
-const shown = violations.slice(0, 200)
+const shown = process.env.IHUI_BORDER_SHOW_ALL ? violations : violations.slice(0, 200)
 for (const v of shown) {
   console.error(`  ${v.rule} ${v.file}${v.line ? `:${v.line}` : ''} — ${v.detail}`)
 }
 if (violations.length > shown.length)
   console.error(`  … 另有 ${violations.length - shown.length} 条`)
 console.error(
-  '修复:页面层只认 7 个线型(border-line-*/ring-line-*/outline-line-*;divider/container/container-strong/inverse/focus/selected/danger,契约表 line-roles.ts);组件层(packages/ui-react、ui-native、design-tokens)保留 stroke 角色(subtle/default/strong/inverse/focus/selected/danger)。描边禁叠 /N(淡边用浅底色 bg-xxx/N + 图标/文字色,不画描边),宽度只认三档(STROKE_WIDTH / border / border-2 / 2rpx / 4rpx)。',
+  '修复:全端只认 7 个线型(border-line-*/ring-line-*/outline-line-*/--color-line-*/tokens.line.*;divider/container/container-strong/inverse/focus/selected/danger,契约表 line-roles.ts);旧 stroke-* 第二套命名已删除,不得回潮。描边禁叠 /N(要更淡用 divider,不要调透明度),宽度只认三档(STROKE_WIDTH / border / border-2 / 2rpx / 4rpx)。',
 )
 process.exit(1)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

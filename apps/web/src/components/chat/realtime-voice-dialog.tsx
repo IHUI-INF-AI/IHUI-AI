@@ -59,7 +59,7 @@ const STATE_TONE: Record<
     soft: 'bg-muted',
     core: 'bg-foreground',
     dot: 'bg-muted-foreground',
-    line: 'border-stroke-strong',
+    line: 'border-line-container-strong',
   },
   connecting: {
     soft: 'bg-amber-400',
@@ -169,7 +169,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
           size="icon-xl"
           variant="icon-muted"
           aria-label={t('closeAria')}
-          className="rounded-md border border-stroke-subtle bg-card text-muted-foreground shadow-elevation-sm transition-transform active:scale-95 [&_svg]:size-4"
+          className="rounded-md border border-line-divider bg-card text-muted-foreground shadow-elevation-sm transition-transform active:scale-95 [&_svg]:size-4"
           onClick={() => {
             voice.stop()
             onClose()
@@ -228,7 +228,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
             <span
               aria-hidden
               className={cn(
-                'pointer-events-none absolute h-40 w-40 animate-ping rounded-2xl border border-stroke-default',
+                'pointer-events-none absolute h-40 w-40 animate-ping rounded-2xl border border-line-container',
                 tone.line,
               )}
               style={{ animationDuration: '2.6s' }}
@@ -236,7 +236,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
             <span
               aria-hidden
               className={cn(
-                'pointer-events-none absolute h-40 w-40 animate-ping rounded-2xl border border-stroke-default',
+                'pointer-events-none absolute h-40 w-40 animate-ping rounded-2xl border border-line-container',
                 tone.line,
               )}
               style={{ animationDuration: '2.6s', animationDelay: '1.3s' }}
@@ -357,7 +357,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
           <Button
             variant="outline"
             type="button"
-            className="rounded-md border border-stroke-default bg-card px-5 py-1.5 text-size-body-sm font-medium text-foreground shadow-elevation-sm transition-transform active:scale-95"
+            className="rounded-md border border-line-container bg-card px-5 py-1.5 text-size-body-sm font-medium text-foreground shadow-elevation-sm transition-transform active:scale-95"
             onClick={voice.interrupt}
           >
             {t('interrupt')}

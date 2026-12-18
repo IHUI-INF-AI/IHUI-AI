@@ -41,7 +41,7 @@ export default function Introduction({
             {agents.map((agent) => (
               <View
                 key={agent.id}
-                className="mr-sm mb-[12rpx] px-[20rpx] py-xs rounded-md border border-stroke-selected bg-primary/10"
+                className="mr-sm mb-[12rpx] px-[20rpx] py-xs rounded-md border border-line-selected bg-primary/10"
                 onClick={() => onAgentClick?.(agent)}
                 hoverClass="opacity-60"
               >

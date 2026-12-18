@@ -66,7 +66,7 @@ export default function ManualAiChatPage() {
             <li>方式一:左侧栏顶部"新建对话"按钮</li>
             <li>
               方式二:快捷键{' '}
-              <kbd className="font-[weight:inherit] rounded border border-stroke-default bg-muted px-1.5 py-0.5 text-label">
+              <kbd className="font-[weight:inherit] rounded border border-line-container bg-muted px-1.5 py-0.5 text-label">
                 Ctrl + K
               </kbd>
               (Mac 用{' '}
@@ -95,25 +95,25 @@ export default function ManualAiChatPage() {
         <div className="font-[weight:inherit] rounded-lg bg-card p-3 space-y-3 text-body text-muted-foreground">
           <ul className="ml-4 list-disc space-y-1">
             <li>
-              <kbd className="font-[weight:inherit] rounded border border-stroke-default bg-muted px-1.5 py-0.5 text-label">
+              <kbd className="font-[weight:inherit] rounded border border-line-container bg-muted px-1.5 py-0.5 text-label">
                 Enter
               </kbd>
               :发送
             </li>
             <li>
-              <kbd className="font-[weight:inherit] rounded border border-stroke-default bg-muted px-1.5 py-0.5 text-label">
+              <kbd className="font-[weight:inherit] rounded border border-line-container bg-muted px-1.5 py-0.5 text-label">
                 Shift + Enter
               </kbd>
               :换行(消息内多行)
             </li>
             <li>
-              <kbd className="font-[weight:inherit] rounded border border-stroke-default bg-muted px-1.5 py-0.5 text-label">
+              <kbd className="font-[weight:inherit] rounded border border-line-container bg-muted px-1.5 py-0.5 text-label">
                 ↑
               </kbd>
               (输入框空时):编辑上一条消息
             </li>
             <li>
-              <kbd className="font-[weight:inherit] rounded border border-stroke-default bg-muted px-1.5 py-0.5 text-label">
+              <kbd className="font-[weight:inherit] rounded border border-line-container bg-muted px-1.5 py-0.5 text-label">
                 Esc
               </kbd>
               :停止 AI 流式输出

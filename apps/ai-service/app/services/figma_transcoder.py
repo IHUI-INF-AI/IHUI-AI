@@ -409,7 +409,7 @@ _SYSTEM_PROMPT = """你是资深前端工程师,把 Figma 设计稿节点树还�
 硬性约束(违反即废):
 1. 样式只用 Tailwind 类名;圆角只允许档位 rounded-xs/sm/md/lg/xl/2xl/full(真圆头像可 rounded-full),禁止 rounded-[任意值] 与内联 borderRadius 数字。
 2. 禁止 !important;禁止 emoji 当图标 —— 图标一律 import { X } from 'lucide-react' 渲染 <X className="h-4 w-4" />。
-3. 颜色尽量映射到语义类(bg-card/bg-background/text-foreground/border-stroke-default 等),取不到语义档时才用十六进制任意值。
+3. 颜色尽量映射到语义类(bg-card/bg-background/text-foreground/border-line-container 等),取不到语义档时才用十六进制任意值。
 4. 禁止单边 border-t/b/l/r 当分割线,用间距或背景对比;禁止 mask-image/linear-gradient 边缘淡出。
 5. 尺寸参考节点 box(px):w-[Npx]/h-[Npx]/p-[Npx] 这类任意值允许,优先贴近 spacing 档位。
 6. 输出单个默认导出的函数组件,附最少必要的 props 类型;代码放在一个 ```tsx 围栏内,不要输出解释文字。"""

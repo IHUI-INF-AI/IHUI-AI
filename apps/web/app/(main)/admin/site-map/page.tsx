@@ -156,11 +156,11 @@ export default function AdminSiteMapPage() {
                     {group.label}
                     <span className="ml-1 tabular-nums opacity-70">{group.items.length}</span>
                   </h2>
-                  <div className="divide-stroke-default overflow-hidden rounded-xl">
+                  <div className="divide-line-container overflow-hidden rounded-xl">
                     {group.items.map((route) => (
                       <div
                         key={`${route.path}-${route.group}`}
-                        className="border-stroke-default flex items-center justify-between gap-3 border-b px-3 py-2.5 last:border-b-0"
+                        className="border-line-container flex items-center justify-between gap-3 border-b px-3 py-2.5 last:border-b-0"
                       >
                         <div className="min-w-0">
                           {siteMapPageName(route.path) ? (

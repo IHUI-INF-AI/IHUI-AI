@@ -314,7 +314,7 @@ export function DocumentAnnotationsPanel({
           rows={3}
           maxLength={4000}
           placeholder={t('composerPlaceholder')}
-          className="font-[weight:inherit] w-full resize-none rounded-md border border-stroke-subtle bg-background px-2 py-1.5 text-label text-foreground placeholder:text-muted-foreground/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+          className="font-[weight:inherit] w-full resize-none rounded-md border border-line-divider bg-background px-2 py-1.5 text-label text-foreground placeholder:text-muted-foreground/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
           data-testid="annotation-composer"
         />
         <div className="flex items-center justify-between gap-2">
@@ -338,7 +338,7 @@ export function DocumentAnnotationsPanel({
       </div>
 
       {error ? (
-        <div className="mx-3 mt-2 rounded-md border border-stroke-danger bg-rose-50 px-2 py-1.5 text-size-caption text-rose-600 dark:bg-rose-950/30 dark:text-rose-300">
+        <div className="mx-3 mt-2 rounded-md border border-line-danger bg-rose-50 px-2 py-1.5 text-size-caption text-rose-600 dark:bg-rose-950/30 dark:text-rose-300">
           {error}
         </div>
       ) : null}
@@ -366,11 +366,11 @@ export function DocumentAnnotationsPanel({
                 key={root.id}
                 tabIndex={-1}
                 className={cn(
-                  'rounded-lg border border-stroke-default p-2.5 outline-none transition-shadow',
+                  'rounded-lg border border-line-container p-2.5 outline-none transition-shadow',
                   root.status === 'resolved'
                     ? 'bg-emerald-50/40 dark:bg-emerald-950/10'
-                    : 'border-stroke-subtle bg-muted/20',
-                  focused && 'ring-2 ring-stroke-selected ring-offset-1',
+                    : 'border-line-divider bg-muted/20',
+                  focused && 'ring-2 ring-line-selected ring-offset-1',
                 )}
                 data-testid="document-annotation-thread"
                 data-annotation-id={root.id}
@@ -397,7 +397,7 @@ export function DocumentAnnotationsPanel({
                   </span>
                 ) : null}
                 {root.excerpt ? (
-                  <blockquote className="mt-1.5 line-clamp-2 border-l-2 border-stroke-subtle pl-2 text-size-badge text-muted-foreground">
+                  <blockquote className="mt-1.5 line-clamp-2 border-l-2 border-line-divider pl-2 text-size-badge text-muted-foreground">
                     {root.excerpt}
                   </blockquote>
                 ) : null}
@@ -406,7 +406,7 @@ export function DocumentAnnotationsPanel({
                 </p>
 
                 {rootReplies.length > 0 ? (
-                  <div className="mt-2 space-y-1.5 border-l border-stroke-subtle pl-2">
+                  <div className="mt-2 space-y-1.5 border-l border-line-divider pl-2">
                     {rootReplies.map((reply) => (
                       <div key={reply.id} className="text-size-caption">
                         <div className="flex flex-wrap items-center gap-1 text-size-badge text-muted-foreground">
@@ -429,7 +429,7 @@ export function DocumentAnnotationsPanel({
                       rows={2}
                       maxLength={4000}
                       placeholder={t('replyPlaceholder')}
-                      className="w-full resize-none rounded-md border border-stroke-subtle bg-background px-2 py-1 text-size-caption focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+                      className="w-full resize-none rounded-md border border-line-divider bg-background px-2 py-1 text-size-caption focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                       data-testid="annotation-reply-input"
                     />
                     <div className="flex justify-end gap-1">

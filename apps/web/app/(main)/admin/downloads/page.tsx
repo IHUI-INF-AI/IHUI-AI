@@ -256,7 +256,7 @@ export default function DownloadsPage() {
             <NativeSelect
               value={platform}
               onChange={(e) => setPlatform(e.target.value)}
-              className="h-9 rounded-md border border-stroke-default bg-background px-3 text-body"
+              className="h-9 rounded-md border border-line-container bg-background px-3 text-body"
             >
               <option value="">{t('allPlatforms')}</option>
               {PLATFORM_KEYS.map((k) => (
@@ -272,7 +272,7 @@ export default function DownloadsPage() {
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="h-9 rounded-md border border-stroke-default bg-background px-3 text-body"
+              className="h-9 rounded-md border border-line-container bg-background px-3 text-body"
             />
           </div>
           <div className="space-y-1">
@@ -281,7 +281,7 @@ export default function DownloadsPage() {
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="h-9 rounded-md border border-stroke-default bg-background px-3 text-body"
+              className="h-9 rounded-md border border-line-container bg-background px-3 text-body"
             />
           </div>
         </CardContent>

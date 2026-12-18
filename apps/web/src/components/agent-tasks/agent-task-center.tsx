@@ -601,7 +601,7 @@ export function AgentTaskCenter({ variant = 'page', onToggleTechnical }: AgentTa
                 placeholder={ta('goalPlaceholder')}
                 maxLength={20_000}
                 rows={4}
-                className="w-full resize-none rounded-md border border-stroke-default bg-background px-3 py-2 text-body outline-none transition-colors placeholder:text-muted-foreground focus:border-stroke-focus"
+                className="w-full resize-none rounded-md border border-line-container bg-background px-3 py-2 text-body outline-none transition-colors placeholder:text-muted-foreground focus:border-line-focus"
                 data-testid="agent-task-goal"
               />
               <p className="text-right text-badge text-muted-foreground">{goal.length} / 20000</p>
@@ -616,7 +616,7 @@ export function AgentTaskCenter({ variant = 'page', onToggleTechnical }: AgentTa
                     key={example}
                     type="button"
                     onClick={() => setGoal(example)}
-                    className="h-auto rounded-md border border-stroke-default bg-muted/30 px-2.5 py-1 text-caption text-muted-foreground hover:border-stroke-strong hover:text-foreground"
+                    className="h-auto rounded-md border border-line-container bg-muted/30 px-2.5 py-1 text-caption text-muted-foreground hover:border-line-container-strong hover:text-foreground"
                   >
                     {example}
                   </Button>

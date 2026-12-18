@@ -205,7 +205,7 @@ export function AiInputBar({
                 '',
                 'ml-auto inline-flex max-w-[180px] items-center gap-1 rounded-md px-2 text-label',
                 'text-foreground transition-colors hover:bg-muted',
-                'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+                'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
               )}
               aria-label={modelLabel}
             >
@@ -218,7 +218,7 @@ export function AiInputBar({
             <DropdownMenu.Content
               align="center"
               sideOffset={6}
-              className="z-popover max-h-80 w-64 overflow-y-auto rounded-md border border-stroke-default bg-popover p-1 shadow-elevation-md"
+              className="z-popover max-h-80 w-64 overflow-y-auto rounded-md border border-line-container bg-popover p-1 shadow-elevation-md"
             >
               <DropdownMenu.Label className="px-2 py-1 text-label text-muted-foreground">
                 {modelLabel}

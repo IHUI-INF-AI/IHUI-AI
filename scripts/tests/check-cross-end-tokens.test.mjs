@@ -239,8 +239,8 @@ test('R4:同名 CSS 变量而值不同必须判红;同值必须放过', () => {
 test('R4:--color-line-* 的 var() 别名必须解引用后比较(同色不判漂移,真漂移照红)', () => {
   const css = {
     ...FIX_CSS,
-    '--color-stroke-danger': '#dc2626',
-    '--color-line-danger': 'var(--color-stroke-danger)',
+    '--color-danger': '#dc2626',
+    '--color-line-danger': 'var(--color-danger)',
   }
   const leaves = [{ path: 'line.danger', value: '#dc2626' }]
   assert.equal(
@@ -251,10 +251,10 @@ test('R4:--color-line-* 的 var() 别名必须解引用后比较(同色不判漂
       registered: {},
     }).drift.length,
     0,
-    'line.danger #dc2626 ↔ --color-line-danger → var(--color-stroke-danger) → #dc2626 同值,不得判漂移',
+    'line.danger #dc2626 ↔ --color-line-danger → var(--color-danger) → #dc2626 同值,不得判漂移',
   )
   // 反向对照:别名链指向的色与 RN 不同 ⇒ 必须照红(证明不是把比较关掉了)
-  const cssBad = { ...css, '--color-stroke-danger': '#000000' }
+  const cssBad = { ...css, '--color-danger': '#000000' }
   assert.equal(
     checkBasePalette({
       leavesByConst: { rnLightTokens: leaves },

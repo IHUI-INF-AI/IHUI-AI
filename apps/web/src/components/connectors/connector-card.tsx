@@ -63,7 +63,7 @@ export function ConnectorCard({
   ) as [ConnectorCapability, boolean][]
 
   return (
-    <div className="flex flex-col gap-2.5 ui-card rounded-lg border bg-card p-3 transition-colors hover:border-stroke-strong">
+    <div className="flex flex-col gap-2.5 ui-card rounded-lg border bg-card p-3 transition-colors hover:border-line-container-strong">
       <div className="flex items-start gap-2.5">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
           <PlatformIcon type={entry.type} size={22} />

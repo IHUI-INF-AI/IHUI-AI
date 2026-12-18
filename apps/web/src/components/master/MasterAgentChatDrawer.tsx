@@ -146,7 +146,7 @@ export function MasterAgentChatDrawer({
           {agent.description}
         </p>
       )}
-      <p className="mt-4 rounded-md border border-stroke-subtle bg-master-canvas px-3 py-2 text-size-caption leading-5 text-master-ink-muted">
+      <p className="mt-4 rounded-md border border-line-divider bg-master-canvas px-3 py-2 text-size-caption leading-5 text-master-ink-muted">
         {t('emptyTip')}
       </p>
     </div>
@@ -168,9 +168,9 @@ export function MasterAgentChatDrawer({
         role="dialog"
         aria-modal="true"
         aria-label={t('chatAria', { name: displayName })}
-        className="relative flex h-full w-full max-w-[560px] flex-col border-l border-stroke-subtle bg-master-surface shadow-elevation-xl"
+        className="relative flex h-full w-full max-w-[560px] flex-col border-l border-line-divider bg-master-surface shadow-elevation-xl"
       >
-        <header className="flex shrink-0 items-center gap-3 border-b border-stroke-subtle px-4 py-3">
+        <header className="flex shrink-0 items-center gap-3 border-b border-line-divider px-4 py-3">
           <AgentAvatar name={displayName} size="md" />
           <div className="min-w-0 flex-1">
             <div className="flex min-w-0 items-center gap-1.5">
@@ -242,7 +242,7 @@ export function MasterAgentChatDrawer({
         {historyOpen && (
           <div
             data-testid="agent-chat-history-panel"
-            className="max-h-72 shrink-0 overflow-y-auto border-b border-stroke-subtle bg-master-canvas px-3 py-2"
+            className="max-h-72 shrink-0 overflow-y-auto border-b border-line-divider bg-master-canvas px-3 py-2"
           >
             <div className="mb-1.5 flex items-center justify-between gap-2">
               <p className="text-size-caption font-medium text-master-ink-muted">

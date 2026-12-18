@@ -591,10 +591,10 @@ describe('AgentProgressTrigger — v5 内联文字按钮', () => {
     expect(trigger.getAttribute('aria-expanded')).toBe('true')
   })
 
-  it('trigger 默认态含背景色 + 描边(v6 bg-card + border-stroke-default)', () => {
+  it('trigger 默认态含背景色 + 描边(v6 bg-card + border-line-container)', () => {
     render(<AgentProgressTrigger />)
     const trigger = screen.getByTestId('agent-progress-trigger')
-    // 2026-08 升级:trigger 样式从 v6 的 bg-card + border-stroke-default 改为更通用的 bg-muted hover:bg-accent(INPUT_ATTACHMENT_BAR_BTN_BASE),
+    // 2026-08 升级:trigger 样式从 v6 的 bg-card + border-line-container 改为更通用的 bg-muted hover:bg-accent(INPUT_ATTACHMENT_BAR_BTN_BASE),
     // 测试相应调整:验证有背景色类 + hover 反馈
     expect(trigger.className).toContain('bg-muted')
     expect(trigger.className).toContain('hover:bg-accent')

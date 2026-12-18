@@ -559,7 +559,7 @@ export default function EduAiLearnMapPage() {
                     {topicLessons.map((lesson) => (
                       <li
                         key={lesson.id}
-                        className="flex items-center gap-3 rounded-lg border border-stroke-default p-3 transition-colors hover:bg-accent"
+                        className="flex items-center gap-3 rounded-lg border border-line-container p-3 transition-colors hover:bg-accent"
                       >
                         <div className="flex h-10 w-14 shrink-0 items-center justify-center overflow-hidden rounded-md bg-primary/10">
                           {coverSrc(lesson.coverImage) ? (

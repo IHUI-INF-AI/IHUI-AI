@@ -176,10 +176,10 @@ export function MemberCard() {
                 variant="bare"
                 onClick={() => checkInMut.mutate()}
                 disabled={checkedIn}
-                className={`h-auto mt-3 inline-flex items-center gap-1.5 rounded-md border border-stroke-default px-4 py-1.5 text-label transition-colors ${
+                className={`h-auto mt-3 inline-flex items-center gap-1.5 rounded-md border border-line-container px-4 py-1.5 text-label transition-colors ${
                   checkedIn
-                    ? 'border-stroke-default text-muted-foreground'
-                    : 'border-stroke-selected text-primary hover:bg-cta hover:text-cta-foreground'
+                    ? 'border-line-container text-muted-foreground'
+                    : 'border-line-selected text-primary hover:bg-cta hover:text-cta-foreground'
                 }`}
               >
                 <CalendarCheck className="h-3.5 w-3.5" />

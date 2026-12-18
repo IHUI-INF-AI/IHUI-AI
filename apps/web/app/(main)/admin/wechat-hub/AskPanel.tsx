@@ -274,7 +274,7 @@ export default function AskPanel({ accountId }: { accountId: string }) {
                       {copiedKey === 'sql' ? '已复制' : '复制 SQL'}
                     </Button>
                   </div>
-                  <p className="rounded-md border border-stroke-subtle p-2 text-size-label text-muted-foreground whitespace-pre-wrap break-words">
+                  <p className="rounded-md border border-line-divider p-2 text-size-label text-muted-foreground whitespace-pre-wrap break-words">
                     {sqlResult.sql}
                   </p>
                   {copyError?.key === 'sql' ? (

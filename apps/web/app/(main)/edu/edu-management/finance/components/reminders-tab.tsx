@@ -475,7 +475,7 @@ export function RemindersTab({
                 placeholder={t('customPlaceholder')}
                 value={message}
                 onChange={(e) => onMessageChange(e.target.value)}
-                className="flex w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 text-body shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+                className="flex w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-body shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
               />
             </div>
           </div>

@@ -823,7 +823,7 @@ export default function Community() {
                     alignItems: 'center',
                     justifyContent: 'center',
                     borderRadius: rnRadius.md,
-                    border: '2rpx solid var(--color-stroke-default)',
+                    border: '2rpx solid var(--color-line-container)',
                     background: 'var(--color-card)',
                     boxSizing: 'border-box',
                   }}
@@ -847,7 +847,7 @@ export default function Community() {
                     justifyContent: 'center',
                     gap: rpx(12),
                     borderRadius: rnRadius.md,
-                    border: '2rpx solid var(--color-stroke-default)',
+                    border: '2rpx solid var(--color-line-container)',
                     background: 'var(--color-card)',
                     boxSizing: 'border-box',
                   }}
@@ -887,7 +887,7 @@ export default function Community() {
                     paddingLeft: '36px',
                     paddingRight: '76px',
                     borderRadius: rnRadius.md,
-                    border: '1px solid var(--color-stroke-default)',
+                    border: '1px solid var(--color-line-container)',
                     background: 'var(--color-card)',
                     boxSizing: 'border-box',
                   }}
@@ -1046,7 +1046,7 @@ export default function Community() {
                           height: '30px',
                           padding: '0 12px',
                           borderRadius: rnRadius['2xl'],
-                          border: `1px solid ${active ? 'var(--color-cta)' : 'var(--color-stroke-default)'}`,
+                          border: `1px solid ${active ? 'var(--color-cta)' : 'var(--color-line-container)'}`,
                           background: active ? 'var(--color-cta)' : 'var(--color-card)',
                           boxSizing: 'border-box',
                         }}
@@ -1203,7 +1203,7 @@ export default function Community() {
                         display: 'flex',
                         flexDirection: 'column',
                         borderRadius: rnRadius.lg,
-                        border: `1px solid var(--color-stroke-default)`,
+                        border: `1px solid var(--color-line-container)`,
                         background: 'var(--color-card)',
                         overflow: 'hidden',
                         boxSizing: 'border-box',

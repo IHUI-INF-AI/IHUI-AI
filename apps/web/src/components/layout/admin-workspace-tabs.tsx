@@ -414,7 +414,7 @@ export function AdminWorkspaceTabs({ items }: { items?: AdminWorkspaceTab[] }) {
   return (
     <nav
       aria-label={t('workspaceNav')}
-      className="border-stroke-default bg-background sticky top-0 z-20 -mx-4 mb-4 overflow-x-auto border-b px-4"
+      className="border-line-container bg-background sticky top-0 z-20 -mx-4 mb-4 overflow-x-auto border-b px-4"
     >
       <div className="flex min-w-max items-center gap-1 py-2">
         {visible.map((item) => {
@@ -446,7 +446,7 @@ export function AdminWorkspaceTabs({ items }: { items?: AdminWorkspaceTab[] }) {
               <DropdownMenu.Content
                 align="start"
                 sideOffset={6}
-                className="z-[2200] max-h-[60vh] min-w-[10rem] overflow-y-auto rounded-md border border-stroke-strong bg-popover p-1 text-popover-foreground shadow-elevation-md"
+                className="z-[2200] max-h-[60vh] min-w-[10rem] overflow-y-auto rounded-md border border-line-container-strong bg-popover p-1 text-popover-foreground shadow-elevation-md"
               >
                 {hidden.map((item) => (
                   <DropdownMenu.Item key={item.href} asChild>

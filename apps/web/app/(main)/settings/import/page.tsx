@@ -213,7 +213,7 @@ function CliImportSection() {
                     onClick={() => setSource(s.source)}
                     className={cn(
                       'text-label',
-                      !active && 'border-stroke-default text-muted-foreground hover:bg-accent',
+                      !active && 'border-line-container text-muted-foreground hover:bg-accent',
                     )}
                   >
                     <span className="flex-1 truncate">{t(sourceLabelKey(s.source) as never)}</span>
@@ -232,7 +232,7 @@ function CliImportSection() {
           <CardContent className="min-[640px]:p-3 space-y-3 p-3">
             <p className="text-body font-medium">{t('upload')}</p>
             <p className="text-label text-muted-foreground">{t('uploadHint')}</p>
-            <label className="flex cursor-pointer flex-col items-center gap-2 rounded-md border border-dashed border-stroke-default p-3 text-center transition-colors hover:bg-accent">
+            <label className="flex cursor-pointer flex-col items-center gap-2 rounded-md border border-dashed border-line-container p-3 text-center transition-colors hover:bg-accent">
               <FileUp className="h-6 w-6 text-muted-foreground" />
               <span className="text-label text-muted-foreground">{t('dragDrop')}</span>
               <input
@@ -295,10 +295,10 @@ function CliImportSection() {
                 return (
                   <label
                     key={p.sourceId}
-                    className={`flex cursor-pointer items-start gap-2 rounded-md border border-stroke-default p-2 text-label transition-colors ${
+                    className={`flex cursor-pointer items-start gap-2 rounded-md border border-line-container p-2 text-label transition-colors ${
                       checked
-                        ? 'border-stroke-selected bg-primary/5'
-                        : 'border-stroke-default hover:bg-accent'
+                        ? 'border-line-selected bg-primary/5'
+                        : 'border-line-container hover:bg-accent'
                     }`}
                   >
                     <input

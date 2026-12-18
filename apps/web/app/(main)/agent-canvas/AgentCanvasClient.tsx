@@ -442,7 +442,7 @@ export function AgentCanvasClient({ onSwitchToCanvas }: { onSwitchToCanvas?: () 
           >
             {/* Controls/MiniMap 默认白底(xyflow 硬编码),深色模式下用 token 覆盖,
                 按钮图标继承全局 text-foreground(白),不覆盖 bg 会白底白图标看不清 */}
-            <Controls className="!ui-card rounded-lg !border !border-stroke-default !bg-card !shadow-elevation-sm [&_button]:!bg-card [&_button]:!border-stroke-default [&_button]:!text-foreground [&_button:hover]:!bg-muted [&_button]:!border-b" />
+            <Controls className="!ui-card rounded-lg !border !border-line-container !bg-card !shadow-elevation-sm [&_button]:!bg-card [&_button]:!border-line-container [&_button]:!text-foreground [&_button:hover]:!bg-muted [&_button]:!border-b" />
             <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="var(--border)" />
           </ReactFlow>
         </div>

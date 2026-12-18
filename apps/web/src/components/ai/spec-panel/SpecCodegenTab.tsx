@@ -41,7 +41,7 @@ export function SpecCodegenTab({ p }: { p: SpecPanelApi }) {
             disabled={p.confirmLoading}
             className={cn(
               '',
-              'flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md border border-stroke-default bg-background px-3 text-label text-foreground hover:bg-muted/60',
+              'flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md border border-line-container bg-background px-3 text-label text-foreground hover:bg-muted/60',
               p.confirmLoading && 'cursor-not-allowed opacity-60',
             )}
           >

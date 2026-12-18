@@ -1000,7 +1000,7 @@ function TableShapeView({ shape }: { shape: PptxTableShape }) {
               {row.map((cell, ci) => (
                 <td
                   key={ci}
-                  className="overflow-hidden border border-stroke-strong px-[0.5cqw] py-[0.3cqw] align-top"
+                  className="overflow-hidden border border-line-container-strong px-[0.5cqw] py-[0.3cqw] align-top"
                   style={{ fontSize: `${(12 * 100) / SLIDE_BASE_PX}cqw`, lineHeight: 1.2 }}
                 >
                   {cell}
@@ -1204,9 +1204,9 @@ function VisualSlideView({
               className={cn(
                 '',
                 [
-                  'absolute z-30 flex min-w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-1 rounded-md px-1.5 text-size-badge font-semibold text-white shadow-elevation-md ring-2 ring-stroke-inverse transition-transform hover:scale-105 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stroke-focus',
+                  'absolute z-30 flex min-w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-1 rounded-md px-1.5 text-size-badge font-semibold text-white shadow-elevation-md ring-2 ring-line-inverse transition-transform hover:scale-105 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus',
                   pin.status === 'resolved' ? 'bg-emerald-600' : 'bg-violet-600',
-                  focusedAnnotationId === pin.id ? 'ring-2 ring-stroke-selected' : '',
+                  focusedAnnotationId === pin.id ? 'ring-2 ring-line-selected' : '',
                 ].join(' '),
               )}
               style={{ left: `${left}%`, top: `${top}%` }}

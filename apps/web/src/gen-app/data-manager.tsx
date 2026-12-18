@@ -219,7 +219,7 @@ export function AppDataManager({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-stroke-default bg-white px-4 py-2 text-body font-medium text-slate-700 hover:bg-slate-50">
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-line-container bg-white px-4 py-2 text-body font-medium text-slate-700 hover:bg-slate-50">
             {importing ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
@@ -242,7 +242,7 @@ export function AppDataManager({
             variant="bare"
             type="button"
             onClick={() => void load()}
-            className="h-auto inline-flex items-center gap-2 rounded-xl border border-stroke-default bg-white px-4 py-2 text-body font-medium text-slate-700 hover:bg-slate-50"
+            className="h-auto inline-flex items-center gap-2 rounded-xl border border-line-container bg-white px-4 py-2 text-body font-medium text-slate-700 hover:bg-slate-50"
           >
             <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
             {t('refresh')}
@@ -253,9 +253,9 @@ export function AppDataManager({
       {(notice || error) && (
         <div
           className={cn(
-            'font-[weight:inherit] flex items-center gap-2 rounded-xl border border-stroke-default px-4 py-3 text-body',
+            'font-[weight:inherit] flex items-center gap-2 rounded-xl border border-line-container px-4 py-3 text-body',
             error
-              ? 'border-stroke-danger bg-rose-50 text-rose-700'
+              ? 'border-line-danger bg-rose-50 text-rose-700'
               : 'bg-emerald-50 text-emerald-700',
           )}
         >
@@ -274,7 +274,7 @@ export function AppDataManager({
         <NativeSelect
           value={status}
           onChange={(event) => setStatus(event.target.value)}
-          className="font-[weight:inherit] rounded-md border border-stroke-default px-3 py-2 text-body"
+          className="font-[weight:inherit] rounded-md border border-line-container px-3 py-2 text-body"
         >
           <option value="">{t('allStatus')}</option>
           <option value="pending">{t('statusPending')}</option>
@@ -318,7 +318,7 @@ export function AppDataManager({
                   <td className="px-4 py-3">
                     <span
                       className={cn(
-                        'inline-flex rounded-md border border-stroke-default px-2 py-0.5 text-caption font-medium',
+                        'inline-flex rounded-md border border-line-container px-2 py-0.5 text-caption font-medium',
                         statusTone(record.status),
                       )}
                     >

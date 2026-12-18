@@ -65,7 +65,7 @@ export function MasterMemoryConfirmDialog({
         <div className="mt-3 flex justify-end gap-2">
           <TapTarget
             type="button"
-            className="rounded-md border border-stroke-default px-2.5 py-1 text-caption text-master-ink-muted"
+            className="rounded-md border border-line-container px-2.5 py-1 text-caption text-master-ink-muted"
             disabled={confirmBusy}
             onClick={onCancel}
           >

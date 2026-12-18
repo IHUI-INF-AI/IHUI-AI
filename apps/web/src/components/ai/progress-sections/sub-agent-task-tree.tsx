@@ -430,7 +430,7 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 pl-3.5">
               {/* 深化K:failureSource 标签 —— 独立于 failureKind,回答"是上游/网络/本地?" */}
               {failureSourceMeta && (
-                <span className="shrink-0 rounded-md border border-stroke-subtle px-1 py-0.5 text-muted-foreground">
+                <span className="shrink-0 rounded-md border border-line-divider px-1 py-0.5 text-muted-foreground">
                   {t(failureSourceMeta.labelKey)}
                 </span>
               )}
@@ -456,7 +456,7 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
       )}
 
       {!collapsed && checklistItems.length > 0 && (
-        <div className="ml-4 border-l border-stroke-subtle pl-2 pt-1">
+        <div className="ml-4 border-l border-line-divider pl-2 pt-1">
           <div className="mb-1 inline-flex items-center gap-1.5 text-size-badge text-muted-foreground/60">
             <Wrench className="h-2.5 w-2.5" aria-hidden />
             {t('subagentUi.toolCallsHeading', { count: checklistItems.length })}
@@ -480,7 +480,7 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
       )}
 
       {!collapsed && subagent.currentTask && (
-        <div className="ml-4 flex items-start gap-1 border-l border-stroke-subtle pl-2 text-size-badge text-muted-foreground/70">
+        <div className="ml-4 flex items-start gap-1 border-l border-line-divider pl-2 text-size-badge text-muted-foreground/70">
           <span className="shrink-0">→</span>
           <span className="break-all">{subagent.currentTask}</span>
         </div>
@@ -488,7 +488,7 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
 
       {/* 改进B:细粒度进度行 —— 运行中显示 阶段 + 轮次 + 工具名,与折叠行 currentTask 摘要不重复 */}
       {!collapsed && subagent.progressPhase && isRunning && (
-        <div className="ml-4 flex flex-wrap items-center gap-x-3 gap-y-0.5 border-l border-stroke-subtle pl-2 pt-0.5 text-size-badge text-muted-foreground/70">
+        <div className="ml-4 flex flex-wrap items-center gap-x-3 gap-y-0.5 border-l border-line-divider pl-2 pt-0.5 text-size-badge text-muted-foreground/70">
           <span>
             <span className="shrink-0">{t('subagentUi.phaseLabel')} </span>
             <span className="text-primary/80">{t(PHASE_LABEL[subagent.progressPhase])}</span>
@@ -528,7 +528,7 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
           onKeyDown={onMenuKeyDown}
           data-testid={`${testId ?? 'subagent-task-tree'}-context-menu`}
           className={cn(
-            'fixed z-popover min-w-[180px] rounded-md border border-stroke-strong bg-popover p-1 text-popover-foreground shadow-elevation-md',
+            'fixed z-popover min-w-[180px] rounded-md border border-line-container-strong bg-popover p-1 text-popover-foreground shadow-elevation-md',
             'animate-in fade-in-0 zoom-in-95 duration-(--duration-unified) ease-unified',
           )}
           style={{ left: menuPos.x, top: menuPos.y }}

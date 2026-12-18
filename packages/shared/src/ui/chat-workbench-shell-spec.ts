@@ -38,7 +38,7 @@ export const WORKBENCH_MAX_PANES = 4
  */
 export const WORKBENCH_LAYOUT = {
   shellClass: 'flex h-[calc(100vh-58px)] w-full overflow-hidden',
-  railClass: 'flex w-[260px] shrink-0 flex-col border-r border-stroke-default bg-muted/30',
+  railClass: 'flex w-[260px] shrink-0 flex-col border-r border-line-container bg-muted/30',
   centerClass: 'min-w-0 flex-1 flex-col overflow-hidden',
 } as const
 

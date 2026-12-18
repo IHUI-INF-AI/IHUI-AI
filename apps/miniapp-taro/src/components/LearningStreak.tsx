@@ -54,7 +54,7 @@ export default function LearningStreak({
               day.signed
                 ? 'bg-warning/10'
                 : day.isToday
-                  ? 'bg-muted border border-dashed border-stroke-default'
+                  ? 'bg-muted border border-dashed border-line-container'
                   : 'bg-muted'
             }`}
           >

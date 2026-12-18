@@ -3054,7 +3054,7 @@ export function AISidePanel() {
             // 底色用卡面而非黑块:厂商图标是 currentColor 线稿,黑底会把深色图标吃掉。
             // transition 只列会变的属性:位置逐帧跟随指针,transition-all 会拖尾;
             // translate / scale 是 Tailwind v4 的独立属性,必须显式列出才有过渡。
-            'fixed z-sticky grid place-items-center rounded-md border border-stroke-default bg-card text-foreground',
+            'fixed z-sticky grid place-items-center rounded-md border border-line-container bg-card text-foreground',
             // P2-10(2026-12-04): 手机端收起固定悬浮球。它 56px 固定在左下角,既压住首屏
             // 卡片描述区,又和新增的底部五 tab 叠在一起;手机改用底栏中间的「AI」按钮,
             // 桌面/平板继续保留可拖拽 FAB。
@@ -3166,7 +3166,7 @@ export function AISidePanel() {
               >
                 <span
                   aria-hidden="true"
-                  className="h-1 w-10 rounded-xs bg-stroke-default/70 transition-[width,background-color] duration-150 group-hover:w-12 group-hover:bg-foreground/30 group-active:w-12 group-active:bg-foreground/45"
+                  className="h-1 w-10 rounded-xs bg-line-container/70 transition-[width,background-color] duration-150 group-hover:w-12 group-hover:bg-foreground/30 group-active:w-12 group-active:bg-foreground/45"
                 />
                 {/* 收起态的解释(2026-12-10 立,2026-12-11 改为常驻):面板被拉近满高会**自动**
                     收成这条输入条,这时必须一直有句话告诉用户"它没坏、点箭头能回去"。
@@ -3511,7 +3511,7 @@ export function AISidePanel() {
                     size="icon"
                     onClick={() => setWorkAreaFullscreen(false)}
                     aria-label={tc('headerActions.exitWorkspaceFullscreen')}
-                    className="border border-stroke-strong bg-popover shadow-elevation-sm"
+                    className="border border-line-container-strong bg-popover shadow-elevation-sm"
                     variant="icon-muted"
                   >
                     <Minimize2 />
@@ -3799,7 +3799,7 @@ export function AISidePanel() {
                       align="end"
                       sideOffset={6}
                       collisionPadding={FLOATING_VIEWPORT_PADDING_PX}
-                      className="pointer-events-auto z-[2200] min-w-[13rem] rounded-md border border-stroke-strong bg-popover p-1 text-popover-foreground shadow-elevation-md"
+                      className="pointer-events-auto z-[2200] min-w-[13rem] rounded-md border border-line-container-strong bg-popover p-1 text-popover-foreground shadow-elevation-md"
                       data-testid="ai-panel-overflow-menu"
                     >
                       <DropdownMenu.Label className={MENU_ITEM_SECTION_CLASS}>
@@ -4149,7 +4149,7 @@ export function AISidePanel() {
               <div
                 aria-hidden="true"
                 data-testid="ai-float-snap-preview"
-                className="pointer-events-none fixed inset-2 z-sticky rounded-xl border-2 border-dashed border-stroke-selected bg-brand-accent-deep/10"
+                className="pointer-events-none fixed inset-2 z-sticky rounded-xl border-2 border-dashed border-line-selected bg-brand-accent-deep/10"
               />
             ) : (
               <div
@@ -4169,7 +4169,7 @@ export function AISidePanel() {
               ref={floatSizeBadgeRef}
               aria-hidden="true"
               data-testid="ai-float-size-badge"
-              className="pointer-events-none absolute bottom-2 right-2 z-30 rounded-md bg-popover px-2 py-1 text-label font-medium tabular-nums text-foreground shadow-elevation-md ring-1 ring-stroke-subtle"
+              className="pointer-events-none absolute bottom-2 right-2 z-30 rounded-md bg-popover px-2 py-1 text-label font-medium tabular-nums text-foreground shadow-elevation-md ring-1 ring-line-divider"
             >
               {Math.round(floatBox.width)} × {Math.round(floatBox.height)}
             </div>

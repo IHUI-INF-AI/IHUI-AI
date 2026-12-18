@@ -195,7 +195,7 @@ export function SpecGenerateForm({
                     'px-3 py-2',
                     selectedTemplate?.id === tpl.id
                       ? 'text-foreground'
-                      : 'border-stroke-default bg-background hover:bg-accent',
+                      : 'border-line-container bg-background hover:bg-accent',
                   )}
                 >
                   <div className="text-body font-medium text-foreground">{tpl.name}</div>

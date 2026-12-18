@@ -120,7 +120,7 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
               onClick={() => void loadList(false)}
               disabled={listLoading}
               aria-label={t('refreshAria')}
-              className="border border-stroke-default bg-master-surface text-master-ink-muted hover:bg-master-soft-2"
+              className="border border-line-container bg-master-surface text-master-ink-muted hover:bg-master-soft-2"
               variant="icon-muted"
             >
               <RefreshCw className={listLoading ? 'animate-spin' : ''} />
@@ -129,7 +129,7 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
               size="icon"
               onClick={onClose}
               aria-label={t('closeAria')}
-              className="border border-stroke-default bg-master-surface text-master-ink-muted hover:bg-master-soft-2"
+              className="border border-line-container bg-master-surface text-master-ink-muted hover:bg-master-soft-2"
               variant="icon-muted"
             >
               <X />
@@ -168,7 +168,7 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
                   <TapTarget
                     type="button"
                     onClick={() => setSelected(dispatch)}
-                    className="w-full rounded-lg border border-stroke-subtle bg-master-canvas px-3 py-2.5 text-left transition hover:border-stroke-default hover:bg-master-surface"
+                    className="w-full rounded-lg border border-line-divider bg-master-canvas px-3 py-2.5 text-left transition hover:border-line-container hover:bg-master-surface"
                   >
                     <div className="flex items-center gap-2">
                       <Network className="h-3.5 w-3.5 shrink-0 text-master-gold" />

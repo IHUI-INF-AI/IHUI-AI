@@ -24,9 +24,9 @@ interface PlanVersionDiffProps {
 
 const KIND_META: Record<PlanStepChangeKind, { key: string; cls: string }> = {
   added: { key: 'kindAdded', cls: 'bg-success-tint text-success-text' },
-  removed: { key: 'kindRemoved', cls: 'bg-danger-tint text-danger-text border-stroke-danger' },
+  removed: { key: 'kindRemoved', cls: 'bg-danger-tint text-danger-text border-line-danger' },
   modified: { key: 'kindModified', cls: 'bg-warning-tint text-warning-amber-text' },
-  unchanged: { key: 'kindUnchanged', cls: 'bg-muted text-muted-foreground border-stroke-strong' },
+  unchanged: { key: 'kindUnchanged', cls: 'bg-muted text-muted-foreground border-line-container-strong' },
 }
 
 /**
@@ -84,7 +84,7 @@ export function PlanVersionDiff({
             const v = e.target.value
             setFromVersion(v === 'live' ? null : Number(v))
           }}
-          className="h-7 cursor-pointer rounded-md border border-stroke-default bg-background px-2.5 text-label font-medium outline-none"
+          className="h-7 cursor-pointer rounded-md border border-line-container bg-background px-2.5 text-label font-medium outline-none"
           aria-label={t('sourceVersionAria')}
         >
           {versions.map((v) => renderOption(v.version, v.label))}
@@ -97,7 +97,7 @@ export function PlanVersionDiff({
             const v = e.target.value
             setToVersion(v === 'live' ? null : Number(v))
           }}
-          className="h-7 cursor-pointer rounded-md border border-stroke-default bg-background px-2.5 text-label font-medium outline-none"
+          className="h-7 cursor-pointer rounded-md border border-line-container bg-background px-2.5 text-label font-medium outline-none"
           aria-label={t('targetVersionAria')}
         >
           {versions.map((v) => renderOption(v.version, v.label))}

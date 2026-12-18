@@ -571,7 +571,7 @@ export default function PricingConsolePage() {
         <div className="flex flex-wrap gap-2">
           <Link
             href="/admin/ai-pricing"
-            className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-stroke-default px-3 py-1.5 text-label hover:bg-muted"
+            className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-line-container px-3 py-1.5 text-label hover:bg-muted"
           >
             <Coins className="size-3" />
             全量价目维护
@@ -581,7 +581,7 @@ export default function PricingConsolePage() {
             type="button"
             onClick={() => backfillCosts.mutate()}
             disabled={backfillCosts.isPending}
-            className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-stroke-default px-3 py-1.5 text-label hover:bg-muted disabled:opacity-50"
+            className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-line-container px-3 py-1.5 text-label hover:bg-muted disabled:opacity-50"
           >
             {backfillCosts.isPending ? (
               <Loader2 className="size-3 animate-spin" />
@@ -595,7 +595,7 @@ export default function PricingConsolePage() {
             type="button"
             onClick={() => quarantineMissingCosts.mutate()}
             disabled={quarantineMissingCosts.isPending}
-            className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-stroke-default px-3 py-1.5 text-label hover:bg-muted disabled:opacity-50"
+            className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-line-container px-3 py-1.5 text-label hover:bg-muted disabled:opacity-50"
           >
             {quarantineMissingCosts.isPending ? (
               <Loader2 className="size-3 animate-spin" />
@@ -609,7 +609,7 @@ export default function PricingConsolePage() {
             type="button"
             onClick={() => sweep.mutate()}
             disabled={sweep.isPending}
-            className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-stroke-default px-3 py-1.5 text-label hover:bg-muted disabled:opacity-50"
+            className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-line-container px-3 py-1.5 text-label hover:bg-muted disabled:opacity-50"
           >
             {sweep.isPending ? (
               <Loader2 className="size-3 animate-spin" />
@@ -623,7 +623,7 @@ export default function PricingConsolePage() {
             type="button"
             onClick={() => cleanupHolds.mutate()}
             disabled={cleanupHolds.isPending}
-            className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-stroke-default px-3 py-1.5 text-label hover:bg-muted disabled:opacity-50"
+            className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-line-container px-3 py-1.5 text-label hover:bg-muted disabled:opacity-50"
           >
             {cleanupHolds.isPending ? (
               <Loader2 className="size-3 animate-spin" />
@@ -637,7 +637,7 @@ export default function PricingConsolePage() {
             type="button"
             onClick={() => syncCatalog.mutate()}
             disabled={syncCatalog.isPending}
-            className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-stroke-default px-3 py-1.5 text-label hover:bg-muted disabled:opacity-50"
+            className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-line-container px-3 py-1.5 text-label hover:bg-muted disabled:opacity-50"
           >
             {syncCatalog.isPending ? (
               <Loader2 className="size-3 animate-spin" />
@@ -954,7 +954,7 @@ export default function PricingConsolePage() {
               type="button"
               onClick={() => backfillCalls.mutate()}
               disabled={backfillCalls.isPending}
-              className="ml-auto inline-flex items-center gap-1 rounded-md border border-stroke-default px-2 py-0.5 hover:bg-muted disabled:opacity-50"
+              className="ml-auto inline-flex items-center gap-1 rounded-md border border-line-container px-2 py-0.5 hover:bg-muted disabled:opacity-50"
             >
               {backfillCalls.isPending ? (
                 <Loader2 className="size-3 animate-spin" />
@@ -968,7 +968,7 @@ export default function PricingConsolePage() {
               type="button"
               onClick={() => syncConfigPrices.mutate()}
               disabled={syncConfigPrices.isPending}
-              className="inline-flex items-center gap-1 rounded-md border border-stroke-default px-2 py-0.5 hover:bg-muted disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-md border border-line-container px-2 py-0.5 hover:bg-muted disabled:opacity-50"
             >
               {syncConfigPrices.isPending ? (
                 <Loader2 className="size-3 animate-spin" />
@@ -1113,7 +1113,7 @@ export default function PricingConsolePage() {
             <NativeSelect
               value={provider}
               onChange={(e) => setProvider(e.target.value)}
-              className="font-[weight:inherit] h-8 rounded-md border border-stroke-default bg-transparent px-2 text-label"
+              className="font-[weight:inherit] h-8 rounded-md border border-line-container bg-transparent px-2 text-label"
             >
               <option value="">全部渠道</option>
               {(ov?.byProvider ?? []).map((p) => (
@@ -1161,7 +1161,7 @@ export default function PricingConsolePage() {
                     <input
                       value={editIn}
                       onChange={(e) => setEditIn(e.target.value)}
-                      className="h-7 w-24 rounded-md border border-stroke-default bg-transparent px-1 text-right"
+                      className="h-7 w-24 rounded-md border border-line-container bg-transparent px-1 text-right"
                     />
                   ) : (
                     <>
@@ -1181,7 +1181,7 @@ export default function PricingConsolePage() {
                     <input
                       value={editOut}
                       onChange={(e) => setEditOut(e.target.value)}
-                      className="h-7 w-24 rounded-md border border-stroke-default bg-transparent px-1 text-right"
+                      className="h-7 w-24 rounded-md border border-line-container bg-transparent px-1 text-right"
                     />
                   ) : (
                     <>
@@ -1231,7 +1231,7 @@ export default function PricingConsolePage() {
                         type="button"
                         onClick={() => save.mutate(m)}
                         disabled={save.isPending}
-                        className="rounded-md border border-stroke-default px-2 py-0.5 hover:bg-muted"
+                        className="rounded-md border border-line-container px-2 py-0.5 hover:bg-muted"
                       >
                         保存
                       </Button>
@@ -1239,7 +1239,7 @@ export default function PricingConsolePage() {
                         variant="outline"
                         type="button"
                         onClick={() => setEditingId(null)}
-                        className="rounded-md border border-stroke-default px-2 py-0.5 hover:bg-muted"
+                        className="rounded-md border border-line-container px-2 py-0.5 hover:bg-muted"
                       >
                         取消
                       </Button>
@@ -1254,7 +1254,7 @@ export default function PricingConsolePage() {
                           setEditIn(String(m.inputPricePer1k))
                           setEditOut(String(m.outputPricePer1k))
                         }}
-                        className="rounded-md border border-stroke-default px-2 py-0.5 hover:bg-muted"
+                        className="rounded-md border border-line-container px-2 py-0.5 hover:bg-muted"
                       >
                         改价
                       </Button>
@@ -1262,7 +1262,7 @@ export default function PricingConsolePage() {
                         variant="outline"
                         type="button"
                         onClick={() => setAuditModel(m.modelId)}
-                        className="rounded-md border border-stroke-default px-2 py-0.5 hover:bg-muted"
+                        className="rounded-md border border-line-container px-2 py-0.5 hover:bg-muted"
                       >
                         历史
                       </Button>
@@ -1289,7 +1289,7 @@ export default function PricingConsolePage() {
               variant="outline"
               type="button"
               onClick={() => setAuditModel(null)}
-              className="font-[weight:inherit] rounded-md border border-stroke-default px-2 py-0.5 text-label hover:bg-muted"
+              className="font-[weight:inherit] rounded-md border border-line-container px-2 py-0.5 text-label hover:bg-muted"
             >
               关闭
             </Button>

@@ -112,7 +112,7 @@ export default function AgentListPanel({
           ) : (
             agents.map((agent) => (
               /* 对齐 RN 共享 AgentScreen card: padding 14dp→28rpx / borderRadius 12dp→24rpx /
-                 border border-stroke-default border.light / bg surface.light(card) */
+                 border border-line-container border.light / bg surface.light(card) */
               <View
                 key={agent.id}
                 className="flex items-center py-[28rpx] px-[28rpx] mb-[24rpx] rounded-lg bg-[var(--color-card)]"

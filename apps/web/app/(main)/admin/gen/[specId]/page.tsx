@@ -88,9 +88,9 @@ export default function GeneratedSpecPage() {
                 data-testid="gen-page-drift-guard"
                 data-blocking={driftBlocking ? 'true' : 'false'}
                 className={cn(
-                  'font-[weight:inherit] flex items-start gap-3 rounded-lg border border-stroke-default px-4 py-3 text-body',
+                  'font-[weight:inherit] flex items-start gap-3 rounded-lg border border-line-container px-4 py-3 text-body',
                   driftBlocking
-                    ? 'border-stroke-danger bg-red-50 text-red-700'
+                    ? 'border-line-danger bg-red-50 text-red-700'
                     : 'bg-amber-50 text-amber-700',
                 )}
               >

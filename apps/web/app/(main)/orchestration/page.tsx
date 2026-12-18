@@ -201,7 +201,7 @@ export default function OrchestrationPage() {
   const status = dashboard?.status
 
   const statItemClass =
-    'flex flex-col items-center justify-center gap-1 rounded-lg border border-stroke-default bg-muted/40 p-3'
+    'flex flex-col items-center justify-center gap-1 rounded-lg border border-line-container bg-muted/40 p-3'
 
   return (
     <PageShell className="space-y-4">
@@ -479,7 +479,7 @@ export default function OrchestrationPage() {
               {events.map((event, i) => (
                 <li
                   key={event.id ?? `${event.event_type}-${i}`}
-                  className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-stroke-default bg-muted/30 px-3 py-2 text-body"
+                  className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-line-container bg-muted/30 px-3 py-2 text-body"
                 >
                   <span
                     className={cn(

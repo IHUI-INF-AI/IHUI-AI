@@ -546,7 +546,7 @@ export function ModelsMarketplace({
       {loading && list.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-3 rounded-xl bg-muted/30 py-12 text-center">
           <div
-            className="h-5 w-5 animate-spin rounded-full border-2 border-stroke-default border-t-stroke-selected"
+            className="h-5 w-5 animate-spin rounded-full border-2 border-line-container border-t-line-selected"
             aria-hidden
           />
           <p className="text-body text-muted-foreground">{tCommon('loading')}</p>
@@ -664,10 +664,10 @@ function FilterChip({
       onClick={onClick}
       className={cn(
         '',
-        'inline-flex items-center gap-1 rounded-md border border-stroke-default px-2.5 text-label font-medium transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
+        'inline-flex items-center gap-1 rounded-md border border-line-container px-2.5 text-label font-medium transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
         active
-          ? 'border-stroke-selected bg-cta text-cta-foreground'
-          : 'border-stroke-default bg-background text-muted-foreground hover:bg-accent hover:text-foreground',
+          ? 'border-line-selected bg-cta text-cta-foreground'
+          : 'border-line-container bg-background text-muted-foreground hover:bg-accent hover:text-foreground',
       )}
     >
       {icon}
@@ -727,7 +727,7 @@ function ModelCardGrid({
           onCardClick(model)
         }
       }}
-      className="group relative flex cursor-pointer flex-col gap-3 p-3 transition-all hover:bg-accent/40 focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus ui-lift"
+      className="group relative flex cursor-pointer flex-col gap-3 p-3 transition-all hover:bg-accent/40 focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus ui-lift"
     >
       {/* 收藏星标按钮(右上角) */}
       <FavoriteStar
@@ -957,7 +957,7 @@ function ModelCardList({
           onCardClick(model)
         }
       }}
-      className="group flex cursor-pointer flex-wrap items-center gap-3 p-3 transition-all hover:bg-accent/40 focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+      className="group flex cursor-pointer flex-wrap items-center gap-3 p-3 transition-all hover:bg-accent/40 focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
     >
       <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-muted text-foreground transition-colors group-hover:bg-cta/10 group-hover:text-primary">
         <BrandIcon vendor={model.provider} size={18} />

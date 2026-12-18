@@ -172,8 +172,8 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
                   aria-pressed={statusFilter === option.key}
                   className={`rounded-md border px-2 py-0.5 text-size-caption transition ${
                     statusFilter === option.key
-                      ? 'border-stroke-selected bg-master-soft-3 text-master-ink'
-                      : 'border-stroke-default bg-master-surface text-master-ink-muted hover:text-master-ink'
+                      ? 'border-line-selected bg-master-soft-3 text-master-ink'
+                      : 'border-line-container bg-master-surface text-master-ink-muted hover:text-master-ink'
                   }`}
                 >
                   {option.label}
@@ -355,7 +355,7 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
                     {source === 'workspace' && (
                       <Link
                         href="/agents/create"
-                        className="ml-auto inline-flex items-center gap-1 rounded-md border border-stroke-default bg-master-surface px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
+                        className="ml-auto inline-flex items-center gap-1 rounded-md border border-line-container bg-master-surface px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
                       >
                         <Plus className="h-3 w-3" />
                         {t('newAgent')}
@@ -392,7 +392,7 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
                       onClick={() =>
                         setExtraPages((prev) => ({ ...prev, [source]: (prev[source] ?? 0) + 1 }))
                       }
-                      className="h-auto mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-stroke-default bg-master-surface px-3 py-2 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
+                      className="h-auto mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-line-container bg-master-surface px-3 py-2 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
                     >
                       {t('showMore', { count: Math.min(pageSize, group.length - shownCount) })}
                       <span className="text-master-ink-faint">

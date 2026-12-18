@@ -585,7 +585,7 @@ export function AiRevisionPanel({
               variant="outline"
               type="button"
               onClick={stop}
-              className="rounded-md border border-stroke-default px-2.5 py-1.5 text-size-caption text-muted-foreground hover:bg-muted"
+              className="rounded-md border border-line-container px-2.5 py-1.5 text-size-caption text-muted-foreground hover:bg-muted"
             >
               {t('reviseStop')}
             </Button>
@@ -847,7 +847,7 @@ export function AiRevisionPanel({
               type="button"
               onClick={() => setAccepted(allHunkIds(diff))}
               disabled={accepted.size === totalHunks}
-              className="rounded-md border border-stroke-default px-2.5 py-1 text-size-caption hover:bg-muted disabled:opacity-40"
+              className="rounded-md border border-line-container px-2.5 py-1 text-size-caption hover:bg-muted disabled:opacity-40"
             >
               {t('reviseAcceptAll')}
             </Button>
@@ -856,7 +856,7 @@ export function AiRevisionPanel({
               type="button"
               onClick={() => setAccepted(new Set())}
               disabled={accepted.size === 0}
-              className="rounded-md border border-stroke-default px-2.5 py-1 text-size-caption hover:bg-muted disabled:opacity-40"
+              className="rounded-md border border-line-container px-2.5 py-1 text-size-caption hover:bg-muted disabled:opacity-40"
             >
               {t('reviseRejectAll')}
             </Button>
@@ -865,7 +865,7 @@ export function AiRevisionPanel({
               type="button"
               onClick={() => void copyMerged()}
               disabled={accepted.size === 0}
-              className="inline-flex items-center gap-1 rounded-md border border-stroke-default px-2.5 py-1 text-size-caption hover:bg-muted disabled:opacity-40"
+              className="inline-flex items-center gap-1 rounded-md border border-line-container px-2.5 py-1 text-size-caption hover:bg-muted disabled:opacity-40"
             >
               {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
               {copied ? t('reviseCopied') : t('reviseCopy')}
@@ -940,7 +940,7 @@ export function AiRevisionPanel({
                     aria-label={t('revisePickProject')}
                     value={pickerProjectId}
                     onChange={(event) => setPickerProjectId(event.target.value)}
-                    className="min-w-0 max-w-[16rem] rounded-md border border-stroke-default bg-background px-2 py-1 text-size-caption"
+                    className="min-w-0 max-w-[16rem] rounded-md border border-line-container bg-background px-2 py-1 text-size-caption"
                   >
                     {projects.map((project) => (
                       <option key={project.id} value={project.id}>
@@ -965,7 +965,7 @@ export function AiRevisionPanel({
                 variant="outline"
                 type="button"
                 onClick={() => setPickerOpen(false)}
-                className="ml-auto rounded-md border border-stroke-default px-2.5 py-1 text-muted-foreground hover:bg-muted"
+                className="ml-auto rounded-md border border-line-container px-2.5 py-1 text-muted-foreground hover:bg-muted"
               >
                 {t('reviseClose')}
               </Button>
@@ -1059,7 +1059,7 @@ function HunkBar({
       className={cn(
         'flex flex-wrap items-center justify-between gap-2 border-y bg-violet-50/70 px-3 py-1.5 text-size-caption dark:bg-violet-950/25',
         compact && 'pl-9',
-        active && 'ring-2 ring-inset ring-stroke-selected',
+        active && 'ring-2 ring-inset ring-line-selected',
       )}
     >
       <span className="text-violet-700 dark:text-violet-300">
@@ -1072,10 +1072,10 @@ function HunkBar({
           aria-pressed={accepted}
           onClick={onAccept}
           className={cn(
-            'rounded-md border border-stroke-default px-2 py-0.5 transition-colors',
+            'rounded-md border border-line-container px-2 py-0.5 transition-colors',
             accepted
               ? 'bg-emerald-600 text-white'
-              : 'border-stroke-default bg-background text-muted-foreground',
+              : 'border-line-container bg-background text-muted-foreground',
           )}
         >
           {acceptLabel}
@@ -1085,10 +1085,10 @@ function HunkBar({
           aria-pressed={!accepted}
           onClick={onReject}
           className={cn(
-            'rounded-md border border-stroke-default px-2 py-0.5 transition-colors',
+            'rounded-md border border-line-container px-2 py-0.5 transition-colors',
             !accepted
-              ? 'border-stroke-danger bg-rose-600 text-white'
-              : 'border-stroke-default bg-background text-muted-foreground hover:border-stroke-danger',
+              ? 'border-line-danger bg-rose-600 text-white'
+              : 'border-line-container bg-background text-muted-foreground hover:border-line-danger',
           )}
         >
           {rejectLabel}

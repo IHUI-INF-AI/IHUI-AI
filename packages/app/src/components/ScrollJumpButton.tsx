@@ -72,7 +72,7 @@ export function ScrollJumpButton({
   const tk = getTokens(colorScheme)
   const iconName = scrollJumpIconName(direction)
   // 色角色 → 本端 token:surface=页面底(web bg-background)、ink=前景墨(web text-foreground)、
-  // hairline=中性描边(web border-stroke-default;§4 描边不得取墨档,故不碰 text/brand)。
+  // hairline=中性描边(web border-line-container;§4 描边不得取墨档,故不碰 text/brand)。
   const themed = {
     backgroundColor: tk.surface.card,
     borderColor: tk.line.containerStrong,

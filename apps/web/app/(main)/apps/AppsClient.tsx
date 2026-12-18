@@ -186,7 +186,7 @@ export function AppsClient() {
             variant="outline"
             type="button"
             onClick={copyPrompt}
-            className="font-[weight:inherit] rounded-md border border-stroke-default px-3 py-1.5 text-body hover:bg-muted"
+            className="font-[weight:inherit] rounded-md border border-line-container px-3 py-1.5 text-body hover:bg-muted"
           >
             {t('copyPrompt')}
           </Button>
@@ -211,7 +211,7 @@ export function AppsClient() {
                 value={appId}
                 onChange={(event) => setAppId(event.target.value)}
                 placeholder="my-dashboard"
-                className="font-[weight:inherit] w-full rounded-md border border-stroke-default bg-background px-2.5 py-1.5 text-body"
+                className="font-[weight:inherit] w-full rounded-md border border-line-container bg-background px-2.5 py-1.5 text-body"
               />
             </label>
             <label className="font-[weight:inherit] space-y-1 text-body">
@@ -222,7 +222,7 @@ export function AppsClient() {
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
                 placeholder={t('myApps')}
-                className="font-[weight:inherit] w-full rounded-md border border-stroke-default bg-background px-2.5 py-1.5 text-body"
+                className="font-[weight:inherit] w-full rounded-md border border-line-container bg-background px-2.5 py-1.5 text-body"
               />
             </label>
             <label className="font-[weight:inherit] space-y-1 text-body">
@@ -232,7 +232,7 @@ export function AppsClient() {
               <NativeSelect
                 value={slot}
                 onChange={(event) => setSlot(event.target.value as CapabilityAppSlot)}
-                className="font-[weight:inherit] w-full rounded-md border border-stroke-default bg-background px-2.5 py-1.5 text-body"
+                className="font-[weight:inherit] w-full rounded-md border border-line-container bg-background px-2.5 py-1.5 text-body"
               >
                 {CAPABILITY_APP_SLOTS.map((item) => (
                   <option key={item} value={item}>
@@ -250,7 +250,7 @@ export function AppsClient() {
               value={json}
               onChange={(event) => setJson(event.target.value)}
               spellCheck={false}
-              className="font-[weight:inherit] min-h-64 w-full rounded-md border border-stroke-default bg-background px-3 py-2 font-mono text-label"
+              className="font-[weight:inherit] min-h-64 w-full rounded-md border border-line-container bg-background px-3 py-2 font-mono text-label"
             />
           </label>
           {issues.length > 0 ? (
@@ -273,7 +273,7 @@ export function AppsClient() {
               variant="outline"
               type="button"
               onClick={resetForm}
-              className="font-[weight:inherit] rounded-md border border-stroke-default px-3 py-1.5 text-body hover:bg-muted"
+              className="font-[weight:inherit] rounded-md border border-line-container px-3 py-1.5 text-body hover:bg-muted"
             >
               {t('reset')}
             </Button>
@@ -336,7 +336,7 @@ export function AppsClient() {
                 variant="bare"
                 type="button"
                 onClick={() => void handleDelete(app)}
-                className="h-auto font-[weight:inherit] rounded-md border border-stroke-default px-2.5 py-1 text-label hover:bg-muted"
+                className="h-auto font-[weight:inherit] rounded-md border border-line-container px-2.5 py-1 text-label hover:bg-muted"
               >
                 {t('delete')}
               </Button>

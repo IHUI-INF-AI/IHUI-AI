@@ -8,7 +8,7 @@
 
 /* 上传按钮容器(对齐原项目 .icon-button:虚线边框 + 浅紫底) */
 .mcd-upload-btn {
-  border: 2rpx dashed var(--color-stroke-default);
+  border: 2rpx dashed var(--color-line-container);
   background: var(--color-muted);
   border-radius: var(--radius-md);
 }
@@ -136,7 +136,7 @@
   flex: 1;
   min-width: 0;
   box-sizing: border-box;
-  border: 2rpx solid var(--color-stroke-default);
+  border: 2rpx solid var(--color-line-container);
   border-radius: var(--radius-md);
   background: var(--color-background);
 }
@@ -191,7 +191,7 @@
   width: 100%;
   margin-top: var(--spacing-xs);
   box-sizing: border-box;
-  border: 2rpx solid var(--color-stroke-default);
+  border: 2rpx solid var(--color-line-container);
   border-radius: var(--radius-md);
   background: var(--color-background);
   line-height: 1.5;
@@ -203,7 +203,7 @@
   justify-content: space-between;
   gap: var(--spacing-sm);
   padding: var(--spacing-sm) var(--spacing-lg) var(--spacing-lg);
-  border-top: 2rpx solid var(--color-stroke-default);
+  border-top: 2rpx solid var(--color-line-container);
 }
 
 .mcd-btn-ghost,

@@ -51,7 +51,7 @@ export function MasterReportGroups({
               v.setSearch('')
               v.setExpandedKey(null)
             }}
-            className="mt-1.5 border border-stroke-default px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
+            className="mt-1.5 border border-line-container px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
           >
             {t('clearSearch')}
           </Button>
@@ -64,7 +64,7 @@ export function MasterReportGroups({
               v.setFilter('all')
               v.setExpandedKey(null)
             }}
-            className="mt-1.5 border border-stroke-default px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
+            className="mt-1.5 border border-line-container px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
           >
             {t('backToAll')}
           </Button>
@@ -79,7 +79,7 @@ export function MasterReportGroups({
         const expanded = v.expandedKey === group.key
         const recent = group.items.slice(0, expanded ? v.expandedLimit : 0)
         return (
-          <li key={group.key} className="rounded-md border border-stroke-subtle">
+          <li key={group.key} className="rounded-md border border-line-divider">
             <TapTarget
               type="button"
               onClick={() => {
@@ -124,7 +124,7 @@ export function MasterReportGroups({
               </div>
             </TapTarget>
             {expanded && recent.length > 0 ? (
-              <ul className="mx-2 border-t border-stroke-subtle px-1 pt-0.5">
+              <ul className="mx-2 border-t border-line-divider px-1 pt-0.5">
                 {recent.map((item) => (
                   <ReportItemRow
                     key={item.id}
@@ -147,7 +147,7 @@ export function MasterReportGroups({
               </ul>
             ) : null}
             {expanded && recent.length < group.items.length ? (
-              <div className="mx-2 border-t border-stroke-subtle px-1 py-1">
+              <div className="mx-2 border-t border-line-divider px-1 py-1">
                 <Button
                   variant="bare"
                   type="button"

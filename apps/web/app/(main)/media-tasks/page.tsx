@@ -363,10 +363,10 @@ export default function MediaTasksPage() {
                   onClick={() => switchFilter(setKindFilter)(kind)}
                   className={cn(
                     'h-auto',
-                    'inline-flex items-center gap-1 rounded-md border border-stroke-default px-2 py-0.5 text-size-caption transition-colors',
+                    'inline-flex items-center gap-1 rounded-md border border-line-container px-2 py-0.5 text-size-caption transition-colors',
                     kindFilter === kind
-                      ? 'border-stroke-selected bg-primary/10 text-primary'
-                      : 'border-stroke-subtle text-muted-foreground hover:bg-muted/40',
+                      ? 'border-line-selected bg-primary/10 text-primary'
+                      : 'border-line-divider text-muted-foreground hover:bg-muted/40',
                   )}
                 >
                   <span className={cn('font-medium', KIND_CLASS[kind])}>{kind}</span>
@@ -412,7 +412,7 @@ export default function MediaTasksPage() {
           )}
 
           {clearInfo && (
-            <div className="rounded-md border border-stroke-selected bg-primary/10 p-3 text-body text-primary">
+            <div className="rounded-md border border-line-selected bg-primary/10 p-3 text-body text-primary">
               {clearInfo}
             </div>
           )}

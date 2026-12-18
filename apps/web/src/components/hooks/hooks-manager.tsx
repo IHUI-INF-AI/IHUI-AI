@@ -55,7 +55,7 @@ const EVENT_BADGE_CLASS: Record<HookTriggerEvent, string> = {
   'session.end':
     'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300',
   error:
-    'bg-red-50 text-red-700 border-stroke-danger dark:bg-red-950 dark:text-red-300 dark:border-stroke-danger',
+    'bg-red-50 text-red-700 border-line-danger dark:bg-red-950 dark:text-red-300 dark:border-line-danger',
 }
 
 const ACTION_BADGE_CLASS: Record<HookActionType, string> = {
@@ -64,7 +64,7 @@ const ACTION_BADGE_CLASS: Record<HookActionType, string> = {
   script:
     'bg-orange-50 text-orange-700 dark:bg-orange-950 dark:text-orange-300',
   // 2026-08-17 P3:dark 模式徽章统一 zinc-950(深一档,与代码块 token 对齐)
-  log: 'bg-zinc-100 text-zinc-700 border-stroke-default dark:bg-zinc-950 dark:text-zinc-300 dark:border-stroke-strong',
+  log: 'bg-zinc-100 text-zinc-700 border-line-container dark:bg-zinc-950 dark:text-zinc-300 dark:border-line-container-strong',
   notify:
     'bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300',
 }
@@ -348,7 +348,7 @@ function Badge({ className, children }: { className?: string; children: React.Re
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-md border border-stroke-default px-2 py-0.5 text-size-badge font-medium whitespace-nowrap',
+        'inline-flex items-center rounded-md border border-line-container px-2 py-0.5 text-size-badge font-medium whitespace-nowrap',
         className,
       )}
     >
@@ -451,7 +451,7 @@ function HookEditor({
             {/* 条件表达式 */}
             <Field label={t('fieldCondition')} hint={t.raw('conditionHint') as string}>
               <Textarea
-                className="flex min-h-[80px] w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+                className="flex min-h-[80px] w-full rounded-md border border-line-container bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                 value={draft.condition}
                 onChange={(e) => onChange({ condition: e.target.value })}
                 placeholder='{"and":[{"==":["tool","write_file"]},{"contains":["args.path",".env"]}]}'
@@ -482,7 +482,7 @@ function HookEditor({
                   className={
                     testResult.triggered
                       ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
-                      : 'bg-zinc-100 text-zinc-700 border-stroke-default dark:bg-zinc-950 dark:text-zinc-300 dark:border-stroke-strong'
+                      : 'bg-zinc-100 text-zinc-700 border-line-container dark:bg-zinc-950 dark:text-zinc-300 dark:border-line-container-strong'
                   }
                 >
                   {testResult.triggered ? t('testTriggered') : t('testNotMatched')}
@@ -570,7 +570,7 @@ function HookActionConfigForm({
         </Field>
         <Field label={t('fieldHeaders')}>
           <Textarea
-            className="flex min-h-[60px] w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+            className="flex min-h-[60px] w-full rounded-md border border-line-container bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
             value={draft.webhookHeaders}
             onChange={(e) => onChange({ webhookHeaders: e.target.value })}
             spellCheck={false}
@@ -578,7 +578,7 @@ function HookActionConfigForm({
         </Field>
         <Field label={t('fieldBodyTemplate')} hint={t.raw('bodyTemplateHint') as string}>
           <Textarea
-            className="flex min-h-[80px] w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+            className="flex min-h-[80px] w-full rounded-md border border-line-container bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
             value={draft.webhookBody}
             onChange={(e) => onChange({ webhookBody: e.target.value })}
             spellCheck={false}
@@ -592,7 +592,7 @@ function HookActionConfigForm({
       <div className="flex flex-col gap-3 rounded-md p-3">
         <Field label={t('fieldShellCommand')} required hint={t('shellCommandHint')}>
           <Textarea
-            className="flex min-h-[80px] w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+            className="flex min-h-[80px] w-full rounded-md border border-line-container bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
             value={draft.scriptCommand}
             onChange={(e) => onChange({ scriptCommand: e.target.value })}
             placeholder={`echo "event=$HOOK_EVENT" >> hooks.log`}
@@ -645,7 +645,7 @@ function HookActionConfigForm({
             </Field>
             <Field label={t('fieldHeaders')}>
               <Textarea
-                className="flex min-h-[60px] w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+                className="flex min-h-[60px] w-full rounded-md border border-line-container bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                 value={draft.webhookHeaders}
                 onChange={(e) => onChange({ webhookHeaders: e.target.value })}
                 spellCheck={false}
@@ -727,18 +727,18 @@ function LogRow({ log, showHookId = true }: { log: HookLog; showHookId?: boolean
       className={cn(
         'rounded-md bg-card px-3 py-2 text-label',
         log.success
-          ? 'border-stroke-default'
-          : 'border-stroke-danger bg-red-50/40 dark:border-stroke-danger dark:bg-red-950/30',
+          ? 'border-line-container'
+          : 'border-line-danger bg-red-50/40 dark:border-line-danger dark:bg-red-950/30',
       )}
     >
       <div className="flex flex-wrap items-center gap-2">
         <Badge className={EVENT_BADGE_CLASS[log.event]}>{log.event}</Badge>
         <span
           className={cn(
-            'inline-flex items-center rounded-md border border-stroke-default px-2 py-0.5 text-size-badge font-medium',
+            'inline-flex items-center rounded-md border border-line-container px-2 py-0.5 text-size-badge font-medium',
             log.success
               ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
-              : 'border-stroke-danger bg-red-50 text-red-700 dark:border-stroke-danger dark:bg-red-950 dark:text-red-300',
+              : 'border-line-danger bg-red-50 text-red-700 dark:border-line-danger dark:bg-red-950 dark:text-red-300',
           )}
         >
           {log.success ? t('logSuccess') : t('logFailure')}

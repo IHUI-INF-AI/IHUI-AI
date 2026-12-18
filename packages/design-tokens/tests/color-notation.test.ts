@@ -32,7 +32,7 @@ const RN_TOKENS = readSrc('../src/rn-tokens.ts')
 
 const HEX6 = /^#[0-9a-f]{6}$/
 const RGBA_CANON = /^rgba\(\d{1,3}, \d{1,3}, \d{1,3}, (?:0|1|0\.[0-9]+)\)$/
-const ALPHA_ROLES = ['subtle', 'default', 'strong', 'inverse', 'field'] as const
+const ALPHA_ROLES = ['divider', 'container', 'container-strong', 'inverse'] as const
 const NON_LITERAL = /var\(|color-mix\(|gradient\(/
 
 interface Decl {
@@ -90,12 +90,12 @@ describe('tokens.css 颜色写法单一化', () => {
     expect(bad).toEqual([])
   })
 
-  it('alpha 角色(subtle/default/strong/inverse/field)必须是 rgba() —— 与门 323 R1 同一条契约', () => {
+  it('alpha 线型档(divider/container/container-strong/inverse)必须是 rgba() —— 与门 323 R1 同一条契约', () => {
     const bad: string[] = []
     for (const role of ALPHA_ROLES) {
-      const hits = declsOf(TOKENS_CSS).filter((d) => d.name === `--color-stroke-${role}`)
+      const hits = declsOf(TOKENS_CSS).filter((d) => d.name === `--color-line-${role}`)
       // 亮暗两档各一枚:取不到就是结构塌了,单独报红而不是空过
-      expect(hits.length, `--color-stroke-${role} 亮/暗两档缺一`).toBeGreaterThanOrEqual(2)
+      expect(hits.length, `--color-line-${role} 亮/暗两档缺一`).toBeGreaterThanOrEqual(2)
       for (const h of hits) {
         if (!RGBA_CANON.test(h.value)) bad.push(`${h.line} ${h.name}: ${h.value}`)
       }

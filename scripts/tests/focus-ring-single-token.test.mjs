@@ -27,8 +27,8 @@ const SOURCE_FILES = [
 
 test('焦点环 token 只保留黑/白两档', () => {
   const css = read('packages/design-tokens/src/styles/tokens.css')
-  assert.match(css, /--color-stroke-focus:\s*#000000;/)
-  assert.match(css, /--color-stroke-focus:\s*#ffffff;/)
+  assert.match(css, /--color-line-focus:\s*#000000;/)
+  assert.match(css, /--color-line-focus:\s*#ffffff;/)
   assert.ok(
     !new RegExp(`${RETIRED_TOKEN}\\s*:`).test(css),
     '灰环 token 不得在 tokens.css 里重新声明',
@@ -70,7 +70,7 @@ test('代码面不得再出现 ring-ring 类(焦点环已统一为 outline 四�
 
 test('共享输入框聚焦写法 = outline 四件套,不得退回 ring', () => {
   const input = read('packages/ui-react/src/components/input.tsx')
-  assert.match(input, /focus-visible:outline-stroke-focus/)
+  assert.match(input, /focus-visible:outline-line-focus/)
   assert.ok(!/focus-visible:ring-/.test(input), '共享 Input 仍在使用 ring 焦点环')
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

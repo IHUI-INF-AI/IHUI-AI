@@ -15,11 +15,11 @@ import {
 } from '../src/components/focus-field-style'
 
 describe('聚焦描边取档', () => {
-  it('聚焦色只认 `var(--color-stroke-focus)`(聚焦墨档,亮纯黑/暗纯白)—— 与 web/RN 同档', () => {
+  it('聚焦色只认 `var(--color-line-focus)`(聚焦墨档,亮纯黑/暗纯白)—— 与 web/RN 同档', () => {
     expect(computeFocusStyle(true, 'flex-1 px-3 text-sm')?.borderColor).toBe(
-      'var(--color-stroke-focus)',
+      'var(--color-line-focus)',
     )
-    expect(FOCUS_INK_BORDER).toBe('var(--color-stroke-focus)')
+    expect(FOCUS_INK_BORDER).toBe('var(--color-line-focus)')
   })
 
   // 阳性对照:本仓真实出过的错是把聚焦档取成强调蓝(brandAccent)或灰(ring)。
@@ -40,13 +40,13 @@ describe('聚焦描边取档', () => {
   })
 
   it('调用方已自己画描边:常态**不得**被涂成透明(那会让可见边框消失)', () => {
-    expect(computeFocusStyle(false, 'border border-stroke-default rounded-md')).toBeUndefined()
-    expect(computeFocusStyle(false, 'focus:border-stroke-focus')).toBeUndefined()
-    expect(computeFocusStyle(false, 'border-stroke-selected/20')).toBeUndefined()
+    expect(computeFocusStyle(false, 'border border-line-container rounded-md')).toBeUndefined()
+    expect(computeFocusStyle(false, 'focus:border-line-focus')).toBeUndefined()
+    expect(computeFocusStyle(false, 'border-line-selected/20')).toBeUndefined()
   })
 
   it('调用方已画描边时,聚焦只补颜色、不补宽度', () => {
-    const f = computeFocusStyle(true, 'border border-stroke-default')
+    const f = computeFocusStyle(true, 'border border-line-container')
     expect(f?.borderColor).toBe(FOCUS_INK_BORDER)
     expect(f?.borderWidth).toBeUndefined()
   })
@@ -73,8 +73,8 @@ describe('与调用方 style 的合并次序', () => {
     expect((merged as string).endsWith('color:red')).toBe(true)
   })
   it('本组件无话可说时不得凭空产出 style(常态已画描边的输入框应逐字不变)', () => {
-    expect(mergeFocusStyle(undefined, 'border border-stroke-default')).toBe(
-      'border border-stroke-default',
+    expect(mergeFocusStyle(undefined, 'border border-line-container')).toBe(
+      'border border-line-container',
     )
     expect(mergeFocusStyle(undefined, undefined)).toBeUndefined()
   })
@@ -83,13 +83,13 @@ describe('与调用方 style 的合并次序', () => {
 describe('hasRestingBorder 的边界', () => {
   it('圆角与分割线类不算描边', () => {
     expect(hasRestingBorder('rounded-md bg-muted')).toBe(false)
-    expect(hasRestingBorder('divide-stroke-default')).toBe(false)
+    expect(hasRestingBorder('divide-line-container')).toBe(false)
   })
   it('变体/染色/任意值形态都算描边', () => {
     for (const c of [
       'border',
       'border-2',
-      'border-stroke-default',
+      'border-line-container',
       'border-primary/20',
       'dark:border-x',
       '!border-y',

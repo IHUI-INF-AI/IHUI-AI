@@ -781,10 +781,10 @@ export function ScanLoginDialog({
                           onClick={() => setPlatform(p.platform)}
                           disabled={isBusy}
                           aria-pressed={active}
-                          className={`h-auto flex items-center justify-center gap-2 rounded-md border border-stroke-default px-3 py-2.5 text-body font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                          className={`h-auto flex items-center justify-center gap-2 rounded-md border border-line-container px-3 py-2.5 text-body font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                             active
-                              ? 'border-stroke-selected bg-primary/10 text-primary'
-                              : 'border-stroke-default bg-background text-foreground hover:border-stroke-strong hover:bg-muted'
+                              ? 'border-line-selected bg-primary/10 text-primary'
+                              : 'border-line-container bg-background text-foreground hover:border-line-container-strong hover:bg-muted'
                           }`}
                         >
                           <PlatformIcon
@@ -831,7 +831,7 @@ export function ScanLoginDialog({
                 type="button"
                 onClick={toggleReuseSession}
                 disabled={isBusy}
-                className="flex w-full items-center justify-between rounded-md border border-stroke-default px-3 py-2 text-label text-muted-foreground transition-colors hover:bg-accent/40"
+                className="flex w-full items-center justify-between rounded-md border border-line-container px-3 py-2 text-label text-muted-foreground transition-colors hover:bg-accent/40"
               >
                 <span>{t('accounts.scanLoginReuseLabel')}</span>
                 <span className={reuseSession ? 'font-medium text-foreground' : ''}>

@@ -69,7 +69,7 @@ export default function ContextVisualizationPage() {
               value={conversationId}
               onChange={(e) => setConversationId(e.target.value)}
               placeholder={t('sessionFilterPlaceholder')}
-              className="h-8 flex-1 rounded-md border border-stroke-default bg-transparent px-2.5 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+              className="h-8 flex-1 rounded-md border border-line-container bg-transparent px-2.5 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
             />
           </div>
         </CardContent>

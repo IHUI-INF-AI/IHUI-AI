@@ -81,22 +81,22 @@ test('RN 共享聊天输入壳:内层文字容器静息透明,外层壳统一取
 test('小程序 AI 输入壳:field 灰描边走 stroke-default 单源(2rpx = 1px)', () => {
   const css = read('apps/miniapp-taro/src/pkg-ai/ai/chat.css')
   const block = cssBlock(css, '.search-box-bor')
-  assert.match(block, /border:\s*2rpx solid var\(--color-stroke-default\)/)
+  assert.match(block, /border:\s*2rpx solid var\(--color-line-container\)/)
 })
 
 test('web AI 输入卡:常态 field 灰描边,聚焦只加紫辉光不改描边', () => {
   const css = read('apps/web/app/globals.css')
   const shell = cssBlock(css, '.ai-input-shell {')
-  assert.match(shell, /border-color:\s*var\(--color-stroke-default\)/)
+  assert.match(shell, /border-color:\s*var\(--color-line-container\)/)
 
   const idleFocus = cssBlock(css, '.ai-input-shell--idle:focus-within')
-  assert.match(idleFocus, /border-color:\s*var\(--color-stroke-default\)/)
+  assert.match(idleFocus, /border-color:\s*var\(--color-line-container\)/)
   assert.match(idleFocus, /0 0 8px 0 var\(--color-ai-input-glow-soft\)/)
   assert.match(idleFocus, /0 0 22px -2px var\(--color-ai-input-glow-strong\)/)
   assert.doesNotMatch(idleFocus, /--chart-5|8b5cf6|violet/)
 
   const highRiskFocus = cssBlock(css, '.ai-input-shell--high-risk:focus-within')
-  assert.match(highRiskFocus, /border-color:\s*var\(--color-stroke-focus\)/)
+  assert.match(highRiskFocus, /border-color:\s*var\(--color-line-focus\)/)
   assert.doesNotMatch(highRiskFocus, /--color-primary/)
 })
 

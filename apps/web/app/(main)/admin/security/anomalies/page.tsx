@@ -213,7 +213,7 @@ export default function AnomaliesPage() {
                   {ev.dimensions.map((d) => (
                     <span
                       key={d.name}
-                      className="rounded-md border border-stroke-default bg-background px-2 py-1 text-label"
+                      className="rounded-md border border-line-container bg-background px-2 py-1 text-label"
                     >
                       <span className="text-muted-foreground">{d.name}</span>
                       <span className="ml-2 font-semibold tabular-nums">{d.score}</span>

@@ -249,7 +249,7 @@ function DataTable<TData>({
                 value={currentPageSize}
                 onChange={(e) => handlePageSizeChange(Number(e.target.value))}
                 aria-label={labels.perPageCountAriaLabel}
-                className="h-8 rounded-md border border-stroke-default bg-transparent px-2 text-sm shadow-elevation-sm transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+                className="h-8 rounded-md border border-line-container bg-transparent px-2 text-sm shadow-elevation-sm transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
               >
                 {pageSizeOptions.map((s) => (
                   <option key={s} value={s}>
@@ -450,7 +450,7 @@ function DataTable<TData>({
               onClick={() => handlePageChange(Math.max(0, currentPageIndex - 1))}
               disabled={currentPageIndex <= 0}
               aria-label={labels.prevPageAriaLabel}
-              className="inline-flex items-center justify-center rounded-md border border-stroke-default text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
+              className="inline-flex items-center justify-center rounded-md border border-line-container text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
             >
               <ChevronLeft className="h-4 w-4" />
             </Button>
@@ -469,10 +469,10 @@ function DataTable<TData>({
                   aria-current={p === currentPageIndex ? 'page' : undefined}
                   aria-label={fillTemplate(labels.pageAriaLabel, { page: p + 1 })}
                   className={cn(
-                    'inline-flex min-w-8 items-center justify-center rounded-md border border-stroke-default px-2 text-xs transition-colors',
+                    'inline-flex min-w-8 items-center justify-center rounded-md border border-line-container px-2 text-xs transition-colors',
                     p === currentPageIndex
-                      ? 'border-stroke-selected bg-cta text-cta-foreground'
-                      : 'border-stroke-default text-muted-foreground hover:bg-accent hover:text-foreground',
+                      ? 'border-line-selected bg-cta text-cta-foreground'
+                      : 'border-line-container text-muted-foreground hover:bg-accent hover:text-foreground',
                   )}
                 >
                   {p + 1}
@@ -486,7 +486,7 @@ function DataTable<TData>({
               onClick={() => handlePageChange(Math.min(currentPageCount - 1, currentPageIndex + 1))}
               disabled={currentPageIndex >= currentPageCount - 1}
               aria-label={labels.nextPageAriaLabel}
-              className="inline-flex items-center justify-center rounded-md border border-stroke-default text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
+              className="inline-flex items-center justify-center rounded-md border border-line-container text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
             >
               <ChevronRight className="h-4 w-4" />
             </Button>

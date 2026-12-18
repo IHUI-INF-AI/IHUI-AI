@@ -108,7 +108,7 @@ export function MasterRegistryConsole({
             className={`flex h-full min-h-0 flex-col overflow-hidden bg-master-surface ${
               embedded
                 ? 'rounded-none'
-                : 'rounded-xl border border-stroke-subtle shadow-elevation-sm'
+                : 'rounded-xl border border-line-divider shadow-elevation-sm'
             }`}
           >
             {embedded && (

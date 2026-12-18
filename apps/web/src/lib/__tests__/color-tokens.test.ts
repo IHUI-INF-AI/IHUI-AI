@@ -42,9 +42,13 @@ const CORE_COLORS = [
   'accent-foreground',
   'destructive',
   'destructive-foreground',
-  'stroke-default',
-  'stroke-focus',
-  'stroke-selected',
+  'line-divider',
+  'line-container',
+  'line-container-strong',
+  'line-inverse',
+  'line-focus',
+  'line-selected',
+  'line-danger',
   'success',
   'success-foreground',
   'warning',
@@ -81,8 +85,8 @@ describe('色变量守门:防浮层透明 bug 复发', () => {
     expect(missing, `dark .dark 缺少色变量: ${missing.join(', ')}`).toEqual([])
   })
 
-  it('旧 stroke-field 别名已并入 default,不得回潮', () => {
-    expect(css).not.toMatch(/--color-stroke-field\s*:/)
+  it('旧 stroke 颜色角色已并入 7 线型,不得回潮', () => {
+    expect(css).not.toMatch(/--color-stroke-/)
   })
 
   it('popover 背景色为实色(非 transparent/未空),light 与 dark 都有值', () => {

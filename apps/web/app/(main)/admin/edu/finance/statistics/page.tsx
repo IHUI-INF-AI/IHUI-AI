@@ -117,7 +117,7 @@ export default function EduFinanceStatisticsPage() {
           {tc('loading')}
         </div>
       ) : noEndpoint ? (
-        <div className="rounded-lg border border-stroke-default empty-state">
+        <div className="rounded-lg border border-line-container empty-state">
           <BarChart3 className="empty-state-icon" />
           {tc('endpointNotConfigured')}
         </div>

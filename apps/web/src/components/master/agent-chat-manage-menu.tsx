@@ -86,7 +86,7 @@ export function AgentChatManageMenu({ items }: { items: AgentChatManageItem[] })
         aria-label={t('manageAria')}
         data-testid="agent-chat-manage-menu"
         hidden={!open}
-        className="absolute left-0 top-full z-50 mt-1 w-[168px] rounded-xl border border-stroke-default bg-master-surface p-1 shadow-elevation-xl"
+        className="absolute left-0 top-full z-50 mt-1 w-[168px] rounded-xl border border-line-container bg-master-surface p-1 shadow-elevation-xl"
       >
         {items.map((item, index) => {
           const Icon = item.icon

@@ -202,7 +202,7 @@ export default function ComputerUsePage() {
             onChange={(e) => setUrl(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && openPage()}
             placeholder={t('urlPlaceholder')}
-            className="flex-1 rounded-md border border-stroke-default bg-background px-3 py-2 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+            className="flex-1 rounded-md border border-line-container bg-background px-3 py-2 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
           />
           <Button
             onClick={openPage}
@@ -235,7 +235,7 @@ export default function ComputerUsePage() {
               variant="outline"
               onClick={takeScreenshot}
               disabled={busy || !openInfo}
-              className="inline-flex items-center gap-1.5 rounded-md border border-stroke-default px-3 py-1.5 text-label font-medium transition hover:bg-accent disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-md border border-line-container px-3 py-1.5 text-label font-medium transition hover:bg-accent disabled:opacity-40"
             >
               <Camera className="h-3.5 w-3.5" /> {t('screenshot')}
             </Button>
@@ -251,7 +251,7 @@ export default function ComputerUsePage() {
               variant="outline"
               onClick={extractText}
               disabled={busy || !openInfo}
-              className="inline-flex items-center gap-1.5 rounded-md border border-stroke-default px-3 py-1.5 text-label font-medium transition hover:bg-accent disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-md border border-line-container px-3 py-1.5 text-label font-medium transition hover:bg-accent disabled:opacity-40"
             >
               <FileText className="h-3.5 w-3.5" /> {t('extractText')}
             </Button>
@@ -259,7 +259,7 @@ export default function ComputerUsePage() {
               variant="outline"
               onClick={() => refreshSnapshot()}
               disabled={busy || !openInfo}
-              className="inline-flex items-center gap-1.5 rounded-md border border-stroke-default px-3 py-1.5 text-label font-medium transition hover:bg-accent disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-md border border-line-container px-3 py-1.5 text-label font-medium transition hover:bg-accent disabled:opacity-40"
             >
               <ScanSearch className="h-3.5 w-3.5" /> {t('refreshSnapshot')}
             </Button>
@@ -325,7 +325,7 @@ export default function ComputerUsePage() {
             onChange={(e) => setTypeText(e.target.value)}
             rows={3}
             placeholder={t('typePlaceholder')}
-            className="w-full resize-y rounded-md border border-stroke-default bg-background p-3 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+            className="w-full resize-y rounded-md border border-line-container bg-background p-3 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
           />
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <label className="flex items-center gap-1.5 text-label text-muted-foreground">
@@ -361,9 +361,9 @@ export default function ComputerUsePage() {
             {elements.map((el) => (
               <li
                 key={el.ref}
-                className={`flex items-center gap-2 rounded-lg border border-stroke-default px-3 py-2 text-body transition ${
+                className={`flex items-center gap-2 rounded-lg border border-line-container px-3 py-2 text-body transition ${
                   selectedRef === el.ref
-                    ? 'border-stroke-selected bg-primary/10'
+                    ? 'border-line-selected bg-primary/10'
                     : 'hover:bg-accent/60'
                 }`}
               >

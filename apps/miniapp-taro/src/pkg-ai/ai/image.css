@@ -83,13 +83,13 @@
 }
 .size {
   padding: var(--spacing-xs) var(--spacing-sm);
-  border: 2rpx solid var(--color-stroke-default);
+  border: 2rpx solid var(--color-line-container);
   border-radius: var(--radius-md);
   font-size: var(--text-label);
   color: var(--color-muted-foreground);
 }
 .size.active {
-  border-color: var(--color-stroke-selected);
+  border-color: var(--color-line-selected);
   color: var(--color-primary);
 }
 .btn {

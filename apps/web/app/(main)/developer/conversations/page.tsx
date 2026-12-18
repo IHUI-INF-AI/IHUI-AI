@@ -206,7 +206,7 @@ export default function ConversationsPage() {
                             <input
                               value={editTitle}
                               onChange={(e) => setEditTitle(e.target.value)}
-                              className="flex-1 rounded-md border border-stroke-default bg-background px-2 py-1 text-body"
+                              className="flex-1 rounded-md border border-line-container bg-background px-2 py-1 text-body"
                               onKeyDown={(e) => {
                                 if (e.key === 'Enter') saveEdit()
                                 if (e.key === 'Escape') {

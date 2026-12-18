@@ -38,7 +38,7 @@ export function SpecImpactTab({ p }: { p: SpecPanelApi }) {
         onChange={(e) => p.setImpactInput(e.target.value)}
         placeholder={t('proposedChangePlaceholder')}
         rows={5}
-        className="w-full rounded-md border border-stroke-default bg-background p-2 text-label text-foreground placeholder:text-muted-foreground focus:border-stroke-focus focus:outline-none"
+        className="w-full rounded-md border border-line-container bg-background p-2 text-label text-foreground placeholder:text-muted-foreground focus:border-line-focus focus:outline-none"
       />
       {p.impactResult && (
         <div className="max-h-[45vh] space-y-2 overflow-auto rounded-md bg-background p-2">

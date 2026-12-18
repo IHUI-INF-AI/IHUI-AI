@@ -661,7 +661,7 @@ export function ToolApprovalDialog() {
             className={cn(
               '', // 与 ui-react Button default 定稿同档(/px-4/rounded-md);门的 panel 类别来自
               // "模态文件"的容器推断而非元素本身,逐档裁决见 PROJECT_PLAN 圆角线条目。
-              'inline-flex items-center gap-1.5 rounded-md border border-stroke-default bg-background px-4 text-body font-medium transition-colors hover:bg-accent disabled:opacity-50',
+              'inline-flex items-center gap-1.5 rounded-md border border-line-container bg-background px-4 text-body font-medium transition-colors hover:bg-accent disabled:opacity-50',
             )}
           >
             <AlertTriangle className="h-4 w-4" />
@@ -772,7 +772,7 @@ export function ToolApprovalDialog() {
               <div className="mb-1 text-label font-medium text-muted-foreground">
                 {t('argsPreview')}
               </div>
-              <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-md border border-stroke-default bg-muted/40 p-2.5 font-mono text-label leading-relaxed">
+              <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-md border border-line-container bg-muted/40 p-2.5 font-mono text-label leading-relaxed">
                 {current.argsPreview || '{}'}
               </pre>
             </div>
@@ -960,10 +960,10 @@ export function ToolApprovalDialog() {
                   aria-checked={scope === opt.value}
                   onClick={() => setScope(opt.value)}
                   data-testid={`tool-approval-scope-${opt.value}`}
-                  className={`inline-flex h-7 items-center rounded-md border border-stroke-default px-2.5 text-label font-medium transition-colors ${
+                  className={`inline-flex h-7 items-center rounded-md border border-line-container px-2.5 text-label font-medium transition-colors ${
                     scope === opt.value
-                      ? 'border-stroke-selected bg-primary/10 text-primary'
-                      : 'border-stroke-default bg-background text-muted-foreground hover:bg-accent'
+                      ? 'border-line-selected bg-primary/10 text-primary'
+                      : 'border-line-container bg-background text-muted-foreground hover:bg-accent'
                   }`}
                 >
                   {t(SCOPE_LABEL_KEYS[index] ?? opt.labelKey)}
@@ -981,10 +981,10 @@ export function ToolApprovalDialog() {
                 aria-checked={grantRule}
                 onClick={() => setGrantRule((v) => !v)}
                 data-testid="tool-approval-grant-rule"
-                className={`inline-flex h-7 items-center gap-1.5 rounded-md border border-stroke-default px-2.5 text-label font-medium transition-colors ${
+                className={`inline-flex h-7 items-center gap-1.5 rounded-md border border-line-container px-2.5 text-label font-medium transition-colors ${
                   grantRule
-                    ? 'border-stroke-selected bg-primary/10 text-primary'
-                    : 'border-stroke-default bg-background text-muted-foreground hover:bg-accent'
+                    ? 'border-line-selected bg-primary/10 text-primary'
+                    : 'border-line-container bg-background text-muted-foreground hover:bg-accent'
                 }`}
               >
                 <ShieldCheck className="h-3.5 w-3.5" />
@@ -1011,7 +1011,7 @@ export function ToolApprovalDialog() {
               maxLength={500}
               rows={2}
               data-testid="tool-approval-reason"
-              className="w-full resize-none rounded-md border border-stroke-default bg-background px-2.5 py-1.5 text-body placeholder:text-muted-foreground/60 focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+              className="w-full resize-none rounded-md border border-line-container bg-background px-2.5 py-1.5 text-body placeholder:text-muted-foreground/60 focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
             />
           </div>
           {pendingCount > 0 && (

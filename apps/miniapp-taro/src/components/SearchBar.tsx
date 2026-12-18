@@ -31,7 +31,7 @@ export interface SearchBarProps {
 /** 圆角输入井本体样式(不含外边距与边框色,边框色由聚焦态决定) */
 // 角色档 control(=sm,4px):输入框与 web 的 searchInputWellClassName 同档,ui-control 是身份声明。
 const searchBarWellClassName =
-  'ui-control flex items-center gap-sm px-md py-sm bg-muted rounded-md border border-stroke-default transition-colors'
+  'ui-control flex items-center gap-sm px-md py-sm bg-muted rounded-md border border-line-container transition-colors'
 
 export default function SearchBar({
   value = '',
@@ -80,7 +80,7 @@ export default function SearchBar({
   return (
     <View className={`relative ${className ?? 'mx-md my-sm'}`}>
       <View
-        className={`${searchBarWellClassName} w-full border-stroke-default`}
+        className={`${searchBarWellClassName} w-full border-line-container`}
         style={ff.focusStyle}
       >
         <LineIcon name="search" size={24} color="var(--color-muted-foreground)" />
@@ -107,7 +107,7 @@ export default function SearchBar({
       </View>
       {historyOpen && !value.trim() && history.length > 0 ? (
         <View
-          className="bg-card border border-stroke-default ui-panel rounded-xl p-md"
+          className="bg-card border border-line-container ui-panel rounded-xl p-md"
           style={{ position: 'absolute', left: 0, right: 0, top: '100%', marginTop: 4, zIndex: 20 }}
         >
           <View className="flex items-center justify-between mb-sm">

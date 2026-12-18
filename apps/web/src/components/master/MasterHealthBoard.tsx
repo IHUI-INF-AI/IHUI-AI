@@ -189,7 +189,7 @@ export function MasterHealthBoard({
               className={cn(
                 'flex flex-col items-start gap-0.5 rounded-lg px-2 py-1.5 text-left transition hover:opacity-90',
                 meta.soft,
-                active && 'ring-1 ring-inset ring-stroke-selected',
+                active && 'ring-1 ring-inset ring-line-selected',
               )}
             >
               <span className={cn('inline-flex items-center gap-1 text-size-caption', meta.text)}>

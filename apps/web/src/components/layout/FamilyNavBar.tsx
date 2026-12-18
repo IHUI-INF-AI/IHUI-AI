@@ -294,7 +294,7 @@ export function FamilyNavBar() {
     <nav
       ref={navRef}
       aria-label={tn(family.ariaLabelKey)}
-      className="flex shrink-0 overflow-x-auto border-b border-stroke-subtle bg-shell-panel px-4 py-2"
+      className="flex shrink-0 overflow-x-auto border-b border-line-divider bg-shell-panel px-4 py-2"
     >
       {/* 2026-12-13 二次定档：去掉「一层描边容器 + 段内圆角底」的分段控件形态，
           （那版在 34px 条上仍被读成胶囊）；改成一排纯文字标签，选中项只留底部指示线。

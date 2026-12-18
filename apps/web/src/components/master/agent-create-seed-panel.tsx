@@ -58,7 +58,7 @@ export function AgentCreateSeedPanel({
               setOneLiner(template.oneLiner)
               applySeed(seedAgentDraft(template.oneLiner))
             }}
-            className="h-auto rounded-md border border-stroke-default bg-master-canvas px-2 py-0.5 text-size-badge text-master-ink-muted transition hover:bg-master-soft-2"
+            className="h-auto rounded-md border border-line-container bg-master-canvas px-2 py-0.5 text-size-badge text-master-ink-muted transition hover:bg-master-soft-2"
           >
             {template.label}
           </Button>

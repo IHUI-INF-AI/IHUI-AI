@@ -88,27 +88,27 @@ test('H01 判据:三型结构件各一例放过(交互式手柄 / 导引轨 / �
   // 型①收窄后:role="separator" 必须同时带拖拽交互特征才放过(菜单线那一型不再豁免)
   const semantic = gate.scanSource(
     'apps/web/src/components/ui/dropdown-menu.tsx',
-    'const S = () => <div role="separator" aria-orientation="horizontal" tabIndex={0} className="-mx-1 my-1 h-px bg-stroke-default" />\n',
+    'const S = () => <div role="separator" aria-orientation="horizontal" tabIndex={0} className="-mx-1 my-1 h-px bg-line-container" />\n',
   ).hits[0]
   assert.equal(semantic?.kind, 'exempt', JSON.stringify(semantic))
   assert.equal(semantic?.type, 'semantic-separator')
   // 反向锁:同形状去掉交互特征(裸 role=separator 纯线)⇒ divider,旧豁免不许复活
   const bare = gate.scanSource(
     'apps/web/src/components/ui/dropdown-menu.tsx',
-    'const S = () => <div role="separator" className="-mx-1 my-1 h-px bg-stroke-default" />\n',
+    'const S = () => <div role="separator" className="-mx-1 my-1 h-px bg-line-container" />\n',
   )
   assert.equal(gate.countDividers(bare), 1, JSON.stringify(bare.hits))
 
   const rail = gate.scanSource(
     'apps/web/app/(main)/agent-workbench/components/SessionTree.tsx',
-    '<span className="absolute top-0 bottom-0 w-px bg-stroke-default" />\n',
+    '<span className="absolute top-0 bottom-0 w-px bg-line-container" />\n',
   ).hits[0]
   assert.equal(rail?.kind, 'exempt', JSON.stringify(rail))
   assert.equal(rail?.type, 'guide-rail')
 
   const splitter = gate.scanSource(
     'apps/web/src/components/ai/pane-split-container.tsx',
-    "const RESIZER_CLASS = { x: { line: 'h-full w-px bg-stroke-default' } }\n",
+    "const RESIZER_CLASS = { x: { line: 'h-full w-px bg-line-container' } }\n",
   ).hits[0]
   assert.equal(splitter?.kind, 'exempt', JSON.stringify(splitter))
   assert.equal(splitter?.type, 'draggable-splitter')
@@ -120,14 +120,14 @@ test('H01 判据:三型结构件各一例放过(交互式手柄 / 导引轨 / �
 test('H02 判据:真分隔线判红,横向撑满的 absolute 不享受轨出口(反向锁)', () => {
   const hit = gate.scanSource(
     'apps/web/app/(main)/news/blog/[slug]/page.tsx',
-    '<div className="h-px bg-stroke-default" />\n',
+    '<div className="h-px bg-line-container" />\n',
   )
   assert.equal(gate.countDividers(hit), 1, JSON.stringify(hit.hits))
   assert.equal(hit.hits[0].kind, 'divider')
 
   const horizontal = gate.scanSource(
     'apps/web/a.tsx',
-    '<span className="absolute left-0 right-0 top-0 h-px bg-stroke-default" />\n',
+    '<span className="absolute left-0 right-0 top-0 h-px bg-line-container" />\n',
   )
   assert.equal(gate.countDividers(horizontal), 1, '轨出口只认竖轴:w-px 且上界成对')
 })
@@ -135,7 +135,7 @@ test('H02 判据:真分隔线判红,横向撑满的 absolute 不享受轨出口(
 test('H03 判据:量不出物理像素 ⇒ 未判定(不记绿也不冒红)', () => {
   const scan = gate.scanSource(
     'apps/web/a.tsx',
-    '<span className="w-[0.125rem] bg-stroke-default" />\n',
+    '<span className="w-[0.125rem] bg-line-container" />\n',
   )
   assert.equal(scan.hits.length, 1, JSON.stringify(scan.hits))
   assert.equal(scan.hits[0].kind, 'undetermined')
@@ -151,14 +151,14 @@ test('H04 判据:形状收窄与射程边界(彩色底放过 / 粗于发丝不�
 
   // 粗于发丝的尺寸是"尺寸块"不是线 ⇒ 连候选都不进(否则报告被缩略图/骨架块淹掉)
   assert.equal(
-    gate.scanSource('apps/web/a.tsx', '<span className="h-[4px] bg-stroke-default" />\n').hits
+    gate.scanSource('apps/web/a.tsx', '<span className="h-[4px] bg-line-container" />\n').hits
       .length,
     0,
   )
   assert.equal(
     gate.scanSource(
       'apps/miniapp-taro/src/pages/a/index.tsx',
-      '<View className="h-[96rpx] bg-stroke-default" />\n',
+      '<View className="h-[96rpx] bg-line-container" />\n',
     ).hits.length,
     0,
   )
@@ -213,7 +213,7 @@ test('H05 形状锁:解析器 import 自兄弟门 11d,锚点与读数同一把�
 test('H06 全量档:存量只报数、exit 0(§12e 存量未清不得判红)', () => {
   const dir = createRepo({
     'apps/web/app/x/page.tsx':
-      'export function P() {\n  return <div className="h-px bg-stroke-default" aria-hidden />\n}\n',
+      'export function P() {\n  return <div className="h-px bg-line-container" aria-hidden />\n}\n',
   })
   try {
     const r = runHead(dir)
@@ -228,7 +228,7 @@ test('H06 全量档:存量只报数、exit 0(§12e 存量未清不得判红)', (
 test('H07 全量档:交互式手柄在报告里带"凭什么放过"的原话;裸 role=separator 入存量账(2026-11-11 收窄)', () => {
   const dir = createRepo({
     'apps/web/app/x/page.tsx':
-      'export function P() {\n  return (\n    <div>\n      <div role="separator" aria-orientation="horizontal" onPointerDown={grab} className="my-1 h-px bg-stroke-default" />\n      <div role="separator" className="my-1 h-px bg-stroke-default" />\n    </div>\n  )\n}\n',
+      'export function P() {\n  return (\n    <div>\n      <div role="separator" aria-orientation="horizontal" onPointerDown={grab} className="my-1 h-px bg-line-container" />\n      <div role="separator" className="my-1 h-px bg-line-container" />\n    </div>\n  )\n}\n',
   })
   try {
     const r = runHead(dir)
@@ -247,7 +247,7 @@ test('H07 全量档:交互式手柄在报告里带"凭什么放过"的原话;裸
 test('H08 未判定 ⇒ exit 2(不记绿也不冒红,结论行点名)', () => {
   const dir = createRepo({
     'apps/web/app/x/page.tsx':
-      'export function P() {\n  return <span className="w-[0.125rem] bg-stroke-default" />\n}\n',
+      'export function P() {\n  return <span className="w-[0.125rem] bg-line-container" />\n}\n',
   })
   try {
     const r = runHead(dir)
@@ -262,13 +262,13 @@ test('H08 未判定 ⇒ exit 2(不记绿也不冒红,结论行点名)', () => {
 
 // ─────────── staged 档(索引 blob + 差值棘轮) ───────────
 
-test('H09 staged:新文件新增一条 h-px bg-stroke-default ⇒ exit 1(新文件基线 0)', () => {
+test('H09 staged:新文件新增一条 h-px bg-line-container ⇒ exit 1(新文件基线 0)', () => {
   const dir = createRepo({ 'apps/web/app/x/page.tsx': 'export const z = 1\n' })
   try {
     stage(
       dir,
       'apps/web/app/y/page.tsx',
-      'export function Q() {\n  return <div className="h-px bg-stroke-default" />\n}\n',
+      'export function Q() {\n  return <div className="h-px bg-line-container" />\n}\n',
     )
     const r = runStaged(dir)
     assert.equal(r.status, 1, `新增分隔线必须拦\n${plain(r.stdout)}`)
@@ -281,7 +281,7 @@ test('H09 staged:新文件新增一条 h-px bg-stroke-default ⇒ exit 1(新文�
 })
 
 test('H10 staged:存量行号挪位但枚数不变 ⇒ exit 0(这一条就是不按行判的理由)', () => {
-  const body = 'export function P() {\n  return <div className="h-px bg-stroke-default" />\n}\n'
+  const body = 'export function P() {\n  return <div className="h-px bg-line-container" />\n}\n'
   const dir = createRepo({ 'apps/web/app/x/page.tsx': body })
   try {
     // 上面插两行无关内容:同一处发丝线的行号从 2 挪到 4,并作为 "+" 行进入 diff
@@ -295,9 +295,9 @@ test('H10 staged:存量行号挪位但枚数不变 ⇒ exit 0(这一条就是不
 })
 
 test('H11 staged:比 HEAD 多加一条 ⇒ exit 1;减一条(清偿)⇒ exit 0', () => {
-  const one = 'export function P() {\n  return <div className="h-px bg-stroke-default" />\n}\n'
+  const one = 'export function P() {\n  return <div className="h-px bg-line-container" />\n}\n'
   const two =
-    'export function P() {\n  return <div>\n    <div className="h-px bg-stroke-default" />\n    <div className="h-px bg-stroke-default" />\n  </div>\n}\n'
+    'export function P() {\n  return <div>\n    <div className="h-px bg-line-container" />\n    <div className="h-px bg-line-container" />\n  </div>\n}\n'
   const zero = 'export function P() {\n  return <div className="p-3">a</div>\n}\n'
   const up = createRepo({ 'apps/web/app/x/page.tsx': one })
   const down = createRepo({ 'apps/web/app/x/page.tsx': one })
@@ -323,7 +323,7 @@ test('H12 staged:交互式手柄新增不拦(否则型①就是恒红门);菜单
     stage(
       dir,
       'apps/web/app/y/page.tsx',
-      'export function Q() {\n  return <div role="separator" aria-orientation="horizontal" onPointerDown={grab} className="my-1 h-px bg-stroke-default" />\n}\n',
+      'export function Q() {\n  return <div role="separator" aria-orientation="horizontal" onPointerDown={grab} className="my-1 h-px bg-line-container" />\n}\n',
     )
     const r = runStaged(dir)
     assert.equal(r.status, 0, `交互式手柄不该拦\n${plain(r.stdout)}`)
@@ -332,7 +332,7 @@ test('H12 staged:交互式手柄新增不拦(否则型①就是恒红门);菜单
     stage(
       dir,
       'apps/web/app/z/page.tsx',
-      'export function R() {\n  return <DropdownMenuSeparator className="-mx-1 my-1 h-px bg-stroke-default" />\n}\n',
+      'export function R() {\n  return <DropdownMenuSeparator className="-mx-1 my-1 h-px bg-line-container" />\n}\n',
     )
     const r2 = runStaged(dir)
     assert.equal(r2.status, 1, `菜单分隔线新增必须拦\n${plain(r2.stdout)}`)
@@ -358,7 +358,7 @@ test('H13 两面旗同给 ⇒ exit 2 且打「未判定」', () => {
 test('H14 工作树档:只量盘上进度,不判提交门禁(清掉后报 0,HEAD 档仍报存量)', () => {
   const dir = createRepo({
     'apps/web/app/x/page.tsx':
-      'export function P() {\n  return <div className="h-px bg-stroke-default" />\n}\n',
+      'export function P() {\n  return <div className="h-px bg-line-container" />\n}\n',
   })
   try {
     writeRepoFile(
@@ -418,23 +418,23 @@ test('H17 两把尺子合一:同一枚发丝线在 11d 族 7 与本门同一判�
     assert.equal(family7Verdict(body, needle), null, '11d 族 7 必须同样放过')
   }
 
-  expectHit('<div className="h-px bg-stroke-default" />\n', 'h-px')
-  expectHit('<div className="w-px bg-stroke-default" />\n', 'w-px')
+  expectHit('<div className="h-px bg-line-container" />\n', 'h-px')
+  expectHit('<div className="w-px bg-line-container" />\n', 'w-px')
 
   // 2026-11-11 收窄:型①只认带拖拽交互特征的手柄;裸 role="separator" 纯线两边同一判 divider
   expectExempt(
-    '<div role="separator" aria-orientation="horizontal" tabIndex={0} className="h-px bg-stroke-default" />\n',
+    '<div role="separator" aria-orientation="horizontal" tabIndex={0} className="h-px bg-line-container" />\n',
     'h-px',
     'semantic-separator',
   )
-  expectHit('<div role="separator" className="h-px bg-stroke-default" />\n', 'h-px')
+  expectHit('<div role="separator" className="h-px bg-line-container" />\n', 'h-px')
   expectExempt(
-    '<div className="absolute top-0 bottom-0 w-px bg-stroke-default" />\n',
+    '<div className="absolute top-0 bottom-0 w-px bg-line-container" />\n',
     'w-px',
     'guide-rail',
   )
   expectExempt(
-    '<div className="h-px w-8 cursor-col-resize bg-stroke-default" />\n',
+    '<div className="h-px w-8 cursor-col-resize bg-line-container" />\n',
     'h-px',
     'draggable-splitter',
   )
@@ -454,23 +454,23 @@ test('H18 顺序即判据:≥3px 彩色块不落 accent 桶(粗尺寸过滤在�
       rel: 'apps/miniapp-taro/src/components/MessageTabs.tsx',
       cls: 'ml-[8rpx] min-w-[32rpx] h-[32rpx] px-[6rpx] rounded-md bg-destructive flex items-center justify-center',
       neutralTwin:
-        'ml-[8rpx] min-w-[32rpx] h-[32rpx] px-[6rpx] rounded-md bg-stroke-default flex items-center justify-center',
+        'ml-[8rpx] min-w-[32rpx] h-[32rpx] px-[6rpx] rounded-md bg-line-container flex items-center justify-center',
     },
     {
       rel: 'apps/miniapp-taro/src/pkg-about/about/contact.tsx',
       cls: 'w-full h-[100rpx] leading-[100rpx] bg-primary text-[length:32rpx] font-semibold rounded-sm',
       neutralTwin:
-        'w-full h-[100rpx] leading-[100rpx] bg-stroke-default text-[length:32rpx] font-semibold rounded-sm',
+        'w-full h-[100rpx] leading-[100rpx] bg-line-container text-[length:32rpx] font-semibold rounded-sm',
     },
     {
       rel: 'apps/web/app/(main)/admin/monitor/panels/panel-render.tsx',
       cls: 'h-3 w-[3px] shrink-0 rounded-full bg-info/70',
-      neutralTwin: 'h-3 w-[3px] shrink-0 rounded-full bg-stroke-default',
+      neutralTwin: 'h-3 w-[3px] shrink-0 rounded-full bg-line-container',
     },
     {
       rel: 'apps/web/app/(main)/edu/edu-management/meal/page.tsx',
       cls: 'min-h-[80px] border-b border-r p-1 transition-colors hover:bg-accent/30',
-      neutralTwin: 'min-h-[80px] border-b border-r p-1 transition-colors hover:bg-stroke-default',
+      neutralTwin: 'min-h-[80px] border-b border-r p-1 transition-colors hover:bg-line-container',
     },
   ]
 

@@ -203,7 +203,7 @@
 /* RN priceDivider:fontSize 14 border.medium marginH 6 */
 .price-divider {
   font-size: var(--text-body);
-  color: var(--color-stroke-strong);
+  color: var(--color-line-container-strong);
   margin: 0 var(--spacing-xs-loose);
 }
 /* RN priceExtra:fontSize 12 text.tertiary */

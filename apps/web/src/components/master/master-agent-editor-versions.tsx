@@ -36,7 +36,7 @@ export function AgentEditorVersions({
             return (
               <li
                 key={item.version}
-                className="flex items-start justify-between gap-3 rounded-lg border border-stroke-subtle bg-master-canvas px-3.5 py-3"
+                className="flex items-start justify-between gap-3 rounded-lg border border-line-divider bg-master-canvas px-3.5 py-3"
               >
                 <div className="min-w-0">
                   <p className="text-size-label font-medium text-master-ink">

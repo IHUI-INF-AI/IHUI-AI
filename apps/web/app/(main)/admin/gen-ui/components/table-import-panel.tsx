@@ -225,7 +225,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
             if (event.key === 'Enter') importTable.mutate()
           }}
           placeholder="直接输入业务表名，如 e2e_gen_widget"
-          className="font-[weight:inherit] h-9 w-64 rounded-md border border-stroke-default bg-transparent px-3 text-body"
+          className="font-[weight:inherit] h-9 w-64 rounded-md border border-line-container bg-transparent px-3 text-body"
         />
         <Button
           variant="outline"
@@ -256,7 +256,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
             const value = event.target.value
             setImportTableId(value ? Number(value) : null)
           }}
-          className="font-[weight:inherit] h-9 w-full max-w-md rounded-md border border-stroke-default bg-transparent px-3 text-body"
+          className="font-[weight:inherit] h-9 w-full max-w-md rounded-md border border-line-container bg-transparent px-3 text-body"
         >
           <option value="">选择一张已导入的表</option>
           {tablesQuery.data.list.map((table) => (
@@ -375,7 +375,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
                       value={dictType}
                       disabled={saveColumn.isPending}
                       onChange={(event) => patchColumn(column, { dictType: event.target.value })}
-                      className="font-[weight:inherit] h-8 w-full min-w-[180px] rounded-md border border-stroke-default bg-transparent px-2 text-label"
+                      className="font-[weight:inherit] h-8 w-full min-w-[180px] rounded-md border border-line-container bg-transparent px-2 text-label"
                     >
                       <option value="">自动/未设置</option>
                       {dictTypesQuery.data?.map((item) => (
@@ -446,7 +446,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
               type="button"
               onClick={() => void auditQuery.refetch()}
               disabled={auditQuery.isFetching}
-              className="inline-flex items-center gap-1 rounded-md border border-stroke-default px-2 py-1 text-size-caption text-muted-foreground hover:text-foreground disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-md border border-line-container px-2 py-1 text-size-caption text-muted-foreground hover:text-foreground disabled:opacity-50"
             >
               <RefreshCw className={cn('h-3 w-3', auditQuery.isFetching && 'animate-spin')} />
               刷新
@@ -570,7 +570,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
             {generatedCheck && (
               <div
                 className={cn(
-                  'rounded-md border border-stroke-default px-2 py-1',
+                  'rounded-md border border-line-container px-2 py-1',
                   generatedCheck.ok
                     ? 'bg-primary/5 text-primary'
                     : 'bg-destructive/10 text-destructive',

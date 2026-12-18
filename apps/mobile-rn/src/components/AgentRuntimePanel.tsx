@@ -82,7 +82,7 @@ export function AgentRuntimePanel({ sessionId: initialSessionId }: LegacyAgentRu
       {/* minHeight 与小程序同档(120):短内容时面板不塌成一条,两端同形 */}
       <ScrollView className="flex-1 px-3 py-3" style={{ minHeight: 120 }}>
         {plan ? (
-          <View className="mb-3 border-b border-stroke-subtle pb-3">
+          <View className="mb-3 border-b border-line-divider pb-3">
             <Text className="mb-1.5 text-xs font-medium" style={{ color: tokens.text.medium }}>
               {t('agent.runtimePlan')}
             </Text>
@@ -142,7 +142,7 @@ export function AgentRuntimePanel({ sessionId: initialSessionId }: LegacyAgentRu
             placeholder={t('agent.runtimeInputPlaceholder')}
             editable={status !== 'running'}
             multiline
-            className="h-auto min-h-[120px] min-h-[60px] flex-1 rounded-md border border-stroke-default p-2 text-sm"
+            className="h-auto min-h-[120px] min-h-[60px] flex-1 rounded-md border border-line-container p-2 text-sm"
             style={{
               borderColor: tokens.line.container,
               backgroundColor: tokens.surface.card,

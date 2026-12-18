@@ -151,7 +151,7 @@ const MAPPINGS = [
     rn: { light: ['rnLightTokens', 'line', 'danger'], dark: ['rnDarkTokens', 'line', 'danger'] },
     css: { light: '--color-line-danger', dark: '--color-line-danger' },
     basis:
-      '2026-12-18 线型用途层(RN tokens.line.*):line.danger 的源头是 --color-line-danger(=var(--color-stroke-danger)),不是同值的 --color-danger —— 显式登记消除 dual-source 歧义(deriveCssVarNames("line.danger") 给出同名 --color-line-danger)。值同(#dc2626/#ef4444)但语义归线型层,改 stroke-danger 这一档 RN 跟着动。',
+      '2026-12-19 单层化后:line.danger 直接以 --color-line-danger 为唯一定义(无 --color-stroke-* 第二套),不是同值的 --color-danger —— 显式登记消除 dual-source 歧义(deriveCssVarNames("line.danger") 给出同名 --color-line-danger)。值同(#dc2626/#ef4444)但语义归线型层,改 line-danger 这一档 RN 跟着动。',
   },
   {
     label: 'glow.goldSoft ↔ --color-glow-gold-soft',
@@ -598,72 +598,70 @@ const MAPPINGS = [
   // 2026-12-06:glass.bg 不再走手工 MAPPINGS —— RN 原生 blur 与 CSS 回退面的感知透明度
   // 已分叉成两条合同,登记在 BASE_CONFLICTS(见 R4),由 R4 按同名 CSS 变量推导对账;
   // 留在这里会让"手工映射"和"登记分歧"互相打架,且每次 sync 都想把 RN 改回 CSS 值。
-  // 2026-11-15 容器描边角色层(stroke.*):web tokens.css 首次落角色档,RN 同步。
-  // 2026-12-18 三层模型收敛 17→7:只留 subtle/default/strong/inverse/focus/selected/danger;
-  // 原 warning/success/info/brand-ai 与 6 个 *-soft 淡边档已删除(状态容器改浅底色 + 文字/图标色,不画描边)。
-  // 角色值多是 var() 链(subtle/default/strong/focus/selected/danger),守门按 CSS 变量链解析后比对。
+  // 2026-12-19 单层化:描边只保留 7 个线型(divider/container/container-strong/inverse/focus/selected/danger),
+  // 颜色直接写在 tokens.css 的 --color-line-*(无 --color-stroke-* 第二套),RN 侧 tokens.line.* 同源派生、同值直写。
   {
-    label: 'stroke.subtle ↔ --color-stroke-subtle',
+    label: 'line.divider ↔ --color-line-divider',
     rn: {
-      light: ['rnLightTokens', 'stroke', 'subtle'],
-      dark: ['rnDarkTokens', 'stroke', 'subtle'],
+      light: ['rnLightTokens', 'line', 'divider'],
+      dark: ['rnDarkTokens', 'line', 'divider'],
     },
-    css: { light: '--color-stroke-subtle', dark: '--color-stroke-subtle' },
-    basis: '2026-11-15 立:嵌套内区描边档,亮 6% 黑 / 暗 8% 白;tokens.css @theme + .dark 显式覆盖',
+    css: { light: '--color-line-divider', dark: '--color-line-divider' },
+    basis: '嵌套内区/分隔用最轻线(亮 6% 黑 / 暗 8% 白);tokens.css 亮档 --color-line-divider: rgba(0,0,0,0.06),暗档 rgba(255,255,255,0.08)',
   },
   {
-    label: 'stroke.default ↔ --color-stroke-default',
+    label: 'line.container ↔ --color-line-container',
     rn: {
-      light: ['rnLightTokens', 'stroke', 'default'],
-      dark: ['rnDarkTokens', 'stroke', 'default'],
+      light: ['rnLightTokens', 'line', 'container'],
+      dark: ['rnDarkTokens', 'line', 'container'],
     },
-    css: { light: '--color-stroke-default', dark: '--color-stroke-default' },
-    basis:
-      '2026-11-15 立:唯一常规描边(容器/浮起卡片/弹层/输入框/表格);2026-12-18 并档吸收原 field,亮 12% 黑 / 暗 14% 白',
+    css: { light: '--color-line-container', dark: '--color-line-container' },
+    basis: '常规容器/浮起卡片/弹层/输入框/表格默认线(亮 12% 黑 / 暗 14% 白);tokens.css 亮档 --color-line-container: rgba(0,0,0,0.12),暗档 rgba(255,255,255,0.14)',
   },
   {
-    label: 'stroke.strong ↔ --color-stroke-strong',
+    label: 'line.containerStrong ↔ --color-line-container-strong',
     rn: {
-      light: ['rnLightTokens', 'stroke', 'strong'],
-      dark: ['rnDarkTokens', 'stroke', 'strong'],
+      light: ['rnLightTokens', 'line', 'containerStrong'],
+      dark: ['rnDarkTokens', 'line', 'containerStrong'],
     },
-    css: { light: '--color-stroke-strong', dark: '--color-stroke-strong' },
-    basis:
-      '2026-11-15 立:悬停/强调/更强边界档(亮 20% 黑 / 暗 24% 白,2026-12-18 拉大与 default 差距)',
+    css: { light: '--color-line-container-strong', dark: '--color-line-container-strong' },
+    basis: '悬停/强调/更强边界线(亮 20% 黑 / 暗 24% 白);tokens.css 亮档 --color-line-container-strong: rgba(0,0,0,0.2),暗档 rgba(255,255,255,0.24)',
   },
   {
-    label: 'stroke.inverse ↔ --color-stroke-inverse',
+    label: 'line.inverse ↔ --color-line-inverse',
     rn: {
-      light: ['rnLightTokens', 'stroke', 'inverse'],
-      dark: ['rnDarkTokens', 'stroke', 'inverse'],
+      light: ['rnLightTokens', 'line', 'inverse'],
+      dark: ['rnDarkTokens', 'line', 'inverse'],
     },
-    css: { light: '--color-stroke-inverse', dark: '--color-stroke-inverse' },
-    basis: '2026-11-15 立:深色/反色表面上的线,亮 20% 白 / 暗 30% 黑(与表面反极)',
+    css: { light: '--color-line-inverse', dark: '--color-line-inverse' },
+    basis: '深色/反色表面上的线(亮 20% 白 / 暗 30% 黑);tokens.css 亮档 --color-line-inverse: rgba(255,255,255,0.2),暗档 rgba(0,0,0,0.3)',
   },
   {
-    label: 'stroke.focus ↔ --color-stroke-focus',
-    rn: { light: ['rnLightTokens', 'stroke', 'focus'], dark: ['rnDarkTokens', 'stroke', 'focus'] },
-    css: { light: '--color-stroke-focus', dark: '--color-stroke-focus' },
-    basis:
-      '2026-11-15 立:聚焦墨档,别名 --color-primary(亮 #000000 / 暗 #FFFFFF);全项目唯一允许取墨的描边角色',
+    label: 'line.focus ↔ --color-line-focus',
+    rn: {
+      light: ['rnLightTokens', 'line', 'focus'],
+      dark: ['rnDarkTokens', 'line', 'focus'],
+    },
+    css: { light: '--color-line-focus', dark: '--color-line-focus' },
+    basis: '聚焦墨档(亮 #000000 / 暗 #ffffff);全项目唯一允许取墨的描边角色;tokens.css 亮档 --color-line-focus: #000000,暗档 #ffffff',
   },
   {
-    label: 'stroke.selected ↔ --color-stroke-selected',
+    label: 'line.selected ↔ --color-line-selected',
     rn: {
-      light: ['rnLightTokens', 'stroke', 'selected'],
-      dark: ['rnDarkTokens', 'stroke', 'selected'],
+      light: ['rnLightTokens', 'line', 'selected'],
+      dark: ['rnDarkTokens', 'line', 'selected'],
     },
-    css: { light: '--color-stroke-selected', dark: '--color-stroke-selected' },
-    basis: '2026-12-17 立:选中/强调容器(亮 #456f88 / 暗 #a3c4d6,随 accent 主题覆盖)',
+    css: { light: '--color-line-selected', dark: '--color-line-selected' },
+    basis: '选中/强调容器(亮 #456f88 / 暗 #a3c4d6,随 accent 主题覆写);tokens.css 亮档 --color-line-selected: #456f88,暗档 #a3c4d6',
   },
   {
-    label: 'stroke.danger ↔ --color-stroke-danger',
+    label: 'line.danger ↔ --color-line-danger',
     rn: {
-      light: ['rnLightTokens', 'stroke', 'danger'],
-      dark: ['rnDarkTokens', 'stroke', 'danger'],
+      light: ['rnLightTokens', 'line', 'danger'],
+      dark: ['rnDarkTokens', 'line', 'danger'],
     },
-    css: { light: '--color-stroke-danger', dark: '--color-stroke-danger' },
-    basis: '2026-11-15 立:错误态容器描边(亮 #dc2626 / 暗 #ef4444)',
+    css: { light: '--color-line-danger', dark: '--color-line-danger' },
+    basis: '错误态容器线(亮 #dc2626 / 暗 #ef4444);tokens.css 亮档 --color-line-danger: #dc2626,暗档 #ef4444',
   },
   {
     label: 'vip.gold ↔ --color-vip-gold-start',
@@ -1200,7 +1198,7 @@ export function deriveCssVarNames(path) {
 
 /**
  * 解 CSS `var(--x)` 别名链(最多 8 跳,防环;指不到/断链就原样返回)。
- * 为什么门必须解别名:tokens.css 的线型用途层 `--color-line-*` 的值写成 `var(--color-stroke-*)`,
+ * 为什么门必须解别名:tokens.css 的线型层若写成 `var(--color-*)` 别名链,
  * 不解引用会把「同一颜色的别名写法」判成 R4 跨端漂移(2026-12-18 线型层落地实测 21 条)。
  * 单一实现:sync-rn-tokens.mjs 的派生器也从这里取(经 __test__),不各写一份。
  */
@@ -2507,7 +2505,7 @@ async function cli() {
         })
         continue
       }
-      // 别名解引用(同 R4):线型层 --color-line-* 的值是 var(--color-stroke-*),不解会把同色判成漂移。
+      // 别名解引用(同 R4):线型层 --color-line-* 若写成 var() 别名,不解会把同色判成漂移。
       const cssResolved = resolveVarAliases(cssVal, table)
       if (!colorsAgree(rnVal, cssResolved))
         failures.push({

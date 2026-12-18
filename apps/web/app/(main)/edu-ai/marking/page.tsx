@@ -247,7 +247,7 @@ export default function EduAiMarkingPage() {
                   id="mk-subject"
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
-                  className="flex h-9 w-full rounded-md border border-stroke-default bg-transparent px-3 py-1 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+                  className="flex h-9 w-full rounded-md border border-line-container bg-transparent px-3 py-1 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                 >
                   <option value="">{t('subjectPlaceholder')}</option>
                   {SUBJECT_OPTIONS.map((s) => (
@@ -266,7 +266,7 @@ export default function EduAiMarkingPage() {
                   max={1000}
                   value={maxScore}
                   onChange={(e) => setMaxScore(e.target.value)}
-                  className="flex h-9 w-full rounded-md border border-stroke-default bg-transparent px-3 py-1 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+                  className="flex h-9 w-full rounded-md border border-line-container bg-transparent px-3 py-1 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                 />
               </div>
             </div>
@@ -287,7 +287,7 @@ export default function EduAiMarkingPage() {
         </div>
       ) : result ? (
         <div className="space-y-4">
-          <Card className="border-stroke-selected bg-primary/5">
+          <Card className="border-line-selected bg-primary/5">
             <CardContent className="min-[640px]:p-3 flex flex-wrap items-center gap-4 p-3">
               <Sparkles className="h-8 w-8 shrink-0 text-primary" />
               <div>

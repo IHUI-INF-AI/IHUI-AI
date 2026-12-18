@@ -58,7 +58,7 @@ export default function MemberPage() {
           <button
             type="button"
             onClick={() => openInWeb('/vip')}
-            className="mt-1 px-3 py-1.5 text-xs rounded-md border border-stroke-default bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors self-start"
+            className="mt-1 px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors self-start"
           >
             {t('page.member.open')} ↗
           </button>

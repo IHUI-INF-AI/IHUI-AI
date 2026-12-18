@@ -9,7 +9,7 @@
 //      根因就是这一族在 60+ 个输入框里从来没写过;写成 brandAccent(蓝)或 surface.light
 //      (深色档案下 #262626,压在同色页面上等于没有)都会让"有聚焦态"这件事账面成立而屏幕上看不见。
 //   2. **常态必须已经占好 1px 边框位**,聚焦只换颜色 —— 聚焦才加粗会让整屏内容跳动
-//      (web 端 `border border-stroke-default` 宽度不变,聚焦只加 2px outline 墨环,同样是零布局跳动)。
+//      (web 端 `border border-line-container` 宽度不变,聚焦只加 2px outline 墨环,同样是零布局跳动)。
 //   3. **调用方自带描边时不得被本组件覆盖** —— 否则登录页等已定稿的输入框会被顺手改脸。
 //
 // 断言取的是 fake TextInput 落进 DOM 的 `data-style`(flatten 后的样式对象),而不是截图:
@@ -116,18 +116,18 @@ const renderField = (props: Record<string, unknown> = {}) => {
 }
 
 describe('TextField 聚焦描边', () => {
-  it('常态取 1px 描边占位、色走 stroke.default 令牌 —— 聚焦不得改宽度,只换颜色', () => {
+  it('常态取 1px 描边占位、色走 line.container 令牌 —— 聚焦不得改宽度,只换颜色', () => {
     const { input } = renderField()
     const rest = styleOf(input)
     expect(rest.borderWidth).toBe(1)
-    // 2026-12-15 起「静息色 = stroke.default」从注释里的意图变成实现:
-    // RESTING_BORDER 是模块级常量拿不到主题色,改由渲染期补 tk.stroke.default。
-    expect(rest.borderColor).toBe(rnLightTokens.stroke.default)
+    // 2026-12-15 起「静息色 = line.container」从注释里的意图变成实现:
+    // RESTING_BORDER 是模块级常量拿不到主题色,改由渲染期补 tk.line.container。
+    expect(rest.borderColor).toBe(rnLightTokens.line.container)
 
     fireEvent.focus(input)
     const focus = styleOf(input)
     expect(focus.borderWidth).toBe(1)
-    expect(focus.borderColor).toBe(rnLightTokens.stroke.focus)
+    expect(focus.borderColor).toBe(rnLightTokens.line.focus)
   })
 
   it('浅色聚焦 = 纯黑 #000000(墨档),不是 brandAccent 蓝、也不是 surface 灰', () => {
@@ -142,16 +142,16 @@ describe('TextField 聚焦描边', () => {
     expect(styleOf(input).borderColor).toBe('#FFFFFF')
   })
 
-  it('深色常态 = stroke.default 白档 —— 深色页上黑描边等于看不见', () => {
+  it('深色常态 = line.container 白档 —— 深色页上黑描边等于看不见', () => {
     const { input } = renderField({ colorScheme: 'dark' })
-    expect(styleOf(input).borderColor).toBe(rnDarkTokens.stroke.default)
+    expect(styleOf(input).borderColor).toBe(rnDarkTokens.line.container)
   })
 
   it('失焦回到常态(聚焦态不得粘住)', () => {
     const { input } = renderField()
     fireEvent.focus(input)
     fireEvent.blur(input)
-    expect(styleOf(input).borderColor).toBe(rnLightTokens.stroke.default)
+    expect(styleOf(input).borderColor).toBe(rnLightTokens.line.container)
   })
 
   it('调用方自带描边时逐字生效(本组件不得覆盖已定稿外观)', () => {
@@ -195,14 +195,14 @@ describe('TextField 聚焦描边', () => {
 })
 
 describe('TextField 与 web/小程序同源', () => {
-  // 契约是「1px 描边 + stroke-default 色档 + 2px outline 墨环」三件都在,不是两者字符**相邻**:
+  // 契约是「1px 描边 + line-container 线型 + 2px outline 墨环」三件都在,不是两者字符**相邻**:
   // 宽度档已按文档口径经 BORDER_WIDTH_CLASS 映射自 @ihui/shared/ui/input-spec
   // (packages/ui-react/src/components/input.tsx:30 定义 `{ 1: 'border' }`、:41 铺设),
   // 色档字面量按同一文件的注释(:21-24「类名字面量必须留在本文件」)留在 :44 单列一行。
   // 旧断言把「同一条 class 字符串里的排版相邻」当成了契约,
   // 实现缩到档位映射后即假红 —— 两件都丢才是真红,于是拆成两把尺子并按原文摘除取证。
   const WIDTH_TIER = /BORDER_WIDTH_CLASS\s*(?::[^=\n]+)?=\s*\{[^{}]*\bborder\b[^{}]*\}/
-  const COLOR_TIER = /['"]border-stroke-default['"]/
+  const COLOR_TIER = /['"]border-line-container(?=[\s'"])/
 
   it('web 端聚焦仍是 2.0 墨色 outline 套件,不再回潮 border 换色', () => {
     const here = dirname(fileURLToPath(import.meta.url))
@@ -210,16 +210,16 @@ describe('TextField 与 web/小程序同源', () => {
     expect(css).toMatch(/focus-visible:outline\b/)
     expect(css).toMatch(/outline-2\b/)
     expect(css).toMatch(/outline-offset-0\b/)
-    expect(css).toMatch(/outline-stroke-focus\b/)
-    expect(css).not.toMatch(/focus-visible:border-stroke-focus/)
+    expect(css).toMatch(/outline-line-focus\b/)
+    expect(css).not.toMatch(/focus-visible:border-line-focus/)
     // ① 描边宽度档仍是 1px ⇒ `border`
     expect(css).toMatch(WIDTH_TIER)
-    // ② 描边色档仍是 `border-stroke-default`(不落硬编码色值)
+    // ② 描边色档仍是 `border-line-container`(不落硬编码色值)
     expect(css).toMatch(COLOR_TIER)
     // 反向牙:把真实正文里的对应字面量摘掉,同一把尺子必须当场翻红 ——
     // 否则上面两条只是"文件里出现了 border 字样"的装饰,抓不住原始缺陷(丢宽度档/丢色档)。
     expect(css.replace("'border'", '')).not.toMatch(WIDTH_TIER)
-    expect(css.replace("'border-stroke-default'", '')).not.toMatch(COLOR_TIER)
+    expect(css.replaceAll('border-line-container', '')).not.toMatch(COLOR_TIER)
   })
 })
 describe('colorScheme 必填(类型层强制,票面 G-978007 要求)', () => {

@@ -49,7 +49,7 @@ function HeroCard({ item, tag }: { item: NewsItem; tag: string }) {
   return (
     <Link
       href={`/news/${item.id}`}
-      className="group relative flex h-full min-h-[220px] overflow-hidden rounded-lg border border-stroke-default bg-card transition-colors hover:bg-primary/5"
+      className="group relative flex h-full min-h-[220px] overflow-hidden rounded-lg border border-line-container bg-card transition-colors hover:bg-primary/5"
     >
       <div className="absolute inset-0">
         {item.coverImage ? (
@@ -102,7 +102,7 @@ function SideCard({ item, tag }: { item: NewsItem; tag: string }) {
   return (
     <Link
       href={`/news/${item.id}`}
-      className="group flex flex-1 flex-col overflow-hidden rounded-lg border border-stroke-default bg-card transition-colors hover:bg-primary/5"
+      className="group flex flex-1 flex-col overflow-hidden rounded-lg border border-line-container bg-card transition-colors hover:bg-primary/5"
     >
       <div className="relative h-24 w-full overflow-hidden bg-muted">
         {item.coverImage ? (
@@ -144,7 +144,7 @@ function MiniCard({ item }: { item: NewsItem }) {
   return (
     <Link
       href={`/news/${item.id}`}
-      className="group flex flex-col overflow-hidden rounded-lg border border-stroke-default bg-card transition-colors hover:bg-primary/5"
+      className="group flex flex-col overflow-hidden rounded-lg border border-line-container bg-card transition-colors hover:bg-primary/5"
     >
       <div className="relative aspect-[16/9] w-full overflow-hidden bg-muted">
         {item.coverImage ? (
@@ -364,7 +364,7 @@ export function HomePage3Magazine() {
             onClick={() => refetch()}
             disabled={isRefetching}
             data-testid="magazine-retry"
-            className="inline-flex items-center gap-1.5 rounded-md border border-stroke-default px-3 py-1.5 text-label font-medium transition-colors hover:bg-accent hover:text-foreground disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-md border border-line-container px-3 py-1.5 text-label font-medium transition-colors hover:bg-accent hover:text-foreground disabled:opacity-60"
           >
             {isRefetching ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />

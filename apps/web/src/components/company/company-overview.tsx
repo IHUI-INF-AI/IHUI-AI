@@ -141,11 +141,11 @@ export function CompanyOverview() {
               <Link
                 key={dept.id}
                 href={`/company/departments/${dept.id}`}
-                className="group flex h-full flex-col rounded-2xl border border-stroke-default bg-card p-5 shadow-elevation-sm transition-colors hover:border-stroke-strong"
+                className="group flex h-full flex-col rounded-2xl border border-line-container bg-card p-5 shadow-elevation-sm transition-colors hover:border-line-container-strong"
               >
                 <div className="flex items-start justify-between gap-3">
                   <span
-                    className={`${ICON_BRICK} border border-stroke-default border-stroke-subtle bg-primary/10 text-primary`}
+                    className={`${ICON_BRICK} border border-line-container border-line-divider bg-primary/10 text-primary`}
                   >
                     <Icon className={ICON_GLYPH} />
                   </span>
@@ -187,7 +187,7 @@ export function CompanyOverview() {
             <Link
               key={item.href}
               href={item.href}
-              className="inline-flex items-center gap-1.5 rounded-md border border-stroke-subtle bg-card px-3 py-2 text-label text-foreground shadow-elevation-sm transition-colors hover:border-stroke-default"
+              className="inline-flex items-center gap-1.5 rounded-md border border-line-divider bg-card px-3 py-2 text-label text-foreground shadow-elevation-sm transition-colors hover:border-line-container"
             >
               <span>{t(item.labelKey)}</span>
               <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
@@ -206,7 +206,7 @@ export function CompanyOverview() {
           </div>
           <Link
             href="/company/capabilities?tab=pages"
-            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-stroke-default bg-background px-3 py-2 text-label text-foreground transition-colors hover:bg-accent"
+            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line-container bg-background px-3 py-2 text-label text-foreground transition-colors hover:bg-accent"
           >
             <span>{tc('searchAllPagesBtn')}</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden />

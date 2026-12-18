@@ -50,7 +50,7 @@ export default function AutoReplyPreview({
           }}
           rows={3}
           maxLength={2_000}
-          className="font-[weight:inherit] w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 text-body outline-none focus:border-stroke-focus"
+          className="font-[weight:inherit] w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-body outline-none focus:border-line-focus"
           placeholder="输入一条客户消息，看看 AI 会怎么回"
         />
         <div className="flex items-center gap-2">

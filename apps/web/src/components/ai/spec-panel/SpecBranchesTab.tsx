@@ -23,13 +23,13 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
           value={p.newBranchName}
           onChange={(e) => p.setNewBranchName(e.target.value)}
           placeholder={t('branchNamePlaceholder')}
-          className="h-7 flex-1 rounded-md border border-stroke-default bg-background px-2 text-label text-foreground placeholder:text-muted-foreground focus:border-stroke-focus focus:outline-none"
+          className="h-7 flex-1 rounded-md border border-line-container bg-background px-2 text-label text-foreground placeholder:text-muted-foreground focus:border-line-focus focus:outline-none"
         />
         <Tooltip content={t('baselineVersion')}>
           <NativeSelect
             value={p.branchBaseVersion}
             onChange={(e) => p.setBranchBaseVersion(e.target.value)}
-            className="h-7 rounded-md border border-stroke-default bg-background px-1 text-label text-foreground focus:outline-none"
+            className="h-7 rounded-md border border-line-container bg-background px-1 text-label text-foreground focus:outline-none"
           >
             <option value="latest">{t('latest')}</option>
             {p.history.map((h) => (
@@ -61,7 +61,7 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
           variant="outline"
           type="button"
           onClick={p.refreshBranches}
-          className="flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md border border-stroke-default bg-background px-2 text-label text-foreground hover:bg-muted/60"
+          className="flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md border border-line-container bg-background px-2 text-label text-foreground hover:bg-muted/60"
           size="xs"
         >
           <History className="h-3 w-3" />
@@ -162,7 +162,7 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
                       type="button"
                       onClick={() => void p.handleMergeBranch(b.name)}
                       disabled={p.branchLoading || b.status !== 'active'}
-                      className="h-auto flex shrink-0 whitespace-nowrap h-6 items-center gap-1 rounded-md border border-stroke-default bg-background px-2 text-size-badge text-foreground hover:bg-muted/60 disabled:opacity-60"
+                      className="h-auto flex shrink-0 whitespace-nowrap h-6 items-center gap-1 rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground hover:bg-muted/60 disabled:opacity-60"
                     >
                       <GitMerge className="h-3 w-3" />
                       <span>{t('mergeBranch')}</span>
@@ -174,7 +174,7 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
                       type="button"
                       onClick={() => void p.handleDiffBranch(b.name)}
                       disabled={p.branchLoading}
-                      className="h-auto flex shrink-0 whitespace-nowrap h-6 items-center gap-1 rounded-md border border-stroke-default bg-background px-2 text-size-badge text-foreground hover:bg-muted/60 disabled:opacity-60"
+                      className="h-auto flex shrink-0 whitespace-nowrap h-6 items-center gap-1 rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground hover:bg-muted/60 disabled:opacity-60"
                     >
                       <GitCompare className="h-3 w-3" />
                       <span>{t('compareBranch')}</span>
@@ -186,7 +186,7 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
                       type="button"
                       onClick={() => void p.handleAbandonBranch(b.name)}
                       disabled={p.branchLoading || b.status !== 'active'}
-                      className="h-auto flex shrink-0 whitespace-nowrap h-6 items-center gap-1 rounded-md border border-stroke-default bg-background px-2 text-size-badge text-red-600 hover:bg-red-500/10 disabled:opacity-60"
+                      className="h-auto flex shrink-0 whitespace-nowrap h-6 items-center gap-1 rounded-md border border-line-container bg-background px-2 text-size-badge text-red-600 hover:bg-red-500/10 disabled:opacity-60"
                     >
                       <Square className="h-3 w-3" />
                       <span>{t('abandonAction')}</span>

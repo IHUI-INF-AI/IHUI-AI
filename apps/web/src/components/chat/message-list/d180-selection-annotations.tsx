@@ -77,14 +77,14 @@ function SelectionAnnotationBarImpl({ conversationId, messageId }: SelectionAnno
           onClick={() => removeAllAnnotations(conversationId, messageId)}
           aria-label={t('selectionAnnotations.removeAll')}
           data-testid={`selection-annotation-remove-all-${messageId}`}
-          className="border border-stroke-default bg-card shadow-elevation-sm hover:text-destructive"
+          className="border border-line-container bg-card shadow-elevation-sm hover:text-destructive"
          variant="icon-muted">
           <Eraser aria-hidden />
         </Button>
       </div>
       {open && (
         <div
-          className="absolute left-0 top-full z-10 mt-1 w-full max-w-md rounded-lg border border-stroke-default bg-card p-3 shadow-elevation-md"
+          className="absolute left-0 top-full z-10 mt-1 w-full max-w-md rounded-lg border border-line-container bg-card p-3 shadow-elevation-md"
           role="group"
           aria-label={t('selectionAnnotations.hoverHint')}
           data-testid={`selection-annotation-panel-${messageId}`}
@@ -119,9 +119,9 @@ function SelectionAnnotationBarImpl({ conversationId, messageId }: SelectionAnno
                       aria-label={t('selectionAnnotations.commentAriaLabel')}
                       data-testid={`selection-annotation-comment-input-${messageId}-${index}`}
                       className={cn(
-                        'min-w-0 flex-1 rounded-md border border-stroke-default bg-background px-2 py-1 text-label',
+                        'min-w-0 flex-1 rounded-md border border-line-container bg-background px-2 py-1 text-label',
                         'text-foreground placeholder:text-muted-foreground',
-                        ' focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+                        ' focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
                       )}
                     />
                     <Button
@@ -146,9 +146,9 @@ function SelectionAnnotationBarImpl({ conversationId, messageId }: SelectionAnno
                       data-testid={`selection-annotation-remove-${messageId}-${index}`}
                       className={cn(
                         'h-auto',
-                        'inline-flex items-center rounded-md border border-stroke-default bg-card p-1 text-muted-foreground',
+                        'inline-flex items-center rounded-md border border-line-container bg-card p-1 text-muted-foreground',
                         'shadow-elevation-sm transition-colors hover:text-destructive',
-                        ' focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+                        ' focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
                       )}
                     >
                       <X className="h-3 w-3" aria-hidden />

@@ -41,7 +41,7 @@ describe('wrapFocusBorder / wrapFocusInk 取值', () => {
     expect(ink).not.toBe('#0000FF')
     expect(wrapFocusBorder(tk, true)?.borderColor).toBe(ink)
     // 反向:若有人把描边退回中性灰,这条必须红
-    expect(ink).not.toBe(tk.stroke.default)
+    expect(ink).not.toBe(tk.line.container)
   })
 })
 

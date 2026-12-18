@@ -121,7 +121,7 @@ describe('水墨山河皮肤:页底 / 卡面 / 共享层 / className 四路同�
       expect(lightVars['--color-card']).toBe('#FCFAF2')
       expect(lightVars['--color-muted']).toBe('#EBE5D6')
       expect(lightVars['--color-foreground']).toBe('#202623')
-      expect(lightVars['--color-stroke-default']).toBe('#C7C0AF')
+      expect(lightVars['--color-line-container']).toBe('#C7C0AF')
       expect(lightVars['--color-brand']).toBe('#9E3B2E')
       const darkVars = rnSkinCssVars('dark', 'ink')
       expect(darkVars['--color-background']).toBe('#14181A')

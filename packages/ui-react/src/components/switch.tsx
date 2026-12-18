@@ -35,8 +35,8 @@ import {
  *   - 明暗主题自动适配 (tokens.css .dark 覆盖 brand-accent)
  *
  * 状态色:
- *   - OFF: bg-background + border-stroke-strong + thumb bg-foreground
- *   - ON:  bg-brand-accent-deep + border-stroke-strong + thumb bg-background
+ *   - OFF: bg-background + border-line-container-strong + thumb bg-foreground
+ *   - ON:  bg-brand-accent-deep + border-line-container-strong + thumb bg-background
  *
  * 尺寸: sm (20×36 / thumb 12×12) / md (24×44 / thumb 16×16) / lg (28×52 / thumb 20×20)
  * 位移经精确计算: W - 2×1(border) - 2×3(padding) - T
@@ -72,14 +72,14 @@ const Switch = React.forwardRef<React.ElementRef<typeof SwitchPrimitives.Root>, 
           TRACK_RADIUS_CLASS[SWITCH_TRACK_RADIUS_TIER],
           PADDING_CLASS[SWITCH_TRACK_PADDING_PX],
           BORDER_CLASS[SWITCH_TRACK_BORDER_W_PX],
-          'border-stroke-strong bg-background', // border-ink-exempt: Switch 新拟态定稿 —— 框与 3px 硬投影同色才成立体感,扩判据后暴露的既有定稿而非新增违规 until 2027-09-26
+          'border-line-container-strong bg-background', // border-ink-exempt: Switch 新拟态定稿 —— 框与 3px 硬投影同色才成立体感,扩判据后暴露的既有定稿而非新增违规 until 2027-09-26
           // 豁免类别:开关拨杆硬边描边(0 模糊),控件自身立体感
           'shadow-[3px_3px_0_var(--color-foreground)]',
           'transition-[background,box-shadow,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]',
-          ' focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+          ' focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
           'disabled:cursor-not-allowed disabled:opacity-50',
           // ON: 高级灰蓝背景 + 保持同一框色(与硬投影同色才不出现双层描边)
-          'data-[state=checked]:bg-[var(--color-brand-accent-deep)] data-[state=checked]:border-stroke-strong', // border-ink-exempt: ON 态沿用同一新拟态框色,与 3px 硬投影同色才不出现双层描边;属同一定稿,理由同上行 until 2027-09-26
+          'data-[state=checked]:bg-[var(--color-brand-accent-deep)] data-[state=checked]:border-line-container-strong', // border-ink-exempt: ON 态沿用同一新拟态框色,与 3px 硬投影同色才不出现双层描边;属同一定稿,理由同上行 until 2027-09-26
           // 按下: 阴影收缩 + 2px 位移,实体按键反馈
           // 豁免类别:开关拨杆按下态硬边描边(0 模糊),实体按键反馈的立体感
           'active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0_var(--color-foreground)]',

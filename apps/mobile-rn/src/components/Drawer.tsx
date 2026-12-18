@@ -1313,7 +1313,7 @@ export function Drawer(props: DrawerProps) {
                   </View>
 
                   {/* 3. 历史对话卡片(web SidebarChatHistory 同构:
-                      rounded-lg + border border-stroke-default + bg-card + p-1.5;标题行 = 任务列表 + 总数 + 搜索/多选/排序,
+                      rounded-lg + border border-line-container + bg-card + p-1.5;标题行 = 任务列表 + 总数 + 搜索/多选/排序,
                       列表 max-h-44 内部滚动,底部「查看全部 N」。2026-12-08 按 Web 生产
                       实测收回「模型分组」,改为与 web 同一套日期单层分组。 */}
                   <View style={styles.historyCard}>
@@ -1939,7 +1939,7 @@ const styles = StyleSheet.create({
   navRowActive: {
     backgroundColor: tokens.brand.cta,
   },
-  // web SidebarChatHistory: rounded-lg border border-stroke-default bg-card p-1.5,
+  // web SidebarChatHistory: rounded-lg border border-line-container bg-card p-1.5,
   // 列表 max-h-44(176px)内部滚动 —— 长历史不再把下方主导航顶出屏幕。
   historyCard: {
     ...cardSurfaceRaised(tokens),

@@ -223,7 +223,7 @@ export function AddAccountDialog({
 
   const renderPlatformBadge = (platform: string | undefined) => (
     <span
-      className={`inline-flex items-center rounded-xl border border-stroke-default px-2 py-0.5 text-size-badge font-medium ${
+      className={`inline-flex items-center rounded-xl border border-line-container px-2 py-0.5 text-size-badge font-medium ${
         platform === 'qoder'
           ? 'bg-purple-500/10 text-purple-600'
           : platform === 'workbuddy'
@@ -402,7 +402,7 @@ export function AddAccountDialog({
                     onChange={(e) =>
                       setAddPlatform(e.target.value as 'trae' | 'workbuddy' | 'qoder' | 'minimax')
                     }
-                    className="h-9 w-full rounded-md border border-stroke-default bg-background px-2 text-body"
+                    className="h-9 w-full rounded-md border border-line-container bg-background px-2 text-body"
                   >
                     <option value="trae">{t('platformTrae')}</option>
                     <option value="workbuddy">{t('platformWorkbuddy')}</option>
@@ -428,7 +428,7 @@ export function AddAccountDialog({
                     onChange={(e) => setJwt(e.target.value)}
                     rows={4}
                     placeholder={t('jwtPlaceholder')}
-                    className="w-full resize-y rounded-md border border-stroke-default bg-background p-2 text-label outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+                    className="w-full resize-y rounded-md border border-line-container bg-background p-2 text-label outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -439,7 +439,7 @@ export function AddAccountDialog({
                     onChange={(e) => setDeviceMapText(e.target.value)}
                     rows={3}
                     placeholder={t('deviceMapPlaceholder')}
-                    className="w-full resize-y rounded-md border border-stroke-default bg-background p-2 text-label outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+                    className="w-full resize-y rounded-md border border-line-container bg-background p-2 text-label outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
                   />
                 </div>
                 <div className="space-y-1.5">

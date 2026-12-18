@@ -192,7 +192,7 @@ export function MasterAgentEditor({
               type="button"
               onClick={onClose}
               disabled={saving}
-              className="h-auto rounded-md border border-stroke-default px-3.5 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 disabled:opacity-50"
+              className="h-auto rounded-md border border-line-container px-3.5 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 disabled:opacity-50"
             >
               {t('cancel')}
             </Button>
@@ -217,7 +217,7 @@ export function MasterAgentEditor({
               variant="bare"
               type="button"
               onClick={onClose}
-              className="h-auto rounded-md border border-stroke-default px-3.5 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2"
+              className="h-auto rounded-md border border-line-container px-3.5 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2"
             >
               {t('closeBtn')}
             </Button>

@@ -25,7 +25,7 @@ const DEPARTMENTS = COMPANY_DEPARTMENT_META
 
 const cardStyle = {
   background: 'var(--color-surface-card, #ffffff)',
-  border: '2rpx solid var(--color-stroke-default)',
+  border: '2rpx solid var(--color-line-container)',
   borderRadius: RADIUS_CSS_PX.xl,
   padding: '14px 16px',
   marginBottom: '10px',

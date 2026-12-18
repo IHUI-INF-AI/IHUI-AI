@@ -7,7 +7,7 @@
  *
  * 立因:机主实报"输入框挂着黑色边框",取证发现两件事都不是样式的"看起来",是写法缺陷:
  *   ① Tailwind v4 的 `.outline-2` 自带 `outline-style: var(--tw-outline-style)`,而该变量
- *      @property 初值是 solid ⇒ 裸写 `outline-2` + 裸 `outline-stroke-focus` 会在**静息态**
+ *      @property 初值是 solid ⇒ 裸写 `outline-2` + 裸 `outline-line-focus` 会在**静息态**
  *      就画一圈 2px 墨环(实测未聚焦 input:ow=2px os=solid oc=rgb(0,0,0));
  *   ② 宽度/颜色/样式必须整体放在 focus-visible 作用域,否则静息态浓框、聚焦态反而被宽度类压细。
  * 处置:四件套整体上状态作用域。本文件钉住这条写法,防止有人"顺手"把宽度/颜色改回裸写。
@@ -64,7 +64,7 @@ describe('表单基座的聚焦环写法', () => {
         'focus-visible:outline-solid',
         'focus-visible:outline-2',
         'focus-visible:outline-offset-0',
-        'focus-visible:outline-stroke-focus',
+        'focus-visible:outline-line-focus',
       ]) {
         expect(tokens.has(token), `缺少聚焦环 token: ${token};实际类名: ${cls}`).toBe(true)
       }
@@ -73,7 +73,7 @@ describe('表单基座的聚焦环写法', () => {
       const bare = [...tokens].filter(
         (t) =>
           !t.startsWith('focus-visible:') &&
-          /^outline(-2|-solid|-offset-0|-stroke-focus)?$/.test(t),
+          /^outline(-2|-solid|-offset-0|-line-focus)?$/.test(t),
       )
       expect(bare, `禁止裸写描边档(实测静息态会真画出来): ${bare.join(', ')}`).toEqual([])
 
@@ -102,10 +102,10 @@ describe('InputShell 单描边不变量', () => {
     const shell = host.firstElementChild as HTMLElement
     const field = host.querySelector('textarea') as HTMLElement
     expect(shell.className).toContain('border')
-    expect(shell.className).toContain('border-stroke-default')
+    expect(shell.className).toContain('border-line-container')
     const tokens = new Set(field.className.split(/\s+/).filter(Boolean))
     expect(tokens.has('border-0')).toBe(true)
-    expect(tokens.has('border-stroke-default')).toBe(false)
+    expect(tokens.has('border-line-container')).toBe(false)
     expect(tokens.has('shadow-none')).toBe(true)
     expect(tokens.has('focus-visible:outline-solid')).toBe(false)
     expect(tokens.has('focus-visible:outline-none')).toBe(true)
@@ -125,7 +125,7 @@ describe('InputShell 单描边不变量', () => {
     const field = host.querySelector('input') as HTMLElement
     const tokens = new Set(field.className.split(/\s+/).filter(Boolean))
     expect(tokens.has('border-0')).toBe(true)
-    expect(tokens.has('border-stroke-default')).toBe(false)
+    expect(tokens.has('border-line-container')).toBe(false)
     expect(tokens.has('shadow-elevation-sm')).toBe(false)
     expect(tokens.has('focus-visible:outline-solid')).toBe(false)
   })
@@ -153,7 +153,7 @@ describe('InputShell 单描边不变量', () => {
   it('未进入输入壳的独立 Textarea 仍保留表单默认描边', () => {
     const tokens = new Set(renderClass(<Textarea />).split(/\s+/).filter(Boolean))
     expect(tokens.has('border')).toBe(true)
-    expect(tokens.has('border-stroke-default')).toBe(true)
+    expect(tokens.has('border-line-container')).toBe(true)
     expect(tokens.has('focus-visible:outline-solid')).toBe(true)
   })
 })

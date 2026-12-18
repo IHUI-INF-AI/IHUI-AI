@@ -79,7 +79,7 @@ const STATUS_META = {
   canceled: {
     labelKey: 'statusCanceled',
     dot: 'bg-muted-foreground',
-    chip: 'border-stroke-default bg-muted text-muted-foreground',
+    chip: 'border-line-container bg-muted text-muted-foreground',
   },
 } satisfies Record<
   string,
@@ -100,7 +100,7 @@ function StatusBadge({ status }: { status: string }) {
   const t = useTranslations('agentTasks')
   const meta = statusMeta(status)
   return (
-    <Badge className={cn('shrink-0 border border-stroke-default font-medium', meta.chip)}>
+    <Badge className={cn('shrink-0 border border-line-container font-medium', meta.chip)}>
       <span className={cn('mr-1 inline-block h-1.5 w-1.5 rounded-full', meta.dot)} />
       {t(meta.labelKey)}
     </Badge>
@@ -206,8 +206,8 @@ export function TaskRow({
       data-testid={`agent-task-row-${task.taskId}`}
       className={cn(
         'group w-full rounded-md bg-card p-4 text-left transition-colors',
-        'hover:border-stroke-strong hover:bg-accent/30',
-        selected ? 'border-stroke-selected ring-1 ring-stroke-selected' : 'border-stroke-default',
+        'hover:border-line-container-strong hover:bg-accent/30',
+        selected ? 'border-line-selected ring-1 ring-line-selected' : 'border-line-container',
       )}
     >
       <div className="flex items-start gap-3">
@@ -387,14 +387,14 @@ function Timeline({ task }: { task: AgentTaskView }) {
   }
 
   return (
-    <div className="relative space-y-3 before:absolute before:bottom-3 before:left-[15px] before:top-3 before:w-px before:bg-stroke-default">
+    <div className="relative space-y-3 before:absolute before:bottom-3 before:left-[15px] before:top-3 before:w-px before:bg-line-container">
       {steps.map((step, index) => {
         const kind = stepKind(step)
         return (
           <div key={`${task.taskId}-${step.type}-${index}`} className="relative flex gap-3">
             <span
               className={cn(
-                'relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-stroke-default bg-card',
+                'relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-line-container bg-card',
                 stepIconTone(kind),
               )}
             >
@@ -549,7 +549,7 @@ export function TaskDetail({
                 }}
                 placeholder={t('injectPlaceholder')}
                 maxLength={2000}
-                className="h-8 min-w-0 flex-1 rounded-md border border-stroke-default bg-background px-2.5 text-label outline-none transition-colors placeholder:text-muted-foreground focus:border-stroke-focus"
+                className="h-8 min-w-0 flex-1 rounded-md border border-line-container bg-background px-2.5 text-label outline-none transition-colors placeholder:text-muted-foreground focus:border-line-focus"
                 data-testid="agent-task-inject-input"
               />
               <Button
@@ -625,14 +625,14 @@ export function TaskDetail({
           {task.error || task.errorCode ? (
             <div>
               <p className="mb-1 text-muted-foreground">{t('errorReasonLabel')}</p>
-              <pre className="max-h-32 overflow-auto whitespace-pre-wrap break-words rounded-md border border-stroke-default bg-background p-2 font-mono text-badge leading-relaxed">
+              <pre className="max-h-32 overflow-auto whitespace-pre-wrap break-words rounded-md border border-line-container bg-background p-2 font-mono text-badge leading-relaxed">
                 {[task.errorCode, task.error].filter(Boolean).join(' — ')}
               </pre>
             </div>
           ) : null}
           <div>
             <p className="mb-1 text-muted-foreground">{t('rawTraceLabel')}</p>
-            <pre className="max-h-64 overflow-auto rounded-md border border-stroke-default bg-background p-2 font-mono text-badge leading-relaxed">
+            <pre className="max-h-64 overflow-auto rounded-md border border-line-container bg-background p-2 font-mono text-badge leading-relaxed">
               {stepsJson(task)}
             </pre>
           </div>

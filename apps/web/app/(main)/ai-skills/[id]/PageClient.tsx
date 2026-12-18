@@ -272,7 +272,7 @@ export default function AiSkillDetailPage() {
             href={skill.sourceUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 rounded-md border border-stroke-default bg-background px-2.5 py-1 text-label text-foreground transition-colors hover:bg-accent"
+            className="inline-flex items-center gap-1 rounded-md border border-line-container bg-background px-2.5 py-1 text-label text-foreground transition-colors hover:bg-accent"
           >
             <Code className="h-3.5 w-3.5" />
             {t('openGitHub')}
@@ -304,7 +304,7 @@ export default function AiSkillDetailPage() {
               toast.error(t('exportError'))
             }
           }}
-          className="h-auto inline-flex items-center gap-1 rounded-md border border-stroke-default bg-background px-2.5 py-1 text-label text-foreground transition-colors hover:bg-accent"
+          className="h-auto inline-flex items-center gap-1 rounded-md border border-line-container bg-background px-2.5 py-1 text-label text-foreground transition-colors hover:bg-accent"
         >
           <Download className="h-3.5 w-3.5" />
           {t('exportBtn')}
@@ -386,8 +386,8 @@ export default function AiSkillDetailPage() {
                       maxLength={maxLen}
                       rows={key === 'content' || key === 'text' ? 4 : 3}
                       className={cn(
-                        'thin-scroll w-full resize-none rounded-md border bg-background px-3 py-1.5 text-body leading-snug outline-none placeholder:text-muted-foreground/60 focus:border-stroke-focus',
-                        isMissing ? '' : 'border-stroke-default',
+                        'thin-scroll w-full resize-none rounded-md border bg-background px-3 py-1.5 text-body leading-snug outline-none placeholder:text-muted-foreground/60 focus:border-line-focus',
+                        isMissing ? '' : 'border-line-container',
                       )}
                     />
                   ) : (
@@ -411,8 +411,8 @@ export default function AiSkillDetailPage() {
                       placeholder={t(placeholderKey)}
                       aria-label={t(labelKey)}
                       className={cn(
-                        'w-full rounded-md border bg-background px-3 py-1.5 text-body outline-none placeholder:text-muted-foreground/60 focus:border-stroke-focus',
-                        isMissing ? '' : 'border-stroke-default',
+                        'w-full rounded-md border bg-background px-3 py-1.5 text-body outline-none placeholder:text-muted-foreground/60 focus:border-line-focus',
+                        isMissing ? '' : 'border-line-container',
                       )}
                     />
                   )}
@@ -644,7 +644,7 @@ function FeedbackSection({
               value={comment}
               onChange={(e) => setComment(e.target.value)}
               placeholder={t('feedbackCommentPlaceholder')}
-              className="w-full rounded-md border border-stroke-default bg-background px-3 py-1.5 text-body outline-none placeholder:text-muted-foreground/60 focus:border-stroke-focus"
+              className="w-full rounded-md border border-line-container bg-background px-3 py-1.5 text-body outline-none placeholder:text-muted-foreground/60 focus:border-line-focus"
             />
           </div>
           {/* 提交按钮 */}
@@ -713,7 +713,7 @@ function RecommendationsSection({
             <Link
               key={rec.skill_id}
               href={`/ai-skills/${rec.skill_id}`}
-              className="group flex w-64 shrink-0 flex-col gap-2 rounded-md border border-stroke-default bg-background p-3 transition-colors hover:border-stroke-strong hover:bg-accent/50"
+              className="group flex w-64 shrink-0 flex-col gap-2 rounded-md border border-line-container bg-background p-3 transition-colors hover:border-line-container-strong hover:bg-accent/50"
             >
               <div className="flex items-center gap-2">
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-cta/10 text-primary">

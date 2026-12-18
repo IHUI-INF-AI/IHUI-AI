@@ -396,7 +396,7 @@ function createStyles(tk: AppThemeTokens) {
     card: {
       ...cardSurface(tk),
       borderRadius: rnRadiusFor.card, // rounded-lg
-      borderColor: 'transparent', // border-stroke-default
+      borderColor: 'transparent', // border-line-container
       padding: rnSpacing.md, // p-3
     },
     /* 技能卡 */
@@ -428,7 +428,7 @@ function createStyles(tk: AppThemeTokens) {
       minHeight: 64, // min-h-[64px]
       borderRadius: rnRadius.md, // rounded-md
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container, // border-stroke-default
+      borderColor: tk.line.container, // border-line-container
       padding: rnSpacing['sm-loose'], // p-2.5
       fontSize: rnType.label.size, // text-xs
       color: tk.text.primary, // dark:text-neutral-100

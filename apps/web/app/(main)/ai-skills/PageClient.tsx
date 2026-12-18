@@ -225,7 +225,7 @@ export default function AiSkillsPageClient() {
             type="button"
             variant="outline"
             onClick={() => setImportOpen(true)}
-            className="inline-flex items-center gap-1 rounded-md border border-stroke-default bg-card px-3 py-1.5 text-label font-medium text-foreground transition-colors hover:bg-accent"
+            className="inline-flex items-center gap-1 rounded-md border border-line-container bg-card px-3 py-1.5 text-label font-medium text-foreground transition-colors hover:bg-accent"
           >
             <Upload className="h-3.5 w-3.5" />
             {td('importBtn')}
@@ -344,7 +344,7 @@ export default function AiSkillsPageClient() {
               onChange={(e) => setImportJson(e.target.value)}
               placeholder={t('importPlaceholder')}
               rows={10}
-              className="thin-scroll w-full resize-none rounded-md border border-stroke-default bg-background px-3 py-2 text-label font-mono outline-none placeholder:text-muted-foreground/60 focus:border-stroke-focus"
+              className="thin-scroll w-full resize-none rounded-md border border-line-container bg-background px-3 py-2 text-label font-mono outline-none placeholder:text-muted-foreground/60 focus:border-line-focus"
             />
           </div>
           <DialogFooter>
@@ -391,7 +391,7 @@ function SkillCard({ skill, stats }: SkillCardProps) {
   return (
     <Link
       href={`/ai-skills/${skill.id}`}
-      className="group flex flex-col gap-2 rounded-lg border bg-card p-3 transition-colors hover:border-stroke-strong hover:bg-accent/30"
+      className="group flex flex-col gap-2 rounded-lg border bg-card p-3 transition-colors hover:border-line-container-strong hover:bg-accent/30"
     >
       <div className="flex items-start gap-2.5">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-cta/10 text-primary">

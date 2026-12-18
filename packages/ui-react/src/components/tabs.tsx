@@ -67,9 +67,9 @@ const TabsTrigger = React.forwardRef<
     <TabsPrimitive.Trigger
       ref={ref}
       className={cn(
-        'inline-flex items-center justify-center whitespace-nowrap font-medium transition-all focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:pointer-events-none disabled:opacity-50',
+        'inline-flex items-center justify-center whitespace-nowrap font-medium transition-all focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:pointer-events-none disabled:opacity-50',
         v === 'underline'
-          ? 'border-b-2 border-transparent px-3 pb-2 pt-1 text-muted-foreground data-[state=active]:border-stroke-selected data-[state=active]:text-foreground'
+          ? 'border-b-2 border-transparent px-3 pb-2 pt-1 text-muted-foreground data-[state=active]:border-line-selected data-[state=active]:text-foreground'
           : cn(
               'px-3 data-[state=active]:bg-selection data-[state=active]:text-selection-foreground',
               TRIGGER_RADIUS_CLASS[TABS_TRIGGER_RADIUS_TIER],
@@ -91,7 +91,7 @@ const TabsContent = React.forwardRef<
   <TabsPrimitive.Content
     ref={ref}
     className={cn(
-      'mt-2 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+      'mt-2 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
       className,
     )}
     {...props}

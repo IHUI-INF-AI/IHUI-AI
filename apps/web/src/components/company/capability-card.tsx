@@ -39,7 +39,7 @@ export function CapabilityCard({
   return (
     <article
       className={cn(
-        'flex h-full flex-col rounded-lg border border-stroke-default bg-card p-4 shadow-elevation-sm transition-colors hover:border-stroke-strong',
+        'flex h-full flex-col rounded-lg border border-line-container bg-card p-4 shadow-elevation-sm transition-colors hover:border-line-container-strong',
         className,
       )}
     >
@@ -70,7 +70,7 @@ export function CapabilityCard({
 
         {pages.length > 0 ? (
           <details className="group text-label [&[open]>summary>svg]:rotate-180">
-            <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-md border border-stroke-subtle bg-background px-2.5 py-1.5 text-muted-foreground transition-colors hover:border-stroke-default hover:text-foreground [&::-webkit-details-marker]:hidden">
+            <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-md border border-line-divider bg-background px-2.5 py-1.5 text-muted-foreground transition-colors hover:border-line-container hover:text-foreground [&::-webkit-details-marker]:hidden">
               <span>{t('morePages', { count: pages.length })}</span>
               <ChevronDown className="h-3.5 w-3.5 transition-transform" aria-hidden />
             </summary>
@@ -79,7 +79,7 @@ export function CapabilityCard({
                 <Link
                   key={page.href}
                   href={page.href}
-                  className="inline-flex items-center rounded-md border border-stroke-subtle bg-muted/40 px-2 py-1 text-label text-muted-foreground transition-colors hover:border-stroke-default hover:text-foreground"
+                  className="inline-flex items-center rounded-md border border-line-divider bg-muted/40 px-2 py-1 text-label text-muted-foreground transition-colors hover:border-line-container hover:text-foreground"
                 >
                   {page.name}
                 </Link>

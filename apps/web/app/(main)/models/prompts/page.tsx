@@ -63,7 +63,7 @@ interface PromptVersion {
 }
 
 const textareaCls =
-  'flex min-h-[120px] w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 text-sm shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:cursor-not-allowed disabled:opacity-50'
+  'flex min-h-[120px] w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-sm shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:cursor-not-allowed disabled:opacity-50'
 
 export default function PromptsPage() {
   const t = useTranslations('models')
@@ -509,7 +509,7 @@ export default function PromptsPage() {
                     {t('prompts.detail.version', { version: viewVersion })}
                   </span>
                   <NativeSelect
-                    className="h-8 rounded-md border border-stroke-default bg-background px-2 text-label focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+                    className="h-8 rounded-md border border-line-container bg-background px-2 text-label focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
                     value={viewVersion}
                     onChange={(e) => handleViewVersionChange(Number(e.target.value))}
                   >
@@ -566,7 +566,7 @@ export default function PromptsPage() {
               [...historyVersions].reverse().map((v) => {
                 const isCurrent = v.version === historyLatest
                 return (
-                  <Card key={v.version} className={isCurrent ? 'border-stroke-selected' : ''}>
+                  <Card key={v.version} className={isCurrent ? 'border-line-selected' : ''}>
                     <CardContent className="p-3">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">

@@ -253,7 +253,7 @@ export default function GroupActionCard({
                 setText(e.target.value)
               }}
               rows={3}
-              className="font-[weight:inherit] w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 text-body outline-none focus:border-stroke-focus"
+              className="font-[weight:inherit] w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-body outline-none focus:border-line-focus"
               placeholder="发群公告时填写；其余动作可留空。"
             />
           </div>

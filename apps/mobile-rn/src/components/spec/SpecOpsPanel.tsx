@@ -426,7 +426,7 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
             </>
           ) : null}
 
-          <View className="mt-3 border-t border-stroke-subtle pt-3">
+          <View className="mt-3 border-t border-line-divider pt-3">
             <Text className="text-xs font-semibold text-foreground">
               {t('spec.pipelineStatusQuery')}
             </Text>
@@ -447,7 +447,7 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
                   borderColor:
                     focusedField === 'statusId' ? tokens.line.focus : tokens.line.container,
                 }}
-                className="mr-2 flex-1 rounded-md border border-stroke-default px-3 py-2 text-xs text-foreground"
+                className="mr-2 flex-1 rounded-md border border-line-container px-3 py-2 text-xs text-foreground"
               />
               <Button
                 variant="tertiary"

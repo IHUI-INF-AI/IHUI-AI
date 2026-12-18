@@ -196,7 +196,7 @@ export default function MyPayrollPage() {
         <label className="font-[weight:inherit] text-body">
           {th('colMonth')}
           <input
-            className="font-[weight:inherit] rounded-md border border-stroke-default bg-background px-2 py-1 text-body focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+            className="font-[weight:inherit] rounded-md border border-line-container bg-background px-2 py-1 text-body focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
             type="month"
             value={month}
             onChange={(e) => setMonth(e.target.value)}

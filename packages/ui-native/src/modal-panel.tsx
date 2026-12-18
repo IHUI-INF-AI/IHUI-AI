@@ -6,7 +6,7 @@
  * 提示弹窗面板(RN 共享层唯一出口)。
  *
  * 2026-12-14 李总定案「本项目彻底不用液态玻璃了,设置为纯色」后,这里只剩纯色面板:
- * 不透明 `surface.card` + 一条 `stroke.default` 描边,没有取样层、受光层、内高光,
+ * 不透明 `surface.card` + 一条 `line.container` 描边,没有取样层、受光层、内高光,
  * 也没有 web 的 backdrop-filter。文件名保留 `modal-panel`,避免 Dialog / Sheet /
  * 47 处调用连锁改名。
  *
@@ -35,7 +35,7 @@ export interface ModalPanelProps extends Omit<ComponentProps<typeof View>, 'chil
   cornerRadius?: number
 }
 
-/** 提示弹窗面板:纯色 `surface.card` + `stroke.default` 描边。 */
+/** 提示弹窗面板:纯色 `surface.card` + `line.container` 描边。 */
 export function ModalPanel({
   children,
   className,
@@ -56,7 +56,7 @@ export function ModalPanel({
           borderWidth: STROKE_WIDTH.base,
           overflow: 'hidden',
           borderRadius: cornerRadius,
-          borderColor: tk.stroke.default,
+          borderColor: tk.line.container,
           backgroundColor: tk.surface.card,
         },
         style,

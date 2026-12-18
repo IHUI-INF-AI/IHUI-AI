@@ -246,7 +246,7 @@ export function AgentRuntimeScreen() {
             onChangeText={setProbeTool}
             placeholder={t('agentRuntime.probeToolPlaceholder')}
             placeholderTextColor={tokens.text.secondary}
-            className="rounded-md border border-stroke-default px-3 py-2 text-sm text-foreground"
+            className="rounded-md border border-line-container px-3 py-2 text-sm text-foreground"
           />
 
           <Text className="mt-3 mb-1 text-xs text-muted-foreground">
@@ -296,7 +296,7 @@ export function AgentRuntimeScreen() {
           </Button>
 
           {probeResult ? (
-            <View className="mt-3 border-t border-stroke-subtle pt-3">
+            <View className="mt-3 border-t border-line-divider pt-3">
               <Text className="text-xs text-foreground">
                 {t('agentRuntime.probeTool')}: {probeResult.toolName}
               </Text>

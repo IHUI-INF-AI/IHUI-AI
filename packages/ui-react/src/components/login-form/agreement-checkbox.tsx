@@ -84,15 +84,15 @@ export function AgreementCheckbox({
           }
         }}
         className={cn(
-          'mt-[1px] flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-md border border-stroke-default outline-none transition-all duration-200',
-          'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+          'mt-[1px] flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-md border border-line-container outline-none transition-all duration-200',
+          'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
           // 2026-08-13 修订:勾选态改为 border-transparent
           // 与共享 Checkbox 保持全局一致(避免 1px 描边感,完全靠 bg-primary 填充提供视觉边界)
           error
-            ? 'border-stroke-danger'
+            ? 'border-line-danger'
             : checked
               ? 'border-transparent bg-cta text-cta-foreground'
-              : 'border-stroke-default bg-background group-hover:border-stroke-strong',
+              : 'border-line-container bg-background group-hover:border-line-container-strong',
         )}
       >
         {checked && <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" />}

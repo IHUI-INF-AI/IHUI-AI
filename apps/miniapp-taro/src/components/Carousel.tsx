@@ -277,7 +277,7 @@ export default function Carousel({
                       borderRadius: rnRadiusFor.hero,
                       borderWidth: '2rpx',
                       borderStyle: 'solid',
-                      borderColor: 'var(--color-stroke-inverse)',
+                      borderColor: 'var(--color-line-inverse)',
                       boxSizing: 'border-box',
                     }}
                   />
@@ -293,7 +293,7 @@ export default function Carousel({
                       borderRadius: rnRadiusFor.panel,
                       borderWidth: '2rpx',
                       borderStyle: 'solid',
-                      borderColor: 'var(--color-stroke-inverse)',
+                      borderColor: 'var(--color-line-inverse)',
                       boxSizing: 'border-box',
                     }}
                   />

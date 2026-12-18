@@ -305,7 +305,7 @@ export default function KnowledgeCardsPage() {
   const renderCardRow = (card: KnowledgeCardSummary & { content?: string }) => (
     <li
       key={card.id}
-      className="flex flex-wrap items-center gap-3 ui-card rounded-lg border border-stroke-default p-3"
+      className="flex flex-wrap items-center gap-3 ui-card rounded-lg border border-line-container p-3"
       data-testid={`card-${card.id}`}
     >
       <div className="min-w-0 flex-1">

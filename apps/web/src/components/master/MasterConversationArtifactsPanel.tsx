@@ -81,7 +81,7 @@ export function MasterConversationArtifactsPanel({
             </MasterButton>
             <Link
               href="/artifacts"
-              className="inline-flex items-center gap-1.5 rounded-md border border-stroke-default bg-master-canvas px-3 py-2 text-size-label text-master-ink-muted transition hover:bg-master-surface hover:text-master-ink"
+              className="inline-flex items-center gap-1.5 rounded-md border border-line-container bg-master-canvas px-3 py-2 text-size-label text-master-ink-muted transition hover:bg-master-surface hover:text-master-ink"
             >
               <PackageOpen className="h-3.5 w-3.5" />
               {t('centerLink')}

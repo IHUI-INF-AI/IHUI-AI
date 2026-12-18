@@ -189,7 +189,7 @@ export default function ActivityDetailPage() {
         {a.rules && Object.keys(a.rules).length > 0 && (
           <div>
             <h2 className="mb-1.5 section-title-sm text-muted-foreground">{t('rulesLabel')}</h2>
-            <pre className="overflow-x-auto rounded-md border border-stroke-default bg-muted/30 p-3 text-label leading-relaxed">
+            <pre className="overflow-x-auto rounded-md border border-line-container bg-muted/30 p-3 text-label leading-relaxed">
               {JSON.stringify(a.rules, null, 2)}
             </pre>
           </div>

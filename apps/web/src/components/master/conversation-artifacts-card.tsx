@@ -31,7 +31,7 @@ export function ArtifactCard({
   return (
     <li
       data-testid={`master-artifact-row-${item.id}`}
-      className="rounded-lg border border-stroke-subtle bg-master-canvas p-4 transition hover:border-stroke-default hover:bg-master-surface"
+      className="rounded-lg border border-line-divider bg-master-canvas p-4 transition hover:border-line-container hover:bg-master-surface"
     >
       <div className="flex items-start gap-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-master-soft-3">
@@ -79,7 +79,7 @@ export function ArtifactCard({
         {previewable && <MasterButton onClick={onPreview}>{t('preview')}</MasterButton>}
         <a
           href={`/api/artifacts/${item.id}/download`}
-          className="inline-flex items-center gap-1.5 rounded-md border border-stroke-default bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
+          className="inline-flex items-center gap-1.5 rounded-md border border-line-container bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
         >
           <Download className="h-3.5 w-3.5" />
           {t('download')}

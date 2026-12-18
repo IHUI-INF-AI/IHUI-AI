@@ -168,7 +168,7 @@ export function EnterpriseContent() {
                   {positioningTags.map((tag) => (
                     <span
                       key={tag}
-                      className="rounded-md border border-stroke-default bg-muted/50 px-3 py-1 text-label font-medium"
+                      className="rounded-md border border-line-container bg-muted/50 px-3 py-1 text-label font-medium"
                     >
                       {tag}
                     </span>
@@ -190,7 +190,7 @@ export function EnterpriseContent() {
                 <Card
                   key={m.title}
                   className={`relative transition-colors hover:bg-accent ${
-                    MODULE_FEATURED[i] ? 'border-stroke-selected' : ''
+                    MODULE_FEATURED[i] ? 'border-line-selected' : ''
                   }`}
                 >
                   {MODULE_FEATURED[i] && (
@@ -236,7 +236,7 @@ export function EnterpriseContent() {
           <div className="text-label font-medium uppercase tracking-wider text-muted-foreground">
             {t('join.label')}
           </div>
-          <Card className="overflow-hidden border-stroke-selected">
+          <Card className="overflow-hidden border-line-selected">
             <CardContent className="min-[640px]:p-3 space-y-5 p-3">
               <div className="flex flex-col items-start justify-between gap-4 min-[768px]:flex-row min-[768px]:items-center">
                 <div className="space-y-1">

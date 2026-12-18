@@ -409,7 +409,7 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
                             <span
                               className={cn(
                                 'h-1.5 w-1.5 shrink-0 rounded-full',
-                                active ? 'bg-info' : 'bg-stroke-default',
+                                active ? 'bg-info' : 'bg-line-container',
                               )}
                             />
                             <span className="truncate">{label}</span>
@@ -472,10 +472,10 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
               onClick={() => setAutoRefresh((v) => !v)}
               className={cn(
                 '',
-                'flex items-center gap-1 rounded-md border border-stroke-default px-2 text-size-caption tabular-nums transition-colors',
+                'flex items-center gap-1 rounded-md border border-line-container px-2 text-size-caption tabular-nums transition-colors',
                 autoRefresh
                   ? 'text-info-text'
-                  : 'border-stroke-default text-muted-foreground hover:text-foreground',
+                  : 'border-line-container text-muted-foreground hover:text-foreground',
               )}
             >
               <RefreshCw
@@ -490,7 +490,7 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
               type="button"
               onClick={() => dashboard && void load(dashboard, rangeSec)}
               disabled={loading || !dashboard}
-              className="rounded-md border border-stroke-default px-2 text-size-caption text-foreground transition-colors hover:text-info-text disabled:opacity-50"
+              className="rounded-md border border-line-container px-2 text-size-caption text-foreground transition-colors hover:text-info-text disabled:opacity-50"
             >
               刷新
             </Button>

@@ -13,7 +13,7 @@
  *     只 import 不用 = 「造好没装车」,而这正是本票唯一真正要防的事(视觉照旧分叉,
  *     账上却写着已收口);
  *  ④ 平台专属项保留 —— web 的 z-popover / Arrow / animate-in / overflow-hidden、
- *     RN 的 Modal 自绘定位 / 长按 300ms / border-stroke-default / MAX_WIDTH 是"承载机制差异,允许不同形",
+ *     RN 的 Modal 自绘定位 / 长按 300ms / border-line-container / MAX_WIDTH 是"承载机制差异,允许不同形",
  *     下沉时误删即属越界收口;反向混入同样要拦(不该下沉却下沉了);
  *  ⑤ 导出面不回退 —— Tooltip 四件套两端壳与两端桶都在位,防调用点断供;
  *  ⑥ 核心档裁定 + 单端档留痕 ——
@@ -208,7 +208,7 @@ function platformOnlyProblems(src: string, side: string): string[] {
     if (!/delayLongPress/.test(code)) out.push('RN 壳丢了平台专属 delayLongPress(长按触发)')
     if (!/Modal/.test(code)) out.push('RN 壳丢了平台专属 Modal(浮层承载)')
     if (!/measureInWindow/.test(code)) out.push('RN 壳丢了平台专属 measureInWindow(自绘定位)')
-    if (!/border-stroke-default/.test(code)) out.push('RN 壳丢了平台专属 border-stroke-default(边框色类)')
+    if (!/border-line-container/.test(code)) out.push('RN 壳丢了平台专属 border-line-container(边框色类)')
     if (!/MAX_WIDTH/.test(code)) out.push('RN 壳丢了单端项 MAX_WIDTH(240 上限)')
     if (/z-popover/.test(code)) out.push('RN 壳混入了 web 专属 z-popover(无 z-index 通道)')
     if (/animate-in/.test(code)) out.push('RN 壳混入了 web 专属 animate-in(无 CSS 动画通道)')
@@ -357,7 +357,7 @@ describe('④ 平台专属项:允许不同形,但不许下沉时误删,也不许
     expect(platformOnlyProblems(WEB_SRC, 'web')).toEqual([])
   })
 
-  it('现态:RN 保留 Modal / 长按 / border-stroke-default / MAX_WIDTH,且不混入 web 通道', () => {
+  it('现态:RN 保留 Modal / 长按 / border-line-container / MAX_WIDTH,且不混入 web 通道', () => {
     expect(platformOnlyProblems(RN_SRC, 'RN')).toEqual([])
   })
 
@@ -375,8 +375,8 @@ describe('④ 平台专属项:允许不同形,但不许下沉时误删,也不许
 
   it('本锁有牙:RN 壳混入 web 的 z-popover ⇒ 平台专属判据必须红', () => {
     const dirty = RN_SRC.replace(
-      "'border border-stroke-default bg-popover',",
-      "'z-popover border border-stroke-default bg-popover',",
+      "'border border-line-container bg-popover',",
+      "'z-popover border border-line-container bg-popover',",
     )
     expect(dirty).not.toBe(RN_SRC)
     expect(platformOnlyProblems(dirty, 'RN').length).toBeGreaterThan(0)

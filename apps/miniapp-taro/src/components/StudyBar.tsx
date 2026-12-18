@@ -40,7 +40,7 @@ const styles: Record<string, CSSProperties> = {
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: `${rpx(taroSpacing['2xs'])} 0`,
-    border: '1px solid var(--color-stroke-default)',
+    border: '1px solid var(--color-line-container)',
   },
   barItem: {
     flex: 1,

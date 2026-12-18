@@ -25,7 +25,7 @@ import { FLOATING_VIEWPORT_PADDING_PX } from '@ihui/shared/ui/floating-layer-spe
  *    这也是 RN 原先把 gap 抬到 8 的来历(无箭头时用距离代替视觉补位),裁定见 spec 的 GAP_PX;
  *  - `animate-in` / `data-[state=closed]:` / `data-[side=…]:`:仅 web,RN 进出场走 Animated(JS 通道);
  *  - hover/focus 触发:web 通道,RN 是长按 300ms(触发机制按规则6 不下沉);
- *  - `overflow-hidden` / 裸 `border`:web 的裁剪与边框承载(RN 需显式 `border-stroke-default` 给边框色);
+ *  - `overflow-hidden` / 裸 `border`:web 的裁剪与边框承载(RN 需显式 `border-line-container` 给边框色);
  *  - 类名字面量:必须留在本文件 —— Tailwind 只扫本仓 ui-react 源,spec 文件不在扫描面内,
  *    拼串产不出规则;且必须是标准类,调用方的 className 覆盖才能经 cn 正常生效。
  *  ⇒ 取值档一律取自 tooltip-spec,本文件只做"档 → 本端承载类"的映射。
@@ -53,7 +53,7 @@ const TooltipContent = React.forwardRef<
         // 不带 overflow-hidden:Radix 把 Arrow 包在 translateY(100%) 的外溢 wrapper 里,
         // 裁剪会把箭头整枚切掉。本机无头实测 8801 现网构建:7/7 个悬停样本箭头落在
         // 气泡盒外被判裁(bottom 6 / right 1),气泡与目标之间留一段空白。
-        'z-popover border border-stroke-strong bg-popover text-popover-foreground',
+        'z-popover border border-line-container-strong bg-popover text-popover-foreground',
         RADIUS_CLASS[TOOLTIP_RADIUS_TIER],
         PADDING_X_CLASS[TOOLTIP_PADDING_X_PX],
         PADDING_Y_CLASS[TOOLTIP_PADDING_Y_PX],

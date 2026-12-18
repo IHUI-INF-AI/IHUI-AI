@@ -149,7 +149,7 @@ export default function VoiceSttPage() {
 
           {/* 上传区:未选文件时显示空状态 */}
           {file ? (
-            <div className="flex flex-col gap-3 rounded-lg border border-stroke-selected bg-primary/5 p-3">
+            <div className="flex flex-col gap-3 rounded-lg border border-line-selected bg-primary/5 p-3">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex min-w-0 items-start gap-2">
                   <FileAudio className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
@@ -181,7 +181,7 @@ export default function VoiceSttPage() {
               variant="outline"
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="flex w-full flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed border-stroke-default py-10 text-center transition-colors hover:border-stroke-strong hover:bg-accent"
+              className="flex w-full flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed border-line-container py-10 text-center transition-colors hover:border-line-container-strong hover:bg-accent"
             >
               <Upload className="h-8 w-8 text-muted-foreground" />
               <span className="text-body font-medium">{t('selectFile')}</span>
@@ -197,7 +197,7 @@ export default function VoiceSttPage() {
               value={language}
               onChange={(e) => setLanguage(e.target.value)}
               disabled={loading}
-              className="flex h-9 w-full max-w-xs rounded-md border border-stroke-default bg-transparent px-3 py-1 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex h-9 w-full max-w-xs rounded-md border border-line-container bg-transparent px-3 py-1 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:cursor-not-allowed disabled:opacity-50"
             >
               {LANGUAGE_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -239,7 +239,7 @@ export default function VoiceSttPage() {
                 readOnly
                 value={result.text}
                 rows={8}
-                className="flex w-full resize-y rounded-md border border-stroke-default bg-transparent px-3 py-2 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+                className="flex w-full resize-y rounded-md border border-line-container bg-transparent px-3 py-2 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
               />
             </div>
             {result.model && (

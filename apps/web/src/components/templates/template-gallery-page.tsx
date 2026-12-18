@@ -164,7 +164,7 @@ export function TemplateGalleryPage<T extends TemplateGalleryItem>({
           icon={LayoutTemplate}
           title="暂无模板"
           action={<AiAssistButton ctx={{ channel: 'list', errorCode: emptyErrorCode }} />}
-          className="rounded-lg border border-stroke-default border-dashed"
+          className="rounded-lg border border-line-container border-dashed"
         />
       ) : (
         <div className={`grid gap-3 ${gridClassName}`}>

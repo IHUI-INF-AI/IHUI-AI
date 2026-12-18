@@ -17,8 +17,8 @@ import { useI18n } from '@/i18n'
 import LineIcon from '@/components/LineIcon'
 import { backfillBlocked } from './contract'
 
-/** 选择条外壳类名:描边取中性档 border-stroke-default(不得取墨档),圆角取 chip 角色档 rounded-md。 */
-const CHIP = 'flex items-center gap-xs rounded-md border border-stroke-default bg-card px-sm py-xs'
+/** 选择条外壳类名:描边取中性档 border-line-container(不得取墨档),圆角取 chip 角色档 rounded-md。 */
+const CHIP = 'flex items-center gap-xs rounded-md border border-line-container bg-card px-sm py-xs'
 
 export function DayBar(options: {
   /** 当前业务日 YYYY-MM-DD(上海日,单源 @/utils/time) */

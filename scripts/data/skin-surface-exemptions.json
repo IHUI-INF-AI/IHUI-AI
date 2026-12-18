@@ -210,7 +210,7 @@
     "until": "2027-12-31"
   },
   {
-    "pattern": "stroke-inverse",
+    "pattern": "line-inverse",
     "reason": "深底反白描边:叠层 alpha,随皮肤会消失",
     "owner": "web-ui",
     "until": "2027-12-31"
@@ -246,7 +246,7 @@
     "until": "2027-12-31"
   },
   {
-    "pattern": "stroke-danger",
+    "pattern": "line-danger",
     "reason": "语义·危险描边恒定",
     "owner": "web-ui",
     "until": "2027-12-31"
@@ -354,14 +354,8 @@
     "until": "2027-12-31"
   },
   {
-    "pattern": "stroke-danger-rgb",
-    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
-    "owner": "web-ui",
-    "until": "2027-12-31"
-  },
-  {
-    "pattern": "stroke-focus",
-    "reason": "2026-12-17 补齐皮肤覆盖门存量角色:该 token 语义不随自定义皮肤重映射,按存量豁免登记(后续如需随皮肤再迁出豁免)",
+    "pattern": "line-focus",
+    "reason": "2026-12-19 单层化后线型聚焦墨档(亮黑/暗白):语义不随自定义皮肤重映射,按存量豁免登记",
     "owner": "web-ui",
     "until": "2027-12-31"
   },

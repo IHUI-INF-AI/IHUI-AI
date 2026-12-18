@@ -231,7 +231,7 @@ export default function MySkillPurchasesPage() {
                           variant="bare"
                           type="button"
                           onClick={() => openRequest(item)}
-                          className="h-auto inline-flex items-center gap-1 rounded-md border border-stroke-default px-3 py-1.5 text-label font-medium hover:bg-muted/40"
+                          className="h-auto inline-flex items-center gap-1 rounded-md border border-line-container px-3 py-1.5 text-label font-medium hover:bg-muted/40"
                         >
                           <Undo2 className="h-3.5 w-3.5" />
                           {request?.status === 'rejected' ? t('reapply') : t('requestRefund')}
@@ -270,7 +270,7 @@ export default function MySkillPurchasesPage() {
         >
           {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- 仅阻止冒泡,避免点击面板内部触发遮罩关闭 */}
           <div
-            className="w-full max-w-md rounded-lg border border-stroke-default bg-background p-5 shadow-elevation-xl"
+            className="w-full max-w-md rounded-lg border border-line-container bg-background p-5 shadow-elevation-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <h2 className="text-title font-semibold">{t('dialogTitle')}</h2>
@@ -279,7 +279,7 @@ export default function MySkillPurchasesPage() {
             </p>
             <Textarea
               aria-label={t('reasonAria')}
-              className="mt-3 min-h-24 w-full rounded-md border border-stroke-default bg-background px-3 py-2 text-body"
+              className="mt-3 min-h-24 w-full rounded-md border border-line-container bg-background px-3 py-2 text-body"
               placeholder={t('reasonPlaceholder')}
               maxLength={500}
               value={reason}

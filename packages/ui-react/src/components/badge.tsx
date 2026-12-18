@@ -20,7 +20,7 @@ import { cn } from '../lib/utils'
  * 平台专属项(不下沉 badge-spec,两端允许不同形,逐条登记):
  *  - `border` + 各档 `border-transparent`:web base 自带边框通道,RN 只有 outline 档显式给边框;
  *  - 各档 hover 态 `hover:bg-…/80` 与 `transition-colors`:依赖 CSS :hover 通道,RN 无此通道;
- *  - `focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus`:web 键盘可达性专属通道,
+ *  - `focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus`:web 键盘可达性专属通道,
  *    RN 走 accessibilityRole / accessibilityLabel 另一条通道;
  *  - `inline-flex`:RN 的同义写法是 `flex-row`;
  *  - 类名字面量:必须留在本文件 —— Tailwind 只扫本仓 ui-react 源,spec 文件不在扫描面内,
@@ -71,13 +71,13 @@ const VARIANT_CLASS: Record<(typeof BADGE_VARIANT_TIERS)[number], string> = {
   secondary: 'border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80',
   destructive:
     'border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80',
-  outline: 'border-stroke-default text-foreground',
+  outline: 'border-line-container text-foreground',
 }
 
 const badgeVariants = cva(
   [
-    'inline-flex items-center border border-stroke-default font-semibold transition-colors',
-    'focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus',
+    'inline-flex items-center border border-line-container font-semibold transition-colors',
+    'focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus',
     RADIUS_CLASS[BADGE_RADIUS_TIER],
   ].join(' '),
   {

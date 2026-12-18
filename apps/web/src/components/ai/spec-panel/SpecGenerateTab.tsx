@@ -24,7 +24,7 @@ export function SpecGenerateTab({ p }: { p: SpecPanelApi }) {
             onChange={(e) =>
               p.setRequirementFormat(e.target.value as 'text' | 'markdown' | 'image_description')
             }
-            className="h-7 rounded-md border border-stroke-default bg-background px-1 text-label text-foreground focus:outline-none"
+            className="h-7 rounded-md border border-line-container bg-background px-1 text-label text-foreground focus:outline-none"
           >
             <option value="text">{t('requirementPureText')}</option>
             <option value="markdown">markdown</option>
@@ -59,7 +59,7 @@ export function SpecGenerateTab({ p }: { p: SpecPanelApi }) {
             : t('requirementTextPlaceholder')
         }
         rows={6}
-        className="w-full rounded-md border border-stroke-default bg-background p-2 text-label text-foreground placeholder:text-muted-foreground focus:border-stroke-focus focus:outline-none"
+        className="w-full rounded-md border border-line-container bg-background p-2 text-label text-foreground placeholder:text-muted-foreground focus:border-line-focus focus:outline-none"
       />
       {p.genResult?.spec ? (
         <div className="max-h-[45vh] overflow-auto rounded-md bg-background p-3">

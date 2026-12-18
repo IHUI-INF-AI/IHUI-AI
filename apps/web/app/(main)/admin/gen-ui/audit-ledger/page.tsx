@@ -77,10 +77,10 @@ interface PatrolStatus {
 const STATUS_META: Record<LedgerStatus, { label: string; className: string }> = {
   ok: { label: '一致', className: 'bg-emerald-50 text-emerald-700' },
   missing: { label: '缺账本', className: 'bg-amber-50 text-amber-700' },
-  corrupt: { label: '账本损坏', className: 'border-stroke-danger bg-red-50 text-red-700' },
+  corrupt: { label: '账本损坏', className: 'border-line-danger bg-red-50 text-red-700' },
   ahead: { label: '账本领先', className: 'bg-orange-50 text-orange-700' },
   behind: { label: '账本落后', className: 'bg-amber-50 text-amber-700' },
-  mismatch: { label: '内容不一致', className: 'border-stroke-danger bg-red-50 text-red-700' },
+  mismatch: { label: '内容不一致', className: 'border-line-danger bg-red-50 text-red-700' },
 }
 
 function formatTime(value: string | null): string {
@@ -181,7 +181,7 @@ export default function GenUiAuditLedgerPage() {
         return (
           <span
             className={cn(
-              'inline-flex whitespace-nowrap rounded-md border border-stroke-default px-2 py-0.5 text-caption',
+              'inline-flex whitespace-nowrap rounded-md border border-line-container px-2 py-0.5 text-caption',
               meta.className,
             )}
             data-testid="gen-ui-ledger-overview-status"
@@ -226,7 +226,7 @@ export default function GenUiAuditLedgerPage() {
           type="button"
           onClick={() => void query.refetch()}
           disabled={query.isFetching}
-          className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-stroke-default px-3 py-1.5 text-body text-muted-foreground hover:bg-muted disabled:opacity-50"
+          className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-line-container px-3 py-1.5 text-body text-muted-foreground hover:bg-muted disabled:opacity-50"
         >
           {query.isFetching ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -240,10 +240,10 @@ export default function GenUiAuditLedgerPage() {
       <section
         data-testid="gen-ui-ledger-patrol"
         className={cn(
-          'rounded-lg border border-stroke-default bg-shell-panel p-4',
+          'rounded-lg border border-line-container bg-shell-panel p-4',
           lastPatrol?.issueCount && !lastPatrol.error
-            ? 'border-stroke-danger'
-            : 'border-stroke-default',
+            ? 'border-line-danger'
+            : 'border-line-container',
         )}
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -253,7 +253,7 @@ export default function GenUiAuditLedgerPage() {
                 <Clock className="h-4 w-4 text-muted-foreground" />
                 自动巡检
               </h2>
-              <span className="inline-flex rounded-md border border-stroke-default bg-muted px-2 py-0.5 text-caption text-muted-foreground">
+              <span className="inline-flex rounded-md border border-line-container bg-muted px-2 py-0.5 text-caption text-muted-foreground">
                 {patrolQuery.isLoading
                   ? '读取中'
                   : patrol?.enabled
@@ -271,7 +271,7 @@ export default function GenUiAuditLedgerPage() {
             data-testid="gen-ui-ledger-patrol-run"
             onClick={() => runPatrol.mutate()}
             disabled={runPatrol.isPending}
-            className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-stroke-default px-3 py-1.5 text-body text-muted-foreground hover:bg-muted disabled:opacity-50"
+            className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-line-container px-3 py-1.5 text-body text-muted-foreground hover:bg-muted disabled:opacity-50"
           >
             {runPatrol.isPending ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -302,7 +302,7 @@ export default function GenUiAuditLedgerPage() {
         )}
 
         {lastPatrol?.error && (
-          <p className="font-[weight:inherit] mt-3 rounded-md border border-stroke-danger bg-red-50 px-3 py-2 text-label text-red-700">
+          <p className="font-[weight:inherit] mt-3 rounded-md border border-line-danger bg-red-50 px-3 py-2 text-label text-red-700">
             巡检执行失败：{lastPatrol.error}
           </p>
         )}
@@ -310,7 +310,7 @@ export default function GenUiAuditLedgerPage() {
         {lastPatrol && !lastPatrol.error && lastPatrol.issueCount > 0 && (
           <div
             data-testid="gen-ui-ledger-patrol-alert"
-            className="font-[weight:inherit] mt-3 flex items-start gap-2 rounded-md border border-stroke-danger bg-red-50 px-3 py-2 text-label text-red-700"
+            className="font-[weight:inherit] mt-3 flex items-start gap-2 rounded-md border border-line-danger bg-red-50 px-3 py-2 text-label text-red-700"
           >
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             <div>
@@ -329,7 +329,7 @@ export default function GenUiAuditLedgerPage() {
         )}
 
         {runPatrol.isError && (
-          <p className="font-[weight:inherit] mt-3 rounded-md border border-stroke-danger bg-red-50 px-3 py-2 text-label text-red-700">
+          <p className="font-[weight:inherit] mt-3 rounded-md border border-line-danger bg-red-50 px-3 py-2 text-label text-red-700">
             手动巡检失败：{runPatrol.error instanceof Error ? runPatrol.error.message : '未知错误'}
           </p>
         )}
@@ -343,7 +343,7 @@ export default function GenUiAuditLedgerPage() {
       )}
 
       {query.isError && (
-        <div className="font-[weight:inherit] rounded-lg border border-stroke-danger bg-red-50 px-4 py-6 text-body text-red-700">
+        <div className="font-[weight:inherit] rounded-lg border border-line-danger bg-red-50 px-4 py-6 text-body text-red-700">
           读取失败：{query.error instanceof Error ? query.error.message : '未知错误'}
         </div>
       )}
@@ -376,10 +376,10 @@ export default function GenUiAuditLedgerPage() {
             </div>
             <div
               className={cn(
-                'rounded-lg border border-stroke-default p-4',
+                'rounded-lg border border-line-container p-4',
                 query.data.issueCount > 0
-                  ? 'border-stroke-danger bg-red-50'
-                  : 'border-stroke-default bg-shell-panel',
+                  ? 'border-line-danger bg-red-50'
+                  : 'border-line-container bg-shell-panel',
               )}
             >
               <div

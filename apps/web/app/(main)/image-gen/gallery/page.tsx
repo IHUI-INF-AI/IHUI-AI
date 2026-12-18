@@ -101,7 +101,7 @@ export default function ImageGenGalleryPage() {
           action={
             <AiAssistButton ctx={{ channel: 'list', errorCode: 'image_gen.gallery_empty' }} />
           }
-          className="rounded-lg border border-stroke-default border-dashed"
+          className="rounded-lg border border-line-container border-dashed"
         />
       ) : (
         <div className="grid grid-cols-2 gap-3 min-[640px]:grid-cols-3">

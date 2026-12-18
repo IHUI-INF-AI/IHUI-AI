@@ -26,7 +26,7 @@ import { tokens as tk } from './active-tokens'
  *
  * 2026-12-14 补描边:纯色化后 `surface.card`(#FFFFFF) 与页底 `surface.bg`(#F5F5F5)
  * 只有 4% 亮度差,停靠栏边界在真机上几乎看不见(实测像素 #FFFFFF / #F5F5F5)。
- * 用 `stroke.default`(中性 10% 黑)画 1px 边界 —— 纯色方案里靠一条描边把面与底分开,
+ * 用 `line.container`(中性 10% 黑)画 1px 边界 —— 纯色方案里靠一条描边把面与底分开,
  * 顶栏 `HeaderSurface` 同档同色。描边只负责静息轮廓;悬浮层次由统一投影
  * `FLOATING_BAR_ELEVATION` 给出(2026-12-18 李总定案,顶底一致)。
  */

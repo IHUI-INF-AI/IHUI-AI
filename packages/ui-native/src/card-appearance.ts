@@ -12,7 +12,7 @@
  *
  * 本档只回答卡片表面三件事(与 buttonAppearance 同构):
  *   cardSurface(tk)        → 卡片底:surface.card + 卡片圆角档(无描边、无投影)
- *   cardSurfaceRaised(tk)  → 浮层/遮罩上才抬起可辨:卡片底 + 中性描边 stroke.default
+ *   cardSurfaceRaised(tk)  → 浮层/遮罩上才抬起可辨:卡片底 + 中性描边 line.container
  *   cardPadding            → 卡片内边距唯一档(12),需要另加行盒时再叠加
  *
  * 静息卡片不画描边是 2026-11-23 定档(与 <Card> 组件的 bg-card rounded-lg 一致),
@@ -51,7 +51,7 @@ export function cardSurface(_tk: CardSurfaceTokens): ViewStyle {
  * 需要与同底色浮层区分时才加中性描边;与 cardSurface 同口径不带投影。
  *
  * tone 只允许两档:default(10% 黑/12% 白,常用)、subtle(6% 黑/8% 白,极轻分隔)。
- * stress 原因:部分存量卡原本用 stroke.subtle(更淡),直接换成 default 会整体变重,
+ * stress 原因:部分存量卡原本用 line.divider(更淡),直接换成 default 会整体变重,
  * 给一档显式选择,收编时保持原观感,而不是"统一成更重的那一档"。
  */
 export function cardSurfaceRaised(
@@ -61,7 +61,7 @@ export function cardSurfaceRaised(
   return {
     ...cardSurface(tk),
     borderWidth: STROKE_WIDTH.base,
-    borderColor: (tone === 'subtle' ? tk.stroke?.subtle : tk.stroke?.default) ?? 'transparent',
+    borderColor: (tone === 'subtle' ? tk.line?.divider : tk.line?.container) ?? 'transparent',
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

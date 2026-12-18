@@ -67,7 +67,7 @@ export function RemoteTuneupPanel({
   return createPortal(
     <>
       <div className="fixed inset-0 z-40" onClick={onClose} aria-hidden />
-      <div className="fixed right-6 top-[120px] z-50 max-h-[72vh] w-[480px] overflow-y-auto rounded-xl border border-stroke-subtle bg-card p-3 shadow-elevation-lg">
+      <div className="fixed right-6 top-[120px] z-50 max-h-[72vh] w-[480px] overflow-y-auto rounded-xl border border-line-divider bg-card p-3 shadow-elevation-lg">
         <div className="mb-1.5 flex items-center justify-between">
           <span className="flex min-w-0 items-center gap-1.5 text-body font-medium text-foreground">
             <Shield className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -141,7 +141,7 @@ export function RemoteTuneupPanel({
             type="button"
             onClick={onRefresh}
             disabled={loading}
-            className="font-[weight:inherit] rounded-md border border-stroke-default px-2.5 py-1.5 text-label text-foreground hover:bg-accent disabled:opacity-50"
+            className="font-[weight:inherit] rounded-md border border-line-container px-2.5 py-1.5 text-label text-foreground hover:bg-accent disabled:opacity-50"
           >
             {loading ? t('checking') : t('recheck')}
           </Button>

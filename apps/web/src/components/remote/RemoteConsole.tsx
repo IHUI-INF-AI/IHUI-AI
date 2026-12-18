@@ -555,7 +555,7 @@ export function RemoteConsole() {
                     key={h.id}
                     className={cn(
                       'group rounded-lg border border-transparent px-2.5 py-2 transition-colors',
-                      isActive ? 'border-stroke-subtle bg-accent' : 'hover:bg-accent/60',
+                      isActive ? 'border-line-divider bg-accent' : 'hover:bg-accent/60',
                     )}
                   >
                     <div className="flex items-start gap-2">
@@ -674,7 +674,7 @@ export function RemoteConsole() {
               })}
             </div>
 
-            <div className="border-t border-stroke-subtle px-3 py-2 text-[11px] leading-4 text-muted-foreground">
+            <div className="border-t border-line-divider px-3 py-2 text-[11px] leading-4 text-muted-foreground">
               <Shield className="mr-1 inline h-3 w-3" />
               {t('browserSecretsNote')}
             </div>
@@ -683,7 +683,7 @@ export function RemoteConsole() {
           <section className="flex min-w-0 flex-1 flex-col rounded-xl bg-card">
             {sessionId ? (
               <>
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stroke-subtle px-3 py-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-divider px-3 py-1.5">
                   <div className="flex min-w-0 items-center gap-2">
                     <StatusDot tone="online" />
                     <span className="truncate text-body font-medium text-foreground">
@@ -729,7 +729,7 @@ export function RemoteConsole() {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1 border-b border-stroke-subtle bg-muted/20 px-2 py-1">
+                <div className="flex flex-wrap items-center gap-1 border-b border-line-divider bg-muted/20 px-2 py-1">
                   <div className="contents">
                     {quickCommands.map((q) => (
                       <button
@@ -775,7 +775,7 @@ export function RemoteConsole() {
                 </div>
 
                 {(localError ?? error) && (
-                  <div className="font-[weight:inherit] border-b border-stroke-subtle bg-destructive/10 px-3 py-1.5 text-label text-destructive">
+                  <div className="font-[weight:inherit] border-b border-line-divider bg-destructive/10 px-3 py-1.5 text-label text-destructive">
                     {humanizeError(localError ?? error, translateError)}
                   </div>
                 )}

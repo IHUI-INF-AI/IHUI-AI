@@ -63,7 +63,7 @@ export function MasterMonetizeLandingStep({
   const t = useTranslations('masterMonetize')
   const links = landingLinks(market, t)
   return (
-    <li className="rounded-lg border border-stroke-subtle bg-master-surface px-3 py-2.5">
+    <li className="rounded-lg border border-line-divider bg-master-surface px-3 py-2.5">
       <h3 className="text-size-label font-medium text-master-ink">{t('landingTitle')}</h3>
       <ul className="mt-1.5 space-y-1">
         {links.map((link) => {

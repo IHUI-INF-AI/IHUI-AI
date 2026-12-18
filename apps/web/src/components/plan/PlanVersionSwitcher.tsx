@@ -68,7 +68,7 @@ export function PlanVersionSwitcher({
               const v = e.target.value
               onSelect(v === 'latest' ? null : Number(v))
             }}
-            className="h-7 cursor-pointer rounded-md border border-stroke-default bg-background px-2.5 text-label font-medium outline-none"
+            className="h-7 cursor-pointer rounded-md border border-line-container bg-background px-2.5 text-label font-medium outline-none"
             aria-label={t('selectVersionAria')}
           >
             <option value="latest">{t('latest')}</option>

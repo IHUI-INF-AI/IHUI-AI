@@ -318,7 +318,7 @@ export function PricingContent(): React.JSX.Element {
                   // 宽 +7px、高 +7px、位置左偏 3px（1360 视口两列卡片实测 336×341 vs 329×334），
                   // 视觉上就是「两列参差」。改成不改几何的 ring 强调，卡片严格等高对齐。
                   isPopular &&
-                    'border-stroke-selected shadow-elevation-md ring-1 ring-stroke-selected',
+                    'border-line-selected shadow-elevation-md ring-1 ring-line-selected',
                 )}
               >
                 {isPopular && (
@@ -439,7 +439,7 @@ export function PricingContent(): React.JSX.Element {
         </Link>
       </p>
 
-      <section className="mt-14 rounded-lg border border-stroke-selected bg-cta/5 p-3 text-center">
+      <section className="mt-14 rounded-lg border border-line-selected bg-cta/5 p-3 text-center">
         <h2 className="text-heading font-bold tracking-tight text-foreground min-[768px]:text-display">
           {t('trialTitle')}
         </h2>

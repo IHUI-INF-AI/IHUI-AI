@@ -294,7 +294,7 @@ const R8_INK_TIER = '(?:brand\\.DEFAULT|brand\\.foreground|brand\\.ctaForeground
  * RN style 对象面:任何 `border*: <expr>` 的值里出现墨档即债。
  * 值的右界到 `,` / `}` / 行尾为止(2026-12-16 补):原先 `[^\n]*?` 会**跨过一个属性**去
  * 同行后面的 `color: tk.text.primary` 里找墨档 —— 单行对象
- * `{ backgroundColor: tk.surface.inputBg, borderColor: tk.stroke.default, color: tk.text.primary }`
+ * `{ backgroundColor: tk.surface.inputBg, borderColor: tk.line.container, color: tk.text.primary }`
  * 是合法中性描边,却因同行有字色墨档被判"描边取墨档"(8 屏实测假阳)。描边只该看它自己的值。
  */
 const R8_RN_BORDER = new RegExp(`\\bborder\\w*\\s*:\\s*[^,}\\n]*?${TKS}\\.(${R8_INK_TIER})\\b`)

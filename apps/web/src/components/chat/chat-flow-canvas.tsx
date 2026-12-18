@@ -428,24 +428,24 @@ const FlowNodeCard = React.memo(function FlowNodeCard({
       data-flow-node-kind={node.kind}
       data-flow-highlighted={highlighted ? '1' : undefined}
       className={cn(
-        'relative mx-auto w-[92%] animate-in cursor-auto rounded-xl border border-stroke-default px-4 py-3 text-foreground shadow-elevation-sm transition-colors fade-in-0 slide-in-from-bottom-1 duration-200',
-        node.kind === 'user' && 'border-stroke-strong bg-muted',
-        node.kind === 'reasoning' && 'border-stroke-default bg-muted',
-        node.kind === 'tool' && 'border-stroke-default bg-card',
-        node.kind === 'output' && 'border-stroke-default bg-card',
-        node.kind === 'error' && 'border-stroke-danger bg-card',
-        node.kind === 'pending' && 'border-dashed border-stroke-strong bg-card',
-        isStreamingNode && node.kind === 'output' && 'border-stroke-selected',
-        highlighted && 'border-stroke-selected shadow-elevation-md',
+        'relative mx-auto w-[92%] animate-in cursor-auto rounded-xl border border-line-container px-4 py-3 text-foreground shadow-elevation-sm transition-colors fade-in-0 slide-in-from-bottom-1 duration-200',
+        node.kind === 'user' && 'border-line-container-strong bg-muted',
+        node.kind === 'reasoning' && 'border-line-container bg-muted',
+        node.kind === 'tool' && 'border-line-container bg-card',
+        node.kind === 'output' && 'border-line-container bg-card',
+        node.kind === 'error' && 'border-line-danger bg-card',
+        node.kind === 'pending' && 'border-dashed border-line-container-strong bg-card',
+        isStreamingNode && node.kind === 'output' && 'border-line-selected',
+        highlighted && 'border-line-selected shadow-elevation-md',
       )}
     >
       <span
         aria-hidden
-        className="pointer-events-none absolute -top-[5px] left-1/2 h-2 w-2 -translate-x-1/2 rounded-full border border-stroke-strong bg-background"
+        className="pointer-events-none absolute -top-[5px] left-1/2 h-2 w-2 -translate-x-1/2 rounded-full border border-line-container-strong bg-background"
       />
       <span
         aria-hidden
-        className="pointer-events-none absolute -bottom-[5px] left-1/2 h-2 w-2 -translate-x-1/2 rounded-full border border-stroke-strong bg-background"
+        className="pointer-events-none absolute -bottom-[5px] left-1/2 h-2 w-2 -translate-x-1/2 rounded-full border border-line-container-strong bg-background"
       />
 
       <div className="flex items-center justify-between gap-2">
@@ -560,7 +560,7 @@ const FlowNodeCard = React.memo(function FlowNodeCard({
           {node.text && (
             <pre
               data-flow-scroll="true"
-              className="max-h-36 cursor-text select-text overflow-y-auto whitespace-pre-wrap break-words rounded-md border border-stroke-subtle bg-background p-2 font-mono text-size-caption text-muted-foreground"
+              className="max-h-36 cursor-text select-text overflow-y-auto whitespace-pre-wrap break-words rounded-md border border-line-divider bg-background p-2 font-mono text-size-caption text-muted-foreground"
             >
               {node.text}
             </pre>
@@ -1085,7 +1085,7 @@ export function ChatFlowCanvas({
           )}
           style={{
             backgroundImage:
-              'radial-gradient(circle, var(--color-stroke-default) 1px, transparent 1px)',
+              'radial-gradient(circle, var(--color-line-container) 1px, transparent 1px)',
             backgroundSize: '20px 20px',
           }}
         >
@@ -1103,7 +1103,7 @@ export function ChatFlowCanvas({
         data-testid="chat-flow-canvas-empty"
         style={{
           backgroundImage:
-            'radial-gradient(circle, var(--color-stroke-default) 1px, transparent 1px)',
+            'radial-gradient(circle, var(--color-line-container) 1px, transparent 1px)',
           backgroundSize: '24px 24px',
         }}
       >
@@ -1148,12 +1148,12 @@ export function ChatFlowCanvas({
         fitView()
       }}
       className={cn(
-        'relative h-full min-h-0 w-full touch-none select-none overflow-hidden bg-background focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-stroke-focus',
+        'relative h-full min-h-0 w-full touch-none select-none overflow-hidden bg-background focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-line-focus',
         className,
       )}
       style={{
         backgroundImage:
-          'radial-gradient(circle, var(--color-stroke-default) 1px, transparent 1px)',
+          'radial-gradient(circle, var(--color-line-container) 1px, transparent 1px)',
         backgroundSize: `${gridSize}px ${gridSize}px`,
         backgroundPosition: `${transform.x}px ${transform.y}px`,
         cursor: 'grab',
@@ -1207,7 +1207,7 @@ export function ChatFlowCanvas({
               {(index > 0 || hiddenNodeCount > 0) && (
                 <span
                   aria-hidden
-                  className="pointer-events-none absolute -top-6 left-1/2 h-6 w-px -translate-x-1/2 bg-stroke-strong"
+                  className="pointer-events-none absolute -top-6 left-1/2 h-6 w-px -translate-x-1/2 bg-line-container-strong"
                 />
               )}
               <FlowNodeCard
@@ -1224,7 +1224,7 @@ export function ChatFlowCanvas({
 
           {isStreaming && (
             <div className="flex justify-center pb-1">
-              <span className="inline-flex items-center gap-1.5 rounded-md border border-stroke-default bg-card px-2.5 py-1 text-size-caption text-muted-foreground shadow-elevation-sm">
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-line-container bg-card px-2.5 py-1 text-size-caption text-muted-foreground shadow-elevation-sm">
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
                 {flowT('streamingHint')}
               </span>
@@ -1301,10 +1301,10 @@ export function ChatFlowCanvas({
 
       {outlineOpen && (
         <div
-          className="pointer-events-auto absolute left-2 top-12 z-30 flex max-h-72 w-64 max-w-[calc(100%-16px)] flex-col overflow-hidden rounded-lg border border-stroke-default bg-card shadow-elevation-md"
+          className="pointer-events-auto absolute left-2 top-12 z-30 flex max-h-72 w-64 max-w-[calc(100%-16px)] flex-col overflow-hidden rounded-lg border border-line-container bg-card shadow-elevation-md"
           data-flow-no-pan
         >
-          <div className="flex items-center justify-between gap-2 border-b border-stroke-subtle px-2.5 py-1.5">
+          <div className="flex items-center justify-between gap-2 border-b border-line-divider px-2.5 py-1.5">
             <span className="text-size-caption font-medium text-foreground">{flowT('outlineTitle')}</span>
             <span className="text-size-badge tabular-nums text-muted-foreground">
               {flowT('outlineTotal', { count: nodes.length })}

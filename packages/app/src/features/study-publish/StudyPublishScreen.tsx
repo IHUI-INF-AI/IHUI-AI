@@ -556,7 +556,7 @@ function createFieldStyles(tk: AppThemeTokens) {
     },
     input: {
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      borderColor: tk.line.container,
       borderRadius: rnRadiusFor.control,
       height: rnControlHeight.touch,
       paddingHorizontal: rnSpacing.md,

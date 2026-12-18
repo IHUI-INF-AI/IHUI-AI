@@ -425,13 +425,13 @@ function MessageInputImpl(props: MessageInputProps) {
             className={cn(
               // 聚焦反馈由 .ai-input-shell--idle:focus-within 给一圈墨档边框;
               // 这里不再挂 ring/shadow 工具类,避免和内层 textarea 叠成第二层。
-              'ai-input-shell flex flex-col rounded-xl border border-stroke-default bg-card transition-[border-color,box-shadow] duration-200',
+              'ai-input-shell flex flex-col rounded-xl border border-line-container bg-card transition-[border-color,box-shadow] duration-200',
               // 互斥的边框逻辑:拖拽(文件或会话) > 高风险 > 默认。
               // 拖拽分支的 ring-2 有专属视觉,聚焦不覆盖它;高风险分支只留脉冲,
               // 不叠琥珀 glow(2026-10-20 用户定档:全项目禁止橙色描边,
               // 风险信号由 animate-pulse-soft 独占承担)。
               isDragOver || isConvDragOver
-                ? 'ai-input-shell--dragging ring-2 ring-stroke-focus'
+                ? 'ai-input-shell--dragging ring-2 ring-line-focus'
                 : isHighRisk
                   ? 'ai-input-shell--high-risk animate-pulse-soft'
                   : 'ai-input-shell--idle',

@@ -125,7 +125,7 @@ export default function ColorsPage() {
                   <Tooltip key={i} content={color}>
                     {/* stroke-exempt: 色板预览色块，边框用于浅色样本与白底分离 */}
                     <div
-                      className="h-8 flex-1 rounded border border-stroke-default"
+                      className="h-8 flex-1 rounded border border-line-container"
                       style={{ backgroundColor: color }}
                     />
                   </Tooltip>
@@ -162,7 +162,7 @@ export default function ColorsPage() {
                             colors: f.colors.map((c, idx) => (idx === i ? e.target.value : c)),
                           }))
                         }
-                        className="h-8 w-10 cursor-pointer rounded-md border border-stroke-default bg-transparent"
+                        className="h-8 w-10 cursor-pointer rounded-md border border-line-container bg-transparent"
                       />
                       <Button
                         aria-label="删除"

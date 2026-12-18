@@ -3,34 +3,33 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 线型语义唯一真相源(2026-12-18 立)。
+ * 描边 7 线型唯一真相源(2026-12-18 立,2026-12-19 单层化定稿)。
  *
- * 页面/业务组件只回答「这条线是什么用途」,不再选「多深的灰」:
- *   divider          分割线,单边,hairline(0.5px)
- *   container        容器边(浮层/控件/浮层内分区),base(1px)
- *   container-strong 容器边的强调变体(hover / 激活 / 前置浮层)
- *   focus            聚焦环,emphasis(2px),全项目唯一允许取墨的描边
- *   selected         选中边(单选卡/多选行/当前项)
- *   danger           错误态边(仅非法控件)
- *   inverse          深色表面上的同一线型,由容器上下文选用,不是独立用途
+ * 全端只有这一套描边词汇:页面、组件、RN、扩展一律只回答「这条线是什么用途」,
+ * 不再分「页面层线型 / 组件层颜色角色」两套名字(tokens.css 直接按本表住值,亮/暗各一份)。
+ *   divider          最轻线(原 subtle 档):默认单边分隔(hairline 0.5px);小徽章/标签可 1px 轻边界;
+ *                    禁止区域/卡片四边框(结构强制见 check-border-system R8)
+ *   container        常规边界(浮层/控件/表格,1px)
+ *   container-strong 边界强调变体(hover / 激活 / 前置浮层,1px)
+ *   inverse          深色/反色表面上的线(随上下文选用,不参与普通容器分层)
+ *   focus            聚焦环(2px outline,全项目唯一允许取墨:黑/白)
+ *   selected         选中/强调边界(1px,随主题强调色覆盖;与 focus 叠加时以 focus 为准,不叠双圈)
+ *   danger           错误控件态边界(1px,仅非法控件)
  *
  * 用途只有 5 个:divider / container / focus / selected / danger;
  * container-strong 是 container 的状态变体,inverse 是上下文,两者都不新增语义。
- *
  * 状态容器(warning / success / info)不画描边:浅底色 + 图标/文字色。
- * 7 个颜色角色(--color-stroke-*)保留为组件内部实现细节,页面层不得直接引用
- * (守门 scripts/check-border-system.mjs 的 R12 按本表对账)。
- *
- * 宽度只有两档生效:base(1px)与 emphasis(2px);hairline(0.5px)只服务 divider。
+ * 宽度的唯一真相源是 stroke.ts 的 STROKE_WIDTH(默认 1px / focus 2px / 发丝分隔 0.5px),
+ * 本表不再声明宽度与边数(那是守门与用法的职责,写在表里没人执行只会漂移)。
  */
 export const LINE_ROLES = {
-  divider: { color: 'subtle', width: 'hairline', sides: 'single' },
-  container: { color: 'default', width: 'base', sides: 'all' },
-  'container-strong': { color: 'strong', width: 'base', sides: 'all' },
-  inverse: { color: 'inverse', width: 'base', sides: 'all' },
-  focus: { color: 'focus', width: 'emphasis', sides: 'all' },
-  selected: { color: 'selected', width: 'base', sides: 'all' },
-  danger: { color: 'danger', width: 'base', sides: 'all' },
+  divider: '--color-line-divider',
+  container: '--color-line-container',
+  'container-strong': '--color-line-container-strong',
+  inverse: '--color-line-inverse',
+  focus: '--color-line-focus',
+  selected: '--color-line-selected',
+  danger: '--color-line-danger',
 } as const
 
 export type LineRole = keyof typeof LINE_ROLES
@@ -41,7 +40,7 @@ export const PAGE_LINE_ROLES = Object.keys(LINE_ROLES) as LineRole[]
 /** 5 个真正的用途(用于文档与守门提示)。 */
 export const LINE_PURPOSES = ['divider', 'container', 'focus', 'selected', 'danger'] as const
 
-/** 线型 → CSS 类名(border-line-<role>);分隔线只取单边。 */
+/** 线型 → CSS 类名(border-line-<role>);浅色/深色由 --color-line-<role> 自动切换。 */
 export function lineClass(role: LineRole): string {
   return `border-line-${role}`
 }

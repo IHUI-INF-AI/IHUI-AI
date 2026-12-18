@@ -36,8 +36,8 @@
   justify-content: center;
   font-size: var(--text-title);
   color: var(--color-primary);
-  background: var(--color-stroke-default);
-  border: 2rpx solid var(--color-stroke-default);
+  background: var(--color-line-container);
+  border: 2rpx solid var(--color-line-container);
   border-radius: var(--radius-md);
 }
 .cal-today-btn {
@@ -45,7 +45,7 @@
   font-size: var(--text-label);
   color: var(--color-muted-foreground);
   background: var(--color-card);
-  border: 2rpx solid var(--color-stroke-default);
+  border: 2rpx solid var(--color-line-container);
   border-radius: var(--radius-md);
 }
 
@@ -79,7 +79,7 @@
   display: flex;
   flex-wrap: wrap;
   background: var(--color-card);
-  border: 2rpx solid var(--color-stroke-default);
+  border: 2rpx solid var(--color-line-container);
   border-radius: var(--radius-md);
   overflow: hidden;
 }
@@ -97,7 +97,7 @@
   padding: var(--spacing-xs) 0;
 }
 .cal-cell-active {
-  background: var(--color-stroke-default);
+  background: var(--color-line-container);
 }
 .cal-cell-num {
   font-size: var(--text-body-sm);
@@ -124,7 +124,7 @@
 }
 .cal-card {
   background: var(--color-card);
-  border: 2rpx solid var(--color-stroke-default);
+  border: 2rpx solid var(--color-line-container);
   border-radius: var(--radius-lg);
   padding: var(--spacing-sm-loose);
   margin-bottom: var(--spacing-sm);
@@ -182,8 +182,8 @@
 }
 .cal-action-upcoming {
   color: var(--color-primary);
-  background: var(--color-stroke-default);
-  border: 2rpx solid var(--color-stroke-default);
+  background: var(--color-line-container);
+  border: 2rpx solid var(--color-line-container);
 }
 .cal-action-living {
   color: var(--color-destructive-foreground);
@@ -191,8 +191,8 @@
 }
 .cal-action-ended {
   color: var(--color-primary);
-  background: var(--color-stroke-default);
-  border: 2rpx solid var(--color-stroke-default);
+  background: var(--color-line-container);
+  border: 2rpx solid var(--color-line-container);
 }
 .cal-empty {
   text-align: center;

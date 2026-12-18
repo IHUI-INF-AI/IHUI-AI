@@ -23,7 +23,7 @@ function changeStyle(ct: SpecDiffSection['changeType']): { labelKey: string; cls
     case 'removed':
       return {
         labelKey: 'removed',
-        cls: 'bg-rose-50 text-rose-700 border-l-2 border-stroke-danger',
+        cls: 'bg-rose-50 text-rose-700 border-l-2 border-line-danger',
       }
     case 'modified':
       return {

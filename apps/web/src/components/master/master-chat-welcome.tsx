@@ -44,7 +44,7 @@ export function MasterChatWelcome({ masterName, onPrompt }: MasterChatWelcomePro
                 key={item.promptKey}
                 type="button"
                 onClick={() => onPrompt(prompt)}
-                className="border-stroke-default py-1 hover:text-master-ink"
+                className="border-line-container py-1 hover:text-master-ink"
               >
                 {t(item.labelKey)}
               </MasterButton>

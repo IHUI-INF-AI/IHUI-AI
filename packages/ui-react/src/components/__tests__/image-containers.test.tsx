@@ -61,7 +61,7 @@ describe('QrImage', () => {
 })
 
 describe('DocumentImage', () => {
-  it('白底证照只带最轻 border-stroke-subtle 边界', () => {
+  it('白底证照只带最轻 border-line-divider 边界', () => {
     const host = render(
       React.createElement(DocumentImage, {
         src: '/license.png',
@@ -71,9 +71,9 @@ describe('DocumentImage', () => {
     const box = host.querySelector('div')
     const cls = box?.className ?? ''
     expect(cls).toContain('rounded-md')
-    expect(cls).toContain('border-stroke-subtle')
+    expect(cls).toContain('border-line-divider')
     expect(cls).toContain('bg-white')
-    expect(cls).not.toContain('border-stroke-default')
+    expect(cls).not.toContain('border-line-container')
     const img = host.querySelector('img')
     expect(img?.getAttribute('src')).toBe('/license.png')
     expect(img?.getAttribute('alt')).toBe('营业执照')

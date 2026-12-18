@@ -482,7 +482,7 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
       data-i18n-key={renderedI18nKey}
     >
       {depth > 0 && (
-        <div className="absolute left-0 top-1 bottom-1 w-px bg-stroke-default/40" aria-hidden />
+        <div className="absolute left-0 top-1 bottom-1 w-px bg-line-container/40" aria-hidden />
       )}
       {depth === 0 && (
         <div
@@ -655,7 +655,7 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
                       onClick={handleRollback}
                       disabled={!evidence!.rollback.available || rollbackState === 'rolling'}
                       data-testid="timeline-evidence-rollback"
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-stroke-subtle px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-accent/30 disabled:cursor-default disabled:opacity-50"
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-line-divider px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-accent/30 disabled:cursor-default disabled:opacity-50"
                     >
                       {rollbackState === 'rolling' ? (
                         <Loader2 className="h-2.5 w-2.5 animate-spin" aria-hidden />

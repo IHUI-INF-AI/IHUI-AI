@@ -441,7 +441,7 @@ export default function VipBenefitsPopup({
                   key={b.id}
                   className="flex items-start"
                   style={{
-                    border: '1px solid var(--color-stroke-default)',
+                    border: '1px solid var(--color-line-container)',
                     padding: 'var(--spacing-xs)',
                     borderRadius: rnRadius.lg,
                     fontSize: taroType.body.fontSize,
@@ -496,7 +496,7 @@ export default function VipBenefitsPopup({
                   fontSize: taroType.strong.fontSize,
                   fontWeight: FONT_WEIGHTS.medium,
                   color: 'var(--color-foreground)',
-                  border: '1rpx solid var(--color-stroke-default)',
+                  border: '1rpx solid var(--color-line-container)',
                   background: 'linear-gradient(to bottom, var(--color-card), var(--color-muted))',
                   boxShadow:
                     '0 4rpx 10rpx var(--color-black-15), inset 0 1px 0 var(--color-white-98)',

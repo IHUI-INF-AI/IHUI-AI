@@ -68,7 +68,7 @@ const STATUS_BADGE: Record<ComposeStepStatus, string> = {
 }
 
 const STATUS_NODE: Record<ComposeStepStatus, string> = {
-  pending: 'border-stroke-default bg-muted text-muted-foreground',
+  pending: 'border-line-container bg-muted text-muted-foreground',
   running: 'bg-sky-500/10 text-sky-600',
   succeeded: 'bg-emerald-500/10 text-emerald-600',
   failed: 'bg-rose-500/10 text-rose-600',
@@ -319,7 +319,7 @@ export default function EduAiVideoComposePage() {
               placeholder={t('promptPlaceholder')}
               maxLength={300}
               rows={4}
-              className="flex w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:cursor-not-allowed disabled:opacity-50"
             />
             <p className="text-right text-label text-muted-foreground">{prompt.length}/300</p>
           </div>
@@ -388,7 +388,7 @@ export default function EduAiVideoComposePage() {
                   <li key={stepKey} className="relative flex gap-3 pb-4 last:pb-0">
                     {!isLast && (
                       <span
-                        className="absolute left-[15px] top-8 h-[calc(100%-1rem)] w-px bg-stroke-default"
+                        className="absolute left-[15px] top-8 h-[calc(100%-1rem)] w-px bg-line-container"
                         aria-hidden="true"
                       />
                     )}
@@ -522,7 +522,7 @@ export default function EduAiVideoComposePage() {
                     >
                       <span
                         className={cn(
-                          'flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-stroke-default',
+                          'flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-line-container',
                           STATUS_NODE[task.status],
                         )}
                       >

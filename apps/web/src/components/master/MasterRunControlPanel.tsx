@@ -123,7 +123,7 @@ export function MasterRunControlPanel({
               {t('subtitle', { masterName: masterName ?? t('defaultMasterName') })}
             </p>
           </div>
-          <span className="rounded-md border border-stroke-default px-2.5 py-1 text-size-caption text-master-ink-subtle">
+          <span className="rounded-md border border-line-container px-2.5 py-1 text-size-caption text-master-ink-subtle">
             {t('scopeBadge')}
           </span>
         </div>
@@ -144,7 +144,7 @@ export function MasterRunControlPanel({
               placeholder={t('runIdPlaceholder')}
               id="master-run-id"
               aria-label={t('runIdAria')}
-              className={`min-w-0 flex-1 rounded-md border border-stroke-default bg-master-canvas px-3 py-2.5 text-size-label text-master-ink-muted placeholder:text-master-ink-faint ${MASTER_FOCUS_RING}`}
+              className={`min-w-0 flex-1 rounded-md border border-line-container bg-master-canvas px-3 py-2.5 text-size-label text-master-ink-muted placeholder:text-master-ink-faint ${MASTER_FOCUS_RING}`}
             />
             {(Object.keys(ACTION_LABEL_KEYS) as Action[]).map((action) => (
               <Button
@@ -153,7 +153,7 @@ export function MasterRunControlPanel({
                 type="button"
                 disabled={!runId.trim() || busy !== null}
                 onClick={() => void call(action)}
-                className={`h-auto rounded-md border border-stroke-default px-3.5 py-2.5 text-size-label font-medium transition disabled:opacity-25 ${ACTION_STYLES[action]}`}
+                className={`h-auto rounded-md border border-line-container px-3.5 py-2.5 text-size-label font-medium transition disabled:opacity-25 ${ACTION_STYLES[action]}`}
               >
                 {busy === action ? t('processing') : t(ACTION_LABEL_KEYS[action])}
               </Button>
@@ -175,7 +175,7 @@ export function MasterRunControlPanel({
                 id="master-run-talk"
                 aria-label={t('talkAria')}
                 maxLength={8000}
-                className={`min-w-0 flex-1 rounded-md border border-stroke-default bg-master-canvas px-3 py-2.5 text-size-body-sm text-master-ink-muted placeholder:text-master-ink-faint ${MASTER_FOCUS_RING}`}
+                className={`min-w-0 flex-1 rounded-md border border-line-container bg-master-canvas px-3 py-2.5 text-size-body-sm text-master-ink-muted placeholder:text-master-ink-faint ${MASTER_FOCUS_RING}`}
               />
               <MasterButton
                 size="label"

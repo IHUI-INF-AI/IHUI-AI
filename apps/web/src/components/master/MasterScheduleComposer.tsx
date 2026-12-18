@@ -41,7 +41,7 @@ const KINDS: Array<{ key: TriggerKind; labelKey: string; icon: typeof Sunrise }>
   { key: 'once', labelKey: 'kindOnce', icon: CalendarClock },
 ]
 
-const FIELD_CLASS = `w-full rounded-md border border-stroke-default bg-master-surface px-2 py-1.5 text-size-label text-master-ink placeholder:text-master-ink-faint ${MASTER_FOCUS_RING}`
+const FIELD_CLASS = `w-full rounded-md border border-line-container bg-master-surface px-2 py-1.5 text-size-label text-master-ink placeholder:text-master-ink-faint ${MASTER_FOCUS_RING}`
 
 /** 编辑入口传进来的那一条（结构对得上列表项即可，不反向 import 弹窗）。 */
 export interface ScheduleDraft {
@@ -324,10 +324,10 @@ export function MasterScheduleComposer({
                 aria-pressed={active}
                 className={cn(
                   'h-auto',
-                  'inline-flex items-center gap-1 rounded-md border border-stroke-default px-2 py-1 text-size-badge transition',
+                  'inline-flex items-center gap-1 rounded-md border border-line-container px-2 py-1 text-size-badge transition',
                   active
                     ? 'bg-master-gold-soft text-master-gold'
-                    : 'border-stroke-default bg-master-surface text-master-ink-muted hover:bg-master-soft',
+                    : 'border-line-container bg-master-surface text-master-ink-muted hover:bg-master-soft',
                 )}
               >
                 <Icon className="h-3 w-3" aria-hidden />

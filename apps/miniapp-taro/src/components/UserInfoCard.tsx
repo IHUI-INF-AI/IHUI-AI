@@ -271,7 +271,7 @@ export default function UserInfoCard({
                          中性文字),与「开通会员」的品牌实底拉开层级。此前这里是 `bg-primary` 实底,
                          RN 端同一枚也取实底 —— 两端同步收次按钮档。 */
                       <View
-                        className="rounded-md border border-stroke-subtle flex-shrink-0 ml-auto"
+                        className="rounded-md border border-line-divider flex-shrink-0 ml-auto"
                         style={ACTION_PAD_STYLE}
                       >
                         <Text
@@ -349,7 +349,7 @@ export default function UserInfoCard({
                 {/* 退订按钮(仅 isVip 显示,对齐原项目 unsubscribe) */}
                 {isVip && onUnsubscribe ? (
                   <View
-                    className="rounded-md border border-stroke-default"
+                    className="rounded-md border border-line-container"
                     style={ACTION_PAD_STYLE}
                     onClick={(e) => {
                       e.stopPropagation()
@@ -365,7 +365,7 @@ export default function UserInfoCard({
                 {/* 充值按钮(onWallet 且智汇值行未显示时兜底),次按钮档同上一枚 */}
                 {showRecharge && !tokenDisplay ? (
                   <View
-                    className="rounded-md border border-stroke-subtle"
+                    className="rounded-md border border-line-divider"
                     style={ACTION_PAD_STYLE}
                     onClick={(e) => {
                       e.stopPropagation()

@@ -8,7 +8,7 @@
   对齐 RN 共享屏 packages/app/src/features/plaza/PlazaScreen.tsx。
   尺寸换算: RN raw dp M → M*2 rpx。颜色映射(值一一对应):
   surface.bg #F5F5F5→--color-background / surface.light #FFFFFF→--color-card /
-  surface.muted #EBEBEB→--color-muted / border.light #E5E5E5→--color-stroke-default /
+  surface.muted #EBEBEB→--color-muted / border.light #E5E5E5→--color-line-container /
   brand.DEFAULT #000000→--color-brand / brandAccent #8fb8cc→--color-brand-accent /
   text.primary→--color-foreground / text.secondary #666→--color-muted-foreground /
   text.tertiary #A3A3A3→--color-text-tertiary / text.medium #404040→--color-text-medium /
@@ -110,10 +110,10 @@
 }
 
 /* 卡片对齐 RN card:padding 12dp→24rpx / radius 10dp→20rpx / bg surface.light /
-   border border-stroke-default 1 border.light */
+   border border-line-container 1 border.light */
 .pza-card {
   background: var(--color-card);
-  border: 2rpx solid var(--color-stroke-default);
+  border: 2rpx solid var(--color-line-container);
   border-radius: var(--radius-lg);
   padding: var(--spacing-md);
   box-sizing: border-box;
@@ -371,7 +371,7 @@
   padding: var(--spacing-xs-loose) var(--spacing-sm-loose);
   margin-right: var(--spacing-md);
   background: var(--color-muted);
-  border: 2rpx solid var(--color-stroke-default);
+  border: 2rpx solid var(--color-line-container);
   border-radius: var(--radius-md);
 }
 
@@ -382,7 +382,7 @@
 
 .pza-chip.active {
   background: var(--color-brand);
-  border-color: var(--color-stroke-selected);
+  border-color: var(--color-line-selected);
 }
 
 .pza-chip.active text {

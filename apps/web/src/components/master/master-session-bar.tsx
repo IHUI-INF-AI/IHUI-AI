@@ -242,7 +242,7 @@ export function MasterSessionBar({
             <span>{t('history')}</span>
           </Button>
           {open ? (
-            <div className="absolute left-0 top-full z-50 mt-1 max-h-80 w-72 overflow-y-auto rounded-lg border border-stroke-default bg-master-surface p-1 shadow-elevation-lg">
+            <div className="absolute left-0 top-full z-50 mt-1 max-h-80 w-72 overflow-y-auto rounded-lg border border-line-container bg-master-surface p-1 shadow-elevation-lg">
               {sessionsQuery.isPending ? (
                 <p className="font-[weight:inherit] px-3 py-6 text-center text-label text-master-ink-muted">
                   {t('loading')}
@@ -256,7 +256,7 @@ export function MasterSessionBar({
                     variant="bare"
                     type="button"
                     onClick={() => void sessionsQuery.refetch()}
-                    className="mt-1.5 h-auto rounded-md border border-stroke-default px-2.5 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
+                    className="mt-1.5 h-auto rounded-md border border-line-container px-2.5 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
                   >
                     {t('reload')}
                   </Button>

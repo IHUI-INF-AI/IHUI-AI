@@ -54,7 +54,7 @@ export function RemoteCommandsPanel({ open, commands, onClose, onRemove, onSave 
   const canSave = label.trim().length > 0 && text.trim().length > 0 && !saving
 
   return createPortal(
-    <div className="fixed right-6 top-[180px] z-50 w-[440px] rounded-xl border border-stroke-subtle bg-card p-3 shadow-elevation-lg">
+    <div className="fixed right-6 top-[180px] z-50 w-[440px] rounded-xl border border-line-divider bg-card p-3 shadow-elevation-lg">
       <div className="mb-1.5 flex items-center justify-between">
         <span className="text-body font-medium text-foreground">{t('commonCommands')}</span>
         <TapTarget
@@ -107,14 +107,14 @@ export function RemoteCommandsPanel({ open, commands, onClose, onRemove, onSave 
           value={label}
           onChange={(e) => setLabel(e.target.value)}
           placeholder={t('commandNamePlaceholder')}
-          className="font-[weight:inherit] w-full rounded-md border border-stroke-default bg-background px-2 py-1.5 text-label outline-none focus:border-stroke-focus"
+          className="font-[weight:inherit] w-full rounded-md border border-line-container bg-background px-2 py-1.5 text-label outline-none focus:border-line-focus"
         />
         <Textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
           rows={2}
           placeholder={t('commandTextPlaceholder')}
-          className="font-[weight:inherit] w-full resize-none rounded-md border border-stroke-default bg-background px-2 py-1.5 text-label outline-none focus:border-stroke-focus"
+          className="font-[weight:inherit] w-full resize-none rounded-md border border-line-container bg-background px-2 py-1.5 text-label outline-none focus:border-line-focus"
         />
         <label className="flex items-center gap-2 text-[11px] text-muted-foreground">
           <input

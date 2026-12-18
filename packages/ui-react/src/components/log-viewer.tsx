@@ -66,7 +66,7 @@ export function LogViewer({
     <Collapsible
       open={open}
       onOpenChange={setOpen}
-      className={cn('rounded-lg border border-stroke-default bg-card', className)}
+      className={cn('rounded-lg border border-line-container bg-card', className)}
     >
       {/* 行数不够折叠阈值时,展开/折叠两种状态的可视内容完全相同(showToggle=false 时
           visibleLines 两态同值),但原实现仍把它渲染成能点、有 hover、aria-expanded 会翻转的

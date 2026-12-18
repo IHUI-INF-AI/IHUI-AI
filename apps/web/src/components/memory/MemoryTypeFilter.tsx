@@ -43,9 +43,9 @@ export function MemoryTypeFilter({ active, onChange }: MemoryTypeFilterProps) {
           onClick={() => onChange(chip.value)}
           className={cn(
             'h-auto',
-            'rounded-md border border-stroke-default px-2.5 py-1 text-label font-medium transition-colors',
+            'rounded-md border border-line-container px-2.5 py-1 text-label font-medium transition-colors',
             active === chip.value
-              ? 'border-stroke-default bg-card text-foreground'
+              ? 'border-line-container bg-card text-foreground'
               : 'border-transparent bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground',
           )}
         >

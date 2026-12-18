@@ -407,7 +407,7 @@ function createStyles(tk: AppThemeTokens) {
       ...cardSurface(tk),
       marginBottom: rnSpacingFor.cardGap, // mb-3
       borderRadius: rnRadiusFor.card, // rounded-lg
-      borderColor: 'transparent', // border-stroke-default
+      borderColor: 'transparent', // border-line-container
       padding: rnSpacing.lg, // p-4
       backgroundColor: tk.surface.card, // bg-white dark:bg-neutral-800
     },
@@ -456,7 +456,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     actionBtnGhost: {
       borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container, // border-stroke-default
+      borderColor: tk.line.container, // border-line-container
     },
     actionBtnGhostText: {
       fontSize: rnType.label.size, // text-xs

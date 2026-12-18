@@ -114,7 +114,7 @@ function ModuleItemCard({ item }: { item: HomeItem }) {
   return (
     <Link
       href={item.href}
-      className="group flex flex-col overflow-hidden rounded-lg border border-stroke-default bg-card transition-colors hover:bg-primary/5"
+      className="group flex flex-col overflow-hidden rounded-lg border border-line-container bg-card transition-colors hover:bg-primary/5"
     >
       <div className="relative aspect-video overflow-hidden bg-muted">
         {item.cover ? (

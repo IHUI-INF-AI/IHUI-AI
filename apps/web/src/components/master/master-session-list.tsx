@@ -56,7 +56,7 @@ function SessionRenameEditor({
         }}
         maxLength={60}
         aria-label={t('renameAria')}
-        className={`font-[weight:inherit] w-full rounded-md border border-stroke-default bg-master-surface px-1.5 py-0.5 text-label text-master-ink ${MASTER_FOCUS_RING}`}
+        className={`font-[weight:inherit] w-full rounded-md border border-line-container bg-master-surface px-1.5 py-0.5 text-label text-master-ink ${MASTER_FOCUS_RING}`}
       />
       <TapTarget
         type="button"

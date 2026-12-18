@@ -52,7 +52,7 @@ export function MasterScheduleItemRow({
 }) {
   const t = useTranslations('masterSchedule')
   return (
-    <li className="rounded-lg border border-stroke-default bg-master-soft-4 px-2.5 py-2">
+    <li className="rounded-lg border border-line-container bg-master-soft-4 px-2.5 py-2">
       <div className="flex items-center gap-1.5">
         <span
           className={cn(

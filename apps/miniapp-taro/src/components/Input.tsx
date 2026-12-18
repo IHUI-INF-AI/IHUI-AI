@@ -57,7 +57,7 @@ export function Input({ className, style, onFocus, onBlur, cursorSpacing, ...pro
         BORDER_WIDTH_CLASS[INPUT_BORDER_WIDTH_PX],
         PADDING_X_CLASS[INPUT_PADDING_X_PX],
         TEXT_CLASS[INPUT_TEXT_TIER],
-        'border-stroke-default',
+        'border-line-container',
         className,
       )}
       style={mergedStyle}

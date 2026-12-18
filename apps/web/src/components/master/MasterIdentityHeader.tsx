@@ -185,7 +185,7 @@ export function MasterIdentityHeader({
         <div
           role="dialog"
           aria-label={t('renameDialogAria')}
-          className="absolute left-1/2 top-full z-20 mt-2 w-[300px] max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-xl border border-stroke-subtle bg-master-surface p-3 text-left shadow-elevation-xl"
+          className="absolute left-1/2 top-full z-20 mt-2 w-[300px] max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-xl border border-line-divider bg-master-surface p-3 text-left shadow-elevation-xl"
         >
           <p className="mb-1.5 text-size-caption text-master-ink-subtle">{t('renameHint')}</p>
           <input
@@ -202,7 +202,7 @@ export function MasterIdentityHeader({
             }}
             maxLength={maxLength}
             aria-label={t('nameInputAria')}
-            className={`w-full rounded-md border border-stroke-default bg-master-canvas px-3 py-2 text-size-body-sm text-master-ink placeholder:text-master-ink-faint ${MASTER_FOCUS_RING}`}
+            className={`w-full rounded-md border border-line-container bg-master-canvas px-3 py-2 text-size-body-sm text-master-ink placeholder:text-master-ink-faint ${MASTER_FOCUS_RING}`}
           />
           <div className="mt-2 flex items-center gap-2">
             <MasterButton
@@ -218,7 +218,7 @@ export function MasterIdentityHeader({
               type="button"
               disabled={saving}
               onClick={cancelEdit}
-              className="h-auto rounded-md border border-stroke-default px-3 py-1.5 text-size-caption text-master-ink-muted disabled:opacity-40"
+              className="h-auto rounded-md border border-line-container px-3 py-1.5 text-size-caption text-master-ink-muted disabled:opacity-40"
             >
               {t('cancel')}
             </Button>

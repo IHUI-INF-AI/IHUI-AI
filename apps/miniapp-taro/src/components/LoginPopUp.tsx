@@ -210,7 +210,7 @@ export default function LoginPopUp({
   /** 行首图标徽标:与 RN ProfileForm 的 User/BadgeCheck/Phone 同槽,两端共用尺寸档。 */
   const badge = (name: 'user' | 'shield-check' | 'phone') => (
     <View
-      className="flex items-center justify-center rounded-2xl border border-solid border-stroke-default"
+      className="flex items-center justify-center rounded-2xl border border-solid border-line-container"
       style={{
         width: toUnit(LOGIN_POPUP_ICON_BADGE_SIZE_PX),
         height: toUnit(LOGIN_POPUP_ICON_BADGE_SIZE_PX),
@@ -250,7 +250,7 @@ export default function LoginPopUp({
           style={{
             width: toUnit(LOGIN_POPUP_DRAG_BAR_WIDTH_PX),
             height: toUnit(LOGIN_POPUP_DRAG_BAR_HEIGHT_PX),
-            background: 'var(--color-stroke-default)',
+            background: 'var(--color-line-container)',
             marginBottom: toUnit(LOGIN_POPUP_DRAG_BAR_MARGIN_BOTTOM_PX),
             flexShrink: 0,
           }}
@@ -322,7 +322,7 @@ export default function LoginPopUp({
           ) : null}
           {onSecondary ? (
             <View
-              className="w-full rounded-md border border-stroke-default flex items-center justify-center"
+              className="w-full rounded-md border border-line-container flex items-center justify-center"
               style={{
                 height: toUnit(LOGIN_POPUP_BUTTON_HEIGHT_PX),
                 marginBottom: toUnit(LOGIN_POPUP_SECONDARY_BUTTON_MARGIN_BOTTOM_PX),
@@ -380,7 +380,7 @@ export default function LoginPopUp({
               <Image
                 src={avatar || defaultAvatar}
                 mode="aspectFill"
-                className="rounded-2xl bg-muted border border-stroke-selected"
+                className="rounded-2xl bg-muted border border-line-selected"
                 style={{
                   width: toUnit(LOGIN_POPUP_AVATAR_BOX_PX),
                   height: toUnit(LOGIN_POPUP_AVATAR_BOX_PX),
@@ -400,7 +400,7 @@ export default function LoginPopUp({
 
           {/* 昵称输入(带行首图标徽标) */}
           <View
-            className="flex items-center rounded-md border border-solid border-stroke-default"
+            className="flex items-center rounded-md border border-solid border-line-container"
             style={{
               height: toUnit(LOGIN_POPUP_ROW_HEIGHT_PX),
               paddingLeft: toUnit(LOGIN_POPUP_ROW_PADDING_X_PX),
@@ -434,7 +434,7 @@ export default function LoginPopUp({
 
           {/* 角色显示 + 升级按钮(带行首图标徽标) */}
           <View
-            className="flex items-center rounded-md border border-solid border-stroke-default"
+            className="flex items-center rounded-md border border-solid border-line-container"
             style={{
               height: toUnit(LOGIN_POPUP_ROW_HEIGHT_PX),
               paddingLeft: toUnit(LOGIN_POPUP_ROW_PADDING_X_PX),
@@ -638,13 +638,13 @@ export default function LoginPopUp({
               hoverClass="opacity-60"
             >
               <View
-                className="flex items-center justify-center rounded-md border border-stroke-default border-solid"
+                className="flex items-center justify-center rounded-md border border-line-container border-solid"
                 style={{
                   width: toUnit(LOGIN_POPUP_CHECKBOX_SIZE_PX),
                   height: toUnit(LOGIN_POPUP_CHECKBOX_SIZE_PX),
                   borderColor: agreeChecked
-                    ? 'var(--color-stroke-selected)'
-                    : 'var(--color-stroke-default)',
+                    ? 'var(--color-line-selected)'
+                    : 'var(--color-line-container)',
                   background: agreeChecked ? 'var(--color-primary)' : 'transparent',
                 }}
               >
@@ -691,7 +691,7 @@ export default function LoginPopUp({
               ) : null}
               {onBindPhone ? (
                 <View
-                  className="flex-1 rounded-md border border-stroke-default flex items-center justify-center"
+                  className="flex-1 rounded-md border border-line-container flex items-center justify-center"
                   style={{ height: toUnit(LOGIN_POPUP_BUTTON_HEIGHT_PX) }}
                   onClick={onBindPhone}
                   hoverClass="opacity-60"
@@ -706,7 +706,7 @@ export default function LoginPopUp({
               ) : null}
               {onLogout ? (
                 <View
-                  className="flex-1 rounded-md border border-stroke-default flex items-center justify-center"
+                  className="flex-1 rounded-md border border-line-container flex items-center justify-center"
                   style={{ height: toUnit(LOGIN_POPUP_BUTTON_HEIGHT_PX) }}
                   onClick={onLogout}
                   hoverClass="opacity-60"

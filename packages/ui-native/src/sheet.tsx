@@ -271,7 +271,7 @@ export function Sheet({
                     height: rnSpacing['xs-loose'],
                     width: 40,
                     borderRadius: rnRadiusFor.tiny,
-                    backgroundColor: tk.stroke.default,
+                    backgroundColor: tk.line.container,
                   }}
                 />
               </View>

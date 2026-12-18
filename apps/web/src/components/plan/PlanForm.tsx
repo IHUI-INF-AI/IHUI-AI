@@ -17,7 +17,7 @@ import {
 } from '@ihui/shared/plan/index'
 
 const textareaClass =
-  'flex w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 text-sm shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:cursor-not-allowed disabled:opacity-50'
+  'flex w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-sm shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:cursor-not-allowed disabled:opacity-50'
 
 export interface StepDraft {
   title: string
@@ -229,7 +229,7 @@ export function PlanForm({ initial, submitLabel, onSubmit, onCancel }: PlanFormP
                   <NativeSelect
                     value={step.status}
                     onChange={(e) => updateStep(i, { status: e.target.value as PlanStepStatus })}
-                    className="rounded-md border border-stroke-default bg-background px-1.5 py-0.5 text-label outline-none"
+                    className="rounded-md border border-line-container bg-background px-1.5 py-0.5 text-label outline-none"
                   >
                     {PLAN_STEP_STATUS_OPTIONS.map((o) => (
                       <option key={o.value} value={o.value}>
@@ -243,7 +243,7 @@ export function PlanForm({ initial, submitLabel, onSubmit, onCancel }: PlanFormP
                   <NativeSelect
                     value={step.priority}
                     onChange={(e) => updateStep(i, { priority: e.target.value as PlanPriority })}
-                    className="rounded-md border border-stroke-default bg-background px-1.5 py-0.5 text-label outline-none"
+                    className="rounded-md border border-line-container bg-background px-1.5 py-0.5 text-label outline-none"
                   >
                     {PLAN_PRIORITY_OPTIONS.map((o) => (
                       <option key={o.value} value={o.value}>

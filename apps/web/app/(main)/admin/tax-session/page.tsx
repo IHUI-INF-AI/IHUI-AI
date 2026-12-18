@@ -69,11 +69,11 @@ const STATE_CLASS: Record<string, string> = {
   healthy: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
   degraded: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
   reauth_required: 'bg-red-500/10 text-red-600 dark:text-red-400',
-  unknown: 'border-stroke-default bg-muted text-muted-foreground',
+  unknown: 'border-line-container bg-muted text-muted-foreground',
 }
 
 const inputCls =
-  'flex h-9 w-full rounded-md border border-stroke-default bg-background px-3 py-1 text-sm shadow-elevation-sm outline-none transition focus-visible:ring-1 focus-visible:ring-stroke-focus'
+  'flex h-9 w-full rounded-md border border-line-container bg-background px-3 py-1 text-sm shadow-elevation-sm outline-none transition focus-visible:ring-1 focus-visible:ring-line-focus'
 
 function fmt(iso: string | null): string {
   if (!iso) return '—'
@@ -243,7 +243,7 @@ export default function TaxSessionPage() {
                 {primary.companyName ?? primary.displayName ?? '吉林省电子税务局'}
               </div>
               <span
-                className={`font-[weight:inherit] inline-flex items-center rounded-md border border-stroke-default px-2 py-0.5 text-label ${
+                className={`font-[weight:inherit] inline-flex items-center rounded-md border border-line-container px-2 py-0.5 text-label ${
                   STATE_CLASS[primary.sessionState] ?? STATE_CLASS.unknown
                 }`}
               >
@@ -296,7 +296,7 @@ export default function TaxSessionPage() {
               </div>
             </div>
 
-            <div className="h-px bg-stroke-subtle" />
+            <div className="h-px bg-line-divider" />
 
             <div className="font-[weight:inherit] grid gap-4 text-body sm:grid-cols-3">
               <div>

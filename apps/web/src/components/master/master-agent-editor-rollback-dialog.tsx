@@ -35,7 +35,7 @@ export function AgentEditorRollbackDialog({
       <div
         role="dialog"
         aria-modal="true"
-        className="relative w-full max-w-[420px] rounded-xl border border-stroke-subtle bg-master-surface p-5 shadow-elevation-xl"
+        className="relative w-full max-w-[420px] rounded-xl border border-line-divider bg-master-surface p-5 shadow-elevation-xl"
       >
         <h4 className="text-size-strong font-semibold text-master-ink">
           {t('rollbackTitle', { version: rollbackTarget.version })}
@@ -48,7 +48,7 @@ export function AgentEditorRollbackDialog({
             variant="bare"
             type="button"
             onClick={() => setRollbackTarget(null)}
-            className="h-auto rounded-md border border-stroke-default px-3 py-1.5 text-size-label text-master-ink-muted"
+            className="h-auto rounded-md border border-line-container px-3 py-1.5 text-size-label text-master-ink-muted"
           >
             {t('cancel')}
           </Button>

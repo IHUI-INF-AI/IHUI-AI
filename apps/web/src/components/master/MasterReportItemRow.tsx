@@ -106,7 +106,7 @@ export function ReportItemRow({
             size="2xs"
             disabled={running || executed}
             onClick={() => onExecute(item)}
-            className="mt-1.5 gap-1 border border-stroke-default px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
+            className="mt-1.5 gap-1 border border-line-container px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
           >
             {running ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> : null}
             {executing
@@ -133,7 +133,7 @@ export function ReportItemRow({
           </p>
         ) : null}
         {isExecutableReport(item) && attempts.length > 0 ? (
-          <div className="mt-1 space-y-0.5 border-l border-stroke-subtle pl-2">
+          <div className="mt-1 space-y-0.5 border-l border-line-divider pl-2">
             {attempts.map((attempt, index) => {
               const duration = executionDurationLabel(attempt.durationMs)
               return (
@@ -165,7 +165,7 @@ export function ReportItemRow({
             onClick={() => {
               if (!suggested && !liveSuggestingRunning) onRequestFollowup(item)
             }}
-            className="mt-1.5 gap-1 border border-stroke-default px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
+            className="mt-1.5 gap-1 border border-line-container px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
           >
             {followupRunning ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> : null}
             {followupRunning ? t('suggestRunning') : suggested ? t('suggestDone') : t('suggestAsk')}
@@ -184,7 +184,7 @@ export function ReportItemRow({
             type="button"
             size="2xs"
             onClick={() => onCopyReport(item)}
-            className="mt-1.5 gap-1 border border-stroke-default px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
+            className="mt-1.5 gap-1 border border-line-container px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
           >
             {t('copyThis')}
           </Button>

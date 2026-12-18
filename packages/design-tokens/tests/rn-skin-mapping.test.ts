@@ -31,7 +31,8 @@ describe('RN 皮肤映射：一份色板覆盖四层底色', () => {
       expect(target.surface.inputBg).toBe(palette.muted)
       expect(target.brand.DEFAULT).toBe(palette.primary)
       expect(target.text.primary).toBe(palette.foreground)
-      expect(target.stroke.default).toBe(palette.border)
+      expect(target.line.container).toBe(palette.border)
+      expect(target.line.containerStrong).toBe(mode === 'light' ? '#A9A192' : '#4A5459')
       // CTA 与状态色不随皮肤染（防「水墨 + 深色」白底白字）
       expect(target.brand.cta).toBe((mode === 'dark' ? rnDarkTokens : rnLightTokens).brand.cta)
       expect(target.brand.ctaForeground).toBe(
@@ -71,7 +72,8 @@ describe('RN 皮肤映射：一份色板覆盖四层底色', () => {
       expect(vars['--color-card']).toBe(palette.card)
       expect(vars['--color-muted']).toBe(palette.muted)
       expect(vars['--color-foreground']).toBe(palette.foreground)
-      expect(vars['--color-stroke-default']).toBe(palette.border)
+      expect(vars['--color-line-container']).toBe(palette.border)
+      expect(vars['--color-line-container-strong']).toBe(mode === 'light' ? '#A9A192' : '#4A5459')
       expect(vars['--color-brand']).toBe(palette.primary)
       // CTA 不随皮肤染
       expect(vars['--color-cta']).toBeUndefined()

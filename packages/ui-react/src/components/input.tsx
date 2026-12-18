@@ -20,7 +20,7 @@ import {
  *    单点定档(再给纵向内边距等于把同一段纵向空间定两次),RN 也没有控件投影通道;
  *  - `w-full`:web 的块级宽度承载;RN 的 TextInput 宽度由父容器决定,无此通道;
  *  - `transition-colors` / `focus-visible:*` / `file:*` / `disabled:*`:CSS 伪类 / 伪元素通道,仅 web;
- *  - `border-stroke-default`:边框**色**(web 走 CSS 变量,RN 走 nativewind 主题)⇒ 色值不下沉,只沉宽度;
+ *  - `border-line-container`:边框**色**(web 走 CSS 变量,RN 走 nativewind 主题)⇒ 色值不下沉,只沉宽度;
  *  - 类名字面量:必须留在本文件 —— Tailwind 只扫本仓 ui-react 源,spec 文件不在扫描面内,
  *    拼串产不出规则;且必须是标准类,调用方的 className 覆盖才能经 cn 正常生效。
  *  ⇒ 取值档一律取自 input-spec,本文件只做"档 → 本端承载类"的映射。
@@ -56,7 +56,7 @@ const InputShell = React.forwardRef<HTMLDivElement, React.ComponentProps<'div'>>
         <div
           ref={ref}
           className={cn(
-            'relative rounded-xl border border-stroke-default bg-card shadow-elevation-sm transition-colors focus-within:border-stroke-focus',
+            'relative rounded-xl border border-line-container bg-card shadow-elevation-sm transition-colors focus-within:border-line-focus',
             className,
           )}
           {...props}
@@ -89,7 +89,7 @@ const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<'input'>>(
             : cn(
                 RADIUS_CLASS[INPUT_RADIUS_TIER],
                 BORDER_WIDTH_CLASS[INPUT_BORDER_WIDTH_PX],
-                'border-stroke-default shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+                'border-line-container shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
               ),
           className,
         )}

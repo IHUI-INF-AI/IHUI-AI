@@ -134,7 +134,7 @@ export function CustomThemeCard() {
                 {
                   background: palette.background,
                   color: palette.foreground,
-                  ['--color-stroke-default' as string]: palette.border,
+                  ['--color-line-container' as string]: palette.border,
                 } as React.CSSProperties
               }
             >
@@ -149,7 +149,7 @@ export function CustomThemeCard() {
                 style={
                   {
                     background: palette.card,
-                    ['--color-stroke-default' as string]: palette.border,
+                    ['--color-line-container' as string]: palette.border,
                   } as React.CSSProperties
                 }
               >

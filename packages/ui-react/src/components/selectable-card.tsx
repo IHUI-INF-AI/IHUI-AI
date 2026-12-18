@@ -44,9 +44,9 @@ import { cn } from '../lib/utils'
 const cardVariants = cva(
   [
     // 未选中不画可见描边(静息靠底色/悬浮反馈),只留透明边框占位;
-    // 选中态由 border-stroke-selected 上色,几何宽度不变。
+    // 选中态由 border-line-selected 上色,几何宽度不变。
     'cursor-pointer rounded-md border border-transparent p-3 transition-colors',
-    'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+    'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
     'disabled:pointer-events-none disabled:opacity-50',
   ].join(' '),
   {
@@ -70,30 +70,30 @@ const cardVariants = cva(
       {
         variant: 'accent',
         selected: true,
-        class: 'border-stroke-selected bg-primary/5 text-primary',
+        class: 'border-line-selected bg-primary/5 text-primary',
       },
       { variant: 'accent', selected: false, class: 'hover:bg-accent hover:text-accent-foreground' },
       {
         variant: 'outline',
         selected: true,
-        class: 'border-stroke-selected bg-primary/10 text-primary',
+        class: 'border-line-selected bg-primary/10 text-primary',
       },
       {
         variant: 'outline',
         selected: false,
-        class: 'hover:border-stroke-strong hover:bg-muted/40',
+        class: 'hover:border-line-container-strong hover:bg-muted/40',
       },
       // ring:选中时不改 border 颜色,而是在外面叠一圈 1px outline。
       // 为什么需要这一档:卡片 border 是 1px,选中若把 border 换成强调色再变粗成 2px,
       // 整卡会比邻居多占 1px、一行卡片里出现错位。outline 不占布局,是 AGENTS §4
       // 「状态不改宽,仅强调容器允许 2px」唯一合规的「加粗」写法。
-      // 选中描边统一取角色正名 `outline-stroke-default`(旧别名已删除)。
+      // 选中描边统一取角色正名 `outline-line-container`(旧别名已删除)。
       {
         variant: 'ring',
         selected: true,
-        class: 'outline outline-1 outline-stroke-default bg-primary/5 text-foreground',
+        class: 'outline outline-1 outline-line-container bg-primary/5 text-foreground',
       },
-      { variant: 'ring', selected: false, class: 'border-stroke-default hover:bg-accent' },
+      { variant: 'ring', selected: false, class: 'border-line-container hover:bg-accent' },
     ],
     defaultVariants: { layout: 'block', variant: 'accent', selected: false },
   },

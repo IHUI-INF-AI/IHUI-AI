@@ -6,16 +6,17 @@
  * 描边宽度唯一真相源(2026-12-17 立,全端共用)。
  *
  * 视觉层级只允许三档,不新增第四档:
- *  - hairline 0.5px:极小装饰点/极细分割,仅必要处使用;
+ *  - hairline 0.5px:发丝分隔(仅 2x 屏可辨,默认单边);
  *  - base 1px:默认容器/输入框/卡片/按钮描边(小程序 2rpx);
- *  - emphasis 2px:聚焦/选中/强调描边(小程序 4rpx)。
+ *  - emphasis 2px:聚焦环(小程序 4rpx)。
  *
- * 颜色角色(7 个,2026-12-18 三层模型收敛 17→7)在 packages/design-tokens/src/styles/tokens.css 的 --color-stroke-*;
- * 保留:结构层级 subtle/default/strong/inverse + 交互态 focus/selected + 状态 danger。
- * 原 warning/success/info/brand-ai 与 6 个 -soft 淡边档已删除(状态容器用浅底色 + 文字/图标色,不画描边);
- * 本表只负责「线有多粗」,不承担颜色语义。Web/Tailwind 用标准类 `border`(1px)与
- * `border-2`(2px);RN/UI-Native 取 `STROKE_WIDTH.*`;小程序 CSS 取 2rpx/4rpx 或
- * `STROKE_WIDTH_RPX.*`。守门 `scripts/check-border-system.mjs` 按本表逐值复核。
+ * 颜色与用途只在 7 线型里定义(packages/design-tokens/src/styles/tokens.css 的 --color-line-*,
+ * 契约表 line-roles.ts):divider / container / container-strong / inverse / focus / selected / danger;
+ * 不再有第二套颜色角色名(旧 stroke-* 已并入 line-*)。
+ * 状态容器(warning/success/info)不画描边,用浅底色 + 文字/图标色。
+ * 本表只负责「线有多粗」,不承担颜色语义。Web/Tailwind 用标准类 `border`(1px)、
+ * `border-2`(2px)或 `border-line-<role>`;RN/UI-Native 取 `STROKE_WIDTH.*`(tokens.line.<role> 取色);
+ * 小程序 CSS 取 2rpx/4rpx 或 `STROKE_WIDTH_RPX.*`。守门 `scripts/check-border-system.mjs` 按本表逐值复核。
  */
 export const STROKE_WIDTH = {
   hairline: 0.5,
