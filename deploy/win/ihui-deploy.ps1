@@ -5123,6 +5123,7 @@ if ($SkipWebBuild) {
             $script:G98ErrFile = Join-Path $DevEnvRoot 'logs\gate98-async.err'
             Remove-Item -LiteralPath $script:G98OutFile, $script:G98ErrFile -Force -ErrorAction SilentlyContinue
             $script:G98Proc = Start-Process -FilePath $nodeG98 -ArgumentList @((Join-Path $Root 'scripts\check-dangling-local-imports.mjs')) -WorkingDirectory $Root -RedirectStandardOutput $script:G98OutFile -RedirectStandardError $script:G98ErrFile -PassThru
+            try { $script:G98Proc.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::BelowNormal } catch { }
             $script:G98Started = $true
             Log ("[G-204] 门 98 全量构建证明已后台启动(pid={0}),与构建并行(不再占用切流后关键路径)" -f $script:G98Proc.Id)
         }
