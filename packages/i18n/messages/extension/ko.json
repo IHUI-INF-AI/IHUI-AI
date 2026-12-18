@@ -352,8 +352,6 @@
   },
   "wallet": {
     "title": "지갑",
-    "balance": "사용 가능 잔액",
-    "totalRecharge": "누적 충전",
     "loadFailed": "로딩 실패"
   },
   "contextMenu": {

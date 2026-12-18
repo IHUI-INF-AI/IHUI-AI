@@ -1205,11 +1205,7 @@
     "coupon": "マイクーポン",
     "promotion": "クーポンセンター",
     "sectionPoints": "ポイント",
-    "pointsRecord": "トークン明細",
-    "pointRule": "ポイントルール",
-    "pointHistory": "ポイント履歴",
     "taskCenter": "タスクセンター",
-    "checkIn": "毎日チェックイン",
     "ranking": "ランキング",
     "sectionPromote": "プロモーション",
     "promote": "プロモーションセンター",
@@ -1624,30 +1620,6 @@
     "priceUnit": "価格",
     "providerTotal": "プロバイダーから {count} モデル",
     "title": "モデルプラザ"
-  },
-  "tokenValue": {
-    "balanceLabel": "トークン残高",
-    "bonus": "ボーナス",
-    "empty": "データなし",
-    "frozen": "凍結",
-    "loadFailed": "読み込みに失敗",
-    "packagesTitle": "チャージパッケージ",
-    "popular": "人気",
-    "rechargeLabel": "チャージ",
-    "recordsTitle": "取引履歴",
-    "tab": {
-      "cost": "消費",
-      "recharge": "チャージ"
-    },
-    "title": "トークン",
-    "tokenUnit": "トークン",
-    "totalCost": "総消費",
-    "range7d": "7日間",
-    "rangeToday": "今日",
-    "range30d": "30日間",
-    "rangeCustom": "カスタム",
-    "fromDate": "開始日",
-    "toDate": "終了日"
   },
   "messageInput": {
     "document": "ドキュメント",
@@ -2395,18 +2367,6 @@
     "rate": "再生速度",
     "seek": "シーク"
   },
-  "pointsRecord": {
-    "title": "トークン明細",
-    "tabAll": "すべて",
-    "tabEarn": "獲得",
-    "tabSpend": "消費",
-    "balance": "現在の残高",
-    "empty": "明細記録はありません",
-    "balanceAfter": "変更後の残高",
-    "loadFailed": "記録の読み込みに失敗",
-    "heroSubtitle": "獲得と利用の内訳をひと目で確認",
-    "heroCountLabel": "件の記録"
-  },
   "postCreate": {
     "title": "投稿を公開",
     "titleLabel": "タイトル",
@@ -2936,43 +2896,6 @@
     "markSuccess": "習得済みにしました",
     "markFailed": "更新に失敗しました",
     "loadMore": "さらに読み込む"
-  },
-  "points": {
-    "title": "ポイントセンター",
-    "subtitle": "ポイント、レベル、チェックインを確認",
-    "dailyCreditHint": "毎日{granted}ポイント贈呈中（本日の残り{remaining}）。当日のみ有効、翌日リセット",
-    "current": "現在のポイント",
-    "totalEarned": "累計獲得",
-    "totalSpent": "累計消費",
-    "nextLevel": "{name} まであと {points} ポイント",
-    "maxLevel": "最高レベルに到達しました",
-    "experience": "経験値",
-    "signIn": {
-      "title": "デイリーチェックイン",
-      "signedIn": "本日チェックイン済み",
-      "notSignedIn": "本日未チェックイン",
-      "todayReward": "本日の報酬",
-      "signInBtn": "チェックインする",
-      "signing": "チェックイン中...",
-      "signInSuccess": "チェックインしました。{points} ポイント獲得",
-      "signInFailed": "チェックインに失敗しました",
-      "alreadySigned": "本日はチェックイン済みです",
-      "historyLoadFailed": "チェックイン履歴の読み込みに失敗しました",
-      "historyConsecutive": "{days} 日連続",
-      "consecutiveDays": "{days}サインイン",
-      "history": "チェックイン履歴",
-      "empty": "コンテンツはまだありません。おしみに"
-    },
-    "ruleLink": "ポイントルール",
-    "txTitle": "ポイント履歴",
-    "empty": "ポイント記録がありません",
-    "loadFailed": "ポイントの読み込みに失敗しました",
-    "balance": "残高",
-    "loadMore": "さらに読み込む",
-    "levelLabel": "レベル",
-    "tasks": {
-      "title": "タスクセンター"
-    }
   },
   "groups": {
     "title": "マイグループ",
@@ -4328,15 +4251,6 @@
     "paidLine1": "支払完了。証書を保管。",
     "paidLine2": "返金は7日以内",
     "paidLine3": "24時間サポート"
-  },
-  "pointHistory": {
-    "balance": "残高",
-    "empty": "ポイント履歴なし",
-    "loadFailed": "ポイントの読み込みに失敗",
-    "title": "ポイント履歴",
-    "dailyGrantNote": "毎日贈呈分は明細に表示されません。当日のみ有効、翌日リセット",
-    "heroSubtitle": "ポイントの増減をすべて記録、いつでも確認",
-    "heroCountLabel": "件の履歴"
   },
   "pointRule": {
     "empty": "ポイントルールなし",
