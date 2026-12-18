@@ -154,6 +154,7 @@ export function EduParentBillsView({ colorScheme, childRefs, onOpenChild }: Prop
           <Text style={styles.rowValue}>{fmtDate(totals.nextDueDate)}</Text>
         </View>
         {totals.failedCount > 0 ? (
+          /* error-presentation-exempt: 账单汇总中加载失败分组数量统计，属于汇总数据而非请求提示 */
           <Text style={styles.dangerNote}>
             {`${t('common.loadFailed')} × ${totals.failedCount}`}
           </Text>
@@ -176,7 +177,6 @@ export function EduParentBillsView({ colorScheme, childRefs, onOpenChild }: Prop
 
 /** 汇总条上的总欠费是整页最大号读数,单独一档(仍 flexShrink: 0,守门 241) */
 function createOwnStyles(tk: AppThemeTokens) {
-  return StyleSheet.create({
-  })
+  return StyleSheet.create({})
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

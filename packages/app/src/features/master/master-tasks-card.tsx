@@ -242,6 +242,7 @@ export function MasterTaskCard({
               style={styles.footAction as ViewStyle}
               accessibilityRole="button"
             >
+              {/* error-presentation-exempt: 停止任务这一破坏性操作的危险色按钮文案，不是错误提示 */}
               <Text style={[styles.footActionText, { color: tk.danger.deepText }]}>
                 {t('masterTasks.stop')}
               </Text>

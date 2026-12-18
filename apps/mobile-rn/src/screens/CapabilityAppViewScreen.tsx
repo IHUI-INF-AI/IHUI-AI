@@ -23,7 +23,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { getCapabilityApp } from '@ihui/api-client'
-import { BrandHero, BackChevron, PageShell } from '@ihui/rn-app'
+import { BrandHero, BackChevron, PageShell, ErrorState } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -72,6 +72,7 @@ export function CapabilityAppViewScreen() {
   const [app, setApp] = useState<CapabilityAppRecord | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
     if (!appId) {
@@ -79,6 +80,8 @@ export function CapabilityAppViewScreen() {
       setLoading(false)
       return
     }
+    setLoading(true)
+    setError('')
     let cancelled = false
     void getCapabilityApp(appId)
       .then((record) => {
@@ -93,7 +96,7 @@ export function CapabilityAppViewScreen() {
     return () => {
       cancelled = true
     }
-  }, [appId])
+  }, [appId, reloadKey])
 
   const tk = tokens
   const blocks = app?.spec?.blocks ?? []
@@ -124,9 +127,12 @@ export function CapabilityAppViewScreen() {
           <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载应用…</Text>
         </View>
       ) : error ? (
-        <View style={styles.center}>
-          <Text style={[styles.hint, { color: tk.text.secondary }]}>{error}</Text>
-        </View>
+        <ErrorState
+          colorScheme={resolvedTheme}
+          dense
+          message={error}
+          onRetry={() => setReloadKey((k) => k + 1)}
+        />
       ) : (
         <ScrollView contentContainerStyle={styles.body}>
           <BrandHero

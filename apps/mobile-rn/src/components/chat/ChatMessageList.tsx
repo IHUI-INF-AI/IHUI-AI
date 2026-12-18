@@ -478,14 +478,17 @@ export function ChatMessageItem({
             <View testID={`message-error-card-${item.id}`} style={styles.msgAlertCard}>
               <View style={styles.msgAlertHeader}>
                 <AlertTriangle size={ICON_SIZES.sm} color={tokens.error.onBg} />
+                {/* error-presentation-exempt: 聊天失败轮整块错误卡片的标题，属于消息级不可替代状态展示而非请求提示 */}
                 <Text testID={`message-error-title-${item.id}`} style={styles.msgAlertTitle}>
                   {errorView?.title ?? t('chatAlert.errorTitle')}
                 </Text>
               </View>
+              {/* error-presentation-exempt: 聊天失败轮整块错误卡片的详情正文，属于消息级不可替代状态展示而非请求提示 */}
               <Text style={styles.msgAlertBody} selectable>
                 {errorView?.detail ?? item.content}
               </Text>
               {(catalogNextStep ?? errorView?.actionLabel) ? (
+                /* error-presentation-exempt: 聊天失败轮整块错误卡片的下一步建议，属于消息级不可替代状态展示而非请求提示 */
                 <Text testID={`message-error-nextstep-${item.id}`} style={styles.msgAlertBody}>
                   {catalogNextStep ?? errorView?.actionLabel}
                 </Text>

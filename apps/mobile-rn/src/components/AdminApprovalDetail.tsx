@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { getTokens } from '@ihui/rn-app'
+import { getTokens, ErrorState, ErrorToast, FieldError } from '@ihui/rn-app'
 import { STROKE_WIDTH, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { fmtYuan } from '../utils/format-yuan'
 import { Button, Input } from '@ihui/ui-native'
@@ -365,6 +365,7 @@ export function AdminApprovalDetail({
   const [busy, setBusy] = useState('')
   const [confirming, setConfirming] = useState('')
   const [actionError, setActionError] = useState('')
+  const [formError, setFormError] = useState('')
   const [actionOk, setActionOk] = useState('')
 
   const load = useCallback(
@@ -841,9 +842,10 @@ export function AdminApprovalDetail({
   const runAction = async (op: OpSpec) => {
     const invalid = op.validate?.() ?? null
     if (invalid) {
-      setActionError(invalid)
+      setFormError(invalid)
       return
     }
+    setFormError('')
     if (op.confirm && confirming !== op.key) {
       setConfirming(op.key)
       setActionError('')
@@ -934,14 +936,12 @@ export function AdminApprovalDetail({
       {loading ? (
         <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>加载中…</Text>
       ) : loadError ? (
-        <View style={styles.block}>
-          <Text style={{ color: tk.danger.deepText, fontSize: rnType.bodySm.size }}>
-            {loadError}
-          </Text>
-          <Button variant="outline" size="sm" onPress={() => void load(null)}>
-            重试
-          </Button>
-        </View>
+        <ErrorState
+          colorScheme={colorScheme}
+          dense
+          message={loadError}
+          onRetry={() => void load(null)}
+        />
       ) : !row ? (
         <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>没有数据。</Text>
       ) : (
@@ -951,11 +951,7 @@ export function AdminApprovalDetail({
               ✓ 已处理，列表已刷新
             </Text>
           ) : null}
-          {actionError ? (
-            <Text style={{ color: tk.danger.deepText, fontSize: rnType.bodySm.size }}>
-              {actionError}
-            </Text>
-          ) : null}
+          <ErrorToast message={actionError} />
           {fields.map((f) => fieldRow(f.label, f.value))}
           {ops.length > 0 && reasonLabel ? (
             <View style={styles.block}>
@@ -968,6 +964,7 @@ export function AdminApprovalDetail({
                 value={reason}
                 onChangeText={(v: string) => {
                   setReason(v)
+                  setFormError('')
                   setConfirming('')
                 }}
                 placeholder="填写原因 / 备注，便于申请人知道怎么改"
@@ -987,6 +984,7 @@ export function AdminApprovalDetail({
                 value={extra}
                 onChangeText={(v: string) => {
                   setExtra(v)
+                  setFormError('')
                   setConfirming('')
                 }}
                 placeholder="填写凭证号 / 回单号"
@@ -996,6 +994,7 @@ export function AdminApprovalDetail({
               />
             </View>
           ) : null}
+          <FieldError message={formError} />
           {ops.length > 0 ? (
             <View style={styles.actions}>
               {ops.map((op) => (

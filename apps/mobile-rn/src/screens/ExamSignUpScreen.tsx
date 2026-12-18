@@ -24,7 +24,7 @@ import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { cancelSignUp, getMySignUps, submitSignUp } from '@ihui/api-client'
-import { BrandHero, BackChevron, PageShell, ErrorToast } from '@ihui/rn-app'
+import { BrandHero, BackChevron, PageShell, ErrorToast, ErrorState } from '@ihui/rn-app'
 import { appAlert } from '../components/BottomPops'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
@@ -153,9 +153,16 @@ export function ExamSignUpScreen() {
             />
           }
           ListEmptyComponent={
-            <Text style={[styles.hint, { color: tk.text.secondary }]}>
-              {error || '还没有考试报名记录'}
-            </Text>
+            error ? (
+              <ErrorState
+                colorScheme={resolvedTheme}
+                dense
+                message={error}
+                onRetry={() => void load(1)}
+              />
+            ) : (
+              <Text style={[styles.hint, { color: tk.text.secondary }]}>还没有考试报名记录</Text>
+            )
           }
           renderItem={({ item }) => {
             const busy = busyId === item.id

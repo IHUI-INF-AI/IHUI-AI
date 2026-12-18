@@ -68,6 +68,7 @@ function StepMark({
   if (state === 'done') return <Text style={{ fontSize: rnType.label.size }}>{tick}</Text>
   if (state === 'failed')
     return (
+      /* error-presentation-exempt: AI 执行计划步骤失败时显示的叉号状态图标，属于步骤状态数据 */
       <Text
         style={{
           fontSize: rnType.label.size,

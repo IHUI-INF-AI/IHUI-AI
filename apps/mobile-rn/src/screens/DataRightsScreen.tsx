@@ -478,6 +478,7 @@ export default function DataRightsScreen() {
                 receipts.map((r, i) => (
                   <View key={`${r.at}-${i}`} style={styles.receiptRow}>
                     <Text style={styles.receiptName}>{receiptLabel(r.kind)}</Text>
+                    {/* error-presentation-exempt: 数据权利回执记录的成功/失败状态词，属于历史回执状态而非请求提示 */}
                     <Text
                       style={[
                         styles.receiptStatus,

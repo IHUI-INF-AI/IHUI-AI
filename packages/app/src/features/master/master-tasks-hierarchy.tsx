@@ -110,6 +110,7 @@ export function MasterTaskHierarchy({
                     {t('masterTasks.stepCount', { count: child.steps.length })}
                   </Text>
                 ) : child.stepsError ? (
+                  /* error-presentation-exempt: 总管任务层级中单个子任务步骤加载失败的行内摘要，属于树节点数据状态而非请求提示 */
                   <Text style={styles.metaItem}>{child.stepsError}</Text>
                 ) : null}
                 <Text

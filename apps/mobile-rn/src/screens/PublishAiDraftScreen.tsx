@@ -272,6 +272,7 @@ export function PublishAiDraftScreen() {
                 {result.contentCheck?.blocking ? ` · 阻断 ${result.contentCheck.blocking} 项` : ''}
               </Text>
               {blocking.map((check, index) => (
+                /* error-presentation-exempt: 发布前合规检查的阻断项明细清单，属于校验结果清单数据 */
                 <Text
                   key={`${check.code ?? index}`}
                   style={[styles.detail, { color: tk.danger.deepText }]}

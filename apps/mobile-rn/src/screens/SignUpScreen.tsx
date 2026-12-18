@@ -94,6 +94,7 @@ export function SignUpScreen() {
       onBack={() => navigation.goBack()}
       loading={loading}
       error={error}
+      onRetry={() => void load()}
       rows={viewRows}
     />
   )

@@ -276,6 +276,7 @@ export function VideoPlayer({
         </View>
       ) : null}
 
+      {/* error-presentation-exempt: 视频播放器内的播放失败覆盖层，属于媒体内容区状态而非请求提示 */}
       {error ? (
         <View style={StyleSheet.absoluteFill} className="items-center justify-center">
           <Text className="px-4 text-center text-sm text-danger-text">{error}</Text>

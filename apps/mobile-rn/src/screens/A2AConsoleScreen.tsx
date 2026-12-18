@@ -13,7 +13,14 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchText } from '@ihui/api-client'
-import { BrandHero, LabeledField, PageShell, SegmentedTabs, getTokens } from '@ihui/rn-app'
+import {
+  BrandHero,
+  LabeledField,
+  PageShell,
+  SegmentedTabs,
+  getTokens,
+  ErrorToast,
+} from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -222,20 +229,7 @@ export function A2AConsoleScreen() {
           colorScheme={resolvedTheme}
         />
 
-        {error ? (
-          <View
-            style={[
-              styles.banner,
-              {
-                borderWidth: STROKE_WIDTH.base,
-                backgroundColor: tk.surface.card,
-                borderColor: tk.stroke.danger,
-              },
-            ]}
-          >
-            <Text style={{ color: tk.danger.deepText }}>{error}</Text>
-          </View>
-        ) : null}
+        <ErrorToast message={error} />
         {notice ? (
           <View
             style={[
@@ -374,7 +368,10 @@ export function A2AConsoleScreen() {
                     执行智能体：{task.assigned_agent_id}
                   </Text>
                 ) : null}
-                {task.error ? <Text style={{ color: tk.danger.deepText }}>{task.error}</Text> : null}
+                {/* error-presentation-exempt: A2A 任务结果中的失败原因，属于任务数据状态而非请求提示 */}
+                {task.error ? (
+                  <Text style={{ color: tk.danger.deepText }}>{task.error}</Text>
+                ) : null}
                 {task.result !== undefined ? (
                   <Text style={[styles.mono, { color: tk.text.secondary }]}>
                     {JSON.stringify(task.result, null, 2)}

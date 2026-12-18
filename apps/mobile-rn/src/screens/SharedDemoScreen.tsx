@@ -16,6 +16,7 @@ import {
   CourseCard,
   SegmentedTabs,
   tokens,
+  ErrorToast,
 } from '@ihui/rn-app'
 import type {
   SharedMenuSection,
@@ -118,11 +119,8 @@ export function SharedDemoScreen() {
           { id: 'cards', label: 'Cards' },
         ]}
       />
-      {loading ? (
-        <Text style={styles.statusText}>{tStatic('about.loading')}</Text>
-      ) : !user ? (
-        <Text style={styles.statusText}>{tStatic('chat.notes.loadFailShort')}</Text>
-      ) : null}
+      {loading ? <Text style={styles.statusText}>{tStatic('about.loading')}</Text> : null}
+      <ErrorToast message={!loading && !user ? tStatic('chat.notes.loadFailShort') : null} />
       {tab === 'about' && (
         <AboutScreen
           t={t}

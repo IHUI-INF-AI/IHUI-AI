@@ -15,7 +15,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, PageShell, getTokens } from '@ihui/rn-app'
+import { BrandHero, PageShell, getTokens, ErrorToast } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
@@ -210,10 +210,10 @@ export function ForgeScreen() {
           style={{ marginBottom: rnSpacing.sm }}
         />
         {error ? (
-          <View style={[styles.card, card, { borderColor: tk.stroke.danger }]}>
-            <Text style={{ ...body, color: tk.danger.deepText }}>{error}</Text>
+          <>
+            <ErrorToast message={error} />
             <Text style={caption}>锻造台依赖 ai-service（8803）在线；离线时本页取不到数据。</Text>
-          </View>
+          </>
         ) : null}
 
         <View style={styles.grid}>

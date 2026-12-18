@@ -27,6 +27,8 @@ import {
   TextField,
   ArticleDetailScreen as SharedArticleDetailScreen,
   type ArticleDetailItem,
+  ErrorState,
+  ErrorToast,
 } from '@ihui/rn-app'
 import { useI18n, t as tStatic } from '../i18n'
 import { useRefreshOnFocus } from '../hooks'
@@ -71,7 +73,8 @@ export function ArticleDetailScreen() {
     multiline: true,
   })
   const [commentSubmitting, setCommentSubmitting] = useState(false)
-  const [commentError, setCommentError] = useState('')
+  const [commentLoadError, setCommentLoadError] = useState('')
+  const [commentSubmitError, setCommentSubmitError] = useState('')
   // 评论列表加载的代次令牌:每次打开面板自增,旧请求返回时代次不匹配即丢弃(防卸载/重开后旧响应串台)
   const commentLoadSeq = useRef(0)
 
@@ -118,7 +121,7 @@ export function ArticleDetailScreen() {
   const handleComment = useCallback((): void => {
     setCommentVisible(true)
     setCommentLoading(true)
-    setCommentError('')
+    setCommentLoadError('')
     // 卸载守卫:每次打开评论面板取一枚新 token,旧请求返回时 token 不匹配即丢弃,
     // 防面板已关闭/组件已卸载后仍 setState(主数据 effect :84-102 用 cancelled 惯用法,这里是事件回调故用 token)。
     const reqToken = ++commentLoadSeq.current
@@ -129,13 +132,13 @@ export function ArticleDetailScreen() {
           setComments(res.data.list)
         } else {
           setComments([])
-          setCommentError(apiFailureToText(res, t('article.loadCommentsFail')))
+          setCommentLoadError(apiFailureToText(res, t('article.loadCommentsFail')))
         }
       })
       .catch(() => {
         if (reqToken !== commentLoadSeq.current) return
         setComments([])
-        setCommentError(t('article.loadCommentsFail'))
+        setCommentLoadError(t('article.loadCommentsFail'))
       })
       .finally(() => {
         if (reqToken === commentLoadSeq.current) setCommentLoading(false)
@@ -147,18 +150,20 @@ export function ArticleDetailScreen() {
     const content = commentText.trim()
     if (!content) return
     setCommentSubmitting(true)
-    setCommentError('')
+    setCommentSubmitError('')
     try {
       const res = await createComment({ resourceType: 'post', resourceId: id, content })
       if (res.success) {
         setComments((prev) => [res.data, ...prev])
         setCommentText('')
       } else {
-        setCommentError(apiFailureToText(res, t('article.commentFail')))
+        setCommentSubmitError(apiFailureToText(res, t('article.commentFail')))
       }
     } catch (e: unknown) {
       const detail = e instanceof Error ? e.message : typeof e === 'string' ? e : ''
-      setCommentError(detail.trim() ? toUserFriendlyMessage(e) : t('article.commentFailRetry'))
+      setCommentSubmitError(
+        detail.trim() ? toUserFriendlyMessage(e) : t('article.commentFailRetry'),
+      )
     } finally {
       setCommentSubmitting(false)
     }
@@ -248,7 +253,16 @@ export function ArticleDetailScreen() {
             style={styles.commentList}
             contentContainerStyle={comments.length === 0 ? styles.commentListEmpty : undefined}
             ListEmptyComponent={
-              <Text style={styles.commentEmptyText}>{commentError || t('comment.empty')}</Text>
+              commentLoadError ? (
+                <ErrorState
+                  colorScheme={resolvedTheme}
+                  dense
+                  message={commentLoadError}
+                  onRetry={handleComment}
+                />
+              ) : (
+                <Text style={styles.commentEmptyText}>{t('comment.empty')}</Text>
+              )
             }
             renderItem={({ item }) => (
               <View style={styles.commentItem}>
@@ -294,6 +308,7 @@ export function ArticleDetailScreen() {
             </Text>
           </Button>
         </View>
+        <ErrorToast message={commentSubmitError} />
       </BottomPops>
     </View>
   )

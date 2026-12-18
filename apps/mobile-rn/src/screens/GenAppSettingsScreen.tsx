@@ -24,7 +24,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, BackChevron, PageShell } from '@ihui/rn-app'
+import { BrandHero, BackChevron, PageShell, ErrorState } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -61,6 +61,7 @@ export function GenAppSettingsScreen() {
   const [collections, setCollections] = useState<Collection[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
     if (!appId) {
@@ -68,6 +69,8 @@ export function GenAppSettingsScreen() {
       setLoading(false)
       return
     }
+    setLoading(true)
+    setError('')
     let cancelled = false
     void (async () => {
       try {
@@ -92,7 +95,7 @@ export function GenAppSettingsScreen() {
     return () => {
       cancelled = true
     }
-  }, [appId])
+  }, [appId, reloadKey])
 
   const tk = tokens
 
@@ -120,9 +123,12 @@ export function GenAppSettingsScreen() {
           <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载设置…</Text>
         </View>
       ) : error ? (
-        <View style={styles.center}>
-          <Text style={[styles.hint, { color: tk.text.secondary }]}>{error}</Text>
-        </View>
+        <ErrorState
+          colorScheme={resolvedTheme}
+          dense
+          message={error}
+          onRetry={() => setReloadKey((k) => k + 1)}
+        />
       ) : !app ? null : (
         <ScrollView contentContainerStyle={styles.body}>
           <BrandHero

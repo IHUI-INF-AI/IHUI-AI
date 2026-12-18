@@ -41,7 +41,7 @@ import { toFriendlyOr } from '@ihui/shared/utils'
 import type { TFunction } from '@ihui/types'
 
 import { tokens } from '../../theme/active-tokens'
-import { CategoryMenu } from '@ihui/rn-app'
+import { CategoryMenu, ErrorToast, FieldError } from '@ihui/rn-app'
 import { useTheme } from '../../context/ThemeContext'
 import { Input, Loading } from '@ihui/ui-native'
 import { ActionButton } from '../ActionButton'
@@ -141,6 +141,7 @@ export function SpecAdvancedPanel({
   const [branchBaseVersion, setBranchBaseVersion] = useState('latest')
   const [branchBusy, setBranchBusy] = useState(false)
   const [branchError, setBranchError] = useState('')
+  const [branchFormError, setBranchFormError] = useState('')
   const [branchNotice, setBranchNotice] = useState('')
   const [branchDiff, setBranchDiff] = useState<SpecBranchDiffOutput | null>(null)
   const [branchDiffBusy, setBranchDiffBusy] = useState(false)
@@ -381,7 +382,7 @@ export function SpecAdvancedPanel({
       return
     }
     if (!branchName.trim()) {
-      setBranchError(t('spec.branchNamePlaceholder'))
+      setBranchFormError(t('spec.branchNamePlaceholder'))
       return
     }
     setBranchBusy(true)
@@ -526,9 +527,7 @@ export function SpecAdvancedPanel({
               onPress={() => void runImpact()}
             />
           </View>
-          {impactError ? (
-            <Text className="mt-1 text-xs text-danger-text">{impactError}</Text>
-          ) : null}
+          <ErrorToast message={impactError} />
           {impact ? (
             <View className="mt-2">
               <Text className="text-xs font-medium text-foreground">
@@ -596,9 +595,7 @@ export function SpecAdvancedPanel({
                   onPress={() => void runPatch()}
                 />
               </View>
-              {patchError ? (
-                <Text className="mt-1 text-xs text-danger-text">{patchError}</Text>
-              ) : null}
+              <ErrorToast message={patchError} />
               {previewBusy ? (
                 <View className="mt-2 flex-row items-center">
                   <Loading size={ICON_SIZES.xl} color={tokens.brand.DEFAULT} />
@@ -607,9 +604,7 @@ export function SpecAdvancedPanel({
                   </Text>
                 </View>
               ) : null}
-              {previewError ? (
-                <Text className="mt-1 text-xs text-danger-text">{previewError}</Text>
-              ) : null}
+              <ErrorToast message={previewError} />
               {patch ? (
                 <View className="mt-2">
                   <Text className="text-xs text-muted-foreground">
@@ -671,11 +666,10 @@ export function SpecAdvancedPanel({
                   ) : null}
                 </View>
               ) : null}
-              {applyError ? (
-                <Text className="mt-1 text-xs text-danger-text">{applyError}</Text>
-              ) : null}
+              <ErrorToast message={applyError} />
               {applied ? (
                 <>
+                  {/* error-presentation-exempt: 应用结果摘要里的成功/失败条数统计信息，不是请求提示 */}
                   <Text className="mt-2 text-xs text-success-text">
                     {t('spec.applyApplied', {
                       applied: applied.applied.length,
@@ -684,6 +678,7 @@ export function SpecAdvancedPanel({
                     })}
                   </Text>
                   {applied.failed.length > 0 ? (
+                    /* error-presentation-exempt: 应用结果失败明细列表（逐文件路径与原因），属于操作结果详情数据 */
                     <Text className="mt-1 text-xs text-danger-text">
                       {applied.failed.map((item) => `${item.path}: ${item.error}`).join('\n')}
                     </Text>
@@ -753,9 +748,7 @@ export function SpecAdvancedPanel({
                   {t('spec.reviewFinished')}
                 </Text>
               ) : null}
-              {reviewError ? (
-                <Text className="mt-1 text-xs text-danger-text">{reviewError}</Text>
-              ) : null}
+              <ErrorToast message={reviewError} />
               {reviewNotice ? (
                 <Text className="mt-1 text-xs text-success-text">{reviewNotice}</Text>
               ) : null}
@@ -773,9 +766,7 @@ export function SpecAdvancedPanel({
               <Text className="ml-2 text-xs text-muted-foreground">{t('common.loading')}</Text>
             </View>
           ) : null}
-          {branchesError ? (
-            <Text className="mt-1 text-xs text-danger-text">{branchesError}</Text>
-          ) : null}
+          <ErrorToast message={branchesError} />
           {!branchesBusy && branches.length === 0 && !branchesError ? (
             <Text className="mt-1 text-xs text-muted-foreground">{t('spec.branchEmpty')}</Text>
           ) : null}
@@ -825,9 +816,7 @@ export function SpecAdvancedPanel({
               <Text className="ml-2 text-xs text-muted-foreground">{t('common.loading')}</Text>
             </View>
           ) : null}
-          {branchDiffError ? (
-            <Text className="mt-1 text-xs text-danger-text">{branchDiffError}</Text>
-          ) : null}
+          <ErrorToast message={branchDiffError} />
           {branchDiff ? (
             <View className="mt-2 rounded-lg border border-stroke-default bg-card p-2">
               <Text className="text-xs font-semibold text-foreground">
@@ -880,7 +869,10 @@ export function SpecAdvancedPanel({
           <Input
             plain
             value={branchName}
-            onChangeText={setBranchName}
+            onChangeText={(v) => {
+              setBranchName(v)
+              if (branchFormError) setBranchFormError('')
+            }}
             onFocus={() => setFocusField('branchName')}
             onBlur={() => setFocusField(null)}
             style={focusStyle('branchName')}
@@ -890,6 +882,7 @@ export function SpecAdvancedPanel({
             placeholderTextColor={tokens.text.secondary}
             className="mt-2 rounded-md border border-stroke-default px-3 py-2 text-sm text-foreground"
           />
+          <FieldError message={branchFormError} />
           <Text className="mt-2 text-xs text-muted-foreground">{t('spec.branchBaseVersion')}</Text>
           <Input
             plain
@@ -912,9 +905,7 @@ export function SpecAdvancedPanel({
               onPress={() => void runCreateBranch()}
             />
           </View>
-          {branchError ? (
-            <Text className="mt-1 text-xs text-danger-text">{branchError}</Text>
-          ) : null}
+          <ErrorToast message={branchError} />
           {branchNotice ? (
             <Text className="mt-1 text-xs text-success-text">{branchNotice}</Text>
           ) : null}

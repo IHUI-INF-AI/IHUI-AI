@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { getTokens } from '@ihui/rn-app'
+import { getTokens, ErrorState } from '@ihui/rn-app'
 import { STROKE_WIDTH, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { Button, Tappable } from '@ihui/ui-native'
 import { AdminApprovalDetail } from './AdminApprovalDetail'
@@ -134,12 +134,12 @@ export function AdminApprovalCenter({ userId, colorScheme, onOpenPage }: AdminAp
           </Button>
         </View>
         {error ? (
-          <View style={styles.block}>
-            <Text style={{ color: tk.danger.deepText, fontSize: rnType.bodySm.size }}>{error}</Text>
-            <Button variant="outline" size="sm" onPress={() => void loadQueue(queueKind)}>
-              重试
-            </Button>
-          </View>
+          <ErrorState
+            colorScheme={colorScheme}
+            dense
+            message={error}
+            onRetry={userId ? () => void loadQueue(queueKind) : undefined}
+          />
         ) : loading ? (
           <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>加载中…</Text>
         ) : rows.length === 0 ? (

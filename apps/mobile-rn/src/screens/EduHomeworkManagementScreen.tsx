@@ -30,7 +30,7 @@ import {
   eduHomeworkSubmissionStats,
   eduTermList,
 } from '@ihui/api-client'
-import { BrandHero, BackChevron, CategoryMenu, PageShell } from '@ihui/rn-app'
+import { BrandHero, BackChevron, CategoryMenu, PageShell, ErrorState } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
@@ -262,9 +262,18 @@ export function EduHomeworkManagementScreen() {
             </>
           }
           ListEmptyComponent={
-            <Text style={[styles.hint, { color: tk.text.secondary }]}>
-              {error || '这个班级还没有作业提交'}
-            </Text>
+            error ? (
+              <ErrorState
+                colorScheme={resolvedTheme}
+                dense
+                message={error}
+                onRetry={() => void load()}
+              />
+            ) : (
+              <Text style={[styles.hint, { color: tk.text.secondary }]}>
+                这个班级还没有作业提交
+              </Text>
+            )
           }
           renderItem={({ item }) => (
             <View

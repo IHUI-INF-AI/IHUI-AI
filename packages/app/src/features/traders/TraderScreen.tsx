@@ -107,7 +107,7 @@ export function TraderScreen({
           />
 
           {submitSuccess ? <Text style={styles.success}>{t('trader.applySuccess')}</Text> : null}
-          {formError ? <Text style={styles.warn}>{formError}</Text> : null}
+          <FieldError message={formError} colorScheme={colorScheme} />
           {submitError ? <FieldError colorScheme={colorScheme} message={submitError} /> : null}
 
           <Button

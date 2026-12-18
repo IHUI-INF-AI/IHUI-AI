@@ -194,6 +194,7 @@ export function MasterScreenOverlays({
           error={memory.error ?? ''}
           onRefresh={memory.onRefresh}
           titleLabel={memoryLabel}
+          colorScheme={mode}
         />
       ) : null}
 

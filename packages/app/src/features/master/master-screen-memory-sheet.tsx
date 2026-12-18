@@ -14,6 +14,7 @@
 import { useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { Button, CloseButton, Input, Tappable } from '@ihui/ui-native'
+import { ErrorState } from '../../components/ScreenStates'
 import { Brain, RefreshCw, Search, X } from 'lucide-react-native'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
@@ -32,6 +33,7 @@ export function MasterMemorySheet({
   loading = false,
   error = '',
   onRefresh,
+  colorScheme = 'light',
   titleLabel = '总管记忆',
   emptyLabel = '总管还没记住任何内容。在对话里说「记住…」，这条就会沉到这里。',
 }: {
@@ -43,6 +45,7 @@ export function MasterMemorySheet({
   loading?: boolean
   error?: string
   onRefresh?: () => void
+  colorScheme?: 'light' | 'dark'
   titleLabel?: string
   emptyLabel?: string
 }) {
@@ -124,7 +127,14 @@ export function MasterMemorySheet({
           </View>
         ) : null}
 
-        {error ? <Text style={styles.sheetHint}>{`读取失败：${error}`}</Text> : null}
+        {error ? (
+          <ErrorState
+            dense
+            colorScheme={colorScheme}
+            message={`读取失败：${error}`}
+            onRetry={onRefresh}
+          />
+        ) : null}
         {!error && loading && allTotal === 0 ? (
           <Text style={styles.sheetHint}>正在取记忆…</Text>
         ) : null}

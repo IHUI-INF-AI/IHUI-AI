@@ -269,6 +269,7 @@ export function StatusScreen({
                 <Text style={styles.rowSub}>
                   {t('statusPage.modelLatency')} {m.p95LatencyMs}ms
                 </Text>
+                {/* error-presentation-exempt: 服务状态页模型错误率指标数值，属于监控统计指标而非请求提示 */}
                 <Text style={styles.rowSub}>
                   {t('statusPage.modelErrorRate')} {(m.errorRate * 100).toFixed(2)}%
                 </Text>

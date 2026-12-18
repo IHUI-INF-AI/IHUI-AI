@@ -15,7 +15,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi, listCapabilityApps } from '@ihui/api-client'
 import { Button, Loading, Tappable } from '@ihui/ui-native'
-import { BrandHero, BackChevron, PageShell } from '@ihui/rn-app'
+import { BrandHero, BackChevron, PageShell, ErrorState } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -132,15 +132,12 @@ export function MyAppsScreen() {
           <Text style={[styles.hint, { color: tk.text.secondary }]}>{t('apps.loadingApps')}</Text>
         </View>
       ) : error ? (
-        <View style={styles.center}>
-          <Text style={[styles.hint, { color: tk.text.secondary }]}>{error}</Text>
-          <Text
-            style={[styles.retry, { color: tk.text.primary }]}
-            onPress={() => void load(1, true)}
-          >
-            重试
-          </Text>
-        </View>
+        <ErrorState
+          colorScheme={resolvedTheme}
+          dense
+          message={error}
+          onRetry={() => void load(1, true)}
+        />
       ) : items.length === 0 && capItems.length === 0 ? (
         <View style={styles.center}>
           <Text style={[styles.hint, { color: tk.text.secondary }]}>

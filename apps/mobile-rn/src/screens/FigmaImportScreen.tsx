@@ -14,7 +14,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, PageShell, getTokens } from '@ihui/rn-app'
+import { BrandHero, PageShell, getTokens, ErrorToast } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
@@ -168,11 +168,7 @@ export function FigmaImportScreen() {
           {busy ? '转码中…' : '开始转码'}
         </Button>
 
-        {error ? (
-          <View style={[styles.card, card, { borderColor: tk.stroke.danger }]}>
-            <Text style={{ ...body, color: tk.danger.deepText }}>{error}</Text>
-          </View>
-        ) : null}
+        <ErrorToast message={error} />
 
         {result ? (
           <View style={[styles.card, card]}>

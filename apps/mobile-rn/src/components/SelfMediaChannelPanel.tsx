@@ -14,7 +14,7 @@
 import { useMemo, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { getTokens } from '@ihui/rn-app'
+import { getTokens, ErrorToast, FieldError } from '@ihui/rn-app'
 import { STROKE_WIDTH, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { Button, Input } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
@@ -42,6 +42,7 @@ export function SelfMediaChannelPanel({
   const tk = useMemo(() => getTokens(resolvedTheme), [resolvedTheme])
   const [running, setRunning] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [validationError, setValidationError] = useState('')
   const [result, setResult] = useState<RunResult | null>(null)
 
   const [title, setTitle] = useState('')
@@ -84,13 +85,14 @@ export function SelfMediaChannelPanel({
   const runWechat = async (op: 'generate' | 'validate' | 'publish' | 'all') => {
     if (running) return
     if ((op === 'generate' || op === 'all') && !title.trim()) {
-      setError('请先填写文章标题')
+      setValidationError('请先填写文章标题')
       return
     }
     if ((op === 'validate' || op === 'publish') && !mdPath.trim()) {
-      setError('请先填写或生成 Markdown 路径')
+      setValidationError('请先填写或生成 Markdown 路径')
       return
     }
+    setValidationError('')
     setRunning(op)
     setError(null)
     setResult(null)
@@ -159,13 +161,14 @@ export function SelfMediaChannelPanel({
   const runKoubo = async (op: 'generate' | 'validate' | 'all') => {
     if (running) return
     if ((op === 'generate' || op === 'all') && !/^\d{4}$/.test(date.trim())) {
-      setError('请先填写 4 位日期（如 1216）')
+      setValidationError('请先填写 4 位日期（如 1216）')
       return
     }
     if (op === 'validate' && !filePath.trim()) {
-      setError('请先填写或生成文件路径')
+      setValidationError('请先填写或生成文件路径')
       return
     }
+    setValidationError('')
     setRunning(op)
     setError(null)
     setResult(null)
@@ -240,7 +243,10 @@ export function SelfMediaChannelPanel({
             <Input
               plain
               value={title}
-              onChangeText={setTitle}
+              onChangeText={(v) => {
+                if (validationError) setValidationError('')
+                setTitle(v)
+              }}
               placeholder="文章标题"
               placeholderTextColor={tk.text.tertiary}
               style={inputStyle}
@@ -256,7 +262,10 @@ export function SelfMediaChannelPanel({
             <Input
               plain
               value={mdPath}
-              onChangeText={setMdPath}
+              onChangeText={(v) => {
+                if (validationError) setValidationError('')
+                setMdPath(v)
+              }}
               placeholder="已有 Markdown 路径（可选）"
               placeholderTextColor={tk.text.tertiary}
               autoCapitalize="none"
@@ -281,6 +290,7 @@ export function SelfMediaChannelPanel({
               textAlignVertical="top"
               style={[...inputStyle, styles.multiline]}
             />
+            <FieldError message={validationError} />
             <View style={styles.actions}>
               <ActionButton
                 label={running === 'all' ? '执行中…' : '一键生成校验发布'}
@@ -310,7 +320,10 @@ export function SelfMediaChannelPanel({
             <Input
               plain
               value={date}
-              onChangeText={setDate}
+              onChangeText={(v) => {
+                if (validationError) setValidationError('')
+                setDate(v)
+              }}
               placeholder="日期（4 位，如 1216）"
               placeholderTextColor={tk.text.tertiary}
               keyboardType="number-pad"
@@ -327,12 +340,16 @@ export function SelfMediaChannelPanel({
             <Input
               plain
               value={filePath}
-              onChangeText={setFilePath}
+              onChangeText={(v) => {
+                if (validationError) setValidationError('')
+                setFilePath(v)
+              }}
               placeholder="已有口播文件路径（校验用，可选）"
               placeholderTextColor={tk.text.tertiary}
               autoCapitalize="none"
               style={inputStyle}
             />
+            <FieldError message={validationError} />
             <View style={styles.actions}>
               <ActionButton
                 label={running === 'all' ? '执行中…' : '一键生成并校验'}
@@ -358,21 +375,13 @@ export function SelfMediaChannelPanel({
         </Text>
       </View>
 
-      {error ? (
-        <View style={[styles.card, card, { borderColor: tk.stroke.danger }]}>
-          <Text style={{ ...body, color: tk.danger.deepText }}>{error}</Text>
-        </View>
-      ) : null}
+      <ErrorToast message={error} />
       {result ? (
         <View style={[styles.card, card]}>
           <Text style={{ ...body, fontWeight: FONT_WEIGHTS.semibold }}>
             执行结果：{result.ok ? '成功' : '失败'}
           </Text>
-          {result.error ? (
-            <Text selectable style={{ ...body, color: tk.danger.deepText }}>
-              {result.error}
-            </Text>
-          ) : null}
+          <ErrorToast message={result.error} />
           {result.mdPath || result.outputPath ? (
             <Text selectable style={body}>
               产物路径：{result.mdPath || result.outputPath}

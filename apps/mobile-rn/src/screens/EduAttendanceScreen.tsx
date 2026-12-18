@@ -581,6 +581,7 @@ function EduAttendanceScreen() {
           payload={stats}
           loading={statsLoading}
           error={statsError}
+          onRetry={() => void load()}
           t={t}
           colorScheme={resolvedTheme}
         />

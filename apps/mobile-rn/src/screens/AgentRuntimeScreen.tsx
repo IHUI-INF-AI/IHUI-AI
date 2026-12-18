@@ -21,7 +21,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { Button, OptionChip, Tappable, Refreshable } from '@ihui/ui-native'
-import { BrandHero, TextField } from '@ihui/rn-app'
+import { BrandHero, TextField, ErrorState } from '@ihui/rn-app'
 import { rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { appAlert } from '../components/BottomPops'
 import {
@@ -322,12 +322,12 @@ export function AgentRuntimeScreen() {
             <Loading variant="skeleton" skeleton="list" skeletonCount={4} />
           </View>
         ) : error ? (
-          <View className="mx-4 mb-3 rounded-lg border border-stroke-danger-soft bg-destructive/10 p-3">
-            <Text className="mb-3 text-xs text-danger-text">{error}</Text>
-            <Button size="sm" className="self-start" onPress={() => void load()}>
-              {t('common.retry')}
-            </Button>
-          </View>
+          <ErrorState
+            colorScheme={resolvedTheme}
+            dense
+            message={error}
+            onRetry={() => void load()}
+          />
         ) : sessions.length === 0 ? (
           <View className="items-center py-12">
             <Text className="text-sm text-muted-foreground">{t('agentRuntime.empty')}</Text>
@@ -357,6 +357,7 @@ export function AgentRuntimeScreen() {
                   {t('agentRuntime.messages', { count: live?.count ?? session.messages.length })}
                   {session.model ? ` · ${t('agentRuntime.model')}: ${session.model}` : ''}
                 </Text>
+                {/* error-presentation-exempt: 会话记录自带的失败详情，属于会话数据状态而非请求提示 */}
                 {session.error ? (
                   <Text className="mt-1 text-xs text-danger-text">{session.error}</Text>
                 ) : null}

@@ -4,7 +4,7 @@
 
 import { useMemo } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import type { ExamReviewListProps } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState } from '../../components/ScreenStates'
@@ -51,6 +51,7 @@ export function ReviewList({
           <View key={it.id} style={styles.card}>
             <View style={styles.cardHead}>
               <Text style={styles.index}>{labels.questionIndex(idx + 1)}</Text>
+              {/* error-presentation-exempt: 考试结果逐题的答对/答错状态词，属于评分结果数据 */}
               <Text
                 style={[
                   styles.status,
@@ -63,6 +64,7 @@ export function ReviewList({
             </View>
             <Text style={styles.cardTitle}>{it.title}</Text>
             {it.myAnswer ? (
+              /* error-presentation-exempt: 考试结果逐题作答行按对错着色的答案文本，属于评分结果数据 */
               <Text
                 style={[
                   styles.line,

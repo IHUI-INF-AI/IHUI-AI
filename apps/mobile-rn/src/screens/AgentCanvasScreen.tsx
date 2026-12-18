@@ -18,7 +18,7 @@ import { AppState, PanResponder, ScrollView, StyleSheet, Text, View } from 'reac
 import type { GestureResponderEvent, LayoutChangeEvent } from 'react-native'
 import Svg, { Line, Path } from 'react-native-svg'
 import { fetchApi } from '@ihui/api-client'
-import { PageShell, getTokens } from '@ihui/rn-app'
+import { PageShell, getTokens, ErrorToast } from '@ihui/rn-app'
 import { Button, Input } from '@ihui/ui-native'
 import {
   STROKE_WIDTH,
@@ -691,6 +691,7 @@ export function AgentCanvasScreen() {
           <Text style={styles.statusTitle} numberOfLines={1}>
             {doc.title}
           </Text>
+          {/* error-presentation-exempt: 画布同步状态词（已同步/同步失败/冲突）的状态着色，属于状态数据而非错误提示条 */}
           <Text
             style={[
               styles.statusText,
@@ -705,6 +706,7 @@ export function AgentCanvasScreen() {
 
         {sync.status === 'conflict' ? (
           <View style={styles.bannerColumn}>
+            {/* error-presentation-exempt: 云端画布同步冲突的恢复选择横幅，需就地二选一（保留本地/采用云端） */}
             <Text style={styles.bannerDangerText}>
               {sync.error ?? '云端画布已有更新版本,请选择保留本地或采用云端版本'}
             </Text>
@@ -719,21 +721,7 @@ export function AgentCanvasScreen() {
           </View>
         ) : null}
 
-        {errorBannerText ? (
-          <View style={styles.banner}>
-            <Text style={styles.bannerDangerText}>{errorBannerText}</Text>
-            <Button
-              variant="outline"
-              size="sm"
-              onPress={() => {
-                if (controller.getState().currentProjectId) void controller.saveNow()
-                else void controller.refreshProjects()
-              }}
-            >
-              重试
-            </Button>
-          </View>
-        ) : null}
+        <ErrorToast message={errorBannerText} />
 
         {connectSource ? (
           <View style={styles.bannerAccent}>
@@ -947,11 +935,7 @@ export function AgentCanvasScreen() {
               placeholderTextColor={tk.text.tertiary}
               style={[styles.dagField, styles.dagInputTall]}
             />
-            {dagError ? (
-              <View style={styles.bannerColumn}>
-                <Text style={styles.bannerDangerText}>{dagError}</Text>
-              </View>
-            ) : null}
+            <ErrorToast message={dagError} />
             {dagRunId ? (
               <View style={styles.runCard}>
                 <Text style={styles.runTitle}>已提交运行</Text>

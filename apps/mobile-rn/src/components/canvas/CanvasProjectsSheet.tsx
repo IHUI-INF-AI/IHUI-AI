@@ -9,7 +9,7 @@
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { Button, Tappable } from '@ihui/ui-native'
-import { EmptyState } from '@ihui/rn-app'
+import { EmptyState, ErrorToast } from '@ihui/rn-app'
 import { rnSpacing } from '@ihui/design-tokens'
 import type { CanvasSyncState } from '@ihui/shared/canvas'
 import { CanvasSheet, useCanvasSheetStyles } from './CanvasSheet'
@@ -35,7 +35,7 @@ export function CanvasProjectsSheet({
   onDeleteProject,
   onRefresh,
 }: CanvasProjectsSheetProps) {
-  const { tk, styles: panelStyles, resolvedTheme } = useCanvasSheetStyles()
+  const { styles: panelStyles, resolvedTheme } = useCanvasSheetStyles()
   const [confirmId, setConfirmId] = useState<string | null>(null)
 
   return (
@@ -96,11 +96,7 @@ export function CanvasProjectsSheet({
           )
         })
       )}
-      {sync.error ? (
-        <View style={[panelStyles.banner, { backgroundColor: tk.surface.card }]}>
-          <Text style={panelStyles.bannerText}>{sync.error}</Text>
-        </View>
-      ) : null}
+      <ErrorToast message={sync.error} />
     </CanvasSheet>
   )
 }

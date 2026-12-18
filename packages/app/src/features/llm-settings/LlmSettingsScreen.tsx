@@ -823,12 +823,11 @@ export function LlmSettingsScreen({
                   </View>
                 ) : null}
                 {verifyState === 'failed' || verifyState === 'unavailable' ? (
-                  <View style={styles.centerRow}>
-                    <X size={ICON_SIZES.md} color={tk.danger.deepText} />
-                    <Text style={[styles.label, { color: tk.danger.deepText }]}>
-                      {verifyMsg || t('byok.verifyFailed')}
-                    </Text>
-                  </View>
+                  <ErrorState
+                    dense
+                    colorScheme={colorScheme}
+                    message={verifyMsg || t('byok.verifyFailed')}
+                  />
                 ) : null}
               </View>
             ) : null}

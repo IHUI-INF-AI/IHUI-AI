@@ -22,8 +22,15 @@
 import { useMemo } from 'react'
 import { StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { BarChart3 } from 'lucide-react-native'
-import { getTokens, type ConsoleBadgeTone } from '@ihui/rn-app'
-import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { getTokens, type ConsoleBadgeTone, ErrorState } from '@ihui/rn-app'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { attendanceStatusLabel } from './attendance-status'
 import {
   OTHER_SEGMENT,
@@ -45,6 +52,7 @@ export interface AttendanceStatsPanelProps {
   loading: boolean
   /** 取数失败的常驻回显(已取过词);空串 = 无 */
   error: string
+  onRetry?: () => void
   /** 取词与配色由屏侧注入(与 ConsoleTableScreen / 共享屏同一形态,面板不自建 hook) */
   t: Translate
   colorScheme: 'light' | 'dark'
@@ -54,6 +62,7 @@ export function AttendanceStatsPanel({
   payload,
   loading,
   error,
+  onRetry,
   t,
   colorScheme,
 }: AttendanceStatsPanelProps) {
@@ -95,7 +104,9 @@ export function AttendanceStatsPanel({
           <Text style={styles.scopeText}>{scopeLabel}</Text>
         </View>
         {loading ? <Text style={styles.dim}>{t('common.loading')}</Text> : null}
-        {error !== '' ? <Text style={styles.dim}>{error}</Text> : null}
+        {error !== '' ? (
+          <ErrorState dense message={error} onRetry={onRetry} colorScheme={colorScheme} />
+        ) : null}
 
         <View style={styles.valueRow}>
           <Text style={styles.dim}>{t('eduAttendance.statsTotalLabel')}</Text>

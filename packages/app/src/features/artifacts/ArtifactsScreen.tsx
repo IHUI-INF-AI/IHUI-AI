@@ -31,7 +31,8 @@ import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { EmptyState } from '../../components/ScreenStates'
+import { EmptyState, ErrorState } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 import { ListPager } from '../student/ListPager'
 import type { ListPagerStyles } from '../student/ListPager'
 import { PageShell } from '../../components/PageShell'
@@ -368,14 +369,13 @@ export function ArtifactsScreen({
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.scroll}>
         <Text style={styles.desc}>{t('artifacts.desc')}</Text>
         <View style={styles.card}>
-          {error ? <Text style={[styles.emptyText, { color: rnHue.rose.fg }]}>{error}</Text> : null}
-          {previewError ? (
-            <Text style={[styles.emptyText, { color: rnHue.rose.fg }]}>{previewError}</Text>
-          ) : null}
+          <ErrorToast message={items.length > 0 ? error : previewError} />
           {loading ? (
             <View style={styles.emptyBox}>
               <Text style={styles.emptyText}>{t('artifacts.loading')}</Text>
             </View>
+          ) : error && items.length === 0 ? (
+            <ErrorState dense message={error} onRetry={onRefresh} colorScheme={colorScheme} />
           ) : items.length === 0 ? (
             <EmptyState
               icon={<PackageOpen size={ICON_SIZES['3xl']} color={tk.text.secondary} />}

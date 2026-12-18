@@ -15,7 +15,14 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { Loading, Tappable } from '@ihui/ui-native'
-import { BrandHero, BackChevron, CategoryMenu, SearchInput, PageShell } from '@ihui/rn-app'
+import {
+  BrandHero,
+  BackChevron,
+  CategoryMenu,
+  SearchInput,
+  PageShell,
+  ErrorState,
+} from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -143,15 +150,12 @@ export function AppSquareScreen() {
           <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载应用…</Text>
         </View>
       ) : error ? (
-        <View style={styles.center}>
-          <Text style={[styles.hint, { color: tk.text.secondary }]}>{error}</Text>
-          <Text
-            style={[styles.retry, { color: tk.text.primary }]}
-            onPress={() => void load(1, true, query, sort)}
-          >
-            重试
-          </Text>
-        </View>
+        <ErrorState
+          colorScheme={resolvedTheme}
+          dense
+          message={error}
+          onRetry={() => void load(1, true, query, sort)}
+        />
       ) : items.length === 0 ? (
         <View style={styles.center}>
           <Text style={[styles.hint, { color: tk.text.secondary }]}>暂时没有匹配的应用</Text>

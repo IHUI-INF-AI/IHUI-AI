@@ -112,6 +112,7 @@ export function SettingsActivityScreen() {
                 <Text style={[styles.event, { color: tk.text.primary }]} numberOfLines={1}>
                   {row.event}
                 </Text>
+                {/* error-presentation-exempt: 账号活动记录的成功/失败状态词，属于历史活动状态数据 */}
                 <Text
                   style={[
                     styles.status,

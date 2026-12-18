@@ -28,6 +28,7 @@ import {
   SegmentedTabs,
   SearchInput,
   PageShell,
+  ErrorState,
 } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
@@ -177,15 +178,12 @@ export function CapabilityMarketScreen() {
               <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载能力…</Text>
             </View>
           ) : error ? (
-            <View style={styles.center}>
-              <Text style={[styles.hint, { color: tk.text.secondary }]}>{error}</Text>
-              <Text
-                style={[styles.retry, { color: tk.text.primary }]}
-                onPress={() => void load(query, category)}
-              >
-                重试
-              </Text>
-            </View>
+            <ErrorState
+              colorScheme={resolvedTheme}
+              dense
+              message={error}
+              onRetry={() => void load(query, category)}
+            />
           ) : items.length === 0 ? (
             <View style={styles.center}>
               <Text style={[styles.hint, { color: tk.text.secondary }]}>没有匹配的能力</Text>

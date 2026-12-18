@@ -186,6 +186,7 @@ export function AiDiagnosisCard({
   if (state === 'failed' || !diagnosis) {
     return (
       <View style={styles.card} testID={testID}>
+        {/* error-presentation-exempt: AI 诊断卡片整块失败占位状态（卡内含重试与转交 AI 动作），不是请求错误提示条 */}
         <Text style={styles.mutedText}>{labels.failedLabel}</Text>
         <View style={styles.actionRow}>
           {onRetry ? (

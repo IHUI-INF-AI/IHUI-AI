@@ -681,6 +681,7 @@ function NavGroupSection({ title, variant, defaultOpen, items }: NavGroupSection
         }}
         android_ripple={{ color: tokens.surface.muted }}
       >
+        {/* error-presentation-exempt: 导航分组标题（hot 分组用强调色标识热度），不是错误提示 */}
         <Text
           numberOfLines={1}
           className="flex-1 font-semibold tracking-wider"

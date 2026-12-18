@@ -1382,6 +1382,7 @@ export function LoginScreen(props: LoginScreenProps) {
           // error-presentation-exempt: 登录表单本地校验错误（邮箱/手机号必填与格式、账号/密码长度等），三分类第3类留在提交区旁
           <View style={styles.errorAlert}>
             <AlertTriangle size={ICON_SIZES.sm} color={tk.danger.DEFAULT} />
+            {/* error-presentation-exempt: 登录表单本地校验错误文案本身（三分类第3类），非接口提示 */}
             <Text style={styles.validationText}>{error}</Text>
           </View>
         ) : null}

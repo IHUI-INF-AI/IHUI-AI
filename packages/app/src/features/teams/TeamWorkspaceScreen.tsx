@@ -320,6 +320,7 @@ export function TeamWorkspaceScreen({
                         accessibilityLabel={t('teamsPage.removeMember')}
                         onPress={() => onRemoveMember(m.userId)}
                       >
+                        {/* error-presentation-exempt: 移除团队成员这一破坏性操作的危险色按钮文案，不是错误提示 */}
                         <Text style={[styles.textBtnText, { color: tk.danger.deepText }]}>
                           {t('teamsPage.removeMember')}
                         </Text>
@@ -403,6 +404,7 @@ export function TeamWorkspaceScreen({
                       style={styles.textBtn}
                       onPress={() => onCancelInvitation(inv.id)}
                     >
+                      {/* error-presentation-exempt: 取消邀请这一破坏性操作的危险色按钮文案，不是错误提示 */}
                       <Text style={[styles.textBtnText, { color: tk.danger.deepText }]}>
                         {t('teamsPage.cancelInvite')}
                       </Text>

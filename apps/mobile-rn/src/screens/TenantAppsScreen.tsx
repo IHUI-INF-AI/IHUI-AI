@@ -16,7 +16,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, PageShell, getTokens } from '@ihui/rn-app'
+import { BrandHero, PageShell, getTokens, ErrorToast } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -327,22 +327,19 @@ export function TenantAppsScreen() {
           </View>
         </View>
 
-        {message ? (
+        <ErrorToast message={message?.type === 'error' ? message.text : null} />
+        {message?.type === 'success' ? (
           <View
             style={[
               styles.banner,
               {
                 borderWidth: STROKE_WIDTH.base,
                 backgroundColor: tk.surface.card,
-                borderColor: message.type === 'error' ? tk.stroke.danger : tk.stroke.default,
+                borderColor: tk.stroke.default,
               },
             ]}
           >
-            <Text
-              style={{ color: message.type === 'error' ? tk.danger.DEFAULT : tk.success.deepText }}
-            >
-              {message.text}
-            </Text>
+            <Text style={{ color: tk.success.deepText }}>{message.text}</Text>
           </View>
         ) : null}
 
@@ -451,6 +448,7 @@ export function TenantAppsScreen() {
                     disabled={isBusy}
                     style={styles.action}
                   >
+                    {/* error-presentation-exempt: 删除应用的破坏性操作危险色按钮文案，不是错误提示 */}
                     <Text style={{ color: tk.danger.deepText }}>删除</Text>
                   </Button>
                 ) : null}

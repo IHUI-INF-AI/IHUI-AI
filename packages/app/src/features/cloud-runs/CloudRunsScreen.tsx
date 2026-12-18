@@ -147,6 +147,7 @@ export function CloudRunsScreen({
             {detail.status === 'running' ? (
               <Text style={styles.outputText}>{t('cloudRuns.runningHint')}</Text>
             ) : detail.error ? (
+              /* error-presentation-exempt: 云运行历史任务的结果详情，属于任务输出数据而非请求提示 */
               <Text style={styles.outputText}>{detail.error}</Text>
             ) : detail.output ? (
               <View style={styles.outputBlock}>

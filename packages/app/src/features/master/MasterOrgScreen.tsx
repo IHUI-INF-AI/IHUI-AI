@@ -202,6 +202,7 @@ export function MasterOrgScreen({
                       </Text>
                     ) : null}
                     {run.errorMessage ? (
+                      /* error-presentation-exempt: 总管组织架构历史执行记录的失败原因详情，属于历史运行数据 */
                       <Text style={styles.runIssueDetail} numberOfLines={2}>
                         {run.errorMessage}
                       </Text>

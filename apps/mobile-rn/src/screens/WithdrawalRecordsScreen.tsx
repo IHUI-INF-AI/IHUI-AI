@@ -205,6 +205,7 @@ export function WithdrawalRecordsScreen() {
             >
               <View style={styles.row}>
                 <Text style={[styles.amount, { color: tk.text.primary }]}>{yuan(item.amount)}</Text>
+                {/* error-presentation-exempt: 提现记录的成功/失败状态词，属于历史记录状态数据 */}
                 <Text
                   style={[
                     styles.status,

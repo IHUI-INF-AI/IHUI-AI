@@ -15,7 +15,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { Button, Checkbox, Tappable } from '@ihui/ui-native'
-import { CategoryMenu } from '@ihui/rn-app'
+import { CategoryMenu, ErrorToast } from '@ihui/rn-app'
 import * as DocumentPicker from '@/platform/document-picker'
 import { fetchApi } from '@ihui/api-client'
 import { toFriendlyOr } from '@ihui/shared/utils'
@@ -205,7 +205,7 @@ export function CliImportPanel() {
       className="flex-1"
       contentContainerStyle={{ paddingBottom: rnSpacingFor.pageBottom }}
     >
-      {error ? <Text className="mx-4 mb-2 text-xs text-danger-text">{error}</Text> : null}
+      <ErrorToast message={error} />
 
       <View className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-4">
         <Text className="text-sm font-semibold text-foreground">{t('cliImport.sourceTitle')}</Text>
@@ -350,6 +350,7 @@ export function CliImportPanel() {
                   {t(`cliImport.status.${item.status}`)}
                 </Text>
               </View>
+              {/* error-presentation-exempt: CLI 导入历史记录的失败条数统计，属于历史数据摘要而非请求提示 */}
               <Text className="mt-1 text-xs text-muted-foreground">
                 {t('cliImport.historyMeta', {
                   imported: item.importedCount,

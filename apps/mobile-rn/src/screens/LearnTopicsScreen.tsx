@@ -24,7 +24,7 @@ import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, BackChevron, PageShell } from '@ihui/rn-app'
+import { BrandHero, BackChevron, PageShell, ErrorState } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
@@ -144,9 +144,16 @@ export function LearnTopicsScreen() {
             />
           }
           ListEmptyComponent={
-            <Text style={[styles.hint, { color: tk.text.secondary }]}>
-              {error || '还没有学习专题'}
-            </Text>
+            error ? (
+              <ErrorState
+                colorScheme={resolvedTheme}
+                dense
+                message={error}
+                onRetry={() => void load()}
+              />
+            ) : (
+              <Text style={[styles.hint, { color: tk.text.secondary }]}>还没有学习专题</Text>
+            )
           }
           renderItem={({ item }) => (
             <View

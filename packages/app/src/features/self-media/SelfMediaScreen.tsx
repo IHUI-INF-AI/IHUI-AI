@@ -22,6 +22,7 @@ import { TextField } from '../../components/TextField'
 import { badgeTextStyle, badgeBox, cardSurface, Button, Tappable } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
+import { ErrorToast } from '../../components/ErrorToast'
 
 /**
  * SelfMediaScreen 自媒体助手(共享层)
@@ -242,7 +243,8 @@ export function SelfMediaScreen({
                         >
                           {invoking ? t('selfMedia.invoking') : t('selfMedia.invoke')}
                         </Button>
-                        {result ? (
+                        <ErrorToast message={result?.error} />
+                        {result && (result.output || !result.error) ? (
                           <View style={styles.resultCard}>
                             <View style={styles.resultHeadRow}>
                               <Text style={styles.resultDuration}>
@@ -252,9 +254,11 @@ export function SelfMediaScreen({
                                 <Text style={styles.resultShare}>{t('selfMedia.share')}</Text>
                               </Tappable>
                             </View>
-                            <Text selectable style={styles.resultOutput}>
-                              {result.output || result.error}
-                            </Text>
+                            {result.output ? (
+                              <Text selectable style={styles.resultOutput}>
+                                {result.output}
+                              </Text>
+                            ) : null}
                           </View>
                         ) : null}
                       </View>
@@ -327,6 +331,7 @@ export function SelfMediaScreen({
                         },
                       ]}
                     >
+                      {/* error-presentation-exempt: 自媒体记录卡片的状态徽标词（成功/失败），属于记录状态数据 */}
                       <Text
                         style={[
                           styles.categoryBadgeText,

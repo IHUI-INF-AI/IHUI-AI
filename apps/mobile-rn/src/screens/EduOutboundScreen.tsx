@@ -225,6 +225,7 @@ export function EduOutboundScreen() {
                 </Text>
                 <Text style={[styles.status, { color: tk.text.secondary }]}>{row.status}</Text>
               </View>
+              {/* error-presentation-exempt: 外呼统计中的总呼叫与失败次数统计，属于统计指标数据 */}
               <Text style={[styles.meta, { color: tk.text.tertiary }]}>
                 {t('outboundScreen.total')}: {row.totalCalls} · {t('outboundScreen.answered')}:{' '}
                 {row.answeredCalls} · {t('outboundScreen.failed')}: {row.failedCalls}

@@ -87,6 +87,7 @@ export function MasterTasksStats({ t, styles, stats }: MasterTasksStatsProps) {
       <Text style={styles.statItem}>
         {t('masterTasks.statsSucceeded')} {stats.succeeded}
       </Text>
+      {/* error-presentation-exempt: 总管任务统计中的失败任务计数，属于统计数值而非请求提示 */}
       <Text style={styles.statItem}>
         {t('masterTasks.statsFailed')} {stats.failed}
       </Text>

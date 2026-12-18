@@ -15,7 +15,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import type { RouteProp } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, CategoryMenu, PageShell, getTokens } from '@ihui/rn-app'
+import { BrandHero, CategoryMenu, PageShell, getTokens, ErrorState } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
@@ -702,12 +702,15 @@ export function AdminConsoleScreen() {
         ) : null}
 
         {error ? (
-          <View style={[styles.card, card, { borderColor: tk.stroke.danger }]}>
-            <Text style={{ color: tk.danger.deepText, fontSize: rnType.bodySm.size }}>
-              {friendlyErrorOf(error)}
-            </Text>
+          <>
+            <ErrorState
+              colorScheme={resolvedTheme}
+              dense
+              message={friendlyErrorOf(error)}
+              onRetry={() => void load()}
+            />
             {adminErrorRemedyOf(error) === 'security-center' ? (
-              <>
+              <View style={[styles.card, card]}>
                 <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
                   未绑定 TOTP 前管理数据接口一律拒绝；绑定后回到本页下拉刷新即可看到数据。
                 </Text>
@@ -719,13 +722,15 @@ export function AdminConsoleScreen() {
                 >
                   去安全中心绑定 TOTP
                 </Button>
-              </>
+              </View>
             ) : adminErrorRemedyOf(error) === 'none' ? (
-              <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
-                管理接口需要管理员账号；权限不足会被后端拒绝。
-              </Text>
+              <View style={[styles.card, card]}>
+                <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
+                  管理接口需要管理员账号；权限不足会被后端拒绝。
+                </Text>
+              </View>
             ) : null}
-          </View>
+          </>
         ) : null}
 
         {active === 'ops' && ops.length > 0 ? (

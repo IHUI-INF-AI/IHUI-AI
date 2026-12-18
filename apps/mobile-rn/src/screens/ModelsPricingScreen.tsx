@@ -16,7 +16,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { formatPrice } from '@ihui/shared/utils/format'
 import { Loading, Input } from '@ihui/ui-native'
-import { BrandHero, BackChevron, PageShell } from '@ihui/rn-app'
+import { BrandHero, BackChevron, PageShell, ErrorState } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -29,7 +29,6 @@ import {
 } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
-import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -66,7 +65,6 @@ function priceText(row: PricingRow): string {
 export function ModelsPricingScreen() {
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
-  const { t } = useI18n()
   const [input, setInput] = useState('')
   const [query, setQuery] = useState('')
   const [rows, setRows] = useState<PricingRow[]>([])
@@ -153,15 +151,12 @@ export function ModelsPricingScreen() {
           <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载价目表…</Text>
         </View>
       ) : error ? (
-        <View style={styles.center}>
-          <Text style={[styles.hint, { color: tk.text.secondary }]}>{error}</Text>
-          <Text
-            style={[styles.retry, { color: tk.text.primary }]}
-            onPress={() => void load(1, query, true)}
-          >
-            {t('modelsPricing.retry')}
-          </Text>
-        </View>
+        <ErrorState
+          colorScheme={resolvedTheme}
+          dense
+          message={error}
+          onRetry={() => void load(1, query, true)}
+        />
       ) : (
         <FlatList
           data={rows}

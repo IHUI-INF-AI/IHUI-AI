@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, getTokens, PageShell, TextField } from '@ihui/rn-app'
+import { BrandHero, getTokens, PageShell, TextField, ErrorToast } from '@ihui/rn-app'
 import { rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { Button } from '@ihui/ui-native'
 
@@ -141,7 +141,7 @@ export function ForgotPasswordScreen() {
           autoCapitalize="none"
           colorScheme={resolvedTheme}
         />
-        {error ? <Text style={[styles.message, { color: tk.danger.deepText }]}>{error}</Text> : null}
+        <ErrorToast message={error} />
         {message ? (
           <Text style={[styles.message, { color: tk.text.secondary }]}>{message}</Text>
         ) : null}

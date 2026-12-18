@@ -217,6 +217,7 @@ export function McpStoreScreen({
                     ) : null}
                   </View>
                   {item.lastError ? (
+                    /* error-presentation-exempt: 单个 MCP 条目卡片内的最近一次同步失败详情，属于同步历史数据而非请求提示 */
                     <Text style={styles.itemSyncIssue}>{item.lastError}</Text>
                   ) : null}
 

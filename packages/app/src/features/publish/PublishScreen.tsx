@@ -225,6 +225,7 @@ export function PublishScreen({
         </View>
         <View style={[styles.statCard, { backgroundColor: tk.danger.light }]}>
           <Text style={[styles.statLabel, styles.statLabelDanger]}>{t('publish.statsFailed')}</Text>
+          {/* error-presentation-exempt: 发布统计中的失败次数数值，属于统计指标数据 */}
           <Text style={[styles.statValue, styles.statValueDanger]}>{failedCount}</Text>
         </View>
         <View style={[styles.statCard, { backgroundColor: tk.surface.card }]}>
@@ -286,6 +287,7 @@ export function PublishScreen({
                     : ''}
                 </Text>
                 {item.errorMessage ? (
+                  /* error-presentation-exempt: 发布记录卡片里的历史失败原因详情，属于历史记录数据 */
                   <Text style={styles.cardIssueText} numberOfLines={2}>
                     {item.errorMessage}
                   </Text>

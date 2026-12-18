@@ -647,6 +647,7 @@ export function MasterScheduleScreen({
                             {item.mode ? `工作流：${item.target}` : `指派给：${item.target}`}
                           </Text>
                         ) : null}
+                        {/* error-presentation-exempt: 定时任务执行记录中的历史失败原因，属于运行详情数据而非请求提示 */}
                         {item.lastError ? (
                           <Text style={styles.dangerText}>{item.lastError}</Text>
                         ) : null}
@@ -662,6 +663,7 @@ export function MasterScheduleScreen({
                         ) : null}
                         {expanded ? (
                           <View style={styles.resultBox}>
+                            {/* error-presentation-exempt: 定时任务执行结果摘要包含历史错误文本，属于运行详情数据而非请求提示 */}
                             <Text style={styles.resultText}>
                               {item.lastResult || item.lastError || '这次没有输出文本'}
                             </Text>

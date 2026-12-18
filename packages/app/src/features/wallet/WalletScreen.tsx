@@ -107,9 +107,12 @@ export function WalletScreen({
         {loading && !balance ? (
           <ScreenSkeleton variant="card" count={1} colorScheme={colorScheme} />
         ) : !primaryCard ? (
-          <View style={styles.center}>
-            <Text style={styles.muted}>{t('wallet.loadFailed')}</Text>
-          </View>
+          <ErrorState
+            colorScheme={colorScheme}
+            dense
+            message={t('wallet.loadFailed')}
+            onRetry={onRefresh}
+          />
         ) : (
           // 2026-12-17 品牌化:余额主卡改用共享 BrandHero(暖金纸感/墨色,亮暗同源),
           // 可用余额作为唯一主指标,其余三项收进下方次级指标条;大字号下数值自然换行。
