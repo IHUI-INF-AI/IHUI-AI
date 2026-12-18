@@ -134,6 +134,7 @@ export function useThirdPartyConfig(): ThirdPartyConfig {
               aria-hidden="true"
               width={16}
               height={16}
+              loading="eager"
               className={`h-4 w-4 shrink-0 ${def.mono ? 'dark:invert' : ''}`}
               unoptimized
             />

@@ -250,6 +250,7 @@ export const QR_PLATFORMS: QrPlatformConfig[] = [
         alt=""
         width={14}
         height={14}
+        loading="eager"
         className="h-[14px] w-[14px] shrink-0"
       />
     ),
@@ -264,6 +265,7 @@ export const QR_PLATFORMS: QrPlatformConfig[] = [
         alt=""
         width={14}
         height={14}
+        loading="eager"
         className="h-[14px] w-[14px] shrink-0"
       />
     ),
@@ -278,6 +280,7 @@ export const QR_PLATFORMS: QrPlatformConfig[] = [
         alt=""
         width={14}
         height={14}
+        loading="eager"
         className="h-[14px] w-[14px] shrink-0"
       />
     ),
@@ -292,6 +295,7 @@ export const QR_PLATFORMS: QrPlatformConfig[] = [
         alt=""
         width={14}
         height={14}
+        loading="eager"
         className="h-[14px] w-[14px] shrink-0"
       />
     ),
