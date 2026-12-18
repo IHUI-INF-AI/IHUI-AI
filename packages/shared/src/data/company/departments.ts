@@ -712,7 +712,6 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             summary: 'API 订阅、账单与用量计费。',
             href: '/developer/billing',
             pages: [
-              p('开发者订阅', '/developer/subscription'),
               p('API 订阅包', '/developer/relay/subscriptions'),
             ],
           },
@@ -844,7 +843,6 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             pages: [
               p('开发者设置', '/developer/settings'),
               p('开发者账单', '/developer/billing'),
-              p('开发者订阅', '/developer/subscription'),
               p('购买 API', '/purchase'),
             ],
           },

@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=cdba808aa1edf0dea5517eac5fa5e00ce699be13bf90cdf71f4c4fb8d4d90abb navigator=ae8a06c7a0bf8e4f95ff2a55e3029793a26eaf715efee610f769e434e7c1e8c6 overrides=e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4
+// inputSha256: contract=5d9c5944c3b405e7c5944dea0633c837898214cc677d359f28c91c0ee17a107c navigator=ae8a06c7a0bf8e4f95ff2a55e3029793a26eaf715efee610f769e434e7c1e8c6 overrides=e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -631,7 +631,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   SubagentDispatchCreate: 'subagents/dispatch',
   SubagentDispatchDetail: 'subagents/detail',
   Subagents: { path: 'subagents', alias: ['subagents/topology'] },
-  Subscriptions: { path: 'subscriptions', alias: ['developer/subscription', 'user/subscription'] },
+  Subscriptions: { path: 'subscriptions', alias: ['user/subscription'] },
   Support: 'support',
   TagDetail: 'tags/:slug',
   Tags: 'tags',

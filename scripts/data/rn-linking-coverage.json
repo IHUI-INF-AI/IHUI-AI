@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-18T16:30:58.404Z",
+  "generatedAt": "2026-12-18T16:51:27.071Z",
   "inputSha256": {
-    "contract": "cdba808aa1edf0dea5517eac5fa5e00ce699be13bf90cdf71f4c4fb8d4d90abb",
+    "contract": "5d9c5944c3b405e7c5944dea0633c837898214cc677d359f28c91c0ee17a107c",
     "navigator": "ae8a06c7a0bf8e4f95ff2a55e3029793a26eaf715efee610f769e434e7c1e8c6",
     "overrides": "e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4"
   },
-  "contractRowsWithRn": 710,
-  "coveredRows": 710,
-  "resolvedRows": 709,
+  "contractRowsWithRn": 709,
+  "coveredRows": 709,
+  "resolvedRows": 708,
   "aliasMerged": 1,
   "unresolvedRows": 0,
   "screenCount": 318,
-  "aliasRows": 391,
+  "aliasRows": 390,
   "nestedTabs": 3,
   "unresolved": [],
   "screens": {
@@ -472,13 +472,6 @@
     "DeveloperLimits": "developer/limits",
     "DeveloperNotifications": "developer/notifications",
     "DeveloperSettings": "developer/settings",
-    "Subscriptions": {
-      "path": "subscriptions",
-      "alias": [
-        "developer/subscription",
-        "user/subscription"
-      ]
-    },
     "Team": {
       "path": "developer/team",
       "alias": [
@@ -891,6 +884,12 @@
     },
     "SubagentDispatchDetail": "subagents/detail",
     "SubagentDispatchCreate": "subagents/dispatch",
+    "Subscriptions": {
+      "path": "subscriptions",
+      "alias": [
+        "user/subscription"
+      ]
+    },
     "Support": "support",
     "Tags": "tags",
     "TagDetail": "tags/:slug",

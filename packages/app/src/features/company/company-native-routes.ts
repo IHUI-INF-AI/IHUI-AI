@@ -271,7 +271,6 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
   members: { route: 'MemberDashboard' },
   registry: { route: 'McpStore' },
   'settings/data-export': { route: 'DataRights' },
-  'developer/subscription': { route: 'Subscriptions' },
   // 错误码在 DeveloperConsole 的 GUIDES 静态说明里（key: 'error-codes'），落 guides 档即可看到
   'developer/error-codes': { route: 'DeveloperConsole', params: { section: 'guides' } },
   // 学生笔记（课堂笔记的落地页）

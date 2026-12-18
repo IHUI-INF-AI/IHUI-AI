@@ -280,7 +280,6 @@ describe('同名跨域入口文案消歧(2026-12-17 页面治理)', () => {
     const here = dirname(fileURLToPath(import.meta.url))
     const pairs = [
       ['userNotifications', 'developerNotifications'],
-      ['userSubscription', 'developerSubscription'],
       ['eduAttendanceMgr', 'hrAdmin'],
       ['eduMyAttendance', 'hrMyAttendance'],
       ['eduQa', 'asks'],

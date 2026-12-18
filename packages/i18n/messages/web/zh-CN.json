@@ -15026,21 +15026,6 @@
     "subtitle": "在线调用 API 验证请求与响应",
     "title": "沙箱测试"
   },
-  "developerSubscriptionPage": {
-    "current": "当前",
-    "currentPlan": "当前套餐",
-    "expireTime": "到期时间：",
-    "loading": "加载中...",
-    "month": "月",
-    "quotaUsage": "配额使用",
-    "renew": "续费",
-    "renewSuccess": "续费成功",
-    "subtitle": "管理当前套餐与续费升级",
-    "title": "订阅管理",
-    "upgrade": "升级",
-    "upgradePlans": "可升级套餐",
-    "upgradeSuccess": "套餐已升级"
-  },
   "developerVersionsPage": {
     "deprecateTime": "废弃时间:",
     "empty": "暂无版本信息",
@@ -20939,7 +20924,6 @@
     "developerRelayUsage": "用量明细",
     "developerSandbox": "沙箱",
     "developerSettings": "开发者设置",
-    "developerSubscription": "开发者订阅",
     "developerTeam": "开发者团队",
     "developerTools": "开发者工具",
     "developerVersions": "版本",
