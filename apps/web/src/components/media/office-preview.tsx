@@ -1148,7 +1148,7 @@ export function OfficePreview({
 
   return (
     <div
-      className={cn('my-0 overflow-hidden rounded-md border border-stroke-default', className)}
+      className={cn('my-0 overflow-hidden rounded-md', className)}
       data-testid="office-preview"
       data-office-state={status}
       data-preview-view={view}

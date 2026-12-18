@@ -249,7 +249,7 @@ export function DispatchForm({ onSubmit, isSubmitting, error }: DispatchFormProp
         </div>
       </div>
 
-      <details className="rounded-md border border-stroke-default">
+      <details className="rounded-md">
         <summary className="flex cursor-pointer select-none items-center gap-1 px-3 py-2 text-body font-medium hover:bg-accent">
           <ChevronDown className="h-4 w-4" />
           {t('retryQuotaSummary')}
@@ -320,7 +320,7 @@ export function DispatchForm({ onSubmit, isSubmitting, error }: DispatchFormProp
         </div>
       </details>
 
-      <details className="rounded-md border border-stroke-default">
+      <details className="rounded-md">
         <summary className="flex cursor-pointer select-none items-center gap-1 px-3 py-2 text-body font-medium hover:bg-accent">
           <ChevronDown className="h-4 w-4" />
           {t('dagEditorTitle')}

@@ -1013,7 +1013,7 @@ export function LocalFolderPicker({
             </div>
 
             {/* 列表 */}
-            <div className="overflow-hidden rounded-lg border border-stroke-default bg-card">
+            <div className="overflow-hidden rounded-lg bg-card">
               <ul
                 ref={listRef}
                 tabIndex={0}

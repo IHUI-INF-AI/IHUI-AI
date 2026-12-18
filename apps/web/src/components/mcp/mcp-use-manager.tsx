@@ -166,7 +166,7 @@ export function McpUseManager() {
             />
           </div>
 
-          <div className="overflow-auto rounded-lg border border-stroke-default">
+          <div className="overflow-auto rounded-lg">
             <Table>
               <TableHeader>
                 <TableRow>

@@ -143,7 +143,7 @@ export function PlatformPreview({ content, platform, title }: PlatformPreviewPro
 
       <div
         className={cn(
-          'mx-auto overflow-hidden rounded-md border border-stroke-default bg-background',
+          'mx-auto overflow-hidden rounded-md bg-background',
           widthClass,
         )}
       >

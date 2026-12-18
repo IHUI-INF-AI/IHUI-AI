@@ -225,7 +225,7 @@ export function PointsSignInTab({ active }: { active: boolean }) {
         ) : historyQ.error ? (
           <div className="form-error-box">{(historyQ.error as Error).message}</div>
         ) : historyQ.data && historyQ.data.length > 0 ? (
-          <div className="overflow-hidden rounded-lg border border-stroke-default">
+          <div className="overflow-hidden rounded-lg">
             <div className="overflow-x-auto">
               <table className="w-full text-body">
                 <thead className="bg-muted/40 text-label text-muted-foreground">
