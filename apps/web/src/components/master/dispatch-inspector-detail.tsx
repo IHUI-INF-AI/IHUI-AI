@@ -7,6 +7,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { Gauge, GitBranch, Loader2, MessagesSquare } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 import { AgentMessageList } from '@/components/subagents/AgentMessageList'
 import { DagGraph } from '@/components/subagents/DagGraph'
@@ -27,6 +28,7 @@ import type {
 } from '@ihui/shared/subagents'
 
 export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
+  const t = useTranslations('masterDispatch')
   const [dag, setDag] = useState<DagDefinition | null>(null)
   const [quotas, setQuotas] = useState<QuotaUsage | null>(null)
   const [messages, setMessages] = useState<AgentMessage[]>([])
@@ -46,19 +48,19 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
       fetchDispatchMessages(dispatch.id),
     ])
     if (dagResult.status === 'fulfilled') setDag(dagResult.value)
-    else setError(dagResult.reason instanceof Error ? dagResult.reason.message : 'DAG 读取失败')
+    else setError(dagResult.reason instanceof Error ? dagResult.reason.message : t('dagFailed'))
     if (quotaResult.status === 'fulfilled') setQuotas(quotaResult.value)
     else
       setQuotaError(
-        quotaResult.reason instanceof Error ? quotaResult.reason.message : '配额读取失败',
+        quotaResult.reason instanceof Error ? quotaResult.reason.message : t('quotaFailed'),
       )
     if (msgResult.status === 'fulfilled') {
       setMessages(msgResult.value.messages ?? [])
     } else {
-      setMsgsError(msgResult.reason instanceof Error ? msgResult.reason.message : '消息读取失败')
+      setMsgsError(msgResult.reason instanceof Error ? msgResult.reason.message : t('msgFailed'))
     }
     setLoading(false)
-  }, [dispatch.id])
+  }, [dispatch.id, t])
 
   useEffect(() => {
     void load()
@@ -111,9 +113,9 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
       const result = await fetchDispatchMessages(dispatch.id)
       setMessages(result.messages ?? [])
     } catch (err) {
-      setMsgsError(err instanceof Error ? err.message : '消息读取失败')
+      setMsgsError(err instanceof Error ? err.message : t('msgFailed'))
     }
-  }, [dispatch.id])
+  }, [dispatch.id, t])
 
   // SSE 在线时零轮询；流断开/终态后才让轮询接管。
   useSmartPoll(refreshMessages, { active: running && !streaming, activeMs: 2000, idleMs: 8000 })
@@ -122,19 +124,19 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
     <div className="space-y-4 pt-1">
       <section className="rounded-lg bg-master-soft px-3 py-2.5">
         <p className="whitespace-pre-wrap break-words text-size-label leading-5 text-master-ink-muted">
-          {dispatch.goal || '这条派单没有写目标。'}
+          {dispatch.goal || t('noGoal')}
         </p>
       </section>
 
       <section>
         <h3 className="mb-2 flex items-center gap-1.5 text-size-label font-semibold text-master-ink">
           <GitBranch className="h-3.5 w-3.5 text-master-gold" />
-          DAG 可视化
+          {t('dagTitle')}
         </h3>
         {loading ? (
           <p className="flex items-center gap-1.5 py-6 text-size-caption text-master-ink-faint">
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            正在读取…
+            {t('loading')}
           </p>
         ) : error ? (
           <MasterInlineNotice
@@ -145,7 +147,7 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
                 onClick={() => void load()}
                 className="shrink-0 underline underline-offset-2"
               >
-                重新读取
+                {t('reload')}
               </button>
             }
           >
@@ -156,14 +158,14 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
             <DagGraph dag={dag} />
           </div>
         ) : (
-          <p className="text-size-caption text-master-ink-faint">这条派单没有 DAG 配置。</p>
+          <p className="text-size-caption text-master-ink-faint">{t('noDag')}</p>
         )}
       </section>
 
       <section>
         <h3 className="mb-2 flex items-center gap-1.5 text-size-label font-semibold text-master-ink">
           <Gauge className="h-3.5 w-3.5 text-master-gold" />
-          资源配额
+          {t('quotaTitle')}
         </h3>
         {quotaError ? (
           <MasterInlineNotice
@@ -174,7 +176,7 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
                 onClick={() => void load()}
                 className="shrink-0 underline underline-offset-2"
               >
-                重新读取
+                {t('reload')}
               </button>
             }
           >
@@ -183,7 +185,7 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
         ) : quotas ? (
           <div className="space-y-2.5 rounded-lg bg-master-surface px-3 py-2.5 text-size-caption">
             <QuotaBar
-              label="时间"
+              label={t('quotaTime')}
               used={quotas.used.elapsedMs}
               total={quotas.quota.timeoutMs}
               unit="ms"
@@ -195,18 +197,18 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
               unit=""
             />
             <QuotaBar
-              label="重试"
+              label={t('quotaRetries')}
               used={quotas.used.retriesUsed}
               total={quotas.quota.maxRetries}
-              unit="次"
+              unit={t('quotaTimesUnit')}
             />
             {quotas.exceeded && (
-              <p className="text-size-caption font-medium text-master-red">配额已超限</p>
+              <p className="text-size-caption font-medium text-master-red">{t('quotaExceeded')}</p>
             )}
           </div>
         ) : (
           <p className="text-size-caption text-master-ink-faint">
-            {loading ? '正在读取…' : '这条派单没有配额数据。'}
+            {loading ? t('loading') : t('noQuota')}
           </p>
         )}
       </section>
@@ -214,7 +216,7 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
       <section>
         <h3 className="mb-2 flex items-center gap-1.5 text-size-label font-semibold text-master-ink">
           <MessagesSquare className="h-3.5 w-3.5 text-master-gold" />
-          智能体消息
+          {t('messagesTitle')}
         </h3>
         {msgsError ? (
           <MasterInlineNotice
@@ -225,7 +227,7 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
                 onClick={() => void retryMessages()}
                 className="shrink-0 underline underline-offset-2"
               >
-                重新读取
+                {t('reload')}
               </button>
             }
           >

@@ -50,14 +50,18 @@ export interface WebMasterComposerProps {
   onNewSession?: () => void
 }
 
-function describeRejections(rejections: AttachmentRejection[]): string {
+function describeRejections(
+  rejections: AttachmentRejection[],
+  translate: (key: string, values?: Record<string, string | number>) => string,
+): string {
   return rejections
     .map((item) => {
       const names = item.fileNames.slice(0, 3).join('、')
-      const more = item.fileNames.length > 3 ? ` 等 ${item.fileNames.length} 个文件` : ''
-      if (item.code === 'accept') return `${names}${more}这种文件不支持`
-      if (item.code === 'max_file_size') return `${names}${more}超过 50MB`
-      return `${names}${more}超出单条消息附件数量上限`
+      const more =
+        item.fileNames.length > 3 ? translate('filesMore', { count: item.fileNames.length }) : ''
+      if (item.code === 'accept') return translate('rejectUnsupported', { names, more })
+      if (item.code === 'max_file_size') return translate('rejectTooLarge', { names, more })
+      return translate('rejectTooMany', { names, more })
     })
     .join('；')
 }
@@ -73,6 +77,7 @@ export function WebMasterComposer({
   onNewSession,
 }: WebMasterComposerProps) {
   const t = useTranslations('chat')
+  const tc = useTranslations('masterComposerExtra')
   const { resolvedTheme } = useTheme()
   const [value, setValue] = React.useState('')
   const [menuOpen, setMenuOpen] = React.useState(false)
@@ -103,10 +108,10 @@ export function WebMasterComposer({
       if (files.length === 0) return
       const rejections = refs.addFileReferences(files)
       if (rejections.length > 0) {
-        toast.error('有些附件没加上', { description: describeRejections(rejections) })
+        toast.error(tc('someRejected'), { description: describeRejections(rejections, tc) })
       }
     },
-    [refs],
+    [refs, tc],
   )
 
   const buildAttachments = React.useCallback((): ChatAttachmentInput[] => {
@@ -125,14 +130,12 @@ export function WebMasterComposer({
 
   const guardAttachments = React.useCallback((): boolean => {
     if (attachmentsReady) return true
-    toast.error(blockingReason === 'uploading' ? '附件还在上传' : '有附件上传失败', {
+    toast.error(blockingReason === 'uploading' ? tc('attachmentsUploading') : tc('attachmentsUploadFailed'), {
       description:
-        blockingReason === 'uploading'
-          ? '等全部上传完再发送，避免附件漏掉。'
-          : '移除或重试失败的附件后再发送。',
+        blockingReason === 'uploading' ? tc('waitUploadDesc') : tc('fixFailedDesc'),
     })
     return false
-  }, [attachmentsReady, blockingReason])
+  }, [attachmentsReady, blockingReason, tc])
 
   const clearDraft = React.useCallback(() => {
     setValue('')
@@ -189,7 +192,7 @@ export function WebMasterComposer({
             >
               <span className="max-w-52 truncate text-foreground">{item.label}</span>
               {item.uploadState === 'uploading' ? (
-                <span className="shrink-0 text-muted-foreground">上传中</span>
+                <span className="shrink-0 text-muted-foreground">{tc('uploading')}</span>
               ) : item.uploadState === 'error' || item.uploadState === 'terminal' ? (
                 <>
                   <Button
@@ -198,14 +201,14 @@ export function WebMasterComposer({
                     className="shrink-0 text-destructive"
                     onClick={() => refs.retryReference(item.id)}
                   >
-                    上传失败，重试
+                    {tc('retryUpload')}
                   </Button>
                 </>
               ) : null}
               <Button
                 variant="icon-muted"
                 size="icon-3xs"
-                aria-label={`移除 ${item.label}`}
+                aria-label={tc('removeAttachmentAria', { label: item.label })}
                 onClick={() => refs.removeReference(item.id)}
               >
                 <X className="h-3 w-3" />
@@ -229,7 +232,7 @@ export function WebMasterComposer({
               fileInputRef.current?.click()
             }}
           >
-            添加附件
+            {tc('addAttachment')}
           </Button>
           {onNewSession ? (
             <Button
@@ -242,7 +245,7 @@ export function WebMasterComposer({
                 onNewSession()
               }}
             >
-              新对话
+              {tc('newChat')}
             </Button>
           ) : null}
           {value.length > 0 || refs.references.length > 0 ? (
@@ -253,7 +256,7 @@ export function WebMasterComposer({
               role="menuitem"
               onClick={clearDraft}
             >
-              清空输入
+              {tc('clearInput')}
             </Button>
           ) : null}
         </div>
@@ -308,13 +311,13 @@ export function WebMasterComposer({
         onInterruptAndSend={onInterruptAndSend ? handleInterrupt : undefined}
         sendLabel={t('send')}
         stopLabel={t('stop')}
-        interruptLabel="打断并发送"
+        interruptLabel={tc('interruptSend')}
         clearLabel={t('clearInputAriaLabel')}
         charCountLabel={(count) => t('charCount', { count })}
         onPlusPress={() => setMenuOpen((open) => !open)}
         plusActive={menuOpen}
         plusDisabled={!hasMenu && !menuOpen}
-        plusLabel={menuOpen ? '收起面板' : '展开面板'}
+        plusLabel={menuOpen ? tc('collapsePanel') : tc('expandPanel')}
         voiceMode="tap"
         onVoicePress={() => setVoiceOpen(true)}
         voiceAccessibilityLabel={t('voiceRealtime')}

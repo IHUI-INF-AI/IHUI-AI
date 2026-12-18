@@ -6,6 +6,7 @@
 'use client'
 
 import { Loader2 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { stripInternalIds, type MasterHierarchyView } from '@ihui/shared'
 import { MasterButton } from './master-button'
 import { Button } from '@ihui/ui-react'
@@ -21,6 +22,7 @@ export function ClearConfirmDialog({
   onDismiss: () => void
   onConfirm: () => void
 }) {
+  const t = useTranslations('sharedMasterTasks')
   const { parent, children } = hierarchy
   const succeeded = children.filter((child) => child.run.status === 'succeeded').length
   const failed = children.filter((child) => child.run.status === 'failed').length
@@ -33,14 +35,15 @@ export function ClearConfirmDialog({
     >
       <div className="max-h-[calc(100vh-4rem)] w-full max-w-[520px] overflow-y-auto rounded-2xl bg-master-surface p-5 shadow-elevation-xl">
         <h2 id="shared-clear-title" className="text-size-subtitle font-semibold text-master-ink">
-          这组任务已经全部收尾
+          {t('clearTitle')}
         </h2>
         <p className="mt-2 text-size-label leading-6 text-master-ink-subtle">
-          总管任务「{stripInternalIds(parent.goal).slice(0, 40)}」下的 {children.length}{' '}
-          个任务都已结束
-          {succeeded > 0 ? `，成功 ${succeeded} 个` : ''}
-          {failed > 0 ? `，失败 ${failed} 个` : ''}。清除后这组记录会从列表收起，对话上下文记忆
-          一并清空；已生成的文件和审计记录不会被删除。
+          {t('clearDesc', {
+            goal: stripInternalIds(parent.goal).slice(0, 40),
+            count: children.length,
+            success: succeeded > 0 ? t('clearSuccess', { count: succeeded }) : '',
+            failed: failed > 0 ? t('clearFailed', { count: failed }) : '',
+          })}
         </p>
         <div className="mt-5 flex items-center justify-end gap-2">
           <MasterButton
@@ -50,7 +53,7 @@ export function ClearConfirmDialog({
             disabled={busy}
             className="px-4"
           >
-            先保留
+            {t('keep')}
           </MasterButton>
           <Button
             variant="bare"
@@ -60,7 +63,7 @@ export function ClearConfirmDialog({
             className="h-auto inline-flex items-center gap-2 rounded-lg bg-master-green px-4 py-2 text-size-label font-medium text-master-green-foreground hover:bg-master-green disabled:opacity-60"
           >
             {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-            {busy ? '正在清除…' : '清除这组记录'}
+            {busy ? t('clearing') : t('clearAction')}
           </Button>
         </div>
       </div>

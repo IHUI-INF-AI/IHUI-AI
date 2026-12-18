@@ -27,7 +27,7 @@ export interface MasterQuickLinkDef {
   testId: string
   href: string
   icon: LucideIcon
-  label: string
+  labelKey: string
 }
 
 export const MASTER_QUICK_LINKS: readonly MasterQuickLinkDef[] = [
@@ -36,70 +36,70 @@ export const MASTER_QUICK_LINKS: readonly MasterQuickLinkDef[] = [
     testId: 'master-open-artifacts',
     href: '/master?view=artifacts',
     icon: PackageOpen,
-    label: '当前对话产物',
+    labelKey: 'linkArtifacts',
   },
   {
     key: 'agents',
     testId: 'master-open-agents',
     href: '/master',
     icon: Users,
-    label: '我的智能体',
+    labelKey: 'linkAgents',
   },
   {
     key: 'tasks',
     testId: 'master-open-tasks',
     href: '/master?view=tasks',
     icon: ListTodo,
-    label: '我的任务',
+    labelKey: 'linkTasks',
   },
   {
     key: 'approvals',
     testId: 'master-open-approvals',
     href: '/master/approvals',
     icon: ShieldCheck,
-    label: '待你确认',
+    labelKey: 'linkApprovals',
   },
   {
     key: 'teams',
     testId: 'master-open-teams',
     href: '/master?view=collab',
     icon: UsersRound,
-    label: '协作团队',
+    labelKey: 'linkTeams',
   },
   {
     key: 'health',
     testId: 'master-open-health',
     href: '/master?view=health',
     icon: Stethoscope,
-    label: '体检',
+    labelKey: 'linkHealth',
   },
   {
     key: 'ledger',
     testId: 'master-open-ledger',
     href: '/master?view=ledger',
     icon: BookOpen,
-    label: '经营账本',
+    labelKey: 'linkLedger',
   },
   {
     key: 'expand',
     testId: 'master-open-expand',
     href: '/master?view=expand',
     icon: UserPlus,
-    label: '扩编',
+    labelKey: 'linkExpand',
   },
   {
     key: 'monetize',
     testId: 'master-open-monetize',
     href: '/master?view=monetize',
     icon: Store,
-    label: '变现',
+    labelKey: 'linkMonetize',
   },
   {
     key: 'schedule',
     testId: 'master-open-schedule',
     href: '/master?view=schedule',
     icon: CalendarClock,
-    label: '定时任务',
+    labelKey: 'linkSchedule',
   },
 ]
 
@@ -112,7 +112,7 @@ export const MASTER_PINNED_KEYS: ReadonlySet<string> = new Set([
 ])
 
 /** 「更多」分组菜单的两组；只写 key，图标/链接/文案统一从 MASTER_QUICK_LINKS 取。 */
-export const MASTER_MORE_GROUPS: ReadonlyArray<{ label: string; keys: readonly string[] }> = [
-  { label: '团队与人手', keys: ['teams', 'expand'] },
-  { label: '运营与计划', keys: ['health', 'ledger', 'monetize', 'schedule'] },
+export const MASTER_MORE_GROUPS: ReadonlyArray<{ labelKey: string; keys: readonly string[] }> = [
+  { labelKey: 'groupTeam', keys: ['teams', 'expand'] },
+  { labelKey: 'groupOps', keys: ['health', 'ledger', 'monetize', 'schedule'] },
 ]

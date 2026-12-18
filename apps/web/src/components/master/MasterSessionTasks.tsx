@@ -18,6 +18,7 @@
  * 只展示顶层任务（有 parentRunId 的子 run 归父任务，避免一条任务拆成十几行）。
  */
 
+import { useLocale, useTranslations } from 'next-intl'
 import { Activity, FileText, Pause, Play } from 'lucide-react'
 import { ChevronDown } from '@/components/icons/lucide-safe'
 import { Button } from '@ihui/ui-react'
@@ -42,6 +43,8 @@ export interface MasterSessionTasksProps {
 }
 
 export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksProps) {
+  const t = useTranslations('masterSessionTasks')
+  const locale = useLocale()
   const { busy, control, expanded, logs, notice, openLogsFor, runs, setExpanded, toggleLogs } =
     useSessionTasks(sessionId)
 
@@ -54,16 +57,13 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
   const followup = (kind: RunFollowupKind, run: MasterRunView) => {
     const text = buildRunFollowupText(kind, {
       runId: run.id,
-      definitionName: run.definitionDisplayName?.trim() || titleOf(run),
+      definitionName: run.definitionDisplayName?.trim() || titleOf(run, t),
       goal: run.goal ?? '',
       errorMessage: run.errorMessage,
     })
     useMasterFollowupStore.getState().enqueue(text)
-    toast.success('已经交给总管处理', {
-      description:
-        kind === 'takeover'
-          ? '它会先列清楚做到哪一步、还差什么、你下一步做什么'
-          : '它会按你选的恢复方式接着办，结果会在对话里说',
+    toast.success(t('handedTitle'), {
+      description: kind === 'takeover' ? t('handedTakeoverDesc') : t('handedFollowupDesc'),
     })
   }
 
@@ -77,8 +77,12 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
           className="inline-flex min-w-0 items-center gap-1.5 text-size-caption leading-none text-master-ink-muted transition-colors hover:text-master-ink"
         >
           <Activity className="h-3 w-3 shrink-0 text-master-gold" aria-hidden />
-          <span className="truncate">{runs.length} 个任务</span>
-          {active > 0 && <span className="shrink-0 text-master-gold">{active} 个在跑</span>}
+          <span className="truncate">{t('taskCount', { count: runs.length })}</span>
+          {active > 0 && (
+            <span className="shrink-0 text-master-gold">
+              {t('activeCount', { count: active })}
+            </span>
+          )}
           <ChevronDown
             className={cn('h-3 w-3 shrink-0 transition-transform', expanded && 'rotate-180')}
             aria-hidden
@@ -107,10 +111,10 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
                     {masterStatusLabel(run.status)}
                   </span>
                   <span className="min-w-0 flex-1 truncate text-size-caption leading-4 text-master-ink">
-                    {titleOf(run)}
+                    {titleOf(run, t)}
                   </span>
                   <span className="shrink-0 text-size-badge leading-none text-master-ink-faint">
-                    {clockOf(run.createdAt)}
+                    {clockOf(run.createdAt, locale)}
                   </span>
                 </div>
                 <div className="mt-1 flex items-center gap-1">
@@ -123,7 +127,7 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
                       className="inline-flex items-center gap-0.5 rounded border border-stroke-default px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2 disabled:opacity-40"
                     >
                       <Pause className="h-2.5 w-2.5" aria-hidden />
-                      暂停
+                      {t('pause')}
                     </Button>
                   )}
                   {resumable && (
@@ -135,7 +139,7 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
                       className="inline-flex items-center gap-0.5 rounded bg-master-green-soft px-1.5 py-0.5 text-size-badge leading-none text-master-green transition-colors disabled:opacity-40"
                     >
                       <Play className="h-2.5 w-2.5" aria-hidden />
-                      继续
+                      {t('resume')}
                     </Button>
                   )}
                   <Button
@@ -146,11 +150,11 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
                     className="inline-flex items-center gap-0.5 rounded-md border border-stroke-default px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2"
                   >
                     <FileText className="h-2.5 w-2.5" aria-hidden />
-                    日志
+                    {t('logs')}
                   </Button>
                   {run.artifactCount > 0 && (
                     <span className="text-size-badge leading-none text-master-ink-faint">
-                      产物 {run.artifactCount}
+                      {t('artifacts', { count: run.artifactCount })}
                     </span>
                   )}
                   {run.status === 'failed' && (
@@ -161,7 +165,7 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
                         onClick={() => followup('retry', run)}
                         className="inline-flex items-center gap-0.5 rounded-md border border-stroke-default px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2"
                       >
-                        原样重试
+                        {t('retry')}
                       </Button>
                       <Button
                         variant="outline"
@@ -169,7 +173,7 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
                         onClick={() => followup('reassign', run)}
                         className="inline-flex items-center gap-0.5 rounded-md border border-stroke-default px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2"
                       >
-                        换人重跑
+                        {t('reassign')}
                       </Button>
                       <Button
                         variant="outline"
@@ -177,13 +181,13 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
                         onClick={() => followup('takeover', run)}
                         className="inline-flex items-center gap-0.5 rounded-md border border-stroke-default px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2"
                       >
-                        我接手
+                        {t('takeover')}
                       </Button>
                     </>
                   )}
                   {run.status === 'blocked' && (
                     <span className="text-size-badge leading-none text-master-red">
-                      等你确认，去主窗口处理
+                      {t('blockedHint')}
                     </span>
                   )}
                 </div>
@@ -192,20 +196,20 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
                     {logState?.error ? (
                       <MasterInlineNotice tone="error">{logState.error}</MasterInlineNotice>
                     ) : !logState ? (
-                      <p className="text-master-ink-faint">读取中…</p>
+                      <p className="text-master-ink-faint">{t('loading')}</p>
                     ) : (
                       (() => {
                         const steps = logState.items
                           .filter((item) => item.type === 'step' && item.payload)
                           .slice(-4)
                         if (steps.length === 0) {
-                          return <p className="text-master-ink-faint">还没有执行明细</p>
+                          return <p className="text-master-ink-faint">{t('noDetails')}</p>
                         }
                         return (
                           <ul className="space-y-0.5">
                             {steps.map((item, index) => (
                               <li key={`${run.id}-step-${index}`} className="truncate">
-                                {item.payload?.agent || '执行'} ·{' '}
+                                {item.payload?.agent || t('stepFallback')} ·{' '}
                                 {masterStatusLabel(item.payload?.status)}
                               </li>
                             ))}

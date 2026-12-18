@@ -11,6 +11,7 @@
  */
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import {
   ChevronRight,
   CircleHelp,
@@ -48,11 +49,12 @@ export function MasterPulseActiveRuns({
   askWhyRun: (runId: string, agentName: string) => void
   onOpen: MasterPulseRailProps['onOpen']
 }) {
+  const t = useTranslations('masterPulse')
   if (activeRuns.length === 0) return null
   return (
     <div className="mt-3 shrink-0 px-3">
       <div className="flex items-center justify-between">
-        <span className="text-label font-medium text-master-ink-muted">正在跑</span>
+        <span className="text-label font-medium text-master-ink-muted">{t('runningTitle')}</span>
         <span className="inline-flex items-center gap-1 text-size-badge text-master-green">
           <span className="h-1.5 w-1.5 rounded-full bg-master-green" aria-hidden />
           {activeRuns.length}
@@ -60,8 +62,8 @@ export function MasterPulseActiveRuns({
       </div>
       <ul className="mt-1.5 space-y-1">
         {activeRuns.slice(0, 4).map((run) => {
-          const elapsed = elapsedText(run.startedAt ?? run.createdAt)
-          const agentName = runAgentLabel(run)
+          const elapsed = elapsedText(run.startedAt ?? run.createdAt, t)
+          const agentName = runAgentLabel(run, t)
           const busyThis = controllingRunId === run.id
           return (
             <li
@@ -74,7 +76,7 @@ export function MasterPulseActiveRuns({
                 <TapTarget
                   type="button"
                   onClick={() => onOpen?.('tasks', { runId: run.id })}
-                  aria-label={['查看正在跑的任务', agentName, elapsed]
+                  aria-label={[t('viewRunningAria', { name: agentName }), elapsed]
                     .filter(Boolean)
                     .join('：')}
                   className="min-w-0 flex-1 rounded-md px-2 py-1.5 text-left transition hover:opacity-85"
@@ -96,7 +98,7 @@ export function MasterPulseActiveRuns({
                   type="button"
                   disabled={busyThis}
                   onClick={() => toggleTalk(run.id)}
-                  aria-label={`给「${agentName}」补一句话`}
+                  aria-label={t('talkAria', { name: agentName })}
                   aria-expanded={talkRunId === run.id}
                   className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-surface hover:text-master-ink disabled:opacity-40"
                 >
@@ -106,7 +108,7 @@ export function MasterPulseActiveRuns({
                   type="button"
                   disabled={busyThis}
                   onClick={() => controlRun(run.id, 'pause')}
-                  aria-label={`暂停「${agentName}」这条正在跑的任务`}
+                  aria-label={t('pauseAria', { name: agentName })}
                   className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-surface hover:text-master-ink disabled:opacity-40"
                 >
                   {busyThis ? (
@@ -119,7 +121,7 @@ export function MasterPulseActiveRuns({
                   type="button"
                   disabled={busyThis}
                   onClick={() => controlRun(run.id, 'stop')}
-                  aria-label={`停止「${agentName}」这条正在跑的任务`}
+                  aria-label={t('stopAria', { name: agentName })}
                   className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-master-red transition hover:bg-master-surface disabled:opacity-40"
                 >
                   <Square className="h-3 w-3" aria-hidden />
@@ -127,7 +129,7 @@ export function MasterPulseActiveRuns({
                 <TapTarget
                   type="button"
                   onClick={() => askWhyRun(run.id, agentName)}
-                  aria-label={`问总管「${agentName}」这条任务卡在哪`}
+                  aria-label={t('whyAria', { name: agentName })}
                   className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-surface hover:text-master-ink"
                 >
                   <CircleHelp className="h-3 w-3" aria-hidden />
@@ -146,8 +148,8 @@ export function MasterPulseActiveRuns({
                       if (event.key === 'Escape') toggleTalk(run.id)
                     }}
                     disabled={busyThis}
-                    aria-label={`给「${agentName}」这条任务补一句话`}
-                    placeholder="补一句话，比如：先别改样式，把接口接上"
+                    aria-label={t('talkInputAria', { name: agentName })}
+                    placeholder={t('talkPlaceholder')}
                     className="h-7 min-w-0 flex-1 rounded-md bg-master-surface px-2 text-size-caption text-master-ink"
                   />
                   <Button
@@ -157,7 +159,7 @@ export function MasterPulseActiveRuns({
                     disabled={busyThis || !talkText.trim()}
                     className="shrink-0"
                   >
-                    发出去
+                    {t('send')}
                   </Button>
                 </form>
               ) : null}
@@ -171,7 +173,7 @@ export function MasterPulseActiveRuns({
           onClick={() => onOpen?.('tasks', { statusGroup: 'running' })}
           className="mt-1 inline-flex items-center gap-0.5 rounded-md px-1 py-0.5 text-size-caption text-master-ink-subtle transition hover:text-master-ink"
         >
-          还有 {activeRuns.length - 4} 条在跑
+          {t('moreActive', { count: activeRuns.length - 4 })}
           <ChevronRight className="h-3 w-3" aria-hidden />
         </TapTarget>
       ) : null}

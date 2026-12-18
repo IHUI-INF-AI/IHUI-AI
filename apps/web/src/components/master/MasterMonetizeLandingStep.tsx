@@ -9,6 +9,7 @@
  */
 
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { ChevronRight, Coins, FileText, Sparkles, Store, Timer } from 'lucide-react'
 
 import {
@@ -27,18 +28,26 @@ interface LandingLink {
   icon: typeof Coins
 }
 
-function landingLinks(market: LoadState<MarketSummary>): LandingLink[] {
+function landingLinks(
+  market: LoadState<MarketSummary>,
+  t: (key: string) => string,
+): LandingLink[] {
   const caption = marketCaption(market)
   return [
-    { href: '/agents/my', label: '智能体市场 · 我的上架', caption, icon: Store },
+    { href: '/agents/my', label: t('landingMarket'), caption, icon: Store },
     {
       href: '/publish/new',
-      label: '内容发布',
-      caption: '把写好的稿子与脚本发出去',
+      label: t('landingPublish'),
+      caption: t('landingPublishCaption'),
       icon: FileText,
     },
-    { href: '/earnings', label: '挣钱中心', caption: '看分成、引流与转化', icon: Coins },
-    { href: '/distribution', label: '分销推广', caption: '分享推广，拿佣金', icon: Sparkles },
+    { href: '/earnings', label: t('landingEarnings'), caption: t('landingEarningsCaption'), icon: Coins },
+    {
+      href: '/distribution',
+      label: t('landingDistribution'),
+      caption: t('landingDistributionCaption'),
+      icon: Sparkles,
+    },
   ]
 }
 
@@ -51,10 +60,11 @@ export function MasterMonetizeLandingStep({
   followupTitle: string
   onAskMaster: (text: string) => void
 }) {
-  const links = landingLinks(market)
+  const t = useTranslations('masterMonetize')
+  const links = landingLinks(market, t)
   return (
     <li className="rounded-lg border border-stroke-subtle bg-master-surface px-3 py-2.5">
-      <h3 className="text-size-label font-medium text-master-ink">③ 去对应页面确认落地</h3>
+      <h3 className="text-size-label font-medium text-master-ink">{t('landingTitle')}</h3>
       <ul className="mt-1.5 space-y-1">
         {links.map((link) => {
           const Icon = link.icon
@@ -81,21 +91,21 @@ export function MasterMonetizeLandingStep({
       </ul>
       <div className="mt-2 rounded-md bg-master-soft px-2 py-1.5">
         <p className="text-size-badge font-medium text-master-ink-subtle">
-          上架之后：每天跟进，别挂上去就不管
+          {t('followupTitle')}
         </p>
         <p className="mt-0.5 text-size-badge leading-4 text-master-ink-faint">
-          让总管建一个每天 20:00 的定时提醒：复盘曝光、咨询、成交，并给当天 1 个改进动作。
+          {t('followupDesc')}
         </p>
         <Button
           variant="ghost"
           size="2xs"
           type="button"
           onClick={() => onAskMaster(buildFollowupPrompt(followupTitle))}
-          aria-label="让总管排上架后每天跟进提醒"
+          aria-label={t('followupAria')}
           className="mt-1 gap-1 px-1.5 text-size-caption text-master-ink-muted hover:bg-master-surface hover:text-master-ink"
         >
           <Timer className="h-3 w-3" aria-hidden />
-          让总管排每天跟进提醒
+          {t('followupBtn')}
         </Button>
       </div>
     </li>

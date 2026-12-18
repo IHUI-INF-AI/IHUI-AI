@@ -13,14 +13,16 @@
 'use client'
 
 import { Mic } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { TapTarget } from '@ihui/ui-react'
 
 export function MasterVoiceButton() {
+  const t = useTranslations('masterVoice')
   return (
     <TapTarget
       type="button"
       data-testid="master-voice-button"
-      aria-label="说话派活：点一下开始录音，再点一下结束"
+      aria-label={t('buttonAria')}
       onClick={() => {
         window.dispatchEvent(new CustomEvent('global-shortcut:voice-input'))
       }}

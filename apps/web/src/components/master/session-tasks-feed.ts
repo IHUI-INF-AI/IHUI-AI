@@ -11,6 +11,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { ACTIVE_RUN_STATUSES } from '@ihui/shared'
 
 import type { MasterRunLogItem, MasterRunView } from './master-types'
@@ -26,7 +27,9 @@ interface ApiBody<T> {
   data?: T
 }
 
-async function api<T>(path: string, init?: RequestInit): Promise<T> {
+type SessionTasksT = (key: string, values?: Record<string, string | number>) => string
+
+async function api<T>(path: string, init: RequestInit | undefined, t: SessionTasksT): Promise<T> {
   const response = await fetch(path, {
     ...init,
     credentials: 'include',
@@ -38,23 +41,24 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
   })
   const body = (await response.json().catch(() => ({}))) as ApiBody<T>
   if (!response.ok || body.code !== 0 || body.data === undefined) {
-    throw new Error(body.message || '请求失败')
+    throw new Error(body.message || t('requestFailed'))
   }
   return body.data
 }
 
-export function clockOf(value: string): string {
+export function clockOf(value: string, locale = 'zh-CN'): string {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return ''
-  return new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit' }).format(date)
+  return new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(date)
 }
 
-export function titleOf(run: MasterRunView): string {
+export function titleOf(run: MasterRunView, t: SessionTasksT): string {
   const text = stripInternalIds(run.goal || run.definitionName || '')
-  return text || '未命名任务'
+  return text || t('unnamedTask')
 }
 
 export function useSessionTasks(sessionId?: string) {
+  const t = useTranslations('masterSessionTasks')
   const [runs, setRuns] = React.useState<MasterRunView[] | null>(null)
   const [expanded, setExpanded] = React.useState(false)
   const [openLogsFor, setOpenLogsFor] = React.useState<string | null>(null)
@@ -69,6 +73,8 @@ export function useSessionTasks(sessionId?: string) {
     try {
       const data = await api<{ items?: MasterRunView[] }>(
         `/api/agent-registry/runs?sessionId=${encodeURIComponent(sessionId)}&limit=50&excludeHidden=1`,
+        undefined,
+        t,
       )
       const items = (data.items ?? [])
         .filter((run) => !run.parentRunId)
@@ -78,7 +84,7 @@ export function useSessionTasks(sessionId?: string) {
       // 首轮取不到就保持 null（整条不渲染）；已有数据时保持上一轮，不闪空。
       // 成功返回空 items 才代表「确实没有任务」。
     }
-  }, [sessionId])
+  }, [sessionId, t])
 
   React.useEffect(() => {
     setRuns(null)
@@ -118,11 +124,15 @@ export function useSessionTasks(sessionId?: string) {
   async function control(runId: string, action: 'pause' | 'resume') {
     setBusy(`${runId}:${action}`)
     try {
-      await api(`/api/master/runs/${encodeURIComponent(runId)}/${action}`, { method: 'POST' })
-      setNotice(action === 'pause' ? '已发出暂停请求，会在下一个检查点停下' : '已发出继续请求')
+      await api(
+        `/api/master/runs/${encodeURIComponent(runId)}/${action}`,
+        { method: 'POST' },
+        t,
+      )
+      setNotice(action === 'pause' ? t('noticePause') : t('noticeResume'))
       await load()
     } catch (error) {
-      setNotice(describeMasterError(error, '操作失败'))
+      setNotice(describeMasterError(error, t('actionFailed')))
     } finally {
       setBusy(null)
     }
@@ -138,10 +148,12 @@ export function useSessionTasks(sessionId?: string) {
     try {
       const data = await api<{ items?: MasterRunLogItem[] }>(
         `/api/agent-registry/runs/${encodeURIComponent(runId)}/logs`,
+        undefined,
+        t,
       )
       setLogs((prev) => ({ ...prev, [runId]: { items: data.items ?? [] } }))
     } catch {
-      setLogs((prev) => ({ ...prev, [runId]: { items: [], error: '日志没读到' } }))
+      setLogs((prev) => ({ ...prev, [runId]: { items: [], error: t('logFailed') } }))
     }
   }
 

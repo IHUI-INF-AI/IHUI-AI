@@ -3,7 +3,26 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import zh from '@ihui/i18n/messages/web/zh-CN.json'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('next-intl', async () => {
+  const { default: zh } = await import('@ihui/i18n/messages/web/zh-CN.json')
+  const lookup = (ns: string, key: string) => {
+    let node: unknown = zh
+    for (const part of `${ns}.${key}`.split('.')) {
+      node = (node as Record<string, unknown> | undefined)?.[part]
+    }
+    return typeof node === 'string' ? node : key
+  }
+  const withNs = (ns: string) => (key: string, values?: Record<string, unknown>) =>
+    lookup(ns, key).replace(/\{(\w+)\}/g, (m, k) => (values && k in values ? String(values[k]) : m))
+  return {
+    useTranslations: (ns = '') => withNs(ns),
+    useLocale: () => 'zh-CN',
+    NextIntlClientProvider: ({ children }: { children: unknown }) => children,
+  }
+})
 
 import {
   buildPlanConfirmText,
@@ -66,7 +85,11 @@ describe('extractDispatchPlan', () => {
 
 describe('buildPlanConfirmText', () => {
   it('只说人话：模式、目标、参与者与分工，不带 definitionId', () => {
-    const text = buildPlanConfirmText(plan)
+    const translate = (key: string, values?: Record<string, string | number>) => {
+      const template = (zh.masterDispatch as Record<string, string>)[key] ?? key
+      return template.replace(/\{(\w+)\}/g, (m, k) => (values && k in values ? String(values[k]) : m))
+    }
+    const text = buildPlanConfirmText(plan, translate)
 
     expect(text).toContain('按刚才的「两级分层」方案执行')
     expect(text).toContain('参与者：代码评审、测试执行')

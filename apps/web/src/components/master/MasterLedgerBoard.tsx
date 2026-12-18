@@ -42,6 +42,7 @@ import {
   EMPLOYEE_LIMIT,
   idleLedgerEmployees,
   LEDGER_PROMPT,
+  modeLabel,
   percentText,
   tokenText,
 } from '@ihui/shared/master'
@@ -49,7 +50,6 @@ import { useAiPanelStore } from '@/stores/ai-panel'
 import { useMasterFollowupStore } from '@/stores/master-followup'
 import { cn } from '@/lib/utils'
 import { Button, TapTarget } from '@ihui/ui-react'
-import { modeLabel } from './my-tasks-labels'
 import { EXPAND_PROMPT } from './master-expand-kits'
 import { formatMonthDayTime } from '@/lib/format'
 

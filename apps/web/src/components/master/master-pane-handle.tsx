@@ -13,6 +13,7 @@
    带 aria-valuenow 的 role="separator" 在 ARIA 里就是可聚焦的区间控件(窗口分隔条),
    项目里 ai-side-panel / Sidebar 的拖拽手柄是同一套写法,规则对 separator 误判。 */
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 
 import { PANE_LIMITS, type PaneSide } from './use-pane-resize'
 import { cn } from '@/lib/utils'
@@ -37,13 +38,14 @@ export function MasterPaneHandle({
   className?: string
 }) {
   const limit = PANE_LIMITS[side]
-  const label = side === 'left' ? '调整对话区宽度' : '调整动态区宽度'
+  const t = useTranslations('masterPaneHandle')
+  const label = side === 'left' ? t('left') : t('right')
 
   return (
     <div
       role="separator"
       aria-orientation="vertical"
-      aria-label={`${label}（拖动，或方向键，双击复位）`}
+      aria-label={t('aria', { label })}
       aria-valuenow={value}
       aria-valuemin={limit.min}
       aria-valuemax={limit.max}

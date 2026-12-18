@@ -16,6 +16,7 @@
  */
 
 
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { MasterPulseActiveRuns } from './MasterPulseActiveRuns'
 import { MasterPulseHeader } from './MasterPulseHeader'
@@ -34,6 +35,7 @@ export function MasterPulseRail({
   onOpenMonetize,
   className,
 }: MasterPulseRailProps) {
+  const t = useTranslations('masterPulse')
   const r = useMasterPulseRail(onOpen)
 
   return (
@@ -45,7 +47,7 @@ export function MasterPulseRail({
           'flex h-full min-h-0 flex-col overflow-hidden rounded-xl bg-master-surface shadow-elevation-sm @container',
           className,
         )}
-        aria-label="总管动态"
+        aria-label={t('title')}
       >
         <MasterPulseHeader
           loading={r.loading}

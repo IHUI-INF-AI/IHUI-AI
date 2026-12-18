@@ -14,6 +14,7 @@
  * 2026-12-15：1280–1535 停靠对话时，工作面收成「库/动态二选一」，
  * 这排页签从「只有窄屏可见」提升为「这一档也可见」；宽屏两栏都能看到时仍不重复出现。
  */
+import { useTranslations } from 'next-intl'
 import {
   Bot,
   Brain,
@@ -31,9 +32,9 @@ import { MasterButton } from '@/components/master/master-button'
 
 export type CockpitPane = 'agents' | 'pulse'
 
-const PANES: Array<{ key: CockpitPane; label: string; icon: typeof MessageSquare }> = [
-  { key: 'agents', label: '智能体', icon: LayoutGrid },
-  { key: 'pulse', label: '动态', icon: PanelRightOpen },
+const PANES: Array<{ key: CockpitPane; labelKey: string; icon: typeof MessageSquare }> = [
+  { key: 'agents', labelKey: 'paneAgents', icon: LayoutGrid },
+  { key: 'pulse', labelKey: 'panePulse', icon: PanelRightOpen },
 ]
 
 /**
@@ -79,6 +80,7 @@ export function MasterCockpitHeader({
   onOpenOps,
   onOpenChat,
 }: MasterCockpitHeaderProps) {
+  const t = useTranslations('masterCockpit')
   return (
     <header
       className={cn(
@@ -96,15 +98,15 @@ export function MasterCockpitHeader({
       >
         <Bot className="h-3.5 w-3.5 text-master-ink dark:text-master-canvas" />
       </span>
-      <span className="shrink-0 whitespace-nowrap section-title-sm">AI 总管</span>
+      <span className="shrink-0 whitespace-nowrap section-title-sm">{t('brand')}</span>
       {!compactDock && (
         <span className="hidden min-w-0 truncate text-size-caption text-master-ink-foreground/55 dark:text-master-ink/55 @[600px]:inline">
-          一个入口，调度、对话、增删、操控全部智能体
+          {t('tagline')}
         </span>
       )}
 
       <nav
-        aria-label="总管工作面"
+        aria-label={t('navAria')}
         className={cn(
           'ml-auto flex shrink-0 items-center gap-0.5 rounded-md bg-master-ink-foreground/10 p-0.5 dark:bg-master-ink/10',
           !compactDock && 'lg:hidden',
@@ -120,7 +122,7 @@ export function MasterCockpitHeader({
               type="button"
               onClick={() => onPaneChange(item.key)}
               aria-pressed={active}
-              aria-label={item.label}
+              aria-label={t(item.labelKey)}
               className={cn(
                 'h-auto',
                 'inline-flex items-center gap-1 rounded-md px-2 py-1 text-size-caption transition',
@@ -130,7 +132,7 @@ export function MasterCockpitHeader({
               )}
             >
               <Icon className="h-3 w-3" aria-hidden />
-              <span className="hidden @[440px]:inline">{item.label}</span>
+              <span className="hidden @[440px]:inline">{t(item.labelKey)}</span>
             </Button>
           )
         })}
@@ -146,33 +148,33 @@ export function MasterCockpitHeader({
         tone="onDark"
         size="caption"
         onClick={onOpenMemory}
-        aria-label="记忆"
+        aria-label={t('actionMemory')}
         className={ACTION_SHAPE}
       >
         <Brain className="h-3.5 w-3.5" aria-hidden />
-        <span className="hidden @[520px]:inline">记忆</span>
+        <span className="hidden @[520px]:inline">{t('actionMemory')}</span>
       </MasterButton>
 
       <MasterButton
         tone="onDark"
         size="caption"
         onClick={onOpenPersona}
-        aria-label="偏好"
+        aria-label={t('actionPersona')}
         className={ACTION_SHAPE}
       >
         <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden />
-        <span className="hidden @[520px]:inline">偏好</span>
+        <span className="hidden @[520px]:inline">{t('actionPersona')}</span>
       </MasterButton>
 
       <MasterButton
         tone="onDark"
         size="caption"
         onClick={onOpenWorkspace}
-        aria-label="工作台"
+        aria-label={t('actionWorkspace')}
         className={ACTION_SHAPE}
       >
         <LayoutGrid className="h-3.5 w-3.5" aria-hidden />
-        <span className="hidden @[520px]:inline">工作台</span>
+        <span className="hidden @[520px]:inline">{t('actionWorkspace')}</span>
       </MasterButton>
 
       {/* 2026-12-17：运营四屏（体检 / 经营账本 / 扩编 / 变现）此前只能从动态栏或深链进，
@@ -181,24 +183,24 @@ export function MasterCockpitHeader({
         tone="onDark"
         size="caption"
         onClick={onOpenOps}
-        aria-label="运营"
+        aria-label={t('actionOps')}
         className={ACTION_SHAPE}
       >
         <LayoutDashboard className="h-3.5 w-3.5" aria-hidden />
-        <span className="hidden @[520px]:inline">运营</span>
+        <span className="hidden @[520px]:inline">{t('actionOps')}</span>
       </MasterButton>
 
       <MasterButton
         tone="inkSolid"
         size="label"
         onClick={onOpenChat}
-        aria-label="打开总管对话（右侧 AI 面板）"
+        aria-label={t('openChatAria')}
         // 墨底条上不能再放墨底主按钮（同色融掉），这一处翻成金底墨字：
         // 用的仍是域内令牌，不写裸色；悬停走基座的 opacity-90。
         className="h-8 shrink-0 gap-1 bg-master-gold px-2 text-master-ink dark:text-master-canvas @[520px]:px-3"
       >
         <MessageSquare className="h-3.5 w-3.5" aria-hidden />
-        <span className="hidden @[520px]:inline">总管对话</span>
+        <span className="hidden @[520px]:inline">{t('openChat')}</span>
       </MasterButton>
     </header>
   )

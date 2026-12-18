@@ -70,6 +70,7 @@ export function CommandPalette({
   const setActiveTopTab = useIDEWorkspace((s) => s.setActiveTopTab)
   const toggleWorkPanel = useWorkPanelStore((s) => s.toggle)
   const t = useTranslations('commandPalette')
+  const statusT = useTranslations('agentStatus')
   const [query, setQuery] = React.useState('')
   const [activeIndex, setActiveIndex] = React.useState(0)
   const [mruIds, setMruIds] = React.useState<string[]>([])
@@ -97,7 +98,7 @@ export function CommandPalette({
           const targetId = item.source === 'registry' ? item.id : (item.definitionId ?? '')
           if (!targetId) continue
           const { title, description } = unifiedRowLabel(item)
-          const detail = [item.sourceLabel, unifiedStatusText(item.status), description]
+          const detail = [item.sourceLabel, unifiedStatusText(item.status, statusT), description]
             .filter(Boolean)
             .join(' · ')
           next.push({
@@ -116,7 +117,7 @@ export function CommandPalette({
         agentsInFlightRef.current = false
         agentsAtRef.current = Date.now()
       })
-  }, [open])
+  }, [open, statusT])
 
   const matchedAgents = React.useMemo(() => {
     const q = query.trim().toLowerCase()
