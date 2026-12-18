@@ -1,110 +1,393 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​​​‍‍‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​‌​‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import type { ComponentType } from 'react'
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
-import { FONT_WEIGHTS, ICON_SIZES, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { getTokens, type AppThemeMode } from '../theme/tokens'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
+import {
+  Animated,
+  Easing,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native'
+import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg'
+import { ChevronRight, type LucideIcon } from 'lucide-react-native'
+import {
+  FONT_WEIGHTS,
+  ICON_SIZES,
+  rnControlHeight,
+  rnCssLight,
+  rnMotion,
+  rnRadiusFor,
+  rnSpacing,
+  rnTokens,
+  rnType,
+  STROKE_WIDTH,
+} from '@ihui/design-tokens'
+import { Button, useReduceMotionEnabled } from '@ihui/ui-native'
 
-/**
- * MoneyCtaButton —— 钱包「充值」与会员「开通」两枚钱相关主 CTA 的统一按钮（RN 共享层）。
- *
- * 两种色调（tone）:
- *   · obsidian —— 主 CTA 实底档:取 brand.cta / brand.ctaForeground(亮=黑底白字,暗=白底黑字);
- *   · gold     —— VIP 金档:取 vip.gold 金底 + gray[800] 深字(亮暗同值,与 ui-native Button 的 vip 档同口径)。
- *
- * 唯一实现:调用方(ProfileScreen)只传 tone / title / icon / onPress,不再各写一份 Pressable 与色值。
- * 外观数值全部取自 @ihui/design-tokens(控件高度 / 圆角 / 图标 / 字阶 / 间距),不得在本文件写第二份真相。
- * 定位与宽度由调用方经 style 给(挂在外层 Pressable 上);按压反馈走 children render prop + 数组 style
- * (Pressable 的 style 函数形态会被 react-native-css-interop 吞掉,见 ScrollJumpButton 头注)。
- */
 export type MoneyCtaTone = 'obsidian' | 'gold'
 
 export interface MoneyCtaButtonProps {
-  /** 色调:obsidian=主 CTA 实底档;gold=VIP 金档 */
+  /** obsidian = 黑金充值主操作;gold = 金色会员/权益主操作 */
   tone: MoneyCtaTone
-  /** 已取词文案(调用方注入,组件不内置语种) */
   title: string
-  /** 文案左侧线性图标(lucide-react-native 组件),与文案同色 */
-  icon?: ComponentType<{ size?: number; color?: string }>
-  onPress: () => void
-  /** 无障碍名称;缺省退回 title */
-  accessibilityLabel?: string
-  /** 已解析主题;共享层组件由调用方显式传入,缺省默认 light */
-  colorScheme?: AppThemeMode
-  /** 仅用于外部布局(宽度/flex/外边距),不得用来改色 */
-  style?: StyleProp<ViewStyle>
+  icon: LucideIcon
+  onPress?: () => void
   disabled?: boolean
+  loading?: boolean
+  accessibilityLabel?: string
+  style?: StyleProp<ViewStyle>
   testID?: string
 }
 
+const GOLD = rnTokens.vip.gold
+const GOLD_END = rnTokens.vip.goldEnd
+const INK = rnTokens.gray['900']
+const WHITE_98 = rnCssLight.white98
+const RADIUS = rnRadiusFor.panel
+
+const styles = StyleSheet.create({
+  shell: {
+    minWidth: 0,
+    borderRadius: RADIUS,
+    shadowOffset: { width: 0, height: 4 },
+    shadowRadius: 10,
+    shadowOpacity: 0.28,
+    elevation: 4,
+  },
+  shellGold: {
+    backgroundColor: GOLD,
+    shadowColor: GOLD_END,
+  },
+  shellObsidian: {
+    backgroundColor: INK,
+    shadowColor: GOLD,
+  },
+  button: {
+    width: '100%',
+    height: rnControlHeight.touch + rnSpacing.md,
+    borderRadius: RADIUS,
+    overflow: 'hidden',
+    // 基座 size="md" 自带 px-4(16dp):不清零的话内容区被两侧各挤掉 16dp,
+    // 绝对定位的 Svg 背景(width:100%)也跟着只铺到 90% 宽 —— 真机右侧一道硬边。
+    // 置 0 后 stripOverriddenButtonClasses 会把 px-4 摘掉,背景铺满整条按钮。
+    paddingHorizontal: 0,
+  },
+  // 基座自带 items-center / justify-center,行内布局交给这层满宽 row 承担,
+  // 不跟 className 抢 justifyContent(NativeWind 会把 className 排在 style 之后)。
+  // 左右呼吸放在 row 上,不靠 Button 的 padding(基座 px-* 会被 className 规则吃掉)。
+  row: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: rnSpacing.sm,
+    paddingHorizontal: rnSpacing.md,
+  },
+  backdrop: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+  },
+  shine: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+  },
+  iconTile: {
+    width: rnControlHeight.compact + rnSpacing.xs,
+    height: rnControlHeight.compact + rnSpacing.xs,
+    flexShrink: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: rnRadiusFor.card,
+    overflow: 'hidden',
+  },
+  iconTileGold: {
+    backgroundColor: INK,
+  },
+  iconTileObsidian: {
+    backgroundColor: GOLD,
+  },
+  title: {
+    flex: 1,
+    minWidth: 0,
+    fontSize: rnType.titleLg.size,
+    lineHeight: rnType.titleLg.lineHeight,
+    fontWeight: FONT_WEIGHTS.bold,
+  },
+  titleGold: {
+    color: INK,
+  },
+  titleObsidian: {
+    color: WHITE_98,
+  },
+  arrowTile: {
+    width: rnControlHeight.compact - rnSpacing.xs,
+    height: rnControlHeight.compact - rnSpacing.xs,
+    flexShrink: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: rnRadiusFor.chip,
+    borderWidth: STROKE_WIDTH.base,
+  },
+  arrowTileGold: {
+    backgroundColor: rnCssLight.black10,
+    borderColor: rnCssLight.strokeStrong,
+  },
+  arrowTileObsidian: {
+    backgroundColor: rnCssLight.white12,
+    borderColor: rnCssLight.strokeInverse,
+  },
+})
+
+/**
+ * 资金/会员主操作按钮（2026-12-18 李总定调）：
+ * 「涉及钱的按钮要第一眼就能看到、有设计感、让人想点开看看」。
+ *
+ * 统一走共享 Button 基座（按压/禁用/无障碍/占位不改），外观收口为黑金充值 +
+ * 金色会员两档高辨识度样式，个人中心与钱包共用同一份，不再各页手拼。
+ */
 export function MoneyCtaButton({
   tone,
   title,
   icon: Icon,
   onPress,
+  disabled,
+  loading,
   accessibilityLabel,
-  colorScheme = 'light',
   style,
-  disabled = false,
   testID,
-}: MoneyCtaButtonProps) {
-  const tk = getTokens(colorScheme)
-  const palette =
-    tone === 'gold'
-      ? { bg: tk.vip.gold, fg: tk.gray['800'] }
-      : { bg: tk.brand.cta, fg: tk.brand.ctaForeground }
+}: MoneyCtaButtonProps): ReactNode {
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
+  const bgId = `mcbBg${uid}`
+  const glowId = `mcbGlow${uid}`
+  const shineId = `mcbShine${uid}`
+  const tileId = `mcbTile${uid}`
+  const gold = tone === 'gold'
+  const reduceMotion = useReduceMotionEnabled()
+  const breathe = useRef(new Animated.Value(0)).current
+  const pressScale = useRef(new Animated.Value(1)).current
+
+  const animatePress = (toValue: number) => {
+    Animated.timing(pressScale, {
+      toValue,
+      duration: rnMotion.instant,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: true,
+    }).start()
+  }
+
+  // 斜向缎光做「呼吸」而不是整条平移:整条平移会在窄条上被裁成硬边方块,
+  // 呼吸只改透明度,任何宽度下都是连续的柔光(减弱动态效果则停在静态)。
+  useEffect(() => {
+    if (reduceMotion) {
+      breathe.setValue(0.4)
+      return
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(breathe, {
+          toValue: 1,
+          duration: rnMotion.breathe * 2,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+        Animated.timing(breathe, {
+          toValue: 0,
+          duration: rnMotion.breathe * 2,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+      ]),
+    )
+    loop.start()
+    return () => loop.stop()
+  }, [breathe, reduceMotion])
+
+  const sheenOpacity = breathe.interpolate({ inputRange: [0, 1], outputRange: [0.34, 1] })
 
   return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? title}
-      accessibilityState={{ disabled }}
+    <Animated.View
+      style={[
+        styles.shell,
+        gold ? styles.shellGold : styles.shellObsidian,
+        { transform: [{ scale: pressScale }] },
+        style,
+      ]}
       testID={testID}
-      style={style}
     >
-      {({ pressed }) => (
-        <View
-          style={[
-            styles.box,
-            { backgroundColor: palette.bg },
-            pressed ? styles.pressed : null,
-            disabled ? styles.disabled : null,
-          ]}
+      {/* button-exempt: 资金主钮专用黑金/金色渐变底板与圆角裁切,共享 Button 变体无此渐变外观(李总 2026-12-18 定调) */}
+      <Button
+        variant="ghost"
+        size="md"
+        style={styles.button}
+        onPress={onPress}
+        onPressIn={() => animatePress(0.97)}
+        onPressOut={() => animatePress(1)}
+        disabled={disabled}
+        loading={loading}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel ?? title}
+      >
+        <Svg
+          pointerEvents="none"
+          style={styles.backdrop}
+          width="100%"
+          height="100%"
+          viewBox="0 0 320 56"
+          preserveAspectRatio="none"
         >
-          {Icon ? <Icon size={ICON_SIZES.sm} color={palette.fg} /> : null}
-          <Text style={[styles.label, { color: palette.fg }]} numberOfLines={1}>
+          <Defs>
+            {gold ? (
+              <>
+                <LinearGradient
+                  id={bgId}
+                  x1="0"
+                  y1="0"
+                  x2="320"
+                  y2="56"
+                  gradientUnits="userSpaceOnUse"
+                >
+                  <Stop offset="0" stopColor={GOLD} />
+                  <Stop offset="0.5" stopColor={GOLD} />
+                  <Stop offset="1" stopColor={GOLD_END} />
+                </LinearGradient>
+                <RadialGradient id={glowId} cx="40" cy="2" r="180" gradientUnits="userSpaceOnUse">
+                  <Stop offset="0" stopColor={WHITE_98} stopOpacity={0.38} />
+                  <Stop offset="0.55" stopColor={WHITE_98} stopOpacity={0.08} />
+                  <Stop offset="1" stopColor={WHITE_98} stopOpacity={0} />
+                </RadialGradient>
+              </>
+            ) : (
+              <>
+                <LinearGradient
+                  id={bgId}
+                  x1="0"
+                  y1="0"
+                  x2="320"
+                  y2="56"
+                  gradientUnits="userSpaceOnUse"
+                >
+                  <Stop offset="0" stopColor={rnTokens.gray['800']} />
+                  <Stop offset="0.45" stopColor={INK} />
+                  <Stop offset="1" stopColor={rnTokens.gray.black} />
+                </LinearGradient>
+                <RadialGradient id={glowId} cx="302" cy="54" r="168" gradientUnits="userSpaceOnUse">
+                  <Stop offset="0" stopColor={GOLD} stopOpacity={0.34} />
+                  <Stop offset="0.45" stopColor={GOLD_END} stopOpacity={0.1} />
+                  <Stop offset="1" stopColor={GOLD_END} stopOpacity={0} />
+                </RadialGradient>
+              </>
+            )}
+          </Defs>
+          <Rect width="320" height="56" fill={`url(#${bgId})`} />
+          <Rect width="320" height="56" fill={`url(#${glowId})`} />
+          {/* 顶部一线内高光:玻璃质感的起笔,压得住黄金的浮光 */}
+          <Rect
+            x="0"
+            y="0"
+            width="320"
+            height="1"
+            fill={gold ? WHITE_98 : WHITE_98}
+            opacity={gold ? 0.55 : 0.16}
+          />
+          {/* 细金边：让黑金档在深色卡面上也有一圈「贵金属」轮廓 */}
+          <Rect
+            x="0.5"
+            y="0.5"
+            width="319"
+            height="55"
+            fill="none"
+            stroke={gold ? WHITE_98 : GOLD}
+            strokeOpacity={gold ? 0.34 : 0.42}
+          />
+        </Svg>
+        <Animated.View pointerEvents="none" style={[styles.shine, { opacity: sheenOpacity }]}>
+          <Svg width="100%" height="100%" viewBox="0 0 320 56" preserveAspectRatio="none">
+            <Defs>
+              <LinearGradient
+                id={shineId}
+                x1="60"
+                y1="56"
+                x2="196"
+                y2="0"
+                gradientUnits="userSpaceOnUse"
+              >
+                <Stop offset="0" stopColor={gold ? WHITE_98 : GOLD} stopOpacity={0} />
+                <Stop
+                  offset="0.5"
+                  stopColor={gold ? WHITE_98 : GOLD}
+                  stopOpacity={gold ? 0.12 : 0.07}
+                />
+                <Stop offset="1" stopColor={gold ? WHITE_98 : GOLD} stopOpacity={0} />
+              </LinearGradient>
+            </Defs>
+            <Rect width="320" height="56" fill={`url(#${shineId})`} />
+          </Svg>
+        </Animated.View>
+        <View style={styles.row}>
+          <View style={[styles.iconTile, gold ? styles.iconTileGold : styles.iconTileObsidian]}>
+            <Svg
+              pointerEvents="none"
+              style={styles.backdrop}
+              width="100%"
+              height="100%"
+              viewBox="0 0 40 40"
+              preserveAspectRatio="none"
+            >
+              <Defs>
+                {gold ? (
+                  <LinearGradient
+                    id={tileId}
+                    x1="0"
+                    y1="0"
+                    x2="40"
+                    y2="40"
+                    gradientUnits="userSpaceOnUse"
+                  >
+                    <Stop offset="0" stopColor={INK} />
+                    <Stop offset="1" stopColor={rnTokens.gray['800']} />
+                  </LinearGradient>
+                ) : (
+                  <LinearGradient
+                    id={tileId}
+                    x1="0"
+                    y1="0"
+                    x2="40"
+                    y2="40"
+                    gradientUnits="userSpaceOnUse"
+                  >
+                    <Stop offset="0" stopColor={WHITE_98} stopOpacity={0.55} />
+                    <Stop offset="0.35" stopColor={GOLD} />
+                    <Stop offset="1" stopColor={GOLD_END} />
+                  </LinearGradient>
+                )}
+              </Defs>
+              <Rect width="40" height="40" fill={`url(#${tileId})`} />
+            </Svg>
+            <Icon size={ICON_SIZES.md} color={gold ? GOLD : INK} strokeWidth={2.2} />
+          </View>
+          <Text
+            style={[styles.title, gold ? styles.titleGold : styles.titleObsidian]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.85}
+          >
             {title}
           </Text>
+          <View style={[styles.arrowTile, gold ? styles.arrowTileGold : styles.arrowTileObsidian]}>
+            <ChevronRight size={ICON_SIZES.md} color={gold ? INK : GOLD} strokeWidth={2.6} />
+          </View>
         </View>
-      )}
-    </Pressable>
+      </Button>
+    </Animated.View>
   )
 }
-
-const styles = StyleSheet.create({
-  box: {
-    minHeight: rnControlHeight.medium,
-    borderRadius: rnRadius.md,
-    paddingHorizontal: rnSpacing.md,
-    paddingVertical: rnSpacing.xs,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: rnSpacing.xs,
-  },
-  label: {
-    fontSize: rnType.body.size,
-    lineHeight: rnType.body.lineHeight,
-    fontWeight: FONT_WEIGHTS.semibold,
-  },
-  pressed: {
-    opacity: 0.6,
-  },
-  disabled: {
-    opacity: 0.5,
-  },
-})
