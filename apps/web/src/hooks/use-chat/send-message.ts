@@ -503,7 +503,7 @@ export function createSendMessage(
             toast.error(t('createConversationFailed'), {
               description:
                 createRes.error ||
-                t('serviceUnavailable', { status: createRes.status ?? t('unknownStatus') }),
+                t('serviceUnavailable', { status: String(createRes.status ?? t('unknownStatus')) }),
               action: {
                 label: t('retry'),
                 onClick: () => sendMessage(lastSentContentRef.current),
@@ -572,7 +572,7 @@ export function createSendMessage(
           // 必须 toast.error 让用户看到错误原因,并附带重试按钮。
           const errMsg =
             createRes.error ||
-            t('serviceUnavailable', { status: createRes.status ?? t('unknownStatus') })
+            t('serviceUnavailable', { status: String(createRes.status ?? t('unknownStatus')) })
           toast.error(t('createConversationFailed'), {
             description: errMsg,
             action: {
@@ -2287,7 +2287,7 @@ export async function regenerateMessage(
     if (!res.success || !res.data) {
       toast.error(t('regenerateFailed'), {
         description:
-          res.error || t('serviceUnavailable', { status: res.status ?? t('unknownStatus') }),
+          res.error || t('serviceUnavailable', { status: String(res.status ?? t('unknownStatus')) }),
       })
       return false
     }
@@ -2398,7 +2398,7 @@ export async function editMessageAndRerun(
     if (!res.success) {
       toast.error(t('editRerunFailed'), {
         description:
-          res.error || t('serviceUnavailable', { status: res.status ?? t('unknownStatus') }),
+          res.error || t('serviceUnavailable', { status: String(res.status ?? t('unknownStatus')) }),
       })
       return false
     }
@@ -2448,7 +2448,7 @@ export async function editAiMessageAsVersion(
     if (!res.success || !res.data) {
       toast.error(t('editFailed'), {
         description:
-          res.error || t('serviceUnavailable', { status: res.status ?? t('unknownStatus') }),
+          res.error || t('serviceUnavailable', { status: String(res.status ?? t('unknownStatus')) }),
       })
       return false
     }
@@ -2487,7 +2487,7 @@ export async function branchMessage(
     if (!res.success) {
       toast.error(t('createBranchFailed'), {
         description:
-          res.error || t('serviceUnavailable', { status: res.status ?? t('unknownStatus') }),
+          res.error || t('serviceUnavailable', { status: String(res.status ?? t('unknownStatus')) }),
       })
       return false
     }

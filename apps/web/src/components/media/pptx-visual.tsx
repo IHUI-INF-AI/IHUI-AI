@@ -874,7 +874,6 @@ export async function parsePptx(buffer: ArrayBuffer): Promise<PptxOutlineSlide[]
 
 export function PptxOutline({ data }: { data: ArrayBuffer }) {
   const t = useTranslations('chat')
-  const reviewT = useTranslations('officeReview')
   const [slides, setSlides] = React.useState<PptxOutlineSlide[] | null>(null)
   const [failed, setFailed] = React.useState(false)
 
@@ -1089,6 +1088,7 @@ function VisualSlideView({
   onAiReview?: () => void
   aiReviewBusy?: boolean
 }) {
+  const reviewT = useTranslations('officeReview')
   const slidePins = annotationPins.filter((pin) => pin.kind === 'pptx' && pin.slide === slide.index)
   const pinsByShape = new Map<number, PreviewAnnotationPin[]>()
   for (const pin of slidePins) {

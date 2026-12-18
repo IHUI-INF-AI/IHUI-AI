@@ -86,7 +86,6 @@ import {
   Tags,
   HardDriveDownload,
 } from 'lucide-react'
-import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 
 export interface AdminNavItem {
   href: string
@@ -1081,4 +1080,3 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     ],
   },
 ]
-
