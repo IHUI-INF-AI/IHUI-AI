@@ -16,6 +16,7 @@ import { PAGE_SIZE, fetchCompanyTypes, EMPTY_FORM, companyTypeToForm } from './h
 import { apiOrThrow } from '@/lib/api'
 import type { CompanyType, CompanyTypeForm } from './types'
 import { AdminPageContainer } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
 import { formatDateOnly } from '@/lib/date-utils'
@@ -29,7 +30,7 @@ export default function AdminMemberCompanyTypesPage() {
   const [form, setForm] = React.useState<CompanyTypeForm>(EMPTY_FORM)
   const [err, setErr] = React.useState<string | null>(null)
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['admin', 'member', 'company-types', page],
     queryFn: () => fetchCompanyTypes({ page }),
   })
@@ -181,7 +182,12 @@ export default function AdminMemberCompanyTypesPage() {
         loading={isLoading}
         emptyState={
           error ? (
-            <span className="text-destructive">{(error as Error).message}</span>
+            <ErrorState
+              dense
+              message="单位类型加载失败"
+              hint={(error as Error).message}
+              onRetry={() => void refetch()}
+            />
           ) : (
             <div className="empty-state">
               <Building2 className="empty-state-icon" />
