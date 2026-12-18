@@ -1084,6 +1084,38 @@ def normalize_misc_arg_fidelity(
                 re.IGNORECASE,
             ):
                 args["precision"] = int(precision_match.group(1))
+        elif name == "fillfueltank":
+            # base_58:用户要“把油箱加满”,displayCarStatus 已给当前油量,
+            # 模型仍把燃料桶读数 30 当成加油量;真值是 50 - 当前油量。
+            from app.core.vehicle_plan import (
+                VEHICLE_FUEL_TANK_CAPACITY_GALLONS,
+                requests_full_fuel_tank,
+            )
+
+            if requests_full_fuel_tank(goal_text):
+                status = outputs.get("displaycarstatus")
+                if status is None:
+                    status = outputs.get("displayCarStatus")
+                raw_fuel = extract_tool_field(status, "fuelLevel")
+                try:
+                    current = (
+                        float(str(raw_fuel))
+                        if raw_fuel not in (None, "")
+                        else None
+                    )
+                except (TypeError, ValueError):
+                    current = None
+                if (
+                    current is not None
+                    and 0.0 <= current < VEHICLE_FUEL_TANK_CAPACITY_GALLONS
+                ):
+                    target = round(
+                        VEHICLE_FUEL_TANK_CAPACITY_GALLONS - current, 2
+                    )
+                    if target > 0:
+                        args["fuelAmount"] = (
+                            int(target) if float(target).is_integer() else target
+                        )
         elif name == "register_credit_card":
             # base_197:用户写有效期 12/25,工具文档要求 MM/YYYY;模型照抄/转录
             # 成两位年份会判参数不符,统一补全 20xx。

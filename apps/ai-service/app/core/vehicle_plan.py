@@ -82,6 +82,7 @@ _STATUS_KEYWORDS: Final = (
     "dashboard",
 )
 _ALL_DOORS: Final = ["driver", "passenger", "rear_left", "rear_right"]
+VEHICLE_FUEL_TANK_CAPACITY_GALLONS: Final = 50.0
 _DEFERRED_START_RE: Final = re.compile(
     r"\bbefore\s+(?:i|we)\s+(?:turn\s+on|start|ignite|activate|fire\s+up|power\s+on)"
     r"\b[^.!?]*",
@@ -140,6 +141,43 @@ def has_fuel_fill_intent(goal: str) -> bool:
     return bool(
         _FUEL_FILL_ACTION_RE.search(cleaned)
         or _FUEL_FULL_CTX_RE.search(cleaned)
+    )
+
+
+_FUEL_EXPLICIT_AMOUNT_RE: Final = re.compile(
+    r"\b\d+(?:\.\d+)?\s+(?:gallons?|liters?|litres?)\b",
+    re.IGNORECASE,
+)
+_FUEL_NEGATED_FULL_RE: Final = re.compile(
+    r"\b(?:don'?t|do\s+not|no\s+need\s+to)\b[^.!?]{0,25}\bfull\b|"
+    r"\bminimum\s+(?:oil|fuel)\b|\bjust\s+enough\b",
+    re.IGNORECASE,
+)
+_FUEL_FULL_MARKER_RE: Final = re.compile(
+    r"\b(?:full\s+tank|tank(?:'s)?\s+is\s+(?:completely\s+|now\s+)?full|"
+    r"tank'?s?\s+filled\s+up|filled\s+up|brimming|entirely|fully|"
+    r"completely|to\s+the\s+max(?:\s+limit)?|to\s+full)\b",
+    re.IGNORECASE,
+)
+_FUEL_UPCON_RE: Final = re.compile(
+    r"\b(?:fill\s+up|top\s+up)\b[^.!?]{0,60}\b(?:tank|fuel|car|vehicle)\b|"
+    r"\b(?:tank|fuel|car|vehicle)\b[^.!?]{0,60}\b(?:fill\s+up|top\s+up)\b",
+    re.IGNORECASE,
+)
+
+
+def requests_full_fuel_tank(goal: str) -> bool:
+    """题面是否是“把油箱加满”（未给明确升/加仑数，且不是只要够用）。"""
+
+    text = goal or ""
+    if not has_fuel_fill_intent(text):
+        return False
+    if _FUEL_EXPLICIT_AMOUNT_RE.search(text):
+        return False
+    if _FUEL_NEGATED_FULL_RE.search(text):
+        return False
+    return bool(
+        _FUEL_FULL_MARKER_RE.search(text) or _FUEL_UPCON_RE.search(text)
     )
 
 

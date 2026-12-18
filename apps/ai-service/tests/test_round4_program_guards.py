@@ -9,6 +9,7 @@ from app.core.vehicle_plan import (
     defers_start_engine,
     has_fuel_fill_intent,
     has_start_engine_intent,
+    requests_full_fuel_tank,
 )
 from app.services.agent_loop_v2 import AgentLoopV2, ToolCall
 from app.services.multi_action_guard import (
@@ -431,4 +432,52 @@ def test_round6_tweet_tire_pressure_strips_float_zero():
     fractional = [_call("post_tweet", content="Pressure is 32.5 PSI")]
     kept = normalize_social_content(fractional, goal, {})
     assert kept[0].args["content"] == "Pressure is 32.5 PSI"
+
+
+def test_round6_full_tank_fill_uses_current_fuel_level():
+    full_goal = (
+        "Could you help me make sure the fuel tank is full? Btw, I have a "
+        "30-gallon drum handy. How much is that in liters? With the liters in "
+        "mind, I'll need to top up my vehicle's tank. Please go ahead and fill "
+        "up the tank before I hit the road."
+    )
+    assert requests_full_fuel_tank(full_goal)
+    outputs = {"displaycarstatus": {"fuelLevel": 0.0}}
+    calls = [_call("fillFuelTank", fuelAmount=30.0)]
+    fixed = normalize_misc_arg_fidelity(calls, full_goal, outputs)
+    assert fixed[0].args["fuelAmount"] == 50
+
+    half_goal = (
+        "With the liters in mind, I'll need to top up my vehicle's tank. "
+        "Please go ahead and fill up the tank before I hit the road."
+    )
+    half = normalize_misc_arg_fidelity(
+        [_call("fillFuelTank", fuelAmount=30.0)],
+        half_goal,
+        {"displaycarstatus": {"status": {"fuelLevel": 10.0}}},
+    )
+    assert half[0].args["fuelAmount"] == 40
+
+    # 已明确给加油量/只要够用时不改写模型算出的数值。
+    explicit_goal = (
+        "Please fill up the tank with 30 gallons of fuel so that I end with "
+        "40 gallons."
+    )
+    assert not requests_full_fuel_tank(explicit_goal)
+    explicit = normalize_misc_arg_fidelity(
+        [_call("fillFuelTank", fuelAmount=30.0)],
+        explicit_goal,
+        outputs,
+    )
+    assert explicit[0].args["fuelAmount"] == 30.0
+
+    min_goal = (
+        "Fill the fuel tank until we are able to reach Rivermist. I just need "
+        "the minimum oil to reach there so I don't need full tank."
+    )
+    assert not requests_full_fuel_tank(min_goal)
+    no_status = normalize_misc_arg_fidelity(
+        [_call("fillFuelTank", fuelAmount=30.0)], full_goal, {}
+    )
+    assert no_status[0].args["fuelAmount"] == 30.0
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
