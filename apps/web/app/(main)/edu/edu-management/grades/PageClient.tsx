@@ -309,7 +309,7 @@ function BatchScoreEntry({
 
   return (
     <div className="space-y-3">
-      <div className="overflow-x-auto rounded-md border border-stroke-default">
+      <div className="overflow-x-auto rounded-md">
         <table className="w-full text-body">
           <thead>
             <tr className="bg-muted/50">

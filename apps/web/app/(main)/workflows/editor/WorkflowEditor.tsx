@@ -162,7 +162,7 @@ export function WorkflowEditor({ steps, onChange }: Props) {
   }, [nodes, sync])
 
   return (
-    <div className="flex h-[500px] rounded-lg border border-stroke-default bg-card">
+    <div className="flex h-[500px] rounded-lg bg-card">
       <NodePalette onDragStart={() => {}} />
       <div className="flex-1" ref={reactFlowRef}>
         <ReactFlow

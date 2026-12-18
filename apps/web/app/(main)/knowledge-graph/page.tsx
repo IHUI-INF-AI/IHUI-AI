@@ -262,7 +262,7 @@ export default function KnowledgeGraphPage() {
                 {t('emptyState')}
               </div>
             ) : (
-              <div className="overflow-auto rounded-md border border-stroke-default bg-muted/30">
+              <div className="overflow-auto rounded-md bg-muted/30">
                 <svg
                   viewBox="0 0 800 600"
                   className="h-[420px] min-[768px]:h-[600px] w-full"

@@ -106,7 +106,7 @@ export default function BankCardsPage() {
       {!allow ? (
         <AuthGatePrompt message="请先登录后管理银行卡" />
       ) : (
-        <div className="overflow-hidden rounded-lg border border-stroke-default">
+        <div className="overflow-hidden rounded-lg">
           <SharedBankCardScreen
             t={t as unknown as TFunction}
             items={items}

@@ -160,7 +160,7 @@ export function ReceiptDetailDialog({
             {/* 明细 */}
             <div>
               <h4 className="mb-2 section-title-sm">{t('detail.itemsTitle')}</h4>
-              <div className="overflow-x-auto rounded-md border border-stroke-default">
+              <div className="overflow-x-auto rounded-md">
                 <table className="w-full text-body">
                   <thead className="bg-muted/50">
                     <tr>

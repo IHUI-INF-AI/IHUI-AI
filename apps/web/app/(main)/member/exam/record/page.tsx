@@ -102,7 +102,7 @@ export default function MemberExamRecordPage() {
           <p className="text-body text-muted-foreground">{t('empty')}</p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-lg border border-stroke-default">
+        <div className="overflow-hidden rounded-lg">
           <table className="w-full text-body">
             <thead className="bg-muted/50 text-left text-label text-muted-foreground">
               <tr>
@@ -215,7 +215,7 @@ export default function MemberExamRecordPage() {
                   <div className="mt-0.5 section-title">{detail.unansweredCount}</div>
                 </div>
               </div>
-              <div className="max-h-[40vh] overflow-y-auto rounded-lg border border-stroke-default">
+              <div className="max-h-[40vh] overflow-y-auto rounded-lg">
                 <table className="w-full text-body">
                   <thead className="sticky top-0 z-10 bg-muted/50 text-left text-label text-muted-foreground">
                     <tr>

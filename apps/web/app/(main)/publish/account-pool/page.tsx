@@ -375,7 +375,7 @@ export default function AccountPoolPage() {
                   </div>
 
                   {detail?.members?.length ? (
-                    <div className="rounded-lg border border-stroke-default space-y-2">
+                    <div className="rounded-lg space-y-2">
                       {(detail.members ?? []).map((member) => {
                         const s = SESSION_STATUS[member.session.status] ?? SESSION_STATUS.unknown!
                         return (

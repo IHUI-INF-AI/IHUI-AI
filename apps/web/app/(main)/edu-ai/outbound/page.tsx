@@ -263,7 +263,7 @@ export default function OutboundPage() {
             <p className="text-body text-muted-foreground">{t('noCampaigns')}</p>
           </div>
         ) : (
-          <div className="rounded-lg border border-stroke-default">
+          <div className="rounded-lg">
             <Table>
               <TableHeader>
                 <TableRow>

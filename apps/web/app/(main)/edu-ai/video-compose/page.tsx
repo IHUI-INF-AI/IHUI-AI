@@ -402,7 +402,7 @@ export default function EduAiVideoComposePage() {
                     )}
                     <div
                       className={cn(
-                        'relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-stroke-default',
+                        'relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
                         STATUS_NODE[step.status],
                       )}
                     >

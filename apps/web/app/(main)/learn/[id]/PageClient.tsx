@@ -195,7 +195,7 @@ export default function CourseDetailPage() {
                 {chapters.map((chapter) => (
                   <details
                     key={chapter.id}
-                    className="group rounded-lg border border-stroke-default"
+                    className="group rounded-lg"
                   >
                     <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-body font-medium transition-colors hover:bg-accent">
                       <span>{chapter.title}</span>

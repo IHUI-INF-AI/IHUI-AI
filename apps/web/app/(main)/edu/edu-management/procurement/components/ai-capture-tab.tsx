@@ -305,7 +305,7 @@ export function AiCaptureTab({ onGoLedger }: { onGoLedger: (id: string) => void 
                 </div>
               </div>
 
-              <div className="overflow-x-auto rounded-md border border-stroke-default">
+              <div className="overflow-x-auto rounded-md">
                 <table className="w-full text-body">
                   <thead className="bg-muted/50">
                     <tr>

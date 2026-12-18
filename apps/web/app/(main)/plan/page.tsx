@@ -84,7 +84,7 @@ export default function PlanListPage() {
           {[0, 1, 2].map((i) => (
             <div
               key={i}
-              className="h-48 animate-pulse rounded-lg border border-stroke-default bg-muted/30"
+              className="h-48 animate-pulse rounded-lg bg-muted/30"
             />
           ))}
         </div>

@@ -230,7 +230,7 @@ export default function EduAiMarkingPage() {
 
           {/* 可选设置默认收起(2026-12-11 简化):普通用户打开就是「拍照 → 开始批改」,
               学科/满分不填也能出结果(后端按整卷 100 分兜底),需要时再展开。 */}
-          <details className="group rounded-md border border-stroke-subtle">
+          <details className="group rounded-md">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-label text-muted-foreground">
               <span className="truncate">
                 {t('settingsSummary', {

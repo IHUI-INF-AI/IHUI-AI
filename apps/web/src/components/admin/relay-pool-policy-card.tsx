@@ -115,7 +115,7 @@ export function RelayPoolPolicyCard() {
               <span className="text-muted-foreground text-label">{t('readOnlyHint')}</span>
             </div>
 
-            <div className="rounded-lg border border-stroke-default">
+            <div className="rounded-lg">
               {data.knobs.map((k) => (
                 <div
                   key={k.name}

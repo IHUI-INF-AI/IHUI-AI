@@ -525,7 +525,7 @@ export default function PageClient({
 
           <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
             {rows.length === 0 ? (
-              <div className="font-[weight:inherit] flex h-full items-center justify-center rounded-lg border border-dashed border-stroke-default text-body text-muted-foreground">
+              <div className="font-[weight:inherit] flex h-full items-center justify-center rounded-lg text-body text-muted-foreground">
                 {busy ? t('loading') : t('emptyResult')}
               </div>
             ) : null}

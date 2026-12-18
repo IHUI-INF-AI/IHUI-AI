@@ -185,7 +185,7 @@ export default function MemberExamSignUpPage() {
           <p className="text-body text-muted-foreground">{t('empty')}</p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-lg border border-stroke-default">
+        <div className="overflow-hidden rounded-lg">
           <div className="overflow-x-auto">
             <table className="w-full text-body">
               <thead className="bg-muted/50 text-left text-label text-muted-foreground">
