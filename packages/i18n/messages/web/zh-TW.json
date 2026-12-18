@@ -8449,6 +8449,8 @@
         "selectedSummary": "已選 {accepted}/{total}",
         "stageFile": "全部暫存",
         "unstageFile": "全部還原",
+        "accept": "接受",
+        "reject": "拒絕",
         "stageHunk": "暫存",
         "unstageHunk": "取消暫存",
         "staged": "已暫存",
@@ -13364,6 +13366,7 @@
     "sourceClaudeAiHint": "支援 .json 檔案"
   },
   "commandPalette": {
+    "searchAll": "搜尋「{query}」的全部結果",
     "groups": {
       "mode": "模式",
       "navigate": "導覽",
@@ -14315,6 +14318,9 @@
     "navTools": "工具",
     "noData": "暫無資料",
     "notifications": {
+    "loadErrorTitle": "通知設定載入失敗",
+    "saveErrorTitle": "通知設定儲存失敗",
+    "retrySave": "重新儲存",
       "loading": "加載中...",
       "saveBtn": "保存設置",
       "saved": "設置已保存",
@@ -28950,6 +28956,7 @@
       "query": "查詢",
       "confirm": "確認",
       "loading": "載入中…",
+      "retry": "重試",
       "cancel": "取消",
       "save": "保存",
       "notes": "備註",
@@ -29009,6 +29016,7 @@
       "noItems": "未識別到明細,請在臺賬編輯中手工補錄"
     },
     "detail": {
+      "loadFailed": "採購單詳情載入失敗",
       "supplierLabel": "供應商:",
       "dateLabel": "採購日期:",
       "receiptNoLabel": "單號:",

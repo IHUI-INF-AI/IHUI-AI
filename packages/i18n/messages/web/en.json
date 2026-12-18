@@ -8449,6 +8449,8 @@
         "selectedSummary": "{accepted}/{total} selected",
         "stageFile": "Stage all",
         "unstageFile": "Unstage all",
+        "accept": "Accept",
+        "reject": "Reject",
         "stageHunk": "Stage",
         "unstageHunk": "Unstage",
         "staged": "Staged",
@@ -13374,6 +13376,7 @@
     "sourceClaudeAiHint": "Supports .json files"
   },
   "commandPalette": {
+    "searchAll": "Search all results for \"{query}\"",
     "groups": {
       "mode": "Mode",
       "navigate": "Navigate",
@@ -14325,6 +14328,9 @@
     "navTools": "Tools",
     "noData": "No data available",
     "notifications": {
+    "loadErrorTitle": "Failed to load notification settings",
+    "saveErrorTitle": "Failed to save notification settings",
+    "retrySave": "Save again",
       "loading": "Loading...",
       "saveBtn": "Save Settings",
       "saved": "Settings saved",
@@ -28972,6 +28978,7 @@
       "query": "Search",
       "confirm": "Confirm",
       "loading": "Loading…",
+      "retry": "Retry",
       "cancel": "Cancel",
       "save": "Save",
       "notes": "Notes",
@@ -29031,6 +29038,7 @@
       "noItems": "No line items recognized; add them manually in the ledger editor"
     },
     "detail": {
+      "loadFailed": "Failed to load procurement detail",
       "supplierLabel": "Supplier:",
       "dateLabel": "Purchase Date:",
       "receiptNoLabel": "Receipt No.:",

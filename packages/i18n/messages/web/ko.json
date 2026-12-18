@@ -8479,6 +8479,8 @@
         "selectedSummary": "{accepted}/{total} 선택됨",
         "stageFile": "전체 스테이징",
         "unstageFile": "전체 스테이징 해제",
+        "accept": "수락",
+        "reject": "거부",
         "stageHunk": "스테이징",
         "unstageHunk": "스테이징 해제",
         "staged": "스테이징됨",
@@ -13394,6 +13396,7 @@
     "noValidContent": "가져올 수 있는 유효한 콘텐츠가 없습니다"
   },
   "commandPalette": {
+    "searchAll": "\"{query}\" 전체 결과 검색",
     "groups": {
       "mode": "모드",
       "navigate": "탐색",
@@ -14345,6 +14348,9 @@
     "navTools": "도구",
     "noData": "데이터 없음",
     "notifications": {
+    "loadErrorTitle": "알림 설정을 불러오지 못했습니다",
+    "saveErrorTitle": "알림 설정 저장에 실패했습니다",
+    "retrySave": "다시 저장",
       "loading": "로딩 중...",
       "saveBtn": "설정 저장",
       "saved": "설정이 저장되었습니다",
@@ -28776,6 +28782,7 @@
       "query": "조회",
       "confirm": "확인",
       "loading": "로딩 중…",
+      "retry": "다시 시도",
       "cancel": "취소",
       "save": "저장",
       "notes": "비고",
@@ -28835,6 +28842,7 @@
       "noItems": "명세가 인식되지 않았습니다. 장부 편집에서 수동으로 입력하세요"
     },
     "detail": {
+      "loadFailed": "구매 전표 상세를 불러오지 못했습니다",
       "supplierLabel": "공급업체:",
       "dateLabel": "구매 날짜:",
       "receiptNoLabel": "전표 번호:",

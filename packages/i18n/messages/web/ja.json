@@ -8479,6 +8479,8 @@
         "selectedSummary": "{accepted}/{total} 選択中",
         "stageFile": "すべてステージ",
         "unstageFile": "すべてステージ解除",
+        "accept": "承認",
+        "reject": "拒否",
         "stageHunk": "ステージ",
         "unstageHunk": "ステージ解除",
         "staged": "ステージ済み",
@@ -13394,6 +13396,7 @@
     "noValidContent": "インポート可能な有効なコンテンツなし"
   },
   "commandPalette": {
+    "searchAll": "「{query}」の検索結果をすべて表示",
     "groups": {
       "mode": "モード",
       "navigate": "ナビゲート",
@@ -14345,6 +14348,9 @@
     "navTools": "ツール",
     "noData": "データなし",
     "notifications": {
+    "loadErrorTitle": "通知設定の読み込みに失敗しました",
+    "saveErrorTitle": "通知設定の保存に失敗しました",
+    "retrySave": "再保存",
       "loading": "読み込み中...",
       "saveBtn": "設定を保存",
       "saved": "設定を保存しました",
@@ -19067,6 +19073,7 @@
     }
   },
   "mcp": {
+    "delete": "削除",
     "addServer": "外部ツールを追加",
     "avgDuration": "平均時間",
     "calls": "呼び出し回数",
@@ -28782,6 +28789,7 @@
       "query": "検索",
       "confirm": "確認",
       "loading": "読み込み中…",
+      "retry": "再試行",
       "cancel": "キャンセル",
       "save": "保存",
       "notes": "備考",
@@ -28841,6 +28849,7 @@
       "noItems": "明細が認識されませんでした。台帳編集で手入力してください"
     },
     "detail": {
+      "loadFailed": "仕入れ伝票の詳細の読み込みに失敗しました",
       "supplierLabel": "仕入先:",
       "dateLabel": "購入日:",
       "receiptNoLabel": "伝票番号:",

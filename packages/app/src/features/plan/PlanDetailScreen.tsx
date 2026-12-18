@@ -92,10 +92,10 @@ const DIFF_SUMMARY_KEYS: Record<PlanStepChangeKind, string> = {
 
 /** diff 行左侧语义色条走统一描边角色。 */
 const DIFF_STROKE = {
-  added: 'success',
+  added: 'default',
   removed: 'danger',
-  modified: 'warning',
-  unchanged: 'default',
+  modified: 'selected',
+  unchanged: 'subtle',
 } as const
 
 /** noticeBox 内「回到最新」文字色(与 PLAN_PALETTE.amber.fg 同档,复用不另取色)。 */

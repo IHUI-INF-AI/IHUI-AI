@@ -206,6 +206,49 @@ for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
     } else {
       console.error('⚠ --no-guard:本次入库跳过 UI 单源/根目录守门(审计可见)')
     }
+    // 2026-12-18 立(实证):locale 整文件写入会把并发腿刚补的键静默带回旧版本 —— 当日
+    // models.contact.* 与 ai.pane.diffHunk.* 共 15 键因此消失,端上直接回显键名。
+    // 这里只**告警不拦**(拦会挡住正当清理),把"本次入库将少哪些键"摊在输出里,
+    // 台账 scripts/data/i18n-key-removals.json 已声明的删键不报。
+    {
+      const LOCALE_RE = /^packages\/i18n\/messages\/[^/]+\/[^/]+\.json$/
+      const flattenKeys = (o, prefix = '') => {
+        const out = []
+        for (const k of Object.keys(o)) {
+          const v = o[k]
+          const np = prefix ? `${prefix}.${k}` : k
+          if (v && typeof v === 'object' && !Array.isArray(v)) out.push(...flattenKeys(v, np))
+          else out.push(np)
+        }
+        return out
+      }
+      const declared = new Set()
+      try {
+        const ledger = JSON.parse(readFileSync(join(CWD, 'scripts/data/i18n-key-removals.json'), 'utf8'))
+        for (const r of ledger.removals ?? []) for (const k of r.keys ?? []) declared.add(`${r.file}:${k}`)
+      } catch {
+        /* 台账缺失不阻断,退化为全部告警 */
+      }
+      for (const e of entries) {
+        if (!e.blob || !LOCALE_RE.test(e.rel)) continue
+        let parentKeys, nextKeys
+        try {
+          parentKeys = new Set(flattenKeys(JSON.parse(git(['show', `HEAD:${e.rel}`]))))
+        } catch {
+          continue
+        }
+        try {
+          nextKeys = new Set(flattenKeys(JSON.parse(git(['cat-file', '-p', e.blob]))))
+        } catch {
+          continue
+        }
+        const lost = [...parentKeys].filter((k) => !nextKeys.has(k) && !declared.has(`${e.rel}:${k}`))
+        if (lost.length) {
+          console.warn(`⚠ ${e.rel} 本次入库将少 ${lost.length} 键(台账未见声明):${lost.slice(0, 8).join(', ')}${lost.length > 8 ? ' …' : ''}`)
+          console.warn('  多半是拿旧副本整文件覆盖了并发腿的新增;先 git show HEAD:<file> 取最新内容再加改动。')
+        }
+      }
+    }
     const commit = g2(['commit-tree', tree, '-p', parent, '-m', message])
     // CAS:确认 HEAD 还是 we 读到的父提交,否则重来(并发腿推进了)
     if (git(['rev-parse', 'HEAD']) !== parent) {
