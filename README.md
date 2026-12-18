@@ -88,6 +88,8 @@ Wip snapshot restores are guarded by [`scripts/check-wip-snapshot-merge.mjs`](./
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-19**
+- 🐞 修复:/automations 改按默认导入引自媒体任务面板（修复生产构建 Export 不存在） (67ee6ae3cf)
+- ♻️ 重构:页面治理第一批 — 收口三族标签条(市场7→4/知识5→3/智能体10→4)并清理四处同名导航词条 (fd15629e76)
 - 🐞 修复:站内消息角标改为真实未读数字，99+封顶 (f1401ec308)
 - 🔧 工程/其他:删除已并入自动化中心的旧自媒体自动化页 (7bb88a4a8d)
 - 🐞 修复:退役旧自媒体自动化页并将任务管理并入 /automations [i18n-删键放行] (f31e07a1b7)
