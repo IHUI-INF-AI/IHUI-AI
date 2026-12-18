@@ -14387,7 +14387,7 @@
       "enabledToast": "Key enabled",
       "resetToast": "Key reset. Please save the new Secret",
       "windowsCleared": "Cleared {count} window counters",
-      "title": "API Key Management",
+      "title": "Relay API Keys",
       "subtitle": "Create, revoke and reset relay API Keys",
       "createKey": "New Key",
       "statusActive": "Active",
@@ -14703,7 +14703,7 @@
     "renew": "Renew",
     "renewSuccess": "Renewal successful",
     "subtitle": "Manage current plan, renewal, and upgrades",
-    "title": "Subscription",
+    "title": "Developer Plan Subscription",
     "upgrade": "Upgrade",
     "upgradePlans": "Available upgrades",
     "upgradeSuccess": "Plan upgraded"
@@ -29439,7 +29439,7 @@
     "publishSubmit": "Submit content for publishing"
   },
   "apiKeysPage": {
-    "title": "My API Keys",
+    "title": "Platform API Keys",
     "createKey": "Create Key",
     "loadFailedDetail": "Load failed: {message}",
     "emptyTitle": "No API keys yet",
