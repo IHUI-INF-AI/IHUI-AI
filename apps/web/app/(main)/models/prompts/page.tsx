@@ -54,7 +54,8 @@ import {
   updatePrompt,
 } from '@ihui/api-client'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AuthGatePrompt, PageShell } from '@/components/common'
+import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface PromptSummary {
   name: string
@@ -360,18 +361,14 @@ export default function PromptsPage() {
                 <span className="ml-2 text-body text-muted-foreground">{t('prompts.loading')}</span>
               </div>
             ) : error ? (
-              <div className="flex flex-col items-center gap-2 py-12">
-                <p className="text-body text-destructive">{t('prompts.messages.loadFailed')}</p>
-                <p className="text-label text-muted-foreground">{error}</p>
-                <Button variant="outline" size="sm" onClick={loadPrompts}>
-                  {t('retry')}
-                </Button>
-              </div>
+              <ErrorState
+                message={t('prompts.messages.loadFailed')}
+                hint={error}
+                onRetry={() => void loadPrompts()}
+                retryLabel={t('retry')}
+              />
             ) : filtered.length === 0 ? (
-              <div className="flex flex-col items-center gap-2 py-12">
-                <FileText className="h-8 w-8 text-muted-foreground/40" />
-                <p className="text-body text-muted-foreground">{t('prompts.empty')}</p>
-              </div>
+              <Empty icon={FileText} title={t('prompts.empty')} />
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-body">

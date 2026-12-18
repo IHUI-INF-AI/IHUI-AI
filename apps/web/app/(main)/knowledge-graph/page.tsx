@@ -25,7 +25,8 @@ import { ArrowLeft, Loader2, Network, Sparkles, Trash2, AlertCircle } from 'luci
 import { apiOrThrow } from '@/lib/api'
 import { Button, Card, CardHeader, CardTitle, CardContent, CardFooter } from '@ihui/ui-react'
 import { Textarea } from '@/components/form'
-import { AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { cn } from '@/lib/utils'
 
@@ -94,6 +95,7 @@ export default function KnowledgeGraphPage() {
     refetchOnWindowFocus: false,
     enabled: allow,
   })
+  const graphRefetch = graphQuery.refetch
 
   const buildMutation = useMutation({
     mutationFn: (input: string) =>
@@ -256,11 +258,14 @@ export default function KnowledgeGraphPage() {
                 {tCommon('loading')}
               </div>
             ) : graphQuery.isError ? (
-              <div className="py-8 text-center text-body text-destructive">{tCommon('error')}</div>
+              <ErrorState
+                message={tCommon('error')}
+                hint={graphQuery.error instanceof Error ? graphQuery.error.message : undefined}
+                onRetry={() => void graphRefetch()}
+                retryLabel="重试"
+              />
             ) : entities.length === 0 ? (
-              <div className="py-8 text-center text-body text-muted-foreground">
-                {t('emptyState')}
-              </div>
+              <Empty icon={Network} title={t('emptyState')} />
             ) : (
               <div className="overflow-auto rounded-md bg-muted/30">
                 <svg
