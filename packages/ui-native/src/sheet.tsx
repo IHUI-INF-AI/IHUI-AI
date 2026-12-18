@@ -16,10 +16,6 @@ import {
 import { AppModal } from './app-modal'
 import { useAppColorScheme } from './color-scheme'
 import {
-<<<<<<< 772316c1b119718b40ef33955fdcff751272a3e7
-  ELEVATION_STEPS,
-=======
->>>>>>> 27f2aaa57f2b55af5a33916dffd205f3483e6572
   STROKE_WIDTH,
   rnDarkTokens,
   rnLightTokens,
@@ -65,6 +61,13 @@ export interface SheetProps {
    * 紧凑列表(每行自带内边距)或字段自带下边距的表单传 false,免间距叠成 24。
    */
   contentGap?: boolean
+  /**
+   * 浮空卡片档(2026-12-18 李总定档):给一个宽度,面板就收成一张水平居中、
+   * 四角圆角、离顶部留呼吸的小卡片;不给则维持贴边通栏。
+   * 宽度内部再按视口夹一层(左右各留 SHEET_FLOAT_MARGIN),小屏不会溢出。
+   * 顶部搜索面板用这一档:要的是"从上面滑下来的独立小弹窗",不是横跨整屏的通栏。
+   */
+  floatingWidth?: number
 }
 
 const ANIM_DURATION = SHEET_ANIM_DURATION_MS
@@ -91,9 +94,10 @@ export function Sheet({
   showHandle,
   overlay = 'dim',
   contentGap = true,
+  floatingWidth: floatingWidthProp,
 }: SheetProps) {
-  // 旋转/分屏后窗口高度会变,隐藏位移必须取当次值
-  const { height: screenHeight } = useWindowDimensions()
+  // 旋转/分屏后窗口尺寸会变,隐藏位移与浮空居中位置都必须取当次值
+  const { height: screenHeight, width: screenWidth } = useWindowDimensions()
   const dark = useAppColorScheme() === 'dark'
   const tk = dark ? rnDarkTokens : rnLightTokens
   const maxHeightStyle = useDialogMaxHeightStyle(heightRatio)
@@ -160,7 +164,6 @@ export function Sheet({
   const translateY = Animated.add(baseTranslate, dragTranslate)
 
   const close = () => onOpenChange?.(false)
-<<<<<<< 772316c1b119718b40ef33955fdcff751272a3e7
   // 浮空卡片:宽度由调用方给,内部按视口夹一层,并水平居中
   const floatWidth = floatingWidthProp
     ? Math.min(floatingWidthProp, screenWidth - rnSpacing.lg * 2)
@@ -176,10 +179,6 @@ export function Sheet({
     : side === 'bottom'
       ? { bottom: 0, left: 0, right: 0 }
       : { top: 0, left: 0, right: 0 }
-=======
-  // 贴哪条边:走 style(Animated.View 的 className 不着地,见渲染处注释)
-  const anchorStyle = side === 'bottom' ? { bottom: 0 } : { top: 0 }
->>>>>>> 27f2aaa57f2b55af5a33916dffd205f3483e6572
 
   return (
     <AppModal visible={modalVisible} variant="none" onRequestClose={close}>
@@ -211,21 +210,23 @@ export function Sheet({
           onResponderRelease={(e) => e.stopPropagation()}
           // 几何一律走 style:Animated.View 上的 className 在本仓不吃(NativeWind 未给它注册 cssInterop,
           // 2026-12-18 实测面板拿到 0 几何,退化成文档流里一条,遮罩高度跟着塌成内容高)
+          // 左右贴边由 anchorStyle 统一给(通栏 0/0,浮空卡片给具体 left+width)
           style={[
-            { position: 'absolute', left: 0, right: 0, transform: [{ translateY }] },
+            { position: 'absolute', transform: [{ translateY }] },
             anchorStyle,
             maxHeightStyle,
           ]}
         >
           <View
             // 面板外观一律走 style:packages/ui-native 的 className 在 web 端不落地(实测面板拿到
-<<<<<<< 772316c1b119718b40ef33955fdcff751272a3e7
-            // 零背景零内距,内容直接摊在页面上)。投影同样走 ELEVATION_STEPS,原生端 shadow-* 类
-            // 里的 var(--shadow-elevation-*) 无法解析。
-            style={[
-              {
-                backgroundColor: tk.surface.card,
-                padding: SHEET_PADDING_PX,
+            // 零背景零内距,内容直接摊在页面上)。表面走「纯色面 + 中性描边」零投影口径,与 ModalPanel
+            // 一致:模态 Sheet 悬在遮罩上,靠遮罩压暗 + 描边分层已足够;投影门禁 rn-shadow-scope
+            // 禁止静息/模态面板挂投影(贴边面板的阴影也会被自身边界裁掉)。
+            style={{
+              backgroundColor: tk.surface.card,
+              borderWidth: STROKE_WIDTH.base,
+              borderColor: tk.stroke.default,
+              padding: SHEET_PADDING_PX,
                 ...(floating
                   ? {
                       borderTopLeftRadius: rnRadiusFor.panel,
@@ -244,35 +245,7 @@ export function Sheet({
                       }),
                 flexDirection: 'column',
                 gap: contentGap ? SHEET_CONTENT_GAP_PX : 0,
-                // 浮空卡片与页底常同色,投影之外再给 1px 浮层描边(L3 浮层档),边界才立得住
-                ...(floating
-                  ? { borderWidth: STROKE_WIDTH.base, borderColor: tk.stroke.default }
-                  : null),
-              },
-              ELEVATION_STEPS.lg,
-            ]}
-=======
-            // 零背景零内距,内容直接摊在页面上)。表面走「纯色面 + 中性描边」零投影口径,与 ModalPanel
-            // 一致:模态 Sheet 悬在遮罩上,靠遮罩压暗 + 描边分层已足够;投影门禁 rn-shadow-scope
-            // 禁止静息/模态面板挂投影(贴边面板的阴影也会被自身边界裁掉)。
-            style={{
-              backgroundColor: tk.surface.card,
-              borderWidth: STROKE_WIDTH.base,
-              borderColor: tk.stroke.default,
-              padding: SHEET_PADDING_PX,
-              ...(side === 'bottom'
-                ? {
-                    borderTopLeftRadius: rnRadiusFor.panel,
-                    borderTopRightRadius: rnRadiusFor.panel,
-                  }
-                : {
-                    borderBottomLeftRadius: rnRadiusFor.panel,
-                    borderBottomRightRadius: rnRadiusFor.panel,
-                  }),
-              flexDirection: 'column',
-              gap: contentGap ? SHEET_CONTENT_GAP_PX : 0,
             }}
->>>>>>> 27f2aaa57f2b55af5a33916dffd205f3483e6572
           >
             {/* 拖拽手柄:双层结构(外层命中区 + 内层可见细线) */}
             {handleVisible ? (
