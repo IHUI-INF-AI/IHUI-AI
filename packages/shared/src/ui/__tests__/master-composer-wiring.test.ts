@@ -224,8 +224,9 @@ describe('master composer single implementation (Web + RN)', () => {
     expect(src).toContain('shellVoice')
     expect(src).toContain('Keyboard')
     expect(src).toContain('shouldSubmitOnEnter')
-    // 外圈描边只由 shell 承担，内层 TextField 必须清零边框避免双圈
-    expect(src).toContain('borderWidth: 0')
+    // 外圈描边只由 shell 承担，通过 InputShellProvider 让内层 TextField 结构上无法画出双圈
+    expect(src).toContain('InputShellProvider')
+    expect(src).toContain('<InputShellProvider>')
   })
 
   it('Web 与 RN 宿主都只是薄壳，统一渲染同一个 MasterComposer', () => {

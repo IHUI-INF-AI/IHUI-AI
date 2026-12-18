@@ -2,7 +2,13 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useState, type ComponentPropsWithRef } from 'react'
+import {
+  createContext,
+  useContext,
+  useState,
+  type ComponentPropsWithRef,
+  type ReactNode,
+} from 'react'
 import { TextInput, type StyleProp, type TextStyle } from 'react-native'
 import { STROKE_WIDTH, rnRadius } from '@ihui/design-tokens'
 import { INPUT_HEIGHT_PX, INPUT_PADDING_X_PX, INPUT_RADIUS_TIER } from '@ihui/shared/ui/input-spec'
@@ -47,6 +53,20 @@ export type TextFieldProps = Omit<
   onBlur?: ComponentPropsWithRef<typeof TextInput>['onBlur']
 }
 
+/**
+ * RN 端输入壳上下文（与 Web `packages/ui-react` 的 InputShellProvider 同形，单一真相源）：
+ * 外层输入壳已独占唯一描边与聚焦辉光，壳内 TextField 自动切到无边框形态，结构上杜绝双圈。
+ */
+const InputShellContext = createContext(false)
+
+export function InputShellProvider({ children }: { children: ReactNode }) {
+  return <InputShellContext.Provider value={true}>{children}</InputShellContext.Provider>
+}
+
+export function useInInputShell(): boolean {
+  return useContext(InputShellContext)
+}
+
 /** 常态描边占位:宽度恒定,颜色由主题按 stroke 角色给,聚焦只换颜色 ⇒ 零布局跳动。
  *  静息色 = `stroke.default`(输入框专用描边角色,rgba(0,0,0,.14) / 暗 rgba(255,255,255,.16));
  *  此前是 `transparent` ⇒ 全仓 209 处 TextField 在页面上没有任何可见轮廓(2026-11-26 逐页截图实测),
@@ -89,6 +109,7 @@ export function TextField({
   ...rest
 }: TextFieldProps) {
   const [focused, setFocused] = useState(false)
+  const inShell = useInInputShell()
   const tk = getTokens(colorScheme)
   /* input-exempt: TextField 组件本体,包装 TextInput 提供聚焦反馈与受控壳 */
   return (
@@ -99,8 +120,10 @@ export function TextField({
         // 静止描边走输入框专用角色;排在调用方 style 之前,调用方显式给色仍可覆盖。
         { borderColor: tk.stroke.default },
         style,
-        focused ? { borderColor: tk.stroke.focus } : null,
-        focused ? focusedStyle : null,
+        // 处于输入壳内时最后清零边框，外层壳独占唯一描边，阻止任何调用方样式把内圈描边带回来。
+        inShell ? { borderWidth: 0, borderColor: 'transparent' } : null,
+        !inShell && focused ? { borderColor: tk.stroke.focus } : null,
+        !inShell && focused ? focusedStyle : null,
       ]}
       onFocus={(e) => {
         setFocused(true)

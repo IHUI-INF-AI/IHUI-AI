@@ -44,7 +44,7 @@ import {
 } from '@ihui/shared/chat/enter-submit'
 import { MASTER_COMPOSER_SPEC } from '@ihui/shared/ui/master-composer-spec'
 import { Button, Loading, Tappable } from '@ihui/ui-native'
-import { TextField } from './TextField'
+import { InputShellProvider, TextField } from './TextField'
 import { VoiceWaveform, type VoiceWaveformLevel } from './VoiceWaveform'
 import {
   MASTER_COMPOSER_DEFAULT_INPUT_HEIGHT as DEFAULT_INPUT_HEIGHT,
@@ -314,8 +314,6 @@ export function MasterComposer({
       includeFontPadding: false,
       color: tk.text.primary,
       backgroundColor: 'transparent',
-      // 外圈描边由 shell 唯一承担，内层 TextField 只禁用自带边框，避免双圈。
-      borderWidth: 0,
     }
     if (Platform.OS === 'web') {
       return [
@@ -537,160 +535,162 @@ export function MasterComposer({
   return (
     <View style={styles.root} testID={testID}>
       {headerSlot}
-      <View style={rootStyle}>
-        {voiceUiActive ? null : (
-          <View
-            style={styles.expandHandleHit}
-            {...resizePanResponder.panHandlers}
-            accessible
-            accessibilityRole="adjustable"
-            accessibilityLabel="调整输入框高度"
-            accessibilityActions={[
-              { name: 'increment', label: '调高输入框' },
-              { name: 'decrement', label: '调低输入框' },
-            ]}
-            onAccessibilityAction={(event) => {
-              const action = event.nativeEvent.actionName
-              if (action !== 'increment' && action !== 'decrement') return
-              const step = SPEC.handle.dragStep
-              setResizedHeight((height) =>
-                clampHeight(
-                  (height ?? inputHeightRef.current) + (action === 'increment' ? step : -step),
-                ),
-              )
-            }}
-          >
+      <InputShellProvider>
+        <View style={rootStyle}>
+          {voiceUiActive ? null : (
             <View
-              pointerEvents="none"
-              style={[
-                styles.expandHandle,
-                { borderColor: tk.stroke.default, backgroundColor: tk.surface.card },
+              style={styles.expandHandleHit}
+              {...resizePanResponder.panHandlers}
+              accessible
+              accessibilityRole="adjustable"
+              accessibilityLabel="调整输入框高度"
+              accessibilityActions={[
+                { name: 'increment', label: '调高输入框' },
+                { name: 'decrement', label: '调低输入框' },
               ]}
-            />
-          </View>
-        )}
-
-        <View style={[styles.textRow, voiceUiActive ? styles.textRowVoice : null]}>
-          {voiceUiActive ? (
-            <View style={styles.voiceAreaInShell}>
-              {voiceTranscribing ? (
-                <View style={styles.transcribingRow}>
-                  <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
-                  <Text style={[styles.voiceAreaText, { color: tk.text.secondary }]}>
-                    {voiceTranscribingLabel}
-                  </Text>
-                </View>
-              ) : (
-                <View style={styles.voiceRecordingRow}>
-                  <VoiceWaveform active level={voiceLevel} color={tk.text.primary} />
-                  <View style={styles.voiceRecordingMeta}>
-                    <Text
-                      style={[styles.voiceRecordingText, { color: tk.text.primary }]}
-                      numberOfLines={1}
-                    >
-                      {voiceRecordingLabel ?? '松开发送'}
-                    </Text>
-                    <Text
-                      style={[styles.voiceRecordingTimer, { color: tk.text.secondary }]}
-                      numberOfLines={1}
-                    >
-                      {formatDuration(voiceDuration)}
-                    </Text>
-                  </View>
-                </View>
-              )}
+              onAccessibilityAction={(event) => {
+                const action = event.nativeEvent.actionName
+                if (action !== 'increment' && action !== 'decrement') return
+                const step = SPEC.handle.dragStep
+                setResizedHeight((height) =>
+                  clampHeight(
+                    (height ?? inputHeightRef.current) + (action === 'increment' ? step : -step),
+                  ),
+                )
+              }}
+            >
+              <View
+                pointerEvents="none"
+                style={[
+                  styles.expandHandle,
+                  { borderColor: tk.stroke.default, backgroundColor: tk.surface.card },
+                ]}
+              />
             </View>
-          ) : (
-            <>
-              {Platform.OS === 'web' ? (
-                <View style={styles.voiceTouchArea}>{inputNode}</View>
-              ) : (
-                <Tappable
-                  style={styles.voiceTouchArea}
-                  delayLongPress={450}
-                  onLongPress={
-                    voiceMode === 'tap'
-                      ? () => {
-                          Keyboard.dismiss()
-                          onVoiceStart?.()
-                        }
-                      : undefined
-                  }
-                  onPressOut={
-                    voiceMode === 'tap'
-                      ? () => {
-                          if (voiceRecording || voiceTranscribing) onVoiceEnd?.()
-                        }
-                      : undefined
-                  }
-                  onPress={() => {
-                    inputRef.current?.focus?.()
-                  }}
-                  accessibilityLabel={placeholder}
-                >
-                  <View pointerEvents="none" style={styles.inputColumn}>
-                    {inputNode}
-                  </View>
-                </Tappable>
-              )}
-              {value.length > 0 ? (
-                /* button-exempt: 悬浮在输入框内的清除钮需与卡片同底色遮住正文，属浮层身份色 */
-                <Button
-                  variant="icon-muted"
-                  size="icon-3xs"
-                  style={[
-                    styles.clearInTextRow,
-                    {
-                      backgroundColor: tk.surface.card,
-                      width: SPEC.input.clearButton,
-                      height: SPEC.input.clearButton,
-                    },
-                  ]}
-                  onPress={() => onChangeText('')}
-                  disabled={disabled || loading}
-                  hitSlop={4}
-                  accessibilityRole="button"
-                  accessibilityLabel={clearLabel}
-                >
-                  <Brush size={ICON_SIZES.sm} color={tk.text.secondary} />
-                </Button>
-              ) : null}
-              {value.length > 0 ? (
-                <Text
-                  style={[
-                    styles.counterInTextRow,
-                    {
-                      backgroundColor: tk.surface.card,
-                      color: withAlpha(tk.text.secondary, SPEC.input.counterOpacity),
-                    },
-                  ]}
-                  numberOfLines={1}
-                >
-                  {charCountLabel ? charCountLabel(value.length) : `${value.length} 字符`}
-                </Text>
-              ) : null}
-            </>
           )}
-        </View>
 
-        <View
-          style={[
-            voiceUiActive ? styles.toolbarRowVoiceHidden : styles.toolbarRow,
-            voiceUiActive ? null : { borderColor: 'transparent' },
-          ]}
-          pointerEvents={voiceUiActive ? 'box-none' : 'auto'}
-          accessibilityElementsHidden={voiceUiActive}
-          importantForAccessibility={voiceUiActive ? 'no-hide-descendants' : 'auto'}
-        >
-          {voiceUiActive ? null : plusButton}
-          {voiceUiActive ? null : <View style={styles.toolbarSpacer} />}
-          {voiceButton}
-          {voiceUiActive ? null : modelSlot ? (
-            <View style={styles.modelSlot}>{modelSlot}</View>
-          ) : null}
-          {voiceUiActive ? null : sendInShellNode}
+          <View style={[styles.textRow, voiceUiActive ? styles.textRowVoice : null]}>
+            {voiceUiActive ? (
+              <View style={styles.voiceAreaInShell}>
+                {voiceTranscribing ? (
+                  <View style={styles.transcribingRow}>
+                    <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
+                    <Text style={[styles.voiceAreaText, { color: tk.text.secondary }]}>
+                      {voiceTranscribingLabel}
+                    </Text>
+                  </View>
+                ) : (
+                  <View style={styles.voiceRecordingRow}>
+                    <VoiceWaveform active level={voiceLevel} color={tk.text.primary} />
+                    <View style={styles.voiceRecordingMeta}>
+                      <Text
+                        style={[styles.voiceRecordingText, { color: tk.text.primary }]}
+                        numberOfLines={1}
+                      >
+                        {voiceRecordingLabel ?? '松开发送'}
+                      </Text>
+                      <Text
+                        style={[styles.voiceRecordingTimer, { color: tk.text.secondary }]}
+                        numberOfLines={1}
+                      >
+                        {formatDuration(voiceDuration)}
+                      </Text>
+                    </View>
+                  </View>
+                )}
+              </View>
+            ) : (
+              <>
+                {Platform.OS === 'web' ? (
+                  <View style={styles.voiceTouchArea}>{inputNode}</View>
+                ) : (
+                  <Tappable
+                    style={styles.voiceTouchArea}
+                    delayLongPress={450}
+                    onLongPress={
+                      voiceMode === 'tap'
+                        ? () => {
+                            Keyboard.dismiss()
+                            onVoiceStart?.()
+                          }
+                        : undefined
+                    }
+                    onPressOut={
+                      voiceMode === 'tap'
+                        ? () => {
+                            if (voiceRecording || voiceTranscribing) onVoiceEnd?.()
+                          }
+                        : undefined
+                    }
+                    onPress={() => {
+                      inputRef.current?.focus?.()
+                    }}
+                    accessibilityLabel={placeholder}
+                  >
+                    <View pointerEvents="none" style={styles.inputColumn}>
+                      {inputNode}
+                    </View>
+                  </Tappable>
+                )}
+                {value.length > 0 ? (
+                  /* button-exempt: 悬浮在输入框内的清除钮需与卡片同底色遮住正文，属浮层身份色 */
+                  <Button
+                    variant="icon-muted"
+                    size="icon-3xs"
+                    style={[
+                      styles.clearInTextRow,
+                      {
+                        backgroundColor: tk.surface.card,
+                        width: SPEC.input.clearButton,
+                        height: SPEC.input.clearButton,
+                      },
+                    ]}
+                    onPress={() => onChangeText('')}
+                    disabled={disabled || loading}
+                    hitSlop={4}
+                    accessibilityRole="button"
+                    accessibilityLabel={clearLabel}
+                  >
+                    <Brush size={ICON_SIZES.sm} color={tk.text.secondary} />
+                  </Button>
+                ) : null}
+                {value.length > 0 ? (
+                  <Text
+                    style={[
+                      styles.counterInTextRow,
+                      {
+                        backgroundColor: tk.surface.card,
+                        color: withAlpha(tk.text.secondary, SPEC.input.counterOpacity),
+                      },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {charCountLabel ? charCountLabel(value.length) : `${value.length} 字符`}
+                  </Text>
+                ) : null}
+              </>
+            )}
+          </View>
+
+          <View
+            style={[
+              voiceUiActive ? styles.toolbarRowVoiceHidden : styles.toolbarRow,
+              voiceUiActive ? null : { borderColor: 'transparent' },
+            ]}
+            pointerEvents={voiceUiActive ? 'box-none' : 'auto'}
+            accessibilityElementsHidden={voiceUiActive}
+            importantForAccessibility={voiceUiActive ? 'no-hide-descendants' : 'auto'}
+          >
+            {voiceUiActive ? null : plusButton}
+            {voiceUiActive ? null : <View style={styles.toolbarSpacer} />}
+            {voiceButton}
+            {voiceUiActive ? null : modelSlot ? (
+              <View style={styles.modelSlot}>{modelSlot}</View>
+            ) : null}
+            {voiceUiActive ? null : sendInShellNode}
+          </View>
         </View>
-      </View>
+      </InputShellProvider>
       {disclaimer ? (
         <Text style={[styles.disclaimer, { color: tk.text.tertiary }]}>{disclaimer}</Text>
       ) : null}

@@ -26,7 +26,7 @@ import { render, fireEvent } from '@testing-library/react'
 
 import { rnDarkTokens, rnLightTokens } from '@ihui/design-tokens'
 
-import { TextField } from '../src/components/TextField'
+import { InputShellProvider, TextField } from '../src/components/TextField'
 import { AgentChatScreen } from '../src/features/agent-chat/AgentChatScreen'
 
 // 图标走通用替身（任意图标名都放行），不再维护白名单：
@@ -84,8 +84,8 @@ vi.mock('react-native', async (importOriginal) => {
     )
   const StyleSheet = { flatten, create: (s: unknown) => s }
   return {
-
-    ...actual,    useColorScheme: () => 'light',
+    ...actual,
+    useColorScheme: () => 'light',
     ScrollView: (p: { children?: unknown }) => createElement('div', null, p.children as never),
     TextInput,
     Image,
@@ -175,6 +175,22 @@ describe('TextField 聚焦描边', () => {
     fireEvent.blur(input)
     expect(inCalls).toBe(1)
     expect(outCalls).toBe(1)
+  })
+
+  it('处于 InputShellProvider 内时自动清零边框，聚焦也不画内圈，避免外层壳双圈', () => {
+    const r = render(
+      createElement(
+        InputShellProvider,
+        null,
+        createElement(TextField, { colorScheme: 'light', placeholder: 'p' } as never),
+      ),
+    )
+    const input = r.container.querySelector('[data-testid="rn-textinput"]') as HTMLElement
+    expect(input).toBeTruthy()
+    expect(styleOf(input).borderWidth).toBe(0)
+    fireEvent.focus(input)
+    expect(styleOf(input).borderWidth).toBe(0)
+    expect(styleOf(input).borderColor).toBe('transparent')
   })
 })
 
