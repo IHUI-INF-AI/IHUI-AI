@@ -77,6 +77,8 @@ import type {
   RosterItem,
   FeeReminder,
   ReminderStats,
+} from './finance-shared'
+import {
   BILLING_CYCLE_MAP,
   TUITION_STATUS_MAP,
   TUITION_STATUS_COLOR_MAP,

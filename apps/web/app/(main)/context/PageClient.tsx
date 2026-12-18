@@ -41,7 +41,7 @@ export default function ContextOverviewPage() {
   const vizQ = useQuery({
     queryKey: ['context', 'visualization', 'overview'],
     enabled: allow,
-    queryFn: fetchVisualization,
+    queryFn: () => fetchVisualization(),
   })
 
   const [sources, setSources] = React.useState<ContextSource[]>([])
