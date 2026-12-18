@@ -34072,5 +34072,25 @@
     "loading": "읽는 중…",
     "noDetails": "아직 실행 상세가 없습니다",
     "stepFallback": "실행"
+  },
+  "masterComposerExtra": {
+    "filesMore": " 등 총 {count}개 파일",
+    "rejectUnsupported": "{names}{more}: 이 파일 형식은 지원하지 않습니다",
+    "rejectTooLarge": "{names}{more}: 50MB를 초과합니다",
+    "rejectTooMany": "{names}{more}: 메시지당 첨부 개수 한도를 초과합니다",
+    "someRejected": "일부 첨부를 추가하지 못했습니다",
+    "attachmentsUploading": "첨부 업로드 중",
+    "attachmentsUploadFailed": "일부 첨부 업로드 실패",
+    "waitUploadDesc": "첨부 누락을 막기 위해 모든 업로드가 끝난 뒤 보내세요.",
+    "fixFailedDesc": "실패한 첨부를 제거하거나 다시 시도한 뒤 보내세요.",
+    "uploading": "업로드 중",
+    "retryUpload": "업로드 실패, 다시 시도",
+    "removeAttachmentAria": "{label} 제거",
+    "addAttachment": "첨부 추가",
+    "newChat": "새 대화",
+    "clearInput": "입력 지우기",
+    "interruptSend": "중단하고 보내기",
+    "collapsePanel": "패널 접기",
+    "expandPanel": "패널 펼치기"
   }
 }

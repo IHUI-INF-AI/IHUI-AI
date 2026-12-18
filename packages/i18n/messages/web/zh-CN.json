@@ -34079,5 +34079,25 @@
     "loading": "读取中…",
     "noDetails": "还没有执行明细",
     "stepFallback": "执行"
+  },
+  "masterComposerExtra": {
+    "filesMore": " 等 {count} 个文件",
+    "rejectUnsupported": "{names}{more}这种文件不支持",
+    "rejectTooLarge": "{names}{more}超过 50MB",
+    "rejectTooMany": "{names}{more}超出单条消息附件数量上限",
+    "someRejected": "有些附件没加上",
+    "attachmentsUploading": "附件还在上传",
+    "attachmentsUploadFailed": "有附件上传失败",
+    "waitUploadDesc": "等全部上传完再发送，避免附件漏掉。",
+    "fixFailedDesc": "移除或重试失败的附件后再发送。",
+    "uploading": "上传中",
+    "retryUpload": "上传失败，重试",
+    "removeAttachmentAria": "移除 {label}",
+    "addAttachment": "添加附件",
+    "newChat": "新对话",
+    "clearInput": "清空输入",
+    "interruptSend": "打断并发送",
+    "collapsePanel": "收起面板",
+    "expandPanel": "展开面板"
   }
 }

@@ -34079,5 +34079,25 @@
     "loading": "讀取中…",
     "noDetails": "還沒有執行明細",
     "stepFallback": "執行"
+  },
+  "masterComposerExtra": {
+    "filesMore": " 等 {count} 個檔案",
+    "rejectUnsupported": "{names}{more}這種檔案不支援",
+    "rejectTooLarge": "{names}{more}超過 50MB",
+    "rejectTooMany": "{names}{more}超出單則訊息附件數量上限",
+    "someRejected": "有些附件沒加上",
+    "attachmentsUploading": "附件還在上傳",
+    "attachmentsUploadFailed": "有附件上傳失敗",
+    "waitUploadDesc": "等全部上傳完再發送，避免附件漏掉。",
+    "fixFailedDesc": "移除或重試失敗的附件後再發送。",
+    "uploading": "上傳中",
+    "retryUpload": "上傳失敗，重試",
+    "removeAttachmentAria": "移除 {label}",
+    "addAttachment": "新增附件",
+    "newChat": "新對話",
+    "clearInput": "清空輸入",
+    "interruptSend": "打斷並發送",
+    "collapsePanel": "收起面板",
+    "expandPanel": "展開面板"
   }
 }

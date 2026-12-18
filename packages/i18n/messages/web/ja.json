@@ -34073,5 +34073,25 @@
     "loading": "読み込み中…",
     "noDetails": "実行明細はまだありません",
     "stepFallback": "実行"
+  },
+  "masterComposerExtra": {
+    "filesMore": " ほか計 {count} ファイル",
+    "rejectUnsupported": "{names}{more}：このファイル形式には対応していません",
+    "rejectTooLarge": "{names}{more}：50MB を超えています",
+    "rejectTooMany": "{names}{more}：1 メッセージの添付数上限を超えています",
+    "someRejected": "一部の添付を追加できませんでした",
+    "attachmentsUploading": "添付をアップロード中",
+    "attachmentsUploadFailed": "添付のアップロードに失敗しました",
+    "waitUploadDesc": "添付漏れを防ぐため、すべてのアップロード完了後に送信してください。",
+    "fixFailedDesc": "失敗した添付を削除または再試行してから送信してください。",
+    "uploading": "アップロード中",
+    "retryUpload": "アップロード失敗、再試行",
+    "removeAttachmentAria": "{label}を削除",
+    "addAttachment": "添付を追加",
+    "newChat": "新しい会話",
+    "clearInput": "入力をクリア",
+    "interruptSend": "中断して送信",
+    "collapsePanel": "パネルを閉じる",
+    "expandPanel": "パネルを開く"
   }
 }

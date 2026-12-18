@@ -34069,5 +34069,25 @@
     "loading": "Loading…",
     "noDetails": "No execution details yet",
     "stepFallback": "Executor"
+  },
+  "masterComposerExtra": {
+    "filesMore": " and {count} files in total",
+    "rejectUnsupported": "{names}{more}: this file type is not supported",
+    "rejectTooLarge": "{names}{more}: exceeds 50MB",
+    "rejectTooMany": "{names}{more}: exceeds the attachment limit per message",
+    "someRejected": "Some attachments were not added",
+    "attachmentsUploading": "Attachments still uploading",
+    "attachmentsUploadFailed": "Some attachments failed to upload",
+    "waitUploadDesc": "Wait until all uploads finish before sending so none are missed.",
+    "fixFailedDesc": "Remove or retry the failed attachments before sending.",
+    "uploading": "Uploading",
+    "retryUpload": "Upload failed, retry",
+    "removeAttachmentAria": "Remove {label}",
+    "addAttachment": "Add attachment",
+    "newChat": "New chat",
+    "clearInput": "Clear input",
+    "interruptSend": "Interrupt and send",
+    "collapsePanel": "Collapse panel",
+    "expandPanel": "Expand panel"
   }
 }
