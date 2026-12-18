@@ -26,7 +26,7 @@ import {
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { TruncatedText } from '@/components/common'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 
 export interface ArrearsRow {
   enrollmentId: string
@@ -208,11 +208,7 @@ export function RemindersTab({
       </Card>
 
       {arrearsError ? (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.edu-management.finance.error' }}
-          variant="danger"
-          description="加载欠费名单失败，请稍后重试"
-        />
+        <ErrorState message="加载欠费名单失败，请稍后重试" dense />
       ) : arrearsLoading ? (
         <Card>
           <CardContent className="flex items-center justify-center py-12 text-muted-foreground">
@@ -286,11 +282,7 @@ export function RemindersTab({
       <div className="space-y-2">
         <h2 className="section-title-sm">催缴触达统计（近 30 天）</h2>
         {statsError ? (
-          <AiAlert
-            ctx={{ channel: 'list', errorCode: 'page.edu-management.finance.error' }}
-            variant="danger"
-            description="加载催缴统计失败，请稍后重试"
-          />
+          <ErrorState message="加载催缴统计失败，请稍后重试" dense />
         ) : statsLoading ? (
           <Card>
             <CardContent className="empty-state-center">
@@ -375,11 +367,7 @@ export function RemindersTab({
         </Card>
 
         {recordsError ? (
-          <AiAlert
-            ctx={{ channel: 'list', errorCode: 'page.edu-management.finance.error' }}
-            variant="danger"
-            description="加载催费记录失败，请稍后重试"
-          />
+          <ErrorState message="加载催费记录失败，请稍后重试" dense />
         ) : records.length === 0 ? (
           <Card>
             <CardContent className="py-12 text-center text-body text-muted-foreground">
