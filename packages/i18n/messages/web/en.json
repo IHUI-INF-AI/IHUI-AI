@@ -22799,6 +22799,28 @@
       "next": "Next: {time}{due}",
       "dueNow": " (due now)",
       "none": "None yet"
+    },
+    "cookieGuide": {
+      "heading": "Cookie setup guide (4 steps)",
+      "step1Title": "Open the official site and sign in",
+      "step1Before": "Open the official site",
+      "step1Site": "official site",
+      "step1After": "and sign in normally (QR code or phone verification preferred to avoid password-login traces).",
+      "step2Title": "Press F12 to open DevTools",
+      "step2Before": "Stay on the platform page after signing in and press",
+      "step2After": "to open DevTools, switch to",
+      "step2App": "(called \"Application\") → left sidebar",
+      "step2SelectDomain": "→ select the platform domain.",
+      "step3Title": "Find the matching Cookie and copy its value",
+      "step3Before": "In the Cookie list, locate these names, double-click the",
+      "step3Value": "column → select all (",
+      "step3Copy": ") → copy (",
+      "step4Title": "Paste into the matching fields below",
+      "step4Before": "Click the Paste button next to each field below, or manually press",
+      "step4Paste": "to paste the Cookie value, then click \"Save credentials\".",
+      "warningBefore": "Cookies are valid for about",
+      "warningDays": "days",
+      "warningAfter": "days; after expiry, sign in again and copy a new Cookie. Sign in from a private/incognito window to avoid extension interference, and never share Cookies with others (they are equivalent to your password)."
     }
   },
   "publishMonitor": {
@@ -35258,5 +35280,27 @@
     "workspaceNav": "Workspace sections",
     "more": "More",
     "moreAria": "More sections ({count})"
+  },
+  "specGenerate": {
+    "file": "File",
+    "fileDesc": "Single file",
+    "dir": "Directory",
+    "dirDesc": "Entire directory",
+    "workspace": "Workspace",
+    "workspaceDesc": "Entire workspace",
+    "workspaceRequired": "Enter a workspace path",
+    "generateFailed": "Generation failed",
+    "title": "Generate Spec Document",
+    "workspacePath": "Workspace path",
+    "scope": "Analysis scope",
+    "filePathPlaceholder": "File path (relative to workspace)",
+    "dirPathPlaceholder": "Directory path (relative to workspace)",
+    "includeDeps": "Include dependencies",
+    "includeDepsDesc": "Extract inter-module dependency calls",
+    "languageFilter": "Language filter (optional)",
+    "quickTemplates": "Quick template selection",
+    "templateHint": "Selected the \"{name}\" template (for reference only; the backend decides the result)",
+    "generating": "Generating…",
+    "generateButton": "Generate Spec"
   }
 }

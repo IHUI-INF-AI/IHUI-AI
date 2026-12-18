@@ -22819,6 +22819,28 @@
       "next": "下一条 {time}{due}",
       "dueNow": "（已到点）",
       "none": "尚无"
+    },
+    "cookieGuide": {
+      "heading": "Cookie 获取教程(4 步)",
+      "step1Title": "打开官网并登录",
+      "step1Before": "用浏览器访问",
+      "step1Site": "官网",
+      "step1After": "，按正常流程登录账号(建议扫码或手机验证登录,避免密码登录留痕)。",
+      "step2Title": "按 F12 打开开发者工具",
+      "step2Before": "登录后停留在该平台页面,按键盘",
+      "step2After": "打开开发者工具, 切换到",
+      "step2App": "(中文版叫\"应用程序\")→ 左侧",
+      "step2SelectDomain": "→ 选中平台域名。",
+      "step3Title": "找到对应 Cookie 并复制值",
+      "step3Before": "在 Cookie 列表中查找以下名称,双击",
+      "step3Value": "列 → 全选(",
+      "step3Copy": ")→ 复制(",
+      "step4Title": "粘贴到下方表单对应字段",
+      "step4Before": "点击下方每个字段右侧的「粘贴」按钮,或手动",
+      "step4Paste": "粘贴 Cookie 值,完成后点击「保存凭据」。",
+      "warningBefore": "Cookie 有效期约",
+      "warningDays": "天",
+      "warningAfter": "天，过期后需重新登录并复制新 Cookie。建议在私密/无痕窗口登录,避免其他插件干扰;不要把 Cookie 分享给他人(等同账号密码)。"
     }
   },
   "publishMonitor": {
@@ -35268,5 +35290,27 @@
     "workspaceNav": "工作台分区",
     "more": "更多",
     "moreAria": "更多分区（{count} 项）"
+  },
+  "specGenerate": {
+    "file": "文件",
+    "fileDesc": "单个文件",
+    "dir": "目录",
+    "dirDesc": "整个目录",
+    "workspace": "工作区",
+    "workspaceDesc": "完整工作区",
+    "workspaceRequired": "请输入工作区路径",
+    "generateFailed": "生成失败",
+    "title": "生成 Spec 文档",
+    "workspacePath": "工作区路径",
+    "scope": "分析范围",
+    "filePathPlaceholder": "文件路径(相对工作区)",
+    "dirPathPlaceholder": "目录路径(相对工作区)",
+    "includeDeps": "包含依赖关系",
+    "includeDepsDesc": "提取模块间的依赖调用",
+    "languageFilter": "语言筛选(可选)",
+    "quickTemplates": "快速选择模板",
+    "templateHint": "已选择「{name}」模板(模板选择仅作参考,生成结果由后端决定)",
+    "generating": "正在生成…",
+    "generateButton": "生成 Spec"
   }
 }

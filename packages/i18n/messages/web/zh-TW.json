@@ -22809,6 +22809,28 @@
       "next": "下一條 {time}{due}",
       "dueNow": "（已到點）",
       "none": "尚無"
+    },
+    "cookieGuide": {
+      "heading": "Cookie 取得教學(4 步)",
+      "step1Title": "開啟官網並登入",
+      "step1Before": "用瀏覽器前往",
+      "step1Site": "官網",
+      "step1After": "，依正常流程登入帳號(建議掃碼或手機驗證登入,避免密碼登入留下紀錄)。",
+      "step2Title": "按 F12 開啟開發者工具",
+      "step2Before": "登入後停留在該平台頁面,按鍵盤",
+      "step2After": "開啟開發者工具，切換到",
+      "step2App": "(中文版叫「應用程式」)→ 左側",
+      "step2SelectDomain": "→ 選取平台網域。",
+      "step3Title": "找到對應 Cookie 並複製值",
+      "step3Before": "在 Cookie 清單中尋找以下名稱,按兩下",
+      "step3Value": "欄 → 全選(",
+      "step3Copy": ")→ 複製(",
+      "step4Title": "貼到下方表單對應欄位",
+      "step4Before": "點擊下方每個欄位右側的「貼上」按鈕,或手動",
+      "step4Paste": "貼上 Cookie 值,完成後點擊「儲存憑證」。",
+      "warningBefore": "Cookie 有效期約",
+      "warningDays": "天",
+      "warningAfter": "天，過期後需重新登入並複製新 Cookie。建議在私密/無痕視窗登入,避免其他外掛干擾;不要把 Cookie 分享給他人(等同帳號密碼)。"
     }
   },
   "publishMonitor": {
@@ -35268,5 +35290,27 @@
     "workspaceNav": "工作台分區",
     "more": "更多",
     "moreAria": "更多分區（{count} 項）"
+  },
+  "specGenerate": {
+    "file": "檔案",
+    "fileDesc": "單一檔案",
+    "dir": "目錄",
+    "dirDesc": "整個目錄",
+    "workspace": "工作區",
+    "workspaceDesc": "完整工作區",
+    "workspaceRequired": "請輸入工作區路徑",
+    "generateFailed": "生成失敗",
+    "title": "生成 Spec 文件",
+    "workspacePath": "工作區路徑",
+    "scope": "分析範圍",
+    "filePathPlaceholder": "檔案路徑(相對工作區)",
+    "dirPathPlaceholder": "目錄路徑(相對工作區)",
+    "includeDeps": "包含相依關係",
+    "includeDepsDesc": "擷取模組間的相依呼叫",
+    "languageFilter": "語言篩選(選填)",
+    "quickTemplates": "快速選擇範本",
+    "templateHint": "已選擇「{name}」範本(範本選擇僅供參考,生成結果由後端決定)",
+    "generating": "正在生成…",
+    "generateButton": "生成 Spec"
   }
 }

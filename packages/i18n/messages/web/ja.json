@@ -22623,6 +22623,28 @@
       "next": "次の予約 {time}{due}",
       "dueNow": "（予定時刻）",
       "none": "まだありません"
+    },
+    "cookieGuide": {
+      "heading": "Cookie 取得ガイド（4 ステップ）",
+      "step1Title": "公式サイトを開いてログイン",
+      "step1Before": "ブラウザでアクセス",
+      "step1Site": "公式サイト",
+      "step1After": "にアクセスし、通常の手順でログインします（QR コードや電話認証を推奨。パスワードログインの記録を避けます）。",
+      "step2Title": "F12 で開発者ツールを開く",
+      "step2Before": "ログイン後はそのページのまま、キーボードの",
+      "step2After": "を押して開発者ツールを開き、",
+      "step2App": "（日本語版では「アプリケーション」）→ 左側の",
+      "step2SelectDomain": "→ プラットフォームのドメインを選択。",
+      "step3Title": "該当する Cookie を見つけて値をコピー",
+      "step3Before": "Cookie 一覧で次の名前を探し、",
+      "step3Value": "列をダブルクリック → 全選択(",
+      "step3Copy": ") → コピー(",
+      "step4Title": "下のフォームの該当欄に貼り付け",
+      "step4Before": "下の各欄の右側にある「貼り付け」ボタンをクリックするか、手動で",
+      "step4Paste": "を押して Cookie 値を貼り付け、完了後に「認証情報を保存」をクリックします。",
+      "warningBefore": "Cookie の有効期間は約",
+      "warningDays": "日",
+      "warningAfter": "日です。期限切れ後は再ログインして新しい Cookie をコピーしてください。プライベート/シークレットウィンドウでのログインを推奨し、他の拡張機能の干渉を避けてください。Cookie は他人に共有しないでください（パスワードと同等です）。"
     }
   },
   "publishMonitor": {
@@ -35262,5 +35284,27 @@
     "workspaceNav": "ワークスペースセクション",
     "more": "その他",
     "moreAria": "その他のセクション（{count} 件）"
+  },
+  "specGenerate": {
+    "file": "ファイル",
+    "fileDesc": "単一ファイル",
+    "dir": "ディレクトリ",
+    "dirDesc": "ディレクトリ全体",
+    "workspace": "ワークスペース",
+    "workspaceDesc": "ワークスペース全体",
+    "workspaceRequired": "ワークスペースのパスを入力してください",
+    "generateFailed": "生成に失敗しました",
+    "title": "Spec ドキュメントを生成",
+    "workspacePath": "ワークスペースのパス",
+    "scope": "分析範囲",
+    "filePathPlaceholder": "ファイルパス（ワークスペース相対）",
+    "dirPathPlaceholder": "ディレクトリパス（ワークスペース相対）",
+    "includeDeps": "依存関係を含める",
+    "includeDepsDesc": "モジュール間の依存呼び出しを抽出",
+    "languageFilter": "言語フィルター（任意）",
+    "quickTemplates": "テンプレートをすばやく選択",
+    "templateHint": "テンプレート「{name}」を選択中（選択は参考用で、生成結果はバックエンドが決定します）",
+    "generating": "生成中…",
+    "generateButton": "Spec を生成"
   }
 }

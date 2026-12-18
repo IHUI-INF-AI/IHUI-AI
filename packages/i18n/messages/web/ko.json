@@ -22622,6 +22622,28 @@
       "next": "다음 예약 {time}{due}",
       "dueNow": " (시간 도래)",
       "none": "아직 없음"
+    },
+    "cookieGuide": {
+      "heading": "Cookie 가져오기 안내(4단계)",
+      "step1Title": "공식 사이트를 열고 로그인",
+      "step1Before": "브라우저로 방문",
+      "step1Site": "공식 사이트",
+      "step1After": "정상 절차로 로그인하세요(비밀번호 로그인 흔적을 피하려면 QR 또는 휴대폰 인증 권장).",
+      "step2Title": "F12로 개발자 도구 열기",
+      "step2Before": "로그인 후 플랫폼 페이지에서 키보드의",
+      "step2After": "키를 눌러 개발자 도구를 열고,",
+      "step2App": "(한국어 버전은 \"애플리케이션\") → 왼쪽",
+      "step2SelectDomain": "→ 플랫폼 도메인을 선택하세요.",
+      "step3Title": "해당 Cookie를 찾아 값 복사",
+      "step3Before": "Cookie 목록에서 다음 이름을 찾아 더블클릭:",
+      "step3Value": "열을 더블클릭 → 전체 선택(",
+      "step3Copy": ") → 복사(",
+      "step4Title": "아래 양식의 해당 필드에 붙여넣기",
+      "step4Before": "아래 각 필드 오른쪽의 \"붙여넣기\" 버튼을 클릭하거나 직접",
+      "step4Paste": "를 눌러 Cookie 값을 붙여넣고 완료 후 \"자격 증명 저장\"을 클릭하세요.",
+      "warningDays": "일",
+      "warningBefore": "Cookie 유효 기간은 약",
+      "warningAfter": "일입니다. 만료 후 다시 로그인하여 새 Cookie를 복사하세요. 다른 확장 프로그램 간섭을 피하려면 시크릿/비공개 창에서 로그인하고, Cookie를 타인과 공유하지 마세요(비밀번호와 동일)."
     }
   },
   "publishMonitor": {
@@ -35261,5 +35283,27 @@
     "workspaceNav": "워크스페이스 섹션",
     "more": "더보기",
     "moreAria": "더 많은 섹션({count}개)"
+  },
+  "specGenerate": {
+    "file": "파일",
+    "fileDesc": "단일 파일",
+    "dir": "디렉터리",
+    "dirDesc": "전체 디렉터리",
+    "workspace": "워크스페이스",
+    "workspaceDesc": "전체 워크스페이스",
+    "workspaceRequired": "워크스페이스 경로를 입력하세요",
+    "generateFailed": "생성 실패",
+    "title": "Spec 문서 생성",
+    "workspacePath": "워크스페이스 경로",
+    "scope": "분석 범위",
+    "filePathPlaceholder": "파일 경로(워크스페이스 기준)",
+    "dirPathPlaceholder": "디렉터리 경로(워크스페이스 기준)",
+    "includeDeps": "의존성 포함",
+    "includeDepsDesc": "모듈 간 의존 호출 추출",
+    "languageFilter": "언어 필터(선택)",
+    "quickTemplates": "템플릿 빠른 선택",
+    "templateHint": "\"{name}\" 템플릿 선택됨(템플릿 선택은 참고용이며 결과는 백엔드가 결정)",
+    "generating": "생성 중…",
+    "generateButton": "Spec 생성"
   }
 }
