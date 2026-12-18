@@ -36723,5 +36723,13 @@
     "editAria": "Edit",
     "deleteAria": "Delete",
     "setDefault": "Set as default"
+  },
+  "memberLayout": {
+    "guestMember": "Member",
+    "upgradeVip": "Upgrade membership"
+  },
+  "memberHistoryPage": {
+    "checkingAuth": "Checking sign-in status...",
+    "loginRequired": "Please sign in to view browsing history"
   }
 }

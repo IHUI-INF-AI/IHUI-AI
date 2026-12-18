@@ -36727,5 +36727,13 @@
     "editAria": "編集",
     "deleteAria": "削除",
     "setDefault": "既定に設定"
+  },
+  "memberLayout": {
+    "guestMember": "メンバー",
+    "upgradeVip": "メンバーシップをアップグレード"
+  },
+  "memberHistoryPage": {
+    "checkingAuth": "ログイン状態を確認しています...",
+    "loginRequired": "ログインして閲覧履歴を表示してください"
   }
 }

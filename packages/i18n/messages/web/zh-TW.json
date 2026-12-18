@@ -36733,5 +36733,13 @@
     "editAria": "編輯",
     "deleteAria": "刪除",
     "setDefault": "設為預設"
+  },
+  "memberLayout": {
+    "guestMember": "會員",
+    "upgradeVip": "升級會員"
+  },
+  "memberHistoryPage": {
+    "checkingAuth": "正在驗證登入狀態...",
+    "loginRequired": "請先登入後查看瀏覽記錄"
   }
 }

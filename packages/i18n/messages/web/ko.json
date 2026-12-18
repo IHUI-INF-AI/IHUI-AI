@@ -36726,5 +36726,13 @@
     "editAria": "편집",
     "deleteAria": "삭제",
     "setDefault": "기본으로 설정"
+  },
+  "memberLayout": {
+    "guestMember": "회원",
+    "upgradeVip": "멤버십 업그레이드"
+  },
+  "memberHistoryPage": {
+    "checkingAuth": "로그인 상태를 확인하는 중...",
+    "loginRequired": "로그인 후 브라우징 기록을 확인하세요"
   }
 }

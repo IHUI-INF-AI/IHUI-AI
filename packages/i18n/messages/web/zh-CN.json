@@ -36733,5 +36733,13 @@
     "editAria": "编辑",
     "deleteAria": "删除",
     "setDefault": "设为默认"
+  },
+  "memberLayout": {
+    "guestMember": "会员",
+    "upgradeVip": "升级会员"
+  },
+  "memberHistoryPage": {
+    "checkingAuth": "正在校验登录状态...",
+    "loginRequired": "请先登录后查看浏览历史"
   }
 }
