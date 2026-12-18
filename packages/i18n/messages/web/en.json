@@ -8883,18 +8883,6 @@
         }
       },
       "errorCatalog": {
-        "UNREADABLE": {
-          "title": "Directory is unreadable",
-          "action": "Check read permission or disk state for that directory and try again"
-        },
-        "PATH_NOT_FOUND": {
-          "title": "Path does not exist",
-          "action": "Try another path — list the workspace root with path=\".\" first, then drill down"
-        },
-        "SCRIPT_CONTENT_BLOCKED": {
-          "title": "Script content was blocked by safety policy",
-          "action": "Rewrite it or use a supported tool and try again"
-        },
         "102": {
           "title": "Request time validation failed",
           "action": "Sync your system clock and retry"
@@ -8906,6 +8894,18 @@
         "47902": {
           "title": "You have reached the turn limit for this session",
           "action": "Try again later or upgrade your plan"
+        },
+        "UNREADABLE": {
+          "title": "Directory is unreadable",
+          "action": "Check read permission or disk state for that directory and try again"
+        },
+        "PATH_NOT_FOUND": {
+          "title": "Path does not exist",
+          "action": "Try another path — list the workspace root with path=\".\" first, then drill down"
+        },
+        "SCRIPT_CONTENT_BLOCKED": {
+          "title": "Script content was blocked by safety policy",
+          "action": "Rewrite it or use a supported tool and try again"
         },
         "TOOL_OUTPUT_INVALID": {
           "title": "Tool output does not match its declared schema",
@@ -35013,9 +35013,6 @@
     "librarySubtitle": "{count} capabilities are grouped by department. Search by capability, page, or keyword to jump directly; shared entrances across departments are merged with ownership shown, and you can expand to see other pages of the same capability.",
     "searchPlaceholder": "Search capabilities or pages, e.g. grading / refunds / invoices",
     "searchAria": "Search company capabilities",
-    "viewAria": "Capability library view",
-    "byCapability": "By capability",
-    "allPagesTab": "All pages",
     "deptFilterAria": "Filter capabilities by department",
     "allDepts": "All departments",
     "emptyDeptTitleLibrary": "No matching capabilities in “{dept}”",

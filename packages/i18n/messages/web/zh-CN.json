@@ -8883,18 +8883,6 @@
         }
       },
       "errorCatalog": {
-        "UNREADABLE": {
-          "title": "目录读不到",
-          "action": "检查该目录的读取权限或磁盘状态后再试"
-        },
-        "PATH_NOT_FOUND": {
-          "title": "路径不存在",
-          "action": "换个路径再试:先用 path=\".\" 看工作区根目录，再逐层进入"
-        },
-        "SCRIPT_CONTENT_BLOCKED": {
-          "title": "脚本内容已被安全策略拦截",
-          "action": "换一种写法或改用受支持的工具再试"
-        },
         "102": {
           "title": "请求时间校验失败",
           "action": "校准系统时间后重试"
@@ -8906,6 +8894,18 @@
         "47902": {
           "title": "本轮对话次数已达上限",
           "action": "稍后再试或升级套餐"
+        },
+        "UNREADABLE": {
+          "title": "目录读不到",
+          "action": "检查该目录的读取权限或磁盘状态后再试"
+        },
+        "PATH_NOT_FOUND": {
+          "title": "路径不存在",
+          "action": "换个路径再试:先用 path=\".\" 看工作区根目录，再逐层进入"
+        },
+        "SCRIPT_CONTENT_BLOCKED": {
+          "title": "脚本内容已被安全策略拦截",
+          "action": "换一种写法或改用受支持的工具再试"
         },
         "TOOL_OUTPUT_INVALID": {
           "title": "工具返回内容不符合约定格式",
@@ -35023,9 +35023,6 @@
     "librarySubtitle": "{count} 项能力按部门归口，搜索能力名、页面名或关键词都能直达；跨部门共用入口合并展示并标出归属，展开即可看到同一能力的其他页面。",
     "searchPlaceholder": "搜能力或页面，例如：批改 / 退款 / 发票",
     "searchAria": "搜索公司能力",
-    "viewAria": "能力库视图",
-    "byCapability": "按能力",
-    "allPagesTab": "全部页面",
     "deptFilterAria": "按部门筛选能力",
     "allDepts": "全部部门",
     "emptyDeptTitleLibrary": "「{dept}」没有匹配的能力",
