@@ -96,7 +96,7 @@ export function buildAssetCards(s: AssetSnapshot, t: AssetTranslate): AssetCard[
       href: '/publish/history',
       value: publishCount.value,
       hint: publish
-        ? t('hintPublishActive', { inFlight, draft: publish.draft, failed: publish.failed })
+        ? t('hintPublishActive', { inFlight: inFlight ?? 0, draft: publish.draft, failed: publish.failed })
         : t('hintUnavailable'),
       tone: publishCount.tone,
     },
