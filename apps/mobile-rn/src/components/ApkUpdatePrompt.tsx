@@ -122,6 +122,23 @@ export function ApkUpdatePromptView({
     .filter(Boolean)
     .join(' · ')
   const hasStats = apk.downloadedBytes > 0 || apk.totalBytes > 0
+  // 下完之后的「真话」:均速 = 落盘字节 ÷ 墙钟时间,带源主机与用时。
+  // 瞬时速率在"两三秒下完"的场景里必然像斜坡,用户拿它会误判成"超不过 10MB/s"。
+  const finalSpeed = formatUpdateSpeed(apk.finalBytesPerSecond)
+  const finalLine =
+    !downloading && finalSpeed
+      ? [
+          t('appUpdate.apkFinalSpeed', { speed: finalSpeed }),
+          apk.finalElapsedMs > 0
+            ? t('appUpdate.apkFinalElapsed', {
+                seconds: (apk.finalElapsedMs / 1000).toFixed(1),
+              })
+            : '',
+          apk.sourceHost ? t('appUpdate.apkFinalSource', { host: apk.sourceHost }) : '',
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      : ''
 
   return (
     <View pointerEvents="box-none" style={styles.layer}>
@@ -261,6 +278,12 @@ export function ApkUpdatePromptView({
           {downloading && hasStats ? (
             <Text style={UPDATE_CARD_STYLES.stats} numberOfLines={1}>
               {stats}
+            </Text>
+          ) : null}
+
+          {finalLine ? (
+            <Text style={UPDATE_CARD_STYLES.stats} numberOfLines={1}>
+              {finalLine}
             </Text>
           ) : null}
 
