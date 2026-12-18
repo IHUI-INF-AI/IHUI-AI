@@ -158,7 +158,7 @@ describe('resolvePathLabelSpec 智能体与详情页错名回归', () => {
 
   it('详情页与个人内容页不再显示加载提示或泛化词', () => {
     expect(resolvePathDynamicLabel('/activities/spring')).toBe('活动详情')
-    expect(resolvePathDynamicLabel('/announcements/1')).toBe('公告详情')
+    expect(resolvePathDynamicLabel('/news/announcements/1')).toBe('公告详情')
     expect(resolvePathDynamicLabel('/help/faq')).toBe('帮助详情')
     expect(resolvePathDynamicLabel('/learn/abc')).toBe('课程详情')
     expect(resolvePathDynamicLabel('/news/1')).toBe('资讯详情')
