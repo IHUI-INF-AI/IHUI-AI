@@ -9,11 +9,11 @@
  * 纯逻辑（折算/文案/判据）全在 `@ihui/shared/master`；宿主只负责取数与导航。
  * 读不到就写「读不到」，绝不把读不到画成 0。
  */
+import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { useMemo } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { RefreshCw } from 'lucide-react-native'
 import { rnSpacing } from '@ihui/design-tokens'
-import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { Button, Refreshable } from '@ihui/ui-native'
 import {
   buildWakeIdlePrompt,
@@ -148,7 +148,7 @@ export function MasterLedgerScreen({
 
           {settled && unavailable ? (
             <View style={styles.section}>
-              <FieldError colorScheme={colorScheme} message={'账本暂时读不到，再试一次。'} />
+              <FieldError message={'账本暂时读不到，再试一次。'} />
               {onRefresh ? (
                 <View style={styles.actions}>
                   <Button variant="secondary" size="sm" onPress={onRefresh}>

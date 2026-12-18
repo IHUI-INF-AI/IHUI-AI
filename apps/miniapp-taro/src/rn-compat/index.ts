@@ -122,6 +122,12 @@ export type GestureState = {
   moveY: number
 }
 
+/** 小程序无系统「减弱动态效果」开关:按未开启降级,避免共享动效模块静态导入失败 */
+export const AccessibilityInfo = {
+  isReduceMotionEnabled: async (): Promise<boolean> => false,
+  addEventListener: (_type: string, _handler: (enabled: boolean) => void) => ({ remove() {} }),
+}
+
 export const AppState = {
   isAvailable: true,
   currentState: 'active' as 'active' | 'background' | 'inactive',

@@ -15,32 +15,42 @@ import {
   rnType,
   FONT_WEIGHTS,
   rnRadiusFor,
-  GLYPH_BOX_SIZES,
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
-import { SegmentedTabs } from '../../components/common/SegmentedTabs'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { cardSurface, AppImage, Button, Refreshable } from '@ihui/ui-native'
+import { cardSurface, AppImage, Button, Refreshable, Tappable } from '@ihui/ui-native'
 /** 收藏列表/Props 类型 re-export(单一来源 @ihui/types) */
 export type { FavoriteFilterTab, FavoriteItemRow, FavoriteScreenProps }
 
-const TABS: FavoriteFilterTab[] = ['all', 'course', 'live', 'post', 'aigc', 'news']
+const TABS: FavoriteFilterTab[] = [
+  'all',
+  'project',
+  'file',
+  'doc',
+  'post',
+  'comment',
+  'aiworld',
+  'agent',
+]
 
 /**
  * 收藏列表共享屏 — props 注入式跨端组件(批次 15,带 tab 筛选)
  *
  * 平台无关:负责渲染 header(返回 + 标题 + 「已收藏 N 项」统计)
- * + tabs(all/course/live/post/aigc/news,与小程序收藏页同一套分类)
- * + 收藏卡片列表(cover[Image 或 emoji 占位] + title + tab 标签 · createdAt + 删除按钮)
+ * + 收藏类型筛选(全仓唯一 CategoryMenu 下拉:全部/项目/文件/文档/帖子/评论/AI世界/智能体,
+ *   与后端 GET /api/favorites 的 resourceType 枚举一一对齐;类型多,不再硬塞六格分段页签)
+ * + 收藏卡片列表(cover[Image 或占位] + title + 类型标签 · createdAt + 删除按钮)
  * + 下拉刷新 + 上拉加载更多。
  * 平台特定(导航 / API 调用 / Alert 确认)由 wrapper 通过 props 注入。
  */
 export function FavoriteScreen({
   t,
   items,
+  total,
   activeTab,
   onSelectTab,
   loading,
@@ -51,6 +61,8 @@ export function FavoriteScreen({
   onRefresh,
   onLoadMore,
   onDelete,
+  onPressItem,
+  isItemOpenable,
   onBack,
   onGoDiscover,
   onRetry,
@@ -61,20 +73,52 @@ export function FavoriteScreen({
 
   const tabLabel = (tab: FavoriteFilterTab) => {
     switch (tab) {
-      case 'all':
-        return t('favorite.tab_all')
-      case 'course':
-        return t('favorite.tab_course')
-      case 'live':
-        return t('favorite.tab_live')
+      case 'project':
+        return t('favorite.tab_project')
+      case 'file':
+        return t('favorite.tab_file')
+      case 'doc':
+        return t('favorite.tab_doc')
       case 'post':
         return t('favorite.tab_post')
-      case 'aigc':
-        return t('favorite.tab_aigc')
-      case 'news':
-        return t('favorite.tab_news')
+      case 'comment':
+        return t('favorite.tab_comment')
+      case 'aiworld':
+        return t('favorite.tab_aiworld')
+      case 'agent':
+        return t('favorite.tab_agent')
+      case 'all':
       default:
         return t('favorite.tab_all')
+    }
+  }
+
+  const typeLabel = (targetType: string) => {
+    switch (targetType) {
+      case 'project':
+        return t('favorite.tab_project')
+      case 'file':
+        return t('favorite.tab_file')
+      case 'doc':
+        return t('favorite.tab_doc')
+      case 'post':
+        return t('favorite.tab_post')
+      case 'comment':
+        return t('favorite.tab_comment')
+      case 'aiworld':
+        return t('favorite.tab_aiworld')
+      case 'agent':
+        return t('favorite.tab_agent')
+      case 'course':
+        return t('history.type.course')
+      case 'live':
+        return t('history.type.live')
+      case 'article':
+        return t('history.type.article')
+      case 'note':
+        return t('history.type.note')
+      default:
+        return t('bookmark.type.other')
     }
   }
 
@@ -85,6 +129,14 @@ export function FavoriteScreen({
         <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('favorite.title')}</Text>
+          {/* 页面级单轴筛选统一放页头右侧动作槽 */}
+          <CategoryMenu
+            items={TABS.map((tab) => ({ id: tab, label: tabLabel(tab) }))}
+            selectedId={activeTab}
+            onSelect={(id) => onSelectTab(id as FavoriteFilterTab)}
+            colorScheme={colorScheme}
+            testID="favorite-tab-switch"
+          />
         </PageShell.Header>
       }
     >
@@ -94,20 +146,11 @@ export function FavoriteScreen({
           eyebrow="IHUI FAVORITES"
           title={t('favorite.title')}
           subtitle={t('favorite.heroSubtitle')}
-          metric={{ value: String(items.length), label: t('favorite.heroCountLabel') }}
+          metric={{ value: String(total ?? items.length), label: t('favorite.heroCountLabel') }}
           icon={<Star size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
           testID="favorite-hero"
         />
       </View>
-      {/* 收藏类型切换走全仓唯一分段页签(六格走 dense 档,不另立第二种形态) */}
-      <SegmentedTabs
-        testID="favorite-tab-switch"
-        colorScheme={colorScheme}
-        value={activeTab}
-        onChange={(id) => onSelectTab(id as FavoriteFilterTab)}
-        style={styles.tabsSwitch}
-        items={TABS.map((tab) => ({ id: tab, label: tabLabel(tab) }))}
-      />
 
       {error ? (
         <ErrorState
@@ -149,35 +192,56 @@ export function FavoriteScreen({
             </View>
           ) : null
         }
-        renderItem={({ item }) => (
-          <View style={styles.card} testID={`favorite-card-${item.id}`}>
-            {item.cover ? (
-              <AppImage source={{ uri: item.cover }} style={styles.coverImg} resizeMode="cover" />
-            ) : (
-              <View style={styles.coverPlaceholder}>
-                <Star size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />
+        renderItem={({ item }) => {
+          const openable =
+            onPressItem !== undefined && (isItemOpenable ? isItemOpenable(item) : true)
+          const cardMain = (
+            <>
+              {item.cover ? (
+                <AppImage source={{ uri: item.cover }} style={styles.coverImg} resizeMode="cover" />
+              ) : (
+                <View style={styles.coverPlaceholder}>
+                  <Star size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />
+                </View>
+              )}
+              <View style={styles.cardInfo}>
+                <Text style={styles.cardTitle} numberOfLines={1}>
+                  {item.title || typeLabel(item.targetType)}
+                </Text>
+                <Text style={styles.cardMeta}>
+                  {typeLabel(item.targetType)} · {t('favorite.collected_at')} {item.createdAt}
+                </Text>
               </View>
-            )}
-            <View style={styles.cardInfo}>
-              <Text style={styles.cardTitle} numberOfLines={1}>
-                {item.title}
-              </Text>
-              <Text style={styles.cardMeta}>
-                {item.targetType} · {t('favorite.collected_at')} {item.createdAt}
-              </Text>
+            </>
+          )
+          return (
+            <View style={styles.card} testID={`favorite-card-${item.id}`}>
+              {openable ? (
+                <Tappable
+                  accessibilityRole="button"
+                  accessibilityLabel={item.title || typeLabel(item.targetType)}
+                  style={styles.cardMain}
+                  onPress={() => onPressItem?.(item)}
+                  testID={`favorite-open-${item.id}`}
+                >
+                  {cardMain}
+                </Tappable>
+              ) : (
+                <View style={styles.cardMain}>{cardMain}</View>
+              )}
+              <Button
+                variant="outline"
+                size="sm"
+                onPress={() => onDelete(item)}
+                style={styles.deleteBtn}
+                hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+                testID={`favorite-delete-${item.id}`}
+              >
+                <Text style={styles.deleteBtnText}>{t('favorite.cancel')}</Text>
+              </Button>
             </View>
-            <Button
-              variant="outline"
-              size="sm"
-              onPress={() => onDelete(item)}
-              style={styles.deleteBtn}
-              hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-              testID={`favorite-delete-${item.id}`}
-            >
-              <Text style={styles.deleteBtnText}>{t('favorites.remove')}</Text>
-            </Button>
-          </View>
-        )}
+          )
+        }}
       />
     </PageShell>
   )
@@ -193,9 +257,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     heroWrap: {
-      marginBottom: rnSpacing.sm,
-    },
-    tabsSwitch: {
       marginBottom: rnSpacing.sm,
     },
     listBody: {
@@ -214,6 +275,11 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       padding: rnSpacingFor.cardPad,
+    },
+    cardMain: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
     },
     coverImg: {
       width: 64,

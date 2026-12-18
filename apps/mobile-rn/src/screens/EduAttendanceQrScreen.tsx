@@ -20,6 +20,7 @@
  *   (useCameraPermissions + 进入即申请 + 被拒给「去设置」),扫到后 POST check-in,
  *   成功以服务端回读为准 —— 列表刷新交给调用侧(EduMyAttendanceScreen 的 focus 腿)。
  */
+import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { CameraView, useCameraPermissions } from '@/platform/camera'
@@ -208,7 +209,7 @@ export function EduAttendanceQrScreen() {
             colorScheme={resolvedTheme}
           />
           <Text>
-            <QrCode size={ICON_SIZES['4xl']} color={tk.text.primary} />
+            <QrCode size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.primary} />
             {`  ${t('eduAttendanceQr.title')}`}
           </Text>
         </PageShell.Header>

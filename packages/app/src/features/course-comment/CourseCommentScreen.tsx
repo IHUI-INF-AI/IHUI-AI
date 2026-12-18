@@ -16,7 +16,6 @@ import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import { cardSurface, Button } from '@ihui/ui-native'
-import { ErrorToast } from '../../components/ErrorToast'
 /** 课程评论共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { CourseCommentScreenProps }
 
@@ -38,7 +37,7 @@ export function CourseCommentScreen({
   if (error) {
     return (
       <View style={styles.center}>
-        <ErrorToast message={error} />
+        <Text style={styles.error}>{error}</Text>
         <Button
           variant="default"
           size="regular"
@@ -111,6 +110,13 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
       padding: rnSpacing.lg,
     },
+    error: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
+      marginBottom: rnSpacing.sm,
+      textAlign: 'center',
+    },
     btn: {
       marginTop: rnSpacing.md,
     },
@@ -125,7 +131,7 @@ function createStyles(tk: AppThemeTokens) {
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,
-      marginBottom: rnSpacingFor.cardGap,
+      marginBottom: rnSpacing.md,
     },
     row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     user: {

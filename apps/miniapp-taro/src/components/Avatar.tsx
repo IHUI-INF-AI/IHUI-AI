@@ -5,8 +5,6 @@
 import { View, Text, Image } from '@tarojs/components'
 import { cn } from '@ihui/design-tokens'
 import {
-  AVATAR_PX,
-  AVATAR_TEXT_PX,
   type AvatarSize,
   type AvatarShape,
 } from '@ihui/shared/ui/avatar-spec'

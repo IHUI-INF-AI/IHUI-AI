@@ -150,7 +150,7 @@ export function LiveLecturerListScreen({
             >
               <View style={styles.cardHead}>
                 <Avatar
-                  size={48}
+                  size={'lg'}
                   name={item.name}
                   source={item.avatar ? { uri: item.avatar } : undefined}
                 />
@@ -189,21 +189,6 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
     },
     /* 顶部导航行 */
-    headerBar: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: rnSpacing.md,
-      paddingTop: rnSpacing.md,
-      paddingBottom: rnSpacing.sm,
-    },
-    headerTitle: {
-      flexShrink: 1,
-      fontSize: rnType.heading.size,
-      lineHeight: rnType.heading.lineHeight,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
-    },
     headerSpacer: {
       width: 32,
     },

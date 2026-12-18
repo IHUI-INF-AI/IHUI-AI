@@ -217,8 +217,8 @@ const styles = StyleSheet.create({
     paddingVertical: CONTENT_PADDING,
     alignItems: 'center',
     justifyContent: 'center',
-    // 投影:小浮层统一走 md 档(非模态浮件不散用 sm)
-    ...ELEVATION_STEPS.md,
+    // 投影:小浮层 → 档位 sm(对齐 uniapp box-shadow 0 1px 3px rgba(0,0,0,0.06))
+    ...ELEVATION_STEPS.sm,
   } as ViewStyle,
   item: {
     alignItems: 'center',

@@ -4984,65 +4984,6 @@ class AgentLoopV2:
         logger.warning("消息域登录前置修正:补 message_login(%s)", login.args)
         return tool_calls[:first_action] + [login] + tool_calls[first_action:]
 
-    def _prepend_ticket_detail_calls(
-        self,
-        tool_calls: list["ToolCall"],
-        tools_schema: list[dict[str, Any]] | None,
-    ) -> list["ToolCall"]:
-        """工单处置前先补 `get_ticket` 回读（base_196 真值要求先取详情再解决）。"""
-
-        if not tool_calls:
-            return tool_calls
-        available = {name.lower() for name in tool_names_of(tools_schema)}
-        if "get_ticket" not in available:
-            return tool_calls
-        ticket_actions = {"resolve_ticket", "edit_ticket", "close_ticket"}
-        if not any(tc.name.lower() in ticket_actions for tc in tool_calls):
-            return tool_calls
-        if any(tc.name.lower() == "get_ticket" for tc in tool_calls):
-            return tool_calls
-        executed = {
-            name.lower() for name, _fingerprint in self._executed_tool_signatures
-        }
-        if "get_ticket" in executed:
-            return tool_calls
-        goal = self._run_goal or ""
-        goal_match = re.search(
-            r"\bticket\s*(?:id|number|no\.?|#)?\s*[:#]?\s*(\d+|ticket_[A-Za-z0-9_-]+)\b",
-            goal,
-            re.IGNORECASE,
-        )
-        goal_ticket_id = goal_match.group(1) if goal_match else None
-        prefix: list[ToolCall] = []
-        seen_ids: set[str] = set()
-        for tc in tool_calls:
-            if tc.name.lower() not in ticket_actions:
-                continue
-            args = tc.args if isinstance(tc.args, dict) else {}
-            ticket_id = args.get("ticket_id")
-            if ticket_id in (None, "") and goal_ticket_id is not None:
-                ticket_id = goal_ticket_id
-            if ticket_id in (None, ""):
-                continue
-            key = str(ticket_id)
-            if key in seen_ids:
-                continue
-            seen_ids.add(key)
-            prefix.append(
-                ToolCall(
-                    id=f"call_read_{uuid.uuid4().hex[:8]}",
-                    name="get_ticket",
-                    args={"ticket_id": ticket_id},
-                )
-            )
-        if not prefix:
-            return tool_calls
-        logger.warning(
-            "工单处置前置修正:补 get_ticket(%s)",
-            [tc.args for tc in prefix],
-        )
-        return [*prefix, *tool_calls]
-
     def _repair_vehicle_calls(
         self,
         tool_calls: list["ToolCall"],
@@ -10264,7 +10205,6 @@ class AgentLoopV2:
                 )
                 tool_calls = self._repair_copy_rename_calls(tool_calls, tools_schema)
                 tool_calls = self._repair_domain_login_calls(tool_calls, tools_schema)
-                tool_calls = self._prepend_ticket_detail_calls(tool_calls, tools_schema)
                 tool_calls = self._repair_vehicle_calls(tool_calls, tools_schema)
                 _before_redundant_trim = len(tool_calls)
                 tool_calls = trim_unsolicited_api_mutations(

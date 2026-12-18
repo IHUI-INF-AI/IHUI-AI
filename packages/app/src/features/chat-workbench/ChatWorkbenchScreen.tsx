@@ -17,6 +17,7 @@
  * 移动端对话本体由既有 ChatScreen 承载)、大屏模式(localStorage 偏好 + documentElement 属性)。
  * 排序与选中两个算式一律 import @ihui/shared,不在本件复算(AGENTS §0.6)。
  */
+import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { useMemo } from 'react'
 import { History, Monitor, Plus } from 'lucide-react-native'
 import { Text, View } from 'react-native'
@@ -35,7 +36,6 @@ import { BrandHero } from '../../components/BrandHero'
 
 import { Button } from '@ihui/ui-native'
 import { rnSpacing } from '@ihui/design-tokens'
-import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 export interface ChatWorkbenchScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'

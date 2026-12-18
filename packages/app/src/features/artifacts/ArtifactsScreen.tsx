@@ -11,6 +11,7 @@
  * (web 同源 cookie、RN/小程序走 @ihui/api-client getArtifacts/getArtifactDownload)。
  * 导出格式矩阵唯一源 @ihui/api-client ARTIFACT_SUPPORTED_FMTS(video_ref 无导出形态)。
  */
+import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { useMemo } from 'react'
 import { Download, Eye, MessageSquare, PackageOpen, RefreshCw } from 'lucide-react-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -272,7 +273,7 @@ export function ArtifactsScreen({
     <PageShell.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <View style={styles.headerTitleRow}>
-        <PackageOpen size={ICON_SIZES.lg} color={tk.text.primary} />
+        <PackageOpen size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.primary} />
         <Text>{t('artifacts.title')}</Text>
       </View>
     </PageShell.Header>

@@ -240,7 +240,7 @@ export function BankCardScreen({
 
           <View style={styles.formActions}>
             <Button
-              variant="tertiary"
+              variant="outline"
               style={formBusy ? styles.disabled : undefined}
               onPress={resetForm}
               disabled={formBusy}

@@ -333,7 +333,7 @@ export function UsageRulesScreen({ t, onBack, colorScheme = 'light' }: UsageRule
                 </Text>
               ),
             )}
-            {section === SECTIONS[SECTIONS.length - 1] ? (
+            {section.title === '十、其他条款' ? (
               <View style={styles.footer}>
                 {FOOTER_LINES.map((line, i) => (
                   <Text
@@ -360,7 +360,7 @@ function createStyles(tk: AppThemeTokens) {
     body: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
-      gap: rnSpacingFor.cardGap,
+      gap: rnSpacing.md,
     },
     introCard: {
       ...cardSurface(tk),

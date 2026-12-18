@@ -9,11 +9,11 @@
  * 每只智能体一张卡，结论只读后端给的 verdict/reason，端内不重算；
  * 「未参战」单独一档，读不到就写读不到，绝不画 0。
  */
+import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { RefreshCw } from 'lucide-react-native'
 import { rnSpacing } from '@ihui/design-tokens'
-import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { Button, Refreshable } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -183,9 +183,7 @@ export function MasterHealthScreen({
                   </View>
                   <Text style={styles.reason}>{row.reason}</Text>
                   <Text style={styles.meta}>{stats}</Text>
-                  {row.lastErrorMessage ? (
-                    <FieldError colorScheme={colorScheme} message={row.lastErrorMessage} />
-                  ) : null}
+                  {row.lastErrorMessage ? <FieldError message={row.lastErrorMessage} /> : null}
                 </View>
               )
             })}

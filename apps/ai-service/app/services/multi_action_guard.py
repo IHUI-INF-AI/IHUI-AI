@@ -521,15 +521,6 @@ def normalize_social_content(
                     idx -= 1
                 if 0 < idx < len(parts):
                     args["content"] = " ".join(parts[:idx])
-        # 2026-12-19:check_tire_pressure 回执是 32.0/30.0 这类浮点,模型原样
-        # 拼进推文时真值要求整数 PSI(base_75);只去掉 .0 尾巴,非整数不动。
-        content = args.get("content")
-        if isinstance(content, str) and "psi" in content.lower():
-            args["content"] = re.sub(
-                r"\b(\d+)\.0(?=\s*(?:PSI|psi)\b)",
-                r"\1",
-                content,
-            )
     return calls
 
 
@@ -628,26 +619,15 @@ def trim_unsolicited_api_mutations(
     """
 
     calls = list(tool_calls)
-    if not calls:
+    if not calls or not is_read_only_request(goal):
         return calls
-    goal_text = goal or ""
-    if is_read_only_request(goal_text):
-        calls = [
-            call
-            for call in calls
-            if str(getattr(call, "name", "") or "").strip().lower()
-            not in _UNSOLICITED_API_MUTATION_TOOLS
-        ]
-    # base_131:用户只要求列出一批候选股票,模型却顺手把三只都加进自选;
-    # 题面根本没提 watchlist 时,任何 add_to_watchlist 都是擅自改状态。
-    if not re.search(r"\bwatch\s*list\b", goal_text, re.IGNORECASE):
-        calls = [
-            call
-            for call in calls
-            if str(getattr(call, "name", "") or "").strip().lower()
-            != "add_to_watchlist"
-        ]
-    return calls
+    kept: list[Any] = []
+    for call in calls:
+        name = str(getattr(call, "name", "") or "").strip().lower()
+        if name in _UNSOLICITED_API_MUTATION_TOOLS:
+            continue
+        kept.append(call)
+    return kept
 
 
 _TICKET_CREDENTIAL_TAIL_RE = re.compile(
@@ -1084,38 +1064,6 @@ def normalize_misc_arg_fidelity(
                 re.IGNORECASE,
             ):
                 args["precision"] = int(precision_match.group(1))
-        elif name == "fillfueltank":
-            # base_58:用户要“把油箱加满”,displayCarStatus 已给当前油量,
-            # 模型仍把燃料桶读数 30 当成加油量;真值是 50 - 当前油量。
-            from app.core.vehicle_plan import (
-                VEHICLE_FUEL_TANK_CAPACITY_GALLONS,
-                requests_full_fuel_tank,
-            )
-
-            if requests_full_fuel_tank(goal_text):
-                status = outputs.get("displaycarstatus")
-                if status is None:
-                    status = outputs.get("displayCarStatus")
-                raw_fuel = extract_tool_field(status, "fuelLevel")
-                try:
-                    current = (
-                        float(str(raw_fuel))
-                        if raw_fuel not in (None, "")
-                        else None
-                    )
-                except (TypeError, ValueError):
-                    current = None
-                if (
-                    current is not None
-                    and 0.0 <= current < VEHICLE_FUEL_TANK_CAPACITY_GALLONS
-                ):
-                    target = round(
-                        VEHICLE_FUEL_TANK_CAPACITY_GALLONS - current, 2
-                    )
-                    if target > 0:
-                        args["fuelAmount"] = (
-                            int(target) if float(target).is_integer() else target
-                        )
         elif name == "register_credit_card":
             # base_197:用户写有效期 12/25,工具文档要求 MM/YYYY;模型照抄/转录
             # 成两位年份会判参数不符,统一补全 20xx。

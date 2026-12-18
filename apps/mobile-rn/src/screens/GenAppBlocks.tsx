@@ -264,7 +264,7 @@ const styles = StyleSheet.create({
   body: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight },
   image: { width: '100%', height: 180, borderRadius: rnRadiusFor.card },
   divider: { height: rnSpacing.md },
-  grid: { gap: rnSpacingFor.cardGap },
+  grid: { gap: rnSpacing.sm },
   stat: {
     fontSize: rnType.displayXl.size,
     lineHeight: rnType.displayXl.lineHeight,

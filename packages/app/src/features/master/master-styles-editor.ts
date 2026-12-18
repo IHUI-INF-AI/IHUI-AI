@@ -45,6 +45,8 @@ export function createMasterEditorStyles(tk: AppThemeTokens) {
       padding: rnSpacing.md,
       marginBottom: rnSpacing.xs,
       borderRadius: rnRadiusFor.card,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.line.container,
       backgroundColor: 'transparent',
     },
     seedRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
@@ -103,8 +105,9 @@ export function createMasterEditorStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       padding: rnSpacing.md,
       borderRadius: rnRadiusFor.card,
-    
-backgroundColor: tk.surface.card,},
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.line.container,
+    },
     versionBody: { flex: 1, gap: rnSpacing.xs },
     versionTitle: {
       fontSize: rnType.bodySm.size,
@@ -135,6 +138,11 @@ backgroundColor: tk.surface.card,},
       lineHeight: rnType.bodySm.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
+    },
+    sheetError: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.caption.size,
+      color: tk.danger.deepText,
     },
     editorFooter: {
       flexDirection: 'row',

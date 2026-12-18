@@ -14,7 +14,6 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
-  rnGeometry,
   rnRadiusFor,
   rnSpacing,
   rnSpacingFor,
@@ -72,7 +71,6 @@ export interface ChatActionBarProps {
 const CONTROL_BOX = 44
 const MODEL_BAR_HEIGHT = 28
 const IMAGE_PREVIEW_SIZE = 48
-const IMAGE_REMOVE_SIZE = 16
 
 /** 图标类型 → 字形(共享层不依赖图标库,统一走 Text 字形) */
 const ICON_GLYPHS: Record<ChatActionBarIconType, string> = {

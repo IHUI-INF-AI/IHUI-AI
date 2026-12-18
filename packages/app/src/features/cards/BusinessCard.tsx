@@ -71,7 +71,7 @@ export function BusinessCard({
     <Fragment>
       <View style={styles.userRow}>
         <Avatar
-          size={48}
+          size={'lg'}
           name={name.trim() ? name : 'U'}
           source={avatar ? { uri: avatar } : undefined}
           backgroundColor={tk.brand.cta}
@@ -183,7 +183,7 @@ function createStyles(tk: AppThemeTokens) {
       height: 48,
       borderRadius: rnRadiusFor.panel,
       overflow: 'hidden',
-      backgroundColor: rnCssLight.white98,
+      backgroundColor: rnCssLight.surfaceLight,
     },
     qrImg: { width: 48, height: 48, backgroundColor: rnCssLight.surfaceLight },
     bio: {

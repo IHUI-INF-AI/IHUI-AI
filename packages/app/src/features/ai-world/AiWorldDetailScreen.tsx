@@ -68,7 +68,7 @@ const formatDateTime = (iso: string) => formatDateTimeYmdHm(iso)
 /**
  * AiWorldDetailScreen AI 世界条目详情(共享层)
  *
- * 2026-10-26 Wave2 补屏立,承载 web `/news/ai-world/[id]`(apps/web/app/(main)/news/ai-world/[id]/PageClient.tsx):
+ * 2026-10-26 Wave2 补屏立,承载 web `/ai-world/[id]`(apps/web/app/(main)/ai-world/[id]/PageClient.tsx):
  * - 结构:顶栏(返回/标题)→ 封面 → 标题+收藏按钮 → 元信息(分类/浏览数/发布时间)
  *   → 正文 → 更新时间。web 端「相关推荐」依赖 GET /api/ai-world 的 hotApps 字段,
  *   后端该响应从不返回 hotApps(web 实渲染恒为空),故本屏不承载,见 wave2 manifest note。

@@ -8,6 +8,7 @@
 // /remote 页（WebView 承载）：手势、缩放、软键盘、键鼠回传只有一份实现，三端不会漂。
 // 登录态走既有 SSO 通道（WebView 屏内自动换一次性 code），手机上不用再登一次。
 
+import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { AppModal } from '../components/common/AppModal'
@@ -16,7 +17,6 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronRight, Monitor, Power, RefreshCw, Smartphone } from 'lucide-react-native'
 import { ICON_SIZES, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
-import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { useTheme } from '../context/ThemeContext'
 import { tokens } from '../theme/active-tokens'
 import { useAuthStore } from '../stores/auth-store'
@@ -31,7 +31,7 @@ import {
   stopHosting,
 } from '../lib/remote-host'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { BrandHero, PageShell, InlineAiAsk, ErrorToast } from '@ihui/rn-app'
+import { BrandHero, PageShell, InlineAiAsk } from '@ihui/rn-app'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -219,7 +219,7 @@ export function RemoteScreen() {
         contentContainerStyle={{
           paddingTop: rnSpacingFor.pagePadTop,
           paddingBottom: rnSpacingFor.pageBottom,
-          gap: rnSpacingFor.cardGap,
+          gap: rnSpacing.md,
         }}
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={() => void onRefresh()} />}
       >
@@ -358,7 +358,11 @@ export function RemoteScreen() {
           ))
         )}
 
-        <ErrorToast message={error} />
+        {error ? (
+          <Text className="text-xs" style={{ color: tokens.warning.amberText }}>
+            {error}
+          </Text>
+        ) : null}
       </ScrollView>
 
       {/* 授权前把「应用范围」讲清楚：系统弹窗默认是「共享一个应用」，选错电脑只能看到这一个 App */}

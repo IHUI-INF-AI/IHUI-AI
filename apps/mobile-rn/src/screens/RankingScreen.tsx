@@ -26,7 +26,7 @@ import {
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 /** 积分榜数值格式(共享屏 amountFormatter 注入点;佣金榜由小程序端传 ¥ 格式) */
-const formatRankingValue = (value: number): string => (value / 100).toFixed(2)
+const formatRankingValue = (value: number): string => String(value)
 
 /** 屏内频段词表 → 后端 period 词表(后端只认 day/week/month/total,range 只是别名) */
 const RANGE_TO_PERIOD: Record<string, string> = {

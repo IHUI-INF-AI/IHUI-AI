@@ -176,7 +176,7 @@ function makeStyles() {
     body: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingHorizontal: rnSpacingFor.pagePadX,
-      gap: rnSpacingFor.cardGap,
+      gap: rnSpacing.md,
       paddingBottom: rnSpacingFor.pageBottom,
     },
     card: {

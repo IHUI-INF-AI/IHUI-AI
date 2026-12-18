@@ -192,6 +192,20 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     searchWrap: { paddingTop: rnSpacing['md-loose'], paddingBottom: rnSpacing.sm },
+    searchInputWrap: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: tk.surface.inputBg,
+      borderRadius: rnRadiusFor.panel,
+      paddingHorizontal: rnSpacing.md,
+      height: rnControlHeight.touch,
+    },
+    searchInput: {
+      flex: 1,
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      color: tk.text.primary,
+    },
     tabsSwitch: {
       marginBottom: rnSpacing.md,
     },

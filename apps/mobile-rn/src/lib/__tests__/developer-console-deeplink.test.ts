@@ -13,9 +13,8 @@ import { SECTION_ALIASES, SECTIONS } from '../../screens/DeveloperConsoleScreen'
  * 开发控制台的深链别名必须条条落到真实分节。
  *
  * 为什么需要：`developer/*` 在 linking 里是静态别名，不产生路由参数，屏幕只能从 URL 段
- * 自己映射回分节 key。2026-12-15 真机实测 `/developer/relay/subscriptions` 停在概览 ——
- * URL 段是 `relay/subscriptions`（斜杠），分节 key 是 `relay-subscriptions`（连字符）。
- * 这条用一个断言锁住：别名表里每一条都必须能落到 SECTIONS 的真实 key，缺一条就是一处死链。
+ * 自己映射回分节 key；别名表里每一条都必须能落到 SECTIONS 的真实 key，缺一条就是一处死链。
+ * 2026-12-19：API 订阅方案已并入统一购买屏，旧的 relay/subscriptions 别名随重复页一起退役。
  */
 
 const GENERATED = join(__dirname, '..', '..', 'navigation', 'linking.screens.generated.ts')
@@ -42,7 +41,7 @@ function resolveSection(segment: string): string | null {
 describe('DeveloperConsole 深链别名', () => {
   it('生成的 linking 别名表非空（防止正则抓空当绿）', () => {
     const aliases = developerAliases()
-    expect(aliases.length).toBeGreaterThanOrEqual(14)
+    expect(aliases.length).toBeGreaterThanOrEqual(13)
   })
 
   it('每一条 developer 深链别名都能落到真实分节', () => {
@@ -50,8 +49,9 @@ describe('DeveloperConsole 深链别名', () => {
     expect(misses).toEqual([])
   })
 
-  it('relay/subscriptions 落到订阅方案（2026-12-15 真机复现的错页点）', () => {
-    expect(resolveSection('relay/subscriptions')).toBe('relay-subscriptions')
+  it('relay/subscriptions 旧别名已随重复订阅页退役（不再落回开发者控制台）', () => {
+    expect(developerAliases()).not.toContain('relay/subscriptions')
+    expect(resolveSection('relay/subscriptions')).toBeNull()
   })
 
   it('别名表只指向真实存在的分节（防止拼错 key 静默失效）', () => {

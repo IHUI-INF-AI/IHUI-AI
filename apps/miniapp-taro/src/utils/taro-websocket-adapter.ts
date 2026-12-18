@@ -66,27 +66,27 @@ function createRawTaroSocket(url: string): WebSocketLike {
       .then((t) => {
         task = t
         t.onOpen(() => {
-          adapter.readyState = 1
+          Object.assign(adapter, { readyState: 1 })
           adapter.onopen?.()
         })
         t.onMessage((res) => {
           adapter.onmessage?.({ data: res.data })
         })
         t.onError((err) => {
-          adapter.readyState = 3
+          Object.assign(adapter, { readyState: 3 })
           adapter.onerror?.(err)
         })
         t.onClose(() => {
-          adapter.readyState = 3
+          Object.assign(adapter, { readyState: 3 })
           adapter.onclose?.()
         })
       })
       .catch((err) => {
-        adapter.readyState = 3
+        Object.assign(adapter, { readyState: 3 })
         adapter.onerror?.(err)
       })
   } catch (err) {
-    adapter.readyState = 3
+    Object.assign(adapter, { readyState: 3 })
     adapter.onerror?.(err)
   }
 
@@ -147,7 +147,7 @@ export function taroWebSocketFactory(url: string): WebSocketLike {
         clearTimer()
         markDirectAvailable()
       }
-      adapter.readyState = 1
+      Object.assign(adapter, { readyState: 1 })
       adapter.onopen?.()
     }
     inner.onmessage = (event) => {
@@ -159,7 +159,7 @@ export function taroWebSocketFactory(url: string): WebSocketLike {
         tryFallback()
         return
       }
-      adapter.readyState = 3
+      Object.assign(adapter, { readyState: 3 })
       adapter.onerror?.(err)
     }
     inner.onclose = () => {
@@ -168,7 +168,7 @@ export function taroWebSocketFactory(url: string): WebSocketLike {
         tryFallback()
         return
       }
-      adapter.readyState = 3
+      Object.assign(adapter, { readyState: 3 })
       adapter.onclose?.()
     }
   }

@@ -12,7 +12,6 @@ import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/Scre
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { cardSurface } from '@ihui/ui-native'
-import { ErrorToast } from '../../components/ErrorToast'
 
 /** 课程目录/Props 类型 re-export(单一来源 @ihui/types) */
 export type { CourseCatalogItem, CourseCatalogScreenProps }
@@ -51,7 +50,7 @@ export function CourseCatalogScreen({
         style={{ marginBottom: rnSpacing.sm }}
         testID="course-catalog-hero"
       />
-      {error ? <ErrorToast message={error} /> : null}
+      {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       {loading && items.length === 0 ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
@@ -88,11 +87,16 @@ export function CourseCatalogScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
+    errorText: {
+      paddingHorizontal: rnSpacing['sm-loose'],
+      fontSize: rnType.body.size,
+      color: tk.danger.deepText,
+    },
     listBody: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     card: {
       ...cardSurface(tk),
       paddingVertical: rnSpacing['md-loose'],
-      marginBottom: rnSpacingFor.cardGap,
+      marginBottom: rnSpacing.md,
     },
     cardHead: {
       flexDirection: 'row',

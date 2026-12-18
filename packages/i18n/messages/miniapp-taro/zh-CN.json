@@ -80,6 +80,7 @@
   "taskCenter": {
     "title": "任务中心",
     "subtitle": "做任务，拿奖励",
+    "retry": "重试",
     "empty": "暂无可做的任务",
     "claimed": "已领取",
     "claim": "领取",
@@ -370,6 +371,7 @@
     "text1": "智汇AI用户",
     "text2": "智汇AI",
     "text3": "AI 应用 · 智汇AI社区",
+    "text5": "即将上线，敬请期待",
     "failed6": "获取价格信息失败",
     "like7": "已点赞",
     "text8": "页面未配置",
@@ -959,7 +961,15 @@
     "courseTitle": "推荐课程:{title}",
     "liveTitle": "推荐直播:{title}",
     "index": {
-      "history": "历史对话"
+      "title": "AI资讯",
+      "enter": "进入资讯",
+      "hotRank": "热门排行",
+      "tabLatest": "最新",
+      "tabHot": "热门",
+      "tabFollowing": "关注",
+      "history": "历史对话",
+      "selectCategory": "选择分类",
+      "subtitle": "汇聚前沿科技资讯"
     },
     "creation": {
       "title": "AI 创作分享",
@@ -975,6 +985,12 @@
       "modelDefault": "AI 模型"
     },
     "success": "分享成功",
+    "text1": "页面未配置",
+    "text2": "分销页未配置",
+    "copy3": "链接已复制,请在浏览器打开",
+    "failed4": "复制失败,请重试",
+    "text5": "对话页未配置",
+    "confirm6": "确定删除此对话?",
     "title": "分享",
     "code": "分享码",
     "create": "生成分享",
@@ -1079,7 +1095,7 @@
     "failed": "注销失败,请重试",
     "warning": "注销账号后，您的所有数据将被永久删除且无法恢复。",
     "consequence1": "账号资料、头像与昵称将被永久删除",
-    "consequence2": "订单、智汇值、余额与会员权益将清零且无法恢复",
+    "consequence2": "订单、积分、余额与会员权益将清零且无法恢复",
     "consequence3": "已发布的动态、评论、收藏与聊天记录将被清除",
     "consequence4": "已绑定的手机号与邮箱将被解绑，无法再用该账号登录",
     "consequence5": "正在生效的会员、课程等权益将立即终止且不退款",
@@ -1088,7 +1104,7 @@
   },
   "ask": {
     "create": {
-      "rewardLabel": "悬赏学习积分",
+      "rewardLabel": "悬赏积分",
       "anonymousLabel": "匿名发布",
       "anonymousDesc": "不显示你的昵称",
       "categoryLabel": "分类"
@@ -1246,6 +1262,9 @@
       "error": "加载失败",
       "noMore": "没有更多了"
     },
+    "orderList": {
+      "commission": "佣金"
+    },
     "company": {
       "title": "我的公司"
     },
@@ -1298,10 +1317,11 @@
     "pending": "待结算",
     "withdrawMin": "满 ¥{amount} 方可提现",
     "products": "分销商品",
-    "sales": "已售 {count} 件"
+    "sales": "已售 {count} 件",
+    "navFailed": "页面未配置"
   },
   "about": {
-    "ctaDesc": "注册即得 1000 智汇值，全模型免费试用，无需信用卡。",
+    "ctaDesc": "注册即得 1000 积分，全模型免费试用，无需信用卡。",
     "ctaPrimary": "免费注册",
     "ctaSecondary": "查看文档",
     "ctaTitle": "30 分钟开始你的 AI 之旅",
@@ -1311,7 +1331,7 @@
     "numbersTitle": "数字见证",
     "platformAgentsDesc": "可视化拖拽搭建 AI 智能体,200+ 模板，插件/MCP 工具，一键发布到任意端。",
     "platformAgentsTitle": "智能体市场与编排",
-    "platformCollabDesc": "多租户工作区，角色权限，智汇值共享，审计日志，SSO/OAuth。",
+    "platformCollabDesc": "多租户工作区，角色权限，积分共享，审计日志，SSO/OAuth。",
     "platformCollabTitle": "团队协作",
     "platformMcpDesc": "原生 Model Context Protocol 支持，接入任意 MCP Server,工具市场 100+ 预置。",
     "platformMcpTitle": "MCP 工具协议",
@@ -1338,7 +1358,7 @@
     "valueCrossTitle": "六端同源",
     "valueEnterpriseDesc": "SSO/OAuth、审计日志、角色权限、私有化部署，服务多家上市公司。",
     "valueEnterpriseTitle": "企业级安全",
-    "valueFreeDesc": "每月 1000 智汇值，全模型可用，六端同发。Pro 版 ¥49/月起，企业版支持私有化。",
+    "valueFreeDesc": "每月 1000 积分，全模型可用，六端同发。Pro 版 ¥49/月起，企业版支持私有化。",
     "valueFreeTitle": "个人版永久免费",
     "valueOpenDesc": "Apache 2.0 协议，核心代码公开，商业可用，Self-host 零成本。",
     "valueOpenTitle": "完全开源",
@@ -1474,6 +1494,7 @@
       }
     },
     "privacy": {
+      "mainTitle": "隐私政策",
       "title": "隐私政策"
     },
     "help": {
@@ -1710,6 +1731,7 @@
   },
   "news": {
     "search": "搜索资讯",
+    "empty": "暂无资讯",
     "cat": {
       "announce": "公告",
       "activity": "活动",
@@ -1767,6 +1789,7 @@
     },
     "index": {
       "title": "AI需求广场",
+      "untitled": "未命名",
       "anonymous": "匿名",
       "tabOngoing": "进行中",
       "tabDone": "已完成",
@@ -1826,6 +1849,7 @@
   },
   "ranking": {
     "empty": "暂无排名数据",
+    "unitCreation": "分",
     "listTitle": "AI榜单",
     "searchPlaceholder": "搜索 AI 工具",
     "generalHelper": "通用助手",
@@ -2280,6 +2304,7 @@
       "referral": "推荐奖励"
     },
     "privileges": "会员权益",
+    "plans": "套餐选择",
     "subscribe": "立即开通",
     "privilege": {
       "title": "会员权益",
@@ -2483,7 +2508,7 @@
   "lesson": {
     "complete": "学习完成!",
     "studyDuration": "学习时长",
-    "points": "学习积分",
+    "points": "积分",
     "next": "下一节: {title}",
     "share": "分享",
     "articleType": "文",
@@ -2495,7 +2520,7 @@
     "title": "学习连签",
     "totalDays": "累计 {n} 天",
     "continuousDays": "连续 {n} 天",
-    "signNow": "立即签到 +5 智汇值",
+    "signNow": "立即签到 +5 积分",
     "signedToday": "今日已签到"
   },
   "intro": {
@@ -2857,7 +2882,7 @@
   "rankingDetail": {
     "d1": "测试中",
     "d2": "已下线",
-    "points": "智汇值",
+    "points": "积分",
     "rank": "排名",
     "studyHours": "学习时长",
     "levelDesc": "等级"
@@ -3201,7 +3226,7 @@
     "saveFailed": "保存失败",
     "orderUpdates": "订单动态",
     "promotions": "促销活动",
-    "points": "智汇值变动",
+    "points": "积分变动",
     "newsletter": "资讯订阅",
     "showProfile": "公开我的资料",
     "showActivity": "公开我的动态",
@@ -3210,7 +3235,7 @@
   "memberDashboard": {
     "title": "会员概览",
     "level": "会员等级",
-    "points": "我的智汇值",
+    "points": "我的积分",
     "coupons": "优惠券",
     "orders": "我的订单",
     "expireAt": "会员有效期至 {date}",
@@ -3632,9 +3657,15 @@
     "readOnlyHint": "历史提现账户，仅展示"
   },
   "bookmark": {
+    "empty": "暂无收藏",
+    "remove": "移除",
     "title": "我的收藏",
     "type": {
-      "other": "其他"
+      "article": "文章",
+      "course": "课程",
+      "note": "笔记",
+      "other": "其他",
+      "post": "帖子"
     }
   },
   "certApply": {
@@ -3748,6 +3779,7 @@
     "priceRange": "价格区间",
     "reset": "重置",
     "apply": "确定",
+    "retry": "重试",
     "empty": "没有符合条件的课程",
     "instructor": "讲师",
     "free": "免费",
@@ -4028,8 +4060,41 @@
     "payNow": "去支付"
   },
   "pointRule": {
-    "empty": "暂无智汇值规则",
-    "title": "智汇值规则"
+    "empty": "暂无积分规则",
+    "title": "积分规则"
+  },
+  "pointsRecord": {
+    "title": "智汇值明细",
+    "tabAll": "全部",
+    "tabEarn": "获取",
+    "tabSpend": "消耗",
+    "balance": "当前余额",
+    "empty": "暂无明细记录",
+    "balanceAfter": "变动后余额"
+  },
+  "points": {
+    "title": "积分中心",
+    "subtitle": "查看积分、等级与签到",
+    "current": "当前积分",
+    "totalEarned": "累计获得",
+    "totalSpent": "累计消费",
+    "nextLevel": "距离 {name} 还需 {points} 积分",
+    "maxLevel": "已达最高等级",
+    "experience": "经验值",
+    "signIn": {
+      "title": "每日签到",
+      "signedIn": "今日已签到",
+      "notSignedIn": "今日未签到",
+      "todayReward": "今日奖励",
+      "signInBtn": "立即签到",
+      "signing": "签到中..."
+    },
+    "ruleLink": "积分规则",
+    "txTitle": "积分流水",
+    "empty": "暂无积分记录",
+    "loadFailed": "积分加载失败",
+    "balance": "余额",
+    "loadMore": "加载更多"
   },
   "profileEdit": {
     "avatarTip": "点击更换头像",
@@ -4383,7 +4448,7 @@
     "modelTitle": "按模型用量",
     "noData": "暂无数据",
     "retry": "重试",
-    "creditsHeatmapTitle": "智汇值消耗热力图",
+    "creditsHeatmapTitle": "积分消耗热力图",
     "creditsHeatmapTabHeatmap": "热力",
     "creditsHeatmapTabSessions": "会话",
     "creditsHeatmapLegendLabel": "图例",
@@ -5379,7 +5444,7 @@
     "version": "版本",
     "accountDeletionConsequenceTitle": "注销后果",
     "accountDeletionConsequence1": "账号资料、头像与昵称将被永久删除",
-    "accountDeletionConsequence2": "订单、智汇值、余额与会员权益将清零且无法恢复",
+    "accountDeletionConsequence2": "订单、积分、余额与会员权益将清零且无法恢复",
     "accountDeletionConsequence3": "已发布的动态、评论、收藏与聊天记录将被清除",
     "accountDeletionConsequence4": "已绑定的手机号与邮箱将被解绑，无法再用该账号登录",
     "accountDeletionConsequence5": "正在生效的会员、课程等权益将立即终止且不退款",
@@ -5462,7 +5527,11 @@
     "shareTitle": "我的考试成绩：{n} 分"
   },
   "favorite": {
+    "tab_aigc": "AI作品",
     "tab_all": "全部",
+    "tab_course": "课程",
+    "tab_live": "直播",
+    "tab_news": "资讯",
     "tab_post": "帖子"
   },
   "help": {
@@ -5548,6 +5617,22 @@
       "overdue": "已逾期",
       "paused": "已暂停"
     }
+  },
+  "tokenValue": {
+    "balanceLabel": "智汇值余额",
+    "bonus": "奖励",
+    "empty": "暂无数据",
+    "frozen": "冻结",
+    "packagesTitle": "充值套餐",
+    "popular": "热门",
+    "recordsTitle": "交易记录",
+    "tab": {
+      "cost": "消费",
+      "recharge": "充值"
+    },
+    "title": "智汇值",
+    "tokenUnit": "智汇值",
+    "totalCost": "总消费"
   },
   "vipCompare": {
     "basic": "基础",

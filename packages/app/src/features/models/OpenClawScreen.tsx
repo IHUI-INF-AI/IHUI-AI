@@ -139,7 +139,7 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1 },
     scroll: {
       paddingTop: rnSpacingFor.pagePadTop,
-      gap: rnSpacingFor.cardGap,
+      gap: rnSpacing.sm,
       paddingBottom: rnSpacingFor.pageBottom,
     },
 

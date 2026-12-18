@@ -195,7 +195,7 @@ export function IncomeScreen({
           data={filteredList}
           keyExtractor={(item) => item.id}
           scrollEnabled={false}
-          contentContainerStyle={{ gap: rnSpacingFor.cardGap }}
+          contentContainerStyle={{ gap: rnSpacing.md }}
           ListEmptyComponent={<EmptyState title={t('income.empty')} colorScheme={colorScheme} />}
           renderItem={({ item }) => {
             const st = statusOf(item)

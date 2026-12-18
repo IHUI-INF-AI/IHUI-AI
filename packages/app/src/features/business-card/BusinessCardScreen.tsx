@@ -75,7 +75,7 @@ export function BusinessCardScreen({
         <View style={styles.card}>
           <View style={styles.cardHeader}>
             <Avatar
-              size={48}
+              size={'lg'}
               name={card.name}
               backgroundColor={tk.brand.cta}
               textColor={tk.brand.ctaForeground}
@@ -139,12 +139,6 @@ export function BusinessCardScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    title: {
-      fontSize: rnType.heading.size,
-      lineHeight: rnType.heading.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,
@@ -199,7 +193,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: rnRadiusFor.panel,
-      backgroundColor: rnCssLight.white98,
+      backgroundColor: rnCssLight.card,
     },
     qrPlaceholder: {
       fontSize: rnType.display.size,

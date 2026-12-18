@@ -14,7 +14,6 @@ import { BrandHero } from '../../components/BrandHero'
 import { ListChecks } from 'lucide-react-native'
 
 import { Refreshable, cardSurface } from '@ihui/ui-native'
-import { ErrorToast } from '../../components/ErrorToast'
 /** 积分规则/Props 类型 re-export(单一来源 @ihui/types) */
 export type { PointRuleItem, PointRuleScreenProps }
 
@@ -58,7 +57,7 @@ export function PointRuleScreen({
           testID="point-rule-hero"
         />
       </View>
-      {error ? <ErrorToast message={error} /> : null}
+      {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       {loading && items.length === 0 ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
@@ -102,6 +101,11 @@ export function PointRuleScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
+    errorText: {
+      paddingHorizontal: rnSpacing['sm-loose'],
+      fontSize: rnType.body.size,
+      color: tk.danger.deepText,
+    },
     listBody: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,

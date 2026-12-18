@@ -20121,6 +20121,86 @@
       ],
       "reason": "2026-12-19 页面治理：/self-media/automation 旧页真删，内置自媒体定时任务并入 /automations 的自媒体定时任务标签页；旧路由标签词条 selfMedia.automation 同步清理。",
       "until": "2027-06-30"
+    },
+    {
+      "file": "packages/i18n/messages/web/zh-CN.json",
+      "keys": [
+        "nav.developerRelaySubscriptions"
+      ],
+      "reason": "2026-12-19 页面治理：旧 API 订阅页 /developer/relay/subscriptions 与统一购买页 /purchase 订阅标签重复，旧页真删并入 /purchase?tab=subscribe；对应旧导航文案键 nav.developerRelaySubscriptions 同步清理。",
+      "until": "2027-06-30"
+    },
+    {
+      "file": "packages/i18n/messages/web/zh-TW.json",
+      "keys": [
+        "nav.developerRelaySubscriptions"
+      ],
+      "reason": "2026-12-19 页面治理：旧 API 订阅页 /developer/relay/subscriptions 与统一购买页 /purchase 订阅标签重复，旧页真删并入 /purchase?tab=subscribe；对应旧导航文案键 nav.developerRelaySubscriptions 同步清理。",
+      "until": "2027-06-30"
+    },
+    {
+      "file": "packages/i18n/messages/web/en.json",
+      "keys": [
+        "nav.developerRelaySubscriptions"
+      ],
+      "reason": "2026-12-19 页面治理：旧 API 订阅页 /developer/relay/subscriptions 与统一购买页 /purchase 订阅标签重复，旧页真删并入 /purchase?tab=subscribe；对应旧导航文案键 nav.developerRelaySubscriptions 同步清理。",
+      "until": "2027-06-30"
+    },
+    {
+      "file": "packages/i18n/messages/web/ja.json",
+      "keys": [
+        "nav.developerRelaySubscriptions"
+      ],
+      "reason": "2026-12-19 页面治理：旧 API 订阅页 /developer/relay/subscriptions 与统一购买页 /purchase 订阅标签重复，旧页真删并入 /purchase?tab=subscribe；对应旧导航文案键 nav.developerRelaySubscriptions 同步清理。",
+      "until": "2027-06-30"
+    },
+    {
+      "file": "packages/i18n/messages/web/ko.json",
+      "keys": [
+        "nav.developerRelaySubscriptions"
+      ],
+      "reason": "2026-12-19 页面治理：旧 API 订阅页 /developer/relay/subscriptions 与统一购买页 /purchase 订阅标签重复，旧页真删并入 /purchase?tab=subscribe；对应旧导航文案键 nav.developerRelaySubscriptions 同步清理。",
+      "until": "2027-06-30"
+    },
+    {
+      "file": "packages/i18n/messages/shared/zh-CN.json",
+      "keys": [
+        "nav.developerRelaySubscriptions"
+      ],
+      "reason": "2026-12-19 页面治理：旧 API 订阅页 /developer/relay/subscriptions 与统一购买页 /purchase 订阅标签重复，旧页真删并入 /purchase?tab=subscribe；对应旧导航文案键 nav.developerRelaySubscriptions 同步清理。",
+      "until": "2027-06-30"
+    },
+    {
+      "file": "packages/i18n/messages/shared/zh-TW.json",
+      "keys": [
+        "nav.developerRelaySubscriptions"
+      ],
+      "reason": "2026-12-19 页面治理：旧 API 订阅页 /developer/relay/subscriptions 与统一购买页 /purchase 订阅标签重复，旧页真删并入 /purchase?tab=subscribe；对应旧导航文案键 nav.developerRelaySubscriptions 同步清理。",
+      "until": "2027-06-30"
+    },
+    {
+      "file": "packages/i18n/messages/shared/en.json",
+      "keys": [
+        "nav.developerRelaySubscriptions"
+      ],
+      "reason": "2026-12-19 页面治理：旧 API 订阅页 /developer/relay/subscriptions 与统一购买页 /purchase 订阅标签重复，旧页真删并入 /purchase?tab=subscribe；对应旧导航文案键 nav.developerRelaySubscriptions 同步清理。",
+      "until": "2027-06-30"
+    },
+    {
+      "file": "packages/i18n/messages/shared/ja.json",
+      "keys": [
+        "nav.developerRelaySubscriptions"
+      ],
+      "reason": "2026-12-19 页面治理：旧 API 订阅页 /developer/relay/subscriptions 与统一购买页 /purchase 订阅标签重复，旧页真删并入 /purchase?tab=subscribe；对应旧导航文案键 nav.developerRelaySubscriptions 同步清理。",
+      "until": "2027-06-30"
+    },
+    {
+      "file": "packages/i18n/messages/shared/ko.json",
+      "keys": [
+        "nav.developerRelaySubscriptions"
+      ],
+      "reason": "2026-12-19 页面治理：旧 API 订阅页 /developer/relay/subscriptions 与统一购买页 /purchase 订阅标签重复，旧页真删并入 /purchase?tab=subscribe；对应旧导航文案键 nav.developerRelaySubscriptions 同步清理。",
+      "until": "2027-06-30"
     }
   ]
 }

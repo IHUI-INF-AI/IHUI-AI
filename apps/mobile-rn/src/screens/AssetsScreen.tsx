@@ -137,8 +137,8 @@ export function AssetsScreen() {
       }
 
       if (wallet.status === 'fulfilled' && wallet.value.success) {
-        const balance = wallet.value.data.balance ?? 0
-        const frozen = wallet.value.data.frozenBalance ?? 0
+        const balance = wallet.value.data.balanceCents ?? 0
+        const frozen = wallet.value.data.frozenCents ?? 0
         next.push({
           key: 'earnings',
           title: '收益余额',

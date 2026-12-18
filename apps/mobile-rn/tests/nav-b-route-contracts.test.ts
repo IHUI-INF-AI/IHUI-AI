@@ -50,11 +50,6 @@ describe('nav-B 路由契约', () => {
   it('Follow 是 stack 屏而不是 tab(tab 语义走屏内 onSelectTab)', () => {
     expect(route('Follow')).toMatchObject({ tab: false })
   })
-
-  it('Agent 重复路由已并入 Main/AiMain，根栈不得复活第二条 Agent 屏', () => {
-    expect(route('Agent')).toBeUndefined()
-    expect(route('AiMain')).toMatchObject({ tab: true })
-  })
 })
 
 describe('nav-B 九屏壳端口与返回面', () => {

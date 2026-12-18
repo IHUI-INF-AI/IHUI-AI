@@ -160,7 +160,25 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       backgroundColor: tk.surface.bg,
     },
+    pressed: {
+      opacity: 0.6,
+    },
     /* 顶部导航行 */
+    headerBar: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      height: 44,
+      paddingHorizontal: rnSpacing['sm-loose'],
+    },
+    headerBackBtn: {
+      width: rnGeometry.tapBox,
+      height: rnGeometry.tapBox,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    headerIcon: {
+      color: tk.brand.DEFAULT,
+    },
     headerAction: {
       fontSize: rnType.body.size, // text-sm
       color: tk.brandAccent.deep, // text-orange-600 dark:text-orange-400 → 共享层强调色
@@ -191,7 +209,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacingFor.pageBottom,
     },
     stackGapLg: {
-      gap: rnSpacing.md, // gap-3
+      gap: rnSpacingFor.cardGap, // gap-3
     },
     /* 模板卡 */
     card: {

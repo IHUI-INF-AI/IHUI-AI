@@ -109,7 +109,7 @@ export function LecturerListScreen({
       {({ pressed }) => (
         <View style={[styles.card, pressed ? styles.pressed : null]}>
           <Avatar
-            size={60}
+            size={'xl'}
             name={item.name}
             source={item.avatar ? { uri: item.avatar } : undefined}
           />
@@ -212,12 +212,6 @@ function createStyles(tk: AppThemeTokens) {
       opacity: 0.6,
     },
     /* 顶部导航行 */
-    headerBar: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      height: 44,
-      paddingHorizontal: rnSpacing['sm-loose'],
-    },
     /* 搜索框(ListHeader) 外距 */
     searchWrap: {
       margin: rnSpacing.md, // rpx(24)

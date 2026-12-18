@@ -15,7 +15,7 @@
 import * as React from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { RotateCw } from 'lucide-react-native'
-import { FONT_WEIGHTS, UPDATE_PROMPT } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, ICON_SIZES, UPDATE_PROMPT } from '@ihui/design-tokens'
 import { Button } from '@ihui/ui-native'
 import { useUpdateMini } from '@ihui/shared/stores'
 import { currentRnTheme } from '../theme/active-tokens'
@@ -44,13 +44,15 @@ function MiniButton({
       style={[
         styles.button,
         { backgroundColor: bg },
-        compact ? { width: mini.compactSize, height: mini.compactSize, paddingHorizontal: 0 } : null,
+        compact
+          ? { width: mini.compactSize, height: mini.compactSize, paddingHorizontal: 0 }
+          : null,
       ]}
       accessibilityLabel={label}
       testID="update-ready-mini"
     >
       <View pointerEvents="none" style={styles.content}>
-        <RotateCw size={mini.iconSize} color={fg} strokeWidth={mini.iconStroke} />
+        <RotateCw size={ICON_SIZES.sm} color={fg} strokeWidth={mini.iconStroke} />
         {!compact && (
           <Text style={[styles.label, { color: fg }]} numberOfLines={1}>
             {label}

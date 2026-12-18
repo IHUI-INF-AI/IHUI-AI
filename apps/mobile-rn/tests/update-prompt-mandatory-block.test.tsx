@@ -104,8 +104,6 @@ vi.mock('@ihui/design-tokens', () => ({
   TYPE_TRACKING: tokenProxy(),
   UPDATE_PROMPT: tokenProxy(),
   GEOMETRY_PX: tokenProxy(),
-  STROKE_WIDTH: tokenProxy(),
-  TYPE_TRACKING: tokenProxy(),
   // bar-surface 的 modalSurfaceColor() 用 withAlpha('#0e1726', 0.92) 算弹层介质色;
   // 代理本身可调用(apply 返回 rgba 叶子),补这一条即可,不必把真模块拖进来。
   withAlpha: tokenProxy(),

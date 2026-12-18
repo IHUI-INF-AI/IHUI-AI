@@ -20,7 +20,6 @@ import {
   STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
-  rnGeometry,
   rnRadius,
   rnRadiusFor,
   rnSpacing,
@@ -111,7 +110,6 @@ const CONTROL_BOX = 44
 const CONTAINER_PADDING = rnSpacing.md
 /** 附件缩略图 72（对齐 RN 输入区 imgs_list 现状） */
 const FILE_BOX = 72
-const FILE_REMOVE_BOX = 18
 const VOICE_BAR_HEIGHT = 40
 const PICKER_MAX_HEIGHT = 320
 

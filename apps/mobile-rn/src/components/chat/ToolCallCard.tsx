@@ -41,7 +41,7 @@ const styles = StyleSheet.create({
   },
   toolRowStatusRunning: { color: tokens.text.secondary },
   toolRowStatusSuccess: { color: tokens.success.deepText },
-  toolRowStatusDanger: { color: tokens.error.onBg },
+  toolRowStatusError: { color: tokens.error.onBg },
   toolDiffBlock: {
     marginTop: rnSpacing['2xs'],
     padding: rnSpacing.xs,
@@ -127,7 +127,7 @@ const TOOL_STATUS_LABEL: Record<ToolCallItem['status'], string> = {
 const TOOL_STATUS_TEXT_STYLE = {
   running: styles.toolRowStatusRunning,
   success: styles.toolRowStatusSuccess,
-  error: styles.toolRowStatusDanger,
+  error: styles.toolRowStatusError,
 } satisfies Record<ToolCallItem['status'], { color: string }>
 
 /** D113 收起态预览行数上限;超出时末行补 "…" 交代"还有下文"(与 web 6 行同口径) */

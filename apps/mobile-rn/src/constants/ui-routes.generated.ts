@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: c8a0bfb51b4700c22f31f8732a17e65dd6065816
-// inputsSha256: 789420c8eb6ca2b0df988484c6bcb6c32aa80a1a20d4972d9f236896ad24eea5
+// sourceCommit: 0e60d6e4329dd43746de2f0dab101b4ff4ec3013
+// inputsSha256: d774ec58b80026ae34e83639c3e711e92fec6e0c39c8b66c2efa2b9c8c417995
 // input: apps/mobile-rn/src/navigation/RootNavigator.tsx ae8a06c7a0bf8e4f95ff2a55e3029793a26eaf715efee610f769e434e7c1e8c6
-// input: apps/mobile-rn/src/navigation/linking.ts df6741fec31383dfcd36e15b264e18a4ac62ebb53815ec49e28494e4939904cf
+// input: apps/mobile-rn/src/navigation/linking.ts b74a6a2e0d5fa66a51380656479a79f2c7efb4fcefc9a19da22da2edd3fb049a
 // skipped: unauthedBranchScreens=7(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-18T12:03:05.025Z
+// generatedAt: 2026-12-18T21:45:10.803Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */

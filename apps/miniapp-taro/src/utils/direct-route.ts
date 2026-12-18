@@ -70,7 +70,8 @@ export function isDirectRouteEligibleBase(baseUrl: string): boolean {
   if (!baseUrl) return false
   const m = /^https:\/\/([^/?#]+)(?:[/?#]|$)/i.exec(baseUrl.trim())
   if (!m) return false
-  return PROXY_API_HOSTS.has(m[1].toLowerCase())
+  const host = m[1]
+  return Boolean(host && PROXY_API_HOSTS.has(host.toLowerCase()))
 }
 
 /** 测试用:重置模块级可达性/冷却状态 */
@@ -154,7 +155,8 @@ export function warmUpDirectReachability(baseUrl: string = BASE_URL): Promise<bo
 export function rewriteUrlToDirect(url: string): string {
   const m = /^https:\/\/([^/?#]+)([\s\S]*)$/i.exec(String(url || ''))
   if (!m) return url
-  if (!PROXY_API_HOSTS.has(m[1].toLowerCase())) return url
+  const host = m[1]
+  if (!host || !PROXY_API_HOSTS.has(host.toLowerCase())) return url
   return `${FAST_DIRECT_ORIGIN}${m[2] || '/'}`
 }
 
@@ -162,7 +164,8 @@ export function rewriteUrlToDirect(url: string): string {
 export function rewriteWsUrlToDirect(url: string): string {
   const m = /^wss:\/\/([^/?#]+)([\s\S]*)$/i.exec(String(url || ''))
   if (!m) return url
-  if (!PROXY_API_HOSTS.has(m[1].toLowerCase())) return url
+  const host = m[1]
+  if (!host || !PROXY_API_HOSTS.has(host.toLowerCase())) return url
   return `wss://fast.aizhs.top:8443${m[2] || '/'}`
 }
 

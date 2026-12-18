@@ -55,9 +55,9 @@ const STEPS: Step[] = [
   {
     id: 'agent',
     title: '让 Agent 执行任务',
-    description: '创建一个智能体，交给它一件可验收的小事。',
-    actionLabel: '去智能体',
-    go: (navigation) => navigation.navigate('Agent'),
+    description: '创建并管理你的智能体，交给它一件可验收的小事。',
+    actionLabel: '去我的智能体',
+    go: (navigation) => navigation.navigate('MyAgents'),
   },
   {
     id: 'timeline',
@@ -165,13 +165,14 @@ export function OnboardingScreen() {
 
 const styles = StyleSheet.create({
   shell: { flex: 1 },
+  head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.sm },
   title: {
     fontSize: rnType.headline.size,
     lineHeight: rnType.headline.lineHeight,
     fontWeight: FONT_WEIGHTS.bold,
   },
   subtitle: { fontSize: rnType.bodySm.size },
-  list: { paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing['sm-loose'] },
+  list: { paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacingFor.cardGap },
   card: { borderRadius: rnRadiusFor.card, padding: rnSpacing['md-loose'], gap: rnSpacing.sm },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
   index: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, width: 18 },

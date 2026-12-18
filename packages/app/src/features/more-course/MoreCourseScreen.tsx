@@ -305,7 +305,7 @@ function createStyles(tk: AppThemeTokens) {
     } as TextStyle,
     planetSection: {
       ...cardSurface(tk),
-      marginTop: rnSpacingFor.cardGap,
+      marginTop: rnSpacing.lg,
       padding: rnSpacing.md,
     } as ViewStyle,
     planetHeader: {

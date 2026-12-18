@@ -38,7 +38,7 @@ export function RankingDetailScreen({
       <View style={styles.card}>
         <View style={styles.row1}>
           <Avatar
-            size={64}
+            size={'xl'}
             name={detail.title}
             source={detail.avatar ? { uri: detail.avatar } : undefined}
             textColor={tk.text.primary}
@@ -60,7 +60,7 @@ export function RankingDetailScreen({
               {t('rankingDetail.points') || '积分'}
             </Text>
             <Text style={[styles.metricValue, { color: tk.text.primary }]} numberOfLines={1}>
-              {(detail.points / 100).toFixed(2)}
+              {String(detail.points)}
             </Text>
           </View>
           <View style={styles.metric}>
