@@ -26,6 +26,11 @@ interface SearchBarProps {
   className?: string
   /** 面板首次打开即聚焦输入框 */
   focusOnMount?: boolean
+  /** 面板开合(受控,可选):顶栏按钮这类外部入口用它控制同一个面板 */
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+  /** 不渲染页面内触发条,只留面板(外部按钮已提供入口) */
+  hideTrigger?: boolean
 }
 
 export function SearchBar({
@@ -37,11 +42,22 @@ export function SearchBar({
   onClearHistory,
   className,
   focusOnMount = false,
+  open: openProp,
+  onOpenChange,
+  hideTrigger = false,
 }: SearchBarProps) {
   const t = useTranslations('common')
   const resolvedPlaceholder = placeholder ?? t('searchPlaceholder')
   const [value, setValue] = React.useState('')
-  const [open, setOpen] = React.useState(false)
+  const [innerOpen, setInnerOpen] = React.useState(false)
+  const open = openProp ?? innerOpen
+  const setOpen = React.useCallback(
+    (next: boolean) => {
+      if (openProp === undefined) setInnerOpen(next)
+      onOpenChange?.(next)
+    },
+    [openProp, onOpenChange],
+  )
   const lastSubmitAtRef = React.useRef(0)
 
   // 历史记录两种模式互斥:外层传 history 由外层持久化;未传则 hook 自管 localStorage。
@@ -126,6 +142,7 @@ export function SearchBar({
           wrapperClassName="w-full"
           open={open}
           onOpenChange={setOpen}
+          hideTrigger={hideTrigger}
           panelExtra={panelExtra}
         />
       </form>

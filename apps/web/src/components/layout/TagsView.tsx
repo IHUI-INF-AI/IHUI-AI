@@ -5,14 +5,14 @@
 'use client'
 
 import * as React from 'react'
-import { createPortal } from 'react-dom'
+
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { X, ChevronDown, XCircle, Search, Pin, PinOff } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { MENU_ITEM_CLASS } from '@/lib/menu-item'
-import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
+
 import { useNavigateWithProgress } from '@/stores/navigation'
 import { useIsoLayoutEffect } from '@/hooks/use-iso-layout-effect'
 import { useTagsViewStore, type TagItem } from '@/stores/tags-view'
@@ -22,7 +22,7 @@ import { DESKTOP_COMMANDS } from '@/lib/desktop-commands'
 import { safeDecodeURIComponent } from '@ihui/shared/utils/safe-decode-uri'
 
 /** 层栈 id(见 @/lib/overlay-stack):TagsView 搜索弹层的 Esc 只在栈顶时被消费 */
-const TAGS_VIEW_OVERLAY_ID = 'tags-view-search'
+
 import { Dropdown } from '@/components/feedback'
 // 2026-12-04 修(报告 P1-26):顶栏纯图标按钮补悬停文字,不再只能靠猜
 import { Tooltip } from '@/components/feedback'
@@ -78,9 +78,9 @@ interface CtxMenuState {
 
 /**
  * 标签栏搜索按钮(2026-07-28 立,从侧边栏 SearchNavItem 迁移):
- * 作为标签栏第一个固定标签,只显示一个搜索图标。点击后通过 portal 将搜索弹层
- * 渲染到右侧工作区(#work-area-portal-root),居中于工作区顶部、向下滑出。
- * 提交后跳 /search?q=...。点击外部 / Esc 键 / 路由变化均会关闭弹层。
+ * 顶栏只有这一个搜索按钮,点击打开唯一搜索面板(SearchInput 自己从顶部滑下的居中卡片)。
+ * 本组件不再自建第二套弹层/白壳/遮罩 —— 那层壳正是"外面一圈白/黑"的来源(2026-12-18 收编)。
+ * 提交后跳 /search?q=...。关闭由面板自己处理(取消 / 遮罩 / Esc),路由变化也会关。
  */
 export const TagsViewSearchButton = React.memo(function TagsViewSearchButton() {
   const navigate = useNavigateWithProgress()
@@ -89,8 +89,6 @@ export const TagsViewSearchButton = React.memo(function TagsViewSearchButton() {
   const tSearch = useTranslations('search')
   const [open, setOpen] = React.useState(false)
   const triggerRef = React.useRef<HTMLButtonElement>(null)
-  const dropdownRef = React.useRef<HTMLDivElement>(null)
-  const [portalTarget, setPortalTarget] = React.useState<HTMLElement | null>(null)
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const searchParamsStr = searchParams?.toString()
@@ -126,54 +124,10 @@ export const TagsViewSearchButton = React.memo(function TagsViewSearchButton() {
     return ['设置', '个人资料', '项目', '对话历史', '成员', '工作区', '快捷键', 'AI 模型']
   }, [tSearch])
 
-  // 挂载后查询右侧工作区容器作为 portal 目标(只在客户端执行)
-  React.useEffect(() => {
-    if (typeof document === 'undefined') return
-    setPortalTarget(document.getElementById('work-area-portal-root'))
-  }, [])
-
-  // 路由变化(同路径不同 query 也算)时关闭弹层
+  // 路由变化(同路径不同 query 也算)时关闭面板
   React.useEffect(() => {
     setOpen(false)
   }, [pathname, searchParamsStr])
-
-  // 层栈注册:open → 入栈(成为栈顶);close/unmount → 出栈。
-  React.useEffect(() => {
-    if (!open) return
-    pushOverlay(TAGS_VIEW_OVERLAY_ID)
-    return () => popOverlay(TAGS_VIEW_OVERLAY_ID)
-  }, [open])
-
-  // Esc 关闭弹层
-  React.useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        // 只让栈顶那一层消费 Esc:多层同时打开时,一次 Esc 关最上层
-        if (!isTopOverlay(TAGS_VIEW_OVERLAY_ID)) return
-        setOpen(false)
-      }
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [open])
-
-  // 点击外部关闭(需同时检查 trigger 与 dropdown 两个 ref,因为 dropdown 通过 portal 渲染在别处)
-  React.useEffect(() => {
-    if (!open) return
-    const handler = (event: MouseEvent | TouchEvent) => {
-      const target = event.target as Node
-      if (triggerRef.current?.contains(target)) return
-      if (dropdownRef.current?.contains(target)) return
-      setOpen(false)
-    }
-    document.addEventListener('mousedown', handler)
-    document.addEventListener('touchstart', handler)
-    return () => {
-      document.removeEventListener('mousedown', handler)
-      document.removeEventListener('touchstart', handler)
-    }
-  }, [open])
 
   const handleSearch = (kw: string) => {
     const trimmed = kw.trim()
@@ -207,47 +161,24 @@ export const TagsViewSearchButton = React.memo(function TagsViewSearchButton() {
     }
   }
 
-  // 通过 portal 渲染到右侧工作区容器:绝对定位、水平居中(inset-x-0 + mx-auto,避免
-  // 与 slide-in-from-top 动画的 transform 冲突)、顶部向下滑出。
-  // 工作区容器 overflow-hidden 会裁剪初始 translateY(-100%) 状态,形成从顶部边缘"向下滑出"的视觉效果。
-  // 2026-07-28 改动:
-  // - 删除内层 p-3 内边距(SearchBar 已合并为单层 div,input 直接占满父容器,p-3 会留白)
-  // - 弹窗滑出时叠加 fixed 半透明遮罩(对齐 CommandPalette modal 模式),让其他区域稍微暗下去
-  //   突出搜索弹窗(用户规则:2026-07-28 立)
-  const dropdown =
-    open && portalTarget
-      ? createPortal(
-          <>
-            {/* 遮罩层(2026-07-28 立):fixed inset-0 全屏覆盖,半透明 black/40,
-                弹窗打开时其他区域稍微暗下去突出搜索弹窗。点击遮罩关闭弹窗。 */}
-            <div
-              aria-hidden="true"
-              data-testid="tagsview-search-overlay"
-              onClick={() => setOpen(false)}
-              className="fixed inset-0 z-popover bg-black/40 animate-in fade-in-0 duration-(--duration-unified) ease-unified"
-            />
-            <div
-              ref={dropdownRef}
-              role="dialog"
-              aria-label={tCommon('searchPlaceholder')}
-              className="absolute inset-x-0 top-2 z-popover mx-auto w-[min(640px,calc(100%-2rem))] animate-in fade-in-0 slide-in-from-top duration-(--duration-unified) ease-unified"
-            >
-              <div className="ui-popover rounded-md border border-stroke-strong bg-popover text-popover-foreground shadow-elevation-md">
-                <SearchBar
-                  onSearch={handleSearch}
-                  onHistoryClick={handleHistoryClick}
-                  onClearHistory={handleClearHistory}
-                  history={history}
-                  suggestions={suggestions}
-                  placeholder={tCommon('searchPlaceholder')}
-                  focusOnMount
-                />
-              </div>
-            </div>
-          </>,
-          portalTarget,
-        )
-      : null
+  // 面板本体由唯一 SearchInput 自己渲染(RN Modal 挂到 body),这里只做受控开合。
+  // hideTrigger:顶栏已有一个搜索按钮,不能再多一条触发条(否则同屏两个搜索框壳)。
+  const dropdown = open ? (
+    <div className="pointer-events-none absolute h-0 w-0 overflow-visible">
+      <SearchBar
+        open={open}
+        onOpenChange={setOpen}
+        hideTrigger
+        onSearch={handleSearch}
+        onHistoryClick={handleHistoryClick}
+        onClearHistory={handleClearHistory}
+        history={history}
+        suggestions={suggestions}
+        placeholder={tCommon('searchPlaceholder')}
+        focusOnMount
+      />
+    </div>
+  ) : null
 
   return (
     <>
@@ -763,9 +694,9 @@ export function TagsView() {
                     'group relative h-9 min-w-0 max-w-[200px] cursor-pointer gap-1 pl-8 pr-1 text-label',
                     active
                       ? // active(当前显示页面):外描边突出当前页,不占元素内部空间。
-                        //   2026-08-13 用户反馈:pure black/white 太突兀,定稿 outline-2 outline-stroke-default(主题灰)。
+                        //   2026-08-13 用户反馈:pure black/white 太突兀,定稿 outline-2 outline-line-container(主题灰)。
                         //   2026-08-17 重构误回退成 outline-black/white,现恢复定稿方案(见 85294855d5)。
-                        'bg-card font-medium text-foreground hover:bg-card outline outline-2 outline-stroke-default'
+                        'bg-card font-medium text-foreground hover:bg-card outline outline-2 outline-line-container'
                       : isPinned
                         ? // pinned 标签(2026-08-07 立):改用专用 token --color-pinned-tag-bg。
                           //   亮色 88% L 接近 muted(92% L)略深;暗色 24% L 与 tag-inactive-bg 同档,
@@ -812,7 +743,7 @@ export function TagsView() {
                       'inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground/70 transition-all duration-200 will-change-transform ml-0.5',
                       'hover:bg-destructive/20 hover:text-destructive hover:rotate-90 active:scale-90',
                       'opacity-0 group-hover:opacity-100 touch-reveal motion-reduce:opacity-60 motion-reduce:hover:rotate-0 motion-reduce:active:scale-100',
-                      'focus-visible:opacity-100 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+                      'focus-visible:opacity-100 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
                     )}
                     aria-label={tCommon('close')}
                   >
@@ -839,7 +770,7 @@ export function TagsView() {
                   TOPBAR_BTN_BASE,
                   'group relative h-9 min-w-0 max-w-[200px] cursor-pointer gap-1 pl-8 pr-1 text-label',
                   browserActive
-                    ? 'bg-card font-medium text-foreground hover:bg-card outline outline-2 outline-stroke-default'
+                    ? 'bg-card font-medium text-foreground hover:bg-card outline outline-2 outline-line-container'
                     : 'bg-tag-inactive-bg text-muted-foreground hover:text-foreground',
                 )}
               >
@@ -858,7 +789,7 @@ export function TagsView() {
                     'inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground/70 transition-all duration-200 will-change-transform ml-0.5',
                     'hover:bg-destructive/20 hover:text-destructive hover:rotate-90 active:scale-90',
                     'opacity-0 group-hover:opacity-100 touch-reveal motion-reduce:opacity-60 motion-reduce:hover:rotate-0 motion-reduce:active:scale-100',
-                    'focus-visible:opacity-100 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+                    'focus-visible:opacity-100 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
                   )}
                   aria-label={tCommon('close')}
                 >
@@ -874,7 +805,7 @@ export function TagsView() {
         <div
           role="menu"
           data-testid="tagsview-context-menu"
-          className="fixed z-popover min-w-[10rem] overflow-hidden rounded-md border border-stroke-strong bg-popover p-1 text-popover-foreground shadow-elevation-md"
+          className="fixed z-popover min-w-[10rem] overflow-hidden rounded-md border border-line-container-strong bg-popover p-1 text-popover-foreground shadow-elevation-md"
           style={menuStyle ?? undefined}
         >
           <button

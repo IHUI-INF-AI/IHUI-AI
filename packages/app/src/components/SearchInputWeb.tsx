@@ -62,6 +62,8 @@ export interface SearchInputProps extends Omit<
   onOpenChange?: (open: boolean) => void
   /** 搜索面板井下追加内容(历史 / 热门 / 联想等唯一落点,不再另起下拉层) */
   panelExtra?: React.ReactNode
+  /** 不渲染页面内触发条,只留搜索面板(外部按钮提供入口时用) */
+  hideTrigger?: boolean
   /** 输入框测试标识(落到 <input data-testid>) */
   'data-testid'?: string
 }
@@ -102,6 +104,7 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
       open,
       onOpenChange,
       panelExtra,
+      hideTrigger,
       name,
       id,
       autoComplete,
@@ -306,6 +309,7 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
           open={panelOpen}
           onOpenChange={setPanelOpen}
           panelExtra={panelExtra}
+          hideTrigger={hideTrigger}
         />
       </div>
     )
