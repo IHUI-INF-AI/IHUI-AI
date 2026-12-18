@@ -12,7 +12,9 @@ import { refreshMasterPendingCount } from '@/hooks/use-master-pending-count'
 import type { AgentDefinitionView } from './created-agents-card'
 import type { CreatedAgentsSource } from './created-agents-source'
 
-export function createDeleteActions(src: CreatedAgentsSource) {
+type DeleteT = (key: string, values?: Record<string, string | number>) => string
+
+export function createDeleteActions(src: CreatedAgentsSource, t: DeleteT) {
   const {
     setDeleteTarget,
     setDeleteError,
@@ -58,7 +60,7 @@ export function createDeleteActions(src: CreatedAgentsSource) {
           method: 'DELETE',
           body: JSON.stringify({
             precheckToken: precheck.precheckToken,
-            reason: '从我的智能体列表删除',
+            reason: t('delReason'),
           }),
         },
       )
@@ -66,17 +68,17 @@ export function createDeleteActions(src: CreatedAgentsSource) {
       // 后端仍会重跑预检、消费审批，不存在“模型直接删库”。
       await api(`/api/agent-registry/approvals/${created.approvalId}/approve`, {
         method: 'POST',
-        body: JSON.stringify({ typedName: deleteTarget.name, reason: '本人确认删除' }),
+        body: JSON.stringify({ typedName: deleteTarget.name, reason: t('delTypedReason') }),
       })
       refreshMasterPendingCount()
-      setNotice(`已删除「${deleteTarget.displayName}」，30 天内可恢复。`)
+      setNotice(t('delDone', { name: deleteTarget.displayName ?? '' }))
       // 建完即派活的成功条还指着这个智能体时一起撤掉，别让「立即派活」点进已删除的定义。
       if (justCreated?.id === deleteTarget.id) setJustCreated(null)
       setDeleteTarget(null)
       await load(true)
       await loadUnified(true)
     } catch (err) {
-      setDeleteError(describeMasterError(err, '删除失败'))
+      setDeleteError(describeMasterError(err, t('deleteFailed')))
     } finally {
       setDeleteBusy(false)
     }
@@ -94,13 +96,11 @@ export function createDeleteActions(src: CreatedAgentsSource) {
       await api(`/api/subagents/roles/custom/${encodeURIComponent(roleDeleteTarget.id)}`, {
         method: 'DELETE',
       })
-      setNotice(
-        `已删除角色「${roleDeleteTarget.displayName}」。删掉不能恢复，正在用这个角色的派单可能中断；需要时只能重新创建。`,
-      )
+      setNotice(t('delRoleDone', { name: roleDeleteTarget.displayName ?? '' }))
       setRoleDeleteTarget(null)
       await loadUnified(true)
     } catch (err) {
-      setRoleDeleteError(describeMasterError(err, '删除失败'))
+      setRoleDeleteError(describeMasterError(err, t('deleteFailed')))
     } finally {
       setRoleDeleteBusy(false)
     }
@@ -118,11 +118,11 @@ export function createDeleteActions(src: CreatedAgentsSource) {
       await api(`/api/agents/${encodeURIComponent(workspaceDeleteTarget.id)}`, {
         method: 'DELETE',
       })
-      setNotice(`已删除工作台智能体「${workspaceDeleteTarget.displayName}」。`)
+      setNotice(t('delWorkspaceDone', { name: workspaceDeleteTarget.displayName ?? '' }))
       setWorkspaceDeleteTarget(null)
       await loadUnified(true)
     } catch (err) {
-      setWorkspaceDeleteError(describeMasterError(err, '删除失败'))
+      setWorkspaceDeleteError(describeMasterError(err, t('deleteFailed')))
     } finally {
       setWorkspaceDeleteBusy(false)
     }
