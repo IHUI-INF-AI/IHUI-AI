@@ -12,6 +12,7 @@ import { isSupportedLocale } from '@/lib/locale-cookie'
 import { Download, Upload, Sparkles, Loader2 } from 'lucide-react'
 
 import { Card, CardHeader, CardTitle, CardContent, Button } from '@ihui/ui-react'
+import { toast } from '@/components/common'
 
 const SIDEBAR_KEY = 'sidebar-collapsed'
 const THEME_BACKUP_KEY = 'theme-backup'
@@ -60,10 +61,13 @@ export function ThemeBackupSync() {
     if (!file) return
     try {
       const text = await file.text()
-      const config = JSON.parse(text) as Partial<ThemeConfig>
-      await smoothApply(config)
+      const parsed: unknown = JSON.parse(text)
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new Error('invalid theme config')
+      }
+      await smoothApply(parsed as Partial<ThemeConfig>)
     } catch {
-      /* ignore */
+      toast.error(t('themeBackup.importFailed'))
     }
     e.target.value = ''
   }

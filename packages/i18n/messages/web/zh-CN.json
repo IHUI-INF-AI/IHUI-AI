@@ -35,7 +35,7 @@
     "nextPageAriaLabel": "下一页"
   },
   "onboarding": {
-    "capabilityMarket": "能力管理",
+    "capabilityMarket": "能力市场",
     "deployNote": "自部署用户:零配置跑通见仓库 docs/ONBOARDING.md(install → db:push → start-dev)。",
     "go": "前往",
     "markDone": "标记完成",
@@ -1244,11 +1244,7 @@
         "settleSuccess": "结算成功",
         "subtitle": "管理智能体订单结算",
         "title": "智能体结算",
-        "total": "共 {total} 条",
-        "summary_totalAmount": "累计金额",
-        "summary_settledAmount": "已结算金额",
-        "summary_pendingAmount": "待结算金额",
-        "summary_unknown": "未知汇总"
+        "total": "共 {total} 条"
       },
       "subtitle": "管理平台所有智能体",
       "title": "智能体管理",
@@ -4578,16 +4574,7 @@
       "reject": "驳回",
       "searchPlaceholder": "搜索",
       "title": "菜单权限",
-      "total": "共 {total} 条",
-      "type_menu": "菜单",
-      "type_button": "按钮",
-      "type_group": "分组",
-      "type_api": "接口",
-      "type_unknown": "未知类型",
-      "status_draft": "草稿",
-      "status_pending": "待审核",
-      "status_published": "已发布",
-      "status_rejected": "已驳回"
+      "total": "共 {total} 条"
     },
     "messageTemplates": {
       "colActions": "操作",
@@ -5171,10 +5158,7 @@
             "critical": "严重",
             "expired": "已过期",
             "healthy": "正常",
-            "warning": "警告",
-            "refunding": "退款中",
-            "completed": "已完成",
-            "failed": "失败"
+            "warning": "警告"
           },
           "subject": "主题",
           "subtitle": "证书签发来源与状态",
@@ -8452,14 +8436,12 @@
       "copyPlan": "复制任务计划",
       "copyThinking": "复制思考内容",
       "diffHunk": {
-        "accept": "接受",
         "acceptBlock": "接受此改动块",
         "accepted": "已接受",
         "applySelected": "应用所选({count})",
         "applyingSelected": "应用中",
         "changeBlock": "改动 {index}/{total}",
         "clearSelection": "全不选",
-        "reject": "拒绝",
         "rejectBlock": "拒绝此改动块",
         "rejected": "已拒绝",
         "resetSelection": "重置选择",
@@ -10644,9 +10626,9 @@
       "speedError": "超时",
       "speedTest": "测速",
       "speedTesting": "测速中...",
-      "subtitle": "主流 API 聚合平台 + 个人网关风险提示，支持一键导入到 Provider 配置",
+      "subtitle": "主流 API 聚合平台 + 个人中转站风险提示，支持一键导入到 Provider 配置",
       "tipsTitle": "使用建议",
-      "title": "API 网关"
+      "title": "API 中转站"
     },
     "articleSchema": {
       "articleBody": "智汇 AI 资讯频道提供 7×24 自动化的 AI 行业资讯聚合，覆盖国内外主流媒体、社交平台与一手技术博客，通过自然语言处理对每条资讯进行主题归类(模型/产品/行业/论文)与情绪标记，并提供订阅、收藏、分享、趋势热榜等读者侧能力，帮助开发者、产品经理与决策者一站式掌握 AI 行业脉搏。",
@@ -11759,10 +11741,6 @@
       "avatar": {
         "label": "头像",
         "placeholder": "请选择头像"
-      },
-      "title": {
-        "label": "职位",
-        "placeholder": "请输入职位"
       }
     }
   },
@@ -13300,16 +13278,7 @@
     "title": "CLI 配置导入",
     "upload": "上传文件",
     "uploadHint": "选择本地配置文件(.db / .json / .toml / .yaml / .env)",
-    "warning": "警告",
-    "statusPartial": "部分成功",
-    "statusUnknown": "未知状态",
-    "overwrite": "覆盖",
-    "skip": "跳过",
-    "clone": "另存副本",
-    "overwriteDesc": "同名供应商已存在时用新配置覆盖",
-    "skipDesc": "同名供应商已存在时保留原配置并跳过",
-    "cloneDesc": "同名供应商已存在时将新配置另存为副本",
-    "unknownDesc": "未知处理方式"
+    "warning": "警告"
   },
   "conversationImport": {
     "commit": "导入所选",
@@ -13452,9 +13421,9 @@
         "label": "内置浏览器"
       },
       "capabilityMarket": {
-        "description": "查看并启停平台已提供的 MCP 能力",
-        "keywords": ["能力", "管理", "MCP", "market"],
-        "label": "能力管理"
+        "description": "发现并安装能力包",
+        "keywords": ["能力", "市场", "插件", "market"],
+        "label": "能力市场"
       },
       "codeChanges": {
         "description": "查看工作区代码改动",
@@ -13606,7 +13575,6 @@
     "noResults": "未找到匹配的命令",
     "resultCount": "{count} 个结果",
     "searchPlaceholder": "搜索命令...",
-    "searchAll": "去搜索页搜「{query}」",
     "recentGroup": "最近使用",
     "agentsGroup": "智能体",
     "agentsActionHint": "打开对话"
@@ -14317,10 +14285,10 @@
     "lastUsed": "最后使用",
     "namePlaceholder": "请输入名称",
     "nameRequired": "请输入名称",
-    "navApiKeys": "网关 API Key",
+    "navApiKeys": "API 密钥",
     "navDeveloper": "开发者",
     "navIde": "在线 IDE",
-    "navLogs": "调用日志",
+    "navLogs": "日志",
     "navOverview": "概览",
     "navTeam": "团队",
     "navEnterprise": "企业服务",
@@ -14354,22 +14322,7 @@
       "saved": "设置已保存",
       "savedTag": "已保存",
       "subtitle": "管理开发者事件通知偏好",
-      "title": "通知设置",
-      "apiErrorLabel": "API 调用异常",
-      "apiErrorDesc": "接口持续报错或出现异常状态时发送通知",
-      "quotaWarningLabel": "额度预警",
-      "quotaWarningDesc": "调用额度或余额接近上限时提醒",
-      "webhookFailureLabel": "Webhook 推送失败",
-      "webhookFailureDesc": "回调地址连续推送失败时通知",
-      "weeklyReportLabel": "每周报告",
-      "weeklyReportDesc": "每周发送调用量、费用与异常汇总",
-      "versionUpdateLabel": "版本更新",
-      "versionUpdateDesc": "接口或平台发布新版本时通知",
-      "billingReminderLabel": "账单提醒",
-      "billingReminderDesc": "账单生成、扣费或到期前提醒",
-      "loadErrorTitle": "通知偏好加载失败",
-      "saveErrorTitle": "通知偏好保存失败",
-      "retrySave": "重试保存"
+      "title": "通知设置"
     },
     "openNow": "立即开启",
     "processing": "处理中...",
@@ -14433,8 +14386,8 @@
       "enabledToast": "Key 已启用",
       "resetToast": "Key 已重置，请保存新的 Secret",
       "windowsCleared": "已清除 {count} 条窗口计数",
-      "title": "网关 API Key",
-      "subtitle": "创建、吊销与重置网关 API Key",
+      "title": "API Key 管理",
+      "subtitle": "创建、吊销与重置中转站 API Key",
       "createKey": "新建 Key",
       "statusActive": "启用",
       "enableAction": "启用",
@@ -14491,9 +14444,9 @@
     },
     "relayUsage": {
       "title": "用量明细",
-      "subtitle": "按模型或按日查看网关 / BYOK 调用统计",
+      "subtitle": "按模型或按日查看中转站 / BYOK 调用统计",
       "modeAll": "全部",
-      "modeRelay": "网关",
+      "modeRelay": "中转站",
       "modeMixed": "混合",
       "callMode": "调用模式",
       "grouping": "分组",
@@ -14521,7 +14474,7 @@
       "csvPromptTokens": "PromptToken",
       "csvCompletionTokens": "CompletionToken",
       "csvByokCalls": "BYOK调用",
-      "csvRelayCalls": "网关调用",
+      "csvRelayCalls": "中转站调用",
       "exportedCsv": "已导出 CSV",
       "exportFailed": "导出失败",
       "modelOptional": "模型(可选)",
@@ -14570,7 +14523,7 @@
       "apiKeyShares": "API Key 临时分享(限时 token)",
       "exportOrdersCsv": "充值订单 CSV 导出",
       "exportRelayLogsCsv": "调用日志 CSV 导出",
-      "developerConversations": "网关会话历史列表"
+      "developerConversations": "中转站会话历史列表"
     },
     "sections": {
       "quickStart": "快速开始(5 分钟接入)",
@@ -14749,7 +14702,7 @@
     "renew": "续费",
     "renewSuccess": "续费成功",
     "subtitle": "管理当前套餐与续费升级",
-    "title": "开发者套餐订阅",
+    "title": "订阅管理",
     "upgrade": "升级",
     "upgradePlans": "可升级套餐",
     "upgradeSuccess": "套餐已升级"
@@ -15049,12 +15002,7 @@
     "withdrawSummary": "提现记录",
     "withdrawTitle": "提现",
     "withdrawnAmount": "已提现金额",
-    "withdrawnCommission": "已提现佣金",
-    "commissionType0": "推荐佣金",
-    "commissionType1": "VIP 佣金",
-    "commissionType2": "操盘手佣金",
-    "commissionType3": "技能分成",
-    "commissionTypeUnknown": "其他佣金"
+    "withdrawnCommission": "已提现佣金"
   },
   "distributionCompany": {
     "activeMembers": "活跃成员",
@@ -15804,9 +15752,7 @@
       "refreshRemoved": "移除",
       "refreshChanged": "修改",
       "refreshUnchanged": "未变",
-      "refreshNoChange": "无新变更",
-      "running": "运行中",
-      "skipped": "已跳过"
+      "refreshNoChange": "无新变更"
     },
     "orch": {
       "dashboard": "仪表盘",
@@ -18671,7 +18617,7 @@
         "welcomeTitle": "欢迎使用 BYOK 平台模式",
         "welcomeDesc": "自带 API Key 调用大厂模型，平台仅收 5-20% 服务费",
         "whyTitle": "为什么选择 BYOK?",
-        "whyDesc": "BYOK(Bring Your Own Key)让你自带大厂 API Key 调用模型，大厂直接扣你的账户，平台只收 5-20% 服务费。相比传统网关，你无需付中间商加价。",
+        "whyDesc": "BYOK(Bring Your Own Key)让你自带大厂 API Key 调用模型，大厂直接扣你的账户，平台只收 5-20% 服务费。相比传统中转站，你无需付中间商加价。",
         "freeProvidersTitle": "免费 Provider 推荐",
         "cfDesc": "@cf/ · 免费，无需 API Key",
         "githubDesc": "github/ · 免费，用 GitHub token",
@@ -19522,7 +19468,24 @@
       "businessAction": "提交企业咨询",
       "supportTitle": "客服支持",
       "supportDesc": "账户、计费与使用问题可通过帮助中心提交工单",
-      "supportAction": "前往帮助中心"
+      "supportAction": "前往帮助中心",
+      "channels": {
+        "qq": "QQ 客服",
+        "qqDesc": "添加客服 QQ 进行在线咨询",
+        "wechat": "官方微信",
+        "wechatDesc": "添加官方微信获取支持",
+        "email": "邮箱",
+        "emailDesc": "发送邮件咨询合作与支持",
+        "phone": "电话",
+        "phoneDesc": "直接致电客服咨询"
+      },
+      "hours": {
+        "title": "服务时间",
+        "weekday": "工作日",
+        "weekend": "周末",
+        "holiday": "节假日",
+        "closed": "暂停服务"
+      }
     },
     "contextLength": "上下文长度",
     "detail": {
@@ -19716,13 +19679,13 @@
       "outputPrice": "输出价",
       "providerEmptyHint": "该厂商未配置 API Key 或上游通道暂不可用，可切换其他厂商或查看全部模型。",
       "providerEmptyTitle": "该厂商暂无可用模型",
-      "relayAvailable": "网关可用",
-      "relayAvailableHint": "该模型已上架网关，可使用平台 API Key 直接调用，无需自行配置上游 Key。",
-      "relayBadgeTooltip": "网关可用 · 无需自配 Key",
-      "relayBadgeTooltipMultiplier": "网关可用 · 定价倍率 ×{multiplier}",
-      "relayInputPrice": "网关输入价",
-      "relayOutputPrice": "网关输出价",
-      "relayPricingTitle": "网关定价",
+      "relayAvailable": "中转站可用",
+      "relayAvailableHint": "该模型已上架中转站，可使用平台 API Key 直接调用，无需自行配置上游 Key。",
+      "relayBadgeTooltip": "中转站可用 · 无需自配 Key",
+      "relayBadgeTooltipMultiplier": "中转站可用 · 定价倍率 ×{multiplier}",
+      "relayInputPrice": "中转站输入价",
+      "relayOutputPrice": "中转站输出价",
+      "relayPricingTitle": "中转站定价",
       "releasedAt": "上架时间",
       "resetFilters": "重置筛选",
       "resultCount": "共 {count} / {total} 个模型",
@@ -19732,7 +19695,7 @@
       "viewAllModels": "查看全部模型",
       "viewRanking": "查看排名"
     },
-    "navApiKeys": "网关 API Key",
+    "navApiKeys": "API 密钥",
     "navAriaLabel": "按厂商筛选",
     "navChats": "对话",
     "navEval": "评测",
@@ -20071,12 +20034,6 @@
       "pop": "流行",
       "rock": "摇滚",
       "unknown": "未知"
-    },
-    "duration": {
-      "15": "15 秒",
-      "30": "30 秒",
-      "60": "60 秒",
-      "unknown": "未知时长"
     }
   },
   "myArticles": {
@@ -20606,11 +20563,11 @@
     "developerGroup": "开发者",
     "developerKeys": "API 密钥",
     "developerLimits": "限流",
-    "developerLogs": "开发者调用日志",
+    "developerLogs": "调用日志",
     "developerNotifications": "开发者通知",
-    "developerRelay": "网关",
-    "developerRelayKeys": "网关 API Key",
-    "developerRelayUsage": "网关用量明细",
+    "developerRelay": "中转站",
+    "developerRelayKeys": "API 密钥",
+    "developerRelayUsage": "用量明细",
     "developerSandbox": "沙箱",
     "developerSettings": "开发者设置",
     "developerSubscription": "开发者订阅",
@@ -20727,7 +20684,7 @@
     "modelsEval": "评测",
     "modelsGroups": "分组",
     "modelsKeys": "密钥管理",
-    "modelsLogs": "模型调用日志",
+    "modelsLogs": "调用日志",
     "modelsOverview": "模型总览",
     "modelsPrompts": "提示词管理",
     "modelsRedeem": "兑换码",
@@ -20973,7 +20930,7 @@
     "orchestrationNav": "编排",
     "hooksNav": "事件触发器",
     "capabilitiesOverview": "能力总览",
-    "capabilityMarket": "能力管理",
+    "capabilityMarket": "能力市场",
     "reaCapabilities": "REA 能力",
     "featureCenter": "功能中心",
     "agentsNav": "智能体",
@@ -21626,8 +21583,7 @@
     "invokeToast": "已打开 AI 对话面板，正在使用 {name}",
     "loadMoreCount": "加载更多（还有 {count} 个）",
     "marketAiSkills": "AI 技能库",
-    "marketCapabilityMarket": "能力管理",
-    "marketSkillsMarket": "技能市场",
+    "marketCapabilityMarket": "能力市场",
     "modelIntegrated": "需配置",
     "mutationError": "操作失败，请重试",
     "open": "进入",
@@ -22398,14 +22354,7 @@
       "expiringSoon": "{count} 项即将到期",
       "expiresAt": "到期于 {time}",
       "rate7d": "过去 7 天成功率",
-      "rateUnknown": "未知",
-      "healthHealthy": "正常",
-      "healthWarning": "需注意",
-      "healthCritical": "异常",
-      "healthUnknown": "未知",
-      "sourceCookie": "发布 Cookie",
-      "sourceToken": "发布密钥",
-      "sourceCheckin": "签到凭证"
+      "rateUnknown": "未知"
     },
     "workspace": {
       "title": "抖音作品库",
@@ -23373,11 +23322,13 @@
       "desc": "导出当前主题配置，或从备份文件导入恢复，切换时平滑过渡",
       "export": "导出配置",
       "import": "导入配置",
+      "importFailed": "主题配置导入失败，请检查备份文件",
       "title": "主题备份与同步"
     },
     "themeSystem": "跟随系统",
     "title": "设置",
     "twofa": {
+      "actionFailed": "操作失败，请重试",
       "backupDesc": "请妥善保存以下恢复码，丢失二因素设备时可用于登录",
       "codeInvalid": "验证码无效",
       "codesCopied": "恢复码已复制",
@@ -23390,6 +23341,7 @@
       "enterCode": "输入 6 位验证码",
       "previewCode": "当前演示验证码",
       "scanQR": "使用 authenticator 扫描二维码",
+      "statusLoadFailed": "双因素认证状态加载失败",
       "title": "双因素认证",
       "verify": "验证并启用"
     },
@@ -23491,7 +23443,7 @@
       "simpleModeDesc": "隐藏进阶功能入口，只保留常用菜单",
       "developer": "开发者工具",
       "developerDesc": "接口密钥、模型配置与调试工具",
-      "relayOps": "模型网关运营",
+      "relayOps": "模型中转站运营",
       "relayOpsDesc": "号池、通道与计费运营后台",
       "advancedAi": "高级 AI 工具",
       "advancedAiDesc": "编排、评测与实验能力",
@@ -23844,12 +23796,6 @@
     "myAnswer": "我的答案",
     "myCertsTitle": "我的证书",
     "myLessonsTitle": "我的课程",
-    "myLessons": "我的课程",
-    "myNotes": "我的笔记",
-    "myCertificates": "我的证书",
-    "wrongBook": "错题本",
-    "offlineRecords": "线下学习记录",
-    "myPapers": "我的试卷",
     "next": "下一页",
     "page": "第 {page} / {total} 页",
     "passedExams": "已通过",
@@ -24672,12 +24618,6 @@
       "one-click": "一键生成",
       "qwen": "通义千问",
       "unknown": "未知"
-    },
-    "duration": {
-      "5": "5 秒",
-      "10": "10 秒",
-      "30": "30 秒",
-      "unknown": "未知时长"
     }
   },
   "videoTasksPage": {
@@ -29506,7 +29446,7 @@
     "publishSubmit": "提交发布内容"
   },
   "apiKeysPage": {
-    "title": "平台 API 密钥",
+    "title": "我的 API 密钥",
     "createKey": "创建密钥",
     "loadFailedDetail": "加载失败:{message}",
     "emptyTitle": "尚未创建 API 密钥",
@@ -29952,11 +29892,7 @@
     "restored": "已恢复",
     "restoreFailed": "恢复失败",
     "myApps": "我的应用",
-    "myAppsDesc": "AI 生成的页面不装软件、不重启:一份声明式定义，保存后立刻在这里显示和使用。",
-    "slotSidebarRight": "对话右侧栏",
-    "slotSidebarLeft": "左侧独立页",
-    "slotChatDock": "输入框工具区",
-    "slotShellOverlay": "全局浮层"
+    "myAppsDesc": "AI 生成的页面不装软件、不重启:一份声明式定义，保存后立刻在这里显示和使用。"
   },
   "collab": {
     "invitationAcceptDone": "已接受邀请",
@@ -30803,11 +30739,7 @@
     "batchPendingReview": "待确认",
     "batchVerified": "已核对",
     "batchRejected": "已驳回",
-    "batchUnknown": "未知状态",
-    "kindAttendance": "考勤",
-    "kindLeave": "请假",
-    "kindOvertime": "加班",
-    "kindOutgoing": "外出"
+    "batchUnknown": "未知状态"
   },
   "adminOrgGovernance": {
     "version": "版本",
@@ -30821,7 +30753,7 @@
     "modeBlock": "禁止",
     "flagsHint": "每行一个标记，格式为 name=value",
     "flagsInvalid": "无效的标记格式",
-    "spendBudgetHint": "每日花费预算上限",
+    "spendBudgetHint": "每月的花费预算上限",
     "retentionHint": "数据保留天数",
     "saving": "正在保存",
     "save": "保存",
@@ -30855,11 +30787,7 @@
     "policyTrail": "策略留痕",
     "trailNote": "此处展示策略行的更新时间与状态",
     "emptyTrail": "暂无追踪记录",
-    "policyKey": "策略密钥",
-    "policyModelAllowlist": "模型白名单",
-    "policyFeatureFlags": "功能开关",
-    "policySpendBudgetDaily": "每日花费预算",
-    "policyDataRetentionDays": "数据保留天数"
+    "policyKey": "策略密钥"
   },
   "superAgent": {
     "verdictAct": "需处理",

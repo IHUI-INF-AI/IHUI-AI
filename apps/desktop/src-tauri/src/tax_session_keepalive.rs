@@ -50,9 +50,12 @@ pub(crate) fn is_etax_url(url: &str) -> bool {
 }
 /// 隐藏保活窗（不进标签栏、不可见、不占任务栏）：只做同源心跳与 Cookie 续期，
 /// 关掉所有内置浏览器标签、把主窗收进托盘后仍持续保活；启动即常驻。
+/// 必须与可见停靠浏览器（dock-profile）使用不同 WebView2 数据目录：
+/// 两个子 webview 共用同一目录会撞 0x8007139F（目录被锁），导致停靠浏览器建不起来；
+/// 两边通过共享的 etax-session.json 快照与号池同步登录态，不靠共用目录。
 const KEEPER_WEBVIEW_LABEL: &str = "ihui-tax-keeper";
 const KEEPER_HOST_LABEL: &str = "ihui-tax-keeper-host-panel";
-const DOCK_PROFILE_DIR: &str = "builtin-browser-profile/dock-profile";
+const KEEPER_PROFILE_DIR: &str = "builtin-browser-profile/tax-keeper";
 
 static STARTED: AtomicBool = AtomicBool::new(false);
 static PULLING: AtomicBool = AtomicBool::new(false);
@@ -287,7 +290,7 @@ fn build_keeper(app: &AppHandle) -> Result<(), String> {
         .path()
         .app_local_data_dir()
         .map_err(|e| format!("取本机数据目录失败: {e}"))?
-        .join(DOCK_PROFILE_DIR);
+        .join(KEEPER_PROFILE_DIR);
     let _ = std::fs::create_dir_all(&profile_dir);
     // 宿主窗口全程隐藏：不进任务栏、不可见、不能被用户点到；不放进 dock state，
     // 因此永远不会出现在标签栏/标签计数里。
