@@ -17,6 +17,7 @@ import {
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { AiAssistButton } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface Session {
   id: string
@@ -73,6 +74,8 @@ export function AgentSessionList({ agentId }: Props) {
   const [activeSession, setActiveSession] = React.useState<Session | null>(null)
   const [messages, setMessages] = React.useState<SessionMessage[]>([])
   const [msgLoading, setMsgLoading] = React.useState(false)
+  const [msgErr, setMsgErr] = React.useState<string | null>(null)
+  const [reloadKey, setReloadKey] = React.useState(0)
 
   React.useEffect(() => {
     if (!agentId) {
@@ -106,11 +109,12 @@ export function AgentSessionList({ agentId }: Props) {
     return () => {
       cancelled = true
     }
-  }, [agentId])
+  }, [agentId, reloadKey])
 
   const openSession = async (s: Session) => {
     setActiveSession(s)
     setMessages([])
+    setMsgErr(null)
     setMsgLoading(true)
     try {
       const res = await fetchApi<{ messages?: SessionMessage[]; data?: SessionMessage[] }>(
@@ -118,9 +122,11 @@ export function AgentSessionList({ agentId }: Props) {
       )
       if (res.success) {
         setMessages(res.data.messages ?? res.data.data ?? [])
+      } else {
+        setMsgErr(res.error || '加载消息失败')
       }
-    } catch {
-      /* 降级显示空消息 */
+    } catch (e) {
+      setMsgErr(e instanceof Error ? e.message : '网络异常，加载消息失败')
     } finally {
       setMsgLoading(false)
     }
@@ -147,7 +153,12 @@ export function AgentSessionList({ agentId }: Props) {
             加载中...
           </div>
         ) : err ? (
-          <div className="px-2 py-4 text-center text-label text-destructive">{err}</div>
+          <ErrorState
+            dense
+            message="会话列表加载失败"
+            hint={err}
+            onRetry={() => setReloadKey((k) => k + 1)}
+          />
         ) : sessions.length === 0 ? (
           <div className="flex flex-col items-center gap-2 px-2 py-8 text-center text-label text-muted-foreground">
             <span>暂无会话</span>
@@ -209,6 +220,13 @@ export function AgentSessionList({ agentId }: Props) {
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 加载消息...
               </div>
+            ) : msgErr ? (
+              <ErrorState
+                dense
+                message="消息加载失败"
+                hint={msgErr}
+                onRetry={() => activeSession && void openSession(activeSession)}
+              />
             ) : messages.length === 0 ? (
               <div className="py-8 text-center text-label text-muted-foreground">暂无消息</div>
             ) : (
