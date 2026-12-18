@@ -728,8 +728,27 @@ function Restart-IhuiService {
     $nssm = Get-NssmExe
     try {
         if ($nssm) {
-            $o = (& $nssm restart $Name 2>&1 | Out-String).Trim()
-            Log "  重启 $Name(nssm rc=$LASTEXITCODE)$(if ($o) { " 输出=$o" } else { '' })"
+            # 2026-12-18 提速:实测 nssm restart 在 STOP_PENDING 时直接 rc=1 且不补启(每轮白等
+            # 10s 探测 + 10s 间隔 + 第 2 次重启 = ~23s)。改为显式 stop → 等 SCM Stopped → start,
+            # 既保留完整启停语义,又消除 STOP_PENDING 假失败。
+            $svcNow = Get-Service -Name $Name -ErrorAction SilentlyContinue
+            if ($svcNow -and $svcNow.Status -ne 'Stopped') {
+                $o = (& $nssm stop $Name 2>&1 | Out-String).Trim()
+                Log "  停止 $Name(nssm rc=$LASTEXITCODE)"
+                $deadline = (Get-Date).AddSeconds(20)
+                $stopped = $false
+                while ((Get-Date) -lt $deadline) {
+                    Start-Sleep -Milliseconds 250
+                    $svcNow = Get-Service -Name $Name -ErrorAction SilentlyContinue
+                    if (-not $svcNow -or $svcNow.Status -eq 'Stopped') { $stopped = $true; break }
+                }
+                if (-not $stopped) {
+                    Log "WARN  停止 $Name 超时未达 Stopped(当前状态=$(if ($svcNow) { $svcNow.Status } else { 'missing' }))"
+                    return $false
+                }
+            }
+            $o = (& $nssm start $Name 2>&1 | Out-String).Trim()
+            Log "  启动 $Name(nssm rc=$LASTEXITCODE)"
             return ($LASTEXITCODE -eq 0)
         }
         Restart-Service -Name $Name -Force -ErrorAction Stop
@@ -5887,7 +5906,9 @@ try {
     } else {
         $g98Proc = $script:G98Proc
         $g98Exited = $false
-        try { $g98Exited = $g98Proc.WaitForExit(5000) } catch { $g98Exited = $false }
+        # 2026-12-18 提速:门 98 全量实测 >3 分钟,切流收集点再等满 5 秒纯属空等;只给 0.3 秒收尾窗口,
+    # 已退出就取结果,否则与原先一样判未判定并终止,不改变门禁口径。
+    try { $g98Exited = $g98Proc.WaitForExit(300) } catch { $g98Exited = $false }
         if (-not $g98Exited) {
             try { if (-not $g98Proc.HasExited) { $g98Proc.Kill($true) } } catch { try { Stop-Process -Id $g98Proc.Id -Force -ErrorAction SilentlyContinue } catch {} }
             Log "[G-204] 门 98 后台与构建并行 3 分钟仍未结束 ⇒ 本轮不等待(不阻塞主链),已终止后台证明进程,下一轮重验"

@@ -852,6 +852,7 @@
         "colStatus": "ステータス",
         "createSuccess": "作成しました",
         "createTitle": "しい",
+        "delete": "削除",
     "deleteConfirm": "これ？",
         "deleteSuccess": "削除しました",
         "disabled": "無効",
@@ -19110,8 +19111,7 @@
     "retry": "再読み込み",
     "selectResource": "リソースを選択して内容を表示",
     "noServers": "外部ツールが接続されていません。先に「接続済みツール」で追加してください。",
-    "noTools": "この外部ツールはまだ呼び出せる機能を提供していません。",
-    "delete": "削除"
+    "noTools": "この外部ツールはまだ呼び出せる機能を提供していません。"
   },
   "mcpStore": {
     "title": "ツール拡張",
@@ -19488,24 +19488,7 @@
       "businessAction": "企業向けお問い合わせを送信",
       "supportTitle": "カスタマーサポート",
       "supportDesc": "アカウント、請求、利用に関する問題はヘルプセンターからチケットをご提出ください",
-      "supportAction": "ヘルプセンターへ",
-      "channels": {
-        "qq": "QQ サポート",
-        "qqDesc": "サポート QQ を追加してオンライン相談",
-        "wechat": "公式 WeChat",
-        "wechatDesc": "公式 WeChat を追加してサポートを受ける",
-        "email": "メール",
-        "emailDesc": "メールで提携やサポートをご相談",
-        "phone": "電話",
-        "phoneDesc": "サポート窓口へ直接お電話"
-      },
-      "hours": {
-        "title": "対応時間",
-        "weekday": "平日",
-        "weekend": "週末",
-        "holiday": "祝日",
-        "closed": "休業"
-      }
+      "supportAction": "ヘルプセンターへ"
     },
     "contextLength": "コンテキスト：",
     "detail": {
@@ -22994,6 +22977,7 @@
       "empty": "コンテンツはまだありません。おしみに",
       "exists": "このIPアドレスはにします",
       "invalid": "ありなIPアドレスアドレスをしてください",
+      "loadFailed": "IPホワイトリストの読み込みに失敗しました",
       "placeholder": "...",
       "title": "IPホワイトリスト"
     },
@@ -29268,6 +29252,7 @@
     "publishSubmit": "コンテンツの公開申請"
   },
   "apiKeysPage": {
+    "actionFailed": "操作に失敗しました。もう一度お試しください",
     "title": "マイ API キー",
     "createKey": "キーを作成",
     "loadFailedDetail": "読み込み失敗: {message}",
