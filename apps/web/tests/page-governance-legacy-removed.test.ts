@@ -21,6 +21,12 @@ const legacyAdminDirs = ['resource-product', 'resource-tag', 'agent-rule', 'user
 
 const legacyPageDirs = [
   'article',
+  // 2026-12-18 资讯频道收口：六条平行信息流收进 /news 页签，旧顶层目录真删、不得回潮
+  'ai-news',
+  'articles',
+  'blog',
+  'ai-world',
+  'announcements',
   'home',
   'member/favorites',
   'member/feedback',
@@ -82,6 +88,12 @@ const legacySources = [
 ] as const
 
 const legacyExactPaths = [
+  // 2026-12-18 资讯频道收口：旧顶层资讯地址下线，直接 404
+  '/ai-news',
+  '/articles',
+  '/blog',
+  '/ai-world',
+  '/announcements',
   '/admin/user-agent-image',
   '/admin/user-agent-context',
   '/admin/user-agent-audio',
@@ -332,7 +344,9 @@ describe('生态市场旧目录不得回潮', () => {
     expect(existsSync(join(webRoot, 'src', 'components', 'ecosystem')), '旧组件目录不得回潮').toBe(
       false,
     )
-    expect(existsSync(join(webRoot, 'app', '(main)', 'ecosystem')), '旧页面目录不得回潮').toBe(false)
+    expect(existsSync(join(webRoot, 'app', '(main)', 'ecosystem')), '旧页面目录不得回潮').toBe(
+      false,
+    )
   })
 
   it('源码不再保留指向 /ecosystem 的入口或跳转字面量', () => {
@@ -396,13 +410,9 @@ describe('agent.md 强制规则固化', () => {
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 describe('订单详情待支付入口零死链', () => {
   it('指向现行学习支付确认页，不引用已删除的 /payment/checkout', () => {
-    const page = readFileSync(
-      join(adminDir, '..', 'orders', '[id]', 'PageClient.tsx'),
-      'utf8',
-    )
+    const page = readFileSync(join(adminDir, '..', 'orders', '[id]', 'PageClient.tsx'), 'utf8')
     expect(page).not.toContain('/payment/checkout')
     expect(page).toContain('/learn/payment/confirm?orderNo=')
   })
@@ -420,24 +430,46 @@ describe('充值重复页真删真并', () => {
     expect(routes.has('/purchase')).toBe(true)
   })
   it('入口统一指向 /purchase?tab=topup，购买中枢读取 tab 查询参数', () => {
-    const nav = readFileSync(join(repoRoot, 'apps/web/src/components/layout/FamilyNavBar.tsx'), 'utf8')
+    const nav = readFileSync(
+      join(repoRoot, 'apps/web/src/components/layout/FamilyNavBar.tsx'),
+      'utf8',
+    )
     expect(nav).toContain("href: '/purchase?tab=topup'")
     expect(nav).not.toContain("href: '/wallet/recharge'")
-    const wallet = readFileSync(join(repoRoot, 'apps/web/src/features/assets/views/wallet/index.tsx'), 'utf8')
+    const wallet = readFileSync(
+      join(repoRoot, 'apps/web/src/features/assets/views/wallet/index.tsx'),
+      'utf8',
+    )
     expect(wallet).toContain('href="/purchase?tab=topup"')
-    const community = readFileSync(join(repoRoot, 'apps/web/app/(main)/community/PageClient.tsx'), 'utf8')
+    const community = readFileSync(
+      join(repoRoot, 'apps/web/app/(main)/community/PageClient.tsx'),
+      'utf8',
+    )
     expect(community).toContain("'/recharge': '/purchase?tab=topup'")
-    const fail = readFileSync(join(repoRoot, 'apps/web/app/(main)/wallet/recharge/fail/PageClient.tsx'), 'utf8')
+    const fail = readFileSync(
+      join(repoRoot, 'apps/web/app/(main)/wallet/recharge/fail/PageClient.tsx'),
+      'utf8',
+    )
     expect(fail).toContain("router.push('/purchase?tab=topup')")
-    const purchase = readFileSync(join(repoRoot, 'apps/web/app/(main)/purchase/PageClient.tsx'), 'utf8')
+    const purchase = readFileSync(
+      join(repoRoot, 'apps/web/app/(main)/purchase/PageClient.tsx'),
+      'utf8',
+    )
     expect(purchase).toContain("searchParams.get('tab')")
   })
   it('跨端契约、路由命名空间与 RN 深链同步摘除 /wallet/recharge', () => {
-    const ns = JSON.parse(readFileSync(join(repoRoot, 'apps/web/src/i18n/route-ns-map.json'), 'utf8')) as Record<string, unknown>
+    const ns = JSON.parse(
+      readFileSync(join(repoRoot, 'apps/web/src/i18n/route-ns-map.json'), 'utf8'),
+    ) as Record<string, unknown>
     expect('/wallet/recharge' in ns).toBe(false)
     expect('/purchase' in ns).toBe(true)
-    const contractLines = readFileSync(join(repoRoot, 'scripts/data/cross-end-route-contract.jsonl'), 'utf8')
-      .split('\n').filter(Boolean).map((line) => JSON.parse(line) as Record<string, unknown>)
+    const contractLines = readFileSync(
+      join(repoRoot, 'scripts/data/cross-end-route-contract.jsonl'),
+      'utf8',
+    )
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line) as Record<string, unknown>)
     const rows = contractLines.filter((row) => row.web === 'wallet/recharge')
     expect(rows.length).toBeGreaterThan(0)
     for (const row of rows) {
@@ -446,7 +478,10 @@ describe('充值重复页真删真并', () => {
     }
     expect(contractLines.some((row) => row.web === 'wallet/recharge' && !row.retiredAt)).toBe(false)
     expect(contractLines.some((row) => row.web === 'purchase' && !row.retiredAt)).toBe(true)
-    const linking = readFileSync(join(repoRoot, 'apps/mobile-rn/src/navigation/linking.screens.generated.ts'), 'utf8')
+    const linking = readFileSync(
+      join(repoRoot, 'apps/mobile-rn/src/navigation/linking.screens.generated.ts'),
+      'utf8',
+    )
     expect(linking).not.toContain("'wallet/recharge'")
   })
 })
@@ -560,8 +595,16 @@ describe('公开检索文件与爬虫配置零死链', () => {
       }
       return new RegExp('^' + pattern + '$')
     })
-    const specialRoutes = new Set(['/sitemap.xml', '/robots.txt', '/rss.xml', '/news-sitemap.xml', '/image-sitemap.xml'])
-    const redirectSources = new Set(vueToNextRedirects.map((rule) => rule.source.split('?')[0].replace(/\/$/, '') || '/'))
+    const specialRoutes = new Set([
+      '/sitemap.xml',
+      '/robots.txt',
+      '/rss.xml',
+      '/news-sitemap.xml',
+      '/image-sitemap.xml',
+    ])
+    const redirectSources = new Set(
+      vueToNextRedirects.map((rule) => rule.source.split('?')[0].replace(/\/$/, '') || '/'),
+    )
 
     const docs = readdirSync(publicDir).filter((name) => /\.(txt|md|json)$/.test(name))
     const dead: string[] = []
@@ -570,7 +613,8 @@ describe('公开检索文件与爬虫配置零死链', () => {
       if (!path) path = '/'
       if (path !== '/') path = path.replace(/\/+$/, '')
       if (path.startsWith('/api') || path.startsWith('/webhook/')) return true
-      if (redirectSources.has(path) || specialRoutes.has(path) || publicTargets.has(path)) return true
+      if (redirectSources.has(path) || specialRoutes.has(path) || publicTargets.has(path))
+        return true
       return routeRegexes.some((re) => re.test(path))
     }
     for (const name of docs) {
@@ -770,7 +814,7 @@ describe('页面冗余、失效引导与旧开始页残留清理守卫', () => {
 
   it('分销中心邀请统计卡片去团队页使用「分销团队」文案，不再误写成返回', () => {
     const page = read('apps/web/app/(main)/distribution/PageClient.tsx')
-    expect(page).toContain("/distribution/team")
+    expect(page).toContain('/distribution/team')
     expect(page).toContain("{t('distributionTeam')}")
     expect(page).not.toContain("{tc('back')}")
   })

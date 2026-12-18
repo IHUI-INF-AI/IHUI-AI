@@ -81,7 +81,7 @@
     "screen": "KnowledgeDoc",
     "reason": "KnowledgeDoc 还要求 title，路径无法提供；打开后由屏内取详情补标题，深链只保证 id 到达。"
   },
-  "/blog/[slug]": {
+  "/news/blog/[slug]": {
     "paramMap": { "slug": "id" },
     "reason": "ArticleDetail 的参数键是 id（RootStackParamList 与屏内 route.params.id），不是 slug；URL 段改名不影响 Web 路径形状。旧值是 blog/:slug，深链进来 params 里只有 slug，屏读 id 得到空 = 文章页打不开。"
   },

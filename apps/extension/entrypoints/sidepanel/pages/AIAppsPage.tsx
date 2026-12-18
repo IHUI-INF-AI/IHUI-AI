@@ -34,7 +34,7 @@ const items: AppItem[] = [
   { to: '/ai/news', icon: Radio, titleKey: 'apps.aiNews', descKey: 'apps.aiNewsDesc' },
   { to: '/ai/models', icon: Trophy, titleKey: 'apps.models', descKey: 'apps.modelsDesc' },
   {
-    externalUrl: `${WEB_BASE}/ai-world`,
+    externalUrl: `${WEB_BASE}/news/ai-world`,
     icon: Globe,
     titleKey: 'apps.aiWorld',
     descKey: 'apps.aiWorldDesc',

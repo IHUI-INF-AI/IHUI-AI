@@ -90,7 +90,7 @@ export const PROJECT_PLUGINS: ProjectPlugin[] = [
     id: 'ai-world',
     name: 'AI 世界',
     description: '发现热门 AI 应用与场景化创作体验',
-    href: '/ai-world',
+    href: '/news/ai-world',
     icon: Globe,
     tags: ['应用', '探索'],
     category: 'creation',
@@ -144,7 +144,7 @@ export const PROJECT_PLUGINS: ProjectPlugin[] = [
     id: 'articles',
     name: '文章',
     description: '长文创作与发布管理，支持富文本、Markdown、草稿和发布流程',
-    href: '/articles',
+    href: '/news/articles',
     icon: FileText,
     tags: ['文章', '写作'],
     category: 'creation',
@@ -185,5 +185,5 @@ export const PROJECT_PLUGINS: ProjectPlugin[] = [
     tags: ['企业', '单点登录'],
     category: 'tool',
   },
-  ]
+]
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

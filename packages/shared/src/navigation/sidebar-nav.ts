@@ -233,7 +233,7 @@ export const SIDEBAR_ENTRY_SOURCE: readonly SidebarEntrySource[] = [
     labelKey: 'entryDynamic',
     label: '动态',
     iconKey: 'share',
-    webHref: '/ai-news',
+    webHref: '/news/ai-news',
     attachTo: 'content',
   },
   {

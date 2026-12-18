@@ -51,11 +51,14 @@ export const ANN_TYPE_KEY: Record<AnnouncementType, string> = {
 }
 
 /**
- * 公告类型图标映射(2026-12-08 补):`app/(main)/announcements/page.tsx` 一直按
+ * 公告类型图标映射(2026-12-08 补):`app/(main)/news/announcements/page.tsx` 一直按
  * `ANN_TYPE_ICON[a.type] ?? Megaphone` 取图标,但本文件从未导出这张表 — 该页因此 typecheck
  * TS2305。补成与 ANN_TYPE_BADGE / ANN_TYPE_KEY 同构的四档,页面回落分支保留。
  */
-export const ANN_TYPE_ICON: Record<AnnouncementType, React.ComponentType<{ className?: string }>> = {
+export const ANN_TYPE_ICON: Record<
+  AnnouncementType,
+  React.ComponentType<{ className?: string }>
+> = {
   info: InfoIcon,
   warning: AlertTriangleIcon,
   maintenance: WrenchIcon,
@@ -166,5 +169,3 @@ export const markdownComponents: React.ComponentProps<typeof ReactMarkdown>['com
   },
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
-

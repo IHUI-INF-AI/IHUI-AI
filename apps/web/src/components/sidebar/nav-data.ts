@@ -348,9 +348,9 @@ export const CONTENT_HUB_ITEMS: NavItem[] = [
   // 此前挂在 EDU_HUB_ITEMS 里导致这些页面面包屑一律显示「教育」。
   // 入口本身随内容域归位,页面与 URL 不变。
   { href: '/news', labelKey: 'news', icon: Newspaper, quick: true },
-  // 2026-12-18 补登记：/articles 文章页此前只有站内跳转、内容域枢纽漏入口
-  { href: '/articles', labelKey: 'aiArticles', icon: FileText },
-  { href: '/announcements', labelKey: 'announcements', icon: Megaphone },
+  // 2026-12-18 补登记：/news/articles 文章页此前只有站内跳转、内容域枢纽漏入口
+  { href: '/news/articles', labelKey: 'aiArticles', icon: FileText },
+  { href: '/news/announcements', labelKey: 'announcements', icon: Megaphone },
   { href: '/asks', labelKey: 'asks', icon: MessageSquare },
   { href: '/circles', labelKey: 'circles', icon: Users },
   { href: '/resources', labelKey: 'resources', icon: Package, quick: true },
@@ -375,7 +375,7 @@ export const CONTENT_HUB_ITEMS: NavItem[] = [
   // 多平台一键发布平台(2026-07-20 新增,支持 md/docx/html/pdf/图片/视频 → 14 平台)
   { href: '/publish/history', labelKey: 'publishPlatform', icon: Send, quick: true },
   // 技术博客(2026-07-27 新增,docs/blog 10 篇技术文章对外曝光用)
-  { href: '/blog', labelKey: 'blog', icon: BookOpen },
+  { href: '/news/blog', labelKey: 'blog', icon: BookOpen },
 ]
 
 /**
@@ -591,7 +591,7 @@ const ADVANCED_AI_TOOLS_CHILDREN: NavItem[] = [
  * AI 域条目全清单 —— P2 六大域收敛第二批(2026-10-23,票 L7241)
  *
  * aiGroupLabel 分组顶层由 14 项收敛为 1 个域入口(/domains/ai),原 14 项(连同
- * /models 18 子项、/memory 14 子项、/knowledge-base 6 子项、/ai-world 1 子项,
+ * /models 18 子项、/memory 14 子项、/knowledge-base 6 子项、/news/ai-world 1 子项,
  * flatten 共 53 条)整体移入本清单,由域入口页以卡片网格承载。
  * 页面一个不删、URL 一个不改(A 方案)—— 全部旧链接仍可直接访问。
  *
@@ -626,10 +626,10 @@ export const AI_HUB_ITEMS: NavItem[] = [
     advancedOnly: 'experimental',
   },
   {
-    href: '/ai-world',
+    href: '/news/ai-world',
     labelKey: 'aiWorld',
     icon: Globe,
-    children: [{ href: '/ai-world/favorites', labelKey: 'aiWorldFavorites', icon: Star }],
+    children: [{ href: '/news/ai-world/favorites', labelKey: 'aiWorldFavorites', icon: Star }],
   },
   // 2026-07-24 对齐 AI 工作台的能力入口(2026-08-30 收进"高级 AI 工具"折叠子菜单)
   // 2026-10-20 简洁模式:整组标 `advancedAi` —— Agent 框架内部概念,普通用户看名词不知道是什么。
@@ -681,7 +681,7 @@ export const AI_HUB_ITEMS: NavItem[] = [
   { href: '/agents/featured', labelKey: 'agentFeatured', icon: Sparkles },
   { href: '/agents/stats', labelKey: 'agentStats', icon: BarChart3 },
   { href: '/ai-generation/video-tasks', labelKey: 'aiVideoTasks', icon: Clapperboard },
-  { href: '/ai-world/create', labelKey: 'aiWorldCreate', icon: Plus },
+  { href: '/news/ai-world/create', labelKey: 'aiWorldCreate', icon: Plus },
   { href: '/chat/settings', labelKey: 'chatSettings', icon: Settings },
   { href: '/chat/templates', labelKey: 'chatTemplates', icon: LayoutTemplate },
   { href: '/knowledge-base/edit', labelKey: 'knowledgeBaseEdit', icon: FileEdit },
@@ -868,7 +868,7 @@ export const NAV_GROUPS: { label: string; labelText?: string; items: NavItem[] }
   },
   {
     // 2026-10-23 P2 收敛第二批:本组由 14 项收敛为 1 个域入口(/domains/ai)。
-    // 原 14 条顶层(连同 /models 18、/memory 14、/knowledge-base 6、/ai-world 1 子项,
+    // 原 14 条顶层(连同 /models 18、/memory 14、/knowledge-base 6、/news/ai-world 1 子项,
     // flatten 53 条)全部移入 AI_HUB_ITEMS,由域入口页以卡片网格承载;侧边栏不再平铺。
     // 页面一个不删、URL 一个不改(A 方案)—— 全部旧链接仍可直接访问。
     // labelKey = nav.aiGroupLabel。⚠️ 2026-11-22 核账:此处原写"复用既有五语言键",

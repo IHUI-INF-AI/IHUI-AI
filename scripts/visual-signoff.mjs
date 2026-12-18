@@ -36,8 +36,8 @@ const BASE_URL = process.env.VISUAL_SIGNOFF_BASE ?? 'http://localhost:8801'
 export const SCREENS = [
   { key: 'home', web: '/', title: '首页', needAuth: false },
   { key: 'community', web: '/community', title: '社区', needAuth: false },
-  { key: 'articles', web: '/articles', title: '文章列表', needAuth: false },
-  { key: 'ai-world', web: '/ai-world', title: 'AI 世界', needAuth: false },
+  { key: 'articles', web: '/news/articles', title: '文章列表', needAuth: false },
+  { key: 'ai-world', web: '/news/ai-world', title: 'AI 世界', needAuth: false },
   { key: 'live', web: '/live', title: '直播', needAuth: false },
   { key: 'agents', web: '/agents', title: '智能体市场', needAuth: false },
   { key: 'wallet', web: '/wallet', title: '钱包', needAuth: true },
@@ -87,7 +87,8 @@ function gitShortCommit() {
 
 /** 判定一次截图是否可用:URL 是否被踢去登录、页面是否 404、内容是否空白、是否只是"请先登录"门页。 */
 export function judgeShot({ url, hasMain, bodyLen, bodyText = '' }) {
-  if (/\/login|sign-in|signin|passport/i.test(url)) return { ok: false, why: '页面被重定向到登录页,未拿到业务屏(需登录态)' }
+  if (/\/login|sign-in|signin|passport/i.test(url))
+    return { ok: false, why: '页面被重定向到登录页,未拿到业务屏(需登录态)' }
   if (/\/404|not-found/i.test(url)) return { ok: false, why: '页面落到 404,路由不存在或需要权限' }
   // 门页识别(2026-11-30 实测 wallet):URL 不变、main 容器在、正文长度也够,但整屏只有"请先登录后查看钱包"。
   // 只认这种**后接具体宾语**的句式,不认裸"请先登录"——后者在业务页里是瞬时 toast,会误杀真屏。
@@ -116,12 +117,18 @@ async function captureWeb({ only = null } = {}) {
   const list = SCREENS.filter((s) => !only || only.includes(s.key))
   const seen = new Map()
   for (const screen of list) {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })
+    const page = await browser.newPage({
+      viewport: { width: 1440, height: 900 },
+      deviceScaleFactor: 1,
+    })
     // 关掉 Service Worker:否则 SW 版本差会派发 pwa-update-available,顶部常驻"应用更新"横幅挡住版式。
     // 这属于截图环境噪声,不是被测页面的样子;禁掉 SW 只影响这一张图,不改任何业务代码。
     await page.addInitScript(() => {
       try {
-        Object.defineProperty(navigator, 'serviceWorker', { get: () => undefined, configurable: true })
+        Object.defineProperty(navigator, 'serviceWorker', {
+          get: () => undefined,
+          configurable: true,
+        })
       } catch {
         /* 某些内核不可覆写,退化为带着横幅截图,由 judgeShot 之外的视觉复核发现 */
       }
@@ -132,7 +139,11 @@ async function captureWeb({ only = null } = {}) {
       await page.goto(target, { waitUntil: 'domcontentloaded', timeout: 45_000 })
       await page.waitForTimeout(3500)
       // 顺手关掉瞬时提示(toast 带关闭按钮):它们不是页面版式的一部分
-      for (const sel of ['button[aria-label="关闭"]', 'button[aria-label="Close"]', '[data-sonner-toast] button']) {
+      for (const sel of [
+        'button[aria-label="关闭"]',
+        'button[aria-label="Close"]',
+        '[data-sonner-toast] button',
+      ]) {
         const n = await page.locator(sel).count()
         for (let i = 0; i < n; i += 1) {
           try {
@@ -197,7 +208,9 @@ function report() {
   const rows = ledger.screens ?? []
   const count = (end) => rows.filter((r) => r.shots?.[end]?.status === 'signed').length
   console.log(`视觉签收台账:屏 ${rows.length} 条`)
-  console.log(`  web signed ${count('web')} / rn signed ${count('rn')} / miniapp signed ${count('miniapp')}`)
+  console.log(
+    `  web signed ${count('web')} / rn signed ${count('rn')} / miniapp signed ${count('miniapp')}`,
+  )
   for (const r of rows) {
     const cell = (e) => {
       const s = r.shots?.[e]
@@ -205,23 +218,33 @@ function report() {
       if (s.status === 'signed') return `signed(${s.commit ?? '?'})`
       return `pending:${s.why ? s.why.slice(0, 28) : '缺 why'}`
     }
-    console.log(`· ${String(r.key).padEnd(12)} web=${cell('web')} | rn=${cell('rn')} | miniapp=${cell('miniapp')}`)
+    console.log(
+      `· ${String(r.key).padEnd(12)} web=${cell('web')} | rn=${cell('rn')} | miniapp=${cell('miniapp')}`,
+    )
   }
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const argv = process.argv.slice(2)
   const onlyArg = (argv.find((a) => a.startsWith('--only=')) ?? '').slice('--only='.length)
-  const only = onlyArg ? onlyArg.split(',').map((s) => s.trim()).filter(Boolean) : null
+  const only = onlyArg
+    ? onlyArg
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : null
   if (argv.includes('--report')) report()
   else if (argv.includes('--capture')) {
-    if (!argv.includes('web')) throw new Error('只支持 --capture web(rn/miniapp 需设备环境,见 README)')
+    if (!argv.includes('web'))
+      throw new Error('只支持 --capture web(rn/miniapp 需设备环境,见 README)')
     captureWeb({ only }).catch((e) => {
       console.error(`❌ ${e.message}`)
       process.exit(1)
     })
   } else {
-    console.log('用法: node scripts/visual-signoff.mjs --capture web [--only=home,wallet] | --report')
+    console.log(
+      '用法: node scripts/visual-signoff.mjs --capture web [--only=home,wallet] | --report',
+    )
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

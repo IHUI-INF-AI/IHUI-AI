@@ -48,7 +48,7 @@ export const PUBLIC_PAGE_META = {
       ja: 'エージェント、LLM、RAG、MCP とエンジニアリング実践の深掘り記事。',
       ko: '에이전트, LLM, RAG, MCP 및 엔지니어링 실무 심층 아티클.',
     },
-    canonical: '/articles',
+    canonical: '/news/articles',
   },
   faq: {
     title: {
@@ -94,7 +94,8 @@ export const PUBLIC_PAGE_META = {
     },
     description: {
       zh: '覆盖核心业务、岗位提效与行业增强的 15 个 AI 用例:客服、知识库、代码、内容、数据、HR、运维、市场、产品、销售、设计、营销、科研、翻译、教育。',
-      'zh-TW': '涵蓋核心業務、崗位提效與行業增強的 15 個 AI 用例:客服、知識庫、程式碼、內容、資料、HR、維運、市場、產品、銷售、設計、行銷、科研、翻譯、教育。',
+      'zh-TW':
+        '涵蓋核心業務、崗位提效與行業增強的 15 個 AI 用例:客服、知識庫、程式碼、內容、資料、HR、維運、市場、產品、銷售、設計、行銷、科研、翻譯、教育。',
       en: '15 AI use cases across core business, role productivity and industry scenarios, from customer support and knowledge base to design, research, translation and education.',
       ja: 'コア業務、職種の効率化、業界強化をカバーする 15 の AI ユースケース。',
       ko: '핵심 업무, 직무 생산성, 산업 강화를 아우르는 15가지 AI 사용 사례.',
@@ -347,7 +348,7 @@ export const PUBLIC_PAGE_META = {
       ja: 'お知らせ',
       ko: '공지사항',
     },
-    canonical: '/announcements',
+    canonical: '/news/announcements',
   },
   agreement: {
     title: {
@@ -397,7 +398,7 @@ export const PUBLIC_PAGE_META = {
       ja: 'AI ワールド',
       ko: 'AI 월드',
     },
-    canonical: '/ai-world',
+    canonical: '/news/ai-world',
   },
   skillsMarket: {
     title: {

@@ -164,7 +164,7 @@ const REGISTRY = [
     consumers: [
       {
         end: 'web',
-        file: 'apps/web/app/(main)/announcements/page.tsx',
+        file: 'apps/web/app/(main)/news/announcements/page.tsx',
         reads: (src) => /d\.list \?\? \[\]/.test(src),
       },
       {

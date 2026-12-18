@@ -144,22 +144,8 @@ const FAMILIES: Family[] = [
       { href: '/plaza', label: '广场', labelKey: 'plazaNav' },
     ],
   },
-  {
-    ariaLabel: '资讯导航',
-    ariaLabelKey: 'newsNavAria',
-    items: [
-      { href: '/news', label: '行业资讯', labelKey: 'industryNews' },
-      { href: '/ai-news', label: 'AI 情报台', labelKey: 'aiNewsDesk' },
-    ],
-  },
-  {
-    ariaLabel: '内容导航',
-    ariaLabelKey: 'contentNavAria',
-    items: [
-      { href: '/blog', label: '技术博客', labelKey: 'techBlog' },
-      { href: '/articles', label: 'AI 技术文章', labelKey: 'aiArticles' },
-    ],
-  },
+  // 2026-12-18 资讯频道收口：/news 布局已挂统一频道页签条(行业资讯/AI 情报台/技术文章/
+  // 技术博客/AI 世界/公告)，资讯导航与内容导航两族不再重复渲染第二层标签条。
   {
     ariaLabel: '会员服务导航',
     ariaLabelKey: 'memberServiceNavAria',

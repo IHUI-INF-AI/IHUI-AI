@@ -97,7 +97,7 @@ export function NewsletterContent(): React.JSX.Element {
                 {RECOMMENDED_ARTICLES.map((a) => (
                   <li key={a.slug}>
                     <Link
-                      href={`/blog/${a.slug}`}
+                      href={`/news/blog/${a.slug}`}
                       className="flex items-center justify-between rounded-md border border-stroke-default px-3 py-2 text-body text-foreground transition-colors hover:bg-muted/50"
                     >
                       <span>{t(`${a.key}.title`)}</span>

@@ -64,20 +64,20 @@ const PAGES: Array<{
   { path: '/agent-workbench', changeFrequency: 'weekly', priority: 0.7 },
 
   // 内容/社区
-  // 旧 /article 已删除,只收录规范页 /articles。
-  { path: '/articles', changeFrequency: 'daily', priority: 0.8 },
+  // 旧 /article 已删除,资讯统一收进 /news 频道,此处只收录规范页 /news/articles。
+  { path: '/news/articles', changeFrequency: 'daily', priority: 0.8 },
   { path: '/news', changeFrequency: 'daily', priority: 0.8 },
-  { path: '/ai-news', changeFrequency: 'daily', priority: 0.7 },
-  { path: '/ai-world', changeFrequency: 'daily', priority: 0.7 },
+  { path: '/news/ai-news', changeFrequency: 'daily', priority: 0.7 },
+  { path: '/news/ai-world', changeFrequency: 'daily', priority: 0.7 },
   { path: '/ai-career', changeFrequency: 'weekly', priority: 0.6 },
-  { path: '/announcements', changeFrequency: 'weekly', priority: 0.6 },
+  { path: '/news/announcements', changeFrequency: 'weekly', priority: 0.6 },
   { path: '/plaza', changeFrequency: 'daily', priority: 0.7 },
   { path: '/community', changeFrequency: 'daily', priority: 0.8 },
   { path: '/asks', changeFrequency: 'daily', priority: 0.6 },
   { path: '/circles', changeFrequency: 'weekly', priority: 0.6 },
   { path: '/members', changeFrequency: 'weekly', priority: 0.6 },
   { path: '/tags', changeFrequency: 'weekly', priority: 0.5 },
-  { path: '/blog', changeFrequency: 'weekly', priority: 0.8 },
+  { path: '/news/blog', changeFrequency: 'weekly', priority: 0.8 },
   { path: '/ranking', changeFrequency: 'daily', priority: 0.6 },
 
   // 资源/工具

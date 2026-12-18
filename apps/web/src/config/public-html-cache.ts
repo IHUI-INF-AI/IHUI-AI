@@ -41,14 +41,14 @@ export const PUBLIC_HTML_CACHE_RULES: PublicHtmlCacheRule[] = [
   // 状态页:Next 数据缓存 60s;边缘只留 60s,故障态最多多活 1 分钟。
   { source: '/status', value: 'public, s-maxage=60, stale-while-revalidate=60' },
   // 新闻/博客:正文变化快,边缘 5 分钟 + 回退 1 小时。
-  { source: '/ai-news', value: 'public, s-maxage=300, stale-while-revalidate=3600' },
-  { source: '/blog/:path*', value: 'public, s-maxage=300, stale-while-revalidate=3600' },
+  { source: '/news/ai-news', value: 'public, s-maxage=300, stale-while-revalidate=3600' },
+  { source: '/news/blog/:path*', value: 'public, s-maxage=300, stale-while-revalidate=3600' },
   { source: '/news/:path*', value: 'public, s-maxage=300, stale-while-revalidate=3600' },
   {
-    source: '/announcements/:path*',
+    source: '/news/announcements/:path*',
     value: 'public, s-maxage=300, stale-while-revalidate=3600',
   },
-  { source: '/articles/:path*', value: 'public, s-maxage=300, stale-while-revalidate=3600' },
+  { source: '/news/articles/:path*', value: 'public, s-maxage=300, stale-while-revalidate=3600' },
   // 静态营销/文档/协议/对比页:内容低频变化,5 分钟 + 回退 1 天。
   { source: '/agreement/:path*', value: 'public, s-maxage=300, stale-while-revalidate=86400' },
   { source: '/legal/:path*', value: 'public, s-maxage=300, stale-while-revalidate=86400' },
@@ -86,7 +86,7 @@ export const PUBLIC_HTML_CACHE_RULES: PublicHtmlCacheRule[] = [
   { source: '/models', value: 'public, s-maxage=120, stale-while-revalidate=3600' },
   { source: '/plaza', value: 'public, s-maxage=120, stale-while-revalidate=3600' },
   { source: '/community', value: 'public, s-maxage=120, stale-while-revalidate=3600' },
-  { source: '/ai-world', value: 'public, s-maxage=120, stale-while-revalidate=3600' },
+  { source: '/news/ai-world', value: 'public, s-maxage=120, stale-while-revalidate=3600' },
   { source: '/skills/market', value: 'public, s-maxage=120, stale-while-revalidate=3600' },
   { source: '/mcp-store', value: 'public, s-maxage=120, stale-while-revalidate=3600' },
   { source: '/capability-market', value: 'public, s-maxage=120, stale-while-revalidate=3600' },

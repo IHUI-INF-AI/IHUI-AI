@@ -98,7 +98,7 @@ export default function ArticlesPage() {
             <Card
               key={a.id}
               className="rounded-lg border-stroke-default shadow-none cursor-pointer hover:bg-muted/50 transition-colors"
-              onClick={() => openItemInWeb(`/articles/${encodeURIComponent(a.id)}`)}
+              onClick={() => openItemInWeb(`/news/articles/${encodeURIComponent(a.id)}`)}
             >
               <CardHeader className="px-3 py-2">
                 <CardTitle className="text-sm leading-snug line-clamp-2">{a.title}</CardTitle>

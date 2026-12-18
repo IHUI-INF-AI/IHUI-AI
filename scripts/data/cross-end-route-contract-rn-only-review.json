@@ -491,7 +491,7 @@
     {
       "rn": "apps/mobile-rn/src/screens/AiWorldCreateScreen.tsx",
       "routes": [
-        "ai-world/create"
+        "news/ai-world/create"
       ],
       "priorVerdicts": [],
       "decision": {
@@ -534,7 +534,7 @@
     {
       "rn": "apps/mobile-rn/src/screens/ArticleEditScreen.tsx",
       "routes": [
-        "articles/edit"
+        "news/articles/edit"
       ],
       "priorVerdicts": [],
       "decision": {
@@ -548,7 +548,7 @@
     {
       "rn": "apps/mobile-rn/src/screens/ArticleHotScreen.tsx",
       "routes": [
-        "articles/hot"
+        "news/articles/hot"
       ],
       "priorVerdicts": [],
       "decision": {

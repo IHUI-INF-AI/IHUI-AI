@@ -230,7 +230,7 @@ export function resolveBrowserPipStatus(input: BrowserPipStatusInput): BrowserPi
  * 误报的代价只是多一行提示,漏报的代价是人在等一个永远不动的 AI。
  *
  * 判据刻意收窄(按路径整段 + 主机头前缀 + 查询参数名),不用子串匹配:
- * `/blog/how-to-login` 这类内容页不能被误判成登录页。
+ * `/news/blog/how-to-login` 这类内容页不能被误判成登录页。
  */
 const GATE_PATH_SEGMENTS = new Set([
   'login',

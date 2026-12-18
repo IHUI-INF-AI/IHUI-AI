@@ -15,8 +15,8 @@ import { test, expect } from '@playwright/test'
  */
 
 test.describe('AI 世界展厅', () => {
-  test('未登录访问 /ai-world 被拦截或可访问', async ({ page }) => {
-    await page.goto('/ai-world')
+  test('未登录访问 /news/ai-world 被拦截或可访问', async ({ page }) => {
+    await page.goto('/news/ai-world')
     await page.waitForLoadState('domcontentloaded')
     // 展厅可能是公开页面,也可能需要登录
     expect(page.url()).toMatch(/\/(login|register|ai-world)/)
@@ -27,7 +27,7 @@ test.describe('AI 世界展厅', () => {
     page.on('response', (resp) => {
       if (resp.status() >= 500) serverErrors.push(`${resp.url()} ${resp.status()}`)
     })
-    await page.goto('/ai-world')
+    await page.goto('/news/ai-world')
     await page.waitForLoadState('domcontentloaded')
     expect(
       serverErrors.filter(
@@ -38,16 +38,16 @@ test.describe('AI 世界展厅', () => {
       ),
     ).toHaveLength(0)
 
-    if (page.url().includes('/ai-world')) {
+    if (page.url().includes('/news/ai-world')) {
       const main = page.locator('main, [role="main"]').first()
       await expect(main).toBeVisible({ timeout: 10000 })
     }
   })
 
   test('分类导航:分类标签存在(若可访问)', async ({ page }) => {
-    await page.goto('/ai-world')
+    await page.goto('/news/ai-world')
     await page.waitForLoadState('domcontentloaded')
-    if (!page.url().includes('/ai-world')) return
+    if (!page.url().includes('/news/ai-world')) return
 
     await page.waitForLoadState('load', { timeout: 6000 }).catch(() => {})
     // 分类可能是 tab 或 button
@@ -59,9 +59,9 @@ test.describe('AI 世界展厅', () => {
   })
 
   test('详情查看:点击展项进入详情(若可访问)', async ({ page }) => {
-    await page.goto('/ai-world')
+    await page.goto('/news/ai-world')
     await page.waitForLoadState('domcontentloaded')
-    if (!page.url().includes('/ai-world')) return
+    if (!page.url().includes('/news/ai-world')) return
 
     await page.waitForLoadState('load', { timeout: 6000 }).catch(() => {})
     // 展项可能是 card 或 link
@@ -73,9 +73,9 @@ test.describe('AI 世界展厅', () => {
   })
 
   test('搜索:搜索框存在(若可访问)', async ({ page }) => {
-    await page.goto('/ai-world')
+    await page.goto('/news/ai-world')
     await page.waitForLoadState('domcontentloaded')
-    if (!page.url().includes('/ai-world')) return
+    if (!page.url().includes('/news/ai-world')) return
 
     const searchInput = page.getByPlaceholder(/搜索|查找|Search/i).first()
     if (await searchInput.isVisible({ timeout: 3000 }).catch(() => false)) {
@@ -87,7 +87,7 @@ test.describe('AI 世界展厅', () => {
   test('展厅无控制台未捕获异常', async ({ page }) => {
     const consoleErrors: string[] = []
     page.on('pageerror', (err) => consoleErrors.push(err.message))
-    await page.goto('/ai-world')
+    await page.goto('/news/ai-world')
     await page.waitForLoadState('domcontentloaded').catch(() => {})
     const realErrors = consoleErrors.filter(
       (e) => !e.includes('favicon') && !e.includes('React DevTools'),

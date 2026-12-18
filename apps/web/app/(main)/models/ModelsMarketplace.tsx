@@ -716,7 +716,7 @@ function ModelCardGrid({
   const description = model.description ? t(model.description) : t('market.defaultDescription')
 
   const handleViewRanking = () => {
-    router.push(`/ai-news?model=${encodeURIComponent(model.id)}`)
+    router.push(`/news/ai-news?model=${encodeURIComponent(model.id)}`)
   }
 
   return (
@@ -946,7 +946,7 @@ function ModelCardList({
   const vendorLabel = resolveVendorDisplayName(model.provider, tChat)
 
   const handleViewRanking = () => {
-    router.push(`/ai-news?model=${encodeURIComponent(model.id)}`)
+    router.push(`/news/ai-news?model=${encodeURIComponent(model.id)}`)
   }
 
   return (
