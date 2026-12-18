@@ -13490,6 +13490,7 @@
     "sourceClaudeAiHint": "Supports .json files"
   },
   "commandPalette": {
+    "functionsGroup": "Jump to feature",
     "searchAll": "Search all results for \"{query}\"",
     "groups": {
       "mode": "Mode",
@@ -15437,7 +15438,7 @@
       "reviseNoChanges": "AI found nothing to change; the current version already meets the requirements."
     },
     "navAgent": "Agent Development",
-    "navApi": "API Docs",
+    "navApi": "API Reference",
     "navDevelopers": "Developers",
     "navDocs": "Docs",
     "navManual": "User Manual",
@@ -15487,6 +15488,7 @@
       }
     },
     "common": {
+      "topicLabel": "Developer reference",
       "chapterBadge": "Chapter {num}",
       "firstChapter": "First chapter",
       "lastChapter": "Last chapter",
@@ -20788,7 +20790,7 @@
     "eduHistoryMgr": "History Records",
     "fontSize": "Text size",
     "upgradePlan": "Upgrade plan",
-    "benefitsCenter": "Member benefits",
+    "benefitsCenter": "Member Benefits",
     "inviteFriends": "Invite friends",
     "moreAppearanceSettings": "More appearance settings",
     "workbench": "Workbench",
@@ -20811,7 +20813,7 @@
     "adminRelayDataManagement": "Data management",
     "adminBackupJobs": "Backup jobs",
     "developerErrorCodes": "API error codes",
-    "developerBenefits": "Benefits",
+    "developerBenefits": "API Benefits",
     "invoices": "Invoices",
     "purchase": "Buy API",
     "availableChannels": "Available channels",
@@ -20984,7 +20986,7 @@
     "mcpProjects": "Extension workbench",
     "member": "Member",
     "memberAddresses": "Addresses",
-    "memberBenefits": "Benefits",
+    "memberBenefits": "Member Benefits",
     "memberCoupons": "Coupons",
     "memberDashboard": "Member Overview",
     "memberFavorites": "Favorites",
@@ -21025,7 +21027,7 @@
     "modelsReferral": "Referral",
     "modelsSkills": "Skills",
     "modelsTrajectory": "Agent runs",
-    "modelsUsage": "Usage",
+    "modelsUsage": "Model Usage",
     "modelsUsers": "Users",
     "myLearning": "My Learning",
     "news": "News",

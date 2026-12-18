@@ -13520,6 +13520,7 @@
     "noValidContent": "가져올 수 있는 유효한 콘텐츠가 없습니다"
   },
   "commandPalette": {
+    "functionsGroup": "기능 바로가기",
     "searchAll": "\"{query}\" 전체 결과 검색",
     "groups": {
       "mode": "모드",
@@ -15470,7 +15471,7 @@
       "reviseNoChanges": "AI가 수정할 내용을 찾지 못했습니다. 현재 버전이 이미 요구를 충족합니다."
     },
     "navAgent": "Agent 개발",
-    "navApi": "API 문서",
+    "navApi": "API 레퍼런스",
     "navDevelopers": "개발자",
     "navDocs": "문서",
     "navManual": "사용 설명서",
@@ -15520,6 +15521,7 @@
       }
     },
     "common": {
+      "topicLabel": "개발자 레퍼런스",
       "chapterBadge": "{num}장",
       "firstChapter": "첫 번째 장",
       "lastChapter": "마지막 장",
@@ -20610,7 +20612,7 @@
     "eduHistoryMgr": "기록 관리",
     "fontSize": "글자 크기",
     "upgradePlan": "업그레이드 플랜",
-    "benefitsCenter": "혜택 센터",
+    "benefitsCenter": "회원 혜택",
     "inviteFriends": "친구 초대",
     "moreAppearanceSettings": "모양 설정 더 보기",
     "workbench": "워크벤치",
@@ -20631,7 +20633,7 @@
     "adminRelayDataManagement": "데이터 관리",
     "adminBackupJobs": "백업 작업",
     "developerErrorCodes": "API 오류 코드",
-    "developerBenefits": "혜택 센터",
+    "developerBenefits": "API 혜택",
     "invoices": "세금계산서",
     "purchase": "API 구매",
     "availableChannels": "사용 가능한 채널",
@@ -20802,7 +20804,7 @@
     "mcpProjects": "확장 도구 관리",
     "member": "멤버",
     "memberAddresses": "주소",
-    "memberBenefits": "혜택",
+    "memberBenefits": "회원 혜택",
     "memberCoupons": "쿠폰",
     "memberDashboard": "회원 개요",
     "memberFavorites": "회원 즐겨찾기",
@@ -20838,7 +20840,7 @@
     "modelsReferral": "추천",
     "modelsSkills": "스킬",
     "modelsTrajectory": "에이전트 실행 기록",
-    "modelsUsage": "사용량",
+    "modelsUsage": "모델 사용량",
     "modelsUsers": "사용자",
     "myLearning": "내 학습",
     "news": "뉴스",

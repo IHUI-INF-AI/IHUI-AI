@@ -13520,6 +13520,7 @@
     "noValidContent": "インポート可能な有効なコンテンツなし"
   },
   "commandPalette": {
+    "functionsGroup": "機能へ移動",
     "groups": {
       "mode": "モード",
       "navigate": "ナビゲート",
@@ -15471,7 +15472,7 @@
       "reviseNoChanges": "AI は変更が必要な箇所を見つけませんでした。現在の版は要件を満たしています。"
     },
     "navAgent": "Agent開発",
-    "navApi": "APIドキュメント",
+    "navApi": "API リファレンス",
     "navDevelopers": "開発者",
     "navDocs": "ドキュメント",
     "navManual": "使い方マニュアル",
@@ -15521,6 +15522,7 @@
       }
     },
     "common": {
+      "topicLabel": "開発者向けリファレンス",
       "chapterBadge": "第 {num} 章",
       "firstChapter": "最初の章です",
       "lastChapter": "最後の章です",
@@ -20611,7 +20613,7 @@
     "eduHistoryMgr": "履歴管理",
     "fontSize": "文字サイズ",
     "upgradePlan": "アップグレードプラン",
-    "benefitsCenter": "特典センター",
+    "benefitsCenter": "会員特典",
     "inviteFriends": "友達を招待",
     "moreAppearanceSettings": "外観設定をもっと見る",
     "workbench": "ワークベンチ",
@@ -20632,7 +20634,7 @@
     "adminRelayDataManagement": "データ管理",
     "adminBackupJobs": "バックアップ",
     "developerErrorCodes": "API エラーコード",
-    "developerBenefits": "特典センター",
+    "developerBenefits": "API 特典",
     "invoices": "請求書管理",
     "purchase": "API 購入",
     "availableChannels": "利用可能なチャネル",
@@ -20803,7 +20805,7 @@
     "mcpProjects": "拡張ワークベンチ",
     "member": "メンバー",
     "memberAddresses": "住所",
-    "memberBenefits": "特典",
+    "memberBenefits": "会員特典",
     "memberCoupons": "クーポン",
     "memberDashboard": "会員概要",
     "memberFavorites": "会員お気に入り",
@@ -20839,7 +20841,7 @@
     "modelsReferral": "リファラル",
     "modelsSkills": "スキル",
     "modelsTrajectory": "エージェント実行履歴",
-    "modelsUsage": "使用量",
+    "modelsUsage": "モデル使用量",
     "modelsUsers": "ユーザー",
     "myLearning": "マイ学習",
     "news": "ニュース",

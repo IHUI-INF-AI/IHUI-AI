@@ -21,12 +21,9 @@ import { destroyDockedBrowser, onDockedBrowserTabs } from '@/lib/tauri-bridge'
 import { DESKTOP_COMMANDS } from '@/lib/desktop-commands'
 import { safeDecodeURIComponent } from '@ihui/shared/utils/safe-decode-uri'
 
-/** 层栈 id(见 @/lib/overlay-stack):TagsView 搜索弹层的 Esc 只在栈顶时被消费 */
-
 import { Dropdown } from '@/components/feedback'
 // 2026-12-04 修(报告 P1-26):顶栏纯图标按钮补悬停文字,不再只能靠猜
 import { Tooltip } from '@/components/feedback'
-import { SearchBar } from '@/components/business'
 import { resolvePathLabelSpec, resolvePathDynamicLabel } from '@/lib/path-labels'
 import { TOPBAR_BTN_BASE, TOPBAR_BTN_W9 } from '@/lib/nav-styles'
 
@@ -77,142 +74,38 @@ interface CtxMenuState {
 }
 
 /**
- * 标签栏搜索按钮(2026-07-28 立,从侧边栏 SearchNavItem 迁移):
- * 顶栏只有这一个搜索按钮,点击打开唯一搜索面板(SearchInput 自己从顶部滑下的居中卡片)。
- * 本组件不再自建第二套弹层/白壳/遮罩 —— 那层壳正是"外面一圈白/黑"的来源(2026-12-18 收编)。
- * 提交后跳 /search?q=...。关闭由面板自己处理(取消 / 遮罩 / Esc),路由变化也会关。
+ * 标签栏搜索按钮(2026-07-28 立;2026-12-19 统一入口):
+ * 顶栏只有这一个搜索/命令入口 —— 点击派发与 Ctrl+K / Ctrl+Shift+P 相同的事件,打开同一个
+ * 统一命令面板(CommandPalette:命令 + 功能直达 + 智能体 + 「搜索全部」落 /search)。
+ * 原先这里自己开一套下滑搜索面板(只有历史/热门/联想),与 Ctrl+K 面板各搜各的;
+ * 合并后全站只剩一个入口、一套面板(SearchBar 仅保留在 /search 搜索页内)。
  */
 export const TagsViewSearchButton = React.memo(function TagsViewSearchButton() {
-  const navigate = useNavigateWithProgress()
   const tNav = useTranslations('nav')
-  const tCommon = useTranslations('common')
-  const tSearch = useTranslations('search')
-  const [open, setOpen] = React.useState(false)
-  const triggerRef = React.useRef<HTMLButtonElement>(null)
-  const pathname = usePathname()
-  const searchParams = useSearchParams()
-  const searchParamsStr = searchParams?.toString()
-
-  // 2026-07-28 修复(用户反馈"输入内容后没下拉 + Enter 没反应"):
-  // 原 TagsViewSearchButton 调用 SearchBar 时只传 onSearch + placeholder,
-  // suggestions 和 history 默认 [],导致 SearchBar 内部 showDropdown 永远 false,
-  // 下拉永远不显示。补充:
-  // - history:从 localStorage 读取历史搜索记录,提交时(onSearch)追加并写回
-  // - suggestions:从 i18n 读 search.quickSuggestions,无 key 时降级硬编码 8 个常用项
-  // - 提交时 history 去重 + 最多 10 条 + 持久化 localStorage
-  const [history, setHistory] = React.useState<string[]>([])
-
-  React.useEffect(() => {
-    if (typeof window === 'undefined') return
-    try {
-      const stored = window.localStorage.getItem('searchHistory')
-      if (stored) setHistory(JSON.parse(stored))
-    } catch {
-      /* ignore */
-    }
-  }, [])
-
-  const suggestions = React.useMemo<string[]>(() => {
-    try {
-      const arr = tSearch.raw('quickSuggestions') as unknown
-      if (Array.isArray(arr)) {
-        return (arr as unknown[]).filter((s): s is string => typeof s === 'string').slice(0, 8)
-      }
-    } catch {
-      /* ignore */
-    }
-    return ['设置', '个人资料', '项目', '对话历史', '成员', '工作区', '快捷键', 'AI 模型']
-  }, [tSearch])
-
-  // 路由变化(同路径不同 query 也算)时关闭面板
-  React.useEffect(() => {
-    setOpen(false)
-  }, [pathname, searchParamsStr])
-
-  const handleSearch = (kw: string) => {
-    const trimmed = kw.trim()
-    if (!trimmed) return
-    // 写历史(去重 + 最多 10 条 + 持久化 localStorage)
-    const next = [trimmed, ...history.filter((h) => h !== trimmed)].slice(0, 10)
-    setHistory(next)
-    if (typeof window !== 'undefined') {
-      try {
-        window.localStorage.setItem('searchHistory', JSON.stringify(next))
-      } catch {
-        /* ignore */
-      }
-    }
-    navigate(`/search?q=${encodeURIComponent(trimmed)}`)
-    setOpen(false)
-  }
-
-  const handleHistoryClick = (kw: string) => {
-    handleSearch(kw)
-  }
-
-  const handleClearHistory = () => {
-    setHistory([])
-    if (typeof window !== 'undefined') {
-      try {
-        window.localStorage.removeItem('searchHistory')
-      } catch {
-        /* ignore */
-      }
-    }
-  }
-
-  // 面板本体由唯一 SearchInput 自己渲染(RN Modal 挂到 body),这里只做受控开合。
-  // hideTrigger:顶栏已有一个搜索按钮,不能再多一条触发条(否则同屏两个搜索框壳)。
-  const dropdown = open ? (
-    <div className="pointer-events-none absolute h-0 w-0 overflow-visible">
-      <SearchBar
-        open={open}
-        onOpenChange={setOpen}
-        hideTrigger
-        onSearch={handleSearch}
-        onHistoryClick={handleHistoryClick}
-        onClearHistory={handleClearHistory}
-        history={history}
-        suggestions={suggestions}
-        placeholder={tCommon('searchPlaceholder')}
-        focusOnMount
-      />
-    </div>
-  ) : null
-
   return (
-    <>
-      <Tooltip content={tNav('search')} side="bottom">
-        <button
-          type="button"
-          ref={triggerRef}
-          // 2026-08-01 立:GlobalTopBar 用此标识 querySelector 定位搜索按钮,
-          // 动态测量其 left 设置 --topbar-content-left,根治工作区卡片与搜索按钮对齐问题。
-          data-topbar-search-btn
-          aria-label={tNav('search')}
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          // 2026-09-02 治理:自写 popover(非 Radix)trigger 加 data-state,
-          // 让 globals.css:1090 `button[data-state='closed']:focus-visible { box-shadow: none }`
-          // 抑制关闭后焦点环常驻。详见 scripts/check-popover-trigger-data-state.mjs。
-          data-state={open ? 'open' : 'closed'}
-          onClick={() => setOpen((o) => !o)}
-          // 2026-07-30 第九轮"做减法 v5 根治"(用户反馈"搜索按钮容器不是正方形,没贴最左侧"):
-          // - 加 w-9(36px):搜索按钮 36x36 正方形(配合父 h-full=36px 形成完美正方形)
-          //   跟 Plus / 窗口控制按钮 w-7(28x36) 视觉上区分:搜索按钮更大更突出,作为主要操作
-          // - 顶栏内层 div 已删 pl-4 pr-4,搜索按钮真贴最左侧 x=0(不再被 pl-8=32 挤到中间)
-          // - 仍用 TOPBAR_BTN_BASE(layout / 圆角 / transition / focus 行为)共享样式
-          // 2026-07-30 用户规则:"应该有背景色设定啊 全局统一 hover时突出"
-          //   - 默认 bg + hover 已提到 TOPBAR_BTN_BASE 统一,此处只保留 w-9 宽度差异项
-          // 2026-08-01 用户规则:"暗色模式下背景色应该跟工作内容展示区底背景色一致"
-          //   - 暗色用 bg-shell-panel(与 MainShell 工作区卡片同色),亮色保留 bg-card
-          className={cn(TOPBAR_BTN_BASE, TOPBAR_BTN_W9, 'dark:bg-shell-panel')}
-        >
-          <Search className="h-4 w-4" />
-        </button>
-      </Tooltip>
-      {dropdown}
-    </>
+    <Tooltip content={tNav('search')} side="bottom">
+      <button
+        type="button"
+        // 2026-08-01 立:GlobalTopBar 用此标识 querySelector 定位搜索按钮,动态测量其 left
+        // 设置 --topbar-content-left,保证工作区卡片与搜索按钮左对齐(勿改名)。
+        data-topbar-search-btn
+        aria-label={tNav('search')}
+        aria-haspopup="dialog"
+        // 2026-09-02 治理:自写 trigger 加 data-state,让 globals.css 的 focus 环抑制规则命中
+        // (见 scripts/check-popover-trigger-data-state.mjs)。面板由 CommandPalette 自管开合,
+        // 本按钮不持有展开态。
+        data-state="closed"
+        onClick={() => {
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new Event('global-shortcut:open-plus'))
+          }
+        }}
+        // 2026-07-30 用户规则:背景色设 hover 突出;暗色下与服务端工作区卡片同底色。
+        className={cn(TOPBAR_BTN_BASE, TOPBAR_BTN_W9, 'dark:bg-shell-panel')}
+      >
+        <Search className="h-4 w-4" />
+      </button>
+    </Tooltip>
   )
 })
 

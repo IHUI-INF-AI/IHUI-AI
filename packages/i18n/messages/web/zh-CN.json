@@ -13500,6 +13500,7 @@
     "sourceClaudeAiHint": "支持 .json 文件"
   },
   "commandPalette": {
+    "functionsGroup": "功能直达",
     "searchAll": "搜索「{query}」的全部结果",
     "groups": {
       "mode": "模式",
@@ -15457,7 +15458,7 @@
       "reviseRetry": "重试"
     },
     "navAgent": "Agent 开发",
-    "navApi": "API 文档",
+    "navApi": "API 参考",
     "navDevelopers": "开发者",
     "navDocs": "文档",
     "navManual": "使用说明手册",
@@ -15507,6 +15508,7 @@
       }
     },
     "common": {
+      "topicLabel": "配套开发专题",
       "chapterBadge": "第 {num} 章",
       "firstChapter": "已是第一章",
       "lastChapter": "已是最后一章",
@@ -20807,7 +20809,7 @@
     "eduHistoryMgr": "历史记录管理",
     "fontSize": "文字大小",
     "upgradePlan": "升级计划",
-    "benefitsCenter": "权益中心",
+    "benefitsCenter": "会员权益",
     "inviteFriends": "邀请好友",
     "moreAppearanceSettings": "更多外观设置",
     "workbench": "工作台",
@@ -21044,7 +21046,7 @@
     "modelsReferral": "推荐奖励",
     "modelsSkills": "技能",
     "modelsTrajectory": "智能体运行轨迹",
-    "modelsUsage": "用量",
+    "modelsUsage": "模型用量",
     "modelsUsers": "用户",
     "myLearning": "我的学习",
     "news": "资讯",

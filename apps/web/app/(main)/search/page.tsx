@@ -14,7 +14,7 @@ import { Loader2 } from 'lucide-react'
 import { SearchBar } from '@/components/business'
 import { AiDiagnosisCard } from '@/components/ai/ai-assist'
 import { AuthGatePrompt, PageShell } from '@/components/common'
-import { DOMAIN_HUB_GROUPS, NAV_GROUPS, flattenNavItems } from '@/components/sidebar/nav-data'
+import { collectSearchableNavItems, matchFunctionEntries } from '@/lib/search-functions'
 import { useNavVisibilityFilter } from '@/components/sidebar/use-nav-visibility'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useAnalytics } from '@/hooks/use-analytics'
@@ -38,24 +38,13 @@ function SearchContent() {
   // 2026-12-04 修(报告 P0-2):顶栏搜索「钱包」原先只查用户/项目/文件且匿名 401,
   // 功能入口一个都不出。这里把侧栏同一份 nav 清单(NAV_GROUPS + DOMAIN_HUB_GROUPS)
   // 按同一可见性过滤后做本地匹配,结果独立于登录态,永远先于内容搜索结果出现。
-  const functionMatches = React.useMemo(() => {
-    const query = q.trim().toLowerCase()
-    if (!query) return []
-    const seen = new Set<string>()
-    const all = [
-      ...NAV_GROUPS.flatMap((g) => flattenNavItems(g.items)),
-      ...DOMAIN_HUB_GROUPS.flatMap((g) => flattenNavItems(g.items)),
-    ]
-    return filterNav(all)
-      .filter((item) => {
-        if (seen.has(item.href)) return false
-        seen.add(item.href)
-        const haystack =
-          `${tNav(item.labelKey)} ${item.dynamicLabel ?? ''} ${item.href}`.toLowerCase()
-        return haystack.includes(query)
-      })
-      .slice(0, 24)
-  }, [q, filterNav, tNav])
+  // 2026-12-19:匹配逻辑抽到 @/lib/search-functions,与统一命令面板(顶栏搜索按钮 /
+  // Ctrl+K 打开的同一个 CommandPalette)共用同一份实现,不再各写一份必然漂移。
+  const allNavItems = React.useMemo(() => collectSearchableNavItems(), [])
+  const functionMatches = React.useMemo(
+    () => matchFunctionEntries(filterNav(allNavItems), q, (item) => tNav(item.labelKey), 24),
+    [q, filterNav, tNav, allNavItems],
+  )
   const validTabs: TabKey[] = ['all', 'user', 'project', 'file']
   const validSorts: SortKey[] = ['relevance', 'time', 'name', 'size']
   const initTab = searchParams.get('tab') as TabKey
@@ -130,7 +119,7 @@ function SearchContent() {
         <section className="space-y-2">
           <h2 className="section-title-sm">功能入口</h2>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {functionMatches.map((item) => {
+            {functionMatches.map(({ item, label }) => {
               const Icon = item.icon
               return (
                 <Link
@@ -141,7 +130,7 @@ function SearchContent() {
                   <Icon className="text-muted-foreground mt-0.5 h-4 w-4 shrink-0" />
                   <span className="min-w-0">
                     <span className="block truncate text-body font-medium">
-                      {item.dynamicLabel ?? tNav(item.labelKey)}
+                      {item.dynamicLabel ?? label}
                     </span>
                     <span className="font-[weight:inherit] text-muted-foreground block truncate text-label">
                       {item.href}

@@ -246,7 +246,11 @@ export default function ManualAgentPage() {
         </div>
       </section>
 
-      <ManualNav prev={chapters['02']} next={chapters['04']} />
+      <ManualNav
+        prev={chapters['02']}
+        next={chapters['04']}
+        topic={{ href: '/docs/agent', labelKey: 'navAgent' }}
+      />
     </main>
   )
 }

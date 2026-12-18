@@ -269,7 +269,10 @@ export default function ManualDeveloperAccessPage() {
         </div>
       </section>
 
-      <ManualNav prev={chapters['07']} />
+      <ManualNav
+        prev={chapters['07']}
+        topic={{ href: '/docs/api', labelKey: 'navApi' }}
+      />
     </main>
   )
 }

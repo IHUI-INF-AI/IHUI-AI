@@ -13490,6 +13490,7 @@
     "sourceClaudeAiHint": "支援 .json 檔案"
   },
   "commandPalette": {
+    "functionsGroup": "功能直達",
     "searchAll": "搜尋「{query}」的全部結果",
     "groups": {
       "mode": "模式",
@@ -15447,7 +15448,7 @@
       "reviseNoChanges": "AI 沒有給出需要修改的內容，目前版本已符合要求。"
     },
     "navAgent": "Agent 開發",
-    "navApi": "API 文檔",
+    "navApi": "API 參考",
     "navDevelopers": "開發者",
     "navDocs": "文檔",
     "navManual": "使用說明手冊",
@@ -15497,6 +15498,7 @@
       }
     },
     "common": {
+      "topicLabel": "配套開發專題",
       "chapterBadge": "第 {num} 章",
       "firstChapter": "已是第一章",
       "lastChapter": "已是最後一章",
@@ -20797,7 +20799,7 @@
     "eduHistoryMgr": "歷史記錄管理",
     "fontSize": "文字大小",
     "upgradePlan": "升級計劃",
-    "benefitsCenter": "權益中心",
+    "benefitsCenter": "會員權益",
     "inviteFriends": "邀請好友",
     "moreAppearanceSettings": "更多外觀設定",
     "workbench": "工作臺",
@@ -21034,7 +21036,7 @@
     "modelsReferral": "推薦獎勵",
     "modelsSkills": "技能",
     "modelsTrajectory": "智慧體運行軌跡",
-    "modelsUsage": "用量",
+    "modelsUsage": "模型用量",
     "modelsUsers": "用戶",
     "myLearning": "我的學習",
     "news": "資訊",

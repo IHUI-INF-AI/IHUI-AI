@@ -216,7 +216,10 @@ export default function ManualGettingStartedPage() {
       </section>
 
       {/* 底部导航 */}
-      <ManualNav next={chapters['02']} />
+      <ManualNav
+        next={chapters['02']}
+        topic={{ href: '/docs/quickstart', labelKey: 'navQuickstart' }}
+      />
     </main>
   )
 }

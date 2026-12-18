@@ -267,7 +267,11 @@ export default function ManualKnowledgeBasePage() {
         </div>
       </section>
 
-      <ManualNav prev={chapters['03']} next={chapters['05']} />
+      <ManualNav
+        prev={chapters['03']}
+        next={chapters['05']}
+        topic={{ href: '/docs/rag', labelKey: 'navRag' }}
+      />
     </main>
   )
 }
