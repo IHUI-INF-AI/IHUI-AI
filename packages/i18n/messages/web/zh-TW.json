@@ -34241,5 +34241,30 @@
     "stageCalling": "正在呼叫 {name}",
     "stageSlow": "，可能要幾分鐘",
     "stageJoin": "，"
+  },
+  "contextLedger": {
+    "systemPrompt": "系統提示",
+    "systemTools": "工具定義",
+    "skills": "技能",
+    "messages": "訊息歷史",
+    "other": "其他",
+    "freeSpace": "剩餘空間",
+    "autoCompact": "自動壓縮預留",
+    "tokenizerProvider": "上游 usage",
+    "tokenizerLocal": "本地估算",
+    "turn": "第 {n} 輪",
+    "modelUnknown": "模型未知",
+    "meter": "計量：{source}",
+    "compactedNow": "本輪已壓縮",
+    "identity": "已用 {used} + 剩餘 {free} + 預留 {reserved} = 上限 {limit}",
+    "unavailable": "伺服器帳本不可得，以下為用戶端估算。",
+    "loading": "正在讀取伺服器帳本…",
+    "errorSilent": "（查詢失敗已靜默處理）",
+    "retry": "重試",
+    "reviewing": "正在回看第 {n} 輪帳本",
+    "backLatest": "回到最新",
+    "recentRounds": "最近 {count} 輪帳本",
+    "compacted": "已壓縮",
+    "uncompacted": "未壓縮"
   }
 }

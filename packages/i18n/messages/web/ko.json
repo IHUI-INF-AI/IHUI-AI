@@ -34234,5 +34234,30 @@
     "stageCalling": "{name} 호출 중",
     "stageSlow": ", 몇 분 걸릴 수 있습니다",
     "stageJoin": ", "
+  },
+  "contextLedger": {
+    "systemPrompt": "시스템 프롬프트",
+    "systemTools": "도구 정의",
+    "skills": "스킬",
+    "messages": "메시지 기록",
+    "other": "기타",
+    "freeSpace": "남은 공간",
+    "autoCompact": "자동 압축 예약",
+    "tokenizerProvider": "업스트림 usage",
+    "tokenizerLocal": "로컬 추정",
+    "turn": "{n}번째 턴",
+    "modelUnknown": "알 수 없는 모델",
+    "meter": "측정: {source}",
+    "compactedNow": "이번 턴 압축됨",
+    "identity": "사용 {used} + 남음 {free} + 예약 {reserved} = 한도 {limit}",
+    "unavailable": "서버 장부를 가져올 수 없습니다. 아래는 클라이언트 추정치입니다.",
+    "loading": "서버 장부를 불러오는 중…",
+    "errorSilent": " (조회 실패는 조용히 처리됨)",
+    "retry": "다시 시도",
+    "reviewing": "{n}번째 턴 장부 보는 중",
+    "backLatest": "최신으로 돌아가기",
+    "recentRounds": "최근 {count}개 턴 장부",
+    "compacted": "압축됨",
+    "uncompacted": "압축 안 됨"
   }
 }

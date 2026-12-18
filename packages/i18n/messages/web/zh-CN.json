@@ -34241,5 +34241,30 @@
     "stageCalling": "正在调用 {name}",
     "stageSlow": "，可能要几分钟",
     "stageJoin": "，"
+  },
+  "contextLedger": {
+    "systemPrompt": "系统提示",
+    "systemTools": "工具定义",
+    "skills": "技能",
+    "messages": "消息历史",
+    "other": "其它",
+    "freeSpace": "剩余空间",
+    "autoCompact": "自动压缩预留",
+    "tokenizerProvider": "上游 usage",
+    "tokenizerLocal": "本地估算",
+    "turn": "第 {n} 轮",
+    "modelUnknown": "模型未知",
+    "meter": "计量：{source}",
+    "compactedNow": "本轮已压缩",
+    "identity": "已用 {used} + 剩余 {free} + 预留 {reserved} = 上限 {limit}",
+    "unavailable": "服务端账本不可得，以下为客户端估算。",
+    "loading": "正在读取服务端账本…",
+    "errorSilent": "（查询失败已静默处理）",
+    "retry": "重试",
+    "reviewing": "正在回看第 {n} 轮账本",
+    "backLatest": "回到最新",
+    "recentRounds": "最近 {count} 轮账本",
+    "compacted": "已压缩",
+    "uncompacted": "未压缩"
   }
 }

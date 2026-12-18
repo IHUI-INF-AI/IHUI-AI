@@ -34231,5 +34231,30 @@
     "stageCalling": "Calling {name}",
     "stageSlow": ", may take a few minutes",
     "stageJoin": ", "
+  },
+  "contextLedger": {
+    "systemPrompt": "System prompt",
+    "systemTools": "Tool definitions",
+    "skills": "Skills",
+    "messages": "Message history",
+    "other": "Other",
+    "freeSpace": "Free space",
+    "autoCompact": "Auto-compact reserve",
+    "tokenizerProvider": "Provider usage",
+    "tokenizerLocal": "Local estimate",
+    "turn": "Turn {n}",
+    "modelUnknown": "Unknown model",
+    "meter": "Counted by: {source}",
+    "compactedNow": "Compacted this turn",
+    "identity": "Used {used} + free {free} + reserved {reserved} = limit {limit}",
+    "unavailable": "Server ledger unavailable. Showing the client estimate below.",
+    "loading": "Loading server ledger…",
+    "errorSilent": " (query failed silently)",
+    "retry": "Retry",
+    "reviewing": "Reviewing turn {n} ledger",
+    "backLatest": "Back to latest",
+    "recentRounds": "Recent {count} rounds",
+    "compacted": "Compacted",
+    "uncompacted": "Not compacted"
   }
 }
