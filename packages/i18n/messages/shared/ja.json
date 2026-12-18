@@ -2068,7 +2068,11 @@
     "errAmountMin": "金額は0.01以上で指定してください",
     "errAmountMax": "金額が利用可能残高を超えています",
     "errAccountRequired": "出金先を入力してください",
-    "flowPointsExchange": "AIポイントに交換"
+    "flowPointsExchange": "AIポイントに交換",
+    "permanent": "永久残高",
+    "dailyCredit": "本日付与",
+    "balanceAfter": "変動後残高",
+    "overviewTitle": "収益と出金"
   },
   "courseCatalog": {
     "title": "コースカタログ",
