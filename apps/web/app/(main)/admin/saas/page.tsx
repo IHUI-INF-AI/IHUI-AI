@@ -12,6 +12,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Plus, Server } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { Skeleton, CenteredText, PageShell, AdminPageTitle } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 import { TenantFilter } from './_components/TenantFilter'
 import { TenantTable } from './_components/TenantTable'
@@ -35,7 +36,7 @@ export default function AdminSaasPage() {
   const t = useTranslations('admin.saas')
   const locale = useLocale()
 
-  const { data, isLoading, error } = useTenantsQuery({ refetchInterval: 30_000 })
+  const { data, isLoading, error, refetch } = useTenantsQuery({ refetchInterval: 30_000 })
 
   const createMut = useCreateTenant()
   const pauseMut = usePauseTenant()
@@ -187,9 +188,11 @@ export default function AdminSaasPage() {
         {isLoading ? (
           <Skeleton variant="list" count={5} />
         ) : error ? (
-          <div className="rounded-lg border border-stroke-danger-soft bg-rose-500/10 px-4 py-3 text-body text-rose-600 dark:text-rose-500">
-            {error.message}
-          </div>
+          <ErrorState
+            message={error.message}
+            onRetry={() => void refetch()}
+            retryLabel="重试"
+          />
         ) : (
           <TenantTable
             tenants={filteredTenants}

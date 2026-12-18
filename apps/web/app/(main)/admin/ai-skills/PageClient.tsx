@@ -23,6 +23,7 @@ import { DataTable, type Column } from '@/components/data'
 import { Badge } from '@/components/data'
 import { cn } from '@/lib/utils'
 import { PageShell, AdminPageTitle } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 async function fetchStats(): Promise<AiSkillStatsData> {
   const r = await getAiSkillStats()
@@ -34,7 +35,7 @@ export default function AdminAiSkillStatsPage() {
   const t = useTranslations('adminAiSkills')
   const tc = useTranslations('common')
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['admin', 'ai-skills', 'stats'],
     queryFn: fetchStats,
     refetchInterval: 30_000, // 30s 自动刷新
@@ -105,9 +106,11 @@ export default function AdminAiSkillStatsPage() {
   if (error) {
     return (
       <PageShell adminSurface className="mx-auto w-full max-w-6xl space-y-4">
-        <div className="rounded-md border border-stroke-danger-soft bg-destructive/10 p-3 text-body text-destructive">
-          {t('loadFailed')}
-        </div>
+        <ErrorState
+          message={t('loadFailed')}
+          onRetry={() => void refetch()}
+          retryLabel="重试"
+        />
       </PageShell>
     )
   }

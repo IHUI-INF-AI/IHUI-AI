@@ -8,7 +8,8 @@ import * as React from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import {
   Loader2,
   RefreshCw,
@@ -244,9 +245,7 @@ export default function VoicesPage() {
       <p className="text-label text-muted-foreground">{t('uploadHint')}</p>
 
       {error && (
-        <div className="rounded-md border border-stroke-danger-soft bg-destructive/10 p-3 text-body text-destructive">
-          {error}
-        </div>
+        <ErrorState dense message={error} />
       )}
 
       {info && (
@@ -264,14 +263,14 @@ export default function VoicesPage() {
             {t('loading')}
           </div>
         ) : listQuery.error ? (
-          <div className="m-4 rounded-md border border-stroke-danger-soft bg-destructive/10 p-3 text-body text-destructive">
-            {String((listQuery.error as Error).message ?? '') || t('loadFailed')}
-          </div>
+          <ErrorState
+            dense
+            message={String((listQuery.error as Error).message ?? '') || t('loadFailed')}
+            onRetry={() => void listQuery.refetch()}
+            retryLabel={t('refresh')}
+          />
         ) : voices.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 py-10 text-center text-muted-foreground">
-            <Mic className="h-8 w-8 opacity-40" />
-            <p className="text-body">{t('empty')}</p>
-          </div>
+          <Empty icon={Mic} title={t('empty')} variant="bare" />
         ) : (
           <div>
             {voices.map((v, idx) => {
@@ -410,9 +409,12 @@ function VoiceDetailPanel({ voiceId: vid }: { voiceId: string }) {
 
   if (detailQuery.error || !detailQuery.data) {
     return (
-      <div className="ui-card rounded-lg border border-stroke-danger-soft bg-destructive/5 p-2 text-label text-destructive">
-        {String((detailQuery.error as Error)?.message ?? '') || t('notFound')}
-      </div>
+      <ErrorState
+        dense
+        message={String((detailQuery.error as Error)?.message ?? '') || t('notFound')}
+        onRetry={detailQuery.error ? () => void detailQuery.refetch() : undefined}
+        retryLabel="重试"
+      />
     )
   }
 

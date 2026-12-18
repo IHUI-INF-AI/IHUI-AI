@@ -9,7 +9,8 @@ import Link from 'next/link'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AuthGatePrompt, PageShell } from '@/components/common'
+import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { toast } from 'sonner'
 import {
   Loader2,
@@ -100,7 +101,7 @@ export default function AiSkillsPageClient() {
   const [importJson, setImportJson] = React.useState('')
   const [importing, setImporting] = React.useState(false)
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['ai-skills', 'list'],
     enabled: allow,
     queryFn: fetchAll,
@@ -306,15 +307,15 @@ export default function AiSkillsPageClient() {
       )}
 
       {error && (
-        <div className="rounded-md border border-stroke-danger-soft bg-destructive/10 p-3 text-body text-destructive">
-          {t('loadFailed')}
-        </div>
+        <ErrorState
+          message={t('loadFailed')}
+          onRetry={() => void refetch()}
+          retryLabel="重试"
+        />
       )}
 
       {!isLoading && !error && filtered.length === 0 && (
-        <div className="rounded-lg bg-card py-8 text-center text-body text-muted-foreground">
-          {t('empty')}
-        </div>
+        <Empty icon={SkillIcon} title={t('empty')} />
       )}
 
       {filtered.length > 0 && (

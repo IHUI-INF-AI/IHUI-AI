@@ -8,7 +8,8 @@ import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { Loader2, Video, RefreshCw, ChevronRight, ChevronDown } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
@@ -134,14 +135,14 @@ export default function VideoTasksPage() {
               {t('loading')}
             </div>
           ) : listQuery.error ? (
-            <div className="m-4 rounded-md border border-stroke-danger-soft bg-destructive/10 p-3 text-body text-destructive">
-              {(listQuery.error as Error).message}
-            </div>
+            <ErrorState
+              dense
+              message={(listQuery.error as Error).message || '加载失败'}
+              onRetry={() => void listQuery.refetch()}
+              retryLabel={t('refresh')}
+            />
           ) : tasks.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-muted-foreground">
-              <Video className="h-8 w-8 opacity-40" />
-              <p className="text-body">{t('empty')}</p>
-            </div>
+            <Empty icon={Video} title={t('empty')} variant="bare" />
           ) : (
             <Table>
               <TableHeader>

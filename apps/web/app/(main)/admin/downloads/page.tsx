@@ -23,7 +23,8 @@ import type { EChartsOption } from 'echarts'
 import { fetchApi } from '@/lib/api'
 import { EChart } from '@/components/charts/EChart'
 import { DOWNLOADS_CONFIG, PLATFORM_META } from '@/config/downloads.config'
-import { PageShell } from '@/components/common'
+import { Empty, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
@@ -108,7 +109,7 @@ export default function DownloadsPage() {
   const qs = params.toString()
   const url = `/api/downloads/stats${qs ? `?${qs}` : ''}`
 
-  const { data, isLoading, error } = useQuery<DownloadsStats>({
+  const { data, isLoading, error, refetch } = useQuery<DownloadsStats>({
     queryKey: ['downloads', 'stats', platform, startDate, endDate],
     queryFn: async () => {
       const r = await fetchApi<DownloadsStats>(url)
@@ -291,13 +292,13 @@ export default function DownloadsPage() {
           <Loader2 className="h-5 w-5 animate-spin" />
         </div>
       ) : error ? (
-        <div className="rounded-md border border-stroke-danger-soft bg-destructive/5 p-3 text-body text-destructive">
-          {(error as Error).message}
-        </div>
+        <ErrorState
+          message={(error as Error).message}
+          onRetry={() => void refetch()}
+          retryLabel="重试"
+        />
       ) : total === 0 ? (
-        <div className="rounded-md bg-muted/30 p-3 text-center text-body text-muted-foreground">
-          {t('noData')}
-        </div>
+        <Empty title={t('noData')} variant="dense" />
       ) : (
         <>
           <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">

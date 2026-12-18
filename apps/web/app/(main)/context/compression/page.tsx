@@ -8,7 +8,8 @@ import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { AlertCircle, ArrowLeft, Loader2, RotateCw } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, Button } from '@ihui/ui-react'
 import { fetchCompressionStats } from '@/lib/context-api'
@@ -62,17 +63,17 @@ export default function ContextCompressionPage() {
           {t('loading')}
         </div>
       ) : statsQ.error ? (
-        <div className="flex items-start gap-3 rounded-md border border-stroke-danger-soft bg-destructive/5 p-3 text-body text-destructive">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>
-            {t('loadFailed')}: {(statsQ.error as Error).message}
-          </span>
-        </div>
+        <ErrorState
+          message={`${t('loadFailed')}：${(statsQ.error as Error).message}`}
+          onRetry={() => void statsQ.refetch()}
+          retryLabel={t('refresh')}
+        />
       ) : !stats ? (
-        <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-body text-muted-foreground">
-          <p>{t('noData')}</p>
-          <AiAssistButton ctx={{ channel: 'list', errorCode: 'context.compression_empty' }} />
-        </div>
+        <Empty
+          icon={AlertCircle}
+          title={t('noData')}
+          action={<AiAssistButton ctx={{ channel: 'list', errorCode: 'context.compression_empty' }} />}
+        />
       ) : (
         <>
           <div className="grid grid-cols-2 min-[640px]:grid-cols-3 gap-3">

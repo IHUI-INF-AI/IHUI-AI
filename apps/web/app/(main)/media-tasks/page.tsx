@@ -24,7 +24,8 @@ import {
 import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
 import { Button, SelectableCard, SelectableChip } from '@ihui/ui-react'
-import { AuthGatePrompt, ListPager } from '@/components/common'
+import { AuthGatePrompt, Empty, ListPager } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useConfirm } from '@/hooks/use-confirm'
 // P3 #31(2026-09-16 立):类型/徽章/状态集提取到共享模块(列表与看板双视图同源,防漂移)
@@ -407,9 +408,7 @@ export default function MediaTasksPage() {
           </div>
 
           {error && (
-            <div className="rounded-md border border-stroke-danger-soft bg-destructive/10 p-3 text-body text-destructive">
-              {error}
-            </div>
+            <ErrorState dense message={error} />
           )}
 
           {clearInfo && (
@@ -454,6 +453,7 @@ export default function MediaTasksPage() {
               deleting={deleting}
               onCancel={cancelTask}
               onDelete={deleteTask}
+              onRetry={() => void listQuery.refetch()}
             />
           ) : (
             <div className="overflow-hidden rounded-md bg-card">
@@ -463,14 +463,14 @@ export default function MediaTasksPage() {
                   {t('loading')}
                 </div>
               ) : listQuery.error ? (
-                <div className="m-4 rounded-md border border-stroke-danger-soft bg-destructive/10 p-3 text-body text-destructive">
-                  {(listQuery.error as Error).message}
-                </div>
+                <ErrorState
+                  dense
+                  message={(listQuery.error as Error).message || t('loadFailed')}
+                  onRetry={() => void listQuery.refetch()}
+                  retryLabel={t('refresh')}
+                />
               ) : tasks.length === 0 ? (
-                <div className="flex flex-col items-center justify-center gap-2 py-10 text-center text-muted-foreground">
-                  <Clapperboard className="h-8 w-8 opacity-40" />
-                  <p className="text-body">{t('empty')}</p>
-                </div>
+                <Empty icon={Clapperboard} title={t('empty')} variant="bare" />
               ) : (
                 <div className="space-y-1">
                   {tasks.map((task) => {

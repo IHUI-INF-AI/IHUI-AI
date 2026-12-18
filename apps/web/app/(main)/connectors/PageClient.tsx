@@ -14,7 +14,8 @@ import {
   type ConnectorListResponse,
 } from '@ihui/api-client/endpoints/connectors'
 import { useAuthStore } from '@/stores/auth'
-import { AuthGatePrompt, PageShell } from '@/components/common'
+import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
 import { Badge } from '@/components/data'
@@ -144,23 +145,24 @@ export default function ConnectorsPageClient() {
       )}
 
       {allow && error && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-stroke-danger-soft bg-destructive/10 p-3 text-body text-destructive">
-          <span>{t('loadFailed')}</span>
-          <Button variant="outline" size="sm" onClick={() => void refetch()}>
-            {t('retry')}
-          </Button>
-        </div>
+        <ErrorState
+          message={t('loadFailed')}
+          onRetry={() => void refetch()}
+          retryLabel={t('retry')}
+        />
       )}
 
       {allow && !isLoading && !error && connectors.length === 0 && (
-        <div className="flex flex-col items-center gap-3 rounded-lg bg-card py-12 text-center">
-          <Plug className="h-8 w-8 text-muted-foreground" />
-          <p className="text-body text-muted-foreground">{t('empty')}</p>
-          <Button variant="outline" onClick={actions.openCreate}>
-            <Plus className="mr-1.5 h-3.5 w-3.5" />
-            {t('add')}
-          </Button>
-        </div>
+        <Empty
+          icon={Plug}
+          title={t('empty')}
+          action={
+            <Button variant="outline" onClick={actions.openCreate}>
+              <Plus className="mr-1.5 h-3.5 w-3.5" />
+              {t('add')}
+            </Button>
+          }
+        />
       )}
 
       {allow && !isLoading && !error && connectors.length > 0 && (

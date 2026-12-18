@@ -38,7 +38,8 @@ import {
 } from '@ihui/api-client/endpoints/ai-skills'
 import { fetchApi } from '@ihui/api-client'
 import { Badge } from '@/components/data'
-import { AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { cn } from '@/lib/utils'
 import {
@@ -100,6 +101,7 @@ export default function AiSkillDetailPage() {
     data: skill,
     isLoading,
     error,
+    refetch,
   } = useQuery({
     queryKey: ['ai-skills', 'detail', id],
     queryFn: () => fetchSkill(id),
@@ -152,13 +154,24 @@ export default function AiSkillDetailPage() {
     )
   }
 
-  if (error || !skill) {
+  if (error) {
     return (
       <div className="mx-auto w-full max-w-3xl space-y-4">
         <BackLink />
-        <div className="rounded-md border border-stroke-danger-soft bg-destructive/10 p-3 text-body text-destructive">
-          {t('notFound')}
-        </div>
+        <ErrorState
+          message={t('notFound')}
+          onRetry={() => void refetch()}
+          retryLabel="重试"
+        />
+      </div>
+    )
+  }
+
+  if (!skill) {
+    return (
+      <div className="mx-auto w-full max-w-3xl space-y-4">
+        <BackLink />
+        <Empty icon={Bot} title={t('notFound')} />
       </div>
     )
   }

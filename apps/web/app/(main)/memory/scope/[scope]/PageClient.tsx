@@ -7,8 +7,10 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Plus, Search, Loader2, Brain, AlertCircle, ArrowLeft } from 'lucide-react'
+import { Plus, Search, Loader2, Brain, ArrowLeft } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
+import { Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { fetchMemory, deleteMemory, getMemoryScopeOption } from '@/lib/memory-api'
 import type { MemoryEntry, MemoryScope, MemoryEntryType } from '@ihui/types'
 import { MemoryCard } from '@/components/memory/MemoryCard'
@@ -81,10 +83,9 @@ export default function MemoryScopePage() {
           </Button>
           <h1 className="text-heading font-bold">无效的作用域</h1>
         </div>
-        <div className="flex items-center gap-2 rounded-md border border-stroke-danger-soft bg-destructive/10 p-3 text-body text-destructive">
-          <AlertCircle className="h-4 w-4 shrink-0" />
-          作用域 &ldquo;{rawScope}&rdquo; 不存在,有效值:global / project / session / user
-        </div>
+        <ErrorState
+          message={`作用域「${rawScope}」不存在，有效值：global / project / session / user`}
+        />
       </div>
     )
   }
@@ -129,10 +130,11 @@ export default function MemoryScopePage() {
       </div>
 
       {error && (
-        <div className="flex items-center gap-2 rounded-md border border-stroke-danger-soft bg-destructive/10 p-3 text-body text-destructive">
-          <AlertCircle className="h-4 w-4 shrink-0" />
-          {error}
-        </div>
+        <ErrorState
+          message={error}
+          onRetry={() => void load()}
+          retryLabel="重试"
+        />
       )}
 
       {loading && (
@@ -143,19 +145,21 @@ export default function MemoryScopePage() {
       )}
 
       {!loading && !error && filtered.length === 0 && (
-        <div className="flex flex-col items-center justify-center gap-3 rounded-lg bg-card py-8 text-center">
-          <Brain className="h-10 w-10 text-muted-foreground/50" />
-          <p className="text-label text-muted-foreground">该作用域下还没有记忆条目</p>
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <Button asChild variant="outline" size="sm">
-              <Link href="/memory/new">
-                <Plus className="h-4 w-4" />
-                创建记忆
-              </Link>
-            </Button>
-            <AiAssistButton ctx={{ channel: 'list', errorCode: 'memory.scope_empty' }} />
-          </div>
-        </div>
+        <Empty
+          icon={Brain}
+          title="该作用域下还没有记忆条目"
+          action={
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <Button asChild variant="outline" size="sm">
+                <Link href="/memory/new">
+                  <Plus className="h-4 w-4" />
+                  创建记忆
+                </Link>
+              </Button>
+              <AiAssistButton ctx={{ channel: 'list', errorCode: 'memory.scope_empty' }} />
+            </div>
+          }
+        />
       )}
 
       {filtered.length > 0 && (
