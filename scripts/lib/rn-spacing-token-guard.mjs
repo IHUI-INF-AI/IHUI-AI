@@ -682,6 +682,12 @@ export function listSeparatorRoleViolations(source, fileName = 'file.tsx') {
  * 返回 [{line, detail}]。
  */
 export function cardGapRoleViolations(source, fileName = 'file.tsx') {
+  const isCardText = (text) =>
+    /cardSurface|groupedListCardStyle/.test(text) ||
+    (/surface\.card\b/.test(text) &&
+      /rnRadiusFor\.card\b/.test(text) &&
+      /\bpadding[A-Za-z]*\s*:/.test(text))
+
   if (!ts) throw new Error('typescript 不可用,无法执行卡片间距角色判据')
   const kind = fileName.endsWith('.tsx')
     ? ts.ScriptKind.TSX
@@ -721,10 +727,7 @@ export function cardGapRoleViolations(source, fileName = 'file.tsx') {
       arr.push(node.initializer)
       localConsts.set(node.name.text, arr)
       const initObj = unwrap(node.initializer)
-      if (
-        ts.isObjectLiteralExpression(initObj) &&
-        /cardSurface|groupedListCardStyle/.test(initObj.getText(sf))
-      ) {
+      if (ts.isObjectLiteralExpression(initObj) && isCardText(initObj.getText(sf))) {
         addStyleRecord(node.name.text, initObj, true)
       }
     }
@@ -737,18 +740,14 @@ export function cardGapRoleViolations(source, fileName = 'file.tsx') {
             if (!ts.isObjectLiteralExpression(obj)) continue
             const key = propName(p.name)
             if (!key) continue
-            addStyleRecord(key, obj, /cardSurface|groupedListCardStyle/.test(obj.getText(sf)))
+            addStyleRecord(key, obj, isCardText(obj.getText(sf)))
           }
         }
       }
     }
     if (ts.isPropertyAssignment(node)) {
       const obj = unwrap(node.initializer)
-      if (
-        obj &&
-        ts.isObjectLiteralExpression(obj) &&
-        /cardSurface|groupedListCardStyle/.test(obj.getText(sf))
-      ) {
+      if (obj && ts.isObjectLiteralExpression(obj) && isCardText(obj.getText(sf))) {
         const key = propName(node.name)
         if (key) addStyleRecord(key, obj, true)
       }
@@ -845,11 +844,11 @@ export function cardGapRoleViolations(source, fileName = 'file.tsx') {
     }
     if (ts.isObjectLiteralExpression(cur)) {
       out.objs.push(cur)
-      if (/cardSurface|groupedListCardStyle/.test(cur.getText(sf))) out.inlineCard = true
+      if (isCardText(cur.getText(sf))) out.inlineCard = true
       return out
     }
     if (ts.isCallExpression(cur)) {
-      if (/cardSurface|groupedListCardStyle/.test(cur.getText(sf))) out.inlineCard = true
+      if (isCardText(cur.getText(sf))) out.inlineCard = true
       return out
     }
     if (ts.isConditionalExpression(cur)) {

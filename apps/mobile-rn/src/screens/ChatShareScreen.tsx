@@ -169,7 +169,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       gap: rnSpacing.sm,
     },
     content: {
-      gap: rnSpacing.sm,
+      gap: rnSpacingFor.cardGap,
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
     },

@@ -251,7 +251,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     lessonItem: {
-      marginBottom: rnSpacing.md,
+      marginBottom: rnSpacingFor.cardGap,
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.panel,
       borderWidth: STROKE_WIDTH.base,

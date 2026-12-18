@@ -376,7 +376,7 @@ function createStyles(tk: AppThemeTokens) {
     groups: {
       marginTop: rnSpacing.sm,
       paddingBottom: rnSpacing.xl,
-      gap: rnSpacing.sm,
+      gap: rnSpacingFor.cardGap,
     },
     group: {
       borderRadius: rnRadius.md,

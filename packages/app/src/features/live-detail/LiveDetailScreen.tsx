@@ -383,7 +383,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     chatListBody: { padding: rnSpacing.xs },
     chatItem: {
-      marginBottom: rnSpacing.sm,
+      marginBottom: rnSpacingFor.cardGap,
       padding: rnSpacing.sm,
       borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.card,
