@@ -20,6 +20,7 @@ vi.mock('next-intl', () => ({
 }))
 
 import { FamilyNavBar } from '../FamilyNavBar'
+import { useNavVisibilityStore } from '@/stores/nav-visibility'
 import { UI_ROUTES } from '@/lib/ui-routes.generated'
 import { resolve } from 'node:path'
 
@@ -61,12 +62,13 @@ function readFamilyHrefs(): string[] {
 describe('FamilyNavBar', () => {
   beforeEach(() => {
     mockPathname.value = '/'
+    useNavVisibilityStore.setState({ hiddenTiers: [] })
     cleanup()
   })
 
   it('族表内每个 href 都命中真实路由,且全局不重复', () => {
     const hrefs = readFamilyHrefs()
-    expect(hrefs.length).toBeGreaterThanOrEqual(60)
+    expect(hrefs.length).toBeGreaterThanOrEqual(55)
     expect(new Set(hrefs).size).toBe(hrefs.length)
 
     const matchers = routeMatchers()
@@ -78,7 +80,7 @@ describe('FamilyNavBar', () => {
     expect(missing).toEqual([])
   })
 
-  it('/knowledge-base 归知识族:五页齐全(原记忆搜索门户已删),当前页只有一枚且为「知识库管理」', () => {
+  it('/knowledge-base 归知识族:三页主干齐全(原记忆搜索门户已删),当前页只有一枚且为「知识库管理」', () => {
     mockPathname.value = '/knowledge-base'
     const { container } = render(<FamilyNavBar />)
     const nav = container.querySelector('nav')
@@ -88,24 +90,38 @@ describe('FamilyNavBar', () => {
     const labels = [...container.querySelectorAll('a, span[aria-current="page"]')].map(
       (el) => el.textContent,
     )
-    expect(labels).toEqual([
-      '知识库管理',
-      'RAG 知识库',
-      '知识卡片',
-      '知识图谱',
-      '知识星球',
-    ])
+    expect(labels).toEqual(['知识库管理', 'RAG 知识库', '知识图谱'])
 
     const current = container.querySelectorAll('[aria-current="page"]')
     expect(current).toHaveLength(1)
     expect(current[0]?.textContent).toBe('知识库管理')
   })
 
-  it('/messages/comment 这类动态子页归收件箱族,当前页为「站内消息」', () => {
-    mockPathname.value = '/messages/comment'
+  it('简洁模式隐藏档位入口:知识导航只余三枚主干,智能体导航只余智能体与超级智能体两枚', () => {
+    useNavVisibilityStore.setState({
+      hiddenTiers: ['developer', 'relayOps', 'advancedAi', 'experimental'],
+    })
+    mockPathname.value = '/knowledge-base'
     const { container } = render(<FamilyNavBar />)
-    expect(container.querySelector('nav')?.getAttribute('aria-label')).toBe('收件箱导航')
-    expect(container.querySelector('[aria-current="page"]')?.textContent).toBe('站内消息')
+    const labels = [...container.querySelectorAll('a, span[aria-current="page"]')].map(
+      (el) => el.textContent,
+    )
+    expect(labels).toEqual(['知识库管理', 'RAG 知识库', '知识图谱'])
+
+    // 简洁模式下 子智能体/云端智能体(高级 AI 档)被隐藏,智能体条只余两枚主干标签
+    cleanup()
+    mockPathname.value = '/agents'
+    const agents = render(<FamilyNavBar />)
+    const agentLabels = [...agents.container.querySelectorAll('a, span[aria-current="page"]')].map(
+      (el) => el.textContent,
+    )
+    expect(agentLabels).toEqual(['智能体', '超级智能体'])
+  })
+
+  it('/notifications 通知中心不挂二级标签条(原收件箱族已随站内消息合并下线)', () => {
+    mockPathname.value = '/notifications'
+    const { container } = render(<FamilyNavBar />)
+    expect(container.querySelector('nav')).toBeNull()
   })
 
   it('语言前缀不影响判族:/zh-TW/knowledge-graph 仍归知识族且激活「知识图谱」', () => {

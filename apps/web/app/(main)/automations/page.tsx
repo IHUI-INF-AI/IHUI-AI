@@ -28,7 +28,7 @@ import { ConfirmDialog, Tooltip } from '@/components/feedback'
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 import { AutomationFormDialog } from '@/components/automations/automation-form-dialog'
-import { SelfMediaAutomationPanel } from '@/components/automations/self-media-automation-panel'
+import SelfMediaAutomationPanel from '@/components/automations/self-media-automation-panel'
 import { useAuthStore } from '@/stores/auth'
 import {
   deriveAutomationTerminalReason,

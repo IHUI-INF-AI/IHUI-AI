@@ -88,6 +88,13 @@ Wip snapshot restores are guarded by [`scripts/check-wip-snapshot-merge.mjs`](./
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-19**
+- 🐞 修复:站内消息角标改为真实未读数字，99+封顶 (f1401ec308)
+- 🔧 工程/其他:删除已并入自动化中心的旧自媒体自动化页 (7bb88a4a8d)
+- 🐞 修复:退役旧自媒体自动化页并将任务管理并入 /automations [i18n-删键放行] (f31e07a1b7)
+- 🔧 工程/其他:统一停保代办改动文件的换行符为 LF（修正上一提交的 CRLF 噪音） (230b869a7d)
+- 🐞 修复:WIP 落仓后立即推 origin/main，消灭本地独有提交导致的分叉停摆 (a39557c5ec)
+- 🐞 修复:部署取消次数额度，失败轮不再占用额度 (722eef682e)
+- 🚀 新功能/改进:社保医保停保官方代办（人社/医保双渠道、页面入口、迁移与单测） (615cd6c94a)
 - 📚 文档:刷新近期更新列表（post-commit 自动维护） (39c5b40ddc)
 - 🔧 工程/其他:一次性收口本地全部在途改动（描边单层化收尾及多会话累积工作） (5426a70ef5)
 - 🐞 修复:收起态去掉外观快捷按钮，保留头像菜单入口 (ea90882bae)

@@ -99,6 +99,13 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-19**
+- 🐞 Fix:站内消息角标改为真实未读数字，99+封顶 (f1401ec308)
+- 🔧 Chore/Other:删除已并入自动化中心的旧自媒体自动化页 (7bb88a4a8d)
+- 🐞 Fix:退役旧自媒体自动化页并将任务管理并入 /automations [i18n-删键放行] (f31e07a1b7)
+- 🔧 Chore/Other:统一停保代办改动文件的换行符为 LF（修正上一提交的 CRLF 噪音） (230b869a7d)
+- 🐞 Fix:WIP 落仓后立即推 origin/main，消灭本地独有提交导致的分叉停摆 (a39557c5ec)
+- 🐞 Fix:部署取消次数额度，失败轮不再占用额度 (722eef682e)
+- 🚀 Feature/Improvement:社保医保停保官方代办（人社/医保双渠道、页面入口、迁移与单测） (615cd6c94a)
 - 📚 Docs:刷新近期更新列表（post-commit 自动维护） (39c5b40ddc)
 - 🔧 Chore/Other:一次性收口本地全部在途改动（描边单层化收尾及多会话累积工作） (5426a70ef5)
 - 🐞 Fix:收起态去掉外观快捷按钮，保留头像菜单入口 (ea90882bae)
