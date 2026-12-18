@@ -11,15 +11,19 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Card, CardHeader, CardTitle, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { AskItem } from './types'
+import { Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface Props {
   list: AskItem[]
   isLoading: boolean
   error: Error | null
+  onRetry?: () => void
 }
 
-export function AsksList({ list, isLoading, error }: Props) {
+export function AsksList({ list, isLoading, error, onRetry }: Props) {
   const t = useTranslations('asks')
+  const tc = useTranslations('common')
   if (isLoading)
     return (
       <div className="empty-state-center">
@@ -32,15 +36,14 @@ export function AsksList({ list, isLoading, error }: Props) {
       // 身份必须走到文案这一层:helpers.api() 交出的 Error 带着 status/errorCode,
       // 而这里若直读 `error.message` 就把服务端原文(如 "Invalid or expired token")直接摊给用户;
       // 判序唯一出口 = toUserFriendlyMessage(与 /plaza 的 AsksPanel、RN 端 PlazaScreen 同一份)。
-      <div className="form-error-box">{toUserFriendlyMessage(error)}</div>
+      <ErrorState
+        message={toUserFriendlyMessage(error)}
+        onRetry={onRetry}
+        retryLabel={tc('retry')}
+      />
     )
   if (list.length === 0)
-    return (
-      <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
-        <HelpCircle className="h-8 w-8 text-muted-foreground" />
-        <p className="text-body text-muted-foreground">{t('empty')}</p>
-      </div>
-    )
+    return <Empty icon={HelpCircle} title={t('empty')} />
   return (
     <div className="space-y-3">
       {list.map((a) => (

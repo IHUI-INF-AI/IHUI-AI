@@ -36,7 +36,7 @@ export default function CertificateDownloadPage() {
     2: t('download.statusRevoked'),
   }
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['certificates', 'my'],
     enabled: allow,
     queryFn: () => api<CertsData>(`/api/certificates/my?page=1&pageSize=20`),
@@ -161,6 +161,7 @@ export default function CertificateDownloadPage() {
           statusText={STATUS_TEXT}
           onDownload={handleDownload}
           onPrint={handlePrint}
+          onRetry={() => void refetch()}
         />
       )}
 

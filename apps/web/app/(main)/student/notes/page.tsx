@@ -37,7 +37,7 @@ export default function MyNotesPage() {
     return () => clearTimeout(tm)
   }, [search])
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['student', 'notes', debounced],
     queryFn: () => {
       const qs = new URLSearchParams({ page: '1', pageSize: '20' })
@@ -152,6 +152,7 @@ export default function MyNotesPage() {
           onEdit={openEdit}
           onDelete={handleDelete}
           deletePending={delMut.isPending}
+          onRetry={() => void refetch()}
         />
       )}
 

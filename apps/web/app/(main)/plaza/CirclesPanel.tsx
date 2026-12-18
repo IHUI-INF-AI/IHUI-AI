@@ -11,16 +11,20 @@ import { Users, MessageSquare, Circle, Loader2, ArrowRight } from 'lucide-react'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@ihui/ui-react'
 import type { CircleItem } from './types'
+import { Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface Props {
   isLoading: boolean
   error: unknown
   circles: CircleItem[]
+  onRetry?: () => void
 }
 
-export function CirclesPanel({ isLoading, error, circles }: Props) {
+export function CirclesPanel({ isLoading, error, circles, onRetry }: Props) {
   const t = useTranslations('plaza')
   const tc = useTranslations('circles')
+  const tcom = useTranslations('common')
   return (
     <section className="space-y-4">
       {isLoading ? (
@@ -33,12 +37,13 @@ export function CirclesPanel({ isLoading, error, circles }: Props) {
         // 而带着 status 的身份在这一步又被丢一次(守门 135 的第二半)。
         // 容器沿用既有的"染色底 + 完整描边"(bg-destructive/10 + border-stroke-danger-soft),
         // 不是实底黑块;图标位刻意留空 —— §4 禁止把告警图形当错误态的唯一表达。
-        <div className="form-error-box">{toUserFriendlyMessage(error)}</div>
+        <ErrorState
+          message={toUserFriendlyMessage(error)}
+          onRetry={onRetry}
+          retryLabel={tcom('retry')}
+        />
       ) : circles.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
-          <Circle className="h-8 w-8 text-muted-foreground" />
-          <p className="text-body text-muted-foreground">{tc('empty')}</p>
-        </div>
+        <Empty icon={Circle} title={tc('empty')} />
       ) : (
         <>
           <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">

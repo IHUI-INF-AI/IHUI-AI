@@ -34,6 +34,7 @@ export default function MyPapersPage() {
     data: list = [],
     isLoading,
     error,
+    refetch,
   } = useQuery({
     queryKey: ['student', 'papers'],
     queryFn: () =>
@@ -113,6 +114,7 @@ export default function MyPapersPage() {
           error={error}
           delPending={delMut.isPending}
           onDelete={handleDelete}
+          onRetry={() => void refetch()}
         />
       )}
 

@@ -46,7 +46,7 @@ export default function FeedbackPage() {
    */
   const [submittedRequestId, setSubmittedRequestId] = React.useState<string | null>(null)
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['feedbacks'],
     queryFn: () => api<{ list: FeedbackItem[] }>('/api/feedbacks').then((d) => d.list ?? []),
   })
@@ -168,7 +168,7 @@ export default function FeedbackPage() {
 
       <div key={tab} className="animate-in fade-in-0 duration-(--duration-unified) ease-unified">
         {tab === 'list' ? (
-          <FeedbackList list={list} isLoading={isLoading} error={error as Error | null} />
+          <FeedbackList list={list} isLoading={isLoading} error={error as Error | null} onRetry={() => void refetch()} />
         ) : (
           <FeedbackForm
             type={type}

@@ -36,7 +36,7 @@ export default function AdminProjectsPage() {
   const [form, setForm] = React.useState<ProjectForm>(EMPTY_FORM)
   const [err, setErr] = React.useState<string | null>(null)
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['admin', 'projects', page],
     queryFn: () => apiOrThrow<PageData>(`/api/admin/projects?page=${page}&pageSize=${PAGE_SIZE}`),
   })
@@ -140,6 +140,7 @@ export default function AdminProjectsPage() {
         page={page}
         total={total}
         totalPages={totalPages}
+        onRetry={() => void refetch()}
         onEdit={openEdit}
         onDelete={handleDelete}
         onPageChange={setPage}

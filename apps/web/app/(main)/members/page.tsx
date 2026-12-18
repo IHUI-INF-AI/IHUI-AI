@@ -41,7 +41,7 @@ export default function MembersPage() {
     enabled: allow,
   })
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['members', 'list', debounced, statusFilter, levelFilter, page],
     queryFn: () => {
       const qs = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) })
@@ -89,6 +89,7 @@ export default function MembersPage() {
             isLoading={isLoading}
             error={error as Error | null}
             levelMap={levelMap}
+            onRetry={() => void refetch()}
           />
           {total > PAGE_SIZE && (
             <ListPager
