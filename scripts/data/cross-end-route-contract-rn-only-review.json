@@ -1,10 +1,10 @@
 {
   "note": "rn-only 逐屏复核清单；这些 Web 路由在 RN 有屏，但既无共享屏登记，也无小程序直接 shell 承载。现读全部屏已裁决：有同对象小程序页的走 mini-native-own 承载，其余按平台差收口；0 屏待审。",
-  "totalRoutes": 542,
-  "totalScreens": 135,
+  "totalRoutes": 566,
+  "totalScreens": 139,
   "decidedNotApplicable": 135,
   "decidedPlatformDifference": 125,
-  "needsReview": 0,
+  "needsReview": 4,
   "screens": [
     {
       "rn": "apps/mobile-rn/src/screens/A2AConsoleScreen.tsx",
@@ -42,7 +42,9 @@
         "admin/ai-skills",
         "admin/ai-world/sites",
         "admin/announcements",
+        "admin/api-debug",
         "admin/api-groups",
+        "admin/api-logs",
         "admin/api-platform/apps",
         "admin/api-platform/billing",
         "admin/api-platform/packages",
@@ -72,10 +74,12 @@
         "admin/crew",
         "admin/crew/[id]",
         "admin/customer-service",
+        "admin/database-optimization",
         "admin/demand-audit",
         "admin/demand-audit/[id]",
         "admin/demand-square",
         "admin/demand-square/[id]",
+        "admin/deploy-diagnosis",
         "admin/developer",
         "admin/developer-link",
         "admin/dict",
@@ -83,6 +87,7 @@
         "admin/distribution/orders",
         "admin/distribution/rules",
         "admin/distribution/settlements",
+        "admin/distribution/withdrawals",
         "admin/docs",
         "admin/downloads",
         "admin/edu",
@@ -143,10 +148,13 @@
         "admin/edu/teacher/review",
         "admin/edu/user-platform",
         "admin/edu/zhs-identity",
+        "admin/error-dashboard",
+        "admin/event-bus-monitor",
         "admin/events",
         "admin/exam-marking",
         "admin/exchange-rates",
         "admin/feedbacks",
+        "admin/fin-accounting",
         "admin/gen-apps/reports",
         "admin/gen-ui",
         "admin/gen-ui/ai",
@@ -155,6 +163,7 @@
         "admin/gen-ui/preview",
         "admin/gen/[specId]",
         "admin/github-app",
+        "admin/gray-release",
         "admin/help",
         "admin/home-schema",
         "admin/hr-approval",
@@ -188,10 +197,12 @@
         "admin/menu-permission",
         "admin/message-overview",
         "admin/meta-learner",
+        "admin/mobile-adapter",
         "admin/model-pricing",
         "admin/model-pricing-console",
         "admin/monetization",
         "admin/monitor/alerts",
+        "admin/monitor/dashboard",
         "admin/monitor/funnel",
         "admin/monitor/panels",
         "admin/news",
@@ -200,6 +211,7 @@
         "admin/notification-dispatch",
         "admin/notification-logs",
         "admin/notification-preferences",
+        "admin/oauth-audit-dashboard",
         "admin/oauth/apps",
         "admin/oauth/audit",
         "admin/oauth/tokens",
@@ -209,6 +221,7 @@
         "admin/oss",
         "admin/oss-config",
         "admin/oss/files",
+        "admin/performance-dashboard",
         "admin/permissions",
         "admin/plugins-stats",
         "admin/point",
@@ -223,6 +236,7 @@
         "admin/providers-health",
         "admin/realname-audit",
         "admin/recommendation-config",
+        "admin/redis-monitor",
         "admin/refund",
         "admin/refund/[id]",
         "admin/relay",
@@ -268,6 +282,7 @@
         "admin/security/ip-reputation",
         "admin/security/threat-dashboard",
         "admin/sensitive-word",
+        "admin/server-recovery",
         "admin/shop/funds",
         "admin/shop/products",
         "admin/shop/withdrawals",
@@ -308,6 +323,9 @@
         "admin/topup-config",
         "admin/unauthorized",
         "admin/user-agent-assets",
+        "admin/user-agent-audio",
+        "admin/user-agent-context",
+        "admin/user-agent-image",
         "admin/user-margin",
         "admin/user-stat",
         "admin/users",
@@ -316,10 +334,11 @@
         "admin/vip-funnel",
         "admin/visit-tracking",
         "admin/visit-trend",
+        "admin/wallet",
         "admin/wechat-hub",
+        "admin/withdrawal",
         "admin/workflows",
         "admin/zhs",
-        "finance-accounting",
         "mobile-dashboard"
       ],
       "priorVerdicts": [],
@@ -701,20 +720,6 @@
       "disposition": "decided-not-applicable"
     },
     {
-      "rn": "apps/mobile-rn/src/screens/ChatShareScreen.tsx",
-      "routes": [
-        "chat/share/[id]"
-      ],
-      "priorVerdicts": [],
-      "decision": {
-        "verdict": "not-applicable",
-        "evidence": "2026-12-17 复核：Web 会话分享外链 /chat/share/[id] 由本 RN 原生屏按 16 位 token 调 /api/chat/conversations/share/:id 承载；cross-end-screen-registry.json 无本屏三元组、小程序未登记同对象承载（小程序端自 2026-12 起停维护），⇒ 小程序 not-applicable，不影响 Web↔RN 原生屏对齐。",
-        "at": "2026-12-17",
-        "source": "page-governance-share-2026-12-17"
-      },
-      "disposition": "decided-not-applicable"
-    },
-    {
       "rn": "apps/mobile-rn/src/screens/ChatTemplatesScreen.tsx",
       "routes": [
         "chat/templates"
@@ -1057,6 +1062,15 @@
       "disposition": "decided-not-applicable"
     },
     {
+      "rn": "apps/mobile-rn/src/screens/EcosystemHubScreen.tsx",
+      "routes": [
+        "ecosystem"
+      ],
+      "priorVerdicts": [],
+      "decision": null,
+      "disposition": "needs-review"
+    },
+    {
       "rn": "apps/mobile-rn/src/screens/EduAiMarkingScreen.tsx",
       "routes": [
         "edu-ai/marking"
@@ -1266,6 +1280,24 @@
         "source": "web-rn-parity-2026-12-15"
       },
       "disposition": "decided-not-applicable"
+    },
+    {
+      "rn": "apps/mobile-rn/src/screens/ExpertPackDetailScreen.tsx",
+      "routes": [
+        "ecosystem/expert-packs/[slug]"
+      ],
+      "priorVerdicts": [],
+      "decision": null,
+      "disposition": "needs-review"
+    },
+    {
+      "rn": "apps/mobile-rn/src/screens/ExpertPacksScreen.tsx",
+      "routes": [
+        "ecosystem/expert-packs"
+      ],
+      "priorVerdicts": [],
+      "decision": null,
+      "disposition": "needs-review"
     },
     {
       "rn": "apps/mobile-rn/src/screens/FeatureCenterListScreen.tsx",
@@ -1901,7 +1933,8 @@
       "rn": "apps/mobile-rn/src/screens/PurchaseScreen.tsx",
       "routes": [
         "learn/buyconfirm",
-        "purchase"
+        "purchase",
+        "wallet/recharge"
       ],
       "priorVerdicts": [],
       "decision": {
@@ -2022,6 +2055,20 @@
       "decision": {
         "verdict": "not-applicable",
         "evidence": "2026-12-15 小程序维度复核：Web 路由 services 由本 RN 屏原生承载（web-rn-screen-map.jsonl aligned 行背书）；cross-end-screen-registry.json 无本屏三元组、小程序未登记同对象承载，且小程序端自 2026-12 起停维护（李总口径，不再要求镜像与回归）⇒ 小程序 not-applicable，不影响 Web↔RN 原生屏对齐。",
+        "at": "2026-12-15",
+        "source": "web-rn-parity-2026-12-15"
+      },
+      "disposition": "decided-not-applicable"
+    },
+    {
+      "rn": "apps/mobile-rn/src/screens/SettingsActivityScreen.tsx",
+      "routes": [
+        "settings/activity"
+      ],
+      "priorVerdicts": [],
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-12-15 小程序维度复核：Web 路由 settings/activity 由本 RN 屏原生承载（web-rn-screen-map.jsonl aligned 行背书）；cross-end-screen-registry.json 无本屏三元组、小程序未登记同对象承载，且小程序端自 2026-12 起停维护（李总口径，不再要求镜像与回归）⇒ 小程序 not-applicable，不影响 Web↔RN 原生屏对齐。",
         "at": "2026-12-15",
         "source": "web-rn-parity-2026-12-15"
       },
@@ -2154,6 +2201,15 @@
         "source": "web-rn-parity-2026-12-15"
       },
       "disposition": "decided-not-applicable"
+    },
+    {
+      "rn": "apps/mobile-rn/src/screens/TopicListScreen.tsx",
+      "routes": [
+        "topics"
+      ],
+      "priorVerdicts": [],
+      "decision": null,
+      "disposition": "needs-review"
     },
     {
       "rn": "apps/mobile-rn/src/screens/TradersScreen.tsx",
