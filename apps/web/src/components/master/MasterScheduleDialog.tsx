@@ -21,11 +21,11 @@ import * as React from 'react'
 import { ChevronRight, Clock, Loader2, Plus, ShieldCheck, X } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
-import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { Button, TapTarget } from '@ihui/ui-react'
 import { MasterScheduleComposer } from './MasterScheduleComposer'
 import { MasterScheduleItemRow } from './MasterScheduleItemRow'
 import { useMasterSchedule } from './use-master-schedule'
+import { useMasterLayerEscape } from './use-master-layer-escape'
 
 export interface MasterScheduleDialogProps {
   open: boolean
@@ -44,23 +44,11 @@ export function MasterScheduleDialog({
 }: MasterScheduleDialogProps) {
   const s = useMasterSchedule(open)
 
-  // 接入浮层层栈（2026-12-14）：定时任务弹窗常叠在驾驶舱工作区/编辑器之上，
-  // 两层各自收 Esc 会一次关两件；只有栈顶这层才配消费。
+  // 浮层层栈（2026-12-14）+ 捕获阶段截断（2026-12-18）：
+  // 定时任务弹窗常叠在驾驶舱工作区/编辑器之上，只在栈顶消费 Esc；
+  // 捕获阶段先吃掉，关弹窗不会穿到底层 AI 面板把它一并收掉。
   const overlayId = `master-schedule:${React.useId()}`
-  React.useEffect(() => {
-    if (!open) return
-    pushOverlay(overlayId)
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
-      if (!isTopOverlay(overlayId)) return
-      onClose()
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => {
-      window.removeEventListener('keydown', onKeyDown)
-      popOverlay(overlayId)
-    }
-  }, [open, onClose, overlayId])
+  useMasterLayerEscape(open, overlayId, onClose)
 
   if (!open) return null
 

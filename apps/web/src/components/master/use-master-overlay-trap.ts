@@ -9,7 +9,13 @@ import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])'
 
-/** 总管模态抽屉共用：Esc 只退栈顶、Tab 不逃出面板、关闭后焦点归还触发元素。 */
+/**
+ * 总管模态抽屉共用：Esc 只退栈顶、Tab 不逃出面板、关闭后焦点归还触发元素。
+ *
+ * Esc 走 window 捕获阶段并 stopImmediatePropagation（2026-12-18）：
+ * 同一个 Esc 只归最上面这层，绝不允许再冒泡到底层 AI 侧栏的「Esc 收起面板」监听，
+ * 否则关一个抽屉会连带把整个面板关掉。
+ */
 export function useMasterOverlayTrap<T extends HTMLElement>(
   stackId: string,
   panelRef: RefObject<T | null>,
@@ -26,6 +32,9 @@ export function useMasterOverlayTrap<T extends HTMLElement>(
       if (event.key === 'Escape') {
         // 只让栈顶那一层消费 Esc：同时开着别的浮层时，一次 Esc 只退最上面这层。
         if (!isTopOverlay(stackId)) return
+        if (event.isComposing) return
+        event.preventDefault()
+        event.stopImmediatePropagation()
         onCloseRef.current()
         return
       }
@@ -44,10 +53,10 @@ export function useMasterOverlayTrap<T extends HTMLElement>(
         first.focus()
       }
     }
-    document.addEventListener('keydown', onKeyDown)
+    document.addEventListener('keydown', onKeyDown, true)
     panelRef.current?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)?.focus()
     return () => {
-      document.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('keydown', onKeyDown, true)
       popOverlay(stackId)
       // 还给「点开它的那颗按钮」，不是页面顶部。
       triggerRef.current?.focus()

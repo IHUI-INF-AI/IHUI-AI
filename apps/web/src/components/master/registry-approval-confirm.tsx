@@ -8,11 +8,9 @@
  */
 'use client'
 
-import { useEffect } from 'react'
-
 import { AlertTriangle } from 'lucide-react'
 
-import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
+import { useMasterLayerEscape } from './use-master-layer-escape'
 import { stripInternalIds } from './master-utils'
 import { formatWhen, impactDetails, impactSummary } from './registry-console-meta'
 import { REGISTRY_DELETE_OVERLAY_ID, type ApprovalView } from './registry-console-types'
@@ -41,21 +39,8 @@ export function ApprovalConfirmDialog({
   onReject: () => void
 }) {
   const busy = deciding !== null
-  useEffect(() => {
-    if (!open) return
-    pushOverlay(REGISTRY_DELETE_OVERLAY_ID)
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !busy) {
-        if (!isTopOverlay(REGISTRY_DELETE_OVERLAY_ID)) return
-        onCancel()
-      }
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      popOverlay(REGISTRY_DELETE_OVERLAY_ID)
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [busy, onCancel, open])
+  // 捕获阶段截断（2026-12-18）：关这个确认框不再连带把底层 AI 面板一起收掉；处理中按 Esc 不打断。
+  useMasterLayerEscape(open, REGISTRY_DELETE_OVERLAY_ID, onCancel, !busy)
 
   if (!open) return null
   const details = impactDetails(approval?.impactSnapshot)

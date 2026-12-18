@@ -14,7 +14,7 @@
  * 口径不变：不用分割线（靠留白与圆角浮层分层）、不用原生 prompt（行内输入）、
  * 删除两段式（点一次进待删态，3 秒内再点才真删）。
  */
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query'
 import { History, Plus } from 'lucide-react'
 
@@ -22,12 +22,10 @@ import type { MasterSessionSummary } from './master-chat-panel-types'
 import { MasterSessionList } from './master-session-list'
 import { MasterReportInbox } from './MasterReportInbox'
 import { describeMasterError } from './master-error-text'
+import { useMasterLayerEscape } from './use-master-layer-escape'
 import { Button, SearchInput } from '@ihui/ui-react'
 import { apiOrThrow } from '@ihui/api-client'
 import { toast } from '@/components/common/Toaster'
-import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
-
-const SESSION_HISTORY_OVERLAY_ID = 'master-session-bar-history'
 
 /** 每次加载多少条历史会话；用户滚到底可继续读更早的，不再只看最近 30 条。 */
 const SESSION_PAGE_SIZE = 30
@@ -74,25 +72,22 @@ export function MasterSessionBar({
     return () => window.clearTimeout(timer)
   }, [pendingDeleteId])
 
-  // Esc 只关历史下拉、不穿到底下把 AI 面板也收掉。
-  useEffect(() => {
-    if (!open) return
-    pushOverlay(SESSION_HISTORY_OVERLAY_ID)
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
-      if (!isTopOverlay(SESSION_HISTORY_OVERLAY_ID)) return
-      event.stopPropagation()
-      setOpen(false)
-      setPendingDeleteId(null)
+  // Esc 由共享捕获钩子接管：只关历史下拉，不穿到底下把 AI 面板也收掉；关掉后焦点回「历史对话」。
+  // 层级和用户预期一致：正在改名/待删确认时，第一次 Esc 只退那一小步，不把整个下拉收掉。
+  const historyTriggerRef = useRef<HTMLDivElement | null>(null)
+  useMasterLayerEscape(open, 'master-session-history', () => {
+    if (renamingId) {
       setRenamingId(null)
       setRenamingText('')
+      return
     }
-    window.addEventListener('keydown', onKeyDown)
-    return () => {
-      window.removeEventListener('keydown', onKeyDown)
-      popOverlay(SESSION_HISTORY_OVERLAY_ID)
+    if (pendingDeleteId) {
+      setPendingDeleteId(null)
+      return
     }
-  }, [open])
+    setOpen(false)
+    historyTriggerRef.current?.querySelector('button')?.focus()
+  })
 
   /** 历史列表：只在抽屉打开时拉，避免每次打开面板都扫一遍会话空间；一次 30 条，可继续加载更早。 */
   const sessionsQuery = useInfiniteQuery<
@@ -222,7 +217,7 @@ export function MasterSessionBar({
   return (
     <div className="flex items-center justify-between gap-2 px-3 pt-2">
       <div className="flex items-center gap-1">
-        <div className="relative">
+        <div className="relative" ref={historyTriggerRef}>
           {open ? (
             <div className="fixed inset-0 z-40" aria-hidden onClick={() => setOpen(false)} />
           ) : null}

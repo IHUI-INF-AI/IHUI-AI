@@ -20,7 +20,7 @@ import { MasterInlineNotice } from './master-inline-notice'
 import { masterApi } from './master-api'
 import { describeMasterError } from './master-error-text'
 import type { UnifiedAgentItem } from './master-types'
-import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
+import { useMasterLayerEscape } from './use-master-layer-escape'
 
 const ROLE_EDIT_OVERLAY_ID = 'master-role-edit-dialog'
 
@@ -104,21 +104,8 @@ export function MasterRoleEditDialog({
     }
   }, [target.id, reloadKey])
 
-  useEffect(() => {
-    pushOverlay(ROLE_EDIT_OVERLAY_ID)
-    return () => popOverlay(ROLE_EDIT_OVERLAY_ID)
-  }, [])
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        if (!isTopOverlay(ROLE_EDIT_OVERLAY_ID)) return
-        if (!saving) onClose()
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose, saving])
+  // Esc 由共享捕获钩子接管：只退本弹层，不再连带关掉底层 AI 面板；保存中按 Esc 不打断。
+  useMasterLayerEscape(true, ROLE_EDIT_OVERLAY_ID, () => onClose(), !saving)
 
   const canSave =
     loaded &&

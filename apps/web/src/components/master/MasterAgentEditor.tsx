@@ -16,7 +16,7 @@
 'use client'
 
 import { History, Loader2, Save, X } from 'lucide-react'
-import { useEffect, useId } from 'react'
+import { useId } from 'react'
 import { createPortal } from 'react-dom'
 
 import { createAgentEditorActions } from './master-agent-editor-actions'
@@ -26,7 +26,7 @@ import { AgentEditorRollbackDialog } from './master-agent-editor-rollback-dialog
 import { AgentEditorVersions } from './master-agent-editor-versions'
 import { unifiedRowLabel } from './created-agents-unified-label'
 import { TapTarget, Button } from '@ihui/ui-react'
-import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
+import { useMasterLayerEscape } from './use-master-layer-escape'
 import { MasterButton } from '@/components/master/master-button'
 import { MasterInlineNotice } from './master-inline-notice'
 
@@ -56,20 +56,17 @@ export function MasterAgentEditor({
   // 2026-12-14：接入浮层层栈 —— 编辑器常叠在驾驶舱工作区之上，两个监听器
   // 各自收 Esc 会把编辑器和底下的工作区一起关掉；只有栈顶这层才配消费。
   const stackId = `agent-editor:${useId()}`
-  useEffect(() => {
-    pushOverlay(stackId)
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || saving) return
-      if (!isTopOverlay(stackId)) return
+  // 2026-12-18：改用共享捕获钩子，Esc 在 window 捕获阶段就截断，
+  // 关编辑器不会再穿到底层 AI 面板；嵌套的 alertdialog（版本回滚确认）自己先吃。
+  useMasterLayerEscape(
+    true,
+    stackId,
+    () => {
       if (document.querySelector('[role="alertdialog"]')) return
       onClose()
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.removeEventListener('keydown', onKeyDown)
-      popOverlay(stackId)
-    }
-  }, [onClose, saving, stackId])
+    },
+    !saving,
+  )
   // 内置定义常把「名字:技术栈」整段塞在 name/displayName 里；抽屉头只留前半段，
   // 否则 560px 宽会被截成“……React/Next.js/Tailwi…”，看不清到底在看哪个智能体。
   const titleLabel = detail

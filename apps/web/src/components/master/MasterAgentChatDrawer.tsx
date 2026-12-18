@@ -19,10 +19,7 @@ import { SearchInput, TapTarget } from '@ihui/ui-react'
 import { MasterInlineNotice } from './master-inline-notice'
 import { MasterSessionList } from './master-session-list'
 import { prefillMasterDispatch } from './prefill-master-dispatch'
-import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
-
-const FOCUSABLE_SELECTOR =
-  'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])'
+import { useMasterOverlayTrap } from './use-master-overlay-trap'
 
 export type { AgentChatTarget }
 
@@ -86,45 +83,13 @@ export function MasterAgentChatDrawer({
   ])
 
   // 单聊抽屉同样是盖住整页的模态：Esc 只退栈顶这一层，Tab 不跑到背后的清单上，关掉后焦点还给触发按钮。
+  // 2026-12-18 收口到共享 useMasterOverlayTrap：Esc 在捕获阶段截断，关抽屉不再连带关掉底层 AI 面板。
   const panelRef = useRef<HTMLElement | null>(null)
-  const triggerRef = useRef<HTMLElement | null>(null)
   const stackId = `agent-chat:${useId()}`
-  const onCloseRef = useRef(onClose)
-  onCloseRef.current = onClose
-
-  useEffect(() => {
-    pushOverlay(stackId)
-    triggerRef.current = document.activeElement as HTMLElement | null
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        if (!isTopOverlay(stackId)) return
-        abortRef.current?.abort()
-        onCloseRef.current()
-        return
-      }
-      if (event.key !== 'Tab' || !panelRef.current) return
-      const focusable = Array.from(
-        panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
-      )
-      if (focusable.length === 0) return
-      const first = focusable[0]!
-      const last = focusable[focusable.length - 1]!
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault()
-        last.focus()
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault()
-        first.focus()
-      }
-    }
-    document.addEventListener('keydown', onKeyDown)
-    panelRef.current?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)?.focus()
-    return () => {
-      document.removeEventListener('keydown', onKeyDown)
-      popOverlay(stackId)
-      triggerRef.current?.focus()
-    }
-  }, [abortRef, stackId])
+  useMasterOverlayTrap(stackId, panelRef, () => {
+    abortRef.current?.abort()
+    onClose()
+  })
 
   useEffect(
     () => () => {

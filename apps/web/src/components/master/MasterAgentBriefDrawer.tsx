@@ -22,8 +22,8 @@ import { TapTarget } from '@ihui/ui-react'
 import { agentAvatarStatus } from '@ihui/shared'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { setPendingAiPrompt } from '@/lib/ai-handoff-pending'
-import { useMasterOverlayTrap } from './use-master-overlay-trap'
 import { describeMasterError } from './master-error-text'
+import { useMasterOverlayTrap } from './use-master-overlay-trap'
 import { AgentAvatar } from './agent-avatar'
 import { masterApi } from './master-api'
 import type { CreatedAgentsCtx } from './created-agents-data'
@@ -77,8 +77,8 @@ export function MasterAgentBriefDrawer({
   const reg = ctx.defById.get(definitionId) ?? ctx.defById.get(item.id)
 
   // 键盘可达（2026-12-14）：抽屉视觉上是「盖住整页」的模态，就得真按模态来 ——
-  // 之前 Esc 关不掉、Tab 会跑到背后的清单上、关掉后焦点掉回页面顶部，
-  // 键盘用户每看一次履历都要重新摸一遍位置。
+  // Esc 关不掉、Tab 会跑到背后的清单上、关掉后焦点掉回页面顶部，键盘用户每看一次履历都要重新摸一遍位置。
+  // 2026-12-18 收口到共享 useMasterOverlayTrap：Esc 在捕获阶段截断，关本层不再连带关掉底层 AI 面板。
   const panelRef = useRef<HTMLElement | null>(null)
   const stackId = `agent-brief:${useId()}`
   useMasterOverlayTrap(stackId, panelRef, onClose)
@@ -259,7 +259,7 @@ export function MasterAgentBriefDrawer({
                   <li
                     key={run.id}
                     data-testid={`brief-run-${run.id}`}
-                    className="rounded-md bg-master-canvas px-2.5 py-2"
+                    className="rounded-md border border-stroke-default bg-master-canvas px-2.5 py-2"
                   >
                     <div className="flex items-center gap-2 text-size-caption">
                       <span className={`shrink-0 font-medium ${meta.tone}`}>{meta.label}</span>
