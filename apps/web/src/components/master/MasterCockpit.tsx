@@ -179,7 +179,7 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
         data-master-panes=""
         data-compact={compactDock ? 'true' : 'false'}
         data-pane={pane}
-        className="flex min-h-0 flex-1 gap-3 px-3 pb-3"
+        className="flex min-h-0 flex-1 gap-3 p-3"
         style={
           {
             '--pane-right': `${widths.right}px`,
