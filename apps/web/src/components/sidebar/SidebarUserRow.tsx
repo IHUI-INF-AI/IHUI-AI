@@ -473,18 +473,22 @@ export function SidebarUserRow({
     CONTENT_WIDTH_OPTIONS.find((o) => o.value === appearance.contentWidth)?.labelKey ??
     'widthStandard'
 
+  // 站内消息未读数字徽标(2026-12-19 李总定档):头像菜单与折叠条收起态共用同一枚,
+  // 用服务端真未读数 unreadCount,超过 99 封顶显示 99+;不再只显示无数字的小红点。
+  const unreadBadge =
+    unreadCount > 0 ? (
+      <span className="bg-destructive text-destructive-foreground inline-flex h-4 min-w-4 items-center justify-center rounded-md px-1 text-size-badge font-semibold leading-none tabular-nums">
+        {unreadCount > 99 ? '99+' : unreadCount}
+      </span>
+    ) : null
+
   // 工具项(2026-09-21 迁入):站内消息(未读徽标 + 二级菜单预览)/ 显示货币 / 下载客户端。
   // 2026-11-27 用户要求按分组式头像菜单整理:语言/明暗不再单列,统一收进「外观」子菜单。
   const messagesItem: DropdownItem = {
     key: 'messages',
     label: t('messages'),
     icon: Bell,
-    trailing:
-      unreadCount > 0 ? (
-        <span className="flex h-4 min-w-4 items-center justify-center rounded-md bg-red-500 px-1 text-badge font-medium text-white">
-          {unreadCount > 99 ? '99+' : unreadCount}
-        </span>
-      ) : null,
+    trailing: unreadBadge,
     contentClassName: 'w-80 p-2',
     // 空态也要保留「查看全部通知」入口 —— 绝不能因为没拉到条目就把整条消息入口做成死路。
     children: [
@@ -739,7 +743,7 @@ export function SidebarUserRow({
       icon: Bell,
       items: messagesItem.children,
       onSelect: messagesItem.onSelect,
-      badge: unreadCount > 0 ? <span className="h-1.5 w-1.5 rounded-full bg-red-500" /> : undefined,
+      badge: unreadBadge,
     },
     {
       key: downloadItem.key,
