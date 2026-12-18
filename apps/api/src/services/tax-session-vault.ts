@@ -538,10 +538,12 @@ export async function probeTaxCredentials(
         status: result.status,
       }
     } else {
+      // 长时间被网关拦截只代表「无法确认」，不代表税局已注销会话；保持 degraded
+      // 才会按 1 分钟节奏持续重试，等网关恢复后立刻重新确认续期，绝不提前放弃保活。
       result = {
         ok: false,
-        state: 'reauth_required',
-        reason: `税局前置网关拦截服务端直连，且会话已超过 ${Math.floor(ageHours)} 小时未确认成功`,
+        state: 'degraded',
+        reason: `税局前置网关拦截服务端直连，且会话已超过 ${Math.floor(ageHours)} 小时未确认成功（持续重试）`,
         status: result.status,
       }
     }
