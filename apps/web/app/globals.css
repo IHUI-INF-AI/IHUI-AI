@@ -3811,4 +3811,13 @@ html.high-contrast .ink-scenery {
       line-height: var(--text-display--line-height);
     }
   }
+
+  /* 搜索面板打开时的全站让位（2026-12-18）
+     唯一搜索框的顶部浮层一次只允许出现一个:哪个实例打开,页面里所有搜索触发条一起收起
+     （body 标记由 SearchInput 自己挂，触发条自带 data-search-trigger）。
+     没有这条规则时，/search 这类"顶栏按钮 + 页内条"的页面会隔着遮罩露出第二条一模一样的搜索框。 */
+  body[data-search-panel-open] [data-search-trigger] {
+    opacity: 0;
+    pointer-events: none;
+  }
 }

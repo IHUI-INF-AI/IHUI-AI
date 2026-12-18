@@ -128,6 +128,12 @@ export interface SearchInputProps {
    * 搜索下拉不再由页面自建浮层承载 —— 唯一落点就是这里,跟着同一个下滑面板开合。
    */
   panelExtra?: ReactNode
+  /**
+   * 面板底部键盘提示(仅 Web/扩展渲染)。默认「↑↓ 选择 · Enter 搜索 · Esc 关闭」。
+   * 列表里一个可点的词都没有时,↑↓ 什么也不会发生 —— 调用方据此改成「Enter 搜索 · Esc 关闭」,
+   * 提示只写此刻真按得动的键(2026-12-18)。
+   */
+  panelHint?: string
   /** 面板开合(受控,可选)。不传则组件自管;要程序化打开就传它,别自己去点 DOM。 */
   open?: boolean
   /** 面板开合回调(关闭键/遮罩/上滑关闭都会回调 false) */
@@ -140,6 +146,8 @@ export interface SearchInputProps {
 }
 
 const CONTAINER_HEIGHT = 40
+/** 面板打开时挂在 body 上的标记:页面里所有搜索触发条据此让位(见 globals.css) */
+const SEARCH_PANEL_OPEN_ATTR = 'data-search-panel-open'
 const CONTAINER_PADDING_HORIZONTAL = rnSpacing.md
 const CONTAINER_GAP = rnSpacing.sm
 const INPUT_FONT_SIZE = rnType.body.size
@@ -212,6 +220,7 @@ export function SearchInput({
   onSearchIconPress,
   trailingSlot,
   panelExtra,
+  panelHint,
   open,
   onOpenChange,
   hideTrigger = false,
@@ -265,6 +274,16 @@ export function SearchInput({
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [panelOpen, setPanelOpen])
+
+  // 面板是全站唯一的顶部浮层:任何一个搜索框把它打开,页面上其他搜索条都得让位。
+  // 只靠自己的 panelOpen 只能藏自己那一条 —— /search 这类"顶栏按钮 + 页内条"的页面
+  // 会同时露出第二条,遮罩一压暗就成了背景里一条一模一样的搜索框(2026-12-18)。
+  // 做法:打开时给 body 挂标记,触发条自带 data-search-trigger,由 globals.css 统一隐藏。
+  useEffect(() => {
+    if (!panelOpen || Platform.OS !== 'web' || typeof document === 'undefined') return
+    document.body.setAttribute(SEARCH_PANEL_OPEN_ATTR, '')
+    return () => document.body.removeAttribute(SEARCH_PANEL_OPEN_ATTR)
+  }, [panelOpen])
 
   const handleSubmit = useCallback(
     (_e: NativeSyntheticEvent<TextInputSubmitEditingEventData>) => {
@@ -332,6 +351,8 @@ export function SearchInput({
             // 面板开着时这条让位:屏幕上只留面板里那一个搜索井,不出现两个一样的框
             panelOpen ? styles.triggerHidden : null,
           ]}
+          // data-search-trigger:别的搜索框打开面板时,靠它把这一条也一起收起来
+          {...(Platform.OS === 'web' ? ({ dataSet: { searchTrigger: '' } } as object) : null)}
         >
           {onSearchIconPress ? (
             <Tappable
@@ -558,7 +579,7 @@ export function SearchInput({
           {panelExtra && Platform.OS === 'web' ? (
             <View style={styles.panelFooter}>
               <Text style={[styles.panelFooterText, { color: tokens.text.secondary }]}>
-                ↑↓ 选择 · Enter 搜索 · Esc 关闭
+                {panelHint ?? '↑↓ 选择 · Enter 搜索 · Esc 关闭'}
               </Text>
             </View>
           ) : null}

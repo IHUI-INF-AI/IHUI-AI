@@ -14,13 +14,23 @@ import { cn } from '@/lib/utils'
 import { SearchInput } from '@ihui/ui-react'
 import { useSearchHistory } from '@/hooks/use-search-history'
 import { useSearchPopular } from '@/hooks/use-search-popular'
-import { HistorySection, PopularSection, SuggestionsSection } from './search-suggestions'
+import {
+  HistorySection,
+  PopularSection,
+  SuggestionsSection,
+  EmptyHint,
+  HISTORY_VISIBLE_MAX,
+  dedupePopular,
+  panelHintFor,
+} from './search-suggestions'
 
 interface SearchBarProps {
   placeholder?: string
   onSearch?: (value: string) => void
   suggestions?: string[]
   history?: string[]
+  /** 热门词(不传走 useSearchPopular 的硬编码基线;注入只为页面复用同一份数据/可测) */
+  popular?: string[]
   onHistoryClick?: (item: string) => void
   onClearHistory?: () => void
   className?: string
@@ -38,6 +48,7 @@ export function SearchBar({
   onSearch,
   suggestions = [],
   history: historyProp,
+  popular: popularProp,
   onHistoryClick,
   onClearHistory,
   className,
@@ -89,24 +100,33 @@ export function SearchBar({
     [value, suggestions],
   )
 
-  const popular = useSearchPopular()
+  const popularFromHook = useSearchPopular()
+  const popular = popularProp ?? popularFromHook
   // 方向键选中的词:面板底部的「↑↓ 选择」提示必须真能按,不能只是画在卡片上
   const [activeItem, setActiveItem] = React.useState<string>('')
+  // 高亮移出可视区时把那一行滚回来 —— 历史 + 热门最多 16 条,卡片只有 52vh,
+  // 光让高亮跑、不跟滚动,走到下半屏就"选中了但看不见"(2026-12-18 补)。
+  const panelBodyRef = React.useRef<HTMLDivElement | null>(null)
+  React.useEffect(() => {
+    if (!activeItem) return
+    panelBodyRef.current?.querySelector('.bg-accent')?.scrollIntoView({ block: 'nearest' })
+  }, [activeItem])
   // 键盘选词与输入框 Enter 提交是同一个键:选词后要拦住紧接着的 submit
   const pickedByKeyRef = React.useRef(false)
+  // 点词即搜:历史 / 联想 / 热门三个段走同一条路 —— 三段各写一份就是同一件事的第二套实现。
+  // standalone 模式下历史没有外部回调,过去只把词填回输入框就关面板,
+  // 用户点了"历史里的词"却什么也没搜(2026-12-18 修)。
   const handleHistoryItemClick = (item: string) => {
-    if (isStandalone) hookHistory.addHistory(item)
-    else onHistoryClick?.(item)
     setValue(item)
+    if (isStandalone) {
+      hookHistory.addHistory(item)
+      onSearch?.(item)
+    } else {
+      onHistoryClick?.(item)
+    }
     setOpen(false)
   }
-  const handleSuggestionItemClick = (item: string) => {
-    setValue(item)
-    if (isStandalone) hookHistory.addHistory(item)
-    onSearch?.(item)
-    setOpen(false)
-  }
-  const handlePopularItemClick = (item: string) => {
+  const handlePickItem = (item: string) => {
     setValue(item)
     if (isStandalone) hookHistory.addHistory(item)
     onSearch?.(item)
@@ -114,8 +134,14 @@ export function SearchBar({
   }
 
   // 三段按"有内容"显示,空容器不出;静默态(无输入)给历史 + 热门,有输入给联想。
+  // 热门里已经在历史出现过的词不再重复一遍 —— 同一张卡片上"时钟 + 火焰"各列一次,
+  // 用户会以为是两个不同入口(2026-12-18 去重)。
+  const visiblePopular = React.useMemo(() => dedupePopular(history, popular), [popular, history])
+  // 历史段只铺前 6 行(其余收进段头「全部 N 条」),方向键也只能在这 6 行里走:
+  // 否则 ↑↓ 会选中一条根本没画在面板上的词(2026-12-18)。
+  const visibleHistory = React.useMemo(() => history.slice(0, HISTORY_VISIBLE_MAX), [history])
   // 当前可见词条(方向键在"看得见的这一份"里走,顺序与视觉一致)
-  const flatItems = value ? filteredSuggestions : [...history, ...popular]
+  const flatItems = value ? filteredSuggestions : [...visibleHistory, ...visiblePopular]
   const pickByKey = (item: string) => {
     pickedByKeyRef.current = true
     setValue(item)
@@ -125,6 +151,9 @@ export function SearchBar({
     setActiveItem('')
   }
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    // 中文/日文输入法组合期的 Enter 是"确认候选字",不是"选中这一行":
+    // 不过滤掉的话,用拼音选字时会把高亮项直接搜出去(2026-12-18 补)。
+    if ((event.nativeEvent as unknown as { isComposing?: boolean })?.isComposing) return
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       if (flatItems.length === 0) return
       event.preventDefault()
@@ -146,25 +175,37 @@ export function SearchBar({
   }
 
   // 外层 w-full 必须写:panelExtra 落在 react-native-web 的面板里,裸 div 会被收缩成内容宽。
+  // 高度上限 420(不再只用 52vh):960 高屏上 52vh=499,加输入行和底栏能把卡片顶到 612px,
+  // 那就不是"独立小弹窗"了。420 让整卡封顶在 ~510,与 520 宽一起构成方正的一张卡。
   const panelExtra = (
-    <div className="flex max-h-[52vh] w-full flex-col gap-1 overflow-y-auto pr-0.5">
+    <div
+      ref={panelBodyRef}
+      className="flex max-h-[min(52vh,420px)] w-full flex-col gap-1 overflow-y-auto pr-0.5"
+    >
       {value ? (
-        <SuggestionsSection
-          items={filteredSuggestions}
-          onItemClick={handleSuggestionItemClick}
-          activeItem={activeItem}
-        />
+        filteredSuggestions.length > 0 ? (
+          <SuggestionsSection
+            items={filteredSuggestions}
+            onItemClick={handlePickItem}
+            activeItem={activeItem}
+          />
+        ) : (
+          <EmptyHint>没有找到「{value}」· 按 Enter 直接搜索</EmptyHint>
+        )
+      ) : history.length === 0 && visiblePopular.length === 0 ? (
+        <EmptyHint>输入关键词，按 Enter 搜索</EmptyHint>
       ) : (
         <>
           <HistorySection
             items={history}
             onItemClick={handleHistoryItemClick}
             activeItem={activeItem}
+            onMoreClick={() => setOpen(false)}
             {...(onClearHistory ? { onClear: onClearHistory } : {})}
           />
           <PopularSection
-            items={popular}
-            onItemClick={handlePopularItemClick}
+            items={visiblePopular}
+            onItemClick={handlePickItem}
             activeItem={activeItem}
           />
         </>
@@ -196,6 +237,7 @@ export function SearchBar({
           onOpenChange={setOpen}
           hideTrigger={hideTrigger}
           panelExtra={panelExtra}
+          panelHint={panelHintFor(flatItems.length)}
         />
       </form>
     </div>
