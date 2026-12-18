@@ -6703,7 +6703,6 @@
     "wecomRobotSubmit": "승인 저장",
     "wecomRobotTools": "사용 가능한 도구",
     "wechatHubTitle": "WeChat 자동화 · WeChat Hub",
-    "wechatHubBadge": "wechat-hub",
     "wechatHubHint": "완전한 WeChat 자동화 콘솔: QR 로그인, 대화/연락처/그룹/모먼트, 자동 응답, AI 분석 및 감사. 여러 백엔드(공식 iLink / 로컬 브리지) 지원.",
     "wechatHubLoading": "WeChat Hub 계정 불러오는 중…",
     "wechatHubEmpty": "WeChat 계정이 없습니다. 아래 버튼으로 WeChat Hub에서 추가하세요.",
@@ -6722,7 +6721,16 @@
     "wechatClawbotNote": "연결하면 WeCom에서 바로 사용할 수 있습니다",
     "wechatClawbotConfigure": "설정으로",
     "wechatClawbotLoadFailed": "Clawbot 채널을 불러오지 못했습니다",
-    "wechatClawbotActionFailed": "작업에 실패했습니다. 잠시 후 다시 시도하세요"
+    "wechatClawbotActionFailed": "작업에 실패했습니다. 잠시 후 다시 시도하세요",
+    "refresh": "새로고침",
+    "retry": "다시 불러오기",
+    "wechatClawbotTypeWechat": "위챗",
+    "wechatHubStatusOnline": "온라인",
+    "wechatHubStatusConnecting": "연결 중",
+    "wechatHubStatusAwaitingScan": "스캔 대기",
+    "wechatHubStatusExpired": "만료됨",
+    "wechatHubStatusError": "오류",
+    "wechatHubStatusDisconnected": "연결 안 됨"
   },
   "adminAiSkills": {
     "avgDuration": "평균 시간",

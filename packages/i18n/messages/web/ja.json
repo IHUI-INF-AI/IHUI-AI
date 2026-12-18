@@ -6703,7 +6703,6 @@
     "wecomRobotSubmit": "承認を保存",
     "wecomRobotTools": "利用可能なツール",
     "wechatHubTitle": "WeChat 自動化 · WeChat Hub",
-    "wechatHubBadge": "wechat-hub",
     "wechatHubHint": "完全な WeChat 自動化コンソール：QR ログイン、会話/連絡先/グループ/モーメンツ、自動返信、AI 分析、監査。複数バックエンド（公式 iLink / ローカルブリッジ）。",
     "wechatHubLoading": "WeChat Hub アカウントを読み込み中…",
     "wechatHubEmpty": "WeChat アカウントがありません。下のボタンから WeChat Hub で追加してください。",
@@ -6722,7 +6721,16 @@
     "wechatClawbotNote": "接続すると WeCom 上ですぐに使えます",
     "wechatClawbotConfigure": "設定へ",
     "wechatClawbotLoadFailed": "Clawbot チャネルの読み込みに失敗しました",
-    "wechatClawbotActionFailed": "操作に失敗しました。しばらくしてからお試しください"
+    "wechatClawbotActionFailed": "操作に失敗しました。しばらくしてからお試しください",
+    "refresh": "更新",
+    "retry": "再読み込み",
+    "wechatClawbotTypeWechat": "WeChat",
+    "wechatHubStatusOnline": "オンライン",
+    "wechatHubStatusConnecting": "接続中",
+    "wechatHubStatusAwaitingScan": "スキャン待ち",
+    "wechatHubStatusExpired": "期限切れ",
+    "wechatHubStatusError": "エラー",
+    "wechatHubStatusDisconnected": "未接続"
   },
   "adminAiSkills": {
     "avgDuration": "平均時間",

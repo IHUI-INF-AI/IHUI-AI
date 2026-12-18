@@ -6673,7 +6673,6 @@
     "wecomRobotSubmit": "Save authorization",
     "wecomRobotTools": "View available tools",
     "wechatHubTitle": "WeChat Automation · WeChat Hub",
-    "wechatHubBadge": "wechat-hub",
     "wechatHubHint": "Full WeChat automation console: QR login, chats/contacts/groups/Moments, auto-reply, AI analysis and audit. Multiple backends (official iLink / local bridge).",
     "wechatHubLoading": "Loading WeChat Hub accounts…",
     "wechatHubEmpty": "No WeChat account yet. Use the button below to add one in WeChat Hub.",
@@ -6692,7 +6691,16 @@
     "wechatClawbotNote": "Once connected you can use it directly in WeCom",
     "wechatClawbotConfigure": "Configure",
     "wechatClawbotLoadFailed": "Failed to load Clawbot channels",
-    "wechatClawbotActionFailed": "Action failed, please try again later"
+    "wechatClawbotActionFailed": "Action failed, please try again later",
+    "refresh": "Refresh",
+    "retry": "Reload",
+    "wechatClawbotTypeWechat": "WeChat",
+    "wechatHubStatusOnline": "Online",
+    "wechatHubStatusConnecting": "Connecting",
+    "wechatHubStatusAwaitingScan": "Waiting for scan",
+    "wechatHubStatusExpired": "Expired",
+    "wechatHubStatusError": "Error",
+    "wechatHubStatusDisconnected": "Disconnected"
   },
   "adminAiSkills": {
     "avgDuration": "Avg Duration",
