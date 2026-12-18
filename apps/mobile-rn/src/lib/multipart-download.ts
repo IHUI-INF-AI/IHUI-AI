@@ -33,8 +33,8 @@ import { sleep } from '@ihui/shared/utils/async'
 import { File, FileMode } from '@/platform/fs'
 import { createSpeedMeter, DownloadCancellation, DownloadCancelledError } from './ranged-download'
 
-/** 8 路是实测档:Gitee 8 连接 15.36 MB/s 已接近本机出口的一半,再堆只增内存峰值。 */
-const DEFAULT_PARTS_CONCURRENCY = 8
+/** 16 路是 2026-12-18 实测档:16 路 16.09 MB/s 零错误;32 路会触发 Gitee 反爬挑战。 */
+const DEFAULT_PARTS_CONCURRENCY = 16
 /** 首字节看门狗:30s 内一个字节都没到货 ⇒ 撤单回退(Gitee 实测 TTFB 0.32s)。 */
 const DEFAULT_PARTS_STALL_TIMEOUT_MS = 30_000
 /** 分片份数上限:64 份足够覆盖 85–200MB 的包,也防止清单被塞进几千条请求。 */

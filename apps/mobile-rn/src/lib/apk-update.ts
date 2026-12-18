@@ -415,10 +415,13 @@ async function runCheck(): Promise<ApkUpdateState> {
 // =============================================================================
 
 /**
- * 多分片腿并发路数。Gitee 国内多连接实测线性叠加(32 路 ≈ 36 MB/s),
- * 与 MainApplication.kt 的 OkHttp maxRequestsPerHost=32 对齐;分片份数由发布侧决定(当前 48)。
+ * 多分片腿并发路数。2026-12-18 本机实测(Gitee 1.34.2 分片):
+ *   - 8 路 7.72 MB/s、16 路 16.09 MB/s(48/48 片零错误);
+ *   - 32 路在并发冲刺时触发 Gitee 反爬挑战(返回 HTML 挑战页),分片对账失败后整条腿被放弃,
+ *     回退单文件直链只剩 ~2 MB/s —— 这就是用户看到的「最快 3MB/s」。
+ * 16 路既跑满当前免费源的安全吞吐上限,又留出反爬安全余量;分片份数由发布侧决定(当前 48)。
  */
-export const APK_PARTS_CONCURRENCY = 32
+export const APK_PARTS_CONCURRENCY = 16
 
 /** 缓存目录常量在 web 上为 null;拿不到目录就等于没有"应用内下载"这条腿。 */
 function apkFileUri(version: string): string | null {
@@ -543,10 +546,11 @@ async function downloadApkPartsLeg(version: string): Promise<string> {
 }
 
 /**
- * 下载 APK:先走 Gitee 多分片(32 路独立连接),失败再回退单文件腿,最后兜底 Gitee 单文件。
+ * 下载 APK:先走 Gitee 多分片(16 路独立连接),失败再回退单文件腿,最后兜底 Gitee 单文件。
  *
- * 2026-12-17 重新启用分片腿:Cloudflare 隧道回源在多路 Range 下会退化成 ~0.1 MB/s 且 524;
- * Gitee 分片同机实测 32 路 36 MB/s,是当前唯一不花钱又能跑满国内带宽的路。
+ * 2026-12-17 重新启用分片腿:Cloudflare 隧道回源在多路 Range 下会退化成 ~0.1 MB/s 且 524。
+ * 2026-12-18 并发调到 16:32 路会触发 Gitee 反爬挑战并回退到 ~2–3 MB/s 的单文件直链;
+ * 16 路实测 16 MB/s 且零错误,是当前不花钱国内源的安全最优档(千兆跑满需换付费国内对象存储)。
  * 分片腿失败(清单版本没跟上/被限速/网络抖动)绝不堵死更新:退回服务端下发的单文件腿。
  * 返回 `url` 是本次可用的单文件直链,给"下载成功但安装失败"那条浏览器降级用。
  */

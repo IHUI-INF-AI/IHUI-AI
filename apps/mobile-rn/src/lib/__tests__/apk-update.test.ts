@@ -404,7 +404,7 @@ describe('下载 + 安装', () => {
     parts.impl = async () => ({
       uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk`,
       bytes: 83_310_445,
-      connections: 32,
+      connections: 16,
     })
     ranged.impl = async () => {
       throw new Error('分片腿成功后不该再走单文件 Range')
@@ -419,7 +419,7 @@ describe('下载 + 安装', () => {
     expect(parts.lastOptions).toMatchObject({
       expectedVersion: LATEST_VERSION,
       uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk`,
-      concurrency: 32,
+      concurrency: 16,
     })
     expect(String(parts.lastOptions?.['manifestUrl'])).toContain('ihui-ai-parts.json')
     // 分片腿在,就不该再回到单流:老腿一次都不许发。
