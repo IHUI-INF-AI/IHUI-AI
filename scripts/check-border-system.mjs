@@ -112,7 +112,7 @@ function unknownLineRoleHits(text) {
     if (!LINE_ROLE_SET.has(m[1])) hits.push(`--color-line-${m[1]}`)
   }
   for (const m of text.matchAll(
-    /\b(?:tokens|tk|rnTokens|rnLightTokens|rnDarkTokens)\.line\.([A-Za-z][A-Za-z0-9]*)/g,
+    /\b(?:tokens|tk|tone|rnTokens|rnLightTokens|rnDarkTokens)\.line\.([A-Za-z][A-Za-z0-9]*)/g,
   )) {
     if (!RN_KEY_TO_ROLE.has(m[1])) hits.push(`line.${m[1]}`)
   }
@@ -131,19 +131,20 @@ if (process.argv.includes('--self-test')) {
   expect(
     '7 线型合法引用',
     unknownLineRoleHits(
-      'border-line-divider bg-line-container text-line-selected tokens.line.containerStrong var(--color-line-focus)',
+      'border-line-divider bg-line-container text-line-selected tokens.line.containerStrong tone.line.container var(--color-line-focus)',
     ),
     [],
   )
   expect('未知工具类', unknownLineRoleHits('bg-line-ghost'), ['bg-line-ghost'])
   expect('未知 CSS 变量', unknownLineRoleHits('--color-line-ghost: #fff'), ['--color-line-ghost'])
   expect('未知 RN token', unknownLineRoleHits('borderColor: tk.line.ghost'), ['line.ghost'])
+  expect('未知 tone token', unknownLineRoleHits('borderColor: tone.line.ghost'), ['line.ghost'])
   expect('outline 不误报', unknownLineRoleHits('outline-line-focus'), [])
   if (fail.length) {
     console.error(`[check-border-system] self-test 失败:\n  ${fail.join('\n  ')}`)
     process.exit(1)
   }
-  console.log('[check-border-system] ✅ self-test 5/5 通过(7 线型封闭词表)')
+  console.log('[check-border-system] ✅ self-test 6/6 通过(7 线型封闭词表)')
   process.exit(0)
 }
 
