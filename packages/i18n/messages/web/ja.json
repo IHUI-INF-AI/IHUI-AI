@@ -33874,5 +33874,27 @@
     "roleCount": "{count} 体",
     "collapse": "折りたたむ",
     "expandMore": "さらに {more} 体表示（{shown}/{total} 表示中）"
+  },
+  "masterTodayBoard": {
+    "title": "本日の総勘定",
+    "subtitle": "実行台帳・確認待ち・定期タスクから現在値を読み込みます。取得できない場合は「—」と表示します。",
+    "refreshAria": "本日の総勘定を更新",
+    "tileActive": "実行中",
+    "tilePending": "確認待ち",
+    "tileSchedule": "本日の定期",
+    "tileFailed": "直近 24 時間の失敗",
+    "tileAria": "{label}：{value}、見る",
+    "sectionAria": "本日の総勘定"
+  },
+  "masterStatusBar": {
+    "loadingTip": "タスク状態を読み込み中です。少々お待ちください",
+    "syncing": "同期中",
+    "unavailableTip": "状態を一時的に取得できません。後で自動再試行します",
+    "unsynced": "未同期",
+    "quietTip": "現在実行中のタスクも確認待ちもありません",
+    "quiet": "待機中",
+    "activeLabel": "{count} 件のタスクが実行中（待機・一時停止を含む）",
+    "pendingLabel": "{count} 件の申請が確認待ちです。メインウィンドウの「確認待ち」で処理してください",
+    "failedLabel": "24 時間以内に {count} 件のタスクが失敗しました。メインウィンドウの「マイタスク」で原因を確認してください"
   }
 }

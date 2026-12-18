@@ -33880,5 +33880,27 @@
     "roleCount": "{count} 個",
     "collapse": "收起",
     "expandMore": "再顯示 {more} 個（已顯示 {shown}/{total}）"
+  },
+  "masterTodayBoard": {
+    "title": "今日總帳",
+    "subtitle": "此刻從運行帳本、待確認與定時任務現讀的數，取不到就顯示「—」。",
+    "refreshAria": "重新整理今日總帳",
+    "tileActive": "在跑",
+    "tilePending": "待確認",
+    "tileSchedule": "今日定時",
+    "tileFailed": "近 24 小時失敗",
+    "tileAria": "{label}：{value}，去查看",
+    "sectionAria": "今日總帳"
+  },
+  "masterStatusBar": {
+    "loadingTip": "正在讀取任務狀態，稍等一下",
+    "syncing": "同步中",
+    "unavailableTip": "狀態暫時取不到，稍後自動重試",
+    "unsynced": "未同步",
+    "quietTip": "現在沒有在跑的任務，也沒有待確認",
+    "quiet": "空閒",
+    "activeLabel": "{count} 個任務在跑（含排隊與暫停）",
+    "pendingLabel": "{count} 條申請等你確認，去主視窗「待你確認」處理",
+    "failedLabel": "24 小時內 {count} 個任務沒跑成，去主視窗「我的任務」看原因"
   }
 }

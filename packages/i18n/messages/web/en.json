@@ -33870,5 +33870,27 @@
     "roleCount": "{count}",
     "collapse": "Collapse",
     "expandMore": "Show {more} more ({shown}/{total} shown)"
+  },
+  "masterTodayBoard": {
+    "title": "Today at a glance",
+    "subtitle": "Live numbers from the run ledger, pending confirmations, and schedules. Shows “—” when unavailable.",
+    "refreshAria": "Refresh today summary",
+    "tileActive": "Running",
+    "tilePending": "To confirm",
+    "tileSchedule": "Scheduled today",
+    "tileFailed": "Failed in 24h",
+    "tileAria": "{label}: {value}, view",
+    "sectionAria": "Today summary"
+  },
+  "masterStatusBar": {
+    "loadingTip": "Loading task status, one moment",
+    "syncing": "Syncing",
+    "unavailableTip": "Status temporarily unavailable; retrying automatically",
+    "unsynced": "Not synced",
+    "quietTip": "No running tasks and nothing awaiting confirmation",
+    "quiet": "Idle",
+    "activeLabel": "{count} tasks running (including queued and paused)",
+    "pendingLabel": "{count} requests await your confirmation; handle them under To confirm in the main window",
+    "failedLabel": "{count} tasks failed in the last 24 hours; see reasons under My tasks in the main window"
   }
 }

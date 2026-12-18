@@ -33880,5 +33880,27 @@
     "roleCount": "{count} 个",
     "collapse": "收起",
     "expandMore": "再显示 {more} 个（已显示 {shown}/{total}）"
+  },
+  "masterTodayBoard": {
+    "title": "今日总账",
+    "subtitle": "此刻从运行账本、待确认与定时任务现读的数，取不到就显示「—」。",
+    "refreshAria": "刷新今日总账",
+    "tileActive": "在跑",
+    "tilePending": "待确认",
+    "tileSchedule": "今日定时",
+    "tileFailed": "近 24 小时失败",
+    "tileAria": "{label}：{value}，去查看",
+    "sectionAria": "今日总账"
+  },
+  "masterStatusBar": {
+    "loadingTip": "正在读取任务状态，稍等一下",
+    "syncing": "同步中",
+    "unavailableTip": "状态暂时取不到，稍后自动重试",
+    "unsynced": "未同步",
+    "quietTip": "现在没有在跑的任务，也没有待确认",
+    "quiet": "空闲",
+    "activeLabel": "{count} 个任务在跑（含排队与暂停）",
+    "pendingLabel": "{count} 条申请等你确认，去主窗口「待你确认」处理",
+    "failedLabel": "24 小时内 {count} 个任务没跑成，去主窗口「我的任务」看原因"
   }
 }
