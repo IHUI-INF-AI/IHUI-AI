@@ -34,58 +34,48 @@ export interface ContentTemplateLibraryProps {
 
 const CUSTOM_KEY = 'ihui-publish-templates'
 
-const PRESET_TEMPLATES: readonly ContentTemplate[] = [
+const PRESET_TEMPLATE_KEYS = [
   {
     id: 'preset-tech-blog',
     name: 'techBlog',
-    title: '【技术博客】{主题}:从原理到实践',
-    content:
-      '## 背景\n\n{描述问题背景}\n\n## 核心原理\n\n{原理解析}\n\n## 代码实现\n\n```python\n{代码示例}\n```\n\n## 实践总结\n\n{要点回顾}\n\n## 参考\n\n- [参考链接]({url})',
-    tags: ['技术', '编程', '教程'],
-    coverHint: '科技感蓝色背景 + 代码截图',
-    preset: true,
+    titleKey: 'templates.presetData.techBlog.title',
+    contentKey: 'templates.presetData.techBlog.content',
+    tagsKey: 'templates.presetData.techBlog.tags',
+    coverHintKey: 'templates.presetData.techBlog.coverHint',
   },
   {
     id: 'preset-marketing',
     name: 'marketing',
-    title: '{产品名}:让{目标人群}告别{痛点}',
-    content:
-      '## 痛点场景\n\n你是否遇到过{痛点描述}?\n\n## 解决方案\n\n{产品名}帮你{核心价值}\n\n## 用户证言\n\n> "{用户评价}" — {用户名}\n\n## 立即体验\n\n{行动召唤}',
-    tags: ['营销', '推广', '产品'],
-    coverHint: '产品截图 + 高对比配色',
-    preset: true,
+    titleKey: 'templates.presetData.marketing.title',
+    contentKey: 'templates.presetData.marketing.content',
+    tagsKey: 'templates.presetData.marketing.tags',
+    coverHintKey: 'templates.presetData.marketing.coverHint',
   },
   {
     id: 'preset-product-intro',
     name: 'productIntro',
-    title: '产品介绍:{产品名} v{版本}',
-    content:
-      '## 产品概览\n\n{一句话介绍}\n\n## 核心功能\n\n1. {功能1}\n2. {功能2}\n3. {功能3}\n\n## 适用场景\n\n- {场景1}\n- {场景2}\n\n## 技术规格\n\n| 项目 | 规格 |\n| --- | --- |\n| {项} | {值} |',
-    tags: ['产品', '介绍'],
-    coverHint: '产品正面图 + 简洁背景',
-    preset: true,
+    titleKey: 'templates.presetData.productIntro.title',
+    contentKey: 'templates.presetData.productIntro.content',
+    tagsKey: 'templates.presetData.productIntro.tags',
+    coverHintKey: 'templates.presetData.productIntro.coverHint',
   },
   {
     id: 'preset-news',
     name: 'newsRelease',
-    title: '【新闻稿】{事件}:{关键信息}',
-    content:
-      '## 导语\n\n{时间地点人物事件}\n\n## 事件详情\n\n{详细描述}\n\n## 各方回应\n\n> {相关方表态}\n\n## 背景信息\n\n{背景补充}',
-    tags: ['新闻', '资讯'],
-    coverHint: '新闻现场图 + 标题压字',
-    preset: true,
+    titleKey: 'templates.presetData.newsRelease.title',
+    contentKey: 'templates.presetData.newsRelease.content',
+    tagsKey: 'templates.presetData.newsRelease.tags',
+    coverHintKey: 'templates.presetData.newsRelease.coverHint',
   },
   {
     id: 'preset-tutorial',
     name: 'tutorial',
-    title: '零基础教程:{主题}入门指南',
-    content:
-      '## 前置准备\n\n- {准备项1}\n- {准备项2}\n\n## 步骤一:{步骤名}\n\n{操作说明}\n\n## 步骤二:{步骤名}\n\n{操作说明}\n\n## 常见问题\n\n**Q: {问题}**\nA: {解答}\n\n## 小结\n\n{要点回顾}',
-    tags: ['教程', '入门', '指南'],
-    coverHint: '步骤截图拼接 + 编号',
-    preset: true,
+    titleKey: 'templates.presetData.tutorial.title',
+    contentKey: 'templates.presetData.tutorial.content',
+    tagsKey: 'templates.presetData.tutorial.tags',
+    coverHintKey: 'templates.presetData.tutorial.coverHint',
   },
-]
+] as const
 
 function loadCustomTemplates(): ContentTemplate[] {
   if (typeof window === 'undefined') return []
@@ -114,6 +104,19 @@ export function ContentTemplateLibrary({
 }: ContentTemplateLibraryProps) {
   const t = useTranslations('publish')
   const [custom, setCustom] = React.useState<ContentTemplate[]>([])
+  const presets = React.useMemo<ContentTemplate[]>(
+    () =>
+      PRESET_TEMPLATE_KEYS.map((tpl) => ({
+        id: tpl.id,
+        name: tpl.name,
+        title: t.raw(tpl.titleKey) as string,
+        content: t.raw(tpl.contentKey) as string,
+        tags: (t.raw(tpl.tagsKey) as string).split(','),
+        coverHint: t.raw(tpl.coverHintKey) as string,
+        preset: true,
+      })),
+    [t],
+  )
 
   React.useEffect(() => {
     setCustom(loadCustomTemplates())
@@ -124,7 +127,7 @@ export function ContentTemplateLibrary({
     const tpl: ContentTemplate = {
       id: `custom-${Date.now()}`,
       name: 'custom',
-      title: currentTitle || '未命名模板',
+      title: currentTitle || t('templates.untitledTemplate'),
       content: currentContent,
       tags: [],
       coverHint: '',
@@ -163,7 +166,7 @@ export function ContentTemplateLibrary({
           <span className="text-size-badge font-medium uppercase text-muted-foreground">
             {t('templates.presetTemplates')}
           </span>
-          {PRESET_TEMPLATES.map((tpl) => (
+          {presets.map((tpl) => (
             <TemplateRow
               key={tpl.id}
               tpl={tpl}
@@ -217,12 +220,12 @@ function TemplateRow({ tpl, labelKey, label, onApply, onRemove, t }: TemplateRow
         {labelKey ? t(labelKey as never) : (label ?? tpl.title)}
       </button>
       <div className="flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
-        <Button aria-label="新增" type="button" variant="ghost" size="icon" onClick={onApply}>
+        <Button aria-label={t('templates.addAria')} type="button" variant="ghost" size="icon" onClick={onApply}>
           <Plus className="h-3 w-3" />
         </Button>
         {onRemove && (
           <Button
-            aria-label="删除"
+            aria-label={t('templates.deleteAria')}
             type="button"
             variant="ghost"
             size="icon"

@@ -22726,7 +22726,42 @@
       "saved": "Template saved",
       "techBlog": "Tech blog",
       "title": "Content Templates",
-      "tutorial": "Tutorial article"
+      "tutorial": "Tutorial article",
+      "untitledTemplate": "Untitled template",
+      "addAria": "Add",
+      "deleteAria": "Delete",
+      "presetData": {
+        "techBlog": {
+          "title": "[Tech Blog] ｛Topic｝: From Principles to Practice",
+          "content": "## Background\n\n｛Describe the problem background｝\n\n## Core Principles\n\n｛Explain the principles｝\n\n## Code Example\n\n```python\n｛Code sample｝\n```\n\n## Takeaways\n\n｛Key points recap｝\n\n## References\n\n- [Reference link](｛url｝)",
+          "tags": "Tech,Programming,Tutorial",
+          "coverHint": "Tech-style blue background + code screenshot"
+        },
+        "marketing": {
+          "title": "｛Product｝: Say Goodbye to ｛Pain Point｝ for ｛Audience｝",
+          "content": "## The Problem\n\nHave you ever faced ｛pain point description｝?\n\n## The Solution\n\n｛Product｝ helps you ｛core value｝\n\n## Customer Testimonial\n\n> \"｛Customer review｝\" — ｛Customer name｝\n\n## Try It Now\n\n｛Call to action｝",
+          "tags": "Marketing,Promotion,Product",
+          "coverHint": "Product screenshot + high-contrast colors"
+        },
+        "productIntro": {
+          "title": "Product Intro: ｛Product｝ v｛Version｝",
+          "content": "## Product Overview\n\n｛One-line introduction｝\n\n## Key Features\n\n1. ｛Feature 1｝\n2. ｛Feature 2｝\n3. ｛Feature 3｝\n\n## Use Cases\n\n- ｛Use case 1｝\n- ｛Use case 2｝\n\n## Specifications\n\n| Item | Spec |\n| --- | --- |\n| ｛Item｝ | ｛Value｝ |",
+          "tags": "Product,Introduction",
+          "coverHint": "Front product image + clean background"
+        },
+        "newsRelease": {
+          "title": "[Press Release] ｛Event｝: ｛Key Info｝",
+          "content": "## Lead\n\n｛Time, place, people, event｝\n\n## Event Details\n\n｛Detailed description｝\n\n## Responses\n\n> ｛Stakeholder statement｝\n\n## Background\n\n｛Additional background｝",
+          "tags": "News,Press",
+          "coverHint": "On-site news image + headline overlay"
+        },
+        "tutorial": {
+          "title": "Beginner Tutorial: ｛Topic｝ Starter Guide",
+          "content": "## Prerequisites\n\n- ｛Prerequisite 1｝\n- ｛Prerequisite 2｝\n\n## Step 1: ｛Step name｝\n\n｛Instructions｝\n\n## Step 2: ｛Step name｝\n\n｛Instructions｝\n\n## FAQ\n\n**Q: ｛Question｝**\nA: ｛Answer｝\n\n## Summary\n\n｛Key points recap｝",
+          "tags": "Tutorial,Beginner,Guide",
+          "coverHint": "Step screenshots collage + numbering"
+        }
+      }
     },
     "title": "Multi-Platform Publishing",
     "uploadFailed": "Upload failed",
