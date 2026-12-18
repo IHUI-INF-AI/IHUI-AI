@@ -1,0 +1,173 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+/**
+ * 变现面板 · 上架后真实数据（2026-12-18 从 MasterMonetizeBoard.tsx 拆出）。
+ *
+ * 老板手工记的曝光/咨询/成交/收入，跟着账号跨端走，不伪装成平台后台自动同步；
+ * 读不到就明确写读不到，不拿空 store 冒充「没记过」。
+ */
+
+import * as React from 'react'
+
+import { toast } from '@/components/common/Toaster'
+import {
+  applyListingMetric,
+  EMPTY_LISTING_METRICS,
+  normalizeListingMetrics,
+  removeListingMetric,
+  type ListingMetricsStore,
+  type LoadState,
+} from '@ihui/shared/master'
+import { masterApi } from './master-api'
+
+export function useListingMetrics({
+  reloadKey,
+  suggestedName,
+}: {
+  reloadKey: number
+  suggestedName: string
+}) {
+  const [metrics, setMetrics] = React.useState<LoadState<ListingMetricsStore>>({
+    status: 'loading',
+  })
+  const [metricName, setMetricNameRaw] = React.useState('')
+  const [metricNameTouched, setMetricNameTouched] = React.useState(false)
+  const [metricExposure, setMetricExposure] = React.useState('')
+  const [metricInquiries, setMetricInquiries] = React.useState('')
+  const [metricOrders, setMetricOrders] = React.useState('')
+  const [metricRevenue, setMetricRevenue] = React.useState('')
+  const [metricSaving, setMetricSaving] = React.useState(false)
+  const [metricMsg, setMetricMsg] = React.useState<{
+    tone: 'ok' | 'error'
+    text: string
+  } | null>(null)
+
+  React.useEffect(() => {
+    let alive = true
+    setMetrics({ status: 'loading' })
+    setMetricMsg(null)
+    masterApi<{ store?: unknown }>('/api/master/monetize-metrics')
+      .then((res) => {
+        if (!alive) return
+        setMetrics({ status: 'ok', data: normalizeListingMetrics(res?.store) })
+      })
+      .catch(() => {
+        if (alive) setMetrics({ status: 'error' })
+      })
+    return () => {
+      alive = false
+    }
+  }, [reloadKey])
+
+  // 在售名称默认跟着当前主推/草案走；老板自己改过就不再覆盖。
+  React.useEffect(() => {
+    if (metricNameTouched || metricName.trim()) return
+    if (suggestedName) setMetricNameRaw(suggestedName)
+  }, [suggestedName, metricName, metricNameTouched])
+
+  const setMetricName = React.useCallback((value: string) => {
+    setMetricNameRaw(value)
+    setMetricNameTouched(true)
+  }, [])
+
+  const saveMetric = React.useCallback(async () => {
+    if (metricSaving) return
+    if (metrics.status !== 'ok') {
+      setMetricMsg({
+        tone: 'error',
+        text:
+          metrics.status === 'loading'
+            ? '还在读取之前记的上架数据，稍等片刻再点保存。'
+            : '上架数据暂时读不到：先点右上角刷新再记，免得把之前记的覆盖掉。',
+      })
+      return
+    }
+    const base = metrics.data
+    const applied = applyListingMetric(base, {
+      name: metricName,
+      exposure: metricExposure,
+      inquiries: metricInquiries,
+      orders: metricOrders,
+      revenueYuan: metricRevenue,
+    })
+    if (!applied.ok) {
+      setMetricMsg({ tone: 'error', text: applied.error })
+      return
+    }
+    setMetricSaving(true)
+    setMetricMsg(null)
+    try {
+      const res = await masterApi<{ store?: unknown }>('/api/master/monetize-metrics', {
+        method: 'PUT',
+        body: JSON.stringify({ store: applied.store }),
+      })
+      setMetrics({ status: 'ok', data: normalizeListingMetrics(res?.store ?? applied.store) })
+      setMetricMsg({ tone: 'ok', text: `已记下《${applied.entry.name}》这一笔真实数据` })
+      toast.success('已记下这一笔', { description: '让总管分析时会带上这些真实数字' })
+      setMetricExposure('')
+      setMetricInquiries('')
+      setMetricOrders('')
+      setMetricRevenue('')
+    } catch {
+      setMetricMsg({ tone: 'error', text: '没保存上：网络或服务暂时连不上，稍后再点一次。' })
+    } finally {
+      setMetricSaving(false)
+    }
+  }, [
+    metricSaving,
+    metrics,
+    metricName,
+    metricExposure,
+    metricInquiries,
+    metricOrders,
+    metricRevenue,
+  ])
+
+  const deleteMetric = React.useCallback(
+    async (name: string) => {
+      if (metrics.status !== 'ok') return
+      const previous = metrics.data
+      const next = removeListingMetric(previous, name)
+      setMetrics({ status: 'ok', data: next })
+      try {
+        await masterApi('/api/master/monetize-metrics', {
+          method: 'PUT',
+          body: JSON.stringify({ store: next }),
+        })
+        toast.success('已删掉这条记录', { description: `《${name}》` })
+      } catch {
+        setMetrics({ status: 'ok', data: previous })
+        setMetricMsg({ tone: 'error', text: '没删掉：网络或服务暂时连不上，稍后再试。' })
+      }
+    },
+    [metrics],
+  )
+
+  const metricsReady = metrics.status === 'ok'
+  const metricsStore = metricsReady ? metrics.data : EMPTY_LISTING_METRICS
+  const metricItems = metricsReady ? metricsStore.items : []
+
+  return {
+    metrics,
+    metricsReady,
+    metricItems,
+    metricName,
+    setMetricName,
+    metricExposure,
+    setMetricExposure,
+    metricInquiries,
+    setMetricInquiries,
+    metricOrders,
+    setMetricOrders,
+    metricRevenue,
+    setMetricRevenue,
+    metricSaving,
+    metricMsg,
+    saveMetric,
+    deleteMetric,
+  }
+}

@@ -1,0 +1,225 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+/**
+ * 变现面板的数据与动作（2026-12-18 从 MasterMonetizeBoard.tsx 拆出）。
+ *
+ * 三路数据各自成败：产物库 / 市场上架单项失败只标 error，绝不把读不到画成 0；
+ * 上架草案走 /api/master/monetize-draft；对外动作一个都不替用户按。
+ */
+
+import * as React from 'react'
+import { FileText, Store, Users } from 'lucide-react'
+
+import { toast } from '@/components/common/Toaster'
+import { useMasterLedger } from '@/hooks/use-master-ledger'
+import { useAiPanelStore } from '@/stores/ai-panel'
+import { useMasterFollowupStore } from '@/stores/master-followup'
+import {
+  buildMonetizePrompt,
+  draftToText,
+  parseArtifactSummary,
+  parseMarketSummary,
+  type ArtifactSummary,
+  type DraftState,
+  type ListingDraft,
+  type LoadState,
+  type MarketSummary,
+} from '@ihui/shared/master'
+import { masterApi } from './master-api'
+
+export function useMasterMonetize(onClose: () => void) {
+  const ledger = useMasterLedger()
+  const [reloadKey, setReloadKey] = React.useState(0)
+  const [artifacts, setArtifacts] = React.useState<LoadState<ArtifactSummary>>({
+    status: 'loading',
+  })
+  const [market, setMarket] = React.useState<LoadState<MarketSummary>>({ status: 'loading' })
+  const [draftState, setDraftState] = React.useState<DraftState>({ status: 'idle' })
+  // 老板在「最近交付物」里点的那一份（主推）；不点默认最近一份。
+  const [pinIndex, setPinIndex] = React.useState<number | null>(null)
+
+  React.useEffect(() => {
+    let alive = true
+    setArtifacts({ status: 'loading' })
+    setMarket({ status: 'loading' })
+
+    // 产物库：取总数 + 最近几份的名字，既用来提醒「你手上已经有能卖的东西」，
+    // 也原样附进递给总管的话术里（它工具面里没有「列我全部产物」这一项）。
+    masterApi<{
+      list?: Array<{ name?: unknown; kind?: unknown; created_at?: unknown }>
+      total?: unknown
+    }>('/api/artifacts?page=1&pageSize=6')
+      .then((res) => {
+        if (!alive) return
+        setArtifacts({ status: 'ok', data: parseArtifactSummary(res) })
+      })
+      .catch(() => {
+        if (alive) setArtifacts({ status: 'error' })
+      })
+
+    // 我的市场上架：数一数已上架与待审各几个，不把读不到当 0。
+    masterApi<{ list?: Array<{ status?: unknown }> }>('/api/agents/my?page=1&pageSize=100')
+      .then((res) => {
+        if (!alive) return
+        setMarket({ status: 'ok', data: parseMarketSummary(res) })
+      })
+      .catch(() => {
+        if (alive) setMarket({ status: 'error' })
+      })
+
+    return () => {
+      alive = false
+    }
+  }, [reloadKey])
+
+  const refreshAll = React.useCallback(() => {
+    setReloadKey((key) => key + 1)
+    setDraftState({ status: 'idle' })
+    setPinIndex(null)
+    ledger.refresh()
+  }, [ledger])
+
+  const loading = artifacts.status === 'loading' || market.status === 'loading'
+
+  const askMaster = React.useCallback(
+    (text: string) => {
+      useAiPanelStore.getState().openMaster()
+      useMasterFollowupStore.getState().enqueue(text)
+      toast.success('已递给总管', { description: '右下面板里它已经接上话了' })
+      onClose()
+    },
+    [onClose],
+  )
+
+  const rosterReady = ledger.settled && ledger.roster !== null
+  const rosterTotal = rosterReady ? (ledger.roster?.total ?? 0) : null
+  const artifactItems = artifacts.status === 'ok' ? artifacts.data.items : []
+  const focusIndex =
+    artifactItems.length === 0
+      ? -1
+      : pinIndex !== null && pinIndex < artifactItems.length
+        ? pinIndex
+        : 0
+  const focusName = focusIndex >= 0 ? (artifactItems[focusIndex]?.name ?? '') : ''
+  const monetizePrompt = buildMonetizePrompt({
+    artifacts,
+    staffTotal: rosterTotal,
+    market,
+    focusName,
+  })
+
+  // 上架草案（2026-12-17）：把面板现读到的真实数字交给 /api/master/monetize-draft，
+  // 模型只出文案与定价建议；没生成出来就明说，不拿半成品冒充草案。
+  const generateDraft = React.useCallback(async () => {
+    setDraftState({ status: 'loading' })
+    const payload: Record<string, unknown> = {}
+    if (artifacts.status === 'ok') {
+      payload.artifacts = artifacts.data.items.slice(0, 6).map((item) => ({
+        name: item.name,
+        ...(item.kind ? { kind: item.kind } : {}),
+      }))
+      if (focusName) payload.focusName = focusName
+    }
+    if (rosterTotal !== null) payload.staffTotal = rosterTotal
+    if (market.status === 'ok') {
+      payload.published = market.data.published
+      payload.pending = market.data.pending
+    }
+    try {
+      const res = await masterApi<{ draft?: ListingDraft | null }>('/api/master/monetize-draft', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      })
+      if (res?.draft) setDraftState({ status: 'ok', data: res.draft })
+      else setDraftState({ status: 'empty' })
+    } catch {
+      setDraftState({ status: 'error' })
+    }
+  }, [artifacts, focusName, market, rosterTotal])
+
+  const copyDraft = React.useCallback(async (draft: ListingDraft) => {
+    try {
+      await navigator.clipboard.writeText(draftToText(draft))
+      toast.success('已复制上架草案', { description: '去上架页粘贴到对应栏位就行' })
+    } catch {
+      toast.error('没复制上，请手动选中复制')
+    }
+  }, [])
+
+  const staffValue = rosterReady ? String(ledger.roster?.total ?? 0) : ledger.settled ? '—' : '…'
+  const artifactValue =
+    artifacts.status === 'ok'
+      ? String(artifacts.data.total)
+      : artifacts.status === 'loading'
+        ? '…'
+        : '—'
+  const marketValue =
+    market.status === 'ok' ? String(market.data.published) : market.status === 'loading' ? '…' : '—'
+
+  const tiles = [
+    {
+      key: 'staff',
+      label: '在编数字员工',
+      icon: Users,
+      tone: 'text-master-ink',
+      bg: 'bg-master-soft',
+      value: staffValue,
+    },
+    {
+      key: 'artifacts',
+      label: '已产出交付物',
+      icon: FileText,
+      tone: 'text-master-gold',
+      bg: 'bg-master-gold-soft',
+      value: artifactValue,
+    },
+    {
+      key: 'market',
+      label: '已上架智能体',
+      icon: Store,
+      tone: 'text-master-green',
+      bg: 'bg-master-green-soft',
+      value: marketValue,
+    },
+  ]
+
+  const artifactNote =
+    artifacts.status === 'ok'
+      ? artifacts.data.total > 0
+        ? artifacts.data.latestName
+          ? `最近一份交付物：《${artifacts.data.latestName}》`
+          : `产物库里有 ${artifacts.data.total} 份交付物`
+        : '产物库还是空的：先让总管派一件能交付的活，再来这里挑去卖。'
+      : artifacts.status === 'loading'
+        ? '正在读产物库与上架记录…'
+        : '产物库暂时读不到，这只是没读到，不代表没有。'
+  const dataPartial = artifacts.status === 'error' || market.status === 'error'
+
+  return {
+    ledger,
+    reloadKey,
+    artifacts,
+    market,
+    draftState,
+    pinIndex,
+    setPinIndex,
+    loading,
+    refreshAll,
+    askMaster,
+    rosterReady,
+    rosterTotal,
+    artifactItems,
+    focusIndex,
+    focusName,
+    monetizePrompt,
+    generateDraft,
+    copyDraft,
+    tiles,
+    artifactNote,
+    dataPartial,
+  }
+}

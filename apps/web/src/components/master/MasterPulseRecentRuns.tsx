@@ -1,0 +1,141 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+/**
+ * 总管动态栏 · 「最近运行」列表与空态（2026-12-18 从 MasterPulseRail.tsx 拆出）。
+ */
+
+import { ChevronRight, Clock, RefreshCw } from 'lucide-react'
+
+import { refreshMasterRunPulse, type useMasterRunPulse } from '@/hooks/use-master-run-pulse'
+import { useAiPanelStore } from '@/stores/ai-panel'
+import { cn } from '@/lib/utils'
+import { Button, TapTarget } from '@ihui/ui-react'
+import { runAgentLabel, statusText, timeText } from './master-pulse-helpers'
+import { MasterRunErrorNotice } from './master-run-error'
+import type { MasterPulseRailProps } from './use-master-pulse-rail'
+
+export function MasterPulseRecentRuns({
+  recent,
+  activeRunsCount,
+  loading,
+  unavailable,
+  onOpen,
+}: {
+  recent: ReturnType<typeof useMasterRunPulse>['items']
+  activeRunsCount: number
+  loading: boolean
+  unavailable: boolean
+  onOpen: MasterPulseRailProps['onOpen']
+}) {
+  return (
+    <div className="mt-3 flex min-h-0 flex-1 flex-col px-3 pb-3">
+      <div className="flex items-center justify-between">
+        <span className="text-label font-medium text-master-ink-muted">最近运行</span>
+        <div className="flex items-center gap-0.5">
+          {/* 正常态也要能手动拉一次：不想等 30 秒轮询，就点这枚。 */}
+          <TapTarget
+            type="button"
+            onClick={refreshMasterRunPulse}
+            aria-label="刷新运行账本"
+            className="inline-flex h-5 w-5 items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink"
+          >
+            <RefreshCw className="h-3 w-3" aria-hidden />
+          </TapTarget>
+          <Button
+            variant="ghost"
+            size="xs"
+            onClick={() => onOpen?.('tasks')}
+            className="h-auto gap-0.5 px-1 py-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
+          >
+            全部
+            <ChevronRight className="h-3 w-3" aria-hidden />
+          </Button>
+        </div>
+      </div>
+
+      {recent.length === 0 ? (
+        <div className="mt-3">
+          <p className="text-size-label leading-5 text-master-ink-subtle">
+            {loading
+              ? '正在读取运行账本…'
+              : unavailable
+                ? '运行账本暂时读不到，稍后再看。'
+                : activeRunsCount > 0
+                  ? '还没有已结束的运行，上面是正在跑的。'
+                  : '还没有运行记录。跟总管说一句，第一件活跑完就会出现在这里。'}
+          </p>
+          {/* 空态必须能行动：只留一句话等于让人自己猜怎么跑第一件活。 */}
+          {!loading && !unavailable && activeRunsCount === 0 ? (
+            <Button
+              variant="ghost"
+              size="xs"
+              onClick={() => useAiPanelStore.getState().openMaster()}
+              className="mt-1 gap-1 px-2 py-1 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink"
+            >
+              让总管跑第一件活
+              <ChevronRight className="h-3 w-3" aria-hidden />
+            </Button>
+          ) : null}
+        </div>
+      ) : (
+        <ul className="mt-2 min-h-0 space-y-1 overflow-y-auto">
+          {recent.map((run) => (
+            <li key={run.id}>
+              <TapTarget
+                type="button"
+                onClick={() => onOpen?.('tasks', { runId: run.id })}
+                aria-label={[
+                  '查看任务',
+                  runAgentLabel(run),
+                  statusText(run.status),
+                  timeText(run.createdAt),
+                ]
+                  .filter(Boolean)
+                  .join('：')}
+                className="w-full rounded-md px-2 py-1.5 text-left transition hover:bg-master-soft"
+              >
+                <div className="flex items-center gap-1.5">
+                  <span
+                    className={cn(
+                      'h-1.5 w-1.5 shrink-0 rounded-full',
+                      run.status === 'failed' ? 'bg-master-red' : 'bg-master-ink-faint',
+                    )}
+                    aria-hidden
+                  />
+                  <span className="min-w-0 flex-1 truncate text-size-label text-master-ink">
+                    {runAgentLabel(run)}
+                  </span>
+                  <span className="shrink-0 text-size-badge text-master-ink-subtle">
+                    {statusText(run.status)}
+                  </span>
+                </div>
+                <div className="mt-0.5 flex items-center gap-1 pl-3 text-size-badge text-master-ink-subtle">
+                  <Clock className="h-2.5 w-2.5" aria-hidden />
+                  {timeText(run.createdAt)}
+                </div>
+                {/* 失败原因前置到列表（2026-12-15）：以前只有点进详情才看得到为什么失败，
+                    动态栏里六条记录中最该被看见的那一条反而只写「失败」两个字。
+                    这里用统一外观（MasterRunErrorNotice 会清洗英文布尔/内部 id），
+                    单行截断，不撑高列表；完整原因与「查原因」仍在详情里。 */}
+                {run.status === 'failed' && run.errorMessage ? (
+                  <div className="mt-0.5 pl-3">
+                    <MasterRunErrorNotice
+                      message={run.errorMessage}
+                      variant="line"
+                      lines={1}
+                      className="text-size-badge"
+                    />
+                  </div>
+                ) : null}
+              </TapTarget>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}

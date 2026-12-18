@@ -1,0 +1,180 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+/**
+ * 总管动态栏 · 「正在跑」列表（2026-12-18 从 MasterPulseRail.tsx 拆出）。
+ *
+ * 每条主区点了去任务页看详情；旁边四枚小图标是就地动作（补一句话 / 暂停 / 停止 / 查原因）。
+ */
+
+import * as React from 'react'
+import {
+  ChevronRight,
+  CircleHelp,
+  Loader2,
+  MessageSquare,
+  Pause,
+  Square,
+} from 'lucide-react'
+
+import type { useMasterRunPulse } from '@/hooks/use-master-run-pulse'
+import { Button, Input, TapTarget } from '@ihui/ui-react'
+import { elapsedText, runAgentLabel } from './master-pulse-helpers'
+import type { MasterPulseRailProps } from './use-master-pulse-rail'
+
+export function MasterPulseActiveRuns({
+  activeRuns,
+  controllingRunId,
+  controlRun,
+  talkRunId,
+  talkText,
+  onTalkTextChange,
+  toggleTalk,
+  submitTalk,
+  askWhyRun,
+  onOpen,
+}: {
+  activeRuns: ReturnType<typeof useMasterRunPulse>['items']
+  controllingRunId: string
+  controlRun: (runId: string, action: 'pause' | 'stop') => void
+  talkRunId: string
+  talkText: string
+  onTalkTextChange: (value: string) => void
+  toggleTalk: (runId: string) => void
+  submitTalk: (event: React.FormEvent<HTMLFormElement>, runId: string) => void
+  askWhyRun: (runId: string, agentName: string) => void
+  onOpen: MasterPulseRailProps['onOpen']
+}) {
+  if (activeRuns.length === 0) return null
+  return (
+    <div className="mt-3 shrink-0 px-3">
+      <div className="flex items-center justify-between">
+        <span className="text-label font-medium text-master-ink-muted">正在跑</span>
+        <span className="inline-flex items-center gap-1 text-size-badge text-master-green">
+          <span className="h-1.5 w-1.5 rounded-full bg-master-green" aria-hidden />
+          {activeRuns.length}
+        </span>
+      </div>
+      <ul className="mt-1.5 space-y-1">
+        {activeRuns.slice(0, 4).map((run) => {
+          const elapsed = elapsedText(run.startedAt ?? run.createdAt)
+          const agentName = runAgentLabel(run)
+          const busyThis = controllingRunId === run.id
+          return (
+            <li
+              key={run.id}
+              className="rounded-md bg-master-green-soft transition hover:opacity-95"
+            >
+              <div className="flex items-center gap-0.5 pr-1">
+                {/* 主区仍是一整块可点：点了去任务页看这条的详情；
+                    旁边四枚小图标是就地动作（补一句话 / 暂停 / 停止 / 查原因），兄弟节点不嵌套。 */}
+                <TapTarget
+                  type="button"
+                  onClick={() => onOpen?.('tasks', { runId: run.id })}
+                  aria-label={['查看正在跑的任务', agentName, elapsed]
+                    .filter(Boolean)
+                    .join('：')}
+                  className="min-w-0 flex-1 rounded-md px-2 py-1.5 text-left transition hover:opacity-85"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <span
+                      className="h-1.5 w-1.5 shrink-0 rounded-full bg-master-green"
+                      aria-hidden
+                    />
+                    <span className="min-w-0 flex-1 truncate text-size-label text-master-ink">
+                      {agentName}
+                    </span>
+                    <span className="shrink-0 text-size-badge tabular-nums text-master-green">
+                      {elapsed}
+                    </span>
+                  </span>
+                </TapTarget>
+                <TapTarget
+                  type="button"
+                  disabled={busyThis}
+                  onClick={() => toggleTalk(run.id)}
+                  aria-label={`给「${agentName}」补一句话`}
+                  aria-expanded={talkRunId === run.id}
+                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-surface hover:text-master-ink disabled:opacity-40"
+                >
+                  <MessageSquare className="h-3 w-3" aria-hidden />
+                </TapTarget>
+                <TapTarget
+                  type="button"
+                  disabled={busyThis}
+                  onClick={() => controlRun(run.id, 'pause')}
+                  aria-label={`暂停「${agentName}」这条正在跑的任务`}
+                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-surface hover:text-master-ink disabled:opacity-40"
+                >
+                  {busyThis ? (
+                    <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+                  ) : (
+                    <Pause className="h-3 w-3" aria-hidden />
+                  )}
+                </TapTarget>
+                <TapTarget
+                  type="button"
+                  disabled={busyThis}
+                  onClick={() => controlRun(run.id, 'stop')}
+                  aria-label={`停止「${agentName}」这条正在跑的任务`}
+                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-master-red transition hover:bg-master-surface disabled:opacity-40"
+                >
+                  <Square className="h-3 w-3" aria-hidden />
+                </TapTarget>
+                <TapTarget
+                  type="button"
+                  onClick={() => askWhyRun(run.id, agentName)}
+                  aria-label={`问总管「${agentName}」这条任务卡在哪`}
+                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-surface hover:text-master-ink"
+                >
+                  <CircleHelp className="h-3 w-3" aria-hidden />
+                </TapTarget>
+              </div>
+              {talkRunId === run.id ? (
+                <form
+                  onSubmit={(event) => submitTalk(event, run.id)}
+                  className="flex items-center gap-1 px-2 pb-2"
+                >
+                  <Input
+                    autoFocus
+                    value={talkText}
+                    onChange={(event) => onTalkTextChange(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Escape') toggleTalk(run.id)
+                    }}
+                    disabled={busyThis}
+                    aria-label={`给「${agentName}」这条任务补一句话`}
+                    placeholder="补一句话，比如：先别改样式，把接口接上"
+                    className="h-7 min-w-0 flex-1 rounded-md bg-master-surface px-2 text-size-caption text-master-ink"
+                  />
+                  <Button
+                    type="submit"
+                    variant="ghost"
+                    size="2xs"
+                    disabled={busyThis || !talkText.trim()}
+                    className="shrink-0"
+                  >
+                    发出去
+                  </Button>
+                </form>
+              ) : null}
+            </li>
+          )
+        })}
+      </ul>
+      {activeRuns.length > 4 ? (
+        <TapTarget
+          type="button"
+          onClick={() => onOpen?.('tasks', { statusGroup: 'running' })}
+          className="mt-1 inline-flex items-center gap-0.5 rounded-md px-1 py-0.5 text-size-caption text-master-ink-subtle transition hover:text-master-ink"
+        >
+          还有 {activeRuns.length - 4} 条在跑
+          <ChevronRight className="h-3 w-3" aria-hidden />
+        </TapTarget>
+      ) : null}
+    </div>
+  )
+}
