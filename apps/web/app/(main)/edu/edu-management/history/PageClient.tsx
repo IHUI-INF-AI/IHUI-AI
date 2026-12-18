@@ -7,6 +7,7 @@
 import * as React from 'react'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import {
   AlertTriangle,
   CalendarCheck,
@@ -174,25 +175,33 @@ interface MealWeek {
   days: Array<{ dayOfWeek: number; meals: Record<string, string[]> }>
 }
 
-const DAY_NAMES = ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
-const MEAL_NAMES: Record<string, string> = {
-  breakfast: '早餐',
-  snack: '间点',
-  lunch: '午餐',
-  afternoon_snack: '午点',
-  dinner: '晚餐',
+const DAY_KEYS = [
+  'dayMon',
+  'dayTue',
+  'dayWed',
+  'dayThu',
+  'dayFri',
+  'daySat',
+  'daySun',
+] as const
+const MEAL_KEYS: Record<string, string> = {
+  breakfast: 'mealBreakfast',
+  snack: 'mealSnack',
+  lunch: 'mealLunch',
+  afternoon_snack: 'mealAfternoonSnack',
+  dinner: 'mealDinner',
 }
 
-const CATEGORY_NAMES: Record<string, string> = {
-  leads: '招生线索',
-  payments: '缴费',
-  attendance: '出勤',
-  meals: '食谱',
+const CATEGORY_KEYS: Record<string, string> = {
+  leads: 'catLeads',
+  payments: 'catPayments',
+  attendance: 'catAttendance',
+  meals: 'catMeals',
 }
 
 function money(value: unknown): string {
   const n = Number(value ?? 0)
-  return n.toLocaleString('zh-CN', { maximumFractionDigits: 2 })
+  return n.toLocaleString(undefined, { maximumFractionDigits: 2 })
 }
 
 function dateText(value: unknown): string {
@@ -201,18 +210,21 @@ function dateText(value: unknown): string {
 }
 
 function StatusBadge({ status }: { status: string }) {
-  if (status === 'accepted') return <Badge className="bg-emerald-600">已确认</Badge>
-  if (status === 'needs_review') return <Badge className="bg-amber-500">待复核</Badge>
-  if (status === 'rejected') return <Badge className="bg-rose-600">已驳回</Badge>
-  return <Badge variant="secondary">{status || '未知'}</Badge>
+  const t = useTranslations('eduHistory')
+  if (status === 'accepted') return <Badge className="bg-emerald-600">{t('statusAccepted')}</Badge>
+  if (status === 'needs_review')
+    return <Badge className="bg-amber-500">{t('statusNeedsReview')}</Badge>
+  if (status === 'rejected') return <Badge className="bg-rose-600">{t('statusRejected')}</Badge>
+  return <Badge variant="secondary">{status || t('statusUnknown')}</Badge>
 }
 
 function AttendanceBadge({ status }: { status: string }) {
-  if (status === 'present') return <Badge className="bg-emerald-600">出勤</Badge>
-  if (status === 'absent') return <Badge className="bg-rose-600">缺勤</Badge>
-  if (status === 'leave') return <Badge className="bg-amber-500">请假</Badge>
-  if (status === 'late') return <Badge className="bg-sky-600">迟到</Badge>
-  if (status === 'early') return <Badge className="bg-violet-600">早退</Badge>
+  const t = useTranslations('eduHistory')
+  if (status === 'present') return <Badge className="bg-emerald-600">{t('attPresent')}</Badge>
+  if (status === 'absent') return <Badge className="bg-rose-600">{t('attAbsent')}</Badge>
+  if (status === 'leave') return <Badge className="bg-amber-500">{t('attLeave')}</Badge>
+  if (status === 'late') return <Badge className="bg-sky-600">{t('attLate')}</Badge>
+  if (status === 'early') return <Badge className="bg-violet-600">{t('attEarly')}</Badge>
   return <Badge variant="secondary">{status}</Badge>
 }
 
@@ -254,6 +266,7 @@ function Pager({
   totalPages: number
   onChange: (p: number) => void
 }) {
+  const t = useTranslations('eduHistory')
   if (totalPages <= 1) return null
   return (
     <ListPager
@@ -261,8 +274,8 @@ function Pager({
       page={page}
       totalPages={totalPages}
       pageLabel={`${page} / ${totalPages}`}
-      prevLabel="上一页"
-      nextLabel="下一页"
+      prevLabel={t('prevPage')}
+      nextLabel={t('nextPage')}
       onPrev={() => onChange(page - 1)}
       onNext={() => onChange(page + 1)}
     />
@@ -274,6 +287,7 @@ function TableShell({ children }: { children: React.ReactNode }) {
 }
 
 export default function PageClient() {
+  const t = useTranslations('eduHistory')
   const qc = useQueryClient()
   const [tab, setTab] = React.useState('overview')
   const [studentPage, setStudentPage] = React.useState(1)
@@ -429,7 +443,11 @@ export default function PageClient() {
   const overview = overviewQuery.data
   const classes = classesQuery.data?.list ?? []
 
-  const classSelect = (value: string, onChange: (v: string) => void, placeholder = '全部班级') => (
+  const classSelect = (
+    value: string,
+    onChange: (v: string) => void,
+    placeholder = t('allClasses'),
+  ) => (
     <Select
       value={value}
       onValueChange={(v) => {
@@ -455,41 +473,44 @@ export default function PageClient() {
 
   return (
     <FeaturePageShell
-      title="公司历史数据"
-      description="飞书知识库 31 张工作表归一化后的学生、缴费、出勤、食谱与待复核问题；原始单元格仍保留在归档层。"
+      title={t('title')}
+      description={t('description')}
       icon={Database}
       domain="edu"
     >
       <div className="space-y-4">
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
           <StatCard
-            label="历史学生"
+            label={t('statStudents')}
             value={String(overview?.students ?? '—')}
-            hint={`${overview?.enrollments ?? 0} 条报名关系`}
+            hint={t('statStudentsHint', { count: overview?.enrollments ?? 0 })}
             icon={Users}
           />
           <StatCard
-            label="已确认缴费"
+            label={t('statPayments')}
             value={`¥${money(overview?.acceptedAmount)}`}
-            hint={`${overview?.paymentRecords ?? 0} 条可入账流水`}
+            hint={t('statPaymentsHint', { count: overview?.paymentRecords ?? 0 })}
             icon={Wallet}
           />
           <StatCard
-            label="历史出勤"
+            label={t('statAttendance')}
             value={String(overview?.attendanceRecords ?? '—')}
-            hint="已同步到考勤记录"
+            hint={t('statAttendanceHint')}
             icon={CalendarCheck}
           />
           <StatCard
-            label="食谱模板"
+            label={t('statMeals')}
             value={String(overview?.mealTemplates ?? '—')}
-            hint="按周/星期/餐次保存"
+            hint={t('statMealsHint')}
             icon={Utensils}
           />
           <StatCard
-            label="待复核"
+            label={t('statReview')}
             value={String(overview?.openIssues ?? '—')}
-            hint={`涉及 ¥${money(overview?.pendingAmount)} 未确认金额；另有 ${overview?.ignoredIssues ?? 0} 条仅归档`}
+            hint={t('statReviewHint', {
+              amount: money(overview?.pendingAmount),
+              count: overview?.ignoredIssues ?? 0,
+            })}
             icon={AlertTriangle}
           />
         </div>
@@ -497,39 +518,41 @@ export default function PageClient() {
         {overviewQuery.isError ? (
           <Card>
             <CardContent className="font-[weight:inherit] p-4 text-body text-destructive">
-              总览加载失败：{String((overviewQuery.error as Error).message)}
+              {t('overviewLoadFailed', { message: String((overviewQuery.error as Error).message) })}
             </CardContent>
           </Card>
         ) : null}
 
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList className="flex h-auto flex-wrap justify-start">
-            <TabsTrigger value="overview">概览</TabsTrigger>
-            <TabsTrigger value="students">学生</TabsTrigger>
-            <TabsTrigger value="payments">缴费</TabsTrigger>
-            <TabsTrigger value="attendance">出勤</TabsTrigger>
-            <TabsTrigger value="meals">食谱</TabsTrigger>
-            <TabsTrigger value="sources">来源表</TabsTrigger>
-            <TabsTrigger value="issues">待复核</TabsTrigger>
+            <TabsTrigger value="overview">{t('tabOverview')}</TabsTrigger>
+            <TabsTrigger value="students">{t('tabStudents')}</TabsTrigger>
+            <TabsTrigger value="payments">{t('tabPayments')}</TabsTrigger>
+            <TabsTrigger value="attendance">{t('tabAttendance')}</TabsTrigger>
+            <TabsTrigger value="meals">{t('tabMeals')}</TabsTrigger>
+            <TabsTrigger value="sources">{t('tabSources')}</TabsTrigger>
+            <TabsTrigger value="issues">{t('tabIssues')}</TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview" className="space-y-4">
             <Card>
               <CardHeader>
-                <CardTitle>归档与归一化口径</CardTitle>
+                <CardTitle>{t('archiveTitle')}</CardTitle>
                 <CardDescription>
-                  原始归档 {overview?.sourceCount ?? 0} 张表、{overview?.physicalRows ?? 0}{' '}
-                  行，其中非空 {overview?.nonemptyRows ?? 0}{' '}
-                  行。能确认的进业务表，不能确认的进待复核，不猜日期和金额。
+                  {t('archiveDesc', {
+                    sources: overview?.sourceCount ?? 0,
+                    physical: overview?.physicalRows ?? 0,
+                    nonempty: overview?.nonemptyRows ?? 0,
+                  })}
                 </CardDescription>
               </CardHeader>
               <CardContent className="grid gap-3 md:grid-cols-2">
                 <div className="rounded-lg p-3">
-                  <p className="text-body font-medium">最近归一化批次</p>
+                  <p className="text-body font-medium">{t('latestBatch')}</p>
                   <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
                     {overview?.latestBatch
                       ? `${overview.latestBatch.status} · ${dateText(overview.latestBatch.finished_at)}`
-                      : '暂无批次'}
+                       : t('noBatch')}
                   </p>
                   {!overview?.latestBatch && (
                     <div className="mt-2">
@@ -538,10 +561,12 @@ export default function PageClient() {
                   )}
                 </div>
                 <div className="rounded-lg p-3">
-                  <p className="text-body font-medium">金额口径</p>
+                  <p className="text-body font-medium">{t('amountBasis')}</p>
                   <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
-                    已确认 ¥{money(overview?.acceptedAmount)}；待复核 ¥
-                    {money(overview?.pendingAmount)}。 未确认日期的金额不会写进日结/月结。
+                    {t('amountBasisDesc', {
+                      accepted: money(overview?.acceptedAmount),
+                      pending: money(overview?.pendingAmount),
+                    })}
                   </p>
                 </div>
               </CardContent>
@@ -549,18 +574,18 @@ export default function PageClient() {
 
             <Card>
               <CardHeader>
-                <CardTitle>班级分布</CardTitle>
-                <CardDescription>归一化后的报名与缴费汇总</CardDescription>
+                <CardTitle>{t('classDistTitle')}</CardTitle>
+                <CardDescription>{t('classDistDesc')}</CardDescription>
               </CardHeader>
               <CardContent>
                 <TableShell>
                   <table className="font-[weight:inherit] w-full text-body">
                     <thead className="bg-muted/50">
                       <tr>
-                        <th className="px-3 py-2 text-left">班级</th>
-                        <th className="px-3 py-2 text-right">报名</th>
-                        <th className="px-3 py-2 text-right">应收</th>
-                        <th className="px-3 py-2 text-right">已收</th>
+                        <th className="px-3 py-2 text-left">{t('colClass')}</th>
+                        <th className="px-3 py-2 text-right">{t('colEnrollment')}</th>
+                        <th className="px-3 py-2 text-right">{t('colReceivable')}</th>
+                        <th className="px-3 py-2 text-right">{t('colReceived')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -584,16 +609,16 @@ export default function PageClient() {
 
             <Card>
               <CardHeader>
-                <CardTitle>来源分类</CardTitle>
+                <CardTitle>{t('sourceCatTitle')}</CardTitle>
               </CardHeader>
               <CardContent className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                 {(overview?.categories ?? []).map((c) => (
                   <div key={c.category} className="rounded-lg p-3">
                     <p className="text-body font-medium">
-                      {CATEGORY_NAMES[c.category] ?? c.category}
+                      {CATEGORY_KEYS[c.category] ? t(CATEGORY_KEYS[c.category]!) : c.category}
                     </p>
                     <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
-                      {c.sources} 张表 · {c.nonempty_rows} 行非空
+                      {t('sourceCatLine', { sources: c.sources, rows: c.nonempty_rows })}
                     </p>
                   </div>
                 ))}
@@ -604,16 +629,16 @@ export default function PageClient() {
           <TabsContent value="students" className="space-y-4">
             <Card>
               <CardHeader>
-                <CardTitle>历史学生名册</CardTitle>
+                <CardTitle>{t('studentsTitle')}</CardTitle>
                 <CardDescription>
-                  姓名已按历史写法去重；手机号只登记在家庭第一个孩子，兄弟姐妹共用家庭。
+                  {t('studentsDesc')}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
                 <div className="flex flex-wrap gap-2">
                   <SearchInput
                     value={studentInput}
-                    placeholder="搜索姓名 / 手机号"
+                    placeholder={t('searchStudents')}
                     onChange={(e) => setStudentInput(e.target.value)}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') {
@@ -630,26 +655,26 @@ export default function PageClient() {
                       setStudentKeyword(studentInput.trim())
                     }}
                   >
-                    搜索
+                    {t('search')}
                   </Button>
                   {classSelect(studentClassId, setStudentClassId)}
                 </div>
 
                 {studentsQuery.isLoading ? (
                   <div className="font-[weight:inherit] flex items-center gap-2 text-body text-muted-foreground">
-                    <Loader2 className="h-4 w-4 animate-spin" /> 加载中
+                    <Loader2 className="h-4 w-4 animate-spin" /> {t('loadingShort')}
                   </div>
                 ) : (
                   <TableShell>
                     <table className="font-[weight:inherit] w-full text-body">
                       <thead className="bg-muted/50">
                         <tr>
-                          <th className="px-3 py-2 text-left">学生</th>
-                          <th className="px-3 py-2 text-left">班级</th>
-                          <th className="px-3 py-2 text-right">报名日期</th>
-                          <th className="px-3 py-2 text-right">应收</th>
-                          <th className="px-3 py-2 text-right">已收</th>
-                          <th className="px-3 py-2 text-right">出勤率</th>
+                          <th className="px-3 py-2 text-left">{t('colStudent')}</th>
+                          <th className="px-3 py-2 text-left">{t('colClass')}</th>
+                          <th className="px-3 py-2 text-right">{t('colEnrollDate')}</th>
+                          <th className="px-3 py-2 text-right">{t('colReceivable')}</th>
+                          <th className="px-3 py-2 text-right">{t('colReceived')}</th>
+                          <th className="px-3 py-2 text-right">{t('colAttendanceRate')}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -658,7 +683,7 @@ export default function PageClient() {
                             <td className="px-3 py-2">
                               <div className="font-medium">{s.student_name}</div>
                               <div className="font-[weight:inherit] text-label text-muted-foreground">
-                                {s.phone ? '已登记手机号' : '未登记手机号'}
+                                {s.phone ? t('phoneRegistered') : t('phoneMissing')}
                               </div>
                             </td>
                             <td className="px-3 py-2">{s.class_name}</td>
@@ -697,9 +722,9 @@ export default function PageClient() {
           <TabsContent value="payments" className="space-y-4">
             <Card>
               <CardHeader>
-                <CardTitle>历史缴费事实</CardTitle>
+                <CardTitle>{t('paymentsTitle')}</CardTitle>
                 <CardDescription>
-                  一条只对应一个最小可核对单元；确认的已同步到财务流水，待复核的保留原文日期/金额。
+                  {t('paymentsDesc')}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
@@ -716,32 +741,34 @@ export default function PageClient() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">全部状态</SelectItem>
-                      <SelectItem value="accepted">已确认</SelectItem>
-                      <SelectItem value="needs_review">待复核</SelectItem>
+                      <SelectItem value="all">{t('allStatuses')}</SelectItem>
+                      <SelectItem value="accepted">{t('filterAccepted')}</SelectItem>
+                      <SelectItem value="needs_review">{t('filterNeedsReview')}</SelectItem>
                     </SelectContent>
                   </Select>
                   <span className="font-[weight:inherit] self-center text-body text-muted-foreground">
-                    合计 ¥{money(paymentsQuery.data?.sumAmount)} · {paymentsQuery.data?.total ?? 0}{' '}
-                    条
+                    {t('paymentTotal', {
+                      amount: money(paymentsQuery.data?.sumAmount),
+                      count: paymentsQuery.data?.total ?? 0,
+                    })}
                   </span>
                 </div>
                 {paymentsQuery.isLoading ? (
                   <div className="font-[weight:inherit] flex items-center gap-2 text-body text-muted-foreground">
-                    <Loader2 className="h-4 w-4 animate-spin" /> 加载中
+                    <Loader2 className="h-4 w-4 animate-spin" /> {t('loadingShort')}
                   </div>
                 ) : (
                   <TableShell>
                     <table className="font-[weight:inherit] w-full text-body">
                       <thead className="bg-muted/50">
                         <tr>
-                          <th className="px-3 py-2 text-left">学生</th>
-                          <th className="px-3 py-2 text-left">班级</th>
-                          <th className="px-3 py-2 text-left">项目</th>
-                          <th className="px-3 py-2 text-right">金额</th>
-                          <th className="px-3 py-2 text-right">日期</th>
-                          <th className="px-3 py-2 text-left">状态</th>
-                          <th className="px-3 py-2 text-left">来源</th>
+                          <th className="px-3 py-2 text-left">{t('colStudent')}</th>
+                          <th className="px-3 py-2 text-left">{t('colClass')}</th>
+                          <th className="px-3 py-2 text-left">{t('colItem')}</th>
+                          <th className="px-3 py-2 text-right">{t('colAmount')}</th>
+                          <th className="px-3 py-2 text-right">{t('colDate')}</th>
+                          <th className="px-3 py-2 text-left">{t('colStatus')}</th>
+                          <th className="px-3 py-2 text-left">{t('colSource')}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -761,7 +788,7 @@ export default function PageClient() {
                             <td className="px-3 py-2 text-right tabular-nums">
                               {p.occurred_on
                                 ? dateText(p.occurred_on)
-                                : p.raw_date_text || '日期未知'}
+                                : p.raw_date_text || t('unknownDate')}
                             </td>
                             <td className="px-3 py-2">
                               <StatusBadge status={p.review_status} />
@@ -787,9 +814,9 @@ export default function PageClient() {
           <TabsContent value="attendance" className="space-y-4">
             <Card>
               <CardHeader>
-                <CardTitle>历史出勤</CardTitle>
+                <CardTitle>{t('attendanceTitle')}</CardTitle>
                 <CardDescription>
-                  休息日不生成缺勤记录；请假、缺勤、出勤按原文状态映射。
+                  {t('attendanceDesc')}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
@@ -806,10 +833,10 @@ export default function PageClient() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">全部状态</SelectItem>
-                      <SelectItem value="present">出勤</SelectItem>
-                      <SelectItem value="absent">缺勤</SelectItem>
-                      <SelectItem value="leave">请假</SelectItem>
+                      <SelectItem value="all">{t('allStatuses')}</SelectItem>
+                      <SelectItem value="present">{t('filterPresent')}</SelectItem>
+                      <SelectItem value="absent">{t('filterAbsent')}</SelectItem>
+                      <SelectItem value="leave">{t('filterLeave')}</SelectItem>
                     </SelectContent>
                   </Select>
                   <Input
@@ -831,7 +858,7 @@ export default function PageClient() {
                     }}
                   />
                   <span className="font-[weight:inherit] self-center text-body text-muted-foreground">
-                    {attendanceQuery.data?.total ?? 0} 条
+                    {t('attendanceTotal', { count: attendanceQuery.data?.total ?? 0 })}
                   </span>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -843,19 +870,19 @@ export default function PageClient() {
                 </div>
                 {attendanceQuery.isLoading ? (
                   <div className="font-[weight:inherit] flex items-center gap-2 text-body text-muted-foreground">
-                    <Loader2 className="h-4 w-4 animate-spin" /> 加载中
+                    <Loader2 className="h-4 w-4 animate-spin" /> {t('loadingShort')}
                   </div>
                 ) : (
                   <TableShell>
                     <table className="font-[weight:inherit] w-full text-body">
                       <thead className="bg-muted/50">
                         <tr>
-                          <th className="px-3 py-2 text-left">学生</th>
-                          <th className="px-3 py-2 text-left">班级</th>
-                          <th className="px-3 py-2 text-right">日期</th>
-                          <th className="px-3 py-2 text-left">状态</th>
-                          <th className="px-3 py-2 text-left">原文</th>
-                          <th className="px-3 py-2 text-left">来源</th>
+                          <th className="px-3 py-2 text-left">{t('colStudent')}</th>
+                          <th className="px-3 py-2 text-left">{t('colClass')}</th>
+                          <th className="px-3 py-2 text-right">{t('colDate')}</th>
+                          <th className="px-3 py-2 text-left">{t('colStatus')}</th>
+                          <th className="px-3 py-2 text-left">{t('colRaw')}</th>
+                          <th className="px-3 py-2 text-left">{t('colSource')}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -893,38 +920,37 @@ export default function PageClient() {
           <TabsContent value="meals" className="space-y-4">
             <Card>
               <CardHeader>
-                <CardTitle>幼儿园食谱周模板</CardTitle>
+                <CardTitle>{t('mealsTitle')}</CardTitle>
                 <CardDescription>
-                  原表没有具体日期，这里按“第几周 / 星期几 /
-                  餐次”保存，不把模板伪装成某天的实际菜单。
+                  {t('mealsDesc')}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 {mealsQuery.isLoading ? (
                   <div className="font-[weight:inherit] flex items-center gap-2 text-body text-muted-foreground">
-                    <Loader2 className="h-4 w-4 animate-spin" /> 加载中
+                    <Loader2 className="h-4 w-4 animate-spin" /> {t('loadingShort')}
                   </div>
                 ) : (
                   (mealsQuery.data?.weeks ?? []).map((week) => (
                     <div key={week.weekIndex} className="space-y-2">
-                      <p className="section-title-sm">第 {week.weekIndex} 周</p>
+                      <p className="section-title-sm">{t('weekLabel', { week: week.weekIndex })}</p>
                       <TableShell>
                         <table className="font-[weight:inherit] w-full table-fixed text-label">
                           <thead className="bg-muted/50">
                             <tr>
-                              <th className="w-16 px-2 py-2 text-left">餐次</th>
-                              {DAY_NAMES.map((d) => (
+                              <th className="w-16 px-2 py-2 text-left">{t('colMeal')}</th>
+                              {DAY_KEYS.map((d) => (
                                 <th key={d} className="px-2 py-2 text-left">
-                                  {d}
+                                  {t(d)}
                                 </th>
                               ))}
                             </tr>
                           </thead>
                           <tbody>
-                            {Object.entries(MEAL_NAMES).map(([mealKey, mealLabel]) => (
+                            {Object.entries(MEAL_KEYS).map(([mealKey, mealLabelKey]) => (
                               <tr key={mealKey} className="align-top even:bg-muted/30">
-                                <td className="px-2 py-2 font-medium">{mealLabel}</td>
-                                {DAY_NAMES.map((_, idx) => {
+                                <td className="px-2 py-2 font-medium">{t(mealLabelKey)}</td>
+                                {DAY_KEYS.map((_, idx) => {
                                   const day = week.days.find((x) => x.dayOfWeek === idx + 1)
                                   const dishes = day?.meals?.[mealKey] ?? []
                                   return (
@@ -948,35 +974,35 @@ export default function PageClient() {
           <TabsContent value="sources" className="space-y-4">
             <Card>
               <CardHeader>
-                <CardTitle>来源工作表</CardTitle>
+                <CardTitle>{t('sourcesTitle')}</CardTitle>
                 <CardDescription>
-                  原始表 31 张，隐藏表也在归档内；每张表都能回到飞书链接。
+                  {t('sourcesDesc')}
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 {sourcesQuery.isLoading ? (
                   <div className="font-[weight:inherit] flex items-center gap-2 text-body text-muted-foreground">
-                    <Loader2 className="h-4 w-4 animate-spin" /> 加载中
+                    <Loader2 className="h-4 w-4 animate-spin" /> {t('loadingShort')}
                   </div>
                 ) : (
                   <TableShell>
                     <table className="font-[weight:inherit] w-full text-body">
                       <thead className="bg-muted/50">
                         <tr>
-                          <th className="px-3 py-2 text-left">分类</th>
-                          <th className="px-3 py-2 text-left">工作表</th>
-                          <th className="px-3 py-2 text-left">范围</th>
-                          <th className="px-3 py-2 text-right">物理行</th>
-                          <th className="px-3 py-2 text-right">非空行</th>
-                          <th className="px-3 py-2 text-left">隐藏</th>
-                          <th className="px-3 py-2 text-left">飞书原表</th>
+                          <th className="px-3 py-2 text-left">{t('colCategory')}</th>
+                          <th className="px-3 py-2 text-left">{t('colWorksheet')}</th>
+                          <th className="px-3 py-2 text-left">{t('colRange')}</th>
+                          <th className="px-3 py-2 text-right">{t('colPhysicalRows')}</th>
+                          <th className="px-3 py-2 text-right">{t('colNonemptyRows')}</th>
+                          <th className="px-3 py-2 text-left">{t('colHidden')}</th>
+                          <th className="px-3 py-2 text-left">{t('colFeishu')}</th>
                         </tr>
                       </thead>
                       <tbody>
                         {(sourcesQuery.data?.list ?? []).map((s) => (
                           <tr key={s.id} className="even:bg-muted/30">
                             <td className="px-3 py-2">
-                              {CATEGORY_NAMES[s.category] ?? s.category}
+                              {CATEGORY_KEYS[s.category] ? t(CATEGORY_KEYS[s.category]!) : s.category}
                             </td>
                             <td className="px-3 py-2">
                               <div className="font-medium">{s.sheet_name}</div>
@@ -989,7 +1015,7 @@ export default function PageClient() {
                             </td>
                             <td className="px-3 py-2 text-right tabular-nums">{s.physical_rows}</td>
                             <td className="px-3 py-2 text-right tabular-nums">{s.nonempty_rows}</td>
-                            <td className="px-3 py-2">{s.is_hidden ? '是' : '否'}</td>
+                            <td className="px-3 py-2">{s.is_hidden ? t('yes') : t('no')}</td>
                             <td className="px-3 py-2">
                               {s.source_url ? (
                                 <a
@@ -998,7 +1024,7 @@ export default function PageClient() {
                                   target="_blank"
                                   rel="noreferrer"
                                 >
-                                  打开
+                                  {t('open')}
                                 </a>
                               ) : (
                                 <span className="font-[weight:inherit] text-label text-muted-foreground">
@@ -1019,29 +1045,29 @@ export default function PageClient() {
           <TabsContent value="issues" className="space-y-4">
             <Card>
               <CardHeader>
-                <CardTitle>待复核问题</CardTitle>
+                <CardTitle>{t('issuesTitle')}</CardTitle>
                 <CardDescription>
-                  缺日期、金额无法结构化、姓名对不上等都在这里；已确认数据不受影响。
+                  {t('issuesDesc')}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
                 {issuesQuery.isLoading ? (
                   <div className="font-[weight:inherit] flex items-center gap-2 text-body text-muted-foreground">
-                    <Loader2 className="h-4 w-4 animate-spin" /> 加载中
+                    <Loader2 className="h-4 w-4 animate-spin" /> {t('loadingShort')}
                   </div>
                 ) : (issuesQuery.data?.list ?? []).length === 0 ? (
                   <div className="font-[weight:inherit] flex items-center gap-2 text-body text-emerald-600">
-                    <CheckCircle2 className="h-4 w-4" /> 没有待复核问题
+                    <CheckCircle2 className="h-4 w-4" /> {t('noIssues')}
                   </div>
                 ) : (
                   <TableShell>
                     <table className="font-[weight:inherit] w-full text-body">
                       <thead className="bg-muted/50">
                         <tr>
-                          <th className="px-3 py-2 text-left">来源</th>
-                          <th className="px-3 py-2 text-left">问题</th>
-                          <th className="px-3 py-2 text-left">原文</th>
-                          <th className="px-3 py-2 text-right">操作</th>
+                          <th className="px-3 py-2 text-left">{t('colSource')}</th>
+                          <th className="px-3 py-2 text-left">{t('colIssue')}</th>
+                          <th className="px-3 py-2 text-left">{t('colRaw')}</th>
+                          <th className="px-3 py-2 text-right">{t('actions')}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1071,7 +1097,7 @@ export default function PageClient() {
                                     resolveMutation.mutate({ id: i.id, status: 'resolved' })
                                   }
                                 >
-                                  <CheckCircle2 className="mr-1 h-3.5 w-3.5" /> 已处理
+                                  <CheckCircle2 className="mr-1 h-3.5 w-3.5" /> {t('resolved')}
                                 </Button>
                                 <Button
                                   variant="ghost"
@@ -1081,7 +1107,7 @@ export default function PageClient() {
                                     resolveMutation.mutate({ id: i.id, status: 'ignored' })
                                   }
                                 >
-                                  <XCircle className="mr-1 h-3.5 w-3.5" /> 忽略
+                                  <XCircle className="mr-1 h-3.5 w-3.5" /> {t('ignore')}
                                 </Button>
                               </div>
                             </td>
@@ -1097,31 +1123,33 @@ export default function PageClient() {
             <Card>
               <CardHeader>
                 <CardTitle>
-                  仅归档说明（已忽略）
-                  {ignoredIssuesQuery.data?.total ? ` · ${ignoredIssuesQuery.data.total} 条` : ''}
+                  {t('ignoredTitle')}
+                  {ignoredIssuesQuery.data?.total
+                    ? t('ignoredExtra', { count: ignoredIssuesQuery.data.total })
+                    : ''}
                 </CardTitle>
                 <CardDescription>
-                  这些工作表或汇总行没有生成业务事实，只保留原始归档；列在这里是为了让“没进业务表”的原因可查，而不是静默消失。
+                  {t('ignoredDesc')}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
                 {ignoredIssuesQuery.isLoading ? (
                   <div className="font-[weight:inherit] flex items-center gap-2 text-body text-muted-foreground">
-                    <Loader2 className="h-4 w-4 animate-spin" /> 加载中
+                    <Loader2 className="h-4 w-4 animate-spin" /> {t('loadingShort')}
                   </div>
                 ) : (ignoredIssuesQuery.data?.list ?? []).length === 0 ? (
                   <div className="font-[weight:inherit] text-body text-muted-foreground">
-                    没有仅归档的忽略项
+                    {t('noIgnored')}
                   </div>
                 ) : (
                   <TableShell>
                     <table className="font-[weight:inherit] w-full text-body">
                       <thead className="bg-muted/50">
                         <tr>
-                          <th className="px-3 py-2 text-left">来源</th>
-                          <th className="px-3 py-2 text-left">仅归档原因</th>
-                          <th className="px-3 py-2 text-left">原文</th>
-                          <th className="px-3 py-2 text-right">操作</th>
+                          <th className="px-3 py-2 text-left">{t('colSource')}</th>
+                          <th className="px-3 py-2 text-left">{t('colArchiveReason')}</th>
+                          <th className="px-3 py-2 text-left">{t('colRaw')}</th>
+                          <th className="px-3 py-2 text-right">{t('actions')}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1148,7 +1176,7 @@ export default function PageClient() {
                                 disabled={resolveMutation.isPending}
                                 onClick={() => resolveMutation.mutate({ id: i.id, status: 'open' })}
                               >
-                                <RefreshCw className="mr-1 h-3.5 w-3.5" /> 重新打开
+                                <RefreshCw className="mr-1 h-3.5 w-3.5" /> {t('reopen')}
                               </Button>
                             </td>
                           </tr>
