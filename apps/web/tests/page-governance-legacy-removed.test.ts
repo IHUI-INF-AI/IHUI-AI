@@ -446,10 +446,11 @@ describe('充值重复页真删真并', () => {
     expect(nav).toContain("href: '/purchase?tab=topup'")
     expect(nav).not.toContain("href: '/wallet/recharge'")
     const wallet = readFileSync(
-      join(repoRoot, 'apps/web/src/features/assets/views/wallet/index.tsx'),
+      join(repoRoot, 'apps/web/src/features/assets/views/zhihui-value/index.tsx'),
       'utf8',
     )
-    expect(wallet).toContain('href="/purchase?tab=topup"')
+    expect(wallet).not.toContain("href=\"/wallet")
+    expect(wallet).toContain('zhihui-value')
     const community = readFileSync(
       join(repoRoot, 'apps/web/app/(main)/community/PageClient.tsx'),
       'utf8',
@@ -973,7 +974,7 @@ describe('页面冗余、失效引导与旧开始页残留清理守卫', () => {
     expect(page).toContain('加载中…')
     expect(page).not.toContain('Loading...')
     expect(page).not.toContain('订单已创建,正在等待支付结果')
-    expect(page.match(/href="\/assets\?tab=wallet"/g)?.length ?? 0).toBe(3)
+    expect(page.match(/href="\/assets\?tab=zhihui-value"/g)?.length ?? 0).toBe(3)
   })
 })
 
