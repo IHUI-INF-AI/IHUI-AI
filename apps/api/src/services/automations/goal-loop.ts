@@ -30,13 +30,12 @@
  * (它不是执行失败,是"拒绝继续",用户必须知道)。
  */
 import { eq } from 'drizzle-orm'
-import { db } from '../../db/index.js'
 import {
-  userPoints,
   type AutomationLastResult,
   type AutomationTerminalReason,
 } from '@ihui/database'
 import { availableOf } from '../daily-credits.js'
+import { findUserPoints } from '../../db/gamification-queries.js'
 import { createNotification } from '../../db/notification-queries.js'
 import { deliverNotificationPush } from '../business-notify.js'
 
@@ -346,11 +345,7 @@ export function planGoalOutcome(input: GoalOutcomeInput): GoalOutcome {
  */
 export async function hasPositiveTokenBalance(userId: string): Promise<boolean> {
   try {
-    const [row] = await db
-      .select()
-      .from(userPoints)
-      .where(eq(userPoints.userId, userId))
-      .limit(1)
+    const row = await findUserPoints(userId)
     if (!row) return false
     return availableOf(row) > 0
   } catch {

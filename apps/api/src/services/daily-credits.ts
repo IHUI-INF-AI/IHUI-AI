@@ -13,12 +13,18 @@
  * ai_budget_defaults.dailyPoints（创作者 100 / 专业 300 / 操盘手·企业 500）。
  */
 
-import type { UserPoints } from '@ihui/database'
 import { DAILY_GRANT_POINTS } from '../constants/daily-credits.js'
 import { ensureDailyCreditRow, resolveDailyGrantPoints } from '../db/gamification-queries.js'
 import { bizDayKey } from '../utils/biz-day.js'
 
 export { DAILY_GRANT_POINTS }
+
+export interface UserPointsBalanceView {
+  points: number
+  dailyPoints: number
+  dailyPointsDate: string | null
+  reservedPoints?: number
+}
 
 export interface DailyCreditState {
   /** 该额度所属业务日 YYYY-MM-DD（Asia/Shanghai，见 utils/biz-day） */
@@ -33,7 +39,7 @@ export interface DailyCreditState {
 
 /** 积分行 → 今日赠送状态（纯函数：调用方已经拿到对齐后的行时不必再查一次库）。 */
 export function dailyCreditStateOf(
-  row: UserPoints,
+  row: UserPointsBalanceView,
   at: Date = new Date(),
   grantPoints: number = DAILY_GRANT_POINTS,
 ): DailyCreditState {
@@ -97,9 +103,7 @@ export async function getSpendableBalance(
 
 /** 积分行 → 总可用；口径与 spend 的 balance_after 一致（跨日未刷新的赠送额不计入，负数欠费夹到 0）。 */
 export function availableOf(
-  row: Pick<UserPoints, 'points' | 'dailyPoints' | 'dailyPointsDate'> & {
-    reservedPoints?: number
-  },
+  row: UserPointsBalanceView,
   at: Date = new Date(),
 ): number {
   // 永久余额允许为负:上游已发生、冻结不足时形成的欠费记在这里,

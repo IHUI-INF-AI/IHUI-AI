@@ -5,6 +5,7 @@
 'use client'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
 import { fetchApi } from '@/lib/api'
@@ -179,6 +180,7 @@ const hookStatsQueryKey = (hookId?: string) => ['hooks', 'stats', hookId ?? 'all
 /** Hook 列表 + CRUD mutations */
 export function useHooks(event?: string) {
   const qc = useQueryClient()
+  const t = useTranslations('hooks')
   const query = useQuery({
     queryKey: event ? ['hooks', { event }] : HOOKS_QUERY_KEY,
     queryFn: () => fetchHooks(event),
@@ -187,28 +189,28 @@ export function useHooks(event?: string) {
   const createMut = useMutation({
     mutationFn: (input: CreateHookInput) => createHookApi(input),
     onSuccess: () => {
-      toast.success('Hook 已创建')
+      toast.success(t('created'))
       void qc.invalidateQueries({ queryKey: HOOKS_QUERY_KEY })
     },
-    onError: (e: Error) => toast.error('创建失败', { description: e.message }),
+    onError: (e: Error) => toast.error(t('createFailed'), { description: e.message }),
   })
 
   const updateMut = useMutation({
     mutationFn: ({ id, input }: { id: string; input: UpdateHookInput }) => updateHookApi(id, input),
     onSuccess: () => {
-      toast.success('Hook 已更新')
+      toast.success(t('updated'))
       void qc.invalidateQueries({ queryKey: HOOKS_QUERY_KEY })
     },
-    onError: (e: Error) => toast.error('更新失败', { description: e.message }),
+    onError: (e: Error) => toast.error(t('updateFailed'), { description: e.message }),
   })
 
   const deleteMut = useMutation({
     mutationFn: (id: string) => deleteHookApi(id),
     onSuccess: () => {
-      toast.success('Hook 已删除')
+      toast.success(t('deleted'))
       void qc.invalidateQueries({ queryKey: HOOKS_QUERY_KEY })
     },
-    onError: (e: Error) => toast.error('删除失败', { description: e.message }),
+    onError: (e: Error) => toast.error(t('deleteFailed'), { description: e.message }),
   })
 
   const toggleMut = useMutation({
@@ -216,12 +218,12 @@ export function useHooks(event?: string) {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: HOOKS_QUERY_KEY })
     },
-    onError: (e: Error) => toast.error('切换失败', { description: e.message }),
+    onError: (e: Error) => toast.error(t('toggleFailed'), { description: e.message }),
   })
 
   const testMut = useMutation({
     mutationFn: ({ id, input }: { id: string; input: TestHookInput }) => testHookApi(id, input),
-    onError: (e: Error) => toast.error('测试失败', { description: e.message }),
+    onError: (e: Error) => toast.error(t('testFailed'), { description: e.message }),
   })
 
   const batchToggleMut = useMutation({
@@ -229,13 +231,13 @@ export function useHooks(event?: string) {
       batchToggleApi(hookIds, enabled),
     onSuccess: (data) => {
       if (data.failed > 0) {
-        toast.warning(`批量操作:${data.succeeded} 成功,${data.failed} 失败`)
+        toast.warning(t('batchPartial', { succeeded: data.succeeded, failed: data.failed }))
       } else {
-        toast.success(`批量${data.succeeded > 0 ? '操作完成' : '无变更'}`)
+        toast.success(t(data.succeeded > 0 ? 'batchDone' : 'batchNoChange'))
       }
       void qc.invalidateQueries({ queryKey: HOOKS_QUERY_KEY })
     },
-    onError: (e: Error) => toast.error('批量操作失败', { description: e.message }),
+    onError: (e: Error) => toast.error(t('batchFailed'), { description: e.message }),
   })
 
   return {

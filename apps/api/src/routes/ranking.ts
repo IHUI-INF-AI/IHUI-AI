@@ -6,7 +6,7 @@ import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 import { eq, desc } from 'drizzle-orm'
 import { db } from '../db/index.js'
-import { userPoints, agents, lessons, users } from '@ihui/database'
+import { zhihuiValueAccounts, agents, lessons, users } from '@ihui/database'
 import { success, error, emptyToUndefined } from '../utils/response.js'
 
 // =============================================================================
@@ -62,18 +62,18 @@ const rankingRoutes: FastifyPluginAsync = async (server) => {
     const period = normalizePeriod(parsed.data.period, parsed.data.range)
 
     // total：直接按 points 降序；其余周期按经验值近似排序（积分流水聚合需重表，此处降级为总积分）
-    const orderColumn = period === 'total' ? userPoints.points : userPoints.experience
+    const orderColumn = period === 'total' ? zhihuiValueAccounts.balanceCents : zhihuiValueAccounts.experience
     const rows = await db
       .select({
-        userId: userPoints.userId,
-        points: userPoints.points,
-        level: userPoints.level,
-        experience: userPoints.experience,
+        userId: zhihuiValueAccounts.userId,
+        points: zhihuiValueAccounts.balanceCents,
+        level: zhihuiValueAccounts.level,
+        experience: zhihuiValueAccounts.experience,
         nickname: users.nickname,
         avatar: users.avatar,
       })
-      .from(userPoints)
-      .leftJoin(users, eq(users.id, userPoints.userId))
+      .from(zhihuiValueAccounts)
+      .leftJoin(users, eq(users.id, zhihuiValueAccounts.userId))
       .orderBy(desc(orderColumn))
       .limit(limit)
 

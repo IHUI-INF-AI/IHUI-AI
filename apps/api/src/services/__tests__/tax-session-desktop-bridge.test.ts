@@ -12,8 +12,12 @@
  *   4. 等到超时/快照只是旧票时返回失败原因，绝不把旧票当复活。
  */
 import { describe, expect, it } from 'vitest'
+import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import {
   evaluateDesktopSnapshot,
+  findDesktopSnapshotUnderUsersRoot,
   tryDesktopDockReauth,
   type DesktopCdpLike,
   type DesktopSnapshotFile,
@@ -364,5 +368,35 @@ describe('桌面端停靠浏览器静默重授权', () => {
     })
     expect(res.ok).toBe(false)
     expect(res.reason).toContain('SSO 主票已失效')
+  })
+})
+
+describe('桌面端快照路径兜底扫描（LocalSystem 看不到用户目录时）', () => {
+  it('在用户目录根下取最近修改的那份 etax-session.json', () => {
+    const root = mkdtempSync(join(tmpdir(), 'ihui-users-'))
+    try {
+      const older = join(root, 'alice', 'AppData', 'Local', 'com.ihui.desktop', 'etax-session.json')
+      const newer = join(root, 'bob', 'AppData', 'Local', 'com.ihui.desktop', 'etax-session.json')
+      mkdirSync(join(root, 'alice', 'AppData', 'Local', 'com.ihui.desktop'), { recursive: true })
+      mkdirSync(join(root, 'bob', 'AppData', 'Local', 'com.ihui.desktop'), { recursive: true })
+      writeFileSync(older, '{"savedAt":1}')
+      writeFileSync(newer, '{"savedAt":2}')
+      const nowSec = Date.now() / 1000
+      utimesSync(older, nowSec - 600, nowSec - 600)
+      utimesSync(newer, nowSec - 5, nowSec - 5)
+      expect(findDesktopSnapshotUnderUsersRoot(root)).toBe(newer)
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
+  it('没有任何用户桌面端快照 → 空串（调用方据此报未配置/未找到）', () => {
+    const root = mkdtempSync(join(tmpdir(), 'ihui-users-empty-'))
+    try {
+      mkdirSync(join(root, 'nobody'), { recursive: true })
+      expect(findDesktopSnapshotUnderUsersRoot(root)).toBe('')
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
   })
 })
