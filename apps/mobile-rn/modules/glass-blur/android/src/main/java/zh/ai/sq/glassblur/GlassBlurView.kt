@@ -16,6 +16,7 @@ import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.views.ExpoView
 import kotlin.math.ceil
 import kotlin.math.max
+import kotlin.math.roundToInt
 
 /**
  * 底栏透明区「真背景模糊」原生视图。
@@ -26,6 +27,9 @@ import kotlin.math.max
  *    只裁出本视图所在的矩形;采样期间本视图 draw() 直接返回,避免自我反馈;
  * 2. 对位图做两遍可分离盒式模糊(等效高斯),再把结果放大回绘到本视图;
  * 3. 内容未变化(像素指纹一致)时不重绘,避免「invalidate → preDraw → invalidate」死循环耗电。
+ *
+ * 本视图只铺在胶囊底到屏幕底这条可见悬浮空隙(见 BottomFadeMask 的 blurStripHeightPx),
+ * 采样矩形里不含胶囊本体,避免胶囊白底/图标被糊进缝隙造成泛白与厚雾感。
  *
  * 无外部依赖、零付费;任何滚动/悬停/换页只要根视图重绘,下一帧就会刷新模糊。
  */
@@ -56,7 +60,11 @@ class GlassBlurView(context: Context, appContext: AppContext) : ExpoView(context
   }
 
   fun setBlurRadiusDp(dp: Float) {
-    if (dp > 0f) radiusDp = dp
+    if (dp > 0f && dp != radiusDp) {
+      radiusDp = dp
+      lastHash = 0
+      invalidate()
+    }
   }
 
   override fun onAttachedToWindow() {
@@ -73,6 +81,11 @@ class GlassBlurView(context: Context, appContext: AppContext) : ExpoView(context
       if (vto.isAlive) vto.removeOnPreDrawListener(preDraw)
       listening = false
     }
+    displayBitmap?.recycle()
+    displayBitmap = null
+    workBitmap?.recycle()
+    workBitmap = null
+    lastHash = 0
     super.onDetachedFromWindow()
   }
 
@@ -129,7 +142,7 @@ class GlassBlurView(context: Context, appContext: AppContext) : ExpoView(context
     for (i in 0 until n) hash = hash * 31 + pixels[i]
     if (hash == lastHash && displayBitmap != null) return
     lastHash = hash
-    val radius = (radiusDp * resources.displayMetrics.density * (bw.toFloat() / w)).toInt()
+    val radius = (radiusDp * resources.displayMetrics.density * (bw.toFloat() / w)).roundToInt()
     if (radius > 0) {
       blurInPlace(bw, bh, radius)
       work.setPixels(pixels, 0, bw, 0, 0, bw, bh)
@@ -202,7 +215,7 @@ class GlassBlurView(context: Context, appContext: AppContext) : ExpoView(context
   }
 
   companion object {
-    private const val DEFAULT_RADIUS_DP = 8f
+    private const val DEFAULT_RADIUS_DP = 6f
     /** 与 expo-blur 默认白 tint(intensity=25 时约 11%)观感一致的轻霜层。 */
     private const val TINT_COLOR = 0x1CFFFFFF.toInt()
   }

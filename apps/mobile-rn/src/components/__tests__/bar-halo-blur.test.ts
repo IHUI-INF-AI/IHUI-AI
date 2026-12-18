@@ -12,7 +12,7 @@ import { BOTTOM_BAR_BLUR_RADIUS_DP } from '@ihui/shared/ui/bottom-fade-spec'
  * 底栏透明区「真背景模糊」回归锁(2026-12-19 李总「底部透内容要有模糊啊」)。
  *
  * 顶栏与胶囊上方 24px 仍走现成 `EdgeFadeMask` 边缘渐变,不接模糊;只有底栏透明区
- * (胶囊顶沿到屏幕底)垫真背景模糊。
+ * (胶囊底到屏幕底这条可见悬浮空隙)垫真背景模糊(不把胶囊本身拍进采样源)。
  *
  * 2026-12-19 真机取证:expo-blur(BlurView + BlurTargetView)在本机 RN 0.86 / Android 16
  * 上采不到滚动列表内容,只剩固定底色 + 蓝噪声(1.34.8 / 1.34.13 截图与像素统计证实),
@@ -70,9 +70,17 @@ describe('底栏透明区真背景模糊(自研 Android 原生视图)', () => {
     expect(src, 'BottomFadeMask 没把 blurTarget 传给模糊层').toMatch(
       /<BarHaloBlurLayer[\s\S]*?target=\{blurTarget\}[\s\S]*?version=\{blurVersion\}/,
     )
-    // 模糊层盒 = 胶囊顶沿到屏幕底(只在底栏透明区糊),上方仍挂现成 BarHaloMask 渐变
-    expect(src, '模糊层没铺满胶囊顶沿到屏幕底的透明区').toMatch(
-      /<BarHaloBlurLayer[\s\S]*?bottom:\s*0[\s\S]*?height:\s*offsetFromBottom/,
+    // 模糊层只铺胶囊底到屏幕底的可见空隙(blurStripHeightPx),不把胶囊拍进模糊源;
+    // 上方仍挂现成 BarHaloMask 渐变
+    expect(src, '模糊层没只铺胶囊下方可见悬浮空隙').toMatch(
+      /const blurHeight = blurStripHeightPx \?\? offsetFromBottom/,
+    )
+    expect(src, '模糊层没把高度设为可见空隙').toMatch(
+      /<BarHaloBlurLayer[\s\S]*?bottom:\s*0[\s\S]*?height:\s*blurHeight/,
+    )
+    const tabBar = read('apps/mobile-rn/src/components/TabBar.tsx')
+    expect(tabBar, 'TabBar 没把胶囊下方悬浮空隙 floatGap 交给模糊带').toMatch(
+      /<BottomFadeMask[\s\S]*?offsetFromBottom=\{capsuleTopOffset\}[\s\S]*?blurStripHeightPx=\{floatGap\}/,
     )
     expect(src, '底栏胶囊上方 24px 现成边缘渐变被删').toMatch(
       /<BarHaloMask anchor="bottom" offsetFromBottom=\{offsetFromBottom\}/,
@@ -93,9 +101,9 @@ describe('底栏透明区真背景模糊(自研 Android 原生视图)', () => {
   })
 
   it('模糊半径取自共享表且落在可辨认模糊区间', () => {
-    expect(BOTTOM_BAR_BLUR_RADIUS_DP, '半径太小,肉眼看不到糊开的效果').toBeGreaterThanOrEqual(6)
-    // 过大在 2x 真机屏上会把正文糊成一片灰雾(看不到透出内容),须收窄到可辨认轮廓区间
-    expect(BOTTOM_BAR_BLUR_RADIUS_DP, '半径过大会化成一片灰雾').toBeLessThanOrEqual(12)
+    expect(BOTTOM_BAR_BLUR_RADIUS_DP, '半径太小,肉眼看不到糊开的效果').toBeGreaterThanOrEqual(5)
+    // 8dp 在 2x 真机实拍被李总反馈「有点大」,上限收回 8,最优档 6dp(位图 3px 半径)
+    expect(BOTTOM_BAR_BLUR_RADIUS_DP, '半径过快会把正文糊成一片灰雾').toBeLessThanOrEqual(8)
   })
 
   it('原生模块经 expo autolinking 接入,视图每帧采样根视图并盒式模糊', () => {
@@ -124,6 +132,10 @@ describe('底栏透明区真背景模糊(自研 Android 原生视图)', () => {
     expect(viewKt, '采样期间必须跳过自身 draw 避免反馈').toMatch(/if \(capturing\) return/)
     expect(viewKt, '必须用 FILTER_BITMAP_FLAG 放大贴回').toMatch(/FILTER_BITMAP_FLAG/)
     expect(viewKt, '静态内容不得无限 invalidate').toMatch(/hash == lastHash/)
+    expect(viewKt, '原生默认半径必须与 JS 共享表同值(防止两处漂移)').toContain(
+      `DEFAULT_RADIUS_DP = ${BOTTOM_BAR_BLUR_RADIUS_DP}f`,
+    )
+    expect(viewKt, '半径换算须四舍五入,避免低一档被截断').toMatch(/roundToInt\(\)/)
   })
 
   it('所有挂 TabBar 的屏都把本屏正文取样 ref 交给底栏(漏一个该屏底栏就只剩透明无模糊)', () => {
