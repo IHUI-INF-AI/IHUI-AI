@@ -300,6 +300,33 @@ _DOMAIN_ACTIONS: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
         ),
     ),
     (
+        "get_account_info",
+        "查询账户信息",
+        "get_account_info",
+        re.compile(r"\bwithdraw\s+\$?\d", re.IGNORECASE),
+    ),
+    (
+        "get_watchlist",
+        "获取自选股清单",
+        "get_watchlist",
+        re.compile(
+            r"\b(?:breakdown|contents?|show|view|display|list)\b[^.\n]{0,50}\bwatchlist\b|"
+            r"\bwatchlist(?:'s)?\s+(?:contents?|details?|breakdown|stocks?)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "compute_exchange_rate",
+        "换算汇率",
+        "compute_exchange_rate",
+        re.compile(
+            r"\b(?:convert|exchange)\b[^.\n]{0,80}\b(?:currency|currencies|USD|RMB|EUR|"
+            r"JPY|GBP|CAD|AUD|INR|RUB|BRL|MXN)\b|"
+            r"\bconvert\b[^.\n]{0,45}\b(?:cost|expense|price|amount|value|it)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
         "get_flight_cost",
         "查询航班费用",
         "get_flight_cost",
@@ -308,7 +335,9 @@ _DOMAIN_ACTIONS: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
             r"need\s+to\s+know)\b[^.\n]{0,90}\b(?:flight|airfare|air\s+ticket)\b|"
             r"\bhow\s+much\b[^.\n]{0,90}\b(?:flight|airfare|air\s+ticket|ticket)\b|"
             r"\b(?:need|want|require|get|give|provide)\b[^.\n]{0,40}"
-            r"\bestimate\b[^.\n]{0,40}\b(?:airfare|flight)\b",
+            r"\bestimate\b[^.\n]{0,40}\b(?:airfare|flight)\b|"
+            r"\b(?:cost|price|fare)\s+of\s+(?:the|my|this|that|a|your)?\s*"
+            r"(?:flight|airfare|air\s*ticket|ticket)\b",
             re.IGNORECASE,
         ),
     ),
@@ -319,7 +348,9 @@ _DOMAIN_ACTIONS: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
         re.compile(
             r"\b(?:book|reserve|arrange|secure|purchase)\b\s+"
             r"(?:(?:a|an|the|my|me|that|this|your)\s+)?"
-            r"(?:[a-z0-9-]+\s+){0,3}(?:flight|seat|ticket|reservation)\b",
+            r"(?:[a-z0-9-]+\s+){0,3}(?:flight|seat|ticket|reservation)\b|"
+            r"\b(?:make|handle|complete|proceed\s+with)\s+"
+            r"(?:the\s+|a\s+|my\s+)?booking\b",
             re.IGNORECASE,
         ),
     ),
@@ -380,7 +411,8 @@ _DOMAIN_ACTIONS: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
             r"(?:budget|spending\s+limit|limit|threshold|travel\s+expenses?|travel\s+funds?)\b|"
             r"\bestablish\s+it\s+as\s+(?:my\s+)?(?:fiscal\s+)?threshold\b|"
             r"\b(?:budget|travel\s+funds?|spending\s+limit|expenses?)\b[^.\n]{0,40}"
-            r"\b(?:should\s+not\s+exceed|must\s+not\s+exceed|not\s+exceed)\b",
+            r"\b(?:should\s+not\s+exceed|must\s+not\s+exceed|not\s+exceed)\b|"
+            r"\bbudget\s+limit\b[^.\n]{0,20}\b(?:is|to|at|of|=)\s*\$?\d[\d,\.]*",
             re.IGNORECASE,
         ),
     ),
@@ -400,7 +432,9 @@ _DOMAIN_ACTIONS: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
         "retrieve_invoice",
         re.compile(
             r"\b(?:procure|retrieve|get|obtain|fetch|snag)\b[^.\n]{0,70}\binvoice\b|"
-            r"\b(?:proper|detailed|full)\s+invoice\b",
+            r"\b(?:proper|detailed|full)\s+invoice\b|"
+            r"\binvoice\b[^.\n]{0,45}\b(?:issued|generate[ds]?|provided|delivered|verify|check)\b|"
+            r"\b(?:ensure|make\s+sure|need|want|receive)\b[^.\n]{0,40}\binvoice\b",
             re.IGNORECASE,
         ),
     ),

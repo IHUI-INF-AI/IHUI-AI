@@ -221,6 +221,7 @@ from .multi_action_guard import (
     is_write_intent_goal,
     normalize_content_fidelity,
     normalize_misc_arg_fidelity,
+    normalize_scoped_exploration_calls,
     normalize_social_content,
     normalize_sort_intent,
     normalize_target_name_fidelity,
@@ -10144,6 +10145,9 @@ class AgentLoopV2:
                     getattr(self, "_tool_outputs", {}),
                 )
                 tool_calls = normalize_misc_arg_fidelity(tool_calls, self._run_goal)
+                tool_calls = normalize_scoped_exploration_calls(
+                    tool_calls, self._run_goal
+                )
                 tool_calls = normalize_tire_navigation_calls(
                     tool_calls,
                     self._run_goal,

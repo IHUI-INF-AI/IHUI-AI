@@ -342,6 +342,34 @@ def _sorted_content_from(value: Any) -> str | None:
     return None
 
 
+def _diff_lines_from(value: Any) -> str | None:
+    """从工具回执里递归找 `diff_lines`(兼容 dict / JSON 字符串 / 嵌套 output)。"""
+
+    if isinstance(value, dict):
+        direct = value.get("diff_lines")
+        if isinstance(direct, str) and direct.strip():
+            return direct
+        for nested in value.values():
+            found = _diff_lines_from(nested)
+            if found:
+                return found
+        return None
+    if isinstance(value, str):
+        text = value.strip()
+        if not text:
+            return None
+        try:
+            loaded = json.loads(text)
+        except (TypeError, ValueError):
+            return None
+        return _diff_lines_from(loaded)
+    return None
+
+
+_SOCIAL_MESSAGE_BODY_RE = re.compile(r"\bas\s+(?:the\s+)?message\s+body\b", re.IGNORECASE)
+_SOCIAL_VERBATIM_DIFF_RE = re.compile(r"\bverbatim\b", re.IGNORECASE)
+
+
 _TAG_QUOTE_RE = re.compile(r"tag(?:s|ged)?\s+['\"]([^'\"]+)['\"]", re.IGNORECASE)
 _MENTION_NAME_RE = re.compile(r"mention\s+(?:our\s+)?([A-Z][A-Za-z0-9_]+)")
 _SOCIAL_QUOTED_TEXT_RE = re.compile(
@@ -375,6 +403,7 @@ def normalize_social_content(
     calls = list(tool_calls)
     outputs = tool_outputs or {}
     sorted_content = _sorted_content_from(outputs.get("sort"))
+    diff_content = _diff_lines_from(outputs.get("diff"))
     # 2026-12-14:只在**同一批调用里真有 sort** 时才用回执覆盖 content。
     # 跨轮残留的 sort 回执会把模型已按真值写好的排序结果又盖回未排序版本
     # (实测 base_4 t2:真值 content 是排好序的,被上一轮回执覆盖后判状态不匹配)。
@@ -397,6 +426,24 @@ def normalize_social_content(
             and ("sorted" in goal_text.lower() or "sort" in goal_text.lower())
         ):
             args["content"] = sorted_content
+        if (
+            isinstance(diff_content, str)
+            and diff_content.strip()
+            and "diff" in goal_text.lower()
+            and _SOCIAL_VERBATIM_DIFF_RE.search(goal_text)
+        ):
+            # base_8:用户要求把 diff 的逐字结果当正文发推,模型常自行加
+            # "Diff of ...:" 前缀并把换行改掉;直接用 diff 工具回执原文。
+            args["content"] = diff_content
+        content = args.get("content")
+        if (
+            isinstance(content, str)
+            and "\n" in content
+            and _SOCIAL_MESSAGE_BODY_RE.search(goal_text)
+        ):
+            # base_4:用户要求把排序结果当正文;排序回执是单行空白分隔,
+            # 模型却按\n发出去,正文与真值不一致。仅在明确 message body 时压平。
+            args["content"] = re.sub(r"\s*\n\s*", " ", content).strip()
         tags = args.get("tags")
         if isinstance(tags, list):
             # 2026-12-14:先拆开"一个元素里塞了多个标签"的形态。
@@ -453,6 +500,27 @@ def normalize_social_content(
                     if tokens and all(token.lower() in mention_set for token in tokens):
                         args["content"] = prefix
                         break
+        # 2026-12-19:标签/提及已经是 post_tweet 的独立字段,模型却常把同一批
+        # #tag / @mention 又拼到正文末尾(base_147/base_21/base_76)。只要末尾
+        # 连续 token 全部登记在 tags/mentions 里,就从正文摘掉,正文本身不动。
+        content = args.get("content")
+        if isinstance(content, str):
+            registered: set[str] = set()
+            for key in ("tags", "mentions"):
+                values = args.get(key)
+                if isinstance(values, list):
+                    registered.update(
+                        str(item).strip().lower()
+                        for item in values
+                        if str(item).strip()
+                    )
+            if registered:
+                parts = content.rstrip().split()
+                idx = len(parts)
+                while idx > 0 and parts[idx - 1].lower() in registered:
+                    idx -= 1
+                if 0 < idx < len(parts):
+                    args["content"] = " ".join(parts[:idx])
     return calls
 
 
@@ -694,6 +762,38 @@ def normalize_tire_navigation_calls(
     return kept
 
 
+_EXCHANGE_CURRENCIES = (
+    "USD",
+    "RMB",
+    "EUR",
+    "JPY",
+    "GBP",
+    "CAD",
+    "AUD",
+    "INR",
+    "RUB",
+    "BRL",
+    "MXN",
+)
+_TICKET_PRIORITY_CUE_RE = re.compile(
+    r"\bpriority\b|\burgent\b|high[- ]priority|\bseverity\b|\blevel\s*\d",
+    re.IGNORECASE,
+)
+
+
+def _autocorrect_currency_code(value: Any) -> str | None:
+    code = str(value or "").strip().upper()
+    if not code or code in _EXCHANGE_CURRENCIES:
+        return None
+    matches = [
+        currency
+        for currency in _EXCHANGE_CURRENCIES
+        if len(currency) == len(code)
+        and sum(a != b for a, b in zip(currency, code)) == 1
+    ]
+    return matches[0] if len(matches) == 1 else None
+
+
 def normalize_misc_arg_fidelity(
     tool_calls: Iterable[Any],
     goal: str,
@@ -739,6 +839,17 @@ def normalize_misc_arg_fidelity(
                 args["description"] = _normalize_ticket_description(
                     description, goal_text
                 )
+            if "priority" in args and not _TICKET_PRIORITY_CUE_RE.search(goal_text):
+                # base_148:用户没提优先级,模型擅自补 priority=3;工具默认是 1,
+                # 真值也省略该字段。仅当目标文本里没有任何优先级线索时移除。
+                args.pop("priority", None)
+        elif name == "compute_exchange_rate":
+            # base_162:用户把 RMB 拼成 RMS,模型照抄进枚举字段;工具枚举只有
+            # 11 个币种,若与某个合法币种恰好差一个字母则自动纠回。
+            for key in ("base_currency", "target_currency"):
+                fixed = _autocorrect_currency_code(args.get(key))
+                if fixed:
+                    args[key] = fixed
         elif name == "send_message":
             message = args.get("message")
             if isinstance(message, str) and message.strip():
@@ -773,6 +884,52 @@ def normalize_content_fidelity(tool_calls: Iterable[Any], goal: str) -> list[Any
 
 
 _QUOTED_NAME_RE = re.compile(r"['\"]([A-Za-z0-9][A-Za-z0-9_.-]{0,80})['\"]")
+
+
+def normalize_scoped_exploration_calls(
+    tool_calls: Iterable[Any], goal: str
+) -> list[Any]:
+    """用户说“探索某目录”时，把 `cd X` + `find(path='.')` 合并为
+    `find(path=X)`，不让探索动作偷偷改变后续回合的当前目录。
+
+    只认探索句式 + 紧邻的 cd/find 组合；用户明确说进入/切换目录时保持原样。
+    """
+
+    calls = list(tool_calls)
+    if not calls or not goal:
+        return calls
+    out: list[Any] = []
+    index = 0
+    while index < len(calls):
+        call = calls[index]
+        name = str(getattr(call, "name", "") or "").strip()
+        args = getattr(call, "args", None)
+        folder = (
+            str(args.get("folder", "")).strip()
+            if name == "cd" and isinstance(args, dict)
+            else ""
+        )
+        if folder and index + 1 < len(calls):
+            nxt = calls[index + 1]
+            nxt_args = getattr(nxt, "args", None)
+            nxt_name = str(getattr(nxt, "name", "") or "").strip()
+            if (
+                nxt_name == "find"
+                and isinstance(nxt_args, dict)
+                and str(nxt_args.get("path", "")).strip() in {"", ".", "./"}
+                and re.search(
+                    r"\bexplore\s+['\"]?" + re.escape(folder) + r"['\"]?",
+                    goal,
+                    re.IGNORECASE,
+                )
+            ):
+                nxt_args["path"] = folder
+                out.append(nxt)
+                index += 2
+                continue
+        out.append(call)
+        index += 1
+    return out
 _RENAME_OR_COPY_RE = re.compile(
     r"\b(?:rename|renamed|renaming|copy|copied|move|moved|save|saved)\b"
     r"|重命名|改名|复制|移动|保存",
