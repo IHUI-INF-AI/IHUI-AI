@@ -15,6 +15,7 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import {
+  extendTaxCookieExpiry,
   mergeSetCookieHeaders,
   mergeSnapshotCookies,
   reconcileSnapshotCookies,
@@ -218,6 +219,44 @@ describe('号池快照并集合并（薄快照不得丢票）', () => {
   it('号池为空时原样接收本次快照（首次建档）', () => {
     const incoming = [{ name: 'token', value: 'x', domain: 'tpass.jilin.chinatax.gov.cn', path: '/' }]
     expect(mergeSnapshotCookies([], incoming)).toHaveLength(1)
+  })
+})
+
+describe('探活成功即顺延号池票有效期（杜绝 30 天悬崖）', () => {
+  const now = 1_800_000_000
+
+  it('会话票（expires<=0）顺延到 now+30 天', () => {
+    const { cookies, changed } = extendTaxCookieExpiry(
+      [{ name: 'JSESSIONID', value: 'x', domain: 'etax.jilin.chinatax.gov.cn', path: '/' }],
+      now,
+    )
+    expect(changed).toBe(1)
+    expect(cookies[0]?.expires).toBe(now + 30 * 86400)
+  })
+
+  it('7 天内到期的票顺延，剩余更久的票不动', () => {
+    const near = now + 3 * 86400
+    const far = now + 20 * 86400
+    const { cookies, changed } = extendTaxCookieExpiry(
+      [
+        { name: 'tpass_abc', value: 'biz', domain: 'chinatax.gov.cn', path: '/', expires: near },
+        { name: 'sensorsdata', value: 's', domain: 'chinatax.gov.cn', path: '/', expires: far },
+      ],
+      now,
+    )
+    expect(changed).toBe(1)
+    expect(cookies.find((c) => c.name === 'tpass_abc')?.expires).toBe(now + 30 * 86400)
+    expect(cookies.find((c) => c.name === 'sensorsdata')?.expires).toBe(far)
+  })
+
+  it('服务端刚续到 30 天的票再次探活不产生写入（幂等）', () => {
+    const { cookies } = extendTaxCookieExpiry(
+      [{ name: 'tpass_abc', value: 'biz', domain: 'chinatax.gov.cn', path: '/' }],
+      now,
+    )
+    const second = extendTaxCookieExpiry(cookies, now + 60)
+    expect(second.changed).toBe(0)
+    expect(second.cookies[0]?.expires).toBe(cookies[0]?.expires)
   })
 })
 

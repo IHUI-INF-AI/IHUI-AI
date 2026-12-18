@@ -28,6 +28,7 @@ import {
   TAX_TPASS_HOST,
 } from './tax-session-recovery.js'
 import {
+  extendTaxCookieExpiry,
   mergeSetCookieHeaders,
   mergeSnapshotCookies,
   reconcileSnapshotCookies,
@@ -512,6 +513,15 @@ export async function probeTaxCredentials(
       })
       if (merged.changed) {
         updatedCreds = { ...creds, cookies: merged.cookies }
+      }
+    }
+    // 探活成功即顺延号池票的本地有效期（默认 30 天）：税局侧是服务端滑动续期，
+    // 桌面端长期不运行也不会让本地 expires 到点后被当成死票丢掉。
+    {
+      const base = updatedCreds ?? creds
+      const extended = extendTaxCookieExpiry(base.cookies ?? [])
+      if (extended.changed > 0) {
+        updatedCreds = { ...base, cookies: extended.cookies }
       }
     }
   } else if (biz.reason === 'session_invalid') {
