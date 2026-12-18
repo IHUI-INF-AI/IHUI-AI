@@ -139,7 +139,7 @@ export function AgentDefinitionCard({
             </p>
           )}
           <div className="mt-2 flex flex-wrap items-center gap-1.5 text-size-caption text-master-ink-faint">
-            <span>{SCOPE_LABELS[item.scope] ? t(SCOPE_LABELS[item.scope]) : t('unknownScope')}</span>
+            <span>{SCOPE_LABELS[item.scope] ? t(SCOPE_LABELS[item.scope] ?? 'unknownScope') : t('unknownScope')}</span>
             <span>· {masterRoleLabel(item.role)}</span>
             <span>· v{item.version}</span>
             <span>· {t('toolsCount', { count: item.tools.length })}</span>
