@@ -26,6 +26,10 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 
+from app.core.vehicle_plan import (
+    has_tire_navigation_intent,
+)
+
 from .tool_approval_descriptor import is_mutating_tool
 
 __all__ = [
@@ -327,7 +331,9 @@ _DOMAIN_ACTIONS: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
             r"\b(?:cancel|canceling|cancelling)\s+(?:the\s+|my\s+|this\s+|that\s+)?"
             r"(?:flight|booking|reservation|trip)\b|"
             r"\bcancellation\s+of\s+(?:this|the|my|that)?\s*"
-            r"(?:booking|flight|reservation|trip)\b",
+            r"(?:booking|flight|reservation|trip)\b|"
+            r"\b(?:booking|reservation|flight)\b[^.\n]{0,40}"
+            r"\b(?:to\s+be\s+)?(?:canceled|cancelled)\b",
             re.IGNORECASE,
         ),
     ),
@@ -338,6 +344,18 @@ _DOMAIN_ACTIONS: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
         re.compile(
             r"\bticket\b[^.\n]{0,100}"
             r"\b(?:no\s+longer\s+(?:find\s+)?necessary|close\s+it|cancel\s+it)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "set_navigation",
+        "设置导航目的地",
+        "set_navigation",
+        re.compile(
+            r"\bset\s+(?:the\s+)?navigation\b|\bstart\s+navigation\b|"
+            r"\bready\s+(?:the\s+)?car\s+for\s+navigation\b|"
+            r"\bdirect\s+me\s+to\s+(?:the\s+)?(?:closest|nearest)\b|"
+            r"\btake\s+(?:a|the)\s+(?:quick\s+)?detour\s+to\b",
             re.IGNORECASE,
         ),
     ),
@@ -396,6 +414,17 @@ _DOMAIN_ACTIONS: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
             r"craft(?:e|ing)?)\b[^.\n]{0,70}"
             r"\b(?:support\s+ticket|ticket|complaint|support\s+request)\b|"
             r"\bopen\s+(?:a\s+|an\s+|new\s+)?(?:support\s+ticket|ticket)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "post_tweet",
+        "发布推文",
+        "post_tweet",
+        re.compile(
+            r"\b(?:share|post|publish|broadcast|pen|craft(?:e)?\s+and\s+broadcast)\b"
+            r"[^.\n]{0,45}\b(?:tweet|twitter|update)\b|"
+            r"\b(?:boast|update)\b[^.\n]{0,30}\b(?:online|twitter)\b",
             re.IGNORECASE,
         ),
     ),
@@ -500,6 +529,26 @@ def derive_domain_action_requirements(
     for kind, label, tool_name, pattern in _DOMAIN_ACTIONS:
         actual = available.get(tool_name.lower())
         if not actual or actual.lower() in seen:
+            continue
+        if tool_name == "post_tweet" and re.search(
+            r"\b(?:when|after|once|before)\b[^.\n]{0,18}\b(?:post|share)\b"
+            r"[^.\n]{0,12}\btweet\b",
+            text,
+            re.IGNORECASE,
+        ):
+            continue
+        if tool_name == "set_navigation" and not (
+            has_tire_navigation_intent(text)
+            or re.search(
+                r"\bset\s+(?:the\s+)?navigation\b", text, re.IGNORECASE
+            )
+        ):
+            continue
+        if tool_name == "set_navigation" and re.search(
+            r"\bif\b[^.\n]{0,40}\breachable\b", text, re.IGNORECASE
+        ):
+            # 「如果能开到就设导航」取决于里程可行性计算结果,模型已查过里程;
+            # 无条件下逼它设导航会把 base_66 这种不可达目标逼成误调。
             continue
         if pattern.search(text):
             seen.add(actual.lower())

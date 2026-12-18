@@ -224,10 +224,12 @@ from .multi_action_guard import (
     normalize_social_content,
     normalize_sort_intent,
     normalize_target_name_fidelity,
+    normalize_tire_navigation_calls,
     required_action_count,
     requires_directory_removal,
     tool_names_of,
     trim_post_write_readonly,
+    trim_unsolicited_api_mutations,
 )
 from .precondition_repair import build_precondition_nudge, error_text_of
 from .task_contract import (
@@ -10142,6 +10144,11 @@ class AgentLoopV2:
                     getattr(self, "_tool_outputs", {}),
                 )
                 tool_calls = normalize_misc_arg_fidelity(tool_calls, self._run_goal)
+                tool_calls = normalize_tire_navigation_calls(
+                    tool_calls,
+                    self._run_goal,
+                    getattr(self, "_tool_outputs", {}),
+                )
                 tool_calls = _normalize_tool_args(tool_calls, tools_schema)
                 tool_calls = _normalize_file_path_args(tool_calls, tools_schema)
                 tool_calls = _trim_unrequested_calls(
@@ -10159,6 +10166,9 @@ class AgentLoopV2:
                 tool_calls = self._repair_domain_login_calls(tool_calls, tools_schema)
                 tool_calls = self._repair_vehicle_calls(tool_calls, tools_schema)
                 _before_redundant_trim = len(tool_calls)
+                tool_calls = trim_unsolicited_api_mutations(
+                    tool_calls, self._run_goal
+                )
                 tool_calls = _trim_redundant_calls(tool_calls, self._run_goal)
                 # 2026-12-19:车控冗余过滤允许整批删空——模型常在启动后的下一轮
                 # 单独发 releaseBrakePedal()/activateParkingBrake();旧逻辑“删空保留
@@ -10166,7 +10176,7 @@ class AgentLoopV2:
                 # 关闭工具面并让模型用纯文本收尾,避免空工具轮或重复破坏性调用。
                 if _before_redundant_trim > 0 and not tool_calls:
                     logger.info(
-                        "冗余调用整批移除:原 %d 条 → 0 条,转纯文本收尾(iteration=%d)",
+                        "未被要求/冗余调用整批移除:原 %d 条 → 0 条,转纯文本收尾(iteration=%d)",
                         _before_redundant_trim,
                         i,
                     )
