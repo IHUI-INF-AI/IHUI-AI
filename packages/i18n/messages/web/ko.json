@@ -109,15 +109,6 @@
     "totalTokens": "총 토큰",
     "window": "시간 범위"
   },
-  "knowledgeList": {
-    "title": "지식 베이스",
-    "subtitle": "지식 베이스와 기억 검색",
-    "searchPlaceholder": "지식 베이스 검색...",
-    "searchAriaLabel": "지식 베이스 검색",
-    "searchHint": "키워드를 입력하여 지식 베이스 검색",
-    "empty": "관련 내용을 찾을 수 없습니다",
-    "resultCount": "{count}개의 결과를 찾았습니다"
-  },
   "knowledgeCard": {
     "needRepoName": "저장소 전체 이름(owner/repo)을 입력하세요",
     "needTitleContent": "제목과 내용은 필수입니다",
@@ -973,7 +964,10 @@
         "settleSuccess": "정산 완료",
         "subtitle": "포괄적인의개발문서및API참조",
         "title": "AI인마음페이스테스트",
-        "total": "총 {total}건"
+        "total": "총 {total}건",
+        "summary_totalAmount": "누적 금액",
+        "summary_settledAmount": "정산 완료 금액",
+        "summary_pendingAmount": "정산 대기 금액"
       },
       "subtitle": "포괄적인의개발문서및API참조",
       "title": "에이전트 관리",
@@ -4303,7 +4297,15 @@
       "reject": "거절",
       "searchPlaceholder": "메뉴 이름 검색",
       "title": "메뉴 및 권한",
-      "total": "총 {total}건"
+      "total": "총 {total}건",
+      "type_menu": "메뉴",
+      "type_button": "버튼",
+      "type_group": "그룹",
+      "type_api": "API",
+      "status_draft": "초안",
+      "status_pending": "검토 대기",
+      "status_published": "게시됨",
+      "status_rejected": "반려됨"
     },
     "messageTemplates": {
       "colActions": "작업",
@@ -11422,47 +11424,6 @@
       "warning": "경고"
     }
   },
-  "answerArea": {
-    "audio": {
-      "alt": "오디오 {index}",
-      "close": "닫기",
-      "collapse": "접기",
-      "expand": "펼치기",
-      "next": "다음",
-      "pause": "일시정지",
-      "play": "재생",
-      "playFailed": "오디오 재생 실패",
-      "prev": "이전",
-      "previewAlt": "오디오 {index} 미리보기",
-      "title": "오디오"
-    },
-    "image": {
-      "alt": "이미지 {index}",
-      "close": "닫기",
-      "collapse": "접기",
-      "expand": "펼치기",
-      "next": "다음",
-      "pause": "일시정지",
-      "play": "재생",
-      "playFailed": "이미지 로드 실패",
-      "prev": "이전",
-      "previewAlt": "이미지 {index} 미리보기",
-      "title": "이미지"
-    },
-    "thinking": {
-      "alt": "사고 과정 {index}",
-      "close": "닫기",
-      "collapse": "접기",
-      "expand": "펼치기",
-      "next": "다음",
-      "pause": "일시정지",
-      "play": "재생",
-      "playFailed": "재생 실패",
-      "prev": "이전",
-      "previewAlt": "사고 과정 {index} 미리보기",
-      "title": "사고 과정"
-    }
-  },
   "articles": {
     "allCategories": "All categories",
     "backToList": "뒤로목록",
@@ -13307,7 +13268,10 @@
     "title": "CLI 설정 가져오기",
     "upload": "파일 업로드",
     "uploadHint": "로컬 설정 파일 선택(.db / .json / .toml / .yaml / .env)",
-    "warning": "경고"
+    "warning": "경고",
+    "overwriteDesc": "같은 이름의 공급자가 있으면 새 설정으로 덮어씁니다",
+    "skipDesc": "같은 이름의 공급자가 있으면 기존 설정을 유지하고 건너뜁니다",
+    "cloneDesc": "같은 이름의 공급자가 있으면 새 설정을 사본으로 저장합니다"
   },
   "conversationImport": {
     "commit": "선택 항목 가져오기",
@@ -14359,7 +14323,19 @@
       "title": "알림 설정",
       "loadErrorTitle": "알림 설정을 불러오지 못했습니다",
       "saveErrorTitle": "알림 설정을 저장하지 못했습니다",
-      "retrySave": "다시 저장"
+      "retrySave": "다시 저장",
+      "apiErrorLabel": "API 호출 오류",
+      "quotaWarningLabel": "사용량 경고",
+      "webhookFailureLabel": "Webhook 전송 실패",
+      "weeklyReportLabel": "주간 리포트",
+      "versionUpdateLabel": "버전 업데이트",
+      "billingReminderLabel": "청구 알림",
+      "apiErrorDesc": "API가 계속 오류를 반환하거나 비정상 상태일 때 알림",
+      "quotaWarningDesc": "사용 한도나 잔액이 한도에 가까워질 때 알림",
+      "webhookFailureDesc": "콜백 URL로 전송이 계속 실패할 때 알림",
+      "weeklyReportDesc": "사용량, 비용, 오류 주간 요약 전송",
+      "versionUpdateDesc": "API 또는 플랫폼 새 버전 출시 시 알림",
+      "billingReminderDesc": "청구서 생성, 과금 또는 만료 전에 알림"
     },
     "openNow": "바로 열기",
     "processing": "처리 중...",
@@ -15039,7 +15015,11 @@
     "withdrawSummary": "Withdraw Records",
     "withdrawTitle": "출금",
     "withdrawnAmount": "출금된 금액",
-    "withdrawnCommission": "Withdrawn커미션"
+    "withdrawnCommission": "Withdrawn커미션",
+    "commissionType0": "추천 커미션",
+    "commissionType1": "VIP 커미션",
+    "commissionType2": "트레이더 커미션",
+    "commissionType3": "스킬 수익 배분"
   },
   "distributionCompany": {
     "activeMembers": "활성 멤버",
@@ -15791,7 +15771,9 @@
       "refreshRemoved": "제거됨",
       "refreshChanged": "변경됨",
       "refreshUnchanged": "변경 없음",
-      "refreshNoChange": "변경된 항목 없음"
+      "refreshNoChange": "변경된 항목 없음",
+      "running": "실행 중",
+      "skipped": "건너뜀"
     },
     "orch": {
       "dashboard": "대시보드",
@@ -17179,9 +17161,6 @@
     "subtitle": "펀드 목록, 상세 및 순자산가치 이력",
     "title": "펀드 데이터",
     "viewDetail": "상세"
-  },
-  "grayRelease": {
-    "createSuccess": "생성 성공"
   },
   "h5SharePage": {
     "answerLabel": "답변",
@@ -19312,20 +19291,6 @@
     "keywordAriaLabel": "키워드",
     "mentionTypeAriaLabel": "멘션 유형"
   },
-  "messages": {
-    "empty": "없음메시지",
-    "loading": "로딩 중...",
-    "noData": "없음메시지",
-    "title": "뉴스",
-    "tab": {
-      "comment": "댓글",
-      "favorite": "즐겨찾기",
-      "follow": "팔로워",
-      "like": "좋아요",
-      "notice": "알림",
-      "unknown": "알 수 없음"
-    }
-  },
   "mobileDashboardPage": {
     "dauTrend": {
       "subtitle": "일일 활성 사용자 수 변화 곡선",
@@ -21443,7 +21408,8 @@
     "uninstalled": "{name} 비활성화됨",
     "unpin": "고정 해제",
     "unpinned": "{name} 고정 해제됨",
-    "visit": "공식 사이트"
+    "visit": "공식 사이트",
+    "marketSkillsMarket": "스킬 마켓"
   },
   "points": {
     "rulesText": "포인트 규칙: 작업 완료와 매일 출석으로 포인트를 받을 수 있습니다. 포인트는 상점에서 교환할 수 있으며 교환 후 환불되지 않습니다.",
@@ -22190,7 +22156,14 @@
       "expiringSoon": "{count}개 곧 만료",
       "expiresAt": "{time}에 만료",
       "rate7d": "최근 7일 성공률",
-      "rateUnknown": "미상"
+      "rateUnknown": "미상",
+      "healthHealthy": "정상",
+      "healthWarning": "주의 필요",
+      "healthCritical": "심각",
+      "healthUnknown": "알 수 없음",
+      "sourceCookie": "게시 Cookie",
+      "sourceToken": "게시 토큰",
+      "sourceCheckin": "출석 증빙"
     },
     "workspace": {
       "title": "Douyin 작품 보관함",
@@ -23703,25 +23676,6 @@
       "user": "사용자"
     }
   },
-  "supportNewTicketForm": {
-    "cancel": "취소",
-    "categoryLabel": "카테고리",
-    "categoryPlaceholder": "카테고리 선택",
-    "descLabel": "문제 설명",
-    "descPlaceholder": "문제를 자세히 설명해 주세요 (최소 10자)",
-    "errDescMin": "설명은 최소 10자 이상이어야 합니다",
-    "errTitleMin": "제목은 최소 2자 이상이어야 합니다",
-    "priorityLabel": "우선순위",
-    "submit": "티켓 제출",
-    "titleLabel": "제목",
-    "titlePlaceholder": "문제를 간단히 설명해 주세요",
-    "priority": {
-      "high": "높음",
-      "low": "낮음",
-      "medium": "보통",
-      "urgent": "긴급"
-    }
-  },
   "swarmTopology": {
     "dispatchStatus": {
       "cancelled": "취소됨",
@@ -24012,35 +23966,6 @@
     "darkMode": "깊은색템플릿방식",
     "lightMode": "라이트템플릿방식"
   },
-  "ticketDetailDialog": {
-    "adminRole": "지원",
-    "commentsLabel": "소통 기록",
-    "descriptionLabel": "문제 설명",
-    "myRating": "내 평가",
-    "noComments": "답변이 없습니다",
-    "priorityPrefix": "우선순위: ",
-    "ratingCommentPlaceholder": "평가 메모(선택)",
-    "replyLabel": "추가 답변",
-    "replyPlaceholder": "추가 내용을 입력하세요...",
-    "send": "전송",
-    "serviceRating": "서비스 평가",
-    "statusPrefix": "상태: ",
-    "submitRating": "평가 제출",
-    "userRole": "나",
-    "priority": {
-      "high": "높음",
-      "low": "낮음",
-      "medium": "중간",
-      "urgent": "긴급"
-    },
-    "status": {
-      "closed": "종료됨",
-      "open": "처리 중",
-      "pending": "대기 중",
-      "rejected": "반려됨",
-      "resolved": "해결됨"
-    }
-  },
   "title": "관리 대시보드",
   "tokenValue": {
     "colAgent": "Agent",
@@ -24091,15 +24016,6 @@
     "uploadLabel": "PDF 파일을 클릭하거나 드래그하여 업로드",
     "convert": "변환",
     "merge": "반영하기"
-  },
-  "topics": {
-    "empty": "주의제가 없습니다",
-    "lessonCount": "{count}개의 강의",
-    "loading": "로딩 중...",
-    "search": "토픽 검색",
-    "subtitle": "포괄적인의개발문서및API참조",
-    "title": "특집관리",
-    "total": "총 {total}개"
   },
   "useCasesAiEdu": {
     "about": "강좌 정보",
@@ -26344,15 +26260,9 @@
   },
   "bookmark": {
     "type": {
-      "course": "강의",
-      "article": "아티클",
-      "post": "게시글",
-      "note": "노트",
       "other": "기타"
     },
-    "title": "내 즐겨찾기",
-    "empty": "즐겨찾기 없음",
-    "remove": "제거"
+    "title": "내 즐겨찾기"
   },
   "certList": {
     "empty": "자격증 없음",
@@ -26388,7 +26298,6 @@
     "priceRange": "가격대",
     "reset": "초기화",
     "apply": "적용",
-    "retry": "다시 시도",
     "empty": "강의 없음",
     "instructor": "강사",
     "free": "무료"
@@ -26408,10 +26317,6 @@
     "correctAnswer": "정답"
   },
   "favorite": {
-    "tabAll": "전체",
-    "tabCourse": "강의",
-    "tabLive": "라이브",
-    "tabArticle": "아티클",
     "title": "내 즐겨찾기",
     "empty": "즐겨찾기 없음"
   },
@@ -26535,8 +26440,7 @@
     "url": "공유 링크",
     "code": "공유 코드",
     "expireAt": "만료 시간",
-    "shareNow": "지금 공유",
-    "detail": "세부 사항 제출하기"
+    "shareNow": "지금 공유"
   },
   "vipBenefit": {
     "title": "VIP 혜택"
@@ -26773,7 +26677,6 @@
   },
   "coupon": {
     "title": "쿠폰",
-    "retry": "다시 시도",
     "empty": "쿠폰이 없습니다",
     "minSpend": "{amount} 이상 주문 시 사용 가능",
     "validUntil": "유효 기간"
@@ -26973,7 +26876,6 @@
   "taskCenter": {
     "title": "작업 센터",
     "subtitle": "작업을 완료하고 보상을 받으세요",
-    "retry": "다시 시도",
     "empty": "작업이 없습니다",
     "progress": "{current}/{target}",
     "claimed": "수령 완료",
@@ -30579,7 +30481,11 @@
     "batchPendingReview": "검토 대기",
     "batchVerified": "확인 완료",
     "batchRejected": "반려됨",
-    "batchUnknown": "알 수 없음"
+    "batchUnknown": "알 수 없음",
+    "kindAttendance": "근태",
+    "kindLeave": "휴가",
+    "kindOvertime": "초과근무",
+    "kindOutgoing": "외출"
   },
   "adminOrgGovernance": {
     "version": "버전",
@@ -30627,7 +30533,11 @@
     "policyTrail": "정책 기록",
     "trailNote": "정책 행의 업데이트 시간과 상태 표시",
     "emptyTrail": "기록 없음",
-    "policyKey": "정책 키"
+    "policyKey": "정책 키",
+    "policyModelAllowlist": "모델 허용 목록",
+    "policyFeatureFlags": "기능 플래그",
+    "policySpendBudgetDaily": "일일 지출 예산",
+    "policyDataRetentionDays": "데이터 보존 일수"
   },
   "superAgent": {
     "verdictAct": "조치",
