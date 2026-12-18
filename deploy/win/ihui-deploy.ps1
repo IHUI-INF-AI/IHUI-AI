@@ -4091,6 +4091,30 @@ New-BackupDir
 Set-Location $Root
 
 if (-not $dryrun) { Get-DeployLock }     # 仅实际构建占用;dryrun 只读裸查不占锁
+try {
+    $__bootSinceMs = [int]((Get-Date) - ([datetime]$ScriptStartIso)).TotalMilliseconds
+    $__bidMs = if ($null -ne $script:IhuiLockBootIdLastMs) { [int]$script:IhuiLockBootIdLastMs } else { -1 }
+    $__bidSrc = if ($script:IhuiLockBootIdSrc) { [string]$script:IhuiLockBootIdSrc } else { '?' }
+    Log ("[BOOT-TIME] 自脚本起算→取锁完成 $__bootSinceMs ms(bootId $__bidMs ms/$__bidSrc; 其中取锁前 $($__bootSinceMs - $__bidMs) ms)")
+} catch { }
+# ── 陈旧锁文件回收(2026-12-18)── 换锁时每次改名留一枚 *.stale-*，此前无人回收(实测已积 2300+ 枚)。
+# 只删 8 小时前的，且整目录保留最近 40 枚供事后取证；删除失败静默跳过(回收不是部署前置条件)。
+try {
+    $__gcDir = Split-Path -Parent $DeployLock
+    $__staleAll = @(Get-ChildItem -LiteralPath $__gcDir -Force -Filter '*.stale-*' -ErrorAction SilentlyContinue | Sort-Object LastWriteTimeUtc)
+    $__gcCut = [int]$__staleAll.Count - 40
+    if ($__gcCut -gt 0) {
+        $__gcBefore = (Get-Date).ToUniversalTime().AddHours(-8)
+        $__gcN = 0
+        for ($__gi = 0; $__gi -lt $__gcCut; $__gi++) {
+            $__f = $__staleAll[$__gi]
+            if ($__f.LastWriteTimeUtc -lt $__gcBefore) {
+                try { Remove-Item -LiteralPath $__f.FullName -Force -ErrorAction Stop; $__gcN++ } catch { }
+            }
+        }
+        if ($__gcN -gt 0) { Log "[BOOT-TIME] 陈旧锁文件回收 $__gcN 枚(余 $($__staleAll.Count - $__gcN) 枚)" }
+    }
+} catch { }
 
 if ($rollbackOnly) {
     try {
