@@ -1,10 +1,12 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { describe, expect, it, vi } from 'vitest'
 
 import {
   buildTpassAuthorizeUrl,
+  preferredOAuthClients,
   probeTpassSso,
   recoverEtaxSessionViaSso,
   type RecoveryHttpGet,
@@ -30,7 +32,16 @@ function makeCreds(): TaxCredentials {
         domain: 'chinatax.gov.cn',
         path: '/',
       },
+      {
+        name: 'token',
+        value: 'parent-domain-old-token',
+        domain: 'chinatax.gov.cn',
+        path: '/',
+      },
     ],
+    localStorage: {
+      xwcj_tpass_token: 'tpass_weadc9f99bf545dabaf46dwc6b249fp5',
+    },
   }
 }
 
@@ -50,7 +61,7 @@ describe('税局会话统一认证 SSO 自动复活', () => {
         return ok({
           status: 302,
           location:
-            'https://etax.jilin.chinatax.gov.cn:8443/szc/szzh/sjswszzh/tpass/code?code=fresh-code&state=test',
+            'https://etax.jilin.chinatax.gov.cn:8443/mhzx/api/mh/tpass/code?code=fresh-code&state=test',
         })
       }
       return ok({
@@ -73,7 +84,18 @@ describe('税局会话统一认证 SSO 自动复活', () => {
     expect(calls[0]?.url).toContain('/api/v1.0/auth/oauth2/login?')
     expect(calls[0]?.url).toContain('response_type=code')
     expect(calls[0]?.headers.Cookie).toContain('token=sso-token-value')
+    expect(calls[0]?.headers.Cookie).not.toContain('parent-domain-old-token')
     expect(calls[1]?.url).toContain('code=fresh-code')
+  })
+
+  it('按当前业务 Cookie 选择门户 mhzx 客户端，缺失时可回退 szc 客户端', () => {
+    expect(preferredOAuthClients(makeCreds())[0]?.key).toBe('mhzx')
+    const szcCreds = makeCreds()
+    szcCreds.localStorage = { xwcj_tpass_token: 'tpass_g6x9dxdrx94847xr9556584ab65rg5bb' }
+    szcCreds.cookies = szcCreds.cookies?.filter(
+      (c) => c.name !== 'tpass_weadc9f99bf545dabaf46dwc6b249fp5',
+    )
+    expect(preferredOAuthClients(szcCreds)[0]?.key).toBe('szc')
   })
 
   it('SSO 已过期跳回统一认证登录页时不伪造成功，也不打回调', async () => {
@@ -89,7 +111,7 @@ describe('税局会话统一认证 SSO 自动复活', () => {
     expect(res.ssoAlive).toBe(false)
     expect(res.updatedCreds).toBeNull()
     expect(res.reason).toContain('SSO 会话已过期')
-    expect(get).toHaveBeenCalledTimes(1)
+    expect(get).toHaveBeenCalledTimes(2)
   })
 
   it('回调被 WAF 412 拦截时返回失败而非误判恢复', async () => {
@@ -100,7 +122,7 @@ describe('税局会话统一认证 SSO 自动复活', () => {
         return ok({
           status: 302,
           location:
-            'https://etax.jilin.chinatax.gov.cn:8443/szc/szzh/sjswszzh/tpass/code?code=c1&state=test',
+            'https://etax.jilin.chinatax.gov.cn:8443/mhzx/api/mh/tpass/code?code=c1&state=test',
         })
       }
       return ok({ status: 412, body: '<html>waf</html>' })
@@ -113,19 +135,19 @@ describe('税局会话统一认证 SSO 自动复活', () => {
 
   it('没有统一认证 SSO Cookie 时不发任何请求', async () => {
     const creds = makeCreds()
-    creds.cookies = creds.cookies?.filter((c) => c.domain !== 'tpass.jilin.chinatax.gov.cn')
+    creds.cookies = creds.cookies?.filter((c) => c.name !== 'token')
     const get: RecoveryHttpGet = vi.fn(async () => ok({ status: 500 }))
     const res = await recoverEtaxSessionViaSso(creds, { get })
     expect(res.recovered).toBe(false)
     expect(get).not.toHaveBeenCalled()
   })
 
-  it('授权地址携带电子税务局客户端标识与回调地址', () => {
+  it('授权地址携带门户 mhzx 客户端标识与回调地址', () => {
     const url = buildTpassAuthorizeUrl('abc123')
     expect(url).toContain('https://tpass.jilin.chinatax.gov.cn:8443/api/v1.0/auth/oauth2/login?')
-    expect(url).toContain('client_id=g6x9dxdrx94847xr9556584ab65rg5bb')
+    expect(url).toContain('client_id=weadc9f99bf545dabaf46dwc6b249fp5')
     expect(url).toContain(
-      encodeURIComponent('https://etax.jilin.chinatax.gov.cn:8443/szc/szzh/sjswszzh/tpass/code'),
+      encodeURIComponent('https://etax.jilin.chinatax.gov.cn:8443/mhzx/api/mh/tpass/code'),
     )
     expect(url).toContain('state=abc123')
   })
@@ -135,7 +157,7 @@ describe('税局会话统一认证 SSO 自动复活', () => {
       ok({
         status: 302,
         location:
-          'https://etax.jilin.chinatax.gov.cn:8443/szc/szzh/sjswszzh/tpass/code?code=ok&state=s',
+          'https://etax.jilin.chinatax.gov.cn:8443/mhzx/api/mh/tpass/code?code=ok&state=s',
       }),
     )
     const alive = await probeTpassSso(makeCreds(), { get: aliveGet, state: 's' })
@@ -147,4 +169,23 @@ describe('税局会话统一认证 SSO 自动复活', () => {
     const dead = await probeTpassSso(makeCreds(), { get: deadGet, state: 's' })
     expect(dead.alive).toBe(false)
   })
+
+  it('SSO 探针首选客户端被拒后自动换下一个客户端确认', async () => {
+    let n = 0
+    const get: RecoveryHttpGet = vi.fn(async () => {
+      n += 1
+      if (n === 1) {
+        return ok({ status: 302, location: 'https://tpass.jilin.chinatax.gov.cn:8443/#/login' })
+      }
+      return ok({
+        status: 302,
+        location:
+          'https://etax.jilin.chinatax.gov.cn:8443/szc/szzh/sjswszzh/tpass/code?code=ok&state=s',
+      })
+    })
+    const alive = await probeTpassSso(makeCreds(), { get, state: 's' })
+    expect(alive.alive).toBe(true)
+    expect(get).toHaveBeenCalledTimes(2)
+  })
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
