@@ -4,11 +4,12 @@
 
 'use client'
 
+import { useLocale, useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 import { Loader2, Upload } from 'lucide-react'
 import { summarizeDiff, type SpecDiffSummary } from '@/gen-ui/spec/diff'
 import type { PageSpecHistoryEntry, PageSpecHistoryState, PageSpecMeta } from '@/gen-ui/spec/store'
-import { formatMetaTime, SPEC_SOURCE_LABEL } from '../gen-ui-shared'
+import { formatMetaTime, SPEC_SOURCE_KEYS } from '../gen-ui-shared'
 
 interface SpecHistoryPanelProps {
   history?: PageSpecHistoryState
@@ -41,14 +42,16 @@ export function SpecHistoryPanel({
   rollbackPending,
   onRollback,
 }: SpecHistoryPanelProps) {
+  const t = useTranslations('genUiPanels')
+  const locale = useLocale()
   return (
     <div data-testid="gen-ui-history-panel" className="space-y-2 rounded-xl p-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <span className="text-label font-medium">
-          版本历史{history ? `（${history.entries.length}）` : ''}
+          {history ? t('historyTitleCount', { count: history.entries.length }) : t('historyTitle')}
         </span>
         <span className="text-size-caption text-muted-foreground">
-          发布/回滚覆盖生产前自动归档，最多保留 20 版
+          {t('historyArchiveHint')}
         </span>
       </div>
 
@@ -58,28 +61,23 @@ export function SpecHistoryPanel({
           className="space-y-0.5 rounded-md bg-muted/40 px-2 py-1.5 text-size-caption"
         >
           {metaLoading ? (
-            <div className="text-muted-foreground">读取当前生产版来源…</div>
+            <div className="text-muted-foreground">{t('loadingCurrentSource')}</div>
           ) : meta ? (
             <>
               <div>
-                当前生产版来源：
-                <span className="font-medium">{SPEC_SOURCE_LABEL[meta.source]}</span>
-                {' · '}
-                {meta.actor}
-                {' · '}
-                {formatMetaTime(meta.at)}
+                {t('currentSource', { source: t(SPEC_SOURCE_KEYS[meta.source]), actor: meta.actor, time: formatMetaTime(meta.at, locale) })}
               </div>
-              {meta.model && <div>模型：{meta.model}</div>}
+              {meta.model && <div>{t('modelPrefix', { model: meta.model })}</div>}
               {meta.instruction && (
                 <div className="truncate" title={meta.instruction}>
-                  指令：{meta.instruction}
+                  {t('instructionPrefix', { instruction: meta.instruction })}
                 </div>
               )}
-              {meta.note && <div>备注：{meta.note}</div>}
+              {meta.note && <div>{t('notePrefix', { note: meta.note })}</div>}
             </>
           ) : (
             <div className="text-muted-foreground">
-              当前生产版来源：未记录（旧版发布时还没有来源信息）
+              {t('currentSourceUnrecorded')}
             </div>
           )}
         </div>
@@ -88,7 +86,7 @@ export function SpecHistoryPanel({
       {historyLoading ? (
         <div className="flex items-center text-size-caption text-muted-foreground">
           <Loader2 className="mr-1 h-3 w-3 animate-spin" />
-          读取历史…
+          {t('loadingHistory')}
         </div>
       ) : history && history.entries.length > 0 ? (
         <ul className="max-h-56 space-y-1 overflow-y-auto pr-1">
@@ -106,11 +104,11 @@ export function SpecHistoryPanel({
                   </span>
                   <span className="text-size-caption text-muted-foreground">
                     {entry.savedAt
-                      ? new Date(entry.savedAt).toLocaleString('zh-CN', { hour12: false })
-                      : '时间未知'}
+                      ? new Date(entry.savedAt).toLocaleString(locale, { hour12: false })
+                      : t('timeUnknown')}
                   </span>
                   <span className="rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
-                    {entry.action === 'rollback' ? '被回滚覆盖' : '被发布覆盖'}
+                    {entry.action === 'rollback' ? t('overwrittenByRollback') : t('overwrittenByPublish')}
                   </span>
                   <Button
                     variant="outline"
@@ -120,7 +118,7 @@ export function SpecHistoryPanel({
                     disabled={busy}
                     className="ml-auto rounded-md border border-line-container px-2 py-1 text-size-caption text-primary hover:bg-primary/5 disabled:opacity-50"
                   >
-                    回滚
+                    {t('rollback')}
                   </Button>
                 </div>
                 <div className="font-[weight:inherit] break-all text-label" title={title}>
@@ -133,18 +131,18 @@ export function SpecHistoryPanel({
                   {entry.meta ? (
                     <>
                       <div>
-                        来源：{SPEC_SOURCE_LABEL[entry.meta.source]} · {entry.meta.actor}
-                        {entry.meta.model ? ` · 模型 ${entry.meta.model}` : ''}
+                        {t('sourceLine', { source: t(SPEC_SOURCE_KEYS[entry.meta.source]), actor: entry.meta.actor })}
+                        {entry.meta.model ? ` · ${t('modelPrefix', { model: entry.meta.model })}` : ''}
                       </div>
                       {entry.meta.instruction && (
                         <div className="truncate" title={entry.meta.instruction}>
-                          指令：{entry.meta.instruction}
+                          {t('instructionPrefix', { instruction: entry.meta.instruction })}
                         </div>
                       )}
-                      {entry.meta.note && <div>备注：{entry.meta.note}</div>}
+                      {entry.meta.note && <div>{t('notePrefix', { note: entry.meta.note })}</div>}
                     </>
                   ) : (
-                    <div>来源：未记录</div>
+                    <div>{t('sourceUnrecorded')}</div>
                   )}
                 </div>
               </li>
@@ -154,13 +152,13 @@ export function SpecHistoryPanel({
       ) : (
         <p className="text-size-caption text-muted-foreground">
           {published
-            ? '还没有历史版本；下次发布覆盖前会归档当前生产版。'
-            : '尚未发布，没有历史版本。'}
+            ? t('noHistoryPublished')
+            : t('noHistoryUnpublished')}
         </p>
       )}
 
       {historyError && (
-        <p className="text-size-caption text-destructive">历史读取失败：{historyError}</p>
+        <p className="text-size-caption text-destructive">{t('historyLoadFailed', { error: historyError })}</p>
       )}
       {history && history.errors.length > 0 && (
         <p className="text-size-caption text-destructive">
@@ -174,9 +172,7 @@ export function SpecHistoryPanel({
           className="space-y-2 rounded-md bg-amber-500/5 p-2"
         >
           <p className="text-size-caption">
-            确认回滚到 v{pendingRollback.version}「
-            {pendingRollback.spec.title?.fallback || pendingRollback.spec.id}
-            」？当前生产版会先写入历史，草稿会被这个版本覆盖。
+            {t('confirmRollback', { version: pendingRollback.version, title: pendingRollback.spec.title?.fallback || pendingRollback.spec.id })}
           </p>
           <div
             data-testid="gen-ui-history-confirm-meta"
@@ -184,17 +180,16 @@ export function SpecHistoryPanel({
           >
             {pendingRollback.meta ? (
               <>
-                目标版本来源：{SPEC_SOURCE_LABEL[pendingRollback.meta.source]} ·{' '}
-                {pendingRollback.meta.actor} · {formatMetaTime(pendingRollback.meta.at)}
-                {pendingRollback.meta.model ? ` · 模型 ${pendingRollback.meta.model}` : ''}
+                {t('targetSource', { source: t(SPEC_SOURCE_KEYS[pendingRollback.meta.source]), actor: pendingRollback.meta.actor, time: formatMetaTime(pendingRollback.meta.at, locale) })}
+                {pendingRollback.meta.model ? ` · ${t('modelPrefix', { model: pendingRollback.meta.model })}` : ''}
                 {pendingRollback.meta.instruction && (
                   <span className="block truncate" title={pendingRollback.meta.instruction}>
-                    指令：{pendingRollback.meta.instruction}
+                    {t('instructionPrefix', { instruction: pendingRollback.meta.instruction })}
                   </span>
                 )}
               </>
             ) : (
-              '目标版本来源：未记录'
+              t('targetSourceUnrecorded')
             )}
           </div>
           <div
@@ -204,7 +199,7 @@ export function SpecHistoryPanel({
             {liveLoading ? (
               <p className="flex items-center text-muted-foreground">
                 <Loader2 className="mr-1 h-3 w-3 animate-spin" />
-                正在读取当前生产版…
+                {t('loadingCurrentLive')}
               </p>
             ) : rollbackDiff ? (
               <>
@@ -218,13 +213,13 @@ export function SpecHistoryPanel({
                 )}
                 {rollbackDiff.status === 'same' && (
                   <p className="text-muted-foreground">
-                    目标版本与当前生产版一致，回滚不会改变线上内容。
+                    {t('rollbackSameLive')}
                   </p>
                 )}
               </>
             ) : (
               <p className="text-muted-foreground">
-                当前生产版尚未发布或读取失败；确认后会把目标版本直接发布为生产版。
+                {t('rollbackNoLive')}
               </p>
             )}
           </div>
@@ -239,10 +234,10 @@ export function SpecHistoryPanel({
               ) : (
                 <Upload className="mr-1 h-4 w-4" />
               )}
-              确认回滚
+              {t('confirmRollbackButton')}
             </Button>
             <Button variant="ghost" onClick={() => onRequestRollback(null)}>
-              取消
+              {t('cancel')}
             </Button>
           </div>
         </div>

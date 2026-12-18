@@ -22,17 +22,20 @@ export function pretty(value: string): string {
   }
 }
 
-export const SPEC_SOURCE_LABEL: Record<PageSpecSource, string> = {
-  manual: '手动发布',
-  'ai-generate': 'AI 生成',
-  'ai-revise': 'AI 修订',
-  rollback: '回滚',
+export const SPEC_SOURCE_KEYS: Record<
+  PageSpecSource,
+  'sourceManual' | 'sourceAiGenerate' | 'sourceAiRevise' | 'sourceRollback'
+> = {
+  manual: 'sourceManual',
+  'ai-generate': 'sourceAiGenerate',
+  'ai-revise': 'sourceAiRevise',
+  rollback: 'sourceRollback',
 }
 
-export function formatMetaTime(value?: string): string {
-  if (!value) return '时间未记录'
+export function formatMetaTime(value?: string, locale = 'zh-CN'): string {
+  if (!value) return ''
   const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString('zh-CN', { hour12: false })
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString(locale, { hour12: false })
 }
 
 export const TEXTAREA_CLASS =
