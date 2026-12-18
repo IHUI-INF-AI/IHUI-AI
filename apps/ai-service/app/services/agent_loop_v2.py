@@ -217,6 +217,7 @@ from .engine_tool_bridge import capability_equivalent as _capability_equivalent
 from .multi_action_guard import (
     build_completion_nudge,
     build_write_intent_nudge,
+    extract_tool_field,
     is_multi_action_goal,
     is_write_intent_goal,
     normalize_content_fidelity,
@@ -224,6 +225,7 @@ from .multi_action_guard import (
     normalize_scoped_exploration_calls,
     normalize_social_content,
     normalize_sort_intent,
+    normalize_travel_airport_codes,
     normalize_target_name_fidelity,
     normalize_tire_navigation_calls,
     required_action_count,
@@ -3556,6 +3558,9 @@ class AgentLoopV2:
         # 业务回执账本(2026-12-14):按工具名保存最近一次成功输出,供“读结果→
         # 写参数回填”的确定性尾步使用(轮胎店地址、排序后文本等)。
         self._tool_outputs: dict[str, Any] = {}
+        # 城市→最近机场代码(2026-12-19):get_nearest_airport_by_city 成功回执
+        # 累积成映射,供 get_flight_cost/book_flight 把城市名或错代码纠正为实查值。
+        self._airport_by_city: dict[str, str] = {}
         # 已尝试动作账本(2026-12-04 补):失败也算“这一步试过了”,补步判据用它
         # 去重 —— 否则工具失败后每轮都再逼一次,把短问答拖成重试循环。
         self._attempted_tool_signatures: list[tuple[str, str]] = []
@@ -4173,6 +4178,7 @@ class AgentLoopV2:
         # 的所指;判分逐条比对,不能让模型每轮重新 ls 猜一遍。
         self._focus_file = getattr(self, "_focus_file", "")
         self._focus_folders = list(getattr(self, "_focus_folders", []))
+        self._airport_by_city = dict(getattr(self, "_airport_by_city", {}))
         # 业务回执跨用户轮保留:同一会话的“fill that in / 用排序结果发推”
         # 必须在下一轮还能读到上一轮的工具结果;它不是幂等台账,不随 run 清零。
         self._no_progress_state = {}
@@ -4522,6 +4528,10 @@ class AgentLoopV2:
             if not name:
                 continue
             succeeded = self._tool_result_succeeded(tr)
+            if succeeded:
+                self._remember_travel_facts(
+                    name, args_by_id.get(tr.tool_call_id, {}), tr.result
+                )
             if name not in meta:
                 # 尝试账本无论成败都记(补步去重用);完成账本只记成功。
                 self._attempted_tool_signatures.append(
@@ -4560,6 +4570,24 @@ class AgentLoopV2:
                 self._executed_tool_signatures.append(
                     (inner, _fingerprint(args_by_id.get(tr.tool_call_id, {})))
                 )
+
+    def _remember_travel_facts(
+        self, name: str, args: Any, result: Any
+    ) -> None:
+        """记住查到的“城市→最近机场代码”,供后续询价/订票参数校正。"""
+        if str(name or "").strip().lower() != "get_nearest_airport_by_city":
+            return
+        if not isinstance(args, dict):
+            return
+        location = str(args.get("location") or "").strip()
+        if not location:
+            return
+        code = extract_tool_field(result, "nearest_airport")
+        if not code:
+            code = extract_tool_field(result, "airport_code")
+        text = str(code or "").strip().upper()
+        if location and text:
+            self._airport_by_city[location.lower()] = text
 
     def _remember_file_focus(self, name: str, args: Any) -> None:
         """记住文件域动作的“当前目标文件/目录”,供下一轮消解“那个文件”。"""
@@ -10144,7 +10172,16 @@ class AgentLoopV2:
                     self._run_goal,
                     getattr(self, "_tool_outputs", {}),
                 )
-                tool_calls = normalize_misc_arg_fidelity(tool_calls, self._run_goal)
+                tool_calls = normalize_misc_arg_fidelity(
+                    tool_calls,
+                    self._run_goal,
+                    getattr(self, "_tool_outputs", {}),
+                )
+                tool_calls = normalize_travel_airport_codes(
+                    tool_calls,
+                    self._run_goal,
+                    getattr(self, "_airport_by_city", {}),
+                )
                 tool_calls = normalize_scoped_exploration_calls(
                     tool_calls, self._run_goal
                 )

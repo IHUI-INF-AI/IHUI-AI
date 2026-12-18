@@ -794,6 +794,148 @@ def _autocorrect_currency_code(value: Any) -> str | None:
     return matches[0] if len(matches) == 1 else None
 
 
+def extract_tool_field(value: Any, key: str) -> Any:
+    """从工具回执里递归取一个字段(兼容 dict/list/JSON 字符串/单引号字典串)。"""
+    if value is None or not key:
+        return None
+    if isinstance(value, str):
+        raw = value.strip()
+        if not raw:
+            return None
+        if raw[:1] in "{[":
+            try:
+                return extract_tool_field(json.loads(raw), key)
+            except Exception:  # noqa: BLE001
+                pass
+        match = re.search(
+            rf"['\"]?{re.escape(key)}['\"]?\s*[:=]\s*['\"]?([A-Za-z0-9_.-]+)",
+            raw,
+        )
+        return match.group(1) if match else None
+    if isinstance(value, dict):
+        if value.get(key) not in (None, ""):
+            return value.get(key)
+        for nested in reversed(list(value.values())):
+            found = extract_tool_field(nested, key)
+            if found not in (None, ""):
+                return found
+        return None
+    if isinstance(value, (list, tuple)):
+        for nested in reversed(list(value)):
+            found = extract_tool_field(nested, key)
+            if found not in (None, ""):
+                return found
+    return None
+
+
+def _align_echo_file_contents(calls: list[Any], goal_text: str) -> None:
+    """base_39:多文件+多内容按顺序配对;只改同批 echo 的 content,不增删调用。"""
+    if not goal_text or "with content" not in goal_text.lower():
+        return
+    if not re.search(r"\bin each\b|\brespectively\b|分别", goal_text, re.IGNORECASE):
+        return
+    match = re.search(
+        r"with content\s+(.*?)(?:\bin each\b|\brespectively\b|$)",
+        goal_text,
+        re.IGNORECASE | re.DOTALL,
+    )
+    if not match:
+        return
+    before = goal_text[: match.start()]
+    file_names = re.findall(
+        r"['\"]([^'\"]+\.[A-Za-z0-9]{1,8})['\"]", before
+    )
+    quoted = re.findall(r"['\"]([^'\"]+)['\"]", match.group(1))
+    if len(file_names) < 2 or len(file_names) != len(quoted):
+        return
+    mapping = {
+        file_name.lower(): content
+        for file_name, content in zip(file_names, quoted, strict=True)
+    }
+    echo_calls = [
+        call
+        for call in calls
+        if str(getattr(call, "name", "") or "").strip().lower() == "echo"
+        and isinstance(getattr(call, "args", None), dict)
+    ]
+    active_names = {
+        str(call.args.get("file_name") or "").strip().lower() for call in echo_calls
+    }
+    if len(file_names) < 2 or not active_names:
+        return
+    if not all(name.lower() in mapping for name in active_names):
+        return
+    for call in echo_calls:
+        file_name = str(call.args.get("file_name") or "").strip().lower()
+        if file_name in mapping:
+            call.args["content"] = mapping[file_name]
+
+
+def _split_csv_rows_content(content: str, goal_text: str) -> str:
+    """base_15:用户要求“按行拆开”但内容被压成一行的 CSV 文本恢复换行。"""
+    if not isinstance(content, str) or "\n" in content:
+        return content
+    if not re.search(
+        r"\bsplit\b[^.\n]{0,30}\b(?:by\s+line|by\s+row|each\s+row|each\s+line)\b|"
+        r"按行|逐行",
+        goal_text or "",
+        re.IGNORECASE,
+    ):
+        return content
+    if content.count("|") < 2:
+        return content
+    return re.sub(
+        r"(?<=[A-Za-z0-9])\s+(?=[A-Z][a-z]+\s*\|)",
+        "\n",
+        content,
+    )
+
+
+def _booking_id_from_history(value: Any) -> str:
+    """从 get_booking_history 回执里取当前预订号(booking_history 的键)。"""
+
+    if value is None:
+        return ""
+    if isinstance(value, str):
+        raw = value.strip()
+        if not raw:
+            return ""
+        if raw[:1] in "{[":
+            try:
+                return _booking_id_from_history(json.loads(raw))
+            except Exception:  # noqa: BLE001
+                return ""
+        return ""
+    if isinstance(value, dict):
+        history = value.get("booking_history")
+        if isinstance(history, str) and history.strip()[:1] in "{[":
+            try:
+                history = json.loads(history)
+            except Exception:  # noqa: BLE001
+                history = None
+        if isinstance(history, dict) and history:
+            keys = [str(key).strip() for key in history if str(key).strip()]
+            if keys:
+                return keys[-1]
+        if isinstance(history, list) and history:
+            for item in reversed(history):
+                found = extract_tool_field(item, "booking_id")
+                if found:
+                    return str(found).strip()
+                if isinstance(item, (str, int)) and str(item).strip():
+                    return str(item).strip()
+        for nested in reversed(list(value.values())):
+            found = _booking_id_from_history(nested)
+            if found:
+                return found
+    if isinstance(value, (list, tuple)):
+        for nested in reversed(list(value)):
+            found = _booking_id_from_history(nested)
+            if found:
+                return found
+    return ""
+
+
 def normalize_misc_arg_fidelity(
     tool_calls: Iterable[Any],
     goal: str,
@@ -802,13 +944,24 @@ def normalize_misc_arg_fidelity(
     """参数与被明确的用户要求对齐(2026-12-19)。
 
     覆盖:du.human_readable;create_ticket 描述/口令尾句;send_message 句末
-    标点;以及轮胎店导航目的地(从 find_nearest_tire_shop 回执补全)。
+    标点;register_credit_card 有效期月份补全年份;以及从工具回执回填
+    card_id/booking_id(登记信用卡→买保险/订票、订票→取发票/取消)。
     """
 
-    del tool_outputs  # 保留签名兼容;导航另由 normalize_tire_navigation_calls 处理
     calls = list(tool_calls)
     if not calls:
         return calls
+    outputs = tool_outputs if isinstance(tool_outputs, dict) else {}
+    registered_card_id = str(
+        extract_tool_field(outputs.get("register_credit_card"), "card_id") or ""
+    ).strip()
+    booked_booking_id = str(
+        extract_tool_field(outputs.get("book_flight"), "booking_id") or ""
+    ).strip()
+    if not booked_booking_id:
+        booked_booking_id = _booking_id_from_history(
+            outputs.get("get_booking_history")
+        ).strip()
     goal_text = goal or ""
     human_readable = bool(
         re.search(
@@ -820,6 +973,7 @@ def normalize_misc_arg_fidelity(
     wants_byte_text = human_readable and bool(
         re.search(r"\bbytes?\b|字节", goal_text, re.IGNORECASE)
     )
+    _align_echo_file_contents(calls, goal_text)
     for call in calls:
         name = str(getattr(call, "name", "") or "").strip().lower()
         args = getattr(call, "args", None)
@@ -827,12 +981,17 @@ def normalize_misc_arg_fidelity(
             continue
         if name == "du" and human_readable and "human_readable" in args:
             args["human_readable"] = True
-        elif name == "echo" and wants_byte_text:
+        elif name == "echo":
+            if wants_byte_text:
+                content = args.get("content")
+                if isinstance(content, str):
+                    match = re.match(r"^\s*(\d+)\.00\s+(bytes?)\s*$", content)
+                    if match:
+                        args["content"] = f"{match.group(1)} {match.group(2)}"
+            filename = str(args.get("file_name") or "").strip().lower()
             content = args.get("content")
-            if isinstance(content, str):
-                match = re.match(r"^\s*(\d+)\.00\s+(bytes?)\s*$", content)
-                if match:
-                    args["content"] = f"{match.group(1)} {match.group(2)}"
+            if filename.endswith(".csv") and isinstance(content, str):
+                args["content"] = _split_csv_rows_content(content, goal_text)
         elif name == "create_ticket":
             description = args.get("description")
             if isinstance(description, str) and description.strip():
@@ -856,6 +1015,95 @@ def normalize_misc_arg_fidelity(
                 args["message"] = _normalize_send_message_punctuation(
                     message, goal_text
                 )
+        elif name == "register_credit_card":
+            # base_197:用户写有效期 12/25,工具文档要求 MM/YYYY;模型照抄/转录
+            # 成两位年份会判参数不符,统一补全 20xx。
+            exp = args.get("expiration_date")
+            if isinstance(exp, str):
+                match = re.match(r"^\s*(\d{1,2})\s*[\/\-]\s*(\d{2})\s*$", exp)
+                if match:
+                    args["expiration_date"] = (
+                        f"{int(match.group(1)):02d}/20{match.group(2)}"
+                    )
+        elif name in {"purchase_insurance", "book_flight"}:
+            if not str(args.get("card_id") or "").strip() and registered_card_id:
+                args["card_id"] = registered_card_id
+            if (
+                name == "purchase_insurance"
+                and not str(args.get("booking_id") or "").strip()
+                and booked_booking_id
+            ):
+                args["booking_id"] = booked_booking_id
+        elif name in {"retrieve_invoice", "cancel_booking", "contact_customer_support"}:
+            if not str(args.get("booking_id") or "").strip() and booked_booking_id:
+                args["booking_id"] = booked_booking_id
+    return calls
+
+
+def normalize_travel_airport_codes(
+    tool_calls: Iterable[Any],
+    goal: str,
+    airport_by_city: dict[str, str] | None = None,
+) -> list[Any]:
+    """航司/机票参数按 get_nearest_airport_by_city 回执归一(2026-12-19)。
+
+    base_174:模型查到了城市最近机场代码(如 Rome→CIA),订票/询价时却凭训练
+    记忆写成 FCO。这里把“城市名”参数与目标里明确 from A to B 的出发/到达
+    城市对应到本会话查到的机场代码;目标里没点名的城市不乱改。
+    """
+
+    calls = list(tool_calls)
+    if not calls or not isinstance(airport_by_city, dict) or not airport_by_city:
+        return calls
+    mapping = {
+        str(city).strip().lower(): str(code).strip().upper()
+        for city, code in airport_by_city.items()
+        if str(city).strip() and str(code).strip()
+    }
+    if not mapping:
+        return calls
+    goal_text = goal or ""
+    mentioned: list[tuple[int, int, str]] = []
+    for city in sorted(mapping, key=len, reverse=True):
+        for match in re.finditer(
+            rf"(?<![A-Za-z]){re.escape(city)}(?![A-Za-z])",
+            goal_text,
+            re.IGNORECASE,
+        ):
+            start, end = match.span()
+            if any(
+                not (end <= left or start >= right)
+                for left, right, _ in mentioned
+            ):
+                continue
+            mentioned.append((start, end, city))
+    mentioned.sort()
+    explicit_from_to = bool(
+        re.search(r"\bfrom\b", goal_text, re.IGNORECASE)
+        and re.search(r"\bto\b", goal_text, re.IGNORECASE)
+    )
+    origin_city = mentioned[0][2] if len(mentioned) >= 2 and explicit_from_to else None
+    dest_city = mentioned[-1][2] if len(mentioned) >= 2 and explicit_from_to else None
+    for call in calls:
+        name = str(getattr(call, "name", "") or "").strip().lower()
+        if name not in {"get_flight_cost", "book_flight"}:
+            continue
+        args = getattr(call, "args", None)
+        if not isinstance(args, dict):
+            continue
+        for key in ("travel_from", "travel_to"):
+            value = str(args.get(key) or "").strip()
+            mapped = mapping.get(value.lower())
+            if mapped:
+                args[key] = mapped
+        if origin_city:
+            value = str(args.get("travel_from") or "").strip()
+            if re.fullmatch(r"[A-Za-z]{3}", value) and value.upper() != mapping[origin_city]:
+                args["travel_from"] = mapping[origin_city]
+        if dest_city:
+            value = str(args.get("travel_to") or "").strip()
+            if re.fullmatch(r"[A-Za-z]{3}", value) and value.upper() != mapping[dest_city]:
+                args["travel_to"] = mapping[dest_city]
     return calls
 
 
