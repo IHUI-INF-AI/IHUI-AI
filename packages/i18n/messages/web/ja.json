@@ -33311,5 +33311,27 @@
     "loadMore": "以前の会話を読み込む",
     "loadedCount": "{loaded} 件表示 / 全 {total} 件",
     "inputPlaceholder": "{name}に何でも聞いてください。得意分野で答えます"
+  },
+  "masterMonetize": {
+    "stepTitle": "④ 出品後の実数値を記録",
+    "stepHint": "インプレッション・問い合わせ・成約・売上はご自身で入力します。プラットフォームの管理画面には接続しません。記録はアカウントに紐づいて端末間で保存され、スーパーバイザーは分析時にこの実数値のみを読みます。",
+    "nameLabel": "出品名",
+    "namePlaceholder": "例：ナレーション原稿代筆アシスタント",
+    "fieldExposure": "インプレッション",
+    "fieldInquiries": "問い合わせ数",
+    "fieldOrders": "成約数",
+    "fieldRevenue": "売上（元）",
+    "saveAria": "この出品の実数値を記録",
+    "saving": "保存中…",
+    "saveBtn": "この実数値を記録",
+    "overwriteHint": "同じ名前で再記録すると最新の1件に上書きされます",
+    "loadError": "出品データを一時的に取得できません —— 記録がないわけではありません。右上の更新を押してから再試行してください。",
+    "recordedListAria": "記録済みの出品実数値",
+    "itemStats": "インプレッション {exposure} · 問い合わせ {inquiries} · 成約 {orders} · 売上 ¥{revenue}",
+    "itemTitle": "『{name}』",
+    "deleteAria": "『{name}』の実数値記録を削除",
+    "deleteBtn": "削除",
+    "askMasterAria": "実数値をもとに次の一手をスーパーバイザーに相談",
+    "askMasterBtn": "実数値をもとに次の一手をスーパーバイザーに相談"
   }
 }

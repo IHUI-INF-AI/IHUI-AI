@@ -33317,5 +33317,27 @@
     "loadMore": "加载更早的对话",
     "loadedCount": "已加载 {loaded} / 共 {total} 条",
     "inputPlaceholder": "问{name}任何事，它按自己的专长回答"
+  },
+  "masterMonetize": {
+    "stepTitle": "④ 上架后记一笔真实数据",
+    "stepHint": "曝光、咨询、成交、收入由你自己填，不连平台后台；记录跟着账号跨端保存，总管分析时只读这些真数。",
+    "nameLabel": "在售名称",
+    "namePlaceholder": "例如：口播稿代写助手",
+    "fieldExposure": "曝光量",
+    "fieldInquiries": "咨询数",
+    "fieldOrders": "成交数",
+    "fieldRevenue": "收入（元）",
+    "saveAria": "记下这笔上架真实数据",
+    "saving": "保存中…",
+    "saveBtn": "记下这笔真实数据",
+    "overwriteHint": "同一名称再记一次会覆盖成最新一笔",
+    "loadError": "上架数据暂时读不到 —— 这不是没记过；先点右上角刷新再试。",
+    "recordedListAria": "已记的上架真实数据",
+    "itemStats": "曝光 {exposure} · 咨询 {inquiries} · 成交 {orders} · 收入 ¥{revenue}",
+    "itemTitle": "《{name}》",
+    "deleteAria": "删掉《{name}》这条真实数据",
+    "deleteBtn": "删掉",
+    "askMasterAria": "让总管按真实数据给下一步",
+    "askMasterBtn": "让总管按真实数据给下一步"
   }
 }

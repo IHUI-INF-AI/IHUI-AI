@@ -33310,5 +33310,27 @@
     "loadMore": "이전 대화 불러오기",
     "loadedCount": "{loaded}개 불러옴 / 전체 {total}개",
     "inputPlaceholder": "{name}에게 무엇이든 물어보세요. 자기 전문 분야로 답합니다"
+  },
+  "masterMonetize": {
+    "stepTitle": "④ 판매 후 실제 수치 기록",
+    "stepHint": "노출·문의·거래·수익은 직접 입력하며 플랫폼 백엔드와 연결되지 않습니다. 기록은 계정을 따라 여러 기기에 저장되고, 슈퍼바이저는 분석할 때 이 실제 수치만 읽습니다.",
+    "nameLabel": "판매 상품명",
+    "namePlaceholder": "예: 대본 대필 도우미",
+    "fieldExposure": "노출 수",
+    "fieldInquiries": "문의 수",
+    "fieldOrders": "거래 수",
+    "fieldRevenue": "수익(위안)",
+    "saveAria": "이 판매 실적 수치 기록",
+    "saving": "저장 중…",
+    "saveBtn": "이 실적 수치 기록",
+    "overwriteHint": "같은 이름으로 다시 기록하면 최신 항목으로 덮어씁니다",
+    "loadError": "판매 데이터를 일시적으로 불러올 수 없습니다 — 기록하지 않은 것이 아닙니다. 오른쪽 위 새로고침 후 다시 시도하세요.",
+    "recordedListAria": "기록된 판매 실적 수치",
+    "itemStats": "노출 {exposure} · 문의 {inquiries} · 거래 {orders} · 수익 ¥{revenue}",
+    "itemTitle": "『{name}』",
+    "deleteAria": "『{name}』 실적 기록 삭제",
+    "deleteBtn": "삭제",
+    "askMasterAria": "실제 수치로 다음 단계를 슈퍼바이저에게 요청",
+    "askMasterBtn": "실제 수치로 다음 단계를 슈퍼바이저에게 요청"
   }
 }

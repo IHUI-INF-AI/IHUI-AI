@@ -33317,5 +33317,27 @@
     "loadMore": "載入更早的對話",
     "loadedCount": "已載入 {loaded} / 共 {total} 條",
     "inputPlaceholder": "問{name}任何事，它按自己的專長回答"
+  },
+  "masterMonetize": {
+    "stepTitle": "④ 上架後記一筆真實資料",
+    "stepHint": "曝光、諮詢、成交、收入由你自己填，不連平台後台；記錄跟著帳號跨端保存，總管分析時只讀這些真數。",
+    "nameLabel": "在售名稱",
+    "namePlaceholder": "例如：口播稿代寫助手",
+    "fieldExposure": "曝光量",
+    "fieldInquiries": "諮詢數",
+    "fieldOrders": "成交數",
+    "fieldRevenue": "收入（元）",
+    "saveAria": "記下這筆上架真實資料",
+    "saving": "儲存中…",
+    "saveBtn": "記下這筆真實資料",
+    "overwriteHint": "同一名稱再記一次會覆蓋成最新一筆",
+    "loadError": "上架資料暫時讀不到 —— 這不是沒記過；先點右上角重新整理再試。",
+    "recordedListAria": "已記的上架真實資料",
+    "itemStats": "曝光 {exposure} · 諮詢 {inquiries} · 成交 {orders} · 收入 ¥{revenue}",
+    "itemTitle": "《{name}》",
+    "deleteAria": "刪掉《{name}》這條真實資料",
+    "deleteBtn": "刪掉",
+    "askMasterAria": "讓總管按真實資料給下一步",
+    "askMasterBtn": "讓總管按真實資料給下一步"
   }
 }

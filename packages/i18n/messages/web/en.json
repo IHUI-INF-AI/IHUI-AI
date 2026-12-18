@@ -33307,5 +33307,27 @@
     "loadMore": "Load earlier chats",
     "loadedCount": "Loaded {loaded} of {total}",
     "inputPlaceholder": "Ask {name} anything; it answers from its own expertise"
+  },
+  "masterMonetize": {
+    "stepTitle": "④ Log real numbers after listing",
+    "stepHint": "You fill in impressions, inquiries, orders, and revenue yourself; nothing connects to platform backends. Records are saved across devices with your account, and the supervisor reads only these real numbers when analyzing.",
+    "nameLabel": "Listing name",
+    "namePlaceholder": "e.g. Script writing assistant",
+    "fieldExposure": "Impressions",
+    "fieldInquiries": "Inquiries",
+    "fieldOrders": "Orders",
+    "fieldRevenue": "Revenue (CNY)",
+    "saveAria": "Record these listing numbers",
+    "saving": "Saving…",
+    "saveBtn": "Record these numbers",
+    "overwriteHint": "Saving the same name again overwrites it with the latest entry",
+    "loadError": "Listing data is temporarily unavailable — this does not mean nothing was recorded. Refresh at the top right and try again.",
+    "recordedListAria": "Recorded listing numbers",
+    "itemStats": "Impressions {exposure} · Inquiries {inquiries} · Orders {orders} · Revenue ¥{revenue}",
+    "itemTitle": "“{name}”",
+    "deleteAria": "Delete the record for {name}",
+    "deleteBtn": "Delete",
+    "askMasterAria": "Ask the supervisor for next steps based on real numbers",
+    "askMasterBtn": "Ask the supervisor for next steps based on real numbers"
   }
 }

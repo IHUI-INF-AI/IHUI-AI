@@ -45,6 +45,7 @@ const LOCALIZED_FILES = [
   'src/components/master/created-agents-actions.ts',
   'src/components/master/created-agents-dialogs.tsx',
   'src/components/master/MasterAgentChatDrawer.tsx',
+  'src/components/master/MasterMonetizeMetricsStep.tsx',
   'src/components/master/created-agents-delete-dialogs.tsx',
   'src/components/master/created-agents-delete-actions.ts',
   'src/components/master/master-schedule-model.ts',
