@@ -22841,6 +22841,19 @@
       "warningBefore": "Cookies are valid for about",
       "warningDays": "days",
       "warningAfter": "days; after expiry, sign in again and copy a new Cookie. Sign in from a private/incognito window to avoid extension interference, and never share Cookies with others (they are equivalent to your password)."
+    },
+    "credentialGuide": {
+      "unsupported": "Visual configuration is not available for this platform yet. Use JSON mode.",
+      "tutorial": "Detailed guide (official site)",
+      "faq": "FAQ",
+      "q1": "What if the Cookie expires?",
+      "a1": "Cookies are valid for 7-30 days. Sign in to the official platform again, copy a new Cookie by following the 4-step guide, then edit the account here, replace the field value, and save.",
+      "q2": "What if the platform bans the account?",
+      "a2": "Credential verification will fail, but the saved account is not deleted automatically. Appeal the ban on the official site first; credentials usually work again after unbanning. If the account is closed, delete this account configuration.",
+      "q3": "How to troubleshoot a failed publish?",
+      "a3": "Check the error for this publish task on the Publish History page. Common causes: expired Cookie (get a new one), unsupported content format (check supported types), or risk control triggered (lower publishing frequency and wait 30+ minutes).",
+      "q4": "Can multiple accounts use the same platform?",
+      "a4": "Yes. Give each account a different nickname. Multiple accounts per platform are supported, and you can pick a specific account when publishing."
     }
   },
   "publishMonitor": {
