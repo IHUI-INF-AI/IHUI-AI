@@ -32820,13 +32820,8 @@
     "filterFailed": "最新一次跑挂",
     "picked": "已选 {count} 个",
     "pickedHint": "逐条改同样合法，批量只是省事；任何一条失败都不影响其余各条。",
-<<<<<<< ea4b4f4e89720a7086cb77b1ab78321e79376722
     "enableAll": "全部启用（{count}）",
     "disableAll": "全部停用（{count}）",
-=======
-    "enableAll": "全部启用 {count} 个",
-    "disableAll": "全部停用 {count} 个",
->>>>>>> 2f1d385cf1cbac623010473c6cea7f2c9b18b4f5
     "processing": "处理中 {done}/{total}",
     "clearPick": "取消选择",
     "stale": "这次没刷新成功，下面是上次读到的清单；点右上角「刷新」再试。",
@@ -32841,7 +32836,6 @@
     "noMatch": "没有匹配「{keyword}」的智能体。换个词，或清空搜索看全部。",
     "noneAtAll": "三套体系这次都没读到条目。",
     "noneInFilter": "这一档现在没有条目；点「全部」看全量，或换一档。",
-<<<<<<< ea4b4f4e89720a7086cb77b1ab78321e79376722
     "selectGroup": "全选本组",
     "clearGroup": "清空本组",
     "newAgent": "新建智能体",
@@ -32891,12 +32885,5 @@
     "watchHint": "近 7 天派单 {runs} 次，成功率不足一半。建议点开看失败原因，或给它补一条约束再派。",
     "dormantLabel": "沉睡 {days} 天",
     "dormantHint": "这个智能体已经两周以上没接到派单。需要它时直接跟总管说，或考虑停用。"
-=======
-    "clearGroup": "清空本组",
-    "selectGroup": "全选本组",
-    "newAgent": "新建智能体",
-    "showMore": "再显示 {count} 个",
-    "shownProgress": "已显示 {shown}/{total}"
->>>>>>> 2f1d385cf1cbac623010473c6cea7f2c9b18b4f5
   }
 }
