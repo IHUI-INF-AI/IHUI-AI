@@ -147,6 +147,13 @@ const FACE_TXT = {
 // ─── 映射表(每条含取值依据,rn 路径 = [常量名, ...嵌套键]) ───
 const MAPPINGS = [
   {
+    label: 'line.danger ↔ --color-line-danger',
+    rn: { light: ['rnLightTokens', 'line', 'danger'], dark: ['rnDarkTokens', 'line', 'danger'] },
+    css: { light: '--color-line-danger', dark: '--color-line-danger' },
+    basis:
+      '2026-12-18 线型用途层(RN tokens.line.*):line.danger 的源头是 --color-line-danger(=var(--color-stroke-danger)),不是同值的 --color-danger —— 显式登记消除 dual-source 歧义(deriveCssVarNames("line.danger") 给出同名 --color-line-danger)。值同(#dc2626/#ef4444)但语义归线型层,改 stroke-danger 这一档 RN 跟着动。',
+  },
+  {
     label: 'glow.goldSoft ↔ --color-glow-gold-soft',
     rn: {
       light: ['rnLightTokens', 'glow', 'goldSoft'],
@@ -1192,6 +1199,25 @@ export function deriveCssVarNames(path) {
 }
 
 /**
+ * 解 CSS `var(--x)` 别名链(最多 8 跳,防环;指不到/断链就原样返回)。
+ * 为什么门必须解别名:tokens.css 的线型用途层 `--color-line-*` 的值写成 `var(--color-stroke-*)`,
+ * 不解引用会把「同一颜色的别名写法」判成 R4 跨端漂移(2026-12-18 线型层落地实测 21 条)。
+ * 单一实现:sync-rn-tokens.mjs 的派生器也从这里取(经 __test__),不各写一份。
+ */
+export function resolveVarAliases(value, table) {
+  let cur = value
+  for (let i = 0; i < 8; i++) {
+    if (typeof cur !== 'string') return cur
+    const m = /^var\(\s*(--[a-z0-9-]+)\s*\)$/i.exec(cur.trim())
+    if (!m) return cur
+    const next = table[m[1]]
+    if (typeof next !== 'string') return cur
+    cur = next
+  }
+  return cur
+}
+
+/**
  * R4:三张 RN 表的每个叶子,凡能按名推到同名 CSS 变量的都必须等值。
  * 确有语义分歧的必须登记在 registered(键 = `<常量名>|<路径>`),且写了却已不冲突 = 红(防腐烂)。
  * @returns {{checked:number, drift:Array, stale:Array}}
@@ -1209,7 +1235,7 @@ export function checkBasePalette({ leavesByConst, cssLight, cssDark, registered 
       if (!varName) continue
       checked++
       const key = `${constName}|${lf.path}`
-      if (colorsAgree(lf.value, table[varName])) continue
+      if (colorsAgree(lf.value, resolveVarAliases(table[varName], table))) continue
       if (key in registered) {
         hitKeys.add(key)
         continue
@@ -1740,6 +1766,7 @@ export const __test__ = {
   resolveTsPath,
   checkCrashShape,
   colorsAgree,
+  resolveVarAliases,
   stripCssComments,
   stripTsComments,
   objectLeaves,
@@ -2480,8 +2507,13 @@ async function cli() {
         })
         continue
       }
-      if (!colorsAgree(rnVal, cssVal))
-        failures.push({ tag, detail: `rn='${rnVal}' vs css='${cssVal}'` })
+      // 别名解引用(同 R4):线型层 --color-line-* 的值是 var(--color-stroke-*),不解会把同色判成漂移。
+      const cssResolved = resolveVarAliases(cssVal, table)
+      if (!colorsAgree(rnVal, cssResolved))
+        failures.push({
+          tag,
+          detail: `rn='${rnVal}' vs css='${cssVal}'${cssResolved !== cssVal ? `(→${cssResolved})` : ''}`,
+        })
     }
   }
 

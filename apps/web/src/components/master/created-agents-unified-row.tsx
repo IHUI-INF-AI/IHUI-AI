@@ -138,8 +138,8 @@ export function UnifiedAgentRow({
     <li
       key={`${item.source}:${item.id}`}
       data-testid={`unified-row-${item.source}-${item.id}`}
-      className={`rounded-md border border-stroke-default bg-master-surface px-3 py-2.5 ${
-        health ? health.borderClass : 'border-stroke-default'
+      className={`rounded-md border border-line-container bg-master-surface px-3 py-2.5 ${
+        health ? health.borderClass : 'border-line-container'
       }`}
     >
       <div className="flex items-start justify-between gap-3">

@@ -201,6 +201,7 @@ function extractBrandBlock(src) {
  * ③推导面不得静默归零(归零 = 门瞎了仍报绿);④注释里的赋值不得被当取值。 */
 const {
   colorsAgree,
+  resolveVarAliases,
   checkBasePalette,
   checkIntraPalette,
   objectLeaves,
@@ -233,6 +234,39 @@ test('R4:同名 CSS 变量而值不同必须判红;同值必须放过', () => {
     0,
     '推不到同名变量一律不判(不猜语义)',
   )
+})
+
+test('R4:--color-line-* 的 var() 别名必须解引用后比较(同色不判漂移,真漂移照红)', () => {
+  const css = {
+    ...FIX_CSS,
+    '--color-stroke-danger': '#dc2626',
+    '--color-line-danger': 'var(--color-stroke-danger)',
+  }
+  const leaves = [{ path: 'line.danger', value: '#dc2626' }]
+  assert.equal(
+    checkBasePalette({
+      leavesByConst: { rnLightTokens: leaves },
+      cssLight: css,
+      cssDark: css,
+      registered: {},
+    }).drift.length,
+    0,
+    'line.danger #dc2626 ↔ --color-line-danger → var(--color-stroke-danger) → #dc2626 同值,不得判漂移',
+  )
+  // 反向对照:别名链指向的色与 RN 不同 ⇒ 必须照红(证明不是把比较关掉了)
+  const cssBad = { ...css, '--color-stroke-danger': '#000000' }
+  assert.equal(
+    checkBasePalette({
+      leavesByConst: { rnLightTokens: leaves },
+      cssLight: cssBad,
+      cssDark: cssBad,
+      registered: {},
+    }).drift.length,
+    1,
+    '别名链解出来的色不同 ⇒ 必须判红',
+  )
+  assert.equal(resolveVarAliases('var(--color-line-danger)', css), '#dc2626', '整值别名应解到真值')
+  assert.equal(resolveVarAliases('var(--missing)', css), 'var(--missing)', '断链原样返回,不吞')
 })
 
 test('R4:shadcn 的 HSL 整数舍入不得算漂移,而真漂移不得被容差吞掉(成对)', () => {

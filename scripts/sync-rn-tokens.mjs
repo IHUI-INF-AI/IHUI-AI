@@ -282,25 +282,9 @@ export function rnLiteralFromSource(srcValue) {
   return { ok: false, reason: `源值归一后 RN 不可解析:${norm.slice(0, 60)}` }
 }
 
-/**
- * CSS 变量别名解引用:`var(--color-stroke-subtle)` → 同一主题表里该变量的真值。
- * 2026-12-18 立:线型层 `--color-line-*` 的值就是 `var(--color-stroke-*)` 别名(零视觉改名,
- * 「线是什么用途」→「用哪档颜色」),不解析就会被当成 unsafe-form 拒绝派生。
- * 只认 `var(--x)` 整值引用(带 fallback/表达式的一律不认,仍交给下游判 unsafe-form);
- * 防环最多跟 8 跳,循环或断链原样返回。
- */
-export function resolveVarAliases(value, table) {
-  let cur = value
-  for (let i = 0; i < 8; i++) {
-    if (typeof cur !== 'string') return cur
-    const m = /^var\(\s*(--[a-z0-9-]+)\s*\)$/i.exec(cur.trim())
-    if (!m) return cur
-    const next = table[m[1]]
-    if (typeof next !== 'string') return cur
-    cur = next
-  }
-  return cur
-}
+// CSS 变量别名解引用(`var(--color-stroke-subtle)` → 同主题表里该变量的真值)的**唯一实现**
+// 在守门 check-cross-end-tokens.mjs 的 resolveVarAliases(经 __test__ 取,本文件不另写一份):
+// 线型层 `--color-line-*` 的值就是 `var(--color-stroke-*)` 别名,门与派生器同解一链,红绿才同口径。
 
 // ───────────────────────────────────────────────────────────────── 计划 ─────────────────────────────────────────────────────────────────
 
@@ -371,7 +355,7 @@ export function planDerivation(o) {
         continue
       }
       const srcVar = present[0]
-      const srcVal = resolveVarAliases(table[srcVar], table)
+      const srcVal = crossEnd.resolveVarAliases(table[srcVar], table)
       rec.srcVar = srcVar
       rec.srcVal = srcVal
       if (crossEnd.colorsAgree(leaf.value, srcVal)) {
