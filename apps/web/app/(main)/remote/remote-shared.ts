@@ -4,6 +4,7 @@
 
 // 远程控制台共享契约:阶段/设备/画质/监视器类型,画质档位与纯工具函数。
 // 从 remote/page.tsx 抽出,供页面、设备选择器与后续拆出的面板共用。
+import { isFastDirectWindow } from '@/lib/direct-route'
 
 export type Phase = 'idle' | 'connecting' | 'waiting' | 'streaming' | 'error'
 
@@ -141,6 +142,10 @@ export function deviceIdentity() {
 }
 
 export function wsBaseUrl(): string {
+  const { protocol, hostname, port, host } = window.location
+  const scheme = protocol === 'https:' ? 'wss' : 'ws'
+  // 2026-12-18:页面位于 IPv6 直连入口时,远程控制信令也必须同源直连(不走 Cloudflare 的 api 子域)
+  if (isFastDirectWindow()) return `${scheme}://${host}`
   const explicit = process.env.NEXT_PUBLIC_WS_BASE_URL
   // 环境里配的是 http(s) 基址，WebSocket 只认 ws/wss —— 原样用会直接抛
   // "URL scheme not supported"（Rust 侧）或构造失败（浏览器侧）。
@@ -150,8 +155,6 @@ export function wsBaseUrl(): string {
       .replace(/^http:/, 'ws:')
       .replace(/^https:/, 'wss:')
   }
-  const { protocol, hostname, port, host } = window.location
-  const scheme = protocol === 'https:' ? 'wss' : 'ws'
   // 开发态 Next 跑 3000、API 跑 8080，直连 API；生产同域走当前 host。
   if (port === '3000') return `${scheme}://${hostname}:8080`
   return `${scheme}://${host}`

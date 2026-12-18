@@ -12,6 +12,13 @@
  */
 import Taro from '@tarojs/taro'
 import type { Transport, TransportResponse } from '@ihui/api-client'
+import { BASE_URL } from './api-config'
+import {
+  markDirectAvailable,
+  markDirectUnavailable,
+  rewriteUrlToDirect,
+  shouldUseDirect,
+} from './direct-route'
 
 /** Taro.request 支持的 HTTP 方法 */
 type TaroMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
@@ -39,7 +46,35 @@ function parseBodyData(body: unknown): unknown {
   }
 }
 
-/** 创建 Taro transport 实例 */
+/** 把 Taro.request 的响应结果映射为 api-client TransportResponse */
+function buildTransportResponse(res: TaroRequestResult): TransportResponse {
+  // 构建大小写不敏感的 header map
+  const headerMap: Record<string, string> = {}
+  if (res.header) {
+    for (const [k, v] of Object.entries(res.header)) {
+      headerMap[k.toLowerCase()] = String(v)
+    }
+  }
+  return {
+    ok: res.statusCode >= 200 && res.statusCode < 300,
+    status: res.statusCode,
+    headers: {
+      get: (name: string) => headerMap[name.toLowerCase()] ?? null,
+    },
+    text: async () => (typeof res.data === 'string' ? res.data : JSON.stringify(res.data)),
+    json: async () => {
+      if (typeof res.data !== 'string') return res.data
+      try {
+        return JSON.parse(res.data)
+      } catch {
+        // 服务端返回了非 JSON(HTML 错误页/空串/截断响应) ⇒ 抛可辨识错误而非 SyntaxError
+        throw new Error(`Invalid JSON response: ${res.data.slice(0, 100)}`)
+      }
+    },
+  }
+}
+
+/** 创建 Taro transport 实例(直连优先 + 失败自动回退原代理域名) */
 export function createTaroTransport(): Transport {
   return (url, init) => {
     return new Promise<TransportResponse>((resolve, reject) => {
@@ -51,55 +86,96 @@ export function createTaroTransport(): Transport {
         return
       }
 
-      const task = Taro.request({
-        url,
-        method: (init.method || 'GET') as TaroMethod,
-        data: parseBodyData(init.body),
-        header: init.headers || {},
-        // 小程序运行时没有 AbortController ⇒ client.ts 的看门狗给不出 signal,
-        // 超时改由这一端原生实现;调用方自定义的 timeoutMs 必须在这里落地,不能继续写死 30s。
-        timeout: init.timeoutMs && init.timeoutMs > 0 ? init.timeoutMs : 30000,
-        success: (res: TaroRequestResult) => {
-          // 构建大小写不敏感的 header map
-          const headerMap: Record<string, string> = {}
-          if (res.header) {
-            for (const [k, v] of Object.entries(res.header)) {
-              headerMap[k.toLowerCase()] = String(v)
-            }
-          }
-          resolve({
-            ok: res.statusCode >= 200 && res.statusCode < 300,
-            status: res.statusCode,
-            headers: {
-              get: (name: string) => headerMap[name.toLowerCase()] ?? null,
-            },
-            text: async () => (typeof res.data === 'string' ? res.data : JSON.stringify(res.data)),
-            json: async () => {
-              if (typeof res.data !== 'string') return res.data
-              try {
-                return JSON.parse(res.data)
-              } catch {
-                // 服务端返回了非 JSON(HTML 错误页/空串/截断响应) ⇒ 抛可辨识错误而非 SyntaxError
-                throw new Error(`Invalid JSON response: ${res.data.slice(0, 100)}`)
-              }
-            },
-          })
-        },
-        fail: (err: { errMsg?: string }) => {
-          reject(new Error(err.errMsg || '网络异常'))
-        },
-      }) as unknown as TaroRequestTask
+      const method = (init.method || 'GET') as TaroMethod
+      const baseTimeout = init.timeoutMs && init.timeoutMs > 0 ? init.timeoutMs : 30000
+      // 2026-12-18 全端自动直连:已确认直连可达时,本次请求先打 fast.aizhs.top:8443;
+      // 直连失败/超时自动回退本次请求到原 www 地址,并置 60s 冷却。
+      const directUrl = shouldUseDirect(BASE_URL, Date.now(), true) ? rewriteUrlToDirect(url) : ''
+      const attempts: Array<{ url: string; direct: boolean }> =
+        directUrl && directUrl !== url
+          ? [
+              { url: directUrl, direct: true },
+              { url, direct: false },
+            ]
+          : [{ url, direct: false }]
+
+      let attemptIndex = 0
+      let currentTask: TaroRequestTask | null = null
+      let settled = false
+
+      const abort = (): void => {
+        if (settled) return
+        settled = true
+        try {
+          if (currentTask && typeof currentTask.abort === 'function') currentTask.abort()
+        } catch {
+          /* 已结束的任务 abort 可能抛错,静默 */
+        }
+        const err = new Error('Aborted')
+        err.name = 'AbortError'
+        reject(err)
+      }
 
       // 支持 AbortSignal 中止请求
       if (init.signal && typeof init.signal.addEventListener === 'function') {
-        init.signal.addEventListener(
-          'abort',
-          () => {
-            if (typeof task.abort === 'function') task.abort()
-          },
-          { once: true },
-        )
+        init.signal.addEventListener('abort', abort, { once: true })
       }
+
+      const runAttempt = (): void => {
+        if (settled) return
+        const attempt = attempts[attemptIndex]
+        if (!attempt) {
+          settled = true
+          reject(new Error('网络异常'))
+          return
+        }
+        const isDirect = attempt.direct
+        // 直连试探最多等 5s,避免极端网络把整次操作拖到 30s;回退代理腿沿用调用方超时。
+        const timeout = isDirect ? Math.min(baseTimeout, 5000) : baseTimeout
+        currentTask = Taro.request({
+          url: attempt.url,
+          method,
+          data: parseBodyData(init.body),
+          header: init.headers || {},
+          // 小程序运行时没有 AbortController ⇒ client.ts 的看门狗给不出 signal,
+          // 超时改由这一端原生实现;调用方自定义的 timeoutMs 必须在这里落地,不能继续写死 30s。
+          timeout,
+          success: (res: TaroRequestResult) => {
+            if (settled) return
+            const status = Number(res.statusCode || 0)
+            if (isDirect && (status === 502 || status === 503 || status === 504)) {
+              markDirectUnavailable()
+              const safeMethod =
+                method === 'GET' ||
+                (method as string) === 'HEAD' ||
+                (method as string) === 'OPTIONS'
+              if (safeMethod && attemptIndex + 1 < attempts.length) {
+                attemptIndex += 1
+                runAttempt()
+                return
+              }
+            } else if (isDirect) {
+              markDirectAvailable()
+            }
+            settled = true
+            resolve(buildTransportResponse(res))
+          },
+          fail: (err: { errMsg?: string }) => {
+            if (settled) return
+            if (isDirect && attemptIndex + 1 < attempts.length) {
+              // 直连失败:本次请求无缝切回代理腿重试,并进入 60s 冷却
+              markDirectUnavailable()
+              attemptIndex += 1
+              runAttempt()
+              return
+            }
+            settled = true
+            reject(new Error(err.errMsg || '网络异常'))
+          },
+        }) as unknown as TaroRequestTask
+      }
+
+      runAttempt()
     })
   }
 }

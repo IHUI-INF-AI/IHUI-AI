@@ -13,9 +13,9 @@ import {
   type LocaleCode,
 } from '@/lib/locale-cookie'
 import { SITE_ORIGIN } from '@/lib/site-origin'
+import { DIRECT_ROUTE_BOOT_SCRIPT } from '@/lib/direct-route'
 import { Toaster } from '@/components/common/Toaster'
 import { NativeBridgeBanner } from '@/components/native-bridge-banner'
-import { SW_SKIP_HOST_PATTERN } from '@/lib/sw-register-gate'
 // 实时汇率预热 + 展示货币首帧口径播种(2026-11-14 立):任意页面首屏即拉取,
 // 供全站金额按即时汇率换算;SSR 口径经 cookie 播种,会格式化金额的服务端页面
 // 各自再调用 seedServerCurrency(layout 与 page 是不同模块实例)。
@@ -339,6 +339,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             这里提前建连,省掉 DNS+TLS 的 100~300ms;静态站同源不重复预连。 */}
         <link rel="preconnect" href="https://api.aizhs.top" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://api.aizhs.top" />
+        {/* 全端自动直连/回退:www 探测 fast.aizhs.top:8443 可达即整页切直连;fast 连续失败回退 www。
+            脚本在解析阶段同步执行,页面资源尚未开始大量下载即可完成决策;爬虫/本地/iframe 跳过。 */}
+        <script
+          nonce={nonce}
+          dangerouslySetInnerHTML={{ __html: DIRECT_ROUTE_BOOT_SCRIPT }}
+        />
       </head>
       <body className="font-sans antialiased">
         <NativeBridgeBanner />
@@ -738,14 +744,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           这里注册完立即 update() 一次,配合 sw.js 里每次部署唯一 BUILD_ID,
           使"部署 → 用户下次进入即拿到新版本"成为确定性行为而不是碰运气。
 
-          本地 dev / 回环 / 内网地址不起 SW(判据单一来源 `@/lib/sw-register-gate`),
-          避免开发时被 SW 缓存干扰,也不让 127.0.0.1/192.168.* 漏判。
+          另:`!location.host.includes('localhost')` 保留 —— 本地 dev 不起 SW,
+          避免开发时被 SW 缓存干扰(Turbopack HMR 与 SW 缓存互相打架很难排查)。
         */}
         <Script
           id="sw-register"
           strategy="afterInteractive"
           dangerouslySetInnerHTML={{
-            __html: `if('serviceWorker' in navigator && !new RegExp(${JSON.stringify(SW_SKIP_HOST_PATTERN.source)},'i').test(location.hostname)){var reg=function(){navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(function(r){r.update().catch(function(){})}).catch(function(){})};if(document.readyState==='complete'){reg()}else{window.addEventListener('load',reg,{once:true})}}`,
+            __html: `if('serviceWorker' in navigator && !location.host.includes('localhost')){var reg=function(){navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(function(r){r.update().catch(function(){})}).catch(function(){})};if(document.readyState==='complete'){reg()}else{window.addEventListener('load',reg,{once:true})}}`,
           }}
         />
       </body>

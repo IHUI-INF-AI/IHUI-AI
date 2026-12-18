@@ -26,6 +26,7 @@
  */
 import Taro from '@tarojs/taro'
 import { getToken } from '@/utils/auth'
+import { taroRequestDirectAware } from './direct-route'
 
 /** 换票超时(ms)—— 与包内 fetchWsTicket 的 AbortSignal.timeout(10_000) 同档 */
 export const WS_TICKET_REQUEST_TIMEOUT_MS = 10_000
@@ -76,12 +77,17 @@ export async function fetchTaroWsTicket(
     typeof accessToken === 'string' && accessToken.trim().length > 0 ? accessToken : getToken()
   if (!token) return null
   try {
-    const res = await Taro.request<WsTicketResponse>({
-      url: `${ticketBase}/ws/ticket`,
-      method: 'POST',
-      header: { Authorization: `Bearer ${token}` },
-      timeout: WS_TICKET_REQUEST_TIMEOUT_MS,
-    })
+    // 2026-12-18 全端自动直连:已确认直连可达时走 fast.aizhs.top:8443/ws/ticket,
+    // 直连失败自动回退原 www 地址(与 REST/WS/SSE 同一套路由决策)。
+    const res = await taroRequestDirectAware<WsTicketResponse>(
+      {
+        url: `${ticketBase}/ws/ticket`,
+        method: 'POST',
+        header: { Authorization: `Bearer ${token}` },
+        timeout: WS_TICKET_REQUEST_TIMEOUT_MS,
+      },
+      ticketBase,
+    )
     const statusCode: unknown = res?.statusCode
     if (typeof statusCode !== 'number' || statusCode < 200 || statusCode >= 300) return null
     const wsToken = res?.data?.data?.wsToken

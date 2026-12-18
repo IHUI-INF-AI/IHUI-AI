@@ -49,6 +49,9 @@ describe('CSP connect-src 收紧', () => {
     expect(tokens).toContain("'self'")
     expect(tokens).toContain('https://api.aizhs.top')
     expect(tokens).toContain('wss://api.aizhs.top')
+    // 2026-12-18 全端自动直连:www 探测/切到 IPv6 直连入口,精确 host:port 放行
+    expect(tokens).toContain('https://fast.aizhs.top:8443')
+    expect(tokens).toContain('wss://fast.aizhs.top:8443')
     // 直播 HLS 走独立灰云子域,只放精确主机,不允许裸 https: 通配
     expect(tokens).toContain('https://live.aizhs.top')
   })

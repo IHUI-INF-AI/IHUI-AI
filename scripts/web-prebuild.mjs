@@ -50,7 +50,12 @@ function run(label, command, args, { optional = false, cwd = root } = {}) {
 }
 
 const degraded = [];
-if (!run('extension-build', pnpm, ['--filter', '@ihui/extension...', 'build'], { optional: true })) {
+// 2026-12-18 构建提速:部署净面已在 Build-Web 前按指纹重建过全部 workspace 包的 dist,
+// 这里跳过 `@ihui/extension...` 的依赖闭包(此前每轮重复重建 7 个包 ≈39s),只构建扩展本体(≈13s)。
+// 独立/手工构建不设该环境变量时仍走完整闭包,行为不变。
+const extFilter = process.env.IHUI_PREBUILD_EXT_ONLY === '1' ? '@ihui/extension' : '@ihui/extension...';
+run('ensure-lobehub-lucide', process.execPath, [resolve(webDir, 'scripts/ensure-lobehub-lucide.mjs')], { cwd: webDir });
+if (!run('extension-build', pnpm, ['--filter', extFilter, 'build'], { optional: true })) {
   degraded.push('extension-build');
 }
 if (!run('sync-downloads', process.execPath, [resolve(root, 'scripts/sync-downloads.mjs'), '--platform=extension'], { optional: true, cwd: webDir })) {

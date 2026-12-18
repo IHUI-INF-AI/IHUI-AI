@@ -14,11 +14,16 @@ import * as React from 'react'
 import { invoke } from '@tauri-apps/api/core'
 
 import { DESKTOP_COMMANDS } from '@/lib/desktop-commands'
+import { isFastDirectWindow } from '@/lib/direct-route'
 import { isTauri } from '@/lib/tauri-bridge'
 
 const DEVICE_ID_KEY = 'ihui.remote.deviceId'
 
 function wsBaseUrl(): string {
+  const { protocol, hostname, port, host } = window.location
+  const scheme = protocol === 'https:' ? 'wss' : 'ws'
+  // 2026-12-18:页面位于 IPv6 直连入口时,被控端待命信令也走同源直连
+  if (isFastDirectWindow()) return `${scheme}://${host}`
   const explicit = process.env.NEXT_PUBLIC_WS_BASE_URL
   if (explicit) {
     // 环境里配的常是 http(s) 基址（NEXT_PUBLIC_WS_BASE_URL=http://127.0.0.1:8802），
@@ -28,8 +33,6 @@ function wsBaseUrl(): string {
       .replace(/^http:/, 'ws:')
       .replace(/^https:/, 'wss:')
   }
-  const { protocol, hostname, port, host } = window.location
-  const scheme = protocol === 'https:' ? 'wss' : 'ws'
   if (port === '3000') return `${scheme}://${hostname}:8080`
   return `${scheme}://${host}`
 }
