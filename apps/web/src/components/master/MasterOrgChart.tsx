@@ -25,7 +25,8 @@ import { Button } from '@ihui/ui-react'
 import { AgentAvatar } from './agent-avatar'
 import { MasterAgentBriefDrawer } from './MasterAgentBriefDrawer'
 import type { CreatedAgentsCtx } from './created-agents-data'
-import { masterLastRunLabel, masterRoleLabel } from './master-utils'
+import { masterLastRunLabelKey } from './master-run-label-keys'
+import { masterRoleLabelKey } from './master-role-label-keys'
 import { unifiedRowLabel, unifiedStatusText, isMasterAgent } from './created-agents-unified-label'
 
 /** 每个角色组先露 12 个；126 条工作台全铺开会把组织视图也拉成两万像素。 */
@@ -52,6 +53,7 @@ function orgStatusText(status: string, translate: (key: string) => string): stri
 function OrgRow({ item, ctx }: { item: UnifiedAgentItem; ctx: CreatedAgentsCtx }) {
   const t = useTranslations('masterOrg')
   const statusT = useTranslations('agentStatus')
+  const runT = useTranslations('masterRunLabels')
   const [briefOpen, setBriefOpen] = useState(false)
   const stats = item.stats
   const label = unifiedRowLabel(item)
@@ -63,8 +65,8 @@ function OrgRow({ item, ctx }: { item: UnifiedAgentItem; ctx: CreatedAgentsCtx }
     if (runs7d > 0) {
       detail.push(t('recent7d', { count: runs7d, rate: Math.round((stats?.successRate ?? 0) * 100) }))
     }
-    const last = masterLastRunLabel(stats?.lastRunStatus)
-    if (last) detail.push(last)
+    const lastKey = masterLastRunLabelKey(stats?.lastRunStatus)
+    if (lastKey) detail.push(runT(lastKey))
   } else {
     detail.push(t('neverDispatched'))
   }
@@ -129,6 +131,7 @@ export function MasterOrgChart({
   masterName?: string
 }) {
   const t = useTranslations('masterOrg')
+  const roleT = useTranslations('masterAgentForm')
   // 总管本人也在统一清单里，但它不可被派发；把它算进「下属」会让页头
   // 写着「手下一共 12 个」，点开自己的行却写着「不可被派发为 worker」。
   const workers = useMemo(() => items.filter((item) => !isMasterAgent(item)), [items])
@@ -201,7 +204,7 @@ export function MasterOrgChart({
                 return (
                   <div key={key}>
                     <p className="text-size-caption font-medium text-master-ink-muted">
-                      {masterRoleLabel(role)} · {t('roleCount', { count: list.length })}
+                      {roleT(masterRoleLabelKey(role))} · {t('roleCount', { count: list.length })}
                     </p>
                     <ul>
                       {shown.map((item) => (

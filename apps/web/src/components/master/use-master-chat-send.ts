@@ -18,7 +18,7 @@ import type { ChatAttachmentInput } from '@ihui/types'
 
 import type { ChatMessage } from '@/stores/chat'
 import { describeMasterError } from './master-error-text'
-import { formatMasterWait, masterStageText } from './master-utils'
+import { MASTER_STAGE_LABEL_KEYS } from './master-run-label-keys'
 import {
   MAX_ATTACHMENTS_PER_TURN,
   buildMasterChatBody,
@@ -63,6 +63,30 @@ export function useMasterChatSend({
   onMemoryDistilled,
 }: UseMasterChatSendOptions) {
   const t = useTranslations('masterChatSend')
+  const stageT = useTranslations('masterRunLabels')
+  const formatWait = (seconds: number): string => {
+    const total = Math.floor(seconds)
+    if (total < 60) return t('waitSec', { n: total })
+    const minutes = Math.floor(total / 60)
+    const rest = total % 60
+    return rest === 0
+      ? t('waitMin', { n: minutes })
+      : t('waitMinSec', { m: minutes, s: rest })
+  }
+  const stageText = (tools?: readonly string[] | null): string => {
+    const names = (tools ?? []).map((name) => String(name).trim()).filter(Boolean)
+    if (names.length === 0) return stageT('stageProcessing')
+    const labels = Array.from(
+      new Set(
+        names.map((name) => {
+          const key = MASTER_STAGE_LABEL_KEYS[name]
+          return key ? stageT(key) : stageT('stageCalling', { name })
+        }),
+      ),
+    )
+    const slow = names.includes('agent_ops') ? stageT('stageSlow') : ''
+    return `${labels.join(stageT('stageJoin'))}${slow}…`
+  }
   return useCallback(
     (content: string, attachments?: ChatAttachmentInput[]) => {
       const message = content.trim()
@@ -122,7 +146,7 @@ export function useMasterChatSend({
           waitBase = line.replace(/…$/, '')
           waitStart = Date.now()
           waitTimer = setInterval(() => {
-            const span = formatMasterWait(Math.round((Date.now() - waitStart) / 1000))
+            const span = formatWait(Math.round((Date.now() - waitStart) / 1000))
             if (span) upsertBubble(t('waiting', { base: waitBase, span }))
           }, 5000)
         }
@@ -182,7 +206,7 @@ export function useMasterChatSend({
                   // 进入工具阶段：后续文字只可能是答案，过渡语到此为止。
                   // 文案走 masterStageText：用户看「交给子智能体去做」，不看 agent_ops。
                   phase = 'tool'
-                  const stageLine = masterStageText(tools)
+                  const stageLine = stageText(tools)
                   startWaitTimer(stageLine)
                   upsertBubble(stageLine)
                 } else if (stage === 'tool_result') {
