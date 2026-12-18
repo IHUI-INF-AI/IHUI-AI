@@ -15129,6 +15129,8 @@
       "reviseLoadingProjects": "Loading projects…",
       "reviseSaveConfirm": "Save",
       "reviseNoProjects": "No projects yet — create one in the workspace first",
+      "reviseLoadProjectsFailed": "Failed to load projects",
+      "reviseRetry": "Retry",
       "reviseSavedAsVersion": "Saved as version {version}",
       "reviseVersionChangeLog": "AI revision: {accepted}/{total} changes accepted",
       "versionHistory": "Version history",
