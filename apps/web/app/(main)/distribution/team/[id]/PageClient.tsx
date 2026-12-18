@@ -12,7 +12,8 @@ import { Loader2, ArrowLeft, Users, Crown, Calendar, ChevronRight } from 'lucide
 
 import { apiOrThrow } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Avatar } from '@/components/data/Avatar'
@@ -55,6 +56,7 @@ export default function DistributionTeamDetailPage() {
   const params = useParams<{ id: string }>()
   const locale = useLocale()
   const t = useTranslations('distributionTeamDetailPage')
+  const tc = useTranslations('common')
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()
 
@@ -62,6 +64,7 @@ export default function DistributionTeamDetailPage() {
     data: usersData,
     isLoading,
     error,
+    refetch,
   } = useQuery({
     queryKey: ['distribution', 'invited-users'],
     queryFn: () => apiOrThrow<InvitedUsersData>('/api/distribution/invited-users'),
@@ -85,7 +88,7 @@ export default function DistributionTeamDetailPage() {
           <ArrowLeft className="h-4 w-4" />
           {t('back')}
         </Link>
-        <AuthGatePrompt message="请先登录后查看团队成员" />
+        <AuthGatePrompt message={tc('loginRequired')} />
       </div>
     )
   }
@@ -118,7 +121,7 @@ export default function DistributionTeamDetailPage() {
 
   if (error || !member) {
     return (
-      <div className="mx-auto w-full max-w-3xl space-y-4">
+      <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-4">
         <Link
           href="/distribution/team"
           className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
@@ -126,7 +129,15 @@ export default function DistributionTeamDetailPage() {
           <ArrowLeft className="h-4 w-4" />
           {t('back')}
         </Link>
-        <div className="form-error-box">{(error as Error)?.message ?? t('notExist')}</div>
+        {error ? (
+          <ErrorState
+            message={(error as Error).message || tc('loadFailed')}
+            onRetry={() => void refetch()}
+            retryLabel={tc('retry')}
+          />
+        ) : (
+          <Empty icon={Users} title={t('notExist')} />
+        )}
       </div>
     )
   }
@@ -196,7 +207,7 @@ export default function DistributionTeamDetailPage() {
             <p className="text-body text-muted-foreground">{t('noSubordinates')}</p>
           </div>
         ) : (
-          <div className="overflow-hidden rounded-lg">
+          <div className="overflow-hidden rounded-lg border border-stroke-default">
             {subordinates.map((sub) => (
               <Link
                 key={sub.id}

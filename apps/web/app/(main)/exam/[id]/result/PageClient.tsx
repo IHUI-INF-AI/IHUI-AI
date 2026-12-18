@@ -15,6 +15,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import type { TFunction } from '@ihui/types'
 import { ExamResultReviewList, ExamResultStats } from '@ihui/rn-app/pilot'
 import { cn } from '@/lib/utils'
+import { Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface ResultDetail {
   questionId: string
@@ -94,9 +96,10 @@ function buildSharedTranslator(
 export default function ExamResultPage() {
   const { id } = useParams<{ id: string }>()
   const t = useTranslations('exam')
+  const tc = useTranslations('common')
   const locale = useLocale()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['exam', 'records', 'by-paper', id],
     queryFn: async (): Promise<RecordsData> => {
       const r = await getMyRecords({ examId: id, page: 1, pageSize: 1 })
@@ -152,7 +155,7 @@ export default function ExamResultPage() {
 
   if (error || !result)
     return (
-      <div className="mx-auto w-full max-w-3xl space-y-4">
+      <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-4">
         <Link
           href={`/exam/${id}`}
           className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
@@ -160,9 +163,15 @@ export default function ExamResultPage() {
           <ArrowLeft className="h-4 w-4" />
           {t('back')}
         </Link>
-        <div className="form-error-box">
-          {(error as Error)?.message ?? t('empty')}
-        </div>
+        {error ? (
+          <ErrorState
+            message={(error as Error).message || tc('loadFailed')}
+            onRetry={() => void refetch()}
+            retryLabel={tc('retry')}
+          />
+        ) : (
+          <Empty icon={Award} title={t('empty')} />
+        )}
       </div>
     )
 

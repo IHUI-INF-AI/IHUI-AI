@@ -9,8 +9,9 @@ import { useParams, useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AuthGatePrompt } from '@/components/common'
-import { Loader2 } from 'lucide-react'
+import { AuthGatePrompt, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
+import { Workflow, Loader2 } from 'lucide-react'
 
 import { InstanceHeader } from './InstanceHeader'
 import { InstanceTasks } from './InstanceTasks'
@@ -26,6 +27,7 @@ export default function InstanceDetailPage() {
   const { id } = useParams<{ id: string }>()
   const router = useRouter()
   const t = useTranslations('workflows')
+  const tc = useTranslations('common')
   // 2026-10-15 登录态门(与 settings/notifications 同型):/api/workflows/instances/* = 当前用户的实例,
   // 未就绪/未登录不发注定 401 的请求,改显登录引导
   const tGate = useTranslations('chatHistory')
@@ -92,8 +94,16 @@ export default function InstanceDetailPage() {
     )
   if (instQ.error || !instQ.data)
     return (
-      <div className="ui-card form-error-box">
-        {(instQ.error as Error)?.message ?? t('instanceDetail.notFound')}
+      <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4">
+        {instQ.error ? (
+          <ErrorState
+            message={(instQ.error as Error).message || tc('loadFailed')}
+            onRetry={() => void instQ.refetch()}
+            retryLabel={tc('retry')}
+          />
+        ) : (
+          <Empty icon={Workflow} title={t('instanceDetail.notFound')} />
+        )}
       </div>
     )
 
@@ -108,13 +118,20 @@ export default function InstanceDetailPage() {
         fmt={fmt}
         onBack={() => router.push(inst.workflowId ? `/workflows/${inst.workflowId}` : '/workflows')}
       />
-      <InstanceTasks tasks={tasks} isLoading={tasksQ.isLoading} />
+      <InstanceTasks
+        tasks={tasks}
+        isLoading={tasksQ.isLoading}
+        error={(tasksQ.error as Error | null)?.message ?? null}
+        onRetry={() => void tasksQ.refetch()}
+      />
       <InstanceLogs
         logs={logs}
         isLoading={logsQ.isLoading}
         logLevel={logLevel}
         setLogLevel={setLogLevel}
         fmt={fmt}
+        error={(logsQ.error as Error | null)?.message ?? null}
+        onRetry={() => void logsQ.refetch()}
       />
     </div>
   )
