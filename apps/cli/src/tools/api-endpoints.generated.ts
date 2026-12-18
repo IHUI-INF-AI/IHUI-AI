@@ -8,8 +8,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: scripts/scan-api-routes.mjs
-// sourceCommit: 076ca927defbb39f86c53bc3722f1bbca5f40e42
-// inputsSha256: 29d588aec8ea36975b132768362f27d375bdbdac9bee786706cd0a88b430cd00
+// sourceCommit: c1aeab1e9131
+// inputsSha256: 05056f0a4506cb97b73571e0371f5bab588b9098bfbf1570f130ddf99d5a7303
 // input: apps/api/src/plugins/terminal-cleanup.ts c561f522419123bcf264e279c6aa5f9e5bf66b1d07fbe983bb0e6e6298f7f61a
 // input: apps/api/src/plugins/terminal-ws.ts 0de7893a231fa3964ac2ea8122feeb9546980a0f6925e869dba7e5cbfb4de465
 // input: apps/api/src/routes/ab-testing.ts 18d5edae3f025b98897bc36989f48373956aaffcdb010ebfe97060b8d537a2ec
@@ -409,7 +409,7 @@
 // input: apps/api/src/routes/other/ai-world-routes.ts 1858d24299dea381b1910a001b54e30a3949f3849388e9ff079f1752cd905759
 // input: apps/api/src/routes/other/audit-routes.ts 428c219ae522d5287ef41019c3698e1bc2aa5f90de72a4975751c5a9406b82a1
 // input: apps/api/src/routes/other/business-card-routes.ts 3d615a9b367700cd5ea92dc93a87a8a0015d0dad4f654ee4178761cdbe35c3f0
-// input: apps/api/src/routes/other/developer-routes.ts 1dc47037e0d3de890a9d37646afb3de72a5ea9b533da77cd5cbee6be8578cddf
+// input: apps/api/src/routes/other/developer-routes.ts 8890e831d39b9195af008b69c87d3d753870df0e16dc9d05d89fe6f14e03fe57
 // input: apps/api/src/routes/other/drama-routes.ts 12f983dc5a18e82e47f2ba10c6c4efe6a22cba362269538724c07a3c24ccecec
 // input: apps/api/src/routes/other/history-routes.ts 3c8a668604c3bda16e9f2792a27ceb6880ae65740dea522c3fdb883006dbccf7
 // input: apps/api/src/routes/other/image-gen-routes.ts 8fbdb655f0145806ec0ea7b30f966e57c534783afa37260bb664d6d4bf3a4784
@@ -593,8 +593,8 @@
 // input: apps/api/src/routes/zhs-organization.ts e59e6576a310c14c2a917b15e81a418b2d1510edd45c8339b1907b6ad8dd6738
 // input: packages/design-tokens/src/index.ts 7529bf317708dc5676d0256ab5ca5ea446df06cd3ef8e77fe7c6b4b1aaef063e
 // files: 582
-// endpoints: 6184
-// generatedAt: 2026-12-18T14:30:07.537Z
+// endpoints: 6179
+// generatedAt: 2026-12-18T17:46:26.981Z
 // IHUI-GEN-PIN-END
 export const API_ENDPOINTS_RAW = `GET	/.well-known/apple-app-site-association	.well-known	apps/api/src/routes/apple-app-site-association.ts	exact
 GET	/.well-known/oauth-authorization-server	.well-known	apps/api/src/routes/oauth-authorization-server.ts	exact
@@ -3876,9 +3876,6 @@ GET	/api/developer/shares	developer	apps/api/src/routes/api-key-shares.ts	exact
 DELETE	/api/developer/shares/:shareId	developer	apps/api/src/routes/api-key-shares.ts	exact
 POST	/api/developer/subscribe	developer	apps/api/src/routes/developer.ts	exact
 GET	/api/developer/subscription	developer	apps/api/src/routes/developer.ts	exact
-POST	/api/developer/subscription	developer	apps/api/src/routes/other/developer-routes.ts	exact
-POST	/api/developer/subscription/renew	developer	apps/api/src/routes/other/developer-routes.ts	exact
-POST	/api/developer/subscription/upgrade	developer	apps/api/src/routes/other/developer-routes.ts	exact
 GET	/api/developer/summary	developer	apps/api/src/routes/developer.ts	exact
 GET	/api/developer/team	developer	apps/api/src/routes/developer.ts	exact
 DELETE	/api/developer/team/:id	developer	apps/api/src/routes/other/developer-routes.ts	exact
@@ -6315,8 +6312,6 @@ GET	/api/subagents/topology	subagents	apps/api/src/routes/subagent-dispatch.ts	e
 GET	/api/subscriptions	subscriptions	apps/api/src/routes/social.ts	exact
 POST	/api/subscriptions	subscriptions	apps/api/src/routes/social.ts	exact
 DELETE	/api/subscriptions/:targetType/:targetId	subscriptions	apps/api/src/routes/social.ts	exact
-POST	/api/subscriptions/cancel	subscriptions	apps/api/src/routes/other/developer-routes.ts	exact
-POST	/api/subscriptions/renew	subscriptions	apps/api/src/routes/other/developer-routes.ts	exact
 GET	/api/super-agent/panel	super-agent	apps/api/src/routes/super-agent.ts	exact
 POST	/api/super-agent/policy	super-agent	apps/api/src/routes/super-agent.ts	exact
 POST	/api/super-agent/recorded/:id/accept	super-agent	apps/api/src/routes/super-agent.ts	exact
@@ -6782,4 +6777,4 @@ POST	/api/zhihui-value/withdraw	zhihui-value	apps/api/src/routes/zhihui-value.ts
 GET	/api/zhihui-value/withdraw/records	zhihui-value	apps/api/src/routes/zhihui-value.ts	exact
 `
 export const API_ENDPOINTS_GENERATED_AT = '2026-12-18T14:30:07.537Z'
-export const API_ENDPOINT_LINE_COUNT = 6184
+export const API_ENDPOINT_LINE_COUNT = 6179

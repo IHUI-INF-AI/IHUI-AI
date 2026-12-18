@@ -4,23 +4,18 @@
 
 /**
  * 开发者平台(从 frontend-stub-other-routes.ts 拆分)。
- * /developer/keys, /developer/subscription, /developer/team(9 个)
- * /subscriptions/cancel, /subscriptions/renew(2 个)
- * /teams/:id/invitations/:id 删除(1 个)
+ * 保留 /developer/keys(3 个) 与 /developer/team、/teams/:id/invitations/:id(4 个)。
+ * 2026-12-19 页面治理:旧无支付的开发者订阅创建、续费、升级接口与旧订阅取消、
+ * 续费接口已无任何客户端调用,整组退役;开通与续订统一走网关 API 订阅包流程(需真实支付)。
  * 注:真实 /developer/api-keys 已在 developer.ts 实现,此处兼容路径接入同一张表
  */
 import type { FastifyPluginAsync } from 'fastify'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
-import { eq, and, desc } from 'drizzle-orm'
+import { eq, and } from 'drizzle-orm'
 import { success, error } from '../../utils/response.js'
 import { db, dbRead } from '../../db/index.js'
-import {
-  developerSubscriptions,
-  developerPricing,
-  teamMembers,
-  teamInvitations,
-} from '@ihui/database'
+import { teamMembers, teamInvitations } from '@ihui/database'
 import { isValidApiKeyPermission } from '@ihui/types'
 import * as apiKeysService from '../../services/developer-api-keys-service.js'
 import { parseIdParam } from './_shared.js'
@@ -66,100 +61,6 @@ export const developerRoutes: FastifyPluginAsync = async (server) => {
     if (!result) return reply.status(404).send(error(404, 'API 密钥不存在或无权操作'))
     request.skipResponseSanitization = true
     return reply.status(201).send(success({ apiKey: result.apiKey, secret: result.secret }))
-  })
-
-  // POST /developer/subscription — 开通开发者订阅
-  server.post('/developer/subscription', async (request, reply) => {
-    const body = z
-      .object({
-        pricingId: z.uuid({ error: '无效的套餐 ID' }),
-        period: z.enum(['monthly', 'yearly']).optional(),
-      })
-      .safeParse(request.body)
-    if (!body.success)
-      return reply.status(400).send(error(400, body.error.issues[0]?.message ?? '参数错误'))
-    const [pricing] = await dbRead
-      .select()
-      .from(developerPricing)
-      .where(and(eq(developerPricing.id, body.data.pricingId), eq(developerPricing.status, 1)))
-      .limit(1)
-    if (!pricing) return reply.status(404).send(error(404, '开发者套餐不存在或已下架'))
-    const period = body.data.period ?? pricing.period ?? 'monthly'
-    const days = period === 'yearly' ? 365 : 30
-    const now = new Date()
-    const [sub] = await db
-      .insert(developerSubscriptions)
-      .values({
-        userId: request.userId!,
-        pricingId: pricing.id,
-        period,
-        startTime: now,
-        endTime: new Date(now.getTime() + days * 86400_000),
-        status: 1,
-      })
-      .returning()
-    return reply.status(201).send(success({ subscription: sub }))
-  })
-
-  // POST /developer/subscription/renew — 续费
-  server.post('/developer/subscription/renew', async (request, reply) => {
-    const body = z
-      .object({ period: z.enum(['monthly', 'yearly']).optional() })
-      .safeParse(request.body)
-    if (!body.success)
-      return reply.status(400).send(error(400, body.error.issues[0]?.message ?? '参数错误'))
-    const [existing] = await dbRead
-      .select()
-      .from(developerSubscriptions)
-      .where(
-        and(
-          eq(developerSubscriptions.userId, request.userId!),
-          eq(developerSubscriptions.status, 1),
-        ),
-      )
-      .orderBy(desc(developerSubscriptions.createdAt))
-      .limit(1)
-    if (!existing) return reply.status(404).send(error(404, '无生效中的订阅'))
-    const period = body.data.period ?? existing.period ?? 'monthly'
-    const days = period === 'yearly' ? 365 : 30
-    const baseTime = existing.endTime > new Date() ? existing.endTime : new Date()
-    const [renewed] = await db
-      .update(developerSubscriptions)
-      .set({ endTime: new Date(baseTime.getTime() + days * 86400_000), updatedAt: new Date() })
-      .where(eq(developerSubscriptions.id, existing.id))
-      .returning()
-    return reply.status(201).send(success({ subscription: renewed }))
-  })
-
-  // POST /developer/subscription/upgrade — 升级套餐
-  server.post('/developer/subscription/upgrade', async (request, reply) => {
-    const body = z.object({ pricingId: z.uuid({ error: '无效的套餐 ID' }) }).safeParse(request.body)
-    if (!body.success)
-      return reply.status(400).send(error(400, body.error.issues[0]?.message ?? '参数错误'))
-    const [pricing] = await dbRead
-      .select()
-      .from(developerPricing)
-      .where(and(eq(developerPricing.id, body.data.pricingId), eq(developerPricing.status, 1)))
-      .limit(1)
-    if (!pricing) return reply.status(404).send(error(404, '目标套餐不存在'))
-    const [existing] = await dbRead
-      .select()
-      .from(developerSubscriptions)
-      .where(
-        and(
-          eq(developerSubscriptions.userId, request.userId!),
-          eq(developerSubscriptions.status, 1),
-        ),
-      )
-      .orderBy(desc(developerSubscriptions.createdAt))
-      .limit(1)
-    if (!existing) return reply.status(404).send(error(404, '无生效中的订阅'))
-    const [upgraded] = await db
-      .update(developerSubscriptions)
-      .set({ pricingId: pricing.id, updatedAt: new Date() })
-      .where(eq(developerSubscriptions.id, existing.id))
-      .returning()
-    return reply.status(201).send(success({ subscription: upgraded }))
   })
 
   // POST /developer/team/invite — 邀请成员加入团队
@@ -242,57 +143,6 @@ export const developerRoutes: FastifyPluginAsync = async (server) => {
     const [deleted] = await db.delete(teamMembers).where(eq(teamMembers.id, id)).returning()
     if (!deleted) return reply.status(404).send(error(404, '团队成员不存在'))
     return reply.send(success({ ok: true }))
-  })
-
-  // POST /subscriptions/cancel — 取消订阅(developerSubscriptions status=0)
-  server.post('/subscriptions/cancel', async (request, reply) => {
-    const [existing] = await dbRead
-      .select()
-      .from(developerSubscriptions)
-      .where(
-        and(
-          eq(developerSubscriptions.userId, request.userId!),
-          eq(developerSubscriptions.status, 1),
-        ),
-      )
-      .orderBy(desc(developerSubscriptions.createdAt))
-      .limit(1)
-    if (!existing) return reply.status(404).send(error(404, '无生效中的订阅'))
-    const [cancelled] = await db
-      .update(developerSubscriptions)
-      .set({ status: 0, updatedAt: new Date() })
-      .where(eq(developerSubscriptions.id, existing.id))
-      .returning()
-    return reply.status(201).send(success({ subscription: cancelled }))
-  })
-
-  // POST /subscriptions/renew — 续费订阅
-  server.post('/subscriptions/renew', async (request, reply) => {
-    const body = z
-      .object({ period: z.enum(['monthly', 'yearly']).optional() })
-      .safeParse(request.body)
-    if (!body.success)
-      return reply.status(400).send(error(400, body.error.issues[0]?.message ?? '参数错误'))
-    const [existing] = await dbRead
-      .select()
-      .from(developerSubscriptions)
-      .where(eq(developerSubscriptions.userId, request.userId!))
-      .orderBy(desc(developerSubscriptions.createdAt))
-      .limit(1)
-    if (!existing) return reply.status(404).send(error(404, '无订阅记录'))
-    const period = body.data.period ?? existing.period ?? 'monthly'
-    const days = period === 'yearly' ? 365 : 30
-    const baseTime = existing.endTime > new Date() ? existing.endTime : new Date()
-    const [renewed] = await db
-      .update(developerSubscriptions)
-      .set({
-        endTime: new Date(baseTime.getTime() + days * 86400_000),
-        status: 1,
-        updatedAt: new Date(),
-      })
-      .where(eq(developerSubscriptions.id, existing.id))
-      .returning()
-    return reply.status(201).send(success({ subscription: renewed }))
   })
 
   // DELETE /teams/:id/invitations/:id — 删除团队邀请
