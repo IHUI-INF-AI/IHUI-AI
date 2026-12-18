@@ -247,6 +247,8 @@ const LOCALIZED_FILES = [
   'app/(main)/app-square/page.tsx',
   'app/(main)/developer/relay/page.tsx',
   'app/(main)/agent-workbench/components/AgentCreator.tsx',
+  'app/(main)/developer/conversations/page.tsx',
+  'app/(main)/settings/tenant-apps/page.tsx',
 ] as const
 
 /** 去掉行注释、块注释与 JSX 注释，只留下会真正渲染出去的代码。 */
