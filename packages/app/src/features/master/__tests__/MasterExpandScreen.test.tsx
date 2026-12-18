@@ -33,6 +33,8 @@ const LEDGER: MasterLedger = {
 
 afterEach(cleanup)
 
+const LIGHT: 'light' = 'light'
+
 describe('MasterExpandScreen', () => {
   it('已在位的岗位不重复建，一键补齐缺的岗位，建完可递给总管派第一单', async () => {
     const bodies: RoleDefinitionBody[] = []
@@ -44,7 +46,7 @@ describe('MasterExpandScreen', () => {
     const onAskMaster = vi.fn()
     render(
       <MasterExpandScreen
-        colorScheme="light"
+        colorScheme={LIGHT}
         ledger={LEDGER}
         onHireRole={onHireRole}
         onProposeTeam={vi.fn()}
@@ -88,7 +90,7 @@ describe('MasterExpandScreen', () => {
     ])
     render(
       <MasterExpandScreen
-        colorScheme="light"
+        colorScheme={LIGHT}
         ledger={LEDGER}
         onHireRole={onHireRole}
         onProposeTeam={onProposeTeam}
@@ -119,7 +121,7 @@ describe('MasterExpandScreen', () => {
     const onRefresh = vi.fn()
     render(
       <MasterExpandScreen
-        colorScheme="light"
+        colorScheme={LIGHT}
         ledger={{ ...LEDGER, staff: [], staffAvailable: false }}
         onHireRole={vi.fn()}
         onProposeTeam={vi.fn()}
@@ -135,7 +137,7 @@ describe('MasterExpandScreen', () => {
     const onHireRole = vi.fn(async () => ({ ok: false, error: '配额不够' }))
     render(
       <MasterExpandScreen
-        colorScheme="light"
+        colorScheme={LIGHT}
         ledger={{ ...LEDGER, staff: [] }}
         onHireRole={onHireRole}
         onProposeTeam={vi.fn()}
@@ -154,7 +156,7 @@ describe('MasterExpandScreen', () => {
     })
     render(
       <MasterExpandScreen
-        colorScheme="light"
+        colorScheme={LIGHT}
         ledger={LEDGER}
         onHireRole={vi.fn(async () => ({ ok: true }))}
         onProposeTeam={vi.fn()}
@@ -194,7 +196,7 @@ describe('MasterExpandScreen', () => {
     }))
     render(
       <MasterExpandScreen
-        colorScheme="light"
+        colorScheme={LIGHT}
         ledger={LEDGER}
         onHireRole={vi.fn(async () => ({ ok: true }))}
         onProposeTeam={vi.fn()}

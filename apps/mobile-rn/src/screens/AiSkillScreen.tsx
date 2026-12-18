@@ -218,7 +218,9 @@ export function AiSkillScreen() {
             placeholder='{"name": "my-skill"}'
             style={styles.importInput}
           />
-          {importFieldError ? <FieldError message={importFieldError} /> : null}
+          {importFieldError ? (
+            <FieldError colorScheme={resolvedTheme} message={importFieldError} />
+          ) : null}
           {importToastError ? <ErrorToast message={importToastError} /> : null}
           <View style={styles.importActions}>
             <Button variant="outline" size="sm" onPress={closeImport} disabled={importing}>

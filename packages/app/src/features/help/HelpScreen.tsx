@@ -254,7 +254,9 @@ export function HelpScreen({
                       : t('feedback.submit')}
                   </Text>
                 </Button>
-                {feedbackError ? <FieldError message={feedbackError} /> : null}
+                {feedbackError ? (
+                  <FieldError colorScheme={colorScheme} message={feedbackError} />
+                ) : null}
                 {feedbackStatus === 'success' ? (
                   <Text style={styles.feedbackOk}>{t('feedback.success')}</Text>
                 ) : null}

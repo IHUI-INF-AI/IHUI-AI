@@ -11,8 +11,10 @@
  * 让「还能不能用」这件事在后台一直有答案，而不是等用户撞上去。
  *
  * 判定口径（重要，别把健康写成假的）：
- * - 只有真正拿到税局 200 且页面带登录标志，才算 `last_ok_at` 前进一次；
- * - 被前置 WAF 拦（412/403）时探针只按本地新鲜度近似判断，`confirmed=false`，
+ * - 保活完全在服务端完成：只用号池 `tax_session_vault` 里托管的凭据直连税局业务接口，
+ *   不再读取任何本机桌面端快照 / 本机浏览器 Cookie 库 —— 在线服务不依赖某台电脑常驻；
+ * - 只有真正拿到税局业务接口确认（税种核定等真实业务数据），才算 `last_ok_at` 前进一次；
+ * - 被前置 WAF 拦（412/403）且业务接口也没确认时，按本地新鲜度近似判断，`confirmed=false`，
  *   这种结论不回写 `last_ok_at`（见 services/tax-session-vault.ts 的注释），
  *   因此「会话已超 6 小时未被真实确认」会如实翻成 `reauth_required`，而不是无限续命。
  *
@@ -28,12 +30,17 @@ import { db } from '../db/index.js'
 import { logger } from '../utils/logger.js'
 import { taxSessionVault } from '../services/tax-session-tables.js'
 import { probeTaxSession } from '../services/tax-session-vault.js'
-import { importFromBuiltinBrowser, importFromDesktopSnapshot } from '../services/tax-session-browser.js'
 
 let task: ScheduledTask | null = null
 let running = false
 
-/** 扫一轮到期会话。导出供脚本/单测直接调。 */
+/**
+ * 扫一轮到期会话（纯服务端号池保活）。
+ *
+ * 刻意不再从本机桌面端快照或本机内置浏览器导入会话：在线API服务必须能独立于任何一台
+ * 本地电脑完成税局会话探活与续期。桌面端只是向号池写入首次登录快照 / 使用会话的客户端，
+ * 不是服务端保活的前置条件。
+ */
 export async function runTaxSessionKeepaliveOnce(): Promise<{
   probed: number
   healthy: number
@@ -43,48 +50,6 @@ export async function runTaxSessionKeepaliveOnce(): Promise<{
   running = true
   try {
     const now = new Date()
-
-    // 第一优先：读桌面端隐藏保活窗口回写的本地快照（含 Cookie + 页面 localStorage）。
-    // 生产 API 与桌面端同机，服务进程无需等桌面主窗口登录智汇AI 拿 auth_token；
-    // 桌面端每 8 分钟续期并写盘一次，这里只在新快照到来时更新号池。
-    try {
-      const imported = await importFromDesktopSnapshot()
-      if (imported.ok) {
-        logger.info('[tax-session] 已从桌面端本地会话快照同步号池', {
-          cookieCount: imported.cookieCount,
-          source: imported.source,
-        })
-        return { probed: 1, healthy: 1, captured: true }
-      }
-      if (imported.changed === false && imported.reason === '桌面端会话快照尚未更新') {
-        // 快照没有新内容：不重复写库，落到下面的探针/补拉逻辑。
-      } else if (imported.reason && imported.reason !== '桌面端本地税局会话快照不存在或不可读') {
-        logger.warn('[tax-session] 桌面端本地会话快照同步跳过', { reason: imported.reason })
-      }
-    } catch (error) {
-      logger.warn('[tax-session] 读取桌面端本地会话快照异常', { err: (error as Error).message })
-    }
-
-    // 第二优先：直接从桌面端内置浏览器搬会话。这条路不起任何浏览器、不弹任何窗口，
-    // 只是读一次它的 Cookie 库，几秒钟的事 —— 李总日常就在那个浏览器里办税，
-    // 会话本来就躺在那儿，没必要再让他登第二次。
-    try {
-      const imported = await importFromBuiltinBrowser()
-      if (imported.ok) {
-        logger.info('[tax-session] 已从桌面端内置浏览器同步会话', {
-          cookieCount: imported.cookieCount,
-          source: imported.source,
-        })
-        return { probed: 1, healthy: 1, captured: true }
-      }
-    } catch (error) {
-      logger.warn('[tax-session] 读取内置浏览器会话异常', { err: (error as Error).message })
-    }
-
-    // 说明：这里不再有任何「自起浏览器」的分支。机主铁律禁止新开 Chrome/测试窗口、
-    // 禁止自起 Chromium 跑自动化，所以保活只剩两条合法路径：读内置浏览器 Cookie 库
-    // （上面那条）与 HTTP 探针（下面这条）。前者拿不到更新就退回后者，绝不另起浏览器。
-
     const due = await db
       .select({ accountKey: taxSessionVault.accountKey })
       .from(taxSessionVault)

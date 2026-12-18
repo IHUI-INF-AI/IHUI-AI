@@ -7,7 +7,7 @@
  */
 import { Check, ShieldAlert, X } from 'lucide-react-native'
 import { Text, View, type ViewStyle } from 'react-native'
-import { Button, Input } from '@ihui/ui-native'
+import { useAppColorScheme, Button, Input } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { impactLine, shortWhen, type MasterApprovalSummary } from './master-approvals-meta'
 import type { createApprovalStyles } from './master-approvals-styles'
@@ -47,6 +47,7 @@ export function MasterApprovalItemCard({
   setFailure: (value: { id: string; message: string } | null) => void
   submit: (kind: 'approve' | 'reject', item: MasterApprovalSummary) => Promise<void>
 }) {
+  const colorScheme = useAppColorScheme()
   const open = openId === item.id
   const matched = typedName.trim() === item.definitionName
   const when = shortWhen(item.expiresAt, locale)
@@ -69,7 +70,9 @@ export function MasterApprovalItemCard({
         </Text>
       ) : null}
 
-      {failure?.id === item.id ? <FieldError message={failure.message} /> : null}
+      {failure?.id === item.id ? (
+        <FieldError colorScheme={colorScheme} message={failure.message} />
+      ) : null}
 
       {open ? (
         <View style={styles.confirmBox}>

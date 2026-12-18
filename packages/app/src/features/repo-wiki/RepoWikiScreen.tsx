@@ -274,7 +274,7 @@ export function RepoWikiScreen({
               </Button>
             </View>
 
-            {nameError ? <FieldError message={nameError} /> : null}
+            {nameError ? <FieldError colorScheme={colorScheme} message={nameError} /> : null}
             {shownError ? <ErrorToast message={shownError} /> : null}
 
             {loading && docs.length === 0 ? (

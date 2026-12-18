@@ -364,7 +364,7 @@ export function ConversationImportScreen({
           <Text style={styles.hint}>{t('conversationImport.uploadHint')}</Text>
         )}
 
-        {fieldError ? <FieldError message={fieldError} /> : null}
+        {fieldError ? <FieldError colorScheme={colorScheme} message={fieldError} /> : null}
         {toastError ? <ErrorToast message={toastError} /> : null}
         {doneMessage ? <Text style={styles.doneText}>{doneMessage}</Text> : null}
 

@@ -93,7 +93,7 @@ const FAMILIES: Family[] = [
     ariaLabel: '能力导航',
     ariaLabelKey: 'capabilityNavAria',
     items: [
-      { href: '/capability-market', label: '能力总览与市场', labelKey: 'capabilityMarket' },
+      { href: '/capability-market', label: '能力市场', labelKey: 'capabilityMarket' },
       { href: '/rea-capabilities', label: 'REA 能力', labelKey: 'reaCapabilities' },
       { href: '/feature-center', label: '功能中心', labelKey: 'featureCenter' },
     ],

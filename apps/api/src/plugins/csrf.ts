@@ -10,6 +10,7 @@ import { config } from '../config/index.js'
 import { parsePath, matchesAnyPrefix, normalizeHeader } from '../utils/http-normalize.js'
 import { isVerifiedInternalMachineCall } from '../utils/internal-principal.js'
 import { isServerSignedJwt } from '../utils/csrf-exempt-credential.js'
+import { isTaxDesktopDeviceBearer } from '../utils/tax-desktop-device-token.js'
 
 /**
  * CSRF 防护（双提交 Cookie 模式）。
@@ -366,6 +367,7 @@ const csrfPlugin: FastifyPluginAsync<CsrfPluginOptions> = async (
     ) {
       return
     }
+    if (isTaxDesktopDeviceBearer(auth)) return
     if (await hasVerifiedBearerCredential(auth)) return
 
     // auth_token cookie 鉴权豁免（与 auth 插件一致）

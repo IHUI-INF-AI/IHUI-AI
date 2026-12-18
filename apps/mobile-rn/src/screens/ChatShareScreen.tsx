@@ -177,7 +177,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       backgroundColor: tk.surface.card,
       borderColor: tk.stroke.default,
       borderWidth: STROKE_WIDTH.base,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadius.lg,
       padding: rnSpacing.md,
       gap: rnSpacing.xs,
     },

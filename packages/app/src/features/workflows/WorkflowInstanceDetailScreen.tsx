@@ -222,7 +222,10 @@ export function WorkflowInstanceDetailScreen({
             </Text>
           </View>
           {inst.error ? (
-            <FieldError message={`${t('workflowsPage.error')}: ${inst.error}`} />
+            <FieldError
+              colorScheme={colorScheme}
+              message={`${t('workflowsPage.error')}: ${inst.error}`}
+            />
           ) : null}
         </View>
 
@@ -277,7 +280,7 @@ export function WorkflowInstanceDetailScreen({
                       {task.error ? (
                         <View style={styles.taskProblemBox}>
                           <Text style={styles.jsonLabel}>{t('workflowsPage.error')}</Text>
-                          <FieldError message={task.error} />
+                          <FieldError colorScheme={colorScheme} message={task.error} />
                         </View>
                       ) : null}
                       <Text style={styles.jsonLabel}>{t('workflowsPage.input')}</Text>

@@ -342,7 +342,10 @@ export function AgentTeamsScreen({
                     {entry.fromLabel}
                   </Text>
                   {entry.failed ? (
-                    <FieldError message={t('agentTeamBoard.dispatchFailed')} />
+                    <FieldError
+                      colorScheme={colorScheme}
+                      message={t('agentTeamBoard.dispatchFailed')}
+                    />
                   ) : null}
                   <Text style={styles.metaText}>{entry.timeText}</Text>
                 </View>

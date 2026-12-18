@@ -69,9 +69,11 @@ const READY: MasterLedger = {
 
 afterEach(cleanup)
 
+const LIGHT: 'light' = 'light'
+
 describe('MasterLedgerScreen', () => {
   it('账本真数上屏：四格、按活种、员工摘要、下一次定时，读不到不画 0', () => {
-    render(<MasterLedgerScreen colorScheme="light" ledger={READY} />)
+    render(<MasterLedgerScreen colorScheme={LIGHT} ledger={READY} />)
     expect(screen.getByText('12')).toBeTruthy()
     expect(screen.getByText('83%')).toBeTruthy()
     expect(screen.getByText('12.5')).toBeTruthy()
@@ -89,7 +91,7 @@ describe('MasterLedgerScreen', () => {
       unavailable: true,
       employees: [],
     }
-    render(<MasterLedgerScreen colorScheme="light" ledger={ledger} onRefresh={onRefresh} />)
+    render(<MasterLedgerScreen colorScheme={LIGHT} ledger={ledger} onRefresh={onRefresh} />)
     expect(screen.getAllByText('—')).toHaveLength(4)
     expect(screen.getByText('账本暂时读不到，再试一次。')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: '再试一次' }))
@@ -97,7 +99,7 @@ describe('MasterLedgerScreen', () => {
   })
 
   it('还没读完写「正在翻经营账本…」', () => {
-    render(<MasterLedgerScreen colorScheme="light" ledger={EMPTY_MASTER_LEDGER} />)
+    render(<MasterLedgerScreen colorScheme={LIGHT} ledger={EMPTY_MASTER_LEDGER} />)
     expect(screen.getByText('正在翻经营账本…')).toBeTruthy()
   })
 
@@ -107,7 +109,7 @@ describe('MasterLedgerScreen', () => {
     const onOpenMonetize = vi.fn()
     render(
       <MasterLedgerScreen
-        colorScheme="light"
+        colorScheme={LIGHT}
         ledger={READY}
         onAskMaster={onAskMaster}
         onOpenExpand={onOpenExpand}
@@ -136,7 +138,7 @@ describe('MasterLedgerScreen', () => {
       },
       employees: [],
     }
-    render(<MasterLedgerScreen colorScheme="light" ledger={ledger} />)
+    render(<MasterLedgerScreen colorScheme={LIGHT} ledger={ledger} />)
     expect(screen.getByText(/近 7 天还没派过活/)).toBeTruthy()
   })
 
@@ -160,14 +162,14 @@ describe('MasterLedgerScreen', () => {
         },
       ],
     }
-    render(<MasterLedgerScreen colorScheme="light" ledger={ledger} onAskMaster={onAskMaster} />)
+    render(<MasterLedgerScreen colorScheme={LIGHT} ledger={ledger} onAskMaster={onAskMaster} />)
     fireEvent.click(screen.getByRole('button', { name: '叫醒空闲员工派第一单（1 人）' }))
     expect(onAskMaster).toHaveBeenCalledWith(expect.stringContaining('《冷板凳》'))
     expect(onAskMaster).toHaveBeenCalledWith(expect.stringContaining('不要替我停用、删除或改配置'))
   })
 
   it('全员都在产出时不出「叫醒空闲员工」按钮', () => {
-    render(<MasterLedgerScreen colorScheme="light" ledger={READY} onAskMaster={vi.fn()} />)
+    render(<MasterLedgerScreen colorScheme={LIGHT} ledger={READY} onAskMaster={vi.fn()} />)
     expect(screen.queryByRole('button', { name: /叫醒空闲员工/ })).toBeNull()
   })
 })

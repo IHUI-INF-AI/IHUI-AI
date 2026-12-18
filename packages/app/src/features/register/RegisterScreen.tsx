@@ -199,7 +199,7 @@ export function RegisterScreen({
             </Button>
           </View>
           {codeSendErrorProp || codeSendError ? (
-            <FieldError message={codeSendErrorProp || codeSendError} />
+            <FieldError colorScheme={colorScheme} message={codeSendErrorProp || codeSendError} />
           ) : null}
           <Text style={styles.label}>{t('register.password')}</Text>
           <PasswordField
@@ -227,7 +227,7 @@ export function RegisterScreen({
             hideLabel={t('a11y.hidePassword')}
             textContentType="newPassword"
           />
-          {error ? <FieldError message={error} /> : null}
+          {error ? <FieldError colorScheme={colorScheme} message={error} /> : null}
           {enableAgreement ? (
             <View style={styles.agreementRow}>
               <View style={styles.agreementRowMain}>
@@ -259,7 +259,9 @@ export function RegisterScreen({
                   </Text>
                 </Text>
               </View>
-              {showAgreeErr && !agreed ? <FieldError message={t('auth.agreeRequired')} /> : null}
+              {showAgreeErr && !agreed ? (
+                <FieldError colorScheme={colorScheme} message={t('auth.agreeRequired')} />
+              ) : null}
             </View>
           ) : null}
           <Button

@@ -126,6 +126,7 @@ export function IpWhitelistPanel() {
         />
       ) : ips.length === 0 ? (
         <EmptyState
+          colorScheme={resolvedTheme}
           title={t('securityCenter.ipEmpty')}
           bare
           bareSize="label"
@@ -175,7 +176,7 @@ export function IpWhitelistPanel() {
           <Text style={styles.addText}>{t('securityCenter.ipAdd')}</Text>
         </Button>
       </View>
-      {actionError ? <FieldError message={actionError} /> : null}
+      {actionError ? <FieldError colorScheme={resolvedTheme} message={actionError} /> : null}
       {actionToast ? <ErrorToast message={actionToast} /> : null}
     </View>
   )
