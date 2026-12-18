@@ -2,20 +2,13 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import {
-  STROKE_WIDTH,
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-  rnRadiusFor,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { Tappable } from '@ihui/ui-native'
+import { Tappable, cardSurface } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
@@ -166,10 +159,9 @@ function createStyles(tk: AppThemeTokens) {
     },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
     card: {
+      ...cardSurface(tk),
       flexBasis: '48%',
       flexGrow: 1,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: 'transparent',
       borderRadius: rnRadiusFor.card,
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.xs,
@@ -190,8 +182,6 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'space-between',
       borderRadius: rnRadiusFor.card,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: 'transparent',
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
     },
@@ -207,8 +197,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     section: {
       borderRadius: rnRadiusFor.card,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: 'transparent',
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
       gap: rnSpacing.sm,

@@ -22,7 +22,6 @@ import { fetchApi } from '@ihui/api-client'
 import { BLOG_POSTS, getBlogPost } from '@ihui/shared/data/blog'
 import { BrandHero, PageShell, getTokens } from '@ihui/rn-app'
 import {
-
   ICON_SIZES,
   FONT_WEIGHTS,
   rnSpacing,

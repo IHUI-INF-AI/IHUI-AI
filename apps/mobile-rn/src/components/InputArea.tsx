@@ -576,11 +576,12 @@ export function InputArea({
   const hasExplicitModel = modelDisplayName !== null
   const modelButtonNode = hasModelSelect ? (
     <View style={styles.modelRow}>
-      <Tappable
+      <Button
+        variant="ghost"
+        size="md"
         style={styles.catChip}
         onPress={onOpenModelSelect}
         onLongPress={onOpenModelConfig}
-        accessibilityRole="button"
         accessibilityLabel={modelDisplayName ?? t('chat.modelAuto')}
         accessibilityState={{ selected: hasExplicitModel }}
       >
@@ -593,7 +594,7 @@ export function InputArea({
           {modelDisplayName ?? t('chat.modelAuto')}
         </Text>
         <ChevronDown size={INPUT_AREA_CONTROL_GLYPH_PX} color={tokens.text.secondary} />
-      </Tappable>
+      </Button>
       {hasExplicitModel && onClearModel ? (
         <Button
           variant="icon-muted"

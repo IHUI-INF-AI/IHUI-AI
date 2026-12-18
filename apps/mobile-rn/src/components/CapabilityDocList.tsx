@@ -12,14 +12,7 @@ import { useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { CapabilityDocItem } from '@ihui/shared'
 import { BrandHero, CategoryMenu, getTokens, SearchInput } from '@ihui/rn-app'
-import {
-
-  FONT_WEIGHTS,
-  rnRadiusFor,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 
 interface Props {
   colorScheme: 'light' | 'dark'
@@ -108,15 +101,7 @@ export function CapabilityDocList({
               ? tk.warning.amberText
               : tk.text.tertiary
         return (
-          <View
-            key={item.id}
-            style={[
-              styles.card,
-              {
-                backgroundColor: tk.surface.card,
-              },
-            ]}
-          >
+          <View key={item.id} style={[styles.card, { backgroundColor: tk.surface.card }]}>
             <View style={styles.headRow}>
               <Text
                 style={{

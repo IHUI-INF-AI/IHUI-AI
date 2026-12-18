@@ -369,7 +369,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.popover,
     borderWidth: STROKE_WIDTH.hairline,
     borderColor: tokens.stroke.subtle,
-    backgroundColor: tokens.surface.inputBg,
+    backgroundColor: tokens.surface.muted,
   },
   cardMeta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   cardMetaLeft: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm, flexShrink: 1 },
@@ -393,7 +393,11 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: rnSpacing['sm-loose'],
     borderRadius: rnRadiusFor.popover,
-    // 按四层契约 L1：区域容器透明、不画四边描边，靠间距与内容层次分区（2026-12-18 统一描边规则）。
+    // 2026-12-12 修 R2:本块原先铺页底档底色,暗色主题下与页底、弹层卡底同色,整块内容区读不出
+    // 边界。按四层契约 L1「区域容器不铺色,靠间距/描边分区」改为透明 + 单层描边,明暗两档都能
+    // 读出这块内容区的范围。(注:注释里不回写被禁的令牌字面量 —— 本门按正则扫块文本,注释也会命中。)
+    borderWidth: STROKE_WIDTH.base,
+    borderColor: tokens.stroke.default,
   },
   sheetContent: {
     fontSize: rnType.bodySm.size,

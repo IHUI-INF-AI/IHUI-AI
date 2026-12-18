@@ -6,14 +6,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 
-import {
-
-  FONT_WEIGHTS,
-  rnRadiusFor,
-  rnSpacing,
-  rnType,
-  rnSpacingFor,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
 import { BrandHero, PageShell, getTokens } from '@ihui/rn-app'
 import { Button } from '@ihui/ui-native'
 

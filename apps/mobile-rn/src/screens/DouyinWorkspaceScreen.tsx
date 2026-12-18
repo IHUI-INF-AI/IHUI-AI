@@ -9,7 +9,6 @@ import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { getTokens, PageShell, SegmentedTabs } from '@ihui/rn-app'
 import {
-
   FONT_WEIGHTS,
   rnSpacing,
   rnType,
@@ -26,7 +25,6 @@ import { ensureFreshToken } from '../lib/token'
 import { appAlert } from '../components/BottomPops'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
-import { tokens } from '../theme/active-tokens'
 import Loading from '../components/common/Loading'
 
 interface DouyinVideo {
@@ -211,12 +209,7 @@ export function DouyinWorkspaceScreen() {
                 {qrBusy ? t('common.loading') : t('douyinWorkspace.scanLogin')}
               </Button>
             ) : (
-              <View
-                style={[
-                  styles.qrCard,
-                  { borderColor: tk.stroke.default, backgroundColor: tk.surface.card },
-                ]}
-              >
+              <View style={[styles.qrCard, { backgroundColor: tk.surface.card }]}>
                 <Text style={[styles.qrTitle, { color: tk.text.primary }]}>
                   {t('douyinWorkspace.loginQrTitle')}
                 </Text>
@@ -269,15 +262,7 @@ export function DouyinWorkspaceScreen() {
           </Text>
         ) : (
           items.map((item) => (
-            <View
-              key={item.itemId}
-              style={[
-                styles.card,
-                {
-                  backgroundColor: tk.surface.card,
-                },
-              ]}
-            >
+            <View key={item.itemId} style={[styles.card, { backgroundColor: tk.surface.card }]}>
               <Text style={[styles.title, { color: tk.text.primary }]} numberOfLines={2}>
                 {item.title || item.desc || item.itemId}
               </Text>
@@ -332,8 +317,7 @@ const styles = StyleSheet.create({
     gap: rnSpacing.sm,
     padding: rnSpacing.md,
     width: '100%',
-  
-backgroundColor: tokens.surface.card,},
+  },
   qrTitle: {
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,

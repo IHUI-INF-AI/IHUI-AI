@@ -205,14 +205,7 @@ export function EduAiVoiceScreen() {
           输入对方用户 ID，用原生 WebRTC 建立一对一语音通话。
         </Text>
 
-        <View
-          style={[
-            styles.card,
-            {
-              backgroundColor: tk.surface.card,
-            },
-          ]}
-        >
+        <View style={[styles.card, { backgroundColor: tk.surface.card }]}>
           <Text style={[styles.label, { color: tk.text.secondary }]}>
             {t('eduAi.voice.calleeId')}
           </Text>
@@ -249,7 +242,9 @@ export function EduAiVoiceScreen() {
             style={[
               styles.card,
               {
+                borderWidth: STROKE_WIDTH.base,
                 backgroundColor: tk.surface.card,
+                borderColor: tk.stroke.subtle,
               },
             ]}
           >

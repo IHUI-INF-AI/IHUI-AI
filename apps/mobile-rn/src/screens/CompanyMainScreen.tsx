@@ -9,7 +9,6 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { COMPANY_DEPARTMENT_META } from '@ihui/shared/constants'
 import {
-
   FONT_WEIGHTS,
   ICON_SIZES,
   rnCssDark,
@@ -106,12 +105,7 @@ export function CompanyMainScreen(): React.JSX.Element {
                 onPress={() => navigation.navigate('CompanyDepartment', { deptId: department.id })}
                 accessibilityRole="button"
                 accessibilityLabel={`${department.name}：查看部门能力与页面`}
-                style={[
-                  styles.card,
-                  {
-                    backgroundColor: tk.surface.card,
-                  },
-                ]}
+                style={[styles.card, { backgroundColor: tk.surface.card }]}
               >
                 <Text style={[styles.cardIndex, { color: tk.text.tertiary }]}>
                   {String(index + 1).padStart(2, '0')}

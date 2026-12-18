@@ -8,14 +8,7 @@ import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { BrandHero, getTokens, PageShell, TextField, ErrorToast } from '@ihui/rn-app'
-import {
-
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnType,
-  rnRadiusFor,
-  rnSpacingFor,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { Button } from '@ihui/ui-native'
 
 import { useI18n } from '../i18n'
@@ -100,14 +93,7 @@ export function ExchangeRatesScreen() {
           style={{ marginBottom: rnSpacing.sm }}
         />
         {live ? (
-          <View
-            style={[
-              styles.card,
-              {
-                backgroundColor: tk.surface.card,
-              },
-            ]}
-          >
+          <View style={[styles.card, { backgroundColor: tk.surface.card }]}>
             <Text style={[styles.cardTitle, { color: tk.text.primary }]}>{t('fxScreen.live')}</Text>
             <Text style={[styles.meta, { color: tk.text.secondary }]}>
               1 USD = ¥{live.cnyPer.USD}
@@ -164,14 +150,7 @@ export function ExchangeRatesScreen() {
         </Button>
         {error ? <ErrorToast message={error} /> : null}
         {quote ? (
-          <View
-            style={[
-              styles.card,
-              {
-                backgroundColor: tk.surface.card,
-              },
-            ]}
-          >
+          <View style={[styles.card, { backgroundColor: tk.surface.card }]}>
             <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
               {quote.amount} {quote.from} ≈ {quote.converted} {quote.to}
             </Text>

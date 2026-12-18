@@ -15,14 +15,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { BrandHero, EmptyState, PageShell, getTokens } from '@ihui/rn-app'
-import {
-
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnType,
-  rnRadiusFor,
-  rnSpacingFor,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { Button, ProgressBar } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -169,12 +162,7 @@ export function EarningsHubScreen() {
               {cards.map((card) => (
                 <View
                   key={card.label}
-                  style={[
-                    styles.metric,
-                    {
-                      backgroundColor: tk.surface.card,
-                    },
-                  ]}
+                  style={[styles.metric, { backgroundColor: tk.surface.card }]}
                 >
                   <Text style={[styles.metricLabel, { color: tk.text.secondary }]}>
                     {card.label}
@@ -185,14 +173,7 @@ export function EarningsHubScreen() {
               ))}
             </View>
 
-            <View
-              style={[
-                styles.card,
-                {
-                  backgroundColor: tk.surface.card,
-                },
-              ]}
-            >
+            <View style={[styles.card, { backgroundColor: tk.surface.card }]}>
               <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
                 BYOK 抽成趋势（近 30 天）
               </Text>
@@ -227,14 +208,7 @@ export function EarningsHubScreen() {
               </Text>
             </View>
 
-            <View
-              style={[
-                styles.card,
-                {
-                  backgroundColor: tk.surface.card,
-                },
-              ]}
-            >
+            <View style={[styles.card, { backgroundColor: tk.surface.card }]}>
               <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
                 引流渠道（共 {totalReferral} 人）
               </Text>
@@ -261,14 +235,7 @@ export function EarningsHubScreen() {
               )}
             </View>
 
-            <View
-              style={[
-                styles.card,
-                {
-                  backgroundColor: tk.surface.card,
-                },
-              ]}
-            >
+            <View style={[styles.card, { backgroundColor: tk.surface.card }]}>
               <Text style={[styles.cardTitle, { color: tk.text.primary }]}>转化漏斗</Text>
               {funnel.length === 0 ? (
                 <Text style={[styles.meta, { color: tk.text.secondary }]}>暂无数据</Text>

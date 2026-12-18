@@ -205,14 +205,7 @@ function ErrorLine({ text, tk, onRetry }: { text: string; tk: Tokens; onRetry: (
 
 function Section({ title, tk, children }: { title: string; tk: Tokens; children: ReactNode }) {
   return (
-    <View
-      style={[
-        styles.card,
-        {
-          backgroundColor: tk.surface.card,
-        },
-      ]}
-    >
+    <View style={[styles.card, { backgroundColor: tk.surface.card }]}>
       <Text style={[styles.cardTitle, { color: tk.text.primary }]}>{title}</Text>
       {children}
     </View>
@@ -284,15 +277,7 @@ function OverviewTab({
           { label: '食谱模板', value: String(overview.mealTemplates) },
           { label: '待复核问题', value: String(overview.openIssues) },
         ].map((item) => (
-          <View
-            key={item.label}
-            style={[
-              styles.metric,
-              {
-                backgroundColor: tk.surface.card,
-              },
-            ]}
-          >
+          <View key={item.label} style={[styles.metric, { backgroundColor: tk.surface.card }]}>
             <Text style={[styles.meta, { color: tk.text.secondary }]}>{item.label}</Text>
             <Text style={[styles.metricValue, { color: tk.text.primary }]}>{item.value}</Text>
           </View>
