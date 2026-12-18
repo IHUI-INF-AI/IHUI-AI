@@ -173,7 +173,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: STROKE_WIDTH.base,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,
-      marginBottom: rnSpacing.md,
+      marginBottom: rnSpacingFor.cardGap,
     },
     accepted: { borderColor: tk.stroke.success, backgroundColor: tk.success.light },
     answerHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },

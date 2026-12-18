@@ -342,7 +342,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.card,
     borderRadius: rnRadiusFor.popover,
     padding: rnSpacing.md,
-    marginBottom: rnSpacing.sm,
+    marginBottom: rnSpacingFor.cardGap,
   },
   rowWithThumb: {
     flexDirection: 'row',

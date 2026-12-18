@@ -203,7 +203,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
       padding: rnSpacingFor.cardPad,
       gap: rnSpacing.sm,
-      marginTop: rnSpacing.sm,
+      marginTop: rnSpacingFor.cardGap,
     },
     title: {
       fontSize: rnType.body.size,

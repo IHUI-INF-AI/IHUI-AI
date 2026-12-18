@@ -56,7 +56,7 @@ export interface HomeDashboardScreenProps {
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1 },
-    scroll: { gap: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom },
+    scroll: { gap: rnSpacingFor.cardGap, paddingBottom: rnSpacingFor.pageBottom },
     greeting: { gap: rnSpacing['2xs'] },
     greetingTitle: {
       fontSize: rnType.heading.size,

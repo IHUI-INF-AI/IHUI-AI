@@ -333,7 +333,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     payList: {
-      gap: rnSpacing['sm-loose'],
+      gap: rnSpacingFor.cardGap,
     },
     payItem: {
       flexDirection: 'row',

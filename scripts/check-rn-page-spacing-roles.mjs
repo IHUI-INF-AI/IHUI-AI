@@ -1077,6 +1077,20 @@ const X = () => <FlatList data={[]} contentContainerStyle={styles.list} renderIt
         'x.tsx',
       ).length === 0,
     ],
+    [
+      'R15 手写 surface.card 卡片样式纵向 margin 写普通档位判红',
+      cardGapRoleViolations(
+        `const styles = StyleSheet.create({ card: { backgroundColor: tk.surface.card, borderRadius: rnRadiusFor.card, padding: rnSpacing.md, marginTop: rnSpacing.sm } })`,
+        'x.tsx',
+      ).some((v) => v.detail.includes('卡片样式')),
+    ],
+    [
+      'R15 手写 surface.card 卡片样式纵向 margin 走 cardGap 放行',
+      cardGapRoleViolations(
+        `const styles = StyleSheet.create({ card: { backgroundColor: tk.surface.card, borderRadius: rnRadiusFor.card, padding: rnSpacing.md, marginTop: rnSpacingFor.cardGap } })`,
+        'x.tsx',
+      ).length === 0,
+    ],
   ]
   const failed = cases.filter(([, ok]) => !ok).map(([name]) => name)
   console.log(

@@ -546,7 +546,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
       backgroundColor: tk.surface.card,
       borderRadius: rnRadiusFor.panel,
-      marginBottom: rnSpacing.sm,
+      marginBottom: rnSpacingFor.cardGap,
     } as ViewStyle,
     previewModelIcon: {
       width: 36,

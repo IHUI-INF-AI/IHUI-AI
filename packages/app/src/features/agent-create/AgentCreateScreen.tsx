@@ -213,7 +213,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     inputMultiline: { minHeight: 80, maxHeight: 160 },
     rowToggle: {
-      marginTop: rnSpacing.lg,
+      marginTop: rnSpacingFor.cardGap,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
