@@ -2996,7 +2996,22 @@ function Build-Web {
             #    实测(2026-11-22 01:0x 手工同法):冷构建 ≈9 分钟 → 复用后 ≈4 分钟。
             if ($try -eq 1 -and -not ($env:IHUI_DEPLOY_WEB_CACHE_SEED -match '^(?i:0|false|off)$')) {
                 try {
-                    $seedBuildDir = Get-WebActiveBuildDir
+                    # 2026-12-18 提速:上一轮若构建成功但切流前闸失败,新缓存落在**非活跃色**(如 .next-blue);
+                    # 只认活跃色会把已建好的约 1.7GB 缓存当成过期而整轮重建。这里在 blue/green/单实例三份
+                    # 构建目录里取 BUILD_ID 最新且 cache 在位者作为 try1 种子(cache 按源码指纹寻址,不会冒绿)。
+                    $seedBuildDir = $null
+                    $__seedBestUtc = [datetime]::MinValue
+                    foreach ($__seedLeaf in @('.next-blue','.next-green','.next')) {
+                        $__seedDir = Join-Path $WebDir $__seedLeaf
+                        $__seedBid = Join-Path $__seedDir 'BUILD_ID'
+                        if ((Test-Path -LiteralPath $__seedBid) -and (Test-Path -LiteralPath (Join-Path $__seedDir 'cache'))) {
+                            try {
+                                $__seedUtc = (Get-Item -LiteralPath $__seedBid).LastWriteTimeUtc
+                                if ($__seedUtc -gt $__seedBestUtc) { $__seedBestUtc = $__seedUtc; $seedBuildDir = $__seedDir }
+                            } catch { }
+                        }
+                    }
+                    if (-not $seedBuildDir) { $seedBuildDir = Get-WebActiveBuildDir }
                     $seedCache = if ($seedBuildDir) { Join-Path $seedBuildDir 'cache' } else { '' }
                     if ($seedCache -and (Test-Path -LiteralPath $seedCache)) {
                         $dstCache = "$bwd\.next-$DistDir\cache"
@@ -3005,7 +3020,7 @@ function Build-Web {
                         # 太慢;改 robocopy /MT:16 同卷复制(实测亚秒~数秒),退出码 0-7 均为成功档。
                         $null = & robocopy.exe $seedCache $dstCache /E /R:1 /W:1 /NFL /NDL /NJH /NJS /NP /MT:16
                         if ($LASTEXITCODE -ge 8) { throw "robocopy 复制缓存失败(rc=$LASTEXITCODE):$seedCache -> $dstCache" }
-                        Log "[CACHE-SEED] try1 复用活跃色构建缓存 → .next-$DistDir(来源 $(Split-Path -Leaf $seedBuildDir),robocopy 多线程)"
+                        Log "[CACHE-SEED] try1 复用最新构建缓存 → .next-$DistDir(来源 $(Split-Path -Leaf $seedBuildDir),robocopy 多线程)"
                     } else {
                         Log '[CACHE-SEED] 取不到活跃色缓存 ⇒ 本轮冷构建(不冒绿:未判定只落日志)'
                     }
