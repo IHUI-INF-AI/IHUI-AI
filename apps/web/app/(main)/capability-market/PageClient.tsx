@@ -10,6 +10,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import {
   Boxes,
+  BadgeCheck,
   Wrench,
   FileText,
   Sparkles,
@@ -33,8 +34,10 @@ import {
   type CapabilityListResponse,
 } from '@ihui/api-client/endpoints/mcp'
 import { Badge } from '@/components/data'
-import { Button, SearchInput, NativeSelect } from '@ihui/ui-react'
+import { Button, SearchInput, Tabs, TabsList, TabsTrigger, NativeSelect } from '@ihui/ui-react'
 import { Empty, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
+import { CapabilitiesOverview } from './CapabilitiesOverview'
 
 /** 能力类型 → 图标 */
 const KIND_ICON: Record<CapabilityKind, LucideIcon> = {
@@ -85,9 +88,14 @@ export default function CapabilityMarketPageClient() {
   const [q, setQ] = React.useState('')
   const [category, setCategory] = React.useState('')
   const [actingId, setActingId] = React.useState<string | null>(null)
+  // 2026-12-14 合并:能力总览原为独立路由 /capabilities,与能力市场同族同义,
+  // 收成同一页的两个标签;默认停在可操作的能力市场。
+  const [tab, setTab] = React.useState<'market' | 'overview'>('market')
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['capability-market', 'list', { q, category }],
+    // 总览标签是静态目录,不需要拉市场接口;切回市场时再取。
+    enabled: tab === 'market',
     queryFn: async (): Promise<CapabilityListResponse> => {
       const r = await getCapabilities({ page: 1, page_size: 100, category, q })
       if (!r.success || !r.data) throw new Error(r.error ?? 'load failed')
@@ -136,16 +144,31 @@ export default function CapabilityMarketPageClient() {
     <PageShell className="mx-auto w-full max-w-6xl space-y-5">
       <header className="space-y-1">
         <div className="flex items-center gap-2">
-          <Boxes className="h-6 w-6 text-primary" />
-          <h1 className="page-title">{t('title')}</h1>
-          {!isLoading && !error && (
+          {tab === 'market' ? (
+            <Boxes className="h-6 w-6 text-primary" />
+          ) : (
+            <BadgeCheck className="h-6 w-6 text-primary" />
+          )}
+          <h1 className="page-title">{tab === 'market' ? t('title') : t('tabOverview')}</h1>
+          {tab === 'market' && !isLoading && !error && (
             <Badge variant="primary">{t('count', { count: total })}</Badge>
           )}
         </div>
-        <p className="text-label text-muted-foreground">{t('subtitle')}</p>
+        <p className="text-label text-muted-foreground">
+          {tab === 'market' ? t('subtitle') : t('overviewSubtitle')}
+        </p>
       </header>
 
-      {/* 过滤栏:关键词搜索 + 分类下拉 */}
+      <Tabs value={tab} onValueChange={(v) => setTab(v as 'market' | 'overview')}>
+        <TabsList variant="underline" className="border-b-0">
+          <TabsTrigger value="market">{t('tabMarket')}</TabsTrigger>
+          <TabsTrigger value="overview">{t('tabOverview')}</TabsTrigger>
+        </TabsList>
+      </Tabs>
+
+      {tab === 'market' ? (
+        <>
+          {/* 过滤栏:关键词搜索 + 分类下拉 */}
           <div className="flex flex-col gap-2 min-[640px]:flex-row min-[640px]:items-center">
             <SearchInput
               size="lg"
@@ -177,19 +200,15 @@ export default function CapabilityMarketPageClient() {
             </div>
           )}
           {error && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-stroke-danger-soft bg-destructive/10 p-3 text-body text-destructive">
-              <span>{t('loadFailed')}</span>
-              <Button
-                variant="outline"
-                onClick={() => void refetch()}
-                className="px-3 py-1.5 text-label text-foreground"
-              >
-                {t('retry')}
-              </Button>
-            </div>
+            <ErrorState
+              message={t('loadFailed')}
+              hint={error instanceof Error ? error.message : undefined}
+              onRetry={() => void refetch()}
+              retryLabel={t('retry')}
+            />
           )}
           {!isLoading && !error && items.length === 0 && (
-            <Empty variant="bare" title={t('empty')} className="py-10" />
+            <Empty icon={Boxes} title={t('empty')} />
           )}
           {!isLoading && !error && items.length > 0 && (
             <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
@@ -204,6 +223,10 @@ export default function CapabilityMarketPageClient() {
               ))}
             </div>
           )}
+        </>
+      ) : (
+        <CapabilitiesOverview />
+      )}
     </PageShell>
   )
 }

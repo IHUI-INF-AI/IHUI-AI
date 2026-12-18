@@ -61,8 +61,8 @@ import { OrdersTab } from './OrdersTab'
 import { InvoicesTab } from './InvoicesTab'
 import { PAGE_SIZE } from './helpers'
 import type { InvoiceApplication } from './types'
-import { AiAlert } from '@/components/ai/ai-assist'
 import { PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 /** 计费模式 → i18n 字面量键(禁模板拼接 `t(\`billing.mode_${mode}\`)`;四档与 ai_pricing.billing_mode 对齐) */
 const BILLING_MODE_KEY: Record<PricingRuleMode, string> = {
@@ -257,18 +257,17 @@ export default function BillingPage() {
           >
             {t('billing.formula')}
           </p>
-          {rulesQuery.error ? (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.settings.billing.error' }}
-              variant="danger"
-              title={t('billing.loadFailed')}
-              closable
-            />
-          ) : null}
           {rulesQuery.isLoading ? (
             <p className="py-6 text-center text-body text-muted-foreground">
               {t('billingLoading')}
             </p>
+          ) : rulesQuery.error ? (
+            <ErrorState
+              message={t('billing.loadFailed')}
+              hint={rulesQuery.error instanceof Error ? rulesQuery.error.message : undefined}
+              onRetry={() => void rulesQuery.refetch()}
+              retryLabel="重试"
+            />
           ) : (rulesQuery.data?.length ?? 0) === 0 ? (
             /* 空态 = 存量默认口径提示(没有自定义规则不代表不计费) */
             <div
@@ -381,11 +380,12 @@ export default function BillingPage() {
         <CardContent className="space-y-4">
           <p className="text-label text-muted-foreground">{t('billing.usageDesc')}</p>
           {aiUsageQuery.error ? (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.settings.billing.error' }}
-              variant="danger"
-              title={t('billing.usageLoadFailed')}
-              closable
+            <ErrorState
+              dense
+              message={t('billing.usageLoadFailed')}
+              hint={aiUsageQuery.error instanceof Error ? aiUsageQuery.error.message : undefined}
+              onRetry={() => void aiUsageQuery.refetch()}
+              retryLabel="重试"
             />
           ) : null}
 
@@ -401,7 +401,7 @@ export default function BillingPage() {
                 {t('billing.usageEmpty')}
               </p>
             ) : (
-              <div className="max-h-72 overflow-y-auto rounded-lg">
+              <div className="max-h-72 overflow-y-auto rounded-lg border border-stroke-default">
                 <Table>
                   <TableHeader>
                     <TableRow>

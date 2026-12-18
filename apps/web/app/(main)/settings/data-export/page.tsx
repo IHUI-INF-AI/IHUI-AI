@@ -7,7 +7,8 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AuthGatePrompt, PageShell } from '@/components/common'
+import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { FileJson, FileText, Download, RefreshCw, Loader2 } from 'lucide-react'
 
 import { Card, CardHeader, CardTitle, CardContent, Button } from '@ihui/ui-react'
@@ -59,6 +60,7 @@ export default function DataExportPage() {
   const [loading, setLoading] = React.useState(true)
   const [creatingFormat, setCreatingFormat] = React.useState<'json' | 'csv' | null>(null)
   const [error, setError] = React.useState('')
+  const [reloadKey, setReloadKey] = React.useState(0)
   const [toast, setToast] = React.useState<{ type: 'success' | 'error'; msg: string } | null>(null)
 
   React.useEffect(() => {
@@ -84,7 +86,7 @@ export default function DataExportPage() {
     return () => {
       cancelled = true
     }
-  }, [t, allow])
+  }, [t, allow, reloadKey])
 
   React.useEffect(() => {
     if (!toast) return
@@ -186,7 +188,12 @@ export default function DataExportPage() {
       ) : loading ? (
         <p className="py-4 text-center text-body text-muted-foreground">{t('activityLoading')}</p>
       ) : error ? (
-        <p className="py-4 text-center text-body text-destructive">{error}</p>
+        <ErrorState
+          message={t('exportFailed')}
+          hint={error}
+          onRetry={() => setReloadKey((k) => k + 1)}
+          retryLabel="重试"
+        />
       ) : hasExport ? (
         <Card>
           <CardHeader>
@@ -226,7 +233,7 @@ export default function DataExportPage() {
           </CardContent>
         </Card>
       ) : (
-        <p className="py-4 text-center text-body text-muted-foreground">{t('exportNoHistory')}</p>
+        <Empty icon={FileJson} title={t('exportNoHistory')} variant="dense" />
       )}
 
       {toast && (

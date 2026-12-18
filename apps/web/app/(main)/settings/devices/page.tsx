@@ -58,7 +58,8 @@ import type { DeviceTaskDiffSummary, DeviceDiffFileStatus } from '@ihui/types'
 import { resolveWsApiBaseUrl } from '@/lib/api-base-url'
 import { useAuthStore } from '@/stores/auth'
 
-import { AuthGatePrompt, PageShell } from '@/components/common'
+import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { Alert, confirmDialog } from '@/components/feedback'
 import { DeviceExecutorCard } from '@/components/settings/device-executor-card'
 import { richAnchorRenderer } from '@/components/chat/rich-anchor-text'
@@ -514,21 +515,18 @@ export default function DevicesPage() {
           {noOnlineDevice && (
             <Alert variant="warning" title={t('devices.noOnlineHint')} closable className="mb-3" />
           )}
-          {devicesError && (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.settings.devices.error' }}
-              variant="danger"
-              title={devicesError}
-              closable
-              className="mb-3"
+          {devicesError && !devices.length ? (
+            <ErrorState
+              message={devicesError}
+              onRetry={() => void loadDevices()}
+              retryLabel={t('devices.tasksRefresh')}
             />
-          )}
-          {devicesLoading ? (
+          ) : devicesLoading ? (
             <p className="py-8 text-center text-body text-muted-foreground">
               {t('devices.loading')}
             </p>
           ) : devices.length === 0 ? (
-            <p className="py-8 text-center text-body text-muted-foreground">{t('devices.empty')}</p>
+            <Empty icon={Monitor} title={t('devices.empty')} />
           ) : (
             <div className="overflow-x-auto">
               <Table>
@@ -826,11 +824,13 @@ export default function DevicesPage() {
             </Button>
           </div>
           {tasksError && (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.settings.devices.error' }}
-              variant="danger"
-              title={tasksError}
-              closable
+            <ErrorState
+              message="任务列表加载失败"
+              hint={tasksError}
+              onRetry={() => {
+                if (tasksDeviceId) void loadTasks(tasksDeviceId)
+              }}
+              retryLabel={t('devices.tasksRefresh')}
             />
           )}
           {tasksLoading ? (

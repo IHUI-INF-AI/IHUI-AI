@@ -22,8 +22,8 @@ import { AddressesList } from './AddressesList'
 import { EMPTY_ADDRESS } from './types'
 import type { Address, AddressInput } from './types'
 import { AuthGatePrompt, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AiAlert } from '@/components/ai/ai-assist'
 
 export default function MemberAddressesPage() {
   const qc = useQueryClient()
@@ -33,15 +33,13 @@ export default function MemberAddressesPage() {
   // 2026-09-30 登录态门
   const { allow } = useAuthGate()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['member', 'addresses'],
     queryFn: () =>
-      listAddresses()
-        .then((r) => {
-          if (!r.success) throw new Error(r.error)
-          return (r.data.list ?? []) as Address[]
-        })
-        .catch(() => [] as Address[]),
+      listAddresses().then((r) => {
+        if (!r.success) throw new Error(r.error)
+        return (r.data.list ?? []) as Address[]
+      }),
     enabled: allow,
   })
 
@@ -117,14 +115,6 @@ export default function MemberAddressesPage() {
         )}
       </div>
 
-      {error && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.member.addresses.error' }}
-          variant="danger"
-          description={(error as Error).message}
-        />
-      )}
-
       {!allow ? (
         <AuthGatePrompt message="请先登录后管理收货地址" />
       ) : isLoading ? (
@@ -132,6 +122,13 @@ export default function MemberAddressesPage() {
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           加载中...
         </div>
+      ) : error ? (
+        <ErrorState
+          message="收货地址加载失败"
+          hint={error instanceof Error ? error.message : undefined}
+          onRetry={() => void refetch()}
+          retryLabel="重试"
+        />
       ) : editing ? (
         <AddressForm
           editing={editing}

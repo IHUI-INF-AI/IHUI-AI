@@ -11,7 +11,8 @@ import { Loader2, RotateCcw, Clock, CheckCircle, XCircle, Wallet } from 'lucide-
 
 import { fetchApi } from '@/lib/api'
 import { Card, CardContent, Button } from '@ihui/ui-react'
-import { AuthGatePrompt, PageShell } from '@/components/common'
+import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { cn } from '@/lib/utils'
 
@@ -54,12 +55,12 @@ export default function RefundPage() {
   const locale = useLocale()
   // 2026-09-30 登录态门
   const { allow } = useAuthGate()
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['refund'],
     queryFn: async () => {
       const r = await fetchApi<{ list: RefundItem[] }>('/api/refunds/me')
-      if (r.success && r.data) return r.data.list ?? []
-      return []
+      if (!r.success) throw new Error(r.error || '加载失败')
+      return r.data?.list ?? []
     },
     enabled: allow,
   })
@@ -100,9 +101,14 @@ export default function RefundPage() {
           {t('listLoading')}
         </div>
       ) : error ? (
-        <div className="py-10 text-center text-destructive">{(error as Error).message}</div>
+        <ErrorState
+          message="退款记录加载失败"
+          hint={error instanceof Error ? error.message : undefined}
+          onRetry={() => void refetch()}
+          retryLabel="重试"
+        />
       ) : items.length === 0 ? (
-        <p className="py-8 text-center text-body text-muted-foreground">{t('listEmpty')}</p>
+        <Empty icon={Wallet} title={t('listEmpty')} />
       ) : (
         <div className="space-y-2">
           {items.map((item) => {
