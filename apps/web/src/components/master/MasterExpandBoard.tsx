@@ -24,6 +24,7 @@
  */
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { RefreshCw, UserPlus, X } from 'lucide-react'
 
 import { toast } from '@/components/common/Toaster'
@@ -44,6 +45,7 @@ export function MasterExpandBoard({
   onClose: () => void
   className?: string
 }) {
+  const t = useTranslations('masterExpand')
   const {
     ledger,
     loading,
@@ -75,10 +77,10 @@ export function MasterExpandBoard({
     (text: string) => {
       useAiPanelStore.getState().openMaster()
       useMasterFollowupStore.getState().enqueue(text)
-      toast.success('已递给总管', { description: '右下面板里它已经接上话了' })
+      toast.success(t('askedTitle'), { description: t('askedDesc') })
       onClose()
     },
-    [onClose],
+    [onClose, t],
   )
 
   return (
@@ -86,9 +88,9 @@ export function MasterExpandBoard({
       <div className="flex h-10 shrink-0 items-center justify-between px-3">
         <span className="inline-flex items-center gap-1.5 text-body font-medium">
           <UserPlus className="h-4 w-4 text-master-ink-muted" aria-hidden />
-          扩编
+          {t('title')}
           <span className="text-caption font-normal text-master-ink-subtle">
-            {enabledKits} 套现成班组 · 也可按目标自动拆岗位
+            {t('subtitle', { count: enabledKits })}
           </span>
         </span>
         <div className="flex items-center gap-1">
@@ -96,16 +98,16 @@ export function MasterExpandBoard({
             variant="ghost"
             size="2xs"
             onClick={ledger.refresh}
-            aria-label="重新读在编花名册"
+            aria-label={t('refreshAria')}
             className="gap-1 px-1.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
           >
             <RefreshCw className={cn('h-3 w-3', loading && 'animate-spin')} aria-hidden />
-            刷新
+            {t('refresh')}
           </Button>
           <TapTarget
             type="button"
             onClick={onClose}
-            aria-label="关闭扩编面板"
+            aria-label={t('closeAria')}
             className="flex h-7 w-7 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft"
           >
             <X className="h-4 w-4" aria-hidden />
@@ -115,14 +117,18 @@ export function MasterExpandBoard({
 
       <div className="shrink-0 px-3 pb-1.5">
         <p className="text-size-badge leading-4 text-master-ink-faint">
-          按业务线挑了几套现成班组：已在编的同名岗位标「在位」不会重复建，只把缺的岗位建成可派活的数字员工。
+          {t('intro')}
           <span className="ml-1">
-            在编：
             {ledger.roster
-              ? `${ledger.roster.total} 条（注册表 ${ledger.roster.registry} · 工作台 ${ledger.roster.workspace} · 自定义角色 ${ledger.roster.subagentRole}）`
+              ? t('rosterCount', {
+                  total: ledger.roster.total,
+                  registry: ledger.roster.registry,
+                  workspace: ledger.roster.workspace,
+                  subagentRole: ledger.roster.subagentRole,
+                })
               : loading
-                ? '正在读花名册…'
-                : '花名册暂时读不到'}
+                ? t('rosterLoading')
+                : t('rosterUnread')}
           </span>
         </p>
       </div>
@@ -148,7 +154,7 @@ export function MasterExpandBoard({
         {staffUnread ? (
           <div className="mt-2 rounded-lg bg-master-soft px-3 py-2.5">
             <p className="text-size-label leading-5 text-master-ink-muted">
-              在编花名册暂时读不到 —— 现在不能判断哪些岗位已在位，先不建岗以免重复。
+              {t('rosterUnreadNote')}
             </p>
             <Button
               variant="ghost"
@@ -157,7 +163,7 @@ export function MasterExpandBoard({
               className="mt-1 gap-1 px-2 py-1 text-size-caption text-master-ink-subtle hover:bg-master-surface hover:text-master-ink"
             >
               <RefreshCw className="h-3 w-3" aria-hidden />
-              再试一次
+              {t('retry')}
             </Button>
           </div>
         ) : null}

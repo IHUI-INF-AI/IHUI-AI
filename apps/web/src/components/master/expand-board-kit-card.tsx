@@ -10,6 +10,7 @@
  */
 
 import { CircleCheck, RefreshCw, UserPlus } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
@@ -34,6 +35,7 @@ export function ExpandBoardKitCard({
   blocked: boolean
   onHire: (kit: ExpandKit) => void
 }) {
+  const t = useTranslations('masterExpand')
   const missing = kitMissingRoles(kit, existing)
   const present = kit.roles.length - missing.length
   return (
@@ -61,7 +63,7 @@ export function ExpandBoardKitCard({
                     onDuty ? 'text-master-green' : 'text-master-gold',
                   )}
                 >
-                  {onDuty ? '在位' : '缺岗'}
+                  {onDuty ? t('onDuty') : t('roleMissing')}
                 </span>
                 <p className="text-size-badge leading-4 text-master-ink-faint">{item.summary}</p>
               </div>
@@ -73,19 +75,25 @@ export function ExpandBoardKitCard({
       {result ? (
         <p className="mt-2 text-size-badge leading-4 text-master-ink-subtle">
           {result.created.length > 0
-            ? `已建 ${result.created.length} 个岗位：${result.created.join('、')}。`
+            ? t('createdSummary', {
+                count: result.created.length,
+                names: result.created.join('、'),
+              })
             : ''}
           {result.failed.length > 0
-            ? `没建成 ${result.failed.length} 个：${result.failed
-                .map((f) => `${f.name}（${f.reason}）`)
-                .join('；')}。`
+            ? t('failedSummary', {
+                count: result.failed.length,
+                list: result.failed
+                  .map((f) => t('failedItem', { name: f.name, reason: f.reason }))
+                  .join('；'),
+              })
             : ''}
         </p>
       ) : null}
 
       <div className="mt-2 flex items-center justify-between gap-2">
         <span className="text-size-badge tabular-nums text-master-ink-subtle">
-          已配 {present} / {kit.roles.length} 个岗
+          {t('configured', { present, total: kit.roles.length })}
         </span>
         <Button
           variant={missing.length > 0 ? 'default' : 'ghost'}
@@ -94,8 +102,8 @@ export function ExpandBoardKitCard({
           onClick={() => void onHire(kit)}
           aria-label={
             missing.length === 0
-              ? `「${kit.name}」岗位已齐`
-              : `补齐「${kit.name}」缺的 ${missing.length} 个岗位`
+              ? t('kitReadyAria', { name: kit.name })
+              : t('kitFillAria', { name: kit.name, count: missing.length })
           }
           className={cn(
             'gap-1 px-2 text-size-caption',
@@ -111,10 +119,10 @@ export function ExpandBoardKitCard({
             <UserPlus className="h-3 w-3" aria-hidden />
           )}
           {thisBusy
-            ? '正在补岗…'
+            ? t('filling')
             : missing.length === 0
-              ? '这套已齐'
-              : `补齐缺的 ${missing.length} 个岗位`}
+              ? t('kitReady')
+              : t('fillBtn', { count: missing.length })}
         </Button>
       </div>
     </section>
