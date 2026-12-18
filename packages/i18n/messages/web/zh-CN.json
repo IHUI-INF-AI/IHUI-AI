@@ -34054,7 +34054,8 @@
     "millis": "{ms} 毫秒",
     "dismiss": "先不处理",
     "control": "控制这条任务",
-    "executor": "执行者"
+    "executor": "执行者",
+    "stepsLoadFailed": "执行明细没取回来"
   },
   "masterSessionTasks": {
     "requestFailed": "请求失败",
@@ -34124,5 +34125,39 @@
     "teamsLoadFailed": "团队列表没读到：可以先建个人范围的智能体",
     "nameRequired": "先给它起个中文名，比如「周报整理员」",
     "teamRequired": "选了团队范围就得挑一个团队；没团队就先建个人范围"
+  },
+  "sharedMasterTasks": {
+    "defaultMasterName": "总管",
+    "statusRunning": "在跑",
+    "statusBlocked": "卡住",
+    "statusFailed": "失败",
+    "statusSucceeded": "已完成",
+    "statusEndedOther": "其他结局",
+    "filterOnly": "只看「{label}」的任务",
+    "viewAll": "看全部",
+    "dispatchLive": "派单实况",
+    "gotIt": "知道了",
+    "emptyAskAiLabel": "问总管怎么办",
+    "emptyAskAiPrompt": "我的总管任务列表是空的。请结合运行账本告诉我现在该怎么开始：如果确实一件都没派过，给我一句最小、可直接派发的活；如果派过但列表被清掉了，告诉我怎么查回来。",
+    "filteredHint": "没有「{label}」的任务，点上面的「看全部」看全部任务。",
+    "controlSummary": "卡住的任务？按编号精确控制",
+    "loadFailed": "任务列表没取回来，检查网络后重试",
+    "clearMemoryFailed": "清空对话记录失败",
+    "hidePartial": "服务器只收起了 {hidden}/{total} 条",
+    "hideFailed": "服务器隐藏失败",
+    "hiddenLocal": "已从「我的任务」收起这组记录。",
+    "hiddenSynced": "服务器也已同步收起。",
+    "hiddenLocalOnly": "服务器同步失败，本次只在本机收起：{error}",
+    "memoryError": "对话记忆没清掉：{error}",
+    "memoryCleared": "这次对话的上下文记忆已清空。",
+    "artifactsKept": "已经生成的文件和审计记录都保留。",
+    "clearTitle": "这组任务已经全部收尾",
+    "clearDesc": "总管任务「{goal}」下的 {count} 个任务都已结束{success}{failed}。清除后这组记录会从列表收起，对话上下文记忆一并清空；已生成的文件和审计记录不会被删除。",
+    "clearSuccess": "，成功 {count} 个",
+    "clearFailed": "，失败 {count} 个",
+    "keep": "先保留",
+    "clearing": "正在清除…",
+    "clearAction": "清除这组记录",
+    "loadStepsFailed": "执行明细没取回来"
   }
 }

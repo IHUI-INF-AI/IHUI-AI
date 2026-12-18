@@ -34044,7 +34044,8 @@
     "millis": "{ms} ms",
     "dismiss": "Not now",
     "control": "Control this task",
-    "executor": "Executor"
+    "executor": "Executor",
+    "stepsLoadFailed": "Could not load execution details"
   },
   "masterSessionTasks": {
     "requestFailed": "Request failed",
@@ -34114,5 +34115,39 @@
     "teamsLoadFailed": "Could not load teams — you can still create a personal agent",
     "nameRequired": "Give it a name first, e.g. \"Weekly Report Assistant\"",
     "teamRequired": "Pick a team for team scope, or use personal scope first"
+  },
+  "sharedMasterTasks": {
+    "defaultMasterName": "Master",
+    "statusRunning": "Running",
+    "statusBlocked": "Blocked",
+    "statusFailed": "Failed",
+    "statusSucceeded": "Done",
+    "statusEndedOther": "Other outcomes",
+    "filterOnly": "Only showing “{label}” tasks",
+    "viewAll": "View all",
+    "dispatchLive": "Dispatch live",
+    "gotIt": "Got it",
+    "emptyAskAiLabel": "Ask the Master what to do",
+    "emptyAskAiPrompt": "My Master task list is empty. Based on the run ledger, tell me how to get started: if nothing has been dispatched yet, give me one minimal, ready-to-dispatch task; if tasks were dispatched but the list was cleared, tell me how to find them again.",
+    "filteredHint": "No “{label}” tasks. Click “View all” above to see every task.",
+    "controlSummary": "Stuck task? Control it precisely by ID",
+    "loadFailed": "Could not load tasks. Check your connection and try again",
+    "clearMemoryFailed": "Could not clear the conversation history",
+    "hidePartial": "Server only hid {hidden}/{total} items",
+    "hideFailed": "Server could not hide the records",
+    "hiddenLocal": "This group has been hidden from “My tasks”.",
+    "hiddenSynced": "It has also been hidden on the server.",
+    "hiddenLocalOnly": "Server sync failed — hidden locally only: {error}",
+    "memoryError": "Conversation memory was not cleared: {error}",
+    "memoryCleared": "Conversation context for this session has been cleared.",
+    "artifactsKept": "Generated files and audit records are kept.",
+    "clearTitle": "All tasks in this group have finished",
+    "clearDesc": "The {count} tasks under Master task “{goal}” have all finished{success}{failed}. Clearing hides this group from the list and clears the conversation context; generated files and audit records are not deleted.",
+    "clearSuccess": ", {count} succeeded",
+    "clearFailed": ", {count} failed",
+    "keep": "Keep for now",
+    "clearing": "Clearing…",
+    "clearAction": "Clear this group",
+    "loadStepsFailed": "Could not load execution details"
   }
 }

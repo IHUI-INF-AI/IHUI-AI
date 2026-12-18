@@ -51,7 +51,7 @@ export function RunDetailDialog({
     setLoading(true)
     setError('')
     setSteps([])
-    void loadRunSteps(run.id).then((result) => {
+    void loadRunSteps(run.id, t('stepsLoadFailed')).then((result) => {
       if (!alive) return
       setSteps(result.steps)
       setError(result.error ?? '')
@@ -60,7 +60,7 @@ export function RunDetailDialog({
     return () => {
       alive = false
     }
-  }, [run.id])
+  }, [run.id, t])
 
   // Esc 关闭（2026-12-14）：与「我的任务」那份同一口径 —— 此前只有那份能按 Esc 退，
   // 从共享任务视图打开的这一份按了没反应。
