@@ -4656,11 +4656,28 @@ $forcedRemoteTip = ''
 # 却在 CWD≠$Root 时把 behind 算成了另一个仓库的 behind。
 # 处置:本段所有 git 调用一律 `-C $Root`,并把取源仓库打进日志(可一眼看出打到了谁)。
 Log "取源仓库 = $Root"
+# 2026-12-18 再提速:先 ls-remote 探明远端 tip;该提交对象已在本地(同机落地/已 fetch 过)时
+# 完全跳过 pack 协商 fetch(git fetch origin main 在多会话并发/慢网时曾 12s 超时并误落离线旧基线)。
+$lsRemoteFastTip = ''
+try {
+    $lsp = Invoke-GitWithTimeout -GitArgs (@($gitNet) + @('-C', $Root, 'ls-remote', 'origin', 'refs/heads/main')) -TimeoutSec 5
+    if ($lsp.ExitCode -eq 0 -and -not $lsp.TimedOut -and $lsp.Output -match '(?m)^([0-9a-f]{40})\s+refs/heads/main\s*$') {
+        $lsSha = $Matches[1]
+        & git -C $Root cat-file -e "$lsSha^{commit}" 2>&1 | Out-Null
+        if ($LASTEXITCODE -eq 0) {
+            $lsRemoteFastTip = $lsSha
+            $fetchSource = 'origin-lsremote'
+            Log "origin ls-remote 命中 $($lsSha.Substring(0,10)) 且对象已在本地 ⇒ 免 pack fetch(直接定格远端 tip)"
+        }
+    }
+} catch { Log "WARN  origin ls-remote 探测异常(回落普通 fetch):$($_.Exception.Message)" }
+if (-not $fetchSource) {
 Log "fetch origin main ..."
 $r = Invoke-GitWithTimeout -GitArgs (@($gitNet) + @('-C', $Root, 'fetch', 'origin', 'main')) -TimeoutSec 12
 $r.Output.Trim() | Write-Host
 if ($r.ExitCode -eq 0 -and -not $r.TimedOut -and -not ($r.Output -match 'fatal:|Could not connect|RPC failed|Could not resolve host')) {
     $fetchSource = 'origin'
+}
 }
 
 if (-not $fetchSource) {
@@ -4726,7 +4743,12 @@ Log "本轮取源 = $fetchSource"
 # 下游三处决策(behind / 挡路路径清单 / merge)一律只认这个变量,不再回头看 FETCH_HEAD。
 # 且必须**读 $Root 这一份** FETCH_HEAD(不是当前工作目录那一份):FETCH_HEAD 是**每个仓库各有一份**的
 # 文件,读错仓库就等于读了一枚与生产签出无关的 tip(见上方取源段的事故注)。
-if ($forcedRemoteTip) {
+if ($fetchSource -eq 'origin-lsremote' -and $lsRemoteFastTip) {
+    $remoteTip = $lsRemoteFastTip
+    Log "本轮远端 sha = $remoteTip(origin ls-remote 直取,对象已在本地,免 pack fetch)"
+    & git -C $Root cat-file -e "$remoteTip^{commit}" 2>&1 | Out-Null
+    if ($LASTEXITCODE -ne 0) { Fail "origin ls-remote 远端 tip 对象不在本地对象库 ⇒ 本轮不部署、不切流" }
+} elseif ($forcedRemoteTip) {
     # 离线源(2026-11-21 第 106 项):tip 由取源段定格在"已推送基线",FETCH_HEAD 此刻指向的是
     # 未推送的本机 main,读它等于把没推送的提交送进生产。
     $remoteTip = $forcedRemoteTip
