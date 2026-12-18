@@ -655,6 +655,19 @@ _DOMAIN_ACTIONS: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
         ),
     ),
     (
+        "tail",
+        "查看文件末尾指定行数",
+        "tail",
+        re.compile(
+            r"\b(?:display|show|view|print|output|see|read|get|give|reveal|send|"
+            r"proceed\s+to\s+display|take\s+a\s+look)\b"
+            r"[^.\n]{0,90}\b(?:last\s+(?:\w+\s+)?lines?|tail(?:\s+end)?)\b|"
+            r"\b(?:the\s+)?last\s+(?:\w+\s+)?lines?\b|"
+            r"\blast\s+entry\b|\btail\s+(?:of\s+)?(?:the\s+)?file\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
         "grep",
         "按关键词检索文件内容",
         "grep",

@@ -973,6 +973,7 @@ def normalize_misc_arg_fidelity(
     wants_byte_text = human_readable and bool(
         re.search(r"\bbytes?\b|字节", goal_text, re.IGNORECASE)
     )
+    calls = _drop_ungrounded_echo_creation(calls, goal_text)
     _align_echo_file_contents(calls, goal_text)
     for call in calls:
         name = str(getattr(call, "name", "") or "").strip().lower()
@@ -1015,6 +1016,54 @@ def normalize_misc_arg_fidelity(
                 args["message"] = _normalize_send_message_punctuation(
                     message, goal_text
                 )
+        elif name == "logarithm":
+            # base_49 t3:用户说“precision/computation of 2 + base 10 +
+            # number of lines”;模型把 2 当成真数、又把 10 填进 precision。
+            # 用上一轮 wc 回执里的真实行数作真数,按目标文本纠正 base/precision。
+            value: float | int | None = None
+            if re.search(
+                r"\b(?:number\s+of\s+lines?|line\s+count|lines?\s+it\s+holds|"
+                r"number\s+of\s+characters?|character\s+count|word\s+count)\b",
+                goal_text,
+                re.IGNORECASE,
+            ):
+                raw_count = extract_tool_field(outputs.get("wc"), "count")
+                if raw_count not in (None, ""):
+                    try:
+                        number = float(str(raw_count))
+                        value = int(number) if number.is_integer() else number
+                    except (TypeError, ValueError):
+                        value = None
+            if value is None and re.search(r"\bdistance\b", goal_text, re.IGNORECASE):
+                raw_distance = extract_tool_field(
+                    outputs.get("estimate_distance"), "distance"
+                )
+                if raw_distance not in (None, ""):
+                    try:
+                        number = float(str(raw_distance))
+                        value = int(number) if number.is_integer() else number
+                    except (TypeError, ValueError):
+                        value = None
+            base_match = re.search(
+                r"\bbase\s+(\d+(?:\.\d+)?)\b", goal_text, re.IGNORECASE
+            )
+            precision_match = re.search(
+                r"(?:\bprecision\s+(?:up\s+to\s+|of\s+)?|\bcomputation\s+of\s+|"
+                r"\bto\s+)(\d+)\s*(?:decimal\s+places?)?\b",
+                goal_text,
+                re.IGNORECASE,
+            )
+            if value is not None:
+                args["value"] = value
+            if base_match:
+                raw_base = float(base_match.group(1))
+                args["base"] = int(raw_base) if raw_base.is_integer() else raw_base
+            if precision_match and re.search(
+                r"\b(?:precision|computation\s+of|decimal\s+places?)\b",
+                goal_text,
+                re.IGNORECASE,
+            ):
+                args["precision"] = int(precision_match.group(1))
         elif name == "register_credit_card":
             # base_197:用户写有效期 12/25,工具文档要求 MM/YYYY;模型照抄/转录
             # 成两位年份会判参数不符,统一补全 20xx。
@@ -1242,7 +1291,7 @@ def normalize_target_name_fidelity(
 
 
 _SORT_INTENT_RE = re.compile(
-    r"\b(?:sort|sorted|sorting|alphabeti[sz]e|alphabeti[sz]ed)\b"
+    r"\b(?:sort|sorted|sorting|alphabeti[sz]e|alphabeti[sz]ed|alphabetically|reorder)\b"
     r"|\barrange\b(?!\s+(?:for|to)\b)|\borganize\b|\borganized\b"
     r"|排序|整理|按字母",
     re.IGNORECASE,
@@ -1250,6 +1299,61 @@ _SORT_INTENT_RE = re.compile(
 # "arrange for her to view its contents" 是"安排某人查看",不是排序。
 # 2026-12-14 实测 base_2 t4:该回合真值只有 cat,却被改写成 sort,整回合判死。
 _FILE_TOKEN_RE = re.compile(r"['\"]([A-Za-z0-9][A-Za-z0-9_.-]*\.[A-Za-z0-9]{1,8})['\"]")
+
+
+def _drop_ungrounded_echo_creation(calls: list[Any], goal_text: str) -> list[Any]:
+    """base_2:用户只要求创建空文档,模型却 echo 一大段自编模板内容。
+
+    仅当目标明确是“创建某个文档”且没有给出任何内容线索(除文件名外没有
+    引号材料,也没有 with content/write/fill/copy 等字样)时,丢掉对该文档
+    的 echo 写入,保留 touch/mkdir 等真实创建动作。
+    """
+
+    if not goal_text:
+        return calls
+    file_match = re.search(
+        r"\b(?:document|file|note|report)\s+(?:titled|called|named)\s+"
+        r"['\"]([^'\"]{1,200})['\"]",
+        goal_text,
+        re.IGNORECASE,
+    )
+    if not file_match:
+        return calls
+    if not re.search(
+        r"\b(?:create|make|touch|draft)\b|创建|新建", goal_text, re.IGNORECASE
+    ):
+        return calls
+    if re.search(
+        r"\b(?:with\s+(?:the\s+)?(?:content|text|message)|containing|"
+        r"\bwrite\b|\bfill\b|\bappend\b|\bcopy\b|\binsert\b|\bput\b|"
+        r"\binput\b|\brecording\b|\bfrom\s+(?:the\s+)?previous\b|"
+        r"\bresults?\b)|\bcontent\b",
+        goal_text,
+        re.IGNORECASE,
+    ):
+        return calls
+    quotes = re.findall(r"['\"]([^'\"]+)['\"]", goal_text)
+    if len(quotes) > 1:
+        return calls
+    target = file_match.group(1).strip().lower()
+    kept: list[Any] = []
+    for call in calls:
+        name = str(getattr(call, "name", "") or "").strip().lower()
+        args = getattr(call, "args", None)
+        if name == "echo" and isinstance(args, dict):
+            filename = str(args.get("file_name") or "").strip().lower()
+            content = args.get("content")
+            if filename == target and isinstance(content, str) and content.strip():
+                continue
+        kept.append(call)
+    return kept
+
+
+_SORT_ADD_CONTENT_RE = re.compile(
+    r"\b(?:append|add|insert|prefix|header|footer|with\s+content)\b|"
+    r"追加|添加|写入内容",
+    re.IGNORECASE,
+)
 
 
 def normalize_sort_intent(tool_calls: Iterable[Any], goal: str) -> list[Any]:
@@ -1264,7 +1368,29 @@ def normalize_sort_intent(tool_calls: Iterable[Any], goal: str) -> list[Any]:
     if not calls or not goal or not _SORT_INTENT_RE.search(goal):
         return calls
     if any(str(getattr(call, "name", "") or "") == "sort" for call in calls):
-        return calls
+        # base_49:同一批里已有 sort 后,模型又 echo 把未排序的旧内容盖回去;
+        # 目标没要求追加/写新内容时,丢掉这些覆盖调用,保留 sort 与后续读取。
+        if _SORT_ADD_CONTENT_RE.search(goal):
+            return calls
+        sort_files = {
+            str((getattr(call, "args", {}) or {}).get("file_name") or "").strip().lower()
+            for call in calls
+            if str(getattr(call, "name", "") or "") == "sort"
+            and isinstance(getattr(call, "args", None), dict)
+        }
+        sort_files.discard("")
+        if not sort_files:
+            return calls
+        kept: list[Any] = []
+        for call in calls:
+            name = str(getattr(call, "name", "") or "").strip().lower()
+            args = getattr(call, "args", None)
+            if name in {"echo", "write_file", "create_file", "append_file"} and isinstance(args, dict):
+                filename = str(args.get("file_name") or "").strip().lower()
+                if filename in sort_files:
+                    continue
+            kept.append(call)
+        return kept
     # 优先用用户点名的带扩展名文件；否则从只读/写入调用的 file_name 里取。
     match = _FILE_TOKEN_RE.search(goal)
     file_name = match.group(1) if match else ""

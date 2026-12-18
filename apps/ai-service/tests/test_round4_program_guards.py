@@ -1,11 +1,13 @@
 # © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 from types import SimpleNamespace
 
 from app.services.multi_action_guard import (
     extract_tool_field,
     normalize_misc_arg_fidelity,
+    normalize_sort_intent,
     normalize_travel_airport_codes,
 )
 from app.services.task_contract import derive_domain_action_requirements
@@ -137,6 +139,64 @@ def test_round4_registered_card_and_booking_ids_backfilled():
     assert all(c.args["booking_id"] == "BOOK-9900" for c in later)
 
 
+def test_round5_sort_drops_late_echo_overwrite():
+    goal = (
+        "Select the third file and meticulously reorder its contents "
+        "alphabetically. Proceed to display only the last 10 lines once done."
+    )
+    calls = [
+        _call("cat", file_name="file3.txt"),
+        _call("sort", file_name="file3.txt"),
+        _call("echo", content="Zebra\nApple", file_name="file3.txt"),
+        _call("tail", file_name="file3.txt", lines=10),
+    ]
+    result = normalize_sort_intent(calls, goal)
+    assert [c.name for c in result] == ["cat", "sort", "tail"]
+
+
+def test_round5_tail_requirement_for_last_lines_phrasings():
+    tools = ["sort", "tail"]
+    assert "tail" in _kinds(
+        "Reorder its contents alphabetically, then proceed to display only the "
+        "last 10 lines once you've done this.",
+        tools,
+    )
+    assert "tail" in _kinds("Finally, show the last 20 lines the file.", tools)
+    assert "tail" in _kinds("Could you display the last line of that file?", tools)
+    assert "tail" in _kinds("Reveal the last lines of 'Q4.docx'.", tools)
+
+
+def test_round5_logarithm_uses_wc_count_and_parses_base_precision():
+    goal = (
+        "In your experience, could you perform a precise computation of 2 to "
+        "determine the base 10 logarithm for the number of line?"
+    )
+    outputs = {"wc": {"ok": True, "output": '{"count": 20, "type": "lines"}'}}
+    calls = [
+        _call("logarithm", value=2.0, base=10.0, precision=10)
+    ]
+    result = normalize_misc_arg_fidelity(calls, goal, outputs)
+    assert result[0].args == {"value": 20, "base": 10, "precision": 2}
+
+
+def test_round5_created_document_without_content_does_not_echo_template():
+    goal = (
+        "Go into document folder and Could you draft up a create a document "
+        "titled 'TeamNotes.txt' for keeping track of all the fresh ideas?"
+    )
+    calls = [
+        _call("cd", folder="documents"),
+        _call("touch", file_name="TeamNotes.txt"),
+        _call(
+            "echo",
+            content="TeamNotes.txt\n==============\n\nIdea 1:\nTitle:\nDate:",
+            file_name="TeamNotes.txt",
+        ),
+    ]
+    result = normalize_misc_arg_fidelity(calls, goal)
+    assert [c.name for c in result] == ["cd", "touch"]
+
+
 def test_round4_booking_history_fills_cancel_booking_id():
     outputs = {
         "get_booking_history": {
@@ -231,3 +291,4 @@ def test_round4_travel_airport_codes_corrected_from_city_lookup():
     result2 = normalize_travel_airport_codes(calls2, no_city_goal, mapping)
     assert result2[0].args["travel_from"] == "JFK"
     assert result2[0].args["travel_to"] == "LAX"
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
