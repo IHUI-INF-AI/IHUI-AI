@@ -7450,7 +7450,8 @@ const checks = [
     ].join('\n'),
   },
   // 356 RN 图标尺寸统一 token 守门(2026-12-17 李总定案,接入全量档):
-  //   交互/列表/顶栏图标只认 ICON_SIZES 八档,空态/二维码占位等非交互大号走 DISPLAY_GLYPH_SIZES 三档;
+  //   交互/列表图标只认 ICON_SIZES 八档;顶栏(PageShell.Header / PageShell.actions / NavBar.rightAction)只认共享 NAVBAR_ACTION_GLYPH_PX(24dp);
+  //   空态/二维码占位等非交互大号走 DISPLAY_GLYPH_SIZES 三档;顶栏旧档 ICON_SIZES['4xl'] 一律红;
   //   lucide/Loading/图标包装禁裸数字、禁拿字号(rnType.*.size)或 rnGeometry.glyph* 当图标尺寸。
   //   判面:缺省判 HEAD blob(--staged ⇒ 索引 blob;--worktree 人工复核),与 gate-face-declarations 的 auto 对齐。
   {
@@ -7469,7 +7470,7 @@ const checks = [
     ],
     skipEnv: 'HUSKY_SKIP_RN_ICON_SIZES',
     onFailHint:
-      '\n  💡 红 = 图标尺寸没走统一 token(裸数字 / 拿字号当图标 / 本地 ICON 常量)。\n     可交互/列表/顶栏图标统一取 @ihui/design-tokens 的 ICON_SIZES 八档;\n     空态/结果页/二维码占位等非交互大号图形走 DISPLAY_GLYPH_SIZES 三档。\n     单独复验:node scripts/check-rn-icon-sizes.mjs(HEAD 面) / --worktree(含未提交改动)\n     紧急跳过(不推荐):HUSKY_SKIP_RN_ICON_SIZES=1 git commit ...(须在提交信息写定向说明)\n'.replace(
+      '\n  💡 红 = 图标尺寸没走统一 token(裸数字 / 拿字号当图标 / 本地 ICON 常量)。\n     可交互/列表图标统一取 @ihui/design-tokens 的 ICON_SIZES 八档;\n     顶栏(PageShell.Header/PageShell.actions 与 NavBar.rightAction)统一取共享 NAVBAR_ACTION_GLYPH_PX(24dp),禁止 ICON_SIZES 4xl 顶栏旧档;\n     空态/结果页/二维码占位等非交互大号图形走 DISPLAY_GLYPH_SIZES 三档。\n     单独复验:node scripts/check-rn-icon-sizes.mjs(HEAD 面) / --worktree(含未提交改动)\n     紧急跳过(不推荐):HUSKY_SKIP_RN_ICON_SIZES=1 git commit ...(须在提交信息写定向说明)\n'.replace(
         /\\n/g,
         '\n',
       ),

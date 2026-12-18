@@ -24,6 +24,7 @@ import {
   Store,
 } from 'lucide-react-native'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
+import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { Button, Refreshable, Tappable } from '@ihui/ui-native'
 import {
   applyListingMetric,
@@ -288,7 +289,7 @@ export function MasterMonetizeScreen({
             accessibilityLabel="重新读产物与上架记录"
             hitSlop={8}
           >
-            <RefreshCw size={ICON_SIZES['4xl']} color={tk.text.medium} />
+            <RefreshCw size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.medium} />
           </Button>
         ) : undefined
       }

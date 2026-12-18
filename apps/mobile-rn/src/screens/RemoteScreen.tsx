@@ -16,6 +16,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronRight, Monitor, Power, RefreshCw, Smartphone } from 'lucide-react-native'
 import { ICON_SIZES, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { useTheme } from '../context/ThemeContext'
 import { tokens } from '../theme/active-tokens'
 import { useAuthStore } from '../stores/auth-store'
@@ -209,7 +210,7 @@ export function RemoteScreen() {
           onPress={() => void onRefresh()}
           accessibilityLabel="刷新设备"
         >
-          <RefreshCw size={ICON_SIZES['4xl']} color={tokens.text.secondary} />
+          <RefreshCw size={NAVBAR_ACTION_GLYPH_PX} color={tokens.text.secondary} />
         </Button>
       }
     >

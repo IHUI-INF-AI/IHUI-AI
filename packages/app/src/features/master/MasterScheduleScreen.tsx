@@ -16,6 +16,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { Plus, RefreshCw } from 'lucide-react-native'
 import { FONT_WEIGHTS, ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
+import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { Button, OptionChip, Refreshable, Tappable } from '@ihui/ui-native'
 import { ALWAYS_ON_INTERVAL_MINUTES } from '@ihui/shared/master'
 import { showHostToast } from '@ihui/shared/utils/host-toast'
@@ -518,7 +519,7 @@ export function MasterScheduleScreen({
               accessibilityLabel="刷新定时任务"
               hitSlop={8}
             >
-              <RefreshCw size={ICON_SIZES['4xl']} color={tk.text.medium} />
+              <RefreshCw size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.medium} />
             </Button>
           ) : null}
         </View>

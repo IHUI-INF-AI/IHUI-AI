@@ -17,6 +17,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { Network, RefreshCw } from 'lucide-react-native'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
+import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { Button, Refreshable, Tappable } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -134,7 +135,7 @@ export function MasterOrgScreen({
               accessibilityLabel={t('masterOrg.refresh')}
               hitSlop={8}
             >
-              <RefreshCw size={ICON_SIZES['4xl']} color={tk.text.medium} />
+              <RefreshCw size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.medium} />
             </Button>
           ) : undefined
         }
@@ -232,7 +233,7 @@ export function MasterOrgScreen({
             accessibilityLabel={t('masterOrg.refresh')}
             hitSlop={8}
           >
-            <RefreshCw size={ICON_SIZES['4xl']} color={tk.text.medium} />
+            <RefreshCw size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.medium} />
           </Button>
         ) : undefined
       }
