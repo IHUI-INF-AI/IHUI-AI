@@ -19,6 +19,7 @@ import {
 import type { EChartsOption } from 'echarts'
 import { fetchApi } from '@/lib/api'
 import { EChart } from '@/components/charts/EChart'
+import { ErrorState } from '@/components/common/ErrorState'
 
 import { StatisticsFilter } from './StatisticsFilter'
 import { StatisticsTable } from './StatisticsTable'
@@ -46,7 +47,7 @@ export default function StatisticsPage() {
   const t = useTranslations('statistics')
   const queryClient = useQueryClient()
 
-  const { data, error } = useQuery<StatisticsData>({
+  const { data, error, refetch } = useQuery<StatisticsData>({
     queryKey: ['statistics', 'admin'],
     queryFn: async () => {
       const r = await fetchApi<StatisticsData>('/api/admin/statistics')
@@ -153,9 +154,11 @@ export default function StatisticsPage() {
           </Button>
         </div>
         {error ? (
-          <div className="rounded-md border border-stroke-danger-soft bg-destructive/5 p-3 text-body text-destructive">
-            统计加载失败:{(error as Error).message}
-          </div>
+          <ErrorState
+            message={(error as Error).message || '统计加载失败'}
+            onRetry={() => void refetch()}
+            retryLabel="重试"
+          />
         ) : !d ? (
           <div className="empty-state-center">
             <Loader2 className="mr-2 h-5 w-5 animate-spin" />

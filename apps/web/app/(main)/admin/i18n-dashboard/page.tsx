@@ -15,10 +15,11 @@ import { RingChart } from './RingChart'
 import { EMPTY, LOCALE_COLORS, fmtTime } from './helpers'
 import type { I18nOverview } from './types'
 import { PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 export default function I18nDashboardPage() {
-  const { data, isLoading, error } = useQuery<I18nOverview>({
+  const { data, isLoading, error, refetch } = useQuery<I18nOverview>({
     queryKey: ['i18n', 'overview'],
     queryFn: async () => {
       const r = await fetchApi<I18nOverview>('/api/admin/i18n-dashboard')
@@ -39,9 +40,11 @@ export default function I18nDashboardPage() {
   return (
     <PageShell adminSurface className="mx-auto w-full max-w-6xl space-y-4">
       {error && (
-        <div className="rounded-md border border-stroke-danger-soft bg-destructive/5 p-3 text-body text-destructive">
-          i18n 数据加载失败:{(error as Error).message}
-        </div>
+        <ErrorState
+          message={(error as Error).message || 'i18n 数据加载失败'}
+          onRetry={() => void refetch()}
+          retryLabel="重试"
+        />
       )}
       <header className="space-y-1">
         <div className="flex items-center gap-2">
