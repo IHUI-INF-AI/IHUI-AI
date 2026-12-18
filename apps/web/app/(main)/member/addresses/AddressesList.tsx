@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Empty } from '@/components/common'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
@@ -28,11 +29,12 @@ export function AddressesList({
   onDelete,
   onSetDefault,
 }: Props) {
+  const t = useTranslations('memberAddressesPage')
   if (list.length === 0) {
     return (
       <Empty
         icon={MapPin}
-        title="还没有添加收货地址"
+        title={t('emptyTitle')}
         action={<AiAssistButton ctx={{ channel: 'list', errorCode: 'address.empty' }} />}
         className="rounded-lg border border-line-container border-dashed"
       />
@@ -50,16 +52,16 @@ export function AddressesList({
                 <span className="text-label text-muted-foreground">{a.phone}</span>
                 {a.isDefault && (
                   <span className="rounded bg-primary/10 px-1.5 py-0.5 text-label font-medium text-primary">
-                    默认
+                    {t('defaultBadge')}
                   </span>
                 )}
               </div>
               <div className="flex items-center gap-1">
-                <Button aria-label="编辑" variant="ghost" size="icon" onClick={() => onEdit(a)}>
+                <Button aria-label={t('editAria')} variant="ghost" size="icon" onClick={() => onEdit(a)}>
                   <Pencil className="h-3.5 w-3.5" />
                 </Button>
                 <Button
-                  aria-label="删除"
+                  aria-label={t('deleteAria')}
                   variant="ghost"
                   size="icon-xs"
                   className="text-destructive hover:bg-destructive/10 hover:text-destructive"
@@ -85,7 +87,7 @@ export function AddressesList({
                 disabled={defaultPending}
               >
                 <Check className="h-3 w-3" />
-                设为默认
+                {t('setDefault')}
               </Button>
             )}
           </CardContent>

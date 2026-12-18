@@ -36719,5 +36719,27 @@
     "priorityNormal": "普通",
     "priorityHigh": "高",
     "priorityUrgent": "紧急"
+  },
+  "memberAddressesPage": {
+    "title": "收货地址",
+    "subtitle": "管理下单时使用的收货地址",
+    "add": "新增",
+    "loginRequired": "请先登录后管理收货地址",
+    "loading": "加载中...",
+    "loadFailed": "收货地址加载失败",
+    "retry": "重试",
+    "emptyTitle": "还没有添加收货地址",
+    "defaultBadge": "默认",
+    "editAria": "编辑",
+    "deleteAria": "删除",
+    "setDefault": "设为默认"
+  },
+  "memberLayout": {
+    "guestMember": "会员",
+    "upgradeVip": "升级会员"
+  },
+  "memberHistoryPage": {
+    "checkingAuth": "正在校验登录状态...",
+    "loginRequired": "请先登录后查看浏览历史"
   }
 }

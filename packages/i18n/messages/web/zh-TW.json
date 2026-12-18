@@ -36719,5 +36719,27 @@
     "priorityNormal": "普通",
     "priorityHigh": "高",
     "priorityUrgent": "緊急"
+  },
+  "memberAddressesPage": {
+    "title": "收貨地址",
+    "subtitle": "管理下單時使用的收貨地址",
+    "add": "新增",
+    "loginRequired": "請先登入後管理收貨地址",
+    "loading": "載入中...",
+    "loadFailed": "收貨地址載入失敗",
+    "retry": "重試",
+    "emptyTitle": "尚未新增收貨地址",
+    "defaultBadge": "預設",
+    "editAria": "編輯",
+    "deleteAria": "刪除",
+    "setDefault": "設為預設"
+  },
+  "memberLayout": {
+    "guestMember": "會員",
+    "upgradeVip": "升級會員"
+  },
+  "memberHistoryPage": {
+    "checkingAuth": "正在驗證登入狀態...",
+    "loginRequired": "請先登入後查看瀏覽記錄"
   }
 }

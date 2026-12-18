@@ -36713,5 +36713,27 @@
     "priorityNormal": "通常",
     "priorityHigh": "高",
     "priorityUrgent": "緊急"
+  },
+  "memberAddressesPage": {
+    "title": "配送先住所",
+    "subtitle": "注文時に使用する配送先住所を管理します",
+    "add": "追加",
+    "loginRequired": "ログインして配送先住所を管理してください",
+    "loading": "読み込み中...",
+    "loadFailed": "配送先住所の読み込みに失敗しました",
+    "retry": "再試行",
+    "emptyTitle": "配送先住所がまだ登録されていません",
+    "defaultBadge": "既定",
+    "editAria": "編集",
+    "deleteAria": "削除",
+    "setDefault": "既定に設定"
+  },
+  "memberLayout": {
+    "guestMember": "メンバー",
+    "upgradeVip": "メンバーシップをアップグレード"
+  },
+  "memberHistoryPage": {
+    "checkingAuth": "ログイン状態を確認しています...",
+    "loginRequired": "ログインして閲覧履歴を表示してください"
   }
 }
