@@ -464,7 +464,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
               p('AI应用', '/agents'),
               p('AI 技能', '/ai-skills'),
               p('技能市场', '/skills/market'),
-              p('能力市场', '/capability-market'),
+              p('能力管理', '/capability-market'),
               p('生成应用广场', '/app-square'),
               p('我的应用', '/apps'),
               p('MCP 商店', '/mcp-store'),

@@ -3590,7 +3590,7 @@
     }
   },
   "capabilityMarket": {
-    "title": "能力市场",
+    "title": "能力管理",
     "subtitle": "浏览平台提供的工具、资源与提示词，按需启用；启用后所有 AI 助手共享。",
     "count": "共 {count} 项能力",
     "searchPlaceholder": "搜索能力名称或描述",

@@ -35,7 +35,7 @@
     "nextPageAriaLabel": "下一頁"
   },
   "onboarding": {
-    "capabilityMarket": "能力市場",
+    "capabilityMarket": "能力管理",
     "deployNote": "自部署用戶:零配置跑通見倉庫 docs/ONBOARDING.md。",
     "go": "前往",
     "markDone": "標記完成",
@@ -13411,9 +13411,9 @@
         "label": "內建瀏覽器"
       },
       "capabilityMarket": {
-        "description": "發現並安裝能力包",
-        "keywords": ["能力", "市集", "外掛", "market"],
-        "label": "能力市場"
+        "description": "查看並啟用或停用平臺已提供的 MCP 能力",
+        "keywords": ["能力", "管理", "MCP", "market"],
+        "label": "能力管理"
       },
       "codeChanges": {
         "description": "查看工作區程式碼變更",
@@ -20903,7 +20903,7 @@
     "orchestrationNav": "編排",
     "hooksNav": "事件觸發器",
     "capabilitiesOverview": "能力總覽",
-    "capabilityMarket": "能力市場",
+    "capabilityMarket": "能力管理",
     "reaCapabilities": "REA 能力",
     "featureCenter": "功能中心",
     "agentsNav": "智慧體",
@@ -21556,7 +21556,7 @@
     "invokeToast": "已開啟 AI 對話面板，正在使用 {name}",
     "loadMoreCount": "載入更多（還有 {count} 個）",
     "marketAiSkills": "AI 技能庫",
-    "marketCapabilityMarket": "能力市場",
+    "marketCapabilityMarket": "能力管理",
     "modelIntegrated": "需設定",
     "mutationError": "操作失敗,請重試",
     "open": "進入",

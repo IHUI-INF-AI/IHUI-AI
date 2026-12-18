@@ -35,7 +35,7 @@
     "nextPageAriaLabel": "次のページ"
   },
   "onboarding": {
-    "capabilityMarket": "機能マーケット",
+    "capabilityMarket": "機能管理",
     "deployNote": "自ホスト:リポジトリの docs/ONBOARDING.md を参照(ゼロコンフィグ手順)。",
     "go": "移動",
     "markDone": "完了にする",
@@ -13442,9 +13442,9 @@
         "label": "組み込みブラウザ"
       },
       "capabilityMarket": {
-        "description": "ケイパビリティパックの発見とインストール",
-        "keywords": ["ケイパビリティ", "マーケット", "market", "プラグイン"],
-        "label": "ケイパビリティマーケット"
+        "description": "プラットフォームが提供する MCP 機能を確認し、有効化・無効化する",
+        "keywords": ["ケイパビリティ", "管理", "MCP", "market"],
+        "label": "機能管理"
       },
       "codeChanges": {
         "description": "ワークスペースのコード変更を確認",
@@ -20723,7 +20723,7 @@
     "orchestrationNav": "オーケストレーション",
     "hooksNav": "イベントトリガー",
     "capabilitiesOverview": "ケイパビリティ概要",
-    "capabilityMarket": "ケイパビリティマーケット",
+    "capabilityMarket": "機能管理",
     "reaCapabilities": "REAケイパビリティ",
     "featureCenter": "機能センター",
     "agentsNav": "エージェント",
@@ -21388,7 +21388,7 @@
     "invokeToast": "AI チャットパネルを開き、{name} を使用しています",
     "loadMoreCount": "さらに読み込む（残り {count} 件）",
     "marketAiSkills": "AI スキルライブラリ",
-    "marketCapabilityMarket": "ケイパビリティマーケット",
+    "marketCapabilityMarket": "機能管理",
     "modelIntegrated": "設定が必要",
     "mutationError": "操作に失敗しました。再試行してください",
     "open": "開く",
