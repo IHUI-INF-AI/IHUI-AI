@@ -147,7 +147,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     qrWrap: { alignItems: 'center', marginTop: rnSpacing.lg },
-    qrImage: { width: 192, height: 192, backgroundColor: rnCssLight.white98 },
+    qrImage: { width: 192, height: 192, backgroundColor: rnCssLight.surfaceLight },
     scanRow: {
       flexDirection: 'row',
       alignItems: 'center',

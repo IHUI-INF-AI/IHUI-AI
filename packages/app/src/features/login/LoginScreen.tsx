@@ -102,7 +102,7 @@ const imageStyles = StyleSheet.create({
   qrImage: {
     width: 200,
     height: 200,
-    backgroundColor: rnCssLight.white98,
+    backgroundColor: rnCssLight.surfaceLight,
   },
   qrPlatformIcon: {
     width: 20,

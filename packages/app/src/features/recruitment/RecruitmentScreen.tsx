@@ -233,7 +233,7 @@ function createStyles(tk: AppThemeTokens) {
     qrcode: {
       width: 176,
       height: 176,
-      backgroundColor: rnCssLight.white98,
+      backgroundColor: rnCssLight.surfaceLight,
     },
     auxText: {
       marginTop: rnSpacing['xs-loose'],

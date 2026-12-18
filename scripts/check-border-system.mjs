@@ -24,7 +24,8 @@
  *   R3  描边颜色只认角色:border/ring/outline 的颜色类只能是 *-stroke-<role>;禁止原始调色板、主色/前景/背景类、
  *       任意值颜色 border-[#...]/ring-[var(...)];CSS 描边值的 var() 只能是 --color-stroke-*;禁止裸色值。
  *   R4  宽度只认三档:Web/Tailwind 只允许默认 border / border-0 / border-2 与小程序 hero 显式 2rpx/4rpx;
- *       CSS 只允许 0 / 0.5px / 1px / 2px / 1rpx / 2rpx / 4rpx;RN/borderWidth 只允许 STROKE_WIDTH.* 或 0
+ *       CSS 只允许 0 / 0.5px / 1px / 2px / 1rpx / 2rpx / 4rpx;RN/borderWidth 只允许 STROKE_WIDTH.*、
+ *       共享规格里 AST 证实静态派生自 STROKE_WIDTH 三档的 <SPEC>.<path>.borderWidth 或 0
  *       (小程序内联 1rpx/2rpx/4rpx/rpx(2)/rpx(4));ring 宽度只允许 0/1/2。
  *   R5  四张角色表齐全:tokens.css / tailwind-preset.ts / rn-tokens.ts / token-registry.ts 都含 17 个角色;
  *       stroke.ts 必须导出三档宽度与小程序 rpx 换算。
@@ -207,6 +208,107 @@ function listFiles() {
   for (const r of SCAN_ROOTS) walk(r)
   cachedList = files
   return cachedList
+}
+
+// 共享设计规格(如 master-composer-spec.ts)里的 borderWidth 若经 AST 证实静态派生自
+// STROKE_WIDTH 三档(2026-12-18 总管输入卡 shared spec 迁移),消费端读取
+// <SPEC>.<path>.borderWidth 仍属同一条单一真相链,视同直接写 STROKE_WIDTH.*;
+// 规格里出现非 token 宽度、或消费端再做拼接/运算/未知别名时,仍按 R4 判红。
+const STROKE_WIDTH_TIERS = new Set(['hairline', 'base', 'emphasis'])
+const SAFE_SPEC_FILES = [
+  { rel: 'packages/shared/src/ui/master-composer-spec.ts', exportName: 'MASTER_COMPOSER_SPEC' },
+]
+const safeSpecWidthPathsCache = new Map()
+function safeWidthPathsOfSpec({ rel, exportName }) {
+  if (safeSpecWidthPathsCache.has(exportName)) return safeSpecWidthPathsCache.get(exportName)
+  const out = new Set()
+  try {
+    const src = readBlob(rel)
+    if (src) {
+      const sf = ts.createSourceFile(rel, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
+      const unwrapExpr = (node) => {
+        let cur = node
+        while (
+          cur &&
+          (ts.isParenthesizedExpression(cur) ||
+            ts.isAsExpression(cur) ||
+            (typeof ts.isSatisfiesExpression === 'function' && ts.isSatisfiesExpression(cur)))
+        ) {
+          cur = cur.expression
+        }
+        return cur
+      }
+      const propKey = (name) => {
+        if (!name) return null
+        if (ts.isIdentifier(name) || ts.isStringLiteral(name) || ts.isNumericLiteral(name))
+          return name.text
+        return null
+      }
+      const walk = (node, prefix) => {
+        const expr = unwrapExpr(node)
+        if (!expr || !ts.isObjectLiteralExpression(expr)) return
+        for (const prop of expr.properties) {
+          if (!ts.isPropertyAssignment(prop)) continue
+          const key = propKey(prop.name)
+          if (!key) continue
+          const full = prefix ? `${prefix}.${key}` : key
+          const value = unwrapExpr(prop.initializer)
+          if (key === 'borderWidth') {
+            if (
+              value &&
+              ts.isPropertyAccessExpression(value) &&
+              ts.isIdentifier(value.expression) &&
+              value.expression.text === 'STROKE_WIDTH' &&
+              ts.isIdentifier(value.name) &&
+              STROKE_WIDTH_TIERS.has(value.name.text)
+            ) {
+              out.add(full)
+            }
+            continue
+          }
+          walk(value, full)
+        }
+      }
+      for (const st of sf.statements) {
+        if (!ts.isVariableStatement(st)) continue
+        for (const decl of st.declarationList.declarations) {
+          if (ts.isIdentifier(decl.name) && decl.name.text === exportName && decl.initializer) {
+            walk(decl.initializer, '')
+          }
+        }
+      }
+    }
+  } catch {
+    // 取不到/解析失败 ⇒ 不纳入放行集合;消费端引用会继续按 R4 动态宽度判红
+  }
+  safeSpecWidthPathsCache.set(exportName, out)
+  return out
+}
+function localSpecAliases(rawSrc) {
+  const aliases = new Map()
+  for (const m of rawSrc.matchAll(
+    /^\s*(?:export\s+)?const\s+([A-Za-z_$][\w$]*)\s*=\s*(MASTER_COMPOSER_SPEC(?:\.[A-Za-z_$][\w$]*)*)\s*(?:as\s+const\s*)?;?\s*$/gm,
+  )) {
+    aliases.set(m[1], m[2])
+  }
+  return aliases
+}
+function isVerifiedSpecWidth(value, aliases) {
+  const m = /^([A-Za-z_$][\w$]*)((?:\.[A-Za-z_$][\w$]*)+)$/.exec(value.trim())
+  if (!m) return false
+  const [, head, tail] = m
+  const root = head === 'MASTER_COMPOSER_SPEC' ? head : aliases.get(head)
+  if (!root || (root !== 'MASTER_COMPOSER_SPEC' && !root.startsWith('MASTER_COMPOSER_SPEC.'))) {
+    return false
+  }
+  const dotted = root + tail
+  const parts = dotted.split('.')
+  if (parts[0] !== 'MASTER_COMPOSER_SPEC' || parts[parts.length - 1] !== 'borderWidth') {
+    return false
+  }
+  const spec = SAFE_SPEC_FILES.find((s) => s.exportName === parts[0])
+  if (!spec) return false
+  return safeWidthPathsOfSpec(spec).has(parts.slice(1).join('.'))
 }
 
 const violations = []
@@ -664,6 +766,7 @@ for (const file of filesToScan) {
       : (readBlob(file) ?? entries.map((e) => e.text).join('\n'))
   const cleanLines = stripComments(rawSrc, isCss).split(/\r?\n/)
   const rawLines = rawSrc.split(/\r?\n/)
+  const specAliases = isTs ? localSpecAliases(rawSrc) : new Map()
   for (const { no, text: raw } of entries) {
     if (hasReason(raw, 'stroke-exempt-file')) {
       add('R7', file, no, '文件级豁免 stroke-exempt-file 只能放文件头声明,不得散落正文')
@@ -762,6 +865,7 @@ for (const file of filesToScan) {
         if (/^(?:string|number|number\s*\|\s*string|D\b|S\b)/.test(value)) continue
         if (/STROKE_WIDTH|SCROLL_JUMP_BORDER_WIDTH_PX|INPUT_AREA_SHELL_BORDER_PX/.test(value))
           continue
+        if (isVerifiedSpecWidth(value, specAliases)) continue
         if (/^0(?:\b|$)|^['"](?:1rpx|2rpx|4rpx)['"]$|^rpx\((?:1|2|4)\)$/.test(value)) continue
         if (/^['"]?1(?:px)?['"]?$/.test(value) && file.startsWith('apps/web/')) {
           add('R4', file, no, `${prop} 写死 1,须改用 STROKE_WIDTH.base`)
@@ -1032,7 +1136,6 @@ function r9FramesOf(rel, src) {
         if (!hasClear) frames.push({ line, tag })
       }
       const isProvider = R9_SHELL_TAGS.has(tag)
-      const joined = toks.join(' ')
       const hasAllBorder =
         toks.some((t) => /^!?border(?:-2)?$/.test(t)) &&
         toks.some((t) => /border-stroke-/.test(t)) &&

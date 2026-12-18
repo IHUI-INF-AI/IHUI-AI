@@ -229,6 +229,7 @@ export function MasterTierPicker({
 }
 
 const styles = StyleSheet.create({
+  // button-exempt: 档位选择器触发钮按共享 MASTER_COMPOSER_SPEC 定尺寸，Web/RN 同源
   trigger: {
     height: SPEC.trigger.height,
     flexDirection: 'row',

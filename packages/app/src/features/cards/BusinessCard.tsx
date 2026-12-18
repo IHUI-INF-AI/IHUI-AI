@@ -185,7 +185,7 @@ function createStyles(tk: AppThemeTokens) {
       overflow: 'hidden',
       backgroundColor: rnCssLight.white98,
     },
-    qrImg: { width: 48, height: 48, backgroundColor: rnCssLight.white98 },
+    qrImg: { width: 48, height: 48, backgroundColor: rnCssLight.surfaceLight },
     bio: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
