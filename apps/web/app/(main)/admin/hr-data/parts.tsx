@@ -118,9 +118,9 @@ export function BatchDetail({
             {diffs.map((d, i) => (
               <li key={i}>
                 <span className="text-muted-foreground">{d.field}:</span>{' '}
-                <span className="text-destructive">{d.systemValue ?? '空'}</span>
+                <span className="text-destructive">{d.systemValue ?? t('emptyValue')}</span>
                 {' → '}
-                <span className="text-primary">{d.importValue ?? '空'}</span>
+                <span className="text-primary">{d.importValue ?? t('emptyValue')}</span>
               </li>
             ))}
           </ul>

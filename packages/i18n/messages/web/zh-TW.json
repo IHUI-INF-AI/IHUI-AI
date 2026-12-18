@@ -22736,7 +22736,42 @@
       "saved": "模板已保存",
       "techBlog": "技術博客",
       "title": "內容模板",
-      "tutorial": "教程文章"
+      "tutorial": "教程文章",
+      "untitledTemplate": "未命名範本",
+      "addAria": "新增",
+      "deleteAria": "刪除",
+      "presetData": {
+        "techBlog": {
+          "title": "【技術部落格】｛主題｝:從原理到實踐",
+          "content": "## 背景\n\n｛描述問題背景｝\n\n## 核心原理\n\n｛原理解析｝\n\n## 程式實作\n\n```python\n｛程式範例｝\n```\n\n## 實踐總結\n\n｛要點回顧｝\n\n## 參考\n\n- [參考連結](｛url｝)",
+          "tags": "技術,程式設計,教學",
+          "coverHint": "科技感藍色背景 + 程式截圖"
+        },
+        "marketing": {
+          "title": "｛產品名｝:讓｛目標人群｝告別｛痛點｝",
+          "content": "## 痛點情境\n\n你是否遇到過｛痛點描述｝?\n\n## 解決方案\n\n｛產品名｝幫你｛核心價值｝\n\n## 使用者見證\n\n> \"｛使用者評價｝\" — ｛使用者名稱｝\n\n## 立即體驗\n\n｛行動呼籲｝",
+          "tags": "行銷,推廣,產品",
+          "coverHint": "產品截圖 + 高對比配色"
+        },
+        "productIntro": {
+          "title": "產品介紹:｛產品名｝ v｛版本｝",
+          "content": "## 產品概覽\n\n｛一句話介紹｝\n\n## 核心功能\n\n1. ｛功能1｝\n2. ｛功能2｝\n3. ｛功能3｝\n\n## 適用情境\n\n- ｛場景1｝\n- ｛場景2｝\n\n## 技術規格\n\n| 項目 | 規格 |\n| --- | --- |\n| ｛項｝ | ｛值｝ |",
+          "tags": "產品,介紹",
+          "coverHint": "產品正面圖 + 簡潔背景"
+        },
+        "newsRelease": {
+          "title": "【新聞稿】｛事件｝:｛關鍵資訊｝",
+          "content": "## 導語\n\n｛時間地點人物事件｝\n\n## 事件詳情\n\n｛詳細描述｝\n\n## 各方回應\n\n> ｛相關方表態｝\n\n## 背景資訊\n\n｛背景補充｝",
+          "tags": "新聞,資訊",
+          "coverHint": "新聞現場圖 + 標題壓字"
+        },
+        "tutorial": {
+          "title": "零基礎教學:｛主題｝入門指南",
+          "content": "## 前置準備\n\n- ｛準備項1｝\n- ｛準備項2｝\n\n## 步驟一:｛步驟名｝\n\n｛操作說明｝\n\n## 步驟二:｛步驟名｝\n\n｛操作說明｝\n\n## 常見問題\n\n**Q: ｛問題｝**\nA: ｛解答｝\n\n## 小結\n\n｛要點回顧｝",
+          "tags": "教學,入門,指南",
+          "coverHint": "步驟截圖拼接 + 編號"
+        }
+      }
     },
     "title": "多平臺一鍵發布",
     "uploadFailed": "上傳失敗",
@@ -30993,7 +31028,8 @@
     "snapshotsEmpty": "暫無快照",
     "maintRestore": "還原",
     "maintDelete": "刪除",
-    "maintClose": "關閉"
+    "maintClose": "關閉",
+    "localSession": "本機會話"
   },
   "appUpdate": {
     "gateQuitFailed": "結束失敗",
@@ -31288,7 +31324,8 @@
     "batchPendingReview": "待確認",
     "batchVerified": "已核對",
     "batchRejected": "已駁回",
-    "batchUnknown": "未知狀態"
+    "batchUnknown": "未知狀態",
+    "emptyValue": "空"
   },
   "adminOrgGovernance": {
     "version": "版本",

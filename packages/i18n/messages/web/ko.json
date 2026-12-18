@@ -22549,7 +22549,42 @@
       "saved": "템플릿이 저장되었습니다",
       "techBlog": "기술 블로그",
       "title": "콘텐츠 템플릿",
-      "tutorial": "튜토리얼 문서"
+      "tutorial": "튜토리얼 문서",
+      "untitledTemplate": "제목 없는 템플릿",
+      "addAria": "추가",
+      "deleteAria": "삭제",
+      "presetData": {
+        "techBlog": {
+          "title": "[기술 블로그] ｛주제｝: 원리부터 실전까지",
+          "content": "## 배경\n\n｛문제 배경 설명｝\n\n## 핵심 원리\n\n｛원리 설명｝\n\n## 코드 구현\n\n```python\n｛코드 예시｝\n```\n\n## 실전 정리\n\n｛핵심 요점 정리｝\n\n## 참고\n\n- [참고 링크](｛url｝)",
+          "tags": "기술,프로그래밍,튜토리얼",
+          "coverHint": "기술 느낌의 파란 배경 + 코드 스크린샷"
+        },
+        "marketing": {
+          "title": "｛제품명｝: ｛대상｝의 ｛문제｝ 해결",
+          "content": "## 문제 상황\n\n｛문제 설명｝을 겪어 보셨나요?\n\n## 해결 방안\n\n｛제품명｝이(가) ｛핵심 가치｝을(를) 제공합니다\n\n## 사용자 후기\n\n> \"｛사용자 평가｝\" — ｛사용자 이름｝\n\n## 지금 시작하기\n\n｛행동 유도｝",
+          "tags": "마케팅,홍보,제품",
+          "coverHint": "제품 스크린샷 + 고대비 색상"
+        },
+        "productIntro": {
+          "title": "제품 소개: ｛제품명｝ v｛버전｝",
+          "content": "## 제품 개요\n\n｛한 줄 소개｝\n\n## 주요 기능\n\n1. ｛기능 1｝\n2. ｛기능 2｝\n3. ｛기능 3｝\n\n## 활용 사례\n\n- ｛사례 1｝\n- ｛사례 2｝\n\n## 기술 사양\n\n| 항목 | 사양 |\n| --- | --- |\n| ｛항목｝ | ｛값｝ |",
+          "tags": "제품,소개",
+          "coverHint": "제품 정면 이미지 + 깔끔한 배경"
+        },
+        "newsRelease": {
+          "title": "[보도자료] ｛사건｝: ｛핵심 정보｝",
+          "content": "## 리드\n\n｛시간, 장소, 인물, 사건｝\n\n## 사건 상세\n\n｛상세 설명｝\n\n## 각계 반응\n\n> ｛관계자 입장｝\n\n## 배경 정보\n\n｛배경 보충｝",
+          "tags": "뉴스,정보",
+          "coverHint": "뉴스 현장 사진 + 제목 오버레이"
+        },
+        "tutorial": {
+          "title": "입문 튜토리얼: ｛주제｝ 시작 가이드",
+          "content": "## 사전 준비\n\n- ｛준비 항목 1｝\n- ｛준비 항목 2｝\n\n## 1단계: ｛단계 이름｝\n\n｛작업 설명｝\n\n## 2단계: ｛단계 이름｝\n\n｛작업 설명｝\n\n## 자주 묻는 질문\n\n**Q: ｛질문｝**\nA: ｛답변｝\n\n## 정리\n\n｛핵심 요점 정리｝",
+          "tags": "튜토리얼,입문,가이드",
+          "coverHint": "단계 스크린샷 조합 + 번호"
+        }
+      }
     },
     "title": "멀티 플랫폼 게시",
     "uploadFailed": "업로드 실패",
@@ -30806,7 +30841,8 @@
     "snapshotsEmpty": "스냅샷 없음",
     "maintRestore": "복원",
     "maintDelete": "삭제",
-    "maintClose": "닫기"
+    "maintClose": "닫기",
+    "localSession": "로컬 세션"
   },
   "appUpdate": {
     "gateQuitFailed": "종료 실패",
@@ -31101,7 +31137,8 @@
     "batchPendingReview": "검토 대기",
     "batchVerified": "확인 완료",
     "batchRejected": "반려됨",
-    "batchUnknown": "알 수 없음"
+    "batchUnknown": "알 수 없음",
+    "emptyValue": "비어 있음"
   },
   "adminOrgGovernance": {
     "version": "버전",

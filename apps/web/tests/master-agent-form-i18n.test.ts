@@ -275,6 +275,9 @@ const LOCALIZED_FILES = [
   'src/components/subagents/QueueList.tsx',
   'app/(main)/remote/components/remote-game-panel.tsx',
   'app/(main)/remote/components/remote-terminal-panel.tsx',
+  'src/components/publish/ContentTemplateLibrary.tsx',
+  'app/(main)/admin/hr-data/parts.tsx',
+  'app/(main)/checkin/components/capture-dialogs.tsx',
 ] as const
 
 /** 去掉行注释、块注释与 JSX 注释，只留下会真正渲染出去的代码。 */
