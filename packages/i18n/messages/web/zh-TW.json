@@ -17690,7 +17690,19 @@
     "logsEmptyTitle": "暫無日誌",
     "logsEmptyDescription": "該觸發器尚未被觸發過",
     "logSuccess": "成功",
-    "logFailure": "失敗"
+    "logFailure": "失敗",
+    "created": "Hook 已建立",
+    "createFailed": "建立失敗",
+    "updated": "Hook 已更新",
+    "updateFailed": "更新失敗",
+    "deleted": "Hook 已刪除",
+    "deleteFailed": "刪除失敗",
+    "toggleFailed": "切換失敗",
+    "testFailed": "測試失敗",
+    "batchPartial": "批次操作：{succeeded} 成功，{failed} 失敗",
+    "batchDone": "批次操作完成",
+    "batchNoChange": "批次無變更",
+    "batchFailed": "批次操作失敗"
   },
   "ide": {
     "activityBar": {
@@ -30357,7 +30369,17 @@
     "restored": "已還原",
     "restoreFailed": "還原失敗",
     "myApps": "我的應用",
-    "myAppsDesc": "AI 生成的頁面不裝軟體、不重啟:一份宣告式定義,儲存後立刻在這裡顯示和使用。"
+    "myAppsDesc": "AI 生成的頁面不裝軟體、不重啟:一份宣告式定義,儲存後立刻在這裡顯示和使用。",
+    "copied": "已複製",
+    "callDone": "呼叫完成 · {elapsedMs}ms",
+    "callFailed": "呼叫失敗",
+    "pathNotAllowed": "路徑不在允許範圍",
+    "networkFailed": "網路請求失敗",
+    "responseNotJson": "回應不是合法 JSON",
+    "loadFailed": "載入失敗",
+    "pieChartAria": "圓餅圖",
+    "selectPlaceholder": "請選擇",
+    "fieldRequired": "請填寫「{label}」"
   },
   "collab": {
     "invitationAcceptDone": "已接受邀請",

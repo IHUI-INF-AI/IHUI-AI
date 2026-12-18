@@ -95,6 +95,10 @@ interface ActionDeps {
   refresh: () => void
   /** 把能力调用结果写回绑定,任何 `from: <key>` 的块随即重渲染 */
   writeBinding: (key: string, value: unknown) => void
+  translate: (
+    key: 'copied' | 'copyFail' | 'callDone' | 'callFailed',
+    values?: { elapsedMs: number },
+  ) => string
 }
 
 /**
@@ -119,8 +123,8 @@ async function executeAction(
       const text = interpolate(action.text, values)
       if (typeof navigator !== 'undefined' && navigator.clipboard) {
         void navigator.clipboard.writeText(text).then(
-          () => toast.success('已复制'),
-          () => toast.error('复制失败'),
+          () => toast.success(deps.translate('copied')),
+          () => toast.error(deps.translate('copyFail')),
         )
       }
       return
@@ -153,9 +157,9 @@ async function executeAction(
       try {
         const payload = await invokeCapabilityApp(deps.appId, action.call, args)
         if (action.into) deps.writeBinding(action.into, payload.result)
-        toast.success(`调用完成 · ${payload.elapsedMs}ms`)
+        toast.success(deps.translate('callDone', { elapsedMs: payload.elapsedMs }))
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : '调用失败')
+        toast.error(err instanceof Error ? err.message : deps.translate('callFailed'))
       }
       return
     }
@@ -190,9 +194,14 @@ interface BindingState {
 const BINDING_CACHE_TTL = 30_000
 const bindingCache = new Map<string, { at: number; value: unknown }>()
 
-async function fetchBinding(source: { path: string; pick?: string }): Promise<unknown> {
+type BindingTranslate = (key: 'pathNotAllowed' | 'networkFailed' | 'responseNotJson' | 'callFailed') => string
+
+async function fetchBinding(
+  source: { path: string; pick?: string },
+  translate: BindingTranslate,
+): Promise<unknown> {
   if (!source.path.startsWith('/api/') || source.path.includes('..')) {
-    throw Object.assign(new Error('路径不在允许范围'), { bindingKind: 'rejected' as const })
+    throw Object.assign(new Error(translate('pathNotAllowed')), { bindingKind: 'rejected' as const })
   }
   const cached = bindingCache.get(source.path)
   if (cached && Date.now() - cached.at < BINDING_CACHE_TTL) return cached.value
@@ -205,7 +214,7 @@ async function fetchBinding(source: { path: string; pick?: string }): Promise<un
       credentials: 'include',
     })
   } catch (err) {
-    throw Object.assign(err instanceof Error ? err : new Error('网络请求失败'), {
+    throw Object.assign(err instanceof Error ? err : new Error(translate('networkFailed')), {
       bindingKind: 'network' as const,
     })
   }
@@ -216,7 +225,7 @@ async function fetchBinding(source: { path: string; pick?: string }): Promise<un
   try {
     json = await response.json()
   } catch {
-    throw Object.assign(new Error('响应不是合法 JSON'), { bindingKind: 'parse' as const })
+    throw Object.assign(new Error(translate('responseNotJson')), { bindingKind: 'parse' as const })
   }
   const value = source.pick
     ? (json as Record<string, unknown> | null)?.[source.pick]
@@ -233,6 +242,7 @@ async function fetchCallBinding(
   appId: string,
   call: CapabilityAppCallName,
   args: Record<string, string> | undefined,
+  translate: BindingTranslate,
 ): Promise<unknown> {
   const cacheKey = `${appId}|${call}|${JSON.stringify(args ?? {})}`
   const cached = bindingCache.get(cacheKey)
@@ -241,7 +251,7 @@ async function fetchCallBinding(
   try {
     payload = await invokeCapabilityApp(appId, call, args)
   } catch (err) {
-    throw Object.assign(err instanceof Error ? err : new Error('调用失败'), {
+    throw Object.assign(err instanceof Error ? err : new Error(translate('callFailed')), {
       bindingKind: 'call' as const,
     })
   }
@@ -253,6 +263,13 @@ function useBindings(
   app: CapabilityAppRecord,
 ): BindingState & { reload: () => void; writeBinding: (key: string, value: unknown) => void } {
   const data = app.spec.data
+  const t = useTranslations('apps')
+  const tRef = React.useRef(t)
+  tRef.current = t
+  const translateBinding = React.useCallback(
+    (key: 'pathNotAllowed' | 'networkFailed' | 'responseNotJson' | 'callFailed') => tRef.current(key),
+    [],
+  )
   const [values, setValues] = React.useState<Record<string, unknown>>({})
   const [loading, setLoading] = React.useState(false)
   const [failures, setFailures] = React.useState<BindingFailure[]>([])
@@ -268,11 +285,14 @@ function useBindings(
       entries.map(async ([key, source]: [string, CapabilityAppDataSource]) => {
         try {
           next[key] = source.call
-            ? await fetchCallBinding(app.id, source.call, source.args)
-            : await fetchBinding({
-                path: source.path ?? '',
-                ...(source.pick ? { pick: source.pick } : {}),
-              })
+            ? await fetchCallBinding(app.id, source.call, source.args, translateBinding)
+            : await fetchBinding(
+                {
+                  path: source.path ?? '',
+                  ...(source.pick ? { pick: source.pick } : {}),
+                },
+                translateBinding,
+              )
         } catch (err) {
           const kind =
             typeof err === 'object' && err !== null && 'bindingKind' in err
@@ -281,7 +301,7 @@ function useBindings(
           errors.push({
             source: key,
             kind,
-            message: err instanceof Error ? err.message : '加载失败',
+            message: err instanceof Error ? err.message : tRef.current('loadFailed'),
           })
         }
       }),
@@ -636,13 +656,14 @@ function ChartBlock({ block, bindings }: BlockProps) {
 }
 
 function PieChart({ items }: { items: Array<{ label: string; value: number }> }) {
+  const t = useTranslations('apps')
   const total = items.reduce((sum, item) => sum + Math.max(0, item.value), 0) || 1
   const colors = ['#6366f1', '#22c55e', '#f59e0b', '#ef4444', '#06b6d4', '#a855f7']
   let offset = 0
   const radius = 32
   const circumference = 2 * Math.PI * radius
   return (
-    <svg viewBox="0 0 80 80" className="h-24 w-24 shrink-0" role="img" aria-label="饼图">
+    <svg viewBox="0 0 80 80" className="h-24 w-24 shrink-0" role="img" aria-label={t('pieChartAria')}>
       {items.map((item, index) => {
         const ratio = Math.max(0, item.value) / total
         const dash = ratio * circumference
@@ -731,6 +752,7 @@ function FieldControl({
   value: string
   onChange: (value: string) => void
 }) {
+  const t = useTranslations('apps')
   const inputClass =
     'w-full rounded-md border border-stroke-default bg-background px-2.5 py-1.5 text-sm focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus'
   if (field.kind === 'textarea') {
@@ -752,7 +774,7 @@ function FieldControl({
         value={value}
         onChange={(event) => onChange(event.target.value)}
       >
-        <option value="">请选择</option>
+        <option value="">{t('selectPlaceholder')}</option>
         {field.options.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}
@@ -784,6 +806,7 @@ function FieldControl({
 }
 
 function FormBlock({ block, runAction }: BlockProps) {
+  const t = useTranslations('apps')
   const [values, setValues] = React.useState<Record<string, string>>(() => {
     const initial: Record<string, string> = {}
     if (block.kind === 'form') {
@@ -806,7 +829,7 @@ function FormBlock({ block, runAction }: BlockProps) {
           (field) => field.required && !(values[field.name] ?? '').trim(),
         )
         if (missing) {
-          toast.error(`请填写「${missing.label}」`)
+          toast.error(t('fieldRequired', { label: missing.label }))
           return
         }
         setPending(true)
@@ -906,8 +929,9 @@ export function CapabilityAppRenderer({ app, className }: CapabilityAppRendererP
         navigate,
         refresh: reload,
         writeBinding,
+        translate: (key, values) => t(key, values),
       }),
-    [app.id, navigate, reload, writeBinding],
+    [app.id, navigate, reload, writeBinding, t],
   )
   const sourceCount = app.spec.data ? Object.keys(app.spec.data).length : 0
   const allFailed = failures.length > 0 && sourceCount > 0 && failures.length >= sourceCount

@@ -17700,7 +17700,19 @@
     "logsEmptyTitle": "暂无日志",
     "logsEmptyDescription": "该触发器尚未被触发过",
     "logSuccess": "成功",
-    "logFailure": "失败"
+    "logFailure": "失败",
+    "created": "Hook 已创建",
+    "createFailed": "创建失败",
+    "updated": "Hook 已更新",
+    "updateFailed": "更新失败",
+    "deleted": "Hook 已删除",
+    "deleteFailed": "删除失败",
+    "toggleFailed": "切换失败",
+    "testFailed": "测试失败",
+    "batchPartial": "批量操作：{succeeded} 成功，{failed} 失败",
+    "batchDone": "批量操作完成",
+    "batchNoChange": "批量无变更",
+    "batchFailed": "批量操作失败"
   },
   "ide": {
     "activityBar": {
@@ -30367,7 +30379,17 @@
     "restored": "已恢复",
     "restoreFailed": "恢复失败",
     "myApps": "我的应用",
-    "myAppsDesc": "AI 生成的页面不装软件、不重启:一份声明式定义，保存后立刻在这里显示和使用。"
+    "myAppsDesc": "AI 生成的页面不装软件、不重启:一份声明式定义，保存后立刻在这里显示和使用。",
+    "copied": "已复制",
+    "callDone": "调用完成 · {elapsedMs}ms",
+    "callFailed": "调用失败",
+    "pathNotAllowed": "路径不在允许范围",
+    "networkFailed": "网络请求失败",
+    "responseNotJson": "响应不是合法 JSON",
+    "loadFailed": "加载失败",
+    "pieChartAria": "饼图",
+    "selectPlaceholder": "请选择",
+    "fieldRequired": "请填写「{label}」"
   },
   "collab": {
     "invitationAcceptDone": "已接受邀请",

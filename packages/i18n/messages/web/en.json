@@ -17680,7 +17680,19 @@
     "logsEmptyTitle": "No logs yet",
     "logsEmptyDescription": "This trigger has not fired yet",
     "logSuccess": "Success",
-    "logFailure": "Failed"
+    "logFailure": "Failed",
+    "created": "Hook created",
+    "createFailed": "Creation failed",
+    "updated": "Hook updated",
+    "updateFailed": "Update failed",
+    "deleted": "Hook deleted",
+    "deleteFailed": "Delete failed",
+    "toggleFailed": "Toggle failed",
+    "testFailed": "Test failed",
+    "batchPartial": "Batch operation: {succeeded} succeeded, {failed} failed",
+    "batchDone": "Batch operation completed",
+    "batchNoChange": "No changes in batch",
+    "batchFailed": "Batch operation failed"
   },
   "ide": {
     "activityBar": {
@@ -30347,7 +30359,17 @@
     "restored": "Restored",
     "restoreFailed": "Restore failed",
     "myApps": "My apps",
-    "myAppsDesc": "AI-generated pages need no install or restart: one declarative definition appears here the moment you save."
+    "myAppsDesc": "AI-generated pages need no install or restart: one declarative definition appears here the moment you save.",
+    "copied": "Copied",
+    "callDone": "Call complete · {elapsedMs}ms",
+    "callFailed": "Call failed",
+    "pathNotAllowed": "Path is not allowed",
+    "networkFailed": "Network request failed",
+    "responseNotJson": "Response is not valid JSON",
+    "loadFailed": "Failed to load",
+    "pieChartAria": "Pie chart",
+    "selectPlaceholder": "Please select",
+    "fieldRequired": "Please fill in “{label}”"
   },
   "collab": {
     "invitationAcceptDone": "Invitation accepted",

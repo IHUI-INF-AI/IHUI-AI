@@ -17713,7 +17713,19 @@
     "logsEmptyTitle": "로그 없음",
     "logsEmptyDescription": "이 트리거는 아직 실행되지 않았습니다",
     "logSuccess": "성공",
-    "logFailure": "실패"
+    "logFailure": "실패",
+    "created": "Hook이 생성되었습니다",
+    "createFailed": "생성 실패",
+    "updated": "Hook이 업데이트되었습니다",
+    "updateFailed": "업데이트 실패",
+    "deleted": "Hook이 삭제되었습니다",
+    "deleteFailed": "삭제 실패",
+    "toggleFailed": "전환 실패",
+    "testFailed": "테스트 실패",
+    "batchPartial": "일괄 작업: {succeeded}개 성공, {failed}개 실패",
+    "batchDone": "일괄 작업 완료",
+    "batchNoChange": "일괄 작업 변경 없음",
+    "batchFailed": "일괄 작업 실패"
   },
   "ide": {
     "activityBar": {
@@ -30170,7 +30182,17 @@
     "restored": "복원했습니다",
     "restoreFailed": "복원 실패",
     "myApps": "내 앱",
-    "myAppsDesc": "AI 생성 페이지는 설치나 재시작이 필요 없습니다. 선언형 정의를 저장하면 즉시 여기에 표시됩니다."
+    "myAppsDesc": "AI 생성 페이지는 설치나 재시작이 필요 없습니다. 선언형 정의를 저장하면 즉시 여기에 표시됩니다.",
+    "copied": "복사됨",
+    "callDone": "호출 완료 · {elapsedMs}ms",
+    "callFailed": "호출 실패",
+    "pathNotAllowed": "허용되지 않은 경로입니다",
+    "networkFailed": "네트워크 요청 실패",
+    "responseNotJson": "응답이 유효한 JSON이 아닙니다",
+    "loadFailed": "불러오기 실패",
+    "pieChartAria": "원형 차트",
+    "selectPlaceholder": "선택하세요",
+    "fieldRequired": "“{label}” 항목을 입력하세요"
   },
   "collab": {
     "invitationAcceptDone": "초대 수락 완료",

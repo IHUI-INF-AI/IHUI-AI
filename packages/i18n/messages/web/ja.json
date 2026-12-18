@@ -17714,7 +17714,19 @@
     "logsEmptyTitle": "ログはありません",
     "logsEmptyDescription": "このトリガーはまだ実行されていません",
     "logSuccess": "成功",
-    "logFailure": "失敗"
+    "logFailure": "失敗",
+    "created": "Hook を作成しました",
+    "createFailed": "作成に失敗しました",
+    "updated": "Hook を更新しました",
+    "updateFailed": "更新に失敗しました",
+    "deleted": "Hook を削除しました",
+    "deleteFailed": "削除に失敗しました",
+    "toggleFailed": "切り替えに失敗しました",
+    "testFailed": "テストに失敗しました",
+    "batchPartial": "一括操作：{succeeded} 件成功、{failed} 件失敗",
+    "batchDone": "一括操作が完了しました",
+    "batchNoChange": "一括操作に変更はありません",
+    "batchFailed": "一括操作に失敗しました"
   },
   "ide": {
     "activityBar": {
@@ -30171,7 +30183,17 @@
     "restored": "復元しました",
     "restoreFailed": "復元に失敗",
     "myApps": "マイアプリ",
-    "myAppsDesc": "AI 生成ページはインストールも再起動も不要。宣言的な定義を保存すると、すぐここに表示されます。"
+    "myAppsDesc": "AI 生成ページはインストールも再起動も不要。宣言的な定義を保存すると、すぐここに表示されます。",
+    "copied": "コピーしました",
+    "callDone": "呼び出し完了 · {elapsedMs}ms",
+    "callFailed": "呼び出しに失敗しました",
+    "pathNotAllowed": "パスが許可範囲外です",
+    "networkFailed": "ネットワーク要求に失敗しました",
+    "responseNotJson": "応答が有効な JSON ではありません",
+    "loadFailed": "読み込みに失敗しました",
+    "pieChartAria": "円グラフ",
+    "selectPlaceholder": "選択してください",
+    "fieldRequired": "「{label}」を入力してください"
   },
   "collab": {
     "invitationAcceptDone": "招待を受け入れました",

@@ -204,6 +204,8 @@ const LOCALIZED_FILES = [
   'src/components/sidebar/SidebarUserRow.tsx',
   'src/components/common/CurrencySwitcher.tsx',
   'src/lib/display-currency.ts',
+  'src/hooks/use-hooks.ts',
+  'src/components/capability-app/app-renderer.tsx',
 ] as const
 
 /** 去掉行注释、块注释与 JSX 注释，只留下会真正渲染出去的代码。 */
