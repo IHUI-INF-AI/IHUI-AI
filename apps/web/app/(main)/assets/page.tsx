@@ -21,6 +21,7 @@ import { getArtifacts, getBalance, listKnowledgeBases, type PublishAccount } fro
 import { Button, Card, CardContent } from '@ihui/ui-react'
 
 import { AuthGatePrompt } from '@/components/common'
+import PointsPage from '@/features/assets/views/points'
 import WalletPage from '@/features/assets/views/wallet'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { fetchApi } from '@/lib/api'
@@ -49,11 +50,12 @@ function accountList(data: AccountsPayload | undefined): PublishAccount[] {
   return data.items ?? data.list ?? []
 }
 
-type AssetTab = 'overview' | 'wallet'
-const ASSET_TABS: readonly AssetTab[] = ['overview', 'wallet']
+type AssetTab = 'overview' | 'wallet' | 'points'
+const ASSET_TABS: readonly AssetTab[] = ['overview', 'wallet', 'points']
 
 export default function AssetsPage() {
   const tn = useTranslations('nav')
+  const ta = useTranslations('assets')
   const { allow } = useAuthGate()
   const [tab, setTab] = React.useState<AssetTab>('overview')
   const [focusRedeem, setFocusRedeem] = React.useState(false)
@@ -65,11 +67,12 @@ export default function AssetsPage() {
       [
         { key: 'overview', label: tn('assets') },
         { key: 'wallet', label: tn('walletNav') },
+        { key: 'points', label: ta('tabZhihuiValue') },
       ] as const satisfies ReadonlyArray<{
         key: AssetTab
         label: string
       }>,
-    [tn],
+    [tn, ta],
   )
 
   const selectTab = React.useCallback((next: AssetTab) => {
@@ -263,6 +266,8 @@ export default function AssetsPage() {
             素材/知识/记忆的逐条导出在各自页面内完成。
           </p>
         </>
+      ) : tab === 'points' ? (
+        <PointsPage />
       ) : (
         <WalletPage focusRedeem={focusRedeem} />
       )}

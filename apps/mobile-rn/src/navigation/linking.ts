@@ -55,7 +55,6 @@ export const linking: LinkingOptions<RootStackParamList> = {
       Settings: 'settings',
       MessageCenter: 'messages',
       Vip: 'vip',
-      Points: 'points',
       CheckIn: 'checkin',
       TaskCenter: 'points/tasks',
       ProfileEdit: 'user/profile',
@@ -104,7 +103,6 @@ export const linking: LinkingOptions<RootStackParamList> = {
       KnowledgePlanet: 'knowledge-planet',
       Support: 'support',
       Tags: 'tags',
-      TokenValue: 'token-value',
       Tools: 'tools',
       SearchHistory: 'search/history',
       ChatWorkbench: 'chat/workbench',
@@ -142,11 +140,6 @@ export const linking: LinkingOptions<RootStackParamList> = {
       LecturerProfile: 'lecturers/:id',
       EduGradeTrend: 'edu/edu-management/grades/trend/:studentId',
       AgreementByType: 'agreement/:type',
-      EduChildSchedule: 'edu/parent/children/:childId/courses',
-      EduChildAttendance: 'edu/parent/children/:childId/attendance',
-      EduChildGrades: 'edu/parent/children/:childId/grades',
-      EduChildMeals: 'edu/parent/children/:childId/meals',
-      EduChildStudyPlans: 'edu/parent/children/:childId/study-plans',
       // 个人号池:路径与 web 端 /account-pool 逐字一致(三端同一组用户态端点,URL 也对齐)
       AccountPool: 'account-pool',
       // 登录/注册

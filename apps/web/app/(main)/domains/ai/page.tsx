@@ -15,7 +15,7 @@
  * 条目来源 = AI_HUB_ITEMS(主侧边栏 aiGroupLabel 分组收敛前的同一份数据,§0.6 单一真相源),
  * 不另抄清单。档位过滤(简洁模式)由 DomainHub 内的 useNavVisibilityFilter 统一负责 ——
  * 本域 53 项里 40 项带 advancedOnly(relayOps 16 + advancedAi 15 + experimental 9),
- * 不过滤就会把中转站全站运营数据摆到普通用户面前。
+ * 不过滤就会把网关全站运营数据摆到普通用户面前。
  *
  * 标题/副标题取**本域自己的键** aiHub.title / aiHub.subtitle(2026-10-23 补):
  * 与 edu / content / trade 三域同族形态 —— 每域一枚命名空间,五语言同批落地。

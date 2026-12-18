@@ -34,10 +34,10 @@ import {
 } from '@ihui/ui-react'
 
 import { AuthGatePrompt } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AiTutorPanel } from '@/components/learn/ai-tutor-panel'
 import { cn } from '@/lib/utils'
-import { AiAlert } from '@/components/ai/ai-assist'
 
 interface Section {
   id: string
@@ -75,7 +75,7 @@ export default function EduCourseLearnPage() {
   // 章节+小节与 videoUrl 取自课程权威端点(/api/learn/lessons/:id);
   // 此前读的是 /api/edu/courses/:id/sections,那个端点返回 {list:[{chapter,sections}],total},
   // 与此处期望的 {sections,title} 不同形 ⇒ 章节恒空、播放器恒退化成图标占位。
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'course', id, 'learn'],
     queryFn: () =>
       apiOrThrow<{
@@ -165,10 +165,12 @@ export default function EduCourseLearnPage() {
           <ArrowLeft className="h-4 w-4" />
           {t('backToDetail')}
         </button>
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.[id].learn.error' }}
-          variant="danger"
-          description={(error as Error)?.message ?? t('loadFailed')}
+        <ErrorState
+          message={t('loadFailed')}
+          hint={(error as Error)?.message}
+          onRetry={() => void refetch()}
+          retryLabel="重试"
+          dense
         />
       </div>
     )

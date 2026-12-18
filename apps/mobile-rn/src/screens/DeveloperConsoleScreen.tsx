@@ -11,7 +11,7 @@
  *   · `/api/developer/logs?status=&keyword=`  调用日志（含状态码与耗时）
  *   · `/api/developer/billing`                账单与支付方式
  *   · `/api/developer/webhooks/subscriptions` Webhook 订阅（可新增/删除）
- *   · `/api/developer/relay/keys`             中转密钥台账
+ *   · `/api/developer/relay/keys`             网关密钥台账
  *   · `/api/developer/relay/usage?groupBy=model` 用量汇总
  * API 文档是静态端点清单，直接内置（与 Web 同源同文，不打网络）。
  * 手机端提供各分节的查询、Webhook 增删与密钥台账查看，常用操作均在 App 内完成。
@@ -22,7 +22,14 @@ import type { RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, CategoryMenu, PageShell, SearchInput, getTokens } from '@ihui/rn-app'
+import {
+  BrandHero,
+  CategoryMenu,
+  PageShell,
+  SearchInput,
+  getTokens,
+  ErrorToast,
+} from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -50,7 +57,6 @@ export type DeveloperSection =
   | 'api-docs'
   | 'webhooks'
   | 'relay'
-  | 'relay-subscriptions'
   | 'sandbox'
   | 'guides'
   | 'account'
@@ -61,8 +67,7 @@ export const SECTIONS: readonly { key: DeveloperSection; label: string }[] = [
   { key: 'billing', label: '账单' },
   { key: 'api-docs', label: 'API 文档' },
   { key: 'webhooks', label: 'Webhook' },
-  { key: 'relay', label: '中转密钥' },
-  { key: 'relay-subscriptions', label: '订阅方案' },
+  { key: 'relay', label: '网关密钥' },
   { key: 'sandbox', label: '沙箱' },
   { key: 'guides', label: '指南' },
   { key: 'account', label: '账号' },
@@ -72,9 +77,8 @@ export const SECTIONS: readonly { key: DeveloperSection; label: string }[] = [
  * 静态深链别名 → 分节。
  *
  * 别名表来自 `linking.screens.generated.ts` 的 `DeveloperConsole.alias`：静态别名只决定
- * "打开哪块屏幕"，不产生路由参数。`/developer/relay/subscriptions` 拆下来的子段是
- * `relay/subscriptions`（斜杠），而分节 key 是 `relay-subscriptions`（连字符），直接按 key
- * 比对永远落空 —— 2026-12-15 真机实测就停在概览。这里把别名显式映射回 key，缺一条就是一处死链。
+ * "打开哪块屏幕"，不产生路由参数；未在这张表登记的深链段保持默认概览。
+ * 2026-12-19：API 订阅方案已并入统一购买屏 Purchase，开发者控制台不再保留重复分节。
  */
 export const SECTION_ALIASES: Readonly<Record<string, DeveloperSection>> = {
   // `developer/ide` 是这块屏自己的主路径（进来就是控制台首页），没有更细的段可落。
@@ -88,7 +92,6 @@ export const SECTION_ALIASES: Readonly<Record<string, DeveloperSection>> = {
   versions: 'guides',
   'relay/keys': 'relay',
   'relay/usage': 'relay',
-  'relay/subscriptions': 'relay-subscriptions',
 }
 
 interface GuideItem {
@@ -124,8 +127,8 @@ const GUIDES: readonly GuideItem[] = [
   { key: 'versions', title: '版本记录', desc: 'API 版本变更与兼容性说明。' },
   {
     key: 'relay-benefits',
-    title: '中转线路权益',
-    desc: '多线路中转的可用性、速率上限与额度共享方式。',
+    title: '网关线路权益',
+    desc: '多线路网关的可用性、速率上限与额度共享方式。',
   },
   {
     key: 'sandbox',
@@ -236,28 +239,6 @@ interface SandboxSnapshot {
   webhookCount?: number
 }
 
-/** GET /api/developer/relay/subscriptions 里的方案卡(与 web 同源字段子集) */
-interface RelayPlanRow {
-  id: string
-  name?: string
-  description?: string | null
-  price?: number
-  originalPrice?: number
-  validityDays?: number
-  dailyTokenLimit?: number
-  features?: string[]
-}
-
-/** GET /api/developer/relay/subscriptions — 当前订阅状态 + 可订阅方案 */
-interface RelaySubsView {
-  status?: {
-    activePlan?: RelayPlanRow | null
-    remainingTokens?: number
-    subscription?: { endTime?: string; planName?: string } | null
-  }
-  plans?: RelayPlanRow[]
-}
-
 const STATUS_FILTERS = ['all', '2xx', '4xx', '5xx'] as const
 
 /**
@@ -297,7 +278,6 @@ export function DeveloperConsoleScreen() {
   const [keys, setKeys] = useState<RelayKeyRow[]>([])
   const [usage, setUsage] = useState<UsageSummary | null>(null)
   const [sandbox, setSandbox] = useState<SandboxSnapshot | null>(null)
-  const [subs, setSubs] = useState<RelaySubsView | null>(null)
   const [newHookUrl, setNewHookUrl] = useState('')
   const [newKeyName, setNewKeyName] = useState('')
   const [issuedCredential, setIssuedCredential] = useState('')
@@ -331,10 +311,6 @@ export function DeveloperConsoleScreen() {
         if (!keysRes.success) throw new Error(keysRes.error || '密钥接口返回失败')
         setKeys(keysRes.data?.list ?? [])
         setUsage(usageRes.success ? (usageRes.data ?? null) : null)
-      } else if (active === 'relay-subscriptions') {
-        const res = await fetchApi<RelaySubsView>('/api/developer/relay/subscriptions')
-        if (!res.success) throw new Error(res.error || '订阅接口返回失败')
-        setSubs(res.data ?? null)
       } else if (active === 'sandbox') {
         const res = await fetchApi<SandboxSnapshot>('/api/developer/sandbox')
         if (!res.success) throw new Error(res.error || '沙箱接口返回失败')
@@ -350,8 +326,6 @@ export function DeveloperConsoleScreen() {
   useEffect(() => {
     void load()
   }, [load])
-
-  const relayPlans = subs?.plans ?? []
 
   const addHook = useCallback(async () => {
     const url = newHookUrl.trim()
@@ -492,8 +466,6 @@ export function DeveloperConsoleScreen() {
   // 描边宽度与颜色同源:宽度不进 StyleSheet 静态档,深浅色切换才不会掉回 RN 默认黑
   const card = {
     backgroundColor: tk.surface.card,
-    borderColor: tk.line.container,
-    borderWidth: STROKE_WIDTH.base,
   }
   const inputStyle = [
     styles.input,
@@ -550,11 +522,7 @@ export function DeveloperConsoleScreen() {
           />
         </View>
 
-        {error ? (
-          <View style={[styles.card, card, { borderColor: tk.line.danger }]}>
-            <Text style={{ ...body, color: tk.danger.deepText }}>{error}</Text>
-          </View>
-        ) : null}
+        <ErrorToast message={error} />
         {notice ? (
           <View style={[styles.card, card]}>
             <Text style={{ ...body, color: tk.text.secondary }}>{notice}</Text>
@@ -566,11 +534,21 @@ export function DeveloperConsoleScreen() {
             <Text style={{ ...body, fontWeight: FONT_WEIGHTS.semibold }}>开发者能力入口</Text>
             <Text style={caption}>
               API Key 在「模型 → API 密钥」里生成；调用统计看「调用日志」，计费看「账单」，
-              事件回调在「Webhook」，多线路密钥在「中转密钥」。
+              事件回调在「Webhook」，多线路密钥在「网关密钥」。
             </Text>
             <Text style={caption}>
               OpenAI 兼容：Base URL 为本站域名，鉴权头 Bearer &lt;API Key&gt;。
             </Text>
+            <Button
+              variant="ghost"
+              size="mini"
+              onPress={() => navigation.navigate('Purchase')}
+              style={styles.guideLink}
+            >
+              <Text style={{ color: tk.brand.DEFAULT, fontSize: rnType.caption.size }}>
+                购买 API 订阅与额度
+              </Text>
+            </Button>
           </View>
         ) : null}
 
@@ -760,7 +738,7 @@ export function DeveloperConsoleScreen() {
               </View>
             ) : null}
             <View style={[styles.card, card]}>
-              {keys.length === 0 && !loading ? <Text style={caption}>还没有中转密钥。</Text> : null}
+              {keys.length === 0 && !loading ? <Text style={caption}>还没有网关密钥。</Text> : null}
               {keys.map((key) => {
                 const revoked = key.status === 'revoked'
                 return (
@@ -857,59 +835,14 @@ export function DeveloperConsoleScreen() {
           </>
         ) : null}
 
-        {active === 'relay-subscriptions' ? (
-          <>
-            <View style={[styles.card, card]}>
-              <Text style={{ ...body, fontWeight: FONT_WEIGHTS.semibold }}>我的订阅</Text>
-              <Text style={caption}>
-                {subs?.status?.activePlan?.name
-                  ? subs.status.activePlan.name +
-                    ' · 剩余 ' +
-                    (subs.status.remainingTokens ?? 0) +
-                    ' token'
-                  : '当前没有生效中的中转订阅'}
-              </Text>
-              {subs?.status?.subscription?.endTime ? (
-                <Text style={caption}>
-                  到期 {new Date(subs.status.subscription.endTime).toLocaleDateString('zh-CN')}
-                </Text>
-              ) : null}
-            </View>
-            <View style={[styles.card, card]}>
-              <Text style={{ ...body, fontWeight: FONT_WEIGHTS.semibold }}>可选方案</Text>
-              {relayPlans.length === 0 && !loading ? (
-                <Text style={caption}>暂时没有开放中的方案。</Text>
-              ) : null}
-              {relayPlans.map((plan) => (
-                <View key={plan.id} style={[styles.line, lineDivider]}>
-                  <Text style={body}>{plan.name ?? plan.id}</Text>
-                  <Text style={caption}>
-                    {plan.price !== undefined ? formatPriceCny(plan.price) : '—'}
-                    {plan.originalPrice
-                      ? '（原价 ' + formatPriceCny(plan.originalPrice) + '）'
-                      : ''}
-                    {' · '}
-                    {plan.validityDays ? plan.validityDays + ' 天' : '不过期'}
-                    {' · 日限额 '}
-                    {plan.dailyTokenLimit === -1 ? '不限' : (plan.dailyTokenLimit ?? '—')}
-                  </Text>
-                  {plan.description ? <Text style={caption}>{plan.description}</Text> : null}
-                </View>
-              ))}
-            </View>
-            <Text style={caption}>
-              订购与支付可在 App 的充值页或会员中心完成；这里提供状态查询与方案对比。
-            </Text>
-          </>
-        ) : null}
-      </ScrollView>
+        </ScrollView>
     </PageShell>
   )
 }
 
 const styles = StyleSheet.create({
   body: {
-    gap: rnSpacing.sm,
+    gap: rnSpacingFor.cardGap,
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
   },

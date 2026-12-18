@@ -164,9 +164,9 @@ test.describe('真机验证 8 项清单', () => {
     expect(filterNoise(serverErrors)).toHaveLength(0)
   })
 
-  // ============ 验证 5: 开发者套餐订阅 ============
-  test('5. developer subscription 页面可访问', async ({ page }) => {
-    await page.goto('/developer/subscription')
+  // ============ 验证 5: API 订阅(统一购买页订阅标签) ============
+  test('5. purchase subscribe 标签页可访问', async ({ page }) => {
+    await page.goto('/purchase?tab=subscribe')
     await page.waitForLoadState('domcontentloaded')
 
     // 验证页面渲染(可能重定向到登录)
@@ -239,9 +239,9 @@ test.describe('真机验证 8 项清单', () => {
     expect(filterNoise(serverErrors)).toHaveLength(0)
   })
 
-  // ============ 验证 8: 消息搜索 ============
-  test('8. messages 页搜索框存在并可输入', async ({ page }) => {
-    await page.goto('/messages')
+  // ============ 验证 8: 通知中心(原站内消息 /messages/* 已并入 /notifications) ============
+  test('8. 通知中心页可达并渲染主内容区', async ({ page }) => {
+    await page.goto('/notifications')
     await page.waitForLoadState('domcontentloaded')
 
     if (page.url().includes('/login') || page.url().includes('/sso/register')) {
@@ -249,23 +249,6 @@ test.describe('真机验证 8 项清单', () => {
       return
     }
 
-    // 验证搜索框存在(MessagesHeader 新增的 Search Input)
-    const searchInput = page.getByPlaceholder(/search|搜索|搜尋|検索|검색/i).first()
-    const searchVisible = await searchInput.isVisible({ timeout: 5000 }).catch(() => false)
-
-    // 验证搜索框可输入
-    if (searchVisible) {
-      await searchInput.fill('测试搜索')
-      await expect(searchInput).toHaveValue('测试搜索')
-
-      // 验证搜索图标存在
-      const searchIcon = page.locator('svg.lucide-search').first()
-      await expect(searchIcon)
-        .toBeVisible({ timeout: 2000 })
-        .catch(() => {})
-    }
-
-    // 验证消息列表容器存在
     const main = page.locator('main, [role="main"]').first()
     await expect(main)
       .toBeVisible({ timeout: 5000 })
@@ -330,52 +313,6 @@ test.describe('真机验证 - 已登录状态', () => {
     } catch {
       // 后端不可用,跳过
       test.skip(!loggedIn, '后端不可用或登录失败,跳过已登录测试 [SKIP:SKIP-0174]')
-    }
-  })
-
-  test('已登录:messages 页搜索过滤功能', async ({ browser, request, baseURL }) => {
-    let loggedIn = false
-    try {
-      const { ensureStorageState, USER_STORAGE_STATE } = await import('./fixtures')
-      await ensureStorageState(
-        request,
-        baseURL ?? 'http://localhost:8801',
-        {
-          account: process.env.E2E_USER_ACCOUNT ?? 'test@aizhs.top',
-          password: requireEnv('E2E_USER_PASSWORD'),
-        },
-        USER_STORAGE_STATE,
-      )
-
-      const context = await browser.newContext({ storageState: USER_STORAGE_STATE })
-      const page = await context.newPage()
-
-      await page.goto('/messages')
-      await page.waitForLoadState('domcontentloaded')
-
-      if (page.url().includes('/messages')) {
-        loggedIn = true
-
-        // 验证搜索框存在并可输入
-        const searchInput = page.getByPlaceholder(/search|搜索|搜尋|検索|검색/i).first()
-        if (await searchInput.isVisible({ timeout: 5000 }).catch(() => false)) {
-          await searchInput.fill('test')
-          await expect(searchInput).toHaveValue('test')
-
-          // 等待过滤生效
-          // WAIT-POLICY:TIMING-0001 点击/悬停/输入后 UI 过渡与异步状态落定窗口:无公开可观察信号
-          await page.waitForTimeout(500)
-
-          // 清空搜索
-          await searchInput.fill('')
-          // WAIT-POLICY:TIMING-0001 点击/悬停/输入后 UI 过渡与异步状态落定窗口:无公开可观察信号
-          await page.waitForTimeout(300)
-        }
-      }
-
-      await context.close()
-    } catch {
-      test.skip(!loggedIn, '后端不可用或登录失败,跳过已登录测试 [SKIP:SKIP-0175]')
     }
   })
 

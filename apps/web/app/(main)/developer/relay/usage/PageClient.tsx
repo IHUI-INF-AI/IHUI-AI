@@ -92,7 +92,7 @@ function exportCsv(rows: UsageRow[], groupBy: 'model' | 'day', head: readonly st
   URL.revokeObjectURL(url)
 }
 
-/** 调用模式徽章:仅 BYOK=绿 / 仅中转站=灰 / 混合=蓝 */
+/** 调用模式徽章:仅 BYOK=绿 / 仅网关=灰 / 混合=蓝 */
 function ModeBadge({ byok, relay }: { byok: number; relay: number }) {
   // 变量名不得与同文件其他 useTranslations 绑定重名:check-i18n-keys 与本仓契约测试都按
   // "文件内 var → ns" 归集,重名会让后声明的绑定覆盖先声明的,把在用的键误判成缺失/孤儿。

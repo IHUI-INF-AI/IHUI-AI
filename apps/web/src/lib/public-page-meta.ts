@@ -331,8 +331,8 @@ export const PUBLIC_PAGE_META = {
       ko: '시스템 상태 — IHUI AI',
     },
     description: {
-      zh: 'IHUI-AI 中转站公开状态页，展示各模型可用性、系统总览与最近事件。',
-      'zh-TW': 'IHUI-AI 中轉站公開狀態頁，展示各模型可用性、系統總覽與最近事件。',
+      zh: 'IHUI-AI 网关公开状态页，展示各模型可用性、系统总览与最近事件。',
+      'zh-TW': 'IHUI-AI 網關公開狀態頁，展示各模型可用性、系統總覽與最近事件。',
       en: 'Public status page: model availability, system overview and recent incidents.',
       ja: '公開ステータスページ：モデルの可用性、システム概要、最近のインシデント。',
       ko: '공개 상태 페이지: 모델 가용성, 시스템 개요, 최근 인시던트.',

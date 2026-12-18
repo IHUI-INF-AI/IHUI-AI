@@ -284,7 +284,7 @@ const LOCALIZED_FILES = [
   'app/(main)/settings/gateway/ProvidersHealthTab.tsx',
   'app/(main)/settings/gateway/CombosTab.tsx',
   'app/(main)/settings/gateway/CompactionTab.tsx',
-  'app/(main)/assets/recharge/success/PageClient.tsx',
+  'app/(main)/wallet/recharge/success/PageClient.tsx',
   'app/(main)/member/addresses/page.tsx',
   'app/(main)/member/addresses/AddressesList.tsx',
   'app/(main)/member/layout.tsx',

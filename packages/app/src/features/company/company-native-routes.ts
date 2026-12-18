@@ -79,7 +79,6 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
   distribution: { route: 'Distribution' },
   'member/dashboard': { route: 'MemberDashboard' },
   orders: { route: 'Order' },
-  payment: { route: 'Payment' },
   assets: { route: 'Assets' },
   invoices: { route: 'Invoices' },
   'user/subscription': { route: 'Subscriptions' },
@@ -114,12 +113,10 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
   voices: { route: 'VoiceLibrary' },
   'web-tools': { route: 'Tools' },
   'oauth/platform': { route: 'OauthPlatform' },
-  ecosystem: { route: 'EcosystemHub' },
 
   // ── 账户与设置 ──
   settings: { route: 'SecuritySettings' },
   'settings/data-rights': { route: 'DataRights' },
-  'messages/notice': { route: 'MessageCenter' },
   all: { route: 'ProfileAllFunctions' },
   help: { route: 'Help' },
 
@@ -207,11 +204,11 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
   tools: { route: 'Tools' },
   'tools/voice-stt': { route: 'VoiceStt' },
   vip: { route: 'Vip' },
+  'vip/details': { route: 'Vip' },
 
   // ── 第三批（2026-12-15 由 RootNavigator 注册表反查屏名，只收语义逐字一致的）──
   a2a: { route: 'A2AConsole' },
   'agent-canvas': { route: 'AgentCanvas' },
-  'agent-teams': { route: 'Subagents' },
   'agent-workbench': { route: 'MyAgents' },
   'ai-skills': { route: 'AiSkill' },
   'ai-world/favorites': { route: 'AiWorldFavorites' },
@@ -270,12 +267,10 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
   'exam/wrong-questions': { route: 'WrongQuestions' },
   'learn/review': { route: 'LearnReview' },
   'knowledge-cards': { route: 'KnowledgeRagManage' },
-  'context-compaction': { route: 'Context' },
   'edu-ai/map': { route: 'LearnMap' },
   members: { route: 'MemberDashboard' },
   registry: { route: 'McpStore' },
   'settings/data-export': { route: 'DataRights' },
-  'developer/subscription': { route: 'Subscriptions' },
   // 错误码在 DeveloperConsole 的 GUIDES 静态说明里（key: 'error-codes'），落 guides 档即可看到
   'developer/error-codes': { route: 'DeveloperConsole', params: { section: 'guides' } },
   // 学生笔记（课堂笔记的落地页）
@@ -322,14 +317,10 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
   // 底部 tab 目标：用户点「资讯与公告 / 企业中心」本来就是要那张页，
   // 旧理由「会切走当前栈」站不住 —— 切过去才是对，留在原地看浏览器才是错。
   news: { route: 'Main', params: { screen: 'NewsMain' } },
-  // 开发者后台三页（2026-12-15 接原生）：
-  //   relay/subscriptions → DeveloperConsole 新增「订阅方案」分节（状态 + 方案卡，支付仍回桌面端）
+  // 开发者后台原生去向(2026-12-15 接入,2026-12-19 API 订阅并入 /purchase?tab=subscribe):
+  //   /purchase?tab=subscribe 由下方 purchase 路由承载统一购买屏
   //   sandbox → DeveloperConsole 新增「沙箱」分节（后端环境快照：密钥/订阅/Webhook 真实计数）
   //   versions → 后端 /api/developer/versions 现为空占位，不造空列表，投 API 文档分节
-  'developer/relay/subscriptions': {
-    route: 'DeveloperConsole',
-    params: { section: 'relay-subscriptions' },
-  },
   'developer/sandbox': { route: 'DeveloperConsole', params: { section: 'sandbox' } },
   'developer/versions': { route: 'DeveloperConsole', params: { section: 'api-docs' } },
   // 自媒体两页（2026-12-15 接原生）：SelfMedia 屏补了「公众号 / 口播」两个页签，

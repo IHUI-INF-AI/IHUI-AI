@@ -11,6 +11,8 @@ import { cn } from '@/lib/utils'
 import { TYPE_COLORS } from './helpers'
 import type { OfflineRecord } from './types'
 import { formatDateOnly } from '@/lib/date-utils'
+import { Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface Props {
   list: OfflineRecord[]
@@ -19,11 +21,13 @@ interface Props {
   delPending: boolean
   onEdit: (record: OfflineRecord) => void
   onDelete: (record: OfflineRecord) => void
+  onRetry?: () => void
 }
 
-export function OfflineRecordList({ list, isLoading, error, delPending, onEdit, onDelete }: Props) {
+export function OfflineRecordList({ list, isLoading, error, delPending, onEdit, onDelete, onRetry }: Props) {
   const t = useTranslations('offlineRecords')
   const tc = useTranslations('student')
+  const tcom = useTranslations('common')
 
   if (isLoading) {
     return (
@@ -34,15 +38,16 @@ export function OfflineRecordList({ list, isLoading, error, delPending, onEdit, 
     )
   }
   if (error) {
-    return <div className="form-error-box">{error.message}</div>
+    return (
+      <ErrorState
+        message={error.message || tcom('loadFailed')}
+        onRetry={onRetry}
+        retryLabel={tcom('retry')}
+      />
+    )
   }
   if (list.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
-        <CalendarClock className="h-8 w-8 text-muted-foreground" />
-        <p className="text-body text-muted-foreground">{t('empty')}</p>
-      </div>
-    )
+    return <Empty icon={CalendarClock} title={t('empty')} />
   }
   return (
     <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2">

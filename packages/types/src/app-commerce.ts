@@ -75,6 +75,8 @@ export interface WalletBalance {
   totalRecharge: number
   /** 累计提现 */
   totalWithdraw: number
+  /** 可提现余额（分，兼容智汇值统一账户口径） */
+  withdrawableCents?: number
 }
 
 /**
@@ -290,6 +292,8 @@ export interface WithdrawScreenProps {
   bankCardId?: string
   loading: boolean
   error: string
+  /** 非阻断请求/网络失败（统一走顶部 ErrorToast 滑下提示） */
+  toastError?: string
   success: string
   onAmountChange: (text: string) => void
   onBankCardIdChange?: (text: string) => void

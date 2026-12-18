@@ -121,7 +121,7 @@ export default function ChatHistoryPage() {
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation()
-                      openItemInWeb(`/chat/${encodeURIComponent(c.id)}`)
+                      openItemInWeb(`/chat?conversationId=${encodeURIComponent(c.id)}`)
                     }}
                     className="shrink-0 px-2 py-1 text-size-caption rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
                   >

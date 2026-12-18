@@ -82,7 +82,7 @@ export default function ModelsPage() {
             <Card
               key={m.id}
               className="rounded-lg border-line-container shadow-none cursor-pointer hover:bg-muted/50 transition-colors"
-              onClick={() => openItemInWeb(`/models/${encodeURIComponent(m.id)}`)}
+              onClick={() => openItemInWeb('/models')}
             >
               <CardHeader className="px-3 py-2">
                 <CardTitle className="flex items-center gap-1.5 text-sm leading-snug">

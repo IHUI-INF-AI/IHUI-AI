@@ -177,9 +177,9 @@ export const TAX_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/tax-session', label: '会话托管' },
 ]
 
-/** 中转站:全部运营子页统一入口，避免侧栏收敛后子页失去导航入口。 */
+/** 网关:全部运营子页统一入口，避免侧栏收敛后子页失去导航入口。 */
 export const RELAY_TABS: AdminWorkspaceTab[] = [
-  { href: '/admin/relay', label: '中转站' },
+  { href: '/admin/relay', label: '网关' },
   { href: '/admin/relay/overview', label: '运行总览' },
   { href: '/admin/relay/models', label: '中转模型' },
   { href: '/admin/relay/channels', label: '渠道映射' },

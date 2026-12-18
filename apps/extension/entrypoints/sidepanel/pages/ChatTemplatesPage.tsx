@@ -89,7 +89,7 @@ export default function ChatTemplatesPage() {
             <Card
               key={tpl.id}
               className="rounded-lg border-line-container shadow-none cursor-pointer hover:bg-muted/50 transition-colors"
-              onClick={() => openItemInWeb(`/chat/templates/${encodeURIComponent(tpl.id)}`)}
+              onClick={() => openItemInWeb('/chat/templates')}
             >
               <CardContent className="p-2.5 min-[640px]:p-2">
                 <div className="flex items-center gap-1.5">

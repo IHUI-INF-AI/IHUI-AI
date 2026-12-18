@@ -9,8 +9,20 @@ import { useQuery } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
 import { Clock, Coins, Eye, FileText } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
-import { Button, Card, CardContent, CardHeader, CardTitle, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ihui/ui-react'
-import { SearchInput } from '@ihui/ui-react/search-input'
+import {
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Input,
+  SearchInput,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@ihui/ui-react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -255,7 +267,7 @@ export default function AdminRelayLogsPage() {
           <FileText className="h-6 w-6 text-primary" />
           调用日志
         </AdminPageTitle>
-        <p className="page-subtitle">中转站请求日志与按维度聚合统计</p>
+        <p className="page-subtitle">网关请求日志与按维度聚合统计</p>
       </div>
 
       <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-3">

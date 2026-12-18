@@ -49,9 +49,9 @@ export const STATUS_STYLES: Record<string, string> = {
 }
 
 export const SCOPE_LABELS: Record<string, string> = {
-  personal: '个人',
-  team: '团队',
-  system: '系统',
+  personal: 'scopePersonal',
+  team: 'scopeTeam',
+  system: 'scopeSystem',
 }
 
 export function dateText(iso: string): string {
@@ -72,36 +72,40 @@ export function dateText(iso: string): string {
  * 于是「成功率 80%、上次却正好崩了」这种最该被看见的状态看不见。
  * 只在终态里挑话说；running/queued 交给「在跑」态势与健康徽章，这里不重复。
  */
-const LAST_RUN_WORDS: Record<string, string> = {
-  succeeded: '上次跑成了',
-  failed: '上次没跑成',
-  timeout: '上次超时',
-  canceled: '上次被取消',
-  paused: '上次停在半路',
-  blocked: '上次卡在等你确认',
+/** 文案来自 agentCard 词条；这里只给状态码到字面量键的映射。 */
+const LAST_RUN_KEYS: Record<string, string> = {
+  succeeded: 'lastSucceeded',
+  failed: 'lastFailed',
+  timeout: 'lastTimeout',
+  canceled: 'lastCanceled',
+  paused: 'lastPaused',
+  blocked: 'lastBlocked',
 }
 
+type CardT = (key: string, values?: Record<string, string | number>) => string
+
 export function statsLineOf(
-  stats?: {
+  stats: {
     runs7d: number
     runsTotal: number
     successRate: number
     lastRunAt: string | null
     lastRunStatus?: string | null
-  } | null,
+  } | null | undefined,
+  t: CardT,
 ): string {
-  if (!stats || stats.runsTotal <= 0) return '还没派过活'
-  const parts = [`7 天 ${stats.runs7d} 次`]
+  if (!stats || stats.runsTotal <= 0) return t('statsNever')
+  const parts = [t('stats7d', { count: stats.runs7d })]
   // successRate 在接口里是 0..1 的小数（0.2 = 20%），不是百分数。
   if (Number.isFinite(stats.successRate)) {
-    parts.push(`成功率 ${Math.round(stats.successRate * 100)}%`)
+    parts.push(t('statsSuccess', { pct: Math.round(stats.successRate * 100) }))
   }
   if (stats.lastRunAt) {
     const last = dateText(stats.lastRunAt)
-    if (last) parts.push(`最近 ${last}`)
+    if (last) parts.push(t('statsLast', { time: last }))
   }
-  const lastWord = LAST_RUN_WORDS[String(stats.lastRunStatus ?? '').trim()]
-  if (lastWord) parts.push(lastWord)
+  const lastKey = LAST_RUN_KEYS[String(stats.lastRunStatus ?? '').trim()]
+  if (lastKey) parts.push(t(lastKey))
   return parts.join(' · ')
 }
 
@@ -109,13 +113,13 @@ export function statsLineOf(
  * 回收站每条还剩几天可恢复（2026-12-12）：只写「30 天内可恢复」是一句制度，
  * 条目多了看不出谁先到期；按 purgeAfter 现算，最后一天给「今天到期」。
  */
-export function retentionText(purgeAfter?: string | null): string {
+export function retentionText(purgeAfter: string | null | undefined, t: CardT): string {
   if (!purgeAfter) return ''
   const end = new Date(purgeAfter)
   if (Number.isNaN(end.getTime())) return ''
   const days = Math.ceil((end.getTime() - Date.now()) / 86_400_000)
-  if (days <= 0) return '今天到期'
-  return `剩 ${days} 天可恢复`
+  if (days <= 0) return t('retentionToday')
+  return t('retentionDays', { days })
 }
 
 export function EmptyState({

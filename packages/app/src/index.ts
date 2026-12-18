@@ -172,7 +172,6 @@ export type { MyAgentRow, MyAgentsScreenProps } from './features/my-agents/MyAge
 export { FeedbackScreen } from './features/feedback/FeedbackScreen'
 export { FeedbackHistoryScreen } from './features/feedback/FeedbackHistoryScreen'
 export { FeedbackDetailScreen } from './features/feedback-detail/FeedbackDetailScreen'
-export { BookmarkScreen } from './features/bookmark/BookmarkScreen'
 export { NotificationListScreen } from './features/notification/NotificationListScreen'
 export { HistoryScreen } from './features/history/HistoryScreen'
 export { CertificateScreen } from './features/certificate/CertificateScreen'
@@ -191,7 +190,6 @@ export { StudyPlanScreen } from './features/study-plan/StudyPlanScreen'
 export { WalletScreen } from './features/wallet/WalletScreen'
 export type { WalletOverview } from './features/wallet/WalletScreen'
 export { CourseCatalogScreen } from './features/course-catalog/CourseCatalogScreen'
-export { PointHistoryScreen } from './features/point-history/PointHistoryScreen'
 export { NoteListScreen } from './features/note-list/NoteListScreen'
 export { NoteDetailScreen } from './features/note-detail/NoteDetailScreen'
 export { ArticleListScreen } from './features/article-list/ArticleListScreen'
@@ -301,7 +299,6 @@ export { MessageDirectScreen } from './features/message-direct/MessageDirectScre
 export { MessageGroupScreen } from './features/message-group/MessageGroupScreen'
 export { MessageSystemScreen } from './features/message-system/MessageSystemScreen'
 export { MessageDetailScreen } from './features/message-detail/MessageDetailScreen'
-export { PointsRecordScreen } from './features/points-record/PointsRecordScreen'
 export { StudyRecordScreen } from './features/study-record/StudyRecordScreen'
 export { IncomeScreen } from './features/income/IncomeScreen'
 export { InviteScreen } from './features/invite/InviteScreen'
@@ -437,7 +434,6 @@ export type {
 export { ExamHistoryScreen } from './features/exam-history/ExamHistoryScreen'
 export { ExamResultScreen } from './features/exam-result/ExamResultScreen'
 export { ModelIncomeScreen } from './features/model-income/ModelIncomeScreen'
-export { TokenValueScreen } from './features/token-value/TokenValueScreen'
 /** 批次 17(2026-07-29):直播详情/主播端/预告/回放(单条直播深 4 屏) */
 export { LiveDetailScreen } from './features/live-detail/LiveDetailScreen'
 export { LiveHostScreen } from './features/live-host/LiveHostScreen'
@@ -726,7 +722,6 @@ export type {
   FeedbackDetailScreenProps,
   BookmarkTargetType,
   BookmarkItem,
-  BookmarkScreenProps,
   NotificationType,
   NotificationListItem,
   NotificationListScreenProps,
@@ -1333,18 +1328,6 @@ export type {
   GalleryImageItem,
   ImageGenGalleryScreenProps,
 } from './features/image-gen-gallery/ImageGenGalleryScreen'
-/** 门 39 六屏共享化第二批(2026-10-22):三枚 RN 屏的 UI 逐枚下沉到 features/。
- *  RN 端对应 screen 改为 wrapper,平台只注入数据、回调、i18n 与主题
- *  (判据 = `check-rn-app-migration.mjs` 的屏级共享维)。 */
-export { PointsScreen, pointsExpToNext } from './features/points/PointsScreen'
-export type {
-  PointsAccountInfo,
-  PointsLevelInfo,
-  PointsLevelTier,
-  PointsScreenProps,
-  PointsSignInToday,
-  PointsTransactionItem,
-} from './features/points/PointsScreen'
 export {
   WrongQuestionsScreen,
   WRONG_QUESTION_FILTERS,
@@ -1722,17 +1705,6 @@ export type {
   NewsletterSubscribeInput,
 } from './features/growth/NewsletterScreen'
 
-// 生态专家包两屏(2026-12-14):web /ecosystem/expert-packs 与 /[slug] 的原生承载。
-// 结构数据在 @ihui/shared/data/ecosystem,文案在 shared 词包的 ecosystem 命名空间。
-export { ExpertPacksScreen, marketCountText } from './features/ecosystem/ExpertPacksScreen'
-export type {
-  ExpertPacksScreenProps,
-  MarketCount,
-  MarketCountMap,
-  MarketCountState,
-} from './features/ecosystem/ExpertPacksScreen'
-export { ExpertPackDetailScreen } from './features/ecosystem/ExpertPackDetailScreen'
-export type { ExpertPackDetailScreenProps } from './features/ecosystem/ExpertPackDetailScreen'
 
 // 下载中心(2026-12-14):web /download/[platform] 的原生承载。
 // 端清单与文案键在 @ihui/shared/data/download;版本/资产读 web 的 /downloads.json 运行期出口。

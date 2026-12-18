@@ -11,7 +11,7 @@
  */
 import { StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '@ihui/rn-app'
-import { rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, STROKE_WIDTH, rnSpacing, rnType } from '@ihui/design-tokens'
 import { createParentStyles, type ParentT } from './EduParentUi'
 import type { ParentBillGroup } from '../lib/edu-parent-bills'
 import { Tappable } from '@ihui/ui-native'
@@ -39,6 +39,7 @@ export function EduParentBillsCard({ t, colorScheme, group, fmtDate, onPress }: 
         <Text style={styles.strong} numberOfLines={1}>
           {group.name}
         </Text>
+        {/* error-presentation-exempt: 家长账单分组应交金额的状态着色，属于账单数据展示 */}
         <Text
           style={[
             styles.strongValue,
@@ -54,6 +55,7 @@ export function EduParentBillsCard({ t, colorScheme, group, fmtDate, onPress }: 
       </View>
 
       {group.failed ? (
+        /* error-presentation-exempt: 账单分组加载失败时直接展示该分组的失败文案，属于单组账单状态数据而非请求提示 */
         <Text style={styles.subNote}>{group.failed}</Text>
       ) : group.termCount === 0 ? (
         <Text style={styles.subNote}>{t('common.empty')}</Text>
@@ -74,6 +76,7 @@ export function EduParentBillsCard({ t, colorScheme, group, fmtDate, onPress }: 
             </View>
             <View style={styles.row}>
               <Text style={styles.rowLabel}>{t('eduChildBills.arrears')}</Text>
+              {/* error-presentation-exempt: 账单明细中欠费金额的状态着色，属于账单数据展示 */}
               <Text
                 style={[
                   styles.rowValue,
@@ -98,12 +101,18 @@ export function EduParentBillsCard({ t, colorScheme, group, fmtDate, onPress }: 
 
 function createOwnStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
-    termBlock: { paddingTop: rnSpacing.sm, gap: rnSpacing.xs },
+    termBlock: {
+      borderTopColor: tk.line.container,
+      borderTopWidth: STROKE_WIDTH.base,
+      gap: rnSpacing.xs,
+      paddingTop: rnSpacing.xs,
+    },
     termTitle: {
+      color: tk.text.primary,
       flexShrink: 1,
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      color: tk.text.secondary,
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      lineHeight: rnType.bodySm.lineHeight,
     },
   })
 }

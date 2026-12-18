@@ -397,6 +397,30 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg, // 历史 .container background #fff → 主题化
     },
     // 顶部导航行
+    headerBar: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      height: 44,
+      paddingHorizontal: rnSpacing['sm-loose'],
+      backgroundColor: tk.surface.card,
+    },
+    headerBackBtn: {
+      width: rnGeometry.tapBox,
+      height: rnGeometry.tapBox,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    headerIcon: {
+      color: tk.brand.DEFAULT,
+    },
+    headerTitle: {
+      flex: 1,
+      fontSize: rnType.subtitle.size,
+      lineHeight: rnType.subtitle.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.brand.DEFAULT,
+      textAlign: 'center',
+    },
     headerSidePlaceholder: {
       width: 32,
     },
@@ -504,6 +528,14 @@ function createStyles(tk: AppThemeTokens) {
     // 列表态
     searchBar: {
       paddingVertical: rnSpacing.sm, // rpx(16)
+    },
+    searchInput: {
+      height: rnControlHeight.compact, // rpx(64)
+      borderRadius: rnRadiusFor.control,
+      backgroundColor: tk.surface.inputBg,
+      paddingHorizontal: rnSpacing.md, // rpx(24)
+      fontSize: rnType.body.size, // rpx(28)
+      color: tk.text.primary,
     },
     roomList: {
       flex: 1,

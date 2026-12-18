@@ -8,8 +8,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: scripts/scan-api-routes.mjs
-// sourceCommit: dcbb007f43011c5fb916d305d40170a3949ba41b
-// inputsSha256: c7ceebdc865e1a389c1a27356bb505f85bc50a267ebfab37cf02cb91626c19da
+// sourceCommit: 0e60d6e4329dd43746de2f0dab101b4ff4ec3013
+// inputsSha256: fc313334008a55cb1ce7878a210282fe345a78dc296ce67519af42dcaa8318f1
 // input: apps/api/src/plugins/terminal-cleanup.ts c561f522419123bcf264e279c6aa5f9e5bf66b1d07fbe983bb0e6e6298f7f61a
 // input: apps/api/src/plugins/terminal-ws.ts 0de7893a231fa3964ac2ea8122feeb9546980a0f6925e869dba7e5cbfb4de465
 // input: apps/api/src/routes/ab-testing.ts 18d5edae3f025b98897bc36989f48373956aaffcdb010ebfe97060b8d537a2ec
@@ -156,13 +156,13 @@
 // input: apps/api/src/routes/agent-reviews.ts 09ab424d4beb6e02eda3027936d1c5f0a4ae00757c7a01e33b539682c1cf55aa
 // input: apps/api/src/routes/agent-runs.ts ccfc96429b1a9dddaf4827c41f96918c48f6be97a995380c9bd8f5cee6a7f07b
 // input: apps/api/src/routes/agent-runtime.ts 27ef60181caf05fe4cd89a0dc52f82466fc2b926c891431b0a4cc1dcbbc02206
-// input: apps/api/src/routes/agent-team.ts ebe0b1014970886e39a0b14e79d99488569b8df6c5d0a4e29959d2cea9827148
-// input: apps/api/src/routes/agent-teams-internal.ts dc2f4f1268872353b69f53d2d8e711e0ac87aabe3a5dd81fbe009bac427e70ce
+// input: apps/api/src/routes/agent-team.ts 03c7ce9bc3ce8083794f2c50202fa7c43ee4f509360f8bd2980b95bb8dd17aaa
+// input: apps/api/src/routes/agent-teams-internal.ts 28e534c0af0825646526c259fd0a9b51079fdfee427a29674d29f316fac4cb60
 // input: apps/api/src/routes/agentic-service.ts 4630e85dc0dfea7220326ef68b1536b1e53f3b86ae9ade5b9a0dd9079758ebd2
 // input: apps/api/src/routes/agents-kanban.ts a0c47969e8a6fb1ebaed6691716fc25e731c8d117f07d7bfba518fd9a4bc8f8a
 // input: apps/api/src/routes/agents.ts ffe96abbfe732198135e3a18a16b41bdf9691da8303ed3aa2cdfdb54dafb4016
 // input: apps/api/src/routes/ai-assist.ts 3a9793a935c61f328c6c13be08e6857e28ae66558efe332c96d7bbacaf3a2f71
-// input: apps/api/src/routes/ai-audio.ts 5d0444690c3f548376e57e80611ec7261dc68888db13169ad6d608fccd4efa73
+// input: apps/api/src/routes/ai-audio.ts 340ec9770d252f4f47bf46bc925912239754baa32609843f709c16456d668225
 // input: apps/api/src/routes/ai-callback.ts 7388c3d77e524ff70fe3db4cae14dc3726c2851fbe2292029e2161280f82a525
 // input: apps/api/src/routes/ai-chat-stream.ts c51817aa6b2edfc22689ba5c94f358ec4ecd7b5feab5dc173f6f15e7c3522e39
 // input: apps/api/src/routes/ai-education.ts 81933f8380640964029745e01c82aeb31b6da4e64c1045576f40af18d1ad7047
@@ -266,16 +266,16 @@
 // input: apps/api/src/routes/design.ts 6a3abdaaafcce79e8afc56cdd93c2f16ecb1d7d3225c0a237e5f0019ee22476f
 // input: apps/api/src/routes/desktop-prefs.ts 7e227ddec40006fc025b91376bcf2358e4db91f0ed485f40c3c8b867ae958ee7
 // input: apps/api/src/routes/developer-portal.ts cdaed13abcbd60149e013333576bb69698bc87956db76cce5a9c223493d2d964
-// input: apps/api/src/routes/developer-relay-bootstrap.ts b58b9a6f01a0f2286e6655c94a0f06eef267786f2aa9616f8735c7e3fee2c57b
+// input: apps/api/src/routes/developer-relay-bootstrap.ts 09cf4bda028c7d8020b9fb65c224312a9c78e4d3240c8cb6f474af4449c3e14c
 // input: apps/api/src/routes/developer-relay-keys-admin.ts 13d943bb1207713ef0a74b31fb79305c02339d1cf324c70af97d457c0375668d
 // input: apps/api/src/routes/developer-relay-usage-analytics.ts eedab0d1e2bf38808ba12307c1513469c6142d1073c62cceef0eaeee8ac26335
 // input: apps/api/src/routes/developer-relay.ts 352168d05bf5561ac3dde40645237f41376f31bb8b3f7b1a81a4f62b6317873a
-// input: apps/api/src/routes/developer.ts 91d2b26d4b7153aa72c9bb73fd9950eeb75022dab7a0d947be9c840bfdbf82c0
+// input: apps/api/src/routes/developer.ts 385d93b693d0d408e379551bd3dd18a46b3c21493311c42aa57a385d280b0fb0
 // input: apps/api/src/routes/developer/api-key-groups.ts 3fa0c8085fc3d5365f0292f6457a9fc5d1c709f59db57c9144ae0c4e1312eecb
 // input: apps/api/src/routes/developer/webhooks.ts 48f24645874853213e582323a16f60e3c7e529f9229c832ecbcffee1c48d589a
 // input: apps/api/src/routes/devices.ts e407b9fe56e622945a6b77b3d12b99b95562d34a68c3d5371d348e3e604c931e
 // input: apps/api/src/routes/dict.ts 1285dbe8dbb6810946134b3604ed0d242c6128d2fa7dde4a2ba8e83d04586a55
-// input: apps/api/src/routes/distribution.ts cdbd458587c0b34512a9795228ffaf520f9d137677731e85610fad8d9b7d753f
+// input: apps/api/src/routes/distribution.ts 6198086a3c4b7e6c9311a772f7667beba96bdf73e4cbcf0965864b434fbbaafc
 // input: apps/api/src/routes/douyin-workspace.ts 04c7eedcbabab2a91934e733c90ef1fc22b95dc306105a7b46788521d4aaa0c6
 // input: apps/api/src/routes/drama.ts 569ee9fa078a2ae98748fbe6d9cdac3e182c6c4e9fedb619c3aa051c872a6ca4
 // input: apps/api/src/routes/earnings-routes.ts af2c721f372a4545ee72b8af9100f1b7d00dbc1cb01c0663aef943649f8d0ae1
@@ -294,8 +294,8 @@
 // input: apps/api/src/routes/feature-center.ts f83f1fa4b41ff0b5cc200633ab592107125d95e325d3071e78c4fcc42ee6dcfd
 // input: apps/api/src/routes/file-version.ts ec5f995e35c9000cc036c9f9860f53f8395efd781a46322cd7cd7c9878f4f222
 // input: apps/api/src/routes/files.ts 07d5520307e32e619a17a90de6491df6abe8e28570fe2acbb60e1641df2a2d28
-// input: apps/api/src/routes/fin-accounting.ts 7b8a04c4c11b0afaec34fc68ccbac787ab85d4f37a1ba11568adf372e873568c
-// input: apps/api/src/routes/fin-tax-routes.ts b217af3cbada013bf9fe0974ae47ba251066906eb9a942c2aa29ab1a5126cc9c
+// input: apps/api/src/routes/fin-accounting.ts c1fcf03625bd832966b839aafcacb5d1452853ac52e75662c66ef4135cfa757b
+// input: apps/api/src/routes/fin-tax-routes.ts 27748328c8baddd45e8b6f4b310fab206a365eb95f926d091c1a5247fdbfcaa8
 // input: apps/api/src/routes/finance-extended.ts 18d142803698b5e7efa3e003b126890934f90e9062b00338f3b9092693256374
 // input: apps/api/src/routes/finance.ts a0d7f6c28fc81897568ab0fe294d423003959923123974efcfe6efe57c91e8d9
 // input: apps/api/src/routes/free-tokens.ts 2657f5ba1d67237b484312457d2127178da993ece50e30ccdba112c09188ac67
@@ -340,7 +340,7 @@
 // input: apps/api/src/routes/hub.ts 5161e70ed61089c967b2fab22a85d0f34d07a6bf66aead23d303559bd63e4f85
 // input: apps/api/src/routes/i18n-dashboard.ts 3880bb04a25b18411cedc4e49b456c862b2facbb4dce84d2d3a4f01cea2e4a1e
 // input: apps/api/src/routes/im-gateway.ts 9c4c27c400f3032c1017b798324350767d6de77f4647d66aa7d57d47b3b4dfb8
-// input: apps/api/src/routes/index.ts 3609f6c70d068922e9abbea1f1423bdc5b32b5a654ad259d932b96caa0ff9fce
+// input: apps/api/src/routes/index.ts 1918986850a00da053c79109f9d419f4d4f06dcb0c58f77d8bd9463e0915e0cb
 // input: apps/api/src/routes/interactions.ts 7a71d6505cc7269d149ac5fd00fb1ca23d0ec3bfe251036195c43f40d9098383
 // input: apps/api/src/routes/internal-relay-account-pool-credential.ts ab9c3c645c44369d279dcb2634e77d79d032a68f800ed6c761cd76d89ae349c4
 // input: apps/api/src/routes/internal-relay-user-pool.ts c499672cebd7af6028ddd1db3f54536bbc12c8de162f2c095e3d9b2636420a7f
@@ -378,7 +378,7 @@
 // input: apps/api/src/routes/message.ts 582ee08179e4db3a29d1260883be839514eecd13db3a6756a414b81cdc0e1aba
 // input: apps/api/src/routes/meta-learner.ts 341469703a67e159e2615e4d7db1bd52b6ebdfeda045f5429eb40928c2c298c6
 // input: apps/api/src/routes/mfa.ts db296234a5d017573270718badbd8fb0c385223072fcae0ad951c1dc6d903fe0
-// input: apps/api/src/routes/miniapp-compat-routes.ts 3ce929305bb476ce4a789f07aaf040402c978610ddf471d5848a698c380135ef
+// input: apps/api/src/routes/miniapp-compat-routes.ts f16417916bbcd266898e0e415051cd9b19a3e1ebb441ea6529bf494ea8df08a2
 // input: apps/api/src/routes/miniapp-pay-routes.ts 2e209dc456cb9b3382526910022f93364503253d9e6e6f3dc5ce233473e11f5e
 // input: apps/api/src/routes/miniapp-public-fallback-routes.ts f4c7899f1bfc281f86cf52f4b833097ee63e0d655a619af55dad8dfe3c307a37
 // input: apps/api/src/routes/minimax-mcode-media.ts 191651fa6e5b724b54cee5a4091e8057d751e2d215d079c5e5374611c1482a12
@@ -397,6 +397,7 @@
 // input: apps/api/src/routes/oauth-tokens.ts ba1fc0576701509e20ff80b11c64da14a58165053ae689f3b9e361c65bf3cdce
 // input: apps/api/src/routes/office-ai.ts e0232c2e0f77d4ef6c663da0660b24c5c01786bd86e6f2ec44479de0a8592b87
 // input: apps/api/src/routes/office-preview.ts f67cd5100cef02d2230c2cfdaabdf2b4fc29785c465e71405595ff390a5f2a58
+// input: apps/api/src/routes/openclaw-routes.ts c602acd68b147fe1878aa1d97d17fa7f4c48399905063e8b252a4badb4088d4c
 // input: apps/api/src/routes/orchestration.ts 265526bf5dcc42d4ea636ac2bdea83338c78b6606b1d72d66c312e4307368be0
 // input: apps/api/src/routes/order.ts cee2cfbff10701695b1dac65682a930bf24d2706e2545a13248354db63a2a6d1
 // input: apps/api/src/routes/org-billing.ts d29466e790d749f9215cd07d085c5ac7142272ff56a41361cf70b5588336af15
@@ -477,7 +478,7 @@
 // input: apps/api/src/routes/sdks.ts 15c9dee70e84fef6cfc87058cf892bcd7c7edebefc561c60c26f527349db8026
 // input: apps/api/src/routes/search.ts 1ac552f4cfad81a24dadea94b6168dccbb16bfda2070d159bf44e679ebdced19
 // input: apps/api/src/routes/security.ts 5b5401be97f515044f63115b760beb3abd7b33a33907ebd57f0bab7fafc2663c
-// input: apps/api/src/routes/self-media-routes.ts 717e50f6e3988b5df5209467eaa93e399f54f45154c960ece793182db328223d
+// input: apps/api/src/routes/self-media-routes.ts a1fc0bcaff9e1b4f3aa7e1a5e59c82dac09fccd2fb607ffe289bccfa47f22c9b
 // input: apps/api/src/routes/service-catalog.ts dd02c4a5b4f3f00c120001382b21cd1c80e8419a55d76cd3d17d72fcf0cda49d
 // input: apps/api/src/routes/service-inquiry.ts 5d6ee3e16486c6321d9dbb29a6c0dbd2593df27b8f0f2cf3ee1b786f94387211
 // input: apps/api/src/routes/setting.ts c8bf4fc83cb98ba8b334e149ab34fc5394877e7c60439021e916ff86e952df69
@@ -487,7 +488,7 @@
 // input: apps/api/src/routes/skill-categories.ts 959287e90c88d620693291acda6b312e165da7471897328237f38a1d0faab28b
 // input: apps/api/src/routes/skills.ts c114bcf1bc7d9268dda8c64ad58baa9aa34b5d97507c03f27f917ceb49ac8c4b
 // input: apps/api/src/routes/sms-callback.ts 621166fd6cce4924995e0871b94bb04cd8d5ec11edcd6aca2ab355cbcc089e86
-// input: apps/api/src/routes/social-insurance.ts c069d8f7df654a4bf18ed093de264d52c2798443ab295cca1a13feae1c77ca3b
+// input: apps/api/src/routes/social-insurance.ts 04a114161943fa85640f3ab1a6b693b6326cffdca57e344547a78fe7c1b2c1bf
 // input: apps/api/src/routes/social.ts fc09a437f4939b6fa27d2c2d1a3a723da0dfaa0ced95a2a2c2e4b96e3c23c787
 // input: apps/api/src/routes/spec.ts 7c6c411ab26c525298b06afb56e73fa62ccc318bdd44840e00912988f601434e
 // input: apps/api/src/routes/srs-review.ts ba5adb3eaf13c876779775a2d63b6e7d77e6273faf2090da58e17abe10e53519
@@ -502,7 +503,7 @@
 // input: apps/api/src/routes/system.ts 030e56f7d6e523889a596e53dff3b32ec7848dee78ee307f559c143fcdd817e8
 // input: apps/api/src/routes/task-messages.ts 570da76e90dc02331aa1bea096a1956631832af9df1870adae613c97a177b117
 // input: apps/api/src/routes/tasks.ts 2740d9a0c7bfd5b3edd37451fb0a3e120586cef8d7e798bd55afa7529a9f5ae6
-// input: apps/api/src/routes/tax-session.ts 3043803f6be69fa1eb596244223a45730f2ee16eb8d246370e98014c4cced89d
+// input: apps/api/src/routes/tax-session.ts a7caf4a1360ae1161d3d3cc255a94671d726d72017cc7ff103ad95e53bbfffe5
 // input: apps/api/src/routes/tbox-points.ts 2b02b36018499aa7f3bd6145d6148249b58d2073bc4165b281c31a0ba34fb96f
 // input: apps/api/src/routes/tbox.ts 76f6429274b7475c839d930c2459a91288f62e53ef8034d987d4b3b09953d0a9
 // input: apps/api/src/routes/teacher.ts 3a76d62fb2e9e1f3376f103d5c261dc306f2110123ebee8c865f8c3cd3265128
@@ -520,7 +521,7 @@
 // input: apps/api/src/routes/transcode.ts 9cf29e59b86e64c0c8a19ef7dafcb1a787196fb5d64774f33751c620e3763914
 // input: apps/api/src/routes/url-preview.ts 173a5d2dc47210496248ab82caa64fd10ec736f7ce1867c58e33dad5f8b10341
 // input: apps/api/src/routes/user-agent-free-times.ts 145a2f8e1538e0fe9e8243a221331cc4b0c06686cfa03272afa5b36c10e088a9
-// input: apps/api/src/routes/user-extras.ts bacd914a742bf4e5f0d2a224857ac966a10661d7588ed5dc9f66ccfc44f0d92e
+// input: apps/api/src/routes/user-extras.ts 2e6bcf6c48665a3c02adc4ea9085bb9ab682ade868f68997b5b9ab05af70bb55
 // input: apps/api/src/routes/user-llm-configs-v2.ts 44d301ea85391d057454776470885795abc83f8e19ccc3302ff550303333765b
 // input: apps/api/src/routes/user-llm-configs.ts 18c0909e721508e7dd7e0192b30357d67729b087cf33e52a68d23bef18fd1d86
 // input: apps/api/src/routes/user-security-routes.ts 8c688fc16358a705d6865353c3a1f69dd57bcca7d3f6088782e4dde17ee315b0
@@ -536,11 +537,12 @@
 // input: apps/api/src/routes/user/course-routes.ts 84e1f2743ced5ca1fc3cab32a743d44e1a525274b5192e2ea169fafecb175659
 // input: apps/api/src/routes/user/developer-routes.ts 843f75ea8e4114acfc0288c785623f5fcf8e9b1ab90543406b77bb21a012346d
 // input: apps/api/src/routes/user/fund-routes.ts ed9e38b126289a331eccbe3c66e012e977a33d4c51b63ceb1253b917b560c2c0
-// input: apps/api/src/routes/user/index.ts c4cebcee856bacae2a13a346657d2ea40a0f04aee386c08c69ef6c902973dfa8
+// input: apps/api/src/routes/user/index.ts ce1b1d102068462cac101ed637fd5ffeedd1cc87f709b5f012f114641453203a
 // input: apps/api/src/routes/user/knowledge-routes.ts 1cabf0ce4633d75e894cfc859cfa48319b3b4429536cd53d28e6f7b9590b4fd8
 // input: apps/api/src/routes/user/mcp-routes.ts 40bad2c79efdebd8c2842ae029ee9b32cc58b5b8b56cd47913759592dc04e487
 // input: apps/api/src/routes/user/member-routes.ts 4c7367271a483328bd3a368501320c0b22a7fb196504b04e9b1b4651ce793d18
 // input: apps/api/src/routes/user/misc-routes.ts 365ed6c7dac4ff5871a2e761ae7d79c24797c6a53dd8cdecc3820de0c4330535
+// input: apps/api/src/routes/user/openclaw-routes.ts 2eba32b6a653b9d50471bac358092cc188c5a5178cd710ae924dc98714a5996a
 // input: apps/api/src/routes/user/payment-routes.ts c879be76699203200bd837940e02778bf6b65c7d03b03027bd9099bbdba05523
 // input: apps/api/src/routes/user/proxy-routes.ts 24baa5beb7c6349adf0f7afbc665dc4230573d575029350cafe265f3cb51e8aa
 // input: apps/api/src/routes/user/resources-routes.ts d7b2bcde5286c3e0e6875b91e70a4b0627afd3e62a0bdc1b5ec3601636797805
@@ -561,7 +563,7 @@
 // input: apps/api/src/routes/v1-mcp-gateway.ts d676993739cad4328607a415ff59702f420060cdba4f77b8001e40da9e8d6cd3
 // input: apps/api/src/routes/v1-messages.ts 98cbcea8aa32c83c87ae8ea8514daa42d361ec11162be7d4ab37ed22e921b57e
 // input: apps/api/src/routes/v1-midjourney.ts de3544809ff0b3303e8a3057dc3ba8210e806f1fd7f51be251d8caa5beb7e398
-// input: apps/api/src/routes/v1-multimodal.ts d88ed12e4060de7aa7421ad28bdb44c83094d70928321a4dfc36eda1d589bb85
+// input: apps/api/src/routes/v1-multimodal.ts b90f9d591c35a43ab082dc86ab4d11ef6bf0712b0127f29bab607b6f38b55086
 // input: apps/api/src/routes/v1-protocol-completeness.ts ab481fcaf7b6923e47840f766dc56e3b73caf9bfb5a95fefcaf5e079fb87d78a
 // input: apps/api/src/routes/v1-public.ts 9a51ae352026e2c6691e261b2e2211035d9f816a3798397794b4aa151b867035
 // input: apps/api/src/routes/v1-realtime.ts 244f7b8b1dd833dc45edb73e3df15fc99b0fd42ff33c7b8e1a02507a570d5738
@@ -589,10 +591,10 @@
 // input: apps/api/src/routes/ws/live-chat.ts b62d43a236f572dc42dd7fe46ca94a766b4f7f01db63b0d03e1ffe6c1e118112
 // input: apps/api/src/routes/zhs-legacy.ts f980c89ead7bcc839a3ebb0ed3fcfcc93c455b0c53242b08b22ab3ef4541aaae
 // input: apps/api/src/routes/zhs-organization.ts e59e6576a310c14c2a917b15e81a418b2d1510edd45c8339b1907b6ad8dd6738
-// input: packages/design-tokens/src/index.ts 00f848ca74a11cd5b8178f9aff52116792da0872347f41d746fd80dd8aaf15d0
-// files: 580
-// endpoints: 6214
-// generatedAt: 2026-12-17T09:50:29.766Z
+// input: packages/design-tokens/src/index.ts 381ea46bc6c5ab32b1880ea858af774a1860ad2e0b387087390f2d89226dc6a5
+// files: 582
+// endpoints: 6215
+// generatedAt: 2026-12-18T21:34:59.601Z
 // IHUI-GEN-PIN-END
 export const API_ENDPOINTS_RAW = `GET	/.well-known/apple-app-site-association	.well-known	apps/api/src/routes/apple-app-site-association.ts	exact
 GET	/.well-known/oauth-authorization-server	.well-known	apps/api/src/routes/oauth-authorization-server.ts	exact
@@ -2666,6 +2668,7 @@ GET	/api/agent-teams	agent-teams	apps/api/src/routes/agent-team.ts	exact
 POST	/api/agent-teams	agent-teams	apps/api/src/routes/agent-team.ts	exact
 DELETE	/api/agent-teams/:id	agent-teams	apps/api/src/routes/agent-team.ts	exact
 GET	/api/agent-teams/:id	agent-teams	apps/api/src/routes/agent-team.ts	exact
+POST	/api/agent-teams/:id/discuss	agent-teams	apps/api/src/routes/agent-team.ts	exact
 POST	/api/agent-teams/:id/handoffs	agent-teams	apps/api/src/routes/agent-team.ts	exact
 GET	/api/agent-teams/:id/inbox	agent-teams	apps/api/src/routes/agent-team.ts	exact
 POST	/api/agent-teams/:id/inbox	agent-teams	apps/api/src/routes/agent-team.ts	exact
@@ -3884,7 +3887,6 @@ PUT	/api/developer/settings	developer	apps/api/src/routes/developer.ts	exact
 GET	/api/developer/shares	developer	apps/api/src/routes/api-key-shares.ts	exact
 DELETE	/api/developer/shares/:shareId	developer	apps/api/src/routes/api-key-shares.ts	exact
 POST	/api/developer/subscribe	developer	apps/api/src/routes/developer.ts	exact
-GET	/api/developer/subscription	developer	apps/api/src/routes/developer.ts	exact
 POST	/api/developer/subscription	developer	apps/api/src/routes/other/developer-routes.ts	exact
 POST	/api/developer/subscription/renew	developer	apps/api/src/routes/other/developer-routes.ts	exact
 POST	/api/developer/subscription/upgrade	developer	apps/api/src/routes/other/developer-routes.ts	exact
@@ -4464,6 +4466,7 @@ POST	/api/fin-accounting/filing-tasks/bulk-derive	fin-accounting	apps/api/src/ro
 POST	/api/fin-accounting/filing-tasks/bulk-mark-zero	fin-accounting	apps/api/src/routes/fin-tax-routes.ts	exact
 GET	/api/fin-accounting/filing/deadlines	fin-accounting	apps/api/src/routes/fin-tax-routes.ts	exact
 POST	/api/fin-accounting/filing/deadlines/remind	fin-accounting	apps/api/src/routes/fin-tax-routes.ts	exact
+GET	/api/fin-accounting/filing/prep-board	fin-accounting	apps/api/src/routes/fin-tax-routes.ts	exact
 GET	/api/fin-accounting/filing/returns	fin-accounting	apps/api/src/routes/fin-tax-routes.ts	exact
 GET	/api/fin-accounting/filing/returns/:id	fin-accounting	apps/api/src/routes/fin-tax-routes.ts	exact
 PATCH	/api/fin-accounting/filing/returns/:id	fin-accounting	apps/api/src/routes/fin-tax-routes.ts	exact
@@ -4528,6 +4531,7 @@ POST	/api/fin-accounting/statements/:id/unmatch	fin-accounting	apps/api/src/rout
 POST	/api/fin-accounting/statements/attach	fin-accounting	apps/api/src/routes/fin-accounting.ts	exact
 PATCH	/api/fin-accounting/tax-profiles/:id	fin-accounting	apps/api/src/routes/fin-tax-routes.ts	exact
 POST	/api/fin-accounting/tax-profiles/:id/deactivate	fin-accounting	apps/api/src/routes/fin-tax-routes.ts	exact
+GET	/api/fin-accounting/tax/filing-history	fin-accounting	apps/api/src/routes/fin-tax-routes.ts	exact
 DELETE	/api/fin-accounting/vouchers/:id	fin-accounting	apps/api/src/routes/fin-accounting.ts	exact
 GET	/api/fin-accounting/vouchers/:id	fin-accounting	apps/api/src/routes/fin-accounting.ts	exact
 PATCH	/api/fin-accounting/vouchers/:id	fin-accounting	apps/api/src/routes/fin-accounting.ts	exact
@@ -5532,38 +5536,38 @@ POST	/api/office/preview	office	apps/api/src/routes/office-preview.ts	exact
 POST	/api/office/review	office	apps/api/src/routes/office-ai.ts	exact
 POST	/api/office/revise	office	apps/api/src/routes/office-ai.ts	exact
 GET	/api/openapi/tags	openapi	apps/api/src/routes/health.ts	exact
-GET	/openclaw	openclaw	apps/api/src/routes/user/openclaw-routes.ts	inferred
-GET	/openclaw/:id	openclaw	apps/api/src/routes/user/openclaw-routes.ts	inferred
-PUT	/openclaw/:id	openclaw	apps/api/src/routes/user/openclaw-routes.ts	inferred
-GET	/openclaw/channels	openclaw	apps/api/src/routes/openclaw-routes.ts	inferred
-POST	/openclaw/channels	openclaw	apps/api/src/routes/openclaw-routes.ts	inferred
-DELETE	/openclaw/channels/:id	openclaw	apps/api/src/routes/openclaw-routes.ts	inferred
-POST	/openclaw/channels/:id/connect	openclaw	apps/api/src/routes/openclaw-routes.ts	inferred
-POST	/openclaw/channels/:id/disconnect	openclaw	apps/api/src/routes/openclaw-routes.ts	inferred
-GET	/openclaw/channels/supported	openclaw	apps/api/src/routes/openclaw-routes.ts	inferred
-GET	/openclaw/gateway/config	openclaw	apps/api/src/routes/openclaw-routes.ts	inferred
-GET	/openclaw/gateway/health	openclaw	apps/api/src/routes/openclaw-routes.ts	inferred
-POST	/openclaw/gateway/restart	openclaw	apps/api/src/routes/openclaw-routes.ts	inferred
-GET	/openclaw/gateway/status	openclaw	apps/api/src/routes/openclaw-routes.ts	inferred
-DELETE	/openclaw/memory	openclaw	apps/api/src/routes/openclaw-routes.ts	inferred
-POST	/openclaw/memory	openclaw	apps/api/src/routes/openclaw-routes.ts	inferred
-GET	/openclaw/memory/context	openclaw	apps/api/src/routes/openclaw-routes.ts	inferred
-POST	/openclaw/memory/search	openclaw	apps/api/src/routes/openclaw-routes.ts	inferred
-GET	/openclaw/sessions	openclaw	apps/api/src/routes/openclaw-routes.ts	inferred
-GET	/openclaw/sessions/:id	openclaw	apps/api/src/routes/openclaw-routes.ts	inferred
-POST	/openclaw/sessions/:id/end	openclaw	apps/api/src/routes/openclaw-routes.ts	inferred
-GET	/openclaw/sessions/:id/messages	openclaw	apps/api/src/routes/openclaw-routes.ts	inferred
-GET	/openclaw/skills	openclaw	apps/api/src/routes/openclaw-routes.ts	inferred
-POST	/openclaw/skills/:id/install	openclaw	apps/api/src/routes/openclaw-routes.ts	inferred
-POST	/openclaw/skills/:id/uninstall	openclaw	apps/api/src/routes/openclaw-routes.ts	inferred
-GET	/openclaw/skills/installed	openclaw	apps/api/src/routes/openclaw-routes.ts	inferred
-GET	/openclaw/stats/tokens	openclaw	apps/api/src/routes/openclaw-routes.ts	inferred
-GET	/openclaw/stats/usage	openclaw	apps/api/src/routes/openclaw-routes.ts	inferred
-GET	/openclaw/tasks	openclaw	apps/api/src/routes/openclaw-routes.ts	inferred
-DELETE	/openclaw/tasks/:id	openclaw	apps/api/src/routes/openclaw-routes.ts	inferred
-POST	/openclaw/tasks/:id/execute	openclaw	apps/api/src/routes/openclaw-routes.ts	inferred
-GET	/openclaw/tools	openclaw	apps/api/src/routes/openclaw-routes.ts	inferred
-POST	/openclaw/tools/:name/execute	openclaw	apps/api/src/routes/openclaw-routes.ts	inferred
+GET	/api/openclaw	openclaw	apps/api/src/routes/user/openclaw-routes.ts	exact
+GET	/api/openclaw/:id	openclaw	apps/api/src/routes/user/openclaw-routes.ts	exact
+PUT	/api/openclaw/:id	openclaw	apps/api/src/routes/user/openclaw-routes.ts	exact
+GET	/api/openclaw/channels	openclaw	apps/api/src/routes/openclaw-routes.ts	exact
+POST	/api/openclaw/channels	openclaw	apps/api/src/routes/openclaw-routes.ts	exact
+DELETE	/api/openclaw/channels/:id	openclaw	apps/api/src/routes/openclaw-routes.ts	exact
+POST	/api/openclaw/channels/:id/connect	openclaw	apps/api/src/routes/openclaw-routes.ts	exact
+POST	/api/openclaw/channels/:id/disconnect	openclaw	apps/api/src/routes/openclaw-routes.ts	exact
+GET	/api/openclaw/channels/supported	openclaw	apps/api/src/routes/openclaw-routes.ts	exact
+GET	/api/openclaw/gateway/config	openclaw	apps/api/src/routes/openclaw-routes.ts	exact
+GET	/api/openclaw/gateway/health	openclaw	apps/api/src/routes/openclaw-routes.ts	exact
+POST	/api/openclaw/gateway/restart	openclaw	apps/api/src/routes/openclaw-routes.ts	exact
+GET	/api/openclaw/gateway/status	openclaw	apps/api/src/routes/openclaw-routes.ts	exact
+DELETE	/api/openclaw/memory	openclaw	apps/api/src/routes/openclaw-routes.ts	exact
+POST	/api/openclaw/memory	openclaw	apps/api/src/routes/openclaw-routes.ts	exact
+GET	/api/openclaw/memory/context	openclaw	apps/api/src/routes/openclaw-routes.ts	exact
+POST	/api/openclaw/memory/search	openclaw	apps/api/src/routes/openclaw-routes.ts	exact
+GET	/api/openclaw/sessions	openclaw	apps/api/src/routes/openclaw-routes.ts	exact
+GET	/api/openclaw/sessions/:id	openclaw	apps/api/src/routes/openclaw-routes.ts	exact
+POST	/api/openclaw/sessions/:id/end	openclaw	apps/api/src/routes/openclaw-routes.ts	exact
+GET	/api/openclaw/sessions/:id/messages	openclaw	apps/api/src/routes/openclaw-routes.ts	exact
+GET	/api/openclaw/skills	openclaw	apps/api/src/routes/openclaw-routes.ts	exact
+POST	/api/openclaw/skills/:id/install	openclaw	apps/api/src/routes/openclaw-routes.ts	exact
+POST	/api/openclaw/skills/:id/uninstall	openclaw	apps/api/src/routes/openclaw-routes.ts	exact
+GET	/api/openclaw/skills/installed	openclaw	apps/api/src/routes/openclaw-routes.ts	exact
+GET	/api/openclaw/stats/tokens	openclaw	apps/api/src/routes/openclaw-routes.ts	exact
+GET	/api/openclaw/stats/usage	openclaw	apps/api/src/routes/openclaw-routes.ts	exact
+GET	/api/openclaw/tasks	openclaw	apps/api/src/routes/openclaw-routes.ts	exact
+DELETE	/api/openclaw/tasks/:id	openclaw	apps/api/src/routes/openclaw-routes.ts	exact
+POST	/api/openclaw/tasks/:id/execute	openclaw	apps/api/src/routes/openclaw-routes.ts	exact
+GET	/api/openclaw/tools	openclaw	apps/api/src/routes/openclaw-routes.ts	exact
+POST	/api/openclaw/tools/:name/execute	openclaw	apps/api/src/routes/openclaw-routes.ts	exact
 POST	/api/openrouter-proxy/chat/completions	openrouter-proxy	apps/api/src/routes/user/proxy-routes.ts	exact
 GET	/api/openrouter-proxy/models	openrouter-proxy	apps/api/src/routes/user/proxy-routes.ts	exact
 GET	/api/operator/data-card	operator	apps/api/src/routes/distribution.ts	exact
@@ -6574,7 +6578,6 @@ GET	/api/user/security	user	apps/api/src/routes/user-security-routes.ts	exact
 GET	/api/user/security-score	user	apps/api/src/routes/user.ts	exact
 DELETE	/api/user/sessions/:sessionId	user	apps/api/src/routes/user.ts	exact
 GET	/api/user/third-party-accounts	user	apps/api/src/routes/user.ts	exact
-GET	/api/user/token-balance	user	apps/api/src/routes/user-extras.ts	exact
 DELETE	/api/user/unbind-third-party	user	apps/api/src/routes/user.ts	exact
 GET	/v1/user/models	user	apps/api/src/routes/v1-ai-core.ts	exact
 POST	/v1/user/models	user	apps/api/src/routes/v1-ai-core.ts	exact
@@ -6809,5 +6812,5 @@ GET	/api/wrong-questions	wrong-questions	apps/api/src/routes/wrong-questions.ts	
 POST	/api/wrong-questions	wrong-questions	apps/api/src/routes/wrong-questions.ts	exact
 GET	/ws/live-chat	ws	apps/api/src/routes/ws/live-chat.ts	exact
 `
-export const API_ENDPOINTS_GENERATED_AT = '2026-12-17T09:50:29.766Z'
-export const API_ENDPOINT_LINE_COUNT = 6214
+export const API_ENDPOINTS_GENERATED_AT = '2026-12-18T21:34:59.601Z'
+export const API_ENDPOINT_LINE_COUNT = 6215

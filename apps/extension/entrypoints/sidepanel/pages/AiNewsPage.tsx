@@ -5,8 +5,8 @@
 /**
  * AiNewsPage — AI 情报列表(2026-11-30 对齐 Web AI 世界资讯 Tab)。
  *
- * 数据源:GET /api/ai-world/news(与 Web `/ai-world?tab=news` 同一份数据)。
- * 点击进入 Web `/ai-world/{id}` 统一详情(原 `/ai-news/{id}` 无此路由,实测 404)。
+ * 数据源:GET /api/ai-world/news(与 Web `/news/ai-world?tab=news` 同一份数据)。
+ * 点击进入 Web `/news/ai-world/{id}` 统一详情(原 `/news/ai-news/{id}` 无此路由,实测 404)。
  */
 import { useEffect, useState } from 'react'
 import { fetchApi } from '@ihui/api-client'
@@ -94,7 +94,7 @@ export default function AiNewsPage() {
             <Card
               key={n.id}
               className="rounded-lg border-line-container shadow-none cursor-pointer hover:bg-muted/50 transition-colors"
-              onClick={() => openItemInWeb(`/ai-world/${encodeURIComponent(n.id)}`)}
+              onClick={() => openItemInWeb(`/news/ai-world/${encodeURIComponent(n.id)}`)}
             >
               <CardHeader className="px-3 py-2">
                 <CardTitle className="text-sm leading-snug line-clamp-2">{n.title}</CardTitle>

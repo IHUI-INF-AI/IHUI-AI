@@ -92,7 +92,6 @@ import ImageGenTemplatesScreen from '../screens/ImageGenTemplatesScreen'
 import KnowledgeRagManageScreen from '../screens/KnowledgeRagManageScreen'
 import AddressesScreen from '../screens/AddressesScreen'
 import WrongQuestionsScreen from '../screens/WrongQuestionsScreen'
-import PointsScreen from '../screens/PointsScreen'
 import GroupsScreen from '../screens/GroupsScreen'
 import UserFansScreen from '../screens/UserFansScreen'
 import UserPublicScreen from '../screens/UserPublicScreen'
@@ -144,7 +143,6 @@ import { PlaygroundScreen } from '../screens/PlaygroundScreen'
 import { ComputerUseScreen } from '../screens/ComputerUseScreen'
 import { AdminConsoleScreen, type AdminSection } from '../screens/AdminConsoleScreen'
 import { DeveloperConsoleScreen, type DeveloperSection } from '../screens/DeveloperConsoleScreen'
-import { EcosystemHubScreen } from '../screens/EcosystemHubScreen'
 import { ForgeScreen } from '../screens/ForgeScreen'
 import { FigmaImportScreen } from '../screens/FigmaImportScreen'
 import { OauthPlatformScreen } from '../screens/OauthPlatformScreen'
@@ -251,8 +249,6 @@ import { SponsorScreen } from '../screens/SponsorScreen'
 import { AffiliatesScreen } from '../screens/AffiliatesScreen'
 import { FreeAiScreen } from '../screens/FreeAiScreen'
 import { NewsletterScreen } from '../screens/NewsletterScreen'
-import { ExpertPacksScreen } from '../screens/ExpertPacksScreen'
-import { ExpertPackDetailScreen } from '../screens/ExpertPackDetailScreen'
 import { DownloadHubScreen } from '../screens/DownloadHubScreen'
 import { OpenClawScreen } from '../screens/OpenClawScreen'
 import { ResourceEditScreen } from '../screens/ResourceEditScreen'
@@ -302,7 +298,6 @@ import { AgentPlanProgressScreen } from '../screens/AgentPlanProgressScreen'
 import { ScheduleTasksScreen } from '../screens/ScheduleTasksScreen'
 import { HrSelfServiceScreen } from '../screens/HrSelfServiceScreen'
 import { CouponScreen } from '../screens/CouponScreen'
-import { PointsRecordScreen } from '../screens/PointsRecordScreen'
 import { TaskCenterScreen } from '../screens/TaskCenterScreen'
 import { CheckInScreen } from '../screens/CheckInScreen'
 import { ScanLoginScreen } from '../screens/ScanLoginScreen'
@@ -331,7 +326,6 @@ import { OrderTrackScreen } from '../screens/OrderTrackScreen'
 import { RefundDetailScreen } from '../screens/RefundDetailScreen'
 import { RefundHistoryScreen } from '../screens/RefundHistoryScreen'
 import { PointRuleScreen } from '../screens/PointRuleScreen'
-import { PointHistoryScreen } from '../screens/PointHistoryScreen'
 import { VipLevelScreen } from '../screens/VipLevelScreen'
 import { VipBenefitScreen } from '../screens/VipBenefitScreen'
 import { VipCompareScreen } from '../screens/VipCompareScreen'
@@ -362,6 +356,7 @@ import { AgentEditScreen } from '../screens/AgentEditScreen'
 import { ArticleDetailScreen } from '../screens/ArticleDetailScreen'
 import { ExamIntroScreen } from '../screens/ExamIntroScreen'
 import { ShareLandingScreen } from '../screens/ShareLandingScreen'
+import { ChatShareScreen } from '../screens/ChatShareScreen'
 import { ArticleListScreen } from '../screens/ArticleListScreen'
 import { PostDetailScreen } from '../screens/PostDetailScreen'
 import { PostCreateScreen } from '../screens/PostCreateScreen'
@@ -387,7 +382,6 @@ import { MessageChatScreen } from '../screens/MessageChatScreen'
 import { NotificationListScreen } from '../screens/NotificationListScreen'
 import { SearchScreen } from '../screens/SearchScreen'
 import { HistoryScreen } from '../screens/HistoryScreen'
-import { BookmarkScreen } from '../screens/BookmarkScreen'
 import { ShareScreen } from '../screens/ShareScreen'
 import { SharedDemoScreen } from '../screens/SharedDemoScreen'
 import AigcCoverScreen from '../screens/AigcCoverScreen'
@@ -408,7 +402,6 @@ import { IcpRecordScreen } from '../screens/IcpRecordScreen'
 import { ModelRecordScreen } from '../screens/ModelRecordScreen'
 import { UsageRulesScreen } from '../screens/UsageRulesScreen'
 import { AppPermissionScreen } from '../screens/AppPermissionScreen'
-import TokenValueScreen from '../screens/TokenValueScreen'
 import AiGroupScreen from '../screens/AiGroupScreen'
 import AiAssistantScreen from '../screens/AiAssistantScreen'
 import AigcListScreen from '../screens/AigcListScreen'
@@ -448,7 +441,6 @@ import { OrderScreen } from '../screens/OrderScreen'
 import SettingsScreen from '../screens/SettingsScreen'
 import OnDeviceModelScreen from '../screens/OnDeviceModelScreen'
 import { FavoritesScreen } from '../screens/FavoritesScreen'
-import { FavoriteScreen } from '../screens/FavoriteScreen'
 import { FollowScreen } from '../screens/FollowScreen'
 import { SubscriptionsScreen } from '../screens/SubscriptionsScreen'
 import { CertificateScreen } from '../screens/CertificateScreen'
@@ -583,7 +575,6 @@ export type RootStackParamList = {
   Favorites: undefined
   // Following(2026-09-04 收敛):功能为 Follow 子集,路由删除,菜单入口并入 Follow
   Subscriptions: undefined
-  Agent: undefined
   Register: undefined
   OrderRefund: undefined
   Payment: undefined
@@ -596,7 +587,6 @@ export type RootStackParamList = {
   ReferralCenter: undefined
   Certificate: undefined
   Follow: undefined
-  Favorite: undefined
   MessageCenter: { type?: string } | undefined
   ProfileEdit: undefined
   /** 「我的」页长尾入口收口页(首页九宫格只留高频,低频功能在此分组折叠 + 搜索) */
@@ -610,7 +600,6 @@ export type RootStackParamList = {
   CourseFilter: undefined
   LiveList: undefined
   Coupon: undefined
-  PointsRecord: undefined
   TaskCenter: undefined
   CheckIn: undefined
   CheckinAssistant: undefined
@@ -670,7 +659,6 @@ export type RootStackParamList = {
   KnowledgeRagManage: undefined
   Addresses: undefined
   WrongQuestions: undefined
-  Points: undefined
   Groups: undefined
   UserFans: undefined
   UserPublic: { userId: string }
@@ -733,7 +721,6 @@ export type RootStackParamList = {
   ComputerUse: undefined
   AdminConsole: { section?: AdminSection; route?: string } | undefined
   DeveloperConsole: { section?: DeveloperSection } | undefined
-  EcosystemHub: undefined
   Forge: undefined
   FigmaImport: undefined
   OauthPlatform: undefined
@@ -843,10 +830,6 @@ export type RootStackParamList = {
   /** 订阅简报（对齐 web /newsletter；表单在端内真能提交）。 */
   Newsletter: undefined
   /** Beta 内测报名（对齐 web /play-beta）。 */
-  /** 专家包列表（对齐 web /ecosystem/expert-packs）。 */
-  ExpertPacks: undefined
-  /** 专家包详情（对齐 web /ecosystem/expert-packs/[slug]；认不出的 slug 渲染"未找到"态）。 */
-  ExpertPackDetail: { slug: string }
   /** 下载中心（对齐 web /download/[platform]；版本与安装包读 /downloads.json 运行期出口）。 */
   DownloadHub: undefined
   /** OpenClaw 网关介绍（对齐 web /models/openclaw）。 */
@@ -901,9 +884,7 @@ export type RootStackParamList = {
   RefundDetail: { id: string }
   RefundHistory: undefined
   PointRule: undefined
-  PointHistory: undefined
-  VipLevel: { id: string }
-  // nav-B:跨端逻辑名 pages/vip/upgrade 在 RN 的落点,复用 VipLevel 壳(同一屏,参数契约一致)
+  // nav-B:跨端逻辑名 pages/vip/upgrade 在 RN 的唯一落点(旧 VipLevel 重复路由已并入)
   VipUpgrade: { id: string }
   VipBenefit: undefined
   VipCompare: undefined
@@ -960,9 +941,8 @@ export type RootStackParamList = {
   NoteList: undefined
   StudyPlan: undefined
   StudyProgress: undefined
+  // 考试记录详情(成绩页与 ExamHistory 列表条目统一落此),一个屏只保留一条路由
   ExamResult: { id: string }
-  // nav-B:考试记录详情(ExamHistory 列表条目落点),复用 ExamResult 壳,参数为记录 id
-  ExamDetail: { id: string }
   ExamHistory: undefined
   ExamQuestion: { examId: string }
   // 门 301 还账(2026-11-06):试卷介绍屏 RN 腿,入口由 ExamScreen「开始考试」进入
@@ -974,10 +954,11 @@ export type RootStackParamList = {
   NotificationList: undefined
   Search: { q?: string } | undefined
   History: undefined
-  Bookmark: undefined
   Share: undefined
   // 门 301 还账(2026-11-06):分享落地页 RN 腿,入口为 web 分享链接 h5/share/:code deep link
   ShareLanding: { code: string }
+  // 2026-12-17:会话分享 16 位 token 深链 /chat/share/:id 独立原生屏(此前误映射 ShareLanding)
+  ChatShare: { id: string }
   SharedDemo: undefined
   // 2026-12-06 去冗余:Recharge 合并进 AppTopup(两者同组件同参数,Recharge 原为钱包页占位名)。
   AigcCover: { id: string; title: string }
@@ -998,7 +979,6 @@ export type RootStackParamList = {
   ModelRecord: undefined
   UsageRules: undefined
   AppPermission: undefined
-  TokenValue: undefined
   AiGroup: undefined
   AiAssistant: { agentId?: string; title?: string } | undefined
   AigcList: undefined
@@ -1406,7 +1386,6 @@ function RootNavigatorInner() {
             <RootStack.Screen name="CourseFilter" component={CourseFilterScreen} />
             <RootStack.Screen name="LiveList" component={LiveListScreen} />
             <RootStack.Screen name="Coupon" component={CouponScreen} />
-            <RootStack.Screen name="PointsRecord" component={PointsRecordScreen} />
             <RootStack.Screen name="TaskCenter" component={TaskCenterScreen} />
             <RootStack.Screen name="CheckIn" component={CheckInScreen} />
             <RootStack.Screen name="ScanLogin" component={ScanLoginScreen} />
@@ -1500,7 +1479,6 @@ function RootNavigatorInner() {
             <RootStack.Screen name="KnowledgeRagManage" component={KnowledgeRagManageScreen} />
             <RootStack.Screen name="Addresses" component={AddressesScreen} />
             <RootStack.Screen name="WrongQuestions" component={WrongQuestionsScreen} />
-            <RootStack.Screen name="Points" component={PointsScreen} />
             <RootStack.Screen name="Groups" component={GroupsScreen} />
             <RootStack.Screen name="UserFans" component={UserFansScreen} />
             <RootStack.Screen name="UserPublic" component={UserPublicScreen} />
@@ -1568,7 +1546,6 @@ function RootNavigatorInner() {
             <RootStack.Screen name="ComputerUse" component={ComputerUseScreen} />
             <RootStack.Screen name="AdminConsole" component={AdminConsoleScreen} />
             <RootStack.Screen name="DeveloperConsole" component={DeveloperConsoleScreen} />
-            <RootStack.Screen name="EcosystemHub" component={EcosystemHubScreen} />
             <RootStack.Screen name="Forge" component={ForgeScreen} />
             <RootStack.Screen name="FigmaImport" component={FigmaImportScreen} />
             <RootStack.Screen name="OauthPlatform" component={OauthPlatformScreen} />
@@ -1676,8 +1653,6 @@ function RootNavigatorInner() {
             <RootStack.Screen name="Affiliates" component={AffiliatesScreen} />
             <RootStack.Screen name="FreeAi" component={FreeAiScreen} />
             <RootStack.Screen name="Newsletter" component={NewsletterScreen} />
-            <RootStack.Screen name="ExpertPacks" component={ExpertPacksScreen} />
-            <RootStack.Screen name="ExpertPackDetail" component={ExpertPackDetailScreen} />
             <RootStack.Screen name="DownloadHub" component={DownloadHubScreen} />
             <RootStack.Screen name="OpenClaw" component={OpenClawScreen} />
             <RootStack.Screen name="ResourceEdit" component={ResourceEditScreen} />
@@ -1730,8 +1705,6 @@ function RootNavigatorInner() {
             <RootStack.Screen name="RefundDetail" component={RefundDetailScreen} />
             <RootStack.Screen name="RefundHistory" component={RefundHistoryScreen} />
             <RootStack.Screen name="PointRule" component={PointRuleScreen} />
-            <RootStack.Screen name="PointHistory" component={PointHistoryScreen} />
-            <RootStack.Screen name="VipLevel" component={VipLevelScreen} />
             <RootStack.Screen name="VipUpgrade" component={VipLevelScreen} />
             <RootStack.Screen name="VipBenefit" component={VipBenefitScreen} />
             <RootStack.Screen name="VipCompare" component={VipCompareScreen} />
@@ -1788,7 +1761,6 @@ function RootNavigatorInner() {
             <RootStack.Screen name="StudyPlan" component={StudyPlanScreen} />
             <RootStack.Screen name="StudyProgress" component={StudyProgressScreen} />
             <RootStack.Screen name="ExamResult" component={ExamResultScreen} />
-            <RootStack.Screen name="ExamDetail" component={ExamResultScreen} />
             <RootStack.Screen name="ExamHistory" component={ExamHistoryScreen} />
             <RootStack.Screen name="ExamQuestion" component={ExamQuestionScreen} />
             <RootStack.Screen name="ExamIntro" component={ExamIntroScreen} />
@@ -1799,9 +1771,9 @@ function RootNavigatorInner() {
             <RootStack.Screen name="NotificationList" component={NotificationListScreen} />
             <RootStack.Screen name="Search" component={SearchScreen} />
             <RootStack.Screen name="History" component={HistoryScreen} />
-            <RootStack.Screen name="Bookmark" component={BookmarkScreen} />
             <RootStack.Screen name="Share" component={ShareScreen} />
             <RootStack.Screen name="ShareLanding" component={ShareLandingScreen} />
+        <RootStack.Screen name="ChatShare" component={ChatShareScreen} />
             <RootStack.Screen name="SharedDemo" component={SharedDemoScreen} />
             {/* 2026-12-06 去冗余:Recharge 别名已删,统一走 AppTopup(同一屏/同参数,原别名是钱包页占位遗留)。 */}
             <RootStack.Screen name="AigcCover" component={AigcCoverScreen} />
@@ -1820,7 +1792,6 @@ function RootNavigatorInner() {
             <RootStack.Screen name="ModelRecord" component={ModelRecordScreen} />
             <RootStack.Screen name="UsageRules" component={UsageRulesScreen} />
             <RootStack.Screen name="AppPermission" component={AppPermissionScreen} />
-            <RootStack.Screen name="TokenValue" component={TokenValueScreen} />
             <RootStack.Screen name="AiGroup" component={AiGroupScreen} />
             <RootStack.Screen name="AiAssistant" component={AiAssistantScreen} />
             <RootStack.Screen name="AigcList" component={AigcListScreen} />
@@ -1910,14 +1881,12 @@ function RootNavigatorInner() {
             <RootStack.Screen name="Settings" component={SettingsScreen} />
             <RootStack.Screen name="OnDeviceModel" component={OnDeviceModelScreen} />
             <RootStack.Screen name="Favorites" component={FavoritesScreen} />
-            <RootStack.Screen name="Favorite" component={FavoriteScreen} />
             <RootStack.Screen name="Follow" component={FollowScreen} />
             <RootStack.Screen name="Subscriptions" component={SubscriptionsScreen} />
             <RootStack.Screen name="Certificate" component={CertificateScreen} />
             <RootStack.Screen name="MessageCenter" component={MessageCenterScreen} />
             <RootStack.Screen name="ProfileEdit" component={ProfileEditScreen} />
             <RootStack.Screen name="ProfileAllFunctions" component={ProfileAllFunctionsScreen} />
-            <RootStack.Screen name="Agent" component={AgentScreen} />
             {/* P0(2026-09-04):讲师列表/详情(镜像 miniapp pages/teacher/*,课程交易链路) */}
             <RootStack.Screen name="TeacherList" component={TeacherListScreen} />
             <RootStack.Screen name="TeacherDetail" component={TeacherDetailScreen} />

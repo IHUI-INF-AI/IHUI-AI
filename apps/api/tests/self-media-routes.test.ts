@@ -475,5 +475,64 @@ describe('self-media routes — POST /api/self-media/koubo/generate', () => {
       expect(body.message).toBe('success')
     })
   })
+
+  // ===========================================================================
+  // 5. 全局定时任务管理接口管理员守卫(仅系统管理员可管理后台调度)
+  // ===========================================================================
+  describe('自动化管理接口管理员守卫', () => {
+    const automationEndpoints: Array<{
+      method: 'GET' | 'POST'
+      url: string
+      payload?: Record<string, unknown>
+    }> = [
+      { method: 'GET', url: '/api/self-media/automation/tasks' },
+      { method: 'GET', url: '/api/self-media/automation/tasks/task-1' },
+      {
+        method: 'POST',
+        url: '/api/self-media/automation/tasks/task-1/toggle',
+        payload: { enabled: true },
+      },
+      {
+        method: 'POST',
+        url: '/api/self-media/automation/tasks/task-1/config',
+        payload: { cron: '0 8 * * *' },
+      },
+      { method: 'POST', url: '/api/self-media/automation/tasks/task-1/trigger', payload: {} },
+      { method: 'GET', url: '/api/self-media/automation/history?taskId=task-1&limit=20' },
+    ]
+
+    it.each(automationEndpoints)('普通用户访问 $method $url 返回 403 且不调用上游', async (endpoint) => {
+      mockRegularUser()
+      const res = await server.inject({
+        method: endpoint.method,
+        url: endpoint.url,
+        headers: { authorization: USER_TOKEN },
+        ...(endpoint.payload ? { payload: endpoint.payload } : {}),
+      })
+      expect(res.statusCode).toBe(403)
+      expect(res.json().code).toBe(403)
+      expect(fetchMock).not.toHaveBeenCalled()
+    })
+
+    it.each(automationEndpoints)('管理员访问 $method $url 正常透传到 ai-service', async (endpoint) => {
+      mockAdmin()
+      fetchMock.mockResolvedValue(makeUpstreamResponse('{"ok":true}', 200, 'application/json'))
+      const res = await server.inject({
+        method: endpoint.method,
+        url: endpoint.url,
+        headers: { authorization: ADMIN_TOKEN },
+        ...(endpoint.payload ? { payload: endpoint.payload } : {}),
+      })
+      expect(res.statusCode).toBe(200)
+      expect(res.json()).toEqual({ ok: true })
+      expect(fetchMock).toHaveBeenCalledOnce()
+    })
+
+    it('未登录访问自动化管理接口仍先返回 401', async () => {
+      const res = await server.inject({ method: 'GET', url: '/api/self-media/automation/tasks' })
+      expect(res.statusCode).toBe(401)
+      expect(fetchMock).not.toHaveBeenCalled()
+    })
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

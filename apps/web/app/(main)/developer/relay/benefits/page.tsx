@@ -8,7 +8,7 @@ import PageClient from './PageClient'
 
 export const metadata: Metadata = {
   title: '订阅权益中心',
-  description: '中转站阶梯计价进度与优惠券',
+  description: '网关阶梯计价进度与优惠券',
 }
 
 export default function RelayBenefitsPage() {

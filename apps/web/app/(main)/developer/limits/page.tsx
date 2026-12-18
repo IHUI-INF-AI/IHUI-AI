@@ -67,7 +67,7 @@ export default function LimitsPage() {
           <p className="mt-0.5 text-body text-muted-foreground">查看当前配额与用量</p>
         </div>
         <Button size="sm" asChild>
-          <Link href="/developer/subscription">
+          <Link href="/purchase?tab=subscribe">
             <ArrowUp className="h-4 w-4" />
             升级套餐
           </Link>
@@ -93,7 +93,7 @@ export default function LimitsPage() {
                   <p className="mt-0.5 section-title">{data.planName}</p>
                 </div>
                 <Link
-                  href="/developer/subscription"
+                  href="/purchase?tab=subscribe"
                   className="text-body text-primary hover:underline"
                 >
                   管理订阅

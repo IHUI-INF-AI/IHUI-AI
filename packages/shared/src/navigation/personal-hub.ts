@@ -22,19 +22,19 @@
  * `label` / `desc` / `title` 字段保留为中文兜底:任一端语言包缺键时直接出这句,
  * 绝不把键名渲染给用户。
  *
- * 覆盖范围 = web `/domains/personal` 域页的**全集**(31 条):
- *   资产 4(订单/钱包/我的一人公司/智汇值) + 权益与积分 2 + 我的学习 7(含 web 的 /user/follow)
- *   + 我的内容 7(含 /user/ask /user/circle) + 账号与安全 6(含 /user/subscription)
- *   + 服务与支持 4。web 侧栏派生 20 条(见 `PERSONAL_WEB_SIDEBAR_GROUPS`),
- *   移动端「我的」页派生 22 条(见 `PERSONAL_MENU_SECTIONS`,不含 4 张资产卡与 5 条 webOnly)。
+ * 覆盖范围 = web `/domains/personal` 域页的**全集**(27 条):
+ *   资产 3(订单/智汇值/公司) + 权益与会员 1(会员) + 我的学习 6
+ *   + 我的内容 7(含 web 的 /student/my-asks /student/my-circles) + 账号与安全 5
+ *   + 服务与支持 5(含 web 的 /student)。web 侧栏派生 18 条(见 `PERSONAL_WEB_SIDEBAR_GROUPS`),
+ *   移动端「我的」页派生 21 条(见 `PERSONAL_MENU_SECTIONS`,不含 3 张资产卡与 3 条 webOnly)。
  *
  * 与 web 历史清单的对账(2026-11-24 逐条比对 web `nav-data.ts` 的 `PERSONAL_HUB_ITEMS`,
- * flatten 20 个唯一 href):
- *  - 20 条 href 与本清单 `webSidebar` 非 omit 的 20 条**逐条相等**(守门 340 判据 H 断言);
- *  - web 侧栏多出的 `/student` `/user/subscription` `/user/ask` `/user/circle`
- *    `/user/follow` 5 条旧 UserNav 历史项已收编进本清单(标 `webOnly`,移动端不重复投放
+ * flatten 18 个唯一 href):
+ *  - 18 条 href 与本清单 `webSidebar` 非 omit 的 18 条**逐条相等**(守门 340 判据 H 断言);
+ *  - web 侧栏多出的 `/student` `/student/my-asks` `/student/my-circles`
+ *    3 条历史项已收编进本清单(标 `webOnly`,移动端不重复投放
  *    —— 移动端这些能力都有原生屏,入口在教育域/社区域/会员页);
- *  - 本清单另含 6 条移动端就地入口(积分/会员/课程/文章/消息/设置/关于中的 6 条,
+ *  - 本清单另含 6 条移动端就地入口(会员/课程/文章/消息/设置/关于中的 6 条,
  *    标 `webSidebar: 'omit'`,web 归交易域/教育域/内容域/设置页承载,侧栏不重复登记
  *    —— 同一 href 在 nav-data 出现两行会触发门 128「重复 web 键」)。
  *
@@ -134,7 +134,7 @@ function entry(
   }
 }
 
-/** 资产卡(账号卡下方 2×2 宫格;RN 与小程序各自已有这块 UI,本清单把两份手写数组收成一份) */
+/** 资产卡(账号卡下方资产卡宫格;RN 与小程序各自已有这块 UI,本清单把两份手写数组收成一份) */
 const ASSET_CARDS: readonly PersonalHubEntry[] = [
   entry({
     key: 'order',
@@ -150,11 +150,11 @@ const ASSET_CARDS: readonly PersonalHubEntry[] = [
   }),
   entry({
     key: 'wallet',
-    label: '我的钱包',
+    label: '我的智汇值',
     descKey: 'personalHub.entries.wallet.desc',
-    desc: '查看余额与充值',
+    desc: '查看智汇值余额、充值与流水',
     iconKey: 'wallet',
-    webHref: '/assets?tab=wallet',
+    webHref: '/assets?tab=zhihui-value',
     rn: { kind: 'route', name: 'Wallet' },
     miniapp: '/pkg-shop/wallet/index',
     requiresAuth: true,
@@ -172,24 +172,12 @@ const ASSET_CARDS: readonly PersonalHubEntry[] = [
     requiresAuth: true,
     hubSection: 'assets',
   }),
-  entry({
-    key: 'token',
-    label: '我的智汇值',
-    descKey: 'personalHub.entries.token.desc',
-    desc: '智汇消耗信息',
-    iconKey: 'coins',
-    webHref: '/assets?tab=token-value',
-    rn: { kind: 'route', name: 'TokenValue' },
-    miniapp: '/pkg-shop/token/balance',
-    requiresAuth: true,
-    hubSection: 'assets',
-  }),
 ]
 
 /** 分组元数据:标题键 + 中文兜底(顺序 = 渲染顺序) */
 const SECTION_META: readonly { id: PersonalHubSectionId; title: string }[] = [
   { id: 'assets', title: '我的资产' },
-  { id: 'points', title: '权益与积分' },
+  { id: 'points', title: '权益与会员' },
   { id: 'study', title: '我的学习' },
   { id: 'content', title: '我的内容' },
   { id: 'account', title: '账号与安全' },
@@ -197,25 +185,14 @@ const SECTION_META: readonly { id: PersonalHubSectionId; title: string }[] = [
 ]
 
 /**
- * 菜单条目(27 行,不含 4 张资产卡)。
+ * 菜单条目(24 行,不含 3 张资产卡)。
  *
- * 排序即渲染顺序:study 组里课程→记录→收藏→关注→粉丝→订阅→关注(web);
+ * 排序即渲染顺序:points 组会员;study 组课程→学习记录→收藏→关注→粉丝→订阅;
  * content 组文章→评论→资源→考试→报名→提问(web)→圈子(web);
- * account 组资料→实名→消息→通知→安全→订阅管理(web);service 组设置→帮助→反馈→关于。
+ * account 组资料→实名→消息→通知→安全;service 组设置→帮助→反馈→关于→学生中心(web)。
  */
 const MENU_ITEMS: readonly PersonalHubEntry[] = [
-  // —— 权益与积分 ——
-  entry({
-    key: 'points',
-    label: '我的积分',
-    iconKey: 'coins',
-    webHref: '/assets?tab=points',
-    rn: { kind: 'route', name: 'Points' },
-    miniapp: '/pkg-mirror3/points/index',
-    requiresAuth: true,
-    hubSection: 'points',
-    webSidebar: 'omit',
-  }),
+  // —— 权益与会员 ——
   entry({
     key: 'vip',
     label: '我的会员',
@@ -372,7 +349,8 @@ const MENU_ITEMS: readonly PersonalHubEntry[] = [
     webOnly: true,
   }),
   // 2026-12-13 删除:旧 /share 根页只是 redirect('/'),不是真实功能页;
-  // 分享结果页 /share/[code] 仍保留,但不再在“我的”里投放一个会跳回首页的入口。
+  // 2026-12-17 合并:分享落地页统一为 /h5/share/[code]（旧 /share/[code] 已删除）,
+  // 仍不在“我的”里投放一个会跳回首页的入口。
   // —— 账号与安全 ——
   entry({
     key: 'profileEdit',
@@ -400,7 +378,8 @@ const MENU_ITEMS: readonly PersonalHubEntry[] = [
     key: 'messageCenter',
     label: '消息中心',
     iconKey: 'bell',
-    webHref: '/messages/notice',
+    // 2026-12-18 页面治理:站内消息 /messages/* 已真删并入通知中心,web 落点同步指向 /notifications
+    webHref: '/notifications',
     rn: { kind: 'route', name: 'MessageCenter' },
     miniapp: '/pkg-user/message/index',
     requiresAuth: true,
@@ -428,16 +407,6 @@ const MENU_ITEMS: readonly PersonalHubEntry[] = [
     requiresAuth: true,
     hubSection: 'account',
     webSidebar: 'account',
-  }),
-  entry({
-    key: 'mySubscription',
-    label: '订阅管理',
-    iconKey: 'receipt',
-    webHref: '/user/subscription',
-    requiresAuth: true,
-    hubSection: 'account',
-    webSidebar: 'account',
-    webOnly: true,
   }),
   // —— 服务与支持 ——
   entry({
@@ -491,7 +460,7 @@ const MENU_ITEMS: readonly PersonalHubEntry[] = [
   }),
 ]
 
-/** 分组列表(6 组 31 条;web 域页与移动端共用本清单,移动端过滤 assets 与 webOnly) */
+/** 分组列表(6 组 27 条;web 域页与移动端共用本清单,移动端过滤 assets 与 webOnly) */
 export const PERSONAL_HUB_SECTIONS: readonly PersonalHubSection[] = SECTION_META.map((meta) => ({
   id: meta.id,
   titleKey: `personalHub.sections.${meta.id}`,

@@ -47,26 +47,26 @@ interface Family {
 const FAMILIES: Family[] = [
   // 2026-12-18 市场类收敛:原分散在工具/能力/应用/技能四条族里的市场入口,
   // 统一挂到一条「市场导航」下;用户在任一市场页都能直达其余市场,不再各叫各的。
-  // 2026-12-19 页面治理:标签条只留四个「逛市场」入口;「能力管理」(原能力市场,
-  // 实为 MCP 能力启停管理)、生成应用广场、功能中心不在市场条上并列,仍由 AI 域清单与
-  // 全部功能目录可达。
   {
     ariaLabelKey: 'marketNavAria',
     items: [
       { href: '/plugins', labelKey: 'pluginMarket' },
       { href: '/ai-skills', labelKey: 'aiSkillLibrary' },
       { href: '/skills/market', labelKey: 'skillMarket' },
+      { href: '/capability-market', labelKey: 'capabilityMarket' },
       { href: '/mcp-store', labelKey: 'mcpStore' },
+      { href: '/app-square', labelKey: 'appSquare' },
+      { href: '/feature-center', labelKey: 'featureCenter' },
     ],
   },
-  // 2026-12-19 页面治理:知识条只留三枚主干(知识库管理 / RAG 知识库 / 知识图谱);
-  // 知识卡片、知识星球不在标签条并列,仍由侧栏知识库子清单与全部功能目录可达。
   {
     ariaLabelKey: 'knowledgeNavAria',
     items: [
       { href: '/knowledge-base', labelKey: 'knowledgeBaseManage' },
       { href: '/knowledge-rag', labelKey: 'ragKnowledge' },
+      { href: '/knowledge-cards', labelKey: 'knowledgeCards' },
       { href: '/knowledge-graph', labelKey: 'knowledgeGraph' },
+      { href: '/knowledge-planet', labelKey: 'knowledgePlanetNav' },
     ],
   },
   {
@@ -94,9 +94,6 @@ const FAMILIES: Family[] = [
       { href: '/hooks', labelKey: 'hooksNav' },
     ],
   },
-  // 2026-12-19 页面治理:智能体条由 10 枚收至 4 枚主干(智能体 / 子智能体 /
-  // 云端智能体 / 超级智能体);工作台、画布、运行时、计划、看板、活动时间线不再并列在
-  // 标签条上,仍由 AI 域清单与全部功能目录可达。
   {
     ariaLabelKey: 'agentsNavAria',
     items: [
@@ -104,6 +101,12 @@ const FAMILIES: Family[] = [
       { href: '/subagents', labelKey: 'subagentsNav' },
       { href: '/cloud-run', labelKey: 'cloudRunAgents' },
       { href: '/super-agent', labelKey: 'superAgent' },
+      { href: '/agent-workbench', labelKey: 'agentWorkbench' },
+      { href: '/agent-canvas', labelKey: 'agentCanvas' },
+      { href: '/agent-runtime', labelKey: 'agentRuntime' },
+      { href: '/agent-plan', labelKey: 'agentPlan' },
+      { href: '/agent-kanban', labelKey: 'agentKanban' },
+      { href: '/agent-timeline', labelKey: 'agentTimeline' },
     ],
   },
   {

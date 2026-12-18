@@ -14,7 +14,7 @@ import { useI18n } from '../../../src/i18n'
 
 function fmt(n: number | undefined): string {
   if (typeof n !== 'number') return '—'
-  return n.toLocaleString('zh-CN')
+  return (n / 100).toFixed(2)
 }
 
 export default function PointsPage() {
@@ -90,7 +90,7 @@ export default function PointsPage() {
               <div className="text-xs text-muted-foreground">{t('page.points.balance')}</div>
               <div className="text-size-display-xl font-semibold tabular-nums">
                 <Star className="h-6 w-6 inline-block -mt-1 text-amber-500" aria-hidden />{' '}
-                {fmt(data.balance)}
+                {fmt(data.balanceCents)}
               </div>
               {data.todaySignedIn ? (
                 <button
@@ -117,7 +117,7 @@ export default function PointsPage() {
               <CardContent className="p-3 min-[640px]:p-3 text-center">
                 <div className="text-xs text-muted-foreground">{t('page.points.totalEarned')}</div>
                 <div className="text-sm font-semibold tabular-nums mt-1">
-                  {fmt(data.totalEarned)}
+                  {fmt(data.totalEarnedCents)}
                 </div>
               </CardContent>
             </Card>
@@ -125,7 +125,7 @@ export default function PointsPage() {
               <CardContent className="p-3 min-[640px]:p-3 text-center">
                 <div className="text-xs text-muted-foreground">{t('page.points.totalSpent')}</div>
                 <div className="text-sm font-semibold tabular-nums mt-1">
-                  {fmt(data.totalSpent)}
+                  {fmt(data.totalSpentCents)}
                 </div>
               </CardContent>
             </Card>

@@ -20,7 +20,7 @@
 import type { ViewStyle } from 'react-native'
 import { STROKE_WIDTH, rnDarkTokens, rnLightTokens, rnRadiusFor } from '@ihui/design-tokens'
 
-type SurfaceTokens = Pick<typeof rnLightTokens, 'stroke' | 'overlay' | 'surface'>
+type SurfaceTokens = Pick<typeof rnLightTokens, 'line' | 'overlay' | 'surface'>
 
 function bag(dark: boolean): SurfaceTokens {
   return dark ? rnDarkTokens : rnLightTokens

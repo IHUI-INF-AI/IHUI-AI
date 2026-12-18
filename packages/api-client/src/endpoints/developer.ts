@@ -392,7 +392,7 @@ export async function revokeAuthorization(id: string): Promise<ApiResult<{ delet
 }
 
 // =============================================================================
-// 开发者订阅 + API 密钥(对齐后端 /developer/subscription 与 /developer/api-keys)
+// 开发者订阅 + API 密钥(对齐后端 /developer/dev-info 与 /developer/api-keys)
 // =============================================================================
 
 export interface DeveloperSubscriptionInfo {
@@ -405,13 +405,6 @@ export interface DeveloperSubscriptionInfo {
   status: number
   autoRenew: number
   orderId: string | null
-}
-
-/** 我的开发者订阅(有效订阅含到期时间 endTime;无订阅返回 subscription=null) */
-export async function getDeveloperSubscription(): Promise<
-  ApiResult<{ subscription: DeveloperSubscriptionInfo | null }>
-> {
-  return fetchApi<{ subscription: DeveloperSubscriptionInfo | null }>('/developer/subscription')
 }
 
 /**

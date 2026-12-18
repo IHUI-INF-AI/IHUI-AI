@@ -20,8 +20,6 @@
 
 /* 让 Tailwind 扫描 @ihui/ui-react 共享包的 className */
 @source '../../../../packages/ui-react/src';
-/* 2026-12-18 搜索框全项目统一:共享 SearchInput(react-native-web)的少量 className(relative 等)同扫 */
-@source '../../../../packages/app/src';
 
 /* 共享 design token(颜色/圆角/字体/vcenter/动画/断点)— 与 web 端单一来源 */
 @import '../../../../packages/design-tokens/src/styles/tokens.css';

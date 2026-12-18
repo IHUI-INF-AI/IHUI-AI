@@ -90,7 +90,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       'fin-accounting': '财务核算',
       edu: '教务管理',
       hr: '人事管理',
-      relay: '中转站运营',
+      relay: '网关运营',
       gen: '生成器',
       'gen-apps': '生成应用',
       'gen-ui': '界面生成',

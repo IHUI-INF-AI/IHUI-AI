@@ -154,6 +154,7 @@ export function EduParentBillsView({ colorScheme, childRefs, onOpenChild }: Prop
           <Text style={styles.rowValue}>{fmtDate(totals.nextDueDate)}</Text>
         </View>
         {totals.failedCount > 0 ? (
+          /* error-presentation-exempt: 账单汇总中加载失败分组数量统计，属于汇总数据而非请求提示 */
           <Text style={styles.dangerNote}>
             {`${t('common.loadFailed')} × ${totals.failedCount}`}
           </Text>
@@ -178,13 +179,12 @@ export function EduParentBillsView({ colorScheme, childRefs, onOpenChild }: Prop
 function createOwnStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     summaryValue: {
-      flexShrink: 0,
-      fontSize: rnType.subtitle.size,
-      lineHeight: rnType.subtitle.lineHeight,
-      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
+      flexShrink: 0,
       fontVariant: ['tabular-nums'],
-      paddingVertical: rnSpacing.xs,
+      fontSize: rnType.titleLg.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      lineHeight: rnType.titleLg.lineHeight,
     },
   })
 }

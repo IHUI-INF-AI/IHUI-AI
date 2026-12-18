@@ -173,14 +173,14 @@ function SuccessContent() {
             <CircleAlert className="h-12 w-12 text-muted-foreground" />
             <div className="space-y-1">
               <h1 className="text-heading font-bold tracking-tight">
-                {orderNo ? '支付二维码不可用' : '未找到待确认的订单'}
+                {orderNo ? t('rechargeSuccessQrUnavailable') : t('rechargeSuccessOrderMissing')}
               </h1>
               <p className="text-body text-muted-foreground">
                 {status === 'timeout'
-                  ? '长时间未检测到支付，如已完成支付请刷新本页或联系客服'
+                  ? t('rechargeSuccessTimeoutHelp')
                   : orderNo
-                    ? '支付二维码已失效或未完成下单，请返回钱包重新发起充值。'
-                    : '请返回钱包发起充值，充值完成后可在这里查看结果。'}
+                    ? t('rechargeSuccessQrExpired')
+                     : t('rechargeSuccessGoWallet')}
               </p>
               {orderNo && <p className="font-mono text-label text-muted-foreground">{orderNo}</p>}
             </div>
@@ -200,11 +200,11 @@ function SuccessContent() {
       <Card>
         <CardContent className="flex flex-col items-center gap-5 px-4 py-6 text-center">
           <h1 className="text-heading font-bold tracking-tight">
-            {method === 'alipay' ? '支付宝扫码支付' : '微信扫码支付'}
+            {method === 'alipay' ? t('rechargeSuccessAlipayTitle') : t('rechargeSuccessWechatTitle')}
           </h1>
           {amountText && (
             <p className="text-body text-muted-foreground">
-              金额：
+              {t('rechargeSuccessAmountLabel')}
               <span className="font-bold text-foreground" suppressHydrationWarning>
                 {formatCny(Number(amountText), { digits: 2 })}
               </span>
@@ -215,8 +215,8 @@ function SuccessContent() {
           </div>
           <p className="text-label text-muted-foreground">
             {method === 'alipay'
-              ? '请用支付宝扫描二维码完成支付'
-              : '请用微信扫描二维码完成支付，支付完成后本页自动更新'}
+              ? t('rechargeSuccessAlipayScan')
+              : t('rechargeSuccessWechatScan')}
           </p>
           <p className="flex items-center gap-1 text-label text-muted-foreground">
             {status === 'timeout' ? (
@@ -224,10 +224,12 @@ function SuccessContent() {
             ) : (
               <Loader2 className="h-3 w-3 animate-spin" />
             )}
-            {status === 'timeout' ? '长时间未检测到支付，如已完成支付请刷新本页' : '等待支付确认中…'}
+            {status === 'timeout' ? t('rechargeSuccessTimeoutHelp') : t('rechargeSuccessWaiting')}
           </p>
           {orderNo && (
-            <p className="font-mono text-label text-muted-foreground">订单号：{orderNo}</p>
+            <p className="font-mono text-label text-muted-foreground">
+              {t('rechargeSuccessOrderNo', { orderNo })}
+            </p>
           )}
           <Link href="/assets?tab=wallet" className="w-full">
             <Button variant="outline" className="w-full">
@@ -240,15 +242,20 @@ function SuccessContent() {
   )
 }
 
+function RechargeSuccessFallback() {
+  const t = useTranslations('wallet')
+  return (
+    <div className="empty-state-center">
+      <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+      {t('loading')}
+    </div>
+  )
+}
+
 export default function RechargeSuccessPage() {
   return (
     <Suspense
-      fallback={
-        <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          加载中…
-        </div>
-      }
+      fallback={<RechargeSuccessFallback />}
     >
       <SuccessContent />
     </Suspense>

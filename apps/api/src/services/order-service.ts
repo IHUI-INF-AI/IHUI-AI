@@ -760,7 +760,7 @@ export async function completeOrderWithSaga(
           amountYuan: String(order.amount),
           payType: order.paymentMethod ?? '',
           paidAt: new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false }),
-          subscriptionUrl: `${config.CORS_ORIGIN?.split(',')[0]?.trim() ?? 'https://aizhs.top'}/user/subscription`,
+          subscriptionUrl: `${config.CORS_ORIGIN?.split(',')[0]?.trim() ?? 'https://aizhs.top'}/vip`,
         })
         void sendEmail({
           to: user.email,

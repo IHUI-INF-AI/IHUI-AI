@@ -291,12 +291,13 @@ const legacyExactPaths = [
   '/user/security',
   '/vip/credits',
   '/wallet',
-  '/wallet/withdraw',
-  '/wallet/withdraw/records',
-  '/wallet/bank-cards',
   '/wallet/recharge',
-  '/wallet/recharge/success',
-  '/wallet/recharge/fail',
+  '/assets/withdraw',
+  '/assets/withdraw/records',
+  '/assets/bank-cards',
+  '/assets/recharge',
+  '/assets/recharge/success',
+  '/assets/recharge/fail',
   '/api-test',
   '/boot-status',
   '/bi-dashboard',
@@ -388,8 +389,7 @@ describe('旧后台页与旧地址零保留', () => {
     }
   })
 
-  it('旧 /wallet 目录整体不得回潮，资金子页统一挂 /assets/*', () => {
-    expect(existsSync(join(adminDir, '..', 'wallet')), '旧 /wallet 目录不得回潮').toBe(false)
+  it('资金子页统一挂 /wallet/*，旧 /assets/* 资金子页不得回潮', () => {
     for (const page of [
       'withdraw/page.tsx',
       'withdraw/records/page.tsx',
@@ -397,7 +397,18 @@ describe('旧后台页与旧地址零保留', () => {
       'recharge/success/page.tsx',
       'recharge/fail/page.tsx',
     ]) {
-      expect(existsSync(join(adminDir, '..', 'assets', page)), `新资产子页缺失: ${page}`).toBe(true)
+      expect(existsSync(join(adminDir, '..', 'wallet', page)), `钱包子页缺失: ${page}`).toBe(true)
+    }
+    expect(existsSync(join(adminDir, '..', 'wallet', 'recharge', 'page.tsx')), '重复充值页不得回潮').toBe(false)
+    for (const page of [
+      'withdraw/page.tsx',
+      'withdraw/records/page.tsx',
+      'bank-cards/page.tsx',
+      'recharge/page.tsx',
+      'recharge/success/page.tsx',
+      'recharge/fail/page.tsx',
+    ]) {
+      expect(existsSync(join(adminDir, '..', 'assets', page)), `旧资产子页不得回潮: ${page}`).toBe(false)
     }
   })
 
@@ -538,18 +549,18 @@ describe('充值重复页真删真并', () => {
     expect(nav).toContain("href: '/purchase?tab=topup'")
     expect(nav).not.toContain("href: '/wallet/recharge'")
     const wallet = readFileSync(
-      join(repoRoot, 'apps/web/src/features/assets/views/zhihui-value/index.tsx'),
+      join(repoRoot, 'apps/web/src/features/assets/views/points/index.tsx'),
       'utf8',
     )
     expect(wallet).not.toContain("href=\"/wallet")
-    expect(wallet).toContain('zhihui-value')
+    expect(wallet).toContain('points')
     const community = readFileSync(
       join(repoRoot, 'apps/web/app/(main)/community/PageClient.tsx'),
       'utf8',
     )
     expect(community).toContain("'/recharge': '/purchase?tab=topup'")
     const fail = readFileSync(
-      join(repoRoot, 'apps/web/app/(main)/assets/recharge/fail/PageClient.tsx'),
+      join(repoRoot, 'apps/web/app/(main)/wallet/recharge/fail/PageClient.tsx'),
       'utf8',
     )
     expect(fail).toContain("router.push('/purchase?tab=topup')")
@@ -1064,13 +1075,13 @@ describe('页面冗余、失效引导与旧开始页残留清理守卫', () => {
   })
 
   it('充值结果页无凭据时不再假转圈、不再重复给两个同去向按钮，也不残留英文加载文案', () => {
-    const page = read('apps/web/app/(main)/assets/recharge/success/PageClient.tsx')
+    const page = read('apps/web/app/(main)/wallet/recharge/success/PageClient.tsx')
     expect(page).toContain("t('rechargeSuccessOrderMissing')")
     expect(page).toContain("t('rechargeSuccessQrUnavailable')")
     expect(page).toContain("t('loading')")
     expect(page).not.toContain('Loading...')
     expect(page).not.toContain('订单已创建,正在等待支付结果')
-    expect(page.match(/href="\/assets\?tab=zhihui-value"/g)?.length ?? 0).toBe(3)
+    expect(page.match(/href="\/assets\?tab=wallet"/g)?.length ?? 0).toBe(3)
   })
 })
 
@@ -1352,6 +1363,78 @@ describe('2026-12-18 后台旧页零保留守卫', () => {
       }
     }
     expect(hits).toEqual([])
+  })
+})
+
+describe('2026-12-19 旧 API 订阅页与旧开发者订阅接口零保留守卫', () => {
+  const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+  const legacyPath = '/developer/relay/subscriptions'
+
+  it('旧 API 订阅页已删除，且不在路由/导航/跨端台账中', () => {
+    expect(existsSync(join(root, 'apps/web/app/(main)/developer/relay/subscriptions/page.tsx'))).toBe(
+      false,
+    )
+    expect(UI_ROUTES.some((r) => r.path === legacyPath)).toBe(false)
+    expect(readFileSync(join(root, 'apps/web/src/components/sidebar/nav-data.ts'), 'utf8')).not.toContain(
+      legacyPath,
+    )
+    const nsMap = JSON.parse(
+      readFileSync(join(root, 'apps/web/src/i18n/route-ns-map.json'), 'utf8'),
+    ) as Record<string, string[]>
+    expect(Object.prototype.hasOwnProperty.call(nsMap, legacyPath)).toBe(false)
+    for (const rel of [
+      'scripts/data/cross-end-route-contract.jsonl',
+      'scripts/data/web-rn-screen-map.jsonl',
+      'apps/mobile-rn/src/navigation/linking.screens.generated.ts',
+      'packages/app/src/features/company/company-native-routes.ts',
+    ]) {
+      expect(readFileSync(join(root, rel), 'utf8'), rel).not.toContain('developer/relay/subscriptions')
+    }
+  })
+
+  it('静态链接与路由跳转不得指回旧 API 订阅页，统一购买页订阅标签仍在位', () => {
+    const files: string[] = []
+    const walk = (dir: string) => {
+      if (!existsSync(dir)) return
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        if (entry.name === 'node_modules' || entry.name === '__tests__' || entry.name.includes('.test.')) continue
+        const full = join(dir, entry.name)
+        if (entry.isDirectory()) walk(full)
+        else if (/\.(ts|tsx)$/.test(entry.name)) files.push(full)
+      }
+    }
+    walk(join(root, 'apps/web/app/(main)'))
+    walk(join(root, 'apps/web/src'))
+    walk(join(root, 'packages/shared/src'))
+    walk(join(root, 'packages/app/src'))
+    const re =
+      /(?:href\s*=\s*["']|href:\s*['"]|router\.(?:push|replace)\(\s*['"]|p\([^)]*?,\s*['"])(\/developer\/relay\/subscriptions)(?=['"`?#\s,)])/g
+    const hits: string[] = []
+    for (const file of files) {
+      const src = readFileSync(file, 'utf8')
+      for (const m of src.matchAll(re)) hits.push(`${file.slice(root.length + 1)} -> ${m[1]}`)
+    }
+    expect(hits).toEqual([])
+    expect(
+      existsSync(join(root, 'apps/web/app/(main)/purchase/SubscribeTab.tsx')),
+      '统一购买页订阅标签必须在位',
+    ).toBe(true)
+  })
+
+  it('旧 GET /api/developer/subscription 路由与小程序调用已退役，改走 /developer/dev-info', () => {
+    const developerRoute = readFileSync(join(root, 'apps/api/src/routes/developer.ts'), 'utf8')
+    expect(developerRoute).not.toMatch(/server\.get\(\s*['"]\/subscription['"]/)
+    expect(developerRoute).toContain("server.get('/dev-info'")
+    const miniappApi = readFileSync(join(root, 'apps/miniapp-taro/src/api/index.ts'), 'utf8')
+    expect(miniappApi).not.toContain("'/developer/subscription'")
+    expect(miniappApi).not.toContain('getMyDeveloperSubscription')
+    expect(miniappApi).toContain("'/developer/dev-info'")
+    const coverPage = readFileSync(
+      join(root, 'apps/miniapp-taro/src/pkg-content/plaza/cover/index.tsx'),
+      'utf8',
+    )
+    expect(coverPage).not.toContain('getMyDeveloperSubscription')
+    expect(coverPage).toContain('getDeveloperDevInfo')
   })
 })
 

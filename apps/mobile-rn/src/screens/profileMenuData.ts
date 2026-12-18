@@ -26,7 +26,6 @@ import {
   TrendingUp,
   BookOpen,
   Files,
-  CheckCircle2,
   Calendar,
   Trophy,
   Layers,
@@ -74,7 +73,6 @@ import {
   Phone,
   Hash,
   FileUp,
-  Gem,
 } from 'lucide-react-native'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 
@@ -142,8 +140,6 @@ export const MENU_SECTIONS: MenuSection[] = [
     titleKey: 'menu.sectionWallet',
     items: [
       { key: 'Wallet', labelKey: 'menu.wallet', icon: Wallet },
-      // 我的智汇值:原 4 宫格第 4 格唯一目的地,宫格收敛后由钱包段承接
-      { key: 'TokenValue', labelKey: 'tokenValue.title', icon: Gem },
       { key: 'Purchase', labelKey: 'purchase.title', icon: CreditCard, viaParent: true },
       // Finance(2026-09-04 收敛):余额概览并入 Wallet,菜单入口移除
       { key: 'Withdraw', labelKey: 'menu.withdraw', icon: Banknote, viaParent: true },
@@ -159,18 +155,6 @@ export const MENU_SECTIONS: MenuSection[] = [
       { key: 'VipCompare', labelKey: 'menu.vipCompare', icon: Scale, viaParent: true },
       { key: 'Coupon', labelKey: 'menu.coupon', icon: Ticket, viaParent: true },
       { key: 'Promotion', labelKey: 'menu.promotion', icon: Tag, viaParent: true },
-    ],
-  },
-  {
-    titleKey: 'menu.sectionPoints',
-    items: [
-      { key: 'Points', labelKey: 'points.title', icon: Trophy, viaParent: true },
-      { key: 'PointsRecord', labelKey: 'menu.pointsRecord', icon: TrendingUp, viaParent: true },
-      { key: 'PointRule', labelKey: 'menu.pointRule', icon: BookOpen, viaParent: true },
-      { key: 'PointHistory', labelKey: 'menu.pointHistory', icon: Files, viaParent: true },
-      { key: 'TaskCenter', labelKey: 'menu.taskCenter', icon: CheckCircle2, viaParent: true },
-      { key: 'CheckIn', labelKey: 'menu.checkIn', icon: Calendar, viaParent: true },
-      { key: 'Ranking', labelKey: 'menu.ranking', icon: Trophy, viaParent: true },
     ],
   },
   {
