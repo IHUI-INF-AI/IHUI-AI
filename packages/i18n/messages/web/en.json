@@ -13386,197 +13386,378 @@
       "slashDiff": {
         "label": "Session changes",
         "description": "Review files the AI changed in this conversation",
-        "keywords": ["diff", "changes", "review"]
+        "keywords": [
+          "diff",
+          "changes",
+          "review"
+        ]
       },
       "slashStatus": {
         "label": "Session status",
         "description": "Show model, context usage, permission mode and spend",
-        "keywords": ["status", "状态", "context"]
+        "keywords": [
+          "status",
+          "session",
+          "context"
+        ]
       },
       "slashModel": {
         "label": "Switch model",
         "description": "Open the model selector",
-        "keywords": ["model", "模型", "switch"]
+        "keywords": [
+          "model",
+          "model",
+          "switch"
+        ]
       },
       "slashMcp": {
         "label": "MCP marketplace",
         "description": "Open the MCP server marketplace",
-        "keywords": ["mcp", "插件", "marketplace"]
+        "keywords": [
+          "mcp",
+          "插件",
+          "marketplace"
+        ]
       },
       "slashCompact": {
         "label": "Compact context",
         "description": "Compact this conversation's history to free context window",
-        "keywords": ["compact", "压缩", "context"]
+        "keywords": [
+          "compact",
+          "压缩",
+          "context"
+        ]
       },
       "steerPrompt": {
         "label": "Steer prompt",
         "description": "Inject the current input as guidance into the running answer",
-        "keywords": ["guide", "interrupt", "steer"]
+        "keywords": [
+          "guide",
+          "interrupt",
+          "steer"
+        ]
       },
       "queuePrompt": {
         "label": "Queue prompt",
         "description": "Queue the current input; it sends automatically after the current answer finishes",
-        "keywords": ["queue", "排队", "queue"]
+        "keywords": [
+          "queue",
+          "排队",
+          "queue"
+        ]
       },
       "agent": {
         "description": "Manage and dispatch AI agents",
-        "keywords": ["agent", "调度", "agent"],
+        "keywords": [
+          "agent",
+          "调度",
+          "agent"
+        ],
         "label": "AI Agents"
       },
       "browser": {
         "description": "Browse the web inside the workspace",
-        "keywords": ["browser", "网页", "browser"],
+        "keywords": [
+          "browser",
+          "网页",
+          "browser"
+        ],
         "label": "Built-in Browser"
       },
       "capabilityMarket": {
         "description": "Discover and install capability packs",
-        "keywords": ["capability", "市场", "插件", "market"],
+        "keywords": [
+          "capability",
+          "市场",
+          "插件",
+          "market"
+        ],
         "label": "Capability Market"
       },
       "codeChanges": {
         "description": "Review workspace code changes",
-        "keywords": ["code", "变更", "改动", "diff"],
+        "keywords": [
+          "code",
+          "变更",
+          "改动",
+          "diff"
+        ],
         "label": "Code Changes"
       },
       "connectors": {
         "description": "Manage external service connections",
-        "keywords": ["connect", "external service", "connector"],
+        "keywords": [
+          "connect",
+          "external service",
+          "connector"
+        ],
         "label": "Connectors"
       },
       "document": {
         "description": "Edit workspace documents",
-        "keywords": ["document", "编辑", "doc"],
+        "keywords": [
+          "document",
+          "编辑",
+          "doc"
+        ],
         "label": "Documents"
       },
       "editor": {
         "description": "Open the code editor",
-        "keywords": ["editor", "code", "code"],
+        "keywords": [
+          "editor",
+          "code",
+          "code"
+        ],
         "label": "Editor"
       },
       "mcp": {
         "description": "Manage MCP servers and tools",
-        "keywords": ["MCP", "server", "tools"],
+        "keywords": [
+          "MCP",
+          "server",
+          "tools"
+        ],
         "label": "MCP Manager"
       },
       "mcpStore": {
         "description": "Browse and install built-in tools to extend your conversations",
-        "keywords": ["tool","extension","MCP","store"],
+        "keywords": [
+          "tool",
+          "extension",
+          "MCP",
+          "store"
+        ],
         "label": "Tool Extensions"
       },
       "modeAsk": {
         "description": "Switch to Ask mode with tools disabled",
-        "keywords": ["Q&A", "ask", "mode"],
+        "keywords": [
+          "Q&A",
+          "ask",
+          "mode"
+        ],
         "label": "Ask mode"
       },
       "modeBuild": {
         "description": "Let the AI build and modify directly",
-        "keywords": ["build", "模式", "build"],
+        "keywords": [
+          "build",
+          "模式",
+          "build"
+        ],
         "label": "Build Mode"
       },
       "modePlan": {
         "description": "Plan first, then execute",
-        "keywords": ["plan", "计划", "plan"],
+        "keywords": [
+          "plan",
+          "计划",
+          "plan"
+        ],
         "label": "Plan Mode"
       },
       "modeReview": {
         "description": "Review and assess existing code",
-        "keywords": ["review", "评审", "review"],
+        "keywords": [
+          "review",
+          "评审",
+          "review"
+        ],
         "label": "Review Mode"
       },
       "modeSpec": {
         "description": "Generate implementations from specs",
-        "keywords": ["spec", "spec", "mode"],
+        "keywords": [
+          "spec",
+          "spec",
+          "mode"
+        ],
         "label": "Spec Mode"
       },
       "skill": {
         "description": "Manage and invoke AI skills",
-        "keywords": ["Skill", "Capability", "capability"],
+        "keywords": [
+          "Skill",
+          "Capability",
+          "capability"
+        ],
         "label": "Skills"
       },
       "terminal": {
         "description": "Open the integrated terminal",
-        "keywords": ["Terminal", "Command Line", "shell"],
+        "keywords": [
+          "Terminal",
+          "Command Line",
+          "shell"
+        ],
         "label": "Terminal"
       },
       "ai-world": {
         "description": "Explore the world of AI applications",
-        "keywords": ["AI", "World", "Apps"],
+        "keywords": [
+          "AI",
+          "World",
+          "Apps"
+        ],
         "label": "AI World"
       },
       "chat": {
         "description": "Start a conversation with AI assistant",
-        "keywords": ["Chat", "Conversation", "AI", "chat"],
+        "keywords": [
+          "Chat",
+          "Conversation",
+          "AI",
+          "chat"
+        ],
         "label": "AI Chat"
       },
       "drama": {
         "description": "AI-generated short dramas",
-        "keywords": ["Drama", "Video", "AI", "drama"],
+        "keywords": [
+          "Drama",
+          "Video",
+          "AI",
+          "drama"
+        ],
         "label": "AI Drama"
       },
       "profile": {
         "description": "Manage your profile and settings",
-        "keywords": ["Profile", "Settings", "settings"],
+        "keywords": [
+          "Profile",
+          "Settings",
+          "settings"
+        ],
         "label": "Profile"
       },
       "search": {
         "description": "Global content search",
-        "keywords": ["Search", "Find", "search"],
+        "keywords": [
+          "Search",
+          "Find",
+          "search"
+        ],
         "label": "Search"
       },
       "settings": {
         "description": "System preferences and configuration",
-        "keywords": ["Settings", "Preferences", "config"],
+        "keywords": [
+          "Settings",
+          "Preferences",
+          "config"
+        ],
         "label": "Settings"
       },
       "skillsMarket": {
         "description": "Browse and install self-evolving skills",
-        "keywords": ["Skill", "Market", "market", "marketplace"],
+        "keywords": [
+          "Skill",
+          "Market",
+          "market",
+          "marketplace"
+        ],
         "label": "Skill Market"
       },
       "automations": {
         "label": "Scheduled automations",
         "description": "View and manage agent automations that run on a schedule",
-        "keywords": ["automation", "schedule", "cron"]
+        "keywords": [
+          "automation",
+          "schedule",
+          "cron"
+        ]
       },
       "imageGen": {
         "label": "AI image generation",
         "description": "Generate images from a text description",
-        "keywords": ["image", "generate", "draw"]
+        "keywords": [
+          "image",
+          "generate",
+          "draw"
+        ]
       },
       "aiMaster": {
         "label": "AI Master",
         "description": "Open the master cockpit: dispatch, chat, add, remove and control every agent",
-        "keywords": ["master", "agents", "orchestrator", "AI master"]
+        "keywords": [
+          "master",
+          "agents",
+          "orchestrator",
+          "AI master"
+        ]
       },
       "masterTasks": {
         "label": "My tasks",
         "description": "View every task the master dispatched, with run status and artifacts",
-        "keywords": ["tasks", "runs", "dispatch", "master"]
+        "keywords": [
+          "tasks",
+          "runs",
+          "dispatch",
+          "master"
+        ]
       },
       "masterApprovals": {
         "label": "Awaiting your approval",
         "description": "Handle requests the master is waiting on you for: deletion, publishing, change approval",
-        "keywords": ["approval", "confirm", "pending", "master"]
+        "keywords": [
+          "approval",
+          "confirm",
+          "pending",
+          "master"
+        ]
       },
       "masterSchedule": {
         "label": "Scheduled tasks",
         "description": "View and manage the master's scheduled reminders and auto-dispatches",
-        "keywords": ["schedule", "reminder", "cron", "dispatch", "master"]
+        "keywords": [
+          "schedule",
+          "reminder",
+          "cron",
+          "dispatch",
+          "master"
+        ]
       },
       "masterLedger": {
         "label": "Business ledger",
         "description": "See output and cost over the last 7 days: runs, success rate, points and tokens spent, and which agent delivers",
-        "keywords": ["ledger", "cost", "points", "output", "spend", "token", "master"]
+        "keywords": [
+          "ledger",
+          "cost",
+          "points",
+          "output",
+          "spend",
+          "token",
+          "master"
+        ]
       },
       "masterExpand": {
         "label": "Expand team",
         "description": "Fill missing roles from ready-made business crews: content studio, e-commerce, market research, software delivery, boss office — create dispatchable digital employees in one click",
-        "keywords": ["expand", "hire", "recruit", "team", "crew", "roles", "employees", "master"]
+        "keywords": [
+          "expand",
+          "hire",
+          "recruit",
+          "team",
+          "crew",
+          "roles",
+          "employees",
+          "master"
+        ]
       },
       "masterMonetize": {
         "label": "Monetize path",
         "description": "Turn deliverables into money: take stock of outputs and listings, have the master draft a monetization plan, then land it on the right page",
-        "keywords": ["monetize", "money", "sell", "listing", "price", "revenue", "earnings", "master"]
+        "keywords": [
+          "monetize",
+          "money",
+          "sell",
+          "listing",
+          "price",
+          "revenue",
+          "earnings",
+          "master"
+        ]
       }
     },
     "keyboardHint": "↑↓ Navigate · Enter Execute",
@@ -14325,9 +14506,9 @@
     "navTools": "Tools",
     "noData": "No data available",
     "notifications": {
-    "loadErrorTitle": "Failed to load notification settings",
-    "saveErrorTitle": "Failed to save notification settings",
-    "retrySave": "Save again",
+      "loadErrorTitle": "Failed to load notification settings",
+      "saveErrorTitle": "Failed to save notification settings",
+      "retrySave": "Save again",
       "loading": "Loading...",
       "saveBtn": "Save Settings",
       "saved": "Settings saved",
@@ -14451,11 +14632,11 @@
       "testOk": "Connection OK; {count} models available",
       "testInsufficientBalance": "The key is valid, but the balance is insufficient. Top up before using it.",
       "testHttpFailed": "Connection failed (HTTP {status}). Reset the key and retry, or contact support.",
-      "testNetworkError": "Network error: {message}"
-    ,
+      "testNetworkError": "Network error: {message}",
       "statsLoadFailed": "Failed to load connection success dashboard",
       "keyLoadFailed": "Failed to load API keys",
-      "balanceReadFailed": "Failed to read balance, click to retry"},
+      "balanceReadFailed": "Failed to read balance, click to retry"
+    },
     "relayUsage": {
       "title": "Usage details",
       "subtitle": "Review relay and BYOK call statistics by model or by day",
@@ -14497,10 +14678,10 @@
       "allApiKeys": "All API Keys",
       "cacheRead": "Read {count}",
       "cacheWrite": "Write {count}",
-      "needLogin": "Please sign in to view usage details and analysis"
-    ,
+      "needLogin": "Please sign in to view usage details and analysis",
       "dataLoadFailed": "Failed to load usage data",
-      "analysisLoadFailed": "Failed to load usage analysis"}
+      "analysisLoadFailed": "Failed to load usage analysis"
+    }
   },
   "developerApiDocsPage": {
     "colDesc": "Description",
@@ -14580,9 +14761,9 @@
       "rerankDesc": ": billed on input tokens, output tokens are 0.",
       "unit": "Billing unit is Token, 1 Token ≈ 0.75 characters (Chinese); insufficient balance returns",
       "unitSuffix": "."
-    }
-  ,
-    "loadFailed": "Failed to load API docs"},
+    },
+    "loadFailed": "Failed to load API docs"
+  },
   "developerBillingPage": {
     "add": "Add",
     "billRecords": "Bill Records",
@@ -16276,25 +16457,37 @@
       "quadrants": [
         {
           "description": "Simple decision + simple execution, rapid deployment",
-          "examples": ["Q&A", "Process Automation"],
+          "examples": [
+            "Q&A",
+            "Process Automation"
+          ],
           "tag": "Q1",
           "title": "Efficient Assistant"
         },
         {
           "description": "Complex decision + simple execution, deep analysis",
-          "examples": ["Data Analysis", "Decision Support"],
+          "examples": [
+            "Data Analysis",
+            "Decision Support"
+          ],
           "tag": "Q2",
           "title": "Smart Advisor"
         },
         {
           "description": "Simple decision + complex execution, cross-system tasks",
-          "examples": ["Scheduling", "Approvals"],
+          "examples": [
+            "Scheduling",
+            "Approvals"
+          ],
           "tag": "Q3",
           "title": "Execution Expert"
         },
         {
           "description": "Complex decision + complex execution, multi-agent collaboration",
-          "examples": ["Marketing", "Multi-Agent"],
+          "examples": [
+            "Marketing",
+            "Multi-Agent"
+          ],
           "tag": "Q4",
           "title": "All-Rounder"
         }
@@ -16428,19 +16621,31 @@
       "items": [
         {
           "description": "Offline courses and communities for decision-makers",
-          "features": ["Systematic Courses", "Exploration", "Support"],
+          "features": [
+            "Systematic Courses",
+            "Exploration",
+            "Support"
+          ],
           "tag": "MODULE 01",
           "title": "Local Community"
         },
         {
           "description": "Convenient online platform for information and support",
-          "features": ["Exchange Platform", "Sharing", "Resources"],
+          "features": [
+            "Exchange Platform",
+            "Sharing",
+            "Resources"
+          ],
           "tag": "MODULE 02",
           "title": "Online Community"
         },
         {
           "description": "Professional AI models and consulting services",
-          "features": ["LLMs", "Agents", "Consulting"],
+          "features": [
+            "LLMs",
+            "Agents",
+            "Consulting"
+          ],
           "tag": "MODULE 03",
           "title": "AI Services"
         }
@@ -16697,11 +16902,11 @@
     "q9Question": "Is self-hosting supported?"
   },
   "favorites": {
-      "moreTitle": "Other favorites",
-      "otherChat": "Chat favorites",
-      "otherImage": "Image favorites",
-      "otherCard": "Business card favorites",
-      "otherAiWorld": "AI World favorites",
+    "moreTitle": "Other favorites",
+    "otherChat": "Chat favorites",
+    "otherImage": "Image favorites",
+    "otherCard": "Business card favorites",
+    "otherAiWorld": "AI World favorites",
     "empty": "No favorites yet",
     "loading": "Loading...",
     "remove": "Remove",
@@ -19334,7 +19539,15 @@
       "title": "Top 5 Pages",
       "visitsHeader": "Visits"
     },
-    "weekdays": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+    "weekdays": [
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat",
+      "Sun"
+    ]
   },
   "models": {
     "relay": {
@@ -21446,9 +21659,9 @@
     "grades": {
       "detail": "Grade Details",
       "examCount": "{count} exam(s)"
-    }
-  ,
-    "bindApplySubmitFailed": "Failed to submit binding request"},
+    },
+    "bindApplySubmitFailed": "Failed to submit binding request"
+  },
   "payment": {
     "checkout": {
       "alipay": "Alipay",
@@ -24668,9 +24881,9 @@
     "updatedAt": "Updated at",
     "message": "Message",
     "noVideoUrlExtracted": "Task is marked as completed, but no video URL was extracted",
-    "syncingStatus": "Syncing status..."
-  ,
-    "loadFailed": "Failed to load"},
+    "syncingStatus": "Syncing status...",
+    "loadFailed": "Failed to load"
+  },
   "vip": {
     "active": "Active",
     "benefitList": {
@@ -28720,9 +28933,9 @@
     "totalFeeLabel": "Total due",
     "paidLabel": "Total paid",
     "overdueLabel": "Overdue by",
-    "needLogin": "Please sign in to view the parent portal"
-  ,
-    "submitBindFailed": "Failed to submit binding"},
+    "needLogin": "Please sign in to view the parent portal",
+    "submitBindFailed": "Failed to submit binding"
+  },
   "eduSchedule": {
     "title": "Class Schedule",
     "description": "Manage course arrangements per term, with week and month views",
@@ -29301,12 +29514,12 @@
     "trendChartHint": "Last 30 days",
     "trendCountAxisLabel": "Count",
     "trendChartAria": "Attendance trend chart for {scope}",
-    "selfCheckInFailed": "Check-in failed"
-  ,
+    "selfCheckInFailed": "Check-in failed",
     "ruleLoadFailed": "Failed to load attendance rules",
     "ruleSaveFailed": "Failed to save attendance rules",
     "qrRefreshFailed": "Failed to refresh check-in QR code",
-    "selfCheckOutFailed": "Self check-out failed"},
+    "selfCheckOutFailed": "Self check-out failed"
+  },
   "eduCertificates": {
     "certificateNo": "No.: {no}",
     "empty": "No certificates",
@@ -29517,8 +29730,7 @@
       "allCategories": "All categories",
       "empty": "No articles yet"
     },
-    "detail": {
-    },
+    "detail": {},
     "search": {
       "backToKb": "Back to knowledge base",
       "title": "Search results",
@@ -32584,5 +32796,84 @@
     "collapse": "Collapse",
     "expand": "Show {count} more",
     "promptHint": "Not sure who to assign? Tell the supervisor the goal and it will pick. You can also start with one of these three lines (tap to fill the chat, not send):"
+  },
+  "createdAgentsAll": {
+    "loading": "Merging agents from all three systems…",
+    "retry": "Retry",
+    "mergeError": "The three systems could not be merged this time: {reason}",
+    "mergeHint": "Switch to Daily to browse one by one; this view recovers automatically once fixed, or tap Retry on the right.",
+    "layoutList": "List",
+    "layoutOrg": "Org",
+    "filterAll": "All",
+    "filterDispatchable": "Can take work",
+    "filterStopped": "Disabled",
+    "filterFailed": "Last run failed",
+    "picked": "{count} selected",
+    "pickedHint": "Changing one by one is equally valid; batching just saves clicks, and one failure never affects the rest.",
+    "enableAll": "Enable all ({count})",
+    "disableAll": "Disable all ({count})",
+    "processing": "Working {done}/{total}",
+    "clearPick": "Clear selection",
+    "stale": "Refresh failed; this is the last list we read. Tap Refresh at the top right to retry.",
+    "searchPlaceholder": "Search name, description or source",
+    "searchAria": "Search all agents",
+    "hitCount": "{shown}/{total} matched",
+    "degradedSuffix": "temporarily unavailable; only the loaded part is shown below.",
+    "partialEmptyTitle": "No agents in the part we could read",
+    "partialEmptyBody": "Some sources are unavailable, so we cannot confirm all three are empty; this fills in once fixed.",
+    "emptyTitle": "No agents in any of the three systems yet",
+    "emptyBody": "Tell the supervisor “build me one…”, or create one on the workspace; once created they all appear here.",
+    "noMatch": "No agent matches “{keyword}”. Try another word, or clear the search to see all.",
+    "noneAtAll": "No entries were read from any of the three systems this time.",
+    "noneInFilter": "Nothing in this filter right now; tap All to see everything, or switch filters.",
+    "selectGroup": "Select group",
+    "clearGroup": "Clear group",
+    "newAgent": "New agent",
+    "showMore": "Show {count} more",
+    "shownProgress": "{shown}/{total} shown"
+  },
+  "createdAgentsRow": {
+    "selectAria": "Select “{name}” for batch enable/disable",
+    "briefAria": "View the history of “{name}”",
+    "masterSelf": "The supervisor",
+    "updatedAt": "edited {time}",
+    "chat": "Chat",
+    "view": "View",
+    "edit": "Edit",
+    "copy": "Duplicate",
+    "neverStop": "Always on",
+    "disable": "Disable",
+    "enable": "Enable",
+    "delete": "Delete",
+    "attached": "Dispatched by supervisor",
+    "notAttached": "Not connected",
+    "attach": "Connect to supervisor",
+    "openWorkspace": "Open in workspace",
+    "editPrompt": "Edit prompt and model",
+    "editRole": "Edit role",
+    "deleteRole": "Delete role",
+    "detailMissing": "Details unavailable;",
+    "retry": "Retry",
+    "sourceRegistry": "Registry",
+    "sourceWorkspace": "Workspace",
+    "sourceRole": "Sub-agent role"
+  },
+  "agentCard": {
+    "statsNever": "No tasks dispatched yet",
+    "stats7d": "{count} runs in 7 days",
+    "statsSuccess": "{pct}% success",
+    "statsLast": "last {time}",
+    "lastSucceeded": "last run succeeded",
+    "lastFailed": "last run failed",
+    "lastTimeout": "last run timed out",
+    "lastCanceled": "last run canceled",
+    "lastPaused": "last run paused midway",
+    "lastBlocked": "last run waiting for your approval",
+    "retentionToday": "expires today",
+    "retentionDays": "{days} days left to restore",
+    "watchLabel": "Needs attention · {pct}% success",
+    "watchHint": "{runs} dispatches in the last 7 days with under half succeeding. Open it to see the failures, or add a constraint before dispatching again.",
+    "dormantLabel": "Dormant {days} days",
+    "dormantHint": "This agent has had no dispatch for over two weeks. Talk to the supervisor when you need it, or consider disabling it."
   }
 }

@@ -31,6 +31,8 @@ const LOCALIZED_FILES = [
   'src/components/master/created-agents-header.tsx',
   'src/components/master/created-agents-empty-starters.tsx',
   'src/components/master/created-agents-unified.tsx',
+  'src/components/master/created-agents-unified-row.tsx',
+  'src/components/master/master-health-text.ts',
 ] as const
 
 /** 去掉行注释、块注释与 JSX 注释，只留下会真正渲染出去的代码。 */

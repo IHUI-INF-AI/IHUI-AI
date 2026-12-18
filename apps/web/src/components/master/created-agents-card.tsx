@@ -62,6 +62,7 @@ export function AgentDefinitionCard({
   onCopy: () => void
   onChat: () => void
 }) {
+  const t = useTranslations('agentCard')
   const active = item.status === 'active'
   const runsTotal = item.stats?.runsTotal ?? 0
   const runs7d = item.stats?.runs7d ?? 0
@@ -70,7 +71,7 @@ export function AgentDefinitionCard({
     Number.isFinite(costPoints7d) && costPoints7d > 0 ? String(item.stats?.costPoints7d) : ''
   const lastRunAt = item.stats?.lastRunAt ?? ''
   const lastRunLabel = masterLastRunLabel(item.stats?.lastRunStatus)
-  const retention = item.status === 'deleted' ? retentionText(item.purgeAfter) : ''
+  const retention = item.status === 'deleted' ? retentionText(item.purgeAfter, t) : ''
   const name = item.displayName?.trim() || '未命名智能体'
   // 同一个判据（master-agent-health.ts），这一处是"在用的"列表：卡片描边 + 角标一起说。
   const health = judgeAgentHealth({

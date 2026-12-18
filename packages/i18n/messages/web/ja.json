@@ -14666,11 +14666,11 @@
       "testOk": "接続正常。利用可能なモデルは {count} 個です",
       "testInsufficientBalance": "キーは有効ですが、残高が不足しています。「チャージ」をクリックしてから使用してください。",
       "testHttpFailed": "接続失敗（HTTP {status}）。リセット後に再試行するか、サポートにお問い合わせください。",
-      "testNetworkError": "ネットワーク異常：{message}"
-    ,
+      "testNetworkError": "ネットワーク異常：{message}",
       "statsLoadFailed": "接続成功率ダッシュボードの読み込みに失敗しました",
       "keyLoadFailed": "APIキーの読み込みに失敗しました",
-      "balanceReadFailed": "残高の取得に失敗しました。クリックで再試行"},
+      "balanceReadFailed": "残高の取得に失敗しました。クリックで再試行"
+    },
     "relayUsage": {
       "title": "使用量の詳細",
       "subtitle": "モデル別・日別でリレーと BYOK の呼び出し統計を確認",
@@ -14712,10 +14712,10 @@
       "allApiKeys": "すべての API Key",
       "cacheRead": "読み込み {count}",
       "cacheWrite": "書き込み {count}",
-      "needLogin": "ログイン後、利用量と分析を表示します"
-    ,
+      "needLogin": "ログイン後、利用量と分析を表示します",
       "dataLoadFailed": "使用量データの読み込みに失敗しました",
-      "analysisLoadFailed": "使用量分析の読み込みに失敗しました"}
+      "analysisLoadFailed": "使用量分析の読み込みに失敗しました"
+    }
   },
   "developerApiDocsPage": {
     "colDesc": "説明",
@@ -14795,9 +14795,9 @@
       "rerankDesc": ":input tokens のみ課金、output tokens は 0。",
       "unit": "課金単位は Token、1 Token ≈ 0.75 文字(中国語)、残高不足の場合は",
       "unitSuffix": "を返します。"
-    }
-  ,
-    "loadFailed": "APIドキュメントの読み込みに失敗しました"},
+    },
+    "loadFailed": "APIドキュメントの読み込みに失敗しました"
+  },
   "developerBillingPage": {
     "add": "追加",
     "billRecords": "請求記録",
@@ -21483,9 +21483,9 @@
     "grades": {
       "detail": "成績詳細",
       "examCount": "合計 {count} 回の試験"
-    }
-  ,
-    "bindApplySubmitFailed": "紐付け申請の送信に失敗しました"},
+    },
+    "bindApplySubmitFailed": "紐付け申請の送信に失敗しました"
+  },
   "payment": {
     "checkout": {
       "alipay": "い",
@@ -24705,9 +24705,9 @@
     "updatedAt": "更新日時",
     "message": "メッセージ",
     "noVideoUrlExtracted": "タスクは完了とマークされましたが、動画 URL を抽出できませんでした",
-    "syncingStatus": "ステータス同期中..."
-  ,
-    "loadFailed": "読み込みに失敗しました"},
+    "syncingStatus": "ステータス同期中...",
+    "loadFailed": "読み込みに失敗しました"
+  },
   "vip": {
     "active": "アクティブ",
     "benefitList": {
@@ -28757,9 +28757,9 @@
     "totalFeeLabel": "納付予定合計",
     "paidLabel": "納付済み合計",
     "overdueLabel": "期限超過",
-    "needLogin": "保護者画面を見るにはログインしてください"
-  ,
-    "submitBindFailed": "紐付けの送信に失敗しました"},
+    "needLogin": "保護者画面を見るにはログインしてください",
+    "submitBindFailed": "紐付けの送信に失敗しました"
+  },
   "eduSchedule": {
     "title": "時間割管理",
     "description": "学期の授業スケジュールを管理。週表示と月表示に対応",
@@ -29338,12 +29338,12 @@
     "trendChartHint": "過去 30 日",
     "trendCountAxisLabel": "人数",
     "trendChartAria": "{scope} の出席トレンドチャート",
-    "selfCheckInFailed": "チェックインに失敗しました"
-  ,
+    "selfCheckInFailed": "チェックインに失敗しました",
     "ruleLoadFailed": "勤怠ルールの読み込みに失敗しました",
     "ruleSaveFailed": "勤怠ルールの保存に失敗しました",
     "qrRefreshFailed": "チェックインQRコードの更新に失敗しました",
-    "selfCheckOutFailed": "セルフチェックアウトに失敗しました"},
+    "selfCheckOutFailed": "セルフチェックアウトに失敗しました"
+  },
   "eduCertificates": {
     "certificateNo": "番号：{no}",
     "empty": "証明書はありません",
@@ -32800,5 +32800,84 @@
     "collapse": "閉じる",
     "expand": "残り {count} 体を表示",
     "promptHint": "誰に頼むか迷ったら、目標をそのままスーパーバイザーに伝えれば選んでくれます。次の3つから始めることもできます（タップで入力欄に反映、送信はしません）："
+  },
+  "createdAgentsAll": {
+    "loading": "3体系のエージェントを統合しています…",
+    "retry": "再試行",
+    "mergeError": "3体系を今回統合できませんでした：{reason}",
+    "mergeHint": "「日常」に切り替えて個別に確認できます。修正後は自動で復旧します。右の「再試行」でも可能です。",
+    "layoutList": "リスト",
+    "layoutOrg": "組織",
+    "filterAll": "すべて",
+    "filterDispatchable": "派遣可能",
+    "filterStopped": "停止中",
+    "filterFailed": "直近の実行失敗",
+    "picked": "{count} 件選択中",
+    "pickedHint": "個別変更も同じく有効です。一括は手間を省くだけで、1件の失敗が他に影響することはありません。",
+    "enableAll": "すべて有効化（{count}）",
+    "disableAll": "すべて停止（{count}）",
+    "processing": "処理中 {done}/{total}",
+    "clearPick": "選択を解除",
+    "stale": "更新に失敗しました。以下は前回読み込んだリストです。右上の「更新」で再試行してください。",
+    "searchPlaceholder": "名前・説明・由来で検索",
+    "searchAria": "すべてのエージェントを検索",
+    "hitCount": "{shown}/{total} 件",
+    "degradedSuffix": "は一時的に取得できません。以下は取得できた分のみ表示しています。",
+    "partialEmptyTitle": "取得できた範囲にはまだエージェントがありません",
+    "partialEmptyBody": "一部の由来が取得できないため、3体系が本当に空かは確認できません。修正後は自動で補完されます。",
+    "emptyTitle": "3体系のどこにもエージェントがありません",
+    "emptyBody": "スーパーバイザーに「…を作って」と伝えるか、ワークスペースで作成してください。作成後はここに一覧表示されます。",
+    "noMatch": "「{keyword}」に一致するエージェントはありません。別の語句にするか、検索を空にして全件表示してください。",
+    "noneAtAll": "3体系とも今回エントリを取得できませんでした。",
+    "noneInFilter": "この絞り込みには現在エントリがありません。「すべて」で全件を見るか、別の絞り込みに切り替えてください。",
+    "selectGroup": "グループ全選択",
+    "clearGroup": "グループ選択解除",
+    "newAgent": "エージェントを作成",
+    "showMore": "さらに {count} 件表示",
+    "shownProgress": "{shown}/{total} 件表示"
+  },
+  "createdAgentsRow": {
+    "selectAria": "「{name}」を一括有効化/停止のため選択",
+    "briefAria": "「{name}」の履歴を見る",
+    "masterSelf": "スーパーバイザー本人",
+    "updatedAt": "{time} 更新",
+    "chat": "会話",
+    "view": "表示",
+    "edit": "編集",
+    "copy": "複製",
+    "neverStop": "常時稼働",
+    "disable": "停止",
+    "enable": "有効化",
+    "delete": "削除",
+    "attached": "派遣接続済み",
+    "notAttached": "未接続",
+    "attach": "スーパーバイザーに接続",
+    "openWorkspace": "ワークスペースで開く",
+    "editPrompt": "プロンプトとモデルを編集",
+    "editRole": "役割を編集",
+    "deleteRole": "役割を削除",
+    "detailMissing": "詳細を取得できません。",
+    "retry": "再試行",
+    "sourceRegistry": "レジストリ",
+    "sourceWorkspace": "ワークスペース",
+    "sourceRole": "サブエージェント役割"
+  },
+  "agentCard": {
+    "statsNever": "まだタスク未派遣",
+    "stats7d": "7日間 {count} 回",
+    "statsSuccess": "成功率 {pct}%",
+    "statsLast": "最近 {time}",
+    "lastSucceeded": "前回は成功",
+    "lastFailed": "前回は失敗",
+    "lastTimeout": "前回はタイムアウト",
+    "lastCanceled": "前回はキャンセル",
+    "lastPaused": "前回は途中で停止",
+    "lastBlocked": "前回は承認待ちで停止",
+    "retentionToday": "本日失効",
+    "retentionDays": "復元可能まで残り {days} 日",
+    "watchLabel": "要注意 · 成功率 {pct}%",
+    "watchHint": "直近7日で {runs} 回派遣され、成功率が半分未満です。開いて失敗理由を確認するか、制約を追加してから再派遣してください。",
+    "dormantLabel": "休眠 {days} 日",
+    "dormantHint": "このエージェントは2週間以上派遣されていません。必要ならスーパーバイザーに伝えるか、停止を検討してください。"
   }
 }
