@@ -7,17 +7,19 @@
 
 import type { SubagentDispatch } from '@ihui/shared/subagents'
 
-const STATUS_LABELS: Record<string, string> = {
-  pending: '等待',
-  running: '运行中',
-  completed: '已完成',
-  failed: '失败',
-  cancelled: '已取消',
-  paused: '已暂停',
-  queued: '排队中',
-  interrupted: '已中断',
-  preempted: '被抢占',
-  quota_exceeded: '配额超限',
+export type DispatchT = (key: string, values?: Record<string, string | number>) => string
+
+const STATUS_LABEL_KEYS: Record<string, string> = {
+  pending: 'statusPending',
+  running: 'statusRunning',
+  completed: 'statusCompleted',
+  failed: 'statusFailed',
+  cancelled: 'statusCancelled',
+  paused: 'statusPaused',
+  queued: 'statusQueued',
+  interrupted: 'statusInterrupted',
+  preempted: 'statusPreempted',
+  quota_exceeded: 'statusQuotaExceeded',
 }
 
 const STATUS_STYLES: Record<string, string> = {
@@ -31,11 +33,11 @@ const STATUS_STYLES: Record<string, string> = {
 
 const STATUS_FALLBACK = 'bg-master-soft text-master-ink-muted'
 
-function timeText(iso?: string): string {
+function timeText(iso?: string, locale = 'zh-CN'): string {
   if (!iso) return ''
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return ''
-  return date.toLocaleString('zh-CN', {
+  return date.toLocaleString(locale, {
     month: 'numeric',
     day: 'numeric',
     hour: '2-digit',
@@ -43,9 +45,21 @@ function timeText(iso?: string): string {
   })
 }
 
-function dispatchTitle(dispatch: SubagentDispatch): string {
+function dispatchTitle(dispatch: SubagentDispatch, t: DispatchT): string {
   const goal = dispatch.goal?.trim()
-  return goal || `派单 ${dispatch.id.slice(0, 8)}`
+  return goal || t('dispatchFallbackTitle', { id: dispatch.id.slice(0, 8) })
 }
 
-export { STATUS_FALLBACK, STATUS_LABELS, STATUS_STYLES, dispatchTitle, timeText }
+function dispatchStatusLabel(status: string, t: DispatchT): string {
+  const key = STATUS_LABEL_KEYS[status]
+  return key ? t(key) : status
+}
+
+export {
+  STATUS_FALLBACK,
+  STATUS_LABEL_KEYS,
+  STATUS_STYLES,
+  dispatchStatusLabel,
+  dispatchTitle,
+  timeText,
+}

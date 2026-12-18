@@ -13,6 +13,7 @@
  */
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { Check, Copy, Layers, Sparkles, Users } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
@@ -88,6 +89,7 @@ export function buildPlanConfirmText(plan: DispatchPlan): string {
 }
 
 export function MasterDispatchPlanCard({ plan }: { plan: DispatchPlan }) {
+  const t = useTranslations('masterDispatch')
   const [copied, setCopied] = React.useState(false)
   const confirmText = React.useMemo(() => buildPlanConfirmText(plan), [plan])
 
@@ -106,14 +108,14 @@ export function MasterDispatchPlanCard({ plan }: { plan: DispatchPlan }) {
       <div className="flex flex-wrap items-center gap-2">
         <span className="inline-flex items-center gap-1 section-title-sm">
           <Layers className="h-4 w-4 text-master-gold" aria-hidden />
-          派单方案
+          {t('planTitle')}
         </span>
         <span className="rounded-md bg-master-soft px-2 py-0.5 text-label font-medium text-master-ink-muted">
           {plan.modeLabel}
         </span>
         <span className="font-[weight:inherit] ml-auto inline-flex items-center gap-1 text-label text-master-ink-subtle">
           <Sparkles className="h-3.5 w-3.5" aria-hidden />
-          预计 {plan.estimatedRuns} 次运行
+          {t('estimatedRuns', { count: plan.estimatedRuns })}
         </span>
       </div>
 
@@ -125,7 +127,10 @@ export function MasterDispatchPlanCard({ plan }: { plan: DispatchPlan }) {
 
       {plan.lead ? (
         <p className="font-[weight:inherit] mt-2 text-label text-master-ink-muted">
-          主控：{plan.lead.displayName || plan.lead.name}（{plan.lead.role || '未标注角色'}）
+          {t('leadLine', {
+            name: plan.lead.displayName || plan.lead.name,
+            role: plan.lead.role || t('roleUnlabeled'),
+          })}
         </p>
       ) : null}
 
@@ -179,7 +184,7 @@ export function MasterDispatchPlanCard({ plan }: { plan: DispatchPlan }) {
           )}
         >
           {copied ? <Check className="h-4 w-4" aria-hidden /> : null}
-          {copied ? '已交回总管' : '按这个方案执行'}
+          {copied ? t('confirmDone') : t('confirmRun')}
         </Button>
         <TapTarget
           type="button"
@@ -193,7 +198,7 @@ export function MasterDispatchPlanCard({ plan }: { plan: DispatchPlan }) {
           className="font-[weight:inherit] inline-flex h-8 items-center gap-1 rounded-md px-2 text-label text-master-ink-muted hover:text-master-ink"
         >
           <Copy className="h-3.5 w-3.5" aria-hidden />
-          复制确认语
+          {t('copyConfirm')}
         </TapTarget>
       </div>
     </div>
