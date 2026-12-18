@@ -58,8 +58,13 @@
  *       的 className 同时带 border 与 border-line-* ⇒ 绕过共享 Input/InputShell 自绘边框。
  *       checkbox/radio/file/hidden/range/color/submit 等非文本控件、sr-only、border-0、带
  *       stroke-exempt: <理由> 的显式豁免除外。差值棘轮:锚点 = 该文件 HEAD 违规数,只拦新增。
+ *   R14 7 线型封闭词表(2026-12-19 李总拍板):7 线型是终态,不扩也不砍;任何未知
+ *       --color-line-<role> / tokens.line.<key> / 非 border·ring·outline 的 *-line-<role>
+ *       工具类(bg/text/divide/fill/stroke 等)以及 token-registry 多出的线型条目一律判红。
+ *       确需新增第 8 个线型,必须先证明现有 7 个无法表达并同批更新契约表、tokens.css、
+ *       tailwind-preset / rn-tokens / token-registry 与本守门白名单+测试。
  *
- * 用法: node scripts/check-border-system.mjs [--staged] [--worktree]
+ * 用法: node scripts/check-border-system.mjs [--staged] [--worktree] [--self-test]
  * 退出: 0 通过 / 1 违规 / 2 无法判定
  */
 import fs from 'node:fs'
@@ -77,19 +82,6 @@ if (process.env.HUSKY_SKIP_BORDER_SYSTEM === '1') {
   )
   process.exit(0)
 }
-
-const picked = selectFace({
-  staged: process.argv.includes('--staged'),
-  worktree: process.argv.includes('--worktree'),
-  def: 'worktree',
-})
-if (picked.error) {
-  console.error(`[check-border-system] ⏭ 未判定:${picked.error}`)
-  process.exit(2)
-}
-/** 判定面:--staged ⇒ 索引 blob;缺省 / --worktree ⇒ 工作树(与本门原语义一致) */
-const face = picked.face
-const isStaged = face === 'staged'
 
 /** 7 线型(2026-12-19 单层化定稿,全端唯一描边词汇;契约表 = packages/design-tokens/src/line-roles.ts)。
  *  用途只有 5 个(divider/container/focus/selected/danger);container-strong 是 container 的状态变体,
@@ -109,6 +101,64 @@ const PAGE_LAYER = /^(?:apps\/(?:web|extension|mobile-rn)|packages\/app)\//
 /** alpha 线型 4 个(必须 rgba());不透明 3 个(focus/selected/danger)允许 hex/rgb/rgba。 */
 const ALPHA_ROLES = new Set(['divider', 'container', 'container-strong', 'inverse'])
 const roleKeyOf = (role) => role.replace(/-([a-z])/g, (_, c) => c.toUpperCase())
+const RN_KEY_TO_ROLE = new Map(LINE_ROLES.map((r) => [roleKeyOf(r), r]))
+/** R14 非 border/ring/outline 的 7 线型工具类(bg/text/divide/fill/stroke 等)也同属封闭词表。 */
+const OTHER_LINE_UTIL =
+  /(?<![A-Za-z0-9_-])(?:bg|text|divide|fill|stroke|from|via|to|placeholder|decoration|caret|accent|shadow)-line-([a-z][a-z0-9-]*)(?:\/[\d.]+)?/g
+/** 返回一行源码里不在 7 线型封闭词表内的线型引用(变量 / RN token / 工具类),去重。 */
+function unknownLineRoleHits(text) {
+  const hits = []
+  for (const m of text.matchAll(/--color-line-([a-z][a-z0-9-]*)/g)) {
+    if (!LINE_ROLE_SET.has(m[1])) hits.push(`--color-line-${m[1]}`)
+  }
+  for (const m of text.matchAll(
+    /\b(?:tokens|tk|rnTokens|rnLightTokens|rnDarkTokens)\.line\.([A-Za-z][A-Za-z0-9]*)/g,
+  )) {
+    if (!RN_KEY_TO_ROLE.has(m[1])) hits.push(`line.${m[1]}`)
+  }
+  for (const m of text.matchAll(OTHER_LINE_UTIL)) {
+    if (!LINE_ROLE_SET.has(m[1])) hits.push(`${m[0].replace(/\/[\d.]+$/, '')}`)
+  }
+  return [...new Set(hits)]
+}
+if (process.argv.includes('--self-test')) {
+  const fail = []
+  const expect = (name, actual, expected) => {
+    if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+      fail.push(`${name}: got ${JSON.stringify(actual)} want ${JSON.stringify(expected)}`)
+    }
+  }
+  expect(
+    '7 线型合法引用',
+    unknownLineRoleHits(
+      'border-line-divider bg-line-container text-line-selected tokens.line.containerStrong var(--color-line-focus)',
+    ),
+    [],
+  )
+  expect('未知工具类', unknownLineRoleHits('bg-line-ghost'), ['bg-line-ghost'])
+  expect('未知 CSS 变量', unknownLineRoleHits('--color-line-ghost: #fff'), ['--color-line-ghost'])
+  expect('未知 RN token', unknownLineRoleHits('borderColor: tk.line.ghost'), ['line.ghost'])
+  expect('outline 不误报', unknownLineRoleHits('outline-line-focus'), [])
+  if (fail.length) {
+    console.error(`[check-border-system] self-test 失败:\n  ${fail.join('\n  ')}`)
+    process.exit(1)
+  }
+  console.log('[check-border-system] ✅ self-test 5/5 通过(7 线型封闭词表)')
+  process.exit(0)
+}
+
+const picked = selectFace({
+  staged: process.argv.includes('--staged'),
+  worktree: process.argv.includes('--worktree'),
+  def: 'worktree',
+})
+if (picked.error) {
+  console.error(`[check-border-system] ⏭ 未判定:${picked.error}`)
+  process.exit(2)
+}
+/** 判定面:--staged ⇒ 索引 blob;缺省 / --worktree ⇒ 工作树(与本门原语义一致) */
+const face = picked.face
+const isStaged = face === 'staged'
 const LEGACY_VAR = /--color-(?:stroke-[a-z-]+|border-medium|border-light|border|input|ring)(?![\w-])/
 const LEGACY_CLASS =
   /^(?:border-(?:border|input|ring|border-medium|border-light|master-[a-z-]+)|ring-(?:ring|border|border-medium|master-[a-z-]+)|outline-(?:border|input|ring|master-[a-z-]+))(?:\/[\d.]+)?$/
@@ -685,7 +735,6 @@ function checkToken(rawToken, file, no, line) {
   }
   const keysOf = (block) =>
     [...block.matchAll(/(?:^|[\s,{])['"]?([a-z][a-z-]*)['"]?\s*:/g)].map((x) => x[1])
-  const RN_KEY_TO_ROLE = new Map(LINE_ROLES.map((r) => [roleKeyOf(r), r]))
 
   const TOKENS_REL = 'packages/design-tokens/src/styles/tokens.css'
   const tokensSrc = readBlob(TOKENS_REL)
@@ -758,6 +807,11 @@ function checkToken(rawToken, file, no, line) {
       add('R5', REG_REL, 0, `token-registry 缺线型 --color-line-${role}`)
     }
   }
+  for (const m of registrySrc.matchAll(/name:\s*'(--color-line-([a-z-]+))'/g)) {
+    if (!LINE_ROLE_SET.has(m[2])) {
+      add('R5', REG_REL, 0, `token-registry 多出未登记线型 ${m[1]}(7 线型是封闭词表)`)
+    }
+  }
 
   const strokeSrc = readBlob('packages/design-tokens/src/stroke.ts')
   if (strokeSrc === null) {
@@ -774,7 +828,33 @@ function checkToken(rawToken, file, no, line) {
   }
   if (!/STROKE_WIDTH_RPX/.test(strokeSrc))
     add('R5', 'packages/design-tokens/src/stroke.ts', 0, '缺少小程序 STROKE_WIDTH_RPX 换算')
-}// 组装待审判行:工作树全量;索引面仅本次新增行
+}// R14 · 7 线型封闭词表:主扫描面逐行判未知工具类/变量/RN token;另对扫描根之外的令牌源/派生 CSS 全量判。
+{
+  const R14_EXTRA_FILES = [
+    'packages/design-tokens/src/styles/tokens.css',
+    'packages/design-tokens/src/line-roles.ts',
+    'packages/design-tokens/src/tailwind-preset.ts',
+    'packages/design-tokens/src/rn-tokens.ts',
+    'packages/design-tokens/src/token-registry.ts',
+    'apps/mobile-rn/global.css',
+  ]
+  for (const rel of R14_EXTRA_FILES) {
+    const src = readBlob(rel)
+    if (src === null) continue
+    src.split(/\r?\n/).forEach((text, i) => {
+      for (const hit of unknownLineRoleHits(text)) {
+        add(
+          'R14',
+          rel,
+          i + 1,
+          `不在 7 线型封闭词表: ${hit}(新增第 8 个线型须先证明现有 7 个无法表达,并同批更新契约表/四张表/守门/测试)`,
+        )
+      }
+    })
+  }
+}
+
+// 组装待审判行:工作树全量;索引面仅本次新增行
 const lines = []
 const stageFiles = new Set()
 if (isStaged) {
@@ -890,6 +970,14 @@ for (const file of filesToScan) {
     }
     const line = (cleanLines[no - 1] ?? '').trim()
     if (!line) continue
+    for (const hit of unknownLineRoleHits(line)) {
+      add(
+        'R14',
+        file,
+        no,
+        `不在 7 线型封闭词表: ${hit}(新增第 8 个线型须先证明现有 7 个无法表达,并同批更新契约表/四张表/守门/测试)`,
+      )
+    }
     // 内联属性值可跨行(格式化后三元表达式会断行):收集到行尾终止符,仅用于内联颜色/宽度判定
     let inlineLine = line
     let inlineEndNo = no
@@ -1603,7 +1691,7 @@ if (r13Current.length) {
 
 if (violations.length === 0) {
   console.log(
-    `[check-border-system] ✅ 描边体系 ${LINE_ROLES.length} 个线型 + 三档宽度白名单通过(${isStaged ? '索引面' : '工作树'})`,
+    `[check-border-system] ✅ 描边体系 ${LINE_ROLES.length} 个线型(封闭词表) + 三档宽度白名单通过(${isStaged ? '索引面' : '工作树'})`,
   )
   process.exit(0)
 }

@@ -18,6 +18,9 @@
  *
  * 用途只有 5 个:divider / container / focus / selected / danger;
  * container-strong 是 container 的状态变体,inverse 是上下文,两者都不新增语义。
+ * 封闭词表(2026-12-19 李总拍板):7 个线型是终态,不扩也不砍;禁止随手新增第 8 个线型。
+ * 确需新增,必须先证明现有 7 个无法表达、列出真实消费面,并同批更新 tokens.css /
+ * tailwind-preset / rn-tokens / token-registry / check-border-system 白名单与测试(R14 拒绝未知线型)。
  * 状态容器(warning / success / info)不画描边:浅底色 + 图标/文字色。
  * 宽度的唯一真相源是 stroke.ts 的 STROKE_WIDTH(默认 1px / focus 2px / 发丝分隔 0.5px),
  * 本表不再声明宽度与边数(那是守门与用法的职责,写在表里没人执行只会漂移)。
