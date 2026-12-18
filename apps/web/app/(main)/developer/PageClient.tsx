@@ -34,7 +34,7 @@ import { cn } from '@/lib/utils'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { fetchUserSubscriptionStatus } from '@/lib/api-client-subscriptions'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface DevSummary {
   callCount?: number
@@ -90,7 +90,7 @@ export default function DeveloperHomePageClient() {
 
   const summaryQ = useQuery({
     queryKey: ['developer', 'summary'],
-    queryFn: () => apiOrThrow<DevSummary>('/api/developer/summary').catch(() => ({}) as DevSummary),
+    queryFn: () => apiOrThrow<DevSummary>('/api/developer/summary'),
     enabled: allow,
   })
 
@@ -120,9 +120,7 @@ export default function DeveloperHomePageClient() {
   const todayUsageQ = useQuery({
     queryKey: ['developer', 'dashboard', 'usage', 'today', today],
     queryFn: () =>
-      apiOrThrow<DashboardUsage>(`/api/developer/relay/usage?groupBy=day&startDate=${today}`).catch(
-        () => null,
-      ),
+      apiOrThrow<DashboardUsage>(`/api/developer/relay/usage?groupBy=day&startDate=${today}`),
     enabled: allow,
   })
   const todayCostCents = todayUsageQ.data?.summary?.totalCostCents ?? 0
@@ -218,10 +216,11 @@ export default function DeveloperHomePageClient() {
   return (
     <PageShell className="space-y-4">
       {summaryQ.error && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.developer.error' }}
-          variant="danger"
-          description={(summaryQ.error as Error).message}
+        <ErrorState
+          message="开发者数据加载失败"
+          hint={(summaryQ.error as Error).message}
+          onRetry={() => void summaryQ.refetch()}
+          retryLabel="重试"
         />
       )}
 
@@ -281,7 +280,9 @@ export default function DeveloperHomePageClient() {
             </span>
           </div>
           <p className="mt-1 text-display font-semibold tabular-nums">
-            {todayUsageQ.isLoading ? '—' : `¥${(todayCostCents / 100).toFixed(2)}`}
+            {todayUsageQ.isLoading || todayUsageQ.isError
+                ? '—'
+                : `¥${(todayCostCents / 100).toFixed(2)}`}
           </p>
           <p className="mt-1 text-label text-muted-foreground">
             {tDash('dashboard.todayCostHint')}
