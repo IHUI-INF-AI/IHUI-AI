@@ -18,6 +18,7 @@ import {
   Trash2,
   Zap,
 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
 import { TapTarget } from '@ihui/ui-react'
@@ -49,6 +50,7 @@ export function MasterScheduleItemRow({
   onCancelClick: (item: ScheduleItem) => void
   onToggleExpand: (taskId: string) => void
 }) {
+  const t = useTranslations('masterSchedule')
   return (
     <li className="rounded-lg border border-stroke-default bg-master-soft-4 px-2.5 py-2">
       <div className="flex items-center gap-1.5">
@@ -65,21 +67,27 @@ export function MasterScheduleItemRow({
           ) : (
             <BellRing className="h-2.5 w-2.5" aria-hidden />
           )}
-          {isAlwaysOnTask(item) ? '7×24 常驻' : item.kind === 'dispatch' ? '自动派活' : '提醒'}
+          {isAlwaysOnTask(item)
+            ? t('badgeAlways')
+            : item.kind === 'dispatch'
+              ? t('badgeDispatch')
+              : t('badgeRemind')}
         </span>
         <span className="min-w-0 flex-1 truncate text-size-label text-master-ink">
-          {item.title || item.text || item.target || '未命名'}
+          {item.title || item.text || item.target || t('untitled')}
         </span>
         {item.enabled === false ? (
           <span className="shrink-0 rounded-md bg-master-gold-soft px-1.5 py-0.5 text-size-badge text-master-gold">
-            已暂停
+            {t('paused')}
           </span>
         ) : null}
         <TapTarget
           type="button"
           onClick={() => onTogglePause(item)}
           disabled={toggleBusyId === item.taskId || busyId === item.taskId}
-          aria-label={`${item.enabled === false ? '恢复' : '暂停'}定时任务 ${item.title || item.text || item.taskId}`}
+          aria-label={t(item.enabled === false ? 'resumeAria' : 'pauseAria', {
+            name: item.title || item.text || item.taskId,
+          })}
           className={cn(
             'flex h-6 w-6 items-center justify-center rounded-md transition disabled:opacity-40',
             item.enabled === false
@@ -99,7 +107,7 @@ export function MasterScheduleItemRow({
           type="button"
           onClick={() => onRunNow(item)}
           disabled={runBusyId === item.taskId}
-          aria-label={`立刻试跑 ${item.title || item.text || item.taskId}`}
+          aria-label={t('runNowAria', { name: item.title || item.text || item.taskId })}
           className="flex h-6 w-6 items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-soft hover:text-master-green disabled:opacity-40"
         >
           {runBusyId === item.taskId ? (
@@ -111,7 +119,7 @@ export function MasterScheduleItemRow({
         <TapTarget
           type="button"
           onClick={() => onEdit(item)}
-          aria-label={`编辑定时任务 ${item.title || item.text || item.taskId}`}
+          aria-label={t('editAria', { name: item.title || item.text || item.taskId })}
           className="flex h-6 w-6 items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink disabled:opacity-40"
         >
           <Pencil className="h-3.5 w-3.5" aria-hidden />
@@ -123,8 +131,8 @@ export function MasterScheduleItemRow({
           aria-pressed={confirmId === item.taskId}
           aria-label={
             confirmId === item.taskId
-              ? `再点一次确认撤销 ${item.title || item.text || item.taskId}`
-              : `撤销定时任务 ${item.title || item.text || item.taskId}`
+              ? t('confirmCancelAria', { name: item.title || item.text || item.taskId })
+              : t('cancelAria', { name: item.title || item.text || item.taskId })
           }
           className={cn(
             'flex h-6 w-6 items-center justify-center rounded-md transition disabled:opacity-40',
@@ -146,24 +154,24 @@ export function MasterScheduleItemRow({
         </p>
       ) : null}
       <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-size-badge text-master-ink-subtle">
-        <span>{triggerText(item)}</span>
+        <span>{triggerText(item, t)}</span>
         {item.target ? <span>· {item.target}</span> : null}
         {item.enabled === false ? (
-          <span>· 已暂停，恢复后按原节奏接着跑</span>
+          <span>{t('pausedNote')}</span>
         ) : item.nextRunAt ? (
-          <span>· 下次 {timeText(item.nextRunAt)}</span>
+          <span>{t('nextRun', { time: timeText(item.nextRunAt) })}</span>
         ) : null}
         {item.lastRunAt ? (
           <span className={item.lastStatus === 'error' ? 'text-master-red' : undefined}>
-            · 上次 {timeText(item.lastRunAt)}
+            {t('lastRun', { time: timeText(item.lastRunAt) })}
             {item.lastStatus === 'error'
-              ? ' 没跑成'
+              ? t('lastFailed')
               : item.lastStatus === 'ok'
-                ? ' 跑成了'
+                ? t('lastOk')
                 : ''}
           </span>
         ) : (
-          <span>· 还没跑过</span>
+          <span>{t('neverRun')}</span>
         )}
       </div>
       {item.lastStatus === 'error' && item.lastError ? (
@@ -182,7 +190,7 @@ export function MasterScheduleItemRow({
             aria-expanded={expandedId === item.taskId}
             className="text-size-badge text-master-ink-subtle underline-offset-2 hover:text-master-ink hover:underline"
           >
-            {expandedId === item.taskId ? '收起结果' : '看结果'}
+            {expandedId === item.taskId ? t('hideResult') : t('viewResult')}
           </button>
           {expandedId === item.taskId ? (
             <p className="mt-1 max-h-40 overflow-y-auto whitespace-pre-wrap break-words rounded-md bg-master-soft px-2 py-1.5 text-size-badge leading-4 text-master-ink-muted">
@@ -199,7 +207,7 @@ export function MasterScheduleItemRow({
       ) : null}
       {confirmId === item.taskId ? (
         <p className="mt-1 text-size-badge leading-4 text-master-gold">
-          再点一次垃圾桶就撤销这条；四秒内不再点会自动取消。
+          {t('confirmCancelHint')}
         </p>
       ) : null}
     </li>

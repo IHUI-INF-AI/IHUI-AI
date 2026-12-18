@@ -37,6 +37,15 @@ const LOCALIZED_FILES = [
   'src/components/master/MasterAgentBriefDrawer.tsx',
   'src/components/master/MasterHealthBoard.tsx',
   'src/components/master/MasterChatPanel.tsx',
+  'src/components/master/MasterScheduleComposer.tsx',
+  'src/components/master/MasterLedgerBoard.tsx',
+  'src/components/master/MasterPersonaSettings.tsx',
+  'src/components/master/use-master-schedule.ts',
+  'src/components/master/master-schedule-model.ts',
+  'src/components/master/MasterScheduleItemRow.tsx',
+  'src/components/master/MasterScheduleDialog.tsx',
+  'src/components/master/master-session-list.tsx',
+  'src/components/master/master-session-bar.tsx',
 ] as const
 
 /** 去掉行注释、块注释与 JSX 注释，只留下会真正渲染出去的代码。 */

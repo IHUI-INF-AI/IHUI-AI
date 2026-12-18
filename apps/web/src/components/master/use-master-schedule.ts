@@ -12,6 +12,7 @@
  */
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { fetchApi } from '@ihui/api-client'
 
 import { toast } from '@/components/common/Toaster'
@@ -19,6 +20,7 @@ import { refreshMasterRunPulse } from '@/hooks/use-master-run-pulse'
 import type { ScheduleItem } from './master-schedule-model'
 
 export function useMasterSchedule(open: boolean) {
+  const t = useTranslations('masterSchedule')
   const [items, setItems] = React.useState<ScheduleItem[] | null>(null)
   const [unavailable, setUnavailable] = React.useState(false)
   const [busyId, setBusyId] = React.useState<string | null>(null)
@@ -75,17 +77,17 @@ export function useMasterSchedule(open: boolean) {
         },
       )
       if (!body.success) {
-        toast.error('没撤成', { description: body.error || '稍后再试' })
+        toast.error(t('cancelFailed'), { description: body.error || t('retryLater') })
         return
       }
       setItems((prev) => (prev ? prev.filter((row) => row.taskId !== item.taskId) : prev))
-      toast.success('已撤销定时任务')
+      toast.success(t('cancelled'))
     } catch {
-      toast.error('没撤成', { description: '网络断了，稍后再试' })
+      toast.error(t('cancelFailed'), { description: t('networkDown') })
     } finally {
       setBusyId(null)
     }
-  }, [])
+  }, [t])
 
   /** 暂停 / 恢复：只切 enabled，原配置和节奏原样保留，不重排时间也不重建。 */
   const togglePause = React.useCallback(
@@ -104,8 +106,8 @@ export function useMasterSchedule(open: boolean) {
           },
         )
         if (!body.success) {
-          toast.error(nextEnabled ? '恢复没成' : '暂停没成', {
-            description: body.error || '稍后再试',
+          toast.error(nextEnabled ? t('resumeFailed') : t('pauseFailed'), {
+            description: body.error || t('retryLater'),
           })
           return
         }
@@ -127,14 +129,14 @@ export function useMasterSchedule(open: boolean) {
               )
             : prev,
         )
-        toast.success(nextEnabled ? '已恢复，会按原节奏接着跑' : '已暂停，恢复前不会再自动跑')
+        toast.success(nextEnabled ? t('resumed') : t('pausedToast'))
       } catch {
-        toast.error('网络断了，稍后再试')
+        toast.error(t('networkDown'))
       } finally {
         setToggleBusyId(null)
       }
     },
-    [toggleBusyId],
+    [toggleBusyId, t],
   )
 
   /**
@@ -172,26 +174,22 @@ export function useMasterSchedule(open: boolean) {
           },
         )
         if (!body.success) {
-          toast.error('试跑没成', {
-            description: body.error || '稍后再试',
+          toast.error(t('runFailed'), {
+            description: body.error || t('retryLater'),
           })
           return
         }
-        toast.success(
-          item.kind === 'dispatch'
-            ? '已让它在后台跑，结果会回到总管会话'
-            : '已按这条提醒真发了一次',
-        )
+        toast.success(item.kind === 'dispatch' ? t('runDispatched') : t('runReminded'))
         void load()
         // 派活会写运行账本：让右栏「最近运行」立刻刷新，不等 30 秒轮询。
         refreshMasterRunPulse()
       } catch {
-        toast.error('试跑没成', { description: '网络断了，稍后再试' })
+        toast.error(t('runFailed'), { description: t('networkDown') })
       } finally {
         setRunBusyId(null)
       }
     },
-    [load],
+    [load, t],
   )
 
   /**
