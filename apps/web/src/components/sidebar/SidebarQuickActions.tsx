@@ -215,23 +215,19 @@ export function SidebarQuickActions({
         )}
       </div>
 
-      {/* 自动化任务按钮(2026-07-22 新增,位于"插件市场"按钮正下方,快捷区第3个)
-            - 默认态无背景(与下方 NavLink 导航项一致),仅 hover 出现 sidebar-item-hover-bg 弱底
-            - active 态(/self-media/automation 路由命中):反色锁定(亮色黑底白字 / 暗色白底黑字)
-            - 折叠态:36×36 正方形图标按钮,与上方两个按钮对齐
-            - 从 AI 分组移出,提升为快捷入口(用户需求 2026-07-22)
-            - 2026-07-22 用户反馈:默认不应与新建任务一样有灰底,改为透明 */}
+      {/* 自动化按钮(2026-12-18 页面治理):指向用户自动化中心 /automations,
+            不再落到旧的自媒体自动化页 /self-media/automation(该旧页已并入 /automations)。 */}
       <div className={cn('mb-1', collapsed && 'flex justify-center')}>
         {collapsed ? (
-          <Tooltip content={t('selfMediaAutomation')} side="right">
+          <Tooltip content={t('automationsNav')} side="right">
             <Link
-              href="/self-media/automation"
+              href="/automations"
               onClick={onCloseMobile}
-              aria-label={t('selfMediaAutomation')}
-              aria-current={pathname.startsWith('/self-media/automation') ? 'page' : undefined}
+              aria-label={t('automationsNav')}
+              aria-current={pathname.startsWith('/automations') ? 'page' : undefined}
               className={cn(
                 SIDEBAR_QUICK_ICON_CLASS,
-                pathname.startsWith('/self-media/automation') && SIDEBAR_QUICK_ICON_ACTIVE_CLASS,
+                pathname.startsWith('/automations') && SIDEBAR_QUICK_ICON_ACTIVE_CLASS,
               )}
             >
               <Clock className="h-5 w-5" />
@@ -239,16 +235,16 @@ export function SidebarQuickActions({
           </Tooltip>
         ) : (
           <Link
-            href="/self-media/automation"
+            href="/automations"
             onClick={onCloseMobile}
-            aria-current={pathname.startsWith('/self-media/automation') ? 'page' : undefined}
+            aria-current={pathname.startsWith('/automations') ? 'page' : undefined}
             className={cn(
               SIDEBAR_QUICK_ITEM_CLASS,
-              pathname.startsWith('/self-media/automation') && SIDEBAR_QUICK_ITEM_ACTIVE_CLASS,
+              pathname.startsWith('/automations') && SIDEBAR_QUICK_ITEM_ACTIVE_CLASS,
             )}
           >
             <Clock className="h-5 w-5 shrink-0" />
-            <span className="min-w-0 whitespace-nowrap text-left">{t('selfMediaAutomation')}</span>
+            <span className="min-w-0 whitespace-nowrap text-left">{t('automationsNav')}</span>
           </Link>
         )}
       </div>
