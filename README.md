@@ -88,6 +88,8 @@ Wip snapshot restores are guarded by [`scripts/check-wip-snapshot-merge.mjs`](./
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-19**
+- 🔧 工程/其他:收口工作树剩余在途改动（搜索框/语音恢复/部署边缘产物等） (fe535549a8)
+- 📚 文档:刷新近期更新列表（post-commit 自动维护） (20b697402e)
 - 🐞 修复:/automations 改按默认导入引自媒体任务面板（修复生产构建 Export 不存在） (67ee6ae3cf)
 - ♻️ 重构:页面治理第一批 — 收口三族标签条(市场7→4/知识5→3/智能体10→4)并清理四处同名导航词条 (fd15629e76)
 - 🐞 修复:站内消息角标改为真实未读数字，99+封顶 (f1401ec308)
