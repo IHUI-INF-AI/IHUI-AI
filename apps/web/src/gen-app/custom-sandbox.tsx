@@ -7,6 +7,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { AlertTriangle, Loader2, RefreshCw, Shield } from 'lucide-react'
 
 import type { GenAppBlock } from '@ihui/shared/gen-app'
@@ -71,7 +72,11 @@ function hasScope(manifest: SandboxManifest, collection: string, mode: 'read' | 
   })
 }
 
-function bridgeScript(nonce?: string): string {
+function bridgeScript(
+  timeoutText: string,
+  requestFailedText: string,
+  nonce?: string,
+): string {
   return `<script${nonceAttribute(nonce)}>
 (() => {
   let seq = 0;
@@ -81,7 +86,7 @@ function bridgeScript(nonce?: string): string {
     pending.set(id, { resolve, reject });
     parent.postMessage({ channel: '${BRIDGE_CHANNEL}', type, id, payload }, '*');
     setTimeout(() => {
-      if (pending.has(id)) { pending.delete(id); reject(new Error('请求超时')); }
+      if (pending.has(id)) { pending.delete(id); reject(new Error(${JSON.stringify(timeoutText)})); }
     }, 70000);
   });
   window.addEventListener('message', (event) => {
@@ -91,7 +96,7 @@ function bridgeScript(nonce?: string): string {
     if (!item) return;
     pending.delete(data.id);
     if (data.ok) item.resolve(data.data);
-    else item.reject(new Error(data.error || '请求失败'));
+    else item.reject(new Error(data.error || ${JSON.stringify(requestFailedText)}));
   });
   window.GenAppBridge = {
     query: (collection, options = {}) => call('query', { collection, ...options }),
@@ -110,14 +115,20 @@ function bridgeScript(nonce?: string): string {
 </script>`
 }
 
-function buildDocument(block: GenAppBlock, nonce?: string): string {
+function buildDocument(
+  block: GenAppBlock,
+  nonce: string | undefined,
+  timeoutText: string,
+  requestFailedText: string,
+  compiledMissingText: string,
+): string {
   const baseStyle = `<style>
     *{box-sizing:border-box} body{margin:0;font-family:var(--font-sans, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif);color:#0f172a;background:#fff;line-height:1.6}
     button,input,select,textarea{font:inherit} a{color:inherit}
   </style>`
   const source = applyScriptNonce(block.code ?? '', nonce)
   if (block.type === 'custom_html') {
-    const bridge = bridgeScript(nonce)
+    const bridge = bridgeScript(timeoutText, requestFailedText, nonce)
     // 桥必须先于用户代码执行：用户脚本常在页面顶部直接调用 GenAppBridge，
     // 若把 bridge 追加到 </body> 前，用户脚本已经跑完，桥对象还不存在。
     if (/<head[\s>]/i.test(source)) {
@@ -130,12 +141,15 @@ function buildDocument(block: GenAppBlock, nonce?: string): string {
   }
   const compiled = typeof block.meta?.compiledCode === 'string' ? block.meta.compiledCode : ''
   if (!compiled) {
-    return `<!doctype html><html><body style="display:flex;min-height:240px;align-items:center;justify-content:center;color:#64748b;font-size:var(--text-body, 14px)">React 区块尚未编译，请先在应用设置中发布/编译</body></html>`
+    return `<!doctype html><html><body style="display:flex;min-height:240px;align-items:center;justify-content:center;color:#64748b;font-size:var(--text-body, 14px)">${compiledMissingText}</body></html>`
   }
-  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${baseStyle}</head><body><div id="root"></div>${bridgeScript(nonce)}<script${nonceAttribute(nonce)}>${compiled.replace(/<\/script/gi, '<\\/script')}</script></body></html>`
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${baseStyle}</head><body><div id="root"></div>${bridgeScript(timeoutText, requestFailedText, nonce)}<script${nonceAttribute(nonce)}>${compiled.replace(/<\/script/gi, '<\\/script')}</script></body></html>`
 }
 
 export function CustomSandboxBlock({ block }: { block: GenAppBlock }) {
+  const t = useTranslations('genAppSandbox')
+  const tRef = React.useRef(t)
+  tRef.current = t
   const ctx = useGenAppRender()
   const iframeRef = React.useRef<HTMLIFrameElement | null>(null)
   const [height, setHeight] = React.useState(360)
@@ -144,7 +158,17 @@ export function CustomSandboxBlock({ block }: { block: GenAppBlock }) {
   const [ready, setReady] = React.useState(false)
   const [nonce, setNonce] = React.useState('')
   const manifest = React.useMemo(() => readManifest(block), [block])
-  const doc = React.useMemo(() => buildDocument(block, nonce), [block, nonce])
+  const doc = React.useMemo(
+    () =>
+      buildDocument(
+        block,
+        nonce,
+        t('bridgeTimeout'),
+        t('bridgeRequestFailed'),
+        t('compiledMissing'),
+      ),
+    [block, nonce, t],
+  )
 
   React.useEffect(() => {
     const meta = document.querySelector('meta[name="ihui-csp-nonce"]')
@@ -173,7 +197,7 @@ export function CustomSandboxBlock({ block }: { block: GenAppBlock }) {
       try {
         if (data.type === 'query') {
           const collection = String(payload.collection ?? '')
-          if (!hasScope(manifest, collection, 'read')) throw new Error('该区块没有读取此集合的权限')
+          if (!hasScope(manifest, collection, 'read')) throw new Error(tRef.current('noReadScope'))
           const result = await ctx.listCollectionRecords(collection, { pageSize: 100 })
           reply(id, true, {
             items: result.items.map((record) => ({
@@ -189,7 +213,7 @@ export function CustomSandboxBlock({ block }: { block: GenAppBlock }) {
         if (data.type === 'mutate') {
           const collection = String(payload.collection ?? '')
           if (!hasScope(manifest, collection, 'write'))
-            throw new Error('该区块没有写入此集合的权限')
+            throw new Error(tRef.current('noWriteScope'))
           const values =
             payload.data && typeof payload.data === 'object'
               ? (payload.data as Record<string, unknown>)
@@ -223,26 +247,26 @@ export function CustomSandboxBlock({ block }: { block: GenAppBlock }) {
         }
         if (data.type === 'upload') {
           if (!manifest.assets && manifest.storage !== 'asset')
-            throw new Error('该区块未申请文件上传权限')
+            throw new Error(tRef.current('noUploadPermission'))
           const file = payload.file
-          if (!(file instanceof File)) throw new Error('上传内容不是文件')
+          if (!(file instanceof File)) throw new Error(tRef.current('notFile'))
           const asset = await ctx.uploadAsset(file)
           const url = await ctx.resolveAssetUrl(asset.assetId)
           reply(id, true, { assetId: asset.assetId, url, mime: asset.mime, size: asset.sizeBytes })
           return
         }
         if (data.type === 'net') {
-          if (!manifest.network?.enabled) throw new Error('该区块未申请网络权限')
+          if (!manifest.network?.enabled) throw new Error(tRef.current('noNetworkPermission'))
           const url = String(payload.url ?? '')
           let host = ''
           try {
             host = new URL(url).hostname
           } catch {
-            throw new Error('URL 不合法')
+            throw new Error(tRef.current('invalidUrl'))
           }
           const allowed = manifest.network.allowedHosts ?? []
           if (allowed.length && !allowed.includes(host))
-            throw new Error(`域名 ${host} 不在权限清单内`)
+            throw new Error(tRef.current('hostNotAllowed', { host }))
           const result = await ctx.requestExternalFetch({
             blockId: block.id,
             url,
@@ -256,9 +280,9 @@ export function CustomSandboxBlock({ block }: { block: GenAppBlock }) {
           reply(id, true, result)
           return
         }
-        throw new Error(`未知桥接动作：${data.type}`)
+        throw new Error(tRef.current('unknownBridge', { type: data.type ?? '' }))
       } catch (err) {
-        reply(id, false, null, err instanceof Error ? err.message : '桥接失败')
+        reply(id, false, null, err instanceof Error ? err.message : tRef.current('bridgeFailed'))
       }
     }
     window.addEventListener('message', handler)
@@ -273,7 +297,7 @@ export function CustomSandboxBlock({ block }: { block: GenAppBlock }) {
       <div className="font-[weight:inherit] flex items-center justify-between gap-3 bg-slate-50 px-4 py-2 text-label text-slate-500">
         <span className="inline-flex items-center gap-1.5">
           <Shield className="h-3.5 w-3.5" />
-          自定义代码沙箱 · 独立源 · 数据桥受权限清单约束
+          {t('header')}
         </span>
         <button
           type="button"
@@ -284,7 +308,7 @@ export function CustomSandboxBlock({ block }: { block: GenAppBlock }) {
           }}
         >
           <RefreshCw className={cn('h-3.5 w-3.5', !ready && 'animate-spin')} />
-          重载
+          {t('reload')}
         </button>
       </div>
       {error && (
@@ -296,19 +320,19 @@ export function CustomSandboxBlock({ block }: { block: GenAppBlock }) {
       {!ready && (
         <div className="font-[weight:inherit] flex items-center justify-center gap-2 py-2 text-label text-slate-400">
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          沙箱加载中…
+          {t('loading')}
         </div>
       )}
       <iframe
         key={reloadKey}
         ref={iframeRef}
-        title={`自定义区块 ${block.id}`}
+        title={t('blockTitle', { id: block.id })}
         sandbox={sandbox}
         srcDoc={doc}
         style={{ height }}
         className="w-full border-0 bg-white"
         onLoad={() => setReady(true)}
-        onError={() => setError('沙箱加载失败')}
+        onError={() => setError(t('loadFailed'))}
       />
     </section>
   )

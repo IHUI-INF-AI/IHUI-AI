@@ -35452,5 +35452,39 @@
     "copyLink": "複製連結",
     "publicLinkAria": "公開連結（手動複製）",
     "previewNote": "這是方案預覽；回覆「依此方案生成」後建立真實應用。"
+  },
+  "genUiCrud": {
+    "specInvalidTitle": "頁面規格校驗未通過，已阻止渲染",
+    "yes": "是",
+    "no": "否",
+    "invalidSpec": "spec 無效",
+    "actionUndeclared": "spec 未宣告 {action} 動作",
+    "requiredFields": "必填：{fields}",
+    "permissionDenied": "目前帳號沒有存取此頁的權限（{permission}）。",
+    "all": "全部",
+    "search": "搜尋",
+    "actions": "操作",
+    "prevPage": "上一頁",
+    "nextPage": "下一頁",
+    "delete": "刪除"
+  },
+  "genAppSandbox": {
+    "bridgeTimeout": "請求逾時",
+    "bridgeRequestFailed": "請求失敗",
+    "compiledMissing": "React 區塊尚未編譯，請先在應用程式設定中發布/編譯",
+    "noReadScope": "該區塊沒有讀取此集合的權限",
+    "noWriteScope": "該區塊沒有寫入此集合的權限",
+    "noUploadPermission": "該區塊未申請檔案上傳權限",
+    "notFile": "上傳內容不是檔案",
+    "noNetworkPermission": "該區塊未申請網路權限",
+    "invalidUrl": "URL 不合法",
+    "hostNotAllowed": "網域 {host} 不在權限清單內",
+    "unknownBridge": "未知橋接動作：{type}",
+    "bridgeFailed": "橋接失敗",
+    "header": "自訂程式碼沙箱 · 獨立來源 · 資料橋受權限清單約束",
+    "reload": "重新載入",
+    "loading": "沙箱載入中…",
+    "blockTitle": "自訂區塊 {id}",
+    "loadFailed": "沙箱載入失敗"
   }
 }

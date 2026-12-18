@@ -35442,5 +35442,39 @@
     "copyLink": "Copy link",
     "publicLinkAria": "Public link (copy manually)",
     "previewNote": "This is a plan preview. Reply \"Generate from this plan\" to create the real app."
+  },
+  "genUiCrud": {
+    "specInvalidTitle": "Page spec validation failed; rendering blocked",
+    "yes": "Yes",
+    "no": "No",
+    "invalidSpec": "Invalid spec",
+    "actionUndeclared": "Spec does not declare the {action} action",
+    "requiredFields": "Required: {fields}",
+    "permissionDenied": "This account does not have permission to access this page ({permission}).",
+    "all": "All",
+    "search": "Search",
+    "actions": "Actions",
+    "prevPage": "Previous",
+    "nextPage": "Next",
+    "delete": "Delete"
+  },
+  "genAppSandbox": {
+    "bridgeTimeout": "Request timed out",
+    "bridgeRequestFailed": "Request failed",
+    "compiledMissing": "The React block has not been compiled. Publish or compile it in app settings first.",
+    "noReadScope": "This block is not allowed to read this collection",
+    "noWriteScope": "This block is not allowed to write to this collection",
+    "noUploadPermission": "This block has not requested file upload permission",
+    "notFile": "Uploaded content is not a file",
+    "noNetworkPermission": "This block has not requested network permission",
+    "invalidUrl": "Invalid URL",
+    "hostNotAllowed": "Domain {host} is not in the allowlist",
+    "unknownBridge": "Unknown bridge action: {type}",
+    "bridgeFailed": "Bridge failed",
+    "header": "Custom code sandbox · isolated origin · data bridge restricted by permissions",
+    "reload": "Reload",
+    "loading": "Loading sandbox…",
+    "blockTitle": "Custom block {id}",
+    "loadFailed": "Failed to load sandbox"
   }
 }

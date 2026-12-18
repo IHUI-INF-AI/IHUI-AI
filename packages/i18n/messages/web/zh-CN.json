@@ -35452,5 +35452,39 @@
     "copyLink": "复制链接",
     "publicLinkAria": "公开链接（手动复制）",
     "previewNote": "这是方案预览；回复“按这个方案生成”后创建真实应用。"
+  },
+  "genUiCrud": {
+    "specInvalidTitle": "页面规格校验未通过，已阻止渲染",
+    "yes": "是",
+    "no": "否",
+    "invalidSpec": "spec 无效",
+    "actionUndeclared": "spec 未声明 {action} 动作",
+    "requiredFields": "必填：{fields}",
+    "permissionDenied": "当前账号没有访问此页的权限（{permission}）。",
+    "all": "全部",
+    "search": "搜索",
+    "actions": "操作",
+    "prevPage": "上一页",
+    "nextPage": "下一页",
+    "delete": "删除"
+  },
+  "genAppSandbox": {
+    "bridgeTimeout": "请求超时",
+    "bridgeRequestFailed": "请求失败",
+    "compiledMissing": "React 区块尚未编译，请先在应用设置中发布/编译",
+    "noReadScope": "该区块没有读取此集合的权限",
+    "noWriteScope": "该区块没有写入此集合的权限",
+    "noUploadPermission": "该区块未申请文件上传权限",
+    "notFile": "上传内容不是文件",
+    "noNetworkPermission": "该区块未申请网络权限",
+    "invalidUrl": "URL 不合法",
+    "hostNotAllowed": "域名 {host} 不在权限清单内",
+    "unknownBridge": "未知桥接动作：{type}",
+    "bridgeFailed": "桥接失败",
+    "header": "自定义代码沙箱 · 独立源 · 数据桥受权限清单约束",
+    "reload": "重载",
+    "loading": "沙箱加载中…",
+    "blockTitle": "自定义区块 {id}",
+    "loadFailed": "沙箱加载失败"
   }
 }

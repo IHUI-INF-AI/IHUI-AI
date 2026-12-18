@@ -35446,5 +35446,39 @@
     "copyLink": "リンクをコピー",
     "publicLinkAria": "公開リンク（手動でコピー）",
     "previewNote": "これはプランのプレビューです。「このプランで生成」と返信すると実際のアプリを作成します。"
+  },
+  "genUiCrud": {
+    "specInvalidTitle": "ページ仕様の検証に失敗したため表示を停止しました",
+    "yes": "はい",
+    "no": "いいえ",
+    "invalidSpec": "spec が無効です",
+    "actionUndeclared": "spec に {action} アクションが宣言されていません",
+    "requiredFields": "必須：{fields}",
+    "permissionDenied": "このアカウントにはこのページへのアクセス権限がありません（{permission}）。",
+    "all": "すべて",
+    "search": "検索",
+    "actions": "操作",
+    "prevPage": "前へ",
+    "nextPage": "次へ",
+    "delete": "削除"
+  },
+  "genAppSandbox": {
+    "bridgeTimeout": "リクエストがタイムアウトしました",
+    "bridgeRequestFailed": "リクエストに失敗しました",
+    "compiledMissing": "React ブロックは未コンパイルです。先にアプリ設定で公開/コンパイルしてください",
+    "noReadScope": "このブロックにはこのコレクションの読み取り権限がありません",
+    "noWriteScope": "このブロックにはこのコレクションへの書き込み権限がありません",
+    "noUploadPermission": "このブロックはファイルアップロード権限を要求していません",
+    "notFile": "アップロード内容がファイルではありません",
+    "noNetworkPermission": "このブロックはネットワーク権限を要求していません",
+    "invalidUrl": "URL が無効です",
+    "hostNotAllowed": "ドメイン {host} は権限リストに含まれていません",
+    "unknownBridge": "不明なブリッジアクション：{type}",
+    "bridgeFailed": "ブリッジに失敗しました",
+    "header": "カスタムコードサンドボックス · 独立オリジン · データブリッジは権限リストで制限",
+    "reload": "再読み込み",
+    "loading": "サンドボックスを読み込み中…",
+    "blockTitle": "カスタムブロック {id}",
+    "loadFailed": "サンドボックスの読み込みに失敗しました"
   }
 }
