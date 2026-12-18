@@ -125,11 +125,13 @@ describe('PageShell 统一入口', () => {
   })
 
   /**
-   * 2026-12-18 李总「顶部标题栏跟底部菜单栏要做项目统一的悬浮起来的效果」:
-   * 页头悬浮层默认完全透明,不再铺页面底色板、不再挂底边渐隐遮罩,滚动正文从页头卡
-   * 左右留白与圆角外沿自然可见;显式传非 transparent 颜色时仍兼容铺底。
+   * 2026-12-18 李总「顶部标题栏跟底部菜单栏要做项目统一的悬浮起来的效果」→
+   * 「那怎么不透明呢 还有顶部标题栏上下左右也得是啊」:
+   * 页头图层默认透明,其下挂共享 `BarHaloMask`(anchor='top')做四周半透明柔光遮罩
+   * (页底色封顶 0.42,内容滚到页头下仍看得见);显式传非 transparent 颜色时仍走铺底兼容,
+   * 不再叠遮罩。
    */
-  it('页头图层默认透明、不挂底边渐隐,显式传色才铺底', () => {
+  it('页头图层默认透明并挂半透明柔光遮罩,显式传色才铺底且不叠遮罩', () => {
     render(
       <PageShell title="透明悬浮">
         <ScrollView testID="body-clear" />
@@ -138,6 +140,12 @@ describe('PageShell 统一入口', () => {
     const layer = screen.getByTestId('page-header-layer') as unknown as HTMLElement
     expect(layer.style.backgroundColor).toBe('')
     expect(screen.queryByTestId('page-header-fade')).toBeNull()
+    const halo = screen.getByTestId('page-header-halo') as unknown as HTMLElement
+    expect(halo.style.height).toBe('146px')
+    expect(halo.style.pointerEvents).toBe('none')
+    const stops = Array.from(document.querySelectorAll('linearGradient#ihuiTopBarHalo stop'))
+    expect(stops).toHaveLength(5)
+    expect(stops.every((stop) => Number(stop.getAttribute('stop-opacity')) < 1)).toBe(true)
     // 顶栏壳的投影宿主存在(投影与裁剪分层,见 bar-surface.test.ts 同锁)
     expect(screen.getByTestId('header-surface-shadow-host')).toBeTruthy()
 
@@ -150,6 +158,7 @@ describe('PageShell 统一入口', () => {
     const tinted = screen.getByTestId('page-header-layer') as unknown as HTMLElement
     expect(tinted.style.backgroundColor).toBe('rgb(1, 2, 3)')
     expect(screen.queryByTestId('page-header-fade')).toBeNull()
+    expect(screen.queryByTestId('page-header-halo')).toBeNull()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

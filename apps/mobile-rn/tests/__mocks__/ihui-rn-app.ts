@@ -16,6 +16,9 @@ export function HeaderSurface({ children }: { children?: ReactNode }) {
   return createElement('div', { 'data-testid': 'glass-header-surface' }, children)
 }
 
+/** 顶/底栏透明柔光遮罩:直接转发真实组件(几何/停点断言必须打在真实现上)。 */
+export { BarHaloMask } from '../../../../packages/app/src/components/BarHaloMask'
+
 /** App 根层的玻璃 Provider:替身只透传 children,判的是根底色接线而不是玻璃渲染。 */
 export function PageHeaderProvider({ children }: { children?: ReactNode }) {
   return children

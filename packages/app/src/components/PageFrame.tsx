@@ -21,6 +21,9 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { rnSpacingFor } from '@ihui/design-tokens'
+import { useAppColorScheme } from '../theme/color-scheme'
+import { getTokens } from '../theme/tokens'
+import { BarHaloMask } from './BarHaloMask'
 
 /**
  * PageFrame —— 共享屏页头悬浮布局(2026-12-06;2026-12-18 统一透明悬浮)。
@@ -33,9 +36,12 @@ import { rnSpacingFor } from '@ihui/design-tokens'
  * 模糊 ref 注入全部摘除,页头样式改为纯色卡面。
  *
  * 2026-12-18 李总「顶部标题栏跟底部菜单栏要做项目统一的悬浮起来的效果」:
- * 页头图层保持完全透明,不再铺页面底色板、不再挂底边渐隐遮罩 —— 滚动正文从页头卡
- * 左右留白、圆角外沿与下方留白处自然可见;层次只由 HeaderSurface 自身的描边 + 统一
+ * 页头图层保持完全透明,不再铺页面底色板;层次由 HeaderSurface 自身的描边 + 统一
  * 悬浮投影(FLOATING_BAR_ELEVATION)给出,与底部 TabBar 同一套悬浮语言。
+ *
+ * 2026-12-18 晚李总「那怎么不透明呢 还有顶部标题栏上下左右也得是啊」:
+ * 在透明页头层之下补一枚共享 `BarHaloMask`(anchor='top')——只用页底色的半透明浓度
+ * (封顶 0.42)围住页头胶囊四周,壳底往下柔和溶到透明,滚动正文从遮罩下经过仍然可见。
  *
  * 页头之后、主滚动体之前的搜索条 / 标签条 / 错误条不会被绝对定位的页头盖住:
  * 它们与主滚动体一起进入固定顶部区,再按实测页头高度整体下移;滚动体仍吃满
@@ -148,6 +154,8 @@ export function PageFrame({
     headerLayerBackground && headerLayerBackground !== 'transparent'
       ? headerLayerBackground
       : undefined
+  const scheme = useAppColorScheme() === 'dark' ? 'dark' : 'light'
+  const haloColor = getTokens(scheme).surface.bg
   // 页面水平留白:默认走唯一角色,页面不再各写一份(见 gutter 注释)。
   const gut = gutter ?? rnSpacingFor.pagePadX
   // 允许显式不显示页头:此时正文不预留 56,沉浸页/宿主自带导航栏的页不会被顶出一条空白。
@@ -259,13 +267,20 @@ export function PageFrame({
   )
   const sourced = body
   const headerNode =
-    hasHeader && isValidElement(header)
-      ? (header as ReactElement<Record<string, unknown>>)
-      : null
+    hasHeader && isValidElement(header) ? (header as ReactElement<Record<string, unknown>>) : null
 
   return (
     <View style={[styles.root, style]} testID={testID}>
       {sourced}
+      {headerNode && !layerBg ? (
+        <BarHaloMask
+          anchor="top"
+          color={haloColor}
+          barPx={effectiveHeaderHeight}
+          style={styles.headerHalo}
+          testID="page-header-halo"
+        />
+      ) : null}
       {headerNode ? (
         <View
           pointerEvents="box-none"
@@ -291,6 +306,10 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     zIndex: 10,
+  },
+  /** 页头四周透明柔光遮罩:压在正文之上、页头图层(10)之下。 */
+  headerHalo: {
+    zIndex: 9,
   },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

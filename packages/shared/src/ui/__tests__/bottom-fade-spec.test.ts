@@ -10,8 +10,12 @@ import {
   CAPSULE_FADE_CLEAR_UNTIL,
   CAPSULE_FADE_MID_AT,
   CAPSULE_FADE_MID_OPACITY,
+  BAR_HALO_MAX_OPACITY,
+  BAR_HALO_MID_OPACITY,
   buildEdgeFadeStops,
   buildCapsuleFadeStops,
+  buildSoftCapsuleFadeStops,
+  buildSoftTopBarFadeStops,
 } from '../bottom-fade-spec'
 
 describe('bottom-fade-spec(移动双端 BottomFadeMask 的几何单一源)', () => {
@@ -58,6 +62,31 @@ describe('bottom-fade-spec(移动双端 BottomFadeMask 的几何单一源)', () 
     const stops = buildCapsuleFadeStops(0, 0)
     expect(stops).toHaveLength(1)
     expect(stops[0]).toEqual({ offsetPct: 0, opacity: 0 })
+  })
+
+  it('透明柔光遮罩:页底色封顶在半透明浓度,不再用实底盖死内容', () => {
+    expect(BAR_HALO_MAX_OPACITY).toBeGreaterThan(0)
+    expect(BAR_HALO_MAX_OPACITY).toBeLessThan(0.5)
+    expect(BAR_HALO_MID_OPACITY).toBeGreaterThan(0)
+    expect(BAR_HALO_MID_OPACITY).toBeLessThan(BAR_HALO_MAX_OPACITY)
+
+    const bottom = buildSoftCapsuleFadeStops(90, 30) // total = 120
+    expect(bottom).toHaveLength(5)
+    expect(bottom[0]).toEqual({ offsetPct: 0, opacity: 0 })
+    expect(bottom[1]!.opacity).toBe(0)
+    expect(bottom[2]!.opacity).toBe(BAR_HALO_MID_OPACITY)
+    expect(bottom[3]!.offsetPct).toBe(75)
+    expect(bottom[3]!.opacity).toBe(BAR_HALO_MAX_OPACITY)
+    expect(bottom[4]).toEqual({ offsetPct: 100, opacity: BAR_HALO_MAX_OPACITY })
+
+    const top = buildSoftTopBarFadeStops(56, 90) // total = 146, capsule height 56
+    expect(top).toHaveLength(5)
+    expect(top[0]).toEqual({ offsetPct: 0, opacity: BAR_HALO_MAX_OPACITY })
+    expect(top[1]!.offsetPct).toBeCloseTo(Number(((56 / 146) * 100).toFixed(4)), 4)
+    expect(top[1]!.opacity).toBe(BAR_HALO_MAX_OPACITY)
+    expect(top[2]!.opacity).toBe(BAR_HALO_MID_OPACITY)
+    expect(top[3]!.opacity).toBe(0)
+    expect(top[4]).toEqual({ offsetPct: 100, opacity: 0 })
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -5,8 +5,8 @@
 import type { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { TAB_BAR_GAP_TOP_PX } from '@ihui/shared/ui/tab-bar-spec'
-import { HEADER_HEIGHT_PX, HEADER_INSET_PX, HeaderSurface } from '@ihui/rn-app'
-import { currentRnTheme } from '../theme/active-tokens'
+import { HEADER_HEIGHT_PX, HEADER_INSET_PX, HeaderSurface, BarHaloMask } from '@ihui/rn-app'
+import { currentRnTheme, tokens } from '../theme/active-tokens'
 
 /**
  * 悬浮顶栏为内容让出的高度(px)。
@@ -28,8 +28,11 @@ export const NAV_CHROME_OVERLAY_HEIGHT = HEADER_HEIGHT_PX + TAB_BAR_GAP_TOP_PX
  * 圆角/描边/悬浮投影。这里只保留原生顶栏的停靠留边、悬浮定位与旧二进制兜底。
  *
  * 2026-12-18 李总「顶部标题栏跟底部菜单栏要做项目统一的悬浮起来的效果」:
- * 顶栏外围保持全透明,壳底不再挂页面底色渐隐遮罩 —— 滚动正文从左右留白、圆角外沿
- * 与壳底下方自然可见;悬浮层次只由 HeaderSurface 的统一投影给出(与 TabBar 同源)。
+ * 顶栏外围保持全透明,悬浮层次由 HeaderSurface 的统一投影给出(与 TabBar 同源)。
+ *
+ * 2026-12-18 晚李总「那怎么不透明呢 还有顶部标题栏上下左右也得是啊」:
+ * overlay 档正文从顶栏背后穿过时,补一枚共享 `BarHaloMask`(anchor='top')围住顶栏四周 ——
+ * 页底色只到半透明浓度(封顶 0.42),左右留白与壳底下方仍是看得见正文的柔化过渡。
  */
 export interface NavChromeProps {
   children: ReactNode
@@ -48,20 +51,24 @@ export interface NavChromeProps {
   overlay?: boolean
 }
 
-export function NavChrome({
-  children,
-  colorScheme,
-  overlay = false,
-}: NavChromeProps) {
+export function NavChrome({ children, colorScheme, overlay = false }: NavChromeProps) {
   return (
-    <View style={[styles.wrap, overlay && styles.overlay]}>
-      <HeaderSurface
-        colorScheme={colorScheme ?? currentRnTheme()}
-        style={styles.surface}
-      >
-        {children}
-      </HeaderSurface>
-    </View>
+    <>
+      {overlay ? (
+        <BarHaloMask
+          anchor="top"
+          color={tokens.surface.bg}
+          barPx={HEADER_HEIGHT_PX}
+          style={styles.halo}
+          testID="nav-chrome-halo"
+        />
+      ) : null}
+      <View style={[styles.wrap, overlay && styles.overlay]}>
+        <HeaderSurface colorScheme={colorScheme ?? currentRnTheme()} style={styles.surface}>
+          {children}
+        </HeaderSurface>
+      </View>
+    </>
   )
 }
 
@@ -92,6 +99,12 @@ const styles = StyleSheet.create({
     right: HEADER_INSET_PX,
     marginHorizontal: 0,
     zIndex: 20,
+  },
+  /** 顶栏四周透明柔光遮罩:通栏铺满屏幕宽,层级压在悬浮顶栏(20)之下、正文之上。 */
+  halo: {
+    left: 0,
+    right: 0,
+    zIndex: 19,
   },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

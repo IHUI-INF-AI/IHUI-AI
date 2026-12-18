@@ -7,8 +7,8 @@
  *
  * 李总「底部菜单栏区域的上下左右能不能变成透明的,让页面内容可以滚动到下面时也能看到,
  * 顶部标题栏跟底部菜单栏要做项目统一的悬浮起来的效果」;随后追问
- * 「底部菜单栏上下左右的模糊遮罩为啥给我弄没了」,定案:保留透明悬浮与统一投影,
- * 补回底部渐隐过渡(不恢复实底垫片)。
+ * 「底部菜单栏上下左右的模糊遮罩为啥给我弄没了」,又明确「那怎么不透明呢」:
+ * 定案为保留透明悬浮与统一投影,补回页底色封顶 0.42 的半透明柔光遮罩(不盖死内容)。
  *
  * 本套件钉住:
  *   ① docked 与普通态一样是绝对悬浮的透明覆盖层(root/wrapper 无底色、无实底垫片、无占位高度);
@@ -17,7 +17,11 @@
  */
 import { describe, expect, it } from 'vitest'
 import { render } from '@testing-library/react'
-import { CAPSULE_FADE_HEIGHT_PX } from '@ihui/shared/ui/bottom-fade-spec'
+import {
+  BAR_HALO_MAX_OPACITY,
+  BAR_HALO_MID_OPACITY,
+  CAPSULE_FADE_HEIGHT_PX,
+} from '@ihui/shared/ui/bottom-fade-spec'
 import { I18nProvider } from '../../i18n'
 import TabBar from '../TabBar'
 import { tabBarFloatGap, tabBarHeightFor } from '../TabBar.styles'
@@ -57,8 +61,10 @@ describe('TabBar 透明悬浮底栏与底部渐隐遮罩', () => {
     const stops = Array.from(gradient!.querySelectorAll('stop'))
     expect(stops).toHaveLength(5)
     expect(stops[0]!.getAttribute('stop-opacity')).toBe('0')
-    expect(stops[2]!.getAttribute('stop-opacity')).toBe('0.7')
-    expect(stops[4]!.getAttribute('stop-opacity')).toBe('1')
+    expect(stops[1]!.getAttribute('stop-opacity')).toBe('0')
+    expect(stops[2]!.getAttribute('stop-opacity')).toBe(String(BAR_HALO_MID_OPACITY))
+    expect(stops[3]!.getAttribute('stop-opacity')).toBe(String(BAR_HALO_MAX_OPACITY))
+    expect(stops[4]!.getAttribute('stop-opacity')).toBe(String(BAR_HALO_MAX_OPACITY))
     const svg = gradient!.closest('svg')!
     const maskView = svg.parentElement as HTMLElement
     expect(maskView.style.height).toBe(

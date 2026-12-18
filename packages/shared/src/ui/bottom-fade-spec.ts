@@ -39,6 +39,16 @@ export const CAPSULE_FADE_MID_AT = 0.55
 /** 旧形态 55% 停点的不透明度 */
 export const CAPSULE_FADE_MID_OPACITY = 0.7
 
+/**
+ * 透明悬浮栏四周柔光遮罩(2026-12-18 李总「那怎么不透明呢 还有顶部标题栏上下左右也得是啊」)。
+ *
+ * 顶栏/底栏的胶囊仍保持原样,遮罩只铺在胶囊四周:不再用 1.0 页底色把内容盖死,
+ * 而是把页底色封顶在一档半透明浓度,内容滚到栏下仍看得见,只被柔化过渡。
+ * 几何与旧胶囊遮罩完全同源(同一套 22% / 55% / 100% 停点),仅把不透明度从实底降为透明。
+ */
+export const BAR_HALO_MAX_OPACITY = 0.42
+export const BAR_HALO_MID_OPACITY = 0.26
+
 /** 一个渐变停点:百分比位置 + 不透明度(0~1) */
 export interface FadeStop {
   /** 沿渐变方向的百分比位置(0~100) */
@@ -84,6 +94,52 @@ export function buildCapsuleFadeStops(heightPx: number, offsetFromBottom: number
     { offsetPct: pct(heightPx * CAPSULE_FADE_MID_AT), opacity: CAPSULE_FADE_MID_OPACITY },
     { offsetPct: pct(heightPx), opacity: 1 },
     { offsetPct: 100, opacity: 1 },
+  ]
+}
+
+/**
+ * 透明底栏四周柔光遮罩的五停点(与旧胶囊形态同几何,最大不透明度封顶在
+ * `BAR_HALO_MAX_OPACITY`,内容从遮罩下经过仍可见)。
+ *
+ * 从屏幕上方往下:前 22% 完全透明 → 55% 处 0.26 → 胶囊顶沿 0.42 → 一路保持 0.42
+ * 到屏幕底(覆盖胶囊两侧与悬浮间距,不再有实底把内容盖死)。
+ */
+export function buildSoftCapsuleFadeStops(heightPx: number, offsetFromBottom: number): FadeStop[] {
+  const total = heightPx + offsetFromBottom
+  if (total <= 0) return [{ offsetPct: 0, opacity: 0 }]
+  const pct = (px: number) => round4((px / total) * 100)
+  return [
+    { offsetPct: 0, opacity: 0 },
+    { offsetPct: pct(heightPx * CAPSULE_FADE_CLEAR_UNTIL), opacity: 0 },
+    { offsetPct: pct(heightPx * CAPSULE_FADE_MID_AT), opacity: BAR_HALO_MID_OPACITY },
+    { offsetPct: pct(heightPx), opacity: BAR_HALO_MAX_OPACITY },
+    { offsetPct: 100, opacity: BAR_HALO_MAX_OPACITY },
+  ]
+}
+
+/**
+ * 透明顶栏四周柔光遮罩(从屏幕顶端往下):页头胶囊高度内维持最大浓度,壳底往下
+ * 以与底栏镜像对称的 55% / 22% 停点溶到 0,余下 22% 全透明;两侧与底部都透出正文。
+ */
+export function buildSoftTopBarFadeStops(
+  barHeightPx: number,
+  fadePx: number = CAPSULE_FADE_HEIGHT_PX,
+): FadeStop[] {
+  const total = barHeightPx + fadePx
+  if (total <= 0) return [{ offsetPct: 0, opacity: 0 }]
+  const pct = (px: number) => round4((px / total) * 100)
+  return [
+    { offsetPct: 0, opacity: BAR_HALO_MAX_OPACITY },
+    { offsetPct: pct(barHeightPx), opacity: BAR_HALO_MAX_OPACITY },
+    {
+      offsetPct: pct(barHeightPx + fadePx * (1 - CAPSULE_FADE_MID_AT)),
+      opacity: BAR_HALO_MID_OPACITY,
+    },
+    {
+      offsetPct: pct(barHeightPx + fadePx * (1 - CAPSULE_FADE_CLEAR_UNTIL)),
+      opacity: 0,
+    },
+    { offsetPct: 100, opacity: 0 },
   ]
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

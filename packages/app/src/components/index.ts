@@ -29,9 +29,9 @@ export type { PageShellProps } from './PageShell'
 export { HEADER_HEIGHT_PX, HEADER_INSET_PX, PageHeader, HeaderSurface } from './PageHeader'
 export type { PageHeaderProps, HeaderSurfaceProps } from './PageHeader'
 
-/** 页头底边渐隐遮罩:共享 PageFrame(三端同一份渲染)使用的「页面底色→透明」遮罩,数值取 bottom-fade-spec */
-export { EdgeFadeMask } from './EdgeFadeMask'
-export type { EdgeFadeMaskProps } from './EdgeFadeMask'
+/** 透明悬浮栏四周柔光遮罩:顶栏(PageFrame / NavChrome)与底栏(BottomFadeMask)共用同一枚半透明渲染件 */
+export { BarHaloMask } from './BarHaloMask'
+export type { BarHaloMaskProps } from './BarHaloMask'
 
 export { ScrollJumpButton } from './ScrollJumpButton'
 export type { ScrollJumpButtonProps } from './ScrollJumpButton'

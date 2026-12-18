@@ -4,25 +4,24 @@
 import { View } from 'react-native'
 import Svg, { Defs, LinearGradient, Stop, Rect } from 'react-native-svg'
 import { tokens } from '../theme/active-tokens'
+import { BarHaloMask } from '@ihui/rn-app'
 import {
   EDGE_FADE_HEIGHT_PX,
   CAPSULE_FADE_HEIGHT_PX,
   buildEdgeFadeStops,
-  buildCapsuleFadeStops,
 } from '@ihui/shared/ui/bottom-fade-spec'
 
 /**
  * 滚动边缘淡出遮罩(mobile-rn 端;RN 不支持 CSS mask-image,用 react-native-svg 实现)
  *
  * 两种模式:
- * 1) 多端一致「边缘渐变覆盖层」(不传 offsetFromBottom,2026-11-10 与 Web 端定稿同规格):
- *    贴父容器上/下边缘(edge,默认 bottom)的一条纯线性渐变 —— 边缘实底色 → 内侧完全透明,
- *    无实底平台,默认高 24px(heightPx)。pointerEvents 穿透,不挡滚动与点击。
- *    「该方向是否确有溢出」由宿主判定,本组件只负责「显示即贴边」。
- * 2) 旧「悬浮胶囊上方」模式(传 offsetFromBottom,TabBar 胶囊场景在用):保留已定稿的
- *    实底平台几何(前 22% 透明 → 约 55% 处 0.7 → 实底一路铺到屏幕底),行为与视觉不变。
+ * 1) 多端一致「边缘渐变覆盖层」(不传 offsetFromBottom):贴父容器上/下边缘的一条纯线性
+ *    渐变 —— 边缘实底色 → 内侧完全透明,高 24px(heightPx)。用于聊天等滚动视口的硬边过渡。
+ * 2) 悬浮胶囊四周柔光遮罩(传 offsetFromBottom,TabBar 在用):落到共享 `BarHaloMask`
+ *    anchor='bottom' —— 页底色半透明(封顶 0.42)从 90px 外渐浓到胶囊顶沿,胶囊两侧与
+ *    悬浮间距维持半透明浓度,内容从遮罩下经过仍看得见(2026-12-18 李总要求不再不透明)。
+ * 几何与停点单一源:见 `@ihui/shared/ui/bottom-fade-spec`。
  */
-// 几何与停点单一源:见 `@ihui/shared/ui/bottom-fade-spec`(2026-12-01 收口,数值零变化)
 
 export interface BottomFadeMaskProps {
   /** 旧胶囊模式:渐变段底边距屏幕底的距离(px)= 胶囊悬浮量 + 胶囊高(即胶囊顶沿)。传入即走旧几何 */
@@ -73,33 +72,8 @@ export default function BottomFadeMask({
     )
   }
 
-  // ── 旧胶囊模式(以下逐字节保持 2026-11-04 定稿几何,勿动)──
-  // 渐变段仍只占 `height`,但本体一路铺到屏幕底:胶囊下方的悬浮间距(floatGap)此前没有任何
-  // 覆盖层,滚动内容经过时会在胶囊底边形成硬切(2026-11-04 机主实拍点名「底部那一小段没被覆盖上」)。
-  const total = height + offsetFromBottom
-  const capsuleStops = buildCapsuleFadeStops(height, offsetFromBottom)
+  // 悬浮胶囊四周:共享 BarHaloMask 半透明柔光遮罩(页底色封顶 0.42,内容透出可见)
   return (
-    <View
-      style={{
-        position: 'absolute',
-        left: 0,
-        right: 0,
-        bottom: 0,
-        height: total,
-        pointerEvents: 'none',
-      }}
-    >
-      <Svg width="100%" height="100%">
-        <Defs>
-          <LinearGradient id="ihuiBottomFade" x1="0" y1="0" x2="0" y2="1">
-            {/* 五停点由 bottom-fade-spec 统一给出:前 22% 透明 → 55% 处 0.7 → 实底一路铺到屏幕底 */}
-            {capsuleStops.map((s, i) => (
-              <Stop key={i} offset={`${s.offsetPct}%`} stopColor={bg} stopOpacity={s.opacity} />
-            ))}
-          </LinearGradient>
-        </Defs>
-        <Rect x="0" y="0" width="100%" height="100%" fill="url(#ihuiBottomFade)" />
-      </Svg>
-    </View>
+    <BarHaloMask anchor="bottom" offsetFromBottom={offsetFromBottom} fadePx={height} color={bg} />
   )
 }

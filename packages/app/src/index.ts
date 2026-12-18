@@ -663,9 +663,9 @@ export { PageShell } from './components'
 export type { PageShellProps } from './components'
 export { HEADER_HEIGHT_PX, HEADER_INSET_PX, PageHeader, HeaderSurface } from './components'
 export type { PageHeaderProps, HeaderSurfaceProps } from './components'
-/** 页头底边渐隐遮罩:共享 PageFrame(三端同一份渲染)使用的「页面底色→透明」遮罩,数值取 bottom-fade-spec */
-export { EdgeFadeMask } from './components'
-export type { EdgeFadeMaskProps } from './components'
+/** 透明悬浮栏四周柔光遮罩:顶栏(PageFrame / NavChrome)与底栏(BottomFadeMask)共用同一枚半透明渲染件 */
+export { BarHaloMask } from './components'
+export type { BarHaloMaskProps } from './components'
 
 /** 滚动方向浮动按钮(返回顶部 / 跳到最新):RN 端唯一实现,几何与外观取自 @ihui/shared/ui 单一源 */
 export { ScrollJumpButton } from './components'
