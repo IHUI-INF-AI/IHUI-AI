@@ -12,7 +12,9 @@
  *   2. `<corepack>/v1/pnpm/<version>/dist/pnpm.mjs` —— 兜底覆盖直接执行 dist 的调用,文件开头
  *      先加载同一守卫(已加载过时 ESM 缓存自动跳过);
  *   3. `<corepack>/v1/pnpm/<version>/dist/pnpm.cjs` —— pnpm 9.x 的 CJS 入口,用 require() 同步
- *      加载无顶层 await 的同一守卫(Node >=22.13 原生支持 require(esm))。
+ *      加载无顶层 await 的同一守卫(Node >=22.13 原生支持 require(esm));
+ *   4. `<corepack>/v1/pnpm/<version>/artifacts/exe/dist/pnpm.mjs` —— corepack 实际执行的独立
+ *      发行版入口(11.18.0 走这里)。
  *
  * 守卫脚本 = `scripts/lib/pnpm-entry-guard.mjs`;锁逻辑单一真相源 =
  * `scripts/lib/install-lock.mjs`。只在 IHUI-AI 仓库内且会改动 node_modules 的 pnpm 命令上抢锁,
@@ -83,12 +85,17 @@ function injectionBlock(cjs = false) {
   // 必须保留 shebang 在 bin/pnpm.mjs 第一行:插入点由 applyInjection 处理
   // CJS 入口用 require() 同步加载无顶层 await 的 ESM 守卫(Node >=22.13 原生支持 require(esm)),
   // 保证在 pnpm 读取/清理 node_modules 之前完成抢锁。
+  // 守卫加载失败时:若当前目录位于 IHUI-AI 仓库内则 fail-closed(exit 1),绝不放行无锁安装;
+  // 仓库外目录保持原样放行,不影响其他项目。
   const load = cjs
     ? `require(${JSON.stringify(GUARD_FILE)})`
     : `await import(${JSON.stringify(guardUrl())})`
+  const failClosed = cjs
+    ? `try { const _fs = require('node:fs'); const _path = require('node:path'); let _d = process.cwd(); for (let _i = 0; _i < 40; _i += 1) { try { if (_fs.existsSync(_path.join(_d, 'pnpm-workspace.yaml')) && JSON.parse(_fs.readFileSync(_path.join(_d, 'package.json'), 'utf8')).name === 'ihui-ai') process.exit(1) } catch {} const _up = _path.dirname(_d); if (_up === _d) break; _d = _up } } catch {}`
+    : `try { const _fs = await import('node:fs'); const _path = await import('node:path'); let _d = process.cwd(); for (let _i = 0; _i < 40; _i += 1) { try { if (_fs.existsSync(_path.join(_d, 'pnpm-workspace.yaml')) && JSON.parse(_fs.readFileSync(_path.join(_d, 'package.json'), 'utf8')).name === 'ihui-ai') process.exit(1) } catch {} const _up = _path.dirname(_d); if (_up === _d) break; _d = _up } } catch {}`
   return [
     START_MARK,
-    `try { ${load} } catch (err) { console.error('[install-guard] 入口守卫加载失败:', err && err.message ? err.message : err) }`,
+    `try { ${load} } catch (err) { console.error('[install-guard] 入口守卫加载失败:', err && err.message ? err.message : err); ${failClosed} }`,
     END_MARK,
   ].join('\n')
 }

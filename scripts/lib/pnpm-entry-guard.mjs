@@ -50,13 +50,37 @@ if (root) {
       }
     }
     if (!outerGuarded) {
-      const acquired = lock.acquireLock(root, {
+      const meta = {
         pid: process.pid,
         cwd: process.cwd(),
         argv: args,
         command: verdict.command,
         kind: 'pnpm-entry',
-      })
+      }
+      let acquired = lock.acquireLock(root, meta)
+      if (!acquired.ok) {
+        const rawWait = Number(process.env.IHUI_PNPM_INSTALL_LOCK_WAIT_MS ?? 120_000)
+        const waitMs = Number.isFinite(rawWait) && rawWait > 0 ? rawWait : 0
+        const deadline = Date.now() + waitMs
+        let announced = false
+        const sleepCell = new Int32Array(new SharedArrayBuffer(4))
+        while (!acquired.ok && Date.now() < deadline) {
+          const holder = acquired.holder
+          if (!holder || !lock.isProcessAlive(holder.pid)) {
+            // 持有者已死:acquireLock 会自行回收后重试,不需要等待
+            acquired = lock.acquireLock(root, meta)
+            continue
+          }
+          if (!announced) {
+            announced = true
+            console.error(
+              `[install-guard] 另一个 pnpm 安装正在运行,本次等待其完成(最多 ${Math.ceil(waitMs / 1000)} 秒):${lock.describeHolder(holder)}`,
+            )
+          }
+          Atomics.wait(sleepCell, 0, 0, 500)
+          acquired = lock.acquireLock(root, meta)
+        }
+      }
       if (!acquired.ok) {
         console.error(
           [
@@ -65,6 +89,7 @@ if (root) {
             `  持有者:${lock.describeHolder(acquired.holder)}`,
             '  原因:多个 pnpm install 并发会互相清空 node_modules/.pnpm,实测导致 150+ 个包实体残缺、四端类型检查假错、dev server 500。',
             '  处理:等上面的安装结束后重跑;查看状态 `node scripts/install-guard.mjs --status`;若确认持有者已死执行 `node scripts/install-guard.mjs --prune`。',
+            '  也支持设置 IHUI_PNPM_INSTALL_LOCK_WAIT_MS 调整自动等待时长(默认 120000 毫秒)。',
           ].join('\n'),
         )
         process.exit(1)

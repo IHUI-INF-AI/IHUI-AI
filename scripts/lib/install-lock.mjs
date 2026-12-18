@@ -42,10 +42,14 @@ const MUTATING_COMMANDS = new Set([
   'rb',
   'fetch',
   'prune',
+  'clean',
   'link',
+  'ln',
   'unlink',
   'patch',
   'patch-commit',
+  'patch-remove',
+  'approve-builds',
   'deploy',
   'import',
 ])
@@ -101,7 +105,15 @@ function classifyPnpmCommand(args) {
     // 不带任何子命令的 `pnpm`(或只带 --frozen-lockfile/--offline 等安装选项)等价于 install
     return { mutating: true, command: 'install' }
   }
-  return { mutating: MUTATING_COMMANDS.has(command), command }
+  if (MUTATING_COMMANDS.has(command)) return { mutating: true, command }
+  // store prune / store add 会改全局内容寻址仓库;audit --fix 会改 lockfile 与 node_modules
+  if (command === 'store' && (positional[1] === 'prune' || positional[1] === 'add')) {
+    return { mutating: true, command: `store ${positional[1]}` }
+  }
+  if (command === 'audit' && list.some((arg) => String(arg) === '--fix')) {
+    return { mutating: true, command: 'audit --fix' }
+  }
+  return { mutating: false, command }
 }
 
 /**
