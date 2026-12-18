@@ -14,7 +14,6 @@ import {
 } from './progress-sections/failed-agent-summary'
 import {
   FAILURE_KIND_META,
-  FAILURE_SOURCE_LABEL,
   FAILURE_SOURCE_META,
   KNOWN_FAILURE_KINDS,
   KNOWN_FAILURE_SOURCES,
@@ -36,7 +35,7 @@ export interface SubagentBatchStats {
 }
 
 export interface AgentTaskSubagentBatchProps {
-  t: (key: string) => string
+  t: (key: string, values?: Record<string, string | number>) => string
   stats: SubagentBatchStats
   batchCollapsed: boolean
   onBatchCollapsedChange: (next: boolean) => void
@@ -89,12 +88,11 @@ export function AgentTaskSubagentBatch(props: AgentTaskSubagentBatchProps) {
         >
           <span className="inline-flex shrink-0 items-center gap-1">
             <Timer className="h-3 w-3" aria-hidden />
-            瓶颈:
+            {t('subagentUi.bottleneck')}
           </span>
           <span className="shrink-0 font-mono">{stats.bottleneck.handle}</span>
           <span className="shrink-0 text-muted-foreground/60">
-            已跑
-            {formatDuration(bottleneckLiveMs ?? stats.bottleneck.elapsedMs)}
+            {t('subagentUi.elapsed')} {formatDuration(bottleneckLiveMs ?? stats.bottleneck.elapsedMs)}
           </span>
         </div>
       )}
@@ -106,13 +104,13 @@ export function AgentTaskSubagentBatch(props: AgentTaskSubagentBatchProps) {
         >
           {stats.totalTokens > 0 && (
             <span className="shrink-0 tabular-nums">
-              总 token:
+              {t('subagentUi.totalTokens')}
               <span className="font-medium">{formatTokenCount(stats.totalTokens)}</span>
             </span>
           )}
           {stats.avgDurationMs !== null && (
             <span className="shrink-0 tabular-nums">
-              平均耗时:
+              {t('subagentUi.avgDuration')}
               <span className="font-medium">{formatDuration(stats.avgDurationMs)}</span>
             </span>
           )}
@@ -128,13 +126,14 @@ export function AgentTaskSubagentBatch(props: AgentTaskSubagentBatchProps) {
           className="mx-1.5 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md bg-destructive/[0.06] px-2 py-0.5 text-size-badge text-destructive/80"
           data-testid="subagent-batch-failure-dist"
         >
-          <span className="shrink-0">失败模式:</span>
+          <span className="shrink-0">{t('subagentUi.failureMode')}</span>
           {Object.entries(stats.failureKindDist)
             .filter(([kind]) => KNOWN_FAILURE_KINDS.has(kind))
             .map(([kind, count]) => {
               const meta = FAILURE_KIND_META[kind]
               if (!meta) return null
-              const ariaLabel = `${meta.label} 失败 ${count} 个,激活定位首个`
+              const label = t(meta.labelKey)
+              const ariaLabel = t('subagentUi.failedBadgeAria', { label, count })
               return (
                 <Button
                   variant="bare"
@@ -146,11 +145,11 @@ export function AgentTaskSubagentBatch(props: AgentTaskSubagentBatchProps) {
                     meta.tone,
                   )}
                   data-testid={`subagent-batch-failure-dist-${kind}`}
-                  title={`${meta.label}×${count} —— ${meta.advice}（点击或回车定位）`}
+                  title={t('subagentUi.failedBadgeTitle', { label, count, advice: t(meta.adviceKey) })}
                   aria-label={ariaLabel}
                   onClick={() => onJumpFailedByKind(kind)}
                 >
-                  {meta.label} ×{count}
+                  {label} ×{count}
                 </Button>
               )
             })}
@@ -166,27 +165,32 @@ export function AgentTaskSubagentBatch(props: AgentTaskSubagentBatchProps) {
           className="mx-1.5 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md bg-destructive/[0.06] px-2 py-0.5 text-size-badge text-destructive/80"
           data-testid="subagent-batch-failure-source-dist"
         >
-          <span className="shrink-0">失败来源:</span>
+          <span className="shrink-0">{t('subagentUi.failureSource')}</span>
           {Object.entries(stats.failureSourceDist)
             .filter(([source]) => KNOWN_FAILURE_SOURCES.has(source))
-            .map(([source, count]) => (
-              <Button
-                variant="bare"
-                key={source}
-                type="button"
-                className={cn(
-                  'h-auto',
-                  'shrink-0 cursor-pointer rounded-md border border-stroke-subtle px-1 py-0.5 tabular-nums transition-colors hover:bg-muted',
-                  FAILURE_SOURCE_META[source]?.tone,
-                )}
-                data-testid={`subagent-batch-failure-source-dist-${source}`}
-                title={`${FAILURE_SOURCE_LABEL[source]}×${count} —— 失败发生在「${FAILURE_SOURCE_LABEL[source]}」环节（点击或回车定位）`}
-                aria-label={`${FAILURE_SOURCE_LABEL[source]} 失败 ${count} 个,激活定位首个`}
-                onClick={() => onJumpFailedBySource(source)}
-              >
-                {FAILURE_SOURCE_LABEL[source]} ×{count}
-              </Button>
-            ))}
+            .map(([source, count]) => {
+              const sourceMeta = FAILURE_SOURCE_META[source]
+              if (!sourceMeta) return null
+              const label = t(sourceMeta.labelKey)
+              return (
+                <Button
+                  variant="bare"
+                  key={source}
+                  type="button"
+                  className={cn(
+                    'h-auto',
+                    'shrink-0 cursor-pointer rounded-md border border-stroke-subtle px-1 py-0.5 tabular-nums transition-colors hover:bg-muted',
+                    sourceMeta.tone,
+                  )}
+                  data-testid={`subagent-batch-failure-source-dist-${source}`}
+                  title={t('subagentUi.sourceBadgeTitle', { label, count })}
+                  aria-label={t('subagentUi.failedBadgeAria', { label, count })}
+                  onClick={() => onJumpFailedBySource(source)}
+                >
+                  {label} ×{count}
+                </Button>
+              )
+            })}
         </div>
       )}
       {/* 深化Q+R:失败子代理折叠态归因行 —— 不展开批次即知"谁挂了+为什么"。
@@ -202,9 +206,9 @@ export function AgentTaskSubagentBatch(props: AgentTaskSubagentBatchProps) {
             const row = (
               <>
                 <span className="shrink-0 font-mono">{f.handle}</span>
-                {f.kindLabel && (
+                {f.kindKey && (
                   <span className="shrink-0 rounded-md bg-muted/60 px-1 py-0.5 font-medium">
-                    {f.kindLabel}
+                    {t(f.kindKey)}
                   </span>
                 )}
                 {f.reason && <span className="break-all">{f.reason}</span>}
@@ -218,7 +222,7 @@ export function AgentTaskSubagentBatch(props: AgentTaskSubagentBatchProps) {
                   type="button"
                   onClick={() => onBatchCollapsedChange(false)}
                   className="flex w-full flex-wrap items-center gap-x-1.5 rounded-md px-0.5 py-0.5 text-left transition-colors hover:bg-destructive/10"
-                  aria-label={`查看失败子代理 ${f.handle} 详情`}
+                  aria-label={t('subagentUi.viewFailedAria', { handle: f.handle })}
                   data-testid={`subagent-batch-failed-${f.id}`}
                 >
                   {row}
@@ -238,7 +242,9 @@ export function AgentTaskSubagentBatch(props: AgentTaskSubagentBatchProps) {
           })}
           {failedSummaries.length > FAILED_SUMMARY_MAX && (
             <div className="pl-1 text-muted-foreground/60">
-              还有 {failedSummaries.length - FAILED_SUMMARY_MAX} 个失败(展开查看全部)
+              {t('subagentUi.moreFailed', {
+                count: failedSummaries.length - FAILED_SUMMARY_MAX,
+              })}
             </div>
           )}
         </div>

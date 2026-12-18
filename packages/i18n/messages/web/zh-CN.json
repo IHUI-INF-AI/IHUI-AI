@@ -8573,7 +8573,7 @@
         "title": "Subagent 派单",
         "toolCallsCount": "{n}次",
         "toolCallsTitle": "{n} 次工具调用",
-        "toolsCount": "工具调用({n})"
+        "toolsCount": "工具调用 ({n})"
       },
       "subagentBatch": "子代理批次",
       "tabInline": "对话",
@@ -9691,6 +9691,63 @@
           "retry": "重试",
           "inspect": "查看详情"
         }
+      },
+      "failureKind": {
+        "rate_limited": {
+          "label": "限流",
+          "advice": "窗口滑过后重发可能成功"
+        },
+        "transient": {
+          "label": "瞬时故障",
+          "advice": "重发可能成功"
+        },
+        "credentials_rejected": {
+          "label": "凭据被拒",
+          "advice": "同路重发必败，需重新登录/换凭据"
+        },
+        "endpoint_unavailable": {
+          "label": "端点不可用",
+          "advice": "需换一条路径，等不好"
+        },
+        "contract_mismatch": {
+          "label": "契约不匹配",
+          "advice": "确定失败，重发与换路均无效"
+        },
+        "aborted": {
+          "label": "已放弃",
+          "advice": "调用方主动放弃，非失败"
+        }
+      },
+      "failureSource": {
+        "provider": "上游模型",
+        "runtime": "本地运行时",
+        "network": "网络",
+        "tool": "工具调用"
+      },
+      "subagentUi": {
+        "bottleneck": "瓶颈:",
+        "elapsed": "已跑",
+        "totalTokens": "总 token:",
+        "avgDuration": "平均耗时:",
+        "failureMode": "失败模式:",
+        "failureSource": "失败来源:",
+        "failedBadgeTitle": "{label}×{count} —— {advice}（点击或回车定位）",
+        "failedBadgeAria": "{label} 失败 {count} 个，激活定位首个",
+        "sourceBadgeTitle": "{label}×{count} —— 失败发生在「{label}」环节（点击或回车定位）",
+        "viewFailedAria": "查看失败子代理 {handle} 详情",
+        "moreFailed": "还有 {count} 个失败（展开查看全部）",
+        "phaseThinking": "思考中",
+        "phaseToolCall": "调用工具",
+        "phaseToolResult": "工具结果",
+        "phaseOutputReady": "输出就绪",
+        "toolFailedSummary": "工具 {error}/{total} 失败",
+        "toolError": "失败: {error}",
+        "weakAttribution": "ⓘ 归因来自间接线索，仅供参考（待确认）",
+        "toolCallsHeading": "工具调用 ({count})",
+        "successRate": "成功率 {rate}%",
+        "phaseLabel": "阶段",
+        "roundLabel": "轮次",
+        "toolLabel": "工具"
       }
     },
     "permissionConfirm": {

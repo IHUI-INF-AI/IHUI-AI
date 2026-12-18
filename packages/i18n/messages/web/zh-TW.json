@@ -8573,7 +8573,7 @@
         "title": "Subagent 派單",
         "toolCallsCount": "{n}次",
         "toolCallsTitle": "{n} 次工具調用",
-        "toolsCount": "工具調用({n})"
+        "toolsCount": "工具調用 ({n})"
       },
       "subagentBatch": "子代理批次",
       "tabInline": "對話",
@@ -9691,6 +9691,63 @@
           "retry": "重試",
           "inspect": "檢視詳情"
         }
+      },
+      "failureKind": {
+        "rate_limited": {
+          "label": "限流",
+          "advice": "視窗滑過後重發可能成功"
+        },
+        "transient": {
+          "label": "瞬時故障",
+          "advice": "重發可能成功"
+        },
+        "credentials_rejected": {
+          "label": "憑證被拒",
+          "advice": "同路重發必敗，需重新登入/換憑證"
+        },
+        "endpoint_unavailable": {
+          "label": "端點不可用",
+          "advice": "需換一條路徑，等待無效"
+        },
+        "contract_mismatch": {
+          "label": "契約不匹配",
+          "advice": "確定失敗，重發與換路均無效"
+        },
+        "aborted": {
+          "label": "已放棄",
+          "advice": "呼叫方主動放棄，非失敗"
+        }
+      },
+      "failureSource": {
+        "provider": "上游模型",
+        "runtime": "本機執行環境",
+        "network": "網路",
+        "tool": "工具調用"
+      },
+      "subagentUi": {
+        "bottleneck": "瓶頸:",
+        "elapsed": "已跑",
+        "totalTokens": "總 token:",
+        "avgDuration": "平均耗時:",
+        "failureMode": "失敗模式:",
+        "failureSource": "失敗來源:",
+        "failedBadgeTitle": "{label}×{count} —— {advice}（點擊或按 Enter 定位）",
+        "failedBadgeAria": "{label} 失敗 {count} 個，啟動定位首個",
+        "sourceBadgeTitle": "{label}×{count} —— 失敗發生在「{label}」環節（點擊或按 Enter 定位）",
+        "viewFailedAria": "查看失敗子代理 {handle} 詳情",
+        "moreFailed": "還有 {count} 個失敗（展開查看全部）",
+        "phaseThinking": "思考中",
+        "phaseToolCall": "調用工具",
+        "phaseToolResult": "工具結果",
+        "phaseOutputReady": "輸出就緒",
+        "toolFailedSummary": "工具 {error}/{total} 失敗",
+        "toolError": "失敗: {error}",
+        "weakAttribution": "ⓘ 歸因來自間接線索，僅供參考（待確認）",
+        "toolCallsHeading": "工具調用 ({count})",
+        "successRate": "成功率 {rate}%",
+        "phaseLabel": "階段",
+        "roundLabel": "輪次",
+        "toolLabel": "工具"
       }
     },
     "permissionConfirm": {

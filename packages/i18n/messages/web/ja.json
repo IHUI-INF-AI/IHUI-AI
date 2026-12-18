@@ -9721,6 +9721,63 @@
           "retry": "再試行",
           "inspect": "詳細を表示"
         }
+      },
+      "failureKind": {
+        "rate_limited": {
+          "label": "レート制限",
+          "advice": "ウィンドウが過ぎてから再送すると成功する可能性があります"
+        },
+        "transient": {
+          "label": "一時的障害",
+          "advice": "再送すると成功する可能性があります"
+        },
+        "credentials_rejected": {
+          "label": "認証情報が拒否されました",
+          "advice": "同じ経路での再送は必ず失敗します。再ログインまたは認証情報の切り替えが必要です"
+        },
+        "endpoint_unavailable": {
+          "label": "エンドポイント利用不可",
+          "advice": "別の経路に切り替えてください。待っても改善しません"
+        },
+        "contract_mismatch": {
+          "label": "契約不一致",
+          "advice": "確定失敗です。再送や経路変更は無効です"
+        },
+        "aborted": {
+          "label": "中止済み",
+          "advice": "呼び出し元が意図的に中止しました（失敗ではありません）"
+        }
+      },
+      "failureSource": {
+        "provider": "上流モデル",
+        "runtime": "ローカルランタイム",
+        "network": "ネットワーク",
+        "tool": "ツール呼び出し"
+      },
+      "subagentUi": {
+        "bottleneck": "ボトルネック:",
+        "elapsed": "実行時間",
+        "totalTokens": "合計 token:",
+        "avgDuration": "平均所要時間:",
+        "failureMode": "失敗モード:",
+        "failureSource": "失敗元:",
+        "failedBadgeTitle": "{label}×{count} —— {advice}（クリックまたは Enter で移動）",
+        "failedBadgeAria": "{label} 失敗 {count} 件、有効化して最初の項目へ移動",
+        "sourceBadgeTitle": "{label}×{count} ——「{label}」で失敗（クリックまたは Enter で移動）",
+        "viewFailedAria": "失敗したサブエージェント {handle} の詳細を表示",
+        "moreFailed": "ほかに {count} 件失敗（展開してすべて表示）",
+        "phaseThinking": "思考中",
+        "phaseToolCall": "ツール呼び出し",
+        "phaseToolResult": "ツール結果",
+        "phaseOutputReady": "出力準備完了",
+        "toolFailedSummary": "ツール {error}/{total} 件失敗",
+        "toolError": "失敗: {error}",
+        "weakAttribution": "ⓘ 帰因は間接的な手がかりに基づく参考情報です（要確認）",
+        "toolCallsHeading": "ツール呼び出し ({count})",
+        "successRate": "成功率 {rate}%",
+        "phaseLabel": "フェーズ",
+        "roundLabel": "ラウンド",
+        "toolLabel": "ツール"
       }
     },
     "permissionConfirm": {

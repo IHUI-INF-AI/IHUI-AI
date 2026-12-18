@@ -9691,6 +9691,63 @@
           "retry": "Retry",
           "inspect": "View Details"
         }
+      },
+      "failureKind": {
+        "rate_limited": {
+          "label": "Rate limited",
+          "advice": "Retrying after the window passes may succeed"
+        },
+        "transient": {
+          "label": "Transient failure",
+          "advice": "Retrying may succeed"
+        },
+        "credentials_rejected": {
+          "label": "Credentials rejected",
+          "advice": "Retrying the same path will fail; sign in again or switch credentials"
+        },
+        "endpoint_unavailable": {
+          "label": "Endpoint unavailable",
+          "advice": "Use another path; waiting won't help"
+        },
+        "contract_mismatch": {
+          "label": "Contract mismatch",
+          "advice": "Definite failure; retrying or switching paths won't help"
+        },
+        "aborted": {
+          "label": "Aborted",
+          "advice": "Cancelled by the caller; not a failure"
+        }
+      },
+      "failureSource": {
+        "provider": "Upstream model",
+        "runtime": "Local runtime",
+        "network": "Network",
+        "tool": "Tool call"
+      },
+      "subagentUi": {
+        "bottleneck": "Bottleneck:",
+        "elapsed": "Elapsed",
+        "totalTokens": "Total tokens:",
+        "avgDuration": "Avg duration:",
+        "failureMode": "Failure mode:",
+        "failureSource": "Failure source:",
+        "failedBadgeTitle": "{label}×{count} — {advice} (click or press Enter to locate)",
+        "failedBadgeAria": "{label}: {count} failed. Activate to locate the first.",
+        "sourceBadgeTitle": "{label}×{count} — failed at「{label}」(click or press Enter to locate)",
+        "viewFailedAria": "View details for failed subagent {handle}",
+        "moreFailed": "{count} more failed (expand to view all)",
+        "phaseThinking": "Thinking",
+        "phaseToolCall": "Calling tool",
+        "phaseToolResult": "Tool result",
+        "phaseOutputReady": "Output ready",
+        "toolFailedSummary": "Tools {error}/{total} failed",
+        "toolError": "Failed: {error}",
+        "weakAttribution": "ⓘ Attribution comes from indirect clues and is for reference only (to be confirmed)",
+        "toolCallsHeading": "Tool calls ({count})",
+        "successRate": "Success rate {rate}%",
+        "phaseLabel": "Phase",
+        "roundLabel": "Round",
+        "toolLabel": "Tool"
       }
     },
     "permissionConfirm": {

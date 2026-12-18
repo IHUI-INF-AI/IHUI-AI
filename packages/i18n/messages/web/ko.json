@@ -9721,6 +9721,63 @@
           "retry": "다시 시도",
           "inspect": "상세 보기"
         }
+      },
+      "failureKind": {
+        "rate_limited": {
+          "label": "속도 제한",
+          "advice": "윈도가 지나간 후 다시 보내면 성공할 수 있음"
+        },
+        "transient": {
+          "label": "일시적 오류",
+          "advice": "다시 보내면 성공할 수 있음"
+        },
+        "credentials_rejected": {
+          "label": "자격 증명 거부됨",
+          "advice": "같은 경로로 다시 보내면 실패하므로 다시 로그인하거나 자격 증명을 바꾸세요"
+        },
+        "endpoint_unavailable": {
+          "label": "엔드포인트 사용 불가",
+          "advice": "다른 경로로 전환해야 하며 기다려도 해결되지 않음"
+        },
+        "contract_mismatch": {
+          "label": "계약 불일치",
+          "advice": "확정 실패이며 재전송이나 경로 변경 모두 무효"
+        },
+        "aborted": {
+          "label": "중단됨",
+          "advice": "호출자가 자발적으로 중단함(실패 아님)"
+        }
+      },
+      "failureSource": {
+        "provider": "업스트림 모델",
+        "runtime": "로컬 런타임",
+        "network": "네트워크",
+        "tool": "도구 호출"
+      },
+      "subagentUi": {
+        "bottleneck": "병목:",
+        "elapsed": "경과",
+        "totalTokens": "총 토큰:",
+        "avgDuration": "평균 소요:",
+        "failureMode": "실패 모드:",
+        "failureSource": "실패 출처:",
+        "failedBadgeTitle": "{label}×{count} — {advice}(클릭 또는 Enter로 이동)",
+        "failedBadgeAria": "{label} 실패 {count}개, 활성화하여 첫 항목으로 이동",
+        "sourceBadgeTitle": "{label}×{count} — 「{label}」 단계에서 실패(클릭 또는 Enter로 이동)",
+        "viewFailedAria": "실패한 서브에이전트 {handle} 상세 보기",
+        "moreFailed": "실패 {count}개 더 있음(펼쳐서 모두 보기)",
+        "phaseThinking": "생각 중",
+        "phaseToolCall": "도구 호출",
+        "phaseToolResult": "도구 결과",
+        "phaseOutputReady": "출력 준비 완료",
+        "toolFailedSummary": "도구 {error}/{total} 실패",
+        "toolError": "실패: {error}",
+        "weakAttribution": "ⓘ 추론은 간접 단서에 기반한 참고 정보입니다(확인 대기)",
+        "toolCallsHeading": "도구 호출 ({count})",
+        "successRate": "성공률 {rate}%",
+        "phaseLabel": "단계",
+        "roundLabel": "라운드",
+        "toolLabel": "도구"
       }
     },
     "permissionConfirm": {

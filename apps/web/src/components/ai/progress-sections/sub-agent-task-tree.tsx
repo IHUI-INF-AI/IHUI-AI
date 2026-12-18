@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import {
   Bot,
   ChevronRight,
@@ -22,7 +23,7 @@ import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { MENU_ITEM_CLASS, MENU_ITEM_ICON_CLASS } from '@/lib/menu-item'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { Checklist, type ChecklistItemData } from './checklist'
-import { FAILURE_KIND_META, FAILURE_SOURCE_LABEL } from './failure-kind-meta'
+import { FAILURE_KIND_META, FAILURE_SOURCE_META } from './failure-kind-meta'
 import { toolArgsSummary } from './tool-args-summary'
 import {
   SUBAGENT_COLOR_CLASS,
@@ -117,6 +118,7 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
   'data-testid': testId,
   enableContextMenu = true,
 }: SubAgentTaskTreeProps) {
+  const t = useTranslations('ai.pane')
   const [collapsed, setCollapsed] = React.useState(defaultCollapsed)
   const [menu, setMenu] = React.useState<SubAgentContextMenuState>({
     visible: false,
@@ -144,16 +146,19 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
   // 改进B(2026-11-17):细粒度阶段进度 —— 消费 Subagent.progressPhase/progressIteration/progressTool
   // (由 use-agent-progress.ts extractSubagentsFromEvents 从 subagent_progress SSE 帧实时写入)。
   const PHASE_LABEL: Record<NonNullable<Subagent['progressPhase']>, string> = {
-    thinking: '思考中',
-    tool_call: '调用工具',
-    tool_result: '工具结果',
-    output_ready: '输出就绪',
+    thinking: 'subagentUi.phaseThinking',
+    tool_call: 'subagentUi.phaseToolCall',
+    tool_result: 'subagentUi.phaseToolResult',
+    output_ready: 'subagentUi.phaseOutputReady',
   }
   // 深化D:失败归因分类(已知桶才出徽章+处置提示;unknown/缺席为 undefined)
   const failureMeta =
     subagent.failureKind && subagent.failureKind in FAILURE_KIND_META
       ? FAILURE_KIND_META[subagent.failureKind]
       : undefined
+  const failureSourceMeta = subagent.failureSource
+    ? FAILURE_SOURCE_META[subagent.failureSource]
+    : undefined
   // 深化E:工具调用累计次数 —— 优先用后端权威 toolCalls,缺省回退嵌套 tools 列表长度
   const toolCallCount = subagent.toolCalls ?? subagent.tools?.length ?? 0
   // 深化F:弱证据失败标记 —— failureAttributionStrong=false 表示归因来自弱文案(猜测),
@@ -168,7 +173,7 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
     if (total === 0) return null
     const success = tools.filter((t) => t.status === 'success').length
     const error = tools.filter((t) => t.status === 'error').length
-    const finished = success + error // 有终态的才进分母
+    const finished = success + error // only terminal states count in the denominator
     if (finished === 0) return { total, success, error, rate: null }
     return { total, success, error, rate: Math.round((success / finished) * 100) }
   }, [subagent.tools])
@@ -189,7 +194,7 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
             ? 'failed'
             : 'in_progress',
       meta: metaParts.length > 0 ? metaParts.join(' · ') : undefined,
-      description: tool.error ? `失败: ${tool.error}` : undefined,
+      description: tool.error ? t('subagentUi.toolError', { error: tool.error }) : undefined,
     }
   })
 
@@ -358,7 +363,7 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
             2026-11-21 定档:徽章不给 opacity 呼吸,amber 底色已足够显性(状态不得用透明度表达) */}
         {subagent.pendingApproval && (
           <span className="shrink-0 rounded-md bg-amber-500/15 px-1 py-0.5 text-size-badge text-amber-600">
-            待审批
+            {t('subagent.pendingApproval')}
           </span>
         )}
         <span className="flex-1" />
@@ -372,7 +377,7 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
             progressPhase 缺席(后端未发 progress 帧)时不造残标。 */}
         {isRunning && subagent.progressPhase && (
           <span className="shrink-0 rounded-md bg-primary/10 px-1 py-0.5 text-size-badge font-medium text-primary/90">
-            {PHASE_LABEL[subagent.progressPhase]}
+            {t(PHASE_LABEL[subagent.progressPhase])}
           </span>
         )}
         {/* 改进A:运行时显示实时秒表(liveElapsedMs),结束后显示后端权威 durationMs。
@@ -392,7 +397,7 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
         {/* 深化E:工具调用累计次数 —— 一眼看出子代理做了多少轮工具调用(与 tools.length 同步) */}
         {toolCallCount > 0 && (
           <span className="shrink-0 text-size-badge tabular-nums text-muted-foreground/60">
-            {toolCallCount}次
+            {t('subagent.toolCallsCount', { n: toolCallCount })}
           </span>
         )}
         {/* 深化S(2026-11-17):工具失败预警徽章 —— 折叠行直接预警"工具有失败",免展开。
@@ -403,7 +408,10 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
             className="shrink-0 rounded-md bg-red-500/10 px-1 py-0.5 text-size-badge font-medium tabular-nums text-red-500/90"
             data-testid={`subagent-tool-fail-flag-${subagent.id}`}
           >
-            工具 {toolStats.error}/{toolStats.total} 失败
+            {t('subagentUi.toolFailedSummary', {
+              error: toolStats.error,
+              total: toolStats.total,
+            })}
           </span>
         )}
       </TapTarget>
@@ -421,9 +429,9 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
           {failureMeta && (
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 pl-3.5">
               {/* 深化K:failureSource 标签 —— 独立于 failureKind,回答"是上游/网络/本地?" */}
-              {subagent.failureSource && FAILURE_SOURCE_LABEL[subagent.failureSource] && (
+              {failureSourceMeta && (
                 <span className="shrink-0 rounded-md border border-stroke-subtle px-1 py-0.5 text-muted-foreground">
-                  {FAILURE_SOURCE_LABEL[subagent.failureSource]}
+                  {t(failureSourceMeta.labelKey)}
                 </span>
               )}
               <span
@@ -432,15 +440,17 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
                   failureMeta.tone,
                 )}
               >
-                {failureMeta.label}
+                {t(failureMeta.labelKey)}
               </span>
-              <span className={failureMeta.tone}>→ {failureMeta.advice}</span>
+              <span className={failureMeta.tone}>
+                → {t(failureMeta.adviceKey)}
+              </span>
             </div>
           )}
           {/* 深化F:弱证据标记 —— 归因来自弱文案(非状态码/稳定错误码)时标"待确认",
               不让猜测伪装成确定结论(真相源存疑就该说出来)。 */}
           {weakAttribution && (
-            <div className="pl-3.5 text-amber-500/80">ⓘ 归因来自间接线索,仅供参考(待确认)</div>
+            <div className="pl-3.5 text-amber-500/80">{t('subagentUi.weakAttribution')}</div>
           )}
         </div>
       )}
@@ -449,7 +459,7 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
         <div className="ml-4 border-l border-stroke-subtle pl-2 pt-1">
           <div className="mb-1 inline-flex items-center gap-1.5 text-size-badge text-muted-foreground/60">
             <Wrench className="h-2.5 w-2.5" aria-hidden />
-            工具调用 ({checklistItems.length})
+            {t('subagentUi.toolCallsHeading', { count: checklistItems.length })}
             {/* 深化H:工具调用成功率 —— 只在有终态(success/error)的工具时显示,全 running 不造残标 */}
             {toolStats?.rate !== null && toolStats?.rate !== undefined && (
               <span
@@ -461,7 +471,7 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
                 )}
                 data-testid={`subagent-tool-success-rate-${subagent.id}`}
               >
-                成功率 {toolStats.rate}%
+                {t('subagentUi.successRate', { rate: toolStats.rate })}
               </span>
             )}
           </div>
@@ -480,18 +490,18 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
       {!collapsed && subagent.progressPhase && isRunning && (
         <div className="ml-4 flex flex-wrap items-center gap-x-3 gap-y-0.5 border-l border-stroke-subtle pl-2 pt-0.5 text-size-badge text-muted-foreground/70">
           <span>
-            <span className="shrink-0">阶段 </span>
-            <span className="text-primary/80">{PHASE_LABEL[subagent.progressPhase]}</span>
+            <span className="shrink-0">{t('subagentUi.phaseLabel')} </span>
+            <span className="text-primary/80">{t(PHASE_LABEL[subagent.progressPhase])}</span>
           </span>
           {subagent.progressIteration !== undefined && (
             <span>
-              <span className="shrink-0">轮次 </span>
+              <span className="shrink-0">{t('subagentUi.roundLabel')} </span>
               <span className="tabular-nums">{subagent.progressIteration}</span>
             </span>
           )}
           {subagent.progressTool && (
             <span>
-              <span className="shrink-0">工具 </span>
+              <span className="shrink-0">{t('subagentUi.toolLabel')} </span>
               <span className="break-all font-mono">{subagent.progressTool}</span>
             </span>
           )}
@@ -514,7 +524,7 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
           ref={menuRef}
           role="menu"
           tabIndex={-1}
-          aria-label={`子代理 ${subagent.nickname} 操作菜单`}
+          aria-label={t('subagent.menuAriaLabel', { nickname: subagent.nickname })}
           onKeyDown={onMenuKeyDown}
           data-testid={`${testId ?? 'subagent-task-tree'}-context-menu`}
           className={cn(
@@ -531,7 +541,7 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
             className={MENU_ITEM_CLASS}
           >
             <Hash className={MENU_ITEM_ICON_CLASS} aria-hidden />
-            <span className="flex-1 truncate">复制 Thread ID</span>
+            <span className="flex-1 truncate">{t('subagent.menuCopyThreadId')}</span>
             {copied === 'threadId' && (
               <CheckIcon className="h-3 w-3 shrink-0 text-emerald-500" aria-hidden />
             )}
@@ -544,7 +554,7 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
             className={MENU_ITEM_CLASS}
           >
             <AtSign className={MENU_ITEM_ICON_CLASS} aria-hidden />
-            <span className="flex-1 truncate">复制 Handle</span>
+            <span className="flex-1 truncate">{t('subagent.menuCopyHandle')}</span>
             {copied === 'handle' && (
               <CheckIcon className="h-3 w-3 shrink-0 text-emerald-500" aria-hidden />
             )}
@@ -557,7 +567,7 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
             className={MENU_ITEM_CLASS}
           >
             <User className={MENU_ITEM_ICON_CLASS} aria-hidden />
-            <span className="flex-1 truncate">复制 Nickname</span>
+            <span className="flex-1 truncate">{t('subagent.menuCopyNickname')}</span>
             {copied === 'nickname' && (
               <CheckIcon className="h-3 w-3 shrink-0 text-emerald-500" aria-hidden />
             )}
@@ -570,7 +580,7 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
             className={MENU_ITEM_CLASS}
           >
             <FileText className={MENU_ITEM_ICON_CLASS} aria-hidden />
-            <span className="flex-1 truncate">复制详情</span>
+            <span className="flex-1 truncate">{t('subagent.menuCopyDetails')}</span>
             {copied === 'details' && (
               <CheckIcon className="h-3 w-3 shrink-0 text-emerald-500" aria-hidden />
             )}
