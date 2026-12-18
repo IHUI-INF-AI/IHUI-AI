@@ -29,11 +29,11 @@ describe('税局会话永久保活耐久契约', () => {
 
   it('正常续期间隔强制 3~5 分钟，失效先复验再降频，突发异常 1 分钟重试', () => {
     const vault = read('apps/api/src/services/tax-session-vault.ts')
-    expect(vault).toContain('Math.max(3, Math.min(5, configuredInterval))')
+    expect(vault).toContain('Math.max(3, Math.min(5, configuredInterval || 5))')
     expect(vault).toContain('second.reason !== \'session_invalid\'')
-    expect(vault).toContain('const intervalMinutes = result.ok')
+    expect(vault).toContain('return result.ok ? okIntervalMinutes')
     expect(vault).toContain("result.state === 'reauth_required'")
-    expect(vault).toContain('? 60')
+    expect(vault).toContain('? 60 : 1')
   })
 
   it('存在独立常驻保活进程与带看门狗的独立服务启动器', () => {
