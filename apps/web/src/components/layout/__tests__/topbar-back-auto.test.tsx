@@ -55,7 +55,7 @@ describe('TopBarBackAutoRegister', () => {
       '/share/abc',
       '/chat/share/x1',
       '/business-card/share/x2',
-      '/ai-world/share/x3',
+      '/news/ai-world/share/x3',
       '/sso/github',
       '/h5/share/x4',
     ]) {
@@ -94,9 +94,9 @@ describe('TopBarBackAutoRegister', () => {
     mockPathname.value = '/agents/1'
     rerender(<TopBarBackAutoRegister />)
     expect(useTopBarBackStore.getState().config).toEqual({ fallbackHref: '/agents' })
-    mockPathname.value = '/articles/9'
+    mockPathname.value = '/news/articles/9'
     rerender(<TopBarBackAutoRegister />)
-    expect(useTopBarBackStore.getState().config).toEqual({ fallbackHref: '/articles' })
+    expect(useTopBarBackStore.getState().config).toEqual({ fallbackHref: '/news/articles' })
     mockPathname.value = '/agents'
     rerender(<TopBarBackAutoRegister />)
     expect(useTopBarBackStore.getState().config).toBeNull()

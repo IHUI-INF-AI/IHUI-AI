@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-18T04:59:57.344Z",
+  "generatedAt": "2026-12-18T06:34:21.047Z",
   "inputSha256": {
-    "contract": "2814da6e2d3f07123d2a3751c54ac791d23d84e6f55059faf90cb12153ceddaa",
+    "contract": "355d16044ed64026846bdec481bf327345427cc399903e6bd32dca3ce6791ac7",
     "navigator": "62c119a27a1979bcdab811baf47e385125da2294144a09954b12999c85330a48",
-    "overrides": "d9dbe4e00052cdc8232c20a1e07cba17f7535c5851d4529f4b36475ccef151ab"
+    "overrides": "cf7acb2a13043a355863ae91bf75588232473c6a0517b75e204879f15ad443cb"
   },
   "contractRowsWithRn": 782,
   "coveredRows": 782,
@@ -369,26 +369,9 @@
     "AiCareer": "ai-career",
     "AigcList": "ai-generation",
     "VideoTasks": "ai-generation/video-tasks",
-    "AiWorld": {
-      "path": "ai-news",
-      "alias": [
-        "ai-world"
-      ]
-    },
     "AiSkill": "ai-skills",
     "AiSkillDetail": "ai-skills/:id",
-    "AiWorldDetail": {
-      "path": "ai-world/:id",
-      "alias": [
-        "ai-world/share/:id"
-      ]
-    },
-    "AiWorldCreate": "ai-world/create",
-    "AiWorldEdit": "ai-world/edit/:id",
-    "AiWorldFavorites": "ai-world/favorites",
     "ProfileAllFunctions": "all",
-    "Announcement": "announcements",
-    "AnnouncementDetail": "announcements/:id",
     "AppPermission": "app-permissions",
     "AppSquare": "app-square",
     "UserPublic": {
@@ -406,20 +389,6 @@
     },
     "GenAppData": "apps/:appId/data/:collectionKey",
     "GenAppSettings": "apps/:appId/settings",
-    "ArticleList": {
-      "path": "blog",
-      "alias": [
-        "articles"
-      ]
-    },
-    "ArticleDetail": {
-      "path": "blog/:id",
-      "alias": [
-        "articles/:id"
-      ]
-    },
-    "ArticleEdit": "articles/edit",
-    "ArticleHot": "articles/hot",
     "Artifacts": "artifacts",
     "AskList": {
       "path": "asks",
@@ -832,6 +801,37 @@
     "ModelsPrompts": "models/prompts",
     "Usage": "models/usage",
     "NewsArticle": "news/:id",
+    "AiWorld": {
+      "path": "news/ai-news",
+      "alias": [
+        "news/ai-world"
+      ]
+    },
+    "AiWorldDetail": {
+      "path": "news/ai-world/:id",
+      "alias": [
+        "news/ai-world/share/:id"
+      ]
+    },
+    "AiWorldCreate": "news/ai-world/create",
+    "AiWorldEdit": "news/ai-world/edit/:id",
+    "AiWorldFavorites": "news/ai-world/favorites",
+    "Announcement": "news/announcements",
+    "AnnouncementDetail": "news/announcements/:id",
+    "ArticleList": {
+      "path": "news/blog",
+      "alias": [
+        "news/articles"
+      ]
+    },
+    "ArticleDetail": {
+      "path": "news/blog/:id",
+      "alias": [
+        "news/articles/:id"
+      ]
+    },
+    "ArticleEdit": "news/articles/edit",
+    "ArticleHot": "news/articles/hot",
     "NewsCategory": "news/category/:id",
     "Newsletter": "newsletter",
     "NotificationList": "notifications",

@@ -101,10 +101,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             summary: '管理后台总入口，汇总用户、订单、内容与系统状态。',
             href: '/admin',
             adminOnly: true,
-            pages: [
-              p('经营统计', '/admin/statistics'),
-              p('业务驾驶舱', '/admin/bi-dashboard'),
-            ],
+            pages: [p('经营统计', '/admin/statistics'), p('业务驾驶舱', '/admin/bi-dashboard')],
           },
           {
             name: '组织治理',
@@ -368,7 +365,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             name: '资讯与公告',
             summary: '资讯发布与站内公告。',
             href: '/news',
-            pages: [p('公告', '/announcements')],
+            pages: [p('公告', '/news/announcements')],
           },
           {
             name: '问答',
@@ -420,7 +417,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
           {
             name: '技术博客',
             summary: '对外技术文章与品牌内容。',
-            href: '/blog',
+            href: '/news/blog',
           },
           {
             name: '授权平台',
@@ -472,7 +469,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
               p('模型广场', '/models'),
               p('模型价格', '/models-pricing'),
               p('规格中心', '/spec'),
-              p('AI 世界', '/ai-world'),
+              p('AI 世界', '/news/ai-world'),
               p('广场', '/plaza'),
               p('连接器', '/connectors'),
             ],
@@ -491,14 +488,14 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             pages: [
               p('口播创作', '/self-media/koubo'),
               p('多平台发布', '/publish/history'),
-              p('技术博客', '/blog'),
+              p('技术博客', '/news/blog'),
             ],
           },
           {
             name: '资讯投放',
             summary: '资讯与公告的对外投放。',
             href: '/news',
-            pages: [p('公告', '/announcements')],
+            pages: [p('公告', '/news/announcements')],
           },
         ],
       },
@@ -516,8 +513,8 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
           {
             name: 'AI 世界',
             summary: 'AI 资讯、收藏与趋势观察。',
-            href: '/ai-world',
-            pages: [p('AI 收藏', '/ai-world/favorites')],
+            href: '/news/ai-world',
+            pages: [p('AI 收藏', '/news/ai-world/favorites')],
           },
           {
             name: '经营看板',
@@ -971,9 +968,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             summary: '管理后台总入口与经营统计。',
             href: '/admin',
             adminOnly: true,
-            pages: [
-              p('经营统计', '/admin/statistics'),
-            ],
+            pages: [p('经营统计', '/admin/statistics')],
           },
           {
             name: '业务看板',
@@ -1047,7 +1042,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             name: '营销活动',
             summary: '活动、公告与分销。',
             href: '/activities',
-            pages: [p('公告', '/announcements'), p('分销', '/distribution')],
+            pages: [p('公告', '/news/announcements'), p('分销', '/distribution')],
           },
         ],
       },
@@ -1067,10 +1062,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             summary: 'API 分组、日志与用量。',
             href: '/admin/logs',
             adminOnly: true,
-            pages: [
-              p('API 分组', '/admin/api-groups'),
-              p('API 用量', '/admin/api-usage'),
-            ],
+            pages: [p('API 分组', '/admin/api-groups'), p('API 用量', '/admin/api-usage')],
           },
         ],
       },

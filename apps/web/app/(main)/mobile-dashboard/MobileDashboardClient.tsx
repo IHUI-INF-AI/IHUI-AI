@@ -6,12 +6,13 @@
 
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Activity, AlertTriangle, RefreshCw, Smartphone, UserPlus, Users } from 'lucide-react'
+import { Activity, AlertTriangle, Smartphone, UserPlus, Users } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { fetchApi } from '@/lib/api'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { Skeleton, AuthGatePrompt, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { LineChart } from '@/components/charts/LineChart'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
@@ -94,22 +95,11 @@ export function MobileDashboardClient() {
           <Skeleton variant="list" count={6} />
         </div>
       ) : isError || !data ? (
-        <div className="space-y-4">
-          <div className="rounded-lg border border-stroke-danger-soft bg-rose-500/10 px-4 py-3 text-body text-rose-600 dark:text-rose-500">
-            加载失败：无法获取移动端统计数据
-          </div>
-          <div>
-            <Button
-              variant="outline"
-              type="button"
-              onClick={() => void refetch()}
-              className="inline-flex items-center gap-1.5 rounded-md border border-stroke-default px-3 py-1.5 text-body hover:bg-muted"
-            >
-              <RefreshCw className="h-4 w-4" />
-              重试
-            </Button>
-          </div>
-        </div>
+        <ErrorState
+          message="加载失败：无法获取移动端统计数据"
+          onRetry={() => void refetch()}
+          retryLabel="重试"
+        />
       ) : (
         <>
           {/* Stat 卡片 */}

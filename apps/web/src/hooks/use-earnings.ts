@@ -106,6 +106,8 @@ export interface UseEarningsReturn {
   loading: boolean
   /** 加载失败错误(任一端点失败即设置,优先 overview 失败) */
   error: Error | null
+  /** 重新拉取全部收入端点(失败态重试入口) */
+  refetch: () => Promise<void>
 }
 
 export function useEarnings(): UseEarningsReturn {
@@ -146,6 +148,15 @@ export function useEarnings(): UseEarningsReturn {
   // 优先返回 overview 错误,其次其他端点
   const error = overviewQ.error ?? trendQ.error ?? referralQ.error ?? funnelQ.error ?? null
 
+  const refetch = async () => {
+    await Promise.allSettled([
+      overviewQ.refetch(),
+      trendQ.refetch(),
+      referralQ.refetch(),
+      funnelQ.refetch(),
+    ])
+  }
+
   return {
     overview: overviewQ.data ?? null,
     byokTrend: trendQ.data ?? [],
@@ -153,6 +164,7 @@ export function useEarnings(): UseEarningsReturn {
     funnel: funnelQ.data ?? [],
     loading,
     error,
+    refetch,
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

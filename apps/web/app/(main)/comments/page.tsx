@@ -47,7 +47,7 @@ const TARGET_ICONS: Record<string, React.ComponentType<{ className?: string }>> 
 function targetHref(comment: MyComment): string {
   switch (comment.targetType) {
     case 'article':
-      return `/articles/${comment.targetId}`
+      return `/news/articles/${comment.targetId}`
     case 'news':
       return `/news/${comment.targetId}`
     case 'resource':

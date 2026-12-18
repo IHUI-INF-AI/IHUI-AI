@@ -109,7 +109,7 @@ describe('扩展端 AI 情报页', () => {
       ;(card as HTMLElement).click()
     })
 
-    expect(openInWeb).toHaveBeenCalledWith('/ai-world/news%2Fwith%20space')
+    expect(openInWeb).toHaveBeenCalledWith('/news/ai-world/news%2Fwith%20space')
     expect(openInWeb.mock.calls[0]?.[0]).not.toContain('/ai-news/')
   })
 

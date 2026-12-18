@@ -11,7 +11,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { ArrowLeft, Loader2, AlertCircle, GitCompare, FileText, Activity } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
-import { AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { loadSpec, diffSpec } from '@/lib/spec-api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import type { SpecDiff } from '@ihui/shared/spec/index'
@@ -42,6 +43,7 @@ export default function SpecDetailPage() {
     data: spec,
     isLoading,
     error,
+    refetch,
   } = useQuery({
     queryKey: ['spec', 'detail', id],
     queryFn: () => loadSpec(id),
@@ -92,10 +94,15 @@ export default function SpecDetailPage() {
   if (error || !spec) {
     return (
       <div className="mx-auto max-w-2xl space-y-4 py-8">
-        <div className="flex items-center gap-2 rounded-lg border border-stroke-danger-soft bg-destructive/5 p-3 text-body text-destructive">
-          <AlertCircle className="h-4 w-4" />
-          {error ? '加载失败,请稍后重试' : '未找到该 Spec'}
-        </div>
+        {error ? (
+          <ErrorState
+            message={(error as Error).message || '加载失败，请稍后重试'}
+            onRetry={() => void refetch()}
+            retryLabel="重试"
+          />
+        ) : (
+          <Empty icon={AlertCircle} title="未找到该 Spec" />
+        )}
         <Button variant="outline" asChild>
           <Link href="/spec">
             <ArrowLeft className="h-4 w-4" />

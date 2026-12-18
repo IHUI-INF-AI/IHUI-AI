@@ -155,7 +155,7 @@ export function HomeModules() {
         title={t('article')}
         englishTitle={t('articleEn')}
         icon={FileText}
-        href="/articles"
+        href="/news/articles"
         variant="list"
         queryKey={['home', 'articles']}
         queryFn={async () => {
@@ -166,7 +166,7 @@ export function HomeModules() {
               title: a.title,
               cover: a.coverImage ?? undefined,
               meta: a.authorName ?? undefined,
-              href: `/articles/${a.id}`,
+              href: `/news/articles/${a.id}`,
             }))
           }
           return []

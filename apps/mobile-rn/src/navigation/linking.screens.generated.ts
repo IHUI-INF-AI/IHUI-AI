@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=2814da6e2d3f07123d2a3751c54ac791d23d84e6f55059faf90cb12153ceddaa navigator=62c119a27a1979bcdab811baf47e385125da2294144a09954b12999c85330a48 overrides=d9dbe4e00052cdc8232c20a1e07cba17f7535c5851d4529f4b36475ccef151ab
+// inputSha256: contract=355d16044ed64026846bdec481bf327345427cc399903e6bd32dca3ce6791ac7 navigator=62c119a27a1979bcdab811baf47e385125da2294144a09954b12999c85330a48 overrides=cf7acb2a13043a355863ae91bf75588232473c6a0517b75e204879f15ad443cb
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -340,20 +340,20 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   AiSkill: 'ai-skills',
   AiSkillDetail: 'ai-skills/:id',
   AiWorkspaceProject: 'workspace/:id',
-  AiWorld: { path: 'ai-news', alias: ['ai-world'] },
-  AiWorldCreate: 'ai-world/create',
-  AiWorldDetail: { path: 'ai-world/:id', alias: ['ai-world/share/:id'] },
-  AiWorldEdit: 'ai-world/edit/:id',
-  AiWorldFavorites: 'ai-world/favorites',
-  Announcement: 'announcements',
-  AnnouncementDetail: 'announcements/:id',
+  AiWorld: { path: 'news/ai-news', alias: ['news/ai-world'] },
+  AiWorldCreate: 'news/ai-world/create',
+  AiWorldDetail: { path: 'news/ai-world/:id', alias: ['news/ai-world/share/:id'] },
+  AiWorldEdit: 'news/ai-world/edit/:id',
+  AiWorldFavorites: 'news/ai-world/favorites',
+  Announcement: 'news/announcements',
+  AnnouncementDetail: 'news/announcements/:id',
   ApiKeys: 'settings/api-keys',
   AppPermission: 'app-permissions',
   AppSquare: 'app-square',
-  ArticleDetail: { path: 'blog/:id', alias: ['articles/:id'] },
-  ArticleEdit: 'articles/edit',
-  ArticleHot: 'articles/hot',
-  ArticleList: { path: 'blog', alias: ['articles'] },
+  ArticleDetail: { path: 'news/blog/:id', alias: ['news/articles/:id'] },
+  ArticleEdit: 'news/articles/edit',
+  ArticleHot: 'news/articles/hot',
+  ArticleList: { path: 'news/blog', alias: ['news/articles'] },
   ArtifactPreview: 'p/:artifactId',
   Artifacts: 'artifacts',
   AskCreate: 'asks/edit',

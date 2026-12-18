@@ -27,8 +27,8 @@ describe('pageNameFromPath', () => {
     // 2026-12-05 共享词典已细化到 /admin/system/tasks,深子页取更精确的页名;未登记目录回落管理台
     expect(pageNameFromPath('/admin/system/tasks/log/today')).toBe('系统任务')
     expect(pageNameFromPath('/admin/system/unknown/x')).toBe('管理台')
-    expect(pageNameFromPath('/announcements')).toBe('公告')
-    expect(pageNameFromPath('/announcements/abc12345')).toBe('公告')
+    expect(pageNameFromPath('/news/announcements')).toBe('公告')
+    expect(pageNameFromPath('/news/announcements/abc12345')).toBe('公告')
   })
 
   it('动态段不当作页名,退回上一段的名字', () => {

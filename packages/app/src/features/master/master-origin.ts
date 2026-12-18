@@ -176,7 +176,7 @@ export const TARO_ORIGIN_ROUTES: Record<string, MasterOriginRouteEntry> = {
   'pkg-shop/wallet/commission/index': { pathname: '/distribution/commission' },
   'pkg-shop/wallet/index': { pathname: '/assets' },
   'pkg-user/account-pool/index': { pathname: '/account-pool' },
-  'pkg-user/ai-world/index': { pathname: '/ai-world' },
+  'pkg-user/ai-world/index': { pathname: '/news/ai-world' },
   'pkg-user/automations/index': { pathname: '/automations' },
   'pkg-user/certificate/index': { pathname: '/certificate/verify' },
   'pkg-user/circle-detail/index': { pathname: '/circle', pageName: '圈子', entityParam: 'id' },

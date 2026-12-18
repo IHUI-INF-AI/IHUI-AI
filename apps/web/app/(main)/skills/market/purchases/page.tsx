@@ -22,7 +22,8 @@ import {
 } from 'lucide-react'
 
 import type { SkillMyPurchaseItem } from '@ihui/shared/skills/market'
-import { AuthGatePrompt, PageShell } from '@/components/common'
+import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { fetchMySkillPurchases, requestSkillRefund } from '@/lib/skills-market-api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -125,26 +126,28 @@ export default function MySkillPurchasesPage() {
           加载中…
         </div>
       ) : query.error ? (
-        <div className="rounded-lg border border-stroke-danger-soft bg-destructive/10 p-4 text-body text-destructive">
-          {(query.error as Error).message || '加载失败，请稍后重试'}
-        </div>
+        <ErrorState
+          message={(query.error as Error).message || '加载失败，请稍后重试'}
+          onRetry={() => void query.refetch()}
+          retryLabel="重试"
+        />
       ) : items.length === 0 ? (
-        <div className="rounded-lg p-10 text-center">
-          <ShoppingBag className="mx-auto mb-2 h-10 w-10 opacity-30" />
-          <p className="text-body font-medium">还没有购买记录</p>
-          <p className="mt-1 text-label text-muted-foreground">
-            在技能市场购买付费技能后，这里会显示订单与退款入口。
-          </p>
-          <Link
-            href="/skills/market"
-            className="mt-4 inline-flex items-center gap-1 text-label text-primary hover:underline"
-          >
-            去技能市场看看
-          </Link>
-          <div className="mt-3 flex justify-center">
-            <AiAssistButton ctx={{ channel: 'list', errorCode: 'skills.purchases_empty' }} />
-          </div>
-        </div>
+        <Empty
+          icon={ShoppingBag}
+          title="还没有购买记录"
+          description="在技能市场购买付费技能后，这里会显示订单与退款入口。"
+          action={
+            <>
+              <Link
+                href="/skills/market"
+                className="inline-flex items-center gap-1 text-label text-primary hover:underline"
+              >
+                去技能市场看看
+              </Link>
+              <AiAssistButton ctx={{ channel: 'list', errorCode: 'skills.purchases_empty' }} />
+            </>
+          }
+        />
       ) : (
         <div className="table-shell">
           <table className="w-full text-body">

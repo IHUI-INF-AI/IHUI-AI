@@ -98,7 +98,7 @@ export default function MyArticlesPage() {
           <p className="text-label text-muted-foreground">{ta('subtitle')}</p>
         </div>
         <Button size="sm" asChild>
-          <Link href="/articles/edit">
+          <Link href="/news/articles/edit">
             <Edit className="h-4 w-4" />
             {ta('create')}
           </Link>
@@ -151,12 +151,12 @@ export default function MyArticlesPage() {
                     </div>
                     <div className="flex min-w-0 flex-1 flex-col">
                       <div className="flex items-start justify-between gap-2">
-                        <Link href={`/articles/${article.id}`} className="min-w-0 flex-1">
+                        <Link href={`/news/articles/${article.id}`} className="min-w-0 flex-1">
                           <h3 className="font-medium hover:text-primary">{article.title}</h3>
                         </Link>
                         <div className="flex shrink-0 gap-1">
                           <Button size="sm" variant="ghost" asChild>
-                            <Link href={`/articles/edit?id=${article.id}`}>
+                            <Link href={`/news/articles/edit?id=${article.id}`}>
                               <Edit className="h-4 w-4" />
                               {ta('edit')}
                             </Link>
