@@ -5,9 +5,8 @@
 'use client'
 
 import * as React from 'react'
-import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
-import { Download, RefreshCw, RotateCw, Sparkles } from 'lucide-react'
+import { Download, RefreshCw, Sparkles } from 'lucide-react'
 import {
   FONT_WEIGHTS,
   STROKE_WIDTH,
@@ -72,61 +71,18 @@ export function UpdatePrompt() {
     return () => animation.cancel()
   }, [showProgress])
 
-  // “一会再说”后卡片缩进右上角置顶钮左侧，只剩一枚蓝色重启小钮。
-  const [minimized, setMinimized] = React.useState(false)
-  const readyCardRef = React.useRef<HTMLDivElement | null>(null)
+  // 2026-12-18 跨端统一：更新重启入口只留在本卡片内，和移动端「一会再说」语义一致。
+  // “一会再说”直接收起卡片，不再缩成顶栏的蓝色小钮；已下载更新下次启动生效。
+  const [dismissed, setDismissed] = React.useState(false)
   React.useEffect(() => {
-    if (!visible) setMinimized(false)
+    if (!visible) setDismissed(false)
   }, [visible])
+  React.useEffect(() => {
+    setDismissed(false)
+  }, [status.available])
+  const readyVisible = visible && !dismissed
 
-  const minimizingRef = React.useRef(false)
-
-  const handleLater = React.useCallback(() => {
-    if (minimizingRef.current) return
-    const card = readyCardRef.current
-    if (!card || typeof card.animate !== 'function') {
-      setMinimized(true)
-      return
-    }
-    minimizingRef.current = true
-    card.style.pointerEvents = 'none'
-    const from = card.getBoundingClientRect()
-    const pin = document.querySelector<HTMLElement>('[data-testid="topbar-pin-button"]')
-    const targetX = pin
-      ? pin.getBoundingClientRect().left - 6 - UPDATE_PROMPT.mini.width / 2
-      : window.innerWidth - 140
-    const targetY = pin
-      ? pin.getBoundingClientRect().top + pin.getBoundingClientRect().height / 2
-      : 18
-    const scale = Math.max(0.12, UPDATE_PROMPT.mini.width / Math.max(1, from.width))
-    const dx = targetX - (from.left + from.width / 2)
-    const dy = targetY - (from.top + from.height / 2)
-    const move = card.animate(
-      [
-        { transform: 'translate(0, 0) scale(1)' },
-        { transform: `translate(${dx}px, ${dy}px) scale(${scale})` },
-      ],
-      { duration: 360, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' },
-    )
-    // 位移用强缓出，透明度单独延后：先让卡真正缩到钮位，再淡出。
-    // 合成一条 ease-out 曲线会把 opacity 在前 10% 就压到接近 0，看起来像“闪一下就没了”。
-    card.animate(
-      [
-        { opacity: 1, offset: 0 },
-        { opacity: 1, offset: 0.55 },
-        { opacity: 0, offset: 1 },
-      ],
-      { duration: 360, easing: 'linear', fill: 'forwards' },
-    )
-    const finish = (): void => {
-      minimizingRef.current = false
-      setMinimized(true)
-    }
-    move.onfinish = finish
-    move.oncancel = finish
-  }, [])
-
-  if (!visible && !bootstrap && !rollbackNotice && !showProgress) return null
+  if (!readyVisible && !bootstrap && !rollbackNotice && !showProgress) return null
 
   const pct = typeof downloadPercent === 'number' ? clampPercent(Math.round(downloadPercent)) : 0
   const version = status.available ?? status.current
@@ -177,43 +133,6 @@ export function UpdatePrompt() {
     borderStyle: 'solid',
     borderColor: 'var(--color-stroke-default)',
     backgroundColor: 'rgba(127, 127, 127, 0.06)',
-  }
-
-  const miniButton = (
-    <button
-      type="button"
-      data-testid="update-ready-mini"
-      onClick={() => void restart()}
-      disabled={restarting}
-      className="update-mini-restart inline-flex items-center justify-center text-white transition-[filter,transform] hover:brightness-110 active:scale-[0.97] disabled:cursor-default disabled:opacity-70"
-      style={{
-        width: UPDATE_PROMPT.mini.width,
-        height: UPDATE_PROMPT.mini.height,
-        borderRadius: UPDATE_PROMPT.mini.radius,
-        padding: 0,
-        marginRight: 2,
-      }}
-      aria-label={t('readyRestart')}
-      title={t('readyRestart')}
-    >
-      <RotateCw
-        className={restarting ? 'animate-spin' : undefined}
-        style={{ width: UPDATE_PROMPT.mini.iconSize, height: UPDATE_PROMPT.mini.iconSize }}
-        strokeWidth={UPDATE_PROMPT.mini.iconStroke}
-        aria-hidden
-      />
-    </button>
-  )
-
-  if (minimized && visible) {
-    const slot =
-      typeof document === 'undefined' ? null : document.getElementById('update-ready-mini-slot')
-    if (slot) return createPortal(miniButton, slot)
-    return (
-      <div className="pointer-events-none fixed right-14 top-2 z-[80]">
-        <div className="pointer-events-auto">{miniButton}</div>
-      </div>
-    )
   }
 
   if (showProgress && !visible && !bootstrap && !rollbackNotice) {
@@ -363,7 +282,7 @@ export function UpdatePrompt() {
 
   return (
     <div className={shellClass} data-testid="update-ready-pill" role="status" aria-live="polite">
-      <div ref={readyCardRef} className={cardClass} style={cardStyle}>
+      <div className={cardClass} style={cardStyle}>
         <div className="flex items-start gap-3">
           <span className={iconClass} style={iconStyle} aria-hidden>
             <Sparkles
@@ -403,7 +322,7 @@ export function UpdatePrompt() {
           {status.mandatory ? null : (
             <button
               type="button"
-              onClick={handleLater}
+              onClick={() => setDismissed(true)}
               aria-label={t('later')}
               className="flex shrink-0 items-center justify-center transition-colors hover:bg-muted/60"
               style={laterStyle}

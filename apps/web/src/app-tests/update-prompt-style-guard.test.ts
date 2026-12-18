@@ -155,22 +155,22 @@ describe('桌面更新卡视觉守卫', () => {
     expect(glow).toContain('active')
   })
 
-  it('“一会再说”后桌面缩成顶栏蓝色重启小钮；移动端重启入口只留在更新弹窗内', () => {
+  it('更新重启入口跨端统一只留在更新卡内，顶栏不再有蓝色迷你钮', () => {
     const spec = stripCode(updateSpec)
-    expect(spec).toContain('mini:')
     expect(spec).toContain('later:')
-    expect(spec).toContain("blue: '#2563EB'")
-    expect(spec).toMatch(/width:\s*36/)
-    expect(spec).toMatch(/height:\s*36/)
-    // 桌面：顶栏留槽位，卡片缩进后 portal 出一枚蓝色小钮；次按钮和主按钮同用 later 档。
-    expect(topbarCode).toContain('update-ready-mini-slot')
-    expect(promptCode).toContain('update-ready-mini')
-    expect(promptCode).toContain('update-mini-restart')
+    expect(spec).not.toContain('mini:')
+    expect(spec).not.toContain('#2563EB')
+    // 桌面：顶栏不留挂载槽、卡片不缩成蓝色小钮、样式表不再定义扫光小钮。
+    expect(topbarCode).not.toContain('update-ready-mini-slot')
+    expect(promptCode).not.toContain('update-ready-mini')
+    expect(promptCode).not.toContain('update-mini-restart')
+    expect(promptCode).not.toContain('handleLater')
+    expect(promptCode).not.toContain('createPortal')
+    expect(cssCode).not.toContain('ihui-update-mini-shine')
+    expect(cssCode).not.toContain('update-mini-restart')
+    // 桌面“一会再说”与移动同语义：直接收起卡片，重启入口只剩卡内“立即重启”。
     expect(promptCode).toContain('UPDATE_PROMPT.later.height')
-    expect(promptCode).toContain('handleLater')
-    // 桌面扫光走 CSS，2.2 秒来回一轮。
-    expect(cssCode).toContain('@keyframes ihui-update-mini-shine')
-    expect(cssCode).toContain('background-color: #2563eb')
+    expect(promptCode).toContain('setDismissed(true)')
     // 移动：2026-12-18 李总纠偏——重启入口只在更新弹窗内（立即重启）；
     // “一会再说”只收起弹窗，不再缩成顶栏/登录页的蓝色小钮。
     const mobileOtaCode = stripCode(mobileOta)

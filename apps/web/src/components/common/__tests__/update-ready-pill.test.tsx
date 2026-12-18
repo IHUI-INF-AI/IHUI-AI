@@ -7,7 +7,7 @@
 // 更新胶囊的渲染锁（2026-11-24，2026-12-01 增加“一会再说”）：
 //   ① ready=true 才出现；没有 ready 时一个像素都不许有；
 //   ② 动作是“立即重启” + “一会再说”，没有关闭/倒计时；
-//   ③ 点“一会再说”后卡片缩走，只在顶栏槽位留下蓝色重启小钮；
+//   ③ 点“一会再说”后卡片收起，不再出现顶栏/角落的蓝色重启小钮（与移动端统一）；
 //   ④ 服务端回退态用回退文案，但仍然是同一个交棒按钮。
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -98,18 +98,22 @@ describe('UpdatePrompt：常驻胶囊', () => {
     expect(screen.getByRole('button', { name: 'readyRestart' }).textContent).toBe('readyRestart')
   })
 
-  it('点“一会再说”后卡片收起，置顶钮左侧只剩蓝色重启小钮', () => {
+  it('点“一会再说”后卡片收起，不再出现顶栏蓝色重启小钮', () => {
     const slot = document.createElement('div')
     slot.id = 'update-ready-mini-slot'
     document.body.appendChild(slot)
     try {
-      render(<UpdatePrompt />)
+      const { container, rerender } = render(<UpdatePrompt />)
       fireEvent.click(screen.getByRole('button', { name: 'later' }))
       expect(screen.queryByTestId('update-ready-pill')).toBeNull()
-      const mini = screen.getByTestId('update-ready-mini')
-      expect(mini.getAttribute('aria-label')).toBe('readyRestart')
-      fireEvent.click(mini)
-      expect(hoisted.restart).toHaveBeenCalledTimes(1)
+      expect(screen.queryByTestId('update-ready-mini')).toBeNull()
+      expect(container.querySelector('.update-mini-restart')).toBeNull()
+      expect(slot.childElementCount).toBe(0)
+      // 新版本就绪时重新提醒，不会因为上一版点了“一会再说”而永久静默。
+      hoisted.status = { ...hoisted.status, available: '0.1.95' }
+      rerender(<UpdatePrompt />)
+      expect(screen.getByTestId('update-ready-pill')).toBeTruthy()
+      expect(screen.getByText('readyBody(0.1.95)')).toBeTruthy()
     } finally {
       slot.remove()
     }

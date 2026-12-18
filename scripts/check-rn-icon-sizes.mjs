@@ -280,9 +280,7 @@ function scanSource(rel, text) {
             const expr = a.initializer.expression
             const txt = expr.getText(sf).replace(/\s+/g, '')
             const isTopbarGlyph = txt === 'NAVBAR_ACTION_GLYPH_PX'
-            // 移动更新卡的小钮图标取 UPDATE_PROMPT.mini.iconSize(与 md 同为 16),属跨端契约 token。
-            const isUpdateMini = txt === 'UPDATE_PROMPT.mini.iconSize' && expectedIcon === 'ICON_SIZES.md'
-            const ok = isTopbarGlyph || isUpdateMini || txt === expectedIcon
+            const ok = isTopbarGlyph || txt === expectedIcon
             if (!ok) {
               push(expr, `<Button size="${btnLabel}"> 内图标尺寸 ${txt} 与按钮档位口径不符(mini/icon-3xs→ICON_SIZES.sm,icon-xl→ICON_SIZES.xl,其余→ICON_SIZES.md;顶栏动作走 NAVBAR_ACTION_GLYPH_PX)`)
             }
