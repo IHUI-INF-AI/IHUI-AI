@@ -1811,7 +1811,10 @@ export function AISidePanel() {
     try {
       // keyset 模式:cursor 为服务端下发的 base64url 复合游标,direction=older 向前翻更早消息
       const res = await getMessages(convId, { cursor, direction: 'older', pageSize: 50 })
-      if (!res.success) return
+      if (!res.success) {
+        toast.error(tcommon('loadFailed'))
+        return
+      }
       const older = res.data.messages.map((m) => ({
         id: m.id,
         role: m.role,
@@ -1862,6 +1865,8 @@ export function AISidePanel() {
       resetPager(res.data.nextCursor, res.data.hasMore)
       // #11 LRU 缓存同步(2026-07-25 立):分页加载更多后,更新缓存的 messages + oldestCursor + hasMore
       patchConversationCache(convId, useChatStore.getState().messages)
+    } catch {
+      toast.error(tcommon('loadFailed'))
     } finally {
       setLoadingMoreHistory(false)
     }
