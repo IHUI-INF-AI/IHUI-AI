@@ -41,6 +41,7 @@ const LOCALIZED_FILES = [
   'src/components/master/MasterLedgerBoard.tsx',
   'src/components/master/MasterPersonaSettings.tsx',
   'src/components/master/use-master-schedule.ts',
+  'src/components/master/master-role-edit-dialog.tsx',
   'src/components/master/master-schedule-model.ts',
   'src/components/master/MasterScheduleItemRow.tsx',
   'src/components/master/MasterScheduleDialog.tsx',
