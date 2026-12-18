@@ -12,6 +12,7 @@ import { toast } from 'sonner'
 import { fetchApi } from '@/lib/api'
 import { Button, SelectableChip } from '@ihui/ui-react'
 import { AdminPageTitle } from '@/components/common/AdminPageTitle'
+import { ErrorState } from '@/components/common/ErrorState'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { useConfirm } from '@/hooks/use-confirm'
 
@@ -226,16 +227,17 @@ export default function GenAppReportsPage() {
         ))}
       </div>
 
-      {error ? (
-        <div className="font-[weight:inherit] rounded-xl border border-stroke-danger bg-red-50 p-4 text-body text-red-700">
-          举报列表加载失败：{(error as Error).message}
-        </div>
-      ) : null}
-
       {isLoading ? (
         <div className="font-[weight:inherit] rounded-xl bg-white p-8 text-body text-slate-500">
           加载中…
         </div>
+      ) : error ? (
+        <ErrorState
+          dense
+          message="举报列表加载失败"
+          hint={(error as Error).message}
+          onRetry={() => void refetch()}
+        />
       ) : (data?.items.length ?? 0) === 0 ? (
         <div className="rounded-xl bg-white p-10 text-center">
           <AlertTriangle className="mx-auto h-8 w-8 text-slate-300" />

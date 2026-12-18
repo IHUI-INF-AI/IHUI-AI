@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Plus, Trash2, Save, Loader2, AlertCircle, RefreshCw, Play, Pencil } from 'lucide-react'
+import { Plus, Trash2, Save, Loader2, RefreshCw, Play, Pencil } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import {
   Card,
@@ -31,6 +31,7 @@ import {
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useConfirm } from '@/hooks/use-confirm'
 
 /** 后端 ParamOpRule 契约(简化版,ops 用 unknown[] 避免 any)。 */
@@ -236,25 +237,17 @@ export default function AdminRelayParamOpsPage() {
   if (error) {
     return (
       <AdminPageContainer>
-        <div className="flex items-center justify-between">
-          <AdminPageTitle>{t('title')}</AdminPageTitle>
-          <Button size="sm" variant="outline" onClick={() => refetch()}>
-            <RefreshCw className="h-3 w-3" /> {t('retry')}
-          </Button>
-        </div>
-        <Card>
-          <CardContent className="flex flex-col items-center justify-center gap-2 py-12 text-center">
-            <AlertCircle className="h-8 w-8 text-destructive" />
-            <div className="text-body text-muted-foreground">
-              {(error as Error).message || t('loadFailed')}
-            </div>
-          </CardContent>
-        </Card>
+        <AdminPageTitle>{t('title')}</AdminPageTitle>
+        <ErrorState
+          message={t('loadFailed')}
+          hint={(error as Error).message || undefined}
+          onRetry={() => void refetch()}
+        />
       </AdminPageContainer>
     )
   }
 
-  const columns: Column<any>[] = [
+  const columns: Column<ParamOpRule>[] = [
     {
       key: 'c1',
       title: t('name'),
@@ -359,7 +352,7 @@ export default function AdminRelayParamOpsPage() {
         </CardHeader>
         <CardContent>
           <div className="rounded-md">
-            <DataTable<any>
+            <DataTable<ParamOpRule>
               columns={columns}
               data={rules ?? []}
               rowKey={(r, index) => String(r.id ?? index)}
