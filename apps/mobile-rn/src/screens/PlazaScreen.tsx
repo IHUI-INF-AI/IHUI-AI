@@ -68,6 +68,7 @@ import {
   rnCssLight,
   rnSpacing,
 } from '@ihui/design-tokens'
+import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
 import { Button, buttonForeground, Tappable } from '@ihui/ui-native'
 
@@ -450,9 +451,9 @@ export function PlazaScreen() {
               accessibilityLabel={t('common.search')}
             >
               {showSearch ? (
-                <X size={ICON_SIZES.md} color={tokens.text.medium} />
+                <X size={NAVBAR_ACTION_GLYPH_PX} color={tokens.text.medium} />
               ) : (
-                <Search size={ICON_SIZES.md} color={tokens.text.medium} />
+                <Search size={NAVBAR_ACTION_GLYPH_PX} color={tokens.text.medium} />
               )}
             </Button>
           }

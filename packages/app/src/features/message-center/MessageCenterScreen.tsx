@@ -25,6 +25,7 @@ import {
   rnSpacingFor,
   rnType,
 } from '@ihui/design-tokens'
+import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { SectionHeader } from '../../components/SectionHeader'
@@ -133,7 +134,7 @@ export function MessageCenterScreen({
 
               accessibilityLabel={t('messageCenter.settings')}
             >
-              <Settings size={ICON_SIZES['4xl']} color={tk.text.medium} strokeWidth={2} />
+              <Settings size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.medium} strokeWidth={2} />
             </Button>
           ) : null}
         </PageShell.Header>

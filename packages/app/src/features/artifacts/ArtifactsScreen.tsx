@@ -26,6 +26,7 @@ import {
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
+import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
@@ -286,7 +287,7 @@ export function ArtifactsScreen({
     <PageShell.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <View style={styles.headerTitleRow}>
-        <PackageOpen size={ICON_SIZES.lg} color={tk.text.primary} />
+        <PackageOpen size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.primary} />
         <Text>{t('artifacts.title')}</Text>
       </View>
     </PageShell.Header>

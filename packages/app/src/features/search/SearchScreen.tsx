@@ -17,6 +17,7 @@ import {
   rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
+import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { BackChevron } from '../../components/BackChevron'
 import { BrandHero } from '../../components/BrandHero'
 import { SearchInput } from '../../components/SearchInput'
@@ -106,9 +107,9 @@ export function SearchScreen({
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
             {searchOpened ? (
-              <X size={ICON_SIZES['4xl']} color={tk.brandAccent.deep} />
+              <X size={NAVBAR_ACTION_GLYPH_PX} color={tk.brandAccent.deep} />
             ) : (
-              <Search size={ICON_SIZES['4xl']} color={tk.text.primary} />
+              <Search size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.primary} />
             )}
           </Button>
         </PageShell.Header>
