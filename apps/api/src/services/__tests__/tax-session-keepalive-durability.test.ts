@@ -87,7 +87,7 @@ describe('税局会话永久保活耐久契约', () => {
     expect(deploy).toContain('TaxSessionKeepalive')
     expect(deploy).toContain('$taxKaLauncherChanged')
     expect(deploy).toContain('tax-session-keepalive.heartbeat.json')
-    expect(deploy).toContain('LastWriteTimeUtc -gt $taxKaStartedAt.AddSeconds(2)')
+    expect(deploy).toContain('LastWriteTimeUtc -gt $taxKaStartedAt')
     expect(deploy).toContain('本次发布不重启（不打断会话续期）')
     expect(deploy).not.toContain('税局独立保活服务已随发布重启并运行中')
   })

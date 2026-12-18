@@ -6221,7 +6221,7 @@ if (-not (Test-HealthGate)) {
                             Join-Path $Root $taxKaFile
                         }
                         if (-not (Test-Path -LiteralPath $taxKaPath)) { continue }
-                        if ((Get-Item -LiteralPath $taxKaPath).LastWriteTimeUtc -gt $taxKaStartedAt.AddSeconds(2)) {
+                        if ((Get-Item -LiteralPath $taxKaPath).LastWriteTimeUtc -gt $taxKaStartedAt) {
                             $taxKaNeedRestart = $true
                             break
                         }
