@@ -28,12 +28,11 @@ import { WecomRobotSection } from '@/components/connectors/wecom-robot-section'
 import { WechatClawbotSection } from '@/components/connectors/wechat-clawbot-section'
 import { WechatHubSection } from '@/components/connectors/wechat-hub-section'
 import { useConnectorActions } from '@/components/connectors/use-connector-actions'
-import { CoveragePanel } from '@/components/connectors/coverage/coverage-panel'
 
 /**
  * 连接器接入中心。
  *
- * 上半部分:预置平台一键接入(托管凭据)+ 平台 API 目录覆盖探测;
+ * 上半部分:预置平台一键接入(托管凭据)与微信相关渠道入口;
  * 下半部分:已配置连接器列表(调用 / 同步 / 自检 / 编辑 / 删除)。
  */
 export default function ConnectorsPageClient() {
@@ -47,6 +46,7 @@ export default function ConnectorsPageClient() {
     data: list,
     isLoading,
     error,
+    refetch,
   } = useQuery({
     queryKey: ['connectors', 'list', principalId ?? 'anonymous'],
     enabled: allow,
@@ -72,7 +72,6 @@ export default function ConnectorsPageClient() {
     void queryClient.invalidateQueries({
       queryKey: ['connectors', 'list', principalId ?? 'anonymous'],
     })
-    void queryClient.invalidateQueries({ queryKey: ['connectors', 'coverage'] })
   }
 
   const actions = useConnectorActions(refresh)
@@ -96,10 +95,12 @@ export default function ConnectorsPageClient() {
           </div>
           <p className="text-label text-muted-foreground">{t('subtitle')}</p>
         </div>
-        <Button variant="outline" onClick={actions.openCreate}>
-          <Settings2 className="mr-1.5 h-3.5 w-3.5" />
-          {t('advancedAdd')}
-        </Button>
+        {allow && (
+          <Button variant="outline" onClick={actions.openCreate}>
+            <Settings2 className="mr-1.5 h-3.5 w-3.5" />
+            {t('advancedAdd')}
+          </Button>
+        )}
       </header>
 
       {allow && quickTemplates.length > 0 && (
@@ -119,8 +120,7 @@ export default function ConnectorsPageClient() {
 
       {allow && <WechatHubSection />}
 
-      {allow && <CoveragePanel connectors={connectors} onRefresh={refresh} />}
-
+      
       {allow && catalog?.unsupported?.length ? (
         <div className="space-y-1 rounded-lg bg-muted/30 p-3">
           <p className="text-label font-medium">{t('unsupportedTitle')}</p>
@@ -144,8 +144,11 @@ export default function ConnectorsPageClient() {
       )}
 
       {allow && error && (
-        <div className="rounded-md border border-stroke-danger-soft bg-destructive/10 p-3 text-body text-destructive">
-          {t('loadFailed')}
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-stroke-danger-soft bg-destructive/10 p-3 text-body text-destructive">
+          <span>{t('loadFailed')}</span>
+          <Button variant="outline" size="sm" onClick={() => void refetch()}>
+            {t('retry')}
+          </Button>
         </div>
       )}
 
