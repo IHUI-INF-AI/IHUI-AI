@@ -81,13 +81,17 @@ $settings = @(
     @('AppStderrCreationDisposition', '4'),
     @('Start',          'SERVICE_AUTO_START'),
     @('DisplayName',    'IHUI 税局会话独立保活'),
-    @('Description',    '独立于 API 蓝绿进程的税局会话服务端保活，每 60 秒扫描到期会话并调用税局业务接口续期'),
+    @('Description',    '独立于 API 蓝绿进程的税局会话服务端保活，每 30 秒扫描到期会话，数据库不可用时用本地加密备份继续续期'),
     @('ObjectName',     'LocalSystem')
 )
 foreach ($s in $settings) {
     & $nssm set $svc $s[0] $s[1] | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "nssm set $($s[0]) 失败(exit $LASTEXITCODE)" }
 }
+
+# Windows SCM 恢复策略：NSSM 包装进程意外退出时由系统 3/5/10 秒内自动重启服务。
+& sc.exe failure $svc reset= 86400 actions= restart/3000/restart/5000/restart/10000 | Out-Null
+if ($LASTEXITCODE -ne 0) { Write-Warning "sc failure 配置失败(exit $LASTEXITCODE)，请检查服务恢复策略" }
 
 $st = ((& $nssm status $svc 2>&1 | Out-String) -replace "`0", '').Trim()
 if ($st -notmatch '^SERVICE_RUNNING') {
