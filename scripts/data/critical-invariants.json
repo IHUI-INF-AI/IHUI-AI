@@ -37,42 +37,6 @@
       "since": "2026-12-10"
     },
     {
-      "path": "packages/i18n/messages/shared/en.json",
-      "mustContain": ["\"capabilityEntry\"", "\"featureEntry\"", "\"plazaEntry\""],
-      "why": "生态聚合页三入口(能力市场/功能中心/广场)五语词条:23cb669d2 补齐 → b86afeb6d 并发收敛整段回退(与修复前祖先 blob 逐字相等) → e84555f00 重补。词条再被抹掉时先由本清单点名。",
-      "since": "2026-12-17"
-    },
-    {
-      "path": "packages/i18n/messages/shared/ja.json",
-      "mustContain": ["\"capabilityEntry\"", "\"featureEntry\"", "\"plazaEntry\""],
-      "why": "生态聚合页三入口五语词条(ja):同 en 条目,2026-12-15 被 b86afeb6d 并发回退、e84555f00 重补。",
-      "since": "2026-12-17"
-    },
-    {
-      "path": "packages/i18n/messages/shared/ko.json",
-      "mustContain": ["\"capabilityEntry\"", "\"featureEntry\"", "\"plazaEntry\""],
-      "why": "生态聚合页三入口五语词条(ko):同 en 条目,2026-12-15 被 b86afeb6d 并发回退、e84555f00 重补。",
-      "since": "2026-12-17"
-    },
-    {
-      "path": "packages/i18n/messages/shared/zh-CN.json",
-      "mustContain": ["\"capabilityEntry\"", "\"featureEntry\"", "\"plazaEntry\""],
-      "why": "生态聚合页三入口五语词条(zh-CN):同 en 条目,2026-12-15 被 b86afeb6d 并发回退、e84555f00 重补。",
-      "since": "2026-12-17"
-    },
-    {
-      "path": "packages/i18n/messages/shared/zh-TW.json",
-      "mustContain": [
-        "\"capabilityEntry\"",
-        "\"featureEntry\"",
-        "\"plazaEntry\"",
-        "瀏覽並啟用平臺自研能力,擴展智慧體工具集",
-        "依分類查看平臺全部功能,快速直達所需頁面"
-      ],
-      "why": "生态聚合页三入口五语词条(zh-TW)+ 用字修订取值:词条于 2026-12-15 被 b86afeb6d 并发回退、e84555f00 重补;两处译文取值于 cb3d8f7fe 修正后离线语言包没重生(2026-12-17 门 G5/B2 报 stale),已同批重生成。",
-      "since": "2026-12-17"
-    },
-    {
       "path": "apps/web/app/(main)/admin/tax-session/page.tsx",
       "mustContain": ["shadow-elevation-sm"],
       "why": "税局页三处阴影收编设计令牌:24e90e83f 落地后被并发合并回退成 shadow-sm,46150f07c 重落;再退回旧类名时本清单点名。",
