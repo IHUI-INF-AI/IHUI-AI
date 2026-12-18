@@ -14,6 +14,7 @@ import { StatsCards } from '@/components/subagents/StatsCards'
 import { QueueList, PRIORITY_BADGE, PRIORITY_LABEL } from '@/components/subagents/QueueList'
 import type { DispatchStatus, AgentRole } from '@ihui/shared/subagents/index'
 import { PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import DispatchHistoryPanel from '@/components/subagents/DispatchHistoryPanel'
 
 const STATUS_BADGE: Record<DispatchStatus, string> = {
@@ -89,7 +90,16 @@ export default function SubagentsListPage() {
         </div>
       </div>
 
-      <StatsCards stats={statsQ.data} isLoading={statsQ.isLoading} />
+      {statsQ.error ? (
+        <ErrorState
+          dense
+          message="统计加载失败"
+          hint={(statsQ.error as Error).message}
+          onRetry={() => void statsQ.refetch()}
+        />
+      ) : (
+        <StatsCards stats={statsQ.data} isLoading={statsQ.isLoading} />
+      )}
 
       <div className="grid grid-cols-1 gap-4 min-[1024px]:grid-cols-[1fr_320px]">
         <Card>
@@ -102,6 +112,13 @@ export default function SubagentsListPage() {
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 加载中...
               </div>
+            ) : activeQ.error ? (
+              <ErrorState
+                dense
+                message="活跃派单加载失败"
+                hint={(activeQ.error as Error).message}
+                onRetry={() => void activeQ.refetch()}
+              />
             ) : dispatches.length === 0 ? (
               <p className="py-10 text-center text-body text-muted-foreground">无活跃派单</p>
             ) : (
@@ -149,11 +166,24 @@ export default function SubagentsListPage() {
           </CardContent>
         </Card>
 
-        <QueueList
-          queue={queueQ.data?.queue}
-          isLoading={queueQ.isLoading}
-          onItemClick={(id) => router.push(`/subagents/${id}`)}
-        />
+        {queueQ.error ? (
+          <Card>
+            <CardContent>
+              <ErrorState
+                dense
+                message="任务队列加载失败"
+                hint={(queueQ.error as Error).message}
+                onRetry={() => void queueQ.refetch()}
+              />
+            </CardContent>
+          </Card>
+        ) : (
+          <QueueList
+            queue={queueQ.data?.queue}
+            isLoading={queueQ.isLoading}
+            onItemClick={(id) => router.push(`/subagents/${id}`)}
+          />
+        )}
       </div>
 
       <DispatchHistoryPanel />

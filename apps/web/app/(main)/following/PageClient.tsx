@@ -12,6 +12,7 @@ import { Users, UserPlus, UserMinus, Loader2 } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { UserCard } from '@/components/business'
 import { AuthGatePrompt, LogPager, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { TapTarget } from '@ihui/ui-react'
 
@@ -53,7 +54,7 @@ function FollowingContent() {
   // 2026-09-30 登录态门
   const { allow } = useAuthGate()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['follows', tab, page],
     queryFn: () =>
       apiOrThrow<{ list: FollowUser[]; total?: number }>(
@@ -129,7 +130,11 @@ function FollowingContent() {
             {t('loading')}
           </div>
         ) : error ? (
-          <div className="py-10 text-center text-destructive">{(error as Error).message}</div>
+          <ErrorState
+            message="加载失败"
+            hint={(error as Error).message}
+            onRetry={() => void refetch()}
+          />
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-muted-foreground">
             {tab === 'following' ? (

@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl'
 import { Loader2 } from 'lucide-react'
 import { SearchInput, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
+import { ErrorState } from '@/components/common/ErrorState'
 import type { ContextType, Mention } from '@ihui/shared/context/index'
 
 interface MentionSearchProps {
@@ -20,6 +21,9 @@ interface MentionSearchProps {
   /** 结果列表 */
   results: Mention[]
   isLoading?: boolean
+  /** 搜索失败说明;非空时错误态覆盖结果区并提供重试 */
+  error?: string | null
+  onRetry?: () => void
   total?: number
   /** 选中某个结果 */
   onSelect?: (m: Mention) => void
@@ -50,6 +54,8 @@ export function MentionSearch({
   onQueryChange,
   results,
   isLoading,
+  error,
+  onRetry,
   total,
   onSelect,
   selectedId,
@@ -103,7 +109,9 @@ export function MentionSearch({
       </div>
 
       <div className="max-h-[420px] space-y-1 overflow-y-auto rounded-lg bg-card p-1.5">
-        {results.length === 0 ? (
+        {error ? (
+          <ErrorState dense message="搜索失败" hint={error} onRetry={onRetry} />
+        ) : results.length === 0 ? (
           <div className="py-6 text-center text-body text-muted-foreground">
             {isLoading ? tc('searching') : tc('noResultHint')}
           </div>
