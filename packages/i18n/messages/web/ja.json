@@ -8473,6 +8473,9 @@
         "unstageHunk": "ステージ解除",
         "staged": "ステージ済み",
         "unstaged": "未ステージ"
+,
+        "accept": "承認",
+        "reject": "拒否"
       },
       "dragHandle": "ドラッグして位置を調整",
       "elapsedTitle": "経過 {time}",
@@ -19480,6 +19483,24 @@
       "supportTitle": "カスタマーサポート",
       "supportDesc": "アカウント、請求、利用に関する問題はヘルプセンターからチケットをご提出ください",
       "supportAction": "ヘルプセンターへ"
+,
+      "channels": {
+        "qq": "QQ 相談",
+        "qqDesc": "平日 9:00〜22:00 オンライン相談",
+        "wechat": "公式 WeChat",
+        "wechatDesc": "公式 WeChat を追加して製品・ビジネスサポートを受ける",
+        "email": "ビジネスメール",
+        "emailDesc": "法人向け購入、プライベートデプロイ、カスタムソリューションのご相談",
+        "phone": "電話番号",
+        "phoneDesc": "平日 9:00〜18:00 電話相談"
+      },
+      "hours": {
+        "title": "営業時間",
+        "weekday": "月曜〜金曜",
+        "weekend": "土曜〜日曜",
+        "holiday": "法定休日",
+        "closed": "休業"
+      }
     },
     "contextLength": "コンテキスト：",
     "detail": {
