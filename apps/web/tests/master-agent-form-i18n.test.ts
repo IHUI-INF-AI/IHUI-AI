@@ -68,6 +68,8 @@ const LOCALIZED_FILES = [
   'src/components/media/office-preview.tsx',
   'src/components/media/pptx-visual.tsx',
   'src/components/work-panel/web-work-panel.tsx',
+  'src/components/canvas/infinite-canvas-workbench.tsx',
+  'src/components/canvas/canvas-toolbar.tsx',
   'src/components/plan/PlanForm.tsx',
   'app/(main)/plan/new/page.tsx',
   'src/components/memory/MemoryForm.tsx',
