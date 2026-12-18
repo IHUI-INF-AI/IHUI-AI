@@ -53,7 +53,12 @@ const SidebarHeaderMemo = React.memo(SidebarHeader)
 // visibleGroups memo),memo 后不参与与路由无关的重渲染;未登录时内部直接返回 null。
 const CustomNavSectionMemo = React.memo(CustomNavSection)
 
-const Sidebar = React.memo(function Sidebar({ id, mobileOpen, onCloseMobile }: SidebarProps) {
+const Sidebar = React.memo(function Sidebar({
+  id,
+  mobileOpen,
+  onCloseMobile,
+  onOpenMobile,
+}: SidebarProps) {
   // 性能优化(2026-09-04 用户授权"最快速度"):折叠状态 collapsed 从 GlobalShell 下沉到 Sidebar 内部。
   // 根因:collapsed 原先在 GlobalShell 顶层 useState,点击折叠 → setCollapsed → GlobalShell 重渲染 →
   // 整个应用(当前页面 children + AISidePanel + WebWorkPanel + 顶层 TooltipProvider)全部重渲染。
@@ -73,6 +78,19 @@ const Sidebar = React.memo(function Sidebar({ id, mobileOpen, onCloseMobile }: S
   // 一个 effect 内切到折叠态,与旧版 CSS-only 行为相比只多了 header/任务列表的折叠化,无新闪烁。
   const isNarrowViewport = useMediaQuery('(max-width: 1023px)')
   const effectiveCollapsed = collapsed || isNarrowViewport
+  // 2026-12-19 李总实报「收回态怎么没有拉出按钮了」：顶栏汉堡只在 <640 出现，
+  // 640–1023 的 60px 图标条收回态此前被 canToggle={!isNarrowViewport} 一整段藏掉按钮，
+  // 汉堡又不可见，形成无入口死区。现在 640–1023 保留拉出按钮，点击打开现有抽屉；
+  // <640 仍由顶栏汉堡承担，不重复渲染（保留 2026-12-03「最上面按钮重复」的修正）。
+  const isPhoneViewport = useMediaQuery('(max-width: 639px)')
+  const canToggleCollapsed = !isPhoneViewport && (!isNarrowViewport || Boolean(onOpenMobile))
+  const handleToggleCollapse = React.useCallback(() => {
+    if (isNarrowViewport) {
+      onOpenMobile?.()
+      return
+    }
+    onToggleCollapse()
+  }, [isNarrowViewport, onOpenMobile, onToggleCollapse])
 
   // 挂载时从 localStorage 恢复折叠偏好(与 GlobalShell 旧逻辑一致)
   React.useEffect(() => {
@@ -533,7 +551,6 @@ const Sidebar = React.memo(function Sidebar({ id, mobileOpen, onCloseMobile }: S
 
         {/* 侧边栏任务列表卡片(展开态显示):放在菜单栏之后,避免把「热门→自定义→菜单栏」顺序打断 */}
         <SidebarChatHistoryMemo collapsed={collapsedState} />
-
       </nav>
     )
   }
@@ -623,10 +640,9 @@ const Sidebar = React.memo(function Sidebar({ id, mobileOpen, onCloseMobile }: S
         <SidebarHeaderMemo
           variant="desktop"
           collapsed={effectiveCollapsed}
-          onToggleCollapse={onToggleCollapse}
-          // 窄视口(<1024)强制折叠,展开按钮点了不会有任何变化 —— 不渲染,避免死按钮
-          // 与顶栏汉堡重复(2026-12-03 用户实报)。
-          canToggle={!isNarrowViewport}
+          onToggleCollapse={handleToggleCollapse}
+          // 640–1023 拉出按钮打开抽屉；<640 与顶栏汉堡同屏，避免重复不渲染。
+          canToggle={canToggleCollapsed}
         />
         {/* relative 包裹层:ScrollEdgeFades 的绝对定位淡出锚定在菜单滚动视口的上/下边缘,
             不随内容滚动;nav 自身 overflow-y-auto 承担滚动。 */}
