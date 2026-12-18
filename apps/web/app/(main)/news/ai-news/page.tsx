@@ -4,7 +4,7 @@
 
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
-import { NewsFeed } from '../news/ai-world/NewsFeed'
+import { NewsFeed } from '../ai-world/NewsFeed'
 import { Leaderboard } from './components/Leaderboard'
 import { ApiRelaysSection } from './components/ApiRelaysSection'
 import { LiveChannelsBlock } from './components/LiveChannelsBlock'
