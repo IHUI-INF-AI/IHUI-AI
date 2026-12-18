@@ -768,7 +768,6 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['xs-loose'],
       borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.hairline,
     },
     chipText: {
       fontSize: rnType.label.size,

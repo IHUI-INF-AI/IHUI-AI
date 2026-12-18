@@ -219,6 +219,7 @@ export function FavoriteScreen({
               {openable ? (
                 <Tappable
                   accessibilityRole="button"
+                  accessibilityLabel={item.title || typeLabel(item.targetType)}
                   style={styles.cardMain}
                   onPress={() => onPressItem?.(item)}
                   testID={`favorite-open-${item.id}`}

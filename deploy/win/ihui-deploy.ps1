@@ -4973,6 +4973,30 @@ if ($webBg) {
     # 服务重启后 run-web 判「无产物」就地全量重建(边建边删线上目录),表现为新版本切上去又被
     # 打回旧构建(21:25 实测,green 500 / 8852 无监听 / active=green 与实际不符)。
     # 改为目录改名让开后整份换位,换位后当场验 BUILD_ID;验不过就 Fail(不切流,旧色仍在服务)。
+    # [CACHED-HTML-STATIC-CARRY 2026-12-18] Cloudflare 根路径 HTML 缓存可能仍引用历史构建的 hash 文件
+    # (实测缓存 Ea7b... 的 89 个 chunk 中 35 个在新构建已不存在 ⇒ 命中缓存用户 chunk 404)。
+    # 换位前把现有各色/主目录 static 中 staging 缺失的文件补齐(不覆盖新产物),让历史资源随构建向前携带。
+    $carryCount = 0
+    $stagingStatic = Join-Path $WebDir '.next-staging\static'
+    foreach ($carryRoot in @("$WebDir\.next-blue", "$WebDir\.next-green", "$WebDir\.next")) {
+        $carryStatic = Join-Path $carryRoot 'static'
+        if (-not (Test-Path -LiteralPath $carryStatic) -or -not (Test-Path -LiteralPath $stagingStatic)) { continue }
+        try {
+            Get-ChildItem -LiteralPath $carryStatic -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object {
+                $rel = [IO.Path]::GetRelativePath($carryStatic, $_.FullName)
+                $to = Join-Path $stagingStatic $rel
+                if (-not (Test-Path -LiteralPath $to)) {
+                    $toDir = Split-Path $to -Parent
+                    if (-not (Test-Path -LiteralPath $toDir)) { New-Item -ItemType Directory -Path $toDir -Force | Out-Null }
+                    Copy-Item -LiteralPath $_.FullName -Destination $to -Force
+                    $carryCount++
+                }
+            }
+        } catch {
+            Log "WARN  [CACHED-HTML-STATIC-CARRY] 历史静态资源携带失败(不阻断):$($_.Exception.Message)"
+        }
+    }
+    if ($carryCount -gt 0) { Log "  [CACHED-HTML-STATIC-CARRY] 已从现有构建携带 $carryCount 个历史静态文件到 .next-staging(防 CF 旧 HTML 缓存 404)" }
     $swapTargetDir = "$WebDir\$webTargetDist"
     if (Test-Path -LiteralPath $swapTargetDir) {
         $swapStale = "$swapTargetDir.stale-" + (Get-Date -Format 'yyyyMMddHHmmss')

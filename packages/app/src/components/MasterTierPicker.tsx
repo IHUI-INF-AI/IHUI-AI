@@ -11,14 +11,7 @@
  * 规格全部取 `@ihui/shared/ui/master-composer-spec`，选项取 `@ihui/shared/master-persona-options`。
  */
 import { useEffect, useRef, useState } from 'react'
-import {
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-  useWindowDimensions,
-} from 'react-native'
+import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 import type { ViewStyle } from 'react-native'
 import { Check, ChevronDown, Gauge } from 'lucide-react-native'
 import { STROKE_WIDTH, rnCssDark, rnCssLight, getRnTokens, rnSpacing } from '@ihui/design-tokens'
@@ -157,16 +150,12 @@ export function MasterTierPicker({
         </View>
       </Tappable>
 
-      <AppModal
-        visible={open}
-        variant="none"
-        onRequestClose={close}
-        statusBarTranslucent
-      >
+      <AppModal visible={open} variant="none" onRequestClose={close} statusBarTranslucent>
         <View style={styles.modalRoot}>
           <Pressable
             style={StyleSheet.absoluteFill}
             onPress={close}
+            accessibilityRole="button"
             accessibilityLabel="关闭模型档位选择"
           />
           <View
@@ -248,6 +237,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPEC.trigger.padX,
     borderRadius: SPEC.trigger.radius,
     borderWidth: STROKE_WIDTH.base,
+    borderColor: 'transparent',
   },
   triggerText: {
     fontSize: SPEC.trigger.fontSize,
@@ -264,6 +254,7 @@ const styles = StyleSheet.create({
     width: SPEC.panel.width,
     borderRadius: SPEC.panel.radius,
     borderWidth: STROKE_WIDTH.base,
+    borderColor: 'transparent',
     padding: SPEC.panel.pad,
   },
   panelHint: {
@@ -281,6 +272,7 @@ const styles = StyleSheet.create({
     paddingVertical: SPEC.option.padY,
     borderRadius: SPEC.option.radius,
     borderWidth: STROKE_WIDTH.base,
+    borderColor: 'transparent',
   },
   optionTitleRow: {
     flexDirection: 'row',

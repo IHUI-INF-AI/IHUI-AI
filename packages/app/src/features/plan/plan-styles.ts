@@ -306,7 +306,6 @@ export function createPlanStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.xs,
       borderRadius: rnRadiusFor.chip,
-      borderWidth: STROKE_WIDTH.hairline,
     },
     chipText: {
       fontSize: rnType.label.size,

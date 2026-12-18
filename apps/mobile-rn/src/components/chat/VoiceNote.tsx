@@ -741,7 +741,6 @@ const styles = StyleSheet.create({
     marginBottom: rnSpacing.sm,
   },
   chip: {
-    borderWidth: STROKE_WIDTH.base,
     borderRadius: rnRadiusFor.chip, // chip 档 md(6)
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing.xs,
