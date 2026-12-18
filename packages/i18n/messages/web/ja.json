@@ -109,15 +109,6 @@
     "totalTokens": "総トークン",
     "window": "時間ウィンドウ"
   },
-  "knowledgeList": {
-    "title": "知識ベース",
-    "subtitle": "知識ベースとメモリの内容を検索",
-    "searchPlaceholder": "知識ベースを検索...",
-    "searchAriaLabel": "知識ベースを検索",
-    "searchHint": "キーワードを入力して知識ベースの内容を検索",
-    "empty": "該当する内容が見つかりません",
-    "resultCount": "{count} 件見つかりました"
-  },
   "knowledgeCard": {
     "needRepoName": "リポジトリ名(owner/repo)を入力してください",
     "needTitleContent": "タイトルと内容は必須です",
@@ -11430,47 +11421,6 @@
       "warning": "警告"
     }
   },
-  "answerArea": {
-    "audio": {
-      "alt": "音声 {index}",
-      "close": "閉じる",
-      "collapse": "折りたたむ",
-      "expand": "展開する",
-      "next": "次の区間",
-      "pause": "一時停止",
-      "play": "再生",
-      "playFailed": "音声の再生に失敗しました",
-      "prev": "前の区間",
-      "previewAlt": "音声 {index} のプレビュー",
-      "title": "音声"
-    },
-    "image": {
-      "alt": "画像 {index}",
-      "close": "閉じる",
-      "collapse": "折りたたむ",
-      "expand": "展開する",
-      "next": "次の画像",
-      "pause": "一時停止",
-      "play": "再生",
-      "playFailed": "画像の読み込みに失敗しました",
-      "prev": "前の画像",
-      "previewAlt": "画像 {index} のプレビュー",
-      "title": "画像"
-    },
-    "thinking": {
-      "alt": "思考プロセス {index}",
-      "close": "閉じる",
-      "collapse": "折りたたむ",
-      "expand": "展開する",
-      "next": "次へ",
-      "pause": "一時停止",
-      "play": "再生",
-      "playFailed": "再生に失敗しました",
-      "prev": "前へ",
-      "previewAlt": "思考プロセス {index} のプレビュー",
-      "title": "思考プロセス"
-    }
-  },
   "articles": {
     "allCategories": "All categories",
     "backToList": "るリスト",
@@ -17399,9 +17349,6 @@
     "title": "ファンドデータ",
     "viewDetail": "詳細"
   },
-  "grayRelease": {
-    "createSuccess": "作成しました"
-  },
   "h5SharePage": {
     "answerLabel": "回答",
     "contentAlt": "コンテンツ {n}",
@@ -19530,20 +19477,6 @@
   "mentionSearch": {
     "keywordAriaLabel": "キーワード",
     "mentionTypeAriaLabel": "メンションタイプ"
-  },
-  "messages": {
-    "empty": "メッセージはありません",
-    "loading": "読み込み中...",
-    "noData": "メッセージはありません",
-    "title": "メッセージ",
-    "tab": {
-      "comment": "コメント",
-      "favorite": "お気に入り",
-      "follow": "フォロワー",
-      "like": "いいね",
-      "notice": "通知",
-      "unknown": "不明"
-    }
   },
   "mobileDashboardPage": {
     "dauTrend": {
@@ -23937,25 +23870,6 @@
       "user": "ユーザー"
     }
   },
-  "supportNewTicketForm": {
-    "cancel": "キャンセル",
-    "categoryLabel": "カテゴリ",
-    "categoryPlaceholder": "カテゴリを選択",
-    "descLabel": "問題の説明",
-    "descPlaceholder": "問題の内容を詳しく入力してください（10文字以上）",
-    "errDescMin": "説明は10文字以上で入力してください",
-    "errTitleMin": "タイトルは2文字以上で入力してください",
-    "priorityLabel": "優先度",
-    "submit": "チケットを送信",
-    "titleLabel": "タイトル",
-    "titlePlaceholder": "問題を簡単に記入してください",
-    "priority": {
-      "high": "高",
-      "low": "低",
-      "medium": "中",
-      "urgent": "緊急"
-    }
-  },
   "swarmTopology": {
     "dispatchStatus": {
       "cancelled": "キャンセル済み",
@@ -24246,35 +24160,6 @@
     "darkMode": "ダーク模式",
     "lightMode": "ライト模式"
   },
-  "ticketDetailDialog": {
-    "adminRole": "サポート",
-    "commentsLabel": "やり取りの記録",
-    "descriptionLabel": "問題の説明",
-    "myRating": "自分の評価",
-    "noComments": "返信はありません",
-    "priorityPrefix": "優先度：",
-    "ratingCommentPlaceholder": "評価コメント（任意）",
-    "replyLabel": "追加返信",
-    "replyPlaceholder": "追加内容を入力...",
-    "send": "送信",
-    "serviceRating": "サービス評価",
-    "statusPrefix": "ステータス：",
-    "submitRating": "評価を送信",
-    "userRole": "自分",
-    "priority": {
-      "high": "高",
-      "low": "低",
-      "medium": "中",
-      "urgent": "緊急"
-    },
-    "status": {
-      "closed": "クローズ済み",
-      "open": "対応中",
-      "pending": "未対応",
-      "rejected": "却下済み",
-      "resolved": "解決済み"
-    }
-  },
   "title": "管理ダッシュボード",
   "tokenValue": {
     "colAgent": "Agent",
@@ -24325,15 +24210,6 @@
     "uploadLabel": "クリックまたは PDF ファイルをドラッグしてアップロード",
     "convert": "変換",
     "merge": "結合"
-  },
-  "topics": {
-    "empty": "トピックはありません",
-    "lessonCount": "{count} コース",
-    "loading": "読み込み中...",
-    "search": "トピックを検索",
-    "subtitle": "厳選コーストピック",
-    "title": "トピック",
-    "total": "全 {total} 件"
   },
   "useCasesAiEdu": {
     "about": "コースについて",
@@ -26579,15 +26455,9 @@
   },
   "bookmark": {
     "type": {
-      "course": "コース",
-      "article": "記事",
-      "post": "投稿",
-      "note": "ノート",
       "other": "その他"
     },
-    "title": "マイブックマーク",
-    "empty": "お気に入りはありません",
-    "remove": "削除"
+    "title": "マイブックマーク"
   },
   "certList": {
     "empty": "証明書はありません",
@@ -26623,7 +26493,6 @@
     "priceRange": "価格帯",
     "reset": "リセット",
     "apply": "適用",
-    "retry": "再試行",
     "empty": "コースはありません",
     "instructor": "講師",
     "free": "無料"
@@ -26643,10 +26512,6 @@
     "correctAnswer": "正解"
   },
   "favorite": {
-    "tabAll": "すべて",
-    "tabCourse": "コース",
-    "tabLive": "ライブ",
-    "tabArticle": "記事",
     "title": "マイお気に入り",
     "empty": "お気に入りはありません"
   },
@@ -26770,8 +26635,7 @@
     "url": "共有リンク",
     "code": "共有コード",
     "expireAt": "有効期限",
-    "shareNow": "今すぐ共有",
-    "detail": "共有の詳細"
+    "shareNow": "今すぐ共有"
   },
   "vipBenefit": {
     "title": "VIP 特典"
@@ -27008,7 +26872,6 @@
   },
   "coupon": {
     "title": "クーポン",
-    "retry": "再試行",
     "empty": "クーポンはありません",
     "minSpend": "{amount} 以上で利用可",
     "validUntil": "有効期限"
@@ -27208,7 +27071,6 @@
   "taskCenter": {
     "title": "タスクセンター",
     "subtitle": "タスクを完了して報酬を獲得",
-    "retry": "再試行",
     "empty": "タスクはありません",
     "progress": "{current}/{target}",
     "claimed": "受取済み",
