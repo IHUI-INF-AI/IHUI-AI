@@ -25,6 +25,14 @@ interface SectionProps {
   children: React.ReactNode
 }
 
+/** 行项外观:方向键选中(active)与 hover 同一视觉,键盘/鼠标不两套 */
+function itemClass(active: boolean): string {
+  return [
+    'flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-[14px] transition-colors',
+    active ? 'bg-accent text-foreground' : 'text-foreground/90 hover:bg-accent/70',
+  ].join(' ')
+}
+
 function Section({ label, action, children }: SectionProps) {
   return (
     <div role="group" aria-label={label}>
@@ -43,10 +51,12 @@ interface HistorySectionProps {
   items: string[]
   onItemClick: (item: string) => void
   onClear?: () => void
+  /** 方向键选中的词(与列表同一份 key) */
+  activeItem?: string
 }
 
 /** 历史记录段(只在 !value 时显示) */
-export function HistorySection({ items, onItemClick, onClear }: HistorySectionProps) {
+export function HistorySection({ items, onItemClick, onClear, activeItem }: HistorySectionProps) {
   const t = useTranslations('common')
   if (items.length === 0) return null
   const action =
@@ -66,9 +76,9 @@ export function HistorySection({ items, onItemClick, onClear }: HistorySectionPr
           key={item}
           type="button"
           onClick={() => onItemClick(item)}
-          className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-[14px] text-foreground/90 hover:bg-accent/70"
+          className={itemClass(activeItem === item)}
         >
-          <Clock className="h-3.5 w-3.5 text-muted-foreground" />
+          <Clock className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
           <span className="truncate">{item}</span>
         </TapTarget>
       ))}
@@ -79,6 +89,8 @@ export function HistorySection({ items, onItemClick, onClear }: HistorySectionPr
 interface PopularSectionProps {
   items: string[]
   onItemClick: (item: string) => void
+  /** 方向键选中的词(与列表同一份 key) */
+  activeItem?: string
 }
 
 // 2026-07-28 注:热门段标签"热门搜索"暂硬编码,等 i18n subagent 补
@@ -88,7 +100,7 @@ const POPULAR_LABEL = '热门搜索'
 
 /** 热门搜索段(只在 !value 时显示,带 🔥 火焰图标)
  *  两列宫格:热门是多条短词,单列会把卡片拉成一长条,两列才是一张"小弹窗"。 */
-export function PopularSection({ items, onItemClick }: PopularSectionProps) {
+export function PopularSection({ items, onItemClick, activeItem }: PopularSectionProps) {
   if (items.length === 0) return null
   return (
     <Section label={POPULAR_LABEL}>
@@ -98,7 +110,12 @@ export function PopularSection({ items, onItemClick }: PopularSectionProps) {
             key={item}
             type="button"
             onClick={() => onItemClick(item)}
-            className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-[14px] text-foreground/90 transition-colors hover:bg-accent/70"
+            className={[
+              'flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-[14px] transition-colors',
+              activeItem === item
+                ? 'bg-accent text-foreground'
+                : 'text-foreground/90 hover:bg-accent/70',
+            ].join(' ')}
           >
             <Flame className="h-3.5 w-3.5 shrink-0 text-orange-500" />
             <span className="truncate">{item}</span>
@@ -112,10 +129,12 @@ export function PopularSection({ items, onItemClick }: PopularSectionProps) {
 interface SuggestionsSectionProps {
   items: string[]
   onItemClick: (item: string) => void
+  /** 方向键选中的词(与列表同一份 key) */
+  activeItem?: string
 }
 
 /** 联想建议段(只在 value 时显示,value 已作为过滤条件传入;无标题,紧凑 UX) */
-export function SuggestionsSection({ items, onItemClick }: SuggestionsSectionProps) {
+export function SuggestionsSection({ items, onItemClick, activeItem }: SuggestionsSectionProps) {
   if (items.length === 0) return null
   return (
     <div>
@@ -124,9 +143,9 @@ export function SuggestionsSection({ items, onItemClick }: SuggestionsSectionPro
           key={item}
           type="button"
           onClick={() => onItemClick(item)}
-          className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-[14px] text-foreground/90 hover:bg-accent/70"
+          className={itemClass(activeItem === item)}
         >
-          <Search className="h-3.5 w-3.5 text-muted-foreground" />
+          <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
           <span className="truncate">{item}</span>
         </TapTarget>
       ))}

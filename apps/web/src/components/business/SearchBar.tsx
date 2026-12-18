@@ -66,6 +66,10 @@ export function SearchBar({
   const history = isStandalone ? hookHistory.history : historyProp
 
   const submitSearch = () => {
+    if (pickedByKeyRef.current) {
+      pickedByKeyRef.current = false
+      return
+    }
     const trimmed = value.trim()
     if (!trimmed) return
     // RNW 的 onSubmitEditing 与原生 form submit 可能各来一次,去重避免重复写历史/触发两次搜索
@@ -86,6 +90,10 @@ export function SearchBar({
   )
 
   const popular = useSearchPopular()
+  // 方向键选中的词:面板底部的「↑↓ 选择」提示必须真能按,不能只是画在卡片上
+  const [activeItem, setActiveItem] = React.useState<string>('')
+  // 键盘选词与输入框 Enter 提交是同一个键:选词后要拦住紧接着的 submit
+  const pickedByKeyRef = React.useRef(false)
   const handleHistoryItemClick = (item: string) => {
     if (isStandalone) hookHistory.addHistory(item)
     else onHistoryClick?.(item)
@@ -106,19 +114,59 @@ export function SearchBar({
   }
 
   // 三段按"有内容"显示,空容器不出;静默态(无输入)给历史 + 热门,有输入给联想。
+  // 当前可见词条(方向键在"看得见的这一份"里走,顺序与视觉一致)
+  const flatItems = value ? filteredSuggestions : [...history, ...popular]
+  const pickByKey = (item: string) => {
+    pickedByKeyRef.current = true
+    setValue(item)
+    if (isStandalone) hookHistory.addHistory(item)
+    onSearch?.(item)
+    setOpen(false)
+    setActiveItem('')
+  }
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      if (flatItems.length === 0) return
+      event.preventDefault()
+      const step = event.key === 'ArrowDown' ? 1 : -1
+      const current = flatItems.indexOf(activeItem)
+      const nextIndex =
+        current === -1
+          ? step === 1
+            ? 0
+            : flatItems.length - 1
+          : (current + step + flatItems.length) % flatItems.length
+      setActiveItem(flatItems[nextIndex] ?? '')
+      return
+    }
+    if (event.key === 'Enter' && activeItem) {
+      event.preventDefault()
+      pickByKey(activeItem)
+    }
+  }
+
   // 外层 w-full 必须写:panelExtra 落在 react-native-web 的面板里,裸 div 会被收缩成内容宽。
   const panelExtra = (
     <div className="flex max-h-[52vh] w-full flex-col gap-1 overflow-y-auto pr-0.5">
       {value ? (
-        <SuggestionsSection items={filteredSuggestions} onItemClick={handleSuggestionItemClick} />
+        <SuggestionsSection
+          items={filteredSuggestions}
+          onItemClick={handleSuggestionItemClick}
+          activeItem={activeItem}
+        />
       ) : (
         <>
           <HistorySection
             items={history}
             onItemClick={handleHistoryItemClick}
+            activeItem={activeItem}
             {...(onClearHistory ? { onClear: onClearHistory } : {})}
           />
-          <PopularSection items={popular} onItemClick={handlePopularItemClick} />
+          <PopularSection
+            items={popular}
+            onItemClick={handlePopularItemClick}
+            activeItem={activeItem}
+          />
         </>
       )}
     </div>
@@ -135,8 +183,12 @@ export function SearchBar({
       >
         <SearchInput
           value={value}
-          onChange={(event) => setValue(event.target.value)}
+          onChange={(event) => {
+            setValue(event.target.value)
+            setActiveItem('')
+          }}
           onSubmit={submitSearch}
+          onKeyDown={handleKeyDown}
           placeholder={resolvedPlaceholder}
           focusOnMount={focusOnMount}
           wrapperClassName="w-full"

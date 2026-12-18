@@ -253,6 +253,19 @@ export function SearchInput({
     return () => clearTimeout(timer)
   }, [panelOpen])
 
+  // Esc 关闭(Web/扩展):面板是独立浮层,按 Esc 收回是键盘用户的唯一退路。
+  // RN 端没有物理 Esc,不挂这段(系统返回键由 Modal 的 onRequestClose 承担)。
+  useEffect(() => {
+    if (!panelOpen || Platform.OS !== 'web' || typeof document === 'undefined') return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      setPanelOpen(false)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [panelOpen, setPanelOpen])
+
   const handleSubmit = useCallback(
     (_e: NativeSyntheticEvent<TextInputSubmitEditingEventData>) => {
       onSubmit?.()
@@ -540,6 +553,15 @@ export function SearchInput({
             <View style={[styles.panelDivider, { backgroundColor: tokens.stroke.default }]} />
           ) : null}
           {panelExtra}
+          {/* 键盘提示:面板是浮层,Esc 能收、方向键能在列表里走 —— 只写真的能按的键。
+              RN 端没有物理键盘,不渲染这段。 */}
+          {panelExtra && Platform.OS === 'web' ? (
+            <View style={styles.panelFooter}>
+              <Text style={[styles.panelFooterText, { color: tokens.text.secondary }]}>
+                ↑↓ 选择 · Enter 搜索 · Esc 关闭
+              </Text>
+            </View>
+          ) : null}
         </View>
       </Sheet>
     </>
@@ -593,6 +615,14 @@ const styles = StyleSheet.create({
     height: STROKE_WIDTH.hairline,
     marginTop: rnSpacing.sm,
     marginBottom: rnSpacing.xs,
+  },
+  panelFooter: {
+    paddingTop: rnSpacing.sm,
+    alignItems: 'flex-end',
+  },
+  panelFooterText: {
+    fontSize: 11,
+    letterSpacing: 0.2,
   },
   panelRow: {
     flexDirection: 'row',

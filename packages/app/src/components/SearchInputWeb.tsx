@@ -197,6 +197,19 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
       return () => inputEl.removeEventListener('keydown', handler)
     }, [inputEl])
 
+    // Esc 关闭:必须挂在 input 本身上 —— RNW 的 TextInput 会自己吃掉 keydown,
+    // 只挂 document 的话,焦点在输入框里按 Esc 收不到(2026-12-18 实测)。
+    React.useEffect(() => {
+      if (!inputEl || !panelOpen) return
+      const handler = (event: KeyboardEvent) => {
+        if (event.key !== 'Escape') return
+        event.preventDefault()
+        setPanelOpen(false)
+      }
+      inputEl.addEventListener('keydown', handler)
+      return () => inputEl.removeEventListener('keydown', handler)
+    }, [inputEl, panelOpen, setPanelOpen])
+
     // onClick:消费方按原生 MouseEvent 语义处理(如表格列过滤框 stopPropagation 防触发排序)
     React.useEffect(() => {
       if (!inputEl) return
