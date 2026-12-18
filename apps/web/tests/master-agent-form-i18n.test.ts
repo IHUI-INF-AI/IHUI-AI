@@ -46,6 +46,8 @@ const LOCALIZED_FILES = [
   'src/components/master/created-agents-dialogs.tsx',
   'src/components/master/MasterAgentChatDrawer.tsx',
   'src/components/master/MasterMonetizeMetricsStep.tsx',
+  'src/components/master/master-cockpit-dialogs.tsx',
+  'src/components/master/master-cockpit-header.tsx',
   'src/components/master/MasterOrgChart.tsx',
   'src/components/master/master-run-control.ts',
   'src/components/master/MasterRunControlPanel.tsx',
