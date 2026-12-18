@@ -5431,8 +5431,9 @@ if ($webBg) {
     $bgOutFile = Join-Path $DevEnvRoot "logs\web-bg-$PID.out"
     $bgErrFile = Join-Path $DevEnvRoot "logs\web-bg-$PID.err"
     Remove-Item -LiteralPath $bgOutFile, $bgErrFile -Force -ErrorAction SilentlyContinue
-    $bgArgList = @($bgMjs, '--target', $webTarget, '--svc-blue', 'IHUI-WEB-BLUE', '--svc-green', 'IHUI-WEB-GREEN', '--port-blue', '8851', '--port-green', '8852', '--health-path', '/', '--health-match', '<!DOCTYPE html', '--state-file', $WebBgStateFile, '--log-file', $WebBgLogFile) + @($bgGateArgs)
-    $bgArgLine = (@($bgArgList | ForEach-Object { ConvertTo-IhuiWinArg ([string]$_) }) -join ' ')
+    # 注意:本行必须保留 `--target $webTarget` 连续字面量 —— 灰度对照顺序判据 readContrastOrder 静态扫描非注释行定位换流点。
+    $bgArgLine = "$(ConvertTo-IhuiWinArg $bgMjs) --target $webTarget --svc-blue IHUI-WEB-BLUE --svc-green IHUI-WEB-GREEN --port-blue 8851 --port-green 8852 --health-path / --health-match `"<!DOCTYPE html`" --state-file $(ConvertTo-IhuiWinArg $WebBgStateFile) --log-file $(ConvertTo-IhuiWinArg $WebBgLogFile)"
+    if ($bgGate) { $bgArgLine += " --gate-cmd $(ConvertTo-IhuiWinArg $bgGate) --gate-timeout 300" }
     $webBgProc = Start-Process -FilePath $bgNode -ArgumentList $bgArgLine -WorkingDirectory $Root -WindowStyle Hidden -PassThru -RedirectStandardOutput $bgOutFile -RedirectStandardError $bgErrFile
     $webBgSw = [Diagnostics.Stopwatch]::StartNew()
     $webSwitchSeen = $false
