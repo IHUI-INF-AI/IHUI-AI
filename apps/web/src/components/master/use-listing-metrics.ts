@@ -12,6 +12,7 @@
  */
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 
 import { toast } from '@/components/common/Toaster'
 import {
@@ -31,6 +32,7 @@ export function useListingMetrics({
   reloadKey: number
   suggestedName: string
 }) {
+  const t = useTranslations('listingMetrics')
   const [metrics, setMetrics] = React.useState<LoadState<ListingMetricsStore>>({
     status: 'loading',
   })
@@ -79,10 +81,7 @@ export function useListingMetrics({
     if (metrics.status !== 'ok') {
       setMetricMsg({
         tone: 'error',
-        text:
-          metrics.status === 'loading'
-            ? '还在读取之前记的上架数据，稍等片刻再点保存。'
-            : '上架数据暂时读不到：先点右上角刷新再记，免得把之前记的覆盖掉。',
+        text: metrics.status === 'loading' ? t('loadingData') : t('loadFailed'),
       })
       return
     }
@@ -106,14 +105,14 @@ export function useListingMetrics({
         body: JSON.stringify({ store: applied.store }),
       })
       setMetrics({ status: 'ok', data: normalizeListingMetrics(res?.store ?? applied.store) })
-      setMetricMsg({ tone: 'ok', text: `已记下《${applied.entry.name}》这一笔真实数据` })
-      toast.success('已记下这一笔', { description: '让总管分析时会带上这些真实数字' })
+      setMetricMsg({ tone: 'ok', text: t('savedLine', { name: applied.entry.name }) })
+      toast.success(t('savedToast'), { description: t('savedToastDesc') })
       setMetricExposure('')
       setMetricInquiries('')
       setMetricOrders('')
       setMetricRevenue('')
     } catch {
-      setMetricMsg({ tone: 'error', text: '没保存上：网络或服务暂时连不上，稍后再点一次。' })
+      setMetricMsg({ tone: 'error', text: t('saveFailed') })
     } finally {
       setMetricSaving(false)
     }
@@ -125,6 +124,7 @@ export function useListingMetrics({
     metricInquiries,
     metricOrders,
     metricRevenue,
+    t,
   ])
 
   const deleteMetric = React.useCallback(
@@ -138,13 +138,13 @@ export function useListingMetrics({
           method: 'PUT',
           body: JSON.stringify({ store: next }),
         })
-        toast.success('已删掉这条记录', { description: `《${name}》` })
+        toast.success(t('deletedToast'), { description: t('deletedDesc', { name }) })
       } catch {
         setMetrics({ status: 'ok', data: previous })
-        setMetricMsg({ tone: 'error', text: '没删掉：网络或服务暂时连不上，稍后再试。' })
+        setMetricMsg({ tone: 'error', text: t('deleteFailed') })
       }
     },
-    [metrics],
+    [metrics, t],
   )
 
   const metricsReady = metrics.status === 'ok'

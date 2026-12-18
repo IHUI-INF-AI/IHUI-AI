@@ -34049,7 +34049,9 @@
     "dismiss": "지금 하지 않기",
     "control": "이 작업 제어",
     "executor": "실행자",
-    "stepsLoadFailed": "실행 상세를 불러오지 못했습니다"
+    "stepsLoadFailed": "실행 상세를 불러오지 못했습니다",
+    "durationMin": "{m}분 {s}초",
+    "durationSec": "{s}초"
   },
   "masterSessionTasks": {
     "requestFailed": "요청 실패",
@@ -34182,5 +34184,16 @@
     "loadFailed": "나중에 새로고침하여 다시 시도하세요",
     "loadUnifiedFailed": "나중에 새로고침하여 다시 시도하세요",
     "createFailed": "만들지 못했습니다. 잠시 후 다시 시도하세요"
+  },
+  "listingMetrics": {
+    "loadingData": "이전에 기록한 판매 데이터를 불러오는 중입니다. 잠시 후 다시 저장하세요.",
+    "loadFailed": "판매 데이터를 지금 불러올 수 없습니다. 이전 기록을 덮어쓰지 않도록 오른쪽 위 새로고침 후 기록하세요.",
+    "savedLine": "《{name}》의 실제 데이터를 기록했습니다",
+    "savedToast": "이 기록을 저장했습니다",
+    "savedToastDesc": "총관 분석에 이 실제 숫자가 함께 사용됩니다",
+    "saveFailed": "저장하지 못했습니다. 네트워크나 서비스에 연결할 수 없습니다. 잠시 후 다시 시도하세요.",
+    "deletedToast": "이 기록을 삭제했습니다",
+    "deletedDesc": "《{name}》",
+    "deleteFailed": "삭제하지 못했습니다. 네트워크나 서비스에 연결할 수 없습니다. 잠시 후 다시 시도하세요."
   }
 }

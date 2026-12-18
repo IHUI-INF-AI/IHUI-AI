@@ -43,24 +43,21 @@ export function whenText(iso: string | null, locale = 'zh-CN'): string {
   return fmt.format(t)
 }
 
-/** 时长文案：传 t 时按词条出（agentBrief.durationMin/durationSec），不传保持旧中文口径。 */
+/** 时长文案：按调用方词条出（durationMin/durationSec），五语言一致。 */
 export function durationText(
   run: {
     startedAt: string | null
     endedAt: string | null
   },
-  t?: (key: string, values?: Record<string, string | number>) => string,
+  translate: (key: string, values?: Record<string, string | number>) => string,
 ): string {
   if (!run.startedAt || !run.endedAt) return ''
   const ms = new Date(run.endedAt).getTime() - new Date(run.startedAt).getTime()
   if (!Number.isFinite(ms) || ms <= 0) return ''
   const sec = Math.round(ms / 1000)
-  if (t) {
-    return sec >= 60
-      ? t('durationMin', { m: Math.floor(sec / 60), s: sec % 60 })
-      : t('durationSec', { s: sec })
-  }
-  return sec >= 60 ? `${Math.floor(sec / 60)} 分 ${sec % 60} 秒` : `${sec} 秒`
+  return sec >= 60
+    ? translate('durationMin', { m: Math.floor(sec / 60), s: sec % 60 })
+    : translate('durationSec', { s: sec })
 }
 
 function clip(text: string, max: number): string {
