@@ -35611,7 +35611,21 @@
     "monitorNumber": "{index}번 {width}×{height}",
     "monitorListUnavailable": "대상 기기가 아직 모니터 목록을 반환하지 않음 (구버전은 기본 화면만)",
     "pushClipboardShort": "로컬 클립보드를 PC로 보내기",
-    "clipboardUnsupported": "이 대상 기기는 클립보드를 지원하지 않음"
+    "clipboardUnsupported": "이 대상 기기는 클립보드를 지원하지 않음",
+    "gamePanelTitle": "게임패드 및 키",
+    "gamePanelCloseAria": "게임패드 패널 닫기",
+    "gamePanelClose": "닫기",
+    "gamepadMapping": "게임패드 매핑",
+    "gamepadStatusOn": "켜짐",
+    "gamepadStatusOff": "꺼짐",
+    "gamepadWakeHint": "켠 후 게임패드의 아무 버튼이나 눌러 깨우세요",
+    "gamepadLegend": "왼쪽 스틱=커서 · A=왼쪽 클릭 · B=오른쪽 클릭 · X=가운데 클릭 · LB/RB=스크롤 · Start=Esc · 방향 패드=방향키",
+    "gameKeysLabel": "게임 키",
+    "gameKeysWasd": "WASD=방향키",
+    "terminalHint": "아래에 명령을 입력하고 Enter를 누르면 제어 대상 컴퓨터에서 실행됩니다. 대상 기기에서 원격 터미널을 활성화해야 합니다(환경 변수 IHUI_REMOTE_ALLOW_TERMINAL=1).",
+    "terminalPlaceholder": "명령을 입력하고 Enter로 실행",
+    "terminalCommandAria": "원격 명령",
+    "terminalExecute": "실행"
   },
   "skillPurchases": {
     "statusPending": "검토 중",

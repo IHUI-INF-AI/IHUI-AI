@@ -35618,7 +35618,21 @@
     "monitorNumber": "{index} 號 {width}×{height}",
     "monitorListUnavailable": "被控端還沒回螢幕列表（舊版被控端只有主螢幕）",
     "pushClipboardShort": "本機剪貼簿發到電腦",
-    "clipboardUnsupported": "這台被控端不支援剪貼簿"
+    "clipboardUnsupported": "這台被控端不支援剪貼簿",
+    "gamePanelTitle": "手柄與鍵位",
+    "gamePanelCloseAria": "關閉手柄面板",
+    "gamePanelClose": "關閉",
+    "gamepadMapping": "手柄映射",
+    "gamepadStatusOn": "已開啟",
+    "gamepadStatusOff": "已關閉",
+    "gamepadWakeHint": "開啟後按一下手柄任意鍵喚醒",
+    "gamepadLegend": "左搖桿=游標 · A=左鍵 · B=右鍵 · X=中鍵 · LB/RB=滾輪 · Start=Esc · 十字鍵=方向鍵",
+    "gameKeysLabel": "遊戲鍵位",
+    "gameKeysWasd": "WASD=方向鍵",
+    "terminalHint": "在下方輸入命令，按 Enter 即會在受控電腦上執行。受控端需開啟遠端終端（環境變數 IHUI_REMOTE_ALLOW_TERMINAL=1）。",
+    "terminalPlaceholder": "輸入命令，按 Enter 執行",
+    "terminalCommandAria": "遠端命令",
+    "terminalExecute": "執行"
   },
   "skillPurchases": {
     "statusPending": "審核中",
