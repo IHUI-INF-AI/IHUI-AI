@@ -36709,5 +36709,19 @@
     "priorityNormal": "Normal",
     "priorityHigh": "High",
     "priorityUrgent": "Urgent"
+  },
+  "memberAddressesPage": {
+    "title": "Shipping addresses",
+    "subtitle": "Manage shipping addresses used at checkout",
+    "add": "Add",
+    "loginRequired": "Please sign in to manage shipping addresses",
+    "loading": "Loading...",
+    "loadFailed": "Failed to load shipping addresses",
+    "retry": "Retry",
+    "emptyTitle": "No shipping addresses yet",
+    "defaultBadge": "Default",
+    "editAria": "Edit",
+    "deleteAria": "Delete",
+    "setDefault": "Set as default"
   }
 }

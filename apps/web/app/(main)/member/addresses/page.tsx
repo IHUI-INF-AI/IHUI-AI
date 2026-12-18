@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { MapPin, Loader2, Plus } from 'lucide-react'
 
@@ -26,6 +27,7 @@ import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
 export default function MemberAddressesPage() {
+  const t = useTranslations('memberAddressesPage')
   const qc = useQueryClient()
   const [editing, setEditing] = React.useState<AddressInput | null>(null)
   const [editId, setEditId] = React.useState<string | null>(null)
@@ -103,31 +105,31 @@ export default function MemberAddressesPage() {
         <div>
           <h1 className="flex items-center gap-2 text-heading font-bold tracking-tight">
             <MapPin className="h-5 w-5 text-primary" />
-            收货地址
+            {t('title')}
           </h1>
-          <p className="mt-0.5 text-body text-muted-foreground">管理下单时使用的收货地址</p>
+          <p className="mt-0.5 text-body text-muted-foreground">{t('subtitle')}</p>
         </div>
         {!editing && (
           <Button size="sm" onClick={startCreate}>
             <Plus className="h-4 w-4" />
-            新增
+            {t('add')}
           </Button>
         )}
       </div>
 
       {!allow ? (
-        <AuthGatePrompt message="请先登录后管理收货地址" />
+        <AuthGatePrompt message={t('loginRequired')} />
       ) : isLoading ? (
         <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          加载中...
+          {t('loading')}
         </div>
       ) : error ? (
         <ErrorState
-          message="收货地址加载失败"
+          message={t('loadFailed')}
           hint={error instanceof Error ? error.message : undefined}
           onRetry={() => void refetch()}
-          retryLabel="重试"
+          retryLabel={t('retry')}
         />
       ) : editing ? (
         <AddressForm
