@@ -21,7 +21,7 @@
 import { describe, expect, it } from 'vitest'
 import { sql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/pg-proxy'
-import { developerApiKeys, userMargins } from '@ihui/database'
+import { developerApiKeys, zhihuiValueAccounts } from '@ihui/database'
 
 /** 不连接任何数据库：只借 Drizzle 的 SQL 生成器，离线断言语句形态。 */
 function buildInsert() {
@@ -35,21 +35,21 @@ describe('DB-03 余额入账原子性', () => {
   it('USDT 充值入账生成的是单条 upsert 自增语句', () => {
     const db = buildInsert()
     const stmt = db
-      .insert(userMargins)
-      .values({ userId: 'user-1', tokenQuantity: 500, frozenQuantity: 0, updatedAt: now })
+      .insert(zhihuiValueAccounts)
+      .values({ userId: 'user-1', balanceCents: 500, totalEarnedCents: 500, updatedAt: now })
       .onConflictDoUpdate({
-        target: userMargins.userId,
+        target: zhihuiValueAccounts.userId,
         set: {
-          tokenQuantity: sql`${userMargins.tokenQuantity} + ${500}`,
+          balanceCents: sql`${zhihuiValueAccounts.balanceCents} + ${500}`,
           updatedAt: now,
         },
       })
-      .returning({ tokenQuantity: userMargins.tokenQuantity })
+      .returning({ balanceCents: zhihuiValueAccounts.balanceCents })
       .toSQL()
 
     expect(stmt.sql).toMatch(/on conflict \("user_id"\) do update/)
     // 自增引用列本身（而非把算好的新值当参数写回）
-    expect(stmt.sql).toMatch(/"token_quantity" = "user_margins"\."token_quantity" \+ \$\d+/)
+    expect(stmt.sql).toMatch(/"balance_cents" = "zhihui_value_accounts"\."balance_cents" \+ \$\d+/)
     expect(stmt.sql).toMatch(/returning/)
     // 语句里不存在「先读余额」的痕迹
     expect(stmt.sql).not.toMatch(/select/i)
