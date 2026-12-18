@@ -273,7 +273,6 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
                   type="button"
                   disabled={ctx.bulkBusy}
                   onClick={() => void ctx.retryFailedBulk()}
-                  className="px-2 py-1"
                 >
                   只重试失败项（{ctx.bulkReceipt.failed}）
                 </MasterButton>
@@ -288,7 +287,6 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
                   type="button"
                   disabled={ctx.bulkBusy}
                   onClick={() => void ctx.undoLastBulk()}
-                  className="px-2 py-1"
                 >
                   撤回本次{ctx.bulkReceipt.label}（{ctx.bulkReceipt.succeeded}）
                 </MasterButton>

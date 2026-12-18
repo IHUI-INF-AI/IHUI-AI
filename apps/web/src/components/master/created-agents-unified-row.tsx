@@ -240,12 +240,9 @@ export function UnifiedAgentRow({
               )}
               {item.dispatchable && linkedDefinition?.status === 'active' && (
                 <>
-                  <MasterDispatchButton agentName={label.title} className="px-2 py-1" />
-                  <MasterButton
-                    onClick={() => ctx.setChatTarget(linkedDefinition)}
-                    className="px-2 py-1"
-                  >
-                    <MessageCircle className="h-3 w-3" />
+                  <MasterDispatchButton agentName={label.title} />
+                  <MasterButton onClick={() => ctx.setChatTarget(linkedDefinition)}>
+                    <MessageCircle className="h-3.5 w-3.5" />
                     对话
                   </MasterButton>
                 </>
@@ -256,21 +253,20 @@ export function UnifiedAgentRow({
                 <MasterButton
                   onClick={() => void ctx.linkWorkspace(item)}
                   disabled={ctx.busyId === item.id}
-                  className="px-2 py-1"
                 >
                   {ctx.busyId === item.id ? (
-                    <Loader2 className="h-3 w-3 animate-spin" />
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   ) : (
-                    <Sparkles className="h-3 w-3" />
+                    <Sparkles className="h-3.5 w-3.5" />
                   )}
                   接进总管调度
                 </MasterButton>
               )}
               <Link
                 href={`/agents/${item.id}`}
-                className={`${masterButtonVariants({ tone: 'neutral', size: 'caption' })} px-2 py-1`}
+                className={masterButtonVariants({ tone: 'neutral', size: 'caption' })}
               >
-                <ExternalLink className="h-3 w-3" />
+                <ExternalLink className="h-3.5 w-3.5" />
                 去工作台看这个智能体
               </Link>
               {/*
@@ -280,23 +276,19 @@ export function UnifiedAgentRow({
                                           未接调度的条目没有定义可编，不给这个入口。
                                         */}
               {item.definitionId ? (
-                <MasterButton
-                  className="px-2 py-1"
-                  onClick={() => ctx.setWorkspaceEditingId(item.definitionId ?? '')}
-                >
-                  <Pencil className="h-3 w-3" />
+                <MasterButton onClick={() => ctx.setWorkspaceEditingId(item.definitionId ?? '')}>
+                  <Pencil className="h-3.5 w-3.5" />
                   编辑提示词与模型
                 </MasterButton>
               ) : null}
               <MasterButton
                 tone="danger"
-                className="px-2 py-1"
                 onClick={() => {
                   ctx.setWorkspaceDeleteTarget(item)
                   ctx.setWorkspaceDeleteError('')
                 }}
               >
-                <Trash2 className="h-3 w-3" />
+                <Trash2 className="h-3.5 w-3.5" />
                 删除
               </MasterButton>
             </span>
@@ -305,25 +297,23 @@ export function UnifiedAgentRow({
               {/* 原来的「去子智能体页管理角色」指向 /subagents（那是派单页、不是角色管理），
                   文案与去处对不上；角色能改什么就地给弹层：显示名、提示词、能力、擅长任务。 */}
               <MasterButton
-                className="px-2 py-1"
                 onClick={() => {
                   ctx.setRoleEditTarget(item)
                   ctx.setNotice('')
                 }}
               >
-                <Pencil className="h-3 w-3" />
+                <Pencil className="h-3.5 w-3.5" />
                 编辑角色
               </MasterButton>
               <MasterButton
                 tone="danger"
-                className="px-2 py-1"
                 onClick={() => {
                   ctx.setRoleDeleteTarget(item)
                   ctx.setRoleDeleteError('')
                   ctx.setNotice('')
                 }}
               >
-                <Trash2 className="h-3 w-3" />
+                <Trash2 className="h-3.5 w-3.5" />
                 删除角色
               </MasterButton>
             </span>

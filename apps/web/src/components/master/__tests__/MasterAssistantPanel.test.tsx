@@ -25,8 +25,27 @@ vi.mock('@/hooks/use-master-health', () => ({
 
 import { MasterAssistantPanel } from '../MasterAssistantPanel'
 
+// 待确认 / 在跑角标走全站共享轮询源（侧栏、悬浮窗、驾驶舱同一份），单测里给快照即可。
+const pulseState = vi.hoisted(() => ({ pending: 1 as number | null, active: 2 as number | null }))
+vi.mock('@/hooks/use-master-pending-count', () => ({
+  useMasterPendingCount: () => pulseState.pending,
+  refreshMasterPendingCount: vi.fn(),
+}))
+vi.mock('@/hooks/use-master-run-pulse', () => ({
+  useMasterRunPulse: () => ({
+    active: pulseState.active,
+    failed: 0,
+    items: [],
+    unavailable: false,
+    settled: true,
+  }),
+  refreshMasterRunPulse: vi.fn(),
+}))
+
 beforeEach(() => {
   healthState.critical = 0
+  pulseState.pending = 1
+  pulseState.active = 2
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -123,6 +142,36 @@ describe('MasterAssistantPanel', () => {
     expect(
       Boolean(health.compareDocumentPosition(artifacts) & Node.DOCUMENT_POSITION_FOLLOWING),
     ).toBe(true)
+    // 晋升到常驻区后不在「更多」菜单里重复出现（否则 testid 撞车、同屏两份入口）。
+    expect(screen.getAllByTestId('master-open-health')).toHaveLength(1)
+  })
+
+  it('角标复用全站共享轮询源：面板自己不再打 approvals / runs 的轮询请求', async () => {
+    render(<MasterAssistantPanel />)
+    await waitFor(() => expect(screen.getByRole('heading', { name: '总管' })).toBeTruthy())
+    const fetchMock = fetch as unknown as ReturnType<typeof vi.fn>
+    const urls = fetchMock.mock.calls.map(([input]) => String(input))
+    expect(urls.some((url) => url.includes('/api/agent-registry/approvals'))).toBe(false)
+    expect(urls.some((url) => url.includes('/api/agent-registry/runs'))).toBe(false)
+  })
+
+  it('更多菜单默认收起，点开分两组，Esc 收起并还焦点', async () => {
+    render(<MasterAssistantPanel />)
+    await waitFor(() => expect(screen.getByRole('heading', { name: '总管' })).toBeTruthy())
+    const trigger = screen.getByTestId('master-more-links')
+    const menu = screen.getByTestId('master-more-menu')
+    expect(menu.hidden).toBe(true)
+    expect(trigger.getAttribute('aria-expanded')).toBe('false')
+
+    fireEvent.click(trigger)
+    expect(menu.hidden).toBe(false)
+    expect(trigger.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByText('团队与人手')).toBeTruthy()
+    expect(screen.getByText('运营与计划')).toBeTruthy()
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(menu.hidden).toBe(true)
+    expect(document.activeElement).toBe(trigger)
   })
 
   it('扩编 / 变现 / 定时任务也有快捷入口，直接落到工作区对应深链', async () => {

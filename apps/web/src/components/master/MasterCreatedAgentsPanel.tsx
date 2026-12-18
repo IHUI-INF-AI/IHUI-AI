@@ -123,7 +123,6 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                           !allShownSelected,
                         )
                       }
-                      className="px-2 py-1"
                     >
                       {allShownSelected ? '取消全选当前' : `全选当前 ${selectableShown.length} 个`}
                     </MasterButton>
