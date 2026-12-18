@@ -28753,6 +28753,7 @@
       "query": "조회",
       "confirm": "확인",
       "loading": "로딩 중…",
+      "retry": "다시 시도",
       "cancel": "취소",
       "save": "저장",
       "notes": "비고",
@@ -28812,6 +28813,7 @@
       "noItems": "명세가 인식되지 않았습니다. 장부 편집에서 수동으로 입력하세요"
     },
     "detail": {
+      "loadFailed": "구매 전표 상세를 불러오지 못했습니다",
       "supplierLabel": "공급업체:",
       "dateLabel": "구매 날짜:",
       "receiptNoLabel": "전표 번호:",

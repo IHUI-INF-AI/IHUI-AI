@@ -28949,6 +28949,7 @@
       "query": "Search",
       "confirm": "Confirm",
       "loading": "Loading…",
+      "retry": "Retry",
       "cancel": "Cancel",
       "save": "Save",
       "notes": "Notes",
@@ -29008,6 +29009,7 @@
       "noItems": "No line items recognized; add them manually in the ledger editor"
     },
     "detail": {
+      "loadFailed": "Failed to load procurement detail",
       "supplierLabel": "Supplier:",
       "dateLabel": "Purchase Date:",
       "receiptNoLabel": "Receipt No.:",

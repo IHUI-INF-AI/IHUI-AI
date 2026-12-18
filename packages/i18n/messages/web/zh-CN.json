@@ -28937,6 +28937,7 @@
       "query": "查询",
       "confirm": "确认",
       "loading": "加载中…",
+      "retry": "重试",
       "cancel": "取消",
       "save": "保存",
       "notes": "备注",
@@ -28996,6 +28997,7 @@
       "noItems": "未识别到明细，请在台账编辑中手工补录"
     },
     "detail": {
+      "loadFailed": "采购单详情加载失败",
       "supplierLabel": "供应商:",
       "dateLabel": "采购日期:",
       "receiptNoLabel": "单号:",

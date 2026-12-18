@@ -28759,6 +28759,7 @@
       "query": "検索",
       "confirm": "確認",
       "loading": "読み込み中…",
+      "retry": "再試行",
       "cancel": "キャンセル",
       "save": "保存",
       "notes": "備考",
@@ -28818,6 +28819,7 @@
       "noItems": "明細が認識されませんでした。台帳編集で手入力してください"
     },
     "detail": {
+      "loadFailed": "仕入れ伝票の詳細の読み込みに失敗しました",
       "supplierLabel": "仕入先:",
       "dateLabel": "購入日:",
       "receiptNoLabel": "伝票番号:",

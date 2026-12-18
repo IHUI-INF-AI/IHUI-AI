@@ -104,7 +104,14 @@ export function ReceiptDetailDialog({
           </DialogTitle>
         </DialogHeader>
 
-        {detail.isLoading || !p ? (
+        {detail.isError ? (
+          <div className="space-y-2 py-8 text-center">
+            <p className="text-body text-destructive">{t('detail.loadFailed')}</p>
+            <Button size="sm" variant="outline" onClick={() => void detail.refetch()}>
+              {t('common.retry')}
+            </Button>
+          </div>
+        ) : detail.isLoading || !p ? (
           <div className="flex items-center justify-center py-12 text-muted-foreground">
             <Loader2 className="mr-2 h-5 w-5 animate-spin" />
             {t('common.loading')}

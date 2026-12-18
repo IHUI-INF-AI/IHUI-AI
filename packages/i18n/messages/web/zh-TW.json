@@ -28927,6 +28927,7 @@
       "query": "查詢",
       "confirm": "確認",
       "loading": "載入中…",
+      "retry": "重試",
       "cancel": "取消",
       "save": "保存",
       "notes": "備註",
@@ -28986,6 +28987,7 @@
       "noItems": "未識別到明細,請在臺賬編輯中手工補錄"
     },
     "detail": {
+      "loadFailed": "採購單詳情載入失敗",
       "supplierLabel": "供應商:",
       "dateLabel": "採購日期:",
       "receiptNoLabel": "單號:",
