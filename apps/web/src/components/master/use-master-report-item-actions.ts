@@ -10,6 +10,7 @@
  */
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { useQueryClient } from '@tanstack/react-query'
 
 import type { MasterReportItem } from '@ihui/shared/master'
@@ -18,6 +19,7 @@ import { masterApi } from './master-api'
 import { describeMasterError } from './master-error-text'
 
 export function useMasterReportItemActions({ refetch }: { refetch: () => Promise<unknown> }) {
+  const t = useTranslations('masterReport')
   const queryClient = useQueryClient()
   const [executingId, setExecutingId] = useState<string | null>(null)
   const [requestingId, setRequestingId] = useState<string | null>(null)
@@ -35,17 +37,17 @@ export function useMasterReportItemActions({ refetch }: { refetch: () => Promise
         },
       )
       if (result.queued) {
-        toast.success('已交给总管执行', {
-          description: `总管正在后台落地这条建议，完成后结果会出现在值班汇报里。今天还能执行 ${result.remaining ?? 0} 次。`,
+        toast.success(t('toastExecutedTitle'), {
+          description: t('toastExecutedDesc', { count: result.remaining ?? 0 }),
         })
       } else {
-        toast.info('总管正在执行这条建议', { description: '等这条跑完看新的值班汇报即可。' })
+        toast.info(t('toastExecutingTitle'), { description: t('toastExecutingDesc') })
       }
       await queryClient.invalidateQueries({ queryKey: ['master-reports'] })
       await refetch()
     } catch (err) {
-      toast.error('没交给总管执行', {
-        description: describeMasterError(err, '稍后再试一次'),
+      toast.error(t('toastExecFailedTitle'), {
+        description: describeMasterError(err, t('retryLater')),
       })
     } finally {
       setExecutingId(null)
@@ -65,18 +67,17 @@ export function useMasterReportItemActions({ refetch }: { refetch: () => Promise
         },
       )
       if (result.queued) {
-        toast.success('已请总管支招', {
-          description:
-            '总管正在想下一步，想好后会生成一条「总管跟进」建议，到时候可以交给总管执行。',
+        toast.success(t('toastSuggestDoneTitle'), {
+          description: t('toastSuggestDoneDesc'),
         })
       } else {
-        toast.info('总管正在为这条汇报支招', { description: '稍等片刻看新的值班汇报即可。' })
+        toast.info(t('toastSuggestingTitle'), { description: t('toastSuggestingDesc') })
       }
       await queryClient.invalidateQueries({ queryKey: ['master-reports'] })
       await refetch()
     } catch (err) {
-      toast.error('没请到总管支招', {
-        description: describeMasterError(err, '稍后再试一次'),
+      toast.error(t('toastSuggestFailedTitle'), {
+        description: describeMasterError(err, t('retryLater')),
       })
     } finally {
       setRequestingId(null)

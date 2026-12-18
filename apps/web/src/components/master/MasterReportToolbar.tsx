@@ -9,6 +9,7 @@
  */
 
 import { Loader2 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 import { REPORT_FILTERS } from '@ihui/shared/master'
 import { Button, SearchInput, TapTarget } from '@ihui/ui-react'
@@ -22,14 +23,15 @@ export function MasterReportToolbar({
   v: ReturnType<typeof useMasterReportInbox>
   b: ReturnType<typeof useMasterReportBatch>
 }) {
+  const t = useTranslations('masterReport')
   return (
     <>
       <div className="mx-1 mb-1.5 flex items-center gap-1">
         <SearchInput
           value={v.search}
           onChange={(event) => v.setSearch(event.target.value)}
-          placeholder="搜索汇报，多个关键词用空格分隔"
-          aria-label="搜索值班汇报"
+          placeholder={t('searchPlaceholder')}
+          aria-label={t('searchAria')}
           wrapperClassName="min-w-0 flex-1"
         />
       </div>
@@ -77,8 +79,10 @@ export function MasterReportToolbar({
               >
                 {b.autoHandling ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> : null}
                 {b.autoHandling
-                  ? '正在一键处理…'
-                  : `一键处理待办 ${v.batchTargets.length + v.batchFollowupTargets.length}`}
+                  ? t('autoHandling')
+                  : t('handleAll', {
+                      count: v.batchTargets.length + v.batchFollowupTargets.length,
+                    })}
               </Button>
             ) : null}
             {v.batchTargets.length > 0 ? (
@@ -91,7 +95,9 @@ export function MasterReportToolbar({
                 className="gap-1 border border-stroke-default px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
               >
                 {b.batchExecuting ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> : null}
-                {b.batchExecuting ? '正在批量交给总管…' : `批量交给总管 ${v.batchTargets.length}`}
+                {b.batchExecuting
+                  ? t('batchExecuting')
+                  : t('batchExecute', { count: v.batchTargets.length })}
               </Button>
             ) : null}
             {v.batchFollowupTargets.length > 0 ? (
@@ -107,8 +113,8 @@ export function MasterReportToolbar({
                   <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
                 ) : null}
                 {b.batchFollowupExecuting
-                  ? '正在批量支招…'
-                  : `批量支招 ${v.batchFollowupTargets.length}`}
+                  ? t('batchFollowupExecuting')
+                  : t('batchFollowup', { count: v.batchFollowupTargets.length })}
               </Button>
             ) : null}
           </div>
