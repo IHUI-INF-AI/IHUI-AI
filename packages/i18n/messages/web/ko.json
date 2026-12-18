@@ -12879,7 +12879,6 @@
       "triggerAria": "샘플링 파라미터 열기",
       "personalityCustom": "사용자 지정"
     },
-    "editComingSoon": "메시지 편집 기능이 곧 제공될 예정입니다",
     "personalityPresets": {
       "default": {
         "label": "기본 어시스턴트",
@@ -13670,7 +13669,6 @@
     "cancelTime": "취소시간",
     "close": "닫기",
     "closeAll": "모두 닫기",
-    "comingSoon": "곧 공개 예정",
     "confirm": "확인",
     "confirmTitle": "확인",
     "copyPath": "경로 복사",
@@ -20927,7 +20925,7 @@
     "metaTime": "시간",
     "nextStepsTitle": "다음 단계",
     "pageEyebrow": "인증 센터",
-    "progressLabel": "ログイン 진행 상황",
+    "progressLabel": "로그인 진행 상황",
     "provider": {
       "apple": "Apple",
       "google": "Google",

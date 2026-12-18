@@ -12956,7 +12956,6 @@
       "triggerAria": "Open sampling parameters",
       "personalityCustom": "Custom"
     },
-    "editComingSoon": "Message editing is coming soon",
     "personalityPresets": {
       "default": {
         "label": "Default assistant",
@@ -13650,7 +13649,6 @@
     "cancelTime": "Cancel Time",
     "close": "Close",
     "closeAll": "Close All",
-    "comingSoon": "Coming Soon",
     "confirm": "Confirm",
     "confirmTitle": "Confirm",
     "copyPath": "Copy Path",

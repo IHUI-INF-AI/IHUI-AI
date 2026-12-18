@@ -3015,10 +3015,11 @@ function Build-Web {
     $prevPrebuildExtOnly = $env:IHUI_PREBUILD_EXT_ONLY
     $prevExtBuildStamp = $env:IHUI_EXT_BUILD_STAMP
     if (-not $env:IHUI_TURBOPACK_ROOT) { $env:IHUI_TURBOPACK_ROOT = [System.IO.Path]::GetPathRoot($bwd) }
-    # 2026-12-18 提速实测修正:真实部署每轮都有源码/依赖包变更,持久缓存要校验并读写约1.7GB,
-    # 反而比无缓存冷构建慢(实测 149~238s vs 135s);默认关闭,仅零变更热构建场景才有收益。
-    # 外部显式设 1 可开启,构建失败时下方仍自动回退 0 再重试。
-    if (-not $env:IHUI_TURBO_FS_CACHE) { $env:IHUI_TURBO_FS_CACHE = '0' }
+    # 2026-12-18 提速复测(High 优先级修正后重测,同一净面同一源码面):持久缓存冷跑 72.3s /
+    # 热跑 35.1s(compile 17.7s),无缓存 47.4s ⇒ 只要缓存能跨轮留在净面工作树里,热跑每轮净省约 12s。
+    # 默认开启,并由下方"缓存跨轮保活"把 cache\turbopack 搬出 dist 再放回(毫秒级改名,不复制);
+    # 构建失败时下方仍自动回退 0 重试(既有安全阀一格不动)。要关就显式设 IHUI_TURBO_FS_CACHE=0。
+    if (-not $env:IHUI_TURBO_FS_CACHE) { $env:IHUI_TURBO_FS_CACHE = '1' }
     $env:IHUI_SKIP_TS_CHECK = '1'
     $env:IHUI_SKIP_CLEAN_DIST = '1'
     $env:IHUI_PREBUILD_EXT_ONLY = '1'
@@ -3071,10 +3072,40 @@ function Build-Web {
             # Turbopack 完整构建已在本机实测全绿（982 页 / 8 分钟，缓存开关已关），
             # 真目录构建避免 junction 的 ELOOP；webpack 腿不再作为默认路径。
             $__stage = "$bwd\.next-$DistDir"
+            # 2026-12-18 提速:Turbopack 持久缓存就住在 dist 内的 cache\turbopack(实测 1.6GB);
+            # 整目录让位会把它一起扔掉 ⇒ 每轮又回到冷构建(72s)。让位前先把它搬到 dist 外(同卷改名,
+            # 毫秒级,不复制),新 dist 建好后立刻搬回 ⇒ 本轮就是热构建(35s),且不占用产物回搬/灰度镜像的带宽。
+            $__turboKeep = Join-Path (Split-Path -Parent $CleanBuildWt) ".cache\turbopack-$DistDir"
+            $__turboKept = $false
             if (Test-Path -LiteralPath $__stage) {
+                if ($env:IHUI_TURBO_FS_CACHE -eq '1') {
+                    try {
+                        $__turboSrc = Join-Path $__stage 'cache\turbopack'
+                        if (Test-Path -LiteralPath $__turboSrc) {
+                            if (Test-Path -LiteralPath $__turboKeep) {
+                                try { [IO.Directory]::Delete($__turboKeep, $true) } catch {}
+                            }
+                            [void](New-Item -ItemType Directory -Path (Split-Path -Parent $__turboKeep) -Force)
+                            [IO.Directory]::Move($__turboSrc, $__turboKeep)
+                            $__turboKept = $true
+                        }
+                    } catch {
+                        $__turboKept = $false
+                        Log "[BUILD] WARN 持久缓存暂存失败(本轮按冷构建):$($_.Exception.Message)"
+                    }
+                }
                 $__staleName = "__nextstale-$DistDir-" + (Get-Date -Format 'HHmmssfff')
                 try { Rename-Item -LiteralPath $__stage -NewName $__staleName -ErrorAction Stop } catch {
                     Log "[BUILD] WARN 旧 dist 改名失败(继续让 next 新建): $($_.Exception.Message)"
+                }
+            }
+            if ($__turboKept) {
+                try {
+                    [void](New-Item -ItemType Directory -Path (Join-Path $__stage 'cache') -Force)
+                    [IO.Directory]::Move($__turboKeep, (Join-Path $__stage 'cache\turbopack'))
+                    Log "[BUILD] 持久缓存已就位(本轮热构建):cache\turbopack 从 $(Split-Path -Leaf (Split-Path -Parent $__turboKeep)) 复用"
+                } catch {
+                    Log "[BUILD] WARN 持久缓存放回失败(本轮按冷构建):$($_.Exception.Message)"
                 }
             }
             # 2026-12-18:启用 1.7GB 持久缓存后,每轮让位的 __nextstale-* 每份约 2.5GB;
@@ -3093,7 +3124,7 @@ function Build-Web {
             #    失效方向保守:状态文件读不出 / 缓存目录不在 ⇒ 直接冷构建(只多一行日志)。
             #    关掉:IHUI_DEPLOY_WEB_CACHE_SEED=0|false|off。
             #    实测(2026-11-22 01:0x 手工同法):冷构建 ≈9 分钟 → 复用后 ≈4 分钟。
-            if ($try -eq 1 -and $env:IHUI_TURBO_FS_CACHE -eq '1' -and -not ($env:IHUI_DEPLOY_WEB_CACHE_SEED -match '^(?i:0|false|off)$')) {
+            if ($try -eq 1 -and -not $__turboKept -and $env:IHUI_TURBO_FS_CACHE -eq '1' -and -not ($env:IHUI_DEPLOY_WEB_CACHE_SEED -match '^(?i:0|false|off)$')) {
                 try {
                     # 2026-12-18 提速:上一轮若构建成功但切流前闸失败,新缓存落在**非活跃色**(如 .next-blue);
                     # 只认活跃色会把已建好的约 1.7GB 缓存当成过期而整轮重建。这里在 blue/green/单实例三份
@@ -3386,7 +3417,9 @@ function Build-Web {
                     if (Test-Path -LiteralPath $dstStaging) {
                         throw "产物回搬目标 $dstStaging 删不掉(被占用?)⇒ 不交换,保持当前在线版本;需人工查是谁开着它"
                     }
-                    $null = & robocopy.exe "$bwd\.next-$DistDir" $dstStaging /E /R:1 /W:1 /NFL /NDL /NJH /NJS /NP /MT:16
+                    # 2026-12-18 提速:cache\turbopack 是构建期缓存(1.6GB),运行时不读;不搬进生产产物,
+                    # 回搬/灰度镜像/回滚点都只处理真正的产物(约 0.9GB),缓存留在净面工作树里供下一轮热构建。
+                    $null = & robocopy.exe "$bwd\.next-$DistDir" $dstStaging /E /R:1 /W:1 /NFL /NDL /NJH /NJS /NP /MT:16 /XD "$bwd\.next-$DistDir\cache\turbopack"
                     $copyRc = $LASTEXITCODE
                     if ($copyRc -ge 8) { throw "产物回搬失败(robocopy rc=$copyRc):$bwd\.next-$DistDir → $dstStaging" }
                     if (-not (Test-Path "$dstStaging\BUILD_ID")) { throw "产物回搬后 BUILD_ID 不在位 ⇒ 不交换,保持当前在线版本" }
@@ -5522,7 +5555,7 @@ if ($webBg) {
     # 本段只改这一档的措辞与终态,不动整轮红绿;判据链见 ihui-canary-artifact.mjs /
     # ihui-canary-stage.mjs,镜像锁 scripts/tests/gray-slot-three-state-lock.test.mjs。
     $grayCanaryDist = Join-Path $WebDir '.next-canary'
-    & robocopy.exe "$WebDir\.next-staging" $grayCanaryDist /MIR /R:1 /W:1 /NFL /NDL /NJH /NJS /NP /MT:16 | Out-Null
+    & robocopy.exe "$WebDir\.next-staging" $grayCanaryDist /MIR /R:1 /W:1 /NFL /NDL /NJH /NJS /NP /MT:16 /XD "$WebDir\.next-staging\cache\turbopack" | Out-Null
     $rcRc = $LASTEXITCODE
     if ($rcRc -ge 8) {
         Log "WARN  [GRAY-SLOT-3STATE] 灰度产物镜像失败(robocopy exit=$rcRc)⇒ 产物不在位这一档:未判定(灰度实例无产物可服务),不折成判定通过、不折成失败、不 advance、不阻断部署(§12e)"

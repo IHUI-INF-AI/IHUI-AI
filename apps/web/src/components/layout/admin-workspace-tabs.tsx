@@ -182,7 +182,7 @@ export const TAX_TABS: AdminWorkspaceTab[] = [
 export const RELAY_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/relay', label: '网关' },
   { href: '/admin/relay/overview', label: '运行总览' },
-  { href: '/admin/relay/models', label: '中转模型' },
+  { href: '/admin/relay/models', label: '网关模型' },
   { href: '/admin/relay/channels', label: '渠道映射' },
   { href: '/admin/relay/key-pool', label: '密钥池' },
   { href: '/admin/relay/account-pool', label: '账号池' },
@@ -190,7 +190,7 @@ export const RELAY_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/relay/auth-sessions', label: '授权会话' },
   { href: '/admin/relay/tasks', label: '任务管理' },
   { href: '/admin/relay/discovery', label: '动态发现' },
-  { href: '/admin/relay/logs', label: '中转日志' },
+  { href: '/admin/relay/logs', label: '网关日志' },
   { href: '/admin/relay/alert-rules', label: '告警规则' },
   { href: '/admin/relay/error-rules', label: '错误透传' },
   { href: '/admin/relay/capacity', label: '容量与趋势' },
