@@ -13,7 +13,7 @@ import { fetchApi } from '@/lib/api'
 import { Card, CardContent, Button, Input, Label, Textarea, NativeSelect } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 import { PageShell } from '@/components/common'
 
 interface HeaderRow {
@@ -181,10 +181,12 @@ export default function SandboxPage() {
       </Card>
 
       {error && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.developer.sandbox.error' }}
-          variant="danger"
-          description={error}
+        <ErrorState
+          message="请求发送失败"
+          hint={error}
+          onRetry={() => void sendRequest()}
+          retryLabel="重试请求"
+          dense
         />
       )}
 

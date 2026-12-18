@@ -21,9 +21,9 @@ import {
   SelectItem,
 } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
-import { AuthGatePrompt, PageShell } from '@/components/common'
+import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AiAlert } from '@/components/ai/ai-assist'
 
 // ===================== 既有基础用量展示(保留) =====================
 
@@ -188,7 +188,7 @@ export default function RelayUsagePage() {
   // --- 基础用量 ---
   const baseQs = new URLSearchParams({ groupBy, mode })
   if (startDate) baseQs.set('startDate', startDate)
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['developer', 'relay', 'usage', groupBy, mode, startDate],
     queryFn: () => apiOrThrow<UsageData>(`/api/developer/relay/usage?${baseQs.toString()}`),
     enabled: allow,
@@ -210,7 +210,12 @@ export default function RelayUsagePage() {
   if (endDate) anaQs.set('endDate', endDate)
   if (model) anaQs.set('model', model)
   if (apiKeyId) anaQs.set('apiKeyId', apiKeyId)
-  const { data: analytics, isLoading: anaLoading } = useQuery({
+  const {
+    data: analytics,
+    isLoading: anaLoading,
+    error: anaError,
+    refetch: refetchAna,
+  } = useQuery({
     queryKey: ['developer', 'relay', 'usage', 'analytics', startDate, endDate, model, apiKeyId],
     queryFn: () =>
       apiOrThrow<AnalyticsData>(`/api/developer/relay/usage/analytics?${anaQs.toString()}`),
@@ -311,16 +316,7 @@ export default function RelayUsagePage() {
         </Button>
       </div>
 
-      {error && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.relay.usage.error' }}
-          variant="danger"
-          description={(error as Error).message}
-        />
-      )}
-
-      {/* 基础用量筛选 */}
-      <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
         <Select value={mode} onValueChange={(v) => setMode(v as ModeFilter)}>
           <SelectTrigger className="w-32" aria-label={tu('callMode')}>
             <SelectValue />
@@ -411,10 +407,22 @@ export default function RelayUsagePage() {
                     {t('loading')}
                   </td>
                 </tr>
+              ) : error ? (
+                <tr>
+                  <td colSpan={11} className="px-3 py-4">
+                    <ErrorState
+                      message="用量数据加载失败"
+                      hint={(error as Error).message}
+                      onRetry={() => void refetch()}
+                      retryLabel="重试"
+                      dense
+                    />
+                  </td>
+                </tr>
               ) : rows.length === 0 ? (
                 <tr>
-                  <td colSpan={11} className="px-3 py-8 text-center text-muted-foreground">
-                    {t('noData')}
+                  <td colSpan={11} className="px-3 py-4">
+                    <Empty title={t('noData')} variant="dense" />
                   </td>
                 </tr>
               ) : (
@@ -514,15 +522,21 @@ export default function RelayUsagePage() {
           </Select>
         </div>
 
-        {anaLoading ? (
+        {anaError ? (
+          <ErrorState
+            message="用量分析加载失败"
+            hint={(anaError as Error).message}
+            onRetry={() => void refetchAna()}
+            retryLabel="重试"
+            dense
+          />
+        ) : anaLoading ? (
           <div className="rounded-lg bg-card p-3 min-[640px]:p-3 text-center text-body text-muted-foreground">
             <Loader2 className="mr-2 inline h-4 w-4 animate-spin" aria-hidden />
             {t('loading')}
           </div>
         ) : !analytics || analytics.latency.count === 0 ? (
-          <div className="rounded-lg bg-card p-3 min-[640px]:p-3 text-center text-body text-muted-foreground">
-            {t('analytics.noData')}
-          </div>
+          <Empty title={t('analytics.noData')} variant="dense" />
         ) : (
           <>
             {/* 成本卡 */}

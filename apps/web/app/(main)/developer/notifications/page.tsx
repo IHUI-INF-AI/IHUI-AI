@@ -23,8 +23,8 @@ import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, Button, Label, Switch } from '@ihui/ui-react'
 
 import { AuthGatePrompt, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AiAlert } from '@/components/ai/ai-assist'
 
 interface NotificationPrefs {
   apiError: boolean
@@ -82,16 +82,19 @@ export default function NotificationsPage() {
   const { allow } = useAuthGate()
   const [prefs, setPrefs] = React.useState<NotificationPrefs>(DEFAULT_PREFS)
   const [loaded, setLoaded] = React.useState(false)
+  const [loadError, setLoadError] = React.useState<string | null>(null)
+  const [reloadKey, setReloadKey] = React.useState(0)
 
   React.useEffect(() => {
     if (!allow) return
+    setLoadError(null)
     apiOrThrow<{ preferences?: NotificationPrefs }>('/api/developer/notifications')
       .then((d) => {
         if (d.preferences) setPrefs({ ...DEFAULT_PREFS, ...d.preferences })
       })
-      .catch(() => {})
+      .catch((e: Error) => setLoadError(e.message || '加载失败'))
       .finally(() => setLoaded(true))
-  }, [allow])
+  }, [allow, reloadKey])
 
   const saveMut = useMutation({
     mutationFn: () =>
@@ -107,6 +110,22 @@ export default function NotificationsPage() {
     return (
       <div className="px-4 py-4">
         <AuthGatePrompt message={tGate('loginRequired')} />
+      </div>
+    )
+  }
+
+  if (loadError) {
+    return (
+      <div className="px-4 py-4">
+        <ErrorState
+          message="通知偏好加载失败"
+          hint={loadError}
+          onRetry={() => {
+            setLoaded(false)
+            setReloadKey((k) => k + 1)
+          }}
+          retryLabel="重试"
+        />
       </div>
     )
   }
@@ -172,10 +191,11 @@ export default function NotificationsPage() {
       </div>
 
       {saveMut.isError && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.developer.notifications.error' }}
-          variant="danger"
-          description={(saveMut.error as Error).message}
+        <ErrorState
+          message="通知偏好保存失败"
+          hint={(saveMut.error as Error).message}
+          onRetry={() => saveMut.mutate()}
+          retryLabel="重试保存"
         />
       )}
     </PageShell>

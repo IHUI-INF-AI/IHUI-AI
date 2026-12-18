@@ -13,13 +13,13 @@ import { Card, CardContent, Button } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { formatCnyCents } from '@/lib/display-currency'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 import {
   fetchApiSubscriptionPlans,
   subscribeApiPlan,
   type PlanInfo,
 } from '@/lib/api-client-subscriptions'
-import { PageShell } from '@/components/common'
+import { Empty, PageShell } from '@/components/common'
 
 /** 订阅方案图标映射(按 sortOrder:1=Starter/2=Pro/3=Enterprise)。 */
 function planIcon(name: string): React.ReactNode {
@@ -43,7 +43,7 @@ function formatTokens(n: number): string {
 export default function RelaySubscriptionsPage() {
   const router = useRouter()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['developer', 'relay', 'subscriptions'],
     queryFn: async () => {
       const r = await fetchApiSubscriptionPlans()
@@ -76,14 +76,6 @@ export default function RelaySubscriptionsPage() {
         <p className="page-subtitle">选择适合的订阅方案,token 配额自动写入你的活跃 API Key</p>
       </div>
 
-      {error && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.relay.subscriptions.error' }}
-          variant="danger"
-          description={(error as Error).message}
-        />
-      )}
-
       {activePlan && (
         <Card className="bg-emerald-500/5 border-stroke-success-soft">
           <CardContent className="min-[640px]:p-3 flex items-center justify-between gap-3 p-3">
@@ -104,13 +96,20 @@ export default function RelaySubscriptionsPage() {
         </Card>
       )}
 
-      {isLoading ? (
+      {error ? (
+        <ErrorState
+          message="订阅方案加载失败"
+          hint={(error as Error).message}
+          onRetry={() => void refetch()}
+          retryLabel="重试"
+        />
+      ) : isLoading ? (
         <div className="flex items-center justify-center py-12 text-muted-foreground">
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           加载中...
         </div>
       ) : plans.length === 0 ? (
-        <p className="py-12 text-center text-body text-muted-foreground">暂无可订阅方案</p>
+        <Empty title="暂无可订阅方案" variant="dense" />
       ) : (
         <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-3">
           {plans.map((plan) => {
