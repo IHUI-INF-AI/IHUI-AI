@@ -1047,9 +1047,9 @@ describe('页面冗余、失效引导与旧开始页残留清理守卫', () => {
 
   it('充值结果页无凭据时不再假转圈、不再重复给两个同去向按钮，也不残留英文加载文案', () => {
     const page = read('apps/web/app/(main)/wallet/recharge/success/PageClient.tsx')
-    expect(page).toContain('未找到待确认的订单')
-    expect(page).toContain('支付二维码不可用')
-    expect(page).toContain('加载中…')
+    expect(page).toContain("t('rechargeSuccessOrderMissing')")
+    expect(page).toContain("t('rechargeSuccessQrUnavailable')")
+    expect(page).toContain("t('loading')")
     expect(page).not.toContain('Loading...')
     expect(page).not.toContain('订单已创建,正在等待支付结果')
     expect(page.match(/href="\/assets\?tab=zhihui-value"/g)?.length ?? 0).toBe(3)
@@ -1166,6 +1166,38 @@ describe('用户可见文案禁用词守卫', () => {
   })
 })
 
+
+describe('2026-12-19 旧开发者订阅页零保留守卫', () => {
+  it('旧页已删除且不在生成路由清单中', () => {
+    const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+    expect(existsSync(join(root, 'apps/web/app/(main)/developer/subscription/page.tsx'))).toBe(false)
+    expect(UI_ROUTES.some((r) => r.path === '/developer/subscription')).toBe(false)
+  })
+
+  it('静态链接与路由跳转不得指回旧开发者订阅页', () => {
+    const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+    const files: string[] = []
+    const walk = (dir: string) => {
+      if (!existsSync(dir)) return
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        if (entry.name === 'node_modules' || entry.name === '__tests__' || entry.name.includes('.test.')) continue
+        const full = join(dir, entry.name)
+        if (entry.isDirectory()) walk(full)
+        else if (/\.(ts|tsx)$/.test(entry.name)) files.push(full)
+      }
+    }
+    walk(join(root, 'apps/web/app/(main)'))
+    walk(join(root, 'apps/web/src'))
+    const re =
+      /(?:href\s*=\s*["']|href:\s*['"]|router\.(?:push|replace)\(\s*['"])(\/developer\/subscription)(?=['"`?#\s])/g
+    const hits: string[] = []
+    for (const file of files) {
+      const src = readFileSync(file, 'utf8')
+      for (const m of src.matchAll(re)) hits.push(`${file.slice(root.length + 1)} -> ${m[1]}`)
+    }
+    expect(hits).toEqual([])
+  })
+})
 
 describe('2026-12-18 后台旧页零保留守卫', () => {
   it('已退役后台页不再存在 page.tsx，也不在生成路由清单中', () => {

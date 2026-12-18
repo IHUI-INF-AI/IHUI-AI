@@ -290,6 +290,10 @@ const LOCALIZED_FILES = [
   'app/(main)/member/layout.tsx',
   'app/(main)/member/history/page.tsx',
   'app/(main)/remote/page.tsx',
+  'app/(main)/admin/sms-receive/page.tsx',
+  'app/(main)/admin/relay/logs/page.tsx',
+  'app/(main)/admin/relay/logs/LogDetailDialog.tsx',
+  'app/(main)/admin/relay/channels/page.tsx',
 ] as const
 
 /** 去掉行注释、块注释与 JSX 注释，只留下会真正渲染出去的代码。 */

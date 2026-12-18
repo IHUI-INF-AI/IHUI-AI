@@ -259,7 +259,7 @@ export default function DeveloperHomePageClient() {
                 </p>
               </div>
               <Link
-                href="/developer/subscription"
+                href="/developer/relay/subscriptions"
                 className="rounded-md bg-primary/10 px-3 py-1.5 text-label font-medium text-primary transition-colors hover:bg-primary/20"
               >
                 {t('upgrade')}
