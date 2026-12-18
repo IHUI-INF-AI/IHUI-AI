@@ -25,7 +25,7 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { Button, Tappable, Refreshable, openExternal } from '@ihui/ui-native'
-import { BrandHero, CategoryMenu, SearchInput } from '@ihui/rn-app'
+import { BrandHero, CategoryMenu, SearchInput, ErrorState, ErrorToast } from '@ihui/rn-app'
 import Loading from '../components/common/Loading'
 import { textOf } from '../utils/text-of'
 import { appAlert } from '../components/BottomPops'
@@ -205,10 +205,12 @@ export function ResourcesScreen() {
     }
     if (list.error) {
       return (
-        <View className="flex-1 items-center justify-center px-6">
-          <Text className="mb-3 text-sm text-muted-foreground text-foreground">{list.error}</Text>
-          <Button onPress={list.refresh}>{t('common.retry')}</Button>
-        </View>
+        <ErrorState
+          colorScheme={resolvedTheme}
+          dense
+          message={list.error}
+          onRetry={() => void list.refresh()}
+        />
       )
     }
     return (
@@ -327,9 +329,7 @@ export function ResourcesScreen() {
             {t('resources.publishedAt', { date: formatDay(resource.createdAt) })}
           </Text>
 
-          {detailError ? (
-            <Text className="mt-3 text-xs text-danger-text">{detailError}</Text>
-          ) : null}
+          <ErrorToast message={detailError} />
 
           {/* 编辑入口：本资源 id 带进原生编辑屏（web 侧对应 /resources/edit?id=…） */}
           <Button

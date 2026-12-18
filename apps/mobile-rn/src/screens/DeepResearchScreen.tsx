@@ -18,7 +18,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { Button, Refreshable } from '@ihui/ui-native'
-import { BrandHero, TextField } from '@ihui/rn-app'
+import { BrandHero, TextField, ErrorToast } from '@ihui/rn-app'
 import { appAlert } from '../components/BottomPops'
 import {
   getResearchReport,
@@ -217,11 +217,7 @@ export function DeepResearchScreen() {
           </View>
         </View>
 
-        {error ? (
-          <View className="mb-3 rounded-lg border border-stroke-danger-soft bg-destructive/10 p-3">
-            <Text className="text-xs text-danger-text">{error}</Text>
-          </View>
-        ) : null}
+        <ErrorToast message={error} />
 
         {!report ? (
           <View className="items-center py-12">
@@ -244,6 +240,7 @@ export function DeepResearchScreen() {
                   })}
                 </Text>
               ) : null}
+              {/* error-presentation-exempt: 研究报告记录中的失败原因，属于历史结果数据而非请求提示 */}
               {report.error ? (
                 <Text className="mt-2 text-xs text-danger-text">{report.error}</Text>
               ) : null}

@@ -51,7 +51,9 @@ import { uploadFileWithProgress } from './AigcPublishUpload'
 import { tokens } from '../theme/active-tokens'
 import {
   CategoryMenu,
+  ErrorToast,
   ErrorState,
+  FieldError,
   ProfileScreen as SharedProfileScreen,
   ScreenSkeleton,
   ScrollJumpButton,
@@ -1047,6 +1049,7 @@ function EditProfileModal({
   const [avatarUpdating, setAvatarUpdating] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
+  const [nicknameError, setNicknameError] = useState('')
 
   useUiTextField({
     label: t('profile.nickPlaceholder'),
@@ -1062,6 +1065,7 @@ function EditProfileModal({
       setAvatarHint('')
       setAvatarUpdating(false)
       setSaveError('')
+      setNicknameError('')
     }
   }, [visible, user.nickname, user.username])
 
@@ -1117,9 +1121,10 @@ function EditProfileModal({
   const handleSave = async () => {
     const trimmed = nickname.trim()
     if (!trimmed) {
-      setSaveError(t('profile.nickEmpty'))
+      setNicknameError(t('profile.nickEmpty'))
       return
     }
+    setNicknameError('')
     setSaving(true)
     setSaveError('')
     try {
@@ -1148,6 +1153,7 @@ function EditProfileModal({
       heightRatio={DIALOG_HEIGHT_RATIOS.tall}
       scroll={false}
     >
+      <ErrorToast message={saveError} />
       <ScrollView
         style={styles.editProfileScroll}
         showsVerticalScrollIndicator={false}
@@ -1183,11 +1189,15 @@ function EditProfileModal({
             colorScheme={resolvedTheme}
             style={styles.editProfileInput}
             value={nickname}
-            onChangeText={setNickname}
+            onChangeText={(value) => {
+              setNickname(value)
+              if (nicknameError) setNicknameError('')
+            }}
             placeholder={t('profile.nickPlaceholder')}
             placeholderTextColor={tokens.text.secondary}
             maxLength={8}
           />
+          <FieldError message={nicknameError} />
         </View>
 
         {/* 邮箱(只读) */}
@@ -1213,8 +1223,6 @@ function EditProfileModal({
             placeholderTextColor={tokens.text.secondary}
           />
         </View>
-
-        {saveError ? <Text style={styles.editProfileError}>{saveError}</Text> : null}
       </ScrollView>
       <View style={styles.editProfileBtnRow}>
         <Button
@@ -1912,7 +1920,7 @@ function AudioItem({ item }: { item: AudioContent }): React.JSX.Element {
       </View>
       <View style={styles.contentBody}>
         {!item.audioUrl ? (
-          <Text style={styles.tabErrorText}>{t('profile.audioInvalidPlay')}</Text>
+          <Text style={styles.tabUnavailableText}>{t('profile.audioInvalidPlay')}</Text>
         ) : (
           <View style={styles.audioPlayer}>
             <Button
@@ -2717,7 +2725,7 @@ const styles = StyleSheet.create({
   tabLoaderWrap: {
     paddingTop: rnSpacing.xl,
   },
-  tabErrorText: {
+  tabUnavailableText: {
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,
     color: tokens.text.secondary,
@@ -2805,11 +2813,6 @@ const styles = StyleSheet.create({
     lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.ctaForeground,
-  },
-  editProfileError: {
-    fontSize: rnType.label.size,
-    color: tokens.danger.deepText,
-    marginBottom: rnSpacing.sm,
   },
   // ── 等级介绍 Modal:容器/遮罩/标题栏已交 BottomPops,这里只留内容段 ──
   levelIntroScroll: {

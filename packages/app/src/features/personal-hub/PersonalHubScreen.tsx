@@ -32,6 +32,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 
 import { Input, Loading, Button, Tappable, Refreshable } from '@ihui/ui-native'
 type Translator = (key: string, values?: Record<string, string | number>) => string
@@ -182,11 +183,11 @@ export function PersonalHubScreen({
           </View>
         ) : null}
 
-        {error !== null && view !== null ? (
-          <View style={styles.staleBar}>
-            <Text style={styles.staleText}>{t('hub.staleWarning', { message: error })}</Text>
-          </View>
-        ) : null}
+        <ErrorToast
+          message={
+            error !== null && view !== null ? t('hub.staleWarning', { message: error }) : null
+          }
+        />
 
         {error !== null && view === null && !loading ? (
           <ErrorState

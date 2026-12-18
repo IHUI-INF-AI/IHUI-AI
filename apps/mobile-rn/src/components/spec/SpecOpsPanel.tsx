@@ -37,6 +37,7 @@ import type { TFunction } from '@ihui/types'
 
 import { tokens } from '../../theme/active-tokens'
 import { ICON_SIZES } from '@ihui/design-tokens'
+import { ErrorToast } from '@ihui/rn-app'
 
 export interface SpecOpsPanelProps {
   t: TFunction
@@ -110,7 +111,7 @@ function PipelineResultView({
           {t('spec.pipelineCommit')}: {result.commitSha}
         </Text>
       ) : null}
-      {result.error ? <Text className="mt-1 text-xs text-danger-text">{result.error}</Text> : null}
+      <ErrorToast message={result.error} />
     </View>
   )
 }
@@ -389,9 +390,7 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
               {autoCommit ? ` ${t('spec.pipelineAutoCommitHint')}` : ''}
             </Text>
           ) : null}
-          {pipelineError ? (
-            <Text className="mt-1 text-xs text-danger-text">{pipelineError}</Text>
-          ) : null}
+          <ErrorToast message={pipelineError} />
           {pipelineResult ? <PipelineResultView t={t} result={pipelineResult} /> : null}
           {pipelineResult?.backupDir ? (
             <>
@@ -416,10 +415,9 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
                   {t('spec.pipelineRollbackHint')}
                 </Text>
               ) : null}
-              {rollbackError ? (
-                <Text className="mt-1 text-xs text-danger-text">{rollbackError}</Text>
-              ) : null}
+              <ErrorToast message={rollbackError} />
               {rollbackResult ? (
+                /* error-presentation-exempt: 回滚完成结果里的逐项错误详情，属于操作结果数据而非请求提示 */
                 <Text className="mt-1 text-xs text-success-text">
                   {t('spec.pipelineRollbackDone', { count: rollbackResult.rolled })}
                   {rollbackResult.errors.length ? ` · ${rollbackResult.errors.join(' · ')}` : ''}
@@ -466,9 +464,7 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
                 )}
               </Button>
             </View>
-            {statusError ? (
-              <Text className="mt-1 text-xs text-danger-text">{statusError}</Text>
-            ) : null}
+            <ErrorToast message={statusError} />
             {statusResult ? <PipelineResultView t={t} result={statusResult} /> : null}
           </View>
         </View>
@@ -500,7 +496,7 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
               {t(watchBusy ? 'spec.watchStarting' : 'spec.watchStart')}
             </Button>
           </View>
-          {watchError ? <Text className="mt-1 text-xs text-danger-text">{watchError}</Text> : null}
+          <ErrorToast message={watchError} />
           {watchStatus?.watchers.length ? (
             watchStatus.watchers.map((watcher) => (
               <View key={watcher.watchId} className="mt-2 rounded-lg p-2.5">
