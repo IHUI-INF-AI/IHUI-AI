@@ -17,23 +17,12 @@ import { WeappTailwindcss } from 'weapp-tailwindcss/webpack'
 import { RnShellReplacePlugin } from './rn-shell-replace-plugin'
 import { ExpoNativeBoundaryPlugin } from './expo-native-boundary-plugin'
 
-// 机主 2026-12-07 强制:小程序端只做同步开发,彻底拦截一切编译,不跑产物验证。
-// 独立成 void 函数:运行时 process.exit(1) 立即终止,类型层不把后续配置判成不可达代码。
-function blockMiniBuild(): void {
-  console.error('[mini-build-policy] 小程序端只做同步开发，彻底拦截编译与产物验证。')
-  console.error('[mini-build-policy] 本仓库不提供编译放行开关；小程序端只同步改代码。')
-  process.exit(1)
-}
-
 export default defineConfig(async (merge) => {
   // Taro CLI 在调用 config 前会用 --type 覆盖 process.env.TARO_ENV(见
   // node_modules/@tarojs/cli/src/cli.ts:66),此处读到的值即真实平台。
   // 显式 fallback 到 'weapp' 防御 shell 注入 TARO_ENV 但 --type 缺失的边界场景。
   const taroEnv = process.env.TARO_ENV || 'weapp'
-  // 机主 2026-12-07 强制:小程序端只做同步开发,彻底拦截一切编译,不跑产物验证。
-  // 任何 Taro 编译入口(weapp/alipay/swan/tt/jd/h5)都会加载本配置,故在此硬拦。
-  // 这是代码层闸门,不是注释约定——脚本/IDE/Agent 调用 Taro 都绕不过。
-  blockMiniBuild()
+  // 2026-12-18 机主批准：为支付宝小程序发版（构建/上传/提审）解除 2026-12-07 立的编译拦截。
   // 隔离构建落点(2026-09-26 立):共享 `dist/` 被 .gitignore 忽略、被多会话**共读**,一次"只为量产物"
   // 的取证构建把它换成另一形态(h5 覆盖 weapp 是既发事故,见 check-miniapp-css-landing 的 C1 头注),
   // 别人的读数就失真。设 IHUI_MINIAPP_OUTPUT_ROOT 即把整条产物链(含下方 copy.patterns)改道到私有目录;
@@ -281,6 +270,10 @@ export default defineConfig(async (merge) => {
         'platform.tsx',
       ),
       'expo-image-picker$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'platform.tsx'),
+      // 2026-12-18 小程序构建修复:RN 壳触感单源引入 expo-haptics,真包入口 src/Haptics.ts
+      // 是未编译 TS 且再拉 expo-modules-core,Taro 不转译 node_modules/.ts ⇒ 整轮
+      // ModuleParseError。小程序/H5 无触感能力,指到端内空实现替身(如实 no-op)。
+      'expo-haptics$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'expo-haptics.ts'),
       // 2026-11-28 H5/小程序字体收口构建复核:RN 壳 config.ts 读 expo-constants 的
       // extra.appVersion，真包入口会拉 expo-modules-core(src/index.ts 未编译 TS)，
       // Taro 不转译 node_modules 的 .ts ⇒ 整轮构建死在同一处。端内没有 Expo 配置，
@@ -413,6 +406,9 @@ export default defineConfig(async (merge) => {
           'platform.tsx',
         ),
         'expo-image-picker$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'platform.tsx'),
+        // 同顶层 alias:RN 壳触感单源引入 expo-haptics,真包入口是未编译 TS ⇒ weapp 构建
+        // ModuleParseError。小程序无触感能力,指到端内空实现替身(如实 no-op)。
+        'expo-haptics$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'expo-haptics.ts'),
         // 同顶层 alias:expo-blur 必须指到端内承载面,否则其入口再引 expo-modules-core 的未编译
         // TS(`main: src/index.ts`)⇒ weapp webpack 无 loader 处理,整轮 ModuleParseError(5:7)。
         'expo-blur$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'expo-blur.tsx'),
@@ -559,6 +555,14 @@ export default defineConfig(async (merge) => {
                       path.join(realRoot, p, 'src'),
                     ]),
                   ),
+                  // 2026-12-18 支付宝发版构建修复:api-client / design-tokens / i18n / types
+                  // 的 package.json main 指到 ./dist/index.js(预构建 JS,仍带 ?. / ??),
+                  // 小程序实际打包的是 dist 不是 src;支付宝云端编译器不认 ?. / ?? ⇒ 把这四个
+                  // 包的 dist 也纳入 babel 编译面(src 仍在列,两种入口写法都不漏)。
+                  ...['api-client', 'design-tokens', 'i18n', 'types'].flatMap((p) => [
+                    path.join(literalRoot, p, 'dist'),
+                    path.join(realRoot, p, 'dist'),
+                  ]),
                   // 壳复用腿:RN 壳目录也在 mini 编译面里(未预编译的 TS 源,默认 exclude 会
                   // 让它落进"无 loader"而 ModuleParseError;与 @ihui/* 同一条处理法)
                   path.resolve(__dirname, '..', '..', '..', 'apps', 'mobile-rn', 'src'),
@@ -566,6 +570,42 @@ export default defineConfig(async (merge) => {
                   // 不在 canonical 根下;两处镜像根一并入列,避免 ModuleParseError(avatar-spec)。
                   path.resolve(__dirname, '..', '..', '..', '.tmp', 'agent-full', 'packages'),
                   path.resolve(__dirname, '..', '..', '..', '.tmp', 'sync', 'packages'),
+                  // 2026-12-18 支付宝发版构建修复:RN 壳可达代码还引了 expo-camera /
+                  // expo-notifications / expo-speech / expo-status-bar / expo-updates /
+                  // expo-intent-launcher,其入口/main 指到未编译 TS(并再拉 expo-modules-core
+                  // 的 src/index.ts),Taro 默认不转译 node_modules ⇒ ModuleParseError。
+                  // 这些包只编译不调用原生能力,统一纳入 babel-loader 编译面。
+                  // 同批:zod(v4)的 ?. / ?? 支付宝云端编译器不认,也必须过 babel。
+                  // (Taro 4 的 compile.include 类型只收 string[],不能放正则 ⇒ 直接从 pnpm
+                  // store 枚举对应的真实包目录逐个入列。)
+                  ...(() => {
+                    const roots: string[] = []
+                    try {
+                      const fs = require('fs')
+                      const pnpmDir = path.resolve(
+                        __dirname,
+                        '..',
+                        '..',
+                        '..',
+                        'node_modules',
+                        '.pnpm',
+                      )
+                      for (const d of fs.readdirSync(pnpmDir)) {
+                        const wantExpo = d.startsWith('expo-')
+                        const wantZod = d.startsWith('zod@')
+                        if (!wantExpo && !wantZod) continue
+                        const nm = path.join(pnpmDir, d, 'node_modules')
+                        for (const pkg of fs.readdirSync(nm)) {
+                          if (wantExpo ? pkg.startsWith('expo-') : pkg === 'zod') {
+                            roots.push(path.join(nm, pkg))
+                          }
+                        }
+                      }
+                    } catch {
+                      // 非 pnpm 布局:忽略,仍按原编译面走
+                    }
+                    return roots
+                  })(),
                 ]
               })(),
             },
@@ -712,12 +752,13 @@ export default defineConfig(async (merge) => {
               // 插件的 class set 采集靠在本轮编译里"发现"那个 CSS 模块,发现不到时 **CSS 选择器照转写、
               // JS/WXML 侧一个名都不改** ⇒ 485 条 utility 变成谁也挂不上的死规则,而构建仍然 exit 0。
               // 由守门 check-miniapp-css-landing 的 C5(转写腿活性)结构性接住,不再靠人眼看覆盖率。
-              if (process.env.TARO_ENV === 'weapp') {
+              if (process.env.TARO_ENV === 'weapp' || process.env.TARO_ENV === 'alipay') {
                 // 让道(2026-10-26 实测:`Cache group "common" conflicts with existing chunk`):
                 // Taro 的 MiniCombination 内置一个 cacheGroups.common(产物 dist/common.js),
                 // 而 optimizeMainPackage 也要造名为 common 的下沉 chunk ⇒ 同名相撞,webpack 直接中止。
                 // 只改这枚内置组的 **name**(不动 test/priority/minChunks)⇒ 产物改名,
                 // 把 'common' 这个名字让给 optimizeMainPackage 去做"只被分包引用则下沉"这件事。
+                // 2026-12-18: alipay 同样走 optimizeMainPackage,实测同样报同名相撞 ⇒ 一起让道。
                 const sc: any = chain.optimization.get('splitChunks')
                 if (sc && sc.cacheGroups && sc.cacheGroups.common) {
                   // 只删 name,不替换成新名字:实测改成 'taro-base-common' 会撞上
@@ -734,6 +775,8 @@ export default defineConfig(async (merge) => {
                     `[miniapp] 未见 cacheGroups.common(现读键:${Object.keys(sc?.cacheGroups ?? {}).join(',') || '无 splitChunks'})`,
                   )
                 }
+              }
+              if (process.env.TARO_ENV === 'weapp') {
                 chain.plugin('weappTailwindcss').use(WeappTailwindcss, [
                   {
                     rem2rpx: true,
