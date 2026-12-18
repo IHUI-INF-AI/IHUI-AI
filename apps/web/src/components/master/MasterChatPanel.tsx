@@ -18,6 +18,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { useQueryClient } from '@tanstack/react-query'
 
 import { ChatStreamPanel } from '@/components/chat/chat-stream-panel'
@@ -53,13 +54,16 @@ import type { ChatAttachmentInput } from '@ihui/types'
 export type { MasterChatPanelProps } from './master-chat-panel-types'
 
 export function MasterChatPanel({
-  masterName = '总管',
+  masterName,
   initialSessionId,
   onSessionIdChange,
   focusOnMount = false,
   pageContext = null,
   showPageContextCapsule = true,
 }: MasterChatPanelProps) {
+  const t = useTranslations('masterChat')
+  // 名字缺省时按当前语言取「总管 / Supervisor」，不再硬编码中文。
+  const displayName = masterName || t('masterName')
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [sessionId, setSessionId] = useState<string | undefined>(initialSessionId)
   // 2026-12-16：对话里不再做 per-turn 的模型覆盖（通用模型下拉会把人格设置里的档位架空）。
@@ -138,7 +142,7 @@ export function MasterChatPanel({
         setSessionId(previousSid)
         onSessionIdChange?.(previousSid ?? null)
         setMessages(previousMessages)
-        toast.error('这段对话没读出来', { description: '先留在上一段，稍后再试一次。' })
+        toast.error(t('toastError'), { description: t('toastErrorDesc') })
         return
       }
       setMessages(restored)
@@ -215,7 +219,7 @@ export function MasterChatPanel({
   }, [])
 
   const sendMessage = useMasterChatSend({
-    masterName,
+    masterName: displayName,
     model,
     pageContext: effectivePageContext,
     sessionId,
@@ -270,7 +274,7 @@ export function MasterChatPanel({
         isStreaming={sending}
         onSend={sendMessage}
         onStop={stop}
-        placeholder={`给${masterName}发消息，或者说说你今天想完成什么`}
+        placeholder={t('inputPlaceholder', { name: displayName })}
         model={model}
         onModelChange={handleModelChange}
         messageListBefore={
@@ -309,22 +313,22 @@ export function MasterChatPanel({
           </>
         }
         messageListProps={{
-          emptyTitle: `嗨，我是${masterName}！`,
-          emptyHint: '想做什么事，直接跟我说！拆步骤、派角色、查运行账本，这些我都接得住。',
+          emptyTitle: t('emptyTitle', { name: displayName }),
+          emptyHint: t('emptyHint'),
           emptyExtra: (
             <div className="space-y-2">
               <MasterTodayBoard />
               <MasterChatWelcome
-                masterName={masterName}
+                masterName={displayName}
                 onPrompt={(prompt) => void sendMessage(prompt)}
               />
             </div>
           ),
-          assistantLabel: masterName,
+          assistantLabel: displayName,
         }}
         composerSlot={
           <WebMasterComposer
-            placeholder={`给${masterName}发消息，或者说说你今天想完成什么`}
+            placeholder={t('inputPlaceholder', { name: displayName })}
             isStreaming={sending}
             onSend={sendMessage}
             onStop={stop}
