@@ -1,17 +1,19 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-// 装车证明:搜索面板段间「既不画线,也不留占位空 div」(AGENTS.md §4 禁纯分隔线,
-// 该条给的替代口径正是 space-y-*)——段间节奏唯一来源 = SearchBar 传给面板容器的间距档。
+// 装车证明:搜索段间「既不画线,也不留占位空 div」(AGENTS.md §4 禁纯分隔线)。
+// 2026-12-18 收编:SearchBar 不再自建第二套下拉层(PortalPanel 已删),历史/热门/联想三段
+// 统一挂在唯一 SearchInput 的 panelExtra 上 —— 面板本体(顶部下滑)由共享组件提供,
+// 段间节奏由面板自己的间距档给,段内不得再出现任何线/占位节点。
 // 断言面(裸 DOM 匹配器,本包未装 @testing-library/jest-dom):
 // ① search-suggestions 模块不得再导出 SectionDivider(线或 spacer 一旦回来就红);
-// ② SearchBar 的面板容器必须自带 space-y-* 节奏,且直接子节点**只有**两个 role="group" 分段
-//    —— 多一个裸节点(占位 div)就红,段间节点带发丝尺寸 h-px/w-px、背景色档 bg-*、
-//    单边描边 border-*、divide-* 也红(§4「段间不得再出现任何背景线/单边 border」的锁);
-// ③ 分组语义由 role="group" + 与可见段标题同文的无障碍名承载,面板内不得有 separator 角色;
-// ④ 去掉线/占位节点后,词条行点击链路仍通。
-// 用例不写中文文案字面量:无障碍名一律与 DOM 里真实渲染出的标题文本对照(§19 语种纯度不受影响)。
+// ② SearchBar 只把三段交给 SearchInput 的 panelExtra,自己不再渲染第二个浮层;
+// ③ panelExtra 的直接子节点**只有**两个 role="group" 分段,带发丝尺寸 h-px/w-px、背景色档 bg-*、
+//    单边描边 border-*、divide-* 也红;
+// ④ 分组语义由 role="group" + 与可见段标题同文的无障碍名承载,段内不得有 separator;
+// ⑤ 去掉线/占位节点后,词条行点击链路仍通。
+// 用例不写中文文案字面量:无障碍名一律与 DOM 里真实渲染出的标题文本对照。
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import React from 'react'
@@ -21,49 +23,33 @@ vi.mock('next-intl', () => ({
   useTranslations: (_ns: string) => (key: string) => key,
 }))
 
-// 搜索框与浮层定位属 DOM 基建,不在本票射程:
-// SearchInputRn(真实生产接线是 RN 共享 SearchInput 的 web 适配壳)退化成受控 input
-// (只为能 fireEvent.focus 打开面板);
-// PortalPanel 只保留「open 才渲染内容 + className 原样落在容器上」这一契约,
-// 于是段间节奏与直接子节点结构可在真实生产接线上判(而非夹具里手写死的 class)。
-vi.mock('../search-input-rn', () => ({
-  SearchInputRn: ({
-    value,
-    onChange,
-    onFocus,
-    placeholder,
-  }: {
+// 唯一搜索框退化成受控 input:契约是「SearchBar 把三段交给 panelExtra,不自建浮层」,
+// 面板本体(顶部下滑 Sheet)属共享组件,不在本票射程。
+vi.mock('@ihui/rn-app/components/SearchInputWeb', () => ({
+  SearchInput: (props: {
     value?: string
-    onChange?: (value: string) => void
-    onFocus?: () => void
+    onChange?: (event: { target: { value: string }; currentTarget: { value: string } }) => void
     placeholder?: string
-  }): React.ReactElement => (
-    <input
-      type="search"
-      value={value}
-      onChange={(e) => onChange?.(e.target.value)}
-      onFocus={onFocus}
-      placeholder={placeholder}
-      data-testid="search-input"
-    />
-  ),
-}))
-
-vi.mock('@/components/feedback/portal-panel', () => ({
-  PortalPanel: ({
-    open,
-    className,
-    children,
-  }: {
     open?: boolean
-    className?: string
-    children?: React.ReactNode
-  }): React.ReactElement | null =>
-    open ? (
-      <div data-testid="search-panel" className={className}>
-        {children}
-      </div>
-    ) : null,
+    onOpenChange?: (open: boolean) => void
+    panelExtra?: React.ReactNode
+  }): React.ReactElement => {
+    ;(globalThis as { __searchInputProps?: typeof props }).__searchInputProps = props
+    return (
+      <input
+        type="search"
+        value={props.value}
+        onChange={(e) =>
+          props.onChange?.({
+            target: { value: e.target.value },
+            currentTarget: { value: e.target.value },
+          })
+        }
+        placeholder={props.placeholder}
+        data-testid="search-input"
+      />
+    )
+  },
 }))
 
 import * as SearchSuggestions from '../search-suggestions'
@@ -73,9 +59,17 @@ import { SearchBar } from '../SearchBar'
 /** 段间节点的合法形状:只有分组本身,不带任何"线"的书写形态 */
 const HAIRLINE_OR_BORDER_CLASS = /h-px|w-px|(^|\s)bg-|(^|\s)border-|(^|\s)divide-/
 
+type CapturedProps = {
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+  panelExtra?: React.ReactNode
+}
+const captured = () => (globalThis as { __searchInputProps?: CapturedProps }).__searchInputProps
+
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
+  delete (globalThis as { __searchInputProps?: CapturedProps }).__searchInputProps
 })
 
 describe('search-suggestions 段间分隔', () => {
@@ -83,26 +77,42 @@ describe('search-suggestions 段间分隔', () => {
     expect(Object.prototype.hasOwnProperty.call(SearchSuggestions, 'SectionDivider')).toBe(false)
   })
 
-  it('SearchBar 面板容器:节奏来自 space-y-*,段间无第三种节点/线/单边 border', () => {
+  it('SearchBar 不自建第二套浮层:三段只经 panelExtra 交给唯一 SearchInput', () => {
     render(<SearchBar history={['alpha']} suggestions={[]} />)
-    fireEvent.focus(screen.getByTestId('search-input'))
 
-    const panel = screen.getByTestId('search-panel')
-    // 节奏来源必须显式存在(删掉占位节点后不能靠段标题自己凑出来的巧合间距)
-    expect(panel.className).toMatch(/(^|\s)space-y-\d/)
+    // 页面里只有唯一搜索框本身,没有第二个下拉容器
+    expect(screen.getAllByTestId('search-input')).toHaveLength(1)
+    expect(screen.queryByTestId('search-panel')).toBeNull()
 
-    const sections = Array.from(panel.children) as HTMLElement[]
-    expect(sections).toHaveLength(2)
+    const props = captured()
+    expect(props?.panelExtra).toBeTruthy()
+    // 开合走受控,面板浮层由共享组件渲染
+    expect(typeof props?.onOpenChange).toBe('function')
+  })
+
+  it('panelExtra 内只有两个分组,无第三种节点/线/单边 border', () => {
+    render(<SearchBar history={['alpha']} suggestions={[]} />)
+    const panelExtra = captured()?.panelExtra
+    expect(panelExtra).toBeTruthy()
+
+    const { container } = render(<div data-testid="panel-extra">{panelExtra}</div>)
+    const host = screen.getByTestId('panel-extra')
+    // 外层容器必须撑满面板:落在 react-native-web 面板里,w-full 一掉行宽就塌成文字宽
+    const wrapper = host.children[0] as HTMLElement
+    expect(wrapper.className).toMatch(/(^|\s)w-full(\s|$)/)
+
+    const sections = Array.from(wrapper.children) as HTMLElement[]
+    expect(sections.length).toBe(2)
     for (const section of sections) {
       // 直接子节点只能是有名字的分组;裸 spacer/线节点一律红
       expect(section.getAttribute('role')).toBe('group')
       expect(section.className).not.toMatch(HAIRLINE_OR_BORDER_CLASS)
     }
-    expect(panel.querySelector('hr')).toBeNull()
-    expect(panel.querySelectorAll('[role="separator"]')).toHaveLength(0)
+    expect(container.querySelector('hr')).toBeNull()
+    expect(container.querySelectorAll('[role="separator"]')).toHaveLength(0)
   })
 
-  it('两段并列时分组语义由 role=group + 同文无障碍名承载,且面板内无 separator', () => {
+  it('两段并列时分组语义由 role=group + 同文无障碍名承载,且无 separator', () => {
     render(
       <div>
         <HistorySection items={['alpha']} onItemClick={() => {}} />
@@ -138,4 +148,3 @@ describe('search-suggestions 段间分隔', () => {
     expect(clicked).toEqual(['alpha', 'beta'])
   })
 })
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

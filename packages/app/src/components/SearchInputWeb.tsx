@@ -21,7 +21,7 @@
  */
 
 import * as React from 'react'
-import { SearchInput as RnSearchInput } from './SearchInput'
+import { SearchInput as RnSearchInput, type SearchInputRef } from './SearchInput'
 
 type LegacySearchInputSize = 'sm' | 'md' | 'lg'
 
@@ -57,6 +57,11 @@ export interface SearchInputProps extends Omit<
   onSubmit?: () => void
   /** 挂载后聚焦底层 input(替代 jsx-a11y/no-autofocus 禁止的 autoFocus 属性) */
   focusOnMount?: boolean
+  /** 搜索面板开合(受控,可选):不传则点搜索条自己开 */
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+  /** 搜索面板井下追加内容(历史 / 热门 / 联想等唯一落点,不再另起下拉层) */
+  panelExtra?: React.ReactNode
   /** 输入框测试标识(落到 <input data-testid>) */
   'data-testid'?: string
 }
@@ -94,6 +99,9 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
       clearTestId,
       disabled = false,
       autoFocus = false,
+      open,
+      onOpenChange,
+      panelExtra,
       name,
       id,
       autoComplete,
@@ -128,9 +136,21 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
     const onBlurRef = React.useRef(onBlur)
     onBlurRef.current = onBlur
 
-    // 挂载后取到 RNW TextInput 渲染出的真实 <input> DOM 节点
-    React.useEffect(() => {
-      setInputEl(wrapperRef.current?.querySelector('input') ?? null)
+    // 搜索面板开合:默认壳自管,外部传 open 走受控
+    const [innerOpen, setInnerOpen] = React.useState(false)
+    const panelOpen = open ?? innerOpen
+    const setPanelOpen = React.useCallback(
+      (next: boolean) => {
+        if (open === undefined) setInnerOpen(next)
+        onOpenChange?.(next)
+      },
+      [open, onOpenChange],
+    )
+
+    // 输入本体只在搜索面板里,而面板经 RN Modal 渲染到 body(不在本壳子树内),
+    // 所以节点只能由共享组件经 inputRef 交回来 —— 不能再靠 wrapperRef.querySelector。
+    const bindNativeInput = React.useCallback((node: SearchInputRef | null) => {
+      setInputEl((node as unknown as HTMLInputElement | null) ?? null)
     }, [])
 
     // 转发 ref 到底层 input 元素(callback ref / object ref 都支持)
@@ -219,13 +239,17 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
       }
     }, [inputEl])
 
+    // 挂载即聚焦:面板形态下「聚焦」= 先开搜索面板,等输入本体挂上再 focus
     React.useEffect(() => {
       if (!focusOnMount) return
-      const timer = window.setTimeout(() => {
-        wrapperRef.current?.querySelector('input')?.focus()
-      }, 0)
+      setPanelOpen(true)
+    }, [focusOnMount, setPanelOpen])
+
+    React.useEffect(() => {
+      if (!focusOnMount || !inputEl) return
+      const timer = window.setTimeout(() => inputEl.focus(), 0)
       return () => window.clearTimeout(timer)
-    }, [focusOnMount])
+    }, [focusOnMount, inputEl])
 
     const emitChange = React.useCallback(
       (text: string) => {
@@ -278,6 +302,10 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
           testID={dataTestId}
           clearAriaLabel={clearAriaLabel}
           clearTestID={clearTestId}
+          inputRef={bindNativeInput}
+          open={panelOpen}
+          onOpenChange={setPanelOpen}
+          panelExtra={panelExtra}
         />
       </div>
     )
