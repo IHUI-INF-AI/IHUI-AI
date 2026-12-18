@@ -236,6 +236,8 @@ const LOCALIZED_FILES = [
   'src/gen-app/custom-sandbox.tsx',
   'src/components/publish/CredentialGuide.tsx',
   'src/components/memory/MemoryTypeFilter.tsx',
+  'src/lib/asset-summary.ts',
+  'app/(main)/assets/page.tsx',
 ] as const
 
 /** 去掉行注释、块注释与 JSX 注释，只留下会真正渲染出去的代码。 */

@@ -54,6 +54,7 @@ const ASSET_TABS: readonly AssetTab[] = ['overview', 'zhihui-value']
 
 export default function AssetsPage() {
   const tn = useTranslations('nav')
+  const t = useTranslations('assetsPage')
   const { allow } = useAuthGate()
   const [tab, setTab] = React.useState<AssetTab>('overview')
   const [snapshot, setSnapshot] = React.useState<AssetSnapshot>({})
@@ -63,12 +64,12 @@ export default function AssetsPage() {
     () =>
       [
         { key: 'overview', label: tn('assets') },
-        { key: 'zhihui-value', label: '智汇值' },
+        { key: 'zhihui-value', label: t('tabZhihuiValue') },
       ] as const satisfies ReadonlyArray<{
         key: AssetTab
         label: string
       }>,
-    [tn],
+    [tn, t],
   )
 
   const selectTab = React.useCallback((next: AssetTab) => {
@@ -151,7 +152,7 @@ export default function AssetsPage() {
     }
   }, [allow])
 
-  const cards = React.useMemo(() => buildAssetCards(snapshot), [snapshot])
+  const cards = React.useMemo(() => buildAssetCards(snapshot, t), [snapshot, t])
 
   const exportSummary = React.useCallback(() => {
     const payload = {
@@ -170,7 +171,7 @@ export default function AssetsPage() {
   if (!allow) {
     return (
       <div className="mx-auto w-full max-w-3xl px-4 py-10">
-        <AuthGatePrompt message="登录后查看你的账号、任务、素材与收益" />
+        <AuthGatePrompt message={t('authPrompt')} />
       </div>
     )
   }
@@ -180,10 +181,10 @@ export default function AssetsPage() {
       {tab === 'overview' ? (
         <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="text-display font-semibold tracking-tight">资产</h1>
+            <h1 className="text-display font-semibold tracking-tight">{t('metaTitle')}</h1>
             <p className="font-[weight:inherit] text-muted-foreground mt-1 text-body">
-              账号、任务、素材、知识、记忆、收益 —— 你在这个平台攒下的东西,都在这。
-              {loading ? ' 正在刷新…' : null}
+              {t('subtitle')}
+              {loading ? ` ${t('refreshing')}` : null}
             </p>
           </div>
           <Button
@@ -193,7 +194,7 @@ export default function AssetsPage() {
             className="font-[weight:inherit] border-stroke-default text-muted-foreground hover:bg-muted inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-body"
           >
             <Download className="h-4 w-4" />
-            导出清单
+            {t('exportList')}
           </Button>
         </header>
       ) : null}
@@ -255,8 +256,7 @@ export default function AssetsPage() {
           </div>
 
           <p className="font-[weight:inherit] text-muted-foreground mt-6 text-label">
-            数字来自各域接口的实时读数;显示「—」表示该接口本次没取到,不代表你没有。
-            素材/知识/记忆的逐条导出在各自页面内完成。
+            {t('footnote')}
           </p>
         </>
       ) : (

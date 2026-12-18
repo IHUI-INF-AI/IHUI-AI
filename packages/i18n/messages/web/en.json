@@ -35495,5 +35495,29 @@
     "loading": "Loading sandbox…",
     "blockTitle": "Custom block {id}",
     "loadFailed": "Failed to load sandbox"
+  },
+  "assetsPage": {
+    "metaTitle": "Assets",
+    "subtitle": "Accounts, tasks, assets, knowledge, memory, earnings — everything you have built on this platform is here.",
+    "refreshing": "Refreshing…",
+    "exportList": "Export list",
+    "authPrompt": "Sign in to view your accounts, tasks, assets, and earnings",
+    "footnote": "Numbers are live readings from each domain API. \"—\" means the API did not respond this time, not that you have none. Export individual assets, knowledge, and memory items from their own pages.",
+    "tabZhihuiValue": "Zhihui Credits",
+    "cardAccounts": "Publishing accounts",
+    "cardPublish": "Publishing tasks",
+    "cardArtifacts": "Assets",
+    "cardKnowledge": "Knowledge Base",
+    "cardMemory": "Memory",
+    "cardEarnings": "Zhihui Credits",
+    "hintAccountsActive": "{active} active · renew when disconnected",
+    "hintAccountsEmpty": "No accounts yet · click to connect",
+    "hintUnavailable": "API unavailable · click to view",
+    "hintPublishActive": "In progress {inFlight} · Drafts {draft} · Failed {failed}",
+    "hintArtifacts": "Images / videos / documents · generate and reuse",
+    "hintKnowledge": "Total entries · source material for AI",
+    "hintMemory": "Preferences and facts AI remembers · delete individually",
+    "valueZhihui": "{value} Zhihui Credits",
+    "hintEarningsFrozen": "Frozen {frozen} · withdrawable basis"
   }
 }

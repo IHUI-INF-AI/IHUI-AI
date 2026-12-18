@@ -35498,5 +35498,29 @@
     "loading": "샌드박스 불러오는 중…",
     "blockTitle": "사용자 정의 블록 {id}",
     "loadFailed": "샌드박스 불러오기 실패"
+  },
+  "assetsPage": {
+    "metaTitle": "자산",
+    "subtitle": "계정, 작업, 소재, 지식, 기억, 수익 — 이 플랫폼에서 쌓은 모든 것이 이곳에 있습니다.",
+    "refreshing": "새로고침 중…",
+    "exportList": "목록 내보내기",
+    "authPrompt": "로그인 후 계정, 작업, 소재, 수익을 확인하세요",
+    "footnote": "숫자는 각 도메인 API의 실시간 값입니다. \"—\"는 이번에 가져오지 못했음을 뜻하며 없음을 의미하지 않습니다. 소재/지식/기억의 개별 내보내기는 각 페이지에서 하세요.",
+    "tabZhihuiValue": "지후이 포인트",
+    "cardAccounts": "게시 계정",
+    "cardPublish": "게시 작업",
+    "cardArtifacts": "소재",
+    "cardKnowledge": "지식 베이스",
+    "cardMemory": "기억",
+    "cardEarnings": "지후이 포인트",
+    "hintAccountsActive": "사용 가능 {active}개 · 연결 해제 시 갱신",
+    "hintAccountsEmpty": "연결된 계정 없음 · 클릭하여 연결",
+    "hintUnavailable": "API를 일시적으로 사용할 수 없음 · 클릭하여 보기",
+    "hintPublishActive": "진행 중 {inFlight} · 초안 {draft} · 실패 {failed}",
+    "hintArtifacts": "이미지/동영상/문서 · 생성 및 재사용",
+    "hintKnowledge": "항목 총수 · AI에 제공하는 자료 원고",
+    "hintMemory": "AI가 기억한 선호와 사실 · 개별 삭제 가능",
+    "valueZhihui": "{value} 지후이 포인트",
+    "hintEarningsFrozen": "동결 {frozen} · 출금 가능 기준"
   }
 }

@@ -35505,5 +35505,29 @@
     "loading": "沙箱加载中…",
     "blockTitle": "自定义区块 {id}",
     "loadFailed": "沙箱加载失败"
+  },
+  "assetsPage": {
+    "metaTitle": "资产",
+    "subtitle": "账号、任务、素材、知识、记忆、收益 —— 你在这个平台攒下的东西,都在这。",
+    "refreshing": "正在刷新…",
+    "exportList": "导出清单",
+    "authPrompt": "登录后查看你的账号、任务、素材与收益",
+    "footnote": "数字来自各域接口的实时读数;显示「—」表示该接口本次没取到,不代表你没有。素材/知识/记忆的逐条导出在各自页面内完成。",
+    "tabZhihuiValue": "智汇值",
+    "cardAccounts": "发布账号",
+    "cardPublish": "发布任务",
+    "cardArtifacts": "素材",
+    "cardKnowledge": "知识库",
+    "cardMemory": "记忆",
+    "cardEarnings": "智汇值",
+    "hintAccountsActive": "可用 {active} 个 · 掉线就续期",
+    "hintAccountsEmpty": "还没接账号 · 点这里接入",
+    "hintUnavailable": "接口暂不可用 · 点这里查看",
+    "hintPublishActive": "在途 {inFlight} · 草稿 {draft} · 失败 {failed}",
+    "hintArtifacts": "图片/视频/文档 · 生成与复用",
+    "hintKnowledge": "条目总数 · 喂给 AI 的资料底稿",
+    "hintMemory": "AI 记住的偏好与事实 · 可逐条删",
+    "valueZhihui": "{value} 智汇值",
+    "hintEarningsFrozen": "冻结 {frozen} · 可提现口径"
   }
 }

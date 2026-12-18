@@ -35505,5 +35505,29 @@
     "loading": "沙箱載入中…",
     "blockTitle": "自訂區塊 {id}",
     "loadFailed": "沙箱載入失敗"
+  },
+  "assetsPage": {
+    "metaTitle": "資產",
+    "subtitle": "帳號、任務、素材、知識、記憶、收益 —— 你在這個平台累積的一切,都在這裡。",
+    "refreshing": "正在重新整理…",
+    "exportList": "匯出清單",
+    "authPrompt": "登入後查看你的帳號、任務、素材與收益",
+    "footnote": "數字來自各域介面的即時讀數;顯示「—」表示該介面本次沒取到,不代表你沒有。素材/知識/記憶的逐條匯出在各自頁面內完成。",
+    "tabZhihuiValue": "智匯值",
+    "cardAccounts": "發布帳號",
+    "cardPublish": "發布任務",
+    "cardArtifacts": "素材",
+    "cardKnowledge": "知識庫",
+    "cardMemory": "記憶",
+    "cardEarnings": "智匯值",
+    "hintAccountsActive": "可用 {active} 個 · 掉線就續期",
+    "hintAccountsEmpty": "還沒接帳號 · 點這裡接入",
+    "hintUnavailable": "介面暫時不可用 · 點這裡查看",
+    "hintPublishActive": "在途 {inFlight} · 草稿 {draft} · 失敗 {failed}",
+    "hintArtifacts": "圖片/影片/文件 · 生成與重複使用",
+    "hintKnowledge": "條目總數 · 餵給 AI 的資料底稿",
+    "hintMemory": "AI 記住的偏好與事實 · 可逐條刪",
+    "valueZhihui": "{value} 智匯值",
+    "hintEarningsFrozen": "凍結 {frozen} · 可提現口徑"
   }
 }

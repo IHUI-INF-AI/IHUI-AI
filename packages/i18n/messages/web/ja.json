@@ -35499,5 +35499,29 @@
     "loading": "サンドボックスを読み込み中…",
     "blockTitle": "カスタムブロック {id}",
     "loadFailed": "サンドボックスの読み込みに失敗しました"
+  },
+  "assetsPage": {
+    "metaTitle": "アセット",
+    "subtitle": "アカウント、タスク、素材、知識、記憶、収益 —— このプラットフォームで積み上げたものがここにあります。",
+    "refreshing": "更新中…",
+    "exportList": "リストをエクスポート",
+    "authPrompt": "ログイン後にアカウント、タスク、素材、収益を表示します",
+    "footnote": "数値は各ドメイン API のリアルタイム値です。「—」は今回取得できなかったことを示し、未所有ではありません。素材/知識/記憶の個別エクスポートは各ページで行えます。",
+    "tabZhihuiValue": "智匯値",
+    "cardAccounts": "公開アカウント",
+    "cardPublish": "公開タスク",
+    "cardArtifacts": "素材",
+    "cardKnowledge": "ナレッジベース",
+    "cardMemory": "記憶",
+    "cardEarnings": "智匯値",
+    "hintAccountsActive": "利用可能 {active} 件 · 切断時は自動更新",
+    "hintAccountsEmpty": "アカウント未連携 · ここをクリックして接続",
+    "hintUnavailable": "API を一時的に利用できません · ここをクリックして確認",
+    "hintPublishActive": "進行中 {inFlight} · 下書き {draft} · 失敗 {failed}",
+    "hintArtifacts": "画像/動画/ドキュメント · 生成と再利用",
+    "hintKnowledge": "項目総数 · AI に与える資料の下書き",
+    "hintMemory": "AI が覚えた好みと事実 · 個別に削除可能",
+    "valueZhihui": "{value} 智匯値",
+    "hintEarningsFrozen": "凍結 {frozen} · 引出可能額"
   }
 }
