@@ -25295,7 +25295,19 @@
     "convertFailed": "交換に失敗しました。後ほど再度お試しください",
     "permanent": "永久残高",
     "dailyCredit": "本日の付与",
-    "balanceAfter": "変更後の残高"
+    "balanceAfter": "変更後の残高",
+    "rechargeSuccessQrUnavailable": "決済用 QR コードを利用できません",
+    "rechargeSuccessOrderMissing": "確認待ちの注文が見つかりません",
+    "rechargeSuccessTimeoutHelp": "長時間決済が確認されません。決済済みの場合はページを再読み込みするか、サポートにお問い合わせください。",
+    "rechargeSuccessQrExpired": "決済用 QR コードの有効期限が切れたか、注文が作成されていません。ウォレットに戻って再度チャージしてください。",
+    "rechargeSuccessGoWallet": "ウォレットに戻ってチャージを開始してください。完了後、ここで結果を確認できます。",
+    "rechargeSuccessAlipayTitle": "Alipay でスキャンして支払う",
+    "rechargeSuccessWechatTitle": "WeChat でスキャンして支払う",
+    "rechargeSuccessAmountLabel": "金額：",
+    "rechargeSuccessAlipayScan": "Alipay で QR コードをスキャンして支払いを完了してください",
+    "rechargeSuccessWechatScan": "WeChat で QR コードをスキャンして支払いを完了してください。完了後、このページは自動的に更新されます。",
+    "rechargeSuccessWaiting": "決済確認を待っています…",
+    "rechargeSuccessOrderNo": "注文番号：{orderNo}"
   },
   "withdrawals": {
     "allStatus": "すべてのステータス",

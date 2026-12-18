@@ -25481,7 +25481,19 @@
     "convertFailed": "兌換失敗，請稍後重試",
     "permanent": "永久餘額",
     "dailyCredit": "今日贈送",
-    "balanceAfter": "變動後餘額"
+    "balanceAfter": "變動後餘額",
+    "rechargeSuccessQrUnavailable": "支付二維碼不可用",
+    "rechargeSuccessOrderMissing": "找不到待確認的訂單",
+    "rechargeSuccessTimeoutHelp": "長時間未偵測到支付，如已完成支付請重新整理本頁或聯絡客服",
+    "rechargeSuccessQrExpired": "支付二維碼已失效或未完成下單，請返回錢包重新發起儲值。",
+    "rechargeSuccessGoWallet": "請返回錢包發起儲值，儲值完成後可在此查看結果。",
+    "rechargeSuccessAlipayTitle": "支付寶掃碼支付",
+    "rechargeSuccessWechatTitle": "微信掃碼支付",
+    "rechargeSuccessAmountLabel": "金額：",
+    "rechargeSuccessAlipayScan": "請用支付寶掃描二維碼完成支付",
+    "rechargeSuccessWechatScan": "請用微信掃描二維碼完成支付，支付完成後本頁自動更新",
+    "rechargeSuccessWaiting": "等待支付確認中…",
+    "rechargeSuccessOrderNo": "訂單號：{orderNo}"
   },
   "withdrawals": {
     "allStatus": "全部狀態",

@@ -25491,7 +25491,19 @@
     "convertRule": "1 分 = 1 积分，兑换后不可逆",
     "convertBelowMin": "最低兑换 100 积分（¥1）",
     "convertMinHint": "最低 100 积分（¥1）",
-    "convertSuccess": "已兑换 {points} AI 积分，当前积分余额 {balance}"
+    "convertSuccess": "已兑换 {points} AI 积分，当前积分余额 {balance}",
+    "rechargeSuccessQrUnavailable": "支付二维码不可用",
+    "rechargeSuccessOrderMissing": "未找到待确认的订单",
+    "rechargeSuccessTimeoutHelp": "长时间未检测到支付，如已完成支付请刷新本页或联系客服",
+    "rechargeSuccessQrExpired": "支付二维码已失效或未完成下单，请返回钱包重新发起充值。",
+    "rechargeSuccessGoWallet": "请返回钱包发起充值，充值完成后可在这里查看结果。",
+    "rechargeSuccessAlipayTitle": "支付宝扫码支付",
+    "rechargeSuccessWechatTitle": "微信扫码支付",
+    "rechargeSuccessAmountLabel": "金额：",
+    "rechargeSuccessAlipayScan": "请用支付宝扫描二维码完成支付",
+    "rechargeSuccessWechatScan": "请用微信扫描二维码完成支付，支付完成后本页自动更新",
+    "rechargeSuccessWaiting": "等待支付确认中…",
+    "rechargeSuccessOrderNo": "订单号：{orderNo}"
   },
   "withdrawals": {
     "allStatus": "全部状态",

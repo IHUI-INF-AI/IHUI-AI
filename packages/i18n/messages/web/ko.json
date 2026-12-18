@@ -25294,7 +25294,19 @@
     "convertFailed": "교환에 실패했습니다. 잠시 후 다시 시도하세요",
     "permanent": "영구 잔액",
     "dailyCredit": "오늘 지급",
-    "balanceAfter": "변동 후 잔액"
+    "balanceAfter": "변동 후 잔액",
+    "rechargeSuccessQrUnavailable": "결제 QR 코드를 사용할 수 없습니다",
+    "rechargeSuccessOrderMissing": "확인 대기 중인 주문을 찾을 수 없습니다",
+    "rechargeSuccessTimeoutHelp": "오랜 시간 결제가 감지되지 않았습니다. 이미 결제했다면 이 페이지를 새로고침하거나 고객센터에 문의하세요.",
+    "rechargeSuccessQrExpired": "결제 QR 코드가 만료되었거나 주문이 생성되지 않았습니다. 지갑으로 돌아가 충전을 다시 시작하세요.",
+    "rechargeSuccessGoWallet": "지갑으로 돌아가 충전을 시작하세요. 완료 후 여기에서 결과를 확인할 수 있습니다.",
+    "rechargeSuccessAlipayTitle": "Alipay로 스캔하여 결제",
+    "rechargeSuccessWechatTitle": "WeChat으로 스캔하여 결제",
+    "rechargeSuccessAmountLabel": "금액:",
+    "rechargeSuccessAlipayScan": "Alipay로 QR 코드를 스캔하여 결제를 완료하세요",
+    "rechargeSuccessWechatScan": "WeChat으로 QR 코드를 스캔하여 결제를 완료하세요. 결제 후 이 페이지가 자동으로 업데이트됩니다.",
+    "rechargeSuccessWaiting": "결제 확인을 기다리는 중...",
+    "rechargeSuccessOrderNo": "주문 번호: {orderNo}"
   },
   "withdrawals": {
     "allStatus": "모든 상태",

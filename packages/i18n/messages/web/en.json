@@ -25471,7 +25471,19 @@
     "convertFailed": "Conversion failed, please try again later",
     "permanent": "Permanent balance",
     "dailyCredit": "Today's credit",
-    "balanceAfter": "Balance after"
+    "balanceAfter": "Balance after",
+    "rechargeSuccessQrUnavailable": "Payment QR code unavailable",
+    "rechargeSuccessOrderMissing": "Pending order not found",
+    "rechargeSuccessTimeoutHelp": "No payment detected for a long time. If you have already paid, refresh this page or contact support.",
+    "rechargeSuccessQrExpired": "The payment QR code has expired or the order was not created. Please return to your wallet and start the top-up again.",
+    "rechargeSuccessGoWallet": "Please return to your wallet to start a top-up. You can check the result here after payment.",
+    "rechargeSuccessAlipayTitle": "Scan with Alipay to pay",
+    "rechargeSuccessWechatTitle": "Scan with WeChat to pay",
+    "rechargeSuccessAmountLabel": "Amount:",
+    "rechargeSuccessAlipayScan": "Scan the QR code with Alipay to complete payment",
+    "rechargeSuccessWechatScan": "Scan the QR code with WeChat to complete payment. This page updates automatically after payment.",
+    "rechargeSuccessWaiting": "Waiting for payment confirmation...",
+    "rechargeSuccessOrderNo": "Order No.: {orderNo}"
   },
   "withdrawals": {
     "allStatus": "All Status",
