@@ -20,19 +20,8 @@ import {
 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  SearchInput,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from '@ihui/ui-react'
-
+import { Card, CardContent, CardHeader, CardTitle, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { ListPager, PageShell } from '@/components/common'
 import { formatCny } from '@/lib/display-currency'
 import { AiAlert } from '@/components/ai/ai-assist'

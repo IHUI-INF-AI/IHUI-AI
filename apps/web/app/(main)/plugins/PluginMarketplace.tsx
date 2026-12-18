@@ -27,7 +27,8 @@ import {
 } from 'lucide-react'
 
 import { Tooltip } from '@/components/feedback'
-import { Card, SearchInput, TapTarget, Button } from '@ihui/ui-react'
+import { Card, TapTarget, Button } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { BrandIcon } from '@/components/ai/brand-icon'
 import { usePlugins } from '@/hooks/use-plugins'
 import { useDebounce } from '@/hooks/use-debounce'

@@ -7,8 +7,8 @@
  */
 import { useTranslations } from 'next-intl'
 import {} from 'lucide-react'
-import { SearchInput, NativeSelect } from '@ihui/ui-react'
-
+import { NativeSelect } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { selectClass } from '../helpers'
 
 interface TenantFilterProps {

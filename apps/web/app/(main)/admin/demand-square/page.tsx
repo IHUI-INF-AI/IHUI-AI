@@ -11,16 +11,8 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { CheckCircle2, ClipboardList, Hourglass, LayoutGrid, XCircle } from 'lucide-react'
 
-import {
-  Badge,
-  Button,
-  SearchInput,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@ihui/ui-react'
+import { Badge, Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { Textarea } from '@/components/form'
 import { AdminPageContainer } from '@/components/common'
 import { DataTable, type Column } from '@/components/data/DataTable'

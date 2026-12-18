@@ -13,7 +13,8 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Archive, History, Pencil, Plus, Rocket, Search } from 'lucide-react'
-import { Button, Card, CardContent, SearchInput, TapTarget } from '@ihui/ui-react'
+import { Button, Card, CardContent, TapTarget } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import {
   listKnowledgeSpaceItems,
   setKnowledgeItemStatus,

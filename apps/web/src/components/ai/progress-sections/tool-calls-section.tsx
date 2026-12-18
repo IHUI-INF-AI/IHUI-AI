@@ -7,7 +7,8 @@
 import * as React from 'react'
 import { Wrench, FileText, Search, FileEdit, Terminal, ChevronRight } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { SearchInput, TapTarget } from '@ihui/ui-react'
+import { TapTarget } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 // b76-13 票7(2026-09-30 立):消费侧集合裁尾唯一出口 —— 裁尾与"少列了多少"原子产出,
 // 淘汰的条数必须渲染成「N more」露出,不许静默截断(判据见 scripts/check-list-cap-honesty.mjs)。

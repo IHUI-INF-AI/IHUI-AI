@@ -32,17 +32,8 @@ import {
 import type { RelayPeakWindow } from './helpers'
 import { formatContextLength as formatContext } from './helpers/models-format'
 
-import {
-  Button,
-  Card,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  SearchInput,
-  TapTarget,
-} from '@ihui/ui-react'
+import { Button, Card, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, TapTarget } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { BrandIcon } from '@/components/ai/brand-icon'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { useAiPanelStore } from '@/stores/ai-panel'

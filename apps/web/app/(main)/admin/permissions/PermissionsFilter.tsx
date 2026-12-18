@@ -5,14 +5,8 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import {
-  SearchInput,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@ihui/ui-react'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { inputClass } from './helpers'
 

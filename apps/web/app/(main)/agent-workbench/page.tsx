@@ -8,19 +8,8 @@ import { useTranslations } from 'next-intl'
 
 import * as React from 'react'
 import { Loader2, Plus, RefreshCw, Sparkles, AlertCircle, GitBranch, Activity } from 'lucide-react'
-import {
-  Button,
-  Card,
-  CardContent,
-  Select,
-  SelectTrigger,
-  SelectContent,
-  SelectItem,
-  SelectValue,
-  cn,
-  SearchInput,
-} from '@ihui/ui-react'
-
+import { Button, Card, CardContent, Select, SelectTrigger, SelectContent, SelectItem, SelectValue, cn } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { fetchApi } from '@/lib/api'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { Empty } from '@/components/common/Empty'

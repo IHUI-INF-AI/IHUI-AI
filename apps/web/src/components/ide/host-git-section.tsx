@@ -36,8 +36,8 @@ import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { useIDEWorkspace } from '@/stores/ide-workspace'
 import { useHostGitWorkspace } from '@/hooks/use-host-git-workspace'
-import { Button, SearchInput, TapTarget } from '@ihui/ui-react'
-
+import { Button, TapTarget } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 /** 一行结论的语义档:只影响配色,文字与 data-state 才是可分辨信息 */
 const STATE_CLASS = {
   facts: 'text-emerald-600 dark:text-emerald-500',

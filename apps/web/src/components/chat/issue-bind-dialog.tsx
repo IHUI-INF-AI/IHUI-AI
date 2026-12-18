@@ -24,16 +24,8 @@ import {
 import { useTranslations } from 'next-intl'
 import { ExternalLink, Link2, Loader2, Search, Unlink } from 'lucide-react'
 
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  SearchInput,
-  TapTarget,
-} from '@ihui/ui-react'
+import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, TapTarget } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import {
   bindIssue,
   getConversation,

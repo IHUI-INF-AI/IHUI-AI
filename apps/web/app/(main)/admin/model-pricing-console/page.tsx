@@ -25,16 +25,8 @@ import {
 
 import { fetchApi } from '@/lib/api'
 import { useConfirm } from '@/hooks/use-confirm'
-import {
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  SelectableChip,
-  NativeSelect,
-  SearchInput,
-} from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle, SelectableChip, NativeSelect } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { formatPrice } from '@ihui/shared/utils'
 import { AdminPageContainer } from '@/components/common/AdminPageContainer'
 import { DataTable } from '@/components/data/DataTable'

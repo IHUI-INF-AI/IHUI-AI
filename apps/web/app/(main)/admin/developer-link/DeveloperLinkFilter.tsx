@@ -6,8 +6,7 @@
 
 import { useTranslations } from 'next-intl'
 import {} from 'lucide-react'
-import { SearchInput } from '@ihui/ui-react'
-
+import { SearchInput } from '@ihui/ui-react/search-input'
 interface Props {
   searchDeveloper: string
   setSearchDeveloper: (v: string) => void

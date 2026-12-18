@@ -6,14 +6,8 @@
 
 import { useTranslations } from 'next-intl'
 import {} from 'lucide-react'
-import {
-  SearchInput,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@ihui/ui-react'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { selectClass } from './helpers'
 
 interface Props {

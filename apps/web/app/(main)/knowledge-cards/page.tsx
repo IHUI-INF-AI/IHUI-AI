@@ -26,7 +26,8 @@ import {
   Search,
   Trash2,
 } from 'lucide-react'
-import { Button, Card, CardContent, CardHeader, CardTitle, SearchInput } from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import { confirmDialog } from '@/components/feedback'
 import { Input, Select, Textarea } from '@/components/form'

@@ -11,7 +11,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
-import { SearchInput } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { useSearchHistory } from '@/hooks/use-search-history'
 import { useSearchPopular } from '@/hooks/use-search-popular'
 import {

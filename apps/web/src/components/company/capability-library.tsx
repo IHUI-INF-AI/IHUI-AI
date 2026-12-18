@@ -31,8 +31,8 @@ import { CapabilityCard } from './capability-card'
 import { CompanyAiButton } from './company-ai-button'
 import { CompanyPageCatalog } from './company-page-catalog'
 import { useCompanyAccess } from './company-access'
-import { SearchInput, SelectableChip, TapTarget, Button } from '@ihui/ui-react'
-
+import { SelectableChip, TapTarget, Button } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 interface Entry {
   dept: (typeof COMPANY_DEPARTMENTS)[number]
   sectionTitle: string

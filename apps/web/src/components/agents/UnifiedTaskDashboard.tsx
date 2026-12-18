@@ -34,8 +34,8 @@ import {
   Square,
   X,
 } from 'lucide-react'
-import { Badge, Button, Input, TapTarget, SelectableChip, SearchInput } from '@ihui/ui-react'
-
+import { Badge, Button, Input, TapTarget, SelectableChip } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { fetchApi } from '@/lib/api'

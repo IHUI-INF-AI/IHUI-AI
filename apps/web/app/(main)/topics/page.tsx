@@ -12,7 +12,8 @@ import { useTranslations } from 'next-intl'
 import { Layers, Loader2, BookOpen } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent, CardHeader, CardTitle, SearchInput } from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { FeaturePageShell } from '@/components/layout'
 import { ListPager } from '@/components/common'
 

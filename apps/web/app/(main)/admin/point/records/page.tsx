@@ -13,17 +13,8 @@ import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data'
-import {
-  Button,
-  Label,
-  SearchInput,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@ihui/ui-react'
-
+import { Button, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 interface PointRecord {
   id: string
   memberId: string

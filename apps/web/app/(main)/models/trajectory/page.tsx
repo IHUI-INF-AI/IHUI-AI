@@ -17,20 +17,8 @@ import {
   RefreshCw,
 } from 'lucide-react'
 
-import {
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-  TooltipProvider,
-  Badge,
-  SearchInput,
-  TapTarget,
-} from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle, Tooltip, TooltipContent, TooltipTrigger, TooltipProvider, Badge, TapTarget } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'

@@ -14,7 +14,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { sendMessage } from '../../../lib/message-router'
 import { useI18n } from '../../../src/i18n'
-import { Button, Card, CardContent, Input, SearchInput } from '@ihui/ui-react'
+import { Button, Card, CardContent, Input } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import {
   addWord,
   getAllWords,

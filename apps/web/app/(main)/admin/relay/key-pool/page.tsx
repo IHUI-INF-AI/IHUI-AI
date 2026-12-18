@@ -9,29 +9,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
 import { toast } from 'sonner'
 import { fetchApi } from '@/lib/api'
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  Input,
-  KeyRound,
-  Label,
-  Loader2,
-  Plus,
-  Power,
-  RefreshCw,
-  SearchInput,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  Switch,
-  Trash2,
-} from '@ihui/ui-react'
+import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Input, KeyRound, Label, Loader2, Plus, Power, RefreshCw, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Switch, Trash2 } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { PasswordInput } from '@/components/ui/password-input'

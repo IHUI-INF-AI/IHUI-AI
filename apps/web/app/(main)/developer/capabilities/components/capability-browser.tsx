@@ -12,7 +12,8 @@ import {
   type CapabilityDomain,
   type CapabilityEntry,
 } from '@ihui/types'
-import { Card, CardContent, SearchInput } from '@ihui/ui-react'
+import { Card, CardContent } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { BADGE_BASE, CountBadge, DataClassBadge, FlagBadge, RiskBadge } from './capability-badges'
 import { cn } from '@/lib/utils'
 

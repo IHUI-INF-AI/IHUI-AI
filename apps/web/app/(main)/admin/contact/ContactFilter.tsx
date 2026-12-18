@@ -7,7 +7,8 @@
 import * as React from 'react'
 import { Search } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Button, Label, SearchInput } from '@ihui/ui-react'
+import { Button, Label } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { FIELDS } from './helpers'
 
 interface Props {

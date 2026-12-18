@@ -11,7 +11,8 @@
 import { Loader2 } from 'lucide-react'
 
 import { REPORT_FILTERS } from '@ihui/shared/master'
-import { Button, SearchInput, TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import type { useMasterReportBatch } from './use-master-report-batch'
 import type { useMasterReportInbox } from './use-master-report-inbox'
 

@@ -10,38 +10,8 @@ import { useLocale, useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { fetchApi } from '@/lib/api'
 import { apiFailureToError } from '@ihui/shared/utils'
-import {
-  Button,
-  CalendarCheck,
-  Copy,
-  FileText,
-  Loader2,
-  LogIn,
-  MonitorDown,
-  PartyPopper,
-  Pencil,
-  Power,
-  RefreshCw,
-  SearchInput,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  ShieldAlert,
-  ShieldCheck,
-  Switch,
-  Plus,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-  Trash2,
-  TriangleAlert,
-  Users,
-  Wallet,
-  Cpu,
-} from '@ihui/ui-react'
+import { Button, CalendarCheck, Copy, FileText, Loader2, LogIn, MonitorDown, PartyPopper, Pencil, Power, RefreshCw, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, ShieldAlert, ShieldCheck, Switch, Plus, Tabs, TabsContent, TabsList, TabsTrigger, Trash2, TriangleAlert, Users, Wallet, Cpu } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { Globe } from 'lucide-react'
 import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data/DataTable'

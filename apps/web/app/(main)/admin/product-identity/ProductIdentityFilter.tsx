@@ -5,7 +5,7 @@
 'use client'
 
 import {} from 'lucide-react'
-import { SearchInput } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { DatePicker } from '@/components/form/DatePicker'
 
 interface Props {

@@ -5,7 +5,8 @@
 'use client'
 
 import { Search } from 'lucide-react'
-import { Button, SearchInput, TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { STATUS_TABS, type StatusValue } from './helpers'
 

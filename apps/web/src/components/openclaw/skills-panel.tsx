@@ -11,7 +11,8 @@ import { toast } from '@/components/common'
 import { Download, Trash2, Loader2, CheckCircle2 } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 
-import { Button, SearchInput, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import {
   listAvailableSkills,
   listInstalledSkills,

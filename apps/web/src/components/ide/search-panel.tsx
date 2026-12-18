@@ -10,7 +10,8 @@ import { useIDEWorkspace } from '@/stores/ide-workspace'
 import { grepFiles } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
 import { fileExtOf } from '@ihui/shared/utils'
-import { SearchInput, TapTarget, Button, Input } from '@ihui/ui-react'
+import { TapTarget, Button, Input } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import {
   Search,
   CaseSensitive,

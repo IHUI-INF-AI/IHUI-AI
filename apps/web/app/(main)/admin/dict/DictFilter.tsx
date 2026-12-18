@@ -7,8 +7,7 @@
 import { useTranslations } from 'next-intl'
 import {} from 'lucide-react'
 
-import { SearchInput } from '@ihui/ui-react'
-
+import { SearchInput } from '@ihui/ui-react/search-input'
 interface DictFilterProps {
   search: string
   onSearchChange: (v: string) => void

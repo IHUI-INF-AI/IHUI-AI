@@ -27,7 +27,8 @@ import {
   AlertCircle,
 } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
-import { SearchInput, TapTarget, Button, Input } from '@ihui/ui-react'
+import { TapTarget, Button, Input } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import {
   listMCPTools,
   callMCPTool,

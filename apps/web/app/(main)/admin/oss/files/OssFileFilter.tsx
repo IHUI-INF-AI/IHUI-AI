@@ -5,8 +5,8 @@
 'use client'
 
 import {} from 'lucide-react'
-import { Input, SearchInput } from '@ihui/ui-react'
-
+import { Input } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 interface Props {
   fileName: string
   setFileName: (v: string) => void

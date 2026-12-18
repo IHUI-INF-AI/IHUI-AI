@@ -8,18 +8,8 @@ import * as React from 'react'
 import { Download, Edit, Loader2, Plus, Trash2, type LucideIcon } from 'lucide-react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  Input,
-  Label,
-  SearchInput,
-  Switch,
-} from '@ihui/ui-react'
+import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Input, Label, Switch } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { DataTable, type Column } from '@/components/data/DataTable'
 
 import { HasPermi } from '@/components/auth/HasPermi'

@@ -10,20 +10,8 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { useConfirm } from '@/hooks/use-confirm'
 import { Star, Loader2, Download, Check, Upload, Bell, BellRing } from 'lucide-react'
-import {
-  Card,
-  CardContent,
-  Button,
-  Input,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  TapTarget,
-  Textarea,
-  SearchInput,
-} from '@ihui/ui-react'
+import { Card, CardContent, Button, Input, Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, TapTarget, Textarea } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { ListPager, PageShell } from '@/components/common'
 import { Tooltip } from '@/components/feedback'

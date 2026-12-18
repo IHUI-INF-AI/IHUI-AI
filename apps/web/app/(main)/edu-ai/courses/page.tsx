@@ -22,21 +22,8 @@ import { cn } from '@/lib/utils'
 import { ListPager, PageShell } from '@/components/common'
 
 import { AiAlert } from '@/components/ai/ai-assist'
-import {
-  Button,
-  Card,
-  CardContent,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  SearchInput,
-  Tabs,
-  TabsList,
-  TabsTrigger,
-} from '@ihui/ui-react'
-
+import { Button, Card, CardContent, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Tabs, TabsList, TabsTrigger } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 type Tab = 'k12' | 'university'
 
 interface K12Course {

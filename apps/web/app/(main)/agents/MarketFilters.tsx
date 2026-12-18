@@ -6,8 +6,8 @@
 
 import { useMemo } from 'react'
 import { useTranslations } from 'next-intl'
-import { CategoryBar, SearchInput, type CategoryBarItem } from '@ihui/ui-react'
-
+import { CategoryBar, type CategoryBarItem } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import type { Category } from './types'
 
 interface Props {

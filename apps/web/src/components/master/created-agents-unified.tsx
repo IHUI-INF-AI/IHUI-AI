@@ -26,8 +26,8 @@ import {
   UNIFIED_SOURCE_TITLE,
 } from './created-agents-unified-meta'
 import type { CreatedAgentsCtx } from './created-agents-data'
-import { TapTarget, Button, SearchInput } from '@ihui/ui-react'
-
+import { TapTarget, Button } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
   const unified = ctx.unified
   const unifiedLoading = ctx.unifiedLoading

@@ -7,8 +7,8 @@
 import { Plus, Store } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { Button, SearchInput } from '@ihui/ui-react'
-
+import { Button } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 interface Props {
   search: string
   onSearchChange: (v: string) => void

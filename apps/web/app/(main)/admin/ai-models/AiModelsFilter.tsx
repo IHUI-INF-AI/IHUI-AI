@@ -4,7 +4,8 @@
 
 'use client'
 import { Plus, RotateCcw } from 'lucide-react'
-import { Button, SearchInput, NativeSelect } from '@ihui/ui-react'
+import { Button, NativeSelect } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { AdminPageTitle } from '@/components/common'
 
 export type StatusFilter = 'all' | 'enabled' | 'disabled'

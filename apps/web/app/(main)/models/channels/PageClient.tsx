@@ -10,27 +10,8 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Cable, Plus, Pencil, Trash2, Activity } from 'lucide-react'
 
-import {
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Input,
-  Switch,
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-  SearchInput,
-} from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle, Input, Switch, Select, SelectTrigger, SelectValue, SelectContent, SelectItem, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { Tooltip } from '@/components/feedback'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ListPager, PageShell } from '@/components/common'

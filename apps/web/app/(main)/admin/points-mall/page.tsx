@@ -4,7 +4,8 @@
 
 'use client'
 import { ShoppingBag, Pencil, Plus, Trash2 } from 'lucide-react'
-import { Button, SearchInput } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { LogPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data'
 import { CrudFormDialog, useCrudResource, type CrudField } from '@/components/admin/crud-resource'

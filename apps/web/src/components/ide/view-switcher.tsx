@@ -19,7 +19,8 @@ import {
   Plug,
   Plus,
 } from 'lucide-react'
-import { SearchInput, TapTarget } from '@ihui/ui-react'
+import { TapTarget } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 // 2026-09-15 治理:浮层定位/portal/关闭逻辑统一收敛到 PortalPanel
 import { PortalPanel } from '@/components/feedback/portal-panel'

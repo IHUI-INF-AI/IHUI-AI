@@ -22,7 +22,8 @@ import {
   Sparkles,
   TriangleAlert,
 } from 'lucide-react'
-import { SearchInput, TapTarget, Button, Badge } from '@ihui/ui-react'
+import { TapTarget, Button, Badge } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'

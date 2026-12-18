@@ -13,8 +13,7 @@
 'use client'
 
 import { useEffect } from 'react'
-import { SearchInput } from '@ihui/ui-react'
-
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { CreatedAgentsDialogs } from './created-agents-dialogs'
 import { AgentDefinitionCard, EmptyState } from './created-agents-card'
 import { CreatedAgentsHeader } from './created-agents-header'

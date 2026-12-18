@@ -6,8 +6,7 @@
 import type React from 'react'
 import {} from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { SearchInput } from '@ihui/ui-react'
-
+import { SearchInput } from '@ihui/ui-react/search-input'
 interface Props {
   search: string
   onSearchChange: (v: string) => void

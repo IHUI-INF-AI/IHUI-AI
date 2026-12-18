@@ -23,16 +23,8 @@ import {
   X,
 } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
-import {
-  Button,
-  CloseButton,
-  SearchInput,
-  TapTarget,
-  Textarea,
-  NativeSelect,
-  Input,
-} from '@ihui/ui-react'
-
+import { Button, CloseButton, TapTarget, Textarea, NativeSelect, Input } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import {
   getLabelKey,

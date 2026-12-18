@@ -15,8 +15,8 @@ import { AiAssistButton } from '@/components/ai/ai-assist'
 import { useConfirm } from '@/hooks/use-confirm'
 import { deleteGenApp, listMyApps, listTrashApps, restoreGenApp } from '@/gen-app/client'
 import type { GenAppDetail } from '@/gen-app/types'
-import { Button, NativeSelect, SearchInput } from '@ihui/ui-react'
-
+import { Button, NativeSelect } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 const STATUS_STYLE: Record<string, string> = {
   draft: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
   published: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',

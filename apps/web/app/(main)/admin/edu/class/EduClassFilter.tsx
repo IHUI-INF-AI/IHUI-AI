@@ -7,8 +7,8 @@
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { ChevronLeft, Plus } from 'lucide-react'
-import { Button, SearchInput } from '@ihui/ui-react'
-
+import { Button } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 interface Props {
   search: string
   onSearchChange: (v: string) => void

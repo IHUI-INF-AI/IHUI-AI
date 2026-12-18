@@ -34,19 +34,8 @@ import {
 } from '@ihui/api-client/endpoints/ai-skills'
 import { Badge } from '@/components/data'
 import { Tooltip } from '@/components/feedback'
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-  SearchInput,
-  TapTarget,
-  Textarea,
-} from '@ihui/ui-react'
-
+import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, TapTarget, Textarea } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 
 /**

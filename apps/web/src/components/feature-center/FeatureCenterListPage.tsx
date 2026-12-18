@@ -9,8 +9,8 @@ import { useQuery } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { Card, CardContent, SearchInput, SelectableChip } from '@ihui/ui-react'
-
+import { Card, CardContent, SelectableChip } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { FeatureCard } from './FeatureCard'
 import { FeatureCenterHeader } from './FeatureCenterHeader'
 import { FeatureCenterNav } from './FeatureCenterNav'

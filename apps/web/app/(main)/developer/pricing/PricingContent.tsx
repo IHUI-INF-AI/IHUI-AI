@@ -10,8 +10,8 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Coins, Loader2, Database, Tag } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent, CardHeader, CardTitle, SearchInput, Button } from '@ihui/ui-react'
-
+import { Card, CardContent, CardHeader, CardTitle, Button } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { formatFrom } from '@/lib/display-currency'
 

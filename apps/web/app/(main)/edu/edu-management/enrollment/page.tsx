@@ -33,23 +33,8 @@ import {
   eduTrialReservationUpdate,
 } from '@ihui/api-client'
 import { FeaturePageShell } from '@/components/layout'
-import {
-  Card,
-  CardContent,
-  Button,
-  SearchInput,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  Badge,
-  Tabs,
-  TabsList,
-  TabsTrigger,
-  TabsContent,
-} from '@ihui/ui-react'
-
+import { Card, CardContent, Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Badge, Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { AiAlert } from '@/components/ai/ai-assist'
 
 /* ─── Types ─── */

@@ -11,20 +11,8 @@ import { Calendar, DollarSign, Loader2, Search, TrendingUp } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import {
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  SearchInput,
-} from '@ihui/ui-react'
-
+import { Button, Card, CardContent, CardHeader, CardTitle, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { AiAlert } from '@/components/ai/ai-assist'
 import { PageShell } from '@/components/common'
 

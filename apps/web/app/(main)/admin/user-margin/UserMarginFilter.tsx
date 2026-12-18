@@ -6,7 +6,8 @@
 
 import * as React from 'react'
 import { Search } from 'lucide-react'
-import { Button, Input, Label, SearchInput } from '@ihui/ui-react'
+import { Button, Input, Label } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { SEARCH_FIELDS, SEARCH_DATE_FIELDS } from './helpers'
 import type { FormState } from './types'
 

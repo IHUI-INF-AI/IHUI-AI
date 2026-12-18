@@ -61,7 +61,8 @@ import { TagsView, TagsViewSearchButton, TagsViewChevronButton } from './TagsVie
 import { TopBarNotificationBell } from './topbar-notification-bell'
 import { TopBarPinButton } from './topbar-pin-button'
 import { Tooltip } from '@/components/feedback'
-import { SearchInput, TapTarget } from '@ihui/ui-react'
+import { TapTarget } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 // 2026-09-15 治理:Plus 菜单定位/portal/关闭逻辑统一收敛到 PortalPanel
 // (此前打开时快照 plusRect + 手写 fixed 定位,滚动时不跟随;PortalPanel 自带同步)。
 import { PortalPanel } from '@/components/feedback/portal-panel'

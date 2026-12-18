@@ -29,8 +29,8 @@ import { fetchApi, getStreamBaseUrl } from '@/lib/api'
 import { buildWsUrl } from '@/lib/ws-url'
 import { useAuthStore } from '@/stores/auth'
 import { cn } from '@/lib/utils'
-import { Button, SearchInput, TapTarget, Textarea } from '@ihui/ui-react'
-
+import { Button, TapTarget, Textarea } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 interface AgentRow {
   agentId: string
   name: string

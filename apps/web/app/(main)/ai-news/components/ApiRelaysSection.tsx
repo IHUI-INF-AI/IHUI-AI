@@ -18,7 +18,8 @@ import {
   ArrowDown,
   Gauge,
 } from 'lucide-react'
-import { Button, SearchInput, SelectableChip, TapTarget } from '@ihui/ui-react'
+import { Button, SelectableChip, TapTarget } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { COMPANY_RELAYS, PERSONAL_RELAY_NOTE } from './api-relays'
 import { encodePrefill } from './vendor-platforms'
 import { highlight } from './text-utils'

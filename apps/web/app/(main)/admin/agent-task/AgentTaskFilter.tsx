@@ -6,7 +6,7 @@
 import type React from 'react'
 import { useTranslations } from 'next-intl'
 import {} from 'lucide-react'
-import { SearchInput } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { DatePicker } from '@/components/form/DatePicker'
 
 interface Props {

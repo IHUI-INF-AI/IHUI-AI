@@ -30,8 +30,8 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import { Button, SearchInput, Input } from '@ihui/ui-react'
-
+import { Button, Input } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { NESTED_FLOATING_Z_CLASS } from '@/lib/floating-layer'
 import {

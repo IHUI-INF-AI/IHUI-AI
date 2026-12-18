@@ -8,7 +8,8 @@ import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import type { TerminalHistoryEntry } from '@ihui/types'
 import { X } from 'lucide-react'
-import { SearchInput, TapTarget } from '@ihui/ui-react'
+import { TapTarget } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 
 /** 层栈 id(见 @/lib/overlay-stack):Ctrl+R 历史搜索条(挂载即为一层) */

@@ -15,7 +15,8 @@ import {
   TriangleAlert,
   Clock,
 } from 'lucide-react'
-import { SearchInput, TapTarget, Button } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'

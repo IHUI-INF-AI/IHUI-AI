@@ -15,7 +15,8 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2, Plus, RefreshCw, Search } from 'lucide-react'
-import { Button, SearchInput, TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { confirmDialog } from '@/components/feedback'
 import { Input } from '@/components/form'
 import {

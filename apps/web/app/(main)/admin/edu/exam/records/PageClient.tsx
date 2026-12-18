@@ -11,15 +11,8 @@ import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { eduApi, buildQs } from '@/lib/edu'
 import { cn } from '@/lib/utils'
-import {
-  Button,
-  CheckCircle2,
-  ChevronLeft,
-  ClipboardList,
-  Loader2,
-  SearchInput,
-  XCircle,
-} from '@ihui/ui-react'
+import { Button, CheckCircle2, ChevronLeft, ClipboardList, Loader2, XCircle } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { type PageData } from '@ihui/api-client'
 import { ListPager, PageShell, AdminPageTitle } from '@/components/common'

@@ -553,7 +553,7 @@ if (!process.env.HUSKY_SKIP_SEARCH_INPUT_SINGLE_SOURCE) {
   } catch {
     console.error(
       '❌ Pre-commit 搜索框单源守门失败:本次改动新增了第二套搜索框实现/手写搜索框/非统一出口。' +
-        "Web/扩展只允许 import { SearchInput } from '@ihui/ui-react'(转出唯一共享实现 packages/app/src/components/SearchInput.tsx);" +
+        "Web/扩展只允许 import { SearchInput } from '@ihui/ui-react/search-input'(包内深出口,转出唯一共享实现 packages/app/src/components/SearchInput.tsx);" +
         '确需豁免行内写 search-box-exempt: <原因>。逐条出口见门脚本 RULES.fix。',
     )
     process.exit(1)

@@ -10,22 +10,8 @@ import { useTranslations } from 'next-intl'
 import { BadgeCheck, Building2, CalendarDays, Clock, Loader2, Users } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import {
-  Card,
-  CardContent,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  SearchInput,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@ihui/ui-react'
-
+import { Card, CardContent, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { Empty, ListPager, PageShell } from '@/components/common'
 import { AiAlert, AiAssistButton } from '@/components/ai/ai-assist'
 import { cn } from '@/lib/utils'

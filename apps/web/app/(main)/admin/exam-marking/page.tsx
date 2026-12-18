@@ -19,17 +19,8 @@ import {
 } from 'lucide-react'
 import { eduApi } from '@/lib/edu'
 import { listPendingMarks } from '@ihui/api-client'
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  Input,
-  Label,
-  SearchInput,
-} from '@ihui/ui-react'
+import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Input, Label } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { type PageData } from '@ihui/api-client'
 import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'

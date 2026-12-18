@@ -6,7 +6,8 @@
 
 import { useTranslations } from 'next-intl'
 import { Loader2 } from 'lucide-react'
-import { SearchInput, TapTarget } from '@ihui/ui-react'
+import { TapTarget } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import type { ContextType, Mention } from '@ihui/shared/context/index'
 

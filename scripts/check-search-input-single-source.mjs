@@ -280,11 +280,17 @@ function countSearchBox(rawText, file) {
       }
     }
 
-    // S3:SearchInput 导入来源只能是统一出口 @ihui/ui-react
+    // S3:SearchInput 导入来源只能是统一出口 @ihui/ui-react 及其包内深路径 @ihui/ui-react/search-input
+    // （深路径是同一份实现的直连出口：Next 的 optimizePackageImports 桶改写解析不出这个名字，
+    //   2026-12-19 起改用深路径避开桶改写，实现仍只有 packages/ui-react/src/components/search-input.tsx 一份）
     const importRe = /import\s+(?:type\s+)?([\s\S]*?)\s+from\s+['"]([^'"]+)['"]/g
     let im
     while ((im = importRe.exec(body)) !== null) {
-      if (/\bSearchInput\b/.test(im[1]) && im[2] !== '@ihui/ui-react') {
+      if (
+        /\bSearchInput\b/.test(im[1]) &&
+        im[2] !== '@ihui/ui-react' &&
+        im[2] !== '@ihui/ui-react/search-input'
+      ) {
         out.S3 = 1
         break
       }

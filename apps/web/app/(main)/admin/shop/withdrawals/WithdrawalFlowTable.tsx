@@ -7,22 +7,8 @@
 import { useTranslations } from 'next-intl'
 import { exportToExcel } from '@/lib/export-utils'
 import { HasPermi } from '@/components/auth/HasPermi'
-import {
-  Button,
-  Download,
-  Edit,
-  Input,
-  Label,
-  Plus,
-  RotateCcw,
-  SearchInput,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  Trash2,
-} from '@ihui/ui-react'
+import { Button, Download, Edit, Input, Label, Plus, RotateCcw, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Trash2 } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { DataTable, type Column } from '@/components/data'
 

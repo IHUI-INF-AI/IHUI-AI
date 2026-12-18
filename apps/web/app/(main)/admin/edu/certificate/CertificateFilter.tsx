@@ -6,15 +6,8 @@
 import Link from 'next/link'
 import { Plus, ChevronLeft } from 'lucide-react'
 import { selectClass } from '@/lib/edu'
-import {
-  Button,
-  SearchInput,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@ihui/ui-react'
+import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { useTranslations } from 'next-intl'
 
 interface Props {

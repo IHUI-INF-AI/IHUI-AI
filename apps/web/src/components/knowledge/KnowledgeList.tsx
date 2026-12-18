@@ -8,8 +8,7 @@ import * as React from 'react'
 import { Tag, Hash } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { SearchInput } from '@ihui/ui-react'
-
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 
 interface KnowledgeItem {

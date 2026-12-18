@@ -9,31 +9,8 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { FileText, Plus, History, RotateCcw, Trash2, Eye, Edit3, Loader2 } from 'lucide-react'
 
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Button,
-  Input,
-  SearchInput,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  Badge,
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  Tooltip,
-  TooltipTrigger,
-  TooltipContent,
-  TooltipProvider,
-  Textarea,
-  NativeSelect,
-} from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, Button, Input, Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, Badge, Sheet, SheetContent, SheetHeader, SheetTitle, Tooltip, TooltipTrigger, TooltipContent, TooltipProvider, Textarea, NativeSelect } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import {
   createPrompt,
   deletePrompt,

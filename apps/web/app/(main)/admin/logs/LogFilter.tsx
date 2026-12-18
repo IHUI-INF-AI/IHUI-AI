@@ -6,7 +6,8 @@
 
 import { useTranslations } from 'next-intl'
 import {} from 'lucide-react'
-import { Input, SearchInput, NativeSelect } from '@ihui/ui-react'
+import { Input, NativeSelect } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { METHODS, inputClass } from './helpers'
 
 interface Props {

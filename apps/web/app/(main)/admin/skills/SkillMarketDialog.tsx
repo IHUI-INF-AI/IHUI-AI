@@ -8,17 +8,8 @@ import * as React from 'react'
 import { Loader2, Search, Download, Star, X, ExternalLink } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations, useLocale } from 'next-intl'
-import {
-  Badge,
-  Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  SearchInput,
-} from '@ihui/ui-react'
+import { Badge, Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { installSkill, unlistSkill } from '@ihui/api-client'
 

@@ -18,20 +18,8 @@ import {
   triggerModelSync,
   updateSyncConfig,
 } from '@ihui/api-client'
-import {
-  Card,
-  CardContent,
-  Badge,
-  Button,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  Input,
-  TapTarget,
-  SearchInput,
-} from '@ihui/ui-react'
+import { Card, CardContent, Badge, Button, Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, Input, TapTarget } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { Tooltip } from '@/components/feedback'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import {

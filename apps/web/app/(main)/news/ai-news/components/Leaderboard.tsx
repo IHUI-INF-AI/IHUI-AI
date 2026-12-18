@@ -27,7 +27,8 @@ import {
   Sparkles,
   Check,
 } from 'lucide-react'
-import { Button, SearchInput, SelectableChip, TapTarget } from '@ihui/ui-react'
+import { Button, SelectableChip, TapTarget } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import type { LeaderboardEntry, LeaderboardCategory } from '@/lib/ai-news-api'
 import { ModelDetailDialog } from './ModelDetailDialog'
 import { ModelCompareBar } from './ModelCompareBar'

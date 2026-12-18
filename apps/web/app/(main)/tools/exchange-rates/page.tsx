@@ -18,19 +18,8 @@ import {
   RefreshCw,
   Timer,
 } from 'lucide-react'
-import {
-  Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  Input,
-  SelectableCard,
-  NativeSelect,
-  SearchInput,
-} from '@ihui/ui-react'
-
+import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, SelectableCard, NativeSelect } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
