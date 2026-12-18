@@ -246,7 +246,13 @@ describe('③ 两端壳接线(每个导出常量都要 import 且真消费)', ()
   })
 
   it('本锁有牙:RN 壳把圆角档改回字面量 ⇒ 判据必须红', () => {
-    const dirty = RN_SRC.replace('RADIUS_PX[SECTION_RADIUS_TIER]', 'rnRadius.lg')
+    // RN 壳里档名出现两处:类型注解 `Record<typeof SECTION_RADIUS_TIER, number>` 与取值的
+    // `RADIUS_PX[SECTION_RADIUS_TIER]`。真实「改回字面量」两处都会改掉;只改取值那一处,
+    // 类型注解还会留下 `SECTION_RADIUS_TIER` 这个词,判据会误以为它仍被消费。
+    const dirty = RN_SRC.replace('typeof SECTION_RADIUS_TIER', "'lg'").replace(
+      'RADIUS_PX[SECTION_RADIUS_TIER]',
+      'rnRadius.lg',
+    )
     expect(dirty).not.toBe(RN_SRC)
     expect(specWiringProblems(dirty, 'RN').length).toBeGreaterThan(0)
   })
