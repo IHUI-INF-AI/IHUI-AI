@@ -21,7 +21,8 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@ihui/ui-react'
-import { AuthGatePrompt, PageShell } from '@/components/common'
+import { AuthGatePrompt, PageShell, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
 type TopicType = 'lesson' | 'premium'
@@ -114,6 +115,7 @@ function normalizePremiumTopic(t: PremiumTopic): UnifiedTopic {
 
 export default function LearnTopicPage() {
   const t = useTranslations('learn.topic')
+  const tc = useTranslations('common')
   const tTip = useTranslations('learnTopicPage')
 
   // 2026-09-30 登录态门:未登录不发注定 401 的请求(仅门付费专题,公开课程列表不受影响)
@@ -162,12 +164,16 @@ export default function LearnTopicPage() {
           {t('loading')}
         </div>
       ) : error ? (
-        <div className="form-error-box">{(error as Error).message}</div>
+        <ErrorState
+          message={(error as Error).message || tc('loadFailed')}
+          onRetry={() => {
+            void lessonQ.refetch()
+            void premiumQ.refetch()
+          }}
+          retryLabel={tc('retry')}
+        />
       ) : topics.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
-          <Layers className="h-8 w-8 text-muted-foreground" />
-          <p className="text-body text-muted-foreground">{t('empty')}</p>
-        </div>
+        <Empty icon={Layers} title={t('empty')} />
       ) : (
         <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
           {topics.map((topic) => (

@@ -14,10 +14,12 @@ import { listHelpArticles, listHelpCategories } from '@ihui/api-client'
 import { Card, CardContent, Button, Input } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { excerptFromContent } from '@/lib/content'
-import { TruncatedText, PageShell } from '@/components/common'
+import { TruncatedText, PageShell, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 export default function HelpPage() {
   const t = useTranslations('help')
+  const tc = useTranslations('common')
   const locale = useLocale()
   const [active, setActive] = useState<string>('all')
   const [q, setQ] = useState('')
@@ -35,6 +37,7 @@ export default function HelpPage() {
     data: articles = [],
     isLoading,
     error,
+    refetch,
   } = useQuery({
     queryKey: ['help-articles'],
     queryFn: () =>
@@ -128,7 +131,11 @@ export default function HelpPage() {
               {t('loading')}
             </div>
           ) : error ? (
-            <div className="form-error-box">{(error as Error).message}</div>
+            <ErrorState
+              message={(error as Error).message || tc('loadFailed')}
+              onRetry={() => void refetch()}
+              retryLabel={tc('retry')}
+            />
           ) : filtered.length > 0 ? (
             <div className="space-y-2">
               {filtered.map((a) => (
@@ -148,10 +155,7 @@ export default function HelpPage() {
               ))}
             </div>
           ) : (
-            <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8 text-center">
-              <HelpCircle className="h-8 w-8 text-muted-foreground" />
-              <p className="text-body text-muted-foreground">{t('empty')}</p>
-            </div>
+            <Empty icon={HelpCircle} title={t('empty')} />
           )}
         </div>
       </div>

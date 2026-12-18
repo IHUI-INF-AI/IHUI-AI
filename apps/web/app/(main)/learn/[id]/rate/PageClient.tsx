@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { useParams, useRouter } from 'next/navigation'
+import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -13,7 +13,8 @@ import { ArrowLeft, Star, Loader2, MessageSquare } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { formatDate } from '@/lib/date-utils'
-import { AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Button, Card, CardContent, CardHeader, CardTitle, Textarea } from '@ihui/ui-react'
 import { Avatar } from '@/components/data/Avatar'
@@ -35,14 +36,14 @@ interface RateListData {
 
 export default function CourseRatePage() {
   const t = useTranslations('learnRatePage')
+  const tc = useTranslations('common')
   const { id } = useParams<{ id: string }>()
-  const router = useRouter()
   const qc = useQueryClient()
 
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['learn', 'rate', id],
     queryFn: () => apiOrThrow<RateListData>(`/api/learn/${id}/rates`),
     enabled: allow,
@@ -83,7 +84,7 @@ export default function CourseRatePage() {
           <ArrowLeft className="h-4 w-4" />
           {t('backToCourse')}
         </Link>
-        <AuthGatePrompt message="请先登录后查看课程评价" />
+        <AuthGatePrompt message={tc('loginRequired')} />
       </div>
     )
 
@@ -97,16 +98,19 @@ export default function CourseRatePage() {
 
   if (error)
     return (
-      <div className="mx-auto w-full max-w-4xl space-y-4">
-        <button
-          type="button"
-          onClick={() => router.push(`/learn/${id}`)}
+      <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4">
+        <Link
+          href={`/learn/${id}`}
           className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           {t('backToCourse')}
-        </button>
-        <div className="form-error-box">{(error as Error)?.message ?? t('loadFailed')}</div>
+        </Link>
+        <ErrorState
+          message={(error as Error).message || tc('loadFailed')}
+          onRetry={() => void refetch()}
+          retryLabel={tc('retry')}
+        />
       </div>
     )
 
@@ -187,10 +191,7 @@ export default function CourseRatePage() {
       <div className="space-y-3">
         <h2 className="section-title">{t('allRates', { n: list.length })}</h2>
         {list.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
-            <MessageSquare className="h-8 w-8 text-muted-foreground" />
-            <p className="text-body text-muted-foreground">{t('noRates')}</p>
-          </div>
+          <Empty icon={MessageSquare} title={t('noRates')} />
         ) : (
           <div className="space-y-3">
             {list.map((item) => {

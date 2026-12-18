@@ -9,7 +9,7 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2, ArrowLeft } from 'lucide-react'
+import { Loader2, ArrowLeft, FileText } from 'lucide-react'
 
 import { useAuthStore } from '@/stores/auth'
 import { api } from '@/lib/feedback'
@@ -17,10 +17,13 @@ import type { FeedbackItem, FeedbackStatus, Priority } from './types'
 import { FeedbackDetailHeader } from './FeedbackDetailHeader'
 import { FeedbackDetailBody } from './FeedbackDetailBody'
 import { FeedbackReplyForm } from './FeedbackReplyForm'
+import { Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 export default function FeedbackDetailPage() {
   const { id } = useParams<{ id: string }>()
   const t = useTranslations('feedback')
+  const tc = useTranslations('common')
   const qc = useQueryClient()
   const user = useAuthStore((s) => s.user)
   const isAdmin = (user?.roleId ?? 0) >= 1
@@ -29,6 +32,7 @@ export default function FeedbackDetailPage() {
     data: fb,
     isLoading,
     error,
+    refetch,
   } = useQuery({
     queryKey: ['feedbacks', id],
     queryFn: () => api<{ feedback: FeedbackItem }>(`/api/feedbacks/${id}`).then((d) => d.feedback),
@@ -79,9 +83,15 @@ export default function FeedbackDetailPage() {
           <ArrowLeft className="h-4 w-4" />
           {t('backToList')}
         </Link>
-        <div className="form-error-box">
-          {(error as Error)?.message ?? t('notFound')}
-        </div>
+        {error ? (
+          <ErrorState
+            message={(error as Error).message || tc('loadFailed')}
+            onRetry={() => void refetch()}
+            retryLabel={tc('retry')}
+          />
+        ) : (
+          <Empty icon={FileText} title={t('notFound')} />
+        )}
       </div>
     )
   }

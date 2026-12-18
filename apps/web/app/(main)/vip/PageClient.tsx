@@ -15,7 +15,8 @@ import { useAnalytics } from '@/hooks/use-analytics'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { isPermanentVipDuration, MONETIZATION_PRODUCTS, isRetiredCatalogOffer } from '@ihui/shared'
 import { Badge } from '@/components/data'
-import { AuthGatePrompt, PageShell } from '@/components/common'
+import { AuthGatePrompt, PageShell, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { cn } from '@/lib/utils'
 import { formatCnyCents, getActiveCurrency } from '@/lib/display-currency'
@@ -376,17 +377,13 @@ export default function VipPage() {
           {t('loading')}
         </div>
       ) : levelsError && !showingFallback ? (
-        <div className="form-error-box">
-          <p>{levelsError}</p>
-          <Button variant="outline" size="sm" className="mt-2" onClick={() => void loadLevels()}>
-            {t('retry')}
-          </Button>
-        </div>
+        <ErrorState
+          message={levelsError}
+          onRetry={() => void loadLevels()}
+          retryLabel={tc('retry')}
+        />
       ) : cardLevels.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
-          <Crown className="h-8 w-8 text-muted-foreground" />
-          <p className="text-body text-muted-foreground">{t('empty')}</p>
-        </div>
+        <Empty icon={Crown} title={t('empty')} />
       ) : (
         <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3 min-[1024px]:items-stretch">
           {cardLevels.map((level, idx) => {

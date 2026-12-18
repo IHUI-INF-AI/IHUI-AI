@@ -13,6 +13,8 @@ import { apiOrThrow } from '@/lib/api'
 import { Button, Card, CardHeader, CardTitle, CardDescription, CardContent } from '@ihui/ui-react'
 import { generateArticleSchema } from '@/lib/seo/schema-article'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
+import { Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface CircleDetail {
   id: string
@@ -52,13 +54,19 @@ export default function CircleDetailPage() {
     data: circleData,
     isLoading: circleLoading,
     error: circleError,
+    refetch: refetchCircle,
   } = useQuery({
     queryKey: ['circle', params.id],
     queryFn: () => apiOrThrow<{ circle: CircleDetail }>(`/api/circles/${params.id}`),
     enabled: !!params.id,
   })
 
-  const { data: postsData, isLoading: postsLoading } = useQuery({
+  const {
+    data: postsData,
+    isLoading: postsLoading,
+    error: postsError,
+    refetch: refetchPosts,
+  } = useQuery({
     queryKey: ['circle-posts', params.id],
     queryFn: () =>
       apiOrThrow<PostsData>(`/api/circles/${params.id}/posts?page=1&pageSize=${PAGE_SIZE}`),
@@ -85,12 +93,20 @@ export default function CircleDetailPage() {
 
   if (circleError || !circle) {
     return (
-      <div className="mx-auto max-w-3xl space-y-4">
+      <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-4">
         <Button variant="ghost" size="sm" onClick={() => router.back()}>
           <ArrowLeft className="mr-1.5 h-4 w-4" />
           {tc('back')}
         </Button>
-        <div className="form-error-box">{(circleError as Error)?.message ?? t('empty')}</div>
+        {circleError ? (
+          <ErrorState
+            message={(circleError as Error).message || tc('loadFailed')}
+            onRetry={() => void refetchCircle()}
+            retryLabel={tc('retry')}
+          />
+        ) : (
+          <Empty icon={Circle} title={t('empty')} />
+        )}
       </div>
     )
   }
@@ -152,10 +168,15 @@ export default function CircleDetailPage() {
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             {t('loading')}
           </div>
+        ) : postsError ? (
+          <ErrorState
+            dense
+            message={(postsError as Error).message || tc('loadFailed')}
+            onRetry={() => void refetchPosts()}
+            retryLabel={tc('retry')}
+          />
         ) : posts.length === 0 ? (
-          <div className="rounded-lg py-10 text-center text-body text-muted-foreground">
-            {tc('noPosts')}
-          </div>
+          <Empty icon={MessageSquare} title={tc('noPosts')} />
         ) : (
           <div className="space-y-2">
             {posts.map((p: PostItem) => (

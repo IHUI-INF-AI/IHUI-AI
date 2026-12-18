@@ -6,13 +6,14 @@
 
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
-import { useLocale } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { Loader2, ArrowLeft, Heart } from 'lucide-react'
 import Image from 'next/image'
 
 import { getFavoriteImages } from '@ihui/api-client'
 import { Card, CardContent } from '@ihui/ui-react'
 import { AuthGatePrompt, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 
@@ -29,11 +30,12 @@ interface ListData {
 
 export default function ImageGenFavoritesPage() {
   const locale = useLocale()
+  const tc = useTranslations('common')
 
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['image-gen', 'favorites'],
     queryFn: async (): Promise<ListData> => {
       const res = await getFavoriteImages()
@@ -74,14 +76,18 @@ export default function ImageGenFavoritesPage() {
       </div>
 
       {!allow ? (
-        <AuthGatePrompt message="请先登录后查看收藏的图片" />
+        <AuthGatePrompt message={tc('loginRequired')} />
       ) : isLoading ? (
         <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          加载中...
+          {tc('loading')}
         </div>
       ) : error ? (
-        <div className="form-error-box">{(error as Error).message}</div>
+        <ErrorState
+          message={(error as Error).message || tc('loadFailed')}
+          onRetry={() => void refetch()}
+          retryLabel={tc('retry')}
+        />
       ) : items.length === 0 ? (
         <Empty
           icon={Heart}

@@ -27,6 +27,8 @@ import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { Button, Card, CardContent, QrImage } from '@ihui/ui-react'
 import { Avatar } from '@/components/data/Avatar'
+import { Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface BusinessCard {
   id: string
@@ -52,12 +54,14 @@ export default function CardSharePage() {
   const { id } = useParams<{ id: string }>()
   const qc = useQueryClient()
   const t = useTranslations('businessCardSharePage')
+  const tc = useTranslations('common')
   const [copied, setCopied] = React.useState(false)
 
   const {
     data: card,
     isLoading,
     error,
+    refetch,
   } = useQuery({
     queryKey: ['business-card', 'share', id],
     queryFn: () => apiOrThrow<BusinessCard>(`/api/business-card/${id}`),
@@ -116,7 +120,7 @@ export default function CardSharePage() {
 
   if (error || !card)
     return (
-      <div className="mx-auto w-full max-w-4xl space-y-4">
+      <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4">
         <Link
           href="/business-card"
           className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
@@ -124,7 +128,15 @@ export default function CardSharePage() {
           <ArrowLeft className="h-4 w-4" />
           {t('backToList')}
         </Link>
-        <div className="form-error-box">{(error as Error)?.message ?? t('notFound')}</div>
+        {error ? (
+          <ErrorState
+            message={(error as Error).message || tc('loadFailed')}
+            onRetry={() => void refetch()}
+            retryLabel={tc('retry')}
+          />
+        ) : (
+          <Empty icon={QrCode} title={t('notFound')} />
+        )}
       </div>
     )
 

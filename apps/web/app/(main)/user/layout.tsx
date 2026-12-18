@@ -20,6 +20,7 @@ import {
   ClipboardList,
   FileQuestion,
   Download,
+  QrCode,
 } from 'lucide-react'
 import { CategoryShell, type CategoryNavGroup } from '@/components/layout'
 
@@ -44,6 +45,7 @@ const USER_PAGE_LABELS: Record<string, string> = {
 
 export default function UserLayout({ children }: { children: React.ReactNode }) {
   const t = useTranslations('user')
+  const tNav = useTranslations('nav')
   const pathname = usePathname()
 
   // 2026-12-07 标签标题收敛:本布局是客户端组件(不能导出 metadata),/user 下 16 页原先
@@ -74,6 +76,8 @@ export default function UserLayout({ children }: { children: React.ReactNode }) 
         { href: '/user/profile', label: t('navProfile'), icon: User },
         { href: '/user/realname', label: t('navRealname'), icon: ShieldCheck },
         { href: '/settings/login-security', label: t('navSecurity'), icon: Lock },
+        // 2026-12-18:原挂在二级标签条「个人主页导航」的我的二维码,收进本布局导航
+        { href: '/user/qr-code', label: tNav('myQrCode'), icon: QrCode },
       ],
     },
     {

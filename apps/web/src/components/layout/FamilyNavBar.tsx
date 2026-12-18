@@ -41,6 +41,10 @@ interface Family {
   extraPrefixes?: string[]
 }
 
+// 2026-12-18 页面治理:以下三块区域已由各自的页面级布局提供区块导航
+// (app/(main)/models/layout.tsx、publish/layout.tsx、user/layout.tsx 的 CategoryShell),
+// 二级标签条里再挂一份「模型中心导航 / 发布工作台导航 / 个人主页导航」= 同一屏两条二级导航,
+// 故从本表移除;缺失的 /models/contact 与 /user/qr-code 已补进对应布局导航。
 const FAMILIES: Family[] = [
   {
     ariaLabel: '知识导航',
@@ -190,33 +194,6 @@ const FAMILIES: Family[] = [
     ],
   },
   {
-    ariaLabel: '个人主页导航',
-    ariaLabelKey: 'profileNavAria',
-    items: [
-      { href: '/user/profile', label: '个人资料', labelKey: 'profileNav' },
-      { href: '/following?tab=followers', label: '粉丝', labelKey: 'fansNav' },
-      { href: '/following', label: '关注', labelKey: 'followingNav' },
-      { href: '/settings/login-security', label: '账号安全', labelKey: 'accountSecurity' },
-      { href: '/user/realname', label: '实名认证', labelKey: 'realNameVerify' },
-      { href: '/user/qr-code', label: '我的二维码', labelKey: 'myQrCode' },
-    ],
-  },
-  {
-    ariaLabel: '发布工作台导航',
-    ariaLabelKey: 'publishNavAria',
-    items: [
-      { href: '/publish/history', label: '发布历史', labelKey: 'publishHistory' },
-      { href: '/publish/new', label: '新建发布', labelKey: 'publishNew' },
-      { href: '/publish/workspace', label: '发布工作区', labelKey: 'publishWorkspace' },
-      { href: '/publish/ai-draft', label: 'AI 草稿', labelKey: 'aiDraft' },
-      { href: '/publish/calendar', label: '发布日历', labelKey: 'publishCalendar' },
-      { href: '/publish/analytics', label: '数据分析', labelKey: 'publishAnalytics' },
-      { href: '/publish/monitor', label: '发布监控', labelKey: 'publishMonitor' },
-      { href: '/publish/accounts', label: '账号管理', labelKey: 'accountManage' },
-      { href: '/publish/account-pool', label: '账号池', labelKey: 'accountPool' },
-    ],
-  },
-  {
     ariaLabel: '分销导航',
     ariaLabelKey: 'distributionNavAria',
     items: [
@@ -229,19 +206,6 @@ const FAMILIES: Family[] = [
       { href: '/distribution/team', label: '分销团队', labelKey: 'distributionTeam' },
       { href: '/distribution/token', label: '推广码', labelKey: 'promoCode' },
       { href: '/distribution/company', label: '公司主体', labelKey: 'companyEntity' },
-    ],
-  },
-  {
-    ariaLabel: '模型中心导航',
-    ariaLabelKey: 'modelsNavAria',
-    items: [
-      { href: '/models', label: '模型总览', labelKey: 'modelsOverview' },
-      { href: '/models/channels', label: '渠道', labelKey: 'modelChannels' },
-      { href: '/models/usage', label: '用量', labelKey: 'modelUsage' },
-      { href: '/models/eval', label: '测评', labelKey: 'modelEval' },
-      { href: '/models/prompts', label: '提示词', labelKey: 'modelPrompts' },
-      { href: '/models/trajectory', label: '调用轨迹', labelKey: 'modelTrajectory' },
-      { href: '/models/contact', label: '商务联系', labelKey: 'businessContact' },
     ],
   },
   {
