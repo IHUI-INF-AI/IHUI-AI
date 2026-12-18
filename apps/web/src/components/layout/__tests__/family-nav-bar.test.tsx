@@ -68,7 +68,7 @@ describe('FamilyNavBar', () => {
 
   it('族表内每个 href 都命中真实路由,且全局不重复', () => {
     const hrefs = readFamilyHrefs()
-    expect(hrefs.length).toBeGreaterThanOrEqual(60)
+    expect(hrefs.length).toBeGreaterThanOrEqual(55)
     expect(new Set(hrefs).size).toBe(hrefs.length)
 
     const matchers = routeMatchers()
@@ -80,7 +80,7 @@ describe('FamilyNavBar', () => {
     expect(missing).toEqual([])
   })
 
-  it('/knowledge-base 归知识族:五页齐全(原记忆搜索门户已删),当前页只有一枚且为「知识库管理」', () => {
+  it('/knowledge-base 归知识族:三页主干齐全(原记忆搜索门户已删),当前页只有一枚且为「知识库管理」', () => {
     mockPathname.value = '/knowledge-base'
     const { container } = render(<FamilyNavBar />)
     const nav = container.querySelector('nav')
@@ -90,14 +90,14 @@ describe('FamilyNavBar', () => {
     const labels = [...container.querySelectorAll('a, span[aria-current="page"]')].map(
       (el) => el.textContent,
     )
-    expect(labels).toEqual(['知识库管理', 'RAG 知识库', '知识卡片', '知识图谱', '知识星球'])
+    expect(labels).toEqual(['知识库管理', 'RAG 知识库', '知识图谱'])
 
     const current = container.querySelectorAll('[aria-current="page"]')
     expect(current).toHaveLength(1)
     expect(current[0]?.textContent).toBe('知识库管理')
   })
 
-  it('简洁模式隐藏档位入口:知识导航不露「知识卡片」,只剩单标签的族整条不渲染', () => {
+  it('简洁模式隐藏档位入口:知识导航只余三枚主干,智能体导航只余智能体与超级智能体两枚', () => {
     useNavVisibilityStore.setState({
       hiddenTiers: ['developer', 'relayOps', 'advancedAi', 'experimental'],
     })
@@ -106,13 +106,16 @@ describe('FamilyNavBar', () => {
     const labels = [...container.querySelectorAll('a, span[aria-current="page"]')].map(
       (el) => el.textContent,
     )
-    expect(labels).toEqual(['知识库管理', 'RAG 知识库', '知识图谱', '知识星球'])
+    expect(labels).toEqual(['知识库管理', 'RAG 知识库', '知识图谱'])
 
-    // /agents 族在简洁模式下只剩「智能体」一枚可见标签,一条只有一个标签的导航没有意义
+    // 简洁模式下 子智能体/云端智能体(高级 AI 档)被隐藏,智能体条只余两枚主干标签
     cleanup()
     mockPathname.value = '/agents'
     const agents = render(<FamilyNavBar />)
-    expect(agents.container.querySelector('nav')).toBeNull()
+    const agentLabels = [...agents.container.querySelectorAll('a, span[aria-current="page"]')].map(
+      (el) => el.textContent,
+    )
+    expect(agentLabels).toEqual(['智能体', '超级智能体'])
   })
 
   it('/notifications 通知中心不挂二级标签条(原收件箱族已随站内消息合并下线)', () => {
