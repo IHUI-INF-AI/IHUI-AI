@@ -48,6 +48,8 @@ export {
   CardContent,
   CardFooter,
 } from './components/card'
+export { Section, SectionHeader } from './components/section'
+export type { SectionProps, SectionHeaderProps } from './components/section'
 export { StatCard, StatGrid } from './components/stat-card'
 export type { StatCardProps, StatGridProps } from './components/stat-card'
 export {
