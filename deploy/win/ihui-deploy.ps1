@@ -3124,7 +3124,7 @@ function Build-Web {
             #    失效方向保守:状态文件读不出 / 缓存目录不在 ⇒ 直接冷构建(只多一行日志)。
             #    关掉:IHUI_DEPLOY_WEB_CACHE_SEED=0|false|off。
             #    实测(2026-11-22 01:0x 手工同法):冷构建 ≈9 分钟 → 复用后 ≈4 分钟。
-            if ($try -eq 1 -and $env:IHUI_TURBO_FS_CACHE -eq '1' -and -not ($env:IHUI_DEPLOY_WEB_CACHE_SEED -match '^(?i:0|false|off)$')) {
+            if ($try -eq 1 -and -not $__turboKept -and $env:IHUI_TURBO_FS_CACHE -eq '1' -and -not ($env:IHUI_DEPLOY_WEB_CACHE_SEED -match '^(?i:0|false|off)$')) {
                 try {
                     # 2026-12-18 提速:上一轮若构建成功但切流前闸失败,新缓存落在**非活跃色**(如 .next-blue);
                     # 只认活跃色会把已建好的约 1.7GB 缓存当成过期而整轮重建。这里在 blue/green/单实例三份
@@ -3419,7 +3419,7 @@ function Build-Web {
                     }
                     # 2026-12-18 提速:cache\turbopack 是构建期缓存(1.6GB),运行时不读;不搬进生产产物,
                     # 回搬/灰度镜像/回滚点都只处理真正的产物(约 0.9GB),缓存留在净面工作树里供下一轮热构建。
-                    $null = & robocopy.exe "$bwd\.next-$DistDir" $dstStaging /E /R:1 /W:1 /NFL /NDL /NJH /NJS /NP /MT:16 /XD "cache\turbopack"
+                    $null = & robocopy.exe "$bwd\.next-$DistDir" $dstStaging /E /R:1 /W:1 /NFL /NDL /NJH /NJS /NP /MT:16 /XD "$bwd\.next-$DistDir\cache\turbopack"
                     $copyRc = $LASTEXITCODE
                     if ($copyRc -ge 8) { throw "产物回搬失败(robocopy rc=$copyRc):$bwd\.next-$DistDir → $dstStaging" }
                     if (-not (Test-Path "$dstStaging\BUILD_ID")) { throw "产物回搬后 BUILD_ID 不在位 ⇒ 不交换,保持当前在线版本" }
@@ -5555,7 +5555,7 @@ if ($webBg) {
     # 本段只改这一档的措辞与终态,不动整轮红绿;判据链见 ihui-canary-artifact.mjs /
     # ihui-canary-stage.mjs,镜像锁 scripts/tests/gray-slot-three-state-lock.test.mjs。
     $grayCanaryDist = Join-Path $WebDir '.next-canary'
-    & robocopy.exe "$WebDir\.next-staging" $grayCanaryDist /MIR /R:1 /W:1 /NFL /NDL /NJH /NJS /NP /MT:16 /XD "cache\turbopack" | Out-Null
+    & robocopy.exe "$WebDir\.next-staging" $grayCanaryDist /MIR /R:1 /W:1 /NFL /NDL /NJH /NJS /NP /MT:16 /XD "$WebDir\.next-staging\cache\turbopack" | Out-Null
     $rcRc = $LASTEXITCODE
     if ($rcRc -ge 8) {
         Log "WARN  [GRAY-SLOT-3STATE] 灰度产物镜像失败(robocopy exit=$rcRc)⇒ 产物不在位这一档:未判定(灰度实例无产物可服务),不折成判定通过、不折成失败、不 advance、不阻断部署(§12e)"
