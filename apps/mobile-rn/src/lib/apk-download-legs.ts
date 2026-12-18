@@ -54,6 +54,14 @@ export const APK_CN_LEG_URL = `${APK_CN_LEG_BASE}/${APK_CN_LEG_ASSET}`
 const APK_PARTS_MANIFEST_ASSET = 'ihui-ai-parts.json'
 export const APK_PARTS_MANIFEST_URL = `${APK_CN_LEG_BASE}/${APK_PARTS_MANIFEST_ASSET}`
 
+/**
+ * 零成本国内自建直出源(2026-12-18 立):生产服务器自带的 cdn-server 直接托管
+ * `deploy/server-root/downloads/mobile/` 下的版本化 APK,支持 Range 分片、7 天缓存头,
+ * 客户端 16 路并行实测 70,817,497 字节整包 0.67s(约 100MB/s,千兆跑满)。
+ * 不引入任何付费对象存储/CDN;文件名与 scripts/publish-mobile-apk.mjs 的 versionKey 同源。
+ */
+export const APK_SELF_HOSTED_ORIGIN = 'https://fast.aizhs.top:8443'
+
 /** 字面量白名单,与 desktop-download-leg.ts 的 RELEASE_TARGET_ALLOWED_ORIGINS 同源纪律。 */
 export const APK_LEG_ALLOWED_ORIGINS: readonly string[] = [
   // 2026-11-06: 快腿 = 阿里云 OSS 北京节点(CNAME apk.aizhs.top,签名直链)。
@@ -61,6 +69,8 @@ export const APK_LEG_ALLOWED_ORIGINS: readonly string[] = [
   // 服务端 latest 的 downloadUrl 指向它;Gitee 仍是国内兜底腿。
   'https://apk.aizhs.top',
   'https://www.aizhs.top',
+  // 生产服务器自建直出(零成本、支持 Range 多连接)。
+  APK_SELF_HOSTED_ORIGIN,
   'https://gitee.com',
   'https://github.com',
   'https://objects.githubusercontent.com',
@@ -83,7 +93,36 @@ export function isAllowedLegUrl(raw: string): boolean {
 }
 
 /**
- * 候选腿：只有服务端下发的那一条（apk.aizhs.top）。
+ * 由版本号 + 构建号拼出生产自建边缘的版本化 APK 直链。
+ * 拿不到合规的版本号/构建号 ⇒ 返回 null(由调用方继续用服务端下发地址,不猜文件名)。
+ */
+export function buildSelfHostedApkUrl(
+  version: string | null | undefined,
+  buildNumber: number | string | null | undefined,
+): string | null {
+  const v = String(version ?? '').trim()
+  const b = String(buildNumber ?? '').trim()
+  if (!/^\d+\.\d+\.\d+$/.test(v) || !/^[1-9]\d*$/.test(b)) return null
+  return `${APK_SELF_HOSTED_ORIGIN}/downloads/mobile/ihui-ai-${v}-${b}.apk`
+}
+
+/** 是否属于生产自建边缘的版本化 APK 直链(下载时据此优先走 16 路 Range)。 */
+export function isSelfHostedApkUrl(raw: string): boolean {
+  try {
+    const u = new URL(String(raw ?? ''))
+    return (
+      u.protocol === 'https:' &&
+      u.origin === APK_SELF_HOSTED_ORIGIN &&
+      u.pathname.startsWith('/downloads/mobile/') &&
+      u.pathname.endsWith('.apk')
+    )
+  } catch {
+    return false
+  }
+}
+
+/**
+ * 候选腿：只有服务端下发的那一条（apk.aizhs.top 或自建边缘直链）。
  * 2026-12-07 收敛：国内分片腿、站点腿全部退役 —— 对外只保留一个下载地址，
  * 速度靠同一条地址上的多连接并行拉满，不再让客户端做多腿探测与竞速。
  */

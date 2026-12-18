@@ -46,6 +46,8 @@ import {
   APK_CN_LEG_URL,
   APK_MIN_BYTES,
   APK_PARTS_MANIFEST_URL,
+  buildSelfHostedApkUrl,
+  isSelfHostedApkUrl,
   resolveApkDownloadUrl,
   type ApkLegId,
 } from './apk-download-legs'
@@ -387,10 +389,15 @@ async function runCheck(): Promise<ApkUpdateState> {
       })
       return 'up-to-date'
     }
+    const serverDownloadUrl = typeof data.downloadUrl === 'string' ? data.downloadUrl : null
+    // 2026-12-18:版本号 + 构建号齐全时,优先改写成生产服务器自建直出的版本化 APK
+    // (支持 Range 16 路,零成本跑满千兆);服务端未下发地址时不绕过既有校验。
     patch({
       state: 'available',
       latestVersion,
-      downloadUrl: typeof data.downloadUrl === 'string' ? data.downloadUrl : null,
+      downloadUrl: serverDownloadUrl
+        ? (buildSelfHostedApkUrl(latestVersion, latestBuildNumber) ?? serverDownloadUrl)
+        : null,
       releaseNotes: typeof data.releaseNotes === 'string' ? data.releaseNotes : null,
       forceUpdate: data.forceUpdate === true,
       progress: 0,
@@ -469,7 +476,11 @@ async function downloadApkLegacy(url: string, target: string): Promise<string> {
 }
 
 /** 单文件腿:Range 分片 → 原生单流。任何非取消失败都落到"至少能下完"的那条。 */
-async function downloadApkSingle(url: string, version: string): Promise<string> {
+async function downloadApkSingle(
+  url: string,
+  version: string,
+  opts: { allowLegacyFallback?: boolean } = {},
+): Promise<string> {
   const target = apkFileUri(version)
   if (!target) throw new Error('设备没有可写的缓存目录')
 
@@ -496,6 +507,9 @@ async function downloadApkSingle(url: string, version: string): Promise<string> 
     return result.uri
   } catch (e) {
     if (e instanceof DownloadCancelledError) throw e
+    // 自建直出源明确支持 Range:失败(404/网络不通/分片长度不符)直接抛给上层换 Gitee 分片,
+    // 不在这里落到会把 404 HTML 当 APK 保存的原生单流。
+    if (opts.allowLegacyFallback === false) throw e
     // 分片腿的任何失败(不认 Range / 首片停滞 / 重试耗尽 / 长度不符 / 写盘失败)都退回单流:
     // 它是加速尝试,不该拥有"让用户没得下"的权力。
     // activeDownload 会在下面的 finally 按身份清理,不能无条件置空
@@ -546,18 +560,29 @@ async function downloadApkPartsLeg(version: string): Promise<string> {
 }
 
 /**
- * 下载 APK:先走 Gitee 多分片(16 路独立连接),失败再回退单文件腿,最后兜底 Gitee 单文件。
+ * 下载 APK:自建国内直出源(16 路 Range) → Gitee 多分片(16 路) → 服务端主腿 → Gitee 单文件。
  *
- * 2026-12-17 重新启用分片腿:Cloudflare 隧道回源在多路 Range 下会退化成 ~0.1 MB/s 且 524。
- * 2026-12-18 并发调到 16:32 路会触发 Gitee 反爬挑战并回退到 ~2–3 MB/s 的单文件直链;
- * 16 路实测 16 MB/s 且零错误,是当前不花钱国内源的安全最优档(千兆跑满需换付费国内对象存储)。
- * 分片腿失败(清单版本没跟上/被限速/网络抖动)绝不堵死更新:退回服务端下发的单文件腿。
+ * 2026-12-18 零成本方案:生产服务器自带 cdn-server 直接托管版本化 APK(fast.aizhs.top:8443,
+ * 支持 Range + 7 天缓存),本机 16 路实测整包 0.67s(约 100MB/s),跑满千兆且不花一分钱。
+ * Gitee 16 路实测 16MB/s 且零错误,作为自建源不可达(如设备无 IPv6)/文件缺失时的兜底。
+ * 任何一条腿失败都不堵死更新:退回下一条,最后的兜底是 Gitee 单文件直链。
  * 返回 `url` 是本次可用的单文件直链,给"下载成功但安装失败"那条浏览器降级用。
  */
 async function downloadApk(
   primaryUrl: string,
   version: string,
 ): Promise<{ uri: string; url: string }> {
+  if (isSelfHostedApkUrl(primaryUrl)) {
+    patch({ downloadLeg: 'site' })
+    try {
+      const uri = await downloadApkSingle(primaryUrl, version, { allowLegacyFallback: false })
+      return { uri, url: primaryUrl }
+    } catch (e) {
+      if (e instanceof DownloadCancelledError) throw e
+      // 自建边缘不可达/文件未同步 ⇒ 换 Gitee 分片腿兜底
+    }
+  }
+
   patch({ downloadLeg: 'cn', connections: APK_PARTS_CONCURRENCY })
   try {
     const uri = await downloadApkPartsLeg(version)
@@ -657,8 +682,8 @@ export async function applyApkUpdate(): Promise<ApkUpdateState> {
     totalBytes: 0,
     bytesPerSecond: 0,
     connections: APK_PARTS_CONCURRENCY,
-    // 主走 Gitee 国内分片腿;回退时 downloadApk 会改成真实选中的腿。
-    downloadLeg: 'cn',
+    // 自建直出源优先;回退到 Gitee 分片腿时 downloadApk 会按真实路径更新。
+    downloadLeg: isSelfHostedApkUrl(downloadUrl) ? 'site' : 'cn',
     lastError: null,
   })
   let downloaded: { uri: string; url: string }

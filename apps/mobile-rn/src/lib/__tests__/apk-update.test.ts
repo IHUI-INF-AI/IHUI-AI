@@ -82,6 +82,26 @@ vi.mock('../apk-download-legs', () => ({
   APK_MIN_BYTES: 52_428_800,
   APK_PARTS_MANIFEST_URL:
     'https://gitee.com/JLSLSSZWHYXGS_0/IHUI-AI/releases/download/mobile-apk-latest/ihui-ai-parts.json',
+  buildSelfHostedApkUrl: (version: unknown, build?: unknown) => {
+    const v = String(version ?? '').trim()
+    const b = String(build ?? '').trim()
+    return /^\d+\.\d+\.\d+$/.test(v) && /^[1-9]\d*$/.test(b)
+      ? `https://fast.aizhs.top:8443/downloads/mobile/ihui-ai-${v}-${b}.apk`
+      : null
+  },
+  isSelfHostedApkUrl: (raw: string) => {
+    try {
+      const u = new URL(raw)
+      return (
+        u.protocol === 'https:' &&
+        u.origin === 'https://fast.aizhs.top:8443' &&
+        u.pathname.startsWith('/downloads/mobile/') &&
+        u.pathname.endsWith('.apk')
+      )
+    } catch {
+      return false
+    }
+  },
   resolveApkDownloadUrl: async (primary: string) => ({
     url: legChoice.url ?? primary,
     leg: legChoice.url ? 'cn' : 'site',
@@ -312,6 +332,15 @@ describe('检查:环境判定与状态落库', () => {
     expect(h.createDownloadResumable).not.toHaveBeenCalled()
   })
 
+  it('版本号与构建号齐全 ⇒ 优先改写为生产自建直出地址(零成本高速源)', async () => {
+    h.checkAppVersion.mockResolvedValue(updateResponse({ latestBuildNumber: 103402000 }))
+    const mod = await freshModule()
+    await expect(mod.checkApkUpdate()).resolves.toBe('available')
+    expect(mod.apkSnapshot().downloadUrl).toBe(
+      `https://fast.aizhs.top:8443/downloads/mobile/ihui-ai-${LATEST_VERSION}-103402000.apk`,
+    )
+  })
+
   it('服务端报错 ⇒ error,不抛异常', async () => {
     h.checkAppVersion.mockRejectedValue(new Error('boom'))
     const mod = await freshModule()
@@ -395,6 +424,59 @@ describe('下载 + 安装', () => {
     })
     expect(mod.apkSnapshot().installMode).toBe('in-app')
     expect(mod.apkSnapshot().progress).toBe(100)
+  })
+
+  it('自建直出源优先 ⇒ 16 路 Range 直接接管,不碰 Gitee 分片', async () => {
+    h.checkAppVersion.mockResolvedValue(updateResponse({ latestBuildNumber: 103402000 }))
+    h.getContentUriAsync.mockResolvedValue('content://zh.ai.sq.FileSystemFileProvider/apk')
+    h.startActivity.mockResolvedValue(undefined)
+    let rangedUrl = ''
+    ranged.impl = async (options) => {
+      rangedUrl = String((options as { url?: string }).url ?? '')
+      return {
+        uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk`,
+        bytes: 70_817_497,
+        connections: 16,
+      }
+    }
+    parts.impl = async () => {
+      throw new Error('自建源成功时不该再走 Gitee 分片')
+    }
+    setNativeLauncher(true)
+
+    const mod = await freshModule()
+    await mod.checkApkUpdate()
+    await expect(mod.applyApkUpdate()).resolves.toBe('installing')
+
+    expect(rangedUrl).toBe(
+      `https://fast.aizhs.top:8443/downloads/mobile/ihui-ai-${LATEST_VERSION}-103402000.apk`,
+    )
+    expect(parts.calls).toBe(0)
+    expect(h.createDownloadResumable).not.toHaveBeenCalled()
+    expect(mod.apkSnapshot().downloadLeg).toBe('site')
+  })
+
+  it('自建直出源不可达 ⇒ 回退 Gitee 分片腿兜底,不抢跑原生单流', async () => {
+    h.checkAppVersion.mockResolvedValue(updateResponse({ latestBuildNumber: 103402000 }))
+    h.getContentUriAsync.mockResolvedValue('content://zh.ai.sq.FileSystemFileProvider/apk')
+    h.startActivity.mockResolvedValue(undefined)
+    ranged.impl = async () => {
+      throw new Error('IPv6 不可达')
+    }
+    parts.impl = async () => ({
+      uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk`,
+      bytes: 70_817_497,
+      connections: 16,
+    })
+    setNativeLauncher(true)
+
+    const mod = await freshModule()
+    await mod.checkApkUpdate()
+    await expect(mod.applyApkUpdate()).resolves.toBe('installing')
+
+    expect(parts.calls).toBe(1)
+    expect(h.createDownloadResumable).not.toHaveBeenCalled()
+    expect(mod.apkSnapshot().downloadLeg).toBe('cn')
   })
 
   it('分片腿可用 ⇒ 直接装,不探单文件腿、不下单流', async () => {
@@ -489,7 +571,9 @@ describe('下载 + 安装', () => {
     await expect(mod.applyApkUpdate()).resolves.toBe('installing')
 
     expect(h.createDownloadResumable).toHaveBeenCalledTimes(2)
-    expect(h.createDownloadResumable.mock.calls[0]?.[0]).toBe('https://example.test/ihui-ai-latest.apk')
+    expect(h.createDownloadResumable.mock.calls[0]?.[0]).toBe(
+      'https://example.test/ihui-ai-latest.apk',
+    )
     expect(String(h.createDownloadResumable.mock.calls[1]?.[0])).toContain('ihui-ai-latest.apk')
     expect(String(h.createDownloadResumable.mock.calls[1]?.[0])).toContain('gitee.com')
     expect(mod.apkSnapshot().downloadLeg).toBe('cn')

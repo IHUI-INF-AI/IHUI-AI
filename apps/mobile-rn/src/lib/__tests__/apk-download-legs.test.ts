@@ -14,8 +14,11 @@ import {
   APK_CN_LEG_URL,
   APK_MIN_BYTES,
   APK_PROBE_BYTES,
+  APK_SELF_HOSTED_ORIGIN,
   buildLegCandidates,
+  buildSelfHostedApkUrl,
   isAllowedLegUrl,
+  isSelfHostedApkUrl,
   parseProbeTotal,
   pickLeg,
   resolveApkDownloadUrl,
@@ -47,6 +50,7 @@ describe('允许域(字面量白名单,不许拼变量)', () => {
     SITE,
     'https://apk.aizhs.top/download/ihui-ai-0.0.18-26110608.apk?OSSAccessKeyId=x&Expires=1&Signature=y',
     APK_CN_LEG_URL,
+    'https://fast.aizhs.top:8443/downloads/mobile/ihui-ai-1.34.2-103402000.apk',
     'https://github.com/IHUI-INF-AI/IHUI-AI/releases/download/x/ihui-ai-latest.apk',
     'https://objects.githubusercontent.com/x',
   ])('%s ⇒ 放行', (u) => expect(isAllowedLegUrl(u)).toBe(true))
@@ -57,10 +61,44 @@ describe('允许域(字面量白名单,不许拼变量)', () => {
     'https://www.aizhs.top.evil.com/ihui-ai-latest.apk',
     'http://apk.aizhs.top/download/ihui-ai-latest.apk',
     'https://apk.aizhs.top.evil.com/download/ihui-ai-latest.apk',
+    'http://fast.aizhs.top:8443/downloads/mobile/ihui-ai-1.34.2-103402000.apk',
+    'https://fast.aizhs.top/downloads/mobile/ihui-ai-1.34.2-103402000.apk',
     'file:///sdcard/ihui-ai-latest.apk',
     '',
     'not a url',
   ])('%s ⇒ 拒绝', (u) => expect(isAllowedLegUrl(u)).toBe(false))
+})
+
+describe('生产自建直出地址(零成本高速源)', () => {
+  it('版本号 + 构建号齐全 ⇒ 拼出版本化直链', () => {
+    expect(buildSelfHostedApkUrl('1.34.2', 103402000)).toBe(
+      `${APK_SELF_HOSTED_ORIGIN}/downloads/mobile/ihui-ai-1.34.2-103402000.apk`,
+    )
+  })
+  it.each([
+    ['1.34', 103402000],
+    ['1.34.2.1', 103402000],
+    ['latest', 103402000],
+    ['1.34.2', null],
+    ['1.34.2', 0],
+    [null, 103402000],
+  ])('不合规输入 %s / %s ⇒ null(交给服务端原地址)', (v, b) => {
+    expect(buildSelfHostedApkUrl(v as string | null, b as number | null)).toBeNull()
+  })
+  it('自建直出判据只认本域 /downloads/mobile/*.apk', () => {
+    expect(
+      isSelfHostedApkUrl(`${APK_SELF_HOSTED_ORIGIN}/downloads/mobile/ihui-ai-1.34.2-103402000.apk`),
+    ).toBe(true)
+    expect(isSelfHostedApkUrl('https://www.aizhs.top/downloads/mobile/ihui-ai-latest.apk')).toBe(
+      false,
+    )
+    expect(isSelfHostedApkUrl(`${APK_SELF_HOSTED_ORIGIN}/api/app-version/download/latest`)).toBe(
+      false,
+    )
+    expect(isSelfHostedApkUrl('https://fast.aizhs.top:8443.evil.com/downloads/mobile/x.apk')).toBe(
+      false,
+    )
+  })
 })
 
 describe('候选腿', () => {
