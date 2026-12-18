@@ -4,6 +4,8 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
+
 import type { SpecDiff, SpecDiffSection } from '@ihui/shared/spec/index'
 
 interface SpecDiffViewProps {
@@ -11,39 +13,40 @@ interface SpecDiffViewProps {
   loading?: boolean
 }
 
-function changeStyle(ct: SpecDiffSection['changeType']): { label: string; cls: string } {
+function changeStyle(ct: SpecDiffSection['changeType']): { labelKey: string; cls: string } {
   switch (ct) {
     case 'added':
       return {
-        label: '新增',
+        labelKey: 'added',
         cls: 'bg-emerald-50 text-emerald-700 border-l-2',
       }
     case 'removed':
       return {
-        label: '删除',
+        labelKey: 'removed',
         cls: 'bg-rose-50 text-rose-700 border-l-2 border-stroke-danger',
       }
     case 'modified':
       return {
-        label: '修改',
+        labelKey: 'modified',
         cls: 'bg-amber-50 text-amber-700 border-l-2',
       }
     case 'unchanged':
-      return { label: '不变', cls: 'bg-slate-50 text-slate-500' }
+      return { labelKey: 'unchanged', cls: 'bg-slate-50 text-slate-500' }
   }
 }
 
 /** Spec Diff 可视化组件:按 sections 显示变更类型 */
 export function SpecDiffView({ diff, loading }: SpecDiffViewProps) {
+  const t = useTranslations('specDiff')
   if (loading) {
     return (
-      <div className="font-[weight:inherit] text-body text-muted-foreground">正在生成 diff…</div>
+      <div className="font-[weight:inherit] text-body text-muted-foreground">{t('loading')}</div>
     )
   }
   if (!diff) {
     return (
       <div className="font-[weight:inherit] text-body text-muted-foreground">
-        点击「对比变更」查看与上一版本的差异
+        {t('empty')}
       </div>
     )
   }
@@ -54,16 +57,16 @@ export function SpecDiffView({ diff, loading }: SpecDiffViewProps) {
     <div className="space-y-3">
       <div className="font-[weight:inherit] flex flex-wrap gap-2 text-label">
         <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-emerald-700">
-          新增 {summary.added}
+          {t('countAdded', { count: summary.added })}
         </span>
         <span className="rounded-md bg-rose-100 px-2 py-0.5 text-rose-700">
-          删除 {summary.removed}
+          {t('countRemoved', { count: summary.removed })}
         </span>
         <span className="rounded-md bg-amber-100 px-2 py-0.5 text-amber-700">
-          修改 {summary.modified}
+          {t('countModified', { count: summary.modified })}
         </span>
         <span className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-500">
-          不变 {summary.unchanged}
+          {t('countUnchanged', { count: summary.unchanged })}
         </span>
       </div>
 
@@ -73,7 +76,7 @@ export function SpecDiffView({ diff, loading }: SpecDiffViewProps) {
           <div key={i} className={`rounded-md p-3 ${style.cls}`}>
             <div className="mb-1.5 flex items-center justify-between">
               <span className="text-body font-medium">{section.title}</span>
-              <span className="font-[weight:inherit] text-label opacity-80">{style.label}</span>
+              <span className="font-[weight:inherit] text-label opacity-80">{t(style.labelKey)}</span>
             </div>
             {section.before !== undefined && (
               <pre className="font-[weight:inherit] mb-1 overflow-x-auto rounded bg-background p-2 text-label whitespace-pre-wrap break-words">

@@ -35388,5 +35388,53 @@
     "patHint": "入池預設停用:通路被確認前不會進轉發選路,也不會在任何介面回顯票面。",
     "cancel": "取消",
     "submit": "發起授權"
+  },
+  "specDiff": {
+    "added": "新增",
+    "removed": "刪除",
+    "modified": "修改",
+    "unchanged": "不變",
+    "loading": "正在產生 diff…",
+    "empty": "點擊「對比變更」查看與上一版本的差異",
+    "countAdded": "新增 {count}",
+    "countRemoved": "刪除 {count}",
+    "countModified": "修改 {count}",
+    "countUnchanged": "不變 {count}"
+  },
+  "registryCard": {
+    "sourceCustom": "自建",
+    "statusNotInstalled": "未安裝",
+    "statusInstalled": "已安裝",
+    "statusUpgradable": "可升級",
+    "statusFailed": "失敗",
+    "downloads": "下載 {count}",
+    "heat": "熱度 {count}",
+    "quality": "品質 {score}",
+    "installing": "安裝中…",
+    "install": "安裝",
+    "upgrading": "升級中…",
+    "upgrade": "升級",
+    "upToDate": "已是最新版本"
+  },
+  "subagentTopology": {
+    "roleResearcher": "研究員",
+    "roleCoder": "編碼員",
+    "roleReviewer": "評審員",
+    "roleArchitect": "架構師",
+    "roleDebugger": "除錯員",
+    "statusPending": "等待",
+    "statusRunning": "執行中",
+    "statusCompleted": "已完成",
+    "statusFailed": "失敗",
+    "statusCancelled": "已取消",
+    "statusPaused": "已暫停",
+    "empty": "Swarm 拓撲為空",
+    "aria": "Swarm 拓撲視覺化",
+    "pageBack": "返回列表",
+    "pageTitle": "Swarm 拓撲",
+    "pageSubtitle": "多智慧體網路視覺化 · 節點依角色著色 · 邊顯示條件",
+    "pageCount": "拓撲圖（{nodes} 節點 / {edges} 邊）",
+    "pageLoading": "載入中…",
+    "pageLoadFailed": "拓撲資料載入失敗"
   }
 }

@@ -35382,5 +35382,53 @@
     "patHint": "プール追加時は既定で無効です。経路が確認されるまで転送ルーティングに入らず、トークンはどの画面にも表示されません。",
     "cancel": "キャンセル",
     "submit": "認可を開始"
+  },
+  "specDiff": {
+    "added": "追加",
+    "removed": "削除",
+    "modified": "変更",
+    "unchanged": "変更なし",
+    "loading": "diff を生成中…",
+    "empty": "「変更を比較」をクリックして前バージョンとの差分を表示",
+    "countAdded": "追加 {count}",
+    "countRemoved": "削除 {count}",
+    "countModified": "変更 {count}",
+    "countUnchanged": "変更なし {count}"
+  },
+  "registryCard": {
+    "sourceCustom": "自作",
+    "statusNotInstalled": "未インストール",
+    "statusInstalled": "インストール済み",
+    "statusUpgradable": "アップデート可能",
+    "statusFailed": "失敗",
+    "downloads": "ダウンロード {count}",
+    "heat": "人気 {count}",
+    "quality": "品質 {score}",
+    "installing": "インストール中…",
+    "install": "インストール",
+    "upgrading": "アップデート中…",
+    "upgrade": "アップデート",
+    "upToDate": "最新バージョンです"
+  },
+  "subagentTopology": {
+    "roleResearcher": "リサーチャー",
+    "roleCoder": "コーダー",
+    "roleReviewer": "レビュアー",
+    "roleArchitect": "アーキテクト",
+    "roleDebugger": "デバッガー",
+    "statusPending": "待機中",
+    "statusRunning": "実行中",
+    "statusCompleted": "完了",
+    "statusFailed": "失敗",
+    "statusCancelled": "キャンセル",
+    "statusPaused": "一時停止",
+    "empty": "Swarm トポロジーは空です",
+    "aria": "Swarm トポロジーの可視化",
+    "pageBack": "一覧に戻る",
+    "pageTitle": "Swarm トポロジー",
+    "pageSubtitle": "マルチエージェントネットワークの可視化 · ノードは役割で色分け · エッジは条件を表示",
+    "pageCount": "トポロジー（{nodes} ノード / {edges} エッジ）",
+    "pageLoading": "読み込み中…",
+    "pageLoadFailed": "トポロジーデータの読み込みに失敗しました"
   }
 }

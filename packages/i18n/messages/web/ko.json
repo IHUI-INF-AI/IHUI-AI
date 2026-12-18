@@ -35381,5 +35381,53 @@
     "patHint": "풀에 추가 시 기본 비활성화: 경로가 확인되기 전에는 라우팅에 포함되지 않으며 토큰은 어떤 화면에도 표시되지 않습니다.",
     "cancel": "취소",
     "submit": "인증 시작"
+  },
+  "specDiff": {
+    "added": "추가",
+    "removed": "삭제",
+    "modified": "수정",
+    "unchanged": "변경 없음",
+    "loading": "diff 생성 중…",
+    "empty": "\"변경 비교\"를 클릭하여 이전 버전과의 차이를 확인",
+    "countAdded": "추가 {count}",
+    "countRemoved": "삭제 {count}",
+    "countModified": "수정 {count}",
+    "countUnchanged": "변경 없음 {count}"
+  },
+  "registryCard": {
+    "sourceCustom": "사용자 제작",
+    "statusNotInstalled": "설치 안 됨",
+    "statusInstalled": "설치됨",
+    "statusUpgradable": "업그레이드 가능",
+    "statusFailed": "실패",
+    "downloads": "다운로드 {count}",
+    "heat": "인기 {count}",
+    "quality": "품질 {score}",
+    "installing": "설치 중…",
+    "install": "설치",
+    "upgrading": "업그레이드 중…",
+    "upgrade": "업그레이드",
+    "upToDate": "최신 버전입니다"
+  },
+  "subagentTopology": {
+    "roleResearcher": "연구원",
+    "roleCoder": "코더",
+    "roleReviewer": "리뷰어",
+    "roleArchitect": "아키텍트",
+    "roleDebugger": "디버거",
+    "statusPending": "대기",
+    "statusRunning": "실행 중",
+    "statusCompleted": "완료",
+    "statusFailed": "실패",
+    "statusCancelled": "취소됨",
+    "statusPaused": "일시정지",
+    "empty": "Swarm 토폴로지가 비어 있습니다",
+    "aria": "Swarm 토폴로지 시각화",
+    "pageBack": "목록으로 돌아가기",
+    "pageTitle": "Swarm 토폴로지",
+    "pageSubtitle": "다중 에이전트 네트워크 시각화 · 역할별 노드 색상 · 조건이 표시되는 엣지",
+    "pageCount": "토폴로지({nodes} 노드 / {edges} 엣지)",
+    "pageLoading": "불러오는 중…",
+    "pageLoadFailed": "토폴로지 데이터 불러오기 실패"
   }
 }

@@ -35378,5 +35378,53 @@
     "patHint": "Disabled by default in the pool: it will not enter routing until the route is verified, and the token is never echoed in any UI.",
     "cancel": "Cancel",
     "submit": "Start authorization"
+  },
+  "specDiff": {
+    "added": "Added",
+    "removed": "Removed",
+    "modified": "Modified",
+    "unchanged": "Unchanged",
+    "loading": "Generating diff…",
+    "empty": "Click \"Compare changes\" to see differences from the previous version",
+    "countAdded": "Added {count}",
+    "countRemoved": "Removed {count}",
+    "countModified": "Modified {count}",
+    "countUnchanged": "Unchanged {count}"
+  },
+  "registryCard": {
+    "sourceCustom": "Custom",
+    "statusNotInstalled": "Not installed",
+    "statusInstalled": "Installed",
+    "statusUpgradable": "Updatable",
+    "statusFailed": "Failed",
+    "downloads": "{count} downloads",
+    "heat": "Heat {count}",
+    "quality": "Quality {score}",
+    "installing": "Installing…",
+    "install": "Install",
+    "upgrading": "Updating…",
+    "upgrade": "Update",
+    "upToDate": "Up to date"
+  },
+  "subagentTopology": {
+    "roleResearcher": "Researcher",
+    "roleCoder": "Coder",
+    "roleReviewer": "Reviewer",
+    "roleArchitect": "Architect",
+    "roleDebugger": "Debugger",
+    "statusPending": "Waiting",
+    "statusRunning": "Running",
+    "statusCompleted": "Completed",
+    "statusFailed": "Failed",
+    "statusCancelled": "Cancelled",
+    "statusPaused": "Paused",
+    "empty": "Swarm topology is empty",
+    "aria": "Swarm topology visualization",
+    "pageBack": "Back to list",
+    "pageTitle": "Swarm Topology",
+    "pageSubtitle": "Multi-agent network visualization · nodes colored by role · edges show conditions",
+    "pageCount": "Topology ({nodes} nodes / {edges} edges)",
+    "pageLoading": "Loading…",
+    "pageLoadFailed": "Failed to load topology data"
   }
 }
