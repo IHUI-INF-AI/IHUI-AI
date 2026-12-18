@@ -28,7 +28,7 @@ import { Platform, StyleSheet, Text, View } from 'react-native'
 import type { TextStyle, ViewStyle } from 'react-native'
 import { Link2 } from 'lucide-react-native'
 import {
-  STROKE_WIDTH,
+
   ICON_SIZES,
   OAUTH_BRAND_COLORS,
   rnSpacing,
@@ -223,8 +223,6 @@ const styles = StyleSheet.create({
     height: ICON_TILE,
     borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.muted,
-    borderWidth: STROKE_WIDTH.hairline,
-    borderColor: tokens.stroke.default,
     alignItems: 'center',
     justifyContent: 'center',
   } as ViewStyle,

@@ -271,10 +271,9 @@ function makeStyles(tk: AppTokens) {
     mediaFallback: {
       alignItems: 'center',
       justifyContent: 'center',
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.subtle,
       padding: rnSpacing.xs,
-    },
+    
+backgroundColor: tk.surface.muted,},
     selectionRing: {
       position: 'absolute',
       top: 0,

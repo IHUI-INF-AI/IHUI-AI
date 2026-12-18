@@ -340,8 +340,6 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.sm,
       padding: rnSpacing.sm,
       borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
     noticeSuccess: { backgroundColor: tk.success.lighter, borderColor: tk.stroke.success },

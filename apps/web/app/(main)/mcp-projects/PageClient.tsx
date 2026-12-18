@@ -117,7 +117,7 @@ function McpResourceBrowser() {
 
   if (isError) {
     return (
-      <div className="rounded-lg border border-stroke-default bg-card p-6 text-center">
+      <div className="rounded-lg bg-card p-6 text-center">
         <p className="text-body text-destructive">
           {error instanceof Error && error.message ? error.message : tm('loadFailed')}
         </p>

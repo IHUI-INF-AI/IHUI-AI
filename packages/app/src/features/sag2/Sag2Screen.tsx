@@ -432,8 +432,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
       borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.strong,
     } as ViewStyle,
     probeText: {
       fontSize: rnType.caption.size,
@@ -550,8 +548,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     } as TextStyle,
     citation: {
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
       borderRadius: rnRadius.md,
       padding: rnSpacing.sm,
       gap: rnSpacing.xs,

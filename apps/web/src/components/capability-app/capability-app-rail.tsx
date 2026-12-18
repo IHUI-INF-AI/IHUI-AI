@@ -39,6 +39,7 @@ export function CapabilityAppRail() {
   return (
     <div className="pointer-events-none fixed bottom-4 right-4 z-40 flex flex-col items-end gap-2">
       {open ? (
+        // stroke-exempt: 右侧悬浮能力面板是浮层卡片,保留最轻描边
         <div className="pointer-events-auto flex max-h-[70vh] w-[min(92vw,380px)] flex-col overflow-hidden rounded-xl border border-stroke-default bg-background shadow-elevation-xl">
           <div className="flex items-center gap-2 px-3 py-2">
             <LayoutGrid className="h-4 w-4 text-muted-foreground" aria-hidden />

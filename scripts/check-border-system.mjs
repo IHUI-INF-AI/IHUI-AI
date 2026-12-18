@@ -32,14 +32,21 @@
  *   R6  所有描边角色一律禁叠 /N(含不透明状态色):要淡边只能取 -soft 档(唯一固定 35%),要边界取原值。
  *   R7  豁免必须带理由且可审计:行内 stroke-exempt: <理由> / border-width-exempt: <理由>,
  *       文件级 stroke-exempt-file: <理由>;无理由豁免一律判红。
- *   R8  区域容器禁描边(L1 区域容器 / L2 卡片无框,2026-12-18 立):结构标签(div/section/article/aside/header/
- *       footer/main/nav/form/fieldset/ul/ol/dl/figure/details)的 className 同时出现「四边 border + 中性
- *       border-stroke-(subtle|default|strong) + 圆角 + 内边距」三件套即判区域框违规(含虚线空态框)。
- *       浮层(absolute/fixed/bg-popover)、交互控件(cursor-pointer/onClick/状态描边/hover·focus 边框/ring-stroke)、
- *       条件分支描边与带 stroke-exempt: <理由> 的豁免除外。差值棘轮:锚点 = 该文件 HEAD 违规数,只拦新增。
+ *   R8  区域容器禁中性四边描边(L1 区域容器 / L2 卡片无框,2026-12-18 立并收紧):结构标签(div/section/
+ *       article/aside/header/footer/main/nav/form/fieldset/ul/ol/dl/figure/details)的 className 同时出现
+ *       「四边 border + 中性 border-stroke-(subtle|default|strong)」即判区域框违规(含无圆角/无内边距/虚线框)。
+ *       浮层(absolute/fixed/bg-popover)、交互控件(tabIndex/contentEditable/cursor-pointer/状态描边/hover·focus
+ *       边框/ring-stroke/扩展 role)、加载 Spinner(animate-spin)、条件分支描边与带 stroke-exempt: <理由> 的豁免除外。
+ *       差值棘轮:锚点 = 该文件 HEAD 违规数,只拦新增。
  *   R9  输入壳内控件禁双描边(2026-12-18 立):同时具备描边与 focus-within 聚焦态的外壳(含 .ai-input-shell)
  *       内嵌的 Textarea/Input/textarea,若未由 InputShell/InputShellProvider 托管且自身没有 border-0,
  *       即为「外层一圈 + 内层一圈」双圈回归。差值棘轮:锚点 = 该文件 HEAD 违规数,只拦新增。
+ *   R10 静态区域壳 CSS 禁回潮(2026-12-18 立):globals.css 的 .table-shell 与 surfaces.css 的
+ *       .shell-page-fallback 基础规则禁止出现非零 border 声明(静态壳靠圆角/底色/间距分层,不画四边描边)。
+ *   R11 RN 静息卡面禁中性描边(2026-12-18 立):RN 样式对象同时含 backgroundColor 为 surface.card、
+ *       borderWidth: STROKE_WIDTH.* 与静态中性 borderColor(*.stroke.default|subtle|strong) 即判手写卡面回潮;
+ *       浮层/弹层/停靠条/可点击控件/选择态(条件 borderColor)/带 stroke-exempt: <理由> 的显式豁免除外。
+ *       差值棘轮:锚点 = 该文件 HEAD 违规数,只拦新增。
  *
  * 用法: node scripts/check-border-system.mjs [--staged] [--worktree]
  * 退出: 0 通过 / 1 违规 / 2 无法判定
@@ -1007,24 +1014,24 @@ function r8FramesOf(rel, src) {
           const joined = textParts.map((p) => p.text).join(' ')
           const toks = joined.split(/\s+/).filter(Boolean)
           const openText = node.getText(sf)
-          const hasAllBorder = toks.some((t) => /^!?border(?:-2)?$/.test(t))
-          const hasStroke = toks.some((t) => /^!?border-stroke-(?:subtle|default|strong)$/.test(t))
-          const hasRound = toks.some((t) => /^!?rounded(?:-(?:xs|md|lg|xl|2xl))?$/.test(t))
-          const hasPad = toks.some((t) => /^!?(?:p|px|py|pt|pb|pl|pr|ps|pe)-(?:\d|\[)/.test(t))
-          if (hasAllBorder && hasStroke && hasRound && hasPad) {
+          const hasAllBorder = toks.some((t) => /^!?(?:dark:)?border(?:-2)?$/.test(t))
+          const hasStroke = toks.some((t) => /^!?(?:dark:)?border-stroke-(?:subtle|default|strong)$/.test(t))
+          if (hasAllBorder && hasStroke) {
             const keep =
               /\bbg-popover\b/.test(joined) ||
               toks.includes('fixed') ||
               toks.includes('absolute') ||
               toks.includes('cursor-pointer') ||
-              /\bonClick\b|\bonMouseDown\b|\bonDrop\b/.test(openText) ||
+              toks.includes('animate-spin') ||
+              /\bonClick\b|\bonMouseDown\b|\bonDrop\b|tabIndex=|contentEditable/.test(openText) ||
               toks.some((t) => /border-stroke-/.test(t) && !R8_NEUTRAL.test(t)) ||
               /(?:hover|focus|focus-visible|focus-within|active|data-\[|group-|peer-|aria-)[^\s]*:border/.test(
                 joined,
               ) ||
               toks.some((t) => /^!?ring-stroke-/.test(t)) ||
-              /\brole="(?:dialog|alertdialog|menu|listbox|tooltip)"/.test(openText) ||
-              /\brole="button"/.test(openText)
+              /\brole="(?:dialog|alertdialog|menu|listbox|tooltip|button|tab|option|checkbox|radio|switch|combobox|textbox)"/.test(
+                openText,
+              )
             let condBorder = false
             const scanCond = (n) => {
               if (
@@ -1088,7 +1095,7 @@ if (r8Current.length) {
         'R8',
         rel,
         frames[0].line,
-        `区域容器三件套描边新增 ${frames.length - headFrames.length} 处(HEAD ${headFrames.length} → 当前 ${frames.length}):${where};区域容器禁圆角描边框,靠间距/底色分区,浮层/控件请走豁免理由`,
+        `区域容器中性四边描边新增 ${frames.length - headFrames.length} 处(HEAD ${headFrames.length} → 当前 ${frames.length}):${where};区域容器禁画四边描边,靠间距/底色分区,浮层/控件请走结构豁免或 stroke-exempt: <理由>`,
       )
     }
   }
@@ -1195,6 +1202,179 @@ if (r9Current.length) {
         rel,
         frames[0].line,
         `输入壳内控件双描边新增 ${frames.length - headFrames.length} 处(HEAD ${headFrames.length} → 当前 ${frames.length}):${where};请用 @ihui/ui-react 的 InputShell/InputShellProvider 托管外层描边,或给内层控件加 border-0`,
+      )
+    }
+  }
+}
+
+// R10 · 全局 CSS 静态区域壳禁回潮四边描边(2026-12-18 立)
+const R10_SHELL_RULES = [
+  { rel: 'apps/web/app/globals.css', sel: '.table-shell' },
+  { rel: 'apps/web/src/styles/surfaces.css', sel: '.shell-page-fallback' },
+]
+for (const { rel, sel } of R10_SHELL_RULES) {
+  if (isFileExempt(rel)) continue
+  const src = readBlob(rel)
+  if (!src) continue
+  const escaped = sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const ruleRe = new RegExp(`(?:^|\\n)\\s*${escaped}\\s*\\{([^}]*)\\}`)
+  const m = ruleRe.exec(src)
+  if (!m) continue
+  const bodyStart = m.index + m[0].indexOf('{') + 1
+  const declRe =
+    /(?:^|;|\n)\s*(border(?:-(?:top|right|bottom|left|inline|block|width|color|style))?)\s*:\s*([^;]+)/g
+  let dm
+  while ((dm = declRe.exec(m[1]))) {
+    const val = dm[2].replace(/!important/g, '').trim()
+    if (/^(?:0(?:px|rem|em)?|none)(?:\s|$)/.test(val)) continue
+    const abs = bodyStart + dm.index + dm[0].indexOf(dm[1])
+    const line = src.slice(0, abs).split(/\r?\n/).length
+    add(
+      'R10',
+      rel,
+      line,
+      `${sel} 静态区域壳回潮四边描边(border…: ${val.slice(0, 30)});静态壳靠圆角/底色/间距分层,不画描边`,
+    )
+  }
+}
+
+// R11 · RN 静息卡面禁中性描边(2026-12-18 立;差值棘轮:锚点 = 该文件 HEAD 违规数)
+const R11_RN_ROOTS = ['apps/mobile-rn/src', 'packages/app/src', 'packages/ui-native/src']
+// 浮层/弹层/停靠条/共享弹窗表面组件：L3 允许描边;键名豁免只认已审计的控件/选择/停靠角色
+const R11_FILE_ALLOW = new Set([
+  'apps/mobile-rn/src/theme/bar-surface.ts',
+  'apps/mobile-rn/src/theme/modal-surface.ts',
+  'apps/mobile-rn/src/components/NotificationPanel.tsx',
+  'apps/mobile-rn/src/components/PrivacyPolicyModal.tsx',
+  'apps/mobile-rn/src/components/LoginPopUp.tsx',
+  'apps/mobile-rn/src/components/AgentList.tsx',
+  'apps/mobile-rn/src/components/SearchOverlay.tsx',
+  'apps/mobile-rn/src/components/update-card-styles.ts',
+  'apps/mobile-rn/src/components/canvas/CanvasNodeCard.tsx',
+  'packages/app/src/components/category/CategoryMenu.tsx',
+  'packages/app/src/features/llm-settings/provider-form-sheet.tsx',
+  'packages/ui-native/src/button-appearance.ts',
+  'packages/ui-native/src/modal-panel.tsx',
+])
+const R11_KEY_ALLOW = new Set([
+  'selectionBar',
+  'questionDock',
+  'agreementModalCard',
+  'identityCard',
+  'editProfileInput',
+  'chip',
+  'add',
+  'nationBox',
+  'agentVarInput',
+  'archivedDot',
+  'genderItem',
+  'modalCard',
+  'posCell',
+])
+
+function r11OwnerOf(node) {
+  let p = node.parent
+  while (
+    p &&
+    (ts.isAsExpression(p) ||
+      ts.isParenthesizedExpression(p) ||
+      (typeof ts.isSatisfiesExpression === 'function' && ts.isSatisfiesExpression(p)))
+  ) {
+    p = p.parent
+  }
+  if (p && ts.isPropertyAssignment(p)) return { kind: 'prop', name: p.name.getText() }
+  if (p && ts.isVariableDeclaration(p) && ts.isIdentifier(p.name)) return { kind: 'var', name: p.name.text }
+  return null
+}
+
+function r11FramesOf(rel, src) {
+  const frames = []
+  if (R11_FILE_ALLOW.has(rel)) return frames
+  if (!/borderWidth\s*:\s*STROKE_WIDTH\./.test(src)) return frames
+  if (!/surface\.card\b/.test(src)) return frames
+  const kind = /\.tsx$/.test(rel) ? ts.ScriptKind.TSX : ts.ScriptKind.TS
+  let sf
+  try {
+    sf = ts.createSourceFile(rel, src, ts.ScriptTarget.Latest, true, kind)
+  } catch {
+    return frames
+  }
+  const srcLines = src.split(/\r?\n/)
+  const visit = (node) => {
+    if (ts.isObjectLiteralExpression(node)) {
+      const props = new Map()
+      for (const p of node.properties) {
+        if (ts.isPropertyAssignment(p) && (ts.isIdentifier(p.name) || ts.isStringLiteral(p.name))) {
+          props.set(p.name.text, p)
+        }
+      }
+      const bwP = props.get('borderWidth')
+      const bcP = props.get('borderColor')
+      const bgP = props.get('backgroundColor')
+      if (bwP && bcP && bgP) {
+        const bw = bwP.initializer.getText(sf).trim()
+        const bc = bcP.initializer.getText(sf).trim()
+        const bg = bgP.initializer.getText(sf).trim()
+        if (
+          /^STROKE_WIDTH\.(?:base|hairline|emphasis)$/.test(bw) &&
+          /\.surface\.card\b/.test(bg) &&
+          !/[?:]|\|\||&&/.test(bg) &&
+          /\.stroke\.(?:subtle|default|strong)$/.test(bc) &&
+          !/[?:]|\|\||&&/.test(bc)
+        ) {
+          const owner = r11OwnerOf(node)
+          if (!owner || owner.kind !== 'prop' || !R11_KEY_ALLOW.has(owner.name)) {
+            const line0 = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line
+            const near = [srcLines[line0 - 1] ?? '', srcLines[line0] ?? '', node.getText(sf)].join('\n')
+            const em = /stroke-exempt\s*:\s*([^\n]*)/.exec(near)
+            const exempt = em && em[1].replace(/\*\/|\}|-->|\s+$/g, '').trim().length >= 6
+            if (!exempt) frames.push({ line: line0 + 1, owner: owner ? `${owner.kind}:${owner.name}` : 'inline' })
+          }
+        }
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(sf)
+  return frames
+}
+
+const r11Current = []
+for (const rel of filesToScan) {
+  if (!R11_RN_ROOTS.some((root) => rel === root || rel.startsWith(`${root}/`))) continue
+  if (!/\.(?:tsx|ts)$/.test(rel)) continue
+  if (isFileExempt(rel)) continue
+  const src = readBlob(rel)
+  if (!src) continue
+  const frames = r11FramesOf(rel, src)
+  if (frames.length) r11Current.push({ rel, frames })
+}
+if (r11Current.length) {
+  let headMap = new Map()
+  try {
+    headMap = catBatch(
+      ROOT,
+      r11Current.map((x) => `HEAD:${x.rel}`),
+    )
+  } catch (e) {
+    console.error(
+      `[check-border-system] ⏭ 未判定:R11 取 HEAD 基线失败(${e instanceof Error ? e.message : String(e)})`,
+    )
+    process.exit(2)
+  }
+  for (const { rel, frames } of r11Current) {
+    const headSrc = headMap.get(`HEAD:${rel}`) ?? null
+    const headFrames = headSrc ? r11FramesOf(rel, headSrc) : []
+    if (frames.length > headFrames.length) {
+      const where = frames
+        .slice(0, 3)
+        .map((f) => `${f.line}行(${f.owner})`)
+        .join('、')
+      add(
+        'R11',
+        rel,
+        frames[0].line,
+        `RN 静息卡面中性描边新增 ${frames.length - headFrames.length} 处(HEAD ${headFrames.length} → 当前 ${frames.length}):${where};静息卡面用无框 cardSurface,浮层/控件请走结构豁免或 stroke-exempt: <理由>`,
       )
     }
   }

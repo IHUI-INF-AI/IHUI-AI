@@ -101,7 +101,7 @@ export function McpUseManager() {
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
         </div>
       ) : isError ? (
-        <div className="rounded-lg border border-stroke-default bg-card p-6 text-center">
+        <div className="rounded-lg bg-card p-6 text-center">
           <p className="text-body text-destructive">
             {error instanceof Error && error.message ? error.message : t('loadFailed')}
           </p>
@@ -110,7 +110,7 @@ export function McpUseManager() {
           </Button>
         </div>
       ) : !data || data.byServer.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-stroke-default p-12 text-center text-body text-muted-foreground">
+        <div className="rounded-lg p-12 text-center text-body text-muted-foreground">
           {t('noUsage')}
         </div>
       ) : (
@@ -129,7 +129,7 @@ export function McpUseManager() {
             />
           </div>
 
-          <div className="overflow-auto rounded-lg border border-stroke-default">
+          <div className="overflow-auto rounded-lg">
             <Table>
               <TableHeader>
                 <TableRow>
