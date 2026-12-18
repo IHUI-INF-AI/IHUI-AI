@@ -23536,7 +23536,9 @@
         "rtkMapSize": "RTK Map Size",
         "run": "Run Compaction",
         "showDecompressed": "Show Decompressed",
-        "strategy": "Compaction Strategy"
+        "strategy": "Compaction Strategy",
+        "sampleText": "Extract the key information from the following text and summarize it:\n\nArtificial Intelligence (AI) is a branch of computer science dedicated to researching, developing, and applying theories, methods, and systems that simulate, extend, and expand human intelligence. Its history dates back to the 1950s, when Turing proposed the famous Turing Test to judge whether a machine is intelligent. Early programs such as the Logic Theorist and General Problem Solver followed, laying the foundation for AI research.\n\nIn the 21st century, breakthroughs in big data, cloud computing, and deep learning led to explosive growth. Deep learning models such as CNNs, RNNs, and the Transformer architecture greatly advanced image recognition, natural language processing, and speech recognition. In particular, Google's 2017 Transformer architecture became the foundation for large language models such as BERT and GPT.\n\nToday, large language models such as GPT-4, Claude, and Gemini can perform complex tasks including text generation, coding, mathematical reasoning, and multilingual translation, and are widely used in education, healthcare, finance, and law. However, AI also brings challenges around ethics, security, and privacy that society must address together.",
+        "failed": "Context compaction failed"
       },
       "modelSync": {
         "all": "All",
