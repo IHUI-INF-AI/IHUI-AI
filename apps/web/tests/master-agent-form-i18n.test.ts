@@ -46,6 +46,7 @@ const LOCALIZED_FILES = [
   'src/components/master/created-agents-dialogs.tsx',
   'src/components/master/MasterAgentChatDrawer.tsx',
   'src/components/master/MasterMonetizeMetricsStep.tsx',
+  'src/components/master/master-run-label-keys.ts',
   'src/components/master/master-error-text.ts',
   'src/components/master/MasterDispatchPlanCard.tsx',
   'src/components/master/use-listing-metrics.ts',

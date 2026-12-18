@@ -8,7 +8,6 @@
 import { useEffect, useState } from 'react'
 import { Loader2, X } from 'lucide-react'
 import {
-  masterStatusLabel,
   stripInternalIds,
   type MasterRunStep,
   type MasterRunView,
@@ -19,6 +18,7 @@ import { loadRunSteps } from './shared-master-tasks-store'
 import { MasterButton } from './master-button'
 import { MasterReviewFailureButton } from './master-review-failure-button'
 import { useTranslations } from 'next-intl'
+import { masterStatusLabelKey } from './master-run-label-keys'
 import { agentDisplayName } from '@ihui/shared'
 import { MasterRunErrorNotice } from './master-run-error'
 import { MasterInlineNotice } from './master-inline-notice'
@@ -42,6 +42,7 @@ export function RunDetailDialog({
   onControl: (runId: string) => void
 }) {
   const t = useTranslations('sharedTaskDetail')
+  const statusT = useTranslations('masterRunLabels')
   const [steps, setSteps] = useState<MasterRunStep[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -86,7 +87,7 @@ export function RunDetailDialog({
             </h2>
             <div className="mt-1.5 flex flex-wrap items-center gap-2 text-size-caption text-master-ink-subtle">
               <span className="rounded bg-master-soft-3 px-1.5 py-0.5 text-size-badge">
-                {masterStatusLabel(run.status)}
+                {statusT(masterStatusLabelKey(run.status))}
               </span>
               <span>{agentDisplayName(run.metadata?.leadAgent || run.definitionName, t('executor'))}</span>
               <span>· {run.mode}</span>
@@ -151,7 +152,7 @@ export function RunDetailDialog({
                     {step.agent || t('stepFallback', { index: index + 1 })}
                   </span>
                   <span className="text-master-ink-subtle">
-                    {step.status ? masterStatusLabel(step.status) : '—'}
+                    {step.status ? statusT(masterStatusLabelKey(step.status)) : '—'}
                   </span>
                   {step.durationMs ? (
                     <span className="text-master-ink-faint">{t('millis', { ms: step.durationMs })}</span>

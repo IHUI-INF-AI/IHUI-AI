@@ -34121,7 +34121,10 @@
     "callFailed": "调用失败：{error}",
     "attachmentImageUnreadable": "图片暂时读不到内容,请用文字描述,或把图片放到工作区后告诉我路径",
     "attachmentParseFailed": "解析失败",
-    "attachmentReadFailed": "读取失败"
+    "attachmentReadFailed": "读取失败",
+    "waitSec": "{n} 秒",
+    "waitMin": "{n} 分",
+    "waitMinSec": "{m} 分 {s} 秒"
   },
   "agentChatModel": {
     "historyFailed": "这段对话没读出来",
@@ -34210,5 +34213,33 @@
     "deletedToast": "已删掉这条记录",
     "deletedDesc": "《{name}》",
     "deleteFailed": "没删掉：网络或服务暂时连不上，稍后再试。"
+  },
+  "masterRunLabels": {
+    "statusQueued": "排队中",
+    "statusRunning": "进行中",
+    "statusPaused": "已暂停",
+    "statusBlocked": "等确认",
+    "statusSucceeded": "已成功",
+    "statusFailed": "没跑成",
+    "statusCanceled": "已取消",
+    "statusTimeout": "超时",
+    "statusUnknown": "状态未知",
+    "lastSucceeded": "上次成功",
+    "lastFailed": "上次没跑成",
+    "lastCanceled": "上次已取消",
+    "lastTimeout": "上次超时",
+    "lastRunning": "正在跑",
+    "lastQueued": "排队中",
+    "lastPaused": "已暂停",
+    "lastBlocked": "等确认",
+    "stageProcessing": "正在处理…",
+    "stageAgentOps": "正在把这件事交给子智能体去做",
+    "stageAgentRegistry": "正在查智能体注册表",
+    "stageMasterMemory": "正在翻我记住的东西",
+    "stageCreateArtifact": "正在把内容落成文件",
+    "stageToolPack": "正在调工具做这件事",
+    "stageCalling": "正在调用 {name}",
+    "stageSlow": "，可能要几分钟",
+    "stageJoin": "，"
   }
 }

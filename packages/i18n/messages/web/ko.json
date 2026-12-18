@@ -34114,7 +34114,10 @@
     "callFailed": "호출 실패: {error}",
     "attachmentImageUnreadable": "이미지 내용을 지금 읽을 수 없습니다. 글로 설명하거나 작업 공간에 두고 경로를 알려 주세요",
     "attachmentParseFailed": "분석 실패",
-    "attachmentReadFailed": "읽기 실패"
+    "attachmentReadFailed": "읽기 실패",
+    "waitSec": "{n}초",
+    "waitMin": "{n}분",
+    "waitMinSec": "{m}분 {s}초"
   },
   "agentChatModel": {
     "historyFailed": "이 대화를 불러오지 못했습니다",
@@ -34203,5 +34206,33 @@
     "deletedToast": "이 기록을 삭제했습니다",
     "deletedDesc": "《{name}》",
     "deleteFailed": "삭제하지 못했습니다. 네트워크나 서비스에 연결할 수 없습니다. 잠시 후 다시 시도하세요."
+  },
+  "masterRunLabels": {
+    "statusQueued": "대기 중",
+    "statusRunning": "실행 중",
+    "statusPaused": "일시 중지",
+    "statusBlocked": "확인 대기",
+    "statusSucceeded": "성공",
+    "statusFailed": "실패",
+    "statusCanceled": "취소됨",
+    "statusTimeout": "시간 초과",
+    "statusUnknown": "상태 미상",
+    "lastSucceeded": "지난번 성공",
+    "lastFailed": "지난번 실패",
+    "lastCanceled": "지난번 취소",
+    "lastTimeout": "지난번 시간 초과",
+    "lastRunning": "지금 실행 중",
+    "lastQueued": "대기 중",
+    "lastPaused": "일시 중지",
+    "lastBlocked": "확인 대기",
+    "stageProcessing": "처리 중…",
+    "stageAgentOps": "이 작업을 하위 에이전트에게 맡기는 중",
+    "stageAgentRegistry": "에이전트 등록부를 확인하는 중",
+    "stageMasterMemory": "기억해 둔 내용을 찾는 중",
+    "stageCreateArtifact": "내용을 파일로 저장하는 중",
+    "stageToolPack": "도구를 실행하는 중",
+    "stageCalling": "{name} 호출 중",
+    "stageSlow": ", 몇 분 걸릴 수 있습니다",
+    "stageJoin": ", "
   }
 }

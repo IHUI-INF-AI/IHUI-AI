@@ -32,7 +32,8 @@ import {
   type RunFollowupKind,
 } from '@/stores/master-followup'
 import type { MasterRunView } from './master-types'
-import { masterStatusLabel, masterStatusStyle } from './master-utils'
+import { masterStatusStyle } from './master-utils'
+import { masterStatusLabelKey } from './master-run-label-keys'
 
 import { ACTIVE_STATUSES, clockOf, titleOf, useSessionTasks } from './session-tasks-feed'
 
@@ -44,6 +45,7 @@ export interface MasterSessionTasksProps {
 
 export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksProps) {
   const t = useTranslations('masterSessionTasks')
+  const statusT = useTranslations('masterRunLabels')
   const locale = useLocale()
   const { busy, control, expanded, logs, notice, openLogsFor, runs, setExpanded, toggleLogs } =
     useSessionTasks(sessionId)
@@ -89,7 +91,7 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
           />
         </button>
         <span className="shrink-0 text-size-badge leading-none text-master-ink-faint">
-          {notice || (latest ? masterStatusLabel(latest.status) : '')}
+          {notice || (latest ? statusT(masterStatusLabelKey(latest.status)) : '')}
         </span>
       </div>
 
@@ -108,7 +110,7 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
                       masterStatusStyle(run.status),
                     )}
                   >
-                    {masterStatusLabel(run.status)}
+                    {statusT(masterStatusLabelKey(run.status))}
                   </span>
                   <span className="min-w-0 flex-1 truncate text-size-caption leading-4 text-master-ink">
                     {titleOf(run, t)}
@@ -210,7 +212,7 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
                             {steps.map((item, index) => (
                               <li key={`${run.id}-step-${index}`} className="truncate">
                                 {item.payload?.agent || t('stepFallback')} ·{' '}
-                                {masterStatusLabel(item.payload?.status)}
+                                {statusT(masterStatusLabelKey(item.payload?.status))}
                               </li>
                             ))}
                           </ul>
