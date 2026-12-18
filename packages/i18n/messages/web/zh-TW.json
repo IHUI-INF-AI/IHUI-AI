@@ -27785,6 +27785,12 @@
       "backAria": "返回記憶清單",
       "title": "新建記憶",
       "submit": "建立記憶"
+    },
+    "scopeDesc": {
+      "global": "所有專案共享",
+      "project": "目前專案範圍",
+      "session": "目前會話範圍",
+      "user": "使用者層級偏好"
     }
   },
   "agentPlan": {

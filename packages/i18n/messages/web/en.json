@@ -27775,6 +27775,12 @@
       "backAria": "Back to memories",
       "title": "New memory",
       "submit": "Create memory"
+    },
+    "scopeDesc": {
+      "global": "Shared across all projects",
+      "project": "Current project scope",
+      "session": "Current conversation scope",
+      "user": "User-level preferences"
     }
   },
   "agentPlan": {

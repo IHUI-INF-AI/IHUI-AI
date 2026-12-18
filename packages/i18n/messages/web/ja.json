@@ -27599,6 +27599,12 @@
       "backAria": "記憶一覧に戻る",
       "title": "新しい記憶",
       "submit": "記憶を作成"
+    },
+    "scopeDesc": {
+      "global": "すべてのプロジェクトで共有",
+      "project": "現在のプロジェクト範囲",
+      "session": "現在の会話範囲",
+      "user": "ユーザーレベルの嗜好"
     }
   },
   "agentPlan": {

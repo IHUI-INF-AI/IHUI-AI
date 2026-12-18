@@ -27598,6 +27598,12 @@
       "backAria": "기억 목록으로 돌아가기",
       "title": "새 기억",
       "submit": "기억 만들기"
+    },
+    "scopeDesc": {
+      "global": "모든 프로젝트 공유",
+      "project": "현재 프로젝트 범위",
+      "session": "현재 대화 범위",
+      "user": "사용자 수준 선호"
     }
   },
   "agentPlan": {

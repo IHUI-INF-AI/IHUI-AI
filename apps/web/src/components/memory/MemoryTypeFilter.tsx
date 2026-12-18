@@ -4,6 +4,8 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
+
 import { MEMORY_TYPE_OPTIONS } from '@/lib/memory-api'
 import type { MemoryEntryType } from '@ihui/types'
 import { cn } from '@/lib/utils'
@@ -16,15 +18,24 @@ interface MemoryTypeFilterProps {
   onChange: (type: TypeFilter) => void
 }
 
-const CHIPS: { value: TypeFilter; label: string }[] = [
-  { value: 'all', label: '全部' },
-  ...MEMORY_TYPE_OPTIONS.map((o) => ({ value: o.value as TypeFilter, label: o.label })),
-]
-
 export function MemoryTypeFilter({ active, onChange }: MemoryTypeFilterProps) {
+  const t = useTranslations('memory')
+  const typeLabels: Record<MemoryEntryType, string> = {
+    preference: t('type.preference'),
+    convention: t('type.convention'),
+    decision: t('type.decision'),
+    fact: t('type.fact'),
+    feedback: t('type.feedback'),
+    skill_ref: t('type.skill_ref'),
+  }
+  const chips: { value: TypeFilter; label: string }[] = [
+    { value: 'all', label: t('all') },
+    ...MEMORY_TYPE_OPTIONS.map((o) => ({ value: o.value as TypeFilter, label: typeLabels[o.value] ?? o.label })),
+  ]
+
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      {CHIPS.map((chip) => (
+      {chips.map((chip) => (
         <Button
           variant="bare"
           key={chip.value}
