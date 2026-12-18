@@ -1824,29 +1824,31 @@ export function Drawer(props: DrawerProps) {
               className="shrink-0"
               style={{ paddingHorizontal: rnSpacing.sm, paddingVertical: rnSpacing.sm }}
             >
-              {/* 2026-12-18 李总定稿：更新点「一会再说」后，蓝色重启小钮固定在抽屉底部用户行上方（与 Web 侧栏统一）。 */}
-              <UpdateReadyMini />
               {isLoggedIn ? (
-                <Tappable
-                  onPress={() => setUserMenuOpen((v) => !v)}
-                  className="flex-row items-center rounded-md active:opacity-60"
-                  style={drawerRowStyle}
-                  android_ripple={{ color: tokens.surface.muted }}
-                >
-                  <Avatar
-                    size={USER_AVATAR_SIZE}
-                    name={displayName || t('drawer.notLoggedIn')}
-                    source={displayAvatar ? { uri: displayAvatar } : undefined}
-                    textColor={tokens.text.secondary}
-                  />
-                  <Text
-                    numberOfLines={1}
-                    className="flex-1"
-                    style={{ color: tokens.text.secondary, fontSize: rnType.body.size }}
+                <View className="flex-row items-center" style={{ columnGap: rnSpacing.xs }}>
+                  <Tappable
+                    onPress={() => setUserMenuOpen((v) => !v)}
+                    className="flex-1 flex-row items-center rounded-md active:opacity-60"
+                    style={drawerRowStyle}
+                    android_ripple={{ color: tokens.surface.muted }}
                   >
-                    {displayName}
-                  </Text>
-                </Tappable>
+                    <Avatar
+                      size={USER_AVATAR_SIZE}
+                      name={displayName || t('drawer.notLoggedIn')}
+                      source={displayAvatar ? { uri: displayAvatar } : undefined}
+                      textColor={tokens.text.secondary}
+                    />
+                    <Text
+                      numberOfLines={1}
+                      className="flex-1"
+                      style={{ color: tokens.text.secondary, fontSize: rnType.body.size }}
+                    >
+                      {displayName}
+                    </Text>
+                  </Tappable>
+                  {/* 2026-12-18 李总纠偏：重启胶囊嵌进用户行右侧，不再单独占一排（与 Web 侧栏统一）。 */}
+                  <UpdateReadyMini />
+                </View>
               ) : (
                 // web SidebarUserRow 未登录 trigger 同形:整宽 h-9 实底按钮、左图标 + 左对齐文字,
                 // 不是"头像占位 + 登录二字"的透明行。底色/前景走 brand.cta 一对,明暗自动翻面。

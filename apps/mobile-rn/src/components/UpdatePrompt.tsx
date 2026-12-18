@@ -133,8 +133,8 @@ export function UpdatePrompt(): React.JSX.Element | null {
     }
   }, [t])
 
-  // 2026-12-18 李总定稿：点“一会再说”后卡片滑出，蓝色重启小钮保留在左侧抽屉底部
-  // 用户行上方；关闭 X 才是彻底收起提示、不保留小钮。
+  // 2026-12-18 李总定稿：点“一会再说”后卡片滑出，重启胶囊保留在左侧抽屉底部
+  // 用户行内右侧；关闭 X 才是彻底收起提示、不保留入口。
   const handleLater = React.useCallback(() => {
     setMinimized(true)
     showUpdateMini(() => {
@@ -151,8 +151,8 @@ export function UpdatePrompt(): React.JSX.Element | null {
   // 顶部下滑横幅(2026-11-13 改):原实现是 bottom:18% 浮层、无滑入动画,机主反馈"应该在顶部滑下来挂住"。
   // 这里把定位改到顶部,并用 Animated 做下滑入场 / 上滑退场。render 控制挂载:退场动画结束前不卸载,
   // 否则 dismissed 一变 true 卡片会瞬间消失,看不到"滑回去"。
-  // 2026-12-18 李总定稿：小蓝钮必须保留——点“一会再说”后卡片滑出，入口收进左侧抽屉底部；
-  // 关闭 X 才隐藏提示且不保留小钮；已下载更新仍可在小钮上一点重启。
+  // 2026-12-18 李总定稿：重启入口必须保留——点“一会再说”后卡片滑出，入口收进左侧抽屉底部用户行内；
+  // 关闭 X 才隐藏提示且不保留入口；已下载更新仍可在重启胶囊上一点重启。
   const shouldShow = (state === 'ready' || downloading) && !dismissed && !minimized
   const [render, setRender] = React.useState(shouldShow)
   const [cardHeight, setCardHeight] = React.useState(0)

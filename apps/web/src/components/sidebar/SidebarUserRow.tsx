@@ -955,8 +955,12 @@ export function SidebarUserRow({
         只在 collapsed 渲染:展开态仍按 2026-09-21 定稿走头像下拉菜单。
       */}
       {collapsed && <SidebarRailActions actions={railActions} />}
-      {/* 2026-12-18 李总定稿：更新点「一会再说」后，蓝色重启小钮固定在侧栏底部用户行上方（与 RN 抽屉统一）。 */}
-      <UpdateReadyMini collapsed={collapsed} />
+      {/* 2026-12-18 李总纠偏：60px 折叠条没有横向空间，重启胶囊退化为 36×36 图标钮，与折叠动作同列。 */}
+      {collapsed && (
+        <div className="mb-1 flex justify-center">
+          <UpdateReadyMini collapsed />
+        </div>
+      )}
       {/*
         group/row:头像+昵称作为整体悬停单元
         - 2026-07-20 v3 改(根除"文字贴上按钮右侧"问题):
@@ -993,16 +997,22 @@ export function SidebarUserRow({
         - 用户名 span 移入 button 内,继续走 group-hover/row:text-foreground 的文字变亮效果。
         - 折叠态(!collapsed=false)只渲染内层 28×28 头像 span,不渲染用户名,行为与旧版一致。
       */}
-      <Dropdown
-        align="start"
-        side="top"
-        // 2026-11-27 整理:菜单项带"当前值"尾注,最窄 13.5rem 保证值不被截断
-        className="min-w-[13.5rem]"
-        items={showAuthed ? userMenuItems : guestMenuItems}
-        trigger={showAuthed ? userTrigger : loginTrigger}
-        open={menuOpen}
-        onOpenChange={setMenuOpen}
-      />
+      <div className={cn(collapsed ? 'flex justify-center' : 'flex items-center gap-1.5')}>
+        <div className={cn(!collapsed && 'min-w-0 flex-1')}>
+          <Dropdown
+            align="start"
+            side="top"
+            // 2026-11-27 整理:菜单项带"当前值"尾注,最窄 13.5rem 保证值不被截断
+            className="min-w-[13.5rem]"
+            items={showAuthed ? userMenuItems : guestMenuItems}
+            trigger={showAuthed ? userTrigger : loginTrigger}
+            open={menuOpen}
+            onOpenChange={setMenuOpen}
+          />
+        </div>
+        {/* 2026-12-18 李总纠偏：重启胶囊嵌进用户行右侧，不再单独占一排（与 RN 抽屉用户行同构）。 */}
+        {!collapsed && <UpdateReadyMini />}
+      </div>
       {/* 站内消息弹窗(承继原 SidebarActions MessageCenter 的 PortalPanel):
           NotificationCenter 为"裸内容"组件,自带"通知中心"头部 + 全部已读 + max-h-60vh 滚动,
           Modal 提供卡片外观与右上角关闭按钮。p-0:让列表行贴边到卡片圆角,内边距由头部/行自己控。 */}

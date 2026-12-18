@@ -7,7 +7,7 @@
 // 更新胶囊的渲染锁（2026-11-24，2026-12-01 增加“一会再说”）：
 //   ① ready=true 才出现；没有 ready 时一个像素都不许有；
 //   ② 动作是“立即重启” + “一会再说”，没有关闭/倒计时；
-//   ③ 点“一会再说”后卡片收起，左侧侧边栏底部用户行上方出现蓝色重启小钮（与 RN 统一），点击可重启；
+//   ③ 点“一会再说”后卡片收起，左侧侧边栏底部用户行内出现重启胶囊（与 RN 统一），点击可重启；
 //   ④ 服务端回退态用回退文案，但仍然是同一个交棒按钮。
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -101,7 +101,7 @@ describe('UpdatePrompt：常驻胶囊', () => {
     expect(screen.getByRole('button', { name: 'readyRestart' }).textContent).toBe('readyRestart')
   })
 
-  it('点“一会再说”后卡片收起，左侧侧边栏底部出现蓝色重启小钮，点击可重启', () => {
+  it('点“一会再说”后卡片收起，左侧侧边栏底部用户行内出现重启胶囊，点击可重启', () => {
     const { rerender } = render(
       <>
         <UpdatePrompt />
@@ -115,6 +115,7 @@ describe('UpdatePrompt：常驻胶囊', () => {
     expect(mini.className).toContain('update-mini-restart')
     expect(mini.className).toContain('items-center')
     expect(mini.className).toContain('justify-center')
+    expect(mini.textContent).toBe('readyRestart')
     expect(mini.getAttribute('aria-label')).toBe('readyRestart')
     fireEvent.click(mini)
     expect(hoisted.restart).toHaveBeenCalledTimes(1)

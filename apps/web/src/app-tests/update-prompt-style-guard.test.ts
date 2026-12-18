@@ -160,14 +160,16 @@ describe('桌面更新卡视觉守卫', () => {
     expect(glow).toContain('active')
   })
 
-  it('更新重启蓝钮跨端统一保留在左侧侧边栏底部用户行上方，共用规格与状态', () => {
+  it('更新重启胶囊跨端统一保留在左侧侧边栏底部用户行内，共用规格与状态', () => {
     const spec = stripCode(updateSpec)
     expect(spec).toContain('mini:')
-    expect(spec).toContain("blue: '#2563EB'")
+    expect(spec).toContain("fg: '#2563EB'")
     expect(spec).toContain('later:')
-    // Web：顶栏不再挂蓝钮；侧栏用户行渲染统一的小钮组件；卡片「一会再说」把重启回调交给 store。
+    // Web：顶栏不再挂蓝钮；侧栏用户行右侧嵌统一重启胶囊；卡片「一会再说」把重启回调交给 store。
     expect(topbarCode).not.toContain('update-ready-mini-slot')
     expect(stripCode(sidebarUserRow)).toContain('UpdateReadyMini')
+    expect(stripCode(sidebarUserRow)).toContain('flex items-center gap-1.5')
+    expect(stripCode(sidebarUserRow)).toMatch(/<UpdateReadyMini \/>/)
     expect(promptCode).toContain('handleLater')
     expect(promptCode).toContain('showUpdateMini')
     expect(promptCode).toContain('hideUpdateMini')
@@ -176,10 +178,12 @@ describe('桌面更新卡视觉守卫', () => {
     expect(stripCode(webMini)).toContain('UPDATE_PROMPT.mini')
     expect(stripCode(webMini)).toContain('useUpdateMini')
     expect(stripCode(webMini)).toContain('RotateCw')
-    expect(stripCode(webMini)).toContain('items-center justify-center')
-    expect(cssCode).toContain('@keyframes ihui-update-mini-shine')
+    expect(stripCode(webMini)).toContain("t('readyRestart')")
+    expect(stripCode(webMini)).not.toContain('update-ready-mini-row')
+    expect(stripCode(webMini)).not.toContain('linear-gradient')
+    expect(cssCode).not.toContain('@keyframes ihui-update-mini-shine')
     expect(cssCode).toContain('.update-mini-restart')
-    // 移动端：小钮只挂左侧抽屉底部（用户行上方），顶栏与登录页不得挂；共用同一 store。
+    // 移动端：重启胶囊只嵌在左侧抽屉底部用户行内，顶栏与登录页不得挂；共用同一 store。
     const mobileOtaCode = stripCode(mobileOta)
     expect(mobileOtaCode).toContain('showUpdateMini')
     expect(mobileOtaCode).toContain('hideUpdateMini')
@@ -187,12 +191,15 @@ describe('桌面更新卡视觉守卫', () => {
     expect(mobileOtaCode).toContain("t('appUpdate.later')")
     expect(mobileOtaCode).toContain('dismissOtaPrompt')
     expect(stripCode(mobileDrawer)).toContain('UpdateReadyMini')
+    expect(stripCode(mobileDrawer)).toMatch(
+      /<View className="flex-row items-center"[\s\S]{0,1400}<UpdateReadyMini \/>/,
+    )
     expect(stripCode(mobileMini)).toContain("from '@ihui/shared/stores'")
     expect(stripCode(mobileMini)).toContain('UPDATE_PROMPT.mini')
-    expect(stripCode(mobileMini)).toContain('iconCenter')
-    expect(stripCode(mobileMini)).toMatch(
-      /iconCenter:\s*\{[^}]*position:\s*'absolute'[^}]*top:\s*0[^}]*right:\s*0[^}]*bottom:\s*0[^}]*left:\s*0[^}]*alignItems:\s*'center'[^}]*justifyContent:\s*'center'/,
-    )
+    expect(stripCode(mobileMini)).toContain('RotateCw')
+    expect(stripCode(mobileMini)).toContain('flexDirection')
+    expect(stripCode(mobileMini)).not.toContain('LinearGradient')
+    expect(stripCode(mobileMini)).not.toContain('Svg')
     expect(stripCode(mobileNavbar)).not.toContain('UpdateReadyMini')
     expect(stripCode(mobileApp)).not.toContain('UpdateReadyMini')
     expect(stripCode(mobileCardStyles)).toContain('UPDATE_PROMPT.later.height')

@@ -11,11 +11,11 @@ import { UPDATE_PROMPT } from '@ihui/design-tokens'
 import { useUpdateMini } from '@ihui/shared/stores/update-mini-store'
 
 /**
- * 更新就绪后点「一会再说」保留的蓝色重启小钮（桌面侧边栏底部）。
+ * 更新就绪后点「一会再说」保留的重启胶囊（桌面侧边栏底部用户行内右侧）。
  *
- * 2026-12-18 李总定稿：小蓝钮必须保留，Web 与 RN 统一放在左侧侧边栏底部用户行上方。
- * 外观参数只从 UPDATE_PROMPT.mini 取；由 SidebarUserRow 渲染在用户行之前。
- * 图标用绝对居中容器承载，修正历史上的旋转图标偏心问题。
+ * 2026-12-18 李总纠偏：不再单独占一排做高饱和渐变方钮；改为嵌在用户行右侧的轻量胶囊，
+ * 软蓝底 + 蓝前景、无渐变/无扫光/无落影。外观参数只从 UPDATE_PROMPT.mini 取，
+ * 状态来自 Web/RN 共用的 update-mini-store；折叠条 60px 档退化为同档 36×36 图标钮。
  */
 export function UpdateReadyMini({ collapsed = false }: { collapsed?: boolean }) {
   const t = useTranslations('common.update')
@@ -23,42 +23,51 @@ export function UpdateReadyMini({ collapsed = false }: { collapsed?: boolean }) 
   if (!visible || !onRestart) return null
 
   const mini = UPDATE_PROMPT.mini
-  const buttonStyle = {
-    width: mini.width,
-    height: mini.height,
-    borderRadius: mini.radius,
-    padding: 0,
-    margin: 0,
-    '--update-mini-blue': mini.blue,
-    '--update-mini-from': mini.gradientFrom,
-    '--update-mini-to': mini.gradientTo,
-  } as React.CSSProperties
+  const buttonStyle: React.CSSProperties & Record<`--${string}`, string> = {
+    '--update-mini-height': `${mini.height}px`,
+    '--update-mini-radius': `${mini.radius}px`,
+    '--update-mini-padding-x': `${mini.paddingX}px`,
+    '--update-mini-gap': `${mini.gap}px`,
+    '--update-mini-font-size': `${mini.fontSize}px`,
+    '--update-mini-font-weight': String(mini.fontWeight),
+    '--update-mini-bg': mini.bg,
+    '--update-mini-bg-hover': mini.bgHover,
+    '--update-mini-fg': mini.fg,
+    '--update-mini-bg-dark': mini.bgDark,
+    '--update-mini-bg-hover-dark': mini.bgHoverDark,
+    '--update-mini-fg-dark': mini.fgDark,
+    ...(collapsed
+      ? {
+          width: `${mini.iconOnlySize}px`,
+          height: `${mini.iconOnlySize}px`,
+          padding: 0,
+          borderRadius: `${mini.radius}px`,
+        }
+      : null),
+  }
 
   return (
-    <div
-      data-testid="update-ready-mini-row"
-      className={collapsed ? 'mb-1 flex justify-center' : 'mb-1 flex justify-start pl-2.5'}
+    <button
+      type="button"
+      data-testid="update-ready-mini"
+      data-collapsed={collapsed ? 'true' : undefined}
+      onClick={onRestart}
+      aria-label={t('readyRestart')}
+      title={t('readyRestart')}
+      className="update-mini-restart inline-flex shrink-0 items-center justify-center align-middle focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+      style={buttonStyle}
     >
-      {/* button-exempt: 更新重启小钮固定 36×36 蓝渐变方钮，尺寸/色值/光晕统一由跨端 UPDATE_PROMPT.mini 管控 */}
-      <button
-        type="button"
-        data-testid="update-ready-mini"
-        onClick={onRestart}
-        aria-label={t('readyRestart')}
-        title={t('readyRestart')}
-        className="update-mini-restart relative inline-flex shrink-0 items-center justify-center overflow-hidden align-middle"
-        style={buttonStyle}
-      >
+      <span className="update-mini-content inline-flex items-center justify-center">
         <RotateCw
           width={mini.iconSize}
           height={mini.iconSize}
           strokeWidth={mini.iconStroke}
-          color={mini.iconColor}
-          className="pointer-events-none relative z-[1] block shrink-0"
+          className="pointer-events-none block shrink-0"
           aria-hidden
         />
-      </button>
-    </div>
+        {!collapsed && <span>{t('readyRestart')}</span>}
+      </span>
+    </button>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
