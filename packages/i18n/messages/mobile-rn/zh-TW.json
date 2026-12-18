@@ -252,7 +252,6 @@
     "a11yCloseModels": "關閉模型清單",
     "a11yModelSearch": "搜尋模型",
     "a11yModelSearchInput": "模型搜尋輸入框",
-    "a11yClearQuery": "清除搜尋",
     "a11yCloseMatList": "關閉素材清單",
     "noAgentsHint": "尚無智能體",
     "matDetailFallback": "素材詳情",
@@ -308,7 +307,6 @@
     "phdBundledAv": "視頻音頻一體化",
     "phdOtherType": "其他類型模型",
     "phdKbSearch": "通用知識庫檢索",
-    "retryText": "重試",
     "pubTip": "提示",
     "pubOk": "知道了",
     "pubPermAlbumImage": "需要相簿權限才能選擇封面",
@@ -1927,7 +1925,6 @@
     "imageHint": "圖片搜尋暫不可用，請直接輸入文字搜尋"
   },
   "coupon": {
-    "retry": "重試",
     "empty": "暫無優惠券",
     "loadFailed": "載入失敗",
     "minSpend": "滿 {amount} 可用",
@@ -1991,7 +1988,6 @@
     "priceRange": "價格區間",
     "reset": "重設",
     "apply": "確定",
-    "retry": "重試",
     "empty": "沒有符合條件的課程",
     "instructor": "講師",
     "free": "免費",
@@ -2184,10 +2180,6 @@
   },
   "favorite": {
     "title": "我的收藏",
-    "tabAll": "全部",
-    "tabCourse": "課程",
-    "tabLive": "直播",
-    "tabArticle": "文章",
     "empty": "暫無收藏",
     "loadFailed": "載入收藏失敗",
     "deleteTitle": "刪除收藏",
@@ -3339,7 +3331,6 @@
     "langJa": "日文",
     "transcribe": "開始轉寫",
     "transcribing": "轉寫中...",
-    "retry": "重試",
     "noFile": "請先選擇音訊檔案",
     "pickFailed": "選擇檔案失敗",
     "clear": "清除",
@@ -3675,7 +3666,6 @@
   "taskCenter": {
     "title": "任務中心",
     "subtitle": "做任務,拿獎勵",
-    "retry": "重試",
     "empty": "暫無可做的任務",
     "claimed": "已領取",
     "claim": "領取",
@@ -3978,21 +3968,10 @@
     "twoFactorCancelled": "已取消兩步驗證"
   },
   "bookmark": {
-    "empty": "暫無收藏",
-    "loadFailed": "載入失敗",
-    "loadMore": "載入更多",
-    "loadingMore": "載入中...",
-    "remove": "移除",
     "title": "我的收藏",
     "type": {
-      "article": "文章",
-      "course": "課程",
-      "note": "筆記",
-      "other": "其他",
-      "post": "貼文"
-    },
-    "heroSubtitle": "之後想再看內容都收在這裡",
-    "heroCountLabel": "筆書籤"
+      "other": "其他"
+    }
   },
   "certificate": {
     "empty": "暫無證書",
@@ -4136,9 +4115,6 @@
     "viewList": "查看考試列表",
     "share": "分享成績",
     "shareTitle": "我的考試成績：{n} 分"
-  },
-  "favorites": {
-    "remove": "取消收藏"
   },
   "feedback": {
     "contact": "聯絡方式",
@@ -4893,8 +4869,7 @@
     "statusFailed": "失敗"
   },
   "webView": {
-    "loadFailed": "頁面載入失敗",
-    "retry": "重試"
+    "loadFailed": "頁面載入失敗"
   },
   "settingsActivity": {
     "title": "帳戶活動",
@@ -6279,8 +6254,6 @@
     "removeAttach": "刪除附件",
     "stop": "停止",
     "holdAsk": "按住說出你的問題",
-    "zoomOut": "縮小輸入框",
-    "zoomIn": "放大輸入框",
     "addFile": "添加圖片或文件"
   },
   "bab": {
@@ -8619,9 +8592,6 @@
       "viewDocs": "查看文檔",
       "download": "下載"
     }
-  },
-  "modelsPricing": {
-    "retry": "重新載入"
   },
   "examRegistration": {
     "title": "我的考試報名",
