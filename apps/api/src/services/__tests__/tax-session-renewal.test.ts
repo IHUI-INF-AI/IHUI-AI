@@ -14,7 +14,11 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { mergeSetCookieHeaders, type TaxCookie } from '../tax-session-renewal.js'
+import {
+  mergeSetCookieHeaders,
+  reconcileSnapshotCookies,
+  type TaxCookie,
+} from '../tax-session-renewal.js'
 
 const ROOT = resolve(__dirname, '../../../../..')
 
@@ -134,6 +138,44 @@ describe('税局会话续期 Set-Cookie 合并', () => {
     // tpass 域的 token 与 etax 的 JSESSIONID 不受影响
     expect(res.cookies.find((c) => c.name === 'token')?.value).toBe('tpass-sso-token')
     expect(res.cookies.find((c) => c.name === 'JSESSIONID')?.value).toBe('etax-session')
+  })
+
+  it('桌面端旧快照业务票未变时不覆盖服务端轮换后的统一认证主票', () => {
+    const existing = mergeSetCookieHeaders(base, ['token=server-rotated-sso; Path=/; Domain=tpass.jilin.chinatax.gov.cn; Secure; HttpOnly'], {
+      host: 'tpass.jilin.chinatax.gov.cn',
+    }).cookies
+    const incoming = base.map((c) => ({ ...c, value: c.name === 'token' ? 'browser-old-sso' : c.value }))
+    const reconciled = reconcileSnapshotCookies(existing, 'tpass_abc', incoming)
+    expect(reconciled.preservedExistingSso).toBe(true)
+    expect(
+      reconciled.cookies.find(
+        (c) => c.name === 'token' && c.domain === 'tpass.jilin.chinatax.gov.cn',
+      )?.value,
+    ).toBe('server-rotated-sso')
+    expect(reconciled.cookies.find((c) => c.name === 'tpass_abc')?.value).toBe('old-token')
+  })
+
+  it('真正重新登录换发新业务票时接受桌面端新的统一认证主票', () => {
+    const incoming = base.map((c) => {
+      if (c.name === 'tpass_abc') return { ...c, value: 'fresh-login-business-token' }
+      if (c.name === 'token') return { ...c, value: 'fresh-login-sso-token' }
+      return c
+    })
+    const reconciled = reconcileSnapshotCookies(base, 'tpass_abc', incoming)
+    expect(reconciled.preservedExistingSso).toBe(false)
+    expect(reconciled.cookies.find((c) => c.name === 'tpass_abc')?.value).toBe(
+      'fresh-login-business-token',
+    )
+    expect(reconciled.cookies.find((c) => c.name === 'token')?.value).toBe('fresh-login-sso-token')
+  })
+
+  it('桌面端快照漏带统一认证主票时保留号池现有主票', () => {
+    const incoming = base.filter((c) => c.name !== 'token')
+    const reconciled = reconcileSnapshotCookies(base, 'tpass_abc', incoming)
+    expect(reconciled.preservedExistingSso).toBe(true)
+    expect(reconciled.cookies.some((c) => c.name === 'token' && c.value === 'tpass-sso-token')).toBe(
+      true,
+    )
   })
 })
 

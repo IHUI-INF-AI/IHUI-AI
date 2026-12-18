@@ -230,3 +230,76 @@ export function mergeSetCookieHeaders(
 
   return { cookies, changed }
 }
+
+function isSsoTokenCookieForHost(cookie: TaxCookie, host: string): boolean {
+  if (!cookie || cookie.name !== 'token' || !cookie.value) return false
+  const domain = normalizeDomain(cookie.domain)
+  if (!domain) return true
+  const h = host.trim().toLowerCase()
+  return h === domain || h.endsWith(`.${domain}`)
+}
+
+function ssoTokenScore(cookie: TaxCookie, host: string): number {
+  const domain = normalizeDomain(cookie.domain)
+  const h = host.trim().toLowerCase()
+  const exact = h === domain ? 1000 : 0
+  return exact + domain.length * 10 + (cookie.path || '/').length
+}
+
+function businessSessionSignature(cookies: TaxCookie[], hint?: string): string {
+  const all = cookies.filter((c) => c && c.name.startsWith('tpass_') && c.value)
+  const preferred = hint ? all.filter((c) => c.name === hint) : []
+  const chosen = preferred.length > 0 ? preferred : all
+  return chosen
+    .map((c) => `${c.name}=${c.value}`)
+    .sort()
+    .join(';')
+}
+
+/**
+ * 桌面端快照回写时防止旧浏览器快照把服务端刚轮换的 SSO 主票顶回旧值：
+ * 若业务会话票值完全没变（说明不是一次新的真实登录），而统一认证 token 不同，
+ * 保留号池当前值；若桌面端快照根本没带上 token，也同样保留号池当前值。
+ * 真正重新登录会同时换发新的业务会话票，此时正常接受新的 SSO 主票。
+ */
+export function reconcileSnapshotCookies(
+  existingCookies: TaxCookie[],
+  existingBusinessHint: string | undefined,
+  incomingCookies: TaxCookie[],
+  ssoHost: string = 'tpass.jilin.chinatax.gov.cn',
+): { cookies: TaxCookie[]; preservedExistingSso: boolean } {
+  const existing = existingCookies ?? []
+  const incoming = incomingCookies ?? []
+  const existingSso = existing.filter((c) => isSsoTokenCookieForHost(c, ssoHost))
+  if (existingSso.length === 0) return { cookies: incoming, preservedExistingSso: false }
+  const incomingSso = incoming.filter((c) => isSsoTokenCookieForHost(c, ssoHost))
+  const existingBest = [...existingSso].sort(
+    (a, b) => ssoTokenScore(b, ssoHost) - ssoTokenScore(a, ssoHost),
+  )[0]
+  const incomingBest = [...incomingSso].sort(
+    (a, b) => ssoTokenScore(b, ssoHost) - ssoTokenScore(a, ssoHost),
+  )[0]
+
+  const sameBusinessSession = (() => {
+    const ex = businessSessionSignature(existing, existingBusinessHint)
+    const inc = businessSessionSignature(incoming, existingBusinessHint)
+    return Boolean(ex && inc && ex === inc)
+  })()
+
+  const shouldPreserve = Boolean(
+    !incomingBest ||
+      (existingBest &&
+        incomingBest &&
+        incomingBest.value !== existingBest.value &&
+        sameBusinessSession),
+  )
+  if (!shouldPreserve) return { cookies: incoming, preservedExistingSso: false }
+
+  return {
+    cookies: [
+      ...incoming.filter((c) => !isSsoTokenCookieForHost(c, ssoHost)),
+      ...existingSso.map((c) => ({ ...c })),
+    ],
+    preservedExistingSso: true,
+  }
+}

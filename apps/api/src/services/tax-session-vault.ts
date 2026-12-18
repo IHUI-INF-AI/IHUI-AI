@@ -27,7 +27,11 @@ import {
   recoverEtaxSessionViaSso,
   TAX_TPASS_HOST,
 } from './tax-session-recovery.js'
-import { mergeSetCookieHeaders, type TaxCookie } from './tax-session-renewal.js'
+import {
+  mergeSetCookieHeaders,
+  reconcileSnapshotCookies,
+  type TaxCookie,
+} from './tax-session-renewal.js'
 
 export type { TaxCookie } from './tax-session-renewal.js'
 
@@ -216,7 +220,7 @@ export async function pushTaxSessionSnapshot(
     nsrsbh: '',
     note: '首次登录电子税务局，由桌面端快照自动建档',
   }
-  const cookies: TaxCookie[] = (input.cookies ?? [])
+  let cookies: TaxCookie[] = (input.cookies ?? [])
     .filter((c) => c && typeof c.name === 'string' && c.name.trim() && typeof c.value === 'string')
     .map((c) => ({
       name: c.name.trim().slice(0, 120),
@@ -245,6 +249,13 @@ export async function pushTaxSessionSnapshot(
   ) {
     return { ok: false, reason: '快照不含税局登录令牌，拒绝覆盖号池', cookieCount: cookies.length, localStorageCount: lsCount }
   }
+  // 防旧浏览器快照顶掉服务端刚轮换的统一认证主票；只有真正重新登录换发了
+  // 新业务会话票时，才接受桌面端带来的新 SSO 主票。
+  cookies = reconcileSnapshotCookies(
+    creds.cookies ?? [],
+    creds.localStorage?.xwcj_tpass_token,
+    cookies,
+  ).cookies
   const parsedMs = input.savedAt ? Date.parse(input.savedAt) : NaN
   const incomingMs = Number.isFinite(parsedMs)
     ? parsedMs
