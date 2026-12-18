@@ -32,6 +32,7 @@ import { apiOrThrow as api } from '@/lib/api'
 import { toMediaImageUrl } from '@/lib/media-proxy'
 import { resolveAgentAvatarPath } from '@ihui/shared/constants'
 import { useTheme } from '@/hooks/use-theme'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface BannerRow {
   id?: string | number
@@ -194,9 +195,24 @@ export default function CommunityPageClient() {
     [agentsQuery.data],
   )
 
+  const discoveryError = agentsQuery.error ?? categoriesQuery.error
+
   return (
     <div>
       {/* 社区频道页签条(社区/广场/社区问答/学习圈)由 community/layout.tsx 统一承载。 */}
+      {discoveryError ? (
+        <div className="px-4 pt-4">
+          <ErrorState
+            dense
+            message="社区内容加载失败"
+            hint={(discoveryError as Error).message}
+            onRetry={() => {
+              void agentsQuery.refetch()
+              void categoriesQuery.refetch()
+            }}
+          />
+        </div>
+      ) : null}
       <CommunityHomeScreen
         labels={labels}
         colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
