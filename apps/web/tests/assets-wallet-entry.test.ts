@@ -11,18 +11,20 @@ import { describe, expect, it } from 'vitest'
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const read = (...parts: string[]) => readFileSync(join(root, ...parts), 'utf8')
 
-describe('资产页钱包入口守卫', () => {
-  it('资产页必须保留钱包标签并挂载钱包页', () => {
+describe('资产页智汇值入口守卫', () => {
+  it('资产页必须保留智汇值标签并挂载统一智汇值页', () => {
     const page = read('app', '(main)', 'assets', 'page.tsx')
-    expect(page).toContain("'wallet'")
-    expect(page).toContain("from '@/features/assets/views/wallet'")
-    expect(page).toContain('<WalletPage')
+    expect(page).toContain("'zhihui-value'")
+    expect(page).toContain("from '@/features/assets/views/zhihui-value'")
+    expect(page).toContain('<ZhihuiValuePage')
+    expect(page).not.toContain("from '@/features/assets/views/wallet'")
   })
 
-  it('充值页兑换入口必须直达钱包兑换区，不得指向无效标签', () => {
+  it('充值页兑换入口必须直达智汇值兑换区，不得指向旧标签', () => {
     const topup = read('app', '(main)', 'purchase', 'TopupTab.tsx')
     expect(topup).not.toContain('tab=points')
-    expect(topup).toContain('tab=wallet&redeem=1')
+    expect(topup).not.toContain('tab=wallet')
+    expect(topup).toContain('/assets?tab=zhihui-value&view=redeem')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

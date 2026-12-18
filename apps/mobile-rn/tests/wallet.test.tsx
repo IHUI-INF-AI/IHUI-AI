@@ -321,11 +321,11 @@ describe('WithdrawScreen 提现流程', () => {
 
     await waitFor(() => expect(getByText('withdraw.success')).toBeTruthy())
     const withdrawCall = apiMocks.fetchApi.mock.calls.find(([url]) =>
-      String(url).includes('/wallet/withdraw'),
+      String(url).includes('/zhihui-value/withdraw'),
     )
     expect(withdrawCall).toBeTruthy()
     const [url, init] = withdrawCall!
-    expect(url).toContain('/wallet/withdraw')
+    expect(url).toContain('/zhihui-value/withdraw')
     expect(init.method).toBe('POST')
     const body = JSON.parse(init.body)
     // XUI-014:输入 100 元 ⇒ 后端分单位 10000 分(旧实现直接送 100,实提缩水 100 倍)
@@ -358,7 +358,7 @@ describe('WithdrawScreen 提现流程', () => {
 
     await waitFor(() => expect(getByText('withdraw.success')).toBeTruthy())
     const [, init] = apiMocks.fetchApi.mock.calls.find(([url]) =>
-      String(url).includes('/wallet/withdraw'),
+      String(url).includes('/zhihui-value/withdraw'),
     )!
     expect(JSON.parse(init.body).amount).toBe(10000)
   })
@@ -413,13 +413,13 @@ describe('WithdrawScreen 提现流程', () => {
     await waitFor(() => expect(getByText('withdraw.bankCardPlaceholder')).toBeTruthy())
     expect(alertCallbacks).toHaveLength(0)
     expect(
-      apiMocks.fetchApi.mock.calls.filter(([url]) => String(url).includes('/wallet/withdraw')),
+      apiMocks.fetchApi.mock.calls.filter(([url]) => String(url).includes('/zhihui-value/withdraw')),
     ).toHaveLength(0)
   })
 
   it('历史只读投影卡不进入提现选卡', async () => {
     apiMocks.fetchApi.mockImplementation((url: string) => {
-      if (String(url).includes('/wallet/bank-cards')) {
+      if (String(url).includes('/zhihui-value/bank-cards')) {
         return Promise.resolve({
           success: true,
           data: [
@@ -453,7 +453,7 @@ describe('WithdrawScreen 提现流程', () => {
 
   it('已绑定默认卡:自动选中并只提交 bankCardId', async () => {
     apiMocks.fetchApi.mockImplementation((url: string) => {
-      if (String(url).includes('/wallet/bank-cards')) {
+      if (String(url).includes('/zhihui-value/bank-cards')) {
         return Promise.resolve({
           success: true,
           data: [
@@ -481,7 +481,7 @@ describe('WithdrawScreen 提现流程', () => {
 
     await waitFor(() => expect(getByText('withdraw.success')).toBeTruthy())
     const [, init] = apiMocks.fetchApi.mock.calls.find(([url]) =>
-      String(url).includes('/wallet/withdraw'),
+      String(url).includes('/zhihui-value/withdraw'),
     )!
     const body = JSON.parse(init.body)
     expect(body).toMatchObject({ amount: 5000, accountType: 'bank', bankCardId: 'card-1' })

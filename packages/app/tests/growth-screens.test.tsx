@@ -7,7 +7,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
 
 import { CheckInScreen } from '../src/features/check-in/CheckInScreen'
-import { PointsScreen } from '../src/features/points/PointsScreen'
 import { TaskCenterScreen } from '../src/features/task-center/TaskCenterScreen'
 import type { TaskCenterItem } from '../src/types'
 
@@ -94,53 +93,7 @@ const t = (key: string, vars?: Record<string, string | number>) => {
 
 afterEach(cleanup)
 
-describe('成长激励页品牌化精修', () => {
-  it('积分中心用 BrandHero 展示可用积分,等级卡提供进度反馈,区段头带品牌强调条', () => {
-    const { getByTestId, getAllByTestId, getByText } = render(
-      <PointsScreen
-        t={t}
-        account={{
-          points: 120,
-          totalEarned: 500,
-          totalSpent: 380,
-          level: 3,
-          experience: 240,
-          dailyCredit: { granted: 20, remaining: 5, date: '2026-12-17' },
-        }}
-        level={{
-          current: { level: 3, name: '白银会员', minExperience: 100 },
-          next: { level: 4, name: '黄金会员', minExperience: 500 },
-          experience: 240,
-          progress: 0.35,
-        }}
-        today={{ signedIn: false, consecutiveDays: 2, todayReward: 10 }}
-        loading={false}
-        failed={false}
-        signing={false}
-        txs={[]}
-        txTotal={0}
-        txLoading={false}
-        txFailed={false}
-        onRetryOverview={() => undefined}
-        onRetryTxs={() => undefined}
-        onLoadMoreTxs={() => undefined}
-        onSignIn={() => undefined}
-        history={{ items: [], total: 0, loading: false, failed: false }}
-        onOpenTasks={() => undefined}
-        onOpenRules={() => undefined}
-        onBack={() => undefined}
-        colorScheme="light"
-      />,
-    )
-
-    expect(getByTestId('points-hero')).toBeTruthy()
-    expect(getByText('IHUI POINTS')).toBeTruthy()
-    expect(getByText('125')).toBeTruthy()
-    expect(getByTestId('points-level-progress')).toBeTruthy()
-    expect(getByText('35%')).toBeTruthy()
-    expect(getAllByTestId('section-header-accent').length).toBeGreaterThanOrEqual(2)
-  })
-
+describe('成长激励页品牌化精修（签到与任务中心）', () => {
   it('签到页用 BrandHero 展示连续签到天数,月度/累计退居次级指标', () => {
     const { getByTestId, getByText } = render(
       <CheckInScreen
