@@ -12,6 +12,7 @@ import { ArrowLeft, Loader2 } from 'lucide-react'
 import { getCapabilityApp } from '@ihui/api-client'
 import type { CapabilityAppRecord } from '@ihui/types'
 import { PageContainer } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { CapabilityAppIcon, CapabilityAppRenderer } from '@/components/capability-app/app-renderer'
 
 /**
@@ -26,6 +27,7 @@ export default function AppDetailClient() {
   const [app, setApp] = React.useState<CapabilityAppRecord | null>(null)
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
+  const [reloadKey, setReloadKey] = React.useState(0)
 
   React.useEffect(() => {
     if (!id) {
@@ -49,7 +51,7 @@ export default function AppDetailClient() {
     return () => {
       cancelled = true
     }
-  }, [id])
+  }, [id, reloadKey])
 
   return (
     <PageContainer className="space-y-4">
@@ -69,9 +71,11 @@ export default function AppDetailClient() {
       ) : null}
 
       {error ? (
-        <div className="font-[weight:inherit] rounded-lg border border-stroke-danger-soft bg-red-500/10 px-3 py-2 text-body text-red-700 dark:text-red-300">
-          {error}
-        </div>
+        <ErrorState
+          message={error}
+          onRetry={id ? () => setReloadKey((k) => k + 1) : undefined}
+          retryLabel="重试"
+        />
       ) : null}
 
       {app ? (

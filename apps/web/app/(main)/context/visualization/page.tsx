@@ -9,7 +9,8 @@ import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { AlertCircle, ArrowLeft, Loader2, RotateCw } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, Button } from '@ihui/ui-react'
 import { fetchVisualization } from '@/lib/context-api'
@@ -82,17 +83,17 @@ export default function ContextVisualizationPage() {
           {t('loading')}
         </div>
       ) : vizQ.error ? (
-        <div className="flex items-center gap-3 rounded-md border border-stroke-danger-soft bg-destructive/5 p-3 text-body text-destructive">
-          <AlertCircle className="h-4 w-4 shrink-0" />
-          <span>
-            {t('loadFailed')}: {(vizQ.error as Error).message}
-          </span>
-        </div>
+        <ErrorState
+          message={`${t('loadFailed')}：${(vizQ.error as Error).message}`}
+          onRetry={() => void vizQ.refetch()}
+          retryLabel={t('refresh')}
+        />
       ) : !data ? (
-        <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-body text-muted-foreground">
-          <p>{t('noData')}</p>
-          <AiAssistButton ctx={{ channel: 'list', errorCode: 'context.visualization_empty' }} />
-        </div>
+        <Empty
+          icon={AlertCircle}
+          title={t('noData')}
+          action={<AiAssistButton ctx={{ channel: 'list', errorCode: 'context.visualization_empty' }} />}
+        />
       ) : (
         <>
           <div className="grid grid-cols-1 gap-4 min-[1024px]:grid-cols-[360px_1fr]">

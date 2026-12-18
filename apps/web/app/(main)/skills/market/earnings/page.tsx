@@ -22,6 +22,7 @@ import {
 import type { SkillEarningsResponse } from '@ihui/shared/skills/market'
 import { Badge } from '@/components/data'
 import { AuthGatePrompt, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { fetchMySkillSettlement, fetchSkillEarnings } from '@/lib/skills-market-api'
 import { apiOrThrow } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -151,9 +152,11 @@ export default function SkillEarningsPage() {
           {t('loading')}
         </div>
       ) : settlementQuery.error ? (
-        <div className="mt-4 rounded-md border border-stroke-danger-soft bg-destructive/10 px-3 py-2 text-body text-destructive">
-          {(settlementQuery.error as Error).message || t('loadFailed')}
-        </div>
+        <ErrorState
+          message={(settlementQuery.error as Error).message || t('loadFailed')}
+          onRetry={() => void settlementQuery.refetch()}
+          retryLabel="重试"
+        />
       ) : !settlementRow ? (
         <div className="mt-4 rounded-md px-3 py-4 text-body text-muted-foreground">
           {t('settlementNoActivity')}
@@ -240,9 +243,11 @@ export default function SkillEarningsPage() {
           {t('loading')}
         </div>
       ) : query.error ? (
-        <div className="rounded-lg border border-stroke-danger-soft bg-destructive/10 p-4 text-body text-destructive">
-          {(query.error as Error).message || t('loadFailed')}
-        </div>
+        <ErrorState
+          message={(query.error as Error).message || t('loadFailed')}
+          onRetry={() => void query.refetch()}
+          retryLabel="重试"
+        />
       ) : !data || items.length === 0 ? (
         <>
           <div className="rounded-lg p-10 text-center">
@@ -298,7 +303,13 @@ export default function SkillEarningsPage() {
                   {availableQuery.isLoading ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
                   ) : availableQuery.error ? (
-                    '—'
+                    <button
+                      type="button"
+                      onClick={() => void availableQuery.refetch()}
+                      className="text-label text-destructive underline-offset-2 hover:underline"
+                    >
+                      重试
+                    </button>
                   ) : (
                     formatPrice(availableCents)
                   )}

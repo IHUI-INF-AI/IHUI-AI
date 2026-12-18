@@ -10,7 +10,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt, PageShell } from '@/components/common'
-import { AlertCircle, ArrowRight, Loader2, RotateCw } from 'lucide-react'
+import { ErrorState } from '@/components/common/ErrorState'
+import { ArrowRight, Loader2, RotateCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchSources, fetchVisualization, updateSources } from '@/lib/context-api'
@@ -109,12 +110,14 @@ export default function ContextOverviewPage() {
           {t('loading')}
         </div>
       ) : sourcesQ.error || vizQ.error ? (
-        <div className="flex items-center gap-3 rounded-md border border-stroke-danger-soft bg-destructive/5 p-3 text-body text-destructive">
-          <AlertCircle className="h-4 w-4 shrink-0" />
-          <span>
-            {t('loadFailed')}:{(sourcesQ.error ?? vizQ.error)?.message ?? t('unknownError')}
-          </span>
-        </div>
+        <ErrorState
+          message={`${t('loadFailed')}：${(sourcesQ.error ?? vizQ.error)?.message ?? t('unknownError')}`}
+          onRetry={() => {
+            void sourcesQ.refetch()
+            void vizQ.refetch()
+          }}
+          retryLabel={t('refresh')}
+        />
       ) : (
         <div className="grid grid-cols-1 gap-4 min-[1024px]:grid-cols-2">
           <Card>

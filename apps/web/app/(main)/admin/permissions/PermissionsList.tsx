@@ -7,6 +7,7 @@
 import { Loader2, Lock, Copy, Check } from 'lucide-react'
 import { useTranslations, useLocale } from 'next-intl'
 import { Button } from '@ihui/ui-react'
+import { ErrorState } from '@/components/common/ErrorState'
 import { DataTable } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 import type { Permission } from './types'
@@ -17,9 +18,10 @@ interface Props {
   isError: boolean
   copiedId: string | null
   onCopy: (p: Permission) => void
+  onRetry?: () => void
 }
 
-export function PermissionsList({ grouped, isLoading, isError, copiedId, onCopy }: Props) {
+export function PermissionsList({ grouped, isLoading, isError, copiedId, onCopy, onRetry }: Props) {
   const t = useTranslations('admin.permissions')
   const locale = useLocale()
   const dateFmt = new Intl.DateTimeFormat(locale, {
@@ -30,9 +32,11 @@ export function PermissionsList({ grouped, isLoading, isError, copiedId, onCopy 
 
   if (isError) {
     return (
-      <div className="rounded-lg border border-stroke-danger-soft bg-destructive/5 p-3 text-body text-destructive">
-        {t('noData')}
-      </div>
+      <ErrorState
+        message={t('noData')}
+        onRetry={onRetry}
+        retryLabel="重试"
+      />
     )
   }
   if (isLoading) {

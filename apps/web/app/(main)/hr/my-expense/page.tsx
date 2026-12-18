@@ -19,6 +19,7 @@ import { Loader2, RefreshCw } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
 import { AuthGatePrompt } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { FeaturePageShell } from '@/components/layout'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { ClaimForm, type Roster } from './claim-form'
@@ -60,9 +61,12 @@ export default function MyExpensePage() {
   return (
     <FeaturePageShell title={t('myExpenseTitle')}>
       {rosterQ.isError ? (
-        <p className="font-[weight:inherit] mb-3 rounded-md border border-stroke-danger-soft bg-destructive/5 p-2 text-label text-destructive">
-          {(rosterQ.error as Error).message}
-        </p>
+        <ErrorState
+          dense
+          message={(rosterQ.error as Error).message || '加载失败'}
+          onRetry={() => void rosterQ.refetch()}
+          retryLabel={t('refresh')}
+        />
       ) : null}
 
       <ClaimForm
@@ -82,6 +86,13 @@ export default function MyExpensePage() {
           <Loader2 className="h-3 w-3 animate-spin" />
           {t('loading')}
         </div>
+      ) : listQ.isError ? (
+        <ErrorState
+          dense
+          message={(listQ.error as Error).message || '加载失败'}
+          onRetry={() => void listQ.refetch()}
+          retryLabel={t('refresh')}
+        />
       ) : (
         <ClaimList rows={rows} />
       )}

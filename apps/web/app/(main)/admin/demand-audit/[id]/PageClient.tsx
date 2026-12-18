@@ -8,6 +8,8 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useTranslations, useLocale } from 'next-intl'
 import { Loader2, Check, X } from 'lucide-react'
 import { toast } from 'sonner'
@@ -48,7 +50,7 @@ export default function DemandAuditDetailPage() {
   })
 
   // 列表页 API 无单条详情端点，按任务要求使用「列表 API + filter」方式获取
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['admin', 'demand-audit', 'detail', params.id],
     queryFn: () =>
       apiOrThrow<ListData>(
@@ -142,11 +144,13 @@ export default function DemandAuditDetailPage() {
           {tc('loading')}
         </div>
       ) : error ? (
-        <div className="rounded-lg border border-stroke-danger-soft bg-destructive/5 px-4 py-10 text-center text-destructive">
-          {(error as Error).message}
-        </div>
+        <ErrorState
+          message={(error as Error).message}
+          onRetry={() => void refetch()}
+          retryLabel="重试"
+        />
       ) : !row ? (
-        <div className="rounded-lg empty-state">{tc('noData')}</div>
+        <Empty title={tc('noData')} />
       ) : (
         <>
           <Card>

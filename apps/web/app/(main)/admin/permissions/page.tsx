@@ -93,6 +93,7 @@ export default function AdminPermissionsPage() {
         isError={permsQ.isError}
         copiedId={copiedId}
         onCopy={copyCode}
+        onRetry={() => void permsQ.refetch()}
       />
     </AdminPageContainer>
   )

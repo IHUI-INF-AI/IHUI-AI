@@ -18,7 +18,8 @@ import {
   type CapabilityAppSlot,
 } from '@ihui/types'
 import { cn } from '@/lib/utils'
-import { toast } from '@/components/common'
+import { Empty, toast } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useCapabilityApps } from '@/hooks/use-capability-apps'
 import { CapabilityAppIcon } from '@/components/capability-app/app-renderer'
 import { GenAppsPanel } from './GenAppsPanel'
@@ -100,7 +101,7 @@ const AI_PROMPT = [
 
 export function AppsClient() {
   const t = useTranslations('apps')
-  const { apps, authenticated, loading, error, save, remove } = useCapabilityApps()
+  const { apps, authenticated, loading, error, refresh, save, remove } = useCapabilityApps()
   const [creating, setCreating] = React.useState(false)
   const [title, setTitle] = React.useState('')
   const [appId, setAppId] = React.useState('')
@@ -287,19 +288,19 @@ export function AppsClient() {
       ) : null}
 
       {error ? (
-        <div className="font-[weight:inherit] rounded-lg border border-stroke-danger-soft bg-red-500/10 px-3 py-2 text-body text-red-700 dark:text-red-300">
-          {error}
-        </div>
+        <ErrorState
+          message={error}
+          onRetry={() => void refresh()}
+          retryLabel="重试"
+        />
       ) : null}
 
       {loading ? (
         <div className="font-[weight:inherit] text-body text-muted-foreground">{t('loading')}</div>
       ) : null}
 
-      {!loading && apps.length === 0 ? (
-        <div className="font-[weight:inherit] rounded-lg px-4 py-8 text-center text-body text-muted-foreground">
-          {t('emptyHint')}
-        </div>
+      {!loading && !error && apps.length === 0 ? (
+        <Empty title={t('emptyHint')} />
       ) : null}
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

@@ -25,12 +25,13 @@ import {
   ShieldAlert,
   Undo2,
   Wrench,
-  XCircle,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface TimelineEvent {
   kind: 'step' | 'compaction' | 'checkpoint' | 'cost' | 'injection'
@@ -192,15 +193,16 @@ export default function AgentTimelinePage() {
         </p>
       )}
       {error && (
-        <p className="mb-4 flex items-center gap-1.5 rounded-lg bg-destructive/10 p-3 text-body text-destructive">
-          <XCircle className="h-4 w-4" /> {error}
-        </p>
+        <ErrorState
+          className="mb-4"
+          message={error}
+          onRetry={sessionId ? () => void load(sessionId) : undefined}
+          retryLabel="重试"
+        />
       )}
 
       {!loading && !data && !error && !needLogin && (
-        <div className="flex items-center justify-center gap-2 rounded-xl py-16 text-body text-muted-foreground">
-          <Activity className="h-5 w-5" /> {t('noEvents')}
-        </div>
+        <Empty icon={Activity} title={t('noEvents')} />
       )}
 
       {data && (

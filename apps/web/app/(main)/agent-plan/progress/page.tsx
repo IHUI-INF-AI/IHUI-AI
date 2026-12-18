@@ -18,7 +18,6 @@ import { Button, TapTarget } from '@ihui/ui-react'
 import {
   CheckCircle2,
   ChevronLeft,
-  CircleX,
   FileText,
   Layers,
   Loader2,
@@ -36,6 +35,8 @@ import {
   type PlanVersionsResult,
 } from '@/api/agent-plan-api'
 import { AiAssistButton } from '@/components/ai/ai-assist'
+import { Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 const RECENT_KEY = 'agentPlan.recent.v1'
 
@@ -194,9 +195,12 @@ export default function AgentPlanProgressPage() {
         </div>
 
         {error && (
-          <p className="mb-4 flex items-center gap-1.5 rounded-lg bg-destructive/10 p-3 text-body text-destructive">
-            <CircleX className="h-4 w-4" /> {error}
-          </p>
+          <ErrorState
+            className="mb-4"
+            message={error}
+            onRetry={planId ? () => void loadPlan(planId) : undefined}
+            retryLabel="重试"
+          />
         )}
 
         {/* 计划元信息 */}
@@ -406,9 +410,12 @@ export default function AgentPlanProgressPage() {
       </div>
 
       {error && (
-        <p className="mb-4 flex items-center gap-1.5 rounded-lg bg-destructive/10 p-3 text-body text-destructive">
-          <CircleX className="h-4 w-4" /> {error}
-        </p>
+        <ErrorState
+          className="mb-4"
+          message={error}
+          onRetry={planId ? () => void loadPlan(planId) : undefined}
+          retryLabel="重试"
+        />
       )}
 
       <div className="rounded-xl p-3">
@@ -416,9 +423,11 @@ export default function AgentPlanProgressPage() {
           <ListChecks className="h-4 w-4" /> 最近查看({recent.length})
         </h2>
         {recent.length === 0 ? (
-          <p className="flex items-center justify-center gap-2 py-10 text-body text-muted-foreground">
-            <FileText className="h-5 w-5" /> 尚无记录,输入 plan_id 打开后会自动保存到这里
-          </p>
+          <Empty
+            icon={FileText}
+            title="尚无记录"
+            description="输入 plan_id 打开后会自动保存到这里"
+          />
         ) : (
           <ul className="space-y-2">
             {recent.map((p) => (
