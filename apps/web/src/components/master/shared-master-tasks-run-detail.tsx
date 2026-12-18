@@ -19,6 +19,7 @@ import { loadRunSteps } from './shared-master-tasks-store'
 import { MasterButton } from './master-button'
 import { MasterReviewFailureButton } from './master-review-failure-button'
 import { MasterRunErrorNotice } from './master-run-error'
+import { MasterInlineNotice } from './master-inline-notice'
 import { durationText, whenText } from './master-failure-brief'
 import { agentLabel } from './my-tasks-labels'
 import { Button } from '@ihui/ui-react'
@@ -141,7 +142,9 @@ export function RunDetailDialog({
               正在读取…
             </p>
           ) : error ? (
-            <p className="mt-2 text-size-caption text-master-red">{error}</p>
+            <MasterInlineNotice tone="error" className="mt-2">
+              {error}
+            </MasterInlineNotice>
           ) : steps.length === 0 ? (
             <p className="mt-2 text-size-caption text-master-ink-faint">
               这条任务没有留下分步明细。

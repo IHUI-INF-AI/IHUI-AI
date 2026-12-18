@@ -23,6 +23,7 @@ import { Button } from '@ihui/ui-react'
 
 import { toast } from '@/components/common/Toaster'
 import { cn } from '@/lib/utils'
+import { MasterInlineNotice } from './master-inline-notice'
 import {
   buildRunFollowupText,
   useMasterFollowupStore,
@@ -188,7 +189,7 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
                 {openLogsFor === run.id && (
                   <div className="mt-1 rounded bg-master-surface px-2 py-1.5 text-size-badge leading-4 text-master-ink-subtle">
                     {logState?.error ? (
-                      <p className="text-master-red">{logState.error}</p>
+                      <MasterInlineNotice tone="error">{logState.error}</MasterInlineNotice>
                     ) : !logState ? (
                       <p className="text-master-ink-faint">读取中…</p>
                     ) : (

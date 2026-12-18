@@ -18,6 +18,7 @@ import {
 } from './team-runs-meta'
 import { Button } from '@ihui/ui-react'
 import { MasterRunErrorNotice } from './master-run-error'
+import { MasterInlineNotice } from './master-inline-notice'
 
 export function TeamRunDetail({
   selected,
@@ -118,7 +119,9 @@ export function TeamRunDetail({
             </Button>
           )}
           {actionError && (
-            <p className="min-w-0 flex-1 text-size-label text-master-red">{actionError}</p>
+            <MasterInlineNotice tone="error" className="min-w-0 flex-1">
+              {actionError}
+            </MasterInlineNotice>
           )}
         </div>
       </div>

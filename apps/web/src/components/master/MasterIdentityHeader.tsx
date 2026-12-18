@@ -18,6 +18,7 @@ import { TapTarget, Button } from '@ihui/ui-react'
 import { MasterButton } from '@/components/master/master-button'
 import { describeMasterError } from './master-error-text'
 import { MASTER_FOCUS_RING } from './master-form-fields'
+import { MasterInlineNotice } from './master-inline-notice'
 
 interface MasterIdentityHeaderProps {
   name: string
@@ -193,7 +194,11 @@ export function MasterIdentityHeader({
               {draft.length}/{maxLength}
             </span>
           </div>
-          {error && <p className="mt-2 text-size-caption leading-4 text-master-red">{error}</p>}
+          {error && (
+            <MasterInlineNotice tone="error" className="mt-2">
+              {error}
+            </MasterInlineNotice>
+          )}
         </div>
       )}
     </section>

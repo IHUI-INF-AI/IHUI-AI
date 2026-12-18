@@ -21,6 +21,7 @@ import { TapTarget } from '@ihui/ui-react'
 import { describeMasterError } from './master-error-text'
 import { MasterButton } from './master-button'
 import { MASTER_FOCUS_RING } from './master-form-fields'
+import { MasterInlineNotice } from './master-inline-notice'
 import {
   MODEL_TIER_OPTIONS,
   normalizeModelTier,
@@ -265,7 +266,7 @@ export function MasterPersonaSettings({
             />
           </div>
 
-          {error ? <p className="text-size-caption text-master-red">{error}</p> : null}
+          {error ? <MasterInlineNotice tone="error">{error}</MasterInlineNotice> : null}
 
           <div className="flex justify-end gap-2">
             <MasterButton

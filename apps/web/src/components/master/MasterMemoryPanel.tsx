@@ -47,6 +47,7 @@ import {
 import { TapTarget } from '@ihui/ui-react'
 
 import { MASTER_FOCUS_RING } from './master-form-fields'
+import { MasterInlineNotice } from './master-inline-notice'
 
 const SCOPE_LABELS: Record<string, string> = {
   working: '工作记忆',
@@ -400,15 +401,21 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
       ) : null}
 
       {error ? (
-        <p className="px-1 text-size-caption text-master-ink-subtle">读取失败：{error}</p>
+        <MasterInlineNotice tone="error" className="mb-2">
+          读取失败：{error}
+        </MasterInlineNotice>
       ) : null}
 
       {sweepError ? (
-        <p className="mb-2 px-1 text-size-caption text-master-red">{sweepError}</p>
+        <MasterInlineNotice tone="error" className="mb-2">
+          {sweepError}
+        </MasterInlineNotice>
       ) : null}
 
       {purgeError ? (
-        <p className="mb-2 px-1 text-size-caption text-master-red">{purgeError}</p>
+        <MasterInlineNotice tone="error" className="mb-2">
+          {purgeError}
+        </MasterInlineNotice>
       ) : null}
 
       {internalCount > 0 ? (
@@ -570,7 +577,9 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
             </p>
             <p className="mt-1 text-caption text-master-ink-subtle">忘记后不可恢复。</p>
             {forgetError ? (
-              <p className="mt-2 text-caption text-master-red">{forgetError}</p>
+              <MasterInlineNotice tone="error" className="mt-2">
+                {forgetError}
+              </MasterInlineNotice>
             ) : null}
             <div className="mt-3 flex justify-end gap-2">
               <TapTarget
@@ -613,7 +622,11 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
               这些是自动化测试与自检脚本跑出来的对话被误当成你的记忆存下来的，内容不是你说过的话。
               删掉只影响这些测试条目，你自己对话里产生的记忆一条不动。
             </p>
-            {purgeError ? <p className="mt-2 text-caption text-master-red">{purgeError}</p> : null}
+            {purgeError ? (
+              <MasterInlineNotice tone="error" className="mt-2">
+                {purgeError}
+              </MasterInlineNotice>
+            ) : null}
             <div className="mt-3 flex justify-end gap-2">
               <TapTarget
                 type="button"
@@ -654,7 +667,11 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
             <p className="mt-2 text-caption leading-relaxed text-master-ink-muted">
               这些条目是模型「没有可提炼内容」的回复被误存进来的，删掉不损失任何真实记忆。
             </p>
-            {sweepError ? <p className="mt-2 text-caption text-master-red">{sweepError}</p> : null}
+            {sweepError ? (
+              <MasterInlineNotice tone="error" className="mt-2">
+                {sweepError}
+              </MasterInlineNotice>
+            ) : null}
             <div className="mt-3 flex justify-end gap-2">
               <TapTarget
                 type="button"

@@ -18,6 +18,7 @@ import { Loader2 } from 'lucide-react'
 import { AGENT_ROLE_VALUES } from '@ihui/shared'
 
 import { Field, TokenListField, inputClass } from './master-form-fields'
+import { MasterInlineNotice } from './master-inline-notice'
 import { masterRoleLabel } from './master-utils'
 import { AgentCreateSeedPanel } from './agent-create-seed-panel'
 import { useAgentCreateModel } from './agent-create-model'
@@ -211,7 +212,9 @@ export function MasterAgentCreateForm({
       </div>
 
       {(localError || error) && (
-        <p className="mt-3 text-size-caption text-master-red">{localError || error}</p>
+        <MasterInlineNotice tone="error" className="mt-3">
+          {localError || error}
+        </MasterInlineNotice>
       )}
 
       <div className="mt-3 flex items-center justify-end gap-2">
