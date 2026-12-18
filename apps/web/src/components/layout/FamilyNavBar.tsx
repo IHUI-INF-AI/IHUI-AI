@@ -86,7 +86,7 @@ const FAMILIES: Family[] = [
       { href: '/workflows', label: '工作流', labelKey: 'workflowsNav' },
       { href: '/automations', label: '自动化', labelKey: 'automationsNav' },
       { href: '/orchestration', label: '编排', labelKey: 'orchestrationNav' },
-      { href: '/hooks', label: '钩子', labelKey: 'hooksNav' },
+      { href: '/hooks', label: '事件触发器', labelKey: 'hooksNav' },
     ],
   },
   {
