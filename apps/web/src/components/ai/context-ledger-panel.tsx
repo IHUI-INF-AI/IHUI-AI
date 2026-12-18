@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
 import { formatContextWindow, formatTokenCount } from '@/lib/model-context-capacity'
@@ -15,21 +16,21 @@ import { TapTarget } from '@ihui/ui-react'
 /** 七类的展示名与颜色（按 CONTEXT_LEDGER_CATEGORIES 固定顺序取用，不另行排序）。 */
 const CATEGORY_META: Record<
   ContextLedgerCategory,
-  { label: string; colorClass: string; neutral?: boolean }
+  { labelKey: string; colorClass: string; neutral?: boolean }
 > = {
-  system_prompt: { label: '系统提示', colorClass: 'bg-sky-500' },
-  system_tools: { label: '工具定义', colorClass: 'bg-violet-500' },
-  skills: { label: '技能', colorClass: 'bg-amber-500' },
-  messages: { label: '消息历史', colorClass: 'bg-emerald-500' },
-  other: { label: '其它', colorClass: 'bg-rose-500' },
+  system_prompt: { labelKey: 'systemPrompt', colorClass: 'bg-sky-500' },
+  system_tools: { labelKey: 'systemTools', colorClass: 'bg-violet-500' },
+  skills: { labelKey: 'skills', colorClass: 'bg-amber-500' },
+  messages: { labelKey: 'messages', colorClass: 'bg-emerald-500' },
+  other: { labelKey: 'other', colorClass: 'bg-rose-500' },
   // 剩余空间是"未占用"的中性态，刻意不与前五类同色系，避免读成占用。
-  free_space: { label: '剩余空间', colorClass: 'bg-muted-foreground/40', neutral: true },
-  auto_compact: { label: '自动压缩预留', colorClass: 'bg-slate-500' },
+  free_space: { labelKey: 'freeSpace', colorClass: 'bg-muted-foreground/40', neutral: true },
+  auto_compact: { labelKey: 'autoCompact', colorClass: 'bg-slate-500' },
 }
 
 /** tokenizer 口径标注：服务端直接给出的计量来源，端内不重算。 */
-function tokenizerLabel(tokenizer: ContextLedgerRecord['tokenizer']): string {
-  return tokenizer === 'provider_usage' ? '上游 usage' : '本地估算'
+function tokenizerLabelKey(tokenizer: ContextLedgerRecord['tokenizer']): string {
+  return tokenizer === 'provider_usage' ? 'tokenizerProvider' : 'tokenizerLocal'
 }
 
 function categoryTokens(ledger: ContextLedgerRecord, category: ContextLedgerCategory): number {
@@ -39,6 +40,7 @@ function categoryTokens(ledger: ContextLedgerRecord, category: ContextLedgerCate
 
 /** 一条账本的七类明细（纯展示，供单测直接渲染）。 */
 export function ContextLedgerBreakdown({ ledger }: { ledger: ContextLedgerRecord }) {
+  const t = useTranslations('contextLedger')
   const freeSpace = categoryTokens(ledger, 'free_space')
   const autoCompact = categoryTokens(ledger, 'auto_compact')
   const usageByCategory = new Map(ledger.categories.map((item) => [item.category, item]))
@@ -47,18 +49,18 @@ export function ContextLedgerBreakdown({ ledger }: { ledger: ContextLedgerRecord
     <div className="mt-3 rounded-md bg-muted/20 p-2.5" data-testid="context-ledger">
       <div className="mb-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-size-caption">
         <span className="font-medium text-foreground" data-testid="context-ledger-round">
-          第 {ledger.turnIndex} 轮
+          {t('turn', { n: ledger.turnIndex })}
         </span>
-        <span className="min-w-0 truncate text-muted-foreground">{ledger.model ?? '模型未知'}</span>
+        <span className="min-w-0 truncate text-muted-foreground">{ledger.model ?? t('modelUnknown')}</span>
         <span
           className="rounded-md bg-muted px-1 py-0.5 text-size-badge text-muted-foreground"
           data-testid="context-ledger-tokenizer"
         >
-          计量：{tokenizerLabel(ledger.tokenizer)}
+          {t('meter', { source: t(tokenizerLabelKey(ledger.tokenizer)) })}
         </span>
         {ledger.compacted ? (
           <span className="rounded-md bg-muted px-1 py-0.5 text-size-badge text-muted-foreground">
-            本轮已压缩
+            {t('compactedNow')}
           </span>
         ) : null}
         <span className="ml-auto shrink-0 tabular-nums text-foreground">
@@ -99,7 +101,7 @@ export function ContextLedgerBreakdown({ ledger }: { ledger: ContextLedgerRecord
                 aria-hidden="true"
               />
               <span className={cn('min-w-0 truncate', meta.neutral && 'text-muted-foreground')}>
-                {meta.label}
+                {t(meta.labelKey)}
               </span>
               <span className="ml-auto shrink-0 tabular-nums text-foreground">
                 {formatTokenCount(usage ? usage.tokens : 0)}
@@ -116,8 +118,12 @@ export function ContextLedgerBreakdown({ ledger }: { ledger: ContextLedgerRecord
         className="mt-1.5 text-size-badge leading-relaxed text-muted-foreground"
         data-testid="context-ledger-identity"
       >
-        已用 {formatTokenCount(ledger.usedTokens)} + 剩余 {formatContextWindow(freeSpace)} + 预留{' '}
-        {formatContextWindow(autoCompact)} = 上限 {formatContextWindow(ledger.contextLimit)}
+        {t('identity', {
+          used: formatTokenCount(ledger.usedTokens),
+          free: formatContextWindow(freeSpace),
+          reserved: formatContextWindow(autoCompact),
+          limit: formatContextWindow(ledger.contextLimit),
+        })}
       </p>
     </div>
   )
@@ -140,6 +146,7 @@ export function ContextLedgerPanel({
   onSelect,
   onLatestChange,
 }: ContextLedgerPanelProps) {
+  const t = useTranslations('contextLedger')
   const { latest, items, loading, error, refresh } = useContextLedger(conversationId, refreshKey)
   const [selectedId, setSelectedId] = React.useState<string | null>(null)
 
@@ -170,7 +177,7 @@ export function ContextLedgerPanel({
         className="mt-3 text-size-caption text-muted-foreground"
         data-testid="context-ledger-unavailable"
       >
-        服务端账本不可得，以下为客户端估算。
+        {t('unavailable')}
       </p>
     )
   }
@@ -181,7 +188,7 @@ export function ContextLedgerPanel({
         className="mt-3 text-size-caption text-muted-foreground"
         data-testid="context-ledger-loading"
       >
-        正在读取服务端账本…
+        {t('loading')}
       </p>
     )
   }
@@ -192,13 +199,14 @@ export function ContextLedgerPanel({
         className="mt-3 text-size-caption text-muted-foreground"
         data-testid="context-ledger-unavailable"
       >
-        服务端账本不可得，以下为客户端估算。{error ? '（查询失败已静默处理）' : ''}
+        {t('unavailable')}
+        {error ? t('errorSilent') : ''}
         <button
           type="button"
           onClick={refresh}
           className="ml-1 underline decoration-dotted underline-offset-2"
         >
-          重试
+          {t('retry')}
         </button>
       </p>
     )
@@ -208,14 +216,14 @@ export function ContextLedgerPanel({
     <div data-testid="context-ledger-panel">
       {selected ? (
         <div className="mt-2 flex items-center justify-between text-size-badge text-muted-foreground">
-          <span>正在回看第 {selected.turnIndex} 轮账本</span>
+          <span>{t('reviewing', { n: selected.turnIndex })}</span>
           <button
             type="button"
             onClick={() => select(null)}
             className="underline decoration-dotted underline-offset-2"
             data-testid="context-ledger-back-to-latest"
           >
-            回到最新
+            {t('backLatest')}
           </button>
         </div>
       ) : null}
@@ -228,7 +236,7 @@ export function ContextLedgerPanel({
             className="cursor-pointer select-none text-muted-foreground"
             data-testid="context-ledger-history-toggle"
           >
-            最近 {items.length} 轮账本
+            {t('recentRounds', { count: items.length })}
           </summary>
           <div className="mt-1 flex flex-col gap-0.5">
             {items.map((item) => {
@@ -245,14 +253,14 @@ export function ContextLedgerPanel({
                   )}
                   data-testid={`context-ledger-history-row-${item.id}`}
                 >
-                  <span className="shrink-0 tabular-nums">第 {item.turnIndex} 轮</span>
+                  <span className="shrink-0 tabular-nums">{t('turn', { n: item.turnIndex })}</span>
                   <span className="min-w-0 flex-1 truncate text-muted-foreground">
-                    {item.model ?? '模型未知'}
+                    {item.model ?? t('modelUnknown')}
                   </span>
                   <span className="shrink-0 tabular-nums">{formatTokenCount(item.usedTokens)}</span>
                   <span className="w-11 shrink-0 text-right tabular-nums">{item.percentage}%</span>
                   <span className="w-12 shrink-0 text-right text-muted-foreground">
-                    {item.compacted ? '已压缩' : '未压缩'}
+                    {item.compacted ? t('compacted') : t('uncompacted')}
                   </span>
                 </TapTarget>
               )
