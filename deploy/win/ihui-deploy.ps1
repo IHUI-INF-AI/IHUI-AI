@@ -5709,6 +5709,14 @@ if ($webBg) {
         try {
             [IO.Directory]::Move($swapTargetDir, $swapStale)
             Log "  [SWAP-RENAME] 旧目标目录改名让开 → $(Split-Path -Leaf $swapStale)"
+            # 2026-12-19 收尾:旧色目录被改名让开后此前从不回收(每轮遗留 ~1GB,实测 4 个 / 3.81GB)。
+            # 它已无任何读方(回滚点走 .rollback 硬链接克隆),立刻交给 WMI 创建进程删掉:
+            # 宿主 WmiPrvSE 不在本服务进程树里,服务退出杀不到,也不占关键路径。
+            try {
+                $staleRm = 'cmd.exe /c rmdir /s /q "' + $swapStale + '"'
+                $staleSpawn = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = $staleRm } -ErrorAction Stop
+                if ($staleSpawn -and $staleSpawn.ReturnValue -eq 0) { Log "  [SWAP-RENAME] 旧色目录已交后台删除(脱离服务进程树):$(Split-Path -Leaf $swapStale)" }
+            } catch { Start-Process -FilePath 'cmd.exe' -ArgumentList ('/c rmdir /s /q "' + $swapStale + '"') -WindowStyle Hidden | Out-Null }
         } catch {
             Fail "目标色目录无法改名让开($webTargetDist):$($_.Exception.Message) ⇒ 不交换,保持当前在线版本" -Reason 'swap-rename-failed'
         }
@@ -5963,7 +5971,13 @@ if ($webBg) {
     # [SWAP-RENAME] 同 4900 段:改名为先,避免「删一半」把线上目录搞成 delete-pending。
     if (Test-Path -LiteralPath "$WebDir\.next") {
         $swapStale1 = "$WebDir\.next.stale-" + (Get-Date -Format 'yyyyMMddHHmmss')
-        try { [IO.Directory]::Move("$WebDir\.next", $swapStale1); Log "  [SWAP-RENAME] 旧 .next 改名让开 → $(Split-Path -Leaf $swapStale1)" } catch { Fail "旧 .next 无法改名让开:$($_.Exception.Message)" -Reason 'swap-rename-failed' }
+        try { [IO.Directory]::Move("$WebDir\.next", $swapStale1); Log "  [SWAP-RENAME] 旧 .next 改名让开 → $(Split-Path -Leaf $swapStale1)"
+            try {
+                $staleRm1 = 'cmd.exe /c rmdir /s /q "' + $swapStale1 + '"'
+                $staleSpawn1 = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = $staleRm1 } -ErrorAction Stop
+                if ($staleSpawn1 -and $staleSpawn1.ReturnValue -eq 0) { Log "  [SWAP-RENAME] 旧 .next 已交后台删除(脱离服务进程树)" }
+            } catch { Start-Process -FilePath 'cmd.exe' -ArgumentList ('/c rmdir /s /q "' + $swapStale1 + '"') -WindowStyle Hidden | Out-Null }
+        } catch { Fail "旧 .next 无法改名让开:$($_.Exception.Message)" -Reason 'swap-rename-failed' }
     }
     try { [IO.Directory]::Move("$WebDir\.next-staging", "$WebDir\.next") } catch { Fail "新构建无法换位到 .next:$($_.Exception.Message)" -Reason 'swap-move-failed' }
     if (-not (Test-Path -LiteralPath "$WebDir\.next\BUILD_ID")) { Fail "换位后 .next 根上没有 BUILD_ID ⇒ 不启动" -Reason 'swap-marker-missing' }
