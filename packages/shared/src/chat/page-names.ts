@@ -246,7 +246,7 @@ export const PAGE_NAMES: Record<string, string> = {
   '/admin/video-logs': '视频日志',
   '/admin/visit-tracking': '访问追踪统计',
   '/admin/visit-trend': '访问趋势', // 修正:原自动提取值为指标「总 PV」
-  '/admin/relay': '模型中转站',
+  '/admin/relay': '模型网关',
   '/admin/relay/account-pool': '账号池管理',
   '/admin/relay/alert-rules': '告警规则引擎',
   '/admin/relay/data-management': '数据保留与清理',

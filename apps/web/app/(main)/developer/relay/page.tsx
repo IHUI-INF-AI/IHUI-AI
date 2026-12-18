@@ -105,9 +105,9 @@ export default function RelayOverviewPage() {
       <PageShell className="space-y-4">
         <h1 className="flex items-center gap-2 page-title">
           <Zap className="h-6 w-6 text-primary" />
-          中转站概览
+          网关概览
         </h1>
-        <AuthGatePrompt message="请先登录后查看中转站概览" />
+        <AuthGatePrompt message="请先登录后查看网关概览" />
       </PageShell>
     )
   }
@@ -126,14 +126,14 @@ export default function RelayOverviewPage() {
       <div>
         <h1 className="flex items-center gap-2 page-title">
           <Zap className="h-6 w-6 text-primary" />
-          中转站概览
+          网关概览
         </h1>
-        <p className="page-subtitle">模型 API 中转站 · 我的 Key 与近 30 天用量</p>
+        <p className="page-subtitle">模型 API 网关 · 我的 Key 与近 30 天用量</p>
       </div>
 
       {keysError && (
         <ErrorState
-          message="中转站数据加载失败"
+          message="网关数据加载失败"
           hint={(keysError as Error).message}
           onRetry={() => void refetchKeys()}
           retryLabel="重试"

@@ -79,7 +79,7 @@ function matchBillingMode(billing: string, mode: BillingMode): boolean {
   }
 }
 
-/** API 中转站区块:公司平台 + 个人运行说明 */
+/** API 网关区块:公司平台 + 个人运行说明 */
 export function ApiRelaysSection() {
   const router = useRouter()
   const t = useTranslations('aiNews.apiRelays')

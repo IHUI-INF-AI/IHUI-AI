@@ -25,7 +25,7 @@ describe('pageNameFromPath', () => {
 
   it('最长前缀命中:更深子页继承父页名', () => {
     expect(pageNameFromPath('/admin/edu/course/audit/some-id')).toBe('课程审核')
-    expect(pageNameFromPath('/admin/relay')).toBe('模型中转站')
+    expect(pageNameFromPath('/admin/relay')).toBe('模型网关')
   })
 
   it('未登记路径:动态段退回父段页名,普通段可读化', () => {
