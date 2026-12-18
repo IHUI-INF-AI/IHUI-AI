@@ -579,16 +579,20 @@ describe('发票重复页真删真并', () => {
     expect(routes.has('/invoices')).toBe(false)
     expect(routes.has('/settings/billing')).toBe(true)
   })
-  it('入口统一指向 /settings/billing?tab=invoices，账单页读取并同步 tab 查询参数', () => {
+  it('入口统一指向 /settings/billing，账单页只承载发票申请，订单统一走 /orders', () => {
     const nav = readFileSync(join(repoRoot, 'apps/web/src/components/sidebar/nav-data.ts'), 'utf8')
-    expect(nav).toContain("href: '/settings/billing?tab=invoices'")
+    expect(nav).toContain("href: '/settings/billing'")
+    expect(nav).not.toContain('tab=invoices')
     expect(nav).not.toContain("href: '/invoices'")
     const billing = readFileSync(
       join(repoRoot, 'apps/web/app/(main)/settings/billing/page.tsx'),
       'utf8',
     )
-    expect(billing).toContain('window.location.search')
-    expect(billing).toContain("url.searchParams.set('tab', 'invoices')")
+    expect(billing).toContain('InvoicesTab')
+    expect(billing).toContain('/invoices/applications')
+    expect(billing).not.toContain('OrdersTab')
+    expect(billing).not.toContain('/orders/me')
+    expect(billing).not.toContain('TabsTrigger')
   })
   it('跨端契约、路由命名空间与 RN 深链同步摘除 /invoices', () => {
     const ns = JSON.parse(

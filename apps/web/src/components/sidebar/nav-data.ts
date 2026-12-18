@@ -425,7 +425,7 @@ export const TRADE_HUB_ITEMS: NavItem[] = [
   // 统一走会员定价 → /vip/details 下单。
   { href: '/pricing', labelKey: 'membershipPricing', icon: CreditCard },
   { href: '/orders', labelKey: 'orders', icon: ShoppingBag, quick: true },
-  { href: '/settings/billing?tab=invoices', labelKey: 'invoices', icon: Receipt },
+  { href: '/settings/billing', labelKey: 'invoices', icon: Receipt },
   { href: '/activities', labelKey: 'activities', icon: Gift },
   { href: '/oauth/my-authorized', labelKey: 'oauthMyAuthorized', icon: KeyRound },
   // 2026-12-17 页面治理(零入口孤儿页补登记):佣金计划页原先全站 0 入口。

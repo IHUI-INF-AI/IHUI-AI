@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=4fbc0c1d1d1bd32956c546d283924557f1932fd21e1544892ae7a7ff2b8be0d9 navigator=ae8a06c7a0bf8e4f95ff2a55e3029793a26eaf715efee610f769e434e7c1e8c6 overrides=e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4
+// inputSha256: contract=cdba808aa1edf0dea5517eac5fa5e00ce699be13bf90cdf71f4c4fb8d4d90abb navigator=ae8a06c7a0bf8e4f95ff2a55e3029793a26eaf715efee610f769e434e7c1e8c6 overrides=e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -515,6 +515,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   ImageGenTemplates: 'image-gen/templates',
   Invitations: 'invitations',
   Invite: { path: 'commission/plan', alias: ['distribution/team/:id'] },
+  Invoices: 'settings/billing',
   KnowledgeBase: 'knowledge-rag/manage',
   KnowledgeBaseEdit: { path: 'knowledge-base/edit', alias: ['knowledge-base/edit/:id'] },
   KnowledgeBaseList: 'knowledge-base',
@@ -570,7 +571,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   OfflineRecords: 'student/offline-records',
   Onboarding: 'onboarding',
   OpenClaw: 'models/openclaw',
-  Order: { path: 'orders', alias: ['settings/billing'] },
+  Order: 'orders',
   OrderDetail: 'orders/:id',
   Payment: 'learn/payment/confirm',
   PdfTools: 'tools/pdf',
