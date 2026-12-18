@@ -431,8 +431,10 @@ describe('下载 + 安装', () => {
     h.getContentUriAsync.mockResolvedValue('content://zh.ai.sq.FileSystemFileProvider/apk')
     h.startActivity.mockResolvedValue(undefined)
     let rangedUrl = ''
+    let probeTimeoutMs = 0
     ranged.impl = async (options) => {
       rangedUrl = String((options as { url?: string }).url ?? '')
+      probeTimeoutMs = Number((options as { probeTimeoutMs?: number }).probeTimeoutMs ?? 0)
       return {
         uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk`,
         bytes: 70_817_497,
@@ -452,8 +454,18 @@ describe('下载 + 安装', () => {
       `https://fast.aizhs.top:8443/downloads/mobile/ihui-ai-${LATEST_VERSION}-103402000.apk`,
     )
     expect(parts.calls).toBe(0)
+    expect(probeTimeoutMs).toBe(5000)
     expect(h.createDownloadResumable).not.toHaveBeenCalled()
     expect(mod.apkSnapshot().downloadLeg).toBe('site')
+  })
+
+  it('自建源吞吐判据:低于 8MB/s 或 3.5s 仍无足够字节 ⇒ 让路 Gitee', async () => {
+    const mod = await freshModule()
+    expect(mod.shouldSwitchOffFastLeg(1000, 1_000_000)).toBe(false) // 宽限期内不误杀
+    expect(mod.shouldSwitchOffFastLeg(2000, 4 * 1024 * 1024)).toBe(true) // 2MB/s
+    expect(mod.shouldSwitchOffFastLeg(2000, 20 * 1024 * 1024)).toBe(false) // 10MB/s
+    expect(mod.shouldSwitchOffFastLeg(3500, 0)).toBe(true) // 首片未回
+    expect(mod.shouldSwitchOffFastLeg(3500, 40 * 1024 * 1024)).toBe(false) // 11.4MB/s
   })
 
   it('自建直出源不可达 ⇒ 回退 Gitee 分片腿兜底,不抢跑原生单流', async () => {

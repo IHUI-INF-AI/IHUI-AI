@@ -262,6 +262,26 @@ describe('downloadRanged', () => {
     ).rejects.toBeInstanceOf(RangeUnsupportedError)
   })
 
+  it('probeTimeoutMs 可把首字节探针压到 5s,快速失败交给上层回退', async () => {
+    let seenTimeout = 0
+    const transport: RangeTransport = {
+      get(_url, _headers, timeoutMs) {
+        seenTimeout = timeoutMs
+        return Promise.reject(new Error('probe timeout'))
+      },
+    }
+    await expect(
+      downloadRanged({
+        url: URL,
+        uri: URI,
+        chunkBytes: CHUNK,
+        transport,
+        probeTimeoutMs: 5000,
+      }),
+    ).rejects.toThrow('probe timeout')
+    expect(seenTimeout).toBe(5000)
+  })
+
   it('单片长度不符先重试,重试成功后整包仍一致', async () => {
     let truncated = false
     const { transport } = makeTransport((start, end) => {

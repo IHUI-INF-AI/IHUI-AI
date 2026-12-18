@@ -32,6 +32,8 @@
  * 退回 200 全文,XHR 的 timeout 会直接把这条腿淘汰,不会把 85MB 拉进 JS 堆。
  */
 
+import { DIRECT_API_BASE_URL, DIRECT_WEB_BASE_URL } from './config'
+
 export type ApkLegId = 'site' | 'cn'
 
 export interface ApkLeg {
@@ -60,9 +62,12 @@ export const APK_PARTS_MANIFEST_URL = `${APK_CN_LEG_BASE}/${APK_PARTS_MANIFEST_A
  * 客户端 16 路并行实测 70,817,497 字节整包 0.67s(约 100MB/s,千兆跑满)。
  * 不引入任何付费对象存储/CDN;文件名与 scripts/publish-mobile-apk.mjs 的 versionKey 同源。
  */
-export const APK_SELF_HOSTED_ORIGIN = 'https://fast.aizhs.top:8443'
+export const APK_SELF_HOSTED_ORIGIN = (() => {
+  const configured = (DIRECT_WEB_BASE_URL || DIRECT_API_BASE_URL || '').replace(/\/+$/, '')
+  return /^https:\/\//.test(configured) ? configured : 'https://fast.aizhs.top:8443'
+})()
 
-/** 字面量白名单,与 desktop-download-leg.ts 的 RELEASE_TARGET_ALLOWED_ORIGINS 同源纪律。 */
+/** 域名白名单,与 desktop-download-leg.ts 的 RELEASE_TARGET_ALLOWED_ORIGINS 同源纪律。 */
 export const APK_LEG_ALLOWED_ORIGINS: readonly string[] = [
   // 2026-11-06: 快腿 = 阿里云 OSS 北京节点(CNAME apk.aizhs.top,签名直链)。
   // 实测单流 38–48MB/s,而站点腿(EdgeOne)单流 0.28MB/s、12 路并发封顶 3.87MB/s。

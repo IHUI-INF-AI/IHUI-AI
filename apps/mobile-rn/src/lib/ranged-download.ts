@@ -319,6 +319,11 @@ export interface RangedDownloadOptions {
   progressIntervalMs?: number
   /** 首片看门狗(默认 45s):这段时间里 0 字节到货 ⇒ 撤掉分片腿,让上层退回原生单流 */
   stallTimeoutMs?: number
+  /**
+   * 首字节探针超时(默认 30s)。自建直出源用它做快速降级:设备无 IPv6/链路不通时
+   * 5s 内就换 Gitee 分片,不把用户按在 30s 的探针等待里。
+   */
+  probeTimeoutMs?: number
 }
 
 export interface RangedDownloadResult {
@@ -340,10 +345,11 @@ async function probeTotal(
   transport: RangeTransport,
   cancellation: DownloadCancellation,
 ): Promise<number> {
+  const probeTimeout = Math.max(1000, Math.floor(opts.probeTimeoutMs ?? chunkTimeoutMs(1)))
   const res = await transport.get(
     opts.url,
     { ...(opts.headers ?? {}), Range: 'bytes=0-0' },
-    chunkTimeoutMs(1),
+    probeTimeout,
     cancellation,
   )
   if (cancellation.isCancelled) throw new DownloadCancelledError()
