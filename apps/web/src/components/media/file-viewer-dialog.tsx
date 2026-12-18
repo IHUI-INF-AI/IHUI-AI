@@ -330,7 +330,7 @@ export function FileViewerDialog({ target, onClose, annotations }: Props) {
           >
             <div className="min-h-[300px] min-w-0">
               {annotations?.error ? (
-                <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-stroke-danger-soft bg-destructive/5 px-3 py-2 text-label text-destructive">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-md bg-destructive/5 px-3 py-2 text-label text-destructive">
                   <span className="min-w-0 break-words">批注加载失败：{annotations.error}</span>
                   {annotations.onRetry ? (
                     <Button variant="outline" size="sm" onClick={annotations.onRetry}>

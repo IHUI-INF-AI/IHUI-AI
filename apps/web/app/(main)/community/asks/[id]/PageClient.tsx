@@ -254,7 +254,7 @@ export default function AskDetailPage() {
         ) : (
           <div className="space-y-2">
             {answers.map((a: AnswerItem) => (
-              <Card key={a.id} className={cn(a.isAccepted && 'border-stroke-success-soft')}>
+              <Card key={a.id}>
                 <CardContent className="min-[640px]:p-3 p-3">
                   {a.isAccepted && (
                     <span className="mb-2 inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-label font-medium text-emerald-600">

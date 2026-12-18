@@ -31,7 +31,6 @@ export function HotAppsCard({ hotApps, onNavigate }: Props) {
               key={app.id}
               variant="secondary"
               size="sm"
-              className={app.hot ? 'border-stroke-warning-soft' : undefined}
               onClick={() => onNavigate(app.href)}
             >
               {app.hot ? (
