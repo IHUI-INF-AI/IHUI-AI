@@ -37,8 +37,8 @@ import {
   Label,
 } from '@ihui/ui-react'
 
-import { AiAlert } from '@/components/ai/ai-assist'
-import { PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
+import { Empty, PageShell } from '@/components/common'
 
 interface Device {
   id: string
@@ -101,7 +101,7 @@ export default function TboxPage() {
   const [selectedId, setSelectedId] = React.useState<string | null>(null)
   const [detailOpen, setDetailOpen] = React.useState(false)
 
-  const { data, isLoading, isError, error } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['tbox-devices'],
     queryFn: () => apiOrThrow<Device[]>('/api/tbox/devices'),
   })
@@ -195,11 +195,10 @@ export default function TboxPage() {
               {field('deviceType', 'deviceType', 'tbox')}
             </div>
             {registerMutation.error && (
-              <AiAlert
-                ctx={{ channel: 'list', errorCode: 'page.edu-ai.tbox.error' }}
-                variant="danger"
-                title={t('error')}
-                description={(registerMutation.error as Error).message}
+              <ErrorState
+                message={t('error')}
+                hint={(registerMutation.error as Error).message}
+                dense
               />
             )}
             <Button type="submit" disabled={registerMutation.isPending}>
@@ -221,17 +220,15 @@ export default function TboxPage() {
             {t('loading')}
           </div>
         ) : isError ? (
-          <AiAlert
-            ctx={{ channel: 'list', errorCode: 'page.edu-ai.tbox.error' }}
-            variant="danger"
-            title={t('error')}
-            description={(error as Error).message}
+          <ErrorState
+            message={t('error')}
+            hint={(error as Error).message}
+            onRetry={() => void refetch()}
+            retryLabel="重试"
+            dense
           />
         ) : devices.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-10">
-            <Cpu className="h-8 w-8 text-muted-foreground" />
-            <p className="text-body text-muted-foreground">{t('noDevices')}</p>
-          </div>
+          <Empty icon={Cpu} title={t('noDevices')} variant="dense" />
         ) : (
           <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
             {devices.map((d) => (
@@ -293,11 +290,12 @@ export default function TboxPage() {
               {t('loading')}
             </div>
           ) : detailQuery.isError ? (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.edu-ai.tbox.error' }}
-              variant="danger"
-              title={t('error')}
-              description={(detailQuery.error as Error).message}
+            <ErrorState
+              message={t('error')}
+              hint={(detailQuery.error as Error).message}
+              onRetry={() => void detailQuery.refetch()}
+              retryLabel="重试"
+              dense
             />
           ) : detail ? (
             <div className="space-y-4 text-body">
@@ -356,11 +354,10 @@ export default function TboxPage() {
                   ))}
                 </div>
                 {commandMutation.isError && (
-                  <AiAlert
-                    ctx={{ channel: 'list', errorCode: 'page.edu-ai.tbox.error' }}
-                    variant="danger"
-                    title={t('error')}
-                    description={(commandMutation.error as Error).message}
+                  <ErrorState
+                    message={t('error')}
+                    hint={(commandMutation.error as Error).message}
+                    dense
                   />
                 )}
               </div>

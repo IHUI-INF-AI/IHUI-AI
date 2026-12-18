@@ -18,6 +18,7 @@
  * 不拿 0 冒充「一切正常」。三项全为 0 时才显示「空闲」。
  */
 
+import { useTranslations } from 'next-intl'
 import { Activity, AlertTriangle, ShieldAlert } from 'lucide-react'
 import { judgeMasterPulse } from '@ihui/shared'
 
@@ -65,6 +66,7 @@ export interface MasterStatusBarProps {
 }
 
 export function MasterStatusBar({ className, onDark }: MasterStatusBarProps) {
+  const t = useTranslations('masterStatusBar')
   // 运行/失败与驾驶舱右栏、我的任务共用一份快照；这里不再单独发请求，
   // 否则页头「空闲」、右栏「3 个在跑」会同时出现在同一屏。
   const pulse = useMasterRunPulse()
@@ -92,7 +94,7 @@ export function MasterStatusBar({ className, onDark }: MasterStatusBarProps) {
   return (
     <div className={cn('flex items-center gap-1', className)}>
       {loading ? (
-        <Tooltip content="正在读取任务状态，稍等一下">
+        <Tooltip content={t('loadingTip')}>
           <span className={cn('inline-flex items-center gap-1 text-badge leading-none', weakOnDark)}>
             <span
               className={cn(
@@ -103,18 +105,18 @@ export function MasterStatusBar({ className, onDark }: MasterStatusBarProps) {
               )}
               aria-hidden
             />
-            同步中
+            {t('syncing')}
           </span>
         </Tooltip>
       ) : unknown ? (
-        <Tooltip content="状态暂时取不到，稍后自动重试">
-          <span className={cn('text-badge leading-none', weakOnDark)}>未同步</span>
+        <Tooltip content={t('unavailableTip')}>
+          <span className={cn('text-badge leading-none', weakOnDark)}>{t('unsynced')}</span>
         </Tooltip>
       ) : quiet ? (
-        <Tooltip content="现在没有在跑的任务，也没有待确认">
+        <Tooltip content={t('quietTip')}>
           <span className={cn('inline-flex items-center gap-1 text-badge leading-none', weakOnDark)}>
             <span className="h-1.5 w-1.5 rounded-full bg-master-green" aria-hidden />
-            空闲
+            {t('quiet')}
           </span>
         </Tooltip>
       ) : (
@@ -123,7 +125,7 @@ export function MasterStatusBar({ className, onDark }: MasterStatusBarProps) {
             <StatusBadge
               icon={Activity}
               value={activeCount}
-              label={`${activeCount} 个任务在跑（含排队与暂停）`}
+              label={t('activeLabel', { count: activeCount })}
               tone="bg-master-blue-soft text-master-blue"
             />
           )}
@@ -131,7 +133,7 @@ export function MasterStatusBar({ className, onDark }: MasterStatusBarProps) {
             <StatusBadge
               icon={ShieldAlert}
               value={pendingCount}
-              label={`${pendingCount} 条申请等你确认，去主窗口「待你确认」处理`}
+              label={t('pendingLabel', { count: pendingCount })}
               tone="bg-master-gold-soft text-master-gold"
             />
           )}
@@ -139,7 +141,7 @@ export function MasterStatusBar({ className, onDark }: MasterStatusBarProps) {
             <StatusBadge
               icon={AlertTriangle}
               value={failedCount}
-              label={`24 小时内 ${failedCount} 个任务没跑成，去主窗口「我的任务」看原因`}
+              label={t('failedLabel', { count: failedCount })}
               tone="bg-master-red-soft text-master-red"
             />
           )}

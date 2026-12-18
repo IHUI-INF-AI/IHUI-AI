@@ -67,7 +67,7 @@ import {
   pickPeakWindowsForModel,
   resolveNextPeakSwitch,
 } from '../services/relay-model-peak-declaration.js'
-// P0-5 中转站计费(2026-07-29 立)
+// P0-5 网关计费(2026-07-29 立)
 import {
   checkQuota,
   recordCall,
@@ -104,7 +104,7 @@ import {
 // 格②(2026-09-26):耗时一律走单调钟出口,落库形态经唯一适配器投影
 import { startStopwatch, type ElapsedSample, type Stopwatch } from '../utils/elapsed-ms.js'
 import { persistableLatency } from '../utils/latency-persistence.js'
-// P0 中转站造血能力批次(2026-07-31 立):模型映射解析(Key 级 > 用户级 > 全局)
+// P0 网关造血能力批次(2026-07-31 立):模型映射解析(Key 级 > 用户级 > 全局)
 import { resolveModelMapping } from '../services/model-mapping-service.js'
 // P0 第二批次(2026-07-31 立):响应缓存(Redis)省钱大法,对非流式 chat completions 启用
 import {
@@ -401,11 +401,11 @@ const MODEL_SPEC_OVERRIDES = (() => {
 })()
 
 /**
- * 拉取模型列表(P0-5 中转站:优先 DB 驱动 → live → cache → fallback)。
+ * 拉取模型列表(P0-5 网关:优先 DB 驱动 → live → cache → fallback)。
  * 返回响应体 + 来源标识,由调用方写入 X-Model-Source 响应头。
  *
  * 来源优先级:
- * 1. 'db' — 从 ai_model_config_models WHERE is_relay_public=true 查询中转站已上架模型(admin 控制)
+ * 1. 'db' — 从 ai_model_config_models WHERE is_relay_public=true 查询网关已上架模型(admin 控制)
  * 2. 'live' — 从 ai-service /api/llm/models 实时拉取
  * 3. 'cache' — 命中 5min 缓存
  * 4. 'fallback' — 静态兜底清单
@@ -457,7 +457,7 @@ async function fetchModels(
   // 否则带 ?include_unavailable=1 的请求会命中默认清单的缓存。
   const cacheKey = `${userId ?? '__public__'}${includeUnavailable ? ':unavail' : ''}`
 
-  // 1. 优先 DB 驱动:查中转站已上架模型(admin 控制可见性)
+  // 1. 优先 DB 驱动:查网关已上架模型(admin 控制可见性)
   try {
     const dbModels = await dbRead
       .select({
@@ -902,17 +902,17 @@ async function streamChatCompletion(
     /** OpenAI function-calling 透传(2026-10-22) */
     tools?: unknown[]
     toolChoice?: unknown
-    /** P0-5 中转站计费:API Key id + 用户 id + prompt 文本 + 调用起始计时表 */
+    /** P0-5 网关计费:API Key id + 用户 id + prompt 文本 + 调用起始计时表 */
     apiKeyId?: string
     userId?: string
     promptText?: string
     /** 格②(2026-09-26):由 handler 起表后传入的单调钟(替代原墙钟 epoch startTime) */
     sw: Stopwatch
-    /** 计费模式:'relay'=中转站(默认) | 'byok'=BYOK(平台只收抽成) */
+    /** 计费模式:'relay'=网关(默认) | 'byok'=BYOK(平台只收抽成) */
     mode?: 'relay' | 'byok'
     /** P0 模型映射元信息(审计用,记录原始模型 + 映射后模型 + 作用域) */
     modelMappingMeta?: Record<string, unknown>
-    /** P0 中转站造血能力批次(2026-08-01):审计字段透传 */
+    /** P0 网关造血能力批次(2026-08-01):审计字段透传 */
     providerCode?: string
     clientIp?: string
     /** OpenAI 协议扩展:stream_options.include_usage=true 时追加 usage chunk */
@@ -1001,7 +1001,7 @@ async function streamChatCompletion(
   let streamCompletionTokens = 0
   /** 动态成本(2026-11-14):ai-service 链路若在 usage 回传成本(USD),同样采集 */
   let streamUpstreamCostUsd: number | null = null
-  /** P0 中转站造血能力批次(2026-08-01):TTFT + 上游 HTTP 状态码 */
+  /** P0 网关造血能力批次(2026-08-01):TTFT + 上游 HTTP 状态码 */
   /** 格②(2026-09-26):首 token 处再取一次样本(原为墙钟 epoch firstTokenTime) */
   let ttftSample: ElapsedSample | null = null
   let upstreamHttpStatus: number | null = null
@@ -1500,7 +1500,7 @@ async function streamChatCompletion(
         buffer = buffer.slice(nl + 1)
         const text = extractStreamText(line)
         if (text) {
-          // P0 中转站造血能力批次(2026-08-01):记录首 token 时间用于 TTFT
+          // P0 网关造血能力批次(2026-08-01):记录首 token 时间用于 TTFT
           // 格②(2026-09-26):改为在首 token 处 stop 一次,与总耗时各自独立成样本
           if (ttftSample === null) ttftSample = opts.sw.stop()
           responseText += text
@@ -1560,7 +1560,7 @@ async function streamChatCompletion(
     request.raw.off('close', onClose)
     raw.end()
 
-    // P0-5 中转站计费:流式结束后聚合 token 用量写入计费
+    // P0-5 网关计费:流式结束后聚合 token 用量写入计费
     if (opts.apiKeyId && opts.userId) {
       // F-679(2026-11-15):优先用上游真 usage(streamPromptTokens/streamCompletionTokens 由
       // ai-service usage 帧 / 渠道 [USAGE] 帧捕获),缺失才回退"字符 ÷ 4"估算。旧代码无条件估算,
@@ -2169,7 +2169,7 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
     const upstreamResponseFormat = protocolResult.openaiBody.response_format
     const upstreamSeed = protocolResult.openaiBody.seed as number | undefined
 
-    // P0-5 中转站计费:调用前检查 API Key 余额
+    // P0-5 网关计费:调用前检查 API Key 余额
     const apiKey = (request as FastifyRequest & { apiKey?: ApiKeyContext }).apiKey
     // 格②(2026-09-26):原 `const startTime = Date.now()` 是墙钟 epoch,换成单调钟表
     const sw = startStopwatch()
@@ -2847,7 +2847,7 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
           : {}),
       }
 
-      // P0-5 中转站计费:调用成功,记录流水 + 扣减余额(两段式:结算预扣差额)
+      // P0-5 网关计费:调用成功,记录流水 + 扣减余额(两段式:结算预扣差额)
       if (apiKey) {
         const latency = persistableLatency(sw.stop())
         recordCall({

@@ -13,7 +13,7 @@
  *
  * 数据源(基于真实 schema,非任务描述猜测):
  *   - llm_call_logs 顶层列 `cost_cents`(numeric,单位:分,2026-08-01 起由 recordCall 写入)
- *       → 中转站模式(metadata.byokMode 非 true)的平台收入
+ *       → 网关模式(metadata.byokMode 非 true)的平台收入
  *   - llm_call_logs.metadata JSONB(由 relay-billing-service.recordCall 写入):
  *       * metadata.byokMode=true   → BYOK 模式,平台抽成 = metadata.platformFeeCents(分)
  *   - users:created_at(引流)/ is_vip > 0(付费转化)
@@ -161,7 +161,7 @@ export const earningsRoutes: FastifyPluginAsync = async (server) => {
       const yesterdayEndIso = yesterdayEnd.toISOString()
 
       // 并行查 4 个指标(今日 + 昨天各一次,共 8 个查询,但用 UNION ALL 合并成 2 个查询)
-      // Q1: 今日 + 昨日 BYOK 抽成 + 中转站收入(分)
+      // Q1: 今日 + 昨日 BYOK 抽成 + 网关收入(分)
       // Q2: 今日 + 昨日 引流数 + 付费用户数 + 总用户数
       const [incomeRow] = await dbRead.execute<{
         today_byok: string | null
@@ -196,7 +196,7 @@ export const earningsRoutes: FastifyPluginAsync = async (server) => {
           END), 0) AS yesterday_relay
         FROM llm_call_logs
         -- G-790 A3(与已入库的 A1/A2 同口径):这段用 JSON 内容键 byokMode 判类别,而否定式
-        -- 那一支(byokMode IS NULL OR != 'true')不限定行族时,把任何非 BYOK 记录都算成中转站收入。
+        -- 那一支(byokMode IS NULL OR != 'true')不限定行族时,把任何非 BYOK 记录都算成网关收入。
         -- 顶层 byokMode 今天的唯一写入者 relay-billing-service.recordCall 的 apiKeyId 必填并落
         -- api_key_id 列 ⇒ 这条收窄对现存行是 no-op;防的是"明天多一个同名顶层键的写入者"混入收入,
         -- 而那种混入在条数与分面读数上全都"看起来正常"。

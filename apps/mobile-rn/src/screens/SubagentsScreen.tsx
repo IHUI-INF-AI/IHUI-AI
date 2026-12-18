@@ -15,7 +15,7 @@
  * - 端点失败时整页错误态 + 重试;支持下拉刷新。
  */
 import { rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
-import { BrandHero, SegmentedTabs } from '@ihui/rn-app'
+import { BrandHero, SegmentedTabs, ErrorState } from '@ihui/rn-app'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { Button, Refreshable } from '@ihui/ui-native'
@@ -210,12 +210,12 @@ export function SubagentsScreen() {
       </View>
 
       {error ? (
-        <View className="flex-1 items-center justify-center px-6">
-          <Text className={`mb-3 text-center text-sm ${textSecondary}`}>{error}</Text>
-          <Button variant="tertiary" size="regular" onPress={onRetry}>
-            <Text className={`text-sm ${textPrimary}`}>{t('common.retry')}</Text>
-          </Button>
-        </View>
+        <ErrorState
+          colorScheme={resolvedTheme}
+          dense
+          message={error}
+          onRetry={() => void onRetry()}
+        />
       ) : (
         <ScrollView
           contentContainerStyle={{
@@ -323,6 +323,7 @@ export function SubagentsScreen() {
                       {d.orchestration ? ` · ${d.orchestration}` : ''}
                     </Text>
                     {d.errorMessage ? (
+                      /* error-presentation-exempt: 单条派单记录自带的失败原因，属于调度数据状态而非请求提示 */
                       <Text className="mt-1 text-xs text-danger-text" numberOfLines={2}>
                         {d.errorMessage}
                       </Text>

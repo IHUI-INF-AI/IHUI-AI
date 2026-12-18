@@ -6,7 +6,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { fetchApi, getBalance, getMarginFlows, type MarginFlowItem } from '@ihui/api-client'
+import {
+  getBalance,
+  getZhihuiValueTransactions,
+  zhihuiValueSourceLabel,
+  type ZhihuiValueTransactionItem,
+} from '@ihui/api-client'
 import {
   WalletScreen as SharedWalletScreen,
   type WalletBalance,
@@ -20,54 +25,41 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
-/** 资金流水分页大小(与 web /wallet PAGE_SIZE 一致) */
+/** 智汇值流水分页大小 */
 const FLOWS_PAGE_SIZE = 20
 
-/**
- * 对齐说明:Uniapp 历史项目无独立"钱包/余额"页(资金能力分散在
- * pages/tools/token_value.vue 我的智汇值 / pagesA/top-up/index.vue 充值 / withdrawal 提现),
- * 按钮文案对齐 Uniapp:recharge=充值(top-up 标题) / withdraw=提现(withdrawal 标题)。
- * mobile-rn/shared zh-CN 暂无 wallet.* key(translate 缺 key 返回 key 本身),
- * key 就绪后此覆盖可删。
- */
+/** 统一文案：单一「智汇值」口径（1 智汇值 = 1 元 = 100 分） */
 const UNIAPP_TEXT: Record<string, string> = {
-  'wallet.title': '我的钱包',
-  'wallet.balance': '可用余额',
-  'wallet.frozen': '冻结金额',
-  'wallet.totalRecharge': '累计充值',
-  'wallet.totalWithdraw': '累计提现',
+  'wallet.title': '我的智汇值',
+  'wallet.balance': '可用智汇值',
+  'wallet.permanent': '永久余额',
+  'wallet.dailyCredit': '今日赠送',
+  'wallet.frozen': '提现冻结',
+  'wallet.totalRecharge': '累计获得',
+  'wallet.totalWithdraw': '累计消耗',
   'wallet.recharge': '充值',
   'wallet.withdraw': '提现',
   'wallet.loadFailed': '加载失败',
-  'wallet.convertTitle': '余额兑换积分',
-  'wallet.convertRule': '100 元起兑',
-  'wallet.convertAction': '兑换',
-  'wallet.converting': '兑换中…',
-  'wallet.convertMinHint': '最低 100 元，按整百兑换',
+  'wallet.flowBalance': '变动后余额',
+  'wallet.overviewTitle': '收益与提现',
+  'wallet.withdrawable': '可提现',
+  'wallet.withdrawalPending': '提现审核中',
+  'wallet.commissionTotal': '累计佣金',
+  'wallet.withdrawn': '已提现',
 }
 
 export function WalletScreen() {
   const { t, locale } = useI18n()
   const { resolvedTheme } = useTheme()
   const { user, token } = useAuth()
-  /**
-   * 登录判定单一真相源(2026-11-26 修):此前只用 `user`,当 token 已写入而 user
-   * 对象尚未回填时(小程序端 getPhoneNumber 登录即典型),流水区会误判成"未登录",
-   * 出现"余额已经显示真值、资金流水却提示登录后查看"的自相矛盾。改为 user 或
-   * token 任一存在即视为已登录,与「我的」页 store 口径一致。
-   */
   const loggedIn = Boolean(user || token)
   const navigation = useNavigation<NavigationProp>()
   const [balance, setBalance] = useState<WalletBalance | null>(null)
   const [overview, setOverview] = useState<WalletOverview | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [convertAmount, setConvertAmount] = useState('100')
-  const [converting, setConverting] = useState(false)
-  const [convertMessage, setConvertMessage] = useState<string | null>(null)
 
-  // 流水独立分区:失败只影响本卡片,不写余额 error。
-  const [flows, setFlows] = useState<MarginFlowItem[]>([])
+  const [flows, setFlows] = useState<ZhihuiValueTransactionItem[]>([])
   const [flowsTotal, setFlowsTotal] = useState(0)
   const [flowsLoading, setFlowsLoading] = useState(false)
   const [flowsLoadingMore, setFlowsLoadingMore] = useState(false)
@@ -75,7 +67,6 @@ export function WalletScreen() {
   const flowsPageRef = useRef(1)
   const flowsBusyRef = useRef(false)
 
-  // t 包装:缺失 key 的中文兜底优先,其余回落 i18n
   const uniappT = useCallback(
     (key: string, params?: Record<string, string | number>) => UNIAPP_TEXT[key] ?? t(key, params),
     [t],
@@ -98,42 +89,24 @@ export function WalletScreen() {
   const load = useCallback(async () => {
     setLoading(true)
     setError('')
-    setOverview(null)
     try {
       const res = await getBalance()
       if (!res.success || !res.data) throw new Error(res.error)
-      // 余额单位是「分」(userMargins.tokenQuantity,与 web /api/finance/margin/balance 同源;
-      // web 钱包页按 value/100 渲染),壳内投影 /100,避免共享屏 toFixed(2) 放大 100 倍。
       const d = res.data
-      // null 安全:后端缺值时保留 null ⇒ 共享屏显示 — 占位符;
-      // 不被 /100 换算强转成 0,避免静默击穿「余额为 null 显示 —」既有特性。
-      setBalance({
-        balance: Number.isFinite(d.balance) ? d.balance / 100 : null,
-        frozenBalance: Number.isFinite(d.frozenBalance) ? d.frozenBalance / 100 : null,
-        totalRecharge: Number.isFinite(d.totalRecharge) ? d.totalRecharge / 100 : null,
-        totalWithdraw: Number.isFinite(d.totalWithdraw) ? d.totalWithdraw / 100 : null,
-      } as WalletBalance)
-
-      // 统一账户总览是增益卡片：单独拉取，失败不拖垮余额主卡。
-      const overviewRes = await fetchApi<{
-        commissionTotalCents: number
-        withdrawableCents: number
-        withdrawalPendingCents: number
-        withdrawnCents: number
-      }>('/api/wallet/overview').catch(() => null)
-      if (overviewRes?.success && overviewRes.data) setOverview(overviewRes.data)
+      setBalance(d)
+      setOverview({
+        commissionTotalCents: d.commissionTotalCents,
+        withdrawableCents: d.withdrawableCents,
+        withdrawalPendingCents: d.withdrawalPendingCents,
+        withdrawnCents: d.withdrawnCents,
+      })
     } catch {
-      setError(uniappT('wallet.loadFailed'))
+      setError(t('wallet.loadFailed'))
     } finally {
       setLoading(false)
     }
-  }, [uniappT])
+  }, [t])
 
-  /**
-   * 资金流水(独立卡片;金额由共享屏按分→元渲染,行内 balanceAfter 独立展示,
-   * 不做任何与 /api/wallet 余额的相加/比对)。
-   * 未登录不发请求;append 模式按 total 边界守卫,防重复请求。
-   */
   const loadFlows = useCallback(
     async (mode: 'initial' | 'more') => {
       if (!loggedIn) return
@@ -144,9 +117,12 @@ export function WalletScreen() {
       else setFlowsLoading(true)
       setFlowsError('')
       try {
-        const res = await getMarginFlows({ page: targetPage, limit: FLOWS_PAGE_SIZE })
+        const res = await getZhihuiValueTransactions({
+          page: targetPage,
+          pageSize: FLOWS_PAGE_SIZE,
+        })
         if (!res.success) throw new Error(res.error)
-        const items = res.data?.items ?? []
+        const items = res.data?.list ?? []
         setFlows((prev) => (mode === 'more' ? [...prev, ...items] : items))
         setFlowsTotal(res.data?.total ?? 0)
         flowsPageRef.current = targetPage
@@ -156,57 +132,20 @@ export function WalletScreen() {
           setFlowsTotal(0)
           flowsPageRef.current = 1
         }
-        setFlowsError(uniappT('wallet.flowsLoadFailed'))
+        setFlowsError(t('wallet.flowsLoadFailed'))
       } finally {
         flowsBusyRef.current = false
         setFlowsLoading(false)
         setFlowsLoadingMore(false)
       }
     },
-    [loggedIn, uniappT],
+    [loggedIn, t],
   )
 
   useEffect(() => {
     void load()
   }, [load])
 
-  /** 余额兑换积分:与 Web 钱包同一端点、同一幂等键口径 */
-  const onConvert = useCallback(async () => {
-    const amount = Number.parseInt(convertAmount, 10)
-    if (!Number.isFinite(amount) || amount < 100) {
-      setConvertMessage('兑换金额不能低于 100 元')
-      return
-    }
-    setConverting(true)
-    setConvertMessage(null)
-    try {
-      const res = await fetchApi<{
-        points: number
-        pointsBalance: number
-        alreadyExchanged: boolean
-      }>('/api/wallet/convert-to-points', {
-        method: 'POST',
-        body: JSON.stringify({
-          amount,
-          idempotencyKey: `wallet-convert-${Date.now()}`,
-        }),
-      })
-      if (!res.success || !res.data) throw new Error(res.error || '兑换失败')
-      const d = res.data
-      setConvertMessage(
-        d.alreadyExchanged
-          ? '该笔兑换已处理，请勿重复提交'
-          : `兑换成功：+${d.points} 积分，当前积分 ${d.pointsBalance}`,
-      )
-      await load()
-    } catch (e) {
-      setConvertMessage(e instanceof Error && e.message ? e.message : '兑换失败，请稍后重试')
-    } finally {
-      setConverting(false)
-    }
-  }, [convertAmount, load])
-
-  // 从 App 内 WebView 充值回来时，屏未卸载但余额已变；回屏重取钱包与流水。
   const refreshOnFocus = useCallback(() => {
     void load()
     void loadFlows('initial')
@@ -215,7 +154,6 @@ export function WalletScreen() {
 
   useEffect(() => {
     if (!loggedIn) {
-      // 登录门:未登录不发起流水请求,仅由共享屏渲染占位 + 登录入口
       setFlows([])
       setFlowsTotal(0)
       setFlowsError('')
@@ -231,10 +169,11 @@ export function WalletScreen() {
     ? {
         items: flows.map((item) => ({
           id: item.id,
-          opType: item.opType,
-          quantity: item.quantity,
-          balanceAfter: item.balanceAfter,
-          remark: item.remark,
+          source: item.source,
+          sourceLabel: zhihuiValueSourceLabel(item.source),
+          amountCents: item.amountCents,
+          balanceAfterCents: item.balanceAfterCents,
+          description: item.description,
           createdAtText: fmtTime(item.createdAt),
         })),
         total: flowsTotal,
@@ -266,13 +205,6 @@ export function WalletScreen() {
         void loadFlows('more')
       }}
       onLogin={() => navigation.navigate('Login')}
-      convert={{
-        amount: convertAmount,
-        busy: converting,
-        message: convertMessage,
-        onAmountChange: setConvertAmount,
-        onSubmit: () => void onConvert(),
-      }}
     />
   )
 }

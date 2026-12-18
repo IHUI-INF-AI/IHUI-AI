@@ -12,6 +12,7 @@ import { useTranslations } from 'next-intl'
 import { ArrowLeft, Loader2 } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
+import { ErrorState } from '@/components/common/ErrorState'
 import { ResourceForm } from './ResourceForm'
 import { api, parseIdList, toIdListString } from './helpers'
 import type { Category, ResourceDetail, ResourceType } from './types'
@@ -19,6 +20,7 @@ import type { Category, ResourceDetail, ResourceType } from './types'
 export default function ResourceEditPage() {
   const router = useRouter()
   const t = useTranslations('resourcesEditPage')
+  const tc = useTranslations('common')
   const searchParams = useSearchParams()
   const id = searchParams.get('id') ?? ''
 
@@ -35,17 +37,26 @@ export default function ResourceEditPage() {
   const [fileUrl, setFileUrl] = React.useState('')
   const [formError, setFormError] = React.useState<string | null>(null)
 
-  const { data: categories } = useQuery({
+  const {
+    data: categories,
+    isError: categoriesError,
+    refetch: refetchCategories,
+  } = useQuery({
     queryKey: ['resources', 'categories'],
     queryFn: () => api<{ list: Category[] }>(`/api/resources/categories`).then((d) => d.list ?? []),
   })
 
-  const { isLoading: loadingDetail } = useQuery({
+  const {
+    isLoading: loadingDetail,
+    isError: detailFailed,
+    refetch: refetchDetail,
+  } = useQuery({
     queryKey: ['resource', 'edit', id],
     queryFn: async () => {
       if (!id) return null
       const r = await fetchApi<ResourceDetail>(`/api/resources/${id}`)
-      if (!r.success) return null
+      // 详情取不到绝不能再当"空表单"渲染:那样用户一保存就把原资源字段清空
+      if (!r.success) throw new Error(r.error || tc('loadFailed'))
       const d = r.data
       setTitle(d.title ?? '')
       setIntro(d.intro ?? '')
@@ -158,6 +169,24 @@ export default function ResourceEditPage() {
       </div>
     )
 
+  if (id && detailFailed)
+    return (
+      <div className="px-4 py-4 mx-auto w-full max-w-3xl space-y-4">
+        <Link
+          href="/resources"
+          className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          {t('backToList')}
+        </Link>
+        <ErrorState
+          message={tc('loadFailed')}
+          hint="为避免用空表单覆盖原内容，已停止加载编辑表单"
+          onRetry={() => void refetchDetail()}
+        />
+      </div>
+    )
+
   return (
     <div className="px-4 py-4 mx-auto w-full max-w-3xl space-y-4">
       <Link
@@ -171,6 +200,22 @@ export default function ResourceEditPage() {
       <h1 className="page-title">
         {id ? t('editTitle') : t('createTitle')}
       </h1>
+
+      {categoriesError && (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-2 rounded-md bg-destructive/5 px-3 py-2 text-label text-destructive"
+        >
+          <span>{tc('loadFailed')}（分类）</span>
+          <button
+            type="button"
+            onClick={() => void refetchCategories()}
+            className="shrink-0 underline underline-offset-2 hover:text-foreground"
+          >
+            {tc('retry')}
+          </button>
+        </div>
+      )}
 
       <ResourceForm
         title={title}

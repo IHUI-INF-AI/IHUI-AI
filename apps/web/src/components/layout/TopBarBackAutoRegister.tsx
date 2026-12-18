@@ -23,7 +23,7 @@ import { useTopBarBackStore } from '@/stores/topbar-back'
  *   (React 自底向上),已有人注册时本组件让位不覆盖;页面撤回后自然回落
  *
  * 免返回前缀(公开分享/认证/h5 壳,非"工作区子页"语义):
- * /sso、/h5、/share(含 /chat/share、/business-card/share、/ai-world/share)。
+ * /sso、/h5、/share(含 /chat/share、/business-card/share、/news/ai-world/share)。
  * 认证路由(/login、/forgot-password、/callback、/apple、/google、/forbidden、/status)
  * 路径深度均 < 2,天然不触发;/login 在 GlobalShell 早退分支,本组件不挂载。
  *
@@ -37,7 +37,7 @@ export const EXEMPT_PREFIXES = [
   '/share',
   '/chat/share',
   '/business-card/share',
-  '/ai-world/share',
+  '/news/ai-world/share',
   '/m',
   '/p',
   '/s',

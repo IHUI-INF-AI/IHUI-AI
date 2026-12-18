@@ -21,7 +21,6 @@ import { FlatList, StyleSheet, Text, View, type ListRenderItem } from 'react-nat
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
-  ELEVATION_STEPS,
   rnSpacing,
   rnType,
   rnRadiusFor,
@@ -76,7 +75,7 @@ function keyExtractor(item: AgentShopItem, index: number): string {
 function ShopAvatar({ name, avatar }: { name: string; avatar?: string }): React.JSX.Element {
   return (
     <Avatar
-      size={'xl'}
+      size={60}
       name={name}
       source={avatar ? { uri: avatar } : undefined}
       textColor={tokens.text.primary}
@@ -242,8 +241,6 @@ const styles = StyleSheet.create({
     ...cardSurface(tokens),
     flexDirection: 'row',
     padding: rnSpacing.md,
-    // 投影:列表卡片 → 档位 sm(原 1/.05/3 + elevation 2,视觉即 sm)
-    ...ELEVATION_STEPS.sm,
   },
   cardTop: {
     alignItems: 'flex-start',

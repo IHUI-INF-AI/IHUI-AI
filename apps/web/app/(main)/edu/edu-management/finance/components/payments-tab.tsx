@@ -5,6 +5,7 @@
 'use client'
 
 import { Loader2, Plus } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
 
 import {
   Badge,
@@ -21,9 +22,9 @@ import {
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Alert } from '@/components/feedback'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 
-import { paymentMethodLabel } from '../constants'
+import { paymentMethodLabelKey } from '../constants'
 
 export interface PaymentSummaryView {
   totalIncome: number
@@ -61,12 +62,14 @@ interface ClassOption {
 }
 
 const PAYMENT_STATUSES = [
-  { value: 'paid', label: '已支付', color: 'bg-green-500' },
-  { value: 'refunded', label: '已退款', color: 'bg-gray-500' },
-  { value: 'cancelled', label: '已取消', color: 'bg-red-500' },
+  { value: 'paid', labelKey: 'statusPaid', color: 'bg-green-500' },
+  { value: 'refunded', labelKey: 'statusRefunded', color: 'bg-gray-500' },
+  { value: 'cancelled', labelKey: 'statusCancelled', color: 'bg-red-500' },
 ] as const
 
-const PAYMENT_STATUS_MAP = new Map<string, string>(PAYMENT_STATUSES.map((s) => [s.value, s.label]))
+const PAYMENT_STATUS_KEYS = new Map<string, string>(
+  PAYMENT_STATUSES.map((s) => [s.value, s.labelKey]),
+)
 const PAYMENT_STATUS_COLOR_MAP = new Map<string, string>(
   PAYMENT_STATUSES.map((s) => [s.value, s.color]),
 )
@@ -111,22 +114,24 @@ export function PaymentsTab({
   onAdd: () => void
   onVoid: (payment: PaymentRow) => void
 }) {
+  const t = useTranslations('eduFinance')
+  const locale = useLocale()
   return (
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-body font-medium text-muted-foreground">总收入</CardTitle>
+            <CardTitle className="text-body font-medium text-muted-foreground">{t('totalIncome')}</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-display font-bold text-green-600">
-              {summary?.totalIncome?.toLocaleString() ?? '-'}
+              {summary?.totalIncome?.toLocaleString(locale) ?? '-'}
             </p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-body font-medium text-muted-foreground">已缴费人数</CardTitle>
+            <CardTitle className="text-body font-medium text-muted-foreground">{t('paidStudents')}</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-display font-bold">{summary?.paidStudentCount ?? '-'}</p>
@@ -134,7 +139,7 @@ export function PaymentsTab({
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-body font-medium text-muted-foreground">欠费人数</CardTitle>
+            <CardTitle className="text-body font-medium text-muted-foreground">{t('arrearsStudents')}</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-display font-bold text-orange-500">
@@ -144,11 +149,11 @@ export function PaymentsTab({
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-body font-medium text-muted-foreground">欠费总额</CardTitle>
+            <CardTitle className="text-body font-medium text-muted-foreground">{t('arrearsTotal')}</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-display font-bold text-red-500">
-              {summary?.arrearsTotal?.toLocaleString() ?? '-'}
+              {summary?.arrearsTotal?.toLocaleString(locale) ?? '-'}
             </p>
           </CardContent>
         </Card>
@@ -158,10 +163,10 @@ export function PaymentsTab({
         <CardContent className="min-[640px]:p-3 flex flex-wrap items-center gap-3 p-3">
           <Select value={classFilter} onValueChange={(v) => onClassFilterChange(v === 'all' ? '' : v)}>
             <SelectTrigger className="w-36">
-              <SelectValue placeholder="全部班级" />
+              <SelectValue placeholder={t('allClasses')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">全部班级</SelectItem>
+              <SelectItem value="all">{t('allClasses')}</SelectItem>
               {classes.map((c) => (
                 <SelectItem key={c.id} value={c.id}>
                   {c.name}
@@ -174,25 +179,25 @@ export function PaymentsTab({
             onValueChange={(v) => onStatusFilterChange(v === 'all' ? '' : v)}
           >
             <SelectTrigger className="w-32">
-              <SelectValue placeholder="全部状态" />
+              <SelectValue placeholder={t('allStatuses')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">全部状态</SelectItem>
+              <SelectItem value="all">{t('allStatuses')}</SelectItem>
               {PAYMENT_STATUSES.map((s) => (
                 <SelectItem key={s.value} value={s.value}>
-                  {s.label}
+                  {t(s.labelKey)}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
           <Button size="sm" onClick={onAdd}>
             <Plus className="mr-1 h-3.5 w-3.5" />
-            添加缴费
+            {t('addPayment')}
           </Button>
           {isLoading && (
             <div className="ml-auto flex items-center text-label text-muted-foreground">
               <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
-              加载中...
+              {t('loading')}
             </div>
           )}
         </CardContent>
@@ -202,28 +207,27 @@ export function PaymentsTab({
       {unattributedCount > 0 && (
         <Alert
           variant="warning"
-          title={`有 ${unattributedCount} 笔缴费流水没有挂到期次（合计 ${unattributedAmount.toLocaleString()} 元）`}
-          description="这些流水不计入任何期次的已缴额，也不会被催缴覆盖。请撤销错录的流水，或按正确期次重新登记缴费。"
+          title={t('unattributedTitle', {
+            count: unattributedCount,
+            amount: unattributedAmount.toLocaleString(locale),
+          })}
+          description={t('unattributedDesc')}
         />
       )}
 
       {isError ? (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.edu-management.finance.error' }}
-          variant="danger"
-          description="加载缴费记录失败，请稍后重试"
-        />
+        <ErrorState message={t('paymentLoadFailed')} dense />
       ) : isLoading ? (
         <Card>
           <CardContent className="flex items-center justify-center py-12 text-muted-foreground">
             <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-            加载缴费记录...
+            {t('loadingPayments')}
           </CardContent>
         </Card>
       ) : payments.length === 0 ? (
         <Card>
           <CardContent className="py-12 text-center text-body text-muted-foreground">
-            暂无缴费记录
+            {t('noPayments')}
           </CardContent>
         </Card>
       ) : (
@@ -233,21 +237,21 @@ export function PaymentsTab({
               <table className="w-full text-body">
                 <thead>
                   <tr className="bg-muted/40">
-                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">学员</th>
-                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">班级</th>
+                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">{t('student')}</th>
+                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">{t('classLabel')}</th>
                     <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                      费用名称
+                      {t('colFeeName')}
                     </th>
-                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">金额</th>
+                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">{t('amount')}</th>
                     <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                      缴费日期
+                      {t('colPaymentDate')}
                     </th>
                     <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                      缴费方式
+                      {t('colPaymentMethod')}
                     </th>
-                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">状态</th>
-                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">收据号</th>
-                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">操作</th>
+                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">{t('status')}</th>
+                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">{t('colReceiptNo')}</th>
+                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">{t('colActions')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -256,10 +260,12 @@ export function PaymentsTab({
                       <td className="px-4 py-3 text-label font-medium">{p.studentName}</td>
                       <td className="px-4 py-3 text-label">{p.className}</td>
                       <td className="px-4 py-3 text-label">{p.feeName}</td>
-                      <td className="px-4 py-3 text-label font-medium">{p.amount.toLocaleString()}</td>
+                      <td className="px-4 py-3 text-label font-medium">{p.amount.toLocaleString(locale)}</td>
                       <td className="px-4 py-3 text-label">{p.paymentDate}</td>
                       <td className="px-4 py-3 text-label text-muted-foreground">
-                        {paymentMethodLabel(p.paymentMethod)}
+                        {paymentMethodLabelKey(p.paymentMethod)
+                          ? t(paymentMethodLabelKey(p.paymentMethod)!)
+                          : p.paymentMethod}
                       </td>
                       <td className="px-4 py-3">
                         <Badge
@@ -269,7 +275,7 @@ export function PaymentsTab({
                             PAYMENT_STATUS_COLOR_MAP.get(p.status) ?? 'bg-gray-500',
                           )}
                         >
-                          {PAYMENT_STATUS_MAP.get(p.status) ?? p.status}
+                          {PAYMENT_STATUS_KEYS.get(p.status) ? t(PAYMENT_STATUS_KEYS.get(p.status)!) : p.status}
                         </Badge>
                       </td>
                       <td className="px-4 py-3 text-label text-muted-foreground">
@@ -282,7 +288,7 @@ export function PaymentsTab({
                           disabled={voidPending}
                           onClick={() => onVoid(p)}
                         >
-                          撤销
+                          {t('void')}
                         </button>
                       </td>
                     </tr>
@@ -299,27 +305,27 @@ export function PaymentsTab({
         <Card>
           <CardContent className="p-0">
             <div className="bg-muted/40 px-4 py-3 text-label text-muted-foreground">
-              历史账 · 遗留课程平台（只读，共 {legacyTotal} 条；不参与欠费与汇总口径）
+              {t('legacyHeading', { count: legacyTotal })}
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-body">
                 <thead>
                   <tr className="bg-muted/40">
-                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">来源</th>
+                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">{t('legacyColSource')}</th>
                     <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                      旧平台用户
+                      {t('legacyColUser')}
                     </th>
                     <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                      课程ID
+                      {t('legacyColCourseId')}
                     </th>
-                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">单号</th>
-                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">金额</th>
+                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">{t('legacyColOrderNo')}</th>
+                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">{t('amount')}</th>
                     <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                      支付时间
+                      {t('legacyColPayTime')}
                     </th>
-                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">状态</th>
+                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">{t('status')}</th>
                     <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                      操作日志
+                      {t('legacyColLogs')}
                     </th>
                   </tr>
                 </thead>
@@ -328,7 +334,7 @@ export function PaymentsTab({
                     <tr key={p.payId} className="hover:bg-muted/30">
                       <td className="px-4 py-3">
                         <Badge variant="secondary" className="text-size-badge bg-gray-500 text-white">
-                          遗留
+                          {t('legacyBadge')}
                         </Badge>
                       </td>
                       <td className="px-4 py-3 font-mono text-label">{p.userUuid}</td>
@@ -337,7 +343,7 @@ export function PaymentsTab({
                         {p.orderNo || '-'}
                       </td>
                       <td className="px-4 py-3 text-label font-medium">
-                        {p.amount.toLocaleString()}
+                        {p.amount.toLocaleString(locale)}
                       </td>
                       <td className="px-4 py-3 text-label text-muted-foreground">
                         {p.createTime ? p.createTime.slice(0, 19).replace('T', ' ') : '-'}

@@ -195,9 +195,9 @@ function VoiceInputBase(
       setRecording(false)
       if (hasMediaRecorder()) {
         setMode('fallback')
-        setError(t('voiceInputNativeFallback') || '浏览器语音服务不可用,已切换本地转写,请重试')
+        setError(t('voiceInputNativeFallback'))
       } else {
-        setError(t('voiceInputError') || '语音识别不可用,请检查网络或换用 Chrome/Edge')
+        setError(t('voiceInputError'))
       }
     }
     recognition.onend = () => {
@@ -296,7 +296,7 @@ function VoiceInputBase(
           segFailRef.current++
           // 单段失败不中断整次输入;401/403 提示登录过期,其余静默续传
           if (e instanceof VoiceSttHttpError && (e.status === 401 || e.status === 403)) {
-            setError(t('voiceInputUnauthorized') || '登录已过期,请刷新页面后重试')
+            setError(t('voiceInputUnauthorized'))
           }
         }
       }
@@ -311,9 +311,9 @@ function VoiceInputBase(
         mediaRecorderRef.current = null
         setRecording(false)
         if (segDoneRef.current === 0 && segFailRef.current === 0) {
-          setError(t('voiceInputEmpty') || '未识别到语音内容,请靠近麦克风后重试')
+          setError(t('voiceInputEmpty'))
         } else if (segFailRef.current > 0 && segDoneRef.current === 0) {
-          setError(t('voiceInputSttFailed') || '转写失败,请稍后重试或检查本地语音服务')
+          setError(t('voiceInputSttFailed'))
         }
       }
     }

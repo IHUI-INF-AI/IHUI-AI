@@ -9,7 +9,7 @@
  * 一长串静态别名，深链打开不产生路由参数，屏幕上真机看到的是「点直播管理 → 掉进驾驶舱」
  * 这种悄悄错页。pathOfDeepLink 负责把原始 URL 的段还原出来，这里的用例钉住：
  *   ① 三种前缀（ihui:// / https://aizhs.top / localhost）都能剥出同一段；
- *   ② 多段路径不被截断（admin/edu/course/audit 必须整段留着）；
+ *   ② 多段路径不被截断（admin/edu/course/pay 必须整段留着）；
  *   ③ 查询串与锚点不混进结果；
  *   ④ 空串 / 只有 scheme 的脏输入返回 null，不返回 '' 让调用方误判。
  */
@@ -40,7 +40,7 @@ describe('pathOfDeepLink：从原始 URL 还原路由段', () => {
   })
 
   it('多段路径整段保留，不许截成一段', () => {
-    expect(pathOfDeepLink('ihui://admin/edu/course/audit')).toBe('admin/edu/course/audit')
+    expect(pathOfDeepLink('ihui://admin/edu/course/pay')).toBe('admin/edu/course/pay')
     expect(pathOfDeepLink('ihui://developer/relay/keys')).toBe('developer/relay/keys')
   })
 
@@ -64,7 +64,7 @@ describe('pathOfDeepLink：从原始 URL 还原路由段', () => {
 describe('subPathOfDeepLink：取某父段下的子段', () => {
   it('单段与多段都能取到', () => {
     expect(subPathOfDeepLink('admin/live', 'admin')).toBe('live')
-    expect(subPathOfDeepLink('admin/edu/course/audit', 'admin')).toBe('edu/course/audit')
+    expect(subPathOfDeepLink('admin/edu/course/pay', 'admin')).toBe('edu/course/audit')
   })
 
   it('不匹配 / 只有父段 / 空输入一律 null', () => {
@@ -101,3 +101,4 @@ describe('未登录暂存深链：deferDeepLinkForAuth / takeDeferredDeepLink', 
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+

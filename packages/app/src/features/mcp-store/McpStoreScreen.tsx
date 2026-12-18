@@ -217,6 +217,7 @@ export function McpStoreScreen({
                     ) : null}
                   </View>
                   {item.lastError ? (
+                    /* error-presentation-exempt: 单个 MCP 条目卡片内的最近一次同步失败详情，属于同步历史数据而非请求提示 */
                     <Text style={styles.itemSyncIssue}>{item.lastError}</Text>
                   ) : null}
 
@@ -290,7 +291,7 @@ function createStyles(tk: AppThemeTokens) {
     bodyContent: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     card: {
       ...cardSurface(tk),
-      marginBottom: rnSpacing.md,
+      marginBottom: rnSpacingFor.cardGap,
       padding: rnSpacingFor.cardPad,
     },
     cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

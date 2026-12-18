@@ -15,7 +15,7 @@ import {
 } from 'drizzle-orm/pg-core'
 
 /**
- * 中转站渠道分组表(2026-07-31 立,#4 #6 合并任务)。
+ * 网关渠道分组表(2026-07-31 立,#4 #6 合并任务)。
  *
  * 一个渠道组聚合多个 ai_relay_key_pool 条目,提供:
  * - 负载均衡策略:weight(加权随机)/ round-robin(轮询)/ least-latency(最少延迟)

@@ -24,6 +24,7 @@ import {
   Store,
 } from 'lucide-react-native'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
+import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { Button, Refreshable, Tappable } from '@ihui/ui-native'
 import {
   applyListingMetric,
@@ -50,6 +51,7 @@ import { BrandHero } from '../../components/BrandHero'
 import { TextField } from '../../components/TextField'
 import { getTokens } from '../../theme/tokens'
 import { createMasterOpsStyles } from './master-ops-styles'
+import { FieldError } from '../../components/FieldError'
 
 export interface MasterMonetizeScreenProps {
   colorScheme: 'light' | 'dark'
@@ -287,7 +289,7 @@ export function MasterMonetizeScreen({
             accessibilityLabel="重新读产物与上架记录"
             hitSlop={8}
           >
-            <RefreshCw size={ICON_SIZES['4xl']} color={tk.text.medium} />
+            <RefreshCw size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.medium} />
           </Button>
         ) : undefined
       }
@@ -301,9 +303,9 @@ export function MasterMonetizeScreen({
       />
       <View style={styles.body} testID={testID}>
         <ScrollView
+          keyboardShouldPersistTaps="handled"
           style={styles.scroll}
           contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
           refreshControl={
             onRefresh ? <Refreshable refreshing={loading} onRefresh={handleRefresh} /> : undefined
           }
@@ -441,7 +443,10 @@ export function MasterMonetizeScreen({
                 <Text style={styles.subNote}>这次没生成出草案，稍后再试一次。</Text>
               ) : null}
               {draftState.status === 'error' ? (
-                <Text style={styles.errorText}>生成上架草案没成功，稍后再试一次。</Text>
+                <FieldError
+                  colorScheme={colorScheme}
+                  message={'生成上架草案没成功，稍后再试一次。'}
+                />
               ) : null}
               {draftState.status === 'ok' ? (
                 <View style={styles.section}>
@@ -635,9 +640,10 @@ export function MasterMonetizeScreen({
             </View>
             {metricMsg ? <Text style={styles.subNote}>{metricMsg}</Text> : null}
             {metrics.status === 'error' ? (
-              <Text style={styles.errorText}>
-                上架数据暂时读不到 —— 这不是没记过；先点右上角刷新再试。
-              </Text>
+              <FieldError
+                colorScheme={colorScheme}
+                message={'上架数据暂时读不到 —— 这不是没记过；先点右上角刷新再试。'}
+              />
             ) : null}
             {metrics.status === 'ok' ? (
               <View style={styles.mutedBox}>

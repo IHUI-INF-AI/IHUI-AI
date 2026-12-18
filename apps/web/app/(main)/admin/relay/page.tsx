@@ -79,7 +79,7 @@ const STATS = [
   },
 ]
 
-/** 中转站全部分区:此前枢纽页只链了 4 个子页,其余 15 个只能手输地址。 */
+/** 网关全部分区:此前枢纽页只链了 4 个子页,其余 15 个只能手输地址。 */
 const RELAY_SUB_PAGES = [
   { href: '/admin/relay/channels', label: '渠道' },
   { href: '/admin/relay/models', label: '模型' },
@@ -257,7 +257,7 @@ export default function AdminRelayOverviewPage() {
       <div>
         <AdminPageTitle className="flex items-center gap-2">
           <Server className="h-6 w-6 text-primary" />
-          模型中转站
+          模型网关
         </AdminPageTitle>
         <p className="page-subtitle">
           统一管理上游厂商模型上架、Key 池调度、动态发现审批与调用日志

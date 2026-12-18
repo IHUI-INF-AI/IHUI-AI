@@ -6,6 +6,7 @@
 
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useLocale, useTranslations } from 'next-intl'
 import {
   Plus,
   Loader2,
@@ -61,11 +62,11 @@ import {
   TabsContent,
 } from '@ihui/ui-react'
 import { confirmDialog } from '@/components/feedback'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 
 /* ─── Types ─── */
 
-import {
+import type {
   TuitionStandard,
   PaymentRecord,
   PaymentSummary,
@@ -77,12 +78,16 @@ import {
   RosterItem,
   FeeReminder,
   ReminderStats,
-  BILLING_CYCLE_MAP,
-  TUITION_STATUS_MAP,
+} from './finance-shared'
+import {
+  BILLING_CYCLE_KEYS,
+  TUITION_STATUS_KEYS,
   TUITION_STATUS_COLOR_MAP,
 } from './finance-shared'
 
 export default function FinancePage() {
+  const t = useTranslations('eduFinance')
+  const locale = useLocale()
   const queryClient = useQueryClient()
 
   /* ── State ── */
@@ -375,11 +380,11 @@ export default function FinancePage() {
   const handleAddPayment = async (data: PaymentFormData) => {
     try {
       await createPayment.mutateAsync(data)
-      toast.success('缴费已登记,欠费数字已同步重算')
+      toast.success(t('paymentAdded'))
     } catch (err) {
       // 后端 400 的文案本身就在教操作者怎么补救(例如"请重新选择期次"),
       // 必须原样递到脸上 —— 否则表现是"点了没反应",而这一格此前正是这样坏掉的。
-      toast.error(err instanceof Error ? err.message : '缴费登记失败')
+      toast.error(err instanceof Error ? err.message : t('paymentAddFailed'))
       throw err
     }
   }
@@ -388,25 +393,26 @@ export default function FinancePage() {
     const res = await createRefund.mutateAsync(data)
     // 无归属退费 = 退了钱但任何期次的已缴额都没动,必须当场点名,不等对账。
     if (res.unattributed)
-      toast.warning(
-        '这笔退费没有挂到期次(未关联缴费流水,且该学员在该班有多条报名),不会从任何期次的已缴额中扣减',
-      )
+      toast.warning(t('refundUnattributed'))
   }
 
   const handleVoidPayment = async (p: PaymentRow) => {
     const ok = await confirmDialog({
-      title: '撤销缴费',
-      content: `撤销 ${p.studentName} 的缴费 ${p.amount.toLocaleString()} 元?撤销后该笔流水作废,对应期次的已缴额与欠费会立即重算。`,
-      confirmText: '撤销',
+      title: t('voidTitle'),
+      content: t('voidContent', {
+        student: p.studentName,
+        amount: p.amount.toLocaleString(locale),
+      }),
+      confirmText: t('voidConfirm'),
       variant: 'danger',
     })
     if (!ok) return
     try {
       const res = await voidPayment.mutateAsync(p.id)
-      toast.success('缴费已撤销,账目已重算')
-      if (res.unattributed) toast.warning('该流水原本就没有挂到期次,撤销不改变任何期次的账目')
+      toast.success(t('voidSuccess'))
+      if (res.unattributed) toast.warning(t('voidUnattributed'))
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '撤销缴费失败')
+      toast.error(err instanceof Error ? err.message : t('voidFailed'))
     }
   }
 
@@ -441,24 +447,31 @@ export default function FinancePage() {
       // 2026-09-19: 展示发送结果,含微信订阅消息实际推送条数(未授权/未订阅的家长会被跳过)
       // 2026-09-30: 短信通道当场读出四档(送达/未留手机号/服务未配置/失败) —— 只报总数时,
       // "发出去了 0 条"与"服务端没配短信模板"在 toast 上同形,真因要等翻报表才知道。
-      const wxPart = reminderChannel === 'wechat' ? `，微信推送 ${res.wxSent} 条` : ''
+      const wxPart = reminderChannel === 'wechat' ? t('wxPart', { n: res.wxSent }) : ''
       const smsTally =
         reminderChannel === 'sms' && res.sms
           ? [
-              res.sms.sent > 0 ? `短信送达 ${res.sms.sent} 条` : '',
-              res.sms.no_phone > 0 ? `${res.sms.no_phone} 条收件人未留手机号` : '',
+              res.sms.sent > 0 ? t('smsSent', { n: res.sms.sent }) : '',
+              res.sms.no_phone > 0 ? t('smsNoPhone', { n: res.sms.no_phone }) : '',
               res.sms.not_configured > 0
-                ? `${res.sms.not_configured} 条因短信服务未配置未发出`
+                ? t('smsNotConfigured', { n: res.sms.not_configured })
                 : '',
-              res.sms.failed > 0 ? `${res.sms.failed} 条发送失败` : '',
+              res.sms.failed > 0 ? t('smsFailed', { n: res.sms.failed }) : '',
             ].filter(Boolean)
           : []
-      const smsPart = smsTally.length ? `（${smsTally.join('，')}）` : ''
-      const skippedPart = res.skipped.length > 0 ? `，跳过 ${res.skipped.length} 条` : ''
+      const smsPart = smsTally.length
+        ? `(${smsTally.join(t('listSeparator'))})`
+        : ''
+      const skippedPart = res.skipped.length > 0 ? t('skippedPart', { n: res.skipped.length }) : ''
       if (res.sent > 0) {
-        toast.success(`催费已发送 ${res.sent} 条${wxPart}${smsPart}${skippedPart}`)
+        toast.success(
+          t('reminderSentSummary', {
+            count: res.sent,
+            extra: `${wxPart}${smsPart}${skippedPart}`,
+          }),
+        )
       } else {
-        toast.warning(`没有成功发送的催费${smsPart}${skippedPart}`)
+        toast.warning(t('reminderNoneSummary', { extra: `${smsPart}${skippedPart}` }))
       }
     } finally {
       setSendingReminder(false)
@@ -469,8 +482,8 @@ export default function FinancePage() {
     // 2026-11-16 接入统一子功能页外壳:BackButton + 手写 header 收编为页头卡,自动带上「教育」返回 chip。
     // 本页无 i18n 命名空间,标题沿用页面既有文案(仅迁移,不新增硬编码中文)。
     <FeaturePageShell
-      title="财务管理"
-      description="管理学费标准、缴费记录和退费申请"
+      title={t('financeTitle')}
+      description={t('financeDesc')}
       icon={Wallet}
       domain="edu"
     >
@@ -478,23 +491,23 @@ export default function FinancePage() {
         <TabsList>
           <TabsTrigger value="tuition">
             <Wallet className="mr-1.5 h-4 w-4" />
-            学费标准
+            {t('tabTuition')}
           </TabsTrigger>
           <TabsTrigger value="payments">
             <DollarSign className="mr-1.5 h-4 w-4" />
-            缴费记录
+            {t('tabPayments')}
           </TabsTrigger>
           <TabsTrigger value="refunds">
             <TrendingUp className="mr-1.5 h-4 w-4" />
-            退费管理
+            {t('tabRefunds')}
           </TabsTrigger>
           <TabsTrigger value="schedules">
             <CalendarDays className="mr-1.5 h-4 w-4" />
-            账期管理
+            {t('tabSchedules')}
           </TabsTrigger>
           <TabsTrigger value="reminders">
             <Bell className="mr-1.5 h-4 w-4" />
-            催费管理
+            {t('tabReminders')}
           </TabsTrigger>
         </TabsList>
 
@@ -510,34 +523,35 @@ export default function FinancePage() {
                 }}
               >
                 <Plus className="mr-1 h-3.5 w-3.5" />
-                添加学费标准
+                {t('addTuition')}
               </Button>
               {tuitionQuery.isLoading && (
                 <div className="ml-auto flex items-center text-label text-muted-foreground">
                   <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
-                  加载中...
+                  {t('loading')}
                 </div>
               )}
             </CardContent>
           </Card>
 
           {tuitionQuery.error ? (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.edu-management.finance.error' }}
-              variant="danger"
-              description="加载学费标准失败，请稍后重试"
+            <ErrorState
+              message={t('tuitionLoadFailed')}
+              onRetry={() => void tuitionQuery.refetch()}
+              retryLabel={t('retry')}
+              dense
             />
           ) : tuitionQuery.isLoading ? (
             <Card>
               <CardContent className="flex items-center justify-center py-12 text-muted-foreground">
                 <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                加载学费标准...
+                {t('loadingTuition')}
               </CardContent>
             </Card>
           ) : tuitions.length === 0 ? (
             <Card>
               <CardContent className="py-12 text-center text-body text-muted-foreground">
-                暂无学费标准
+                {t('noTuition')}
               </CardContent>
             </Card>
           ) : (
@@ -548,53 +562,57 @@ export default function FinancePage() {
                     <thead>
                       <tr className="bg-muted/40">
                         <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                          班级
+                          {t('classLabel')}
                         </th>
                         <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                          学期
+                          {t('termLabel')}
                         </th>
                         <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                          费用名称
+                          {t('feeName')}
                         </th>
                         <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                          金额
+                          {t('amount')}
                         </th>
                         <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                          计费周期
+                          {t('billingCycle')}
                         </th>
                         <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                          生效日期
+                          {t('effectiveDate')}
                         </th>
                         <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                          状态
+                          {t('status')}
                         </th>
                         <th className="px-4 py-3 text-right font-medium text-muted-foreground">
-                          操作
+                          {t('actions')}
                         </th>
                       </tr>
                     </thead>
                     <tbody>
-                      {tuitions.map((t) => (
-                        <tr key={t.id} className="hover:bg-muted/30">
-                          <td className="px-4 py-3 text-label">{t.className}</td>
+                      {tuitions.map((item) => (
+                        <tr key={item.id} className="hover:bg-muted/30">
+                          <td className="px-4 py-3 text-label">{item.className}</td>
                           <td className="px-4 py-3 text-label text-muted-foreground">
-                            {t.termName}
+                            {item.termName}
                           </td>
-                          <td className="px-4 py-3 text-label font-medium">{t.feeName}</td>
-                          <td className="px-4 py-3 text-label">{t.amount.toLocaleString()}</td>
+                          <td className="px-4 py-3 text-label font-medium">{item.feeName}</td>
+                          <td className="px-4 py-3 text-label">{item.amount.toLocaleString(locale)}</td>
                           <td className="px-4 py-3 text-label text-muted-foreground">
-                            {BILLING_CYCLE_MAP.get(t.billingCycle) ?? t.billingCycle}
+                            {BILLING_CYCLE_KEYS.get(item.billingCycle)
+                              ? t(BILLING_CYCLE_KEYS.get(item.billingCycle)!)
+                              : item.billingCycle}
                           </td>
-                          <td className="px-4 py-3 text-label">{t.effectiveDate}</td>
+                          <td className="px-4 py-3 text-label">{item.effectiveDate}</td>
                           <td className="px-4 py-3">
                             <Badge
                               variant="secondary"
                               className={cn(
                                 'text-size-badge text-white',
-                                TUITION_STATUS_COLOR_MAP.get(t.status) ?? 'bg-gray-500',
+                                TUITION_STATUS_COLOR_MAP.get(item.status) ?? 'bg-gray-500',
                               )}
                             >
-                              {TUITION_STATUS_MAP.get(t.status) ?? t.status}
+                              {TUITION_STATUS_KEYS.get(item.status)
+                                ? t(TUITION_STATUS_KEYS.get(item.status)!)
+                                : item.status}
                             </Badge>
                           </td>
                           <td className="px-4 py-3 text-right">
@@ -604,22 +622,22 @@ export default function FinancePage() {
                                 size="xs"
                                 className="text-label"
                                 onClick={() => {
-                                  setEditingTuition(t)
+                                  setEditingTuition(item)
                                   setTuitionDialogOpen(true)
                                 }}
                               >
                                 <Pencil className="mr-1 h-3 w-3" />
-                                编辑
+                                {t('edit')}
                               </Button>
                               <Button
                                 variant="ghost"
                                 size="xs"
                                 className="text-label text-red-500"
-                                onClick={() => deleteTuition.mutate(t.id)}
+                                onClick={() => deleteTuition.mutate(item.id)}
                                 disabled={deleteTuition.isPending}
                               >
                                 <Trash2 className="mr-1 h-3 w-3" />
-                                删除
+                                {t('delete')}
                               </Button>
                             </div>
                           </td>

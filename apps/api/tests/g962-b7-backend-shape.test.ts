@@ -90,7 +90,7 @@ describe('G-962 批 7 补后端注册的路由形状', () => {
 
   beforeAll(async () => {
     // 与 apps/api/src/routes/index.ts 同款前缀
-    await server.register(gamificationRoutes, { prefix: '/api' })
+    await server.register(gamificationRoutes, { prefix: '/api/zhihui-value' })
     await server.register(adminOrderRoutes, { prefix: '/api/admin' })
     await server.register(resourceRoutes, { prefix: '/api' })
     await server.register(messageRoutes, { prefix: '/api' })
@@ -109,7 +109,7 @@ describe('G-962 批 7 补后端注册的路由形状', () => {
     ['E-119', 'POST', '/api/admin/orders'],
     ['E-120', 'POST', '/api/agents'],
     ['B8', 'GET', '/api/message/group'],
-    ['B11', 'GET', '/api/points/records'],
+    ['B11', 'GET', '/api/zhihui-value/checkin/today'],
     ['B12', 'PUT', '/api/auth/me'],
     ['B13', 'GET', '/api/vip-compare'],
   ]

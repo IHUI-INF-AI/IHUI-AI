@@ -8,7 +8,7 @@
  * 端点:
  * 1. POST /developer/relay/keys/bulk — 批量编辑(限流/过期/IP 黑白名单/三窗口限额)
  *
- * 独立文件原因:与 developer-relay.ts(用户侧中转站端点)并行开发,避免同文件冲突;
+ * 独立文件原因:与 developer-relay.ts(用户侧网关端点)并行开发,避免同文件冲突;
  * 注册由主会话统一接线到 routes/index.ts(prefix /api)。
  */
 import type { FastifyPluginAsync } from 'fastify'

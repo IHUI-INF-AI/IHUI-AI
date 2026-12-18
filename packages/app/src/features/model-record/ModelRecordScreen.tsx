@@ -40,6 +40,7 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { SearchInput } from '../../components/SearchInput'
+import { ErrorState } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
@@ -299,9 +300,7 @@ export function ModelRecordScreen({
             <Text style={styles.stateText}>{t('modelRecord.loading')}</Text>
           </View>
         ) : error ? (
-          <View style={styles.stateBox}>
-            <Text style={styles.stateError}>{error}</Text>
-          </View>
+          <ErrorState message={error} colorScheme={colorScheme} dense />
         ) : result.items.length === 0 ? (
           <View style={styles.stateBox}>
             <Text style={styles.stateText}>{t('modelRecord.empty')}</Text>
@@ -565,7 +564,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     content: {
       paddingBottom: rnSpacingFor.pageBottom,
-      gap: rnSpacing.md,
+      gap: rnSpacingFor.cardGap,
     },
     // 统计卡:两列自适应(flexBasis 定宽格必须带 minWidth,读数才不被压折)
     statRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
@@ -648,13 +647,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.medium,
     },
-    stateError: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
-      textAlign: 'center',
-    },
-    listBody: { gap: rnSpacing.md },
+    listBody: { gap: rnSpacingFor.cardGap },
     // 记录卡片
     recordCard: {
       ...cardSurface(tk),

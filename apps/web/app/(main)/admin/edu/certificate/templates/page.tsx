@@ -28,7 +28,7 @@ export default function EduCertificateTemplatesPage() {
   const [form, setForm] = React.useState<TForm>(EMPTY)
   const [err, setErr] = React.useState<string | null>(null)
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'cert', 'templates', page],
     queryFn: () =>
       eduApi<PageData<Template>>(
@@ -136,6 +136,7 @@ export default function EduCertificateTemplatesPage() {
         rows={rows}
         isLoading={isLoading}
         error={error ? (error as Error).message : null}
+        onRetry={() => void refetch()}
         deletePending={deleteMut.isPending}
         onEdit={openEdit}
         onDelete={handleDelete}

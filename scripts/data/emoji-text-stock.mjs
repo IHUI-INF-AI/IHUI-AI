@@ -17,10 +17,6 @@
  * 形状与门内扫描结果一一对应:`file:line:label`(缩进调整不动台账;换行需同步台账)。
  */
 export const EMOJI_TEXT_STOCK = [
-  { file: 'apps/web/app/(main)/admin/crew/[id]/PageClient.tsx', line: 115, label: 'string emoji (user copy)', class: 'violation', reason: '运行日志的 ⏹ 状态符号属可见文案,应换图标或文字状态' },
-  { file: 'apps/web/app/(main)/admin/crew/helpers.ts', line: 66, label: 'string emoji (user copy)', class: 'violation', reason: '会话完成提示以 ✅ 前缀,属可见文案 emoji,应改文字或图标' },
-  { file: 'apps/web/app/(main)/admin/crew/page.tsx', line: 359, label: 'text emoji (visible copy)', class: 'violation', reason: 'stub 模式警示的 ⚠ 用 emoji 当图标,应换 lucide TriangleAlert' },
-  { file: 'apps/web/app/(main)/admin/developer/DeveloperCards.tsx', line: 316, label: 'text emoji (visible copy)', class: 'violation', reason: '密钥提示的 ⚠ 用 emoji 当警示图标,应换 lucide TriangleAlert' },
   { file: 'apps/web/app/(main)/agent-canvas/AgentCanvasClient.tsx', line: 169, label: 'string emoji (user copy)', class: 'violation', reason: '执行日志里的 ▶ 状态符号属可见文案,应换图标或纯文字' },
   { file: 'apps/web/app/(main)/agent-canvas/AgentCanvasClient.tsx', line: 224, label: 'string emoji (user copy)', class: 'violation', reason: '运行结束日志的 ■ 状态符号属可见文案,应换图标或纯文字' },
   { file: 'apps/web/src/components/ai/best-of-compare.tsx', line: 169, label: 'text emoji (visible copy)', class: 'violation', reason: '理由行的 📌 属可见文案 emoji,应换 lucide Pin 或去掉' },

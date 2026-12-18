@@ -16,6 +16,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronRight, Monitor, Power, RefreshCw, Smartphone } from 'lucide-react-native'
 import { ICON_SIZES, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { useTheme } from '../context/ThemeContext'
 import { tokens } from '../theme/active-tokens'
 import { useAuthStore } from '../stores/auth-store'
@@ -30,7 +31,7 @@ import {
   stopHosting,
 } from '../lib/remote-host'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { BrandHero, PageShell, InlineAiAsk } from '@ihui/rn-app'
+import { BrandHero, PageShell, InlineAiAsk, ErrorToast } from '@ihui/rn-app'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -209,7 +210,7 @@ export function RemoteScreen() {
           onPress={() => void onRefresh()}
           accessibilityLabel="刷新设备"
         >
-          <RefreshCw size={ICON_SIZES['4xl']} color={tokens.text.secondary} />
+          <RefreshCw size={NAVBAR_ACTION_GLYPH_PX} color={tokens.text.secondary} />
         </Button>
       }
     >
@@ -218,7 +219,7 @@ export function RemoteScreen() {
         contentContainerStyle={{
           paddingTop: rnSpacingFor.pagePadTop,
           paddingBottom: rnSpacingFor.pageBottom,
-          gap: rnSpacing.md,
+          gap: rnSpacingFor.cardGap,
         }}
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={() => void onRefresh()} />}
       >
@@ -357,11 +358,7 @@ export function RemoteScreen() {
           ))
         )}
 
-        {error ? (
-          <Text className="text-xs" style={{ color: tokens.warning.amberText }}>
-            {error}
-          </Text>
-        ) : null}
+        <ErrorToast message={error} />
       </ScrollView>
 
       {/* 授权前把「应用范围」讲清楚：系统弹窗默认是「共享一个应用」，选错电脑只能看到这一个 App */}

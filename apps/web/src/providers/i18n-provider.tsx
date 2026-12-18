@@ -80,12 +80,12 @@ const LOADERS: Record<string, () => Promise<AbstractIntlMessages>> = {
 // next-intl 解耦)，非中文偏好下 <title> 停在中文。此处按 pathname 精确匹配覆盖 7 个
 // 重点页的英文标题；中文偏好与 Tauri 桌面端(标题固定品牌名)不动；其余页面登记为已知项。
 const TITLE_EN: Record<string, string> = {
-  '/blog': 'Tech Blog',
+  '/news/blog': 'Tech Blog',
   '/pricing': 'VIP Pricing',
   '/apps': 'My Apps',
   '/context': 'Context',
   '/agent-runtime': 'Runtime Center',
-  '/ai-news': 'AI News',
+  '/news/ai-news': 'AI News',
   '/distribution/commission': 'Distribution',
 }
 
@@ -277,7 +277,10 @@ export function I18nProvider({
               const next: AbstractIntlMessages = { ...prev }
               for (const [k, v] of Object.entries(patch)) {
                 // 定向补丁与已有命名空间并集（同名分片在 shared/web 两本里各占一半）
-                next[k] = mergeNamespace(next[k], v) as AbstractIntlMessages[keyof AbstractIntlMessages]
+                next[k] = mergeNamespace(
+                  next[k],
+                  v,
+                ) as AbstractIntlMessages[keyof AbstractIntlMessages]
               }
               return next
             })

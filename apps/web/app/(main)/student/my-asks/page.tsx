@@ -14,7 +14,8 @@ import { HelpCircle, Loader2, Trash2, Eye, MessageSquare } from 'lucide-react'
 import { deleteAsk, getMyAsks } from '@ihui/api-client'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { formatDateOnly } from '@/lib/date-utils'
-import { AuthGatePrompt, ListPager, PageShell } from '@/components/common'
+import { AuthGatePrompt, ListPager, PageShell, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
 interface MyAsk {
@@ -44,6 +45,7 @@ const STATUS_STYLE: Record<number, string> = {
 
 export default function MyAsksPage() {
   const t = useTranslations('student')
+  const tc = useTranslations('common')
   const ta = useTranslations('myAsks')
   const qc = useQueryClient()
   const [page, setPage] = React.useState(1)
@@ -51,7 +53,7 @@ export default function MyAsksPage() {
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['student', 'my-asks', page],
     queryFn: async (): Promise<AsksData> => {
       const r = await getMyAsks({ page, pageSize: PAGE_SIZE })
@@ -93,19 +95,20 @@ export default function MyAsksPage() {
       </header>
 
       {!allow ? (
-        <AuthGatePrompt message="请先登录后查看我的提问" />
+        <AuthGatePrompt message={tc('loginRequired')} />
       ) : isLoading ? (
         <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loading')}
         </div>
       ) : error ? (
-        <div className="form-error-box">{(error as Error).message}</div>
+        <ErrorState
+          message={(error as Error).message || tc('loadFailed')}
+          onRetry={() => void refetch()}
+          retryLabel={tc('retry')}
+        />
       ) : list.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
-          <HelpCircle className="h-8 w-8 text-muted-foreground" />
-          <p className="text-body text-muted-foreground">{t('empty')}</p>
-        </div>
+        <Empty icon={HelpCircle} title={t('empty')} />
       ) : (
         <>
           <div className="space-y-3">
@@ -120,7 +123,7 @@ export default function MyAsksPage() {
                 <Card key={ask.id} className="transition-colors hover:bg-accent">
                   <CardContent className="min-[640px]:p-3 space-y-3 p-3">
                     <div className="flex items-start justify-between gap-2">
-                      <Link href={`/asks/${ask.id}`} className="min-w-0 flex-1">
+                      <Link href={`/community/asks/${ask.id}`} className="min-w-0 flex-1">
                         <h3 className="font-medium hover:text-primary">{ask.title}</h3>
                       </Link>
                       <Button

@@ -11,6 +11,8 @@ import { cn } from '@/lib/utils'
 import { formatDate } from '@/lib/date-utils'
 import { STATUS_STYLE } from './helpers'
 import type { Certificate } from './types'
+import { Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface Props {
   list: Certificate[]
@@ -21,6 +23,7 @@ interface Props {
   statusText: Record<number, string>
   onDownload: (cert: Certificate) => void
   onPrint: (cert: Certificate) => void
+  onRetry?: () => void
 }
 
 export function CertificateList({
@@ -32,8 +35,10 @@ export function CertificateList({
   statusText,
   onDownload,
   onPrint,
+  onRetry,
 }: Props) {
   const t = useTranslations('certificate')
+  const tc = useTranslations('common')
 
   if (isLoading) {
     return (
@@ -44,15 +49,16 @@ export function CertificateList({
     )
   }
   if (error) {
-    return <div className="form-error-box">{error.message}</div>
+    return (
+      <ErrorState
+        message={error.message || tc('loadFailed')}
+        onRetry={onRetry}
+        retryLabel={tc('retry')}
+      />
+    )
   }
   if (list.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8 text-center">
-        <Award className="h-8 w-8 text-muted-foreground/40" />
-        <p className="text-body text-muted-foreground">{t('download.noCertificates')}</p>
-      </div>
-    )
+    return <Empty icon={Award} title={t('download.noCertificates')} />
   }
   return (
     <div className="space-y-4">

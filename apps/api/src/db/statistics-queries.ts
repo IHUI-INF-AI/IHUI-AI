@@ -16,7 +16,7 @@ import {
   statisticsSnapshots,
   eduMessages,
   liveChannels,
-  userPoints,
+  zhihuiValueAccounts,
   resources,
   visitLogs,
   eduMembers,
@@ -351,11 +351,11 @@ export async function getPointStatistics(): Promise<PointStatistics> {
   const rows = await db
     .select({
       userCount: sql<number>`count(*)::int`,
-      totalPoints: sql<number>`coalesce(sum(${userPoints.points}), 0)::int`,
-      totalEarned: sql<number>`coalesce(sum(${userPoints.totalEarned}), 0)::int`,
-      totalSpent: sql<number>`coalesce(sum(${userPoints.totalSpent}), 0)::int`,
+      totalPoints: sql<number>`coalesce(sum(${zhihuiValueAccounts.balanceCents}), 0)::int`,
+      totalEarned: sql<number>`coalesce(sum(${zhihuiValueAccounts.totalEarnedCents}), 0)::int`,
+      totalSpent: sql<number>`coalesce(sum(${zhihuiValueAccounts.totalSpentCents}), 0)::int`,
     })
-    .from(userPoints)
+    .from(zhihuiValueAccounts)
   return {
     userCount: rows[0]?.userCount ?? 0,
     totalPoints: rows[0]?.totalPoints ?? 0,

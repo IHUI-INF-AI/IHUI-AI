@@ -14,6 +14,7 @@ import { BrandHero } from '../../components/BrandHero'
 import { RatingStars } from '../../components/RatingStars'
 
 import { cardSurface, Refreshable } from '@ihui/ui-native'
+import { ErrorToast } from '../../components/ErrorToast'
 /** Agent 评价列表共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AgentReviewListScreenProps }
 
@@ -79,7 +80,7 @@ export function AgentReviewListScreen({
         style={{ marginBottom: rnSpacing.sm }}
         testID="agent-review-list-hero"
       />
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      {error ? <ErrorToast message={error} /> : null}
       {loading && items.length === 0 ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
       ) : (
@@ -102,11 +103,6 @@ export function AgentReviewListScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    errorText: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      fontSize: rnType.body.size,
-      color: tk.danger.deepText,
-    },
     listContent: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,

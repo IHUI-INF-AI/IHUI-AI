@@ -343,7 +343,7 @@ pnpm --filter ihui-cli exec vitest run tests/tool-search-quality.test.ts tests/t
 | `test_run_tool_error`/`_timeout`/`_unknown_tool` | `tool_result_verifier` 现在给失败结果写 `[VERIFY:fail]` 回执,用例还断言 `result is None` | 存量,用例没跟实现 |
 
 `ihui/` 那条不是测试问题而是真缺陷:它让 provider 判定和额度归因一起错到另一家厂商头上 —— 而"某家额度耗尽就切走"的整套判定都建立在这个归因上。
-补法是表项 + 分支两处都加,分支语义按中转站(模型串保留前缀,与 `workbuddy/` 同族)。
+补法是表项 + 分支两处都加,分支语义按网关(模型串保留前缀,与 `workbuddy/` 同族)。
 
 ### 读数
 

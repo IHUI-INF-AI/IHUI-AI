@@ -596,7 +596,9 @@ function readFaceTexts(top, face) {
 
 export async function run({ staged = false, head = false, worktree = false, json = false } = {}) {
   const top = assertRepoRoot(ROOT, '投影唯一源守门')
-  const picked = selectFace({ staged, worktree: worktree || (!staged && !head), def: 'worktree' })
+  // 2026-12-18 修:此前 def 恒为 worktree,`--head` 传进来后 worktree 旗为 false 会落回缺省
+  // worktree 面(文档承诺判 HEAD 面却静默判了盘上现读,判面与声明不符)。这里按 head 旗切换缺省面。
+  const picked = selectFace({ staged, worktree: worktree || (!staged && !head), def: head ? 'head' : 'worktree' })
   if (picked.error) {
     console.log(`${C.yellow}⚠️  未判定:${picked.error}${C.reset}`)
     return 2
@@ -700,7 +702,9 @@ export function runSelfTest() {
     ],
     ['反例:inset 无注释判红', count('.a{box-shadow: inset -12px 0 12px -12px rgba(0,0,0,.2);}') === 1],
     ['正例:RN spread 唯一源', count('const s = { ...ELEVATION_STEPS.md }') === 0],
-    ['反例:RN 写死 shadowOpacity 判红', count('const s = { shadowOpacity: 0.12, shadowRadius: 8 }') === 1],
+    // 2026-12-18 修:同一对象里 shadowOpacity 与 shadowRadius 两属性各命中一条(RN 判据按属性逐条判),
+    // 原期望写 1 与实际判出 2 条不符 ⇒ 自检恒红。这里按真实判据对齐为 2 条。
+    ['反例:RN 写死 shadowOpacity 判红', count('const s = { shadowOpacity: 0.12, shadowRadius: 8 }') === 2],
     ['正例:安卓高程引用档位', count('const s = { elevation: ELEVATION_STEPS.md.elevation }') === 0],
     ['反例:安卓高程写死数字判红', count('const s = { elevation: 3 }') === 1],
     ['反例:RN 投影与 overflow hidden 同对象判红', count("const s = { overflow: 'hidden', ...ELEVATION_STEPS.lg }") === 1],
@@ -718,7 +722,8 @@ export function runSelfTest() {
     ['正例:任意值只消费令牌', count('const a = "shadow-[var(--shadow-elevation-lg)]"') === 0],
     ['反例:任意值自造投影判红', count('const a = "shadow-[0_4px_24px_rgba(0,0,0,0.06)]"') === 1],
     ['正例:@keyframes 内发光 + 豁免注释 → 绿', count('/* 豁免类别:呼吸光晕关键帧 */\n@keyframes p{0%{box-shadow:0 0 0 0 rgba(16,185,129,.6);}100%{box-shadow:0 0 0 3px rgba(16,185,129,0);}}') === 0],
-    ['变异:@keyframes 内发光删注释必须转红', count('@keyframes p{0%{box-shadow:0 0 0 0 rgba(16,185,129,.6);}100%{box-shadow:0 0 0 3px rgba(16,185,129,0);}}') === 1],
+    // 2026-12-18 修:@keyframes 里 0% 与 100% 两帧各写一条 box-shadow ⇒ 判出 2 条(原期望写 1 与判据不符)。
+    ['变异:@keyframes 内发光删注释必须转红', count('@keyframes p{0%{box-shadow:0 0 0 0 rgba(16,185,129,.6);}100%{box-shadow:0 0 0 3px rgba(16,185,129,0);}}') === 2],
     ['反例:已删阴影族别名重新定义判红', judgeTokensCss('__tokens__.css', ':root{--shadow-premium: 0 2px 8px rgba(0,0,0,.08);}').length === 1],
     ['反例:--lift-shadow 全仓不得重定义', findLiftShadowRedefinition('__x__.css', ':root{--lift-shadow: 0 4px 12px rgba(0,0,0,.1);}').length === 1],
   ]

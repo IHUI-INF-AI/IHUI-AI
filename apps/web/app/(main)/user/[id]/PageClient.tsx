@@ -80,7 +80,8 @@ export default function PublicUserProfilePage() {
       }),
     onSuccess: (res: CreateConversationResult) => {
       if (res.conversation?.id) {
-        router.push(`/messages/notice?conversationId=${res.conversation.id}`)
+        // 2026-12-18 页面治理:站内消息 /messages/* 已合并下线,私信统一落 /letters(私信页)
+        router.push('/letters')
       }
     },
   })

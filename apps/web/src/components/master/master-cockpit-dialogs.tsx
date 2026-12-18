@@ -13,6 +13,7 @@
  * 为什么单独一层：两者都是"点一下弹、点遮罩/Esc 关"的同款模态，样式也同源；
  * 留在驾驶舱里会把三栏骨架挤到 250 行之外，且这两个弹层跟栏位布局毫无关系。
  */
+import { useTranslations } from 'next-intl'
 import { X } from 'lucide-react'
 
 import { MasterMemoryPanel } from './MasterMemoryPanel'
@@ -32,13 +33,14 @@ export interface MasterMemoryDialogProps {
 
 /** 总管记忆：记了什么、什么时候记的，允许在这条弹层里直接改。 */
 export function MasterMemoryDialog({ open, onClose }: MasterMemoryDialogProps) {
+  const t = useTranslations('masterCockpit')
   if (!open) return null
   return (
-    <div className={SHELL} role="dialog" aria-modal="true" aria-label="总管记忆">
+    <div className={SHELL} role="dialog" aria-modal="true" aria-label={t('memoryTitle')}>
       <div className={`${PANEL} max-w-[460px]`}>
         <div className={HEAD}>
-          <span className={TITLE}>总管记忆</span>
-          <button type="button" onClick={onClose} aria-label="关闭总管记忆" className={CLOSE}>
+          <span className={TITLE}>{t('memoryTitle')}</span>
+          <button type="button" onClick={onClose} aria-label={t('closeMemoryAria')} className={CLOSE}>
             <X className="h-4 w-4" aria-hidden />
           </button>
         </div>
@@ -57,24 +59,25 @@ export interface MasterPersonaDialogProps {
 
 /** 沟通偏好：只改表达方式（长短/主动程度/称呼），固定人格与审批纪律不动。 */
 export function MasterPersonaDialog({ open, onClose, persona, onSave }: MasterPersonaDialogProps) {
+  const t = useTranslations('masterCockpit')
   if (!open) return null
   return (
     <div
       className={SHELL}
       role="dialog"
       aria-modal="true"
-      aria-label="沟通偏好设置"
+      aria-label={t('personaDialogAria')}
       onClick={onClose}
     >
       <div className={`${PANEL} max-w-[420px]`} onClick={(event) => event.stopPropagation()}>
         <div className={HEAD}>
-          <span className={TITLE}>沟通偏好</span>
-          <button type="button" onClick={onClose} aria-label="关闭沟通偏好" className={CLOSE}>
+          <span className={TITLE}>{t('personaTitle')}</span>
+          <button type="button" onClick={onClose} aria-label={t('closePersonaAria')} className={CLOSE}>
             <X className="h-4 w-4" aria-hidden />
           </button>
         </div>
         <p className="mb-2 px-1 text-size-caption text-master-ink-subtle">
-          只改表达方式：回答长短、主动程度、怎么称呼你；固定人格与审批纪律不变。
+          {t('personaDesc')}
         </p>
         <MasterPersonaSettings value={persona} onSave={onSave} defaultOpen />
       </div>

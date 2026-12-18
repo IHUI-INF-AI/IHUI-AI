@@ -4,10 +4,11 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Loader2, Save, Trash2 } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle, Input } from '@ihui/ui-react'
 import { PasswordInput } from '@/components/ui/password-input'
-import { SOURCE_TEXT, type PlatformMeta, type TenantApp } from './types'
+import { SOURCE_KEYS, type PlatformMeta, type TenantApp } from './types'
 
 interface Props {
   app: TenantApp
@@ -30,13 +31,15 @@ export default function TenantAppCard({
   onSave,
   onRemove,
 }: Props) {
+  const t = useTranslations('tenantApps')
+  const label = t(meta.labelKey)
   return (
     <Card>
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center justify-between text-body">
-          <span>{meta.label}</span>
+          <span>{label}</span>
           <span className="text-label font-normal text-muted-foreground">
-            {SOURCE_TEXT[app.source]}
+            {SOURCE_KEYS[app.source] ? t(SOURCE_KEYS[app.source]) : app.source}
           </span>
         </CardTitle>
       </CardHeader>
@@ -45,39 +48,46 @@ export default function TenantAppCard({
           value={app.appId}
           onChange={(e) => onPatch({ appId: e.target.value })}
           placeholder={meta.appIdLabel}
-          aria-label={`${meta.label} ${meta.appIdLabel}`}
+          aria-label={`${label} ${meta.appIdLabel}`}
         />
         <PasswordInput
           value={secret}
           onChange={(e) => onSecretChange(e.target.value)}
-          placeholder={app.configured ? `已配置（${app.appSecretMasked}），留空沿用` : 'App Secret'}
-          aria-label={`${meta.label} App Secret`}
+          placeholder={
+            app.configured
+              ? t('configuredPlaceholder', { mask: app.appSecretMasked })
+              : 'App Secret'
+          }
+          aria-label={`${label} App Secret`}
         />
-        {meta.extra.map((field) => (
-          <Input
-            key={field.key}
-            value={app.extra[field.key] ?? ''}
-            onChange={(e) => onPatch({ extra: { ...app.extra, [field.key]: e.target.value } })}
-            placeholder={field.label}
-            aria-label={`${meta.label} ${field.label}`}
-          />
-        ))}
+        {meta.extra.map((field) => {
+          const fieldLabel = t(field.labelKey)
+          return (
+            <Input
+              key={field.key}
+              value={app.extra[field.key] ?? ''}
+              onChange={(e) => onPatch({ extra: { ...app.extra, [field.key]: e.target.value } })}
+              placeholder={fieldLabel}
+              aria-label={`${label} ${fieldLabel}`}
+            />
+          )
+        })}
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <Button size="sm" onClick={onSave} disabled={busy}>
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-            <span>保存</span>
+            <span>{t('save')}</span>
           </Button>
           <Button size="sm" variant="outline" onClick={() => onPatch({ enabled: !app.enabled })}>
-            <span>{app.enabled ? '停用' : '启用'}</span>
+            <span>{app.enabled ? t('disable') : t('enable')}</span>
           </Button>
           {app.source === 'tenant' && (
             <Button size="sm" variant="outline" onClick={onRemove} disabled={busy}>
               <Trash2 className="h-4 w-4" />
-              <span>删除</span>
+              <span>{t('delete')}</span>
             </Button>
           )}
           <span className="text-label text-muted-foreground">
-            {app.configured ? (app.enabled ? '已启用' : '已停用') : '未配置'}
+            {app.configured ? (app.enabled ? t('enabledStatus') : t('disabledStatus')) : t('unconfigured')}
           </span>
         </div>
       </CardContent>

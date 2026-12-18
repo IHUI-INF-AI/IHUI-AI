@@ -13,6 +13,7 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Refreshable } from '@ihui/ui-native'
+import { ErrorToast } from '../../components/ErrorToast'
 /** 订单跟踪共享屏 — props 注入式跨端组件 */
 export type { OrderTrackItem, OrderTrackScreenProps }
 
@@ -44,7 +45,7 @@ export function OrderTrackScreen({
         style={{ marginBottom: rnSpacing.sm }}
         testID="order-track-hero"
       />
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <ErrorToast message={error} /> : null}
 
       {loading && items.length === 0 ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
@@ -82,15 +83,10 @@ export function OrderTrackScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    error: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      fontSize: rnType.body.size,
-      color: tk.danger.deepText,
-    },
     listBody: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
-      gap: rnSpacing.sm,
+      gap: rnSpacingFor.cardGap,
     }, // §4 禁分割线:卡片整圈描边 + 间距分隔
     card: {
       ...cardSurface(tk),

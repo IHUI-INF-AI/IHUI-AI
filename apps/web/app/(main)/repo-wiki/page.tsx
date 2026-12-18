@@ -19,7 +19,7 @@ import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react
 import { confirmDialog } from '@/components/feedback'
 import { Input } from '@/components/form'
 import { MarkdownStream } from '@/components/ai/markdown-stream'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 import {
   RepoWikiScreen,
   type RepoWikiDocView,
@@ -338,12 +338,7 @@ export default function RepoWikiPage() {
       <div className="px-4 pt-4 mx-auto w-full max-w-5xl">
         <h1 className="text-display font-semibold">{t('repoWiki.title')}</h1>
         {error && (
-          <AiAlert
-            ctx={{ channel: 'list', errorCode: 'page.repo-wiki.error' }}
-            variant="danger"
-            description={error}
-            className="mt-3 items-start"
-          />
+          <ErrorState message="仓库文档加载失败" hint={error} dense className="mt-3" />
         )}
       </div>
 

@@ -29,7 +29,7 @@ interface MemberSummary {
 
 const CARD_HREF: Record<MemberCardKey, string> = {
   level: '/member/benefits',
-  points: '/assets?tab=points',
+  points: '/assets?tab=zhihui-value',
   coupons: '/member/coupons',
   orders: '/orders',
 }
@@ -53,14 +53,15 @@ export default function MemberDashboardPage() {
 
   const summaryQ = useQuery({
     queryKey: ['member', 'summary'],
-    queryFn: () => apiOrThrow<MemberSummary>('/api/members/me').catch(() => ({}) as MemberSummary),
+    queryFn: () => apiOrThrow<MemberSummary>('/api/members/me'),
     enabled: allow,
   })
   const statsQ = useQuery({
     queryKey: ['member', 'statistics'],
     queryFn: async () => {
       const r = await getUserStatistics()
-      return r.success ? r.data : null
+      if (!r.success) throw new Error(r.error)
+      return r.data
     },
     enabled: allow,
   })
@@ -68,7 +69,8 @@ export default function MemberDashboardPage() {
     queryKey: ['member', 'coupons-total'],
     queryFn: async () => {
       const r = await getCoupons({ page: 1, pageSize: 1 })
-      return r.success ? (r.data?.total ?? 0) : 0
+      if (!r.success) throw new Error(r.error)
+      return r.data?.total ?? 0
     },
     enabled: allow,
   })
@@ -76,9 +78,8 @@ export default function MemberDashboardPage() {
     queryKey: ['member', 'recent-orders'],
     queryFn: async () => {
       const r = await getOrders({ page: 1, pageSize: 5 })
-      return r.success
-        ? { total: r.data?.total ?? 0, list: (r.data?.list ?? []) as Order[] }
-        : { total: 0, list: [] as Order[] }
+      if (!r.success) throw new Error(r.error)
+      return { total: r.data?.total ?? 0, list: (r.data?.list ?? []) as Order[] }
     },
     enabled: allow,
   })

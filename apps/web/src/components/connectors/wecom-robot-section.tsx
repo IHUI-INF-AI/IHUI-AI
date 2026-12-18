@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2, RefreshCw } from 'lucide-react'
 
@@ -33,6 +33,8 @@ type RobotStatus = {
  */
 export function WecomRobotSection() {
   const t = useTranslations('connectors')
+  const tRef = useRef(t)
+  tRef.current = t
   const [status, setStatus] = useState<RobotStatus | null>(null)
   const [config, setConfig] = useState('')
   const [busy, setBusy] = useState(false)
@@ -40,9 +42,10 @@ export function WecomRobotSection() {
   const [error, setError] = useState('')
 
   const refresh = useCallback(async () => {
+    setError('')
     const r = await getWecomRobotStatus()
     if (r.success && r.data) setStatus(r.data)
-    else setError(r.error || 'status failed')
+    else setError(r.error || tRef.current('loadFailed'))
   }, [])
 
   useEffect(() => {
@@ -59,7 +62,7 @@ export function WecomRobotSection() {
         setStatus(r.data)
         setConfig('')
       } else {
-        setError(r.error || 'authorize failed')
+        setError(r.error || t('actionFailed'))
       }
     } finally {
       setBusy(false)
@@ -72,7 +75,7 @@ export function WecomRobotSection() {
     try {
       const r = await listWecomRobotTools()
       if (r.success && r.data) setTools(r.data.tools.map((x) => x.name))
-      else setError(r.error || 'tools failed')
+      else setError(r.error || t('loadFailed'))
     } finally {
       setBusy(false)
     }
@@ -93,7 +96,7 @@ export function WecomRobotSection() {
           </div>
           <p className="text-label text-muted-foreground">{t('wecomRobotHint')}</p>
         </div>
-        <Button variant="ghost" size="sm" onClick={() => void refresh()} aria-label="refresh">
+        <Button variant="ghost" size="sm" onClick={() => void refresh()} aria-label={t('refresh')}>
           <RefreshCw className="h-3.5 w-3.5" />
         </Button>
       </div>

@@ -22,10 +22,11 @@ async function unwrap<T>(p: Promise<ApiResult<T>>): Promise<T> {
   return r.data
 }
 
-export function useSubscriptionStatus() {
+export function useSubscriptionStatus(enabled = true) {
   return useQuery({
     queryKey: ['subscription', 'status'],
     queryFn: () => unwrap(getSubscriptionStatus()),
+    enabled,
     staleTime: 60 * 1000,
   })
 }

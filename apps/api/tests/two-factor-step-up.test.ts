@@ -220,7 +220,7 @@ describe('接线锁·敏感端点全覆盖（2026-10-28：闸必须住在花钱/
     // 闸仍必须先于该资金动作。
     { file: '../src/routes/distribution.ts', gates: 1, sinks: ['applyWithdrawal'] },
     { file: '../src/routes/user/withdrawal-routes.ts', gates: 1, sinks: ['availableWithdrawal'] },
-    { file: '../src/routes/wallet.ts', gates: 1, sinks: ['applyWithdrawal'] },
+    { file: '../src/routes/zhihui-value.ts', gates: 1, sinks: ['applyWithdrawal'] },
     { file: '../src/routes/payment-gateway.ts', gates: 2, sinks: ['getBalance', 'getBalance'] },
     {
       file: '../src/routes/developer-relay.ts',
@@ -277,9 +277,9 @@ describe('接线锁·敏感端点全覆盖（2026-10-28：闸必须住在花钱/
     const src = read('../src/routes/agent-extended.ts')
     expect(src).not.toContain('insert(zhsAgentWithdrawalDetail)')
     expect(src).toContain('410')
-    expect(src).toContain('/api/wallet/withdraw')
+    expect(src).toContain('/api/zhihui-value/withdraw')
     // 资金动作的 step-up 闸仍在正规链路里（不因为下线而整体消失）
-    expect(read('../src/routes/wallet.ts')).toContain(GATE)
+    expect(read('../src/routes/zhihui-value.ts')).toContain(GATE)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

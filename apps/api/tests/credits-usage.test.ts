@@ -99,7 +99,7 @@ describe('credits-usage routes(按日积分消耗聚合,只读)', () => {
   const server = Fastify({ logger: false })
 
   beforeAll(async () => {
-    await server.register(creditsUsageRoutes, { prefix: '/api/credits' })
+    await server.register(creditsUsageRoutes, { prefix: '/api/zhihui-value' })
     await server.ready()
   })
 
@@ -124,8 +124,8 @@ describe('credits-usage routes(按日积分消耗聚合,只读)', () => {
     vi.useRealTimers()
   })
 
-  it('GET /api/credits/usage/daily 未登录 → 401(鉴权面前置,不落到参数校验)', async () => {
-    const res = await server.inject({ method: 'GET', url: '/api/credits/usage/daily?days=400' })
+  it('GET /api/zhihui-value/usage/daily 未登录 → 401(鉴权面前置,不落到参数校验)', async () => {
+    const res = await server.inject({ method: 'GET', url: '/api/zhihui-value/usage/daily?days=400' })
     expect(res.statusCode).toBe(401)
     expect(mockAuthenticate).toHaveBeenCalled()
   })
@@ -134,7 +134,7 @@ describe('credits-usage routes(按日积分消耗聚合,只读)', () => {
     for (const bad of ['0', '400', 'abc']) {
       const res = await server.inject({
         method: 'GET',
-        url: `/api/credits/usage/daily?days=${bad}`,
+        url: `/api/zhihui-value/usage/daily?days=${bad}`,
         headers: { authorization: 'Bearer test' },
       })
       expect(res.statusCode).toBe(400)
@@ -152,7 +152,7 @@ describe('credits-usage routes(按日积分消耗聚合,只读)', () => {
     dbQueue.items = [[]]
     const res = await server.inject({
       method: 'GET',
-      url: '/api/credits/usage/daily',
+      url: '/api/zhihui-value/usage/daily',
       headers: { authorization: 'Bearer test' },
     })
     expect(res.statusCode).toBe(200)
@@ -172,7 +172,7 @@ describe('credits-usage routes(按日积分消耗聚合,只读)', () => {
     ]
     const res = await server.inject({
       method: 'GET',
-      url: '/api/credits/usage/daily?days=4',
+      url: '/api/zhihui-value/usage/daily?days=4',
       headers: { authorization: 'Bearer test' },
     })
     expect(res.statusCode).toBe(200)
@@ -197,7 +197,7 @@ describe('credits-usage routes(按日积分消耗聚合,只读)', () => {
     ]
     const res = await server.inject({
       method: 'GET',
-      url: '/api/credits/usage/daily?days=2',
+      url: '/api/zhihui-value/usage/daily?days=2',
       headers: { authorization: 'Bearer test' },
     })
     const body = res.json() as UsageResponse
@@ -211,7 +211,7 @@ describe('credits-usage routes(按日积分消耗聚合,只读)', () => {
     dbQueue.items = [[]]
     const res = await server.inject({
       method: 'GET',
-      url: '/api/credits/usage/daily?days=7',
+      url: '/api/zhihui-value/usage/daily?days=7',
       headers: { authorization: 'Bearer test' },
     })
     expect(res.statusCode).toBe(200)

@@ -214,7 +214,7 @@ function createStyles(tk: AppThemeTokens) {
     statsCard: {
       ...cardSurface(tk),
       padding: rnSpacing['md-loose'],
-      marginBottom: rnSpacing.md,
+      marginBottom: rnSpacingFor.cardGap,
     },
     statsRow: {
       flexDirection: 'row',

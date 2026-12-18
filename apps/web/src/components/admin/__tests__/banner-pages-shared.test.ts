@@ -6,9 +6,9 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-const PAGE_ROOTS = ['app/(main)/admin/advertise', 'app/(main)/admin/carousel'] as const
+const PAGE_ROOTS = ['app/(main)/admin/carousel'] as const
 
-describe('广告投放与轮播图共用同一整页组件', () => {
+describe('轮播图整页共享组件', () => {
   it.each(PAGE_ROOTS)('%s 只保留薄壳页面', (route) => {
     const dir = join(process.cwd(), route)
     expect(readdirSync(dir)).toEqual(['page.tsx'])

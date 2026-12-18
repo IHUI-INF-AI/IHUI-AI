@@ -3,7 +3,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 /**
  * dev.to 交叉发布脚本
  *
@@ -56,7 +55,9 @@ function toDevToTags(tags) {
   const seen = new Set()
   const out = []
   for (const t of tags) {
-    const clean = String(t).toLowerCase().replace(/[^a-z0-9]/g, '')
+    const clean = String(t)
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '')
     if (clean.length === 0 || clean.length >= 30) continue
     if (seen.has(clean)) continue
     seen.add(clean)
@@ -71,7 +72,9 @@ function toDevToTags(tags) {
 // ---------- 5. 列出 blog 文件 ----------
 function listBlogFiles() {
   if (!existsSync(BLOG_DIR)) return []
-  return readdirSync(BLOG_DIR).filter((f) => f.endsWith('.md')).sort()
+  return readdirSync(BLOG_DIR)
+    .filter((f) => f.endsWith('.md'))
+    .sort()
 }
 
 // ---------- 6. 构造单篇 payload ----------
@@ -82,7 +85,7 @@ function buildArticlePayload(file) {
   const title = data.title || slug
   const description = data.description || ''
   const tags = toDevToTags(data.tags || [])
-  const canonicalUrl = `${SITE_URL}/blog/${slug}`
+  const canonicalUrl = `${SITE_URL}/news/blog/${slug}`
   const body = content.trim() + buildFooter(slug)
   return {
     article: {

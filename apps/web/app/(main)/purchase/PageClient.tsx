@@ -8,7 +8,7 @@
  * 统一购买中枢(2026-09-16 立)。
  *
  * 解决的问题:此前"买 API"的入口分散在四处 ——
- * /wallet/recharge(充值)、/developer/relay/subscriptions(订阅)、
+ * /purchase?tab=topup(充值)、/developer/relay/subscriptions(订阅)、
  * /models/redeem(兑换码)、/developer/relay/keys(给 Key 充值),
  * 用户找不到单一购买入口。本页把"订阅"与"充值"两条主链路收拢到一页双 Tab,
  * 底层支付与记账链路完全复用既有实现(零改动,零风险)。

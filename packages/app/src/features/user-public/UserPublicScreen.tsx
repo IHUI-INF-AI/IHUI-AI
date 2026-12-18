@@ -113,7 +113,7 @@ export function UserPublicScreen({
           <View style={styles.card}>
             <View style={styles.profileRow}>
               <Avatar
-                size={'xl'}
+                size={80}
                 name={user.nickname}
                 source={user.avatar ? { uri: user.avatar } : undefined}
               />

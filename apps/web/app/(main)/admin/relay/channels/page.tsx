@@ -6,6 +6,7 @@
 
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import {
   Layers,
@@ -80,7 +81,7 @@ interface GroupStats {
   members: MemberRow[]
 }
 
-// 2026-07-31 新增:连通性测试结果(对齐后端 :id/test 响应)
+// Connectivity test result (matches backend :id/test response).
 interface ChannelTestResult {
   success: boolean
   latencyMs: number
@@ -93,25 +94,26 @@ interface BatchToggleResp {
   failed: number
 }
 
-const STRATEGY_LABEL: Record<Strategy, string> = {
-  weight: '权重',
-  'round-robin': '轮询',
-  'least-latency': '最少延迟',
+const STRATEGY_KEYS: Record<Strategy, 'strategyWeight' | 'strategyRoundRobin' | 'strategyLeastLatency'> = {
+  weight: 'strategyWeight',
+  'round-robin': 'strategyRoundRobin',
+  'least-latency': 'strategyLeastLatency',
 }
 const CIRCUIT_CLASS: Record<CircuitState, string> = {
   closed: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
   open: 'bg-red-500/10 text-red-600 dark:text-red-400',
   'half-open': 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
 }
-const CIRCUIT_LABEL: Record<CircuitState, string> = {
-  closed: '正常',
-  open: '熔断',
-  'half-open': '半开',
+const CIRCUIT_KEYS: Record<CircuitState, 'circuitClosed' | 'circuitOpen' | 'circuitHalfOpen'> = {
+  closed: 'circuitClosed',
+  open: 'circuitOpen',
+  'half-open': 'circuitHalfOpen',
 }
 const maskId = (id: string) => `${id.slice(0, 4)}…${id.slice(-4)}`
 const EMPTY_FORM = { name: '', description: '', strategy: 'weight' as Strategy, priority: '0' }
 
 export default function AdminRelayChannelsPage() {
+  const t = useTranslations('relayChannels')
   const qc = useQueryClient()
   const { realtimeConnected, snapshot } = useRelayOpsWs()
   const [expanded, setExpanded] = React.useState<string | null>(null)
@@ -199,11 +201,11 @@ export default function AdminRelayChannelsPage() {
       const msg =
         vars.method === 'POST'
           ? isGroup
-            ? '已创建渠道组'
-            : '已添加成员'
+            ? t('createdGroup')
+            : t('addedMember')
           : isGroup
-            ? '已删除'
-            : '已移除成员'
+            ? t('deleted')
+            : t('removedMember')
       toast.success(msg)
       if (vars.method === 'POST' && isGroup) {
         setCreateOpen(false)
@@ -212,7 +214,7 @@ export default function AdminRelayChannelsPage() {
       if (vars.method === 'POST' && !isGroup) setAddForm(null)
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message || '操作失败'),
+    onError: (e: Error) => toast.error(e.message || t('operationFailed')),
   })
 
   const probeMut = useMutation({
@@ -231,17 +233,17 @@ export default function AdminRelayChannelsPage() {
     onSuccess: (r) => {
       if (r.mode === 'test') {
         const d = r.data
-        if (d?.ok) toast.success(`测速成功:${d.latencyMs}ms`)
-        else toast.error(`测速失败:${d?.errorMessage ?? ''}`)
+        if (d?.ok) toast.success(t('probeSuccess', { latency: d.latencyMs ?? 0 }))
+        else toast.error(t('probeFailed', { error: d?.errorMessage ?? '' }))
       } else {
-        toast.success('已重置熔断')
+        toast.success(t('circuitReset'))
       }
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message || '操作失败'),
+    onError: (e: Error) => toast.error(e.message || t('operationFailed')),
   })
 
-  // 2026-07-31 新增:批量启停(走 batch-toggle 端点)
+  // Batch enable/disable via the batch-toggle endpoint.
   const batchToggleMut = useMutation({
     mutationFn: async (vars: { ids: string[]; enabled: boolean }) => {
       const r = await fetchApi<BatchToggleResp>('/api/admin/relay/channels/batch-toggle', {
@@ -253,16 +255,26 @@ export default function AdminRelayChannelsPage() {
       return r.data
     },
     onSuccess: (d, vars) => {
-      const action = vars.enabled ? '启用' : '禁用'
-      if (d.failed > 0) toast.warning(`已${action} ${d.updated} 个,${d.failed} 个失败`)
-      else toast.success(`已${action} ${d.updated} 个渠道组`)
+      if (d.failed > 0) {
+        toast.warning(
+          vars.enabled
+            ? t('batchEnabledPartial', { updated: d.updated, failed: d.failed })
+            : t('batchDisabledPartial', { updated: d.updated, failed: d.failed }),
+        )
+      } else {
+        toast.success(
+          vars.enabled
+            ? t('batchEnabled', { updated: d.updated })
+            : t('batchDisabled', { updated: d.updated }),
+        )
+      }
       setSelected(new Set())
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message || '批量操作失败'),
+    onError: (e: Error) => toast.error(e.message || t('batchOperationFailed')),
   })
 
-  // 2026-07-31 新增:批量删除(循环调单删端点,无新增端点)
+  // Batch delete by calling the single-delete endpoint.
   const batchDeleteMut = useMutation({
     mutationFn: async (ids: string[]) => {
       const results = await Promise.allSettled(
@@ -273,15 +285,15 @@ export default function AdminRelayChannelsPage() {
       return { fulfilled, rejected }
     },
     onSuccess: (d) => {
-      if (d.rejected > 0) toast.warning(`已删除 ${d.fulfilled} 个,${d.rejected} 个失败`)
-      else toast.success(`已删除 ${d.fulfilled} 个渠道组`)
+      if (d.rejected > 0) toast.warning(t('batchDeletedPartial', { deleted: d.fulfilled, failed: d.rejected }))
+      else toast.success(t('batchDeleted', { deleted: d.fulfilled }))
       setSelected(new Set())
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message || '批量删除失败'),
+    onError: (e: Error) => toast.error(e.message || t('batchDeleteFailed')),
   })
 
-  // 2026-07-31 新增:连通性测试(走 :id/test 端点,不计费)
+  // Connectivity test via the free :id/test endpoint.
   const testChannelMut = useMutation({
     mutationFn: async (vars: { keyPoolId: string; model: string; prompt: string }) => {
       const r = await fetchApi<ChannelTestResult>(
@@ -297,18 +309,18 @@ export default function AdminRelayChannelsPage() {
     },
     onSuccess: (d) => {
       setTestResult(d)
-      if (d.success) toast.success(`测试成功:${d.latencyMs}ms / ${d.tokensUsed} tokens`)
-      else toast.error(`测试失败:${d.error ?? '未知错误'}`)
+      if (d.success) toast.success(t('testSuccess', { latency: d.latencyMs, tokens: d.tokensUsed }))
+      else toast.error(t('testFailedReason', { error: d.error ?? t('unknownError') }))
     },
     onError: (e: Error) => {
       setTestResult(null)
-      toast.error(e.message || '测试失败')
+      toast.error(e.message || t('testFailed'))
     },
   })
 
   const submitCreate = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!form.name.trim()) return toast.error('组名必填')
+    if (!form.name.trim()) return toast.error(t('groupNameRequired'))
     actMut.mutate({
       url: '/api/admin/relay/channels/groups',
       method: 'POST',
@@ -324,7 +336,7 @@ export default function AdminRelayChannelsPage() {
   const submitAddMember = (e: React.FormEvent) => {
     e.preventDefault()
     if (!addForm) return
-    if (!addForm.keyPoolId.trim()) return toast.error('keyPoolId 必填')
+    if (!addForm.keyPoolId.trim()) return toast.error(t('keyPoolRequired'))
     actMut.mutate({
       url: `/api/admin/relay/channels/groups/${addForm.groupId}/members`,
       method: 'POST',
@@ -332,7 +344,7 @@ export default function AdminRelayChannelsPage() {
     })
   }
 
-  // 2026-07-31 新增:批量选择 + 测试 Dialog 控制
+  // Batch selection and test dialog controls.
   const toggleSelect = (id: string) => {
     setSelected((prev) => {
       const next = new Set(prev)
@@ -355,7 +367,7 @@ export default function AdminRelayChannelsPage() {
   const submitTest = (e: React.FormEvent) => {
     e.preventDefault()
     if (!testTarget) return
-    if (!testForm.model.trim()) return toast.error('model 必填')
+    if (!testForm.model.trim()) return toast.error(t('modelRequired'))
     testChannelMut.mutate({
       keyPoolId: testTarget.keyPoolId,
       model: testForm.model.trim(),
@@ -365,25 +377,25 @@ export default function AdminRelayChannelsPage() {
 
   const KPI = [
     {
-      label: '渠道组总数',
+      label: t('kpiGroups'),
       value: groups.length as string | number,
       icon: Layers,
       color: 'text-primary',
     },
     {
-      label: '成员总数',
+      label: t('kpiMembers'),
       value: totalMembers as string | number,
       icon: Users,
       color: 'text-emerald-600 dark:text-emerald-400',
     },
     {
-      label: '熔断中',
+      label: t('kpiOpenCircuits'),
       value: openCircuits as string | number,
       icon: AlertTriangle,
       color: 'text-red-600 dark:text-red-400',
     },
     {
-      label: '平均延迟',
+      label: t('kpiAvgLatency'),
       value: avgLatency === null ? '—' : `${avgLatency}ms`,
       icon: Gauge,
       color: 'text-amber-600 dark:text-amber-400',
@@ -395,12 +407,12 @@ export default function AdminRelayChannelsPage() {
       <div className="flex items-end justify-between">
         <div>
           <AdminPageTitle className="flex items-center gap-2">
-            <Layers className="h-6 w-6 text-primary" /> 渠道统一管理
+            <Layers className="h-6 w-6 text-primary" /> {t('title')}
           </AdminPageTitle>
-          <p className="page-subtitle">聚合渠道组、一键测速与熔断状态可视化</p>
+          <p className="page-subtitle">{t('subtitle')}</p>
         </div>
         <Button onClick={() => setCreateOpen(true)}>
-          <Plus className="h-4 w-4" /> 新建渠道组
+          <Plus className="h-4 w-4" /> {t('createGroup')}
         </Button>
       </div>
 
@@ -434,7 +446,7 @@ export default function AdminRelayChannelsPage() {
         ) : groups.length === 0 ? (
           <Card>
             <CardContent className="py-10 text-center text-body text-muted-foreground">
-              暂无渠道组,点击右上角&ldquo;新建渠道组&rdquo;开始
+              {t('emptyGroups')}
             </CardContent>
           </Card>
         ) : (
@@ -443,14 +455,14 @@ export default function AdminRelayChannelsPage() {
             {selected.size > 0 && (
               <Card>
                 <CardContent className="flex flex-wrap items-center gap-2 py-3">
-                  <span className="text-body font-medium">已选 {selected.size} 个</span>
+                  <span className="text-body font-medium">{t('selectedCount', { count: selected.size })}</span>
                   <Button
                     size="sm"
                     variant="outline"
                     disabled={batchToggleMut.isPending}
                     onClick={() => batchToggleMut.mutate({ ids: [...selected], enabled: true })}
                   >
-                    <Power className="h-3 w-3" /> 批量启用
+                    <Power className="h-3 w-3" /> {t('batchEnable')}
                   </Button>
                   <Button
                     size="sm"
@@ -458,7 +470,7 @@ export default function AdminRelayChannelsPage() {
                     disabled={batchToggleMut.isPending}
                     onClick={() => batchToggleMut.mutate({ ids: [...selected], enabled: false })}
                   >
-                    <Power className="h-3 w-3" /> 批量禁用
+                    <Power className="h-3 w-3" /> {t('batchDisable')}
                   </Button>
                   <Button
                     size="sm"
@@ -467,16 +479,16 @@ export default function AdminRelayChannelsPage() {
                     disabled={batchDeleteMut.isPending}
                     onClick={() => {
                       void confirmDialog({
-                        title: `确认删除选中的 ${selected.size} 个渠道组?此操作会级联删除其下所有成员关系。`,
+                        title: t('confirmBatchDelete', { count: selected.size }),
                       }).then((ok) => {
                         if (ok) batchDeleteMut.mutate([...selected])
                       })
                     }}
                   >
-                    <Trash2 className="h-3 w-3" /> 批量删除
+                    <Trash2 className="h-3 w-3" /> {t('batchDelete')}
                   </Button>
                   <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
-                    取消选择
+                    {t('clearSelection')}
                   </Button>
                 </CardContent>
               </Card>
@@ -486,12 +498,12 @@ export default function AdminRelayChannelsPage() {
               <Checkbox
                 checked={groups.length > 0 && selected.size === groups.length}
                 onCheckedChange={() => toggleSelectAll(groups.map((g) => g.id))}
-                aria-label="全选"
+                aria-label={t('selectAll')}
               />
               <span className="text-label text-muted-foreground">
                 {selected.size > 0
-                  ? `已选 ${selected.size} / ${groups.length}`
-                  : `共 ${groups.length} 个渠道组,勾选可批量操作`}
+                  ? t('selectedOfTotal', { selected: selected.size, total: groups.length })
+                  : t('groupsSelectHint', { count: groups.length })}
               </span>
             </div>
             {groups.map((g, i) => {
@@ -518,22 +530,22 @@ export default function AdminRelayChannelsPage() {
                 },
                 {
                   key: 'weight',
-                  title: '权重',
+                  title: t('colWeight'),
                   align: 'right',
                   render: (m) => <span className="tabular-nums">{m.weight}</span>,
                 },
                 {
                   key: 'circuit',
-                  title: '熔断',
+                  title: t('colCircuit'),
                   render: (m) => (
                     <Badge className={CIRCUIT_CLASS[m.circuitState]}>
-                      {CIRCUIT_LABEL[m.circuitState]}
+                      {t(CIRCUIT_KEYS[m.circuitState])}
                     </Badge>
                   ),
                 },
                 {
                   key: 'latency',
-                  title: '延迟',
+                  title: t('colLatency'),
                   align: 'right',
                   render: (m) => (
                     <span className="tabular-nums">
@@ -543,7 +555,7 @@ export default function AdminRelayChannelsPage() {
                 },
                 {
                   key: 'action',
-                  title: '操作',
+                  title: t('colAction'),
                   align: 'right',
                   render: (m) => (
                     <div className="flex items-center justify-end gap-1">
@@ -552,7 +564,7 @@ export default function AdminRelayChannelsPage() {
                         size="icon-xs"
                         disabled={probeMut.isPending}
                         onClick={() => probeMut.mutate({ keyPoolId: m.keyPoolId, mode: 'test' })}
-                        aria-label="测速"
+                        aria-label={t('probe')}
                       >
                         <Zap className="h-3 w-3" />
                       </Button>
@@ -563,7 +575,7 @@ export default function AdminRelayChannelsPage() {
                         onClick={() =>
                           openTestDialog(m.keyPoolId, m.keyPoolName ?? maskId(m.keyPoolId))
                         }
-                        aria-label="连通性测试"
+                        aria-label={t('connectivityTest')}
                       >
                         <FlaskConical className="h-3 w-3" />
                       </Button>
@@ -572,7 +584,7 @@ export default function AdminRelayChannelsPage() {
                         size="icon-xs"
                         disabled={probeMut.isPending}
                         onClick={() => probeMut.mutate({ keyPoolId: m.keyPoolId, mode: 'reset' })}
-                        aria-label="重置熔断"
+                        aria-label={t('resetCircuit')}
                       >
                         <RotateCcw className="h-3 w-3" />
                       </Button>
@@ -581,7 +593,7 @@ export default function AdminRelayChannelsPage() {
                         size="icon-xs"
                         className="text-destructive hover:text-destructive"
                         onClick={() => {
-                          void confirmDialog({ title: '确认移除该成员?' }).then((ok) => {
+                          void confirmDialog({ title: t('confirmRemoveMember') }).then((ok) => {
                             if (ok)
                               actMut.mutate({
                                 url: `/api/admin/relay/channels/groups/${g.id}/members/${m.memberId}`,
@@ -589,7 +601,7 @@ export default function AdminRelayChannelsPage() {
                               })
                           })
                         }}
-                        aria-label="移除"
+                        aria-label={t('remove')}
                       >
                         <Trash2 className="h-3 w-3" />
                       </Button>
@@ -606,13 +618,13 @@ export default function AdminRelayChannelsPage() {
                           <Checkbox
                             checked={selected.has(g.id)}
                             onCheckedChange={() => toggleSelect(g.id)}
-                            aria-label={`选择 ${g.name}`}
+                            aria-label={t('selectGroup', { name: g.name })}
                           />
                           <Button
                             size="icon-3xs"
 
                             onClick={() => setExpanded(isOpen ? null : g.id)}
-                            aria-label={isOpen ? '收起' : '展开'}
+                            aria-label={isOpen ? t('collapse') : t('expand')}
                             variant="icon-muted"
                           >
                             {isOpen ? <ChevronDown /> : <ChevronRight />}
@@ -621,13 +633,13 @@ export default function AdminRelayChannelsPage() {
                             {g.name}
                           </CardTitle>
                           <Badge variant="secondary" className="shrink-0 text-label">
-                            {STRATEGY_LABEL[g.loadBalanceStrategy]}
+                            {t(STRATEGY_KEYS[g.loadBalanceStrategy])}
                           </Badge>
                           <Badge variant="outline" className="shrink-0 text-label">
-                            优先级 {g.priority}
+                            {t('priorityValue', { priority: g.priority })}
                           </Badge>
                           <Badge variant="outline" className="shrink-0 text-label">
-                            {g.memberCount} 成员
+                            {t('memberCount', { count: g.memberCount })}
                           </Badge>
                         </div>
                         {g.description && (
@@ -646,14 +658,14 @@ export default function AdminRelayChannelsPage() {
                               body: { enabled: c },
                             })
                           }
-                          aria-label="启用/禁用"
+                          aria-label={t('toggleEnabled')}
                         />
                         <Button
                           variant="ghost"
                           size="icon-sm"
                           className="text-destructive hover:text-destructive"
                           onClick={() => {
-                            void confirmDialog({ title: `确认删除渠道组 "${g.name}"?` }).then(
+                            void confirmDialog({ title: t('confirmDeleteGroup', { name: g.name }) }).then(
                               (ok) => {
                                 if (ok)
                                   actMut.mutate({
@@ -663,7 +675,7 @@ export default function AdminRelayChannelsPage() {
                               },
                             )
                           }}
-                          aria-label="删除"
+                          aria-label={t('delete')}
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
@@ -681,19 +693,19 @@ export default function AdminRelayChannelsPage() {
                               setAddForm({ groupId: g.id, keyPoolId: '', weight: '1' })
                             }
                           >
-                            <Plus className="h-3 w-3" /> 添加成员
+                            <Plus className="h-3 w-3" /> {t('addMember')}
                           </Button>
                           {st && (
                             <div className="flex items-center gap-1.5 text-label text-muted-foreground">
-                              <span>熔断:</span>
+                              <span>{t('circuitLabel')}</span>
                               <Badge className={CIRCUIT_CLASS.closed}>
-                                {st.circuitSummary.closed} 正常
+                                {t('circuitClosedCount', { count: st.circuitSummary.closed })}
                               </Badge>
                               <Badge className={CIRCUIT_CLASS.open}>
-                                {st.circuitSummary.open} 熔断
+                                {t('circuitOpenCount', { count: st.circuitSummary.open })}
                               </Badge>
                               <Badge className={CIRCUIT_CLASS['half-open']}>
-                                {st.circuitSummary.halfOpen} 半开
+                                {t('circuitHalfOpenCount', { count: st.circuitSummary.halfOpen })}
                               </Badge>
                             </div>
                           )}
@@ -702,7 +714,7 @@ export default function AdminRelayChannelsPage() {
                           columns={memberColumns}
                           data={members}
                           rowKey={(m) => m.memberId}
-                          emptyState={<span className="text-muted-foreground">暂无成员</span>}
+                          emptyState={<span className="text-muted-foreground">{t('noMembers')}</span>}
                         />
                       </div>
                     </CardContent>
@@ -717,31 +729,31 @@ export default function AdminRelayChannelsPage() {
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>新建渠道组</DialogTitle>
-            <DialogDescription>配置组名、负载均衡策略与优先级</DialogDescription>
+            <DialogTitle>{t('createGroup')}</DialogTitle>
+            <DialogDescription>{t('createGroupDesc')}</DialogDescription>
           </DialogHeader>
           <form onSubmit={submitCreate} className="space-y-3">
             <div className="space-y-1">
-              <Label htmlFor="grp-name">组名</Label>
+              <Label htmlFor="grp-name">{t('groupName')}</Label>
               <Input
                 id="grp-name"
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
-                placeholder="例如:OpenAI 主渠道"
+                placeholder={t('groupNamePlaceholder')}
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="grp-desc">描述</Label>
+              <Label htmlFor="grp-desc">{t('description')}</Label>
               <Input
                 id="grp-desc"
                 value={form.description}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
-                placeholder="可选"
+                placeholder={t('optional')}
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label>负载策略</Label>
+                <Label>{t('loadStrategy')}</Label>
                 <Select
                   value={form.strategy}
                   onValueChange={(v) => setForm({ ...form, strategy: v as Strategy })}
@@ -750,14 +762,14 @@ export default function AdminRelayChannelsPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="weight">权重</SelectItem>
-                    <SelectItem value="round-robin">轮询</SelectItem>
-                    <SelectItem value="least-latency">最少延迟</SelectItem>
+                    <SelectItem value="weight">{t('strategyWeight')}</SelectItem>
+                    <SelectItem value="round-robin">{t('strategyRoundRobin')}</SelectItem>
+                    <SelectItem value="least-latency">{t('strategyLeastLatency')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-1">
-                <Label htmlFor="grp-priority">优先级</Label>
+                <Label htmlFor="grp-priority">{t('priority')}</Label>
                 <Input
                   id="grp-priority"
                   type="number"
@@ -768,10 +780,10 @@ export default function AdminRelayChannelsPage() {
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
-                取消
+                {t('cancel')}
               </Button>
               <Button type="submit" disabled={actMut.isPending}>
-                {actMut.isPending && <Loader2 className="mr-1 h-3 w-3 animate-spin" />} 创建
+                {actMut.isPending && <Loader2 className="mr-1 h-3 w-3 animate-spin" />} {t('create')}
               </Button>
             </DialogFooter>
           </form>
@@ -781,8 +793,8 @@ export default function AdminRelayChannelsPage() {
       <Dialog open={addForm !== null} onOpenChange={(o) => !o && setAddForm(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>添加渠道成员</DialogTitle>
-            <DialogDescription>输入 Key 池 UUID 与权重</DialogDescription>
+            <DialogTitle>{t('addMemberTitle')}</DialogTitle>
+            <DialogDescription>{t('addMemberDesc')}</DialogDescription>
           </DialogHeader>
           {addForm && (
             <form onSubmit={submitAddMember} className="space-y-3">
@@ -797,7 +809,7 @@ export default function AdminRelayChannelsPage() {
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="m-weight">权重</Label>
+                <Label htmlFor="m-weight">{t('colWeight')}</Label>
                 <Input
                   id="m-weight"
                   type="number"
@@ -808,10 +820,10 @@ export default function AdminRelayChannelsPage() {
               </div>
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={() => setAddForm(null)}>
-                  取消
+                  {t('cancel')}
                 </Button>
                 <Button type="submit" disabled={actMut.isPending}>
-                  {actMut.isPending && <Loader2 className="mr-1 h-3 w-3 animate-spin" />} 添加
+                  {actMut.isPending && <Loader2 className="mr-1 h-3 w-3 animate-spin" />} {t('add')}
                 </Button>
               </DialogFooter>
             </form>
@@ -823,20 +835,20 @@ export default function AdminRelayChannelsPage() {
       <Dialog open={testTarget !== null} onOpenChange={(o) => !o && setTestTarget(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>连通性测试</DialogTitle>
+            <DialogTitle>{t('connectivityTest')}</DialogTitle>
             <DialogDescription>
-              {testTarget ? `渠道:${testTarget.name}` : '发起一次真实 chat completions 调用,不计费'}
+              {testTarget ? t('testTargetDesc', { name: testTarget.name }) : t('testDesc')}
             </DialogDescription>
           </DialogHeader>
           {testTarget && (
             <form onSubmit={submitTest} className="space-y-3">
               <div className="space-y-1">
-                <Label htmlFor="t-model">模型</Label>
+                <Label htmlFor="t-model">{t('colModel')}</Label>
                 <Input
                   id="t-model"
                   value={testForm.model}
                   onChange={(e) => setTestForm({ ...testForm, model: e.target.value })}
-                  placeholder="如 gpt-4o-mini / step-1-flash"
+                  placeholder={t('modelPlaceholder')}
                 />
               </div>
               <div className="space-y-1">
@@ -851,7 +863,7 @@ export default function AdminRelayChannelsPage() {
               {testResult && (
                 <div className="rounded-md bg-muted/30 p-3 text-label space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground">状态</span>
+                    <span className="text-muted-foreground">{t('resultStatus')}</span>
                     <Badge
                       className={
                         testResult.success
@@ -859,11 +871,11 @@ export default function AdminRelayChannelsPage() {
                           : 'bg-red-500/10 text-red-600 dark:text-red-400'
                       }
                     >
-                      {testResult.success ? '成功' : '失败'}
+                      {testResult.success ? t('success') : t('failed')}
                     </Badge>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground">延迟</span>
+                    <span className="text-muted-foreground">{t('resultLatency')}</span>
                     <span className="tabular-nums font-medium">{testResult.latencyMs}ms</span>
                   </div>
                   {testResult.success && (
@@ -874,7 +886,7 @@ export default function AdminRelayChannelsPage() {
                   )}
                   {testResult.response && (
                     <div className="space-y-1 pt-1">
-                      <span className="text-muted-foreground">响应</span>
+                      <span className="text-muted-foreground">{t('resultResponse')}</span>
                       <div className="max-h-32 overflow-auto rounded bg-background p-2 font-mono text-label leading-relaxed">
                         {testResult.response}
                       </div>
@@ -882,7 +894,7 @@ export default function AdminRelayChannelsPage() {
                   )}
                   {testResult.error && (
                     <div className="space-y-1 pt-1">
-                      <span className="text-muted-foreground">错误</span>
+                      <span className="text-muted-foreground">{t('resultError')}</span>
                       <div className="rounded bg-red-500/5 p-2 font-mono text-label text-red-600 dark:text-red-400">
                         {testResult.error}
                       </div>
@@ -892,11 +904,11 @@ export default function AdminRelayChannelsPage() {
               )}
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={() => setTestTarget(null)}>
-                  关闭
+                  {t('close')}
                 </Button>
                 <Button type="submit" disabled={testChannelMut.isPending}>
                   {testChannelMut.isPending && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}{' '}
-                  测试
+                  {t('test')}
                 </Button>
               </DialogFooter>
             </form>

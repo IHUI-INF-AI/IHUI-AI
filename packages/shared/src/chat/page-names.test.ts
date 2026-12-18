@@ -20,12 +20,12 @@ describe('pageNameFromPath', () => {
 
   it('带查询串与尾斜杠不影响命中', () => {
     expect(pageNameFromPath('/orders/?page=2')).toBe('订单')
-    expect(pageNameFromPath('/wallet/withdraw#top')).toBe('提现')
+    expect(pageNameFromPath('/assets/withdraw#top')).toBe('提现')
   })
 
   it('最长前缀命中:更深子页继承父页名', () => {
-    expect(pageNameFromPath('/admin/edu/course/audit/some-id')).toBe('课程审核')
-    expect(pageNameFromPath('/admin/relay')).toBe('模型中转站')
+    expect(pageNameFromPath('/admin/edu/course/pay/some-id')).toBe('课程付费')
+    expect(pageNameFromPath('/admin/relay')).toBe('模型网关')
   })
 
   it('未登记路径:动态段退回父段页名,普通段可读化', () => {
@@ -61,7 +61,7 @@ describe('knownPageNameFromPath', () => {
   it('字典命中的精确/最长前缀路径返回中文名', () => {
     expect(knownPageNameFromPath('/orders')).toBe('订单')
     expect(knownPageNameFromPath('/orders/12345')).toBe('订单')
-    expect(knownPageNameFromPath('/admin/edu/course/audit/some-id')).toBe('课程审核')
+    expect(knownPageNameFromPath('/admin/edu/course/pay/some-id')).toBe('课程付费')
   })
 
   it('未登记路径返回 null,不吐末段可读化的英文词', () => {
@@ -70,7 +70,7 @@ describe('knownPageNameFromPath', () => {
   })
 
   it('与 pageNameFromPath 同口径处理 query/hash/尾斜杠', () => {
-    expect(knownPageNameFromPath('/assets?tab=wallet')).toBe('资产')
+    expect(knownPageNameFromPath('/assets?tab=zhihui-value')).toBe('资产')
     expect(knownPageNameFromPath('/assets/#top')).toBe('资产')
   })
 })
@@ -112,3 +112,4 @@ describe('isIhuiWebHost', () => {
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+

@@ -16,7 +16,7 @@ import { Button } from '@ihui/ui-react'
 import { WebhooksList } from './WebhooksList'
 import { WebhookDialog } from './WebhookDialog'
 import type { WebhookItem } from './types'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 import { PageShell } from '@/components/common'
 
 export default function WebhooksPage() {
@@ -39,12 +39,10 @@ export default function WebhooksPage() {
     data: list = [],
     isLoading,
     error,
+    refetch,
   } = useQuery({
     queryKey: ['developer', 'webhooks'],
-    queryFn: () =>
-      apiOrThrow<WebhookItem[]>('/api/developer/webhooks/subscriptions').catch(
-        () => [] as WebhookItem[],
-      ),
+    queryFn: () => apiOrThrow<WebhookItem[]>('/api/developer/webhooks/subscriptions'),
   })
 
   const saveMut = useMutation({
@@ -132,24 +130,25 @@ export default function WebhooksPage() {
         </Button>
       </div>
 
-      {error && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.developer.webhooks.error' }}
-          variant="danger"
-          description={(error as Error).message}
+      {error ? (
+        <ErrorState
+          message="Webhook 列表加载失败"
+          hint={(error as Error).message}
+          onRetry={() => void refetch()}
+          retryLabel="重试"
+        />
+      ) : (
+        <WebhooksList
+          list={list}
+          isLoading={isLoading}
+          dateFmt={dateFmt}
+          testPending={testMut.isPending}
+          onTest={(id) => testMut.mutate(id)}
+          onToggle={(wh) => toggleMut.mutate(wh)}
+          onEdit={openEdit}
+          onDelete={(id) => delMut.mutate(id)}
         />
       )}
-
-      <WebhooksList
-        list={list}
-        isLoading={isLoading}
-        dateFmt={dateFmt}
-        testPending={testMut.isPending}
-        onTest={(id) => testMut.mutate(id)}
-        onToggle={(wh) => toggleMut.mutate(wh)}
-        onEdit={openEdit}
-        onDelete={(id) => delMut.mutate(id)}
-      />
 
       <WebhookDialog
         open={open}

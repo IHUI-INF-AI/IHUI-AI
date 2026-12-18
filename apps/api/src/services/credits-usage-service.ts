@@ -8,7 +8,7 @@
 // 任意值不拼接进 SQL(天数只参与 JS 侧日期偏移,查询参数全部走 drizzle 占位符)。
 
 import { and, eq, gte, sql } from 'drizzle-orm'
-import { chatConversations, pointTransactions } from '@ihui/database'
+import { chatConversations, zhihuiValueTransactions } from '@ihui/database'
 import { db } from '../db/index.js'
 import { bizDayKey, bizDayStartUtc } from '../utils/biz-day.js'
 import { shiftDate } from '../utils/checkin-helpers.js'
@@ -52,7 +52,7 @@ interface RawUsageRow {
 
 /** 上海业务日表达式:to_char(created_at AT TIME ZONE 'Asia/Shanghai', 'YYYY-MM-DD') */
 function usageDateSql() {
-  return sql<string>`to_char(${pointTransactions.createdAt} AT TIME ZONE 'Asia/Shanghai', 'YYYY-MM-DD')`
+  return sql<string>`to_char(${zhihuiValueTransactions.createdAt} AT TIME ZONE 'Asia/Shanghai', 'YYYY-MM-DD')`
 }
 
 function toFiniteNumber(v: number | string | null | undefined): number {
@@ -119,14 +119,14 @@ export async function getDailyCreditsUsage(input: {
     .select({
       date: dateExpr,
       count: sql<number>`COUNT(*)`,
-      points: sql<number>`COALESCE(SUM(ABS(${pointTransactions.amount})), 0)`,
+      points: sql<number>`COALESCE(SUM(ABS(${zhihuiValueTransactions.amountCents})), 0)`,
     })
-    .from(pointTransactions)
+    .from(zhihuiValueTransactions)
     .where(
       and(
-        eq(pointTransactions.userId, input.userId),
-        eq(pointTransactions.type, 'spend'),
-        gte(pointTransactions.createdAt, sinceDate),
+        eq(zhihuiValueTransactions.userId, input.userId),
+        eq(zhihuiValueTransactions.type, 'spend'),
+        gte(zhihuiValueTransactions.createdAt, sinceDate),
       ),
     )
     .groupBy(dateExpr)

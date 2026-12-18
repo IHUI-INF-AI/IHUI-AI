@@ -9,7 +9,7 @@
  * - 手机端（RN / 小程序）底栏五格：AI应用、社区、公司、资讯、我的。
  * - Web 侧栏：公司、AI应用、社区、资讯四格常驻；「我的」由左下角账户行承载，
  *   不再在侧栏顶部重复一枚。
- * - 「广场」不再是独立一级入口，保留 `/plaza` 页面与 URL，作为社区里的广场页签。
+ * - 「广场」不再是独立一级入口，保留 `/community/plaza` 页面与 URL，作为社区里的广场页签。
  *
  * 这里只放“语义槽位 + 路由锚点”，不放任何端内组件或 i18n 实现：
  * 端内文案仍走各自词库，避免共享层反向依赖 UI 框架。
@@ -66,11 +66,9 @@ export const PRIMARY_NAV_SLOTS: readonly PrimaryNavSlot[] = [
   },
 ]
 
-export const PRIMARY_NAV_BY_ID: Readonly<Record<PrimaryNavId, PrimaryNavSlot>> =
-  Object.fromEntries(PRIMARY_NAV_SLOTS.map((slot) => [slot.id, slot])) as Record<
-    PrimaryNavId,
-    PrimaryNavSlot
-  >
+export const PRIMARY_NAV_BY_ID: Readonly<Record<PrimaryNavId, PrimaryNavSlot>> = Object.fromEntries(
+  PRIMARY_NAV_SLOTS.map((slot) => [slot.id, slot]),
+) as Record<PrimaryNavId, PrimaryNavSlot>
 
 /** 手机端底栏顺序：AI应用 → 社区 → 公司 → 资讯 → 我的。 */
 export const PRIMARY_NAV_MOBILE_ORDER: readonly PrimaryNavId[] = [
@@ -82,12 +80,7 @@ export const PRIMARY_NAV_MOBILE_ORDER: readonly PrimaryNavId[] = [
 ]
 
 /** Web 侧栏常驻顺序：公司 → AI应用 → 社区 → 资讯；我的走账户行。 */
-export const PRIMARY_NAV_WEB_ORDER: readonly PrimaryNavId[] = [
-  'company',
-  'ai',
-  'community',
-  'news',
-]
+export const PRIMARY_NAV_WEB_ORDER: readonly PrimaryNavId[] = ['company', 'ai', 'community', 'news']
 
 /**
  * 社区内的广场页签（不是一级槽位）。
@@ -96,7 +89,7 @@ export const PRIMARY_NAV_WEB_ORDER: readonly PrimaryNavId[] = [
 export const PRIMARY_NAV_PLAZA = {
   id: 'plaza',
   labelZh: '广场',
-  webPath: '/plaza',
+  webPath: '/community/plaza',
   miniPage: 'pages/plaza/index/index',
 } as const
 

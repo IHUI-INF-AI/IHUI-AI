@@ -78,7 +78,7 @@ PROVIDER_CAPS: dict[str, ProviderCap] = {
         max_context=8192,
         stream_idle_timeout_s=60,
     ),
-    # 项目自有中转站(账号池桥):Bearer 之外还必须带 X-Api-Secret,
+    # 项目自有网关(账号池桥):Bearer 之外还必须带 X-Api-Secret,
     # 值只留在环境变量 WORKBUDDY_RELAY_API_SECRET(env_headers 语义:这里存变量名)。
     "workbuddy_relay": ProviderCap(
         # 2026-12-11:号池 /v1 只放行 system/user/assistant,不吃 tools 参数。
@@ -157,7 +157,7 @@ PROVIDER_CAPS: dict[str, ProviderCap] = {
         max_context=128000,
         request_max_retries=1,
     ),
-    # Agnes 中转站:不支持 stream_usage;同为免费/中转档,重试降 1(同 stepfun 理由)
+    # Agnes 网关:不支持 stream_usage;同为免费/中转档,重试降 1(同 stepfun 理由)
     "agnes": ProviderCap(
         supports_stream_usage=False,
         max_context=128000,

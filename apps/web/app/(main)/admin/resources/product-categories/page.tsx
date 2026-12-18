@@ -13,6 +13,7 @@ import { Button, TapTarget } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 // 2026-07-25 P2 治理:resource_products.pid 自引用列 + GET /api/admin/resources/products/tree
 // 该页面为产品树形分类只读视图(完整 CRUD 在 /admin/resources/products)
@@ -97,7 +98,7 @@ function TreeRow({ node, depth }: { node: ProductTreeNode; depth: number }) {
 
 export default function AdminProductCategoriesPage() {
   const t = useTranslations('admin.resources')
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['admin', 'resources', 'products', 'tree'],
     queryFn: fetchTree,
   })
@@ -131,7 +132,12 @@ export default function AdminProductCategoriesPage() {
             {t('loading')}
           </div>
         ) : error ? (
-          <div className="px-4 py-10 text-center text-destructive">{(error as Error).message}</div>
+          <ErrorState
+            dense
+            message="分类树加载失败"
+            hint={(error as Error).message}
+            onRetry={() => void refetch()}
+          />
         ) : tree.length === 0 ? (
           <div className="empty-state">
             <Package className="empty-state-icon" />

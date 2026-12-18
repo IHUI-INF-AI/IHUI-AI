@@ -40,6 +40,50 @@ function isAbsoluteMediaKey(key) {
   return ABSOLUTE_MEDIA_PREFIXES.some((prefix) => key.startsWith(prefix))
 }
 
+/**
+ * 二维码底板(surfaceLight)例外(2026-12-18 页面治理)。
+ *
+ * 立因:两条门禁在二维码这一格正面对撞 ——
+ *  - `check-image-border-single-source.mjs`(I5)要求二维码底板必须是不透明的
+ *    `rnCssLight.surfaceLight`(或 card),半透明 white98 会让二维码静区透底、扫不出来;
+ *  - 本门把 `surfaceLight` 当"会随主题翻转的语义色档"判红。
+ * 结果:五处二维码恒白底同时踩两条门,HEAD 两条门必有一条红(实测本门 5 处红)。
+ *
+ * 判定口径:只有当静态档落在**二维码底板样式键**上才放行,样式键名必须以 `qr` 开头
+ * (qrImg / qrImage / qrcode / qrCode / qrWrap…)。其他样式键上取 surfaceLight 仍判红 ——
+ * 二维码底板本来就是"绝对媒体色"(恒白),不随主题翻转,与本门设立的初衷一致。
+ */
+const QR_PLATE_TOKEN_KEYS = new Set(['surfaceLight'])
+const QR_PLATE_STYLE_KEY_RE = /^qr[A-Za-z0-9_]*$/
+/** 样式键行:缩进 + 键名 + `:` + `{`(允许同行带属性,如 `qrImg: { width: 48 }`)。 */
+const STYLE_KEY_LINE_RE = /^(\s*)([A-Za-z0-9_]+)\s*:\s*\{/
+
+/** 向上回溯找包住当前行的样式键名;找不到返回空串。 */
+function enclosingStyleKey(lines, index) {
+  const line = lines[index]
+  const indent = line.length - line.trimStart().length
+  for (let i = index; i >= 0 && i >= index - 20; i -= 1) {
+    const candidate = lines[i]
+    if (!candidate.trim()) continue
+    const ownIndent = candidate.length - candidate.trimStart().length
+    if (i !== index && ownIndent >= indent) continue
+    const m = STYLE_KEY_LINE_RE.exec(candidate)
+    if (m) return m[2]
+  }
+  return ''
+}
+
+/**
+ * 二维码底板判定:样式键以 `qr` 开头 **且** 该枚静态档落在 `backgroundColor` 属性上。
+ * 只放背景色 —— `qrHint: { color: rnCssLight.surfaceLight }` 这种把白底档当文字色的仍判红。
+ */
+function isQrPlateBackground(lines, index, line, tokenIndex) {
+  if (!QR_PLATE_STYLE_KEY_RE.test(enclosingStyleKey(lines, index))) return false
+  const beforeToken = line.slice(0, tokenIndex)
+  const prop = /\b(backgroundColor)\s*:[^:]*$/.exec(beforeToken)
+  return Boolean(prop)
+}
+
 /** 把块注释替换成等量空格(保留换行与行号),避免注释里的历史写法误报。 */
 function stripBlockComments(text) {
   return text.replace(/\/\*[\s\S]*?\*\//g, (block) => block.replace(/[^\n]/g, ' '))
@@ -66,6 +110,7 @@ export function scanStaticThemeColors(options = {}) {
   const files = collectSourceFiles(target)
   const violations = []
   let absoluteMediaUses = 0
+  let qrPlateUses = 0
   const pattern = /\brnCss(?:Light|Dark)\.([A-Za-z0-9_]+)/g
 
   for (const file of files) {
@@ -79,6 +124,10 @@ export function scanStaticThemeColors(options = {}) {
         const key = match[1]
         if (isAbsoluteMediaKey(key)) {
           absoluteMediaUses += 1
+          continue
+        }
+        if (QR_PLATE_TOKEN_KEYS.has(key) && isQrPlateBackground(lines, index, line, match.index)) {
+          qrPlateUses += 1
           continue
         }
         violations.push({
@@ -95,6 +144,7 @@ export function scanStaticThemeColors(options = {}) {
     ok: violations.length === 0,
     scannedFiles: files.length,
     absoluteMediaUses,
+    qrPlateUses,
     violations,
   }
 }
@@ -104,7 +154,7 @@ export function formatReport(result) {
     return `[shared-screen-static-theme] ❌ 未判定：${result.error}（target=${DEFAULT_TARGET}）`
   }
   if (result.ok) {
-    return `[shared-screen-static-theme] ✅ files=${result.scannedFiles} absolute-media=${result.absoluteMediaUses} static-theme=0`
+    return `[shared-screen-static-theme] ✅ files=${result.scannedFiles} absolute-media=${result.absoluteMediaUses} qr-plate=${result.qrPlateUses ?? 0} static-theme=0`
   }
   const lines = [
     `[shared-screen-static-theme] ❌ files=${result.scannedFiles} static-theme=${result.violations.length}`,

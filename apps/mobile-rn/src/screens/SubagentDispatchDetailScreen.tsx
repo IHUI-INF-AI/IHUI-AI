@@ -16,7 +16,7 @@
  * 数据面与 web 同契约;失败一律可重试,不做"半成品假装完成"(加载失败给重试按钮)。
  */
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
-import { BrandHero } from '@ihui/rn-app'
+import { BrandHero, ErrorState } from '@ihui/rn-app'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
@@ -161,12 +161,7 @@ export function SubagentDispatchDetailScreen() {
         // 首屏骨架:派单详情是「状态卡 + 消息流」两段版式,骨架按卡档占位
         <Loading variant="skeleton" skeleton="card" skeletonCount={3} />
       ) : error ? (
-        <View className="flex-1 items-center justify-center px-8">
-          <Text className={`mb-3 text-center text-sm ${textSecondary}`}>{error}</Text>
-          <Button variant="default" size="sm" onPress={() => void load()}>
-            {t('common.retry')}
-          </Button>
-        </View>
+        <ErrorState colorScheme={resolvedTheme} dense message={error} onRetry={() => void load()} />
       ) : !dispatch ? (
         <View className="flex-1 items-center justify-center px-8">
           <Text className={`text-center text-sm ${textSecondary}`}>

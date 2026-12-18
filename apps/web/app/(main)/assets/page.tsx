@@ -21,7 +21,7 @@ import { getArtifacts, getBalance, listKnowledgeBases, type PublishAccount } fro
 import { Button, Card, CardContent } from '@ihui/ui-react'
 
 import { AuthGatePrompt } from '@/components/common'
-import WalletPage from '@/features/assets/views/wallet'
+import ZhihuiValuePage from '@/features/assets/views/zhihui-value'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { fetchApi } from '@/lib/api'
 import { buildAssetCards, type AssetCardId, type AssetSnapshot } from '@/lib/asset-summary'
@@ -49,14 +49,14 @@ function accountList(data: AccountsPayload | undefined): PublishAccount[] {
   return data.items ?? data.list ?? []
 }
 
-type AssetTab = 'overview' | 'wallet'
-const ASSET_TABS: readonly AssetTab[] = ['overview', 'wallet']
+type AssetTab = 'overview' | 'zhihui-value'
+const ASSET_TABS: readonly AssetTab[] = ['overview', 'zhihui-value']
 
 export default function AssetsPage() {
   const tn = useTranslations('nav')
+  const t = useTranslations('assetsPage')
   const { allow } = useAuthGate()
   const [tab, setTab] = React.useState<AssetTab>('overview')
-  const [focusRedeem, setFocusRedeem] = React.useState(false)
   const [snapshot, setSnapshot] = React.useState<AssetSnapshot>({})
   const [loading, setLoading] = React.useState(false)
 
@@ -64,12 +64,12 @@ export default function AssetsPage() {
     () =>
       [
         { key: 'overview', label: tn('assets') },
-        { key: 'wallet', label: tn('walletNav') },
+        { key: 'zhihui-value', label: t('tabZhihuiValue') },
       ] as const satisfies ReadonlyArray<{
         key: AssetTab
         label: string
       }>,
-    [tn],
+    [tn, t],
   )
 
   const selectTab = React.useCallback((next: AssetTab) => {
@@ -77,8 +77,6 @@ export default function AssetsPage() {
     const url = new URL(window.location.href)
     if (next === 'overview') url.searchParams.delete('tab')
     else url.searchParams.set('tab', next)
-    url.searchParams.delete('redeem')
-    setFocusRedeem(false)
     window.history.replaceState(null, '', url.toString())
   }, [])
 
@@ -86,7 +84,6 @@ export default function AssetsPage() {
     const params = new URLSearchParams(window.location.search)
     const raw = params.get('tab')
     if (raw && (ASSET_TABS as readonly string[]).includes(raw)) setTab(raw as AssetTab)
-    if (raw === 'wallet' && params.get('redeem') === '1') setFocusRedeem(true)
   }, [])
 
   React.useEffect(() => {
@@ -140,8 +137,8 @@ export default function AssetsPage() {
       if (walletRes.status === 'fulfilled') {
         next.earnings = walletRes.value.success
           ? {
-              balance: walletRes.value.data.balance ?? 0,
-              frozen: walletRes.value.data.frozenBalance ?? 0,
+              balance: (walletRes.value.data.balanceCents ?? 0) / 100,
+              frozen: (walletRes.value.data.frozenCents ?? 0) / 100,
             }
           : null
       }
@@ -155,7 +152,7 @@ export default function AssetsPage() {
     }
   }, [allow])
 
-  const cards = React.useMemo(() => buildAssetCards(snapshot), [snapshot])
+  const cards = React.useMemo(() => buildAssetCards(snapshot, t), [snapshot, t])
 
   const exportSummary = React.useCallback(() => {
     const payload = {
@@ -174,7 +171,7 @@ export default function AssetsPage() {
   if (!allow) {
     return (
       <div className="mx-auto w-full max-w-3xl px-4 py-10">
-        <AuthGatePrompt message="登录后查看你的账号、任务、素材与收益" />
+        <AuthGatePrompt message={t('authPrompt')} />
       </div>
     )
   }
@@ -184,10 +181,10 @@ export default function AssetsPage() {
       {tab === 'overview' ? (
         <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="text-display font-semibold tracking-tight">资产</h1>
+            <h1 className="text-display font-semibold tracking-tight">{t('metaTitle')}</h1>
             <p className="font-[weight:inherit] text-muted-foreground mt-1 text-body">
-              账号、任务、素材、知识、记忆、收益 —— 你在这个平台攒下的东西,都在这。
-              {loading ? ' 正在刷新…' : null}
+              {t('subtitle')}
+              {loading ? ` ${t('refreshing')}` : null}
             </p>
           </div>
           <Button
@@ -197,7 +194,7 @@ export default function AssetsPage() {
             className="font-[weight:inherit] border-line-container text-muted-foreground hover:bg-muted inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-body"
           >
             <Download className="h-4 w-4" />
-            导出清单
+            {t('exportList')}
           </Button>
         </header>
       ) : null}
@@ -259,12 +256,11 @@ export default function AssetsPage() {
           </div>
 
           <p className="font-[weight:inherit] text-muted-foreground mt-6 text-label">
-            数字来自各域接口的实时读数;显示「—」表示该接口本次没取到,不代表你没有。
-            素材/知识/记忆的逐条导出在各自页面内完成。
+            {t('footnote')}
           </p>
         </>
       ) : (
-        <WalletPage focusRedeem={focusRedeem} />
+        <ZhihuiValuePage />
       )}
     </div>
   )

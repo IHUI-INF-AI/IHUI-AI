@@ -12,7 +12,8 @@ import { Loader2, CheckCircle2, TrendingUp, Users, Award, Target, ArrowRight } f
 import { apiOrThrow } from '@/lib/api'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
-import { PageShell } from '@/components/common'
+import { PageShell, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface Requirement {
   title: string
@@ -35,7 +36,8 @@ interface RecruitmentPlan {
 
 export default function RecruitmentPage() {
   const t = useTranslations('recruitmentPage')
-  const { data, isLoading, error } = useQuery({
+  const tc = useTranslations('common')
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['recruitment'],
     queryFn: () => apiOrThrow<RecruitmentPlan>('/api/recruitment'),
   })
@@ -52,19 +54,22 @@ export default function RecruitmentPage() {
 
   if (error) {
     return (
-      <div className="mx-auto max-w-2xl ui-card form-error-box">
+      <div className="mx-auto w-full max-w-2xl px-4 py-4">
         <h1 className="sr-only">{t('defaultSubtitle')}</h1>
-        {(error as Error).message}
+        <ErrorState
+          message={(error as Error).message || tc('loadFailed')}
+          onRetry={() => void refetch()}
+          retryLabel={tc('retry')}
+        />
       </div>
     )
   }
 
   if (!data) {
     return (
-      <div className="px-4 flex flex-col items-center justify-center gap-2 ui-card rounded-lg py-8">
+      <div className="mx-auto w-full max-w-2xl px-4 py-4">
         <h1 className="sr-only">{t('defaultSubtitle')}</h1>
-        <Users className="h-8 w-8 text-muted-foreground" />
-        <p className="text-body text-muted-foreground">{t('empty')}</p>
+        <Empty icon={Users} title={t('empty')} />
       </div>
     )
   }

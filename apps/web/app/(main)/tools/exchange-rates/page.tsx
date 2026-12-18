@@ -7,6 +7,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
+import { useLocale, useTranslations } from 'next-intl'
 import {
   ArrowLeftRight,
   Check,
@@ -105,33 +106,35 @@ const DEFAULT_AMOUNT = '100'
 
 /** 历史走势可选区间；后端支持 7–365 天 */
 const HISTORY_RANGES = [
-  { days: 7, label: '7 天' },
-  { days: 30, label: '30 天' },
-  { days: 90, label: '90 天' },
-  { days: 365, label: '1 年' },
+  { days: 7, labelKey: 'range7' },
+  { days: 30, labelKey: 'range30' },
+  { days: 90, labelKey: 'range90' },
+  { days: 365, labelKey: 'range365' },
 ] as const
 
 const QUICK_CODES = ['USD', 'CNY', 'EUR', 'GBP', 'JPY', 'HKD', 'AUD', 'CAD'] as const
 
-const STATUS_TEXT: Record<string, string> = {
-  open: '参考汇率',
-  closed_weekend: '周末休市',
-  unknown: '参考汇率',
+const STATUS_KEYS: Record<string, string> = {
+  open: 'statusReference',
+  closed_weekend: 'statusWeekend',
+  unknown: 'statusReference',
 }
 
-const REASON_TEXT: Record<string, string> = {
-  source_fallback: '上游不可用，已用兜底价',
-  source_divergence: '两个汇率源偏差较大',
-  rate_aged: '汇率已过期',
-  refresh_failed: '后台刷新失败，展示上次可用价',
+const REASON_KEYS: Record<string, string> = {
+  source_fallback: 'reasonSourceFallback',
+  source_divergence: 'reasonSourceDivergence',
+  rate_aged: 'reasonRateAged',
+  refresh_failed: 'reasonRefreshFailed',
 }
 
-function formatDateTime(iso: string | null | undefined): string {
+type RatesTranslate = ReturnType<typeof useTranslations>
+
+function formatDateTime(iso: string | null | undefined, locale: string): string {
   if (!iso) return '—'
   if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso.replace(/-/g, '/')
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return '—'
-  return new Intl.DateTimeFormat('zh-CN', {
+  return new Intl.DateTimeFormat(locale, {
     timeZone: 'Asia/Shanghai',
     year: 'numeric',
     month: '2-digit',
@@ -142,38 +145,42 @@ function formatDateTime(iso: string | null | undefined): string {
   }).format(d)
 }
 
-function formatRate(value: number | null | undefined): string {
+function formatRate(value: number | null | undefined, locale: string): string {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '—'
-  if (value >= 1000) return value.toLocaleString('zh-CN', { maximumFractionDigits: 2 })
+  if (value >= 1000) return value.toLocaleString(locale, { maximumFractionDigits: 2 })
   if (value >= 1) return value.toFixed(4)
   return value.toFixed(6)
 }
 
-function formatAmount(value: number | null | undefined, decimals: number): string {
+function formatAmount(value: number | null | undefined, decimals: number, locale: string): string {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '—'
-  return value.toLocaleString('zh-CN', {
+  return value.toLocaleString(locale, {
     minimumFractionDigits: Math.min(2, Math.max(0, decimals)),
     maximumFractionDigits: Math.max(2, decimals),
   })
 }
 
-function statusLine(live: FxLive | undefined, quote: FxQuote | undefined): string {
+function statusLine(
+  live: FxLive | undefined,
+  quote: FxQuote | undefined,
+  t: RatesTranslate,
+): string {
   if (quote?.stale && quote.staleReasons?.length) {
-    return quote.staleReasons.map((r) => REASON_TEXT[r] ?? '数据状态异常').join('；')
+    return quote.staleReasons.map((r) => (REASON_KEYS[r] ? t(REASON_KEYS[r]!) : t('dataStatusError'))).join('；')
   }
   if (live?.stale && live.staleReasons?.length) {
-    return live.staleReasons.map((r) => REASON_TEXT[r] ?? '数据状态异常').join('；')
+    return live.staleReasons.map((r) => (REASON_KEYS[r] ? t(REASON_KEYS[r]!) : t('dataStatusError'))).join('；')
   }
-  return STATUS_TEXT[quote?.marketStatus ?? live?.marketStatus ?? 'unknown'] ?? '参考汇率'
+  return t(STATUS_KEYS[quote?.marketStatus ?? live?.marketStatus ?? 'unknown'] ?? 'statusReference')
 }
 
-function sourceLabel(source: string | undefined): string {
-  if (!source) return '公开汇率源'
-  if (source.includes('frankfurter')) return '公开汇率源 B'
-  if (source.includes('er-api')) return '公开汇率源 A'
-  if (source.includes('coingecko')) return 'USDT 参考源'
-  if (source.includes('db:')) return '平台兜底价'
-  return '公开汇率源'
+function sourceLabel(source: string | undefined, t: RatesTranslate): string {
+  if (!source) return t('sourcePublic')
+  if (source.includes('frankfurter')) return t('sourcePublicB')
+  if (source.includes('er-api')) return t('sourcePublicA')
+  if (source.includes('coingecko')) return t('sourceUsdt')
+  if (source.includes('db:')) return t('sourcePlatformFallback')
+  return t('sourcePublic')
 }
 
 function csvCell(value: string | number | null | undefined): string {
@@ -186,6 +193,8 @@ function formatDay(date: string): string {
 }
 
 function HistoryChart({ data }: { data: FxHistory }) {
+  const t = useTranslations('exchangeRates')
+  const locale = useLocale()
   const gradientId = React.useId().replace(/[^a-zA-Z0-9_-]/g, '')
   const [activeIndex, setActiveIndex] = React.useState<number | null>(null)
   const width = 640
@@ -231,7 +240,7 @@ function HistoryChart({ data }: { data: FxHistory }) {
         <div className="text-body" aria-live="polite">
           1 {data.base} ={' '}
           <span className="font-semibold tabular-nums">
-            {formatRate(active?.rate ?? last?.rate)}
+            {formatRate(active?.rate ?? last?.rate, locale)}
           </span>{' '}
           {data.quote}
           {active ? (
@@ -244,7 +253,7 @@ function HistoryChart({ data }: { data: FxHistory }) {
           }`}
         >
           {change >= 0 ? '+' : ''}
-          {change.toFixed(2)}% · {data.days} 天
+          {change.toFixed(2)}% · {t('chartChangeDays', { days: data.days })}
         </div>
       </div>
 
@@ -254,7 +263,7 @@ function HistoryChart({ data }: { data: FxHistory }) {
         className="h-44 w-full touch-pan-y text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-line-focus"
         role="img"
         tabIndex={0}
-        aria-label={`${data.base} 兑 ${data.quote} 近 ${data.days} 天参考走势；可用左右方向键查看每日参考值`}
+        aria-label={t('chartAria', { base: data.base, quote: data.quote, days: data.days })}
         onPointerMove={selectPoint}
         onPointerDown={selectPoint}
         onPointerLeave={(event) => {
@@ -318,19 +327,21 @@ function HistoryChart({ data }: { data: FxHistory }) {
 
       <div className="grid grid-cols-2 gap-2 text-label min-[560px]:grid-cols-4">
         <div className="rounded-md bg-muted/40 p-2">
-          <div className="text-muted-foreground">区间最低</div>
-          <div className="mt-0.5 font-medium tabular-nums">{formatRate(low)}</div>
+          <div className="text-muted-foreground">{t('rangeLow')}</div>
+          <div className="mt-0.5 font-medium tabular-nums">{formatRate(low, locale)}</div>
         </div>
         <div className="rounded-md bg-muted/40 p-2">
-          <div className="text-muted-foreground">区间最高</div>
-          <div className="mt-0.5 font-medium tabular-nums">{formatRate(high)}</div>
+          <div className="text-muted-foreground">{t('rangeHigh')}</div>
+          <div className="mt-0.5 font-medium tabular-nums">{formatRate(high, locale)}</div>
         </div>
         <div className="rounded-md bg-muted/40 p-2">
-          <div className="text-muted-foreground">交易日</div>
-          <div className="mt-0.5 font-medium tabular-nums">{data.points.length} 天</div>
+          <div className="text-muted-foreground">{t('tradingDays')}</div>
+          <div className="mt-0.5 font-medium tabular-nums">
+            {t('tradingDaysValue', { days: data.points.length })}
+          </div>
         </div>
         <div className="rounded-md bg-muted/40 p-2">
-          <div className="text-muted-foreground">较上一交易日</div>
+          <div className="text-muted-foreground">{t('vsPrevDay')}</div>
           <div
             className={`mt-0.5 font-medium tabular-nums ${
               dailyChange === null ? '' : dailyChange >= 0 ? 'text-emerald-600' : 'text-rose-600'
@@ -344,12 +355,14 @@ function HistoryChart({ data }: { data: FxHistory }) {
       </div>
 
       <p className="text-label leading-relaxed text-muted-foreground">
-        来源：公开汇率源 B · 周末与节假日无报价 · {data.disclaimer}
+        {t('historyFooter', { disclaimer: data.disclaimer })}
       </p>
     </div>
   )
 }
 export default function ExchangeRatesToolPage() {
+  const t = useTranslations('exchangeRates')
+  const locale = useLocale()
   const [from, setFrom] = React.useState(DEFAULT_FROM)
   const [to, setTo] = React.useState(DEFAULT_TO)
   const [amount, setAmount] = React.useState(DEFAULT_AMOUNT)
@@ -393,8 +406,8 @@ export default function ExchangeRatesToolPage() {
   }, [])
 
   React.useEffect(() => {
-    document.title = '汇率参考与换算 · IHUI AI'
-  }, [])
+    document.title = t('docTitle')
+  }, [t])
 
   React.useEffect(() => {
     const url = new URL(window.location.href)
@@ -558,7 +571,7 @@ export default function ExchangeRatesToolPage() {
       setCopied(true)
       window.setTimeout(() => setCopied(false), 1800)
     } catch {
-      window.prompt('请复制当前链接', url)
+      window.prompt(t('promptCopyLink'), url)
     }
   }
 
@@ -567,7 +580,15 @@ export default function ExchangeRatesToolPage() {
     const cnyPerUsd = live?.cnyPer.USD
     if (!usdPer || typeof cnyPerUsd !== 'number' || currencies.length === 0) return
     const rows: Array<Array<string | number>> = [
-      ['代码', '中文名', '英文名', '符号', '小数位', '1 美元等于', '1 单位折人民币'],
+      [
+        t('csvCode'),
+        t('csvNameZh'),
+        t('csvNameEn'),
+        t('csvSymbol'),
+        t('csvDecimals'),
+        t('csvUsdRate'),
+        t('csvCnyPerUnit'),
+      ],
     ]
     for (const item of currencies) {
       const perUsd = usdPer[item.code]
@@ -586,8 +607,8 @@ export default function ExchangeRatesToolPage() {
       ])
     }
     rows.push([])
-    rows.push(['生成时间', formatDateTime(live?.fetchedAt)])
-    rows.push(['说明', '参考汇率，非交易报价；不提供人民币与虚拟币兑换。'])
+    rows.push([t('csvGeneratedAt'), formatDateTime(live?.fetchedAt, locale)])
+    rows.push([t('csvNoteLabel'), t('csvNoteValue')])
     const csv = '\uFEFF' + rows.map((row) => row.map(csvCell).join(',')).join('\r\n')
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
     const url = URL.createObjectURL(blob)
@@ -599,23 +620,23 @@ export default function ExchangeRatesToolPage() {
       month: '2-digit',
       day: '2-digit',
     }).format(new Date())
-    anchor.download = `参考汇率-${stamp}.csv`
+    anchor.download = t('csvFileName', { stamp })
     document.body.appendChild(anchor)
     anchor.click()
     anchor.remove()
     window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
-  const status = statusLine(live, quote)
+  const status = statusLine(live, quote, t)
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-4 px-4 pb-6 pt-4">
       <nav className="flex items-center gap-1 text-body text-muted-foreground">
         <Link href="/tools" className="transition-colors hover:text-foreground">
-          工具
+          {t('breadcrumbTools')}
         </Link>
         <ChevronRight className="h-4 w-4" />
-        <span className="text-foreground">汇率参考</span>
+        <span className="text-foreground">{t('breadcrumbRates')}</span>
       </nav>
 
       <header className="flex flex-wrap items-start gap-3">
@@ -623,9 +644,9 @@ export default function ExchangeRatesToolPage() {
           <Coins className="h-5 w-5" />
         </div>
         <div className="min-w-0">
-          <h1 className="page-title">汇率参考与换算</h1>
+          <h1 className="page-title">{t('pageTitle')}</h1>
           <p className="text-label text-muted-foreground">
-            25 个法币 + USDT · 参考汇率，不是交易报价
+            {t('pageSubtitle')}
           </p>
         </div>
         <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-2">
@@ -635,11 +656,11 @@ export default function ExchangeRatesToolPage() {
             size="sm"
             onClick={exportRates}
             disabled={!live?.usdPer || currencies.length === 0}
-            aria-label="导出参考汇率表"
-            title="导出 26 个参考币种的 CSV 表"
+            aria-label={t('exportAria')}
+            title={t('exportTitle')}
           >
             <Download className="h-4 w-4" />
-            导出
+            {t('export')}
           </Button>
           <Button
             type="button"
@@ -648,10 +669,10 @@ export default function ExchangeRatesToolPage() {
             onClick={() => {
               void copyLink()
             }}
-            aria-label="复制当前换算链接"
+            aria-label={t('copyLinkAria')}
           >
             {copied ? <Check className="h-4 w-4" /> : <Link2 className="h-4 w-4" />}
-            {copied ? '已复制' : '复制链接'}
+            {copied ? t('copied') : t('copyLink')}
           </Button>
           <Button
             type="button"
@@ -663,11 +684,11 @@ export default function ExchangeRatesToolPage() {
               if (next) refreshAll()
             }}
             aria-pressed={autoRefresh}
-            aria-label="自动刷新参考汇率"
-            title="开启后每 60 秒自动刷新一次"
+            aria-label={t('autoRefreshAria')}
+            title={t('autoRefreshTitle')}
           >
             <Timer className="h-4 w-4" />
-            自动刷新
+            {t('autoRefresh')}
           </Button>
           <Button
             type="button"
@@ -675,10 +696,10 @@ export default function ExchangeRatesToolPage() {
             size="sm"
             onClick={refreshAll}
             disabled={refreshing}
-            aria-label="刷新汇率参考"
+            aria-label={t('refreshAria')}
           >
             <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
-            {refreshing ? '刷新中' : '刷新'}
+            {refreshing ? t('refreshing') : t('refresh')}
           </Button>
         </div>
       </header>
@@ -689,7 +710,7 @@ export default function ExchangeRatesToolPage() {
           className="flex flex-wrap items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-label text-amber-900"
         >
           <Info className="h-4 w-4 shrink-0" />
-          <span className="min-w-0 flex-1">参考快照暂时不可用；金额换算仍会尝试实时报价。</span>
+          <span className="min-w-0 flex-1">{t('snapshotUnavailable')}</span>
           <Button
             type="button"
             variant="outline"
@@ -697,7 +718,7 @@ export default function ExchangeRatesToolPage() {
             onClick={() => void liveQuery.refetch()}
             disabled={liveQuery.isFetching}
           >
-            {liveQuery.isFetching ? '重新加载中' : '重新加载'}
+            {liveQuery.isFetching ? t('reloading') : t('reload')}
           </Button>
         </div>
       ) : null}
@@ -705,25 +726,25 @@ export default function ExchangeRatesToolPage() {
       <div className="grid gap-4 min-[900px]:grid-cols-[1.15fr_0.85fr]">
         <Card>
           <CardHeader>
-            <CardTitle>金额换算</CardTitle>
-            <CardDescription>选择币种并输入金额，按服务端参考汇率换算</CardDescription>
+            <CardTitle>{t('amountTitle')}</CardTitle>
+            <CardDescription>{t('amountDesc')}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid items-end gap-3 min-[560px]:grid-cols-[1fr_auto_1fr]">
               <label className="space-y-1.5">
-                <span className="text-label text-muted-foreground">从</span>
+                <span className="text-label text-muted-foreground">{t('from')}</span>
                 <div className="flex gap-2">
                   <Input
                     value={amount}
                     onChange={(event) => setAmount(event.target.value)}
                     inputMode="decimal"
-                    aria-label="金额"
+                    aria-label={t('amountAria')}
                     className="min-w-0 flex-1"
                   />
                   <NativeSelect
                     value={from}
                     onChange={(event) => setFrom(event.target.value)}
-                    aria-label="源币种"
+                    aria-label={t('sourceCurrencyAria')}
                     className="h-10 w-28 shrink-0 rounded-md border border-line-container bg-background px-2 text-body"
                   >
                     {currencies.map((item) => (
@@ -740,18 +761,18 @@ export default function ExchangeRatesToolPage() {
                 variant="outline"
                 size="icon"
                 onClick={swap}
-                aria-label="交换币种"
-                title="交换币种"
+                aria-label={t('swapAria')}
+                title={t('swapAria')}
               >
                 <ArrowLeftRight className="h-4 w-4" />
               </Button>
 
               <label className="space-y-1.5">
-                <span className="text-label text-muted-foreground">到</span>
+                <span className="text-label text-muted-foreground">{t('to')}</span>
                 <NativeSelect
                   value={to}
                   onChange={(event) => setTo(event.target.value)}
-                  aria-label="目标币种"
+                  aria-label={t('targetCurrencyAria')}
                   className="h-10 w-full rounded-md border border-line-container bg-background px-2 text-body"
                 >
                   {currencies.map((item) => (
@@ -765,12 +786,12 @@ export default function ExchangeRatesToolPage() {
 
             <div className="rounded-lg bg-muted/40 p-4" aria-live="polite">
               <div className="text-label text-muted-foreground">
-                {amountValid ? `${amountNumber} ${from} ≈` : '请输入有效金额'}
+                {amountValid ? `${amountNumber} ${from} ≈` : t('invalidAmount')}
               </div>
               <div className="mt-1 flex flex-wrap items-baseline gap-2">
                 <span className="text-display font-bold tabular-nums tracking-tight">
                   {toMeta?.symbol ?? ''}
-                  {formatAmount(quote?.converted, toMeta?.decimals ?? 2)}
+                  {formatAmount(quote?.converted, toMeta?.decimals ?? 2, locale)}
                 </span>
                 <span className="text-body text-muted-foreground">{to}</span>
                 {convertQuery.isFetching ? (
@@ -778,12 +799,14 @@ export default function ExchangeRatesToolPage() {
                 ) : null}
               </div>
               <div className="mt-2 text-label text-muted-foreground">
-                1 {from} = {formatRate(quote?.rate)} {to}
-                {quote?.inverse ? ` · 1 ${to} = ${formatRate(quote.inverse)} ${from}` : ''}
+                1 {from} = {formatRate(quote?.rate, locale)} {to}
+                {quote?.inverse
+                  ? ` · 1 ${to} = ${formatRate(quote.inverse, locale)} ${from}`
+                  : ''}
               </div>
               {convertQuery.isError ? (
                 <p className="mt-2 text-label text-destructive">
-                  当前参考价暂时不可用，请稍后重试。
+                  {t('rateUnavailable')}
                 </p>
               ) : null}
             </div>
@@ -793,47 +816,55 @@ export default function ExchangeRatesToolPage() {
                 <Info className="h-3.5 w-3.5" />
                 {status}
               </span>
-              <span>生效时间：{formatDateTime(quote?.effectiveAt ?? live?.effectiveAt)}</span>
-              <span>来源：{sourceLabel(quote?.source)}</span>
+              <span>{t('effectiveAt', { time: formatDateTime(quote?.effectiveAt ?? live?.effectiveAt, locale) })}</span>
+              <span>{t('sourcePrefix', { source: sourceLabel(quote?.source, t) })}</span>
             </div>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle>当前口径</CardTitle>
-            <CardDescription>平台扣费仍以人民币结算，这里只影响展示与参考换算</CardDescription>
+            <CardTitle>{t('currentBasisTitle')}</CardTitle>
+            <CardDescription>{t('currentBasisDesc')}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-lg bg-muted/40 p-3">
-                <div className="text-label text-muted-foreground">1 美元</div>
+                <div className="text-label text-muted-foreground">{t('usdOne')}</div>
                 <div className="mt-1 text-title font-semibold tabular-nums">
-                  ¥{formatRate(live?.cnyPer.USD)}
+                  ¥{formatRate(live?.cnyPer.USD, locale)}
                 </div>
               </div>
               <div className="rounded-lg bg-muted/40 p-3">
-                <div className="text-label text-muted-foreground">1 USDT</div>
+                <div className="text-label text-muted-foreground">{t('usdtOne')}</div>
                 <div className="mt-1 text-title font-semibold tabular-nums">
-                  ¥{formatRate(live?.cnyPer.USDT)}
+                  ¥{formatRate(live?.cnyPer.USDT, locale)}
                 </div>
               </div>
             </div>
             <div className="space-y-1 text-label text-muted-foreground">
-              <p>市场状态：{STATUS_TEXT[quote?.marketStatus ?? live?.marketStatus ?? 'unknown']}</p>
-              <p>快照时间：{formatDateTime(live?.fetchedAt)}</p>
+              <p>
+                {t('marketStatus', {
+                  status: t(STATUS_KEYS[quote?.marketStatus ?? live?.marketStatus ?? 'unknown'] ?? 'statusReference'),
+                })}
+              </p>
+              <p>{t('snapshotTime', { time: formatDateTime(live?.fetchedAt, locale) })}</p>
               {typeof live?.sourceDivergencePercent === 'number' ? (
                 <p>
-                  源间校验：{live.sourceDivergencePercent.toFixed(2)}% 偏差，
-                  {live.sourceDivergencePercent <= 2 ? '正常' : '超过阈值'}
+                  {t('sourceDivergence', {
+                    pct: live.sourceDivergencePercent.toFixed(2),
+                    state:
+                      live.sourceDivergencePercent <= 2
+                        ? t('divergenceNormal')
+                        : t('divergenceOver'),
+                  })}
                 </p>
               ) : null}
-              <p>支持币种：{currencies.length || '—'} 个（含 USDT）</p>
-              {autoRefresh ? <p>自动刷新：已开启（60 秒）</p> : null}
+              <p>{t('supportedCurrencies', { count: currencies.length || '—' })}</p>
+              {autoRefresh ? <p>{t('autoRefreshOn')}</p> : null}
             </div>
             <p className="rounded-md bg-muted/40 p-3 text-label leading-relaxed text-muted-foreground">
-              参考汇率来自公开市场数据，可能延迟或偏离成交价；不构成交易报价，也不提供人民币与虚拟币兑换。
-              USDT 是稳定币，价格可能脱锚，不等同于美元存款。
+              {t('disclaimer')}
             </p>
           </CardContent>
         </Card>
@@ -841,17 +872,17 @@ export default function ExchangeRatesToolPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>同一金额速查</CardTitle>
+          <CardTitle>{t('quickTitle')}</CardTitle>
           <CardDescription>
             {amountValid && fromMeta
-              ? `${amountNumber} ${from} 按美元基准折算`
-              : '输入有效金额后显示主要币种参考值'}
+              ? t('quickDescAmount', { amount: amountNumber, currency: from })
+              : t('quickDescEmpty')}
           </CardDescription>
         </CardHeader>
         <CardContent>
           {quickRows.length === 0 ? (
             <p className="py-4 text-center text-label text-muted-foreground">
-              暂无可用的交叉参考价
+              {t('noQuick')}
             </p>
           ) : (
             <div className="grid grid-cols-2 gap-2 min-[560px]:grid-cols-4 min-[900px]:grid-cols-8">
@@ -861,7 +892,7 @@ export default function ExchangeRatesToolPage() {
                   key={row.code}
                   type="button"
                   onClick={() => setTo(row.code)}
-                  aria-label={`将目标币种切换为 ${row.nameZh}`}
+                  aria-label={t('quickSwitchAria', { name: row.nameZh })}
                   aria-pressed={row.code === to}
                   className={`h-auto rounded-md p-2 text-left transition-colors ${
                     row.code === to
@@ -875,14 +906,14 @@ export default function ExchangeRatesToolPage() {
                   </div>
                   <div className="mt-1 truncate font-semibold tabular-nums">
                     {row.symbol}
-                    {formatAmount(row.value, row.decimals)}
+                    {formatAmount(row.value, row.decimals, locale)}
                   </div>
                 </Button>
               ))}
             </div>
           )}
           <p className="mt-2 text-label text-muted-foreground">
-            按美元基准交叉计算，仅作参考；不含兑换手续费、价差和税费。
+            {t('quickNote')}
           </p>
         </CardContent>
       </Card>
@@ -890,14 +921,18 @@ export default function ExchangeRatesToolPage() {
       <Card>
         <CardHeader className="gap-3 min-[640px]:flex-row min-[640px]:items-start min-[640px]:justify-between">
           <div>
-            <CardTitle>近 {historyDays === 365 ? '1 年' : `${historyDays} 天`}参考走势</CardTitle>
+            <CardTitle>
+              {t('historyTitle', {
+                period: historyDays === 365 ? t('oneYear') : t('daysN', { days: historyDays }),
+              })}
+            </CardTitle>
             <CardDescription>
               {historyEnabled
-                ? `${from} → ${to} · 按交易日展示`
-                : 'USDT 与部分币种暂无免费日线数据，只提供当前参考价'}
+                ? t('historyDescActive', { from, to })
+                : t('historyDescDisabled')}
             </CardDescription>
           </div>
-          <div className="flex flex-wrap gap-1" role="group" aria-label="历史走势区间">
+          <div className="flex flex-wrap gap-1" role="group" aria-label={t('historyRangeAria')}>
             {HISTORY_RANGES.map((range) => {
               const active = historyDays === range.days
               return (
@@ -910,7 +945,7 @@ export default function ExchangeRatesToolPage() {
                   disabled={!historyEnabled}
                   onClick={() => setHistoryDays(range.days)}
                 >
-                  {range.label}
+                  {t(range.labelKey)}
                 </Button>
               )
             })}
@@ -919,17 +954,17 @@ export default function ExchangeRatesToolPage() {
         <CardContent>
           {!historyEnabled ? (
             <p className="py-6 text-center text-label text-muted-foreground">
-              该币种对暂无历史参考；当前换算仍可用。
+              {t('noHistoryPair')}
             </p>
           ) : historyQuery.isLoading ? (
-            <p className="py-6 text-center text-label text-muted-foreground">正在加载历史参考…</p>
+            <p className="py-6 text-center text-label text-muted-foreground">{t('historyLoading')}</p>
           ) : historyQuery.isError && historyErrorStatus === 404 ? (
             <p className="py-6 text-center text-label text-muted-foreground">
-              该币种对暂无免费历史参考，可能不在公开日线源的覆盖范围内。
+              {t('noFreeHistory')}
             </p>
           ) : historyQuery.isError ? (
             <div className="flex flex-col items-center gap-3 py-6 text-center">
-              <p className="text-label text-muted-foreground">历史参考暂时加载失败，请稍后重试。</p>
+              <p className="text-label text-muted-foreground">{t('historyLoadFailed')}</p>
               <Button
                 type="button"
                 variant="outline"
@@ -940,12 +975,12 @@ export default function ExchangeRatesToolPage() {
                 <RefreshCw
                   className={`h-3.5 w-3.5 ${historyQuery.isFetching ? 'animate-spin' : ''}`}
                 />
-                重新加载
+                {t('reload')}
               </Button>
             </div>
           ) : !historyQuery.data ? (
             <p className="py-6 text-center text-label text-muted-foreground">
-              该币种对暂无免费历史参考，可能不在公开日线源的覆盖范围内。
+              {t('noFreeHistory')}
             </p>
           ) : (
             <HistoryChart data={historyQuery.data} />
@@ -956,25 +991,25 @@ export default function ExchangeRatesToolPage() {
       <Card>
         <CardHeader className="gap-3 min-[640px]:flex-row min-[640px]:items-center min-[640px]:justify-between">
           <div>
-            <CardTitle>全部参考币种</CardTitle>
+            <CardTitle>{t('allCurrenciesTitle')}</CardTitle>
             <CardDescription>
-              点任一币种，把它设为换算源；中文名、符号和小数位来自服务端
+              {t('allCurrenciesDesc')}
             </CardDescription>
           </div>
           <SearchInput
             value={keyword}
             onChange={(event) => setKeyword(event.target.value)}
-            placeholder="搜索币种 / 中文名"
-            aria-label="搜索币种"
+            placeholder={t('searchPlaceholder')}
+            aria-label={t('searchAria')}
             wrapperClassName="w-full min-[640px]:w-64"
           />
         </CardHeader>
         <CardContent>
           {currenciesQuery.isLoading ? (
-            <p className="py-8 text-center text-label text-muted-foreground">正在加载币种…</p>
+            <p className="py-8 text-center text-label text-muted-foreground">{t('loadingCurrencies')}</p>
           ) : currenciesQuery.isError ? (
             <div className="py-8 text-center">
-              <p className="text-label text-destructive">币种目录暂时不可用，请稍后重试。</p>
+              <p className="text-label text-destructive">{t('currenciesUnavailable')}</p>
               <Button
                 type="button"
                 variant="outline"
@@ -982,11 +1017,11 @@ export default function ExchangeRatesToolPage() {
                 className="mt-3"
                 onClick={refreshAll}
               >
-                重新加载
+                {t('reload')}
               </Button>
             </div>
           ) : filtered.length === 0 ? (
-            <p className="py-8 text-center text-label text-muted-foreground">没有匹配的币种</p>
+            <p className="py-8 text-center text-label text-muted-foreground">{t('noMatch')}</p>
           ) : (
             <div className="grid grid-cols-1 gap-2 min-[560px]:grid-cols-2 min-[900px]:grid-cols-3">
               {filtered.map((item) => {
@@ -1007,16 +1042,18 @@ export default function ExchangeRatesToolPage() {
                     )}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="section-title-sm">{item.nameZh}</span>
+                      <span className="section-title-sm">
+                        {locale.startsWith('zh') ? item.nameZh : item.nameEn || item.nameZh}
+                      </span>
                       <span className="text-label tabular-nums text-muted-foreground">
                         {item.code}
                       </span>
                     </div>
                     <div className="mt-1 text-label text-muted-foreground">
-                      {item.symbol} · {item.stablecoin ? '稳定币' : '法币'}
+                      {item.symbol} · {item.stablecoin ? t('stablecoin') : t('fiat')}
                     </div>
                     <div className="mt-2 text-label tabular-nums text-muted-foreground">
-                      1 USD = {formatRate(perUsd)} {item.code}
+                      {t('usdRateLine', { rate: formatRate(perUsd, locale), code: item.code })}
                     </div>
                   </SelectableCard>
                 )
@@ -1027,7 +1064,7 @@ export default function ExchangeRatesToolPage() {
       </Card>
 
       <p className="text-center text-label text-muted-foreground">
-        参考汇率，非交易报价 · 不提供人民币与虚拟币兑换 · 数据源可能延迟
+        {t('footer')}
       </p>
     </div>
   )

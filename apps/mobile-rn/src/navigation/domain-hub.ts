@@ -409,7 +409,7 @@ export const DOMAIN_HUBS: Record<BaseDomainKey, HubDomain> = {
         route: 'TaskCenter',
         target: { type: 'route', name: 'TaskCenter' },
       },
-      // 2026-10-21 对齐 web TRADE_HUB_ITEMS + MEMBER_ITEMS:/payment /settings/billing?tab=invoices /activities
+      // 2026-10-21 对齐 web TRADE_HUB_ITEMS + MEMBER_ITEMS:/payment /orders /settings/billing /activities
       // /points /invitations 五项此前漏挂(RN 五路由均可无参导航,已核 RootStackParamList)。
       {
         labelKey: 'payment.title',
@@ -428,12 +428,6 @@ export const DOMAIN_HUBS: Record<BaseDomainKey, HubDomain> = {
         Icon: Megaphone,
         route: 'Activity',
         target: { type: 'route', name: 'Activity' },
-      },
-      {
-        labelKey: 'menu.sectionPoints',
-        Icon: Coins,
-        route: 'Points',
-        target: { type: 'route', name: 'Points' },
       },
       {
         labelKey: 'menu.invite',

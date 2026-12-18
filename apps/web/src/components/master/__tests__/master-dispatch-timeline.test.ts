@@ -31,9 +31,11 @@ function msg(
 
 describe('buildTimelineEvents', () => {
   it('派单创建事件在首位,且携带目标原文', () => {
-    const events = buildTimelineEvents(DISPATCH, [
-      msg({ id: 'm1', timestamp: '2026-12-07T10:01:00.000Z' }),
-    ])
+    const events = buildTimelineEvents(
+      DISPATCH,
+      [msg({ id: 'm1', timestamp: '2026-12-07T10:01:00.000Z' })],
+      '派单创建',
+    )
     expect(events[0]).toMatchObject({
       kind: 'dispatch',
       title: '派单创建',

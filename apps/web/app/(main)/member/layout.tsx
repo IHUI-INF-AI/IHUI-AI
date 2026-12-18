@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { User } from 'lucide-react'
 
@@ -12,6 +13,7 @@ import { useAuthStore } from '@/stores/auth'
 import { Avatar } from '@/components/data/Avatar'
 
 export default function MemberLayout({ children }: { children: React.ReactNode }) {
+  const t = useTranslations('memberLayout')
   const user = useAuthStore((s) => s.user)
 
   return (
@@ -19,7 +21,7 @@ export default function MemberLayout({ children }: { children: React.ReactNode }
       <header className="flex items-center gap-3 rounded-lg bg-card p-3">
         <Avatar src={user?.avatar ?? undefined} name={user?.nickname ?? 'U'} size="md" />
         <div className="min-w-0 flex-1">
-          <p className="truncate section-title-sm">{user?.nickname ?? '会员'}</p>
+          <p className="truncate section-title-sm">{user?.nickname ?? t('guestMember')}</p>
           <p className="truncate text-label text-muted-foreground">
             {user?.phone ?? user?.id ?? '-'}
           </p>
@@ -29,7 +31,7 @@ export default function MemberLayout({ children }: { children: React.ReactNode }
           className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-3 py-1.5 text-label font-medium text-amber-600 transition-colors hover:bg-amber-500/20 dark:text-amber-400"
         >
           <User className="h-3.5 w-3.5" />
-          <span className="whitespace-nowrap">升级会员</span>
+          <span className="whitespace-nowrap">{t('upgradeVip')}</span>
         </Link>
       </header>
       <div className="min-w-0 flex-1">{children}</div>

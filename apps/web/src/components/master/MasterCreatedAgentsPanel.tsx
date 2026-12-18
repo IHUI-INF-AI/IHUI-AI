@@ -13,6 +13,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
 import { SearchInput } from '@ihui/ui-react'
 
 import { CreatedAgentsDialogs } from './created-agents-dialogs'
@@ -28,6 +29,8 @@ interface MasterCreatedAgentsPanelProps {
 }
 
 export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgentsPanelProps) {
+  const t = useTranslations('createdAgents')
+  const locale = useLocale()
   const ctx = useCreatedAgents(className)
   const setNotice = ctx.setNotice
   // 2026-12-13 真实页面：删除提示从 02:35 一直挂到 02:41，切页也不走。
@@ -83,13 +86,13 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
           <CreatedAgentsUnified ctx={ctx} />
         ) : loading && !hasDefinitions ? (
           <p className="py-16 text-center text-size-label text-master-ink-faint">
-            正在读取你创建的智能体…
+            {t('loadingList')}
           </p>
         ) : !hasDefinitions ? (
           view === 'deleted' ? (
             <EmptyState
-              title="回收站是空的"
-              body="被删掉的智能体会在这躺 30 天，期间随时能恢复；这里空着说明没有待恢复的东西。"
+              title={t('recycleEmptyTitle')}
+              body={t('recycleEmptyBody')}
             />
           ) : (
             // 2026-12-14：这里不再用 `!error` 卡住空态。清单读失败（常见 429）时
@@ -103,7 +106,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
               <section className="pt-5">
                 <div className="mb-3 flex flex-wrap items-baseline gap-2">
                   <h3 className="text-size-strong font-semibold text-master-ink">
-                    {view === 'deleted' ? '回收站里的' : '我创建的智能体'}
+                    {view === 'deleted' ? t('deletedSectionTitle') : t('createdSectionTitle')}
                   </h3>
                   <span className="rounded-md bg-master-soft-3 px-2 py-0.5 text-size-caption text-master-ink-subtle">
                     {keywordLc
@@ -111,7 +114,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                       : visibleDefinitions.length}
                   </span>
                   <span className="text-size-caption text-master-ink-faint">
-                    按创建者归属，不按某一次对话裁剪
+                    {t('ownershipHint')}
                   </span>
                   {selectableShown.length > 0 && (
                     <MasterButton
@@ -124,7 +127,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                         )
                       }
                     >
-                      {allShownSelected ? '取消全选当前' : `全选当前 ${selectableShown.length} 个`}
+                      {allShownSelected ? t('cancelSelectAll') : t('selectAllCurrent', { count: selectableShown.length })}
                     </MasterButton>
                   )}
                   <SearchInput
@@ -136,14 +139,14 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                         setKeyword('')
                       }
                     }}
-                    placeholder="搜名字、描述或能力"
-                    aria-label="搜索智能体"
+                    placeholder={t('searchPlaceholder')}
+                    aria-label={t('searchAria')}
                     wrapperClassName="ml-auto w-full max-w-[220px]"
                   />
                 </div>
                 {shownDefinitions.length === 0 ? (
                   <p className="py-10 text-center text-size-label leading-5 text-master-ink-faint">
-                    没有匹配「{keyword.trim()}」的智能体。换个词，或清空搜索看全部。
+                    {t('noMatch', { keyword: keyword.trim() })}
                   </p>
                 ) : (
                   <ul className="grid gap-2.5 @md:grid-cols-2">
@@ -172,7 +175,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
         )}
         {view !== 'all' && updatedAt && hasDefinitions && (
           <p className="mt-5 text-center text-size-caption text-master-ink-faint">
-            每 5 秒自动刷新 · 最近 {updatedAt.toLocaleTimeString('zh-CN')}
+            {t('autoRefresh', { time: updatedAt.toLocaleTimeString(locale) })}
           </p>
         )}
       </div>

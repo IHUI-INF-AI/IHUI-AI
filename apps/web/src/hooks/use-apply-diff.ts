@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
 import { usePaneChatStore } from '@/stores/chat-pane-context'
@@ -36,12 +37,15 @@ interface ApplyDiffResponseBody {
 }
 
 /** 调 /api/v1/ai/apply-diff 把 newContent 写入文件系统 */
-async function callApplyDiffApi(payload: {
-  path: string
-  oldContent: string
-  newContent: string
-  workspacePath?: string
-}): Promise<{ ok: boolean; error?: string }> {
+async function callApplyDiffApi(
+  payload: {
+    path: string
+    oldContent: string
+    newContent: string
+    workspacePath?: string
+  },
+  translate: (key: 'contentChanged' | 'serverNotApplied') => string,
+): Promise<{ ok: boolean; error?: string }> {
   // 2026-11-16:浏览器句柄型工作区的文件在用户本机,服务端 /apply-diff 看不到。
   // 有句柄时改用与 tool-delegate 同一条执行器写盘(写前核对 oldContent,防止覆盖新改动)。
   if (!isTauri() && payload.workspacePath) {
@@ -51,7 +55,7 @@ async function callApplyDiffApi(payload: {
         const read = await executeWorkspaceTool('read_file', { path: payload.path }, handle)
         if (read.error) return { ok: false, error: read.error }
         if (typeof read.result === 'string' && read.result !== payload.oldContent) {
-          return { ok: false, error: '文件内容已变化,请重新生成 diff 后再应用' }
+          return { ok: false, error: translate('contentChanged') }
         }
       }
       const write = await executeWorkspaceTool(
@@ -69,7 +73,7 @@ async function callApplyDiffApi(payload: {
     body: JSON.stringify(payload),
   })
   if (!r.success) return { ok: false, error: r.error }
-  if (!r.data?.applied) return { ok: false, error: '服务端未应用改动' }
+  if (!r.data?.applied) return { ok: false, error: translate('serverNotApplied') }
   return { ok: true }
 }
 
@@ -98,6 +102,14 @@ export interface UseApplyDiffReturn {
 export function useApplyDiff(): UseApplyDiffReturn {
   // 票60 步序四:窗格寻址。根窗格无 Provider ⇒ 单例;非根窗格读各自实例。
   const chatStore = usePaneChatStore()
+  const t = useTranslations('applyDiff')
+  const tRef = React.useRef(t)
+  tRef.current = t
+  const translateError = React.useCallback(
+    (key: 'contentChanged' | 'serverNotApplied') =>
+      key === 'contentChanged' ? tRef.current('contentChanged') : tRef.current('serverNotApplied'),
+    [],
+  )
   const applyDiff = React.useCallback(
     async (messageId: string, toolCallId: string, diffInfo: InlineDiffInfo) => {
       const store = chatStore.getState()
@@ -110,45 +122,48 @@ export function useApplyDiff(): UseApplyDiffReturn {
 
       const workspacePath = useAiPanelStore.getState().activeWorkspace?.path
       if (!workspacePath) {
-        toast.error('未绑定工作区', {
-          description: '请先在 AI 面板选择本地工作区,Apply 才能写入文件',
+        toast.error(tRef.current('noWorkspaceTitle'), {
+          description: tRef.current('noWorkspaceDesc'),
         })
-        store.setToolCallApplyStatus(messageId, toolCallId, 'error', '未绑定工作区')
+        store.setToolCallApplyStatus(messageId, toolCallId, 'error', tRef.current('noWorkspaceTitle'))
         return
       }
 
       store.setToolCallApplyStatus(messageId, toolCallId, 'applying')
 
       try {
-        const result = await callApplyDiffApi({
-          path: diffInfo.file_path,
-          oldContent: diffInfo.old_content,
-          newContent: diffInfo.new_content,
-          workspacePath,
-        })
+        const result = await callApplyDiffApi(
+          {
+            path: diffInfo.file_path,
+            oldContent: diffInfo.old_content,
+            newContent: diffInfo.new_content,
+            workspacePath,
+          },
+          translateError,
+        )
         if (result.ok) {
           store.setToolCallApplyStatus(messageId, toolCallId, 'applied')
-          toast.success('改动已应用', {
+          toast.success(tRef.current('applied'), {
             description: diffInfo.file_path,
           })
         } else {
           store.setToolCallApplyStatus(messageId, toolCallId, 'error', result.error)
-          toast.error('应用失败', { description: result.error })
+          toast.error(tRef.current('applyFailed'), { description: result.error })
         }
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e)
         store.setToolCallApplyStatus(messageId, toolCallId, 'error', msg)
-        toast.error('应用失败', { description: msg })
+        toast.error(tRef.current('applyFailed'), { description: msg })
       }
     },
-    [chatStore],
+    [chatStore, translateError],
   )
 
   const rejectDiff = React.useCallback(
     (messageId: string, toolCallId: string) => {
       chatStore.getState().setToolCallApplyStatus(messageId, toolCallId, 'rejected')
     },
-    [chatStore],
+    [chatStore, translateError],
   )
 
   // W5 hunk 级部分应用(2026-09-18 立):与整卡 applyDiff 走同一条 /api/v1/ai/apply-diff 通道,
@@ -165,41 +180,44 @@ export function useApplyDiff(): UseApplyDiffReturn {
 
       if (isUnchangedPartial(diffInfo.old_content, newContent)) {
         store.setToolCallApplyStatus(messageId, toolCallId, 'rejected')
-        toast.success('已忽略本次改动', { description: diffInfo.file_path })
+        toast.success(tRef.current('rejected'), { description: diffInfo.file_path })
         return
       }
 
       const workspacePath = useAiPanelStore.getState().activeWorkspace?.path
       if (!workspacePath) {
-        toast.error('未绑定工作区', {
-          description: '请先在 AI 面板选择本地工作区,Apply 才能写入文件',
+        toast.error(tRef.current('noWorkspaceTitle'), {
+          description: tRef.current('noWorkspaceDesc'),
         })
-        store.setToolCallApplyStatus(messageId, toolCallId, 'error', '未绑定工作区')
+        store.setToolCallApplyStatus(messageId, toolCallId, 'error', tRef.current('noWorkspaceTitle'))
         return
       }
 
       store.setToolCallApplyStatus(messageId, toolCallId, 'applying')
       try {
-        const result = await callApplyDiffApi({
-          path: diffInfo.file_path,
-          oldContent: diffInfo.old_content,
-          newContent,
-          workspacePath,
-        })
+        const result = await callApplyDiffApi(
+          {
+            path: diffInfo.file_path,
+            oldContent: diffInfo.old_content,
+            newContent,
+            workspacePath,
+          },
+          translateError,
+        )
         if (result.ok) {
           store.setToolCallApplyStatus(messageId, toolCallId, 'applied')
-          toast.success('已应用所选改动块', { description: diffInfo.file_path })
+          toast.success(tRef.current('appliedSelection'), { description: diffInfo.file_path })
         } else {
           store.setToolCallApplyStatus(messageId, toolCallId, 'error', result.error)
-          toast.error('应用失败', { description: result.error })
+          toast.error(tRef.current('applyFailed'), { description: result.error })
         }
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e)
         store.setToolCallApplyStatus(messageId, toolCallId, 'error', msg)
-        toast.error('应用失败', { description: msg })
+        toast.error(tRef.current('applyFailed'), { description: msg })
       }
     },
-    [chatStore],
+    [chatStore, translateError],
   )
 
   // #14 全部接受(2026-09-13 立):收集消息内所有待决 diff 卡,逐个调 API(best-effort),
@@ -211,8 +229,8 @@ export function useApplyDiff(): UseApplyDiffReturn {
       if (!target?.toolCalls) return
       const workspacePath = useAiPanelStore.getState().activeWorkspace?.path
       if (!workspacePath) {
-        toast.error('未绑定工作区', {
-          description: '请先在 AI 面板选择本地工作区,Apply 才能写入文件',
+        toast.error(tRef.current('noWorkspaceTitle'), {
+          description: tRef.current('noWorkspaceDesc'),
         })
         return
       }
@@ -231,12 +249,15 @@ export function useApplyDiff(): UseApplyDiffReturn {
         if (!diffInfo) continue
         store.setToolCallApplyStatus(messageId, tc.id, 'applying')
         try {
-          const result = await callApplyDiffApi({
-            path: diffInfo.file_path,
-            oldContent: diffInfo.old_content,
-            newContent: diffInfo.new_content,
-            workspacePath,
-          })
+          const result = await callApplyDiffApi(
+            {
+              path: diffInfo.file_path,
+              oldContent: diffInfo.old_content,
+              newContent: diffInfo.new_content,
+              workspacePath,
+            },
+            translateError,
+          )
           if (result.ok) {
             chatStore.getState().setToolCallApplyStatus(messageId, tc.id, 'applied')
             okCount++
@@ -251,11 +272,11 @@ export function useApplyDiff(): UseApplyDiffReturn {
         }
       }
       if (failCount === 0) {
-        toast.success(`已应用全部 ${okCount} 个文件改动`)
+        toast.success(tRef.current('allApplied', { count: okCount }))
       } else if (okCount === 0) {
-        toast.error('全部改动应用失败')
+        toast.error(tRef.current('allFailed'))
       } else {
-        toast.warning(`部分成功:${okCount} 个成功,${failCount} 个失败`)
+        toast.warning(tRef.current('partial', { ok: okCount, fail: failCount }))
       }
     },
     [chatStore],

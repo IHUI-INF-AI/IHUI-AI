@@ -13,9 +13,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { FeaturePageShell } from '@/components/layout'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AiAlert } from '@/components/ai/ai-assist'
 
 interface ProgressData {
   totalStudyHours: number
@@ -32,7 +32,7 @@ export default function EduProgressPage() {
   const t = useTranslations('eduProgressPage')
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'progress'],
     queryFn: () => apiOrThrow<ProgressData>('/api/edu/progress'),
     enabled: allow,
@@ -65,10 +65,11 @@ export default function EduProgressPage() {
           {t('loading')}
         </div>
       ) : error ? (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.edu.progress.error' }}
-          variant="danger"
-          description={(error as Error).message}
+        <ErrorState
+          message="学习进度加载失败"
+          hint={(error as Error).message}
+          onRetry={() => void refetch()}
+          retryLabel="重试"
         />
       ) : !data ? null : (
         <>

@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 import { useState } from 'react'
-import { Button, Input, Loading, Tappable } from '@ihui/ui-native'
+import { useAppColorScheme, Button, Input, Loading, Tappable } from '@ihui/ui-native'
 
 /**
  * 「我的任务」的一张任务卡（2026-12-10 O76 第三十一刀），从屏内列表体原样抽出。
@@ -71,6 +71,7 @@ export function MasterTaskCard({
   onToggle: (run: MasterRunView) => void
   onControl: (runId: string, action: 'pause' | 'resume' | 'stop') => void
 }) {
+  const colorScheme = useAppColorScheme()
   const [talking, setTalking] = useState(false)
   const [talkText, setTalkText] = useState('')
   const tone = masterStatusTone(run.status)
@@ -115,9 +116,15 @@ export function MasterTaskCard({
         ) : null}
       </View>
 
-      {run.errorMessage ? <FieldError message={cleanRunErrorText(run.errorMessage)} /> : null}
-      {controlError?.runId === run.id ? <FieldError message={controlError.message} /> : null}
-      {talkError?.runId === run.id ? <FieldError message={talkError.message} /> : null}
+      {run.errorMessage ? (
+        <FieldError colorScheme={colorScheme} message={cleanRunErrorText(run.errorMessage)} />
+      ) : null}
+      {controlError?.runId === run.id ? (
+        <FieldError colorScheme={colorScheme} message={controlError.message} />
+      ) : null}
+      {talkError?.runId === run.id ? (
+        <FieldError colorScheme={colorScheme} message={talkError.message} />
+      ) : null}
       {active && onTalk && talking ? (
         <View style={styles.talkRow}>
           <Input
@@ -235,6 +242,7 @@ export function MasterTaskCard({
               style={styles.footAction as ViewStyle}
               accessibilityRole="button"
             >
+              {/* error-presentation-exempt: 停止任务这一破坏性操作的危险色按钮文案，不是错误提示 */}
               <Text style={[styles.footActionText, { color: tk.danger.deepText }]}>
                 {t('masterTasks.stop')}
               </Text>

@@ -37,7 +37,7 @@ const ENTERPRISE_SLIDES = [
     titleKey: 'slide2Title',
     subtitleKey: 'slide2Subtitle',
     ctaKey: 'slide2Cta',
-    href: '/circles',
+    href: '/community/circles',
     gradient: 'from-violet-600/80 via-purple-500/60 to-indigo-400/45',
   },
   {

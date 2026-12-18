@@ -14,6 +14,7 @@ import { Button, TapTarget } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
 type ResourceType = 'project' | 'file' | 'doc' | 'post' | 'comment'
@@ -56,7 +57,7 @@ export default function FavoritesPage() {
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['favorites', tab],
     queryFn: () =>
       listFavorites<Favorite>({
@@ -120,7 +121,11 @@ export default function FavoritesPage() {
           {t('loading')}
         </div>
       ) : error ? (
-        <div className="py-10 text-center text-destructive">{(error as Error).message}</div>
+        <ErrorState
+          message="收藏内容加载失败"
+          hint={(error as Error).message}
+          onRetry={() => void refetch()}
+        />
       ) : items.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-muted-foreground">
           <Star className="h-8 w-8 opacity-40" />

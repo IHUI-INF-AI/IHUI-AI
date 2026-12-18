@@ -26,7 +26,7 @@ interface HomeUserStats {
 }
 
 interface HomeWalletBalance {
-  balance: number
+  availableCents: number
 }
 
 export function MemberCard() {
@@ -125,8 +125,8 @@ export function MemberCard() {
             {
               key: 'balance',
               label: t('balance'),
-              href: '/assets?tab=wallet',
-              value: wallet ? String(wallet.balance) : '—',
+              href: '/assets?tab=zhihui-value',
+              value: wallet ? (wallet.availableCents / 100).toFixed(2) : '—',
               unavailable: walletSection?.status === 'unavailable',
               droppedCount: walletDropped?.count ?? 0,
             },
@@ -152,9 +152,9 @@ export function MemberCard() {
 
   const quickLinks = [
     { label: t('allCourses'), href: '/learn' },
-    { label: t('featuredArticles'), href: '/articles' },
-    { label: t('askCommunity'), href: '/asks' },
-    { label: t('learningCircle'), href: '/circles' },
+    { label: t('featuredArticles'), href: '/news/articles' },
+    { label: t('askCommunity'), href: '/community/asks' },
+    { label: t('learningCircle'), href: '/community/circles' },
   ]
 
   return (
@@ -196,7 +196,7 @@ export function MemberCard() {
               </div>
             ) : (
               usageCells && (
-                <div className="mt-5 grid grid-cols-2 gap-2 overflow-hidden rounded-lg border border-line-container">
+                <div className="mt-5 grid grid-cols-2 gap-2 overflow-hidden rounded-lg">
                   {usageCells.map((s) => (
                     <Link
                       key={s.key}

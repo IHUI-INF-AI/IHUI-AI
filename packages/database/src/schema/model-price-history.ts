@@ -13,7 +13,7 @@ import { pgTable, uuid, varchar, numeric, boolean, timestamp, index } from 'driz
  * 字段语义:
  * - modelId: 模型名(如 'gpt-4o'),与 ai_pricing.model_id 对齐
  * - inputTokenPriceCents / outputTokenPriceCents: 输入/输出单价(分/千 token)
- * - relayMultiplier: 中转站倍率(1.00=原价,0.80=8 折,1.20=加价 20%)
+ * - relayMultiplier: 网关倍率(1.00=原价,0.80=8 折,1.20=加价 20%)
  * - effectiveAt: 本次调价生效时间
  * - reason: 调价原因(如 '渠道成本上涨' / '双 11 大促' / '竞品降价')
  * - changedBy: 操作人 user id(可空,系统自动调价时为 NULL)
@@ -35,7 +35,7 @@ export const modelPriceHistory = pgTable(
       scale: 6,
       mode: 'number',
     }).notNull(),
-    /** 中转站倍率 numeric(5,2),1.00=原价,0.80=8 折 */
+    /** 网关倍率 numeric(5,2),1.00=原价,0.80=8 折 */
     relayMultiplier: numeric('relay_multiplier', { precision: 5, scale: 2 })
       .default('1.00')
       .notNull(),

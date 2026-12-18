@@ -11,9 +11,7 @@ import { Loader2, LogIn } from 'lucide-react'
 
 import { clearBrowseHistory, listBrowseHistory } from '@ihui/api-client'
 import { HistoryScreen } from '@ihui/rn-app/pilot'
-import type { HistoryItem } from '@ihui/types'
 
-import { AiAlert } from '@/components/ai/ai-assist'
 import { useAuthBootstrap } from '@/hooks/use-auth-bootstrap'
 import { useTheme } from '@/hooks/use-theme'
 import { useAuthStore } from '@/stores/auth'
@@ -28,6 +26,7 @@ import { useAuthStore } from '@/stores/auth'
  */
 export default function MemberHistoryPage() {
   const t = useTranslations()
+  const tm = useTranslations('memberHistoryPage')
   const locale = useLocale()
   const router = useRouter()
   const { resolvedTheme } = useTheme()
@@ -41,12 +40,10 @@ export default function MemberHistoryPage() {
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['member', 'history'],
     queryFn: () =>
-      listBrowseHistory()
-        .then((r) => {
-          if (!r.success) throw new Error(r.error)
-          return r.data.list ?? []
-        })
-        .catch(() => [] as HistoryItem[]),
+      listBrowseHistory().then((r) => {
+        if (!r.success) throw new Error(r.error)
+        return r.data.list ?? []
+      }),
     enabled: ready && isAuthenticated,
   })
 
@@ -77,7 +74,7 @@ export default function MemberHistoryPage() {
     return (
       <div className="flex items-center justify-center px-4 py-16 text-muted-foreground">
         <Loader2 className="mr-2 h-4 w-4 shrink-0 animate-spin" />
-        <span className="whitespace-nowrap">正在校验登录状态...</span>
+        <span className="whitespace-nowrap">{tm('checkingAuth')}</span>
       </div>
     )
   }
@@ -86,20 +83,13 @@ export default function MemberHistoryPage() {
     return (
       <div className="flex flex-col items-center justify-center gap-2 px-4 py-16 text-center text-muted-foreground">
         <LogIn className="h-8 w-8 opacity-40" />
-        <p className="text-body">请先登录后查看浏览历史</p>
+        <p className="text-body">{tm('loginRequired')}</p>
       </div>
     )
   }
 
   return (
     <div className="space-y-3 px-4">
-      {error && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.member.history.error' }}
-          variant="danger"
-          description={(error as Error).message}
-        />
-      )}
       <HistoryScreen
         t={t}
         items={items}

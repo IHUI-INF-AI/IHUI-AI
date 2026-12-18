@@ -8,6 +8,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { ShieldCheck, Loader2, Copy, Check } from 'lucide-react'
 import { toast } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 import {
   Card,
@@ -47,6 +48,7 @@ export function TwoFactorAuth() {
   const [code, setCode] = React.useState('')
   const [error, setError] = React.useState<string | null>(null)
   const [submitting, setSubmitting] = React.useState(false)
+  const [statusError, setStatusError] = React.useState(false)
   // 关闭两步验证需要密码二次确认(后端 body required: ['password'])。
   // 原实现不带 body ⇒ 后端当场 400,用户点"关闭"永远关不掉,且提示写的是"验证码无效"。
   const [confirmingDisable, setConfirmingDisable] = React.useState(false)
@@ -54,18 +56,26 @@ export function TwoFactorAuth() {
   const { copied, copy } = useClipboard()
   const [previewCode, setPreviewCode] = React.useState('')
 
-  React.useEffect(() => {
-    let active = true
-    fetchApi<TwoFactorStatus>('/api/auth/2fa/status')
-      .then((res) => {
-        if (active && res.success && res.data) setEnabled(res.data.enabled)
-      })
-      .catch(() => {})
-      .finally(() => active && setLoading(false))
-    return () => {
-      active = false
+  const loadStatus = React.useCallback(async () => {
+    setLoading(true)
+    setStatusError(false)
+    try {
+      const res = await fetchApi<TwoFactorStatus>('/api/auth/2fa/status')
+      if (!res.success || !res.data) {
+        setStatusError(true)
+        return
+      }
+      setEnabled(res.data.enabled)
+    } catch {
+      setStatusError(true)
+    } finally {
+      setLoading(false)
     }
   }, [])
+
+  React.useEffect(() => {
+    void loadStatus()
+  }, [loadStatus])
 
   React.useEffect(() => {
     if (step !== 'qr' || !setup) return
@@ -91,7 +101,7 @@ export function TwoFactorAuth() {
     try {
       const res = await fetchApi<SetupData>('/api/auth/2fa/setup', { method: 'POST' })
       if (!res.success) {
-        toast.error(res.error || t('twofa.codeInvalid'))
+        toast.error(res.error || t('twofa.actionFailed'))
         return
       }
       if (res.data) {
@@ -99,7 +109,7 @@ export function TwoFactorAuth() {
         setStep('qr')
       }
     } catch {
-      toast.error(t('twofa.codeInvalid'))
+      toast.error(t('twofa.actionFailed'))
     } finally {
       setSubmitting(false)
     }
@@ -146,7 +156,7 @@ export function TwoFactorAuth() {
         body: JSON.stringify({ password: disablePassword }),
       })
       if (!res.success) {
-        toast.error(res.error || t('twofa.disabled'))
+        toast.error(res.error || t('twofa.actionFailed'))
         return
       }
       setEnabled(false)
@@ -154,7 +164,7 @@ export function TwoFactorAuth() {
       setConfirmingDisable(false)
       setDisablePassword('')
     } catch {
-      toast.error(t('twofa.disabled'))
+      toast.error(t('twofa.actionFailed'))
     } finally {
       setSubmitting(false)
     }
@@ -192,7 +202,14 @@ export function TwoFactorAuth() {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        {step === 'status' && (
+        {step === 'status' && statusError && (
+          <ErrorState
+            dense
+            message={t('twofa.statusLoadFailed')}
+            onRetry={() => void loadStatus()}
+          />
+        )}
+        {step === 'status' && !statusError && (
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span

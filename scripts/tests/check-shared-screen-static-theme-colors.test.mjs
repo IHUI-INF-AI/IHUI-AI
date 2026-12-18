@@ -101,6 +101,55 @@ test('注释里的静态色档不算', (t) => {
   assert.equal(result.absoluteMediaUses, 0)
 })
 
+test('二维码底板样式键上的 surfaceLight 放行(qrImg/qrImage/qrcode/qrCode)', (t) => {
+  const features = featuresDir(tempRoot(t))
+  writeFileSync(
+    join(features, 'Qr.tsx'),
+    [
+      'const styles = StyleSheet.create({',
+      '  qrImg: { width: 48, height: 48, backgroundColor: rnCssLight.surfaceLight },',
+      '  qrImage: {',
+      '    width: 180,',
+      '    height: 180,',
+      '    backgroundColor: rnCssLight.surfaceLight,',
+      '  },',
+      '  qrcode: { width: 176, height: 176, backgroundColor: rnCssLight.surfaceLight },',
+      '  qrCode: { width: 200, height: 200, backgroundColor: rnCssLight.surfaceLight },',
+      '})',
+      '',
+    ].join('\n'),
+    'utf8',
+  )
+
+  const result = scanStaticThemeColors({ target: features })
+  assert.equal(result.ok, true)
+  assert.equal(result.qrPlateUses, 4)
+  assert.deepEqual(result.violations, [])
+})
+
+test('非二维码样式键上的 surfaceLight 仍判红(例外不得外溢)', (t) => {
+  const features = featuresDir(tempRoot(t))
+  writeFileSync(
+    join(features, 'Card.tsx'),
+    [
+      'const styles = StyleSheet.create({',
+      '  cardBox: { backgroundColor: rnCssLight.surfaceLight },',
+      '  qrHint: {', // 键名以 qr 开头但不是底板属性的写法同样不豁免(取的是非 surfaceLight 也判红)
+      '    color: rnCssLight.surfaceLight,',
+      '  },',
+      '})',
+      '',
+    ].join('\n'),
+    'utf8',
+  )
+
+  const result = scanStaticThemeColors({ target: features })
+  assert.equal(result.ok, false)
+  assert.equal(result.violations.length, 2)
+  assert.equal(result.qrPlateUses, 0)
+  for (const v of result.violations) assert.equal(v.key, 'surfaceLight')
+})
+
 test('目标目录不存在 ⇒ 未判定(error=target-missing)', () => {
   const result = scanStaticThemeColors({ target: join(tmpdir(), '__ihui_missing_features__') })
   assert.equal(result.ok, false)

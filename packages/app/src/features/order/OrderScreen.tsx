@@ -21,6 +21,7 @@ import {
 } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
+import { ErrorToast } from '../../components/ErrorToast'
 
 /** 订单/Tab/Props 类型 re-export(单一来源 @ihui/types) */
 export type { AppOrderStatus, OrderItem, OrderScreenProps, OrderTab }
@@ -143,7 +144,7 @@ export function OrderScreen({
         placeholder={t('order.searchPlaceholder')}
       />
 
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      {error ? <ErrorToast message={error} /> : null}
 
       {loading && items.length === 0 ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
@@ -183,6 +184,7 @@ export function OrderScreen({
             )
             return (
               <PressableCard
+                accessibilityRole="button"
                 style={styles.card}
                 onPress={() => onPressItem(item)}
                 colorScheme={colorScheme}
@@ -241,11 +243,6 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.xs,
       marginBottom: rnSpacing.xs,
     },
-    errorText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
-    },
     muted: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
@@ -261,7 +258,7 @@ function createStyles(tk: AppThemeTokens) {
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,
-      marginBottom: rnSpacing.md,
+      marginBottom: rnSpacingFor.cardGap,
     },
     // 商品图 130×130 圆角(对齐 Uniapp card-img;无图不渲染)
     cardBodyRow: { flexDirection: 'row', gap: rnSpacing.md },

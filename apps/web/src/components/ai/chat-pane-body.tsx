@@ -465,7 +465,10 @@ export function ChatPaneBody({ paneId, conversationId }: ChatPaneBodyProps) {
     setLoadingMoreHistory(true)
     try {
       const res = await getMessages(conversationId, { cursor, direction: 'older', pageSize: 50 })
-      if (!res.success) return
+      if (!res.success) {
+        toast.error(tcommon('loadFailed'))
+        return
+      }
       // 差距⑤补全:更早页序号未知 ⇒ 整页 null(翻到底时整体重盖,见下)
       const older = hydrateHistoryMessages(markPageTurnOrdinals(res.data.messages, true))
       const advance = judgePageAdvance({
@@ -503,6 +506,8 @@ export function ChatPaneBody({ paneId, conversationId }: ChatPaneBodyProps) {
       }
       resetPager(res.data.nextCursor, res.data.hasMore)
       patchCache(conversationId, chatStore.getState().messages)
+    } catch {
+      toast.error(tcommon('loadFailed'))
     } finally {
       setLoadingMoreHistory(false)
     }

@@ -172,7 +172,7 @@ import monitorRoutes from './monitor.js'
 import webhooksRoutes from './webhooks.js'
 import webhookTriggerRoutes from './webhooks-trigger.js'
 import packagesRoutes from './packages.js'
-import walletRoutes, { adminWalletRoutes } from './wallet.js'
+import zhihuiValueRoutes, { adminZhihuiValueRoutes } from './zhihui-value.js'
 import traderRoutes from './trader.js'
 import sdksRoutes from './sdks.js'
 import miniprogramRoutes from './miniprogram.js'
@@ -556,7 +556,7 @@ import { securityRoutes } from './security.js'
 
 // P0-4 补建:智能体创作核心接口(迁移自旧项目 aiModels.js,4 类端点:我的创作/收费配置 CRUD/agent 配置查询/工作流搜索)
 import agentCreationRoutes from './agent-creation.js'
-// P0-5 模型 API 中转站(2026-07-29 立,4 个 admin 路由 + 1 个公开路由 + 1 个 developer 路由)
+// P0-5 模型 API 网关(2026-07-29 立,4 个 admin 路由 + 1 个公开路由 + 1 个 developer 路由)
 import relayModelsRoutes from './admin/relay-models.js'
 import relayKeyPoolRoutes from './admin/relay-key-pool.js'
 import relayAccountPoolRoutes from './admin/relay-account-pool.js'
@@ -604,7 +604,7 @@ import adminRelayAlertRulesRoutes from './admin/relay-alert-rules.js'
 import developerApiKeyGroupsRoutes from './developer/api-key-groups.js'
 // P0-7 API Key 安全粒度管理(2026-07-31 立,admin 侧管理用户/租户 API Key + 过期/IP白名单/模型白名单/token上限)
 import relayApiKeysRoutes from './admin/relay-api-keys.js'
-// P0 中转站造血能力对齐批次(2026-07-31 立):Anthropic 原生格式 + 兑换码 + 模型映射
+// P0 网关造血能力对齐批次(2026-07-31 立):Anthropic 原生格式 + 兑换码 + 模型映射
 import adminModelMappingsRoutes from './admin/model-mappings.js'
 import adminRedemptionCodesRoutes from './admin/redemption-codes.js'
 import adminRelayCommissionRoutes from './admin/relay-commission.js'
@@ -742,18 +742,18 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(adminLearnRoutes, { prefix: '/api/admin' })
   // 管理台 AI 部署诊断：POST /api/admin/deploy-diagnosis（整条子树走 requireAdmin，登录+roleId 门禁在 handler 内）
   server.register(deployDiagnosisRoutes, { prefix: '/api/admin' })
-  // 积分 / 等级 / 签到：/api/points /api/sign-in /api/levels /api/leaderboard
-  server.register(gamificationRoutes, { prefix: '/api' })
+  // 智汇值等级 / 签到 / 排行榜：/api/zhihui-value/*
+  server.register(gamificationRoutes, { prefix: '/api/zhihui-value' })
   // 免费额度雷达(2026-11-30):列表/汇总/标记领取/撤销/我的收集册
   server.register(freeTokensRoutes, { prefix: '/api/free-tokens' })
   server.register(accountPoolRoutes)
-  // 按日积分消耗聚合（只读，需登录）：/api/credits/usage/daily
-  server.register(creditsUsageRoutes, { prefix: '/api/credits' })
+  // 按日智汇值消耗聚合（只读，需登录）：/api/zhihui-value/usage/daily
+  server.register(creditsUsageRoutes, { prefix: '/api/zhihui-value' })
   // 桌面端偏好跨设备漫游（需登录，整棵子树强制鉴权）：/api/desktop/prefs
   server.register(desktopPrefsRoutes, { prefix: '/api' })
-  server.register(pointsTasksRoutes, { prefix: '/api' })
-  // 积分商城用户端(2026-09-30 立):GET/POST /api/points/mall/redeem*(读 points_mall_products、写 points_mall_orders+积分流水)
-  server.register(pointsMallUserRoutes, { prefix: '/api' })
+  server.register(pointsTasksRoutes, { prefix: '/api/zhihui-value' })
+  // 智汇值商城用户端：GET/POST /api/zhihui-value/mall/redeem*(读 points_mall_products、写 points_mall_orders+智汇值流水)
+  server.register(pointsMallUserRoutes, { prefix: '/api/zhihui-value' })
   server.register(userExtraRoutes, { prefix: '/api/user' })
   server.register(aiSkillsProxyRoutes, { prefix: '/api/ai-skills' })
   // A2A / Personas 透传移动端(2026-12-14 立):/api/a2a/*、/api/personas*(编排走既有 orchestrationRoutes)
@@ -994,7 +994,7 @@ export function registerRoutes(server: FastifyInstance) {
   // 排行榜系统：/api/ranking/*
   server.register(rankingRoutes, { prefix: '/api/ranking' })
   // 签到体系(2026-08-08 重组):checkin.ts 已废弃,admin 规则 CRUD 迁移至 gamification-admin
-  server.register(adminGamificationRoutes, { prefix: '/api/admin' })
+  server.register(adminGamificationRoutes, { prefix: '/api/admin/zhihui-value' })
   // 开发者 API 密钥管理：/api/developer/*
   server.register(developerRoutes, { prefix: '/api/developer' })
   // 应用版本管理：/api/app-version/*
@@ -1007,10 +1007,10 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(webhookTriggerRoutes, { prefix: '/api/webhooks' })
   // 套餐管理：/api/packages/*
   server.register(packagesRoutes, { prefix: '/api/packages' })
-  // 钱包管理：/api/wallet/*
-  server.register(walletRoutes, { prefix: '/api/wallet' })
+  // 智汇值账户与流水：/api/zhihui-value/*
+  server.register(zhihuiValueRoutes, { prefix: '/api/zhihui-value' })
   // 钱包管理后台(统计聚合 + 全量流水审计 + 管理员余额调整)
-  server.register(adminWalletRoutes, { prefix: '/api/admin/wallet' })
+  server.register(adminZhihuiValueRoutes, { prefix: '/api/admin/zhihui-value' })
   // 充值阶梯折扣配置(P0-21):/api/admin/topup/config + /api/admin/topup/preview
   server.register(adminTopupConfigRoutes, { prefix: '/api/admin' })
   // 交易员管理：/api/trader/*
@@ -1527,7 +1527,7 @@ export function registerRoutes(server: FastifyInstance) {
   // 挣钱中心仪表盘后端(P0 挣钱核心,4 端点:overview/byok-trend/referral/funnel)
   server.register(earningsRoutes, { prefix: '/api/earnings' })
 
-  // ===== P0-5 模型 API 中转站(2026-07-29 立,对齐 OneAPI/NewAPI)=====
+  // ===== P0-5 模型 API 网关(2026-07-29 立,对齐 OneAPI/NewAPI)=====
   // admin 管理后台:模型上下架/Key 池/动态发现/调用日志(4 个路由文件,绝对路径字面量注册)
   server.register(relayModelsRoutes, { prefix: '/api' })
   server.register(relayKeyPoolRoutes, { prefix: '/api' })
@@ -1543,7 +1543,7 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(relayApiKeysRoutes, { prefix: '/api' })
   // admin 实时监控 Dashboard 聚合端点(overview/model-distribution/trend/top-users)
   server.register(adminRelayStatsRoutes, { prefix: '/api/admin' })
-  // 公开端点:GET /api/relay/models/public(无需鉴权,返回中转站已上架模型清单 + 定价倍率)
+  // 公开端点:GET /api/relay/models/public(无需鉴权,返回网关已上架模型清单 + 定价倍率)
   server.register(relayPublicRoutes, { prefix: '/api/relay' })
   // developer 用户侧端点:API Key 列表(含余额)/ 用量明细 / 调用日志 / 充值
   server.register(developerRelayRoutes, { prefix: '/api' })
@@ -1583,7 +1583,7 @@ export function registerRoutes(server: FastifyInstance) {
   // developer API Key 分组(2026-08-01 立,多 Key 共享额度池 + 子 Key 权限继承 + 组内用量排行)
   server.register(developerApiKeyGroupsRoutes, { prefix: '/api/developer' })
 
-  // ===== P0 中转站造血能力对齐批次(2026-07-31 立,8 subagent 并行)=====
+  // ===== P0 网关造血能力对齐批次(2026-07-31 立,8 subagent 并行)=====
   // admin 模型映射管理(CRUD + 优先级 + 启用/禁用):POST /api/admin/model-mappings 等
   server.register(adminModelMappingsRoutes, { prefix: '/api/admin' })
   // admin 兑换码管理(批量生成 + 查询 + 兑换记录):POST /api/admin/redemption-codes/batch 等
@@ -1594,7 +1594,7 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(adminCouponsRoutes, { prefix: '/api/admin' })
   // admin 用户计费分组管理(分组 CRUD + 成员 + 模型倍率矩阵):/api/admin/user-billing-groups/*
   server.register(adminUserBillingGroupsRoutes, { prefix: '/api/admin' })
-  // admin 中转站渠道分组管理(分组 CRUD + 成员 + 组统计 + 一键测速):
+  // admin 网关渠道分组管理(分组 CRUD + 成员 + 组统计 + 一键测速):
   // GET/POST /api/admin/relay/channels/groups 等(8 端点,#4 #6 合并任务)
   // 该插件内部路径已自带 /admin 段(与 relay-account-pool 同款),前缀只能给 /api,
   // 否则实际落在 /api/admin/admin/relay/*,前端 /api/admin/relay/* 全部 404。
@@ -1657,7 +1657,7 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(apiKeySharesRoutes, { prefix: '/api/developer' })
   // /api/admin/export/orders.csv + /api/admin/export/relay-logs.csv(充值订单 + 调用日志 CSV 导出)
   server.register(exportCsvRoutes, { prefix: '/api/admin' })
-  // /api/developer/conversations(中转站用户会话历史保存,B 端协作场景)
+  // /api/developer/conversations(网关用户会话历史保存,B 端协作场景)
   server.register(relayConversationsRoutes, { prefix: '/api' })
   // P0-28 配套:渠道配额管理 admin 端点(GET/PATCH /api/admin/relay/channels)
   server.register(channelQuotaAdminRoutes, { prefix: '/api/admin' })

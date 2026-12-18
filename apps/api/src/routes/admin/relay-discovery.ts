@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * /api/admin/relay/discovery 中转站动态发现审批(P0-5c,2026-07-29 立)。
+ * /api/admin/relay/discovery 网关动态发现审批(P0-5c,2026-07-29 立)。
  *
  * 端点清单:
  * 1. POST   /admin/relay/discovery/scan       — 触发从指定 provider 拉取上游模型列表
@@ -42,7 +42,7 @@ const listQuerySchema = paginationSchema.extend({
 })
 
 const approveBodySchema = z.object({
-  /** 审批通过时可选:覆盖中转站定价倍率(默认 1.0) */
+  /** 审批通过时可选:覆盖网关定价倍率(默认 1.0) */
   relayPriceMultiplier: z.string().max(20).optional(),
   /** 审批通过时可选:覆盖展示名 */
   relayDisplayName: z.string().max(256).optional(),
@@ -251,7 +251,7 @@ const relayDiscoveryRoutes: FastifyPluginAsync = async (server) => {
 
       let approvedModelRowId: number
       if (existingModel) {
-        // 已存在,只更新 isRelayPublic=true + 中转站字段
+        // 已存在,只更新 isRelayPublic=true + 网关字段
         // 2026-11-14:上架前必须过定价护栏(零价/占位价/哨兵价一律拒绝)
         const gate = await assertPricedForPublish(existingModel.id)
         if (!gate.ok) {

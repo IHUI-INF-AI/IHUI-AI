@@ -130,7 +130,7 @@ export function summarizeLastResult(raw: string | null | undefined, maxLen = 60)
     }
   }
   if (!text) return null
-  // Markdown 行内 `代码` 记号不该糊在卡片上:去掉反引号只留内容
+  // Markdown 行内「代码」记号不该糊在卡片上:去掉反引号只留内容
   text = text
     .replace(/`([^`]*)`/g, '$1')
     .replace(/`/g, '')
@@ -359,7 +359,7 @@ function createStyles(tk: RnThemeTokens) {
         paddingHorizontal: rnSpacingFor.pagePadX,
         paddingTop: rnSpacingFor.pagePadTop,
       },
-      body: { gap: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom },
+      body: { gap: rnSpacingFor.cardGap, paddingBottom: rnSpacingFor.pageBottom },
       card: {
         ...cardSurface(tk),
         padding: rnSpacingFor.cardPad,

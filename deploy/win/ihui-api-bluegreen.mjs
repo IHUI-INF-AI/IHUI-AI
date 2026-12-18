@@ -33,7 +33,11 @@
  *
  * 用法:node ihui-api-bluegreen.mjs [--target auto|blue|green] [--health-timeout 120]
  *        [--drain 20] [--state-file <p>] [--log-file <p>] [--dry-run]
- *        [--gate-cmd <命令>] [--gate-timeout <秒>]
+ *        [--gate-cmd <命令>] [--gate-timeout <秒>] [--prewarm-only] [--code-sha <sha>]
+ *
+ * 2026-12-18 提速:--prewarm-only 供部署环在 web 蓝绿窗口后台预热 API 非活跃色:
+ *   只起目标色→等健康→写 runtime sha 记录,不切流、不改状态文件、不动旧色;
+ *   其后正式调用带同一 --code-sha 时看到目标色健康且 sha 一致即跳过冷启动。
  *
  * ── 切流前置闸(2026-11-01 CANARYWIN2 加)──────────────────────────────────────
  * 为什么加在这里:灰度要判"新构建值不值得升档",就必须有一刻**旧色还在服务、候选也在自己的
@@ -92,6 +96,8 @@ function parseArgs(argv) {
     gateCmd: '',
     // 闸超时上界(秒)。闸命令是一条判定,不是常驻任务;给一个有限上界,超时按未判定收口。
     gateTimeoutSec: 300,
+    prewarmOnly: false,
+    codeSha: '',
   }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
@@ -109,6 +115,8 @@ function parseArgs(argv) {
     else if (a === '--health-match') out.healthMatch = String(next() || out.healthMatch)
     else if (a === '--gate-cmd') out.gateCmd = String(next() || '')
     else if (a === '--gate-timeout') out.gateTimeoutSec = Number(next()) || out.gateTimeoutSec
+    else if (a === '--prewarm-only') out.prewarmOnly = true
+    else if (a === '--code-sha') out.codeSha = String(next() || '').trim().toLowerCase()
     else if (a === '--dry-run') out.dryRun = true
   }
   if (!['auto', 'blue', 'green'].includes(out.target)) out.target = 'auto'
@@ -356,6 +364,12 @@ const RUNTIME_FILE = args.stateFile.replace(/\.json$/i, '') + '-runtime.json'
 
 /** 本次代码的 sha(判不出就是空串 —— 调用方必须把它当"未判定",失效方向是多一次冷启动)。 */
 function currentCodeSha() {
+  // 显式 --code-sha(部署环快照):预热与正式切换共用同一枚 sha,避免构建期间并发提交推进 HEAD
+  // 导致"刚预热好的目标色又被判旧 sha 再冷启动一次"。
+  if (args.codeSha) {
+    if (/^[0-9a-f]{40,64}$/.test(args.codeSha)) return args.codeSha
+    log('WARN', `--code-sha 非法(${args.codeSha})⇒ 忽略,回退按当前 HEAD 判定`)
+  }
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
   // 候选顺序:显式覆盖 → PATH 里的 git → 本机安装位的绝对路径。nssm 以 SYSTEM 起服务,
   // PATH 未必带 Git\cmd;这一层不是"猜 sha",只是换一个 bin 去问同一个问题。
@@ -516,6 +530,39 @@ async function main() {
 
   if (args.dryRun) {
     log('INFO', `dry-run:将 起 ${targetSvc} → 健康:${targetPort} → 切流 → 排空 ${args.drainSec}s → 停 ${oldSvc}`)
+    return 0
+  }
+
+  // ── 1.5 预热门(2026-12-18):只把目标色拉起到健康并登记 runtime sha,不切流/不改状态/不动旧色 ──
+  if (args.prewarmOnly) {
+    const isWebFormPre = args.healthPath === '/'
+    const currentShaPre = currentCodeSha()
+    const decisionPre = decideColorStart({
+      isWebForm: isWebFormPre,
+      portHealthy: await probeHealthy(targetPort),
+      recordedSha: (readRuntime()[target] || {}).sha,
+      currentSha: currentShaPre,
+    })
+    if (decisionPre.start) {
+      log('INFO', `[prewarm] 起目标色 ${target}(${targetPort}):${decisionPre.reason}`)
+      startService(targetSvc)
+    } else {
+      log('INFO', `[prewarm] 跳过启动 ${targetSvc}:${decisionPre.reason}`)
+    }
+    log('INFO', `[prewarm] 等待 ${targetSvc} 健康(:${targetPort},上界 ${args.healthTimeoutSec}s)`)
+    const healthyPre = await waitHealthy(targetPort, args.healthTimeoutSec * 1000)
+    if (!healthyPre) {
+      log('ERROR', `[prewarm] ${targetSvc} 未就绪 ⇒ 放弃本次预热(不切流,活跃仍是 ${oldColor})`)
+      try { stopService(targetSvc, 20000) } catch { /* 预热失败清理失败不升级 */ }
+      return 1
+    }
+    const recPre = readRuntime()
+    recPre[target] = {
+      sha: currentShaPre,
+      at: new Date(Date.now() + 8 * 3600_000).toISOString().replace('Z', '+08:00'),
+    }
+    writeRuntime(recPre)
+    log('INFO', `[prewarm] 目标色 ${target}(${targetPort}) 已健康并登记 sha=${currentShaPre || '未判定'};未切流、未改状态`)
     return 0
   }
 

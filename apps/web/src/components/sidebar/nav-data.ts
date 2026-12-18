@@ -101,7 +101,7 @@ import {
 } from 'lucide-react'
 import { ADMIN_NAV_GROUPS, type AdminNavGroup } from '@/components/layout/admin-nav-groups'
 import type { Language } from '@/stores/language'
-import type { NavItem } from './types'
+import type { NavAdvancedTier, NavItem } from './types'
 
 /**
  * 将 AdminNavGroup(11 个运营域分组)转换为 NavItem(二级可展开项)。
@@ -150,7 +150,7 @@ const ADMIN_THEME_CHILDREN: NavItem[] = [
 /**
  * /models 15 项作为 /models 的三级子菜单
  *
- * 2026-10-20 简洁模式:18 项里 16 项标 `relayOps`(中转站运营后台 —— 渠道/密钥/日志/计费/
+ * 2026-10-20 简洁模式:18 项里 16 项标 `relayOps`(网关运营后台 —— 渠道/密钥/日志/计费/
  * 流派 group 等是**全站运营数据**,普通用户点开既看不懂又可能误以为自己数据泄露)。
  * 只留 overview(模型总览)+ usage(自己的用量)两项给普通用户,父项 /models 本身保留。
  * 父项也因此**不能**标 relayOps —— 标了会把 overview/usage 一起带走。
@@ -179,20 +179,12 @@ const MODELS_CHILDREN: NavItem[] = [
   { href: '/models/eval', labelKey: 'modelsEval', icon: FlaskConical, advancedOnly: 'relayOps' },
 ]
 
-/** /messages 4 项作为 /messages 的三级子菜单(带未读数 badge);like/favorite 无后端数据,不占可见入口 */
-const MESSAGES_CHILDREN: NavItem[] = [
-  { href: '/messages/notice', labelKey: 'messagesNotice', icon: Bell, badge: 'notification' },
-  { href: '/messages/comment', labelKey: 'messagesComment', icon: MessageSquare },
-  { href: '/messages/fans', labelKey: 'messagesFans', icon: Users },
-]
-
 /** /user 13 项作为 /user/profile 的三级子菜单 */
 const USER_CHILDREN: NavItem[] = [
   { href: '/user/profile', labelKey: 'userProfile', icon: User },
   { href: '/settings/login-security', labelKey: 'userSecurity', icon: Shield },
   { href: '/notifications', labelKey: 'userNotifications', icon: Bell },
   { href: '/user/realname', labelKey: 'userRealname', icon: ShieldCheck },
-  { href: '/user/subscription', labelKey: 'userSubscription', icon: CreditCard },
   // 2026-08-30 注:学习进度聚合统计仪表盘(API /api/edu/progress,总学时/周时长/分类进度),与
   // /student/my-lessons(逐条报名课程,带封面/分页/状态)不同,两者均保留
   { href: '/student/my-lessons', labelKey: 'userLearnRecord', icon: BookOpen },
@@ -345,30 +337,25 @@ export const EDU_HUB_ITEMS: NavItem[] = [
  * 内容域条目全清单(2026-10-19 P2)
  *
  * P2 把侧边栏 contentGroup 由 21 项收敛为 1 个域入口(/domains/content),
- * 原条目移到这里由域入口页消费。消息 6 项仍以 children 形态保留(带未读 badge)。
- * 声明须在 MESSAGES_CHILDREN 之后(模块顶层 const 的 TDZ)。
+ * 原条目移到这里由域入口页消费。
+ * 2026-12-18 页面治理:站内消息 /messages/* 与通知中心 /notifications 读同一份通知,
+ * 已真删合并到 /notifications;原消息 children 子菜单与顶层条目一并移除(旧地址 404)。
  */
 export const CONTENT_HUB_ITEMS: NavItem[] = [
-  { href: '/plaza', labelKey: 'plaza', icon: LayoutGrid, quick: true },
-  // 2026-12-04 修报告 P1-25:资讯/公告/话题/问答/圈子/资源属于内容域,
+  { href: '/community/plaza', labelKey: 'plaza', icon: LayoutGrid, quick: true },
+  // 2026-12-04 修报告 P1-25:资讯/公告/问答/圈子/资源属于内容域,
   // 此前挂在 EDU_HUB_ITEMS 里导致这些页面面包屑一律显示「教育」。
   // 入口本身随内容域归位,页面与 URL 不变。
   { href: '/news', labelKey: 'news', icon: Newspaper, quick: true },
-  { href: '/announcements', labelKey: 'announcements', icon: Megaphone },
-  { href: '/topics', labelKey: 'topics', icon: FileText, quick: true },
-  { href: '/asks', labelKey: 'asks', icon: MessageSquare },
-  { href: '/circles', labelKey: 'circles', icon: Users },
+  // 2026-12-18 补登记：/news/articles 文章页此前只有站内跳转、内容域枢纽漏入口
+  { href: '/news/articles', labelKey: 'aiArticles', icon: FileText },
+  { href: '/news/announcements', labelKey: 'announcements', icon: Megaphone },
+  { href: '/community/asks', labelKey: 'asks', icon: MessageSquare },
+  { href: '/community/circles', labelKey: 'circles', icon: Users },
   { href: '/resources', labelKey: 'resources', icon: Package, quick: true },
   { href: '/enterprise', labelKey: 'enterprise', icon: Briefcase },
   { href: '/distribution', labelKey: 'distribution', icon: Gift },
   { href: '/teams', labelKey: 'teams', icon: Users },
-  // /messages 6 项作为可展开子菜单(原 /messages/layout.tsx 页面级菜单栏,带未读数 badge)
-  {
-    href: '/messages/notice',
-    labelKey: 'messages',
-    icon: MessageSquare,
-    children: MESSAGES_CHILDREN,
-  },
   { href: '/feature-center/documents', labelKey: 'docs', icon: FileText },
   { href: '/tags', labelKey: 'tags', icon: Tag },
   { href: '/oauth/platform', labelKey: 'oauthPlatform', icon: KeyRound },
@@ -387,7 +374,7 @@ export const CONTENT_HUB_ITEMS: NavItem[] = [
   // 多平台一键发布平台(2026-07-20 新增,支持 md/docx/html/pdf/图片/视频 → 14 平台)
   { href: '/publish/history', labelKey: 'publishPlatform', icon: Send, quick: true },
   // 技术博客(2026-07-27 新增,docs/blog 10 篇技术文章对外曝光用)
-  { href: '/blog', labelKey: 'blog', icon: BookOpen },
+  { href: '/news/blog', labelKey: 'blog', icon: BookOpen },
 ]
 
 /**
@@ -437,7 +424,7 @@ export const TRADE_HUB_ITEMS: NavItem[] = [
   // 统一走会员定价 → /vip/details 下单。
   { href: '/pricing', labelKey: 'membershipPricing', icon: CreditCard },
   { href: '/orders', labelKey: 'orders', icon: ShoppingBag, quick: true },
-  { href: '/invoices', labelKey: 'invoices', icon: Receipt },
+  { href: '/settings/billing', labelKey: 'invoices', icon: Receipt },
   { href: '/activities', labelKey: 'activities', icon: Gift },
   { href: '/oauth/my-authorized', labelKey: 'oauthMyAuthorized', icon: KeyRound },
   // 2026-12-17 页面治理(零入口孤儿页补登记):佣金计划页原先全站 0 入口。
@@ -458,7 +445,6 @@ const DEVELOPER_TOOLS_CHILDREN: NavItem[] = [
   { href: '/developer/limits', labelKey: 'developerLimits', icon: Gauge },
   { href: '/developer/logs', labelKey: 'developerLogs', icon: FileText, quick: true },
   { href: '/developer/versions', labelKey: 'developerVersions', icon: GitBranch },
-  { href: '/developer/subscription', labelKey: 'developerSubscription', icon: CreditCard },
   { href: '/purchase', labelKey: 'purchase', icon: CreditCard },
   { href: '/developer/notifications', labelKey: 'developerNotifications', icon: Bell },
   { href: '/developer/team', labelKey: 'developerTeam', icon: Users },
@@ -472,9 +458,9 @@ const DEVELOPER_TOOLS_CHILDREN: NavItem[] = [
  * 开发者域子清单 —— P2 六大域收敛第一批(2026-10-23,票 L7241)
  *
  * developerGroup 顶层由 7 项收敛为 1 个域入口父项「开发者工具」(/developer):
- * 工作台顶 / api-docs / 中转站(+keys/usage)/ 订阅包 / 原「开发者工具」子菜单 14 项
+ * 工作台顶 / api-docs / 网关(+keys/usage)/ 订阅包 / 原「开发者工具」子菜单 14 项
  * 全部摊平为二级子项 —— ExpandableNavItem 只渲染两级(父+子),带 children 的
- * 三级项不会被渲染(中转站原来挂的 keys/usage 会静默消失),故本清单必须扁平
+ * 三级项不会被渲染(网关原来挂的 keys/usage 会静默消失),故本清单必须扁平
  * (与 MODELS_CHILDREN「四组扁平化为三级子菜单」同型)。入口与 URL 一个不删(A 方案);
  * /developer 页本身就是开发者工作台顶,无需新增 /domains/developer 页。
  *
@@ -503,9 +489,9 @@ const DEVELOPER_TOOLS_CHILDREN: NavItem[] = [
 export const DEVELOPER_HUB_ITEMS: NavItem[] = [
   { href: '/developer', labelKey: 'developer', icon: Terminal, quick: true },
   { href: '/developer/api-docs', labelKey: 'developerApiDocs', icon: Code, quick: true },
-  // 2026-09-13:原 /developer/keys 独立入口与「中转站 → API 密钥」重复且旧页 API 不存在,
+  // 2026-09-13:原 /developer/keys 独立入口与「网关 → API 密钥」重复且旧页 API 不存在,
   // 统一收敛到 /developer/relay/keys(旧路由保留重定向,见 developer/keys/page.tsx);
-  // 原"中转站父项 + 2 子项"随本批收敛摊平为 3 个直接子项。
+  // 原"网关父项 + 2 子项"随本批收敛摊平为 3 个直接子项。
   { href: '/developer/relay', labelKey: 'developerRelay', icon: Zap },
   { href: '/developer/relay/keys', labelKey: 'developerRelayKeys', icon: KeyRound },
   { href: '/developer/relay/usage', labelKey: 'developerRelayUsage', icon: Activity },
@@ -603,7 +589,7 @@ const ADVANCED_AI_TOOLS_CHILDREN: NavItem[] = [
  * AI 域条目全清单 —— P2 六大域收敛第二批(2026-10-23,票 L7241)
  *
  * aiGroupLabel 分组顶层由 14 项收敛为 1 个域入口(/domains/ai),原 14 项(连同
- * /models 18 子项、/memory 14 子项、/knowledge-base 6 子项、/ai-world 1 子项,
+ * /models 18 子项、/memory 14 子项、/knowledge-base 6 子项、/news/ai-world 1 子项,
  * flatten 共 53 条)整体移入本清单,由域入口页以卡片网格承载。
  * 页面一个不删、URL 一个不改(A 方案)—— 全部旧链接仍可直接访问。
  *
@@ -638,10 +624,10 @@ export const AI_HUB_ITEMS: NavItem[] = [
     advancedOnly: 'experimental',
   },
   {
-    href: '/ai-world',
+    href: '/news/ai-world',
     labelKey: 'aiWorld',
     icon: Globe,
-    children: [{ href: '/ai-world/favorites', labelKey: 'aiWorldFavorites', icon: Star }],
+    children: [{ href: '/news/ai-world/favorites', labelKey: 'aiWorldFavorites', icon: Star }],
   },
   // 2026-07-24 对齐 AI 工作台的能力入口(2026-08-30 收进"高级 AI 工具"折叠子菜单)
   // 2026-10-20 简洁模式:整组标 `advancedAi` —— Agent 框架内部概念,普通用户看名词不知道是什么。
@@ -693,7 +679,7 @@ export const AI_HUB_ITEMS: NavItem[] = [
   { href: '/agents/featured', labelKey: 'agentFeatured', icon: Sparkles },
   { href: '/agents/stats', labelKey: 'agentStats', icon: BarChart3 },
   { href: '/ai-generation/video-tasks', labelKey: 'aiVideoTasks', icon: Clapperboard },
-  { href: '/ai-world/create', labelKey: 'aiWorldCreate', icon: Plus },
+  { href: '/news/ai-world/create', labelKey: 'aiWorldCreate', icon: Plus },
   { href: '/chat/settings', labelKey: 'chatSettings', icon: Settings },
   { href: '/chat/templates', labelKey: 'chatTemplates', icon: LayoutTemplate },
   { href: '/knowledge-base/edit', labelKey: 'knowledgeBaseEdit', icon: FileEdit },
@@ -714,13 +700,14 @@ export const AI_HUB_ITEMS: NavItem[] = [
 export const PERSONAL_HUB_ITEMS: NavItem[] = [
   {
     href: '/favorites',
-    labelKey: 'myLearning',
+    labelKey: 'myFavorites',
     icon: BookOpen,
     quick: true,
     children: [
       { href: '/favorites', labelKey: 'favorites', icon: Star },
       { href: '/following', labelKey: 'following', icon: Users },
-      { href: '/subscriptions', labelKey: 'subscriptions', icon: Rss },
+      // 「我的订阅」不是「我的关注」：订阅页承载会员订阅管理，避免与 /following 混淆。
+      { href: '/subscriptions', labelKey: 'subscriptionManage', icon: Rss },
       // 2026-08-30 曾把「会员收藏」收进本父项,但该 href 同期仍在 MEMBER_ITEMS(交易组)登记,
       // 两份逐字相同 ⇒ React key=href 双条目(2026-10-19 P1 复查时实测仍并存)。
       // 现保留 TRADE_HUB_ITEMS 里那一份(会员功能与交易同域),此处不重复登记。
@@ -837,9 +824,12 @@ export const NAV_GROUPS: { label: string; labelText?: string; items: NavItem[] }
   // 主导航（2026-12-09 李总定稿，对齐 packages/shared/src/navigation/primary-nav.ts）：
   // 公司(/company) → AI应用(/agents) → 社区(/community) → 资讯(/news)。
   // 「我的」不占顶部行，由左侧账户行承载；「广场」降为社区内二级页签。
+  // 2026-12-18 李总定稿：下方菜单栏第一位固定为「全部功能」(/all)，
+  // 从热门组迁入；其余四枚主导航顺序不变。
   {
     label: 'mainNav',
     items: [
+      { href: '/all', labelKey: 'allFeatures', icon: LayoutGrid },
       {
         href: '/company',
         // 五语言 nav.companyGroup 已是「我的公司 / My Company」，不再硬编码中文，
@@ -852,22 +842,9 @@ export const NAV_GROUPS: { label: string; labelText?: string; items: NavItem[] }
       { href: '/news', labelKey: 'news', icon: Newspaper },
     ],
   },
-  // 热门分组(2026-08-01 新增):高频常用功能快捷入口,放在首页下方
-  // 2026-10-19 P1 收敛:本组由 5 项降为 1 项。逐项去向(纯减法,页面一个不删):
-  //  - /publish/history、/ai-world、/models —— 与各自业务分组重复登记(React key=href 会双条目,
-  //    同 nav-data 旧注记记载的 /learn 同型病),保留业务分组那一份(那三份还带 children 子菜单)。
-  //  - /settings/import —— 配置项,归设置页;设置页自有导航 helpers.ts NAV_GROUPS.navDeveloper 已登记,
-  //    且 /settings/llm 页有按钮直达,删此处不丢入口。
-  {
-    label: 'hotGroupLabel',
-    items: [
-      // D17 生态入口收敛:顶栏并列的 5 个市场入口在 /ecosystem 统一聚合(老 URL 直达仍可用)
-      { href: '/ecosystem', labelKey: 'ecosystemHub', icon: LayoutGrid },
-      // 2026-12-04 修(报告 P0-2):/all 是全站唯一能搜到「钱包」等功能的索引页,
-      // 但此前 0 个链接入口。挂在热门组而不是主导航,避免挤占五主标签。
-      { href: '/all', labelKey: 'allFeatures', icon: LayoutGrid },
-    ],
-  },
+  // 热门分组不再由 NAV_GROUPS 承载(2026-12-18 李总定稿):侧栏按「热门 → 自定义 → 菜单栏」渲染,
+// 「热门」由 SidebarQuickActions(AI总管/新建任务/插件市场/自动化任务/产物中心)组成;
+// 全部功能仍在主导航第一位,其余域入口默认收进「更多」。
   // 人事部分组(2026-11-15 立,2026-11-16 用户规范统一为域入口形态):
   // 侧边栏只留一枚「人事部」(/domains/hr),点击后右侧工作区页展示员工自助三页
   // (我的考勤/我的请假/我的工资条,所有登录用户)与 HR 管理两页(adminOnly)。
@@ -887,12 +864,12 @@ export const NAV_GROUPS: { label: string; labelText?: string; items: NavItem[] }
     label: 'financeGroup',
     items: [
       { href: '/finance-ai', labelKey: 'financeAi', icon: Wallet },
-      { href: '/admin/fin-accounting', labelKey: 'finAccounting', icon: BookOpen, adminOnly: true },
+      { href: '/finance-accounting', labelKey: 'finAccounting', icon: BookOpen },
     ],
   },
   {
     // 2026-10-23 P2 收敛第二批:本组由 14 项收敛为 1 个域入口(/domains/ai)。
-    // 原 14 条顶层(连同 /models 18、/memory 14、/knowledge-base 6、/ai-world 1 子项,
+    // 原 14 条顶层(连同 /models 18、/memory 14、/knowledge-base 6、/news/ai-world 1 子项,
     // flatten 53 条)全部移入 AI_HUB_ITEMS,由域入口页以卡片网格承载;侧边栏不再平铺。
     // 页面一个不删、URL 一个不改(A 方案)—— 全部旧链接仍可直接访问。
     // labelKey = nav.aiGroupLabel。⚠️ 2026-11-22 核账:此处原写"复用既有五语言键",
@@ -1030,6 +1007,30 @@ const ALL_NAV_SOURCE_ITEMS: NavItem[] = (() => {
 })()
 
 export const ALL_NAV_HREFS = ALL_NAV_SOURCE_ITEMS.map((i) => i.href)
+
+/**
+ * href → 所属简洁模式档位(含父项继承档位)。
+ * 供页内二级族导航等非侧栏导航复用同一份档位判据:简洁模式藏起来的入口,
+ * 不能又从同族页面的标签条里冒出来(单一真相源,勿手写第二份)。
+ */
+const NAV_TIER_BY_HREF = (() => {
+  const map = new Map<string, NavAdvancedTier>()
+  const walk = (items: NavItem[], inherited?: NavAdvancedTier) => {
+    for (const item of items) {
+      const tier = item.advancedOnly ?? inherited
+      const key = item.href.split('?')[0] ?? item.href
+      if (tier && !map.has(key)) map.set(key, tier)
+      if (item.children) walk(item.children, tier)
+    }
+  }
+  walk([...NAV_GROUPS.flatMap((g) => g.items), ...DOMAIN_HUB_ITEM_GROUPS.flat()])
+  return map
+})()
+
+/** 取某页面地址的简洁模式档位;无档位或不在导航清单里返回 undefined */
+export function getNavVisibilityTier(href: string): NavAdvancedTier | undefined {
+  return NAV_TIER_BY_HREF.get(href.split('?')[0] ?? href)
+}
 
 /** 扁平化全部导航项(含域清单),供 TagsView 等复用 path -> labelKey 映射 */
 export const FLAT_NAV_ITEMS = ALL_NAV_SOURCE_ITEMS

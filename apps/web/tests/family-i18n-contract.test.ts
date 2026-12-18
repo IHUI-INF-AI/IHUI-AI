@@ -151,16 +151,19 @@ const FAMILIES: Family[] = [
      * 出路(任一做完即可收进 sources):该句改取词,或该文件进守门 70 台账后开 capFromLedger。
      * minReferenced 由 45 上调到 85 = 这 5 枚 sources 的现读引用数(2026-11-01 复核读数)。
      */
+    // 2026-12-18:家长端 children/[childId]/{attendance,courses,grades,meals,study-plans} 五个零入口
+    // 重复页已删除(门户内嵌标签已覆盖同功能);四处 PageClient 取词源随之下线，现读引用 69 枚。
+    minReferenced: 69,
     sources: [
       'app/(main)/edu/parent/page.tsx',
       'app/(main)/edu/parent/parent-views.tsx',
       'app/(main)/edu/parent/bind/page.tsx',
-      'app/(main)/edu/parent/children/[childId]/attendance/PageClient.tsx',
-      'app/(main)/edu/parent/children/[childId]/courses/PageClient.tsx',
-      'app/(main)/edu/parent/children/[childId]/meals/PageClient.tsx',
-      'app/(main)/edu/parent/children/[childId]/study-plans/PageClient.tsx',
+      // 2026-12-18:WEEKDAY_KEYS / MEAL_TYPE_KEYS / STUDY_PLAN_STATUS_KEYS / ATTENDANCE_STATUS_KEYS
+      // 四张「码→取词键」表住在这个文件里,parent-views 只拿表去 t(key)。不收它就会把
+      // weekdayMon/mealBreakfast/planStatusActive/attendanceEarly 等 16 个真实在用的键
+      // 判成孤儿(表驱动引用,扫描器看不到字面量)。
+      'app/(main)/edu/parent/parent-shared.ts',
     ],
-    minReferenced: 85,
   },
   {
     name: 'eduSchedule',

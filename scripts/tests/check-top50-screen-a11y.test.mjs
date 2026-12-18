@@ -40,8 +40,9 @@ test('真实 Top 50 屏全部命名', () => {
   assert.equal(result.error, undefined)
   assert.equal(result.ok, true)
   assert.equal(result.screens, 50)
-  assert.ok(result.touchables > 0, '点名表应至少扫到可点元素')
-  assert.equal(result.labeledTouchables, result.touchables)
+  assert.equal(result.touchables, 75)
+  assert.equal(result.textInputs, 0)
+  assert.equal(result.labeledTouchables, 75)
   assert.deepEqual(result.violations, [])
 })
 

@@ -13,6 +13,7 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Refreshable } from '@ihui/ui-native'
+import { ErrorToast } from '../../components/ErrorToast'
 /** 系统消息列表/Props 类型 re-export(单一来源 @ihui/types) */
 export type { MessageSystemItem, MessageSystemScreenProps }
 
@@ -54,7 +55,7 @@ export function MessageSystemScreen({
         style={{ marginBottom: rnSpacing.sm }}
         testID="message-system-hero"
       />
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      {error ? <ErrorToast message={error} /> : null}
 
       {loading && items.length === 0 ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
@@ -94,13 +95,8 @@ export function MessageSystemScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    errorText: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      fontSize: rnType.body.size,
-      color: tk.danger.deepText,
-    },
     listBody: {
-      gap: rnSpacing['sm-loose'],
+      gap: rnSpacingFor.cardGap,
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
     },

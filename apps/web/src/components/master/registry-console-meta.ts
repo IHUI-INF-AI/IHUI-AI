@@ -12,7 +12,7 @@ import type {
   MasterOpsView,
 } from './registry-console-types'
 
-export const DEFAULT_MASTER_NAME = '总管'
+export type RegistryT = (key: string, values?: Record<string, string | number>) => string
 
 /** 运营四屏（2026-12-18 并入总管工作区同一条页签）：体检 / 经营账本 / 扩编 / 变现。 */
 export const MASTER_OPS_VIEWS: readonly MasterOpsView[] = ['health', 'ledger', 'expand', 'monetize']
@@ -21,35 +21,40 @@ export function isMasterOpsView(view: ConsoleView): view is MasterOpsView {
   return (MASTER_OPS_VIEWS as readonly string[]).includes(view)
 }
 
-export function statusText(status: string) {
-  if (status === 'active') return '可用'
-  if (status === 'disabled') return '已停用'
-  if (status === 'deleted') return '已删除'
+export function statusText(status: string, t: RegistryT) {
+  if (status === 'active') return t('statusActive')
+  if (status === 'disabled') return t('statusDisabled')
+  if (status === 'deleted') return t('statusDeleted')
   return status
 }
 
 /** 审批记录时间，用用户能直接对照的本地时间。 */
-export function formatMoment(value?: string) {
-  if (!value) return '刚刚'
+export function formatMoment(value: string | undefined, t: RegistryT) {
+  if (!value) return t('momentNow')
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
-  return `${date.getMonth() + 1} 月 ${date.getDate()} 日 ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
+  return t('momentFormat', {
+    month: date.getMonth() + 1,
+    day: date.getDate(),
+    hour: String(date.getHours()).padStart(2, '0'),
+    minute: String(date.getMinutes()).padStart(2, '0'),
+  })
 }
 
 /** 到期时间带“前”，历史记录时间不带。 */
-export function formatWhen(value?: string) {
-  if (!value) return '尽快确认'
-  return `${formatMoment(value)} 前`
+export function formatWhen(value: string | undefined, t: RegistryT) {
+  if (!value) return t('dueNow')
+  return t('dueBefore', { time: formatMoment(value, t) })
 }
 
-export function approvalStatusText(status: string) {
-  if (status === 'pending') return '等你确认'
-  if (status === 'approved') return '已批准，执行中'
-  if (status === 'consumed') return '已执行'
-  if (status === 'rejected') return '已拒绝'
-  if (status === 'expired') return '已过期'
-  if (status === 'failed') return '执行失败'
-  return '状态未知'
+export function approvalStatusText(status: string, t: RegistryT) {
+  if (status === 'pending') return t('statusPending')
+  if (status === 'approved') return t('statusApproved')
+  if (status === 'consumed') return t('statusConsumed')
+  if (status === 'rejected') return t('statusRejected')
+  if (status === 'expired') return t('statusExpired')
+  if (status === 'failed') return t('statusFailed')
+  return t('statusUnknown')
 }
 
 export function approvalStatusStyle(status: string) {
@@ -64,34 +69,45 @@ export function findingsOf(value: unknown): ImpactFinding[] {
 }
 
 /** 审批列表只给一句人话，详细项留给弹窗。 */
-export function impactSummary(snapshot?: Record<string, unknown>): string {
-  if (!snapshot) return '删除前会重新检查运行、任务和会话引用'
+export function impactSummary(snapshot: Record<string, unknown> | undefined, t: RegistryT): string {
+  if (!snapshot) return t('impactRecheck')
   const blocking = findingsOf(snapshot.blocking)
   const warnings = findingsOf(snapshot.warnings)
   const unverified = findingsOf(snapshot.unverified)
   const parts: string[] = []
-  if (blocking.length > 0) parts.push(`${blocking.length} 个阻断项`)
-  if (warnings.length > 0) parts.push(`${warnings.length} 个提醒`)
-  if (unverified.length > 0) parts.push(`${unverified.length} 个未验证`)
-  return parts.length > 0 ? `影响检查：${parts.join('、')}` : '影响检查：没有发现阻断项'
+  if (blocking.length > 0) parts.push(t('impactBlockingCount', { count: blocking.length }))
+  if (warnings.length > 0) parts.push(t('impactWarningCount', { count: warnings.length }))
+  if (unverified.length > 0) parts.push(t('impactUnverifiedCount', { count: unverified.length }))
+  return parts.length > 0 ? t('impactPrefix', { parts: parts.join(t('impactListSep')) }) : t('impactNone')
 }
 
-export function impactDetails(snapshot?: Record<string, unknown>): string[] {
+export function impactDetails(snapshot: Record<string, unknown> | undefined, t: RegistryT): string[] {
   if (!snapshot) return []
   const blocking = findingsOf(snapshot.blocking)
   const warnings = findingsOf(snapshot.warnings)
   const unverified = findingsOf(snapshot.unverified)
+  const fallback = t('refFallback')
   return [
-    ...blocking.map((item) => `阻断：${item.hint || item.domain || '有引用'}`),
-    ...warnings.map((item) => `提醒：${item.hint || item.domain || '有引用'}`),
-    ...unverified.map((item) => `未验证：${item.domain || '未知范围'}`),
+    ...blocking.map((item) =>
+      t('detailBlocked', { label: item.hint || item.domain || fallback }),
+    ),
+    ...warnings.map((item) =>
+      t('detailWarning', { label: item.hint || item.domain || fallback }),
+    ),
+    ...unverified.map((item) =>
+      t('detailUnverified', { label: item.domain || t('unknownScope') }),
+    ),
   ].slice(0, 5)
 }
 
 /** 审批目标优先用中文展示名；找不到时明确说“已停用或已删除”，不甩英文 slug。 */
-export function approvalDisplayName(item: ApprovalView, names: Record<string, string>): string {
+export function approvalDisplayName(
+  item: ApprovalView,
+  names: Record<string, string>,
+  t: RegistryT,
+): string {
   const mapped = item.definitionId ? names[item.definitionId] : ''
   if (mapped) return mapped
   if (item.definitionName && hasHan(item.definitionName)) return item.definitionName
-  return '一个已停用或已删除的智能体'
+  return t('deletedAgentFallback')
 }

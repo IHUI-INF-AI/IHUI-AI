@@ -73,7 +73,7 @@ import {
 } from './AttendanceTrendChart'
 import { AttendanceRulePanel } from './AttendanceRulePanel'
 import { CheckInQrPanel } from './CheckInQrPanel'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 import {
   backfillBlocked,
   bizDay,
@@ -615,6 +615,7 @@ function ApproveDialog({
 
 export default function AttendancePage() {
   const t = useTranslations('eduAttendance')
+  const tc = useTranslations('common')
   const queryClient = useQueryClient()
 
   /* ── State ── */
@@ -920,10 +921,11 @@ export default function AttendancePage() {
           <CheckInQrPanel classId={selectedClassId} onClassChange={setSelectedClassId} />
 
           {attendanceQuery.error ? (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.edu-management.attendance.error' }}
-              variant="danger"
-              description={t('loadRecordsFailed')}
+            <ErrorState
+              message={t('loadRecordsFailed')}
+              onRetry={() => void attendanceQuery.refetch()}
+              retryLabel={tc('retry')}
+              dense
             />
           ) : attendanceQuery.isLoading ? (
             <Card>
@@ -1130,10 +1132,11 @@ export default function AttendancePage() {
           </Card>
 
           {statsQuery.error ? (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.edu-management.attendance.error' }}
-              variant="danger"
-              description={t('loadStatsFailed')}
+            <ErrorState
+              message={t('loadStatsFailed')}
+              onRetry={() => void statsQuery.refetch()}
+              retryLabel={tc('retry')}
+              dense
             />
           ) : statsQuery.isLoading ? (
             <Card>
@@ -1337,10 +1340,11 @@ export default function AttendancePage() {
           </Card>
 
           {leaveQuery.error ? (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.edu-management.attendance.error' }}
-              variant="danger"
-              description={t('loadLeavesFailed')}
+            <ErrorState
+              message={t('loadLeavesFailed')}
+              onRetry={() => void leaveQuery.refetch()}
+              retryLabel={tc('retry')}
+              dense
             />
           ) : leaveQuery.isLoading ? (
             <Card>

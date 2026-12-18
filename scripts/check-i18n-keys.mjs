@@ -540,14 +540,35 @@ function readPackText(repoRel, { optional = false } = {}) {
   return text
 }
 
+/** 解析语言包原文,失败时把「疑似 git 冲突标记残留」直接写进报错。
+ *  来由(2026-12-18 生产事故):并发合并把 `=======` / `>>>>>>> fdd4cfc…` 连同内容一起提交,
+ *  5 个 web 包 JSON 全部不可解析,前端 i18n 直接崩;而旧代码只报「取不到 / Unexpected token」,
+ *  必须逐提交二分才定位到根因。冲突标记是这一类故障的确定性指纹,看到就该说清怎么修。 */
+function parsePackText(rel, text) {
+  try {
+    return JSON.parse(text)
+  } catch (e) {
+    const marks = (text.match(/^(?:<{7}|={7}|>{7})/gm) || []).length
+    throw new Error(
+      `${FACE_LABEL[FACE]} 语言包 ${rel} JSON 解析失败:${String((e && e.message) || e).split('\n')[0]}` +
+        (marks > 0
+          ? ` —— 检出 ${marks} 处 git 冲突标记(<<<<<<< / ======= / >>>>>>>):合并时把冲突块当内容提交了。` +
+            '修法:按标记剥离后**合并两侧键**再校验,不要整文件取一侧覆盖(会丢另一侧刚补的键)'
+          : ''),
+    )
+  }
+}
+
 function readMessageJson(absPath) {
-  return JSON.parse(readPackText(relOf(absPath)))
+  const rel = relOf(absPath)
+  return parsePackText(rel, readPackText(rel))
 }
 
 /** shared 基础包:某一语言可以只有端包没有 shared 包(现状如此),所以是 optional 读。 */
 function readSharedBaseJson(absPath) {
-  const t = readPackText(relOf(absPath), { optional: true })
-  return t === null ? null : JSON.parse(t)
+  const rel = relOf(absPath)
+  const t = readPackText(rel, { optional: true })
+  return t === null ? null : parsePackText(rel, t)
 }
 
 /** 原文出口(重复键 / 含点键判据用):同一次判定面、同一个"取不到就记名"口径。 */

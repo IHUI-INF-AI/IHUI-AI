@@ -24,10 +24,10 @@ describe('home-layout-spec', () => {
 
   it('共享首页的页面边线和卡片内边距只走 home-layout-spec', () => {
     const source = readSource('../../../../app/src/features/home/HomeScreen.tsx')
+    // 2026-12-18:错误态已改由 ErrorToast/ErrorState 组件呈现,errorWrap 样式块已随共享首页重构删除
     const pageBlocks: Array<[string, string]> = [
       ['section', 'paddingHorizontal'],
       ['headerRow', 'paddingHorizontal'],
-      ['errorWrap', 'marginHorizontal'],
     ]
     for (const [name, gutterProp] of pageBlocks) {
       const block = styleBlock(source, name)

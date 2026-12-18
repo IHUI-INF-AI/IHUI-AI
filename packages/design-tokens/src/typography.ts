@@ -134,8 +134,8 @@ export const GLYPH_BOX_SIZES = {
  * 纪律:
  * - 交互控件/列表/输入区里的图标只取本表(写 `ICON_SIZES.md` 这类),禁再写字面量;
  * - 空态/结果页/二维码画布这类**非交互大号图形**走 `DISPLAY_GLYPH_SIZES`,不与本表混用;
- * - 顶栏动作图标统一 `ICON_SIZES['3xl']`(28);按钮内图标 mini→`ICON_SIZES.sm`(14)、其余→`ICON_SIZES.md`(16),
- *   顶栏纯图标动作例外 `ICON_SIZES['3xl']`;
+ * - 顶栏动作图标统一 `ICON_SIZES['2xl']`(24);按钮内图标 mini→`ICON_SIZES.sm`(14)、其余→`ICON_SIZES.md`(16),
+ *   顶栏纯图标动作例外 `ICON_SIZES['2xl']`;
  * - 全 RN/共享屏由 `scripts/check-rn-icon-sizes.mjs` 守门,新增未走 token 直接红。
  */
 export const ICON_SIZES = {

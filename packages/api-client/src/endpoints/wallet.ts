@@ -7,55 +7,93 @@ import type { ApiResult } from '@ihui/types'
 import { fetchApi } from '../client.js'
 import { buildQs, type PageData } from '../utils.js'
 
-export interface WalletBalance {
-  balance: number
-  frozenBalance: number
-  totalRecharge: number
-  totalWithdraw: number
+/** 智汇值账户摘要（金额一律为整数「分」，1 智汇值 = 100 分 = 1 元） */
+export interface ZhihuiValueAccount {
+  balanceCents: number
+  dailyCents: number
+  reservedCents: number
+  frozenCents: number
+  availableCents: number
+  totalEarnedCents: number
+  totalSpentCents: number
+  level: number
+  experience: number
+  commissionTotalCents: number
+  withdrawableCents: number
+  withdrawalPendingCents: number
+  withdrawnCents: number
 }
+
+/** 兼容旧命名：余额查询统一指向智汇值账户 */
+export type WalletBalance = ZhihuiValueAccount
 
 export interface WalletRecord {
   id: string
+  /** 申请金额（分） */
   amount: number
-  balanceAfter: number
+  /** 实际到账金额（分，已扣手续费） */
+  actualAmount?: number
+  fee?: number
+  balanceAfter?: number
   type: 'recharge' | 'withdraw' | 'consume' | 'refund' | 'commission'
   status: string
   payMethod: string | null
   remark: string | null
+  description?: string | null
   createdAt: string
+}
+
+/** 读取智汇值账户（余额/每日赠送/预扣/冻结/累计/可提现口径一次取齐） */
+export async function getZhihuiValueAccount(): Promise<ApiResult<ZhihuiValueAccount>> {
+  return fetchApi<ZhihuiValueAccount>('/api/zhihui-value/account')
 }
 
 export async function getBalance(): Promise<ApiResult<WalletBalance>> {
-  return fetchApi<WalletBalance>('/api/wallet/balance')
+  return fetchApi<WalletBalance>('/api/zhihui-value/account')
 }
 
 /**
- * 资金流水行（钱流水，只含 op_type 0–5；对齐 GET /api/finance/margin/flows）。
- * 金额单位「分」。op_type 6 是 API 订阅配额计数（个），端点默认排除，不在此形状内。
+ * 统一智汇值流水行（对齐 GET /api/zhihui-value/transactions）。
+ * amountCents 有符号：入账为正、出账为负；单位「分」。
  */
-export interface MarginFlowItem {
+export interface ZhihuiValueTransactionItem {
   id: string
-  /** 0 充值 / 1 扣减(提现/消费) / 2 过期 / 3 退款扣回 / 4 Relay 转账至 API Key / 5 管理员调整(带符号) */
-  opType: number
-  /** 变动金额(分) */
-  quantity: number
-  /** 变动后余额(分) */
-  balanceAfter: number
-  remark: string | null
+  type: 'earn' | 'spend' | 'refund' | 'adjust' | 'expire' | 'transfer'
+  source: string
+  amountCents: number
+  balanceAfterCents: number
+  description: string | null
+  referenceId?: string | null
+  relatedOrderNo?: string | null
   createdAt: string
 }
 
-export interface MarginFlowsData {
-  items: MarginFlowItem[]
+export interface ZhihuiValueTransactionsData {
+  list: ZhihuiValueTransactionItem[]
   total: number
+  page: number
+  pageSize: number
 }
 
-/** 资金流水(分页;web /wallet 流水表同源端点) */
+/** 兼容旧命名：资金/智汇值流水统一走 /transactions */
+export type MarginFlowItem = ZhihuiValueTransactionItem
+export type MarginFlowsData = ZhihuiValueTransactionsData
+
+export async function getZhihuiValueTransactions(query: {
+  page: number
+  pageSize: number
+  type?: string
+  source?: string
+  keyword?: string
+}): Promise<ApiResult<ZhihuiValueTransactionsData>> {
+  return fetchApi<ZhihuiValueTransactionsData>(`/api/zhihui-value/transactions${buildQs(query)}`)
+}
+
 export async function getMarginFlows(query: {
   page: number
   limit: number
-}): Promise<ApiResult<MarginFlowsData>> {
-  return fetchApi<MarginFlowsData>(`/api/finance/margin/flows${buildQs(query)}`)
+}): Promise<ApiResult<ZhihuiValueTransactionsData>> {
+  return getZhihuiValueTransactions({ page: query.page, pageSize: query.limit })
 }
 
 export async function recharge(input: {
@@ -63,7 +101,7 @@ export async function recharge(input: {
   payMethod: string
   couponId?: string
 }): Promise<ApiResult<{ orderNo: string; payUrl?: string }>> {
-  return fetchApi<{ orderNo: string; payUrl?: string }>('/api/wallet/recharge', {
+  return fetchApi<{ orderNo: string; payUrl?: string }>('/api/zhihui-value/recharge', {
     method: 'POST',
     body: JSON.stringify(input),
   })
@@ -71,10 +109,11 @@ export async function recharge(input: {
 
 export async function withdraw(input: {
   amount: number
-  account: string
+  account?: string
   accountType: string
+  bankCardId?: string
 }): Promise<ApiResult<{ success: boolean }>> {
-  return fetchApi<{ success: boolean }>('/api/wallet/withdraw', {
+  return fetchApi<{ success: boolean }>('/api/zhihui-value/withdraw', {
     method: 'POST',
     body: JSON.stringify(input),
   })
@@ -83,42 +122,70 @@ export async function withdraw(input: {
 export async function getWithdrawRecords(
   query: { page?: number; pageSize?: number; status?: string } = {},
 ): Promise<ApiResult<PageData<WalletRecord>>> {
-  return fetchApi<PageData<WalletRecord>>(`/api/wallet/withdraw/records${buildQs(query)}`)
+  return fetchApi<PageData<WalletRecord>>(`/api/zhihui-value/withdraw/records${buildQs(query)}`)
 }
 
 export async function getRechargeRecords(
   query: { page?: number; pageSize?: number; status?: string } = {},
 ): Promise<ApiResult<PageData<WalletRecord>>> {
-  return fetchApi<PageData<WalletRecord>>(`/api/wallet/recharge/records${buildQs(query)}`)
+  return fetchApi<PageData<WalletRecord>>(`/api/zhihui-value/recharge/records${buildQs(query)}`)
 }
 
-/** 单日消耗桶(date 为 UTC 日期键 YYYY-MM-DD;缺日由服务端补零) */
+/** 单日消耗桶(date 为业务日 YYYY-MM-DD;缺日由服务端补零) */
 export interface CreditsUsageBucket {
   date: string
-  /** 当日积分消耗笔数 */
+  /** 当日消耗笔数 */
   count: number
-  /** 当日消耗积分总量(≥0) */
+  /** 当日消耗智汇值总量(单位:分,≥0) */
   points: number
-  /** 当日新建会话数(与积分消耗是两条独立序列,不可互相换算) */
+  /** 当日新建会话数 */
   sessions: number
 }
 
-/** GET /api/credits/usage/daily 响应(按日积分消耗聚合,只读) */
+/** GET /api/zhihui-value/usage/daily 响应(按日消耗聚合,只读) */
 export interface CreditsDailyUsage {
   days: number
   startDate: string
   endDate: string
-  timezone: 'UTC'
+  timezone: string
   buckets: CreditsUsageBucket[]
 }
 
-/**
- * 按日积分消耗聚合(需登录;days 上限 365,越界服务端返 400)。
- * 返回的 buckets 已按日期升序逐日补零,可直接折叠成热力图 dayCounts。
- */
 export async function getDailyCreditsUsage(
   query: { days?: number } = {},
 ): Promise<ApiResult<CreditsDailyUsage>> {
-  return fetchApi<CreditsDailyUsage>(`/api/credits/usage/daily${buildQs(query)}`)
+  return fetchApi<CreditsDailyUsage>(`/api/zhihui-value/usage/daily${buildQs(query)}`)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/** 统一流水来源 → 业务中文（各端展示共用，不在页面各写一份）。 */
+const SOURCE_LABELS: Record<string, string> = {
+  recharge: '充值',
+  wallet_consume: '消费',
+  wallet_refund: '退款',
+  wallet_expire: '过期',
+  commission: '佣金',
+  admin_adjust: '管理员调整',
+  withdraw: '提现',
+  withdraw_refund: '提现退回',
+  order_rebate: '下单返利',
+  sign_in: '每日签到',
+  daily_grant: '每日赠送',
+  task_reward: '任务奖励',
+  invite_reward: '邀请奖励',
+  mall_redeem: '积分商城兑换',
+  ai_chat: 'AI 对话',
+  ai_media: 'AI 媒体生成',
+  skill_purchase: '技能购买',
+  skill_refund: '技能退款',
+  skill_author_share: '技能分成',
+  skill_refund_clawback: '技能退款扣回',
+  live_gift: '直播礼物',
+  api_call: 'API 调用',
+  api_key_topup: 'API Key 充值',
+  wallet_exchange_out: '转入 API Key',
+}
+
+export function zhihuiValueSourceLabel(source: string): string {
+  return SOURCE_LABELS[source] ?? source
+}

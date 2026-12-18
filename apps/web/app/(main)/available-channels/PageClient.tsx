@@ -20,7 +20,8 @@ import { Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { formatCny } from '@/lib/display-currency'
 import { resolveVendorDisplayName } from '@/components/chat/fallback-models'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 /** 与 relay-public.ts 的 ChannelAcc 输出一致 */
 interface PublicChannel {
@@ -80,21 +81,20 @@ export default function AvailableChannelsClient() {
         </Button>
       </div>
 
-      {error && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.available-channels.error' }}
-          variant="danger"
-          description={(error as Error).message}
-        />
-      )}
-
       {isLoading ? (
         <div className="flex items-center justify-center py-12 text-muted-foreground">
           <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
           <span>{t('loading')}</span>
         </div>
+      ) : error ? (
+        <ErrorState
+          message="渠道数据加载失败"
+          hint={(error as Error).message}
+          onRetry={() => void refetch()}
+          retryLabel="重试"
+        />
       ) : channels.length === 0 ? (
-        <p className="py-12 text-center text-body text-muted-foreground">{t('empty')}</p>
+        <Empty title={t('empty')} variant="dense" />
       ) : (
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))] gap-3">
           {channels.map((c) => (

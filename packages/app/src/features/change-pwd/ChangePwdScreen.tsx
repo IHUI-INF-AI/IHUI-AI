@@ -16,6 +16,7 @@ import {
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { PasswordField } from '../../components/PasswordField'
+import { FieldError } from '../../components/FieldError'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -72,7 +73,7 @@ export function ChangePwdScreen({
   return (
     <PageShell
       style={styles.container}
-      title={t('settings.changePassword') || '修改密码'}
+      title={t('settings.changePassword')}
       onBack={onBack}
       backLabel={t('common.back')}
       colorScheme={colorScheme}
@@ -80,13 +81,13 @@ export function ChangePwdScreen({
       <BrandHero
         colorScheme={colorScheme}
         eyebrow="IHUI AI"
-        title={t('settings.changePassword') || '修改密码'}
+        title={t('settings.changePassword')}
         style={{ marginBottom: rnSpacing.sm }}
         testID="change-pwd-hero"
       />
       <View style={styles.body}>
         <PwdInput
-          label={t('settings.oldPassword') || '旧密码'}
+          label={t('settings.oldPassword')}
           value={oldPwd}
           onChange={onOldChange}
           show={showOld}
@@ -98,7 +99,7 @@ export function ChangePwdScreen({
           maxLength={inputMaxLength}
         />
         <PwdInput
-          label={t('settings.newPassword') || '新密码'}
+          label={t('settings.newPassword')}
           value={newPwd}
           onChange={onNewChange}
           show={showNew}
@@ -111,7 +112,7 @@ export function ChangePwdScreen({
           error={showErrors ? newPwdError : undefined}
         />
         <PwdInput
-          label={t('settings.confirmPassword') || '确认新密码'}
+          label={t('settings.confirmPassword')}
           value={confirmPwd}
           onChange={onConfirmChange}
           show={showConfirm}
@@ -138,9 +139,7 @@ export function ChangePwdScreen({
           }}
         >
           <Text style={styles.submitText}>
-            {submitting
-              ? t('common.submitting') || '提交中...'
-              : submitLabel || t('common.confirm') || '确定'}
+            {submitting ? t('common.submitting') : submitLabel || t('common.confirm')}
           </Text>
         </Button>
       </View>
@@ -194,7 +193,7 @@ function PwdInput({
         onVisibleChange={() => onToggle()}
         maxLength={maxLength}
       />
-      {error ? <Text style={styles.fieldError}>{error}</Text> : null}
+      {error ? <FieldError message={error} colorScheme={colorScheme} /> : null}
     </View>
   )
 }
@@ -227,11 +226,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,
-    },
-    fieldError: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.danger.deepText,
     },
     forgotRow: { alignItems: 'flex-end', paddingVertical: rnSpacing.xs },
     forgotText: {

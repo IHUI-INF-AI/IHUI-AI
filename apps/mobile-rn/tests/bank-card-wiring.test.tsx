@@ -6,8 +6,8 @@
  * RN 壳 BankCardScreen 写端点接线夹具（2026-11-27）。
  *
  * 共享屏只负责交互外观；真正打到后端的 method/path/body 由壳决定。
- * 判据：新增 POST /wallet/bank-cards、删除 DELETE /wallet/bank-cards/:id、
- * 设默认 PATCH /wallet/bank-cards/:id/default，且每次成功写后重新 GET 合并列表。
+ * 判据：新增 POST /api/zhihui-value/bank-cards、删除 DELETE /api/zhihui-value/bank-cards/:id、
+ * 设默认 PATCH /api/zhihui-value/bank-cards/:id/default，且每次成功写后重新 GET 合并列表。
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
@@ -69,11 +69,11 @@ describe('BankCardScreen RN 壳写端点', () => {
   it('新增/删除/设默认分别打到 POST/DELETE/PATCH，并在写后重载列表', async () => {
     render(createElement(BankCardScreen))
 
-    await waitFor(() => expect(fetchApi).toHaveBeenCalledWith('/wallet/bank-cards'))
+    await waitFor(() => expect(fetchApi).toHaveBeenCalledWith('/api/zhihui-value/bank-cards'))
 
     fireEvent.click(screen.getByTestId('wired-add'))
     await waitFor(() =>
-      expect(fetchApi).toHaveBeenCalledWith('/wallet/bank-cards', {
+      expect(fetchApi).toHaveBeenCalledWith('/api/zhihui-value/bank-cards', {
         method: 'POST',
         body: JSON.stringify({
           number: '4111111111111111',
@@ -87,7 +87,7 @@ describe('BankCardScreen RN 壳写端点', () => {
 
     fireEvent.click(screen.getByTestId('wired-delete'))
     await waitFor(() =>
-      expect(fetchApi).toHaveBeenCalledWith('/wallet/bank-cards/card-1', {
+      expect(fetchApi).toHaveBeenCalledWith('/api/zhihui-value/bank-cards/card-1', {
         method: 'DELETE',
       }),
     )
@@ -95,7 +95,7 @@ describe('BankCardScreen RN 壳写端点', () => {
 
     fireEvent.click(screen.getByTestId('wired-default'))
     await waitFor(() =>
-      expect(fetchApi).toHaveBeenCalledWith('/wallet/bank-cards/card-1/default', {
+      expect(fetchApi).toHaveBeenCalledWith('/api/zhihui-value/bank-cards/card-1/default', {
         method: 'PATCH',
       }),
     )

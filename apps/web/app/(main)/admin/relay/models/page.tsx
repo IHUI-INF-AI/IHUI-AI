@@ -298,7 +298,7 @@ export default function AdminRelayModelsPage() {
           <Package className="h-6 w-6 text-primary" />
           模型管理
         </AdminPageTitle>
-        <p className="page-subtitle">中转站模型上下架、定价倍率与展示排序</p>
+        <p className="page-subtitle">网关模型上下架、定价倍率与展示排序</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">

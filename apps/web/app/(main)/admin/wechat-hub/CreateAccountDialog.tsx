@@ -26,7 +26,7 @@ import {
 import { PasswordInput } from '@/components/ui/password-input'
 import type { WechatAccountCreateInput, WechatBackend } from '@ihui/types'
 import { wechatHubApi } from './wechat-hub-api'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 
 export default function CreateAccountDialog({ onCreated }: { onCreated: () => void }) {
   const [open, setOpen] = React.useState(false)
@@ -101,12 +101,7 @@ export default function CreateAccountDialog({ onCreated }: { onCreated: () => vo
         </DialogHeader>
         <div className="space-y-3">
           {error ? (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
-              variant="danger"
-              title="创建失败"
-              description={error}
-            />
+            <ErrorState message="创建失败" hint={error} dense />
           ) : null}
           <div className="space-y-1">
             <Label htmlFor="wechat-label">账号名称</Label>

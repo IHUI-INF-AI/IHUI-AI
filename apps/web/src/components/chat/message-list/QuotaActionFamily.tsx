@@ -45,7 +45,7 @@ export interface QuotaActionFamilyProps {
   retryTestId?: string
 }
 
-const DEFAULT_ADD_POINTS = '/assets?tab=points'
+const DEFAULT_ADD_POINTS = '/assets?tab=zhihui-value'
 const DEFAULT_UPGRADE_PLAN = '/vip'
 const DEFAULT_VIEW_USAGE = '/models/usage'
 

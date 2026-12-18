@@ -16,7 +16,7 @@
  * 点智能体跳已注册的 AgentDetail 路由(参数 { id: agentId })。
  */
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
-import { BrandHero } from '@ihui/rn-app'
+import { BrandHero, ErrorToast } from '@ihui/rn-app'
 import { resolveWebAssetUrl } from '../lib/web-asset-url'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -157,7 +157,7 @@ export default function AgentCategoriesScreen() {
           <Loading size={ICON_SIZES.xl} style={styles.stateBox} color={tokens.text.secondary} />
         ) : failed ? (
           <View style={styles.stateBox}>
-            <Text style={styles.errorText}>{t('agentCategories.loadFailed')}</Text>
+            <ErrorToast message={t('agentCategories.loadFailed')} />
             <Button variant="ghost" size="sm" onPress={() => void load()}>
               <Text style={styles.retry}>{t('common.retry')}</Text>
             </Button>
@@ -246,7 +246,7 @@ export default function AgentCategoriesScreen() {
             {agentsLoading ? (
               <Loading size={ICON_SIZES.xl} color={tokens.text.secondary} />
             ) : agentsFailed ? (
-              <Text style={styles.errorText}>{t('agentCategories.agentsLoadFailed')}</Text>
+              <ErrorToast message={t('agentCategories.agentsLoadFailed')} />
             ) : agents.length === 0 ? (
               <View style={styles.agentsEmpty}>
                 <Sparkles size={ICON_SIZES['2xl']} color={tokens.text.secondary} />
@@ -265,7 +265,7 @@ export default function AgentCategoriesScreen() {
                     }}
                   >
                     <Avatar
-                      size={'sm'}
+                      size={36}
                       name={agent.name}
                       source={avatarUri ? { uri: avatarUri } : undefined}
                       fallback={<Sparkles size={ICON_SIZES.md} color={tokens.text.secondary} />}
@@ -300,7 +300,7 @@ function makeStyles() {
     body: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingHorizontal: rnSpacingFor.pagePadX,
-      gap: rnSpacing['sm-loose'],
+      gap: rnSpacingFor.cardGap,
       paddingBottom: rnSpacingFor.pageBottom,
     },
     subtitle: { fontSize: rnType.label.size, color: tokens.text.medium },
@@ -355,7 +355,6 @@ function makeStyles() {
       color: tokens.text.medium,
       lineHeight: rnType.label.lineHeight,
     },
-    errorText: { fontSize: rnType.label.size, color: tokens.danger.deepText },
     retry: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,

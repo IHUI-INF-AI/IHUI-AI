@@ -18,6 +18,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 
 import { fetchApi } from '@ihui/api-client'
 import type { ChatMessage } from '@/stores/chat'
@@ -40,6 +41,7 @@ export function useAgentChat({
   agent: AgentChatTarget
   displayName: string
 }) {
+  const t = useTranslations('agentChatModel')
   const storageKey = `${SESSION_KEY_PREFIX}${agent.id}`
   const basePath = `/api/master/chat/${encodeURIComponent(agent.id)}/chat`
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -170,7 +172,7 @@ export function useAgentChat({
         )
         if (seq !== loadSeqRef.current) return false
         if (!payload.success || !payload.data) {
-          toast.error('这段对话没读出来', { description: '先留在当前这段，稍后再试一次。' })
+          toast.error(t('historyFailed'), { description: t('historyFailedDesc') })
           return false
         }
         const restored: ChatMessage[] = []
@@ -188,14 +190,14 @@ export function useAgentChat({
         return true
       } catch {
         if (seq === loadSeqRef.current) {
-          toast.error('这段对话没读出来', { description: '先留在当前这段，稍后再试一次。' })
+          toast.error(t('historyFailed'), { description: t('historyFailedDesc') })
         }
         return false
       } finally {
         if (seq === loadSeqRef.current) setHistoryLoading(false)
       }
     },
-    [commitSession, nextId],
+    [commitSession, nextId, t],
   )
 
   /** 打开抽屉：先拉会话列表，再回放「上次那段」；没有指针就落最新一段。 */
@@ -341,12 +343,12 @@ export function useAgentChat({
                   void reloadSessions()
                 }
                 const text = String(payload.final_response ?? '').trim()
-                upsert(text || answer || `（${displayName}没有返回文本）`)
+                upsert(text || answer || t('noText', { name: displayName }))
               },
             },
           })
 
-          if (!finalArrived) throw new Error('连接意外中断，请重试')
+          if (!finalArrived) throw new Error(t('interrupted'))
         } catch (err) {
           if (err instanceof Error && err.name === 'AbortError') {
             setMessages((prev) => [
@@ -354,14 +356,14 @@ export function useAgentChat({
               {
                 id: nextId('system'),
                 role: 'system',
-                content: '已停止本次回答。',
+                content: t('stopped'),
                 createdAt: Date.now(),
               },
             ])
             return
           }
-          const text = describeMasterError(err, '单聊失败')
-          upsert(`没能回上来：${text}`, text)
+          const text = describeMasterError(err, t('sendFailed'))
+          upsert(t('replyFailed', { error: text }), text)
         } finally {
           sendingRef.current = false
           setSending(false)
@@ -370,7 +372,7 @@ export function useAgentChat({
 
       return true
     },
-    [basePath, commitSession, displayName, nextId, reloadSessions],
+    [basePath, commitSession, displayName, nextId, reloadSessions, t],
   )
 
   return {

@@ -151,10 +151,11 @@ function styleBlock(source, name) {
 function assertHomeSpec() {
   const problems = []
   const shared = readOne('packages/app/src/features/home/HomeScreen.tsx')
+  // 2026-12-18:共享首页的错误态改由 ErrorToast/ErrorState 组件呈现,原 errorWrap 样式块已随重构删除;
+  // 断言里继续钉它会让本门在取块时直接抛错(守门变崩门)。只留仍在册的 section / headerRow。
   for (const [block, prop] of [
     ['section', 'paddingHorizontal'],
     ['headerRow', 'paddingHorizontal'],
-    ['errorWrap', 'marginHorizontal'],
   ]) {
     const body = styleBlock(shared, block)
     if (!body.includes('HOME_PAGE_GUTTER_X_PX')) failures.push(`shared HomeScreen ${block}.${prop} 未走 HOME_PAGE_GUTTER_X_PX`)

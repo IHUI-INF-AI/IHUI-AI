@@ -14,6 +14,7 @@
 
 import { useState } from 'react'
 import { Sparkles, X } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 import { Button, TapTarget } from '@ihui/ui-react'
 import { deleteLongTermMemory } from '@ihui/api-client'
@@ -38,6 +39,7 @@ export function MasterMemoryNotice({
   onUndone,
   className,
 }: MasterMemoryNoticeProps) {
+  const t = useTranslations('masterMemory')
   const [busy, setBusy] = useState(false)
   if (!notice || (notice.total ?? 0) <= 0) return null
 
@@ -45,17 +47,18 @@ export function MasterMemoryNotice({
   const merged = notice.merged ?? 0
   const addedIds = notice.added_ids ?? []
   const canUndo = added > 0 && addedIds.length > 0
-  const text = added > 0 ? `刚记住 ${added} 条长期记忆` : `已更新 ${merged} 条长期记忆`
+  const text =
+    added > 0 ? t('justRemembered', { count: added }) : t('updated', { count: merged })
 
   async function undo() {
     if (busy || addedIds.length === 0) return
     setBusy(true)
     try {
       for (const id of addedIds) await deleteLongTermMemory(id)
-      toast.success(`已撤销刚才记住的 ${addedIds.length} 条`)
+      toast.success(t('undone', { count: addedIds.length }))
       onUndone?.()
     } catch (err) {
-      toast.error('撤销没成功', { description: describeMasterError(err, '稍后再试') })
+      toast.error(t('undoFailed'), { description: describeMasterError(err, t('retryLater')) })
     } finally {
       setBusy(false)
     }
@@ -77,13 +80,13 @@ export function MasterMemoryNotice({
             onClick={() => void undo()}
             className="shrink-0"
           >
-            {busy ? '撤销中…' : '撤销'}
+            {busy ? t('undoing') : t('undo')}
           </Button>
         ) : null}
         <TapTarget
           type="button"
           onClick={onDismiss}
-          aria-label="收起记忆提示"
+          aria-label={t('collapseAria')}
           className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink"
         >
           <X className="h-3 w-3" aria-hidden />

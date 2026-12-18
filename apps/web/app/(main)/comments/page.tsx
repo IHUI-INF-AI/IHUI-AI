@@ -14,7 +14,8 @@ import { Button } from '@ihui/ui-react'
 import { ConfirmDialog } from '@/components/feedback'
 import { CommentItem } from '@/components/business'
 import { useAuthStore } from '@/stores/auth'
-import { AuthGatePrompt, ListPager, PageShell } from '@/components/common'
+import { AuthGatePrompt, ListPager, PageShell, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { formatLocaleDate } from '@/lib/format'
 
@@ -46,7 +47,7 @@ const TARGET_ICONS: Record<string, React.ComponentType<{ className?: string }>> 
 function targetHref(comment: MyComment): string {
   switch (comment.targetType) {
     case 'article':
-      return `/articles/${comment.targetId}`
+      return `/news/articles/${comment.targetId}`
     case 'news':
       return `/news/${comment.targetId}`
     case 'resource':
@@ -54,7 +55,7 @@ function targetHref(comment: MyComment): string {
     case 'lesson':
       return `/learn/${comment.targetId}`
     case 'ask':
-      return `/asks/${comment.targetId}`
+      return `/community/asks/${comment.targetId}`
     default:
       return '#'
   }
@@ -63,6 +64,7 @@ function targetHref(comment: MyComment): string {
 export default function MyCommentsPage() {
   const t = useTranslations('comments')
   const tc = useTranslations('student')
+  const tCommon = useTranslations('common')
   const locale = useLocale()
   const qc = useQueryClient()
   const user = useAuthStore((s) => s.user)
@@ -72,7 +74,7 @@ export default function MyCommentsPage() {
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['comments', 'mine', page],
     queryFn: () =>
       apiOrThrow<CommentsData>(`/api/comments/mine?page=${page}&pageSize=${PAGE_SIZE}`),
@@ -107,19 +109,20 @@ export default function MyCommentsPage() {
       </header>
 
       {!allow ? (
-        <AuthGatePrompt message="请先登录后查看我的评论" />
+        <AuthGatePrompt message={tCommon('loginRequired')} />
       ) : isLoading ? (
         <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {tc('loading')}
         </div>
       ) : error ? (
-        <div className="form-error-box">{(error as Error).message}</div>
+        <ErrorState
+          message={(error as Error).message || tCommon('loadFailed')}
+          onRetry={() => void refetch()}
+          retryLabel={tCommon('retry')}
+        />
       ) : list.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
-          <MessageSquare className="h-8 w-8 text-muted-foreground" />
-          <p className="text-body text-muted-foreground">{t('empty')}</p>
-        </div>
+        <Empty icon={MessageSquare} title={t('empty')} />
       ) : (
         <>
           <div className="space-y-3">

@@ -18,6 +18,17 @@ if [ -z "${IHUI_NODE}" ]; then
 fi
 # ─── GIT_DIR 去污(2026-10-01,同 .husky/pre-commit 同款病理根治)───
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_QUARANTINE_PATH
+
+# ─── 词库可解析性硬门(2026-12-18 三次事故后立,阻塞) ───
+# 事故链: 9e1524e1d → 9511bf345 → 0c0ca4613 → ea4b4f4e8 → 576433340, 每次都是 mirror 合流把
+# 未解冲突标记(<<<<<<< / ======= / >>>>>>>)带进 packages/i18n/messages/web/*.json;
+# 建站时 JSON.parse 直接崩, 前端文案整站失效。钩子此前只跑死键审计(非阻塞), 拦不住。
+# 这里在起飞前先解析 35 份语言包, 任一份坏了就地拒绝推送。
+if ! "$IHUI_NODE" scripts/check-i18n-messages-exist.mjs >/dev/null 2>&1; then
+  echo "✗ 语言包不可解析: 疑似残留冲突标记或 JSON 损坏, 拒绝推送" >&2
+  "$IHUI_NODE" scripts/check-i18n-messages-exist.mjs 2>&1 | tail -20 >&2 || true
+  exit 1
+fi
 # ─── 2026-12-03 跨 worktree 共享锁根(单写者收口)───
 # 每个临时 worktree 都有自己的 .ihui-agent/state;若各自 lock,同一 repo 的多个 push 仍可并发,
 # 仍会各自跑完 5 分钟门后再 non-FF。这里统一读 bare 配置 ihui.lockRoot(指向主 worktree),

@@ -83,7 +83,7 @@
     "subtitle": "账户、收藏、学习与订阅",
     "sections": {
       "assets": "我的资产",
-      "points": "权益与积分",
+      "points": "权益与智汇值",
       "study": "我的学习",
       "content": "我的内容",
       "account": "账号与安全",
@@ -107,7 +107,7 @@
         "desc": "智汇消耗信息"
       },
       "points": {
-        "label": "我的积分"
+        "label": "我的智汇值"
       },
       "vip": {
         "label": "我的会员"
@@ -172,9 +172,6 @@
       "securitySettings": {
         "label": "安全设置"
       },
-      "mySubscription": {
-        "label": "订阅管理"
-      },
       "settings": {
         "label": "设置"
       },
@@ -205,13 +202,13 @@
       "bulk": {
         "export": "导出",
         "exportAction": "导出 JSON",
-        "exportDesc": "导出所有服务商 + 模型为 JSON 文件,API Key 自动脱敏",
+        "exportDesc": "导出所有服务商 + 模型为 JSON 文件,接口密钥自动脱敏",
         "exportSuccess": "已导出 {count} 个服务商 / {models} 个模型",
         "fileLoaded": "文件已读取",
         "formatLabel": "导出格式",
         "import": "导入",
         "importAction": "开始导入",
-        "importDesc": "从 JSON 文件导入服务商 + 模型,API Key 留空,需手动补填",
+        "importDesc": "从 JSON 文件导入服务商 + 模型,接口密钥留空,需手动补填",
         "importSuccess": "成功导入 {providers} 个服务商 / {models} 个模型",
         "invalidJson": "JSON 格式错误,请检查文件内容",
         "parseAction": "解析",
@@ -235,7 +232,7 @@
         "rowOutputPrice": "Output $/1K",
         "rowParams": "默认参数",
         "rowProvider": "服务商",
-        "rowUsage30d": "30d Tokens",
+        "rowUsage30d": "30 天词元",
         "selectedCount": "已选 {count}/{max}",
         "title": "模型对比"
       },
@@ -261,11 +258,11 @@
         "displayName": "显示名",
         "displayNamePlaceholder": "如 GPT-4o 旗舰版",
         "enabled": "启用此模型",
-        "inputPrice": "Input 价格(每 1K tokens,分)",
+        "inputPrice": "Input 价格(每千词元,分)",
         "invalidJson": "高级 JSON 解析失败,请检查语法",
-        "modelId": "Model ID",
-        "modelIdRequired": "请填写 Model ID",
-        "outputPrice": "Output 价格(每 1K tokens,分)",
+        "modelId": "Model 编号",
+        "modelIdRequired": "请填写 Model 编号",
+        "outputPrice": "Output 价格(每千词元,分)",
         "setDefault": "设为服务商默认模型"
       },
       "modelParams": {
@@ -273,28 +270,28 @@
         "copied": "已复制 JSON 到剪贴板",
         "frequencyPenalty": "Frequency Penalty",
         "frequencyPenaltyHelp": "频率惩罚,-2~2,正值降低重复",
-        "maxTokens": "Max Tokens",
-        "maxTokensHelp": "单次响应最大 token 数",
+        "maxTokens": "Max 词元",
+        "maxTokensHelp": "单次响应最大词元数",
         "presencePenalty": "Presence Penalty",
         "presencePenaltyHelp": "存在惩罚,-2~2,正值鼓励新话题",
         "presetApplied": "已应用预设",
         "presets": "预设模板",
-        "systemPrompt": "System Prompt",
+        "systemPrompt": "系统提示词",
         "systemPromptPlaceholder": "你是一个有帮助的助手...",
         "temperature": "Temperature",
         "temperatureHelp": "采样温度,0~2,越低越确定,越高越发散",
         "title": "默认参数",
         "topP": "Top P",
-        "topPHelp": "核采样阈值,0~1,只考虑概率最高的 token"
+        "topPHelp": "核采样阈值,0~1,只考虑概率最高的词元"
       },
       "modelsCount": "{count} 个模型",
       "more": "共 {total} 个,展开省略",
-      "noKey": "未配置 Key",
+      "noKey": "未配置密钥",
       "noModels": "该服务商暂未挂载模型",
       "noModelsReturned": "该平台未返回模型",
       "providerDialog": {
-        "apiKey": "API Key",
-        "baseUrl": "Base URL",
+        "apiKey": "接口密钥",
+        "baseUrl": "接口地址",
         "defaultGroup": "默认分组",
         "description": "备注",
         "descriptionPlaceholder": "用途说明...",
@@ -308,7 +305,7 @@
         "name": "配置名称",
         "namePlaceholder": "我的 OpenAI",
         "optional": "可选",
-        "pasteFromClipboard": "从剪贴板粘贴 API Key",
+        "pasteFromClipboard": "从剪贴板粘贴接口密钥",
         "platform": "平台模板",
         "platformPlaceholder": "请选择平台模板",
         "protocol": "协议",
@@ -734,7 +731,7 @@
   },
   "about": {
     "loading": "加载中...",
-    "metaDescription": "智汇 AI(IHUI AI)是一站式全栈 AI 操作系统,集成 Agent 市场、知识库 RAG、多模型统一调度、MCP 工具协议,支持 Web / 桌面 / 小程序 / 浏览器插件 / React Native / CLI 六端同源,Apache 2.0 开源。",
+    "metaDescription": "智汇 AI(IHUI AI)是一站式全栈 AI 操作系统,集成智能体市场、知识库 RAG、多模型统一调度、MCP 工具协议,支持 Web / 桌面 / 小程序 / 浏览器插件 / React Native / CLI 六端同源,Apache 2.0 开源。",
     "metaTitle": "关于我们 — 智汇 AI",
     "version": "版本"
   },
@@ -766,38 +763,38 @@
     "terms": {
       "title": "服务条款",
       "lastUpdated": "最后更新:2026-07-31",
-      "ch1Title": "第 1 章 服务概述",
-      "ch1Body": "IHUI-AI(以下简称\"本平台\")提供 AI 模型中转、API 网关、开发者工具等服务。本平台聚合多家上游 AI 模型提供商(包括但不限于 OpenAI、Anthropic、Google 等 93 家 provider),为开发者提供统一 API 调用接口、密钥管理与计费服务。使用本平台服务即表示您同意本条款的全部内容。",
-      "ch2Title": "第 2 章 注册与账户",
+      "ch1Title": "第 1 章服务概述",
+      "ch1Body": "IHUI-AI(以下简称\"本平台\")提供 AI 模型调用网关、接口网关、开发者工具等服务。本平台聚合多家上游 AI 模型提供商(包括但不限于 OpenAI、Anthropic、Google 等 93 家服务商),为开发者提供统一接口调用接口、密钥管理与计费服务。使用本平台服务即表示您同意本条款的全部内容。",
+      "ch2Title": "第 2 章注册与账户",
       "ch2Body": "用户注册时需提供真实、准确、完整的个人信息。用户应妥善保管账户密码,因账户保管不善导致的损失由用户自行承担。管理员(admin)账户不得滥用职权,不得未经授权访问或修改其他用户数据。禁止注册多个账户进行违规操作。",
-      "ch3Title": "第 3 章 API 使用条款",
-      "ch3Body": "用户使用本平台 API 中转服务时,须确保已合法获得上游 API Key 的使用授权。禁止绕过本平台直接调用上游 API 接口。BYOK(Bring Your Own Key)模式下,平台按调用量的 5%-20% 收取服务费。用户需遵守平台 rate limit 限制,超限调用将被限流或暂停服务。",
-      "ch4Title": "第 4 章 付费服务",
-      "ch4Body": "本平台提供 API 订阅、兑换码、钱包充值等付费服务。订阅服务 7 天内未使用可申请退款;兑换码一经使用不可退款;钱包充值金额无有效期限制。所有费用一经支付,除上述退款情形外,不予退还。价格以平台实时公示为准。",
-      "ch5Title": "第 5 章 知识产权",
+      "ch3Title": "第 3 章接口使用条款",
+      "ch3Body": "用户使用本平台接口网关服务时,须确保已合法获得上游接口密钥的使用授权。禁止绕过本平台直接调用上游接口。自带密钥（BYOK）模式下，平台按调用量的 5%-20% 收取服务费。用户需遵守平台速率限制，超限调用将被限流或暂停服务。",
+      "ch4Title": "第 4 章付费服务",
+      "ch4Body": "本平台提供接口订阅、兑换码、钱包充值等付费服务。订阅服务 7 天内未使用可申请退款;兑换码一经使用不可退款;钱包充值金额无有效期限制。所有费用一经支付,除上述退款情形外,不予退还。价格以平台实时公示为准。",
+      "ch5Title": "第 5 章知识产权",
       "ch5Body": "本平台源代码、界面设计、商标等知识产权归项目方所有。用户上传的内容归用户所有。AI 模型生成的内容归用户所有,但用户需确保生成内容的合法合规使用,不得侵犯第三方知识产权。",
-      "ch6Title": "第 6 章 禁止用途",
-      "ch6Body": "禁止将本平台服务用于:违法活动、侵犯他人权利、滥用 API 资源、批量爬取数据、转售 API Key、绕过限流机制、兼容分析工程平台接口等。发现违规行为,平台有权立即暂停或终止服务。",
-      "ch7Title": "第 7 章 服务变更与终止",
+      "ch6Title": "第 6 章禁止用途",
+      "ch6Body": "禁止将本平台服务用于:违法活动、侵犯他人权利、滥用接口资源、批量爬取数据、转售接口密钥、绕过限流机制、兼容分析工程平台接口等。发现违规行为,平台有权立即暂停或终止服务。",
+      "ch7Title": "第 7 章服务变更与终止",
       "ch7Body": "本平台保留随时变更服务方案、调整价格、暂停或终止部分或全部服务的权利。用户可随时取消订阅,取消后当前计费周期内服务继续有效,到期后不再续费。",
-      "ch8Title": "第 8 章 免责声明",
-      "ch8Body": "AI 生成内容不构成专业建议(法律、医疗、金融等),用户应自行判断并承担使用风险。本平台不保证上游 API 的持续可用性,因上游服务中断导致的损失本平台不承担责任。因不可抗力或系统故障导致的数据丢失,本平台不承担责任。",
-      "ch9Title": "第 9 章 争议解决",
+      "ch8Title": "第 8 章免责声明",
+      "ch8Body": "AI 生成内容不构成专业建议(法律、医疗、金融等),用户应自行判断并承担使用风险。本平台不保证上游接口的持续可用性,因上游服务中断导致的损失本平台不承担责任。因不可抗力或系统故障导致的数据丢失,本平台不承担责任。",
+      "ch9Title": "第 9 章争议解决",
       "ch9Body": "本条款适用中华人民共和国法律。因本条款产生的争议,双方应优先协商解决;协商不成的,提交北京仲裁委员会按其仲裁规则仲裁。",
-      "ch10Title": "第 10 章 联系方式",
+      "ch10Title": "第 10 章联系方式",
       "ch10Body": "如对本条款有任何疑问,请联系:lizong@aizhs.top。"
     },
     "usagePolicy": {
       "title": "使用政策",
       "lastUpdated": "最后更新:2026-07-31",
       "s1Title": "可接受使用",
-      "s1Body": "用户应在合法、合规、已获授权的前提下使用本平台服务。用户需遵守所在地法律法规及上游 API 提供商的服务条款。",
+      "s1Body": "用户应在合法、合规、已获授权的前提下使用本平台服务。用户需遵守所在地法律法规及上游接口提供商的服务条款。",
       "s2Title": "不可接受使用",
-      "s2Body": "禁止将服务用于:违法活动、侵犯他人知识产权或隐私、骚扰他人、滥用 API 资源、兼容分析工程平台 API 接口、批量注册账户等。违反上述规定将被立即处理。",
+      "s2Body": "禁止将服务用于:违法活动、侵犯他人知识产权或隐私、骚扰他人、滥用接口资源、兼容分析工程平台接口、批量注册账户等。违反上述规定将被立即处理。",
       "s3Title": "内容政策",
       "s3Body": "禁止使用本平台生成违法、色情、暴力、侵权、虚假信息等违规内容。用户对生成内容的合法性负责,需按相关法规标识 AI 生成内容。",
-      "s4Title": "API 使用政策",
-      "s4Body": "用户需遵守平台 QPS 限制,禁止转售 API Key,禁止绕过计费机制。平台保留调用日志 30 天用于计费审计与安全审计,逾期自动删除。",
+      "s4Title": "接口使用政策",
+      "s4Body": "用户需遵守平台 QPS 限制,禁止转售接口密钥,禁止绕过计费机制。平台保留调用日志 30 天用于计费审计与安全审计,逾期自动删除。",
       "s5Title": "违规处理",
       "s5Body": "违规行为将按严重程度处理:警告 → 暂停服务 → 终止账户 → 法律追究。情节严重的,平台将配合司法机关调查。"
     },
@@ -847,10 +844,10 @@
     "serviceSpecificTerms": {
       "title": "服务特定条款",
       "lastUpdated": "最后更新:2026-07-31",
-      "s1Title": "API 中转服务条款",
-      "s1Body": "用户须确保已合法获得上游 API Key 的使用授权。本平台不存储 API Key 明文,采用 AES-256-GCM 加密存储。BYOK 模式下平台按调用量收取 5%-20% 服务费。",
+      "s1Title": "接口网关服务条款",
+      "s1Body": "用户须确保已合法获得上游接口密钥的使用授权。本平台不存储接口密钥明文,采用 AES-256-GCM 加密存储。BYOK 模式下平台按调用量收取 5%-20% 服务费。",
       "s2Title": "AI 模型市场条款",
-      "s2Body": "本平台聚合 898 个模型来自 93 家 provider。模型可用性依赖上游提供商,平台不保证所有模型持续可用。模型价格随上游变动而调整,以平台实时公示为准。",
+      "s2Body": "本平台聚合 898 个模型来自 93 家服务商。模型可用性依赖上游提供商,平台不保证所有模型持续可用。模型价格随上游变动而调整,以平台实时公示为准。",
       "s3Title": "兑换码条款",
       "s3Body": "兑换码为 16 位唯一码,有效期 90 天。一经使用不可退款,禁止转售兑换码。过期兑换码自动失效,不予补发。",
       "s4Title": "订阅服务条款",
@@ -1161,7 +1158,7 @@
     "telemetryElapsed": "已耗时",
     "telemetryTtft": "首字耗时",
     "telemetryRate": "生成速率",
-    "telemetryTokens": "Token 数",
+    "telemetryTokens": "词元数",
     "telemetryTools": "工具",
     "telemetryFailed": "失败工具",
     "superAgentPanelTitle": "超级智能体",
@@ -1269,7 +1266,17 @@
       "reloadPluginsSkillCount": "技能 {count}",
       "reloadPluginsCommandList": "可用命令",
       "reloadPluginsNoCommand": "未找到可用命令"
-    }
+    },
+    "telemetryWaiting": "等待响应",
+    "telemetryThinking": "正在思考",
+    "telemetryTool": "调用工具",
+    "telemetryWriting": "正在生成",
+    "telemetryDone": "已完成",
+    "superAgentActionDelivery": "交付失败",
+    "superAgentActionReview": "待审核",
+    "superAgentActionAnswer": "待答复",
+    "superAgentActionBlocked": "已阻塞",
+    "superAgentActionFailed": "执行失败"
   },
   "richAnchorProbe": {
     "flow": "<action>正在注入</action><detail>{target}</detail>"
@@ -1291,7 +1298,7 @@
     "colAgent": "代理",
     "colAmount": "金额",
     "colTime": "时间",
-    "colToken": "Token",
+    "colToken": "词元",
     "comingSoon": "即将推出",
     "confirm": "确认",
     "consult": "咨询",
@@ -1575,12 +1582,12 @@
     "live": "直播",
     "courses": "课程",
     "earnings": "挣钱中心",
-    "developerRelay": "API 中转站",
-    "developerRelayKeys": "API 密钥",
+    "developerRelay": "接口网关",
+    "developerRelayKeys": "接口密钥",
     "developerRelayUsage": "用量明细",
-    "developerRelaySubscriptions": "API 订阅",
+    "developerRelaySubscriptions": "接口订阅",
     "playground": "在线测试",
-    "adminRelayOverview": "中转站概览",
+    "adminRelayOverview": "网关概览",
     "adminRelayModels": "模型管理",
     "adminRelayKeyPool": "密钥池",
     "adminRelayDiscovery": "模型发现",
@@ -1596,7 +1603,7 @@
     "downloadAndroidApk": "Android APK",
     "downloadAndroidDesc": "Android 原生安装包",
     "downloadAndroidInstallGuide": "下载 APK 文件后,在文件管理器中点击安装(需开启'允许未知来源'设置)。",
-    "downloadAndroidSysReq": "Android 8.0 (API 26) 或更高版本",
+    "downloadAndroidSysReq": "Android 8.0 (接口 26) 或更高版本",
     "downloadAssets": "下载资源",
     "downloadAvailable": "已发布",
     "downloadBack": "返回",
@@ -1948,18 +1955,18 @@
       "usageEmpty": "暂无使用数据",
       "dailyColDate": "日期",
       "dailyColCount": "请求次数",
-      "dailyColPoints": "积分",
-      "dailyTotal": "近30天总计: {points} 积分",
+      "dailyColPoints": "智汇值",
+      "dailyTotal": "近30天总计: {points} 智汇值",
       "modelTitle": "模型使用明细",
       "modelColName": "模型",
-      "modelColTokens": "Token 数",
+      "modelColTokens": "词元数",
       "modelColCalls": "调用次数",
       "modelColCost": "费用",
-      "mode_token": "按 Token 计费",
+      "mode_token": "按词元计费",
       "mode_per_call": "按调用次数计费",
       "mode_per_image": "按图片张数计费",
       "mode_per_video": "按视频条数计费",
-      "unit_token": "每百万 tokens",
+      "unit_token": "每百万词元",
       "unit_per_call": "每次",
       "unit_per_image": "每张",
       "unit_per_video": "每条"
@@ -2152,10 +2159,10 @@
     }
   },
   "wallet": {
-    "flowPointsExchange": "兑换 AI 积分",
-    "title": "我的钱包",
-    "balance": "可用余额",
-    "frozen": "冻结金额",
+    "flowPointsExchange": "兑换 AI 智汇值",
+    "title": "我的智汇值",
+    "balance": "可用智汇值",
+    "frozen": "提现冻结",
     "totalRecharge": "累计充值",
     "totalWithdraw": "累计提现",
     "recharge": "充值",
@@ -2164,7 +2171,7 @@
     "flowDeduct": "扣减",
     "flowExpire": "过期",
     "flowRefund": "退款扣回",
-    "flowRelayRecharge": "转账至 API Key",
+    "flowRelayRecharge": "转账至接口密钥",
     "flowAdminAdjust": "管理员调整",
     "flowQuota": "配额类变动",
     "flowOther": "其他变动",
@@ -2172,7 +2179,11 @@
     "withdrawAccount": "提现账户",
     "errAmountMin": "金额不能低于 0.01",
     "errAmountMax": "金额超出可用余额",
-    "errAccountRequired": "请输入提现账户"
+    "errAccountRequired": "请输入提现账户",
+    "permanent": "永久余额",
+    "dailyCredit": "今日赠送",
+    "balanceAfter": "变动后余额",
+    "overviewTitle": "收益与提现"
   },
   "courseCatalog": {
     "title": "课程目录",
@@ -2181,12 +2192,12 @@
     "duration": "{n} 分钟"
   },
   "pointHistory": {
-    "title": "积分明细",
-    "empty": "暂无积分记录",
-    "loadFailed": "加载积分失败",
+    "title": "智汇值明细",
+    "empty": "暂无智汇值记录",
+    "loadFailed": "加载智汇值失败",
     "balance": "余额",
-    "dailyGrantNote": "每日赠送的积分不进明细，仅当日有效，次日自动清零",
-    "heroSubtitle": "每一笔积分增减都记录在这里，随时对账",
+    "dailyGrantNote": "每日赠送的智汇值不进明细，仅当日有效，次日自动清零",
+    "heroSubtitle": "每一笔智汇值增减都记录在这里，随时对账",
     "heroCountLabel": "条流水"
   },
   "noteList": {
@@ -2264,16 +2275,16 @@
     "updatedAt": "更新日期",
     "sectionData": "数据收集",
     "sectionDataBody": "我们收集您主动提供的信息,以提供更好的服务。",
-    "sectionCookie": "Cookie 使用",
-    "sectionCookieBody": "我们使用 Cookie 技术保存您的登录状态和偏好设置。",
+    "sectionCookie": "登录凭据使用说明",
+    "sectionCookieBody": "我们使用登录凭据技术保存您的登录状态和偏好设置。",
     "sectionThirdParty": "第三方共享",
     "sectionThirdPartyBody": "未经您同意,我们不会向第三方共享您的个人信息。"
   },
   "pointRule": {
-    "title": "积分规则",
-    "empty": "暂无积分规则",
-    "loadFailed": "加载积分规则失败",
-    "heroSubtitle": "了解积分怎么赚、怎么用，规则都在这里",
+    "title": "智汇值规则",
+    "empty": "暂无智汇值规则",
+    "loadFailed": "加载智汇值规则失败",
+    "heroSubtitle": "了解智汇值怎么赚、怎么用，规则都在这里",
     "heroCountLabel": "条规则"
   },
   "vipLevel": {
@@ -2330,8 +2341,8 @@
     "sectionObligationsBody": "您不得利用本平台进行违法或侵权活动。"
   },
   "agentDetail": {
-    "title": "Agent 详情",
-    "loadFailed": "加载 Agent 失败",
+    "title": "智能体详情",
+    "loadFailed": "加载智能体失败",
     "description": "描述",
     "creator": "创建者",
     "uses": "使用次数",
@@ -2380,8 +2391,8 @@
     "amountPlaceholder": "请输入提现金额",
     "amountInvalid": "金额无效",
     "minAmount": "最低提现金额 10 元",
-    "bankCard": "银行卡 ID",
-    "bankCardPlaceholder": "请输入银行卡 ID(选填)",
+    "bankCard": "银行卡编号",
+    "bankCardPlaceholder": "请输入银行卡编号(选填)",
     "submit": "提交提现",
     "submitting": "提交中...",
     "success": "提现申请已提交",
@@ -2413,16 +2424,16 @@
     "liveTitle": "{title} - 直播"
   },
   "agentMarket": {
-    "title": "Agent 市场",
-    "loadFailed": "加载 Agent 失败",
-    "searchPlaceholder": "搜索 Agent",
-    "empty": "暂无 Agent",
+    "title": "智能体市场",
+    "loadFailed": "加载智能体失败",
+    "searchPlaceholder": "搜索智能体",
+    "empty": "暂无智能体",
     "uses": "次使用",
     "free": "免费",
     "paid": "付费"
   },
   "agentReviewList": {
-    "title": "Agent 评价",
+    "title": "智能体评价",
     "loadFailed": "加载评价失败",
     "empty": "暂无评价",
     "author": "作者"
@@ -2455,30 +2466,37 @@
   "favorite": {
     "title": "我的收藏",
     "empty": "暂无收藏",
+    "heroSubtitle": "收藏的内容随时回来查看",
+    "heroCountLabel": "项已收藏",
     "tab_all": "全部",
-    "tab_course": "课程",
-    "tab_live": "直播",
+    "tab_project": "项目",
+    "tab_file": "文件",
+    "tab_doc": "文档",
     "tab_post": "帖子",
-    "tab_aigc": "AI作品",
-    "tab_news": "资讯",
+    "tab_comment": "评论",
+    "tab_aiworld": "AI世界",
+    "tab_agent": "智能体",
     "total": "已收藏",
     "items_unit": "项",
     "collected_at": "收藏于",
     "cancel": "取消收藏",
     "loading_more": "加载更多",
     "no_more": "没有更多了",
-    "go_discover": "去发现"
+    "go_discover": "去发现",
+    "loadFailed": "加载收藏失败",
+    "deleteTitle": "删除收藏",
+    "deleteFailed": "删除失败"
   },
   "checkIn": {
     "title": "每日签到",
-    "subtitle": "坚持签到赢积分",
+    "subtitle": "坚持签到赢智汇值",
     "loadFailed": "加载签到信息失败",
     "retry": "重试",
     "empty": "暂无签到记录",
     "streak": "连续签到",
     "monthlyDays": "本月签到",
     "totalDays": "累计签到",
-    "todayReward": "今日积分",
+    "todayReward": "今日智汇值",
     "checkInBtn": "签到",
     "checkedIn": "已签到",
     "calendar": "签到日历",
@@ -2486,18 +2504,18 @@
     "signFailed": "签到失败"
   },
   "pointsMall": {
-    "title": "积分商城",
-    "subtitle": "用积分兑换好礼",
+    "title": "智汇值商城",
+    "subtitle": "用智汇值兑换好礼",
     "loadFailed": "加载商品失败",
     "retry": "重试",
     "empty": "暂无商品",
-    "balance": "我的积分",
-    "pointsUnit": "积分",
+    "balance": "我的智汇值",
+    "pointsUnit": "智汇值",
     "stock": "库存 {count}",
     "redeem": "兑换",
     "redeemSuccess": "兑换成功",
     "redeemFailed": "兑换失败",
-    "insufficient": "积分不足"
+    "insufficient": "智汇值不足"
   },
   "liveList": {
     "title": "直播列表",
@@ -2533,7 +2551,7 @@
     "monthly": "月榜",
     "total": "总榜",
     "rank": "排名",
-    "points": "积分",
+    "points": "智汇值",
     "isMe": "我",
     "unitCreation": "分",
     "listTitle": "AI榜单",
@@ -2781,11 +2799,11 @@
   },
   "tokenValue": {
     "title": "算力充值",
-    "balanceLabel": "可用算力(Token)",
+    "balanceLabel": "可用算力(词元)",
     "frozen": "冻结",
     "totalCost": "累计消耗",
     "packagesTitle": "充值套餐",
-    "tokenUnit": "Token",
+    "tokenUnit": "词元",
     "bonus": "赠",
     "popular": "热门",
     "recordsTitle": "消耗记录",
@@ -2799,11 +2817,11 @@
     },
     "recharge": {
       "title": "充值确认",
-      "message": "确认充值 {tokens} Token,支付 ¥{price}?",
+      "message": "确认充值 {tokens} 词元,支付 ¥{price}?",
       "payBtn": "确认支付",
       "success": {
         "title": "充值成功",
-        "message": "已充值 {tokens} Token"
+        "message": "已充值 {tokens} 词元"
       }
     }
   },
@@ -3074,7 +3092,7 @@
     "typeAudioDesc": "AI 生成音频",
     "typeTextDesc": "AI 生成文本",
     "placeholderTextContent": "请输入文本内容",
-    "placeholderUrl": "请输入素材 URL",
+    "placeholderUrl": "请输入素材地址",
     "placeholderTitle": "请输入作品标题",
     "placeholderDescription": "请输入作品简介",
     "placeholderPrompt": "请输入 AI 生成时使用的提示词",
@@ -3084,7 +3102,7 @@
     "uploadingShort": "上传中",
     "fileAddText": "从相册",
     "submitBtn": "发布作品",
-    "errorNoUrl": "请输入文件 URL",
+    "errorNoUrl": "请输入文件地址",
     "errorMaxFiles": "最多上传 5 个素材",
     "errorNoText": "请输入文本内容",
     "errorNoFile": "请至少上传一个素材",
@@ -3127,14 +3145,14 @@
     "send": "发送"
   },
   "byokGuide": {
-    "cardTitle": "自带 API Key(BYOK)",
-    "cardDesc": "自带厂商 API Key,零中间商加价,免费模型不收费",
-    "feature1": "支持 50+ 厂商 Key 接入",
+    "cardTitle": "自带接口密钥(BYOK)",
+    "cardDesc": "自带厂商接口密钥,零中间商加价,免费模型不收费",
+    "feature1": "支持 50+ 厂商密钥接入",
     "feature2": "付费模型仅收 5-20% 服务费",
     "feature3": "免费模型完全免费,无任何费用",
-    "cta": "配置 API Key",
+    "cta": "配置接口密钥",
     "freeNoteTitle": "免费模型不收费",
-    "freeNoteDesc": "通过 BYOK 接入 Cloudflare Workers AI / GitHub Models / NVIDIA NIM 等免费 provider,完全免费使用,平台不收任何费用。"
+    "freeNoteDesc": "通过 BYOK 接入 Cloudflare Workers AI / GitHub Models / NVIDIA NIM 等免费服务商,完全免费使用,平台不收任何费用。"
   },
   "earnings": {
     "title": "挣钱中心",
@@ -3159,31 +3177,31 @@
     "stageByok": "配置 BYOK",
     "stageVip": "升级 VIP",
     "configureByok": "配置 BYOK 开始挣钱",
-    "configureByokDesc": "填入你的 API Key,平台自动抽成 5-20%",
+    "configureByokDesc": "填入你的接口密钥,平台自动抽成 5-20%",
     "loading": "加载中",
     "mockDataNote": "示例数据",
-    "mockDataNoteDesc": "当前展示示例数据,实际收入将在 API 就绪后更新"
+    "mockDataNoteDesc": "当前展示示例数据,实际收入将在接口就绪后更新"
   },
   "byokWizard": {
     "trigger": "一键配置挣钱",
     "title": "BYOK 一键配置",
-    "subtitle": "4 步配置 API Key,开始挣钱",
+    "subtitle": "4 步配置接口密钥,开始挣钱",
     "step1Title": "选厂商",
-    "step1Desc": "选择你要使用的 AI 厂商,免费 provider 不收费",
-    "step2Title": "填 Key",
-    "step2Desc": "填入你的 API Key,加密存储,平台无法看到明文",
+    "step1Desc": "选择你要使用的 AI 厂商,免费服务商不收费",
+    "step2Title": "填密钥",
+    "step2Desc": "填入你的接口密钥,加密存储,平台无法看到明文",
     "step3Title": "验证",
-    "step3Desc": "自动验证 API Key 是否有效",
+    "step3Desc": "自动验证接口密钥是否有效",
     "step4Title": "激活",
     "step4Desc": "确认配置,激活后平台自动抽成",
-    "apiKeyLabel": "API Key",
-    "apiKeyPlaceholder": "粘贴或输入你的 API Key",
-    "apiKeyHelp": "API Key 是厂商发给你的密钥,用于调用 AI 模型。在厂商官网注册后即可获取。",
-    "getApiKey": "获取 API Key",
+    "apiKeyLabel": "接口密钥",
+    "apiKeyPlaceholder": "粘贴或输入你的接口密钥",
+    "apiKeyHelp": "接口密钥是厂商发给你的密钥,用于调用 AI 模型。在厂商官网注册后即可获取。",
+    "getApiKey": "获取接口密钥",
     "pasteFailed": "粘贴失败,请手动输入",
     "freeBadge": "免费",
     "paidBadge": "付费",
-    "freeNoKey": "该免费 provider 无需 API Key",
+    "freeNoKey": "该免费服务商无需接口密钥",
     "startVerify": "开始验证",
     "verifying": "验证中",
     "verified": "验证成功",
@@ -3283,7 +3301,7 @@
       "signInUnsigned": "未签到",
       "signInStreak": "最大连续天数",
       "unitDay": "天",
-      "signInReward": "今日奖励积分",
+      "signInReward": "今日奖励智汇值",
       "unitPoint": "分",
       "signIn7d": "近 7 天签到",
       "noSignIn7d": "暂无数据",
@@ -3389,7 +3407,7 @@
       "poolHealthDown": "离线",
       "poolHealthUnknown": "未知",
       "poolAccountSchedulable": "可调度账户",
-      "poolTokenExpiry": "最早Token过期",
+      "poolTokenExpiry": "最早令牌过期",
       "expired": "已过期",
       "poolTokenExpiryScope": "最早过期",
       "poolExpiring24h": "24h内过期"
@@ -3418,7 +3436,7 @@
       "wbNeverRun": "从未运行",
       "wbAccepted": "已接受",
       "wbClaimed": "已领取",
-      "wbCreditDelta": "积分变化",
+      "wbCreditDelta": "智汇值变化",
       "wbEnergyDelta": "能量变化"
     },
     "smsOperations": {
@@ -3437,12 +3455,12 @@
         "channel": "渠道",
         "category": "分类",
         "template": "模板",
-        "templateId": "模板ID",
+        "templateId": "模板编号",
         "phone": "手机号",
         "status": "状态",
         "reason": "原因",
         "bizType": "业务类型",
-        "bizId": "业务ID",
+        "bizId": "业务编号",
         "time": "时间",
         "number": "编号",
         "phoneInvalid": "手机号无效",
@@ -3507,14 +3525,14 @@
         "autoModeHint": "自动模式提示",
         "signName": "签名名称",
         "signReview": "签名审核",
-        "signId": "签名ID",
+        "signId": "签名编号",
         "region": "区域",
         "codeTemplate": "验证码模板",
         "codeTemplateColumn": "验证码模板列",
         "notifyTemplate": "通知模板",
         "noNotifyTemplateHint": "未配置通知模板",
         "cardCallbackCompliance": "回调与合规",
-        "callbackToken": "回调Token",
+        "callbackToken": "回调令牌",
         "callbackIpAllowlist": "回调IP白名单",
         "unsubscribeFailClosed": "退订失败关闭",
         "marketingSwitch": "营销开关",
@@ -3535,7 +3553,7 @@
         "reviewUnavailableWithCode": "审核不可用（{code}）",
         "reviewUnavailable": "审核不可用",
         "colEnvKey": "环境密钥",
-        "colTencentTemplateId": "腾讯模板 ID",
+        "colTencentTemplateId": "腾讯模板编号",
         "colBackfilled": "已回填",
         "colReviewStatus": "审核状态",
         "colReviewReply": "审核回复",
@@ -3583,8 +3601,8 @@
     }
   },
   "capabilityMarket": {
-    "title": "能力市场",
-    "subtitle": "浏览平台自研 MCP 能力,一键启用对外暴露,扩展 Agent 工具集",
+    "title": "能力管理",
+    "subtitle": "浏览平台提供的工具、资源与提示词，按需启用；启用后所有 AI 助手共享。",
     "count": "共 {count} 项能力",
     "searchPlaceholder": "搜索能力名称或描述",
     "allCategories": "全部分类",
@@ -3610,7 +3628,22 @@
     "actionFailed": "操作失败,请稍后重试",
     "enableSuccess": "{name} 已启用",
     "disableSuccess": "{name} 已停用",
-    "notFound": "能力不存在"
+    "notFound": "能力不存在",
+    "empty": "没有找到匹配的能力，试试其他关键词或分类。",
+    "retry": "重新加载",
+    "catBrowser": "浏览器",
+    "catComputer": "电脑操作",
+    "catSystem": "系统",
+    "catKnowledge": "知识库",
+    "catCode": "代码",
+    "catFile": "文件",
+    "catWeb": "网页",
+    "catMedia": "媒体",
+    "catContent": "内容创作",
+    "catPublish": "发布",
+    "catAgent": "智能体",
+    "catInfrastructure": "基础设施",
+    "catOther": "其他"
   },
   "stepDecision": {
     "decision": {
@@ -3892,7 +3925,7 @@
       },
       "elementPack": {
         "heatmap": {
-          "title": "积分消耗热力图",
+          "title": "智汇值消耗热力图",
           "legendLabel": "图例",
           "dayTitle": "{date} 的单日消耗",
           "tab": {
@@ -4740,7 +4773,7 @@
         },
         "INSTANCE_NOT_VISIBLE": {
           "title": "工作流实例不存在或对你不可见",
-          "action": "核对实例 ID，或改用该实例所属的账号"
+          "action": "核对实例编号，或改用该实例所属的账号"
         },
         "PRINCIPAL_REQUIRED": {
           "title": "缺少调用者身份，已拒绝操作他人的设备",
@@ -5016,7 +5049,7 @@
       "traceTurn": "轮次",
       "traceModel": "模型",
       "traceDuration": "耗时",
-      "traceTokens": "Tokens",
+      "traceTokens": "词元",
       "traceTools": "工具",
       "traceStatus": "状态",
       "tracePromptTokens": "提示词",
@@ -5079,7 +5112,12 @@
     },
     "title": "AI 助手",
     "inputPlaceholder": "输入你的问题…",
-    "suggestions": ["帮我写一首诗", "解释量子力学", "写一段代码", "翻译这段话"],
+    "suggestions": [
+      "帮我写一首诗",
+      "解释量子力学",
+      "写一段代码",
+      "翻译这段话"
+    ],
     "stop": "停止",
     "clear": "清空",
     "clearConfirm": "确定要清空当前对话吗?",
@@ -5195,7 +5233,7 @@
       "speak": "朗读",
       "stopSpeak": "停止朗读",
       "thinkingProcess": "思考过程",
-      "tokenCost": "消耗 {n} tokens",
+      "tokenCost": "消耗 {n} 词元",
       "viewDigitalHuman": "查看数字人",
       "voiceMessage": "语音消息"
     },
@@ -5254,8 +5292,20 @@
       "title": "AI 绘图",
       "tryThese": "试试这些提示词",
       "vertical": "竖版",
-      "examples": ["一只可爱的猫咪", "日落山景", "未来城市", "抽象艺术"],
-      "styles": ["写实", "动漫", "油画", "水彩", "3D", "像素"]
+      "examples": [
+        "一只可爱的猫咪",
+        "日落山景",
+        "未来城市",
+        "抽象艺术"
+      ],
+      "styles": [
+        "写实",
+        "动漫",
+        "油画",
+        "水彩",
+        "3D",
+        "像素"
+      ]
     },
     "inputArea": {
       "holdToSpeak": "按住说话",
@@ -5266,7 +5316,7 @@
       "loginRequired": "请先登录后使用",
       "recharge": "去充值",
       "subtitle": "随时为你提供 AI 服务",
-      "tokenBalance": "Token 余额:{n}"
+      "tokenBalance": "词元余额:{n}"
     },
     "materialPopup": {
       "empty": "暂无素材",
@@ -5330,7 +5380,7 @@
       "title": "执行过程",
       "toolSummary": "工具汇总:{calls} 次调用",
       "terminal": "终端任务:{status}",
-      "usage": "用量:{n} tokens",
+      "usage": "用量:{n} 词元",
       "memoryRemembered": "已记住 {n} 条"
     },
     "switchAgent": {
@@ -5481,7 +5531,7 @@
       }
     },
     "backgroundAgents": {
-      "tokens": "Tokens",
+      "tokens": "词元",
       "takeover": "接管"
     },
     "checkpointHistory": {
@@ -5517,9 +5567,9 @@
         "thinking": "正在思考 {preview}",
         "waitingResponse": "等待回复",
         "sessionUsage": {
-          "promptTokens": "输入 Token",
-          "completionTokens": "输出 Token",
-          "completionWithReasoning": "输出 Token(含推理)",
+          "promptTokens": "输入词元",
+          "completionTokens": "输出词元",
+          "completionWithReasoning": "输出词元(含推理)",
           "inputCost": "输入费用",
           "outputCost": "输出费用",
           "noPriceHint": "当前模型未提供价格",
@@ -5601,7 +5651,7 @@
     "name4": "通知权限",
     "name5": "存储(文件读取)",
     "name6": "通讯录",
-    "name7": "生物识别(Face ID/指纹)",
+    "name7": "生物识别(Face 编号/指纹)",
     "desc0": "用于保存和上传图片到相册",
     "desc1": "用于拍摄照片和录制视频",
     "desc2": "用于语音输入和录音功能",
@@ -5671,7 +5721,7 @@
   "earnCommission": {
     "title": "分佣计划",
     "rateTitle": "分佣比例",
-    "openVip": "开通 VIP 会员 参与分佣计划",
+    "openVip": "开通 VIP 会员参与分佣计划",
     "rateEmpty": "暂无分佣比例"
   },
   "distribution": {
@@ -5708,11 +5758,11 @@
       },
       "b": {
         "discount": "购物折扣",
-        "points": "积分加速",
+        "points": "智汇值加速",
         "gift": "新人礼包",
         "sign": "每日签到",
         "news": "优惠资讯",
-        "pointsMul": "积分倍数",
+        "pointsMul": "智汇值倍数",
         "birthday": "生日礼包",
         "shipping": "免邮特权",
         "coupon": "专属优惠券",
@@ -5720,25 +5770,25 @@
         "preview": "优先体验",
         "event": "尊享活动",
         "discountD1": "全场商品 95 折",
-        "pointsD1": "消费 1 元得 1 积分",
+        "pointsD1": "消费 1 元得 1 智汇值",
         "giftD": "注册专享礼包",
-        "signD": "每日签到领积分",
+        "signD": "每日签到领智汇值",
         "newsD": "优惠活动通知",
         "discountD2": "全场商品 9 折",
-        "pointsMulD2": "1.2 倍积分加速",
+        "pointsMulD2": "1.2 倍智汇值加速",
         "birthdayD": "生日专享礼包",
         "shippingD2": "每月 3 次免邮",
         "couponD2": "每月 2 张优惠券",
-        "signD2": "签到领双倍积分",
+        "signD2": "签到领双倍智汇值",
         "discountD3": "全场商品 85 折",
-        "pointsMulD3": "1.5 倍积分加速",
+        "pointsMulD3": "1.5 倍智汇值加速",
         "birthdayD3": "生日双倍礼包",
         "shippingD3": "无限次免邮",
         "serviceD": "1 对 1 专属服务",
         "couponD3": "每月 5 张优惠券",
         "previewD": "新功能优先体验",
         "discountD4": "全场商品 8 折",
-        "pointsMulD4": "2 倍积分加速",
+        "pointsMulD4": "2 倍智汇值加速",
         "birthdayD4": "生日豪华礼包",
         "shippingD4": "无限次免邮",
         "serviceD4": "7×24 专属管家",
@@ -5974,7 +6024,7 @@
     "alreadyEnabled": "我已开启",
     "goEnable": "去开启",
     "noCarousel": "暂无轮播图",
-    "selectAgent": "选择 Agent",
+    "selectAgent": "选择智能体",
     "currentPersona": "当前人格",
     "budgetHardStop": "预算硬停止",
     "triggeredAtIterationPrefix": "触发于第",
@@ -5982,9 +6032,9 @@
     "compactionKeySnippets": "压缩前关键片段",
     "compactionNoSnippets": "本次压缩没有可回看的保留片段。",
     "streamDiffPreview": "流中 diff 预览",
-    "earnMoney": "赚 米",
-    "customerService": "客 服",
-    "feedback": "反 馈",
+    "earnMoney": "赚米",
+    "customerService": "客服",
+    "feedback": "反馈",
     "currentLevel": "当前等级 Lv.",
     "videoWebPreviewUnsupported": "视频播放暂不支持浏览器预览",
     "webviewWebPreviewUnsupported": "内嵌网页暂不支持浏览器预览",
@@ -6001,7 +6051,7 @@
   "sourceApp": "手机",
   "sourceMiniApp": "小程序",
   "usage": {
-    "creditsHeatmapTitle": "积分消耗热力图",
+    "creditsHeatmapTitle": "智汇值消耗热力图",
     "creditsHeatmapTabHeatmap": "热力",
     "creditsHeatmapTabSessions": "会话",
     "creditsHeatmapLegendLabel": "图例",
@@ -6108,7 +6158,7 @@
     "triggerManual": "手动",
     "triggerSchedule": "定时",
     "triggerEvent": "事件",
-    "triggerWebhook": "Webhook",
+    "triggerWebhook": "回调",
     "stepsCount": "{count} 个步骤",
     "statusActive": "启用",
     "statusInactive": "禁用",
@@ -6241,7 +6291,12 @@
     "filterEmpty": "这一档暂时没有智能体",
     "stats": "运行 {total} 次 · 成功 {succeeded} · 失败 {failed} · 成功率 {rate}",
     "neverRan": "还没派过活",
-    "verdict": { "critical": "需处置", "watch": "留意", "healthy": "正常", "idle": "未参战" }
+    "verdict": {
+      "critical": "需处置",
+      "watch": "留意",
+      "healthy": "正常",
+      "idle": "未参战"
+    }
   },
   "masterOrg": {
     "title": "组织",
@@ -6308,7 +6363,7 @@
     "permissionsRequired": "缺少必要权限",
     "rateLimitLabel": "限流",
     "rateLimitPerMinute": "{rateLimit} 次/分钟",
-    "subtitle": "登录后可管理你的 API 密钥"
+    "subtitle": "登录后可管理你的接口密钥"
   },
   "apiSettings": {
     "capabilitiesTitle": "能力",
@@ -6393,20 +6448,20 @@
     "buySubject": "购买",
     "cards": {
       "1": {
-        "desc": "200+ 精选 prompts,覆盖 20 个高频场景,可直接导入 IHUI AI 平台。",
-        "feature1": "200+ 精选 prompts",
+        "desc": "200+ 精选提示词,覆盖 20 个高频场景,可直接导入 IHUI AI 平台。",
+        "feature1": "200+ 精选提示词",
         "feature2": "覆盖 20 个场景",
         "feature3": "JSON + Markdown 格式,立即下载",
         "price": "¥99",
-        "title": "AI Agent 提示词库"
+        "title": "AI 智能体提示词库"
       },
       "2": {
-        "desc": "10 个企业级 Agent 模板(客服/销售/HR/数据分析/代码审查),开箱即用。",
-        "feature1": "10 个企业级 Agent 模板",
+        "desc": "10 个企业级智能体模板(客服/销售/HR/数据分析/代码审查),开箱即用。",
+        "feature1": "10 个企业级智能体模板",
         "feature2": "含 LangGraph 完整代码 + MCP 工具集成",
         "feature3": "一年免费更新",
         "price": "¥299",
-        "title": "企业 Agent 模板包"
+        "title": "企业智能体模板包"
       },
       "3": {
         "desc": "PDF + 视频教程,涵盖 Docker / K8s / 裸机部署全流程。",
@@ -6433,12 +6488,12 @@
         "title": "AI 工程师认证课程"
       },
       "6": {
-        "desc": "单个 Agent 定制开发,含需求确认与修改。",
-        "feature1": "单个 Agent 定制开发",
+        "desc": "单个智能体定制开发,含需求确认与修改。",
+        "feature1": "单个智能体定制开发",
         "feature2": "1 轮需求确认 + 1 轮修改",
         "feature3": "5 工时",
         "price": "¥1,999 起",
-        "title": "定制 Agent 开发服务"
+        "title": "定制智能体开发服务"
       }
     },
     "confirmDelete": "确定删除该商品?",
@@ -6452,12 +6507,12 @@
       "category": "商品分类",
       "categoryPlaceholder": "请选择分类",
       "createTitle": "新建商品",
-      "denomination": "面值(积分)",
-      "denominationOperate": "运营积分",
-      "denominationOperatePlaceholder": "请输入运营积分",
-      "denominationPlaceholder": "请输入积分面值",
-      "denominationVip": "VIP积分",
-      "denominationVipPlaceholder": "请输入VIP积分",
+      "denomination": "面值(智汇值)",
+      "denominationOperate": "运营智汇值",
+      "denominationOperatePlaceholder": "请输入运营智汇值",
+      "denominationPlaceholder": "请输入智汇值面值",
+      "denominationVip": "VIP智汇值",
+      "denominationVipPlaceholder": "请输入VIP智汇值",
       "desc": "商品简介",
       "descPlaceholder": "请输入商品简介",
       "description": "商品描述",
@@ -6475,11 +6530,11 @@
     "editTooltip": "编辑",
     "export": {
       "category": "商品分类",
-      "denomination": "面值(积分)",
-      "denominationOperate": "运营积分",
-      "denominationVip": "VIP积分",
+      "denomination": "面值(智汇值)",
+      "denominationOperate": "运营智汇值",
+      "denominationVip": "VIP智汇值",
       "desc": "简介",
-      "id": "ID",
+      "id": "编号",
       "name": "商品名称",
       "price": "价格",
       "sales": "销量",
@@ -6489,7 +6544,7 @@
     },
     "exportFilename": "商品列表_{date}",
     "heroBadge": "数字产品",
-    "heroSubtitle": "精选 AI 开发数字产品:提示词库、Agent 模板、部署指南、源码包、认证课程、定制开发,即买即用。",
+    "heroSubtitle": "精选 AI 开发数字产品:提示词库、智能体模板、部署指南、源码包、认证课程、定制开发,即买即用。",
     "heroTitle": "数字产品商店",
     "loading": "加载中...",
     "next": "下一页",
@@ -6512,10 +6567,10 @@
       "action": "操作",
       "actions": "操作",
       "category": "商品分类",
-      "denomination": "面值(积分)",
-      "denominationOperate": "运营积分",
-      "denominationVip": "VIP积分",
-      "id": "ID",
+      "denomination": "面值(智汇值)",
+      "denominationOperate": "运营智汇值",
+      "denominationVip": "VIP智汇值",
+      "id": "编号",
       "images": "图片",
       "name": "名称",
       "price": "价格",
@@ -6540,7 +6595,7 @@
     },
     "toggleOffline": "下架",
     "toggleOnline": "上架",
-    "total": "共 {total} 条 第 {page}/{totalPages} 页",
+    "total": "共 {total} 条第 {page}/{totalPages} 页",
     "validation": {
       "categoryRequired": "请选择商品分类",
       "denominationInvalid": "面额格式不正确",
@@ -6559,7 +6614,13 @@
     "cards": {
       "consulting": {
         "desc": "架构咨询 / 技术选型 / 代码 review",
-        "features": ["视频会议 / 远程桌面", "2 小时起", "故障排查", "增值税发票", "响应 SLA 24h"],
+        "features": [
+          "视频会议 / 远程桌面",
+          "2 小时起",
+          "故障排查",
+          "增值税发票",
+          "响应 SLA 24h"
+        ],
         "price": "¥999",
         "title": "技术咨询",
         "unit": "/小时"
@@ -6567,8 +6628,8 @@
       "custom": {
         "desc": "基于 IHUI-AI 定制企业专属功能",
         "features": [
-          "业务集成 / Agent 开发",
-          "UI 定制 / API 扩展",
+          "业务集成 / 智能体开发",
+          "界面定制 / 接口扩展",
           "80 工时(约 2 周)",
           "3 个月保修",
           "源码 + 部署文档"
@@ -6594,7 +6655,7 @@
         "desc": "1 天线下 / 2 天线上深度培训",
         "features": [
           "架构原理 + 部署实操",
-          "二次开发 + Agent 设计",
+          "二次开发 + 智能体设计",
           "核心维护者授课",
           "20 人上限",
           "视频 + PPT + 实操环境"
@@ -6746,7 +6807,7 @@
       },
       "diamond": {
         "feature1": "半天线下工作坊",
-        "feature2": "定制 Agent 开发(5 工时/月)",
+        "feature2": "定制智能体开发(5 工时/月)",
         "feature3": "战略合作伙伴标识",
         "name": "Diamond",
         "price": "¥9,999/月"
@@ -6780,8 +6841,8 @@
   "affiliates": {
     "cards": {
       "1": {
-        "desc": "GPT-4 / GPT-4o 等顶级大模型 API,行业标杆。",
-        "name": "OpenAI API",
+        "desc": "GPT-4 / GPT-4o 等顶级大模型接口,行业标杆。",
+        "name": "OpenAI 接口",
         "reason": "推荐注册可赚 $5 额度。"
       },
       "2": {
@@ -6840,25 +6901,25 @@
   "freeAi": {
     "heroBadge": "零成本上手",
     "heroTitle": "10 分钟免费开始使用 AI",
-    "heroSub": "不需要付费 API Key。三选一:国内云免费档、海外 Groq、或完全离线的本地模型。完成任意一条即可开始对话。",
+    "heroSub": "不需要付费接口密钥。三选一:国内云免费档、海外 Groq、或完全离线的本地模型。完成任意一条即可开始对话。",
     "card1Title": "国内云免费档(推荐)",
     "card1Desc": "硅基流动 / 智谱等平台提供免费模型额度,注册即送,无需绑卡。",
     "card1Step1": "打开官网,手机号或邮箱注册",
-    "card1Step2": "在控制台「API 密钥」页新建密钥并复制",
+    "card1Step2": "在控制台「接口密钥」页新建密钥并复制",
     "card1Step3": "回到本平台,粘贴到模型设置里",
     "card1Link": "打开 siliconflow.cn",
     "card2Title": "海外 Groq(免费高速)",
     "card2Desc": "Groq 提供免费额度的极速推理,适合有国际网络环境的用户。",
     "card2Step1": "打开 console.groq.com 注册登录",
-    "card2Step2": "API Keys 页创建密钥并复制",
+    "card2Step2": "接口密钥页创建密钥并复制",
     "card2Step3": "粘贴到模型设置里,选 Groq 模型",
     "card2Link": "打开 console.groq.com",
     "card3Title": "本地 OLLAMA(完全离线)",
-    "card3Desc": "桌面端用户可运行本地开源模型,数据不出本机,零 API 成本。",
+    "card3Desc": "桌面端用户可运行本地开源模型,数据不出本机,零接口成本。",
     "card3Step1": "从 ollama.com 下载安装,拉取 qwen2.5-coder 等模型",
     "card3Step2": "桌面端设置里启用本地引擎",
     "card3Link": "打开 ollama.com",
-    "afterFillKey": "拿到 Key 后到",
+    "afterFillKey": "拿到密钥后到",
     "afterLocal": "安装后到桌面端",
     "goSettings": "模型设置",
     "securityNote": "密钥仅保存在你自己的账户配置中,用于直连对应服务商;平台不会把你的密钥用于其他用途。请勿在公开场合分享密钥。",
@@ -6950,7 +7011,7 @@
         "title": "AI 工程实战:从 0 到 1 构建企业 AI 助手"
       },
       "a2": {
-        "title": "Agent 开发完全指南:LangGraph + MCP 协议"
+        "title": "智能体开发完全指南:LangGraph + MCP 协议"
       },
       "a3": {
         "title": "RAG 实战:多租户知识库隔离设计"
@@ -6960,7 +7021,7 @@
       "items": [
         "每周 AI 工程实战案例",
         "新功能提前体验",
-        "独家 prompt 模板",
+        "独家提示词模板",
         "行业趋势分析",
         "社区活动通知"
       ],
@@ -6979,7 +7040,7 @@
       "submit": "立即订阅",
       "submitting": "订阅中...",
       "tags": {
-        "agent": "Agent 开发",
+        "agent": "智能体开发",
         "aiEng": "AI 工程",
         "business": "商业化",
         "devops": "部署运维",
@@ -6992,7 +7053,7 @@
       "badge": "IHUI AI 周报",
       "subscriberPrefix": "已有",
       "subscriberSuffix": "位开发者订阅",
-      "subtitle": "每周收到 AI 工程、Agent 开发、RAG、MCP 实战案例,8,392+ 开发者已订阅",
+      "subtitle": "每周收到 AI 工程、智能体开发、RAG、MCP 实战案例,8,392+ 开发者已订阅",
       "title": "订阅 IHUI AI 周报"
     },
     "success": {
@@ -7024,7 +7085,11 @@
     },
     "why": {
       "title": "为什么参与",
-      "items": ["完全本地运行，数据不离开本机", "多模型自由切换，无锁定", "开源可自托管，按需扩展"]
+      "items": [
+        "完全本地运行，数据不离开本机",
+        "多模型自由切换，无锁定",
+        "开源可自托管，按需扩展"
+      ]
     },
     "form": {
       "email": "邮箱地址",
@@ -7044,98 +7109,6 @@
       "q3": "测试版的数据会保留吗？",
       "a3": "测试期间数据正常保存；如需回到正式版，请先导出重要数据。"
     }
-  },
-  "ecosystem": {
-    "moreSection": "更多入口",
-    "agentsEntry": {
-      "title": "智能体",
-      "desc": "浏览、创建与调度智能体,把它们接进业务流程"
-    },
-    "capabilityEntry": {
-      "title": "能力市场",
-      "desc": "浏览并启用平台自研能力,扩展智能体工具集"
-    },
-    "featureEntry": {
-      "title": "功能中心",
-      "desc": "按类别查看平台全部功能,快速直达所需页面"
-    },
-    "plazaEntry": {
-      "title": "广场",
-      "desc": "浏览大家发布的内容与动态,参与交流互动"
-    },
-    "appsEntry": {
-      "title": "应用",
-      "desc": "发现可安装的第三方应用与能力接入"
-    },
-    "packMembers": "包含 {count} 个市场",
-    "skillsSection": "技能市场",
-    "emptySkills": "暂无可展示的技能条目",
-    "skillInstalls": "{count} 次安装",
-    "connectorsSection": "连接器授权",
-    "connectorsHint": "查看已接入连接器的授权状态与可读取范围;配置与同步仍在连接器页完成",
-    "emptyConnectors": "尚未接入连接器,先到连接器页添加",
-    "connectorAuthDetail": "授权详情",
-    "countPending": "统计中",
-    "countFailed": "统计暂不可用",
-    "expertPackFooterHint": "专家包不新增能力,只把既有市场按工作流串成一条路径",
-    "packNotFound": "未找到该专家包",
-    "packsListLink": "查看全部专家包",
-    "packStepsHint": "按顺序走通本包内的每个市场",
-    "entrySample": "先看一条",
-    "backToEcosystem": "生态统一入口",
-    "connectorNotFound": "未找到该连接器,或配置已被删除",
-    "connectorAuthReadonlyHint": "本页只读;要改密钥、同步或删除,请到连接器页",
-    "connectorAuthStateTitle": "授权状态",
-    "connectorAuthConfigLabel": "凭据",
-    "connectorAuthEnableLabel": "启用状态",
-    "installedAt": "接入时间",
-    "lastErrorLabel": "最近错误",
-    "connectorAuthScopeTitle": "可读取范围",
-    "capDocList": "文档列表",
-    "capFetchDoc": "单篇正文",
-    "capSupported": "支持",
-    "capUnsupported": "不支持",
-    "connectorNoDocs": "尚未同步到文档",
-    "manageConnectors": "到连接器页配置与同步",
-    "title": "生态",
-    "description": "原先并列的多个能力市场入口收敛为一页:技能、MCP、能力、连接器市场与专家包组合,都在这里直达。",
-    "marketsSection": "能力市场",
-    "bundlesSection": "专家包",
-    "bundlesHint": "按专家工作流组合多个市场的能力,点击标签直达对应页面",
-    "cards": {
-      "aiSkills": {
-        "title": "AI 技能",
-        "desc": "为智能体挂载 AI 技能,扩展对话与任务能力"
-      },
-      "mcpStore": {
-        "title": "MCP 商店",
-        "desc": "浏览内置 MCP Server 目录,一键注册接入"
-      },
-      "capabilityMarket": {
-        "title": "能力市场",
-        "desc": "启用平台自研 MCP 能力(工具/资源/提示词)"
-      },
-      "skillsMarket": {
-        "title": "Skill 市场",
-        "desc": "自进化技能市场:安装、评分与订阅"
-      },
-      "connectors": {
-        "title": "连接器",
-        "desc": "接入语雀、飞书、企微、钉钉等中文文档源"
-      }
-    },
-    "bundles": {
-      "contentCreator": {
-        "title": "内容创作专家包",
-        "desc": "写作与发布工作流的组合入口:AI 技能、Skill 市场与连接器"
-      },
-      "developerExtension": {
-        "title": "开发者扩展包",
-        "desc": "工具扩展工作流的组合入口:MCP 商店注册与平台能力启用"
-      }
-    },
-    "contentCreator": "内容创作者",
-    "developerExtension": "开发者扩展"
   },
   "downloadHub": {
     "loading": "正在读取下载信息",

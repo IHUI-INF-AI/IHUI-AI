@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: bd18718dc0751af385ac5c09ea0eb0c0c03d1230
-// inputsSha256: 22efdda80d928c17db96c7c50f5a77bcd45d08d83696bdf1784562168702c795
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 9b82db6eca1d20a1d99271320fdc33ea0a5da480aec1a40bf9d5c43136702f8b
-// input: apps/mobile-rn/src/navigation/linking.ts 2d0f941098cc0a2d1d1e94dc801eb39aeeedc4d8b33e1dbbdbbcea76dd9a4f82
+// sourceCommit: c8a0bfb51b4700c22f31f8732a17e65dd6065816
+// inputsSha256: 789420c8eb6ca2b0df988484c6bcb6c32aa80a1a20d4972d9f236896ad24eea5
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx ae8a06c7a0bf8e4f95ff2a55e3029793a26eaf715efee610f769e434e7c1e8c6
+// input: apps/mobile-rn/src/navigation/linking.ts df6741fec31383dfcd36e15b264e18a4ac62ebb53815ec49e28494e4939904cf
 // skipped: unauthedBranchScreens=7(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-17T07:58:53.540Z
+// generatedAt: 2026-12-18T12:03:05.025Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 447 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 436 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -50,7 +50,6 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'CourseFilter', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'LiveList', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Coupon', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'PointsRecord', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'TaskCenter', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'CheckIn', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ScanLogin', tab: false, requiresParams: false, requiredParams: [] },
@@ -96,7 +95,6 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'KnowledgeRagManage', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Addresses', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'WrongQuestions', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'Points', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Groups', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'UserFans', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'UserPublic', tab: false, requiresParams: true, requiredParams: ['userId'] },
@@ -154,7 +152,6 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'ComputerUse', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'AdminConsole', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'DeveloperConsole', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'EcosystemHub', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Forge', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'FigmaImport', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'OauthPlatform', tab: false, requiresParams: false, requiredParams: [] },
@@ -268,8 +265,6 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Affiliates', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'FreeAi', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Newsletter', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'ExpertPacks', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'ExpertPackDetail', tab: false, requiresParams: true, requiredParams: ['slug'] },
   { name: 'DownloadHub', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'OpenClaw', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ResourceEdit', tab: false, requiresParams: false, requiredParams: [] },
@@ -316,8 +311,6 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'RefundDetail', tab: false, requiresParams: true, requiredParams: ['id'] },
   { name: 'RefundHistory', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'PointRule', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'PointHistory', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'VipLevel', tab: false, requiresParams: true, requiredParams: ['id'] },
   { name: 'VipUpgrade', tab: false, requiresParams: true, requiredParams: ['id'] },
   { name: 'VipBenefit', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'VipCompare', tab: false, requiresParams: false, requiredParams: [] },
@@ -362,7 +355,6 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'StudyPlan', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'StudyProgress', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ExamResult', tab: false, requiresParams: true, requiredParams: ['id'] },
-  { name: 'ExamDetail', tab: false, requiresParams: true, requiredParams: ['id'] },
   { name: 'ExamHistory', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ExamQuestion', tab: false, requiresParams: true, requiredParams: ['examId'] },
   { name: 'ExamIntro', tab: false, requiresParams: true, requiredParams: ['id'] },
@@ -373,9 +365,9 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'NotificationList', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Search', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'History', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'Bookmark', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Share', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ShareLanding', tab: false, requiresParams: true, requiredParams: ['code'] },
+  { name: 'ChatShare', tab: false, requiresParams: true, requiredParams: ['id'] },
   { name: 'SharedDemo', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'AigcCover', tab: false, requiresParams: true, requiredParams: ['id', 'title'] },
   { name: 'AigcPublish', tab: false, requiresParams: false, requiredParams: [] },
@@ -392,7 +384,6 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'ModelRecord', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'UsageRules', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'AppPermission', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'TokenValue', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'AiGroup', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'AiAssistant', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'AigcList', tab: false, requiresParams: false, requiredParams: [] },
@@ -468,14 +459,12 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Settings', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'OnDeviceModel', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Favorites', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'Favorite', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Follow', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Subscriptions', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Certificate', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'MessageCenter', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ProfileEdit', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ProfileAllFunctions', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'Agent', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'TeacherList', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'TeacherDetail', tab: false, requiresParams: true, requiredParams: ['id'] },
   { name: 'Cart', tab: false, requiresParams: false, requiredParams: [] },

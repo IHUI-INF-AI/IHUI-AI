@@ -149,6 +149,7 @@ export function CourseDetailScreen({
         ) : (
           lessons.map((l) => (
             <PressableCard
+              accessibilityRole="button"
               key={l.lessonId}
               onPress={() => onPlayLesson(l.lessonId)}
               colorScheme={colorScheme}
@@ -250,7 +251,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     lessonItem: {
-      marginBottom: rnSpacing.md,
+      marginBottom: rnSpacingFor.cardGap,
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.panel,
       borderWidth: STROKE_WIDTH.base,

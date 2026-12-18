@@ -568,7 +568,8 @@ describe('共享层 Sheet 底座能力(2026-12-12 下沉第一步)', () => {
   })
 
   it('内容滚动容器可收缩,否则父级 maxHeight 封不住超长内容', () => {
-    expect(SHEET).toContain('className="shrink"')
+    // 2026-12-18 面板改走 style 后,收缩量改成内联 flexShrink: 1(className 在 Animated 链路不吃)
+    expect(SHEET).toContain('flexShrink: 1')
     expect(SHEET).toContain('ScrollView')
   })
 
@@ -679,8 +680,9 @@ describe('共享层 Sheet 底座能力(2026-12-12 下沉第一步)', () => {
     const SHEET = readShared('ui-native/src/sheet.tsx')
     expect(SHEET).toContain('contentGap?: boolean')
     expect(SHEET).toContain('contentGap = true')
-    expect(SHEET).toContain('contentGap && CONTENT_GAP_CLASS')
-    expect(SHEET).toContain("contentGap ? 'gap-md' : undefined")
+    // 2026-12-18 面板改走 style 后,间距由 className 换成数值 token(面板 gap + 滚动容器 contentContainerStyle)
+    expect(SHEET).toContain('gap: contentGap ? SHEET_CONTENT_GAP_PX : 0')
+    expect(SHEET).toContain('contentGap ? { gap: SHEET_CONTENT_GAP_PX } : undefined')
   })
 
   it('团队页日期选择收进页头 CategoryMenu:自绘遮罩与贴底面版两段退场', () => {

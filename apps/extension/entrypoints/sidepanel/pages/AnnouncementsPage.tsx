@@ -125,7 +125,9 @@ export default function AnnouncementsPage() {
                   <div className="mt-1.5 flex items-center justify-end">
                     <button
                       type="button"
-                      onClick={() => openItemInWeb(`/announcements/${encodeURIComponent(a.id)}`)}
+                      onClick={() =>
+                        openItemInWeb(`/news/announcements/${encodeURIComponent(a.id)}`)
+                      }
                       className="text-size-caption text-primary cursor-pointer hover:underline bg-transparent border-none p-0"
                     >
                       {t('apps.openInWeb')} ↗

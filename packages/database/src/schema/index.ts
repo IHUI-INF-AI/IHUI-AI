@@ -41,7 +41,6 @@ export * from './oss.js'
 export * from './setting.js'
 export * from './news.js'
 export * from './certificate.js'
-export * from './wallet.js'
 export * from './commission.js'
 export * from './oauth.js'
 export * from './vip.js'
@@ -240,15 +239,15 @@ export * from './tiered-pricing-rules.js'
 export * from './pricing-rules.js'
 // G6 企业治理面组织策略表(2026-10-30 立,org_policies:模型准入/特性开关/日预算/数据保留)
 export * from './org-policies.js'
-// 用户计费分组(2026-08-01 立,P0 中转站造血能力:用户分组 + 倍率(VIP 折扣矩阵))
+// 用户计费分组(2026-08-01 立,P0 网关造血能力:用户分组 + 倍率(VIP 折扣矩阵))
 export * from './user-billing-groups.js'
 // Relay 调用返佣流水表(2026-07-31 立,把返佣绑到 relay 调用消费:被邀请人消费,邀请人返佣)
 export * from './relay-commission-records.js'
-// 中转站渠道分组表(2026-07-31 立,#4 #6 合并:渠道分组 + 负载均衡 + 故障自动切换)
+// 网关渠道分组表(2026-07-31 立,#4 #6 合并:渠道分组 + 负载均衡 + 故障自动切换)
 export * from './ai-relay-channel-groups.js'
 // Relay Webhook 订阅 + 投递日志(2026-08-01 立,relay 调用完成/异常/余额不足事件订阅 + 重试 + HMAC 签名)
 export * from './webhook-subscriptions.js'
-// API Key 分组表(2026-08-01 立,P0 中转站造血能力:多 Key 共享额度池 + 子 Key 权限继承 + 组内用量排行)
+// API Key 分组表(2026-08-01 立,P0 网关造血能力:多 Key 共享额度池 + 子 Key 权限继承 + 组内用量排行)
 export * from './api-key-groups.js'
 // 模型价格历史 + 限时折扣调度(2026-08-01 立,价格趋势曲线 + 预设折扣 + 动态调价建议)
 export * from './model-price-history.js'
@@ -260,7 +259,7 @@ export * from './algorithm-record.js'
 export * from './user-passkeys.js'
 // API Key 临时分享(2026-08-01 立,P0-26 限时 token + scope 限定 + 速率限制 + 自动过期)
 export * from './api-key-shares.js'
-// 中转站用户会话历史(2026-08-01 立,P0-32 conversation_id 关联 + 消息列表 + 归属隔离)
+// 网关用户会话历史(2026-08-01 立,P0-32 conversation_id 关联 + 消息列表 + 归属隔离)
 export * from './relay-conversations.js'
 // AI 模型同步日志表(2026-07-31 立,P0 ModelSyncService 持久化:每次同步结果入库,供 admin 历史查询)
 export * from './ai-model-sync-log.js'
@@ -273,7 +272,8 @@ export * from './user-devices.js'
 // 插件元数据表(2026-08-04 立,§24 用户已确认 DB 化:原 plugins-data.ts 代码常量迁移到 DB,支持后台 CRUD)
 export * from './plugins.js'
 // 用户 Token 余额表(2026-08-04 补建:代码引用但 schema 缺失导致 500,预先存在的 schema 缺口)
-export * from './user-token-balance.js'
+export * from './zhihui-value.js'
+export * from './api-quota-grants.js'
 // 下载量统计事件表(2026-08-06 新增,记录用户点击下载按钮事件,admin 查询统计)
 export * from './download-stats.js'
 // 崩溃上报表(2026-08-06 新增,打通崩溃率链路:各端全局错误捕获上报,admin 聚合真实崩溃率)
@@ -282,11 +282,11 @@ export * from './crash-reports.js'
 export * from './service-inquiries.js'
 // AI 教育管理新增表(2026-08-11 立,学期/班级/课程表/菜谱/学习计划 7 表)
 export * from './edu-ai-management.js'
-// 中转站分时(高峰/低谷)倍率规则表(2026-09-16 立,按星期+时段浮动定价,命中即用不叠加)
+// 网关分时(高峰/低谷)倍率规则表(2026-09-16 立,按星期+时段浮动定价,命中即用不叠加)
 export * from './relay-peak-pricing.js'
 // Key 级限流窗口计数表(2026-09-16 立,5h/1d/7d 每窗口最大请求数,UPSERT 累加)
 export * from './key-rate-window-counts.js'
-// 中转站告警规则引擎(2026-09-16 立,自定义指标+阈值+冷却,评估调度每 5 分钟)
+// 网关告警规则引擎(2026-09-16 立,自定义指标+阈值+冷却,评估调度每 5 分钟)
 export * from './relay-alert-rules.js'
 // 告警静默(2026-09-16 立,维护期抑制告警,防告警风暴)
 export * from './relay-alert-silences.js'

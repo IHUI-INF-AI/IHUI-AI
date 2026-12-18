@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  BOUNDARY_ANCHOR_LABELS,
+  BOUNDARY_ANCHOR_LABEL_KEYS,
   getLiveCompactionBoundary,
   noteCompactionBoundary,
   summarizeCompactBoundary,
@@ -30,10 +30,10 @@ describe('压缩边界摘要格式化（批次 3）', () => {
   it('head → anchor → tail 三条固定顺序，role/摘录/下标逐字段取出', () => {
     const summary = summarizeCompactBoundary(boundary)
     expect(summary.rows.map((row) => row.key)).toEqual(['head', 'anchor', 'tail'])
-    expect(summary.rows.map((row) => row.label)).toEqual([
-      BOUNDARY_ANCHOR_LABELS.head,
-      BOUNDARY_ANCHOR_LABELS.anchor,
-      BOUNDARY_ANCHOR_LABELS.tail,
+    expect(summary.rows.map((row) => row.labelKey)).toEqual([
+      BOUNDARY_ANCHOR_LABEL_KEYS.head,
+      BOUNDARY_ANCHOR_LABEL_KEYS.anchor,
+      BOUNDARY_ANCHOR_LABEL_KEYS.tail,
     ])
     expect(summary.rows[0]).toMatchObject({
       role: 'assistant',
@@ -45,7 +45,7 @@ describe('压缩边界摘要格式化（批次 3）', () => {
   })
 
   it('removedRange 按人读的"第 X–Y 条"呈现（契约下标 0 起，闭区间）', () => {
-    expect(summarizeCompactBoundary(boundary).removedRangeText).toBe('第 3–6 条被折叠')
+    expect(summarizeCompactBoundary(boundary).removedRange).toEqual({ start: 3, end: 6 })
   })
 
   it('无 removedRange 就不编造段号；缺失锚点不输出空行', () => {
@@ -56,7 +56,7 @@ describe('压缩边界摘要格式化（批次 3）', () => {
     }
     const summary = summarizeCompactBoundary(partial)
     expect(summary.rows.map((row) => row.key)).toEqual(['anchor'])
-    expect(summary.removedRangeText).toBeNull()
+    expect(summary.removedRange).toBeNull()
   })
 
   it('compaction 帧不带 boundary 时保持现状（不覆盖上一枚可回看边界）', () => {

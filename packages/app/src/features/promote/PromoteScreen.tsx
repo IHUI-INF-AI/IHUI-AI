@@ -12,13 +12,21 @@ import type {
   PromoteScreenProps,
 } from '../../types'
 
-import { STROKE_WIDTH, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  rnSpacingFor,
+  STROKE_WIDTH,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
 import { Button, Refreshable } from '@ihui/ui-native'
+import { ErrorToast } from '../../components/ErrorToast'
 export type { PromoteStatus, PromoteInfo, PromoteInviteRecord, PromoteScreenProps }
 
 const STATUS_KEYS: Record<PromoteStatus, string> = {
@@ -178,7 +186,7 @@ export function PromoteScreen({
               )}
             </View>
 
-            {error ? <Text style={styles.errorText}>{error}</Text> : null}
+            {error ? <ErrorToast message={error} /> : null}
           </>
         ) : null}
       </ScrollView>
@@ -193,12 +201,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.medium,
-      marginTop: rnSpacing.sm,
-    },
-    errorText: {
-      fontSize: rnType.body.size,
-      color: tk.danger.deepText,
-      textAlign: 'center',
       marginTop: rnSpacing.sm,
     },
     backBtn: { marginBottom: rnSpacing.sm },
@@ -325,7 +327,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.success.deepText,
     },
     recordStatus: {
-      marginTop: rnSpacing.sm,
+      marginTop: rnSpacingFor.cardGap,
       paddingHorizontal: rnSpacing['xs-loose'],
       paddingVertical: rnSpacing['2xs'],
       borderRadius: rnRadiusFor.panel,

@@ -1,8 +1,11 @@
+'use client'
+
+import { AdminPageTitle } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-'use client'
 
 import * as React from 'react'
 import { useParams, useRouter } from 'next/navigation'
@@ -22,8 +25,6 @@ import {
 import { formatTimeOnly } from '@/lib/date-utils'
 import { fmtTime, parseSseChunk, sseToLogEntry, statusBadgeClass } from '../helpers'
 import type { StreamLogEntry } from '../types'
-import { AiAlert } from '@/components/ai/ai-assist'
-import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 export default function CrewSessionDetailPage() {
   const params = useParams<{ id: string }>()
@@ -134,14 +135,15 @@ export default function CrewSessionDetailPage() {
   if (sessionQ.error) {
     return (
       <div className="space-y-3">
-        <Button variant="ghost" size="sm" onClick={() => router.push('/admin/crew')}>
-          返回列表
+        <Button variant="ghost" size="sm" onClick={() => router.push('/admin/agents')}>
+          返回智能体管理
         </Button>
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.crew.[id].error' }}
-          variant="danger"
-          title="加载失败"
-          description={(sessionQ.error as Error).message}
+        <ErrorState
+          message="加载失败"
+          hint={(sessionQ.error as Error).message}
+          onRetry={() => void sessionQ.refetch()}
+          retryLabel="重试"
+          dense
         />
       </div>
     )
@@ -152,7 +154,7 @@ export default function CrewSessionDetailPage() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="sm" asChild>
-            <Link href="/admin/crew">返回</Link>
+            <Link href="/admin/agents">返回</Link>
           </Button>
           <div>
             <AdminPageTitle>{session?.title || '未命名会话'}</AdminPageTitle>

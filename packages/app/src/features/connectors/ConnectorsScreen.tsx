@@ -240,7 +240,10 @@ export function ConnectorsScreen({
                       {t('connectors.items')}: {item.syncItemsCount}
                     </Text>
                   ) : null}
-                  {item.lastError ? <Text style={styles.itemError}>{item.lastError}</Text> : null}
+                  {item.lastError ? (
+                    /* error-presentation-exempt: 单个连接器卡片内的最近一次同步失败详情，属于同步历史数据而非请求提示 */
+                    <Text style={styles.itemSyncIssue}>{item.lastError}</Text>
+                  ) : null}
 
                   <View style={styles.actions}>
                     <Button
@@ -305,7 +308,7 @@ function createStyles(tk: AppThemeTokens) {
     bodyContent: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     quickBox: {
       ...cardSurface(tk),
-      marginBottom: rnSpacing.md,
+      marginBottom: rnSpacingFor.cardGap,
       paddingVertical: rnSpacing.md,
     },
     quickTitle: {
@@ -344,7 +347,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     card: {
       ...cardSurface(tk),
-      marginBottom: rnSpacing.md,
+      marginBottom: rnSpacingFor.cardGap,
       padding: rnSpacingFor.cardPad,
     },
     cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -375,7 +378,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
     },
-    itemError: {
+    itemSyncIssue: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,

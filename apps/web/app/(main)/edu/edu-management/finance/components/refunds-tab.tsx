@@ -5,6 +5,7 @@
 'use client'
 
 import { CheckCircle2, Loader2, Plus } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
 
 import {
   Badge,
@@ -14,9 +15,9 @@ import {
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { TruncatedText } from '@/components/common'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 
-import { paymentMethodLabel } from '../constants'
+import { paymentMethodLabelKey } from '../constants'
 
 export interface RefundRow {
   id: string
@@ -29,12 +30,12 @@ export interface RefundRow {
   status: string
 }
 
-const REFUND_STATUS_MAP = new Map<string, string>([
-  ['pending', '待审批'],
-  ['approved', '已通过'],
-  ['rejected', '已驳回'],
-  ['completed', '已完成'],
-  ['cancelled', '已取消'],
+const REFUND_STATUS_KEYS = new Map<string, string>([
+  ['pending', 'statusPending'],
+  ['approved', 'statusApproved'],
+  ['rejected', 'statusRejected'],
+  ['completed', 'statusCompleted'],
+  ['cancelled', 'statusCancelled'],
 ])
 
 const REFUND_STATUS_COLOR_MAP = new Map<string, string>([
@@ -59,40 +60,38 @@ export function RefundsTab({
   onApply: () => void
   onApprove: (refund: RefundRow) => void
 }) {
+  const t = useTranslations('eduFinance')
+  const locale = useLocale()
   return (
     <div className="space-y-4">
       <Card>
         <CardContent className="min-[640px]:p-3 flex flex-wrap items-center gap-3 p-3">
           <Button size="sm" onClick={onApply}>
             <Plus className="mr-1 h-3.5 w-3.5" />
-            申请退费
+            {t('applyRefund')}
           </Button>
           {isLoading && (
             <div className="ml-auto flex items-center text-label text-muted-foreground">
               <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
-              加载中...
+              {t('loading')}
             </div>
           )}
         </CardContent>
       </Card>
 
       {isError ? (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.edu-management.finance.error' }}
-          variant="danger"
-          description="加载退费记录失败，请稍后重试"
-        />
+        <ErrorState message={t('refundLoadFailed')} dense />
       ) : isLoading ? (
         <Card>
           <CardContent className="flex items-center justify-center py-12 text-muted-foreground">
             <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-            加载退费记录...
+            {t('loadingRefunds')}
           </CardContent>
         </Card>
       ) : refunds.length === 0 ? (
         <Card>
           <CardContent className="py-12 text-center text-body text-muted-foreground">
-            暂无退费记录
+            {t('noRefunds')}
           </CardContent>
         </Card>
       ) : (
@@ -102,18 +101,18 @@ export function RefundsTab({
               <table className="w-full text-body">
                 <thead>
                   <tr className="bg-muted/40">
-                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">学员</th>
-                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">班级</th>
-                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">金额</th>
+                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">{t('student')}</th>
+                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">{t('classLabel')}</th>
+                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">{t('amount')}</th>
                     <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                      退费日期
+                      {t('colRefundDate')}
                     </th>
                     <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                      退费方式
+                      {t('colRefundMethod')}
                     </th>
-                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">原因</th>
-                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">状态</th>
-                    <th className="px-4 py-3 text-right font-medium text-muted-foreground">操作</th>
+                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">{t('colReason')}</th>
+                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">{t('status')}</th>
+                    <th className="px-4 py-3 text-right font-medium text-muted-foreground">{t('colActions')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -122,11 +121,13 @@ export function RefundsTab({
                       <td className="px-4 py-3 text-label font-medium">{r.studentName}</td>
                       <td className="px-4 py-3 text-label">{r.className}</td>
                       <td className="px-4 py-3 text-label font-medium">
-                        {r.amount.toLocaleString()}
+                        {r.amount.toLocaleString(locale)}
                       </td>
                       <td className="px-4 py-3 text-label">{r.refundDate}</td>
                       <td className="px-4 py-3 text-label text-muted-foreground">
-                        {paymentMethodLabel(r.refundMethod)}
+                        {paymentMethodLabelKey(r.refundMethod)
+                          ? t(paymentMethodLabelKey(r.refundMethod)!)
+                          : r.refundMethod}
                       </td>
                       <td className="px-4 py-3 text-label text-muted-foreground">
                         <TruncatedText value={r.reason} className="max-w-[120px]" />
@@ -139,7 +140,7 @@ export function RefundsTab({
                             REFUND_STATUS_COLOR_MAP.get(r.status) ?? 'bg-gray-500',
                           )}
                         >
-                          {REFUND_STATUS_MAP.get(r.status) ?? r.status}
+                          {REFUND_STATUS_KEYS.get(r.status) ? t(REFUND_STATUS_KEYS.get(r.status)!) : r.status}
                         </Badge>
                       </td>
                       <td className="px-4 py-3 text-right">
@@ -151,7 +152,7 @@ export function RefundsTab({
                             onClick={() => onApprove(r)}
                           >
                             <CheckCircle2 className="mr-1 h-3 w-3" />
-                            审批
+                            {t('approveAction')}
                           </Button>
                         )}
                       </td>

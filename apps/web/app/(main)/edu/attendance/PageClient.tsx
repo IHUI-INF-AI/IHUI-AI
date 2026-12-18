@@ -20,7 +20,7 @@ import { Alert } from '@/components/feedback'
 import { FeaturePageShell } from '@/components/layout/FeaturePageShell'
 import { SelfAttendanceTable, type StudentAttendanceRecord } from './SelfAttendanceTable'
 import { monthKey, monthRange, shiftMonth, todayStr } from './month'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 
 /** 状态码 → 取词键(与教师端协议码同源);value 是协议码不得取词 */
 const STATUS_KEYS: Record<string, string> = {
@@ -33,6 +33,7 @@ const STATUS_KEYS: Record<string, string> = {
 
 export default function MyAttendancePageClient() {
   const t = useTranslations('eduAttendance')
+  const tc = useTranslations('common')
   const queryClient = useQueryClient()
   const { user, isAuthenticated } = useAuth()
   const studentId = user?.id ?? ''
@@ -107,10 +108,11 @@ export default function MyAttendancePageClient() {
   /** 签退资格只由后端协议行现算:今日已签到且尚未签退;不另造状态判据 */
   const canSelfCheckOut = !!todayRecord?.checkInTime && !todayRecord?.checkOutTime
 
-  /** 后端可读 message 优先显示(409 取不到在册班级 / 403 / 401 一律不许静默) */
-  const serverMessage = (error: unknown, fallbackKey: string): string => {
+  /** 后端可读 message 优先显示(409 取不到在册班级 / 403 / 401 一律不许静默);
+   *  标题已由 message 给出,详情只回显后端消息,取不到就留空,不再复述同一句 */
+  const detailOf = (error: unknown): string | undefined => {
     const message = error instanceof Error ? error.message.trim() : ''
-    return message.length > 0 ? message : t(fallbackKey)
+    return message.length > 0 ? message : undefined
   }
 
   /** 状态码取词:未知码(后端新增值)原样回显,不吞协议数据 */
@@ -222,25 +224,27 @@ export default function MyAttendancePageClient() {
       {signed && <Alert variant="success" description={t('selfCheckInSuccess')} />}
       {checkedOut && <Alert variant="success" description={t('selfCheckOutSuccess')} />}
       {selfCheckOutMutation.error && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.edu.attendance.error' }}
-          variant="danger"
-          description={serverMessage(selfCheckOutMutation.error, 'selfCheckOutFailed')}
+        <ErrorState
+          message={t('selfCheckOutFailed')}
+          hint={detailOf(selfCheckOutMutation.error)}
+          dense
         />
       )}
       {selfCheckInMutation.error && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.edu.attendance.error' }}
-          variant="danger"
-          description={serverMessage(selfCheckInMutation.error, 'selfCheckInFailed')}
+        <ErrorState
+          message={t('selfCheckInFailed')}
+          hint={detailOf(selfCheckInMutation.error)}
+          dense
         />
       )}
 
       {recordsQuery.error ? (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.edu.attendance.error' }}
-          variant="danger"
-          description={serverMessage(recordsQuery.error, 'loadRecordsFailed')}
+        <ErrorState
+          message={t('loadRecordsFailed')}
+          hint={detailOf(recordsQuery.error)}
+          onRetry={() => void recordsQuery.refetch()}
+          retryLabel={tc('retry')}
+          dense
         />
       ) : records.length === 0 && !recordsQuery.isLoading ? (
         <Card>

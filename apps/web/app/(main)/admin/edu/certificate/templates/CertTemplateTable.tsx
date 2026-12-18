@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl'
 import { Edit, Trash2, FileText } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { ErrorState } from '@/components/common/ErrorState'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { formatDateOnly } from '@/lib/date-utils'
@@ -17,6 +18,7 @@ interface Props {
   rows: Template[]
   isLoading: boolean
   error: string | null
+  onRetry?: () => void
   deletePending: boolean
   onEdit: (t: Template) => void
   onDelete: (id: string) => void
@@ -26,6 +28,7 @@ export function CertTemplateTable({
   rows,
   isLoading,
   error,
+  onRetry,
   deletePending,
   onEdit,
   onDelete,
@@ -117,7 +120,16 @@ export function CertTemplateTable({
       data={rows}
       rowKey={(row, index) => String(row.id ?? index)}
       loading={isLoading}
-      errorState={error ? <>{error}</> : undefined}
+      errorState={
+        error ? (
+          <ErrorState
+            dense
+            message="证书模板加载失败"
+            hint={error}
+            onRetry={onRetry}
+          />
+        ) : undefined
+      }
       emptyState={
         <>
           <FileText className="empty-state-icon" />

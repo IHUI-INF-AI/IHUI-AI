@@ -215,7 +215,7 @@ export const SIDEBAR_ENTRY_SOURCE: readonly SidebarEntrySource[] = [
     labelKey: 'demandSquare',
     label: '需求广场',
     iconKey: 'users',
-    webHref: '/plaza',
+    webHref: '/community/plaza',
     attachTo: 'content',
   },
   {
@@ -233,7 +233,7 @@ export const SIDEBAR_ENTRY_SOURCE: readonly SidebarEntrySource[] = [
     labelKey: 'entryDynamic',
     label: '动态',
     iconKey: 'share',
-    webHref: '/ai-news',
+    webHref: '/news/ai-news',
     attachTo: 'content',
   },
   {

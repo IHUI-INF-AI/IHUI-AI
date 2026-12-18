@@ -13,7 +13,7 @@ import type { WechatBackend, WechatContactView } from '@ihui/types'
 import GroupMembersCard from './GroupMembersCard'
 import ContactPlatformActions from './ContactPlatformActions'
 import { wechatHubApi } from './wechat-hub-api'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 
 function formatTime(value: string | null): string {
   if (!value) return '从未'
@@ -209,13 +209,10 @@ export default function ContactsPanel({
                   </span>
                 </div>
                 {saveMutation.isError ? (
-                  <AiAlert
-                    ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
-                    variant="danger"
-                    title="保存失败"
-                    description={
-                      saveMutation.error instanceof Error ? saveMutation.error.message : '未知错误'
-                    }
+                  <ErrorState
+                    message="保存失败"
+                    hint={saveMutation.error instanceof Error ? saveMutation.error.message : '未知错误'}
+                    dense
                   />
                 ) : null}
                 {saveMutation.isSuccess ? (

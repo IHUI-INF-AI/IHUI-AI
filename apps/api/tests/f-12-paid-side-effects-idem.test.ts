@@ -100,7 +100,7 @@ vi.mock('../src/services/topup-discount-service.js', () => ({
 // 假 db:排队式事务模拟 PG 行锁 —— 同一时刻只执行一个事务;select 按 drizzle 条件
 // 里的 Param 值在内存行表上做等值过滤,orders 行锁查询本身不改数据只记事件。
 vi.mock('../src/db/index.js', async () => {
-  const { orders, pointTransactions, outboxEvents } = await import('@ihui/database')
+  const { orders, zhihuiValueTransactions: pointTransactions, outboxEvents } = await import('@ihui/database')
 
   const collectParams = (node: unknown, out: unknown[] = []): unknown[] => {
     if (node === null || node === undefined) return out

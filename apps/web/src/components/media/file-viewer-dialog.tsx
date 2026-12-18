@@ -68,6 +68,9 @@ export interface FileViewerAnnotations {
   readonly onMutated?: () => void
   /** 文档中心:打开批注侧栏,仍由本弹窗统一承接入口。 */
   readonly onOpen?: () => void
+  /** 批注加载失败说明;非空时在预览区顶部展示,不遮挡文档本体。 */
+  readonly error?: string
+  readonly onRetry?: () => void
 }
 
 interface Props {
@@ -326,6 +329,16 @@ export function FileViewerDialog({ target, onClose, annotations }: Props) {
             )}
           >
             <div className="min-h-[300px] min-w-0">
+              {annotations?.error ? (
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-md bg-destructive/5 px-3 py-2 text-label text-destructive">
+                  <span className="min-w-0 break-words">批注加载失败：{annotations.error}</span>
+                  {annotations.onRetry ? (
+                    <Button variant="outline" size="sm" onClick={annotations.onRetry}>
+                      重试
+                    </Button>
+                  ) : null}
+                </div>
+              ) : null}
               {loading ? (
                 <div className="empty-state-center">
                   <Loader2 className="mr-2 h-5 w-5 animate-spin" />

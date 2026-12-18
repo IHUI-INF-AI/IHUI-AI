@@ -36,12 +36,12 @@ const { db, state } = vi.hoisted(() => {
   const COL_TO_FIELD: Record<string, string> = {
     id: 'id',
     user_id: 'userId',
-    op_type: 'opType',
-    quantity: 'quantity',
-    balance_after: 'balanceAfter',
+    amount_cents: 'amountCents',
+    balance_after_cents: 'balanceAfterCents',
     related_order_no: 'relatedOrderNo',
-    token_quantity: 'tokenQuantity',
-    frozen_quantity: 'frozenQuantity',
+    balance_cents: 'balanceCents',
+    frozen_cents: 'frozenCents',
+    total_earned_cents: 'totalEarnedCents',
     beneficiary_id: 'beneficiaryId',
     invited_user_id: 'invitedUserId',
     order_id: 'orderId',
@@ -67,7 +67,7 @@ const { db, state } = vi.hoisted(() => {
 
   const tableKind = (table: unknown): 'tokenFlowRows' | 'commissionRows' | 'margins' => {
     const t = table as any
-    if (t && 'opType' in t) return 'tokenFlowRows'
+    if (t && 'amountCents' in t) return 'tokenFlowRows'
     if (t && 'beneficiaryId' in t) return 'commissionRows'
     return 'margins'
   }
@@ -129,11 +129,11 @@ const { db, state } = vi.hoisted(() => {
     if (!('createdAt' in row)) row.createdAt = new Date()
     if (kind === 'tokenFlowRows') {
       if (state.failTokenFlow) throw new Error('injected token flow failure')
-      // token_flows(related_order_no, op_type) 唯一索引:同佣金单不重复写流水
+      // 统一智汇值流水(related_order_no, source) 唯一索引:同佣金单不重复写流水
       if (
         row.relatedOrderNo &&
         state.tokenFlowRows.some(
-          (r) => r.relatedOrderNo === row.relatedOrderNo && r.opType === row.opType,
+          (r) => r.relatedOrderNo === row.relatedOrderNo && r.source === row.source,
         )
       ) {
         const e = new Error('duplicate key value violates unique constraint')
@@ -248,20 +248,21 @@ beforeEach(() => {
 
 describe('F-408:佣金入钱包必须同事务写 token_flows', () => {
   it('入账一笔佣金 → 写 1 条 opType=4 流水,quantity 与 balanceAfter 正确', async () => {
-    state.margins.push({ userId: 'u-parent', tokenQuantity: 100, frozenQuantity: 0 })
+    state.margins.push({ userId: 'u-parent', balanceCents: 100, frozenCents: 0 })
 
     const flow = await createCommissionFlow(commissionInput(), null)
 
     expect(flow.token).toBe(30)
     // 余额真实累加
-    expect(state.margins[0]!.tokenQuantity).toBe(130)
+    expect(state.margins[0]!.balanceCents).toBe(130)
     // 同事务写 1 条钱包流水(此前一条都没有 ⇒ getTokenFlowTotals 漏计)
     expect(state.tokenFlowRows).toHaveLength(1)
     const tf = state.tokenFlowRows[0]!
     expect(tf.userId).toBe('u-parent')
-    expect(tf.opType).toBe(4) // F-394 同款钱包资金流水口径
-    expect(tf.quantity).toBe(30)
-    expect(tf.balanceAfter).toBe(130) // 余额变动后的真实值(不是入账数、不是旧余额)
+    expect(tf.type).toBe('earn')
+    expect(tf.source).toBe('commission')
+    expect(tf.amountCents).toBe(30)
+    expect(tf.balanceAfterCents).toBe(130) // 余额变动后的真实值(不是入账数、不是旧余额)
     expect(tf.relatedOrderNo).toBe('order-1')
   })
 
@@ -272,19 +273,19 @@ describe('F-408:佣金入钱包必须同事务写 token_flows', () => {
     )
 
     expect(state.margins).toHaveLength(1)
-    expect(state.margins[0]!.tokenQuantity).toBe(20)
+    expect(state.margins[0]!.balanceCents).toBe(20)
     expect(state.tokenFlowRows).toHaveLength(1)
-    expect(state.tokenFlowRows[0]!.quantity).toBe(20)
-    expect(state.tokenFlowRows[0]!.balanceAfter).toBe(20)
+    expect(state.tokenFlowRows[0]!.amountCents).toBe(20)
+    expect(state.tokenFlowRows[0]!.balanceAfterCents).toBe(20)
   })
 
   it('同一佣金单重复分佣被唯一索引拦截 → 整体回滚,不重复写流水/不重复加余额', async () => {
-    state.margins.push({ userId: 'u-parent', tokenQuantity: 100, frozenQuantity: 0 })
+    state.margins.push({ userId: 'u-parent', balanceCents: 100, frozenCents: 0 })
 
     const first = await createCommissionFlow(commissionInput(), null)
     expect(first.token).toBe(30)
 
-    // 重复分佣(同订单 + 同 opType)命中 token_flows(related_order_no, op_type)唯一索引
+    // 重复分佣(同订单 + 同来源)命中统一流水(related_order_no, source)唯一索引
     await expect(createCommissionFlow(commissionInput(), null)).rejects.toMatchObject({
       code: '23505',
     })
@@ -292,11 +293,11 @@ describe('F-408:佣金入钱包必须同事务写 token_flows', () => {
     // 事务整体回滚:佣金行、流水、余额都不产生第二份
     expect(state.commissionRows).toHaveLength(1)
     expect(state.tokenFlowRows).toHaveLength(1)
-    expect(state.margins[0]!.tokenQuantity).toBe(130)
+    expect(state.margins[0]!.balanceCents).toBe(130)
   })
 
   it('流水写入失败 → 佣金行与余额整体回滚(不留半截账)', async () => {
-    state.margins.push({ userId: 'u-parent', tokenQuantity: 100, frozenQuantity: 0 })
+    state.margins.push({ userId: 'u-parent', balanceCents: 100, frozenCents: 0 })
     state.failTokenFlow = true
 
     await expect(
@@ -305,7 +306,7 @@ describe('F-408:佣金入钱包必须同事务写 token_flows', () => {
 
     expect(state.commissionRows).toHaveLength(0)
     expect(state.tokenFlowRows).toHaveLength(0)
-    expect(state.margins[0]!.tokenQuantity).toBe(100)
+    expect(state.margins[0]!.balanceCents).toBe(100)
   })
 
   it('token=0 的现金佣金不入钱包、不写流水', async () => {

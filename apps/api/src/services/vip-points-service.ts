@@ -3,11 +3,12 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { and, eq, sql } from 'drizzle-orm'
-import { pointTransactions, userPoints, vipLevels, type Order } from '@ihui/database'
+import { zhihuiValueTransactions, zhihuiValueAccounts, vipLevels, type Order } from '@ihui/database'
 import { findMonetizationProduct } from '@ihui/shared'
 import { db } from '../db/index.js'
 import type { DbTx } from '../db/payment-queries.js'
 import { earnPoints, spendPoints } from './points-service.js'
+import { availableOf } from './daily-credits.js'
 
 export interface VipPointsGrantInput {
   userId: string
@@ -55,14 +56,14 @@ export async function grantVipIncludedPoints(
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${referenceId}, 0))`)
 
     const [existing] = await tx
-      .select({ id: pointTransactions.id })
-      .from(pointTransactions)
+      .select({ id: zhihuiValueTransactions.id })
+      .from(zhihuiValueTransactions)
       .where(
         and(
-          eq(pointTransactions.userId, input.userId),
-          eq(pointTransactions.type, 'earn'),
-          eq(pointTransactions.source, 'vip_grant'),
-          eq(pointTransactions.referenceId, referenceId),
+          eq(zhihuiValueTransactions.userId, input.userId),
+          eq(zhihuiValueTransactions.type, 'earn'),
+          eq(zhihuiValueTransactions.source, 'vip_grant'),
+          eq(zhihuiValueTransactions.referenceId, referenceId),
         ),
       )
       .limit(1)
@@ -121,14 +122,14 @@ export async function grantPurchasedCreditPoints(
   // 订单行锁之外再加一把同键 advisory lock：即使调用方忘了锁订单，重放也只会发一次。
   await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${referenceId}, 0))`)
   const [existing] = await tx
-    .select({ id: pointTransactions.id })
-    .from(pointTransactions)
+    .select({ id: zhihuiValueTransactions.id })
+    .from(zhihuiValueTransactions)
     .where(
       and(
-        eq(pointTransactions.userId, order.userId),
-        eq(pointTransactions.type, 'earn'),
-        eq(pointTransactions.source, 'credit_purchase'),
-        eq(pointTransactions.referenceId, referenceId),
+        eq(zhihuiValueTransactions.userId, order.userId),
+        eq(zhihuiValueTransactions.type, 'earn'),
+        eq(zhihuiValueTransactions.source, 'credit_purchase'),
+        eq(zhihuiValueTransactions.referenceId, referenceId),
       ),
     )
     .limit(1)
@@ -158,29 +159,29 @@ export async function revokePurchasedCreditPoints(
   await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${revokeReference}, 0))`)
 
   const [grant] = await tx
-    .select({ amount: pointTransactions.amount })
-    .from(pointTransactions)
+    .select({ amountCents: zhihuiValueTransactions.amountCents })
+    .from(zhihuiValueTransactions)
     .where(
       and(
-        eq(pointTransactions.userId, input.userId),
-        eq(pointTransactions.type, 'earn'),
-        eq(pointTransactions.source, 'credit_purchase'),
-        eq(pointTransactions.referenceId, `credits:${input.orderId}`),
+        eq(zhihuiValueTransactions.userId, input.userId),
+        eq(zhihuiValueTransactions.type, 'earn'),
+        eq(zhihuiValueTransactions.source, 'credit_purchase'),
+        eq(zhihuiValueTransactions.referenceId, `credits:${input.orderId}`),
       ),
     )
     .limit(1)
-  const grantAmount = Math.max(0, Math.floor(Number(grant?.amount ?? 0)))
+  const grantAmount = Math.max(0, Math.floor(Number(grant?.amountCents ?? 0)))
   if (grantAmount <= 0) return { revoked: 0, alreadyRevoked: false, grantAmount: 0 }
 
   const [existing] = await tx
-    .select({ id: pointTransactions.id })
-    .from(pointTransactions)
+    .select({ id: zhihuiValueTransactions.id })
+    .from(zhihuiValueTransactions)
     .where(
       and(
-        eq(pointTransactions.userId, input.userId),
-        eq(pointTransactions.type, 'spend'),
-        eq(pointTransactions.source, 'credit_purchase_revoke'),
-        eq(pointTransactions.referenceId, revokeReference),
+        eq(zhihuiValueTransactions.userId, input.userId),
+        eq(zhihuiValueTransactions.type, 'spend'),
+        eq(zhihuiValueTransactions.source, 'credit_purchase_revoke'),
+        eq(zhihuiValueTransactions.referenceId, revokeReference),
       ),
     )
     .limit(1)
@@ -188,22 +189,16 @@ export async function revokePurchasedCreditPoints(
 
   const [balance] = await tx
     .select({
-      points: userPoints.points,
-      dailyPoints: userPoints.dailyPoints,
-      reservedPoints: userPoints.reservedPoints,
+      points: zhihuiValueAccounts.balanceCents,
+      dailyPoints: zhihuiValueAccounts.dailyCents,
+      dailyPointsDate: zhihuiValueAccounts.dailyDate,
+      reservedPoints: zhihuiValueAccounts.reservedCents,
     })
-    .from(userPoints)
-    .where(eq(userPoints.userId, input.userId))
+    .from(zhihuiValueAccounts)
+    .where(eq(zhihuiValueAccounts.userId, input.userId))
     .for('update')
     .limit(1)
-  const available = balance
-    ? Math.max(
-        0,
-        Math.floor(
-          Number(balance.points) + Number(balance.dailyPoints) - Number(balance.reservedPoints),
-        ),
-      )
-    : 0
+  const available = balance ? availableOf(balance) : 0
   const amount = Math.min(grantAmount, available)
   if (amount <= 0) return { revoked: 0, alreadyRevoked: false, grantAmount }
 
@@ -234,31 +229,31 @@ export async function revokeVipIncludedPoints(
   await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${revokeReference}, 0))`)
 
   const [grant] = await tx
-    .select({ amount: pointTransactions.amount })
-    .from(pointTransactions)
+    .select({ amountCents: zhihuiValueTransactions.amountCents })
+    .from(zhihuiValueTransactions)
     .where(
       and(
-        eq(pointTransactions.userId, input.userId),
-        eq(pointTransactions.type, 'earn'),
-        eq(pointTransactions.source, 'vip_grant'),
-        eq(pointTransactions.referenceId, `vip:${input.orderId}`),
+        eq(zhihuiValueTransactions.userId, input.userId),
+        eq(zhihuiValueTransactions.type, 'earn'),
+        eq(zhihuiValueTransactions.source, 'vip_grant'),
+        eq(zhihuiValueTransactions.referenceId, `vip:${input.orderId}`),
       ),
     )
     .limit(1)
-  const grantAmount = Math.max(0, Math.floor(Number(grant?.amount ?? 0)))
+  const grantAmount = Math.max(0, Math.floor(Number(grant?.amountCents ?? 0)))
   if (grantAmount <= 0) {
     return { revoked: 0, alreadyRevoked: false, grantAmount: 0 }
   }
 
   const [existing] = await tx
-    .select({ id: pointTransactions.id })
-    .from(pointTransactions)
+    .select({ id: zhihuiValueTransactions.id })
+    .from(zhihuiValueTransactions)
     .where(
       and(
-        eq(pointTransactions.userId, input.userId),
-        eq(pointTransactions.type, 'spend'),
-        eq(pointTransactions.source, 'vip_grant_revoke'),
-        eq(pointTransactions.referenceId, revokeReference),
+        eq(zhihuiValueTransactions.userId, input.userId),
+        eq(zhihuiValueTransactions.type, 'spend'),
+        eq(zhihuiValueTransactions.source, 'vip_grant_revoke'),
+        eq(zhihuiValueTransactions.referenceId, revokeReference),
       ),
     )
     .limit(1)
@@ -269,22 +264,16 @@ export async function revokeVipIncludedPoints(
   // 行锁后再读可用余额，避免「退款扣点」与用户同时消费时扣到不存在的钱。
   const [balance] = await tx
     .select({
-      points: userPoints.points,
-      dailyPoints: userPoints.dailyPoints,
-      reservedPoints: userPoints.reservedPoints,
+      points: zhihuiValueAccounts.balanceCents,
+      dailyPoints: zhihuiValueAccounts.dailyCents,
+      dailyPointsDate: zhihuiValueAccounts.dailyDate,
+      reservedPoints: zhihuiValueAccounts.reservedCents,
     })
-    .from(userPoints)
-    .where(eq(userPoints.userId, input.userId))
+    .from(zhihuiValueAccounts)
+    .where(eq(zhihuiValueAccounts.userId, input.userId))
     .for('update')
     .limit(1)
-  const available = balance
-    ? Math.max(
-        0,
-        Math.floor(
-          Number(balance.points) + Number(balance.dailyPoints) - Number(balance.reservedPoints),
-        ),
-      )
-    : 0
+  const available = balance ? availableOf(balance) : 0
   const amount = Math.min(grantAmount, available)
   if (amount <= 0) {
     return { revoked: 0, alreadyRevoked: false, grantAmount }

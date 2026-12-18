@@ -133,6 +133,13 @@ if (argv.includes('--self-test')) {
     mapRefs[0].value === 'accentRed' &&
     classifyRef(mapRefs[0], { appearanceSettings: { accentRed: '红' } }, []) === 'ok' &&
     classifyRef(mapRefs[0], { appearanceSettings: {} }, []) === 'missing-global'
+  const srcTypedMap =
+    "const t = useTranslations('appearanceSettings')\nconst TYPED_LABEL_KEY: Record<string, string> = { red: 'accentRed' }\n<span>{t(TYPED_LABEL_KEY.red)}</span>\n"
+  const typedRefs = extractConstMapRefs(srcTypedMap)
+  const ok11 = typedRefs.length === 1 && typedRefs[0].value === 'accentRed'
+  const srcDisplayMap =
+    "const t = useTranslations('ide')\nconst LANG_LABEL = { ts: 'TypeScript' }\n<span>{LANG_LABEL.ts}</span>\n"
+  const ok12 = extractConstMapRefs(srcDisplayMap).length === 0
   const cases = [
     ['字段提取', ok1],
     ['全局缺失档', ok2],
@@ -144,6 +151,8 @@ if (argv.includes('--self-test')) {
     ['未登记数据表开门档', ok8],
     ['容器命中档', ok9],
     ['常量映射表档', ok10],
+    ['类型标注映射表档', ok11],
+    ['展示常量表不误收', ok12],
   ]
   for (const [name, ok] of cases) {
     console.log(`${ok ? '✓' : '✗'} ${name}`)

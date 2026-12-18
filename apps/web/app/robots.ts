@@ -8,7 +8,7 @@ import { SITE_ORIGIN } from '@/lib/site-origin'
 // robots.txt 自动生成(2026-07-27 立,SEO 配套 sitemap.ts):
 // - 允许爬虫抓取所有公开营销/产品/帮助/法律/资源页(sitemap.xml 已枚举)
 // - 禁止抓取私有/登录后/敏感路由,防止被搜索引擎索引
-//   私有页清单与 sitemap.ts 注释保持一致(admin/user/wallet/orders/sso/auth)
+//   私有页清单与 sitemap.ts 注释保持一致(admin/user/assets/orders/sso/auth)
 // - 显式声明 sitemap.xml 与 host,加速搜索引擎发现
 // - 允许主流 AI 爬虫(GPTBot/ClaudeBot/PerplexityBot/Googlebot/Bingbot)抓取公开内容,
 //   提升 GEO(LLM 检索)曝光度,与根 layout.tsx 的 llms.txt / claude.md 等 GEO 文件协同
@@ -24,7 +24,7 @@ const SITE_URL = SITE_ORIGIN
 // - /admin/         管理后台,需 roleId 校验
 // - /dashboard/     工作区私有面板
 // - /settings/      用户设置(账号/API key/隐私/安全日志)
-// - /wallet/        钱包(充值/提现/记录)
+// - /assets/       智汇值资产与资金子页(充值结果/提现/银行卡)
 // - /orders/        订单详情
 // - /member/        会员私有面板(地址/优惠券/历史)
 // - /user/          用户私有资料(fans/follow/exam/profile)
@@ -53,12 +53,11 @@ const DISALLOWED_PATHS = [
   '/admin/',
   '/dashboard/',
   '/settings/',
-  '/wallet/',
+  '/assets/',
   '/orders/',
   '/member/',
   '/user/',
   '/student/',
-  '/messages/',
   '/notifications/',
   '/sso/',
   '/oauth/',

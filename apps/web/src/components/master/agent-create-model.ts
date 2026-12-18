@@ -11,6 +11,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslations } from 'next-intl'
 
 import type { AgentDraftSeed } from './master-agent-draft'
 import { fetchMyTeams, type KanbanTeamOption } from '@/lib/agent-kanban-api'
@@ -25,6 +26,7 @@ export function useAgentCreateModel({
   knownSkills: string[]
   onSubmit: (draft: AgentCreateDraft) => void | Promise<void>
 }) {
+  const t = useTranslations('agentCreateModel')
   const [displayName, setDisplayName] = useState('')
   const [role, setRole] = useState('custom')
   const [scope, setScope] = useState<'personal' | 'team'>('personal')
@@ -57,12 +59,12 @@ export function useAgentCreateModel({
         if (alive) setTeams(list ?? [])
       })
       .catch(() => {
-        if (alive) setTeamsError('团队列表没读到：可以先建个人范围的智能体')
+        if (alive) setTeamsError(t('teamsLoadFailed'))
       })
     return () => {
       alive = false
     }
-  }, [])
+  }, [t])
 
   const toolOptions = useMemo(() => Array.from(new Set(knownTools)).sort(), [knownTools])
   const skillOptions = useMemo(() => Array.from(new Set(knownSkills)).sort(), [knownSkills])
@@ -70,11 +72,11 @@ export function useAgentCreateModel({
   async function submit() {
     const name = displayName.trim()
     if (!name) {
-      setLocalError('先给它起个中文名，比如「周报整理员」')
+      setLocalError(t('nameRequired'))
       return
     }
     if (scope === 'team' && !teamId) {
-      setLocalError('选了团队范围就得挑一个团队；没团队就先建个人范围')
+      setLocalError(t('teamRequired'))
       return
     }
     setLocalError('')

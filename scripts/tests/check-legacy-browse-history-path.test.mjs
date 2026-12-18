@@ -141,7 +141,7 @@ test('T2 取材面非空且覆盖各域(扫描器没在扫零个文件 = 假绿)
   for (const must of [
     'apps/api/src/routes/other/history-routes.ts',
     'apps/web/app/(main)/member/history/page.tsx',
-    'apps/web/app/(main)/articles/[id]/PageClient.tsx',
+    'apps/web/app/(main)/news/articles/[id]/PageClient.tsx',
     'apps/mobile-rn/src/screens/HistoryScreen.tsx',
   ]) {
     assert.ok(rels.has(must), `${must} 不在取材面里 ⇒ 该文件没被扫`)
@@ -187,14 +187,15 @@ test('T3 精确匹配:同前缀不同名不得被抓(抓了就是假阳性,门�
     LEGACY_PATH_RE.lastIndex = 0
     if (LEGACY_PATH_RE.test(lines[i])) hits.push(i + 1)
   }
-  assert.deepEqual(hits, [], `这些行不该被判为残留:\n${fmt(hits.map((l) => ({ file: 'fixture', line: l, text: lines[l - 1] })))}`)
+  assert.deepEqual(
+    hits,
+    [],
+    `这些行不该被判为残留:\n${fmt(hits.map((l) => ({ file: 'fixture', line: l, text: lines[l - 1] })))}`,
+  )
 })
 
 test('T4 后端三个端点确实挂在 /browse-history 上(改名本身没漏)', () => {
-  const src = readFileSync(
-    join(REPO_ROOT, 'apps/api/src/routes/other/history-routes.ts'),
-    'utf8',
-  )
+  const src = readFileSync(join(REPO_ROOT, 'apps/api/src/routes/other/history-routes.ts'), 'utf8')
   assert.match(src, /server\.get\('\/browse-history'/, 'GET 列表端点未改名')
   assert.match(src, /server\.delete\('\/browse-history'/, 'DELETE 清空端点未改名')
   assert.match(src, /server\.post\('\/browse-history\/visit'/, 'POST 上报端点未改名')
@@ -207,7 +208,7 @@ test('T5 三个写入/读取侧调用点都指向新路径(漏一处就是 404)'
   // 站点侧断言包装器调用点,并统一断言包装器定义里的底层路径仍是新路径。
   const sites = [
     ['apps/web/app/(main)/member/history/page.tsx', /\b(?:list|clear)BrowseHistory\s*\(/g, 2],
-    ['apps/web/app/(main)/articles/[id]/PageClient.tsx', /\brecordBrowseVisit\s*\(/g, 1],
+    ['apps/web/app/(main)/news/articles/[id]/PageClient.tsx', /\brecordBrowseVisit\s*\(/g, 1],
     ['apps/mobile-rn/src/screens/HistoryScreen.tsx', /\blistBrowseHistory\s*\(/g, 1],
   ]
   for (const [rel, callRe, expected] of sites) {
@@ -253,7 +254,10 @@ test('T6 三处排除都是刻意的,且都没扩大到全仓豁免', () => {
     } catch {
       ignored = false
     }
-    assert.ok(ignored, `${rel} 未被 gitignore 判定为产物 ⇒ 不能用"构建产物"当理由剪掉(需另找判据或修产物)`)
+    assert.ok(
+      ignored,
+      `${rel} 未被 gitignore 判定为产物 ⇒ 不能用"构建产物"当理由剪掉(需另找判据或修产物)`,
+    )
   }
 
   // ③ 反向锚:排除是窄口径,不是全仓豁免。三个源码域一个都不许有残留。

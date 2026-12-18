@@ -11,7 +11,6 @@ import type * as React from 'react'
 import {
   LayoutDashboard,
   Users,
-  FolderCog,
   ShoppingCart,
   ShieldCheck,
   Shield,
@@ -26,7 +25,6 @@ import {
   Plug,
   ScrollText,
   Activity,
-  Boxes,
   BadgeDollarSign,
   GraduationCap,
   BookOpen,
@@ -38,35 +36,29 @@ import {
   Coins,
   Bot,
   Wallet,
-  LayoutGrid,
   Server,
   Gauge,
   Database,
   GitBranch,
   Terminal,
-  FolderTree,
   ListChecks,
   BarChart3,
   MousePointerClick,
   Code2,
-  BookMarked,
   MessageSquareReply,
   Smartphone,
   AlertTriangle,
   Receipt,
   Banknote,
+  CreditCard as PayIcon,
   Ban,
-  CreditCard,
   Filter,
   KeyRound,
   ShoppingBag,
-  BadgeCheck,
   Images,
   Sparkles,
-  Megaphone as AdIcon,
   Link2,
   Percent,
-  Box,
   FileImage,
   Building2,
   Blocks,
@@ -74,16 +66,12 @@ import {
   UserSquare,
   IdCard,
   ClipboardCheck,
-  CreditCard as PayIcon,
-  ScrollText as LogIcon,
   History,
-  Hash,
   CalendarClock,
   Network,
   FileSearch,
   UserPlus,
   Files,
-  Bell,
   BellRing,
   BrainCircuit,
   Settings,
@@ -98,7 +86,6 @@ import {
   Tags,
   HardDriveDownload,
 } from 'lucide-react'
-import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 
 export interface AdminNavItem {
   href: string
@@ -256,7 +243,6 @@ export interface AdminNavItem {
 export const ADMIN_NAV: AdminNavItem[] = [
   { href: '/admin', labelKey: 'dashboard', icon: LayoutDashboard },
   { href: '/admin/users', labelKey: 'users', icon: Users, dynamicLabel: '用户中心' },
-  { href: '/admin/projects', labelKey: 'projects', icon: FolderCog },
   { href: '/admin/orders', labelKey: 'orders', icon: ShoppingCart },
   { href: '/admin/refund', labelKey: 'refund', icon: Receipt },
   { href: '/admin/edu/exam', labelKey: 'exam', icon: GraduationCap },
@@ -270,8 +256,6 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { href: '/admin/agents', labelKey: 'agents', icon: Bot },
   { href: '/admin/agents/categories', labelKey: 'agentCategories', icon: Tag },
   { href: '/admin/agents/examine', labelKey: 'agentExamine', icon: ShieldCheck },
-  { href: '/admin/agents/settlement', labelKey: 'agentSettlement', icon: Wallet },
-  { href: '/admin/demand-square', labelKey: 'demandSquare', icon: LayoutGrid },
   // R6: 运维监控
   { href: '/admin/ai-cost', labelKey: 'aiCost', icon: Coins },
   // 2026-12-11:定价三页收敛为「定价工作台」,侧栏只留总览入口,治理与价目维护走页内标签。
@@ -284,37 +268,16 @@ export const ADMIN_NAV: AdminNavItem[] = [
   // 2026-12-06 去重复入口：原「Agent Token 治理」(agentGovernance) 指向 /admin/agents，
   // 与上方「智能体市场」同址，且该页无 Token 治理功能 ⇒ 删除重复入口，避免同名不同用的两个菜单项。
   // G6 企业治理控制台(2026-10-30 立):组织统账 + 策略编辑/留痕(/api/org/*)
-  { href: '/admin/org-governance', labelKey: 'orgGovernance', icon: Building2 },
   // 2026-12-07 收敛:监控只留 /admin/monitor/wallboard 一张总墙;
   // 旧的 monitoring-dashboard 已删除,backend-health 不再挂导航。
   // R6: API 管理
-  { href: '/admin/api-groups', labelKey: 'apiGroups', icon: FolderTree },
-  { href: '/admin/api-usage', labelKey: 'apiUsage', icon: BarChart3 },
   // R6: 开发者工具
-  { href: '/admin/developer', labelKey: 'developer', icon: Code2 },
-  { href: '/admin/dict', labelKey: 'dict', icon: BookMarked },
   { href: '/admin/sms', labelKey: 'sms', icon: MessageSquareReply },
   // 2026-10-08 管理员短信接码(d1jiema 平台对接)
   { href: '/admin/sms-receive', labelKey: 'smsReceive', icon: Smartphone },
-  { href: '/admin/notification-channels', labelKey: 'notificationChannels', icon: BellRing },
-  {
-    href: '/admin/notification-preferences',
-    labelKey: 'notificationPreferences',
-    icon: SlidersHorizontal,
-  },
-  { href: '/admin/notification-logs', labelKey: 'notificationLogs', icon: ScrollText },
-  {
-    href: '/admin/recommendation-config',
-    labelKey: 'recommendationConfig',
-    icon: SlidersHorizontal,
-  },
   // R6: 其他工具
   { href: '/admin/feedbacks', labelKey: 'feedbacks', icon: MessageSquare },
   { href: '/admin/announcements', labelKey: 'announcements', icon: Megaphone },
-  { href: '/admin/docs', labelKey: 'docs', icon: FileText },
-  { href: '/admin/help', labelKey: 'help', icon: HelpCircle },
-  { href: '/admin/roles', labelKey: 'roles', icon: Shield },
-  { href: '/admin/permissions', labelKey: 'permissions', icon: Lock },
   { href: '/admin/workflows', labelKey: 'workflows', icon: Workflow },
   // 人事部(HR,2026-11-09 立):部门/员工/考勤/请假独立板块,复用 @ihui/attendance-core 判定内核
   { href: '/admin/hr-attendance', labelKey: 'dashboard', icon: Users, dynamicLabel: '人事部' },
@@ -327,32 +290,11 @@ export const ADMIN_NAV: AdminNavItem[] = [
   },
   // 2026-12-07 收敛:财务 AI 统一走主侧栏 /finance-ai;旧 /admin/finance-ai 已删除,后台导航不挂重复入口。
   { href: '/admin/tags', labelKey: 'tags', icon: Tag },
-  { href: '/admin/skills', labelKey: 'adminSkills', icon: semanticIconComponent('skill') },
-  {
-    href: '/admin/skill-market',
-    labelKey: 'adminSkills',
-    icon: ShoppingCart,
-    dynamicLabel: '技能市场交易',
-  },
-  { href: '/admin/skill-categories', labelKey: 'adminSkillCategories', icon: Tag },
-  { href: '/admin/skill-stats', labelKey: 'adminSkillStats', icon: BarChart3 },
-  { href: '/admin/skill-versions', labelKey: 'adminSkillVersions', icon: GitBranch },
-  { href: '/admin/skill-batch', labelKey: 'adminSkillBatch', icon: Download },
   { href: '/admin/configs', labelKey: 'configs', icon: SlidersHorizontal },
-  { href: '/admin/home-schema', labelKey: 'dashboard', icon: LayoutGrid, dynamicLabel: '首页布局' },
-  { href: '/admin/integrations', labelKey: 'integrations', icon: Plug },
   // D15④: GitHub App 安装台账 + webhook 配置状态(2026-09-26 立)
-  { href: '/admin/github-app', labelKey: 'githubApp', icon: GitBranch },
   { href: '/admin/logs', labelKey: 'logs', icon: ScrollText },
-  { href: '/admin/events', labelKey: 'events', icon: Activity },
   // API 平台管理
-  { href: '/admin/api-platform/apps', labelKey: 'apiPlatformApps', icon: Plug },
-  { href: '/admin/api-platform/packages', labelKey: 'apiPlatformPackages', icon: Package },
-  { href: '/admin/api-platform/billing', labelKey: 'apiPlatformBilling', icon: CreditCard },
-  { href: '/admin/api-platform/usage', labelKey: 'apiPlatformUsage', icon: BarChart3 },
   // 商品管理(支付订单页列表接口不存在,唯一有效动作「发货」已并回订单管理)
-  { href: '/admin/shop/products', labelKey: 'shopProducts', icon: ShoppingBag },
-  { href: '/admin/shop/funds', labelKey: 'shopFunds', icon: Wallet },
   // OAuth 开放平台
   { href: '/admin/oauth/apps', labelKey: 'oauthApps', icon: Plug },
   { href: '/admin/oauth/tokens', labelKey: 'oauthTokens', icon: KeyRound },
@@ -364,41 +306,16 @@ export const ADMIN_NAV: AdminNavItem[] = [
   // 会员管理(组织成员/角色/权限点均已并入「用户中心」「角色中心」「权限总览」,不再单列重复入口)
   { href: '/admin/member/blacklist', labelKey: 'memberBlacklist', icon: Ban },
   // 系统管理
-  { href: '/admin/system/monitor', labelKey: 'systemMonitor', icon: Activity },
-  { href: '/admin/system/tasks', labelKey: 'systemTasks', icon: ListChecks },
   // R65: 实名认证审核
-  { href: '/admin/realname-audit', labelKey: 'realnameAudit', icon: BadgeCheck },
   // P0/P1 补齐页面（2026-07-12）
   // AI 模块扩展
-  { href: '/admin/task-developer', labelKey: 'taskDeveloper', icon: Terminal },
-  { href: '/admin/agent-task', labelKey: 'agentTask', icon: ClipboardCheck },
-  { href: '/admin/advertise', labelKey: 'advertise', icon: AdIcon },
   { href: '/admin/carousel', labelKey: 'carousel', icon: Images },
-  { href: '/admin/ai-gc', labelKey: 'aiGc', icon: Sparkles },
   // P3: 多智能体协作 + RAG 知识库
-  { href: '/admin/crew', labelKey: 'crew', icon: Bot },
-  { href: '/admin/knowledge-rag', labelKey: 'knowledgeRag', icon: BookOpen },
-  { href: '/admin/developer-link', labelKey: 'developerLink', icon: Link2 },
-  { href: '/admin/identity-proportion', labelKey: 'identityProportion', icon: Percent },
-  { href: '/admin/product-identity', labelKey: 'productIdentity', icon: Box },
-  { href: '/admin/user-agent-assets', labelKey: 'userAgentAssets', icon: Boxes },
-  { href: '/admin/zhs', labelKey: 'zhsManage', icon: Boxes },
   // Auth 模块扩展
-  { href: '/admin/auth-accounts', labelKey: 'authAccounts', icon: Link2 },
-  { href: '/admin/auth-dept', labelKey: 'authDept', icon: Network },
-  { href: '/admin/auth-find-info', labelKey: 'authFindInfo', icon: HelpCircle },
-  { href: '/admin/auth-role', labelKey: 'authRole', icon: Shield },
-  { href: '/admin/auth-veri-codes', labelKey: 'authVeriCodes', icon: Hash },
   // 2026-12-07 去重:旧 /admin/login-logs 已删除,
   // 本清单 System 模块下只保留 /admin/system/login-logs 一条真实入口。
   // 教育模块扩展
-  { href: '/admin/edu/organization', labelKey: 'eduOrganization', icon: Building2 },
-  { href: '/admin/edu/platform', labelKey: 'eduPlatform', icon: School },
-  { href: '/admin/edu/user-platform', labelKey: 'eduUserPlatform', icon: UserSquare },
-  { href: '/admin/edu/zhs-identity', labelKey: 'eduZhsIdentity', icon: IdCard },
-  { href: '/admin/edu/course/audit', labelKey: 'eduCourseAudit', icon: ClipboardCheck },
   { href: '/admin/edu/course/pay', labelKey: 'eduCoursePay', icon: PayIcon },
-  { href: '/admin/edu/course/platform-log', labelKey: 'eduCoursePlatformLog', icon: LogIcon },
   // 这三页早已实现、接口也在,但从未挂进这份静态清单 ⇒ 管理员只能手敲 URL 才进得去
   // (本仓反复出现的"造好没装车"型:守门 64 / 115 同族)。
   { href: '/admin/edu/class/schedule', labelKey: 'eduScheduleMgr', icon: School },
@@ -407,44 +324,11 @@ export const ADMIN_NAV: AdminNavItem[] = [
   // System 模块扩展
   { href: '/admin/system/login-logs', labelKey: 'systemLoginLogs', icon: History },
   { href: '/admin/system/operation-logs', labelKey: 'systemOperationLogs', icon: FileSearch },
-  { href: '/admin/system/tasks/log', labelKey: 'systemTasksLog', icon: LogIcon },
-  { href: '/admin/roles/auth-user', labelKey: 'rolesAuthUser', icon: UserCheck },
-  { href: '/admin/roles/select-user', labelKey: 'rolesSelectUser', icon: UserPlus },
   // 文件管理
-  { href: '/admin/oss/files', labelKey: 'ossFiles', icon: Files },
   // 定向通知派发
-  { href: '/admin/notification-dispatch', labelKey: 'notificationDispatch', icon: Bell },
   // 官方页面
-  { href: '/admin/contact', labelKey: 'contact', icon: MessageSquare },
-  { href: '/admin/about-us', labelKey: 'aboutUs', icon: FileText },
   // R90: 运营监控 + 教育批阅
-  { href: '/admin/message-overview', labelKey: 'messageOverview', icon: BarChart3 },
-  {
-    href: '/admin/plugins-stats',
-    labelKey: 'pluginsStats',
-    icon: Boxes,
-    dynamicLabel: '插件统计',
-  },
-  { href: '/admin/exam-marking', labelKey: 'examMarking', icon: ClipboardCheck },
   // P1 audit 遗留:试卷管理(未归入分组,保留为扁平 item,路径已修正)
-  {
-    href: '/admin/edu/exam/papers-random',
-    labelKey: 'dashboard',
-    icon: LayoutGrid,
-    dynamicLabel: '随机试卷',
-  },
-  {
-    href: '/admin/edu/exam/papers-manual',
-    labelKey: 'dashboard',
-    icon: FileText,
-    dynamicLabel: '模拟试卷',
-  },
-  {
-    href: '/admin/edu/exam/papers-template',
-    labelKey: 'dashboard',
-    icon: LayoutGrid,
-    dynamicLabel: '试卷模板',
-  },
 ]
 
 export type AdminGroupKey =
@@ -809,7 +693,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         dynamicLabel: 'AI 世界站点',
       },
       // 定价治理台不再单独占用侧栏,从「定价工作台」页内标签进入。
-      // P0-5 模型 API 中转站(2026-07-29 立,5 个入口)
+      // P0-5 模型 API 网关(2026-07-29 立,5 个入口)
       { href: '/admin/relay', labelKey: 'adminRelayOverview', icon: Zap },
       { href: '/admin/relay/models', labelKey: 'adminRelayModels', icon: Package },
       { href: '/admin/relay/key-pool', labelKey: 'adminRelayKeyPool', icon: KeyRound },
@@ -878,7 +762,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       },
       // 数据库备份作业(2026-09-17,4-2 条目 48 管理端补齐)
       { href: '/admin/backup-jobs', labelKey: 'adminBackupJobs', icon: HardDriveDownload },
-      // P0 中转站造血能力对齐批次(2026-07-31 立):模型映射(渠道管理)
+      // P0 网关造血能力对齐批次(2026-07-31 立):模型映射(渠道管理)
       { href: '/admin/relay/channels', labelKey: 'adminRelayModelMappings', icon: Shuffle },
       // P0-20b 参数覆盖规则(2026-08-01 立,转发层 applyParamOps 管理)
       { href: '/admin/relay-param-ops', labelKey: 'relayParamOps', icon: SlidersHorizontal },

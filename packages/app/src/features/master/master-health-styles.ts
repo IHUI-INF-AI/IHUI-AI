@@ -69,11 +69,6 @@ export function createHealthStyles(tk: AppThemeTokens) {
       lineHeight: rnType.badge.lineHeight,
       color: tk.text.secondary,
     },
-    errorText: {
-      fontSize: rnType.badge.size,
-      lineHeight: rnType.badge.lineHeight,
-      color: tk.danger.deepText,
-    },
     retryText: {
       fontSize: rnType.badge.size,
       lineHeight: rnType.badge.lineHeight,
