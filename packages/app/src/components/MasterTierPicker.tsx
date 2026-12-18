@@ -12,7 +12,6 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import {
-  Modal,
   Platform,
   Pressable,
   StyleSheet,
@@ -23,7 +22,7 @@ import {
 import type { ViewStyle } from 'react-native'
 import { Check, ChevronDown, Gauge } from 'lucide-react-native'
 import { STROKE_WIDTH, rnCssDark, rnCssLight, getRnTokens, rnSpacing } from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { AppModal, Tappable } from '@ihui/ui-native'
 import {
   MODEL_TIER_OPTIONS,
   MODEL_TIER_PANEL_HINT,
@@ -158,16 +157,15 @@ export function MasterTierPicker({
         </View>
       </Tappable>
 
-      <Modal
+      <AppModal
         visible={open}
-        transparent
-        animationType="none"
+        variant="none"
         onRequestClose={close}
         statusBarTranslucent
       >
         <View style={styles.modalRoot}>
           <Pressable
-            style={[StyleSheet.absoluteFill]}
+            style={StyleSheet.absoluteFill}
             onPress={close}
             accessibilityLabel="关闭模型档位选择"
           />
@@ -236,7 +234,7 @@ export function MasterTierPicker({
             </View>
           </View>
         </View>
-      </Modal>
+      </AppModal>
     </>
   )
 }

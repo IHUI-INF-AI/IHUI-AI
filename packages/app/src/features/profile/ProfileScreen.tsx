@@ -129,7 +129,7 @@ export function ProfileScreen({
                 accessibilityLabel={t('profile.avatarA11y')}
               >
                 <Avatar
-                  size={56}
+                  size={'xl'}
                   name={user?.nickname || 'U'}
                   source={user?.avatar ? { uri: user.avatar } : undefined}
                   textColor={tk.text.primary}
@@ -137,7 +137,7 @@ export function ProfileScreen({
               </Tappable>
             ) : (
               <Avatar
-                size={56}
+                size={'xl'}
                 name={user?.nickname || 'U'}
                 source={user?.avatar ? { uri: user.avatar } : undefined}
                 textColor={tk.text.primary}

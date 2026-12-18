@@ -174,7 +174,7 @@ export function SettingsScreen({
             <Avatar
               imageTestID="settings-avatar-image"
               fallbackTestID="settings-avatar-fallback"
-              size={48}
+              size={'lg'}
               name={user.nickname}
               source={user.avatar ? { uri: user.avatar } : undefined}
               textColor={tk.text.primary}

@@ -15,7 +15,7 @@ import { AppModal, Button, Tappable } from '@ihui/ui-native'
 import { rnSpacing } from '@ihui/design-tokens'
 
 import { getTokens } from '../../theme/tokens'
-import { EmptyState } from '../../components/ScreenStates'
+import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { TextField } from '../../components/TextField'
@@ -125,9 +125,7 @@ export function TraderScreen({
         {loading ? (
           <Text style={styles.hint}>{t('common.loading')}</Text>
         ) : loadError ? (
-          <Tappable onPress={onRetry} accessibilityRole="button">
-            <ErrorToast message={loadError} />
-          </Tappable>
+          <ErrorState message={loadError} onRetry={onRetry} colorScheme={colorScheme} dense />
         ) : traders.length === 0 ? (
           <EmptyState
             title={t('trader.noTraders')}

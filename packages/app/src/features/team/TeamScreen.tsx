@@ -352,7 +352,7 @@ export function TeamScreen({
                   </View>
                 ) : null}
                 <Avatar
-                  size={44}
+                  size={'md'}
                   name={item.nickname}
                   source={item.avatar ? { uri: item.avatar } : undefined}
                 />
@@ -580,7 +580,7 @@ function TreeNodeRow({
           accessibilityRole={onPressNode ? 'button' : undefined}
         >
           <Avatar
-            size={28}
+            size={'xs'}
             name={displayName}
             source={node.avatar ? { uri: node.avatar } : undefined}
           />
@@ -696,7 +696,13 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       padding: rnSpacingFor.cardPad,
     },
-    avatarBox: { position: 'relative', width: 44, height: 44 },
+    avatarBox: {
+      position: 'relative',
+      width: 44,
+      height: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
     rankBadge: {
       position: 'absolute',
       left: 0,

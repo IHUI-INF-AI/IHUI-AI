@@ -1348,10 +1348,12 @@ const styles = StyleSheet.create({
     gap: MASTER_COMPOSER_SPEC.toolbar.clusterGap,
   },
   /** 停止钮：对齐 Web Stop 天蓝底白图标（不取 destructive 红）。 */
+  // button-exempt: 流式停止钮专属状态色（对齐 Web 天蓝 Stop），共享 Button 暂无 info 实底语义档
   stopInShell: {
     backgroundColor: tokens.stroke.info,
   },
   /** 打断并发送：对齐 Web 紫罗兰底白图标。 */
+  // button-exempt: 流式打断并发送专属状态色（对齐 Web 紫罗兰），共享 Button 暂无该实底语义档
   interruptInShell: {
     backgroundColor: tokens.brandAccent.deep,
   },
@@ -1389,6 +1391,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   // 清除钮（对齐 Web 文本区右上角 Brush，24 方钮、卡片底遮字）：移动端无 hover 常显。
+  // button-exempt: 输入区绝对定位清除钮需用卡片底遮住下方文字，位置与遮字底色由输入区布局决定
   clearInTextRow: {
     position: 'absolute',
     right: MASTER_COMPOSER_SPEC.input.clearRight,

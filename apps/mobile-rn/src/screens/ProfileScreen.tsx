@@ -1191,7 +1191,7 @@ function EditProfileModal({
             accessibilityLabel={t('profileEdit.avatarModalTitle')}
           >
             <Avatar
-              size={72}
+              size={'xl'}
               name={user.nickname || user.username || 'U'}
               source={user.avatar ? { uri: user.avatar } : undefined}
               textColor={tokens.text.primary}
@@ -2763,8 +2763,8 @@ const styles = StyleSheet.create({
   },
   editProfileAvatarBtn: {
     position: 'relative',
-    width: 72,
-    height: 72,
+    width: 64,
+    height: 64,
   },
   editProfileAvatarBadge: {
     position: 'absolute',

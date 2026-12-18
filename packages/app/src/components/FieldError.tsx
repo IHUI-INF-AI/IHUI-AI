@@ -26,6 +26,7 @@ export function FieldError({ message, colorScheme, testID }: FieldErrorProps) {
   const tk = getTokens(colorScheme ?? current)
   const text = typeof message === 'string' ? message.trim() : ''
   if (!text) return null
+  // error-presentation-exempt: 字段级校验错误（错误呈现第三类）唯一文字出口，纯文本无本地错误条容器
   return (
     <Text
       testID={testID}
