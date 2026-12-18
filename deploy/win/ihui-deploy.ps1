@@ -4833,11 +4833,31 @@ if (-not $fetchSource -and -not $lsProbeGot) {
     }
 }
 if (-not $fetchSource) {
-Log "fetch origin main ..."
-$r = Invoke-GitWithTimeout -GitArgs (@($gitNet) + @('-C', $Root, 'fetch', 'origin', 'main')) -TimeoutSec 12
-$r.Output.Trim() | Write-Host
-if ($r.ExitCode -eq 0 -and -not $r.TimedOut -and -not ($r.Output -match 'fatal:|Could not connect|RPC failed|Could not resolve host')) {
-    $fetchSource = 'origin'
+# 2026-12-18 提速(实测省 12s/轮):远端不可达时这段 fetch 要空等满 12s 才回落本机基线。
+# 加一层负缓存:10 分钟内刚失败过就本轮直接跳过,行为与"等满 12s 再回落"完全一致(都走本机已推送基线),
+# 只是不再白等;期间一旦 fetch 成功立刻清标记恢复原路径。
+$fetchFailMarker = Join-Path $Root 'deploy\run\.origin-fetch-fail'
+$skipFetchNow = $false
+if (Test-Path -LiteralPath $fetchFailMarker) {
+    try {
+        if (((Get-Date) - (Get-Item -LiteralPath $fetchFailMarker).LastWriteTime) -lt [TimeSpan]::FromMinutes(10)) { $skipFetchNow = $true }
+    } catch { }
+}
+if ($skipFetchNow) {
+    Log 'origin 10 分钟内刚失败过(负缓存)⇒ 本轮跳过 12s fetch,直接走本机已推送基线'
+} else {
+    Log "fetch origin main ..."
+    $r = Invoke-GitWithTimeout -GitArgs (@($gitNet) + @('-C', $Root, 'fetch', 'origin', 'main')) -TimeoutSec 12
+    $r.Output.Trim() | Write-Host
+    if ($r.ExitCode -eq 0 -and -not $r.TimedOut -and -not ($r.Output -match 'fatal:|Could not connect|RPC failed|Could not resolve host')) {
+        $fetchSource = 'origin'
+        try { Remove-Item -LiteralPath $fetchFailMarker -Force -ErrorAction SilentlyContinue } catch {}
+    } else {
+        try {
+            [void](New-Item -ItemType Directory -Path (Split-Path -Parent $fetchFailMarker) -Force)
+            Set-Content -LiteralPath $fetchFailMarker -Value (Get-Date -Format o) -Encoding utf8
+        } catch {}
+    }
 }
 }
 

@@ -59,6 +59,7 @@ export function AttendanceRulePanel({
   onClassChange?: (v: string) => void
 } = {}) {
   const t = useTranslations('eduAttendance')
+  const tc = useTranslations('common')
   const qc = useQueryClient()
 
   const [innerClassId, setInnerClassId] = React.useState('')
@@ -137,10 +138,10 @@ export function AttendanceRulePanel({
 
         {ruleQuery.error ? (
           <ErrorState
-            message="考勤规则加载失败"
+            message={t('ruleLoadFailed')}
             hint={String((ruleQuery.error as Error).message)}
             onRetry={() => void ruleQuery.refetch()}
-            retryLabel="重试"
+            retryLabel={tc('retry')}
             dense
           />
         ) : rule === null && !ruleQuery.isLoading ? (
@@ -212,7 +213,7 @@ export function AttendanceRulePanel({
         )}
         {saveMutation.error ? (
           <ErrorState
-            message="考勤规则保存失败"
+            message={t('ruleSaveFailed')}
             hint={String((saveMutation.error as Error).message)}
             dense
           />

@@ -528,6 +528,7 @@ function ClassDialog({
 
 export default function SchedulePage() {
   const t = useTranslations('eduSchedule')
+  const tc = useTranslations('common')
   const queryClient = useQueryClient()
   // 2026-10-15 登录态门:未就绪/未登录不发注定 401 的请求,改显登录引导
   const tGate = useTranslations('chatHistory')
@@ -883,7 +884,7 @@ export default function SchedulePage() {
         <ErrorState
           message={t('loadTermsFailed')}
           onRetry={() => void refetchTerms()}
-          retryLabel="重试"
+          retryLabel={tc('retry')}
         />
       </PageShell>
     )
