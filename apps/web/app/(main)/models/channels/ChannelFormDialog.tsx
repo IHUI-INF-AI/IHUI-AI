@@ -137,7 +137,7 @@ export default function ChannelFormDialog({
           <DialogDescription>
             {isEdit
               ? '修改渠道调度参数(API Key 不可改,如需更换请删除重建)'
-              : '添加上游 Key 到中转池,加密存储后仅保留前缀显示'}
+              : '添加上游 Key 到网关 Key 池,加密存储后仅保留前缀显示'}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-3">
