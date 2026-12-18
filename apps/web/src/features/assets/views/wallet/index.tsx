@@ -264,12 +264,12 @@ export default function WalletPage({ focusRedeem = false }: { focusRedeem?: bool
       {!allow ? (
         <AuthGatePrompt message={t('loginRequired')} />
       ) : balanceQ.error ? (
-        <div className="rounded-lg border border-stroke-default bg-destructive/10 p-3 text-body text-destructive">
+        <div className="rounded-lg bg-destructive/10 p-3 text-body text-destructive">
           {(balanceQ.error as Error).message}
         </div>
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="min-w-[160px] min-[640px]:min-w-[200px] flex-1 rounded-lg border border-stroke-default bg-card p-3 text-card-foreground shadow-elevation-md">
+          <div className="min-w-[160px] min-[640px]:min-w-[200px] flex-1 rounded-lg bg-card p-3 text-card-foreground shadow-elevation-md">
             <div className="flex items-center justify-between">
               <span className="text-body text-muted-foreground">{t('balance')}</span>
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10">
@@ -318,7 +318,7 @@ export default function WalletPage({ focusRedeem = false }: { focusRedeem?: bool
       )}
 
       {allow && overview ? (
-        <section className="rounded-lg border border-stroke-default bg-card p-3 text-card-foreground shadow-elevation-md">
+        <section className="rounded-lg bg-card p-3 text-card-foreground shadow-elevation-md">
           <h2 className="section-title-sm">{t('overviewTitle')}</h2>
           <div className="mt-3 grid grid-cols-2 gap-2 min-[640px]:grid-cols-4">
             {[
@@ -341,7 +341,7 @@ export default function WalletPage({ focusRedeem = false }: { focusRedeem?: bool
       {allow && (
         <div
           ref={convertRef}
-          className="rounded-lg border border-stroke-default bg-card p-3 text-card-foreground shadow-elevation-md"
+          className="rounded-lg bg-card p-3 text-card-foreground shadow-elevation-md"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -376,10 +376,7 @@ export default function WalletPage({ focusRedeem = false }: { focusRedeem?: bool
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="section-title">{t('ledgerTitle')}</h2>
-            <div
-              className="flex gap-1 rounded-lg border border-stroke-default bg-muted/30 p-1"
-              role="tablist"
-            >
+            <div className="flex gap-1 rounded-lg bg-muted/30 p-1" role="tablist">
               {[
                 { id: 'balance' as const, label: t('flowTabBalance') },
                 { id: 'commission' as const, label: t('flowTabCommission') },

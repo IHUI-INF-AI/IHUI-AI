@@ -35,15 +35,7 @@ import { EmptyState } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import {
-  Button,
-  buttonForeground,
-  cardSurface,
-  cardSurfaceRaised,
-  Input,
-  Loading,
-  Tappable,
-} from '@ihui/ui-native'
+import { Button, buttonForeground, cardSurface, Input, Loading, Tappable } from '@ihui/ui-native'
 import { FieldError } from '../../components/FieldError'
 export type AgentTeamsDirection = 'out' | 'in' | 'system'
 
@@ -675,8 +667,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     btnDisabled: { opacity: 0.5 },
     teamCard: {
-      // 2026-12-14 收编:原 stroke.subtle 描边保留观感,走 raised 的 subtle 档
-      ...cardSurfaceRaised(tk, 'subtle'),
+      // 2026-12-18 区域容器去描边:改用无边框 cardSurface
+      ...cardSurface(tk),
       padding: rnSpacing['md-loose'],
       gap: rnSpacing.xs,
     },
