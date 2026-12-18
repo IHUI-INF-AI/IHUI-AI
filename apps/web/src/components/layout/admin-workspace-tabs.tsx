@@ -5,7 +5,7 @@
 'use client'
 
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 

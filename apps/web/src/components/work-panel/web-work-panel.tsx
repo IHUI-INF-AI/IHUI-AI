@@ -17,15 +17,13 @@ import {
   X,
   Search,
   ChevronUp,
-  ChevronDown,
   Download,
   Printer,
   ShieldCheck,
   FolderOpen,
   FileText,
-  ExternalLink,
 } from 'lucide-react'
-import { Maximize2, Minimize2 } from '@/components/icons/lucide-safe'
+import { ChevronDown, ExternalLink, Maximize2, Minimize2 } from '@/components/icons/lucide-safe'
 import { toast } from 'sonner'
 import { useWorkPanelStore, normalizeUrl } from '@/stores/work-panel'
 import { useMounted } from '@/hooks/use-mounted'

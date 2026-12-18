@@ -15,7 +15,8 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { CheckCheck, ChevronDown, ChevronRight, Inbox, Loader2, RefreshCw } from 'lucide-react'
+import { CheckCheck, ChevronRight, Inbox, Loader2, RefreshCw } from 'lucide-react'
+import { ChevronDown } from '@/components/icons/lucide-safe'
 
 import { Button, Input, TapTarget } from '@ihui/ui-react'
 import {
