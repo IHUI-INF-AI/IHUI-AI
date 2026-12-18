@@ -2114,7 +2114,7 @@ function Write-TreeFilesByRename {
         param([string]$Rel, [string]$Blob)
         $abs = Join-Path $Wt $Rel
         if (Test-Path -LiteralPath $abs) {
-            $cur = @(& git @gitFace -C $Root -c core.longpaths=true hash-object -- $abs 2>&1)
+            $cur = @(& git @gitFace -C $Root -c core.longpaths=true hash-object --no-filters -- $abs 2>&1)
             if ($LASTEXITCODE -eq 0 -and "$($cur[0])".Trim() -eq $Blob) { $script:__wtrSame = $script:__wtrSame + 1; return $true }
         }
         $dir = Split-Path -Parent $abs
@@ -2228,7 +2228,7 @@ function Sync-CleanBuildSourceIncremental {
         $hbad = 0
         for ($i = 0; $i -lt $abs.Count; $i += 50) {
             $slice = @($abs[$i..([Math]::Min($i + 49, $abs.Count - 1))])
-            $h = @(& git @gitFace -C $Root hash-object -- @slice 2>&1)
+            $h = @(& git @gitFace -C $Root hash-object --no-filters -- @slice 2>&1)
             if ($LASTEXITCODE -ne 0) { $hbad++; Log "[clean-out] 增量同步校验失败:hash-object exit=$LASTEXITCODE : $($h -join ' / ')"; break }
             $got += @($h | ForEach-Object { "$_".Trim() })
         }
