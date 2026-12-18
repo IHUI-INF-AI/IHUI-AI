@@ -22,7 +22,7 @@ import { useMasterHealth } from '@/hooks/use-master-health'
 import { useMasterPendingCount } from '@/hooks/use-master-pending-count'
 import { useMasterRunPulse } from '@/hooks/use-master-run-pulse'
 import { useAiPanelStore } from '@/stores/ai-panel'
-import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
+import { useMasterLayerEscape } from '@/components/master/use-master-layer-escape'
 
 const MOBILE_MORE_OVERLAY_ID = 'master-mobile-more-menu'
 
@@ -79,23 +79,18 @@ export default function MobileMasterPage() {
     if (useAiPanelStore.getState().open) useAiPanelStore.setState({ open: false })
   }, [hydrated])
 
-  // 「更多」菜单：点外面或按 Esc 收起（Esc 把焦点还给触发器）；入层栈避免连带关闭其它浮层。
+  // 「更多」菜单：点外面或按 Esc 收起（Esc 把焦点还给触发器）；Esc 只退本层。
+  useMasterLayerEscape(moreOpen, MOBILE_MORE_OVERLAY_ID, () => {
+    setMoreOpen(false)
+    moreButtonRef.current?.focus()
+  })
   useEffect(() => {
     if (!moreOpen) return
-    pushOverlay(MOBILE_MORE_OVERLAY_ID)
     const onPointerDown = (event: PointerEvent) => {
       if (moreRef.current?.contains(event.target as Node)) return
       setMoreOpen(false)
     }
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        if (!isTopOverlay(MOBILE_MORE_OVERLAY_ID)) return
-        event.preventDefault()
-        event.stopPropagation()
-        setMoreOpen(false)
-        moreButtonRef.current?.focus()
-        return
-      }
       // 菜单打开后焦点在别处时，方向键不归这个菜单管。
       if (!moreRef.current?.contains(document.activeElement)) return
       if (moveMenuFocus(moreMenuRef.current, event.key)) event.preventDefault()
@@ -105,7 +100,6 @@ export default function MobileMasterPage() {
     return () => {
       document.removeEventListener('pointerdown', onPointerDown)
       document.removeEventListener('keydown', onKeyDown)
-      popOverlay(MOBILE_MORE_OVERLAY_ID)
     }
   }, [moreOpen])
 
