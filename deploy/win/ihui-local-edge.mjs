@@ -453,6 +453,15 @@ function serveJsBundle(req, res, started) {
   }
 }
 
+function pruneFlightCache() {
+  if (flightCache.size <= FLIGHT_CACHE_MAX_ENTRIES) return
+  const cutoff = Date.now() - FLIGHT_CACHE_PROTECT_MS
+  for (const [key, value] of flightCache) {
+    if (flightCache.size <= FLIGHT_CACHE_MAX_ENTRIES) break
+    if ((value.createdAt || 0) <= cutoff) flightCache.delete(key)
+  }
+}
+
 function registerFlightAsset(scriptBody) {
   const raw = Buffer.from(scriptBody, 'utf8')
   const name = `flight-${crypto.createHash('sha1').update(raw).digest('hex').slice(0, 12)}.js`
@@ -464,7 +473,8 @@ function registerFlightAsset(scriptBody) {
       },
     })
     const gz = zlib.gzipSync(raw, { level: 9 })
-    flightCache.set(name, { raw, br, gz })
+    flightCache.set(name, { raw, br, gz, createdAt: Date.now() })
+    pruneFlightCache()
   }
   return name
 }
@@ -2692,12 +2702,20 @@ const apiCache = new Map()
 const apiInflight = new Map()
 let apiCacheBytes = 0
 
+// R28：根路径公共 JSON 资产（非 /api 前缀）同样纳入微缓存。上游已声明 public + s-maxage + stale-while-revalidate，
+// 但只有兜到这层才不会被 Next 重建后的冷缓存拖到 1-3 秒，且顺带拿到 Brotli 预压缩。
+const API_CACHE_EXTRA_JSON_RE = /^\/(?:github-stars|downloads)\.json(?:\?|$)/
+const FLIGHT_CACHE_MAX_ENTRIES = 64
+// HTML 缓存最长 stale 窗口 30 分钟：比它更老的 flight 包不会再被任何缓存 HTML 引用，才允许淘汰。
+const FLIGHT_CACHE_PROTECT_MS = 45 * 60 * 1000
+
 function publicApiCacheKey(req) {
   if (req.method !== 'GET' || req.headers.range) return null
   const url = String(req.url || '')
-  if (!url.startsWith('/api/') || url.length > 1024) return null
+  const isApi = url.startsWith('/api/')
+  if ((!isApi && !API_CACHE_EXTRA_JSON_RE.test(url)) || url.length > 1024) return null
   // 登录态 / 管理端 / 计费 / AI / 实时推送接口一律不碰
-  if (/^\/api\/(?:auth|admin|user|account|billing|pay|orders|chat|ai|ws)(?:\/|$)/i.test(url)) return null
+  if (isApi && /^\/api\/(?:auth|admin|user|account|billing|pay|orders|chat|ai|ws)(?:\/|$)/i.test(url)) return null
   const origin = String(req.headers.origin || '')
   const lang = String(req.headers['accept-language'] || '')
   return `${url}${API_CACHE_SEP}${origin}${API_CACHE_SEP}${lang}`
