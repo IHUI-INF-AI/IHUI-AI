@@ -712,7 +712,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             summary: 'API 订阅、账单与用量计费。',
             href: '/developer/billing',
             pages: [
-              p('API 订阅包', '/developer/relay/subscriptions'),
+              p('API 订阅包', '/purchase?tab=subscribe'),
             ],
           },
         ],
@@ -819,7 +819,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
               p('网关', '/developer/relay'),
               p('API 密钥', '/developer/relay/keys'),
               p('API 用量', '/developer/relay/usage'),
-              p('API 订阅包', '/developer/relay/subscriptions'),
+              p('API 订阅包', '/purchase?tab=subscribe'),
             ],
           },
           {

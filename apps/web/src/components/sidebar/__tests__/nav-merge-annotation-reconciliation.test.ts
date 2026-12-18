@@ -52,7 +52,6 @@ const HEAD_ADVANCED_DIRECT: Record<NavAdvancedTier, string[]> = {
     '/developer',
     '/developer/api-docs',
     '/developer/relay',
-    '/developer/relay/subscriptions',
     '/developer/webhooks',
   ],
   relayOps: [

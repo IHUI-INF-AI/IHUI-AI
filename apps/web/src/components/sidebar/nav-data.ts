@@ -495,12 +495,8 @@ export const DEVELOPER_HUB_ITEMS: NavItem[] = [
   { href: '/developer/relay', labelKey: 'developerRelay', icon: Zap },
   { href: '/developer/relay/keys', labelKey: 'developerRelayKeys', icon: KeyRound },
   { href: '/developer/relay/usage', labelKey: 'developerRelayUsage', icon: Activity },
-  // P0 API 订阅包产品化(2026-07-31 立):3 档 API 订阅方案(Starter/Pro/Enterprise)
-  {
-    href: '/developer/relay/subscriptions',
-    labelKey: 'developerRelaySubscriptions',
-    icon: CreditCard,
-  },
+  // 2026-12-19 页面治理：原 /developer/relay/subscriptions 订阅页与 /purchase(订阅/充值双 Tab)重复，
+  // 功能已合并到 /purchase?tab=subscribe，旧页直接删除、不再保留入口。
   // 低频开发者工具(原「开发者工具」折叠子菜单 14 项,收敛后摊平进本清单)
   ...DEVELOPER_TOOLS_CHILDREN,
   // 2026-12-17 页面治理(零入口孤儿页补登记):以下 3 个开发者域真实可用页面原先全站 0 入口。

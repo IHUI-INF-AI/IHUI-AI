@@ -386,7 +386,6 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
       'developer/relay',
       'developer/relay/benefits',
       'developer/relay/keys',
-      'developer/relay/subscriptions',
       'developer/relay/usage',
       'developer/sandbox',
       'developer/versions',
