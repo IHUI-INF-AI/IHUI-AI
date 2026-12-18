@@ -18028,7 +18028,8 @@
       "selectAll": "전체 선택",
       "singleDelete": "삭제",
       "subtitle": "지식베이스 문서 일괄 관리",
-      "title": "지식베이스 관리"
+      "title": "지식베이스 관리",
+      "loginRequired": "로그인 후 지식 문서를 확인하세요"
     },
     "upload": {
       "charCount": "{count}자",
