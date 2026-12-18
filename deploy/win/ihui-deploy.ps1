@@ -728,8 +728,27 @@ function Restart-IhuiService {
     $nssm = Get-NssmExe
     try {
         if ($nssm) {
-            $o = (& $nssm restart $Name 2>&1 | Out-String).Trim()
-            Log "  重启 $Name(nssm rc=$LASTEXITCODE)$(if ($o) { " 输出=$o" } else { '' })"
+            # 2026-12-18 提速:实测 nssm restart 在 STOP_PENDING 时直接 rc=1 且不补启(每轮白等
+            # 10s 探测 + 10s 间隔 + 第 2 次重启 = ~23s)。改为显式 stop → 等 SCM Stopped → start,
+            # 既保留完整启停语义,又消除 STOP_PENDING 假失败。
+            $svcNow = Get-Service -Name $Name -ErrorAction SilentlyContinue
+            if ($svcNow -and $svcNow.Status -ne 'Stopped') {
+                $o = (& $nssm stop $Name 2>&1 | Out-String).Trim()
+                Log "  停止 $Name(nssm rc=$LASTEXITCODE)"
+                $deadline = (Get-Date).AddSeconds(20)
+                $stopped = $false
+                while ((Get-Date) -lt $deadline) {
+                    Start-Sleep -Milliseconds 250
+                    $svcNow = Get-Service -Name $Name -ErrorAction SilentlyContinue
+                    if (-not $svcNow -or $svcNow.Status -eq 'Stopped') { $stopped = $true; break }
+                }
+                if (-not $stopped) {
+                    Log "WARN  停止 $Name 超时未达 Stopped(当前状态=$(if ($svcNow) { $svcNow.Status } else { 'missing' }))"
+                    return $false
+                }
+            }
+            $o = (& $nssm start $Name 2>&1 | Out-String).Trim()
+            Log "  启动 $Name(nssm rc=$LASTEXITCODE)"
             return ($LASTEXITCODE -eq 0)
         }
         Restart-Service -Name $Name -Force -ErrorAction Stop
