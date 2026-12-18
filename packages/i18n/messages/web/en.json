@@ -24425,35 +24425,6 @@
     "lightMode": "Light"
   },
   "title": "Admin Dashboard",
-  "tokenValue": {
-    "colAgent": "Agent",
-    "colAmount": "Amount",
-    "colModel": "Model",
-    "colTime": "Time",
-    "colToken": "Token",
-    "currentBalance": "Current Balance",
-    "range30d": "Last 30 days",
-    "range7d": "Last 7 days",
-    "rangeCustom": "Custom",
-    "rangeToday": "Today",
-    "subtitle": "View Value Apply Recordand Balance",
-    "title": "I Value",
-    "totalEarned": "Total Earned",
-    "totalUsed": "Total Used",
-    "balanceLabel": "Current balance",
-    "frozen": "Frozen",
-    "totalCost": "Total spent",
-    "packagesTitle": "Top-up packages",
-    "popular": "Popular",
-    "tokenUnit": "Token",
-    "bonus": "Bonus",
-    "recordsTitle": "Records",
-    "empty": "No records",
-    "tab": {
-      "recharge": "Recharge",
-      "cost": "Usage"
-    }
-  },
   "toolsPdfSplitPage": {
     "bookmarksHint": "Will automatically split into multiple files based on the PDF's built-in bookmarks (level 1).",
     "description": "Split a PDF into multiple files by page range, fixed page count, or bookmarks",
@@ -25149,7 +25120,10 @@
     "convertMinHint": "Minimum 100 points (¥1)",
     "convertAlreadyDone": "This conversion request was already processed; no duplicate charge was made",
     "convertSuccess": "Converted to {points} AI points; current point balance {balance}",
-    "convertFailed": "Conversion failed, please try again later"
+    "convertFailed": "Conversion failed, please try again later",
+    "permanent": "Permanent balance",
+    "dailyCredit": "Today's credit",
+    "balanceAfter": "Balance after"
   },
   "withdrawals": {
     "allStatus": "All Status",
@@ -25928,20 +25902,6 @@
     "amount": "Amount",
     "empty": "No orders",
     "noMore": "No more"
-  },
-  "pointHistory": {
-    "title": "Points detail",
-    "empty": "No points records",
-    "balance": "Balance"
-  },
-  "pointsRecord": {
-    "tabAll": "All",
-    "tabEarn": "Earned",
-    "tabSpend": "Spent",
-    "title": "Points records",
-    "balance": "Points balance",
-    "empty": "No points records",
-    "balanceAfter": "Balance after"
   },
   "privacy": {
     "sectionData": "Data collection",

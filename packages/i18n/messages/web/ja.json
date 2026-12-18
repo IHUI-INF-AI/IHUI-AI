@@ -24249,35 +24249,6 @@
     "lightMode": "ライト模式"
   },
   "title": "管理ダッシュボード",
-  "tokenValue": {
-    "colAgent": "Agent",
-    "colAmount": "数量",
-    "colModel": "モデル",
-    "colTime": "時間",
-    "colToken": "Token",
-    "currentBalance": "現在の残高",
-    "range30d": "過去30日",
-    "range7d": "過去7日",
-    "rangeCustom": "カスタム",
-    "rangeToday": "今日",
-    "subtitle": "せると",
-    "title": "トークンチャージ",
-    "totalEarned": "累計獲得",
-    "totalUsed": "累計使用",
-    "balanceLabel": "現在の残高",
-    "frozen": "凍結",
-    "totalCost": "累計消費",
-    "packagesTitle": "チャージプラン",
-    "popular": "人気",
-    "tokenUnit": "Token",
-    "bonus": "贈呈",
-    "recordsTitle": "消費履歴",
-    "empty": "記録はありません",
-    "tab": {
-      "recharge": "チャージ",
-      "cost": "消費"
-    }
-  },
   "toolsPdfSplitPage": {
     "bookmarksHint": "PDF の組み込みブックマーク（レベル 1）に基づいて自動的に複数ファイルに分割します。",
     "description": "PDF をページ範囲、固定ページ数、またはブックマークで複数ファイルに分割します",
@@ -24973,7 +24944,10 @@
     "convertMinHint": "最小 100ポイント（¥1）",
     "convertAlreadyDone": "この交換リクエストは処理済みです（重複請求なし）",
     "convertSuccess": "{points} AIポイントを交換しました。現在のポイント残高: {balance}",
-    "convertFailed": "交換に失敗しました。後ほど再度お試しください"
+    "convertFailed": "交換に失敗しました。後ほど再度お試しください",
+    "permanent": "永久残高",
+    "dailyCredit": "本日の付与",
+    "balanceAfter": "変更後の残高"
   },
   "withdrawals": {
     "allStatus": "すべてのステータス",
@@ -25752,20 +25726,6 @@
     "amount": "金額",
     "empty": "注文はありません",
     "noMore": "これ以上ありません"
-  },
-  "pointHistory": {
-    "title": "ポイント明細",
-    "empty": "ポイント記録はありません",
-    "balance": "残高"
-  },
-  "pointsRecord": {
-    "tabAll": "すべて",
-    "tabEarn": "獲得",
-    "tabSpend": "支出",
-    "title": "ポイント記録",
-    "balance": "ポイント残高",
-    "empty": "ポイント記録はありません",
-    "balanceAfter": "変動後残高"
   },
   "privacy": {
     "sectionData": "データ収集",
