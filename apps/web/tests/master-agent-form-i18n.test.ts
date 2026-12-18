@@ -238,6 +238,9 @@ const LOCALIZED_FILES = [
   'src/components/memory/MemoryTypeFilter.tsx',
   'src/lib/asset-summary.ts',
   'app/(main)/assets/page.tsx',
+  'app/(main)/remote/components/remote-header-bar.tsx',
+  'app/(main)/remote/components/remote-floating-panel.tsx',
+  'app/(main)/remote/components/remote-session-panel.tsx',
 ] as const
 
 /** 去掉行注释、块注释与 JSX 注释，只留下会真正渲染出去的代码。 */
