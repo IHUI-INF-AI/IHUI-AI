@@ -228,6 +228,8 @@ export function SearchInput({
   const tokens = getRnTokens(colorScheme)
   const [isVoiceMode, setIsVoiceMode] = useState(false)
   const [isRecording, setIsRecording] = useState(false)
+  // 「取消」的悬停底色(仅 Web 会有 hover 事件,RN 上恒为 false 不落样式)
+  const [closeHovered, setCloseHovered] = useState(false)
   const longPressTriggeredRef = useRef(false)
   const lastVoiceTextRef = useRef<string | undefined>(undefined)
 
@@ -274,6 +276,25 @@ export function SearchInput({
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [panelOpen, setPanelOpen])
+
+  // Esc 关闭后焦点回退(Web/扩展):面板是 Modal 浮层,收起时里面的输入框随之卸载,
+  // 焦点会掉回 document.body —— 键盘用户按 Esc 收面板后得从页首重新 Tab 一大圈才能回到触发按钮。
+  // 打开前记住当时的焦点元素,关闭后还给它(元素已卸载/被导航走就什么也不做)。
+  const returnFocusRef = useRef<HTMLElement | null>(null)
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return
+    if (panelOpen) {
+      const active = document.activeElement
+      returnFocusRef.current =
+        active instanceof HTMLElement && active !== document.body ? active : null
+      return
+    }
+    const target = returnFocusRef.current
+    returnFocusRef.current = null
+    // 面板关掉时把悬停底色清掉:不然下次打开,「取消」会顶着一块没人在悬停的底色
+    setCloseHovered(false)
+    if (target && target.isConnected) target.focus?.()
+  }, [panelOpen])
 
   // 面板是全站唯一的顶部浮层:任何一个搜索框把它打开,页面上其他搜索条都得让位。
   // 只靠自己的 panelOpen 只能藏自己那一条 —— /search 这类"顶栏按钮 + 页内条"的页面
@@ -561,8 +582,17 @@ export function SearchInput({
               {trailingSlot}
             </View>
             <Tappable
-              style={styles.panelClose}
+              style={[
+                styles.panelClose,
+                // Web hover 反馈:面板里唯一一个文字按钮,悬停时给一层浅底
+                // (按压反馈由 Tappable 默认的 0.6 淡出承担,两者不冲突)
+                closeHovered && Platform.OS === 'web'
+                  ? { backgroundColor: tokens.surface.muted }
+                  : null,
+              ]}
               onPress={() => setPanelOpen(false)}
+              onHoverIn={() => setCloseHovered(true)}
+              onHoverOut={() => setCloseHovered(false)}
               accessibilityRole="button"
               accessibilityLabel="关闭搜索"
             >
