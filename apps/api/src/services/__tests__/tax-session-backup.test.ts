@@ -56,7 +56,7 @@ describe('税局会话独立保活加密备份', () => {
     expect(raw).not.toContain('token-value')
     expect(raw).not.toContain('91220100MAE51LM0XE')
     const got = readTaxSessionBackup(file, 'admin')
-    expect(got?.credentials.cookies[0]?.value).toBe('token-value')
+    expect(got?.credentials.cookies?.[0]?.value).toBe('token-value')
     expect(readTaxSessionBackup(file, 'other-user')).toBeNull()
     writeFileSync(file, raw.replace(/"ciphertext":"[^"]+"/, '"ciphertext":"AAAA"'), 'utf8')
     expect(readTaxSessionBackup(file, 'admin')).toBeNull()
