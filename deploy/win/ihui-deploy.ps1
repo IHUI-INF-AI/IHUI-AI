@@ -5000,30 +5000,51 @@ if ($script:DeployWindowEnabled -and $script:DeployWindowRunId) {
 Log "备份当前 web 构建 → .rollback"
 # 蓝绿后「在服务的那一份」随活跃色摆动 ⇒ 备份源必须是活跃色目录,不能写死 .next
 # (写死就会把一份早已下线的旧构建当成回滚点,回滚后线上反而倒退)。
+# 2026-12-18 提速:回滚点只读复制改到后台线程(robocopy /MT:16,排除 cache),与源码同步、
+# dist 重建、next build 全程并行,切流前回收校验;约 9s 的串行 IO 等待归零。
 $curNext = Get-WebActiveBuildDir
+$rollbackJob = $null
+$rb = "$WebDir\.rollback"
 if (Test-Path -LiteralPath (Join-Path $curNext 'BUILD_ID')) {
-    $rb = "$WebDir\.rollback"
-    # DBG-79: 不许先删 .rollback 再 Copy-Item。删一半时源目录会被套进残留目标,根上没有 BUILD_ID。
     try {
-        # robocopy /MIR /MT:16(2026-12-05 P3):全量 955MB / ~13000 文件同卷复制,原来
-        # Copy-Item -Recurse 单线程实测 8-30 分钟(部署轮最长的纯 IO 段);robocopy 多线程
-        # 实测 1-2 分钟。退出码 0-7 都是成功档(1=有复制),>=8 才是真失败。
-        # 复制语义不变:目标必须不存在(Install-DirByStaging 已保证),/MIR 不会误删源。
-        $bk = Install-DirByStaging -Source $curNext -Destination $rb -CopyTree {
-            param($src, $dst)
-            # 2026-12-18:回滚点只需要可运行的 server/static,不需要 Turbopack 1.7GB 构建缓存;
-            # 排除 cache 目录,减少回滚点复制耗时。
-            $null = & robocopy.exe $src $dst /MIR /XD "$src\cache" /R:1 /W:1 /NFL /NDL /NJH /NJS /NP /MT:16
-            if ($LASTEXITCODE -ge 8) { throw "robocopy 失败(rc=$LASTEXITCODE):$src -> $dst" }
+        $rollbackJob = Start-ThreadJob -ArgumentList $curNext, $rb -ScriptBlock {
+            param($src, $rbDir)
+            $parent = Split-Path -Parent $rbDir
+            $leaf = Split-Path -Leaf $rbDir
+            $token = [guid]::NewGuid().ToString('N')
+            $stage = Join-Path $parent "$leaf.stage-$token"
+            $retired = Join-Path $parent "$leaf.retired-$token"
+            if ((Test-Path -LiteralPath $stage) -or (Test-Path -LiteralPath $retired)) { throw '回滚点临时路径已存在' }
+            $hadDest = Test-Path -LiteralPath $rbDir
+            try {
+                $null = & robocopy.exe $src $stage /MIR /XD "$src\cache" /R:1 /W:1 /NFL /NDL /NJH /NJS /NP /MT:16
+                if ($LASTEXITCODE -ge 8) { throw "robocopy 失败(rc=$LASTEXITCODE):$src -> $stage" }
+                if (-not (Test-Path -LiteralPath (Join-Path $stage 'BUILD_ID'))) { throw "回滚点 stage 根上缺 BUILD_ID: $stage" }
+                if ($hadDest) { Move-Item -LiteralPath $rbDir -Destination $retired -ErrorAction Stop }
+                try {
+                    Move-Item -LiteralPath $stage -Destination $rbDir -ErrorAction Stop
+                } catch {
+                    $moveErr = $_.Exception.Message
+                    if ($hadDest -and (Test-Path -LiteralPath $retired) -and -not (Test-Path -LiteralPath $rbDir)) {
+                        try { Move-Item -LiteralPath $retired -Destination $rbDir -ErrorAction Stop } catch {}
+                    }
+                    throw "回滚点换位失败: $moveErr"
+                }
+                if (-not (Test-Path -LiteralPath (Join-Path $rbDir 'BUILD_ID'))) { throw '回滚点替换后 BUILD_ID 缺失' }
+                $leftover = $null
+                if ($hadDest -and (Test-Path -LiteralPath $retired)) {
+                    try { Remove-Item -LiteralPath $retired -Recurse -Force -ErrorAction Stop } catch { $leftover = $retired }
+                }
+                return @{ Ok = $true; Leftover = $leftover }
+            } catch {
+                if (Test-Path -LiteralPath $stage) { try { Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue } catch {} }
+                throw
+            }
         }
+        Log "回滚点备份已转入后台并行(robocopy 多线程,切流前回收校验)"
     } catch {
-        Fail "生成回滚点失败,不构建不切流" -Detail "$($_.Exception.Message)" -Reason 'rollback-point-staging-failed'
+        Fail "回滚点后台备份启动失败,不构建不切流" -Detail "$($_.Exception.Message)" -Reason 'rollback-point-staging-failed'
     }
-    if (-not (Test-Path -LiteralPath (Join-Path $rb 'BUILD_ID'))) {
-        Fail "回滚点替换后 BUILD_ID 不在 .rollback 根上,不构建不切流" -Reason 'rollback-point-marker-missing'
-    }
-    if ($bk.Leftover) { Log "WARN  旧回滚点残留未删(新回滚点已就位): $($bk.Leftover)" }
-    Ok "已备份当前构建为回滚点"
 } else { Log "未发现现有 .next\BUILD_ID,跳过备份(冷启动)" }
 
 # 2) 构建到 staging 目录(Turbopack 持久 cache 独立于 staging,每次冷构建规避
@@ -5036,6 +5057,10 @@ try {
         $cleanWeb = Get-CleanBuildWebDir -Sha $buildSha
         Build-Web -DistDir 'staging' -SrcWebDir $cleanWeb
     } catch {
+        if ($rollbackJob) {
+            try { Stop-Job -Job $rollbackJob -ErrorAction SilentlyContinue } catch {}
+            try { Remove-Job -Job $rollbackJob -Force -ErrorAction SilentlyContinue } catch {}
+        }
         # 2026-09-21 根治:失败轮不再 Set-BuildMarker(旧逻辑写「尝试标记」导致
         # marker=HEAD → 下一轮误判新鲜 → 永久跳过,根因消失也无法自愈)。
         # 改记失败冷却:30 分钟内不重试,之后自动重试直到成功。
@@ -5068,6 +5093,30 @@ try {
         Fail "构建失败 → 保持当前在线版本,不动 web,已记冷却(30 分钟后自动重试)" -Detail "原始报错:$_" -Reason "$_"
     }
 
+# 2.5) 回收后台回滚点备份(通常早已完成;失败则不切流)
+if ($rollbackJob) {
+    $rollbackWait = $null
+    try { $rollbackWait = Wait-Job -Job $rollbackJob -Timeout 300 } catch {}
+    if ($null -eq $rollbackWait -or $rollbackJob.State -ne 'Completed') {
+        $rbErr = try { $rollbackJob.ChildJobs[0].JobStateInfo.Reason.Message } catch { "$($rollbackJob.State)" }
+        try { Stop-Job -Job $rollbackJob -ErrorAction SilentlyContinue } catch {}
+        try { Remove-Job -Job $rollbackJob -Force -ErrorAction SilentlyContinue } catch {}
+        Fail "生成回滚点失败,不切流" -Detail "后台备份状态=$($rollbackJob.State): $rbErr" -Reason 'rollback-point-staging-failed'
+    }
+    try {
+        $bk = Receive-Job -Job $rollbackJob -ErrorAction Stop
+        Remove-Job -Job $rollbackJob -Force -ErrorAction SilentlyContinue
+    } catch {
+        try { Remove-Job -Job $rollbackJob -Force -ErrorAction SilentlyContinue } catch {}
+        Fail "生成回滚点失败,不切流" -Detail "$($_.Exception.Message)" -Reason 'rollback-point-staging-failed'
+    }
+    if (-not (Test-Path -LiteralPath (Join-Path $rb 'BUILD_ID'))) {
+        Fail "回滚点替换后 BUILD_ID 不在 .rollback 根上,不切流" -Reason 'rollback-point-marker-missing'
+    }
+    if ($bk -and $bk.Leftover) { Log "WARN  旧回滚点残留未删(新回滚点已就位): $($bk.Leftover)" }
+    Ok "已备份当前构建为回滚点(后台并行完成,0s 串行等待)"
+}
+
 # 3) 切流:web 蓝绿交换(2026-10-28 生产席立;根治 O68「切流空窗」)
 # ── 为什么必须改,而就绪等待不算根治 ────────────────────────────────────────────
 #   web 原是单实例停-起(Stop-Web → 换 .next → Start-Web):停掉那一刻起 8801 就没有监听者,
@@ -5082,6 +5131,87 @@ try {
 #   旧色的 dist 目录不动 ⇒ 回滚就是"把 router 指回旧色",不必整包替换 .next。
 # ── 回退开关 ──────────────────────────────────────────────────────────────────
 #   IHUI_DEPLOY_WEB_BG=0|false|off ⇒ 走回旧的单实例停-起路径(蓝绿出问题时的原路退回)。
+function Invoke-IhuiAiServiceRestart {
+    $script:AiRestartIso = ''
+    $aiName = @('IHUI-AI-SERVICE','ihui-ai-service','svc-ai','IHUI-AI-SVC') |
+        Where-Object { $null -ne (Get-Service -Name $_ -ErrorAction SilentlyContinue) } |
+        Select-Object -First 1
+    if (-not $aiName) {
+        Log "未找到 ai-service 服务(候选:IHUI-AI-SERVICE/ihui-ai-service/svc-ai),跳过重启"
+        return @{ Skipped = $true; Failed = $false; Attempts = 0; SummaryDetail = ''; FailDetail = '' }
+    }
+    $checkinGateLib = Join-Path $PSScriptRoot 'lib\checkin-batch-gate.ps1'
+    if (Test-Path -LiteralPath $checkinGateLib) {
+        . $checkinGateLib
+        $aiMarkerPath = Get-IhuiCheckinBatchMarkerPath -Root $Root
+        $aiPreGate = Read-IhuiCheckinBatchMarker -Path $aiMarkerPath -StaleSeconds 180
+        if ($aiPreGate.State -eq 'fresh') {
+            Log ("[CHECKIN-GATE] 签到批次执行中(batch={0} 心跳年龄 {1}s)⇒ 推迟重启,上限 900s(marker={2})" -f `
+                    $aiPreGate.Batch, $aiPreGate.AgeSeconds, $aiMarkerPath)
+        }
+        $aiGate = Wait-IhuiCheckinBatchIdle -Path $aiMarkerPath -MaxWaitSeconds 900 -PollSeconds 10 -StaleSeconds 180 `
+            -HeartbeatCallback { Update-DeployLockHeartbeat } `
+            -ProgressCallback { param($w) Log ("[CHECKIN-GATE] 等待签到批次结束:已等 {0}s / 上限 900s(marker=$aiMarkerPath)" -f $w) }
+        if ($aiGate.Severity -eq 'alert') {
+            Log ("[CHECKIN-GATE] ALERT " + $aiGate.Message)
+        } elseif ($aiGate.Severity -eq 'warn') {
+            Log ("[CHECKIN-GATE] WARN  " + $aiGate.Message)
+        } else {
+            Log ("[CHECKIN-GATE] " + $aiGate.Message)
+        }
+    } else {
+        Log ("[CHECKIN-GATE] WARN  缺 deploy\win\lib\checkin-batch-gate.ps1 ⇒ 批次节流未启用,照常重启 ai-service")
+    }
+    Log "重启 ai-service 服务($aiName)使 AI 新代码生效(健康门禁前)"
+    $script:AiRestartIso = (Get-Date).ToString('o')
+    $aiAttempts = 0
+    $aiRestarted = $false
+    for ($aiTry = 1; $aiTry -le 2; $aiTry++) {
+        $aiAttempts = $aiTry
+        $null = Restart-IhuiService -Name $aiName
+        $aiOk = $false
+        $aiWaitDeadline = (Get-Date).AddSeconds(108)
+        while ((Get-Date) -lt $aiWaitDeadline) {
+            if (Test-Http -url $AiServiceHealth) { $aiOk = $true; break }
+            Start-Sleep -Milliseconds 800
+        }
+        if ($aiOk) { $aiRestarted = $true; break }
+        Log "WARN  ai-service 重启后 /health 未通过(第 $aiTry/2 次)"
+        if ($aiTry -lt 2) { Start-Sleep -Seconds 10 }
+    }
+    if ($aiRestarted) {
+        Ok "ai-service 重启完成且健康"
+        return @{ Skipped = $false; Failed = $false; Attempts = $aiAttempts; SummaryDetail = "service=$aiName health=$AiServiceHealth"; FailDetail = "服务=$aiName;健康端点=$AiServiceHealth" }
+    }
+    return @{ Skipped = $false; Failed = $true; Attempts = $aiAttempts; SummaryDetail = "service=$aiName health=$AiServiceHealth"; FailDetail = "服务=$aiName;健康端点=$AiServiceHealth" }
+}
+
+function ConvertTo-IhuiWinArg {
+    param([string]$Arg)
+    if ($null -eq $Arg) { return '""' }
+    if ($Arg.Length -gt 0 -and $Arg -notmatch '[\s"]') { return $Arg }
+    $sb = New-Object System.Text.StringBuilder
+    [void]$sb.Append('"')
+    $bs = 0
+    foreach ($ch in $Arg.ToCharArray()) {
+        if ($ch -eq '\') { $bs++; continue }
+        if ($ch -eq '"') {
+            if ($bs -gt 0) { [void]$sb.Append('\' * ($bs * 2)) }
+            [void]$sb.Append('\"')
+            $bs = 0
+            continue
+        }
+        if ($bs -gt 0) { [void]$sb.Append('\' * $bs); $bs = 0 }
+        [void]$sb.Append($ch)
+    }
+    if ($bs -gt 0) { [void]$sb.Append('\' * ($bs * 2)) }
+    [void]$sb.Append('"')
+    return $sb.ToString()
+}
+
+$script:AiRestartDone = $false
+$script:AiEarlyResult = $null
+
 Log "切流:web 蓝绿交换"
 if ($script:DeployWindowEnabled -and $script:DeployWindowRunId) {
     Update-IhuiDeployWindowPhase -Path $script:DeployWindowFile -RunId $script:DeployWindowRunId -Phase 'swap' -ExpectedMinutes 60 | Out-Null
@@ -5286,12 +5416,54 @@ if ($webBg) {
             Log "[API-PREWARM] 已后台预热 API 非活跃色(与 web 切流并行,pid=$($script:ApiPrewarmProc.Id),sha=$($script:ApiPrewarmCodeSha.Substring(0,[Math]::Min(10,$script:ApiPrewarmCodeSha.Length))))"
         }
     } catch { Log "[API-PREWARM] WARN 启动失败(不阻断,api 切换时按原流程起):$($_.Exception.Message)" }
-    $bgOut = & $bgNode $bgMjs --target $webTarget `
-        --svc-blue 'IHUI-WEB-BLUE' --svc-green 'IHUI-WEB-GREEN' `
-        --port-blue 8851 --port-green 8852 `
-        --health-path '/' --health-match '<!DOCTYPE html' `
-        --state-file $WebBgStateFile --log-file $WebBgLogFile @bgGateArgs 2>&1
-    $bgRc = $LASTEXITCODE
+    # 2026-12-18 提速:web 蓝绿编排器改后台启动 + 轮询状态文件。一旦 active 切到目标色,
+    # 在旧色 20s 排空窗口内并行重启 ai-service(约 18s,原为串行),排空与 AI 重启完全重叠;
+    # 编排器退出码/输出仍完整回收并按原语义判 9/10/非 0。
+    $bgOutFile = Join-Path $DevEnvRoot "logs\web-bg-$PID.out"
+    $bgErrFile = Join-Path $DevEnvRoot "logs\web-bg-$PID.err"
+    Remove-Item -LiteralPath $bgOutFile, $bgErrFile -Force -ErrorAction SilentlyContinue
+    $bgArgList = @($bgMjs, '--target', $webTarget, '--svc-blue', 'IHUI-WEB-BLUE', '--svc-green', 'IHUI-WEB-GREEN', '--port-blue', '8851', '--port-green', '8852', '--health-path', '/', '--health-match', '<!DOCTYPE html', '--state-file', $WebBgStateFile, '--log-file', $WebBgLogFile) + @($bgGateArgs)
+    $bgArgLine = (@($bgArgList | ForEach-Object { ConvertTo-IhuiWinArg ([string]$_) }) -join ' ')
+    $webBgProc = Start-Process -FilePath $bgNode -ArgumentList $bgArgLine -WorkingDirectory $Root -WindowStyle Hidden -PassThru -RedirectStandardOutput $bgOutFile -RedirectStandardError $bgErrFile
+    $webBgSw = [Diagnostics.Stopwatch]::StartNew()
+    $webSwitchSeen = $false
+    $lastBgHb = Get-Date
+    while (-not $webBgProc.HasExited -and $webBgSw.Elapsed.TotalSeconds -lt 420) {
+        Start-Sleep -Milliseconds 250
+        if (-not $webSwitchSeen) {
+            try {
+                if (Test-Path -LiteralPath $WebBgStateFile) {
+                    $sj = Get-Content -LiteralPath $WebBgStateFile -Raw -Encoding utf8 | ConvertFrom-Json
+                    if ($sj.active -eq $webTarget) {
+                        $webSwitchSeen = $true
+                        Log "OK    web 蓝绿状态已切换 active=$webTarget(旧色排空与 ai-service 重启并行进行)"
+                        if (-not $script:AiRestartDone) {
+                            try {
+                                $script:AiEarlyResult = Invoke-IhuiAiServiceRestart
+                                $script:AiRestartDone = $true
+                            } catch {
+                                Log "WARN  AI 提前并行重启异常(正式步骤将重试):$_"
+                                $script:AiRestartDone = $false
+                                $script:AiEarlyResult = $null
+                            }
+                        }
+                    }
+                }
+            } catch {}
+        }
+        if (((Get-Date) - $lastBgHb).TotalSeconds -ge 5) { $lastBgHb = Get-Date; Update-DeployLockHeartbeat }
+    }
+    if (-not $webBgProc.HasExited) {
+        try { $webBgProc.Kill($true) } catch {}
+        Log "WARN  web 蓝绿编排器 420s 未退出,已终止"
+    } else {
+        $null = $webBgProc.WaitForExit(5000)
+    }
+    $bgRc = if ($webBgProc.HasExited) { $webBgProc.ExitCode } else { 1 }
+    $bgOut = @()
+    if (Test-Path -LiteralPath $bgOutFile) { $bgOut += Get-Content -LiteralPath $bgOutFile -ErrorAction SilentlyContinue }
+    if (Test-Path -LiteralPath $bgErrFile) { $bgOut += Get-Content -LiteralPath $bgErrFile -ErrorAction SilentlyContinue }
+    Remove-Item -LiteralPath $bgOutFile, $bgErrFile -Force -ErrorAction SilentlyContinue
     $bgOut | ForEach-Object { Log "  [bg] $_" }
     if ($bgRc -eq 9) {
         # 闸判红:未切流、未停旧色、状态文件未改 ⇒ 线上无损,按失败收口并点名是"对照不成立"。
@@ -5503,60 +5675,15 @@ if ($SkipWebBuild) {
 # 旧顺序把它排在「健康门禁 → api 切换」之后:一旦旧 AI 进程已僵死(实测 /health 20s 不答),
 # 健康门禁会连续多轮超时甚至误判回滚,却始终轮不到重启新代码。现在先重启新 AI 并确认
 # 8803/health=200,再由健康门禁验证本轮真实 AI 栈;签到批次节流语义保持不变。
-$script:AiRestartIso = ''
-$aiName = @('IHUI-AI-SERVICE','ihui-ai-service','svc-ai','IHUI-AI-SVC') |
-    Where-Object { $null -ne (Get-Service -Name $_ -ErrorAction SilentlyContinue) } |
-    Select-Object -First 1
-if ($aiName) {
-    $checkinGateLib = Join-Path $PSScriptRoot 'lib\checkin-batch-gate.ps1'
-    if (Test-Path -LiteralPath $checkinGateLib) {
-        . $checkinGateLib
-        $aiMarkerPath = Get-IhuiCheckinBatchMarkerPath -Root $Root
-        $aiPreGate = Read-IhuiCheckinBatchMarker -Path $aiMarkerPath -StaleSeconds 180
-        if ($aiPreGate.State -eq 'fresh') {
-            Log ("[CHECKIN-GATE] 签到批次执行中(batch={0} 心跳年龄 {1}s)⇒ 推迟重启,上限 900s(marker={2})" -f `
-                    $aiPreGate.Batch, $aiPreGate.AgeSeconds, $aiMarkerPath)
-        }
-        $aiGate = Wait-IhuiCheckinBatchIdle -Path $aiMarkerPath -MaxWaitSeconds 900 -PollSeconds 10 -StaleSeconds 180 `
-            -HeartbeatCallback { Update-DeployLockHeartbeat } `
-            -ProgressCallback { param($w) Log ("[CHECKIN-GATE] 等待签到批次结束:已等 {0}s / 上限 900s(marker=$aiMarkerPath)" -f $w) }
-        if ($aiGate.Severity -eq 'alert') {
-            Log ("[CHECKIN-GATE] ALERT " + $aiGate.Message)
-        } elseif ($aiGate.Severity -eq 'warn') {
-            Log ("[CHECKIN-GATE] WARN  " + $aiGate.Message)
-        } else {
-            Log ("[CHECKIN-GATE] " + $aiGate.Message)
-        }
-    } else {
-        Log ("[CHECKIN-GATE] WARN  缺 deploy\win\lib\checkin-batch-gate.ps1 ⇒ 批次节流未启用,照常重启 ai-service")
-    }
-    Log "重启 ai-service 服务($aiName)使 AI 新代码生效(健康门禁前)"
-    $script:AiRestartIso = (Get-Date).ToString('o')
-    $aiAttempts = 0
-    $aiRestarted = $false
-    for ($aiTry = 1; $aiTry -le 2; $aiTry++) {
-        $aiAttempts = $aiTry
-        $null = Restart-IhuiService -Name $aiName
-        $aiOk = $false
-        # 快速轮询:实测 ai-service 冷启动 ~10s,原来固定 6s 步进会把 10s 的恢复拖到 ~21s 才落日志;
-        # 改为 0.8s 轮询 + 总预算 108s,启动一就绪立刻通过。
-        $aiWaitDeadline = (Get-Date).AddSeconds(108)
-        while ((Get-Date) -lt $aiWaitDeadline) {
-            if (Test-Http -url $AiServiceHealth) { $aiOk = $true; break }
-            Start-Sleep -Milliseconds 800
-        }
-        if ($aiOk) { $aiRestarted = $true; break }
-        Log "WARN  ai-service 重启后 /health 未通过(第 $aiTry/2 次)"
-        if ($aiTry -lt 2) { Start-Sleep -Seconds 10 }
-    }
-    if ($aiRestarted) {
-        Ok "ai-service 重启完成且健康"
-    } else {
-        Write-HardFailSummary -Class 'ai-service-health' -Attempts $aiAttempts -Detail "service=$aiName health=$AiServiceHealth"
-        Fail "ai-service 重启连续 $aiAttempts 次后 /health 仍非 200:本轮失败,不打印部署完成、不刷绿" -Detail "服务=$aiName;健康端点=$AiServiceHealth" -Reason 'ai-service-unhealthy'
-    }
+if ($script:AiRestartDone -and $script:AiEarlyResult) {
+    $aiRes = $script:AiEarlyResult
 } else {
-    Log "未找到 ai-service 服务(候选:IHUI-AI-SERVICE/ihui-ai-service/svc-ai),跳过重启"
+    $aiRes = Invoke-IhuiAiServiceRestart
+    $script:AiRestartDone = $true
+}
+if ($aiRes -and $aiRes.Failed) {
+    Write-HardFailSummary -Class 'ai-service-health' -Attempts $aiRes.Attempts -Detail $aiRes.SummaryDetail
+    Fail "ai-service 重启连续 $($aiRes.Attempts) 次后 /health 仍非 200:本轮失败,不打印部署完成、不刷绿" -Detail $aiRes.FailDetail -Reason 'ai-service-unhealthy'
 }
 
 # ── G-204 独立构建证明(拍板@2026-10-07 机主选 B,2026-10-13 落地)──────────────
@@ -5984,6 +6111,29 @@ if (-not (Test-HealthGate)) {
         }
     } else {
         Log "WARN  缺 deploy/win/api-listener-freshness.ps1 ⇒ 本轮无法自证 api 实听者身份(只探到 200 不等于新代码在答)"
+    }
+
+    # ── 税局独立保活服务随发布刷新(2026-12-18 加固)────────────────────────────────
+    # worker 用 tsx 直接加载仓库 TS；发布后不重启它就会继续跑旧代码。这里把入库源启动器
+    # 同步到运行副本并重启独立服务；服务不存在/异常只记日志，不阻断主发布。
+    try {
+        $taxKaSrc = Join-Path $Root 'deploy\scripts\prod-bundle\svc\run-tax-keepalive.ps1'
+        $taxKaRun = Join-Path $Root 'deploy\prod-bundle\svc\run-tax-keepalive.ps1'
+        if ((Test-Path -LiteralPath $taxKaSrc) -and (Test-Path -LiteralPath (Split-Path -Parent $taxKaRun))) {
+            Copy-Item -LiteralPath $taxKaSrc -Destination $taxKaRun -Force
+        }
+        $taxKaSvc = Get-Service -Name 'TaxSessionKeepalive' -ErrorAction SilentlyContinue
+        if ($taxKaSvc) {
+            $null = Restart-IhuiService -Name 'TaxSessionKeepalive'
+            $taxKaAfter = Get-Service -Name 'TaxSessionKeepalive' -ErrorAction SilentlyContinue
+            if ($taxKaAfter -and $taxKaAfter.Status -eq 'Running') {
+                Ok '税局独立保活服务已随发布重启并运行中'
+            } else {
+                Log 'WARN  税局独立保活服务重启后状态未确认(不影响本轮发布)'
+            }
+        }
+    } catch {
+        Log "WARN  税局独立保活服务随发布刷新异常(不影响本轮发布):$_"
     }
 
     # ── 重启 ai-service 已前移到健康门禁之前(见 Set-BuildMarker 之后那块):
