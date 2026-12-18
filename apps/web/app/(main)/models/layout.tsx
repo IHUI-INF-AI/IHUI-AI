@@ -18,10 +18,12 @@ import {
   FileText,
   FlaskConical,
   Key,
+  Mail,
 } from 'lucide-react'
 
 export default function ModelsLayout({ children }: { children: React.ReactNode }) {
   const t = useTranslations('models')
+  const tNav = useTranslations('nav')
   const pathname = usePathname()
   // 2026-12-06:子页统一单 H1。正文自带主题 <h1> 的页面,容器标题降级为 <p>;
   // 只有正文没有主题标题的页面,才继续由容器标题充当该页唯一 H1。
@@ -48,6 +50,8 @@ export default function ModelsLayout({ children }: { children: React.ReactNode }
         { href: '/models/prompts', label: t('navPrompts'), icon: FileText },
         { href: '/models/eval', label: t('navEval'), icon: FlaskConical },
         { href: '/models/trajectory', label: t('navTrajectory'), icon: Activity },
+        // 2026-12-18:原挂在二级标签条「模型中心导航」的商务联系页,收进本布局导航
+        { href: '/models/contact', label: tNav('businessContact'), icon: Mail },
       ],
     },
     {
