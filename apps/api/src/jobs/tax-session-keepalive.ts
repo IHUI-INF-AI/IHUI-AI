@@ -19,7 +19,7 @@
  *   这种结论不回写 `last_ok_at`（见 services/tax-session-vault.ts 的注释），
  *   因此「会话已超 6 小时未被真实确认」会如实翻成 `reauth_required`，而不是无限续命。
  *
- * 调度：每 2 分钟扫一次到期行。`ENABLE_TAX_SESSION_KEEPALIVE=false` 可禁用。
+ * 调度：每 1 分钟扫一次到期行。`ENABLE_TAX_SESSION_KEEPALIVE=false` 可禁用。
  * 多实例：蓝绿两色、独立保活进程都会执行本任务；每行先用条件 UPDATE 原子抢占
  * （`next_probe_at <= now` 才会写成功），保证同一时刻只有一个进程真正请求税局，
  * 既避免重复请求，也避免两个响应轮换 Cookie 时互相覆盖。
@@ -113,14 +113,14 @@ export function startTaxSessionKeepaliveScheduler(): void {
     return
   }
   if (task) return
-  // 每 2 分钟扫描一次到期行：真正是否请求税局仍由 next_probe_at 决定，
-  // 扫描本身只是查一次本地库，目的是把重启/睡眠造成的保活空窗压到 2 分钟内。
-  task = cron.schedule('*/2 * * * *', () => {
+  // 每 1 分钟扫描一次到期行：真正是否请求税局仍由 next_probe_at 决定，
+  // 扫描本身只是查一次本地库，目的是把重启/睡眠造成的保活空窗压到 1 分钟内。
+  task = cron.schedule('* * * * *', () => {
     void runTaxSessionKeepaliveOnce().catch((error: unknown) => {
       logger.warn('[tax-session] 保活调度轮次失败', { err: (error as Error).message })
     })
   })
-  logger.info('[tax-session] 保活调度已启动（每 2 分钟扫描）')
+  logger.info('[tax-session] 保活调度已启动（每 1 分钟扫描）')
   // 启动后 5 秒先跑一轮，让新实例一上线就接管到期会话，不等整点。
   setTimeout(() => {
     void runTaxSessionKeepaliveOnce().catch((error: unknown) => {
