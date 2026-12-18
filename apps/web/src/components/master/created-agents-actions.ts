@@ -48,10 +48,10 @@ export function createLifecycleActions(
   const labelOf = (item: AgentDefinitionView) =>
     item.displayName?.trim() || item.name?.trim() || '未命名智能体'
   const receiptOf = (
-    label: BulkActionReceipt['label'],
+    action: BulkActionReceipt['action'],
     items: BulkActionReceiptItem[],
   ): BulkActionReceipt => ({
-    label,
+    action,
     total: items.length,
     succeeded: items.filter((item) => item.ok).length,
     failed: items.filter((item) => !item.ok).length,
@@ -119,8 +119,7 @@ export function createLifecycleActions(
     setBulkReceipt(null)
     setError('')
     setNotice('')
-    const label: BulkActionReceipt['label'] =
-      action === 'disable' ? '停用' : action === 'enable' ? '启用' : '恢复'
+    const label = action === 'disable' ? '停用' : action === 'enable' ? '启用' : '恢复'
     const records: BulkActionReceiptItem[] = []
     for (const item of targets) {
       try {
@@ -147,7 +146,7 @@ export function createLifecycleActions(
       setBulkDone(records.length)
     }
     const receipt: BulkActionReceipt = {
-      ...receiptOf(label, records),
+      ...receiptOf(action, records),
       undoable: action !== 'restore' && options.undoable !== false,
     }
     setBulkBusy(false)
@@ -216,7 +215,7 @@ export function createLifecycleActions(
     const failedIds = new Set(bulkReceipt.items.filter((item) => !item.ok).map((item) => item.id))
     if (failedIds.size === 0) return
     const action: 'disable' | 'enable' | 'restore' =
-      bulkReceipt.label === '停用' ? 'disable' : bulkReceipt.label === '启用' ? 'enable' : 'restore'
+      bulkReceipt.action
     const pool =
       action === 'restore'
         ? selectableDefinitions
@@ -245,11 +244,11 @@ export function createLifecycleActions(
    */
   async function undoLastBulk() {
     if (bulkBusy || !bulkReceipt) return
-    if (bulkReceipt.label === '恢复' || bulkReceipt.undoable === false) return
+    if (bulkReceipt.action === 'restore' || bulkReceipt.undoable === false) return
     if (bulkReceipt.failed > 0) return
     const succeededIds = new Set(bulkReceipt.items.filter((item) => item.ok).map((item) => item.id))
     if (succeededIds.size === 0) return
-    const undoAction: 'disable' | 'enable' = bulkReceipt.label === '停用' ? 'enable' : 'disable'
+    const undoAction: 'disable' | 'enable' = bulkReceipt.action === 'disable' ? 'enable' : 'disable'
     const pool = defById ? [...defById.values()] : selectableDefinitions
     const targets = pool.filter((item) => succeededIds.has(item.id))
     if (targets.length === 0) {
@@ -257,12 +256,12 @@ export function createLifecycleActions(
       return
     }
     const missing = succeededIds.size - targets.length
-    const previousLabel = bulkReceipt.label
+    const previousAction = bulkReceipt.action
     const receipt = await runBulkItems(undoAction, targets, { undoable: false })
     if (!receipt) return
     setNotice(
       receipt.failed === 0
-        ? `已撤回刚才的批量${previousLabel}：${undoAction === 'enable' ? '重新启用' : '重新停用'} ${receipt.succeeded} 个。`
+        ? `已撤回刚才的批量${previousAction === 'disable' ? '停用' : '启用'}：${undoAction === 'enable' ? '重新启用' : '重新停用'} ${receipt.succeeded} 个。`
         : `撤回没全部完成：${receipt.succeeded} 个已改回，${receipt.failed} 个没成（下面逐条写明原因）。`,
     )
     if (missing > 0) {
