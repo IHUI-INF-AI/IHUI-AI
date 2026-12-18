@@ -109,15 +109,6 @@
     "totalTokens": "総トークン",
     "window": "時間ウィンドウ"
   },
-  "knowledgeList": {
-    "title": "知識ベース",
-    "subtitle": "知識ベースとメモリの内容を検索",
-    "searchPlaceholder": "知識ベースを検索...",
-    "searchAriaLabel": "知識ベースを検索",
-    "searchHint": "キーワードを入力して知識ベースの内容を検索",
-    "empty": "該当する内容が見つかりません",
-    "resultCount": "{count} 件見つかりました"
-  },
   "knowledgeCard": {
     "needRepoName": "リポジトリ名(owner/repo)を入力してください",
     "needTitleContent": "タイトルと内容は必須です",
@@ -973,7 +964,10 @@
         "settleSuccess": "しました",
         "subtitle": "のなドキュメントとAPIリファレンス",
         "title": "APIテスト",
-        "total": "合計 {total} 件"
+        "total": "合計 {total} 件",
+        "summary_totalAmount": "累計金額",
+        "summary_settledAmount": "精算済み金額",
+        "summary_pendingAmount": "未精算金額"
       },
       "subtitle": "のなドキュメントとAPIリファレンス",
       "title": "エージェント",
@@ -4303,7 +4297,15 @@
       "reject": "却下",
       "searchPlaceholder": "メニュー名を検索",
       "title": "メニューと権限",
-      "total": "合計 {total} 件"
+      "total": "合計 {total} 件",
+      "type_menu": "メニュー",
+      "type_button": "ボタン",
+      "type_group": "グループ",
+      "type_api": "API",
+      "status_draft": "下書き",
+      "status_pending": "承認待ち",
+      "status_published": "公開済み",
+      "status_rejected": "却下済み"
     },
     "messageTemplates": {
       "colActions": "操作",
@@ -11430,47 +11432,6 @@
       "warning": "警告"
     }
   },
-  "answerArea": {
-    "audio": {
-      "alt": "音声 {index}",
-      "close": "閉じる",
-      "collapse": "折りたたむ",
-      "expand": "展開する",
-      "next": "次の区間",
-      "pause": "一時停止",
-      "play": "再生",
-      "playFailed": "音声の再生に失敗しました",
-      "prev": "前の区間",
-      "previewAlt": "音声 {index} のプレビュー",
-      "title": "音声"
-    },
-    "image": {
-      "alt": "画像 {index}",
-      "close": "閉じる",
-      "collapse": "折りたたむ",
-      "expand": "展開する",
-      "next": "次の画像",
-      "pause": "一時停止",
-      "play": "再生",
-      "playFailed": "画像の読み込みに失敗しました",
-      "prev": "前の画像",
-      "previewAlt": "画像 {index} のプレビュー",
-      "title": "画像"
-    },
-    "thinking": {
-      "alt": "思考プロセス {index}",
-      "close": "閉じる",
-      "collapse": "折りたたむ",
-      "expand": "展開する",
-      "next": "次へ",
-      "pause": "一時停止",
-      "play": "再生",
-      "playFailed": "再生に失敗しました",
-      "prev": "前へ",
-      "previewAlt": "思考プロセス {index} のプレビュー",
-      "title": "思考プロセス"
-    }
-  },
   "articles": {
     "allCategories": "All categories",
     "backToList": "るリスト",
@@ -13152,8 +13113,7 @@
     "reviewTargetCommitPlaceholder": "コミット SHA を入力",
     "reasoningEffortDefault": "デフォルト",
     "officePreviewLabel": "プレビュー",
-    "recentConversations": "最近のチャット",
-    "editComingSoon": "メッセージ編集は近日公開予定"
+    "recentConversations": "最近のチャット"
   },
   "chatHistory": {
     "selectModeAriaLabel": "タスクの複数選択モードを切り替え",
@@ -13315,7 +13275,10 @@
     "title": "CLI 設定インポート",
     "upload": "ファイルアップロード",
     "uploadHint": "ローカル設定ファイルを選択(.db / .json / .toml / .yaml / .env)",
-    "warning": "警告"
+    "warning": "警告",
+    "overwriteDesc": "同名プロバイダーが存在する場合は新しい設定で上書き",
+    "skipDesc": "同名プロバイダーが存在する場合は既存設定を保持してスキップ",
+    "cloneDesc": "同名プロバイダーが存在する場合は新しい設定を複製として保存"
   },
   "conversationImport": {
     "commit": "選択をインポート",
@@ -14019,8 +13982,7 @@
     "loginRequired": "先にログインしてください",
     "prevPage": "前へ",
     "nextPage": "次へ",
-    "pageOf": "{page} / {total} ページ",
-    "comingSoon": "近日公開"
+    "pageOf": "{page} / {total} ページ"
   },
   "contactPage": {
     "addressTitle": "会社住所",
@@ -14548,7 +14510,19 @@
       "title": "通知設定",
       "loadErrorTitle": "通知設定の読み込みに失敗しました",
       "saveErrorTitle": "通知設定の保存に失敗しました",
-      "retrySave": "保存を再試行"
+      "retrySave": "保存を再試行",
+      "apiErrorLabel": "API 呼び出しエラー",
+      "quotaWarningLabel": "クォータ警告",
+      "webhookFailureLabel": "Webhook 送信失敗",
+      "weeklyReportLabel": "週次レポート",
+      "versionUpdateLabel": "バージョン更新",
+      "billingReminderLabel": "請求リマインダー",
+      "apiErrorDesc": "インターフェースで継続的なエラーや異常状態が発生した際に通知します",
+      "quotaWarningDesc": "呼び出しクォータまたは残高が上限に近づいた際に通知します",
+      "webhookFailureDesc": "コールバック URL への送信が連続して失敗した際に通知します",
+      "weeklyReportDesc": "毎週、呼び出し量・費用・異常のサマリーを送信します",
+      "versionUpdateDesc": "インターフェースまたはプラットフォームの新バージョン公開時に通知します",
+      "billingReminderDesc": "請求書の発行・課金・期限切れ前に通知します"
     },
     "openNow": "今すぐ開く",
     "processing": "処理中...",
@@ -15228,7 +15202,11 @@
     "withdrawSummary": "Withdraw Records",
     "withdrawTitle": "出金",
     "withdrawnAmount": "み",
-    "withdrawnCommission": "Withdrawnコミッション"
+    "withdrawnCommission": "Withdrawnコミッション",
+    "commissionType0": "紹介報酬",
+    "commissionType1": "VIP 報酬",
+    "commissionType2": "トレーダー報酬",
+    "commissionType3": "スキル収益分配"
   },
   "distributionCompany": {
     "activeMembers": "アクティブメンバー",
@@ -15980,7 +15958,9 @@
       "refreshRemoved": "削除",
       "refreshChanged": "変更",
       "refreshUnchanged": "不変",
-      "refreshNoChange": "新しい変更はありません"
+      "refreshNoChange": "新しい変更はありません",
+      "running": "実行中",
+      "skipped": "スキップ済み"
     },
     "orch": {
       "dashboard": "ダッシュボード",
@@ -17392,9 +17372,6 @@
     "subtitle": "ファンド一覧・詳細・基準価額履歴",
     "title": "ファンドデータ",
     "viewDetail": "詳細"
-  },
-  "grayRelease": {
-    "createSuccess": "作成しました"
   },
   "h5SharePage": {
     "answerLabel": "回答",
@@ -19524,20 +19501,6 @@
   "mentionSearch": {
     "keywordAriaLabel": "キーワード",
     "mentionTypeAriaLabel": "メンションタイプ"
-  },
-  "messages": {
-    "empty": "メッセージはありません",
-    "loading": "読み込み中...",
-    "noData": "メッセージはありません",
-    "title": "メッセージ",
-    "tab": {
-      "comment": "コメント",
-      "favorite": "お気に入り",
-      "follow": "フォロワー",
-      "like": "いいね",
-      "notice": "通知",
-      "unknown": "不明"
-    }
   },
   "mobileDashboardPage": {
     "dauTrend": {
@@ -21670,7 +21633,8 @@
     "uninstalled": "{name} を無効化しました",
     "unpin": "ピン解除",
     "unpinned": "{name} のピンを解除しました",
-    "visit": "公式サイト"
+    "visit": "公式サイト",
+    "marketSkillsMarket": "スキルマーケット"
   },
   "points": {
     "rulesText": "ポイントルール：タスク完了や毎日のサインインでポイントを獲得できます。ポイントはストアで特典と交換でき、交換後の返却はできません。",
@@ -22417,7 +22381,14 @@
       "expiringSoon": "{count}件まもなく期限切れ",
       "expiresAt": "{time}に期限切れ",
       "rate7d": "直近7日の成功率",
-      "rateUnknown": "不明"
+      "rateUnknown": "不明",
+      "healthHealthy": "正常",
+      "healthWarning": "注意",
+      "healthCritical": "異常",
+      "healthUnknown": "不明",
+      "sourceCookie": "公開用 Cookie",
+      "sourceToken": "公開用キー",
+      "sourceCheckin": "チェックイン認証情報"
     },
     "workspace": {
       "title": "Douyin 作品ライブラリ",
@@ -23930,25 +23901,6 @@
       "user": "ユーザー"
     }
   },
-  "supportNewTicketForm": {
-    "cancel": "キャンセル",
-    "categoryLabel": "カテゴリ",
-    "categoryPlaceholder": "カテゴリを選択",
-    "descLabel": "問題の説明",
-    "descPlaceholder": "問題の内容を詳しく入力してください（10文字以上）",
-    "errDescMin": "説明は10文字以上で入力してください",
-    "errTitleMin": "タイトルは2文字以上で入力してください",
-    "priorityLabel": "優先度",
-    "submit": "チケットを送信",
-    "titleLabel": "タイトル",
-    "titlePlaceholder": "問題を簡単に記入してください",
-    "priority": {
-      "high": "高",
-      "low": "低",
-      "medium": "中",
-      "urgent": "緊急"
-    }
-  },
   "swarmTopology": {
     "dispatchStatus": {
       "cancelled": "キャンセル済み",
@@ -24239,35 +24191,6 @@
     "darkMode": "ダーク模式",
     "lightMode": "ライト模式"
   },
-  "ticketDetailDialog": {
-    "adminRole": "サポート",
-    "commentsLabel": "やり取りの記録",
-    "descriptionLabel": "問題の説明",
-    "myRating": "自分の評価",
-    "noComments": "返信はありません",
-    "priorityPrefix": "優先度：",
-    "ratingCommentPlaceholder": "評価コメント（任意）",
-    "replyLabel": "追加返信",
-    "replyPlaceholder": "追加内容を入力...",
-    "send": "送信",
-    "serviceRating": "サービス評価",
-    "statusPrefix": "ステータス：",
-    "submitRating": "評価を送信",
-    "userRole": "自分",
-    "priority": {
-      "high": "高",
-      "low": "低",
-      "medium": "中",
-      "urgent": "緊急"
-    },
-    "status": {
-      "closed": "クローズ済み",
-      "open": "対応中",
-      "pending": "未対応",
-      "rejected": "却下済み",
-      "resolved": "解決済み"
-    }
-  },
   "title": "管理ダッシュボード",
   "tokenValue": {
     "colAgent": "Agent",
@@ -24318,15 +24241,6 @@
     "uploadLabel": "クリックまたは PDF ファイルをドラッグしてアップロード",
     "convert": "変換",
     "merge": "結合"
-  },
-  "topics": {
-    "empty": "トピックはありません",
-    "lessonCount": "{count} コース",
-    "loading": "読み込み中...",
-    "search": "トピックを検索",
-    "subtitle": "厳選コーストピック",
-    "title": "トピック",
-    "total": "全 {total} 件"
   },
   "useCasesAiEdu": {
     "about": "コースについて",
@@ -26571,15 +26485,9 @@
   },
   "bookmark": {
     "type": {
-      "course": "コース",
-      "article": "記事",
-      "post": "投稿",
-      "note": "ノート",
       "other": "その他"
     },
-    "title": "マイブックマーク",
-    "empty": "お気に入りはありません",
-    "remove": "削除"
+    "title": "マイブックマーク"
   },
   "certList": {
     "empty": "証明書はありません",
@@ -26615,7 +26523,6 @@
     "priceRange": "価格帯",
     "reset": "リセット",
     "apply": "適用",
-    "retry": "再試行",
     "empty": "コースはありません",
     "instructor": "講師",
     "free": "無料"
@@ -26635,10 +26542,6 @@
     "correctAnswer": "正解"
   },
   "favorite": {
-    "tabAll": "すべて",
-    "tabCourse": "コース",
-    "tabLive": "ライブ",
-    "tabArticle": "記事",
     "title": "マイお気に入り",
     "empty": "お気に入りはありません"
   },
@@ -26762,8 +26665,7 @@
     "url": "共有リンク",
     "code": "共有コード",
     "expireAt": "有効期限",
-    "shareNow": "今すぐ共有",
-    "detail": "共有の詳細"
+    "shareNow": "今すぐ共有"
   },
   "vipBenefit": {
     "title": "VIP 特典"
@@ -27000,7 +26902,6 @@
   },
   "coupon": {
     "title": "クーポン",
-    "retry": "再試行",
     "empty": "クーポンはありません",
     "minSpend": "{amount} 以上で利用可",
     "validUntil": "有効期限"
@@ -27200,7 +27101,6 @@
   "taskCenter": {
     "title": "タスクセンター",
     "subtitle": "タスクを完了して報酬を獲得",
-    "retry": "再試行",
     "empty": "タスクはありません",
     "progress": "{current}/{target}",
     "claimed": "受取済み",
@@ -30805,7 +30705,11 @@
     "batchPendingReview": "確認待ち",
     "batchVerified": "確認済み",
     "batchRejected": "却下済み",
-    "batchUnknown": "不明"
+    "batchUnknown": "不明",
+    "kindAttendance": "勤怠",
+    "kindLeave": "休暇",
+    "kindOvertime": "残業",
+    "kindOutgoing": "外出"
   },
   "adminOrgGovernance": {
     "version": "バージョン",
@@ -30853,7 +30757,11 @@
     "policyTrail": "ポリシー履歴",
     "trailNote": "ポリシー行の更新時刻と状態を表示",
     "emptyTrail": "追跡記録なし",
-    "policyKey": "ポリシーキー"
+    "policyKey": "ポリシーキー",
+    "policyModelAllowlist": "モデルホワイトリスト",
+    "policyFeatureFlags": "機能フラグ",
+    "policySpendBudgetDaily": "1日あたりの支出予算",
+    "policyDataRetentionDays": "データ保持日数"
   },
   "superAgent": {
     "verdictAct": "対応",
