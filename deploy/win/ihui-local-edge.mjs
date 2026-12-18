@@ -60,7 +60,7 @@ const apkDownloadCache = createApkBufferCache({
 // 产物由 deploy/win/build-edge-js-bundles.mjs 生成到 public-edge/js-bundles/。
 const JS_BUNDLE_DIR = process.env.IHUI_LOCAL_EDGE_JS_BUNDLE_DIR || join(HERE, 'public-edge', 'js-bundles')
 const JS_BUNDLE_PREFIX = '/__edge/js/'
-const JS_BUNDLE_RE = /^(?:app|core|route|idle)-[0-9a-f]{12}\.js$/
+const JS_BUNDLE_RE = /^(?:app|core|route|idle|head|tail)-[0-9a-f]{12}\.js$/
 const jsBundleCache = new Map()
 let jsBundleManifest = null
 let jsBundleCoreChunks = null
@@ -305,7 +305,7 @@ function loadJsBundleManifest() {
   try {
     const manifest = JSON.parse(readFileSync(join(JS_BUNDLE_DIR, 'manifest.json'), 'utf8'))
     if (!manifest || manifest.version !== 1 || !Array.isArray(manifest.coreChunks) || !manifest.routes) return null
-    const names = new Set([manifest.core, manifest.idle, ...Object.values(manifest.routes).flatMap((r) => (r ? [r.extra, r.app] : []))].filter(Boolean))
+    const names = new Set([manifest.core, manifest.idle, ...Object.values(manifest.routes).flatMap((r) => (r ? [r.head, r.tail, r.extra, r.app] : []))].filter(Boolean))
     for (const name of names) {
       if (typeof name !== 'string' || !JS_BUNDLE_RE.test(name)) throw new Error(`bad bundle name ${name}`)
       const raw = readFileSync(join(JS_BUNDLE_DIR, name))
@@ -360,6 +360,14 @@ function rewriteBundleScriptsHtml(raw, routePath) {
       inserted = true
       // R26f：每页首屏用 app 合并包（core + 该页 route 独有 chunk），所有模块在首次水合前同步就位，
       // 不再有异步 chunk 等待造成的 React #412，也无需再发路由级 chunk 请求。
+      // R39：head/tail 是跨路由共享缓存包，按 head → 本页 route 独有包 → tail 顺序同步执行；
+// 首次访问字节数与旧 app 合并包相同，后续切页只下 15-40KB 独有包；旧 manifest 仍回退 app 单包。
+      if (route.head && route.tail) {
+        let split = `<script src="${JS_BUNDLE_PREFIX}${route.head}" defer="" fetchpriority="high"></script>`
+        if (route.extra) split += `<script src="${JS_BUNDLE_PREFIX}${route.extra}" defer="" fetchpriority="high"></script>`
+        split += `<script src="${JS_BUNDLE_PREFIX}${route.tail}" defer="" fetchpriority="high"></script>`
+        return split
+      }
       const appName = route.app || null
       let ins = `<script src="${JS_BUNDLE_PREFIX}${appName || jsBundleManifest.core}" defer="" fetchpriority="high"></script>`
       if (!appName && route.extra) ins += `<script src="${JS_BUNDLE_PREFIX}${route.extra}" defer="" fetchpriority="high"></script>`
@@ -464,17 +472,20 @@ function pruneFlightCache() {
   }
 }
 
+// R40：Flight 载荷约 150KB，同步 Brotli q11 单份要 ~190ms；启动预热 100+ 页面时会连续阻塞事件循环数秒，
+// 造成缓存 HIT 也要等 2~3 秒。改为 q6（实测 ~4ms，体积只多 ~4KB）并把 gzip 降到 6 档。
+const FLIGHT_BROTLI_QUALITY = Number(process.env.IHUI_LOCAL_EDGE_FLIGHT_BR_QUALITY || 6)
 function registerFlightAsset(scriptBody) {
   const raw = Buffer.from(scriptBody, 'utf8')
   const name = `flight-${crypto.createHash('sha1').update(raw).digest('hex').slice(0, 12)}.js`
   if (!flightCache.has(name)) {
     const br = zlib.brotliCompressSync(raw, {
       params: {
-        [zlib.constants.BROTLI_PARAM_QUALITY]: 11,
+        [zlib.constants.BROTLI_PARAM_QUALITY]: FLIGHT_BROTLI_QUALITY,
         [zlib.constants.BROTLI_PARAM_SIZE_HINT]: raw.length,
       },
     })
-    const gz = zlib.gzipSync(raw, { level: 9 })
+    const gz = zlib.gzipSync(raw, { level: 6 })
     flightCache.set(name, { raw, br, gz, createdAt: Date.now() })
     pruneFlightCache()
   }
@@ -785,9 +796,15 @@ function appendBundleLinkHeader(headers, routePath, html) {
   const route = routePath === '/' ? '/' : String(routePath || '').split('?')[0]
   if (jsBundleManifest && jsBundleManifest.routes[route]) {
     const r = jsBundleManifest.routes[route]
-    const appName = r.app || jsBundleManifest.core
-    if (html.includes(`src="${JS_BUNDLE_PREFIX}${appName}"`)) hrefs.push([`${JS_BUNDLE_PREFIX}${appName}`, 'script'])
-    if (!r.app && r.extra && html.includes(`src="${JS_BUNDLE_PREFIX}${r.extra}"`)) hrefs.push([`${JS_BUNDLE_PREFIX}${r.extra}`, 'script'])
+    if (r.head && r.tail) {
+      for (const name of [r.head, r.extra, r.tail].filter(Boolean)) {
+        if (html.includes(`src="${JS_BUNDLE_PREFIX}${name}"`)) hrefs.push([`${JS_BUNDLE_PREFIX}${name}`, 'script'])
+      }
+    } else {
+      const appName = r.app || jsBundleManifest.core
+      if (html.includes(`src="${JS_BUNDLE_PREFIX}${appName}"`)) hrefs.push([`${JS_BUNDLE_PREFIX}${appName}`, 'script'])
+      if (!r.app && r.extra && html.includes(`src="${JS_BUNDLE_PREFIX}${r.extra}"`)) hrefs.push([`${JS_BUNDLE_PREFIX}${r.extra}`, 'script'])
+    }
   }
   if (cssBundleManifest && cssBundleManifest.routes[route] && html.includes(`href="${CSS_BUNDLE_PREFIX}${cssBundleManifest.routes[route].bundle}"`)) {
     hrefs.push([`${CSS_BUNDLE_PREFIX}${cssBundleManifest.routes[route].bundle}`, 'style'])
@@ -2176,21 +2193,32 @@ function serveLogin(req, res, key, started) {
     .catch((err) => sendBadGateway(res, err))
 }
 
+function prewarmKeyList(keys, label) {
+  let cursor = 0
+  const worker = async () => {
+    while (cursor < keys.length) {
+      const key = keys[cursor++]
+      await refreshLogin(key, prewarmHeadersForKey(key))
+        .then((result) => {
+          if (!result.cacheable && process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+            console.log(`${new Date().toISOString()} prewarm ${label} not cacheable status=${result.status}`)
+          }
+          return result
+        })
+        .catch((err) => {
+          if (process.env.IHUI_LOCAL_EDGE_LOG === '1') console.log(`${new Date().toISOString()} prewarm ${label} failed: ${err.message}`)
+        })
+    }
+  }
+  return Promise.all(Array.from({ length: Math.min(3, keys.length) }, worker))
+}
+
 function prewarmLogin() {
   if (!(LOGIN_CACHE_TTL_MS > 0)) return Promise.resolve()
   const keys = [
     'zh-CN|auto|zh', 'zh-CN|auto|en', 'en|auto|en', 'ja|auto|zh', 'ko|auto|zh', 'zh-TW|auto|zh',
   ].map((variant) => `${LOGIN_CACHE_PREFIX}${variant}`)
-  return keys.reduce((chain, key) => chain.then(() => refreshLogin(key, prewarmHeadersForKey(key))
-    .then((result) => {
-      if (!result.cacheable && process.env.IHUI_LOCAL_EDGE_LOG === '1') {
-        console.log(`${new Date().toISOString()} prewarm /login not cacheable status=${result.status}`)
-      }
-      return result
-    })
-    .catch((err) => {
-      if (process.env.IHUI_LOCAL_EDGE_LOG === '1') console.log(`${new Date().toISOString()} prewarm /login failed: ${err.message}`)
-    })), Promise.resolve())
+  return prewarmKeyList(keys, '/login')
 }
 
 function prewarmHeadersForKey(key) {
@@ -2210,16 +2238,7 @@ function prewarmHome() {
   const keys = [
     'zh-CN|auto|zh', 'zh-CN|auto|en', 'en|auto|en', 'ja|auto|zh', 'ko|auto|zh', 'zh-TW|auto|zh',
   ].map((variant) => `${HOME_CACHE_PREFIX}${variant}`)
-  return keys.reduce((chain, key) => chain.then(() => refreshLogin(key, prewarmHeadersForKey(key))
-    .then((result) => {
-      if (!result.cacheable && process.env.IHUI_LOCAL_EDGE_LOG === '1') {
-        console.log(`${new Date().toISOString()} prewarm / not cacheable status=${result.status}`)
-      }
-      return result
-    })
-    .catch((err) => {
-      if (process.env.IHUI_LOCAL_EDGE_LOG === '1') console.log(`${new Date().toISOString()} prewarm / failed: ${err.message}`)
-    })), Promise.resolve())
+  return prewarmKeyList(keys, '/')
 }
 
 // 公开营销页按 8 分钟节流预热：默认中文桶与英文 Accept-Language 桶全部预热；外语常用页再预热
@@ -2234,8 +2253,11 @@ function prewarmPublicPages() {
   if (now - lastPublicPrewarmAt < Math.max(60000, Math.floor(PUBLIC_CACHE_TTL_MS * 0.8))) return Promise.resolve()
   lastPublicPrewarmAt = now
   const keys = []
+  // R39：先按语言优先级铺满全部路由的中文/英文桶，再补顶栏多语言桶；
+  // 冷启动后 /news、/pricing 等常用页不再排在 100 多个外语桶之后。
+  for (const [route] of PUBLIC_PREWARM_ROUTES) keys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|zh`)
+  for (const [route] of PUBLIC_PREWARM_ROUTES) keys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|en`)
   for (const [route] of PUBLIC_PREWARM_ROUTES) {
-    for (const lang of ['zh', 'en']) keys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|${lang}`)
     const baseRoute = route.split('?')[0]
     if (PREWARM_TOP_ROUTES.has(baseRoute)) {
       for (const locale of ['en', 'ja', 'ko', 'zh-TW']) {
@@ -2253,7 +2275,7 @@ function prewarmPublicPages() {
         })
       }
     }
-    await Promise.all([worker(), worker(), worker()])
+    await Promise.all(Array.from({ length: 4 }, worker))
   })().finally(() => { publicPrewarmPromise = null })
   return publicPrewarmPromise
 }
@@ -3087,8 +3109,21 @@ function servePublicApi(req, res, key, started) {
   }).catch((err) => sendBadGateway(res, err))
 }
 
+let warmAllPromise = null
 function warmAll() {
-  prewarmLogin().then(() => prewarmHome()).then(() => Promise.all([prewarmPublicPages(), prewarmI18n()])).then(() => prewarmStatic()).catch(() => {})
+  if (warmAllPromise) return warmAllPromise
+  if (!(LOGIN_CACHE_TTL_MS > 0)) return Promise.resolve()
+  // R39：首页/登录/公开页/词库并行预热，首页与登录先完成即启动静态资源预热；
+  // 旧版串行链（登录→首页→公开页→静态）在重启后 30 秒内首访仍会吃冷回源。
+  warmAllPromise = (async () => {
+    const coreWarm = Promise.all([prewarmLogin(), prewarmHome()])
+    const publics = Promise.all([prewarmPublicPages(), prewarmI18n()])
+    await coreWarm
+    await prewarmStatic().catch(() => {})
+    await publics
+    await prewarmStatic().catch(() => {})
+  })().catch(() => {}).finally(() => { warmAllPromise = null })
+  return warmAllPromise
 }
 
 function handle(req, res) {
@@ -3256,13 +3291,19 @@ publicFontManifest = loadPublicFontManifest()
 if (publicFontManifest) console.log(`IHUI edge public fonts loaded: ${Object.keys(publicFontManifest.faces).join(',')} files=${publicFontCache.size}`)
 syncActiveWebBuild(true)
 reloadEdgeManifestsForBuild()
+try {
+  loadPublicI18nKeys()
+  loadPublicKeyMasks()
+  for (const locale of ['zh-CN', 'zh-TW', 'en', 'ja', 'ko']) loadPublicShellExtras(locale)
+} catch {}
 if (activeWebBuildSignature) console.log(`IHUI edge active web build: ${activeWebBuildSignature}`)
 createServer(LISTEN_HOST_V4)
 if (LISTEN_HOST_V6 && LISTEN_HOST_V6 !== 'off') createServer(LISTEN_HOST_V6)
 createInternalServer()
 if (LOGIN_CACHE_TTL_MS > 0) {
   const refreshEvery = Math.max(5000, Math.min(LOGIN_CACHE_REFRESH_MS, Math.floor(LOGIN_CACHE_TTL_MS * 0.9)))
-  setTimeout(warmAll, 300).unref?.()
+  // R39：监听就绪立即开始预热，不再白等 300ms。
+  warmAll()
   setInterval(warmAll, refreshEvery).unref?.()
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -172,7 +172,7 @@ function makeIdleScheduler(idleName) {
 
 function makeCoreStubRegistrar(urls) {
   const list = urls.map((u) => '/__edge/chunks/' + u.replace(/^\/_next\//, ''))
-  const code = ';(function(){var T=globalThis.TURBOPACK;if(!T||typeof T.push!=="function"||typeof document==="undefined")return;' +
+  const code = ';(function(){var T=globalThis.TURBOPACK;if(!T){T=globalThis.TURBOPACK=[]}if(typeof T.push!=="function"||typeof document==="undefined")return;' +
     'var U=' + JSON.stringify(list) + ';var h=document.head||document.documentElement;' +
     'for(var i=0;i<U.length;i++){(function(u){' +
     'T.push([{getAttribute:function(n){return n==="src"?u:null}},{otherChunks:[],runtimeModuleIds:[]}]);' +
@@ -251,23 +251,35 @@ async function main() {
     return name
   }
 
-  function makeAppBundle(extras) {
-    const rIdx = core.findIndex((u) => /\/turbopack-[^/]+\.js$/.test(u))
-    if (rIdx < 0) throw new Error('runtime chunk not found in core')
-    const ordered = [...core.slice(0, rIdx + 1), ...extras, ...core.slice(rIdx + 1)]
-    const CHUNK_BASE_PREFIX = Buffer.from("(function(){var g=typeof globalThis!=='undefined'?globalThis:self;g.TURBOPACK_CHUNK_BASE_PATH='/__edge/chunks/'})();\n", 'utf8')
-    const parts = [CHUNK_BASE_PREFIX]
-    for (let i = 0; i < ordered.length; i++) {
-      parts.push(wrapChunk(chunkCache.get(ordered[i])))
-      if (i === rIdx) parts.push(makeCoreStubRegistrar([...core, ...extras]))
-    }
+  const rIdx = core.findIndex((u) => /\/turbopack-[^/]+\.js$/.test(u))
+  if (rIdx < 0) throw new Error('runtime chunk not found in core')
+  const CHUNK_BASE_PREFIX = Buffer.from("(function(){var g=typeof globalThis!=='undefined'?globalThis:self;g.TURBOPACK_CHUNK_BASE_PATH='/__edge/chunks/'})();\n", 'utf8')
+  function emitBundle(prefix, parts) {
     const raw = Buffer.concat(parts)
     const hash = crypto.createHash('sha256').update(raw).digest('hex').slice(0, 12)
-    const name = 'app-' + hash + '.js'
-    if (!outputs.has(name)) {
-      outputs.set(name, { raw, br: null, gz: null })
-    }
+    const name = `${prefix}-${hash}.js`
+    if (!outputs.has(name)) outputs.set(name, { raw, br: null, gz: null })
     return name
+  }
+  // R39 修订：运行时 chunk 必须留在最后一段（tail 开头），让 head → route 独有包先排进 TURBOPACK 队列，
+// 由 tail 里的运行时统一接管后再触发入口模块；若运行时留在 head，head 结束后的微任务会抢在 route/tail
+// 模块工厂注册前启动水合，页面会卡在加载骨架。
+  function makeHeadBundle() {
+    const parts = [CHUNK_BASE_PREFIX, ...core.slice(0, rIdx).map((u) => wrapChunk(chunkCache.get(u)))]
+    return emitBundle('head', parts)
+  }
+  function makeTailBundle() {
+    const parts = []
+    for (let i = rIdx; i < core.length; i++) {
+      parts.push(wrapChunk(chunkCache.get(core[i])))
+      if (i === rIdx) parts.push(makeCoreStubRegistrar(core))
+    }
+    return emitBundle('tail', parts)
+  }
+  function makeExtraBundle(extras) {
+    if (!extras.length) return null
+    const parts = [makeCoreStubRegistrar(extras), ...extras.map((u) => wrapChunk(chunkCache.get(u)))]
+    return emitBundle('route', parts)
   }
 
   for (const url of [...core, ...builtRoutes.flatMap((r) => scriptsByRoute.get(r))]) {
@@ -281,14 +293,15 @@ async function main() {
   console.log('DEFER disabled (full core)')
   let idleName = null
   const coreName = makeBundle('core', core)
+  const headName = makeHeadBundle()
+  const tailName = makeTailBundle()
   const routeMeta = {}
   const routeExtras = {}
   for (const route of builtRoutes) {
     const extras = scriptsByRoute.get(route).filter((url) => !coreSet.has(url))
-    const extraName = extras.length ? makeBundle('route', extras) : null
-    const appName = makeAppBundle(extras)
+    const extraName = makeExtraBundle(extras)
     routeExtras[route] = extras
-    routeMeta[route] = { extra: extraName, extraChunks: extras, app: appName }
+    routeMeta[route] = { extra: extraName, extraChunks: extras, head: headName, tail: tailName }
   }
 
   const manifest = {
@@ -342,7 +355,7 @@ async function main() {
 
   const keep = new Set(outputs.keys())
   for (const file of readdirSync(OUT_DIR)) {
-    if (!/^(?:app|core|route|idle)-[0-9a-f]{12}\.js(?:\.br|\.gz)?$/.test(file)) continue
+    if (!/^(?:app|core|route|idle|head|tail)-[0-9a-f]{12}\.js(?:\.br|\.gz)?$/.test(file)) continue
     const base = file.replace(/\.(?:br|gz)$/, '')
     if (!keep.has(base)) {
       try { unlinkSync(join(OUT_DIR, file)) } catch {}
@@ -370,9 +383,10 @@ async function main() {
   // 页面脚本重写预览（仅日志，用于核对每页脚本数/包体积）
   for (const route of builtRoutes) {
     const extras = routeExtras[route]
-    const coreBr = outputs.get(coreName).br.length
+    const headBr = outputs.get(headName).br.length
+    const tailBr = outputs.get(tailName).br.length
     const extraBr = routeMeta[route].extra ? outputs.get(routeMeta[route].extra).br.length : 0
-    console.log(`ROUTE ${route.padEnd(24)} scripts=${String(scriptsByRoute.get(route).length).padStart(2)} extras=${String(extras.length).padStart(2)} bundle_br=${coreBr + extraBr}`)
+    console.log(`ROUTE ${route.padEnd(24)} scripts=${String(scriptsByRoute.get(route).length).padStart(2)} extras=${String(extras.length).padStart(2)} bundle_br=${headBr + tailBr + extraBr}`)
   }
   
 }
