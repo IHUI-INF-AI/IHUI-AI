@@ -155,13 +155,19 @@ export interface SpeedMeter {
 /** 滚动窗口速率表:只保留最近 `SPEED_WINDOW_MS` 的样本。 */
 export function createSpeedMeter(windowMs = SPEED_WINDOW_MS): SpeedMeter {
   const samples: Array<{ at: number; bytes: number }> = []
+  // 游标代替 Array.shift:实时 onprogress 每秒上千次 push,原地搬移整个数组会把 JS 线程拖慢。
+  let head = 0
   let sum = 0
   const trim = (now: number): void => {
     for (;;) {
-      const head = samples[0]
-      if (!head || now - head.at <= windowMs) break
-      samples.shift()
-      sum -= head.bytes
+      const headSample = samples[head]
+      if (!headSample || now - headSample.at <= windowMs) break
+      sum -= headSample.bytes
+      head += 1
+    }
+    if (head > 256 && head * 2 > samples.length) {
+      samples.splice(0, head)
+      head = 0
     }
   }
   return {
@@ -174,7 +180,7 @@ export function createSpeedMeter(windowMs = SPEED_WINDOW_MS): SpeedMeter {
     bytesPerSecond(at = Date.now()) {
       trim(at)
       if (sum <= 0) return 0
-      const first = samples[0]
+      const first = samples[head]
       const span = first ? Math.max(1, at - first.at) : 1
       return Math.round((sum / span) * 1000)
     },
@@ -232,6 +238,7 @@ export interface RangeTransport {
     headers: Record<string, string>,
     timeoutMs: number,
     cancellation: DownloadCancellation,
+    onBytes?: (deltaBytes: number) => void,
   ): Promise<RangeResponse>
 }
 
@@ -242,10 +249,13 @@ export interface RangeTransport {
  */
 export function createXhrTransport(): RangeTransport {
   return {
-    get(url, headers, timeoutMs, cancellation) {
+    get(url, headers, timeoutMs, cancellation, onBytes) {
       return new Promise<RangeResponse>((resolve, reject) => {
         const xhr = new XMLHttpRequest()
         let settled = false
+        // 已上报给上层的到货字节:onprogress 按增量回调,onload 兜底补齐;
+        // 1MB 分片在 30MB/s 链路上 ~33ms 就收完,实时进度不能再等整块到齐才跳一次。
+        let reported = 0
         // 先占位再赋值:令牌若在进入本函数前就已取消,onCancel 会**同步**回调,
         // 此时 settle 里读 off 会撞 TDZ(ReferenceError 而非取消)。与 multipart-download
         // 的 createXhrPartTransport 同型收口(孪生实现已修,本文件此前漏改)。
@@ -274,8 +284,28 @@ export function createXhrTransport(): RangeTransport {
             // 个别头在 RN 上被禁止设置(如 Host),跳过而不是整单失败
           }
         }
+        xhr.onprogress = (e) => {
+          const loaded = Number(e?.loaded)
+          if (!Number.isFinite(loaded) || loaded <= reported) return
+          const delta = loaded - reported
+          reported = loaded
+          try {
+            onBytes?.(delta)
+          } catch {
+            // 上层进度回调异常不能打断下载
+          }
+        }
         xhr.onload = () => {
           const body = xhr.response instanceof ArrayBuffer ? xhr.response : new ArrayBuffer(0)
+          if (body.byteLength > reported) {
+            const delta = body.byteLength - reported
+            reported = body.byteLength
+            try {
+              onBytes?.(delta)
+            } catch {
+              // 同上
+            }
+          }
           settle(() =>
             resolve({
               status: xhr.status,
@@ -416,12 +446,25 @@ export async function downloadRanged(opts: RangedDownloadOptions): Promise<Range
     let lastError: Error | null = null
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
       if (cancellation.isCancelled) throw new DownloadCancelledError()
+      // 本轮尝试已计入 downloaded 的字节:失败重试要退回,否则进度会超过总长度。
+      let reported = 0
+      const account = (delta: number): void => {
+        if (!Number.isFinite(delta) || delta <= 0) return
+        const remaining = expected - reported
+        if (remaining <= 0) return
+        const add = Math.min(delta, remaining)
+        reported += add
+        downloaded += add
+        meter.push(add)
+        emit(false)
+      }
       try {
         const res = await transport.get(
           opts.url,
           { ...(opts.headers ?? {}), Range: `bytes=${range.start}-${range.end}` },
           chunkTimeoutMs(expected),
           cancellation,
+          account,
         )
         if (cancellation.isCancelled) throw new DownloadCancelledError()
         // 200 = 服务端无视了 Range 并把整包塞过来。此时绝不能用它写偏移,
@@ -432,8 +475,15 @@ export async function downloadRanged(opts: RangedDownloadOptions): Promise<Range
         if (res.body.byteLength !== expected) {
           throw new Error(`分片长度不符:期望 ${expected},实际 ${res.body.byteLength}`)
         }
+        // 假传输/老实现没有 onprogress 时,整块到齐在这里补齐,口径与上面一致。
+        account(expected - reported)
         return res.body
       } catch (e) {
+        if (reported > 0) {
+          downloaded = Math.max(0, downloaded - reported)
+          reported = 0
+          emit(false)
+        }
         if (e instanceof DownloadCancelledError) throw e
         if (e instanceof RangeUnsupportedError) throw e
         // 取消可能发生在请求抛错的同一拍(abort 让 XHR 报网络错误而不是 abort 事件),
@@ -456,8 +506,6 @@ export async function downloadRanged(opts: RangedDownloadOptions): Promise<Range
       // 定位写:FileChannel.position 后 write,越界自动补零扩展
       handle.offset = range.start
       handle.writeBytes(new Uint8Array(body))
-      downloaded += body.byteLength
-      meter.push(body.byteLength)
       emit(false)
     }
   }
@@ -476,6 +524,10 @@ export async function downloadRanged(opts: RangedDownloadOptions): Promise<Range
     rejectStall?.(new RangeStalledError(`分片腿 ${Math.round(stallMs / 1000)}s 内 0 字节到货`))
   }, stallMs)
 
+  const progressTimer = setInterval(() => {
+    if (!cancellation.isCancelled) emit(true)
+  }, interval)
+
   try {
     emit(true)
     const results = await Promise.race([
@@ -489,9 +541,11 @@ export async function downloadRanged(opts: RangedDownloadOptions): Promise<Range
     if (written === null || written !== totalBytes) {
       throw new Error(`下载不完整:期望 ${totalBytes} 字节,落地 ${written ?? 0} 字节`)
     }
+    downloaded = totalBytes
     emit(true)
     return { uri: opts.uri, bytes: totalBytes, connections }
   } finally {
+    clearInterval(progressTimer)
     clearTimeout(watchdog)
     try {
       handle.close()

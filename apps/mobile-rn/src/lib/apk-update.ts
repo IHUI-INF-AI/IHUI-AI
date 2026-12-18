@@ -441,6 +441,13 @@ export const FAST_LEG_SWITCH_FLOOR_BPS = 8 * 1024 * 1024
 export const FAST_LEG_GRACE_MS = 1500
 /** 最迟这个时间点复核一次:首片还没回来或平均吞吐低于阈值 ⇒ 立即让路。 */
 export const FAST_LEG_WATCHDOG_MS = 3500
+/**
+ * 自建内存直出边缘的最佳实测档(2026-12-18 真机整包 70.9MB 对比):
+ * 8 路 × 2MB = 33.77MB/s,16 路 × 1MB = 28.60MB/s,单流 = 29.07MB/s。
+ * 连接更少、每片更大 ⇒ TLS 握手/分片调度开销更低,波动也更小。
+ */
+const FAST_LEG_CONCURRENCY = 8
+const FAST_LEG_CHUNK_BYTES = 2 * 1024 * 1024
 
 /** 纯判据,单测直接钉住:自建直出源累计平均吞吐低于 8MB/s 就切 Gitee。 */
 export function shouldSwitchOffFastLeg(elapsedMs: number, downloadedBytes: number): boolean {
@@ -527,7 +534,13 @@ async function downloadApkSingle(
       uri: target,
       headers: { 'User-Agent': APP_USER_AGENT },
       cancellation,
-      ...(opts.fastLegSpeedGuard ? { probeTimeoutMs: FAST_LEG_PROBE_TIMEOUT_MS } : {}),
+      ...(opts.fastLegSpeedGuard
+        ? {
+            probeTimeoutMs: FAST_LEG_PROBE_TIMEOUT_MS,
+            concurrency: FAST_LEG_CONCURRENCY,
+            chunkBytes: FAST_LEG_CHUNK_BYTES,
+          }
+        : {}),
       onProgress: (p) => {
         latestBytes = p.downloadedBytes
         if (

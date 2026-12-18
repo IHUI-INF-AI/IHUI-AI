@@ -18,11 +18,25 @@ import zlib from 'node:zlib'
 import { readFileSync, statSync } from 'node:fs'
 import { dirname, extname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import {
+  createApkBufferCache,
+  isDirectDownloadPath,
+  MAX_CACHED_APK_BYTES,
+  MAX_CACHED_APK_ENTRIES,
+  serveEdgeApkDownload,
+} from './lib/apk-download-edge.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const EDGE_DIR = process.env.IHUI_LOCAL_EDGE_DIR || join(HERE, 'local-edge')
 const UPSTREAM_HOST = '127.0.0.1'
 const UPSTREAM_PORT = Number(process.env.IHUI_LOCAL_EDGE_UPSTREAM_PORT || 8801)
+// 2026-12-18 下载直出：安装包不再经 8801 Web 路由/Next 重写，直接读 server-root 并缓存到内存。
+const CDN_PORT = Number(process.env.IHUI_LOCAL_EDGE_CDN_PORT || 80)
+const SERVER_ROOT = process.env.IHUI_LOCAL_EDGE_SERVER_ROOT || join(HERE, '..', 'server-root')
+const apkDownloadCache = createApkBufferCache({
+  maxEntries: MAX_CACHED_APK_ENTRIES,
+  maxTotalBytes: MAX_CACHED_APK_BYTES,
+})
 // 2026-12-14 立：WebSocket 必须直接交给 API，不能走 Web。
 // 桌面端原生桥要 `wss://www.aizhs.top/ws/notifications`；本机边缘原来把**所有**路径都
 // 转给 8801(Next)，而 Next 的 rewrite 不处理 upgrade，握手被回 404，于是桥接在上线后
@@ -416,10 +430,35 @@ function clientIpFor(req) {
   return remote
 }
 
-/** 按路径挑上游端口：`/ws/*` 直连 API（WebSocket 不能被 Web 的 rewrite 处理），其余仍走 Web。 */
+/** 按路径挑上游端口：`/ws/*` 直连 API；`/downloads/*` 直连静态 cdn-server；其余仍走 Web。 */
 function upstreamPortFor(url) {
   const path = String(url || '')
-  return path.startsWith('/ws/') || path === '/ws' ? API_PORT : UPSTREAM_PORT
+  if (path.startsWith('/ws/') || path === '/ws') return API_PORT
+  if (isDirectDownloadPath(path)) return CDN_PORT
+  return UPSTREAM_PORT
+}
+
+function proxyToUpstream(req, res, started, port, opts = {}) {
+  const upstream = http.request(
+    {
+      host: UPSTREAM_HOST,
+      port: port ?? upstreamPortFor(req.url),
+      method: req.method,
+      path: req.url,
+      headers: upstreamHeaders(req),
+      timeout: 120000,
+    },
+    (up) => proxyResponse(req, res, up, started),
+  )
+  upstream.on('timeout', () => upstream.destroy(new Error('upstream timeout')))
+  upstream.on('error', (err) => sendBadGateway(res, err))
+  if (opts.endOnly) {
+    upstream.end()
+  } else {
+    req.pipe(upstream)
+    req.on('aborted', () => upstream.destroy())
+  }
+  return upstream
 }
 
 function upstreamHeaders(req, opts = {}) {
@@ -2137,6 +2176,28 @@ function warmAll() {
 
 function handle(req, res) {
   const started = Date.now()
+  if (isDirectDownloadPath(req.url)) {
+    serveEdgeApkDownload(req, res, {
+      rootDir: SERVER_ROOT,
+      cache: apkDownloadCache,
+      extraHeaders: applyAltSvc({}),
+      log: process.env.IHUI_LOCAL_EDGE_LOG === '1' ? (line) => console.log(line) : null,
+    })
+      .then((handled) => {
+        if (!handled && !res.headersSent && !res.writableEnded) {
+          proxyToUpstream(req, res, started, CDN_PORT, { endOnly: true })
+        }
+      })
+      .catch((err) => {
+        if (!res.headersSent && !res.writableEnded) {
+          proxyToUpstream(req, res, started, CDN_PORT, { endOnly: true })
+        } else {
+          if (process.env.IHUI_LOCAL_EDGE_LOG === '1') console.log(`download error ${req.url} ${err && err.message}`)
+          res.destroy(err)
+        }
+      })
+    return
+  }
   if (jsBundleManifest && String(req.url || '').startsWith(JS_BUNDLE_PREFIX)) {
     serveJsBundle(req, res, started)
     return
@@ -2160,21 +2221,7 @@ function handle(req, res) {
     serveLogin(req, res, cacheKey, started)
     return
   }
-  const upstream = http.request(
-    {
-      host: UPSTREAM_HOST,
-      port: upstreamPortFor(req.url),
-      method: req.method,
-      path: req.url,
-      headers: upstreamHeaders(req),
-      timeout: 120000,
-    },
-    (up) => proxyResponse(req, res, up, started),
-  )
-  upstream.on('timeout', () => upstream.destroy(new Error('upstream timeout')))
-  upstream.on('error', (err) => sendBadGateway(res, err))
-  req.pipe(upstream)
-  req.on('aborted', () => upstream.destroy())
+  proxyToUpstream(req, res, started)
 }
 
 function createServer(host) {

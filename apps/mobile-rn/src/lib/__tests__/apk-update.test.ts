@@ -426,19 +426,21 @@ describe('下载 + 安装', () => {
     expect(mod.apkSnapshot().progress).toBe(100)
   })
 
-  it('自建直出源优先 ⇒ 16 路 Range 直接接管,不碰 Gitee 分片', async () => {
+  it('自建直出源优先 ⇒ 8 路 × 2MB Range 直接接管,不碰 Gitee 分片', async () => {
     h.checkAppVersion.mockResolvedValue(updateResponse({ latestBuildNumber: 103402000 }))
     h.getContentUriAsync.mockResolvedValue('content://zh.ai.sq.FileSystemFileProvider/apk')
     h.startActivity.mockResolvedValue(undefined)
     let rangedUrl = ''
     let probeTimeoutMs = 0
+    let rangedOptions: Record<string, unknown> | null = null
     ranged.impl = async (options) => {
+      rangedOptions = options as Record<string, unknown>
       rangedUrl = String((options as { url?: string }).url ?? '')
       probeTimeoutMs = Number((options as { probeTimeoutMs?: number }).probeTimeoutMs ?? 0)
       return {
         uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk`,
         bytes: 70_817_497,
-        connections: 16,
+        connections: 8,
       }
     }
     parts.impl = async () => {
@@ -455,6 +457,7 @@ describe('下载 + 安装', () => {
     )
     expect(parts.calls).toBe(0)
     expect(probeTimeoutMs).toBe(5000)
+    expect(rangedOptions).toMatchObject({ concurrency: 8, chunkBytes: 2 * 1024 * 1024 })
     expect(h.createDownloadResumable).not.toHaveBeenCalled()
     expect(mod.apkSnapshot().downloadLeg).toBe('site')
   })

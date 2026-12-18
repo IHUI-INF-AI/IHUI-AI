@@ -368,6 +368,129 @@ describe('downloadRanged', () => {
     ).rejects.toBeInstanceOf(RangeStalledError)
   })
 
+  it('真 createXhrTransport 在途增量 onprogress:未等整块 onload 就累计到货字节,且 onload 不重复计入', async () => {
+    const g = globalThis as unknown as { XMLHttpRequest?: unknown }
+    const originalXhr = g.XMLHttpRequest
+    class FakeXhr {
+      responseType = ''
+      timeout = 0
+      status = 206
+      response: ArrayBuffer = new ArrayBuffer(0)
+      private headers: Record<string, string> = {}
+      onprogress: ((e: { loaded: number }) => void) | null = null
+      onload: (() => void) | null = null
+      onerror: (() => void) | null = null
+      ontimeout: (() => void) | null = null
+      onabort: (() => void) | null = null
+      open(): void {}
+      abort(): void {
+        this.onabort?.()
+      }
+      setRequestHeader(): void {}
+      getResponseHeader(name: string): string | null {
+        return this.headers[name] ?? null
+      }
+      send(): void {
+        const body = new Uint8Array(10).buffer
+        this.response = body
+        this.onprogress?.({ loaded: 4 })
+        this.onprogress?.({ loaded: 10 })
+        this.onprogress?.({ loaded: 10 }) // 重复 loaded 不能再报一次
+        this.onload?.()
+      }
+    }
+    g.XMLHttpRequest = FakeXhr
+    try {
+      const { createXhrTransport } = await import('../ranged-download')
+      const deltas: number[] = []
+      const res = await createXhrTransport().get(
+        URL,
+        { Range: 'bytes=0-9' },
+        5000,
+        new DownloadCancellation(),
+        (d) => deltas.push(d),
+      )
+      expect(res.body.byteLength).toBe(10)
+      expect(deltas).toEqual([4, 6])
+    } finally {
+      g.XMLHttpRequest = originalXhr
+    }
+  })
+
+  it('平台传输层实时 onprogress + 定时器:进度与速率在整片落盘前就平滑推进', async () => {
+    const progress: Array<{ downloadedBytes: number; bytesPerSecond: number }> = []
+    const probe = new ArrayBuffer(1)
+    const full = bodyFor(0, TOTAL - 1)
+    const half = Math.floor(TOTAL / 2)
+    const transport: RangeTransport = {
+      async get(_url, headers, _timeoutMs, _cancellation, onBytes) {
+        const range = String(headers.Range)
+        if (range === 'bytes=0-0') {
+          return { status: 206, body: probe.slice(0), contentRange: `bytes 0-0/${TOTAL}` }
+        }
+        const m = /^bytes=(\d+)-(\d+)$/.exec(range)
+        const start = Number(m?.[1] ?? 0)
+        const end = Number(m?.[2] ?? 0)
+        const expected = end - start + 1
+        const slice = full.slice(start, end + 1)
+        const first = Math.min(expected, half)
+        onBytes?.(first)
+        // 间隔下限 50ms:必须跨过一个定时器周期,才能证明整片落盘前进度已经 emit
+        await new Promise((resolve) => setTimeout(resolve, 80))
+        onBytes?.(expected - first)
+        return { status: 206, body: slice, contentRange: `bytes ${start}-${end}/${TOTAL}` }
+      },
+    }
+    const result = await downloadRanged({
+      url: URL,
+      uri: URI,
+      chunkBytes: TOTAL,
+      concurrency: 1,
+      transport,
+      progressIntervalMs: 10,
+      onProgress: (p) =>
+        progress.push({ downloadedBytes: p.downloadedBytes, bytesPerSecond: p.bytesPerSecond }),
+    })
+    expect(result.bytes).toBe(TOTAL)
+    expect(Array.from(FILE_MOCK.registry.get(URI)?.buf ?? [])).toEqual(Array.from(FULL))
+    const mid = progress.filter((p) => p.downloadedBytes > 0 && p.downloadedBytes < TOTAL)
+    expect(mid.length).toBeGreaterThan(0)
+    expect(mid.some((p) => p.bytesPerSecond > 0)).toBe(true)
+    expect(progress.at(-1)?.downloadedBytes).toBe(TOTAL)
+  })
+
+  it('失败重试退回已计入的在途字节:进度不越界,最终仍等于总长', async () => {
+    let failedOnce = false
+    const progress: number[] = []
+    const base = makeTransport()
+    const transport: RangeTransport = {
+      get(url, headers, timeoutMs, cancellation, onBytes) {
+        const range = String(headers.Range)
+        if (range !== 'bytes=0-0' && !failedOnce) {
+          failedOnce = true
+          onBytes?.(100)
+          return new Promise<RangeResponse>((_, reject) => {
+            setTimeout(() => reject(new Error('中途断开')), 5)
+          })
+        }
+        return base.transport.get(url, headers, timeoutMs, cancellation, onBytes)
+      },
+    }
+    const result = await downloadRanged({
+      url: URL,
+      uri: URI,
+      chunkBytes: CHUNK,
+      concurrency: 1,
+      transport,
+      progressIntervalMs: 1,
+      onProgress: (p) => progress.push(p.downloadedBytes),
+    })
+    expect(result.bytes).toBe(TOTAL)
+    expect(Math.max(...progress)).toBeLessThanOrEqual(TOTAL)
+    expect(progress.at(-1)).toBe(TOTAL)
+    expect(Array.from(FILE_MOCK.registry.get(URI)?.buf ?? [])).toEqual(Array.from(FULL))
+  })
+
   // 真机 createXhrTransport 的 pre-cancelled TDZ 钉子(孪生 multipart 已修,本文件漏改回归):
   // 令牌在进入 get() 前就已 cancel ⇒ onCancel **同步**回调 ⇒ settle 里读 off,
   // 旧实现 `const off` 声明在 settle 之后,同步路径撞 TDZ 抛 ReferenceError 而非 DownloadCancelledError。
