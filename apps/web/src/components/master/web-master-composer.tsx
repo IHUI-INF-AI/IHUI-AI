@@ -52,16 +52,16 @@ export interface WebMasterComposerProps {
 
 function describeRejections(
   rejections: AttachmentRejection[],
-  t: (key: string, values?: Record<string, string | number>) => string,
+  translate: (key: string, values?: Record<string, string | number>) => string,
 ): string {
   return rejections
     .map((item) => {
       const names = item.fileNames.slice(0, 3).join('、')
       const more =
-        item.fileNames.length > 3 ? t('filesMore', { count: item.fileNames.length }) : ''
-      if (item.code === 'accept') return t('rejectUnsupported', { names, more })
-      if (item.code === 'max_file_size') return t('rejectTooLarge', { names, more })
-      return t('rejectTooMany', { names, more })
+        item.fileNames.length > 3 ? translate('filesMore', { count: item.fileNames.length }) : ''
+      if (item.code === 'accept') return translate('rejectUnsupported', { names, more })
+      if (item.code === 'max_file_size') return translate('rejectTooLarge', { names, more })
+      return translate('rejectTooMany', { names, more })
     })
     .join('；')
 }
