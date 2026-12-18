@@ -10,7 +10,10 @@
 // `AppData\Local\pnpm-cache` **758MB**,两处都是实体目录;而同期 `~\.ihui` 与桌面端两处
 // appdata 早已是 junction ⇒ **改道机制本身有效,缺的只是"有没有回潮"的哨兵**。
 //
-// 判据(任一不满足即红):
+// 适用范围:仅当机器存在 C: 以外的可用固定盘(可改道目标)时才成立;单 C 盘机器/服务器
+// 没有可改道目标,数据保留 C 盘完全正常,本门一律记为「不适用」并 exit 0(绝不红)。
+//
+// 判据(任一不满足即红,且仅在存在可改道固定盘时):
 //   ① 登记项存在且**不是** reparse point ⇒ REAL-DIR 红(并如实量体积,否则"C 盘占用"读起来像 0)。
 //   ② 是指针但目标不可达 ⇒ DANGLING 红。§26 记过 `robocopy rc=9` 会"内容已搬走却不建 junction",
 //      反向的"建了指针但目标没了"同样让路径直接消失。
@@ -31,11 +34,12 @@ import {
   readdirSync,
   statSync,
   mkdirSync,
+  mkdtempSync,
   writeFileSync,
   rmSync,
 } from 'node:fs'
 import { dirname, join, sep } from 'node:path'
-import { homedir, platform } from 'node:os'
+import { homedir, platform, tmpdir } from 'node:os'
 import { pathToFileURL } from 'node:url'
 
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
@@ -140,6 +144,59 @@ export function isInteractiveUserHome(home) {
   return /^([A-Za-z]:)\\Users\\[^\\]+$/.test(h)
 }
 
+/** 从 fsutil fsinfo drives 的输出里解析盘符列表,去重并大写(如 ['C:','D:'])。 */
+export function parseDriveLetters(output) {
+  const seen = new Set()
+  for (const m of String(output || '').matchAll(/([A-Za-z]):\\/g)) {
+    seen.add(m[1].toUpperCase() + ':')
+  }
+  return [...seen]
+}
+
+/**
+ * 是否存在 C: 以外的可改道固定盘。
+ *
+ * 单 C 盘机器/服务器没有 D 盘目标,§26 的 junction 改道规则不适用 —— 必须显式判「不适用」,
+ * 而不是把 C 盘上的正常数据误报成违规。仅接受 fsutil 判定为 Fixed(固定)的盘,避免拿光驱/
+ * 可移动盘/网络盘当改道目标。探测失败时保守返回 true(照常执行旧判据,不静默放绿)。
+ */
+export function hasRelocationDrive() {
+  if (platform() !== 'win32') return false
+  let letters = []
+  try {
+    const out = execFileSync(FSUTIL_EXE, ['fsinfo', 'drives'], {
+      encoding: 'utf8',
+      windowsHide: true,
+      timeout: 8000,
+      stdio: ['ignore', 'pipe', 'ignore'],
+    })
+    letters = parseDriveLetters(out)
+  } catch {
+    letters = []
+  }
+  if (!letters.length) {
+    for (const code of 'DEFGHIJKLMNOPQRSTUVWXYZ') {
+      if (existsSync(code + ':\\')) letters.push(code + ':')
+    }
+  }
+  for (const letter of letters) {
+    if (letter === 'C:' || !existsSync(letter + '\\')) continue
+    try {
+      const kind = execFileSync(FSUTIL_EXE, ['fsinfo', 'drivetype', letter], {
+        encoding: 'utf8',
+        windowsHide: true,
+        timeout: 8000,
+        stdio: ['ignore', 'pipe', 'ignore'],
+      })
+      if (/fixed|固定/i.test(kind)) return true
+    } catch {
+      // 盘符存在但类型读不到:保守按可改道处理,避免漏检
+      return true
+    }
+  }
+  return false
+}
+
 /**
  * §26 登记表:家目录里**必须以指针形式存在**的工具态。
  * 只收本仓工具链产生或本仓产品自己的路径。第三方 IDE 自管态(`.workbuddy` 含被
@@ -166,7 +223,10 @@ export function registryOf(env = process.env, home = homedir()) {
       ? { p: join(env.APPDATA, 'com.ihui.desktop'), why: '桌面端 Roaming 态(本仓产品)' }
       : null,
     env.APPDATA
-      ? { p: join(env.APPDATA, 'com.ihui.desktop.dev'), why: '桌面端 dev 构建 Roaming 态(G-921 独立标识)' }
+      ? {
+          p: join(env.APPDATA, 'com.ihui.desktop.dev'),
+          why: '桌面端 dev 构建 Roaming 态(G-921 独立标识)',
+        }
       : null,
     env.LOCALAPPDATA ? { p: join(env.LOCALAPPDATA, 'pnpm-cache'), why: 'pnpm 元数据缓存' } : null,
     env.LOCALAPPDATA
@@ -175,7 +235,10 @@ export function registryOf(env = process.env, home = homedir()) {
     // G-921(2026-10-19):dev 构建改用独立 identifier 后数据目录分家,新目录同样受 §26 管辖
     // —— 不登记就是"代码在生产 C 盘开新落点而哨兵看不见"那一型。目录不存在时该项惰性。
     env.LOCALAPPDATA
-      ? { p: join(env.LOCALAPPDATA, 'com.ihui.desktop.dev'), why: '桌面端 dev 构建 Local 态(G-921 独立标识)' }
+      ? {
+          p: join(env.LOCALAPPDATA, 'com.ihui.desktop.dev'),
+          why: '桌面端 dev 构建 Local 态(G-921 独立标识)',
+        }
       : null,
   ].filter(Boolean)
 }
@@ -312,8 +375,25 @@ function selfTest() {
     eq(n >= 14, true, `登记表只剩 ${n} 项`)
   })
   t('体积量不出来的门会把"C 盘占用"读成 0 —— sizeOf 必须真加字节', () => {
-    const r = sizeOf(join(homedir(), '.qoder-cn'))
-    eq(r.bytes > 0, true, `量到 ${r.bytes} 字节(未判定或 0 说明遍历失效)`)
+    const dir = mkdtempSync(join(tmpdir(), 'ihui-sizeof-'))
+    try {
+      writeFileSync(join(dir, 'a.bin'), 'x'.repeat(1234))
+      const r = sizeOf(dir)
+      eq(r.bytes, 1234, `量到 ${r.bytes} 字节(未判定或 0 说明遍历失效)`)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+  t('盘符解析只认真实盘符形状', () => {
+    eq(JSON.stringify(parseDriveLetters('Drives: C:\\ ')), JSON.stringify(['C:']), '单盘解析不对')
+    eq(
+      JSON.stringify(parseDriveLetters('Drives: C:\\ D:\\ E:\\ ')),
+      JSON.stringify(['C:', 'D:', 'E:']),
+      '多盘解析不对',
+    )
+  })
+  t('改道盘探测必须返回布尔,不得抛错', () => {
+    eq(typeof hasRelocationDrive(), 'boolean', '探测返回值类型不对')
   })
 
   if (platform() === 'win32') {
@@ -476,6 +556,32 @@ function main(argv) {
     }
     return 0
   }
+  if (platform() === 'win32' && !hasRelocationDrive()) {
+    const reason =
+      '本机仅有 C: 盘(无其他可用固定盘作为改道目标)⇒ §26 家目录改道规则不适用,数据保留 C 盘正常'
+    if (argv.includes('--json')) {
+      console.log(
+        JSON.stringify(
+          {
+            violations: [],
+            ok: [],
+            absent: [],
+            stashes: [],
+            bytesOnC: 0,
+            checked: 0,
+            undetermined: true,
+            notApplicable: true,
+            reason,
+          },
+          null,
+          2,
+        ),
+      )
+    } else {
+      console.log(`不适用:${reason}`)
+    }
+    return 0
+  }
   const r = audit()
   if (argv.includes('--check-stash')) {
     // 给守护用的独立信号:stash 残留**不进本门的 blocking 退出码**(它是机器态、不是提交者
@@ -549,5 +655,7 @@ export const __test__ = {
   findStashes,
   classifyStash,
   staleStashes,
+  parseDriveLetters,
+  hasRelocationDrive,
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
