@@ -120,7 +120,7 @@ export default function DistributionHomePage() {
     { href: '/distribution/commission', label: t('myCommission'), icon: DollarSign },
     { href: '/distribution/orders', label: t('commissionOrders'), icon: TrendingUp },
     { href: '/distribution/team', label: t('distributionTeam'), icon: Users },
-    { href: '/wallet/withdraw/records', label: t('withdrawRecords'), icon: Gift },
+    { href: '/assets/withdraw/records', label: t('withdrawRecords'), icon: Gift },
   ]
 
   const loading = teamQ.isLoading || summaryQ.isLoading || availableQ.isLoading

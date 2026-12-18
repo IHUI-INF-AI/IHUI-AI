@@ -18,7 +18,7 @@ import { SITE_ORIGIN } from '@/lib/site-origin'
 // 同句里「ko/ja 仍无路由文件」这半句已失效(2026-11-01 现读:两种语言各 5 枚 use-cases
 // page.tsx 在 HEAD 面上)⇒ ja/ko 自本枚起进集群,见 zhRoutes 内 2026-11-01 更正注释。
 // - 优先级 + 更新频率按页面重要度分级
-// - 私有页(admin/user/wallet/orders/sso-callback/auth/dashboard/favorites/
+// - 私有页(admin/user/assets/orders/sso-callback/auth/dashboard/favorites/
 //   notifications/messages/following/search/task-receiver)不进 sitemap,
 //   由 robots.txt 配合 Disallow 防止被索引
 

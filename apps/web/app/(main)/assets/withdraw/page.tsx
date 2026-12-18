@@ -118,7 +118,7 @@ export default function WithdrawPage() {
       })
       if (r.success) {
         toast.success(t('withdrawSuccess'))
-        router.push('/wallet/withdraw/records')
+        router.push('/assets/withdraw/records')
       } else {
         setError(r.error)
       }
@@ -173,7 +173,7 @@ export default function WithdrawPage() {
             }}
             onFillAll={() => setAmount(availableYuan > 0 ? availableYuan.toFixed(2) : '')}
             recordsLabel={t('withdrawRecords')}
-            onRecords={() => router.push('/wallet/withdraw/records')}
+            onRecords={() => router.push('/assets/withdraw/records')}
             texts={texts}
             submitting={submitting}
           />

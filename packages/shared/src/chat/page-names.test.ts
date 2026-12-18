@@ -20,7 +20,7 @@ describe('pageNameFromPath', () => {
 
   it('带查询串与尾斜杠不影响命中', () => {
     expect(pageNameFromPath('/orders/?page=2')).toBe('订单')
-    expect(pageNameFromPath('/wallet/withdraw#top')).toBe('提现')
+    expect(pageNameFromPath('/assets/withdraw#top')).toBe('提现')
   })
 
   it('最长前缀命中:更深子页继承父页名', () => {

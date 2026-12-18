@@ -13,7 +13,7 @@ import type { LocalizedMetaInput } from './localized-meta'
  *
  * 判据（与 public-html-cache.ts 的公开页清单同精神）：
  *   - 未登录可访问、无服务端用户态、对搜索引擎有意义；
- *   - 登录后的工作台页（/chat、/wallet 等）不在此表，它们不参与 SEO。
+ *   - 登录后的工作台页（/chat、/assets 等）不在此表，它们不参与 SEO。
  */
 export const PUBLIC_PAGE_META = {
   news: {

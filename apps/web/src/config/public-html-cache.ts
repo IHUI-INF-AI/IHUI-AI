@@ -26,7 +26,7 @@
  *   - 页面没有服务端用户态(不读 cookies / headers / session / 鉴权);
  *   - 用户相关数据都在客户端 hydrate 后填充 ⇒ 共享 HTML 外壳不串号。
  * 明确排除(不得加进来):/login、/sso/*、OAuth 回调、/admin/*、/edu/edu-management/*、
- * /user/*、/member/*、/messages/*、/chat/*、/wallet/*、/orders/*、/settings/*、
+ * /user/*、/member/*、/messages/*、/chat/*、/assets/*、/orders/*、/settings/*、
  * /developer/*、/publish/*、/distribution/*、/h5/share/*、一次性 code / 授权流。
  * 已知限制:根 layout 用 cookies() 读 locale,共享缓存只影响 <html lang> 首帧;
  * 正文由客户端 i18n 渲染。要按语种分缓存需在 EO 配 Cookie: locale。

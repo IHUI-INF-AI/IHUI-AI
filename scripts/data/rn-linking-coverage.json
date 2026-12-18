@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-18T16:51:27.071Z",
+  "generatedAt": "2026-12-18T17:57:34.465Z",
   "inputSha256": {
-    "contract": "5d9c5944c3b405e7c5944dea0633c837898214cc677d359f28c91c0ee17a107c",
+    "contract": "8b82eef87da5babf508ef5503496c6b024e90aca2b3193067def1ed5897b4941",
     "navigator": "ae8a06c7a0bf8e4f95ff2a55e3029793a26eaf715efee610f769e434e7c1e8c6",
     "overrides": "e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4"
   },
@@ -320,6 +320,11 @@
     "GenAppSettings": "apps/:appId/settings",
     "Artifacts": "artifacts",
     "Assets": "assets",
+    "BankCard": "assets/bank-cards",
+    "TopupFail": "assets/recharge/fail",
+    "TopupSuccess": "assets/recharge/success",
+    "Withdraw": "assets/withdraw",
+    "WithdrawalRecords": "assets/withdraw/records",
     "Automations": "automations",
     "AvailableChannels": "available-channels",
     "BusinessCard": {
@@ -942,11 +947,6 @@
     "ReferralCenter": "vip/referral",
     "VipRefund": "vip/refund",
     "VoiceLibrary": "voices",
-    "BankCard": "wallet/bank-cards",
-    "TopupFail": "wallet/recharge/fail",
-    "TopupSuccess": "wallet/recharge/success",
-    "Withdraw": "wallet/withdraw",
-    "WithdrawalRecords": "wallet/withdraw/records",
     "WorkflowList": "workflows",
     "WorkflowDetail": "workflows/:id",
     "WorkflowInstanceDetail": "workflows/instances/:id",
