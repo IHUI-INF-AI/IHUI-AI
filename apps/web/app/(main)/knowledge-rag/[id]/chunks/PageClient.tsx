@@ -9,11 +9,13 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, Loader2, ChevronDown, ChevronUp, Hash } from 'lucide-react'
+import { ArrowLeft, Loader2, ChevronDown, ChevronUp, Hash, FileText } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
+import { Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface DocSummary {
   id: number
@@ -35,12 +37,14 @@ const PAGE_LIMIT = 20
 export default function KnowledgeRagChunksPage() {
   const { id } = useParams<{ id: string }>()
   const t = useTranslations('knowledgeRag.chunks')
+  const tc = useTranslations('common')
   const [expanded, setExpanded] = React.useState<Set<number>>(new Set())
 
   const {
     data: doc,
     isLoading: docLoading,
     error: docError,
+    refetch: refetchDoc,
   } = useQuery({
     queryKey: ['knowledgeRag', 'doc', id],
     queryFn: () => apiOrThrow<DocSummary>(`/api/knowledge/docs/${id}`),
@@ -51,6 +55,7 @@ export default function KnowledgeRagChunksPage() {
     data: chunks,
     isLoading,
     error,
+    refetch: refetchChunks,
   } = useQuery({
     queryKey: ['knowledgeRag', 'chunks', id],
     queryFn: () => apiOrThrow<ChunkItem[]>(`/api/knowledge/docs/${id}/chunks?limit=${PAGE_LIMIT}`),
@@ -77,7 +82,7 @@ export default function KnowledgeRagChunksPage() {
 
   if (error || docError || !doc) {
     return (
-      <div className="mx-auto w-full max-w-4xl space-y-4 px-4">
+      <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4">
         <Link
           href={`/knowledge-rag/${id}`}
           className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
@@ -85,9 +90,20 @@ export default function KnowledgeRagChunksPage() {
           <ArrowLeft className="h-4 w-4" />
           {t('backToDetail')}
         </Link>
-        <div className="form-error-box">
-          {(error as Error | null)?.message ?? (docError as Error | null)?.message ?? t('notFound')}
-        </div>
+        {error || docError ? (
+          <ErrorState
+            message={
+              (error as Error | null)?.message ?? (docError as Error | null)?.message ?? tc('loadFailed')
+            }
+            onRetry={() => {
+              void refetchDoc()
+              void refetchChunks()
+            }}
+            retryLabel={tc('retry')}
+          />
+        ) : (
+          <Empty icon={FileText} title={t('notFound')} />
+        )}
       </div>
     )
   }
@@ -112,9 +128,7 @@ export default function KnowledgeRagChunksPage() {
       </header>
 
       {items.length === 0 ? (
-        <div className="rounded-lg p-12 text-center text-body text-muted-foreground">
-          {t('empty')}
-        </div>
+        <Empty icon={Hash} title={t('empty')} />
       ) : (
         <div className="space-y-3">
           {items.map((c: ChunkItem) => {

@@ -17,7 +17,7 @@ import {
   type AttributionMessage,
 } from '@ihui/shared/utils'
 import type { SegmentLabelKey } from '@ihui/types'
-import { Button } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 
 /**
  * 上下文占用归因面板(RN 消费端)— 消费共享引擎 computeContextAttribution,
