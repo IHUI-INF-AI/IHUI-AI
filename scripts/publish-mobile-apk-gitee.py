@@ -298,7 +298,29 @@ def self_test():
     assert judge_parts_verification([10, None], expected_parts)[0] == "undetermined"
     assert judge_parts_verification([10, 19], expected_parts)[0] == "fail"
 
-    print("[self-test] 直链构造 / 体积下限 / ZIP 魔数 / 写后自证三态 / 多分片切包与清单 —— 全过")
+    # 附件列表必须分页读全(默认只回 20 个,曾漏删旧清单/旧分片)
+    class _FakeGitee(Gitee):
+        def __init__(self):
+            super().__init__("", "fake", "fake")
+            self.calls = []
+
+        def api(self, path, method="GET", data=None, timeout=120):
+            self.calls.append(path)
+            page = 1
+            for kv in path.split("?", 1)[-1].split("&"):
+                if kv.startswith("page="):
+                    page = int(kv.split("=", 1)[1])
+            assert "per_page=100" in path, "附件读取必须带 per_page=100"
+            rows = [{"id": i, "name": f"f{i}"} for i in range(1, 121)]
+            start = (page - 1) * 100
+            return rows[start : start + 100]
+
+    fg = _FakeGitee()
+    got = fg.list_attachments(1)
+    assert got is not None and len(got) == 120, "附件分页没有读全"
+    assert len(fg.calls) == 2, "附件分页请求次数不对"
+
+    print("[self-test] 直链构造 / 体积下限 / ZIP 魔数 / 写后自证三态 / 多分片切包与清单 / 附件分页 —— 全过")
     return EXIT_OK
 
 
@@ -326,6 +348,32 @@ class Gitee:
         except Exception as e:  # 网络层一律如实报,不静默
             print(f"[gitee] {method} {path} -> 网络异常: {e}")
             return None
+
+    def list_attachments(self, release_id, page_size=100, max_pages=50):
+        """分页读全 release 附件。Gitee 默认只回前 20 个,不分页会漏掉旧清单/旧分片。"""
+        out = []
+        seen = set()
+        for page in range(1, max_pages + 1):
+            rows = self.api(
+                f"/repos/{self.owner}/{self.repo}/releases/{release_id}/attach_files"
+                f"?per_page={page_size}&page={page}"
+            )
+            if rows is None:
+                return None
+            if not isinstance(rows, list):
+                return None
+            if not rows:
+                break
+            for row in rows:
+                aid = row.get("id")
+                if aid is not None:
+                    if aid in seen:
+                        continue
+                    seen.add(aid)
+                out.append(row)
+            if len(rows) < page_size:
+                break
+        return out
 
     def upload(self, release_id, filepath, filename):
         # Node fetch(undici) 对 Gitee multipart 报 401 ⇒ 沿用 python urllib 的实证姿势。
@@ -459,7 +507,10 @@ def main(argv=None):
         return EXIT_FAIL
     rid = rel["id"]
 
-    attachments = g.api(f"{base}/releases/{rid}/attach_files") or []
+    attachments = g.list_attachments(rid)
+    if attachments is None:
+        print("❌ 读取 Gitee release 附件列表失败")
+        return EXIT_UNDETERMINED
     old_ids = [a["id"] for a in attachments if a.get("name") == cfg["latestKey"] and a.get("id")]
     # Gitee 单附件上限 100MB:整包超过就传不上去(POST 回 400 Bad Request)。
     # 这一档不许当成 ok,也不许当成 fail —— 整包腿由站点腿承担,国内腿由分片腿承载,故显式记 n/a。
@@ -535,7 +586,7 @@ def main(argv=None):
                     parts_state, parts_reason = "undetermined", mreason
 
             # 5) 清掉上一版的分片(当前这批一个不动);失败不阻断发布,但要如实打印
-            for a in g.api(f"{base}/releases/{rid}/attach_files") or []:
+            for a in g.list_attachments(rid) or []:
                 nm = a.get("name") or ""
                 if PART_NAME_RE.fullmatch(nm) and nm not in names and a.get("id"):
                     print(f"[parts] 清理旧分片 {nm}")
@@ -560,7 +611,7 @@ def main(argv=None):
             if parts_count > 0:
                 need |= {p["name"] for p in parts} | {PARTS_MANIFEST_ASSET}
             try:
-                live = {a.get("name") for a in (g.api(f"{base}/releases/{rid}/attach_files") or [])}
+                live = {a.get("name") for a in (g.list_attachments(rid) or [])}
             except Exception as e:
                 print(f"[verify] 附件清单取不到: {e}")
                 live = None
