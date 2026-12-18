@@ -24,7 +24,8 @@ import { fetchApi } from '@/lib/api'
 import { getHealth } from '@ihui/api-client'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { DataTable, type Column } from '@/components/data/DataTable'
 // RP-35：/api/health 实际返回裸单对象，入口类型保留联合形状，取值前必须归一化。
 import { normalizeHealthPayload } from '@/lib/health-payload'
@@ -48,7 +49,12 @@ export default function BackendHealthPage() {
   const t = useTranslations('adminTools')
   const tc = useTranslations('common')
 
-  const { data: services, isLoading } = useQuery({
+  const {
+    data: services,
+    isLoading,
+    error: servicesError,
+    refetch: refetchServices,
+  } = useQuery({
     queryKey: ['admin', 'backend-health'],
     queryFn: async () => {
       // 单对象与数组都从 normalizeHealthPayload 出口，页面内部只认数组。
@@ -58,7 +64,12 @@ export default function BackendHealthPage() {
       return normalizeHealthPayload(res.data)
     },
   })
-  const { data: events } = useQuery({
+  const {
+    data: events,
+    isLoading: eventsLoading,
+    error: eventsError,
+    refetch: refetchEvents,
+  } = useQuery({
     queryKey: ['admin', 'backend-health', 'events'],
     queryFn: async () => {
       const r = await fetchApi<HealthEvent[]>('/api/admin/backend-health/events')
@@ -128,12 +139,17 @@ export default function BackendHealthPage() {
         {isLoading ? (
           <div className="empty-state-center">
             <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-            {tc('search')}
+            {tc('loading')}
           </div>
+        ) : servicesError ? (
+          <ErrorState
+            message="服务状态加载失败"
+            hint={(servicesError as Error).message}
+            onRetry={() => void refetchServices()}
+            retryLabel="重试"
+          />
         ) : servicesList.length === 0 ? (
-          <div className="rounded-lg py-8 text-center text-muted-foreground">
-            {t('backendHealth.noData')}
-          </div>
+          <Empty title={t('backendHealth.noData')} variant="dense" />
         ) : (
           <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">
             {servicesList.map((s) => {
@@ -187,6 +203,7 @@ export default function BackendHealthPage() {
       {/* 响应时间 */}
       <section className="space-y-3">
         <h2 className="section-title">{t('backendHealth.responseTime')}</h2>
+        {servicesError ? null : (
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-base">{t('backendHealth.responseTimeDesc')}</CardTitle>
@@ -222,15 +239,27 @@ export default function BackendHealthPage() {
             </div>
           </CardContent>
         </Card>
+        )}
       </section>
 
       {/* 最近事件 */}
       <section className="space-y-3">
         <h2 className="section-title">{t('backendHealth.recentEvents')}</h2>
-        {eventsList.length === 0 ? (
-          <div className="rounded-lg py-8 text-center text-muted-foreground">
-            {t('backendHealth.noData')}
+        {eventsLoading ? (
+          <div className="empty-state-center">
+            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+            {tc('loading')}
           </div>
+        ) : eventsError ? (
+          <ErrorState
+            message="最近事件加载失败"
+            hint={(eventsError as Error).message}
+            onRetry={() => void refetchEvents()}
+            retryLabel="重试"
+            dense
+          />
+        ) : eventsList.length === 0 ? (
+          <Empty title={t('backendHealth.noData')} variant="dense" />
         ) : (
           <DataTable
             columns={eventColumns}

@@ -9,7 +9,8 @@ import { useTranslations } from 'next-intl'
 import { FolderTree, Loader2 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { TruncatedText, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { TruncatedText, AdminPageContainer, AdminPageTitle, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { DataTable, type Column } from '@/components/data/DataTable'
 
 interface ApiGroup {
@@ -55,7 +56,7 @@ export default function ApiGroupsPage() {
     },
   ]
 
-  const { data: list, isLoading } = useQuery({
+  const { data: list, isLoading, error, refetch } = useQuery({
     queryKey: ['admin', 'api-groups'],
     queryFn: async () => {
       const d = await apiOrThrow<{ list?: ApiGroup[] } | ApiGroup[]>('/api/admin/api-groups')
@@ -78,15 +79,20 @@ export default function ApiGroupsPage() {
         API分组由API Key名称自动聚合生成,如需管理请前往API Key管理页面
       </div>
 
-      {isLoading ? (
+      {error ? (
+        <ErrorState
+          message="API 分组加载失败"
+          hint={(error as Error).message}
+          onRetry={() => void refetch()}
+          retryLabel={tc('retry')}
+        />
+      ) : isLoading ? (
         <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          {tc('search')}
+          {tc('loading')}
         </div>
       ) : !list?.length ? (
-        <div className="rounded-lg py-8 text-center text-muted-foreground">
-          {t('apiGroups.noData')}
-        </div>
+        <Empty title={t('apiGroups.noData')} variant="dense" />
       ) : (
         <DataTable columns={columns} data={list} rowKey={(g) => g.id} />
       )}
