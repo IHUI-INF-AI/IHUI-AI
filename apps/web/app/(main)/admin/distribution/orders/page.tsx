@@ -15,16 +15,13 @@ import { Card, CardContent, SearchInput } from '@ihui/ui-react'
 import { OrdersTable } from './OrdersTable'
 import { PAGE_SIZE } from './types'
 import type { ListData } from './types'
-import { AiAlert } from '@/components/ai/ai-assist'
 import { AdminPageTitle, AdminPageContainer } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 async function safeFetch<T>(url: string, fallback: T): Promise<T> {
-  try {
-    const r = await fetchApi<T>(url)
-    return r.success ? r.data : fallback
-  } catch {
-    return fallback
-  }
+  const r = await fetchApi<T>(url)
+  if (!r.success) throw new Error(r.error || '加载失败')
+  return r.data ?? fallback
 }
 
 export default function AdminDistributionOrdersPage() {
@@ -81,11 +78,11 @@ export default function AdminDistributionOrdersPage() {
       </div>
 
       {listQ.isError && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.distribution.orders.error' }}
-          variant="danger"
-          title="加载失败"
-          description="无法获取分销订单列表"
+        <ErrorState
+          message="分销订单加载失败"
+          hint={listQ.error instanceof Error ? listQ.error.message : undefined}
+          onRetry={() => void listQ.refetch()}
+          retryLabel="重试"
         />
       )}
 

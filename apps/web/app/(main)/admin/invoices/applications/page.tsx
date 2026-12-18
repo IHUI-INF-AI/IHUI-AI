@@ -12,7 +12,8 @@ import { Loader2, FileText } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { DataTable, type Column } from '@/components/data'
 import {
   Button,
@@ -88,7 +89,7 @@ export default function AdminInvoiceApplicationsPage() {
   const [newStatus, setNewStatus] = React.useState<InvoiceAppStatus>('pending')
   const [err, setErr] = React.useState<string | null>(null)
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['admin', 'invoice-apps', status, page],
     queryFn: () => {
       const qs = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) })
@@ -239,12 +240,15 @@ export default function AdminInvoiceApplicationsPage() {
         loading={isLoading}
         emptyState={
           error ? (
-            <div className="text-destructive">接口未配置或加载失败</div>
+            <ErrorState
+              dense
+              message="发票申请加载失败"
+              hint={error instanceof Error ? error.message : undefined}
+              onRetry={() => void refetch()}
+              retryLabel="重试"
+            />
           ) : (
-            <div className="py-3">
-              <FileText className="empty-state-icon" />
-              暂无发票申请
-            </div>
+            <Empty icon={FileText} title="暂无发票申请" variant="dense" />
           )
         }
         pagination={{ page, pageSize: PAGE_SIZE, total }}

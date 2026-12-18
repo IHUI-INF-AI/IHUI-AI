@@ -21,7 +21,6 @@ import type {
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { CalendarCheck, Loader2 } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import {

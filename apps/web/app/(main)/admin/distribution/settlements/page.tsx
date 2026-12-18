@@ -12,9 +12,9 @@ import { useLocale } from 'next-intl'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { formatPrice } from '@ihui/shared/utils/format'
-import { AiAlert } from '@/components/ai/ai-assist'
 import { DataTable, type Column } from '@/components/data'
-import { AdminPageTitle, AdminPageContainer } from '@/components/common'
+import { AdminPageTitle, AdminPageContainer, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface Settlement {
   id: string
@@ -55,12 +55,9 @@ const STATUS_LABEL: Record<string, string> = {
 }
 
 async function safeFetch<T>(url: string, fallback: T): Promise<T> {
-  try {
-    const r = await fetchApi<T>(url)
-    return r.success ? r.data : fallback
-  } catch {
-    return fallback
-  }
+  const r = await fetchApi<T>(url)
+  if (!r.success) throw new Error(r.error || '加载失败')
+  return r.data ?? fallback
 }
 
 const fmtYuan = (n: number) => `¥${formatPrice(n)}`
@@ -166,11 +163,11 @@ export default function AdminDistributionSettlementsPage() {
       </div>
 
       {listQ.isError && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.distribution.settlements.error' }}
-          variant="danger"
-          title="加载失败"
-          description="无法获取结算记录列表"
+        <ErrorState
+          message="结算记录加载失败"
+          hint={listQ.error instanceof Error ? listQ.error.message : undefined}
+          onRetry={() => void listQ.refetch()}
+          retryLabel="重试"
         />
       )}
 
@@ -179,7 +176,7 @@ export default function AdminDistributionSettlementsPage() {
         data={items}
         rowKey={(it) => it.id}
         loading={listQ.isLoading}
-        emptyState={<div className="py-3">暂无结算记录</div>}
+        emptyState={<Empty title="暂无结算记录" variant="dense" />}
         pagination={{ page, pageSize: PAGE_SIZE, total }}
         onPageChange={setPage}
       />

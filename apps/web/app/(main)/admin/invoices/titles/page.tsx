@@ -16,7 +16,8 @@ import { Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 
 import { TitleDialog } from './TitleDialog'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import {
   api,
@@ -36,7 +37,7 @@ export default function AdminInvoiceTitlesPage() {
   const [form, setForm] = React.useState<TitleForm>(EMPTY_FORM)
   const [err, setErr] = React.useState<string | null>(null)
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['admin', 'invoice-titles', page],
     queryFn: () => {
       const qs = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) })
@@ -225,15 +226,15 @@ export default function AdminInvoiceTitlesPage() {
         // 接口未配置与“暂无抬头”分开：前者是功能没接上。
         emptyState={
           error ? (
-            <span className="inline-flex flex-col items-center gap-1 text-muted-foreground">
-              <FileText className="empty-state-icon" />
-              接口未配置或加载失败
-            </span>
+            <ErrorState
+              dense
+              message="发票抬头加载失败"
+              hint={error instanceof Error ? error.message : undefined}
+              onRetry={() => void refetch()}
+              retryLabel="重试"
+            />
           ) : (
-            <span className="inline-flex flex-col items-center gap-1 text-muted-foreground">
-              <FileText className="empty-state-icon" />
-              暂无发票抬头
-            </span>
+            <Empty icon={FileText} title="暂无发票抬头" variant="dense" />
           )
         }
         pagination={{ page, pageSize: PAGE_SIZE, total }}
