@@ -389,9 +389,9 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
         summary: '站内消息、私信与群组。',
         capabilities: [
           {
-            name: '站内消息',
-            summary: '通知、评论、粉丝、点赞、收藏与私信。',
-            href: '/messages/notice',
+            name: '通知中心',
+            summary: '系统通知、订单、项目、评论与关注提醒。',
+            href: '/notifications',
           },
           {
             name: '私信与群组',
@@ -535,7 +535,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             name: '企业客户',
             summary: '企业资料、团队与客户消息。',
             href: '/enterprise',
-            pages: [p('团队', '/teams'), p('客户消息', '/messages/notice')],
+            pages: [p('团队', '/teams'), p('通知中心', '/notifications')],
           },
           {
             name: '外呼营销',

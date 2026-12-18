@@ -151,16 +151,14 @@ const FAMILIES: Family[] = [
      * 出路(任一做完即可收进 sources):该句改取词,或该文件进守门 70 台账后开 capFromLedger。
      * minReferenced 由 45 上调到 85 = 这 5 枚 sources 的现读引用数(2026-11-01 复核读数)。
      */
+    // 2026-12-18:家长端 children/[childId]/{attendance,courses,grades,meals,study-plans} 五个零入口
+    // 重复页已删除(门户内嵌标签已覆盖同功能);四处 PageClient 取词源随之下线，现读引用 69 枚。
+    minReferenced: 69,
     sources: [
       'app/(main)/edu/parent/page.tsx',
       'app/(main)/edu/parent/parent-views.tsx',
       'app/(main)/edu/parent/bind/page.tsx',
-      'app/(main)/edu/parent/children/[childId]/attendance/PageClient.tsx',
-      'app/(main)/edu/parent/children/[childId]/courses/PageClient.tsx',
-      'app/(main)/edu/parent/children/[childId]/meals/PageClient.tsx',
-      'app/(main)/edu/parent/children/[childId]/study-plans/PageClient.tsx',
     ],
-    minReferenced: 85,
   },
   {
     name: 'eduSchedule',

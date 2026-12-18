@@ -40,7 +40,8 @@ export const RN_ORIGIN_ROUTES: Record<string, MasterOriginRouteEntry> = {
   Settings: { pathname: '/settings' },
   Favorites: { pathname: '/favorites' },
   Subscriptions: { pathname: '/subscriptions' },
-  MessageCenter: { pathname: '/messages/notice' },
+  // 2026-12-18 页面治理:站内消息已并入通知中心,总管来源条 / web 落点同步改真路径
+  MessageCenter: { pathname: '/notifications' },
   // 2026-12-14:原写 `/profile`(`/user/profile` 才是 web 真页,`/profile` 无此路由),
   // 字典查不到 ⇒ 总管来源条解析不出页名(测试红)。改真路径并显式给名。
   ProfileEdit: { pathname: '/user/profile', pageName: '编辑资料' },

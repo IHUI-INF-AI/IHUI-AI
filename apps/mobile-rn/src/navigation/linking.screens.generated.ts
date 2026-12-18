@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=47f84e2ba48ff11834f3ee946fc9c91036b3419e73e33ee523f925ac6e2c123f navigator=62c119a27a1979bcdab811baf47e385125da2294144a09954b12999c85330a48 overrides=d9dbe4e00052cdc8232c20a1e07cba17f7535c5851d4529f4b36475ccef151ab
+// inputSha256: contract=2814da6e2d3f07123d2a3751c54ac791d23d84e6f55059faf90cb12153ceddaa navigator=62c119a27a1979bcdab811baf47e385125da2294144a09954b12999c85330a48 overrides=d9dbe4e00052cdc8232c20a1e07cba17f7535c5851d4529f4b36475ccef151ab
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -331,7 +331,6 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   AgentRuntime: { path: 'agent-runtime', alias: ['models/trajectory'] },
   AgentStat: 'agents/stats',
   AgentTimeline: 'agent-timeline',
-  Agreement: 'agreement',
   AgreementByType: 'agreement/:type',
   AiCareer: 'ai-career',
   AigcList: 'ai-generation',
@@ -523,11 +522,6 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   EduAiVoice: 'edu-ai/voice',
   EduAttendanceQr: 'edu/edu-management/attendance',
   EduCanteenProcurement: 'edu/edu-management/procurement',
-  EduChildAttendance: 'edu/parent/children/:childId/attendance',
-  EduChildGrades: 'edu/parent/children/:childId/grades',
-  EduChildMeals: 'edu/parent/children/:childId/meals',
-  EduChildSchedule: 'edu/parent/children/:childId/courses',
-  EduChildStudyPlans: 'edu/parent/children/:childId/study-plans',
   EduEnrollment: 'edu/edu-management/enrollment',
   EduFinance: 'edu/edu-management/finance',
   EduGrades: 'edu/edu-management/grades',
@@ -626,7 +620,6 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   Memory: { path: 'memory', alias: ['memory/scope/:scope'] },
   MemoryDetail: 'memory/:id',
   MemoryNew: 'memory/new',
-  MessageCenter: 'messages/:type',
   ModelPlaza: 'models',
   ModelRecord: 'settings/model-record',
   ModelsEval: 'models/eval',
@@ -763,7 +756,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   WorkflowInstanceDetail: 'workflows/instances/:id',
   WorkflowList: 'workflows',
   Workspace: { path: 'workspace', alias: ['workspace/permissions'] },
-  WrongQuestions: { path: 'student/wrong-book', alias: ['exam/wrong-questions'] },
+  WrongQuestions: 'exam/wrong-questions',
 } as const
 
 // 编译期兜底：生成键必须真的是 RootStackParamList 的屏名。

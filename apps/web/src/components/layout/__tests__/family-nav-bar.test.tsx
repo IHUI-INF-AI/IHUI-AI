@@ -101,11 +101,10 @@ describe('FamilyNavBar', () => {
     expect(current[0]?.textContent).toBe('知识库管理')
   })
 
-  it('/messages/comment 这类动态子页归收件箱族,当前页为「站内消息」', () => {
-    mockPathname.value = '/messages/comment'
+  it('/notifications 通知中心不挂二级标签条(原收件箱族已随站内消息合并下线)', () => {
+    mockPathname.value = '/notifications'
     const { container } = render(<FamilyNavBar />)
-    expect(container.querySelector('nav')?.getAttribute('aria-label')).toBe('收件箱导航')
-    expect(container.querySelector('[aria-current="page"]')?.textContent).toBe('站内消息')
+    expect(container.querySelector('nav')).toBeNull()
   })
 
   it('语言前缀不影响判族:/zh-TW/knowledge-graph 仍归知识族且激活「知识图谱」', () => {

@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-18T01:43:56.276Z",
+  "generatedAt": "2026-12-18T04:59:57.344Z",
   "inputSha256": {
-    "contract": "47f84e2ba48ff11834f3ee946fc9c91036b3419e73e33ee523f925ac6e2c123f",
+    "contract": "2814da6e2d3f07123d2a3751c54ac791d23d84e6f55059faf90cb12153ceddaa",
     "navigator": "62c119a27a1979bcdab811baf47e385125da2294144a09954b12999c85330a48",
     "overrides": "d9dbe4e00052cdc8232c20a1e07cba17f7535c5851d4529f4b36475ccef151ab"
   },
-  "contractRowsWithRn": 790,
-  "coveredRows": 790,
-  "resolvedRows": 789,
+  "contractRowsWithRn": 782,
+  "coveredRows": 782,
+  "resolvedRows": 781,
   "aliasMerged": 1,
   "unresolvedRows": 0,
-  "screenCount": 325,
-  "aliasRows": 464,
+  "screenCount": 318,
+  "aliasRows": 463,
   "nestedTabs": 3,
   "unresolved": [],
   "screens": {
@@ -365,7 +365,6 @@
     "AgentEdit": "agents/edit/:id",
     "AgentMarket": "agents/featured",
     "AgentStat": "agents/stats",
-    "Agreement": "agreement",
     "AgreementByType": "agreement/:type",
     "AiCareer": "ai-career",
     "AigcList": "ai-generation",
@@ -669,11 +668,6 @@
     "EduTeacherStudyPlan": "edu/edu-management/study-plan",
     "EduParent": "edu/parent",
     "EduParentBind": "edu/parent/bind",
-    "EduChildAttendance": "edu/parent/children/:childId/attendance",
-    "EduChildSchedule": "edu/parent/children/:childId/courses",
-    "EduChildGrades": "edu/parent/children/:childId/grades",
-    "EduChildMeals": "edu/parent/children/:childId/meals",
-    "EduChildStudyPlans": "edu/parent/children/:childId/study-plans",
     "StudyProgress": "edu/progress",
     "CourseQAList": "edu/qa",
     "EduShop": "edu/shop",
@@ -681,12 +675,7 @@
     "Exam": "exam",
     "ExamIntro": "exam/:id",
     "ExamResult": "exam/:id/result",
-    "WrongQuestions": {
-      "path": "student/wrong-book",
-      "alias": [
-        "exam/wrong-questions"
-      ]
-    },
+    "WrongQuestions": "exam/wrong-questions",
     "Help": {
       "path": "faq",
       "alias": [
@@ -829,7 +818,6 @@
     },
     "MemoryDetail": "memory/:id",
     "MemoryNew": "memory/new",
-    "MessageCenter": "messages/:type",
     "ModelPlaza": "models",
     "ModelsPricing": "models-pricing",
     "LlmSettings": {

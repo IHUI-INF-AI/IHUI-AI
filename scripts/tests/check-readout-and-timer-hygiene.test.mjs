@@ -117,7 +117,7 @@ ok('D2 认得出循环边界守卫', G.findUnguardedLengthDivisors(loopBound).le
 ok('D2 循环头不再量同一个 length 即翻红', G.findUnguardedLengthDivisors(loopBound.replace('i < nodes.length', 'i < 10')).length === 1)
 
 // —— FA-1:索引面必须真读到(改前 `::<path>` 把 4781 份里的 4584 份读成"取不到") ——
-const probeFile = 'apps/web/app/(main)/edu/parent/children/[childId]/grades/PageClient.tsx'
+const probeFile = 'apps/web/app/(main)/edu/parent/page.tsx'
 ok('FA-1 staged 清单经统一层可读', faceList(ROOT, 'staged', 'apps/web/app').length > 0)
 ok('FA-1 staged 正文经统一层可读', typeof readFaceBatch(ROOT, 'staged', [probeFile]).get(probeFile) === 'string')
 // 阴性对照:把改前写法原样当夹具 —— `FACE_REV.staged=':'` 再拼 `${rev}:${file}` = `::<path>`,

@@ -117,7 +117,6 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
   // ── 账户与设置 ──
   settings: { route: 'SecuritySettings' },
   'settings/data-rights': { route: 'DataRights' },
-  'messages/notice': { route: 'MessageCenter' },
   all: { route: 'ProfileAllFunctions' },
   help: { route: 'Help' },
 

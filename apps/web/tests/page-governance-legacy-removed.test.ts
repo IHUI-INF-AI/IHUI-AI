@@ -57,6 +57,11 @@ const legacyPageDirs = [
   'admin/withdrawal',
   'admin/distribution/withdrawals',
   'ecosystem',
+  // 2026-12-18 页面治理:站内消息并入通知中心、错题本合并、家长端孩子详情并回 /edu/parent
+  'messages',
+  'messages/[type]',
+  'student/wrong-book',
+  'edu/parent/children',
 ] as const
 
 const legacyPageFiles = [
@@ -211,6 +216,7 @@ const legacyExactPaths = [
   '/knowledge',
   '/agent-teams',
   '/messages/private-letter',
+  '/messages/:type',
   '/admin/edu/exam/questions/:type',
   '/topics',
   '/wallet/recharge',

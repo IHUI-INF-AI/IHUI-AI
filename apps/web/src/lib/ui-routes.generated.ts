@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: ecf1ce51752aeff11979569af33d270034f267d0
-// inputsSha256: ae962ecb6625674e0b669fba174d4e4c63dd312ed7f72ca6b22cb18c4f8146db
+// sourceCommit: 1a0d9accd3a76cd709a54fa1637113d8a080aaad
+// inputsSha256: 58d822bb5e3edecb43d60b78ba2bf3b17417d5620b32f8e1b479f89ca5bab17e
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -148,7 +148,7 @@
 // input: apps/web/app/(main)/admin/exchange-rates/page.tsx ac8762c0ba4a408406d6f8b9544fbed4e1da1555e1d6069c417ac1e9f56afd12
 // input: apps/web/app/(main)/admin/feedbacks/page.tsx d3ef5193c4ab78df841a2f637669715294fcbf734561b76d367fa68b178ed91f
 // input: apps/web/app/(main)/admin/gen-apps/reports/page.tsx 01fe0ad3596779bafc50e35e6a1ad97098c33f303c6b8b47e47c4089370de807
-// input: apps/web/app/(main)/admin/gen-ui/ai/page.tsx 97465e7b1d639cfdada20fcbdbbb45610d43029a3cd7288a89c5996aaa21a6c9
+// input: apps/web/app/(main)/admin/gen-ui/ai/page.tsx a3e25b7172a88ff81a6b54282e71f0c2f170ec74639fc39f9009c9fd2c371ad2
 // input: apps/web/app/(main)/admin/gen-ui/audit-ledger/page.tsx 80e6bffb5ff217984397da2ac24917d6e0262b064743e3906d570485fbaf15ae
 // input: apps/web/app/(main)/admin/gen-ui/drift/page.tsx c7e0fb0a7c4638fb40da71b31801c3c953a692b0fea182a97dac4ad28b4c2e2a
 // input: apps/web/app/(main)/admin/gen-ui/page.tsx d76ae9f2c952f75f93e7dcdfea01d070d915eae1a94f5e4933ee2cae5451f804
@@ -295,7 +295,7 @@
 // input: apps/web/app/(main)/admin/tax-session/page.tsx 6eee3de0b12f3d66d8685744390b415c753520c7971d082bffe3386e52fe1d13
 // input: apps/web/app/(main)/admin/tax/page.tsx 1497f25a3779c7d077fe65657c9cf944dc535ac2ffa2b4f5ec868c1add3cc9bf
 // input: apps/web/app/(main)/admin/theme/assets/page.tsx b37ea65443d811f81f7e9c62eca8348820188b5cea740e1286bb7e27412992fc
-// input: apps/web/app/(main)/admin/theme/colors/page.tsx cf8a961a495b8f662458922719fe9c497b94aded634db1617f62e349f47a6709
+// input: apps/web/app/(main)/admin/theme/colors/page.tsx ebef4bbf9183176f537f8c0792e46d0258e8a4c8ecd1b22d0fae0520b5ce42e2
 // input: apps/web/app/(main)/admin/theme/create/page.tsx 4d89553053fe1477b761356b32db11d7817c14ed9fe527ce247453cc067eeefc
 // input: apps/web/app/(main)/admin/theme/dark-mode/page.tsx aaaebdb7f915bd8d9af9bf586fe6c7983bf504cdddf0efc4ff580ca7524c504c
 // input: apps/web/app/(main)/admin/theme/edit/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
@@ -535,11 +535,6 @@
 // input: apps/web/app/(main)/edu/edu-management/scheduling/page.tsx 5ee1d0f6e76fb0e6bd806814d02a02d914c30a18f754e2def172d3c39a856864
 // input: apps/web/app/(main)/edu/edu-management/study-plan/page.tsx a694a3bcf917afe21dab9bf015fcc45374464695a31d9812080d144a00503899
 // input: apps/web/app/(main)/edu/parent/bind/page.tsx c78eb7a9ca460bc0b1881e6ebea6fa3be5c16eea4d918f275144d719ac655b9e
-// input: apps/web/app/(main)/edu/parent/children/[childId]/attendance/page.tsx 1dfff0a7ded915c98ab6af725586589c87f271ce319059cf48989e7179097589
-// input: apps/web/app/(main)/edu/parent/children/[childId]/courses/page.tsx 1dfff0a7ded915c98ab6af725586589c87f271ce319059cf48989e7179097589
-// input: apps/web/app/(main)/edu/parent/children/[childId]/grades/page.tsx 1dfff0a7ded915c98ab6af725586589c87f271ce319059cf48989e7179097589
-// input: apps/web/app/(main)/edu/parent/children/[childId]/meals/page.tsx 1dfff0a7ded915c98ab6af725586589c87f271ce319059cf48989e7179097589
-// input: apps/web/app/(main)/edu/parent/children/[childId]/study-plans/page.tsx 1dfff0a7ded915c98ab6af725586589c87f271ce319059cf48989e7179097589
 // input: apps/web/app/(main)/edu/parent/page.tsx e6564d8463064d05c9b5bbf9dd4b8935628bf67f4821056918bc8e1c32ddbb0f
 // input: apps/web/app/(main)/edu/progress/page.tsx 0b8213e29d9585a9c4809eb7b0a327f84107326ba6e84eb2ea98c7380f975612
 // input: apps/web/app/(main)/edu/qa/page.tsx d697c0c27e590072d1a506905f575f498f38d291b347c03da8edabb0c0e6e0bd
@@ -648,7 +643,6 @@
 // input: apps/web/app/(main)/memory/new/page.tsx db9d4189fde7ec7f281bf046f6955f73bae5eb91b15d1c15f19ae242ea954a3a
 // input: apps/web/app/(main)/memory/page.tsx 4d0189af855ea53099bffe9701ccc695710c733e3a4aaf2e94fecaaa64a4a68d
 // input: apps/web/app/(main)/memory/scope/[scope]/page.tsx d3cf5def475b03c0fd96f57fa00a6557e248e9439786c0875dad1c82b69d41fa
-// input: apps/web/app/(main)/messages/[type]/page.tsx 749b9152f64d21ebf7c802ace8b671b09134fe44726fc2185d6e5825369c25e2
 // input: apps/web/app/(main)/mobile-dashboard/page.tsx f842ccb24512e07fcec014c94c08af18d0eeb34b699579956b0202688479c55d
 // input: apps/web/app/(main)/models-pricing/page.tsx 7bfedb93e3f97f73026fb23da0e4eac53fed9c6d1065c1bf2c70c5adcd7101d4
 // input: apps/web/app/(main)/models/channels/page.tsx 594ff458d743e9332b9b904df359a6edae2ca93c0b9b46f57432bc11d1e2272f
@@ -756,9 +750,8 @@
 // input: apps/web/app/(main)/student/my-resources/page.tsx bf231e2390f94da00ee59649ed53da2196eb49f5950daa5b70e32dd4a58c9573
 // input: apps/web/app/(main)/student/notes/page.tsx e91485a4dba7196a56e4c86fa34778b8857a851de04f5ff61d379d5cd4d88b5f
 // input: apps/web/app/(main)/student/offline-records/page.tsx e96c919275c8f747f13c31a607d4ba096fa65beb4912b4c069f5e13d03073b14
-// input: apps/web/app/(main)/student/page.tsx d69c4f3601e1fb27f4be17d551765138850aaec3351f91e77f6189a98bd0e266
+// input: apps/web/app/(main)/student/page.tsx 397c8b98fb912a79d8a425d8750071ef2bf1be983397dc69f14a1ba62a05754d
 // input: apps/web/app/(main)/student/papers/page.tsx 50e889d41256cca7775bbf6b7fd476d7ab5c3e72f1991e84c482e9397dd0f047
-// input: apps/web/app/(main)/student/wrong-book/page.tsx c9fc26c4a47fd9ceb61c6353a4ae3db601a0cff320e1f9e98c08b96f7183fe93
 // input: apps/web/app/(main)/subagents/detail/page.tsx 984254f7629aa023a7c03c41296bd1170dd8a986e7d14635b8beb70d4b844a35
 // input: apps/web/app/(main)/subagents/dispatch/page.tsx f859d64175f1993f9683305567ef22b0c316800ae18662b648e52a01131f4654
 // input: apps/web/app/(main)/subagents/page.tsx 3f75c87641391879d36940a55eba0dcd754cbc2be55680648665cf9e54def7fa
@@ -848,7 +841,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx 4a0640b91b55cdce036d25bc117851a18a7f6f3b1ed45a9a484ad8d1d3030b6e
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2026-12-18T04:33:47.784Z
+// generatedAt: 2026-12-18T04:57:13.428Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
@@ -1374,11 +1367,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/edu/edu-management/study-plan', param: false, group: 'edu' },
   { path: '/edu/parent', param: false, group: 'edu' },
   { path: '/edu/parent/bind', param: false, group: 'edu' },
-  { path: '/edu/parent/children/:childId/attendance', param: true, group: 'edu' },
-  { path: '/edu/parent/children/:childId/courses', param: true, group: 'edu' },
-  { path: '/edu/parent/children/:childId/grades', param: true, group: 'edu' },
-  { path: '/edu/parent/children/:childId/meals', param: true, group: 'edu' },
-  { path: '/edu/parent/children/:childId/study-plans', param: true, group: 'edu' },
   { path: '/edu/progress', param: false, group: 'edu' },
   { path: '/edu/qa', param: false, group: 'edu' },
   { path: '/edu/schedule', param: false, group: 'edu' },
@@ -1498,7 +1486,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/memory/:id', param: true, group: 'memory' },
   { path: '/memory/new', param: false, group: 'memory' },
   { path: '/memory/scope/:scope', param: true, group: 'memory' },
-  { path: '/messages/:type', param: true, group: 'messages' },
   { path: '/mobile-dashboard', param: false, group: 'mobile-dashboard' },
   { path: '/models', param: false, group: 'models' },
   { path: '/models-pricing', param: false, group: 'models-pricing' },
@@ -1609,7 +1596,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/student/notes', param: false, group: 'student' },
   { path: '/student/offline-records', param: false, group: 'student' },
   { path: '/student/papers', param: false, group: 'student' },
-  { path: '/student/wrong-book', param: false, group: 'student' },
   { path: '/subagents', param: false, group: 'subagents' },
   { path: '/subagents/detail', param: false, group: 'subagents' },
   { path: '/subagents/dispatch', param: false, group: 'subagents' },

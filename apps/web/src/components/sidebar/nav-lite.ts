@@ -25,7 +25,8 @@ export const NAV_LITE_PRIMARY: NavItem[] = [
   { href: '/master', labelKey: 'start', icon: Play },
   { href: '/publish/history', labelKey: 'tasks', icon: ListChecks },
   { href: '/assets', labelKey: 'assets', icon: FolderOpen },
-  { href: '/messages/notice', labelKey: 'messagesShort', icon: Bell },
+  // 2026-12-18 页面治理:站内消息 /messages/* 已合并进通知中心,本槽位直接指向 /notifications
+  { href: '/notifications', labelKey: 'messagesShort', icon: Bell },
   { href: '/user/profile', labelKey: 'mine', icon: User },
 ]
 

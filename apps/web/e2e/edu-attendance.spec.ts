@@ -11,7 +11,6 @@
  *     回填非当日成对用例(前端拦死不发请求 / 绕开前端直连 ⇒ 400 点名原因);
  *     early(早退)档:签退重判后真入列,文案 + 色档正确且能被单独筛出
  *  B. 学生端 /edu/attendance:自助签到 → 成功提示 → 表格出现当日记录 → 按钮置灰
- *  C. 家长端 /edu/parent/children/:childId/attendance:只读(有统计/记录,无任何写控件)
  *  D. 真实后端链路(不桩数据面):登录态经 web proxy 进教师页,管理端 GET 读路径
  *     (class / attendance / attendance/me / leave)必须真 200 且 code=0 ——
  *     证明页面到 8802 形态后端接线是真的,不是只活在 route mock 里。
@@ -765,27 +764,6 @@ test.describe.serial('学生端自助考勤 · 自签链路(route 桩数据面)'
         .filter({ hasText: STATUS_LABEL_ZH[judged] }),
     ).toBeVisible()
     await expect(page.getByRole('button', { name: '自助签到' })).toBeDisabled()
-  })
-})
-
-test.describe.serial('家长端考勤 · 只读链路(route 桩数据面)', () => {
-  test.beforeEach(async ({ adminPage }) => {
-    resetStore()
-    await installAttendanceMocks(adminPage)
-  })
-
-  test('查看孩子记录:统计+列表可见,且没有任何写操作控件', async ({ adminPage: page }) => {
-    await page.goto(`/edu/parent/children/${CHILD_ID}/attendance`)
-    await expect(page.getByRole('heading', { name: '考勤记录' })).toBeVisible()
-    await expect(page.getByText('查看孩子的出勤情况')).toBeVisible()
-    await expect(page.getByText('出勤率')).toBeVisible()
-    await expect(page.getByText('签到记录')).toBeVisible()
-    // 预置两条:今天 正常、昨天 迟到
-    await expect(page.getByRole('row').filter({ hasText: TODAY }).first()).toBeVisible()
-    await expect(page.getByText('迟到', { exact: true }).first()).toBeVisible()
-    await expect(page.getByText('50%')).toBeVisible() // 出勤率 1/2 = 50%
-    // 只读:不存在签到/签退/删除/请假/导出类写控件
-    await expect(page.getByRole('button', { name: /签到|签退|删除|请假|导出/ })).toHaveCount(0)
   })
 })
 

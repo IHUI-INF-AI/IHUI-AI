@@ -30,7 +30,6 @@ export const PAGE_NAMES: Record<string, string> = {
   '/news': '资讯',
   '/search': '搜索',
   '/notifications': '通知中心',
-  '/messages/notice': '消息中心',
   '/settings': '设置',
   '/settings/devices': '设备与派单',
   '/orders': '订单',

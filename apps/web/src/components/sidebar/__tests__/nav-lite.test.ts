@@ -23,7 +23,7 @@ describe('NAV_LITE_PRIMARY', () => {
       '/master',
       '/publish/history',
       '/assets',
-      '/messages/notice',
+      '/notifications',
       '/user/profile',
     ])
     expect(NAV_LITE_PRIMARY).toHaveLength(5)

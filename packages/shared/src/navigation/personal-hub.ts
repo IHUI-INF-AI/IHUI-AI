@@ -401,7 +401,8 @@ const MENU_ITEMS: readonly PersonalHubEntry[] = [
     key: 'messageCenter',
     label: '消息中心',
     iconKey: 'bell',
-    webHref: '/messages/notice',
+    // 2026-12-18 页面治理:站内消息 /messages/* 已真删并入通知中心,web 落点同步指向 /notifications
+    webHref: '/notifications',
     rn: { kind: 'route', name: 'MessageCenter' },
     miniapp: '/pkg-user/message/index',
     requiresAuth: true,

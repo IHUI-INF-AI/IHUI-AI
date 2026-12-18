@@ -83,9 +83,22 @@ describe('PERSONAL_HUB_ALL_ENTRIES', () => {
     expect(new Set(keys).size).toBe(keys.length)
   })
 
-  it('webHref 唯一', () => {
-    const hrefs = PERSONAL_HUB_ALL_ENTRIES.map((entry) => entry.webHref)
-    expect(new Set(hrefs).size).toBe(hrefs.length)
+  it('web 侧栏可见入口的 webHref 唯一;webSidebar: omit 的移动端就地入口允许并入同一 web 页', () => {
+    // webSidebar 缺省即 omit(不进 web 侧栏),可见档只有 learning / account / flat 三档
+    const visible = PERSONAL_HUB_ALL_ENTRIES.filter(
+      (entry) =>
+        entry.webSidebar === 'learning' ||
+        entry.webSidebar === 'account' ||
+        entry.webSidebar === 'flat',
+    )
+    const visibleHrefs = visible.map((entry) => entry.webHref)
+    expect(new Set(visibleHrefs).size).toBe(visibleHrefs.length)
+    // 2026-12-18 页面治理:站内消息 /messages/* 真删并入通知中心 → messageCenter(移动端原生屏,
+    // web 侧栏 omit)的 web 落点也是 /notifications,与 notificationSettings 同页。这是三端合并后
+    // 唯一允许的重合;再出现其它重合一律判红(端侧侧栏会变成两个同名入口)。
+    const allHrefs = PERSONAL_HUB_ALL_ENTRIES.map((entry) => entry.webHref)
+    const dup = [...new Set(allHrefs.filter((h, i) => allHrefs.indexOf(h) !== i))]
+    expect(dup).toEqual(['/notifications'])
   })
 
   it('每条都有中文兜底标签', () => {

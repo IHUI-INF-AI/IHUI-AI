@@ -179,13 +179,6 @@ const MODELS_CHILDREN: NavItem[] = [
   { href: '/models/eval', labelKey: 'modelsEval', icon: FlaskConical, advancedOnly: 'relayOps' },
 ]
 
-/** /messages 4 项作为 /messages 的三级子菜单(带未读数 badge);like/favorite 无后端数据,不占可见入口 */
-const MESSAGES_CHILDREN: NavItem[] = [
-  { href: '/messages/notice', labelKey: 'messagesNotice', icon: Bell, badge: 'notification' },
-  { href: '/messages/comment', labelKey: 'messagesComment', icon: MessageSquare },
-  { href: '/messages/fans', labelKey: 'messagesFans', icon: Users },
-]
-
 /** /user 13 项作为 /user/profile 的三级子菜单 */
 const USER_CHILDREN: NavItem[] = [
   { href: '/user/profile', labelKey: 'userProfile', icon: User },
@@ -345,8 +338,9 @@ export const EDU_HUB_ITEMS: NavItem[] = [
  * 内容域条目全清单(2026-10-19 P2)
  *
  * P2 把侧边栏 contentGroup 由 21 项收敛为 1 个域入口(/domains/content),
- * 原条目移到这里由域入口页消费。消息 6 项仍以 children 形态保留(带未读 badge)。
- * 声明须在 MESSAGES_CHILDREN 之后(模块顶层 const 的 TDZ)。
+ * 原条目移到这里由域入口页消费。
+ * 2026-12-18 页面治理:站内消息 /messages/* 与通知中心 /notifications 读同一份通知,
+ * 已真删合并到 /notifications;原消息 children 子菜单与顶层条目一并移除(旧地址 404)。
  */
 export const CONTENT_HUB_ITEMS: NavItem[] = [
   { href: '/plaza', labelKey: 'plaza', icon: LayoutGrid, quick: true },
@@ -363,13 +357,6 @@ export const CONTENT_HUB_ITEMS: NavItem[] = [
   { href: '/enterprise', labelKey: 'enterprise', icon: Briefcase },
   { href: '/distribution', labelKey: 'distribution', icon: Gift },
   { href: '/teams', labelKey: 'teams', icon: Users },
-  // /messages 6 项作为可展开子菜单(原 /messages/layout.tsx 页面级菜单栏,带未读数 badge)
-  {
-    href: '/messages/notice',
-    labelKey: 'messages',
-    icon: MessageSquare,
-    children: MESSAGES_CHILDREN,
-  },
   { href: '/feature-center/documents', labelKey: 'docs', icon: FileText },
   { href: '/tags', labelKey: 'tags', icon: Tag },
   { href: '/oauth/platform', labelKey: 'oauthPlatform', icon: KeyRound },

@@ -21,7 +21,7 @@ import type { CSSProperties } from 'react'
  *  - 每个族只有一份清单,页面顺序固定,不随入口变化;
  *  - 只做导航,不改任何页面的数据与能力。
  *
- * 与页面内已有的二级导航(知识/社区/资讯/应用/技能/定价/内容/收件箱)不重叠:
+ * 与页面内已有的二级导航(知识/社区/资讯/应用/技能/定价/内容)不重叠:
  * 本表刻意不收录那些族,避免同一条导航出现两遍。
  */
 interface FamilyItem {
@@ -29,12 +29,6 @@ interface FamilyItem {
   label: string
   /** i18n 键（nav 命名空间）；缺省用中文 label 原样渲染，逐族迁移不回归 */
   labelKey?: string
-  /**
-   * 额外的「当前页」判定前缀(仅影响高亮,不影响跳转)。
-   * 站内消息是 /messages/:type 动态路由,导航项指向 /messages/notice,
-   * 其余动态子页(如 /messages/comment)也必须把「站内消息」点亮,否则用户不知道自己在哪里。
-   */
-  activePrefix?: string
 }
 
 interface Family {
@@ -43,7 +37,7 @@ interface Family {
   /** i18n 键（nav 命名空间）；缺省用中文 ariaLabel */
   ariaLabelKey?: string
   items: FamilyItem[]
-  /** 额外的前缀(动态路由,如 /messages/:type),参与「是否属于本族」判定,不出现在导航里 */
+  /** 额外的前缀(如 /member 这类多入口前缀),参与「是否属于本族」判定,不出现在导航里 */
   extraPrefixes?: string[]
 }
 
@@ -185,7 +179,6 @@ const FAMILIES: Family[] = [
       { href: '/student', label: '学员中心', labelKey: 'studentCenter' },
       { href: '/student/my-lessons', label: '我的课程', labelKey: 'myLessons' },
       { href: '/student/notes', label: '学习笔记', labelKey: 'studyNotes' },
-      { href: '/student/wrong-book', label: '错题本', labelKey: 'wrongQuestionBook' },
       { href: '/student/papers', label: '试卷', labelKey: 'examPapers' },
       { href: '/student/certificates', label: '证书', labelKey: 'certificates' },
       { href: '/student/my-articles', label: '我的文章', labelKey: 'myArticlesNav' },
@@ -272,20 +265,6 @@ const FAMILIES: Family[] = [
       { href: '/wallet/bank-cards', label: '银行卡', labelKey: 'bankCards' },
     ],
   },
-  {
-    ariaLabel: '收件箱导航',
-    ariaLabelKey: 'inboxNavAria',
-    items: [
-      {
-        href: '/messages/notice',
-        label: '站内消息',
-        labelKey: 'inboxNav',
-        activePrefix: '/messages',
-      },
-      { href: '/notifications', label: '通知中心', labelKey: 'notificationCenter' },
-    ],
-    extraPrefixes: ['/messages'],
-  },
 ]
 
 /** 语言前缀(app/(main)/en、/ja、/ko、/zh-TW、/zh-CN 是独立目录),匹配前先剥掉 */
@@ -306,10 +285,7 @@ function matches(pathname: string, href: string): boolean {
 }
 
 function isActive(pathname: string, item: FamilyItem): boolean {
-  return (
-    matches(pathname, item.href) ||
-    (item.activePrefix ? matches(pathname, item.activePrefix) : false)
-  )
+  return matches(pathname, item.href)
 }
 
 function familyOwns(pathname: string, family: Family): boolean {

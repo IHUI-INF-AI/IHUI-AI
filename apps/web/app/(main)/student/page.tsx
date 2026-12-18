@@ -76,7 +76,8 @@ export default function StudentCenterPage() {
     { href: '/student/my-lessons', key: 'myLessons', icon: BookOpen },
     { href: '/student/notes', key: 'myNotes', icon: StickyNote },
     { href: '/student/certificates', key: 'myCertificates', icon: Award },
-    { href: '/student/wrong-book', key: 'wrongBook', icon: XCircle },
+    // 2026-12-18:两个错题本合并，学员端统一跳教育域唯一错题本页（/student/wrong-book 已删）
+    { href: '/exam/wrong-questions', key: 'wrongBook', icon: XCircle },
     { href: '/student/offline-records', key: 'offlineRecords', icon: CalendarClock },
     { href: '/student/papers', key: 'myPapers', icon: FileText },
   ]

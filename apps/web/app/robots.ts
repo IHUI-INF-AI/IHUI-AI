@@ -58,7 +58,6 @@ const DISALLOWED_PATHS = [
   '/member/',
   '/user/',
   '/student/',
-  '/messages/',
   '/notifications/',
   '/sso/',
   '/oauth/',
