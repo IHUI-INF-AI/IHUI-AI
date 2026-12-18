@@ -267,7 +267,7 @@ export default function AdminRelayLogsPage() {
           <FileText className="h-6 w-6 text-primary" />
           调用日志
         </AdminPageTitle>
-        <p className="page-subtitle">中转站请求日志与按维度聚合统计</p>
+        <p className="page-subtitle">网关请求日志与按维度聚合统计</p>
       </div>
 
       <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-3">

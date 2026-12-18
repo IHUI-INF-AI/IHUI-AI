@@ -13,7 +13,7 @@ import type { Model } from './types'
 
 type MeteredMode = 'per_call' | 'per_image' | 'per_video' | 'dynamic_cost'
 
-/** 中转站非 token 计费模型:必须按单位/动态成本展示,不能把 0 当成“免费”。 */
+/** 网关非 token 计费模型:必须按单位/动态成本展示,不能把 0 当成“免费”。 */
 export function isMeteredRelay(model: Model): boolean {
   const mode = model.relayBillingMode
   return !!model.relayPublic && !!mode && mode !== 'token'
@@ -185,7 +185,7 @@ export function RelayMeteredInline({ model }: { model: Model }) {
   )
 }
 
-/** 中转站定价面板:卡片对比区与详情弹窗共用。 */
+/** 网关定价面板:卡片对比区与详情弹窗共用。 */
 export function RelayMeteredPanel({ model }: { model: Model }) {
   const t = useTranslations('models')
   const mode = meteredMode(model)

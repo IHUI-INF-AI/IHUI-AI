@@ -110,8 +110,8 @@ describe('管理台子页页名', () => {
     expect(pageNameFromPath('/admin/edu/course/audit/some-id')).toBe('课程审核')
   })
 
-  it('模型中转站与人事域逐页有名', () => {
-    expect(pageNameFromPath('/admin/relay')).toBe('模型中转站')
+  it('模型网关与人事域逐页有名', () => {
+    expect(pageNameFromPath('/admin/relay')).toBe('模型网关')
     expect(pageNameFromPath('/admin/relay/account-pool')).toBe('账号池管理')
     expect(pageNameFromPath('/admin/relay/logs/2026-12-05')).toBe('调用日志')
     expect(pageNameFromPath('/admin/hr-data')).toBe('人事数据')

@@ -190,7 +190,7 @@ export ANTHROPIC_API_BASE="${anthropicBase}"
           title: 'API Key 模式（推荐，OpenAI 兼容）',
           filePath: '~/.bashrc',
           language: 'bash',
-          content: `# Gemini CLI 以 OpenAI 兼容模式接入 IHUI 中转站
+          content: `# Gemini CLI 以 OpenAI 兼容模式接入 IHUI 网关
 export OPENAI_API_KEY="${credential}"
 export OPENAI_BASE_URL="${openaiBase}"
 `,

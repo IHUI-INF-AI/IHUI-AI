@@ -22,7 +22,7 @@ export function enrichModels(list: Model[]): Model[] {
   return list.map(enrichModel)
 }
 
-/** 中转站公开目录条目(2026-09-16 扩充价格对比字段;与 relay-public.ts 输出对齐) */
+/** 网关公开目录条目(2026-09-16 扩充价格对比字段;与 relay-public.ts 输出对齐) */
 interface RelayPublicItem {
   modelId: string
   relayPriceMultiplier: number
@@ -32,7 +32,7 @@ interface RelayPublicItem {
   /** 官方/标准参考价(分/千 token) */
   officialInputPricePer1k?: number
   officialOutputPricePer1k?: number
-  /** 中转站实付价(分/千 token) */
+  /** 网关实付价(分/千 token) */
   relayInputPricePer1k?: number
   relayOutputPricePer1k?: number
   /** 缓存读/写实付价(分/千 token) */
@@ -53,7 +53,7 @@ interface RelayPublicItem {
   subscriptionPlans?: string[]
 }
 
-/** 中转站元数据(供 Model 卡片展示价格对比) */
+/** 网关元数据(供 Model 卡片展示价格对比) */
 interface RelayMeta {
   multiplier: number
   displayName?: string | null
@@ -74,7 +74,7 @@ interface RelayMeta {
 }
 
 /**
- * 目录模型 id 与中转站 id 的厂商前缀不一致(如 `agnes/agnes-3.0-flash` / `pollinations/openai-fast`
+ * 目录模型 id 与网关 id 的厂商前缀不一致(如 `agnes/agnes-3.0-flash` / `pollinations/openai-fast`
  * / `openrouter/gemini-2.5-flash-image`)。按最长后缀逐级回退匹配,避免已付费模型因 id 不匹配而
  * 显示成「免费」或「—」。精确命中永远优先。
  */
@@ -109,12 +109,12 @@ export async function fetchModels(): Promise<Model[]> {
           model_tier?: ModelTier
         }>
       }>(),
-      // P0-5g 并发拉取中转站已上架模型清单(失败时降级空清单,不阻塞主流程)
+      // P0-5g 并发拉取网关已上架模型清单(失败时降级空清单,不阻塞主流程)
       fetchApi<{ items: RelayPublicItem[] }>('/api/relay/models/public').catch(() => null),
     ])
     if (!r.success) throw new Error(r.error)
 
-    // 中转站已上架模型 id → relay 元数据映射(P0-5g;2026-09-16 扩充价格对比字段)
+    // 网关已上架模型 id → relay 元数据映射(P0-5g;2026-09-16 扩充价格对比字段)
     const relayMap = new Map<string, RelayMeta>()
     if (relayR?.success && Array.isArray(relayR.data?.items)) {
       for (const it of relayR.data.items) {
@@ -156,12 +156,14 @@ export async function fetchModels(): Promise<Model[]> {
         // 上游聚合渠道（Cloudflare Workers AI / Pollinations 等）普遍不返回 context_length，
         // 直接透传会让卡片渲染出「上下文长度 undefined」。归一成 0，展示层据此显示「—」。
         contextLength:
-          typeof m.context_length === 'number' && Number.isFinite(m.context_length) && m.context_length > 0
+          typeof m.context_length === 'number' &&
+          Number.isFinite(m.context_length) &&
+          m.context_length > 0
             ? m.context_length
             : 0,
         inputPrice: m.input_price ?? undefined,
         features: desc.features,
-        // P0-5g 中转站字段(若模型已上架到中转站,relayMap 命中)
+        // P0-5g 网关字段(若模型已上架到网关,relayMap 命中)
         relayPublic: !!relay,
         relayPriceMultiplier: relay?.multiplier ?? 1,
         relayDisplayName: relay?.displayName ?? undefined,

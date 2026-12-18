@@ -809,7 +809,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         dynamicLabel: 'AI 世界站点',
       },
       // 定价治理台不再单独占用侧栏,从「定价工作台」页内标签进入。
-      // P0-5 模型 API 中转站(2026-07-29 立,5 个入口)
+      // P0-5 模型 API 网关(2026-07-29 立,5 个入口)
       { href: '/admin/relay', labelKey: 'adminRelayOverview', icon: Zap },
       { href: '/admin/relay/models', labelKey: 'adminRelayModels', icon: Package },
       { href: '/admin/relay/key-pool', labelKey: 'adminRelayKeyPool', icon: KeyRound },
@@ -878,7 +878,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       },
       // 数据库备份作业(2026-09-17,4-2 条目 48 管理端补齐)
       { href: '/admin/backup-jobs', labelKey: 'adminBackupJobs', icon: HardDriveDownload },
-      // P0 中转站造血能力对齐批次(2026-07-31 立):模型映射(渠道管理)
+      // P0 网关造血能力对齐批次(2026-07-31 立):模型映射(渠道管理)
       { href: '/admin/relay/channels', labelKey: 'adminRelayModelMappings', icon: Shuffle },
       // P0-20b 参数覆盖规则(2026-08-01 立,转发层 applyParamOps 管理)
       { href: '/admin/relay-param-ops', labelKey: 'relayParamOps', icon: SlidersHorizontal },

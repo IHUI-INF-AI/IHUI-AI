@@ -150,7 +150,7 @@ const ADMIN_THEME_CHILDREN: NavItem[] = [
 /**
  * /models 15 项作为 /models 的三级子菜单
  *
- * 2026-10-20 简洁模式:18 项里 16 项标 `relayOps`(中转站运营后台 —— 渠道/密钥/日志/计费/
+ * 2026-10-20 简洁模式:18 项里 16 项标 `relayOps`(网关运营后台 —— 渠道/密钥/日志/计费/
  * 流派 group 等是**全站运营数据**,普通用户点开既看不懂又可能误以为自己数据泄露)。
  * 只留 overview(模型总览)+ usage(自己的用量)两项给普通用户,父项 /models 本身保留。
  * 父项也因此**不能**标 relayOps —— 标了会把 overview/usage 一起带走。
@@ -460,9 +460,9 @@ const DEVELOPER_TOOLS_CHILDREN: NavItem[] = [
  * 开发者域子清单 —— P2 六大域收敛第一批(2026-10-23,票 L7241)
  *
  * developerGroup 顶层由 7 项收敛为 1 个域入口父项「开发者工具」(/developer):
- * 工作台顶 / api-docs / 中转站(+keys/usage)/ 订阅包 / 原「开发者工具」子菜单 14 项
+ * 工作台顶 / api-docs / 网关(+keys/usage)/ 订阅包 / 原「开发者工具」子菜单 14 项
  * 全部摊平为二级子项 —— ExpandableNavItem 只渲染两级(父+子),带 children 的
- * 三级项不会被渲染(中转站原来挂的 keys/usage 会静默消失),故本清单必须扁平
+ * 三级项不会被渲染(网关原来挂的 keys/usage 会静默消失),故本清单必须扁平
  * (与 MODELS_CHILDREN「四组扁平化为三级子菜单」同型)。入口与 URL 一个不删(A 方案);
  * /developer 页本身就是开发者工作台顶,无需新增 /domains/developer 页。
  *
@@ -491,9 +491,9 @@ const DEVELOPER_TOOLS_CHILDREN: NavItem[] = [
 export const DEVELOPER_HUB_ITEMS: NavItem[] = [
   { href: '/developer', labelKey: 'developer', icon: Terminal, quick: true },
   { href: '/developer/api-docs', labelKey: 'developerApiDocs', icon: Code, quick: true },
-  // 2026-09-13:原 /developer/keys 独立入口与「中转站 → API 密钥」重复且旧页 API 不存在,
+  // 2026-09-13:原 /developer/keys 独立入口与「网关 → API 密钥」重复且旧页 API 不存在,
   // 统一收敛到 /developer/relay/keys(旧路由保留重定向,见 developer/keys/page.tsx);
-  // 原"中转站父项 + 2 子项"随本批收敛摊平为 3 个直接子项。
+  // 原"网关父项 + 2 子项"随本批收敛摊平为 3 个直接子项。
   { href: '/developer/relay', labelKey: 'developerRelay', icon: Zap },
   { href: '/developer/relay/keys', labelKey: 'developerRelayKeys', icon: KeyRound },
   { href: '/developer/relay/usage', labelKey: 'developerRelayUsage', icon: Activity },

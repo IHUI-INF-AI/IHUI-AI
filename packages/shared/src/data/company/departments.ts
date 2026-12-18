@@ -815,11 +815,11 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
         capabilities: [
           {
             name: '开发者总台',
-            summary: 'API 文档、中转站、密钥与用量。',
+            summary: 'API 文档、网关、密钥与用量。',
             href: '/developer',
             pages: [
               p('API 文档', '/developer/api-docs'),
-              p('中转站', '/developer/relay'),
+              p('网关', '/developer/relay'),
               p('API 密钥', '/developer/relay/keys'),
               p('API 用量', '/developer/relay/usage'),
               p('API 订阅包', '/developer/relay/subscriptions'),
