@@ -207,7 +207,7 @@ export default function DistributionTeamDetailPage() {
             <p className="text-body text-muted-foreground">{t('noSubordinates')}</p>
           </div>
         ) : (
-          <div className="overflow-hidden rounded-lg border border-stroke-default">
+          <div className="overflow-hidden rounded-lg">
             {subordinates.map((sub) => (
               <Link
                 key={sub.id}
