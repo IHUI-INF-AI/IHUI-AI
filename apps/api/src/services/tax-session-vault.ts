@@ -20,6 +20,7 @@ import { eq } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { decryptJSON, encryptJSON, type EncryptedPayload } from '../utils/crypto.js'
 import { taxSessionVault } from './tax-session-tables.js'
+import { fetchEtaxTaxProfilesRaw } from './fin-accounting/etax-pull.js'
 
 export const DEFAULT_ACCOUNT_KEY = 'admin'
 export const TAX_PLATFORM = 'tax_jilin'
@@ -465,6 +466,36 @@ export async function probeTaxSession(
     }
   } catch (error) {
     result = { ok: false, state: 'degraded', reason: `探针失败：${(error as Error).message}` }
+  }
+
+  // 首页 HTML 探针可能拿到 200 挑战页 / 412 / 403（税局前置 WAF 对服务端直连的拦截），
+  // 也可能网络抖动。这类「没确认」不能直接判死：再调一次真实业务接口（税种核定）确认。
+  // 业务接口拿到有效核定列表 = 税局真认可这组 Cookie（可刷新 lastOkAt）；业务码 9999 = 真失效。
+  if (!result.ok) {
+    const biz = await fetchEtaxTaxProfilesRaw(cookies)
+    if (biz.ok) {
+      gatewayConfirmedOk = true
+      result = {
+        ok: true,
+        state: 'healthy',
+        reason: '税种核定接口确认会话有效',
+        status: 200,
+      }
+    } else if (biz.reason === 'session_invalid') {
+      result = {
+        ok: false,
+        state: 'reauth_required',
+        reason: '税种核定接口提示会话失效，需重新登录',
+        status: biz.status,
+      }
+    } else if (result.state !== 'reauth_required' && biz.reason === 'gateway_blocked') {
+      result = {
+        ok: false,
+        state: 'degraded',
+        reason: biz.message,
+        status: biz.status,
+      }
+    }
   }
 
   // 412/403 = 税局前置 WAF 拦截无浏览器特征的请求，与「会话是否失效」无关。

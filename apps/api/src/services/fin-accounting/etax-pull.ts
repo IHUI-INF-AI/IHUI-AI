@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * 电子税务局自动取数(2026-12-17 立)。
@@ -17,6 +18,7 @@
 
 import { constants as cryptoConstants } from 'node:crypto'
 import https from 'node:https'
+import WebSocket from 'ws'
 
 import type { FilingCycle } from './tax-period.js'
 import type { TaxType } from './tax-service.js'
@@ -199,6 +201,126 @@ export async function fetchEtaxTaxProfilesRaw(
   }
 }
 
+/**
+ * 借桌面端（智汇AI）已登录的内置浏览器 WebView（CDP 端口，默认 127.0.0.1:9333）
+ * 在同一税局源内发同源 JSON POST。
+ *
+ * 立因：税局前置 WAF 对 Node 直连 /sbzx 这类接口会回 412，但浏览器内核（HTTP/2+TLS 指纹）
+ * 的同源 fetch 能正常返回。这里只复用正在运行的桌面端内置 WebView，不自起浏览器、
+ * 不新建/复制配置目录。为防串号：要求页面 localStorage.xwcj_tpass_token 必须能在本次
+ * 托管 Cookie 里找到对应的 `tpass_<token>`，不一致直接拒绝。
+ */
+export async function fetchEtaxJsonViaDesktopWebView(
+  cookies: EtaxCookie[],
+  reqPath: string,
+  body: unknown,
+  timeoutMs = 15_000,
+): Promise<EtaxHttpResult | null> {
+  const port = Number(process.env.TAX_DESKTOP_CDP_PORT || 9333)
+  if (!Number.isFinite(port) || port <= 0) return null
+  let targets: Array<{ type?: string; url?: string; webSocketDebuggerUrl?: string }>
+  try {
+    const listRes = await fetch(`http://127.0.0.1:${port}/json/list`, {
+      signal: AbortSignal.timeout(2500),
+    })
+    if (!listRes.ok) return null
+    targets = (await listRes.json()) as Array<{ type?: string; url?: string; webSocketDebuggerUrl?: string }>
+  } catch {
+    return null
+  }
+  const target = targets.find(
+    (t) => t.type === 'page' && typeof t.url === 'string' && /chinatax\.gov\.cn/.test(t.url),
+  )
+  if (!target?.webSocketDebuggerUrl) return null
+
+  return await new Promise<EtaxHttpResult | null>((resolve) => {
+    let settled = false
+    const ws = new WebSocket(target.webSocketDebuggerUrl as string, { handshakeTimeout: 3000 })
+    const timer = setTimeout(() => finish(null), timeoutMs)
+    function finish(r: EtaxHttpResult | null): void {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      try {
+        ws.terminate()
+      } catch {
+        /* 已断开 */
+      }
+      resolve(r)
+    }
+    let seq = 0
+    const pending = new Map<number, (msg: { result?: { result?: { value?: unknown } } }) => void>()
+    ws.on('message', (raw) => {
+      try {
+        const msg = JSON.parse(raw.toString()) as {
+          id?: number
+          result?: { result?: { value?: unknown } }
+        }
+        if (msg.id && pending.has(msg.id)) {
+          pending.get(msg.id)?.(msg)
+          pending.delete(msg.id)
+        }
+      } catch {
+        /* 忽略非 JSON 帧 */
+      }
+    })
+    ws.on('error', () => finish(null))
+    ws.on('close', () => finish(null))
+    const call = (method: string, params: Record<string, unknown>) =>
+      new Promise<{ result?: { result?: { value?: unknown } } }>((res) => {
+        const id = ++seq
+        pending.set(id, res)
+        ws.send(JSON.stringify({ id, method, params }))
+      })
+    ws.on('open', () => {
+      void (async () => {
+        try {
+          const tokenRes = await call('Runtime.evaluate', {
+            expression:
+              "(function(){try{return localStorage.getItem('xwcj_tpass_token')||''}catch(e){return ''}})()",
+            returnByValue: true,
+          })
+          const token = String(tokenRes.result?.result?.value ?? '')
+          if (!token || !cookies.some((c) => c.name === token && Boolean(c.value))) {
+            finish(null)
+            return
+          }
+          const payload = JSON.stringify(body ?? {})
+          const expression =
+            '(async function(){try{' +
+            `var r=await fetch(${JSON.stringify(reqPath)},{method:'POST',credentials:'include',headers:{'Content-Type':'application/json;charset=UTF-8','Accept':'application/json, text/plain, */*'},body:${JSON.stringify(payload)}});` +
+            'var text=await r.text();return JSON.stringify({status:r.status,text:text});' +
+            '}catch(e){return JSON.stringify({status:0,text:String(e&&e.message||e)});}})()'
+          const r = await call('Runtime.evaluate', {
+            expression,
+            awaitPromise: true,
+            returnByValue: true,
+          })
+          const raw = r.result?.result?.value
+          if (typeof raw !== 'string' || !raw) {
+            finish(null)
+            return
+          }
+          const parsed = JSON.parse(raw) as { status?: unknown; text?: unknown }
+          if (typeof parsed.status !== 'number' || !parsed.status || typeof parsed.text !== 'string') {
+            finish(null)
+            return
+          }
+          let json: unknown = null
+          try {
+            json = JSON.parse(parsed.text)
+          } catch {
+            json = null
+          }
+          finish({ status: parsed.status, text: parsed.text, json })
+        } catch {
+          finish(null)
+        }
+      })()
+    })
+  })
+}
+
 /** 申报历史(已申报信息)原始列表;按页拉齐,最多 10 页。 */
 export async function fetchEtaxFilingHistoryRaw(
   cookies: EtaxCookie[],
@@ -211,15 +333,25 @@ export async function fetchEtaxFilingHistoryRaw(
   let total = -1
   try {
     for (let page = 1; page <= 10; page += 1) {
-      const res = await postEtaxJson(cookies, reqPath, {
+      const body = {
         Sbrqq: fromYmd,
         Sbrqz: toYmd,
         YzpzzlDm: '',
         PageNumber: page,
         PageSize: pageSize,
-      })
+      }
+      let res = await postEtaxJson(cookies, reqPath, body)
       if (res.status === 412 || res.status === 403) {
-        return fail('gateway_blocked', `税局前置网关拦截了服务端直连(HTTP ${res.status})`, res.status)
+        const viaDesktop = await fetchEtaxJsonViaDesktopWebView(cookies, reqPath, body)
+        if (viaDesktop && viaDesktop.status >= 200 && viaDesktop.status < 300) {
+          res = viaDesktop
+        } else {
+          return fail(
+            'gateway_blocked',
+            `税局前置网关拦截了服务端直连(HTTP ${res.status})，桌面端内置浏览器兜底也未成功`,
+            res.status,
+          )
+        }
       }
       if (res.status < 200 || res.status >= 300) {
         return fail('bad_payload', `税局申报历史接口返回 HTTP ${res.status}`, res.status)
@@ -476,3 +608,4 @@ export function normalizeEtaxFilingHistory(rawItems: unknown[]): EtaxFilingRecor
   }
   return out
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
