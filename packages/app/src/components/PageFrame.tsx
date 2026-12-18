@@ -7,11 +7,9 @@ import {
   cloneElement,
   isValidElement,
   useCallback,
-  useRef,
   useState,
   type ReactElement,
   type ReactNode,
-  type RefObject,
 } from 'react'
 import {
   FlatList,
@@ -26,7 +24,6 @@ import { rnSpacingFor } from '@ihui/design-tokens'
 import { useAppColorScheme } from '../theme/color-scheme'
 import { getTokens } from '../theme/tokens'
 import { BarHaloMask } from './BarHaloMask'
-import { BarHaloBlurTarget } from './bar-halo-blur'
 
 /**
  * PageFrame —— 共享屏页头悬浮布局(2026-12-06;2026-12-18 统一透明悬浮)。
@@ -42,9 +39,9 @@ import { BarHaloBlurTarget } from './bar-halo-blur'
  * 页头图层保持完全透明,不再铺页面底色板;层次由 HeaderSurface 自身的描边 + 统一
  * 悬浮投影(FLOATING_BAR_ELEVATION)给出,与底部 TabBar 同一套悬浮语言。
  *
- * 2026-12-18 晚李总「模糊呢?没模糊效果吗」:渐变之外再垫一层真背景模糊 ——
- * 正文包进 `BarHaloBlurTarget`(Android 上是 `BlurTargetView`),`BarHaloMask` 用同一个
- * ref 做 RenderEffect 高斯模糊。只调浓度没有糊开,李总一眼就看出"没生效"。
+ * 2026-12-18 李总「那怎么不透明呢 还有顶部标题栏上下左右也得是啊」→「现成的左侧侧边栏
+ * 上下都有渐变遮罩啊」:页头四周遮罩走现成的边缘渐变(`BarHaloMask` = 页底色实底托住
+ * 页头整块 + `EdgeFadeMask` 24px 壳底渐隐,与左侧侧边栏同一份 `bottom-fade-spec`)。
  *
  * 页头之后、主滚动体之前的搜索条 / 标签条 / 错误条不会被绝对定位的页头盖住:
  * 它们与主滚动体一起进入固定顶部区,再按实测页头高度整体下移;滚动体仍吃满
@@ -89,15 +86,6 @@ export interface PageFrameProps {
    * 64 底部,同页页头与正文错位。裸屏不要开这个开关。
    */
   embedded?: boolean
-  /**
-   * 可选:由调用屏提供的正文取样 ref(2026-12-18 底栏真背景模糊)。
-   *
-   * PageShell 页型的屏(TabBar 在 PageShell 外层)把屏自己的 ref 交给骨架共用:
-   * 顶栏 halo 与底栏 TabBar 采的是同一块正文;不传时骨架自建 ref,仅供顶栏。
-   */
-  haloBlurRef?: RefObject<View | null>
-  /** 可选:取样目标就绪回调;配对 haloBlurRef,驱动屏内 TabBar 的 blurVersion 代次。 */
-  onHaloBlurReady?: () => void
   testID?: string
 }
 
@@ -159,8 +147,6 @@ export function PageFrame({
   gutter,
   headerLayerBackground,
   embedded = false,
-  haloBlurRef,
-  onHaloBlurReady,
   testID,
 }: PageFrameProps) {
   // 页头悬浮层默认透明(2026-12-18 统一透明悬浮);仅显式传非 'transparent' 色值时铺色。
@@ -279,36 +265,17 @@ export function PageFrame({
       {content}
     </View>
   )
-  // 顶/底栏真背景模糊(2026-12-18 李总「模糊呢?没模糊效果吗」):正文整体进取样容器,
-  // 页头 halo 用同一个 ref —— 模糊采的就是"正文自己";页头图层与 halo 本身不在取样范围
-  // 内(否则会把遮罩自己也糊进去)。底栏若要同样模糊,由屏把 blurRef 传给 TabBar。
-  const ownBlurRef = useRef<View | null>(null)
-  // 屏外传了 ref(PageShell 页型要把同一个正文 ref 给外层 TabBar)就共用它,
-  // 否则骨架自建一份,仅供顶栏 halo 使用。
-  const blurRef = haloBlurRef ?? ownBlurRef
-  const [blurVersion, setBlurVersion] = useState(0)
-  const onBlurTargetReady = useCallback(() => {
-    setBlurVersion((v) => (v < 2 ? v + 1 : v))
-    onHaloBlurReady?.()
-  }, [onHaloBlurReady])
-  const sourced = (
-    <BarHaloBlurTarget targetRef={blurRef} onReady={onBlurTargetReady}>
-      {body}
-    </BarHaloBlurTarget>
-  )
   const headerNode =
     hasHeader && isValidElement(header) ? (header as ReactElement<Record<string, unknown>>) : null
 
   return (
     <View style={[styles.root, style]} testID={testID}>
-      {sourced}
+      {body}
       {headerNode && !layerBg ? (
         <BarHaloMask
           anchor="top"
           color={haloColor}
           barPx={effectiveHeaderHeight}
-          blurTarget={blurRef}
-          blurVersion={blurVersion}
           style={styles.headerHalo}
           testID="page-header-halo"
         />

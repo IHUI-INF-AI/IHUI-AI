@@ -59,7 +59,6 @@ import {
   ScreenSkeleton,
   ScrollJumpButton,
   TextField,
-  BarHaloBlurTarget,
 } from '@ihui/rn-app'
 import { scrollJumpCenteredAnchor, scrollJumpInsetPx } from '@ihui/shared/ui/scroll-jump-spec'
 /** 2026-12-14 单一源迁移:居中锚点只认 spec 的 scrollJumpCenteredAnchor,端内不再取旧常量。 */
@@ -254,11 +253,6 @@ export function ProfileScreen() {
   // 返回顶部按钮(对齐 Uniapp user/index.vue toodown:滚动超过阈值显示,点击回顶)
   const [showBackToTop, setShowBackToTop] = useState(false)
   const profileScrollRef = useRef<ScrollView>(null)
-  // 顶/底栏真背景模糊(2026-12-18 李总「模糊呢?没模糊效果吗」):正文整块作取样目标,
-  // 顶栏 halo 与底栏胶囊 halo 共用同一个 ref;代次只 bump 前两次,够 BlurView 绑上宿主。
-  const blurRef = useRef<View | null>(null)
-  const [blurVersion, setBlurVersion] = useState(0)
-  const onBlurReady = useCallback(() => setBlurVersion((v) => (v < 2 ? v + 1 : v)), [])
   const handleProfileScroll = useCallback(
     (e: { nativeEvent: { contentOffset: { y: number } } }) => {
       setShowBackToTop(e.nativeEvent.contentOffset.y > 300)
@@ -554,6 +548,7 @@ export function ProfileScreen() {
       icon: Wallet,
       onPress: () => (user ? navigateRoot(rootNav, 'Wallet') : rootNav?.navigate('Login')),
     },
+
     {
       key: 'Vip',
       label: t('menu.vip'),
@@ -611,12 +606,7 @@ export function ProfileScreen() {
 
   return (
     <View style={styles.profileRoot}>
-      {/* 正文取样容器:顶栏与底栏的真背景模糊都采这一块(自身不含任何 halo,不会自糊) */}
-      <BarHaloBlurTarget
-        targetRef={blurRef}
-        onReady={onBlurReady}
-        style={StyleSheet.absoluteFill}
-      >
+      <View style={StyleSheet.absoluteFill}>
         <ScrollView
           ref={profileScrollRef}
           style={styles.screenScroll}
@@ -906,9 +896,9 @@ export function ProfileScreen() {
             </>
           )}
         </ScrollView>
-      </BarHaloBlurTarget>
+      </View>
       <View style={{ flex: 1 }} pointerEvents="none" />
-      <NavChrome overlay blurTarget={blurRef} blurVersion={blurVersion}>
+      <NavChrome overlay>
         <NavBar
           title={t('profile.title')}
           /* 抽屉菜单键在左:Home/Plaza/News 三个 tab 的菜单键都在左上,只有本页原在右上 —— 同一
@@ -1004,13 +994,7 @@ export function ProfileScreen() {
         onConfirm={handleConfirmUnsubscribe}
       />
       {/* 底部导航(对齐原 customTabBar 5 主 Tab) */}
-      <TabBar
-        activeTab="mine"
-        onChange={handleTabChange}
-        docked
-        blurTarget={blurRef}
-        blurVersion={blurVersion}
-      />
+      <TabBar activeTab="mine" onChange={handleTabChange} docked />
     </View>
   )
 }

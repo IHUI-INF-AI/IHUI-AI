@@ -108,7 +108,7 @@ export function SearchBar({
   // 三段按"有内容"显示,空容器不出;静默态(无输入)给历史 + 热门,有输入给联想。
   // 外层 w-full 必须写:panelExtra 落在 react-native-web 的面板里,裸 div 会被收缩成内容宽。
   const panelExtra = (
-    <div className="flex w-full flex-col gap-2">
+    <div className="flex max-h-[52vh] w-full flex-col gap-1 overflow-y-auto pr-0.5">
       {value ? (
         <SuggestionsSection items={filteredSuggestions} onItemClick={handleSuggestionItemClick} />
       ) : (

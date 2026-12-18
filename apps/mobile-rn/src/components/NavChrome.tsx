@@ -6,7 +6,6 @@ import type { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { TAB_BAR_GAP_TOP_PX } from '@ihui/shared/ui/tab-bar-spec'
 import { HEADER_HEIGHT_PX, HEADER_INSET_PX, HeaderSurface, BarHaloMask } from '@ihui/rn-app'
-import type { BarHaloBlurTargetRef } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../theme/active-tokens'
 
 /**
@@ -31,9 +30,10 @@ export const NAV_CHROME_OVERLAY_HEIGHT = HEADER_HEIGHT_PX + TAB_BAR_GAP_TOP_PX
  * 2026-12-18 李总「顶部标题栏跟底部菜单栏要做项目统一的悬浮起来的效果」:
  * 顶栏外围保持全透明,悬浮层次由 HeaderSurface 的统一投影给出(与 TabBar 同源)。
  *
- * 2026-12-18 晚李总「那怎么不透明呢 还有顶部标题栏上下左右也得是啊」:
- * overlay 档正文从顶栏背后穿过时,补一枚共享 `BarHaloMask`(anchor='top')围住顶栏四周 ——
- * 页底色只到半透明浓度(封顶 0.68),左右留白与壳底下方仍是看得见正文的柔化过渡。
+ * 2026-12-18 晚李总「那怎么不透明呢 还有顶部标题栏上下左右也得是啊」→「现成的左侧
+ * 侧边栏上下都有渐变遮罩啊」:overlay 档正文从顶栏背后穿过时,补一枚共享 `BarHaloMask`
+ * (anchor='top')围住顶栏四周 —— 页底色实底托住顶栏整块(含左右留白),壳底往下 24px
+ * 走现成 `EdgeFadeMask`(与左侧侧边栏同一份 bottom-fade-spec)渐隐到透明。
  */
 export interface NavChromeProps {
   children: ReactNode
@@ -50,23 +50,12 @@ export interface NavChromeProps {
    * `NAV_CHROME_OVERLAY_HEIGHT` 的顶部让位。
    */
   overlay?: boolean
-  /**
-   * 本屏正文取样目标(2026-12-18 李总「模糊呢?没模糊效果吗」)。
-   *
-   * 传了才会在顶栏四周做真背景模糊;正文必须包在同一个 `<BarHaloBlurTarget>` 里,
-   * 且该容器要在 halo 之外(不能把 halo 自己也采进模糊范围)。
-   */
-  blurTarget?: BarHaloBlurTargetRef | null
-  /** 取样目标就绪代次(变化即重建模糊层完成绑定) */
-  blurVersion?: number
 }
 
 export function NavChrome({
   children,
   colorScheme,
   overlay = false,
-  blurTarget = null,
-  blurVersion = 0,
 }: NavChromeProps) {
   return (
     <>
@@ -75,8 +64,6 @@ export function NavChrome({
           anchor="top"
           color={tokens.surface.bg}
           barPx={HEADER_HEIGHT_PX}
-          blurTarget={blurTarget}
-          blurVersion={blurVersion}
           style={styles.halo}
           testID="nav-chrome-halo"
         />

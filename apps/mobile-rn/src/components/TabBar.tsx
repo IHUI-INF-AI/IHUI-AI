@@ -31,7 +31,6 @@ import * as Haptics from 'expo-haptics'
 import { ICON_SIZES } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import BottomFadeMask from './BottomFadeMask'
-import type { BarHaloBlurTargetRef } from '@ihui/rn-app'
 import {
   isTabBarShortViewport,
   tabBarFloatGap,
@@ -74,15 +73,6 @@ export interface TabBarProps {
    * 有底部安全区时胶囊底距多 4dp 的差异(tabBarFloatGap),不再占布局高度、不铺实底。
    */
   docked?: boolean
-  /**
-   * 本屏正文取样目标(2026-12-18 李总「模糊呢?没模糊效果吗」)。
-   *
-   * 传入即让胶囊四周做真背景模糊:正文必须包在同一个 `<BarHaloBlurTarget>` 里,且
-   * 该容器要在 TabBar 之外(不能把 TabBar 自己也采进模糊范围)。不传只有渐变。
-   */
-  blurTarget?: BarHaloBlurTargetRef | null
-  /** 取样目标就绪代次(变化即重建模糊层完成绑定) */
-  blurVersion?: number
 }
 
 const TABS: readonly TabBarItemConfig[] = [
@@ -101,8 +91,6 @@ export default function TabBar({
   onChange,
   labels,
   docked = false,
-  blurTarget = null,
-  blurVersion = 0,
 }: TabBarProps) {
   const { t } = useI18n()
   const insets = useSafeAreaInsets()
@@ -214,14 +202,11 @@ export default function TabBar({
 
   return (
     <View pointerEvents="box-none" testID="tabbar-root" style={tabBarStyleSheet.root}>
-      {/* 底部遮罩:跨全宽、接胶囊顶沿(offsetFromBottom=capsuleTopOffset)。先铺真背景模糊,
-          再压页底色半透明渐变,把滚动内容柔和过渡到胶囊四周;不铺任何硬边矩形垫片。
-          层级在内容之上、胶囊之下(先挂遮罩再挂 wrapper),pointerEvents 穿透不挡交互。 */}
-      <BottomFadeMask
-        offsetFromBottom={capsuleTopOffset}
-        blurTarget={blurTarget}
-        blurVersion={blurVersion}
-      />
+      {/* 底部遮罩:跨全宽、接胶囊顶沿(offsetFromBottom=capsuleTopOffset)。走现成的边缘渐变
+          (共享 bottom-fade-spec / buildEdgeFadeStops,与左侧侧边栏同一套):胶囊顶沿往上 24px
+          由透明渐浓到页底色,胶囊四周与屏幕底铺页底色实底。层级在内容之上、胶囊之下(先挂遮罩
+          再挂 wrapper),pointerEvents 穿透不挡交互。 */}
+      <BottomFadeMask offsetFromBottom={capsuleTopOffset} />
       {/* 透明悬浮定位层:只负责把胶囊按 floatGap 抬离屏幕底,自身不铺任何底色。
           wrapper 内只有胶囊本体,不再有 16dp 实底空隙/手势区实底/圆角垫底。 */}
       <View

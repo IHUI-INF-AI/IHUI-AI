@@ -935,6 +935,32 @@ describe('MasterCreatedAgentsPanel', () => {
     expect(await screen.findByRole('dialog', { name: '内容策划助手的履历' })).toBeTruthy()
   })
 
+  it('卡片动作主次收口：卡面只留派活/对话，其余收进「管理」菜单，Esc 收起并还焦点', async () => {
+    render(<MasterCreatedAgentsPanel />)
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
+    await screen.findByText(/共 \d+ 个/)
+
+    const row = await screen.findByTestId('unified-row-registry-d-active')
+    // 卡面不再铺一排同款按钮：除主操作外，其它动作只在菜单里出现。
+    expect(within(row).getByRole('button', { name: '对话' })).toBeTruthy()
+    expect(within(row).queryByRole('button', { name: '复制' })).toBeNull()
+    expect(within(row).queryByRole('button', { name: '停用' })).toBeNull()
+
+    const more = within(row).getByRole('button', { name: '管理' })
+    expect(more.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(more)
+    expect(more.getAttribute('aria-expanded')).toBe('true')
+    expect(within(row).getByRole('menuitem', { name: '复制' })).toBeTruthy()
+    expect(within(row).getByRole('menuitem', { name: '停用' })).toBeTruthy()
+    expect(within(row).getByRole('menuitem', { name: '编辑' })).toBeTruthy()
+
+    // Esc 收起菜单并把焦点还给触发钮（与单聊抽屉「管理」菜单同一手感）。
+    fireEvent.keyDown(document, { key: 'Escape' })
+    await waitFor(() => expect(more.getAttribute('aria-expanded')).toBe('false'))
+    expect(document.activeElement).toBe(more)
+  })
+
   it('全部（三套）里能派活的行就地弹输入框，写完回车交给总管派发', async () => {
     render(<MasterCreatedAgentsPanel />)
     await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
@@ -1036,17 +1062,20 @@ describe('MasterCreatedAgentsPanel', () => {
     await waitFor(() => {
       expect(within(row as HTMLElement).getByRole('button', { name: '对话' })).toBeTruthy()
     })
+    // 卡面只常驻「派活 / 对话」，查看/复制/停用/删除都收进「管理」菜单（2026-12-18 主次收口）。
+    expect(within(row as HTMLElement).queryByRole('button', { name: '停用' })).toBeNull()
+    fireEvent.click(within(row as HTMLElement).getByRole('button', { name: '管理' }))
     // 内置定义后端只允许启停；「编辑」不给入口，避免点了必失败。
-    expect(within(row as HTMLElement).queryByRole('button', { name: '编辑' })).toBeNull()
-    expect(within(row as HTMLElement).getByRole('button', { name: '停用' })).toBeTruthy()
+    expect(within(row as HTMLElement).queryByRole('menuitem', { name: '编辑' })).toBeNull()
+    expect(within(row as HTMLElement).getByRole('menuitem', { name: '停用' })).toBeTruthy()
     // 内置定义可以看、可以聊，但不给删不掉的「删除」死按钮；
     // 2026-12-14 提密度后这句说明从每张卡挪到分组抬头，只讲一次。
-    expect(within(row as HTMLElement).queryByRole('button', { name: '删除' })).toBeNull()
+    expect(within(row as HTMLElement).queryByRole('menuitem', { name: '删除' })).toBeNull()
     expect(screen.getAllByText(/内置定义不可删/).length).toBe(1)
     expect(calls.some((call) => call.url.endsWith('/definitions/d-system'))).toBe(true)
 
     // 「查看」打开同一抽屉的只读态：标题可读、字段禁用、没有保存。
-    fireEvent.click(within(row as HTMLElement).getByRole('button', { name: '查看' }))
+    fireEvent.click(within(row as HTMLElement).getByRole('menuitem', { name: '查看' }))
     const dialog = await screen.findByRole('dialog')
     await waitFor(() => expect(within(dialog).getByText('查看「系统样例」')).toBeTruthy())
     expect(within(dialog).queryByRole('button', { name: '保存' })).toBeNull()
@@ -1084,8 +1113,9 @@ describe('MasterCreatedAgentsPanel', () => {
     const row = await screen.findByTestId('unified-row-registry-d-master')
     expect(within(row).getByText('总管本人')).toBeTruthy()
     expect(within(row).getByTestId('master-permanent').textContent).toContain('常驻不可停')
-    expect(within(row).queryByRole('button', { name: '停用' })).toBeNull()
-    expect(within(row).queryByRole('button', { name: '删除' })).toBeNull()
+    fireEvent.click(within(row).getByRole('button', { name: '管理' }))
+    expect(within(row).queryByRole('menuitem', { name: '停用' })).toBeNull()
+    expect(within(row).queryByRole('menuitem', { name: '删除' })).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: '组织' }))
     expect(await screen.findByText(/手下一共 3 个/)).toBeTruthy()
@@ -1398,8 +1428,11 @@ describe('MasterCreatedAgentsPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
     expect(await screen.findByText('共 3 个')).toBeTruthy()
 
-    // 注册表那组卡片此前只有对话/编辑/停用/删除，复制按钮缺一条腿，这里补上并钉住。
-    fireEvent.click(screen.getByRole('button', { name: /复制/ }))
+    // 注册表那组卡片此前只有对话/编辑/停用/删除，复制入口缺一条腿，这里补上并钉住
+    // （2026-12-18 起复制收在「管理」菜单里）。
+    const target = await screen.findByTestId('unified-row-registry-d-active')
+    fireEvent.click(within(target).getByRole('button', { name: '管理' }))
+    fireEvent.click(within(target).getByRole('menuitem', { name: '复制' }))
 
     await waitFor(() => {
       expect(calls.some((call) => call.url.endsWith('/definitions/d-active/clone'))).toBe(true)

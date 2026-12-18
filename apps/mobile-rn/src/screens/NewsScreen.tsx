@@ -33,11 +33,7 @@ import { FREE_RESOURCE_URL } from '../constants/links'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { navigateDrawerTab, navigateTabBar } from '../navigation/tab-utils'
-import {
-  ArticleListScreen as SharedArticleListScreen,
-  BarHaloBlurTarget,
-  CategoryMenu,
-} from '@ihui/rn-app'
+import { ArticleListScreen as SharedArticleListScreen, CategoryMenu } from '@ihui/rn-app'
 import type { ArticleListItem, CategoryItem } from '@ihui/types'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
@@ -107,11 +103,6 @@ export default function NewsScreenWrapper() {
   const [drawerConversationsLoaded, setDrawerConversationsLoaded] = useState(false)
   /** 资讯列表 ref(共享 ArticleListScreen 通过 onListRef 暴露,用于返回顶部 scrollToOffset) */
   const listRef = useRef<FlatList<ArticleListItem> | null>(null)
-  // 顶/底栏真背景模糊(2026-12-18 李总「模糊呢?没模糊效果吗」):列表整块作取样目标,
-  // 顶栏 halo 与底栏胶囊 halo 共用同一个 ref;代次只 bump 前两次,够 BlurView 绑上宿主。
-  const blurRef = useRef<View | null>(null)
-  const [blurVersion, setBlurVersion] = useState(0)
-  const onBlurReady = useCallback(() => setBlurVersion((v) => (v < 2 ? v + 1 : v)), [])
 
   /** 已读集合:进页读一次,点击时乐观写入(与本端存储 key 对齐小程序 news_read_ids) */
   useEffect(() => {
@@ -413,12 +404,7 @@ export default function NewsScreenWrapper() {
 
   return (
     <View style={styles.container}>
-      {/* 正文取样容器:顶栏与底栏的真背景模糊都采这一块(自身不含任何 halo,不会自糊) */}
-      <BarHaloBlurTarget
-        targetRef={blurRef}
-        onReady={onBlurReady}
-        style={StyleSheet.absoluteFill}
-      >
+      <View style={StyleSheet.absoluteFill}>
         <SharedArticleListScreen
           t={t}
           onRetry={list.refresh}
@@ -472,9 +458,9 @@ export default function NewsScreenWrapper() {
           onOpenMessages={handleDrawerOpenMessages}
           onGoHome={handleDrawerGoHome}
         />
-      </BarHaloBlurTarget>
+      </View>
       <View style={{ flex: 1 }} pointerEvents="none" />
-      <NavChrome overlay blurTarget={blurRef} blurVersion={blurVersion}>
+      <NavChrome overlay>
         <NavBar
           title={t('news.title')}
           leftActions={leftActions}
@@ -493,13 +479,7 @@ export default function NewsScreenWrapper() {
         />
       </NavChrome>
       {/* 底部导航(对齐原 customTabBar 5 主 Tab) */}
-      <TabBar
-        activeTab="news"
-        onChange={handleTabChange}
-        docked
-        blurTarget={blurRef}
-        blurVersion={blurVersion}
-      />
+      <TabBar activeTab="news" onChange={handleTabChange} docked />
     </View>
   )
 }

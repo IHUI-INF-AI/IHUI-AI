@@ -10,13 +10,10 @@ import {
   CAPSULE_FADE_CLEAR_UNTIL,
   CAPSULE_FADE_MID_AT,
   CAPSULE_FADE_MID_OPACITY,
-  BAR_HALO_MAX_OPACITY,
-  BAR_HALO_MID_OPACITY,
   buildEdgeFadeStops,
   buildCapsuleFadeStops,
-  buildSoftCapsuleFadeStops,
-  buildSoftTopBarFadeStops,
 } from '../bottom-fade-spec'
+import * as fadeSpec from '../bottom-fade-spec'
 
 describe('bottom-fade-spec(移动双端 BottomFadeMask 的几何单一源)', () => {
   it('常量与抽取前逐值相同(视觉零变化的前提)', () => {
@@ -64,29 +61,19 @@ describe('bottom-fade-spec(移动双端 BottomFadeMask 的几何单一源)', () 
     expect(stops[0]).toEqual({ offsetPct: 0, opacity: 0 })
   })
 
-  it('透明柔光遮罩:浓度既看得见(不低于 0.6)又保持透明(低于 0.75),不回到实底', () => {
-    expect(BAR_HALO_MAX_OPACITY).toBeGreaterThanOrEqual(0.6)
-    expect(BAR_HALO_MAX_OPACITY).toBeLessThan(0.75)
-    expect(BAR_HALO_MID_OPACITY).toBeGreaterThanOrEqual(0.35)
-    expect(BAR_HALO_MID_OPACITY).toBeLessThan(BAR_HALO_MAX_OPACITY)
-
-    const bottom = buildSoftCapsuleFadeStops(90, 30) // total = 120
-    expect(bottom).toHaveLength(5)
-    expect(bottom[0]).toEqual({ offsetPct: 0, opacity: 0 })
-    expect(bottom[1]!.opacity).toBe(0)
-    expect(bottom[2]!.opacity).toBe(BAR_HALO_MID_OPACITY)
-    expect(bottom[3]!.offsetPct).toBe(75)
-    expect(bottom[3]!.opacity).toBe(BAR_HALO_MAX_OPACITY)
-    expect(bottom[4]).toEqual({ offsetPct: 100, opacity: BAR_HALO_MAX_OPACITY })
-
-    const top = buildSoftTopBarFadeStops(56, 90) // total = 146, capsule height 56
-    expect(top).toHaveLength(5)
-    expect(top[0]).toEqual({ offsetPct: 0, opacity: BAR_HALO_MAX_OPACITY })
-    expect(top[1]!.offsetPct).toBeCloseTo(Number(((56 / 146) * 100).toFixed(4)), 4)
-    expect(top[1]!.opacity).toBe(BAR_HALO_MAX_OPACITY)
-    expect(top[2]!.opacity).toBe(BAR_HALO_MID_OPACITY)
-    expect(top[3]!.opacity).toBe(0)
-    expect(top[4]).toEqual({ offsetPct: 100, opacity: 0 })
+  it('顶/底栏四周遮罩复用现成边缘渐变:只认 buildEdgeFadeStops(100%→0 / 0→100),不再产柔光停点', () => {
+    // 2026-12-18 李总「现成的左侧侧边栏上下都有渐变遮罩啊」:顶/底栏遮罩与侧边栏同一份停点。
+    // 顶栏:边缘(页头底边)实底 → 内侧透明;底栏:内侧透明 → 胶囊顶沿实底。
+    expect(buildEdgeFadeStops('top')).toEqual([
+      { offsetPct: 0, opacity: 1 },
+      { offsetPct: 100, opacity: 0 },
+    ])
+    expect(buildEdgeFadeStops('bottom')).toEqual([
+      { offsetPct: 0, opacity: 0 },
+      { offsetPct: 100, opacity: 1 },
+    ])
+    // 共享表不再导出柔光/真模糊参数(它们属于被李总否掉的另一套效果)
+    expect(Object.keys(fadeSpec).filter((k) => /HALO|BLUR|Soft/i.test(k))).toEqual([])
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
