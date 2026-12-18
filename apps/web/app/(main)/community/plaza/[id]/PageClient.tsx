@@ -173,10 +173,10 @@ export default function PlazaDetailPageClient() {
         <CardContent className="space-y-5 p-4 min-[640px]:p-6">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-md border border-stroke-default bg-secondary/60 px-2 py-0.5 text-caption text-muted-foreground">
+              <span className="rounded-md border border-line-container bg-secondary/60 px-2 py-0.5 text-caption text-muted-foreground">
                 {t('track')}: {track}
               </span>
-              <span className="rounded-md border border-stroke-default bg-secondary/60 px-2 py-0.5 text-caption text-muted-foreground">
+              <span className="rounded-md border border-line-container bg-secondary/60 px-2 py-0.5 text-caption text-muted-foreground">
                 {t('statusLabel')}: {statusLabel}
               </span>
             </div>

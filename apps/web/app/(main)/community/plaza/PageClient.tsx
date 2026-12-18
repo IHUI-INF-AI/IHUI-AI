@@ -44,7 +44,7 @@ export default function PlazaPageClient() {
       <div className="flex items-center justify-between">
         <Link
           href="/community/plaza/new"
-          className="inline-flex items-center gap-1.5 ui-control rounded-md border border-stroke-default bg-card px-3 py-1.5 text-body text-foreground transition-colors hover:bg-secondary/60"
+          className="inline-flex items-center gap-1.5 ui-control rounded-md border border-line-container bg-card px-3 py-1.5 text-body text-foreground transition-colors hover:bg-secondary/60"
         >
           <Plus className="h-4 w-4" />
           {t('publish')}

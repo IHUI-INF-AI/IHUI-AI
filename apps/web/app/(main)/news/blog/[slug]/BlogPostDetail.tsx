@@ -82,9 +82,9 @@ export function BlogPostDetail({ post, related }: { post: BlogPost; related: Blo
               <li key={p.slug}>
                 <Link
                   href={`/news/blog/${p.slug}`}
-                  className="block rounded-lg focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+                  className="block rounded-lg focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                 >
-                  <Card className="h-full transition-colors hover:bg-accent/40 hover:border-stroke-strong">
+                  <Card className="h-full transition-colors hover:bg-accent/40 hover:border-line-container-strong">
                     <CardContent className="min-[640px]:p-3 space-y-2 p-3">
                       <div className="font-[weight:inherit] text-label text-muted-foreground">
                         <time dateTime={p.date}>{dateFmt.format(new Date(p.date))}</time>

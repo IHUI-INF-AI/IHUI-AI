@@ -162,7 +162,7 @@ export default function AiWorldDetailPage() {
               <Link
                 key={item.id}
                 href={`/news/ai-world/${item.id}`}
-                className="rounded-lg border border-stroke-default p-3 transition-colors hover:bg-accent/40"
+                className="rounded-lg border border-line-container p-3 transition-colors hover:bg-accent/40"
               >
                 <div className="mb-2 flex h-12 items-center justify-center rounded-md bg-white p-1">
                   {item.coverImage ? (

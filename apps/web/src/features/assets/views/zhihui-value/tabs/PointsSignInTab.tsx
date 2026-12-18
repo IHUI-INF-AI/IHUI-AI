@@ -165,7 +165,7 @@ export function PointsSignInTab({ active }: { active: boolean }) {
 
       {signMut.isError && <div className="form-error-box">{(signMut.error as Error).message}</div>}
       {signMut.isSuccess && (
-        <div className="rounded-lg border border-stroke-success-soft bg-emerald-500/10 p-3 text-body text-emerald-600 dark:text-emerald-400">
+        <div className="rounded-lg bg-emerald-500/10 p-3 text-body text-emerald-600 dark:text-emerald-400">
           {t('signInSuccess', { points: formatZhihui(signMut.data.points) })}
         </div>
       )}
@@ -183,8 +183,8 @@ export function PointsSignInTab({ active }: { active: boolean }) {
               <div
                 key={d}
                 className={cn(
-                  'flex flex-col items-center gap-1 rounded-lg border border-stroke-default p-2 text-center transition-colors',
-                  isSigned ? 'border-stroke-selected bg-primary/5' : 'hover:bg-accent/50',
+                  'flex flex-col items-center gap-1 rounded-lg border border-line-container p-2 text-center transition-colors',
+                  isSigned ? 'border-line-selected bg-primary/5' : 'hover:bg-accent/50',
                 )}
               >
                 <span className="whitespace-nowrap text-label text-muted-foreground">

@@ -58,7 +58,7 @@ export function ExportAuditReport({
       type="button"
       onClick={handleExport}
       data-testid="export-audit-report"
-      className="h-auto mt-2 inline-flex items-center gap-1 rounded-md border border-stroke-default bg-card px-2 py-1 text-size-caption text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground"
+      className="h-auto mt-2 inline-flex items-center gap-1 rounded-md border border-line-container bg-card px-2 py-1 text-size-caption text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground"
     >
       <FileDown className="h-3 w-3" aria-hidden />
       {t('auditExportBtn')}

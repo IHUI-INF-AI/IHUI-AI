@@ -317,7 +317,7 @@ export default function VipPage() {
 
       {/* 首单引流：新客首月 ¥19.9（每人限一次）；无体验档时回落原立即开通入口 */}
       {!myVip && (
-        <div className="flex flex-col items-center justify-between gap-3 rounded-lg border border-stroke-warning-soft bg-amber-50/40 p-3 min-[640px]:flex-row">
+        <div className="flex flex-col items-center justify-between gap-3 rounded-lg bg-amber-50/40 p-3 min-[640px]:flex-row">
           <div className="flex items-center gap-2 text-body">
             <Sparkles className="h-4 w-4 shrink-0 text-amber-500" />
             {triallevel ? (
@@ -385,7 +385,7 @@ export default function VipPage() {
         // 2026-09-30 登录态门
         <AuthGatePrompt message={tc('loginRequired')} actionLabel={tc('login')} />
       ) : myVip ? (
-        <Card className="border-stroke-warning-soft bg-amber-50/40">
+        <Card className="bg-amber-50/40">
           <CardContent className="min-[640px]:p-3 flex flex-col gap-2 p-3 min-[640px]:flex-row min-[640px]:items-center min-[640px]:justify-between">
             <div className="space-y-1">
               <p className="text-label text-muted-foreground">{t('currentLevel')}</p>
@@ -496,7 +496,7 @@ export default function VipPage() {
       )}
 
       {showingFallback && fallbackDegraded && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-stroke-warning-soft bg-amber-50/40 p-3 text-body">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-50/40 p-3 text-body">
           <span className="text-muted-foreground">{tc('loadFailed')}</span>
           <Button variant="outline" size="sm" onClick={() => void loadLevels()}>
             {t('retry')}
@@ -549,7 +549,7 @@ export default function VipPage() {
                 key={level.id}
                 className={cn(
                   'relative flex flex-col transition-shadow',
-                  isPopular && 'border-stroke-warning-soft shadow-elevation-lg',
+                  isPopular && 'shadow-elevation-lg',
                 )}
               >
                 {isPopular && (
