@@ -3099,9 +3099,14 @@ function Build-Web {
                     Log "[BUILD] WARN 旧 dist 改名失败(继续让 next 新建): $($_.Exception.Message)"
                 }
             }
+            # 上轮"零拷贝发布"把 dist 整份改名进了生产,缓存只留在 .cache 主仓 ⇒ 这里同样要吃回来。
+            if (-not $__turboKept -and $env:IHUI_TURBO_FS_CACHE -eq '1' -and (Test-Path -LiteralPath $__turboKeep)) { $__turboKept = $true }
             if ($__turboKept) {
                 try {
                     [void](New-Item -ItemType Directory -Path (Join-Path $__stage 'cache') -Force)
+                    if (Test-Path -LiteralPath (Join-Path $__stage 'cache\turbopack')) {
+                        [IO.Directory]::Delete((Join-Path $__stage 'cache\turbopack'), $true)
+                    }
                     [IO.Directory]::Move($__turboKeep, (Join-Path $__stage 'cache\turbopack'))
                     Log "[BUILD] 持久缓存已就位(本轮热构建):cache\turbopack 从 $(Split-Path -Leaf (Split-Path -Parent $__turboKeep)) 复用"
                 } catch {
@@ -3419,9 +3424,34 @@ function Build-Web {
                     }
                     # 2026-12-18 提速:cache\turbopack 是构建期缓存(1.6GB),运行时不读;不搬进生产产物,
                     # 回搬/灰度镜像/回滚点都只处理真正的产物(约 0.9GB),缓存留在净面工作树里供下一轮热构建。
-                    $null = & robocopy.exe "$bwd\.next-$DistDir" $dstStaging /E /R:1 /W:1 /NFL /NDL /NJH /NJS /NP /MT:16 /XD "$bwd\.next-$DistDir\cache\turbopack"
-                    $copyRc = $LASTEXITCODE
-                    if ($copyRc -ge 8) { throw "产物回搬失败(robocopy rc=$copyRc):$bwd\.next-$DistDir → $dstStaging" }
+                    # 2026-12-18 再提速(实测回搬 10s ⇒ 0.2s):净面与生产同在 C 盘,整目录改名即发布,
+                    # 零拷贝零 I/O;缓存先挪回 .cache 主仓(同卷改名,毫秒级),不进生产。改名失败才回退 robocopy。
+                    $srcDist = "$bwd\.next-$DistDir"
+                    $published = $false
+                    if ($env:IHUI_TURBO_FS_CACHE -eq '1') {
+                        $cacheInDist = Join-Path $srcDist 'cache\turbopack'
+                        if (Test-Path -LiteralPath $cacheInDist) {
+                            try {
+                                $cacheHome = Join-Path (Split-Path -Parent $CleanBuildWt) ".cache\turbopack-$DistDir"
+                                if (Test-Path -LiteralPath $cacheHome) { [IO.Directory]::Delete($cacheHome, $true) }
+                                [void](New-Item -ItemType Directory -Path (Split-Path -Parent $cacheHome) -Force)
+                                [IO.Directory]::Move($cacheInDist, $cacheHome)
+                            } catch { Log "[CLEAN-BUILD] WARN 缓存挪回主仓失败(不影响发布):$($_.Exception.Message)" }
+                        }
+                    }
+                    try {
+                        $swPub = [Diagnostics.Stopwatch]::StartNew()
+                        [IO.Directory]::Move($srcDist, $dstStaging)
+                        $published = $true
+                        Log "[CLEAN-BUILD] 产物已同卷改名发布(零拷贝 $([math]::Round($swPub.Elapsed.TotalMilliseconds,0))ms):$srcDist → $dstStaging"
+                    } catch {
+                        Log "[CLEAN-BUILD] 同卷改名不可用,回退 robocopy:$($_.Exception.Message)"
+                    }
+                    if (-not $published) {
+                        $null = & robocopy.exe "$bwd\.next-$DistDir" $dstStaging /E /R:1 /W:1 /NFL /NDL /NJH /NJS /NP /MT:16 /XD "$bwd\.next-$DistDir\cache\turbopack"
+                        $copyRc = $LASTEXITCODE
+                        if ($copyRc -ge 8) { throw "产物回搬失败(robocopy rc=$copyRc):$bwd\.next-$DistDir → $dstStaging" }
+                    }
                     if (-not (Test-Path "$dstStaging\BUILD_ID")) { throw "产物回搬后 BUILD_ID 不在位 ⇒ 不交换,保持当前在线版本" }
                     Update-DeployLockHeartbeat
                     # 与产物回搬同一时机刷新下载面:净面 prebuild 刚生成了本次扩展包,这里落到生产 public。
