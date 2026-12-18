@@ -6113,6 +6113,29 @@ if (-not (Test-HealthGate)) {
         Log "WARN  缺 deploy/win/api-listener-freshness.ps1 ⇒ 本轮无法自证 api 实听者身份(只探到 200 不等于新代码在答)"
     }
 
+    # ── 税局独立保活服务随发布刷新(2026-12-18 加固)────────────────────────────────
+    # worker 用 tsx 直接加载仓库 TS；发布后不重启它就会继续跑旧代码。这里把入库源启动器
+    # 同步到运行副本并重启独立服务；服务不存在/异常只记日志，不阻断主发布。
+    try {
+        $taxKaSrc = Join-Path $Root 'deploy\scripts\prod-bundle\svc\run-tax-keepalive.ps1'
+        $taxKaRun = Join-Path $Root 'deploy\prod-bundle\svc\run-tax-keepalive.ps1'
+        if ((Test-Path -LiteralPath $taxKaSrc) -and (Test-Path -LiteralPath (Split-Path -Parent $taxKaRun))) {
+            Copy-Item -LiteralPath $taxKaSrc -Destination $taxKaRun -Force
+        }
+        $taxKaSvc = Get-Service -Name 'TaxSessionKeepalive' -ErrorAction SilentlyContinue
+        if ($taxKaSvc) {
+            $null = Restart-IhuiService -Name 'TaxSessionKeepalive'
+            $taxKaAfter = Get-Service -Name 'TaxSessionKeepalive' -ErrorAction SilentlyContinue
+            if ($taxKaAfter -and $taxKaAfter.Status -eq 'Running') {
+                Ok '税局独立保活服务已随发布重启并运行中'
+            } else {
+                Log 'WARN  税局独立保活服务重启后状态未确认(不影响本轮发布)'
+            }
+        }
+    } catch {
+        Log "WARN  税局独立保活服务随发布刷新异常(不影响本轮发布):$_"
+    }
+
     # ── 重启 ai-service 已前移到健康门禁之前(见 Set-BuildMarker 之后那块):
     #    先让新 AI 代码就绪,门禁与本轮真实 AI 栈一致,避免旧 AI 僵死拖垮门禁/误回滚。 ──
 

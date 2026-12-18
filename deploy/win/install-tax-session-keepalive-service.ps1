@@ -6,8 +6,9 @@
 #
 # 服务名刻意不带 IHUI 前缀：service-binary-paths 门只审 IHUI* 服务，本服务不监听端口，
 # 属于纯后台定时任务型进程；带上前缀会被端口维误判成「未声明端口」的未判定项。
-# 职责：独立于 API 蓝绿进程常驻，每 60 秒扫一次 tax_session_vault 到期行并调用税局
-# 业务接口续期；API 发布、重启、崩溃期间仍持续保活。
+# 职责：独立于 API 蓝绿进程常驻，每 30 秒扫一次 tax_session_vault 到期行（正常 3~5 分钟内
+# 必由税局真实接口确认并滑动续期一次）；启动器内置看门狗，子进程退出 3 秒重拉、心跳超 3 分钟
+# 未更新强制杀掉重拉；API 发布、重启、崩溃期间仍持续保活。
 #
 # 幂等：已存在则就地 nssm set 更新配置，不存在才 nssm install；不动运行中进程。
 # 用法：pwsh -NoProfile -ExecutionPolicy Bypass -File deploy\win\install-tax-session-keepalive-service.ps1

@@ -3,6 +3,10 @@
 # 由 Windows 服务 TaxSessionKeepalive 调用；不依赖 API 蓝绿进程，发布/重启期间仍持续保活。
 # 看门狗：子进程退出 3 秒内重拉；心跳文件超过 3 分钟未更新视为卡死，强制杀掉进程树后重拉。
 $env:PATH = "C:\DevEnv\runtimes\node22;C:\DevEnv\runtimes\node;C:\DevEnv\tools\npm-global;$env:PATH"
+try {
+  [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+  $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+} catch {}
 
 $ihuiRootCommon = Join-Path $PSScriptRoot '..\..\..\deploy\win\ihui-root-common.ps1'
 if (-not (Test-Path -LiteralPath $ihuiRootCommon)) {
