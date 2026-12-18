@@ -23178,16 +23178,6 @@
     "noSuggestions": "暂无匹配建议",
     "open": "打开",
     "popular": "热门搜索",
-    "quickSuggestions": [
-      "设置",
-      "个人资料",
-      "项目",
-      "对话历史",
-      "成员",
-      "工作区",
-      "快捷键",
-      "AI 模型"
-    ],
     "resultsCount": "共 {total} 条结果(用户 {users}、项目 {projects}、文件 {files})",
     "searchHistory": "搜索历史",
     "searchPlaceholder": "搜索…",

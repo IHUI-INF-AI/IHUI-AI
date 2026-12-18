@@ -23168,16 +23168,6 @@
     "noSuggestions": "暫無匹配建議",
     "open": "打開",
     "popular": "熱門搜索",
-    "quickSuggestions": [
-      "設定",
-      "個人檔案",
-      "專案",
-      "對話歷史",
-      "成員",
-      "工作區",
-      "快捷鍵",
-      "AI 模型"
-    ],
     "resultsCount": "共 {total} 條結果(用戶 {users}、項目 {projects}、文件 {files})",
     "searchHistory": "搜索歷史",
     "searchPlaceholder": "搜索…",

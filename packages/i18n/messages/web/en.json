@@ -23084,16 +23084,6 @@
     "noSuggestions": "No matching suggestions",
     "open": "Open",
     "popular": "Popular Searches",
-    "quickSuggestions": [
-      "Settings",
-      "Profile",
-      "Projects",
-      "Chat History",
-      "Members",
-      "Workspaces",
-      "Shortcuts",
-      "AI Models"
-    ],
     "resultsCount": "{total} results (Users {users} / Projects {projects} / Files {files})",
     "searchHistory": "Search history",
     "searchPlaceholder": "Search…",

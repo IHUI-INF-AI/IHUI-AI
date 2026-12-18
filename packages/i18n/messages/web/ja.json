@@ -22908,16 +22908,6 @@
     "noSuggestions": "一致する提案がありません",
     "open": "開く",
     "popular": "人気の検索",
-    "quickSuggestions": [
-      "設定",
-      "プロフィール",
-      "プロジェクト",
-      "会話履歴",
-      "メンバー",
-      "ワークスペース",
-      "ショートカット",
-      "AI モデル"
-    ],
     "resultsCount": "{total} (ユーザー {users} / プロジェクト {projects} / ファイル {files})",
     "searchHistory": "検索履歴",
     "searchPlaceholder": "検索…",

@@ -22907,16 +22907,6 @@
     "noSuggestions": "일치하는 추천 항목이 없습니다",
     "open": "열기",
     "popular": "인기 검색어",
-    "quickSuggestions": [
-      "설정",
-      "프로필",
-      "프로젝트",
-      "대화 기록",
-      "멤버",
-      "워크스페이스",
-      "단축키",
-      "AI 모델"
-    ],
     "resultsCount": "총 {total}건 결과(사용자 {users} / 프로젝트 {projects} / 파일 {files})",
     "searchHistory": "검색 기록",
     "searchPlaceholder": "검색…",
