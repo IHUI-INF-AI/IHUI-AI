@@ -20,7 +20,7 @@ import {
   Switch,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 import { PageShell, AdminPageTitle } from '@/components/common'
 
 interface DarkConfig {
@@ -155,7 +155,7 @@ export default function DarkModePage() {
           <CardTitle className="text-base">亮色 / 暗色对比预览</CardTitle>
         </CardHeader>
         <CardContent className="grid grid-cols-2 gap-4">
-          <div className="space-y-2 rounded-lg bg-white p-3 text-slate-900">
+          <div className="space-y-2 rounded-lg border border-stroke-default bg-white p-3 text-slate-900">
             <p className="section-title-sm">亮色模式</p>
             <p className="text-label opacity-80">示例正文内容</p>
             <span className="inline-block rounded-md bg-cta px-2 py-1 text-label text-cta-foreground">
@@ -183,13 +183,7 @@ export default function DarkModePage() {
         </CardContent>
       </Card>
 
-      {error && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.theme.dark-mode.error' }}
-          variant="danger"
-          description={error}
-        />
-      )}
+      {error && <ErrorState message="深色模式保存失败" hint={error} dense />}
     </form>
   )
 }

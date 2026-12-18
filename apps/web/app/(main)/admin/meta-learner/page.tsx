@@ -15,7 +15,8 @@ import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/u
 import { Alert } from '@/components/feedback'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data/DataTable'
-import { AiAlert, AiAssistButton, AiDiagnosisCard } from '@/components/ai/ai-assist'
+import { AiAssistButton, AiDiagnosisCard } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 import { type RefreshMemoryResult, refreshMemory } from '@ihui/api-client/endpoints/control-frames'
 
 type LessonType = 'failure_pattern' | 'improvement_tip' | 'best_practice'
@@ -298,11 +299,10 @@ export default function MetaLearnerPage() {
 
       {triggerMutation.isSuccess && <Alert variant="success" title={t('triggerSuccess')} />}
       {triggerMutation.isError && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.admin.meta-learner.error' }}
-          variant="danger"
-          title={t('triggerError')}
-          description={(triggerMutation.error as Error).message}
+        <ErrorState
+          message={t('triggerError')}
+          hint={(triggerMutation.error as Error).message}
+          dense
         />
       )}
 
@@ -369,11 +369,10 @@ export default function MetaLearnerPage() {
         </div>
       )}
       {refreshMutation.isError && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.admin.meta-learner.error' }}
-          variant="danger"
-          title={t('refreshFailed')}
-          description={(refreshMutation.error as Error).message}
+        <ErrorState
+          message={t('refreshFailed')}
+          hint={(refreshMutation.error as Error).message}
+          dense
         />
       )}
 
@@ -385,10 +384,12 @@ export default function MetaLearnerPage() {
         {statusQuery.isLoading ? (
           <LoadingRow label={tc('loading')} />
         ) : statusQuery.isError ? (
-          <AiAlert
-            ctx={{ channel: 'list', errorCode: 'page.admin.meta-learner.error' }}
-            variant="danger"
-            description={(statusQuery.error as Error).message}
+          <ErrorState
+            message="状态加载失败"
+            hint={(statusQuery.error as Error).message}
+            onRetry={() => void statusQuery.refetch()}
+            retryLabel="重试"
+            dense
           />
         ) : status ? (
           <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-3">
@@ -454,10 +455,12 @@ export default function MetaLearnerPage() {
         {failuresQuery.isLoading ? (
           <LoadingRow label={tc('loading')} />
         ) : failuresQuery.isError ? (
-          <AiAlert
-            ctx={{ channel: 'list', errorCode: 'page.admin.meta-learner.error' }}
-            variant="danger"
-            description={(failuresQuery.error as Error).message}
+          <ErrorState
+            message="失败样本加载失败"
+            hint={(failuresQuery.error as Error).message}
+            onRetry={() => void failuresQuery.refetch()}
+            retryLabel="重试"
+            dense
           />
         ) : (
           (() => {
@@ -550,10 +553,12 @@ export default function MetaLearnerPage() {
           <LoadingRow label={tc('loading')} />
         ) : lessonsQuery.isError ? (
           <div className="space-y-2">
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.admin.meta-learner.error' }}
-              variant="danger"
-              description={(lessonsQuery.error as Error).message}
+            <ErrorState
+              message="经验教训加载失败"
+              hint={(lessonsQuery.error as Error).message}
+              onRetry={() => void lessonsQuery.refetch()}
+              retryLabel="重试"
+              dense
             />
             <AiDiagnosisCard
               ctx={{
@@ -628,10 +633,12 @@ export default function MetaLearnerPage() {
           <LoadingRow label={tc('loading')} />
         ) : historyQuery.isError ? (
           <div className="space-y-2">
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.admin.meta-learner.error' }}
-              variant="danger"
-              description={(historyQuery.error as Error).message}
+            <ErrorState
+              message="历史记录加载失败"
+              hint={(historyQuery.error as Error).message}
+              onRetry={() => void historyQuery.refetch()}
+              retryLabel="重试"
+              dense
             />
             <AiDiagnosisCard
               ctx={{

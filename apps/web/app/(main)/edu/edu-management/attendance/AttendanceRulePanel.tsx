@@ -22,7 +22,7 @@ import {
   Switch,
 } from '@ihui/ui-react'
 import { ClassSelect } from './ClassSelect'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 
 /**
  * `GET/PUT /api/edu-ai-management/attendance/rule` 的出参投影(现读 edu-ai-management.ts
@@ -136,10 +136,12 @@ export function AttendanceRulePanel({
         )}
 
         {ruleQuery.error ? (
-          <AiAlert
-            ctx={{ channel: 'list', errorCode: 'page.edu-management.attendance.error' }}
-            variant="danger"
-            description={String((ruleQuery.error as Error).message)}
+          <ErrorState
+            message="考勤规则加载失败"
+            hint={String((ruleQuery.error as Error).message)}
+            onRetry={() => void ruleQuery.refetch()}
+            retryLabel="重试"
+            dense
           />
         ) : rule === null && !ruleQuery.isLoading ? (
           <Alert variant="warning" description={t('ruleNotConfigured')} />
@@ -209,11 +211,10 @@ export function AttendanceRulePanel({
           </p>
         )}
         {saveMutation.error ? (
-          <AiAlert
-            ctx={{ channel: 'list', errorCode: 'page.edu-management.attendance.error' }}
-            variant="danger"
-            description={String((saveMutation.error as Error).message)}
-            action={<p className="font-[weight:inherit] text-label">{t('ruleTimeHint')}</p>}
+          <ErrorState
+            message="考勤规则保存失败"
+            hint={String((saveMutation.error as Error).message)}
+            dense
           />
         ) : null}
         {rule && !rule.qrSecretConfigured && (

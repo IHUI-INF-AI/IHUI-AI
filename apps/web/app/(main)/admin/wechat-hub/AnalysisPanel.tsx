@@ -27,7 +27,7 @@ import {
 import type { WechatAnalysisKind, WechatAnalysisRunView } from '@ihui/types'
 import AnalysisResultView from './AnalysisResultView'
 import { wechatHubApi } from './wechat-hub-api'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 
 const KIND_OPTIONS: Array<{ value: WechatAnalysisKind; label: string }> = [
   { value: 'summary', label: '会话总结' },
@@ -86,12 +86,7 @@ export default function AnalysisPanel({ accountId }: { accountId: string }) {
         </CardHeader>
         <CardContent className="space-y-3">
           {error ? (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
-              variant="danger"
-              title="分析失败"
-              description={error}
-            />
+            <ErrorState message="分析失败" hint={error} dense />
           ) : null}
           <div className="grid grid-cols-1 gap-3 min-[800px]:grid-cols-3">
             <div className="space-y-1">
@@ -173,12 +168,7 @@ export default function AnalysisPanel({ accountId }: { accountId: string }) {
       </Card>
       {run?.result ? <AnalysisResultView result={run.result} /> : null}
       {run?.error ? (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
-          variant="danger"
-          title="模型调用失败"
-          description={run.error}
-        />
+        <ErrorState message="模型调用失败" hint={run.error} dense />
       ) : null}
     </div>
   )

@@ -11,7 +11,7 @@ const PREFIX = '/api'
 
 /**
  * 库层用假实现:本文件判的是**路由 + 投影**(状态词汇、过期派生、分页诚实性、主体来源),
- * 而 `listUserCoupons` 是既有服务(开发者中转站那条路由也在用它),其 SQL 不属本票射程。
+ * 而 `listUserCoupons` 是既有服务(开发者网关那条路由也在用它),其 SQL 不属本票射程。
  */
 const mockListUserCoupons = vi.fn()
 vi.mock('../src/services/coupon-service.js', () => ({
@@ -107,7 +107,17 @@ describe('GET /api/coupons —— 我的优惠券(web 会员券页 / RN CouponSc
     expect(Object.keys(body.data).sort()).toEqual(['list', 'page', 'pageSize', 'total'])
     expect(body.data).toMatchObject({ total: 1, page: 1, pageSize: 20 })
     expect(Object.keys(body.data.list[0]).sort()).toEqual(
-      ['amount', 'code', 'discountRate', 'expiresAt', 'id', 'minSpend', 'name', 'status', 'type'].sort(),
+      [
+        'amount',
+        'code',
+        'discountRate',
+        'expiresAt',
+        'id',
+        'minSpend',
+        'name',
+        'status',
+        'type',
+      ].sort(),
     )
   })
 
@@ -163,7 +173,10 @@ describe('GET /api/coupons —— 我的优惠券(web 会员券页 / RN CouponSc
     expect(mockListUserCoupons.mock.calls[0]?.[0]).toBe(USER_ID)
 
     // strict 之下"客户端塞身份"这条路结构上就不存在 ⇒ 不是"塞了被忽略",而是"塞了不通过"
-    const spoof = await server.inject({ method: 'GET', url: `${PREFIX}/coupons?userId=${OTHER_ID}` })
+    const spoof = await server.inject({
+      method: 'GET',
+      url: `${PREFIX}/coupons?userId=${OTHER_ID}`,
+    })
     expect(spoof.statusCode).toBe(400)
     expect(mockListUserCoupons).toHaveBeenCalledTimes(1)
 

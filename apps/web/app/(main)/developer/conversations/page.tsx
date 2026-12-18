@@ -92,12 +92,17 @@ export default function ConversationsPage() {
       ),
   })
 
-  const { data: messagesData, isLoading: messagesLoading } = useQuery({
+  const {
+    data: messagesData,
+    isLoading: messagesLoading,
+    error: messagesError,
+    refetch: refetchMessages,
+  } = useQuery({
     queryKey: ['developer', 'conversations', expandedId, 'messages'],
     queryFn: () =>
       apiOrThrow<Paginated<RelayMessage>>(
         `/api/developer/conversations/${expandedId}/messages?pageSize=100`,
-      ).catch(() => ({ items: [], total: 0, page: 1, pageSize: 100 }) as Paginated<RelayMessage>),
+      ),
     enabled: allow && !!expandedId,
   })
 
@@ -265,7 +270,15 @@ export default function ConversationsPage() {
 
                     {isExpanded && (
                       <div className="mt-3 space-y-2 rounded-md bg-muted/40 p-3">
-                        {messagesLoading ? (
+                        {messagesError ? (
+                          <ErrorState
+                            message="消息加载失败"
+                            hint={(messagesError as Error).message}
+                            onRetry={() => void refetchMessages()}
+                            retryLabel="重试"
+                            dense
+                          />
+                        ) : messagesLoading ? (
                           <div className="flex items-center gap-2 py-2 text-label text-muted-foreground">
                             <Loader2 className="h-3 w-3 animate-spin" />
                             加载消息...

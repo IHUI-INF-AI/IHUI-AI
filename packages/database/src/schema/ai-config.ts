@@ -172,14 +172,14 @@ export const aiModelConfigModels = pgTable(
     lastTestResponseMs: integer('last_test_response_ms'),
     lastTestedAt: varchar('last_tested_at', { length: 32 }),
     lastTestError: text('last_test_error'),
-    // --- P0-5 中转站字段(2026-07-29 立) ---
-    /** 是否在中转站公开上架(/v1/models 返回此模型) */
+    // --- P0-5 网关字段(2026-07-29 立) ---
+    /** 是否在网关公开上架(/v1/models 返回此模型) */
     isRelayPublic: boolean('is_relay_public').default(false).notNull(),
-    /** 中转站定价倍率(1.0 = 按上游原价,1.2 = 加价 20%),numeric(10,4) */
+    /** 网关定价倍率(1.0 = 按上游原价,1.2 = 加价 20%),numeric(10,4) */
     relayPriceMultiplier: varchar('relay_price_multiplier', { length: 20 }).default('1.0000'),
-    /** 中转站展示排序(越小越靠前) */
+    /** 网关展示排序(越小越靠前) */
     relaySortOrder: integer('relay_sort_order').default(0).notNull(),
-    /** 中转站展示名(为空时用 displayName/modelId) */
+    /** 网关展示名(为空时用 displayName/modelId) */
     relayDisplayName: varchar('relay_display_name', { length: 256 }),
     // --- ModelSyncService v3 元数据字段(2026-07-31 立) ---
     tags: text('tags').array().default([]),

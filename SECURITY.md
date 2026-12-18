@@ -156,14 +156,14 @@ IHUI-AI 在多层级实施了安全防护:
 **一处必须说明的事实**:本小节标题里的 **rotate(轮换)与吊销(revoke)在
 `developer.ts` 和 `developer/` 下并不存在对应端点** —— 这两个文件里最接近的只有
 `PATCH .../api-keys/:id` 改 `status`(`developer.ts:67` 的 `active|revoked` 枚举)与
-`DELETE`(硬删)。真正的轮换/吊销 HTTP 端点在**中转站用户侧路由文件**里,已核对如下
+`DELETE`(硬删)。真正的轮换/吊销 HTTP 端点在**网关用户侧路由文件**里,已核对如下
 (注册前缀 `/api`,`index.ts:1154`):
 
 | 方法   | 路径                                   | 作用                                                     | 落点                                                          |
 | ------ | -------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------- |
 | `POST` | `/api/developer/relay/keys/:id/reset`  | **轮换** secret(`rotateSecret`),新 secret 仅返回一次     | `apps/api/src/routes/developer-relay.ts:252`(服务调用 `:258`) |
 | `POST` | `/api/developer/relay/keys/:id/revoke` | **吊销**(`revokeKey`),单向迁移到 `status='revoked'`,幂等 | `apps/api/src/routes/developer-relay.ts:273`(服务调用 `:279`) |
-| `GET`  | `/api/developer/relay/keys`            | 列出中转站 Key(含余额)                                   | `apps/api/src/routes/developer-relay.ts:150`                  |
+| `GET`  | `/api/developer/relay/keys`            | 列出网关 Key(含余额)                                   | `apps/api/src/routes/developer-relay.ts:150`                  |
 | `GET`  | `/api/developer/relay/usage`           | **用量查询**(聚合)                                       | `apps/api/src/routes/developer-relay.ts:289`                  |
 | `GET`  | `/api/developer/relay/logs`            | 调用日志明细                                             | `apps/api/src/routes/developer-relay.ts:382`                  |
 

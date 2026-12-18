@@ -33,7 +33,7 @@ export type ModelReasonSource =
 export interface ModelAvailabilityInput {
   /** 模型行自身开关(ai_model_config_models.enabled) */
   enabled?: boolean | null
-  /** 是否在中转站公开上架(ai_model_config_models.is_relay_public) */
+  /** 是否在网关公开上架(ai_model_config_models.is_relay_public) */
   isRelayPublic?: boolean | null
   /** 最近一次测试结论(PASS/FAIL/SKIP 等,库内原文) */
   lastTestStatus?: string | null
@@ -91,7 +91,7 @@ export function explainModelAvailability(row: ModelAvailabilityInput): ModelAvai
     return {
       visible: false,
       category: 'not_public',
-      reason: '该模型可用但未在中转站上架(/v1/models 不返回它)',
+      reason: '该模型可用但未在网关上架(/v1/models 不返回它)',
       reason_source: 'not_public_flag',
     }
   }

@@ -2024,6 +2024,9 @@ $script:DistPkgToPath = @{
     '@ihui/tsconfig'           = 'packages/tsconfig'
 }
 $script:DistBuildOrder = @('@ihui/types','@ihui/i18n','@ihui/dom-actions','@ihui/context-compaction','@ihui/api-client','@ihui/design-tokens','@ihui/shared','@ihui/auth','@ihui/ui-react','@ihui/attendance-core')
+# 2026-12-18 提速:这三个包的 package.json 入口/类型声明直接指向 src/index.ts,web 构建与独立 tsc 不读它们的 dist;
+# 放到后台与 next build/tsc 并行重建并镜像主仓,不再串行卡在关键路径前(本轮实测可省约 65s)。
+$script:DistAsyncPkgs = @('@ihui/shared','@ihui/auth','@ihui/ui-react')
 $script:DistStampName = '.ihui-dist-stamp'
 
 function Get-DistStampOf {
@@ -2814,6 +2817,7 @@ function Build-Web {
     # 06:07:40 三次改名失败,而 02:27 那轮从共享工作树构建(未 Set-Location 进净面)⇒ 改名成功。
     # 这里记下进入前的 CWD,finally 无条件还原;不影响构建本身(构建仍必须在 $bwd 内跑)。
     $prevCwd = (Get-Location).ProviderPath
+    $distBgProc = $null; $distBgCfg = ''; $distBgLog = ''; $distBgStdout = ''; $distBgStderr = ''
     Set-Location $bwd
     if (-not (Test-Path (Join-Path $bwd 'node_modules\.bin\next.cmd'))) {
         Log "web 依赖缺失,先 pnpm install"
@@ -2839,6 +2843,7 @@ function Build-Web {
     $stampTable = @{}
     if ($wtSha) { $stampTable = Get-DistStampTable -Sha $wtSha }
     foreach ($pkg in $script:DistBuildOrder) {
+        if ($pkg -in $script:DistAsyncPkgs) { continue }
         $rel = $script:DistPkgToPath[$pkg]
         $stamp = $stampTable[$pkg]
         $mainDist = Join-Path $Root (Join-Path $rel 'dist')
@@ -2898,6 +2903,7 @@ function Build-Web {
         # 2026-11-22 第四刀:主仓这一遍改成"能用净面产物就不重建"。判据同上面那份指纹;
         # 取不到指纹(对象库缺失/逃生舱关闭)⇒ 回落原来的逐包重建,不允许静默漂移。
         foreach ($pkg in $script:DistBuildOrder) {
+            if ($pkg -in $script:DistAsyncPkgs) { continue }
             $rel = $script:DistPkgToPath[$pkg]
             $stamp = $stampTable[$pkg]
             $mainDist = Join-Path $Root (Join-Path $rel 'dist')
@@ -2918,6 +2924,56 @@ function Build-Web {
         }
     } finally {
         Pop-Location
+    }
+    # 2026-12-18 提速:非阻塞 dist 包(shared/auth/ui-react,web 按 src 消费)转入后台,与 next build/tsc 并行。
+    $distBgProc = $null; $distBgCfg = ''; $distBgLog = ''; $distBgStdout = ''; $distBgStderr = ''
+    $distAsyncPkgsActual = @($script:DistBuildOrder | Where-Object { $_ -in $script:DistAsyncPkgs })
+    if ($distAsyncPkgsActual.Count -gt 0) {
+        try {
+            $distBgScript = Join-Path $PSScriptRoot 'ihui-dist-async.mjs'
+            $distBgNode = Resolve-NodeExe
+            if ((Test-Path -LiteralPath $distBgScript) -and $distBgNode) {
+                $bgCacheDir = Join-Path (Split-Path -Parent $CleanBuildWt) '.cache'
+                if (-not (Test-Path -LiteralPath $bgCacheDir)) { New-Item -ItemType Directory -Path $bgCacheDir -Force | Out-Null }
+                $bgGuid = [guid]::NewGuid().ToString('N')
+                $distBgCfg = Join-Path $bgCacheDir ('.dist-async-' + $bgGuid + '.json')
+                $distBgLog = Join-Path $env:TEMP ('ihui-dist-async-' + $PID + '-' + $bgGuid + '.log')
+                $distBgStdout = Join-Path $env:TEMP ('ihui-dist-async-' + $PID + '-' + $bgGuid + '.out')
+                $distBgStderr = Join-Path $env:TEMP ('ihui-dist-async-' + $PID + '-' + $bgGuid + '.err')
+                Remove-Item -LiteralPath $distBgLog, $distBgStdout, $distBgStderr -Force -ErrorAction SilentlyContinue
+                $bgItems = @()
+                foreach ($pkg in $distAsyncPkgsActual) {
+                    $bgItems += @{ pkg = $pkg; rel = $script:DistPkgToPath[$pkg]; stamp = [string]$stampTable[$pkg] }
+                }
+                $bgCfgObj = @{
+                    root = $Root
+                    wt = $wtRoot
+                    pnpm = (Join-Path $DevEnvRoot 'tools
+pm-globalpnpm.cmd')
+                    outLog = $distBgLog
+                    packages = $bgItems
+                }
+                Set-Content -LiteralPath $distBgCfg -Value ($bgCfgObj | ConvertTo-Json -Depth 5) -Encoding utf8 -ErrorAction Stop
+                $distBgProc = Start-Process -FilePath $distBgNode -ArgumentList @($distBgScript, '--config', ('"' + $distBgCfg + '"')) `
+                    -WorkingDirectory $wtRoot -WindowStyle Hidden -PassThru `
+                    -RedirectStandardOutput $distBgStdout -RedirectStandardError $distBgStderr
+                Log ("[DIST-ASYNC] 已后台启动非阻塞 dist 重建:{0}(与 next build/类型检查并行)" -f ($distAsyncPkgsActual -join ','))
+            } else {
+                Log '[DIST-ASYNC] WARN 找不到后台助手或 node ⇒ 同步回退重建非阻塞包(仅影响速度)'
+                foreach ($pkg in $distAsyncPkgsActual) {
+                    $rel = $script:DistPkgToPath[$pkg]; $stamp = $stampTable[$pkg]
+                    $mainDist = Join-Path $Root (Join-Path $rel 'dist'); $cleanDist = Join-Path $wtRoot (Join-Path $rel 'dist')
+                    if (-not ($stamp -and (Test-Path -LiteralPath $mainDist) -and ((Get-DistStampOf -DistDir $mainDist) -eq $stamp) -and (Copy-DistDirTree -From $mainDist -To $cleanDist))) {
+                        & (Join-Path $DevEnvRoot 'tools
+pm-globalpnpm.cmd') --filter $pkg run build
+                        if ($LASTEXITCODE -ne 0) { throw "workspace 包 $pkg dist 重建失败(exit $LASTEXITCODE)" }
+                    }
+                    if ($stamp) { Set-DistStampOf -DistDir $cleanDist -Stamp $stamp }
+                }
+            }
+        } catch {
+            Log "[DIST-ASYNC] WARN 后台启动异常(不阻断构建,后续健康门禁会兜底):$_"
+        }
     }
     # 2026-09-07 可靠性加固(实测):Tailwind v4 展开成 ~271KB 单行 CSS,Next 前端 CSS
     # 管线(lightningcss,与 Turbopack/webpack 无关)偶发在此巨行上报假性
@@ -3269,6 +3325,24 @@ function Build-Web {
                     # 与产物回搬同一时机刷新下载面:净面 prebuild 刚生成了本次扩展包,这里落到生产 public。
                     Publish-DownloadsSurface -SourceWebDir $bwd -TargetWebDir $WebDir
                 }
+                if ($distBgProc) {
+                    Log '[DIST-ASYNC] next build 已成功,回收后台 dist 重建结果...'
+                    if (-not $distBgProc.WaitForExit(15 * 60 * 1000)) {
+                        try { & taskkill /PID $distBgProc.Id /T /F 2>&1 | Out-Null } catch {}
+                        throw '后台非阻塞 dist 重建超时(15分钟),拒绝交换'
+                    }
+                    if ($distBgLog -and (Test-Path -LiteralPath $distBgLog)) {
+                        Get-Content -LiteralPath $distBgLog -ErrorAction SilentlyContinue | ForEach-Object { if ("$_".Trim()) { Log "[DIST-ASYNC] $_" } }
+                    }
+                    if ($distBgProc.ExitCode -ne 0) {
+                        if ($distBgStderr -and (Test-Path -LiteralPath $distBgStderr)) {
+                            Get-Content -LiteralPath $distBgStderr -Tail 8 -ErrorAction SilentlyContinue | ForEach-Object { Log "[DIST-ASYNC-ERR] $_" }
+                        }
+                        throw "后台非阻塞 dist 重建失败(exit=$($distBgProc.ExitCode)),拒绝交换"
+                    }
+                    $distBgProc = $null
+                    Log '[DIST-ASYNC] 后台非阻塞 dist 重建全部完成并通过校验'
+                }
                 Ok "next build 完成 -> .next-$DistDir"; return
             }
             if ($env:IHUI_TURBO_FS_CACHE -eq '1' -and $try -lt $MaxTries) {
@@ -3291,6 +3365,18 @@ function Build-Web {
         if ($null -eq $prevPrebuildExtOnly) { Remove-Item Env:\IHUI_PREBUILD_EXT_ONLY -ErrorAction SilentlyContinue } else { $env:IHUI_PREBUILD_EXT_ONLY = $prevPrebuildExtOnly }
         if ($null -eq $prevExtBuildStamp) { Remove-Item Env:\IHUI_EXT_BUILD_STAMP -ErrorAction SilentlyContinue } else { $env:IHUI_EXT_BUILD_STAMP = $prevExtBuildStamp }
         if ($null -eq $prevTurboFsCache) { Remove-Item Env:\IHUI_TURBO_FS_CACHE -ErrorAction SilentlyContinue } else { $env:IHUI_TURBO_FS_CACHE = $prevTurboFsCache }
+        if ($distBgProc) {
+            try {
+                if (-not $distBgProc.HasExited) {
+                    Log "[DIST-ASYNC] 构建未成功,终止仍在运行的后台 dist 重建(pid=$($distBgProc.Id))"
+                    & taskkill /PID $distBgProc.Id /T /F 2>&1 | Out-Null
+                }
+            } catch { }
+            $distBgProc = $null
+        }
+        foreach ($__bgTmp in @($distBgCfg, $distBgStdout, $distBgStderr)) {
+            if ($__bgTmp -and (Test-Path -LiteralPath $__bgTmp)) { Remove-Item -LiteralPath $__bgTmp -Force -ErrorAction SilentlyContinue }
+        }
     }
 }
 
@@ -4407,13 +4493,13 @@ Update-DeployLockHeartbeat   # 心跳(阶段边界):锁的 writtenAt 之后到�
 # 才不会出现"合法持有者静默 45 分钟 ⇒ 被判陈旧 ⇒ 手工部署抢锁并发构建"。
 if (-not $dryrun) { Invoke-DbMigrate }
 
-# ── DB seed(2026-09-13 加):跑 13 号中转站定价 + 14 号历史存档课程视频草稿(G-921),幂等可重复 ──
+# ── DB seed(2026-09-13 加):跑 13 号网关定价 + 14 号历史存档课程视频草稿(G-921),幂等可重复 ──
 # 14 号只建 lessons/chapters/sections 草稿行(isPublished=false,公开列表按 isPublished 过滤,
 # 不上架不可见),重跑按 title/video_url 查重复用 ⇒ 零重复。此前只跑 --only=13,步骤 14 从未被
 # 执行环触发,这就是"870 枚在桶里、库里零行"的断点。
 # 与 Invoke-DbMigrate 共用 apps/api/.env 的 DATABASE_URL(进程级 env 已设置,这里再兜底一次)
 function Invoke-DbSeedSteps {
-    Log "DB seed(packages/database 中转站定价+历史课程视频草稿+媒体上游成本,--only=13,14,16)"
+    Log "DB seed(packages/database 网关定价+历史课程视频草稿+媒体上游成本,--only=13,14,16)"
     $apiEnv = "$Root\apps\api\.env"
     if (Test-Path $apiEnv) {
         Get-Content $apiEnv | ForEach-Object {
@@ -5037,6 +5123,7 @@ if ($SkipWebBuild) {
             $script:G98ErrFile = Join-Path $DevEnvRoot 'logs\gate98-async.err'
             Remove-Item -LiteralPath $script:G98OutFile, $script:G98ErrFile -Force -ErrorAction SilentlyContinue
             $script:G98Proc = Start-Process -FilePath $nodeG98 -ArgumentList @((Join-Path $Root 'scripts\check-dangling-local-imports.mjs')) -WorkingDirectory $Root -RedirectStandardOutput $script:G98OutFile -RedirectStandardError $script:G98ErrFile -PassThru
+            try { $script:G98Proc.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::BelowNormal } catch { }
             $script:G98Started = $true
             Log ("[G-204] 门 98 全量构建证明已后台启动(pid={0}),与构建并行(不再占用切流后关键路径)" -f $script:G98Proc.Id)
         }

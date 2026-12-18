@@ -970,7 +970,7 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 - 🐞 Fix:总管提示词工具目录补上 master_schedule，并把提示词与白名单钉成一致 (218071329)
 - 🚀 Feature/Improvement:function call 回归集持续化 + mock 保真(16/20 -> 19/20) (a6846e839)
 - 🐞 Fix:模型行再放大到 64px(名称 18px/图标 24px/详情钮 36px) (ad39f7774)
-- 🚀 Feature/Improvement:中转站枢纽页补齐全部分区入口,19 个子页不再只能手输地址 (e08f1277c)
+- 🚀 Feature/Improvement:网关枢纽页补齐全部分区入口,19 个子页不再只能手输地址 (e08f1277c)
 - 📚 Docs:验收记录补第30批(58条排除理由写实) (c480f2c2d)
 - 🐞 Fix:补回 PointsMallItem/PointsMallScreenProps 再导出 (99d0f6595)
 - 🐞 Fix:后台导航摘掉已下线页的死链(考试主页面/BI 仪表板),考试入口改指场次安排 (f8568ba06)

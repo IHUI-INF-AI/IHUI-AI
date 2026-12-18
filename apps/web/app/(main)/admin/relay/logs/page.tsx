@@ -25,6 +25,7 @@ import {
 } from '@ihui/ui-react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 import { LogDetailDialog } from './LogDetailDialog'
@@ -100,7 +101,7 @@ export default function AdminRelayLogsPage() {
     return p.toString()
   }, [groupBy, startDate, endDate])
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['admin', 'relay', 'logs', qs],
     queryFn: async () => {
       const r = await fetchApi<ListData>(`/api/admin/relay/logs?${qs}`)
@@ -109,7 +110,12 @@ export default function AdminRelayLogsPage() {
     },
   })
 
-  const { data: statsData, isLoading: statsLoading } = useQuery({
+  const {
+    data: statsData,
+    isLoading: statsLoading,
+    error: statsError,
+    refetch: refetchStats,
+  } = useQuery({
     queryKey: ['admin', 'relay', 'logs', 'stats', statsQs],
     queryFn: async () => {
       const r = await fetchApi<StatsData>(`/api/admin/relay/logs/stats?${statsQs}`)
@@ -267,7 +273,7 @@ export default function AdminRelayLogsPage() {
           <FileText className="h-6 w-6 text-primary" />
           调用日志
         </AdminPageTitle>
-        <p className="page-subtitle">网关请求日志与按维度聚合统计</p>
+        <p className="page-subtitle">中转站请求日志与按维度聚合统计</p>
       </div>
 
       <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-3">
@@ -281,6 +287,8 @@ export default function AdminRelayLogsPage() {
           <CardContent>
             {statsLoading ? (
               <Skeleton className="h-7 w-20" />
+            ) : statsError ? (
+              <div className="text-display font-bold text-muted-foreground">—</div>
             ) : (
               <div className="text-display font-bold tabular-nums">{numFmt.format(totalCalls)}</div>
             )}
@@ -296,6 +304,8 @@ export default function AdminRelayLogsPage() {
           <CardContent>
             {statsLoading ? (
               <Skeleton className="h-7 w-24" />
+            ) : statsError ? (
+              <div className="text-display font-bold text-muted-foreground">—</div>
             ) : (
               <div className="text-display font-bold tabular-nums">
                 {numFmt.format(totalTokens)}
@@ -313,6 +323,8 @@ export default function AdminRelayLogsPage() {
           <CardContent>
             {statsLoading ? (
               <Skeleton className="h-7 w-24" />
+            ) : statsError ? (
+              <div className="text-display font-bold text-muted-foreground">—</div>
             ) : (
               <div className="text-display font-bold tabular-nums">
                 {(totalCostCents / 100).toFixed(2)}
@@ -387,29 +399,49 @@ export default function AdminRelayLogsPage() {
             </SelectContent>
           </Select>
         </div>
-        <DataTable
-          columns={statsColumns}
-          data={statsRows}
-          rowKey={(r) => r.groupKey}
-          loading={statsLoading}
-          loadingRows={3}
-          emptyState={<span className="text-muted-foreground">暂无数据</span>}
-          maxHeight={360}
-        />
+        {statsError ? (
+          <ErrorState
+            message="聚合统计加载失败"
+            hint={(statsError as Error).message}
+            onRetry={() => void refetchStats()}
+            retryLabel="重试"
+            dense
+          />
+        ) : (
+          <DataTable
+            columns={statsColumns}
+            data={statsRows}
+            rowKey={(r) => r.groupKey}
+            loading={statsLoading}
+            loadingRows={3}
+            emptyState={<span className="text-muted-foreground">暂无数据</span>}
+            maxHeight={360}
+          />
+        )}
       </section>
 
       <section className="space-y-2">
         <h3 className="text-label font-medium uppercase text-muted-foreground">调用明细</h3>
-        <DataTable
-          columns={columns}
-          data={list}
-          rowKey={(l) => l.id}
-          loading={isLoading}
-          loadingRows={8}
-          emptyState={<span className="text-muted-foreground">暂无数据</span>}
-          pagination={{ page, pageSize: PAGE_SIZE, total }}
-          onPageChange={setPage}
-        />
+        {error ? (
+          <ErrorState
+            message="调用明细加载失败"
+            hint={(error as Error).message}
+            onRetry={() => void refetch()}
+            retryLabel="重试"
+            dense
+          />
+        ) : (
+          <DataTable
+            columns={columns}
+            data={list}
+            rowKey={(l) => l.id}
+            loading={isLoading}
+            loadingRows={8}
+            emptyState={<span className="text-muted-foreground">暂无数据</span>}
+            pagination={{ page, pageSize: PAGE_SIZE, total }}
+            onPageChange={setPage}
+          />
+        )}
       </section>
 
       <LogDetailDialog logId={detailId} onOpenChange={(open) => !open && setDetailId(null)} />

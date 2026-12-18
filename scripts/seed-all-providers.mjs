@@ -361,8 +361,16 @@ const PROVIDERS = [
       { id: 'deepseek-ai/DeepSeek-V3.2', name: 'DeepSeek V3.2 (免费)', context: 65536 },
       { id: 'deepseek-ai/DeepSeek-R1', name: 'DeepSeek R1 (免费)', context: 65536 },
       { id: 'deepseek-ai/DeepSeek-V3', name: 'DeepSeek V3 (免费)', context: 65536 },
-      { id: 'meta-llama/Llama-4-Maverick-17B-128E-Instruct', name: 'Llama 4 Maverick (免费)', context: 1048576 },
-      { id: 'meta-llama/Llama-4-Scout-17B-16E-Instruct', name: 'Llama 4 Scout (免费)', context: 131072 },
+      {
+        id: 'meta-llama/Llama-4-Maverick-17B-128E-Instruct',
+        name: 'Llama 4 Maverick (免费)',
+        context: 1048576,
+      },
+      {
+        id: 'meta-llama/Llama-4-Scout-17B-16E-Instruct',
+        name: 'Llama 4 Scout (免费)',
+        context: 131072,
+      },
       { id: 'meta-llama/Llama-3.3-70B-Instruct', name: 'Llama 3.3 70B (免费)', context: 32768 },
       { id: 'google/gemma-3-27b-it', name: 'Gemma 3 27B (免费)', context: 131072 },
       { id: 'THUDM/glm-4-9b-chat', name: 'GLM-4 9B (免费)', context: 8192 },
@@ -376,14 +384,22 @@ const PROVIDERS = [
     baseUrl: 'https://api.groq.com/openai/v1',
     sortOrder: 41,
     models: [
-      { id: 'llama-4-maverick-17b-128e-instruct', name: 'Llama 4 Maverick (免费)', context: 1048576 },
+      {
+        id: 'llama-4-maverick-17b-128e-instruct',
+        name: 'Llama 4 Maverick (免费)',
+        context: 1048576,
+      },
       { id: 'llama-4-scout-17b-16e-instruct', name: 'Llama 4 Scout (免费)', context: 131072 },
       { id: 'llama-3.3-70b-versatile', name: 'Llama 3.3 70B (免费)', context: 128000 },
       { id: 'llama-3.1-8b-instant', name: 'Llama 3.1 8B Instant (免费)', context: 128000 },
       { id: 'llama-3.1-70b-versatile', name: 'Llama 3.1 70B (免费)', context: 131072 },
       { id: 'mixtral-8x7b-32768', name: 'Mixtral 8x7B (免费)', context: 32768 },
       { id: 'gemma2-9b-it', name: 'Gemma 2 9B (免费)', context: 8192 },
-      { id: 'deepseek-r1-distill-llama-70b', name: 'DeepSeek R1 Distill 70B (免费)', context: 131072 },
+      {
+        id: 'deepseek-r1-distill-llama-70b',
+        name: 'DeepSeek R1 Distill 70B (免费)',
+        context: 131072,
+      },
       { id: 'qwen-2.5-32b', name: 'Qwen 2.5 32B (免费)', context: 128000 },
       { id: 'qwen3-235b-a22b', name: 'Qwen3 235B (免费)', context: 131072 },
     ],
@@ -394,9 +410,21 @@ const PROVIDERS = [
     baseUrl: 'https://api.together.xyz/v1',
     sortOrder: 42,
     models: [
-      { id: 'meta-llama/Llama-4-Maverick-17B-128E-Instruct-Turbo', name: 'Llama 4 Maverick Turbo', context: 1048576 },
-      { id: 'meta-llama/Llama-3.3-70B-Instruct-Turbo', name: 'Llama 3.3 70B Turbo', context: 131072 },
-      { id: 'meta-llama/Meta-Llama-3.1-405B-Instruct-Turbo', name: 'Llama 3.1 405B Turbo', context: 32768 },
+      {
+        id: 'meta-llama/Llama-4-Maverick-17B-128E-Instruct-Turbo',
+        name: 'Llama 4 Maverick Turbo',
+        context: 1048576,
+      },
+      {
+        id: 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
+        name: 'Llama 3.3 70B Turbo',
+        context: 131072,
+      },
+      {
+        id: 'meta-llama/Meta-Llama-3.1-405B-Instruct-Turbo',
+        name: 'Llama 3.1 405B Turbo',
+        context: 32768,
+      },
       { id: 'Qwen/Qwen3-235B-A22B-Instruct-Turbo', name: 'Qwen3 235B Turbo', context: 131072 },
       { id: 'Qwen/Qwen2.5-72B-Instruct-Turbo', name: 'Qwen2.5 72B Turbo', context: 32768 },
       { id: 'deepseek-ai/DeepSeek-V3.2', name: 'DeepSeek V3.2', context: 65536 },
@@ -410,9 +438,21 @@ const PROVIDERS = [
     baseUrl: 'https://api.fireworks.ai/inference/v1',
     sortOrder: 43,
     models: [
-      { id: 'accounts/fireworks/models/llama4-maverick-instruct-basic', name: 'Llama 4 Maverick', context: 1048576 },
-      { id: 'accounts/fireworks/models/llama-v3p3-70b-instruct', name: 'Llama 3.3 70B', context: 131072 },
-      { id: 'accounts/fireworks/models/llama-v3p1-405b-instruct', name: 'Llama 3.1 405B', context: 32768 },
+      {
+        id: 'accounts/fireworks/models/llama4-maverick-instruct-basic',
+        name: 'Llama 4 Maverick',
+        context: 1048576,
+      },
+      {
+        id: 'accounts/fireworks/models/llama-v3p3-70b-instruct',
+        name: 'Llama 3.3 70B',
+        context: 131072,
+      },
+      {
+        id: 'accounts/fireworks/models/llama-v3p1-405b-instruct',
+        name: 'Llama 3.1 405B',
+        context: 32768,
+      },
       { id: 'accounts/fireworks/models/deepseek-v3.2', name: 'DeepSeek V3.2', context: 65536 },
       { id: 'accounts/fireworks/models/deepseek-r1', name: 'DeepSeek R1', context: 65536 },
       { id: 'accounts/fireworks/models/qwen3-235b-a22b', name: 'Qwen3 235B', context: 131072 },
@@ -428,18 +468,42 @@ const PROVIDERS = [
       { id: 'openai/gpt-5.6-sol', name: 'GPT-5.6 Sol (via OpenRouter)', context: 1048576 },
       { id: 'openai/gpt-4o', name: 'GPT-4o (via OpenRouter)', context: 128000 },
       { id: 'anthropic/claude-fable-5', name: 'Claude Fable 5 (via OpenRouter)', context: 200000 },
-      { id: 'anthropic/claude-3.5-sonnet', name: 'Claude 3.5 Sonnet (via OpenRouter)', context: 200000 },
-      { id: 'google/gemini-3.6-flash', name: 'Gemini 3.6 Flash (via OpenRouter)', context: 2097152 },
-      { id: 'google/gemini-2.0-flash-001', name: 'Gemini 2.0 Flash (via OpenRouter)', context: 1048576 },
+      {
+        id: 'anthropic/claude-3.5-sonnet',
+        name: 'Claude 3.5 Sonnet (via OpenRouter)',
+        context: 200000,
+      },
+      {
+        id: 'google/gemini-3.6-flash',
+        name: 'Gemini 3.6 Flash (via OpenRouter)',
+        context: 2097152,
+      },
+      {
+        id: 'google/gemini-2.0-flash-001',
+        name: 'Gemini 2.0 Flash (via OpenRouter)',
+        context: 1048576,
+      },
       { id: 'x-ai/grok-4.5', name: 'Grok 4.5 (via OpenRouter)', context: 256000 },
       { id: 'deepseek/deepseek-v4-pro', name: 'DeepSeek V4 Pro (via OpenRouter)', context: 131072 },
       { id: 'deepseek/deepseek-chat', name: 'DeepSeek V3 (via OpenRouter)', context: 65536 },
       { id: 'deepseek/deepseek-r1', name: 'DeepSeek R1 (via OpenRouter)', context: 65536 },
       { id: 'qwen/qwen3-max', name: 'Qwen3 Max (via OpenRouter)', context: 2097152 },
       { id: 'qwen/qwen-2.5-72b-instruct', name: 'Qwen 2.5 72B (via OpenRouter)', context: 32768 },
-      { id: 'meta-llama/llama-4-maverick-17b-128e-instruct', name: 'Llama 4 Maverick (via OpenRouter)', context: 1048576 },
-      { id: 'meta-llama/llama-3.3-70b-instruct', name: 'Llama 3.3 70B (via OpenRouter)', context: 131072 },
-      { id: 'mistralai/mistral-large-2512', name: 'Mistral Large 2 (via OpenRouter)', context: 256000 },
+      {
+        id: 'meta-llama/llama-4-maverick-17b-128e-instruct',
+        name: 'Llama 4 Maverick (via OpenRouter)',
+        context: 1048576,
+      },
+      {
+        id: 'meta-llama/llama-3.3-70b-instruct',
+        name: 'Llama 3.3 70B (via OpenRouter)',
+        context: 131072,
+      },
+      {
+        id: 'mistralai/mistral-large-2512',
+        name: 'Mistral Large 2 (via OpenRouter)',
+        context: 256000,
+      },
     ],
   },
   {
@@ -448,7 +512,11 @@ const PROVIDERS = [
     baseUrl: 'https://integrate.api.nvidia.com/v1',
     sortOrder: 45,
     models: [
-      { id: 'nvidia/nemotron-3-ultra-550b-a55b', name: 'Nemotron 3 Ultra 550B (2026)', context: 131072 },
+      {
+        id: 'nvidia/nemotron-3-ultra-550b-a55b',
+        name: 'Nemotron 3 Ultra 550B (2026)',
+        context: 131072,
+      },
       { id: 'nvidia/llama-3.1-nemotron-70b-instruct', name: 'Nemotron 70B', context: 131072 },
       { id: 'meta/llama-4-maverick-17b-128e-instruct', name: 'Llama 4 Maverick', context: 1048576 },
       { id: 'meta/llama-3.1-405b-instruct', name: 'Llama 3.1 405B', context: 128000 },
@@ -488,7 +556,9 @@ async function main() {
   const sql = postgres(dsn, { max: 4, prepare: false })
 
   console.log(`\n========== 批量添加所有主流模型厂商 ${dryRun ? '(DRY-RUN)' : ''} ==========`)
-  console.log(`待添加 ${PROVIDERS.length} 个厂商,共 ${PROVIDERS.reduce((s, p) => s + p.models.length, 0)} 个模型\n`)
+  console.log(
+    `待添加 ${PROVIDERS.length} 个厂商,共 ${PROVIDERS.reduce((s, p) => s + p.models.length, 0)} 个模型\n`,
+  )
 
   let addedProviders = 0
   let addedModels = 0
@@ -524,7 +594,7 @@ async function main() {
 
     // 添加模型(dry-run 时跳过 DB 查询)
     for (const m of p.models) {
-      // 2026-09-13:写入前归一为官方名/小写,与中转站目录同一键空间
+      // 2026-09-13:写入前归一为官方名/小写,与网关目录同一键空间
       const modelId = normalizeModelId(m.id)
       if (!dryRun && configId > 0) {
         const existingModel = await sql`
@@ -547,7 +617,12 @@ async function main() {
       }
       addedModels++
     }
-    console.log(`  → ${p.models.length} 个模型(${p.models.map((m) => m.id).slice(0, 3).join(', ')}${p.models.length > 3 ? ` ... +${p.models.length - 3}` : ''})`)
+    console.log(
+      `  → ${p.models.length} 个模型(${p.models
+        .map((m) => m.id)
+        .slice(0, 3)
+        .join(', ')}${p.models.length > 3 ? ` ... +${p.models.length - 3}` : ''})`,
+    )
   }
 
   console.log(`\n========== 完成 ==========`)
@@ -558,7 +633,9 @@ async function main() {
   console.log(`  1. admin 页面 → AI 中转 → provider 管理 → 填入真实 api_key + enabled=true`)
   console.log(`  2. 跑 node scripts/scan-upstream-models.mjs --provider <code> 自动拉取最新模型`)
   console.log(`  3. admin 页面 → 模型审批 → 批量上架`)
-  console.log(`\n有免费额度的厂商:SiliconFlow / Groq / 智谱 GLM (glm-4-flash) / ERNIE Lite / Spark Lite / Hunyuan Lite`)
+  console.log(
+    `\n有免费额度的厂商:SiliconFlow / Groq / 智谱 GLM (glm-4-flash) / ERNIE Lite / Spark Lite / Hunyuan Lite`,
+  )
 
   await sql.end()
 }

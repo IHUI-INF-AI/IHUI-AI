@@ -25,7 +25,7 @@ import {
 
 import type { WechatReportKind, WechatReportResult } from '@ihui/types'
 import { wechatHubApi } from './wechat-hub-api'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 
 const KIND_OPTIONS: Array<{ value: WechatReportKind; label: string }> = [
   { value: 'annual', label: '年度报告（全账号）' },
@@ -90,12 +90,7 @@ export default function ReportPanel({ accountId }: { accountId: string }) {
         </CardHeader>
         <CardContent className="space-y-3">
           {error ? (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
-              variant="danger"
-              title="生成失败"
-              description={error}
-            />
+            <ErrorState message="生成失败" hint={error} dense />
           ) : null}
           <div className="grid grid-cols-1 gap-3 min-[900px]:grid-cols-4">
             <div className="space-y-1">

@@ -17,7 +17,7 @@ import {
 } from 'drizzle-orm/pg-core'
 
 /**
- * API Key 分组表(2026-08-01 立,P0 中转站造血能力批次)。
+ * API Key 分组表(2026-08-01 立,P0 网关造血能力批次)。
  *
  * 多 Key 共享一个额度池:组内任一 Key 消费即扣组池余额(sharedTokenBalance / sharedCostBalanceCents)。
  * 子 Key 继承组级限制(allowedModels / allowedIps / rateLimitQpm),可在 member 行追加更严格限制。

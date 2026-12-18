@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * /api/developer/relay 中转站用户侧端点(P0-5f 配套,2026-07-29 立)。
+ * /api/developer/relay 网关用户侧端点(P0-5f 配套,2026-07-29 立)。
  *
  * 端点清单:
  * 1. GET   /developer/relay/keys     — 当前用户的 API Key 列表(含 tokenBalance/costBalanceCents 余额)
@@ -60,7 +60,7 @@ const usageQuerySchema = z.object({
   ),
   /** 分组维度:model / day(默认 model) */
   groupBy: z.enum(['model', 'day']).default('model'),
-  /** 调用模式筛选:all=全部 / relay=中转站 / byok=BYOK(默认 all) */
+  /** 调用模式筛选:all=全部 / relay=网关 / byok=BYOK(默认 all) */
   mode: z.enum(['all', 'relay', 'byok']).default('all'),
 })
 
@@ -294,7 +294,7 @@ const developerRelayRoutes: FastifyPluginAsync = async (server) => {
 
   // ===== 1d. POST /developer/relay/keys/:id/reset — 重置 secret(轮换) =====
   // 2026-09-13 新增:此前前端「重置」按钮调用的 /api/developer/keys/:id/reset 属兼容路由,
-  // 中转站用户侧无对应端点。轮换后新 secret 仅此一次返回(跳过响应脱敏)。
+  // 网关用户侧无对应端点。轮换后新 secret 仅此一次返回(跳过响应脱敏)。
   server.post('/developer/relay/keys/:id/reset', async (request, reply) => {
     const userId = request.userId
     if (!userId) return reply.status(401).send(error(401, '未登录'))
@@ -393,7 +393,7 @@ const developerRelayRoutes: FastifyPluginAsync = async (server) => {
       // 默认近 30 天
       conds.push(gte(llmCallLogs.createdAt, new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)))
     }
-    // BYOK 模式筛选:byokMode=true 表示 BYOK 调用,其余为中转站调用。
+    // BYOK 模式筛选:byokMode=true 表示 BYOK 调用,其余为网关调用。
     //
     // G-790(2026-10-05):**JSON 内容过滤必须与独立判别条件同谓词**。`byokMode` 这个顶层键
     // 今天只由 `relay-billing-service.recordCall` 写进 metadata,而该入口的
@@ -437,7 +437,7 @@ const developerRelayRoutes: FastifyPluginAsync = async (server) => {
           totalCostCents: sumRelayCostCentsSql(),
           // BYOK 调用次数(metadata->>'byokMode'='true')
           byokCallCount: sql<number>`count(*) filter (where ${llmCallLogs.metadata}->>'byokMode' = 'true')::int`,
-          // 中转站调用次数
+          // 网关调用次数
           relayCallCount: sql<number>`count(*) filter (where ${llmCallLogs.metadata}->>'byokMode' IS NULL OR ${llmCallLogs.metadata}->>'byokMode' != 'true')::int`,
           // BYOK 上游成本合计(分)
           upstreamCostCents: sql<number>`coalesce(sum(((${llmCallLogs.metadata}->>'upstreamCostCents')::numeric)::bigint), 0)::bigint::int`,

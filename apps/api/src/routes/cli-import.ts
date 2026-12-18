@@ -229,7 +229,7 @@ async function insertProvider(
           .insert(aiModelConfigModels)
           .values(
             models.map((rawModelId, idx) => {
-              // 2026-09-13:写入前归一为官方名/小写,与中转站目录同一键空间
+              // 2026-09-13:写入前归一为官方名/小写,与网关目录同一键空间
               // (ai_model_config_models 有 (config_id, LOWER(model_id)) 表达式唯一索引)。
               const modelId = normalizeModelId(rawModelId)
               return {

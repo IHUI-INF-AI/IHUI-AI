@@ -309,7 +309,11 @@ function extractContent(
 async function aggregateRelayStream(upstream: Response): Promise<{
   content: string
   reasoning?: string
-  tool_calls?: Array<{ id?: string; type?: string; function?: { name?: string; arguments?: string } }>
+  tool_calls?: Array<{
+    id?: string
+    type?: string
+    function?: { name?: string; arguments?: string }
+  }>
   usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number }
 } | null> {
   const body = upstream.body
@@ -319,7 +323,8 @@ async function aggregateRelayStream(upstream: Response): Promise<{
   let buffer = ''
   let content = ''
   let reasoning = ''
-  let usage: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number } | undefined
+  let usage:
+    { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number } | undefined
   const toolCalls: Array<{
     index: number
     id?: string
@@ -448,7 +453,7 @@ async function streamResponses(
     clientIp?: string
     /**
      * F-292:计费口径。BYOK(用户对该 model 配了私有 ai_model_config)时只收平台费,
-     * 不能按中转站原价×倍率再扣一次。缺省 relay 保持旧行为。
+     * 不能按网关原价×倍率再扣一次。缺省 relay 保持旧行为。
      */
     mode?: 'relay' | 'byok'
   },
@@ -499,7 +504,7 @@ async function streamResponses(
    * F-726③(2026-11-16):reasoning_content(思维链)累计,用于 response.completed 的 reasoning 输出项。
    * Responses API 把思维链作为独立 output item(type:'reasoning')下发。
    */
-  let responseReasoning = ''  /**
+  let responseReasoning = '' /**
    * F-295(2026-11-15):上游收尾帧 `finishReason`(如 `length`)。response.completed 的
    * status 据此判 `incomplete`,不再一律 `completed`。
    */
@@ -533,7 +538,12 @@ async function streamResponses(
     if (!rawArgs) return rawArgs
     try {
       const parsed = JSON.parse(rawArgs) as Record<string, unknown> | null
-      if (parsed && typeof parsed === 'object' && 'justification' in parsed && !('sandbox_permissions' in parsed)) {
+      if (
+        parsed &&
+        typeof parsed === 'object' &&
+        'justification' in parsed &&
+        !('sandbox_permissions' in parsed)
+      ) {
         delete parsed.justification
         return JSON.stringify(parsed)
       }
@@ -650,9 +660,9 @@ async function streamResponses(
       try {
         const fwd = await forwardToChannel({
           model: opts.model,
-          messages: (opts.openaiBody.messages as
-            | Array<{ role: string; content?: unknown; [key: string]: unknown }>
-            | undefined) ?? [],
+          messages:
+            (opts.openaiBody.messages as
+              Array<{ role: string; content?: unknown; [key: string]: unknown }> | undefined) ?? [],
           stream: false,
           bodyOverride: { ...relayBody, model: opts.model, stream: false },
           userId: opts.userId,
@@ -1155,7 +1165,10 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
           ? (b.input as Array<Record<string, unknown>>).map((i) => i.type ?? i.role ?? '?')
           : 'string'
         request.log.info(
-          { codexTraceItems: items, toolCount: Array.isArray(b?.tools) ? (b.tools as unknown[]).length : 0 },
+          {
+            codexTraceItems: items,
+            toolCount: Array.isArray(b?.tools) ? (b.tools as unknown[]).length : 0,
+          },
           'codex-trace-in',
         )
       }
@@ -1182,7 +1195,12 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
           {
             codexTraceMsgs: messages.map((m) => ({
               role: m.role,
-              contentLen: typeof m.content === 'string' ? m.content.length : Array.isArray(m.content) ? -1 : 0,
+              contentLen:
+                typeof m.content === 'string'
+                  ? m.content.length
+                  : Array.isArray(m.content)
+                    ? -1
+                    : 0,
               toolCalls: Array.isArray(m.tool_calls) ? (m.tool_calls as unknown[]).length : 0,
               toolId: typeof m.tool_call_id === 'string' ? m.tool_call_id : '',
             })),
@@ -1294,8 +1312,8 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
               model,
               messages:
                 (modifiedOpenaiBody.messages as
-                  | Array<{ role: string; content?: unknown; [key: string]: unknown }>
-                  | undefined) ?? [],
+                  Array<{ role: string; content?: unknown; [key: string]: unknown }> | undefined) ??
+                [],
               stream: false,
               bodyOverride: { ...relayBody, model, stream: false },
               userId: apiKey?.userId,

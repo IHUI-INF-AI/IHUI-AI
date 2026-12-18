@@ -168,7 +168,7 @@ describe('earnings-routes — 挣钱中心仪表盘后端', () => {
   // 2. GET /overview — 今日 + 昨日聚合 + 8 字段响应 + 趋势百分比
   // ===========================================================================
   describe('GET /overview', () => {
-    it('正常:返回 8 字段,今日收入 = (BYOK 抽成 + 中转站成本)/ 100,趋势对比昨天', async () => {
+    it('正常:返回 8 字段,今日收入 = (BYOK 抽成 + 网关成本)/ 100,趋势对比昨天', async () => {
       const { server, handlers } = buildMockServer()
       await earningsRoutes(server, {})
 

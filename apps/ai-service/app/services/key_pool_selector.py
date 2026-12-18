@@ -2,13 +2,13 @@
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-"""中转站 Key 池选择器(P0-5c,2026-07-30 立)。
+"""网关 Key 池选择器(P0-5c,2026-07-30 立)。
 
 查 ai_relay_key_pool 表,多 key 加权随机 + 健康过滤 + 故障标记/熔断。
 
 与 llm_gateway._resolve_from_db(BYOK 用户私有配置)的区别:
 - _resolve_from_db:查 ai_model_config WHERE owner_uuid=? (用户私有 BYOK)
-- KeyPoolSelector:查 ai_relay_key_pool WHERE provider_code=? (中转站公共 key 池)
+- KeyPoolSelector:查 ai_relay_key_pool WHERE provider_code=? (网关公共 key 池)
 
 设计:
 - select_key:priority ASC 分组,同 priority 内按 weight 加权随机,health_status='down' 过滤
@@ -39,7 +39,7 @@ class SelectedKey(TypedDict):
 
 
 class KeyPoolSelector:
-    """中转站 Key 池选择器:查 ai_relay_key_pool 表,加权随机选 key。"""
+    """网关 Key 池选择器:查 ai_relay_key_pool 表,加权随机选 key。"""
 
     @staticmethod
     def model_to_provider_code(model: str) -> str:

@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils'
 import { fetchApi } from '@/lib/api'
 import { useToast } from '@/hooks/use-toast'
 import { useConfirm } from '@/hooks/use-confirm'
+import { ErrorState } from '@/components/common/ErrorState'
 import { PLATFORM_KEY } from '../helpers'
 import { TaskProgressBar } from '@/components/publish/TaskProgressBar'
 import { buildConfirmBody, toLocalDateTimeInputValue } from './confirm-helpers'
@@ -125,6 +126,8 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
   const [rescheduleError, setRescheduleError] = React.useState<string | null>(null)
   const [draftPreview, setDraftPreview] = React.useState<string | null>(null)
   const [previewLoading, setPreviewLoading] = React.useState(false)
+  const [previewError, setPreviewError] = React.useState<string | null>(null)
+  const [previewReloadKey, setPreviewReloadKey] = React.useState(0)
   const [editing, setEditing] = React.useState(false)
   const [editTitle, setEditTitle] = React.useState(task.title)
   const [editText, setEditText] = React.useState('')
@@ -139,17 +142,26 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
     if (!expanded || task.status !== 'draft' || !task.taskId) return
     let cancelled = false
     setPreviewLoading(true)
+    setPreviewError(null)
     void fetchApi<DraftDetail>(`/api/publish/tasks/${task.taskId}`)
       .then((r) => {
-        if (cancelled || !r.success) return
+        if (cancelled) return
+        if (!r.success) {
+          setDraftPreview(null)
+          setPreviewError(r.error || '草稿预览加载失败')
+          return
+        }
         const text = r.data?.content?.text?.trim()
         const file = r.data?.content?.file_path
         setDraftPreview(text || (file ? `文件: ${file}` : null))
         setEditTitle(r.data?.title?.trim() || task.title)
         setEditText(text ?? '')
       })
-      .catch(() => {
-        if (!cancelled) setDraftPreview(null)
+      .catch((e: unknown) => {
+        if (!cancelled) {
+          setDraftPreview(null)
+          setPreviewError(e instanceof Error ? e.message : '草稿预览加载失败')
+        }
       })
       .finally(() => {
         if (!cancelled) setPreviewLoading(false)
@@ -157,7 +169,7 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
     return () => {
       cancelled = true
     }
-  }, [expanded, task.status, task.taskId, task.title])
+  }, [expanded, task.status, task.taskId, task.title, previewReloadKey])
 
   React.useEffect(() => {
     if (!expanded) {
@@ -474,6 +486,14 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
                 <div className="text-muted-foreground">{t('history.draftPreview')}</div>
                 {previewLoading ? (
                   <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />
+                ) : previewError ? (
+                  <ErrorState
+                    message="草稿预览加载失败"
+                    hint={previewError}
+                    onRetry={() => setPreviewReloadKey((k) => k + 1)}
+                    retryLabel="重试"
+                    dense
+                  />
                 ) : (
                   <pre className="thin-scroll max-h-40 overflow-auto whitespace-pre-wrap rounded bg-background p-2 text-size-badge">
                     {draftPreview || t('history.draftNoText')}

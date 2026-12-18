@@ -476,7 +476,7 @@
         "path": "scripts/relay-reencrypt-keys.mjs",
         "state": "CLI-tool",
         "owner": "S-D(2026-11-05 R3 扩面批)",
-        "reason": "中转站凭据重加密修复器(safe/idempotent/dry-run-by-default):「库中是否仍有旧密钥密文」需连库,按 §0.3 不拿 0 冒充没有 ⇒ 机器态/库态判据,结构上不进提交链。2026-11-08 对账:原 state=unknown 按「能判但必须连库 ⇒ CLI-tool」归位,不再悬空。",
+        "reason": "网关凭据重加密修复器(safe/idempotent/dry-run-by-default):「库中是否仍有旧密钥密文」需连库,按 §0.3 不拿 0 冒充没有 ⇒ 机器态/库态判据,结构上不进提交链。2026-11-08 对账:原 state=unknown 按「能判但必须连库 ⇒ CLI-tool」归位,不再悬空。",
         "reviewBy": "2026-12-12"
       }
     ]

@@ -74,6 +74,7 @@ let pendingDbSync: {
 const SSO_PROBE_MIN_INTERVAL_MS = 3 * 60_000
 let lastSsoProbeAt = 0
 let lastSsoAlive: boolean | null = null
+let lastSsoReason: string | null = null
 let lastSsoTokenSig = ''
 let ssoCheckRunning = false
 const startedAt = new Date().toISOString()
@@ -97,6 +98,7 @@ function writeHeartbeat(): void {
     round: rounds,
     lastTick,
     ssoAlive: lastSsoAlive,
+    ssoReason: lastSsoReason,
     ssoCheckedAt: lastSsoProbeAt ? new Date(lastSsoProbeAt).toISOString() : null,
   }
   try {
@@ -281,6 +283,7 @@ async function maybeProbeSso(): Promise<void> {
   ssoCheckRunning = true
   try {
     const probe = await probeTpassSso(cachedBackup.credentials)
+    lastSsoReason = probe.reason
     if (probe.alive !== lastSsoAlive) {
       logger.info('[tax-keepalive-worker] 统一身份认证 SSO 状态变化', {
         round: rounds,
@@ -291,6 +294,7 @@ async function maybeProbeSso(): Promise<void> {
     lastSsoAlive = probe.alive
   } catch (error) {
     lastSsoAlive = false
+    lastSsoReason = (error as Error).message
     logger.warn('[tax-keepalive-worker] 统一身份认证 SSO 探活异常', {
       err: (error as Error).message,
     })

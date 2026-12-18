@@ -30,6 +30,7 @@ import { SessionTree } from './components/SessionTree'
 import { TokenUsageChart } from './components/TokenUsageChart'
 import { ErrorHeatmap } from './components/ErrorHeatmap'
 import { PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface Agent {
   id: string
@@ -49,6 +50,8 @@ export default function AgentRuntimePage() {
   const [timeRange, setTimeRange] = React.useState('24h')
   const [autoRefresh, setAutoRefresh] = React.useState(true)
   const [refreshKey, setRefreshKey] = React.useState(0)
+  const [agentsError, setAgentsError] = React.useState<string | null>(null)
+  const [agentsReloadKey, setAgentsReloadKey] = React.useState(0)
 
   React.useEffect(() => {
     let cancelled = false
@@ -57,18 +60,23 @@ export default function AgentRuntimePage() {
     fetchApi<{ list: Agent[] }>('/api/agents?pageSize=50')
       .then((r) => {
         if (cancelled) return
-        if (r.success) {
-          const list = r.data?.list ?? []
-          setAgents(list)
-          if (list.length > 0 && !agentId) setAgentId(list[0]?.id ?? '')
+        if (!r.success) {
+          setAgentsError(r.error ?? '加载 Agent 列表失败')
+          return
         }
+        setAgentsError(null)
+        const list = r.data?.list ?? []
+        setAgents(list)
+        if (list.length > 0 && !agentId) setAgentId(list[0]?.id ?? '')
       })
-      .catch(() => {})
+      .catch((e: unknown) => {
+        if (!cancelled) setAgentsError(e instanceof Error ? e.message : '加载 Agent 列表失败')
+      })
     return () => {
       cancelled = true
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 仅在挂载时拉取一次 agent 列表;若把 agentId 加入依赖,用户切换 agent 会重复请求,且自动选中首个 agent 应只基于初始空值
-  }, [])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 仅在挂载或重试时拉取 agent 列表;若把 agentId 加入依赖,用户切换 agent 会重复请求,且自动选中首个 agent 应只基于初始空值
+  }, [agentsReloadKey])
 
   React.useEffect(() => {
     if (!autoRefresh) return
@@ -87,6 +95,16 @@ export default function AgentRuntimePage() {
         </h1>
         <p className="text-label text-muted-foreground">{t('pageSubtitle')}</p>
       </header>
+
+      {agentsError ? (
+        <ErrorState
+          message="Agent 列表加载失败"
+          hint={agentsError}
+          onRetry={() => setAgentsReloadKey((k) => k + 1)}
+          retryLabel="重试"
+          dense
+        />
+      ) : null}
 
       <Card>
         <CardContent className="min-[640px]:p-3 flex flex-wrap items-center gap-3 p-3">

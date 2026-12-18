@@ -12,7 +12,7 @@ import { Plus, Edit, Trash2, Loader2 } from 'lucide-react'
 import { Button, Card, CardContent, Switch } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface Theme {
   id: string
@@ -78,10 +78,12 @@ export default function ThemeListPage() {
 
       {loading && <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />}
       {error && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.admin.theme.error' }}
-          variant="danger"
-          description={error}
+        <ErrorState
+          message="主题列表加载失败"
+          hint={error}
+          onRetry={() => void load()}
+          retryLabel="重试"
+          dense
         />
       )}
 

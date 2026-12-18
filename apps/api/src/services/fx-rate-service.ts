@@ -5,7 +5,7 @@
 /**
  * 参考汇率服务（2026-11-14 立，2026-12-12 重构）。
  *
- * 背景：模型价格同时存在 USD（模型市场 `$`）与 CNY（中转站 `¥`）两套口径，前端还硬编码
+ * 背景：模型价格同时存在 USD（模型市场 `$`）与 CNY（网关 `¥`）两套口径，前端还硬编码
  * USD→CNY=7.2 做展示换算，与真实汇率偏差近 8%。机主要求：
  * 「美元 人民币 USDT 一键切换，按即时汇率比例计算」。
  *
@@ -22,20 +22,12 @@
  */
 import { logger } from '../utils/logger.js'
 import { usdToCny } from './model-price-resolver.js'
-import {
-  FX_FIAT_CURRENCIES,
-  SUPPORTED_FX_CURRENCIES,
-  normalizeFxCode,
-} from './fx-currencies.js'
+import { FX_FIAT_CURRENCIES, SUPPORTED_FX_CURRENCIES, normalizeFxCode } from './fx-currencies.js'
 
 export { FX_FIAT_CURRENCIES, SUPPORTED_FX_CURRENCIES }
 
 export type FxMarketStatus = 'open' | 'closed_weekend' | 'unknown'
-export type FxStaleReason =
-  | 'source_fallback'
-  | 'source_divergence'
-  | 'rate_aged'
-  | 'refresh_failed'
+export type FxStaleReason = 'source_fallback' | 'source_divergence' | 'rate_aged' | 'refresh_failed'
 
 export interface FxSnapshot {
   /** 基准币种：接口返回的是「1 外币 = 多少 CNY」 */
@@ -292,14 +284,10 @@ async function resolveUsdCny(now: number): Promise<UsdResolution> {
   if (frank) return frank
 
   if (openResult.status === 'rejected') {
-    logger.warn(
-      `[fx-rate] open.er-api 不可用：${String(openResult.reason).slice(0, 120)}`,
-    )
+    logger.warn(`[fx-rate] open.er-api 不可用：${String(openResult.reason).slice(0, 120)}`)
   }
   if (frankResult.status === 'rejected') {
-    logger.warn(
-      `[fx-rate] frankfurter 不可用：${String(frankResult.reason).slice(0, 120)}`,
-    )
+    logger.warn(`[fx-rate] frankfurter 不可用：${String(frankResult.reason).slice(0, 120)}`)
   }
 
   try {
@@ -375,16 +363,9 @@ async function resolveUsdtCny(usdCny: number, now: number): Promise<UsdtResoluti
   }
 }
 
-function snapshotOf(
-  usd: UsdResolution,
-  usdt: UsdtResolution,
-  now: number,
-): FxSnapshot {
+function snapshotOf(usd: UsdResolution, usdt: UsdtResolution, now: number): FxSnapshot {
   const fetchedAt = isoAt(now)
-  const effectiveMs = Math.min(
-    Date.parse(usd.effectiveAt),
-    Date.parse(usdt.effectiveAt),
-  )
+  const effectiveMs = Math.min(Date.parse(usd.effectiveAt), Date.parse(usdt.effectiveAt))
   const effectiveAt = Number.isFinite(effectiveMs) ? isoAt(effectiveMs) : fetchedAt
   const ageSeconds = ageSecondsOf(effectiveAt, now)
   const marketStatus = fxMarketStatusAt(now)

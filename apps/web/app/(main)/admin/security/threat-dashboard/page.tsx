@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils'
 import { fetchThreatDashboard, scoreClass, scoreBgClass, formatTime } from './helpers'
 import type { RecentBlock, ThreatDashboardData, WatchedIp } from './types'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { DataTable, type Column } from '@/components/data/DataTable'
 
 const FB: ThreatDashboardData = {
@@ -32,7 +33,7 @@ const FB: ThreatDashboardData = {
 
 export default function ThreatDashboardPage() {
   const t = useTranslations('admin.threatDashboard')
-  const { data, isLoading, isFetching, refetch } = useQuery({
+  const { data, isLoading, isFetching, error, refetch } = useQuery({
     queryKey: ['admin', 'security', 'threat-dashboard'],
     queryFn: fetchThreatDashboard,
     refetchInterval: 30_000,
@@ -141,6 +142,23 @@ export default function ThreatDashboardPage() {
       cls: 'bg-emerald-500/10 text-emerald-600',
     },
   ]
+
+  if (error) {
+    return (
+      <AdminPageContainer>
+        <AdminPageTitle className="flex items-center gap-2">
+          <ShieldCheck className="h-6 w-6 text-primary" />
+          {t('title')}
+        </AdminPageTitle>
+        <ErrorState
+          message="威胁看板加载失败"
+          hint={(error as Error).message}
+          onRetry={() => void refetch()}
+          retryLabel="重试"
+        />
+      </AdminPageContainer>
+    )
+  }
 
   return (
     <AdminPageContainer>
