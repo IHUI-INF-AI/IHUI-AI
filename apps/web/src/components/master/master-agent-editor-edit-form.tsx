@@ -10,9 +10,11 @@
 
 import { AGENT_ROLE_VALUES } from '@ihui/shared'
 import { Textarea, NativeSelect } from '@ihui/ui-react'
+import { useTranslations } from 'next-intl'
+
+import { masterRoleLabelKey } from './master-role-label-keys'
 
 import { Field, TokenListField, inputClass } from './master-form-fields'
-import { masterRoleLabel } from './master-utils'
 import { unifiedRowLabel } from './created-agents-unified-label'
 import type { AgentEditorModel } from './master-agent-editor-model'
 
@@ -54,6 +56,7 @@ export function AgentEditorEditForm({
     toolOptions,
     tools,
   } = src
+  const t = useTranslations('masterAgentForm')
   // 内置定义常把「名字:技术栈」整段写进 displayName，description 又原样重复一遍。
   // 只读查看时按同一套拆分规则显示：显示名只留前半段，技术栈落到一句话描述。
   const readable =
@@ -68,7 +71,7 @@ export function AgentEditorEditForm({
   const descriptionValue = readable?.description ?? description
   return (
     <div className="space-y-4">
-      <Field label="显示名">
+      <Field label={t('fieldDisplayName')}>
         <input
           value={displayNameValue}
           onChange={(event) => setDisplayName(event.target.value)}
@@ -77,7 +80,7 @@ export function AgentEditorEditForm({
         />
       </Field>
 
-      <Field label="一句话描述">
+      <Field label={t('fieldOneLinerDesc')}>
         <input
           value={descriptionValue}
           onChange={(event) => setDescription(event.target.value)}
@@ -87,7 +90,7 @@ export function AgentEditorEditForm({
       </Field>
 
       <div className="grid grid-cols-2 gap-3">
-        <Field label="角色">
+        <Field label={t('fieldRoleShort')}>
           <NativeSelect
             value={role}
             onChange={(event) => setRole(event.target.value)}
@@ -95,12 +98,12 @@ export function AgentEditorEditForm({
           >
             {AGENT_ROLE_VALUES.map((value) => (
               <option key={value} value={value}>
-                {masterRoleLabel(value)}
+                {t(masterRoleLabelKey(value))}
               </option>
             ))}
           </NativeSelect>
         </Field>
-        <Field label="并发上限">
+        <Field label={t('fieldConcurrency')}>
           <input
             type="number"
             min={1}
@@ -113,11 +116,11 @@ export function AgentEditorEditForm({
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <Field label="模型">
+        <Field label={t('fieldModel')}>
           <input
             value={model}
             onChange={(event) => setModel(event.target.value)}
-            placeholder="留空跟随默认"
+            placeholder={t('placeholderFollowDefault')}
             list={modelListId}
             className={inputClass}
           />
@@ -129,7 +132,7 @@ export function AgentEditorEditForm({
             <option value="pollinations/openai-fast" />
           </datalist>
         </Field>
-        <Field label="温度">
+        <Field label={t('fieldTemperature')}>
           <input
             type="number"
             min={0}
@@ -137,40 +140,40 @@ export function AgentEditorEditForm({
             step={0.1}
             value={temperature}
             onChange={(event) => setTemperature(event.target.value)}
-            placeholder="留空跟随默认"
+            placeholder={t('placeholderFollowDefault')}
             className={inputClass}
           />
         </Field>
       </div>
 
-      <Field label="轮次上限">
+      <Field label={t('fieldMaxTurns')}>
         <input
           type="number"
           min={1}
           max={100}
           value={maxTurns}
           onChange={(event) => setMaxTurns(event.target.value)}
-          placeholder="留空按默认轮次"
+          placeholder={t('placeholderDefaultTurns')}
           className={inputClass}
         />
         <span className="mt-1 block text-size-caption text-master-ink-muted">
-          单个任务最多跑多少轮；设了就用这个上限，留空跟随智能体默认。
+           {t('maxTurnsHint')}
         </span>
       </Field>
 
-      <Field label="权限档">
+      <Field label={t('fieldPermission')}>
         <NativeSelect
           value={permissionMode}
           onChange={(event) => setPermissionMode(event.target.value)}
           className={inputClass}
         >
-          <option value="">跟随派发／环境默认</option>
-          <option value="default">默认（写操作需审批）</option>
-          <option value="acceptEdits">自动批准编辑</option>
-          <option value="plan">只读（禁止写操作）</option>
+          <option value="">{t('permissionInherit')}</option>
+          <option value="default">{t('permissionDefault')}</option>
+          <option value="acceptEdits">{t('permissionAcceptEdits')}</option>
+          <option value="plan">{t('permissionPlan')}</option>
         </NativeSelect>
         <span className="mt-1 block text-size-caption text-master-ink-muted">
-          派发没单独指定时按这个档跑；只读档最严，自动批准编辑档省事但放行改动。
+           {t('permissionHint')}
         </span>
       </Field>
 
@@ -181,7 +184,7 @@ export function AgentEditorEditForm({
           checked={memoryEnabled}
           onChange={(event) => setMemoryEnabled(event.target.checked)}
         />
-        <span className="min-w-0">启用记忆闭环（关掉＝无状态，不记会话历史）</span>
+        <span className="min-w-0">{t('memoryLoop')}</span>
       </label>
 
       <label className="flex items-start gap-2 text-size-label leading-5 text-master-ink-muted">
@@ -191,12 +194,12 @@ export function AgentEditorEditForm({
           checked={isDispatchable}
           onChange={(event) => setIsDispatchable(event.target.checked)}
         />
-        <span className="min-w-0">允许总管把它派出去干活</span>
+        <span className="min-w-0">{t('allowDispatch')}</span>
       </label>
 
       <TokenListField
-        label="工具"
-        hint="候选来自你已有的智能体；也可以直接输名字回车"
+        label={t('fieldTools')}
+        hint={t('toolsHint')}
         value={tools}
         options={toolOptions}
         disabled={readOnly}
@@ -204,20 +207,20 @@ export function AgentEditorEditForm({
       />
 
       <TokenListField
-        label="技能"
-        hint="同上，留空表示不额外挂技能"
+        label={t('fieldSkills')}
+        hint={t('skillsHint')}
         value={skills}
         options={skillOptions}
         disabled={readOnly}
         onChange={setSkills}
       />
 
-      <Field label="提示词">
+      <Field label={t('fieldPrompt')}>
         <Textarea
           value={systemPrompt}
           onChange={(event) => setSystemPrompt(event.target.value)}
           rows={9}
-          placeholder="告诉它：你是谁、怎么做事、什么情况下先停下来问"
+          placeholder={t('promptPlaceholder')}
           className={`${inputClass} resize-y leading-6`}
         />
       </Field>
