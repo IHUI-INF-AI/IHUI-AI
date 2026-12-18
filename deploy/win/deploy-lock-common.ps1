@@ -478,10 +478,20 @@ function Write-IhuiDeployLockJson {
     $tmp = "$Path.$PID.tmp"
     try {
         [System.IO.File]::WriteAllText($tmp, $json, (New-Object System.Text.UTF8Encoding($false)))
-        # 2026-12-08:目标可能因 unlink 被挂起而"删了还在",Move-Item -Force 会撞名失败。
-        # 先用 rename 绕法把它挪开(语义=删除),再 rename tmp → Path(同目录,原子)。
-        if (Test-Path -LiteralPath $Path) { $null = Remove-IhuiLockPath -Path $Path }
-        [System.IO.File]::Move($tmp, $Path)
+        # 2026-12-19:心跳续期每 15s 写一次锁 —— 旧写法每次都先 Remove-IhuiLockPath(改名 .stale-*)
+        # 再 Move ⇒ 每 15s 留一枚 *.stale-* 垃圾(实测 3.5h 积 470+ 枚,目录只增不减)。
+        # 优先原子覆盖 File.Move(tmp, Path, overwrite) (pwsh7/.NET Core 3+ 有该重载,语义=替换已有文件);
+        # 老宿主(无该重载)或替换失败,才回落 2026-12-08 的「先改名挪开、再 Move」绕法。
+        $replaced = $false
+        if (Test-Path -LiteralPath $Path) {
+            try { [System.IO.File]::Move($tmp, $Path, $true); $replaced = $true } catch { }
+        }
+        if (-not $replaced) {
+            # 2026-12-08:目标可能因 unlink 被挂起而"删了还在",Move-Item -Force 会撞名失败。
+            # 先用 rename 绕法把它挪开(语义=删除),再 rename tmp → Path(同目录,原子)。
+            if (Test-Path -LiteralPath $Path) { $null = Remove-IhuiLockPath -Path $Path }
+            [System.IO.File]::Move($tmp, $Path)
+        }
         return $true
     } catch {
         try { Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue } catch {}
