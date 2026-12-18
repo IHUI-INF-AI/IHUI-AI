@@ -12,14 +12,7 @@ afterEach(cleanup)
 function renderHeader(overrides: Partial<Parameters<typeof MasterIdentityHeader>[0]> = {}) {
   const onRename = vi.fn().mockResolvedValue(undefined)
   const onReset = vi.fn().mockResolvedValue(undefined)
-  render(
-    <MasterIdentityHeader
-      name="总管"
-      onRename={onRename}
-      onReset={onReset}
-      {...overrides}
-    />,
-  )
+  render(<MasterIdentityHeader name="总管" onRename={onRename} onReset={onReset} {...overrides} />)
   return { onRename, onReset }
 }
 
@@ -62,6 +55,41 @@ describe('MasterIdentityHeader', () => {
     expect(screen.getByRole('button', { name: '重命名' }).getAttribute('aria-expanded')).toBe(
       'false',
     )
+  })
+
+  it('按 Esc 收起改名弹层，并把焦点还给重命名按钮', () => {
+    renderHeader()
+    const renameButton = screen.getByRole('button', { name: '重命名' })
+    fireEvent.click(renameButton)
+    const input = screen.getByLabelText('总智能体名字')
+    fireEvent.keyDown(input, { key: 'Escape' })
+
+    expect(screen.queryByLabelText('总智能体名字')).toBeNull()
+    expect(document.activeElement).toBe(renameButton)
+  })
+
+  it('焦点在弹层里的取消按钮上按 Esc 也能收起并返还焦点', () => {
+    renderHeader()
+    const renameButton = screen.getByRole('button', { name: '重命名' })
+    fireEvent.click(renameButton)
+    const cancelButton = screen.getByRole('button', { name: '取消' })
+    cancelButton.focus()
+    fireEvent.keyDown(cancelButton, { key: 'Escape' })
+
+    expect(screen.queryByLabelText('总智能体名字')).toBeNull()
+    expect(document.activeElement).toBe(renameButton)
+  })
+
+  it('保存成功后弹层关闭，焦点回到重命名按钮', async () => {
+    const { onRename } = renderHeader()
+    const renameButton = screen.getByRole('button', { name: '重命名' })
+    fireEvent.click(renameButton)
+    fireEvent.change(screen.getByLabelText('总智能体名字'), { target: { value: '小度' } })
+    fireEvent.click(screen.getByRole('button', { name: '保存' }))
+
+    await waitFor(() => expect(onRename).toHaveBeenCalledWith('小度'))
+    expect(screen.queryByLabelText('总智能体名字')).toBeNull()
+    expect(document.activeElement).toBe(renameButton)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

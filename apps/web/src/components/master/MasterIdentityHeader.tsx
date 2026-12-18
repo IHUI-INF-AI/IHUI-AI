@@ -40,6 +40,7 @@ export function MasterIdentityHeader({
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
+  const renameButtonRef = useRef<HTMLButtonElement>(null)
   const sectionRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
@@ -52,6 +53,21 @@ export function MasterIdentityHeader({
       inputRef.current?.select()
     }
   }, [editing])
+
+  // Esc 从弹层任意控件都能收起（焦点在取消按钮或输入框时都要把焦点还给触发器）。
+  useEffect(() => {
+    if (!editing) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || saving) return
+      event.stopPropagation()
+      setDraft(name)
+      setError('')
+      setEditing(false)
+      renameButtonRef.current?.focus()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [editing, saving, name])
 
   // 点弹层外面就收起改名弹层，跟其它轻浮层一致；保存中不打断。
   useEffect(() => {
@@ -78,6 +94,7 @@ export function MasterIdentityHeader({
     setDraft(name)
     setError('')
     setEditing(false)
+    renameButtonRef.current?.focus()
   }
 
   async function save() {
@@ -88,6 +105,7 @@ export function MasterIdentityHeader({
     }
     if (next === name) {
       setEditing(false)
+      renameButtonRef.current?.focus()
       return
     }
     setSaving(true)
@@ -95,6 +113,7 @@ export function MasterIdentityHeader({
     try {
       await onRename(next)
       setEditing(false)
+      renameButtonRef.current?.focus()
     } catch (err) {
       setError(describeMasterError(err, '改名失败'))
     } finally {
@@ -109,6 +128,7 @@ export function MasterIdentityHeader({
     try {
       await onReset()
       setEditing(false)
+      renameButtonRef.current?.focus()
     } catch (err) {
       setError(describeMasterError(err, '恢复默认失败'))
     } finally {
@@ -130,11 +150,13 @@ export function MasterIdentityHeader({
               </Tooltip>
             </TooltipProvider>
             <TapTarget
+              ref={renameButtonRef}
               type="button"
               aria-label="重命名"
+              aria-haspopup="dialog"
               aria-expanded={editing}
               onClick={beginEdit}
-              className="flex h-6 w-6 items-center justify-center rounded-md text-master-ink-faint opacity-0 transition hover:bg-master-soft-3 hover:text-master-ink-muted group-hover:opacity-100 focus-visible:opacity-100"
+              className={`flex h-6 w-6 items-center justify-center rounded-md text-master-ink-faint opacity-60 transition hover:bg-master-soft-3 hover:text-master-ink-muted group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:bg-master-soft-3 focus-visible:text-master-ink-muted focus-visible:opacity-100 ${MASTER_FOCUS_RING}`}
             >
               <Pencil className="h-3 w-3" />
             </TapTarget>
@@ -144,7 +166,7 @@ export function MasterIdentityHeader({
                 aria-label="恢复默认名"
                 disabled={saving}
                 onClick={() => void reset()}
-                className="flex h-6 w-6 items-center justify-center rounded-md text-master-ink-faint transition hover:bg-master-soft-3 hover:text-master-ink-muted disabled:opacity-40"
+                className={`flex h-6 w-6 items-center justify-center rounded-md text-master-ink-faint transition hover:bg-master-soft-3 hover:text-master-ink-muted focus-visible:bg-master-soft-3 focus-visible:text-master-ink-muted focus-visible:opacity-100 disabled:opacity-40 ${MASTER_FOCUS_RING}`}
               >
                 <RotateCcw className="h-3 w-3" />
               </TapTarget>
@@ -155,7 +177,11 @@ export function MasterIdentityHeader({
       </div>
 
       {editing && (
-        <div className="absolute left-1/2 top-full z-20 mt-2 w-[300px] -translate-x-1/2 rounded-xl border border-stroke-subtle bg-master-surface p-3 text-left shadow-elevation-xl">
+        <div
+          role="dialog"
+          aria-label="给总智能体改名"
+          className="absolute left-1/2 top-full z-20 mt-2 w-[300px] max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-xl border border-stroke-subtle bg-master-surface p-3 text-left shadow-elevation-xl"
+        >
           <p className="mb-1.5 text-size-caption text-master-ink-subtle">改一个以后都用的名字</p>
           <input
             ref={inputRef}
@@ -166,7 +192,10 @@ export function MasterIdentityHeader({
                 event.preventDefault()
                 void save()
               }
-              if (event.key === 'Escape') cancelEdit()
+              if (event.key === 'Escape') {
+                event.stopPropagation()
+                cancelEdit()
+              }
             }}
             maxLength={maxLength}
             aria-label="总智能体名字"

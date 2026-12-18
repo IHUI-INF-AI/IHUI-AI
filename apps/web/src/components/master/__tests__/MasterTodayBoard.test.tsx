@@ -15,14 +15,8 @@ vi.mock('@/hooks/use-master-pending-count', () => ({
 }))
 vi.mock('@/lib/auth-poll-guard', () => ({ isPollingLoggedIn: () => true }))
 
-import {
-  refreshMasterRunPulse,
-  useMasterRunPulse,
-} from '@/hooks/use-master-run-pulse'
-import {
-  refreshMasterPendingCount,
-  useMasterPendingCount,
-} from '@/hooks/use-master-pending-count'
+import { refreshMasterRunPulse, useMasterRunPulse } from '@/hooks/use-master-run-pulse'
+import { refreshMasterPendingCount, useMasterPendingCount } from '@/hooks/use-master-pending-count'
 import { MasterTodayBoard, countTodaySchedules } from '../MasterTodayBoard'
 
 function envelopeResponse(payload: unknown): Response {
@@ -106,6 +100,39 @@ describe('MasterTodayBoard', () => {
     expect(screen.getByText('2')).toBeTruthy()
     expect(screen.getByText('4')).toBeTruthy()
     expect(calls[0]).toBe('/api/master/schedule')
+  })
+
+  it('四个总账块都能点进对应工作区', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve(
+          envelopeResponse({
+            code: 0,
+            message: 'ok',
+            data: {
+              items: [{ taskId: 's1', enabled: true, nextRunAt: todayIso }],
+            },
+          }),
+        ),
+      ),
+    )
+
+    render(<MasterTodayBoard />)
+    await waitFor(() =>
+      expect(screen.getByRole('link', { name: /今日定时：1/ }).getAttribute('href')).toBe(
+        '/master?view=schedule',
+      ),
+    )
+    expect(screen.getByRole('link', { name: /在跑：3/ }).getAttribute('href')).toBe(
+      '/master?view=tasks',
+    )
+    expect(screen.getByRole('link', { name: /待确认：2/ }).getAttribute('href')).toBe(
+      '/master/approvals',
+    )
+    expect(screen.getByRole('link', { name: /近 24 小时失败：4/ }).getAttribute('href')).toBe(
+      '/master?view=tasks',
+    )
   })
 
   it('定时任务取不到时显示「—」，不拿 0 冒充没有定时', async () => {

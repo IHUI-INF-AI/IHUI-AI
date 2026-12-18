@@ -155,7 +155,7 @@ export default function MobileMasterPage() {
           <Link
             href="/"
             aria-label="返回首页"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft"
+            className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
           >
             <ArrowLeft className="h-5 w-5" />
           </Link>
@@ -234,7 +234,7 @@ export default function MobileMasterPage() {
                 key={link.key}
                 href={link.href}
                 data-testid={link.testId}
-                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink"
+                className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
               >
                 <Icon className="h-3.5 w-3.5" />
                 {link.label}
