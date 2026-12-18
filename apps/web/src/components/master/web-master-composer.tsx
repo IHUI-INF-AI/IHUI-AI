@@ -185,7 +185,7 @@ export function WebMasterComposer({
           {refs.references.map((item) => (
             <div
               key={item.id}
-              className="flex max-w-full items-center gap-1 rounded-md border border-stroke-default bg-card px-2 py-1 text-label"
+              className="flex max-w-full items-center gap-1 rounded-md bg-card px-2 py-1 text-label"
             >
               <span className="max-w-52 truncate text-foreground">{item.label}</span>
               {item.uploadState === 'uploading' ? (

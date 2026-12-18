@@ -1684,6 +1684,7 @@ export function WebWorkPanel() {
             if (e.target === e.currentTarget) setDownloadsOpen(false)
           }}
         >
+          {/* stroke-exempt: 居中浮层面板，按 L3 保留 1px 中性描边 */}
           <div className="flex max-h-[68vh] w-[min(720px,94%)] flex-col overflow-hidden rounded-xl border border-stroke-default bg-shell-panel shadow-elevation-lg">
             <div className="flex items-center justify-between border-b border-stroke-default px-4 py-3">
               <div className="flex items-center gap-2 text-label font-medium text-foreground">
@@ -1819,6 +1820,7 @@ export function WebWorkPanel() {
             if (e.target === e.currentTarget) setPermissionsOpen(false)
           }}
         >
+          {/* stroke-exempt: 居中浮层面板，按 L3 保留 1px 中性描边 */}
           <div className="flex max-h-[68vh] w-[min(620px,94%)] flex-col overflow-hidden rounded-xl border border-stroke-default bg-shell-panel shadow-elevation-lg">
             <div className="flex items-center justify-between border-b border-stroke-default px-4 py-3">
               <div className="flex items-center gap-2 text-label font-medium text-foreground">

@@ -121,6 +121,7 @@ export default function ColorsPage() {
               <div className="flex gap-1">
                 {c.colors.map((color, i) => (
                   <Tooltip key={i} content={color}>
+                    {/* stroke-exempt: 色板预览色块，边框用于浅色样本与白底分离 */}
                     <div
                       className="h-8 flex-1 rounded border border-stroke-default"
                       style={{ backgroundColor: color }}

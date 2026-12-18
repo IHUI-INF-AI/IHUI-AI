@@ -699,7 +699,7 @@ export default function GenUiAiPage() {
           </span>
         </div>
 
-        <details className="rounded-md border border-stroke-default bg-muted/20">
+        <details className="rounded-md bg-muted/20">
           <summary className="font-[weight:inherit] cursor-pointer px-3 py-2 text-label text-muted-foreground">
             查看完整提示词（{prompt.length} 字符）
           </summary>

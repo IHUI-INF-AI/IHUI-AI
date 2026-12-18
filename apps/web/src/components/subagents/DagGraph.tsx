@@ -163,7 +163,7 @@ function DagGraphInner({ dag, className }: DagGraphProps) {
 
   return (
     <div
-      className={`h-[420px] w-full overflow-hidden rounded-md border border-stroke-default bg-background ${className ?? ''}`}
+      className={` h-[420px] w-full overflow-hidden rounded-md bg-background ${className ?? ''}`}
     >
       <ReactFlow
         nodes={nodes}

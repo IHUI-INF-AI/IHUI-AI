@@ -343,6 +343,7 @@ export function MasterScheduleDialog({
       aria-modal="true"
       aria-label="待办"
     >
+      {/* stroke-exempt: 居中日程弹窗，压层弹窗按 L3 保留 1px 中性描边 */}
       <div className="flex max-h-[80vh] w-full max-w-[560px] flex-col overflow-hidden rounded-xl border border-stroke-default bg-master-surface shadow-elevation-lg">
         <header className="flex h-11 shrink-0 items-center justify-between border-b border-stroke-default px-3">
           <span className="inline-flex items-center gap-1.5 text-body font-medium text-master-ink">

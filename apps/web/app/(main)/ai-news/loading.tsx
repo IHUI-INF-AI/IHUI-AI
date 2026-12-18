@@ -13,7 +13,7 @@
 function SkeletonCard({ className = '' }: { className?: string }) {
   return (
     <div
-      className={`animate-skeleton-pulse rounded-lg border border-stroke-default bg-card ${className}`}
+      className={` animate-skeleton-pulse rounded-lg bg-card ${className}`}
       aria-hidden
     />
   )

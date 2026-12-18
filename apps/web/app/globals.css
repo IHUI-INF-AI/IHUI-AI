@@ -3784,10 +3784,9 @@ html.high-contrast .ink-scenery {
     opacity: 0.4;
   }
 
-  /* 表格容器：191 处页面各写 overflow-x-auto rounded-lg border。 */
+  /* 表格容器：统一圆角与横向滚动；静态表格外框不画四边描边，靠底色与间距分层。 */
   .table-shell {
     overflow-x: auto;
-    border: 1px solid var(--color-stroke-default);
     border-radius: var(--radius-lg);
   }
 

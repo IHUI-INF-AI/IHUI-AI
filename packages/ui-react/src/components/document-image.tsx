@@ -29,6 +29,7 @@ export function DocumentImage({
   loading = 'lazy',
 }: DocumentImageProps) {
   return (
+    {/* stroke-exempt: 白底证照/票据文档图容器，按共享文档图规则保留最轻描边 */}
     <div
       className={cn('overflow-hidden rounded-md border border-stroke-subtle bg-white', className)}
     >

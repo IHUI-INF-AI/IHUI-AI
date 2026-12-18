@@ -99,7 +99,7 @@ export function SwarmTopologyView({ topology, className }: SwarmTopologyViewProp
 
   return (
     <div
-      className={`overflow-auto rounded-md border border-stroke-default bg-background ${className ?? ''}`}
+      className={` overflow-auto rounded-md bg-background ${className ?? ''}`}
     >
       <svg width={width} height={height} role="img" aria-label="Swarm 拓扑可视化">
         <defs>
