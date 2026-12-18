@@ -3476,7 +3476,7 @@
     }
   },
   "capabilityMarket": {
-    "title": "기능 마켓",
+    "title": "기능 관리",
     "subtitle": "플랫폼에서 제공하는 도구, 리소스, 프롬프트를 둘러보고 필요한 기능을 활성화하면 모든 AI 어시스턴트가 함께 사용합니다.",
     "count": "총 {count}개 기능",
     "searchPlaceholder": "이름 또는 설명으로 검색",

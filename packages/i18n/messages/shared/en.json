@@ -3590,7 +3590,7 @@
     }
   },
   "capabilityMarket": {
-    "title": "Capability Market",
+    "title": "Capability Management",
     "subtitle": "Browse the platform's tools, resources and prompts. Enable what you need and every AI assistant can use it.",
     "count": "{count} capabilities",
     "searchPlaceholder": "Search by name or description",

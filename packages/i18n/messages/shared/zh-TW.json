@@ -3590,7 +3590,7 @@
     }
   },
   "capabilityMarket": {
-    "title": "能力市場",
+    "title": "能力管理",
     "subtitle": "瀏覽平臺提供的工具、資源與提示詞，按需啟用；啟用後所有 AI 助手共享。",
     "count": "共 {count} 項能力",
     "searchPlaceholder": "搜尋能力名稱或描述",

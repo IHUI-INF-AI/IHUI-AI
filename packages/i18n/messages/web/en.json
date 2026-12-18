@@ -35,7 +35,7 @@
     "nextPageAriaLabel": "Next page"
   },
   "onboarding": {
-    "capabilityMarket": "Capability Market",
+    "capabilityMarket": "Capability Management",
     "deployNote": "Self-hosting: see docs/ONBOARDING.md in the repo for the zero-config quickstart.",
     "go": "Go",
     "markDone": "Mark done",
@@ -13421,9 +13421,9 @@
         "label": "Built-in Browser"
       },
       "capabilityMarket": {
-        "description": "Discover and install capability packs",
-        "keywords": ["capability", "市场", "插件", "market"],
-        "label": "Capability Market"
+        "description": "View and enable or disable the MCP capabilities the platform provides",
+        "keywords": ["capability", "manage", "MCP", "market"],
+        "label": "Capability Management"
       },
       "codeChanges": {
         "description": "Review workspace code changes",
@@ -20914,7 +20914,7 @@
     "orchestrationNav": "Orchestration",
     "hooksNav": "Event triggers",
     "capabilitiesOverview": "Capabilities",
-    "capabilityMarket": "Capability market",
+    "capabilityMarket": "Capability Management",
     "reaCapabilities": "REA capabilities",
     "featureCenter": "Feature center",
     "agentsNav": "Agents",
@@ -21579,7 +21579,7 @@
     "invokeToast": "Opened the AI chat panel and started using {name}",
     "loadMoreCount": "Load more ({count} remaining)",
     "marketAiSkills": "AI skill library",
-    "marketCapabilityMarket": "Capability Market",
+    "marketCapabilityMarket": "Capability Management",
     "modelIntegrated": "Setup required",
     "mutationError": "Operation failed, please retry",
     "open": "Open",

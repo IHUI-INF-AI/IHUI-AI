@@ -49,7 +49,7 @@ export const PAGE_NAMES: Record<string, string> = {
   '/workflows': '工作流',
   '/connectors': '连接器',
   '/mcp-store': 'MCP 商店',
-  '/capability-market': '能力市场',
+  '/capability-market': '能力管理',
   '/developer': '开发者中心',
   '/publish/history': '发布',
   '/account-pool': '账号池',

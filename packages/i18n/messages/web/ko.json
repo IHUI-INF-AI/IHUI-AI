@@ -35,7 +35,7 @@
     "nextPageAriaLabel": "다음 페이지"
   },
   "onboarding": {
-    "capabilityMarket": "기능 마켓",
+    "capabilityMarket": "기능 관리",
     "deployNote": "자체 호스팅: 저장소 docs/ONBOARDING.md 참조(제로 컨피그 절차).",
     "go": "이동",
     "markDone": "완료 표시",
@@ -13441,9 +13441,9 @@
         "label": "내장 브라우저"
       },
       "capabilityMarket": {
-        "description": "기능 팩 탐색 및 설치",
-        "keywords": ["기능", "마켓", "market", "플러그인"],
-        "label": "기능 마켓"
+        "description": "플랫폼이 제공하는 MCP 기능을 확인하고 활성화·비활성화합니다",
+        "keywords": ["기능", "관리", "MCP", "market"],
+        "label": "기능 관리"
       },
       "codeChanges": {
         "description": "작업 공간 코드 변경 확인",
@@ -20724,7 +20724,7 @@
     "orchestrationNav": "오케스트레이션",
     "hooksNav": "이벤트 트리거",
     "capabilitiesOverview": "역량 개요",
-    "capabilityMarket": "역량 마켓",
+    "capabilityMarket": "기능 관리",
     "reaCapabilities": "REA 역량",
     "featureCenter": "기능 센터",
     "agentsNav": "에이전트",
@@ -21383,7 +21383,7 @@
     "invokeToast": "AI 채팅 패널을 열고 {name}을(를) 사용하고 있습니다",
     "loadMoreCount": "더 불러오기 (남은 {count}개)",
     "marketAiSkills": "AI 스킬 라이브러리",
-    "marketCapabilityMarket": "역량 마켓",
+    "marketCapabilityMarket": "기능 관리",
     "modelIntegrated": "설정 필요",
     "mutationError": "작업 실패, 다시 시도하세요",
     "open": "열기",

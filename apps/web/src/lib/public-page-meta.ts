@@ -273,11 +273,11 @@ export const PUBLIC_PAGE_META = {
   },
   capabilityMarket: {
     title: {
-      zh: '能力市场 — 按需启用平台能力 | IHUI AI',
-      'zh-TW': '能力市場 — 按需啟用平臺能力 | IHUI AI',
-      en: 'Capability Market — Enable Platform Capabilities On Demand | IHUI AI',
-      ja: '機能マーケット — 必要なプラットフォーム機能を有効化 | IHUI AI',
-      ko: '기능 마켓 — 필요한 플랫폼 기능 활성화 | IHUI AI',
+      zh: '能力管理 — 按需启用平台能力 | IHUI AI',
+      'zh-TW': '能力管理 — 按需啟用平臺能力 | IHUI AI',
+      en: 'Capability Management — Enable Platform Capabilities On Demand | IHUI AI',
+      ja: '機能管理 — 必要なプラットフォーム機能を有効化 | IHUI AI',
+      ko: '기능 관리 — 필요한 플랫폼 기능 활성화 | IHUI AI',
     },
     description: {
       zh: '浏览平台提供的工具、资源与提示词能力，按需启用或停用；启用后所有 AI 助手共享。',

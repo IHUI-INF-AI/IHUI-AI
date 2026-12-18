@@ -152,7 +152,7 @@ export function CapabilityMarketScreen() {
       <View style={styles.tabs}>
         <SegmentedTabs
           items={[
-            { id: 'market', label: '能力市场' },
+            { id: 'market', label: '能力管理' },
             { id: 'overview', label: '能力总览' },
           ]}
           value={tab}

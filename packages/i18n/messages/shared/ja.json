@@ -3476,7 +3476,7 @@
     }
   },
   "capabilityMarket": {
-    "title": "機能マーケット",
+    "title": "機能管理",
     "subtitle": "プラットフォームのツール・リソース・プロンプトを閲覧し、必要なものを有効化するとすべての AI アシスタントで利用できます。",
     "count": "全 {count} 件の機能",
     "searchPlaceholder": "名前または説明で検索",
