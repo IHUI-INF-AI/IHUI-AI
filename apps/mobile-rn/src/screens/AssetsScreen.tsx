@@ -24,7 +24,7 @@ import { formatPriceCny } from '@ihui/shared/utils/format'
 import { Loading, Tappable } from '@ihui/ui-native'
 import { BrandHero, PageShell } from '@ihui/rn-app'
 import {
-  STROKE_WIDTH,
+
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadiusFor,
@@ -186,9 +186,7 @@ export function AssetsScreen() {
               style={[
                 styles.card,
                 {
-                  borderWidth: STROKE_WIDTH.base,
                   backgroundColor: tk.surface.card,
-                  borderColor: tk.stroke.subtle,
                 },
               ]}
             >

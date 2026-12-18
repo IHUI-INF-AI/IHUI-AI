@@ -6,7 +6,7 @@
  * 「AI 总管」共享屏样式表 · 来源页感知条 / 会话产物速览 / 语音输入（2026-12-10 O76 第二十九刀），从 master-styles 原样抽出。
  */
 import {
-  STROKE_WIDTH,
+
   FONT_WEIGHTS,
   rnControlHeight,
   rnSpacing,
@@ -31,8 +31,6 @@ export function createMasterBarStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
       borderRadius: rnRadiusFor.popover,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
     originBarText: {
@@ -49,8 +47,6 @@ export function createMasterBarStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
       borderRadius: rnRadiusFor.popover,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
     memoryBarText: {
@@ -66,8 +62,6 @@ export function createMasterBarStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
       borderRadius: rnRadiusFor.popover,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.subtle,
       backgroundColor: tk.surface.card,
     },
     morningBriefBody: {
@@ -92,8 +86,6 @@ export function createMasterBarStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
       borderRadius: rnRadiusFor.popover,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
     artifactsBarText: {

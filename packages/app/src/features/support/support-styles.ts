@@ -119,9 +119,6 @@ export function createSupportStyles(tk: AppThemeTokens) {
     },
     // empty-exempt: 空态内除图标文字外还挂自定义辅助按钮(emptyBtn/assistBtn),需保留专属布局
     emptyBox: {
-      borderWidth: STROKE_WIDTH.hairline,
-      borderStyle: 'dashed',
-      borderColor: tk.stroke.strong,
       borderRadius: rnRadiusFor.card,
       paddingVertical: rnSpacing['3xl'],
       alignItems: 'center',
@@ -212,13 +209,12 @@ export function createSupportStyles(tk: AppThemeTokens) {
       lineHeight: rnType.bodySm.lineHeight,
     },
     commentsBox: {
-      borderWidth: STROKE_WIDTH.hairline,
-      borderColor: tk.stroke.default,
       borderRadius: rnRadius.md,
       padding: rnSpacing.sm,
       gap: rnSpacing.sm,
       maxHeight: 220,
-    },
+    
+backgroundColor: tk.surface.inputBg,},
     commentRow: {
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.sm,
@@ -243,12 +239,11 @@ export function createSupportStyles(tk: AppThemeTokens) {
       lineHeight: rnType.bodySm.lineHeight,
     },
     ratingBox: {
-      borderWidth: STROKE_WIDTH.hairline,
-      borderColor: tk.stroke.default,
       borderRadius: rnRadius.md,
       padding: rnSpacing['sm-loose'],
       gap: rnSpacing['xs-loose'],
-    },
+    
+backgroundColor: tk.surface.inputBg,},
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

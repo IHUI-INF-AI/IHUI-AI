@@ -378,9 +378,8 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       padding: rnSpacing.sm,
       borderRadius: rnRadiusFor.panel,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
-    },
+    
+backgroundColor: tk.surface.inputBg,},
     chatListBody: { padding: rnSpacing.xs },
     chatItem: {
       marginBottom: rnSpacingFor.cardGap,

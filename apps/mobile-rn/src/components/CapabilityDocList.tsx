@@ -13,7 +13,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { CapabilityDocItem } from '@ihui/shared'
 import { BrandHero, CategoryMenu, getTokens, SearchInput } from '@ihui/rn-app'
 import {
-  STROKE_WIDTH,
+
   FONT_WEIGHTS,
   rnRadiusFor,
   rnSpacing,
@@ -113,9 +113,7 @@ export function CapabilityDocList({
             style={[
               styles.card,
               {
-                borderWidth: STROKE_WIDTH.base,
                 backgroundColor: tk.surface.card,
-                borderColor: tk.stroke.default,
               },
             ]}
           >

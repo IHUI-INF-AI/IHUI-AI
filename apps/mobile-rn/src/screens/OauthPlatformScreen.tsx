@@ -16,7 +16,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { BrandHero, PageShell, getTokens } from '@ihui/rn-app'
 import {
-  STROKE_WIDTH,
+
   FONT_WEIGHTS,
   rnSpacing,
   rnType,
@@ -55,9 +55,7 @@ export function OauthPlatformScreen() {
   const tk = useMemo(() => getTokens(resolvedTheme), [resolvedTheme])
 
   const card = {
-    borderWidth: STROKE_WIDTH.base,
     backgroundColor: tk.surface.card,
-    borderColor: tk.stroke.default,
   }
   const caption = { color: tk.text.tertiary, fontSize: rnType.caption.size }
   const body = { color: tk.text.primary, fontSize: rnType.bodySm.size }

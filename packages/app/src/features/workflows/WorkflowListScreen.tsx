@@ -460,9 +460,6 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       color: tk.text.medium,
     },
     emptyBox: {
-      borderWidth: STROKE_WIDTH.hairline,
-      borderStyle: 'dashed',
-      borderColor: tk.stroke.strong,
       borderRadius: rnRadiusFor.card,
       paddingVertical: rnSpacing['3xl'],
       alignItems: 'center',

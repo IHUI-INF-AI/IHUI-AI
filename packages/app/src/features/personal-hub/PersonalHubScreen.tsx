@@ -358,8 +358,6 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
       padding: rnSpacing.lg,
       borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.hairline,
-      borderColor: tk.stroke.default,
       gap: rnSpacing.xs,
     },
     emptyTitle: {
@@ -380,8 +378,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     group: {
       borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.hairline,
-      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
       padding: rnSpacing.sm,
       gap: rnSpacing.xs,

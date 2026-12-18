@@ -409,8 +409,6 @@ export function AdminConsoleScreen() {
   // 描边宽度与颜色同源于一个对象(不拆到 StyleSheet 静态档,否则深色下只拿到了亮色或落 RN 默认黑)
   const card = {
     backgroundColor: tk.surface.card,
-    borderColor: tk.stroke.default,
-    borderWidth: STROKE_WIDTH.base,
   }
   const inputStyle = [
     styles.input,

@@ -259,9 +259,7 @@ export function ComputerUseScreen() {
             style={[
               styles.card,
               {
-                borderWidth: STROKE_WIDTH.base,
                 backgroundColor: tk.surface.card,
-                borderColor: tk.stroke.default,
               },
             ]}
           >
@@ -277,9 +275,7 @@ export function ComputerUseScreen() {
             style={[
               styles.card,
               {
-                borderWidth: STROKE_WIDTH.base,
                 backgroundColor: tk.surface.card,
-                borderColor: tk.stroke.default,
               },
             ]}
           >
@@ -325,9 +321,7 @@ export function ComputerUseScreen() {
             style={[
               styles.card,
               {
-                borderWidth: STROKE_WIDTH.base,
                 backgroundColor: tk.surface.card,
-                borderColor: tk.stroke.default,
               },
             ]}
           >

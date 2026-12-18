@@ -170,9 +170,7 @@ export function AgentKanbanScreen() {
               style={[
                 styles.card,
                 {
-                  borderWidth: STROKE_WIDTH.base,
                   backgroundColor: tk.surface.card,
-                  borderColor: tk.stroke.default,
                 },
               ]}
             >

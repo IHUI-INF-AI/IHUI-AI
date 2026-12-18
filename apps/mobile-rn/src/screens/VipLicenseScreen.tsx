@@ -15,7 +15,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { BrandHero, PageShell, getTokens } from '@ihui/rn-app'
 import {
-  STROKE_WIDTH,
+
   FONT_WEIGHTS,
   rnSpacing,
   rnType,
@@ -90,9 +90,7 @@ export function VipLicenseScreen() {
             style={[
               styles.card,
               {
-                borderWidth: STROKE_WIDTH.base,
                 backgroundColor: tk.surface.card,
-                borderColor: tk.stroke.default,
               },
             ]}
           >
@@ -109,9 +107,7 @@ export function VipLicenseScreen() {
           style={[
             styles.card,
             {
-              borderWidth: STROKE_WIDTH.base,
               backgroundColor: tk.surface.card,
-              borderColor: tk.stroke.default,
             },
           ]}
         >

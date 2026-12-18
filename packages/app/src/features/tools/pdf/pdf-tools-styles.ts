@@ -107,9 +107,6 @@ export function createPdfToolsStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     hintBox: {
-      borderWidth: STROKE_WIDTH.hairline,
-      borderStyle: 'dashed',
-      borderColor: tk.stroke.default,
       borderRadius: rnRadiusFor.popover,
       padding: rnSpacing.md,
     },

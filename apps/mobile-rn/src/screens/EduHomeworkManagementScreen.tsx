@@ -12,7 +12,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
-  STROKE_WIDTH,
+
   ICON_SIZES,
   FONT_WEIGHTS,
   rnType,
@@ -248,9 +248,7 @@ export function EduHomeworkManagementScreen() {
                     style={[
                       styles.summaryCard,
                       {
-                        borderWidth: STROKE_WIDTH.base,
                         backgroundColor: tk.surface.card,
-                        borderColor: tk.stroke.subtle,
                       },
                     ]}
                   >
@@ -280,9 +278,7 @@ export function EduHomeworkManagementScreen() {
               style={[
                 styles.card,
                 {
-                  borderWidth: STROKE_WIDTH.base,
                   backgroundColor: tk.surface.card,
-                  borderColor: tk.stroke.subtle,
                 },
               ]}
             >

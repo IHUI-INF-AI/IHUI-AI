@@ -30,8 +30,6 @@ export function useAdminUi(colorScheme: AdminColorScheme) {
   const tk = getTokens(colorScheme)
   const card = {
     backgroundColor: tk.surface.card,
-    borderColor: tk.stroke.default,
-    borderWidth: STROKE_WIDTH.base,
   }
   return { tk, card }
 }

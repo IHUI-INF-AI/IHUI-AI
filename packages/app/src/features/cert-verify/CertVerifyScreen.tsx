@@ -163,9 +163,8 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.lg,
       padding: rnSpacing.md,
       borderRadius: rnRadiusFor.card,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
-    },
+    
+backgroundColor: tk.surface.card,},
     validCard: { borderColor: tk.stroke.success, backgroundColor: tk.success.light },
     invalidCard: { borderColor: tk.stroke.danger, backgroundColor: tk.danger.light },
     resultTitle: {

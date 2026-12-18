@@ -123,9 +123,7 @@ export function AgentTimelineScreen() {
           style={[
             styles.card,
             {
-              borderWidth: STROKE_WIDTH.base,
               backgroundColor: tk.surface.card,
-              borderColor: tk.stroke.default,
             },
           ]}
         >
@@ -161,9 +159,7 @@ export function AgentTimelineScreen() {
             style={[
               styles.card,
               {
-                borderWidth: STROKE_WIDTH.base,
                 backgroundColor: tk.surface.card,
-                borderColor: tk.stroke.default,
               },
             ]}
           >
@@ -198,9 +194,7 @@ export function AgentTimelineScreen() {
               style={[
                 styles.event,
                 {
-                  borderWidth: STROKE_WIDTH.base,
                   backgroundColor: tk.surface.card,
-                  borderColor: tk.stroke.default,
                 },
               ]}
             >

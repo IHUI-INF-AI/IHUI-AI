@@ -267,11 +267,10 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.sm,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.subtle,
       borderRadius: rnRadiusFor.card,
       padding: rnSpacing.sm,
-    },
+    
+backgroundColor: tk.surface.card,},
     recentName: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
@@ -296,11 +295,10 @@ function createStyles(tk: AppThemeTokens) {
       flexShrink: 1,
       minWidth: 0,
       minHeight: 264,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.subtle,
       borderRadius: rnRadiusFor.card,
       overflow: 'hidden',
-    },
+    
+backgroundColor: tk.surface.card,},
     cardCover: { height: 128, width: '100%' },
     cardCoverImg: { width: '100%', height: '100%' },
     cardCoverFallback: { alignItems: 'center', justifyContent: 'center' },

@@ -6,7 +6,7 @@ import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { BookOpen, Megaphone } from 'lucide-react-native'
 import {
-  STROKE_WIDTH,
+
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
@@ -76,8 +76,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
     announcementText: {

@@ -353,9 +353,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing['3xl'],
       borderRadius: rnRadiusFor.card,
-      borderWidth: STROKE_WIDTH.base,
-      borderStyle: 'dashed',
-      borderColor: tk.stroke.default,
     },
     listBody: {
       paddingTop: 0,

@@ -18,7 +18,7 @@ import { fetchApi } from '@ihui/api-client'
 import { Loading, Tappable } from '@ihui/ui-native'
 import { BrandHero, BackChevron, ErrorState, PageShell } from '@ihui/rn-app'
 import {
-  STROKE_WIDTH,
+
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadiusFor,
@@ -159,9 +159,7 @@ export function FeatureCenterScreen() {
                 style={[
                   styles.card,
                   {
-                    borderWidth: STROKE_WIDTH.base,
                     backgroundColor: tk.surface.card,
-                    borderColor: tk.stroke.subtle,
                   },
                 ]}
               >

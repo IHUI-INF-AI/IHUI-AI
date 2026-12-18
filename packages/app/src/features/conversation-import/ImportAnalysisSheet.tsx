@@ -385,9 +385,8 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing['xs-loose'],
       padding: rnSpacing.sm,
       borderRadius: rnRadiusFor.card,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
-    },
+    
+backgroundColor: tk.surface.inputBg,},
     categoryRow: {
       paddingVertical: rnSpacing.xs,
     },

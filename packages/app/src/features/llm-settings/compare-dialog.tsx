@@ -324,8 +324,6 @@ export function LlmCompareDialog({
           style={{
             padding: rnSpacing.sm,
             borderRadius: rnRadiusFor.popover,
-            borderWidth: STROKE_WIDTH.base,
-            borderColor: tone.stroke.default,
             backgroundColor: tone.surface.muted,
             marginBottom: rnSpacing.sm,
           }}
@@ -445,8 +443,6 @@ export function LlmCompareDialog({
                 style={{
                   width: 168,
                   borderRadius: rnRadiusFor.popover,
-                  borderWidth: STROKE_WIDTH.base,
-                  borderColor: tone.stroke.default,
                   backgroundColor: tone.surface.card,
                   overflow: 'hidden',
                 }}

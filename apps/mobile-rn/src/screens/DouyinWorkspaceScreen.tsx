@@ -9,7 +9,7 @@ import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { getTokens, PageShell, SegmentedTabs } from '@ihui/rn-app'
 import {
-  STROKE_WIDTH,
+
   FONT_WEIGHTS,
   rnSpacing,
   rnType,
@@ -274,9 +274,7 @@ export function DouyinWorkspaceScreen() {
               style={[
                 styles.card,
                 {
-                  borderWidth: STROKE_WIDTH.base,
                   backgroundColor: tk.surface.card,
-                  borderColor: tk.stroke.default,
                 },
               ]}
             >
@@ -331,12 +329,11 @@ const styles = StyleSheet.create({
   qrCard: {
     alignItems: 'center',
     borderRadius: rnRadiusFor.card,
-    borderWidth: STROKE_WIDTH.hairline,
-    borderColor: tokens.stroke.default,
     gap: rnSpacing.sm,
     padding: rnSpacing.md,
     width: '100%',
-  },
+  
+backgroundColor: tokens.surface.card,},
   qrTitle: {
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,

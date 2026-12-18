@@ -265,9 +265,8 @@ const styles = StyleSheet.create({
   fileBox: {
     padding: rnSpacing.md,
     borderRadius: rnRadius.md,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.subtle,
-  },
+  
+backgroundColor: tokens.surface.inputBg,},
   fileHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['sm-loose'] },
   fileMain: { flex: 1, gap: rnSpacing['2xs'] },
   fileName: {

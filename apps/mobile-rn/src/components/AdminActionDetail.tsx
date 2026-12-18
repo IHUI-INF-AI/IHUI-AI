@@ -212,8 +212,6 @@ function LegacyAdminActionDetail({
 
   const card = {
     backgroundColor: tk.surface.card,
-    borderColor: tk.stroke.default,
-    borderWidth: STROKE_WIDTH.base,
   }
   const rowDivider = { borderTopWidth: STROKE_WIDTH.base, borderColor: tk.stroke.subtle }
   const inputStyle = [

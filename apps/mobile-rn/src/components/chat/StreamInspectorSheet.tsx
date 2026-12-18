@@ -17,7 +17,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import BottomPops from '../BottomPops'
 import {
-  STROKE_WIDTH,
+
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadiusFor,
@@ -376,8 +376,6 @@ const styles = StyleSheet.create({
     marginBottom: rnSpacing.xs,
     borderRadius: rnRadiusFor.control,
     backgroundColor: 'transparent',
-    borderWidth: STROKE_WIDTH.hairline,
-    borderColor: tokens.stroke.default,
   },
   frameHead: {
     flexDirection: 'row',

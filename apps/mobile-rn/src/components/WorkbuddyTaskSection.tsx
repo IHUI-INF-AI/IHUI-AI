@@ -493,12 +493,11 @@ const styles = StyleSheet.create({
   },
   list: {
     borderRadius: rnRadiusFor.popover,
-    borderWidth: STROKE_WIDTH.hairline,
-    borderColor: tokens.stroke.default,
     paddingHorizontal: rnSpacing['xs-loose'],
     paddingVertical: rnSpacing['2xs'],
     gap: rnSpacing.xs,
-  },
+  
+backgroundColor: tokens.surface.inputBg,},
   taskRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -523,12 +522,11 @@ const styles = StyleSheet.create({
   },
   result: {
     borderRadius: rnRadiusFor.popover,
-    borderWidth: STROKE_WIDTH.hairline,
-    borderColor: tokens.stroke.default,
     paddingHorizontal: rnSpacing['xs-loose'],
     paddingVertical: rnSpacing['xs-loose'],
     gap: rnSpacing['2xs'],
-  },
+  
+backgroundColor: tokens.surface.inputBg,},
   resultTitle: {
     fontSize: rnType.label.size,
     fontWeight: FONT_WEIGHTS.semibold,

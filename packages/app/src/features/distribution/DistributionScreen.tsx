@@ -585,9 +585,8 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.card,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
-    },
+    
+backgroundColor: tk.surface.card,},
     earningsItems: { flexDirection: 'row', marginTop: rnSpacing.md },
     earningsItemValue: {
       fontSize: rnType.heading.size,

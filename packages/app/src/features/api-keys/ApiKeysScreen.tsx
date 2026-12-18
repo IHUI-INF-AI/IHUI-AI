@@ -667,9 +667,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.xs,
       padding: rnSpacing['sm-loose'],
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.card,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
+      backgroundColor: tk.surface.inputBg,
       gap: rnSpacing.xs,
     },
     usageTitle: {

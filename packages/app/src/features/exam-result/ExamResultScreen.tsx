@@ -8,7 +8,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ExamResultItem, ExamResultReviewItem, ExamResultScreenProps } from '../../types'
 
 import {
-  STROKE_WIDTH,
+
   FONT_WEIGHTS,
   rnSpacing,
   rnSpacingFor,
@@ -150,11 +150,10 @@ function createStyles(tk: AppThemeTokens) {
     scoreCard: {
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.card,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
       alignItems: 'center',
       marginBottom: rnSpacing.md,
-    },
+    
+backgroundColor: tk.surface.card,},
     scoreCardPassed: { borderColor: tk.stroke.selected, backgroundColor: tk.success.light },
     scoreCardNotPassed: { borderColor: 'transparent' },
     scoreText: {

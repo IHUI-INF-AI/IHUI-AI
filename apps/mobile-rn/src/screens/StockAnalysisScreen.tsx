@@ -8,7 +8,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { BrandHero, getTokens, PageShell, TextField, ErrorToast } from '@ihui/rn-app'
 import {
-  STROKE_WIDTH,
+
   FONT_WEIGHTS,
   rnSpacing,
   rnSpacingFor,
@@ -129,9 +129,7 @@ export function StockAnalysisScreen() {
           style={[
             styles.card,
             {
-              borderWidth: STROKE_WIDTH.base,
               backgroundColor: tk.surface.card,
-              borderColor: tk.stroke.default,
             },
           ]}
         >
@@ -185,9 +183,7 @@ export function StockAnalysisScreen() {
                 style={[
                   styles.card,
                   {
-                    borderWidth: STROKE_WIDTH.base,
                     backgroundColor: tk.surface.card,
-                    borderColor: tk.stroke.default,
                   },
                 ]}
               >
@@ -222,9 +218,7 @@ export function StockAnalysisScreen() {
                   style={[
                     styles.card,
                     {
-                      borderWidth: STROKE_WIDTH.base,
                       backgroundColor: tk.surface.card,
-                      borderColor: tk.stroke.default,
                     },
                   ]}
                 >

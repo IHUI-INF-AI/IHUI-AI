@@ -209,9 +209,7 @@ function Section({ title, tk, children }: { title: string; tk: Tokens; children:
       style={[
         styles.card,
         {
-          borderWidth: STROKE_WIDTH.base,
           backgroundColor: tk.surface.card,
-          borderColor: tk.stroke.default,
         },
       ]}
     >
@@ -291,9 +289,7 @@ function OverviewTab({
             style={[
               styles.metric,
               {
-                borderWidth: STROKE_WIDTH.base,
                 backgroundColor: tk.surface.card,
-                borderColor: tk.stroke.default,
               },
             ]}
           >

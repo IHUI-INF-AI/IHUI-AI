@@ -249,8 +249,6 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacingFor.cardGap,
       padding: rnSpacingFor.cardPad,
       borderRadius: rnRadiusFor.card,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.strong,
       backgroundColor: tk.surface.card,
       gap: rnSpacing.sm,
     },

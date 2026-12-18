@@ -22,7 +22,7 @@ import { fetchApi } from '@ihui/api-client'
 import { BLOG_POSTS, getBlogPost } from '@ihui/shared/data/blog'
 import { BrandHero, PageShell, getTokens } from '@ihui/rn-app'
 import {
-  STROKE_WIDTH,
+
   ICON_SIZES,
   FONT_WEIGHTS,
   rnSpacing,
@@ -173,8 +173,6 @@ export function DocsScreen() {
 
   const card = {
     backgroundColor: tk.surface.card,
-    borderColor: tk.stroke.default,
-    borderWidth: STROKE_WIDTH.base,
   }
 
   const renderBody = (content: string) =>

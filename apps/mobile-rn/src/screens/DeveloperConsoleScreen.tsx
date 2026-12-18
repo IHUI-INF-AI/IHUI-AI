@@ -492,8 +492,6 @@ export function DeveloperConsoleScreen() {
   // 描边宽度与颜色同源:宽度不进 StyleSheet 静态档,深浅色切换才不会掉回 RN 默认黑
   const card = {
     backgroundColor: tk.surface.card,
-    borderColor: tk.stroke.default,
-    borderWidth: STROKE_WIDTH.base,
   }
   const inputStyle = [
     styles.input,

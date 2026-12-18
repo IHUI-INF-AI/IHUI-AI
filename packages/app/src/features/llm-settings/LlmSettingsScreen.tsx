@@ -1005,8 +1005,6 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.sm,
       borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.muted,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
@@ -1038,9 +1036,6 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       gap: rnSpacing.xs,
       borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderStyle: 'dashed',
-      borderColor: tk.stroke.default,
       paddingVertical: rnSpacing.md,
     },
     modelEmptyText: {

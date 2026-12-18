@@ -21,7 +21,7 @@ import { Button } from '@ihui/ui-native'
 import { shareContent } from '@ihui/ui-native/share'
 import {
   FONT_WEIGHTS,
-  STROKE_WIDTH,
+
   rnRadius,
   rnSpacing,
   rnSpacingFor,
@@ -175,8 +175,6 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     },
     card: {
       backgroundColor: tk.surface.card,
-      borderColor: tk.stroke.default,
-      borderWidth: STROKE_WIDTH.base,
       borderRadius: rnRadius.lg,
       padding: rnSpacing.md,
       gap: rnSpacing.xs,

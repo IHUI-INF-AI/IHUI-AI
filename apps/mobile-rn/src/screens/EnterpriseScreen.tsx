@@ -7,7 +7,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 
 import {
-  STROKE_WIDTH,
+
   FONT_WEIGHTS,
   rnRadiusFor,
   rnSpacing,
@@ -70,8 +70,6 @@ export function EnterpriseScreen() {
   }
   const card = {
     backgroundColor: tk.surface.card,
-    borderColor: tk.stroke.subtle,
-    borderWidth: STROKE_WIDTH.base,
   }
 
   return (

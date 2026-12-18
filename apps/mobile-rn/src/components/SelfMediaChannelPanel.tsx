@@ -57,8 +57,6 @@ export function SelfMediaChannelPanel({
 
   const card = {
     backgroundColor: tk.surface.card,
-    borderColor: tk.stroke.default,
-    borderWidth: STROKE_WIDTH.base,
   }
   const inputStyle = [
     styles.input,

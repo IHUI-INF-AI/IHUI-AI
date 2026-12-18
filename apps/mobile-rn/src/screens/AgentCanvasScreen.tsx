@@ -1004,8 +1004,6 @@ function makeStyles(tk: AppTokens) {
       gap: rnSpacing.sm,
       padding: rnSpacing.sm,
       borderRadius: rnRadiusFor.popover,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
     bannerAccent: {
@@ -1124,8 +1122,6 @@ function makeStyles(tk: AppTokens) {
       gap: rnSpacing.xs,
       padding: rnSpacing.sm,
       borderRadius: rnRadiusFor.card,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
     runTitle: {

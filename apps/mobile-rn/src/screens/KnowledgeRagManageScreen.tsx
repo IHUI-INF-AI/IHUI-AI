@@ -32,7 +32,7 @@ import {
   rnSpacingFor,
   rnType,
   rnRadiusFor,
-  STROKE_WIDTH,
+
 } from '@ihui/design-tokens'
 import { BrandHero, ErrorToast, ErrorState, SearchInput } from '@ihui/rn-app'
 import Empty from '../components/common/Empty'
@@ -387,8 +387,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.sm,
     borderRadius: rnRadiusFor.popover,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.default,
     backgroundColor: tokens.surface.card,
   },
   selectAll: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },

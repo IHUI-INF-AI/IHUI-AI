@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { FlatList, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
 import {
-  STROKE_WIDTH,
+
   rnRadius,
   rnSpacing,
   rnSpacingFor,
@@ -501,9 +501,7 @@ function createStyles(tk: AppThemeTokens) {
     codeWrap: {
       marginVertical: rnSpacing.xs,
       borderRadius: rnRadiusFor.popover,
-      backgroundColor: tk.surface.card,
-      borderWidth: STROKE_WIDTH.hairline,
-      borderColor: tk.stroke.default,
+      backgroundColor: tk.surface.inputBg,
       overflow: 'hidden',
     },
     codeHead: {

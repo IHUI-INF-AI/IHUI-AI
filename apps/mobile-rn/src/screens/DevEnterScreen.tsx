@@ -40,7 +40,7 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 import { rpx } from '../utils/rpx'
 
 import {
-  STROKE_WIDTH,
+
   FONT_WEIGHTS,
   rnSpacing,
   rnType,
@@ -398,8 +398,6 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   } as ViewStyle,
   card: {
-    borderWidth: STROKE_WIDTH.hairline,
-    borderColor: tokens.stroke.strong,
     borderRadius: rnRadiusFor.card,
     marginTop: rnSpacingFor.cardGap,
     backgroundColor: tokens.surface.card,

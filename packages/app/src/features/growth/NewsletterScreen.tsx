@@ -374,9 +374,8 @@ function createStyles(tk: AppThemeTokens) {
       minHeight: 44,
       paddingHorizontal: rnSpacing.sm,
       borderRadius: rnRadiusFor.control,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.subtle,
-    },
+    
+backgroundColor: tk.surface.card,},
     articleTitle: {
       flex: 1,
       fontSize: rnType.label.size,

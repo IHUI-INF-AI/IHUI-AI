@@ -11,7 +11,7 @@
 
 import { useEffect, useState } from 'react'
 import {
-  STROKE_WIDTH,
+
   ICON_SIZES,
   FONT_WEIGHTS,
   rnType,
@@ -141,9 +141,7 @@ export function GenAppSettingsScreen() {
             style={[
               styles.card,
               {
-                borderWidth: STROKE_WIDTH.base,
                 backgroundColor: tk.surface.card,
-                borderColor: tk.stroke.subtle,
               },
             ]}
           >
@@ -184,9 +182,7 @@ export function GenAppSettingsScreen() {
                 style={[
                   styles.card,
                   {
-                    borderWidth: STROKE_WIDTH.base,
                     backgroundColor: tk.surface.card,
-                    borderColor: tk.stroke.subtle,
                   },
                 ]}
               >
@@ -202,9 +198,7 @@ export function GenAppSettingsScreen() {
             style={[
               styles.card,
               {
-                borderWidth: STROKE_WIDTH.base,
                 backgroundColor: tk.surface.card,
-                borderColor: tk.stroke.subtle,
               },
             ]}
           >

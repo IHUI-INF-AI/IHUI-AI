@@ -199,10 +199,9 @@ export function createStyles(tokens: AppThemeTokens) {
       marginTop: rnSpacing['2xs'],
       padding: rnSpacing['sm-loose'],
       borderRadius: rnRadiusFor.panel,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tokens.stroke.default,
       gap: rnSpacing.xs,
-    },
+    
+backgroundColor: tokens.surface.card,},
     checkRow: {
       flexDirection: 'row',
       alignItems: 'flex-start',

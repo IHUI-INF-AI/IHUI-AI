@@ -9,7 +9,7 @@ import { fetchApi } from '@ihui/api-client'
 import type { ApiResult } from '@ihui/types'
 import { ShieldCheck } from 'lucide-react-native'
 import {
-  STROKE_WIDTH,
+
   ICON_SIZES,
   rnType,
   FONT_WEIGHTS,
@@ -205,9 +205,8 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing['xs-loose'],
     paddingHorizontal: rnSpacing.sm,
     borderRadius: rnRadiusFor.popover,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.default,
-  },
+  
+backgroundColor: tokens.surface.inputBg,},
   ip: {
     flex: 1,
     fontSize: rnType.bodySm.size,

@@ -1986,13 +1986,10 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       // 二维码必须恒白底,暗色主题下也要能扫码;无描边。
       backgroundColor: rnCssLight.white98,
       // renderQrPanel 注入时由 iframe/WebView 自己渲染二维码面板;
-      // 未注入时由 qrBoxPlaceholder 提供 dashed border + 浅灰背景(条件应用)。
+      // 未注入时由 qrBoxPlaceholder 提供浅灰占位底(条件应用)。
     },
-    // 占位状态专用样式(未注入 renderQrPanel 时应用):dashed border + 浅灰背景
+    // 占位状态专用样式(未注入 renderQrPanel 时应用):浅灰占位底
     qrBoxPlaceholder: {
-      borderWidth: STROKE_WIDTH.base,
-      borderStyle: 'dashed',
-      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.muted,
     },
     qrPlaceholderText: {

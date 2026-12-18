@@ -222,9 +222,7 @@ export function KnowledgeGraphScreen() {
                 style={[
                   styles.card,
                   {
-                    borderWidth: STROKE_WIDTH.base,
                     backgroundColor: tk.surface.card,
-                    borderColor: tk.stroke.subtle,
                   },
                 ]}
               >
@@ -255,9 +253,7 @@ export function KnowledgeGraphScreen() {
                 style={[
                   styles.card,
                   {
-                    borderWidth: STROKE_WIDTH.base,
                     backgroundColor: tk.surface.card,
-                    borderColor: tk.stroke.subtle,
                   },
                 ]}
               >

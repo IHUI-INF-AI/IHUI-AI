@@ -9,7 +9,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { COMPANY_DEPARTMENT_META } from '@ihui/shared/constants'
 import {
-  STROKE_WIDTH,
+
   FONT_WEIGHTS,
   ICON_SIZES,
   rnCssDark,
@@ -110,8 +110,6 @@ export function CompanyMainScreen(): React.JSX.Element {
                   styles.card,
                   {
                     backgroundColor: tk.surface.card,
-                    borderColor: tk.stroke.subtle,
-                    borderWidth: STROKE_WIDTH.hairline,
                   },
                 ]}
               >
