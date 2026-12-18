@@ -16,7 +16,10 @@ import {
 import { AppModal } from './app-modal'
 import { useAppColorScheme } from './color-scheme'
 import {
+<<<<<<< f4c7b5d310fb0e7d06ca39014ae140ff8e7bee13
   ELEVATION_STEPS,
+=======
+>>>>>>> a32ae91f2357a281bc08f52d8a71451e3ef50f75
   STROKE_WIDTH,
   rnDarkTokens,
   rnLightTokens,
@@ -213,6 +216,7 @@ export function Sheet({
         >
           <View
             // 面板外观一律走 style:packages/ui-native 的 className 在 web 端不落地(实测面板拿到
+<<<<<<< f4c7b5d310fb0e7d06ca39014ae140ff8e7bee13
             // 零背景零内距,内容直接摊在页面上)。投影同样走 ELEVATION_STEPS,原生端 shadow-* 类
             // 里的 var(--shadow-elevation-*) 无法解析。
             style={[
@@ -244,6 +248,28 @@ export function Sheet({
               },
               ELEVATION_STEPS.lg,
             ]}
+=======
+            // 零背景零内距,内容直接摊在页面上)。表面走「纯色面 + 中性描边」零投影口径,与 ModalPanel
+            // 一致:模态 Sheet 悬在遮罩上,靠遮罩压暗 + 描边分层已足够;投影门禁 rn-shadow-scope
+            // 禁止静息/模态面板挂投影(贴边面板的阴影也会被自身边界裁掉)。
+            style={{
+              backgroundColor: tk.surface.card,
+              borderWidth: STROKE_WIDTH.base,
+              borderColor: tk.stroke.default,
+              padding: SHEET_PADDING_PX,
+              ...(side === 'bottom'
+                ? {
+                    borderTopLeftRadius: rnRadiusFor.panel,
+                    borderTopRightRadius: rnRadiusFor.panel,
+                  }
+                : {
+                    borderBottomLeftRadius: rnRadiusFor.panel,
+                    borderBottomRightRadius: rnRadiusFor.panel,
+                  }),
+              flexDirection: 'column',
+              gap: contentGap ? SHEET_CONTENT_GAP_PX : 0,
+            }}
+>>>>>>> a32ae91f2357a281bc08f52d8a71451e3ef50f75
           >
             {/* 拖拽手柄:双层结构(外层命中区 + 内层可见细线) */}
             {handleVisible ? (
