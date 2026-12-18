@@ -62,6 +62,7 @@ export function MasterChatPanel({
   showPageContextCapsule = true,
 }: MasterChatPanelProps) {
   const t = useTranslations('masterChat')
+  const tPlan = useTranslations('masterDispatch')
   // 名字缺省时按当前语言取「总管 / Supervisor」，不再硬编码中文。
   const displayName = masterName || t('masterName')
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -241,11 +242,11 @@ export function MasterChatPanel({
     const onConfirmPlan = (event: Event) => {
       const detail = (event as CustomEvent<{ plan?: DispatchPlan }>).detail
       if (!detail?.plan) return
-      sendMessage(buildPlanConfirmText(detail.plan))
+      sendMessage(buildPlanConfirmText(detail.plan, tPlan))
     }
     window.addEventListener(CONFIRM_PLAN_EVENT, onConfirmPlan)
     return () => window.removeEventListener(CONFIRM_PLAN_EVENT, onConfirmPlan)
-  }, [sendMessage])
+  }, [sendMessage, tPlan])
 
   // 2026-12-09：失败任务卡的「重试 / 换人重跑 / 我接手」把一句人话放进队列。
   // 这里的口径：不打断正在流式的那一轮；等它结束（sending=false）再取队头发出去。
