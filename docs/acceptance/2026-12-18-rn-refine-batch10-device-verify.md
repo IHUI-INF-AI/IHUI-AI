@@ -20,12 +20,14 @@
 - 守门 `node scripts/check-rn-ui-single-source.mjs --report` → 仅 R23 2 处（`packages/app/src/features/master/use-master-reports.ts`，在基线 `scripts/data/rn-ui-single-source-baseline.json` 内）。
 - 守门 `check-rn-page-spacing-roles` / `check-rn-type-floor` / `check-web-rn-style-tiers` / `check-rn-accent-surface` / `check-rn-readout-cell` / `check-rn-double-header` / `check-rn-host-shell-coverage` → 均 0。
 - 第 12 批（轮播标题被指示点压住）：`apps/mobile-rn/tests/carousel-image-source-resilience.test.tsx` 15 例通过（含新增 2 例：标题条底部留白 ≥ 指示点行实占高度、指示点行实占高度口径单一源）；守门 `check-rn-page-spacing-roles` / `check-rn-type-floor` / `check-rn-surface-layers` 仍 0 违规（`carouselIndicatorRowHeightPx() + rnSpacing.xs` 派生表达式通过 R12）。
+- 第 13 批（AI 资讯页顶栏下露出半截金色边框 + 大空白带）：`packages/app/tests/article-list-news-segments.test.tsx` 6 例通过（含新增 1 例：`hideHeader` 宿主自绘顶栏时不渲染品牌主卡、搜索栏仍吃 `contentTopPadding` 让位）；守门 `check-rn-page-spacing-roles` / `check-rn-type-floor` / `check-rn-surface-layers` 仍 0 违规。
 - 真实设备：见下节「真机实拍验收」（2026-12-18 01:0x–01:2x 实拍 16 张，取自真机 `screencap`，非模拟器/非合成图）。
 
 ## 真机实拍验收
 
 - 设备：Redmi `2411DRN47C`（product `flame`，Android），adb 无线连接 `192.168.1.250:42705`，屏幕 720×1640。
 - 安装包：`zh.ai.sq` v1.34.2（versionCode 103402000）；本机 release APK 构建于 2026-12-18 01:02:14（与第 10 批提交同分钟），真机 lastUpdateTime 01:02:33。
+- 第 13 批复验安装包：2026-12-18 09:26:02 重打 1.34.2 release APK（70,984,949 字节），09:26:31 真机覆盖安装（同机，无线调试 `adb-c12617dd-BjhBSz (2)._adb-tls-connect._tcp`）。当时应用处于未登录态，按令牌规范用 `benchmarks/tool-use/mint_e2e_token.mjs --print --ttl-sec 900 --identity-file D:\DevEnv\secrets\ihui-admin-session.prod.bak.json` 现签短期令牌，经登录页「用访问令牌登录」面板进入（临时令牌未落仓库、未入日志）。
 - 现场条件说明：验收时设备 5G 下 API 请求持续 30s 超时，多屏落在骨架屏 / 错误态上——恰好实拍了本批打磨的骨架几何、错误态（暖纸金砖 + 「重试」+「问 AI」）与「我的」骨架卡；登录页为本地渲染，设置页为本地渲染，均完整可见。
 - 拍摄期间误触设置屏「水墨山河」选项（见 06 图），顺带实拍了该皮肤深色档在真机上的表现（见「发现的问题」）。
 
@@ -50,6 +52,7 @@
 | `17-home-ink-dark-cta-fixed.png` | AI 应用首页·水墨暗档（修复后真机复拍） | 「充值」按钮白底 + 黑字，可读（与 09 图同屏同皮肤对照） |
 | `18-home-ink-dark-carousel-title-clearance.png` | AI 应用首页·水墨暗档（第 12 批修复后真机重拍） | 轮播标题「单词闯关游戏-IHUI AI」在黑色标题条内、指示点行在标题下方不再压字；「充值」按钮白底黑字（同屏复验 CTA 修复） |
 | `19-home-ink-dark-carousel-long-title.png` | AI 应用首页·水墨暗档（长标题轮播项） | 长标题「[视频]生成治愈视频-IHUI AI」完整可读，与居中指示点行上下分离 |
+| `20-news-hero-removed-light.png` | AI 资讯·浅色（第 13 批修复后真机实拍） | 顶栏「AI资讯」下直接是搜索框与资讯列表；不再露出被悬浮顶栏压住的 BrandHero 金色下边框，顶栏与搜索框之间的大空白带消失 |
 
 ## 发现的问题（真机实拍发现；同批追补修复并真机复验）
 
@@ -67,6 +70,13 @@
 - 修法（单一源）：`packages/shared/src/ui/carousel-spec.ts` 新增导出 `carouselIndicatorRowHeightPx()`（= 指示器底距 `rnSpacing.md` + 点高 6 = 18，由该文件既有两个常量推导，不另写数字）；RN `Carousel.tsx` 的 `bannerOverlay` 改为 `paddingTop: rnSpacing.sm` + `paddingBottom: carouselIndicatorRowHeightPx() + rnSpacing.xs`（22），把标题抬到指示点行上方并留 4dp 呼吸。`courseOverlay` 价格左对齐且 RN 端无调用方，未动。
 - 回归锁：`apps/mobile-rn/tests/carousel-image-source-resilience.test.tsx` 新增 2 例——渲染带标题 banner 后断言标题条 `padding-bottom` ≥（指示器底距 + 点高）且等于 `carouselIndicatorRowHeightPx() + rnSpacing.xs`；断言该口径函数恒等于 `carouselIndicatorWrapStyle` 的 bottom + `carouselDotStyle` 的高度（单一源）。整套 15 例通过。
 - 真机复验（2026-12-18 04:41 重打 1.34.2 APK、04:42 覆盖安装，同机同「水墨山河」暗档）：轮播标题在黑色标题条内完整可读，指示点行位于标题下方不再压字（`18`、`19` 图）；同屏复验「充值」按钮白底黑字，皮肤 CTA 修复在新包上仍成立。
+
+**AI 资讯页：`hideHeader` 模式下品牌主卡未让位，被悬浮顶栏压住只露出半截金色下边框**（证据：`12-news-skeleton-ink-dark.png`、`16-news-error-light.png` 顶栏下方露出金色圆角描边；顶栏与搜索框之间多出一段大空白带）。
+
+- 直接原因：`packages/app/src/features/article-list/ArticleListScreen.tsx` 无条件渲染 `<BrandHero>`；资讯 Tab 宿主 `NewsScreen` 使用 `NavChrome overlay` 悬浮顶栏 + `hideHeader` + `contentTopPadding={NAV_CHROME_OVERLAY_HEIGHT}`，而这份顶部留白只加在「搜索 + 列表」的 `View` 上，排在它前面的 BrandHero 仍从内容顶边起排，被绝对定位的顶栏整块盖住，仅金色描边的下沿露出一条。
+- 修法（单一源）：`ArticleListScreen` 改为 `{!hideHeader ? <BrandHero ... /> : null}`，与 `FeedbackScreen` / `SupportScreen` / `ToolsScreen` 既有口径一致（宿主自带页头时不再渲染品牌主卡，避免被顶栏压住、也避免与宿主标题「AI资讯」重复）；搜索 + 列表的 `contentTopPadding` 让位容器不动，隐藏主卡后搜索框自然回到顶栏下方 6dp 的既定位置。
+- 回归锁：`packages/app/tests/article-list-news-segments.test.tsx` 新增第 6 例（替身 `rnEl` 将 `testID` 映射为 `data-testid`，并用 container 局部查询避开该文件其它用例未 cleanup 的 DOM）——默认模式渲染 `article-list-hero`；`hideHeader + contentTopPadding=62` 后该节点数为 0，且搜索框祖先容器仍带 `paddingTop: 62`。整套 6 例通过。
+- 真机复验（2026-12-18 09:26 重打 1.34.2 APK 覆盖安装并登录后切「资讯」Tab）：顶栏「AI资讯」下直接是搜索框与置顶/列表卡，列表正常加载，不再露金边、大空白带消失（`20` 图）。构建期间工作树里存在并发半成品（暂存区复活了已下线的 `ExpertPackDetailScreen` 导出，而 `packages/shared/src/master/schedule.ts` 被从工作树误删），Metro 两次解析失败；为了完成本批真机复验，仅在工作树本地临时补了 `./data/ecosystem` 解析映射并恢复了按 HEAD 原样的 `schedule.ts`，随后 `BUILD SUCCESSFUL`。这两处是并发环境噪声，**不纳入本批提交**（提交前已把 `packages/shared/package.json` 还原，避免把已下线生态导出复活进版本库）。
 
 ## AI 增量
 
@@ -94,4 +104,5 @@
 
 - 无遗留项：上文「水墨山河 × 深色 CTA 撞色」已按方向②修复（皮肤不染 CTA 档 + 4 处同型面收编 + 回归单测），并用新 APK 在真机同皮肤深色档复拍确认（17 图）。
 - 第 12 批「轮播标题被指示点压住」已修复（`carousel-spec` 新增指示点行实占高度 + RN 标题条底部留白派生 + 2 例回归单测），并用 04:41 新 APK 在真机水墨暗档复拍确认（18、19 图）；无遗留项。
+- 第 13 批「AI 资讯页品牌主卡被悬浮顶栏压住」已修复（`ArticleListScreen` 在 `hideHeader` 下不渲染 BrandHero + 1 例回归单测），并用 09:26 新 APK 真机复拍确认（20 图）；无遗留项。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

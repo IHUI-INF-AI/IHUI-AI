@@ -174,13 +174,17 @@ export function ArticleListScreen({
         ) : null
       }
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('articleList.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="article-list-hero"
-      />
+      {/* hideHeader = 宿主自带悬浮顶栏(如资讯 Tab),品牌主卡不渲染:
+          否则卡身会被绝对定位的顶栏整块压住、只露一截金色下边框(同 FeedbackScreen 口径)。 */}
+      {!hideHeader ? (
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('articleList.title')}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="article-list-hero"
+        />
+      ) : null}
       {/* header 始终渲染 — 保持页面框架可见(修复 P1 全灰屏连导航消失);宿主已有导航栏时隐藏 */}
 
       {/**

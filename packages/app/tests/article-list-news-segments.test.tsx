@@ -117,6 +117,11 @@ vi.mock('react-native', async (importOriginal) => {
     const dom: Record<string, unknown> = { 'data-style': JSON.stringify(flatten(style)) }
     for (const [k, v] of Object.entries(rest)) {
       if (DROP.has(k) || k.startsWith('accessibility') || k.startsWith('on')) continue
+      // testID → data-testid:RN 语义的 testID 在 DOM 替身里要能被 getByTestId 查到
+      if (k === 'testID') {
+        dom['data-testid'] = v
+        continue
+      }
       dom[k] = v
     }
     if (typeof onPress === 'function') dom.onClick = onPress
@@ -342,5 +347,46 @@ describe('资讯语义复用锁', () => {
       ]),
     ).toBe('2026/11/22')
     expect(assembleArticleDate([{ type: 'month', value: '11' }])).toBeNull()
+  })
+
+  // 2026-12-18 真机实拍(资讯暗/亮两档):悬浮顶栏盖住未让位的 BrandHero,只露出一截金色下边框。
+  // 宿主 hideHeader 时必须与 FeedbackScreen/SupportScreen 同口径不渲染品牌主卡。
+  it('⑥ hideHeader 宿主自绘顶栏时不渲染品牌主卡(不被顶栏压住/不重复标题),搜索栏仍吃 contentTopPadding 让位', () => {
+    const searchProps = {
+      ...base,
+      searchPlaceholder: '搜索文档...',
+      onKeywordChange: () => {},
+      onSearch: () => {},
+    }
+    const { container, rerender } = render(
+      createElement(ArticleListScreen, searchProps as never),
+    )
+    // 用 container 局部查询:testing-library 的 queryAllByTestId 绑在 document.body,
+    // 本文件其它用例渲染的树未 cleanup 会串进来。
+    const heroIn = () => container.querySelectorAll('[data-testid="article-list-hero"]')
+    expect(heroIn().length).toBeGreaterThan(0)
+
+    rerender(
+      createElement(ArticleListScreen, {
+        ...searchProps,
+        hideHeader: true,
+        contentTopPadding: 62,
+      } as never),
+    )
+    expect(heroIn()).toHaveLength(0)
+
+    const input = container.querySelector('input')
+    expect(input).not.toBeNull()
+    let el: Element | null = input
+    let padded = false
+    while (el) {
+      const st = JSON.parse(el.getAttribute('data-style') || '{}') as Record<string, unknown>
+      if (st.paddingTop === 62) {
+        padded = true
+        break
+      }
+      el = el.parentElement
+    }
+    expect(padded).toBe(true)
   })
 })
