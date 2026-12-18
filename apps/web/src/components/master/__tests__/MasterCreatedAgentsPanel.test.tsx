@@ -13,6 +13,26 @@ import { useMasterFollowupStore } from '@/stores/master-followup'
 // 空态里的「交给 AI」按钮依赖 next-intl provider（真站有，单测没有）；本文件只验列表与接口接缝。
 vi.mock('@/components/ai/ai-assist', () => ({ AiAssistButton: () => null }))
 
+// next-intl：真站有 provider，组件单测没有；按 zh-CN 真词条解析，断言照旧读中文。
+vi.mock('next-intl', async () => {
+  const { default: zh } = await import('@ihui/i18n/messages/web/zh-CN.json')
+  const lookup = (ns: string, key: string) => {
+    let node: unknown = zh
+    for (const part of `${ns}.${key}`.split('.')) {
+      node = (node as Record<string, unknown> | undefined)?.[part]
+    }
+    return typeof node === 'string' ? node : key
+  }
+  const withNs = (ns: string) => (key: string, values?: Record<string, unknown>) =>
+    lookup(ns, key).replace(/\{(\w+)\}/g, (m, k) => (values && k in values ? String(values[k]) : m))
+  return {
+    useTranslations: (ns = '') => withNs(ns),
+    useLocale: () => 'zh-CN',
+    NextIntlClientProvider: ({ children }: { children: unknown }) => children,
+  }
+})
+
+
 // O71 只验「建完即派活」的接缝：派活抽屉替身只回显对准的智能体，不跑真聊天流。
 vi.mock('../MasterAgentChatDrawer', () => ({
   MasterAgentChatDrawer: ({
