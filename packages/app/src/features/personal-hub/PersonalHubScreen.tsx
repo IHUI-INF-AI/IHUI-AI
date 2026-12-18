@@ -27,13 +27,11 @@ import {
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { ErrorToast } from '../../components/ErrorToast'
 
 import { Input, Loading, Button, Tappable, Refreshable } from '@ihui/ui-native'
 type Translator = (key: string, values?: Record<string, string | number>) => string
@@ -127,7 +125,7 @@ export function PersonalHubScreen({
             hitSlop={styles.hitSlop}
           >
             {syncing ? (
-              <Loading size={NAVBAR_ACTION_GLYPH_PX} color={tk.brand.ctaForeground} />
+              <Loading size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
             ) : (
               <Text style={styles.syncText}>{t('hub.sync')}</Text>
             )}
@@ -184,11 +182,11 @@ export function PersonalHubScreen({
           </View>
         ) : null}
 
-        <ErrorToast
-          message={
-            error !== null && view !== null ? t('hub.staleWarning', { message: error }) : null
-          }
-        />
+        {error !== null && view !== null ? (
+          <View style={styles.staleBar}>
+            <Text style={styles.staleText}>{t('hub.staleWarning', { message: error })}</Text>
+          </View>
+        ) : null}
 
         {error !== null && view === null && !loading ? (
           <ErrorState
@@ -377,7 +375,7 @@ function createStyles(tk: AppThemeTokens) {
     groups: {
       marginTop: rnSpacing.sm,
       paddingBottom: rnSpacing.xl,
-      gap: rnSpacingFor.cardGap,
+      gap: rnSpacing.sm,
     },
     group: {
       borderRadius: rnRadius.md,
