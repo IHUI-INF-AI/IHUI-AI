@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-17T22:01:31.912Z",
+  "generatedAt": "2026-12-18T00:54:29.634Z",
   "fileCount": 1372,
   "rules": [
     {
@@ -237,7 +237,7 @@
   ],
   "totals": {
     "R1": 0,
-    "R2": 1,
+    "R2": 0,
     "R3": 0,
     "R4": 0,
     "R5": 0,
@@ -270,7 +270,7 @@
     "R32": 0,
     "R33": 0,
     "R34": 0,
-    "R35": 3,
+    "R35": 0,
     "R36": 0,
     "R37": 0,
     "R38": 0,
@@ -279,15 +279,13 @@
     "R41": 0,
     "R42": 0,
     "R43": 0,
-    "R44": 1,
+    "R44": 0,
     "R45": 0,
-    "R46": 1
+    "R46": 0
   },
   "files": {
     "R1": {},
-    "R2": {
-      "packages/app/src/components/MasterTierPicker.tsx": 1
-    },
+    "R2": {},
     "R3": {},
     "R4": {},
     "R5": {},
@@ -320,9 +318,7 @@
     "R32": {},
     "R33": {},
     "R34": {},
-    "R35": {
-      "apps/mobile-rn/src/components/InputArea.tsx": 3
-    },
+    "R35": {},
     "R36": {},
     "R37": {},
     "R38": {},
@@ -331,12 +327,8 @@
     "R41": {},
     "R42": {},
     "R43": {},
-    "R44": {
-      "packages/app/src/features/traders/TraderScreen.tsx": 1
-    },
+    "R44": {},
     "R45": {},
-    "R46": {
-      "packages/app/src/components/FieldError.tsx": 1
-    }
+    "R46": {}
   }
 }
